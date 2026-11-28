@@ -1,0 +1,42 @@
+namespace GameKit.Core.Tests
+{
+    public sealed partial class GameKitBoundaryTests
+    {
+        internal static readonly KitArea QuestArea = new KitArea(
+            "GameKit.Core",
+            new[]
+            {
+                typeof(QuestSpec),
+                typeof(QuestDefinition),
+                typeof(QuestObjective),
+                typeof(QuestJson),
+                typeof(QuestJournal),
+                typeof(QuestProgress),
+                typeof(QuestStatus),
+                typeof(QuestRefusal),
+                typeof(QuestSave),
+                typeof(QuestSaveData),
+                typeof(StoryFlags),
+                typeof(StoryFlagRules),
+                typeof(StoryFlagCondition),
+                typeof(StoryFlagChange),
+            },
+            new[]
+            {
+                typeof(QuestSpec),
+                typeof(QuestDefinition),
+                typeof(QuestObjective),
+                typeof(QuestJson),
+                typeof(QuestJournal),
+                typeof(QuestProgress),
+                typeof(QuestStatus),
+                typeof(QuestRefusal),
+                typeof(QuestSave),
+                typeof(QuestSaveData),
+                typeof(StoryFlags),
+                typeof(StoryFlagRules),
+                typeof(StoryFlagCondition),
+                typeof(StoryFlagChange),
+            });
+    }
+}
