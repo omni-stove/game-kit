@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
-    // 要求が届くたびに TeamDeathmatchSession.TryRevive を呼ばないのは、要求の届く間隔とサーバーのフレームの間隔が
-    // そろわないため。届かなかったフレームがあると Session は累計を 0 に戻してしまい、まとめて届いたフレームでは 2 度目以降が数えられない。
+    // 要求が届くたびにモードの蘇生 (DownedTracker.AddReviveProgress) を進めないのは、要求の届く間隔とサーバーのフレームの間隔が
+    // そろわないため。届かなかったフレームがあると DownedTracker.Tick が累計を 0 に戻してしまい、まとめて届いたフレームでは 2 度目以降が数えられない。
     // ここで押している間を覚えておき、サーバーのフレームごとに 1 度だけ、そのフレームの秒数で進める。
     // 進みはサーバーの時間で決まるので、要求を速く送っても速くは起こせない。
     public sealed class ReviveHoldTable
