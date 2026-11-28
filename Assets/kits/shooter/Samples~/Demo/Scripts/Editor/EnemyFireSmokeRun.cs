@@ -36,7 +36,7 @@ namespace Shooter.Editor
 
         private static readonly string EnemyFirePrefix = $"{EnemyAgent.LogTag} id={EnemyTestSceneBuilder.EnemyId} fire ammo=";
 
-        private static readonly string TakeCoverPrefix = $"{EnemyAgent.LogTag} id={EnemyTestSceneBuilder.EnemyId} state={Shooter.Core.EnemyState.TakeCover} ";
+        private static readonly string TakeCoverPrefix = $"{EnemyAgent.LogTag} id={EnemyTestSceneBuilder.EnemyId} state={GameKit.Core.EnemyState.TakeCover} ";
 
         private static readonly string HidingPrefix =
             $"{EnemyAgent.LogTag} id={EnemyTestSceneBuilder.EnemyId} cover phase={Shooter.Core.EnemyCoverPhase.Hiding} point=";
