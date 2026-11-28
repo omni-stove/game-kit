@@ -1,0 +1,224 @@
+using System;
+using System.IO;
+using UnityEditor;
+using UnityEditor.Compilation;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace GameKit.Samples.Minimal.Editor
+{
+    // シーンを手で編集せずこのスクリプトで組むのは、調整値の JSON を変えたら組み直すだけで同じシーンが得られるようにするため。
+    public static class MinimalSceneBuilder
+    {
+        public const string MenuPath = "Tools/Game Kit/Minimal Sample/Build Scene";
+        public const string AssemblyName = "GameKit.Samples.Minimal.Editor";
+        public const string ScenePathArgument = "-minimalScenePath";
+        public const string ScenesFolderName = "Scenes";
+        public const string SceneFileName = "Minimal.unity";
+        public const string LogTag = MinimalTexts.LogTag;
+
+        public const string LightName = "Directional Light";
+        public const string CameraName = "Main Camera";
+        public const string BootstrapName = "Minimal";
+        public const string MainCameraTag = "MainCamera";
+
+        public static readonly Vector3 LightEulerAngles = new Vector3(50f, -30f, 0f);
+
+        private const int _asmdefDepth = 2;
+
+        // サンプルは Package Manager から取り込むと Assets/Samples/<パッケージ>/<版>/<サンプル> に置かれ場所が決まらないので、asmdef の場所から決める。
+        public static string SampleRoot => RootOf(CompilationPipeline.GetAssemblyDefinitionFilePathFromAssemblyName(AssemblyName));
+
+        public static string DefaultScenePath
+        {
+            get
+            {
+                var root = SampleRoot ?? throw new InvalidOperationException(
+                    "the " + AssemblyName + " assembly is not under Assets; import the Minimal sample from the Package Manager first");
+                return root + "/" + ScenesFolderName + "/" + SceneFileName;
+            }
+        }
+
+        [MenuItem(MenuPath)]
+        public static void BuildFromMenu()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            {
+                return;
+            }
+
+            BuildScene(DefaultScenePath);
+        }
+
+        // -executeMethod GameKit.Samples.Minimal.Editor.MinimalSceneBuilder.Build で呼べるよう、引数の無い public static にし、保存先は引数で受ける。
+        // 保存を確かめるダイアログを出さないのは、-batchmode では答える人がいないため。
+        public static void Build()
+        {
+            BuildScene(ResolveScenePath(Environment.GetCommandLineArgs()));
+        }
+
+        public static string RootOf(string asmdefPath)
+        {
+            if (string.IsNullOrWhiteSpace(asmdefPath))
+            {
+                return null;
+            }
+
+            var folder = asmdefPath.Replace('\\', '/');
+            for (var i = 0; i <= _asmdefDepth; i++)
+            {
+                var slash = folder.LastIndexOf('/');
+                if (slash <= 0)
+                {
+                    return null;
+                }
+
+                folder = folder.Substring(0, slash);
+            }
+
+            return folder.StartsWith("Assets/", StringComparison.Ordinal) ? folder : null;
+        }
+
+        public static string ResolveScenePath(string[] args)
+        {
+            if (args == null)
+            {
+                return DefaultScenePath;
+            }
+
+            string path = null;
+            for (var i = 0; i < args.Length; i++)
+            {
+                if (args[i] != ScenePathArgument)
+                {
+                    continue;
+                }
+
+                if (path != null)
+                {
+                    throw new ArgumentException(ScenePathArgument + " is given more than once", nameof(args));
+                }
+
+                if (i + 1 >= args.Length || string.IsNullOrWhiteSpace(args[i + 1]) || args[i + 1].StartsWith("-", StringComparison.Ordinal))
+                {
+                    throw new ArgumentException(ScenePathArgument + " needs a scene path after it", nameof(args));
+                }
+
+                path = args[i + 1].Replace('\\', '/');
+                i++;
+            }
+
+            if (path == null)
+            {
+                return DefaultScenePath;
+            }
+
+            ValidateScenePath(path);
+            return path;
+        }
+
+        public static void ValidateScenePath(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                throw new ArgumentException("the scene path must not be empty", nameof(path));
+            }
+
+            if (!path.StartsWith("Assets/", StringComparison.Ordinal)
+                || !path.EndsWith(".unity", StringComparison.Ordinal)
+                || path.Contains("//")
+                || Array.IndexOf(path.Split('/'), "..") >= 0
+                || Array.IndexOf(path.Split('/'), ".") >= 0)
+            {
+                throw new ArgumentException("the scene path must be a .unity file under Assets/ without '.', '..' or empty folders: '" + path + "'", nameof(path));
+            }
+        }
+
+        public static MinimalSpec LoadSpec()
+        {
+            var tuning = Resources.Load<TextAsset>(MinimalResources.TuningPath);
+            return MinimalBootstrap.ReadSpec(tuning != null ? tuning.text : null, tuning != null ? AssetDatabase.GetAssetPath(tuning) : MinimalResources.TuningPath);
+        }
+
+        public static Scene BuildScene(string path)
+        {
+            ValidateScenePath(path);
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                throw new InvalidOperationException("leave Play Mode before building the Minimal scene");
+            }
+
+            EnsureFolder(Path.GetDirectoryName(path)?.Replace('\\', '/'));
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            PopulateScene(scene, LoadSpec());
+            if (!EditorSceneManager.SaveScene(scene, path))
+            {
+                throw new IOException("the Minimal scene could not be saved to '" + path + "'");
+            }
+
+            Debug.Log($"{LogTag} built '{path}'; press Play to try it");
+            return scene;
+        }
+
+        public static MinimalBootstrap PopulateScene(Scene scene, MinimalSpec spec)
+        {
+            if (!scene.IsValid() || !scene.isLoaded)
+            {
+                throw new ArgumentException("the scene must be loaded", nameof(scene));
+            }
+
+            if (spec == null)
+            {
+                throw new ArgumentNullException(nameof(spec));
+            }
+
+            if (scene.rootCount != 0)
+            {
+                throw new InvalidOperationException("the Minimal scene is built into an empty scene, but '" + scene.name + "' has " + scene.rootCount + " objects");
+            }
+
+            var light = new GameObject(LightName).AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.transform.rotation = Quaternion.Euler(LightEulerAngles);
+            SceneManager.MoveGameObjectToScene(light.gameObject, scene);
+
+            var camera = new GameObject(CameraName).AddComponent<Camera>();
+            camera.gameObject.tag = MainCameraTag;
+            var spawn = MinimalStage.ToUnity(spec.PlayerSpawn);
+            camera.transform.position = spawn + MinimalStage.ToUnity(spec.CameraOffset);
+            camera.transform.LookAt(spawn + (Vector3.up * (spec.PlayerHeight * 0.5f)), Vector3.up);
+            SceneManager.MoveGameObjectToScene(camera.gameObject, scene);
+
+            var host = new GameObject(BootstrapName);
+            var bootstrap = host.AddComponent<MinimalBootstrap>();
+            host.AddComponent<MinimalHud>();
+            SceneManager.MoveGameObjectToScene(host, scene);
+
+            var stage = MinimalStage.Create(spec, new MinimalLook());
+            SceneManager.MoveGameObjectToScene(stage.gameObject, scene);
+
+            bootstrap.Wire(stage, camera);
+            EditorSceneManager.MarkSceneDirty(scene);
+            return bootstrap;
+        }
+
+        private static void EnsureFolder(string folder)
+        {
+            if (string.IsNullOrEmpty(folder) || AssetDatabase.IsValidFolder(folder))
+            {
+                return;
+            }
+
+            var slash = folder.LastIndexOf('/');
+            var parent = slash > 0 ? folder.Substring(0, slash) : null;
+            if (parent == null)
+            {
+                throw new ArgumentException("the folder must be under Assets: '" + folder + "'", nameof(folder));
+            }
+
+            EnsureFolder(parent);
+            AssetDatabase.CreateFolder(parent, folder.Substring(slash + 1));
+        }
+    }
+}

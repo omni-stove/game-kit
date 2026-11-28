@@ -1,0 +1,20 @@
+{
+    "name": "GameKit.Samples.Minimal",
+    "rootNamespace": "GameKit.Samples.Minimal",
+    "references": [
+        "GameKit.Core",
+        "GameKit.World",
+        "GameKit.Runtime",
+        "GameKit.Samples.Minimal.Core",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

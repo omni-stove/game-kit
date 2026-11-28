@@ -5,5 +5,14 @@
   "description": "The game-independent base every game of the kits builds on: JSON reading and writing, the data loading and checks of the tuning files, time-scale arbitration, the input-device and control-value models, the world collision (map file, BVH, capsule mover) and the mesh navigation. It knows no genre: each genre kit (com.omnistove.game-kit.<genre>, such as com.omnistove.game-kit.shooter) depends on it. The engine-free assemblies (GameKit.Core, GameKit.World, GameKit.Navigation) also build with dotnet for the dedicated server.",
   "unity": "6000.6",
   "documentationUrl": "https://github.com/omni-stove/game-kit/blob/main/Assets/kits/core/README.md",
-  "dependencies": {}
+  "dependencies": {
+    "com.unity.inputsystem": "1.20.0"
+  },
+  "samples": [
+    {
+      "displayName": "Minimal",
+      "description": "A game built on the core alone: a scene builder (Tools > Game Kit > Minimal Sample > Build Scene, or -executeMethod GameKit.Samples.Minimal.Editor.MinimalSceneBuilder.Build) lays out a floor, a player capsule and targets; the player walks with the capsule mover, has health and an inventory, and wins a mode session by breaking the targets its score limit asks for. Its tuning, input actions and ja/en strings are JSON in the sample, and the language, the bindings and the record are saved through GameKit.Runtime. Includes its EditMode tests.",
+      "path": "Samples~/Minimal"
+    }
+  ]
 }

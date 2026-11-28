@@ -1,0 +1,131 @@
+using System;
+using GameKit.Runtime;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace GameKit.Samples.Minimal.Tests
+{
+    public sealed class MinimalControlsTests
+    {
+        private string _key;
+        private MinimalControls _controls;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _key = "GameKit.Minimal.Tests.Bindings." + Guid.NewGuid().ToString("N");
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            _controls?.Dispose();
+            _controls = null;
+            PlayerPrefs.DeleteKey(_key);
+            PlayerPrefs.Save();
+        }
+
+        [Test]
+        public void TheSampleInputActionsHaveEveryActionTheSampleReads()
+        {
+            _controls = MinimalControls.Load(SampleJson(), _key);
+
+            foreach (var name in MinimalControls.ActionNames)
+            {
+                Assert.That(_controls.Actions.FindAction(MinimalControls.MapName + "/" + name, false), Is.Not.Null, name);
+            }
+
+            Assert.That(_controls.Move.expectedControlType, Is.EqualTo("Vector2"));
+            var attack = _controls.Attack;
+            var index = MinimalControls.KeyboardBindingIndex(attack);
+            Assert.That(attack.bindings[index].path, Is.EqualTo("<Keyboard>/j"));
+            Assert.That(_controls.DisplayOf(attack), Is.Not.Empty);
+            Assert.That(_controls.DisplayOf(_controls.Move), Is.Not.Empty);
+            Assert.That(_controls.Store.HasSaved, Is.False);
+        }
+
+        [Test]
+        public void EveryBindingHasAFixedIdSoSavedOverridesFindItAgain()
+        {
+            var first = MinimalControls.Parse(SampleJson());
+            var second = MinimalControls.Parse(SampleJson());
+            try
+            {
+                var firstMap = first.FindActionMap(MinimalControls.MapName, true);
+                var secondMap = second.FindActionMap(MinimalControls.MapName, true);
+                Assert.That(secondMap.bindings.Count, Is.EqualTo(firstMap.bindings.Count));
+                for (var i = 0; i < firstMap.bindings.Count; i++)
+                {
+                    Assert.That(firstMap.bindings[i].id, Is.Not.EqualTo(Guid.Empty));
+                    Assert.That(secondMap.bindings[i].id, Is.EqualTo(firstMap.bindings[i].id));
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(first);
+                UnityEngine.Object.DestroyImmediate(second);
+            }
+        }
+
+        [Test]
+        public void ASavedOverrideIsReadOnTheNextStartAndResetGoesBackToTheDefault()
+        {
+            _controls = MinimalControls.Load(SampleJson(), _key);
+            var index = MinimalControls.KeyboardBindingIndex(_controls.Attack);
+            _controls.Attack.ApplyBindingOverride(index, "<Keyboard>/k");
+            _controls.Store.Save(_controls.Actions);
+            _controls.Dispose();
+
+            _controls = MinimalControls.Load(SampleJson(), _key);
+
+            Assert.That(_controls.Store.HasSaved, Is.True);
+            Assert.That(_controls.Attack.bindings[index].effectivePath, Is.EqualTo("<Keyboard>/k"));
+
+            _controls.ResetBindings();
+
+            Assert.That(_controls.Attack.bindings[index].effectivePath, Is.EqualTo("<Keyboard>/j"));
+            Assert.That(_controls.Store.HasSaved, Is.False);
+            Assert.That(PlayerPrefs.HasKey(_key), Is.False);
+        }
+
+        [Test]
+        public void TheSampleKeepsItsOwnBindingsKey()
+        {
+            Assert.That(MinimalControls.DefaultBindingsKey, Is.Not.EqualTo(InputBindingOverridesStore.DefaultKey));
+        }
+
+        [Test]
+        public void NothingIsReadWhileTheActionsAreOff()
+        {
+            _controls = MinimalControls.Load(SampleJson(), _key);
+
+            var input = _controls.Read();
+
+            Assert.That(input.Move, Is.EqualTo(System.Numerics.Vector2.Zero));
+            Assert.That(input.Jump, Is.False);
+            Assert.That(input.Attack, Is.False);
+            Assert.That(_controls.IsRebinding, Is.False);
+        }
+
+        [Test]
+        public void RefusesActionsItCannotUse()
+        {
+            Assert.Throws<FormatException>(() => MinimalControls.Parse("not json"));
+            Assert.Throws<ArgumentNullException>(() => MinimalControls.Parse(null));
+            Assert.Throws<ArgumentException>(() => MinimalControls.Load(
+                "{ \"name\": \"Other\", \"maps\": [ { \"name\": \"Other\", \"actions\": [], \"bindings\": [] } ] }", _key));
+            Assert.Throws<ArgumentException>(() => MinimalControls.Load(
+                "{ \"name\": \"Few\", \"maps\": [ { \"name\": \"Minimal\", \"actions\": [ { \"name\": \"Move\", \"type\": \"Value\" } ], \"bindings\": [] } ] }", _key));
+            Assert.Throws<ArgumentNullException>(() => new MinimalControls(null, new InputBindingOverridesStore(_key)));
+            Assert.Throws<ArgumentNullException>(() => MinimalControls.KeyboardBindingIndex(null));
+        }
+
+        private static string SampleJson()
+        {
+            var asset = Resources.Load<TextAsset>(MinimalResources.InputActionsPath);
+            Assert.That(asset, Is.Not.Null, "Resources/" + MinimalResources.InputActionsPath + ".json");
+            return asset.text;
+        }
+    }
+}
