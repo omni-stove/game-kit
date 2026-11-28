@@ -1,4 +1,6 @@
 using System;
+using System.Numerics;
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace Shooter.Core.Tests
@@ -91,6 +93,41 @@ namespace Shooter.Core.Tests
             Assert.That(history.TrySample(_lateTick + 1d, out var at), Is.True);
             Assert.That(at, Is.True);
             Assert.That(history.TrySample(_lateTick - 0.5d, out _), Is.False);
+        }
+
+        [Test]
+        public void TheCompensatorKeepsTheDefaultsOfTheCore()
+        {
+            var compensator = StanceHistory.NewCompensator();
+
+            Assert.That(compensator.HistoryCapacity, Is.EqualTo(64));
+            Assert.That(compensator.MaxRewindTicks, Is.EqualTo(12));
+            Assert.That(StanceHistory.NewCompensator(8, 3).HistoryCapacity, Is.EqualTo(8));
+            Assert.That(StanceHistory.NewCompensator(8, 3).MaxRewindTicks, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void TheCompensatorRewindsCrouchingWithoutInterpolating()
+        {
+            var compensator = StanceHistory.NewCompensator();
+            compensator.Record(10, 1, Vector3.Zero, false);
+            compensator.Record(11, 1, Vector3.UnitX, true);
+
+            Assert.That(compensator.Rewind(10.5d)[1], Is.EqualTo(new Vector3(0.5f, 0f, 0f)));
+            Assert.That(compensator.RewindStance(10.5d)[1], Is.False);
+            Assert.That(compensator.RewindStance(11d)[1], Is.True);
+        }
+
+        [Test]
+        public void TheCompensatorGivesEachPlayerTheirOwnStanceHistory()
+        {
+            var compensator = StanceHistory.NewCompensator(historyCapacity: 2);
+            compensator.Record(1, 1, Vector3.Zero, true);
+            compensator.Record(2, 2, Vector3.Zero, false);
+            compensator.Record(3, 2, Vector3.Zero, true);
+
+            Assert.That(compensator.RewindStance(1d)[1], Is.True);
+            Assert.That(compensator.RewindStance(2d)[2], Is.False);
         }
     }
 }

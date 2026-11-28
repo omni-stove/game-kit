@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
-using GameKit.Core;
 using NUnit.Framework;
 
-namespace Shooter.Core.Tests
+namespace GameKit.Core.Tests
 {
     public sealed class PredictionBufferTests
     {

@@ -1,6 +1,6 @@
 using System;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     // 4 つの仕組みの値を 1 つのファイル (anticheat.json) にまとめるのは、運営がサーバー側の対策を 1 か所で見て切り替えられるようにするため。
     public sealed class AntiCheatTuning

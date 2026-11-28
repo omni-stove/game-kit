@@ -1,8 +1,8 @@
 using System;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
-    // 投票キックは専用サーバーだけが動かすので、サーバーごとの NetMatchSettings に持たせる。既定を無効にするのは、
+    // 投票キックは専用サーバーだけが動かすので、サーバーごとの試合の設定に持たせる。既定を無効にするのは、
     // 公開サーバーの持ち主が選ばないうちに、他の人を外せる口を開けないため。
     public sealed class VoteKickSpec
     {

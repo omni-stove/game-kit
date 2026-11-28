@@ -1,7 +1,7 @@
 using System.IO;
 using NUnit.Framework;
 
-namespace Shooter.Core.Tests
+namespace GameKit.Core.Tests
 {
     public sealed class AntiCheatTuningFileTests
     {
@@ -33,17 +33,21 @@ namespace Shooter.Core.Tests
             Assert.That(tuning.Evidence.MaxFilesPerMinute, Is.EqualTo(defaults.Evidence.MaxFilesPerMinute));
         }
 
+        // Unity ではテストの置き場がプロジェクトの外 (Library の下とは限らない) になることがあるので、今の作業場所からも探す (KitLayoutTests と同じ)。
         private static string RepositoryRoot()
         {
-            for (var directory = new DirectoryInfo(TestContext.CurrentContext.TestDirectory); directory != null; directory = directory.Parent)
+            foreach (var start in new[] { Directory.GetCurrentDirectory(), TestContext.CurrentContext.TestDirectory })
             {
-                if (Directory.Exists(Path.Combine(directory.FullName, "server-data")))
+                for (var directory = new DirectoryInfo(start); directory != null; directory = directory.Parent)
                 {
-                    return directory.FullName;
+                    if (Directory.Exists(Path.Combine(directory.FullName, "server-data")))
+                    {
+                        return directory.FullName;
+                    }
                 }
             }
 
-            Assert.Fail("server-data is not above " + TestContext.CurrentContext.TestDirectory);
+            Assert.Fail("server-data is not above " + Directory.GetCurrentDirectory() + " or " + TestContext.CurrentContext.TestDirectory);
             return null;
         }
     }

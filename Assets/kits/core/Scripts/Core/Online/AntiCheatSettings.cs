@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
-using GameKit.Core;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     // EAC は相手を EOS の ProductUserId で登録するので、EOS の transport でなければ使わない。
     public sealed class AntiCheatSettings

@@ -14,7 +14,7 @@ namespace Shooter.Server
         // 票の動きが無くても残りの秒をクライアントで数え直さずに済むよう、決まった間隔で送り直す (マップの投票と同じ)
         private const float _voteKickSendInterval = 1f;
 
-        private readonly VoteKick _voteKick = new VoteKick();
+        private readonly VoteKick _voteKick = new VoteKick(BotRoster.IsBotId);
         private readonly VoteKickStateMessage _voteKickState = new VoteKickStateMessage();
         private readonly List<int> _voteKickPlayers = new List<int>();
         private float _voteKickSendElapsed;

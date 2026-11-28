@@ -188,7 +188,7 @@ namespace Shooter.Server.Tests
             var seenTick = (int)_host.TickCount;
             var seen = Body(2).Center;
 
-            Walk(2, new Vector2(0f, 1f), LagCompensator.DefaultMaxRewindTicks + 30);
+            Walk(2, new Vector2(0f, 1f), LagCompensator<bool>.DefaultMaxRewindTicks + 30);
             FireAt(1, seen, seenTick);
 
             Assert.That(_rules.Session.GetHealth(2), Is.EqualTo(NetMatchSettings.DefaultMaxHealth), _log.ToString());

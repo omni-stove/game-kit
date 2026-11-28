@@ -1,10 +1,13 @@
 using System;
+using System.Collections.Generic;
 using NUnit.Framework;
 
-namespace Shooter.Core.Tests
+namespace GameKit.Core.Tests
 {
     public sealed class VoteKickTests
     {
+        private const int _firstBotId = 100;
+
         private static readonly VoteKickSpec _spec = new VoteKickSpec(true, 0.6f, 30f, 120f);
 
         private VoteKick _vote;
@@ -12,7 +15,7 @@ namespace Shooter.Core.Tests
         [SetUp]
         public void SetUp()
         {
-            _vote = new VoteKick();
+            _vote = new VoteKick(id => id >= _firstBotId);
         }
 
         [TestCase(2, 0.6f, 2)]
@@ -271,13 +274,43 @@ namespace Shooter.Core.Tests
         [Test]
         public void BotsCannotBeVotedOutAndHaveNoVote()
         {
-            var bot = BotRoster.FirstBotPlayerId;
+            var bot = _firstBotId;
 
             Assert.That(_vote.Call(_spec, 1, "a", bot, Players(1, 2, bot)), Is.EqualTo(VoteKickCall.Bot));
 
             Assert.That(_vote.Call(_spec, 1, "a", 3, Players(1, 2, 3, bot, bot + 1)), Is.EqualTo(VoteKickCall.Started));
             Assert.That(_vote.VoterCount, Is.EqualTo(2));
             Assert.That(_vote.Vote(bot, 3, true), Is.EqualTo(VoteKickBallot.NotVoter));
+        }
+
+        [Test]
+        public void WithoutABotRuleEveryPlayerIsAPersonWithAVote()
+        {
+            var vote = new VoteKick();
+
+            Assert.That(vote.Call(_spec, 1, "a", _firstBotId, Players(1, 2, _firstBotId)), Is.EqualTo(VoteKickCall.Started));
+            Assert.That(vote.VoterCount, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void TheBotRuleIsAskedAboutTheTargetAndEveryPlayer()
+        {
+            var asked = new List<int>();
+            var vote = new VoteKick(id =>
+            {
+                asked.Add(id);
+                return false;
+            });
+
+            vote.Call(_spec, 1, "a", 3, Players(1, 2, 3));
+
+            Assert.That(asked, Is.EquivalentTo(Players(3, 1, 2, 3)));
+        }
+
+        [Test]
+        public void ANullBotRuleIsRefused()
+        {
+            Assert.Throws<ArgumentNullException>(() => new VoteKick(null));
         }
 
         [Test]

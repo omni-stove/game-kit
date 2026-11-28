@@ -1,7 +1,7 @@
 using System;
 using System.Globalization;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     // 書式を 1 か所に置くのは、サーバーとテストがログの行を同じ関数で作って突き合わせるため (MapVoteLog と同じ)。
     public static class VoteKickLog

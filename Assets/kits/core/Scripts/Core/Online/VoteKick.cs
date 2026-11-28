@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     // 1 度に 1 件だけ数える。並べて数えると、同じ人たちが何人も一度に外せてしまうため。
     // 票を入れられる人は言い出したときに試合にいた人 (対象と Bot を除く) に限る。途中から入った人まで数えると、入り直しや別アカウントで票を足せるため。
@@ -11,6 +11,10 @@ namespace Shooter.Core
         // float の積 (0.6f × 5 = 3.0000001) をそのまま切り上げると 1 票多く要ることになるので、わずかに引いてから切り上げる。
         private const double _fractionTolerance = 1e-4;
 
+        private static readonly Func<int, bool> _noBots = _ => false;
+
+        // Bot の Id の振り方はゲームごとに違うので、Bot かどうかは呼ぶ側に決めてもらう。
+        private readonly Func<int, bool> _isBot;
         private readonly HashSet<int> _voters = new HashSet<int>();
         private readonly Dictionary<int, bool> _ballots = new Dictionary<int, bool>();
         private readonly Dictionary<string, double> _nextCallTimes = new Dictionary<string, double>(StringComparer.Ordinal);
@@ -19,6 +23,16 @@ namespace Shooter.Core
         // 何日も動くサーバーで 1 tick ずつ足していくと float では桁が足りず、続けて起こせない秒がずれるので double で数える。
         private double _clock;
         private float _requiredYesFraction = VoteKickSpec.DefaultRequiredYesFraction;
+
+        public VoteKick()
+            : this(_noBots)
+        {
+        }
+
+        public VoteKick(Func<int, bool> isBot)
+        {
+            _isBot = isBot ?? throw new ArgumentNullException(nameof(isBot));
+        }
 
         public bool IsOpen { get; private set; }
 
@@ -108,7 +122,7 @@ namespace Shooter.Core
                 return VoteKickCall.Self;
             }
 
-            if (BotRoster.IsBotId(targetId))
+            if (_isBot(targetId))
             {
                 return VoteKickCall.Bot;
             }
@@ -124,7 +138,7 @@ namespace Shooter.Core
             var voters = new HashSet<int>();
             foreach (var playerId in players)
             {
-                if (BotRoster.IsBotId(playerId))
+                if (_isBot(playerId))
                 {
                     continue;
                 }

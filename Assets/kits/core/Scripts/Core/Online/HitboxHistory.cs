@@ -1,7 +1,7 @@
 using System;
 using System.Numerics;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     // 傾きを量と向きの角度ではなく目の横のずれ (LeanStep.EyeOffset) を世界の向きで持つのは、
     // 向きの角度を補間すると -π と π の境で逆に回るが、ずれのベクトルなら位置と同じく線形に補間できるため。

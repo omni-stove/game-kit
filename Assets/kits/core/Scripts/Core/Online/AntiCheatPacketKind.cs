@@ -1,4 +1,4 @@
-namespace Shooter.Core
+namespace GameKit.Core
 {
     // 値は通信路に載るので変えない。
     public enum AntiCheatPacketKind : byte

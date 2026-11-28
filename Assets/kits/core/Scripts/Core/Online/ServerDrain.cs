@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using GameKit.Core;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     // Unity に頼らないよう、時刻は呼ぶ側の時計 (秒) で受け取る。
     public sealed class ServerDrain
