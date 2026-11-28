@@ -250,8 +250,12 @@ namespace GameKit.Core.Tests
         [Test]
         public void TheTableAnswersThroughTheTextSource()
         {
-            ITextSource source = Parse("{'hud.respawn':'{0} 秒後に復活','hud.reloading':'リロード中'}");
+            AssertTextSource(Parse("{'hud.respawn':'{0} 秒後に復活','hud.reloading':'リロード中'}"));
+        }
 
+        // 変数の型を StringTable にすると CA1859 になるので、インターフェースの引数として渡す。
+        private static void AssertTextSource(ITextSource source)
+        {
             Assert.That(source.Contains("hud.reloading"), Is.True);
             Assert.That(source.Contains("hud.missing"), Is.False);
             Assert.That(source.Get("hud.reloading"), Is.EqualTo("リロード中"));
