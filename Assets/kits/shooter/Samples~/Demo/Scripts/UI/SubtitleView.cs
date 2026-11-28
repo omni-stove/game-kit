@@ -16,7 +16,7 @@ namespace Shooter.Runtime
         public const string LineClass = "subtitles__line";
 
         // 濃さは AccessibilitySettings.SubtitleBackgroundOpacity が決め、ここは色だけを持つ。USS の rgba の濃さを使わないのは、プレイヤーが選んだ濃さで上書きするため。
-        [SerializeField, Tooltip("字幕の行の背景の色。濃さ (アルファ) は設定画面の字幕の背景の濃さで決まり、ここのアルファは使わない")]
+        [SerializeField]
         private Color _backgroundColor = Color.black;
 
         private readonly SubtitleLines _lines = new SubtitleLines();

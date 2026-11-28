@@ -119,6 +119,16 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void TheTopDownReadmeInstallsTheCoreVersionThePackageAsksFor()
+        {
+            var kit = KitFolders().First(folder => Path.GetFileName(folder) == _topDownKit);
+            var required = Member(Member(Package(kit), "dependencies"), _corePackage)?.Text;
+            var readme = File.ReadAllText(Path.Combine(kit, "README.md"));
+
+            Assert.That(readme, Does.Contain("path=/Assets/kits/core#v" + required));
+        }
+
+        [Test]
         public void TheShooterKitIsAtTheVersionThatUsesTheCoreParts()
         {
             var kit = KitFolders().First(folder => Path.GetFileName(folder) == "shooter");
