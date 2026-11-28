@@ -84,7 +84,7 @@ namespace Shooter.Protocol
             writer.WriteSingle(spec.EnemyWeight);
         }
 
-        private static void WriteForce(MessageWriter writer, Shooter.Core.KnockbackForce force)
+        private static void WriteForce(MessageWriter writer, GameKit.Core.KnockbackForce force)
         {
             writer.WriteSingle(force.Speed);
             writer.WriteSingle(force.UpwardRatio);
@@ -102,9 +102,9 @@ namespace Shooter.Protocol
             try
             {
                 return new Shooter.Core.KnockbackSpec(
-                    new Shooter.Core.KnockbackForce(values[0], values[1], values[2]),
-                    new Shooter.Core.KnockbackForce(values[3], values[4], values[5]),
-                    new Shooter.Core.KnockbackForce(values[6], values[7], values[8]),
+                    new GameKit.Core.KnockbackForce(values[0], values[1], values[2]),
+                    new GameKit.Core.KnockbackForce(values[3], values[4], values[5]),
+                    new GameKit.Core.KnockbackForce(values[6], values[7], values[8]),
                     values[9], values[10], values[11], values[12], values[13], values[14], values[15], values[16], values[17]);
             }
             catch (System.ArgumentException e)

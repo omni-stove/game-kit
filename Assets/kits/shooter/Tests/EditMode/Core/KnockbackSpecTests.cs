@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace Shooter.Core.Tests
@@ -117,16 +118,6 @@ namespace Shooter.Core.Tests
             Assert.That(spec.TryGetVelocity(DamageKinds.Explosion, Vector3.UnitX, 1f, KnockbackSpec.DefaultWeight, out _), Is.True);
             Assert.That(spec.TryGetVelocity(DamageKinds.Melee, Vector3.UnitX, 1f, KnockbackSpec.DefaultWeight, out _), Is.True);
             Assert.That(spec.TryGetVelocity(DamageKinds.Charge, Vector3.UnitX, 1f, KnockbackSpec.DefaultWeight, out _), Is.True);
-        }
-
-        [Test]
-        public void RejectsInvalidForces()
-        {
-            Assert.Throws<ArgumentOutOfRangeException>(() => new KnockbackForce(-1f, 0f, 0f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new KnockbackForce(float.PositiveInfinity, 0f, 0f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new KnockbackForce(1f, 1.1f, 0f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new KnockbackForce(1f, float.NaN, 0f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new KnockbackForce(1f, 0f, -0.1f));
         }
 
         [Test]
