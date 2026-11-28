@@ -1,10 +1,10 @@
 using System;
 using System.Numerics;
 
-namespace Shooter.Protocol
+namespace GameKit.Net
 {
     // 浮動小数を == でなくビット列で比べるのは、== だと NaN が自分と等しくならず、差分で毎回変わったとみなして送り続けてしまうため。
-    internal static class Same
+    public static class Same
     {
         public static bool Bits(float a, float b)
         {

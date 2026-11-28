@@ -15,11 +15,25 @@ namespace GameKit.Core.Tests
                 typeof(MessageWriter),
                 typeof(IMessage),
                 typeof(TransportEvent),
+                typeof(ISnapshotEntity<>),
+                typeof(SnapshotList<>),
+                typeof(DeltaSnapshot<>),
+                typeof(SnapshotHistory<>),
+                typeof(SentSnapshotHistory<>),
+                typeof(Same),
+                typeof(EnumRange<>),
             },
             new[]
             {
                 typeof(UdpMatchTransport),
                 typeof(MessageReader),
+                typeof(ISnapshotEntity<>),
+                typeof(SnapshotList<>),
+                typeof(DeltaSnapshot<>),
+                typeof(SnapshotHistory<>),
+                typeof(SentSnapshotHistory<>),
+                typeof(Same),
+                typeof(EnumRange<>),
             });
     }
 }

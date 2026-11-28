@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using GameKit.Core;
+using GameKit.Net;
 using Shooter.Core;
 using Shooter.Protocol;
 

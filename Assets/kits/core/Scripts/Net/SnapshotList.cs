@@ -1,8 +1,7 @@
 using System;
 using System.Globalization;
-using GameKit.Net;
 
-namespace Shooter.Protocol
+namespace GameKit.Net
 {
     // 読むたびに作り直すと GC を起こすので、確保した配列を使い回し、要素は ref で直接書き換える。
     public sealed class SnapshotList<T>
@@ -88,7 +87,7 @@ namespace Shooter.Protocol
             Count = other.Count;
         }
 
-        internal bool IsComplete
+        public bool IsComplete
         {
             get
             {
@@ -104,8 +103,13 @@ namespace Shooter.Protocol
             }
         }
 
-        internal void Write(MessageWriter writer, SnapshotList<T> baseline)
+        public void Write(MessageWriter writer, SnapshotList<T> baseline)
         {
+            if (writer == null)
+            {
+                throw new ArgumentNullException(nameof(writer));
+            }
+
             writer.WriteByte((byte)Count);
             for (var i = 0; i < Count; i++)
             {
@@ -139,8 +143,13 @@ namespace Shooter.Protocol
             }
         }
 
-        internal void Read(MessageReader reader, bool hasBaseline)
+        public void Read(MessageReader reader, bool hasBaseline)
         {
+            if (reader == null)
+            {
+                throw new ArgumentNullException(nameof(reader));
+            }
+
             Count = 0;
             var count = reader.ReadByteBelow(MaxCount + 1, _countName);
             Grow(count);
@@ -178,8 +187,13 @@ namespace Shooter.Protocol
             }
         }
 
-        internal bool CanFillFrom(SnapshotList<T> baseline)
+        public bool CanFillFrom(SnapshotList<T> baseline)
         {
+            if (baseline == null)
+            {
+                return IsComplete;
+            }
+
             for (var i = 0; i < Count; i++)
             {
                 if (_items[i].PresentBits != _items[i].AllBits && baseline.IndexAt(i, _items[i].EntityId) < 0)
@@ -191,14 +205,26 @@ namespace Shooter.Protocol
             return true;
         }
 
-        internal void FillFrom(SnapshotList<T> baseline)
+        public void FillFrom(SnapshotList<T> baseline)
         {
+            if (baseline == null)
+            {
+                throw new ArgumentNullException(nameof(baseline));
+            }
+
             for (var i = 0; i < Count; i++)
             {
                 ref var item = ref _items[i];
                 if (item.PresentBits != item.AllBits)
                 {
-                    item.FillFrom(in baseline._items[baseline.IndexAt(i, item.EntityId)]);
+                    var at = baseline.IndexAt(i, item.EntityId);
+                    if (at < 0)
+                    {
+                        throw new InvalidOperationException(
+                            "the baseline does not list " + _what + " " + item.EntityId.ToString(CultureInfo.InvariantCulture));
+                    }
+
+                    item.FillFrom(in baseline._items[at]);
                 }
             }
         }
