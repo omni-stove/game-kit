@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Shooter.Runtime
@@ -12,14 +13,13 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("材質ごとの銃痕・エフェクト・音。材質の Id は重複させず、default を入れておく")]
         private List<SurfaceImpactAssets> _surfaces = new List<SurfaceImpactAssets>();
 
-        public static string ResourcePath => PresentationCatalog.CatalogResourcePath(CatalogName);
+        public static string ResourcePath => CatalogResourcePath.For(CatalogName);
 
         public IReadOnlyList<SurfaceImpactAssets> Surfaces => _surfaces ??= new List<SurfaceImpactAssets>();
 
         public static SurfaceImpactCatalog Load()
         {
-            var fromContent = GameContent.Pick(c => c.SurfaceImpacts);
-            return fromContent != null ? fromContent : Resources.Load<SurfaceImpactCatalog>(ResourcePath);
+            return CatalogLoader.Load(() => GameContent.Pick(c => c.SurfaceImpacts), ResourcePath);
         }
 
         public void SetSurfaces(IEnumerable<SurfaceImpactAssets> surfaces)

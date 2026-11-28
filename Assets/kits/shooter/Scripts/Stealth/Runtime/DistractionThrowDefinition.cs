@@ -1,4 +1,5 @@
 using System;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -70,6 +71,10 @@ namespace Shooter.Runtime
             set => _landingSound = value;
         }
 
+        public AssetOverride<GameObject> PrefabOverride => new AssetOverride<GameObject>(_prefab);
+
+        public AssetOverride<AudioClip> LandingSoundOverride => new AssetOverride<AudioClip>(_landingSound);
+
         public DistractionSpec ToDistractionSpec()
         {
             try
@@ -84,7 +89,7 @@ namespace Shooter.Runtime
 
         public override IAbility CreateAbility()
         {
-            return new DistractionThrowAbility(ToDistractionSpec(), _prefab, _landingSound);
+            return new DistractionThrowAbility(ToDistractionSpec(), PrefabOverride.Asset, LandingSoundOverride.Asset);
         }
     }
 }

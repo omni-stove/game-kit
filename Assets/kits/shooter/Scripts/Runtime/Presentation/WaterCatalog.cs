@@ -1,3 +1,4 @@
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Shooter.Runtime
@@ -20,7 +21,7 @@ namespace Shooter.Runtime
 
         public const float DefaultSplashLifetimeSeconds = 3f;
 
-        public static readonly string ResourcePath = PresentationCatalog.CatalogResourcePath(CatalogName);
+        public static readonly string ResourcePath = CatalogResourcePath.For(CatalogName);
 
         [SerializeField, Tooltip("目が水中のとき画面全体に引き伸ばして重ねる画像。空なら色だけで覆う")]
         private Texture2D _overlay;
@@ -132,8 +133,7 @@ namespace Shooter.Runtime
 
         public static WaterCatalog Load()
         {
-            var fromContent = GameContent.Pick(c => c.Water);
-            return fromContent != null ? fromContent : Resources.Load<WaterCatalog>(ResourcePath);
+            return CatalogLoader.Load(() => GameContent.Pick(c => c.Water), ResourcePath);
         }
     }
 }

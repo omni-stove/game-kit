@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -91,6 +92,8 @@ namespace Shooter.Runtime
             get => _attachedSound;
             set => _attachedSound = value;
         }
+
+        public AssetOverride<AudioClip> AttachedSoundOverride => new AssetOverride<AudioClip>(_attachedSound);
 
         public float AttachedVolume
         {
@@ -219,7 +222,7 @@ namespace Shooter.Runtime
                 throw new InvalidOperationException($"deploy ability '{Id}' placed '{deployable.name}' without a RemoteCharge");
             }
 
-            charge.Arm(ToRemoteChargeSpec(), surface, _attachedSound, _attachedVolume);
+            charge.Arm(ToRemoteChargeSpec(), surface, AttachedSoundOverride.Asset, _attachedVolume);
         }
 
         private static Vector3 BodyCenterOf(Transform owner)

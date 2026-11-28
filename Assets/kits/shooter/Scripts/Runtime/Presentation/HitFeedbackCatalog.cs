@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -10,7 +11,7 @@ namespace Shooter.Runtime
     {
         public const string CatalogName = "HitFeedback";
 
-        public static readonly string ResourcePath = PresentationCatalog.CatalogResourcePath(CatalogName);
+        public static readonly string ResourcePath = CatalogResourcePath.For(CatalogName);
 
         public const float DefaultWallDecalMaxDistance = 2f;
         public const float DefaultWallDecalLifetime = 20f;
@@ -68,8 +69,7 @@ namespace Shooter.Runtime
 
         public static HitFeedbackCatalog Load()
         {
-            var fromContent = GameContent.Pick(c => c.HitFeedback);
-            return fromContent != null ? fromContent : Resources.Load<HitFeedbackCatalog>(ResourcePath);
+            return CatalogLoader.Load(() => GameContent.Pick(c => c.HitFeedback), ResourcePath);
         }
 
         public void SetSprays(IEnumerable<ZoneBloodSpray> sprays)

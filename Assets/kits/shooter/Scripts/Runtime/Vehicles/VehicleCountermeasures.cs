@@ -219,8 +219,7 @@ namespace Shooter.Runtime
 
         private GameObject CreateVisual(Vector3 position)
         {
-            var prefab = _settings.FlarePrefab;
-            var visual = prefab != null ? Instantiate(prefab) : BuildPlaceholder();
+            var visual = _settings.FlarePrefabOverride.Instantiate(BuildPlaceholder);
             visual.name = FlareObjectName;
 
             // フレアの当たりが残ると、撃った弾や周りの Raycast がフレアに当たって止まるので切る。
@@ -257,7 +256,7 @@ namespace Shooter.Runtime
 
         private void PlaySound()
         {
-            var clip = _settings.DeploySound;
+            var clip = _settings.DeploySoundOverride.Asset;
             if (clip == null)
             {
                 return;

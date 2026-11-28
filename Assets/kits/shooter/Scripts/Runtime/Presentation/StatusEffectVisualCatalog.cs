@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Shooter.Runtime
@@ -9,7 +10,7 @@ namespace Shooter.Runtime
     {
         public const string CatalogName = "StatusEffectVisuals";
 
-        public static readonly string ResourcePath = PresentationCatalog.CatalogResourcePath(CatalogName);
+        public static readonly string ResourcePath = CatalogResourcePath.For(CatalogName);
 
         [SerializeField, Tooltip("種類ごとの見た目。種類の Id は重複させない")]
         private List<StatusEffectVisualEntry> _kinds = new List<StatusEffectVisualEntry>();
@@ -18,8 +19,7 @@ namespace Shooter.Runtime
 
         public static StatusEffectVisualCatalog Load()
         {
-            var fromContent = GameContent.Pick(c => c.StatusEffectVisuals);
-            return fromContent != null ? fromContent : Resources.Load<StatusEffectVisualCatalog>(ResourcePath);
+            return CatalogLoader.Load(() => GameContent.Pick(c => c.StatusEffectVisuals), ResourcePath);
         }
 
         public void SetKinds(IEnumerable<StatusEffectVisualEntry> kinds)

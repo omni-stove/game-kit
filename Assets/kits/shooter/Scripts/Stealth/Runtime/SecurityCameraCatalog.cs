@@ -1,3 +1,4 @@
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Shooter.Runtime
@@ -8,8 +9,8 @@ namespace Shooter.Runtime
     {
         public const string CatalogName = "SecurityCamera";
 
-        // PresentationCatalog.CatalogResourcePath(CatalogName) と同じ値。メソッドを呼ばず const にして、ログの文字列にも使えるようにする。
-        public const string ResourcePath = PresentationCatalog.ResourceFolder + "/" + CatalogName + PresentationCatalog.CatalogSuffix;
+        // CatalogResourcePath.For(CatalogName) と同じ値。メソッドを呼ばず const にして、ログの文字列にも使えるようにする。
+        public const string ResourcePath = CatalogResourcePath.DefaultFolder + "/" + CatalogName + CatalogResourcePath.Suffix;
 
         [SerializeField, Tooltip("監視カメラの首の見た目のプレハブ。首振りで丸ごと回る。原点が首の箱の中心で +Z が正面。当たり判定は外して、撃たれるのはキットの箱で受ける")]
         private GameObject _cameraPrefab;
@@ -31,8 +32,7 @@ namespace Shooter.Runtime
 
         public static SecurityCameraCatalog Load()
         {
-            var fromContent = GameContent.Pick(c => c.SecurityCamera as SecurityCameraCatalog);
-            return fromContent != null ? fromContent : Resources.Load<SecurityCameraCatalog>(ResourcePath);
+            return CatalogLoader.Load(() => GameContent.Pick(c => c.SecurityCamera as SecurityCameraCatalog), ResourcePath);
         }
     }
 }

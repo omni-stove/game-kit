@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Shooter.Runtime
@@ -9,7 +10,7 @@ namespace Shooter.Runtime
     {
         public const string CatalogName = "AttachmentModel";
 
-        public static readonly string ResourcePath = PresentationCatalog.CatalogResourcePath(CatalogName);
+        public static readonly string ResourcePath = CatalogResourcePath.For(CatalogName);
 
         [SerializeField, Tooltip("付ける物ごとの見た目。Id は重複させない")]
         private List<AttachmentModelEntry> _attachments = new List<AttachmentModelEntry>();
@@ -18,8 +19,7 @@ namespace Shooter.Runtime
 
         public static AttachmentModelCatalog Load()
         {
-            var fromContent = GameContent.Pick(c => c.AttachmentModels);
-            return fromContent != null ? fromContent : Resources.Load<AttachmentModelCatalog>(ResourcePath);
+            return CatalogLoader.Load(() => GameContent.Pick(c => c.AttachmentModels), ResourcePath);
         }
 
         public void SetAttachments(IEnumerable<AttachmentModelEntry> attachments)

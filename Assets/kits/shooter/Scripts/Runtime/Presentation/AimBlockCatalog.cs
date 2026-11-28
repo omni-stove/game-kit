@@ -1,4 +1,5 @@
 using System;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -9,7 +10,7 @@ namespace Shooter.Runtime
     {
         public const string CatalogName = "AimBlock";
 
-        public static readonly string ResourcePath = PresentationCatalog.CatalogResourcePath(CatalogName);
+        public static readonly string ResourcePath = CatalogResourcePath.For(CatalogName);
 
         [SerializeField, Tooltip("目からの射線が手前の物に遮られているとき、照準の見た目を変えて遮られた点に印を出すか")]
         private bool _enabled = AimBlockSettings.DefaultEnabled;
@@ -34,8 +35,7 @@ namespace Shooter.Runtime
 
         public static AimBlockCatalog Load()
         {
-            var fromContent = GameContent.Pick(c => c.AimBlock);
-            return fromContent != null ? fromContent : Resources.Load<AimBlockCatalog>(ResourcePath);
+            return CatalogLoader.Load(() => GameContent.Pick(c => c.AimBlock), ResourcePath);
         }
 
         public void SetSettings(AimBlockSettings settings)

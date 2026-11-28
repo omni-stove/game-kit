@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -11,7 +12,7 @@ namespace Shooter.Runtime
     {
         public const string CatalogName = "Viewmodel";
 
-        public const string ResourcePath = PresentationCatalog.ResourceFolder + "/" + CatalogName + PresentationCatalog.CatalogSuffix;
+        public const string ResourcePath = CatalogResourcePath.DefaultFolder + "/" + CatalogName + CatalogResourcePath.Suffix;
 
         [SerializeField, Tooltip("武器ごとのビューモデル。Id は重複させない")]
         private List<ViewmodelEntry> _weapons = new List<ViewmodelEntry>();
@@ -20,8 +21,7 @@ namespace Shooter.Runtime
 
         public static ViewmodelCatalog Load()
         {
-            var fromContent = GameContent.Pick(c => c.Viewmodels);
-            return fromContent != null ? fromContent : Resources.Load<ViewmodelCatalog>(ResourcePath);
+            return CatalogLoader.Load(() => GameContent.Pick(c => c.Viewmodels), ResourcePath);
         }
 
         public void SetWeapons(IEnumerable<ViewmodelEntry> weapons)
