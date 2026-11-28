@@ -183,6 +183,38 @@ namespace GameKit.Core.Tests
             Assert.That(named, Is.Empty, readme);
         }
 
+        // リンクの先を読む API は Unity の .NET に無いので、リンクの先でなく、サンプルの asmdef がすべて同じ相対パスにあるかで見る。
+        [Test]
+        public void EverySampleIsLinkedUnderAssetsSamples()
+        {
+            var kitFolders = KitFolders();
+            var samplesRoot = Path.Combine(Path.GetDirectoryName(KitsRoot()), "Samples");
+            var linked = Directory.Exists(samplesRoot) ? Directory.GetDirectories(samplesRoot) : Array.Empty<string>();
+
+            foreach (var kit in kitFolders)
+            {
+                var samples = Member(Package(kit), "samples");
+                if (samples == null)
+                {
+                    continue;
+                }
+
+                foreach (var sample in samples.Elements)
+                {
+                    var source = Path.Combine(kit, Member(sample, "path").Text);
+                    var asmdefs = Directory.GetFiles(source, "*.asmdef", SearchOption.AllDirectories)
+                        .Select(path => Path.GetRelativePath(source, path))
+                        .ToArray();
+
+                    Assert.That(asmdefs, Is.Not.Empty, source);
+                    Assert.That(
+                        linked.Any(folder => asmdefs.All(asmdef => File.Exists(Path.Combine(folder, asmdef)))),
+                        Is.True,
+                        source + " has no link under " + samplesRoot);
+                }
+            }
+        }
+
         private static string[] KitFolders()
         {
             var kits = KitsRoot();
