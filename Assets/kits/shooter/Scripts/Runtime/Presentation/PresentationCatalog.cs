@@ -8,33 +8,16 @@ namespace Shooter.Runtime
     [CreateAssetMenu(fileName = "PresentationCatalog", menuName = "Shooter/Presentation Catalog")]
     public sealed class PresentationCatalog : ScriptableObject
     {
-        public const string ResourceFolder = "Presentation";
+        public const string ResourceFolder = GameKit.Runtime.CatalogResourcePath.DefaultFolder;
 
-        public const string CatalogSuffix = "Catalog";
+        public const string CatalogSuffix = GameKit.Runtime.CatalogResourcePath.Suffix;
 
         public const string ResourcePath = ResourceFolder + "/PresentationCatalog";
 
+        // 名前が同じメソッドがこのクラスにあるので、GameKit.Runtime の型は名前空間から書く。
         public static string CatalogResourcePath(string name)
         {
-            if (string.IsNullOrEmpty(name))
-            {
-                throw new ArgumentException("catalog name must not be empty", nameof(name));
-            }
-
-            foreach (var c in name)
-            {
-                if (char.IsWhiteSpace(c) || c == '/' || c == '\\' || c == '.')
-                {
-                    throw new ArgumentException($"catalog name '{name}' must not contain whitespace, '/', '\\' or '.'", nameof(name));
-                }
-            }
-
-            if (name.EndsWith(CatalogSuffix, StringComparison.Ordinal))
-            {
-                throw new ArgumentException($"catalog name '{name}' must not end with '{CatalogSuffix}'; it is appended", nameof(name));
-            }
-
-            return ResourceFolder + "/" + name + CatalogSuffix;
+            return GameKit.Runtime.CatalogResourcePath.For(name);
         }
 
         [SerializeField, Tooltip("武器ごとの音とエフェクト。Id は重複させない")]
@@ -177,8 +160,7 @@ namespace Shooter.Runtime
 
         public static PresentationCatalog Load()
         {
-            var fromContent = GameContent.Pick(c => c.Presentation);
-            return fromContent != null ? fromContent : Resources.Load<PresentationCatalog>(ResourcePath);
+            return GameKit.Runtime.CatalogLoader.Load(() => GameContent.Pick(c => c.Presentation), ResourcePath);
         }
 
         public void SetWeapons(IEnumerable<WeaponPresentationAssets> weapons)

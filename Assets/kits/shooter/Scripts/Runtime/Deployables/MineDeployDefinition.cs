@@ -1,4 +1,5 @@
 using System;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -94,6 +95,8 @@ namespace Shooter.Runtime
             set => _armedSound = value;
         }
 
+        public AssetOverride<AudioClip> ArmedSoundOverride => new AssetOverride<AudioClip>(_armedSound);
+
         public float ArmedVolume
         {
             get => _armedVolume;
@@ -171,7 +174,7 @@ namespace Shooter.Runtime
                 throw new InvalidOperationException($"deploy ability '{Id}' placed '{deployable.name}' without a Mine");
             }
 
-            mine.Arm(ToMineSpec(), _armedSound, _armedVolume);
+            mine.Arm(ToMineSpec(), ArmedSoundOverride.Asset, _armedVolume);
         }
     }
 }

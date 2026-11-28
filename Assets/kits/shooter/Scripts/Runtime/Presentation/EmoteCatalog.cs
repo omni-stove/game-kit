@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Shooter.Runtime
@@ -9,7 +10,7 @@ namespace Shooter.Runtime
     {
         public const string CatalogName = "Emote";
 
-        public static readonly string ResourcePath = PresentationCatalog.CatalogResourcePath(CatalogName);
+        public static readonly string ResourcePath = CatalogResourcePath.For(CatalogName);
 
         [SerializeField, Tooltip("エモートの Id とアニメーションの組")]
         private List<Entry> _animations = new List<Entry>();
@@ -18,8 +19,7 @@ namespace Shooter.Runtime
 
         public static EmoteCatalog Load()
         {
-            var fromContent = GameContent.Pick(c => c.EmoteAnimations);
-            return fromContent != null ? fromContent : Resources.Load<EmoteCatalog>(ResourcePath);
+            return CatalogLoader.Load(() => GameContent.Pick(c => c.EmoteAnimations), ResourcePath);
         }
 
         public AnimationClip Find(string emoteId)

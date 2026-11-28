@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Shooter.Runtime
@@ -9,7 +10,7 @@ namespace Shooter.Runtime
     {
         public const string CatalogName = "ItemIcon";
 
-        public static readonly string ResourcePath = PresentationCatalog.CatalogResourcePath(CatalogName);
+        public static readonly string ResourcePath = CatalogResourcePath.For(CatalogName);
 
         [SerializeField, Tooltip("アイコンの Id と画像の組")]
         private List<Entry> _icons = new List<Entry>();
@@ -18,8 +19,7 @@ namespace Shooter.Runtime
 
         public static ItemIconCatalog Load()
         {
-            var fromContent = GameContent.Pick(c => c.ItemIcons);
-            return fromContent != null ? fromContent : Resources.Load<ItemIconCatalog>(ResourcePath);
+            return CatalogLoader.Load(() => GameContent.Pick(c => c.ItemIcons), ResourcePath);
         }
 
         public Texture2D Find(string iconId)

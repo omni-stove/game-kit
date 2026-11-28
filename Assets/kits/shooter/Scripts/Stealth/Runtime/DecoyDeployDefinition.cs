@@ -1,4 +1,5 @@
 using System;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -58,6 +59,8 @@ namespace Shooter.Runtime
             get => _callSound;
             set => _callSound = value;
         }
+
+        public AssetOverride<AudioClip> CallSoundOverride => new AssetOverride<AudioClip>(_callSound);
 
         public float CallVolume
         {
@@ -131,7 +134,7 @@ namespace Shooter.Runtime
                 throw new InvalidOperationException($"deploy ability '{Id}' placed '{deployable.name}' without a Decoy");
             }
 
-            decoy.Arm(ToDecoySpec(), _callSound, _callVolume);
+            decoy.Arm(ToDecoySpec(), CallSoundOverride.Asset, _callVolume);
         }
     }
 }

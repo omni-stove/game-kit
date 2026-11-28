@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Shooter.Runtime
@@ -9,7 +10,7 @@ namespace Shooter.Runtime
     {
         public const string CatalogName = "WeaponLight";
 
-        public static readonly string ResourcePath = PresentationCatalog.CatalogResourcePath(CatalogName);
+        public static readonly string ResourcePath = CatalogResourcePath.For(CatalogName);
 
         [SerializeField, Tooltip("ライトの見た目ごとのプレハブ。Id は重複させない")]
         private List<WeaponLightEntry> _lights = new List<WeaponLightEntry>();
@@ -18,8 +19,7 @@ namespace Shooter.Runtime
 
         public static WeaponLightCatalog Load()
         {
-            var fromContent = GameContent.Pick(c => c.WeaponLights);
-            return fromContent != null ? fromContent : Resources.Load<WeaponLightCatalog>(ResourcePath);
+            return CatalogLoader.Load(() => GameContent.Pick(c => c.WeaponLights), ResourcePath);
         }
 
         // 表が無い・Id が無い・プレハブが空を分けずに null にするのは、どれでも呼ぶ側がコードで Spot の Light を作るだけで扱いが変わらないため。

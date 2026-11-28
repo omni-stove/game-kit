@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -11,7 +12,7 @@ namespace Shooter.Runtime
     {
         public const string CatalogName = "DamageFeedback";
 
-        public static readonly string ResourcePath = PresentationCatalog.CatalogResourcePath(CatalogName);
+        public static readonly string ResourcePath = CatalogResourcePath.For(CatalogName);
 
         [SerializeField, Tooltip("画面全体に引き伸ばして重ねる画像。端が赤く中央が透明なもの")]
         private Texture2D _vignette;
@@ -87,8 +88,7 @@ namespace Shooter.Runtime
 
         public static DamageFeedbackCatalog Load()
         {
-            var fromContent = GameContent.Pick(c => c.DamageFeedback);
-            return fromContent != null ? fromContent : Resources.Load<DamageFeedbackCatalog>(ResourcePath);
+            return CatalogLoader.Load(() => GameContent.Pick(c => c.DamageFeedback), ResourcePath);
         }
 
         public void SetSettings(DamageFeedbackSettings settings)

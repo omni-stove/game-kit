@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -10,7 +11,7 @@ namespace Shooter.Runtime
     {
         public const string CatalogName = "FootstepSurface";
 
-        public static string ResourcePath => PresentationCatalog.CatalogResourcePath(CatalogName);
+        public static string ResourcePath => CatalogResourcePath.For(CatalogName);
 
         [SerializeField, Tooltip("材質ごとの足音と着地音。材質の Id は重複させず、default を必ず入れる")]
         private List<FootstepSurfaceSounds> _surfaces = new List<FootstepSurfaceSounds>();
@@ -19,8 +20,7 @@ namespace Shooter.Runtime
 
         public static FootstepSurfaceCatalog Load()
         {
-            var fromContent = GameContent.Pick(c => c.Footsteps);
-            return fromContent != null ? fromContent : Resources.Load<FootstepSurfaceCatalog>(ResourcePath);
+            return CatalogLoader.Load(() => GameContent.Pick(c => c.Footsteps), ResourcePath);
         }
 
         public void SetSurfaces(IEnumerable<FootstepSurfaceSounds> surfaces)
