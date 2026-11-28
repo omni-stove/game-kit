@@ -1,4 +1,5 @@
 using System.Numerics;
+using GameKit.Net;
 using Shooter.Core;
 
 namespace Shooter.NetV2
@@ -118,6 +119,28 @@ namespace Shooter.NetV2
 
         // 銃を隠している間に光だけが残らないよう、見せる光は銃が見えている時に限る
         public bool ShowsWeaponLight => WeaponLightOn && !IsWeaponHidden && WeaponId.Length > 0;
+
+        public static RemoteTrack<RemotePose> CreateTrack(int capacity = RemoteTrack<RemotePose>.DefaultCapacity)
+        {
+            return new RemoteTrack<RemotePose>(Lerp, capacity);
+        }
+
+        // しゃがみ・泳ぎ・壁走り・パラシュート・パルクールの動き・ウェポンライトは補間で切り替わらないので、前の記録の値を使う。リーンと銃の下げ具合は量なので位置と同じく補間する。
+        public static RemotePose Lerp(RemotePose before, RemotePose after, float t)
+        {
+            return new RemotePose(
+                Vector3.Lerp(before.Position, after.Position, t),
+                SnapshotMotion.LerpYaw(before.Yaw, after.Yaw, t),
+                before.Stance,
+                before.WeaponId,
+                before.Lean + ((after.Lean - before.Lean) * t),
+                before.Swimming,
+                before.WallRun,
+                before.Parachuting,
+                before.Parkour,
+                before.HolsterLowering + ((after.HolsterLowering - before.HolsterLowering) * t),
+                before.WeaponLightOn);
+        }
 
         // 伏せとしゃがみはサーバーが同時に立てないので、伏せを先に見る。
         public static RemotePose From(in Shooter.Protocol.PlayerSnapshot row)

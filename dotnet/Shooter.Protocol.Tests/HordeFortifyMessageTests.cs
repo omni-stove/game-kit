@@ -25,7 +25,7 @@ namespace Shooter.Protocol.Tests
             Assert.That(MessageIds.HordeFortifyRequest, Is.EqualTo(40));
             Assert.That(read, Is.InstanceOf<HordeFortifyRequestMessage>());
             Assert.That(client.Message, Does.Contain("is not accepted here"));
-            Assert.That(MessageTable.IsReserved(MessageIds.HordeFortifyRequest), Is.False);
+            Assert.That(MatchMessages.IsReserved(MessageIds.HordeFortifyRequest), Is.False);
         }
 
         [Test]

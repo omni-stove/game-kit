@@ -81,94 +81,107 @@ namespace Shooter.NetV2
 
         private void HandleMessage(IMessage message)
         {
-            switch (message)
+            _messageHandlers ??= CreateMessageHandlers();
+            if (_messageHandlers.Dispatch(_client.ServerConnection, message))
             {
-                case AntiCheatToClientMessage antiCheat:
-                    _antiCheat.HandleMessage(antiCheat, Time.realtimeSinceStartupAsDouble);
-                    break;
-                case KilledMessage killed:
-                    var entry = ClientKillFeed.FromMessage(killed);
-                    Debug.Log(CombatLogTag + " Killed " + entry, this);
-                    if (killed.VictimId == _client.PlayerId && _local != null)
-                    {
-                        _local.ReleaseHolds(CrouchInput.ReasonDeath);
-                    }
-
-                    CombatEvents.RaiseKilled(entry);
-
-                    // キルカムは続けて届くクリップに倒した武器を添えるので、キルフィードと別に部品にも渡す
-                    HandleByParts(killed);
-                    break;
-                case DamageTakenMessage damage:
-                    Vector3? source = damage.HasSource ? NetV2Math.ToUnity(damage.SourcePosition) : (Vector3?)null;
-                    Debug.Log(CombatLogTag + " DamageTaken amount=" + damage.Amount.ToString(CultureInfo.InvariantCulture)
-                        + " source=" + (source.HasValue ? source.Value.ToString("F2", CultureInfo.InvariantCulture) : "none"), this);
-                    CombatEvents.RaiseDamageTaken(source, Math.Max(0, damage.Amount));
-                    break;
-                case HitConfirmMessage hit:
-                    var confirm = new HitConfirm(Math.Max(0, hit.Damage), hit.Zone, hit.Killed, hit.Downed);
-                    Debug.Log(CombatLogTag + " HitConfirmed damage=" + confirm.Damage.ToString(CultureInfo.InvariantCulture)
-                        + " zone=" + confirm.Zone + " killed=" + confirm.Killed + " downed=" + confirm.Downed, this);
-                    CombatEvents.RaiseHitConfirmed(confirm);
-                    break;
-                case ShotMessage shot:
-                    ShowShot(shot);
-                    break;
-                case ExplosionMessage explosion:
-                    var center = NetV2Math.ToUnity(explosion.Center);
-                    Debug.Log(CombatLogTag + " Explosion weapon=" + explosion.WeaponId + " at=" + center.ToString("F2", CultureInfo.InvariantCulture)
-                        + " thrower=" + (explosion.HasThrower ? explosion.ThrowerId.ToString(CultureInfo.InvariantCulture) : "none"), this);
-                    ThrownGrenade.PlayExplosionEffects(center);
-                    CombatEvents.RaiseExploded(center, explosion.WeaponId);
-                    break;
-                case TeleportedMessage teleported:
-                    HandleTeleported(teleported);
-                    break;
-                case ShotIndexCorrectedMessage corrected:
-                    // まだサーバーが数えていない弾の分も含めて同じだけずらす
-                    if (corrected.Generation != _shotGeneration)
-                    {
-                        _shotIndex = unchecked(_shotIndex + (corrected.ServerIndex - corrected.ClientIndex));
-                        _shotGeneration = corrected.Generation;
-                    }
-
-                    break;
-                case IdleWarningMessage idle:
-                    if (idle.Active)
-                    {
-                        _hud?.ShowIdleWarning(idle.RemainingSeconds);
-                    }
-                    else
-                    {
-                        _hud?.ClearIdleWarning();
-                    }
-
-                    break;
-                case LoadoutAnswerMessage answer:
-                    _loadout.Answer(answer);
-                    break;
-                case InventoryStateMessage inventory:
-                    _inventory.Receive(inventory);
-                    break;
-                case StashStateMessage stash:
-                    _hud?.Receive(stash);
-                    // 出撃の結果を試合終了の勝敗に使う部品にも渡すため
-                    HandleByParts(stash);
-                    break;
-                case StructureStateMessage structure:
-                    _structures.Receive(structure);
-                    break;
-                case VehicleCorrectedMessage corrected:
-                    _match?.Vehicles.Correct(corrected);
-                    break;
-                default:
-                    if (!_weaponHooks.Handle(message) && !HandleByParts(message))
-                    {
-                        _pings.Handle(message, Time.time);
-                    }
-
-                    break;
+                return;
             }
+
+            if (!_weaponHooks.Handle(message) && !HandleByParts(message))
+            {
+                _pings.Handle(message, Time.time);
+            }
+        }
+
+        private MessageHandlerTable CreateMessageHandlers()
+        {
+            var handlers = new MessageHandlerTable();
+            handlers.Add<AntiCheatToClientMessage>(
+                MessageIds.AntiCheatToClient, (_, antiCheat) => _antiCheat.HandleMessage(antiCheat, Time.realtimeSinceStartupAsDouble));
+            handlers.Add<KilledMessage>(MessageIds.Killed, (_, killed) => HandleKilled(killed));
+            handlers.Add<DamageTakenMessage>(MessageIds.DamageTaken, (_, damage) => HandleDamageTaken(damage));
+            handlers.Add<HitConfirmMessage>(MessageIds.HitConfirm, (_, hit) => HandleHitConfirm(hit));
+            handlers.Add<ShotMessage>(MessageIds.Shot, (_, shot) => ShowShot(shot));
+            handlers.Add<ExplosionMessage>(MessageIds.Explosion, (_, explosion) => HandleExplosion(explosion));
+            handlers.Add<TeleportedMessage>(MessageIds.Teleported, (_, teleported) => HandleTeleported(teleported));
+            handlers.Add<ShotIndexCorrectedMessage>(MessageIds.ShotIndexCorrected, (_, corrected) => HandleShotIndexCorrected(corrected));
+            handlers.Add<IdleWarningMessage>(MessageIds.IdleWarning, (_, idle) => HandleIdleWarning(idle));
+            handlers.Add<LoadoutAnswerMessage>(MessageIds.LoadoutAnswer, (_, answer) => _loadout.Answer(answer));
+            handlers.Add<InventoryStateMessage>(MessageIds.InventoryState, (_, inventory) => _inventory.Receive(inventory));
+            handlers.Add<StashStateMessage>(MessageIds.StashState, (_, stash) => HandleStashState(stash));
+            handlers.Add<StructureStateMessage>(MessageIds.StructureState, (_, structure) => _structures.Receive(structure));
+            handlers.Add<VehicleCorrectedMessage>(MessageIds.VehicleCorrected, (_, corrected) => _match?.Vehicles.Correct(corrected));
+            return handlers;
+        }
+
+        private void HandleKilled(KilledMessage killed)
+        {
+            var entry = ClientKillFeed.FromMessage(killed);
+            Debug.Log(CombatLogTag + " Killed " + entry, this);
+            if (killed.VictimId == _client.PlayerId && _local != null)
+            {
+                _local.ReleaseHolds(CrouchInput.ReasonDeath);
+            }
+
+            CombatEvents.RaiseKilled(entry);
+
+            // キルカムは続けて届くクリップに倒した武器を添えるので、キルフィードと別に部品にも渡す
+            HandleByParts(killed);
+        }
+
+        private void HandleDamageTaken(DamageTakenMessage damage)
+        {
+            Vector3? source = damage.HasSource ? NetV2Math.ToUnity(damage.SourcePosition) : (Vector3?)null;
+            Debug.Log(CombatLogTag + " DamageTaken amount=" + damage.Amount.ToString(CultureInfo.InvariantCulture)
+                + " source=" + (source.HasValue ? source.Value.ToString("F2", CultureInfo.InvariantCulture) : "none"), this);
+            CombatEvents.RaiseDamageTaken(source, Math.Max(0, damage.Amount));
+        }
+
+        private void HandleHitConfirm(HitConfirmMessage hit)
+        {
+            var confirm = new HitConfirm(Math.Max(0, hit.Damage), hit.Zone, hit.Killed, hit.Downed);
+            Debug.Log(CombatLogTag + " HitConfirmed damage=" + confirm.Damage.ToString(CultureInfo.InvariantCulture)
+                + " zone=" + confirm.Zone + " killed=" + confirm.Killed + " downed=" + confirm.Downed, this);
+            CombatEvents.RaiseHitConfirmed(confirm);
+        }
+
+        private void HandleExplosion(ExplosionMessage explosion)
+        {
+            var center = NetV2Math.ToUnity(explosion.Center);
+            Debug.Log(CombatLogTag + " Explosion weapon=" + explosion.WeaponId + " at=" + center.ToString("F2", CultureInfo.InvariantCulture)
+                + " thrower=" + (explosion.HasThrower ? explosion.ThrowerId.ToString(CultureInfo.InvariantCulture) : "none"), this);
+            ThrownGrenade.PlayExplosionEffects(center);
+            CombatEvents.RaiseExploded(center, explosion.WeaponId);
+        }
+
+        private void HandleShotIndexCorrected(ShotIndexCorrectedMessage corrected)
+        {
+            // まだサーバーが数えていない弾の分も含めて同じだけずらす
+            if (corrected.Generation != _shotGeneration)
+            {
+                _shotIndex = unchecked(_shotIndex + (corrected.ServerIndex - corrected.ClientIndex));
+                _shotGeneration = corrected.Generation;
+            }
+        }
+
+        private void HandleIdleWarning(IdleWarningMessage idle)
+        {
+            if (idle.Active)
+            {
+                _hud?.ShowIdleWarning(idle.RemainingSeconds);
+            }
+            else
+            {
+                _hud?.ClearIdleWarning();
+            }
+        }
+
+        private void HandleStashState(StashStateMessage stash)
+        {
+            _hud?.Receive(stash);
+
+            // 出撃の結果を試合終了の勝敗に使う部品にも渡すため
+            HandleByParts(stash);
         }
 
         private bool HandleByParts(IMessage message)

@@ -1,6 +1,6 @@
 using System;
 
-namespace Shooter.NetV2
+namespace GameKit.Net
 {
     // 届いた tick へ飛ばずフレームの時間で少しずつ寄せるのは、届き方の揺れで表示が止まったり跳んだりしないため。
     public sealed class InterpolationClock

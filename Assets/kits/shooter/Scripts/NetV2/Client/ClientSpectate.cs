@@ -224,7 +224,7 @@ namespace Shooter.NetV2
 
         private sealed class Remote
         {
-            public RemoteTrack Track { get; } = new RemoteTrack();
+            public RemoteTrack<RemotePose> Track { get; } = RemotePose.CreateTrack();
 
             public Team Team { get; set; }
 

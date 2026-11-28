@@ -57,6 +57,7 @@ namespace Shooter.NetV2
         private NetV2LoadoutChooser _loadout;
         private NetV2Inventory _inventory;
         private ClientPings _pings;
+        private MessageHandlerTable _messageHandlers;
         private NetLaunchOptions _options;
         private MatchClient _client;
         private ClientAntiCheat _antiCheat;
