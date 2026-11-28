@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace Shooter.Core.Tests
@@ -106,42 +107,5 @@ namespace Shooter.Core.Tests
                 Is.Unique);
         }
 
-        [Test]
-        public void TransitionRejectsAnEmptyScene()
-        {
-            Assert.Throws<ArgumentException>(() => MenuTransition.Load(null));
-            Assert.Throws<ArgumentException>(() => MenuTransition.Load(" "));
-            Assert.That(MenuTransition.Load(MenuRoute.RangeScene).StartsTutorial, Is.False);
-            Assert.That(MenuTransition.Quit.StartsTutorial, Is.False);
-        }
-
-        [TestCase(0, 1, 6, 1)]
-        [TestCase(4, 1, 6, 5)]
-        [TestCase(5, 1, 6, 0)]
-        [TestCase(0, -1, 6, 5)]
-        [TestCase(3, -1, 6, 2)]
-        [TestCase(2, 0, 6, 2)]
-        [TestCase(1, 7, 6, 2)]
-        [TestCase(1, -8, 6, 5)]
-        public void MoveFocusWrapsAroundTheEnds(int current, int step, int count, int expected)
-        {
-            Assert.That(MenuRoute.MoveFocus(current, step, count), Is.EqualTo(expected));
-        }
-
-        [TestCase(-1, 1, 6, 0)]
-        [TestCase(-1, 0, 6, 0)]
-        [TestCase(-1, -1, 6, 5)]
-        [TestCase(9, 1, 6, 0)]
-        [TestCase(0, 1, 0, -1)]
-        public void MoveFocusWithoutAFocusStartsAtAnEnd(int current, int step, int count, int expected)
-        {
-            Assert.That(MenuRoute.MoveFocus(current, step, count), Is.EqualTo(expected));
-        }
-
-        [Test]
-        public void MoveFocusRejectsANegativeCount()
-        {
-            Assert.Throws<ArgumentOutOfRangeException>(() => MenuRoute.MoveFocus(0, 1, -1));
-        }
     }
 }

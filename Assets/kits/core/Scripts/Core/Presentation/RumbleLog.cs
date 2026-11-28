@@ -1,6 +1,7 @@
+using System;
 using System.Globalization;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     public static class RumbleLog
     {
@@ -39,9 +40,15 @@ namespace Shooter.Core
             return "amount=" + amount.ToString(CultureInfo.InvariantCulture);
         }
 
-        public static string Weapon(string weaponId)
+        // 何の id か (武器・乗り物・道具など) はジャンルごとに違うので、キーは呼ぶ側から受け取る。
+        public static string Item(string key, string id)
         {
-            return "weapon=" + Token(weaponId);
+            if (string.IsNullOrWhiteSpace(key))
+            {
+                throw new ArgumentException("key must not be empty", nameof(key));
+            }
+
+            return Token(key) + "=" + Token(id);
         }
 
         private static string Token(string text)

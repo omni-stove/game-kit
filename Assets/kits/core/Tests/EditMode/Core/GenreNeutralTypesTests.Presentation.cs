@@ -1,0 +1,21 @@
+using System;
+
+namespace GameKit.Core.Tests
+{
+    public sealed partial class GenreNeutralTypesTests
+    {
+        internal static readonly Type[] PresentationTypes =
+        {
+            typeof(RumblePulse),
+            typeof(RumbleSpec),
+            typeof(RumbleJson),
+            typeof(RumbleMotors),
+            typeof(RumbleModel),
+            typeof(RumbleLog),
+            typeof(MusicCue),
+            typeof(MenuTransition),
+            typeof(MenuTransitionKind),
+            typeof(MenuFocus),
+        };
+    }
+}

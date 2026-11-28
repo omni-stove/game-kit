@@ -1,9 +1,9 @@
 using System;
 using NUnit.Framework;
 
-namespace Shooter.Core.Tests
+namespace GameKit.Core.Tests
 {
-    // Unity の EditMode テストと dotnet/Shooter.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
+    // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class RumbleModelTests
     {
         [Test]
@@ -174,7 +174,18 @@ namespace Shooter.Core.Tests
             Assert.That(RumbleLog.DeviceChanged("Pad A", null), Is.EqualTo("[Rumble] device changed from=Pad_A to=none"));
             Assert.That(RumbleLog.Distance(12.54f), Is.EqualTo("distance=12.5"));
             Assert.That(RumbleLog.Amount(25), Is.EqualTo("amount=25"));
-            Assert.That(RumbleLog.Weapon(string.Empty), Is.EqualTo("weapon=none"));
+            Assert.That(RumbleLog.Item("weapon", string.Empty), Is.EqualTo("weapon=none"));
+        }
+
+        [Test]
+        public void TheItemLogTakesTheKeyFromTheCaller()
+        {
+            Assert.That(RumbleLog.Item("weapon", "frag"), Is.EqualTo("weapon=frag"));
+            Assert.That(RumbleLog.Item("vehicle", "jeep"), Is.EqualTo("vehicle=jeep"));
+            Assert.That(RumbleLog.Item("tool", " big drill "), Is.EqualTo("tool=big_drill"));
+            Assert.That(RumbleLog.Item("weapon", null), Is.EqualTo("weapon=none"));
+            Assert.Throws<ArgumentException>(() => RumbleLog.Item(null, "frag"));
+            Assert.Throws<ArgumentException>(() => RumbleLog.Item(" ", "frag"));
         }
     }
 }
