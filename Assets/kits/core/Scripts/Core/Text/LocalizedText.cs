@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
-namespace Shooter.Runtime
+namespace GameKit.Core
 {
     public readonly struct LocalizedText : IEquatable<LocalizedText>
     {
@@ -151,7 +151,7 @@ namespace Shooter.Runtime
                 {
                     var type = arg == null ? "null" : arg.GetType().FullName;
                     throw new ArgumentException(
-                        "argument " + i + " is " + type + "; only int, float, string and LocalizedText are allowed",
+                        "argument " + i.ToString(CultureInfo.InvariantCulture) + " is " + type + "; only int, float, string and LocalizedText are allowed",
                         nameof(args));
                 }
 

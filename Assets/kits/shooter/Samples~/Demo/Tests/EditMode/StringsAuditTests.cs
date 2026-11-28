@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GameKit.Core;
 using Shooter.Editor;
 using Shooter.Runtime;
 using NUnit.Framework;
@@ -135,6 +136,45 @@ namespace Shooter.Tests.EditMode
             Assert.That(findings[0].Area, Is.EqualTo(ReplacementAuditArea.Strings));
             Assert.That(findings[0].Where, Is.EqualTo("Handgun"));
             Assert.That(findings[0].Problem, Is.EqualTo("name key 'weapon.handgun' is missing from the en strings"));
+        }
+
+        [Test]
+        public void WeaponNameKeysAreListedPerWeaponThenPerLanguage()
+        {
+            var findings = new List<ReplacementAuditFinding>();
+            var strings = AuditedStrings.Read(_languages, Reader(
+                japanese: new[] { Layer("ja", "{\"weapon.rifle\":\"ライフル\"}") },
+                english: new[] { Layer("en", "{\"weapon.smg\":\"SMG\"}") }), findings);
+            findings.Clear();
+            var smg = Weapon("Smg", "weapon.smg");
+            var rifle = Weapon("Rifle", " weapon.rifle ");
+            var smgCopy = Weapon("SmgCopy", "weapon.smg");
+            var shotgun = Weapon("Shotgun", "weapon.shotgun");
+
+            StringsAudit.CheckWeaponNames(new[] { smg, rifle, smgCopy, shotgun }, strings, findings);
+
+            Assert.That(findings.Select(f => f.Where + ": " + f.Problem), Is.EqualTo(new[]
+            {
+                "Smg: name key 'weapon.smg' is missing from the ja strings",
+                "Rifle: name key 'weapon.rifle' is missing from the en strings",
+                "SmgCopy: name key 'weapon.smg' is missing from the ja strings",
+                "Shotgun: name key 'weapon.shotgun' is missing from the ja strings",
+                "Shotgun: name key 'weapon.shotgun' is missing from the en strings",
+            }));
+        }
+
+        [Test]
+        public void WeaponNamesAreNotCheckedForALanguageThatCouldNotBeRead()
+        {
+            var findings = new List<ReplacementAuditFinding>();
+            var strings = AuditedStrings.Read(_languages, Reader(
+                japanese: new[] { Layer("ja", "{\"weapon.rifle\":\"ライフル\"}") },
+                english: new[] { Layer("en", "{\"weapon.rifle\":") }), findings);
+            findings.Clear();
+
+            StringsAudit.CheckWeaponNames(new[] { Weapon("Shotgun", "weapon.shotgun") }, strings, findings);
+
+            Assert.That(findings.Select(f => f.Problem), Is.EqualTo(new[] { "name key 'weapon.shotgun' is missing from the ja strings" }));
         }
 
         [Test]

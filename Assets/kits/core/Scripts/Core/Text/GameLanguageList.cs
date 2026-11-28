@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using GameKit.Core;
-using Shooter.Core;
 
-namespace Shooter.Runtime
+namespace GameKit.Core
 {
     public sealed class GameLanguageList
     {
@@ -44,12 +42,11 @@ namespace Shooter.Runtime
                     throw new ArgumentNullException(nameof(entries), "entries must not contain null");
                 }
 
-                if (_byCode.ContainsKey(entry.Language.Code))
+                if (!_byCode.TryAdd(entry.Language.Code, entry))
                 {
                     throw new ArgumentException($"'{entry.Language.Code}' is listed twice", nameof(entries));
                 }
 
-                _byCode.Add(entry.Language.Code, entry);
                 list.Add(entry);
             }
 

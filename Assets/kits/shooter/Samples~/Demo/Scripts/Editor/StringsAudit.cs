@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GameKit.Core;
 using Shooter.Runtime;
 
 namespace Shooter.Editor
@@ -72,6 +73,7 @@ namespace Shooter.Editor
                 throw new ArgumentNullException(nameof(findings));
             }
 
+            var named = new List<KeyValuePair<WeaponDefinition, string>>();
             foreach (var weapon in weapons)
             {
                 if (weapon == null)
@@ -86,14 +88,29 @@ namespace Shooter.Editor
                     continue;
                 }
 
-                foreach (var language in strings.ReadableLanguages)
+                named.Add(new KeyValuePair<WeaponDefinition, string>(weapon, nameKey));
+            }
+
+            var nameKeys = named.Select(pair => pair.Value).ToList();
+            var languages = strings.ReadableLanguages;
+            var missingByLanguage = new List<HashSet<string>>(languages.Count);
+            foreach (var language in languages)
+            {
+                var check = TextKeyCheck.Compare(nameKeys, strings.KeysOf(language));
+                missingByLanguage.Add(new HashSet<string>(check.Missing, StringComparer.Ordinal));
+            }
+
+            // 武器ごと・言語ごとの順で出すのは、同じキーの武器が並んでもそれぞれの持ち場で直せるようにするため。
+            foreach (var pair in named)
+            {
+                for (var i = 0; i < languages.Count; i++)
                 {
-                    if (!strings.TryGetTable(language, nameKey, out _))
+                    if (missingByLanguage[i].Contains(pair.Value))
                     {
                         findings.Add(new ReplacementAuditFinding(
                             ReplacementAuditArea.Strings,
-                            ReplacementAudit.WhereIs(weapon),
-                            $"name key '{nameKey}' is missing from the {GameLanguages.Code(language)} strings"));
+                            ReplacementAudit.WhereIs(pair.Key),
+                            $"name key '{pair.Value}' is missing from the {GameLanguages.Code(languages[i])} strings"));
                     }
                 }
             }

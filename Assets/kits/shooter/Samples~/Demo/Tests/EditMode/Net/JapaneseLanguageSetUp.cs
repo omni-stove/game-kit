@@ -1,3 +1,4 @@
+using GameKit.Core;
 using Shooter.Runtime;
 using NUnit.Framework;
 
