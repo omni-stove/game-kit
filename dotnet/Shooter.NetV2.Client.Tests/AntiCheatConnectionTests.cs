@@ -9,7 +9,6 @@ using System.Threading;
 using GameKit.Core;
 using GameKit.Net;
 using NUnit.Framework;
-using Shooter.Core;
 using Shooter.Protocol;
 using Shooter.Server;
 using Shooter.Server.Eos;

@@ -632,7 +632,7 @@ namespace Shooter.Server
 
             public VehicleDriveCheck Drive { get; }
 
-            public VehiclePoseHistory History { get; } = new VehiclePoseHistory(LagCompensator.DefaultMaxRewindTicks + 2);
+            public VehiclePoseHistory History { get; } = new VehiclePoseHistory(GameKit.Core.LagCompensator<bool>.DefaultMaxRewindTicks + 2);
 
             public Vector3 Position { get; set; }
 
