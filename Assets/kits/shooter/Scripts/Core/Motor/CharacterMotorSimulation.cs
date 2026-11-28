@@ -691,7 +691,7 @@ namespace Shooter.Core
 
             var intended = platform.Displacement(Body.Position);
             var contacts = Body.Move(intended);
-            LastRide = new PlatformRide(platform, intended, (contacts & CapsuleContacts.Above) != 0);
+            LastRide = new PlatformRide(intended, platform.YawDelta, (contacts & CapsuleContacts.Above) != 0);
             _rideVelocity = LastRide.Velocity(TickSeconds);
         }
 

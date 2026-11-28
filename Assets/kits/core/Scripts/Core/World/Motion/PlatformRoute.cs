@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 
-namespace Shooter.Core
+namespace GameKit.World
 {
-    // 位置を点の並びと同じ座標で返し、世界へ置くのを呼び手 (MovingPlatform) に任せるのは、Unity 抜きでも道のりを確かめられるようにするため。
+    // 位置を点の並びと同じ座標で返し、世界へ置くのを呼び手 (ゲームの動く床) に任せるのは、Unity 抜きでも道のりを確かめられるようにするため。
     public sealed class PlatformRoute
     {
         private readonly Vector3[] _points;

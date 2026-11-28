@@ -1,4 +1,5 @@
 using System;
+using GameKit.World;
 
 namespace Shooter.Core
 {

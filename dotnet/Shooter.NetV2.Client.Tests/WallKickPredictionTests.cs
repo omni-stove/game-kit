@@ -22,7 +22,7 @@ namespace Shooter.NetV2.Tests
 
         private static readonly Vector3 _beside = new Vector3(0f, 4f, 0f);
         private static readonly ParkourTuning _kickOn = new ParkourTuning(new WallKickTuning(true));
-        private static readonly MatchRulesSync _rules = new MatchRulesSync { Jump = Shooter.Core.Jump.On };
+        private static readonly MatchRulesSync _rules = new MatchRulesSync { Jump = GameKit.World.Jump.On };
 
         [Test]
         public void ThePredictionAndTheServerKickToTheSamePlacesWithTheSameInputs()

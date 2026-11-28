@@ -1,32 +1,44 @@
 using System;
 using System.Numerics;
 
-namespace Shooter.Core
+namespace GameKit.World
 {
+    // 床の動きそのもの (支点・平行移動) を持たず回った量だけを持つのは、床の動きの型をゲームごとに持てるようにするため。
     public readonly struct PlatformRide
     {
-        public PlatformRide(PlatformMotion motion, Vector3 intended, bool hitCeiling)
+        public PlatformRide(Vector3 intended, float yawDelta, bool hitCeiling)
         {
             if (!IsFinite(intended.X) || !IsFinite(intended.Y) || !IsFinite(intended.Z))
             {
                 throw new ArgumentOutOfRangeException(nameof(intended), intended, "intended must be finite");
             }
 
-            Motion = motion;
+            if (!IsFinite(yawDelta))
+            {
+                throw new ArgumentOutOfRangeException(nameof(yawDelta), yawDelta, "yawDelta must be finite");
+            }
+
             Intended = intended;
+            YawDelta = yawDelta;
             IsBlocked = hitCeiling && intended.Y > 0f;
         }
 
         public static PlatformRide None => default;
 
-        public PlatformMotion Motion { get; }
-
         public Vector3 Intended { get; }
 
-        public bool IsRiding => Intended != Vector3.Zero || Motion.YawDelta != 0f;
+        public float YawDelta { get; }
+
+        public bool IsRiding => Intended != Vector3.Zero || YawDelta != 0f;
 
         // 上がる床に頭上を塞がれた。床を止めないと体に床がめり込む (挟まれる) ので、呼び手が床に知らせる。
         public bool IsBlocked { get; }
+
+        // シミュレーションは向きを書けないので、視点を持つ呼び手がこれで回す。
+        public float Turn(float yaw)
+        {
+            return yaw + YawDelta;
+        }
 
         // 降りたときに引き継ぐ速さ。頭上に塞がれた分の上向きは持ち越さない (天井から離れたとたん跳ね上がらないため)。
         public Vector3 Velocity(float seconds)
