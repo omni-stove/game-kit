@@ -3,11 +3,10 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text;
-using GameKit.Core;
 
-namespace Shooter.Runtime
+namespace GameKit.Core
 {
-    public sealed class StringTable
+    public sealed class StringTable : ITextSource
     {
         private readonly Dictionary<string, string> _entries;
         private readonly Action<string> _warn;

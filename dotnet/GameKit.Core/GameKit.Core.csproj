@@ -4,7 +4,7 @@
     <TargetFramework>netstandard2.1</TargetFramework>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <!-- JSON の種類と値の型 (JsonNodeKind.Object・JsonWriter.Float など) は JSON の語のまま公開の名前にするので、型名を含む識別子を断る CA1720 は外す -->
-    <NoWarn>$(NoWarn);CA1720</NoWarn>
+    <NoWarn>$(NoWarn);CA1720;CA1716</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/kits/core/Scripts/Core/**/*.cs" />
