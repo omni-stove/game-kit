@@ -8,15 +8,31 @@ namespace GameKit.Core
     {
         public static T Read<T>(string text, string sourceName, string kind, IReadOnlyList<string> itemNames, Func<ServerDataJson.Fields, T> build)
         {
+            return Read(text, sourceName, kind, itemNames, source => ServerDataJson.ParseDocument(text, source, kind), build);
+        }
+
+        public static T Read<T>(string text, string sourceName, string kind, int maxDepth, IReadOnlyList<string> itemNames, Func<ServerDataJson.Fields, T> build)
+        {
+            return Read(text, sourceName, kind, itemNames, source => ServerDataJson.ParseDocument(text, source, kind, maxDepth), build);
+        }
+
+        private static T Read<T>(
+            string text, string sourceName, string kind, IReadOnlyList<string> itemNames, Func<string, JsonNode> parse, Func<ServerDataJson.Fields, T> build)
+        {
             if (build == null)
             {
                 throw new ArgumentNullException(nameof(build));
             }
 
+            if (text == null)
+            {
+                throw new ArgumentNullException(nameof(text));
+            }
+
             var source = ServerDataJson.SourceOf(sourceName, kind);
             try
             {
-                var fields = new ServerDataJson.Fields(source, kind, ServerDataJson.ParseDocument(text, source, kind), string.Empty, itemNames);
+                var fields = new ServerDataJson.Fields(source, kind, parse(source), string.Empty, itemNames);
                 return build(fields);
             }
             catch (ServerDataJsonException e)
