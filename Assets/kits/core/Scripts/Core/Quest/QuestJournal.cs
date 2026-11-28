@@ -46,6 +46,14 @@ namespace GameKit.Core
 
                 Add(entry);
             }
+
+            // 数を今の目標で止めた結果、目的がすべて満たされることがある。Report / Advance は数が動かないと届かないので、ここで終える。
+            // 全部を足し終えてから知らせるのは、知らせの中でゲームが一覧を読んでも読み直しの途中の姿を見ないため。
+            var loaded = _entries.ToArray();
+            foreach (var entry in loaded)
+            {
+                CompleteIfDone(entry);
+            }
         }
 
         public event Action<QuestDefinition> Completed;

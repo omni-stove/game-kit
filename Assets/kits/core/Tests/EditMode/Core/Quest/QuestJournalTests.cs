@@ -167,6 +167,21 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void ALoweredTargetCompletesAnAutoCompleteQuestWhenItIsLoaded()
+        {
+            var saved = new[]
+            {
+                new QuestProgress("wolves", QuestStatus.Active, new Dictionary<string, int> { ["hunt"] = 5, ["pelts"] = 2 }),
+                new QuestProgress("deliver", QuestStatus.Active, new Dictionary<string, int> { ["letter"] = 1 }),
+            };
+
+            var journal = new QuestJournal(Spec(), saved);
+
+            Assert.That(journal.StatusOf("wolves"), Is.EqualTo(QuestStatus.Completed));
+            Assert.That(journal.StatusOf("deliver"), Is.EqualTo(QuestStatus.Active));
+        }
+
+        [Test]
         public void TheSameQuestSavedTwiceIsRefused()
         {
             var saved = new[] { new QuestProgress("wolves", QuestStatus.Active), new QuestProgress("wolves", QuestStatus.Failed) };
