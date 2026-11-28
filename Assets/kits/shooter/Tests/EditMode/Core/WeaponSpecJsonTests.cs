@@ -120,7 +120,7 @@ namespace Shooter.Core.Tests
         // どの部品も省略せずに書いた武器。Write が書く項目をすべて通す。
         private static WeaponSpec EveryPart()
         {
-            var burning = new StatusEffectSpec(3f, 0.5f, 4, "fx.burning", "napalm");
+            var burning = new StatusEffectSpec("napalm", 3f, 0.5f, 4, "fx.burning");
             return new WeaponSpec(
                 _rifleId,
                 "weapon.everything",
@@ -276,6 +276,20 @@ namespace Shooter.Core.Tests
 
             Assert.That(read.Impact.StatusEffect.KindId, Is.EqualTo(StatusEffectKinds.Burn));
             Assert.That(read.Impact.StatusEffect.DurationSeconds, Is.EqualTo(4f));
+        }
+
+        [TestCase("\"  \"", "burn")]
+        [TestCase("\"blind\"", "blind")]
+        [TestCase("\" poison \"", "poison")]
+        public void TheStatusKindIsReadFromTheFileAndABlankOneBurns(string written, string expected)
+        {
+            var read = WeaponSpecJson.Parse(
+                "{\"id\": \"" + _rifleId + "\", \"category\": \"AssaultRifle\", "
+                + "\"impact\": {\"statusEffect\": {\"kind\": " + written + ", \"durationSeconds\": 4, \"tickSeconds\": 0.5, \"damagePerTick\": 4}}}",
+                "kind.json");
+
+            Assert.That(read.Impact.StatusEffect.KindId, Is.EqualTo(expected));
+            Assert.That(WeaponSpecJson.DefaultStatusKind, Is.EqualTo(StatusEffectKinds.Burn));
         }
 
         [Test]

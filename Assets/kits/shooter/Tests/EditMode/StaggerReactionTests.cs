@@ -83,7 +83,7 @@ namespace Shooter.Tests.EditMode
             LogAssert.Expect(LogType.Log, new Regex(@"^\[AI\] id=enemy-1 interrupted reason=stagger-Stumble "));
             LogAssert.Expect(LogType.Log, new Regex(@"^\[Stagger\] id=enemy-1 staggered kind=Stumble .* zone=none damage=Melee$"));
 
-            _damageable.TakeDamage(30, Vector3.zero, Vector3.forward, DamageKind.Melee);
+            _damageable.TakeDamage(30, Vector3.zero, Vector3.forward, DamageKinds.Melee);
 
             Assert.That(_reaction.Current, Is.EqualTo(StaggerKind.Stumble));
         }
@@ -117,7 +117,7 @@ namespace Shooter.Tests.EditMode
             StaggerReaction.ActiveRule = Stagger.Off;
 
             _damageable.ApplyHit(25, HitZone.Limb, 5f, DamageFalloff.None);
-            _damageable.TakeDamage(30, Vector3.zero, Vector3.forward, DamageKind.Melee);
+            _damageable.TakeDamage(30, Vector3.zero, Vector3.forward, DamageKinds.Melee);
 
             Assert.That(_reaction.IsStaggered, Is.False);
 
@@ -214,7 +214,7 @@ namespace Shooter.Tests.EditMode
                 Assert.That(copy.KneelSeconds, Is.EqualTo(2f));
                 Assert.That(copy.LimbDamage, Is.EqualTo(6f));
                 Assert.That(copy.ImmunitySeconds, Is.EqualTo(10f));
-                Assert.That(StaggerReaction.FormatStaggerLog("a", StaggerKind.Blast, 0.6f, null, DamageKind.Explosion),
+                Assert.That(StaggerReaction.FormatStaggerLog("a", StaggerKind.Blast, 0.6f, null, DamageKinds.Explosion),
                     Is.EqualTo("[Stagger] id=a staggered kind=Blast seconds=0.60 zone=none damage=Explosion"));
             }
             finally

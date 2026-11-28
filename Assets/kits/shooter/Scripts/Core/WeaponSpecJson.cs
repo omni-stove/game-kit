@@ -121,6 +121,9 @@ namespace Shooter.Core
         public const string DurationSecondsItem = "durationSeconds";
         public const string DamagePerTickItem = "damagePerTick";
         public const string StatusKindItem = "kind";
+
+        // kind を書かない武器のファイルは、種類が燃焼しか無かった頃に書かれたものなので燃焼として読む。
+        public const string DefaultStatusKind = StatusEffectKinds.Burn;
         public const string BackFractionItem = "backFraction";
 
         public const string HipSpreadDegreesItem = "hipSpreadDegrees";
@@ -686,12 +689,13 @@ namespace Shooter.Core
 
         private static StatusEffectSpec ReadStatusEffect(Part part)
         {
+            var kind = SpecGuard.ReferenceId(part.String(StatusKindItem));
             return new StatusEffectSpec(
+                kind.Length > 0 ? kind : DefaultStatusKind,
                 part.RequireFloat(DurationSecondsItem),
                 part.RequireFloat(TickSecondsItem),
                 part.RequireInt(DamagePerTickItem),
-                part.String(VisualIdItem),
-                part.String(StatusKindItem));
+                part.String(VisualIdItem));
         }
 
         private static DamageFalloff ReadFalloff(Part part)

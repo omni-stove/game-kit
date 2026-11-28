@@ -287,10 +287,10 @@ namespace Shooter.Tests.EditMode
             };
 
             body.ApplyHit(10, 0f, DamageFalloff.None);
-            body.ApplyResolvedHit(0, null, null, DamageKind.Bullet);
+            body.ApplyResolvedHit(0, null, null, DamageKinds.Bullet);
             _damageable.TakeDamage(5);
-            body.ApplyResolvedHit(500, null, null, DamageKind.Bullet);
-            body.ApplyResolvedHit(10, null, null, DamageKind.Bullet);
+            body.ApplyResolvedHit(500, null, null, DamageKinds.Bullet);
+            body.ApplyResolvedHit(10, null, null, DamageKinds.Bullet);
 
             Assert.That(bodyDamage, Is.EqualTo(new[] { 20, 500 }), "no zero hits and nothing after the owner is dead");
             Assert.That(headHits, Is.Zero);

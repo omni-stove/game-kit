@@ -169,7 +169,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(dealt, Is.EqualTo(150));
             Assert.That(target.IsDead, Is.True);
             Assert.That(reports.Count(), Is.EqualTo(1));
-            Assert.That(reports[0].Kind, Is.EqualTo(DamageKind.Environment));
+            Assert.That(reports[0].Kind, Is.EqualTo(DamageKinds.Environment));
             Assert.That(reports[0].Amount, Is.EqualTo(150));
             Assert.That(reports[0].Zone.HasValue, Is.False);
             Assert.That(_kills.Count(), Is.EqualTo(1));

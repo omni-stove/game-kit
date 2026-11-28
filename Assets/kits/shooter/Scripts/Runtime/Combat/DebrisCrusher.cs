@@ -75,7 +75,7 @@ namespace Shooter.Runtime
             var position = transform.position;
             using (CombatEvents.Attribute(Attribution))
             {
-                target.TakeDamage(amount, position, target.AimPoint - position, DamageKind.Environment);
+                target.TakeDamage(amount, position, target.AimPoint - position, DamageKinds.Environment);
             }
 
             Debug.Log(FormatCrushLog(Source, target.Id, amount, speed, mass, Attribution, target.Health.Current), target);

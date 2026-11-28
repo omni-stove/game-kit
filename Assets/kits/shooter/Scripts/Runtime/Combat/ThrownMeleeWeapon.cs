@@ -180,7 +180,7 @@ namespace Shooter.Runtime
             Debug.Log(MeleeLog.ThrowHit(_throwerId, WeaponId, target.Id, _spec.Damage), this);
             using (CombatEvents.Attribute(_thrower, WeaponId))
             {
-                target.TakeDamage(_spec.Damage, source, direction, DamageKind.Melee);
+                target.TakeDamage(_spec.Damage, source, direction, DamageKinds.Melee);
             }
 
             // オフラインで投げられるのは手元のプレイヤーだけなので、その画面にヒットマーカーを出す。

@@ -12,6 +12,6 @@ namespace Shooter.Runtime
 
         bool IsKnockedBack { get; }
 
-        bool Launch(Vector3 velocity, DamageKind kind);
+        bool Launch(Vector3 velocity, string kind);
     }
 }

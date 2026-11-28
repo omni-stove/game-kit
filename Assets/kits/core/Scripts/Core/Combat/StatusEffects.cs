@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
-using GameKit.Core;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     public sealed class StatusEffects
     {
@@ -25,7 +24,7 @@ namespace Shooter.Core
             return Find(kindId)?.RemainingSeconds ?? 0f;
         }
 
-        public ActiveStatusEffect Afflict(StatusEffectSpec spec, int? sourceId, string weaponId)
+        public ActiveStatusEffect Afflict(StatusEffectSpec spec, int? sourceId, string sourceItemId)
         {
             if (spec == null)
             {
@@ -44,7 +43,7 @@ namespace Shooter.Core
             effect.TickSeconds = spec.TickSeconds;
             effect.DamagePerTick = spec.DamagePerTick;
             effect.SourceId = sourceId;
-            effect.WeaponId = weaponId ?? string.Empty;
+            effect.SourceItemId = sourceItemId ?? string.Empty;
             effect.VisualId = spec.VisualId;
             return effect;
         }
@@ -75,7 +74,7 @@ namespace Shooter.Core
                     effect.SinceTick = Math.Max(0f, effect.SinceTick - effect.TickSeconds);
                     if (effect.DamagePerTick > 0)
                     {
-                        ticks.Add(new StatusEffectTick(effect.KindId, effect.DamagePerTick, effect.SourceId, effect.WeaponId));
+                        ticks.Add(new StatusEffectTick(effect.KindId, effect.DamagePerTick, effect.SourceId, effect.SourceItemId));
                     }
                 }
 

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace Shooter.Core.Tests
@@ -25,7 +26,7 @@ namespace Shooter.Core.Tests
         [Test]
         public void AWrittenStatusEffectIsUsedAsIs()
         {
-            var written = new StatusEffectSpec(6f, 1f, 3);
+            var written = new StatusEffectSpec(StatusEffectKinds.Burn, 6f, 1f, 3);
             var area = new AreaEffectSpec(4f, 8f, 0.5f, 5, written, "fire");
 
             Assert.That(FireArea.Affliction(area), Is.SameAs(written));
@@ -44,7 +45,7 @@ namespace Shooter.Core.Tests
         [Test]
         public void AnotherKindOfStatusIsNotFire()
         {
-            var gas = new AreaEffectSpec(4f, 8f, 0.5f, 0, new StatusEffectSpec(2f, 0.5f, 2, kindId: "poison"));
+            var gas = new AreaEffectSpec(4f, 8f, 0.5f, 0, new StatusEffectSpec("poison", 2f, 0.5f, 2));
 
             Assert.That(FireArea.Affliction(gas), Is.Not.Null);
             Assert.That(FireArea.IsFire(gas), Is.False);

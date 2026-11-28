@@ -283,7 +283,7 @@ namespace Shooter.Runtime
                 return false;
             }
 
-            target.TakeDamage(damage, center, target.AimPoint - center, DamageKind.Explosion);
+            target.TakeDamage(damage, center, target.AimPoint - center, DamageKinds.Explosion);
             killedTarget = target.IsDead;
             Debug.Log(ExplosivePropLog.Hit(Id, target.Id, damage, distance), target);
             return true;

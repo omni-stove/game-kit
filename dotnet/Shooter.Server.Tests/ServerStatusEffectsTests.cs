@@ -54,7 +54,7 @@ namespace Shooter.Server.Tests
         [Test]
         public void TheBurnKeepsDamagingUntilItRunsOutAndEveryoneHearsItStartAndEnd()
         {
-            Start(new StatusEffectSpec(2f, 0.5f, 5));
+            Start(new StatusEffectSpec(StatusEffectKinds.Burn, 2f, 0.5f, 5));
             Join(1);
             Join(2);
             Step(0.2f);
@@ -85,7 +85,7 @@ namespace Shooter.Server.Tests
         [Test]
         public void HittingAgainExtendsTheBurnInsteadOfStackingIt()
         {
-            Start(new StatusEffectSpec(2f, 0.5f, 5));
+            Start(new StatusEffectSpec(StatusEffectKinds.Burn, 2f, 0.5f, 5));
             Join(1);
             Join(2);
             Step(0.2f);
@@ -104,7 +104,7 @@ namespace Shooter.Server.Tests
         [Test]
         public void ABurnKillIsCreditedToTheShooterAndTheirWeapon()
         {
-            Start(new StatusEffectSpec(3f, 0.5f, 50));
+            Start(new StatusEffectSpec(StatusEffectKinds.Burn, 3f, 0.5f, 50));
             Join(1);
             Join(2);
             Step(0.2f);
@@ -124,7 +124,7 @@ namespace Shooter.Server.Tests
         [Test]
         public void ALeavingPlayerStopsBurning()
         {
-            Start(new StatusEffectSpec(5f, 0.5f, 1));
+            Start(new StatusEffectSpec(StatusEffectKinds.Burn, 5f, 0.5f, 1));
             Join(1);
             Join(2);
             Step(0.2f);

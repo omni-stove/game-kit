@@ -23,11 +23,14 @@ namespace Shooter.Core.Tests
         {
             var spec = new ShieldSpec(0.5f, 1f, 1.5f, 2.5f, Bash());
 
-            Assert.That(spec.LowerSecondsFor(DamageKind.Melee), Is.EqualTo(1.5f));
-            Assert.That(spec.LowerSecondsFor(DamageKind.Explosion), Is.EqualTo(2.5f));
-            Assert.That(spec.LowerSecondsFor(DamageKind.Bullet), Is.EqualTo(0f));
-            Assert.That(spec.LowerSecondsFor(DamageKind.Other), Is.EqualTo(0f));
-            Assert.That(spec.LowerSecondsFor(DamageKind.Environment), Is.EqualTo(0f));
+            Assert.That(spec.LowerSecondsFor(DamageKinds.Melee), Is.EqualTo(1.5f));
+            Assert.That(spec.LowerSecondsFor(DamageKinds.Explosion), Is.EqualTo(2.5f));
+            Assert.That(spec.LowerSecondsFor(DamageKinds.Bullet), Is.EqualTo(0f));
+            Assert.That(spec.LowerSecondsFor(DamageKinds.Other), Is.EqualTo(0f));
+            Assert.That(spec.LowerSecondsFor(DamageKinds.Environment), Is.EqualTo(0f));
+            Assert.That(spec.LowerSecondsFor("poison-dart"), Is.EqualTo(0f), "a kind the game added");
+            Assert.That(spec.LowerSecondsFor("melee"), Is.EqualTo(0f), "keys are compared exactly");
+            Assert.That(spec.LowerSecondsFor(null), Is.EqualTo(0f));
         }
 
         [Test]

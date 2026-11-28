@@ -43,11 +43,11 @@ namespace Shooter.Editor
         private const string RequestedAtKey = "Shooter.KnockbackSmokeRun.RequestedAt";
 
         private static readonly string _enemyLaunchLog =
-            $"{Knockback.LogTag} id={EnemyTestSceneBuilder.EnemyId} launched kind={DamageKind.Explosion} ";
+            $"{Knockback.LogTag} id={EnemyTestSceneBuilder.EnemyId} launched kind={DamageKinds.Explosion} ";
 
         private static readonly string _enemyLandLog = $"{Knockback.LogTag} id={EnemyTestSceneBuilder.EnemyId} {Knockback.ReasonLanded} ";
         private static readonly string _enemyResumeLog = EnemyAgent.FormatResumeLog(EnemyTestSceneBuilder.EnemyId, EnemyAgent.ReasonKnockback);
-        private static readonly string _playerLaunchLog = $"{Knockback.LogTag} id={GameBootstrap.PlayerName} launched kind={DamageKind.Explosion} ";
+        private static readonly string _playerLaunchLog = $"{Knockback.LogTag} id={GameBootstrap.PlayerName} launched kind={DamageKinds.Explosion} ";
         private static readonly string _playerLandLog = $"{Knockback.LogTag} id={GameBootstrap.PlayerName} {Knockback.ReasonLanded} ";
         private static readonly string _playerOverrideLog = $"{PlayerController.LogTag} override={nameof(KnockbackMovement)} active=true";
         private static readonly string _ragdollLog = $"{DeathBodyPresenter.LogTag} knockback id={EnemyTestSceneBuilder.EnemyId} ";

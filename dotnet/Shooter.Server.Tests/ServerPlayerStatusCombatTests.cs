@@ -104,7 +104,7 @@ namespace Shooter.Server.Tests
             Join(2);
             Step(0.2f);
 
-            var outcome = _combat.DealDamage(1, 2, 20, "knife", HitZone.Body, null, DamageKind.Melee);
+            var outcome = _combat.DealDamage(1, 2, 20, "knife", HitZone.Body, null, DamageKinds.Melee);
 
             Assert.That(outcome, Is.EqualTo(DamageOutcome.Damaged));
             Assert.That(_status.TryGetMeters(2, out var victim), Is.True);
@@ -120,7 +120,7 @@ namespace Shooter.Server.Tests
             Join(2);
             Step(0.2f);
 
-            _combat.DealDamage(1, 2, NetMatchSettings.DefaultMaxHealth, "knife", HitZone.Body, null, DamageKind.Melee);
+            _combat.DealDamage(1, 2, NetMatchSettings.DefaultMaxHealth, "knife", HitZone.Body, null, DamageKinds.Melee);
 
             Assert.That(_rules.Session.IsAlive(2), Is.False);
             Assert.That(_log.ToString(), Does.Not.Contain("[Stagger] staggered player=2"));

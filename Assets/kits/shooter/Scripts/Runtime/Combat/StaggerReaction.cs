@@ -68,7 +68,7 @@ namespace Shooter.Runtime
 
         public bool IsBound => _judge != null;
 
-        public static string FormatStaggerLog(string id, StaggerKind kind, float seconds, HitZone? zone, DamageKind damage)
+        public static string FormatStaggerLog(string id, StaggerKind kind, float seconds, HitZone? zone, string damage)
         {
             return string.Format(
                 CultureInfo.InvariantCulture,

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
@@ -750,7 +751,10 @@ namespace Shooter.Runtime
         public string VisualId { get => _visualId ?? string.Empty; set => _visualId = value ?? string.Empty; }
 
         public StatusEffectSpec ToSpec() =>
-            _enabled ? new StatusEffectSpec(_durationSeconds, _tickSeconds, _damagePerTick, VisualId, KindId) : null;
+            _enabled ? new StatusEffectSpec(SpecKindId, _durationSeconds, _tickSeconds, _damagePerTick, VisualId) : null;
+
+        // 種類を空のまま保存したアセットを、武器の JSON で kind を書かないときと同じ種類で読む。
+        private string SpecKindId => string.IsNullOrWhiteSpace(_kindId) ? WeaponSpecJson.DefaultStatusKind : _kindId;
 
         public void Set(StatusEffectSpec spec)
         {

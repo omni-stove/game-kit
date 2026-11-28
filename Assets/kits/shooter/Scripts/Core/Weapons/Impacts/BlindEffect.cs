@@ -32,7 +32,7 @@ namespace Shooter.Core
             SpecGuard.PositiveFinite(seconds, nameof(seconds));
 
             // ダメージを与えないので、間隔は時間切れより先に来ないよう長さそのものにする。
-            return new StatusEffectSpec(seconds, Math.Max(seconds, StatusEffectSpec.MinTickSeconds), 0, kindId: StatusEffectKinds.Blind);
+            return new StatusEffectSpec(StatusEffectKinds.Blind, seconds, Math.Max(seconds, StatusEffectSpec.MinTickSeconds), 0);
         }
 
         private static float FacingFactor(BlindSpec spec, Vector3 offset, float distance, Vector3 facing)

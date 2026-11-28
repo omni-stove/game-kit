@@ -1,13 +1,13 @@
-namespace Shooter.Core
+namespace GameKit.Core
 {
     public readonly struct StatusEffectTick
     {
-        public StatusEffectTick(string kindId, int damage, int? sourceId, string weaponId)
+        public StatusEffectTick(string kindId, int damage, int? sourceId, string sourceItemId)
         {
             KindId = kindId ?? string.Empty;
             Damage = damage;
             SourceId = sourceId;
-            WeaponId = weaponId ?? string.Empty;
+            SourceItemId = sourceItemId ?? string.Empty;
         }
 
         public string KindId { get; }
@@ -16,6 +16,6 @@ namespace Shooter.Core
 
         public int? SourceId { get; }
 
-        public string WeaponId { get; }
+        public string SourceItemId { get; }
     }
 }

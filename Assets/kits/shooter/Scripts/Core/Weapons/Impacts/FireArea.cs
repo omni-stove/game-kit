@@ -66,7 +66,7 @@ namespace Shooter.Core
         {
             // StatusEffectSpec は極端に短い間隔を受け付けないので、範囲の間隔がそれより短くても作れるようにする。
             var tickSeconds = Math.Max(spec.TickSeconds, StatusEffectSpec.MinTickSeconds);
-            return new StatusEffectSpec(DefaultBurnSeconds, tickSeconds, spec.DamagePerTick, kindId: StatusEffectKinds.Burn);
+            return new StatusEffectSpec(StatusEffectKinds.Burn, DefaultBurnSeconds, tickSeconds, spec.DamagePerTick);
         }
     }
 }

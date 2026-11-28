@@ -112,7 +112,7 @@ namespace Shooter.Runtime
             DamageFalloff falloff,
             Vector3? sourcePosition = null,
             Vector3? direction = null,
-            DamageKind kind = DamageKind.Bullet)
+            string kind = DamageKinds.Bullet)
         {
             var damage = DamageCalculator.Calculate(baseDamage, zone, distance, falloff, ZoneMultipliers);
             TakeDamageCore(damage, sourcePosition, zone, direction, kind);
@@ -120,7 +120,7 @@ namespace Shooter.Runtime
         }
 
         // 部位倍率と距離減衰を ImpactResolver が済ませた量を受けるため。ApplyHit に渡すと倍率が二重に掛かる。
-        public int ApplyResolvedHit(int damage, HitZone zone, Vector3? sourcePosition, Vector3? direction, DamageKind kind)
+        public int ApplyResolvedHit(int damage, HitZone zone, Vector3? sourcePosition, Vector3? direction, string kind)
         {
             TakeDamageCore(damage, sourcePosition, zone, direction, kind);
             return damage;
@@ -143,20 +143,17 @@ namespace Shooter.Runtime
 
         public void TakeDamage(int amount, Vector3? sourcePosition = null)
         {
-            TakeDamageCore(amount, sourcePosition, null, null, DamageKind.Other);
+            TakeDamageCore(amount, sourcePosition, null, null, DamageKinds.Other);
         }
 
-        public void TakeDamage(int amount, Vector3? sourcePosition, Vector3? direction, DamageKind kind)
+        public void TakeDamage(int amount, Vector3? sourcePosition, Vector3? direction, string kind)
         {
             TakeDamageCore(amount, sourcePosition, null, direction, kind);
         }
 
-        private void TakeDamageCore(int amount, Vector3? sourcePosition, HitZone? zone, Vector3? direction, DamageKind kind)
+        private void TakeDamageCore(int amount, Vector3? sourcePosition, HitZone? zone, Vector3? direction, string kind)
         {
-            if (!Enum.IsDefined(typeof(DamageKind), kind))
-            {
-                throw new ArgumentOutOfRangeException(nameof(kind), kind, "kind is not a defined DamageKind");
-            }
+            DamageKinds.Require(kind, nameof(kind));
 
             var health = Health;
             var wasAlive = !health.IsDead;
@@ -314,21 +311,24 @@ namespace Shooter.Runtime
 
         public Vector3? Direction { get; }
 
-        public DamageKind Kind { get; }
+        private readonly string _kind;
+
+        // default の DamageReport も列挙だった頃と同じく Other と読めるよう、空のときは Other を返す。
+        public string Kind => string.IsNullOrEmpty(_kind) ? DamageKinds.Other : _kind;
 
         public DamageReport(int amount, Vector3? sourcePosition)
-            : this(amount, sourcePosition, null, null, DamageKind.Other)
+            : this(amount, sourcePosition, null, null, DamageKinds.Other)
         {
         }
 
         // 向きは長さを揃えて持つ。受け取る側が毎回正規化しなくて済むように。長さが 0 か有限でなければ向きが無いものとして null。
-        public DamageReport(int amount, Vector3? sourcePosition, HitZone? zone, Vector3? direction, DamageKind kind)
+        public DamageReport(int amount, Vector3? sourcePosition, HitZone? zone, Vector3? direction, string kind)
         {
             Amount = amount;
             SourcePosition = sourcePosition;
             Zone = zone;
             Direction = Normalize(direction);
-            Kind = kind;
+            _kind = kind;
         }
 
         private static Vector3? Normalize(Vector3? direction)

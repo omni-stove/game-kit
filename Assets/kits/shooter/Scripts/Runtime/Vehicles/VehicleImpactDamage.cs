@@ -92,7 +92,7 @@ namespace Shooter.Runtime
             var position = transform.position;
             using (CombatEvents.Attribute(driver != null ? driver.gameObject : null, Vehicle.VehicleId))
             {
-                target.TakeDamage(amount, position, target.AimPoint - position, DamageKind.Vehicle);
+                target.TakeDamage(amount, position, target.AimPoint - position, DamageKinds.Vehicle);
             }
 
             Debug.Log(VehicleLog.Ram(name, target.Id, amount, speed, driver != null ? driver.name : null, target.Health.Current), target);

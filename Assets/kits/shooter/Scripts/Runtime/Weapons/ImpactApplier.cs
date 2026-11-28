@@ -61,7 +61,7 @@ namespace Shooter.Runtime
                 {
                     case ImpactOrderKind.Damage:
                         damage += hitbox.ApplyResolvedHit(
-                            DamageCalculator.Scale(order.Amount, hitbox.DamageMultiplier), request.SourcePosition, direction, DamageKind.Bullet);
+                            DamageCalculator.Scale(order.Amount, hitbox.DamageMultiplier), request.SourcePosition, direction, DamageKinds.Bullet);
                         break;
                     case ImpactOrderKind.StructureDamage:
                         StructureDamage.Apply(hit.collider, order.Point.ToUnity(), order.Amount, order.Radius);

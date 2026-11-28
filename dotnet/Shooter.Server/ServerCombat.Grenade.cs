@@ -292,13 +292,13 @@ namespace Shooter.Server
             }
 
             var hurt = thrower.HasValue && IsReflected(thrower.Value, victimId) ? thrower.Value : victimId;
-            ReportStatusDamage(hurt, null, DamageKind.Explosion, damage, outcome);
+            ReportStatusDamage(hurt, null, DamageKinds.Explosion, damage, outcome);
             if (_fighters.TryGetValue(hurt, out var hurtFighter) && _bodies.TryGet(hurt, out var hurtBody))
             {
                 hurtFighter.LastHitDirection = hurtBody.Position - center;
             }
 
-            NoteWounded(hurt, DamageKind.Explosion);
+            NoteWounded(hurt, DamageKinds.Explosion);
 
             if (hurt == victimId && outcome != DamageOutcome.Killed)
             {
@@ -325,7 +325,7 @@ namespace Shooter.Server
         {
             var spec = _movement.Knockback;
             var weight = BotRoster.IsBotId(victimId) ? spec.EnemyWeight : spec.PlayerWeight;
-            if (spec.TryGetVelocity(DamageKind.Explosion, bodyCenter - center, strength, weight, out var velocity))
+            if (spec.TryGetVelocity(DamageKinds.Explosion, bodyCenter - center, strength, weight, out var velocity))
             {
                 _movement.Launch(victimId, velocity);
             }

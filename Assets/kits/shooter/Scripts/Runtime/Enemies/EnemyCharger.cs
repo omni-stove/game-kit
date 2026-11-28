@@ -265,7 +265,7 @@ namespace Shooter.Runtime
             // 武器で当てたのではないので、帰属の武器は空にする (キルフィードに持っている銃を出さない)。
             using (CombatEvents.Attribute(gameObject, string.Empty))
             {
-                target.TakeDamage(spec.ImpactDamage, center, direction, DamageKind.Charge);
+                target.TakeDamage(spec.ImpactDamage, center, direction, DamageKinds.Charge);
             }
 
             Debug.Log(ChargerLog.Hit(Id, target.Id, spec.ImpactDamage, _travelled), this);

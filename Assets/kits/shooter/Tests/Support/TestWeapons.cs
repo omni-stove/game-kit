@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 using Shooter.Core;
 using Shooter.Runtime;
 
@@ -97,7 +98,7 @@ namespace Shooter.Tests.EditMode
 
         public static WeaponSpec EveryPartSpec()
         {
-            var burning = new StatusEffectSpec(3f, 0.5f, 4, "fx.burning");
+            var burning = new StatusEffectSpec(StatusEffectKinds.Burn, 3f, 0.5f, 4, "fx.burning");
             return new WeaponSpec(
                 EveryPartId,
                 "weapon.everything",

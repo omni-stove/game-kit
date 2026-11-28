@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using GameKit.Core;
 using NUnit.Framework;
 using Shooter.Core;
 using Shooter.Protocol;
@@ -40,7 +41,7 @@ namespace Shooter.Server.Tests
         [Test]
         public void ASprayBurnsTheTargetAfterItIsReleased()
         {
-            Start(Rules(), rifle: Flamer(burn: new StatusEffectSpec(2f, 0.5f, 3)));
+            Start(Rules(), rifle: Flamer(burn: new StatusEffectSpec(StatusEffectKinds.Burn, 2f, 0.5f, 3)));
             Join(1);
             Join(2);
             Step(0.2f);

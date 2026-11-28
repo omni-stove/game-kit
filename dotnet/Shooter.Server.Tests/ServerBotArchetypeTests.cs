@@ -181,10 +181,10 @@ namespace Shooter.Server.Tests
         {
             var agent = Agent("Shield");
 
-            Assert.That(agent.LowerShield(DamageKind.Bullet), Is.Zero);
+            Assert.That(agent.LowerShield(DamageKinds.Bullet), Is.Zero);
             Assert.That(agent.RaisedShield, Is.Not.Null);
 
-            Assert.That(agent.LowerShield(DamageKind.Melee), Is.EqualTo(ShieldSpec.DefaultMeleeLowerSeconds));
+            Assert.That(agent.LowerShield(DamageKinds.Melee), Is.EqualTo(ShieldSpec.DefaultMeleeLowerSeconds));
             Assert.That(agent.RaisedShield, Is.Null);
             Assert.That(agent.Cue, Is.EqualTo(BotArchetypeCue.Exposed));
             Assert.That(agent.GaitMultiplier, Is.Null, "it walks at the normal pace while the shield is down");
@@ -194,7 +194,7 @@ namespace Shooter.Server.Tests
         public void ALoweredShieldIsRaisedAgainAfterItsSeconds()
         {
             var agent = Agent("Shield");
-            agent.LowerShield(DamageKind.Explosion);
+            agent.LowerShield(DamageKinds.Explosion);
 
             var raised = false;
             for (var elapsed = 0f; elapsed < ShieldSpec.DefaultExplosionLowerSeconds + _tickSeconds && !raised; elapsed += _tickSeconds)

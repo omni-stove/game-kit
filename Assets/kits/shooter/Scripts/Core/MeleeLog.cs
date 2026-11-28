@@ -42,7 +42,7 @@ namespace Shooter.Core
 
         public static string ThrowHit(string attackerId, string weaponId, string targetId, int damage)
         {
-            return $"{LogTag} throw-hit id={attackerId} weapon={weaponId} target={targetId} dmg={damage} kind={DamageKind.Melee}";
+            return $"{LogTag} throw-hit id={attackerId} weapon={weaponId} target={targetId} dmg={damage} kind={DamageKinds.Melee}";
         }
 
         public static string ThrowWorldHit(string attackerId, string weaponId, string materialId)
@@ -65,7 +65,7 @@ namespace Shooter.Core
                 targetId,
                 damage,
                 distance,
-                DamageKind.Melee);
+                DamageKinds.Melee);
         }
 
         public static string Miss(string attackerId)

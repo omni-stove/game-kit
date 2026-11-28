@@ -229,7 +229,7 @@ namespace Shooter.Server
             {
                 _signals?.RaiseHit(shooterId, victimId, hit.Zone, hit.RewindTicks);
                 var hurt = IsReflected(shooterId, victimId) ? shooterId : victimId;
-                ReportStatusDamage(hurt, hit.Zone, DamageKind.Bullet, amount, outcome);
+                ReportStatusDamage(hurt, hit.Zone, DamageKinds.Bullet, amount, outcome);
                 if (_fighters.TryGetValue(hurt, out var hurtFighter))
                 {
                     hurtFighter.LastHitDirection = direction;

@@ -30,13 +30,10 @@ namespace Shooter.Core
         public float AccumulatedDamage => _accumulated;
 
         // 部位を持たない銃弾 (部位の無い当たり判定) や落下などは、たまったダメージにだけ数えて怯みは起こさない。
-        public static StaggerKind Classify(HitZone? zone, DamageKind kind)
+        // ゲームが足したダメージの種類は、銃弾と同じく部位で決める。
+        public static StaggerKind Classify(HitZone? zone, string kind)
         {
-            if (!Enum.IsDefined(typeof(DamageKind), kind))
-            {
-                throw new ArgumentOutOfRangeException(nameof(kind), kind, "kind is not a defined DamageKind");
-            }
-
+            DamageKinds.Require(kind, nameof(kind));
             if (zone.HasValue && !Enum.IsDefined(typeof(HitZone), zone.Value))
             {
                 throw new ArgumentOutOfRangeException(nameof(zone), zone, "zone is not a defined HitZone");
@@ -44,9 +41,9 @@ namespace Shooter.Core
 
             switch (kind)
             {
-                case DamageKind.Melee:
+                case DamageKinds.Melee:
                     return StaggerKind.Stumble;
-                case DamageKind.Explosion:
+                case DamageKinds.Explosion:
                     return StaggerKind.Blast;
             }
 
@@ -79,7 +76,7 @@ namespace Shooter.Core
             return baseSeconds / (1f + resistance);
         }
 
-        public StaggerVerdict Hit(HitZone? zone, DamageKind kind, int amount, float resistance)
+        public StaggerVerdict Hit(HitZone? zone, string kind, int amount, float resistance)
         {
             if (amount < 0)
             {

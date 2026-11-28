@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace Shooter.Core.Tests
@@ -186,7 +187,7 @@ namespace Shooter.Core.Tests
             var impact = new ImpactSpec(
                 40,
                 explosion: new ExplosionSpec(_blast, 80, DetonationTrigger.OnStop),
-                statusEffect: new StatusEffectSpec(3f, 0.5f, 4),
+                statusEffect: new StatusEffectSpec(StatusEffectKinds.Burn, 3f, 0.5f, 4),
                 areaEffect: new AreaEffectSpec(4f, 6f, 1f, 5));
             var zoomLevels = new[] { 30f, 15f };
             var aim = new AimSpec(zoomLevels: zoomLevels, breathHold: new BreathHoldSpec(4f, 2f, 0.1f), swayDegrees: 1.5f);
@@ -241,7 +242,7 @@ namespace Shooter.Core.Tests
             Assert.That(new ProjectileSpec(10f, 0f, 1f, visualId: visualId).VisualId, Is.Empty);
             Assert.That(new BeamSpec(0.1f, visualId).VisualId, Is.Empty);
             Assert.That(new SpraySpec(0.1f, 10f, visualId).VisualId, Is.Empty);
-            Assert.That(new StatusEffectSpec(1f, 0.5f, 1, visualId).VisualId, Is.Empty);
+            Assert.That(new StatusEffectSpec(StatusEffectKinds.Burn, 1f, 0.5f, 1, visualId).VisualId, Is.Empty);
             Assert.That(new AreaEffectSpec(1f, 1f, 0.5f, 1, visualId: visualId).VisualId, Is.Empty);
         }
 
@@ -390,9 +391,9 @@ namespace Shooter.Core.Tests
                 case "ExplosionSpec.damage": return new ExplosionSpec(null);
                 case "ExplosionSpec.structureDamageAtCenter": return new ExplosionSpec(_blast, -1);
                 case "ExplosionSpec.detonation": return new ExplosionSpec(_blast, 0, (DetonationTrigger)9);
-                case "StatusEffectSpec.durationSeconds": return new StatusEffectSpec(0f, 0.5f, 1);
-                case "StatusEffectSpec.tickSeconds": return new StatusEffectSpec(1f, 0f, 1);
-                case "StatusEffectSpec.damagePerTick": return new StatusEffectSpec(1f, 0.5f, -1);
+                case "StatusEffectSpec.durationSeconds": return new StatusEffectSpec(StatusEffectKinds.Burn, 0f, 0.5f, 1);
+                case "StatusEffectSpec.tickSeconds": return new StatusEffectSpec(StatusEffectKinds.Burn, 1f, 0f, 1);
+                case "StatusEffectSpec.damagePerTick": return new StatusEffectSpec(StatusEffectKinds.Burn, 1f, 0.5f, -1);
                 case "AreaEffectSpec.radius": return new AreaEffectSpec(0f, 1f, 0.5f, 1);
                 case "AreaEffectSpec.durationSeconds": return new AreaEffectSpec(1f, 0f, 0.5f, 1);
                 case "AreaEffectSpec.tickSeconds": return new AreaEffectSpec(1f, 1f, 0f, 1);

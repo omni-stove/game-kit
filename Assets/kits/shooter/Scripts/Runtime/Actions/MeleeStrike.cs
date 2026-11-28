@@ -162,7 +162,7 @@ namespace Shooter.Runtime
 
             using (CombatEvents.Attribute(attacker, weaponId ?? string.Empty))
             {
-                hit.Target.TakeDamage(damage, attacker.transform.position, hit.Direction, DamageKind.Melee);
+                hit.Target.TakeDamage(damage, attacker.transform.position, hit.Direction, DamageKinds.Melee);
             }
 
             return damage;

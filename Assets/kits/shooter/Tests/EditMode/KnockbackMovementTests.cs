@@ -85,7 +85,7 @@ namespace Shooter.Tests.EditMode
             LogAssert.Expect(LogType.Log, "[Knockback] id=player-1 launched kind=Explosion velocity=(4.0, 3.0, 0.0)");
             LogAssert.Expect(LogType.Log, "[Player] override=KnockbackMovement active=true");
             LogAssert.Expect(LogType.Log, new Regex(@"^\[Knockback\] id=player-1 landed after=0\.\d\ds at=\("));
-            Assert.That(_movement.Launch(new Vector3(4f, 3f, 0f), DamageKind.Explosion), Is.True);
+            Assert.That(_movement.Launch(new Vector3(4f, 3f, 0f), DamageKinds.Explosion), Is.True);
 
             _player.Tick(Vector2.zero, false, false, false, StepSeconds);
             Assert.That(_player.ActiveMovementOverride, Is.SameAs(_movement));
@@ -108,7 +108,7 @@ namespace Shooter.Tests.EditMode
         public void TheInputSteersOnlyALittleInTheAir()
         {
             LandOnFloor();
-            _movement.Launch(new Vector3(0f, 4f, 0f), DamageKind.Explosion);
+            _movement.Launch(new Vector3(0f, 4f, 0f), DamageKinds.Explosion);
 
             for (var i = 0; i < 10; i++)
             {
@@ -124,7 +124,7 @@ namespace Shooter.Tests.EditMode
         {
             LogAssert.Expect(LogType.Log, new Regex(@"^\[Knockback\] id=player-1 launched kind=Melee velocity="));
 
-            _damageable.TakeDamage(5, Vector3.zero, new Vector3(0f, 0f, 2f), DamageKind.Melee);
+            _damageable.TakeDamage(5, Vector3.zero, new Vector3(0f, 0f, 2f), DamageKinds.Melee);
 
             Assert.That(_movement.IsKnockedBack, Is.True);
             Assert.That(_movement.Velocity.z, Is.GreaterThan(0f));
@@ -134,9 +134,9 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void BulletsAndExplosionReportsDoNotLaunchByThemselves()
         {
-            _damageable.TakeDamage(5, Vector3.zero, Vector3.forward, DamageKind.Bullet);
-            _damageable.TakeDamage(5, Vector3.zero, Vector3.forward, DamageKind.Explosion);
-            _damageable.TakeDamage(5, Vector3.zero, null, DamageKind.Melee);
+            _damageable.TakeDamage(5, Vector3.zero, Vector3.forward, DamageKinds.Bullet);
+            _damageable.TakeDamage(5, Vector3.zero, Vector3.forward, DamageKinds.Explosion);
+            _damageable.TakeDamage(5, Vector3.zero, null, DamageKinds.Melee);
 
             Assert.That(_movement.IsKnockedBack, Is.False);
         }
@@ -146,7 +146,7 @@ namespace Shooter.Tests.EditMode
         {
             _movement.KnockbackWeight = 2f;
 
-            Assert.That(Knockback.Apply(_damageable, DamageKind.Explosion, Vector3.right, 1f), Is.True);
+            Assert.That(Knockback.Apply(_damageable, DamageKinds.Explosion, Vector3.right, 1f), Is.True);
 
             Assert.That(_movement.Velocity.magnitude, Is.EqualTo(KnockbackSpec.DefaultExplosionSpeed / 2f).Within(1e-4f));
         }
@@ -163,7 +163,7 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(_movement.KnockbackSpec, Is.SameAs(tuning));
             Assert.That(_movement.KnockbackWeight, Is.EqualTo(3f), "the player reads the player weight, not the enemy one");
-            Assert.That(Knockback.Apply(_damageable, DamageKind.Explosion, Vector3.right, 1f), Is.True);
+            Assert.That(Knockback.Apply(_damageable, DamageKinds.Explosion, Vector3.right, 1f), Is.True);
             Assert.That(_movement.Velocity.magnitude, Is.EqualTo(12f / 3f).Within(1e-4f));
         }
 
@@ -184,19 +184,19 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void TheDeadAreNotLaunchedAndDyingStopsTheFlight()
         {
-            _movement.Launch(Vector3.up * 3f, DamageKind.Explosion);
+            _movement.Launch(Vector3.up * 3f, DamageKinds.Explosion);
 
             _damageable.Kill();
 
             Assert.That(_movement.IsKnockedBack, Is.False);
-            Assert.That(_movement.Launch(Vector3.up * 3f, DamageKind.Explosion), Is.False);
+            Assert.That(_movement.Launch(Vector3.up * 3f, DamageKinds.Explosion), Is.False);
         }
 
         [Test]
         public void UnbindingCancelsTheFlight()
         {
             LandOnFloor();
-            _movement.Launch(new Vector3(0f, 4f, 0f), DamageKind.Explosion);
+            _movement.Launch(new Vector3(0f, 4f, 0f), DamageKinds.Explosion);
             _player.Tick(Vector2.zero, false, false, false, StepSeconds);
 
             LogAssert.Expect(LogType.Log, new Regex(@"^\[Knockback\] id=player-1 cancelled after="));
@@ -210,14 +210,14 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void RejectsInvalidValues()
         {
-            Assert.Throws<ArgumentException>(() => _movement.Launch(new Vector3(float.NaN, 0f, 0f), DamageKind.Explosion));
+            Assert.Throws<ArgumentException>(() => _movement.Launch(new Vector3(float.NaN, 0f, 0f), DamageKinds.Explosion));
             Assert.Throws<ArgumentOutOfRangeException>(() => _movement.KnockbackWeight = 0f);
             Assert.Throws<ArgumentNullException>(() => _movement.KnockbackSpec = null);
             Assert.Throws<ArgumentNullException>(() => KnockbackMovement.Attach(null, _damageable));
 
             _other = new GameObject("Unbound");
             var unbound = _other.AddComponent<KnockbackMovement>();
-            Assert.Throws<InvalidOperationException>(() => unbound.Launch(Vector3.up, DamageKind.Explosion));
+            Assert.Throws<InvalidOperationException>(() => unbound.Launch(Vector3.up, DamageKinds.Explosion));
         }
 
         private void LandOnFloor()

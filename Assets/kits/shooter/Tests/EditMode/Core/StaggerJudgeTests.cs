@@ -19,21 +19,30 @@ namespace Shooter.Core.Tests
         [Test]
         public void ClassifiesByZoneAndKind()
         {
-            Assert.That(StaggerJudge.Classify(HitZone.Head, DamageKind.Bullet), Is.EqualTo(StaggerKind.Flinch));
-            Assert.That(StaggerJudge.Classify(HitZone.Limb, DamageKind.Bullet), Is.EqualTo(StaggerKind.Kneel));
-            Assert.That(StaggerJudge.Classify(HitZone.Body, DamageKind.Bullet), Is.EqualTo(StaggerKind.None));
-            Assert.That(StaggerJudge.Classify(null, DamageKind.Bullet), Is.EqualTo(StaggerKind.None));
-            Assert.That(StaggerJudge.Classify(null, DamageKind.Other), Is.EqualTo(StaggerKind.None));
-            Assert.That(StaggerJudge.Classify(null, DamageKind.Melee), Is.EqualTo(StaggerKind.Stumble));
-            Assert.That(StaggerJudge.Classify(HitZone.Head, DamageKind.Melee), Is.EqualTo(StaggerKind.Stumble), "the kind wins over the zone");
-            Assert.That(StaggerJudge.Classify(null, DamageKind.Explosion), Is.EqualTo(StaggerKind.Blast));
+            Assert.That(StaggerJudge.Classify(HitZone.Head, DamageKinds.Bullet), Is.EqualTo(StaggerKind.Flinch));
+            Assert.That(StaggerJudge.Classify(HitZone.Limb, DamageKinds.Bullet), Is.EqualTo(StaggerKind.Kneel));
+            Assert.That(StaggerJudge.Classify(HitZone.Body, DamageKinds.Bullet), Is.EqualTo(StaggerKind.None));
+            Assert.That(StaggerJudge.Classify(null, DamageKinds.Bullet), Is.EqualTo(StaggerKind.None));
+            Assert.That(StaggerJudge.Classify(null, DamageKinds.Other), Is.EqualTo(StaggerKind.None));
+            Assert.That(StaggerJudge.Classify(null, DamageKinds.Melee), Is.EqualTo(StaggerKind.Stumble));
+            Assert.That(StaggerJudge.Classify(HitZone.Head, DamageKinds.Melee), Is.EqualTo(StaggerKind.Stumble), "the kind wins over the zone");
+            Assert.That(StaggerJudge.Classify(null, DamageKinds.Explosion), Is.EqualTo(StaggerKind.Blast));
         }
 
         [Test]
-        public void ClassifyRejectsUndefinedValues()
+        public void ClassifyRejectsAnEmptyKindAndAnUndefinedZone()
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => StaggerJudge.Classify(null, (DamageKind)99));
-            Assert.Throws<ArgumentOutOfRangeException>(() => StaggerJudge.Classify((HitZone)99, DamageKind.Bullet));
+            Assert.Throws<ArgumentException>(() => StaggerJudge.Classify(null, null));
+            Assert.Throws<ArgumentException>(() => StaggerJudge.Classify(null, " "));
+            Assert.Throws<ArgumentOutOfRangeException>(() => StaggerJudge.Classify((HitZone)99, DamageKinds.Bullet));
+        }
+
+        [Test]
+        public void AKindTheGameAddedIsJudgedByTheZoneLikeABullet()
+        {
+            Assert.That(StaggerJudge.Classify(HitZone.Limb, "poison-dart"), Is.EqualTo(StaggerKind.Kneel));
+            Assert.That(StaggerJudge.Classify(null, "poison-dart"), Is.EqualTo(StaggerKind.None));
+            Assert.That(StaggerJudge.Classify(null, "melee"), Is.EqualTo(StaggerKind.None), "keys are compared exactly");
         }
 
         [Test]
@@ -41,7 +50,7 @@ namespace Shooter.Core.Tests
         {
             var judge = new StaggerJudge(Spec());
 
-            var verdict = judge.Hit(HitZone.Limb, DamageKind.Bullet, 19, 0f);
+            var verdict = judge.Hit(HitZone.Limb, DamageKinds.Bullet, 19, 0f);
 
             Assert.That(verdict.Outcome, Is.EqualTo(StaggerOutcome.Staggered));
             Assert.That(verdict.Kind, Is.EqualTo(StaggerKind.Kneel));
@@ -56,10 +65,10 @@ namespace Shooter.Core.Tests
         {
             var judge = new StaggerJudge(Spec(headDamage: 30f));
 
-            Assert.That(judge.Hit(HitZone.Body, DamageKind.Bullet, 25, 0f).Outcome, Is.EqualTo(StaggerOutcome.NoReaction));
+            Assert.That(judge.Hit(HitZone.Body, DamageKinds.Bullet, 25, 0f).Outcome, Is.EqualTo(StaggerOutcome.NoReaction));
             Assert.That(judge.IsStaggered, Is.False);
 
-            var verdict = judge.Hit(HitZone.Head, DamageKind.Bullet, 10, 0f);
+            var verdict = judge.Hit(HitZone.Head, DamageKinds.Bullet, 10, 0f);
 
             Assert.That(verdict.Outcome, Is.EqualTo(StaggerOutcome.Staggered), "25 + 10 reaches 30 within the window");
             Assert.That(verdict.Kind, Is.EqualTo(StaggerKind.Flinch));
@@ -71,11 +80,11 @@ namespace Shooter.Core.Tests
         {
             var judge = new StaggerJudge(Spec(headDamage: 30f, windowSeconds: 1f));
 
-            judge.Hit(HitZone.Body, DamageKind.Bullet, 25, 0f);
+            judge.Hit(HitZone.Body, DamageKinds.Bullet, 25, 0f);
             judge.Tick(1f);
             Assert.That(judge.AccumulatedDamage, Is.Zero);
 
-            var verdict = judge.Hit(HitZone.Head, DamageKind.Bullet, 10, 0f);
+            var verdict = judge.Hit(HitZone.Head, DamageKinds.Bullet, 10, 0f);
             Assert.That(verdict.Outcome, Is.EqualTo(StaggerOutcome.BelowThreshold));
             Assert.That(verdict.Threshold, Is.EqualTo(30f));
         }
@@ -84,7 +93,7 @@ namespace Shooter.Core.Tests
         public void EndsAfterTheDurationAndReportsTheKindOnce()
         {
             var judge = new StaggerJudge(Spec());
-            judge.Hit(HitZone.Limb, DamageKind.Bullet, 19, 0f);
+            judge.Hit(HitZone.Limb, DamageKinds.Bullet, 19, 0f);
 
             Assert.That(judge.Tick(1f), Is.EqualTo(StaggerKind.None));
             Assert.That(judge.IsStaggered, Is.True);
@@ -97,9 +106,9 @@ namespace Shooter.Core.Tests
         public void DoesNotStaggerAgainUntilTheImmunityRunsOut()
         {
             var judge = new StaggerJudge(Spec(kneelSeconds: 1.5f, immunitySeconds: 2f));
-            judge.Hit(HitZone.Limb, DamageKind.Bullet, 19, 0f);
+            judge.Hit(HitZone.Limb, DamageKinds.Bullet, 19, 0f);
 
-            var during = judge.Hit(HitZone.Limb, DamageKind.Bullet, 19, 0f);
+            var during = judge.Hit(HitZone.Limb, DamageKinds.Bullet, 19, 0f);
             Assert.That(during.Outcome, Is.EqualTo(StaggerOutcome.Immune));
             Assert.That(during.Kind, Is.EqualTo(StaggerKind.Kneel));
             Assert.That(judge.SecondsRemaining, Is.EqualTo(1.5f), "a hit while staggered does not lengthen it");
@@ -107,12 +116,12 @@ namespace Shooter.Core.Tests
             judge.Tick(1.5f);
             Assert.That(judge.IsStaggered, Is.False);
             Assert.That(judge.IsImmune, Is.True);
-            Assert.That(judge.Hit(HitZone.Limb, DamageKind.Bullet, 19, 0f).Outcome, Is.EqualTo(StaggerOutcome.Immune), "right after recovering");
+            Assert.That(judge.Hit(HitZone.Limb, DamageKinds.Bullet, 19, 0f).Outcome, Is.EqualTo(StaggerOutcome.Immune), "right after recovering");
             Assert.That(judge.AccumulatedDamage, Is.Zero, "damage while immune is not saved up");
 
             judge.Tick(2f);
             Assert.That(judge.IsImmune, Is.False);
-            Assert.That(judge.Hit(HitZone.Limb, DamageKind.Bullet, 19, 0f).Outcome, Is.EqualTo(StaggerOutcome.Staggered));
+            Assert.That(judge.Hit(HitZone.Limb, DamageKinds.Bullet, 19, 0f).Outcome, Is.EqualTo(StaggerOutcome.Staggered));
         }
 
         [Test]
@@ -120,9 +129,9 @@ namespace Shooter.Core.Tests
         {
             var judge = new StaggerJudge(Spec(limbDamage: 10f, kneelSeconds: 1.5f));
 
-            Assert.That(judge.Hit(HitZone.Limb, DamageKind.Bullet, 19, 1f).Outcome, Is.EqualTo(StaggerOutcome.BelowThreshold), "needs 20");
+            Assert.That(judge.Hit(HitZone.Limb, DamageKinds.Bullet, 19, 1f).Outcome, Is.EqualTo(StaggerOutcome.BelowThreshold), "needs 20");
 
-            var verdict = judge.Hit(HitZone.Limb, DamageKind.Bullet, 1, 1f);
+            var verdict = judge.Hit(HitZone.Limb, DamageKinds.Bullet, 1, 1f);
             Assert.That(verdict.Outcome, Is.EqualTo(StaggerOutcome.Staggered));
             Assert.That(verdict.Seconds, Is.EqualTo(0.75f));
             Assert.That(verdict.Threshold, Is.EqualTo(20f));
@@ -133,10 +142,10 @@ namespace Shooter.Core.Tests
         {
             var judge = new StaggerJudge(StaggerSpec.PlayerDefault);
 
-            Assert.That(judge.Hit(HitZone.Head, DamageKind.Bullet, 100, 0f).Outcome, Is.EqualTo(StaggerOutcome.NoReaction));
-            Assert.That(judge.Hit(HitZone.Limb, DamageKind.Bullet, 100, 0f).Outcome, Is.EqualTo(StaggerOutcome.NoReaction));
+            Assert.That(judge.Hit(HitZone.Head, DamageKinds.Bullet, 100, 0f).Outcome, Is.EqualTo(StaggerOutcome.NoReaction));
+            Assert.That(judge.Hit(HitZone.Limb, DamageKinds.Bullet, 100, 0f).Outcome, Is.EqualTo(StaggerOutcome.NoReaction));
 
-            var melee = judge.Hit(null, DamageKind.Melee, 1, 0f);
+            var melee = judge.Hit(null, DamageKinds.Melee, 1, 0f);
             Assert.That(melee.Outcome, Is.EqualTo(StaggerOutcome.Staggered));
             Assert.That(melee.Kind, Is.EqualTo(StaggerKind.Stumble));
             Assert.That(melee.Seconds, Is.EqualTo(StaggerSpec.DefaultPlayerStumbleSeconds));
@@ -145,7 +154,7 @@ namespace Shooter.Core.Tests
         [Test]
         public void ExplosionsStaggerTheEnemyByDefault()
         {
-            var verdict = new StaggerJudge(StaggerSpec.EnemyDefault).Hit(null, DamageKind.Explosion, 30, 0f);
+            var verdict = new StaggerJudge(StaggerSpec.EnemyDefault).Hit(null, DamageKinds.Explosion, 30, 0f);
 
             Assert.That(verdict.Kind, Is.EqualTo(StaggerKind.Blast));
             Assert.That(verdict.Seconds, Is.EqualTo(StaggerSpec.DefaultEnemyBlastSeconds));
@@ -156,7 +165,7 @@ namespace Shooter.Core.Tests
         {
             var judge = new StaggerJudge(Spec());
 
-            Assert.That(judge.Hit(null, DamageKind.Melee, 0, 0f).Outcome, Is.EqualTo(StaggerOutcome.BelowThreshold));
+            Assert.That(judge.Hit(null, DamageKinds.Melee, 0, 0f).Outcome, Is.EqualTo(StaggerOutcome.BelowThreshold));
             Assert.That(judge.IsStaggered, Is.False);
         }
 
@@ -164,21 +173,21 @@ namespace Shooter.Core.Tests
         public void ResetClearsEverything()
         {
             var judge = new StaggerJudge(Spec());
-            judge.Hit(HitZone.Limb, DamageKind.Bullet, 19, 0f);
+            judge.Hit(HitZone.Limb, DamageKinds.Bullet, 19, 0f);
 
             judge.Reset();
 
             Assert.That(judge.IsStaggered, Is.False);
             Assert.That(judge.IsImmune, Is.False);
             Assert.That(judge.SecondsRemaining, Is.Zero);
-            Assert.That(judge.Hit(HitZone.Limb, DamageKind.Bullet, 19, 0f).Outcome, Is.EqualTo(StaggerOutcome.Staggered));
+            Assert.That(judge.Hit(HitZone.Limb, DamageKinds.Bullet, 19, 0f).Outcome, Is.EqualTo(StaggerOutcome.Staggered));
         }
 
         [Test]
         public void ImposeStaggersForTheGivenKindAndSecondsWithoutAHit()
         {
             var judge = new StaggerJudge(Spec(immunitySeconds: 2f));
-            judge.Hit(HitZone.Body, DamageKind.Bullet, 5, 0f);
+            judge.Hit(HitZone.Body, DamageKinds.Bullet, 5, 0f);
 
             var verdict = judge.Impose(StaggerKind.Blast, 3f);
 
@@ -199,7 +208,7 @@ namespace Shooter.Core.Tests
         public void ImposeIgnoresTheImmunityAndTheZeroDurationOfTheSpec()
         {
             var judge = new StaggerJudge(StaggerSpec.PlayerDefault);
-            judge.Hit(null, DamageKind.Melee, 1, 0f);
+            judge.Hit(null, DamageKinds.Melee, 1, 0f);
             Assert.That(judge.IsImmune, Is.True);
 
             var kneel = judge.Impose(StaggerKind.Kneel, 1f);
@@ -212,7 +221,7 @@ namespace Shooter.Core.Tests
         public void ImposeNeverShortensALongerStagger()
         {
             var judge = new StaggerJudge(Spec(kneelSeconds: 1.5f, immunitySeconds: 2f));
-            judge.Hit(HitZone.Limb, DamageKind.Bullet, 19, 0f);
+            judge.Hit(HitZone.Limb, DamageKinds.Bullet, 19, 0f);
 
             var shorter = judge.Impose(StaggerKind.Stumble, 0.5f);
 
@@ -237,7 +246,7 @@ namespace Shooter.Core.Tests
             Assert.That(judge.Impose(StaggerKind.Stumble, 0f).Outcome, Is.EqualTo(StaggerOutcome.NoReaction));
             Assert.That(judge.IsStaggered, Is.False);
             Assert.That(judge.IsImmune, Is.False);
-            Assert.That(judge.Hit(HitZone.Limb, DamageKind.Bullet, 19, 0f).Outcome, Is.EqualTo(StaggerOutcome.Staggered), "nothing was imposed");
+            Assert.That(judge.Hit(HitZone.Limb, DamageKinds.Bullet, 19, 0f).Outcome, Is.EqualTo(StaggerOutcome.Staggered), "nothing was imposed");
         }
 
         [Test]
@@ -258,10 +267,10 @@ namespace Shooter.Core.Tests
             Assert.Throws<ArgumentNullException>(() => _ = new StaggerJudge(null));
 
             var judge = new StaggerJudge(Spec());
-            Assert.Throws<ArgumentOutOfRangeException>(() => judge.Hit(HitZone.Limb, DamageKind.Bullet, -1, 0f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => judge.Hit(HitZone.Limb, DamageKind.Bullet, 1, -0.1f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => judge.Hit(HitZone.Limb, DamageKind.Bullet, 1, float.PositiveInfinity));
-            Assert.Throws<ArgumentOutOfRangeException>(() => judge.Hit(HitZone.Limb, DamageKind.Bullet, 1, float.NaN));
+            Assert.Throws<ArgumentOutOfRangeException>(() => judge.Hit(HitZone.Limb, DamageKinds.Bullet, -1, 0f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => judge.Hit(HitZone.Limb, DamageKinds.Bullet, 1, -0.1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => judge.Hit(HitZone.Limb, DamageKinds.Bullet, 1, float.PositiveInfinity));
+            Assert.Throws<ArgumentOutOfRangeException>(() => judge.Hit(HitZone.Limb, DamageKinds.Bullet, 1, float.NaN));
             Assert.Throws<ArgumentOutOfRangeException>(() => judge.Tick(-1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => judge.Tick(float.NaN));
             Assert.That(judge.IsStaggered, Is.False);

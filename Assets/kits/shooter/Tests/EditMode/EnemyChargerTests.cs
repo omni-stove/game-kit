@@ -80,7 +80,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(hit, Is.True);
             Assert.That(target.Health.Current, Is.EqualTo(100 - ChargerSpec.DefaultImpactDamage));
             Assert.That(reports.Count, Is.EqualTo(1));
-            Assert.That(reports[0].Kind, Is.EqualTo(DamageKind.Charge), "the receiver flies off from a charge report");
+            Assert.That(reports[0].Kind, Is.EqualTo(DamageKinds.Charge), "the receiver flies off from a charge report");
             Assert.That(reports[0].Direction.Value.z, Is.GreaterThan(0.99f));
             Assert.That(charger.Behavior.Phase, Is.EqualTo(ChargerPhase.Recovering));
             Assert.That(charger.Behavior.LastEnd, Is.EqualTo(ChargeEnd.Hit));

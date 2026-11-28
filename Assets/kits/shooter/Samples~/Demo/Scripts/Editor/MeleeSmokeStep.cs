@@ -236,7 +236,7 @@ namespace Shooter.Editor
             }
 
             var report = _playerHit.Value;
-            if (report.Kind != DamageKind.Melee || !report.Direction.HasValue)
+            if (report.Kind != DamageKinds.Melee || !report.Direction.HasValue)
             {
                 return $"the enemy's hit reached the player as kind={report.Kind} direction={(report.Direction.HasValue ? Format(report.Direction.Value) : "none")} (expected Melee with a direction)";
             }
@@ -249,7 +249,7 @@ namespace Shooter.Editor
 
         private void OnPlayerDamaged(Damageable _, DamageReport report)
         {
-            if (report.Kind == DamageKind.Melee)
+            if (report.Kind == DamageKinds.Melee)
             {
                 _playerHit = report;
             }

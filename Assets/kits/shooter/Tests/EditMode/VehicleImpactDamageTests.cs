@@ -62,7 +62,7 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(_target.Health.Current, Is.EqualTo(20));
             Assert.That(_reports.Count, Is.EqualTo(1));
-            Assert.That(_reports[0].Kind, Is.EqualTo(DamageKind.Vehicle));
+            Assert.That(_reports[0].Kind, Is.EqualTo(DamageKinds.Vehicle));
             Assert.That(_reports[0].SourcePosition, Is.EqualTo(_vehicle.transform.position));
             Assert.That(_attribution, Is.Null, "nobody drives, so the hit belongs to nobody");
         }

@@ -176,11 +176,11 @@ namespace Shooter.Runtime
             var push = aimPoint - center;
             using (CombatEvents.Attribute(shooter, weaponId))
             {
-                target.TakeDamage(damage, center, push, DamageKind.Explosion);
+                target.TakeDamage(damage, center, push, DamageKinds.Explosion);
             }
 
             killedTarget = target.IsDead;
-            Knockback.Apply(target, DamageKind.Explosion, push, explosion.StrengthAt(distance));
+            Knockback.Apply(target, DamageKinds.Explosion, push, explosion.StrengthAt(distance));
             Debug.Log(
                 string.Format(
                     CultureInfo.InvariantCulture,

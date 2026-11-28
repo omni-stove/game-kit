@@ -36,7 +36,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(reports.Count(), Is.EqualTo(1));
             Assert.That(reports[0].Zone.HasValue, Is.False);
             Assert.That(reports[0].Direction.HasValue, Is.False);
-            Assert.That(reports[0].Kind, Is.EqualTo(DamageKind.Other));
+            Assert.That(reports[0].Kind, Is.EqualTo(DamageKinds.Other));
         }
 
         [Test]
@@ -49,7 +49,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(reports[0].Zone, Is.EqualTo(HitZone.Head));
             Assert.That(reports[0].Direction.HasValue, Is.True);
             Assert.That(Vector3.Distance(reports[0].Direction.Value, Vector3.forward), Is.LessThan(1e-5f));
-            Assert.That(reports[0].Kind, Is.EqualTo(DamageKind.Bullet));
+            Assert.That(reports[0].Kind, Is.EqualTo(DamageKinds.Bullet));
         }
 
         [Test]
@@ -61,7 +61,7 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(reports[0].Zone, Is.EqualTo(HitZone.Limb));
             Assert.That(reports[0].Direction.HasValue, Is.False);
-            Assert.That(reports[0].Kind, Is.EqualTo(DamageKind.Bullet));
+            Assert.That(reports[0].Kind, Is.EqualTo(DamageKinds.Bullet));
         }
 
         [Test]
@@ -69,29 +69,41 @@ namespace Shooter.Tests.EditMode
         {
             var target = CreateTarget("dummy", Vector3.zero, HitZone.Body, out var reports);
 
-            target.TakeDamage(20, Vector3.zero, new Vector3(3f, 0f, 0f), DamageKind.Explosion);
+            target.TakeDamage(20, Vector3.zero, new Vector3(3f, 0f, 0f), DamageKinds.Explosion);
 
             Assert.That(reports[0].Zone.HasValue, Is.False);
             Assert.That(Vector3.Distance(reports[0].Direction.Value, Vector3.right), Is.LessThan(1e-5f));
-            Assert.That(reports[0].Kind, Is.EqualTo(DamageKind.Explosion));
+            Assert.That(reports[0].Kind, Is.EqualTo(DamageKinds.Explosion));
         }
 
         [Test]
         public void ZeroLengthDirectionIsDropped()
         {
-            var report = new DamageReport(1, null, HitZone.Body, Vector3.zero, DamageKind.Melee);
+            var report = new DamageReport(1, null, HitZone.Body, Vector3.zero, DamageKinds.Melee);
 
             Assert.That(report.Direction.HasValue, Is.False);
-            Assert.That(report.Kind, Is.EqualTo(DamageKind.Melee));
+            Assert.That(report.Kind, Is.EqualTo(DamageKinds.Melee));
         }
 
         [Test]
-        public void UndefinedKindIsRejectedWithoutTakingHealth()
+        public void EmptyKindIsRejectedWithoutTakingHealth()
         {
             var target = CreateTarget("dummy", Vector3.zero, HitZone.Body, out _);
 
-            Assert.Throws<System.ArgumentOutOfRangeException>(() => target.TakeDamage(5, null, null, (DamageKind)99));
+            Assert.Throws<System.ArgumentException>(() => target.TakeDamage(5, null, null, null));
+            Assert.Throws<System.ArgumentException>(() => target.TakeDamage(5, null, null, ""));
             Assert.That(target.Health.Current, Is.EqualTo(target.Health.Max));
+        }
+
+        [Test]
+        public void AKindTheGameAddedIsCarriedAsIs()
+        {
+            var target = CreateTarget("dummy", Vector3.zero, HitZone.Body, out var reports);
+
+            target.TakeDamage(5, null, null, "poison-dart");
+
+            Assert.That(reports[0].Kind, Is.EqualTo("poison-dart"));
+            Assert.That(target.Health.Current, Is.EqualTo(target.Health.Max - 5));
         }
 
         [Test]
@@ -104,7 +116,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(reports.Count(), Is.EqualTo(1));
             Assert.That(reports[0].Zone, Is.EqualTo(HitZone.Head));
             Assert.That(Vector3.Distance(reports[0].Direction.Value, Vector3.forward), Is.LessThan(1e-5f));
-            Assert.That(reports[0].Kind, Is.EqualTo(DamageKind.Bullet));
+            Assert.That(reports[0].Kind, Is.EqualTo(DamageKinds.Bullet));
         }
 
         [Test]
@@ -116,13 +128,13 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(reports[0].Zone, Is.EqualTo(HitZone.Limb));
             Assert.That(Vector3.Distance(reports[0].Direction.Value, Vector3.forward), Is.LessThan(1e-5f));
-            Assert.That(reports[0].Kind, Is.EqualTo(DamageKind.Bullet));
+            Assert.That(reports[0].Kind, Is.EqualTo(DamageKinds.Bullet));
         }
 
         [Test]
         public void EnemyDamagedLogShowsTheZoneAndKind()
         {
-            var report = new DamageReport(20, new Vector3(0f, 0f, -10f), HitZone.Head, Vector3.forward, DamageKind.Bullet);
+            var report = new DamageReport(20, new Vector3(0f, 0f, -10f), HitZone.Head, Vector3.forward, DamageKinds.Bullet);
 
             Assert.That(
                 EnemyAgent.FormatDamagedLog("enemy-1", report),

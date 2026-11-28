@@ -186,7 +186,7 @@ namespace Shooter.Tests.EditMode
             var damageable = agent.GetComponent<Damageable>();
 
             LogAssert.Expect(LogType.Log, "[AI] id=shield-1 shield lowered cause=melee seconds=1.50");
-            damageable.TakeDamage(10, null, null, DamageKind.Melee);
+            damageable.TakeDamage(10, null, null, DamageKinds.Melee);
             Physics.SyncTransforms();
 
             Assert.That(shield.Guard.IsRaised, Is.False);
@@ -210,7 +210,7 @@ namespace Shooter.Tests.EditMode
             shield.Tick(0.1f);
 
             LogAssert.Expect(LogType.Log, "[AI] id=shield-1 shield lowered cause=explosion seconds=2.50");
-            agent.GetComponent<Damageable>().TakeDamage(10, null, null, DamageKind.Explosion);
+            agent.GetComponent<Damageable>().TakeDamage(10, null, null, DamageKinds.Explosion);
 
             Assert.That(shield.Guard.SecondsRemaining, Is.EqualTo(ShieldSpec.DefaultExplosionLowerSeconds));
         }
@@ -221,7 +221,7 @@ namespace Shooter.Tests.EditMode
             var (agent, shield) = CreateShieldEnemy(EnemyArchetype.Shield);
             shield.Tick(0.1f);
 
-            agent.GetComponent<Damageable>().TakeDamage(10, null, null, DamageKind.Bullet);
+            agent.GetComponent<Damageable>().TakeDamage(10, null, null, DamageKinds.Bullet);
 
             Assert.That(shield.Guard.IsRaised, Is.True);
             Assert.That(shield.Plate.IsRaised, Is.True);

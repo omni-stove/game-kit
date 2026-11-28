@@ -102,15 +102,15 @@ namespace Shooter.Core
         public float EnemyWeight { get; }
 
         // 銃弾は 1 発ごとに飛ばすと連射で浮き続けるので、種類の無いダメージ (落下など) と同じく飛ばさない。
-        public KnockbackForce For(DamageKind kind)
+        public KnockbackForce For(string kind)
         {
             switch (kind)
             {
-                case DamageKind.Explosion:
+                case DamageKinds.Explosion:
                     return Explosion;
-                case DamageKind.Melee:
+                case DamageKinds.Melee:
                     return Melee;
-                case DamageKind.Charge:
+                case DamageKinds.Charge:
                     return Charge;
                 default:
                     return KnockbackForce.None;
@@ -119,13 +119,13 @@ namespace Shooter.Core
 
         // 爆発は中心からの距離で強さが変わり、被弾の知らせには強さが無いので、爆発させた側が強さを付けて飛ばす。
         // 近接と突進は 1 回の当たりの力がいつも同じなので、知らせの向きだけで飛ばせる。
-        public static bool ComesFromReport(DamageKind kind)
+        public static bool ComesFromReport(string kind)
         {
-            return kind == DamageKind.Melee || kind == DamageKind.Charge;
+            return DamageKinds.Is(kind, DamageKinds.Melee) || DamageKinds.Is(kind, DamageKinds.Charge);
         }
 
         // 真上・真下から押されて水平の向きが無いときは、上向きの割合があれば真上へ飛ばす。床へめり込む向きには飛ばさない。
-        public bool TryGetVelocity(DamageKind kind, Vector3 direction, float strength, float weight, out Vector3 velocity)
+        public bool TryGetVelocity(string kind, Vector3 direction, float strength, float weight, out Vector3 velocity)
         {
             if (!IsFinite(direction))
             {

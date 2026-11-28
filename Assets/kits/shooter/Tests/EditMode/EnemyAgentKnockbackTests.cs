@@ -45,7 +45,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void LaunchNeedsAnInitializedAgent()
         {
-            Assert.Throws<InvalidOperationException>(() => _agent.Launch(Vector3.up, DamageKind.Explosion));
+            Assert.Throws<InvalidOperationException>(() => _agent.Launch(Vector3.up, DamageKinds.Explosion));
         }
 
         [Test]
@@ -55,7 +55,7 @@ namespace Shooter.Tests.EditMode
 
             LogAssert.Expect(LogType.Log, "[Knockback] id=enemy-1 launched kind=Explosion velocity=(5.0, 3.0, 0.0)");
             LogAssert.Expect(LogType.Log, "[AI] id=enemy-1 interrupted reason=knockback seconds=0.40");
-            Assert.That(_agent.Launch(new Vector3(5f, 3f, 0f), DamageKind.Explosion), Is.True);
+            Assert.That(_agent.Launch(new Vector3(5f, 3f, 0f), DamageKinds.Explosion), Is.True);
 
             Assert.That(_agent.IsKnockedBack, Is.True);
             Assert.That(_host.GetComponent<NavMeshAgent>().enabled, Is.False, "the agent would pull the body back onto the NavMesh");
@@ -70,7 +70,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(_agent.TryInitialize(), Is.True);
             Assert.That(_agent.TickKnockback(0.1f), Is.False, "nothing to do on the ground");
 
-            _agent.Launch(new Vector3(5f, 3f, 0f), DamageKind.Explosion);
+            _agent.Launch(new Vector3(5f, 3f, 0f), DamageKinds.Explosion);
             var start = _host.transform.position;
 
             Assert.That(_agent.TickKnockback(0.05f), Is.True);
@@ -92,7 +92,7 @@ namespace Shooter.Tests.EditMode
                 wall.transform.localScale = new Vector3(0.2f, 4f, 4f);
                 Physics.SyncTransforms();
 
-                _agent.Launch(new Vector3(20f, 0.5f, 0f), DamageKind.Explosion);
+                _agent.Launch(new Vector3(20f, 0.5f, 0f), DamageKinds.Explosion);
                 _agent.TickKnockback(0.05f);
 
                 Assert.That(_agent.KnockbackVelocity.x, Is.Zero, "stopped by the wall");
@@ -110,7 +110,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(_agent.TryInitialize(), Is.True);
             LogAssert.Expect(LogType.Log, new Regex(@"^\[Knockback\] id=enemy-1 launched kind=Melee velocity="));
 
-            _damageable.TakeDamage(1, Vector3.zero, Vector3.forward, DamageKind.Melee);
+            _damageable.TakeDamage(1, Vector3.zero, Vector3.forward, DamageKinds.Melee);
 
             Assert.That(_agent.IsKnockedBack, Is.True);
             Assert.That(_agent.KnockbackVelocity.z, Is.GreaterThan(0f));
@@ -120,12 +120,12 @@ namespace Shooter.Tests.EditMode
         public void TheDeadAreNotLaunchedAndDyingStopsTheFlight()
         {
             Assert.That(_agent.TryInitialize(), Is.True);
-            _agent.Launch(new Vector3(5f, 3f, 0f), DamageKind.Explosion);
+            _agent.Launch(new Vector3(5f, 3f, 0f), DamageKinds.Explosion);
 
             _damageable.Kill();
 
             Assert.That(_agent.IsKnockedBack, Is.False);
-            Assert.That(_agent.Launch(new Vector3(5f, 3f, 0f), DamageKind.Explosion), Is.False);
+            Assert.That(_agent.Launch(new Vector3(5f, 3f, 0f), DamageKinds.Explosion), Is.False);
         }
 
         [Test]
@@ -144,7 +144,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(_agent.KnockbackWeight, Is.EqualTo(4f), "the enemy reads the enemy weight, not the player one");
             LogAssert.Expect(LogType.Log, "[Knockback] id=enemy-1 launched kind=Explosion velocity=(3.0, 0.0, 0.0)");
             LogAssert.Expect(LogType.Log, "[AI] id=enemy-1 interrupted reason=knockback seconds=1.25");
-            Assert.That(Knockback.Apply(_damageable, DamageKind.Explosion, Vector3.right, 1f), Is.True);
+            Assert.That(Knockback.Apply(_damageable, DamageKinds.Explosion, Vector3.right, 1f), Is.True);
             Assert.That(_agent.KnockbackVelocity.magnitude, Is.EqualTo(12f / 4f).Within(1e-4f));
         }
 
@@ -167,7 +167,7 @@ namespace Shooter.Tests.EditMode
         {
             Assert.That(_agent.TryInitialize(), Is.True);
 
-            Assert.Throws<ArgumentException>(() => _agent.Launch(new Vector3(0f, float.PositiveInfinity, 0f), DamageKind.Explosion));
+            Assert.Throws<ArgumentException>(() => _agent.Launch(new Vector3(0f, float.PositiveInfinity, 0f), DamageKinds.Explosion));
             Assert.Throws<ArgumentOutOfRangeException>(() => _agent.TickKnockback(-1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => _agent.KnockbackWeight = 0f);
             Assert.Throws<ArgumentNullException>(() => _agent.KnockbackSpec = null);

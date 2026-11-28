@@ -18,9 +18,9 @@ namespace Shooter.Server
         internal Func<int, RiotShieldSpec> BotShield { get; set; }
 
         // 爆発と近接で傷ついた人とその種類を知らせる。盾持ちが盾を下ろす秒数は種類で決まるため
-        internal event Action<int, DamageKind> Wounded;
+        internal event Action<int, string> Wounded;
 
-        internal void NoteWounded(int victimId, DamageKind kind)
+        internal void NoteWounded(int victimId, string kind)
         {
             Wounded?.Invoke(victimId, kind);
         }
@@ -57,7 +57,7 @@ namespace Shooter.Server
 
             var spec = _movement.Knockback;
             var weight = BotRoster.IsBotId(victimId) ? spec.EnemyWeight : spec.PlayerWeight;
-            if (spec.TryGetVelocity(DamageKind.Charge, direction, 1f, weight, out var velocity))
+            if (spec.TryGetVelocity(DamageKinds.Charge, direction, 1f, weight, out var velocity))
             {
                 _movement.Launch(victimId, velocity);
             }

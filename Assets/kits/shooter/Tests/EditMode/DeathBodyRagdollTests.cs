@@ -156,10 +156,10 @@ namespace Shooter.Tests.EditMode
             LogAssert.Expect(LogType.Log, new Regex(@"^\[DeathBody\] knockback id=ragdoll-body ragdoll=true velocity=\("));
 
             var center = Home + new Vector3(-1f, 0.3f, 0f);
-            _damageable.TakeDamage(MaxHealth, center, Vector3.right, DamageKind.Explosion);
-            Assert.That(Knockback.Apply(_damageable, DamageKind.Explosion, Vector3.right, 1f), Is.True);
+            _damageable.TakeDamage(MaxHealth, center, Vector3.right, DamageKinds.Explosion);
+            Assert.That(Knockback.Apply(_damageable, DamageKinds.Explosion, Vector3.right, 1f), Is.True);
 
-            Assert.That(Knockback.TryGetVelocity(_damageable, DamageKind.Explosion, Vector3.right, 1f, out var expected), Is.True);
+            Assert.That(Knockback.TryGetVelocity(_damageable, DamageKinds.Explosion, Vector3.right, 1f, out var expected), Is.True);
             var torso = _presenter.Shell.transform.Find("Hips/Torso").GetComponent<Rigidbody>();
             Assert.That(Vector3.Distance(torso.linearVelocity, expected), Is.LessThan(1e-3f), "the top bone gets the whole knockback, not the catalog speed");
             Assert.That(torso.linearVelocity.x, Is.GreaterThan(0f), "falls away from the blast");
@@ -174,9 +174,9 @@ namespace Shooter.Tests.EditMode
             LogAssert.Expect(LogType.Log, new Regex(@"^\[DeathBody\] collapse id=ragdoll-body ragdoll "));
             LogAssert.Expect(LogType.Log, new Regex(@"^\[DeathBody\] knockback id=ragdoll-body ragdoll=true velocity=\("));
 
-            _damageable.TakeDamage(MaxHealth, Home + Vector3.back, Vector3.forward, DamageKind.Melee);
+            _damageable.TakeDamage(MaxHealth, Home + Vector3.back, Vector3.forward, DamageKinds.Melee);
 
-            Assert.That(Knockback.TryGetVelocity(_damageable, DamageKind.Melee, Vector3.forward, 1f, out var expected), Is.True);
+            Assert.That(Knockback.TryGetVelocity(_damageable, DamageKinds.Melee, Vector3.forward, 1f, out var expected), Is.True);
             var torso = _presenter.Shell.transform.Find("Hips/Torso").GetComponent<Rigidbody>();
             Assert.That(Vector3.Distance(torso.linearVelocity, expected), Is.LessThan(1e-3f));
             Assert.That(torso.linearVelocity.z, Is.GreaterThan(0f));

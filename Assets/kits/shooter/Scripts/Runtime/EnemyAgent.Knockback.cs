@@ -83,7 +83,7 @@ namespace Shooter.Runtime
             }
         }
 
-        public bool Launch(Vector3 velocity, DamageKind kind)
+        public bool Launch(Vector3 velocity, string kind)
         {
             var sqr = velocity.sqrMagnitude;
             if (float.IsNaN(sqr) || float.IsInfinity(sqr))

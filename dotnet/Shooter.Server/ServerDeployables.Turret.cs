@@ -161,7 +161,7 @@ namespace Shooter.Server
             placed.HeldFor = null;
             placed.Turret.Fire();
             var damage = DamageAt(placed, hit.Zone, hit.Distance);
-            var outcome = _combat.DealDamage(placed.OwnerId, hitId, damage, placed.Weapon.Id, hit.Zone, eye, DamageKind.Bullet);
+            var outcome = _combat.DealDamage(placed.OwnerId, hitId, damage, placed.Weapon.Id, hit.Zone, eye, DamageKinds.Bullet);
             LogFired(placed, targetId, ServerDeployableLog.Owner(hitId), outcome == DamageOutcome.Ignored ? 0 : damage);
             if (outcome == DamageOutcome.Killed)
             {
