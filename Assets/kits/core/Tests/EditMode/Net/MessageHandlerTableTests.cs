@@ -7,6 +7,9 @@ namespace GameKit.Net.Tests
     public sealed class MessageHandlerTableTests
     {
         private static readonly ConnectionId _from = new ConnectionId(7);
+        private static readonly string[] _onlyA = { "a:20@#7" };
+        private static readonly string[] _everyAndOne = { "every1:20@#7", "one:20@#7", "every2:20@#7", "every1:21@#7", "every2:21@#7" };
+        private static readonly string[] _aAB = { "a:20@#7", "a:20@#7", "b:20@#7" };
 
         [Test]
         public void AMessageGoesToTheHandlersOfItsIdOnly()
@@ -19,7 +22,7 @@ namespace GameKit.Net.Tests
             var handled = table.Dispatch(_from, new TestMessage(20));
 
             Assert.That(handled, Is.True);
-            Assert.That(calls, Is.EqualTo(new[] { "a:20@#7" }));
+            Assert.That(calls, Is.EqualTo(_onlyA));
         }
 
         [Test]
@@ -47,7 +50,7 @@ namespace GameKit.Net.Tests
             table.Dispatch(_from, new TestMessage(20));
             table.Dispatch(_from, new TestMessage(21));
 
-            Assert.That(calls, Is.EqualTo(new[] { "every1:20@#7", "one:20@#7", "every2:20@#7", "every1:21@#7", "every2:21@#7" }));
+            Assert.That(calls, Is.EqualTo(_everyAndOne));
             Assert.That(table.Count, Is.EqualTo(3));
         }
 
@@ -62,7 +65,7 @@ namespace GameKit.Net.Tests
             table.Add(20, new Recording("b", calls));
             table.Dispatch(_from, new TestMessage(20));
 
-            Assert.That(calls, Is.EqualTo(new[] { "a:20@#7", "a:20@#7", "b:20@#7" }));
+            Assert.That(calls, Is.EqualTo(_aAB));
         }
 
         [Test]
@@ -134,7 +137,7 @@ namespace GameKit.Net.Tests
             table.Add(20, new Recording("c", calls));
 
             Assert.Throws<InvalidOperationException>(() => table.Dispatch(_from, new TestMessage(20)));
-            Assert.That(calls, Is.EqualTo(new[] { "a:20@#7" }));
+            Assert.That(calls, Is.EqualTo(_onlyA));
         }
 
         private sealed class Recording : IMessageHandler
