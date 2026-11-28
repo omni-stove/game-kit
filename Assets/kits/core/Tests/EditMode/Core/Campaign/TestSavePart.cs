@@ -14,10 +14,7 @@ namespace GameKit.Core.Tests
 
         public TestSavePart(IEnumerable<string> items, int readVersion = CampaignSave.CurrentVersion, Action<CampaignSaveWriter> write = null)
         {
-            if (items == null)
-            {
-                throw new ArgumentNullException(nameof(items));
-            }
+            ArgumentNullException.ThrowIfNull(items);
 
             var list = new List<string>();
             foreach (var item in items)
@@ -48,10 +45,7 @@ namespace GameKit.Core.Tests
 
         public void Write(CampaignSaveWriter writer)
         {
-            if (writer == null)
-            {
-                throw new ArgumentNullException(nameof(writer));
-            }
+            ArgumentNullException.ThrowIfNull(writer);
 
             if (_write != null)
             {
