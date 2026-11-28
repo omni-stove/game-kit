@@ -487,7 +487,7 @@ namespace Shooter.Runtime
             var next = from;
             for (var tried = 0; tried < _buttons.Count; tried++)
             {
-                next = MenuRoute.MoveFocus(next, step, _buttons.Count);
+                next = MenuFocus.Move(next, step, _buttons.Count);
                 if (next < 0)
                 {
                     return -1;

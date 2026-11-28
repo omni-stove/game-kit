@@ -214,7 +214,7 @@ namespace Shooter.Core
                 return;
             }
 
-            FocusOn(MenuRoute.MoveFocus(_focusIndex, step, _items.Count));
+            FocusOn(MenuFocus.Move(_focusIndex, step, _items.Count));
         }
 
         public bool FocusOn(int index)

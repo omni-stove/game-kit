@@ -18,6 +18,8 @@ namespace Shooter.Runtime
         public const string SourceDamage = "damage";
         public const string SourceExplosion = "explosion";
 
+        public const string WeaponKey = "weapon";
+
         public const string StopExpired = "expired";
         public const string StopPaused = "paused";
         public const string StopSettingsOff = "settingsOff";
@@ -185,7 +187,7 @@ namespace Shooter.Runtime
                 return;
             }
 
-            AddPulse(SourceFire, Spec.Fire, RumbleLog.Weapon(shot.WeaponId));
+            AddPulse(SourceFire, Spec.Fire, RumbleLog.Item(WeaponKey, shot.WeaponId));
         }
 
         // DamageTaken は撃たれた本人の画面にだけ届き、どの本体宛てかは載らないので、この画面の視点かどうかだけで決める。
@@ -211,7 +213,7 @@ namespace Shooter.Runtime
             AddPulse(
                 SourceExplosion,
                 RumbleModel.ForExplosion(spec.Explosion, distance, spec.ExplosionRadius),
-                RumbleLog.Weapon(explosion.WeaponId) + " " + RumbleLog.Distance(distance));
+                RumbleLog.Item(WeaponKey, explosion.WeaponId) + " " + RumbleLog.Distance(distance));
         }
 
         internal void HandleActionChange(object target, InputActionChange change)

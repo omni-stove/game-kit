@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -83,27 +84,6 @@ namespace Shooter.Core
         public static MenuTransition BackToMenu(string sceneRoot, MenuScenes scenes)
         {
             return MenuTransition.Load(MainMenuSceneUnder(sceneRoot, scenes));
-        }
-
-        public static int MoveFocus(int current, int step, int count)
-        {
-            if (count < 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(count), count, "count must not be negative");
-            }
-
-            if (count == 0)
-            {
-                return -1;
-            }
-
-            if (current < 0 || current >= count)
-            {
-                return step < 0 ? count - 1 : 0;
-            }
-
-            var next = (current + step) % count;
-            return next < 0 ? next + count : next;
         }
 
         private static MenuScenes Require(MenuScenes scenes)
