@@ -44,14 +44,16 @@ namespace GameKit.Core.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => HudNotice.StatusEffect(_burn, -1));
         }
 
+        private static readonly string[] _expectedNames =
+        {
+            "None", "CheckpointSaved", "CheckpointRestart", "NextMatch", "IdleWarning",
+            "Downed", "Respawn", "NoRespawnUntilNextMatch", "SpawnProtected", "StatusEffect",
+        };
+
         [Test]
         public void KindsAreTheKeysInTheOrderOfTheOldEnum()
         {
-            Assert.That(HudNoticeKinds.Names, Is.EqualTo(new[]
-            {
-                "None", "CheckpointSaved", "CheckpointRestart", "NextMatch", "IdleWarning",
-                "Downed", "Respawn", "NoRespawnUntilNextMatch", "SpawnProtected", "StatusEffect",
-            }));
+            Assert.That(HudNoticeKinds.Names, Is.EqualTo(_expectedNames));
             Assert.That(HudNoticeKinds.IsKnown(HudNoticeKinds.Respawn), Is.True);
             Assert.That(HudNoticeKinds.IsKnown("respawn"), Is.False, "keys are compared ordinally");
             Assert.That(HudNoticeKinds.IsKnown(null), Is.False);
