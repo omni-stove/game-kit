@@ -1,0 +1,317 @@
+using System;
+using System.Collections.Generic;
+using TopDown.Core;
+using UnityEngine;
+
+namespace TopDown.Runtime
+{
+    // 当たり (Collider) を持たせないのは、当たりと位置の正本を TopDownGame (GameKit.World) の 1 か所にするため。
+    public sealed class TopDownStage : MonoBehaviour
+    {
+        public const string StageName = "Stage";
+        public const string FloorNamePrefix = "Floor";
+        public const string WallNamePrefix = "Wall";
+        public const string DoorNamePrefix = "Door";
+        public const string PlayerName = "Player";
+        public const string EnemyNamePrefix = "Enemy";
+        public const string BodyName = "Body";
+        public const string BarName = "Bar";
+        public const string FacingName = "Facing";
+
+        public const float BarWidth = 1f;
+        public const float BarHeight = 0.12f;
+        public const float BarDepth = 0.15f;
+        public const float BarGap = 0.35f;
+
+        [SerializeField]
+        private List<Transform> _floors = new List<Transform>();
+
+        [SerializeField]
+        private List<Transform> _walls = new List<Transform>();
+
+        [SerializeField]
+        private List<Transform> _doors = new List<Transform>();
+
+        [SerializeField]
+        private Transform _player;
+
+        [SerializeField]
+        private Transform _playerBar;
+
+        [SerializeField]
+        private List<Transform> _enemies = new List<Transform>();
+
+        [SerializeField]
+        private List<Transform> _enemyBars = new List<Transform>();
+
+        [SerializeField]
+        private List<string> _enemyKinds = new List<string>();
+
+        // 差し替えたプレハブには色を付けないので、仮の形のときだけ入り、ほかは空のまま残る。
+        [SerializeField]
+        private TopDownTint _playerTint;
+
+        [SerializeField]
+        private List<TopDownTint> _enemyTints = new List<TopDownTint>();
+
+        public IReadOnlyList<Transform> Floors => _floors;
+
+        public IReadOnlyList<Transform> Walls => _walls;
+
+        public IReadOnlyList<Transform> Doors => _doors;
+
+        public Transform Player => _player;
+
+        public IReadOnlyList<Transform> Enemies => _enemies;
+
+        public static TopDownStage Create(TopDownGame game, TopDownLook look)
+        {
+            if (game == null)
+            {
+                throw new ArgumentNullException(nameof(game));
+            }
+
+            look ??= new TopDownLook();
+            var material = look.Material.Asset;
+            var root = new GameObject(StageName);
+            var stage = root.AddComponent<TopDownStage>();
+            var arena = game.Arena;
+
+            for (var i = 0; i < arena.Floors.Count; i++)
+            {
+                stage._floors.Add(Block(FloorNamePrefix + i, root.transform, look.Floor.Asset, TopDownShapes.FloorColor, material));
+            }
+
+            for (var i = 0; i < arena.Walls.Count; i++)
+            {
+                stage._walls.Add(Block(WallNamePrefix + i, root.transform, look.Wall.Asset, TopDownShapes.WallColor, material));
+            }
+
+            for (var i = 0; i < arena.Doors.Count; i++)
+            {
+                stage._doors.Add(Block(DoorNamePrefix + i, root.transform, look.Door.Asset, TopDownShapes.DoorColor, material));
+            }
+
+            var spec = game.Content.Spec;
+            stage._player = Actor(
+                PlayerName, root.transform, look.Player.Asset, spec.PlayerRadius, spec.PlayerHeight, TopDownShapes.PlayerColor, material, out stage._playerTint);
+            stage._playerBar = Bar(stage._player, look.HealthBar.Asset, spec.PlayerHeight, material);
+
+            foreach (var enemy in game.Enemies)
+            {
+                var kind = enemy.Spec;
+                var piece = Actor(
+                    EnemyNamePrefix + enemy.Index, root.transform, look.EnemyPrefab(kind.VisualId), kind.Radius, kind.Height, TopDownShapes.EnemyColor, material, out var tint);
+                stage._enemies.Add(piece);
+                stage._enemyTints.Add(tint);
+                stage._enemyBars.Add(Bar(piece, look.HealthBar.Asset, kind.Height, material));
+                stage._enemyKinds.Add(kind.Id);
+            }
+
+            stage.Place(game);
+            return stage;
+        }
+
+        public static Vector3 ToUnity(System.Numerics.Vector3 v) => new Vector3(v.X, v.Y, v.Z);
+
+        public static System.Numerics.Vector3 ToNumerics(Vector3 v) => new System.Numerics.Vector3(v.x, v.y, v.z);
+
+        // 床・壁・扉の数と、敵の数と並びの種類が合えば使える。大きさと位置は Place で毎回 JSON から決め直す。
+        public bool Fits(TopDownGame game)
+        {
+            if (game == null)
+            {
+                throw new ArgumentNullException(nameof(game));
+            }
+
+            var arena = game.Arena;
+            if (_player == null || _playerBar == null
+                || !AllSet(_floors, arena.Floors.Count) || !AllSet(_walls, arena.Walls.Count) || !AllSet(_doors, arena.Doors.Count)
+                || !AllSet(_enemies, game.Enemies.Count) || !AllSet(_enemyBars, game.Enemies.Count)
+                || _enemyKinds == null || _enemyKinds.Count != game.Enemies.Count
+                || _enemyTints == null || _enemyTints.Count != game.Enemies.Count)
+            {
+                return false;
+            }
+
+            for (var i = 0; i < game.Enemies.Count; i++)
+            {
+                if (!string.Equals(_enemyKinds[i], game.Enemies[i].Spec.Id, StringComparison.Ordinal))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        public void Place(TopDownGame game)
+        {
+            if (!Fits(game))
+            {
+                throw new InvalidOperationException("the stage was built for other rooms or enemies; build it again for this game");
+            }
+
+            // 当たりは原点を基準に作るので、見た目の根も原点から動かさない。
+            transform.localPosition = Vector3.zero;
+            transform.localRotation = Quaternion.identity;
+            transform.localScale = Vector3.one;
+            var arena = game.Arena;
+            PlaceBlocks(_floors, arena.Floors);
+            PlaceBlocks(_walls, arena.Walls);
+            PlaceBlocks(_doors, arena.Doors);
+            foreach (var enemy in _enemies)
+            {
+                enemy.gameObject.SetActive(true);
+            }
+
+            Sync(game);
+        }
+
+        public void Sync(TopDownGame game)
+        {
+            if (game == null)
+            {
+                throw new ArgumentNullException(nameof(game));
+            }
+
+            for (var i = 0; i < _doors.Count; i++)
+            {
+                _doors[i].gameObject.SetActive(!game.IsDoorOpen(i));
+            }
+
+            var player = game.Player;
+            PlaceActor(_player, player.Position, player.Facing);
+            ScaleBar(_playerBar, player.Health);
+            if (_playerTint != null)
+            {
+                _playerTint.Color = player.IsDodging ? TopDownShapes.DodgeColor
+                    : player.StatusEffects.Count > 0 ? TopDownShapes.AfflictedColor
+                    : TopDownShapes.PlayerColor;
+            }
+
+            for (var i = 0; i < _enemies.Count && i < game.Enemies.Count; i++)
+            {
+                var enemy = game.Enemies[i];
+                _enemies[i].gameObject.SetActive(!enemy.IsDead);
+                if (enemy.IsDead)
+                {
+                    continue;
+                }
+
+                PlaceActor(_enemies[i], enemy.Position, enemy.Facing);
+                ScaleBar(_enemyBars[i], enemy.Health);
+                if (i < _enemyTints.Count && _enemyTints[i] != null)
+                {
+                    _enemyTints[i].Color = enemy.IsAttacking ? TopDownShapes.WindupColor
+                        : enemy.StatusEffects.Count > 0 ? TopDownShapes.AfflictedColor
+                        : TopDownShapes.EnemyColor;
+                }
+            }
+        }
+
+        private static bool AllSet(List<Transform> pieces, int count)
+        {
+            if (pieces == null || pieces.Count != count)
+            {
+                return false;
+            }
+
+            foreach (var piece in pieces)
+            {
+                if (piece == null)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static void PlaceBlocks(List<Transform> pieces, IReadOnlyList<TopDownBox> boxes)
+        {
+            for (var i = 0; i < pieces.Count; i++)
+            {
+                pieces[i].localPosition = ToUnity(boxes[i].Center);
+                pieces[i].localRotation = Quaternion.identity;
+                pieces[i].localScale = ToUnity(boxes[i].Size);
+                pieces[i].gameObject.SetActive(true);
+            }
+        }
+
+        private static void PlaceActor(Transform piece, System.Numerics.Vector3 feet, System.Numerics.Vector3 facing)
+        {
+            piece.localPosition = ToUnity(feet);
+            var forward = new Vector3(facing.X, 0f, facing.Z);
+            if (forward.sqrMagnitude > 0f)
+            {
+                piece.localRotation = Quaternion.LookRotation(forward, Vector3.up);
+            }
+        }
+
+        private static void ScaleBar(Transform bar, GameKit.Core.Health health)
+        {
+            var fraction = health.Max > 0 ? (float)health.Current / health.Max : 0f;
+            bar.localScale = new Vector3(Mathf.Clamp01(fraction), 1f, 1f);
+
+            // 体の向きに合わせて回ると、上から見たときに長さで残りを読めなくなるので、世界の向きにそろえる。
+            bar.rotation = Quaternion.identity;
+        }
+
+        // 床・壁・扉は根を箱の大きさに伸ばすので、中身は 1 x 1 x 1 で作る。
+        private static Transform Block(string name, Transform root, GameObject prefab, Color color, Material material)
+        {
+            var piece = new GameObject(name).transform;
+            piece.SetParent(root, false);
+            if (prefab != null)
+            {
+                UnityEngine.Object.Instantiate(prefab, piece, false).name = BodyName;
+            }
+            else
+            {
+                TopDownShapes.Box(BodyName, piece, Vector3.one, color, material);
+            }
+
+            return piece;
+        }
+
+        private static Transform Actor(
+            string name, Transform root, GameObject prefab, float radius, float height, Color color, Material material, out TopDownTint tint)
+        {
+            var piece = new GameObject(name).transform;
+            piece.SetParent(root, false);
+            if (prefab != null)
+            {
+                UnityEngine.Object.Instantiate(prefab, piece, false).name = BodyName;
+                tint = null;
+                return piece;
+            }
+
+            var body = TopDownShapes.Capsule(BodyName, piece, radius, height, color, material);
+            body.transform.localPosition = new Vector3(0f, height * 0.5f, 0f);
+            tint = body.GetComponent<TopDownTint>();
+
+            // 上から見ると丸いだけで向きが分からないので、前に小さな印を付ける。
+            var nose = TopDownShapes.Box(FacingName, piece, new Vector3(radius * 0.5f, radius * 0.5f, radius * 0.6f), TopDownShapes.FacingColor, material);
+            nose.transform.localPosition = new Vector3(0f, height * 0.75f, radius);
+            return piece;
+        }
+
+        private static Transform Bar(Transform actor, GameObject prefab, float height, Material material)
+        {
+            var bar = new GameObject(BarName).transform;
+            bar.SetParent(actor, false);
+            bar.localPosition = new Vector3(0f, height + BarGap, 0f);
+            if (prefab != null)
+            {
+                UnityEngine.Object.Instantiate(prefab, bar, false).name = BodyName;
+            }
+            else
+            {
+                TopDownShapes.Box(BodyName, bar, new Vector3(BarWidth, BarHeight, BarDepth), TopDownShapes.BarColor, material);
+            }
+
+            return bar;
+        }
+    }
+}

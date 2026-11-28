@@ -1,0 +1,17 @@
+{
+    "name": "TopDown.Core",
+    "rootNamespace": "TopDown.Core",
+    "references": [
+        "GameKit.Core",
+        "GameKit.World"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

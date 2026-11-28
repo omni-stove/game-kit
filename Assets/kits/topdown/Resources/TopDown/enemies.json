@@ -1,0 +1,43 @@
+{
+  "enemies": [
+    {
+      "id": "grunt",
+      "nameKey": "topdown.enemy.grunt",
+      "visualId": "enemy.grunt",
+      "maxHealth": 68,
+      "radius": 0.45,
+      "height": 1.6,
+      "moveSpeed": 3.2,
+      "attack": {
+        "range": 1.4,
+        "arcDegrees": 90,
+        "damage": 12,
+        "windupSeconds": 0.45,
+        "cooldownSeconds": 1.2
+      }
+    },
+    {
+      "id": "stalker",
+      "nameKey": "topdown.enemy.stalker",
+      "visualId": "enemy.stalker",
+      "maxHealth": 40,
+      "radius": 0.35,
+      "height": 1.4,
+      "moveSpeed": 4,
+      "attack": {
+        "range": 1.3,
+        "arcDegrees": 100,
+        "damage": 6,
+        "windupSeconds": 0.2,
+        "cooldownSeconds": 1.6,
+        "statusEffect": {
+          "kindId": "poison",
+          "durationSeconds": 3,
+          "tickSeconds": 0.5,
+          "damagePerTick": 2,
+          "visualId": "fx.poison"
+        }
+      }
+    }
+  ]
+}
