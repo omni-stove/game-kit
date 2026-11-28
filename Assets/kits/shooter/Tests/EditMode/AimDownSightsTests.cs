@@ -287,7 +287,7 @@ namespace Shooter.Tests.EditMode
         public void ToggleKeepsTheZoomAfterOnePressAndRestoresOnTheNext()
         {
             Initialize();
-            _ads.ControlSettings = ControlSettings.Default.With(InputDeviceKind.KeyboardMouse, HoldAction.Aim, HoldMode.Toggle);
+            _ads.ControlSettings = ControlSettings.Default.WithShooter(s => s.With(InputDeviceKind.KeyboardMouse, HoldAction.Aim, HoldMode.Toggle));
 
             LogAssert.Expect(LogType.Log, "[View] ads=true");
             _ads.Tick(true, true, InputDeviceKind.KeyboardMouse, 1f);
@@ -309,7 +309,7 @@ namespace Shooter.Tests.EditMode
         public void ModeFollowsTheDeviceAndSwitchingItStopsAiming()
         {
             Initialize();
-            _ads.ControlSettings = ControlSettings.Default.With(InputDeviceKind.Gamepad, HoldAction.Aim, HoldMode.Toggle);
+            _ads.ControlSettings = ControlSettings.Default.WithShooter(s => s.With(InputDeviceKind.Gamepad, HoldAction.Aim, HoldMode.Toggle));
 
             _ads.Tick(true, true, InputDeviceKind.Gamepad, 1f);
             _ads.Tick(false, false, 0f);
@@ -327,7 +327,7 @@ namespace Shooter.Tests.EditMode
         public void ReleaseStopsAimingAndZoomsOutGradually(HoldMode mode)
         {
             Initialize();
-            _ads.ControlSettings = ControlSettings.Default.With(InputDeviceKind.KeyboardMouse, HoldAction.Aim, mode);
+            _ads.ControlSettings = ControlSettings.Default.WithShooter(s => s.With(InputDeviceKind.KeyboardMouse, HoldAction.Aim, mode));
             var changes = new List<bool>();
             _ads.Tick(true, true, InputDeviceKind.KeyboardMouse, 1f);
             _ads.AimingChanged += changes.Add;
@@ -395,7 +395,7 @@ namespace Shooter.Tests.EditMode
         public void AimingComesBackWithoutAPressOnceTheWeaponStopsBlocking(HoldMode mode)
         {
             Initialize();
-            _ads.ControlSettings = ControlSettings.Default.With(InputDeviceKind.KeyboardMouse, HoldAction.Aim, mode);
+            _ads.ControlSettings = ControlSettings.Default.WithShooter(s => s.With(InputDeviceKind.KeyboardMouse, HoldAction.Aim, mode));
             var blocked = false;
             _ads.AdsBlocker = () => blocked;
             var changes = new List<bool>();
@@ -469,7 +469,7 @@ namespace Shooter.Tests.EditMode
         public void AdsSensitivityScalesOnlyWhileAiming()
         {
             Initialize();
-            _ads.ApplyControlSettings(ControlSettings.Default.With(ControlValue.AdsSensitivity, 50));
+            _ads.ApplyControlSettings(ControlSettings.Default.WithShooter(s => s.With(ShooterControlValue.AdsSensitivity, 50)));
             Assert.That(_look.SensitivityMultiplier, Is.EqualTo(1f), "the hip sensitivity is untouched");
 
             _ads.Tick(true, true, 1f);
@@ -478,7 +478,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(_look.SensitivityMultiplier, Is.EqualTo(zoom * 0.5f).Within(1e-5f));
 
             _ads.Tick(true, false, 0f);
-            _ads.ApplyControlSettings(ControlSettings.Default.With(ControlValue.AdsSensitivity, 200));
+            _ads.ApplyControlSettings(ControlSettings.Default.WithShooter(s => s.With(ShooterControlValue.AdsSensitivity, 200)));
             Assert.That(_look.SensitivityMultiplier, Is.EqualTo(zoom * 2f).Within(1e-5f), "a change applies while aiming");
 
             _ads.ResetView();

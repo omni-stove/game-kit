@@ -29,10 +29,10 @@ namespace Shooter.Tests.EditMode
         {
             _appliedBefore = AppliedControlSettings.Current;
             _languageBefore = Localizer.Language;
-            AppliedControlSettings.Apply(ControlSettings.Default);
+            AppliedControlSettings.Apply(ShooterControlSettings.DefaultControlSettings);
             Localizer.Apply(GameLanguage.Japanese);
             var suffix = Guid.NewGuid().ToString("N");
-            _store = new ControlSettingsStore("Shooter.Tests.SettingsViewOnline." + suffix);
+            _store = ControlSettingsInstaller.CreateStore("Shooter.Tests.SettingsViewOnline." + suffix);
             _languageStore = new LanguagePreferenceStore("Shooter.Tests.SettingsViewOnline.Language." + suffix, _store.Key, GameLanguage.Japanese);
             _voiceStore = new VoiceSettingsStore("Shooter.Tests.SettingsViewOnline.Voice." + suffix);
             _view = new SettingsView(_store, languageStore: _languageStore, voiceStore: _voiceStore, regions: _regions);
@@ -140,7 +140,7 @@ namespace Shooter.Tests.EditMode
                 Assert.That(_view.Close(), Is.True);
 
                 // 起動し直したときと同じく、新しいストアで読む。
-                var saved = new ControlSettingsStore(_store.Key).Load();
+                var saved = ControlSettingsInstaller.CreateStore(_store.Key).Load();
                 Assert.That(saved.QuickMatchRegion, Is.EqualTo("europe"));
                 Assert.That(saved.TelemetryConsent, Is.True);
 
@@ -188,7 +188,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void ASavedRegionThatIsNoLongerOfferedIsShownByItsNameAndCanBeLeft()
         {
-            AppliedControlSettings.Apply(ControlSettings.Default.WithQuickMatchRegion("oceania"));
+            AppliedControlSettings.Apply(ShooterControlSettings.DefaultControlSettings.WithQuickMatchRegion("oceania"));
 
             _view.Open(_container);
             var button = _container.Q<Button>(SettingsView.RegionButtonName);

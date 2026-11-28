@@ -110,7 +110,7 @@ namespace Shooter.Runtime
             _aimingSeconds = aiming && _wasAiming ? _aimingSeconds + deltaSeconds : 0f;
             _wasAiming = aiming;
 
-            if (Look == null || device != InputDeviceKind.Gamepad || !Look.ControlSettings.AimAssist || Targets == null || AimSource == null)
+            if (Look == null || device != InputDeviceKind.Gamepad || !Look.ControlSettings.Shooter().AimAssist || Targets == null || AimSource == null)
             {
                 Release();
                 return;

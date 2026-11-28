@@ -1,4 +1,6 @@
 using System;
+using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -53,7 +55,7 @@ namespace Shooter.Runtime
         // null にすると F3 の切り替えを保存しない。テストで本物の保存先を書き換えないため。
         public ControlSettingsStore Store
         {
-            get => _storeSet ? _store : _store ?? (_store = new ControlSettingsStore());
+            get => _storeSet ? _store : _store ?? (_store = ControlSettingsInstaller.CreateStore());
             set
             {
                 _store = value;
