@@ -1,4 +1,5 @@
 using System;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -115,6 +116,8 @@ namespace Shooter.Runtime
         public PickupCollectMode ThrownCollectMode { get => _thrownCollectMode; set => _thrownCollectMode = value; }
 
         public GameObject ThrownPrefab { get => _thrownPrefab; set => _thrownPrefab = value; }
+
+        public AssetOverride<GameObject> ThrownPrefabOverride => new AssetOverride<GameObject>(_thrownPrefab);
 
         public MeleeWeaponSpec ToSpec()
         {

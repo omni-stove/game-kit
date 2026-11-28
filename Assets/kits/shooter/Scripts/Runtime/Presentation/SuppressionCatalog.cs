@@ -1,3 +1,4 @@
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Shooter.Runtime
@@ -8,8 +9,8 @@ namespace Shooter.Runtime
     {
         public const string CatalogName = "Suppression";
 
-        // PresentationCatalog.CatalogResourcePath(CatalogName) と同じ値。RagdollCatalog と同じく const にしてログにも使えるようにする。
-        public const string ResourcePath = PresentationCatalog.ResourceFolder + "/" + CatalogName + PresentationCatalog.CatalogSuffix;
+        // CatalogResourcePath.For(CatalogName) と同じ値。RagdollCatalog と同じく const にしてログにも使えるようにする。
+        public const string ResourcePath = CatalogResourcePath.DefaultFolder + "/" + CatalogName + CatalogResourcePath.Suffix;
 
         [SerializeField, Tooltip("制圧されたときに画面全体に重ねる模様。中央を透明、端を不透明にする。空ならコードで作る仮のもの")]
         private Texture2D _vignette;
@@ -31,8 +32,7 @@ namespace Shooter.Runtime
 
         public static SuppressionCatalog Load()
         {
-            var fromContent = GameContent.Pick(c => c.Suppression);
-            return fromContent != null ? fromContent : Resources.Load<SuppressionCatalog>(ResourcePath);
+            return CatalogLoader.Load(() => GameContent.Pick(c => c.Suppression), ResourcePath);
         }
     }
 }

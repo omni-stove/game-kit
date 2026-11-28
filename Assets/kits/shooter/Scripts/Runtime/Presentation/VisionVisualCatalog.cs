@@ -1,3 +1,4 @@
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -9,7 +10,7 @@ namespace Shooter.Runtime
     {
         public const string CatalogName = "VisionVisuals";
 
-        public static readonly string ResourcePath = PresentationCatalog.CatalogResourcePath(CatalogName);
+        public static readonly string ResourcePath = CatalogResourcePath.For(CatalogName);
 
         public static readonly Color DefaultNightColor = new Color(0.25f, 1f, 0.35f, 0.35f);
 
@@ -141,8 +142,7 @@ namespace Shooter.Runtime
 
         public static VisionVisualCatalog Load()
         {
-            var fromContent = GameContent.Pick(c => c.VisionVisuals);
-            return fromContent != null ? fromContent : Resources.Load<VisionVisualCatalog>(ResourcePath);
+            return CatalogLoader.Load(() => GameContent.Pick(c => c.VisionVisuals), ResourcePath);
         }
 
         // カタログが無いときも覆う側が同じ式で色を引けるよう、null の catalog を受ける。

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Shooter.Runtime
@@ -10,7 +11,7 @@ namespace Shooter.Runtime
     {
         public const string CatalogName = "CosmeticVisual";
 
-        public static readonly string ResourcePath = PresentationCatalog.CatalogResourcePath(CatalogName);
+        public static readonly string ResourcePath = CatalogResourcePath.For(CatalogName);
 
         [SerializeField, Tooltip("見た目の JSON (Tuning/cosmetics.json) の visualId と絵の組")]
         private List<Entry> _visuals = new List<Entry>();
@@ -19,8 +20,7 @@ namespace Shooter.Runtime
 
         public static CosmeticVisualCatalog Load()
         {
-            var fromContent = GameContent.Pick(c => c.CosmeticVisuals);
-            return fromContent != null ? fromContent : Resources.Load<CosmeticVisualCatalog>(ResourcePath);
+            return CatalogLoader.Load(() => GameContent.Pick(c => c.CosmeticVisuals), ResourcePath);
         }
 
         public Entry Find(string visualId)

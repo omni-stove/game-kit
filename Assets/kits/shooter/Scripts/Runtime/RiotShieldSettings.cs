@@ -1,4 +1,5 @@
 using System;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -71,6 +72,8 @@ namespace Shooter.Runtime
         public float BashLungeDistance { get => _bashLungeDistance; set => _bashLungeDistance = value; }
 
         public GameObject Prefab { get => _prefab; set => _prefab = value; }
+
+        public AssetOverride<GameObject> PrefabOverride => new AssetOverride<GameObject>(_prefab);
 
         public RiotShieldSpec ToSpec()
         {

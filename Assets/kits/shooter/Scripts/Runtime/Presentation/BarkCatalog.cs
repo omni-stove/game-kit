@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -11,8 +12,8 @@ namespace Shooter.Runtime
     {
         public const string CatalogName = "Bark";
 
-        // PresentationCatalog.CatalogResourcePath(CatalogName) と同じ値。SuppressionCatalog と同じく const にしてログにも使えるようにする。
-        public const string ResourcePath = PresentationCatalog.ResourceFolder + "/" + CatalogName + PresentationCatalog.CatalogSuffix;
+        // CatalogResourcePath.For(CatalogName) と同じ値。SuppressionCatalog と同じく const にしてログにも使えるようにする。
+        public const string ResourcePath = CatalogResourcePath.DefaultFolder + "/" + CatalogName + CatalogResourcePath.Suffix;
 
         [SerializeField, Tooltip("掛け声の種類ごとの声。種類は重複させない。鳴らすたびにこの中から選ぶ")]
         private List<BarkVoices> _voices = new List<BarkVoices>();
@@ -21,8 +22,7 @@ namespace Shooter.Runtime
 
         public static BarkCatalog Load()
         {
-            var fromContent = GameContent.Pick(c => c.Barks);
-            return fromContent != null ? fromContent : Resources.Load<BarkCatalog>(ResourcePath);
+            return CatalogLoader.Load(() => GameContent.Pick(c => c.Barks), ResourcePath);
         }
 
         public void SetVoices(IEnumerable<BarkVoices> voices)

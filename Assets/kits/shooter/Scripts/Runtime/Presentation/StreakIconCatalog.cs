@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Shooter.Runtime
@@ -9,7 +10,7 @@ namespace Shooter.Runtime
     {
         public const string CatalogName = "StreakIcon";
 
-        public static readonly string ResourcePath = PresentationCatalog.CatalogResourcePath(CatalogName);
+        public static readonly string ResourcePath = CatalogResourcePath.For(CatalogName);
 
         [SerializeField, Tooltip("ストリークの報酬の Id と画像の組")]
         private List<Entry> _icons = new List<Entry>();
@@ -18,8 +19,7 @@ namespace Shooter.Runtime
 
         public static StreakIconCatalog Load()
         {
-            var fromContent = GameContent.Pick(c => c.StreakIcons);
-            return fromContent != null ? fromContent : Resources.Load<StreakIconCatalog>(ResourcePath);
+            return CatalogLoader.Load(() => GameContent.Pick(c => c.StreakIcons), ResourcePath);
         }
 
         public Texture2D Find(string rewardId)

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Shooter.Runtime
@@ -9,7 +10,7 @@ namespace Shooter.Runtime
     {
         public const string CatalogName = "WeaponExtras";
 
-        public static readonly string ResourcePath = PresentationCatalog.CatalogResourcePath(CatalogName);
+        public static readonly string ResourcePath = CatalogResourcePath.For(CatalogName);
 
         private static bool _warnedMissing;
 
@@ -20,8 +21,7 @@ namespace Shooter.Runtime
 
         public static WeaponExtrasCatalog Load()
         {
-            var fromContent = GameContent.Pick(c => c.WeaponExtras);
-            return fromContent != null ? fromContent : Resources.Load<WeaponExtrasCatalog>(ResourcePath);
+            return CatalogLoader.Load(() => GameContent.Pick(c => c.WeaponExtras), ResourcePath);
         }
 
         // ShellEjector と DryFireSound のどちらが先にカタログが無いことに気づいても警告を 1 回だけ出すよう、ここで共有する。

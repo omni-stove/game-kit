@@ -1,3 +1,4 @@
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Shooter.Runtime
@@ -8,8 +9,8 @@ namespace Shooter.Runtime
     {
         public const string CatalogName = "AwarenessIndicator";
 
-        // PresentationCatalog.CatalogResourcePath(CatalogName) と同じ値。メソッドを呼ばず const にして、ログの文字列にも使えるようにする。
-        public const string ResourcePath = PresentationCatalog.ResourceFolder + "/" + CatalogName + PresentationCatalog.CatalogSuffix;
+        // CatalogResourcePath.For(CatalogName) と同じ値。メソッドを呼ばず const にして、ログの文字列にも使えるようにする。
+        public const string ResourcePath = CatalogResourcePath.DefaultFolder + "/" + CatalogName + CatalogResourcePath.Suffix;
 
         [SerializeField, Tooltip("敵の頭上に出す印。根に IAwarenessIndicator を実装したコンポーネントを持つプレハブ")]
         private GameObject _indicatorPrefab;
@@ -22,8 +23,7 @@ namespace Shooter.Runtime
 
         public static AwarenessIndicatorCatalog Load()
         {
-            var fromContent = GameContent.Pick(c => c.AwarenessIndicator as AwarenessIndicatorCatalog);
-            return fromContent != null ? fromContent : Resources.Load<AwarenessIndicatorCatalog>(ResourcePath);
+            return CatalogLoader.Load(() => GameContent.Pick(c => c.AwarenessIndicator as AwarenessIndicatorCatalog), ResourcePath);
         }
     }
 }

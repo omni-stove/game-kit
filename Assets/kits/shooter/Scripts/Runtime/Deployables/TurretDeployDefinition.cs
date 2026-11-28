@@ -1,4 +1,5 @@
 using System;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -93,6 +94,10 @@ namespace Shooter.Runtime
             set => _headPrefab = value;
         }
 
+        public AssetOverride<GameObject> BasePrefabOverride => new AssetOverride<GameObject>(_basePrefab);
+
+        public AssetOverride<GameObject> HeadPrefabOverride => new AssetOverride<GameObject>(_headPrefab);
+
         public TurretSpec ToTurretSpec()
         {
             try
@@ -140,18 +145,15 @@ namespace Shooter.Runtime
         {
             var root = new GameObject(Id);
             var baseHeight = spec.Height * BaseHeightFraction;
-            if (_basePrefab != null)
+            var stand = BasePrefabOverride.Instantiate(root.transform, () =>
             {
-                Instantiate(_basePrefab, root.transform, false).name = BaseName;
-            }
-            else
-            {
-                var stand = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                stand.name = BaseName;
-                stand.transform.SetParent(root.transform, false);
-                stand.transform.localPosition = new Vector3(0f, baseHeight / 2f, 0f);
-                stand.transform.localScale = new Vector3(spec.Width, baseHeight, spec.Depth);
-            }
+                var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                box.transform.SetParent(root.transform, false);
+                box.transform.localPosition = new Vector3(0f, baseHeight / 2f, 0f);
+                box.transform.localScale = new Vector3(spec.Width, baseHeight, spec.Depth);
+                return box;
+            });
+            stand.name = BaseName;
 
             // 回す軸 (Head) はプレハブの有無によらずここで作る。Turret は Head の名前で探して回すので、本体のプレハブに名前を揃えさせない。
             // 頭は回るので、台の上の真ん中に置き、回っても足元の大きさ (spec の幅と奥行き) をはみ出さない大きさにする。
@@ -159,18 +161,15 @@ namespace Shooter.Runtime
             var head = new GameObject(Turret.HeadName);
             head.transform.SetParent(root.transform, false);
             head.transform.localPosition = new Vector3(0f, baseHeight + (headHeight / 2f), 0f);
-            if (_headPrefab != null)
-            {
-                Instantiate(_headPrefab, head.transform, false).name = ShellName;
-            }
-            else
+            var shell = HeadPrefabOverride.Instantiate(head.transform, () =>
             {
                 var headSide = Mathf.Min(spec.Width, spec.Depth) * HeadWidthFraction;
-                var shell = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                shell.name = ShellName;
-                shell.transform.SetParent(head.transform, false);
-                shell.transform.localScale = new Vector3(headSide, headHeight, headSide);
-            }
+                var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                box.transform.SetParent(head.transform, false);
+                box.transform.localScale = new Vector3(headSide, headHeight, headSide);
+                return box;
+            });
+            shell.name = ShellName;
 
             return root;
         }

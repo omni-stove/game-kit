@@ -1,4 +1,5 @@
 using System;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -9,7 +10,7 @@ namespace Shooter.Runtime
     {
         public const string CatalogName = "DamageNumber";
 
-        public static readonly string ResourcePath = PresentationCatalog.CatalogResourcePath(CatalogName);
+        public static readonly string ResourcePath = CatalogResourcePath.For(CatalogName);
 
         public const bool DefaultEnabled = false;
 
@@ -36,8 +37,7 @@ namespace Shooter.Runtime
 
         public static DamageNumberCatalog Load()
         {
-            var fromContent = GameContent.Pick(c => c.DamageNumbers);
-            return fromContent != null ? fromContent : Resources.Load<DamageNumberCatalog>(ResourcePath);
+            return CatalogLoader.Load(() => GameContent.Pick(c => c.DamageNumbers), ResourcePath);
         }
 
         public void SetSettings(DamageNumberSettings settings)

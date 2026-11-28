@@ -241,7 +241,7 @@ namespace Shooter.Runtime
 
         private static ProjectileBody Create(ProjectileSettings look, string weaponId)
         {
-            var visual = look != null && look.Visual != null ? Instantiate(look.Visual) : BuildRod();
+            var visual = look != null ? look.VisualOverride.Instantiate(BuildRod) : BuildRod();
             visual.name = "Projectile-" + weaponId;
 
             // 見た目の当たりが残ると、次に撃った弾や周りの Raycast がそれに当たるので切る。

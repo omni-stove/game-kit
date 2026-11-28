@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -192,6 +193,10 @@ namespace Shooter.Runtime
 
         public AudioClip ReadySound { get => _readySound; set => _readySound = value; }
 
+        public AssetOverride<AudioClip> LoopOverride => new AssetOverride<AudioClip>(_loop);
+
+        public AssetOverride<AudioClip> ReadySoundOverride => new AssetOverride<AudioClip>(_readySound);
+
         public float PitchAt(float fraction) => Mathf.Lerp(_startPitch, _fullPitch, Mathf.Clamp01(fraction));
 
         public float VolumeAt(float fraction) => Mathf.Lerp(_startVolume, _fullVolume, Mathf.Clamp01(fraction));
@@ -219,6 +224,8 @@ namespace Shooter.Runtime
         public bool LeavesAds { get => _leavesAds; set => _leavesAds = value; }
 
         public AudioClip Sound { get => _sound; set => _sound = value; }
+
+        public AssetOverride<AudioClip> SoundOverride => new AssetOverride<AudioClip>(_sound);
 
         public CycleSpec ToSpec() => _enabled ? new CycleSpec(_cycleSeconds, _leavesAds) : null;
 
@@ -488,6 +495,10 @@ namespace Shooter.Runtime
 
         public AudioClip Sound { get => _sound; set => _sound = value; }
 
+        public AssetOverride<GameObject> VisualOverride => new AssetOverride<GameObject>(_visual);
+
+        public AssetOverride<AudioClip> SoundOverride => new AssetOverride<AudioClip>(_sound);
+
         public float StuckSeconds { get => _stuckSeconds; set => _stuckSeconds = Mathf.Max(0f, value); }
 
         public ProjectileSpec ToSpec() => new ProjectileSpec(_speed, _gravityMultiplier, _lifetimeSeconds, _onWorldHit, VisualId);
@@ -539,6 +550,10 @@ namespace Shooter.Runtime
 
         public AudioClip LockedSound { get => _lockedSound; set => _lockedSound = value; }
 
+        public AssetOverride<AudioClip> LockingSoundOverride => new AssetOverride<AudioClip>(_lockingSound);
+
+        public AssetOverride<AudioClip> LockedSoundOverride => new AssetOverride<AudioClip>(_lockedSound);
+
         public HomingSpec ToSpec() => _enabled ? new HomingSpec(_lockOnSeconds, _lockOnConeDegrees, _turnDegreesPerSecond) : null;
 
         public void Set(HomingSpec spec)
@@ -575,6 +590,10 @@ namespace Shooter.Runtime
         public GameObject Visual { get => _visual; set => _visual = value; }
 
         public AudioClip Sound { get => _sound; set => _sound = value; }
+
+        public AssetOverride<GameObject> VisualOverride => new AssetOverride<GameObject>(_visual);
+
+        public AssetOverride<AudioClip> SoundOverride => new AssetOverride<AudioClip>(_sound);
 
         public BeamSpec ToSpec() => new BeamSpec(_tickSeconds, VisualId);
 
@@ -615,6 +634,10 @@ namespace Shooter.Runtime
         public GameObject Visual { get => _visual; set => _visual = value; }
 
         public AudioClip Sound { get => _sound; set => _sound = value; }
+
+        public AssetOverride<GameObject> VisualOverride => new AssetOverride<GameObject>(_visual);
+
+        public AssetOverride<AudioClip> SoundOverride => new AssetOverride<AudioClip>(_sound);
 
         public SpraySpec ToSpec() => new SpraySpec(_tickSeconds, _coneDegrees, VisualId);
 
@@ -671,6 +694,10 @@ namespace Shooter.Runtime
         public GameObject Visual { get => _visual; set => _visual = value; }
 
         public AudioClip Sound { get => _sound; set => _sound = value; }
+
+        public AssetOverride<GameObject> VisualOverride => new AssetOverride<GameObject>(_visual);
+
+        public AssetOverride<AudioClip> SoundOverride => new AssetOverride<AudioClip>(_sound);
 
         public ExplosionSpec ToSpec() =>
             _enabled ? new ExplosionSpec(new ExplosionDamage(_maxDamage, _radius, _fullDamageRadius), _structureDamageAtCenter, _detonation) : null;
