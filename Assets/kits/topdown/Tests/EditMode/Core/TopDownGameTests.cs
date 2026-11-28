@@ -140,7 +140,7 @@ namespace TopDown.Core.Tests
 
             Assert.That(game.Enemies[0].IsDead, Is.True);
             Assert.That(killed, Is.EqualTo(new[] { game.Enemies[0] }));
-            Assert.That(cleared, Is.EqualTo(new[] { 0 }));
+            Assert.That(cleared, Is.EqualTo(new List<int> { 0 }));
             Assert.That(ended, Is.EqualTo(new[] { TopDownOutcome.Won }));
             Assert.That(game.State, Is.EqualTo(GameModeState.Ended));
             Assert.That(game.ClearedRooms, Is.EqualTo(1));
@@ -191,7 +191,7 @@ namespace TopDown.Core.Tests
             Run(game, Move(0f, 1f), 3f);
 
             Assert.That(game.CurrentRoom, Is.EqualTo(1));
-            Assert.That(entered, Is.EqualTo(new[] { 1 }));
+            Assert.That(entered, Is.EqualTo(new List<int> { 1 }));
             Assert.That(game.Enemies[1].IsAwake, Is.True);
             Assert.That(game.IsRoomCleared(1), Is.False);
         }

@@ -111,5 +111,43 @@ namespace TopDown.Tests
             Assert.Throws<InvalidOperationException>(() => _stage.Place(other));
             Assert.Throws<ArgumentNullException>(() => TopDownStage.Create(null, null));
         }
+
+        [Test]
+        public void AStageBuiltForAnotherPlayerBodyDoesNotFit()
+        {
+            _stage = TopDownStage.Create(new TopDownGame(TopDownContent.Default), null);
+            var content = new TopDownContent(
+                new TopDownSpec(playerRadius: 0.6f),
+                TopDownUses.DefaultStamina,
+                TopDownEnemyCatalog.Default,
+                TopDownBrain.DefaultTrees,
+                TopDownLayoutSpec.Default);
+            var other = new TopDownGame(content);
+
+            Assert.That(_stage.Fits(other), Is.False);
+            Assert.Throws<InvalidOperationException>(() => _stage.Place(other));
+        }
+
+        [TestCase(0.5f, TopDownEnemySpec.DefaultHeight, "enemy.grunt", TestName = "Radius")]
+        [TestCase(TopDownEnemySpec.DefaultRadius, 1.9f, "enemy.grunt", TestName = "Height")]
+        [TestCase(TopDownEnemySpec.DefaultRadius, TopDownEnemySpec.DefaultHeight, "enemy.other", TestName = "VisualId")]
+        public void AStageBuiltForAnotherEnemyBodyDoesNotFit(float radius, float height, string visualId)
+        {
+            _stage = TopDownStage.Create(new TopDownGame(TopDownContent.Default), null);
+            var grunt = TopDownEnemyCatalog.Default.Kinds[0];
+            var kinds = new System.Collections.Generic.List<TopDownEnemySpec>(TopDownEnemyCatalog.Default.Kinds);
+            kinds[0] = new TopDownEnemySpec(
+                grunt.Id, grunt.BehaviorId, grunt.NameKey, visualId, grunt.MaxHealth, radius, height, grunt.MoveSpeed, grunt.Attack);
+            var content = new TopDownContent(
+                TopDownSpec.Default,
+                TopDownUses.DefaultStamina,
+                new TopDownEnemyCatalog(kinds),
+                TopDownBrain.DefaultTrees,
+                TopDownLayoutSpec.Default);
+            var other = new TopDownGame(content);
+
+            Assert.That(_stage.Fits(other), Is.False);
+            Assert.Throws<InvalidOperationException>(() => _stage.Place(other));
+        }
     }
 }
