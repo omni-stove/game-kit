@@ -54,6 +54,10 @@ namespace TopDown.Runtime
         [SerializeField]
         private List<TopDownTint> _enemyTints = new List<TopDownTint>();
 
+        // 体の形 (半径・高さ・差し替えの Id) は作るときに一度だけ決まるので、組んだときの値を控えて Fits で比べる。
+        [SerializeField]
+        private string _shape;
+
         public IReadOnlyList<Transform> Floors => _floors;
 
         public IReadOnlyList<Transform> Walls => _walls;
@@ -108,15 +112,32 @@ namespace TopDown.Runtime
                 stage._enemyKinds.Add(kind.Id);
             }
 
+            stage._shape = ShapeOf(game);
             stage.Place(game);
             return stage;
+        }
+
+        private static string ShapeOf(TopDownGame game)
+        {
+            var spec = game.Content.Spec;
+            var text = new System.Text.StringBuilder();
+            text.Append(spec.PlayerRadius.ToString("R", System.Globalization.CultureInfo.InvariantCulture)).Append('/')
+                .Append(spec.PlayerHeight.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+            foreach (var enemy in game.Enemies)
+            {
+                var kind = enemy.Spec;
+                text.Append('|').Append(kind.Radius.ToString("R", System.Globalization.CultureInfo.InvariantCulture)).Append('/')
+                    .Append(kind.Height.ToString("R", System.Globalization.CultureInfo.InvariantCulture)).Append('/').Append(kind.VisualId);
+            }
+
+            return text.ToString();
         }
 
         public static Vector3 ToUnity(System.Numerics.Vector3 v) => new Vector3(v.X, v.Y, v.Z);
 
         public static System.Numerics.Vector3 ToNumerics(Vector3 v) => new System.Numerics.Vector3(v.x, v.y, v.z);
 
-        // 床・壁・扉の数と、敵の数と並びの種類が合えば使える。大きさと位置は Place で毎回 JSON から決め直す。
+        // 床・壁・扉の数と、敵の数と並びの種類、体の形が合えば使える。箱の大きさと位置は Place で毎回 JSON から決め直す。
         public bool Fits(TopDownGame game)
         {
             if (game == null)
@@ -129,7 +150,8 @@ namespace TopDown.Runtime
                 || !AllSet(_floors, arena.Floors.Count) || !AllSet(_walls, arena.Walls.Count) || !AllSet(_doors, arena.Doors.Count)
                 || !AllSet(_enemies, game.Enemies.Count) || !AllSet(_enemyBars, game.Enemies.Count)
                 || _enemyKinds == null || _enemyKinds.Count != game.Enemies.Count
-                || _enemyTints == null || _enemyTints.Count != game.Enemies.Count)
+                || _enemyTints == null || _enemyTints.Count != game.Enemies.Count
+                || !string.Equals(_shape, ShapeOf(game), StringComparison.Ordinal))
             {
                 return false;
             }

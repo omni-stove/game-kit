@@ -31,7 +31,7 @@ namespace TopDown.Core
 
         public static IReadOnlyList<string> ActionKeys { get; } = new[] { Chase, Attack, Lunge, Retreat, Hold };
 
-        private static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> _argsOf = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
+        private static readonly Dictionary<string, IReadOnlyList<string>> _argsOf = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
         {
             { TargetWithin, new[] { DistanceArg } },
             { AttackReady, Array.Empty<string>() },

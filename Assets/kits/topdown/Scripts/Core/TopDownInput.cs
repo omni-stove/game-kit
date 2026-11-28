@@ -5,7 +5,7 @@ namespace TopDown.Core
     // 入力の機器から切り離すのは、テストとサーバーで同じ進行を機器無しで進めるため。
     public readonly struct TopDownInput
     {
-        public static readonly TopDownInput None = default;
+        public static TopDownInput None => default;
 
         // 長さ 1 を超える分を切り詰めるのは、斜めに倒したときだけ速く動かないようにするため。
         public TopDownInput(Vector2 move, bool dodge, bool attack)
