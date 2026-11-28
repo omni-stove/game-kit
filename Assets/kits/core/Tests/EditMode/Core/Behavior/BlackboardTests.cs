@@ -107,11 +107,14 @@ namespace GameKit.Core.Tests
         [Test]
         public void ValuesAreEqualOnlyWithTheSameKindAndValue()
         {
-            Assert.That(BlackboardValue.FromInt(1), Is.EqualTo(BlackboardValue.FromInt(1)));
+            var one = BlackboardValue.FromInt(1);
+            var text = BlackboardValue.FromText("a");
+            var flag = BlackboardValue.FromBool(true);
+            Assert.That(BlackboardValue.FromInt(1), Is.EqualTo(one));
             Assert.That(BlackboardValue.FromInt(1), Is.Not.EqualTo(BlackboardValue.FromFloat(1f)));
-            Assert.That(BlackboardValue.FromText("a"), Is.EqualTo(BlackboardValue.FromText("a")));
+            Assert.That(BlackboardValue.FromText("a"), Is.EqualTo(text));
             Assert.That(BlackboardValue.FromText("a") == BlackboardValue.FromText("A"), Is.False);
-            Assert.That(BlackboardValue.FromBool(true).GetHashCode(), Is.EqualTo(BlackboardValue.FromBool(true).GetHashCode()));
+            Assert.That(BlackboardValue.FromBool(true).GetHashCode(), Is.EqualTo(flag.GetHashCode()));
             Assert.That(BlackboardValue.FromFloat(0.5f).ToString(), Is.EqualTo("0.5"));
         }
 
