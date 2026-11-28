@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using GameKit.Core;
+using GameKit.Runtime;
 using NUnit.Framework;
 using Shooter.Core;
 using Shooter.Runtime;
@@ -31,10 +32,10 @@ namespace Shooter.Tests.EditMode
         {
             _appliedBefore = AppliedControlSettings.Current;
             _languageBefore = Localizer.Language;
-            AppliedControlSettings.Apply(ControlSettings.Default);
+            AppliedControlSettings.Apply(ShooterControlSettings.DefaultControlSettings);
             Localizer.Apply(GameLanguage.Japanese);
             var suffix = Guid.NewGuid().ToString("N");
-            _store = new ControlSettingsStore("Shooter.Tests.SettingsViewGyro." + suffix);
+            _store = ControlSettingsInstaller.CreateStore("Shooter.Tests.SettingsViewGyro." + suffix);
             _languageStore = new LanguagePreferenceStore("Shooter.Tests.SettingsViewGyro.Language." + suffix, _store.Key, GameLanguage.Japanese);
             _voiceStore = new VoiceSettingsStore("Shooter.Tests.SettingsViewGyro.Voice." + suffix);
             _gyroPresent = true;
@@ -141,7 +142,7 @@ namespace Shooter.Tests.EditMode
                 var applied = AppliedControlSettings.Current;
                 Assert.That(applied.GyroEnabled, Is.True);
                 Assert.That(applied.GyroSensitivityPercent, Is.EqualTo(250));
-                Assert.That(applied.GyroAimOnly, Is.True);
+                Assert.That(applied.Shooter().GyroAimOnly, Is.True);
                 Assert.That(applied.InvertGyroY, Is.True);
                 Assert.That(received.Count, Is.EqualTo(4));
                 Assert.That(Gyro.text, Is.EqualTo("オン"));
@@ -154,10 +155,10 @@ namespace Shooter.Tests.EditMode
                 Assert.That(_view.Close(), Is.True);
 
                 // 起動し直したときと同じく、新しいストアで読む。
-                var saved = new ControlSettingsStore(_store.Key).Load();
+                var saved = ControlSettingsInstaller.CreateStore(_store.Key).Load();
                 Assert.That(saved.GyroEnabled, Is.True);
                 Assert.That(saved.GyroSensitivityPercent, Is.EqualTo(250));
-                Assert.That(saved.GyroAimOnly, Is.True);
+                Assert.That(saved.Shooter().GyroAimOnly, Is.True);
                 Assert.That(saved.InvertGyroY, Is.True);
 
                 AppliedControlSettings.Apply(saved);
@@ -193,7 +194,7 @@ namespace Shooter.Tests.EditMode
         public void WithoutAGyroEveryGyroRowIsDisabledAndTheReasonIsShown()
         {
             _gyroPresent = false;
-            AppliedControlSettings.Apply(ControlSettings.Default.WithGyroEnabled(true).WithGyroSensitivity(150));
+            AppliedControlSettings.Apply(ShooterControlSettings.DefaultControlSettings.WithGyroEnabled(true).WithGyroSensitivity(150));
 
             _view.Open(_container);
 
@@ -267,7 +268,7 @@ namespace Shooter.Tests.EditMode
             var applied = AppliedControlSettings.Current;
             Assert.That(applied.GyroEnabled, Is.False);
             Assert.That(applied.GyroSensitivityPercent, Is.EqualTo(100));
-            Assert.That(applied.GyroAimOnly, Is.False);
+            Assert.That(applied.Shooter().GyroAimOnly, Is.False);
             Assert.That(applied.InvertGyroY, Is.False);
             Assert.That(Gyro.text, Is.EqualTo("オフ"));
             Assert.That(SensitivityLabel.text, Is.EqualTo("100%"));
@@ -377,7 +378,7 @@ namespace Shooter.Tests.EditMode
 
         private void PressAimOnly()
         {
-            _view.SetGyroAimOnly(!_view.Settings.GyroAimOnly);
+            _view.SetGyroAimOnly(!_view.Settings.Shooter().GyroAimOnly);
         }
 
         private void PressInvertY()

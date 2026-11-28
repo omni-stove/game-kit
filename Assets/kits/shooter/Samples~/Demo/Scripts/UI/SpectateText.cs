@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using GameKit.Core;
 
@@ -57,7 +58,7 @@ namespace Shooter.Runtime
                 lines.Add(Controls());
             }
 
-            if (notice.Kind == HudNoticeKind.Respawn)
+            if (string.Equals(notice.Kind, HudNoticeKinds.Respawn, StringComparison.Ordinal))
             {
                 lines.Add(Respawn(notice.Seconds));
             }

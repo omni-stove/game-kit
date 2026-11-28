@@ -80,6 +80,17 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void OnlyTheRespawnNoticeAddsTheRespawnLine()
+        {
+            var status = new SpectateStatus(2, 1, SpectateReason.Dead);
+            var participants = Participants();
+
+            Assert.That(SpectateText.Lines(status, participants, HudNotice.Respawn(4)).Last(), Is.EqualTo(SpectateText.Respawn(4)));
+            Assert.That(SpectateText.Lines(status, participants, HudNotice.SpawnProtected(4)), Has.Count.EqualTo(1));
+            Assert.That(SpectateText.Lines(status, participants, HudNotice.Of("ammoLow", 4)), Has.Count.EqualTo(1), "a game kind is not a respawn");
+        }
+
+        [Test]
         public void TheControlsAreNamedByTheInputActionLabels()
         {
             Assert.That(SpectateText.PreviousActionName, Is.EqualTo("Previous"));

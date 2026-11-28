@@ -163,7 +163,7 @@ namespace Shooter.Core.Tests
             {
                 var motion = new PlatformMotion(_platformTop, Vector3.Zero, turn);
                 state = simulation.Step(state, Input(Vector2.Zero, yaw).WithPlatform(motion));
-                yaw = simulation.LastRide.Motion.Turn(yaw);
+                yaw = simulation.LastRide.Turn(yaw);
             }
 
             // 上から見て時計回りに 90 度回ると、+X にいた体は -Z へ来る

@@ -58,7 +58,7 @@ namespace Shooter.Runtime
 
         public bool UpdateSprint(Vector2 move, bool isPressed, bool wasPressedThisFrame, InputDeviceKind device)
         {
-            var mode = _controlSettings.Get(device, HoldAction.Sprint);
+            var mode = _controlSettings.Shooter().Get(device, HoldAction.Sprint);
             _device = device;
 
             // 尽きている間は押下を無かったことにする。Hold は押したままでも、戻った後に押し直すまで走らない (ほかの自動解除と同じ)。

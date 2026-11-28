@@ -78,7 +78,7 @@ namespace Shooter.NetV2.Tests
         [Test]
         public void TheTrackBlendsTheLoweringBetweenTwoSnapshots()
         {
-            var track = new RemoteTrack();
+            var track = RemotePose.CreateTrack();
             track.Record(10, RemotePose.From(Row(HolsterPhase.Holstering, 0.2f)));
             track.Record(12, RemotePose.From(Row(HolsterPhase.Holstering, 0.6f)));
 

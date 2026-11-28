@@ -1,0 +1,21 @@
+{
+  "minimal.hud.health": "Health {0} / {1}",
+  "minimal.hud.targets": "Targets broken {0} / {1}",
+  "minimal.hud.time": "{0} s left",
+  "minimal.hud.item": "{0} × {1}",
+  "minimal.hud.record": "Plays {0} · Wins {1} · Best {2}",
+  "minimal.hud.best": "{0} s",
+  "minimal.hud.best.none": "none yet",
+  "minimal.hint.controls": "Move {0} · Jump {1} · Attack {2}",
+  "minimal.hint.language": "Language {0} ({1} to switch)",
+  "minimal.hint.rebind": "{0} to change the attack key · {1} to reset the bindings",
+  "minimal.rebind.waiting": "Press the key to attack with (Esc to cancel)",
+  "minimal.hint.restart": "{0} to play again",
+  "minimal.result.won": "You win! All targets down in {0} s",
+  "minimal.result.timeUp": "Time is up",
+  "minimal.result.died": "You fell too many times",
+  "minimal.notice.broken": "Target broken",
+  "minimal.notice.fell": "You fell!",
+  "minimal.error.load": "The sample's input actions could not be read; see the Console",
+  "minimal.item.trophy": "Target shard"
+}

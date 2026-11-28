@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using GameKit.Core;
+using GameKit.World;
 using Shooter.Core;
 using Shooter.Editor;
 using Shooter.Runtime;

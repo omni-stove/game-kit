@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using Shooter.Runtime;
 using NUnit.Framework;
@@ -35,10 +36,10 @@ namespace Shooter.Tests.EditMode
         {
             _appliedBefore = AppliedControlSettings.Current;
             _languageBefore = Localizer.Language;
-            AppliedControlSettings.Apply(ControlSettings.Default);
+            AppliedControlSettings.Apply(ShooterControlSettings.DefaultControlSettings);
             Localizer.Apply(GameLanguage.Japanese);
             var suffix = Guid.NewGuid().ToString("N");
-            _store = new ControlSettingsStore("Shooter.Tests.SettingsViewGraphics." + suffix);
+            _store = ControlSettingsInstaller.CreateStore("Shooter.Tests.SettingsViewGraphics." + suffix);
             _languageStore = new LanguagePreferenceStore("Shooter.Tests.SettingsViewGraphics.Language." + suffix, _store.Key, GameLanguage.Japanese);
             _voiceStore = new VoiceSettingsStore("Shooter.Tests.SettingsViewGraphics.Voice." + suffix);
             _graphicsStore = new GraphicsSettingsStore("Shooter.Tests.SettingsViewGraphics.Graphics." + suffix, GraphicsSettings.Default);

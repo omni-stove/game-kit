@@ -1,0 +1,265 @@
+using System;
+using System.Collections.Generic;
+using GameKit.Runtime;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using Object = UnityEngine.Object;
+
+namespace GameKit.Samples.Minimal
+{
+    // プロジェクト全体の Input Actions を使わないのは、core だけを入れたプロジェクトでは中身がゲームごとに違い、サンプルの動きを決められないため。
+    public sealed class MinimalControls : IDisposable
+    {
+        // シューターの割り当て (Shooter.InputBindingOverrides) と別のキーにし、同じプロジェクトでも互いの上書きを読まないようにする。
+        public const string DefaultBindingsKey = "GameKit.Minimal.InputBindingOverrides";
+
+        public const string LogTag = "[Minimal]";
+
+        public const string MapName = "Minimal";
+        public const string MoveAction = "Move";
+        public const string JumpAction = "Jump";
+        public const string AttackAction = "Attack";
+        public const string RestartAction = "Restart";
+        public const string LanguageAction = "Language";
+        public const string RebindAction = "Rebind";
+        public const string ResetBindingsAction = "ResetBindings";
+
+        public const string KeyboardGroup = "Keyboard";
+        public const string CancelRebindPath = "<Keyboard>/escape";
+
+        public static readonly IReadOnlyList<string> ActionNames = new[]
+        {
+            MoveAction,
+            JumpAction,
+            AttackAction,
+            RestartAction,
+            LanguageAction,
+            RebindAction,
+            ResetBindingsAction,
+        };
+
+        private readonly InputActionMap _map;
+        private InputActionRebindingExtensions.RebindingOperation _rebinding;
+        private Action<bool> _rebindDone;
+        private bool _disposed;
+
+        public MinimalControls(InputActionAsset actions, InputBindingOverridesStore store)
+        {
+            Actions = actions != null ? actions : throw new ArgumentNullException(nameof(actions));
+            Store = store ?? throw new ArgumentNullException(nameof(store));
+            _map = actions.FindActionMap(MapName, false)
+                ?? throw new ArgumentException("the input actions have no map '" + MapName + "'", nameof(actions));
+            foreach (var name in ActionNames)
+            {
+                if (_map.FindAction(name, false) == null)
+                {
+                    throw new ArgumentException("the map '" + MapName + "' has no action '" + name + "'", nameof(actions));
+                }
+            }
+
+            if (KeyboardBindingIndex(Attack) < 0)
+            {
+                throw new ArgumentException("'" + AttackAction + "' has no binding in the '" + KeyboardGroup + "' group to rebind", nameof(actions));
+            }
+        }
+
+        public InputActionAsset Actions { get; }
+
+        public InputBindingOverridesStore Store { get; }
+
+        public InputAction Move => _map.FindAction(MoveAction, true);
+
+        public InputAction Jump => _map.FindAction(JumpAction, true);
+
+        public InputAction Attack => _map.FindAction(AttackAction, true);
+
+        public InputAction Restart => _map.FindAction(RestartAction, true);
+
+        public InputAction Language => _map.FindAction(LanguageAction, true);
+
+        public InputAction Rebind => _map.FindAction(RebindAction, true);
+
+        public InputAction ResetBindings => _map.FindAction(ResetBindingsAction, true);
+
+        public bool IsRebinding => _rebinding != null;
+
+        // InputActionAsset.FromJson は形の誤りをいろいろな例外で返すので、読めない入力の定義として FormatException にそろえる。
+        public static InputActionAsset Parse(string json)
+        {
+            if (json == null)
+            {
+                throw new ArgumentNullException(nameof(json));
+            }
+
+            try
+            {
+                return InputActionAsset.FromJson(json);
+            }
+            catch (Exception e) when (!(e is OutOfMemoryException))
+            {
+                throw new FormatException("the input actions could not be read: " + e.Message, e);
+            }
+        }
+
+        public static MinimalControls Load(string json, string bindingsKey = DefaultBindingsKey)
+        {
+            var actions = Parse(json);
+            try
+            {
+                var controls = new MinimalControls(actions, new InputBindingOverridesStore(bindingsKey));
+                controls.Store.Load(actions);
+                return controls;
+            }
+            catch
+            {
+                Destroy(actions);
+                throw;
+            }
+        }
+
+        public void Enable()
+        {
+            if (!_disposed)
+            {
+                _map.Enable();
+            }
+        }
+
+        public void Disable()
+        {
+            CancelRebind();
+            _map.Disable();
+        }
+
+        public MinimalInput Read()
+        {
+            if (IsRebinding)
+            {
+                return MinimalInput.None;
+            }
+
+            var move = Move.ReadValue<Vector2>();
+            return new MinimalInput(new System.Numerics.Vector2(move.x, move.y), Jump.WasPressedThisFrame(), Attack.WasPressedThisFrame());
+        }
+
+        public static int KeyboardBindingIndex(InputAction action)
+        {
+            if (action == null)
+            {
+                throw new ArgumentNullException(nameof(action));
+            }
+
+            var mask = InputBinding.MaskByGroup(KeyboardGroup);
+            var bindings = action.bindings;
+            for (var i = 0; i < bindings.Count; i++)
+            {
+                if (!bindings[i].isComposite && !bindings[i].isPartOfComposite && mask.Matches(bindings[i]))
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        public string DisplayOf(InputAction action)
+        {
+            if (action == null)
+            {
+                throw new ArgumentNullException(nameof(action));
+            }
+
+            return action.GetBindingDisplayString(InputBinding.MaskByGroup(KeyboardGroup));
+        }
+
+        public void StartRebind(Action<bool> done = null)
+        {
+            if (_disposed)
+            {
+                throw new ObjectDisposedException(nameof(MinimalControls));
+            }
+
+            if (IsRebinding)
+            {
+                return;
+            }
+
+            var attack = Attack;
+            var index = KeyboardBindingIndex(attack);
+            _rebindDone = done;
+
+            // 動いているアクションは割り当てを替えられないので、選ぶ間だけ止める。
+            attack.Disable();
+            _rebinding = attack.PerformInteractiveRebinding(index)
+                .WithControlsExcluding("<Pointer>/position")
+                .WithControlsExcluding("<Pointer>/delta")
+                .WithCancelingThrough(CancelRebindPath)
+                .OnComplete(_ => FinishRebind(true))
+                .OnCancel(_ => FinishRebind(false))
+                .Start();
+        }
+
+        public void CancelRebind()
+        {
+            _rebinding?.Cancel();
+        }
+
+        public void ResetBindings()
+        {
+            CancelRebind();
+            Actions.RemoveAllBindingOverrides();
+            Store.Delete();
+        }
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            Disable();
+            _disposed = true;
+            Destroy(Actions);
+        }
+
+        private void FinishRebind(bool changed)
+        {
+            var operation = _rebinding;
+            _rebinding = null;
+            operation?.Dispose();
+            if (!_disposed && _map.enabled)
+            {
+                Attack.Enable();
+            }
+
+            if (changed)
+            {
+                Store.Save(Actions);
+                Debug.Log($"{LogTag} '{AttackAction}' is now '{DisplayOf(Attack)}'; saved to '{Store.Key}'");
+            }
+
+            var done = _rebindDone;
+            _rebindDone = null;
+            done?.Invoke(changed);
+        }
+
+        private static void Destroy(Object asset)
+        {
+            if (asset == null)
+            {
+                return;
+            }
+
+            // EditMode のテストでは Destroy が使えないので、Play 中でないときは DestroyImmediate で消す。
+            if (Application.isPlaying)
+            {
+                Object.Destroy(asset);
+            }
+            else
+            {
+                Object.DestroyImmediate(asset);
+            }
+        }
+    }
+}

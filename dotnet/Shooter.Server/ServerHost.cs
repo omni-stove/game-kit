@@ -10,6 +10,9 @@ namespace Shooter.Server
         public const string LogTag = "[ServerHost]";
 
         private readonly List<IServerModule> _modules = new List<IServerModule>();
+
+        // モジュールは受け取る種類を自分で選ぶので、全部の Id を受ける扱い手として登録した順に載せ、前と同じ順で配る
+        private readonly MessageHandlerTable _handlers = new MessageHandlerTable();
         private int _startedCount;
         private ServerContext _context;
 
@@ -34,6 +37,7 @@ namespace Shooter.Server
             }
 
             _modules.Add(module);
+            _handlers.AddForEveryId(new ModuleHandler(module));
         }
 
         public void Start(ServerContext context)
@@ -104,10 +108,7 @@ namespace Shooter.Server
             ThrowIfNotRunning();
             ThrowIfNone(connection);
             ArgumentNullException.ThrowIfNull(message);
-            foreach (var module in _modules)
-            {
-                module.OnMessage(connection, message);
-            }
+            _handlers.Dispatch(connection, message);
         }
 
         public void Stop()
@@ -168,6 +169,21 @@ namespace Shooter.Server
             if (!connection.IsValid)
             {
                 throw new ArgumentException("a connection hook needs a connection", nameof(connection));
+            }
+        }
+
+        private sealed class ModuleHandler : IMessageHandler
+        {
+            private readonly IServerModule _module;
+
+            public ModuleHandler(IServerModule module)
+            {
+                _module = module;
+            }
+
+            public void Handle(ConnectionId connection, IMessage message)
+            {
+                _module.OnMessage(connection, message);
             }
         }
     }

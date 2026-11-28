@@ -86,7 +86,7 @@ namespace Shooter.NetV2.Tests
             Assert.That(first.Parkour, Is.EqualTo(Shooter.Core.ParkourMove.WallClimb));
             Assert.That(second.Parkour, Is.EqualTo(Shooter.Core.ParkourMove.None));
 
-            var track = new RemoteTrack();
+            var track = RemotePose.CreateTrack();
             track.Record(10, first);
             track.Record(12, second);
             Assert.That(track.TrySample(11f, out var middle), Is.True);

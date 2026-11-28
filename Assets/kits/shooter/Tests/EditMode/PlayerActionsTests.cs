@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using GameKit.Core;
+using GameKit.World;
 using NUnit.Framework;
 using Shooter.Core;
 using Shooter.Runtime;

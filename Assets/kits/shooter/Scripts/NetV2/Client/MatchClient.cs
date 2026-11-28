@@ -20,8 +20,9 @@ namespace Shooter.NetV2
         private readonly MessageTable _table = MatchMessages.CreateClientTable();
         private readonly MessageWriter _writer = new MessageWriter();
         private readonly ConnectRequestMessage _request = new ConnectRequestMessage();
-        private readonly SnapshotHistory _snapshots = new SnapshotHistory();
+        private readonly SnapshotHistory<SnapshotMessage> _snapshots = new SnapshotHistory<SnapshotMessage>();
         private readonly Func<ConnectionExtras> _extras;
+        private readonly MessageHandlerTable _handlers;
         private ConnectionId _server;
         private string _serverReason;
         private bool _leaving;
@@ -53,6 +54,7 @@ namespace Shooter.NetV2
             _request.RejoinKey = rejoinKey;
             _request.DisplayName = displayName ?? "";
             ClientVersion = clientVersion;
+            _handlers = CreateHandlers();
         }
 
         public event Action Accepted;
@@ -66,6 +68,9 @@ namespace Shooter.NetV2
         public MatchClientState State { get; private set; } = MatchClientState.Idle;
 
         public string ClientVersion { get; }
+
+        // 通信路がつながるまでは無効な Id
+        public ConnectionId ServerConnection => _server;
 
         public int PlayerId { get; private set; }
 
@@ -243,36 +248,37 @@ namespace Shooter.NetV2
                 return;
             }
 
-            switch (message)
+            if (_handlers.Dispatch(_server, message) || State != MatchClientState.Connected)
             {
-                case ConnectAcceptedMessage accepted:
-                    Accept(accepted);
-                    return;
-                case ConnectRejectedMessage rejected:
-                    _serverReason = rejected.Reason;
-                    return;
-                case ServerDisconnectingMessage disconnecting:
-                    _serverReason = disconnecting.Reason;
-                    return;
+                return;
             }
 
+            MessageReceived?.Invoke(message);
+        }
+
+        // 接続の 3 つは承認の前にも届くので状態を見ずに扱い、スナップショットは承認の後だけ扱う。
+        private MessageHandlerTable CreateHandlers()
+        {
+            var handlers = new MessageHandlerTable();
+            handlers.Add<ConnectAcceptedMessage>(MessageIds.ConnectAccepted, (_, accepted) => Accept(accepted));
+            handlers.Add<ConnectRejectedMessage>(MessageIds.ConnectRejected, (_, rejected) => _serverReason = rejected.Reason);
+            handlers.Add<ServerDisconnectingMessage>(MessageIds.ServerDisconnecting, (_, disconnecting) => _serverReason = disconnecting.Reason);
+            handlers.Add<SnapshotMessage>(MessageIds.Snapshot, (_, snapshot) => ReceiveSnapshot(snapshot));
+            return handlers;
+        }
+
+        private void ReceiveSnapshot(SnapshotMessage snapshot)
+        {
             if (State != MatchClientState.Connected)
             {
                 return;
             }
 
-            if (message is SnapshotMessage snapshot)
+            var latest = _snapshots.Add(snapshot);
+            if (latest != null)
             {
-                var latest = _snapshots.Add(snapshot);
-                if (latest != null)
-                {
-                    SnapshotReceived?.Invoke(latest);
-                }
-
-                return;
+                SnapshotReceived?.Invoke(latest);
             }
-
-            MessageReceived?.Invoke(message);
         }
 
         private void Accept(ConnectAcceptedMessage accepted)

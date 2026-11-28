@@ -105,7 +105,7 @@ namespace Shooter.NetEos
                 var result = _client.EndSession(ref options);
                 if (result != Result.Success)
                 {
-                    Debug.LogWarning(Shooter.Core.AntiCheatSettings.LogTag + " EndSession failed: " + result);
+                    Debug.LogWarning(GameKit.Core.AntiCheatSettings.LogTag + " EndSession failed: " + result);
                 }
             }
 

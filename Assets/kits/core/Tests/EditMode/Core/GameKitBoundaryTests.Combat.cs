@@ -6,6 +6,11 @@ namespace GameKit.Core.Tests
             "GameKit.Core",
             new[]
             {
+                typeof(DownedTracker),
+                typeof(ReviveStep),
+                typeof(ReviveRejection),
+                typeof(ReviveHoldTable),
+                typeof(ReviveHold),
                 typeof(StatusEffects),
                 typeof(ActiveStatusEffect),
                 typeof(StatusEffectTick),
@@ -13,6 +18,9 @@ namespace GameKit.Core.Tests
             },
             new[]
             {
+                typeof(DownedTracker),
+                typeof(ReviveHoldTable),
+                typeof(ReviveHold),
                 typeof(StatusEffects),
                 typeof(ActiveStatusEffect),
                 typeof(StatusEffectTick),

@@ -549,7 +549,7 @@ namespace Shooter.Server.Tests
             _signals.RaiseShotAccepted(shooter, Vector3.Zero, Vector3.UnitX, shotTick);
 
             // 当たり判定は申告の tick を [今 - 最大巻き戻し, 今] に丸めて巻き戻し幅を出すので、ここでも同じに丸める
-            var rewind = Math.Clamp(_tick - shotTick, 0f, LagCompensator.DefaultMaxRewindTicks);
+            var rewind = Math.Clamp(_tick - shotTick, 0f, LagCompensator<bool>.DefaultMaxRewindTicks);
             foreach (var zone in zones)
             {
                 _signals.RaiseHit(shooter, victim, zone, rewind);

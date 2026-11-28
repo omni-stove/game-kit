@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.Core;
 using GameKit.World;
 using Shooter.Core;
 using Shooter.Protocol;
@@ -17,7 +18,7 @@ namespace Shooter.Server
 
         private readonly ServerBodies _bodies;
         private readonly IWorldCollision _world;
-        private readonly LagCompensator _lag;
+        private readonly LagCompensator<bool> _lag;
         private readonly List<int> _ids = new List<int>();
         private readonly List<(int Id, RewoundBody Body)> _rewound = new List<(int Id, RewoundBody Body)>();
         private readonly ServerVehicles _vehicles;
@@ -27,7 +28,7 @@ namespace Shooter.Server
         public ServerHitboxes(
             ServerBodies bodies,
             IWorldCollision world,
-            LagCompensator lag = null,
+            LagCompensator<bool> lag = null,
             ServerVehicles vehicles = null,
             MotorSpec motor = null,
             ServerDeployables deployables = null)
@@ -37,7 +38,7 @@ namespace Shooter.Server
             _motor = motor ?? MotorSpec.Default;
             _bodies = bodies ?? throw new ArgumentNullException(nameof(bodies));
             _world = world ?? throw new ArgumentNullException(nameof(world));
-            _lag = lag ?? new LagCompensator();
+            _lag = lag ?? StanceHistory.NewCompensator();
         }
 
         public int MaxRewindTicks => _lag.MaxRewindTicks;
@@ -80,7 +81,7 @@ namespace Shooter.Server
                 return false;
             }
 
-            var crouched = _lag.RewindCrouched(clamped).TryGetValue(playerId, out var c) && c;
+            var crouched = _lag.RewindStance(clamped).TryGetValue(playerId, out var c) && c;
             var lean = _lag.RewindLean(clamped).TryGetValue(playerId, out var l) ? l : Vector3.Zero;
             center = Rewound(position, crouched, lean).Center;
             return true;
@@ -225,7 +226,7 @@ namespace Shooter.Server
         private List<(int Id, RewoundBody Body)> RewindBodies(double clamped, int shooterId, Func<int, bool> hittable)
         {
             var positions = _lag.Rewind(clamped);
-            var crouched = _lag.RewindCrouched(clamped);
+            var crouched = _lag.RewindStance(clamped);
             var leans = _lag.RewindLean(clamped);
             _ids.Clear();
             foreach (var body in _bodies.All)

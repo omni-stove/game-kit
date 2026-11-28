@@ -1,11 +1,19 @@
 using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
     // 位置 (HitboxHistory) と違って補間しない。しゃがみはある tick で切り替わるもので、
     // 途中の高さのカプセルはサーバーにもクライアントにも存在しないため。
-    public sealed class StanceHistory
+    public sealed class StanceHistory : IStanceHistory<bool>
     {
+        public static LagCompensator<bool> NewCompensator(
+            int historyCapacity = HitboxHistory.DefaultCapacity,
+            int maxRewindTicks = LagCompensator<bool>.DefaultMaxRewindTicks)
+        {
+            return new LagCompensator<bool>(capacity => new StanceHistory(capacity), historyCapacity, maxRewindTicks);
+        }
+
         private readonly int[] _ticks;
         private readonly bool[] _crouched;
         private int _start;

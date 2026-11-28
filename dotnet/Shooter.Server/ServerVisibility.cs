@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using GameKit.Core;
 using GameKit.World;
-using Shooter.Core;
 
 namespace Shooter.Server
 {

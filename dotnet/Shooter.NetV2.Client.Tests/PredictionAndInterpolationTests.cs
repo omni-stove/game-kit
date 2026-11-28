@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.Net;
 using GameKit.World;
 using NUnit.Framework;
 using Shooter.Core;
@@ -413,7 +414,7 @@ namespace Shooter.NetV2.Tests
             Assert.That(first.Swimming, Is.True);
             Assert.That(first.WallRun, Is.EqualTo(Shooter.Core.WallRunSide.Left));
 
-            var track = new RemoteTrack();
+            var track = RemotePose.CreateTrack();
             track.Record(10, first);
             track.Record(12, second);
             Assert.That(track.TrySample(11f, out var middle), Is.True);
@@ -437,7 +438,7 @@ namespace Shooter.NetV2.Tests
         public void TheParachuteIsReadFromTheRowAndHeldBetweenTicksOfATrack()
         {
             var row = new PlayerSnapshot { Position = new Vector3(1f, 20f, 0f), IsParachuting = true };
-            var track = new RemoteTrack();
+            var track = RemotePose.CreateTrack();
             track.Record(10, RemotePose.From(row));
             track.Record(12, new RemotePose(new Vector3(1f, 0f, 0f), 0f, PlayerStance.Standing, ""));
 
@@ -502,7 +503,7 @@ namespace Shooter.NetV2.Tests
         [Test]
         public void ATrackInterpolatesBetweenTicksAndHoldsAtItsEnds()
         {
-            var track = new RemoteTrack();
+            var track = RemotePose.CreateTrack();
             track.Record(10, new RemotePose(Vector3.Zero, 0f, PlayerStance.Standing, ""));
             track.Record(12, new RemotePose(new Vector3(2f, 0f, 0f), 1f, PlayerStance.Crouching, "rifle"));
             track.Record(11, new RemotePose(new Vector3(9f, 9f, 9f), 0f, PlayerStance.Standing, ""));
@@ -521,33 +522,9 @@ namespace Shooter.NetV2.Tests
         }
 
         [Test]
-        public void TheClockStartsTwoTicksBehindFollowsWithoutPassingTheNewestAndJumpsAfterALongGap()
+        public void TheClientHistoryTellsNoSnapshotAsTheInputAcknowledgementBeforeAnyArrives()
         {
-            var clock = new InterpolationClock(60);
-            clock.Advance(0f, 100);
-            Assert.That(clock.RenderTick, Is.EqualTo(98f));
-
-            for (var tick = 101; tick <= 160; tick++)
-            {
-                clock.Advance(_tickSeconds, tick);
-            }
-
-            Assert.That(clock.RenderTick, Is.InRange(158f, 160f), "it stays behind the newest tick it has");
-
-            clock.Advance(_tickSeconds, 400);
-            Assert.That(clock.RenderTick, Is.EqualTo(398f));
-        }
-
-        [Test]
-        public void HistoryKeepsAnOlderSnapshotAsABaselineWithoutMakingItTheLatest()
-        {
-            var history = new SnapshotHistory(4);
-            Assert.That(history.Add(new SnapshotMessage { Tick = 8 }), Is.Not.Null);
-            Assert.That(history.Add(new SnapshotMessage { Tick = 7 }), Is.Null);
-            Assert.That(history.TryGet(7, out _), Is.True);
-            Assert.That(history.Add(new SnapshotMessage { Tick = 4 }), Is.Null);
-            Assert.That(history.TryGet(8, out _), Is.True, "a snapshot as old as the history is long must not replace a newer one");
-            Assert.That(history.LatestTick, Is.EqualTo(8));
+            Assert.That(new SnapshotHistory<SnapshotMessage>().LatestTick, Is.EqualTo(InputMessage.NoSnapshot));
         }
 
         private static CharacterMotorState Step(OwnerPrediction prediction, int tick, Vector2 move)
@@ -628,32 +605,35 @@ namespace Shooter.NetV2.Tests
         }
 
         [Test]
-        public void TheClockKeepsAdvancingEveryFramePastTheFloatRange()
+        public void ARemotePoseBlendsItsAmountsAndHoldsTheRestFromTheEarlierPose()
         {
-            const float frameSeconds = 1f / 144f;
-            var clock = new InterpolationClock(60);
-            clock.Advance(0f, _lateTick + 2);
-            Assert.That(clock.RenderTick, Is.EqualTo(16777217d));
+            var before = new RemotePose(
+                Vector3.Zero, 0f, PlayerStance.Crouching, "rifle", -1f, true, Shooter.Core.WallRunSide.Left, true, Shooter.Core.ParkourMove.LedgeClimbUp, 0f, true);
+            var after = new RemotePose(
+                new Vector3(4f, 0f, 0f), 2f, PlayerStance.Standing, "pistol", 1f, false, Shooter.Core.WallRunSide.None, false, Shooter.Core.ParkourMove.None, 1f, false);
 
-            clock.Advance(frameSeconds, _lateTick + 2);
-            Assert.That(clock.RenderTick, Is.EqualTo(16777217d + ((double)frameSeconds * 60d)).Within(1e-9d));
+            var middle = RemotePose.Lerp(before, after, 0.25f);
 
-            var previous = clock.RenderTick;
-            for (var frame = 0; frame < 3; frame++)
-            {
-                clock.Advance(frameSeconds, _lateTick + 2);
-                Assert.That(clock.RenderTick, Is.GreaterThan(previous), "frame " + frame);
-                Assert.That(clock.RenderTick - previous, Is.InRange(0.3d, 0.5d), "frame " + frame);
-                previous = clock.RenderTick;
-            }
-
-            Assert.That(clock.RenderTick, Is.InRange(16777218d, 16777219d), "it stays behind the newest tick it has");
+            Assert.That(middle.Position.X, Is.EqualTo(1f).Within(1e-5f));
+            Assert.That(middle.Yaw, Is.EqualTo(0.5f).Within(1e-5f));
+            Assert.That(middle.Lean, Is.EqualTo(-0.5f).Within(1e-5f));
+            Assert.That(middle.HolsterLowering, Is.EqualTo(0.25f).Within(1e-5f));
+            Assert.That(middle.Stance, Is.EqualTo(PlayerStance.Crouching));
+            Assert.That(middle.WeaponId, Is.EqualTo("rifle"));
+            Assert.That(middle.Swimming, Is.True);
+            Assert.That(middle.WallRun, Is.EqualTo(Shooter.Core.WallRunSide.Left));
+            Assert.That(middle.Parachuting, Is.True);
+            Assert.That(middle.Parkour, Is.EqualTo(Shooter.Core.ParkourMove.LedgeClimbUp));
+            Assert.That(middle.WeaponLightOn, Is.True);
+            Assert.That(RemotePose.CreateTrack().Capacity, Is.EqualTo(RemoteTrack<RemotePose>.DefaultCapacity));
+            Assert.That(RemotePose.CreateTrack(8).Capacity, Is.EqualTo(8));
         }
 
+        // 型を問わない補間は GameKit.Net の RemoteTrackTests で確かめるので、ここは向きを短い側で回すシューターの補間を確かめる
         [Test]
-        public void ATrackInterpolatesBetweenTicksPastTheFloatRange()
+        public void ARemotePoseTrackInterpolatesBetweenTicksPastTheFloatRange()
         {
-            var track = new RemoteTrack();
+            var track = RemotePose.CreateTrack();
             track.Record(_lateTick, new RemotePose(Vector3.Zero, 0f, PlayerStance.Standing, ""));
             track.Record(_lateTick + 1, new RemotePose(new Vector3(4f, 0f, 0f), 1f, PlayerStance.Standing, ""));
 

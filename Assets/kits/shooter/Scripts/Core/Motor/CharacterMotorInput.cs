@@ -196,7 +196,7 @@ namespace Shooter.Core
                 vaultAllowed: rules.Vault == Shooter.Core.Vault.On,
                 proneAllowed: rules.Prone == Shooter.Core.Prone.On,
                 ladderAllowed: rules.Ladder == Shooter.Core.Ladder.On,
-                jumpAllowed: rules.Jump == Shooter.Core.Jump.On,
+                jumpAllowed: rules.Jump == GameKit.World.Jump.On,
                 parachuteAllowed: rules.Parachute == Shooter.Core.Parachute.On,
                 slideAllowed: rules.Slide == Shooter.Core.Slide.On);
         }

@@ -1,6 +1,6 @@
 namespace Shooter.Runtime
 {
-    // 回数・待ち時間・効果が出るまでの秒数は枠 (Shooter.Core.AbilitySlot) が持つので、ここでは持たない。
+    // 回数・待ち時間・効果が出るまでの秒数は枠 (GameKit.Core.AbilitySlot) が持つので、ここでは持たない。
     public interface IAbility
     {
         bool CanUse(AbilityContext context);

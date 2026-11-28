@@ -87,6 +87,12 @@ private void OnDisable()
 
 調整値の項目と既定値は `Resources/Tuning/*.json`、欄の意味は各型の Tooltip を見る。入口の `GameContent` に JSON を入れればそちらを読む。
 
+#### 操作設定
+
+- どのジャンルでも使う値 (感度・視野角・音量・字幕・色覚・振動・ジャイロなど) は GameKit.Core の `ControlSettings`、シューターの値 (ADS の感度・武器の揺れ・血・エイムアシスト・ジャイロを照準中だけ効かせるか・ダッシュ/しゃがみ/ADS の押し方) は `ShooterControlSettings` が持つ。
+  シューターの値は `settings.Shooter()` で読み、`settings.WithShooter(s => s.WithAimAssist(false))` で変える。
+- 保存は GameKit.Runtime の `ControlSettingsStore` (鍵 `Shooter.ControlSettings`、版 16) で、シューターの値は `"game"` の下、アクセシビリティの値 (`ControlSettings.Accessibility`) は `"accessibility"` の下に入る。版 15 までの保存もそのまま読め、アクセシビリティの値は初期値になる。シューターの値まで読み書きするには `ControlSettingsInstaller.CreateStore()` で作る。
+
 #### UI の拡大と色覚
 
 - UI の拡大は操作設定の `ControlSettings.UiScale` (1 = 100%) にある。キットは画面を持たないので、ゲームが自分の `PanelSettings.scale` に掛け、`AppliedControlSettings.Changed` で掛け直す (Demo は `DemoPanelSettings`)。

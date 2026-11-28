@@ -1,6 +1,7 @@
 using System.Numerics;
 using GameKit.Core;
 using GameKit.Net;
+using GameKit.World;
 using Shooter.Core;
 
 namespace Shooter.Protocol

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
+using GameKit.World;
 using NUnit.Framework;
-using Shooter.Core;
 using Shooter.Runtime;
 using UnityEngine;
 using UnityEngine.TestTools;

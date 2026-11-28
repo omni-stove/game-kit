@@ -242,7 +242,7 @@ namespace Shooter.Runtime
 
             LimitIfBlocked(mover, direction);
 
-            if (input.JumpPressed && input.IsGrounded && mover.JumpRule == Shooter.Core.Jump.On)
+            if (input.JumpPressed && input.IsGrounded && mover.JumpRule == GameKit.World.Jump.On)
             {
                 return Jump(mover, direction, deltaSeconds);
             }

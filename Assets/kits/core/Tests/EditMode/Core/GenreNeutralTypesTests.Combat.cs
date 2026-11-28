@@ -6,6 +6,11 @@ namespace GameKit.Core.Tests
     {
         internal static readonly Type[] CombatTypes =
         {
+            typeof(DownedTracker),
+            typeof(ReviveStep),
+            typeof(ReviveRejection),
+            typeof(ReviveHoldTable),
+            typeof(ReviveHold),
             typeof(StatusEffects),
             typeof(ActiveStatusEffect),
             typeof(StatusEffectTick),
