@@ -1,15 +1,17 @@
 using System;
-using Shooter.Core;
+using GameKit.Core;
 using UnityEngine;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     public sealed class ControlSettingsStore
     {
+        // シューターのキットから移した型なので、前の版で保存した設定を読めるよう鍵はそのときのまま残す。
         public const string DefaultKey = "Shooter.ControlSettings";
 
         // キーを渡せるのは、テストで本物の設定を壊さないよう別のキーを使うため。
-        public ControlSettingsStore(string key = DefaultKey)
+        // ゲームの形式を受け取るのは、ControlSettings の "game" に何を持つかはゲームが決めるため。null なら Game の無い設定を読み書きする。
+        public ControlSettingsStore(string key = DefaultKey, IGameControlSettingsFormat game = null)
         {
             if (key == null)
             {
@@ -22,11 +24,15 @@ namespace Shooter.Runtime
             }
 
             Key = key;
+            Game = game;
+            Defaults = game == null ? ControlSettings.Default : ControlSettings.Default.WithGame(game.Defaults);
         }
 
         public string Key { get; }
 
-        public ControlSettings Defaults => ControlSettings.Default;
+        public IGameControlSettingsFormat Game { get; }
+
+        public ControlSettings Defaults { get; }
 
         public ControlSettings Load()
         {
@@ -37,10 +43,10 @@ namespace Shooter.Runtime
 
             // 同じキーに整数や小数が入っていると GetString は空文字を返し、壊れた値として初期値に戻る。
             var text = PlayerPrefs.GetString(Key, string.Empty);
-            var settings = ControlSettings.FromJson(text, out var problems);
+            var settings = ControlSettings.FromJson(text, Game, out var problems);
             foreach (var problem in problems)
             {
-                Debug.LogWarning($"[Input] control settings '{Key}': {problem}; using the default or the nearest valid value");
+                Debug.LogWarning(ControlSettingsLog.Problem(Key, problem));
             }
 
             return settings;

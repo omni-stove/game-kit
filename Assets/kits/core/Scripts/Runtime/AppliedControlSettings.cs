@@ -1,19 +1,23 @@
 using System;
-using Shooter.Core;
+using GameKit.Core;
 using UnityEngine;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     public static class AppliedControlSettings
     {
-        public const string LogTag = "[Settings]";
+        public const string LogTag = ControlSettingsLog.Tag;
 
         // ドメインの再読み込みを切っているので、Play の開始時に ResetOnPlay で戻す。
+        // _options は戻さない。ゲームが AfterAssembliesLoaded やエディターの読み込み時に渡した値を、Play のたびに消さないため。
+        private static AppliedControlSettingsOptions _options = AppliedControlSettingsOptions.Default;
         private static ControlSettings _current;
 
         public static event Action<ControlSettings> Changed;
 
         public static ISettingsSink Sink { get; } = new AppliedSink();
+
+        public static AppliedControlSettingsOptions Options => _options;
 
         public static ControlSettings Current
         {
@@ -21,11 +25,28 @@ namespace Shooter.Runtime
             {
                 if (_current == null)
                 {
-                    Apply(new ControlSettingsStore().Load());
+                    Apply(new ControlSettingsStore(game: _options.Game).Load());
                 }
 
                 return _current;
             }
+        }
+
+        // 最初に設定を読む BeforeSceneLoad より前 (AfterAssembliesLoaded まで) に呼ぶ。
+        public static void Configure(AppliedControlSettingsOptions options)
+        {
+            if (options == null)
+            {
+                throw new ArgumentNullException(nameof(options));
+            }
+
+            // 形式を渡す前に読んだ設定はゲームの値を持たず、そのまま保存するとゲームの値が初期値で上書きされるので、次に読むときに読み直す。
+            if (!ReferenceEquals(options.Game, _options.Game))
+            {
+                _current = null;
+            }
+
+            _options = options;
         }
 
         public static void Apply(ControlSettings settings)
@@ -38,7 +59,7 @@ namespace Shooter.Runtime
             var previous = _current;
             _current = settings;
             AudioListener.volume = settings.MasterVolume;
-            ApplyPresentation(settings);
+            ApplyGame(settings);
             if (settings.Equals(previous))
             {
                 return;
@@ -58,18 +79,30 @@ namespace Shooter.Runtime
                 }
                 catch (Exception e)
                 {
-                    Debug.LogError($"{LogTag} a settings change handler threw: {e.Message}");
+                    Debug.LogError(ControlSettingsLog.HandlerThrew(e.Message));
                     Debug.LogException(e);
                 }
             }
         }
 
-        // 演出の倍率と血の表示は、プレイヤーが作り直されても保たれるよう各演出が全体で持つので、Changed の購読ではなくここで入れる。
-        private static void ApplyPresentation(ControlSettings settings)
+        private static void ApplyGame(ControlSettings settings)
         {
-            CameraShake.GlobalMultiplier = settings.CameraShakeIntensity;
-            ViewmodelMotion.GlobalMultiplier = settings.ViewmodelMotionIntensity;
-            BloodPresenter.BloodEnabled = settings.ShowBlood;
+            var apply = _options.Apply;
+            if (apply == null)
+            {
+                return;
+            }
+
+            try
+            {
+                apply(settings);
+            }
+            catch (Exception e)
+            {
+                // 音量はもう入っているので、ゲームの演出が入らなくても Changed の購読者には知らせる。
+                Debug.LogError(ControlSettingsLog.ApplyHookThrew(e.Message));
+                Debug.LogException(e);
+            }
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

@@ -1,3 +1,6 @@
+using System;
+using NUnit.Framework;
+
 namespace GameKit.Core.Tests
 {
     public sealed partial class GameKitBoundaryTests
@@ -11,6 +14,11 @@ namespace GameKit.Core.Tests
                 typeof(GraphicsSpec),
                 typeof(GraphicsJson),
                 typeof(GraphicsPlan),
+                typeof(ControlSettings),
+                typeof(ControlSettingsJson),
+                typeof(IGameControlSettings),
+                typeof(IGameControlSettingsFormat),
+                typeof(ControlValue),
             },
             new[]
             {
@@ -19,6 +27,36 @@ namespace GameKit.Core.Tests
                 typeof(GraphicsSpec),
                 typeof(GraphicsJson),
                 typeof(GraphicsPlan),
+                typeof(ControlSettings),
+                typeof(ControlSettingsJson),
+                typeof(IGameControlSettings),
+                typeof(IGameControlSettingsFormat),
             });
+
+        // 定数配列を直接渡すと CA1861 になるので、欄に置く
+        private static readonly string[] _commonControlValues =
+        {
+            "MouseSensitivity", "GamepadSensitivity", "FieldOfView", "MasterVolume", "EffectsVolume",
+            "CameraShakeIntensity", "StickDeadzone", "RumbleStrength", "UiScale", "MusicVolume",
+        };
+
+        [Test]
+        public void ControlValuesHoldOnlyWhatEveryGenreUses()
+        {
+            Assert.That(Enum.GetNames(typeof(ControlValue)), Is.EquivalentTo(_commonControlValues));
+        }
+
+        [Test]
+        public void ControlSettingsHoldNoShooterValues()
+        {
+            var type = typeof(ControlSettings);
+
+            Assert.That(type.GetProperty("AdsSensitivity"), Is.Null);
+            Assert.That(type.GetProperty("ViewmodelMotionIntensity"), Is.Null);
+            Assert.That(type.GetProperty("ShowBlood"), Is.Null);
+            Assert.That(type.GetProperty("AimAssist"), Is.Null);
+            Assert.That(type.GetProperty("GyroAimOnly"), Is.Null);
+            Assert.That(type.GetMethod("IsGyroActive"), Is.Null);
+        }
     }
 }

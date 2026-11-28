@@ -1,4 +1,5 @@
-using Shooter.Core;
+using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Runtime;
 using NUnit.Framework;
 using UnityEngine;

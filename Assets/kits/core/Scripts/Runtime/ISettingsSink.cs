@@ -1,6 +1,6 @@
-using Shooter.Core;
+using GameKit.Core;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     public interface ISettingsSink
     {

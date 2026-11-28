@@ -1740,7 +1740,7 @@ namespace Shooter.Tests.EditMode
             {
                 ads.Initialize(_world.Camera, _world.Look, aim);
                 _world.Weapon.Initialize(_world.Camera.transform, attack, reload);
-                ads.ControlSettings = ControlSettings.Default.With(InputDeviceKind.KeyboardMouse, HoldAction.Aim, HoldMode.Toggle);
+                ads.ControlSettings = ControlSettings.Default.WithShooter(s => s.With(InputDeviceKind.KeyboardMouse, HoldAction.Aim, HoldMode.Toggle));
                 var hip = _world.Camera.fieldOfView;
 
                 ads.Tick(true, true, InputDeviceKind.KeyboardMouse, 1f);

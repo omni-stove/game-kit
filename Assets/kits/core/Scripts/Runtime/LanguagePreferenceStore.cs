@@ -9,8 +9,8 @@ namespace GameKit.Runtime
     {
         public const string DefaultKey = "Shooter.Language";
 
-        // シューターの操作設定の保存の鍵 (ControlSettingsStore.DefaultKey) と同じ値。GameKit.Runtime はシューターを参照できないので文字列で持つ。
-        public const string DefaultLegacyKey = "Shooter.ControlSettings";
+        // 版 6・7 の操作設定は言語も持っていたので、そこから言語を読み移す。
+        public const string DefaultLegacyKey = ControlSettingsStore.DefaultKey;
 
         private readonly GameLanguage? _defaultLanguage;
         private readonly TextTableLoader _texts;
