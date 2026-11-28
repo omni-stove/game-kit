@@ -5,13 +5,14 @@ namespace Shooter.Runtime
 {
     // 表を覚えずに引くたびに関数を呼ぶのは、言語が変わった後に組み立てた文字を新しい言語にするため。
     // 引き先が無いときにキーそのものを返すのは、どのキーを引いたかが画面で分かるようにするため。
+    // StringTable でなく ITextSource で受けるのは、ゲームが自分の訳の仕組み (外部の i18n など) へ差し替えられるようにするため。既定は Localizer が今の言語の StringTable を渡す。
     public static class GameText
     {
-        private static Func<StringTable> _source;
+        private static Func<ITextSource> _source;
 
-        public static Func<StringTable> Source => _source;
+        public static Func<ITextSource> Source => _source;
 
-        public static void Use(Func<StringTable> source)
+        public static void Use(Func<ITextSource> source)
         {
             _source = source;
         }
@@ -23,8 +24,8 @@ namespace Shooter.Runtime
                 throw new ArgumentNullException(nameof(key));
             }
 
-            var table = _source?.Invoke();
-            return table == null ? key : table.Get(key);
+            var source = _source?.Invoke();
+            return source == null ? key : source.Get(key);
         }
 
         public static string Format(string key, params object[] args)
@@ -39,23 +40,23 @@ namespace Shooter.Runtime
                 throw new ArgumentNullException(nameof(args));
             }
 
-            var table = _source?.Invoke();
-            return table == null ? key : table.Format(key, ResolveNested(table, args));
+            var source = _source?.Invoke();
+            return source == null ? key : source.Format(key, ResolveNested(source, args));
         }
 
         public static string Resolve(LocalizedText text)
         {
-            var table = _source?.Invoke();
-            if (table != null)
+            var source = _source?.Invoke();
+            if (source != null)
             {
-                return table.Resolve(text);
+                return source.Resolve(text);
             }
 
             return text.Key;
         }
 
-        // 呼び出し側の配列を書き換えないよう、入れ子の文があるときだけ写しを作る
-        private static object[] ResolveNested(StringTable table, object[] args)
+        // ITextSource.Format は入れ子の文を知らなくてよいので、渡す前にここで解く。呼び出し側の配列を書き換えないよう、入れ子の文があるときだけ写しを作る。
+        private static object[] ResolveNested(ITextSource source, object[] args)
         {
             object[] resolved = null;
             for (var i = 0; i < args.Length; i++)
@@ -63,7 +64,7 @@ namespace Shooter.Runtime
                 if (args[i] is LocalizedText nested)
                 {
                     resolved ??= (object[])args.Clone();
-                    resolved[i] = table.Resolve(nested);
+                    resolved[i] = source.Resolve(nested);
                 }
             }
 

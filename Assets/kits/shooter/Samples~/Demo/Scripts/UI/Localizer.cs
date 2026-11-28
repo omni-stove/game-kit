@@ -264,11 +264,12 @@ namespace Shooter.Runtime
 #endif
         private static void UseForCore()
         {
-            GameText.Use(CurrentTable);
+            GameText.Use(CurrentTextSource);
             GameLanguages.Use(CurrentLanguageList);
         }
 
-        private static StringTable CurrentTable()
+        // GameText に渡す既定の ITextSource。ゲームが別の引き先を使うときは GameText.Use で差し替える。
+        public static ITextSource CurrentTextSource()
         {
             return TableOf(Language);
         }

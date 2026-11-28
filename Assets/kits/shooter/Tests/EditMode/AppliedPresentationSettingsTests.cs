@@ -109,6 +109,33 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void ReduceMotionScalesTheChosenShakeAndViewmodelMotionAndTurningItOffRestoresThem()
+        {
+            // 動きを減らすの初期の倍率は 25%。40% の揺れは 10%、80% の武器の揺れは 20% になる。
+            var chosen = ShooterControlSettings.DefaultControlSettings
+                .With(ControlValue.CameraShakeIntensity, 40)
+                .WithShooter(s => s.With(ShooterControlValue.ViewmodelMotionIntensity, 80));
+            var reduced = chosen.WithAccessibility(chosen.Accessibility.WithReduceMotion(true));
+
+            AppliedControlSettings.Apply(reduced);
+
+            Assert.That(CameraShake.GlobalMultiplier, Is.EqualTo(0.1f).Within(1e-6f));
+            Assert.That(ViewmodelMotion.GlobalMultiplier, Is.EqualTo(0.2f).Within(1e-6f));
+            Assert.That(AppliedControlSettings.Current.Get(ControlValue.CameraShakeIntensity), Is.EqualTo(40), "the chosen intensity is kept");
+
+            AppliedControlSettings.Apply(reduced.WithAccessibility(
+                reduced.Accessibility.With(AccessibilityValue.ReducedMotionScale, 50)));
+
+            Assert.That(CameraShake.GlobalMultiplier, Is.EqualTo(0.2f).Within(1e-6f));
+            Assert.That(ViewmodelMotion.GlobalMultiplier, Is.EqualTo(0.4f).Within(1e-6f));
+
+            AppliedControlSettings.Apply(chosen);
+
+            Assert.That(CameraShake.GlobalMultiplier, Is.EqualTo(0.4f).Within(1e-6f));
+            Assert.That(ViewmodelMotion.GlobalMultiplier, Is.EqualTo(0.8f).Within(1e-6f));
+        }
+
+        [Test]
         public void TheDefaultsShakeAndBleedAsBefore()
         {
             var shake = Shake();

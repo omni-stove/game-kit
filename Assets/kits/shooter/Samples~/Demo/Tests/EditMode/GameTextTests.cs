@@ -8,7 +8,7 @@ namespace Shooter.Core.Tests
 {
     public sealed class GameTextTests
     {
-        private Func<StringTable> _before;
+        private Func<ITextSource> _before;
 
         [SetUp]
         public void SetUp()
@@ -94,9 +94,75 @@ namespace Shooter.Core.Tests
             Assert.That(GameText.Resolve(new LocalizedText("hud.zone.closed")), Is.EqualTo("Final zone"));
         }
 
+        [Test]
+        public void AnyTextSourceCanStandInForTheStringTable()
+        {
+            var source = new UpperCaseSource();
+            GameText.Use(() => source);
+
+            Assert.That(GameText.Get("hud.reloading"), Is.EqualTo("HUD.RELOADING"));
+            Assert.That(GameText.Resolve(new LocalizedText("hud.reloading")), Is.EqualTo("HUD.RELOADING"));
+            Assert.That(source.Resolved, Is.EqualTo(new[] { "hud.reloading" }));
+        }
+
+        [Test]
+        public void FormatResolvesNestedTextsThroughTheGivenSourceBeforeFormatting()
+        {
+            var source = new UpperCaseSource();
+            GameText.Use(() => source);
+
+            Assert.That(GameText.Format("hud.wins", new LocalizedText("hud.team.alpha"), 3), Is.EqualTo("HUD.WINS(HUD.TEAM.ALPHA,3)"));
+            Assert.That(source.Resolved, Is.EqualTo(new[] { "hud.team.alpha" }));
+        }
+
+        [Test]
+        public void TheDefaultTextSourceIsTheStringTableOfTheCurrentLanguage()
+        {
+            var source = Localizer.CurrentTextSource();
+
+            Assert.That(source, Is.InstanceOf<StringTable>());
+            Assert.That(source, Is.SameAs(Localizer.TableOf(Localizer.Language)));
+        }
+
+        [Test]
+        public void GameTextReadsTheDefaultTextSourceWhenGivenIt()
+        {
+            GameText.Use(Localizer.CurrentTextSource);
+            var table = Localizer.TableOf(Localizer.Language);
+
+            Assert.That(GameText.Get("settings.title"), Is.EqualTo(table.Get("settings.title")));
+        }
+
         private static StringTable Table(string reloading)
         {
             return new StringTable(new[] { new KeyValuePair<string, string>("hud.reloading", reloading) });
+        }
+
+        // StringTable 以外の引き先でも GameText が同じに振る舞うかを見るため、キーを大文字にして返すだけの引き先を使う。
+        private sealed class UpperCaseSource : ITextSource
+        {
+            public List<string> Resolved { get; } = new List<string>();
+
+            public bool Contains(string key)
+            {
+                return true;
+            }
+
+            public string Get(string key)
+            {
+                return key.ToUpperInvariant();
+            }
+
+            public string Format(string key, params object[] args)
+            {
+                return Get(key) + "(" + string.Join(",", args) + ")";
+            }
+
+            public string Resolve(LocalizedText text)
+            {
+                Resolved.Add(text.Key);
+                return Get(text.Key);
+            }
         }
     }
 }

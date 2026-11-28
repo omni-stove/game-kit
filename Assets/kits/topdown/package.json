@@ -6,6 +6,6 @@
   "unity": "6000.6",
   "documentationUrl": "https://github.com/omni-stove/game-kit/blob/main/Assets/kits/topdown/README.md",
   "dependencies": {
-    "com.omnistove.game-kit": "0.1.0"
+    "com.omnistove.game-kit": "0.2.0"
   }
 }

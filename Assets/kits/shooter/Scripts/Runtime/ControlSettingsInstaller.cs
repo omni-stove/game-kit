@@ -25,8 +25,10 @@ namespace Shooter.Runtime
         public static void ApplyPresentation(ControlSettings settings)
         {
             var shooter = settings.Shooter();
-            CameraShake.GlobalMultiplier = settings.CameraShakeIntensity;
-            ViewmodelMotion.GlobalMultiplier = shooter.ViewmodelMotionIntensity;
+
+            // 選んだ強さ (CameraShakeIntensity・ViewmodelMotionIntensity) を書き換えずに掛けるのは、動きを減らすを切ったときに選んだ強さへ戻せるようにするため。
+            CameraShake.GlobalMultiplier = settings.EffectiveCameraShakeIntensity;
+            ViewmodelMotion.GlobalMultiplier = settings.Accessibility.ApplyMotion(shooter.ViewmodelMotionIntensity);
             BloodPresenter.BloodEnabled = shooter.ShowBlood;
         }
 

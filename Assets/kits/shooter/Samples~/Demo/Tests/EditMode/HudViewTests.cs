@@ -1031,7 +1031,7 @@ namespace Shooter.Tests.EditMode
             Assert.Throws<ArgumentNullException>(() => new HudView(CloneLayout(), null));
         }
 
-        private static Func<StringTable> UseGaugeTexts()
+        private static Func<ITextSource> UseGaugeTexts()
         {
             var previous = GameText.Source;
             var table = new StringTable(new Dictionary<string, string>

@@ -142,10 +142,37 @@
                 <ui:Label text="#settings.subtitles" class="settings__caption" />
                 <ui:Button name="settings-subtitles" text="" class="settings__button settings__mode" />
             </ui:VisualElement>
+            <!-- 字幕の大きさと背景の濃さは、字幕を Off にしていても話した内容の字幕 (SubtitleView) に効くので、字幕の On/Off で触れなくしない。 -->
+            <ui:VisualElement class="settings__row">
+                <ui:Label text="#settings.value.subtitleSize" class="settings__caption" />
+                <ui:SliderInt name="settings-subtitle-size" class="settings__slider" />
+                <ui:Label name="settings-subtitle-size-value" text="" class="settings__value" />
+            </ui:VisualElement>
+            <ui:VisualElement class="settings__row">
+                <ui:Label text="#settings.value.subtitleBackground" class="settings__caption" />
+                <ui:SliderInt name="settings-subtitle-background" class="settings__slider" />
+                <ui:Label name="settings-subtitle-background-value" text="" class="settings__value" />
+            </ui:VisualElement>
             <ui:VisualElement class="settings__row">
                 <ui:Label text="#settings.value.uiScale" class="settings__caption" />
                 <ui:SliderInt name="settings-ui-scale" class="settings__slider" />
                 <ui:Label name="settings-ui-scale-value" text="" class="settings__value" />
+            </ui:VisualElement>
+            <!-- UI の拡大は枠ごと、文字の拡大は文字だけを大きくする (DemoTextScale)。 -->
+            <ui:VisualElement class="settings__row">
+                <ui:Label text="#settings.value.textScale" class="settings__caption" />
+                <ui:SliderInt name="settings-text-scale" class="settings__slider" />
+                <ui:Label name="settings-text-scale-value" text="" class="settings__value" />
+            </ui:VisualElement>
+            <ui:VisualElement class="settings__row">
+                <ui:Label text="#settings.reduceMotion" class="settings__caption" />
+                <ui:Button name="settings-reduce-motion" text="" class="settings__button settings__mode" />
+            </ui:VisualElement>
+            <!-- 動きを減らすを切っている間は SettingsView がこのスライダーを触れなくする。画面の揺れと武器の揺れに、選んだ強さとこの倍率を掛ける。 -->
+            <ui:VisualElement class="settings__row">
+                <ui:Label text="#settings.value.reducedMotionScale" class="settings__caption" />
+                <ui:SliderInt name="settings-reduced-motion-scale" class="settings__slider" />
+                <ui:Label name="settings-reduced-motion-scale-value" text="" class="settings__value" />
             </ui:VisualElement>
 
             <ui:Label text="#voice.settings.section" class="settings__section" />
@@ -199,6 +226,8 @@
                 <ui:Button name="settings-mode-keyboard-mouse-aim" text="" class="settings__button settings__mode" />
                 <ui:Button name="settings-mode-gamepad-aim" text="" class="settings__button settings__mode" />
             </ui:VisualElement>
+            <!-- 機器で分けない操作 (傾きなど、Shooter.Core.HoldActionKeys) の押し方。行は SettingsView が操作ごとに足す。 -->
+            <ui:VisualElement name="settings-hold-actions" />
 
             <ui:Label text="#settings.section.bindings" class="settings__section" />
             <!-- Input Actions が無くて割り当てを変えられないときだけ、SettingsView が下の一覧の代わりに出す。 -->

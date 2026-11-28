@@ -23,6 +23,9 @@ namespace Shooter.Tests.EditMode
         {
             _player = new GameObject("Player");
             _lean = _player.AddComponent<LeanController>();
+
+            // 手元の保存 (AppliedControlSettings) に傾きの押し方があっても結果が変わらないよう、初期の設定で動かす。
+            _lean.ControlSettings = ControlSettings.Default;
         }
 
         [TearDown]
@@ -126,6 +129,56 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheLeanModeChosenInTheSettingsWinsOverTheComponentMode()
+        {
+            _lean.ControlSettings = WithLeanMode(HoldMode.Toggle);
+
+            Assert.That(_lean.Mode, Is.EqualTo(HoldMode.Toggle));
+            Assert.That(_lean.DefaultMode, Is.EqualTo(HoldMode.Hold));
+            Assert.That(_lean.Tick(Left, Left), Is.EqualTo(-1));
+            Assert.That(_lean.Tick(None, None), Is.EqualTo(-1), "the toggle from the settings keeps leaning");
+
+            _lean.Mode = HoldMode.Hold;
+
+            Assert.That(_lean.Mode, Is.EqualTo(HoldMode.Toggle), "an installer's mode does not override the player's choice");
+        }
+
+        [Test]
+        public void WithoutAChosenLeanModeTheComponentModeIsUsed()
+        {
+            _lean.DefaultMode = HoldMode.Toggle;
+
+            Assert.That(_lean.Mode, Is.EqualTo(HoldMode.Toggle));
+
+            _lean.ControlSettings = WithLeanMode(HoldMode.Hold);
+
+            Assert.That(_lean.Mode, Is.EqualTo(HoldMode.Hold));
+
+            _lean.ControlSettings = ControlSettings.Default;
+
+            Assert.That(_lean.Mode, Is.EqualTo(HoldMode.Toggle), "clearing the choice goes back to the component mode");
+        }
+
+        [Test]
+        public void ChangingTheSettingsWhileLeaningStandsUp()
+        {
+            _lean.DefaultMode = HoldMode.Toggle;
+            _lean.Tick(Right, Right);
+
+            _lean.ControlSettings = WithLeanMode(HoldMode.Hold);
+
+            Assert.That(_lean.Lean, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void NullSettingsAndAnUnknownDefaultModeAreRejected()
+        {
+            Assert.Throws<ArgumentNullException>(() => _lean.ControlSettings = null);
+            Assert.Throws<ArgumentOutOfRangeException>(() => _lean.DefaultMode = (HoldMode)9);
+            Assert.That(_lean.DefaultMode, Is.EqualTo(HoldMode.Hold));
+        }
+
+        [Test]
         public void InstallerAddsOneControllerWithItsMode()
         {
             var player = new GameObject("Installed");
@@ -137,7 +190,7 @@ namespace Shooter.Tests.EditMode
                 installer.Install(player, GameRules.Default);
 
                 Assert.That(player.GetComponents<LeanController>().Length, Is.EqualTo(1));
-                Assert.That(player.GetComponent<LeanController>().Mode, Is.EqualTo(HoldMode.Toggle));
+                Assert.That(player.GetComponent<LeanController>().DefaultMode, Is.EqualTo(HoldMode.Toggle));
                 Assert.That(installer.Order, Is.EqualTo(LeanActionInstaller.InstallOrder));
             }
             finally
@@ -151,6 +204,11 @@ namespace Shooter.Tests.EditMode
         {
             Assert.That(new LeanActionInstaller().Mode, Is.EqualTo(HoldMode.Hold));
             Assert.Throws<ArgumentOutOfRangeException>(() => new LeanActionInstaller((HoldMode)9));
+        }
+
+        private static ControlSettings WithLeanMode(HoldMode mode)
+        {
+            return ControlSettings.Default.WithAccessibility(AccessibilitySettings.Default.WithHoldMode(HoldActionKeys.Lean, mode));
         }
     }
 }

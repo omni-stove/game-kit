@@ -27,7 +27,7 @@
 `Packages/manifest.json` の `dependencies` に、ゲームのキットより先に足す。`#` の後ろはタグか SHA にする。
 
 ```json
-"com.omnistove.game-kit": "https://github.com/omni-stove/game-kit.git?path=/Assets/kits/core#v0.1.0"
+"com.omnistove.game-kit": "https://github.com/omni-stove/game-kit.git?path=/Assets/kits/core#v0.2.0"
 ```
 
 `GameKit.Runtime` が Input System を使うので、`com.unity.inputsystem` を依存に持つ。

@@ -23,9 +23,11 @@
 1. `Packages/manifest.json` の `dependencies` に、土台の Game Kit (`Assets/kits/core`) と一緒に足す。`#` の後ろは両方とも同じタグか SHA にし、`Packages/packages-lock.json` もコミットする。
 
    ```json
-   "com.omnistove.game-kit": "https://github.com/omni-stove/game-kit.git?path=/Assets/kits/core#v0.1.0",
-   "com.omnistove.game-kit.shooter": "https://github.com/omni-stove/game-kit.git?path=/Assets/kits/shooter#v0.1.0"
+   "com.omnistove.game-kit": "https://github.com/omni-stove/game-kit.git?path=/Assets/kits/core#v0.2.0",
+   "com.omnistove.game-kit.shooter": "https://github.com/omni-stove/game-kit.git?path=/Assets/kits/shooter#v0.2.0"
    ```
+
+   Shooter Kit 0.2.0 は Game Kit 0.2.0 を求める。0.1.0 から上げると、ジャンルに依らない型 (操作設定・文の表・状態異常・アビリティ・キャンペーンの進行・ネットの表など) は `Shooter.*` から Game Kit の `GameKit.Core`・`GameKit.World`・`GameKit.Net`・`GameKit.Runtime` へ移っている。名前は変わらないので、`using` を足して直す。
 
 2. **Edit > Project Settings > Player > Active Input Handling** を `Input System Package (New)` か `Both` にする。
 3. テストも回すなら、manifest に `"testables": ["com.omnistove.game-kit.shooter"]` を足す。
@@ -39,7 +41,7 @@ EOS (`Shooter.NetEos`) は `com.playeveryware.eos` を入れたときだけコ�
 | 武器・ルール・調整値・見た目と音の参照 | 入口のアセット `GameContent` |
 | 画面 (HUD・メニュー・ポーズ) と文言 | 状態は `GameSignals`、出来事は `CombatEvents` から読み、操作の口を `GameUi` に入れる |
 | 乗り物の動き方と操作の当て方 | `IVehicleMotor`・`IVehicleControlScheme` |
-| クラウドセーブの保存先・サインイン | `ICloudSaveBackend`・`IAccountBackend` |
+| クラウドセーブの保存先・サインイン | `ICloudSaveBackend` (GameKit.Runtime)・`IAccountBackend` |
 
 ### データ
 
@@ -62,7 +64,7 @@ private void OnDisable()
 }
 ```
 
-モードの状態は `GameSignals.ModeStatus` の `Detail` に届き、ネット対戦にあるモードもオフラインと同じ型で届く。画面は `Detail` の型を見て何を出すかを決める (Demo は型ごとに書式役を登録して文字にしている)。
+モードの状態は `GameSignals.ModeStatus` (GameKit.Core の `ModeStatus`) の `Detail` に届き、ネット対戦にあるモードもオフラインと同じ型で届く。`ModeSession` は GameKit.Core に、`ExtractionStatus` は `Shooter.Runtime` に、ほかの `Detail` の型は `Shooter.Core` にある。画面は `Detail` の型を見て何を出すかを決める (Demo は型ごとに書式役を登録して文字にしている)。
 
 | モード | `Detail` の型 |
 | --- | --- |
@@ -91,12 +93,20 @@ private void OnDisable()
 
 - どのジャンルでも使う値 (感度・視野角・音量・字幕・色覚・振動・ジャイロなど) は GameKit.Core の `ControlSettings`、シューターの値 (ADS の感度・武器の揺れ・血・エイムアシスト・ジャイロを照準中だけ効かせるか・ダッシュ/しゃがみ/ADS の押し方) は `ShooterControlSettings` が持つ。
   シューターの値は `settings.Shooter()` で読み、`settings.WithShooter(s => s.WithAimAssist(false))` で変える。
+- アクセシビリティの値 (字幕の大きさと背景の濃さ・文字の拡大・動きを減らす・操作ごとの押し方) は GameKit.Core の `AccessibilitySettings` (`settings.Accessibility`) が持ち、`settings.WithAccessibility(...)` で変える。
+  キットは動きを減らすを画面の揺れと武器の揺れに掛け (`ControlSettingsInstaller`)、傾きの押し方を `HoldActionKeys.Lean` のキーで引く (`LeanController`・`NetV2LocalPlayer`。無ければ部品に入れた押し方)。
+  ダッシュ・しゃがみ・ADS の押し方は機器ごとに `ShooterControlSettings` が持つので、`AccessibilitySettings` には入れない。字幕と文字の大きさは画面が掛ける (Demo は `SubtitleView`・`DemoTextScale`)。
 - 保存は GameKit.Runtime の `ControlSettingsStore` (鍵 `Shooter.ControlSettings`、版 16) で、シューターの値は `"game"` の下、アクセシビリティの値 (`ControlSettings.Accessibility`) は `"accessibility"` の下に入る。版 15 までの保存もそのまま読め、アクセシビリティの値は初期値になる。シューターの値まで読み書きするには `ControlSettingsInstaller.CreateStore()` で作る。
+
+#### 文言
+
+- キットのゲームの流れは文を持たず、キーと `LocalizedText` (GameKit.Core) だけを出す。どの言語で何を出すかは画面が決める。
+- GameKit.Core の `StringTable`・`GameLanguage`・`ITextSource` は、使わなくてもよい既定の道具。Demo の画面は `ITextSource` から文を引き、既定では今の言語の `StringTable` を使う。別の訳の仕組みを使うなら、`ITextSource` を実装して渡す。
 
 #### UI の拡大と色覚
 
 - UI の拡大は操作設定の `ControlSettings.UiScale` (1 = 100%) にある。キットは画面を持たないので、ゲームが自分の `PanelSettings.scale` に掛け、`AppliedControlSettings.Changed` で掛け直す (Demo は `DemoPanelSettings`)。
-- 色覚のパレットは `ControlSettings.Palette` で選び、色は `TeamColors.Current` (`TeamPalette`) から引く。味方・敵・中立・強調・目的・危険・競合・解除済みの色があり、
+- 色覚のパレットは `ControlSettings.Palette` で選び、色は `TeamColors.Current` (GameKit.Core の `TeamPalette`) から引く。味方・敵・中立・強調・目的・危険・競合・解除済みの色があり、
   見る側のチームは `GameSignals.PaletteViewer` に届く。色を見分けにくい人向けのパレットでは `UsesMarks` が立つので、`MarkOf` の印も添えて色だけに頼らない。
   キットが描く物 (爆弾・設置場所・縮むエリアの境界) はすでにパレットを通している。
 
@@ -117,7 +127,7 @@ private void OnDisable()
 #### 購入経済
 
 - Search and Destroy のラウンドに人ごとの財布を付ける。額は `economy.json` の財布の欄に、買える品と値段は同じファイルの `items` に入れる (Horde のチームで分け合う通貨とは別物)。
-- 画面は `GameSignals.Wallet` (`WalletStatus`: 所持金・上限・買える時間か) を出し、`GameSignals.BuySender` (`IBuySender.Buy`) で買い、
+- 画面は `GameSignals.Wallet` (GameKit.Core の `WalletStatus`: 所持金・上限・買える時間か) を出し、`GameSignals.BuySender` (`IBuySender.Buy`) で買い、
   答えは `CombatEvents.PurchaseAnswered` で受ける (断った理由も入る)。オフラインでもネット対戦でも同じ口で、ネット対戦では額をルールの JSON の `match.economy` から読む。
 
 #### ミューテーターとプレイリスト

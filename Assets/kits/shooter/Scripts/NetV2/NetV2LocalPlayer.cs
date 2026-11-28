@@ -78,6 +78,7 @@ namespace Shooter.NetV2
         private SprintInput _sprintInput;
         private CrouchInput _crouchInput;
         private LeanInput _leanInput = new LeanInput();
+        private HoldMode _leanDefaultMode = HoldMode.Hold;
         private MotorSpec _motor;
         private ControlSettings _controlSettings = ControlSettings.Default;
         private bool _listeningToSettings;
@@ -107,12 +108,23 @@ namespace Shooter.NetV2
 
         public Camera Camera => _camera;
 
-        // オフラインの LeanController と同じく、押している間だけ傾けるか押すたびに切り替えるかを選べる。
+        // オフラインの LeanController と同じく、操作設定 (アクセシビリティの押し方) に傾きの押し方があればそれを使い、無ければここで入れた押し方にする。
         public HoldMode LeanMode
         {
             get => _leanInput.Mode;
-            set => _leanInput.Mode = value;
+            set
+            {
+                if (value != HoldMode.Hold && value != HoldMode.Toggle)
+                {
+                    throw new ArgumentOutOfRangeException(nameof(value), value, "unknown hold mode");
+                }
+
+                _leanDefaultMode = value;
+                ApplyLeanMode();
+            }
         }
+
+        public HoldMode LeanDefaultMode => _leanDefaultMode;
 
         public FirstPersonLook Look => _look;
 
@@ -360,6 +372,7 @@ namespace Shooter.NetV2
             _controlSettings = AppliedControlSettings.Current;
             AppliedControlSettings.Changed += HandleSettingsChanged;
             _listeningToSettings = true;
+            ApplyLeanMode();
             var actions = InputSystem.actions;
             if (actions == null)
             {
@@ -454,6 +467,12 @@ namespace Shooter.NetV2
         private void HandleSettingsChanged(ControlSettings settings)
         {
             _controlSettings = settings;
+            ApplyLeanMode();
+        }
+
+        private void ApplyLeanMode()
+        {
+            _leanInput.Mode = HoldActionKeys.ModeOf(_controlSettings, HoldActionKeys.Lean, _leanDefaultMode);
         }
 
         // 必須でない操作は、入力アクションの資産に無いのが正しい版 (弾薬の切り替えを足す前) もあるので警告しない。

@@ -33,7 +33,7 @@ namespace Shooter.Runtime
         public void Install(GameObject player, GameRules rules)
         {
             var controller = PlayerActions.GetOrAdd<LeanController>(player);
-            controller.Mode = Mode;
+            controller.DefaultMode = Mode;
         }
 
         // 組み込みの並びに足さず自分で登録するのは、IPlayerActionInstaller の決まりどおり既存のファイルを変えずに足すため。

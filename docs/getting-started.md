@@ -11,9 +11,11 @@
 1. `Packages/manifest.json` の `dependencies` に足し、`Packages/packages-lock.json` もコミットする。
 
    ```json
-   "com.omnistove.game-kit": "https://github.com/omni-stove/game-kit.git?path=/Assets/kits/core#v0.1.0",
-   "com.omnistove.game-kit.shooter": "https://github.com/omni-stove/game-kit.git?path=/Assets/kits/shooter#v0.1.0"
+   "com.omnistove.game-kit": "https://github.com/omni-stove/game-kit.git?path=/Assets/kits/core#v0.2.0",
+   "com.omnistove.game-kit.shooter": "https://github.com/omni-stove/game-kit.git?path=/Assets/kits/shooter#v0.2.0"
    ```
+
+   2 つのタグは同じ版にする (Shooter Kit 0.2.0 は Game Kit 0.2.0 を求める)。ジャンルに依らない型は Game Kit の名前空間 (`GameKit.Core`・`GameKit.World`・`GameKit.Navigation`・`GameKit.Net`・`GameKit.Runtime`) にあり、`Shooter.*` には無い。
 
 2. **Edit > Project Settings > Player > Active Input Handling** を `Input System Package (New)` か `Both` にする。
 3. **Window > Package Manager** で Shooter Kit の **Samples** から **Demo Game** を **Import** する。
@@ -120,7 +122,10 @@ Editor のスクリプトが作るアセットとシーンの置き場 (出力�
 - 見た目と音は `GameContent` の「見た目・音」の欄のカタログ (各 `*Catalog`) に入れる。武器のものは武器の `id` ごとに引く。空ならキットがコードで仮の形を作るか、出さない。
 - プレイヤーと敵の体は `GameContent` の **Character Rig** (根に Animator)。
 - 画面 (HUD・メニュー) はキットに無い。Demo の `Shooter.Runtime.UI` を写して直すか、`GameSignals` と `CombatEvents` を読む自分の画面を作る ([Assets/kits/shooter/README.md](../Assets/kits/shooter/README.md) の「画面」)。
-- 文言は `<Demo>/Resources/Localization/<言語>/*.json` に、どの言語にも同じキーで書く。
+- 文言は `<Demo>/Resources/Localization/<言語>/*.json` に、どの言語にも同じキーで書く。表の型 (`StringTable`・`LocalizedText`・`GameLanguage`・`ITextSource`) は `GameKit.Core` にある。
+  Demo の `GameText` は `ITextSource` から引き、既定では今の言語の `StringTable` を使う。別の訳の仕組みを使うなら、`ITextSource` を実装して `GameText.Use` に渡す。
+- 操作設定とアクセシビリティの設定 (`ControlSettings`・`AccessibilitySettings`) は `GameKit.Core`、保存と適用 (`ControlSettingsStore`・`AppliedControlSettings`) は `GameKit.Runtime` にある。
+  字幕の大きさと背景・文字の拡大は画面が掛ける (Demo は `SubtitleView`・`DemoTextScale`)。動きを減らすと傾きの押し方 (`HoldActionKeys.Lean`) はキットが掛ける。
 
 ## 7. オフラインで動かす
 
@@ -167,7 +172,7 @@ Editor のスクリプトが作るアセットとシーンの置き場 (出力�
 | メニューから移るシーン | `MenuSceneSettings` | `GameContent` の **Menu Scenes** |
 | 見た目と音 | `PresentationCatalog`・`ViewmodelCatalog`・`WeaponExtrasCatalog`・`AttachmentModelCatalog`・`HitFeedbackCatalog`・`DamageFeedbackCatalog`・`SurfaceImpactCatalog`・`FootstepSurfaceCatalog`・`RagdollCatalog`・`SuppressionCatalog`・`CameraShakeSettings`・`DamageNumberCatalog`・`AimBlockCatalog`・`ItemIconCatalog`・`StreakIconCatalog`・`WaterCatalog`・`ReticleCatalog`・`StatusEffectVisualCatalog`・`FlashOverlayCatalog`・`CosmeticVisualCatalog`・`EmoteCatalog`・`VisionVisualCatalog`・`MusicCatalog` | `GameContent` の「見た目・音」の欄 |
 | 体 | 根に Animator の Prefab | `GameContent` の **Character Rig** |
-| 文言 | `Resources/Localization/<言語>/*.json` | 画面 (Demo では `GameText`・`LocalizedTexts`) |
+| 文言 | `Resources/Localization/<言語>/*.json` | 画面 (Demo では `GameText`・`LocalizedTexts`。引き先は `GameKit.Core` の `ITextSource`) |
 | 戦闘の調整値 | `grenade.json`・`melee.json`・`knockback.json`・`stagger.json`・`suppression.json`・`aim-assist.json`・`streaks.json`・`assist.json` | `GameContent` の同じ名前の欄 |
 | 持ち物・移動の調整値 | `inventory.json`・`traversal.json`・`stealth.json`・`squad.json`・`ping.json`・`key-sharing.json`・`gamepad-layouts.json`・`rumble.json` | 同上 |
 | Bot | `bots.json` | 同上 |

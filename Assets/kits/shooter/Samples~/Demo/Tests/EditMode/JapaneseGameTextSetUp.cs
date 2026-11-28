@@ -15,7 +15,7 @@ namespace Shooter.Core.Tests
     {
         public const string StringsFolder = "Assets/kits/shooter/Samples~/Demo/Localization/Resources/Strings";
 
-        private Func<StringTable> _previous;
+        private Func<ITextSource> _previous;
         private Func<GameLanguageList> _previousLanguages;
 
         [OneTimeSetUp]

@@ -98,6 +98,12 @@ namespace Shooter.Runtime
 
         public const string QualityTextKeyPrefix = "settings.graphics.quality.";
 
+        public const string ReduceMotionButtonName = "settings-reduce-motion";
+
+        public const string HoldActionsName = "settings-hold-actions";
+
+        public const string HoldActionTextKeyPrefix = "settings.action.";
+
         public static string OnText => Localizer.Get("settings.on");
 
         public static string OffText => Localizer.Get("settings.off");
@@ -127,6 +133,11 @@ namespace Shooter.Runtime
         private readonly Dictionary<ShooterControlValue, SliderInt> _shooterSliders = new Dictionary<ShooterControlValue, SliderInt>();
         private readonly Dictionary<ShooterControlValue, Label> _shooterValueLabels = new Dictionary<ShooterControlValue, Label>();
         private readonly Dictionary<string, Button> _modeButtons = new Dictionary<string, Button>(StringComparer.Ordinal);
+        private readonly Dictionary<AccessibilityValue, SliderInt> _accessibilitySliders = new Dictionary<AccessibilityValue, SliderInt>();
+        private readonly Dictionary<AccessibilityValue, Label> _accessibilityValueLabels = new Dictionary<AccessibilityValue, Label>();
+        private readonly Dictionary<string, Button> _holdActionButtons = new Dictionary<string, Button>(StringComparer.Ordinal);
+        private readonly IReadOnlyList<string> _holdActions;
+        private Button _reduceMotionButton;
         private readonly Dictionary<RebindSlot, Button> _rebindButtons = new Dictionary<RebindSlot, Button>();
         private VisualTreeAsset _layout;
         private VisualElement _root;
@@ -203,8 +214,23 @@ namespace Shooter.Runtime
             IReadOnlyList<ScreenResolution> resolutions = null,
             IReadOnlyList<string> qualityLevelNames = null,
             IReadOnlyList<int> frameRateChoices = null,
-            GamepadLayoutSpec gamepadLayouts = null)
+            GamepadLayoutSpec gamepadLayouts = null,
+            IReadOnlyList<string> holdActions = null)
         {
+            var actionsOffered = new List<string>();
+            foreach (var action in holdActions ?? HoldActionKeys.All)
+            {
+                if (!AccessibilitySettings.IsValidAction(action)
+                    || actionsOffered.Exists(known => HoldActionButtonName(known) == HoldActionButtonName(action)))
+                {
+                    throw new ArgumentException($"'{action}' is not an action whose hold mode can be offered", nameof(holdActions));
+                }
+
+                actionsOffered.Add(action);
+            }
+
+            _holdActions = actionsOffered.AsReadOnly();
+
             List<string> offered = null;
             if (regions != null)
             {
@@ -272,6 +298,8 @@ namespace Shooter.Runtime
 
         public IReadOnlyList<GameLanguage> Languages => _languages;
 
+        public IReadOnlyList<string> HoldActions => _holdActions;
+
         // Refresh はスライダーを動かすたびに走るので、Resources の一覧は最初に要るときに 1 度だけ読む。
         public IReadOnlyList<string> Regions => _regions ??= _regionsGiven ?? QuickMatchRegionList.Load();
 
@@ -333,6 +361,38 @@ namespace Shooter.Runtime
         public static string ModeButtonName(InputDeviceKind device, HoldAction action)
         {
             return "settings-mode-" + Slug(device) + "-" + Slug(action);
+        }
+
+        public static string SliderName(AccessibilityValue value)
+        {
+            return "settings-" + Slug(value);
+        }
+
+        public static string ValueLabelName(AccessibilityValue value)
+        {
+            return SliderName(value) + "-value";
+        }
+
+        // 操作のキーはゲームのデータが決める文字列なので、name に使えない文字が来ても要素を探せるよう、英数字と '-' 以外は '-' にする。
+        public static string HoldActionButtonName(string action)
+        {
+            if (action == null)
+            {
+                throw new ArgumentNullException(nameof(action));
+            }
+
+            var slug = new System.Text.StringBuilder(action.Length);
+            foreach (var c in action)
+            {
+                slug.Append(c < 128 && char.IsLetterOrDigit(c) ? char.ToLowerInvariant(c) : '-');
+            }
+
+            return "settings-hold-" + slug;
+        }
+
+        public static string FormatValue(AccessibilityValue value, int amount)
+        {
+            return amount.ToString(CultureInfo.InvariantCulture) + "%";
         }
 
         public static string FormatValue(ControlValue value, int amount)
@@ -700,6 +760,10 @@ namespace Shooter.Runtime
             _shooterSliders.Clear();
             _shooterValueLabels.Clear();
             _modeButtons.Clear();
+            _accessibilitySliders.Clear();
+            _accessibilityValueLabels.Clear();
+            _holdActionButtons.Clear();
+            _reduceMotionButton = null;
             _rebindButtons.Clear();
             _rebindNoticeRow = null;
             _rebindNotice = null;
@@ -856,6 +920,42 @@ namespace Shooter.Runtime
         {
             EnsureOpen();
             Edit(_editing.WithShooter(s => s.With(device, action, mode)));
+        }
+
+        public void SetValue(AccessibilityValue value, int amount)
+        {
+            EnsureOpen();
+            Edit(_editing.WithAccessibility(_editing.Accessibility.With(value, amount)));
+        }
+
+        public void SetReduceMotion(bool reduce)
+        {
+            EnsureOpen();
+            Edit(_editing.WithAccessibility(_editing.Accessibility.WithReduceMotion(reduce)));
+        }
+
+        // 画面に出していない操作の押し方は、この画面から変えさせない。
+        public void SetHoldMode(string action, HoldMode mode)
+        {
+            EnsureOpen();
+            if (action == null)
+            {
+                throw new ArgumentNullException(nameof(action));
+            }
+
+            if (!ContainsOrdinal(_holdActions, action))
+            {
+                throw new ArgumentException($"'{action}' is not an action offered by the settings view", nameof(action));
+            }
+
+            Edit(_editing.WithAccessibility(_editing.Accessibility.WithHoldMode(action, mode)));
+        }
+
+        // 保存に押し方の無い操作は、部品が既定 (LeanActionInstaller など) の Hold で動くので、その押し方を出す。
+        public HoldMode HoldModeOf(string action)
+        {
+            EnsureOpen();
+            return _editing.Accessibility.HoldModeOf(action, AccessibilitySettings.DefaultHoldMode);
         }
 
         public void SetPalette(ColorPalette palette)
@@ -1349,6 +1449,18 @@ namespace Shooter.Runtime
             _friendlySample = Require<Label>(root, PaletteFriendlySampleName);
             _enemySample = Require<Label>(root, PaletteEnemySampleName);
             _subtitlesButton = BindButton(root, SubtitlesButtonName, () => SetShowSubtitles(!_editing.ShowSubtitles));
+            foreach (var value in AccessibilitySettings.Values)
+            {
+                BindSlider(root, value);
+            }
+
+            _reduceMotionButton = BindButton(root, ReduceMotionButtonName, () => SetReduceMotion(!_editing.Accessibility.ReduceMotion));
+            var holdActionsList = Require<VisualElement>(root, HoldActionsName);
+            foreach (var action in _holdActions)
+            {
+                holdActionsList.Add(BuildHoldActionRow(action));
+            }
+
             _regionButton = BindButton(
                 root, RegionButtonName, () => SetQuickMatchRegion(NextRegion(_editing.QuickMatchRegion, Regions)));
             _telemetryButton = BindButton(root, TelemetryButtonName, () => SetTelemetryConsent(!_editing.TelemetryConsent));
@@ -1437,6 +1549,22 @@ namespace Shooter.Runtime
             return row;
         }
 
+        // 機器ごとに分けない押し方なので、行に 1 つだけボタンを置く。見出しは操作のキーから文字列表を引き、ゲームが操作を足しても表に足せば出せるようにする。
+        private VisualElement BuildHoldActionRow(string action)
+        {
+            var row = NewRow();
+            row.Add(NewLabel(Localizer.Get(HoldActionTextKeyPrefix + action), "settings__caption"));
+            var button = NewButton(HoldActionButtonName(action), string.Empty, () =>
+            {
+                var current = HoldModeOf(action);
+                SetHoldMode(action, current == HoldMode.Hold ? HoldMode.Toggle : HoldMode.Hold);
+            });
+            button.AddToClassList("settings__mode");
+            row.Add(button);
+            _holdActionButtons[action] = button;
+            return row;
+        }
+
         private void ScrollToFocused(FocusInEvent evt)
         {
             // ScrollTo は中身の外 (スクロールバーなど) を渡すと投げる。
@@ -1469,6 +1597,16 @@ namespace Shooter.Runtime
             slider.RegisterValueChangedCallback(evt => SetValue(value, range.Clamp(evt.newValue)));
             _sliders[value] = slider;
             _valueLabels[value] = Require<Label>(root, ValueLabelName(value));
+        }
+
+        private void BindSlider(VisualElement root, AccessibilityValue value)
+        {
+            var range = AccessibilitySettings.RangeOf(value);
+            var slider = Require<SliderInt>(root, SliderName(value));
+            SetRange(slider, range.Min, range.Max);
+            slider.RegisterValueChangedCallback(evt => SetValue(value, range.Clamp(evt.newValue)));
+            _accessibilitySliders[value] = slider;
+            _accessibilityValueLabels[value] = Require<Label>(root, ValueLabelName(value));
         }
 
         private void BindSlider(VisualElement root, ShooterControlValue value)
@@ -1684,6 +1822,8 @@ namespace Shooter.Runtime
                 _subtitlesButton.text = FormatOnOff(_editing.ShowSubtitles);
             }
 
+            RefreshAccessibility();
+
             if (_bloodButton != null)
             {
                 _bloodButton.text = FormatOnOff(shooter.ShowBlood);
@@ -1735,6 +1875,46 @@ namespace Shooter.Runtime
             }
 
             RefreshBindings();
+        }
+
+        private void RefreshAccessibility()
+        {
+            var accessibility = _editing.Accessibility;
+            foreach (var pair in _accessibilitySliders)
+            {
+                var amount = accessibility.Get(pair.Key);
+                pair.Value.SetValueWithoutNotify(amount);
+                _accessibilityValueLabels[pair.Key].text = FormatValue(pair.Key, amount);
+            }
+
+            if (_reduceMotionButton != null)
+            {
+                _reduceMotionButton.text = FormatOnOff(accessibility.ReduceMotion);
+            }
+
+            // 動きを減らすを切っている間は倍率が効かないので、動かしても何も変わらないスライダーを触らせない。
+            if (_accessibilitySliders.TryGetValue(AccessibilityValue.ReducedMotionScale, out var reducedMotionScale))
+            {
+                reducedMotionScale.SetEnabled(accessibility.ReduceMotion);
+            }
+
+            foreach (var pair in _holdActionButtons)
+            {
+                pair.Value.text = FormatMode(accessibility.HoldModeOf(pair.Key, AccessibilitySettings.DefaultHoldMode));
+            }
+        }
+
+        private static bool ContainsOrdinal(IReadOnlyList<string> items, string item)
+        {
+            foreach (var candidate in items)
+            {
+                if (string.Equals(candidate, item, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private void RefreshBindings()
@@ -1923,6 +2103,23 @@ namespace Shooter.Runtime
                     return "music-volume";
                 default:
                     throw new ArgumentOutOfRangeException(nameof(value), value, "unknown control value");
+            }
+        }
+
+        private static string Slug(AccessibilityValue value)
+        {
+            switch (value)
+            {
+                case AccessibilityValue.SubtitleSize:
+                    return "subtitle-size";
+                case AccessibilityValue.SubtitleBackgroundOpacity:
+                    return "subtitle-background";
+                case AccessibilityValue.TextScale:
+                    return "text-scale";
+                case AccessibilityValue.ReducedMotionScale:
+                    return "reduced-motion-scale";
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(value), value, "unknown accessibility value");
             }
         }
 

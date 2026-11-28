@@ -331,6 +331,7 @@ namespace Shooter.Runtime
             documentObject.SetActive(true);
 
             Bind(_document.rootVisualElement);
+            DemoTextScale.Follow(_document.rootVisualElement);
             InstallSettingsView(new SettingsView());
             ShowReturnReason(MenuNavigator.TakeReturnReason());
             FocusAt(0);
