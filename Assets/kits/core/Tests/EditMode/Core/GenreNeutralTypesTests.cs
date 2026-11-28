@@ -1,219 +1,28 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 
 namespace GameKit.Core.Tests
 {
-    public sealed class GenreNeutralTypesTests
+    public sealed partial class GenreNeutralTypesTests
     {
-        private static readonly Type[] _movedFromShooter =
+        [TestCaseSource(nameof(MovedFromShooterCases))]
+        public void GenreNeutralTypeLivesInTheGameKitCore(Type type)
         {
-            typeof(Team),
-            typeof(TeamRelation),
-            typeof(TeamAssigner),
-            typeof(TeamBalancer),
-            typeof(TeamBalanceMember),
-            typeof(TeamMove),
-            typeof(Participant),
-            typeof(ParticipantTable),
-            typeof(IParticipants),
-            typeof(Side),
-            typeof(SideScore),
-            typeof(SpawnPoint),
-            typeof(SpawnSelector),
-            typeof(IGameMode),
-            typeof(GameModeState),
-            typeof(Match),
-            typeof(MatchOutcome),
-            typeof(MatchResult),
-            typeof(ModeSession),
-            typeof(ModeOutcome),
-            typeof(ModeStatus),
-            typeof(RoundSession),
-            typeof(RoundPhase),
-            typeof(RoundEndReason),
-            typeof(IWinCondition),
-            typeof(IScoreRule),
-            typeof(ITeamLayout),
-            typeof(IRespawnPolicy),
-            typeof(ScoreLimitWin),
-            typeof(RespawnAnchor),
-            typeof(RespawnAnchorOrder),
-            typeof(RespawnCountdown),
-            typeof(TeamPalette),
-            typeof(TeamPaletteJson),
-            typeof(ColorPalette),
-            typeof(PaletteColor),
-            typeof(ScoreboardEntry),
-            typeof(ScoreboardRows),
-            typeof(ScoreboardSection),
-            typeof(ScoreboardName),
-            typeof(ScoreboardNameKind),
-            typeof(ScoreboardConnection),
-            typeof(MapVote),
-            typeof(MapVoteCandidate),
-            typeof(MapVoteCast),
-            typeof(MapVoteDecision),
-            typeof(MapVoteDecisionReason),
-            typeof(MapVoteStatus),
-            typeof(MapVoteLog),
-            typeof(RejoinKey),
-            typeof(RetrySchedule),
-            typeof(ReportReason),
-            typeof(BlockList),
-            typeof(TextChat),
-            typeof(VoiceSettings),
-            typeof(VoiceStatus),
-            typeof(ServerDrainState),
-            typeof(ServerDrainStop),
-            typeof(ServerLogFormat),
-            typeof(JoinCode),
-            typeof(JoinCodeOutcome),
-            typeof(ConnectionExtras),
-            typeof(LobbyAttribute),
-            typeof(LobbyCommand),
-            typeof(TickClock),
-            typeof(PredictionBuffer<,>),
-            typeof(ReconcileOutcome),
-            typeof(ReconcileResult),
-            typeof(DisconnectKind),
-            typeof(SkillRating),
-            typeof(SkillSpec),
-            typeof(SkillSave),
-            typeof(SkillJson),
-            typeof(SkillLog),
-            typeof(HoldMode),
-            typeof(HoldToggleState),
-            typeof(GamepadLayout),
-            typeof(GamepadLayoutBinding),
-            typeof(GamepadLayoutJson),
-            typeof(GamepadLayoutLog),
-            typeof(GamepadLayoutSpec),
-            typeof(GamepadSwap),
-            typeof(GamepadSwapPair),
-            typeof(DirectionalKeys),
-            typeof(LootSpec),
-            typeof(LootJson),
-            typeof(LootLog),
-            typeof(LootRoll),
-            typeof(StashSpec),
-            typeof(StashJson),
-            typeof(StashLog),
-            typeof(StashSave),
-            typeof(ItemCount),
-            typeof(PingAim),
-            typeof(PingCandidate),
-            typeof(PingHit),
-            typeof(PingKind),
-            typeof(PingSpec),
-            typeof(PingScreen),
-            typeof(PingScreenEdge),
-            typeof(PingScreenPlacement),
-            typeof(PingRefusal),
-            typeof(PingRemoval),
-            typeof(PingTrackResult),
-            typeof(Ping),
-            typeof(MinimapContact),
-            typeof(MinimapContactKind),
-            typeof(MinimapJson),
-            typeof(MinimapLog),
-            typeof(MinimapProjection),
-            typeof(MinimapSpec),
-            typeof(MinimapStatus),
-            typeof(NameplateContact),
-            typeof(NameplateJson),
-            typeof(NameplateLog),
-            typeof(NameplateRule),
-            typeof(NameplateSpec),
-            typeof(HudFormat),
-            typeof(PauseState),
-            typeof(PauseTimeMode),
-            typeof(PhotoModeSpec),
-            typeof(ClientPlatform),
-            typeof(ClientBuildOptions),
-            typeof(Health),
-            typeof(InteractHint),
-            typeof(Stamina),
-            typeof(StaminaJson),
-            typeof(StaminaLog),
-            typeof(StaminaMeter),
-            typeof(StaminaSpec),
-            typeof(StaminaStatus),
-            typeof(Emote),
-            typeof(EmoteJson),
-            typeof(EmoteLog),
-            typeof(EmoteRefusal),
-            typeof(EmoteSpec),
-            typeof(EmoteStopReason),
-            typeof(BarkPacing),
-            typeof(BarkSelector),
-            typeof(BarkVerdict),
-            typeof(PartyLobby),
-            typeof(PartyMember),
-            typeof(PartyStage),
-            typeof(PartyState),
-            typeof(PartyStatus),
-            typeof(AchievementDefinition),
-            typeof(AchievementJson),
-            typeof(AchievementLog),
-            typeof(AchievementProgress),
-            typeof(AchievementSpec),
-            typeof(AchievementTracker),
-            typeof(PlayerProfile),
-            typeof(ProgressionAward),
-            typeof(ProgressionJson),
-            typeof(ProgressionLedger),
-            typeof(ProgressionLog),
-            typeof(ProgressionSpec),
-            typeof(ProgressionUnlock),
-            typeof(SpectateCandidate),
-            typeof(SpectateReason),
-            typeof(SpectateStatus),
-            typeof(BuyItem),
-            typeof(BuyCatalog),
-            typeof(Economy),
-            typeof(EconomyRules),
-            typeof(EconomySpec),
-            typeof(PurchaseVerdict),
-            typeof(WalletStatus),
-            typeof(PickupRespawn),
-            typeof(PickupSideRule),
-            typeof(PickupEligibility),
-            typeof(ItemSpec),
-            typeof(ItemCatalog),
-            typeof(Inventory),
-            typeof(InventoryRule),
-            typeof(InventoryEntry),
-            typeof(InventoryMoveResult),
-            typeof(SpectateTargets),
-            typeof(FlatJsonObject),
-            typeof(HttpTelemetrySink),
-            typeof(ITelemetrySink),
-            typeof(JsonLinesTelemetrySink),
-            typeof(PacketReadResult),
-            typeof(PacketReassembler),
-            typeof(PacketSplitter),
-            typeof(ServerEventLog),
-            typeof(TelemetryJson),
-            typeof(TelemetryLog),
-            typeof(TelemetryMatchSummary),
-            typeof(TelemetryOrigin),
-            typeof(TelemetryRecorder),
-            typeof(TelemetrySink),
-            typeof(TelemetrySinks),
-            typeof(TelemetrySpec),
-        };
+            Assert.That(type.Assembly.GetName().Name, Is.EqualTo("GameKit.Core"), type.Name);
+            Assert.That(type.Namespace, Is.EqualTo("GameKit.Core"), type.Name);
+            Assert.That(type.IsPublic, Is.True, type.Name);
+        }
 
         [Test]
-        public void GenreNeutralTypesLiveInTheGameKitCore()
+        public void AreaFilesListEachMovedTypeOnce()
         {
-            Assert.That(_movedFromShooter, Has.Length.EqualTo(194));
-            foreach (var type in _movedFromShooter)
-            {
-                Assert.That(type.Assembly.GetName().Name, Is.EqualTo("GameKit.Core"), type.Name);
-                Assert.That(type.Namespace, Is.EqualTo("GameKit.Core"), type.Name);
-                Assert.That(type.IsPublic, Is.True, type.Name);
-            }
+            var types = MovedFromShooter().ToArray();
+
+            Assert.That(types, Is.Not.Empty);
+            Assert.That(types, Is.Unique);
         }
 
         [TestCase(typeof(PingAim), "IsFinite")]
@@ -225,6 +34,22 @@ namespace GameKit.Core.Tests
             var found = type.GetMethod(method, BindingFlags.Public | BindingFlags.Static);
 
             Assert.That(found, Is.Not.Null);
+        }
+
+        private static IEnumerable<TestCaseData> MovedFromShooterCases()
+        {
+            return MovedFromShooter().Select(type => new TestCaseData(type));
+        }
+
+        // 分野ごとの partial のファイルが Type[] の static フィールドを足すだけで済むよう、ここに一覧を書かずリフレクションで集める。
+        // フィールドはリフレクションでしか読まないので、private だと未使用の警告になる。internal にして NonPublic で拾う。
+        private static IEnumerable<Type> MovedFromShooter()
+        {
+            return typeof(GenreNeutralTypesTests)
+                .GetFields(BindingFlags.NonPublic | BindingFlags.Static)
+                .Where(field => field.FieldType == typeof(Type[]))
+                .OrderBy(field => field.Name, StringComparer.Ordinal)
+                .SelectMany(field => (Type[])field.GetValue(null));
         }
     }
 }
