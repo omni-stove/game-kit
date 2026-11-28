@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -5,18 +7,12 @@ using NUnit.Framework;
 
 namespace GameKit.Runtime.Tests
 {
-    public sealed class GameKitRuntimeBoundaryTests
+    public sealed partial class GameKitRuntimeBoundaryTests
     {
         private static readonly Assembly _runtime = typeof(AppliedInputBindings).Assembly;
 
-        [TestCase(typeof(AppliedInputBindings))]
-        [TestCase(typeof(InputBindingOverridesStore))]
-        [TestCase(typeof(HeldInput))]
-        [TestCase(typeof(InputDeviceKinds))]
-        [TestCase(typeof(CloudSaveSync))]
-        [TestCase(typeof(ICloudSaveBackend))]
-        [TestCase(typeof(FileSaveStorage))]
-        public void RuntimeTypeIsPublicInTheGameKitRuntime(System.Type type)
+        [TestCaseSource(nameof(RuntimeTypeCases))]
+        public void RuntimeTypeIsPublicInTheGameKitRuntime(Type type)
         {
             Assert.That(type.Namespace, Is.EqualTo("GameKit.Runtime"));
             Assert.That(type.Assembly, Is.SameAs(_runtime));
@@ -46,6 +42,18 @@ namespace GameKit.Runtime.Tests
             Assert.That(FileSaveStorage.DefaultDirectoryName, Is.EqualTo("saves"));
             Assert.That(FileSaveStorage.FileExtension, Is.EqualTo(".json"));
             Assert.That(FileSaveStorage.LogTag, Is.EqualTo("[Campaign]"));
+        }
+
+        // 分野ごとの partial のファイルが Type[] の static フィールドを足すだけで済むよう、ここに一覧を書かずリフレクションで集める。
+        // フィールドはリフレクションでしか読まないので、private だと未使用の警告になる。internal にして NonPublic で拾う。
+        private static IEnumerable<TestCaseData> RuntimeTypeCases()
+        {
+            return typeof(GameKitRuntimeBoundaryTests)
+                .GetFields(BindingFlags.NonPublic | BindingFlags.Static)
+                .Where(field => field.FieldType == typeof(Type[]))
+                .OrderBy(field => field.Name, StringComparer.Ordinal)
+                .SelectMany(field => (Type[])field.GetValue(null))
+                .Select(type => new TestCaseData(type));
         }
     }
 }
