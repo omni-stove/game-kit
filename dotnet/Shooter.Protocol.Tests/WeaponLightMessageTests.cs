@@ -74,7 +74,7 @@ namespace Shooter.Protocol.Tests
             var client = Assert.Throws<MessageReadException>(() => MatchMessages.CreateClientTable().Read(writer.AsSegment()));
 
             Assert.That(client.Message, Does.Contain("message id " + MessageIds.WeaponLightRequest + " is not accepted here"));
-            Assert.That(MessageTable.IsReserved(MessageIds.WeaponLightRequest), Is.False);
+            Assert.That(MatchMessages.IsReserved(MessageIds.WeaponLightRequest), Is.False);
         }
     }
 }

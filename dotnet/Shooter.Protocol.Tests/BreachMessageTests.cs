@@ -19,8 +19,8 @@ namespace Shooter.Protocol.Tests
             Assert.That(new DoorStateMessage().Id, Is.EqualTo(MessageIds.DoorState));
             Assert.That(BreachRequestMessage.CurrentVersion, Is.EqualTo(1));
             Assert.That(DoorStateMessage.CurrentVersion, Is.EqualTo(1));
-            Assert.That(MessageTable.IsReserved(MessageIds.BreachRequest), Is.False);
-            Assert.That(MessageTable.IsReserved(MessageIds.DoorState), Is.False);
+            Assert.That(MatchMessages.IsReserved(MessageIds.BreachRequest), Is.False);
+            Assert.That(MatchMessages.IsReserved(MessageIds.DoorState), Is.False);
         }
 
         [TestCase(0, BreachMethod.Kick, false)]

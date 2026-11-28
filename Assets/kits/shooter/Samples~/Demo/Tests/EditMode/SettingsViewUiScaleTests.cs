@@ -28,9 +28,9 @@ namespace Shooter.Tests.EditMode
         {
             _appliedBefore = AppliedControlSettings.Current;
             _volumeBefore = AudioListener.volume;
-            AppliedControlSettings.Apply(ControlSettings.Default);
+            AppliedControlSettings.Apply(ShooterControlSettings.DefaultControlSettings);
             var suffix = Guid.NewGuid().ToString("N");
-            _store = new ControlSettingsStore("Shooter.Tests.SettingsViewUiScale." + suffix);
+            _store = ControlSettingsInstaller.CreateStore("Shooter.Tests.SettingsViewUiScale." + suffix);
             _languageStore = new LanguagePreferenceStore(
                 "Shooter.Tests.SettingsViewUiScale.Language." + suffix, _store.Key, Localizer.Language);
             _voiceStore = new VoiceSettingsStore("Shooter.Tests.SettingsViewUiScale.Voice." + suffix);
@@ -64,16 +64,16 @@ namespace Shooter.Tests.EditMode
         public void TheScaleIsTheBaseScaleTimesTheUiScale()
         {
             Assert.That(DemoPanelSettings.BaseScale, Is.EqualTo(1f));
-            Assert.That(DemoPanelSettings.ScaleFor(ControlSettings.Default), Is.EqualTo(1f));
-            Assert.That(DemoPanelSettings.ScaleFor(ControlSettings.Default.WithUiScale(150)), Is.EqualTo(1.5f));
-            Assert.That(DemoPanelSettings.ScaleFor(ControlSettings.Default.WithUiScale(80)), Is.EqualTo(0.8f).Within(1e-6f));
+            Assert.That(DemoPanelSettings.ScaleFor(ShooterControlSettings.DefaultControlSettings), Is.EqualTo(1f));
+            Assert.That(DemoPanelSettings.ScaleFor(ShooterControlSettings.DefaultControlSettings.WithUiScale(150)), Is.EqualTo(1.5f));
+            Assert.That(DemoPanelSettings.ScaleFor(ShooterControlSettings.DefaultControlSettings.WithUiScale(80)), Is.EqualTo(0.8f).Within(1e-6f));
             Assert.Throws<ArgumentNullException>(() => DemoPanelSettings.ScaleFor(null));
         }
 
         [Test]
         public void NewPanelSettingsStartAtTheUiScaleInEffect()
         {
-            AppliedControlSettings.Apply(ControlSettings.Default.WithUiScale(130));
+            AppliedControlSettings.Apply(ShooterControlSettings.DefaultControlSettings.WithUiScale(130));
 
             var settings = Track(DemoPanelSettings.Create("SettingsViewUiScaleTests", LoadTheme()));
 
@@ -142,7 +142,7 @@ namespace Shooter.Tests.EditMode
             var kept = Track(DemoPanelSettings.Create("SettingsViewUiScaleTests.Kept", theme));
             Object.DestroyImmediate(gone);
 
-            AppliedControlSettings.Apply(ControlSettings.Default.WithUiScale(110));
+            AppliedControlSettings.Apply(ShooterControlSettings.DefaultControlSettings.WithUiScale(110));
 
             Assert.That(kept.scale, Is.EqualTo(1.1f).Within(1e-6f));
             LogAssert.NoUnexpectedReceived();
@@ -156,7 +156,7 @@ namespace Shooter.Tests.EditMode
             _view.Close();
 
             // 起動し直したときと同じく、保存から読み直した設定で画面を作る。
-            AppliedControlSettings.Apply(new ControlSettingsStore(_store.Key).Load());
+            AppliedControlSettings.Apply(ControlSettingsInstaller.CreateStore(_store.Key).Load());
             var settings = Track(DemoPanelSettings.Create("SettingsViewUiScaleTests.Restart", LoadTheme()));
 
             Assert.That(settings.scale, Is.EqualTo(1.5f));

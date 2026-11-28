@@ -107,7 +107,7 @@ namespace Shooter.Tests.EditMode
         {
             CreateBody("enemy", 2f, 1);
             _aiming = true;
-            _look.ControlSettings = ControlSettings.Default.WithAimAssist(false);
+            _look.ControlSettings = ControlSettings.Default.WithShooter(s => s.WithAimAssist(false));
 
             _assist.Tick(_step, InputDeviceKind.Gamepad);
 

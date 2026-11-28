@@ -28,10 +28,10 @@ namespace Shooter.Tests.EditMode
         {
             _appliedBefore = AppliedControlSettings.Current;
             _languageBefore = Localizer.Language;
-            AppliedControlSettings.Apply(ControlSettings.Default);
+            AppliedControlSettings.Apply(ShooterControlSettings.DefaultControlSettings);
             Localizer.Apply(GameLanguage.Japanese);
             var suffix = Guid.NewGuid().ToString("N");
-            _store = new ControlSettingsStore("Shooter.Tests.SettingsViewVoice." + suffix);
+            _store = ControlSettingsInstaller.CreateStore("Shooter.Tests.SettingsViewVoice." + suffix);
             _languageStore = new LanguagePreferenceStore("Shooter.Tests.SettingsViewVoice.Language." + suffix, _store.Key, GameLanguage.Japanese);
             _voiceStore = new VoiceSettingsStore("Shooter.Tests.SettingsViewVoice.Voice." + suffix);
             _view = new SettingsView(_store, languageStore: _languageStore, voiceStore: _voiceStore);

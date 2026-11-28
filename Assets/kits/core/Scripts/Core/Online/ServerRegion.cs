@@ -1,6 +1,6 @@
 namespace GameKit.Core
 {
-    // 地域の名前の決まりを設定 (Shooter.Core.ControlSettings) から分けて持つのは、サーバーのロビー (ServerLobby・LobbySelector) が設定の型に縛られないようにするため。
+    // 地域の名前の決まりを設定 (ControlSettings) から分けて持つのは、サーバーのロビー (ServerLobby・LobbySelector) が設定の型に縛られないようにするため。
     public static class ServerRegion
     {
         // 保存した文字列を見て地域を決めていないと分かるよう、空文字や null でなく名前で持つ。

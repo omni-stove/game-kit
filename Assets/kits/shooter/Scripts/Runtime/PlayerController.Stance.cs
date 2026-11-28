@@ -60,7 +60,7 @@ namespace Shooter.Runtime
 
         public bool UpdateCrouch(bool isPressed, bool wasPressedThisFrame, bool jumpPressed, bool sprinting, InputDeviceKind device)
         {
-            var mode = _controlSettings.Get(device, HoldAction.Crouch);
+            var mode = _controlSettings.Shooter().Get(device, HoldAction.Crouch);
             _crouchDevice = device;
             return Crouch.Update(mode, isPressed, wasPressedThisFrame, jumpPressed, sprinting);
         }

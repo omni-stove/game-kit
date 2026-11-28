@@ -1,0 +1,33 @@
+{
+  "playerRadius": 0.4,
+  "playerHeight": 1.8,
+  "moveSpeed": 5,
+  "jumpSpeed": 6,
+  "gravity": 20,
+  "playerMaxHealth": 100,
+  "playerSpawn": [0, 0.05, -6],
+  "slopeLimitDegrees": 45,
+  "stepOffset": 0.3,
+  "skinWidth": 0.08,
+  "attackRange": 2.5,
+  "attackDamage": 25,
+  "attackCooldownSeconds": 0.25,
+  "killHeight": -10,
+  "fallDamage": 40,
+  "floorHalfExtents": [10, 0.5, 10],
+  "targetMaxHealth": 50,
+  "targetHalfExtents": [0.5, 0.75, 0.5],
+  "targetPositions": [
+    [-4, 0, 3],
+    [0, 0, 6],
+    [4, 0, 3],
+    [-7, 0, -3],
+    [7, 0, -3]
+  ],
+  "timeLimitSeconds": 120,
+  "targetsToWin": 3,
+  "trophyItemId": "6c1d2e3f-4a5b-4c6d-8e7f-90a1b2c3d4e5",
+  "trophyNameKey": "minimal.item.trophy",
+  "trophyMaxStack": 99,
+  "cameraOffset": [0, 7, -9]
+}

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.Net;
 using Shooter.Core;
 using Shooter.Protocol;
 
@@ -13,7 +14,7 @@ namespace Shooter.NetV2
         private readonly int _recordedPlayerId;
         private readonly StanceGeometry _stance;
         private readonly InterpolationClock _clock;
-        private readonly SortedDictionary<int, RemoteTrack> _tracks = new SortedDictionary<int, RemoteTrack>();
+        private readonly SortedDictionary<int, RemoteTrack<RemotePose>> _tracks = new SortedDictionary<int, RemoteTrack<RemotePose>>();
         private readonly HashSet<int> _present = new HashSet<int>();
         private readonly List<int> _gone = new List<int>();
         private readonly List<int> _order = new List<int>();
@@ -60,7 +61,7 @@ namespace Shooter.NetV2
                 _present.Add(row.PlayerId);
                 if (!_tracks.TryGetValue(row.PlayerId, out var track))
                 {
-                    track = new RemoteTrack();
+                    track = RemotePose.CreateTrack();
                     _tracks.Add(row.PlayerId, track);
                 }
 

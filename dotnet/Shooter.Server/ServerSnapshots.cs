@@ -15,7 +15,8 @@ namespace Shooter.Server
         private readonly List<ISnapshotContributor> _contributors;
         private MatchRulesSync _rules;
         private MatchObjective _objective;
-        private readonly Dictionary<ConnectionId, ClientHistory> _clients = new Dictionary<ConnectionId, ClientHistory>();
+        private readonly Dictionary<ConnectionId, SentSnapshotHistory<SnapshotMessage>> _clients =
+            new Dictionary<ConnectionId, SentSnapshotHistory<SnapshotMessage>>();
         private readonly MatchRulesModule _sides;
 
         // 同じまとまりの人は同じ答えを受け取るので、1 tick の間は見えたかを覚えて当たりを引き直さない
@@ -104,7 +105,7 @@ namespace Shooter.Server
 
         public void OnConnected(ConnectionId connection)
         {
-            _clients[connection] = new ClientHistory();
+            _clients[connection] = new SentSnapshotHistory<SnapshotMessage>(HistoryLength);
         }
 
         public void OnDisconnected(ConnectionId connection)
@@ -302,40 +303,6 @@ namespace Shooter.Server
             row.AirJumpsUsed = 0;
             row.JumpGraceLeft = 0f;
             row.ParkourMove = default;
-        }
-
-        private sealed class ClientHistory
-        {
-            private readonly SnapshotMessage[] _sent = new SnapshotMessage[HistoryLength];
-            private int _acked = InputMessage.NoSnapshot;
-
-            public SnapshotMessage Next(int tick)
-            {
-                var slot = tick % HistoryLength;
-                var snapshot = _sent[slot] ??= new SnapshotMessage();
-                snapshot.Clear();
-                return snapshot;
-            }
-
-            // 届いた順が入れ替わっても基準を古い方へ戻さない。送っていない tick を言われたら基準にしない
-            public void Acknowledge(int tick)
-            {
-                if (tick > _acked && tick >= 0 && _sent[tick % HistoryLength]?.Tick == tick)
-                {
-                    _acked = tick;
-                }
-            }
-
-            public SnapshotMessage Baseline(int tick)
-            {
-                if (_acked == InputMessage.NoSnapshot || _acked >= tick || tick - _acked >= HistoryLength)
-                {
-                    return null;
-                }
-
-                var baseline = _sent[_acked % HistoryLength];
-                return baseline != null && baseline.Tick == _acked ? baseline : null;
-            }
         }
     }
 }

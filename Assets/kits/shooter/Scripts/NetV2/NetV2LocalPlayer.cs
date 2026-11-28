@@ -235,10 +235,10 @@ namespace Shooter.NetV2
             var jump = Take(ref _jumpLatched) && !paused;
             var sprintPressed = Take(ref _sprintLatched);
             var sprint = !paused && _sprintInput.Update(
-                _controlSettings.Get(_device, HoldAction.Sprint), NetV2Math.ToNumerics(move), HeldInput.IsHeld(_sprint), sprintPressed);
+                _controlSettings.Shooter().Get(_device, HoldAction.Sprint), NetV2Math.ToNumerics(move), HeldInput.IsHeld(_sprint), sprintPressed);
             var crouchPressed = Take(ref _crouchLatched);
             var crouch = _crouchInput.Update(
-                _controlSettings.Get(_crouchDevice, HoldAction.Crouch),
+                _controlSettings.Shooter().Get(_crouchDevice, HoldAction.Crouch),
                 !paused && _crouch != null && _crouch.IsPressed(),
                 crouchPressed && !paused,
                 jump && grounded,

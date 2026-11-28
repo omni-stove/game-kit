@@ -1,17 +1,13 @@
-using System;
 using System.Globalization;
 using GameKit.Net;
 
 namespace Shooter.Protocol
 {
-    // 落ちてもよい届け方で送れるよう、差分はクライアントが受け取ったと知らせてきた (InputMessage.AckedSnapshotTick)
-    // スナップショットを基準に取る。
+    // 差分はクライアントが受け取ったと知らせてきた (InputMessage.AckedSnapshotTick) スナップショットを基準に取る (DeltaSnapshot)。
     // 壊れた建物の部品のように滅多に変わらず大きい状態は、毎 tick の差分に載せずに StructureStateMessage で送る。
-    public sealed class SnapshotMessage : IMessage
+    public sealed class SnapshotMessage : DeltaSnapshot<SnapshotMessage>, IMessage
     {
         public const byte CurrentVersion = 35;
-
-        public const int NoBaseline = -1;
 
         public const int MaxPlayers = 64;
         public const int MaxGrenades = 64;
@@ -41,14 +37,6 @@ namespace Shooter.Protocol
 
         public byte Version => CurrentVersion;
 
-        public int Tick { get; set; }
-
-        public SnapshotMessage Baseline { get; set; }
-
-        public int BaselineTick { get; private set; } = NoBaseline;
-
-        public bool IsComplete { get; private set; } = true;
-
         // 並びの要素と同じく、その場で書き換えられるよう参照で返す。
         public ref MatchSnapshot Match => ref _match;
 
@@ -70,12 +58,8 @@ namespace Shooter.Protocol
 
         public SnapshotList<DeployableSnapshot> Deployables => _deployables;
 
-        public void Clear()
+        protected override void ClearParts()
         {
-            Tick = 0;
-            Baseline = null;
-            BaselineTick = NoBaseline;
-            IsComplete = true;
             Match = default;
             _matchPresent = MatchFields.All;
             HasOwner = false;
@@ -108,17 +92,8 @@ namespace Shooter.Protocol
             _deployables.Clear();
         }
 
-        public void CopyFrom(SnapshotMessage other)
+        protected override void CopyPartsFrom(SnapshotMessage other)
         {
-            if (other == null)
-            {
-                throw new ArgumentNullException(nameof(other));
-            }
-
-            Tick = other.Tick;
-            Baseline = null;
-            BaselineTick = other.BaselineTick;
-            IsComplete = other.IsComplete;
             Match = other.Match;
             _matchPresent = other._matchPresent;
             HasOwner = other.HasOwner;
@@ -132,34 +107,24 @@ namespace Shooter.Protocol
             _deployables.CopyFrom(other._deployables);
         }
 
-        public bool TryResolve(SnapshotMessage baseline)
+        protected override bool CanFillPartsFrom(SnapshotMessage baseline)
         {
-            if (IsComplete)
-            {
-                return true;
-            }
-
-            if (baseline == null || baseline == this || !baseline.IsComplete || baseline.Tick != BaselineTick)
-            {
-                return false;
-            }
-
             if (HasOwner && _owner.Present != OwnerFields.All && !baseline.HasOwner)
             {
                 return false;
             }
 
-            if (!_players.CanFillFrom(baseline._players)
-                || !_grenades.CanFillFrom(baseline._grenades)
-                || !_controlPoints.CanFillFrom(baseline._controlPoints)
-                || !_projectiles.CanFillFrom(baseline._projectiles)
-                || !_vehicles.CanFillFrom(baseline._vehicles)
-                || !_objectiveItems.CanFillFrom(baseline._objectiveItems)
-                || !_deployables.CanFillFrom(baseline._deployables))
-            {
-                return false;
-            }
+            return _players.CanFillFrom(baseline._players)
+                && _grenades.CanFillFrom(baseline._grenades)
+                && _controlPoints.CanFillFrom(baseline._controlPoints)
+                && _projectiles.CanFillFrom(baseline._projectiles)
+                && _vehicles.CanFillFrom(baseline._vehicles)
+                && _objectiveItems.CanFillFrom(baseline._objectiveItems)
+                && _deployables.CanFillFrom(baseline._deployables);
+        }
 
+        protected override void FillPartsFrom(SnapshotMessage baseline)
+        {
             Match.FillFrom(in baseline.Match, _matchPresent);
             _matchPresent = MatchFields.All;
             if (HasOwner)
@@ -174,27 +139,10 @@ namespace Shooter.Protocol
             _vehicles.FillFrom(baseline._vehicles);
             _objectiveItems.FillFrom(baseline._objectiveItems);
             _deployables.FillFrom(baseline._deployables);
-            IsComplete = true;
-            return true;
         }
 
-        public void Write(MessageWriter writer)
+        protected override void WriteParts(MessageWriter writer, SnapshotMessage baseline)
         {
-            var baseline = Baseline;
-            if (Tick < 0)
-            {
-                throw new InvalidOperationException("snapshot tick must not be negative");
-            }
-
-            if (baseline != null && (baseline == this || baseline.Tick >= Tick))
-            {
-                throw new InvalidOperationException(
-                    "the baseline of snapshot " + Text(Tick) + " must be an older snapshot (got tick " + Text(baseline.Tick) + ")");
-            }
-
-            writer.WriteInt32(Tick);
-            writer.WriteInt32(baseline != null ? baseline.Tick : NoBaseline);
-
             var matchFields = baseline != null ? Match.ChangedFields(in baseline.Match) : MatchFields.All;
             writer.WriteUInt16((ushort)matchFields);
             Match.Write(writer, matchFields);
@@ -216,28 +164,16 @@ namespace Shooter.Protocol
             _deployables.Write(writer, baseline?._deployables);
         }
 
-        public void Read(MessageReader reader)
+        protected override bool ReadParts(MessageReader reader, bool hasBaseline)
         {
-            Baseline = null;
-            Tick = reader.ReadInt32AtLeast(0, "snapshot tick");
-            BaselineTick = reader.ReadInt32AtLeast(NoBaseline, "baseline tick");
-            if (BaselineTick >= Tick)
-            {
-                throw new MessageReadException(
-                    "snapshot " + Text(Tick) + " is a diff against a newer snapshot " + Text(BaselineTick));
-            }
-
-            var hasBaseline = BaselineTick != NoBaseline;
-            IsComplete = false;
-
-            _matchPresent = (MatchFields)ReadParts(reader, (int)MatchFields.All, "match parts");
+            _matchPresent = (MatchFields)ReadFields(reader, (int)MatchFields.All, "match parts");
             ExpectAll(hasBaseline, (int)_matchPresent, (int)MatchFields.All, "match");
             Match.Read(reader, _matchPresent);
 
             HasOwner = reader.ReadBool();
             if (HasOwner)
             {
-                var ownerFields = (OwnerFields)ReadParts(reader, (int)OwnerFields.All, "owner parts");
+                var ownerFields = (OwnerFields)ReadFields(reader, (int)OwnerFields.All, "owner parts");
                 ExpectAll(hasBaseline, (int)ownerFields, (int)OwnerFields.All, "owner");
                 _owner.Read(reader, ownerFields);
             }
@@ -250,7 +186,7 @@ namespace Shooter.Protocol
             _objectiveItems.Read(reader, hasBaseline);
             _deployables.Read(reader, hasBaseline);
 
-            IsComplete = _matchPresent == MatchFields.All
+            return _matchPresent == MatchFields.All
                 && (!HasOwner || _owner.Present == OwnerFields.All)
                 && _players.IsComplete
                 && _grenades.IsComplete
@@ -261,7 +197,7 @@ namespace Shooter.Protocol
                 && _deployables.IsComplete;
         }
 
-        private static int ReadParts(MessageReader reader, int all, string what)
+        private static int ReadFields(MessageReader reader, int all, string what)
         {
             var at = reader.Position;
             var bits = (int)reader.ReadUInt16();

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using GameKit.Net;
 
@@ -5,6 +6,21 @@ namespace Shooter.Protocol
 {
     public static class MatchMessages
     {
+        private static readonly ushort[] _reservedIds =
+        {
+            MessageIds.EmoteRequest,
+            MessageIds.PickupRequest,
+            MessageIds.DroneControl,
+        };
+
+        // 表 (MessageTable) は受けた Id を写して持つので、ここを読み取り専用にすれば作った後の表の予約は変わらない
+        public static IReadOnlyList<ushort> ReservedIds { get; } = Array.AsReadOnly(_reservedIds);
+
+        public static bool IsReserved(ushort id)
+        {
+            return Array.IndexOf(_reservedIds, id) >= 0;
+        }
+
         public static IReadOnlyList<IMessage> CreateClientToServer()
         {
             return new IMessage[]
@@ -91,12 +107,12 @@ namespace Shooter.Protocol
 
         public static MessageTable CreateServerTable()
         {
-            return new MessageTable(CreateClientToServer());
+            return new MessageTable(CreateClientToServer(), _reservedIds);
         }
 
         public static MessageTable CreateClientTable()
         {
-            return new MessageTable(CreateServerToClient());
+            return new MessageTable(CreateServerToClient(), _reservedIds);
         }
     }
 }

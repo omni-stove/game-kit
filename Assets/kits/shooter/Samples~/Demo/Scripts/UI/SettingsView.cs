@@ -124,6 +124,8 @@ namespace Shooter.Runtime
         private readonly LanguagePreferenceStore _languageStore;
         private readonly Dictionary<ControlValue, SliderInt> _sliders = new Dictionary<ControlValue, SliderInt>();
         private readonly Dictionary<ControlValue, Label> _valueLabels = new Dictionary<ControlValue, Label>();
+        private readonly Dictionary<ShooterControlValue, SliderInt> _shooterSliders = new Dictionary<ShooterControlValue, SliderInt>();
+        private readonly Dictionary<ShooterControlValue, Label> _shooterValueLabels = new Dictionary<ShooterControlValue, Label>();
         private readonly Dictionary<string, Button> _modeButtons = new Dictionary<string, Button>(StringComparer.Ordinal);
         private readonly Dictionary<RebindSlot, Button> _rebindButtons = new Dictionary<RebindSlot, Button>();
         private VisualTreeAsset _layout;
@@ -218,7 +220,7 @@ namespace Shooter.Runtime
                 }
             }
 
-            _store = store ?? new ControlSettingsStore();
+            _store = store ?? ControlSettingsInstaller.CreateStore();
             _bindingStore = bindingStore ?? new InputBindingOverridesStore();
             _actionAsset = actions;
             _sink = sink ?? AppliedControlSettings.Sink;
@@ -318,6 +320,16 @@ namespace Shooter.Runtime
             return SliderName(value) + "-value";
         }
 
+        public static string SliderName(ShooterControlValue value)
+        {
+            return "settings-" + Slug(value);
+        }
+
+        public static string ValueLabelName(ShooterControlValue value)
+        {
+            return SliderName(value) + "-value";
+        }
+
         public static string ModeButtonName(InputDeviceKind device, HoldAction action)
         {
             return "settings-mode-" + Slug(device) + "-" + Slug(action);
@@ -334,6 +346,11 @@ namespace Shooter.Runtime
                 default:
                     return amount.ToString(CultureInfo.InvariantCulture) + "%";
             }
+        }
+
+        public static string FormatValue(ShooterControlValue value, int amount)
+        {
+            return amount.ToString(CultureInfo.InvariantCulture) + "%";
         }
 
         public static string FormatGyroSensitivity(int percent)
@@ -680,6 +697,8 @@ namespace Shooter.Runtime
             _scroll = null;
             _sliders.Clear();
             _valueLabels.Clear();
+            _shooterSliders.Clear();
+            _shooterValueLabels.Clear();
             _modeButtons.Clear();
             _rebindButtons.Clear();
             _rebindNoticeRow = null;
@@ -827,10 +846,16 @@ namespace Shooter.Runtime
             Edit(_editing.With(value, amount));
         }
 
+        public void SetValue(ShooterControlValue value, int amount)
+        {
+            EnsureOpen();
+            Edit(_editing.WithShooter(s => s.With(value, amount)));
+        }
+
         public void SetMode(InputDeviceKind device, HoldAction action, HoldMode mode)
         {
             EnsureOpen();
-            Edit(_editing.With(device, action, mode));
+            Edit(_editing.WithShooter(s => s.With(device, action, mode)));
         }
 
         public void SetPalette(ColorPalette palette)
@@ -848,13 +873,13 @@ namespace Shooter.Runtime
         public void SetShowBlood(bool show)
         {
             EnsureOpen();
-            Edit(_editing.WithShowBlood(show));
+            Edit(_editing.WithShooter(s => s.WithShowBlood(show)));
         }
 
         public void SetAimAssist(bool enabled)
         {
             EnsureOpen();
-            Edit(_editing.WithAimAssist(enabled));
+            Edit(_editing.WithShooter(s => s.WithAimAssist(enabled)));
         }
 
         public void SetInvertLookY(bool invert)
@@ -884,7 +909,7 @@ namespace Shooter.Runtime
         public void SetGyroAimOnly(bool aimOnly)
         {
             EnsureOpen();
-            Edit(_editing.WithGyroAimOnly(aimOnly));
+            Edit(_editing.WithShooter(s => s.WithGyroAimOnly(aimOnly)));
         }
 
         public void SetInvertGyroY(bool invert)
@@ -976,7 +1001,7 @@ namespace Shooter.Runtime
             EnsureOpen();
             EditVoice(VoiceSettings.Default);
             EditGraphics(_graphicsStore.Defaults);
-            Edit(ControlSettings.Default);
+            Edit(_store.Defaults);
         }
 
         public bool StartRebind(RebindSlot slot)
@@ -1302,6 +1327,11 @@ namespace Shooter.Runtime
                 BindSlider(root, value);
             }
 
+            foreach (var value in ShooterControlSettings.Values)
+            {
+                BindSlider(root, value);
+            }
+
             foreach (var device in _devices)
             {
                 foreach (var action in _actions)
@@ -1310,11 +1340,11 @@ namespace Shooter.Runtime
                 }
             }
 
-            _aimAssistButton = BindButton(root, AimAssistButtonName, () => SetAimAssist(!_editing.AimAssist));
+            _aimAssistButton = BindButton(root, AimAssistButtonName, () => SetAimAssist(!_editing.Shooter().AimAssist));
             _invertLookYButton = BindButton(root, InvertLookYButtonName, () => SetInvertLookY(!_editing.InvertLookY));
             _rumbleButton = BindButton(root, RumbleButtonName, () => SetRumbleEnabled(!_editing.RumbleEnabled));
             BindGyro(root);
-            _bloodButton = BindButton(root, BloodButtonName, () => SetShowBlood(!_editing.ShowBlood));
+            _bloodButton = BindButton(root, BloodButtonName, () => SetShowBlood(!_editing.Shooter().ShowBlood));
             _paletteButton = BindButton(root, PaletteButtonName, () => SetPalette(NextPalette(_editing.Palette)));
             _friendlySample = Require<Label>(root, PaletteFriendlySampleName);
             _enemySample = Require<Label>(root, PaletteEnemySampleName);
@@ -1441,6 +1471,16 @@ namespace Shooter.Runtime
             _valueLabels[value] = Require<Label>(root, ValueLabelName(value));
         }
 
+        private void BindSlider(VisualElement root, ShooterControlValue value)
+        {
+            var range = ShooterControlSettings.RangeOf(value);
+            var slider = Require<SliderInt>(root, SliderName(value));
+            SetRange(slider, range.Min, range.Max);
+            slider.RegisterValueChangedCallback(evt => SetValue(value, range.Clamp(evt.newValue)));
+            _shooterSliders[value] = slider;
+            _shooterValueLabels[value] = Require<Label>(root, ValueLabelName(value));
+        }
+
         // 下限を先に入れると、既定の上限より大きい下限 (視野角など) が一度上限を越える。
         private static void SetRange(SliderInt slider, int min, int max)
         {
@@ -1453,7 +1493,7 @@ namespace Shooter.Runtime
             var name = ModeButtonName(device, action);
             _modeButtons[name] = BindButton(root, name, () =>
             {
-                var current = _editing.Get(device, action);
+                var current = _editing.Shooter().Get(device, action);
                 SetMode(device, action, current == HoldMode.Hold ? HoldMode.Toggle : HoldMode.Hold);
             });
         }
@@ -1487,7 +1527,7 @@ namespace Shooter.Runtime
             SetRange(_gyroSensitivitySlider, range.Min, range.Max);
             _gyroSensitivitySlider.RegisterValueChangedCallback(evt => SetGyroSensitivity(range.Clamp(evt.newValue)));
             _gyroSensitivityLabel = Require<Label>(root, GyroSensitivityValueName);
-            _gyroAimOnlyButton = BindButton(root, GyroAimOnlyButtonName, () => SetGyroAimOnly(!_editing.GyroAimOnly));
+            _gyroAimOnlyButton = BindButton(root, GyroAimOnlyButtonName, () => SetGyroAimOnly(!_editing.Shooter().GyroAimOnly));
             _invertGyroYButton = BindButton(root, InvertGyroYButtonName, () => SetInvertGyroY(!_editing.InvertGyroY));
             _gyroUnavailable = Require<Label>(root, GyroUnavailableName);
         }
@@ -1507,7 +1547,7 @@ namespace Shooter.Runtime
             _gyroSensitivitySlider.SetValueWithoutNotify(_editing.GyroSensitivityPercent);
             _gyroSensitivitySlider.SetEnabled(adjustable);
             _gyroSensitivityLabel.text = FormatGyroSensitivity(_editing.GyroSensitivityPercent);
-            _gyroAimOnlyButton.text = FormatOnOff(_editing.GyroAimOnly);
+            _gyroAimOnlyButton.text = FormatOnOff(_editing.Shooter().GyroAimOnly);
             _gyroAimOnlyButton.SetEnabled(adjustable);
             _invertGyroYButton.text = FormatOnOff(_editing.InvertGyroY);
             _invertGyroYButton.SetEnabled(adjustable);
@@ -1622,11 +1662,19 @@ namespace Shooter.Runtime
                 _valueLabels[pair.Key].text = FormatValue(pair.Key, amount);
             }
 
+            var shooter = _editing.Shooter();
+            foreach (var pair in _shooterSliders)
+            {
+                var amount = shooter.Get(pair.Key);
+                pair.Value.SetValueWithoutNotify(amount);
+                _shooterValueLabels[pair.Key].text = FormatValue(pair.Key, amount);
+            }
+
             foreach (var device in _devices)
             {
                 foreach (var action in _actions)
                 {
-                    _modeButtons[ModeButtonName(device, action)].text = FormatMode(_editing.Get(device, action));
+                    _modeButtons[ModeButtonName(device, action)].text = FormatMode(shooter.Get(device, action));
                 }
             }
 
@@ -1638,12 +1686,12 @@ namespace Shooter.Runtime
 
             if (_bloodButton != null)
             {
-                _bloodButton.text = FormatOnOff(_editing.ShowBlood);
+                _bloodButton.text = FormatOnOff(shooter.ShowBlood);
             }
 
             if (_aimAssistButton != null)
             {
-                _aimAssistButton.text = FormatOnOff(_editing.AimAssist);
+                _aimAssistButton.text = FormatOnOff(shooter.AimAssist);
             }
 
             if (_invertLookYButton != null)
@@ -1857,8 +1905,6 @@ namespace Shooter.Runtime
                     return "mouse-sensitivity";
                 case ControlValue.GamepadSensitivity:
                     return "gamepad-sensitivity";
-                case ControlValue.AdsSensitivity:
-                    return "ads-sensitivity";
                 case ControlValue.FieldOfView:
                     return "field-of-view";
                 case ControlValue.MasterVolume:
@@ -1867,8 +1913,6 @@ namespace Shooter.Runtime
                     return "effects-volume";
                 case ControlValue.CameraShakeIntensity:
                     return "camera-shake";
-                case ControlValue.ViewmodelMotionIntensity:
-                    return "viewmodel-motion";
                 case ControlValue.StickDeadzone:
                     return "stick-deadzone";
                 case ControlValue.RumbleStrength:
@@ -1879,6 +1923,19 @@ namespace Shooter.Runtime
                     return "music-volume";
                 default:
                     throw new ArgumentOutOfRangeException(nameof(value), value, "unknown control value");
+            }
+        }
+
+        private static string Slug(ShooterControlValue value)
+        {
+            switch (value)
+            {
+                case ShooterControlValue.AdsSensitivity:
+                    return "ads-sensitivity";
+                case ShooterControlValue.ViewmodelMotionIntensity:
+                    return "viewmodel-motion";
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(value), value, "unknown shooter control value");
             }
         }
 

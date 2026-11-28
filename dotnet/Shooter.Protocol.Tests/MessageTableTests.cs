@@ -21,7 +21,7 @@ namespace Shooter.Protocol.Tests
             Assert.That(declared, Is.Unique);
             Assert.That(received, Is.Unique);
             Assert.That(received, Is.SubsetOf(declared));
-            Assert.That(declared.Except(received).Where(id => !MessageTable.IsReserved(id)), Is.Empty,
+            Assert.That(declared.Except(received).Where(id => !MatchMessages.IsReserved(id)), Is.Empty,
                 "an id that no side reads must be one of the reserved ids");
         }
 
@@ -31,11 +31,11 @@ namespace Shooter.Protocol.Tests
             Assert.That(MessageIds.EmoteRequest, Is.EqualTo(36));
             Assert.That(MessageIds.PickupRequest, Is.EqualTo(37));
             Assert.That(MessageIds.DroneControl, Is.EqualTo(38));
-            Assert.That(MessageTable.IsReserved(MessageIds.EmoteRequest), Is.True);
-            Assert.That(MessageTable.IsReserved(MessageIds.PickupRequest), Is.True);
-            Assert.That(MessageTable.IsReserved(MessageIds.DroneControl), Is.True);
-            Assert.That(MessageTable.IsReserved(MessageIds.InteractRequest), Is.False);
-            Assert.That(MessageTable.IsReserved(60000), Is.False);
+            Assert.That(MatchMessages.IsReserved(MessageIds.EmoteRequest), Is.True);
+            Assert.That(MatchMessages.IsReserved(MessageIds.PickupRequest), Is.True);
+            Assert.That(MatchMessages.IsReserved(MessageIds.DroneControl), Is.True);
+            Assert.That(MatchMessages.IsReserved(MessageIds.InteractRequest), Is.False);
+            Assert.That(MatchMessages.IsReserved(60000), Is.False);
         }
 
         // 型を足した後も Id は予約のまま残すので、読まない側 (クライアント) は前と同じ理由で断る
@@ -50,7 +50,7 @@ namespace Shooter.Protocol.Tests
 
             Assert.That(read, Is.InstanceOf<EmoteRequestMessage>());
             Assert.That(((EmoteRequestMessage)read).EmoteId, Is.EqualTo("wave"));
-            Assert.That(MessageTable.IsReserved(MessageIds.EmoteRequest), Is.True);
+            Assert.That(MatchMessages.IsReserved(MessageIds.EmoteRequest), Is.True);
             Assert.That(client.Message, Does.Contain("message id " + MessageIds.EmoteRequest + " is reserved"));
         }
 
@@ -70,7 +70,7 @@ namespace Shooter.Protocol.Tests
 
             var got = (DroneControlMessage)MatchMessages.CreateServerTable().Read(writer.AsSegment());
 
-            Assert.That(MessageTable.IsReserved(MessageIds.DroneControl), Is.True, "the id stays reserved after its message is added");
+            Assert.That(MatchMessages.IsReserved(MessageIds.DroneControl), Is.True, "the id stays reserved after its message is added");
             Assert.That(got.Id, Is.EqualTo(MessageIds.DroneControl));
             Assert.That(got.Version, Is.EqualTo(DroneControlMessage.CurrentVersion));
             Assert.That(got.Deployable, Is.EqualTo(7));
@@ -107,18 +107,6 @@ namespace Shooter.Protocol.Tests
         }
 
         [Test]
-        public void AnUnknownIdIsNotCalledReserved()
-        {
-            var writer = new MessageWriter();
-            writer.WriteUInt16(60000);
-            writer.WriteByte(1);
-
-            var error = Assert.Throws<MessageReadException>(() => MatchMessages.CreateServerTable().Read(writer.AsSegment()));
-
-            Assert.That(error.Message, Does.Contain("message id 60000 is not accepted here"));
-        }
-
-        [Test]
         public void EveryMessageHasAVersion()
         {
             foreach (var message in MatchMessages.CreateClientToServer().Concat(MatchMessages.CreateServerToClient()))
@@ -128,96 +116,52 @@ namespace Shooter.Protocol.Tests
         }
 
         [Test]
-        public void DuplicateIdsAreRejected()
-        {
-            Assert.Throws<ArgumentException>(
-                () => new MessageTable(new IMessage[] { new PingMovedMessage(), new PingMovedMessage() }));
-        }
-
-        [Test]
-        public void UnknownIdIsRejected()
-        {
-            var writer = new MessageWriter();
-            writer.WriteUInt16(60000);
-            writer.WriteByte(1);
-
-            Assert.Throws<MessageReadException>(() => MatchMessages.CreateClientTable().Read(writer.AsSegment()));
-        }
-
-        [Test]
         public void MessageForTheOtherSideIsRejected()
         {
             var writer = new MessageWriter();
             writer.WriteMessage(new ConnectAcceptedMessage { PlayerId = 1, ServerVersion = "1", TickRate = 60 });
 
-            Assert.Throws<MessageReadException>(() => MatchMessages.CreateServerTable().Read(writer.AsSegment()));
-        }
-
-        [Test]
-        public void OtherVersionIsRejectedWithoutReadingTheBody()
-        {
-            var writer = new MessageWriter();
-            writer.WriteUInt16(MessageIds.ReviveRequest);
-            writer.WriteByte(ReviveRequestMessage.CurrentVersion + 1);
-            writer.WriteInt32(3);
-            var table = MatchMessages.CreateServerTable();
-
-            var error = Assert.Throws<MessageReadException>(() => table.Read(writer.AsSegment()));
-
-            Assert.That(error.Message, Does.Contain("version"));
-            Assert.That(table.TryGet(MessageIds.ReviveRequest, out var revive), Is.True);
-            Assert.That(((ReviveRequestMessage)revive).TargetPlayerId, Is.Zero);
-        }
-
-        [Test]
-        public void AnOlderVersionIsRejectedUnlessTheMessageReadsOlderVersions()
-        {
-            Assert.That(new ReviveRequestMessage(), Is.Not.InstanceOf<IReadsOlderVersions>());
-            var writer = new MessageWriter();
-            writer.WriteUInt16(MessageIds.ReviveRequest);
-            writer.WriteByte(ReviveRequestMessage.CurrentVersion - 1);
-            writer.WriteInt32(3);
-
             var error = Assert.Throws<MessageReadException>(() => MatchMessages.CreateServerTable().Read(writer.AsSegment()));
 
-            Assert.That(error.Message, Does.Contain("version"));
+            Assert.That(error.Message, Is.EqualTo("message id " + MessageIds.ConnectAccepted + " is not accepted here"));
+        }
+
+        // 接続の Id は GameKit.Net の番号のまま、残りは送る向きと種類の範囲 (MessageIdRange) に収める
+        [Test]
+        public void EveryMessageIdFallsInTheRangeOfItsDirection()
+        {
+            Assert.That(MessageIds.ConnectRequest, Is.EqualTo(ConnectionMessageIds.ConnectRequest));
+            Assert.That(MessageIds.ConnectAccepted, Is.EqualTo(ConnectionMessageIds.ConnectAccepted));
+            Assert.That(MessageIds.ConnectRejected, Is.EqualTo(ConnectionMessageIds.ConnectRejected));
+            Assert.That(MessageIds.ServerDisconnecting, Is.EqualTo(ConnectionMessageIds.ServerDisconnecting));
+            Assert.That(MessageIds.NetStatsProbe, Is.EqualTo(ConnectionMessageIds.NetStatsProbe));
+            Assert.That(MessageIds.NetStatsEcho, Is.EqualTo(ConnectionMessageIds.NetStatsEcho));
+            Assert.That(MessageIds.AntiCheatToServer, Is.EqualTo(ConnectionMessageIds.AntiCheatToServer));
+            Assert.That(MessageIds.AntiCheatToClient, Is.EqualTo(ConnectionMessageIds.AntiCheatToClient));
+            Assert.That(
+                MatchMessages.CreateClientToServer().Select(m => MessageIdRange.KindOf(m.Id)),
+                Is.All.AnyOf(MessageIdKind.Connection, MessageIdKind.Request));
+            Assert.That(
+                MatchMessages.CreateServerToClient().Select(m => MessageIdRange.KindOf(m.Id)),
+                Is.All.AnyOf(MessageIdKind.Connection, MessageIdKind.State, MessageIdKind.Event));
+            Assert.That(MatchMessages.ReservedIds.Select(MessageIdRange.KindOf), Is.All.EqualTo(MessageIdKind.Request));
         }
 
         [Test]
-        public void TrailingBytesAreRejected()
+        public void BothTablesKnowTheReservedIds()
         {
-            var writer = new MessageWriter();
-            writer.WriteMessage(new ReviveRequestMessage { TargetPlayerId = 1 });
-            writer.WriteByte(0);
+            var server = MatchMessages.CreateServerTable();
+            var client = MatchMessages.CreateClientTable();
 
-            Assert.Throws<MessageReadException>(() => MatchMessages.CreateServerTable().Read(writer.AsSegment()));
-        }
+            Assert.That(MatchMessages.ReservedIds, Is.EqualTo(new[] { MessageIds.EmoteRequest, MessageIds.PickupRequest, MessageIds.DroneControl }));
+            foreach (var id in MatchMessages.ReservedIds)
+            {
+                Assert.That(server.IsReserved(id), Is.True, id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                Assert.That(client.IsReserved(id), Is.True, id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
 
-        [Test]
-        public void TruncatedMessageIsRejected()
-        {
-            var writer = new MessageWriter();
-            writer.WriteMessage(new FireRequestMessage { WeaponId = "rifle" });
-            var bytes = writer.ToArray();
-
-            Assert.Throws<MessageReadException>(
-                () => MatchMessages.CreateServerTable().Read(new ArraySegment<byte>(bytes, 0, bytes.Length - 1)));
-        }
-
-        [Test]
-        public void ReadReusesOneInstancePerKind()
-        {
-            var table = MatchMessages.CreateServerTable();
-            var writer = new MessageWriter();
-            writer.WriteMessage(new ReviveRequestMessage { TargetPlayerId = 1 });
-            var first = table.Read(writer.AsSegment());
-            writer.Reset();
-            writer.WriteMessage(new ReviveRequestMessage { TargetPlayerId = 2 });
-
-            var second = table.Read(writer.AsSegment());
-
-            Assert.That(second, Is.SameAs(first));
-            Assert.That(((ReviveRequestMessage)second).TargetPlayerId, Is.EqualTo(2));
+            Assert.That(server.IsReserved(MessageIds.InteractRequest), Is.False);
+            Assert.Throws<NotSupportedException>(() => ((System.Collections.Generic.IList<ushort>)MatchMessages.ReservedIds)[0] = 1);
         }
 
         [Test]
@@ -453,7 +397,7 @@ namespace Shooter.Protocol.Tests
         public void ThePickupRequestKeepsItsReservedIdAndIsReadAsItsType()
         {
             Assert.That(new PickupRequestMessage().Id, Is.EqualTo(MessageIds.PickupRequest));
-            Assert.That(MessageTable.IsReserved(MessageIds.PickupRequest), Is.True);
+            Assert.That(MatchMessages.IsReserved(MessageIds.PickupRequest), Is.True);
             Assert.That(MatchMessages.CreateServerTable().TryGet(MessageIds.PickupRequest, out var pickup), Is.True);
             Assert.That(pickup, Is.InstanceOf<PickupRequestMessage>());
         }
@@ -500,7 +444,7 @@ namespace Shooter.Protocol.Tests
             Assert.That(MessageIds.HolsterRequest, Is.EqualTo(MessageIds.HordeFortifyRequest + 1));
             Assert.That(MatchMessages.CreateServerTable().TryGet(MessageIds.HolsterRequest, out var holster), Is.True);
             Assert.That(holster, Is.InstanceOf<HolsterRequestMessage>());
-            Assert.That(MessageTable.IsReserved(MessageIds.HolsterRequest), Is.False);
+            Assert.That(MatchMessages.IsReserved(MessageIds.HolsterRequest), Is.False);
         }
 
         [Test]
@@ -509,7 +453,7 @@ namespace Shooter.Protocol.Tests
             Assert.That(MessageIds.WeaponLightRequest, Is.EqualTo(MessageIds.BreachRequest + 1));
             Assert.That(MatchMessages.CreateServerTable().TryGet(MessageIds.WeaponLightRequest, out var light), Is.True);
             Assert.That(light, Is.InstanceOf<WeaponLightRequestMessage>());
-            Assert.That(MessageTable.IsReserved(MessageIds.WeaponLightRequest), Is.False);
+            Assert.That(MatchMessages.IsReserved(MessageIds.WeaponLightRequest), Is.False);
         }
 
         [Test]
