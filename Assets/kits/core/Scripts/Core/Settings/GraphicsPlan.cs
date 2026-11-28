@@ -1,8 +1,8 @@
 using System;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
-    // QualitySettings・Screen・Application へ入れる値を、エンジンに触れずに決める。何をどの順に入れるかは AppliedGraphicsSettings が持つ。
+    // QualitySettings・Screen・Application へ入れる値を、エンジンに触れずに決める。何をどの順に入れるかは GameKit.Runtime の AppliedGraphicsSettings が持つ。
     public readonly struct GraphicsPlan
     {
         // QualitySettings を触らない、という意味。

@@ -1,7 +1,7 @@
 using System.Globalization;
-using Shooter.Core;
+using GameKit.Core;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     public static class GraphicsSettingsLog
     {
@@ -26,6 +26,11 @@ namespace Shooter.Runtime
         {
             return Tag + " quality level " + Format(saved) + " is not one of this project's " + Format(count)
                 + " levels (Project Settings > Quality); using " + Format(used);
+        }
+
+        public static string SkippedOnDedicatedServer()
+        {
+            return Tag + " dedicated server: the saved graphics settings are not read or applied";
         }
 
         public static string ApplyFailed(string what, string message)

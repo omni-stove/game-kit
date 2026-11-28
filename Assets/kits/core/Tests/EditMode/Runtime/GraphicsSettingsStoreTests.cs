@@ -1,13 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using GameKit.Core;
 using NUnit.Framework;
-using Shooter.Core;
-using Shooter.Runtime;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace Shooter.Tests.EditMode
+namespace GameKit.Runtime.Tests
 {
     public sealed class GraphicsSettingsStoreTests
     {
@@ -19,7 +18,7 @@ namespace Shooter.Tests.EditMode
         public void SetUp()
         {
             // 本物の設定 (DefaultKey) を壊さないよう、テストごとに別のキーを使う。
-            _store = new GraphicsSettingsStore("Shooter.Tests.GraphicsSettings." + Guid.NewGuid().ToString("N"), _gameDefaults);
+            _store = new GraphicsSettingsStore("GameKit.Tests.GraphicsSettings." + Guid.NewGuid().ToString("N"), _gameDefaults);
         }
 
         [TearDown]
@@ -30,11 +29,25 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
-        public void TheGameKeyIsItsOwn()
+        public void TheKeyIsTheOneTheShooterKitSavedUnder()
         {
             Assert.That(GraphicsSettingsStore.DefaultKey, Is.EqualTo("Shooter.GraphicsSettings"));
-            Assert.That(GraphicsSettingsStore.DefaultKey, Is.Not.EqualTo(ControlSettingsStore.DefaultKey));
             Assert.That(GraphicsSettingsStore.DefaultKey, Is.Not.EqualTo(VoiceSettingsStore.DefaultKey));
+            Assert.That(new GraphicsSettingsStore(_gameDefaults).Key, Is.EqualTo("Shooter.GraphicsSettings"));
+        }
+
+        [Test]
+        public void SettingsSavedByTheShooterKitStillLoad()
+        {
+            // 移す前の版が "Shooter.GraphicsSettings" に書いた形のまま置き、画質を低 (0) にした設定がそのまま読めることを確かめる。
+            const string savedBefore = "{\"version\":1,\"resolutionWidth\":1280,\"resolutionHeight\":720,\"qualityLevel\":0,\"vSync\":true,\"frameRateLimit\":30}";
+            PlayerPrefs.SetString(_store.Key, savedBefore);
+
+            var loaded = _store.Load();
+
+            Assert.That(loaded, Is.EqualTo(new GraphicsSettings(new ScreenResolution(1280, 720), 0, true, 30)));
+            Assert.That(loaded.ToJson(), Is.EqualTo(savedBefore));
+            LogAssert.NoUnexpectedReceived();
         }
 
         [Test]
@@ -43,23 +56,6 @@ namespace Shooter.Tests.EditMode
             Assert.That(_store.Defaults, Is.SameAs(_gameDefaults));
             Assert.That(_store.Load(), Is.EqualTo(_gameDefaults));
             LogAssert.NoUnexpectedReceived();
-        }
-
-        [Test]
-        public void WithoutGivenDefaultsTheTuningDataIsUsed()
-        {
-            KitTuning.Reload();
-            try
-            {
-                var store = new GraphicsSettingsStore(_store.Key);
-
-                Assert.That(store.Defaults, Is.EqualTo(KitTuning.Graphics.Defaults));
-                Assert.That(store.Load(), Is.EqualTo(KitTuning.Graphics.Defaults));
-            }
-            finally
-            {
-                KitTuning.Reload();
-            }
         }
 
         [Test]
@@ -136,10 +132,12 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
-        public void AnEmptyKeyIsRejected()
+        public void AnEmptyKeyOrMissingDefaultsAreRejected()
         {
-            Assert.Throws<ArgumentException>(() => new GraphicsSettingsStore(""));
-            Assert.Throws<ArgumentNullException>(() => new GraphicsSettingsStore(null));
+            Assert.Throws<ArgumentException>(() => new GraphicsSettingsStore("", _gameDefaults));
+            Assert.Throws<ArgumentNullException>(() => new GraphicsSettingsStore(null, _gameDefaults));
+            Assert.Throws<ArgumentNullException>(() => new GraphicsSettingsStore(_store.Key, null));
+            Assert.Throws<ArgumentNullException>(() => new GraphicsSettingsStore((GraphicsSettings)null));
             Assert.Throws<ArgumentNullException>(() => _store.Save(null));
         }
     }

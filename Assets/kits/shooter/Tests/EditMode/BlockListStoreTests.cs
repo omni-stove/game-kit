@@ -1,6 +1,7 @@
 using System;
 using System.Text.RegularExpressions;
 using GameKit.Core;
+using GameKit.Runtime;
 using NUnit.Framework;
 using Shooter.Runtime;
 using UnityEngine;

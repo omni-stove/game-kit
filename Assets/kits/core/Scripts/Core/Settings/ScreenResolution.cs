@@ -1,7 +1,7 @@
 using System;
 using System.Globalization;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     // 0×0 を「画面 (ディスプレイ) の解像度のまま」として持つのは、遊ぶ機器ごとに違う解像度を既定値に書けないため。
     public readonly struct ScreenResolution : IEquatable<ScreenResolution>

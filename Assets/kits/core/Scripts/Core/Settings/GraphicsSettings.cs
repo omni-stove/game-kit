@@ -3,9 +3,8 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text;
-using GameKit.Core;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     // 画質の段階は名前でなく番号で持つ。段階の並びと名前はゲームごとのプロジェクト設定 (Quality) が決め、キットは知らないため。
     public sealed class GraphicsSettings : IEquatable<GraphicsSettings>

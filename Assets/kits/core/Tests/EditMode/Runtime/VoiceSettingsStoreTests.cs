@@ -3,11 +3,10 @@ using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using GameKit.Core;
 using NUnit.Framework;
-using Shooter.Runtime;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace Shooter.Tests.EditMode
+namespace GameKit.Runtime.Tests
 {
     public sealed class VoiceSettingsStoreTests
     {
@@ -17,7 +16,7 @@ namespace Shooter.Tests.EditMode
         public void SetUp()
         {
             // 本物の設定 (DefaultKey) を壊さないよう、テストごとに別のキーを使う。
-            _store = new VoiceSettingsStore("Shooter.Tests.VoiceSettings." + Guid.NewGuid().ToString("N"));
+            _store = new VoiceSettingsStore("GameKit.Tests.VoiceSettings." + Guid.NewGuid().ToString("N"));
         }
 
         [TearDown]
@@ -28,10 +27,24 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
-        public void TheGameKeyIsNotTheControlSettingsKey()
+        public void TheKeyIsTheOneTheShooterKitSavedUnder()
         {
             Assert.That(VoiceSettingsStore.DefaultKey, Is.EqualTo("Shooter.VoiceSettings"));
-            Assert.That(VoiceSettingsStore.DefaultKey, Is.Not.EqualTo(ControlSettingsStore.DefaultKey));
+            Assert.That(new VoiceSettingsStore().Key, Is.EqualTo("Shooter.VoiceSettings"));
+        }
+
+        [Test]
+        public void SettingsSavedByTheShooterKitStillLoad()
+        {
+            // 移す前の版が "Shooter.VoiceSettings" に書いた形のまま置き、ボイスを切った設定がそのまま読めることを確かめる。
+            const string savedBefore = "{\"version\":1,\"microphoneEnabled\":false,\"volumePercent\":40}";
+            PlayerPrefs.SetString(_store.Key, savedBefore);
+
+            var loaded = _store.Load();
+
+            Assert.That(loaded, Is.EqualTo(new VoiceSettings(false, 40)));
+            Assert.That(loaded.ToJson(), Is.EqualTo(savedBefore));
+            LogAssert.NoUnexpectedReceived();
         }
 
         [Test]

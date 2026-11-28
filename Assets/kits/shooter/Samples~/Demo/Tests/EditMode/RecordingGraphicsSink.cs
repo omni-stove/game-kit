@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using Shooter.Core;
-using Shooter.Runtime;
+using GameKit.Core;
+using GameKit.Runtime;
 
 namespace Shooter.Tests.EditMode
 {
