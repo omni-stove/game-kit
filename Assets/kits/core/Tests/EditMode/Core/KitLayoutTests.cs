@@ -10,6 +10,69 @@ namespace GameKit.Core.Tests
     {
         private const string _coreKit = "core";
         private const string _corePackage = "com.omnistove.game-kit";
+        private const string _topDownKit = "topdown";
+        private const string _engineFreeSuffix = ".Core";
+        private const string _coreLacksHeading = "## core に足りないもの";
+
+        // 決まりはどのキットにも同じに当てるが、キットのフォルダが消えても黙って通らないよう、今あるジャンルのキットを名前で挙げる。
+        private static readonly string[] _genreKits = { "shooter", _topDownKit };
+
+        [Test]
+        public void TheGenreKitsAreAllChecked()
+        {
+            var names = KitFolders().Select(Path.GetFileName).ToArray();
+
+            foreach (var kit in _genreKits)
+            {
+                Assert.That(names, Does.Contain(kit));
+            }
+        }
+
+        [Test]
+        public void EveryGenreKitHasAnEngineFreeCoreAssembly()
+        {
+            foreach (var kit in KitFolders().Where(kit => Path.GetFileName(kit) != _coreKit))
+            {
+                var engineFree = Asmdefs(kit)
+                    .Where(asmdef => !asmdef.Key.Contains("Samples~", StringComparison.Ordinal))
+                    .Where(asmdef => Member(asmdef.Value, "name").Text.EndsWith(_engineFreeSuffix, StringComparison.Ordinal))
+                    .Where(asmdef => Member(asmdef.Value, "noEngineReferences")?.Kind == JsonNodeKind.True)
+                    .Select(asmdef => Member(asmdef.Value, "name").Text)
+                    .ToArray();
+                Assert.That(engineFree, Is.Not.Empty, kit + " has no *" + _engineFreeSuffix + " assembly with noEngineReferences");
+            }
+        }
+
+        [Test]
+        public void TheTopDownKitDependsOnTheCoreKitAlone()
+        {
+            var kit = KitFolders().First(folder => Path.GetFileName(folder) == _topDownKit);
+            var dependencies = Member(Package(kit), "dependencies").Members.Select(member => member.Key).ToArray();
+
+            Assert.That(dependencies, Is.EqualTo(new[] { _corePackage }));
+        }
+
+        [Test]
+        public void TheTopDownKitAssembliesAreTheEngineFreeCoreAndTheRuntime()
+        {
+            var kit = KitFolders().First(folder => Path.GetFileName(folder) == _topDownKit);
+            var assemblies = Asmdefs(kit).ToDictionary(asmdef => Member(asmdef.Value, "name").Text, asmdef => asmdef.Value);
+
+            Assert.That(assemblies.Keys, Does.Contain("TopDown.Core"));
+            Assert.That(assemblies.Keys, Does.Contain("TopDown.Runtime"));
+            Assert.That(Member(assemblies["TopDown.Core"], "noEngineReferences")?.Kind, Is.EqualTo(JsonNodeKind.True));
+            Assert.That(Member(assemblies["TopDown.Runtime"], "noEngineReferences")?.Kind, Is.EqualTo(JsonNodeKind.False));
+        }
+
+        [Test]
+        public void TheTopDownReadmeSaysWhatTheCoreLacks()
+        {
+            var kit = KitFolders().First(folder => Path.GetFileName(folder) == _topDownKit);
+            var readme = Path.Combine(kit, "README.md");
+
+            Assert.That(File.Exists(readme), Is.True, readme);
+            Assert.That(File.ReadAllText(readme), Does.Contain(_coreLacksHeading));
+        }
 
         [Test]
         public void EveryKitFolderIsAPackageNamedAfterIt()

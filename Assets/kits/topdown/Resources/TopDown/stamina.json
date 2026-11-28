@@ -1,0 +1,9 @@
+{
+  "max": 100,
+  "sprintCostPerSecond": 20,
+  "regenPerSecond": 25,
+  "regenDelaySeconds": 1,
+  "recoverAmount": 30,
+  "dodgeCost": 25,
+  "attackCost": 8
+}

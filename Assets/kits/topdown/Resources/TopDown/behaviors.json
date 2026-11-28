@@ -1,0 +1,98 @@
+{
+  "trees": [
+    {
+      "id": "grunt",
+      "root": {
+        "type": "Selector",
+        "children": [
+          {
+            "type": "Sequence",
+            "children": [
+              { "type": "Condition", "key": "targetWithin", "args": { "distance": 14 } },
+              {
+                "type": "Selector",
+                "children": [
+                  {
+                    "type": "Sequence",
+                    "children": [
+                      { "type": "Condition", "key": "targetWithin", "args": { "distance": 1.5 } },
+                      { "type": "Condition", "key": "attackReady" },
+                      { "type": "Action", "key": "attack" }
+                    ]
+                  },
+                  { "type": "Action", "key": "chase", "args": { "stopDistance": 1.2 } }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "Sequence",
+            "children": [
+              { "type": "Action", "key": "hold" },
+              { "type": "Wait", "seconds": 0.3 }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "stalker",
+      "root": {
+        "type": "Selector",
+        "children": [
+          {
+            "type": "Sequence",
+            "children": [
+              { "type": "Condition", "key": "targetWithin", "args": { "distance": 16 } },
+              {
+                "type": "Selector",
+                "children": [
+                  {
+                    "type": "Sequence",
+                    "children": [
+                      { "type": "Condition", "key": "healthBelow", "args": { "fraction": 0.35 } },
+                      { "type": "Condition", "key": "targetWithin", "args": { "distance": 4 } },
+                      { "type": "Action", "key": "retreat", "args": { "speed": 5, "seconds": 0.6 } }
+                    ]
+                  },
+                  {
+                    "type": "Sequence",
+                    "children": [
+                      { "type": "Condition", "key": "attackReady" },
+                      { "type": "Condition", "key": "targetWithin", "args": { "distance": 1.4 } },
+                      { "type": "Action", "key": "attack" }
+                    ]
+                  },
+                  {
+                    "type": "Sequence",
+                    "children": [
+                      { "type": "Condition", "key": "attackReady" },
+                      { "type": "Condition", "key": "targetWithin", "args": { "distance": 6 } },
+                      { "type": "Action", "key": "lunge", "args": { "speed": 11, "seconds": 0.35 } },
+                      { "type": "Action", "key": "attack" }
+                    ]
+                  },
+                  {
+                    "type": "Sequence",
+                    "children": [
+                      { "type": "Condition", "key": "targetWithin", "args": { "distance": 3 } },
+                      { "type": "Action", "key": "retreat", "args": { "speed": 4, "seconds": 0.5 } }
+                    ]
+                  },
+                  { "type": "Action", "key": "chase", "args": { "stopDistance": 4.5 } }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "Sequence",
+            "children": [
+              { "type": "Action", "key": "hold" },
+              { "type": "Wait", "seconds": 0.3 }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

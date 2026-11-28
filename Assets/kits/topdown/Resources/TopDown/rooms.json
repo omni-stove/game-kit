@@ -1,0 +1,39 @@
+{
+  "playerSpawn": [0, -5],
+  "doorWidth": 2.2,
+  "wallHeight": 2,
+  "wallThickness": 0.5,
+  "floorThickness": 0.5,
+  "rooms": [
+    {
+      "id": "entry",
+      "width": 14,
+      "length": 14,
+      "enemies": [
+        { "kind": "grunt", "position": [-3, 3] },
+        { "kind": "grunt", "position": [3, 4] }
+      ]
+    },
+    {
+      "id": "hall",
+      "width": 18,
+      "length": 16,
+      "enemies": [
+        { "kind": "grunt", "position": [-5, 2] },
+        { "kind": "stalker", "position": [4, 5] },
+        { "kind": "stalker", "position": [0, 6] }
+      ]
+    },
+    {
+      "id": "den",
+      "width": 16,
+      "length": 14,
+      "enemies": [
+        { "kind": "grunt", "position": [-4, 3] },
+        { "kind": "grunt", "position": [4, 3] },
+        { "kind": "stalker", "position": [-2, 5] },
+        { "kind": "stalker", "position": [2, 5] }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "playerRadius": 0.4,
+  "playerHeight": 1.8,
+  "moveSpeed": 6,
+  "attackMoveFactor": 0.35,
+  "gravity": 20,
+  "playerMaxHealth": 100,
+  "slopeLimitDegrees": 45,
+  "stepOffset": 0.3,
+  "skinWidth": 0.08,
+  "dodgeDistance": 4.5,
+  "dodgeSeconds": 0.25,
+  "dodgeCharges": 2,
+  "dodgeRechargeSeconds": 1.5,
+  "dodgeCooldownSeconds": 0.35,
+  "dodgeInvulnerable": true,
+  "attack": {
+    "range": 1.8,
+    "arcDegrees": 120,
+    "damage": 34,
+    "windupSeconds": 0.12,
+    "cooldownSeconds": 0.4
+  },
+  "timeLimitSeconds": 600,
+  "cameraOffset": [0, 14, -7]
+}
