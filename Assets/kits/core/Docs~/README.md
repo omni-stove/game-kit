@@ -12,6 +12,7 @@
 | [Time](Time.md) | `GameKit.Core` | 時間の速さの調停・一時停止・フォトモード |
 | [Input](Input.md) | `GameKit.Core`・`GameKit.Runtime` | 入力機器と操作の値、キーの割り当て直し、ゲームパッドの配置、押し続けの切り替え |
 | [Save](Save.md) | `GameKit.Core`・`GameKit.Runtime` | セーブの保存先と、手元のファイル・クラウドセーブとの同期 |
+| [Assets](Assets.md) | `GameKit.Runtime` | 差し替えられる見た目と音の参照と、カタログの読み込み |
 | [Services](Services.md) | `GameKit.Core` | アカウント・クラウドセーブ・コスメ・リーダーボードの値と判定 |
 | [Replay](Replay.md) | `GameKit.Core` | リプレイのファイルの読み書き |
 | [Playlist](Playlist.md) | `GameKit.Core` | 試合の順番の回し方 |
@@ -33,7 +34,7 @@
 | [Navigation](Navigation.md) | `GameKit.Navigation` | 経路の口と NavMesh の上の経路探索 |
 | [Net](Net.md) | `GameKit.Net` | 試合の通信の口と UDP の実装、メッセージの読み書き |
 
-分野の名前は `Scripts/Core` のフォルダーに合わせる。`Json`・`Tuning`・`Time`・`Hud`・`Client`・`Character` は `Scripts/Core` の直下のファイルをまとめた分野で、`Net` は `Scripts/Net`、`Input` と `Save` の `GameKit.Runtime` の型は `Scripts/Runtime` にある。
+分野の名前は `Scripts/Core` のフォルダーに合わせる。`Json`・`Tuning`・`Time`・`Hud`・`Client`・`Character` は `Scripts/Core` の直下のファイルをまとめた分野で、`Net` は `Scripts/Net`、`Input` と `Save` の `GameKit.Runtime` の型と `Assets` の型は `Scripts/Runtime` にある。
 
 ## 境界のテスト
 

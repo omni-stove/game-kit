@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 using UnityEngine.AI;
@@ -97,6 +98,10 @@ namespace Shooter.Runtime
             set => _previewPrefab = value;
         }
 
+        public AssetOverride<GameObject> PrefabOverride => new AssetOverride<GameObject>(_prefab);
+
+        public AssetOverride<GameObject> PreviewPrefabOverride => new AssetOverride<GameObject>(_previewPrefab);
+
         public Color ValidColor
         {
             get => _validColor;
@@ -135,7 +140,7 @@ namespace Shooter.Runtime
                 throw new ArgumentNullException(nameof(spec));
             }
 
-            var placed = _prefab != null ? Instantiate(_prefab) : CreatePlaceholder(spec);
+            var placed = PrefabOverride.Instantiate(() => CreatePlaceholder(spec));
             if (placed == null)
             {
                 throw new InvalidOperationException($"deploy ability '{Id}' created no object (CreatePlaceholder returned null)");
@@ -160,7 +165,7 @@ namespace Shooter.Runtime
                 throw new ArgumentNullException(nameof(spec));
             }
 
-            var visual = _previewPrefab != null ? Instantiate(_previewPrefab) : CreateBox(Id + "Preview", spec, false);
+            var visual = PreviewPrefabOverride.Instantiate(() => CreateBox(Id + "Preview", spec, false));
             visual.name = Id + "Preview";
             return DeployPreview.Attach(visual, _validColor, _invalidColor);
         }

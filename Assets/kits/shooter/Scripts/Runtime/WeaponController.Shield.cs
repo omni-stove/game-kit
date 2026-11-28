@@ -68,7 +68,7 @@ namespace Shooter.Runtime
             if (HeldShield == null)
             {
                 var definition = Definition;
-                var prefab = definition != null ? definition.Shield.Prefab : null;
+                var prefab = definition != null ? definition.Shield.PrefabOverride.Asset : null;
                 _heldShield = HeldRiotShield.Create(_aim.root, weapon.Spec.Id, weapon.Spec.Shield, prefab);
                 Debug.Log(RiotShieldLog.Out(HolderId, weapon.Spec.Id), this);
             }

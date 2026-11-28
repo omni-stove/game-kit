@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Shooter.Runtime
@@ -11,8 +12,8 @@ namespace Shooter.Runtime
     {
         public const string CatalogName = "Ragdoll";
 
-        // PresentationCatalog.CatalogResourcePath(CatalogName) と同じ値。メソッドを呼ばず const にして、ログの文字列にも使えるようにする。
-        public const string ResourcePath = PresentationCatalog.ResourceFolder + "/" + CatalogName + PresentationCatalog.CatalogSuffix;
+        // CatalogResourcePath.For(CatalogName) と同じ値。メソッドを呼ばず const にして、ログの文字列にも使えるようにする。
+        public const string ResourcePath = CatalogResourcePath.DefaultFolder + "/" + CatalogName + CatalogResourcePath.Suffix;
 
         public const float DefaultSettleSeconds = 2f;
         public const float DefaultBaseSpeed = 1.5f;
@@ -73,8 +74,7 @@ namespace Shooter.Runtime
 
         public static RagdollCatalog Load()
         {
-            var fromContent = GameContent.Pick(c => c.Ragdoll);
-            return fromContent != null ? fromContent : Resources.Load<RagdollCatalog>(ResourcePath);
+            return CatalogLoader.Load(() => GameContent.Pick(c => c.Ragdoll), ResourcePath);
         }
 
         public void SetBones(IEnumerable<RagdollBone> bones)

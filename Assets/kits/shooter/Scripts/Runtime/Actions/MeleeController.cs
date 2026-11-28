@@ -492,7 +492,7 @@ namespace Shooter.Runtime
                 EyeOrigin(),
                 direction,
                 aim.right,
-                settings != null ? settings.ThrownPrefab : null,
+                settings != null ? settings.ThrownPrefabOverride.Asset : null,
                 settings != null ? settings.ThrownCollectMode : PickupCollectMode.Touch);
             // 投げた武器はロードアウトから外れるので、投げで倒した帰属の名前を引けるよう定義を残す。
             LastThrownWeapon = held.Definition;

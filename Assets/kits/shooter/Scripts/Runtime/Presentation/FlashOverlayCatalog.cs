@@ -1,3 +1,4 @@
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Shooter.Runtime
@@ -12,7 +13,7 @@ namespace Shooter.Runtime
 
         public const float MinFadeSeconds = 0.05f;
 
-        public static readonly string ResourcePath = PresentationCatalog.CatalogResourcePath(CatalogName);
+        public static readonly string ResourcePath = CatalogResourcePath.For(CatalogName);
 
         [SerializeField, Tooltip("画面全体に引き伸ばして重ねる画像。空なら色だけで覆う")]
         private Texture2D _image;
@@ -61,8 +62,7 @@ namespace Shooter.Runtime
 
         public static FlashOverlayCatalog Load()
         {
-            var fromContent = GameContent.Pick(c => c.FlashOverlay);
-            return fromContent != null ? fromContent : Resources.Load<FlashOverlayCatalog>(ResourcePath);
+            return CatalogLoader.Load(() => GameContent.Pick(c => c.FlashOverlay), ResourcePath);
         }
     }
 }

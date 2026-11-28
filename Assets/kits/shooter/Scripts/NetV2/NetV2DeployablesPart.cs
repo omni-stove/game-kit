@@ -105,19 +105,19 @@ namespace Shooter.NetV2
             var turret = definition as TurretDeployDefinition;
             var beacon = definition as BeaconDeployDefinition;
             var drone = definition as DroneDeployDefinition;
-            var visual = definition != null && definition.Prefab != null
-                ? UnityEngine.Object.Instantiate(definition.Prefab)
-                : turret != null ? turret.CreateLook()
+            var prefab = definition != null ? definition.PrefabOverride : default;
+            var visual = prefab.Instantiate(() =>
+                turret != null ? turret.CreateLook()
                 : beacon != null ? beacon.CreateLook()
                 : drone != null ? drone.CreateLook()
-                : CreatePlaceholder(kind, definition);
+                : CreatePlaceholder(kind, definition));
             visual.name = "Net" + (string.IsNullOrEmpty(typeId) ? kind.ToString() : typeId);
             Quiet(visual);
             // タレットのスナップショットの向きは頭の向きなので、台は回さず頭だけに当てる
             var head = turret != null ? FindHead(visual.transform) : null;
             var view = new View(visual, head);
             view.Move(position, yaw);
-            _log(ClientDeployLog.Look(typeId, kind.ToString(), definition != null && definition.Prefab != null));
+            _log(ClientDeployLog.Look(typeId, kind.ToString(), prefab.IsSet));
             return view;
         }
 

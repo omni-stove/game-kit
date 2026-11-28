@@ -13,7 +13,7 @@
 | `GameKit.World` | `GameKit.World` | [World](Docs~/World.md) |
 | `GameKit.Navigation` | `GameKit.Navigation` | [Navigation](Docs~/Navigation.md) |
 | `GameKit.Net` | `GameKit.Net` | [Net](Docs~/Net.md) |
-| `GameKit.Runtime` | `GameKit.Runtime` | Unity の Input System の上の [Input](Docs~/Input.md#gamekitruntime)・手元のファイルとクラウドセーブの [Save](Docs~/Save.md#gamekitruntime) |
+| `GameKit.Runtime` | `GameKit.Runtime` | Unity の Input System の上の [Input](Docs~/Input.md#gamekitruntime)・手元のファイルとクラウドセーブの [Save](Docs~/Save.md#gamekitruntime)・差し替えられる見た目と音の [Assets](Docs~/Assets.md) |
 
 `GameKit.Runtime` のほかは Unity に依存しない (`noEngineReferences`)。専用サーバーは `dotnet/GameKit.Core`・`dotnet/GameKit.Net` で同じソースをビルドする。`GameKit.Net` の UDP は LiteNetLib を使うので、`Assets/Plugins/LiteNetLib` を入れる。
 

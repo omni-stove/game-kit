@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Shooter.Runtime
@@ -11,7 +12,7 @@ namespace Shooter.Runtime
 
         public const float DefaultLensDiameter = 0.92f;
 
-        public static readonly string ResourcePath = PresentationCatalog.CatalogResourcePath(CatalogName);
+        public static readonly string ResourcePath = CatalogResourcePath.For(CatalogName);
 
         public static readonly Color DefaultMaskColor = Color.black;
 
@@ -44,8 +45,7 @@ namespace Shooter.Runtime
 
         public static ReticleCatalog Load()
         {
-            var fromContent = GameContent.Pick(c => c.Reticles);
-            return fromContent != null ? fromContent : Resources.Load<ReticleCatalog>(ResourcePath);
+            return CatalogLoader.Load(() => GameContent.Pick(c => c.Reticles), ResourcePath);
         }
 
         public static ReticleEntry Resolve(ReticleCatalog catalog, string reticleId, bool scopeOverlay)

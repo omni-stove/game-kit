@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -17,7 +18,7 @@ namespace Shooter.Runtime
 
         public const float MaxFadeSeconds = 10f;
 
-        public static readonly string ResourcePath = PresentationCatalog.CatalogResourcePath(CatalogName);
+        public static readonly string ResourcePath = CatalogResourcePath.For(CatalogName);
 
         [SerializeField, Tooltip("メインメニューで流す曲")]
         private AudioClip _menu;
@@ -93,8 +94,7 @@ namespace Shooter.Runtime
 
         public static MusicCatalog Load()
         {
-            var fromContent = GameContent.Pick(c => c.Music);
-            return fromContent != null ? fromContent : Resources.Load<MusicCatalog>(ResourcePath);
+            return CatalogLoader.Load(() => GameContent.Pick(c => c.Music), ResourcePath);
         }
 
         public AudioClip ClipFor(MusicCue cue)
