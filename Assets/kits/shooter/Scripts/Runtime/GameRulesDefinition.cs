@@ -1,5 +1,6 @@
 using System;
 using GameKit.Core;
+using GameKit.World;
 using Shooter.Core;
 using UnityEngine;
 

@@ -6,6 +6,7 @@
         "Shooter.Tests.Components",
         "GameKit.Core",
         "GameKit.Navigation",
+        "GameKit.World",
         "Shooter.Core",
         "Shooter.Core.Grapple",
         "Shooter.Core.BattleRoyale",

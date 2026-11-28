@@ -1,6 +1,6 @@
 using System;
 
-namespace Shooter.Core
+namespace GameKit.World
 {
     public sealed class LadderSpec
     {

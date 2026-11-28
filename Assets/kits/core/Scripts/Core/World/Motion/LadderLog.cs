@@ -2,7 +2,7 @@ using System;
 using System.Globalization;
 using System.Numerics;
 
-namespace Shooter.Core
+namespace GameKit.World
 {
     public static class LadderLog
     {

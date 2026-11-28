@@ -1,4 +1,4 @@
-using Shooter.Core;
+using GameKit.World;
 using UnityEngine;
 
 namespace Shooter.Runtime
@@ -51,7 +51,7 @@ namespace Shooter.Runtime
 
             var intended = motion.Displacement(transform.position.ToNumerics());
             var collisions = _controller.Move(intended.ToUnity());
-            LastRide = new PlatformRide(motion, intended, (collisions & CollisionFlags.Above) != 0);
+            LastRide = new PlatformRide(intended, motion.YawDelta, (collisions & CollisionFlags.Above) != 0);
             _rideSeconds = platform.LastStepSeconds;
             if (LastRide.IsBlocked)
             {
