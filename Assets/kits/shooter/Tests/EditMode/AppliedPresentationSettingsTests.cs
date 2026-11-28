@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using GameKit.Core;
+using GameKit.Runtime;
 using NUnit.Framework;
 using Shooter.Core;
 using Shooter.Runtime;
@@ -18,10 +19,11 @@ namespace Shooter.Tests.EditMode
         [SetUp]
         public void SetUp()
         {
+            ControlSettingsInstaller.Install();
             _appliedBefore = AppliedControlSettings.Current;
             CombatEvents.ClearSubscribers();
             BloodPresenter.ResetStatics();
-            AppliedControlSettings.Apply(ControlSettings.Default);
+            AppliedControlSettings.Apply(ShooterControlSettings.DefaultControlSettings);
             _logs.Clear();
             Application.logMessageReceived += Capture;
         }
@@ -56,12 +58,41 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheShooterInstallsItsFormatAndPresentationIntoTheAppliedSettings()
+        {
+            Assert.That(AppliedControlSettings.Options, Is.SameAs(ControlSettingsInstaller.Options));
+            Assert.That(AppliedControlSettings.Options.Game, Is.SameAs(ShooterControlSettings.Format));
+            Assert.That(AppliedControlSettings.Options.Apply, Is.Not.Null);
+            Assert.That(AppliedControlSettings.Current.Game, Is.InstanceOf<ShooterControlSettings>());
+        }
+
+        [Test]
+        public void TheShooterStoreReadsAndWritesTheShooterSection()
+        {
+            var store = ControlSettingsInstaller.CreateStore("Shooter.Tests.AppliedPresentationSettings");
+            try
+            {
+                var settings = ShooterControlSettings.DefaultControlSettings.WithShooter(s => s.WithAimAssist(false));
+                store.Save(settings);
+
+                Assert.That(store.Key, Is.EqualTo("Shooter.Tests.AppliedPresentationSettings"));
+                Assert.That(store.Game, Is.SameAs(ShooterControlSettings.Format));
+                Assert.That(store.Defaults, Is.EqualTo(ShooterControlSettings.DefaultControlSettings));
+                Assert.That(store.Load(), Is.EqualTo(settings));
+                Assert.That(ControlSettingsInstaller.CreateStore().Key, Is.EqualTo("Shooter.ControlSettings"));
+            }
+            finally
+            {
+                store.Delete();
+            }
+        }
+
+        [Test]
         public void ApplyingPassesTheIntensitiesAndTheBloodFlagToThePresenters()
         {
-            AppliedControlSettings.Apply(ControlSettings.Default
+            AppliedControlSettings.Apply(ShooterControlSettings.DefaultControlSettings
                 .With(ControlValue.CameraShakeIntensity, 40)
-                .With(ControlValue.ViewmodelMotionIntensity, 75)
-                .WithShowBlood(false));
+                .WithShooter(s => s.With(ShooterControlValue.ViewmodelMotionIntensity, 75).WithShowBlood(false)));
 
             Assert.That(CameraShake.GlobalMultiplier, Is.EqualTo(0.4f).Within(1e-6f));
             Assert.That(ViewmodelMotion.GlobalMultiplier, Is.EqualTo(0.75f).Within(1e-6f));
@@ -70,7 +101,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(_logs, Has.Member(ViewmodelMotion.FormatMultiplierLog(0.75f)));
             Assert.That(_logs, Has.Member(BloodPresenter.FormatEnabledLog(false)));
 
-            AppliedControlSettings.Apply(ControlSettings.Default);
+            AppliedControlSettings.Apply(ShooterControlSettings.DefaultControlSettings);
 
             Assert.That(CameraShake.GlobalMultiplier, Is.EqualTo(1f));
             Assert.That(ViewmodelMotion.GlobalMultiplier, Is.EqualTo(1f));
@@ -97,7 +128,9 @@ namespace Shooter.Tests.EditMode
         {
             var shake = Shake();
             var blood = Blood();
-            AppliedControlSettings.Apply(ControlSettings.Default.With(ControlValue.CameraShakeIntensity, 0).WithShowBlood(false));
+            AppliedControlSettings.Apply(ShooterControlSettings.DefaultControlSettings
+                .With(ControlValue.CameraShakeIntensity, 0)
+                .WithShooter(s => s.WithShowBlood(false)));
             _logs.Clear();
 
             CombatEvents.RaiseDamageTaken(null, 50);
@@ -120,14 +153,14 @@ namespace Shooter.Tests.EditMode
             AppliedControlSettings.Changed += received.Add;
             try
             {
-                AppliedControlSettings.Apply(ControlSettings.Default.WithUiScale(150));
-                AppliedControlSettings.Apply(ControlSettings.Default.WithUiScale(150));
+                AppliedControlSettings.Apply(ShooterControlSettings.DefaultControlSettings.WithUiScale(150));
+                AppliedControlSettings.Apply(ShooterControlSettings.DefaultControlSettings.WithUiScale(150));
 
                 Assert.That(received, Has.Count.EqualTo(1), "applying the same scale again is not a change");
                 Assert.That(received[0].UiScale, Is.EqualTo(1.5f));
                 Assert.That(AppliedControlSettings.Current.Get(ControlValue.UiScale), Is.EqualTo(150));
 
-                AppliedControlSettings.Apply(ControlSettings.Default);
+                AppliedControlSettings.Apply(ShooterControlSettings.DefaultControlSettings);
 
                 Assert.That(received, Has.Count.EqualTo(2));
                 Assert.That(received[1].UiScale, Is.EqualTo(1f));

@@ -1,5 +1,6 @@
 using System;
 using System.Text.RegularExpressions;
+using GameKit.Core;
 using Shooter.Core;
 using Shooter.Runtime;
 using NUnit.Framework;
@@ -119,7 +120,7 @@ namespace Shooter.Tests.EditMode
         public void AimOnlyTurnsTheViewOnlyWhileAiming()
         {
             var gyro = Gyro();
-            var settings = _on.WithGyroAimOnly(true);
+            var settings = _on.WithShooter(s => s.WithGyroAimOnly(true));
             _angularVelocity = new Vector3(0.3f, 0.6f, 0f);
 
             var hip = gyro.ReadLookDegrees(settings, false, 1f, 0.5f);
@@ -295,7 +296,7 @@ namespace Shooter.Tests.EditMode
         {
             _look.Initialize(_pivot, _action);
             _look.Gyro = Gyro();
-            _look.ControlSettings = _on.WithGyroAimOnly(true);
+            _look.ControlSettings = _on.WithShooter(s => s.WithGyroAimOnly(true));
             _angularVelocity = new Vector3(0f, -1f, 0f);
 
             _look.Aiming = false;

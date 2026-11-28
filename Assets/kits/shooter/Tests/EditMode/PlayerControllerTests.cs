@@ -230,7 +230,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void ToggleSprintKeepsGoingAfterOnePressAndStopsOnTheNext()
         {
-            _player.ControlSettings = ControlSettings.Default.With(InputDeviceKind.KeyboardMouse, HoldAction.Sprint, HoldMode.Toggle);
+            _player.ControlSettings = ControlSettings.Default.WithShooter(s => s.With(InputDeviceKind.KeyboardMouse, HoldAction.Sprint, HoldMode.Toggle));
             LogAssert.Expect(LogType.Log, "[Player] sprint=off mode=toggle reason=mode");
             LogAssert.Expect(LogType.Log, "[Player] sprint=on mode=toggle reason=button");
 
@@ -247,7 +247,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void ToggleSprintIsReleasedWhenTheMoveInputStops()
         {
-            _player.ControlSettings = ControlSettings.Default.With(InputDeviceKind.KeyboardMouse, HoldAction.Sprint, HoldMode.Toggle);
+            _player.ControlSettings = ControlSettings.Default.WithShooter(s => s.With(InputDeviceKind.KeyboardMouse, HoldAction.Sprint, HoldMode.Toggle));
             _player.UpdateSprint(Vector2.up, true, true, InputDeviceKind.KeyboardMouse);
 
             LogAssert.Expect(LogType.Log, "[Player] sprint=off mode=toggle reason=stopped");
@@ -258,7 +258,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void HoldSprintsOnlyWhilePressedAsBefore()
         {
-            Assert.That(_player.ControlSettings.Get(InputDeviceKind.KeyboardMouse, HoldAction.Sprint), Is.EqualTo(HoldMode.Hold));
+            Assert.That(_player.ControlSettings.Shooter().Get(InputDeviceKind.KeyboardMouse, HoldAction.Sprint), Is.EqualTo(HoldMode.Hold));
 
             Assert.That(_player.UpdateSprint(Vector2.up, false, false, InputDeviceKind.KeyboardMouse), Is.False);
             Assert.That(_player.UpdateSprint(Vector2.up, true, true, InputDeviceKind.KeyboardMouse), Is.True);
@@ -657,7 +657,7 @@ namespace Shooter.Tests.EditMode
         public void ToggleCrouchStaysDownAfterOnePressAndJumpingStandsUp()
         {
             InitializeWithLook();
-            _player.ControlSettings = ControlSettings.Default.With(InputDeviceKind.KeyboardMouse, HoldAction.Crouch, HoldMode.Toggle);
+            _player.ControlSettings = ControlSettings.Default.WithShooter(s => s.With(InputDeviceKind.KeyboardMouse, HoldAction.Crouch, HoldMode.Toggle));
 
             LogAssert.Expect(LogType.Log, "[Player] crouch=on mode=toggle reason=button");
             LogAssert.Expect(LogType.Log, "[Player] crouched=true");
@@ -695,7 +695,7 @@ namespace Shooter.Tests.EditMode
         public void ToggleCrouchUnderACeilingIsNotReleasedByJumping()
         {
             InitializeWithLook();
-            _player.ControlSettings = ControlSettings.Default.With(InputDeviceKind.KeyboardMouse, HoldAction.Crouch, HoldMode.Toggle);
+            _player.ControlSettings = ControlSettings.Default.WithShooter(s => s.With(InputDeviceKind.KeyboardMouse, HoldAction.Crouch, HoldMode.Toggle));
             TickCrouch(true, true, false, false, InputDeviceKind.KeyboardMouse);
 
             // 立った頭 (y = 2) と、しゃがんだ頭 (y = 1.2) の間に天井を置く。

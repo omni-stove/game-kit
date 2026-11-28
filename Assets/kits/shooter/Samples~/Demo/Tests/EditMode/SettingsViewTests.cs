@@ -33,10 +33,10 @@ namespace Shooter.Tests.EditMode
             _appliedBefore = AppliedControlSettings.Current;
             _volumeBefore = AudioListener.volume;
             _languageBefore = Localizer.Language;
-            AppliedControlSettings.Apply(ControlSettings.Default);
+            AppliedControlSettings.Apply(ShooterControlSettings.DefaultControlSettings);
             Localizer.Apply(GameLanguage.Japanese);
             var suffix = Guid.NewGuid().ToString("N");
-            _store = new ControlSettingsStore("Shooter.Tests.SettingsView." + suffix);
+            _store = ControlSettingsInstaller.CreateStore("Shooter.Tests.SettingsView." + suffix);
             _languageStore = new LanguagePreferenceStore("Shooter.Tests.SettingsView.Language." + suffix, _store.Key, GameLanguage.Japanese);
             _voiceStore = new VoiceSettingsStore("Shooter.Tests.SettingsView.Voice." + suffix);
 
@@ -90,6 +90,12 @@ namespace Shooter.Tests.EditMode
             Assert.That(root.Q<Label>(SettingsView.TitleName), Is.Not.Null);
             Assert.That(root.Q<ScrollView>(SettingsView.ScrollName), Is.Not.Null);
             foreach (var value in ControlSettings.Values)
+            {
+                Assert.That(root.Q<SliderInt>(SettingsView.SliderName(value)), Is.Not.Null, value.ToString());
+                Assert.That(root.Q<Label>(SettingsView.ValueLabelName(value)), Is.Not.Null, value.ToString());
+            }
+
+            foreach (var value in ShooterControlSettings.Values)
             {
                 Assert.That(root.Q<SliderInt>(SettingsView.SliderName(value)), Is.Not.Null, value.ToString());
                 Assert.That(root.Q<Label>(SettingsView.ValueLabelName(value)), Is.Not.Null, value.ToString());
@@ -218,7 +224,7 @@ namespace Shooter.Tests.EditMode
             var order = _view.Root.Query<VisualElement>().ToList();
             int IndexOf(string name) => order.IndexOf(_view.Root.Q<VisualElement>(name));
 
-            Assert.That(IndexOf(SettingsView.SliderName(ControlValue.AdsSensitivity)), Is.LessThan(IndexOf(SettingsView.AimAssistButtonName)));
+            Assert.That(IndexOf(SettingsView.SliderName(ShooterControlValue.AdsSensitivity)), Is.LessThan(IndexOf(SettingsView.AimAssistButtonName)));
             Assert.That(IndexOf(SettingsView.AimAssistButtonName), Is.LessThan(IndexOf(SettingsView.InvertLookYButtonName)));
             Assert.That(IndexOf(SettingsView.InvertLookYButtonName), Is.LessThan(IndexOf(SettingsView.SliderName(ControlValue.FieldOfView))));
             Assert.That(IndexOf(SettingsView.SliderName(ControlValue.StickDeadzone)), Is.LessThan(IndexOf(SettingsView.RumbleButtonName)));
@@ -247,13 +253,26 @@ namespace Shooter.Tests.EditMode
                     Is.EqualTo(SettingsView.FormatValue(value, range.Default)));
             }
 
+            foreach (var value in ShooterControlSettings.Values)
+            {
+                var slider = _container.Q<SliderInt>(SettingsView.SliderName(value));
+                var range = ShooterControlSettings.RangeOf(value);
+                Assert.That(slider, Is.Not.Null, value.ToString());
+                Assert.That(slider.lowValue, Is.EqualTo(range.Min), value.ToString());
+                Assert.That(slider.highValue, Is.EqualTo(range.Max), value.ToString());
+                Assert.That(slider.value, Is.EqualTo(range.Default), value.ToString());
+                Assert.That(
+                    _container.Q<Label>(SettingsView.ValueLabelName(value)).text,
+                    Is.EqualTo(SettingsView.FormatValue(value, range.Default)));
+            }
+
             foreach (var device in new[] { InputDeviceKind.KeyboardMouse, InputDeviceKind.Gamepad })
             {
                 foreach (var action in new[] { HoldAction.Sprint, HoldAction.Crouch, HoldAction.Aim })
                 {
                     var button = _container.Q<Button>(SettingsView.ModeButtonName(device, action));
                     Assert.That(button, Is.Not.Null, $"{device} {action}");
-                    Assert.That(button.text, Is.EqualTo(SettingsView.FormatMode(ControlSettings.Default.Get(device, action))));
+                    Assert.That(button.text, Is.EqualTo(SettingsView.FormatMode(ShooterControlSettings.Default.Get(device, action))));
                 }
             }
 
@@ -264,7 +283,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void OpenShowsTheSettingsInEffect()
         {
-            AppliedControlSettings.Apply(ControlSettings.Default.With(ControlValue.MouseSensitivity, 250));
+            AppliedControlSettings.Apply(ShooterControlSettings.DefaultControlSettings.With(ControlValue.MouseSensitivity, 250));
 
             _view.Open(_container);
 
@@ -294,7 +313,7 @@ namespace Shooter.Tests.EditMode
 
                 Assert.That(_view.IsOpen, Is.False);
                 Assert.That(_container.childCount, Is.Zero);
-                Assert.That(new ControlSettingsStore(_store.Key).Load().Get(ControlValue.MouseSensitivity), Is.EqualTo(300));
+                Assert.That(ControlSettingsInstaller.CreateStore(_store.Key).Load().Get(ControlValue.MouseSensitivity), Is.EqualTo(300));
             }
             finally
             {
@@ -321,8 +340,8 @@ namespace Shooter.Tests.EditMode
             _view.SetMode(InputDeviceKind.Gamepad, HoldAction.Crouch, HoldMode.Hold);
 
             var current = AppliedControlSettings.Current;
-            Assert.That(current.Get(InputDeviceKind.KeyboardMouse, HoldAction.Crouch), Is.EqualTo(HoldMode.Toggle));
-            Assert.That(current.Get(InputDeviceKind.Gamepad, HoldAction.Crouch), Is.EqualTo(HoldMode.Hold));
+            Assert.That(current.Shooter().Get(InputDeviceKind.KeyboardMouse, HoldAction.Crouch), Is.EqualTo(HoldMode.Toggle));
+            Assert.That(current.Shooter().Get(InputDeviceKind.Gamepad, HoldAction.Crouch), Is.EqualTo(HoldMode.Hold));
             Assert.That(
                 _container.Q<Button>(SettingsView.ModeButtonName(InputDeviceKind.KeyboardMouse, HoldAction.Crouch)).text,
                 Is.EqualTo(SettingsView.ToggleText));
@@ -333,8 +352,8 @@ namespace Shooter.Tests.EditMode
             _view.Close();
 
             var saved = _store.Load();
-            Assert.That(saved.Get(InputDeviceKind.KeyboardMouse, HoldAction.Crouch), Is.EqualTo(HoldMode.Toggle));
-            Assert.That(saved.Get(InputDeviceKind.Gamepad, HoldAction.Crouch), Is.EqualTo(HoldMode.Hold));
+            Assert.That(saved.Shooter().Get(InputDeviceKind.KeyboardMouse, HoldAction.Crouch), Is.EqualTo(HoldMode.Toggle));
+            Assert.That(saved.Shooter().Get(InputDeviceKind.Gamepad, HoldAction.Crouch), Is.EqualTo(HoldMode.Hold));
         }
 
         [Test]
@@ -346,7 +365,7 @@ namespace Shooter.Tests.EditMode
 
             _view.ResetToDefaults();
 
-            Assert.That(AppliedControlSettings.Current, Is.EqualTo(ControlSettings.Default));
+            Assert.That(AppliedControlSettings.Current, Is.EqualTo(ShooterControlSettings.DefaultControlSettings));
             Assert.That(_container.Q<SliderInt>(SettingsView.SliderName(ControlValue.EffectsVolume)).value, Is.EqualTo(100));
             Assert.That(_view.HasUnsavedChanges, Is.False, "back to what was in effect when it opened");
         }
@@ -391,7 +410,7 @@ namespace Shooter.Tests.EditMode
 
                 _view.Close();
 
-                Assert.That(new ControlSettingsStore(_store.Key).Load().Palette, Is.EqualTo(ColorPalette.RedGreen));
+                Assert.That(ControlSettingsInstaller.CreateStore(_store.Key).Load().Palette, Is.EqualTo(ColorPalette.RedGreen));
             }
             finally
             {
@@ -445,7 +464,7 @@ namespace Shooter.Tests.EditMode
 
                 _view.Close();
 
-                Assert.That(new ControlSettingsStore(_store.Key).Load().ShowSubtitles, Is.True);
+                Assert.That(ControlSettingsInstaller.CreateStore(_store.Key).Load().ShowSubtitles, Is.True);
             }
             finally
             {
@@ -471,7 +490,7 @@ namespace Shooter.Tests.EditMode
             _view.Open(_container);
 
             var shake = _container.Q<SliderInt>(SettingsView.SliderName(ControlValue.CameraShakeIntensity));
-            var sway = _container.Q<SliderInt>(SettingsView.SliderName(ControlValue.ViewmodelMotionIntensity));
+            var sway = _container.Q<SliderInt>(SettingsView.SliderName(ShooterControlValue.ViewmodelMotionIntensity));
             var blood = _container.Q<Button>(SettingsView.BloodButtonName);
             Assert.That(CaptionOf(shake), Is.EqualTo("画面の揺れの強さ"));
             Assert.That(CaptionOf(sway), Is.EqualTo("武器の揺れの強さ"));
@@ -496,26 +515,26 @@ namespace Shooter.Tests.EditMode
                 _view.Open(_container);
 
                 _view.SetValue(ControlValue.CameraShakeIntensity, 0);
-                _view.SetValue(ControlValue.ViewmodelMotionIntensity, 30);
+                _view.SetValue(ShooterControlValue.ViewmodelMotionIntensity, 30);
                 _view.SetShowBlood(false);
 
                 Assert.That(CameraShake.GlobalMultiplier, Is.Zero);
                 Assert.That(ViewmodelMotion.GlobalMultiplier, Is.EqualTo(0.3f).Within(1e-6f));
                 Assert.That(BloodPresenter.BloodEnabled, Is.False);
                 Assert.That(_container.Q<Button>(SettingsView.BloodButtonName).text, Is.EqualTo(SettingsView.OffText));
-                Assert.That(_container.Q<Label>(SettingsView.ValueLabelName(ControlValue.ViewmodelMotionIntensity)).text, Is.EqualTo("30%"));
+                Assert.That(_container.Q<Label>(SettingsView.ValueLabelName(ShooterControlValue.ViewmodelMotionIntensity)).text, Is.EqualTo("30%"));
                 Assert.That(PlayerPrefs.HasKey(_store.Key), Is.False, "not written until it closes");
 
                 _view.Close();
 
-                var saved = new ControlSettingsStore(_store.Key).Load();
+                var saved = ControlSettingsInstaller.CreateStore(_store.Key).Load();
                 Assert.That(saved.Get(ControlValue.CameraShakeIntensity), Is.Zero);
-                Assert.That(saved.Get(ControlValue.ViewmodelMotionIntensity), Is.EqualTo(30));
-                Assert.That(saved.ShowBlood, Is.False);
+                Assert.That(saved.Shooter().Get(ShooterControlValue.ViewmodelMotionIntensity), Is.EqualTo(30));
+                Assert.That(saved.Shooter().ShowBlood, Is.False);
             }
             finally
             {
-                AppliedControlSettings.Apply(ControlSettings.Default);
+                AppliedControlSettings.Apply(ShooterControlSettings.DefaultControlSettings);
             }
         }
 
@@ -528,7 +547,7 @@ namespace Shooter.Tests.EditMode
 
             _view.ResetToDefaults();
 
-            Assert.That(AppliedControlSettings.Current.ShowBlood, Is.True);
+            Assert.That(AppliedControlSettings.Current.Shooter().ShowBlood, Is.True);
             Assert.That(CameraShake.GlobalMultiplier, Is.EqualTo(1f));
             Assert.That(BloodPresenter.BloodEnabled, Is.True);
             Assert.That(_container.Q<Button>(SettingsView.BloodButtonName).text, Is.EqualTo(SettingsView.OnText));
@@ -541,7 +560,7 @@ namespace Shooter.Tests.EditMode
             _view.Open(_container);
 
             var aimAssist = _container.Q<Button>(SettingsView.AimAssistButtonName);
-            var ads = _container.Q<SliderInt>(SettingsView.SliderName(ControlValue.AdsSensitivity));
+            var ads = _container.Q<SliderInt>(SettingsView.SliderName(ShooterControlValue.AdsSensitivity));
             Assert.That(CaptionOf(aimAssist), Is.EqualTo("エイムアシスト (ゲームパッド)"));
             Assert.That(aimAssist.text, Is.EqualTo("オン"));
             var rows = ads.parent.parent;
@@ -559,14 +578,14 @@ namespace Shooter.Tests.EditMode
 
                 _view.SetAimAssist(false);
 
-                Assert.That(AppliedControlSettings.Current.AimAssist, Is.False);
+                Assert.That(AppliedControlSettings.Current.Shooter().AimAssist, Is.False);
                 Assert.That(received.Count(), Is.EqualTo(1));
                 Assert.That(_container.Q<Button>(SettingsView.AimAssistButtonName).text, Is.EqualTo(SettingsView.OffText));
                 Assert.That(PlayerPrefs.HasKey(_store.Key), Is.False, "not written until it closes");
 
                 _view.Close();
 
-                Assert.That(new ControlSettingsStore(_store.Key).Load().AimAssist, Is.False);
+                Assert.That(ControlSettingsInstaller.CreateStore(_store.Key).Load().Shooter().AimAssist, Is.False);
 
                 _view.Open(_container);
                 Assert.That(_container.Q<Button>(SettingsView.AimAssistButtonName).text, Is.EqualTo(SettingsView.OffText));
@@ -585,8 +604,51 @@ namespace Shooter.Tests.EditMode
 
             _view.ResetToDefaults();
 
-            Assert.That(AppliedControlSettings.Current.AimAssist, Is.True);
+            Assert.That(AppliedControlSettings.Current.Shooter().AimAssist, Is.True);
             Assert.That(_container.Q<Button>(SettingsView.AimAssistButtonName).text, Is.EqualTo(SettingsView.OnText));
+        }
+
+        [Test]
+        public void SettingsSavedByVersionFourteenOpenWithTheirValuesAndAreSavedInTheCurrentVersion()
+        {
+            PlayerPrefs.SetString(
+                _store.Key,
+                ("{'version':14,'keyboardMouse':{'sprint':'toggle','crouch':'hold','aim':'hold'}," +
+                    "'gamepad':{'sprint':'toggle','crouch':'toggle','aim':'hold'}," +
+                    "'mouseSensitivity':180,'gamepadSensitivity':100,'adsSensitivity':70," +
+                    "'fieldOfView':80,'masterVolume':100,'effectsVolume':100,'cameraShake':100,'viewmodelMotion':100," +
+                    "'showBlood':true,'invertLookY':false,'stickDeadzone':125,'rumble':true,'rumbleStrength':100,'showNetStats':false," +
+                    "'colorPalette':'blueYellow','showSubtitles':true,'aimAssist':false," +
+                    "'quickMatchRegion':'auto','telemetryConsent':false," +
+                    "'gyro':false,'gyroSensitivity':100,'gyroAimOnly':false,'invertGyroY':false," +
+                    "'uiScale':100,'musicVolume':100}").Replace('\'', '"'));
+            AppliedControlSettings.Apply(_store.Load());
+
+            _view.Open(_container);
+
+            Assert.That(_container.Q<SliderInt>(SettingsView.SliderName(ControlValue.MouseSensitivity)).value, Is.EqualTo(180));
+            Assert.That(_container.Q<SliderInt>(SettingsView.SliderName(ControlValue.FieldOfView)).value, Is.EqualTo(80));
+            Assert.That(_container.Q<SliderInt>(SettingsView.SliderName(ShooterControlValue.AdsSensitivity)).value, Is.EqualTo(70));
+            Assert.That(_container.Q<Button>(SettingsView.AimAssistButtonName).text, Is.EqualTo(SettingsView.OffText));
+            Assert.That(_container.Q<Button>(SettingsView.SubtitlesButtonName).text, Is.EqualTo(SettingsView.OnText));
+            Assert.That(
+                _container.Q<Button>(SettingsView.PaletteButtonName).text,
+                Is.EqualTo(SettingsView.FormatPalette(ColorPalette.BlueYellow)));
+            Assert.That(
+                _container.Q<Button>(SettingsView.ModeButtonName(InputDeviceKind.KeyboardMouse, HoldAction.Sprint)).text,
+                Is.EqualTo(SettingsView.ToggleText));
+
+            _view.SetValue(ControlValue.MusicVolume, 40);
+            _view.Close();
+
+            var saved = PlayerPrefs.GetString(_store.Key);
+            Assert.That(saved, Does.StartWith("{\"version\":15,"));
+            var reloaded = _store.Load();
+            Assert.That(reloaded.Get(ControlValue.MouseSensitivity), Is.EqualTo(180));
+            Assert.That(reloaded.Get(ControlValue.MusicVolume), Is.EqualTo(40));
+            Assert.That(reloaded.Shooter().Get(ShooterControlValue.AdsSensitivity), Is.EqualTo(70));
+            Assert.That(reloaded.Shooter().AimAssist, Is.False);
+            Assert.That(reloaded.Shooter().Get(InputDeviceKind.KeyboardMouse, HoldAction.Sprint), Is.EqualTo(HoldMode.Toggle));
         }
 
         [Test]
@@ -675,7 +737,7 @@ namespace Shooter.Tests.EditMode
 
                 _view.Close();
 
-                var saved = new ControlSettingsStore(_store.Key).Load();
+                var saved = ControlSettingsInstaller.CreateStore(_store.Key).Load();
                 Assert.That(saved.InvertLookY, Is.True);
                 Assert.That(saved.Get(ControlValue.StickDeadzone), Is.EqualTo(200));
                 Assert.That(saved.RumbleEnabled, Is.False);
@@ -794,7 +856,7 @@ namespace Shooter.Tests.EditMode
 
                 Assert.That(_view.Close(), Is.True);
 
-                Assert.That(new ControlSettingsStore(_store.Key).Load().Get(ControlValue.UiScale), Is.EqualTo(150));
+                Assert.That(ControlSettingsInstaller.CreateStore(_store.Key).Load().Get(ControlValue.UiScale), Is.EqualTo(150));
             }
             finally
             {
@@ -848,7 +910,7 @@ namespace Shooter.Tests.EditMode
 
                 Assert.That(_view.Close(), Is.True);
 
-                Assert.That(new ControlSettingsStore(_store.Key).Load().Get(ControlValue.MusicVolume), Is.EqualTo(30));
+                Assert.That(ControlSettingsInstaller.CreateStore(_store.Key).Load().Get(ControlValue.MusicVolume), Is.EqualTo(30));
             }
             finally
             {
@@ -874,7 +936,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(AppliedControlSettings.Current.ShowNetStats, Is.True, "an edit keeps it");
 
             _view.ResetToDefaults();
-            Assert.That(AppliedControlSettings.Current, Is.EqualTo(ControlSettings.Default.WithShowNetStats(true)), "it is not on this screen");
+            Assert.That(AppliedControlSettings.Current, Is.EqualTo(ShooterControlSettings.DefaultControlSettings.WithShowNetStats(true)), "it is not on this screen");
 
             _view.SetValue(ControlValue.FieldOfView, 75);
             _view.Close();
@@ -908,14 +970,14 @@ namespace Shooter.Tests.EditMode
         public void OpeningAgainSavesThePreviousEdit()
         {
             _view.Open(_container);
-            _view.SetValue(ControlValue.AdsSensitivity, 150);
+            _view.SetValue(ShooterControlValue.AdsSensitivity, 150);
 
             var other = new VisualElement();
             _view.Open(other);
 
             Assert.That(_container.childCount, Is.Zero);
             Assert.That(other.childCount, Is.EqualTo(1));
-            Assert.That(_store.Load().Get(ControlValue.AdsSensitivity), Is.EqualTo(150));
+            Assert.That(_store.Load().Shooter().Get(ShooterControlValue.AdsSensitivity), Is.EqualTo(150));
         }
 
         [Test]
@@ -990,7 +1052,7 @@ namespace Shooter.Tests.EditMode
 
             // 起動し直したときと同じく、OS の言語が日本語でも保存した言語で読む
             Assert.That(new LanguagePreferenceStore(_languageStore.Key, null, GameLanguage.Japanese).Load(), Is.EqualTo(GameLanguage.English));
-            Assert.That(new ControlSettingsStore(_store.Key).Load().Get(ControlValue.FieldOfView), Is.EqualTo(70));
+            Assert.That(ControlSettingsInstaller.CreateStore(_store.Key).Load().Get(ControlValue.FieldOfView), Is.EqualTo(70));
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -1066,7 +1128,7 @@ namespace Shooter.Tests.EditMode
 
             _view.ResetToDefaults();
 
-            Assert.That(AppliedControlSettings.Current, Is.EqualTo(ControlSettings.Default));
+            Assert.That(AppliedControlSettings.Current, Is.EqualTo(ShooterControlSettings.DefaultControlSettings));
             Assert.That(Localizer.Language, Is.EqualTo(GameLanguage.English));
             Assert.That(_container.Q<Label>(SettingsView.TitleName).text, Is.EqualTo("Settings"));
         }
@@ -1101,8 +1163,8 @@ namespace Shooter.Tests.EditMode
             {
                 LogAssert.Expect(LogType.Error, new Regex(@"^\[Settings\] .*boom"));
                 LogAssert.Expect(LogType.Exception, new Regex("boom"));
-                AppliedControlSettings.Apply(ControlSettings.Default.With(ControlValue.MasterVolume, 50));
-                AppliedControlSettings.Apply(ControlSettings.Default.With(ControlValue.MasterVolume, 50));
+                AppliedControlSettings.Apply(ShooterControlSettings.DefaultControlSettings.With(ControlValue.MasterVolume, 50));
+                AppliedControlSettings.Apply(ShooterControlSettings.DefaultControlSettings.With(ControlValue.MasterVolume, 50));
 
                 Assert.That(calls, Is.EqualTo(1), "the same settings again are not a change");
                 Assert.Throws<ArgumentNullException>(() => AppliedControlSettings.Apply(null));
@@ -1244,7 +1306,7 @@ namespace Shooter.Tests.EditMode
 
                 Assert.That(settings.IsSettingsOpen, Is.False);
                 Assert.That(settings.Panel.style.display.value, Is.EqualTo(DisplayStyle.Flex), "the next pause starts on the buttons");
-                Assert.That(_store.Load().Get(InputDeviceKind.KeyboardMouse, HoldAction.Sprint), Is.EqualTo(HoldMode.Toggle));
+                Assert.That(_store.Load().Shooter().Get(InputDeviceKind.KeyboardMouse, HoldAction.Sprint), Is.EqualTo(HoldMode.Toggle));
             }
             finally
             {

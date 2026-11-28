@@ -198,7 +198,7 @@ namespace Shooter.Runtime
         {
             EnsureInitialized();
 
-            var mode = _controlSettings.Get(device, HoldAction.Aim);
+            var mode = _controlSettings.Shooter().Get(device, HoldAction.Aim);
             _device = device;
             var wasAiming = IsAiming;
             _aimState.Mode = mode;
@@ -365,7 +365,7 @@ namespace Shooter.Runtime
         {
             _camera.fieldOfView = fieldOfView;
 
-            var adsScale = 1f + ((_controlSettings.AdsSensitivity - 1f) * _zoom.Progress);
+            var adsScale = 1f + ((_controlSettings.Shooter().AdsSensitivity - 1f) * _zoom.Progress);
             _look.SensitivityMultiplier = AdsZoom.SensitivityMultiplier(_hipFieldOfView, fieldOfView) * adsScale;
             _look.Aiming = IsAiming;
         }

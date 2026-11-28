@@ -41,7 +41,7 @@ namespace Shooter.Tests.EditMode
             // 案内の文を日本語で確かめるので、この機械で保存した言語に依らないようにする
             Localizer.Apply(GameLanguage.Japanese);
             var suffix = Guid.NewGuid().ToString("N");
-            _store = new ControlSettingsStore("Shooter.Tests.SettingsViewBindings.Settings." + suffix);
+            _store = ControlSettingsInstaller.CreateStore("Shooter.Tests.SettingsViewBindings.Settings." + suffix);
             _bindingStore = new InputBindingOverridesStore("Shooter.Tests.SettingsViewBindings.Bindings." + suffix);
             _asset = ProjectActionsClone.Create();
             _view = new SettingsView(_store, _bindingStore, _asset);
@@ -215,7 +215,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void ResetBindingsLeavesTheOtherSettingsAlone()
         {
-            AppliedControlSettings.Apply(ControlSettings.Default.With(ControlValue.MouseSensitivity, 250));
+            AppliedControlSettings.Apply(ShooterControlSettings.DefaultControlSettings.With(ControlValue.MouseSensitivity, 250));
             _view.Open(_container);
 
             _view.ResetBindingsToDefaults();
