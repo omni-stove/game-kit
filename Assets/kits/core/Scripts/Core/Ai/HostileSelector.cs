@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using GameKit.Core;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     public static class HostileSelector
     {
@@ -41,7 +40,7 @@ namespace Shooter.Core
             return best;
         }
 
-        internal static bool IsFinite(Vector3 v)
+        private static bool IsFinite(Vector3 v)
         {
             return !float.IsNaN(v.X) && !float.IsInfinity(v.X)
                 && !float.IsNaN(v.Y) && !float.IsInfinity(v.Y)

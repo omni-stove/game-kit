@@ -1,7 +1,7 @@
 using System;
 using System.Numerics;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     public readonly struct EnemyPerception
     {
