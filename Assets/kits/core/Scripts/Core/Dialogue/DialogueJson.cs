@@ -25,6 +25,9 @@ namespace GameKit.Core
         public const string OperationItem = "operation";
         public const string ValueItem = "value";
 
+        // 根から条件・変え方のオブジェクトまで 9 段になるので、既定の 8 では足りない。
+        public const int MaxDepth = 10;
+
         private const string _kind = "dialogue JSON";
 
         public static IReadOnlyList<string> ItemNames { get; } = new[] { DialoguesItem };
@@ -43,7 +46,7 @@ namespace GameKit.Core
         public static DialogueSpec Parse(string text, string sourceName, StoryFlagRules rules = null)
         {
             var known = rules ?? StoryFlagRules.Default;
-            return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
+            return SpecJsonReader.Read(text, sourceName, _kind, MaxDepth, ItemNames, fields =>
             {
                 var dialogues = SpecJsonReader.ReadList(fields, DialoguesItem, DialogueItemNames, entry => ReadDialogue(entry, known));
                 return SpecJsonReader.Build(fields, ItemNames, () => new DialogueSpec(dialogues));

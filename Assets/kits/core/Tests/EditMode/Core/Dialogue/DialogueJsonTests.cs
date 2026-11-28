@@ -64,6 +64,18 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void AChoiceWithConditionsAndChangesNestedToTheDeepestLevelIsRead()
+        {
+            const string text = "{\"dialogues\": [{\"id\": \"d\", \"nodes\": [{\"id\": \"n\", \"lineKey\": \"l\", \"choices\": ["
+                + "{\"lineKey\": \"c\", \"conditions\": [{\"flag\": \"a\"}], \"changes\": [{\"flag\": \"b\"}]}]}]}]}";
+
+            var choice = DialogueJson.Parse(text, "dialogues.json").Find("d").Nodes[0].Choices[0];
+
+            Assert.That(choice.Conditions[0].Flag, Is.EqualTo("a"));
+            Assert.That(choice.Changes[0].Flag, Is.EqualTo("b"));
+        }
+
+        [Test]
         public void AnEmptyFileHasNoDialogues()
         {
             Assert.That(DialogueJson.Parse("{}", "dialogues.json").Dialogues, Is.Empty);
