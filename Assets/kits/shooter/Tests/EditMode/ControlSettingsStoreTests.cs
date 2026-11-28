@@ -41,6 +41,13 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheLanguageStoreCarriesOverFromTheDefaultKey()
+        {
+            Assert.That(GameKit.Runtime.LanguagePreferenceStore.DefaultLegacyKey, Is.EqualTo(ControlSettingsStore.DefaultKey));
+            Assert.That(new GameKit.Runtime.LanguagePreferenceStore().LegacyKey, Is.EqualTo(ControlSettingsStore.DefaultKey));
+        }
+
+        [Test]
         public void TheDefaultsAreTheKitDefaults()
         {
             Assert.That(_store.Defaults, Is.EqualTo(ControlSettings.Default));
@@ -62,7 +69,7 @@ namespace Shooter.Tests.EditMode
         [TestCase("fr")]
         public void TheLanguageOfVersionSevenDataIsSkippedSilentlyAndDroppedOnTheNextSave(string code)
         {
-            // 言語を game 側に移す前のゲームが書いた形式。言語の読み移しは game 側 (サンプルの LanguagePreferenceStore) がする。
+            // 言語を game 側に移す前のゲームが書いた形式。言語の読み移しは GameKit.Runtime の LanguagePreferenceStore がする。
             var saved = ControlSettings.Default.WithPalette(ColorPalette.RedGreen).With(ControlValue.MasterVolume, 30);
             PlayerPrefs.SetString(_store.Key, OldVersion(saved.ToJson(), 7, code));
 

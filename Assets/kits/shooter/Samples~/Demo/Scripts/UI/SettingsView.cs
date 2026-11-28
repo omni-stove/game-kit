@@ -222,7 +222,7 @@ namespace Shooter.Runtime
             _bindingStore = bindingStore ?? new InputBindingOverridesStore();
             _actionAsset = actions;
             _sink = sink ?? AppliedControlSettings.Sink;
-            _languageStore = languageStore ?? new LanguagePreferenceStore();
+            _languageStore = languageStore ?? new LanguagePreferenceStore(texts: Localizer.Loader);
             _voiceStore = voiceStore ?? new VoiceSettingsStore();
             _regionsGiven = offered?.AsReadOnly();
             _gyroAvailable = gyroAvailable ?? HasGyroDevice;
