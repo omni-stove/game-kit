@@ -33,7 +33,7 @@ namespace GameKit.Core.Tests
         public void StatusEffectNoticesAreEqualByKindAndSeconds()
         {
             var burning = HudNotice.StatusEffect(_burn, 3);
-            Assert.That(burning.Kind, Is.EqualTo(HudNoticeKind.StatusEffect));
+            Assert.That(burning.Kind, Is.EqualTo(HudNoticeKinds.StatusEffect));
             Assert.That(burning.KindId, Is.EqualTo(_burn));
             Assert.That(burning, Is.EqualTo(HudNotice.StatusEffect(_burn, 3)));
             Assert.That(burning.GetHashCode(), Is.EqualTo(HudNotice.StatusEffect(_burn, 3).GetHashCode()));
@@ -42,6 +42,66 @@ namespace GameKit.Core.Tests
             Assert.That(HudNotice.SpawnProtected(3).KindId, Is.Empty);
             Assert.Throws<ArgumentException>(() => HudNotice.StatusEffect(string.Empty, 1));
             Assert.Throws<ArgumentOutOfRangeException>(() => HudNotice.StatusEffect(_burn, -1));
+        }
+
+        [Test]
+        public void KindsAreTheKeysInTheOrderOfTheOldEnum()
+        {
+            Assert.That(HudNoticeKinds.Names, Is.EqualTo(new[]
+            {
+                "None", "CheckpointSaved", "CheckpointRestart", "NextMatch", "IdleWarning",
+                "Downed", "Respawn", "NoRespawnUntilNextMatch", "SpawnProtected", "StatusEffect",
+            }));
+            Assert.That(HudNoticeKinds.IsKnown(HudNoticeKinds.Respawn), Is.True);
+            Assert.That(HudNoticeKinds.IsKnown("respawn"), Is.False, "keys are compared ordinally");
+            Assert.That(HudNoticeKinds.IsKnown(null), Is.False);
+        }
+
+        [Test]
+        public void EachFactoryCarriesItsKindKey()
+        {
+            Assert.That(default(HudNotice).Kind, Is.EqualTo(HudNoticeKinds.None));
+            Assert.That(HudNotice.CheckpointSaved.Kind, Is.EqualTo(HudNoticeKinds.CheckpointSaved));
+            Assert.That(HudNotice.CheckpointRestart(2).Kind, Is.EqualTo(HudNoticeKinds.CheckpointRestart));
+            Assert.That(HudNotice.NextMatch(2).Kind, Is.EqualTo(HudNoticeKinds.NextMatch));
+            Assert.That(HudNotice.IdleWarning(2).Kind, Is.EqualTo(HudNoticeKinds.IdleWarning));
+            Assert.That(HudNotice.Downed(2, 10).Kind, Is.EqualTo(HudNoticeKinds.Downed));
+            Assert.That(HudNotice.Respawn(2).Kind, Is.EqualTo(HudNoticeKinds.Respawn));
+            Assert.That(HudNotice.NoRespawnUntilNextMatch.Kind, Is.EqualTo(HudNoticeKinds.NoRespawnUntilNextMatch));
+            Assert.That(HudNotice.SpawnProtected(2).Kind, Is.EqualTo(HudNoticeKinds.SpawnProtected));
+            Assert.That(HudNotice.Respawn(3).ToString(), Is.EqualTo("Respawn 3s"));
+        }
+
+        // ゲームが足す種類はキットが知らないキーなので、core のテストでは文字列をそのまま使う
+        private const string _gameKind = "ammoLow";
+
+        [Test]
+        public void AGameKindIsANoticeEqualByKeyAndSeconds()
+        {
+            var notice = HudNotice.Of(_gameKind, 2);
+
+            Assert.That(notice.Kind, Is.EqualTo(_gameKind));
+            Assert.That(notice.Seconds, Is.EqualTo(2));
+            Assert.That(notice.IsNone, Is.False);
+            Assert.That(notice.KindId, Is.Empty);
+            Assert.That(notice, Is.EqualTo(HudNotice.Of(_gameKind, 2)));
+            Assert.That(notice.GetHashCode(), Is.EqualTo(HudNotice.Of(_gameKind, 2).GetHashCode()));
+            Assert.That(notice, Is.Not.EqualTo(HudNotice.Of(_gameKind, 1)));
+            Assert.That(notice, Is.Not.EqualTo(HudNotice.Of("AmmoLow", 2)));
+            Assert.That(HudNotice.Of(_gameKind).Seconds, Is.EqualTo(0));
+            Assert.That(notice.ToString(), Is.EqualTo("ammoLow 2s"));
+        }
+
+        [Test]
+        public void AGameKindRejectsEmptyCoreKeysAndNegativeSeconds()
+        {
+            Assert.Throws<ArgumentException>(() => HudNotice.Of(null));
+            Assert.Throws<ArgumentException>(() => HudNotice.Of(string.Empty));
+            Assert.Throws<ArgumentException>(() => HudNotice.Of(" "));
+            Assert.Throws<ArgumentException>(() => HudNotice.Of(HudNoticeKinds.None));
+            Assert.Throws<ArgumentException>(() => HudNotice.Of(HudNoticeKinds.Respawn, 3));
+            Assert.Throws<ArgumentException>(() => HudNotice.Of(HudNoticeKinds.StatusEffect, 3));
+            Assert.Throws<ArgumentOutOfRangeException>(() => HudNotice.Of(_gameKind, -1));
         }
 
         [Test]
