@@ -197,7 +197,7 @@ namespace GameKit.Core.Tests
 
             Assert.That(problems, Is.Empty);
             Assert.That(loaded, Is.EqualTo(settings));
-            Assert.That(format.LastVersion, Is.EqualTo(15));
+            Assert.That(format.LastVersion, Is.EqualTo(16));
             Assert.That(format.LastPath, Is.EqualTo("game."));
         }
 
