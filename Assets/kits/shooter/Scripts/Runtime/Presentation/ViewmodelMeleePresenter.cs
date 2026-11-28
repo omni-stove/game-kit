@@ -67,7 +67,7 @@ namespace Shooter.Runtime
                 return;
             }
 
-            motion.Swing(spec.SwingSeconds, spec.ImpactSeconds);
+            motion.Swing(spec.SwingSeconds, spec.ImpactSeconds, spec.Path);
         }
 
         public void OnHit(GameObject attacker, Damageable target, Vector3 point, Vector3 direction, int damage)

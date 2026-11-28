@@ -152,7 +152,12 @@ namespace Shooter.Runtime
 
         public void Swing(float swingSeconds, float impactSeconds)
         {
-            _melee.Start(swingSeconds, impactSeconds);
+            Swing(swingSeconds, impactSeconds, null);
+        }
+
+        public void Swing(float swingSeconds, float impactSeconds, MeleePath path)
+        {
+            _melee.Start(swingSeconds, impactSeconds, path);
             Apply();
         }
 
@@ -271,7 +276,7 @@ namespace Shooter.Runtime
             var multiplier = _globalMultiplier;
             _pivot.localPosition = (_sway.Position + _melee.Position).ToUnity() * multiplier;
             _pivot.localRotation = Quaternion.Euler(
-                -_sway.PitchUpDegrees * multiplier,
+                -(_sway.PitchUpDegrees + _melee.PitchUpDegrees) * multiplier,
                 (_sway.YawRightDegrees + _melee.YawRightDegrees) * multiplier,
                 _melee.RollLeftDegrees * multiplier);
         }

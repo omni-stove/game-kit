@@ -24,6 +24,12 @@ namespace Shooter.Core
             return string.Format(CultureInfo.InvariantCulture, "{0} weapon-swing id={1} weapon={2} charge={3:0.00}", LogTag, attackerId, weaponId, chargeFraction);
         }
 
+        // 段を持つ近接武器 (MeleeWeaponSpec.HasCombo) のふつうの振りだけ、weapon-swing の次に何段目か (0 から) を出す。
+        public static string ComboStep(string attackerId, string weaponId, int step)
+        {
+            return string.Format(CultureInfo.InvariantCulture, "{0} combo id={1} weapon={2} step={3}", LogTag, attackerId, weaponId, step);
+        }
+
         public static string WorldHit(string attackerId, string materialId)
         {
             return $"{LogTag} world-hit id={attackerId} material={materialId}";

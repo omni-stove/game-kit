@@ -180,6 +180,39 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void ClicksSwingTheComboStepsInTurnAndAChargedSwingStartsItOver()
+        {
+            var back = new MeleeSpec(25, 2f, 70f, 0.4f, 0.1f, 0.15f, 0f, path: new MeleePath(MeleePathStyle.Horizontal, -45f, 45f));
+            var combo = new MeleeWeaponSpec(Light, Heavy, 0.2f, 0.8f, Throw, new[] { back }, 0.5f);
+            WeaponAssets.Configure(_crowbar, new WeaponSpec(CrowbarId, "weapon.crowbar", WeaponCategory.Melee, melee: combo));
+            _weapon.Initialize(_weapon.transform, _attack, _reload, null, null, new[] { _crowbar, _rifle });
+            TickUntilDrawn();
+
+            LogAssert.Expect(LogType.Log, "[Melee] combo id=holder weapon=" + CrowbarId + " step=0");
+            _weapon.PullTrigger(false, true);
+            AssertSwingValues(_melee.Swing.CurrentSpec, Light);
+            FinishSwingWithinTheComboReset();
+
+            LogAssert.Expect(LogType.Log, "[Melee] combo id=holder weapon=" + CrowbarId + " step=1");
+            _weapon.PullTrigger(false, true);
+            AssertSwingValues(_melee.Swing.CurrentSpec, back);
+            Assert.That(_melee.Swing.CurrentSpec.Path.FromDegrees, Is.EqualTo(-45f), "the second step swings back");
+            FinishSwingWithinTheComboReset();
+
+            LogAssert.Expect(LogType.Log, "[Melee] weapon-swing id=holder weapon=" + CrowbarId + " charge=1.00");
+            _weapon.PullTrigger(true, true);
+            _weapon.Tick(1.2f);
+            _weapon.PullTrigger(false, false);
+            AssertSwingValues(_melee.Swing.CurrentSpec, Heavy);
+            _melee.Tick(Heavy.SwingSeconds);
+            _melee.Tick(Heavy.CooldownSeconds + 0.01f);
+
+            LogAssert.Expect(LogType.Log, "[Melee] combo id=holder weapon=" + CrowbarId + " step=0");
+            _weapon.PullTrigger(false, true);
+            AssertSwingValues(_melee.Swing.CurrentSpec, Light);
+        }
+
+        [Test]
         public void PressingAndReleasingInOneFrameStillSwings()
         {
             LogAssert.Expect(LogType.Log, "[Melee] weapon-swing id=holder weapon=" + CrowbarId + " charge=0.00");
@@ -435,6 +468,14 @@ namespace Shooter.Tests.EditMode
             Assert.That(direction.y, Is.EqualTo(0.5f).Within(1e-4f));
             Assert.That(direction.z, Is.EqualTo(Mathf.Sqrt(3f) / 2f).Within(1e-4f));
             Assert.That(ThrownMeleeWeapon.LaunchDirection(Vector3.forward, Vector3.right, 0f), Is.EqualTo(Vector3.forward));
+        }
+
+        // 振り終えて待ち終えるまで進め、コンボの受付 (0.5 秒) の内に次を振れるようにする
+        private void FinishSwingWithinTheComboReset()
+        {
+            _melee.Tick(0.4f);
+            _melee.Tick(0.15f);
+            Assert.That(_melee.IsSwinging, Is.False);
         }
 
         private void TickUntilDrawn()

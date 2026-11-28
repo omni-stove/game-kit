@@ -15,6 +15,8 @@ namespace Shooter.Core
 
         private readonly PlatformMotion _platform;
 
+        private readonly CharacterLungeState _lunge;
+
         public CharacterMotorInput(
             Vector2 move, float yaw, bool sprint, bool jump, bool crouch, bool downed, bool cover, bool aim, bool dodge, bool vaultAllowed)
             : this(move, yaw, sprint, jump, crouch, downed, cover, aim, dodge, vaultAllowed, false, false, false)
@@ -78,6 +80,13 @@ namespace Shooter.Core
             ParachuteAllowed = parachuteAllowed;
             Slide = slide;
             SlideAllowed = slideAllowed;
+            _lunge = CharacterLungeState.None;
+        }
+
+        private CharacterMotorInput(CharacterMotorInput source, CharacterLungeState lunge)
+        {
+            this = source;
+            _lunge = lunge;
         }
 
         public Vector2 Move { get; }
@@ -125,6 +134,10 @@ namespace Shooter.Core
 
         public bool SlideAllowed { get; }
 
+        // この tick を進めた後に始める踏み込み。サーバーは入力から作らず (ServerMovement.Lunge が状態に載せる)、
+        // 持ち主の予測だけが振り始めた tick の入力に載せ、巻き戻してやり直すときも同じ tick で踏み込ませる。
+        public CharacterLungeState Lunge => _lunge;
+
         // 開いているパラシュートを許すかは残す。倒れただけで閉じると、空中で倒れた人がそのまま落ちて死ぬため。
         public CharacterMotorInput Restrained()
         {
@@ -133,6 +146,11 @@ namespace Shooter.Core
                     Vector2.Zero, Yaw, false, false, true, true, false, false, false, false, false, false, false, CarrySpeedMultiplier, JumpAllowed,
                     platform: Platform, parachuteAllowed: ParachuteAllowed)
                 : this;
+        }
+
+        public CharacterMotorInput WithLunge(CharacterLungeState lunge)
+        {
+            return _lunge.Equals(lunge) ? this : new CharacterMotorInput(this, lunge);
         }
 
         public CharacterMotorInput WithLean(int lean)
@@ -188,7 +206,7 @@ namespace Shooter.Core
             float? carrySpeedMultiplier = null, bool? jumpAllowed = null, int? lean = null, PlatformMotion? platform = null,
             bool? openParachute = null, bool? closeParachute = null, bool? parachuteAllowed = null, bool? slide = null, bool? slideAllowed = null)
         {
-            return new CharacterMotorInput(
+            var made = new CharacterMotorInput(
                 Move,
                 Yaw,
                 Sprint,
@@ -211,6 +229,7 @@ namespace Shooter.Core
                 parachuteAllowed ?? ParachuteAllowed,
                 slide ?? Slide,
                 slideAllowed ?? SlideAllowed);
+            return made.WithLunge(_lunge);
         }
 
         public static bool IsValid(Vector2 move, float yaw)

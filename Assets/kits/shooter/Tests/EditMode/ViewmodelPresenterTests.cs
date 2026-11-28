@@ -542,6 +542,25 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void AMeleeSwingFollowsItsPathSoAVerticalStepComesDown()
+        {
+            _presenter.Refresh();
+            var motion = _presenter.Motion;
+            motion.HorizontalSpeedSource = () => 0f;
+            motion.AdsProgressSource = () => 0f;
+            motion.Step(Frame);
+            var melee = _body.AddComponent<ViewmodelMeleePresenter>();
+            var down = new MeleeSpec(50, 2f, 90f, 0.5f, 0.4f, 0.2f, 0f, path: new MeleePath(MeleePathStyle.Vertical, 60f, -30f));
+
+            melee.OnSwingStarted(_body, down);
+            Step(motion, 12);
+
+            Assert.That(motion.MeleeSwing.Style, Is.EqualTo(MeleePathStyle.Vertical));
+            Assert.That(Mathf.DeltaAngle(0f, motion.Pivot.localEulerAngles.x), Is.GreaterThan(5f), "pitched down at the impact");
+            Assert.That(Mathf.DeltaAngle(0f, motion.Pivot.localEulerAngles.y), Is.EqualTo(0f).Within(1e-2f), "not swept sideways");
+        }
+
+        [Test]
         public void TheMotionMultiplierScalesTheMeleeSwing()
         {
             _presenter.Refresh();

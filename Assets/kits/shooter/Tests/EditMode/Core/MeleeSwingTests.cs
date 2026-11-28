@@ -36,7 +36,15 @@ namespace Shooter.Core.Tests
         public void LungeSpeedCoversTheDistanceByTheImpact()
         {
             Assert.That(Spec().LungeSpeed, Is.EqualTo(0.75f / 0.2f).Within(1e-5f));
-            Assert.That(new MeleeSpec(50, 2f, 90f, 0.5f, 0.4f, 0f, 0.75f).LungeSpeed, Is.EqualTo(0f));
+            Assert.That(new MeleeSpec(50, 2f, 90f, 0.5f, 0.4f, 0f, 0f).LungeSpeed, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void ALungeNeedsTimeBeforeTheImpact()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new MeleeSpec(50, 2f, 90f, 0.5f, 0.4f, 0f, 0.75f));
+            Assert.DoesNotThrow(() => new MeleeSpec(50, 2f, 90f, 0.5f, 0.4f, 0f, 0f));
+            Assert.DoesNotThrow(() => new MeleeSpec(50, 2f, 90f, 0.5f, 0.4f, 0.01f, 0.75f));
         }
 
         [Test]

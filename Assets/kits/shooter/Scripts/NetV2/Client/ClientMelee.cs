@@ -9,6 +9,7 @@ namespace Shooter.NetV2
     public sealed class ClientMelee
     {
         private readonly MeleeSwing _swing;
+        private readonly MeleeCombo _combo = new MeleeCombo();
         private bool _held;
 
         public ClientMelee(MeleeSpec spec)
@@ -28,6 +29,10 @@ namespace Shooter.NetV2
             set => _swing.Spec = value ?? throw new ArgumentNullException(nameof(value));
         }
 
+        // 持っている近接武器。溜められない近接武器はサーバーが押した瞬間にコンボの次の段で振るので (ServerMelee.PressWeapon)、手元も同じ段で振る。
+        // 溜められる近接武器は離した長さでサーバーが振りを決めるので、手元は今までどおり Spec で振る見た目だけを出す
+        public MeleeWeaponSpec Weapon { get; set; }
+
         public bool IsSwinging => _swing.IsSwinging;
 
         public float Elapsed => _swing.Elapsed;
@@ -39,6 +44,13 @@ namespace Shooter.NetV2
         public static bool IsAllowed(Melee rule, WeaponSpec held)
         {
             return rule == Melee.On || (held != null && held.IsMelee);
+        }
+
+        // 手元で踏み込みを予測する振り (ClientMatch.QueueLunge)。振り始めた振り (SwingStarted の値) はサーバーが振るのと同じ振りなので、そのまま使う。
+        // 溜められる近接武器は離した長さでサーバーが振りを決めるので null を返し、サーバーの状態 (OwnerSnapshot.Lunge) を待たせる
+        public static MeleeSpec LungeSpec(MeleeSpec started, WeaponSpec held)
+        {
+            return held != null && held.IsMelee && held.Melee.CanCharge ? null : started;
         }
 
         // 毎フレーム、近接のボタン (InputButtons.Melee と同じ入力) を押しているかと、今振れる状態か
@@ -66,12 +78,22 @@ namespace Shooter.NetV2
                 SwingCancelled?.Invoke();
             }
 
+            _combo.Advance(deltaSeconds, _swing.IsSwinging);
             _swing.Tick(deltaSeconds);
-            if (!pressed || !canStart || !_swing.TryStart())
+            if (!pressed || !canStart || !_swing.CanStart)
             {
                 return false;
             }
 
+            var weapon = Weapon;
+            var normal = _swing.Spec;
+            if (weapon != null && !weapon.CanCharge)
+            {
+                _swing.Spec = _combo.Take(weapon);
+            }
+
+            _swing.TryStart();
+            _swing.Spec = normal;
             SwingStarted?.Invoke(_swing.CurrentSpec);
             return true;
         }
@@ -82,6 +104,7 @@ namespace Shooter.NetV2
         {
             var wasSwinging = _swing.IsSwinging;
             _swing.Reset();
+            _combo.Reset();
             if (wasSwinging)
             {
                 SwingCancelled?.Invoke();

@@ -86,6 +86,7 @@ namespace Shooter.Server
                 }
 
                 var swing = swinger.Swing;
+                swinger.Combo.Advance(deltaSeconds, swing.IsSwinging);
                 if (swing.IsSwinging && !IsStanding(swinger.PlayerId))
                 {
                     swing.Cancel();
@@ -221,6 +222,7 @@ namespace Shooter.Server
                 swinger.Swing.Reset();
                 swinger.SwingWeaponId = null;
                 swinger.DropCharge();
+                swinger.Combo.Reset();
             }
         }
 
@@ -232,6 +234,7 @@ namespace Shooter.Server
                 swinger.Swing.Reset();
                 swinger.SwingWeaponId = null;
                 swinger.DropCharge();
+                swinger.Combo.Reset();
             }
 
             CancelAllTakedowns();

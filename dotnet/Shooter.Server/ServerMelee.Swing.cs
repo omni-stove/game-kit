@@ -64,6 +64,7 @@ namespace Shooter.Server
         private void Begin(Swinger swinger)
         {
             swinger.Swing.TryStart();
+            _movement.Lunge(swinger.PlayerId, swinger.Swing.CurrentSpec);
             swinger.SwingWeaponId = null;
             _log.WriteLine(MeleeLog.Swing(Text(swinger.PlayerId)));
             _combat.InterruptReload(swinger.PlayerId, ReloadInterrupt.Melee);

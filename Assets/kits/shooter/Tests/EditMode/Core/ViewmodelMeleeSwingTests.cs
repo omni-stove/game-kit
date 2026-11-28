@@ -145,6 +145,77 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
+        public void WithoutAPathItSwingsTheDefaultPathFromRightToLeft()
+        {
+            var plain = new ViewmodelMeleeSwing();
+            var pathed = new ViewmodelMeleeSwing();
+            plain.Start(_swing, _impact);
+            pathed.Start(_swing, _impact, new MeleePath(MeleePathStyle.Horizontal, MeleePath.DefaultFromDegrees, MeleePath.DefaultToDegrees));
+
+            Advance(plain, _impact);
+            Advance(pathed, _impact);
+
+            Assert.That(plain.Style, Is.EqualTo(MeleePathStyle.Horizontal));
+            Assert.That(pathed.YawRightDegrees, Is.EqualTo(plain.YawRightDegrees).Within(1e-4f));
+            Assert.That(pathed.RollLeftDegrees, Is.EqualTo(plain.RollLeftDegrees).Within(1e-4f));
+            Assert.That(plain.PitchUpDegrees, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void ASwingBackStartsOnTheLeftAndSweepsAndRollsToTheRight()
+        {
+            var swing = new ViewmodelMeleeSwing();
+            swing.Start(_swing, _impact, new MeleePath(MeleePathStyle.Horizontal, -45f, 45f));
+
+            Advance(swing, _windupEnd);
+            Assert.That(swing.YawRightDegrees, Is.EqualTo(-ViewmodelSwaySettings.DefaultMeleeSweepDegrees / 2f).Within(1e-3f));
+
+            Advance(swing, _impact - _windupEnd);
+            Assert.That(swing.YawRightDegrees, Is.EqualTo(ViewmodelSwaySettings.DefaultMeleeSweepDegrees / 2f).Within(1e-3f));
+            Assert.That(swing.RollLeftDegrees, Is.EqualTo(-ViewmodelSwaySettings.DefaultMeleeRollDegrees).Within(1e-3f));
+        }
+
+        [Test]
+        public void AWiderPathSweepsFurther()
+        {
+            var swing = new ViewmodelMeleeSwing();
+            swing.Start(_swing, _impact, new MeleePath(MeleePathStyle.Horizontal, 90f, -90f));
+
+            Advance(swing, _windupEnd);
+
+            Assert.That(swing.YawRightDegrees, Is.EqualTo(ViewmodelSwaySettings.DefaultMeleeSweepDegrees).Within(1e-3f));
+        }
+
+        [Test]
+        public void AVerticalSwingRaisesThenBringsTheGunDownWithoutTurningIt()
+        {
+            var swing = new ViewmodelMeleeSwing();
+            swing.Start(_swing, _impact, new MeleePath(MeleePathStyle.Vertical, 45f, -45f));
+
+            Advance(swing, _windupEnd);
+            Assert.That(swing.PitchUpDegrees, Is.EqualTo(ViewmodelSwaySettings.DefaultMeleeSweepDegrees / 2f).Within(1e-3f));
+
+            Advance(swing, _impact - _windupEnd);
+            Assert.That(swing.PitchUpDegrees, Is.EqualTo(-ViewmodelSwaySettings.DefaultMeleeSweepDegrees / 2f).Within(1e-3f));
+            Assert.That(swing.YawRightDegrees, Is.EqualTo(0f));
+            Assert.That(swing.RollLeftDegrees, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void AThrustOnlyPushesForward()
+        {
+            var swing = new ViewmodelMeleeSwing();
+            swing.Start(_swing, _impact, new MeleePath(MeleePathStyle.Thrust, 0f, 0f));
+
+            Advance(swing, _impact);
+
+            Assert.That(swing.Position.Z, Is.EqualTo(ViewmodelSwaySettings.DefaultMeleeThrustMeters).Within(1e-4f));
+            Assert.That(swing.YawRightDegrees, Is.EqualTo(0f));
+            Assert.That(swing.PitchUpDegrees, Is.EqualTo(0f));
+            Assert.That(swing.RollLeftDegrees, Is.EqualTo(0f));
+        }
+
+        [Test]
         public void InvalidTimesAreRejected()
         {
             var swing = new ViewmodelMeleeSwing();

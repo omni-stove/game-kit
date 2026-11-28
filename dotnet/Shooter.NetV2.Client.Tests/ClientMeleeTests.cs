@@ -178,6 +178,50 @@ namespace Shooter.NetV2.Tests
             Assert.That(_cancelled, Is.EqualTo(1));
         }
 
+        [Test]
+        public void TheLungeIsPredictedWithTheSwingThatStartedUnlessTheServerPicksItOnRelease()
+        {
+            var knifeSwing = new MeleeSpec(40, 1.5f, 90f, 0.4f, 0.1f, 0.1f, 0.3f);
+            var heavy = new MeleeSpec(70, 1.5f, 90f, 0.8f, 0.1f, 0.3f, 0.6f);
+            var chargeable = new WeaponSpec("1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e", "weapon.axe", WeaponCategory.Melee, melee: new MeleeWeaponSpec(knifeSwing, heavy));
+
+            Assert.That(ClientMelee.LungeSpec(_spec, null), Is.SameAs(_spec));
+            Assert.That(ClientMelee.LungeSpec(_spec, Rifle()), Is.SameAs(_spec), "a gun strikes with the melee tuning");
+            Assert.That(ClientMelee.LungeSpec(knifeSwing, Knife()), Is.SameAs(knifeSwing));
+            Assert.That(ClientMelee.LungeSpec(knifeSwing, chargeable), Is.Null, "the server picks a charged swing on the release");
+        }
+
+        [Test]
+        public void AMeleeWeaponSwingsItsComboStepsInTurnLikeTheServer()
+        {
+            var first = new MeleeSpec(40, 1.5f, 90f, 0.3f, 0.1f, 0.1f, 0.3f, path: new MeleePath(MeleePathStyle.Horizontal, 45f, -45f));
+            var second = new MeleeSpec(40, 1.5f, 90f, 0.3f, 0.1f, 0.1f, 0f, path: new MeleePath(MeleePathStyle.Horizontal, -45f, 45f));
+            var weapon = new MeleeWeaponSpec(first, followUps: new[] { second }, comboResetSeconds: 0.5f);
+            var started = new System.Collections.Generic.List<MeleeSpec>();
+            var melee = new ClientMelee(_spec) { Weapon = weapon };
+            melee.SwingStarted += started.Add;
+
+            // 振り終え (0.3 秒) と待ち (0.1 秒) を過ぎてから押し直す
+            for (var i = 0; i < 3; i++)
+            {
+                melee.Update(true, true, _frame);
+                for (var elapsed = 0f; elapsed < 0.45f; elapsed += _frame)
+                {
+                    melee.Update(false, true, _frame);
+                }
+            }
+
+            // 受付 (0.5 秒) を過ぎると最初の段に戻る
+            for (var elapsed = 0f; elapsed < 0.6f; elapsed += _frame)
+            {
+                melee.Update(false, true, _frame);
+            }
+
+            melee.Update(true, true, _frame);
+
+            Assert.That(started, Is.EqualTo(new[] { first, second, first, first }));
+        }
+
         private static WeaponSpec Rifle() => new WeaponSpec("6c1f3b2a-8d4e-4f7a-9b0c-2e5d7a1f4c83", "weapon.rifle", WeaponCategory.AssaultRifle);
 
         private static WeaponSpec Knife() => new WeaponSpec("0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", "weapon.knife", WeaponCategory.Melee, melee: new MeleeWeaponSpec(_spec));

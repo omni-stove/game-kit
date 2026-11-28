@@ -267,6 +267,9 @@ namespace Shooter.Server
 
             public bool JumpHeld { get; set; }
 
+            // 次の入力を進めた後に始める踏み込み (Lunge)
+            public CharacterLungeState PendingLunge { get; set; }
+
             public GrappleHook Hook { get; set; }
 
             // 初めて縄を撃とうとしたときに作る。回数を満たし直すときは捨てる
