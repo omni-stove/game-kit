@@ -63,7 +63,7 @@ namespace Shooter.Core.Tests
         [TestCase("  ")]
         public void AnEmptyKeyIsRefused(string kind)
         {
-            Assert.Throws<ArgumentException>(() => DamageKinds.Require(kind, "kind"));
+            Assert.Throws<ArgumentException>(() => DamageKinds.Require(kind, nameof(kind)));
         }
     }
 }

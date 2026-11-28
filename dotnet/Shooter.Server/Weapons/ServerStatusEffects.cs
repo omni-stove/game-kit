@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using GameKit.Core;
-using Shooter.Core;
 using Shooter.Protocol;
 
 namespace Shooter.Server
