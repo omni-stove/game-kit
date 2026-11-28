@@ -9,15 +9,20 @@ namespace GameKit.Core
     // ゲームに固有の値はこの型に足さず、ゲームの IGameControlSettings として Game に持たせ、保存では "game" の下に書く。
     public sealed class ControlSettings : IEquatable<ControlSettings>
     {
-        public const int CurrentVersion = 15;
+        public const int CurrentVersion = 16;
 
         // 14 まではシューターのキットが自分の値も根に並べて保存していた。15 からはゲームの値を "game" の下に分ける。
         public const int GameSectionVersion = 15;
+
+        // 字幕・文字・動き・押し続けの値は、根に並べず "accessibility" の下にまとめる。設定画面で一緒に扱い、ほかの値と名前がぶつからないようにするため。
+        public const int AccessibilityVersion = 16;
 
         // 6・7 は画面の言語 (language) も持つが、言語は game 側が自分で保存するので読み飛ばす。
         public const int OldestReadableVersion = 1;
 
         public const string GameKey = "game";
+
+        public const string AccessibilityKey = "accessibility";
 
         public const string AutoRegion = ServerRegion.Auto;
 
@@ -113,6 +118,7 @@ namespace GameKit.Core
             new RootKey(_uiScaleKey, 13),
             new RootKey(_musicVolumeKey, 14),
             new RootKey(GameKey, GameSectionVersion),
+            new RootKey(AccessibilityKey, AccessibilityVersion),
         };
 
         public static ControlSettings Default { get; } = new ControlSettings(
@@ -125,6 +131,7 @@ namespace GameKit.Core
             AutoRegion,
             false,
             GyroFields.Default,
+            AccessibilitySettings.Default,
             null);
 
         private readonly int[] _amounts;
@@ -145,6 +152,8 @@ namespace GameKit.Core
 
         private readonly GyroFields _gyro;
 
+        private readonly AccessibilitySettings _accessibility;
+
         private readonly IGameControlSettings _game;
 
         private ControlSettings(
@@ -157,8 +166,10 @@ namespace GameKit.Core
             string quickMatchRegion,
             bool telemetryConsent,
             GyroFields gyro,
+            AccessibilitySettings accessibility,
             IGameControlSettings game)
         {
+            _accessibility = accessibility;
             _amounts = amounts;
             _showNetStats = showNetStats;
             _palette = palette;
@@ -240,6 +251,11 @@ namespace GameKit.Core
 
         public IGameControlSettings Game => _game;
 
+        public AccessibilitySettings Accessibility => _accessibility;
+
+        // CameraShakeIntensity を書き換えないのは、動きを減らすを切ったときにプレイヤーが選んだ揺れの強さへ戻せるようにするため。
+        public float EffectiveCameraShakeIntensity => _accessibility.ApplyMotion(CameraShakeIntensity);
+
         public float ApplyInvertLookY(float lookUp)
         {
             return _invertLookY ? -lookUp : lookUp;
@@ -272,7 +288,7 @@ namespace GameKit.Core
             amounts[index] = amount;
             return new ControlSettings(
                 amounts, _showNetStats, _palette, _showSubtitles, _invertLookY, _rumbleEnabled,
-                _quickMatchRegion, _telemetryConsent, _gyro, _game);
+                _quickMatchRegion, _telemetryConsent, _gyro, _accessibility, _game);
         }
 
         public ControlSettings WithShowNetStats(bool show)
@@ -281,7 +297,7 @@ namespace GameKit.Core
                 ? this
                 : new ControlSettings(
                     _amounts, show, _palette, _showSubtitles, _invertLookY, _rumbleEnabled,
-                    _quickMatchRegion, _telemetryConsent, _gyro, _game);
+                    _quickMatchRegion, _telemetryConsent, _gyro, _accessibility, _game);
         }
 
         public ControlSettings WithPalette(ColorPalette palette)
@@ -291,7 +307,7 @@ namespace GameKit.Core
                 ? this
                 : new ControlSettings(
                     _amounts, _showNetStats, palette, _showSubtitles, _invertLookY, _rumbleEnabled,
-                    _quickMatchRegion, _telemetryConsent, _gyro, _game);
+                    _quickMatchRegion, _telemetryConsent, _gyro, _accessibility, _game);
         }
 
         public ControlSettings WithShowSubtitles(bool show)
@@ -300,7 +316,7 @@ namespace GameKit.Core
                 ? this
                 : new ControlSettings(
                     _amounts, _showNetStats, _palette, show, _invertLookY, _rumbleEnabled,
-                    _quickMatchRegion, _telemetryConsent, _gyro, _game);
+                    _quickMatchRegion, _telemetryConsent, _gyro, _accessibility, _game);
         }
 
         public ControlSettings WithInvertLookY(bool invert)
@@ -309,7 +325,7 @@ namespace GameKit.Core
                 ? this
                 : new ControlSettings(
                     _amounts, _showNetStats, _palette, _showSubtitles, invert, _rumbleEnabled,
-                    _quickMatchRegion, _telemetryConsent, _gyro, _game);
+                    _quickMatchRegion, _telemetryConsent, _gyro, _accessibility, _game);
         }
 
         public ControlSettings WithStickDeadzone(int permille)
@@ -323,7 +339,7 @@ namespace GameKit.Core
                 ? this
                 : new ControlSettings(
                     _amounts, _showNetStats, _palette, _showSubtitles, _invertLookY, enabled,
-                    _quickMatchRegion, _telemetryConsent, _gyro, _game);
+                    _quickMatchRegion, _telemetryConsent, _gyro, _accessibility, _game);
         }
 
         public ControlSettings WithRumbleStrength(int percent)
@@ -359,7 +375,7 @@ namespace GameKit.Core
                 ? this
                 : new ControlSettings(
                     _amounts, _showNetStats, _palette, _showSubtitles, _invertLookY, _rumbleEnabled,
-                    region, _telemetryConsent, _gyro, _game);
+                    region, _telemetryConsent, _gyro, _accessibility, _game);
         }
 
         public ControlSettings WithTelemetryConsent(bool consent)
@@ -368,7 +384,7 @@ namespace GameKit.Core
                 ? this
                 : new ControlSettings(
                     _amounts, _showNetStats, _palette, _showSubtitles, _invertLookY, _rumbleEnabled,
-                    _quickMatchRegion, consent, _gyro, _game);
+                    _quickMatchRegion, consent, _gyro, _accessibility, _game);
         }
 
         public ControlSettings WithGyroEnabled(bool enabled)
@@ -400,7 +416,21 @@ namespace GameKit.Core
                 ? this
                 : new ControlSettings(
                     _amounts, _showNetStats, _palette, _showSubtitles, _invertLookY, _rumbleEnabled,
-                    _quickMatchRegion, _telemetryConsent, _gyro, game);
+                    _quickMatchRegion, _telemetryConsent, _gyro, _accessibility, game);
+        }
+
+        public ControlSettings WithAccessibility(AccessibilitySettings accessibility)
+        {
+            if (accessibility == null)
+            {
+                throw new ArgumentNullException(nameof(accessibility));
+            }
+
+            return accessibility.Equals(_accessibility)
+                ? this
+                : new ControlSettings(
+                    _amounts, _showNetStats, _palette, _showSubtitles, _invertLookY, _rumbleEnabled,
+                    _quickMatchRegion, _telemetryConsent, _gyro, accessibility, _game);
         }
 
         private ControlSettings WithGyro(GyroFields gyro)
@@ -409,7 +439,7 @@ namespace GameKit.Core
                 ? this
                 : new ControlSettings(
                     _amounts, _showNetStats, _palette, _showSubtitles, _invertLookY, _rumbleEnabled,
-                    _quickMatchRegion, _telemetryConsent, gyro, _game);
+                    _quickMatchRegion, _telemetryConsent, gyro, _accessibility, _game);
         }
 
         public string ToJson()
@@ -443,6 +473,9 @@ namespace GameKit.Core
             ControlSettingsJson.AppendText(builder, _quickMatchRegionKey, _quickMatchRegion);
             builder.Append(',');
             ControlSettingsJson.AppendFlag(builder, _telemetryConsentKey, _telemetryConsent);
+            builder.Append(',');
+            ControlSettingsJson.AppendKey(builder, AccessibilityKey);
+            _accessibility.WriteJson(builder);
             if (_game != null)
             {
                 builder.Append(',');
@@ -533,10 +566,11 @@ namespace GameKit.Core
                 ? ControlSettingsJson.ReadFlag(root, _telemetryConsentKey, string.Empty, Default._telemetryConsent, found)
                 : Default._telemetryConsent;
             var gyro = version >= 12 ? ReadGyro(root, found) : Default._gyro;
+            var accessibility = version >= AccessibilityVersion ? ReadAccessibility(root, found) : Default._accessibility;
             var gameSettings = game != null ? ReadGame(root, version, game, found) : null;
             return new ControlSettings(
                 amounts, showNetStats, palette, showSubtitles, invertLookY, rumbleEnabled,
-                region, telemetryConsent, gyro, gameSettings);
+                region, telemetryConsent, gyro, accessibility, gameSettings);
         }
 
         public bool Equals(ControlSettings other)
@@ -562,6 +596,7 @@ namespace GameKit.Core
                 && string.Equals(_quickMatchRegion, other._quickMatchRegion, StringComparison.Ordinal)
                 && _telemetryConsent == other._telemetryConsent
                 && _gyro.Equals(other._gyro)
+                && _accessibility.Equals(other._accessibility)
                 && Equals(_game, other._game);
         }
 
@@ -586,6 +621,7 @@ namespace GameKit.Core
             hash = unchecked((hash * 31) + StringComparer.Ordinal.GetHashCode(_quickMatchRegion));
             hash = unchecked((hash * 31) + (_telemetryConsent ? 1 : 0));
             hash = unchecked((hash * 31) + _gyro.GetHashCode());
+            hash = unchecked((hash * 31) + _accessibility.GetHashCode());
             return unchecked((hash * 31) + (_game?.GetHashCode() ?? 0));
         }
 
@@ -636,6 +672,23 @@ namespace GameKit.Core
             }
 
             return game.Read(fields, version, GameKey + ".", problems) ?? game.Defaults;
+        }
+
+        private static AccessibilitySettings ReadAccessibility(Dictionary<string, object> root, List<string> problems)
+        {
+            if (!root.TryGetValue(AccessibilityKey, out var raw))
+            {
+                problems.Add($"missing '{AccessibilityKey}'");
+                return Default._accessibility;
+            }
+
+            if (!(raw is Dictionary<string, object> fields))
+            {
+                problems.Add($"'{AccessibilityKey}' must be an object but was {ControlSettingsJson.Describe(raw)}");
+                return Default._accessibility;
+            }
+
+            return AccessibilitySettings.Read(fields, AccessibilityKey + ".", problems);
         }
 
         private static void ReadValues(Dictionary<string, object> root, int version, int[] amounts, List<string> problems)

@@ -7,10 +7,12 @@ namespace GameKit.Core.Tests
     public sealed class ControlSettingsTests
     {
         private const string _defaults =
-            "{'version':15,'mouseSensitivity':100,'gamepadSensitivity':100,'fieldOfView':60,'masterVolume':100,'effectsVolume':100," +
+            "{'version':16,'mouseSensitivity':100,'gamepadSensitivity':100,'fieldOfView':60,'masterVolume':100,'effectsVolume':100," +
             "'cameraShake':100,'stickDeadzone':125,'rumbleStrength':100,'uiScale':100,'musicVolume':100," +
             "'invertLookY':false,'rumble':true,'gyro':false,'gyroSensitivity':100,'invertGyroY':false," +
-            "'showNetStats':false,'colorPalette':'standard','showSubtitles':false,'quickMatchRegion':'auto','telemetryConsent':false}";
+            "'showNetStats':false,'colorPalette':'standard','showSubtitles':false,'quickMatchRegion':'auto','telemetryConsent':false," +
+            "'accessibility':{'subtitleSize':100,'subtitleBackground':60,'textScale':100,'reducedMotionScale':25," +
+            "'reduceMotion':false,'holdModes':{}}}";
 
         // シューターのキットが版 14 で書いていた保存のうち、どのジャンルでも使う値だけ。
         private const string _versionFourteen =
@@ -288,14 +290,14 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
-        public void VersionFourteenSavedAgainIsWrittenInVersionFifteenWithTheSameValues()
+        public void VersionFourteenSavedAgainIsWrittenInTheCurrentVersionWithTheSameValues()
         {
             var json = Json(_versionFourteen.Replace("'version':14,", "'version':14,'legacyLevel':8,"));
             var loaded = ControlSettings.FromJson(json, TestGameControlSettingsFormat.Instance, out _);
 
             var saved = loaded.ToJson();
 
-            Assert.That(saved, Does.StartWith("{\"version\":15,"));
+            Assert.That(saved, Does.StartWith("{\"version\":16,"));
             Assert.That(saved, Does.EndWith(",\"game\":{\"level\":8}}"));
             Assert.That(saved, Does.Not.Contain("legacyLevel"));
             Assert.That(ControlSettings.FromJson(saved, TestGameControlSettingsFormat.Instance, out var problems), Is.EqualTo(loaded));
@@ -385,6 +387,7 @@ namespace GameKit.Core.Tests
         [TestCase(12, "uiScale")]
         [TestCase(13, "musicVolume")]
         [TestCase(14, "game")]
+        [TestCase(15, "accessibility")]
         public void AKeyFromALaterVersionIsUnknownInAnEarlierOne(int version, string key)
         {
             var json = Json("{'version':" + version.ToString(System.Globalization.CultureInfo.InvariantCulture) + ",'" + key + "':true}");
@@ -404,7 +407,7 @@ namespace GameKit.Core.Tests
         [TestCase("{}")]
         [TestCase("{'version':'15'}")]
         [TestCase("{'version':0}")]
-        [TestCase("{'version':16}")]
+        [TestCase("{'version':17}")]
         [TestCase("{'version':-1}")]
         public void BrokenDataFallsBackToAllDefaults(string text)
         {
@@ -425,9 +428,9 @@ namespace GameKit.Core.Tests
         [Test]
         public void ReportsTheVersionItRejected()
         {
-            ControlSettings.FromJson(Json("{'version':16}"), out var problems);
+            ControlSettings.FromJson(Json("{'version':17}"), out var problems);
 
-            Assert.That(problems, Is.EqualTo(Problems("unsupported version 16 (expected 1 to 15)")));
+            Assert.That(problems, Is.EqualTo(Problems("unsupported version 17 (expected 1 to 16)")));
         }
 
         [TestCase("'fieldOfView':60", "'fieldOfView':'75'", "'fieldOfView' must be an integer but was \"75\"")]

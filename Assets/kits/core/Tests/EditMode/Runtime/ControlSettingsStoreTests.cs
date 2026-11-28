@@ -161,7 +161,7 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
-        public void VersionFourteenIsReadWithItsGameValuesAndRewrittenInVersionFifteen()
+        public void VersionFourteenIsReadWithItsGameValuesAndRewrittenInTheCurrentVersion()
         {
             PlayerPrefs.SetString(
                 _store.Key,
@@ -183,7 +183,7 @@ namespace GameKit.Runtime.Tests
             store.Save(loaded);
 
             var saved = PlayerPrefs.GetString(_store.Key);
-            Assert.That(saved, Does.StartWith("{\"version\":15,"));
+            Assert.That(saved, Does.StartWith("{\"version\":16,"));
             Assert.That(saved, Does.Contain("\"game\":{\"level\":7}"));
             Assert.That(saved, Does.Not.Contain("legacyLevel"));
             Assert.That(store.Load(), Is.EqualTo(loaded));
@@ -225,7 +225,7 @@ namespace GameKit.Runtime.Tests
             _store.Save(loaded);
 
             Assert.That(loaded, Is.EqualTo(ControlSettings.Default.WithPalette(ColorPalette.RedGreen).With(ControlValue.MasterVolume, 30)));
-            Assert.That(PlayerPrefs.GetString(_store.Key), Does.Contain("\"version\":15").And.Not.Contain("language"));
+            Assert.That(PlayerPrefs.GetString(_store.Key), Does.Contain("\"version\":16").And.Not.Contain("language"));
             LogAssert.NoUnexpectedReceived();
         }
 
