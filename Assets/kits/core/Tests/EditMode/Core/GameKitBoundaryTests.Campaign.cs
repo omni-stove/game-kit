@@ -1,0 +1,53 @@
+namespace GameKit.Core.Tests
+{
+    public sealed partial class GameKitBoundaryTests
+    {
+        internal static readonly KitArea CampaignArea = new KitArea(
+            "GameKit.Core",
+            new[]
+            {
+                typeof(Mission),
+                typeof(MissionState),
+                typeof(MissionReporter),
+                typeof(Objective),
+                typeof(ObjectiveState),
+                typeof(ObjectiveProgress),
+                typeof(ObjectiveZone),
+                typeof(ObjectiveZoneMode),
+                typeof(IBossPhase),
+                typeof(BossPhases),
+                typeof(BossPhases<>),
+                typeof(BossPhaseChange<>),
+                typeof(BossPhaseTrigger),
+                typeof(BossPhaseContext),
+                typeof(CampaignDifficulty),
+                typeof(CampaignLaunch),
+                typeof(CampaignLaunchOptions),
+                typeof(CampaignNotice),
+                typeof(ICampaignSavePart),
+                typeof(ICampaignSavePartFormat<>),
+                typeof(CampaignSave),
+                typeof(CampaignSave<>),
+                typeof(CampaignSaveFields),
+                typeof(CampaignSaveWriter),
+                typeof(CampaignSaveLookup),
+                typeof(CampaignSaveSlots),
+                typeof(ITutorialProgress),
+                typeof(TutorialObservation),
+                typeof(TutorialStatus),
+            },
+            new[]
+            {
+                typeof(IBossPhase),
+                typeof(BossPhases<>),
+                typeof(ICampaignSavePart),
+                typeof(ICampaignSavePartFormat<>),
+                typeof(CampaignSave<>),
+                typeof(CampaignSaveFields),
+                typeof(CampaignSaveWriter),
+                typeof(CampaignSaveLookup),
+                typeof(ITutorialProgress),
+                typeof(TutorialStatus),
+            });
+    }
+}

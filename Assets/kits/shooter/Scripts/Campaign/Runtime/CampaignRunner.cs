@@ -561,14 +561,12 @@ namespace Shooter.Runtime
                 return false;
             }
 
-            var save = new CampaignSave(
+            var save = new CampaignSave<CampaignLoadout>(
                 _missionId,
                 checkpointId,
                 _player.Health.Current,
-                _weapon.SnapshotAmmo(),
-                _weapon.Weapon.Spec.Id,
                 _mission.Snapshot(),
-                _weapon.SnapshotAttachments());
+                new CampaignLoadout(_weapon.SnapshotAmmo(), _weapon.Weapon.Spec.Id, _weapon.SnapshotAttachments()));
 
             try
             {
@@ -593,7 +591,7 @@ namespace Shooter.Runtime
 
             _notice.ShowSaved(SavedNoticeSeconds);
             Debug.Log(
-                $"{LogTag} saved mission={_missionId} checkpoint={checkpointId} health={save.Health} equipped={save.EquippedWeaponId} ammo={FormatAmmo(save.Weapons)}",
+                $"{LogTag} saved mission={_missionId} checkpoint={checkpointId} health={save.Health} equipped={save.Part.EquippedWeaponId} ammo={FormatAmmo(save.Part.Weapons)}",
                 this);
             return true;
         }
@@ -738,10 +736,10 @@ namespace Shooter.Runtime
                 return false;
             }
 
-            CampaignSave save;
+            CampaignSave<CampaignLoadout> save;
             try
             {
-                save = CampaignSave.FromJson(text);
+                save = CampaignSave.FromJson(text, CampaignLoadout.Format);
             }
             catch (FormatException e)
             {
@@ -772,7 +770,7 @@ namespace Shooter.Runtime
 
             MovePlayerTo(save.CheckpointId);
             _player.RestoreHealth(save.Health);
-            _weapon.RestoreLoadout(save.Weapons, save.EquippedWeaponId, save.Attachments);
+            _weapon.RestoreLoadout(save.Part.Weapons, save.Part.EquippedWeaponId, save.Part.Attachments);
             _lastCheckpointId = save.CheckpointId;
 
             Debug.Log(

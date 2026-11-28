@@ -1,17 +1,18 @@
 namespace Shooter.Core
 {
-    public enum TutorialStep
+    // キーは列挙だった頃の名前のまま。ログと表の文のキー (tutorial.step.<キー>) を変えないため。
+    public static class TutorialStep
     {
-        Move,
+        public const string Move = "Move";
 
-        Aim,
+        public const string Aim = "Aim";
 
-        Shoot,
+        public const string Shoot = "Shoot";
 
-        Reload,
+        public const string Reload = "Reload";
 
-        Crouch,
+        public const string Crouch = "Crouch";
 
-        Cover,
+        public const string Cover = "Cover";
     }
 }

@@ -36,20 +36,20 @@ namespace Shooter.Runtime
 
         private Damageable _self;
         private EnemyAgent _agent;
-        private BossPhases _state;
+        private BossPhases<BossPhase> _state;
         private BossWeakPoint[] _weakPoints = Array.Empty<BossWeakPoint>();
         private EnemySpec _baseSpec;
         private IEnemyBehavior _activeBehavior;
         private bool _agentNeedsPhase;
         private bool _subscribed;
 
-        public event Action<BossController, BossPhaseChange> PhaseChanged;
+        public event Action<BossController, BossPhaseChange<BossPhase>> PhaseChanged;
 
         public string Id => _self != null ? _self.Id : name;
 
         public bool IsInitialized => _state != null;
 
-        public BossPhases Phases => _state;
+        public BossPhases<BossPhase> Phases => _state;
 
         public BossPhase CurrentPhase => _state?.Current;
 
@@ -89,7 +89,7 @@ namespace Shooter.Runtime
             return new[] { new BossPhaseEntry(DefaultPhaseId, 1f, 1f, Array.Empty<string>()) };
         }
 
-        public static BossPhases CreatePhases(IReadOnlyList<BossPhaseEntry> entries)
+        public static BossPhases<BossPhase> CreatePhases(IReadOnlyList<BossPhaseEntry> entries)
         {
             if (entries == null || entries.Count == 0)
             {
@@ -103,7 +103,7 @@ namespace Shooter.Runtime
                 phases[i] = entry.ToPhase(i == 0);
             }
 
-            return new BossPhases(phases);
+            return new BossPhases<BossPhase>(phases);
         }
 
         public ZoneDamageMultipliers CreateZoneMultipliers()
@@ -111,7 +111,7 @@ namespace Shooter.Runtime
             return new ZoneDamageMultipliers(_headMultiplier, _bodyMultiplier, _limbMultiplier, _weakPointMultiplier);
         }
 
-        public BossPhases CreatePhases()
+        public BossPhases<BossPhase> CreatePhases()
         {
             return CreatePhases(_phases);
         }
@@ -166,7 +166,7 @@ namespace Shooter.Runtime
                 return false;
             }
 
-            BossPhases phases;
+            BossPhases<BossPhase> phases;
             ZoneDamageMultipliers multipliers;
             try
             {
@@ -191,7 +191,7 @@ namespace Shooter.Runtime
         }
 
         // IEnemyBehavior や任意の条件はシリアライズできないので、それらを使う段階はコードから渡す。
-        public void UsePhases(BossPhases phases)
+        public void UsePhases(BossPhases<BossPhase> phases)
         {
             if (phases == null)
             {
@@ -281,7 +281,7 @@ namespace Shooter.Runtime
             Evaluate(deltaSeconds);
         }
 
-        public static string FormatPhaseLog(string id, BossPhaseChange change, string reason)
+        public static string FormatPhaseLog(string id, BossPhaseChange<BossPhase> change, string reason)
         {
             return string.Format(
                 CultureInfo.InvariantCulture,
@@ -338,7 +338,7 @@ namespace Shooter.Runtime
             }
         }
 
-        private void Begin(BossPhases phases)
+        private void Begin(BossPhases<BossPhase> phases)
         {
             _weakPoints = GetComponentsInChildren<BossWeakPoint>(true);
             _agent = GetComponent<EnemyAgent>();
@@ -360,7 +360,7 @@ namespace Shooter.Runtime
                 return;
             }
 
-            BossPhaseChange? change;
+            BossPhaseChange<BossPhase>? change;
             try
             {
                 change = _state.Update(CurrentHealthFraction(), deltaSeconds);
@@ -378,7 +378,7 @@ namespace Shooter.Runtime
             }
         }
 
-        private void OnChanged(BossPhaseChange change, string reason)
+        private void OnChanged(BossPhaseChange<BossPhase> change, string reason)
         {
             ApplyPhase(change.Current);
             Debug.Log(FormatPhaseLog(Id, change, reason), this);
@@ -513,7 +513,7 @@ namespace Shooter.Runtime
             }
         }
 
-        private static IEnumerable<string> PhaseIds(BossPhases phases)
+        private static IEnumerable<string> PhaseIds(BossPhases<BossPhase> phases)
         {
             foreach (var phase in phases.Phases)
             {

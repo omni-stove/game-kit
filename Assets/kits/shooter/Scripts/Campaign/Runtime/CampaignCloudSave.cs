@@ -1,3 +1,4 @@
+using GameKit.Core;
 using Shooter.Core;
 using UnityEngine;
 
@@ -13,7 +14,7 @@ namespace Shooter.Runtime
 
         public static bool CanRead(string text)
         {
-            CampaignSave.FromJson(text);
+            CampaignSave.FromJson(text, CampaignLoadout.Format);
             return true;
         }
 

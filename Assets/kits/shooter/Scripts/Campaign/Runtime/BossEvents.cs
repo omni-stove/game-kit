@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 using Shooter.Core;
 using UnityEngine;
 
@@ -29,7 +30,7 @@ namespace Shooter.Runtime
 
     public readonly struct BossPhaseChangedInfo
     {
-        public BossPhaseChangedInfo(GameObject boss, Damageable damageable, string bossId, BossPhaseChange change)
+        public BossPhaseChangedInfo(GameObject boss, Damageable damageable, string bossId, BossPhaseChange<BossPhase> change)
         {
             Boss = boss;
             Damageable = damageable;

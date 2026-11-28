@@ -261,7 +261,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void IgnoresASaveOfAnotherMission()
         {
-            var other = new CampaignSave("OtherMission", CheckpointId, 10, RifleAmmo(1, 2), RifleId, new[]
+            var other = NewSave("OtherMission", CheckpointId, 10, RifleAmmo(1, 2), RifleId, new[]
             {
                 new ObjectiveProgress("reach", ObjectiveState.Completed, 1),
                 new ObjectiveProgress("kill", ObjectiveState.Active, 0),
@@ -295,7 +295,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void IgnoresASaveWhoseObjectivesNoLongerMatch()
         {
-            var stale = new CampaignSave(MissionName, CheckpointId, 10, RifleAmmo(1, 2), RifleId, new[]
+            var stale = NewSave(MissionName, CheckpointId, 10, RifleAmmo(1, 2), RifleId, new[]
             {
                 new ObjectiveProgress("removed", ObjectiveState.Completed, 1),
             });
@@ -356,7 +356,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void RestoresTheRestWhenTheCheckpointIsMissing()
         {
-            var save = new CampaignSave(MissionName, "gone", 40, RifleAmmo(3, 4), RifleId, new[]
+            var save = NewSave(MissionName, "gone", 40, RifleAmmo(3, 4), RifleId, new[]
             {
                 new ObjectiveProgress("reach", ObjectiveState.Completed, 1),
                 new ObjectiveProgress("kill", ObjectiveState.Active, 1),
@@ -783,7 +783,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void RestoringASaveKeepsItsReserveWithoutTheMultiplier()
         {
-            var save = new CampaignSave(MissionName, CheckpointId, 60, RifleAmmo(5, 20), RifleId, new[]
+            var save = NewSave(MissionName, CheckpointId, 60, RifleAmmo(5, 20), RifleId, new[]
             {
                 new ObjectiveProgress("reach", ObjectiveState.Completed, 1),
                 new ObjectiveProgress("kill", ObjectiveState.Active, 0),
@@ -813,7 +813,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void RestoringASaveKeepsInfiniteReserveFromTheRules()
         {
-            var save = new CampaignSave(MissionName, CheckpointId, 60, RifleAmmo(0, 0), RifleId, new[]
+            var save = NewSave(MissionName, CheckpointId, 60, RifleAmmo(0, 0), RifleId, new[]
             {
                 new ObjectiveProgress("reach", ObjectiveState.Completed, 1),
                 new ObjectiveProgress("kill", ObjectiveState.Active, 0),
@@ -1035,7 +1035,7 @@ namespace Shooter.Tests.EditMode
             scene.Player.TakeDamage(30);
             Assert.That(scene.Checkpoint.HandleEnter(scene.PlayerCollider), Is.False, "entering again does not save again");
             Assert.That(_storage.TryRead(Slot, out var text), Is.True);
-            Assert.That(CampaignSave.FromJson(text).Health, Is.EqualTo(100), "the save is still the first one");
+            Assert.That(ReadSave(text).Health, Is.EqualTo(100), "the save is still the first one");
         }
 
         [Test]
@@ -1067,7 +1067,7 @@ namespace Shooter.Tests.EditMode
             ExpectCampaign(new Regex($@"^\[Campaign\] saved mission={otherMission} checkpoint={secondCheckpointId} health=45 "));
             Assert.That(otherSecond.HandleEnter(other.PlayerCollider), Is.True);
             Assert.That(_storage.TryRead(otherSlot, out var text), Is.True);
-            Assert.That(CampaignSave.FromJson(text).CheckpointId, Is.EqualTo(secondCheckpointId));
+            Assert.That(ReadSave(text).CheckpointId, Is.EqualTo(secondCheckpointId));
             other.Dispose();
 
             _definition.Id = MissionName;
@@ -1177,14 +1177,30 @@ namespace Shooter.Tests.EditMode
             Assert.That(scene.Campaign.LastCheckpointId, Is.Empty);
         }
 
-        private static CampaignSave SaveAtCheckpoint(string missionId, int health)
+        private static CampaignSave<CampaignLoadout> SaveAtCheckpoint(string missionId, int health)
         {
-            return new CampaignSave(missionId, CheckpointId, health, RifleAmmo(10, 20), RifleId, new[]
+            return NewSave(missionId, CheckpointId, health, RifleAmmo(10, 20), RifleId, new[]
             {
                 new ObjectiveProgress("reach", ObjectiveState.Completed, 1),
                 new ObjectiveProgress("kill", ObjectiveState.Active, 0),
                 new ObjectiveProgress("extract", ObjectiveState.Locked, 0),
             });
+        }
+
+        private static CampaignSave<CampaignLoadout> NewSave(
+            string missionId,
+            string checkpointId,
+            int health,
+            IEnumerable<WeaponAmmo> weapons,
+            string equippedWeaponId,
+            IEnumerable<ObjectiveProgress> objectives)
+        {
+            return new CampaignSave<CampaignLoadout>(missionId, checkpointId, health, objectives, new CampaignLoadout(weapons, equippedWeaponId));
+        }
+
+        private static CampaignSave<CampaignLoadout> ReadSave(string text)
+        {
+            return CampaignSave.FromJson(text, CampaignLoadout.Format);
         }
 
         private static WeaponAmmo[] RifleAmmo(int magazine, int reserve)

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using GameKit.Core;
 using Shooter.Core;
 using Shooter.Editor;
 using Shooter.Runtime;
@@ -198,7 +199,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void CodeCanGivePhasesWithCustomTriggers()
         {
-            _boss.UsePhases(new BossPhases(new[]
+            _boss.UsePhases(new BossPhases<BossPhase>(new[]
             {
                 new BossPhase("Intro", null),
                 new BossPhase("Fight", BossPhaseTrigger.When("after 2s", c => c.SecondsInPhase >= 2f), exposedWeakPoints: new[] { "Core" }),
@@ -222,7 +223,7 @@ namespace Shooter.Tests.EditMode
             LogAssert.Expect(LogType.Exception, new Regex("boom"));
             LogAssert.Expect(LogType.Exception, new Regex("boom"));
 
-            _boss.UsePhases(new BossPhases(new[]
+            _boss.UsePhases(new BossPhases<BossPhase>(new[]
             {
                 new BossPhase("A", null),
                 new BossPhase("B", BossPhaseTrigger.When("broken", _ => throw new InvalidOperationException("boom"))),

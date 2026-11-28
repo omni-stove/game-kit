@@ -30,7 +30,7 @@ namespace Shooter.Runtime
             return new LocalizedText("tutorial.prompt", status.StepNumber, status.StepCount, body);
         }
 
-        public static LocalizedText Instruction(TutorialStep step, string keyLabel, int hitsRequired = TutorialSteps.DefaultHitsRequired)
+        public static LocalizedText Instruction(string step, string keyLabel, int hitsRequired = TutorialSteps.DefaultHitsRequired)
         {
             if (string.IsNullOrWhiteSpace(keyLabel))
             {

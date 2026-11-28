@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
-    public sealed class BossPhase
+    public sealed class BossPhase : IBossPhase
     {
         private readonly string[] _exposedWeakPoints;
 

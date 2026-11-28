@@ -40,13 +40,12 @@ namespace Shooter.Tests.EditMode
 
         public static string SaveJson(string missionId, string checkpointId)
         {
-            return new CampaignSave(
+            return new CampaignSave<CampaignLoadout>(
                 missionId,
                 checkpointId,
                 100,
-                new[] { new WeaponAmmo("rifle", 30, 90) },
-                "rifle",
-                new[] { new ObjectiveProgress("reach", ObjectiveState.Active, 0) }).ToJson();
+                new[] { new ObjectiveProgress("reach", ObjectiveState.Active, 0) },
+                new CampaignLoadout(new[] { new WeaponAmmo("rifle", 30, 90) }, "rifle")).ToJson();
         }
 
         public void Dispose()

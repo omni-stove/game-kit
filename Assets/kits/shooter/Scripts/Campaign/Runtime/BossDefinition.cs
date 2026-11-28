@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 using Shooter.Core;
 using UnityEngine;
 
@@ -49,7 +50,7 @@ namespace Shooter.Runtime
             }
         }
 
-        public BossPhases CreatePhases()
+        public BossPhases<BossPhase> CreatePhases()
         {
             try
             {

@@ -1,3 +1,4 @@
+using GameKit.Core;
 using NUnit.Framework;
 using Shooter.Core;
 using Shooter.Runtime;
@@ -65,17 +66,29 @@ namespace Shooter.Tests.EditMode
         {
             CampaignCloudSave.Register();
             var slot = CampaignSaveSlots.For("Campaign01");
-            var save = new CampaignSave(
+            var save = new CampaignSave<CampaignLoadout>(
                 "Campaign01",
                 "start",
                 100,
-                new[] { new WeaponAmmo(RifleId, 10, 20) },
-                RifleId,
-                new[] { new ObjectiveProgress("reach", ObjectiveState.Active, 0) });
+                new[] { new ObjectiveProgress("reach", ObjectiveState.Active, 0) },
+                new CampaignLoadout(new[] { new WeaponAmmo(RifleId, 10, 20) }, RifleId));
 
             Assert.That(CloudSaveBootstrap.CanRead(slot, save.ToJson()), Is.True);
             Assert.That(CloudSaveBootstrap.CanRead(slot, "{ broken"), Is.False);
             Assert.That(CloudSaveBootstrap.CanRead(slot, "{\"version\":999}"), Is.False);
+        }
+
+        [Test]
+        public void ASaveOfThePreviousVersionIsTakenFromTheCloud()
+        {
+            CampaignCloudSave.Register();
+            var slot = CampaignSaveSlots.For("Campaign01");
+            var previous =
+                "{\"version\":2,\"missionId\":\"Campaign01\",\"checkpointId\":\"start\",\"health\":100,\"equippedWeaponId\":\"" + RifleId + "\","
+                + "\"weapons\":[{\"id\":\"" + RifleId + "\",\"ammoInMagazine\":10,\"reserveAmmo\":20}],"
+                + "\"objectives\":[{\"id\":\"reach\",\"state\":\"active\",\"count\":0}]}";
+
+            Assert.That(CloudSaveBootstrap.CanRead(slot, previous), Is.True);
         }
     }
 }

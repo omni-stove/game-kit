@@ -268,7 +268,7 @@ namespace Shooter.Runtime
             enabled = false;
         }
 
-        public static string ActionPathFor(TutorialStep step)
+        public static string ActionPathFor(string step)
         {
             switch (step)
             {

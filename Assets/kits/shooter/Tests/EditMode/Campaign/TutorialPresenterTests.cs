@@ -309,7 +309,8 @@ namespace Shooter.Tests.EditMode
                 Assert.That(TutorialPresenter.ActionPathFor(step), Does.StartWith("Player/"), step.ToString());
             }
 
-            Assert.Throws<ArgumentOutOfRangeException>(() => TutorialPresenter.ActionPathFor((TutorialStep)99));
+            Assert.Throws<ArgumentOutOfRangeException>(() => TutorialPresenter.ActionPathFor("Unknown"));
+            Assert.Throws<ArgumentOutOfRangeException>(() => TutorialPresenter.ActionPathFor(null));
         }
 
         [Test]
