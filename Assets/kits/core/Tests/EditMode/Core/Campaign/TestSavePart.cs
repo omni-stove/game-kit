@@ -14,13 +14,8 @@ namespace GameKit.Core.Tests
 
         public TestSavePart(IEnumerable<string> items, int readVersion = CampaignSave.CurrentVersion, Action<CampaignSaveWriter> write = null)
         {
-            if (items == null)
-            {
-                throw new ArgumentNullException(nameof(items));
-            }
-
             var list = new List<string>();
-            foreach (var item in items)
+            foreach (var item in items ?? throw new ArgumentNullException(nameof(items)))
             {
                 if (string.IsNullOrEmpty(item))
                 {
@@ -48,24 +43,20 @@ namespace GameKit.Core.Tests
 
         public void Write(CampaignSaveWriter writer)
         {
-            if (writer == null)
-            {
-                throw new ArgumentNullException(nameof(writer));
-            }
-
+            var target = writer ?? throw new ArgumentNullException(nameof(writer));
             if (_write != null)
             {
-                _write(writer);
+                _write(target);
                 return;
             }
 
-            writer.BeginArray(ItemsKey);
+            target.BeginArray(ItemsKey);
             foreach (var item in Items)
             {
-                writer.StringElement(item);
+                target.StringElement(item);
             }
 
-            writer.EndArray();
+            target.EndArray();
         }
     }
 
