@@ -24,6 +24,25 @@ namespace GameKit.Core
             }
         }
 
+        // 木のように入れ子の深いデータは JsonParser の既定の深さに収まらないので、読み手が上限を選ぶ。
+        public static JsonNode ParseDocument(string text, string source, string kind, int maxDepth)
+        {
+            if (text == null)
+            {
+                throw new ArgumentNullException(nameof(text));
+            }
+
+            var parser = new JsonParser(text, maxDepth);
+            try
+            {
+                return parser.ParseDocument();
+            }
+            catch (FormatException e)
+            {
+                throw new ServerDataJsonException(source, null, $"{kind} '{source}' is not valid JSON: {e.Message}", e);
+            }
+        }
+
         public static string SourceOf(string sourceName, string kind)
         {
             return string.IsNullOrWhiteSpace(sourceName) ? "(unnamed " + kind + ")" : sourceName;
