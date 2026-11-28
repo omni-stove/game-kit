@@ -10,6 +10,7 @@ namespace GameKit.Core.Tests
             typeof(StringTable),
             typeof(LocalizedText),
             typeof(TextKeyCheck),
+            typeof(TextLookup),
             typeof(GameLanguage),
             typeof(GameLanguageEntry),
             typeof(GameLanguageList),

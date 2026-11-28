@@ -20,6 +20,7 @@ namespace Shooter.Tests.EditMode
             typeof(StringTable),
             typeof(ITextSource),
             typeof(LocalizedText),
+            typeof(TextLookup),
         };
 
         private static readonly string[] _gameFlowAssemblies =
