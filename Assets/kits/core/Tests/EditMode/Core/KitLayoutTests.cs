@@ -103,6 +103,39 @@ namespace GameKit.Core.Tests
             }
         }
 
+        // 版を上げた core を、古い版を求めるキットと一緒に入れて食い違わせないよう、どのキットも今の core の版を求める。
+        [Test]
+        public void EveryGenreKitDependsOnTheCurrentVersionOfTheCoreKit()
+        {
+            var folders = KitFolders();
+            var coreVersion = Member(Package(folders.First(kit => Path.GetFileName(kit) == _coreKit)), "version")?.Text;
+
+            Assert.That(coreVersion, Is.EqualTo("0.2.0"));
+            foreach (var kit in folders.Where(kit => Path.GetFileName(kit) != _coreKit))
+            {
+                var dependencies = Member(Package(kit), "dependencies");
+                Assert.That(Member(dependencies, _corePackage)?.Text, Is.EqualTo(coreVersion), kit);
+            }
+        }
+
+        [Test]
+        public void TheTopDownReadmeInstallsTheCoreVersionThePackageAsksFor()
+        {
+            var kit = KitFolders().First(folder => Path.GetFileName(folder) == _topDownKit);
+            var required = Member(Member(Package(kit), "dependencies"), _corePackage)?.Text;
+            var readme = File.ReadAllText(Path.Combine(kit, "README.md"));
+
+            Assert.That(readme, Does.Contain("path=/Assets/kits/core#v" + required));
+        }
+
+        [Test]
+        public void TheShooterKitIsAtTheVersionThatUsesTheCoreParts()
+        {
+            var kit = KitFolders().First(folder => Path.GetFileName(folder) == "shooter");
+
+            Assert.That(Member(Package(kit), "version")?.Text, Is.EqualTo("0.2.0"));
+        }
+
         [Test]
         public void KitAssembliesReferenceOnlyTheirOwnKitAndTheCoreKit()
         {

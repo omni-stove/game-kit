@@ -101,6 +101,14 @@ namespace Shooter.Tests.EditMode
                 Assert.That(root.Q<Label>(SettingsView.ValueLabelName(value)), Is.Not.Null, value.ToString());
             }
 
+            foreach (var value in AccessibilitySettings.Values)
+            {
+                Assert.That(root.Q<SliderInt>(SettingsView.SliderName(value)), Is.Not.Null, value.ToString());
+                Assert.That(root.Q<Label>(SettingsView.ValueLabelName(value)), Is.Not.Null, value.ToString());
+            }
+
+            Assert.That(root.Q<VisualElement>(SettingsView.HoldActionsName), Is.Not.Null);
+
             foreach (var device in new[] { InputDeviceKind.KeyboardMouse, InputDeviceKind.Gamepad })
             {
                 foreach (var action in new[] { HoldAction.Sprint, HoldAction.Crouch, HoldAction.Aim })
@@ -111,6 +119,7 @@ namespace Shooter.Tests.EditMode
 
             var buttons = new[]
             {
+                SettingsView.ReduceMotionButtonName,
                 SettingsView.AimAssistButtonName,
                 SettingsView.InvertLookYButtonName,
                 SettingsView.RumbleButtonName,
@@ -865,6 +874,206 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheAccessibilityRowsAreInTheAccessibilitySectionWithTheCoreRanges()
+        {
+            _view.Open(_container);
+
+            var order = _view.Root.Query<VisualElement>().ToList();
+            var sections = _view.Root.Query<Label>(className: "settings__section").ToList();
+            var accessibility = sections.Single(label => label.text == Localizer.Get("settings.section.accessibility"));
+            var next = sections[sections.IndexOf(accessibility) + 1];
+            var expected = new Dictionary<AccessibilityValue, (string Caption, int Min, int Max, int Value)>
+            {
+                [AccessibilityValue.SubtitleSize] = ("字幕の大きさ", 75, 200, 100),
+                [AccessibilityValue.SubtitleBackgroundOpacity] = ("字幕の背景の濃さ", 0, 100, 60),
+                [AccessibilityValue.TextScale] = ("文字の拡大", 100, 200, 100),
+                [AccessibilityValue.ReducedMotionScale] = ("動きを減らすときの揺れの強さ", 0, 100, 25),
+            };
+            Assert.That(expected.Keys, Is.EquivalentTo(AccessibilitySettings.Values));
+            foreach (var pair in expected)
+            {
+                var slider = _container.Q<SliderInt>(SettingsView.SliderName(pair.Key));
+                Assert.That(order.IndexOf(slider), Is.GreaterThan(order.IndexOf(accessibility)), pair.Key.ToString());
+                Assert.That(order.IndexOf(slider), Is.LessThan(order.IndexOf(next)), pair.Key.ToString());
+                Assert.That(CaptionOf(slider), Is.EqualTo(pair.Value.Caption));
+                Assert.That(slider.lowValue, Is.EqualTo(pair.Value.Min), pair.Key.ToString());
+                Assert.That(slider.highValue, Is.EqualTo(pair.Value.Max), pair.Key.ToString());
+                Assert.That(slider.value, Is.EqualTo(pair.Value.Value), pair.Key.ToString());
+                Assert.That(
+                    _container.Q<Label>(SettingsView.ValueLabelName(pair.Key)).text,
+                    Is.EqualTo(pair.Value.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + "%"));
+            }
+
+            var reduceMotion = _container.Q<Button>(SettingsView.ReduceMotionButtonName);
+            Assert.That(order.IndexOf(reduceMotion), Is.GreaterThan(order.IndexOf(accessibility)));
+            Assert.That(order.IndexOf(reduceMotion), Is.LessThan(order.IndexOf(next)));
+            Assert.That(CaptionOf(reduceMotion), Is.EqualTo("動きを減らす"));
+            Assert.That(reduceMotion.text, Is.EqualTo(SettingsView.OffText));
+            Assert.That(
+                _container.Q<SliderInt>(SettingsView.SliderName(AccessibilityValue.ReducedMotionScale)).enabledSelf,
+                Is.False,
+                "the reduced motion strength does nothing while reduce motion is off");
+
+            LogAssert.Expect(LogType.Log, Localizer.LogTag + " language is now en");
+            _view.SetLanguage(GameLanguage.English);
+
+            Assert.That(CaptionOf(_view.Root.Q<SliderInt>(SettingsView.SliderName(AccessibilityValue.SubtitleSize))), Is.EqualTo("Subtitle size"));
+            Assert.That(CaptionOf(_view.Root.Q<SliderInt>(SettingsView.SliderName(AccessibilityValue.SubtitleBackgroundOpacity))), Is.EqualTo("Subtitle background opacity"));
+            Assert.That(CaptionOf(_view.Root.Q<SliderInt>(SettingsView.SliderName(AccessibilityValue.TextScale))), Is.EqualTo("Text size"));
+            Assert.That(CaptionOf(_view.Root.Q<SliderInt>(SettingsView.SliderName(AccessibilityValue.ReducedMotionScale))), Is.EqualTo("Shake strength with reduced motion"));
+            Assert.That(CaptionOf(_view.Root.Q<Button>(SettingsView.ReduceMotionButtonName)), Is.EqualTo("Reduce motion"));
+            Assert.That(CaptionOf(_view.Root.Q<Button>(SettingsView.HoldActionButtonName(HoldActionKeys.Lean))), Is.EqualTo("Lean"));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test]
+        public void ChangingTheAccessibilityValuesTakesEffectAtOnceAndIsSavedOnClose()
+        {
+            var received = new List<ControlSettings>();
+            AppliedControlSettings.Changed += received.Add;
+            try
+            {
+                _view.Open(_container);
+
+                _view.SetValue(AccessibilityValue.SubtitleSize, 150);
+                _view.SetValue(AccessibilityValue.SubtitleBackgroundOpacity, 90);
+                _view.SetValue(AccessibilityValue.TextScale, 125);
+                _view.SetReduceMotion(true);
+                _view.SetValue(AccessibilityValue.ReducedMotionScale, 50);
+
+                var applied = AppliedControlSettings.Current.Accessibility;
+                Assert.That(received, Has.Count.EqualTo(5), "every change is applied at once");
+                Assert.That(applied.SubtitleScale, Is.EqualTo(1.5f));
+                Assert.That(applied.SubtitleBackgroundOpacity, Is.EqualTo(0.9f).Within(1e-6f));
+                Assert.That(applied.TextScale, Is.EqualTo(1.25f));
+                Assert.That(applied.ReduceMotion, Is.True);
+                Assert.That(applied.ReducedMotionScale, Is.EqualTo(0.5f));
+                Assert.That(CameraShake.GlobalMultiplier, Is.EqualTo(0.5f).Within(1e-6f), "the shake follows reduce motion at once");
+                Assert.That(_container.Q<Label>(SettingsView.ValueLabelName(AccessibilityValue.SubtitleSize)).text, Is.EqualTo("150%"));
+                Assert.That(_container.Q<Label>(SettingsView.ValueLabelName(AccessibilityValue.TextScale)).text, Is.EqualTo("125%"));
+                Assert.That(_container.Q<Button>(SettingsView.ReduceMotionButtonName).text, Is.EqualTo(SettingsView.OnText));
+                Assert.That(_container.Q<SliderInt>(SettingsView.SliderName(AccessibilityValue.ReducedMotionScale)).enabledSelf, Is.True);
+                Assert.That(PlayerPrefs.HasKey(_store.Key), Is.False, "nothing is written while open");
+
+                Assert.That(_view.Close(), Is.True);
+
+                var saved = ControlSettingsInstaller.CreateStore(_store.Key).Load().Accessibility;
+                Assert.That(saved.Get(AccessibilityValue.SubtitleSize), Is.EqualTo(150));
+                Assert.That(saved.Get(AccessibilityValue.SubtitleBackgroundOpacity), Is.EqualTo(90));
+                Assert.That(saved.Get(AccessibilityValue.TextScale), Is.EqualTo(125));
+                Assert.That(saved.ReduceMotion, Is.True);
+                Assert.That(saved.Get(AccessibilityValue.ReducedMotionScale), Is.EqualTo(50));
+            }
+            finally
+            {
+                AppliedControlSettings.Changed -= received.Add;
+                CameraShake.GlobalMultiplier = 1f;
+                ViewmodelMotion.GlobalMultiplier = 1f;
+            }
+        }
+
+        [Test]
+        public void TheLeanHoldModeIsOfferedInTheHoldModesSectionAndSavedOnClose()
+        {
+            _view.Open(_container);
+
+            var order = _view.Root.Query<VisualElement>().ToList();
+            var sections = _view.Root.Query<Label>(className: "settings__section").ToList();
+            var holdModes = sections.Single(label => label.text == Localizer.Get("settings.section.holdModes"));
+            var next = sections[sections.IndexOf(holdModes) + 1];
+            var button = _container.Q<Button>(SettingsView.HoldActionButtonName(HoldActionKeys.Lean));
+            Assert.That(_view.HoldActions, Is.EqualTo(HoldActionKeys.All));
+            Assert.That(button, Is.Not.Null);
+            Assert.That(button.name, Is.EqualTo("settings-hold-lean"));
+            Assert.That(order.IndexOf(button), Is.GreaterThan(order.IndexOf(holdModes)));
+            Assert.That(order.IndexOf(button), Is.LessThan(order.IndexOf(next)));
+            Assert.That(CaptionOf(button), Is.EqualTo("体を傾ける"));
+            Assert.That(button.text, Is.EqualTo(SettingsView.HoldText));
+            Assert.That(_view.HoldModeOf(HoldActionKeys.Lean), Is.EqualTo(HoldMode.Hold));
+
+            _view.SetHoldMode(HoldActionKeys.Lean, HoldMode.Toggle);
+
+            Assert.That(AppliedControlSettings.Current.Accessibility.HoldModes[HoldActionKeys.Lean], Is.EqualTo(HoldMode.Toggle));
+            Assert.That(button.text, Is.EqualTo(SettingsView.ToggleText));
+            Assert.That(_view.HoldModeOf(HoldActionKeys.Lean), Is.EqualTo(HoldMode.Toggle));
+
+            _view.Close();
+
+            Assert.That(_store.Load().Accessibility.HoldModeOf(HoldActionKeys.Lean, HoldMode.Hold), Is.EqualTo(HoldMode.Toggle));
+        }
+
+        [Test]
+        public void ASettingsViewOffersTheHoldModesOfTheActionsItIsGiven()
+        {
+            _view = new SettingsView(
+                _store,
+                languageStore: _languageStore,
+                voiceStore: _voiceStore,
+                graphicsStore: _graphicsStore,
+                graphicsSink: new RecordingGraphicsSink(GraphicsSettings.Default),
+                holdActions: new[] { "interact", HoldActionKeys.Lean });
+
+            _view.Open(_container);
+
+            var list = _container.Q<VisualElement>(SettingsView.HoldActionsName);
+            Assert.That(list.childCount, Is.EqualTo(2));
+            Assert.That(list[0].Q<Button>().name, Is.EqualTo(SettingsView.HoldActionButtonName("interact")));
+            Assert.That(list[1].Q<Button>().name, Is.EqualTo(SettingsView.HoldActionButtonName(HoldActionKeys.Lean)));
+            Assert.Throws<ArgumentException>(() => _view.SetHoldMode("sprint", HoldMode.Toggle), "an action not on the screen");
+            Assert.Throws<ArgumentNullException>(() => _view.SetHoldMode(null, HoldMode.Toggle));
+        }
+
+        [Test]
+        public void HoldActionsThatAreNotActionKeysOrRepeatAreRejected()
+        {
+            Assert.Throws<ArgumentException>(() => new SettingsView(_store, holdActions: new[] { "has space" }));
+            Assert.Throws<ArgumentException>(() => new SettingsView(_store, holdActions: new[] { string.Empty }));
+            Assert.Throws<ArgumentException>(() => new SettingsView(_store, holdActions: new[] { "lean", "lean" }));
+            Assert.Throws<ArgumentException>(
+                () => new SettingsView(_store, holdActions: new[] { "a.b", "a_b" }),
+                "two actions whose button names would clash");
+        }
+
+        [Test]
+        public void HoldActionButtonNamesAreLowerCaseSlugs()
+        {
+            Assert.That(SettingsView.HoldActionButtonName("lean"), Is.EqualTo("settings-hold-lean"));
+            Assert.That(SettingsView.HoldActionButtonName("Lean.Left"), Is.EqualTo("settings-hold-lean-left"));
+            Assert.That(SettingsView.HoldActionButtonName("傾き"), Is.EqualTo("settings-hold---"));
+            Assert.Throws<ArgumentNullException>(() => SettingsView.HoldActionButtonName(null));
+        }
+
+        [Test]
+        public void ResetToDefaultsRestoresTheAccessibilitySettings()
+        {
+            _view.Open(_container);
+            _view.SetValue(AccessibilityValue.TextScale, 200);
+            _view.SetReduceMotion(true);
+            _view.SetHoldMode(HoldActionKeys.Lean, HoldMode.Toggle);
+
+            _view.ResetToDefaults();
+
+            Assert.That(AppliedControlSettings.Current.Accessibility, Is.EqualTo(AccessibilitySettings.Default));
+            Assert.That(_container.Q<SliderInt>(SettingsView.SliderName(AccessibilityValue.TextScale)).value, Is.EqualTo(100));
+            Assert.That(_container.Q<Button>(SettingsView.ReduceMotionButtonName).text, Is.EqualTo(SettingsView.OffText));
+            Assert.That(_container.Q<Button>(SettingsView.HoldActionButtonName(HoldActionKeys.Lean)).text, Is.EqualTo(SettingsView.HoldText));
+        }
+
+        [Test]
+        public void AccessibilityEditsNeedAnOpenViewAndValuesInRange()
+        {
+            Assert.Throws<InvalidOperationException>(() => _view.SetValue(AccessibilityValue.TextScale, 150));
+            Assert.Throws<InvalidOperationException>(() => _view.SetReduceMotion(true));
+            Assert.Throws<InvalidOperationException>(() => _view.SetHoldMode(HoldActionKeys.Lean, HoldMode.Toggle));
+
+            _view.Open(_container);
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => _view.SetValue(AccessibilityValue.TextScale, 99));
+            Assert.Throws<ArgumentOutOfRangeException>(() => _view.SetValue(AccessibilityValue.SubtitleSize, 201));
+            Assert.That(AppliedControlSettings.Current.Accessibility, Is.EqualTo(AccessibilitySettings.Default));
+        }
+
+        [Test]
         public void TheMusicVolumeRowFollowsTheEffectsVolumeInBothLanguages()
         {
             _view.Open(_container);
@@ -992,6 +1201,10 @@ namespace Shooter.Tests.EditMode
             Assert.That(SettingsView.FormatValue(ControlValue.RumbleStrength, 70), Is.EqualTo("70%"));
             Assert.That(SettingsView.FormatValue(ControlValue.UiScale, 150), Is.EqualTo("150%"));
             Assert.That(SettingsView.FormatValue(ControlValue.MusicVolume, 0), Is.EqualTo("0%"));
+            Assert.That(SettingsView.FormatValue(AccessibilityValue.SubtitleSize, 175), Is.EqualTo("175%"));
+            Assert.That(SettingsView.FormatValue(AccessibilityValue.SubtitleBackgroundOpacity, 0), Is.EqualTo("0%"));
+            Assert.That(SettingsView.FormatValue(AccessibilityValue.TextScale, 200), Is.EqualTo("200%"));
+            Assert.That(SettingsView.FormatValue(AccessibilityValue.ReducedMotionScale, 25), Is.EqualTo("25%"));
             Assert.That(SettingsView.FormatMode(HoldMode.Hold), Is.EqualTo(SettingsView.HoldText));
             Assert.That(SettingsView.FormatMode(HoldMode.Toggle), Is.EqualTo(SettingsView.ToggleText));
         }

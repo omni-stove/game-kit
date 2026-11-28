@@ -15,6 +15,10 @@ namespace Shooter.Runtime
 
         public const string LineClass = "subtitles__line";
 
+        // 濃さは AccessibilitySettings.SubtitleBackgroundOpacity が決め、ここは色だけを持つ。USS の rgba の濃さを使わないのは、プレイヤーが選んだ濃さで上書きするため。
+        [SerializeField]
+        private Color _backgroundColor = Color.black;
+
         private readonly SubtitleLines _lines = new SubtitleLines();
         private readonly List<Label> _labels = new List<Label>();
         private bool _subscribed;
@@ -26,6 +30,28 @@ namespace Shooter.Runtime
         public Transform Viewer { get; set; }
 
         public bool ShowsSubtitles => AppliedControlSettings.Current.ShowSubtitles;
+
+        public Color BackgroundColor
+        {
+            get => _backgroundColor;
+            set
+            {
+                _backgroundColor = value;
+                ApplyLineStyle(AppliedControlSettings.Current.Accessibility);
+            }
+        }
+
+        public IReadOnlyList<Label> LineLabels => _labels;
+
+        public static Color LineBackground(Color color, AccessibilitySettings accessibility)
+        {
+            if (accessibility == null)
+            {
+                throw new System.ArgumentNullException(nameof(accessibility));
+            }
+
+            return new Color(color.r, color.g, color.b, accessibility.SubtitleBackgroundOpacity);
+        }
 
         public IReadOnlyList<SubtitleLine> Lines => _lines.Lines;
 
@@ -151,9 +177,26 @@ namespace Shooter.Runtime
         private void HandleSettingsChanged(ControlSettings settings)
         {
             // 破棄の後に届いた通知では消えた要素を触らない。
-            if (this != null && !settings.ShowSubtitles)
+            if (this == null)
+            {
+                return;
+            }
+
+            if (!settings.ShowSubtitles)
             {
                 Clear();
+            }
+
+            ApplyLineStyle(settings.Accessibility);
+        }
+
+        private void ApplyLineStyle(AccessibilitySettings accessibility)
+        {
+            var background = LineBackground(_backgroundColor, accessibility);
+            foreach (var label in _labels)
+            {
+                label.style.backgroundColor = background;
+                DemoTextScale.ApplyTo(label, accessibility.SubtitleScale);
             }
         }
 
@@ -205,13 +248,17 @@ namespace Shooter.Runtime
             {
                 var label = new Label { pickingMode = PickingMode.Ignore };
                 label.AddToClassList(LineClass);
+                DemoTextScale.ApplyWhenLaidOut(label);
                 element.Add(label);
                 _labels.Add(label);
             }
 
+            var accessibility = AppliedControlSettings.Current.Accessibility;
+            var background = LineBackground(_backgroundColor, accessibility);
             for (var i = 0; i < lines.Count; i++)
             {
                 _labels[i].text = lines[i].Text;
+                _labels[i].style.backgroundColor = background;
             }
 
             element.style.display = lines.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;

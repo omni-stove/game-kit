@@ -461,6 +461,7 @@ namespace Shooter.Runtime
                 view.Bind(root);
             }
 
+            DemoTextScale.Follow(root);
             return true;
         }
 

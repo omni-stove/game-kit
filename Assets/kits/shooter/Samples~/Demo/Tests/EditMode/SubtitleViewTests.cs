@@ -187,6 +187,63 @@ namespace Shooter.Tests.EditMode
             Assert.That(received[0].AudibleDistance, Is.EqualTo(120f));
         }
 
+        [Test]
+        public void TheLineBackgroundStartsAtTheOpacityTheLayoutUsedBefore()
+        {
+            var view = CreateBoundView();
+
+            view.Show(new SoundCueSource(SoundCueKind.Reload, null, 120f));
+
+            var background = view.LineLabels.Single().style.backgroundColor.value;
+            Assert.That(background.r, Is.Zero);
+            Assert.That(background.g, Is.Zero);
+            Assert.That(background.b, Is.Zero);
+            Assert.That(background.a, Is.EqualTo(0.6f).Within(1e-6f), "60% is the rgba(0, 0, 0, 0.6) of Hud.uss");
+        }
+
+        [Test]
+        public void TheLineBackgroundTakesTheChosenOpacity()
+        {
+            AppliedControlSettings.Apply(ControlSettings.Default.WithShowSubtitles(true).WithAccessibility(
+                AccessibilitySettings.Default.With(AccessibilityValue.SubtitleBackgroundOpacity, 100)));
+            var view = CreateBoundView();
+
+            view.Show(new SoundCueSource(SoundCueKind.Reload, null, 120f));
+            view.Show(new SubtitleSpeech("Alpha", "前進"));
+
+            Assert.That(view.LineLabels, Has.Count.EqualTo(2));
+            foreach (var label in view.LineLabels)
+            {
+                Assert.That(label.style.backgroundColor.value.a, Is.EqualTo(1f));
+            }
+        }
+
+        [Test]
+        public void AnotherBackgroundColorKeepsTheChosenOpacity()
+        {
+            AppliedControlSettings.Apply(ControlSettings.Default.WithShowSubtitles(true).WithAccessibility(
+                AccessibilitySettings.Default.With(AccessibilityValue.SubtitleBackgroundOpacity, 30)));
+            var view = CreateBoundView();
+            view.Show(new SoundCueSource(SoundCueKind.Reload, null, 120f));
+
+            view.BackgroundColor = new Color(0.2f, 0.4f, 0.6f, 1f);
+
+            var background = view.LineLabels.Single().style.backgroundColor.value;
+            Assert.That(background.r, Is.EqualTo(0.2f).Within(1e-6f));
+            Assert.That(background.g, Is.EqualTo(0.4f).Within(1e-6f));
+            Assert.That(background.b, Is.EqualTo(0.6f).Within(1e-6f));
+            Assert.That(background.a, Is.EqualTo(0.3f).Within(1e-6f), "the alpha of the color is not used");
+        }
+
+        [Test]
+        public void LineBackgroundUsesTheColorAndTheOpacity()
+        {
+            var transparent = AccessibilitySettings.Default.With(AccessibilityValue.SubtitleBackgroundOpacity, 0);
+
+            Assert.That(SubtitleView.LineBackground(Color.white, transparent), Is.EqualTo(new Color(1f, 1f, 1f, 0f)));
+            Assert.Throws<ArgumentNullException>(() => SubtitleView.LineBackground(Color.white, null));
+        }
+
         private SubtitleView CreateBoundView()
         {
             var gameObject = new GameObject(nameof(SubtitleView));
