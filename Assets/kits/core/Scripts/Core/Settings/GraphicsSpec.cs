@@ -3,12 +3,12 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     // グラフィック設定の、ゲームが決める部分 (初期値・選べる fps 上限・画面の無いクライアントの fps)。プレイヤーが選んだ値は GraphicsSettings が持つ。
     public sealed class GraphicsSpec
     {
-        // NetV2Client が画面の無いクライアントに入れていた値。
+        // シューターのキットが画面の無いクライアントに入れていた値。
         public const int DefaultHeadlessFrameRate = 60;
 
         // Default より前に置くのは、静的な初期化が書いた順に走り、後ろに置くと Default が null の一覧で作られるため。

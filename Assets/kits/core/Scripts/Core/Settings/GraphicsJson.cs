@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
-using GameKit.Core;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     public static class GraphicsJson
     {
@@ -55,7 +54,7 @@ namespace Shooter.Core
             }
             catch (ServerDataJsonException e)
             {
-                // KitTuning は TuningJsonException だけを「読めないので既定値で続ける」と扱う。
+                // チューニングを読む側は TuningJsonException だけを「読めないので既定値で続ける」と扱う。
                 var inner = e.InnerException is ArgumentException rejected ? (Exception)rejected : e;
                 throw new TuningJsonException(e.SourceName, e.Item, e.Message, inner);
             }

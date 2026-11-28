@@ -1,17 +1,23 @@
 using System;
-using Shooter.Core;
+using GameKit.Core;
 using UnityEngine;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     public static class AppliedGraphicsSettings
     {
         // ドメインの再読み込みを切っているので、Play の開始時に ResetOnPlay で戻す。
+        // _options は戻さない。ゲームが AfterAssembliesLoaded やエディターの読み込み時に渡した値を、Play のたびに消さないため。
+        private static AppliedGraphicsOptions _options = AppliedGraphicsOptions.Default;
         private static GraphicsSettings _current;
         private static int? _projectQualityLevel;
         private static bool _resolutionOverridden;
 
         public static IGraphicsSettingsSink Sink { get; } = new AppliedSink();
+
+        public static AppliedGraphicsOptions Options => _options;
+
+        public static GraphicsSettings Defaults => _options.Spec.Defaults;
 
         public static GraphicsSettings Current
         {
@@ -19,14 +25,20 @@ namespace Shooter.Runtime
             {
                 if (_current == null)
                 {
-                    Apply(new GraphicsSettingsStore().Load());
+                    LoadAndApply();
                 }
 
                 return _current;
             }
         }
 
-        public static bool IsHeadless => NetStartup.IsHeadlessPlayer(Application.isEditor, Application.isBatchMode, NetStartup.IsDedicatedServerBuild);
+        public static bool IsHeadless => _options.IsHeadless;
+
+        // 最初に設定を読む BeforeSceneLoad より前 (AfterAssembliesLoaded まで) に呼ぶ。後から呼ぶと、もう読んだ設定はそのままで、次の Apply から効く。
+        public static void Configure(AppliedGraphicsOptions options)
+        {
+            _options = options ?? throw new ArgumentNullException(nameof(options));
+        }
 
         public static void Apply(GraphicsSettings settings)
         {
@@ -37,8 +49,7 @@ namespace Shooter.Runtime
 
             _current = settings;
 
-            // 専用サーバーは自分の刻みで回すので、プレイヤー向けの fps 上限や画質を入れない。
-            if (NetStartup.IsDedicatedServerBuild)
+            if (_options.IsDedicatedServer)
             {
                 return;
             }
@@ -69,11 +80,11 @@ namespace Shooter.Runtime
             Debug.Log(GraphicsSettingsLog.Applied(settings, plan, headless));
         }
 
-        // 画質や解像度は入れ直さず、fps の上限と VSync だけを今の設定から入れ直す。オンラインに入るときに NetV2Client が呼ぶ。
+        // 画質や解像度は入れ直さず、fps の上限と VSync だけを今の設定から入れ直す。オンラインに入るときにゲームが呼ぶ。
         public static void ApplyFrameRate()
         {
             var settings = Current;
-            if (NetStartup.IsDedicatedServerBuild)
+            if (_options.IsDedicatedServer)
             {
                 return;
             }
@@ -81,6 +92,20 @@ namespace Shooter.Runtime
             var plan = PlanFor(settings, IsHeadless, QualitySettings.names.Length);
             QualitySettings.vSyncCount = plan.VSyncCount;
             Application.targetFrameRate = plan.TargetFrameRate;
+        }
+
+        private static void LoadAndApply()
+        {
+            var defaults = Defaults;
+            if (_options.IsDedicatedServer)
+            {
+                // 専用サーバーの機械に、開発者がプレイヤーとして保存した設定が残っていても読まない。
+                _current = defaults;
+                Debug.Log(GraphicsSettingsLog.SkippedOnDedicatedServer());
+                return;
+            }
+
+            Apply(new GraphicsSettingsStore(defaults).Load());
         }
 
         private static GraphicsPlan PlanFor(GraphicsSettings settings, bool headless, int qualityLevelCount)
@@ -91,7 +116,7 @@ namespace Shooter.Runtime
                 headless,
                 qualityLevelCount,
                 _projectQualityLevel.Value,
-                KitTuning.Graphics.HeadlessFrameRate,
+                _options.Spec.HeadlessFrameRate,
                 DisplayResolution(),
                 _resolutionOverridden);
         }

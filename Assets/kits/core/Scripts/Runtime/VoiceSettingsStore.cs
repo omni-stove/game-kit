@@ -2,10 +2,11 @@ using System;
 using GameKit.Core;
 using UnityEngine;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     public sealed class VoiceSettingsStore
     {
+        // シューターのキットから移した型なので、前の版で保存した設定を読めるよう鍵はそのときのまま残す。
         public const string DefaultKey = "Shooter.VoiceSettings";
 
         // キーを渡せるのは、テストで本物の設定を壊さないよう別のキーを使うため。

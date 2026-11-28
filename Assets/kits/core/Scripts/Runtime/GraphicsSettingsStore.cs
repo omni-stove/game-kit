@@ -1,18 +1,22 @@
 using System;
-using Shooter.Core;
+using GameKit.Core;
 using UnityEngine;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     public sealed class GraphicsSettingsStore
     {
+        // シューターのキットから移した型なので、前の版で保存した設定を読めるよう鍵はそのときのまま残す。
         public const string DefaultKey = "Shooter.GraphicsSettings";
 
-        private readonly GraphicsSettings _defaults;
+        // 既定値を受け取るのは、どのデータ (チューニングの JSON など) から既定値を読むかはゲームが決めるため。
+        public GraphicsSettingsStore(GraphicsSettings defaults)
+            : this(DefaultKey, defaults)
+        {
+        }
 
         // キーを渡せるのは、テストで本物の設定を壊さないよう別のキーを使うため。
-        // 既定値を渡せるのは、テストが Resources/Tuning/graphics や GameContent の中身に左右されないようにするため。
-        public GraphicsSettingsStore(string key = DefaultKey, GraphicsSettings defaults = null)
+        public GraphicsSettingsStore(string key, GraphicsSettings defaults)
         {
             if (key == null)
             {
@@ -25,14 +29,14 @@ namespace Shooter.Runtime
             }
 
             Key = key;
-            _defaults = defaults;
+            Defaults = defaults ?? throw new ArgumentNullException(nameof(defaults));
         }
 
         public static event Action<string, GraphicsSettings> Saved;
 
         public string Key { get; }
 
-        public GraphicsSettings Defaults => _defaults ?? KitTuning.Graphics.Defaults;
+        public GraphicsSettings Defaults { get; }
 
         public GraphicsSettings Load()
         {
