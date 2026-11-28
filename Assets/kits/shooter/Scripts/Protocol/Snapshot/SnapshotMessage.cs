@@ -75,7 +75,7 @@ namespace Shooter.Protocol
             _owner.HasExtractionPoint = false;
             _owner.ExtractionPointId = 0;
             _owner.Stamina = null;
-            _owner.Stagger = Shooter.Core.StaggerKind.None;
+            _owner.Stagger = GameKit.Core.StaggerKind.None;
             _owner.SuppressionLevel = 0f;
             _owner.Suppressed = false;
             _owner.HordeOffer = null;

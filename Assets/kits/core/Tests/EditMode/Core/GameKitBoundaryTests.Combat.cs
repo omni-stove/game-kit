@@ -15,6 +15,10 @@ namespace GameKit.Core.Tests
                 typeof(ActiveStatusEffect),
                 typeof(StatusEffectTick),
                 typeof(StatusEffectSpec),
+                typeof(StaggerKind),
+                typeof(StaggerOutcome),
+                typeof(StaggerVerdict),
+                typeof(KnockbackForce),
             },
             new[]
             {
@@ -25,6 +29,8 @@ namespace GameKit.Core.Tests
                 typeof(ActiveStatusEffect),
                 typeof(StatusEffectTick),
                 typeof(StatusEffectSpec),
+                typeof(StaggerVerdict),
+                typeof(KnockbackForce),
             });
     }
 }

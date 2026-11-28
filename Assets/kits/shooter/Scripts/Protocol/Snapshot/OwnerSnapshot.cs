@@ -8,7 +8,7 @@ namespace Shooter.Protocol
         public const int MaxWeapons = byte.MaxValue;
 
         // StaggerKind は末尾に足す約束 (StaggerKind のコメント) なので、最後の値の次までを読める種類にする
-        private const int _staggerKinds = (int)Shooter.Core.StaggerKind.Blast + 1;
+        private const int _staggerKinds = (int)GameKit.Core.StaggerKind.Blast + 1;
 
         private readonly ContentIdList _equippedWeaponIds = new ContentIdList(MaxWeapons, "equipped weapon");
         private readonly GrenadePouchSync _grenades = new GrenadePouchSync();
@@ -49,7 +49,7 @@ namespace Shooter.Protocol
         // ルールで Off なら null。ほかの人の残りは見せないので、人ごとの行 (PlayerSnapshot) に載せず持ち主にだけ送る。
         public GameKit.Core.StaminaStatus? Stamina { get; set; }
 
-        public Shooter.Core.StaggerKind Stagger { get; set; }
+        public GameKit.Core.StaggerKind Stagger { get; set; }
 
         // 0〜1。画面の演出に使う度合いと、制圧されているか (度合いの上がり下がりで境目が違うので別に送る)
         public float SuppressionLevel { get; set; }
@@ -413,7 +413,7 @@ namespace Shooter.Protocol
 
             if ((fields & OwnerFields.Stagger) != 0)
             {
-                Stagger = (Shooter.Core.StaggerKind)reader.ReadByteBelow(_staggerKinds, "stagger");
+                Stagger = (GameKit.Core.StaggerKind)reader.ReadByteBelow(_staggerKinds, "stagger");
             }
 
             if ((fields & OwnerFields.Suppression) != 0)
@@ -596,7 +596,7 @@ namespace Shooter.Protocol
             return warning && reaction == Shooter.Core.WeaponFreeZoneReaction.WarnThenHostile;
         }
 
-        private static bool IsStaggerKind(Shooter.Core.StaggerKind kind)
+        private static bool IsStaggerKind(GameKit.Core.StaggerKind kind)
         {
             return (int)kind >= 0 && (int)kind < _staggerKinds;
         }
