@@ -2,14 +2,16 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
 namespace Shooter.Runtime
 {
+    // 表の読み込みは GameKit.Runtime の TextTableLoader がし、ここはサンプルのフォルダーと LocalizationContent を渡して今の言語を持つ入り口。
     public static class Localizer
     {
-        public const string LogTag = "[Localization]";
+        public const string LogTag = TextTableLoader.DefaultLogTag;
 
         public const string ResourceFolder = "Strings";
 
@@ -22,86 +24,59 @@ namespace Shooter.Runtime
 
         public const string NativeNameKey = "settings.language.name";
 
-        // ドメインの再読み込みを切っているので、Play の開始時に ResetOnPlay で戻す。
-        private static readonly Dictionary<GameLanguage, StringTable> _tables = new Dictionary<GameLanguage, StringTable>();
-        private static GameLanguageList _languageList;
+        // FallbackLanguage より後に置くのは、静的フィールドが書いた順に初期化されるため。
+        private static readonly TextTableLoader _loader = new TextTableLoader(
+            ResourceFolder,
+            LayerFolder,
+            LanguageListFolder,
+            FallbackLanguage,
+            language => ReadContentLayers(LocalizationContent.Current, language),
+            LogTag);
+
+        // ドメインの再読み込みを切っているので、Play の開始時に ResetOnPlay で戻す。表と一覧は TextTableLoader が自分で戻す。
         private static GameLanguage? _language;
 
         public static event Action<GameLanguage> Changed;
 
-        public static GameLanguage Language => _language ??= new LanguagePreferenceStore().Load();
+        public static TextTableLoader Loader => _loader;
+
+        public static GameLanguage Language => _language ??= NewStore().Load();
 
         public static string ResourcePathOf(GameLanguage language)
         {
-            return ResourceFolder + "/" + GameLanguages.Code(language);
+            return _loader.ResourcePathOf(language);
         }
 
         public static string LayerFolderOf(GameLanguage language)
         {
-            return LayerFolder + "/" + GameLanguages.Code(language);
+            return _loader.LayerFolderOf(language);
         }
 
         public static GameLanguage SystemDefault()
         {
-            return FromSystemLanguage(Application.systemLanguage);
+            return _loader.SystemDefault();
         }
 
         public static GameLanguage FromSystemLanguage(SystemLanguage system)
         {
-            EnsureLanguageList();
-            return GameLanguages.Current.ForSystemLanguage(system.ToString());
+            return _loader.FromSystemLanguage(system);
         }
 
-        public static GameLanguageList LanguageList => _languageList ??= LoadLanguageList(ReadLanguageLists);
+        public static GameLanguageList LanguageList => _loader.LanguageList;
 
         public static IReadOnlyList<KeyValuePair<string, string>> ReadLanguageLists()
         {
-            var assets = Resources.LoadAll<TextAsset>(LanguageListFolder);
-            return assets
-                .OrderBy(a => a.name, StringComparer.Ordinal)
-                .Select(a => new KeyValuePair<string, string>($"Resources/{LanguageListFolder}/{a.name}", a.text))
-                .ToList();
+            return _loader.ReadLanguageLists();
         }
 
-        // Unity の SystemLanguage に無い OS の言語の名前はどの OS にも合わないので、警告を出す。
         public static GameLanguageList LoadLanguageList(Func<IReadOnlyList<KeyValuePair<string, string>>> read)
         {
-            if (read == null)
-            {
-                throw new ArgumentNullException(nameof(read));
-            }
-
-            Action<string> warn = message => Debug.LogWarning($"{LogTag} {message}");
-            if (!GameLanguageList.TryRead(read() ?? Array.Empty<KeyValuePair<string, string>>(), warn, out var list, out var error))
-            {
-                var builtIn = GameLanguageList.BuiltIn;
-                Debug.LogError(
-                    $"{LogTag} {error} in Resources/{LanguageListFolder}/; using {string.Join(", ", builtIn.Languages.Select(l => l.Code))} instead");
-                return builtIn;
-            }
-
-            foreach (var entry in list.Entries)
-            {
-                foreach (var system in entry.SystemLanguages)
-                {
-                    if (!Enum.TryParse<SystemLanguage>(system, false, out var parsed) || parsed.ToString() != system)
-                    {
-                        warn($"{entry.Language.Code}: '{system}' is not a UnityEngine.SystemLanguage name, so no system matches it");
-                    }
-                }
-            }
-
-            return list;
+            return _loader.LoadLanguageList(read);
         }
 
-        // GameLanguages を引く前に呼ぶ。InitializeOnLoad の順は決まらないので、ほかのクラスの読み込み時に保存した設定を読んでも
-        // Resources の一覧で言語コードを確かめられるようにする。テストが差し替えた引き先は外さない。
         internal static void EnsureLanguageList()
         {
-            if (GameLanguages.Source == null)
-            {
-                GameLanguages.Use(CurrentLanguageList);
-            }
+            _loader.EnsureLanguageList();
         }
 
         public static string Get(string key)
@@ -134,13 +109,7 @@ namespace Shooter.Runtime
 
         public static StringTable TableOf(GameLanguage language)
         {
-            if (!_tables.TryGetValue(language, out var table))
-            {
-                table = Build(language, ReadResources);
-                _tables[language] = table;
-            }
-
-            return table;
+            return _loader.TableOf(language);
         }
 
         // 前と同じ言語でも Changed を呼ぶのは、Resources から読み直した文を画面に出し直させるため。
@@ -150,7 +119,7 @@ namespace Shooter.Runtime
             Reload();
             _language = language;
             NotifyChanged(language);
-            (store ?? new LanguagePreferenceStore()).Save(language);
+            (store ?? NewStore()).Save(language);
         }
 
         public static void Apply(GameLanguage language)
@@ -168,62 +137,22 @@ namespace Shooter.Runtime
 
         public static void Reload()
         {
-            _tables.Clear();
-            _languageList = null;
+            _loader.Reload();
         }
 
         public static StringTable Build(GameLanguage language, Func<GameLanguage, IReadOnlyList<KeyValuePair<string, string>>> read)
         {
-            if (read == null)
-            {
-                throw new ArgumentNullException(nameof(read));
-            }
-
-            var code = GameLanguages.Code(language);
-            if (language != FallbackLanguage)
-            {
-                if (TryCompose(code, read(language), false, out var table, out var problem))
-                {
-                    return table;
-                }
-
-                Debug.LogWarning($"{LogTag} {code}: {problem}; using {GameLanguages.Code(FallbackLanguage)} instead");
-            }
-
-            var fallbackCode = GameLanguages.Code(FallbackLanguage);
-            if (TryCompose(fallbackCode, read(FallbackLanguage), true, out var fallback, out var fallbackProblem))
-            {
-                return fallback;
-            }
-
-            Debug.LogError($"{LogTag} {fallbackCode}: {fallbackProblem}; showing the keys instead");
-            return new StringTable(Array.Empty<KeyValuePair<string, string>>(), WarnFor(fallbackCode));
+            return _loader.Build(language, read);
         }
 
         public static IReadOnlyList<KeyValuePair<string, string>> ReadResources(GameLanguage language)
         {
-            var layers = new List<KeyValuePair<string, string>>();
-            var path = ResourcePathOf(language);
-            var single = Resources.Load<TextAsset>(path);
-            if (single != null)
-            {
-                layers.Add(new KeyValuePair<string, string>($"Resources/{path}.json", single.text));
-            }
-
-            layers.AddRange(ReadLayers(language));
-            return layers;
+            return _loader.ReadResources(language);
         }
 
         public static IReadOnlyList<KeyValuePair<string, string>> ReadLayers(GameLanguage language)
         {
-            var folder = LayerFolderOf(language);
-            var assets = Resources.LoadAll<TextAsset>(folder);
-            var layers = assets
-                .OrderBy(a => a.name, StringComparer.Ordinal)
-                .Select(a => new KeyValuePair<string, string>($"Resources/{folder}/{a.name}", a.text))
-                .ToList();
-            layers.AddRange(ReadContentLayers(LocalizationContent.Current, language));
-            return layers;
+            return _loader.ReadLayers(language);
         }
 
         public static IReadOnlyList<KeyValuePair<string, string>> ReadContentLayers(LocalizationContent content, GameLanguage language)
@@ -241,29 +170,12 @@ namespace Shooter.Runtime
 
         public static IReadOnlyList<GameLanguage> AvailableLanguages()
         {
-            EnsureLanguageList();
-            return AvailableLanguages(ReadLayers);
+            return _loader.AvailableLanguages();
         }
 
         public static IReadOnlyList<GameLanguage> AvailableLanguages(Func<GameLanguage, IReadOnlyList<KeyValuePair<string, string>>> readLayers)
         {
-            if (readLayers == null)
-            {
-                throw new ArgumentNullException(nameof(readLayers));
-            }
-
-            // Resources はフォルダーの一覧を返さないので、知っている言語コードのフォルダーごとに中身があるかを見る。
-            var available = new List<GameLanguage>();
-            foreach (var language in GameLanguages.All)
-            {
-                var layers = readLayers(language);
-                if (layers != null && layers.Count > 0)
-                {
-                    available.Add(language);
-                }
-            }
-
-            return available;
+            return TextTableLoader.AvailableLanguages(readLayers);
         }
 
         public static string NativeNameOf(GameLanguage language)
@@ -302,6 +214,11 @@ namespace Shooter.Runtime
             return fallback;
         }
 
+        private static LanguagePreferenceStore NewStore()
+        {
+            return new LanguagePreferenceStore(texts: _loader);
+        }
+
         private static void NotifyChanged(GameLanguage language)
         {
             Debug.Log($"{LogTag} language is now {GameLanguages.Code(language)}");
@@ -325,62 +242,9 @@ namespace Shooter.Runtime
             }
         }
 
-        private static bool TryCompose(
-            string code,
-            IReadOnlyList<KeyValuePair<string, string>> layers,
-            bool skipBroken,
-            out StringTable table,
-            out string problem)
-        {
-            table = null;
-            problem = null;
-            var parsed = new List<StringTable>();
-            var anyBroken = false;
-            foreach (var layer in layers ?? Array.Empty<KeyValuePair<string, string>>())
-            {
-                string error;
-                if (layer.Value == null)
-                {
-                    error = "the text is missing";
-                }
-                else if (StringTable.TryParse(layer.Value, null, out var one, out error))
-                {
-                    parsed.Add(one);
-                    continue;
-                }
-
-                problem = $"strings '{layer.Key}' could not be read: {error}";
-                if (!skipBroken)
-                {
-                    return false;
-                }
-
-                anyBroken = true;
-                Debug.LogError($"{LogTag} {code}: {problem}; skipping it");
-            }
-
-            if (parsed.Count == 0)
-            {
-                problem = anyBroken
-                    ? "none of the strings could be read"
-                    : $"no strings were found at Resources/{ResourceFolder}/{code}.json or in Resources/{LayerFolder}/{code}/";
-                return false;
-            }
-
-            table = StringTable.Merge(parsed, WarnFor(code));
-            return true;
-        }
-
-        private static Action<string> WarnFor(string code)
-        {
-            return message => Debug.LogWarning($"{LogTag} {code}: {message}");
-        }
-
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetOnPlay()
         {
-            _tables.Clear();
-            _languageList = null;
             _language = null;
             Changed = null;
             UseForCore();

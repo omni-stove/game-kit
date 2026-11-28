@@ -2,19 +2,24 @@ using System;
 using GameKit.Core;
 using UnityEngine;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     // 操作設定 (ControlSettings) と別のキーにするのは、言語は game 側の UI の設定で、キットの操作設定は言語を持たないため
     public sealed class LanguagePreferenceStore
     {
         public const string DefaultKey = "Shooter.Language";
 
+        // シューターの操作設定の保存の鍵 (ControlSettingsStore.DefaultKey) と同じ値。GameKit.Runtime はシューターを参照できないので文字列で持つ。
+        public const string DefaultLegacyKey = "Shooter.ControlSettings";
+
         private readonly GameLanguage? _defaultLanguage;
+        private readonly TextTableLoader _texts;
 
         public LanguagePreferenceStore(
             string key = DefaultKey,
-            string legacyKey = ControlSettingsStore.DefaultKey,
-            GameLanguage? defaultLanguage = null)
+            string legacyKey = DefaultLegacyKey,
+            GameLanguage? defaultLanguage = null,
+            TextTableLoader texts = null)
         {
             if (key == null)
             {
@@ -33,6 +38,7 @@ namespace Shooter.Runtime
 
             Key = key;
             LegacyKey = legacyKey;
+            _texts = texts;
 
             // Application.systemLanguage は MonoBehaviour のフィールド初期化子から呼ぶと UnityException になるため、最初に使うときまで決めない。
             _defaultLanguage = defaultLanguage;
@@ -46,7 +52,7 @@ namespace Shooter.Runtime
 
         public GameLanguage Load()
         {
-            Localizer.EnsureLanguageList();
+            _texts?.EnsureLanguageList();
             if (PlayerPrefs.HasKey(Key))
             {
                 var code = PlayerPrefs.GetString(Key, string.Empty);
@@ -56,7 +62,7 @@ namespace Shooter.Runtime
                 }
 
                 var fallback = DefaultLanguage;
-                Debug.LogWarning($"{Localizer.LogTag} language '{Key}': '{code}' is not a known language code; using {GameLanguages.Code(fallback)}");
+                Debug.LogWarning($"{LogTag} language '{Key}': '{code}' is not a known language code; using {GameLanguages.Code(fallback)}");
                 return fallback;
             }
 
@@ -82,7 +88,13 @@ namespace Shooter.Runtime
             PlayerPrefs.Save();
         }
 
-        private GameLanguage DefaultLanguage => _defaultLanguage ?? Localizer.SystemDefault();
+        private string LogTag => _texts?.LogTag ?? TextTableLoader.DefaultLogTag;
+
+        private GameLanguage DefaultLanguage =>
+            _defaultLanguage
+            ?? (_texts != null
+                ? _texts.SystemDefault()
+                : GameLanguages.Current.ForSystemLanguage(Application.systemLanguage.ToString()));
 
         private bool TryReadLegacy(out GameLanguage language)
         {
