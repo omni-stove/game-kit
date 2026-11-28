@@ -1,10 +1,10 @@
 using System;
 
-namespace Shooter.Protocol
+namespace GameKit.Net
 {
     // 値を毎回 Enum.IsDefined で確かめると箱詰めで GC を起こすので、型ごとに一度だけ数える。
     // 列挙の値はゲームが足せるので、数は定数にせず型から数える。
-    internal static class EnumRange<T>
+    public static class EnumRange<T>
         where T : struct, Enum
     {
         public static readonly int Count = CountValues();

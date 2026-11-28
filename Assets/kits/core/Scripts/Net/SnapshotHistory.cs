@@ -1,17 +1,20 @@
 using System;
-using Shooter.Protocol;
 
-namespace Shooter.NetV2
+namespace GameKit.Net
 {
-    // サーバーが差分の基準に選ぶのは、こちらが入力で知らせた最新の tick から、サーバーが覚えている数 (32) までなので、それより多く取っておく。
+    // 送り手が差分の基準に選ぶのは、こちらが知らせた最新の tick から送り手が覚えている数 (SentSnapshotHistory.Length) までなので、
+    // それより多く取っておく。
     // 毎 tick 届くので、GC を起こさないよう、入れ物は tick の剰余の位置に作り置いて使い回す。
-    public sealed class SnapshotHistory
+    public sealed class SnapshotHistory<TSnapshot>
+        where TSnapshot : DeltaSnapshot<TSnapshot>, new()
     {
         public const int DefaultCapacity = 64;
 
-        private readonly SnapshotMessage[] _slots;
+        public const int NoTick = -1;
+
+        private readonly TSnapshot[] _slots;
         private readonly bool[] _filled;
-        private SnapshotMessage _latest;
+        private TSnapshot _latest;
 
         public SnapshotHistory(int capacity = DefaultCapacity)
         {
@@ -20,20 +23,20 @@ namespace Shooter.NetV2
                 throw new ArgumentOutOfRangeException(nameof(capacity), capacity, "capacity must be at least 1");
             }
 
-            _slots = new SnapshotMessage[capacity];
+            _slots = new TSnapshot[capacity];
             _filled = new bool[capacity];
         }
 
         public int Capacity => _slots.Length;
 
-        public SnapshotMessage Latest => _latest;
+        public TSnapshot Latest => _latest;
 
-        public int LatestTick => _latest != null ? _latest.Tick : InputMessage.NoSnapshot;
+        public int LatestTick => _latest != null ? _latest.Tick : NoTick;
 
         public int Unresolved { get; private set; }
 
         // 前に届いたものより古いスナップショットも、後の差分の基準になり得るので取っておく。
-        public SnapshotMessage Add(SnapshotMessage received)
+        public TSnapshot Add(TSnapshot received)
         {
             if (received == null)
             {
@@ -57,7 +60,7 @@ namespace Shooter.NetV2
             }
 
             var slot = received.Tick % Capacity;
-            var kept = _slots[slot] ??= new SnapshotMessage();
+            var kept = _slots[slot] ??= new TSnapshot();
             kept.CopyFrom(received);
             _filled[slot] = true;
             if (_latest != null && kept.Tick <= _latest.Tick)
@@ -69,7 +72,7 @@ namespace Shooter.NetV2
             return kept;
         }
 
-        public bool TryGet(int tick, out SnapshotMessage snapshot)
+        public bool TryGet(int tick, out TSnapshot snapshot)
         {
             snapshot = null;
             if (tick < 0)

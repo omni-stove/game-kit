@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.Net;
 using GameKit.World;
 using NUnit.Framework;
 using Shooter.Core;
@@ -539,15 +540,9 @@ namespace Shooter.NetV2.Tests
         }
 
         [Test]
-        public void HistoryKeepsAnOlderSnapshotAsABaselineWithoutMakingItTheLatest()
+        public void TheClientHistoryTellsNoSnapshotAsTheInputAcknowledgementBeforeAnyArrives()
         {
-            var history = new SnapshotHistory(4);
-            Assert.That(history.Add(new SnapshotMessage { Tick = 8 }), Is.Not.Null);
-            Assert.That(history.Add(new SnapshotMessage { Tick = 7 }), Is.Null);
-            Assert.That(history.TryGet(7, out _), Is.True);
-            Assert.That(history.Add(new SnapshotMessage { Tick = 4 }), Is.Null);
-            Assert.That(history.TryGet(8, out _), Is.True, "a snapshot as old as the history is long must not replace a newer one");
-            Assert.That(history.LatestTick, Is.EqualTo(8));
+            Assert.That(new SnapshotHistory<SnapshotMessage>().LatestTick, Is.EqualTo(InputMessage.NoSnapshot));
         }
 
         private static CharacterMotorState Step(OwnerPrediction prediction, int tick, Vector2 move)

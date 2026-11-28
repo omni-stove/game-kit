@@ -1,6 +1,4 @@
-using GameKit.Net;
-
-namespace Shooter.Protocol
+namespace GameKit.Net
 {
     // SnapshotList が型引数の制約で呼ぶので、構造体のまま (箱詰めせずに) 呼ばれる。
     public interface ISnapshotEntity<T>
