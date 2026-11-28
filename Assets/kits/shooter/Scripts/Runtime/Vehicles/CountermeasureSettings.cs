@@ -1,4 +1,5 @@
 using System;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -99,6 +100,10 @@ namespace Shooter.Runtime
             get => _deploySound;
             set => _deploySound = value;
         }
+
+        public AssetOverride<GameObject> FlarePrefabOverride => new AssetOverride<GameObject>(_flarePrefab);
+
+        public AssetOverride<AudioClip> DeploySoundOverride => new AssetOverride<AudioClip>(_deploySound);
 
         public CountermeasureSpec ToSpec()
         {
