@@ -7,6 +7,7 @@ namespace GameKit.Core.Tests
         internal static readonly Type[] HudTypes =
         {
             typeof(HudFormat),
+            typeof(HudNoticeKinds),
         };
     }
 }

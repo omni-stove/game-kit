@@ -1,5 +1,5 @@
+using GameKit.Core;
 using NUnit.Framework;
-using Shooter.Core;
 using Shooter.Runtime;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -67,7 +67,10 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(spec.Defaults, Is.EqualTo(new GraphicsSettings(ScreenResolution.Native, -1, true, 60)));
             Assert.That(spec.HeadlessFrameRate, Is.EqualTo(30));
-            Assert.That(new GraphicsSettingsStore("Shooter.Tests.GraphicsTuning.Unused").Defaults, Is.EqualTo(spec.Defaults), "the store's defaults come from the data");
+            Assert.That(
+                GraphicsSettingsInstaller.OptionsFor(true, false, false).Spec.Defaults,
+                Is.EqualTo(spec.Defaults),
+                "the defaults the shooter passes to AppliedGraphicsSettings come from the data");
         }
 
         [Test]
