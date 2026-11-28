@@ -29,6 +29,8 @@
 | [Telemetry](Telemetry.md) | `GameKit.Core` | テレメトリーと運用のイベントログ |
 | [Economy](Economy.md) | `GameKit.Core` | ラウンドの所持金と買い物 |
 | [Pickups](Pickups.md) | `GameKit.Core` | 拾い物の出直しと拾える陣営 |
+| [Quest](Quest.md) | `GameKit.Core` | クエストと進み具合、物語のフラグとその保存 |
+| [Dialogue](Dialogue.md) | `GameKit.Core` | 節と選択肢で分かれる会話と、それを進める役 |
 | [World](World.md) | `GameKit.World` | 地形の当たり・マップのファイル・カプセルの移動 |
 | [Navigation](Navigation.md) | `GameKit.Navigation` | 経路の口と NavMesh の上の経路探索 |
 | [Net](Net.md) | `GameKit.Net` | 試合の通信の口と UDP の実装、メッセージの読み書き |
