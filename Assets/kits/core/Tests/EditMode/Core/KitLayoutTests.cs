@@ -187,10 +187,11 @@ namespace GameKit.Core.Tests
         [Test]
         public void EverySampleIsLinkedUnderAssetsSamples()
         {
+            var kitFolders = KitFolders();
             var samplesRoot = Path.Combine(Path.GetDirectoryName(KitsRoot()), "Samples");
             var linked = Directory.Exists(samplesRoot) ? Directory.GetDirectories(samplesRoot) : Array.Empty<string>();
 
-            foreach (var kit in KitFolders())
+            foreach (var kit in kitFolders)
             {
                 var samples = Member(Package(kit), "samples");
                 if (samples == null)
