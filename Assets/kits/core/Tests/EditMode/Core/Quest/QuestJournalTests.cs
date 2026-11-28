@@ -176,9 +176,20 @@ namespace GameKit.Core.Tests
             };
 
             var journal = new QuestJournal(Spec(), saved);
+            var completed = new List<string>();
+            journal.Completed += quest => completed.Add(quest.Id);
+
+            Assert.That(journal.StatusOf("wolves"), Is.EqualTo(QuestStatus.Active));
+
+            journal.CompleteLoaded();
 
             Assert.That(journal.StatusOf("wolves"), Is.EqualTo(QuestStatus.Completed));
             Assert.That(journal.StatusOf("deliver"), Is.EqualTo(QuestStatus.Active));
+            Assert.That(completed, Is.EqualTo(new List<string> { "wolves" }));
+
+            journal.CompleteLoaded();
+
+            Assert.That(completed, Is.EqualTo(new List<string> { "wolves" }));
         }
 
         [Test]
