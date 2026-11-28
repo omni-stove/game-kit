@@ -5,15 +5,15 @@
 
 ## 入っているもの
 
-型は分野ごとのファイルに並べる。分野の一覧と、分野のファイルを足す手順は [Docs~/README.md](Docs~/README.md) にある。
+型は README に並べず、アセンブリのソースを正本とする。
 
-| アセンブリ | 名前空間 | 分野 |
-| --- | --- | --- |
-| `GameKit.Core` | `GameKit.Core` | [Json](Docs~/Json.md)・[Tuning](Docs~/Tuning.md)・[Time](Docs~/Time.md)・[Input](Docs~/Input.md)・[Save](Docs~/Save.md)・[Services](Docs~/Services.md)・[Replay](Docs~/Replay.md)・[Playlist](Docs~/Playlist.md)・[Chat](Docs~/Chat.md)・[Match](Docs~/Match.md)・[Online](Docs~/Online.md)・[Items](Docs~/Items.md)・[Markers](Docs~/Markers.md)・[Hud](Docs~/Hud.md)・[Client](Docs~/Client.md)・[Character](Docs~/Character.md)・[Party](Docs~/Party.md)・[Progression](Docs~/Progression.md)・[Spectate](Docs~/Spectate.md)・[Telemetry](Docs~/Telemetry.md)・[Economy](Docs~/Economy.md)・[Pickups](Docs~/Pickups.md) |
-| `GameKit.World` | `GameKit.World` | [World](Docs~/World.md) |
-| `GameKit.Navigation` | `GameKit.Navigation` | [Navigation](Docs~/Navigation.md) |
-| `GameKit.Net` | `GameKit.Net` | [Net](Docs~/Net.md) |
-| `GameKit.Runtime` | `GameKit.Runtime` | Unity の Input System の上の [Input](Docs~/Input.md#gamekitruntime)・手元のファイルとクラウドセーブの [Save](Docs~/Save.md#gamekitruntime)・差し替えられる見た目と音の [Assets](Docs~/Assets.md) |
+| アセンブリ | ソース |
+| --- | --- |
+| `GameKit.Core` | `Scripts/Core` (下の `World`・`Navigation` を除く) |
+| `GameKit.World` | `Scripts/Core/World` |
+| `GameKit.Navigation` | `Scripts/Core/Navigation` |
+| `GameKit.Net` | `Scripts/Net` |
+| `GameKit.Runtime` | `Scripts/Runtime` |
 
 `GameKit.Runtime` のほかは Unity に依存しない (`noEngineReferences`)。専用サーバーは `dotnet/GameKit.Core`・`dotnet/GameKit.Net` で同じソースをビルドする。`GameKit.Net` の UDP は LiteNetLib を使うので、`Assets/Plugins/LiteNetLib` を入れる。
 

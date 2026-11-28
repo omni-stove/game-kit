@@ -72,6 +72,21 @@ namespace GameKit.Core.Tests
             }
         }
 
+        [Test]
+        public void CoreReadmeNamesNoKitType()
+        {
+            var readme = Path.Combine(KitFolders().First(kit => Path.GetFileName(kit) == _coreKit), "README.md");
+            Assert.That(File.Exists(readme), Is.True, readme);
+            var text = File.ReadAllText(readme);
+            var named = typeof(JsonParser).Assembly.GetExportedTypes()
+                .Select(type => type.Name.Split('`')[0])
+                .Distinct()
+                .Where(name => text.Contains("`" + name + "`", StringComparison.Ordinal))
+                .OrderBy(name => name, StringComparer.Ordinal)
+                .ToArray();
+            Assert.That(named, Is.Empty, readme);
+        }
+
         private static string[] KitFolders()
         {
             var kits = KitsRoot();
