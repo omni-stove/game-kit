@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
-using Shooter.Runtime;
 using NUnit.Framework;
 
-namespace Shooter.Core.Tests
+namespace GameKit.Core.Tests
 {
     public sealed class StringTableTests
     {
@@ -215,6 +214,49 @@ namespace Shooter.Core.Tests
             Assert.That(merged.Count, Is.Zero);
             Assert.That(merged.Get("x"), Is.EqualTo("x"));
             Assert.That(_warnings, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void ResolveFillsNestedTextsFromTheSameTable()
+        {
+            var table = Parse("{'hud.wins':'{0} の勝ち','hud.team.alpha':'アルファ'}");
+
+            Assert.That(table.Resolve(new LocalizedText("hud.wins", new LocalizedText("hud.team.alpha"))), Is.EqualTo("アルファ の勝ち"));
+            Assert.That(table.Resolve(new LocalizedText("hud.wins", 3)), Is.EqualTo("3 の勝ち"));
+            Assert.That(_warnings, Is.Empty);
+        }
+
+        [Test]
+        public void ResolveShowsLiteralsAsIsAndTheDefaultAsNothing()
+        {
+            var table = Parse("{'hud.reloading':'リロード中'}");
+
+            Assert.That(table.Resolve(new LocalizedText("hud.reloading")), Is.EqualTo("リロード中"));
+            Assert.That(table.Resolve(LocalizedText.Literal("as is {0}")), Is.EqualTo("as is {0}"));
+            Assert.That(table.Resolve(default), Is.Empty);
+            Assert.That(_warnings, Is.Empty);
+        }
+
+        [Test]
+        public void ResolveOfAMissingKeyShowsTheKeyAndWarnsOnce()
+        {
+            var table = Parse("{}");
+
+            Assert.That(table.Resolve(new LocalizedText("hud.respawn", 3)), Is.EqualTo("hud.respawn"));
+            Assert.That(table.Resolve(new LocalizedText("hud.respawn", 4)), Is.EqualTo("hud.respawn"));
+            Assert.That(_warnings, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void TheTableAnswersThroughTheTextSource()
+        {
+            ITextSource source = Parse("{'hud.respawn':'{0} 秒後に復活','hud.reloading':'リロード中'}");
+
+            Assert.That(source.Contains("hud.reloading"), Is.True);
+            Assert.That(source.Contains("hud.missing"), Is.False);
+            Assert.That(source.Get("hud.reloading"), Is.EqualTo("リロード中"));
+            Assert.That(source.Format("hud.respawn", 3), Is.EqualTo("3 秒後に復活"));
+            Assert.That(source.Resolve(new LocalizedText("hud.respawn", 5)), Is.EqualTo("5 秒後に復活"));
         }
 
         [Test]

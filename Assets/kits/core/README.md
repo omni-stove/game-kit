@@ -9,7 +9,7 @@
 
 | アセンブリ | 名前空間 | 分野 |
 | --- | --- | --- |
-| `GameKit.Core` | `GameKit.Core` | [Json](Docs~/Json.md)・[Tuning](Docs~/Tuning.md)・[Time](Docs~/Time.md)・[Input](Docs~/Input.md)・[Save](Docs~/Save.md)・[Services](Docs~/Services.md)・[Replay](Docs~/Replay.md)・[Playlist](Docs~/Playlist.md)・[Chat](Docs~/Chat.md)・[Match](Docs~/Match.md)・[Online](Docs~/Online.md)・[Items](Docs~/Items.md)・[Markers](Docs~/Markers.md)・[Hud](Docs~/Hud.md)・[Client](Docs~/Client.md)・[Character](Docs~/Character.md)・[Party](Docs~/Party.md)・[Progression](Docs~/Progression.md)・[Spectate](Docs~/Spectate.md)・[Telemetry](Docs~/Telemetry.md)・[Economy](Docs~/Economy.md)・[Pickups](Docs~/Pickups.md) |
+| `GameKit.Core` | `GameKit.Core` | [Json](Docs~/Json.md)・[Tuning](Docs~/Tuning.md)・[Time](Docs~/Time.md)・[Input](Docs~/Input.md)・[Save](Docs~/Save.md)・[Services](Docs~/Services.md)・[Replay](Docs~/Replay.md)・[Playlist](Docs~/Playlist.md)・[Chat](Docs~/Chat.md)・[Match](Docs~/Match.md)・[Online](Docs~/Online.md)・[Items](Docs~/Items.md)・[Markers](Docs~/Markers.md)・[Hud](Docs~/Hud.md)・[Client](Docs~/Client.md)・[Character](Docs~/Character.md)・[Party](Docs~/Party.md)・[Progression](Docs~/Progression.md)・[Spectate](Docs~/Spectate.md)・[Telemetry](Docs~/Telemetry.md)・[Economy](Docs~/Economy.md)・[Pickups](Docs~/Pickups.md)・[Text](Docs~/Text.md) |
 | `GameKit.World` | `GameKit.World` | [World](Docs~/World.md) |
 | `GameKit.Navigation` | `GameKit.Navigation` | [Navigation](Docs~/Navigation.md) |
 | `GameKit.Net` | `GameKit.Net` | [Net](Docs~/Net.md) |

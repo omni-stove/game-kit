@@ -1,6 +1,6 @@
 using System;
 
-namespace Shooter.Runtime
+namespace GameKit.Core
 {
     public readonly struct GameLanguage : IEquatable<GameLanguage>
     {

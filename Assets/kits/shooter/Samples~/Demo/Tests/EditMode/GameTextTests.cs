@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 using Shooter.Runtime;
 using NUnit.Framework;
 
@@ -34,19 +35,6 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
-        public void ResolveFillsNestedTextsFromTheSameTable()
-        {
-            var table = new StringTable(new[]
-            {
-                new KeyValuePair<string, string>("hud.wins", "{0} の勝ち"),
-                new KeyValuePair<string, string>("hud.team.alpha", "アルファ"),
-            });
-            GameText.Use(() => table);
-
-            Assert.That(GameText.Resolve(new LocalizedText("hud.wins", new LocalizedText("hud.team.alpha"))), Is.EqualTo("アルファ の勝ち"));
-        }
-
-        [Test]
         public void FormatResolvesLocalizedTextArgumentsWithoutChangingTheCallersArray()
         {
             var table = new StringTable(new[]
@@ -59,22 +47,6 @@ namespace Shooter.Core.Tests
 
             Assert.That(GameText.Format("mode.guardian.leader", args), Is.EqualTo("BRAVO リーダー 生存"));
             Assert.That(args[0], Is.EqualTo(new LocalizedText("hud.team.bravo")));
-        }
-
-        [Test]
-        public void ResolveUsesTheCurrentTableAndShowsTheKeyWithoutOne()
-        {
-            GameText.Use(() => Table("リロード中"));
-
-            Assert.That(GameText.Resolve(new LocalizedText("hud.reloading")), Is.EqualTo("リロード中"));
-            Assert.That(GameText.Resolve(LocalizedText.Literal("as is")), Is.EqualTo("as is"));
-            Assert.That(GameText.Resolve(default), Is.Empty);
-
-            GameText.Use(null);
-
-            Assert.That(GameText.Resolve(new LocalizedText("hud.reloading")), Is.EqualTo("hud.reloading"));
-            Assert.That(GameText.Resolve(LocalizedText.Literal("as is")), Is.EqualTo("as is"));
-            Assert.That(GameText.Resolve(default), Is.Empty);
         }
 
         [Test]

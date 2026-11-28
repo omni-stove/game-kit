@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Shooter.Runtime
+namespace GameKit.Core
 {
     public static class GameLanguages
     {

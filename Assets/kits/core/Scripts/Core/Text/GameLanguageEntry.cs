@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 
-namespace Shooter.Runtime
+namespace GameKit.Core
 {
     public sealed class GameLanguageEntry
     {
