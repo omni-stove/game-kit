@@ -1,35 +1,39 @@
 using System;
-using System.Numerics;
 
-namespace Shooter.NetV2
+namespace GameKit.Net
 {
-    public sealed class RemoteTrack
+    // 姿勢の中身 (どの値を補間し、どれを前の記録のまま持つか) はゲームごとに違うので、間の姿勢は呼ぶ側の関数で作る。
+    public sealed class RemoteTrack<TPose>
     {
         // 60Hz で 1 秒分。表示は数 tick 遅れなので足りる。
         public const int DefaultCapacity = 64;
 
         private readonly int[] _ticks;
-        private readonly RemotePose[] _poses;
+        private readonly TPose[] _poses;
+        private readonly Func<TPose, TPose, float, TPose> _lerp;
         private int _start;
         private int _count;
 
-        public RemoteTrack(int capacity = DefaultCapacity)
+        public RemoteTrack(Func<TPose, TPose, float, TPose> lerp, int capacity = DefaultCapacity)
         {
             if (capacity < 2)
             {
                 throw new ArgumentOutOfRangeException(nameof(capacity), capacity, "capacity must be at least 2");
             }
 
+            _lerp = lerp ?? throw new ArgumentNullException(nameof(lerp));
             _ticks = new int[capacity];
-            _poses = new RemotePose[capacity];
+            _poses = new TPose[capacity];
         }
+
+        public int Capacity => _ticks.Length;
 
         public int Count => _count;
 
         public int NewestTick => _count > 0 ? _ticks[IndexOf(_count - 1)] : -1;
 
         // 記録より古い tick・同じ tick は順が入れ替わって届いたものなので捨てる。
-        public void Record(int tick, RemotePose pose)
+        public void Record(int tick, TPose pose)
         {
             if (_count > 0 && tick <= NewestTick)
             {
@@ -50,12 +54,20 @@ namespace Shooter.NetV2
 
         public void Clear()
         {
+            // 隠れている間は毎回呼ばれるので、空なら (記録は Clear でしか減らず、空のときはもう消してある) 消し直さない
+            if (_count == 0)
+            {
+                return;
+            }
+
             _start = 0;
             _count = 0;
+
+            // 姿勢が参照を持つ型のとき、消した記録が古い物を掴み続けないようにする
+            Array.Clear(_poses, 0, _poses.Length);
         }
 
-        // しゃがみ・泳ぎ・壁走り・パラシュート・パルクールの動き・ウェポンライトは補間で切り替わらないので、前の記録の値を使う。リーンと銃の下げ具合は量なので位置と同じく補間する。
-        public bool TrySample(double tick, out RemotePose pose)
+        public bool TrySample(double tick, out TPose pose)
         {
             pose = default;
             if (_count == 0)
@@ -77,28 +89,15 @@ namespace Shooter.NetV2
                     continue;
                 }
 
-                var before = _poses[index];
                 if (i == _count - 1)
                 {
-                    pose = before;
+                    pose = _poses[index];
                     return true;
                 }
 
                 var nextIndex = IndexOf(i + 1);
                 var t = (float)((tick - _ticks[index]) / ((double)_ticks[nextIndex] - _ticks[index]));
-                var after = _poses[nextIndex];
-                pose = new RemotePose(
-                    Vector3.Lerp(before.Position, after.Position, t),
-                    SnapshotMotion.LerpYaw(before.Yaw, after.Yaw, t),
-                    before.Stance,
-                    before.WeaponId,
-                    before.Lean + ((after.Lean - before.Lean) * t),
-                    before.Swimming,
-                    before.WallRun,
-                    before.Parachuting,
-                    before.Parkour,
-                    before.HolsterLowering + ((after.HolsterLowering - before.HolsterLowering) * t),
-                    before.WeaponLightOn);
+                pose = _lerp(_poses[index], _poses[nextIndex], t);
                 return true;
             }
 

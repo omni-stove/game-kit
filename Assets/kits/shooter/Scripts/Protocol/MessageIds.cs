@@ -1,17 +1,18 @@
+using GameKit.Net;
+
 namespace Shooter.Protocol
 {
-    // 後から足しても既存の Id を動かさないよう、送る向きと種類ごとに範囲を分ける
-    // (接続 1-15、クライアントからの入力と要求 16-47、状態 48-63、サーバーからのイベント 64-)。
+    // 範囲の決まり (MessageIdRange) に沿って、接続の Id は GameKit.Net のものをそのまま使う。
     public static class MessageIds
     {
-        public const ushort ConnectRequest = 1;
-        public const ushort ConnectAccepted = 2;
-        public const ushort ConnectRejected = 3;
-        public const ushort ServerDisconnecting = 4;
-        public const ushort NetStatsProbe = 5;
-        public const ushort NetStatsEcho = 6;
-        public const ushort AntiCheatToServer = 7;
-        public const ushort AntiCheatToClient = 8;
+        public const ushort ConnectRequest = ConnectionMessageIds.ConnectRequest;
+        public const ushort ConnectAccepted = ConnectionMessageIds.ConnectAccepted;
+        public const ushort ConnectRejected = ConnectionMessageIds.ConnectRejected;
+        public const ushort ServerDisconnecting = ConnectionMessageIds.ServerDisconnecting;
+        public const ushort NetStatsProbe = ConnectionMessageIds.NetStatsProbe;
+        public const ushort NetStatsEcho = ConnectionMessageIds.NetStatsEcho;
+        public const ushort AntiCheatToServer = ConnectionMessageIds.AntiCheatToServer;
+        public const ushort AntiCheatToClient = ConnectionMessageIds.AntiCheatToClient;
 
         public const ushort Input = 16;
         public const ushort FireRequest = 17;
@@ -34,7 +35,7 @@ namespace Shooter.Protocol
         public const ushort BuyRequest = 34;
         public const ushort InteractRequest = 35;
 
-        // 37-38 は Id だけを先に決めてある (MessageTable.IsReserved)。読む型を足すまでは、届いても断る
+        // 36-38 は Id だけを先に決めてある (MatchMessages.ReservedIds)。読む型を足すまでは、届いても断る
         public const ushort EmoteRequest = 36;
         public const ushort PickupRequest = 37;
         public const ushort DroneControl = 38;

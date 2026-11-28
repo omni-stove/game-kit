@@ -55,7 +55,7 @@ namespace Shooter.NetV2.Tests
         [Test]
         public void TheTrackKeepsTheLightOfTheEarlierSnapshotBetweenTwo()
         {
-            var track = new RemoteTrack();
+            var track = RemotePose.CreateTrack();
             track.Record(10, RemotePose.From(Row(true, HolsterPhase.Drawn, 0f)));
             track.Record(12, RemotePose.From(Row(false, HolsterPhase.Drawn, 0f)));
 

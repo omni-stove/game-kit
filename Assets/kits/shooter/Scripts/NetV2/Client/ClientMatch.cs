@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.Net;
 using Shooter.Core;
 using Shooter.Protocol;
 
@@ -14,7 +15,7 @@ namespace Shooter.NetV2
         private readonly OwnerPrediction _prediction;
         private readonly TickClock _clock;
         private readonly InputMessage _input = new InputMessage();
-        private readonly Dictionary<int, RemoteTrack> _remotes = new Dictionary<int, RemoteTrack>();
+        private readonly Dictionary<int, RemoteTrack<RemotePose>> _remotes = new Dictionary<int, RemoteTrack<RemotePose>>();
         private readonly HashSet<int> _present = new HashSet<int>();
         private readonly HashSet<int> _concealed = new HashSet<int>();
         private readonly List<int> _gone = new List<int>();
@@ -213,7 +214,7 @@ namespace Shooter.NetV2
                 var added = !_remotes.TryGetValue(row.PlayerId, out var track);
                 if (added)
                 {
-                    track = new RemoteTrack();
+                    track = RemotePose.CreateTrack();
                     _remotes.Add(row.PlayerId, track);
                 }
 
