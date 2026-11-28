@@ -12,7 +12,7 @@ namespace GameKit.Core.Tests
             typeof(MatchHud),
             typeof(MatchHudField),
             typeof(HudNotice),
-            typeof(HudNoticeKind),
+            typeof(HudNoticeKinds),
             typeof(IHudNoticeSource),
             typeof(MatchLog),
             typeof(HeldPlayer),
@@ -111,6 +111,18 @@ namespace GameKit.Core.Tests
             Assert.That(_hud.SecondScore, Is.EqualTo(2));
             Assert.That(_hud.Winner, Is.EqualTo(Team.Bravo));
             Assert.That(_changes, Is.EqualTo(new[] { MatchHudField.Notice, MatchHudField.Score, MatchHudField.Result }));
+        }
+
+        [Test]
+        public void AGameKindNoticeIsShownAndChangesOnlyWhenItDiffers()
+        {
+            _hud.SetNotice(HudNotice.Of("ammoLow", 2));
+            _hud.SetNotice(HudNotice.Of("ammoLow", 2));
+            _hud.SetNotice(HudNotice.Of("ammoLow", 1));
+            _hud.ClearNotice();
+
+            Assert.That(_hud.Notice.IsNone, Is.True);
+            Assert.That(_changes, Is.EqualTo(new[] { MatchHudField.Notice, MatchHudField.Notice, MatchHudField.Notice }));
         }
 
         [Test]
