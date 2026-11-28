@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     // 「なし」を null や -1 にせず候補の先頭 (None) に置くのは、能力を持たない枠も武器と同じ Select / Cycle で選べるようにするため。
     public sealed class AbilitySelection
