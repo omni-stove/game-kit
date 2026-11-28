@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using GameKit.Core;
+using GameKit.World;
 using NUnit.Framework;
 
 namespace Shooter.Core.Tests

@@ -179,6 +179,34 @@ namespace Shooter.Tests.EditMode
             Assert.That(HudNumberFormat.Reloading, Is.EqualTo(new LocalizedText("hud.reloading")));
         }
 
+        [Test]
+        public void NoticeOfACoreKindIsTheSameTextAsBefore()
+        {
+            Assert.That(HudText.Notice(HudNotice.None).IsEmpty, Is.True);
+            Assert.That(HudText.Notice(HudNotice.CheckpointSaved), Is.EqualTo(HudText.CheckpointSaved));
+            Assert.That(HudText.Notice(HudNotice.CheckpointRestart(3)), Is.EqualTo(HudText.CheckpointRestart(3)));
+            Assert.That(HudText.Notice(HudNotice.NextMatch(10)), Is.EqualTo(HudText.NextMatch(10)));
+            Assert.That(HudText.Notice(HudNotice.IdleWarning(15)), Is.EqualTo(HudText.IdleWarning(15)));
+            Assert.That(HudText.Notice(HudNotice.Downed(12, 40)), Is.EqualTo(HudText.Downed(12, 40)));
+            Assert.That(HudText.Notice(HudNotice.Respawn(3)), Is.EqualTo(HudText.Respawn(3)));
+            Assert.That(HudText.Notice(HudNotice.NoRespawnUntilNextMatch), Is.EqualTo(HudText.NoRespawnUntilNextMatch));
+            Assert.That(HudText.Notice(HudNotice.SpawnProtected(2)), Is.EqualTo(HudText.SpawnProtected(2)));
+            Assert.That(HudText.Notice(HudNotice.StatusEffect(StatusEffectKinds.Burn, 3)), Is.EqualTo(HudText.StatusEffect(StatusEffectKinds.Burn, 3)));
+            Assert.That(GameText.Resolve(HudText.Notice(HudNotice.Downed(12, 40))), Is.EqualTo("ダウン中 あと 12 秒 (蘇生 40%)"));
+            Assert.That(GameText.Resolve(HudText.Notice(HudNotice.Respawn(3))), Is.EqualTo("リスポーンまで 3 秒"));
+            Assert.That(GameText.Resolve(HudText.Notice(HudNotice.SpawnProtected(2))), Is.EqualTo("保護中 あと 2 秒"));
+            Assert.That(GameText.Resolve(HudText.Notice(HudNotice.CheckpointRestart(3))), Is.EqualTo("チェックポイントから再開まで 3 秒"));
+        }
+
+        [Test]
+        public void NoticeOfAGameKindIsLookedUpByItsKey()
+        {
+            Assert.That(HudText.Notice(HudNotice.Of("ammoLow", 2)), Is.EqualTo(new LocalizedText("hud.notice.ammoLow", 2)));
+            Assert.That(HudText.Notice(HudNotice.Of("ammoLow")), Is.EqualTo(new LocalizedText(HudText.NoticeKeyPrefix + "ammoLow", 0)));
+            Assert.Throws<ArgumentException>(() => HudText.GameNotice(string.Empty, 1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => HudText.GameNotice("ammoLow", -1));
+        }
+
         [TestCase(3, "リスポーンまで 3 秒")]
         [TestCase(0, "リスポーンまで 0 秒")]
         public void RespawnShowsTheSecondsLeft(int seconds, string expected)

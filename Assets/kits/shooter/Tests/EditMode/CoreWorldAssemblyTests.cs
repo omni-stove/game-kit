@@ -29,6 +29,15 @@ namespace Shooter.Tests.EditMode
                 typeof(WorldCollider),
                 typeof(WorldShapeKind),
                 typeof(WorldGeometry),
+                typeof(Jump),
+                typeof(LadderEntry),
+                typeof(LadderOutcome),
+                typeof(LadderSpec),
+                typeof(LadderLog),
+                typeof(MovingPlatformSpec),
+                typeof(PlatformRoute),
+                typeof(PlatformRouteKind),
+                typeof(PlatformRide),
             };
 
             foreach (var type in types)
@@ -38,6 +47,26 @@ namespace Shooter.Tests.EditMode
             }
 
             Assert.That(typeof(MapVehicle).Assembly.GetName().Name, Is.EqualTo("Shooter.Core.Vehicle"));
+        }
+
+        [Test]
+        public void ShooterMotorTypes_StayInTheShooterCore()
+        {
+            var types = new[]
+            {
+                typeof(PlayerMotor),
+                typeof(MotorSpec),
+                typeof(LadderSpan),
+                typeof(LadderClimb),
+                typeof(PlatformMotion),
+                typeof(Ladder),
+            };
+
+            foreach (var type in types)
+            {
+                Assert.That(type.Assembly.GetName().Name, Is.EqualTo("Shooter.Core"), type.Name);
+                Assert.That(type.Namespace, Is.EqualTo("Shooter.Core"), type.Name);
+            }
         }
 
         [Test]

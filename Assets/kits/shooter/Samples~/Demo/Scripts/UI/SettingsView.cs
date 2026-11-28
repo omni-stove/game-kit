@@ -226,7 +226,7 @@ namespace Shooter.Runtime
             _voiceStore = voiceStore ?? new VoiceSettingsStore();
             _regionsGiven = offered?.AsReadOnly();
             _gyroAvailable = gyroAvailable ?? HasGyroDevice;
-            _graphicsStore = graphicsStore ?? new GraphicsSettingsStore();
+            _graphicsStore = graphicsStore ?? new GraphicsSettingsStore(KitTuning.Graphics.Defaults);
             _graphicsSink = graphicsSink ?? AppliedGraphicsSettings.Sink;
             _resolutionsGiven = resolutions != null ? CheckedResolutions(resolutions) : null;
             _qualityNamesGiven = qualityLevelNames != null ? new List<string>(qualityLevelNames).AsReadOnly() : null;

@@ -7,33 +7,51 @@ namespace Shooter.Runtime
 {
     public static class HudText
     {
+        public const string NoticeKeyPrefix = "hud.notice.";
+
         public static LocalizedText Notice(HudNotice notice)
         {
             switch (notice.Kind)
             {
-                case HudNoticeKind.None:
+                case HudNoticeKinds.None:
                     return default;
-                case HudNoticeKind.CheckpointSaved:
+                case HudNoticeKinds.CheckpointSaved:
                     return CheckpointSaved;
-                case HudNoticeKind.CheckpointRestart:
+                case HudNoticeKinds.CheckpointRestart:
                     return CheckpointRestart(notice.Seconds);
-                case HudNoticeKind.NextMatch:
+                case HudNoticeKinds.NextMatch:
                     return NextMatch(notice.Seconds);
-                case HudNoticeKind.IdleWarning:
+                case HudNoticeKinds.IdleWarning:
                     return IdleWarning(notice.Seconds);
-                case HudNoticeKind.Downed:
+                case HudNoticeKinds.Downed:
                     return Downed(notice.Seconds, notice.RevivePercent);
-                case HudNoticeKind.Respawn:
+                case HudNoticeKinds.Respawn:
                     return Respawn(notice.Seconds);
-                case HudNoticeKind.NoRespawnUntilNextMatch:
+                case HudNoticeKinds.NoRespawnUntilNextMatch:
                     return NoRespawnUntilNextMatch;
-                case HudNoticeKind.SpawnProtected:
+                case HudNoticeKinds.SpawnProtected:
                     return SpawnProtected(notice.Seconds);
-                case HudNoticeKind.StatusEffect:
+                case HudNoticeKinds.StatusEffect:
                     return StatusEffect(notice.KindId, notice.Seconds);
                 default:
-                    throw new ArgumentOutOfRangeException(nameof(notice), notice.Kind, "notice kind is not a defined HudNoticeKind");
+                    return GameNotice(notice.Kind, notice.Seconds);
             }
+        }
+
+        // ゲームが HudNotice.Of で足した種類は、ここに分岐を足さずに表のキー hud.notice.<キー> で引く。秒数は {0} で使える。
+        public static LocalizedText GameNotice(string kind, int seconds)
+        {
+            if (string.IsNullOrEmpty(kind))
+            {
+                throw new ArgumentException("kind must not be empty", nameof(kind));
+            }
+
+            if (seconds < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "seconds must not be negative");
+            }
+
+            return new LocalizedText(NoticeKeyPrefix + kind, seconds);
         }
 
         public static LocalizedText Score(Team? team, int? score)
