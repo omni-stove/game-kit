@@ -204,6 +204,13 @@ namespace Shooter.Core
 
         public CharacterMotorState Step(CharacterMotorState state, CharacterMotorInput input)
         {
+            var stepped = StepOnce(state, input);
+            var lunge = input.Restrained().Lunge;
+            return lunge.IsLunging ? stepped.WithLunge(lunge) : stepped;
+        }
+
+        private CharacterMotorState StepOnce(CharacterMotorState state, CharacterMotorInput input)
+        {
             input = input.Restrained();
             LastParachuteVerdict = null;
             LastParachuteClose = null;
@@ -230,6 +237,11 @@ namespace Shooter.Core
             if (state.IsKnockedBack)
             {
                 return StepKnockback(state, input, ladder, traversal);
+            }
+
+            if (state.IsLunging && CanKeepLunging(state, input, ladder, traversal))
+            {
+                return StepLunge(state, input, ladder, traversal);
             }
 
             if (input.Downed)
@@ -508,6 +520,34 @@ namespace Shooter.Core
             return Finish(velocity, stance, CharacterCoverState.Out, CharacterVaultState.None, input, ladder, traversal, _knockback.Capture());
         }
 
+        // オフラインの MeleeController の踏み込みは、滑り・はしご・吹き飛ばしなどより低い移動の横取りなので、それらの最中は踏み込みを捨てる。
+        private static bool CanKeepLunging(CharacterMotorState state, CharacterMotorInput input, CharacterLadderState ladder, TraversalStates traversal)
+        {
+            return !input.Downed && !ladder.IsClimbing && !traversal.Swim.IsSwimming && !state.IsSliding && !state.IsDodging && !state.IsVaulting
+                && !state.IsParachuting && !state.IsProne && !state.IsDiving && !state.IsHangingOnLedge && !state.Cover.IsInCover;
+        }
+
+        // オフラインの MeleeController の踏み込みと同じく、振り始めの向きへ一定の速さで進め、縦は重力と接地で決める。
+        // 踏み込み終えた tick に水平の勢いを捨てるのは、オフラインの End と同じく、終えた後のふつうの移動 (空中の慣性) に持ち越さないため。
+        private CharacterMotorState StepLunge(
+            CharacterMotorState state, CharacterMotorInput input, CharacterLadderState ladder, TraversalStates traversal)
+        {
+            _dodge.Step(TickSeconds);
+            var stance = ResolveStance(state.Stance, input.Crouch, false);
+            var lunge = state.Lunge;
+            var horizontal = lunge.Velocity * (lunge.StepSeconds(TickSeconds) / TickSeconds);
+            var vertical = state.IsGrounded ? PlayerMotor.GroundedVerticalSpeed : state.Velocity.Y - (_motor.Spec.Gravity * TickSeconds);
+            var contacts = Body.Move(new Vector3(horizontal.X, vertical, horizontal.Z) * TickSeconds);
+            if ((vertical > 0f && (contacts & CapsuleContacts.Above) != 0) || (vertical < 0f && Body.IsGrounded))
+            {
+                vertical = Body.IsGrounded ? PlayerMotor.GroundedVerticalSpeed : 0f;
+            }
+
+            lunge = lunge.Advance(TickSeconds);
+            var velocity = lunge.IsLunging ? new Vector3(horizontal.X, vertical, horizontal.Z) : new Vector3(0f, vertical, 0f);
+            return Finish(velocity, stance, CharacterCoverState.Out, CharacterVaultState.None, input, ladder, traversal, default, lunge);
+        }
+
         // 回避・伏せ・しゃがみ・カバーは水の中では使えないので、吹き飛ばしと同じくやめさせてから泳がせる。
         // ダッシュは泳ぐ速さが 1 つなので読まない。撃つ構えはシミュレーションが持たないので CharacterMotorState.CanAimDownSights で止める。
         private CharacterMotorState StepSwim(
@@ -560,7 +600,7 @@ namespace Shooter.Core
         // 落下の下限を確かめ、作業用に戻した回避・伏せの中身を状態へ写す
         private CharacterMotorState Finish(
             Vector3 velocity, PlayerStance stance, CharacterCoverState cover, CharacterVaultState vault, CharacterMotorInput input,
-            CharacterLadderState ladder, TraversalStates traversal, CharacterKnockbackState knockback = default)
+            CharacterLadderState ladder, TraversalStates traversal, CharacterKnockbackState knockback = default, CharacterLungeState lunge = default)
         {
             var position = Body.Position;
             var grounded = Body.IsGrounded;
@@ -583,6 +623,7 @@ namespace Shooter.Core
                 ReleaseProne();
                 ladder = CharacterLadderState.None;
                 knockback = CharacterKnockbackState.None;
+                lunge = CharacterLungeState.None;
                 traversal = default;
                 Place(new CharacterMotorState(position, velocity, grounded, false));
             }
@@ -633,7 +674,8 @@ namespace Shooter.Core
                 traversal.JumpGraceLeft,
                 traversal.Parachute,
                 traversal.Slide,
-                traversal.Parkour);
+                traversal.Parkour,
+                lunge);
         }
 
         // 前の tick を床に立って終えたときだけ運ぶ。はしご・泳ぎ・吹き飛ばしの間は床に立っていない。

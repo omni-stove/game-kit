@@ -23,7 +23,8 @@ namespace Shooter.Protocol
         Suppression = 1 << 11,
         HordeOffer = 1 << 12,
         WeaponFreeZone = 1 << 13,
+        Lunge = 1 << 14,
         All = Weapon | Loadout | Grenades | CarrySpeed | Knockback | Respawn | Money | Redeploy | Extraction | Stamina | Stagger | Suppression
-            | HordeOffer | WeaponFreeZone,
+            | HordeOffer | WeaponFreeZone | Lunge,
     }
 }

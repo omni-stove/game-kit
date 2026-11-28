@@ -23,6 +23,9 @@ namespace Shooter.Protocol
         // 他の人には位置の補間で足りるが、持ち主の予測はこれが無いと飛んでいる間ずっと地上を歩いたつもりで巻き戻されるため、持ち主にだけ送る。
         public Shooter.Core.CharacterKnockbackState Knockback { get; set; }
 
+        // 吹き飛ばしと同じく、持ち主の予測が踏み込みの残りから入力をやり直せるよう持ち主にだけ送る。
+        public Shooter.Core.CharacterLungeState Lunge { get; set; }
+
         // 端数の秒で送らないのは、倒れている間ずっと毎 tick 差分に載ってしまうため。表示も整数の秒 (HudFormat.DisplayedSeconds) で足りる。
         // 人ごとの行 (PlayerSnapshot) に載せないのは、部分のビットに空きが無く、ほかの人の出直しの残りは要らないため。
         public int? RespawnSeconds { get; set; }
@@ -76,6 +79,7 @@ namespace Shooter.Protocol
             Weapon = other.Weapon;
             CarrySpeedMultiplier = other.CarrySpeedMultiplier;
             Knockback = other.Knockback;
+            Lunge = other.Lunge;
             RespawnSeconds = other.RespawnSeconds;
             Money = other.Money;
             RedeploysLeft = other.RedeploysLeft;
@@ -120,6 +124,11 @@ namespace Shooter.Protocol
             if (!Knockback.Equals(baseline.Knockback))
             {
                 fields |= OwnerFields.Knockback;
+            }
+
+            if (!Lunge.Equals(baseline.Lunge))
+            {
+                fields |= OwnerFields.Lunge;
             }
 
             if (RespawnSeconds != baseline.RespawnSeconds)
@@ -323,6 +332,17 @@ namespace Shooter.Protocol
             {
                 WriteZone(writer, WeaponFreeZone);
             }
+
+            if ((fields & OwnerFields.Lunge) != 0)
+            {
+                var lunge = Lunge;
+                writer.WriteBool(lunge.IsLunging);
+                if (lunge.IsLunging)
+                {
+                    writer.WriteVector3(lunge.Velocity);
+                    writer.WriteSingle(lunge.SecondsLeft);
+                }
+            }
         }
 
         internal void Read(MessageReader reader, OwnerFields fields)
@@ -411,6 +431,11 @@ namespace Shooter.Protocol
             {
                 WeaponFreeZone = ReadZone(reader);
             }
+
+            if ((fields & OwnerFields.Lunge) != 0)
+            {
+                Lunge = reader.ReadBool() ? ReadLunge(reader) : Shooter.Core.CharacterLungeState.None;
+            }
         }
 
         internal void FillFrom(OwnerSnapshot baseline)
@@ -488,6 +513,11 @@ namespace Shooter.Protocol
             if ((missing & OwnerFields.WeaponFreeZone) != 0)
             {
                 WeaponFreeZone = baseline.WeaponFreeZone;
+            }
+
+            if ((missing & OwnerFields.Lunge) != 0)
+            {
+                Lunge = baseline.Lunge;
             }
 
             Present = OwnerFields.All;
@@ -569,6 +599,18 @@ namespace Shooter.Protocol
         private static bool IsStaggerKind(Shooter.Core.StaggerKind kind)
         {
             return (int)kind >= 0 && (int)kind < _staggerKinds;
+        }
+
+        private static Shooter.Core.CharacterLungeState ReadLunge(MessageReader reader)
+        {
+            var velocity = reader.ReadFiniteVector3("lunge velocity");
+            var seconds = reader.ReadFiniteSingleBetween(0f, float.MaxValue, "lunge seconds");
+            if (velocity.Y != 0f || !(seconds > 0f))
+            {
+                throw new MessageReadException("a lunge must be horizontal and have seconds left");
+            }
+
+            return Shooter.Core.CharacterLungeState.Resume(velocity, seconds);
         }
 
         private static GameKit.Core.StaminaStatus ReadStamina(MessageReader reader)

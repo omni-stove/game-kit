@@ -28,7 +28,7 @@ namespace Shooter.Protocol.Tests
         [Test]
         public void TheProtocolVersionIs42()
         {
-            Assert.That(MatchProtocol.Version, Is.EqualTo(42));
+            Assert.That(MatchProtocol.Version, Is.EqualTo(43));
         }
 
         [Test]

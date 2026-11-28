@@ -68,6 +68,7 @@ namespace Shooter.Runtime
         private WeaponDefinition _meleeWeapon;
 
         private MeleeSwing _swing;
+        private readonly MeleeCombo _combo = new MeleeCombo();
 
         // 軌道のある振りで、この振りがもう当てた相手。刃が何フレームにまたがっても同じ相手に二度当てない。
         private readonly HashSet<Damageable> _struck = new HashSet<Damageable>();
@@ -405,6 +406,17 @@ namespace Shooter.Runtime
                 return false;
             }
 
+            // 溜めずに振ったらコンボの次の段を振り、溜めた振りは段に数えず次のふつうの振りを最初の段からにする (サーバーの ServerMelee と同じ)。
+            var comboStep = bash == null && melee != null && !(chargeFraction > 0f);
+            if (comboStep)
+            {
+                held = _combo.Take(melee);
+            }
+            else if (bash == null && melee != null)
+            {
+                _combo.Reset();
+            }
+
             // 振りは始めたときの値で終えるので (MeleeSwing.Spec)、盾・近接武器の値は振り始めにだけ差し替えて戻す。調整値の Spec は変えない。
             var normal = _swing.Spec;
             if (held != null)
@@ -428,6 +440,11 @@ namespace Shooter.Runtime
                 : IsMeleeWeaponSwinging ? MeleeLog.WeaponSwing(AttackerId, _swingWeaponId, chargeFraction)
                 : MeleeLog.Swing(AttackerId),
                 this);
+            if (comboStep && melee.HasCombo)
+            {
+                Debug.Log(MeleeLog.ComboStep(AttackerId, _swingWeaponId, _combo.LastStep), this);
+            }
+
             ResolvePresenter()?.OnSwingStarted(gameObject, _swing.CurrentSpec);
             return true;
         }
@@ -486,6 +503,7 @@ namespace Shooter.Runtime
         public bool Tick(float deltaSeconds)
         {
             var swing = EnsureSwing();
+            _combo.Advance(deltaSeconds, swing.IsSwinging);
             if (swing.IsSwinging && _self != null && (_self.IsDead || _self.IsDowned))
             {
                 CancelSwing();

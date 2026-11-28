@@ -41,7 +41,7 @@ namespace Shooter.Server
             var melee = weapon.Melee;
             if (!melee.CanCharge)
             {
-                StartWeaponSwing(swinger, melee.Swing, 0f, weapon.Id);
+                StartWeaponSwing(swinger, melee, 0f, weapon.Id);
                 return true;
             }
 
@@ -73,11 +73,12 @@ namespace Shooter.Server
             }
 
             var fraction = weapon.Melee.ChargeFraction(Math.Min(byTicks, byArrival));
-            StartWeaponSwing(swinger, weapon.Melee.SwingFor(fraction), fraction, weapon.Id);
+            StartWeaponSwing(swinger, weapon.Melee, fraction, weapon.Id);
         }
 
-        // 振りは始めたときの値で終えるので (MeleeSwing.Spec)、武器の振りの値は振り始めにだけ差し替えて戻す。調整値の Spec は変えない
-        private void StartWeaponSwing(Swinger swinger, MeleeSpec spec, float chargeFraction, string weaponId)
+        // 振りは始めたときの値で終えるので (MeleeSwing.Spec)、武器の振りの値は振り始めにだけ差し替えて戻す。調整値の Spec は変えない。
+        // 溜めずに振ったらコンボの次の段を振り、溜めた振りは段に数えず次のふつうの振りを最初の段からにする (オフラインの MeleeController と同じ)
+        private void StartWeaponSwing(Swinger swinger, MeleeWeaponSpec melee, float chargeFraction, string weaponId)
         {
             var playerId = swinger.PlayerId;
             var refusal = CheckWeapon(playerId);
@@ -87,13 +88,29 @@ namespace Shooter.Server
                 return;
             }
 
+            MeleeSpec spec;
+            if (chargeFraction > 0f)
+            {
+                spec = melee.SwingFor(chargeFraction);
+                swinger.Combo.Reset();
+            }
+            else
+            {
+                spec = swinger.Combo.Take(melee);
+            }
+
             var swing = swinger.Swing;
             var normal = swing.Spec;
             swing.Spec = spec;
             swing.TryStart();
             swing.Spec = normal;
+            _movement.Lunge(playerId, swing.CurrentSpec);
             swinger.SwingWeaponId = weaponId;
             _log.WriteLine(MeleeLog.WeaponSwing(Text(playerId), weaponId, chargeFraction));
+            if (melee.HasCombo && !(chargeFraction > 0f))
+            {
+                _log.WriteLine(MeleeLog.ComboStep(Text(playerId), weaponId, swinger.Combo.LastStep));
+            }
             _combat.InterruptReload(playerId, ReloadInterrupt.Melee);
         }
 
@@ -277,6 +294,8 @@ namespace Shooter.Server
             public string SwingWeaponId { get; set; }
 
             public bool AimHeld { get; set; }
+
+            public MeleeCombo Combo { get; } = new MeleeCombo();
 
             // null なら溜めていない
             public string ChargeWeaponId { get; set; }

@@ -26,6 +26,7 @@ namespace Shooter.Server
             CancelMantle(mover);
             CancelZipline(mover);
             mover.Simulation.SpawnPosition = position;
+            mover.PendingLunge = CharacterLungeState.None;
             mover.State = new CharacterMotorState(position, Vector3.Zero, false, false);
             mover.Simulation.Place(mover.State);
             Publish(mover);
@@ -81,6 +82,28 @@ namespace Shooter.Server
             ReleaseGrapple(mover, GrappleEnd.Interrupted);
             mover.State = CharacterMotorSimulation.Launch(mover.State, velocity);
             _log.WriteLine(ServerMovementLog.KnockbackLaunched(playerId, mover.LastProcessedTick, velocity));
+            return true;
+        }
+
+        // 持ち主の予測は振り始めを決めるのが押した tick を進めた後なので、次の tick の入力に踏み込みを載せる (ClientMatch.QueueLunge)。
+        // それと同じ tick から踏み込むよう、ここでも次の入力を進めた後に始める。
+        // 向きは押した入力の向きにし、オフラインの MeleeController と同じく振り始めの向きへ進ませる。
+        public bool Lunge(int playerId, MeleeSpec spec)
+        {
+            ArgumentNullException.ThrowIfNull(spec);
+            if (!_byPlayer.TryGetValue(playerId, out var mover) || mover.Riding)
+            {
+                return false;
+            }
+
+            var lunge = CharacterLungeState.Start(mover.Yaw, spec);
+            if (!lunge.IsLunging)
+            {
+                return false;
+            }
+
+            mover.PendingLunge = lunge;
+            _log.WriteLine(ServerMovementLog.LungeStarted(playerId, mover.LastProcessedTick, lunge.Velocity, lunge.SecondsLeft));
             return true;
         }
 

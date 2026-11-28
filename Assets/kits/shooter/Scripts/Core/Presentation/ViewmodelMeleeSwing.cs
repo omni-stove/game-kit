@@ -4,8 +4,12 @@ using System.Numerics;
 namespace Shooter.Core
 {
     // 振りの秒数と当たりの瞬間は MeleeSpec から受け取り、当たる瞬間に銃が最も前へ突き出るよう、振りかぶり・打ち込み・戻りの 3 段に分ける。
+    // 振りかぶりは軌道 (MeleePath) の始めの角度へ、打ち込みは終わりの角度へ向ける。軌道の ±45 度を払う角度 (MeleeSweepDegrees) の半分に当てる。
+    // 軌道が無ければ右から左へ払う既定の横振り (MeleePath の既定の始めと終わり) で見せる。
     public sealed class ViewmodelMeleeSwing
     {
+        private const float _pathReferenceDegrees = 90f;
+
         private ViewmodelSwaySettings _settings;
         private float _elapsed;
         private float _swingSeconds;
@@ -13,6 +17,9 @@ namespace Shooter.Core
         private bool _active;
         private float _windup;
         private float _strike;
+        private MeleePathStyle _style = MeleePath.DefaultStyle;
+        private float _fromDegrees = MeleePath.DefaultFromDegrees;
+        private float _toDegrees = MeleePath.DefaultToDegrees;
 
         public ViewmodelMeleeSwing(ViewmodelSwaySettings settings = null)
         {
@@ -35,11 +42,23 @@ namespace Shooter.Core
 
         public Vector3 Position => new Vector3(0f, 0f, (_strike * _settings.MeleeThrustMeters) - (_windup * _settings.MeleeWindupBackMeters));
 
-        public float YawRightDegrees => (_windup - _strike) * _settings.MeleeSweepDegrees * 0.5f;
+        public MeleePathStyle Style => _style;
 
-        public float RollLeftDegrees => _strike * _settings.MeleeRollDegrees;
+        public float YawRightDegrees => _style == MeleePathStyle.Horizontal ? PathDegrees() : 0f;
+
+        public float PitchUpDegrees => _style == MeleePathStyle.Vertical ? PathDegrees() : 0f;
+
+        // 横振りだけ、払う向きへ傾ける。左へ払えば左へ、右へ払い返せば右へ。
+        public float RollLeftDegrees => _style == MeleePathStyle.Horizontal
+            ? _strike * _settings.MeleeRollDegrees * (_fromDegrees > _toDegrees ? 1f : -1f)
+            : 0f;
 
         public void Start(float swingSeconds, float impactSeconds)
+        {
+            Start(swingSeconds, impactSeconds, null);
+        }
+
+        public void Start(float swingSeconds, float impactSeconds, MeleePath path)
         {
             if (!(swingSeconds > 0f) || float.IsInfinity(swingSeconds))
             {
@@ -53,6 +72,9 @@ namespace Shooter.Core
 
             _swingSeconds = swingSeconds;
             _impactSeconds = impactSeconds;
+            _style = path?.Style ?? MeleePath.DefaultStyle;
+            _fromDegrees = path?.FromDegrees ?? MeleePath.DefaultFromDegrees;
+            _toDegrees = path?.ToDegrees ?? MeleePath.DefaultToDegrees;
             _elapsed = 0f;
             _active = true;
             Evaluate();
@@ -107,6 +129,11 @@ namespace Shooter.Core
                 _windup = 0f;
                 _strike = 1f - Smooth((_elapsed - _impactSeconds) / (_swingSeconds - _impactSeconds));
             }
+        }
+
+        private float PathDegrees()
+        {
+            return ((_windup * _fromDegrees) + (_strike * _toDegrees)) * _settings.MeleeSweepDegrees / _pathReferenceDegrees;
         }
 
         private static float Smooth(float t)

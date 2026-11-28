@@ -25,7 +25,7 @@ namespace Shooter.Server.Tests
         private static readonly Vector3 _alphaSpawn = new Vector3(-5f, 1.6f, 0f);
         private static readonly Vector3 _bravoSpawn = new Vector3(5f, 1.6f, 0f);
 
-        // 当たりの瞬間 0.2 秒、振り終え 0.5 秒、そこから 0.4 秒待つ。踏み込みはサーバーで動かさないので 0 にする
+        // 当たりの瞬間 0.2 秒、振り終え 0.5 秒、そこから 0.4 秒待つ。踏み込みは届く距離の検査で置いた位置をずらすので 0 にする (ServerMeleeTests.Lunge)
         private static readonly MeleeSpec _spec = new MeleeSpec(
             damage: 30, reach: 2f, arcDegrees: 90f, swingSeconds: 0.5f, cooldownSeconds: 0.4f, impactSeconds: 0.2f, lungeDistance: 0f);
 

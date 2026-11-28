@@ -110,6 +110,11 @@ namespace Shooter.Server
             return Head("knockback", playerId, tick) + " launched velocity=" + Vector(velocity);
         }
 
+        public static string LungeStarted(int playerId, int tick, Vector3 velocity, float seconds)
+        {
+            return Head("lunge", playerId, tick) + " started velocity=" + Vector(velocity) + " seconds=" + seconds.ToString("F3", CultureInfo.InvariantCulture);
+        }
+
         public static string KnockbackLanded(int playerId, int tick, Vector3 position)
         {
             return Head("knockback", playerId, tick) + " landed at=" + Vector(position);

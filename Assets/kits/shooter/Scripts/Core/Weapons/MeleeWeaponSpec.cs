@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using GameKit.Core;
 
 namespace Shooter.Core
@@ -18,6 +19,9 @@ namespace Shooter.Core
 
         public const float DefaultChargeSeconds = 0.8f;
 
+        // 振り終えてからこの秒数のうちに次を振れば、コンボの次の段を振る。過ぎたら最初の段に戻る。
+        public const float DefaultComboResetSeconds = 0.5f;
+
         public static readonly MeleeSpec DefaultSwing = new MeleeSpec(
             DefaultSwingDamage,
             DefaultSwingReach,
@@ -34,13 +38,39 @@ namespace Shooter.Core
             MeleeSpec heavySwing = null,
             float chargeDelaySeconds = DefaultChargeDelaySeconds,
             float chargeSeconds = DefaultChargeSeconds,
-            MeleeThrowSpec @throw = null)
+            MeleeThrowSpec @throw = null,
+            IReadOnlyList<MeleeSpec> followUps = null,
+            float comboResetSeconds = DefaultComboResetSeconds)
         {
             Swing = swing ?? DefaultSwing;
             HeavySwing = heavySwing;
             ChargeDelaySeconds = SpecGuard.NonNegativeFinite(chargeDelaySeconds, nameof(chargeDelaySeconds));
             ChargeSeconds = SpecGuard.PositiveFinite(chargeSeconds, nameof(chargeSeconds));
             Throw = @throw;
+            ComboResetSeconds = SpecGuard.NonNegativeFinite(comboResetSeconds, nameof(comboResetSeconds));
+            var combo = new List<MeleeSpec> { Swing };
+            if (followUps != null)
+            {
+                foreach (var step in followUps)
+                {
+                    combo.Add(step ?? throw new ArgumentNullException(nameof(followUps), "followUps must not contain null"));
+
+                    // 待ち時間は振り終えてから数えるので (MeleeSpec.CooldownSeconds)、それより短い受付ではどの段にも進めない。
+                    if (step.CooldownSeconds > ComboResetSeconds)
+                    {
+                        throw new ArgumentOutOfRangeException(
+                            nameof(comboResetSeconds), comboResetSeconds, "comboResetSeconds must be at least every combo step's cooldownSeconds");
+                    }
+                }
+
+                if (combo.Count > 1 && Swing.CooldownSeconds > ComboResetSeconds)
+                {
+                    throw new ArgumentOutOfRangeException(
+                        nameof(comboResetSeconds), comboResetSeconds, "comboResetSeconds must be at least every combo step's cooldownSeconds");
+                }
+            }
+
+            Combo = combo;
         }
 
         public MeleeSpec Swing { get; }
@@ -52,6 +82,13 @@ namespace Shooter.Core
         public float ChargeSeconds { get; }
 
         public MeleeThrowSpec Throw { get; }
+
+        // ふつうに振る (溜めずに振る) たびに順に振る段。最初の段は Swing で、段が 1 つなら毎回 Swing を振る。溜めた振りは段に数えない。
+        public IReadOnlyList<MeleeSpec> Combo { get; }
+
+        public bool HasCombo => Combo.Count > 1;
+
+        public float ComboResetSeconds { get; }
 
         public bool CanCharge => HeavySwing != null;
 
@@ -93,7 +130,8 @@ namespace Shooter.Core
                 Lerp(light.CooldownSeconds, heavy.CooldownSeconds, t),
                 impactSeconds,
                 Lerp(light.LungeDistance, heavy.LungeDistance, t),
-                path: FitPath(MeleePath.Lerp(light.Path, heavy.Path, t), swingSeconds - impactSeconds));
+                path: FitPath(MeleePath.Lerp(light.Path, heavy.Path, t), swingSeconds - impactSeconds),
+                motion: t < 0.5f ? light.Motion : heavy.Motion);
         }
 
         // 軌道の型が違って片方の軌道をそのまま使うと、寄せた振りの秒数に刃が通り終えるまでが収まらないことがある。

@@ -81,6 +81,9 @@ namespace Shooter.Core
         // null なら当たりの瞬間に扇の中のいちばん近い 1 人に当てる。軌道を持たない作品の値 (Source 系など) をそのまま置けるように残す。
         public MeleePath Path { get; }
 
+        // 振りのモーションのキー。差し替えた見た目 (IMeleePresenter) がこのキーで自分のアニメーションを引く。空なら軌道 (Path) に合わせた仮の動きで見せる。
+        public string Motion { get; }
+
         // 処刑技 (ContextMeleeMove.Finisher) と背後から倒す技 (ContextMeleeMove.Takedown) の値を省けるのは、敵の近接や盾の殴りなど技を出さない側が値を並べなくて済むようにするため。
         public MeleeSpec(
             int damage,
@@ -100,7 +103,8 @@ namespace Shooter.Core
             float alignSeconds = DefaultAlignSeconds,
             float standDistance = DefaultStandDistance,
             float behindArcDegrees = DefaultBehindArcDegrees,
-            MeleePath path = null)
+            MeleePath path = null,
+            string motion = null)
         {
             if (damage <= 0)
             {
@@ -135,6 +139,12 @@ namespace Shooter.Core
             if (!(lungeDistance >= 0f) || float.IsInfinity(lungeDistance))
             {
                 throw new ArgumentOutOfRangeException(nameof(lungeDistance), lungeDistance, "lungeDistance must be a non-negative finite number");
+            }
+
+            // 踏み込みは当たりの瞬間までに進み切る。当たりが 0 秒だと進む時間が無く、書いた距離を黙って捨てることになる。
+            if (lungeDistance > 0f && !(impactSeconds > 0f))
+            {
+                throw new ArgumentOutOfRangeException(nameof(lungeDistance), lungeDistance, "lungeDistance must be 0 when impactSeconds is 0");
             }
 
             if (!(finisherSeconds > 0f) || float.IsInfinity(finisherSeconds))
@@ -201,9 +211,9 @@ namespace Shooter.Core
             StandDistance = standDistance;
             BehindArcDegrees = behindArcDegrees;
             Path = path;
+            Motion = motion ?? string.Empty;
         }
 
-        // 踏み込みの間は一定の速さで進む。当たりの瞬間が 0 秒なら踏み込まない (0 で割らない)。
         public float LungeSpeed => ImpactSeconds > 0f ? LungeDistance / ImpactSeconds : 0f;
     }
 }

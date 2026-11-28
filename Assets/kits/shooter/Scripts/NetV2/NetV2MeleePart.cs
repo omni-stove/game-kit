@@ -17,6 +17,8 @@ namespace Shooter.NetV2
         private readonly Action<string> _log;
         private readonly Func<string, WeaponSpec> _findWeapon;
         private readonly ClientMelee _melee;
+        private readonly Action<MeleeSpec> _lunge;
+        private WeaponSpec _held;
         private bool _canSwing;
         // 持ち替えでは止めず、倒れたときなどだけ止める (サーバーの ServerMelee.Tick と同じ)
         private bool _canContinue;
@@ -29,12 +31,14 @@ namespace Shooter.NetV2
             MeleeSpec spec = null,
             Func<NetV2LocalPlayer> localPlayer = null,
             Action<string> log = null,
-            Func<string, WeaponSpec> findWeapon = null)
+            Func<string, WeaponSpec> findWeapon = null,
+            Action<MeleeSpec> lunge = null)
         {
             _client = client ?? throw new ArgumentNullException(nameof(client));
             _localPlayer = localPlayer ?? (() => NetV2Client.Current != null ? NetV2Client.Current.LocalPlayer : null);
             _log = log ?? (line => Debug.Log(line));
             _findWeapon = findWeapon ?? (_ => null);
+            _lunge = lunge ?? (spec => NetV2Client.Current?.Match?.QueueLunge(spec));
             _melee = new ClientMelee(spec ?? MeleeActionInstaller.Tuning);
             _melee.SwingStarted += HandleSwingStarted;
         }
@@ -76,7 +80,9 @@ namespace Shooter.NetV2
                 }
 
                 canContinue = canSwing && alive;
-                canSwing = canContinue && ClientMelee.IsAllowed(snapshot.Match.Rules.Melee, _findWeapon(row.WeaponId));
+                _held = _findWeapon(row.WeaponId);
+                _melee.Weapon = _held != null && _held.IsMelee ? _held.Melee : null;
+                canSwing = canContinue && ClientMelee.IsAllowed(snapshot.Match.Rules.Melee, _held);
             }
 
             _canContinue = canContinue;
@@ -109,6 +115,12 @@ namespace Shooter.NetV2
 
         private void HandleSwingStarted(MeleeSpec spec)
         {
+            var lunge = ClientMelee.LungeSpec(spec, _held);
+            if (lunge != null)
+            {
+                _lunge(lunge);
+            }
+
             var local = _localPlayer();
             if (local == null)
             {

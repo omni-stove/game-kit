@@ -13,10 +13,15 @@ namespace Shooter.NetV2
             return ToState(row, CharacterKnockbackState.None);
         }
 
-        // 吹き飛ばしは持ち主にだけ送るので (OwnerSnapshot.Knockback)、行とは別に受け取る。
+        public static CharacterMotorState ToState(in PlayerSnapshot row, CharacterKnockbackState knockback)
+        {
+            return ToState(row, knockback, CharacterLungeState.None);
+        }
+
+        // 吹き飛ばしと踏み込みは持ち主にだけ送るので (OwnerSnapshot.Knockback・Lunge)、行とは別に受け取る。
         // 泳ぎと壁走りは有無と向きしか届かないので、ここでは水面・息・壁の向き・走った秒数を推し量らず空にし、持ち主の予測だけが Complete で埋める。
         // パルクールの動きも種類しか届かないので、秒数・壁・ふち・落下の割合は同じく空にして Complete に任せる。
-        public static CharacterMotorState ToState(in PlayerSnapshot row, CharacterKnockbackState knockback)
+        public static CharacterMotorState ToState(in PlayerSnapshot row, CharacterKnockbackState knockback, CharacterLungeState lunge)
         {
             var cover = row.Cover;
             var vault = row.Vault;
@@ -46,7 +51,8 @@ namespace Shooter.NetV2
                 CharacterSlideState.None,
                 parkourMove == Shooter.Core.ParkourMove.None
                     ? CharacterParkourState.None
-                    : new CharacterParkourState(parkourMove, 0f, Vector3.Zero, Vector3.Zero));
+                    : new CharacterParkourState(parkourMove, 0f, Vector3.Zero, Vector3.Zero),
+                lunge);
         }
 
         // 開いている間の速度の横はパラシュートの横の速さそのもの (ServerMovement が CharacterMotorSimulation の速度をそのまま載せる) なので、
@@ -93,7 +99,8 @@ namespace Shooter.NetV2
                 authoritative.JumpGraceLeft,
                 authoritative.Parachute,
                 authoritative.Slide,
-                CompleteParkour(authoritative.Parkour, predicted.Parkour));
+                CompleteParkour(authoritative.Parkour, predicted.Parkour),
+                authoritative.Lunge);
         }
 
         public static CharacterMotorState WithWallRun(CharacterMotorState state, CharacterWallRunState wallRun)
@@ -116,7 +123,8 @@ namespace Shooter.NetV2
                 state.JumpGraceLeft,
                 state.Parachute,
                 state.Slide,
-                state.Parkour);
+                state.Parkour,
+                state.Lunge);
         }
 
         // 動きの種類が予測と同じなら、届かない秒数・壁・ふち・落下の割合は予測のものを使い、やり直しで動きの途中から始め直さないようにする。

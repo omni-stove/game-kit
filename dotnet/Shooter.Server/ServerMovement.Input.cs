@@ -70,7 +70,8 @@ namespace Shooter.Server
                     closeParachute: frame.Has(InputButtons.CloseParachute))
                 .WithRules(_settings.Rules.Actions);
             input = WithSlideInput(input, frame);
-            input = Restrain(mover, input);
+            input = Restrain(mover, input).WithLunge(mover.PendingLunge);
+            mover.PendingLunge = CharacterLungeState.None;
 
             if (mover.Riding)
             {

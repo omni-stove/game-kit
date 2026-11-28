@@ -34,6 +34,15 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("ふつうの振りの刃の軌道")]
         private MeleePathSettings _path = new MeleePathSettings();
 
+        [SerializeField, Tooltip("ふつうの振りの振りのモーションのキー。差し替えた IMeleePresenter がこのキーで自分のアニメーションを引く。空なら刃の軌道に合わせた仮の動き")]
+        private string _motion = string.Empty;
+
+        [SerializeField, Tooltip("溜めずに振るたびに、ふつうの振りの次から順に振る段。空ならいつもふつうの振り")]
+        private MeleeSwingSettings[] _combo = Array.Empty<MeleeSwingSettings>();
+
+        [SerializeField, Min(0f), Tooltip("振り終えてからこの秒数のうちに振れば次の段を振る。過ぎたらふつうの振りに戻る")]
+        private float _comboResetSeconds = MeleeWeaponSpec.DefaultComboResetSeconds;
+
         [SerializeField, Tooltip("攻撃のボタンを長く押して溜め、強く振れるようにする")]
         private bool _canCharge;
 
@@ -60,6 +69,9 @@ namespace Shooter.Runtime
 
         [SerializeField, Tooltip("溜め切って振ったときの刃の軌道")]
         private MeleePathSettings _heavyPath = new MeleePathSettings();
+
+        [SerializeField, Tooltip("溜め切って振ったときの振りのモーションのキー。差し替えた IMeleePresenter がこのキーで自分のアニメーションを引く。空なら刃の軌道に合わせた仮の動き")]
+        private string _heavyMotion = string.Empty;
 
         [SerializeField, Min(0f), Tooltip("これより短く押して離したら溜めずに振る秒数")]
         private float _chargeDelaySeconds = MeleeWeaponSpec.DefaultChargeDelaySeconds;
@@ -111,14 +123,20 @@ namespace Shooter.Runtime
                 return null;
             }
 
-            var swing = new MeleeSpec(_damage, _reach, _arcDegrees, _swingSeconds, _cooldownSeconds, _impactSeconds, _lungeDistance, path: _path.ToPath());
+            var swing = new MeleeSpec(_damage, _reach, _arcDegrees, _swingSeconds, _cooldownSeconds, _impactSeconds, _lungeDistance, path: _path.ToPath(), motion: _motion);
             var heavy = _canCharge
-                ? new MeleeSpec(_heavyDamage, _heavyReach, _heavyArcDegrees, _heavySwingSeconds, _heavyCooldownSeconds, _heavyImpactSeconds, _heavyLungeDistance, path: _heavyPath.ToPath())
+                ? new MeleeSpec(_heavyDamage, _heavyReach, _heavyArcDegrees, _heavySwingSeconds, _heavyCooldownSeconds, _heavyImpactSeconds, _heavyLungeDistance, path: _heavyPath.ToPath(), motion: _heavyMotion)
                 : null;
             var thrown = _canThrow
                 ? new MeleeThrowSpec(_throwDamage, _throwSpeed, _throwUpwardDegrees, _throwSpinDegreesPerSecond, _throwRadius, _throwMaxFlightSeconds)
                 : null;
-            return new MeleeWeaponSpec(swing, heavy, _chargeDelaySeconds, _chargeSeconds, thrown);
+            var followUps = new MeleeSpec[_combo?.Length ?? 0];
+            for (var i = 0; i < followUps.Length; i++)
+            {
+                followUps[i] = (_combo[i] ?? new MeleeSwingSettings()).ToSpec();
+            }
+
+            return new MeleeWeaponSpec(swing, heavy, _chargeDelaySeconds, _chargeSeconds, thrown, followUps, _comboResetSeconds);
         }
 
         // 拾い方と見た目 (ThrownCollectMode・ThrownPrefab) は spec に無いので、入っているものを残す。
@@ -138,8 +156,17 @@ namespace Shooter.Runtime
             _impactSeconds = spec.Swing.ImpactSeconds;
             _lungeDistance = spec.Swing.LungeDistance;
             _path.Set(spec.Swing.Path);
+            _motion = spec.Swing.Motion;
             _chargeDelaySeconds = spec.ChargeDelaySeconds;
             _chargeSeconds = spec.ChargeSeconds;
+            _combo = new MeleeSwingSettings[spec.Combo.Count - 1];
+            for (var i = 0; i < _combo.Length; i++)
+            {
+                _combo[i] = new MeleeSwingSettings();
+                _combo[i].Set(spec.Combo[i + 1]);
+            }
+
+            _comboResetSeconds = spec.ComboResetSeconds;
 
             _canCharge = spec.CanCharge;
             if (spec.CanCharge)
@@ -152,6 +179,7 @@ namespace Shooter.Runtime
                 _heavyImpactSeconds = spec.HeavySwing.ImpactSeconds;
                 _heavyLungeDistance = spec.HeavySwing.LungeDistance;
                 _heavyPath.Set(spec.HeavySwing.Path);
+                _heavyMotion = spec.HeavySwing.Motion;
             }
 
             _canThrow = spec.CanThrow;

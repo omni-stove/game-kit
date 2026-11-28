@@ -19,6 +19,8 @@ namespace Shooter.NetV2
         private readonly HashSet<int> _concealed = new HashSet<int>();
         private readonly List<int> _gone = new List<int>();
         private int _nextTick;
+        private CharacterLungeState _queuedLunge;
+        private float _lastYaw;
 
         public ClientMatch(MatchClient client, CharacterMotorSimulation simulation)
         {
@@ -121,7 +123,10 @@ namespace Shooter.NetV2
             }
 
             var before = _prediction.Current.Ladder;
-            var state = _prediction.Predict(frame, SnapshotMotion.ToInput(frame, downed, rules, carry));
+            var input = SnapshotMotion.ToInput(frame, downed, rules, carry).WithLunge(_queuedLunge);
+            _queuedLunge = CharacterLungeState.None;
+            _lastYaw = frame.Yaw;
+            var state = _prediction.Predict(frame, input);
             var ladder = state.Ladder;
             var ladders = _prediction.Simulation.Ladders;
             if (ladder.IsClimbing && (!before.IsClimbing || before.Index != ladder.Index) && ladder.Index < ladders.Count)
@@ -131,6 +136,18 @@ namespace Shooter.NetV2
             }
 
             return state;
+        }
+
+        // 手元の振り (ClientMelee) が振り始めたときに呼ぶ。振り始めを決めるのは押した tick を進めた後なので、次の tick の入力に載せる。
+        // サーバー (ServerMovement.Lunge) も押した入力の次の入力を進めた後に始めるので、同じ tick から同じ向きへ踏み込む。
+        public void QueueLunge(MeleeSpec spec)
+        {
+            if (spec == null)
+            {
+                throw new ArgumentNullException(nameof(spec));
+            }
+
+            _queuedLunge = CharacterLungeState.Start(_lastYaw, spec);
         }
 
         public void SendInput()
@@ -238,7 +255,10 @@ namespace Shooter.NetV2
         private void ReconcileOwn(SnapshotMessage snapshot, in PlayerSnapshot row)
         {
             var processed = snapshot.HasOwner ? snapshot.Owner.LastProcessedInputTick : -1;
-            var state = SnapshotMotion.ToState(row, snapshot.HasOwner ? snapshot.Owner.Knockback : CharacterKnockbackState.None);
+            var state = SnapshotMotion.ToState(
+                row,
+                snapshot.HasOwner ? snapshot.Owner.Knockback : CharacterKnockbackState.None,
+                snapshot.HasOwner ? snapshot.Owner.Lunge : CharacterLungeState.None);
             if (!_prediction.IsStarted)
             {
                 _prediction.Start(processed, state);

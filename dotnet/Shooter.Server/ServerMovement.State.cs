@@ -94,6 +94,7 @@ namespace Shooter.Server
                 snapshot.Owner.LastProcessedInputTick = own.LastProcessedTick;
                 snapshot.Owner.CarrySpeedMultiplier = CarrySpeedMultiplier(own);
                 snapshot.Owner.Knockback = own.State.Knockback;
+                snapshot.Owner.Lunge = own.State.Lunge;
             }
         }
 

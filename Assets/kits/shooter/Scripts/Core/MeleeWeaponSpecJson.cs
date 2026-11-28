@@ -13,6 +13,8 @@ namespace Shooter.Core
         public const string ChargeDelaySecondsItem = "chargeDelaySeconds";
         public const string ChargeSecondsItem = "chargeSeconds";
         public const string ThrowItem = "throw";
+        public const string ComboItem = "combo";
+        public const string ComboResetSecondsItem = "comboResetSeconds";
 
         public const string ThrowDamageItem = "damage";
         public const string ThrowSpeedItem = "speed";
@@ -22,6 +24,7 @@ namespace Shooter.Core
         public const string ThrowMaxFlightSecondsItem = "maxFlightSeconds";
 
         public const string PathItem = "path";
+        public const string MotionItem = "motion";
         public const string PathStyleItem = "style";
         public const string PathFromDegreesItem = "fromDegrees";
         public const string PathToDegreesItem = "toDegrees";
@@ -31,11 +34,11 @@ namespace Shooter.Core
 
         public static IReadOnlyList<string> ItemNames { get; } = new[]
         {
-            SwingItem, HeavySwingItem, ChargeDelaySecondsItem, ChargeSecondsItem, ThrowItem,
+            SwingItem, HeavySwingItem, ChargeDelaySecondsItem, ChargeSecondsItem, ThrowItem, ComboItem, ComboResetSecondsItem,
         };
 
-        // 近接武器の振りは技 (処刑技・背後から倒す技) を出さないので、振りの値と軌道だけを書かせる。軌道は盾の殴りに無いので足す。
-        public static IReadOnlyList<string> SwingItemNames { get; } = new List<string>(RiotShieldSpecJson.BashItemNames) { PathItem };
+        // 近接武器の振りは技 (処刑技・背後から倒す技) を出さないので、振りの値と軌道とモーションのキーだけを書かせる。軌道とキーは盾の殴りに無いので足す。
+        public static IReadOnlyList<string> SwingItemNames { get; } = new List<string>(RiotShieldSpecJson.BashItemNames) { PathItem, MotionItem };
 
         public static IReadOnlyList<string> PathItemNames { get; } = new[]
         {
@@ -61,6 +64,17 @@ namespace Shooter.Core
             var heavy = heavyFields == null ? null : ReadSwing(heavyFields, swing);
             var throwFields = fields.Object(ThrowItem, ThrowItemNames);
             var thrown = throwFields == null ? null : ReadThrow(throwFields);
+
+            // コンボの段の省いた項目は、ひとつ前の段の値で埋める。往復させる段は軌道の向きだけ書けば済むように。
+            var nodes = fields.Array(ComboItem);
+            var followUps = new List<MeleeSpec>(nodes.Count);
+            var previous = swing;
+            for (var i = 0; i < nodes.Count; i++)
+            {
+                previous = ReadSwing(fields.Element(nodes[i], ComboItem, i, SwingItemNames), previous);
+                followUps.Add(previous);
+            }
+
             try
             {
                 return new MeleeWeaponSpec(
@@ -68,7 +82,9 @@ namespace Shooter.Core
                     heavy,
                     fields.ReadFloat(ChargeDelaySecondsItem, MeleeWeaponSpec.DefaultChargeDelaySeconds),
                     fields.ReadFloat(ChargeSecondsItem, MeleeWeaponSpec.DefaultChargeSeconds),
-                    thrown);
+                    thrown,
+                    followUps,
+                    fields.ReadFloat(ComboResetSecondsItem, MeleeWeaponSpec.DefaultComboResetSeconds));
             }
             catch (ArgumentException e)
             {
@@ -110,12 +126,33 @@ namespace Shooter.Core
                 writer.EndObject();
             }
 
+            // 段の無い武器の JSON を、この項目を足す前と同じ文字列のまま書き戻す。
+            if (melee.HasCombo)
+            {
+                writer.BeginArray(ComboItem);
+                for (var i = 1; i < melee.Combo.Count; i++)
+                {
+                    writer.BeginElement();
+                    WriteSwingItems(writer, melee.Combo[i]);
+                    writer.EndObject();
+                }
+
+                writer.EndArray();
+                writer.Float(ComboResetSecondsItem, melee.ComboResetSeconds);
+            }
+
             writer.EndObject();
         }
 
         private static void WriteSwing(JsonWriter writer, string item, MeleeSpec swing)
         {
             writer.BeginObject(item);
+            WriteSwingItems(writer, swing);
+            writer.EndObject();
+        }
+
+        private static void WriteSwingItems(JsonWriter writer, MeleeSpec swing)
+        {
             writer.Int(MeleeJson.DamageItem, swing.Damage);
             writer.Float(MeleeJson.ReachItem, swing.Reach);
             writer.Float(MeleeJson.ArcDegreesItem, swing.ArcDegrees);
@@ -135,7 +172,11 @@ namespace Shooter.Core
                 writer.EndObject();
             }
 
-            writer.EndObject();
+            // キーの無い振りの JSON を、この項目を足す前と同じ文字列のまま書き戻す。
+            if (swing.Motion.Length > 0)
+            {
+                writer.String(MotionItem, swing.Motion);
+            }
         }
 
         private static MeleeSpec ReadSwing(ServerDataJson.Fields fields, MeleeSpec defaults)
@@ -158,7 +199,8 @@ namespace Shooter.Core
                     fields.ReadFloat(MeleeJson.CooldownSecondsItem, defaults.CooldownSeconds),
                     fields.ReadFloat(MeleeJson.ImpactSecondsItem, defaults.ImpactSeconds),
                     fields.ReadFloat(MeleeJson.LungeDistanceItem, defaults.LungeDistance),
-                    path: path);
+                    path: path,
+                    motion: fields.ReadString(MotionItem, defaults.Motion));
             }
             catch (ArgumentException e)
             {
