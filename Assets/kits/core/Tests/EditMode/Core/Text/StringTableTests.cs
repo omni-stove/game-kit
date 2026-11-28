@@ -253,8 +253,10 @@ namespace GameKit.Core.Tests
             AssertTextSource(Parse("{'hud.respawn':'{0} 秒後に復活','hud.reloading':'リロード中'}"));
         }
 
-        // 変数の型を StringTable にすると CA1859 になるので、インターフェースの引数として渡す。
+        // StringTable ではなく ITextSource の口を通して答えることを確かめるので、CA1859 の指す具象型にはしない。
+#pragma warning disable CA1859
         private static void AssertTextSource(ITextSource source)
+#pragma warning restore CA1859
         {
             Assert.That(source.Contains("hud.reloading"), Is.True);
             Assert.That(source.Contains("hud.missing"), Is.False);
