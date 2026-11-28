@@ -230,11 +230,11 @@ namespace Shooter.Tests.EditMode
 
             var hitbox = camera.Head.Find(SecurityCamera.BodyName).GetComponent<Hitbox>();
             Assert.That(hitbox.Owner, Is.SameAs(camera.Damageable));
-            hitbox.ApplyResolvedHit(25, null, null, DamageKind.Bullet);
+            hitbox.ApplyResolvedHit(25, null, null, DamageKinds.Bullet);
             Assert.That(camera.Phase, Is.EqualTo(SecurityCameraPhase.Spotted), "50 health takes two rifle hits");
 
             LogAssert.Expect(LogType.Log, new Regex(@"^\[SecurityCamera\] camera=cam-test phase=Destroyed from=Spotted$"));
-            hitbox.ApplyResolvedHit(25, null, null, DamageKind.Bullet);
+            hitbox.ApplyResolvedHit(25, null, null, DamageKinds.Bullet);
 
             Assert.That(camera.Damageable.IsDead, Is.True);
             Assert.That(camera.Phase, Is.EqualTo(SecurityCameraPhase.Destroyed));

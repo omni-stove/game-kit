@@ -1,4 +1,4 @@
-namespace Shooter.Core
+namespace GameKit.Core
 {
     public sealed class ActiveStatusEffect
     {
@@ -17,7 +17,7 @@ namespace Shooter.Core
 
         public int? SourceId { get; internal set; }
 
-        public string WeaponId { get; internal set; } = string.Empty;
+        public string SourceItemId { get; internal set; } = string.Empty;
 
         public string VisualId { get; internal set; } = string.Empty;
 

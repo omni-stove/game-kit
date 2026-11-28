@@ -175,7 +175,7 @@ namespace Shooter.Server
         }
 
         // 盾を下ろす秒数は受けたダメージの種類で決める (銃弾では下ろさない)。下ろしたら秒数を返す
-        public float LowerShield(DamageKind kind)
+        public float LowerShield(string kind)
         {
             if (_guard == null || _dead)
             {
@@ -183,7 +183,7 @@ namespace Shooter.Server
             }
 
             var seconds = Brain.Spec.Shield.LowerSecondsFor(kind);
-            if (!(seconds > 0f) || !_guard.Lower(seconds, kind.ToString().ToLowerInvariant()))
+            if (!(seconds > 0f) || !_guard.Lower(seconds, kind.ToLowerInvariant()))
             {
                 return 0f;
             }

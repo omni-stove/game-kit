@@ -155,7 +155,7 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(_dummy.Damageable.Health.Current, Is.EqualTo(TargetDummy.DefaultMaxHealth - 40));
             Assert.That(received.HasValue, Is.True);
-            Assert.That(received.Value.Kind, Is.EqualTo(DamageKind.Melee));
+            Assert.That(received.Value.Kind, Is.EqualTo(DamageKinds.Melee));
             Assert.That(received.Value.Zone.HasValue, Is.False);
             Assert.That(received.Value.Direction.HasValue, Is.True);
             Assert.That(Vector3.Dot(received.Value.Direction.Value, Vector3.forward), Is.GreaterThan(0.99f));

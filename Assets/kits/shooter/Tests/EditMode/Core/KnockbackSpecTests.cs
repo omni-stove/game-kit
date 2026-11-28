@@ -16,7 +16,7 @@ namespace Shooter.Core.Tests
         [Test]
         public void PushesAwayAndTiltsUpByTheUpwardRatio()
         {
-            Assert.That(Spec().TryGetVelocity(DamageKind.Explosion, new Vector3(3f, -1f, 0f), 1f, 1f, out var velocity), Is.True);
+            Assert.That(Spec().TryGetVelocity(DamageKinds.Explosion, new Vector3(3f, -1f, 0f), 1f, 1f, out var velocity), Is.True);
 
             Assert.That(velocity.Length(), Is.EqualTo(10f).Within(1e-4f));
             Assert.That(velocity.X, Is.GreaterThan(0f));
@@ -27,7 +27,7 @@ namespace Shooter.Core.Tests
         [Test]
         public void ZeroUpwardRatioPushesFlat()
         {
-            Spec(upward: 0f).TryGetVelocity(DamageKind.Melee, new Vector3(0f, 2f, -1f), 1f, 1f, out var velocity);
+            Spec(upward: 0f).TryGetVelocity(DamageKinds.Melee, new Vector3(0f, 2f, -1f), 1f, 1f, out var velocity);
 
             Assert.That(velocity.Y, Is.Zero);
             Assert.That(velocity.Z, Is.EqualTo(-10f).Within(1e-4f));
@@ -38,8 +38,8 @@ namespace Shooter.Core.Tests
         {
             var spec = Spec(weightFactor: 1f);
 
-            spec.TryGetVelocity(DamageKind.Explosion, Vector3.UnitX, 0.5f, 1f, out var half);
-            spec.TryGetVelocity(DamageKind.Explosion, Vector3.UnitX, 1f, 2f, out var heavy);
+            spec.TryGetVelocity(DamageKinds.Explosion, Vector3.UnitX, 0.5f, 1f, out var half);
+            spec.TryGetVelocity(DamageKinds.Explosion, Vector3.UnitX, 1f, 2f, out var heavy);
 
             Assert.That(half.Length(), Is.EqualTo(5f).Within(1e-4f));
             Assert.That(heavy.Length(), Is.EqualTo(5f).Within(1e-4f), "weight factor 1 divides by the weight");
@@ -48,7 +48,7 @@ namespace Shooter.Core.Tests
         [Test]
         public void ZeroWeightFactorIgnoresTheWeight()
         {
-            Spec(weightFactor: 0f).TryGetVelocity(DamageKind.Explosion, Vector3.UnitX, 1f, 4f, out var velocity);
+            Spec(weightFactor: 0f).TryGetVelocity(DamageKinds.Explosion, Vector3.UnitX, 1f, 4f, out var velocity);
 
             Assert.That(velocity.Length(), Is.EqualTo(10f).Within(1e-4f));
         }
@@ -58,9 +58,9 @@ namespace Shooter.Core.Tests
         {
             var spec = Spec(minSpeed: 3f);
 
-            Assert.That(spec.TryGetVelocity(DamageKind.Explosion, Vector3.UnitX, 0.2f, 1f, out var velocity), Is.False);
+            Assert.That(spec.TryGetVelocity(DamageKinds.Explosion, Vector3.UnitX, 0.2f, 1f, out var velocity), Is.False);
             Assert.That(velocity, Is.EqualTo(Vector3.Zero));
-            Assert.That(spec.TryGetVelocity(DamageKind.Explosion, Vector3.UnitX, 0f, 1f, out _), Is.False);
+            Assert.That(spec.TryGetVelocity(DamageKinds.Explosion, Vector3.UnitX, 0f, 1f, out _), Is.False);
         }
 
         [Test]
@@ -68,29 +68,42 @@ namespace Shooter.Core.Tests
         {
             var spec = Spec();
 
-            Assert.That(spec.For(DamageKind.Bullet).Speed, Is.Zero);
-            Assert.That(spec.For(DamageKind.Other).Speed, Is.Zero);
-            Assert.That(spec.TryGetVelocity(DamageKind.Bullet, Vector3.UnitX, 1f, 1f, out _), Is.False);
-            Assert.That(spec.TryGetVelocity(DamageKind.Other, Vector3.UnitX, 1f, 1f, out _), Is.False);
+            Assert.That(spec.For(DamageKinds.Bullet).Speed, Is.Zero);
+            Assert.That(spec.For(DamageKinds.Other).Speed, Is.Zero);
+            Assert.That(spec.TryGetVelocity(DamageKinds.Bullet, Vector3.UnitX, 1f, 1f, out _), Is.False);
+            Assert.That(spec.TryGetVelocity(DamageKinds.Other, Vector3.UnitX, 1f, 1f, out _), Is.False);
+        }
+
+        [Test]
+        public void AKindTheGameAddedDoesNotLaunch()
+        {
+            var spec = Spec();
+
+            Assert.That(spec.For("poison-dart").Speed, Is.Zero);
+            Assert.That(spec.For("explosion").Speed, Is.Zero, "keys are compared exactly");
+            Assert.That(spec.For(null).Speed, Is.Zero);
+            Assert.That(spec.TryGetVelocity("poison-dart", Vector3.UnitX, 1f, 1f, out _), Is.False);
+            Assert.That(KnockbackSpec.ComesFromReport("poison-dart"), Is.False);
+            Assert.That(KnockbackSpec.ComesFromReport(null), Is.False);
         }
 
         [Test]
         public void AStraightUpPushLaunchesUpOnlyWhenThereIsAnUpwardRatio()
         {
-            Assert.That(Spec(upward: 0.3f).TryGetVelocity(DamageKind.Explosion, Vector3.UnitY, 1f, 1f, out var velocity), Is.True);
+            Assert.That(Spec(upward: 0.3f).TryGetVelocity(DamageKinds.Explosion, Vector3.UnitY, 1f, 1f, out var velocity), Is.True);
             Assert.That(velocity, Is.EqualTo(new Vector3(0f, 10f, 0f)));
 
-            Assert.That(Spec(upward: 0f).TryGetVelocity(DamageKind.Explosion, -Vector3.UnitY, 1f, 1f, out _), Is.False);
+            Assert.That(Spec(upward: 0f).TryGetVelocity(DamageKinds.Explosion, -Vector3.UnitY, 1f, 1f, out _), Is.False);
         }
 
         [Test]
         public void OnlyMeleeAndChargeComeFromTheReport()
         {
-            Assert.That(KnockbackSpec.ComesFromReport(DamageKind.Melee), Is.True);
-            Assert.That(KnockbackSpec.ComesFromReport(DamageKind.Charge), Is.True);
-            Assert.That(KnockbackSpec.ComesFromReport(DamageKind.Explosion), Is.False, "the explosion adds its own strength");
-            Assert.That(KnockbackSpec.ComesFromReport(DamageKind.Bullet), Is.False);
-            Assert.That(KnockbackSpec.ComesFromReport(DamageKind.Other), Is.False);
+            Assert.That(KnockbackSpec.ComesFromReport(DamageKinds.Melee), Is.True);
+            Assert.That(KnockbackSpec.ComesFromReport(DamageKinds.Charge), Is.True);
+            Assert.That(KnockbackSpec.ComesFromReport(DamageKinds.Explosion), Is.False, "the explosion adds its own strength");
+            Assert.That(KnockbackSpec.ComesFromReport(DamageKinds.Bullet), Is.False);
+            Assert.That(KnockbackSpec.ComesFromReport(DamageKinds.Other), Is.False);
         }
 
         [Test]
@@ -101,9 +114,9 @@ namespace Shooter.Core.Tests
             Assert.That(spec.Explosion.Speed, Is.EqualTo(KnockbackSpec.DefaultExplosionSpeed));
             Assert.That(spec.Melee.Speed, Is.EqualTo(KnockbackSpec.DefaultMeleeSpeed));
             Assert.That(spec.Charge.Speed, Is.EqualTo(KnockbackSpec.DefaultChargeSpeed));
-            Assert.That(spec.TryGetVelocity(DamageKind.Explosion, Vector3.UnitX, 1f, KnockbackSpec.DefaultWeight, out _), Is.True);
-            Assert.That(spec.TryGetVelocity(DamageKind.Melee, Vector3.UnitX, 1f, KnockbackSpec.DefaultWeight, out _), Is.True);
-            Assert.That(spec.TryGetVelocity(DamageKind.Charge, Vector3.UnitX, 1f, KnockbackSpec.DefaultWeight, out _), Is.True);
+            Assert.That(spec.TryGetVelocity(DamageKinds.Explosion, Vector3.UnitX, 1f, KnockbackSpec.DefaultWeight, out _), Is.True);
+            Assert.That(spec.TryGetVelocity(DamageKinds.Melee, Vector3.UnitX, 1f, KnockbackSpec.DefaultWeight, out _), Is.True);
+            Assert.That(spec.TryGetVelocity(DamageKinds.Charge, Vector3.UnitX, 1f, KnockbackSpec.DefaultWeight, out _), Is.True);
         }
 
         [Test]
@@ -147,10 +160,10 @@ namespace Shooter.Core.Tests
         {
             var spec = Spec();
 
-            Assert.Throws<ArgumentOutOfRangeException>(() => spec.TryGetVelocity(DamageKind.Explosion, Vector3.UnitX, 1.5f, 1f, out _));
-            Assert.Throws<ArgumentOutOfRangeException>(() => spec.TryGetVelocity(DamageKind.Explosion, Vector3.UnitX, -0.1f, 1f, out _));
-            Assert.Throws<ArgumentOutOfRangeException>(() => spec.TryGetVelocity(DamageKind.Explosion, Vector3.UnitX, 1f, 0f, out _));
-            Assert.Throws<ArgumentException>(() => spec.TryGetVelocity(DamageKind.Explosion, new Vector3(float.NaN, 0f, 0f), 1f, 1f, out _));
+            Assert.Throws<ArgumentOutOfRangeException>(() => spec.TryGetVelocity(DamageKinds.Explosion, Vector3.UnitX, 1.5f, 1f, out _));
+            Assert.Throws<ArgumentOutOfRangeException>(() => spec.TryGetVelocity(DamageKinds.Explosion, Vector3.UnitX, -0.1f, 1f, out _));
+            Assert.Throws<ArgumentOutOfRangeException>(() => spec.TryGetVelocity(DamageKinds.Explosion, Vector3.UnitX, 1f, 0f, out _));
+            Assert.Throws<ArgumentException>(() => spec.TryGetVelocity(DamageKinds.Explosion, new Vector3(float.NaN, 0f, 0f), 1f, 1f, out _));
         }
     }
 }

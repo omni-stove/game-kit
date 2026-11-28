@@ -70,11 +70,11 @@ namespace Shooter.Runtime
             var owner = RequireOwner();
             var damage = DamageCalculator.Scale(
                 DamageCalculator.Calculate(baseDamage, _zone, distance, falloff, owner.ZoneMultipliers), _damageMultiplier);
-            return ApplyResolvedHit(damage, sourcePosition, direction, DamageKind.Bullet);
+            return ApplyResolvedHit(damage, sourcePosition, direction, DamageKinds.Bullet);
         }
 
         // 部位の倍率と DamageMultiplier を呼ぶ側が済ませた量を受ける。持ち主へ直に渡さずここを通すのは、Hit を流すため。
-        public int ApplyResolvedHit(int damage, Vector3? sourcePosition, Vector3? direction, DamageKind kind)
+        public int ApplyResolvedHit(int damage, Vector3? sourcePosition, Vector3? direction, string kind)
         {
             var owner = RequireOwner();
             var wasAlive = !owner.IsDead;

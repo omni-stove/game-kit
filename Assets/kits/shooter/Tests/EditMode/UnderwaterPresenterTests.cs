@@ -113,7 +113,7 @@ namespace Shooter.Tests.EditMode
             _presenter.Step(0.5f);
             Assert.That(_damageable.Health.Current, Is.EqualTo(90));
             Assert.That(_reports.Count, Is.EqualTo(1));
-            Assert.That(_reports[0].Kind, Is.EqualTo(DamageKind.Drowning));
+            Assert.That(_reports[0].Kind, Is.EqualTo(DamageKinds.Drowning));
             Assert.That(_reports[0].SourcePosition, Is.Null);
 
             _presenter.Step(1f);

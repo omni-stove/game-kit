@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using GameKit.Core;
 using Shooter.Core;
 using Shooter.Runtime;
 using NUnit.Framework;
@@ -44,7 +45,7 @@ namespace Shooter.Tests.EditMode
             var target = CreateTarget(100);
             var receiver = target.EnsureStatusEffects();
 
-            receiver.Afflict(new StatusEffectSpec(2f, 0.5f, 5), Create("shooter"), _weaponId);
+            receiver.Afflict(new StatusEffectSpec(StatusEffectKinds.Burn, 2f, 0.5f, 5), Create("shooter"), _weaponId);
 
             Assert.That(receiver.Has(StatusEffectKinds.Burn), Is.True);
             Assert.That(target.transform.Find(_flamesName), Is.Not.Null, "with no visual in the catalog the flames are built in code");
@@ -66,7 +67,7 @@ namespace Shooter.Tests.EditMode
             var shooter = Create("shooter");
             var receiver = target.EnsureStatusEffects();
 
-            receiver.Afflict(new StatusEffectSpec(5f, 0.5f, 15), shooter, _weaponId);
+            receiver.Afflict(new StatusEffectSpec(StatusEffectKinds.Burn, 5f, 0.5f, 15), shooter, _weaponId);
             receiver.Advance(1f);
 
             Assert.That(target.IsDead, Is.True);
@@ -84,7 +85,7 @@ namespace Shooter.Tests.EditMode
             var target = CreateTarget(10);
             target.Kill();
 
-            target.EnsureStatusEffects().Afflict(new StatusEffectSpec(2f, 0.5f, 5), null, _weaponId);
+            target.EnsureStatusEffects().Afflict(new StatusEffectSpec(StatusEffectKinds.Burn, 2f, 0.5f, 5), null, _weaponId);
 
             Assert.That(target.StatusEffects.Has(StatusEffectKinds.Burn), Is.False);
         }
@@ -94,7 +95,7 @@ namespace Shooter.Tests.EditMode
         {
             var target = CreateTarget(100);
             var receiver = target.EnsureStatusEffects();
-            receiver.Afflict(new StatusEffectSpec(5f, 0.5f, 5), null, _weaponId);
+            receiver.Afflict(new StatusEffectSpec(StatusEffectKinds.Burn, 5f, 0.5f, 5), null, _weaponId);
 
             target.ResetHealth();
 

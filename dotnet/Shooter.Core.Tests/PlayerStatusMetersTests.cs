@@ -22,7 +22,7 @@ namespace Shooter.Core.Tests
             Assert.That(meters.StaminaRule, Is.EqualTo(Stamina.Off));
             Assert.That(meters.Restrain(input).Sprint, Is.True);
             Assert.That(meters.StaminaStatus, Is.Null);
-            Assert.That(meters.Damaged(null, DamageKind.Melee, 10), Is.Null);
+            Assert.That(meters.Damaged(null, DamageKinds.Melee, 10), Is.Null);
             Assert.That(meters.AddNearMiss(0f), Is.False);
             Assert.That(meters.StaggerKind, Is.EqualTo(StaggerKind.None));
             Assert.That(meters.SuppressionLevel, Is.Zero);
@@ -108,7 +108,7 @@ namespace Shooter.Core.Tests
         {
             var meters = Meters(On());
 
-            var verdict = meters.Damaged(HitZone.Body, DamageKind.Melee, 30);
+            var verdict = meters.Damaged(HitZone.Body, DamageKinds.Melee, 30);
 
             Assert.That(verdict.HasValue, Is.True);
             Assert.That(verdict.Value.Outcome, Is.EqualTo(StaggerOutcome.Staggered));
@@ -124,7 +124,7 @@ namespace Shooter.Core.Tests
         public void TheStaggerEndsAfterItsSeconds()
         {
             var meters = Meters(On());
-            meters.Damaged(null, DamageKind.Explosion, 40);
+            meters.Damaged(null, DamageKinds.Explosion, 40);
             Assert.That(meters.StaggerKind, Is.EqualTo(StaggerKind.Blast));
 
             Assert.That(meters.Tick(StaggerSpec.DefaultPlayerBlastSeconds - 0.01f), Is.EqualTo(StaggerKind.None));
@@ -139,7 +139,7 @@ namespace Shooter.Core.Tests
         {
             var meters = Meters(On());
 
-            var verdict = meters.Damaged(HitZone.Head, DamageKind.Bullet, 50);
+            var verdict = meters.Damaged(HitZone.Head, DamageKinds.Bullet, 50);
 
             Assert.That(verdict.Value.Outcome, Is.EqualTo(StaggerOutcome.NoReaction));
             Assert.That(meters.StaggerKind, Is.EqualTo(StaggerKind.None));
@@ -151,7 +151,7 @@ namespace Shooter.Core.Tests
             var flinching = new StaggerSpec(0.5f, 0f, 0.4f, 0.6f, 20f, 8f, 1f, 1f, 1f, 1f, 0.5f, 0.5f);
             var meters = new PlayerStatusMeters(On(), _smallStamina, flinching, SuppressionSpec.Default);
 
-            meters.Damaged(HitZone.Head, DamageKind.Bullet, 25);
+            meters.Damaged(HitZone.Head, DamageKinds.Bullet, 25);
 
             Assert.That(meters.StaggerKind, Is.EqualTo(StaggerKind.Flinch));
         }
@@ -182,7 +182,7 @@ namespace Shooter.Core.Tests
         {
             var meters = Meters(On());
             meters.Stepped(Input(sprint: true), _standing, _standing, 1f);
-            meters.Damaged(null, DamageKind.Melee, 10);
+            meters.Damaged(null, DamageKinds.Melee, 10);
             meters.AddNearMiss(0f);
 
             meters.Reset();

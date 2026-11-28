@@ -390,7 +390,7 @@ namespace Shooter.Editor
 
         private void OnPlayerDamaged(Damageable _, DamageReport report)
         {
-            if (_phase == Phase.Enemy && report.Kind == DamageKind.Bullet)
+            if (_phase == Phase.Enemy && report.Kind == DamageKinds.Bullet)
             {
                 _playerBulletHits++;
             }

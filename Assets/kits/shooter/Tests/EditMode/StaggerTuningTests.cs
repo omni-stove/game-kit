@@ -125,7 +125,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(stagger.Bind(), Is.True);
             stagger.Rule = Stagger.On;
             LogAssert.Expect(LogType.Log, new Regex(@"^\[Stagger\] id=player staggered kind=Stumble "));
-            _damageable.TakeDamage(5, Vector3.zero, Vector3.forward, DamageKind.Melee);
+            _damageable.TakeDamage(5, Vector3.zero, Vector3.forward, DamageKinds.Melee);
             Assert.That(stagger.IsStaggered, Is.True);
 
             var swapped = new StaggerSpec(0.3f, 0f, 0.4f, 0.6f, 20f, 8f, 1f, 1f, 1f, 1f, 0.5f, 0.5f);

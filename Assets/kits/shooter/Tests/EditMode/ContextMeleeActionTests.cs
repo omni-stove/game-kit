@@ -248,7 +248,7 @@ namespace Shooter.Tests.EditMode
             _context.Tick(0.3f);
 
             LogAssert.Expect(LogType.Log, "[ContextMelee] interrupted id=Body target=enemy-1 move=finisher reason=Shot");
-            _self.TakeDamage(1, _body.transform.position + Vector3.back, Vector3.forward, DamageKind.Bullet);
+            _self.TakeDamage(1, _body.transform.position + Vector3.back, Vector3.forward, DamageKinds.Bullet);
 
             Assert.That(_context.IsPerforming, Is.False);
             Assert.That(_enemy.IsDead, Is.False);
@@ -264,7 +264,7 @@ namespace Shooter.Tests.EditMode
             Stagger();
             Assert.That(_melee.TryMelee(), Is.True);
 
-            _self.TakeDamage(1, _body.transform.position + Vector3.back, Vector3.forward, DamageKind.Bullet);
+            _self.TakeDamage(1, _body.transform.position + Vector3.back, Vector3.forward, DamageKinds.Bullet);
             Assert.That(_context.IsPerforming, Is.True);
 
             _context.Tick(5f);

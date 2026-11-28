@@ -305,7 +305,7 @@ namespace Shooter.Editor
 
                 _mark = _lines.Count;
                 var source = world.Player.transform.position - world.Player.transform.forward;
-                world.PlayerDamageable.TakeDamage(ShotDamage, source, world.Player.transform.position - source, DamageKind.Bullet);
+                world.PlayerDamageable.TakeDamage(ShotDamage, source, world.Player.transform.position - source, DamageKinds.Bullet);
                 if (_context.IsPerforming)
                 {
                     return "being shot during the finisher did not interrupt it";

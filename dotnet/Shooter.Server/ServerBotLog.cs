@@ -65,9 +65,9 @@ namespace Shooter.Server
                 + " damaged=" + Text(damaged) + " killed=" + Text(killed);
         }
 
-        public static string ShieldLowered(int playerId, DamageKind kind, float seconds)
+        public static string ShieldLowered(int playerId, string kind, float seconds)
         {
-            return ServerBots.LogTag + " shield player=" + Text(playerId) + " lowered cause=" + kind.ToString().ToLowerInvariant() + " seconds=" + F2(seconds);
+            return ServerBots.LogTag + " shield player=" + Text(playerId) + " lowered cause=" + kind.ToLowerInvariant() + " seconds=" + F2(seconds);
         }
 
         public static string ShieldRaised(int playerId)

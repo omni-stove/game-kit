@@ -892,7 +892,7 @@ namespace Shooter.Tests.EditMode
             var damage = aircraft.GetComponent<AircraftPartDamage>();
             var wing = aircraft.transform.Find(AircraftFixtureBuilder.LeftWingName).GetComponent<Hitbox>();
 
-            wing.ApplyResolvedHit(AircraftDamageSpec.DefaultWingDurability, null, null, DamageKind.Bullet);
+            wing.ApplyResolvedHit(AircraftDamageSpec.DefaultWingDurability, null, null, DamageKinds.Bullet);
 
             Assert.That(damage.Damage.IsBroken(AircraftDamageSpec.DefaultLeftWingId), Is.True);
             Assert.That(damage.Condition.LeftLift, Is.EqualTo(AircraftDamageSpec.DefaultMinLift).Within(Epsilon));

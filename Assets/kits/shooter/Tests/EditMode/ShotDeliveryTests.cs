@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using GameKit.Core;
 using Shooter.Core;
 using Shooter.Runtime;
 using NUnit.Framework;
@@ -331,7 +332,7 @@ namespace Shooter.Tests.EditMode
         {
             var target = CreateTarget("dummy", new Vector3(0f, 1f, 10f), HitZone.Head);
 
-            Assert.That(target.ApplyResolvedHit(7, HitZone.Head, null, null, DamageKind.Bullet), Is.EqualTo(7));
+            Assert.That(target.ApplyResolvedHit(7, HitZone.Head, null, null, DamageKinds.Bullet), Is.EqualTo(7));
             Assert.That(target.Health.Current, Is.EqualTo(93), "no zone multiplier is applied again");
 
             Assert.That(target.StatusEffects, Is.Null);
@@ -445,7 +446,7 @@ namespace Shooter.Tests.EditMode
         private static ShotRequest SprayRequest(GameObject shooter, int damage, System.Action<ShotOutcome> landed = null)
         {
             var round = new RoundSpec(RoundDelivery.Spray, 8f, spray: new SpraySpec(0.1f, 15f));
-            var impact = new ImpactSpec(damage, statusEffect: new StatusEffectSpec(3f, 0.5f, 2));
+            var impact = new ImpactSpec(damage, statusEffect: new StatusEffectSpec(StatusEffectKinds.Burn, 3f, 0.5f, 2));
             return new ShotRequest(
                 shooter, shooter.transform, _eye, round, impact, "flamethrower", Physics.DefaultRaycastLayers, landed: landed);
         }

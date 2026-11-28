@@ -33,7 +33,7 @@ namespace Shooter.Server
             return StaminaLog.LogTag + " recovered player=" + Text(playerId) + " " + Status(status);
         }
 
-        public static string Staggered(int playerId, StaggerVerdict verdict, HitZone? zone, DamageKind kind)
+        public static string Staggered(int playerId, StaggerVerdict verdict, HitZone? zone, string kind)
         {
             return string.Format(
                 CultureInfo.InvariantCulture,

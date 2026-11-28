@@ -101,8 +101,8 @@ namespace Shooter.Server.Tests
             var offline = new PlayerStatusMeters(_offline.Actions, tuning.Stamina, tuning.Stagger.Player, tuning.Suppression);
             var server = new ServerPlayerStatus(_online.Rules, tuning);
 
-            var offlineVerdict = offline.Damaged(null, DamageKind.Melee, 30);
-            server.Damaged(1, null, DamageKind.Melee, 30);
+            var offlineVerdict = offline.Damaged(null, DamageKinds.Melee, 30);
+            server.Damaged(1, null, DamageKinds.Melee, 30);
             Assert.That(server.TryGetMeters(1, out var online), Is.True);
             offline.AddNearMiss(0.5f);
             online.AddNearMiss(0.5f);

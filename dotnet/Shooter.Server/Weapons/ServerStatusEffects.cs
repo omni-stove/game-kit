@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using Shooter.Core;
+using GameKit.Core;
 using Shooter.Protocol;
 
 namespace Shooter.Server
@@ -47,7 +47,7 @@ namespace Shooter.Server
 
             var active = effects.Afflict(effect, sourceId, weaponId);
             Combat.Context.Log.WriteLine(LogTag + " afflict source=" + (sourceId.HasValue ? Text(sourceId.Value) : "none") + " victim=" + Text(victimId)
-                + " kind=" + active.KindId + " weapon=" + active.WeaponId + " remaining=" + Text(active.RemainingSeconds));
+                + " kind=" + active.KindId + " weapon=" + active.SourceItemId + " remaining=" + Text(active.RemainingSeconds));
             Send(victimId, active.KindId, active.RemainingSeconds);
         }
 
@@ -105,7 +105,7 @@ namespace Shooter.Server
                 }
 
                 var tick = damage.Tick;
-                var outcome = Combat.DamageOverTime(tick.SourceId, damage.VictimId, tick.Damage, tick.WeaponId);
+                var outcome = Combat.DamageOverTime(tick.SourceId, damage.VictimId, tick.Damage, tick.SourceItemId);
                 Combat.Context.Log.WriteLine(LogTag + " tick source=" + (tick.SourceId.HasValue ? Text(tick.SourceId.Value) : "none")
                     + " victim=" + Text(damage.VictimId) + " kind=" + tick.KindId + " dmg=" + Text(tick.Damage) + " outcome=" + outcome);
                 if (!Combat.IsHittable(damage.VictimId))

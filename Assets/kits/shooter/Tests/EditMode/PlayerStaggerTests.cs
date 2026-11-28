@@ -91,7 +91,7 @@ namespace Shooter.Tests.EditMode
             IMovementOverride asOverride = stagger;
 
             LogAssert.Expect(LogType.Log, "[Stagger] id=player staggered kind=Stumble seconds=0.40 zone=none damage=Melee");
-            _damageable.TakeDamage(5, Vector3.zero, Vector3.forward, DamageKind.Melee);
+            _damageable.TakeDamage(5, Vector3.zero, Vector3.forward, DamageKinds.Melee);
 
             Assert.That(stagger.Current, Is.EqualTo(StaggerKind.Stumble));
             Assert.That(asOverride.IsActive, Is.True);
@@ -113,7 +113,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(stagger.IsStaggered, Is.False);
 
             LogAssert.Expect(LogType.Log, new Regex(@"^\[Stagger\] id=player staggered kind=Blast "));
-            _damageable.TakeDamage(20, Vector3.zero, Vector3.forward, DamageKind.Explosion);
+            _damageable.TakeDamage(20, Vector3.zero, Vector3.forward, DamageKinds.Explosion);
 
             Assert.That(stagger.Current, Is.EqualTo(StaggerKind.Blast));
         }
@@ -123,12 +123,12 @@ namespace Shooter.Tests.EditMode
         {
             var stagger = Bound(Stagger.Off);
 
-            _damageable.TakeDamage(5, Vector3.zero, Vector3.forward, DamageKind.Melee);
+            _damageable.TakeDamage(5, Vector3.zero, Vector3.forward, DamageKinds.Melee);
             Assert.That(stagger.IsStaggered, Is.False);
 
             stagger.Rule = Stagger.On;
             LogAssert.Expect(LogType.Log, new Regex(@"^\[Stagger\] id=player staggered kind=Stumble "));
-            _damageable.TakeDamage(5, Vector3.zero, Vector3.forward, DamageKind.Melee);
+            _damageable.TakeDamage(5, Vector3.zero, Vector3.forward, DamageKinds.Melee);
 
             LogAssert.Expect(LogType.Log, "[Stagger] id=player recovered kind=Stumble");
             stagger.Rule = Stagger.Off;

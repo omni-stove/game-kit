@@ -49,7 +49,7 @@ namespace Shooter.Runtime
             var sourceId = source != null ? CombatEvents.OfflineId(source) : (int?)null;
             var effect = _effects.Afflict(spec, sourceId, weaponId);
             Debug.Log(
-                LogTag + " afflict target=" + Damageable.Id + " kind=" + effect.KindId + " weapon=" + effect.WeaponId
+                LogTag + " afflict target=" + Damageable.Id + " kind=" + effect.KindId + " weapon=" + effect.SourceItemId
                 + " remaining=" + effect.RemainingSeconds.ToString("F2", CultureInfo.InvariantCulture),
                 this);
             BeginKind(effect.KindId);
@@ -78,10 +78,10 @@ namespace Shooter.Runtime
                     break;
                 }
 
-                var attribution = tick.SourceId.HasValue ? new ShotAttribution(tick.SourceId.Value, tick.WeaponId) : (ShotAttribution?)null;
+                var attribution = tick.SourceId.HasValue ? new ShotAttribution(tick.SourceId.Value, tick.SourceItemId) : (ShotAttribution?)null;
                 using (CombatEvents.Attribute(attribution))
                 {
-                    Damageable.TakeDamage(tick.Damage, null, null, DamageKind.StatusEffect);
+                    Damageable.TakeDamage(tick.Damage, null, null, DamageKinds.StatusEffect);
                 }
             }
 

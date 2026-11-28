@@ -52,7 +52,7 @@ namespace Shooter.Server
         }
 
         // 銃弾では下ろさない (ShieldSpec.LowerSecondsFor)。近接と爆発で崩す
-        private void HandleWounded(int playerId, DamageKind kind)
+        private void HandleWounded(int playerId, string kind)
         {
             if (!_agents.TryGetValue(playerId, out var agent))
             {

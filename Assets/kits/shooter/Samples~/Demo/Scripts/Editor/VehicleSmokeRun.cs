@@ -1474,7 +1474,7 @@ namespace Shooter.Editor
                 return $"'{aircraft.name}' has no VehiclePart with a Hitbox for '{wing.Id}'";
             }
 
-            hitbox.ApplyResolvedHit(damage.Damage.Remaining(wing.Id), hitbox.transform.position + Vector3.up, Vector3.down, DamageKind.Bullet);
+            hitbox.ApplyResolvedHit(damage.Damage.Remaining(wing.Id), hitbox.transform.position + Vector3.up, Vector3.down, DamageKinds.Bullet);
             return damage.Damage.IsBroken(wing.Id) ? null : $"hitting '{wing.Id}' for its durability did not break it";
         }
 

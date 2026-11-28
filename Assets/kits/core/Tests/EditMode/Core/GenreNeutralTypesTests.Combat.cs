@@ -11,6 +11,10 @@ namespace GameKit.Core.Tests
             typeof(ReviveRejection),
             typeof(ReviveHoldTable),
             typeof(ReviveHold),
+            typeof(StatusEffects),
+            typeof(ActiveStatusEffect),
+            typeof(StatusEffectTick),
+            typeof(StatusEffectSpec),
         };
     }
 }

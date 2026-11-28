@@ -208,7 +208,7 @@ namespace Shooter.Runtime.Traversal
                 return;
             }
 
-            target.TakeDamage(damage, null, null, DamageKind.Drowning);
+            target.TakeDamage(damage, null, null, DamageKinds.Drowning);
             Debug.Log(WaterLog.Drown(target.Id, damage, target.Health.Current), this);
             Drowned?.Invoke(damage);
         }

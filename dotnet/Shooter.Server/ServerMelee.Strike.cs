@@ -70,10 +70,10 @@ namespace Shooter.Server
         private void Deal(int attackerId, ServerBody attacker, int target, float distance, MeleeSpec spec, string weaponId)
         {
             _log.WriteLine(MeleeLog.Hit(Text(attackerId), Text(target), spec.Damage, distance));
-            var outcome = _combat.DealDamage(attackerId, target, spec.Damage, weaponId ?? StrikeWeaponId(attacker), HitZone.Body, attacker.Position, DamageKind.Melee);
+            var outcome = _combat.DealDamage(attackerId, target, spec.Damage, weaponId ?? StrikeWeaponId(attacker), HitZone.Body, attacker.Position, DamageKinds.Melee);
             if (outcome != DamageOutcome.Ignored)
             {
-                _combat.NoteWounded(target, DamageKind.Melee);
+                _combat.NoteWounded(target, DamageKinds.Melee);
             }
         }
 

@@ -72,7 +72,7 @@ namespace Shooter.Runtime
             {
                 using (CombatEvents.Attribute(_lastAttribution))
                 {
-                    _damageable.TakeDamage(damage, null, null, DamageKind.StatusEffect);
+                    _damageable.TakeDamage(damage, null, null, DamageKinds.StatusEffect);
                 }
             }
             finally

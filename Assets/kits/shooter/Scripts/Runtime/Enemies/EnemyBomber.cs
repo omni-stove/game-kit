@@ -297,9 +297,9 @@ namespace Shooter.Runtime
 
             // 倒れると体の当たり判定が隠され狙う点が動くので、向きはダメージの前に取る。
             var push = target.AimPoint - center;
-            target.TakeDamage(damage, center, push, DamageKind.Explosion);
+            target.TakeDamage(damage, center, push, DamageKinds.Explosion);
             killedTarget = target.IsDead;
-            Knockback.Apply(target, DamageKind.Explosion, push, blast.StrengthAt(distance));
+            Knockback.Apply(target, DamageKinds.Explosion, push, blast.StrengthAt(distance));
             Debug.Log(BomberLog.Hit(Id, target.Id, damage, distance), target);
             return true;
         }

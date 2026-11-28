@@ -138,7 +138,7 @@ namespace Shooter.Server
         }
 
         // 倒れている人には数えない。倒したダメージは戦闘の側が渡さない
-        public void Damaged(int playerId, HitZone? zone, DamageKind kind, int amount)
+        public void Damaged(int playerId, HitZone? zone, string kind, int amount)
         {
             if (amount < 0)
             {

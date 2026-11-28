@@ -217,7 +217,7 @@ namespace Shooter.Runtime
             var seconds = _attachedBrain.Spec.Shield.LowerSecondsFor(report.Kind);
             if (seconds > 0f)
             {
-                Lower(seconds, report.Kind.ToString().ToLowerInvariant());
+                Lower(seconds, report.Kind.ToLowerInvariant());
             }
         }
 

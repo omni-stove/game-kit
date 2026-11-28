@@ -175,7 +175,7 @@ namespace Shooter.Runtime
             // 倒れると Died の中で消えて Removed のログが出るので、止めたログはダメージを渡す前に出す。
             Debug.Log(DeployLog.Blocked(_ownerId, _kindId, Serial, damage, remaining, DescribeShooter(shooter)), this);
             Blocked?.Invoke(this, damage);
-            damageable.TakeDamage(damage, sourcePosition, direction, DamageKind.Bullet);
+            damageable.TakeDamage(damage, sourcePosition, direction, DamageKinds.Bullet);
         }
 
         private void OnDied(Damageable _)

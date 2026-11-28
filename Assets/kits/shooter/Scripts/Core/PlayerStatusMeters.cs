@@ -149,7 +149,7 @@ namespace Shooter.Core
         }
 
         // Off なら null を返し、ダメージを数えない。
-        public StaggerVerdict? Damaged(HitZone? zone, DamageKind kind, int amount)
+        public StaggerVerdict? Damaged(HitZone? zone, string kind, int amount)
         {
             if (!IsStaggerOn)
             {

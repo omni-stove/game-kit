@@ -459,7 +459,7 @@ namespace Shooter.Server
         // ダウン・キルの数え方とキルフィードは撃った弾と同じになる。攻撃者が抜けていれば、爆発と同じく攻撃者のいないダメージ (倒れたら自滅) にする
         internal DamageOutcome DealDamage(
             int? attackerId, int victimId, int amount, string weaponId, HitZone zone, Vector3? source,
-            DamageKind kind = DamageKind.Other, bool finishesDowned = false)
+            string kind = DamageKinds.Other, bool finishesDowned = false)
         {
             ArgumentNullException.ThrowIfNull(weaponId);
             if (amount < 0)

@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace Shooter.Core.Tests
@@ -63,7 +64,7 @@ namespace Shooter.Core.Tests
         [Test]
         public void ACharacterHitAfflictsTheStatusEffectAfterTheDamage()
         {
-            var burn = new StatusEffectSpec(3f, 0.5f, 4);
+            var burn = new StatusEffectSpec(StatusEffectKinds.Burn, 3f, 0.5f, 4);
             var point = new Vector3(1f, 2f, 3f);
 
             var orders = ImpactResolver.Resolve(new ImpactSpec(25, statusEffect: burn), ImpactHit.Character(HitZone.Body, point, 0f, ZoneDamageMultipliers.Default));
@@ -78,7 +79,7 @@ namespace Shooter.Core.Tests
         [Test]
         public void AStructureHitAfflictsNothing()
         {
-            var impact = new ImpactSpec(25, statusEffect: new StatusEffectSpec(3f, 0.5f, 4));
+            var impact = new ImpactSpec(25, statusEffect: new StatusEffectSpec(StatusEffectKinds.Burn, 3f, 0.5f, 4));
 
             var orders = ImpactResolver.Resolve(impact, ImpactHit.Structure(Vector3.Zero, 0f));
 

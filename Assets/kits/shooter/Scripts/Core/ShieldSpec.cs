@@ -83,13 +83,13 @@ namespace Shooter.Core
         }
 
         // 銃弾で下ろさないのは、正面から撃つだけでは崩せない敵にするため。
-        public float LowerSecondsFor(DamageKind kind)
+        public float LowerSecondsFor(string kind)
         {
             switch (kind)
             {
-                case DamageKind.Melee:
+                case DamageKinds.Melee:
                     return MeleeLowerSeconds;
-                case DamageKind.Explosion:
+                case DamageKinds.Explosion:
                     return ExplosionLowerSeconds;
                 default:
                     return 0f;

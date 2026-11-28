@@ -13,7 +13,7 @@ namespace Shooter.Runtime
         public const string ReasonTimeout = "timeout";
 
         // 受け手が無い相手 (標的ダミー) も、倒れていれば調整値の JSON の Spec で抜け殻を押す。爆発の向きに倒れるのは誰でも同じにしたいので。
-        public static bool Apply(Damageable target, DamageKind kind, Vector3 direction, float strength)
+        public static bool Apply(Damageable target, string kind, Vector3 direction, float strength)
         {
             if (!TryGetVelocity(target, kind, direction, strength, out var velocity))
             {
@@ -46,7 +46,7 @@ namespace Shooter.Runtime
             return Apply(target, report.Kind, report.Direction.Value, 1f);
         }
 
-        public static bool TryGetVelocity(Damageable target, DamageKind kind, Vector3 direction, float strength, out Vector3 velocity)
+        public static bool TryGetVelocity(Damageable target, string kind, Vector3 direction, float strength, out Vector3 velocity)
         {
             if (target == null)
             {
@@ -63,7 +63,7 @@ namespace Shooter.Runtime
             return found;
         }
 
-        public static string FormatLaunchLog(string id, DamageKind kind, Vector3 velocity)
+        public static string FormatLaunchLog(string id, string kind, Vector3 velocity)
         {
             return $"{LogTag} id={id} launched kind={kind} velocity={FormatVector(velocity)}";
         }

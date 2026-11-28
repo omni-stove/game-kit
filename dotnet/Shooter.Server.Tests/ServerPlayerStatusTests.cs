@@ -133,7 +133,7 @@ namespace Shooter.Server.Tests
             Start(On());
             Settle();
 
-            _status.Damaged(1, null, DamageKind.Melee, 30);
+            _status.Damaged(1, null, DamageKinds.Melee, 30);
             Send(_forward, InputButtons.Sprint);
             Send(_forward, InputButtons.Sprint);
 
@@ -162,7 +162,7 @@ namespace Shooter.Server.Tests
             Start(ActionRules.Default.WithStamina(Stamina.On));
             Settle();
 
-            _status.Damaged(1, null, DamageKind.Explosion, 50);
+            _status.Damaged(1, null, DamageKinds.Explosion, 50);
             Send(_forward, InputButtons.None);
 
             Assert.That(LastOwner().Stagger, Is.EqualTo(StaggerKind.None));

@@ -12,7 +12,7 @@ namespace Shooter.Server
         internal ServerPlayerStatus PlayerStatus { get; set; }
 
         // 倒れた人はよろけない (出現し直すときに ServerPlayerStatus が数え直す) ので、倒したダメージは渡さない
-        private void ReportStatusDamage(int hurtId, HitZone? zone, DamageKind kind, int amount, DamageOutcome outcome)
+        private void ReportStatusDamage(int hurtId, HitZone? zone, string kind, int amount, DamageOutcome outcome)
         {
             if (PlayerStatus == null || outcome == DamageOutcome.Ignored || outcome == DamageOutcome.Killed)
             {

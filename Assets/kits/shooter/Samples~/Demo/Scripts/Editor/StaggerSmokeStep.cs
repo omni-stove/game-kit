@@ -151,7 +151,7 @@ namespace Shooter.Editor
             var shooter = world.Player.transform.position;
             _legs.ApplyHit(LegShotDamage, Vector3.Distance(shooter, _legs.transform.position), DamageFalloff.None, shooter, _legs.transform.position - shooter);
 
-            var staggered = StaggerReaction.FormatStaggerLog(id, StaggerKind.Kneel, 0f, HitZone.Limb, DamageKind.Bullet);
+            var staggered = StaggerReaction.FormatStaggerLog(id, StaggerKind.Kneel, 0f, HitZone.Limb, DamageKinds.Bullet);
             var prefix = staggered.Substring(0, staggered.IndexOf(" seconds=", StringComparison.Ordinal));
             if (_reaction.Current != StaggerKind.Kneel || !Logged(prefix))
             {
@@ -237,9 +237,9 @@ namespace Shooter.Editor
             var damageable = world.PlayerDamageable;
             var before = _logs.Count;
             var source = world.Player.transform.position + world.Player.transform.forward;
-            damageable.TakeDamage(PlayerMeleeDamage, source, world.Player.transform.position - source, DamageKind.Melee);
+            damageable.TakeDamage(PlayerMeleeDamage, source, world.Player.transform.position - source, DamageKinds.Melee);
 
-            var staggered = StaggerReaction.FormatStaggerLog(damageable.Id, StaggerKind.Stumble, 0f, null, DamageKind.Melee);
+            var staggered = StaggerReaction.FormatStaggerLog(damageable.Id, StaggerKind.Stumble, 0f, null, DamageKinds.Melee);
             var prefix = staggered.Substring(0, staggered.IndexOf(" seconds=", StringComparison.Ordinal));
             if (_playerStagger.Current != StaggerKind.Stumble || !LoggedSince(before, prefix))
             {
