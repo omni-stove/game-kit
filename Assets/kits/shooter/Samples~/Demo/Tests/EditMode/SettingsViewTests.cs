@@ -642,7 +642,7 @@ namespace Shooter.Tests.EditMode
             _view.Close();
 
             var saved = PlayerPrefs.GetString(_store.Key);
-            Assert.That(saved, Does.StartWith("{\"version\":15,"));
+            Assert.That(saved, Does.StartWith("{\"version\":16,"));
             var reloaded = _store.Load();
             Assert.That(reloaded.Get(ControlValue.MouseSensitivity), Is.EqualTo(180));
             Assert.That(reloaded.Get(ControlValue.MusicVolume), Is.EqualTo(40));

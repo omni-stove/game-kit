@@ -19,6 +19,8 @@ namespace GameKit.Core.Tests
                 typeof(IGameControlSettings),
                 typeof(IGameControlSettingsFormat),
                 typeof(ControlValue),
+                typeof(AccessibilitySettings),
+                typeof(AccessibilityValue),
             },
             new[]
             {
@@ -31,6 +33,7 @@ namespace GameKit.Core.Tests
                 typeof(ControlSettingsJson),
                 typeof(IGameControlSettings),
                 typeof(IGameControlSettingsFormat),
+                typeof(AccessibilitySettings),
             });
 
         // 定数配列を直接渡すと CA1861 になるので、欄に置く

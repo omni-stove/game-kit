@@ -12,6 +12,7 @@ namespace GameKit.Core.Tests
             typeof(GraphicsJson),
             typeof(GraphicsPlan),
             typeof(ControlSettings),
+            typeof(AccessibilitySettings),
         };
     }
 }

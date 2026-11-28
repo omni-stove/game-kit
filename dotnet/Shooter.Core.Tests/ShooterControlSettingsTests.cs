@@ -207,15 +207,17 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
-        public void WritesTheWholeDefaultsInVersionFifteenWithTheShooterValuesUnderGame()
+        public void WritesTheWholeDefaultsInTheCurrentVersionWithTheShooterValuesUnderGame()
         {
             Assert.That(
                 ShooterControlSettings.DefaultControlSettings.ToJson(),
                 Is.EqualTo(Json(
-                    "{'version':15,'mouseSensitivity':100,'gamepadSensitivity':100,'fieldOfView':60,'masterVolume':100,'effectsVolume':100," +
+                    "{'version':16,'mouseSensitivity':100,'gamepadSensitivity':100,'fieldOfView':60,'masterVolume':100,'effectsVolume':100," +
                     "'cameraShake':100,'stickDeadzone':125,'rumbleStrength':100,'uiScale':100,'musicVolume':100," +
                     "'invertLookY':false,'rumble':true,'gyro':false,'gyroSensitivity':100,'invertGyroY':false," +
                     "'showNetStats':false,'colorPalette':'standard','showSubtitles':false,'quickMatchRegion':'auto','telemetryConsent':false," +
+                    "'accessibility':{'subtitleSize':100,'subtitleBackground':60,'textScale':100,'reducedMotionScale':25," +
+                    "'reduceMotion':false,'holdModes':{}}," +
                     "'game':" + _section + "}")));
         }
 
@@ -288,14 +290,14 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
-        public void VersionFourteenSavedAgainIsWrittenInVersionFifteenAndReadsBackTheSame()
+        public void VersionFourteenSavedAgainIsWrittenInTheCurrentVersionAndReadsBackTheSame()
         {
             var loaded = ControlSettings.FromJson(Json(_versionFourteen), ShooterControlSettings.Format, out _);
 
             var saved = loaded.ToJson();
             var reloaded = ControlSettings.FromJson(saved, ShooterControlSettings.Format, out var problems);
 
-            Assert.That(saved, Does.StartWith("{\"version\":15,"));
+            Assert.That(saved, Does.StartWith("{\"version\":16,"));
             Assert.That(saved, Does.Contain(
                 "\"game\":{\"keyboardMouse\":{\"sprint\":\"toggle\",\"crouch\":\"hold\",\"aim\":\"toggle\"}," +
                 "\"gamepad\":{\"sprint\":\"hold\",\"crouch\":\"toggle\",\"aim\":\"hold\"}," +
