@@ -43,7 +43,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void ControlValuesHoldOnlyWhatEveryGenreUses()
         {
-            Assert.That(Enum.GetNames(typeof(ControlValue)), Is.EquivalentTo(_commonControlValues));
+            Assert.That(Enum.GetNames<ControlValue>(), Is.EquivalentTo(_commonControlValues));
         }
 
         [Test]

@@ -71,7 +71,7 @@ namespace Shooter.Core.Tests
         [Test]
         public void ListsEveryShooterValueOnce()
         {
-            Assert.That(ShooterControlSettings.Values, Is.EquivalentTo(Enum.GetValues(typeof(ShooterControlValue))));
+            Assert.That(ShooterControlSettings.Values, Is.EquivalentTo(Enum.GetValues<ShooterControlValue>()));
         }
 
         [Test]
