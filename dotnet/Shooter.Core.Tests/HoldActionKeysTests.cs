@@ -6,12 +6,12 @@ namespace Shooter.Core.Tests
 {
     public sealed class HoldActionKeysTests
     {
-        private static readonly string[] ExpectedKeys = { "lean" };
+        private static readonly string[] _expectedKeys = { "lean" };
 
         [Test]
         public void EveryKeyIsAnActionTheAccessibilitySettingsAccept()
         {
-            Assert.That(HoldActionKeys.All, Is.EqualTo(ExpectedKeys));
+            Assert.That(HoldActionKeys.All, Is.EqualTo(_expectedKeys));
             foreach (var key in HoldActionKeys.All)
             {
                 Assert.That(AccessibilitySettings.IsValidAction(key), Is.True, key);
