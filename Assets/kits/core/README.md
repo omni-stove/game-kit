@@ -34,7 +34,7 @@
 
 ## サンプル `Minimal`
 
-ジャンルのキットを入れずに core だけで動く最小のゲーム。Package Manager の Game Kit の Samples から取り込む。
+ジャンルのキットを入れずに core だけで動く最小のゲーム。Package Manager の Game Kit の Samples から取り込む (このリポジトリでは `Assets/Samples/GameKitMinimal/` で、中身は `Assets/kits/core/Samples~/Minimal`)。
 
 1. `Tools > Game Kit > Minimal Sample > Build Scene` で、空のシーンに床・プレイヤーのカプセル・的を組み、サンプルの `Scenes/Minimal.unity` に保存する。コマンドラインからは `-batchmode -quit -executeMethod GameKit.Samples.Minimal.Editor.MinimalSceneBuilder.Build` で組み、保存先を `-minimalScenePath Assets/....unity` で替えられる。
 2. Play して、移動 (WASD・左スティック)・ジャンプ (Space)・攻撃 (J) で的を壊す。決めた数を壊すと勝ち、時間切れか落ちすぎると負け。Enter でもう一度遊ぶ。
