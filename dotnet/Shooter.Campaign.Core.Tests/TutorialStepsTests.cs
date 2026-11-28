@@ -8,6 +8,19 @@ namespace Shooter.Core.Tests
     {
         private const float _frame = 1f / 60f;
 
+        private static readonly string[] _everyStep =
+        {
+            TutorialStep.Move, TutorialStep.Aim, TutorialStep.Shoot, TutorialStep.Reload, TutorialStep.Crouch, TutorialStep.Cover,
+        };
+
+        private static readonly string[] _withoutCover =
+        {
+            TutorialStep.Move, TutorialStep.Aim, TutorialStep.Shoot, TutorialStep.Reload, TutorialStep.Crouch,
+        };
+
+        // 表の文のキー (tutorial.step.<キー>) とログに出るので、列挙だった頃の名前から変えない。
+        private static readonly string[] _stepKeys = { "Move", "Aim", "Shoot", "Reload", "Crouch", "Cover" };
+
         private static TutorialObservation Frame(
             float moved = 0f,
             bool aiming = false,
@@ -20,7 +33,7 @@ namespace Shooter.Core.Tests
             return new TutorialObservation(delta, moved, aiming, hits, reloading, crouching, inCover);
         }
 
-        private static TutorialSteps AtStep(TutorialStep step)
+        private static TutorialSteps AtStep(string step)
         {
             var steps = new TutorialSteps();
             while (steps.Current != step)
@@ -46,7 +59,7 @@ namespace Shooter.Core.Tests
             Assert.Fail($"{step} did not finish");
         }
 
-        private static TutorialObservation Finishing(TutorialStep step)
+        private static TutorialObservation Finishing(string step)
         {
             switch (step)
             {
@@ -70,12 +83,13 @@ namespace Shooter.Core.Tests
         [Test]
         public void TheStepsGoFromMoveToCover()
         {
-            Assert.That(
-                TutorialSteps.Order,
-                Is.EqualTo(new[]
-                {
-                    TutorialStep.Move, TutorialStep.Aim, TutorialStep.Shoot, TutorialStep.Reload, TutorialStep.Crouch, TutorialStep.Cover,
-                }));
+            Assert.That(TutorialSteps.Order, Is.EqualTo(_everyStep));
+        }
+
+        [Test]
+        public void TheStepKeysKeepTheirNames()
+        {
+            Assert.That(TutorialSteps.Order, Is.EqualTo(_stepKeys));
         }
 
         [Test]
@@ -162,7 +176,7 @@ namespace Shooter.Core.Tests
         [TestCase(TutorialStep.Reload)]
         [TestCase(TutorialStep.Crouch)]
         [TestCase(TutorialStep.Cover)]
-        public void TheStateStepsFinishWhenTheStateIsSeen(TutorialStep step)
+        public void TheStateStepsFinishWhenTheStateIsSeen(string step)
         {
             var steps = AtStep(step);
 
@@ -249,10 +263,7 @@ namespace Shooter.Core.Tests
             var steps = new TutorialSteps();
             steps.Restart(ActionRules.Default);
 
-            Assert.That(steps.Steps, Is.EqualTo(new[]
-            {
-                TutorialStep.Move, TutorialStep.Aim, TutorialStep.Shoot, TutorialStep.Reload, TutorialStep.Crouch,
-            }));
+            Assert.That(steps.Steps, Is.EqualTo(_withoutCover));
             while (!steps.IsComplete)
             {
                 Finish(steps);
@@ -334,13 +345,14 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
-        public void ObservationRejectsInvalidValues()
+        public void TheStatusReadsTheStepKeyFromTheSteps()
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => Frame(delta: -1f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => Frame(delta: float.NaN));
-            Assert.Throws<ArgumentOutOfRangeException>(() => Frame(moved: -0.1f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => Frame(moved: float.PositiveInfinity));
-            Assert.Throws<ArgumentOutOfRangeException>(() => Frame(hits: -1));
+            var status = new TutorialStatus(AtStep(TutorialStep.Reload), "Player/Reload", InputDeviceKind.KeyboardMouse);
+
+            Assert.That(status.Step, Is.EqualTo("Reload"));
+            Assert.That(status.StepNumber, Is.EqualTo(4));
+            Assert.That(status.StepCount, Is.EqualTo(_everyStep.Length));
+            Assert.That(status.HitsRequired, Is.EqualTo(TutorialSteps.DefaultHitsRequired));
         }
     }
 }

@@ -1192,7 +1192,7 @@ namespace Shooter.Runtime
 
         private bool ProbeSave(ISaveStorage storage, string missionId)
         {
-            if (CampaignSaveLookup.TryReadResumable(storage, missionId, out var save, out var problem))
+            if (CampaignSaveLookup.TryReadResumable(storage, missionId, CampaignLoadout.Format, out var save, out var problem))
             {
                 var checkpoint = save.CheckpointId.Length > 0 ? save.CheckpointId : "(start)";
                 Debug.Log($"{CampaignRunner.LogTag} mission={missionId} can continue from checkpoint={checkpoint}", this);

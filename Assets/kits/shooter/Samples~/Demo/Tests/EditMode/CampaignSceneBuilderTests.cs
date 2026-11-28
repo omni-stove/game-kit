@@ -284,10 +284,10 @@ namespace Shooter.Tests.EditMode
                 Assert.That(layout.Checkpoint(CampaignSceneBuilder.AreaACheckpointId).HandleEnter(player), Is.True);
                 Assert.That(layout.Campaign.SaveSlot, Is.EqualTo(CampaignSaveSlots.Prefix + "Campaign01"));
                 Assert.That(storage.TryRead(layout.Campaign.SaveSlot, out var text), Is.True);
-                var saved = CampaignSave.FromJson(text);
+                var saved = CampaignSave.FromJson(text, CampaignLoadout.Format);
                 Assert.That(saved.CheckpointId, Is.EqualTo(CampaignSceneBuilder.AreaACheckpointId));
-                Assert.That(saved.Weapons.Count(), Is.EqualTo(2), "every weapon in the loadout is saved");
-                Assert.That(saved.EquippedWeaponId, Is.EqualTo(PlayerWeapons[0].Id));
+                Assert.That(saved.Part.Weapons.Count(), Is.EqualTo(2), "every weapon in the loadout is saved");
+                Assert.That(saved.Part.EquippedWeaponId, Is.EqualTo(PlayerWeapons[0].Id));
 
                 layout.Campaign.Tick(layout.Campaign.SavedNoticeSeconds);
                 Assert.That(hud.ShownModel.Notice, Is.EqualTo(HudNotice.None), "the saved notice disappears");

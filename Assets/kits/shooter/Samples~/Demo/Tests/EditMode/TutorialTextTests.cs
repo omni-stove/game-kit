@@ -92,7 +92,8 @@ namespace Shooter.Tests.EditMode
             }
 
             Assert.That(Localizer.Resolve(TutorialText.Instruction(TutorialStep.Shoot, "RT", 5)), Does.Contain("5 回"));
-            Assert.Throws<ArgumentOutOfRangeException>(() => TutorialText.Instruction((TutorialStep)99, "KEY"));
+            Assert.Throws<ArgumentOutOfRangeException>(() => TutorialText.Instruction("Unknown", "KEY"));
+            Assert.Throws<ArgumentOutOfRangeException>(() => TutorialText.Instruction(null, "KEY"));
             Assert.Throws<ArgumentOutOfRangeException>(() => TutorialText.Instruction(TutorialStep.Shoot, "RT", 0));
         }
 

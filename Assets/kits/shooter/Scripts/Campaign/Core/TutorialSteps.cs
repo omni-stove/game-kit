@@ -1,9 +1,10 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
-    public sealed class TutorialSteps
+    public sealed class TutorialSteps : ITutorialProgress
     {
         public const float DefaultMoveMeters = 3f;
 
@@ -15,7 +16,7 @@ namespace Shooter.Core
         // ダッシュ (8m/s) で 10fps まで落ちても 0.8m なので、歩きを捨てることはない。
         public const float DefaultTeleportMeters = 2f;
 
-        public static IReadOnlyList<TutorialStep> Order { get; } = new[]
+        public static IReadOnlyList<string> Order { get; } = new[]
         {
             TutorialStep.Move,
             TutorialStep.Aim,
@@ -30,9 +31,9 @@ namespace Shooter.Core
         private readonly int _hitsRequired;
         private readonly float _teleportMeters;
 
-        private static readonly IReadOnlyList<TutorialStep> _orderWithoutCover = Without(TutorialStep.Cover);
+        private static readonly IReadOnlyList<string> _orderWithoutCover = Without(TutorialStep.Cover);
 
-        private IReadOnlyList<TutorialStep> _steps = Order;
+        private IReadOnlyList<string> _steps = Order;
         private int _index;
         private float _movedMeters;
         private float _aimedSeconds;
@@ -77,13 +78,13 @@ namespace Shooter.Core
         public int HitsRequired => _hitsRequired;
 
         // ルールで切った動作の段は、終えられないので含めない。
-        public IReadOnlyList<TutorialStep> Steps => _steps;
+        public IReadOnlyList<string> Steps => _steps;
 
         public bool IsComplete => _index >= _steps.Count;
 
         public int CurrentIndex => _index;
 
-        public TutorialStep Current
+        public string Current
         {
             get
             {
@@ -153,7 +154,7 @@ namespace Shooter.Core
             Restart(OrderFor(actions));
         }
 
-        public static IReadOnlyList<TutorialStep> OrderFor(ActionRules actions)
+        public static IReadOnlyList<string> OrderFor(ActionRules actions)
         {
             if (actions == null)
             {
@@ -197,19 +198,19 @@ namespace Shooter.Core
             }
         }
 
-        private void Restart(IReadOnlyList<TutorialStep> steps)
+        private void Restart(IReadOnlyList<string> steps)
         {
             _steps = steps;
             _index = 0;
             ResetCounts();
         }
 
-        private static TutorialStep[] Without(TutorialStep removed)
+        private static string[] Without(string removed)
         {
-            var steps = new List<TutorialStep>(Order.Count);
+            var steps = new List<string>(Order.Count);
             foreach (var step in Order)
             {
-                if (step != removed)
+                if (!string.Equals(step, removed, StringComparison.Ordinal))
                 {
                     steps.Add(step);
                 }

@@ -94,9 +94,9 @@ namespace Shooter.Tests.EditMode
             Assert.Throws<System.ArgumentOutOfRangeException>(() => _agent.MoveSpeedMultiplier = float.NaN);
         }
 
-        private BossPhases Phases()
+        private BossPhases<BossPhase> Phases()
         {
-            return new BossPhases(new[]
+            return new BossPhases<BossPhase>(new[]
             {
                 new BossPhase("Calm", null),
                 new BossPhase("Enraged", BossPhaseTrigger.HealthAtOrBelow(0.5f), _enraged, _behavior, 2f),
