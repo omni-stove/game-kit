@@ -1,0 +1,21 @@
+{
+  "minimal.hud.health": "体力 {0} / {1}",
+  "minimal.hud.targets": "壊した的 {0} / {1}",
+  "minimal.hud.time": "残り {0} 秒",
+  "minimal.hud.item": "{0} × {1}",
+  "minimal.hud.record": "遊んだ回数 {0} ・ 勝ち {1} ・ 最速 {2}",
+  "minimal.hud.best": "{0} 秒",
+  "minimal.hud.best.none": "まだ無し",
+  "minimal.hint.controls": "移動 {0} ・ ジャンプ {1} ・ 攻撃 {2}",
+  "minimal.hint.language": "言語 {0} ({1} で切り替え)",
+  "minimal.hint.rebind": "{0} で攻撃のキーを変える ・ {1} で割り当てを戻す",
+  "minimal.rebind.waiting": "攻撃に使うキーを押す (Esc でやめる)",
+  "minimal.hint.restart": "{0} でもう一度",
+  "minimal.result.won": "勝ち！ {0} 秒で的を壊した",
+  "minimal.result.timeUp": "時間切れ",
+  "minimal.result.died": "落ちすぎて倒れた",
+  "minimal.notice.broken": "的を壊した",
+  "minimal.notice.fell": "落ちた！",
+  "minimal.error.load": "サンプルの入力の定義を読めなかった。Console を見る",
+  "minimal.item.trophy": "的のかけら"
+}

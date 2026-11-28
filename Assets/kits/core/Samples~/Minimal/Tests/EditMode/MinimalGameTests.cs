@@ -1,0 +1,322 @@
+using System;
+using GameKit.Core;
+using NUnit.Framework;
+using Vector2 = System.Numerics.Vector2;
+using Vector3 = System.Numerics.Vector3;
+
+namespace GameKit.Samples.Minimal.Tests
+{
+    public sealed class MinimalGameTests
+    {
+        private const float _dt = 1f / 60f;
+
+        private static readonly MinimalInput _forward = new MinimalInput(new Vector2(0f, 1f), false, false);
+        private static readonly MinimalInput _attack = new MinimalInput(Vector2.Zero, false, true);
+
+        [Test]
+        public void ThePlayerStartsAtTheSpawnWithFullHealthAndAnEmptyInventory()
+        {
+            var game = Started(MinimalSpec.Default);
+
+            Assert.That(game.State, Is.EqualTo(GameModeState.Playing));
+            Assert.That(game.PlayerPosition, Is.EqualTo(MinimalSpec.Default.PlayerSpawn));
+            Assert.That(game.Facing, Is.EqualTo(new Vector3(0f, 0f, 1f)));
+            Assert.That(game.Health.Current, Is.EqualTo(MinimalSpec.DefaultPlayerMaxHealth));
+            Assert.That(game.TrophyCount, Is.Zero);
+            Assert.That(game.Inventory.Catalog.Items, Has.Count.EqualTo(1));
+            Assert.That(game.Inventory.Catalog.Items[0].Id, Is.EqualTo(MinimalSpec.DefaultTrophyItemId));
+            Assert.That(game.Targets, Has.Count.EqualTo(5));
+            Assert.That(game.RemainingSeconds, Is.EqualTo(MinimalSpec.DefaultTimeLimitSeconds));
+            Assert.That(game.Outcome, Is.EqualTo(MinimalOutcome.None));
+        }
+
+        [Test]
+        public void NothingMovesBeforeStart()
+        {
+            var game = new MinimalGame(MinimalSpec.Default);
+
+            game.Step(_forward, 1f);
+
+            Assert.That(game.State, Is.EqualTo(GameModeState.Waiting));
+            Assert.That(game.PlayerPosition, Is.EqualTo(MinimalSpec.Default.PlayerSpawn));
+        }
+
+        [Test]
+        public void ThePlayerLandsOnTheFloor()
+        {
+            var game = Started(MinimalSpec.Default);
+
+            Run(game, MinimalInput.None, 0.5f);
+
+            Assert.That(game.IsGrounded, Is.True);
+            Assert.That(game.PlayerPosition.Y, Is.InRange(0f, 0.15f), "the capsule rests a skin width above the floor top at 0");
+        }
+
+        [Test]
+        public void ThePlayerWalksAtTheMoveSpeedAndFacesTheWayItWalks()
+        {
+            var game = Started(MinimalSpec.Default);
+            Run(game, MinimalInput.None, 0.5f);
+            var start = game.PlayerPosition;
+
+            Run(game, new MinimalInput(new Vector2(1f, 0f), false, false), 1f);
+
+            Assert.That(game.PlayerPosition.X - start.X, Is.EqualTo(MinimalSpec.DefaultMoveSpeed).Within(0.1f));
+            Assert.That(game.PlayerPosition.Z, Is.EqualTo(start.Z).Within(1e-3f));
+            Assert.That(game.Facing, Is.EqualTo(new Vector3(1f, 0f, 0f)));
+        }
+
+        [Test]
+        public void ThePlayerJumpsOnlyFromTheGround()
+        {
+            var game = Started(MinimalSpec.Default);
+            Run(game, MinimalInput.None, 0.5f);
+            var floor = game.PlayerPosition.Y;
+
+            game.Step(new MinimalInput(Vector2.Zero, true, false), _dt);
+            Run(game, MinimalInput.None, 0.1f);
+
+            Assert.That(game.IsGrounded, Is.False);
+            Assert.That(game.PlayerPosition.Y, Is.GreaterThan(floor + 0.3f));
+
+            var high = game.PlayerPosition.Y;
+            game.Step(new MinimalInput(Vector2.Zero, true, false), _dt);
+            Assert.That(game.PlayerPosition.Y, Is.LessThan(high + (MinimalSpec.DefaultJumpSpeed * _dt)), "a second jump in the air does not lift again");
+
+            Run(game, MinimalInput.None, 1.5f);
+            Assert.That(game.IsGrounded, Is.True);
+        }
+
+        [Test]
+        public void TheTargetsBlockThePlayer()
+        {
+            var spec = new MinimalSpec(targetPositions: new[] { new Vector3(0f, 0f, 0f) }, targetsToWin: 1, playerSpawn: new Vector3(0f, 0.05f, -3f));
+            var game = Started(spec);
+
+            Run(game, _forward, 2f);
+
+            var front = -spec.TargetHalfExtents.Z - spec.PlayerRadius;
+            Assert.That(game.PlayerPosition.Z, Is.LessThan(front + 0.01f), "stopped in front of the target");
+            Assert.That(game.PlayerPosition.Z, Is.GreaterThan(front - 0.2f));
+        }
+
+        [Test]
+        public void HitsBreakATargetAndPutATrophyInTheInventory()
+        {
+            var spec = new MinimalSpec(
+                targetPositions: new[] { new Vector3(0f, 0f, 0f), new Vector3(8f, 0f, 8f) },
+                targetsToWin: 2,
+                playerSpawn: new Vector3(0f, 0.05f, -2f),
+                targetMaxHealth: 50,
+                attackDamage: 25,
+                attackCooldownSeconds: 0f);
+            var game = Started(spec);
+            Run(game, MinimalInput.None, 0.5f);
+            var hits = 0;
+            var broken = 0;
+            game.TargetHit += _ => hits++;
+            game.TargetBroken += _ => broken++;
+
+            game.Step(_attack, _dt);
+
+            Assert.That(hits, Is.EqualTo(1));
+            Assert.That(game.Targets[0].Health.Current, Is.EqualTo(25));
+            Assert.That(game.Targets[0].IsBroken, Is.False);
+            Assert.That(game.TrophyCount, Is.Zero);
+
+            game.Step(_attack, _dt);
+
+            Assert.That(hits, Is.EqualTo(2));
+            Assert.That(broken, Is.EqualTo(1));
+            Assert.That(game.Targets[0].IsBroken, Is.True);
+            Assert.That(game.TrophyCount, Is.EqualTo(1));
+            Assert.That(game.BrokenCount, Is.EqualTo(1));
+            Assert.That(game.State, Is.EqualTo(GameModeState.Playing), "one of two targets is not a win yet");
+
+            game.Step(_attack, _dt);
+            Assert.That(hits, Is.EqualTo(2), "a broken target is not hit again");
+        }
+
+        [Test]
+        public void AttacksOutOfRangeHitNothing()
+        {
+            var spec = new MinimalSpec(targetPositions: new[] { new Vector3(0f, 0f, 0f) }, targetsToWin: 1, playerSpawn: new Vector3(0f, 0.05f, -5f));
+            var game = Started(spec);
+            Run(game, MinimalInput.None, 0.5f);
+
+            game.Step(_attack, _dt);
+
+            Assert.That(game.Targets[0].Health.Current, Is.EqualTo(spec.TargetMaxHealth));
+        }
+
+        [Test]
+        public void TheCooldownSpacesTheHits()
+        {
+            var spec = new MinimalSpec(
+                targetPositions: new[] { new Vector3(0f, 0f, 0f) },
+                targetsToWin: 1,
+                playerSpawn: new Vector3(0f, 0.05f, -2f),
+                attackCooldownSeconds: 0.5f);
+            var game = Started(spec);
+            Run(game, MinimalInput.None, 0.5f);
+
+            game.Step(_attack, _dt);
+            game.Step(_attack, _dt);
+
+            Assert.That(game.Targets[0].Health.Current, Is.EqualTo(spec.TargetMaxHealth - spec.AttackDamage));
+
+            Run(game, MinimalInput.None, 0.5f);
+            game.Step(_attack, _dt);
+
+            Assert.That(game.Targets[0].Health.Current, Is.EqualTo(spec.TargetMaxHealth - (2 * spec.AttackDamage)));
+        }
+
+        [Test]
+        public void BreakingTheTargetsToWinWinsAndABrokenTargetNoLongerBlocks()
+        {
+            var spec = new MinimalSpec(
+                targetPositions: new[] { new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, 2f) },
+                targetsToWin: 2,
+                playerSpawn: new Vector3(0f, 0.05f, -2f),
+                attackRange: 5f,
+                attackCooldownSeconds: 0f);
+            var game = Started(spec);
+            var ended = MinimalOutcome.None;
+            game.Ended += outcome => ended = outcome;
+            Run(game, MinimalInput.None, 0.5f);
+
+            game.Step(_attack, _dt);
+            game.Step(_attack, _dt);
+            Assert.That(game.Targets[0].IsBroken, Is.True);
+
+            Run(game, _forward, 1f);
+            Assert.That(game.PlayerPosition.Z, Is.GreaterThan(0f), "walked through where the broken target stood");
+            Assert.That(game.PlayerPosition.Z, Is.LessThan(2f - spec.TargetHalfExtents.Z), "the second target still blocks");
+
+            game.Step(_attack, _dt);
+            game.Step(_attack, _dt);
+
+            Assert.That(game.State, Is.EqualTo(GameModeState.Ended));
+            Assert.That(game.Outcome, Is.EqualTo(MinimalOutcome.Won));
+            Assert.That(ended, Is.EqualTo(MinimalOutcome.Won));
+            Assert.That(game.BrokenCount, Is.EqualTo(2));
+            Assert.That(game.TrophyCount, Is.EqualTo(2));
+            Assert.That(game.ElapsedSeconds, Is.GreaterThan(1.5d));
+
+            var position = game.PlayerPosition;
+            game.Step(_forward, 1f);
+            Assert.That(game.PlayerPosition, Is.EqualTo(position), "nothing moves after the end");
+        }
+
+        [Test]
+        public void FallingOffTheFloorCostsHealthAndPutsThePlayerBackAtTheSpawn()
+        {
+            var spec = new MinimalSpec(
+                floorHalfExtents: new Vector3(2f, 0.5f, 2f),
+                targetPositions: new[] { new Vector3(1.5f, 0f, 1.5f) },
+                targetsToWin: 1,
+                playerSpawn: new Vector3(0f, 0.05f, -1f),
+                fallDamage: 40);
+            var game = Started(spec);
+            var falls = 0;
+            game.PlayerFell += () => falls++;
+
+            for (var i = 0; i < 600 && falls == 0; i++)
+            {
+                game.Step(new MinimalInput(new Vector2(-1f, 0f), false, false), _dt);
+            }
+
+            Assert.That(falls, Is.EqualTo(1));
+            Assert.That(game.Health.Current, Is.EqualTo(spec.PlayerMaxHealth - 40));
+            Assert.That(game.PlayerPosition, Is.EqualTo(spec.PlayerSpawn));
+            Assert.That(game.State, Is.EqualTo(GameModeState.Playing));
+        }
+
+        [Test]
+        public void FallingWithTheLastHealthLoses()
+        {
+            var spec = new MinimalSpec(
+                floorHalfExtents: new Vector3(2f, 0.5f, 2f),
+                targetPositions: new[] { new Vector3(1.5f, 0f, 1.5f) },
+                targetsToWin: 1,
+                playerSpawn: new Vector3(0f, 0.05f, -1f),
+                playerMaxHealth: 40,
+                fallDamage: 40);
+            var game = Started(spec);
+
+            for (var i = 0; i < 600 && game.State == GameModeState.Playing; i++)
+            {
+                game.Step(new MinimalInput(new Vector2(-1f, 0f), false, false), _dt);
+            }
+
+            Assert.That(game.State, Is.EqualTo(GameModeState.Ended));
+            Assert.That(game.Outcome, Is.EqualTo(MinimalOutcome.Died));
+            Assert.That(game.Health.IsDead, Is.True);
+        }
+
+        [Test]
+        public void RunningOutOfTimeEndsWithoutAWin()
+        {
+            var spec = new MinimalSpec(timeLimitSeconds: 1f);
+            var game = Started(spec);
+
+            Run(game, MinimalInput.None, 1.2f);
+
+            Assert.That(game.State, Is.EqualTo(GameModeState.Ended));
+            Assert.That(game.Outcome, Is.EqualTo(MinimalOutcome.TimeUp));
+            Assert.That(game.RemainingSeconds, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void TheFloorAndTheTargetsHaveTheirOwnColliderIds()
+        {
+            var game = new MinimalGame(MinimalSpec.Default);
+
+            Assert.That(MinimalGame.FloorColliderId, Is.EqualTo(0));
+            for (var i = 0; i < game.Targets.Count; i++)
+            {
+                Assert.That(game.Targets[i].Index, Is.EqualTo(i));
+                Assert.That(game.Targets[i].ColliderId, Is.EqualTo(MinimalGame.TargetColliderId(i)));
+                Assert.That(game.Targets[i].ColliderId, Is.Not.EqualTo(MinimalGame.FloorColliderId));
+                Assert.That(game.Targets[i].Center, Is.EqualTo(MinimalSpec.Default.TargetCenter(i)));
+            }
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => MinimalGame.TargetColliderId(-1));
+        }
+
+        [Test]
+        public void RefusesABadStep()
+        {
+            var game = Started(MinimalSpec.Default);
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => game.Step(MinimalInput.None, -1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => game.Step(MinimalInput.None, float.NaN));
+            Assert.Throws<ArgumentOutOfRangeException>(() => game.Step(MinimalInput.None, float.PositiveInfinity));
+            Assert.Throws<ArgumentNullException>(() => new MinimalGame(null));
+        }
+
+        [Test]
+        public void TheInputClampsALongMoveAndDropsANonFiniteOne()
+        {
+            Assert.That(new MinimalInput(new Vector2(3f, 4f), false, false).Move, Is.EqualTo(new Vector2(0.6f, 0.8f)));
+            Assert.That(new MinimalInput(new Vector2(0.3f, 0f), false, false).Move, Is.EqualTo(new Vector2(0.3f, 0f)));
+            Assert.That(new MinimalInput(new Vector2(float.NaN, 1f), false, false).Move, Is.EqualTo(Vector2.Zero));
+        }
+
+        private static MinimalGame Started(MinimalSpec spec)
+        {
+            var game = new MinimalGame(spec);
+            game.Start();
+            return game;
+        }
+
+        private static void Run(MinimalGame game, MinimalInput input, float seconds)
+        {
+            var steps = (int)Math.Round(seconds / _dt);
+            for (var i = 0; i < steps; i++)
+            {
+                game.Step(input, _dt);
+            }
+        }
+    }
+}
