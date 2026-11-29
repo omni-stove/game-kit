@@ -99,7 +99,7 @@ namespace Shooter.Server.Tests
             }));
             Assert.That(_backend.Calls[1].Stats, Is.EqualTo(new[]
             {
-                new StatIngest("deaths", 2), new StatIngest("matches-played", 1), new StatIngest("BestKills", 0),
+                new StatIngest("deaths", 2), new StatIngest("MatchesPlayed", 1), new StatIngest("BestKills", 0),
             }), "a max is sent even when it is 0, and a board without a portal name sends the stat id");
         }
 
