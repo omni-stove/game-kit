@@ -595,10 +595,10 @@ namespace Shooter.Server.Tests
 
             var noise = HeardNoise();
             Assert.That(noise.SourceId, Is.EqualTo(1));
-            Assert.That(noise.Sound.Kind, Is.EqualTo(SoundCueKind.Clatter));
+            Assert.That(noise.Sound.Kind, Is.EqualTo(SoundCueKinds.Clatter));
             Assert.That(noise.Sound.Radius, Is.EqualTo(BreachSpec.DefaultKickSoundRadius));
             Assert.That(Vector3.Distance(noise.Sound.Position, new Vector3(0f, 1.5f, 4f)), Is.LessThan(0.001f));
-            Assert.That(_log.ToString(), Does.Contain("[Breach] door=0 sounded method=Kick kind=Clatter radius=25.00"));
+            Assert.That(_log.ToString(), Does.Contain("[Breach] door=0 sounded method=Kick kind=clatter radius=25.00"));
         }
 
         [Test]
@@ -616,10 +616,10 @@ namespace Shooter.Server.Tests
             // 仕掛けたのは板の奥 (-Z) なので、爆薬は板の奥の面 (厚さ 0.1 の半分だけ手前) に貼られている
             var noise = HeardNoise();
             Assert.That(noise.SourceId, Is.EqualTo(1));
-            Assert.That(noise.Sound.Kind, Is.EqualTo(SoundCueKind.Explosion));
+            Assert.That(noise.Sound.Kind, Is.EqualTo(SoundCueKinds.Explosion));
             Assert.That(noise.Sound.Radius, Is.EqualTo(BreachSpec.DefaultChargeSoundRadius));
             Assert.That(Vector3.Distance(noise.Sound.Position, new Vector3(0f, 1.5f, 3.95f)), Is.LessThan(0.001f));
-            Assert.That(_log.ToString(), Does.Contain("[Breach] door=0 sounded method=Charge kind=Explosion radius=60.00"));
+            Assert.That(_log.ToString(), Does.Contain("[Breach] door=0 sounded method=Charge kind=explosion radius=60.00"));
         }
 
         [Test]

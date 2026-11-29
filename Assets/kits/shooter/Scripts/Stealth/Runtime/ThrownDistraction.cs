@@ -114,7 +114,7 @@ namespace Shooter.Runtime
             HasLanded = true;
             LandedAt = point;
             _lingerRemaining = _spec.LingerSeconds;
-            Reacted = StealthNoise.Emit(_thrower, new SoundStimulus(SoundCueKind.Clatter, point.ToNumerics(), _spec.NoiseRadius, true));
+            Reacted = StealthNoise.Emit(_thrower, new SoundStimulus(SoundCueKinds.Clatter, point.ToNumerics(), _spec.NoiseRadius, true));
             Debug.Log(FormatLandedLog(point, _spec.NoiseRadius, Reacted), this);
             PlayLandingSound(point);
             Landed?.Invoke(this);
@@ -212,7 +212,7 @@ namespace Shooter.Runtime
             }
 
             AudioSource.PlayClipAtPoint(_landingSound, point);
-            SubtitleFeed.Raise(SoundCueKind.Clatter.Id(), point, _spec.NoiseRadius);
+            SubtitleFeed.Raise(SoundCueKinds.Clatter, point, _spec.NoiseRadius);
         }
 
         private static void DestroySafely(UnityEngine.Object target)

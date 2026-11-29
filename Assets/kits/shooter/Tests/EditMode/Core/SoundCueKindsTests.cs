@@ -8,33 +8,48 @@ namespace Shooter.Core.Tests
     // Unity の EditMode テストと dotnet/Shooter.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class SoundCueKindsTests
     {
-        [TestCase(SoundCueKind.Gunshot, "gunshot")]
-        [TestCase(SoundCueKind.Footstep, "footstep")]
-        [TestCase(SoundCueKind.Explosion, "explosion")]
-        [TestCase(SoundCueKind.Reload, "reload")]
-        [TestCase(SoundCueKind.Clatter, "clatter")]
-        public void EachKindHasItsOwnId(SoundCueKind kind, string expected)
+        [TestCase(SoundCueKinds.Gunshot, "gunshot")]
+        [TestCase(SoundCueKinds.Footstep, "footstep")]
+        [TestCase(SoundCueKinds.Explosion, "explosion")]
+        [TestCase(SoundCueKinds.Reload, "reload")]
+        [TestCase(SoundCueKinds.Clatter, "clatter")]
+        public void EachKindIsTheIdTheSubtitleFileUses(string kind, string expected)
         {
-            Assert.That(kind.Id(), Is.EqualTo(expected));
+            Assert.That(kind, Is.EqualTo(expected));
+            Assert.That(SoundCueKinds.IsKnown(kind), Is.True);
         }
 
         [Test]
         public void EveryKindHasADistinctIdThatCoreAccepts()
         {
             var seen = new HashSet<string>(StringComparer.Ordinal);
-            foreach (SoundCueKind kind in Enum.GetValues<SoundCueKind>())
+            foreach (var kind in SoundCueKinds.Names)
             {
-                var id = kind.Id();
-                Assert.That(seen.Add(id), Is.True, kind + " shares its id");
-                Assert.That(SoundCue.Unlocated(id).KindId, Is.EqualTo(id), kind + " id is a valid core id");
+                Assert.That(seen.Add(kind), Is.True, kind + " is listed twice");
+                Assert.That(SoundCue.Unlocated(kind).KindId, Is.EqualTo(kind), kind + " is a valid core id");
             }
+
+            Assert.That(SoundCueKinds.Names, Has.Count.EqualTo(5));
         }
 
         [Test]
-        public void AnUndefinedKindIsRejected()
+        public void AKindTheGameAddedPassesButAnEmptyOneIsRejected()
         {
-            var e = Assert.Throws<ArgumentOutOfRangeException>(() => ((SoundCueKind)99).Id());
-            Assert.That(e.ParamName, Is.EqualTo("kind"));
+            Assert.That(SoundCueKinds.Require("door-creak", "kind"), Is.EqualTo("door-creak"));
+            Assert.That(SoundCueKinds.IsKnown("door-creak"), Is.False);
+            Assert.That(SoundCueKinds.IsKnown("Gunshot"), Is.False, "keys are matched exactly");
+            Assert.That(SoundCueKinds.IsKnown(null), Is.False);
+
+            Assert.That(Assert.Throws<ArgumentException>(() => SoundCueKinds.Require(null, "kind")).ParamName, Is.EqualTo("kind"));
+            Assert.That(Assert.Throws<ArgumentException>(() => SoundCueKinds.Require("  ", "kind")).ParamName, Is.EqualTo("kind"));
+        }
+
+        [Test]
+        public void IsComparesTheKeysExactly()
+        {
+            Assert.That(SoundCueKinds.Is("gunshot", SoundCueKinds.Gunshot), Is.True);
+            Assert.That(SoundCueKinds.Is("GUNSHOT", SoundCueKinds.Gunshot), Is.False);
+            Assert.That(SoundCueKinds.Is(null, SoundCueKinds.Gunshot), Is.False);
         }
     }
 }

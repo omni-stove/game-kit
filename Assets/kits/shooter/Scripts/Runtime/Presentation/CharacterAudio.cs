@@ -263,7 +263,7 @@ namespace Shooter.Runtime
             // 自分の足音は歩くたびに鳴り続け、周りの合図を読む邪魔になるだけなので字幕にしない。
             if (!IsLocalCharacter)
             {
-                SubtitleFeed.Raise(SoundCueKind.Footstep.Id(), transform.position, Mathf.Max(_maxDistance, _minDistance + 0.01f));
+                SubtitleFeed.Raise(SoundCueKinds.Footstep, transform.position, Mathf.Max(_maxDistance, _minDistance + 0.01f));
             }
 
             return clip;

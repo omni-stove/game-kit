@@ -7,24 +7,24 @@ namespace Shooter.Core.Tests
 {
     public sealed class SubtitleLinesTests
     {
-        [TestCase(SoundCueKind.Gunshot, SoundCueDirection.Front, 5f, "[銃声 正面]")]
-        [TestCase(SoundCueKind.Gunshot, SoundCueDirection.BackLeft, 5f, "[銃声 左後ろ]")]
-        [TestCase(SoundCueKind.Footstep, SoundCueDirection.Right, 50f, "[足音 右 遠く]")]
-        [TestCase(SoundCueKind.Explosion, SoundCueDirection.None, 3f, "[爆発]")]
-        [TestCase(SoundCueKind.Reload, SoundCueDirection.None, float.NaN, "[リロード]")]
-        [TestCase(SoundCueKind.Reload, SoundCueDirection.FrontLeft, 10f, "[リロード 左前]")]
-        [TestCase(SoundCueKind.Clatter, SoundCueDirection.Back, 8f, "[物音 後ろ]")]
-        public void FormatsKindDirectionAndDistance(SoundCueKind kind, SoundCueDirection direction, float distance, string expected)
+        [TestCase(SoundCueKinds.Gunshot, SoundCueDirection.Front, 5f, "[銃声 正面]")]
+        [TestCase(SoundCueKinds.Gunshot, SoundCueDirection.BackLeft, 5f, "[銃声 左後ろ]")]
+        [TestCase(SoundCueKinds.Footstep, SoundCueDirection.Right, 50f, "[足音 右 遠く]")]
+        [TestCase(SoundCueKinds.Explosion, SoundCueDirection.None, 3f, "[爆発]")]
+        [TestCase(SoundCueKinds.Reload, SoundCueDirection.None, float.NaN, "[リロード]")]
+        [TestCase(SoundCueKinds.Reload, SoundCueDirection.FrontLeft, 10f, "[リロード 左前]")]
+        [TestCase(SoundCueKinds.Clatter, SoundCueDirection.Back, 8f, "[物音 後ろ]")]
+        public void FormatsKindDirectionAndDistance(string kind, SoundCueDirection direction, float distance, string expected)
         {
-            Assert.That(SubtitleText.Format(new SoundCue(kind.Id(), direction, distance)), Is.EqualTo(expected));
+            Assert.That(SubtitleText.Format(new SoundCue(kind, direction, distance)), Is.EqualTo(expected));
         }
 
         [Test]
         public void TheBundledDataGivesEveryShooterKindASubtitle()
         {
-            foreach (SoundCueKind kind in Enum.GetValues(typeof(SoundCueKind)))
+            foreach (var kind in SoundCueKinds.Names)
             {
-                Assert.That(SubtitleText.Spec.FindKind(kind.Id()), Is.Not.Null, kind.ToString());
+                Assert.That(SubtitleText.Spec.FindKind(kind), Is.Not.Null, kind);
             }
 
             Assert.That(SubtitleText.Spec.FarDistance, Is.EqualTo(40f));
@@ -33,10 +33,11 @@ namespace Shooter.Core.Tests
         [Test]
         public void TheFarDistanceComesFromTheData()
         {
-            var spec = new SoundCueSubtitleSpec(new[] { new SoundCueSubtitleKind(SoundCueKinds.GunshotId, "subtitle.kind.Gunshot") }, farDistance: 10f);
+            var spec = new SoundCueSubtitleSpec(new[] { new SoundCueSubtitleKind(SoundCueKinds.Gunshot, "subtitle.kind.Gunshot") }, farDistance: 10f);
 
-            Assert.That(SubtitleText.Format(new SoundCue(SoundCueKinds.GunshotId, SoundCueDirection.None, 12f), spec), Is.EqualTo("[銃声 遠く]"));
-            Assert.That(SubtitleText.Format(new SoundCue(SoundCueKinds.GunshotId, SoundCueDirection.None, 12f)), Is.EqualTo("[銃声]"), "the bundled 40 m is not far yet");
+            Assert.That(SubtitleText.Format(new SoundCue(SoundCueKinds.Gunshot, SoundCueDirection.None, 12f), spec), Is.EqualTo("[銃声 遠く]"));
+            Assert.That(SubtitleText.Format(new SoundCue(SoundCueKinds.Gunshot, SoundCueDirection.None, 12f)), Is.EqualTo("[銃声]"), "the bundled 40 m is not far yet");
+            Assert.That(SubtitleText.Format(new SoundCue(SoundCueKinds.Gunshot, SoundCueDirection.None, 40f)), Is.EqualTo("[銃声 遠く]"), "the bundled 40 m itself is far");
         }
 
         [Test]
@@ -67,7 +68,7 @@ namespace Shooter.Core.Tests
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => SubtitleText.KindText("glass"));
             Assert.Throws<ArgumentOutOfRangeException>(() => SubtitleText.DirectionText((SoundCueDirection)9));
-            Assert.Throws<ArgumentNullException>(() => SubtitleText.TryFormat(Cue(SoundCueKind.Gunshot, SoundCueDirection.Front), null, out _));
+            Assert.Throws<ArgumentNullException>(() => SubtitleText.TryFormat(Cue(SoundCueKinds.Gunshot, SoundCueDirection.Front), null, out _));
         }
 
         [Test]
@@ -75,7 +76,7 @@ namespace Shooter.Core.Tests
         {
             var lines = new SubtitleLines();
 
-            Assert.That(lines.Show(Cue(SoundCueKind.Gunshot, SoundCueDirection.Front), 10f), Is.True);
+            Assert.That(lines.Show(Cue(SoundCueKinds.Gunshot, SoundCueDirection.Front), 10f), Is.True);
 
             Assert.That(lines.Lines, Has.Count.EqualTo(1));
             Assert.That(lines.Lines[0].Text, Is.EqualTo("[銃声 正面]"));
@@ -89,9 +90,9 @@ namespace Shooter.Core.Tests
         public void TheSameKindIsMergedIntoOneLineAndExtended()
         {
             var lines = new SubtitleLines();
-            lines.Show(Cue(SoundCueKind.Gunshot, SoundCueDirection.Front), 0f);
+            lines.Show(Cue(SoundCueKinds.Gunshot, SoundCueDirection.Front), 0f);
 
-            Assert.That(lines.Show(Cue(SoundCueKind.Gunshot, SoundCueDirection.Front), 2f), Is.False, "same text");
+            Assert.That(lines.Show(Cue(SoundCueKinds.Gunshot, SoundCueDirection.Front), 2f), Is.False, "same text");
             lines.Expire(4f);
 
             Assert.That(lines.Lines, Has.Count.EqualTo(1));
@@ -102,9 +103,9 @@ namespace Shooter.Core.Tests
         public void TheSameKindFromAnotherDirectionRewritesTheLine()
         {
             var lines = new SubtitleLines();
-            lines.Show(Cue(SoundCueKind.Gunshot, SoundCueDirection.Front), 0f);
+            lines.Show(Cue(SoundCueKinds.Gunshot, SoundCueDirection.Front), 0f);
 
-            Assert.That(lines.Show(Cue(SoundCueKind.Gunshot, SoundCueDirection.Back), 1f), Is.True);
+            Assert.That(lines.Show(Cue(SoundCueKinds.Gunshot, SoundCueDirection.Back), 1f), Is.True);
 
             Assert.That(lines.Lines, Has.Count.EqualTo(1));
             Assert.That(lines.Lines[0].Text, Is.EqualTo("[銃声 後ろ]"));
@@ -114,9 +115,9 @@ namespace Shooter.Core.Tests
         public void DifferentKindsKeepTheOrderTheyFirstAppeared()
         {
             var lines = new SubtitleLines();
-            lines.Show(Cue(SoundCueKind.Footstep, SoundCueDirection.Left), 0f);
-            lines.Show(Cue(SoundCueKind.Gunshot, SoundCueDirection.Front), 0.5f);
-            lines.Show(Cue(SoundCueKind.Footstep, SoundCueDirection.Right), 1f);
+            lines.Show(Cue(SoundCueKinds.Footstep, SoundCueDirection.Left), 0f);
+            lines.Show(Cue(SoundCueKinds.Gunshot, SoundCueDirection.Front), 0.5f);
+            lines.Show(Cue(SoundCueKinds.Footstep, SoundCueDirection.Right), 1f);
 
             Assert.That(lines.Lines, Has.Count.EqualTo(2));
             Assert.That(lines.Lines[0].Text, Is.EqualTo("[足音 右]"));
@@ -125,7 +126,7 @@ namespace Shooter.Core.Tests
             lines.Expire(3.5f);
 
             Assert.That(lines.Lines, Has.Count.EqualTo(1));
-            Assert.That(lines.Lines[0].KindId, Is.EqualTo(SoundCueKinds.FootstepId));
+            Assert.That(lines.Lines[0].KindId, Is.EqualTo(SoundCueKinds.Footstep));
         }
 
         [Test]
@@ -133,7 +134,7 @@ namespace Shooter.Core.Tests
         {
             var lines = new SubtitleLines();
             Assert.That(lines.Clear(), Is.False);
-            lines.Show(Cue(SoundCueKind.Explosion, SoundCueDirection.None), 0f);
+            lines.Show(Cue(SoundCueKinds.Explosion, SoundCueDirection.None), 0f);
 
             Assert.That(lines.Clear(), Is.True);
             Assert.That(lines.Lines, Is.Empty);
@@ -148,9 +149,9 @@ namespace Shooter.Core.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => _ = new SubtitleLines(seconds));
         }
 
-        private static SoundCue Cue(SoundCueKind kind, SoundCueDirection direction)
+        private static SoundCue Cue(string kind, SoundCueDirection direction)
         {
-            return new SoundCue(kind.Id(), direction, 5f);
+            return new SoundCue(kind, direction, 5f);
         }
     }
 }

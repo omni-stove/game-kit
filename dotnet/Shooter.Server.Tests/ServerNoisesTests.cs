@@ -25,7 +25,7 @@ namespace Shooter.Server.Tests
             Assert.That(noises.PendingCount, Is.EqualTo(0));
             Assert.That(noises.TryHear(new Vector3(3f, 0f, 0f), _everyoneHostile, out var heard), Is.True);
             Assert.That(heard.SourceId, Is.EqualTo(1));
-            Assert.That(heard.Sound.Kind, Is.EqualTo(SoundCueKind.Clatter));
+            Assert.That(heard.Sound.Kind, Is.EqualTo(SoundCueKinds.Clatter));
 
             noises.Advance();
             Assert.That(noises.Current.Count, Is.EqualTo(0));
@@ -56,11 +56,11 @@ namespace Shooter.Server.Tests
             // 聞く人は原点。蹴り (半径 25 の 10 m 先) は 0.6、爆薬 (半径 60 の 20 m 先) は 0.67 の大きさに聞こえる
             var noises = Advanced(
                 new ServerNoises.Noise(1, Clatter(new Vector3(10f, 0f, 0f), 25f)),
-                new ServerNoises.Noise(2, new SoundStimulus(SoundCueKind.Explosion, new Vector3(0f, 0f, 20f), 60f, false)));
+                new ServerNoises.Noise(2, new SoundStimulus(SoundCueKinds.Explosion, new Vector3(0f, 0f, 20f), 60f, false)));
 
             Assert.That(noises.TryHear(Vector3.Zero, _everyoneHostile, out var heard), Is.True);
             Assert.That(heard.SourceId, Is.EqualTo(2));
-            Assert.That(heard.Sound.Kind, Is.EqualTo(SoundCueKind.Explosion));
+            Assert.That(heard.Sound.Kind, Is.EqualTo(SoundCueKinds.Explosion));
         }
 
         [Test]
@@ -91,7 +91,7 @@ namespace Shooter.Server.Tests
 
         private static SoundStimulus Clatter(Vector3 at, float radius)
         {
-            return new SoundStimulus(SoundCueKind.Clatter, at, radius, false);
+            return new SoundStimulus(SoundCueKinds.Clatter, at, radius, false);
         }
 
         private static ServerNoises Advanced(params ServerNoises.Noise[] emitted)

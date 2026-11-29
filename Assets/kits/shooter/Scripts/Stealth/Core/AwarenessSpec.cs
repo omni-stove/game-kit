@@ -148,17 +148,19 @@ namespace Shooter.Core
         public float LitGainFactor { get; }
 
         // 爆発やリロードの音で上げないのは、爆発は当たれば撃たれたのと同じく交戦になり、リロードは銃声の後にしか鳴らないため。
-        public float HearingGain(SoundCueKind kind)
+        public float HearingGain(string kind)
         {
-            switch (kind)
+            if (SoundCueKinds.Is(kind, SoundCueKinds.Gunshot))
             {
-                case SoundCueKind.Gunshot:
-                    return GunshotGain;
-                case SoundCueKind.Footstep:
-                    return FootstepGain;
-                default:
-                    return 0f;
+                return GunshotGain;
             }
+
+            if (SoundCueKinds.Is(kind, SoundCueKinds.Footstep))
+            {
+                return FootstepGain;
+            }
+
+            return 0f;
         }
 
         public float PostureFactor(AwarenessPosture posture)
