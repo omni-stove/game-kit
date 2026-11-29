@@ -13,50 +13,44 @@ namespace GameKit.Core
 
         public AchievementSpec Spec { get; }
 
-        public static int CountOf(PlayerProfile profile, PlayerStat stat)
+        public static int CountOf(PlayerProfile profile, string stat)
         {
             if (profile == null)
             {
                 throw new ArgumentNullException(nameof(profile));
             }
 
-            switch (stat)
-            {
-                case PlayerStat.Kills:
-                    return profile.Kills;
-                case PlayerStat.Deaths:
-                    return profile.Deaths;
-                case PlayerStat.Assists:
-                    return profile.Assists;
-                case PlayerStat.Headshots:
-                    return profile.Headshots;
-                case PlayerStat.MeleeKills:
-                    return profile.MeleeKills;
-                case PlayerStat.MatchesPlayed:
-                    return profile.Matches;
-                case PlayerStat.MatchesWon:
-                    return profile.Wins;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(stat), stat, "stat must be a PlayerStat value");
-            }
+            return profile.CountOf(stat);
         }
 
-        // 頭と近接は 1 回のキルで両方に当たりうるので、別々に数える。キルそのものは ProgressionLedger が数える。
-        public PlayerProfile RecordKill(PlayerProfile profile, bool headshot, string weaponId)
+        // 1 回の出来事 (頭への近接のキルなど) が数える統計をまとめて 1 ずつ足す。どの出来事がどの統計に当たるかはジャンルの記録係が決める。
+        // キル・試合のようにプロフィールが項目として持つ数は ProgressionLedger が経験値と一緒に数えるので、渡すと断る。
+        public static PlayerProfile RecordStats(PlayerProfile profile, IReadOnlyList<string> stats)
         {
             if (profile == null)
             {
                 throw new ArgumentNullException(nameof(profile));
             }
 
-            var headshots = headshot ? Saturated(profile.Headshots, 1) : profile.Headshots;
-            var meleeKills = Spec.IsMelee(weaponId) ? Saturated(profile.MeleeKills, 1) : profile.MeleeKills;
-            if (headshots == profile.Headshots && meleeKills == profile.MeleeKills)
+            if (stats == null)
             {
-                return profile;
+                throw new ArgumentNullException(nameof(stats));
             }
 
-            return profile.WithStats(headshots, meleeKills, profile.PlaySeconds);
+            var next = profile;
+            var counted = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var stat in stats)
+            {
+                var id = PlayerStat.Require(stat, nameof(stats));
+
+                // 同じ Id が 2 度並んでも、1 回の出来事を 2 度数えない。
+                if (counted.Add(id))
+                {
+                    next = next.WithCount(id, Saturated(next.CountOf(id), 1));
+                }
+            }
+
+            return next;
         }
 
         public static PlayerProfile RecordPlayTime(PlayerProfile profile, double seconds)
@@ -78,7 +72,7 @@ namespace GameKit.Core
             }
 
             var total = (int)Math.Min(int.MaxValue, profile.PlaySeconds + whole);
-            return profile.WithStats(profile.Headshots, profile.MeleeKills, total);
+            return profile.WithPlaySeconds(total);
         }
 
         // 解けた順を定義の並びにそろえるのは、同時に解けたものの並びを保存のたびに変えないため。

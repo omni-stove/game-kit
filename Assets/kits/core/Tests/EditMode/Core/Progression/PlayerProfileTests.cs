@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using NUnit.Framework;
 
 namespace GameKit.Core.Tests
@@ -6,6 +7,13 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class PlayerProfileTests
     {
+        private const string _captures = "captures";
+        private const string _laps = "laps";
+
+        // 版 6 までの headshots と meleeKills を読み替える先の Id。shooter の ShooterStats と同じ
+        private const string _oldHeadshots = "headshots";
+        private const string _oldMeleeKills = "melee-kills";
+
         private static readonly string[] _firstBloodVeteran = { "first-blood", "veteran" };
         private static readonly string[] _firstBlood = { "first-blood" };
         private static readonly string[] _firstBloodQuoted = { "first-blood", "a \"quoted\" id" };
@@ -14,6 +22,18 @@ namespace GameKit.Core.Tests
         private static readonly string[] _firstBloodVictor = { "first-blood", "victor" };
         private static readonly string[] _blank = { "" };
         private static readonly string[] _aAndPaddedA = { "a", " a" };
+        private static readonly string[] _sortedStatIds = { _captures, _laps };
+
+        private static Dictionary<string, int> Stats(params (string id, int count)[] counts)
+        {
+            var stats = new Dictionary<string, int>();
+            foreach (var (id, count) in counts)
+            {
+                stats.Add(id, count);
+            }
+
+            return stats;
+        }
 
         [Test]
         public void KeepsTheValues()
@@ -27,22 +47,23 @@ namespace GameKit.Core.Tests
             Assert.That(profile.Deaths, Is.EqualTo(4));
             Assert.That(profile.Matches, Is.EqualTo(3));
             Assert.That(profile.Wins, Is.EqualTo(2));
-            Assert.That(profile.Headshots, Is.Zero);
-            Assert.That(profile.MeleeKills, Is.Zero);
+            Assert.That(profile.Stats, Is.Empty);
+            Assert.That(profile.CountOf(_captures), Is.Zero);
             Assert.That(profile.PlaySeconds, Is.Zero);
             Assert.That(profile.Achievements, Is.Empty);
             Assert.That(
                 profile.ToString(),
-                Is.EqualTo("xp=1650 kills=12 assists=7 deaths=4 matches=3 wins=2 headshots=0 meleeKills=0 playSeconds=0 achievements="));
+                Is.EqualTo("xp=1650 kills=12 assists=7 deaths=4 matches=3 wins=2 stats= playSeconds=0 achievements="));
         }
 
         [Test]
         public void KeepsTheStatsAndAchievements()
         {
-            var profile = new PlayerProfile(1650, 12, 4, 3, 2, 7, 5, 2, 3600, _paddedFirstBloodVeteran);
+            var profile = new PlayerProfile(1650, 12, 4, 3, 2, 7, Stats((_laps, 2), (_captures, 5)), 3600, _paddedFirstBloodVeteran);
 
-            Assert.That(profile.Headshots, Is.EqualTo(5));
-            Assert.That(profile.MeleeKills, Is.EqualTo(2));
+            Assert.That(profile.CountOf(_captures), Is.EqualTo(5));
+            Assert.That(profile.CountOf(_laps), Is.EqualTo(2));
+            Assert.That(profile.Stats.Keys, Is.EqualTo(_sortedStatIds), "the ids are kept in ordinal order");
             Assert.That(profile.PlaySeconds, Is.EqualTo(3600));
             Assert.That(profile.Achievements, Is.EqualTo(_firstBloodVeteran));
             Assert.That(profile.HasAchievement("veteran"), Is.True);
@@ -50,14 +71,57 @@ namespace GameKit.Core.Tests
             Assert.That(profile.HasAchievement(null), Is.False);
             Assert.That(
                 profile.ToString(),
-                Is.EqualTo("xp=1650 kills=12 assists=7 deaths=4 matches=3 wins=2 headshots=5 meleeKills=2 playSeconds=3600 achievements=first-blood,veteran"));
+                Is.EqualTo("xp=1650 kills=12 assists=7 deaths=4 matches=3 wins=2 stats=captures:5,laps:2 playSeconds=3600 achievements=first-blood,veteran"));
+        }
+
+        [Test]
+        public void CountOfReadsTheBuiltInStatsFromTheirItems()
+        {
+            var profile = new PlayerProfile(0, 12, 4, 3, 2, 7);
+
+            Assert.That(profile.CountOf(PlayerStat.Kills), Is.EqualTo(12));
+            Assert.That(profile.CountOf(PlayerStat.Deaths), Is.EqualTo(4));
+            Assert.That(profile.CountOf(PlayerStat.Assists), Is.EqualTo(7));
+            Assert.That(profile.CountOf(PlayerStat.MatchesPlayed), Is.EqualTo(3));
+            Assert.That(profile.CountOf(PlayerStat.MatchesWon), Is.EqualTo(2));
+            Assert.Throws<ArgumentException>(() => profile.CountOf(null));
+            Assert.Throws<ArgumentException>(() => profile.CountOf(" "));
+        }
+
+        [Test]
+        public void AZeroCountIsNotKept()
+        {
+            var profile = new PlayerProfile(0, 0, 0, 0, 0, 0, Stats((_captures, 0), (_laps, 1)), 0, null);
+
+            Assert.That(profile.Stats.Count, Is.EqualTo(1));
+            Assert.That(profile, Is.EqualTo(new PlayerProfile(0, 0, 0, 0, 0, 0, Stats((_laps, 1)), 0, null)));
+        }
+
+        [Test]
+        public void ABuiltInBlankNegativeOrRepeatedStatIsRejected()
+        {
+            Assert.Throws<ArgumentException>(() => new PlayerProfile(0, 0, 0, 0, 0, 0, Stats((PlayerStat.Kills, 1)), 0, null));
+            Assert.Throws<ArgumentException>(() => new PlayerProfile(0, 0, 0, 0, 0, 0, Stats((" ", 1)), 0, null));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new PlayerProfile(0, 0, 0, 0, 0, 0, Stats((_captures, -1)), 0, null));
+            Assert.Throws<ArgumentException>(() => new PlayerProfile(0, 0, 0, 0, 0, 0, Stats((_captures, 1), (" captures", 2)), 0, null));
+        }
+
+        [Test]
+        public void TheStatsAreCopied()
+        {
+            var stats = Stats((_captures, 1));
+            var profile = new PlayerProfile(0, 0, 0, 0, 0, 0, stats, 0, null);
+
+            stats[_captures] = 9;
+
+            Assert.That(profile.CountOf(_captures), Is.EqualTo(1));
         }
 
         [Test]
         public void TheAchievementListIsCopied()
         {
             var ids = new[] { "first-blood" };
-            var profile = new PlayerProfile(0, 0, 0, 0, 0, 0, 0, 0, 0, ids);
+            var profile = new PlayerProfile(0, 0, 0, 0, 0, 0, null, 0, ids);
 
             ids[0] = "victor";
 
@@ -67,12 +131,12 @@ namespace GameKit.Core.Tests
         [Test]
         public void WithAchievementAddsTheIdOnceAtTheEnd()
         {
-            var profile = new PlayerProfile(10, 1, 0, 1, 1, 0, 1, 0, 30, _firstBlood);
+            var profile = new PlayerProfile(10, 1, 0, 1, 1, 0, Stats((_captures, 1)), 30, _firstBlood);
 
             var next = profile.WithAchievement("victor");
 
             Assert.That(next.Achievements, Is.EqualTo(_firstBloodVictor));
-            Assert.That(next, Is.EqualTo(new PlayerProfile(10, 1, 0, 1, 1, 0, 1, 0, 30, _firstBloodVictor)));
+            Assert.That(next, Is.EqualTo(new PlayerProfile(10, 1, 0, 1, 1, 0, Stats((_captures, 1)), 30, _firstBloodVictor)));
             Assert.That(profile.Achievements, Is.EqualTo(_firstBlood), "the profile itself does not change");
             Assert.That(next.WithAchievement("victor"), Is.SameAs(next));
             Assert.Throws<ArgumentException>(() => profile.WithAchievement(" "));
@@ -82,23 +146,45 @@ namespace GameKit.Core.Tests
         [Test]
         public void TheWithMethodsKeepTheOtherValues()
         {
-            var profile = new PlayerProfile(1650, 12, 4, 3, 2, 7, 5, 2, 3600, _firstBlood);
+            var profile = new PlayerProfile(1650, 12, 4, 3, 2, 7, Stats((_captures, 5), (_laps, 2)), 3600, _firstBlood);
 
             Assert.That(
                 profile.WithRecord(1700, 13, 5, 4, 3, 8),
-                Is.EqualTo(new PlayerProfile(1700, 13, 5, 4, 3, 8, 5, 2, 3600, _firstBlood)));
-            Assert.That(profile.WithStats(6, 3, 3700), Is.EqualTo(new PlayerProfile(1650, 12, 4, 3, 2, 7, 6, 3, 3700, _firstBlood)));
-            Assert.Throws<ArgumentOutOfRangeException>(() => profile.WithStats(-1, 0, 0));
-            Assert.Throws<ArgumentOutOfRangeException>(() => profile.WithStats(0, -1, 0));
-            Assert.Throws<ArgumentOutOfRangeException>(() => profile.WithStats(0, 0, -1));
+                Is.EqualTo(new PlayerProfile(1700, 13, 5, 4, 3, 8, Stats((_captures, 5), (_laps, 2)), 3600, _firstBlood)));
+            Assert.That(
+                profile.WithCount(_captures, 6),
+                Is.EqualTo(new PlayerProfile(1650, 12, 4, 3, 2, 7, Stats((_captures, 6), (_laps, 2)), 3600, _firstBlood)));
+            Assert.That(
+                profile.WithCount(_laps, 0),
+                Is.EqualTo(new PlayerProfile(1650, 12, 4, 3, 2, 7, Stats((_captures, 5)), 3600, _firstBlood)));
+            Assert.That(
+                profile.WithPlaySeconds(3700),
+                Is.EqualTo(new PlayerProfile(1650, 12, 4, 3, 2, 7, Stats((_captures, 5), (_laps, 2)), 3700, _firstBlood)));
+            Assert.That(profile.WithCount(_captures, 5), Is.SameAs(profile));
+            Assert.That(profile.WithPlaySeconds(3600), Is.SameAs(profile));
+            Assert.Throws<ArgumentOutOfRangeException>(() => profile.WithCount(_captures, -1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => profile.WithPlaySeconds(-1));
+        }
+
+        [Test]
+        public void WithCountRefusesTheStatsTheLedgerCounts()
+        {
+            foreach (var stat in PlayerStat.Names)
+            {
+                var error = Assert.Throws<ArgumentException>(() => PlayerProfile.Empty.WithCount(stat, 1));
+
+                Assert.That(error.ParamName, Is.EqualTo("stat"));
+            }
+
+            Assert.Throws<ArgumentException>(() => PlayerProfile.Empty.WithCount(null, 1));
         }
 
         [Test]
         public void ABlankOrRepeatedAchievementIsRejected()
         {
-            Assert.Throws<ArgumentException>(() => new PlayerProfile(0, 0, 0, 0, 0, 0, 0, 0, 0, _blank));
-            Assert.Throws<ArgumentException>(() => new PlayerProfile(0, 0, 0, 0, 0, 0, 0, 0, 0, new string[] { null }));
-            Assert.Throws<ArgumentException>(() => new PlayerProfile(0, 0, 0, 0, 0, 0, 0, 0, 0, _aAndPaddedA));
+            Assert.Throws<ArgumentException>(() => new PlayerProfile(0, 0, 0, 0, 0, 0, null, 0, _blank));
+            Assert.Throws<ArgumentException>(() => new PlayerProfile(0, 0, 0, 0, 0, 0, null, 0, new string[] { null }));
+            Assert.Throws<ArgumentException>(() => new PlayerProfile(0, 0, 0, 0, 0, 0, null, 0, _aAndPaddedA));
         }
 
         [Test]
@@ -131,24 +217,25 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
-        public void WritesTheVersionedJsonWithoutARating()
+        public void WritesTheVersionedJsonWithTheStatsByIdAndWithoutARating()
         {
-            Assert.That(PlayerProfile.CurrentVersion, Is.EqualTo(6));
+            Assert.That(PlayerProfile.CurrentVersion, Is.EqualTo(7));
             Assert.That(
                 new PlayerProfile(1650, 12, 4, 3, 2, 7).ToJson(),
                 Is.EqualTo(
-                    "{\"version\":6,\"xp\":1650,\"kills\":12,\"assists\":7,\"deaths\":4,\"matches\":3,\"wins\":2,"
-                    + "\"headshots\":0,\"meleeKills\":0,\"playSeconds\":0,\"achievements\":[],\"cosmetics\":{}}"));
+                    "{\"version\":7,\"xp\":1650,\"kills\":12,\"assists\":7,\"deaths\":4,\"matches\":3,\"wins\":2,"
+                    + "\"stats\":{},\"playSeconds\":0,\"achievements\":[],\"cosmetics\":{}}"));
             Assert.That(
-                new PlayerProfile(1650, 12, 4, 3, 2, 7, 5, 2, 3600, _firstBloodVeteran).ToJson(),
+                new PlayerProfile(1650, 12, 4, 3, 2, 7, Stats((_laps, 2), (_captures, 5)), 3600, _firstBloodVeteran).ToJson(),
                 Is.EqualTo(
-                    "{\"version\":6,\"xp\":1650,\"kills\":12,\"assists\":7,\"deaths\":4,\"matches\":3,\"wins\":2,"
-                    + "\"headshots\":5,\"meleeKills\":2,\"playSeconds\":3600,\"achievements\":[\"first-blood\",\"veteran\"],\"cosmetics\":{}}"));
+                    "{\"version\":7,\"xp\":1650,\"kills\":12,\"assists\":7,\"deaths\":4,\"matches\":3,\"wins\":2,"
+                    + "\"stats\":{\"captures\":5,\"laps\":2},\"playSeconds\":3600,\"achievements\":[\"first-blood\",\"veteran\"],\"cosmetics\":{}}"),
+                "the stats are written in ordinal order of their ids");
             Assert.That(
                 PlayerProfile.Empty.WithCosmetic(CosmeticKind.Camo, "camo-tiger").WithCosmetic(CosmeticKind.Skin, "skin-desert").ToJson(),
                 Is.EqualTo(
-                    "{\"version\":6,\"xp\":0,\"kills\":0,\"assists\":0,\"deaths\":0,\"matches\":0,\"wins\":0,"
-                    + "\"headshots\":0,\"meleeKills\":0,\"playSeconds\":0,\"achievements\":[],"
+                    "{\"version\":7,\"xp\":0,\"kills\":0,\"assists\":0,\"deaths\":0,\"matches\":0,\"wins\":0,"
+                    + "\"stats\":{},\"playSeconds\":0,\"achievements\":[],"
                     + "\"cosmetics\":{\"Skin\":\"skin-desert\",\"Camo\":\"camo-tiger\"}}"),
                 "the kinds are written in the order of CosmeticKind");
         }
@@ -156,7 +243,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void WithCosmeticEquipsOnePerKindAndAnEmptyIdTakesItOff()
         {
-            var profile = new PlayerProfile(1650, 12, 4, 3, 2, 7, 5, 2, 3600, _firstBlood);
+            var profile = new PlayerProfile(1650, 12, 4, 3, 2, 7, Stats((_captures, 5)), 3600, _firstBlood);
 
             var skinned = profile.WithCosmetic(CosmeticKind.Skin, " skin-desert ");
 
@@ -179,10 +266,43 @@ namespace GameKit.Core.Tests
             var profile = PlayerProfile.Empty.WithCosmetic(CosmeticKind.Camo, "camo-tiger");
 
             Assert.That(profile.WithRecord(10, 1, 0, 1, 1, 0).EquippedCosmetic(CosmeticKind.Camo), Is.EqualTo("camo-tiger"));
-            Assert.That(profile.WithStats(1, 0, 5).EquippedCosmetic(CosmeticKind.Camo), Is.EqualTo("camo-tiger"));
+            Assert.That(profile.WithCount(_captures, 1).EquippedCosmetic(CosmeticKind.Camo), Is.EqualTo("camo-tiger"));
+            Assert.That(profile.WithPlaySeconds(5).EquippedCosmetic(CosmeticKind.Camo), Is.EqualTo("camo-tiger"));
             Assert.That(profile.WithAchievement("first-blood").EquippedCosmetic(CosmeticKind.Camo), Is.EqualTo("camo-tiger"));
             Assert.That(profile.Cosmetics.Count, Is.EqualTo(1));
             Assert.That(profile.Cosmetics[CosmeticKind.Camo], Is.EqualTo("camo-tiger"));
+        }
+
+        [Test]
+        public void AVersion6ProfileMovesItsHeadshotsAndMeleeKillsToTheStatsById()
+        {
+            var read = PlayerProfile.FromJson(
+                "{\"version\":6,\"xp\":900,\"kills\":3,\"assists\":4,\"deaths\":2,\"matches\":2,\"wins\":1,"
+                + "\"headshots\":2,\"meleeKills\":1,\"playSeconds\":754,\"achievements\":[\"first-blood\"],\"cosmetics\":{\"Camo\":\"camo-tiger\"}}");
+
+            Assert.That(read.CountOf(_oldHeadshots), Is.EqualTo(2));
+            Assert.That(read.CountOf(_oldMeleeKills), Is.EqualTo(1));
+            Assert.That(read.Kills, Is.EqualTo(3));
+            Assert.That(read.PlaySeconds, Is.EqualTo(754));
+            Assert.That(read.Version, Is.EqualTo(PlayerProfile.CurrentVersion));
+            Assert.That(
+                read.ToJson(),
+                Is.EqualTo(
+                    "{\"version\":7,\"xp\":900,\"kills\":3,\"assists\":4,\"deaths\":2,\"matches\":2,\"wins\":1,"
+                    + "\"stats\":{\"headshots\":2,\"melee-kills\":1},\"playSeconds\":754,\"achievements\":[\"first-blood\"],\"cosmetics\":{\"Camo\":\"camo-tiger\"}}"),
+                "the next save writes the counts by id in the current version");
+            Assert.That(PlayerProfile.FromJson(read.ToJson()), Is.EqualTo(read));
+        }
+
+        [Test]
+        public void AVersion6ProfileWithNoHeadshotsOrMeleeKillsHasNoStats()
+        {
+            var read = PlayerProfile.FromJson(
+                "{\"version\":6,\"xp\":0,\"kills\":0,\"assists\":0,\"deaths\":0,\"matches\":0,\"wins\":0,"
+                + "\"headshots\":0,\"meleeKills\":0,\"playSeconds\":0,\"achievements\":[],\"cosmetics\":{}}");
+
+            Assert.That(read.Stats, Is.Empty);
+            Assert.That(read, Is.EqualTo(PlayerProfile.Empty));
         }
 
         [Test]
@@ -193,7 +313,7 @@ namespace GameKit.Core.Tests
                 + "\"headshots\":2,\"meleeKills\":1,\"playSeconds\":95,\"achievements\":[\"first-blood\"]}");
 
             Assert.That(read.Cosmetics, Is.Empty);
-            Assert.That(read.Version, Is.EqualTo(6));
+            Assert.That(read.Version, Is.EqualTo(7));
             Assert.That(read.ToJson(), Does.EndWith("\"achievements\":[\"first-blood\"],\"cosmetics\":{}}"), "the next save writes the current version");
         }
 
@@ -218,8 +338,8 @@ namespace GameKit.Core.Tests
             Assert.That(
                 read.ToJson(),
                 Is.EqualTo(
-                    "{\"version\":6,\"xp\":900,\"kills\":3,\"assists\":4,\"deaths\":2,\"matches\":2,\"wins\":1,"
-                    + "\"headshots\":2,\"meleeKills\":1,\"playSeconds\":754,\"achievements\":[\"first-blood\"],\"cosmetics\":{\"Camo\":\"camo-tiger\"}}"));
+                    "{\"version\":7,\"xp\":900,\"kills\":3,\"assists\":4,\"deaths\":2,\"matches\":2,\"wins\":1,"
+                    + "\"stats\":{\"headshots\":2,\"melee-kills\":1},\"playSeconds\":754,\"achievements\":[\"first-blood\"],\"cosmetics\":{\"Camo\":\"camo-tiger\"}}"));
         }
 
         [Test]
@@ -230,7 +350,7 @@ namespace GameKit.Core.Tests
 
             Assert.That(read, Is.EqualTo(new PlayerProfile(10, 1, 0, 1, 1, 0)));
             Assert.That(read.GetHashCode(), Is.EqualTo(new PlayerProfile(10, 1, 0, 1, 1, 0).GetHashCode()));
-            Assert.That(read.ToString(), Is.EqualTo("xp=10 kills=1 assists=0 deaths=0 matches=1 wins=1 headshots=0 meleeKills=0 playSeconds=0 achievements="));
+            Assert.That(read.ToString(), Is.EqualTo("xp=10 kills=1 assists=0 deaths=0 matches=1 wins=1 stats= playSeconds=0 achievements="));
         }
 
         [Test]
@@ -242,6 +362,68 @@ namespace GameKit.Core.Tests
                     + "\"headshots\":0,\"meleeKills\":0,\"playSeconds\":0,\"achievements\":[],\"cosmetics\":{}}"));
 
             Assert.That(error.Message, Is.EqualTo("invalid profile data: unknown key 'rating'"));
+        }
+
+        [Test]
+        public void Version6HasNoStatsById()
+        {
+            var error = Assert.Throws<FormatException>(
+                () => PlayerProfile.FromJson(
+                    "{\"version\":6,\"xp\":0,\"kills\":0,\"assists\":0,\"deaths\":0,\"matches\":0,\"wins\":0,"
+                    + "\"headshots\":0,\"meleeKills\":0,\"stats\":{},\"playSeconds\":0,\"achievements\":[],\"cosmetics\":{}}"));
+
+            Assert.That(error.Message, Is.EqualTo("invalid profile data: unknown key 'stats'"));
+        }
+
+        [Test]
+        public void Version7HasNoHeadshotsOrMeleeKillsItems()
+        {
+            var error = Assert.Throws<FormatException>(
+                () => PlayerProfile.FromJson(
+                    "{\"version\":7,\"xp\":0,\"kills\":0,\"assists\":0,\"deaths\":0,\"matches\":0,\"wins\":0,"
+                    + "\"headshots\":0,\"stats\":{},\"playSeconds\":0,\"achievements\":[],\"cosmetics\":{}}"));
+
+            Assert.That(error.Message, Is.EqualTo("invalid profile data: unknown key 'headshots'"));
+        }
+
+        [Test]
+        public void TheStatsAreRequiredFromVersion7()
+        {
+            var error = Assert.Throws<FormatException>(
+                () => PlayerProfile.FromJson(
+                    "{\"version\":7,\"xp\":0,\"kills\":0,\"assists\":0,\"deaths\":0,\"matches\":0,\"wins\":0,"
+                    + "\"playSeconds\":0,\"achievements\":[],\"cosmetics\":{}}"));
+
+            Assert.That(error.Message, Is.EqualTo("invalid profile data: missing 'stats'"));
+        }
+
+        [TestCase("[]", "invalid profile data: 'stats' must be an object")]
+        [TestCase("{\"laps\":\"1\"}", "invalid profile data: 'stats.laps' must be a 32-bit integer")]
+        [TestCase("{\"laps\":1.5}", "invalid profile data: 'stats.laps' must be a 32-bit integer")]
+        [TestCase("{\"laps\":9999999999}", "invalid profile data: 'stats.laps' must be a 32-bit integer")]
+        public void BrokenStatsAreAFormatError(string stats, string message)
+        {
+            var json = "{\"version\":7,\"xp\":0,\"kills\":0,\"assists\":0,\"deaths\":0,\"matches\":0,\"wins\":0,"
+                + "\"stats\":" + stats + ",\"playSeconds\":0,\"achievements\":[],\"cosmetics\":{}}";
+
+            var error = Assert.Throws<FormatException>(() => PlayerProfile.FromJson(json));
+
+            Assert.That(error.Message, Is.EqualTo(message));
+        }
+
+        [TestCase("{\"laps\":-1}")]
+        [TestCase("{\"kills\":1}")]
+        [TestCase("{\"\":1}")]
+        [TestCase("{\"laps\":1,\" laps\":2}")]
+        public void StatsThatCannotBeBuiltAreAFormatError(string stats)
+        {
+            var json = "{\"version\":7,\"xp\":0,\"kills\":0,\"assists\":0,\"deaths\":0,\"matches\":0,\"wins\":0,"
+                + "\"stats\":" + stats + ",\"playSeconds\":0,\"achievements\":[],\"cosmetics\":{}}";
+
+            var error = Assert.Throws<FormatException>(() => PlayerProfile.FromJson(json));
+
+            Assert.That(error.Message, Does.StartWith("invalid profile data: "));
+            Assert.That(error.InnerException, Is.InstanceOf<ArgumentException>());
         }
 
         [Test]
@@ -302,8 +484,8 @@ namespace GameKit.Core.Tests
             Assert.That(
                 read.ToJson(),
                 Is.EqualTo(
-                    "{\"version\":6,\"xp\":1650,\"kills\":12,\"assists\":0,\"deaths\":4,\"matches\":3,\"wins\":2,"
-                    + "\"headshots\":0,\"meleeKills\":0,\"playSeconds\":0,\"achievements\":[],\"cosmetics\":{}}"),
+                    "{\"version\":7,\"xp\":1650,\"kills\":12,\"assists\":0,\"deaths\":4,\"matches\":3,\"wins\":2,"
+                    + "\"stats\":{},\"playSeconds\":0,\"achievements\":[],\"cosmetics\":{}}"),
                 "the next save writes the current version");
         }
 
@@ -313,14 +495,14 @@ namespace GameKit.Core.Tests
             var read = PlayerProfile.FromJson(
                 "{\"version\":3,\"xp\":1650,\"kills\":12,\"assists\":7,\"deaths\":4,\"matches\":3,\"wins\":2,\"rating\":1234}");
 
-            Assert.That(read, Is.EqualTo(new PlayerProfile(1650, 12, 4, 3, 2, 7, 0, 0, 0, null)));
-            Assert.That(read.Version, Is.EqualTo(6));
+            Assert.That(read, Is.EqualTo(new PlayerProfile(1650, 12, 4, 3, 2, 7, null, 0, null)));
+            Assert.That(read.Version, Is.EqualTo(7));
             Assert.That(read.Achievements, Is.Empty);
             Assert.That(
                 read.ToJson(),
                 Is.EqualTo(
-                    "{\"version\":6,\"xp\":1650,\"kills\":12,\"assists\":7,\"deaths\":4,\"matches\":3,\"wins\":2,"
-                    + "\"headshots\":0,\"meleeKills\":0,\"playSeconds\":0,\"achievements\":[],\"cosmetics\":{}}"),
+                    "{\"version\":7,\"xp\":1650,\"kills\":12,\"assists\":7,\"deaths\":4,\"matches\":3,\"wins\":2,"
+                    + "\"stats\":{},\"playSeconds\":0,\"achievements\":[],\"cosmetics\":{}}"),
                 "the next save writes the current version without the rating");
         }
 
@@ -331,7 +513,7 @@ namespace GameKit.Core.Tests
                 "{\"version\":4,\"xp\":0,\"kills\":3,\"assists\":0,\"deaths\":0,\"matches\":1,\"wins\":0,\"rating\":1000,"
                 + "\"headshots\":2,\"meleeKills\":1,\"playSeconds\":95,\"achievements\":[\"first-blood\"]}");
 
-            Assert.That(read, Is.EqualTo(new PlayerProfile(0, 3, 0, 1, 0, 0, 2, 1, 95, _firstBlood)));
+            Assert.That(read, Is.EqualTo(new PlayerProfile(0, 3, 0, 1, 0, 0, Stats((_oldHeadshots, 2), (_oldMeleeKills, 1)), 95, _firstBlood)));
         }
 
         [Test]
@@ -342,12 +524,12 @@ namespace GameKit.Core.Tests
             var read = PlayerProfile.FromJson(version2);
 
             Assert.That(read, Is.EqualTo(new PlayerProfile(1650, 12, 4, 3, 2, 7)));
-            Assert.That(read.Version, Is.EqualTo(6));
+            Assert.That(read.Version, Is.EqualTo(7));
             Assert.That(
                 read.ToJson(),
                 Is.EqualTo(
-                    "{\"version\":6,\"xp\":1650,\"kills\":12,\"assists\":7,\"deaths\":4,\"matches\":3,\"wins\":2,"
-                    + "\"headshots\":0,\"meleeKills\":0,\"playSeconds\":0,\"achievements\":[],\"cosmetics\":{}}"),
+                    "{\"version\":7,\"xp\":1650,\"kills\":12,\"assists\":7,\"deaths\":4,\"matches\":3,\"wins\":2,"
+                    + "\"stats\":{},\"playSeconds\":0,\"achievements\":[],\"cosmetics\":{}}"),
                 "the next save writes the current version");
         }
 
@@ -368,8 +550,8 @@ namespace GameKit.Core.Tests
                 PlayerProfile.Empty,
                 new PlayerProfile(1650, 12, 4, 3, 2, 7),
                 new PlayerProfile(int.MaxValue, int.MaxValue, int.MaxValue, int.MaxValue, int.MaxValue, int.MaxValue),
-                new PlayerProfile(1650, 12, 4, 3, 2, 7, 5, 2, 3600, _firstBloodQuoted),
-                new PlayerProfile(0, 0, 0, 0, 0, 0, int.MaxValue, int.MaxValue, int.MaxValue, null),
+                new PlayerProfile(1650, 12, 4, 3, 2, 7, Stats((_captures, 5), (_laps, 2)), 3600, _firstBloodQuoted),
+                new PlayerProfile(0, 0, 0, 0, 0, 0, Stats((_captures, int.MaxValue), ("a \"quoted\" stat", int.MaxValue)), int.MaxValue, null),
                 PlayerProfile.Empty.WithCosmetic(CosmeticKind.Skin, "a \"quoted\" skin").WithCosmetic(CosmeticKind.Camo, "camo-tiger"),
             };
 
@@ -399,6 +581,12 @@ namespace GameKit.Core.Tests
                 "{ \"rating\": 7, \"assists\": 6, \"wins\": 1, \"matches\": 2, \"deaths\": 3, \"kills\": 4, \"xp\": 5, \"version\": 3 }\n");
 
             Assert.That(rated, Is.EqualTo(new PlayerProfile(5, 4, 3, 2, 1, 6)));
+
+            var counted = PlayerProfile.FromJson(
+                "{ \"stats\": { \"laps\": 2, \"captures\": 1 }, \"cosmetics\": {}, \"achievements\": [], \"playSeconds\": 0,"
+                + " \"assists\": 6, \"wins\": 1, \"matches\": 2, \"deaths\": 3, \"kills\": 4, \"xp\": 5, \"version\": 7 }\n");
+
+            Assert.That(counted, Is.EqualTo(new PlayerProfile(5, 4, 3, 2, 1, 6, Stats((_captures, 1), (_laps, 2)), 0, null)));
         }
 
         [TestCase("")]
@@ -440,6 +628,9 @@ namespace GameKit.Core.Tests
         [TestCase("{\"version\":4,\"xp\":0,\"kills\":0,\"assists\":0,\"deaths\":0,\"matches\":0,\"wins\":0,\"rating\":1000,\"headshots\":0,\"meleeKills\":0,\"playSeconds\":0,\"achievements\":[],\"level\":3}")]
         [TestCase("{\"version\":5,\"xp\":0,\"kills\":0,\"assists\":0,\"deaths\":0,\"matches\":0,\"wins\":0,\"rating\":-1,\"headshots\":0,\"meleeKills\":0,\"playSeconds\":0,\"achievements\":[],\"cosmetics\":{}}")]
         [TestCase("{\"version\":6,\"xp\":0,\"kills\":0,\"assists\":0,\"deaths\":0,\"matches\":0,\"wins\":0,\"headshots\":0,\"meleeKills\":0,\"playSeconds\":0,\"achievements\":[]}")]
+        [TestCase("{\"version\":6,\"xp\":0,\"kills\":0,\"assists\":0,\"deaths\":0,\"matches\":0,\"wins\":0,\"headshots\":0,\"playSeconds\":0,\"achievements\":[],\"cosmetics\":{}}")]
+        [TestCase("{\"version\":6,\"xp\":0,\"kills\":0,\"assists\":0,\"deaths\":0,\"matches\":0,\"wins\":0,\"headshots\":0,\"meleeKills\":-1,\"playSeconds\":0,\"achievements\":[],\"cosmetics\":{}}")]
+        [TestCase("{\"version\":7,\"xp\":0,\"kills\":0,\"assists\":0,\"deaths\":0,\"matches\":0,\"wins\":0,\"stats\":{},\"playSeconds\":0,\"achievements\":[]}")]
         public void BrokenJsonIsAFormatError(string json)
         {
             Assert.Throws<FormatException>(() => PlayerProfile.FromJson(json));
@@ -482,7 +673,7 @@ namespace GameKit.Core.Tests
         }
 
         [TestCase("0")]
-        [TestCase("7")]
+        [TestCase("8")]
         [TestCase("-1")]
         public void AnUnknownVersionIsAFormatError(string version)
         {
@@ -490,15 +681,15 @@ namespace GameKit.Core.Tests
 
             var error = Assert.Throws<FormatException>(() => PlayerProfile.FromJson(json));
 
-            Assert.That(error.Message, Is.EqualTo("unsupported profile data version " + version + " (expected 1 to 6)"));
+            Assert.That(error.Message, Is.EqualTo("unsupported profile data version " + version + " (expected 1 to 7)"));
         }
 
         [Test]
         public void TheVersionIsCheckedBeforeTheOtherKeys()
         {
-            var error = Assert.Throws<FormatException>(() => PlayerProfile.FromJson("{\"version\":7,\"rank\":\"gold\"}"));
+            var error = Assert.Throws<FormatException>(() => PlayerProfile.FromJson("{\"version\":8,\"rank\":\"gold\"}"));
 
-            Assert.That(error.Message, Does.StartWith("unsupported profile data version 7"));
+            Assert.That(error.Message, Does.StartWith("unsupported profile data version 8"));
         }
 
         [Test]
@@ -551,9 +742,17 @@ namespace GameKit.Core.Tests
             Assert.That(profile.Equals(new PlayerProfile(10, 2, 1, 2, 1)), Is.False);
             Assert.That(profile.Equals(new PlayerProfile(10, 2, 1, 1, 0)), Is.False);
             Assert.That(profile.Equals(new PlayerProfile(10, 2, 1, 1, 1, 1)), Is.False);
-            Assert.That(profile.Equals(profile.WithStats(1, 0, 0)), Is.False);
-            Assert.That(profile.Equals(profile.WithStats(0, 1, 0)), Is.False);
-            Assert.That(profile.Equals(profile.WithStats(0, 0, 1)), Is.False);
+            Assert.That(profile.Equals(profile.WithCount(_captures, 1)), Is.False);
+            Assert.That(profile.WithCount(_captures, 1).Equals(profile.WithCount(_laps, 1)), Is.False, "the same count on another id is another record");
+            Assert.That(profile.WithCount(_captures, 1).Equals(profile.WithCount(_captures, 2)), Is.False);
+            Assert.That(
+                profile.WithCount(_captures, 1).WithCount(_laps, 2).Equals(profile.WithCount(_laps, 2).WithCount(_captures, 1)),
+                Is.True,
+                "the order of counting is not part of the record");
+            Assert.That(
+                profile.WithCount(_captures, 1).WithCount(_laps, 2).GetHashCode(),
+                Is.EqualTo(profile.WithCount(_laps, 2).WithCount(_captures, 1).GetHashCode()));
+            Assert.That(profile.Equals(profile.WithPlaySeconds(1)), Is.False);
             Assert.That(profile.Equals(profile.WithAchievement("first-blood")), Is.False);
             Assert.That(profile.Equals(profile.WithCosmetic(CosmeticKind.Skin, "skin-desert")), Is.False);
             Assert.That(
@@ -569,7 +768,7 @@ namespace GameKit.Core.Tests
                 "the order of unlocking is part of the record");
             Assert.That(
                 profile.WithAchievement("a").GetHashCode(),
-                Is.EqualTo(new PlayerProfile(10, 2, 1, 1, 1, 0, 0, 0, 0, _a).GetHashCode()));
+                Is.EqualTo(new PlayerProfile(10, 2, 1, 1, 1, 0, null, 0, _a).GetHashCode()));
             Assert.That(profile.Equals(null), Is.False);
         }
     }

@@ -8,7 +8,7 @@ namespace GameKit.Core
     public static class ProgressionJson
     {
         public const string KillXpItem = "killXp";
-        public const string HeadshotXpItem = "headshotXp";
+        public const string KillTagsItem = "killTags";
         public const string AssistXpItem = "assistXp";
         public const string MatchXpItem = "matchXp";
         public const string WinXpItem = "winXp";
@@ -18,12 +18,15 @@ namespace GameKit.Core
         public const string IdItem = "id";
         public const string LevelItem = "level";
 
+        public const string TagItem = "tag";
+        public const string XpItem = "xp";
+
         private const string _kind = "progression JSON";
 
         public static IReadOnlyList<string> ItemNames { get; } = new[]
         {
             KillXpItem,
-            HeadshotXpItem,
+            KillTagsItem,
             AssistXpItem,
             MatchXpItem,
             WinXpItem,
@@ -33,6 +36,8 @@ namespace GameKit.Core
 
         public static IReadOnlyList<string> UnlockItemNames { get; } = new[] { IdItem, LevelItem };
 
+        public static IReadOnlyList<string> KillTagItemNames { get; } = new[] { TagItem, XpItem };
+
         public static ProgressionSpec Parse(string text, string sourceName)
         {
             var source = ServerDataJson.SourceOf(sourceName, _kind);
@@ -40,7 +45,7 @@ namespace GameKit.Core
             {
                 var fields = new ServerDataJson.Fields(source, _kind, ServerDataJson.ParseDocument(text, source, _kind), string.Empty, ItemNames);
                 var killXp = fields.ReadInt(KillXpItem, ProgressionSpec.DefaultKillXp);
-                var headshotXp = fields.ReadInt(HeadshotXpItem, ProgressionSpec.DefaultHeadshotXp);
+                var killTags = SpecJsonReader.ReadList(fields, KillTagsItem, KillTagItemNames, ReadKillTag);
                 var assistXp = fields.ReadInt(AssistXpItem, ProgressionSpec.DefaultAssistXp);
                 var matchXp = fields.ReadInt(MatchXpItem, ProgressionSpec.DefaultMatchXp);
                 var winXp = fields.ReadInt(WinXpItem, ProgressionSpec.DefaultWinXp);
@@ -54,7 +59,7 @@ namespace GameKit.Core
 
                 try
                 {
-                    return new ProgressionSpec(killXp, headshotXp, assistXp, matchXp, winXp, levels, unlocks);
+                    return new ProgressionSpec(killXp, assistXp, matchXp, winXp, levels, unlocks, killTags);
                 }
                 catch (ArgumentException e)
                 {
@@ -97,6 +102,13 @@ namespace GameKit.Core
             {
                 throw fields.Rejected(Known(UnlockItemNames, e.ParamName) ? fields.ItemPath(e.ParamName) : fields.Path, e.Message, e);
             }
+        }
+
+        private static ProgressionKillTag ReadKillTag(ServerDataJson.Fields fields)
+        {
+            var tag = SpecJsonReader.RequireText(fields, TagItem);
+            var xp = fields.ToInt(fields.ItemPath(XpItem), fields.Require(XpItem));
+            return new ProgressionKillTag(tag, xp);
         }
 
         private static bool Known(IReadOnlyList<string> names, string name)

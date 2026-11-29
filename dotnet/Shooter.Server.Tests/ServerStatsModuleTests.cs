@@ -19,6 +19,9 @@ namespace Shooter.Server.Tests
 
         private static readonly string[] _carolOnly = { "carol" };
         private static readonly string[] _winsOnly = { "wins" };
+        private static readonly string[] _headshotsOnly = { ShooterStats.Headshots };
+        private const string _axeId = "axe";
+        private static readonly string[] _axeIsMelee = { _axeId };
 
         private StringWriter _log;
         private RecordingTransport _transport;
@@ -96,8 +99,29 @@ namespace Shooter.Server.Tests
             }));
             Assert.That(_backend.Calls[1].Stats, Is.EqualTo(new[]
             {
-                new StatIngest("Deaths", 2), new StatIngest("MatchesPlayed", 1), new StatIngest("BestKills", 0),
-            }), "a max is sent even when it is 0");
+                new StatIngest("deaths", 2), new StatIngest("matches-played", 1), new StatIngest("BestKills", 0),
+            }), "a max is sent even when it is 0, and a board without a portal name sends the stat id");
+        }
+
+        [Test]
+        public void SendsTheShooterStatsCountedFromTheKills()
+        {
+            var spec = new LeaderboardSpec(new[]
+            {
+                new LeaderboardDefinition("headshots", "leaderboard.headshots", ShooterStats.Headshots, LeaderboardAggregation.Sum, "Headshots"),
+                new LeaderboardDefinition("melee", "leaderboard.melee", ShooterStats.MeleeKills, LeaderboardAggregation.Sum, "MeleeKills"),
+            });
+            Start(spec, killStats: new KillStatSpec(_axeIsMelee));
+            Join(1, _alice);
+            Join(2, _bob);
+
+            Assert.That(_rules.ApplyDamage(1, 2, 100, new KillShot(1, 2, TestRules.RifleId, HitZone.Head)), Is.EqualTo(DamageOutcome.Killed));
+            Advance(1.1f);
+            Assert.That(_rules.ApplyDamage(1, 2, 100, new KillShot(1, 2, _axeId, HitZone.Body)), Is.EqualTo(DamageOutcome.Killed));
+            SendAll();
+
+            Assert.That(_backend.Calls.Select(c => c.UserId), Is.EqualTo(new[] { _alice }));
+            Assert.That(_backend.Calls[0].Stats, Is.EqualTo(new[] { new StatIngest("Headshots", 1), new StatIngest("MeleeKills", 1) }));
         }
 
         [Test]
@@ -155,26 +179,29 @@ namespace Shooter.Server.Tests
 
             Assert.That(_match.State, Is.EqualTo(GameModeState.Ended));
             Assert.That(_backend.Calls.Select(c => c.UserId), Is.EqualTo(new[] { _alice, _bob }));
-            Assert.That(_backend.Calls[0].Stats, Is.EqualTo(new[] { new StatIngest("Kills", 1) }));
-            Assert.That(_backend.Calls[1].Stats, Is.EqualTo(new[] { new StatIngest("MatchesPlayed", 1) }));
+            Assert.That(_backend.Calls[0].Stats, Is.EqualTo(new[] { new StatIngest("kills", 1) }));
+            Assert.That(_backend.Calls[1].Stats, Is.EqualTo(new[] { new StatIngest("matches-played", 1) }));
         }
 
         [Test]
         public void CountsTeamKillsAndSuicidesOnlyAsDeaths()
         {
             var stats = new ServerMatchStats();
-            stats.RecordKill(_alice, _bob, _carolOnly, headshot: true, friendly: false, self: false);
-            stats.RecordKill(_alice, _bob, _carolOnly, headshot: false, friendly: true, self: false);
-            stats.RecordKill(_alice, _alice, null, headshot: false, friendly: false, self: true);
-            stats.RecordKill(null, _bob, null, headshot: false, friendly: false, self: false);
+            stats.RecordKill(_alice, _bob, _carolOnly, _headshotsOnly, friendly: false, self: false);
+            stats.RecordKill(_alice, _bob, _carolOnly, _headshotsOnly, friendly: true, self: false);
+            stats.RecordKill(_alice, _alice, null, _headshotsOnly, friendly: false, self: true);
+            stats.RecordKill(null, _bob, null, null, friendly: false, self: false);
 
             Assert.That(stats.Get(_alice, PlayerStat.Kills), Is.EqualTo(1));
-            Assert.That(stats.Get(_alice, PlayerStat.Headshots), Is.EqualTo(1));
+            Assert.That(stats.Get(_alice, ShooterStats.Headshots), Is.EqualTo(1), "only the counted kill adds its stats");
+            Assert.That(stats.Get(_alice, ShooterStats.MeleeKills), Is.Zero);
+            Assert.That(stats.Get(_alice, null), Is.Zero);
             Assert.That(stats.Get(_alice, PlayerStat.Deaths), Is.EqualTo(1));
             Assert.That(stats.Get(_bob, PlayerStat.Deaths), Is.EqualTo(3));
             Assert.That(stats.Get("carol", PlayerStat.Assists), Is.EqualTo(1));
             Assert.That(stats.Get(_alice.ToUpperInvariant(), PlayerStat.Kills), Is.EqualTo(1), "EOS ids are hexadecimal in either case");
             Assert.That(stats.Users, Is.EqualTo(new[] { _bob, _alice, "carol" }));
+            Assert.Throws<ArgumentException>(() => stats.Add(_alice, " "));
         }
 
         [Test]
@@ -243,13 +270,14 @@ namespace Shooter.Server.Tests
             var directory = Path.Combine(root.Path, ServerMapData.DataDirectoryName, ServerRulesData.TuningDirectoryName);
             Directory.CreateDirectory(directory);
             var path = Path.Combine(directory, ServerStatsModule.TuningFileName);
-            File.WriteAllText(path, "{ \"boards\": [ { \"id\": \"best\", \"stat\": \"Kills\", \"aggregation\": \"Max\", \"statName\": \"BestKills\" } ] }");
+            File.WriteAllText(path, "{ \"boards\": [ { \"id\": \"best\", \"stat\": \"kills\", \"aggregation\": \"Max\", \"statName\": \"BestKills\" } ] }");
 
             Assert.That(ServerStatsModule.TryLoadSpec(root.Path, out spec, out error), Is.True);
+            Assert.That(spec.Boards.Single().Stat, Is.EqualTo(PlayerStat.Kills));
             Assert.That(spec.Boards.Single().StatName, Is.EqualTo("BestKills"));
             Assert.That(spec.Boards.Single().Aggregation, Is.EqualTo(LeaderboardAggregation.Max));
 
-            File.WriteAllText(path, "{ \"boards\": [ { \"id\": \"best\", \"stat\": \"Nope\" } ] }");
+            File.WriteAllText(path, "{ \"boards\": [ { \"id\": \"best\", \"stat\": \" \" } ] }");
 
             Assert.That(ServerStatsModule.TryLoadSpec(root.Path, out spec, out error), Is.False);
             Assert.That(spec, Is.Null);
@@ -262,7 +290,7 @@ namespace Shooter.Server.Tests
             return GameRules.Default.WithActions(actions).WithSpawnProtectionSeconds(0f).WithIdleKickSeconds(0f).WithRegenPerSecond(0f);
         }
 
-        private void Start(LeaderboardSpec spec, NetMatchSettings settings = null)
+        private void Start(LeaderboardSpec spec, NetMatchSettings settings = null, KillStatSpec killStats = null)
         {
             settings ??= new NetMatchSettings(scoreLimit: 2, respawnSeconds: 1f);
             _match = new ServerMatch(settings.RestartDelaySeconds, _log, new ServerEventWriter(false, _log, _log), () => _time);
@@ -277,7 +305,8 @@ namespace Shooter.Server.Tests
                 TestRules.Data(Plain(), settings));
             _rules = new MatchRulesModule();
             _rules.Start(context);
-            _module = new ServerStatsModule(_rules, _ => _backend, spec, () => _now, milliseconds => _now += milliseconds / 1000f);
+            _module = new ServerStatsModule(
+                _rules, _ => _backend, spec, killStats ?? KillStatSpec.Default, () => _now, milliseconds => _now += milliseconds / 1000f);
             _module.Start(context);
         }
 

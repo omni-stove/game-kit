@@ -1,7 +1,7 @@
 {
   "boards": [
-    { "id": "kills", "nameKey": "leaderboard.kills", "stat": "Kills", "aggregation": "Sum", "statName": "Kills" },
-    { "id": "wins", "nameKey": "leaderboard.wins", "stat": "MatchesWon", "aggregation": "Sum", "statName": "MatchesWon" }
+    { "id": "kills", "nameKey": "leaderboard.kills", "stat": "kills", "aggregation": "Sum", "statName": "Kills" },
+    { "id": "wins", "nameKey": "leaderboard.wins", "stat": "matches-won", "aggregation": "Sum", "statName": "MatchesWon" }
   ],
   "pageSize": 50,
   "refreshSeconds": 60

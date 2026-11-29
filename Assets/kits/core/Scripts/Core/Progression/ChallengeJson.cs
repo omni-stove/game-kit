@@ -79,7 +79,7 @@ namespace GameKit.Core
             var nameKey = entry.ReadString(NameKeyItem, null);
             var descriptionKey = entry.ReadString(DescriptionKeyItem, null);
             var cadence = entry.ToEnum<ChallengeCadence>(entry.ItemPath(CadenceItem), entry.Require(CadenceItem));
-            var stat = entry.ToEnum<PlayerStat>(entry.ItemPath(StatItem), entry.Require(StatItem));
+            var stat = SpecJsonReader.RequireText(entry, StatItem);
             var target = entry.ToInt(entry.ItemPath(TargetItem), entry.Require(TargetItem));
             var rewardXp = entry.ReadInt(RewardXpItem, ChallengeDefinition.DefaultRewardXp);
             var seasonId = entry.ReadString(SeasonIdItem, null);

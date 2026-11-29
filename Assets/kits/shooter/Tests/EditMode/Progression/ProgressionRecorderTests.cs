@@ -10,10 +10,20 @@ using Object = UnityEngine.Object;
 
 namespace Shooter.Tests.EditMode
 {
-    // 期待値は ProgressionSpec.Default の調整値 (キル 100・頭 +50・アシスト 50・試合 250・勝ち +500、レベル 2 は 500 から) から出す。
+    // 期待値は _spec (ProgressionSpec.Default の調整値に Resources/Tuning/progression.json と同じ頭のタグ +50 を足したもの。
+    // キル 100・頭 +50・アシスト 50・試合 250・勝ち +500、レベル 2 は 500 から) から出す。
     public sealed class ProgressionRecorderTests
     {
         private const string WeaponId = "rifle";
+
+        private static readonly ProgressionSpec _spec = new ProgressionSpec(
+            ProgressionSpec.DefaultKillXp,
+            ProgressionSpec.DefaultAssistXp,
+            ProgressionSpec.DefaultMatchXp,
+            ProgressionSpec.DefaultWinXp,
+            ProgressionSpec.Default.Levels,
+            ProgressionSpec.Default.Unlocks,
+            new[] { new ProgressionKillTag(KillTags.Headshot, 50) });
 
         private readonly List<Object> _created = new List<Object>();
         private MemorySaveStorage _storage;
@@ -27,7 +37,7 @@ namespace Shooter.Tests.EditMode
         {
             CombatEvents.ClearSubscribers();
             _storage = new MemorySaveStorage();
-            _recorder = new ProgressionRecorder(_storage, ProgressionSpec.Default, new OfflineParticipants());
+            _recorder = new ProgressionRecorder(_storage, _spec, new OfflineParticipants());
             _player = Character("Player", local: true);
             _enemy = Character("Enemy", local: false);
             _otherEnemy = Character("OtherEnemy", local: false);
@@ -190,8 +200,8 @@ namespace Shooter.Tests.EditMode
             Assert.That(
                 _storage.Text(ProfileStore.Slot),
                 Is.EqualTo(
-                    "{\"version\":6,\"xp\":780,\"kills\":4,\"assists\":1,\"deaths\":1,\"matches\":2,\"wins\":0,"
-                    + "\"headshots\":0,\"meleeKills\":0,\"playSeconds\":0,\"achievements\":[],\"cosmetics\":{}}"));
+                    "{\"version\":7,\"xp\":780,\"kills\":4,\"assists\":1,\"deaths\":1,\"matches\":2,\"wins\":0,"
+                    + "\"stats\":{},\"playSeconds\":0,\"achievements\":[],\"cosmetics\":{}}"));
         }
 
         [Test]
@@ -227,8 +237,8 @@ namespace Shooter.Tests.EditMode
             Assert.That(
                 _storage.Text(ProfileStore.Slot),
                 Is.EqualTo(
-                    "{\"version\":6,\"xp\":650,\"kills\":4,\"assists\":0,\"deaths\":1,\"matches\":2,\"wins\":0,"
-                    + "\"headshots\":0,\"meleeKills\":0,\"playSeconds\":0,\"achievements\":[],\"cosmetics\":{}}"));
+                    "{\"version\":7,\"xp\":650,\"kills\":4,\"assists\":0,\"deaths\":1,\"matches\":2,\"wins\":0,"
+                    + "\"stats\":{},\"playSeconds\":0,\"achievements\":[],\"cosmetics\":{}}"));
         }
 
         [Test]
@@ -337,7 +347,7 @@ namespace Shooter.Tests.EditMode
             var roster = new ParticipantTable();
             roster.Set(new Participant(localId, "P" + localId, Team.Alpha, true));
             roster.Set(new Participant(remoteId, "P" + remoteId, Team.Bravo, false));
-            var recorder = new ProgressionRecorder(_storage, ProgressionSpec.Default);
+            var recorder = new ProgressionRecorder(_storage, _spec);
             try
             {
                 recorder.Install();
@@ -480,7 +490,61 @@ namespace Shooter.Tests.EditMode
             Assert.That(ProgressionRecorder.ResourcePath, Is.EqualTo("Tuning/progression"));
             Assert.That(spec, Is.Not.SameAs(ProgressionSpec.Default));
             Assert.That(spec.KillXp, Is.EqualTo(100));
+            Assert.That(spec.XpOfKillTag(KillTags.Headshot), Is.EqualTo(50), "the shooter adds its headshot xp through the kill tags");
             Assert.That(spec.Unlocks.Count, Is.EqualTo(6));
+        }
+
+        [Test]
+        public void AHeadshotKillAddsTheXpOfTheHeadshotTag()
+        {
+            _recorder.Install();
+
+            LogAssert.Expect(LogType.Log, "[Progression] kill tags=headshot xp=+150 total=150 level=1 levelUp=false");
+            Kill(_player, _enemy, headshot: true);
+            LogAssert.Expect(LogType.Log, "[Progression] kill tags= xp=+100 total=250 level=1 levelUp=false");
+            Kill(_player, _otherEnemy, headshot: false);
+
+            Assert.That(_recorder.Profile, Is.EqualTo(new PlayerProfile(250, 2, 0, 0, 0)));
+        }
+
+        [Test]
+        public void WithoutAHeadshotTagInTheSpecAHeadshotKillAddsOnlyTheKillXp()
+        {
+            var recorder = new ProgressionRecorder(_storage, ProgressionSpec.Default, new OfflineParticipants());
+            try
+            {
+                recorder.Install();
+                Kill(_player, _enemy, headshot: true);
+
+                Assert.That(recorder.Profile, Is.EqualTo(new PlayerProfile(100, 1, 0, 0, 0)));
+            }
+            finally
+            {
+                recorder.Uninstall();
+            }
+        }
+
+        [Test]
+        public void AVersion6SaveKeepsItsHeadshotsAndMeleeKillsUnderTheShooterStats()
+        {
+            _storage.Write(
+                ProfileStore.Slot,
+                "{\"version\":6,\"xp\":900,\"kills\":9,\"assists\":0,\"deaths\":1,\"matches\":2,\"wins\":1,"
+                + "\"headshots\":4,\"meleeKills\":2,\"playSeconds\":600,\"achievements\":[\"first-blood\"],\"cosmetics\":{}}");
+
+            _recorder.Install();
+
+            Assert.That(_storage.Has(ProfileStore.RejectedSlot), Is.False);
+            Assert.That(_recorder.Profile.CountOf(ShooterStats.Headshots), Is.EqualTo(4));
+            Assert.That(_recorder.Profile.CountOf(ShooterStats.MeleeKills), Is.EqualTo(2));
+
+            CombatEvents.RaiseMatchFinished(new MatchResult(MatchOutcome.Lost, 0, 0, 0));
+
+            Assert.That(
+                _storage.Text(ProfileStore.Slot),
+                Is.EqualTo(
+                    "{\"version\":7,\"xp\":1150,\"kills\":9,\"assists\":0,\"deaths\":1,\"matches\":3,\"wins\":1,"
+                    + "\"stats\":{\"headshots\":4,\"melee-kills\":2},\"playSeconds\":600,\"achievements\":[\"first-blood\"],\"cosmetics\":{}}"));
         }
 
         [Test]
@@ -505,12 +569,12 @@ namespace Shooter.Tests.EditMode
             _recorder.MatchRecording += result =>
             {
                 recorded = result;
-                _recorder.Change(profile => profile.WithStats(0, 0, 90));
+                _recorder.Change(profile => profile.WithPlaySeconds(90));
             };
 
             CombatEvents.RaiseMatchFinished(new MatchResult(MatchOutcome.Lost, 0, 0, 0));
 
-            var expected = new PlayerProfile(250, 0, 0, 1, 0).WithStats(0, 0, 90);
+            var expected = new PlayerProfile(250, 0, 0, 1, 0).WithPlaySeconds(90);
             Assert.That(recorded, Is.EqualTo(new MatchResult(MatchOutcome.Lost, 0, 0, 0)));
             Assert.That(_recorder.Profile, Is.EqualTo(expected));
             Assert.That(new ProfileStore(_storage).Load(), Is.EqualTo(expected));
@@ -520,19 +584,20 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void TheLedgerKeepsTheAchievementsAndStats()
         {
-            new ProfileStore(_storage).Save(new PlayerProfile(0, 0, 0, 0, 0, 0, 3, 1, 60, new[] { "first-blood" }));
+            var stats = new Dictionary<string, int> { { ShooterStats.Headshots, 3 }, { ShooterStats.MeleeKills, 1 } };
+            new ProfileStore(_storage).Save(new PlayerProfile(0, 0, 0, 0, 0, 0, stats, 60, new[] { "first-blood" }));
             _recorder.Install();
 
             Kill(_player, _enemy, headshot: true);
             CombatEvents.RaiseMatchFinished(new MatchResult(MatchOutcome.Won, 1, 0, 10, rated: true, opponentRating: 1000));
 
-            Assert.That(_recorder.Profile, Is.EqualTo(new PlayerProfile(900, 1, 0, 1, 1, 0, 3, 1, 60, new[] { "first-blood" })));
+            Assert.That(_recorder.Profile, Is.EqualTo(new PlayerProfile(900, 1, 0, 1, 1, 0, stats, 60, new[] { "first-blood" })));
         }
 
         [Test]
         public void TheProfileCannotBeChangedBeforeInstall()
         {
-            Assert.Throws<InvalidOperationException>(() => _recorder.Change(profile => profile.WithStats(1, 0, 0)));
+            Assert.Throws<InvalidOperationException>(() => _recorder.Change(profile => profile.WithPlaySeconds(1)));
             Assert.Throws<ArgumentNullException>(() => _recorder.Change(null));
             Assert.That(_recorder.Profile, Is.EqualTo(PlayerProfile.Empty));
         }

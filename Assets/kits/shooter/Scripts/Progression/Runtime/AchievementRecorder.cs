@@ -23,14 +23,20 @@ namespace Shooter.Runtime
         private IReadOnlyList<AchievementProgress> _published;
 
         public AchievementRecorder(ProgressionRecorder progression)
-            : this(progression, LoadSpec(), () => Time.realtimeSinceStartupAsDouble)
+            : this(progression, LoadSpec(), KitTuning.KillStats, () => Time.realtimeSinceStartupAsDouble)
         {
         }
 
         public AchievementRecorder(ProgressionRecorder progression, AchievementSpec spec, Func<double> clock)
+            : this(progression, spec, KillStatSpec.Default, clock)
+        {
+        }
+
+        public AchievementRecorder(ProgressionRecorder progression, AchievementSpec spec, KillStatSpec killStats, Func<double> clock)
         {
             _progression = progression ?? throw new ArgumentNullException(nameof(progression));
             Tracker = new AchievementTracker(spec ?? throw new ArgumentNullException(nameof(spec)));
+            KillStats = killStats ?? throw new ArgumentNullException(nameof(killStats));
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         }
 
@@ -39,6 +45,8 @@ namespace Shooter.Runtime
         public ProgressionRecorder Progression => _progression;
 
         public AchievementTracker Tracker { get; }
+
+        public KillStatSpec KillStats { get; }
 
         public bool IsInstalled { get; private set; }
 
@@ -62,6 +70,7 @@ namespace Shooter.Runtime
             }
 
             Debug.Log(AchievementLog.Configured(Tracker.Spec));
+            Debug.Log(KillStatLog.Configured(KillStats));
             CombatEvents.Killed += OnKilled;
             CombatEvents.ShotFired += OnShotFired;
             CombatEvents.DamageTaken += OnDamageTaken;
@@ -117,7 +126,11 @@ namespace Shooter.Runtime
                 return;
             }
 
-            _progression.Change(profile => Tracker.RecordKill(profile, entry.Headshot, entry.WeaponId));
+            var stats = KillStats.StatsOf(entry);
+            if (stats.Count > 0)
+            {
+                _progression.Change(profile => AchievementTracker.RecordStats(profile, stats));
+            }
         }
 
         private void OnShotFired(ShotFiredInfo shot)

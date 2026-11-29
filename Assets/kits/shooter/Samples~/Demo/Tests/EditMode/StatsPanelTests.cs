@@ -1,15 +1,25 @@
 using System;
+using System.Collections.Generic;
 using GameKit.Core;
+using Shooter.Core;
 using Shooter.Runtime;
 using NUnit.Framework;
 using UnityEngine.UIElements;
 
 namespace Shooter.Tests.EditMode
 {
-    // 期待値は Resources/Localization/ja/stats.json の文と、AchievementSpec.Default
-    // (first-blood キル 1・marksman 頭 50・veteran 試合 25・victor 勝ち 10) から出す。
+    // 期待値は Resources/Localization/ja/stats.json の文と、_achievements (Resources/Tuning/achievements.json と同じ
+    // first-blood キル 1・marksman 頭 50・veteran 試合 25・victor 勝ち 10) から出す。
     public sealed class StatsPanelTests
     {
+        private static readonly AchievementSpec _achievements = new AchievementSpec(new[]
+        {
+            new AchievementDefinition("first-blood", "achievement.first-blood", "achievement.first-blood.description", PlayerStat.Kills, 1),
+            new AchievementDefinition("marksman", "achievement.marksman", "achievement.marksman.description", ShooterStats.Headshots, 50),
+            new AchievementDefinition("veteran", "achievement.veteran", "achievement.veteran.description", PlayerStat.MatchesPlayed, 25),
+            new AchievementDefinition("victor", "achievement.victor", "achievement.victor.description", PlayerStat.MatchesWon, 10),
+        });
+
         private VisualElement _container;
         private StatsPanel _panel;
         private int _cancelled;
@@ -31,7 +41,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void ShowsTheRecordAndThePlayTime()
         {
-            Open(new PlayerProfile(0, 12, 4, 8, 3, 5, 4, 2, 7384, null));
+            Open(new PlayerProfile(0, 12, 4, 8, 3, 5, Stats(4, 2), 7384, null));
 
             Assert.That(_panel.TitleText, Is.EqualTo("統計"));
             Assert.That(_panel.StatLines, Is.EqualTo(new[]
@@ -55,13 +65,29 @@ namespace Shooter.Tests.EditMode
             Open(PlayerProfile.Empty);
 
             Assert.That(_panel.StatLines[2], Is.EqualTo("勝率 0%"));
+            Assert.That(_panel.StatLines[5], Is.EqualTo("ヘッドショット 0"));
+            Assert.That(_panel.StatLines[6], Is.EqualTo("近接で倒した数 0"));
             Assert.That(_panel.StatLines[7], Is.EqualTo("遊んだ時間 0 時間 0 分"));
+        }
+
+        [Test]
+        public void AProfileSavedBeforeTheStatsByIdShowsTheSameHeadshotsAndMeleeKills()
+        {
+            var old = PlayerProfile.FromJson(
+                "{\"version\":6,\"xp\":0,\"kills\":12,\"assists\":5,\"deaths\":4,\"matches\":8,\"wins\":3,"
+                + "\"headshots\":4,\"meleeKills\":2,\"playSeconds\":7384,\"achievements\":[],\"cosmetics\":{}}");
+
+            Open(old);
+
+            Assert.That(_panel.StatLines[5], Is.EqualTo("ヘッドショット 4"));
+            Assert.That(_panel.StatLines[6], Is.EqualTo("近接で倒した数 2"));
+            Assert.That(_panel.AchievementLines[1], Is.EqualTo("名射手: 4/50"), "the marksman reads the same headshots by id");
         }
 
         [Test]
         public void ListsEachAchievementWithItsProgressOrAsDone()
         {
-            Open(new PlayerProfile(0, 3, 0, 30, 2, 0, 7, 0, 0, new[] { "first-blood", "veteran" }));
+            Open(new PlayerProfile(0, 3, 0, 30, 2, 0, Stats(7, 0), 0, new[] { "first-blood", "veteran" }));
 
             Assert.That(_panel.AchievementsTitleText, Is.EqualTo("実績 2/4"));
             Assert.That(_panel.AchievementLines, Is.EqualTo(new[]
@@ -128,7 +154,7 @@ namespace Shooter.Tests.EditMode
         {
             Open(PlayerProfile.Empty);
 
-            _panel.Show(new PlayerProfile(0, 1, 0, 2, 1, 0, 0, 0, 59, new[] { "first-blood" }));
+            _panel.Show(new PlayerProfile(0, 1, 0, 2, 1, 0, null, 59, new[] { "first-blood" }));
 
             Assert.That(_panel.StatLines[0], Is.EqualTo("試合数 2"));
             Assert.That(_panel.StatLines[2], Is.EqualTo("勝率 50%"));
@@ -176,6 +202,8 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void TheFormatsRejectNegativeValues()
         {
+            Assert.Throws<ArgumentNullException>(() => StatsFormat.Headshots((PlayerProfile)null));
+            Assert.Throws<ArgumentNullException>(() => StatsFormat.MeleeKills((PlayerProfile)null));
             Assert.Throws<ArgumentOutOfRangeException>(() => StatsFormat.PlayTime(-1));
             Assert.Throws<ArgumentOutOfRangeException>(() => StatsFormat.WinRate(-1, 0));
             Assert.Throws<ArgumentOutOfRangeException>(() => StatsFormat.WinRate(0, -1));
@@ -185,8 +213,13 @@ namespace Shooter.Tests.EditMode
         private void Open(PlayerProfile profile, AchievementSpec spec = null)
         {
             _panel?.Dispose();
-            _panel = new StatsPanel(_container, profile, spec ?? AchievementSpec.Default);
+            _panel = new StatsPanel(_container, profile, spec ?? _achievements);
             _panel.Cancelled += () => _cancelled++;
+        }
+
+        private static Dictionary<string, int> Stats(int headshots, int meleeKills)
+        {
+            return new Dictionary<string, int> { { ShooterStats.Headshots, headshots }, { ShooterStats.MeleeKills, meleeKills } };
         }
     }
 }

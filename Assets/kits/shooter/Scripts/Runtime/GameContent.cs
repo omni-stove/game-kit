@@ -91,6 +91,9 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("実績の一覧の JSON。空なら Resources/Tuning/achievements")]
         private TextAsset _achievementsTuning;
 
+        [SerializeField, Tooltip("キルが数える統計 (近接武器の Id) の JSON。空なら Resources/Tuning/kill-stats")]
+        private TextAsset _killStatsTuning;
+
         [SerializeField, Tooltip("リーダーボードの一覧の JSON。空なら Resources/Tuning/leaderboards")]
         private TextAsset _leaderboardsTuning;
 
@@ -459,6 +462,12 @@ namespace Shooter.Runtime
         {
             get => _achievementsTuning;
             set => _achievementsTuning = value;
+        }
+
+        public TextAsset KillStatsTuning
+        {
+            get => _killStatsTuning;
+            set => _killStatsTuning = value;
         }
 
         public TextAsset LeaderboardsTuning

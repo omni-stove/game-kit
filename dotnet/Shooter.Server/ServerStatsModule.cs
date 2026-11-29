@@ -18,6 +18,7 @@ namespace Shooter.Server
         private readonly MatchRulesModule _rules;
         private readonly Func<TextWriter, IStatsIngestBackend> _createBackend;
         private readonly LeaderboardSpec _spec;
+        private readonly KillStatSpec _killStats;
         private readonly Func<float> _clock;
         private readonly Action<int> _sleep;
         private readonly ServerMatchStats _stats = new ServerMatchStats();
@@ -33,10 +34,22 @@ namespace Shooter.Server
 
         public ServerStatsModule(
             MatchRulesModule rules, Func<TextWriter, IStatsIngestBackend> createBackend, LeaderboardSpec spec, Func<float> clock, Action<int> sleep)
+            : this(rules, createBackend, spec, KillStatSpec.Default, clock, sleep)
+        {
+        }
+
+        public ServerStatsModule(
+            MatchRulesModule rules,
+            Func<TextWriter, IStatsIngestBackend> createBackend,
+            LeaderboardSpec spec,
+            KillStatSpec killStats,
+            Func<float> clock,
+            Action<int> sleep)
         {
             _rules = rules ?? throw new ArgumentNullException(nameof(rules));
             _createBackend = createBackend ?? throw new ArgumentNullException(nameof(createBackend));
             _spec = spec ?? throw new ArgumentNullException(nameof(spec));
+            _killStats = killStats ?? throw new ArgumentNullException(nameof(killStats));
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
             _sleep = sleep ?? throw new ArgumentNullException(nameof(sleep));
         }
@@ -170,8 +183,9 @@ namespace Shooter.Server
                 _assisters.Add(UserOf(assister));
             }
 
+            // 頭・近接の内訳は、クライアントの AchievementRecorder と同じ KillStatSpec で決める。
             _stats.RecordKill(
-                UserOf(entry.KillerId), UserOf(entry.VictimId), _assisters, entry.Headshot, entry.Friendly, entry.IsSuicide);
+                UserOf(entry.KillerId), UserOf(entry.VictimId), _assisters, _killStats.StatsOf(entry), entry.Friendly, entry.IsSuicide);
         }
 
         // 終わったときにいる人だけを試合に出た・勝ったと数える。途中で抜けた人もそれまでのキルなどは送る

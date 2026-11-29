@@ -15,6 +15,7 @@ namespace GameKit.Core.Tests
             typeof(PlayerProfile),
             typeof(ProgressionAward),
             typeof(ProgressionJson),
+            typeof(ProgressionKillTag),
             typeof(ProgressionLedger),
             typeof(ProgressionLog),
             typeof(ProgressionSpec),

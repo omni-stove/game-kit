@@ -24,9 +24,9 @@ namespace GameKit.Core.Tests
                 "{\"dailyCount\": 2, \"weeklyCount\": 1, \"seed\": -42, \"weekStart\": \"Sunday\","
                 + " \"challenges\": ["
                 + "{\"id\": \"brawl\", \"nameKey\": \"c.brawl\", \"descriptionKey\": \"c.brawl.text\", \"cadence\": \"Daily\","
-                + " \"stat\": \"MeleeKills\", \"target\": 4, \"rewardXp\": 300},"
-                + "{\"id\": \"grind\", \"cadence\": \"Weekly\", \"stat\": \"MatchesPlayed\", \"target\": 20},"
-                + "{\"id\": \"s1-wins\", \"cadence\": \"Season\", \"stat\": \"MatchesWon\", \"target\": 50, \"rewardXp\": 5000, \"seasonId\": \"s1\"}],"
+                + " \"stat\": \"melee-kills\", \"target\": 4, \"rewardXp\": 300},"
+                + "{\"id\": \"grind\", \"cadence\": \"Weekly\", \"stat\": \"matches-played\", \"target\": 20},"
+                + "{\"id\": \"s1-wins\", \"cadence\": \"Season\", \"stat\": \"matches-won\", \"target\": 50, \"rewardXp\": 5000, \"seasonId\": \"s1\"}],"
                 + " \"seasons\": ["
                 + "{\"id\": \"s2\", \"nameKey\": \"season.2\", \"start\": \"2027-03-01T17:00:00Z\", \"end\": \"2027-06-01\"},"
                 + "{\"id\": \"s1\", \"start\": \"2026-12-01\", \"end\": \"2027-03-01T17:00:00Z\"}]}",
@@ -43,13 +43,14 @@ namespace GameKit.Core.Tests
             Assert.That(brawl.DisplayNameKey, Is.EqualTo("c.brawl"));
             Assert.That(brawl.DescriptionKey, Is.EqualTo("c.brawl.text"));
             Assert.That(brawl.Cadence, Is.EqualTo(ChallengeCadence.Daily));
-            Assert.That(brawl.Stat, Is.EqualTo(PlayerStat.MeleeKills));
+            Assert.That(brawl.Stat, Is.EqualTo("melee-kills"), "a stat the game counts is kept by its id");
             Assert.That(brawl.Target, Is.EqualTo(4));
             Assert.That(brawl.RewardXp, Is.EqualTo(300));
             Assert.That(brawl.SeasonId, Is.EqualTo(string.Empty));
 
             var grind = spec.Find("grind");
             Assert.That(grind.Cadence, Is.EqualTo(ChallengeCadence.Weekly));
+            Assert.That(grind.Stat, Is.EqualTo(PlayerStat.MatchesPlayed));
             Assert.That(grind.DisplayNameKey, Is.EqualTo(string.Empty));
             Assert.That(grind.RewardXp, Is.EqualTo(0));
             Assert.That(spec.Find("s1-wins").SeasonId, Is.EqualTo("s1"));
@@ -77,19 +78,19 @@ namespace GameKit.Core.Tests
             Assert.That(spec.WeeklyCount, Is.EqualTo(2));
             Assert.That(spec.Seed, Is.EqualTo(0));
             Assert.That(spec.WeekStart, Is.EqualTo(DayOfWeek.Monday));
-            Assert.That(spec.Challenges.Count, Is.EqualTo(8));
+            Assert.That(spec.Challenges.Count, Is.EqualTo(6));
             Assert.That(spec.Challenges[0].Id, Is.EqualTo("daily-kills"));
             Assert.That(spec.Challenges[0].DisplayNameKey, Is.EqualTo("challenge.daily-kills"));
             Assert.That(spec.Challenges[0].DescriptionKey, Is.EqualTo("challenge.daily-kills.description"));
             Assert.That(spec.Challenges[0].Stat, Is.EqualTo(PlayerStat.Kills));
             Assert.That(spec.Challenges[0].Target, Is.EqualTo(10));
             Assert.That(spec.Challenges[0].RewardXp, Is.EqualTo(500));
-            Assert.That(spec.Challenges[7].Id, Is.EqualTo("weekly-wins"));
-            Assert.That(spec.Challenges[7].Cadence, Is.EqualTo(ChallengeCadence.Weekly));
-            Assert.That(spec.Challenges[7].Stat, Is.EqualTo(PlayerStat.MatchesWon));
-            Assert.That(spec.Challenges[7].Target, Is.EqualTo(10));
-            Assert.That(spec.Challenges[7].RewardXp, Is.EqualTo(4000));
-            Assert.That(spec.ToString(), Is.EqualTo("challenges=8 daily=3 weekly=2 seed=0 weekStart=Monday seasons=0"));
+            Assert.That(spec.Challenges[5].Id, Is.EqualTo("weekly-wins"));
+            Assert.That(spec.Challenges[5].Cadence, Is.EqualTo(ChallengeCadence.Weekly));
+            Assert.That(spec.Challenges[5].Stat, Is.EqualTo(PlayerStat.MatchesWon));
+            Assert.That(spec.Challenges[5].Target, Is.EqualTo(10));
+            Assert.That(spec.Challenges[5].RewardXp, Is.EqualTo(4000));
+            Assert.That(spec.ToString(), Is.EqualTo("challenges=6 daily=3 weekly=2 seed=0 weekStart=Monday seasons=0"));
         }
 
         [Test]
@@ -111,15 +112,17 @@ namespace GameKit.Core.Tests
         [Test]
         public void ABadValueNamesItsItem()
         {
-            var target = Reject("{\"challenges\": [{\"id\": \"a\", \"cadence\": \"Daily\", \"stat\": \"Kills\", \"target\": 0}]}");
-            var reward = Reject("{\"challenges\": [{\"id\": \"a\", \"cadence\": \"Daily\", \"stat\": \"Kills\", \"target\": 1, \"rewardXp\": -1}]}");
-            var cadence = Reject("{\"challenges\": [{\"id\": \"a\", \"cadence\": \"Monthly\", \"stat\": \"Kills\", \"target\": 1}]}");
-            var noCadence = Reject("{\"challenges\": [{\"id\": \"a\", \"stat\": \"Kills\", \"target\": 1}]}");
-            var dailySeason = Reject("{\"challenges\": [{\"id\": \"a\", \"cadence\": \"Daily\", \"stat\": \"Kills\", \"target\": 1, \"seasonId\": \"s\"}]}");
-            var unknownSeason = Reject("{\"challenges\": [{\"id\": \"a\", \"cadence\": \"Season\", \"stat\": \"Kills\", \"target\": 1, \"seasonId\": \"s\"}]}");
+            var target = Reject("{\"challenges\": [{\"id\": \"a\", \"cadence\": \"Daily\", \"stat\": \"kills\", \"target\": 0}]}");
+            var reward = Reject("{\"challenges\": [{\"id\": \"a\", \"cadence\": \"Daily\", \"stat\": \"kills\", \"target\": 1, \"rewardXp\": -1}]}");
+            var cadence = Reject("{\"challenges\": [{\"id\": \"a\", \"cadence\": \"Monthly\", \"stat\": \"kills\", \"target\": 1}]}");
+            var noCadence = Reject("{\"challenges\": [{\"id\": \"a\", \"stat\": \"kills\", \"target\": 1}]}");
+            var dailySeason = Reject("{\"challenges\": [{\"id\": \"a\", \"cadence\": \"Daily\", \"stat\": \"kills\", \"target\": 1, \"seasonId\": \"s\"}]}");
+            var unknownSeason = Reject("{\"challenges\": [{\"id\": \"a\", \"cadence\": \"Season\", \"stat\": \"kills\", \"target\": 1, \"seasonId\": \"s\"}]}");
             var twice = Reject(
-                "{\"challenges\": [{\"id\": \"a\", \"cadence\": \"Daily\", \"stat\": \"Kills\", \"target\": 1},"
-                + " {\"id\": \"a\", \"cadence\": \"Weekly\", \"stat\": \"Kills\", \"target\": 1}]}");
+                "{\"challenges\": [{\"id\": \"a\", \"cadence\": \"Daily\", \"stat\": \"kills\", \"target\": 1},"
+                + " {\"id\": \"a\", \"cadence\": \"Weekly\", \"stat\": \"kills\", \"target\": 1}]}");
+            var blankStat = Reject("{\"challenges\": [{\"id\": \"a\", \"cadence\": \"Daily\", \"stat\": \" \", \"target\": 1}]}");
+            var noStat = Reject("{\"challenges\": [{\"id\": \"a\", \"cadence\": \"Daily\", \"target\": 1}]}");
             var dailyCount = Reject("{\"dailyCount\": -1}");
             var weekStart = Reject("{\"weekStart\": \"Someday\"}");
             var badDate = Reject("{\"seasons\": [{\"id\": \"s\", \"start\": \"12/01/2026\", \"end\": \"2027-01-01\"}]}");
@@ -141,6 +144,8 @@ namespace GameKit.Core.Tests
             Assert.That(unknownSeason.Message, Does.Contain("names the season 's'"));
             Assert.That(twice.Item, Is.EqualTo("challenges"));
             Assert.That(twice.Message, Does.Contain("'a' twice"));
+            Assert.That(blankStat.Item, Is.EqualTo("challenges[0].stat"));
+            Assert.That(noStat.Item, Is.EqualTo("challenges[0].stat"));
             Assert.That(dailyCount.Item, Is.EqualTo("dailyCount"));
             Assert.That(weekStart.Item, Is.EqualTo("weekStart"));
             Assert.That(badDate.Item, Is.EqualTo("seasons[0].start"));

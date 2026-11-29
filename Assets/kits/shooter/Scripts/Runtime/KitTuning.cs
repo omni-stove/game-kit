@@ -46,6 +46,8 @@ namespace Shooter.Runtime
 
         public const string AchievementsResourcePath = "Tuning/achievements";
 
+        public const string KillStatsResourcePath = KillStatJson.ResourcePath;
+
         public const string NameplatesResourcePath = NameplateJson.ResourcePath;
 
         public const string PalettesResourcePath = TeamPaletteJson.ResourcePath;
@@ -81,6 +83,8 @@ namespace Shooter.Runtime
         public static SuppressionSpec Suppression => Load(c => c.SuppressionTuning, SuppressionResourcePath, SuppressionJson.Parse, SuppressionSpec.Default);
 
         public static AssistSpec Assist => Load(c => c.AssistTuning, AssistResourcePath, AssistJson.Parse, AssistSpec.Default);
+
+        public static KillStatSpec KillStats => Load(c => c.KillStatsTuning, KillStatsResourcePath, KillStatJson.Parse, KillStatSpec.Default);
 
         public static LeaderboardSpec Leaderboards =>
             Load(c => c.LeaderboardsTuning, LeaderboardJson.ResourcePath, LeaderboardJson.Parse, LeaderboardSpec.Default);
