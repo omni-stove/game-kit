@@ -23,6 +23,18 @@ namespace Tactics.Core.Tests
             "phase Player 2",
         };
 
+        private static readonly string[] _movedTwiceLog = { "moved 0 (0, 1)>(1, 1)>(2, 1)" };
+        private static readonly string[] _moveAttackCounterLog =
+        {
+            "moved 0 (0, 1)>(1, 1)>(2, 1)>(3, 1)",
+            "attacked 0>2 5",
+            "countered 2>0 5",
+        };
+
+        private static readonly string[] _phaseEnemy1Log = { "phase Enemy 1" };
+        private static readonly string[] _movedThenPhasesLog = { "moved 0 (0, 1)>(1, 1)", "phase Enemy 1", "phase Player 2" };
+        private static readonly int[] _askedFirst = { 1 };
+        private static readonly int[] _askedBoth = { 1, 2 };
         private static readonly string[] _phasePlayer2Log = { "phase Player 2" };
         private static readonly string[] _wonLog = { "attacked 0>2 8", "killed 2", "ended Won" };
         private static readonly string[] _enemyKillLog = { "attacked 1>0 8", "killed 0", "ended Defeated" };
@@ -80,7 +92,7 @@ namespace Tactics.Core.Tests
             Assert.That(unit.Cell, Is.EqualTo(_cell21));
             Assert.That(unit.HasMoved, Is.True);
             Assert.That(unit.HasActed, Is.False);
-            Assert.That(log, Is.EqualTo(new[] { "moved 0 (0, 1)>(1, 1)>(2, 1)" }));
+            Assert.That(log, Is.EqualTo(_movedTwiceLog));
             Assert.That(game.Move(unit, _cell11, out _), Is.False, "a unit moves once a phase");
         }
 
@@ -217,12 +229,7 @@ namespace Tactics.Core.Tests
             Assert.That(unit.Health.Current, Is.EqualTo(15), "the counter: 20 - (8 - 3)");
             Assert.That(unit.HasActed, Is.True);
             Assert.That(game.CancelMove(unit), Is.False);
-            Assert.That(log, Is.EqualTo(new[]
-            {
-                "moved 0 (0, 1)>(1, 1)>(2, 1)>(3, 1)",
-                "attacked 0>2 5",
-                "countered 2>0 5",
-            }));
+            Assert.That(log, Is.EqualTo(_moveAttackCounterLog));
         }
 
         [Test]
@@ -238,7 +245,7 @@ namespace Tactics.Core.Tests
 
             Assert.That(game.Phase, Is.EqualTo(TacticsPhase.Enemy));
             Assert.That(game.Turn, Is.EqualTo(1));
-            Assert.That(log, Is.EqualTo(new[] { "phase Enemy 1" }));
+            Assert.That(log, Is.EqualTo(_phaseEnemy1Log));
         }
 
         [Test]
@@ -266,17 +273,17 @@ namespace Tactics.Core.Tests
             game.EndPlayerPhase();
 
             Assert.That(game.StepEnemy(), Is.True);
-            Assert.That(planner.Asked, Is.EqualTo(new[] { 1 }));
+            Assert.That(planner.Asked, Is.EqualTo(_askedFirst));
             Assert.That(game.Phase, Is.EqualTo(TacticsPhase.Enemy), "one enemy still has to act");
 
             Assert.That(game.StepEnemy(), Is.True);
 
-            Assert.That(planner.Asked, Is.EqualTo(new[] { 1, 2 }));
+            Assert.That(planner.Asked, Is.EqualTo(_askedBoth));
             Assert.That(game.Phase, Is.EqualTo(TacticsPhase.Player));
             Assert.That(game.Turn, Is.EqualTo(2));
             Assert.That(game.Units[0].HasMoved, Is.False, "the new phase lets the player move again");
             Assert.That(game.Units[0].OriginCell, Is.EqualTo(_cell11));
-            Assert.That(log, Is.EqualTo(new[] { "moved 0 (0, 1)>(1, 1)", "phase Enemy 1", "phase Player 2" }));
+            Assert.That(log, Is.EqualTo(_movedThenPhasesLog));
             Assert.That(game.StepEnemy(), Is.False);
         }
 
