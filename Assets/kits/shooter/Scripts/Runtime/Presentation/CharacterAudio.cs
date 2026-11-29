@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using GameKit.Core;
+using GameKit.Core.Surfaces;
+using GameKit.Runtime;
+using GameKit.Runtime.Surfaces;
 using Shooter.Core;
 using UnityEngine;
 using Random = UnityEngine.Random;
@@ -33,6 +36,9 @@ namespace Shooter.Runtime
 
         // 同じ音の繰り返しに聞こえないよう、足音の高さを毎回揺らす。
         public const float FootstepPitchJitter = 0.06f;
+
+        // 材質のカタログにも default にも音が無いとき、PresentationCatalog の足音から鳴らしたことをログで見分けるための名前。
+        public const string PresentationCatalogSource = "PresentationCatalog";
 
         [SerializeField, Tooltip("音を引く設定。空なら Resources の PresentationCatalog を探す")]
         private PresentationCatalog _catalog;
@@ -97,7 +103,7 @@ namespace Shooter.Runtime
             {
                 if (_surfaceCatalog == null && !_surfaceCatalogResolved)
                 {
-                    _surfaceCatalog = FootstepSurfaceCatalog.Load();
+                    _surfaceCatalog = FootstepSurfaceCatalog.Load(() => GameContent.Pick(c => c.Footsteps));
                     _surfaceCatalogResolved = true;
                     if (_surfaceCatalog == null && !_missingSurfaceCatalogWarned)
                     {
@@ -223,9 +229,9 @@ namespace Shooter.Runtime
                 return null;
             }
 
-            materialId = SurfaceMaterial.Normalize(materialId);
+            materialId = SurfaceMaterialId.Normalize(materialId);
             var isLanding = kind == FootstepCueKind.Landing;
-            var source = FootstepSurfaceCatalog.CollectClips(SurfaceCatalog, Catalog, materialId, kind, _candidates);
+            var source = CollectClips(SurfaceCatalog, Catalog, materialId, kind, _candidates);
             var clip = FootstepSurfaceCatalog.PickAvoidingRepeat(_candidates, isLanding ? _lastLandingClip : _lastFootstepClip, RandomBelow);
             _candidates.Clear();
             if (clip == null)
@@ -257,10 +263,30 @@ namespace Shooter.Runtime
             // 自分の足音は歩くたびに鳴り続け、周りの合図を読む邪魔になるだけなので字幕にしない。
             if (!IsLocalCharacter)
             {
-                SubtitleFeed.Raise(SoundCueKind.Footstep, transform.position, Mathf.Max(_maxDistance, _minDistance + 0.01f));
+                SubtitleFeed.Raise(SoundCueKind.Footstep.Id(), transform.position, Mathf.Max(_maxDistance, _minDistance + 0.01f));
             }
 
             return clip;
+        }
+
+        // 材質のカタログは core のものなので PresentationCatalog を知らない。カタログにも default にも音が無いときだけ、ここで PresentationCatalog の足音に落とす。
+        public static string CollectClips(
+            FootstepSurfaceCatalog catalog, PresentationCatalog fallback, string materialId, FootstepCueKind kind, List<AudioClip> into)
+        {
+            var source = FootstepSurfaceCatalog.CollectClips(catalog, materialId, kind, into);
+            if (source != FootstepClipSource.None)
+            {
+                return source.ToString();
+            }
+
+            var legacy = fallback == null ? null : kind == FootstepCueKind.Landing ? fallback.Landing : fallback.Footstep;
+            if (legacy != null)
+            {
+                into.Add(legacy);
+                return PresentationCatalogSource;
+            }
+
+            return nameof(FootstepClipSource.None);
         }
 
         internal string ProbeSurfaceId()

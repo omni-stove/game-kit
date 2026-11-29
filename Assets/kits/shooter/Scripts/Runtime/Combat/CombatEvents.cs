@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using GameKit.Core;
+using GameKit.Core.Surfaces;
+using GameKit.Runtime.Surfaces;
 using Shooter.Core;
 using UnityEngine;
 
@@ -327,7 +329,7 @@ namespace Shooter.Runtime
 
         public Collider Collider { get; }
 
-        public string MaterialId => _materialId ?? SurfaceMaterial.DefaultId;
+        public string MaterialId => _materialId ?? SurfaceMaterialId.DefaultId;
 
         public bool IsCharacter { get; }
 
@@ -356,7 +358,7 @@ namespace Shooter.Runtime
             Point = point;
             Normal = normal;
             Collider = collider;
-            _materialId = SurfaceMaterial.Normalize(materialId);
+            _materialId = SurfaceMaterialId.Normalize(materialId);
             IsCharacter = isCharacter;
             _zone = zone ?? default;
             _hasZone = zone.HasValue;

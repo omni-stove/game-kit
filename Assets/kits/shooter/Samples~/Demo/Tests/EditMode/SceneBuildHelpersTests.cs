@@ -1,5 +1,7 @@
 using System;
 using System.Linq;
+using GameKit.Core.Surfaces;
+using GameKit.Runtime.Surfaces;
 using Shooter.Editor;
 using Shooter.Runtime;
 using NUnit.Framework;
@@ -91,9 +93,9 @@ namespace Shooter.Tests.EditMode
             var ids = new System.Collections.Generic.Dictionary<string, string> { ["Wall"] = "concrete" };
 
             Assert.That(SceneBuildHelpers.SurfaceIdOf(ids, "Wall"), Is.EqualTo("concrete"));
-            Assert.That(SceneBuildHelpers.SurfaceIdOf(ids, "Door"), Is.EqualTo(SurfaceMaterial.DefaultId));
-            Assert.That(SceneBuildHelpers.SurfaceIdOf(ids, null), Is.EqualTo(SurfaceMaterial.DefaultId));
-            Assert.That(SceneBuildHelpers.SurfaceIdOf(null, "Wall"), Is.EqualTo(SurfaceMaterial.DefaultId));
+            Assert.That(SceneBuildHelpers.SurfaceIdOf(ids, "Door"), Is.EqualTo(SurfaceMaterialId.DefaultId));
+            Assert.That(SceneBuildHelpers.SurfaceIdOf(ids, null), Is.EqualTo(SurfaceMaterialId.DefaultId));
+            Assert.That(SceneBuildHelpers.SurfaceIdOf(null, "Wall"), Is.EqualTo(SurfaceMaterialId.DefaultId));
         }
 
         [Test]

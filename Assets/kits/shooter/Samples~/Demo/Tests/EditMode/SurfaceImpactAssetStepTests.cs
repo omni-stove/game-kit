@@ -1,5 +1,7 @@
 using System;
 using System.Linq;
+using GameKit.Core.Surfaces;
+using GameKit.Runtime.Surfaces;
 using Shooter.Editor;
 using Shooter.Runtime;
 using NUnit.Framework;
@@ -62,7 +64,7 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(ids, Is.EquivalentTo(new[]
             {
-                SurfaceMaterial.DefaultId, SurfaceImpactAssetStep.ConcreteId, SurfaceImpactAssetStep.MetalId, SurfaceImpactAssetStep.WoodId,
+                SurfaceMaterialId.DefaultId, SurfaceImpactAssetStep.ConcreteId, SurfaceImpactAssetStep.MetalId, SurfaceImpactAssetStep.WoodId,
             }));
             Assert.That(SurfaceImpactAssetStep.Specs().Select(spec => spec.Sound.Name), Is.Unique);
             Assert.That(SurfaceImpactAssetStep.Specs().Select(spec => spec.RimColor), Is.Unique, "each material has its own colour");
