@@ -101,7 +101,7 @@ namespace GameKit.Samples.Minimal.Tests
             Assert.That(scene.ScenePath, Is.EqualTo("Minimal"), "the scene builder saves Minimal.unity");
             Assert.That(transition.FadeOutSeconds, Is.GreaterThan(0f), "Enter fades out before playing again");
             Assert.That(transition.FadeInSeconds, Is.GreaterThan(0f));
-            Assert.That(transition.MinimumLoadingSeconds, Is.EqualTo(0.5f));
+            Assert.That(transition.MinimumLoadingSeconds, Is.EqualTo(2f), "long enough to read the loading hint");
         }
 
         [TestCase("Minimal", "Minimal", "Assets/Samples/GameKitMinimal/Scenes/Minimal.unity", true)]

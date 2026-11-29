@@ -1,0 +1,7 @@
+{
+  "sink": "LocalFile",
+  "fileName": "minimal-telemetry.jsonl",
+  "flushIntervalSeconds": 10,
+  "crashReports": true,
+  "sampleRate": 1
+}

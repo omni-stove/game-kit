@@ -25,6 +25,10 @@ namespace GameKit.Samples.Minimal
         public const string RebindAction = "Rebind";
         public const string ResetBindingsAction = "ResetBindings";
         public const string MuteAction = "Mute";
+        public const string AcceptAction = "Accept";
+        public const string DeclineAction = "Decline";
+        public const string ResumeAction = "Resume";
+        public const string ColorVisionAction = "ColorVision";
 
         public const string KeyboardGroup = "Keyboard";
         public const string GamepadGroup = "Gamepad";
@@ -41,6 +45,10 @@ namespace GameKit.Samples.Minimal
             RebindAction,
             ResetBindingsAction,
             MuteAction,
+            AcceptAction,
+            DeclineAction,
+            ResumeAction,
+            ColorVisionAction,
         };
 
         private readonly InputActionMap _map;
@@ -89,6 +97,14 @@ namespace GameKit.Samples.Minimal
         public InputAction ResetBindings => _map.FindAction(ResetBindingsAction, true);
 
         public InputAction Mute => _map.FindAction(MuteAction, true);
+
+        public InputAction Accept => _map.FindAction(AcceptAction, true);
+
+        public InputAction Decline => _map.FindAction(DeclineAction, true);
+
+        public InputAction Resume => _map.FindAction(ResumeAction, true);
+
+        public InputAction ColorVision => _map.FindAction(ColorVisionAction, true);
 
         public bool IsRebinding => _rebinding != null;
 

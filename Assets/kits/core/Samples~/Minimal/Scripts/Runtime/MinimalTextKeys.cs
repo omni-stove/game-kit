@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using GameKit.Core;
 
 namespace GameKit.Samples.Minimal
 {
@@ -28,6 +30,38 @@ namespace GameKit.Samples.Minimal
         public const string MuteOff = "minimal.mute.off";
         public const string Spared = "minimal.notice.spared";
 
+        // 複数形の文の元のキー。表には PluralRules.KeyOf で作る .one と .other を置く。
+        public const string TargetsLeft = "minimal.hud.targetsLeft";
+
+        public const string Clock = "minimal.hud.clock";
+        public const string ColorVision = "minimal.hint.colorVision";
+        public const string ColorVisionNone = "minimal.colorVision.none";
+        public const string ColorVisionProtan = "minimal.colorVision.protan";
+        public const string ColorVisionDeutan = "minimal.colorVision.deutan";
+        public const string ColorVisionTritan = "minimal.colorVision.tritan";
+        public const string Paused = "minimal.pause.title";
+        public const string PausedFocusLost = "minimal.pause.cause.focusLost";
+        public const string PausedAppSuspended = "minimal.pause.cause.appSuspended";
+        public const string PausedControllerLost = "minimal.pause.cause.controllerLost";
+        public const string PauseResume = "minimal.pause.resume";
+        public const string ConsentHeader = "minimal.consent.header";
+        public const string ConsentPrompt = "minimal.consent.prompt";
+        public const string ConsentRequired = "minimal.consent.required";
+        public const string ConsentOptional = "minimal.consent.optional";
+        public const string ConsentStatus = "minimal.hud.consent";
+        public const string ConsentOn = "minimal.consent.on";
+        public const string ConsentOff = "minimal.consent.off";
+        public const string Challenge = "minimal.hud.challenge";
+        public const string ChallengeDone = "minimal.hud.challenge.done";
+        public const string ChallengeNone = "minimal.hud.challenge.none";
+        public const string Supporter = "minimal.hud.supporter";
+        public const string Owned = "minimal.platform.owned";
+        public const string NotOwned = "minimal.platform.notOwned";
+        public const string Presence = "minimal.hud.presence";
+        public const string PresencePlaying = MinimalPlatform.PresencePlayingKey;
+        public const string PresenceEnded = MinimalPlatform.PresenceEndedKey;
+        public const string LoadingHint = "minimal.loading.hint";
+
         public static IReadOnlyList<string> All { get; } = new[]
         {
             Health,
@@ -53,6 +87,36 @@ namespace GameKit.Samples.Minimal
             MuteOn,
             MuteOff,
             Spared,
+            PluralRules.KeyOf(TargetsLeft, PluralCategory.One),
+            PluralRules.KeyOf(TargetsLeft, PluralCategory.Other),
+            Clock,
+            ColorVision,
+            ColorVisionNone,
+            ColorVisionProtan,
+            ColorVisionDeutan,
+            ColorVisionTritan,
+            Paused,
+            PausedFocusLost,
+            PausedAppSuspended,
+            PausedControllerLost,
+            PauseResume,
+            ConsentHeader,
+            ConsentPrompt,
+            ConsentRequired,
+            ConsentOptional,
+            ConsentStatus,
+            ConsentOn,
+            ConsentOff,
+            Challenge,
+            ChallengeDone,
+            ChallengeNone,
+            Supporter,
+            Owned,
+            NotOwned,
+            Presence,
+            PresencePlaying,
+            PresenceEnded,
+            LoadingHint,
         };
 
         public static string OutcomeKey(MinimalOutcome outcome)
@@ -67,6 +131,38 @@ namespace GameKit.Samples.Minimal
                     return Died;
                 default:
                     return null;
+            }
+        }
+
+        public static string ColorVisionKey(ColorVisionMode mode)
+        {
+            switch (mode)
+            {
+                case ColorVisionMode.None:
+                    return ColorVisionNone;
+                case ColorVisionMode.Protan:
+                    return ColorVisionProtan;
+                case ColorVisionMode.Deutan:
+                    return ColorVisionDeutan;
+                case ColorVisionMode.Tritan:
+                    return ColorVisionTritan;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(mode), mode, "not a color vision mode");
+            }
+        }
+
+        public static string PauseCauseKey(AutoPauseCause cause)
+        {
+            switch (cause)
+            {
+                case AutoPauseCause.FocusLost:
+                    return PausedFocusLost;
+                case AutoPauseCause.AppSuspended:
+                    return PausedAppSuspended;
+                case AutoPauseCause.ControllerLost:
+                    return PausedControllerLost;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(cause), cause, "not an auto pause cause");
             }
         }
     }
