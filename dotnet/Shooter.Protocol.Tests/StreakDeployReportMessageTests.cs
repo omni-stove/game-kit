@@ -23,12 +23,13 @@ namespace Shooter.Protocol.Tests
         // 40 で持ち主の武器 (WeaponSync) に二丁持ちの左の手の弾倉とリロードが増え、
         // 41 でドアの突入の要求と状態 (BreachRequestMessage・DoorStateMessage) が増え、
         // 持ち主の武器に弾詰まりと解除の終わる時刻 (WeaponSync.IsJammed・JamClearEndsAt) も増え、
-        // 42 でウェポンライトの要求 (WeaponLightRequestMessage) と、スナップショットの武器の部分にその点灯 (PlayerSnapshot.WeaponLightOn) が増えた。
+        // 42 でウェポンライトの要求 (WeaponLightRequestMessage) と、スナップショットの武器の部分にその点灯 (PlayerSnapshot.WeaponLightOn) が増え、
+        // 44 で通報理由とチャット欄が core の番号になった。
         // 前の版のクライアントはそれを読めないので、つなぐときに断る
         [Test]
         public void TheProtocolVersionIs42()
         {
-            Assert.That(MatchProtocol.Version, Is.EqualTo(43));
+            Assert.That(MatchProtocol.Version, Is.EqualTo(44));
         }
 
         [Test]

@@ -89,12 +89,14 @@ namespace Shooter.Server.Tests
             Assert.That(_log.ToString(), Does.Not.Contain("暴言"), "the comment stays out of the server log");
         }
 
+        private static readonly string[] ReasonNames = { "Cheating", "Abuse", "Spam", "OffensiveName", "Other", "Griefing" };
+
         [Test]
         public void EachCoreReasonIsSavedUnderItsOwnName()
         {
             Assert.That(
                 Enum.GetValues<ReportReason>().Select(reason => Field(ServerReportLog.Record("r", _time, "m", 1, null, 2, null, reason, null))),
-                Is.EqualTo(new[] { "Cheating", "Abuse", "Spam", "OffensiveName", "Other", "Griefing" }));
+                Is.EqualTo(ReasonNames));
             Assert.That(ServerReportLog.Saved(1, 2, ReportReason.Griefing), Is.EqualTo("[Report] saved reporter=1 target=2 reason=Griefing"));
 
             static string Field(string line)
