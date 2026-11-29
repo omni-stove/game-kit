@@ -63,7 +63,7 @@ namespace Shooter.Runtime
                 return true;
             }
 
-            return MeleeJudge.IsWithinArc(
+            return GameKit.Core.FanArc.Contains(
                 transform.position.ToNumerics(), transform.forward.ToNumerics(), _blockArcDegrees, sourcePosition.Value.ToNumerics());
         }
 

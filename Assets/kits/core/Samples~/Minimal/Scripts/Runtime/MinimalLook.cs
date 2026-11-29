@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace GameKit.Samples.Minimal
 {
-    // 差し替えのプレハブの原点を足元にそろえるのは、仮の形 (MinimalShapes) と同じ置き方で入れ替えられるようにするため。
+    // 差し替えのプレハブの原点を足元にそろえるのは、仮の形 (GameKit.Runtime の StandInShapes) と同じ置き方で入れ替えられるようにするため。
     [Serializable]
     public sealed class MinimalLook
     {
