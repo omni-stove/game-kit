@@ -15,6 +15,20 @@ namespace Tactics.Core.Tests
             ".....",
         };
 
+        private static readonly string[] _enemyMoveAndAttackLog =
+        {
+            "moved 1 (4, 1)>(3, 1)>(2, 1)",
+            "attacked 1>0 5",
+            "countered 0>1 5",
+            "phase Player 2",
+        };
+
+        private static readonly string[] _phasePlayer2Log = { "phase Player 2" };
+        private static readonly string[] _wonLog = { "attacked 0>2 8", "killed 2", "ended Won" };
+        private static readonly string[] _enemyKillLog = { "attacked 1>0 8", "killed 0", "ended Defeated" };
+        private static readonly string[] _counterKillLog = { "attacked 0>1 1", "countered 1>0 8", "killed 0", "ended Defeated" };
+        private static readonly string[] _turnLimitLog = { "phase Enemy 1", "phase Player 2", "phase Enemy 2", "ended TurnLimit" };
+
         private static readonly TacticsCell _cell01 = new TacticsCell(0, 1);
         private static readonly TacticsCell _cell11 = new TacticsCell(1, 1);
         private static readonly TacticsCell _cell21 = new TacticsCell(2, 1);
@@ -279,13 +293,7 @@ namespace Tactics.Core.Tests
             Assert.That(game.Units[1].Cell, Is.EqualTo(_cell21));
             Assert.That(game.Units[0].Health.Current, Is.EqualTo(15));
             Assert.That(game.Units[1].Health.Current, Is.EqualTo(15), "the player counters in the enemy phase too");
-            Assert.That(log, Is.EqualTo(new[]
-            {
-                "moved 1 (4, 1)>(3, 1)>(2, 1)",
-                "attacked 1>0 5",
-                "countered 0>1 5",
-                "phase Player 2",
-            }));
+            Assert.That(log, Is.EqualTo(_enemyMoveAndAttackLog));
         }
 
         [Test]
@@ -300,7 +308,7 @@ namespace Tactics.Core.Tests
 
             Assert.That(game.Units[1].Cell, Is.EqualTo(_cell41), "(0,0) is 5 steps away");
             Assert.That(game.Units[0].Health.Current, Is.EqualTo(20));
-            Assert.That(log, Is.EqualTo(new[] { "phase Player 2" }));
+            Assert.That(log, Is.EqualTo(_phasePlayer2Log));
         }
 
         [Test]
@@ -329,7 +337,7 @@ namespace Tactics.Core.Tests
             Assert.That(game.IsRunning, Is.False);
             Assert.That(game.Units[2].IsDead, Is.True);
             Assert.That(game.UnitAt(_cell21), Is.Null, "a defeated unit leaves the board");
-            Assert.That(log, Is.EqualTo(new[] { "attacked 0>2 8", "killed 2", "ended Won" }));
+            Assert.That(log, Is.EqualTo(_wonLog));
 
             Assert.That(game.Wait(game.Units[1]), Is.False, "nothing can be done after the end");
             Assert.That(game.EndPlayerPhase(), Is.False);
@@ -347,7 +355,7 @@ namespace Tactics.Core.Tests
 
             Assert.That(game.Outcome, Is.EqualTo(TacticsOutcome.Defeated));
             Assert.That(game.Phase, Is.EqualTo(TacticsPhase.Ended));
-            Assert.That(log, Is.EqualTo(new[] { "attacked 1>0 8", "killed 0", "ended Defeated" }));
+            Assert.That(log, Is.EqualTo(_enemyKillLog));
         }
 
         [Test]
@@ -360,7 +368,7 @@ namespace Tactics.Core.Tests
 
             Assert.That(game.Outcome, Is.EqualTo(TacticsOutcome.Defeated));
             Assert.That(game.Units[1].Health.Current, Is.EqualTo(19), "2 - 3 is raised to minDamage 1");
-            Assert.That(log, Is.EqualTo(new[] { "attacked 0>1 1", "countered 1>0 8", "killed 0", "ended Defeated" }));
+            Assert.That(log, Is.EqualTo(_counterKillLog));
         }
 
         [Test]
@@ -380,7 +388,7 @@ namespace Tactics.Core.Tests
             Assert.That(game.Outcome, Is.EqualTo(TacticsOutcome.TurnLimit));
             Assert.That(game.Phase, Is.EqualTo(TacticsPhase.Ended));
             Assert.That(game.Turn, Is.EqualTo(2), "turn 3 never begins");
-            Assert.That(log, Is.EqualTo(new[] { "phase Enemy 1", "phase Player 2", "phase Enemy 2", "ended TurnLimit" }));
+            Assert.That(log, Is.EqualTo(_turnLimitLog));
         }
 
         [Test]
