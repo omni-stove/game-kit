@@ -10,6 +10,11 @@ namespace GameKit.Core.Tests
         private static readonly string[] _jumpAndDash = { "Jump", "Dash" };
         private static readonly string[] _lowerJumpAndDash = { "jump", "Dash" };
         private static readonly string[] _emptyKey = { "" };
+        private static readonly string[] _blankKey = { " " };
+        private static readonly string[] _jumpAndNull = { "Jump", null };
+        private static readonly string[] _repeatedDash = { "Dash", "Jump", "Dash" };
+        private static readonly string[] _dashThenJump = { "Dash", "Jump" };
+        private static readonly string[] _jumpOnly = { "Jump" };
 
         [Test]
         public void TheStatusCarriesTheStepKeyItsActionAndTheDevice()
@@ -104,9 +109,9 @@ namespace GameKit.Core.Tests
         [Test]
         public void ObservationCountsARepeatedActionOnce()
         {
-            var observation = new TutorialObservation(0f, 0f, 0, new[] { "Dash", "Jump", "Dash" });
+            var observation = new TutorialObservation(0f, 0f, 0, _repeatedDash);
 
-            Assert.That(observation.Actions, Is.EqualTo(new[] { "Dash", "Jump" }));
+            Assert.That(observation.Actions, Is.EqualTo(_dashThenJump));
         }
 
         [Test]
@@ -117,7 +122,7 @@ namespace GameKit.Core.Tests
 
             actions.Add("Dash");
 
-            Assert.That(observation.Actions, Is.EqualTo(new[] { "Jump" }));
+            Assert.That(observation.Actions, Is.EqualTo(_jumpOnly));
             Assert.That(observation.Saw("Dash"), Is.False);
         }
 
@@ -133,9 +138,9 @@ namespace GameKit.Core.Tests
         [Test]
         public void ObservationRejectsEmptyActionIds()
         {
-            Assert.Throws<ArgumentException>(() => _ = new TutorialObservation(0f, 0f, 0, new[] { "Jump", null }));
+            Assert.Throws<ArgumentException>(() => _ = new TutorialObservation(0f, 0f, 0, _jumpAndNull));
             Assert.Throws<ArgumentException>(() => _ = new TutorialObservation(0f, 0f, 0, _emptyKey));
-            Assert.Throws<ArgumentException>(() => _ = new TutorialObservation(0f, 0f, 0, new[] { " " }));
+            Assert.Throws<ArgumentException>(() => _ = new TutorialObservation(0f, 0f, 0, _blankKey));
         }
 
         private static TutorialObservation Observe(float delta = 0f, float moved = 0f, int hits = 0)

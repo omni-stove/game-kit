@@ -20,6 +20,7 @@ namespace Shooter.Core.Tests
         };
 
         // 表の文のキー (tutorial.step.<キー>) とログに出るので、列挙だった頃の名前から変えない。
+        private static readonly string[] _capitalizedReload = { "Reload" };
         private static readonly string[] _stepKeys = { "Move", "Aim", "Shoot", "Reload", "Crouch", "Cover" };
 
         private static TutorialObservation Frame(
@@ -415,7 +416,7 @@ namespace Shooter.Core.Tests
         {
             var steps = AtStep(TutorialStep.Reload);
 
-            Assert.That(steps.Observe(new TutorialObservation(_frame, 0f, 0, new[] { "Reload" })), Is.False);
+            Assert.That(steps.Observe(new TutorialObservation(_frame, 0f, 0, _capitalizedReload)), Is.False);
             Assert.That(steps.Observe(new TutorialObservation(_frame, 0f, 0, new[] { "jump", TutorialAction.Reload })), Is.True);
         }
 
