@@ -216,12 +216,16 @@ namespace GameKit.Samples.Minimal.Editor
             var bootstrap = host.AddComponent<MinimalBootstrap>();
             host.AddComponent<MinimalHud>();
             var volume = host.AddComponent<VolumeApplier>();
+
+            // 時刻の JSON と光は Play の始めにブートストラップが入れる。ここで入れると、組むたびにエディターの光を時刻の色に書き換えて保存してしまうため。
+            var autoPauser = host.AddComponent<AutoPauser>();
+            var timeOfDay = host.AddComponent<TimeOfDayController>();
             SceneManager.MoveGameObjectToScene(host, scene);
 
             var stage = MinimalStage.Create(spec, new MinimalLook(), friendly);
             SceneManager.MoveGameObjectToScene(stage.gameObject, scene);
 
-            bootstrap.Wire(stage, camera, volume);
+            bootstrap.Wire(stage, camera, volume, light, autoPauser, timeOfDay);
             EditorSceneManager.MarkSceneDirty(scene);
             return bootstrap;
         }

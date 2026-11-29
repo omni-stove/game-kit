@@ -34,7 +34,9 @@ namespace GameKit.Runtime
         private readonly Func<string, bool> _syncs;
         private readonly string[] _startupSlots;
         private readonly Func<long> _clock;
+        private readonly Func<bool> _canSync;
         private CloudSaveStamps _stamps;
+        private bool _waitingForConsent;
         private readonly List<string> _clearedBySwitch = new List<string>();
         private readonly List<string> _queue = new List<string>();
         private readonly HashSet<string> _tooLong = new HashSet<string>(StringComparer.Ordinal);
@@ -47,9 +49,17 @@ namespace GameKit.Runtime
         private double _retryAt;
         private double _accountRetryAt;
 
+        // canSync が false を返す間は保存先に何も問い合わせず (サインインの確かめも含めて) 手元だけで読み書きし、送るスロットをためておく。
+        // 同意の前にアカウントや進行が端末の外へ出ないようにするため。null ならいつでも同期する。
         public CloudSaveSync(
-            ISaveStorage local, ICloudSaveBackend backend, Func<string, bool> syncs, IEnumerable<string> startupSlots, Func<long> clock)
+            ISaveStorage local,
+            ICloudSaveBackend backend,
+            Func<string, bool> syncs,
+            IEnumerable<string> startupSlots,
+            Func<long> clock,
+            Func<bool> canSync = null)
         {
+            _canSync = canSync;
             _local = local ?? throw new ArgumentNullException(nameof(local));
             _backend = backend;
             _syncs = syncs ?? throw new ArgumentNullException(nameof(syncs));
@@ -71,6 +81,10 @@ namespace GameKit.Runtime
         public bool IsSignedIn => _account != null;
 
         public bool IsBusy => _inFlight != null;
+
+        public bool CanSync => _canSync == null || _canSync();
+
+        public bool IsWaitingForConsent => _waitingForConsent;
 
         public int PendingCount => _queue.Count + (_listPending ? 1 : 0);
 
@@ -191,6 +205,18 @@ namespace GameKit.Runtime
                 return;
             }
 
+            if (!CanSync)
+            {
+                HoldForConsent();
+                return;
+            }
+
+            if (_waitingForConsent)
+            {
+                _waitingForConsent = false;
+                Debug.Log(CloudSaveLog.ConsentGiven(PendingCount));
+            }
+
             _backend.Tick();
             var account = _backend.SignedInAccount;
             if (!string.Equals(account, _account, StringComparison.Ordinal) && (account == null || _now >= _accountRetryAt))
@@ -228,6 +254,33 @@ namespace GameKit.Runtime
                 _queue.RemoveAt(0);
                 StartSlot(slot);
             }
+        }
+
+        // 同意を取り消したときに途中の読み書きがあれば、その結果を手元に当てないよう捨て、同意が戻ったらやり直す。
+        // 送ってしまった分は取り戻せないが、取り消した後に新しく送ることはしない。
+        private void HoldForConsent()
+        {
+            if (_inFlight != null)
+            {
+                var abandoned = _inFlight;
+                _inFlight = null;
+                if (abandoned.Slot == null)
+                {
+                    _listPending = true;
+                }
+                else
+                {
+                    Enqueue(abandoned.Slot);
+                }
+            }
+
+            if (_waitingForConsent)
+            {
+                return;
+            }
+
+            _waitingForConsent = true;
+            Debug.Log(CloudSaveLog.WaitingForConsent(PendingCount));
         }
 
         private void ChangeAccount(string account)

@@ -24,13 +24,19 @@ namespace GameKit.Core
         private readonly HttpClient _client;
         private readonly Action<string> _log;
         private readonly TimeSpan _timeout;
+        private readonly Func<bool> _canSend;
         private Task _sending;
+        private bool _reportedWaiting;
         private long _pendingBytes;
         private int _dropped;
         private bool _disposed;
 
-        public HttpTelemetrySink(Uri endpoint, int maxPendingBytes, Action<string> log, HttpMessageHandler handler = null, TimeSpan? timeout = null)
+        // canSend が false を返す間は Flush しても送らず、行を上限までためておく。同意は送り先を作った後で取れることがあり、
+        // 作り直さずに同意の後で送り出せるようにするため。null ならいつでも送る。
+        public HttpTelemetrySink(
+            Uri endpoint, int maxPendingBytes, Action<string> log, HttpMessageHandler handler = null, TimeSpan? timeout = null, Func<bool> canSend = null)
         {
+            _canSend = canSend;
             if (endpoint == null)
             {
                 throw new ArgumentNullException(nameof(endpoint));
@@ -66,6 +72,8 @@ namespace GameKit.Core
         public int MaxPendingBytes { get; }
 
         public string Target => Endpoint.ToString();
+
+        public bool CanSend => _canSend == null || _canSend();
 
         public int Pending
         {
@@ -174,6 +182,19 @@ namespace GameKit.Core
                 return null;
             }
 
+            if (!CanSend)
+            {
+                // Flush は周期で呼ばれるので、待っていることは待ち始めに 1 度だけ知らせる。
+                if (!_reportedWaiting)
+                {
+                    _reportedWaiting = true;
+                    _log(TelemetryLog.WaitingForConsent(Target, _pending.Count));
+                }
+
+                return null;
+            }
+
+            _reportedWaiting = false;
             var batch = new List<string>(_pending);
             _pending.Clear();
             _pendingBytes = 0;

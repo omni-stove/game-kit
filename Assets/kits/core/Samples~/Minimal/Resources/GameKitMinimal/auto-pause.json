@@ -1,0 +1,5 @@
+{
+  "onFocusLost": true,
+  "onAppSuspended": true,
+  "onControllerLost": true
+}

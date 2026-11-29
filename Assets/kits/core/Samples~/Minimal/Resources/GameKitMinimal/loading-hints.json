@@ -1,0 +1,10 @@
+{
+  "hints": [
+    { "textKey": "minimal.hint.tip.friendly", "tags": ["minimal"] },
+    { "textKey": "minimal.hint.tip.charges", "tags": ["minimal"] },
+    { "textKey": "minimal.hint.tip.colorVision", "tags": ["minimal"] },
+    { "textKey": "minimal.hint.tip.faster", "tags": ["minimal", "won"], "weight": 2 },
+    { "textKey": "minimal.hint.tip.edges", "tags": ["minimal", "died"], "weight": 2 },
+    { "textKey": "minimal.hint.tip.hurry", "tags": ["minimal", "timeUp"], "weight": 2 }
+  ]
+}

@@ -44,16 +44,26 @@ namespace GameKit.Samples.Minimal
             }
 
             var hints = bootstrap.Hints;
+            if (bootstrap.Consent.IsAsking)
+            {
+                return ConsentLines(bootstrap.Consent, table, hints.Display(controls.Accept, table), hints.Display(controls.Decline, table))
+                    + "\n\n" + LanguageLine(bootstrap, table);
+            }
+
             var record = bootstrap.Record;
             var best = record.BestClearMilliseconds.HasValue
                 ? table.Format(MinimalTextKeys.Best, Seconds(record.BestClearMilliseconds.Value / 1000d))
                 : table.Get(MinimalTextKeys.BestNone);
             var muted = bootstrap.Volume != null && bootstrap.Volume.IsMuted(VolumeChannel.Master);
+            var utcNow = DateTime.UtcNow;
             var lines = new[]
             {
                 table.Format(MinimalTextKeys.Health, game.Health.Current, game.Health.Max),
                 table.Format(MinimalTextKeys.Targets, game.BrokenCount, game.Spec.TargetsToWin),
+                TargetsLeftLine(table, Math.Max(0, game.Spec.TargetsToWin - game.BrokenCount)),
                 table.Format(MinimalTextKeys.Time, Mathf.CeilToInt(game.RemainingSeconds)),
+                bootstrap.TimeOfDay != null ? ClockLine(table, bootstrap.TimeOfDay.Hours, bootstrap.TimeOfDay.Day) : string.Empty,
+                ChallengeLine(table, bootstrap.Challenges.Today(utcNow)),
                 table.Format(MinimalTextKeys.Attack, game.AttackCooldown.Charges, game.AttackCooldown.Spec.MaxCharges),
                 table.Format(MinimalTextKeys.Item, table.Get(game.Spec.TrophyNameKey), game.TrophyCount),
                 table.Format(MinimalTextKeys.Record, record.Plays, record.Wins, best),
@@ -62,17 +72,25 @@ namespace GameKit.Samples.Minimal
                     hints.Display(controls.Move, table),
                     hints.Display(controls.Jump, table),
                     hints.Display(controls.Attack, table)),
-                table.Format(
-                    MinimalTextKeys.Language,
-                    bootstrap.Texts.NativeName(bootstrap.Texts.Language),
-                    hints.Display(controls.Language, table)),
+                LanguageLine(bootstrap, table),
                 table.Format(MinimalTextKeys.Rebind, hints.Display(controls.Rebind, table), hints.Display(controls.ResetBindings, table)),
                 table.Format(
                     MinimalTextKeys.Mute,
                     hints.Display(controls.Mute, table),
                     table.Get(muted ? MinimalTextKeys.MuteOn : MinimalTextKeys.MuteOff)),
+                table.Format(
+                    MinimalTextKeys.ColorVision,
+                    table.Get(MinimalTextKeys.ColorVisionKey(bootstrap.Colors.Mode)),
+                    hints.Display(controls.ColorVision, table)),
+                ConsentStatusLine(bootstrap.Consent, table),
+                SupporterLine(table, bootstrap.Platform.OwnsSupporter),
+                PresenceLine(table, bootstrap.Platform.Presence.Current),
             };
-            var text = string.Join("\n", lines);
+            var text = string.Join("\n", Array.FindAll(lines, line => line.Length > 0));
+            if (bootstrap.IsPaused)
+            {
+                text = PauseLines(table, bootstrap.PauseCause, hints.Display(controls.Resume, table)) + "\n\n" + text;
+            }
 
             var outcome = MinimalTextKeys.OutcomeKey(game.Outcome);
             if (game.State == GameModeState.Ended && outcome != null && !bootstrap.IsSwitching)
@@ -82,6 +100,141 @@ namespace GameKit.Samples.Minimal
             }
 
             return text;
+        }
+
+        // 言語の規則 (languages.json の plural) が形を選ぶので、英語では 1 個と 2 個で文が変わり、日本語では変わらない。
+        public static string TargetsLeftLine(StringTable table, int left)
+        {
+            if (table == null)
+            {
+                throw new ArgumentNullException(nameof(table));
+            }
+
+            return table.FormatPlural(MinimalTextKeys.TargetsLeft, left, left);
+        }
+
+        // 時刻は日付の書式 (t) で出し、言語ごとの 12 時間・24 時間の書き方に任せる。日付は 0 から数えるので 1 を足して出す。
+        public static string ClockLine(StringTable table, float hours, int day)
+        {
+            if (table == null)
+            {
+                throw new ArgumentNullException(nameof(table));
+            }
+
+            var minutes = Mathf.Clamp(Mathf.FloorToInt(hours * 60f), 0, (24 * 60) - 1);
+            return table.Format(MinimalTextKeys.Clock, DateTime.MinValue.AddMinutes(minutes), day + 1);
+        }
+
+        public static string ChallengeLine(StringTable table, ChallengeProgress today)
+        {
+            if (table == null)
+            {
+                throw new ArgumentNullException(nameof(table));
+            }
+
+            if (today == null)
+            {
+                return table.Get(MinimalTextKeys.ChallengeNone);
+            }
+
+            var name = table.Get(today.Definition.DisplayNameKey);
+            return today.Completed
+                ? table.Format(MinimalTextKeys.ChallengeDone, name)
+                : table.Format(MinimalTextKeys.Challenge, name, Math.Min(today.Current, today.Target), today.Target);
+        }
+
+        public static string ConsentLines(MinimalConsent consent, StringTable table, string acceptHint, string declineHint)
+        {
+            if (consent == null)
+            {
+                throw new ArgumentNullException(nameof(consent));
+            }
+
+            if (table == null)
+            {
+                throw new ArgumentNullException(nameof(table));
+            }
+
+            var document = consent.Current;
+            if (document == null)
+            {
+                return string.Empty;
+            }
+
+            return string.Join(
+                "\n",
+                table.Format(MinimalTextKeys.ConsentHeader, consent.CurrentNumber, consent.DocumentCount),
+                table.Get(document.TitleKey),
+                table.Get(document.BodyKey),
+                table.Get(document.Required ? MinimalTextKeys.ConsentRequired : MinimalTextKeys.ConsentOptional),
+                table.Format(MinimalTextKeys.ConsentPrompt, acceptHint, declineHint));
+        }
+
+        public static string ConsentStatusLine(MinimalConsent consent, StringTable table)
+        {
+            if (consent == null)
+            {
+                throw new ArgumentNullException(nameof(consent));
+            }
+
+            if (table == null)
+            {
+                throw new ArgumentNullException(nameof(table));
+            }
+
+            return table.Format(
+                MinimalTextKeys.ConsentStatus,
+                table.Get(consent.TelemetryAllowed ? MinimalTextKeys.ConsentOn : MinimalTextKeys.ConsentOff),
+                table.Get(consent.CloudSaveAllowed ? MinimalTextKeys.ConsentOn : MinimalTextKeys.ConsentOff));
+        }
+
+        // 答えがまだ返っていないうちは行を出さない。
+        public static string SupporterLine(StringTable table, bool? owned)
+        {
+            if (table == null)
+            {
+                throw new ArgumentNullException(nameof(table));
+            }
+
+            return owned.HasValue
+                ? table.Format(MinimalTextKeys.Supporter, table.Get(owned.Value ? MinimalTextKeys.Owned : MinimalTextKeys.NotOwned))
+                : string.Empty;
+        }
+
+        public static string PresenceLine(StringTable table, PlatformPresence presence)
+        {
+            if (table == null)
+            {
+                throw new ArgumentNullException(nameof(table));
+            }
+
+            if (presence == null || presence.IsNone)
+            {
+                return string.Empty;
+            }
+
+            return table.Format(MinimalTextKeys.Presence, MinimalPlatform.Describe(presence, table));
+        }
+
+        public static string PauseLines(StringTable table, AutoPauseCause? cause, string resumeHint)
+        {
+            if (table == null)
+            {
+                throw new ArgumentNullException(nameof(table));
+            }
+
+            var title = cause.HasValue
+                ? table.Format(MinimalTextKeys.Paused, table.Get(MinimalTextKeys.PauseCauseKey(cause.Value)))
+                : table.Format(MinimalTextKeys.Paused, string.Empty);
+            return title + "\n" + table.Format(MinimalTextKeys.PauseResume, resumeHint);
+        }
+
+        private static string LanguageLine(MinimalBootstrap bootstrap, StringTable table)
+        {
+            return table.Format(
+                MinimalTextKeys.Language,
+                bootstrap.Texts.NativeName(bootstrap.Texts.Language),
+                bootstrap.Hints.Display(bootstrap.Controls.Language, table));
         }
 
         private void Awake()

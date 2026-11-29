@@ -118,7 +118,11 @@ namespace GameKit.Samples.Minimal.Tests
             Assert.That(roots[2].GetComponent<MinimalHud>(), Is.Not.Null);
             Assert.That(bootstrap.VolumeApplier, Is.SameAs(roots[2].GetComponent<GameKit.Runtime.VolumeApplier>()), "the bootstrap is wired to the volume");
             Assert.That(bootstrap.VolumeApplier.HasMixer, Is.False, "without a mixer the volume goes to AudioListener.volume");
-
+            Assert.That(bootstrap.AutoPauser, Is.SameAs(roots[2].GetComponent<GameKit.Runtime.AutoPauser>()), "the bootstrap is wired to the auto pause");
+            Assert.That(bootstrap.TimeOfDay, Is.SameAs(roots[2].GetComponent<GameKit.Runtime.TimeOfDayController>()), "the bootstrap is wired to the time of day");
+            Assert.That(bootstrap.Sun, Is.SameAs(roots[0].GetComponent<Light>()), "the time of day drives the scene light");
+            Assert.That(bootstrap.TimeOfDay.TimeOfDayTuning, Is.Null, "the sample's time of day JSON is read on Play");
+            Assert.That(bootstrap.TimeOfDay.TargetLight, Is.Null, "the light is handed over on Play, so building does not recolor it");
             var stage = roots[3].GetComponent<MinimalStage>();
             Assert.That(bootstrap.Stage, Is.SameAs(stage), "the bootstrap is wired to the stage");
             Assert.That(bootstrap.Camera, Is.SameAs(roots[1].GetComponent<Camera>()), "the bootstrap is wired to the camera");

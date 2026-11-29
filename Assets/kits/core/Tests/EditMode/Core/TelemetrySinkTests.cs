@@ -15,6 +15,10 @@ namespace GameKit.Core.Tests
         private static readonly Uri _endpoint = new Uri("https://telemetry.example.com/ingest");
         private static readonly string[] _twoLines = { "{\"n\":\"1\"}", "{\"n\":\"2\"}" };
         private static readonly string[] _lastTwo = { "{\"n\":\"2\"}", "{\"n\":\"3\"}" };
+        private static readonly string[] _holdingLog =
+        {
+            "[Telemetry] holding 2 record(s) for https://telemetry.example.com/ingest until the player consents to sending them",
+        };
         private static readonly string[] _thirdOnly = { "{\"n\":\"3\"}" };
         private static readonly string[] _twoLinesBody = { "{\"n\":\"1\"}\n{\"n\":\"2\"}\n" };
         private static readonly string[] _jsonLinesType = { "application/x-ndjson" };
@@ -267,6 +271,46 @@ namespace GameKit.Core.Tests
 
                 Assert.That(handler.Bodies, Is.Empty);
                 Assert.That(sink.Write(_twoLines[1]), Is.False);
+            }
+        }
+
+        [Test]
+        public void TheHttpSinkHoldsTheLinesUntilItMaySend()
+        {
+            var allowed = false;
+            using (var handler = new RecordingHandler())
+            using (var sink = new HttpTelemetrySink(_endpoint, TelemetrySpec.MinMaxFileBytes, _log.Add, handler, null, () => allowed))
+            {
+                sink.Write(_twoLines[0]);
+                sink.Write(_twoLines[1]);
+                sink.Flush(true);
+                sink.Flush(true);
+
+                Assert.That(handler.Bodies, Is.Empty, "nothing leaves before consent");
+                Assert.That(sink.Pending, Is.EqualTo(2));
+                Assert.That(sink.CanSend, Is.False);
+                Assert.That(_log, Is.EqualTo(_holdingLog), "the wait is told once");
+
+                allowed = true;
+                sink.Flush(true);
+
+                Assert.That(handler.Bodies, Is.EqualTo(_twoLinesBody));
+                Assert.That(sink.Pending, Is.Zero);
+            }
+        }
+
+        [Test]
+        public void TheFactoryHandsTheConsentToTheHttpSink()
+        {
+            var http = new TelemetrySpec(sink: TelemetrySink.Http, endpoint: _endpoint.ToString());
+            using (var handler = new RecordingHandler())
+            using (var sink = TelemetrySinks.Create(http, _folder, _log.Add, handler, () => false))
+            {
+                sink.Write(_twoLines[0]);
+                sink.Flush(true);
+
+                Assert.That(handler.Bodies, Is.Empty);
+                Assert.That(((HttpTelemetrySink)sink).Pending, Is.EqualTo(1));
             }
         }
 

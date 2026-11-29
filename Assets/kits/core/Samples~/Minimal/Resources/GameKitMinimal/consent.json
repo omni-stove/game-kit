@@ -1,0 +1,7 @@
+{
+  "documents": [
+    { "id": "minimal.eula", "version": 1, "titleKey": "minimal.consent.eula.title", "bodyKey": "minimal.consent.eula.body", "required": true },
+    { "id": "minimal.telemetry", "version": 1, "titleKey": "minimal.consent.telemetry.title", "bodyKey": "minimal.consent.telemetry.body", "required": false },
+    { "id": "minimal.cloudSave", "version": 1, "titleKey": "minimal.consent.cloudSave.title", "bodyKey": "minimal.consent.cloudSave.body", "required": false }
+  ]
+}
