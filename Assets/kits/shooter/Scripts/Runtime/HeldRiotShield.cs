@@ -127,10 +127,7 @@ namespace Shooter.Runtime
             }
         }
 
-        /// <summary>
-        /// 持ち主の今の原点 (ワールド) から、前の tick との位置の差で速さを出して揺れを進める (<see cref="RiotShieldSway.StepTo"/>)。
-        /// サーバー (ServerCombat) と同じ出し方にするため、持ち主の WeaponController が tick ごとに呼ぶ。
-        /// </summary>
+        // サーバー (ServerCombat) と同じ速さの出し方 (前の tick との位置の差) にするため、速さを渡さず位置を受ける。
         public void StepSwayTo(float deltaSeconds, Vector3 holderPosition)
         {
             if (EnsureSway())

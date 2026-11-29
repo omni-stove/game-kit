@@ -191,10 +191,7 @@ namespace Shooter.Runtime
             SwayShield();
         }
 
-        /// <summary>
-        /// 持ち主が盾を出していれば、見た目の銃の歩行の揺れを盾の揺れ (<see cref="HeldRiotShield.SwayPhase"/>) と半周ずらす。
-        /// 盾が無ければ何もしない。<see cref="LateUpdate"/> から毎フレーム呼ぶ。
-        /// </summary>
+        // 盾と銃が同じ向きに揺れて重ならないよう、銃の歩行の揺れを盾の揺れ (HeldRiotShield.SwayPhase) と半周ずらす。
         public void SwayShield()
         {
             Resolve();
