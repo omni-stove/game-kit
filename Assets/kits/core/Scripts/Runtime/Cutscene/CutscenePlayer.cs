@@ -96,6 +96,13 @@ namespace GameKit.Runtime
                 throw new ArgumentNullException(nameof(spec));
             }
 
+            // 無効の最中 (OnDisable の Finished) や非アクティブでは Update が来ず、始めたカットが終わらないため断る。
+            if (!isActiveAndEnabled)
+            {
+                Debug.LogWarning(CutsceneLog.PlayerInactive(spec), this);
+                return false;
+            }
+
             if (IsPlaying)
             {
                 Debug.LogWarning(CutsceneLog.AlreadyPlaying(_playback.Spec, spec), this);

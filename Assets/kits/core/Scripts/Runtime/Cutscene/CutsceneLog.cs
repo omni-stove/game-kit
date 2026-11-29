@@ -44,6 +44,11 @@ namespace GameKit.Runtime
             return Tag + " refused id=" + requested.Id + " because id=" + playing.Id + " is still playing";
         }
 
+        public static string PlayerInactive(CutsceneSpec requested)
+        {
+            return Tag + " refused id=" + requested.Id + " because the player is disabled or inactive";
+        }
+
         public static string MissingAnchor(CutsceneSpec spec, string anchorId)
         {
             return Tag + " no CutsceneAnchor with id '" + anchorId + "' for id=" + spec.Id + "; the camera holds its last pose";
