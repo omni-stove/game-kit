@@ -158,7 +158,8 @@ namespace Shooter.Runtime
             }
 
             _remainingSeconds -= deltaSeconds;
-            if (_remainingSeconds <= 0f)
+            // 別の切り替えが動いている間は Go が断られ、シーンが無いのと見分けられないので、終わるまで進めずに待つ。
+            if (_remainingSeconds <= 0f && !ShooterScenes.IsSwitching)
             {
                 Advance();
             }
