@@ -27,7 +27,6 @@ namespace Shooter.Tests.EditMode
         {
             "Shooter.Core",
             "Shooter.Core.BattleRoyale",
-            "Shooter.Core.CoopHold",
             "Shooter.Core.Extraction",
             "Shooter.Core.Grapple",
             "Shooter.Core.Presentation",

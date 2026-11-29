@@ -9,7 +9,6 @@
         "Shooter.Core.Grapple",
         "Shooter.Core.BattleRoyale",
         "Shooter.Core.Extraction",
-        "Shooter.Core.CoopHold",
         "Shooter.Core.Presentation",
         "Shooter.Core.Vehicle",
         "UnityEngine.TestRunner",
