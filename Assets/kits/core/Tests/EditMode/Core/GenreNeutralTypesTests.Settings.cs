@@ -13,6 +13,7 @@ namespace GameKit.Core.Tests
             typeof(GraphicsPlan),
             typeof(ControlSettings),
             typeof(AccessibilitySettings),
+            typeof(ColorVisionMode),
         };
     }
 }

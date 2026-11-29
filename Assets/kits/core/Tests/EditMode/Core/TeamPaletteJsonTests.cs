@@ -11,6 +11,11 @@ namespace GameKit.Core.Tests
         private static readonly string[] _expectedItemNames = { "standard", "redGreen", "blueYellow" };
 
         private static readonly string[] _expectedPaletteItemNames =
+            { "friendly", "enemy", "neutral", "highlight", "objective", "danger", "contested", "safe", "usesMarks", "colorVision" };
+
+        private static readonly string[] _expectedColorVisionItemNames = { "protan", "deutan", "tritan" };
+
+        private static readonly string[] _expectedVisionPaletteItemNames =
             { "friendly", "enemy", "neutral", "highlight", "objective", "danger", "contested", "safe", "usesMarks" };
 
         [Test]
@@ -18,6 +23,8 @@ namespace GameKit.Core.Tests
         {
             Assert.That(TeamPaletteJson.ItemNames, Is.EqualTo(_expectedItemNames));
             Assert.That(TeamPaletteJson.PaletteItemNames, Is.EqualTo(_expectedPaletteItemNames));
+            Assert.That(TeamPaletteJson.ColorVisionItemNames, Is.EqualTo(_expectedColorVisionItemNames));
+            Assert.That(TeamPaletteJson.VisionPaletteItemNames, Is.EqualTo(_expectedVisionPaletteItemNames));
             Assert.That(TeamPaletteJson.ResourcePath, Is.EqualTo("Tuning/palettes"));
         }
 
@@ -184,6 +191,91 @@ namespace GameKit.Core.Tests
             Assert.That(broken.Item, Is.Null);
             Assert.That(broken.Message, Does.StartWith("palettes JSON 'palettes.json' is not valid JSON: "));
             Assert.Throws<ArgumentNullException>(() => TeamPaletteJson.Parse(null, _source));
+        }
+
+        [Test]
+        public void ReadsTheColorsOfEachModeAndFallsBackToTheNormalColorsForTheRest()
+        {
+            var palettes = TeamPaletteJson.Parse(
+                "{\"standard\": {\"enemy\": \"#00FF00\", \"colorVision\": {"
+                + "\"protan\": {\"friendly\": \"#56B4E9\", \"enemy\": [0.9, 0.6, 0], \"usesMarks\": true},"
+                + "\"tritan\": {\"danger\": \"#DC1E1E\"}}}}",
+                _source);
+            var standard = palettes[0];
+            var protan = standard.ForVision(ColorVisionMode.Protan);
+            var tritan = standard.ForVision(ColorVisionMode.Tritan);
+
+            Assert.That(standard.Enemy, Is.EqualTo(new PaletteColor(0f, 1f, 0f)));
+            Assert.That(standard.HasVision(ColorVisionMode.Protan), Is.True);
+            Assert.That(standard.HasVision(ColorVisionMode.Deutan), Is.False);
+            Assert.That(standard.HasVision(ColorVisionMode.Tritan), Is.True);
+
+            Assert.That(protan.Kind, Is.EqualTo(ColorPalette.Standard));
+            Assert.That(protan.Friendly, Is.EqualTo(PaletteColor.FromBytes(86, 180, 233)));
+            Assert.That(protan.Enemy, Is.EqualTo(new PaletteColor(0.9f, 0.6f, 0f)));
+            Assert.That(protan.UsesMarks, Is.True);
+            Assert.That(protan.Neutral, Is.EqualTo(TeamPalette.Standard.Neutral), "a color left out of the mode is the normal one");
+
+            Assert.That(tritan.Danger, Is.EqualTo(PaletteColor.FromBytes(220, 30, 30)));
+            Assert.That(tritan.Enemy, Is.EqualTo(new PaletteColor(0f, 1f, 0f)), "the normal color as rewritten in the file, not the default");
+            Assert.That(tritan.Friendly, Is.EqualTo(TeamPalette.Standard.Friendly));
+            Assert.That(tritan.UsesMarks, Is.False);
+
+            Assert.That(standard.ForVision(ColorVisionMode.Deutan), Is.SameAs(standard), "no deutan colors, so the normal ones");
+            Assert.That(standard.ForVision(ColorVisionMode.None), Is.SameAs(standard));
+            Assert.That(palettes[1].ForVision(ColorVisionMode.Protan), Is.SameAs(TeamPalette.RedGreen));
+        }
+
+        [Test]
+        public void AnEmptyColorVisionUsesTheNormalColorsForEveryMode()
+        {
+            var palettes = TeamPaletteJson.Parse("{\"blueYellow\": {\"colorVision\": {}}}", _source);
+            var blueYellow = palettes[2];
+
+            Assert.That(blueYellow.HasVision(ColorVisionMode.Protan), Is.False);
+            Assert.That(blueYellow.HasVision(ColorVisionMode.Deutan), Is.False);
+            Assert.That(blueYellow.HasVision(ColorVisionMode.Tritan), Is.False);
+            Assert.That(blueYellow.ForVision(ColorVisionMode.Tritan).Friendly, Is.EqualTo(TeamPalette.BlueYellow.Friendly));
+        }
+
+        [Test]
+        public void AModeWithTheSameFriendlyAndEnemyColorIsRejected()
+        {
+            var e = Assert.Throws<TuningJsonException>(() => TeamPaletteJson.Parse(
+                "{\"standard\": {\"colorVision\": {\"deutan\": {\"enemy\": [0.25, 0.5, 1]}}}}", _source));
+
+            Assert.That(e.Item, Is.EqualTo("standard.colorVision.deutan.enemy"));
+            Assert.That(e.Message, Does.Contain("'standard.colorVision.deutan.friendly'"));
+        }
+
+        [Test]
+        public void ABrokenColorVisionNamesItsItem()
+        {
+            var none = Assert.Throws<TuningJsonException>(() => TeamPaletteJson.Parse(
+                "{\"standard\": {\"colorVision\": {\"none\": {}}}}", _source));
+            var nested = Assert.Throws<TuningJsonException>(() => TeamPaletteJson.Parse(
+                "{\"standard\": {\"colorVision\": {\"protan\": {\"colorVision\": {}}}}}", _source));
+            var notObject = Assert.Throws<TuningJsonException>(() => TeamPaletteJson.Parse(
+                "{\"standard\": {\"colorVision\": \"protan\"}}", _source));
+            var badColor = Assert.Throws<TuningJsonException>(() => TeamPaletteJson.Parse(
+                "{\"redGreen\": {\"colorVision\": {\"tritan\": {\"safe\": \"#00GG00\"}}}}", _source));
+            var nullMode = Assert.Throws<TuningJsonException>(() => TeamPaletteJson.Parse(
+                "{\"standard\": {\"colorVision\": {\"protan\": null}}}", _source));
+
+            Assert.That(none.Item, Is.EqualTo("standard.colorVision.none"));
+            Assert.That(none.Message, Does.Contain("protan").And.Contain("deutan").And.Contain("tritan"), "lists the known modes");
+            Assert.That(nested.Item, Is.EqualTo("standard.colorVision.protan.colorVision"));
+            Assert.That(notObject.Item, Is.EqualTo("standard.colorVision"));
+            Assert.That(badColor.Item, Is.EqualTo("redGreen.colorVision.tritan.safe"));
+            Assert.That(nullMode.Item, Is.EqualTo("standard.colorVision.protan"));
+        }
+
+        [Test]
+        public void TheModeNamesMatchTheSavedNames()
+        {
+            Assert.That(ControlSettingsJson.ColorVisionModeName(ColorVisionMode.Protan), Is.EqualTo(TeamPaletteJson.ProtanItem));
+            Assert.That(ControlSettingsJson.ColorVisionModeName(ColorVisionMode.Deutan), Is.EqualTo(TeamPaletteJson.DeutanItem));
+            Assert.That(ControlSettingsJson.ColorVisionModeName(ColorVisionMode.Tritan), Is.EqualTo(TeamPaletteJson.TritanItem));
         }
 
         [Test]

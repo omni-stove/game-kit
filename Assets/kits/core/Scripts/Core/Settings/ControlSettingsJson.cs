@@ -12,6 +12,14 @@ namespace GameKit.Core
 
         public const string ToggleName = "toggle";
 
+        public const string NoColorVisionName = "none";
+
+        public const string ProtanName = "protan";
+
+        public const string DeutanName = "deutan";
+
+        public const string TritanName = "tritan";
+
         public static bool ReadFlag(
             IReadOnlyDictionary<string, object> fields,
             string key,
@@ -121,6 +129,69 @@ namespace GameKit.Core
             }
         }
 
+        public static ColorVisionMode ReadColorVisionMode(
+            IReadOnlyDictionary<string, object> fields,
+            string key,
+            string path,
+            ColorVisionMode fallback,
+            ICollection<string> problems)
+        {
+            CheckArguments(fields, key, problems);
+            if (!fields.TryGetValue(key, out var raw))
+            {
+                problems.Add($"missing '{path}{key}'");
+                return fallback;
+            }
+
+            if (!(raw is string name) || !TryParseColorVisionMode(name, out var mode))
+            {
+                problems.Add($"'{path}{key}' must be {ColorVisionModeChoices()} but was {Describe(raw)}");
+                return fallback;
+            }
+
+            return mode;
+        }
+
+        // HoldModeName と同じく、enum の名前を変えても保存と palettes JSON の形式が変わらないよう、ここで固定する。
+        public static string ColorVisionModeName(ColorVisionMode mode)
+        {
+            switch (mode)
+            {
+                case ColorVisionMode.None:
+                    return NoColorVisionName;
+                case ColorVisionMode.Protan:
+                    return ProtanName;
+                case ColorVisionMode.Deutan:
+                    return DeutanName;
+                case ColorVisionMode.Tritan:
+                    return TritanName;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(mode), mode, "unknown color vision mode");
+            }
+        }
+
+        public static bool TryParseColorVisionMode(string name, out ColorVisionMode mode)
+        {
+            switch (name)
+            {
+                case NoColorVisionName:
+                    mode = ColorVisionMode.None;
+                    return true;
+                case ProtanName:
+                    mode = ColorVisionMode.Protan;
+                    return true;
+                case DeutanName:
+                    mode = ColorVisionMode.Deutan;
+                    return true;
+                case TritanName:
+                    mode = ColorVisionMode.Tritan;
+                    return true;
+                default:
+                    mode = default;
+                    return false;
+            }
+        }
+
         public static void ReportUnknownKeys(
             IReadOnlyDictionary<string, object> fields,
             Func<string, bool> isKnown,
@@ -198,6 +269,11 @@ namespace GameKit.Core
         public static string Format(long number)
         {
             return number.ToString(CultureInfo.InvariantCulture);
+        }
+
+        private static string ColorVisionModeChoices()
+        {
+            return $"\"{NoColorVisionName}\", \"{ProtanName}\", \"{DeutanName}\" or \"{TritanName}\"";
         }
 
         private static void CheckArguments(IReadOnlyDictionary<string, object> fields, string key, ICollection<string> problems)

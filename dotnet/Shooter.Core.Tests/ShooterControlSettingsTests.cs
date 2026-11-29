@@ -212,12 +212,12 @@ namespace Shooter.Core.Tests
             Assert.That(
                 ShooterControlSettings.DefaultControlSettings.ToJson(),
                 Is.EqualTo(Json(
-                    "{'version':16,'mouseSensitivity':100,'gamepadSensitivity':100,'fieldOfView':60,'masterVolume':100,'effectsVolume':100," +
+                    "{'version':17,'mouseSensitivity':100,'gamepadSensitivity':100,'fieldOfView':60,'masterVolume':100,'effectsVolume':100," +
                     "'cameraShake':100,'stickDeadzone':125,'rumbleStrength':100,'uiScale':100,'musicVolume':100," +
                     "'invertLookY':false,'rumble':true,'gyro':false,'gyroSensitivity':100,'invertGyroY':false," +
                     "'showNetStats':false,'colorPalette':'standard','showSubtitles':false,'quickMatchRegion':'auto','telemetryConsent':false," +
                     "'accessibility':{'subtitleSize':100,'subtitleBackground':60,'textScale':100,'reducedMotionScale':25," +
-                    "'reduceMotion':false,'holdModes':{}}," +
+                    "'reduceMotion':false,'holdModes':{},'colorVision':'none'}," +
                     "'game':" + _section + "}")));
         }
 
@@ -297,7 +297,7 @@ namespace Shooter.Core.Tests
             var saved = loaded.ToJson();
             var reloaded = ControlSettings.FromJson(saved, ShooterControlSettings.Format, out var problems);
 
-            Assert.That(saved, Does.StartWith("{\"version\":16,"));
+            Assert.That(saved, Does.StartWith("{\"version\":17,"));
             Assert.That(saved, Does.Contain(
                 "\"game\":{\"keyboardMouse\":{\"sprint\":\"toggle\",\"crouch\":\"hold\",\"aim\":\"toggle\"}," +
                 "\"gamepad\":{\"sprint\":\"hold\",\"crouch\":\"toggle\",\"aim\":\"hold\"}," +
