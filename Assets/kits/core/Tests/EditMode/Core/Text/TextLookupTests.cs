@@ -115,6 +115,32 @@ namespace GameKit.Core.Tests
             Assert.That(source.Resolved, Is.Empty);
         }
 
+        [Test]
+        public void FormatPluralGoesThroughTheSourceAndShowsTheKeyWithoutOne()
+        {
+            var table = StringTable.Merge(
+                new[] { new StringTable(new Dictionary<string, string> { ["enemy.left.few"] = "{0} врага {1}", ["team.alpha"] = "Альфа" }) },
+                null,
+                LanguageRulesFixture.Rules("ru"));
+
+            Assert.That(new TextLookup(() => table).FormatPlural("enemy.left", 3, 3, new LocalizedText("team.alpha")), Is.EqualTo("3 врага Альфа"));
+            Assert.That(new TextLookup(() => table).Resolve(LocalizedText.Plural("enemy.left", 2, 2, "x")), Is.EqualTo("2 врага x"));
+            Assert.That(new TextLookup(null).FormatPlural("enemy.left", 3, 3), Is.EqualTo("enemy.left"));
+            Assert.That(new TextLookup(() => null).FormatPlural("enemy.left", 3), Is.EqualTo("enemy.left"));
+        }
+
+        [Test]
+        public void FormatPluralResolvesNestedTextsThroughAnySource()
+        {
+            var source = new UpperCaseSource();
+            var lookup = new TextLookup(() => source);
+
+            Assert.That(lookup.FormatPlural("hud.kills", 2, new LocalizedText("hud.team.alpha"), 2), Is.EqualTo("HUD.KILLS[2](HUD.TEAM.ALPHA,2)"));
+            Assert.That(source.Resolved, Is.EqualTo(_expectedAlpha));
+            Assert.Throws<ArgumentNullException>(() => lookup.FormatPlural(null, 1));
+            Assert.Throws<ArgumentNullException>(() => lookup.FormatPlural("a", 1, null));
+        }
+
         private static StringTable Table(string reloading)
         {
             return new StringTable(new[] { new KeyValuePair<string, string>("hud.reloading", reloading) });
@@ -141,6 +167,12 @@ namespace GameKit.Core.Tests
             {
                 LastArgs = args;
                 return Get(key) + "(" + string.Join(",", args) + ")";
+            }
+
+            public string FormatPlural(string key, PluralOperands count, params object[] args)
+            {
+                LastArgs = args;
+                return Get(key) + "[" + count.N.ToString(System.Globalization.CultureInfo.InvariantCulture) + "](" + string.Join(",", args) + ")";
             }
 
             public string Resolve(LocalizedText text)

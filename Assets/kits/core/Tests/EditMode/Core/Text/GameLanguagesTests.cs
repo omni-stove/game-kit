@@ -261,6 +261,68 @@ namespace GameKit.Core.Tests
             Assert.That(new GameLanguageList(new[] { japanese }).TryGet(default, out _), Is.False);
         }
 
+        [Test]
+        public void PluralRulesAndFormatsAreReadFromTheList()
+        {
+            GameLanguages.Use(LanguageRulesFixture.List);
+
+            var russian = GameLanguages.Rules(LanguageRulesFixture.Russian);
+
+            Assert.That(russian.PluralOf(3), Is.EqualTo(PluralCategory.Few));
+            Assert.That(russian.NumberFormat.NumberDecimalSeparator, Is.EqualTo(","));
+            Assert.That(russian.NumberFormat.NumberGroupSeparator, Is.EqualTo(" "));
+            Assert.That(russian.DateFormat.ShortDatePattern, Is.EqualTo("dd.MM.yyyy"));
+            Assert.That(GameLanguages.Rules(GameLanguage.English).PluralOf(1), Is.EqualTo(PluralCategory.One));
+            Assert.That(GameLanguages.Rules(new GameLanguage("fr")), Is.SameAs(LanguageRules.Invariant));
+            Assert.Throws<ArgumentOutOfRangeException>(() => GameLanguages.Rules(default));
+        }
+
+        [Test]
+        public void ALanguageWithoutRulesUsesOtherOnlyAndTheInvariantFormat()
+        {
+            var list = Read(File("a", "{'languages':[{'code':'en','name':'English'}]}"));
+
+            Assert.That(list.Entries[0].Rules, Is.SameAs(LanguageRules.Invariant));
+            Assert.That(new GameLanguageEntry(GameLanguage.English, "English").Rules, Is.SameAs(LanguageRules.Invariant));
+        }
+
+        [Test]
+        public void BrokenRulesAreDroppedWithAWarningAndTheLanguageIsKept()
+        {
+            var warnings = new List<string>();
+            var ok = GameLanguageList.TryRead(
+                new[]
+                {
+                    File("a", "{'languages':[{'code':'ru','name':'Русский','culture':'not a culture!',"
+                        + "'plural':{'one':'i = 1','few':'i ==','single':'n = 1','many':3},"
+                        + "'format':{'decimalSeparator':',','groupSeparator':7,'shortDate':'%','spacing':'x'}},"
+                        + "{'code':'en','name':'English','culture':5,'plural':'one','format':[]}]}"),
+                },
+                warnings.Add,
+                out var list,
+                out var error);
+
+            Assert.That(ok, Is.True, error);
+            Assert.That(list.Languages, Is.EqualTo(new[] { new GameLanguage("ru"), GameLanguage.English }));
+            var russian = list.Entries[0].Rules;
+            Assert.That(russian.CultureName, Is.Empty);
+            Assert.That(russian.Plural.Categories, Is.EqualTo(new[] { PluralCategory.One, PluralCategory.Other }));
+            Assert.That(russian.NumberFormat.NumberDecimalSeparator, Is.EqualTo(","), "a bad pattern drops only its own key");
+            var english = list.Entries[1].Rules;
+            Assert.That(english.Plural, Is.SameAs(PluralRules.OtherOnly));
+            Assert.That(warnings, Has.Count.EqualTo(10));
+            Assert.That(AnyContains(warnings, "'not a culture!'"), Is.True);
+            Assert.That(AnyContains(warnings, "'plural.few'"), Is.True);
+            Assert.That(AnyContains(warnings, "'single'"), Is.True);
+            Assert.That(AnyContains(warnings, "'plural.many' must be a string"), Is.True);
+            Assert.That(AnyContains(warnings, "'format.groupSeparator' must be a string"), Is.True);
+            Assert.That(AnyContains(warnings, "unknown key 'spacing'"), Is.True);
+            Assert.That(AnyContains(warnings, "'format.shortDate' could not be used"), Is.True);
+            Assert.That(AnyContains(warnings, "'culture' must be a culture name"), Is.True);
+            Assert.That(AnyContains(warnings, "'plural' must be an object"), Is.True);
+            Assert.That(AnyContains(warnings, "'format' must be an object"), Is.True);
+        }
+
         private static GameLanguageList Read(params KeyValuePair<string, string>[] files)
         {
             var warnings = new List<string>();
