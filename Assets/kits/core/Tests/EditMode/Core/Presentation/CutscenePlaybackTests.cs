@@ -9,6 +9,9 @@ namespace GameKit.Core.Tests
     public sealed class CutscenePlaybackTests
     {
         private const float _tolerance = 1e-4f;
+        private static readonly string[] LineA = { "line.a" };
+        private static readonly string[] LineB = { "line.b" };
+        private static readonly string[] GoneIds = { "gone" };
 
         // sin 45° = cos 45°
         private const float _half = 0.70710678f;
@@ -254,13 +257,13 @@ namespace GameKit.Core.Tests
             Assert.That(playback.DueSubtitles, Is.Empty);
 
             playback.Advance(0f);
-            Assert.That(KeysOf(playback.DueSubtitles), Is.EqualTo(new[] { "line.a" }));
+            Assert.That(KeysOf(playback.DueSubtitles), Is.EqualTo(LineA));
 
             playback.Advance(1f);
             Assert.That(playback.DueSubtitles, Is.Empty);
 
             playback.Advance(1f);
-            Assert.That(KeysOf(playback.DueSubtitles), Is.EqualTo(new[] { "line.b" }));
+            Assert.That(KeysOf(playback.DueSubtitles), Is.EqualTo(LineB));
 
             var skipped = Play(spec);
             Assert.That(skipped.Skip(), Is.True);
@@ -281,7 +284,7 @@ namespace GameKit.Core.Tests
             Assert.That(playback.CurrentShotId, Is.EqualTo("second"));
             AssertPosition(Vector3.Zero, playback.Current);
             Assert.That(playback.Current.Fov, Is.EqualTo(40f));
-            Assert.That(playback.MissingAnchorIds, Is.EquivalentTo(new[] { "gone" }));
+            Assert.That(playback.MissingAnchorIds, Is.EquivalentTo(GoneIds));
         }
 
         [Test]
