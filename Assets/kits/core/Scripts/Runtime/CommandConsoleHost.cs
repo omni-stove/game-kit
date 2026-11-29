@@ -83,6 +83,11 @@ namespace GameKit.Runtime
 
         public bool Unregister(string id)
         {
+            if (id == null)
+            {
+                return false;
+            }
+
             // Spec に無くなって使えない処理も、ここで消せるようにする。
             var removed = _handlers.Remove(id);
             var command = Console.Spec.FindCommand(id);
