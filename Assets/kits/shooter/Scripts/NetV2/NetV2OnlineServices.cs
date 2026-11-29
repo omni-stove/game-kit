@@ -72,7 +72,7 @@ namespace Shooter.NetV2
             DontDestroyOnLoad(host);
             var services = host.AddComponent<NetV2OnlineServices>();
             Action<string> log = line => Debug.Log(line, services);
-            services._party = new NetV2PartyControl(new PartySession(partyBackend, version, log));
+            services._party = new NetV2PartyControl(new PartySession(partyBackend, version, KitTuning.Party, log));
             services._joinByCode = new NetV2JoinByCode(
                 () => factory.CreateLobbyBackend(credentials),
                 version,

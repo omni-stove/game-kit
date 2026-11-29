@@ -39,7 +39,7 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(spec.MaxMembers, Is.EqualTo(PartyLobby.DefaultMaxMembers));
             Assert.That(spec.PollIntervalSeconds, Is.EqualTo(PartyLobby.DefaultPollIntervalSeconds));
-            Assert.That(spec.BucketPrefix, Is.EqualTo(PartyLobby.BucketPrefix));
+            Assert.That(spec.BucketPrefix, Is.EqualTo(ShooterParty.BucketPrefix));
         }
 
         [Test]

@@ -239,6 +239,36 @@ namespace Shooter.Tests.EditMode
             Assert.Throws<ArgumentException>(() => new PartyStatus(PartyStage.None, null, "lobby", false));
             Assert.Throws<ArgumentException>(() => new PartyStatus(PartyStage.None, null, null, true));
             Assert.DoesNotThrow(() => new PartyStatus(PartyStage.InParty, leader, new string('a', ConnectionExtras.MaxPartyIdLength), false));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new PartyStatus(PartyStage.None, null, null, false, (PartyError)99));
+            Assert.Throws<ArgumentException>(() => new PartyStatus(PartyStage.Joining, null, null, false, PartyError.JoinFailed));
+            Assert.Throws<ArgumentException>(() => new PartyStatus(PartyStage.InParty, leader, null, false, PartyError.Removed));
+        }
+
+        [Test]
+        public void APartyStatusOutsideAPartyKeepsWhyTheLastOneEnded()
+        {
+            var failed = new PartyStatus(PartyStage.None, null, null, false, PartyError.VersionMismatch);
+
+            Assert.That(failed.Error, Is.EqualTo(PartyError.VersionMismatch));
+            Assert.That(failed.IsInParty, Is.False);
+            Assert.That(failed, Is.Not.EqualTo(new PartyStatus(PartyStage.None, null, null, false)));
+            Assert.That(failed, Is.EqualTo(new PartyStatus(PartyStage.None, null, null, false, PartyError.VersionMismatch)));
+            Assert.That(failed.GetHashCode(), Is.EqualTo(new PartyStatus(PartyStage.None, null, null, false, PartyError.VersionMismatch).GetHashCode()));
+            Assert.That(new PartyStatus(PartyStage.None, null, null, false).Error, Is.EqualTo(PartyError.None));
+            Assert.That(default(PartyStatus).Error, Is.EqualTo(PartyError.None));
+        }
+
+        [Test]
+        public void APartyStatusIsInAPartyWhileWaitingSearchingOrInAMatch()
+        {
+            var leader = new[] { new PartyMember("Ann", true) };
+
+            Assert.That(new PartyStatus(PartyStage.InParty, leader, null, true).IsInParty, Is.True);
+            Assert.That(new PartyStatus(PartyStage.Searching, leader, null, true).IsInParty, Is.True);
+            Assert.That(new PartyStatus(PartyStage.InMatch, leader, null, true).IsInParty, Is.True);
+            Assert.That(new PartyStatus(PartyStage.Joining, null, null, false).IsInParty, Is.False);
+            Assert.That(new PartyStatus(PartyStage.Leaving, null, null, false).IsInParty, Is.False);
+            Assert.That(default(PartyStatus).IsInParty, Is.False);
         }
 
         [Test]

@@ -9,8 +9,7 @@ namespace Shooter.NetV2
     {
         private readonly ILobbyBackend _backend;
         private readonly string _version;
-        private readonly int _maxMembers;
-        private readonly float _pollIntervalSeconds;
+        private readonly PartySpec _spec;
         private readonly Action<string> _log;
         private readonly Dictionary<string, int?> _memberSkills = new Dictionary<string, int?>(StringComparer.OrdinalIgnoreCase);
 
@@ -43,32 +42,16 @@ namespace Shooter.NetV2
         private bool _polling;
         private float _now;
         private float _nextPoll;
-        private PartyStatus _status = PartyStatus.None;
+        private PartyStatus _status = ClientPartyStatus.None;
         private bool _disposed;
 
-        public PartySession(ILobbyBackend backend, string version, Action<string> log)
-            : this(backend, version, PartyLobby.DefaultMaxMembers, PartyLobby.DefaultPollIntervalSeconds, log)
+        // 人数・問い合わせの間隔・バケツの接頭辞はゲームごとに替えるので、既定値を持たずにデータ (KitTuning.Party) から受け取る。
+        public PartySession(ILobbyBackend backend, string version, PartySpec spec, Action<string> log)
         {
-        }
-
-        public PartySession(ILobbyBackend backend, string version, int maxMembers, float pollIntervalSeconds, Action<string> log)
-        {
-            if (!PartyLobby.IsValidMaxMembers(maxMembers))
-            {
-                throw new ArgumentOutOfRangeException(
-                    nameof(maxMembers), maxMembers, "must be " + PartyLobby.MinMaxMembers + "-" + PartyLobby.MaxMaxMembers);
-            }
-
-            if (!(pollIntervalSeconds > 0f) || float.IsInfinity(pollIntervalSeconds))
-            {
-                throw new ArgumentOutOfRangeException(nameof(pollIntervalSeconds), pollIntervalSeconds, "must be a positive finite number");
-            }
-
             _backend = backend ?? throw new ArgumentNullException(nameof(backend));
+            _spec = spec ?? throw new ArgumentNullException(nameof(spec));
             _log = log ?? throw new ArgumentNullException(nameof(log));
             _version = version;
-            _maxMembers = maxMembers;
-            _pollIntervalSeconds = pollIntervalSeconds;
             _backend.LoggedOut += HandleLoggedOut;
         }
 
@@ -88,7 +71,11 @@ namespace Shooter.NetV2
 
         public PartyStatus Status => _status;
 
-        public string BucketId => PartyLobby.BucketId(_version);
+        public PartySpec Spec => _spec;
+
+        public string LocalUserId => _userId;
+
+        public string BucketId => PartyLobby.BucketId(_spec, _version);
 
         public string PartyId =>
             _phase == PartyPhase.InParty && ConnectionExtras.IsValidField(_lobby.Id, ConnectionExtras.MaxPartyIdLength)
@@ -318,9 +305,9 @@ namespace Shooter.NetV2
             var generation = _generation;
             if (_joinCode == null)
             {
-                _log(PartyLog.Creating(BucketId, _maxMembers));
+                _log(PartyLog.Creating(BucketId, _spec.MaxMembers));
                 _backend.CreateMemberLobby(
-                    BucketId, _maxMembers, PartyLobby.LobbyAttributes(_version), Once<LobbyInfo>(generation, HandleEntered));
+                    BucketId, _spec.MaxMembers, PartyLobby.LobbyAttributes(_version), Once<LobbyInfo>(generation, HandleEntered));
             }
             else
             {
@@ -402,7 +389,7 @@ namespace Shooter.NetV2
         private void Poll()
         {
             _polling = true;
-            _nextPoll = _now + _pollIntervalSeconds;
+            _nextPoll = _now + _spec.PollIntervalSeconds;
             FlushWrite();
             if (_phase != PartyPhase.InParty)
             {
@@ -771,17 +758,7 @@ namespace Shooter.NetV2
 
         private void Publish()
         {
-            var status = _phase == PartyPhase.None
-                ? new PartyStatus(PartyPhase.None, null, _userId, 0, Array.Empty<string>(), null, PartyState.Idle, _error)
-                : new PartyStatus(
-                    _phase,
-                    _lobby?.Id,
-                    _userId,
-                    _lobby?.MaxMembers ?? _maxMembers,
-                    _lobby?.Members ?? Array.Empty<string>(),
-                    _leader,
-                    _state,
-                    _error);
+            var status = ClientPartyStatus.Of(_phase, _lobby?.Id, _userId, _lobby?.Members, _leader, _state, _error);
             if (status.Equals(_status))
             {
                 return;

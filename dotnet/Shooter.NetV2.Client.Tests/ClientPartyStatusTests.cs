@@ -1,7 +1,6 @@
 using System;
 using GameKit.Core;
 using NUnit.Framework;
-using CorePartyStatus = GameKit.Core.PartyStatus;
 
 namespace Shooter.NetV2.Tests
 {
@@ -13,28 +12,41 @@ namespace Shooter.NetV2.Tests
         [Test]
         public void OutsideAPartyNothingIsShown()
         {
-            var shown = ClientPartyStatus.ToShown(PartyStatus.None);
+            var shown = ClientPartyStatus.Of(PartyPhase.None, null, _self, null, null, PartyState.Idle, PartyError.None);
 
-            Assert.That(shown, Is.EqualTo(new CorePartyStatus(PartyStage.None, null, null, false)));
+            Assert.That(shown, Is.EqualTo(new PartyStatus(PartyStage.None, null, null, false)));
+            Assert.That(ClientPartyStatus.None, Is.EqualTo(default(PartyStatus)));
         }
 
-        [TestCase(PartyPhase.Joining)]
-        [TestCase(PartyPhase.Leaving)]
-        public void JoiningAndLeavingAreShownAsWaiting(PartyPhase phase)
+        [Test]
+        public void OutsideAPartyTheReasonItEndedIsKept()
         {
-            var shown = ClientPartyStatus.ToShown(Status(phase, _self, PartyState.Idle, _self));
+            var shown = ClientPartyStatus.Of(PartyPhase.None, null, _self, null, null, PartyState.Idle, PartyError.Removed);
 
-            Assert.That(shown.Stage, Is.EqualTo(PartyStage.Joining));
+            Assert.That(shown.Stage, Is.EqualTo(PartyStage.None));
+            Assert.That(shown.Error, Is.EqualTo(PartyError.Removed));
+        }
+
+        [TestCase(PartyPhase.Joining, PartyStage.Joining)]
+        [TestCase(PartyPhase.Leaving, PartyStage.Leaving)]
+        public void JoiningAndLeavingShowNoMembersYet(PartyPhase phase, PartyStage stage)
+        {
+            var shown = ClientPartyStatus.Of(phase, "party-1", _self, new[] { _self }, _self, PartyState.Idle, PartyError.None);
+
+            Assert.That(shown.Stage, Is.EqualTo(stage));
             Assert.That(shown.Members, Is.Empty);
             Assert.That(shown.HasInviteCode, Is.False);
+            Assert.That(shown.IsLocalLeader, Is.False);
+            Assert.That(shown.Error, Is.EqualTo(PartyError.None));
         }
 
         [Test]
         public void InAPartyTheMembersLeaderAndInviteCodeAreShown()
         {
-            var shown = ClientPartyStatus.ToShown(Status(PartyPhase.InParty, _self, PartyState.Idle, _self, _friend));
+            var shown = InParty(_self, PartyState.Idle, _self, _friend);
 
             Assert.That(shown.Stage, Is.EqualTo(PartyStage.InParty));
+            Assert.That(shown.IsInParty, Is.True);
             Assert.That(shown.Members, Is.EqualTo(new[] { new PartyMember(_self, true), new PartyMember(_friend, false) }));
             Assert.That(shown.InviteCode, Is.EqualTo("party-1"));
             Assert.That(shown.IsLocalLeader, Is.True);
@@ -43,42 +55,51 @@ namespace Shooter.NetV2.Tests
         [Test]
         public void AFollowerIsNotTheLocalLeader()
         {
-            var shown = ClientPartyStatus.ToShown(Status(PartyPhase.InParty, _friend, PartyState.Idle, _self, _friend));
+            var shown = InParty(_friend, PartyState.Idle, _self, _friend);
 
             Assert.That(shown.IsLocalLeader, Is.False);
             Assert.That(shown.Members[0].IsLeader, Is.False);
             Assert.That(shown.Members[1].IsLeader, Is.True);
         }
 
-        [Test]
-        public void TheLeaderSearchingIsShownAsSearching()
+        [TestCase(PartyState.Idle, PartyStage.InParty)]
+        [TestCase(PartyState.Searching, PartyStage.Searching)]
+        [TestCase(PartyState.InMatch, PartyStage.InMatch)]
+        public void TheLeaderStateBecomesTheStage(PartyState state, PartyStage stage)
         {
-            var shown = ClientPartyStatus.ToShown(Status(PartyPhase.InParty, _self, PartyState.Searching, _self));
-
-            Assert.That(shown.Stage, Is.EqualTo(PartyStage.Searching));
+            Assert.That(InParty(_self, state, _self).Stage, Is.EqualTo(stage));
+            Assert.That(ClientPartyStatus.StageOf(state), Is.EqualTo(stage));
         }
 
         [Test]
-        public void ALeaderNotYetInTheMemberListIsNotShownAsLeading()
+        public void ALeaderNotInTheMemberListIsNotShownAsLeading()
         {
-            var status = new PartyStatus(
-                PartyPhase.InParty, "party-1", _self, 4, new[] { _friend }, _self, PartyState.Idle, PartyError.None);
-
-            var shown = ClientPartyStatus.ToShown(status);
+            var shown = InParty(_self, PartyState.Idle, _friend);
 
             Assert.That(shown.IsLocalLeader, Is.False);
             Assert.That(shown.Members, Is.EqualTo(new[] { new PartyMember(_friend, false) }));
         }
 
         [Test]
-        public void ANullStatusIsRefused()
+        public void ALobbyIdThatIsNoInviteCodeIsLeftOut()
         {
-            Assert.Throws<ArgumentNullException>(() => ClientPartyStatus.ToShown(null));
+            var shown = ClientPartyStatus.Of(PartyPhase.InParty, "has space", _self, new[] { _self }, _self, PartyState.Idle, PartyError.None);
+
+            Assert.That(shown.HasInviteCode, Is.False);
+            Assert.That(shown.Members, Has.Count.EqualTo(1));
         }
 
-        private static PartyStatus Status(PartyPhase phase, string leader, PartyState state, params string[] members)
+        [Test]
+        public void UnknownValuesAreRefused()
         {
-            return new PartyStatus(phase, "party-1", _self, 4, members, leader, state, PartyError.None);
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                ClientPartyStatus.Of((PartyPhase)9, null, _self, null, null, PartyState.Idle, PartyError.None));
+            Assert.Throws<ArgumentOutOfRangeException>(() => ClientPartyStatus.StageOf((PartyState)9));
+        }
+
+        private static PartyStatus InParty(string leader, PartyState state, params string[] members)
+        {
+            return ClientPartyStatus.Of(PartyPhase.InParty, "party-1", _self, members, leader, state, PartyError.None);
         }
     }
 }

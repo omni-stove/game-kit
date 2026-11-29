@@ -283,13 +283,16 @@ namespace Shooter.Runtime
 
         private static LocalizedText StageTextOf(PartyStatus status)
         {
+            // 文の鍵を増やさず前と同じ文を出すよう、試合中は待機中の文に、抜けている途中は入っている途中の文に寄せる。
             switch (status.Stage)
             {
                 case PartyStage.InParty:
+                case PartyStage.InMatch:
                     return new LocalizedText(StageInPartyKey, status.Members.Count);
                 case PartyStage.Searching:
                     return new LocalizedText(StageSearchingKey);
                 case PartyStage.Joining:
+                case PartyStage.Leaving:
                     return new LocalizedText(StageJoiningKey);
                 default:
                     return new LocalizedText(StageNoneKey);

@@ -23,9 +23,6 @@ namespace GameKit.Core
 
         public const string InMatchState = "match";
 
-        // サーバーのロビー (ServerLobby.BucketPrefix) と混ざらないよう、別の接頭辞にする。
-        public const string BucketPrefix = "shooter-party:";
-
         public const int DefaultMaxMembers = 4;
 
         // 1 人ではパーティにならないので、下限は 2 にする。
@@ -36,9 +33,15 @@ namespace GameKit.Core
 
         public const float DefaultPollIntervalSeconds = 1f;
 
-        public static string BucketId(string version)
+        // 版の違うビルド同士が同じバケットに入らないよう、版を含める。
+        public static string BucketId(PartySpec party, string version)
         {
-            return BucketPrefix + LobbyLaunchOptions.BucketVersion(version);
+            if (party == null)
+            {
+                throw new ArgumentNullException(nameof(party));
+            }
+
+            return party.BucketPrefix + LobbyLaunchOptions.BucketVersion(version);
         }
 
         public static bool IsValidMaxMembers(int maxMembers)
