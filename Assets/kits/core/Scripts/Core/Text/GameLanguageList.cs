@@ -377,23 +377,37 @@ namespace GameKit.Core
 
             var plural = ReadPlural(row, where, warn);
             var format = ReadFormat(row, where, warn);
-            try
+            // 1 つの値の誤りで format 全体を捨てないよう、値を 1 つずつ単独で試して誤ったものだけ外す。
+            foreach (var key in new List<string>(format.Keys))
             {
-                return new LanguageRules(
-                    plural,
-                    culture,
-                    Value(format, DecimalSeparatorKey),
-                    Value(format, GroupSeparatorKey),
-                    Value(format, ShortDateKey),
-                    Value(format, LongDateKey),
-                    Value(format, ShortTimeKey),
-                    Value(format, LongTimeKey));
+                try
+                {
+                    _ = new LanguageRules(
+                        null,
+                        culture,
+                        key == DecimalSeparatorKey ? format[key] : null,
+                        key == GroupSeparatorKey ? format[key] : null,
+                        key == ShortDateKey ? format[key] : null,
+                        key == LongDateKey ? format[key] : null,
+                        key == ShortTimeKey ? format[key] : null,
+                        key == LongTimeKey ? format[key] : null);
+                }
+                catch (ArgumentException e)
+                {
+                    warn?.Invoke($"{where} '{FormatKey}.{key}' could not be used ({e.Message}); ignoring it");
+                    format.Remove(key);
+                }
             }
-            catch (ArgumentException e)
-            {
-                warn?.Invoke($"{where} '{FormatKey}' could not be used ({e.Message}); ignoring it");
-                return new LanguageRules(plural, culture);
-            }
+
+            return new LanguageRules(
+                plural,
+                culture,
+                Value(format, DecimalSeparatorKey),
+                Value(format, GroupSeparatorKey),
+                Value(format, ShortDateKey),
+                Value(format, LongDateKey),
+                Value(format, ShortTimeKey),
+                Value(format, LongTimeKey));
         }
 
         private static PluralRules ReadPlural(Dictionary<string, object> row, string where, Action<string> warn)

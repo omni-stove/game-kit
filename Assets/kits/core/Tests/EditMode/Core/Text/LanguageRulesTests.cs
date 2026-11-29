@@ -5,7 +5,7 @@ namespace GameKit.Core.Tests
 {
     public sealed class LanguageRulesTests
     {
-        private const string _nbsp =" ";
+        private const string _nbsp = " ";
 
         private static readonly DateTime _afternoon = new DateTime(2026, 11, 29, 14, 5, 9, DateTimeKind.Unspecified);
 
