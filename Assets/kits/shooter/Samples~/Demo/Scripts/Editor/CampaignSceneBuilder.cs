@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using GameKit.Runtime;
 using Shooter.Core;
 using Shooter.Runtime;
 using Unity.AI.Navigation;
@@ -827,7 +828,7 @@ namespace Shooter.Editor
             SceneManager.MoveGameObjectToScene(pad, scene);
             var checkpoint = pad.AddComponent<CheckpointTrigger>();
             checkpoint.CheckpointId = checkpointId;
-            checkpoint.Runner = campaign;
+            checkpoint.Saver = campaign;
             checkpoint.PlayerTag = GameBootstrap.PlayerTag;
             checkpoint.RespawnOffset = new Vector3(0f, (GameBootstrap.PlayerHeight / 2f) - (CheckpointPadScale.y / 2f), 0f);
             return checkpoint;

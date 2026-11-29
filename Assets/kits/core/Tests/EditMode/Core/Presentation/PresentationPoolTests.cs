@@ -1,16 +1,15 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using Shooter.Runtime;
 using NUnit.Framework;
 
-namespace Shooter.Tests.EditMode
+namespace GameKit.Core.Tests
 {
+    // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class PresentationPoolTests
     {
         private sealed class Part
         {
-            public bool Visible;
+            public bool Visible { get; set; }
         }
 
         private int _created;
@@ -114,7 +113,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(pool.Release(new Part()), Is.False);
             Assert.That(pool.Release(part), Is.True);
             Assert.That(pool.Release(part), Is.False, "releasing twice does nothing");
-            Assert.That(_hidden.Count(), Is.EqualTo(1));
+            Assert.That(_hidden, Has.Count.EqualTo(1));
         }
 
         [Test]

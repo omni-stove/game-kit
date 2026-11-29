@@ -670,7 +670,7 @@ namespace Shooter.Tests.EditMode
             var ids = new System.Collections.Generic.List<string>();
             foreach (var checkpoint in checkpoints)
             {
-                Assert.That(checkpoint.Runner, Is.SameAs(campaigns[0]));
+                Assert.That(checkpoint.Saver, Is.SameAs(campaigns[0]));
                 ids.Add(checkpoint.CheckpointId);
             }
 
@@ -737,7 +737,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(checkpoint, Is.Not.Null);
             Assert.That(checkpoint.gameObject.scene, Is.EqualTo(_scene));
             Assert.That(checkpoint.CheckpointId, Is.EqualTo(id));
-            Assert.That(checkpoint.Runner, Is.SameAs(layout.Campaign));
+            Assert.That(checkpoint.Saver, Is.SameAs(layout.Campaign), "the checkpoint saves through the CampaignRunner");
             Assert.That(checkpoint.PlayerTag, Is.EqualTo(GameBootstrap.PlayerTag));
 
             var collider = checkpoint.GetComponent<BoxCollider>();
