@@ -64,8 +64,8 @@ namespace TopDown.Core.Tests
             Assert.That(layout.Rooms[0].Enemies[0].Position, Is.EqualTo(new Vector2(-4.99f, 3.99f)));
         }
 
-        [TestCase("{ \"doorWidth\": 10, \"rooms\": [ { \"id\": \"a\", \"width\": 10, \"length\": 8 } ] }", "doorWidth")]
-        [TestCase("{ \"doorWidth\": 0, \"rooms\": [ { \"id\": \"a\", \"width\": 10, \"length\": 8 } ] }", "doorWidth")]
+        [TestCase("{ \"doorWidth\": 10, \"playerSpawn\": [0, 0], \"rooms\": [ { \"id\": \"a\", \"width\": 10, \"length\": 8 } ] }", "doorWidth")]
+        [TestCase("{ \"doorWidth\": 0, \"playerSpawn\": [0, 0], \"rooms\": [ { \"id\": \"a\", \"width\": 10, \"length\": 8 } ] }", "doorWidth")]
         [TestCase("{ \"playerSpawn\": [5, 0], \"rooms\": [ { \"id\": \"a\", \"width\": 10, \"length\": 8 } ] }", "playerSpawn")]
         [TestCase("{ \"playerSpawn\": [0, -4], \"rooms\": [ { \"id\": \"a\", \"width\": 10, \"length\": 8 } ] }", "playerSpawn")]
         [TestCase("{ \"rooms\": [ { \"id\": \"a\", \"width\": 10, \"length\": 8, \"enemies\": [ { \"kind\": \"grunt\", \"position\": [0, 4] } ] } ] }", "rooms[0].enemies")]
