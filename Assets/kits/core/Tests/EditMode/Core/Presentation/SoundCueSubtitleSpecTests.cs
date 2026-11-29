@@ -12,6 +12,7 @@ namespace GameKit.Core.Tests
         private static readonly string[] _expectedItemNames = { "kinds", "farDistance", "farTextKey", "directionTextKeyPrefix" };
         private static readonly string[] _expectedKindItemNames = { "id", "textKey" };
 
+        private static readonly string[] _expectedFarKeys = { "subtitle.kind.Gunshot", "subtitle.direction.BackLeft", "subtitle.far" };
         private static readonly string[] _expectedNearKeys = { "subtitle.kind.Footstep", "subtitle.direction.Front" };
         private static readonly string[] _expectedAboveKeys = { "subtitle.kind.Footstep", "subtitle.far" };
         private static readonly string[] _expectedOwnKeys = { "subtitle.kind.Gunshot" };
@@ -32,7 +33,7 @@ namespace GameKit.Core.Tests
             "subtitle.far",
         };
 
-        private static readonly SoundCueSubtitleSpec _spec =new SoundCueSubtitleSpec(new[]
+        private static readonly SoundCueSubtitleSpec _spec = new SoundCueSubtitleSpec(new[]
         {
             new SoundCueSubtitleKind("gunshot", "subtitle.kind.Gunshot"),
             new SoundCueSubtitleKind("footstep", "subtitle.kind.Footstep"),
@@ -82,7 +83,7 @@ namespace GameKit.Core.Tests
         public void TheKeysListTheKindThenTheDirectionThenFar()
         {
             Assert.That(_spec.TryTextKeys(new SoundCue("gunshot", SoundCueDirection.BackLeft, 55f), out var far), Is.True);
-            Assert.That(far, Is.EqualTo(new[] { "subtitle.kind.Gunshot", "subtitle.direction.BackLeft", "subtitle.far" }));
+            Assert.That(far, Is.EqualTo(_expectedFarKeys));
 
             Assert.That(_spec.TryTextKeys(new SoundCue("footstep", SoundCueDirection.Front, 39.9f), out var near), Is.True);
             Assert.That(near, Is.EqualTo(_expectedNearKeys));
