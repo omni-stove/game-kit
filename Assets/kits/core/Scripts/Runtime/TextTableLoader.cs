@@ -143,9 +143,10 @@ namespace GameKit.Runtime
             }
 
             var code = GameLanguages.Code(language);
+            // 代わりの言語の文を出すときは、その文の言語の複数形と書式を使う。
             if (language != FallbackLanguage)
             {
-                if (TryCompose(code, read(language), false, out var table, out var problem))
+                if (TryCompose(language, read(language), false, out var table, out var problem))
                 {
                     return table;
                 }
@@ -154,13 +155,13 @@ namespace GameKit.Runtime
             }
 
             var fallbackCode = GameLanguages.Code(FallbackLanguage);
-            if (TryCompose(fallbackCode, read(FallbackLanguage), true, out var fallback, out var fallbackProblem))
+            if (TryCompose(FallbackLanguage, read(FallbackLanguage), true, out var fallback, out var fallbackProblem))
             {
                 return fallback;
             }
 
             Debug.LogError($"{LogTag} {fallbackCode}: {fallbackProblem}; showing the keys instead");
-            return new StringTable(Array.Empty<KeyValuePair<string, string>>(), WarnFor(fallbackCode));
+            return new StringTable(Array.Empty<KeyValuePair<string, string>>(), WarnFor(fallbackCode), GameLanguages.Rules(FallbackLanguage));
         }
 
         public IReadOnlyList<KeyValuePair<string, string>> ReadResources(GameLanguage language)
@@ -225,12 +226,13 @@ namespace GameKit.Runtime
         }
 
         private bool TryCompose(
-            string code,
+            GameLanguage language,
             IReadOnlyList<KeyValuePair<string, string>> layers,
             bool skipBroken,
             out StringTable table,
             out string problem)
         {
+            var code = GameLanguages.Code(language);
             table = null;
             problem = null;
             var parsed = new List<StringTable>();
@@ -266,7 +268,7 @@ namespace GameKit.Runtime
                 return false;
             }
 
-            table = StringTable.Merge(parsed, WarnFor(code));
+            table = StringTable.Merge(parsed, WarnFor(code), GameLanguages.Rules(language));
             return true;
         }
 

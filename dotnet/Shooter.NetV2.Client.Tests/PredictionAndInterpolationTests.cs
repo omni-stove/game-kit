@@ -458,9 +458,9 @@ namespace Shooter.NetV2.Tests
             Directory.CreateDirectory(directory);
             try
             {
-                using (var stream = File.Create(Path.Combine(directory, "Pool" + ShooterMapFile.Extension)))
+                using (var stream = File.Create(Path.Combine(directory, "Pool" + WorldMapFile.Extension)))
                 {
-                    ShooterMapFile.Write(stream, new WorldMap(Array.Empty<WorldCollider>()));
+                    WorldMapFile.Write(stream, new WorldMap(Array.Empty<WorldCollider>()));
                 }
 
                 Assert.That(ClientWorld.TryLoad(directory, "Pool", out var dry, out var error), Is.True, error);

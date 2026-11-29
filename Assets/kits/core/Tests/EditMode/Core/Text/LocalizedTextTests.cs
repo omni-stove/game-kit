@@ -6,6 +6,47 @@ namespace GameKit.Core.Tests
     public sealed class LocalizedTextTests
     {
         [Test]
+        public void APluralTextKeepsItsCountApartFromItsArguments()
+        {
+            var text = LocalizedText.Plural("enemy.left", 3, 3);
+
+            Assert.That(text.IsPlural, Is.True);
+            Assert.That(text.PluralCount, Is.EqualTo(PluralOperands.Of(3)));
+            Assert.That(text.Key, Is.EqualTo("enemy.left"));
+            Assert.That(text.Args, Is.EqualTo(new object[] { 3 }));
+            Assert.That(text.ToString(), Is.EqualTo("enemy.left[3](3)"));
+            Assert.That(new LocalizedText("enemy.left").IsPlural, Is.False);
+        }
+
+        [Test]
+        public void PluralTextsAreEqualOnlyWithTheSameCount()
+        {
+            var first = LocalizedText.Plural("k", 3, 3);
+            var second = LocalizedText.Plural("k", 3, 3);
+            Assert.That(first, Is.EqualTo(second));
+            Assert.That(first.GetHashCode(), Is.EqualTo(second.GetHashCode()));
+            Assert.That(LocalizedText.Plural("k", 3, 3), Is.Not.EqualTo(LocalizedText.Plural("k", 4, 3)));
+            Assert.That(LocalizedText.Plural("k", 3, 3), Is.Not.EqualTo(new LocalizedText("k", 3)));
+            Assert.That(LocalizedText.Plural("k", 1.5f), Is.Not.EqualTo(LocalizedText.Plural("k", 1)));
+        }
+
+        [Test]
+        public void APluralTextChecksItsKeyAndArgumentsLikeAnyOther()
+        {
+            Assert.Throws<ArgumentNullException>(() => LocalizedText.Plural(null, 1));
+            Assert.Throws<ArgumentException>(() => LocalizedText.Plural(string.Empty, 1));
+            Assert.Throws<ArgumentException>(() => LocalizedText.Plural("k", 1, 1L));
+        }
+
+        [Test]
+        public void ADateIsAnAllowedArgument()
+        {
+            var date = new DateTime(2026, 11, 29, 0, 0, 0, DateTimeKind.Utc);
+
+            Assert.That(new LocalizedText("saved.at", date).Args, Is.EqualTo(new object[] { date }));
+        }
+
+        [Test]
         public void KeepsTheKeyAndArgumentsInOrder()
         {
             var nested = new LocalizedText("team.alpha");

@@ -9,29 +9,35 @@ namespace GameKit.Core
 
         public const string OutputRoot = "Builds";
 
-        // PlayerSettings.productName と同じにして、Windows の shooter_Data と名前をそろえる。
-        public const string ExecutableName = "shooter";
+        // OS ごとに変わる Path.GetInvalidFileNameChars ではなく固定の一覧にするのは、Windows 向けのビルドを macOS で作っても同じ名前を弾くため。
+        private static readonly char[] _invalidExecutableNameChars = { '/', '\\', ':', '*', '?', '"', '<', '>', '|', '\0' };
 
         public ClientPlatform Platform { get; }
+
+        public string ExecutableName { get; }
 
         public string OutputDirectory => OutputRoot + "/client-" + PlatformName(Platform);
 
         public string ExecutablePath => OutputDirectory + "/" + ExecutableName + ExecutableExtension(Platform);
 
-        public ClientBuildOptions(ClientPlatform platform)
+        // 名前を受け取るのは、Windows で実行ファイルの横にできる <名前>_Data とそろえるには、ゲームごとの PlayerSettings.productName を渡すしかないため。
+        public ClientBuildOptions(ClientPlatform platform, string executableName)
         {
             if (!Enum.IsDefined(typeof(ClientPlatform), platform))
             {
                 throw new ArgumentOutOfRangeException(nameof(platform), platform, "unknown platform");
             }
 
+            RequireExecutableName(executableName);
             Platform = platform;
+            ExecutableName = executableName;
         }
 
         // 知らない引数を拒まないのは、Unity 自身の -batchmode なども同じ引数に並ぶため。
         public static bool TryParse(
             IReadOnlyList<string> args,
             ClientPlatform defaultPlatform,
+            string executableName,
             out ClientBuildOptions options,
             out string error)
         {
@@ -39,6 +45,8 @@ namespace GameKit.Core
             {
                 throw new ArgumentNullException(nameof(args));
             }
+
+            RequireExecutableName(executableName);
 
             if (!Enum.IsDefined(typeof(ClientPlatform), defaultPlatform))
             {
@@ -76,7 +84,7 @@ namespace GameKit.Core
                 return false;
             }
 
-            options = new ClientBuildOptions(platform);
+            options = new ClientBuildOptions(platform, executableName);
             error = null;
             return true;
         }
@@ -111,6 +119,27 @@ namespace GameKit.Core
                     return ".app";
                 default:
                     return string.Empty;
+            }
+        }
+
+        // 実行ファイルの名前は出力先のパスにそのまま足すので、空のときやディレクトリを含むときは出力先から外れないよう弾く。
+        private static void RequireExecutableName(string executableName)
+        {
+            if (executableName == null)
+            {
+                throw new ArgumentNullException(nameof(executableName));
+            }
+
+            if (executableName.Trim().Length == 0)
+            {
+                throw new ArgumentException("executable name must not be empty", nameof(executableName));
+            }
+
+            if (executableName == "." || executableName == ".."
+                || executableName.IndexOfAny(_invalidExecutableNameChars) >= 0)
+            {
+                throw new ArgumentException(
+                    "executable name must be a file name without a directory (got '" + executableName + "')", nameof(executableName));
             }
         }
 

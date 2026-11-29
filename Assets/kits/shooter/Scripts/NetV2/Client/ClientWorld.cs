@@ -105,7 +105,7 @@ namespace Shooter.NetV2
                 return false;
             }
 
-            var path = Path.Combine(directory, map + ShooterMapFile.Extension);
+            var path = Path.Combine(directory, map + WorldMapFile.Extension);
             if (!File.Exists(path))
             {
                 error = "map " + map + " has no collision: " + path
@@ -118,7 +118,7 @@ namespace Shooter.NetV2
             {
                 using (var stream = File.OpenRead(path))
                 {
-                    geometry = ShooterMapFile.Read(stream);
+                    geometry = WorldMapFile.Read(stream);
                 }
             }
             catch (Exception e) when (e is IOException || e is InvalidDataException || e is UnauthorizedAccessException || e is ArgumentException)
