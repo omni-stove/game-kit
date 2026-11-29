@@ -1,51 +1,77 @@
 using System;
 using System.Collections.Generic;
 using GameKit.Core;
-using CorePartyStatus = GameKit.Core.PartyStatus;
 
 namespace Shooter.NetV2
 {
-    // UI が読む Core の PartyStatus には抜けている途中も失敗の理由も無いので、抜けている途中は待っている間 (Joining) として見せ、理由はログ (PartyLog) に任せる。
+    // PartySession の段階 (PartyPhase) とリーダーの状態 (PartyState) を、UI が読む PartyStatus の段階 1 つにまとめる。
     public static class ClientPartyStatus
     {
-        // EOS のメンバーには表示名が無いので、ProductUserId をそのまま名前にする。
-        public static CorePartyStatus ToShown(PartyStatus status)
-        {
-            if (status == null)
-            {
-                throw new ArgumentNullException(nameof(status));
-            }
+        public static PartyStatus None { get; } = new PartyStatus(PartyStage.None, null, null, false);
 
-            switch (status.Phase)
+        // EOS のメンバーには表示名が無いので、ProductUserId をそのまま名前にする。
+        public static PartyStatus Of(
+            PartyPhase phase,
+            string partyId,
+            string localUserId,
+            IReadOnlyList<string> members,
+            string leaderUserId,
+            PartyState state,
+            PartyError error)
+        {
+            switch (phase)
             {
+                case PartyPhase.None:
+                    return new PartyStatus(PartyStage.None, null, null, false, error);
+                case PartyPhase.Joining:
+                    return new PartyStatus(PartyStage.Joining, null, null, false);
+                case PartyPhase.Leaving:
+                    return new PartyStatus(PartyStage.Leaving, null, null, false);
                 case PartyPhase.InParty:
                     break;
-                case PartyPhase.Joining:
-                case PartyPhase.Leaving:
-                    return new CorePartyStatus(PartyStage.Joining, null, null, false);
                 default:
-                    return new CorePartyStatus(PartyStage.None, null, null, false);
+                    throw new ArgumentOutOfRangeException(nameof(phase), phase, "unknown party phase");
             }
 
-            var members = new List<PartyMember>(status.Members.Count);
+            var shown = new List<PartyMember>(members?.Count ?? 0);
             var hasLeader = false;
-            foreach (var member in status.Members)
+            if (members != null)
             {
-                if (string.IsNullOrWhiteSpace(member))
+                foreach (var member in members)
                 {
-                    continue;
-                }
+                    if (string.IsNullOrWhiteSpace(member))
+                    {
+                        continue;
+                    }
 
-                var isLeader = !hasLeader && string.Equals(member, status.LeaderUserId, StringComparison.OrdinalIgnoreCase);
-                hasLeader |= isLeader;
-                members.Add(new PartyMember(member, isLeader));
+                    var isLeader = !hasLeader && string.Equals(member, leaderUserId, StringComparison.OrdinalIgnoreCase);
+                    hasLeader |= isLeader;
+                    shown.Add(new PartyMember(member, isLeader));
+                }
             }
 
-            var inviteCode = ConnectionExtras.IsValidField(status.PartyId, ConnectionExtras.MaxPartyIdLength) ? status.PartyId : null;
-            var stage = status.State == PartyState.Searching ? PartyStage.Searching : PartyStage.InParty;
+            var inviteCode = ConnectionExtras.IsValidField(partyId, ConnectionExtras.MaxPartyIdLength) ? partyId : null;
+            var isLocalLeader = hasLeader
+                && localUserId != null
+                && string.Equals(leaderUserId, localUserId, StringComparison.OrdinalIgnoreCase);
 
-            // リーダーとメンバーの一覧は別々に読み直すので、リーダーが一覧にまだ載っていない間は自分をリーダーと見せない (CorePartyStatus が拒むため)。
-            return new CorePartyStatus(stage, members, inviteCode, hasLeader && status.IsLeader);
+            // リーダーが一覧に載っていない間は自分をリーダーと見せない (PartyStatus が拒むため)。
+            return new PartyStatus(StageOf(state), shown, inviteCode, isLocalLeader);
+        }
+
+        public static PartyStage StageOf(PartyState state)
+        {
+            switch (state)
+            {
+                case PartyState.Idle:
+                    return PartyStage.InParty;
+                case PartyState.Searching:
+                    return PartyStage.Searching;
+                case PartyState.InMatch:
+                    return PartyStage.InMatch;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(state), state, "unknown party state");
+            }
         }
     }
 }

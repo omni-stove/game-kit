@@ -30,9 +30,18 @@ namespace GameKit.Core.Tests
         [Test]
         public void TheBucketIsSeparateFromTheServers()
         {
-            Assert.That(PartyLobby.BucketId("0.3.0"), Is.EqualTo("shooter-party:0.3.0"));
-            Assert.That(PartyLobby.BucketId(" "), Is.EqualTo("shooter-party:0"));
-            Assert.That(PartyLobby.BucketId("0.3.0"), Is.Not.EqualTo(ServerLobby.BucketId(new ServerLobbySpec("shooter-server:"), "0.3.0")));
+            Assert.That(PartyLobby.BucketId(PartySpec.Default, "0.3.0"), Is.EqualTo("party:0.3.0"));
+            Assert.That(PartyLobby.BucketId(PartySpec.Default, "0.3.0"), Is.Not.EqualTo(ServerLobby.BucketId(ServerLobbySpec.Default, "0.3.0")));
+        }
+
+        [Test]
+        public void TheBucketTakesThePrefixFromTheSpec()
+        {
+            var arena = new PartySpec(bucketPrefix: "arena-party:");
+
+            Assert.That(PartyLobby.BucketId(arena, "0.3.0"), Is.EqualTo("arena-party:0.3.0"));
+            Assert.That(PartyLobby.BucketId(arena, " "), Is.EqualTo("arena-party:0"));
+            Assert.Throws<ArgumentNullException>(() => PartyLobby.BucketId(null, "0.3.0"));
         }
 
         [Test]

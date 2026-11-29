@@ -12,6 +12,7 @@ namespace Shooter.NetV2.Tests
         private const string _c = "cccccccccccccccccccccccccccccccc";
         private const string _version = "0.3.0";
         private const string _rejoinKey = "0123456789abcdef0123456789abcdef";
+        private const string _prefix = "shooter-party:";
 
         private FakeLobbyService _service;
         private List<string> _log;
@@ -40,10 +41,15 @@ namespace Shooter.NetV2.Tests
             }
         }
 
-        private PartySession Session(string userId, int maxMembers = PartyLobby.DefaultMaxMembers)
+        private PartySession Session(string userId, int maxMembers = PartySpec.DefaultMaxMembers)
+        {
+            return Session(userId, new PartySpec(maxMembers, 1f, _prefix));
+        }
+
+        private PartySession Session(string userId, PartySpec spec)
         {
             var backend = new FakePartyBackend(_service, userId);
-            var session = new PartySession(backend, _version, maxMembers, 1f, _log.Add);
+            var session = new PartySession(backend, _version, spec, _log.Add);
             var chosen = new List<NetLaunchOptions>();
             session.ServerChosen += chosen.Add;
             _sessions.Add(session);
@@ -69,7 +75,7 @@ namespace Shooter.NetV2.Tests
             Settle();
         }
 
-        private PartySession CreateParty(string userId, int maxMembers = PartyLobby.DefaultMaxMembers)
+        private PartySession CreateParty(string userId, int maxMembers = PartySpec.DefaultMaxMembers)
         {
             var session = Session(userId, maxMembers);
             session.Create();
@@ -80,9 +86,33 @@ namespace Shooter.NetV2.Tests
         private PartySession JoinParty(string userId, PartySession leader)
         {
             var session = Session(userId);
-            session.Join(leader.Status.PartyId);
+            session.Join(leader.PartyId);
             Settle();
             return session;
+        }
+
+        private static string[] Names(PartyStatus status)
+        {
+            var names = new string[status.Members.Count];
+            for (var i = 0; i < names.Length; i++)
+            {
+                names[i] = status.Members[i].Name;
+            }
+
+            return names;
+        }
+
+        private static string Leader(PartyStatus status)
+        {
+            foreach (var member in status.Members)
+            {
+                if (member.IsLeader)
+                {
+                    return member.Name;
+                }
+            }
+
+            return null;
         }
 
         private static NetLaunchOptions Server(string address, ushort port)
@@ -98,33 +128,61 @@ namespace Shooter.NetV2.Tests
             session.StatusChanged += statuses.Add;
 
             session.Create();
-            Assert.That(session.Status.Phase, Is.EqualTo(PartyPhase.Joining));
+            Assert.That(session.Status.Stage, Is.EqualTo(PartyStage.Joining));
             Settle();
             Advance();
 
             var lobby = _service.Only();
             var status = session.Status;
-            Assert.That(status.Phase, Is.EqualTo(PartyPhase.InParty));
-            Assert.That(status.PartyId, Is.EqualTo(lobby.Id));
+            Assert.That(status.Stage, Is.EqualTo(PartyStage.InParty));
+            Assert.That(status.InviteCode, Is.EqualTo(lobby.Id));
             Assert.That(session.PartyId, Is.EqualTo(lobby.Id));
-            Assert.That(status.LocalUserId, Is.EqualTo(_a));
-            Assert.That(status.LeaderUserId, Is.EqualTo(_a));
-            Assert.That(status.IsLeader, Is.True);
+            Assert.That(session.LocalUserId, Is.EqualTo(_a));
+            Assert.That(Leader(status), Is.EqualTo(_a));
+            Assert.That(status.IsLocalLeader, Is.True);
             Assert.That(session.IsLeader, Is.True);
-            Assert.That(status.Members, Is.EqualTo(new[] { _a }));
-            Assert.That(status.MaxMembers, Is.EqualTo(4));
-            Assert.That(status.State, Is.EqualTo(PartyState.Idle));
+            Assert.That(status.Members, Is.EqualTo(new[] { new PartyMember(_a, true) }));
             Assert.That(status.Error, Is.EqualTo(PartyError.None));
 
             Assert.That(lobby.Bucket, Is.EqualTo("shooter-party:0.3.0"));
+            Assert.That(session.BucketId, Is.EqualTo("shooter-party:0.3.0"));
             Assert.That(lobby.MaxMembers, Is.EqualTo(4));
             Assert.That(lobby.Snapshot().TryGetText("version", out var version), Is.True);
             Assert.That(version, Is.EqualTo("0.3.0"));
 
             Assert.That(statuses.Count, Is.EqualTo(2), "joining, then in the party; reading an unchanged party publishes nothing");
-            Assert.That(statuses[0].Phase, Is.EqualTo(PartyPhase.Joining));
-            Assert.That(statuses[1].Phase, Is.EqualTo(PartyPhase.InParty));
+            Assert.That(statuses[0].Stage, Is.EqualTo(PartyStage.Joining));
+            Assert.That(statuses[1].Stage, Is.EqualTo(PartyStage.InParty));
             Assert.That(_log, Has.Some.StartsWith("[Party] joined id=" + lobby.Id + " leader=" + _a));
+            Assert.That(_log, Has.Some.EqualTo("[Party] creating bucket=shooter-party:0.3.0 max=4"));
+        }
+
+        [Test]
+        public void TheSpecSetsTheSizeTheBucketAndThePollInterval()
+        {
+            var spec = new PartySpec(2, 3f, "arena-party:");
+            var leader = Session(_a, spec);
+            leader.Create();
+            Settle();
+            var member = JoinParty(_b, leader);
+            var late = JoinParty(_c, leader);
+
+            var lobby = _service.Only();
+            Assert.That(leader.Spec, Is.SameAs(spec));
+            Assert.That(lobby.Bucket, Is.EqualTo("arena-party:0.3.0"));
+            Assert.That(lobby.MaxMembers, Is.EqualTo(2));
+            Assert.That(_log, Has.Some.EqualTo("[Party] creating bucket=arena-party:0.3.0 max=2"));
+            Assert.That(member.Status.IsInParty, Is.True);
+            Assert.That(late.Status.Error, Is.EqualTo(PartyError.JoinFailed), "a third player does not fit in a party of two");
+            Assert.That(lobby.Members, Is.EqualTo(new[] { _a, _b }));
+
+            Assert.That(Names(leader.Status), Is.EqualTo(new[] { _a }));
+            Advance();
+            Assert.That(Names(leader.Status), Is.EqualTo(new[] { _a }), "1 second in, the leader has not read the party again");
+            Advance();
+            Assert.That(Names(leader.Status), Is.EqualTo(new[] { _a }), "2 seconds in, the leader has not read the party again");
+            Advance();
+            Assert.That(Names(leader.Status), Is.EqualTo(new[] { _a, _b }), "the leader reads the party every 3 seconds");
         }
 
         [Test]
@@ -133,17 +191,18 @@ namespace Shooter.NetV2.Tests
             var leader = CreateParty(_a);
             var member = JoinParty(_b, leader);
 
-            Assert.That(member.Status.Phase, Is.EqualTo(PartyPhase.InParty));
-            Assert.That(member.Status.PartyId, Is.EqualTo(leader.Status.PartyId));
-            Assert.That(member.Status.LeaderUserId, Is.EqualTo(_a));
-            Assert.That(member.Status.IsLeader, Is.False);
-            Assert.That(member.Status.Members, Is.EqualTo(new[] { _a, _b }));
-            Assert.That(leader.Status.Members, Is.EqualTo(new[] { _a }), "the leader sees the new member on its next read");
+            Assert.That(member.Status.Stage, Is.EqualTo(PartyStage.InParty));
+            Assert.That(member.Status.InviteCode, Is.EqualTo(leader.Status.InviteCode));
+            Assert.That(member.PartyId, Is.EqualTo(leader.PartyId));
+            Assert.That(Leader(member.Status), Is.EqualTo(_a));
+            Assert.That(member.Status.IsLocalLeader, Is.False);
+            Assert.That(member.Status.Members, Is.EqualTo(new[] { new PartyMember(_a, true), new PartyMember(_b, false) }));
+            Assert.That(Names(leader.Status), Is.EqualTo(new[] { _a }), "the leader sees the new member on its next read");
 
             Advance();
 
-            Assert.That(leader.Status.Members, Is.EqualTo(new[] { _a, _b }));
-            Assert.That(leader.Status.IsLeader, Is.True);
+            Assert.That(Names(leader.Status), Is.EqualTo(new[] { _a, _b }));
+            Assert.That(leader.Status.IsLocalLeader, Is.True);
         }
 
         [Test]
@@ -184,14 +243,14 @@ namespace Shooter.NetV2.Tests
             var member = Session(_b);
 
             member.Join("not a code!");
-            Assert.That(member.Status.Phase, Is.EqualTo(PartyPhase.None));
+            Assert.That(member.Status.Stage, Is.EqualTo(PartyStage.None));
             Assert.That(member.Status.Error, Is.EqualTo(PartyError.InvalidCode));
             Assert.That(_backends[member].Logins, Is.Zero);
 
-            member.Join("  " + leader.Status.PartyId + "\n");
+            member.Join("  " + leader.PartyId + "\n");
             Settle();
 
-            Assert.That(member.Status.Phase, Is.EqualTo(PartyPhase.InParty));
+            Assert.That(member.Status.Stage, Is.EqualTo(PartyStage.InParty));
             Assert.That(member.Status.Error, Is.EqualTo(PartyError.None));
         }
 
@@ -203,7 +262,7 @@ namespace Shooter.NetV2.Tests
             member.Join("missing-party");
             Settle();
 
-            Assert.That(member.Status.Phase, Is.EqualTo(PartyPhase.None));
+            Assert.That(member.Status.Stage, Is.EqualTo(PartyStage.None));
             Assert.That(member.Status.Error, Is.EqualTo(PartyError.JoinFailed));
             Assert.That(member.PartyId, Is.Null);
             Assert.That(_log, Has.Some.EqualTo("[Party] JoinFailed: joining party missing-party failed: NotFound"));
@@ -238,16 +297,16 @@ namespace Shooter.NetV2.Tests
         {
             var leader = CreateParty(_a);
             var member = JoinParty(_b, leader);
-            var partyId = leader.Status.PartyId;
+            var partyId = leader.PartyId;
 
             Assert.That(leader.BeginSearch(), Is.True);
-            Assert.That(leader.Status.State, Is.EqualTo(PartyState.Searching));
+            Assert.That(leader.Status.Stage, Is.EqualTo(PartyStage.Searching));
             Advance();
-            Assert.That(member.Status.State, Is.EqualTo(PartyState.Searching));
+            Assert.That(member.Status.Stage, Is.EqualTo(PartyStage.Searching));
             Assert.That(_chosen[member], Is.Empty);
 
             Assert.That(leader.ChooseServer(Server("203.0.113.2", 7790)), Is.True);
-            Assert.That(leader.Status.State, Is.EqualTo(PartyState.InMatch));
+            Assert.That(leader.Status.Stage, Is.EqualTo(PartyStage.InMatch));
             Advance();
 
             Assert.That(_chosen[member].Count, Is.EqualTo(1));
@@ -256,7 +315,7 @@ namespace Shooter.NetV2.Tests
             Assert.That(options.Transport, Is.EqualTo(NetTransportKind.Udp));
             Assert.That(options.Address, Is.EqualTo("203.0.113.2"));
             Assert.That(options.Port, Is.EqualTo(7790));
-            Assert.That(member.Status.State, Is.EqualTo(PartyState.InMatch));
+            Assert.That(member.Status.Stage, Is.EqualTo(PartyStage.InMatch));
             Assert.That(_chosen[leader], Is.Empty, "the leader connects by itself");
             Assert.That(_log, Has.Some.EqualTo("[Party] following id=" + partyId + " leader=" + _a + " server=203.0.113.2:7790 match=1"));
 
@@ -306,27 +365,27 @@ namespace Shooter.NetV2.Tests
             var leader = CreateParty(_a);
             var second = JoinParty(_b, leader);
             var third = JoinParty(_c, leader);
-            var partyId = leader.Status.PartyId;
+            var partyId = leader.PartyId;
             leader.ChooseServer(Server("203.0.113.2", 7790));
             Advance();
             Assert.That(_chosen[second].Count, Is.EqualTo(1));
             Assert.That(_chosen[third].Count, Is.EqualTo(1));
 
             leader.Leave();
-            Assert.That(leader.Status.Phase, Is.EqualTo(PartyPhase.Leaving));
+            Assert.That(leader.Status.Stage, Is.EqualTo(PartyStage.Leaving));
             Settle();
-            Assert.That(leader.Status.Phase, Is.EqualTo(PartyPhase.None));
+            Assert.That(leader.Status.Stage, Is.EqualTo(PartyStage.None));
             Assert.That(leader.Status.Error, Is.EqualTo(PartyError.None));
             Assert.That(leader.PartyId, Is.Null);
 
             Advance();
             Advance();
 
-            Assert.That(second.Status.IsLeader, Is.True);
-            Assert.That(second.Status.Members, Is.EqualTo(new[] { _b, _c }));
-            Assert.That(second.Status.State, Is.EqualTo(PartyState.Idle));
-            Assert.That(third.Status.LeaderUserId, Is.EqualTo(_b));
-            Assert.That(third.Status.State, Is.EqualTo(PartyState.Idle));
+            Assert.That(second.Status.IsLocalLeader, Is.True);
+            Assert.That(Names(second.Status), Is.EqualTo(new[] { _b, _c }));
+            Assert.That(second.Status.Stage, Is.EqualTo(PartyStage.InParty));
+            Assert.That(Leader(third.Status), Is.EqualTo(_b));
+            Assert.That(third.Status.Stage, Is.EqualTo(PartyStage.InParty));
             Assert.That(_chosen[third].Count, Is.EqualTo(1), "the new leader's take-over is not a new match");
             Assert.That(_log, Has.Some.EqualTo("[Party] leader id=" + partyId + " " + _a + " -> " + _b));
 
@@ -351,11 +410,11 @@ namespace Shooter.NetV2.Tests
             Advance();
 
             Assert.That(_service.Only().Owner, Is.EqualTo(_a), "the service has not handed the party over");
-            Assert.That(second.Status.IsLeader, Is.True);
-            Assert.That(third.Status.LeaderUserId, Is.EqualTo(_b));
+            Assert.That(second.Status.IsLocalLeader, Is.True);
+            Assert.That(Leader(third.Status), Is.EqualTo(_b));
             Assert.That(second.BeginSearch(), Is.True);
             Advance();
-            Assert.That(third.Status.State, Is.EqualTo(PartyState.Searching));
+            Assert.That(third.Status.Stage, Is.EqualTo(PartyStage.Searching));
         }
 
         [Test]
@@ -385,13 +444,13 @@ namespace Shooter.NetV2.Tests
                 third.Tick(_now);
             }
 
-            Assert.That(third.Status.LeaderUserId, Is.EqualTo(_b));
+            Assert.That(Leader(third.Status), Is.EqualTo(_b));
             Assert.That(_chosen[third].Count, Is.EqualTo(1));
 
             Advance();
             Advance();
             Assert.That(_chosen[third].Count, Is.EqualTo(1));
-            Assert.That(third.Status.State, Is.EqualTo(PartyState.Idle), "the returning leader writes idle");
+            Assert.That(third.Status.Stage, Is.EqualTo(PartyStage.InParty), "the returning leader writes idle");
 
             second.ChooseServer(Server("203.0.113.3", 7777));
             Advance();
@@ -425,12 +484,12 @@ namespace Shooter.NetV2.Tests
             var extras = new ConnectionExtras(null, "code1", 1200, _b);
             Assert.That(member.WithParty(extras).PartyId, Is.Null);
 
-            member.Join(leader.Status.PartyId);
+            member.Join(leader.PartyId);
             Settle();
             var payload = ConnectionPayload.Encode(_version, _rejoinKey, member.WithParty(extras));
 
             Assert.That(ConnectionPayload.TryDecode(payload, out _, out _, out var decoded), Is.True);
-            Assert.That(decoded.PartyId, Is.EqualTo(leader.Status.PartyId));
+            Assert.That(decoded.PartyId, Is.EqualTo(leader.PartyId));
             Assert.That(decoded.JoinCode, Is.EqualTo("code1"));
             Assert.That(decoded.SkillRating, Is.EqualTo(1200));
             Assert.That(decoded.ProductUserId, Is.EqualTo(_b));
@@ -445,10 +504,10 @@ namespace Shooter.NetV2.Tests
             session.Tick(0f);
 
             session.Leave();
-            Assert.That(session.Status.Phase, Is.EqualTo(PartyPhase.Leaving));
+            Assert.That(session.Status.Stage, Is.EqualTo(PartyStage.Leaving));
             Settle();
 
-            Assert.That(session.Status.Phase, Is.EqualTo(PartyPhase.None));
+            Assert.That(session.Status.Stage, Is.EqualTo(PartyStage.None));
             Assert.That(session.Status.Error, Is.EqualTo(PartyError.None));
             Assert.That(_service.Lobbies, Is.Empty, "the last member left, so the party is gone");
         }
@@ -461,13 +520,13 @@ namespace Shooter.NetV2.Tests
             session.Leave();
             Settle();
 
-            Assert.That(session.Status.Phase, Is.EqualTo(PartyPhase.None));
-            Assert.That(session.Status.LocalUserId, Is.EqualTo(_a));
+            Assert.That(session.Status.Stage, Is.EqualTo(PartyStage.None));
+            Assert.That(session.LocalUserId, Is.EqualTo(_a));
             Assert.That(_service.Lobbies, Is.Empty);
 
             session.Create();
             Settle();
-            Assert.That(session.Status.Phase, Is.EqualTo(PartyPhase.InParty));
+            Assert.That(session.Status.Stage, Is.EqualTo(PartyStage.InParty));
             Assert.That(_backends[session].Logins, Is.EqualTo(1), "the login carries over to the next party");
         }
 
@@ -480,9 +539,9 @@ namespace Shooter.NetV2.Tests
             _service.Only().Members.Remove(_b);
             Advance();
 
-            Assert.That(member.Status.Phase, Is.EqualTo(PartyPhase.None));
+            Assert.That(member.Status.Stage, Is.EqualTo(PartyStage.None));
             Assert.That(member.Status.Error, Is.EqualTo(PartyError.Removed));
-            Assert.That(leader.Status.Members, Is.EqualTo(new[] { _a }));
+            Assert.That(Names(leader.Status), Is.EqualTo(new[] { _a }));
         }
 
         [Test]
@@ -491,9 +550,9 @@ namespace Shooter.NetV2.Tests
             var leader = CreateParty(_a);
             _backends[leader].LogOut("expired");
 
-            Assert.That(leader.Status.Phase, Is.EqualTo(PartyPhase.None));
+            Assert.That(leader.Status.Stage, Is.EqualTo(PartyStage.None));
             Assert.That(leader.Status.Error, Is.EqualTo(PartyError.LoggedOut));
-            Assert.That(leader.Status.LocalUserId, Is.Null);
+            Assert.That(leader.LocalUserId, Is.Null);
 
             leader.Create();
             Settle();
@@ -523,7 +582,7 @@ namespace Shooter.NetV2.Tests
             session.Create();
             Settle();
 
-            Assert.That(session.Status.Phase, Is.EqualTo(PartyPhase.None));
+            Assert.That(session.Status.Stage, Is.EqualTo(PartyStage.None));
             Assert.That(session.Status.Error, Is.EqualTo(PartyError.Unavailable));
         }
 
@@ -623,7 +682,7 @@ namespace Shooter.NetV2.Tests
             member.SetSkillRating(1400);
             Settle();
             Assert.That(_log, Has.Some.EqualTo("[Party] writing the skill rating failed id=party-1: TooManyRequests; retrying"));
-            Assert.That(member.Status.Phase, Is.EqualTo(PartyPhase.InParty));
+            Assert.That(member.Status.Stage, Is.EqualTo(PartyStage.InParty));
             Assert.That(_service.Only().MemberAttributes.ContainsKey(_b), Is.False);
 
             Advance();
@@ -644,7 +703,7 @@ namespace Shooter.NetV2.Tests
             Settle();
 
             Advance();
-            Assert.That(leader.Status.Phase, Is.EqualTo(PartyPhase.InParty));
+            Assert.That(leader.Status.Stage, Is.EqualTo(PartyStage.InParty));
             Assert.That(_log, Has.Some.EqualTo("[Party] reading the skill rating of " + _b
                 + " is not supported by the lobby service id=party-1; skill ratings are no longer shared in this session"));
             Assert.That(leader.SkillAverage, Is.Null);
@@ -652,7 +711,7 @@ namespace Shooter.NetV2.Tests
             leader.SetSkillRating(1000);
             Advance();
             Assert.That(_backends[leader].Writes, Is.Zero, "the rating is not offered to a service that cannot share it");
-            Assert.That(leader.Status.Phase, Is.EqualTo(PartyPhase.InParty));
+            Assert.That(leader.Status.Stage, Is.EqualTo(PartyStage.InParty));
             Assert.That(leader.SkillAverage, Is.EqualTo(1000));
         }
 
@@ -667,7 +726,7 @@ namespace Shooter.NetV2.Tests
             Settle();
             Assert.That(_log, Has.Some.EqualTo("[Party] writing the skill rating"
                 + " is not supported by the lobby service id=party-1; skill ratings are no longer shared in this session"));
-            Assert.That(member.Status.Phase, Is.EqualTo(PartyPhase.InParty));
+            Assert.That(member.Status.Stage, Is.EqualTo(PartyStage.InParty));
 
             member.SetSkillRating(1500);
             Settle();
@@ -689,12 +748,9 @@ namespace Shooter.NetV2.Tests
         {
             var backend = new FakePartyBackend(_service, _a);
 
-            Assert.Throws<ArgumentNullException>(() => new PartySession(null, _version, _log.Add));
-            Assert.Throws<ArgumentNullException>(() => new PartySession(backend, _version, null));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new PartySession(backend, _version, 1, 1f, _log.Add));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new PartySession(backend, _version, 17, 1f, _log.Add));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new PartySession(backend, _version, 4, 0f, _log.Add));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new PartySession(backend, _version, 4, float.NaN, _log.Add));
+            Assert.Throws<ArgumentNullException>(() => new PartySession(null, _version, PartySpec.Default, _log.Add));
+            Assert.Throws<ArgumentNullException>(() => new PartySession(backend, _version, null, _log.Add));
+            Assert.Throws<ArgumentNullException>(() => new PartySession(backend, _version, PartySpec.Default, null));
         }
 
         private sealed class FakeLobbyService

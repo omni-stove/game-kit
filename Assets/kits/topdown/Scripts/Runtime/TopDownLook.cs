@@ -6,7 +6,7 @@ using UnityEngine;
 namespace TopDown.Runtime
 {
     // 床・壁・扉の差し替えは中心を原点にした 1 x 1 x 1 の箱として作り、部屋の大きさに合わせて伸ばす。プレイヤーと敵は足元を原点にする。
-    // どれも空なら TopDownShapes が仮の形を作る。
+    // どれも空なら GameKit.Runtime の StandInShapes で仮の形を作る。
     [Serializable]
     public sealed class TopDownLook
     {
