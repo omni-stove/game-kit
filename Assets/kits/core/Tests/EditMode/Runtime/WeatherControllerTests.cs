@@ -1,14 +1,16 @@
+using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using GameKit.Core;
 using NUnit.Framework;
-using Shooter.Core;
-using Shooter.Runtime;
+using UnityEditor;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
-namespace Shooter.Tests.EditMode
+namespace GameKit.Runtime.Tests
 {
     public sealed class WeatherControllerTests
     {
@@ -24,10 +26,12 @@ namespace Shooter.Tests.EditMode
         private AmbientMode _ambientMode;
         private Color _ambientLight;
         private Light _renderSun;
+        private Func<WeatherSpec> _tuningSource;
 
         [SetUp]
         public void SetUp()
         {
+            _tuningSource = WeatherController.TuningSource;
             _fog = RenderSettings.fog;
             _fogDensity = RenderSettings.fogDensity;
             _fogMode = RenderSettings.fogMode;
@@ -72,6 +76,8 @@ namespace Shooter.Tests.EditMode
             RenderSettings.ambientMode = _ambientMode;
             RenderSettings.ambientLight = _ambientLight;
             RenderSettings.sun = _renderSun;
+            WeatherController.TuningSource = _tuningSource;
+            WeatherController.ReloadTuning();
         }
 
         [Test]
@@ -225,7 +231,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void AnUnknownRuleIdWarnsAndFallsBack()
         {
-            LogAssert.Expect(LogType.Warning, new Regex(Regex.Escape(WeatherLog.UnknownId(NetMatchFile.WeatherIdItem, "sandstorm", WeatherSpec.ClearNoonId))));
+            LogAssert.Expect(LogType.Warning, new Regex(Regex.Escape(WeatherLog.UnknownId(WeatherLog.WeatherIdItem, "sandstorm", WeatherSpec.ClearNoonId))));
 
             var choice = _controller.Select("sandstorm", null);
 
@@ -270,19 +276,155 @@ namespace Shooter.Tests.EditMode
             Assert.That(WeatherController.DayFraction(hours), Is.EqualTo(fraction).Within(1e-5f));
         }
 
-        private NetMatchDefinition Rules(string weatherId, string timeOfDayId)
+        [Test]
+        public void WithoutASpecTheGamesTuningSourceIsRead()
         {
-            var rules = ScriptableObject.CreateInstance<NetMatchDefinition>();
-            _objects.Add(rules);
-            rules.WeatherId = weatherId;
-            rules.TimeOfDayId = timeOfDayId;
-            return rules;
+            var drizzle = new WeatherPreset("drizzle", null, 15f, 0f, 0.25f, 0f, 0.5f);
+            var fromGame = new WeatherSpec(new[] { drizzle });
+            WeatherController.TuningSource = () => fromGame;
+
+            var controller = Fresh("Source");
+
+            Assert.That(WeatherController.Tuning, Is.SameAs(fromGame));
+            Assert.That(controller.Spec, Is.SameAs(fromGame));
+            Assert.That(controller.Select(null, null).Weather, Is.SameAs(drizzle));
+        }
+
+        [Test]
+        public void ASourceThatGivesNothingFallsBackToResources()
+        {
+            WeatherController.TuningSource = () => null;
+            WeatherController.ReloadTuning();
+
+            var bundled = Resources.Load<TextAsset>(WeatherJson.ResourcePath);
+            var expected = bundled != null ? WeatherJson.Parse(bundled.text, WeatherJson.ResourcePath) : WeatherSpec.Default;
+
+            var tuning = WeatherController.Tuning;
+
+            Assert.That(tuning.Presets.Count, Is.EqualTo(expected.Presets.Count));
+            Assert.That(tuning.DefaultPreset.Id, Is.EqualTo(expected.DefaultPreset.Id));
+            Assert.That(WeatherController.Tuning, Is.SameAs(tuning), "Resources are read once until reloaded");
+        }
+
+        [Test]
+        public void TheSceneTuningIsReadBeforeTheGamesSource()
+        {
+            WeatherController.TuningSource = () => WeatherSpec.Default;
+            var asset = new TextAsset(
+                "{\"presets\": [{\"id\": \"fog\", \"timeOfDayHours\": 6.5, \"fogDensity\": 0.08, \"rainIntensity\": 0, \"windStrength\": 0, \"sunIntensity\": 0.6}]}");
+            asset.name = "weather-scene";
+            _objects.Add(asset);
+            var controller = Fresh("Scene");
+
+            controller.WeatherTuning = asset;
+
+            Assert.That(controller.Spec.Presets.Count, Is.EqualTo(1));
+            Assert.That(controller.Spec.DefaultPreset.Id, Is.EqualTo("fog"));
+        }
+
+        [Test]
+        public void ABadSceneTuningIsReportedAndTheGamesSourceIsUsed()
+        {
+            WeatherController.TuningSource = () => WeatherSpec.Default;
+            var asset = new TextAsset("{\"presets\": []}");
+            asset.name = "weather-bad";
+            _objects.Add(asset);
+            var controller = Fresh("Bad");
+            controller.WeatherTuning = asset;
+            LogAssert.Expect(LogType.Error, new Regex("^" + Regex.Escape(WeatherLog.LogTag) + ".*" + Regex.Escape("using the default values instead")));
+
+            Assert.That(controller.Spec, Is.SameAs(WeatherSpec.Default));
+        }
+
+        [Test]
+        public void TextOfNoTuningIsTheFallback()
+        {
+            Assert.That(WeatherController.Read(null, "none", WeatherSpec.Default), Is.SameAs(WeatherSpec.Default));
+            Assert.Throws<ArgumentNullException>(() => WeatherController.Read("{}", "none", null));
+        }
+
+        [Test]
+        public void RulesBuiltInCodeAreKeptForThisRunOnly()
+        {
+            var rules = Rules(WeatherSpec.OvercastDuskId, null);
+
+            _controller.Rules = rules;
+
+            Assert.That(_controller.Rules, Is.SameAs(rules));
+            Assert.That(new SerializedObject(_controller).FindProperty("_rules").objectReferenceValue, Is.Null);
+            Assert.That(_controller.SelectFromRules().Weather.Id, Is.EqualTo(WeatherSpec.OvercastDuskId));
+
+            _controller.Rules = null;
+            Assert.That(_controller.Rules, Is.Null);
+        }
+
+        [Test]
+        public void AWiredAssetWithoutWeatherIdsWarnsOnceAndUsesTheMap()
+        {
+            var asset = ScriptableObject.CreateInstance<InputActionAsset>();
+            asset.name = "NotRules";
+            _objects.Add(asset);
+            var serialized = new SerializedObject(_controller);
+            serialized.FindProperty("_rules").objectReferenceValue = asset;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            _controller.MapWeatherId = WeatherSpec.StormNightId;
+            var warnings = new List<string>();
+            void Collect(string line, string stack, LogType type)
+            {
+                if (type == LogType.Warning)
+                {
+                    warnings.Add(line);
+                }
+            }
+
+            WeatherChoice choice;
+            Application.logMessageReceived += Collect;
+            try
+            {
+                choice = _controller.SelectFromRules();
+                _controller.RestoreScene();
+                _controller.SelectFromRules();
+            }
+            finally
+            {
+                Application.logMessageReceived -= Collect;
+            }
+
+            Assert.That(_controller.Rules, Is.Null);
+            Assert.That(choice.Weather.Id, Is.EqualTo(WeatherSpec.StormNightId));
+            Assert.That(warnings, Is.EqualTo(new[] { WeatherLog.NotWeatherRules("NotRules", nameof(InputActionAsset)) }));
+        }
+
+        private WeatherController Fresh(string name)
+        {
+            var go = Track(new GameObject("WeatherControllerTests." + name));
+            var controller = go.AddComponent<WeatherController>();
+            controller.Sun = _sun;
+            return controller;
+        }
+
+        private static IWeatherRules Rules(string weatherId, string timeOfDayId)
+        {
+            return new FixedRules(weatherId, timeOfDayId);
         }
 
         private GameObject Track(GameObject go)
         {
             _objects.Add(go);
             return go;
+        }
+
+        private sealed class FixedRules : IWeatherRules
+        {
+            public FixedRules(string weatherId, string timeOfDayId)
+            {
+                WeatherId = weatherId;
+                TimeOfDayId = timeOfDayId;
+            }
+
+            public string WeatherId { get; }
+
+            public string TimeOfDayId { get; }
         }
     }
 }

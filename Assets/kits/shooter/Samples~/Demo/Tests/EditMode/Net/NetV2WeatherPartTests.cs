@@ -1,6 +1,7 @@
 using System.Collections.Generic;
+using GameKit.Core;
+using GameKit.Runtime;
 using NUnit.Framework;
-using Shooter.Core;
 using Shooter.NetV2;
 using Shooter.Protocol;
 using Shooter.Runtime;
@@ -90,6 +91,32 @@ namespace Shooter.Net.Tests
             Assert.That(_scene.RainObject.activeSelf, Is.True);
             Assert.That(_part.WeatherId, Is.EqualTo(WeatherSpec.StormNightId));
             Assert.That(_part.TimeOfDayId, Is.EqualTo(WeatherSpec.StormNightId));
+        }
+
+        [Test]
+        public void TheClientShowsTheSkyTheHostChoseFromItsRules()
+        {
+            var rules = ScriptableObject.CreateInstance<NetMatchDefinition>();
+            try
+            {
+                rules.WeatherId = WeatherSpec.StormNightId;
+                rules.TimeOfDayId = WeatherSpec.OvercastDuskId;
+                var host = Controller("Host");
+                host.Rules = rules;
+                var hostChoice = host.SelectFromRules();
+                host.RestoreScene();
+                _scene = Controller("Client");
+
+                _part.Apply(Snapshot(rules.WeatherId, rules.TimeOfDayId));
+
+                Assert.That(host.Rules, Is.SameAs(rules));
+                Assert.That(_scene.Current, Is.EqualTo(hostChoice));
+                Assert.That(hostChoice.WeatherFromRules && hostChoice.TimeOfDayFromRules, Is.True);
+            }
+            finally
+            {
+                Object.DestroyImmediate(rules);
+            }
         }
 
         [Test]

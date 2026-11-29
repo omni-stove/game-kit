@@ -393,6 +393,7 @@ namespace Shooter.Net.Tests
             weather.Apply(new SnapshotMessage());
 
             Assert.That(asked, Is.EqualTo(1));
+            Assert.That(context.Weather, Is.InstanceOf<Func<WeatherController>>(), "the part looks for the core's controller");
             Assert.That(weather.AppliedTo, Is.Null);
             Assert.That(_logs.Count(line => line == WeatherLog.NoController(null, null)), Is.EqualTo(1), "a scene without a sky is logged once");
         }

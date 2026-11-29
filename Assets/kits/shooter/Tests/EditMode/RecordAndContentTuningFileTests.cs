@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using GameKit.Core;
+using GameKit.Runtime;
 using NUnit.Framework;
 using Shooter.Core;
 using Shooter.Runtime;
@@ -69,6 +70,43 @@ namespace Shooter.Tests.EditMode
             }
 
             Assert.That(spec.DefaultPreset.Id, Is.EqualTo(WeatherSpec.DefaultPresetId));
+        }
+
+        [Test]
+        public void TheCoreWeatherReadsTheGameContentSlotBeforeResources()
+        {
+            var previous = WeatherController.TuningSource;
+            try
+            {
+                WeatherTuningSource.Install();
+                var weather = Track(new TextAsset(
+                    "{\"presets\": [{\"id\": \"fog\", \"timeOfDayHours\": 6.5, \"fogDensity\": 0.08, \"rainIntensity\": 0, \"windStrength\": 0, \"sunIntensity\": 0.6}]}"));
+                weather.name = "weather";
+                var content = Track(ScriptableObject.CreateInstance<GameContent>());
+                content.name = "Filled";
+                content.WeatherTuning = weather;
+                GameContent.Use(content);
+                KitTuning.Reload();
+
+                var spec = WeatherController.Tuning;
+
+                Assert.That(spec.Presets.Count, Is.EqualTo(1));
+                Assert.That(spec.DefaultPreset.Id, Is.EqualTo("fog"), "the GameContent slot is read before Resources/" + WeatherJson.ResourcePath);
+                Assert.That(spec, Is.SameAs(WeatherTuningSource.Load()));
+            }
+            finally
+            {
+                WeatherController.TuningSource = previous;
+                KitTuning.Reload();
+            }
+        }
+
+        [Test]
+        public void TheWeatherWarningsNameTheRulesFileItems()
+        {
+            Assert.That(WeatherLog.WeatherIdItem, Is.EqualTo(NetMatchFile.WeatherIdItem));
+            Assert.That(WeatherLog.TimeOfDayIdItem, Is.EqualTo(NetMatchFile.TimeOfDayIdItem));
+            Assert.That(Track(ScriptableObject.CreateInstance<NetMatchDefinition>()), Is.InstanceOf<IWeatherRules>());
         }
 
         [Test]
