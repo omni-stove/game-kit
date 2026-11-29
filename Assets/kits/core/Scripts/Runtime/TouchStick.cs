@@ -84,9 +84,13 @@ namespace GameKit.Runtime
             return TouchStickSpec.ToDeviceValue(value, deviceMin, deviceMax);
         }
 
-        protected override void OnEnable()
+        protected override void OnBound()
         {
             _deadzoneCached = false;
+        }
+
+        protected override void OnEnable()
+        {
             InputSystem.onActionChange += OnActionChange;
             base.OnEnable();
         }

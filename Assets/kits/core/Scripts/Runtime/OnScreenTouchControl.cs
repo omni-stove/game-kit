@@ -97,6 +97,11 @@ namespace GameKit.Runtime
         // 画面上の機器のコントロールは止めるときに SentDefaultValueToControl で戻すので、ここでは部品が覚えている値と絵の状態だけを戻す。
         protected abstract void ResetState();
 
+        // つなぐたびに呼ぶ。Use や Actions のつなぎ直しは OnEnable を通らないので、割り当てから引いた値を覚える派生はここで捨てる。
+        protected virtual void OnBound()
+        {
+        }
+
         protected override void OnEnable()
         {
             Connect();
@@ -220,6 +225,7 @@ namespace GameKit.Runtime
 
             _controlPath = path;
             BoundAction = action;
+            OnBound();
             try
             {
                 base.OnEnable();
