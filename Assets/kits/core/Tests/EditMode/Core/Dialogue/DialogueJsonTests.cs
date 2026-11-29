@@ -82,6 +82,13 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void TheSelectionWrapsUnlessTheFileTurnsItOff()
+        {
+            Assert.That(DialogueJson.Parse("{}", "dialogues.json").WrapSelection, Is.True);
+            Assert.That(DialogueJson.Parse("{\"wrapSelection\": false}", "dialogues.json").WrapSelection, Is.False);
+        }
+
+        [Test]
         public void TheGamesOwnKeysAreReadWhenItPassesItsRules()
         {
             const string text = "{\"dialogues\": [{\"id\": \"door\", \"nodes\": [{\"id\": \"look\", \"lineKey\": \"line.door\", \"choices\": ["
@@ -98,6 +105,7 @@ namespace GameKit.Core.Tests
             Assert.Throws<TuningJsonException>(() => DialogueJson.Parse(text, "dialogues.json"));
         }
 
+        [TestCase("{\"wrapSelection\": 1}", "wrapSelection")]
         [TestCase("{\"dialogues\": [{\"id\": \"d\", \"nodes\": []}]}", "dialogues[0].nodes")]
         [TestCase("{\"dialogues\": [{\"id\": \"d\"}]}", "dialogues[0].nodes")]
         [TestCase("{\"dialogues\": [{\"id\": \"d\", \"start\": \"x\", \"nodes\": [{\"id\": \"a\", \"lineKey\": \"l\"}]}]}", "dialogues[0].start")]
