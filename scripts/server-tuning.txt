@@ -35,6 +35,7 @@ resources-only progression.json
 resources-only replay.json
 resources-only rumble.json
 resources-only skill.json
+resources-only sound-cue-subtitles.json
 resources-only squad.json
 resources-only stealth.json
 resources-only traversal.json

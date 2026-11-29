@@ -22,7 +22,7 @@ namespace Shooter.Core.Tests
         public void EveryKindHasADistinctIdThatCoreAccepts()
         {
             var seen = new HashSet<string>(StringComparer.Ordinal);
-            foreach (SoundCueKind kind in Enum.GetValues(typeof(SoundCueKind)))
+            foreach (SoundCueKind kind in Enum.GetValues<SoundCueKind>())
             {
                 var id = kind.Id();
                 Assert.That(seen.Add(id), Is.True, kind + " shares its id");
