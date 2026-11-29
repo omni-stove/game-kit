@@ -124,7 +124,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(KitTuning.Grenades.Carried[0].DamageRadius, Is.EqualTo(9f));
             Assert.That(PresentationCatalog.Load(), Is.SameAs(content.Presentation));
             Assert.That(CameraShakeSettings.Load(), Is.SameAs(content.CameraShake));
-            Assert.That(DamageNumberCatalog.Load(), Is.SameAs(content.DamageNumbers));
+            Assert.That(DamageNumberCatalog.Load(() => GameContent.Pick(c => c.DamageNumbers)), Is.SameAs(content.DamageNumbers));
             Assert.That(AimBlockCatalog.Load(), Is.SameAs(content.AimBlock));
         }
 
