@@ -136,6 +136,40 @@ namespace Shooter.Tests.EditMode
             Assert.That(WeaponSockets.FindSocket(root.transform, WeaponSockets.MuzzleName), Is.SameAs(root.transform), "the root itself counts");
         }
 
+        [Test]
+        public void MarkedSocketsAreFoundWhateverTheirNameAndWinOverNames()
+        {
+            var model = Create("Rifle", null);
+            Create(WeaponSockets.MuzzleName, model.transform);
+            var tip = Create("BarrelTip", Create("Barrel", model.transform).transform);
+            WeaponSocket.Mark(tip, WeaponSockets.MuzzleName);
+            var eject = Create("Port", model.transform);
+            WeaponSocket.Mark(eject, WeaponSockets.ShellEjectName);
+
+            var sockets = new WeaponSockets(model.transform);
+
+            Assert.That(sockets.Muzzle, Is.SameAs(tip.transform), "a marked socket wins over one with the socket's name");
+            Assert.That(sockets.ShellEject, Is.SameAs(eject.transform));
+            Assert.That(sockets.Sight, Is.Null);
+            Assert.That(WeaponSockets.FindSocket(model.transform, WeaponSockets.MuzzleName), Is.SameAs(tip.transform));
+        }
+
+        [Test]
+        public void MarkedSocketInAnAttachmentWinsOverTheModelsMarkedSocket()
+        {
+            var model = Create("Rifle", null);
+            var own = Create("Tip", model.transform);
+            WeaponSocket.Mark(own, WeaponSockets.MuzzleName);
+            var attachment = Create("Attachment_Muzzle", own.transform);
+            attachment.AddComponent<WeaponAttachmentModel>();
+            var suppressorTip = Create("SuppressorEnd", attachment.transform);
+            WeaponSocket.Mark(suppressorTip, WeaponSockets.MuzzleName);
+
+            var sockets = new WeaponSockets(model.transform);
+
+            Assert.That(sockets.Muzzle, Is.SameAs(suppressorTip.transform));
+        }
+
         private GameObject Create(string name, Transform parent)
         {
             var go = new GameObject(name);

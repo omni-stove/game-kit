@@ -791,8 +791,8 @@ namespace Shooter.Tests.EditMode
             var body = CreateNetworkBody(out _, out var animator);
             try
             {
-                // NetSceneBuilder がプレハブに置くリグと同じく、本体の直下の CharacterRig で、根に Animator を持つ
-                var placed = new GameObject(CharacterAnimator.RigObjectName);
+                // プレハブに置くリグは名前によらず、PlacedRig の欄で渡す。根に Animator を持つ
+                var placed = new GameObject("SoldierArt");
                 placed.transform.SetParent(body.transform, false);
                 placed.AddComponent<Animator>();
                 var part = new GameObject("TorsoMesh");
@@ -801,6 +801,7 @@ namespace Shooter.Tests.EditMode
                 part.AddComponent<MeshRenderer>();
                 animator.TryBind();
                 animator.RigPrefab = _rigPrefab;
+                animator.PlacedRig = placed.transform;
 
                 Assert.That(animator.BuildRig(), Is.True);
 
@@ -822,16 +823,40 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void AChildNamedLikeTheRigIsNotAdoptedWithoutTheField()
+        {
+            var body = CreateNetworkBody(out _, out var animator);
+            try
+            {
+                var named = new GameObject(CharacterAnimator.RigObjectName);
+                named.transform.SetParent(body.transform, false);
+                named.AddComponent<Animator>();
+                animator.TryBind();
+                animator.RigPrefab = _rigPrefab;
+
+                Assert.That(animator.BuildRig(), Is.True);
+
+                Assert.That(animator.Rig, Is.Not.SameAs(named.transform));
+                Assert.That(animator.OwnsRig, Is.True);
+            }
+            finally
+            {
+                Object.DestroyImmediate(body);
+            }
+        }
+
+        [Test]
         public void BuildRigPlacesThePrefabWhenTheChildHasNoAnimator()
         {
             var body = CreateNetworkBody(out _, out var animator);
             try
             {
-                var stray = new GameObject(CharacterAnimator.RigObjectName);
+                var stray = new GameObject("SoldierArt");
                 stray.transform.SetParent(body.transform, false);
                 animator.TryBind();
                 animator.RigPrefab = _rigPrefab;
-                LogAssert.Expect(LogType.Warning, new Regex(@"^\[CharacterAnimator\] 'NetBody' の子 'CharacterRig' の根に Animator がない"));
+                animator.PlacedRig = stray.transform;
+                LogAssert.Expect(LogType.Warning, new Regex(@"^\[CharacterAnimator\] 'NetBody' の置いてあるリグ 'SoldierArt' の根に Animator がない"));
 
                 Assert.That(animator.BuildRig(), Is.True);
 

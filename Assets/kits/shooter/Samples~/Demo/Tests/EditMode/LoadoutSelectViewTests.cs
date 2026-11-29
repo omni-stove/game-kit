@@ -85,10 +85,10 @@ namespace Shooter.Tests.EditMode
             Assert.That(_view.Panel.IsBusy, Is.True);
             Assert.That(_view.Panel.Status, Is.EqualTo(LoadoutFormat.Sending));
 
-            _view.ShowAnswer(false, "the match is over");
+            _view.ShowAnswer(false, LoadoutAnswerReasons.RejectedByServer);
             Assert.That(_view.Panel.IsBusy, Is.False);
             Assert.That(_view.Panel.IsStatusError, Is.True);
-            Assert.That(_view.Panel.Status, Is.EqualTo(LoadoutFormat.Rejected("the match is over")));
+            Assert.That(_view.Panel.Status, Is.EqualTo(LoadoutFormat.Rejected(LoadoutAnswerReasons.RejectedByServer)));
 
             _view.ShowAnswer(true, null);
             Assert.That(_view.Panel.Status, Is.EqualTo(LoadoutFormat.Accepted));
@@ -185,8 +185,8 @@ namespace Shooter.Tests.EditMode
 
                 screen.ShowSending();
                 Assert.That(_view.Panel.Status, Is.EqualTo(LoadoutFormat.Sending));
-                screen.ShowAnswer(false, "the match is over");
-                Assert.That(_view.Panel.Status, Is.EqualTo(LoadoutFormat.Rejected("the match is over")));
+                screen.ShowAnswer(false, LoadoutAnswerReasons.NotConnected);
+                Assert.That(_view.Panel.Status, Is.EqualTo(LoadoutFormat.Rejected(LoadoutAnswerReasons.NotConnected)));
 
                 screen.Close();
                 Assert.That(_view.IsOpen, Is.False);

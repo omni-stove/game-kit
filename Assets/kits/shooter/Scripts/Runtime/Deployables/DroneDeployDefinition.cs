@@ -189,7 +189,7 @@ namespace Shooter.Runtime
                 rotor.transform.localScale = new Vector3(rotorSize, rotorHeight, rotorSize);
             }
 
-            var anchor = new GameObject(CameraAnchorName);
+            var anchor = new GameObject(CameraAnchorName, typeof(DroneCameraAnchor));
             anchor.transform.SetParent(root.transform, false);
             // 壁との当たりの球 (CollisionRadiusOf) の内に収めるため、前へは胴の端まで出さず、半径から近クリップ分を引いた所までにする。
             var forward = Mathf.Min((spec.Depth - rotorSize) / 2f, Mathf.Max(0f, CollisionRadiusOf(spec) - AnchorNearClipMargin));

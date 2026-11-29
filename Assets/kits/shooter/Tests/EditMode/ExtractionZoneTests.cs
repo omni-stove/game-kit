@@ -38,6 +38,42 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void RebuildingKeepsTheBuiltMarkersEvenWhenRenamed()
+        {
+            _zone.Build();
+            var closed = _zone.ClosedVisual;
+            var open = _zone.OpenVisual;
+            closed.name = "GreyRing";
+            open.name = "GreenRing";
+
+            _zone.SetOpen(true);
+            _zone.Build();
+
+            Assert.That(_zone.ClosedVisual, Is.SameAs(closed));
+            Assert.That(_zone.OpenVisual, Is.SameAs(open));
+            Assert.That(_go.transform.childCount, Is.EqualTo(2), "no second marker is built");
+            Assert.That(open.gameObject.activeSelf, Is.True);
+            Assert.That(closed.gameObject.activeSelf, Is.False);
+        }
+
+        [Test]
+        public void GivenMarkersAreUsedInsteadOfBuildingThem()
+        {
+            var closed = new GameObject("A").transform;
+            closed.SetParent(_go.transform, false);
+            var open = new GameObject("B").transform;
+            open.SetParent(_go.transform, false);
+            _zone.ClosedVisual = closed;
+            _zone.OpenVisual = open;
+
+            _zone.Build();
+
+            Assert.That(_go.transform.childCount, Is.EqualTo(2));
+            Assert.That(closed.gameObject.activeSelf, Is.True);
+            Assert.That(open.gameObject.activeSelf, Is.False);
+        }
+
+        [Test]
         public void ThePlaceholderIsAFlatMarkerYouCanWalkOver()
         {
             _zone.Build();

@@ -447,6 +447,30 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void RebuildingReplacesTheBuiltPartsWhateverTheyAreNamed()
+        {
+            var camera = Place();
+            var head = camera.Head;
+            var body = head.Find(SecurityCamera.BodyName);
+            var lens = head.Find(SecurityCamera.LensName);
+            head.name = "Pivot";
+            body.name = "Housing";
+            lens.name = "Glass";
+            var stray = new GameObject(SecurityCamera.BodyName);
+            stray.transform.SetParent(head, false);
+
+            camera.Initialize(CameraId, SecurityCameraSpec.Default, null);
+
+            Assert.That(camera.Head, Is.SameAs(head), "the head that was built is kept");
+            Assert.That(body == null, Is.True, "the built box is taken off");
+            Assert.That(lens == null, Is.True, "the built tube is taken off");
+            Assert.That(stray != null, Is.True, "a child the camera did not build is left alone");
+            Assert.That(camera.transform.childCount, Is.EqualTo(1), "no second head is built");
+            Assert.That(head.childCount, Is.EqualTo(3), "a new box and tube next to the stray child");
+            Assert.That(stray.GetComponent<Hitbox>(), Is.Null, "the box to shoot is the one the camera built");
+        }
+
+        [Test]
         public void InvalidUseIsRejected()
         {
             var camera = Place();

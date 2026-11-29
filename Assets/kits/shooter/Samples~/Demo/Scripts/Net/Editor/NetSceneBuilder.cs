@@ -386,8 +386,10 @@ namespace Shooter.Editor
             var marker = new GameObject("Loot " + id);
             marker.transform.SetParent(parent, false);
             marker.transform.position = position;
-            new GameObject(LootContainer.VisualName).transform.SetParent(marker.transform, false);
+            var visual = new GameObject(LootContainer.VisualName).transform;
+            visual.SetParent(marker.transform, false);
             var container = marker.AddComponent<LootContainer>();
+            container.ClosedVisual = visual;
             container.ContainerId = id;
             container.TableId = tableId;
             return container;
@@ -409,9 +411,13 @@ namespace Shooter.Editor
             var marker = new GameObject("Exit " + id);
             marker.transform.SetParent(parent, false);
             marker.transform.position = position;
-            new GameObject(ExtractionZone.VisualName).transform.SetParent(marker.transform, false);
-            new GameObject(ExtractionZone.VisualName + "-Open").transform.SetParent(marker.transform, false);
+            var closed = new GameObject(ExtractionZone.VisualName).transform;
+            closed.SetParent(marker.transform, false);
+            var open = new GameObject(ExtractionZone.VisualName + "-Open").transform;
+            open.SetParent(marker.transform, false);
             var zone = marker.AddComponent<ExtractionZone>();
+            zone.ClosedVisual = closed;
+            zone.OpenVisual = open;
             zone.PointId = id;
             return zone;
         }

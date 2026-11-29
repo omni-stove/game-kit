@@ -180,12 +180,21 @@ namespace Shooter.Net.Tests
             Assert.That(_input.Slots[0], Is.SameAs(_shield));
             Assert.That(_input.Slots[1], Is.Null);
             Assert.That(_store.Load(), Is.Null);
-            Assert.That(_view.Answers, Is.EqualTo(new[] { "rejected:ability slot 0 names deploy-beacon, which is not offered" }));
+            Assert.That(_view.Answers, Is.EqualTo(new[] { "rejected:" + LoadoutAnswerReasons.RejectedByServer }), "the server's English text is not shown; the screen gets a key");
 
             _pressedSlot = 0;
             _input.Tick(0.1f);
 
             Assert.That(_deployLogs.Any(line => line.Contains("kind=" + ShieldId)), Is.True, string.Join("\n", _deployLogs));
+        }
+
+        [Test]
+        public void TheReasonKeyIsOnlyGivenForARejection()
+        {
+            Assert.That(NetV2LoadoutChooser.ReasonKeyOf(new LoadoutAnswerMessage { Accepted = false, Reason = "too soon" }), Is.EqualTo(LoadoutAnswerReasons.RejectedByServer));
+            Assert.That(NetV2LoadoutChooser.ReasonKeyOf(new LoadoutAnswerMessage { Accepted = false }), Is.EqualTo(LoadoutAnswerReasons.RejectedByServer));
+            Assert.That(NetV2LoadoutChooser.ReasonKeyOf(new LoadoutAnswerMessage { Accepted = true }), Is.Null);
+            Assert.That(NetV2LoadoutChooser.ReasonKeyOf(null), Is.Null);
         }
 
         [Test]
@@ -269,7 +278,7 @@ namespace Shooter.Net.Tests
             _connected = false;
             _view.Confirm();
 
-            Assert.That(_view.Answers, Is.EqualTo(new[] { "rejected:not connected to the match" }));
+            Assert.That(_view.Answers, Is.EqualTo(new[] { "rejected:" + LoadoutAnswerReasons.NotConnected }));
 
             _chooser.Answer(new LoadoutAnswerMessage { Accepted = true });
 

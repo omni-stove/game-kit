@@ -21,6 +21,7 @@ namespace Shooter.Runtime
 
         void ShowSending();
 
-        void ShowAnswer(bool accepted, string reason);
+        // reasonKey は断られた理由の文言のキー (LoadoutAnswerReasons)。受け入れられたときと理由が無いときは null。
+        void ShowAnswer(bool accepted, string reasonKey);
     }
 }

@@ -151,6 +151,26 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void AMarkedMuzzleIsUsedWhateverItIsNamed()
+        {
+            var agent = CreateAgent("enemy-1", EnemyArchetype.Rifleman);
+            var view = agent.gameObject.AddComponent<EnemyWeaponView>();
+            var prefab = CreatePrefab("CustomGun", Vector3.zero);
+            var named = new GameObject(EnemyWeaponView.MuzzleName).transform;
+            named.SetParent(prefab.transform.GetChild(0), false);
+            var marked = new GameObject("BarrelEnd").transform;
+            marked.SetParent(prefab.transform.GetChild(0), false);
+            marked.localPosition = new Vector3(0f, 0.05f, 0.9f);
+            WeaponSocket.Mark(marked.gameObject, EnemyWeaponView.MuzzleName);
+            view.ModelPrefab = prefab;
+
+            view.Refresh(0.016f);
+
+            Assert.That(view.Muzzle.name, Is.EqualTo("BarrelEnd"));
+            Assert.That(view.Muzzle.localPosition, Is.EqualTo(new Vector3(0f, 0.05f, 0.9f)));
+        }
+
+        [Test]
         public void AGunPrefabWithoutAMuzzleGetsTheDefaultOne()
         {
             var view = CreateAgent("enemy-1", EnemyArchetype.Rifleman).gameObject.AddComponent<EnemyWeaponView>();

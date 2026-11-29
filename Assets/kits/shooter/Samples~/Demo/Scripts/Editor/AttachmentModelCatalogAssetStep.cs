@@ -271,6 +271,7 @@ namespace Shooter.Editor
             if (!string.IsNullOrEmpty(SocketName))
             {
                 var socket = new GameObject(SocketName).transform;
+                WeaponSocket.Mark(socket.gameObject, SocketName);
                 socket.SetParent(root, false);
                 socket.localPosition = SocketPosition;
             }

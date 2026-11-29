@@ -9,8 +9,16 @@ namespace Shooter.Runtime
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int ColorId = Shader.PropertyToID("_Color");
 
+        // Edit Mode で組み立てた見た目をシーンに残し、Play で組み立て直したときに作り足さないよう、作った物の参照も保存する。
+        [SerializeField, HideInInspector]
         private Transform _visual;
+
+        [SerializeField, HideInInspector]
         private BoxCollider _lookTarget;
+
+        public Transform Visual => _visual;
+
+        public BoxCollider LookTarget => _lookTarget;
 
         private void EnsureParts()
         {
@@ -32,14 +40,15 @@ namespace Shooter.Runtime
             body.isKinematic = true;
             body.useGravity = false;
 
-            _visual = transform.Find(VisualName);
             if (_visual == null && _contents != null)
             {
                 _visual = CreateVisual(_contents.Kind);
             }
 
-            var lookTarget = _visual != null ? _visual.Find(LookTargetName) : null;
-            _lookTarget = lookTarget != null ? lookTarget.GetComponent<BoxCollider>() : null;
+            if (_lookTarget != null && (_visual == null || !_lookTarget.transform.IsChildOf(_visual)))
+            {
+                _lookTarget = null;
+            }
 
             ApplyVisualPose();
         }

@@ -252,11 +252,11 @@ namespace Shooter.Runtime
             obstacle.carving = true;
         }
 
-        protected static GameObject CreateBox(string name, DeploySpec spec, bool withCollider)
+        protected static GameObject CreateBox(string name, DeploySpec spec, bool withCollider, string boxName = "Box")
         {
             var root = new GameObject(name);
             var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            box.name = "Box";
+            box.name = boxName;
             if (!withCollider)
             {
                 // Destroy は次のフレームまで残り、その間に物理に固い箱として現れるので、すぐに外す。

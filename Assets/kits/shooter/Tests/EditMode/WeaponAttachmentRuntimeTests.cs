@@ -338,6 +338,49 @@ namespace Shooter.Tests.EditMode
             Assert.That(new WeaponSockets(model).Muzzle, Is.SameAs(muzzle));
         }
 
+        [Test]
+        public void AttachmentModelsGoOnTheMarkedSlotSocketWhateverItIsNamed()
+        {
+            var model = new GameObject("Gun").transform;
+            _created.Add(model.gameObject);
+            var named = new GameObject(WeaponAttachmentModels.SocketPrefix + "magazine").transform;
+            named.SetParent(model, false);
+            var marked = new GameObject("MagWell").transform;
+            marked.SetParent(model, false);
+            WeaponSocket.Mark(marked.gameObject, WeaponAttachmentModels.SocketPrefix + "magazine");
+
+            WeaponAttachmentModels.Apply(model, new[] { _magazineId }, Catalog(InventoryRule.Default), null);
+
+            var attached = model.GetComponentsInChildren<WeaponAttachmentModel>(true).Single();
+            Assert.That(attached.transform.parent, Is.SameAs(marked), "the marked socket wins over the named one");
+            Assert.That(WeaponAttachmentModels.FindOwnSocket(model, WeaponAttachmentModels.SocketPrefix + "magazine"), Is.SameAs(marked));
+
+            var inner = new GameObject("Inner").transform;
+            inner.SetParent(attached.transform, false);
+            WeaponSocket.Mark(inner.gameObject, WeaponAttachmentModels.SocketPrefix + "muzzle");
+            Assert.That(WeaponAttachmentModels.FindOwnSocket(model, WeaponAttachmentModels.SocketPrefix + "muzzle"), Is.Null, "sockets inside attachments are not the model's own");
+        }
+
+        [Test]
+        public void ThePlaceholderAttachmentsSocketsAreMarked()
+        {
+            var model = new GameObject("Gun").transform;
+            _created.Add(model.gameObject);
+            var models = ScriptableObject.CreateInstance<AttachmentModelCatalog>();
+            _created.Add(models);
+            models.SetAttachments(new[]
+            {
+                new AttachmentModelEntry(_suppressorId, null, AttachmentAnchor.Front, new Vector3(0.04f, 0.04f, 0.2f)),
+            });
+
+            WeaponAttachmentModels.Apply(model, new[] { _suppressorId }, Catalog(InventoryRule.Default), models);
+
+            var socket = model.GetComponentsInChildren<WeaponSocket>(true).Single();
+            Assert.That(socket.SocketKey, Is.EqualTo(WeaponSockets.MuzzleName));
+            socket.name = "Renamed";
+            Assert.That(new WeaponSockets(model).Muzzle, Is.SameAs(socket.transform));
+        }
+
         private static int Handle(PlayerInventory inventory, string itemId)
         {
             return inventory.Inventory.Stacks.First(s => s.ItemId == itemId).Handle;

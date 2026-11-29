@@ -131,8 +131,8 @@ namespace Shooter.Editor
                         return false;
                     }
 
-                    _holderName = world.Player.name;
                     _bodyId = world.PlayerDamageable != null ? world.PlayerDamageable.Id : null;
+                    _holderName = _bodyId;
                     if (_holster.Phase != HolsterPhase.Drawn)
                     {
                         _holster.Draw();

@@ -83,6 +83,41 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void ThePlaceholderHeadIsMarked()
+        {
+            var turret = Place(FriendlyFire.Off);
+
+            Assert.That(turret.Head.GetComponent<TurretHead>(), Is.Not.Null);
+        }
+
+        [Test]
+        public void TheMarkedHeadIsFoundWhateverItIsNamedAndWinsOverTheName()
+        {
+            var root = new GameObject("Art").transform;
+            _created.Add(root.gameObject);
+            new GameObject(Turret.HeadName).transform.SetParent(root, false);
+            var pivot = new GameObject("Pivot", typeof(TurretHead)).transform;
+            pivot.SetParent(new GameObject("Mount").transform, false);
+            pivot.parent.SetParent(root, false);
+
+            Assert.That(TurretHead.Find(root), Is.SameAs(pivot));
+        }
+
+        [Test]
+        public void WithoutAMarkTheHeadIsFoundByNameAndTheRootIsNeverTheHead()
+        {
+            var root = new GameObject(Turret.HeadName, typeof(TurretHead)).transform;
+            _created.Add(root.gameObject);
+            Assert.That(TurretHead.Find(root), Is.Null, "the root itself is not its own head");
+
+            var nested = new GameObject(Turret.HeadName).transform;
+            nested.SetParent(new GameObject("Mount").transform, false);
+            nested.parent.SetParent(root, false);
+            Assert.That(TurretHead.Find(root), Is.SameAs(nested));
+            Assert.That(TurretHead.Find(null), Is.Null);
+        }
+
+        [Test]
         public void WithoutPrefabsThePlaceholderBoxesFillTheSize()
         {
             var turret = Place(FriendlyFire.Off);

@@ -114,7 +114,7 @@ namespace Shooter.NetV2
             visual.name = "Net" + (string.IsNullOrEmpty(typeId) ? kind.ToString() : typeId);
             Quiet(visual);
             // タレットのスナップショットの向きは頭の向きなので、台は回さず頭だけに当てる
-            var head = turret != null ? FindHead(visual.transform) : null;
+            var head = turret != null ? TurretHead.Find(visual.transform) : null;
             var view = new View(visual, head);
             view.Move(position, yaw);
             _log(ClientDeployLog.Look(typeId, kind.ToString(), prefab.IsSet));
@@ -142,19 +142,6 @@ namespace Shooter.NetV2
             {
                 obstacle.enabled = false;
             }
-        }
-
-        private static Transform FindHead(Transform root)
-        {
-            foreach (var child in root.GetComponentsInChildren<Transform>(true))
-            {
-                if (child != root && child.name == Turret.HeadName)
-                {
-                    return child;
-                }
-            }
-
-            return null;
         }
 
         private static GameObject CreatePlaceholder(DeployableKind kind, DeployAbilityDefinition definition)

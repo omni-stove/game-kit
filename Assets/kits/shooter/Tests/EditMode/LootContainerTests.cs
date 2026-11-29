@@ -83,6 +83,36 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void RebuildingKeepsTheBuiltVisualEvenWhenRenamed()
+        {
+            _container.Build();
+            var visual = _container.ClosedVisual;
+            Assert.That(visual, Is.Not.Null);
+            visual.name = "CrateArt";
+            var stray = new GameObject(LootContainer.VisualName);
+            stray.transform.SetParent(_go.transform, false);
+
+            _container.Build();
+
+            Assert.That(_container.ClosedVisual, Is.SameAs(visual));
+            Assert.That(_go.transform.childCount, Is.EqualTo(2), "no second box is built");
+            Assert.That(stray.activeSelf, Is.True, "a child the box did not build is not taken for its look");
+        }
+
+        [Test]
+        public void AGivenVisualIsUsedInsteadOfBuildingOne()
+        {
+            var given = new GameObject("Marker").transform;
+            given.SetParent(_go.transform, false);
+            _container.ClosedVisual = given;
+
+            _container.Build();
+
+            Assert.That(_container.ClosedVisual, Is.SameAs(given));
+            Assert.That(_go.transform.childCount, Is.EqualTo(1));
+        }
+
+        [Test]
         public void ShowingOpenedSwapsToTheOpenedLookWithoutContents()
         {
             var opened = new GameObject("OpenedLook");

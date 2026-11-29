@@ -423,12 +423,7 @@ namespace Shooter.Runtime
                 return "none";
             }
 
-            if (result.Hitbox != null && result.Hitbox.Owner != null)
-            {
-                return result.Hitbox.Owner.Id;
-            }
-
-            return result.RaycastHit.collider.name;
+            return HitIds.Of(result.Hitbox != null ? result.Hitbox.Owner : null, result.RaycastHit.collider) ?? "none";
         }
 
         private void OnReloaded()

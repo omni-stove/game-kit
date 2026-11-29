@@ -35,6 +35,9 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("置くリグのプレハブ。空なら入口 (GameContent) のキャラクターのリグ、それも無ければ Resources の Characters/CharacterRig を読む")]
         private GameObject _rigPrefab;
 
+        [SerializeField, Tooltip("本体のプレハブにもう置いてあるリグ。根に Animator が要る。入れるとリグのプレハブを置かずにこれを動かす。空ならリグのプレハブを置く")]
+        private Transform _placedRig;
+
         [SerializeField, Tooltip("リーン・水泳・壁走りの向きへリグの根を傾けるか。AnimatorController のクリップがそれらの姿勢を体の傾きごと持つなら切る (二重に傾くので)")]
         private bool _tiltsRigWithMotor = true;
 
@@ -112,6 +115,12 @@ namespace Shooter.Runtime
         {
             get => _rigPrefab;
             set => _rigPrefab = value;
+        }
+
+        public Transform PlacedRig
+        {
+            get => _placedRig;
+            set => _placedRig = value;
         }
 
         public bool TiltsRigWithMotor
@@ -368,7 +377,7 @@ namespace Shooter.Runtime
         // プレハブに置いたリグはプレハブを作る側 (NetSceneBuilder など) がコライダーを持たせないので、ここではコライダーを消さない。
         private bool TryAdoptRig()
         {
-            var existing = transform.Find(RigObjectName);
+            var existing = _placedRig;
             if (existing == null)
             {
                 return false;
@@ -377,7 +386,7 @@ namespace Shooter.Runtime
             var animator = existing.GetComponent<Animator>();
             if (animator == null)
             {
-                Debug.LogWarning($"{LogTag} '{name}' の子 '{RigObjectName}' の根に Animator がないので、使わずにプレハブから置きます。", this);
+                Debug.LogWarning($"{LogTag} '{name}' の置いてあるリグ '{existing.name}' の根に Animator がないので、使わずにプレハブから置きます。", this);
                 return false;
             }
 

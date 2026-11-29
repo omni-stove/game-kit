@@ -259,6 +259,7 @@ namespace Shooter.Editor
         private static void AddSocket(Transform parent, string name, Vector3 position, Quaternion rotation)
         {
             var socket = new GameObject(name).transform;
+            WeaponSocket.Mark(socket.gameObject, name);
             socket.SetParent(parent, false);
             socket.localPosition = position;
             socket.localRotation = rotation;

@@ -140,7 +140,7 @@ namespace Shooter.NetV2
             // 画面が待っているのは、今開いている画面から最後に送った並びの答えだけ
             if (pending.ScreenSession == _screenSession && _pending.Count == 0 && _view != null && _view.IsOpen)
             {
-                _view.ShowAnswer(answer.Accepted, answer.Reason);
+                _view.ShowAnswer(answer.Accepted, ReasonKeyOf(answer));
             }
 
             if (answer.Accepted && pending.AbilityIds != null)
@@ -185,7 +185,7 @@ namespace Shooter.NetV2
         {
             if (!Send(choice.WeaponIds, choice.AbilityIds, _screenSession))
             {
-                _view.ShowAnswer(false, "not connected to the match");
+                _view.ShowAnswer(false, LoadoutAnswerReasons.NotConnected);
                 return;
             }
 
@@ -266,6 +266,11 @@ namespace Shooter.NetV2
             }
 
             return abilities.AbilityIds;
+        }
+
+        public static string ReasonKeyOf(LoadoutAnswerMessage answer)
+        {
+            return answer == null || answer.Accepted ? null : LoadoutAnswerReasons.RejectedByServer;
         }
 
         private static AbilityCatalogAsset AbilityCatalog()
