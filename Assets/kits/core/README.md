@@ -18,3 +18,26 @@
 2. `Tools > Game Kit > Minimal Sample > Build Scene` でシーンを組む。コマンドラインからは `-batchmode -quit -executeMethod GameKit.Samples.Minimal.Editor.MinimalSceneBuilder.Build` で組み、保存先を `-minimalScenePath Assets/....unity` で替えられる。
 3. Play する。操作は HUD に出る。
 4. 中身を変えるなら、サンプルの `Resources/GameKitMinimal/` の JSON を書き換えるか、ブートストラップの欄に自分の JSON・プレハブ・材質を入れる。的の数や陣営を変えたらシーンを組み直す。
+
+## コマンドコンソール
+
+1. シーンの GameObject のどれか 1 つに `CommandConsoleHost` を付ける。
+2. ゲームの `Resources/Tuning/console.json` に、打てるコマンドと、決まった行を短い名前で呼ぶ別名 (チートコード) を書く。チートでないコマンドには `"cheat": false` を付ける。
+
+   ```json
+   {
+     "developmentOnly": false,
+     "commands": [
+       { "id": "tgm", "maxArguments": 1, "helpKey": "console.tgm" },
+       { "id": "additem", "minArguments": 1, "maxArguments": 2 },
+       { "id": "help", "cheat": false }
+     ],
+     "aliases": [
+       { "name": "rosebud", "line": "additem gold 1000" }
+     ]
+   }
+   ```
+
+3. 起動時に、JSON に書いたコマンドごとに `CommandConsoleHost.Register` で処理を渡す。`player.additem gold 5` と打つと、処理に `player` が相手として、`gold` と `5` が引数として届く。
+4. 開くキーを `Toggle` に、入力欄の確定を `Submit` につなぎ、返ってきたメッセージキーを自分の UI で文言にして出す。↑↓ の履歴は `Console.History`、Tab の補完は `Console.Complete` から取る。
+5. オンライン対戦に入ったら `Online` を立てる。`"cheatsOnline": true` を書かない限り、チートのコマンドは断られる。

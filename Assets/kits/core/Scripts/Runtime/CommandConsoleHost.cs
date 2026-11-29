@@ -1,0 +1,197 @@
+using System;
+using System.Collections.Generic;
+using GameKit.Core;
+using UnityEngine;
+
+namespace GameKit.Runtime
+{
+    // 入力欄と文字の表示はゲームの UI が持ち、ここは開閉・コマンドの実行・ログだけを持つ。
+    [DisallowMultipleComponent]
+    public sealed class CommandConsoleHost : MonoBehaviour
+    {
+        public const string LogTag = "[Console]";
+
+        [SerializeField, Tooltip("コマンド・別名・チートの扱いの JSON。空なら Resources/" + CommandConsoleJson.ResourcePath + " から読み、それも無ければコマンド無しで開く")]
+        private AssetOverride<TextAsset> _tuning;
+
+        private readonly Dictionary<string, Func<ConsoleInvocation, ConsoleResult>> _handlers =
+            new Dictionary<string, Func<ConsoleInvocation, ConsoleResult>>(StringComparer.Ordinal);
+
+        private CommandConsole _console;
+        private bool _online;
+
+        public event Action<bool> OpenChanged;
+
+        public event Action<ConsoleCommandDefinition> CheatUsed;
+
+        public CommandConsole Console => _console ??= Build(LoadSpec());
+
+        public bool IsOpen { get; private set; }
+
+        public bool Online
+        {
+            get => _online;
+            set
+            {
+                _online = value;
+                Console.Online = value;
+            }
+        }
+
+        public static CommandConsoleSpec ReadSpec(string text, string sourceName)
+        {
+            if (text == null)
+            {
+                return CommandConsoleSpec.Default;
+            }
+
+            try
+            {
+                return CommandConsoleJson.Parse(text, sourceName);
+            }
+            catch (TuningJsonException e)
+            {
+                // 誤りでゲームを止めず、コマンド無しで続けて誤りの場所をログに残す。
+                Debug.LogError($"{LogTag} {e.Message}; using the built-in defaults");
+                return CommandConsoleSpec.Default;
+            }
+        }
+
+        // 差し替えても、登録した処理とオンラインかどうかは引き継ぐ。チートを使った印は新しいコンソールでは消える。
+        public void Use(CommandConsoleSpec spec)
+        {
+            if (spec == null)
+            {
+                throw new ArgumentNullException(nameof(spec));
+            }
+
+            if (_console != null)
+            {
+                _console.CheatUsed -= OnCheatUsed;
+            }
+
+            _console = Build(spec);
+        }
+
+        // データに無いコマンドはここで断られるので、登録の誤りは起動時に分かる。
+        public void Register(string id, Func<ConsoleInvocation, ConsoleResult> handler)
+        {
+            Console.Register(id, handler);
+            _handlers.Add(Console.Spec.FindCommand(id).Id, handler);
+        }
+
+        public bool Unregister(string id)
+        {
+            var command = Console.Spec.FindCommand(id);
+            return command != null && _handlers.Remove(command.Id) && Console.Unregister(command.Id);
+        }
+
+        public bool Open()
+        {
+            if (IsOpen || !Console.IsEnabled)
+            {
+                return false;
+            }
+
+            IsOpen = true;
+            Debug.Log($"{LogTag} opened", this);
+            OpenChanged?.Invoke(true);
+            return true;
+        }
+
+        public bool Close()
+        {
+            if (!IsOpen)
+            {
+                return false;
+            }
+
+            IsOpen = false;
+            Debug.Log($"{LogTag} closed", this);
+            OpenChanged?.Invoke(false);
+            return true;
+        }
+
+        public bool Toggle()
+        {
+            return IsOpen ? Close() : Open();
+        }
+
+        // 閉じていても動かすのは、テストや起動引数からも同じ口でコマンドを流せるようにするため。
+        public IReadOnlyList<ConsoleOutcome> Submit(string line)
+        {
+            var outcomes = Console.Submit(line);
+            foreach (var outcome in outcomes)
+            {
+                Log(outcome);
+            }
+
+            return outcomes;
+        }
+
+        private CommandConsole Build(CommandConsoleSpec spec)
+        {
+            var console = new CommandConsole(spec, Debug.isDebugBuild) { Online = _online };
+            console.CheatUsed += OnCheatUsed;
+            foreach (var pair in _handlers)
+            {
+                if (console.Spec.FindCommand(pair.Key) == null)
+                {
+                    Debug.LogWarning($"{LogTag} command '{pair.Key}' is not in the new console spec; dropped", this);
+                    continue;
+                }
+
+                console.Register(pair.Key, pair.Value);
+            }
+
+            return console;
+        }
+
+        private void OnCheatUsed(ConsoleCommandDefinition command)
+        {
+            Debug.Log($"{LogTag} cheat used id={command.Id}", this);
+            if (CheatUsed == null)
+            {
+                return;
+            }
+
+            // 1 つの購読先が投げても、ほかの購読先 (実績を止める・記録に印を付ける) を止めない。
+            foreach (var handler in CheatUsed.GetInvocationList())
+            {
+                try
+                {
+                    ((Action<ConsoleCommandDefinition>)handler)(command);
+                }
+                catch (Exception e)
+                {
+                    Debug.LogError($"{LogTag} a {nameof(CheatUsed)} handler threw: {e.Message}", this);
+                    Debug.LogException(e, this);
+                }
+            }
+        }
+
+        private void Log(ConsoleOutcome outcome)
+        {
+            var name = outcome.Command != null ? outcome.Command.Id : outcome.Line != null ? outcome.Line.Name : "-";
+            if (outcome.Refusal == ConsoleRefusal.Threw)
+            {
+                Debug.LogError($"{LogTag} command '{name}' threw: {outcome.Error.Message}", this);
+                Debug.LogException(outcome.Error, this);
+                return;
+            }
+
+            Debug.Log($"{LogTag} ran id={name} refusal={outcome.Refusal}", this);
+        }
+
+        private void OnDisable()
+        {
+            Close();
+        }
+
+        private CommandConsoleSpec LoadSpec()
+        {
+            var tuning = _tuning.Resolve(() => Resources.Load<TextAsset>(CommandConsoleJson.ResourcePath));
+            return ReadSpec(tuning != null ? tuning.text : null, tuning != null ? tuning.name : CommandConsoleJson.ResourcePath);
+        }
+    }
+}
