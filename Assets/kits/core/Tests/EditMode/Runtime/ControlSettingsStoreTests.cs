@@ -83,6 +83,19 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void SavesTheColorVisionModeUnderAccessibilityAndLoadsItBack()
+        {
+            var settings = ControlSettings.Default.WithAccessibility(
+                AccessibilitySettings.Default.WithColorVision(ColorVisionMode.Protan));
+
+            _store.Save(settings);
+
+            Assert.That(PlayerPrefs.GetString(_store.Key), Does.Contain("\"holdModes\":{},\"colorVision\":\"protan\"}"));
+            Assert.That(new ControlSettingsStore(_store.Key).Load().Accessibility.ColorVision, Is.EqualTo(ColorVisionMode.Protan));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test]
         public void SavesTheGameSectionAndLoadsItBackWithTheGameFormat()
         {
             var store = new ControlSettingsStore(_store.Key, TestGameFormat.Instance);
@@ -183,7 +196,7 @@ namespace GameKit.Runtime.Tests
             store.Save(loaded);
 
             var saved = PlayerPrefs.GetString(_store.Key);
-            Assert.That(saved, Does.StartWith("{\"version\":16,"));
+            Assert.That(saved, Does.StartWith("{\"version\":17,"));
             Assert.That(saved, Does.Contain("\"game\":{\"level\":7}"));
             Assert.That(saved, Does.Not.Contain("legacyLevel"));
             Assert.That(store.Load(), Is.EqualTo(loaded));
@@ -225,7 +238,7 @@ namespace GameKit.Runtime.Tests
             _store.Save(loaded);
 
             Assert.That(loaded, Is.EqualTo(ControlSettings.Default.WithPalette(ColorPalette.RedGreen).With(ControlValue.MasterVolume, 30)));
-            Assert.That(PlayerPrefs.GetString(_store.Key), Does.Contain("\"version\":16").And.Not.Contain("language"));
+            Assert.That(PlayerPrefs.GetString(_store.Key), Does.Contain("\"version\":17").And.Not.Contain("language"));
             LogAssert.NoUnexpectedReceived();
         }
 

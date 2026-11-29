@@ -7,12 +7,12 @@ namespace GameKit.Core.Tests
     public sealed class ControlSettingsTests
     {
         private const string _defaults =
-            "{'version':16,'mouseSensitivity':100,'gamepadSensitivity':100,'fieldOfView':60,'masterVolume':100,'effectsVolume':100," +
+            "{'version':17,'mouseSensitivity':100,'gamepadSensitivity':100,'fieldOfView':60,'masterVolume':100,'effectsVolume':100," +
             "'cameraShake':100,'stickDeadzone':125,'rumbleStrength':100,'uiScale':100,'musicVolume':100," +
             "'invertLookY':false,'rumble':true,'gyro':false,'gyroSensitivity':100,'invertGyroY':false," +
             "'showNetStats':false,'colorPalette':'standard','showSubtitles':false,'quickMatchRegion':'auto','telemetryConsent':false," +
             "'accessibility':{'subtitleSize':100,'subtitleBackground':60,'textScale':100,'reducedMotionScale':25," +
-            "'reduceMotion':false,'holdModes':{}}}";
+            "'reduceMotion':false,'holdModes':{},'colorVision':'none'}}";
 
         // シューターのキットが版 14 で書いていた保存のうち、どのジャンルでも使う値だけ。
         private const string _versionFourteen =
@@ -197,7 +197,7 @@ namespace GameKit.Core.Tests
 
             Assert.That(problems, Is.Empty);
             Assert.That(loaded, Is.EqualTo(settings));
-            Assert.That(format.LastVersion, Is.EqualTo(16));
+            Assert.That(format.LastVersion, Is.EqualTo(17));
             Assert.That(format.LastPath, Is.EqualTo("game."));
         }
 
@@ -297,7 +297,7 @@ namespace GameKit.Core.Tests
 
             var saved = loaded.ToJson();
 
-            Assert.That(saved, Does.StartWith("{\"version\":16,"));
+            Assert.That(saved, Does.StartWith("{\"version\":17,"));
             Assert.That(saved, Does.EndWith(",\"game\":{\"level\":8}}"));
             Assert.That(saved, Does.Not.Contain("legacyLevel"));
             Assert.That(ControlSettings.FromJson(saved, TestGameControlSettingsFormat.Instance, out var problems), Is.EqualTo(loaded));
@@ -407,7 +407,7 @@ namespace GameKit.Core.Tests
         [TestCase("{}")]
         [TestCase("{'version':'15'}")]
         [TestCase("{'version':0}")]
-        [TestCase("{'version':17}")]
+        [TestCase("{'version':18}")]
         [TestCase("{'version':-1}")]
         public void BrokenDataFallsBackToAllDefaults(string text)
         {
@@ -428,9 +428,9 @@ namespace GameKit.Core.Tests
         [Test]
         public void ReportsTheVersionItRejected()
         {
-            ControlSettings.FromJson(Json("{'version':17}"), out var problems);
+            ControlSettings.FromJson(Json("{'version':18}"), out var problems);
 
-            Assert.That(problems, Is.EqualTo(Problems("unsupported version 17 (expected 1 to 16)")));
+            Assert.That(problems, Is.EqualTo(Problems("unsupported version 18 (expected 1 to 17)")));
         }
 
         [TestCase("'fieldOfView':60", "'fieldOfView':'75'", "'fieldOfView' must be an integer but was \"75\"")]
@@ -622,6 +622,50 @@ namespace GameKit.Core.Tests
             Assert.That(mode, Is.EqualTo(HoldMode.Toggle));
             Assert.That(ControlSettingsJson.TryParseHoldMode("Hold", out _), Is.False);
             Assert.Throws<ArgumentOutOfRangeException>(() => ControlSettingsJson.HoldModeName((HoldMode)99));
+        }
+
+        [TestCase(ColorVisionMode.None, "none")]
+        [TestCase(ColorVisionMode.Protan, "protan")]
+        [TestCase(ColorVisionMode.Deutan, "deutan")]
+        [TestCase(ColorVisionMode.Tritan, "tritan")]
+        public void ColorVisionModesKeepTheirSavedNames(ColorVisionMode mode, string name)
+        {
+            Assert.That(ControlSettingsJson.ColorVisionModeName(mode), Is.EqualTo(name));
+            Assert.That(ControlSettingsJson.TryParseColorVisionMode(name, out var parsed), Is.True);
+            Assert.That(parsed, Is.EqualTo(mode));
+        }
+
+        [Test]
+        public void AColorVisionModeNameIsMatchedExactly()
+        {
+            Assert.That(ControlSettingsJson.TryParseColorVisionMode("Protan", out _), Is.False);
+            Assert.That(ControlSettingsJson.TryParseColorVisionMode(string.Empty, out _), Is.False);
+            Assert.That(ControlSettingsJson.TryParseColorVisionMode(null, out _), Is.False);
+            Assert.Throws<ArgumentOutOfRangeException>(() => ControlSettingsJson.ColorVisionModeName((ColorVisionMode)99));
+        }
+
+        [Test]
+        public void TheColorVisionHelperReportsLikeControlSettings()
+        {
+            var fields = new Dictionary<string, object>
+            {
+                ["good"] = "tritan",
+                ["bad"] = "Tritan",
+                ["number"] = 2L,
+            };
+            var problems = new List<string>();
+
+            Assert.That(ControlSettingsJson.ReadColorVisionMode(fields, "good", "p.", ColorVisionMode.None, problems), Is.EqualTo(ColorVisionMode.Tritan));
+            Assert.That(ControlSettingsJson.ReadColorVisionMode(fields, "bad", "p.", ColorVisionMode.Deutan, problems), Is.EqualTo(ColorVisionMode.Deutan));
+            Assert.That(ControlSettingsJson.ReadColorVisionMode(fields, "number", "p.", ColorVisionMode.None, problems), Is.EqualTo(ColorVisionMode.None));
+            Assert.That(ControlSettingsJson.ReadColorVisionMode(fields, "gone", "p.", ColorVisionMode.Protan, problems), Is.EqualTo(ColorVisionMode.Protan));
+            Assert.That(
+                problems,
+                Is.EqualTo(Problems(
+                    "'p.bad' must be \"none\", \"protan\", \"deutan\" or \"tritan\" but was \"Tritan\"",
+                    "'p.number' must be \"none\", \"protan\", \"deutan\" or \"tritan\" but was 2",
+                    "missing 'p.gone'")));
+            Assert.Throws<ArgumentNullException>(() => ControlSettingsJson.ReadColorVisionMode(null, "good", "p.", ColorVisionMode.None, problems));
         }
 
         private static string Json(string text)

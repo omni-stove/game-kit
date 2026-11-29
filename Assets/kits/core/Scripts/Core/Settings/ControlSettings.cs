@@ -9,13 +9,16 @@ namespace GameKit.Core
     // ゲームに固有の値はこの型に足さず、ゲームの IGameControlSettings として Game に持たせ、保存では "game" の下に書く。
     public sealed class ControlSettings : IEquatable<ControlSettings>
     {
-        public const int CurrentVersion = 16;
+        public const int CurrentVersion = 17;
 
         // 14 まではシューターのキットが自分の値も根に並べて保存していた。15 からはゲームの値を "game" の下に分ける。
         public const int GameSectionVersion = 15;
 
-        // 字幕・文字・動き・押し続けの値は、根に並べず "accessibility" の下にまとめる。設定画面で一緒に扱い、ほかの値と名前がぶつからないようにするため。
+        // 字幕・文字・動き・押し続け・色覚の値は、根に並べず "accessibility" の下にまとめる。設定画面で一緒に扱い、ほかの値と名前がぶつからないようにするため。
         public const int AccessibilityVersion = 16;
+
+        // 版を上げるのは、16 の "accessibility" に色覚が無いのを、欠けた値として警告しないため。
+        public const int ColorVisionVersion = 17;
 
         // 6・7 は画面の言語 (language) も持つが、言語は game 側が自分で保存するので読み飛ばす。
         public const int OldestReadableVersion = 1;
@@ -566,7 +569,7 @@ namespace GameKit.Core
                 ? ControlSettingsJson.ReadFlag(root, _telemetryConsentKey, string.Empty, Default._telemetryConsent, found)
                 : Default._telemetryConsent;
             var gyro = version >= 12 ? ReadGyro(root, found) : Default._gyro;
-            var accessibility = version >= AccessibilityVersion ? ReadAccessibility(root, found) : Default._accessibility;
+            var accessibility = version >= AccessibilityVersion ? ReadAccessibility(root, version, found) : Default._accessibility;
             var gameSettings = game != null ? ReadGame(root, version, game, found) : null;
             return new ControlSettings(
                 amounts, showNetStats, palette, showSubtitles, invertLookY, rumbleEnabled,
@@ -674,7 +677,7 @@ namespace GameKit.Core
             return game.Read(fields, version, GameKey + ".", problems) ?? game.Defaults;
         }
 
-        private static AccessibilitySettings ReadAccessibility(Dictionary<string, object> root, List<string> problems)
+        private static AccessibilitySettings ReadAccessibility(Dictionary<string, object> root, int version, List<string> problems)
         {
             if (!root.TryGetValue(AccessibilityKey, out var raw))
             {
@@ -688,7 +691,7 @@ namespace GameKit.Core
                 return Default._accessibility;
             }
 
-            return AccessibilitySettings.Read(fields, AccessibilityKey + ".", problems);
+            return AccessibilitySettings.Read(fields, version, AccessibilityKey + ".", problems);
         }
 
         private static void ReadValues(Dictionary<string, object> root, int version, int[] amounts, List<string> problems)

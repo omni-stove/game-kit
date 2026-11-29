@@ -21,6 +21,7 @@ namespace GameKit.Core
         private const string _reduceMotionKey = "reduceMotion";
         private const string _reducedMotionScaleKey = "reducedMotionScale";
         private const string _holdModesKey = "holdModes";
+        private const string _colorVisionKey = "colorVision";
 
         // Default より前に置くのは、静的な初期化が書いた順に走り、後ろに置くと Default が空の表で作られるため。
         private static readonly AccessibilityValue[] _values =
@@ -59,10 +60,12 @@ namespace GameKit.Core
             _reduceMotionKey,
             _reducedMotionScaleKey,
             _holdModesKey,
+            _colorVisionKey,
         };
 
         public static AccessibilitySettings Default { get; } =
-            new AccessibilitySettings(DefaultValues(), false, new SortedDictionary<string, HoldMode>(StringComparer.Ordinal));
+            new AccessibilitySettings(
+                DefaultValues(), false, new SortedDictionary<string, HoldMode>(StringComparer.Ordinal), ColorVisionMode.None);
 
         private readonly int[] _amounts;
 
@@ -71,11 +74,18 @@ namespace GameKit.Core
         // 書き出す順を決めるため、キーの順に並ぶ表で持つ。
         private readonly SortedDictionary<string, HoldMode> _holdModes;
 
-        private AccessibilitySettings(int[] amounts, bool reduceMotion, SortedDictionary<string, HoldMode> holdModes)
+        private readonly ColorVisionMode _colorVision;
+
+        private AccessibilitySettings(
+            int[] amounts,
+            bool reduceMotion,
+            SortedDictionary<string, HoldMode> holdModes,
+            ColorVisionMode colorVision)
         {
             _amounts = amounts;
             _reduceMotion = reduceMotion;
             _holdModes = holdModes;
+            _colorVision = colorVision;
             HoldModes = new ReadOnlyDictionary<string, HoldMode>(holdModes);
         }
 
@@ -94,6 +104,9 @@ namespace GameKit.Core
         public float MotionScale => _reduceMotion ? ReducedMotionScale : 1f;
 
         public IReadOnlyDictionary<string, HoldMode> HoldModes { get; }
+
+        // 色をここで持たないのは、どの色に替えるかは色を持つゲームのデータ (TeamPalette.ForVision) が決めるため。
+        public ColorVisionMode ColorVision => _colorVision;
 
         public static ControlValueRange RangeOf(AccessibilityValue value)
         {
@@ -176,12 +189,12 @@ namespace GameKit.Core
 
             var amounts = (int[])_amounts.Clone();
             amounts[index] = amount;
-            return new AccessibilitySettings(amounts, _reduceMotion, _holdModes);
+            return new AccessibilitySettings(amounts, _reduceMotion, _holdModes, _colorVision);
         }
 
         public AccessibilitySettings WithReduceMotion(bool reduce)
         {
-            return reduce == _reduceMotion ? this : new AccessibilitySettings(_amounts, reduce, _holdModes);
+            return reduce == _reduceMotion ? this : new AccessibilitySettings(_amounts, reduce, _holdModes, _colorVision);
         }
 
         public AccessibilitySettings WithHoldMode(string action, HoldMode mode)
@@ -203,7 +216,7 @@ namespace GameKit.Core
             {
                 [action] = mode,
             };
-            return new AccessibilitySettings(_amounts, _reduceMotion, modes);
+            return new AccessibilitySettings(_amounts, _reduceMotion, modes, _colorVision);
         }
 
         public AccessibilitySettings WithoutHoldMode(string action)
@@ -216,7 +229,13 @@ namespace GameKit.Core
 
             var modes = new SortedDictionary<string, HoldMode>(_holdModes, StringComparer.Ordinal);
             modes.Remove(action);
-            return new AccessibilitySettings(_amounts, _reduceMotion, modes);
+            return new AccessibilitySettings(_amounts, _reduceMotion, modes, _colorVision);
+        }
+
+        public AccessibilitySettings WithColorVision(ColorVisionMode mode)
+        {
+            CheckColorVision(mode, nameof(mode));
+            return mode == _colorVision ? this : new AccessibilitySettings(_amounts, _reduceMotion, _holdModes, mode);
         }
 
         public void WriteJson(StringBuilder builder)
@@ -249,7 +268,9 @@ namespace GameKit.Core
                 ControlSettingsJson.AppendText(builder, entry.Key, ControlSettingsJson.HoldModeName(entry.Value));
             }
 
-            builder.Append("}}");
+            builder.Append("},");
+            ControlSettingsJson.AppendText(builder, _colorVisionKey, ControlSettingsJson.ColorVisionModeName(_colorVision));
+            builder.Append('}');
         }
 
         public string ToJson()
@@ -260,6 +281,16 @@ namespace GameKit.Core
         }
 
         public static AccessibilitySettings Read(IReadOnlyDictionary<string, object> fields, string path, ICollection<string> problems)
+        {
+            return Read(fields, ControlSettings.CurrentVersion, path, problems);
+        }
+
+        // 版を受け取るのは、色覚を書く前の版 (16) の欄に色覚が無いのを欠けた値として知らせず、あれば知らないキーとして知らせるため。
+        public static AccessibilitySettings Read(
+            IReadOnlyDictionary<string, object> fields,
+            int version,
+            string path,
+            ICollection<string> problems)
         {
             if (fields == null)
             {
@@ -276,7 +307,20 @@ namespace GameKit.Core
                 throw new ArgumentNullException(nameof(problems));
             }
 
-            ControlSettingsJson.ReportUnknownKeys(fields, key => Array.IndexOf(_fieldKeys, key) >= 0, path, problems);
+            if (version < ControlSettings.AccessibilityVersion || version > ControlSettings.CurrentVersion)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(version),
+                    version,
+                    $"the accessibility section is written in versions {Format(ControlSettings.AccessibilityVersion)} to {Format(ControlSettings.CurrentVersion)}");
+            }
+
+            var hasColorVision = version >= ControlSettings.ColorVisionVersion;
+            ControlSettingsJson.ReportUnknownKeys(
+                fields,
+                key => Array.IndexOf(_fieldKeys, key) >= 0 && (hasColorVision || key != _colorVisionKey),
+                path,
+                problems);
 
             var amounts = DefaultValues();
             for (var i = 0; i < _values.Length; i++)
@@ -286,7 +330,10 @@ namespace GameKit.Core
 
             var reduceMotion = ControlSettingsJson.ReadFlag(fields, _reduceMotionKey, path, Default._reduceMotion, problems);
             var holdModes = ReadHoldModes(fields, path, problems);
-            return new AccessibilitySettings(amounts, reduceMotion, holdModes);
+            var colorVision = hasColorVision
+                ? ControlSettingsJson.ReadColorVisionMode(fields, _colorVisionKey, path, Default._colorVision, problems)
+                : Default._colorVision;
+            return new AccessibilitySettings(amounts, reduceMotion, holdModes, colorVision);
         }
 
         public bool Equals(AccessibilitySettings other)
@@ -304,7 +351,9 @@ namespace GameKit.Core
                 }
             }
 
-            if (_reduceMotion != other._reduceMotion || _holdModes.Count != other._holdModes.Count)
+            if (_reduceMotion != other._reduceMotion
+                || _colorVision != other._colorVision
+                || _holdModes.Count != other._holdModes.Count)
             {
                 return false;
             }
@@ -334,6 +383,7 @@ namespace GameKit.Core
             }
 
             hash = unchecked((hash * 31) + (_reduceMotion ? 1 : 0));
+            hash = unchecked((hash * 31) + (int)_colorVision);
             foreach (var entry in _holdModes)
             {
                 hash = unchecked((hash * 31) + StringComparer.Ordinal.GetHashCode(entry.Key));
@@ -415,6 +465,14 @@ namespace GameKit.Core
             if (mode != HoldMode.Hold && mode != HoldMode.Toggle)
             {
                 throw new ArgumentOutOfRangeException(name, mode, "unknown hold mode");
+            }
+        }
+
+        private static void CheckColorVision(ColorVisionMode mode, string name)
+        {
+            if (!Enum.IsDefined(typeof(ColorVisionMode), mode))
+            {
+                throw new ArgumentOutOfRangeException(name, mode, "unknown color vision mode");
             }
         }
 
