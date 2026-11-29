@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using Shooter.Editor;
 using Shooter.Runtime;
@@ -249,7 +250,7 @@ namespace Shooter.Tests.EditMode
 
             foreach (var checkpoint in layout.Checkpoints)
             {
-                Assert.That(checkpoint.Runner, Is.SameAs(layout.Campaign));
+                Assert.That(checkpoint.Saver, Is.SameAs(layout.Campaign));
                 Assert.That(checkpoint.PlayerTag, Is.EqualTo(GameBootstrap.PlayerTag));
             }
         }
