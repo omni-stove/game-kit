@@ -399,6 +399,11 @@ namespace GameKit.Core
                 }
             }
 
+            if (culture == null && format.Count == 0 && ReferenceEquals(plural, PluralRules.OtherOnly))
+            {
+                return LanguageRules.Invariant;
+            }
+
             return new LanguageRules(
                 plural,
                 culture,

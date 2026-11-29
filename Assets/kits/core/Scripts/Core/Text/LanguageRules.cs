@@ -134,7 +134,7 @@ namespace GameKit.Core
                 return FormatNumber((double)value);
             }
 
-            return FormatTrimmed((decimal)value);
+            return FormatTrimmed(PluralOperands.DecimalOf(value));
         }
 
         public string FormatDate(DateTime value, string spec)

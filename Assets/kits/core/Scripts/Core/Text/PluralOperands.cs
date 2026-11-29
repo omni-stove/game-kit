@@ -67,9 +67,13 @@ namespace GameKit.Core
                 return Of((double)value);
             }
 
-            // (decimal)float は実行環境 (Mono など) によっては 7 桁に丸めないため、7 桁の文字を経由して直す。
-            var rounded = Math.Abs(value).ToString("G7", CultureInfo.InvariantCulture);
-            return Of(decimal.Parse(rounded, NumberStyles.Float, CultureInfo.InvariantCulture));
+            return Of(DecimalOf(value));
+        }
+
+        // (decimal)float は実行環境 (Mono など) によっては 7 桁に丸めないため、7 桁の文字を経由して直す。
+        internal static decimal DecimalOf(float value)
+        {
+            return decimal.Parse(value.ToString("G7", CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture);
         }
 
         public static PluralOperands Of(decimal value)

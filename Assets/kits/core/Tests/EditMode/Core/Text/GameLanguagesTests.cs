@@ -307,7 +307,7 @@ namespace GameKit.Core.Tests
             var russian = list.Entries[0].Rules;
             Assert.That(russian.CultureName, Is.Empty);
             Assert.That(russian.Plural.Categories, Is.EqualTo(new[] { PluralCategory.One, PluralCategory.Other }));
-            Assert.That(russian.NumberFormat.NumberDecimalSeparator, Is.EqualTo("."), "a bad pattern drops the whole format");
+            Assert.That(russian.NumberFormat.NumberDecimalSeparator, Is.EqualTo(","), "a bad pattern drops only its own key");
             var english = list.Entries[1].Rules;
             Assert.That(english.Plural, Is.SameAs(PluralRules.OtherOnly));
             Assert.That(warnings, Has.Count.EqualTo(10));
@@ -317,7 +317,7 @@ namespace GameKit.Core.Tests
             Assert.That(AnyContains(warnings, "'plural.many' must be a string"), Is.True);
             Assert.That(AnyContains(warnings, "'format.groupSeparator' must be a string"), Is.True);
             Assert.That(AnyContains(warnings, "unknown key 'spacing'"), Is.True);
-            Assert.That(AnyContains(warnings, "'format' could not be used"), Is.True);
+            Assert.That(AnyContains(warnings, "'format.shortDate' could not be used"), Is.True);
             Assert.That(AnyContains(warnings, "'culture' must be a culture name"), Is.True);
             Assert.That(AnyContains(warnings, "'plural' must be an object"), Is.True);
             Assert.That(AnyContains(warnings, "'format' must be an object"), Is.True);

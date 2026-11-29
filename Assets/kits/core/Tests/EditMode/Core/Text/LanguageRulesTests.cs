@@ -29,6 +29,7 @@ namespace GameKit.Core.Tests
         [TestCase("en", 1.23456f, "1.235")]
         [TestCase("ru", 1.23456f, "1,235")]
         [TestCase("en", 0.1f, "0.1")]
+        [TestCase("en", 2.0005f, "2.001")]
         public void FloatsDropTrailingZerosUpToThreeDecimals(string code, float value, string expected)
         {
             Assert.That(LanguageRulesFixture.Rules(code).FormatNumber(value), Is.EqualTo(expected));
