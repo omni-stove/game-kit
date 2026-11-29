@@ -165,6 +165,13 @@ namespace Shooter.Runtime
                 return false;
             }
 
+            // 別の切り替えが動いている間は Go が断られる。片付けや理由を入れた後で断られないよう、先に断る
+            if (ShooterScenes.IsSwitching)
+            {
+                Debug.LogWarning(LogTag + " back to the menu refused: a scene switch is already running");
+                return false;
+            }
+
             var handlers = ReturningToMenu;
             if (handlers != null)
             {
