@@ -14,6 +14,10 @@ namespace GameKit.Core.Tests
             typeof(SceneEntry),
             typeof(SceneTransitionJson),
             typeof(SceneTransitionLog),
+            typeof(LoadingHint),
+            typeof(LoadingHintSpec),
+            typeof(LoadingHintJson),
+            typeof(LoadingHintPicker),
         };
     }
 }
