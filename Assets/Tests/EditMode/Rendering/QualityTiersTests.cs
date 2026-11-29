@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
 namespace Project.Rendering.Tests
@@ -26,12 +27,13 @@ namespace Project.Rendering.Tests
         private static readonly string[] LowPlatforms =
         {
             "Android", "AndroidXR", "iPhone", "tvOS", "WebGL", "Lumin", "MetaQuest", "Stadia", "Server",
-            "Windows Store Apps", "XboxOne",
+            "Windows Store Apps",
         };
 
         private static readonly string[] HighPlatforms =
         {
-            "Standalone", "PS4", "PS5", "GameCoreScarlett", "GameCoreXboxOne", "Nintendo Switch", "Nintendo Switch 2",
+            "Standalone", "PS4", "PS5", "GameCoreScarlett", "GameCoreXboxOne", "XboxOne", "Nintendo Switch",
+            "Nintendo Switch 2",
         };
 
         [Test]
@@ -50,6 +52,14 @@ namespace Project.Rendering.Tests
                     Is.SameAs(RenderingAssets.LoadPipelineAsset(TierAssets[i])),
                     TierNames[i]);
             }
+        }
+
+        [Test]
+        public void TheDefaultPipelineIsTheHighTierAsset()
+        {
+            Assert.That(
+                GraphicsSettings.defaultRenderPipeline,
+                Is.SameAs(RenderingAssets.LoadPipelineAsset(TierAssets[High])));
         }
 
         [Test]
