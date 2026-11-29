@@ -18,7 +18,7 @@ namespace Shooter.Tests.EditMode
     {
         private static readonly ScreenResolution _small = new ScreenResolution(1280, 720);
         private static readonly ScreenResolution _large = new ScreenResolution(1920, 1080);
-        private static readonly string[] _qualityNames = { "Mobile", "PC" };
+        private static readonly string[] _qualityNames = { "Low", "Medium", "High", "Ultra" };
         private static readonly int[] _frameRates = { 30, 60, 144 };
 
         private ControlSettings _appliedBefore;
@@ -117,7 +117,7 @@ namespace Shooter.Tests.EditMode
                 Assert.That(_sink.Applied, Has.Count.EqualTo(4), "every change is applied at once");
                 Assert.That(_sink.Current, Is.EqualTo(expected));
                 Assert.That(ResolutionButton().text, Is.EqualTo("1920 × 1080"));
-                Assert.That(QualityButton().text, Is.EqualTo("高 (PC 向け)"));
+                Assert.That(QualityButton().text, Is.EqualTo("中"));
                 Assert.That(VSyncButton().text, Is.EqualTo("オン"));
                 Assert.That(FrameRateButton().text, Is.EqualTo("60 fps"));
                 Assert.That(_view.HasUnsavedChanges, Is.True);
@@ -367,7 +367,7 @@ namespace Shooter.Tests.EditMode
         public void TheQualityNameFallsBackToTheProjectsOwnName()
         {
             Assert.That(SettingsView.FormatQualityLevel(0, new[] { "Ultra" }), Is.EqualTo("Ultra"));
-            Assert.That(SettingsView.FormatQualityLevel(5, _qualityNames), Is.EqualTo("高 (PC 向け)"), "a level past the end shows the level it is lowered to");
+            Assert.That(SettingsView.FormatQualityLevel(5, _qualityNames), Is.EqualTo("最高"), "a level past the end shows the level it is lowered to");
             Assert.That(SettingsView.FormatQualityLevel(2, Array.Empty<string>()), Is.EqualTo("3"));
             Assert.That(SettingsView.FormatQualityLevel(GraphicsSettings.ProjectQualityLevel, _qualityNames), Is.EqualTo("既定"));
         }
