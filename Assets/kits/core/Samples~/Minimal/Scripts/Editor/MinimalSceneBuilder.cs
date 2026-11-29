@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using GameKit.Core;
+using GameKit.Runtime;
 using UnityEditor;
 using UnityEditor.Compilation;
 using UnityEditor.SceneManagement;
@@ -141,6 +143,14 @@ namespace GameKit.Samples.Minimal.Editor
             return MinimalBootstrap.ReadSpec(tuning != null ? tuning.text : null, tuning != null ? AssetDatabase.GetAssetPath(tuning) : MinimalResources.TuningPath);
         }
 
+        public static FactionTable LoadFactions()
+        {
+            var factions = Resources.Load<TextAsset>(MinimalResources.FactionsPath);
+            return MinimalData.ReadFactions(
+                factions != null ? factions.text : null,
+                factions != null ? AssetDatabase.GetAssetPath(factions) : MinimalResources.FactionsPath);
+        }
+
         public static Scene BuildScene(string path)
         {
             ValidateScenePath(path);
@@ -151,7 +161,7 @@ namespace GameKit.Samples.Minimal.Editor
 
             EnsureFolder(Path.GetDirectoryName(path)?.Replace('\\', '/'));
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            PopulateScene(scene, LoadSpec());
+            PopulateScene(scene, LoadSpec(), LoadFactions());
             if (!EditorSceneManager.SaveScene(scene, path))
             {
                 throw new IOException("the Minimal scene could not be saved to '" + path + "'");
@@ -162,6 +172,11 @@ namespace GameKit.Samples.Minimal.Editor
         }
 
         public static MinimalBootstrap PopulateScene(Scene scene, MinimalSpec spec)
+        {
+            return PopulateScene(scene, spec, null);
+        }
+
+        public static MinimalBootstrap PopulateScene(Scene scene, MinimalSpec spec, FactionTable factions)
         {
             if (!scene.IsValid() || !scene.isLoaded)
             {
@@ -176,6 +191,13 @@ namespace GameKit.Samples.Minimal.Editor
             if (scene.rootCount != 0)
             {
                 throw new InvalidOperationException("the Minimal scene is built into an empty scene, but '" + scene.name + "' has " + scene.rootCount + " objects");
+            }
+
+            // 食い違いは Play の始めに既定へ戻して知らせるので、組むときは敵と味方を分けずに組み、Play の間だけ作り直させる。
+            if (!MinimalBootstrap.TryCheck(spec, factions ?? MinimalFactions.Default, out var friendly, out var problem))
+            {
+                Debug.LogWarning($"{LogTag} the tuning and the factions do not fit: {problem}; building every target as an enemy");
+                friendly = null;
             }
 
             var light = new GameObject(LightName).AddComponent<Light>();
@@ -193,12 +215,13 @@ namespace GameKit.Samples.Minimal.Editor
             var host = new GameObject(BootstrapName);
             var bootstrap = host.AddComponent<MinimalBootstrap>();
             host.AddComponent<MinimalHud>();
+            var volume = host.AddComponent<VolumeApplier>();
             SceneManager.MoveGameObjectToScene(host, scene);
 
-            var stage = MinimalStage.Create(spec, new MinimalLook());
+            var stage = MinimalStage.Create(spec, new MinimalLook(), friendly);
             SceneManager.MoveGameObjectToScene(stage.gameObject, scene);
 
-            bootstrap.Wire(stage, camera);
+            bootstrap.Wire(stage, camera, volume);
             EditorSceneManager.MarkSceneDirty(scene);
             return bootstrap;
         }

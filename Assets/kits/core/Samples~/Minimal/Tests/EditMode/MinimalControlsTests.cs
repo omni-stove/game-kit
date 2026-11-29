@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 using GameKit.Runtime;
 using NUnit.Framework;
 using UnityEngine;
@@ -87,6 +88,32 @@ namespace GameKit.Samples.Minimal.Tests
             Assert.That(_controls.Attack.bindings[index].effectivePath, Is.EqualTo("<Keyboard>/j"));
             Assert.That(_controls.Store.HasSaved, Is.False);
             Assert.That(PlayerPrefs.HasKey(_key), Is.False);
+        }
+
+        [Test]
+        public void MuteHasAKeyAndAGamepadButton()
+        {
+            _controls = MinimalControls.Load(SampleJson(), _key);
+
+            var mute = _controls.Mute;
+            Assert.That(mute.bindings[MinimalControls.KeyboardBindingIndex(mute)].path, Is.EqualTo("<Keyboard>/m"));
+            Assert.That(_controls.DisplayOf(mute, InputDeviceKind.KeyboardMouse), Is.Not.Empty);
+            Assert.That(_controls.DisplayOf(mute, InputDeviceKind.Gamepad), Is.Not.Empty);
+            Assert.That(_controls.DisplayOf(_controls.Rebind, InputDeviceKind.Gamepad), Is.Empty, "rebinding is keyboard only");
+            Assert.That(MinimalControls.GroupOf(InputDeviceKind.Gamepad), Is.EqualTo(MinimalControls.GamepadGroup));
+            Assert.Throws<ArgumentOutOfRangeException>(() => MinimalControls.GroupOf((InputDeviceKind)99));
+        }
+
+        [Test]
+        public void ResettingTheBindingsSaysTheyChanged()
+        {
+            _controls = MinimalControls.Load(SampleJson(), _key);
+            var changes = 0;
+            _controls.BindingsChanged += () => changes++;
+
+            _controls.ResetBindings();
+
+            Assert.That(changes, Is.EqualTo(1));
         }
 
         [Test]

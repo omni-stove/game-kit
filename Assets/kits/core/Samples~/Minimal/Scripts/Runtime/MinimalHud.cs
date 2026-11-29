@@ -43,35 +43,42 @@ namespace GameKit.Samples.Minimal
                 return table.Get(MinimalTextKeys.RebindWaiting);
             }
 
+            var hints = bootstrap.Hints;
             var record = bootstrap.Record;
             var best = record.BestClearMilliseconds.HasValue
                 ? table.Format(MinimalTextKeys.Best, Seconds(record.BestClearMilliseconds.Value / 1000d))
                 : table.Get(MinimalTextKeys.BestNone);
+            var muted = bootstrap.Volume != null && bootstrap.Volume.IsMuted(VolumeChannel.Master);
             var lines = new[]
             {
                 table.Format(MinimalTextKeys.Health, game.Health.Current, game.Health.Max),
                 table.Format(MinimalTextKeys.Targets, game.BrokenCount, game.Spec.TargetsToWin),
                 table.Format(MinimalTextKeys.Time, Mathf.CeilToInt(game.RemainingSeconds)),
+                table.Format(MinimalTextKeys.Attack, game.AttackCooldown.Charges, game.AttackCooldown.Spec.MaxCharges),
                 table.Format(MinimalTextKeys.Item, table.Get(game.Spec.TrophyNameKey), game.TrophyCount),
                 table.Format(MinimalTextKeys.Record, record.Plays, record.Wins, best),
                 table.Format(
                     MinimalTextKeys.Controls,
-                    controls.DisplayOf(controls.Move),
-                    controls.DisplayOf(controls.Jump),
-                    controls.DisplayOf(controls.Attack)),
+                    hints.Display(controls.Move, table),
+                    hints.Display(controls.Jump, table),
+                    hints.Display(controls.Attack, table)),
                 table.Format(
                     MinimalTextKeys.Language,
                     bootstrap.Texts.NativeName(bootstrap.Texts.Language),
-                    controls.DisplayOf(controls.Language)),
-                table.Format(MinimalTextKeys.Rebind, controls.DisplayOf(controls.Rebind), controls.DisplayOf(controls.ResetBindings)),
+                    hints.Display(controls.Language, table)),
+                table.Format(MinimalTextKeys.Rebind, hints.Display(controls.Rebind, table), hints.Display(controls.ResetBindings, table)),
+                table.Format(
+                    MinimalTextKeys.Mute,
+                    hints.Display(controls.Mute, table),
+                    table.Get(muted ? MinimalTextKeys.MuteOn : MinimalTextKeys.MuteOff)),
             };
             var text = string.Join("\n", lines);
 
             var outcome = MinimalTextKeys.OutcomeKey(game.Outcome);
-            if (game.State == GameModeState.Ended && outcome != null)
+            if (game.State == GameModeState.Ended && outcome != null && !bootstrap.IsSwitching)
             {
                 text += "\n\n" + table.Format(outcome, Seconds(game.ElapsedSeconds));
-                text += "\n" + table.Format(MinimalTextKeys.Restart, controls.DisplayOf(controls.Restart));
+                text += "\n" + table.Format(MinimalTextKeys.Restart, hints.Display(controls.Restart, table));
             }
 
             return text;
@@ -90,12 +97,14 @@ namespace GameKit.Samples.Minimal
             }
 
             _bootstrap.TargetBroken += OnTargetBroken;
+            _bootstrap.TargetSpared += OnTargetSpared;
             _bootstrap.PlayerFell += OnPlayerFell;
         }
 
         private void OnDisable()
         {
             _bootstrap.TargetBroken -= OnTargetBroken;
+            _bootstrap.TargetSpared -= OnTargetSpared;
             _bootstrap.PlayerFell -= OnPlayerFell;
         }
 
@@ -115,6 +124,11 @@ namespace GameKit.Samples.Minimal
         private void OnTargetBroken(MinimalTarget target)
         {
             Notice(MinimalTextKeys.Broken);
+        }
+
+        private void OnTargetSpared(MinimalTarget target)
+        {
+            Notice(MinimalTextKeys.Spared);
         }
 
         private void OnPlayerFell()

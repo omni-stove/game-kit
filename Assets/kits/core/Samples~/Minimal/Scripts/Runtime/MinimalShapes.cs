@@ -15,6 +15,7 @@ namespace GameKit.Samples.Minimal
         public static readonly Color FloorColor = new Color(0.55f, 0.58f, 0.62f);
         public static readonly Color PlayerColor = new Color(0.2f, 0.55f, 0.95f);
         public static readonly Color TargetColor = new Color(0.95f, 0.45f, 0.2f);
+        public static readonly Color FriendlyTargetColor = new Color(0.3f, 0.8f, 0.4f);
 
         private static readonly string[] _builtinShaders = { "Standard", "Unlit/Color" };
         private static readonly string[] _pipelineShaders = { "Universal Render Pipeline/Lit", "HDRP/Lit", "Universal Render Pipeline/Unlit" };

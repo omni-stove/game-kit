@@ -16,7 +16,12 @@ namespace GameKit.Samples.Minimal.Tests
 
             var spec = MinimalSpecJson.Parse(tuning.text, tuning.name);
 
-            AssertSame(spec, MinimalSpec.Default);
+            AssertSame(spec, MinimalSpec.Default, compareTargetFactions: false);
+            Assert.That(
+                spec.TargetFactionIds,
+                Is.EqualTo(new[] { MinimalFactions.EnemyId, MinimalFactions.AllyId, MinimalFactions.EnemyId, MinimalFactions.EnemyId, MinimalFactions.EnemyId }),
+                "the sample shows one friendly target; the code default makes every target an enemy");
+            Assert.That(MinimalSpec.Default.TargetFactionIds.Distinct(), Is.EqualTo(new[] { MinimalFactions.EnemyId }));
             Assert.That(spec.TargetPositions, Has.Count.EqualTo(5));
             Assert.That(spec.TargetsToWin, Is.EqualTo(3));
             Assert.That(spec.TimeLimitSeconds, Is.EqualTo(120f));
@@ -39,9 +44,71 @@ namespace GameKit.Samples.Minimal.Tests
                 targetPositions: new[] { new Vector3(0f, 0f, 3f), new Vector3(2.25f, 0f, 4f) },
                 targetsToWin: 2,
                 timeLimitSeconds: 30f,
-                cameraOffset: new Vector3(0f, 4f, -5f));
+                cameraOffset: new Vector3(0f, 4f, -5f),
+                attackMaxCharges: 2,
+                attackChargeSeconds: 0.75f,
+                playerFactionId: "minimal.blue",
+                targetFactionIds: new[] { "minimal.red", "minimal.green" },
+                playerModifiers: new[]
+                {
+                    new StatModifier(MinimalStats.MoveSpeedId, "boots", StatModifierKind.PercentAdd, 0.25f),
+                    new StatModifier(MinimalStats.JumpSpeedId, "spring", StatModifierKind.Flat, 1.5f, 3f),
+                },
+                hitStopStrengthId: "tap",
+                breakHitStopStrengthId: "smash",
+                restartSceneId: "minimal.again");
 
             AssertSame(MinimalSpecJson.Parse(MinimalSpecJson.Write(spec), "written"), spec);
+        }
+
+        [Test]
+        public void ReadsTheNewItems()
+        {
+            var spec = MinimalSpecJson.Parse(
+                "{ \"targetPositions\": [[1, 0, 2], [3, 0, 4]], \"targetsToWin\": 1,"
+                + " \"attackMaxCharges\": 4, \"attackChargeSeconds\": 0.5, \"attackCooldownSeconds\": 0.1,"
+                + " \"playerFactionId\": \"minimal.player\", \"targetFactionIds\": [\"minimal.ally\", \"minimal.enemy\"],"
+                + " \"playerModifiers\": ["
+                + "   { \"statId\": \"minimal.moveSpeed\", \"sourceId\": \"boots\", \"kind\": \"PercentAdd\", \"value\": 0.2 },"
+                + "   { \"statId\": \"minimal.jumpSpeed\", \"sourceId\": \"spring\", \"kind\": \"Multiply\", \"value\": 1.5, \"durationSeconds\": 2 }"
+                + " ],"
+                + " \"hitStopStrengthId\": \"medium\", \"breakHitStopStrengthId\": \"light\", \"restartSceneId\": \"minimal.again\" }",
+                "new items");
+
+            Assert.That(spec.AttackMaxCharges, Is.EqualTo(4));
+            Assert.That(spec.AttackChargeSeconds, Is.EqualTo(0.5f));
+            Assert.That(spec.AttackCooldown.CooldownSeconds, Is.EqualTo(0.1f));
+            Assert.That(spec.AttackCooldown.Id, Is.EqualTo(MinimalSpec.AttackCooldownId));
+            Assert.That(spec.PlayerFactionId, Is.EqualTo(MinimalFactions.PlayerId));
+            Assert.That(spec.TargetFactionIds, Is.EqualTo(new[] { MinimalFactions.AllyId, MinimalFactions.EnemyId }));
+            Assert.That(spec.PlayerModifiers, Has.Count.EqualTo(2));
+            Assert.That(spec.PlayerModifiers[0].StatId, Is.EqualTo(MinimalStats.MoveSpeedId));
+            Assert.That(spec.PlayerModifiers[0].SourceId, Is.EqualTo("boots"));
+            Assert.That(spec.PlayerModifiers[0].Kind, Is.EqualTo(StatModifierKind.PercentAdd));
+            Assert.That(spec.PlayerModifiers[0].Value, Is.EqualTo(0.2f));
+            Assert.That(spec.PlayerModifiers[0].Expires, Is.False, "no durationSeconds means it does not wear off");
+            Assert.That(spec.PlayerModifiers[1].Kind, Is.EqualTo(StatModifierKind.Multiply));
+            Assert.That(spec.PlayerModifiers[1].DurationSeconds, Is.EqualTo(2f));
+            Assert.That(spec.HitStopStrengthId, Is.EqualTo(HitStopSpec.MediumId));
+            Assert.That(spec.BreakHitStopStrengthId, Is.EqualTo(HitStopSpec.LightId));
+            Assert.That(spec.RestartSceneId, Is.EqualTo("minimal.again"));
+            Assert.That(spec.Stats.Find(MinimalStats.MoveSpeedId).BaseValue, Is.EqualTo(MinimalSpec.DefaultMoveSpeed));
+            Assert.That(spec.Stats.Find(MinimalStats.JumpSpeedId).BaseValue, Is.EqualTo(MinimalSpec.DefaultJumpSpeed));
+        }
+
+        [Test]
+        public void LeavingTheNewItemsOutReadsTheirDefaults()
+        {
+            var spec = MinimalSpecJson.Parse("{ \"targetPositions\": [[1, 0, 2], [3, 0, 4]], \"targetsToWin\": 2 }", "short");
+
+            Assert.That(spec.AttackMaxCharges, Is.EqualTo(MinimalSpec.DefaultAttackMaxCharges));
+            Assert.That(spec.AttackChargeSeconds, Is.EqualTo(MinimalSpec.DefaultAttackChargeSeconds));
+            Assert.That(spec.PlayerFactionId, Is.EqualTo(MinimalSpec.DefaultPlayerFactionId));
+            Assert.That(spec.TargetFactionIds, Is.EqualTo(new[] { MinimalSpec.DefaultTargetFactionId, MinimalSpec.DefaultTargetFactionId }));
+            Assert.That(spec.PlayerModifiers, Is.Empty);
+            Assert.That(spec.HitStopStrengthId, Is.EqualTo(MinimalSpec.DefaultHitStopStrengthId));
+            Assert.That(spec.BreakHitStopStrengthId, Is.EqualTo(MinimalSpec.DefaultBreakHitStopStrengthId));
+            Assert.That(spec.RestartSceneId, Is.EqualTo(MinimalSpec.DefaultRestartSceneId));
         }
 
         [Test]
@@ -71,6 +138,23 @@ namespace GameKit.Samples.Minimal.Tests
         [TestCase("{ \"floorHalfExtents\": [10, 0, 10] }", "floorHalfExtents")]
         [TestCase("{ \"playerSpawn\": [0, 1] }", "playerSpawn")]
         [TestCase("{ \"gravity\": \"down\" }", "gravity")]
+        [TestCase("{ \"attackMaxCharges\": 0 }", "attackMaxCharges")]
+        [TestCase("{ \"attackChargeSeconds\": 0 }", "attackChargeSeconds")]
+        [TestCase("{ \"playerFactionId\": \" \" }", "playerFactionId")]
+        [TestCase("{ \"targetFactionIds\": [\"minimal.enemy\"] }", "targetFactionIds")]
+        [TestCase("{ \"targetFactionIds\": [\"minimal.enemy\", 2, \"minimal.enemy\", \"minimal.enemy\", \"minimal.enemy\"] }", "targetFactionIds[1]")]
+        [TestCase("{ \"playerModifiers\": [{ \"statId\": \"minimal.health\", \"sourceId\": \"a\", \"kind\": \"Flat\", \"value\": 1 }] }", "playerModifiers")]
+        [TestCase("{ \"playerModifiers\": [{ \"statId\": \"minimal.moveSpeed\", \"sourceId\": \"a\", \"kind\": \"Sideways\", \"value\": 1 }] }", "playerModifiers[0].kind")]
+        [TestCase("{ \"playerModifiers\": [{ \"statId\": \"minimal.moveSpeed\", \"sourceId\": \"a\", \"kind\": \"Flat\" }] }", "playerModifiers[0].value")]
+        [TestCase("{ \"playerModifiers\": [{ \"statId\": \"minimal.moveSpeed\", \"sourceId\": \"a\", \"kind\": \"Flat\", \"value\": 1, \"durationSeconds\": 0 }] }", "playerModifiers[0].durationSeconds")]
+        [TestCase("{ \"playerModifiers\": [{ \"statId\": \"minimal.moveSpeed\", \"kind\": \"Flat\", \"value\": 1 }] }", "playerModifiers[0].sourceId")]
+        [TestCase(
+            "{ \"playerModifiers\": [{ \"statId\": \"minimal.moveSpeed\", \"sourceId\": \"a\", \"kind\": \"Flat\", \"value\": 1 },"
+            + " { \"statId\": \"minimal.moveSpeed\", \"sourceId\": \"a\", \"kind\": \"Flat\", \"value\": 2 }] }",
+            "playerModifiers")]
+        [TestCase("{ \"hitStopStrengthId\": \"\" }", "hitStopStrengthId")]
+        [TestCase("{ \"breakHitStopStrengthId\": \"\" }", "breakHitStopStrengthId")]
+        [TestCase("{ \"restartSceneId\": \"\" }", "restartSceneId")]
         public void NamesTheItemItRefuses(string json, string item)
         {
             var e = Assert.Throws<TuningJsonException>(() => MinimalSpecJson.Parse(json, "broken"));
@@ -104,8 +188,30 @@ namespace GameKit.Samples.Minimal.Tests
             Assert.That(spec.FloorCenter, Is.EqualTo(new Vector3(0f, -0.5f, 0f)));
         }
 
-        private static void AssertSame(MinimalSpec actual, MinimalSpec expected)
+        private static void AssertSame(MinimalSpec actual, MinimalSpec expected, bool compareTargetFactions = true)
         {
+            Assert.That(actual.AttackMaxCharges, Is.EqualTo(expected.AttackMaxCharges));
+            Assert.That(actual.AttackChargeSeconds, Is.EqualTo(expected.AttackChargeSeconds));
+            Assert.That(actual.PlayerFactionId, Is.EqualTo(expected.PlayerFactionId));
+            if (compareTargetFactions)
+            {
+                Assert.That(actual.TargetFactionIds.ToArray(), Is.EqualTo(expected.TargetFactionIds.ToArray()));
+            }
+
+            Assert.That(actual.PlayerModifiers, Has.Count.EqualTo(expected.PlayerModifiers.Count));
+            for (var i = 0; i < expected.PlayerModifiers.Count; i++)
+            {
+                Assert.That(actual.PlayerModifiers[i].StatId, Is.EqualTo(expected.PlayerModifiers[i].StatId));
+                Assert.That(actual.PlayerModifiers[i].SourceId, Is.EqualTo(expected.PlayerModifiers[i].SourceId));
+                Assert.That(actual.PlayerModifiers[i].Kind, Is.EqualTo(expected.PlayerModifiers[i].Kind));
+                Assert.That(actual.PlayerModifiers[i].Value, Is.EqualTo(expected.PlayerModifiers[i].Value));
+                Assert.That(actual.PlayerModifiers[i].DurationSeconds, Is.EqualTo(expected.PlayerModifiers[i].DurationSeconds));
+            }
+
+            Assert.That(actual.HitStopStrengthId, Is.EqualTo(expected.HitStopStrengthId));
+            Assert.That(actual.BreakHitStopStrengthId, Is.EqualTo(expected.BreakHitStopStrengthId));
+            Assert.That(actual.RestartSceneId, Is.EqualTo(expected.RestartSceneId));
+
             Assert.That(actual.PlayerRadius, Is.EqualTo(expected.PlayerRadius));
             Assert.That(actual.PlayerHeight, Is.EqualTo(expected.PlayerHeight));
             Assert.That(actual.MoveSpeed, Is.EqualTo(expected.MoveSpeed));

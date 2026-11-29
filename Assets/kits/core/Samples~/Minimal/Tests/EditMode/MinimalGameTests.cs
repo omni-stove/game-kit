@@ -28,6 +28,17 @@ namespace GameKit.Samples.Minimal.Tests
             Assert.That(game.Targets, Has.Count.EqualTo(5));
             Assert.That(game.RemainingSeconds, Is.EqualTo(MinimalSpec.DefaultTimeLimitSeconds));
             Assert.That(game.Outcome, Is.EqualTo(MinimalOutcome.None));
+            Assert.That(game.AttackCooldown.Charges, Is.EqualTo(MinimalSpec.DefaultAttackMaxCharges));
+            Assert.That(game.AttackCooldown.Spec.Id, Is.EqualTo(MinimalSpec.AttackCooldownId));
+            Assert.That(game.MoveSpeed, Is.EqualTo(MinimalSpec.DefaultMoveSpeed));
+            Assert.That(game.JumpSpeed, Is.EqualTo(MinimalSpec.DefaultJumpSpeed));
+            Assert.That(game.Stats.Modifiers, Is.Empty);
+            Assert.That(game.Factions, Is.SameAs(MinimalFactions.Default));
+            foreach (var target in game.Targets)
+            {
+                Assert.That(target.FactionId, Is.EqualTo(MinimalFactions.EnemyId));
+                Assert.That(target.IsHostile, Is.True);
+            }
         }
 
         [Test]
@@ -172,6 +183,170 @@ namespace GameKit.Samples.Minimal.Tests
         }
 
         [Test]
+        public void NoAttackGoesOutWhileTheCooldownRuns()
+        {
+            var spec = new MinimalSpec(attackCooldownSeconds: 0.5f, attackMaxCharges: 3, attackChargeSeconds: 10f);
+            var game = Started(spec);
+            Run(game, MinimalInput.None, 0.5f);
+            var attacks = 0;
+            game.Attacked += () => attacks++;
+
+            Run(game, _attack, 0.4f);
+
+            Assert.That(attacks, Is.EqualTo(1), "mashing the attack for 0.4 s of a 0.5 s cooldown sends one attack");
+            Assert.That(game.AttackCooldown.Block, Is.EqualTo(CooldownBlock.Cooldown));
+            Assert.That(game.AttackCooldown.CooldownRemaining, Is.EqualTo(0.5f - (23 * _dt)).Within(1e-4f));
+
+            Run(game, MinimalInput.None, 0.2f);
+            game.Step(_attack, _dt);
+
+            Assert.That(attacks, Is.EqualTo(2));
+            Assert.That(game.AttackCooldown.Charges, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void WithNoChargesLeftTheAttackWaitsForTheNextCharge()
+        {
+            var spec = new MinimalSpec(attackCooldownSeconds: 0f, attackMaxCharges: 2, attackChargeSeconds: 1f);
+            var game = Started(spec);
+            Run(game, MinimalInput.None, 0.5f);
+            var attacks = 0;
+            game.Attacked += () => attacks++;
+
+            game.Step(_attack, _dt);
+            game.Step(_attack, _dt);
+            game.Step(_attack, _dt);
+
+            Assert.That(attacks, Is.EqualTo(2));
+            Assert.That(game.AttackCooldown.Charges, Is.Zero);
+            Assert.That(game.AttackCooldown.Block, Is.EqualTo(CooldownBlock.NoCharges));
+
+            Run(game, MinimalInput.None, 1f);
+            Assert.That(game.AttackCooldown.Charges, Is.EqualTo(1), "one charge comes back after attackChargeSeconds");
+
+            game.Step(_attack, _dt);
+            Assert.That(attacks, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void AFriendlyTargetIsNotHitAndStopsTheAttack()
+        {
+            var spec = new MinimalSpec(
+                targetPositions: new[] { new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, 2f) },
+                targetFactionIds: new[] { MinimalFactions.AllyId, MinimalFactions.EnemyId },
+                targetsToWin: 1,
+                playerSpawn: new Vector3(0f, 0.05f, -2f),
+                attackRange: 5f,
+                attackCooldownSeconds: 0f,
+                attackMaxCharges: 5);
+            var game = Started(spec);
+            Run(game, MinimalInput.None, 0.5f);
+            var hits = 0;
+            var spared = 0;
+            game.TargetHit += _ => hits++;
+            game.TargetSpared += target =>
+            {
+                spared++;
+                Assert.That(target.Index, Is.EqualTo(0));
+            };
+
+            game.Step(_attack, _dt);
+            game.Step(_attack, _dt);
+
+            Assert.That(game.Targets[0].IsHostile, Is.False);
+            Assert.That(game.Targets[1].IsHostile, Is.True);
+            Assert.That(spared, Is.EqualTo(2));
+            Assert.That(hits, Is.Zero);
+            Assert.That(game.Targets[0].Health.Current, Is.EqualTo(spec.TargetMaxHealth));
+            Assert.That(game.Targets[1].Health.Current, Is.EqualTo(spec.TargetMaxHealth), "the enemy behind the friendly target is not reached");
+            Assert.That(game.BrokenCount, Is.Zero);
+        }
+
+        [Test]
+        public void ATargetOfAFactionThatIsNeitherFriendNorFoeIsNotHit()
+        {
+            var factions = new FactionTable(
+                new[] { new FactionSpec(MinimalFactions.PlayerId), new FactionSpec("minimal.wild"), new FactionSpec(MinimalFactions.EnemyId) },
+                new[] { new FactionRelationRule(MinimalFactions.PlayerId, MinimalFactions.EnemyId, FactionRelation.Hostile) });
+            var spec = new MinimalSpec(
+                targetPositions: new[] { new Vector3(0f, 0f, 0f), new Vector3(8f, 0f, 8f) },
+                targetFactionIds: new[] { "minimal.wild", MinimalFactions.EnemyId },
+                targetsToWin: 1,
+                playerSpawn: new Vector3(0f, 0.05f, -2f));
+            var game = new MinimalGame(spec, factions);
+            game.Start();
+            Run(game, MinimalInput.None, 0.5f);
+
+            game.Step(_attack, _dt);
+
+            Assert.That(game.Factions, Is.SameAs(factions));
+            Assert.That(game.Targets[0].IsHostile, Is.False, "an unlisted pair is neutral");
+            Assert.That(game.Targets[0].Health.Current, Is.EqualTo(spec.TargetMaxHealth));
+        }
+
+        [Test]
+        public void RefusesFactionsThatDoNotFitTheTargets()
+        {
+            var unknown = new MinimalSpec(
+                targetPositions: new[] { new Vector3(0f, 0f, 3f) },
+                targetFactionIds: new[] { "minimal.nobody" },
+                targetsToWin: 1);
+            var tooFewEnemies = new MinimalSpec(
+                targetPositions: new[] { new Vector3(0f, 0f, 3f), new Vector3(2f, 0f, 3f) },
+                targetFactionIds: new[] { MinimalFactions.AllyId, MinimalFactions.EnemyId },
+                targetsToWin: 2);
+            var unknownPlayer = new MinimalSpec(playerFactionId: "minimal.nobody");
+
+            Assert.Throws<ArgumentException>(() => new MinimalGame(unknown));
+            Assert.Throws<ArgumentException>(() => new MinimalGame(tooFewEnemies));
+            Assert.Throws<ArgumentException>(() => new MinimalGame(unknownPlayer));
+            Assert.Throws<ArgumentNullException>(() => MinimalGame.HostileFlags(MinimalSpec.Default, null));
+            var oneToWin = new MinimalSpec(
+                targetPositions: tooFewEnemies.TargetPositions,
+                targetFactionIds: tooFewEnemies.TargetFactionIds,
+                targetsToWin: 1);
+            Assert.That(MinimalGame.HostileFlags(oneToWin, MinimalFactions.Default), Is.EqualTo(new[] { false, true }));
+        }
+
+        [Test]
+        public void ThePlayerWalksAtTheModifiedMoveSpeed()
+        {
+            var spec = new MinimalSpec(playerModifiers: new[]
+            {
+                new StatModifier(MinimalStats.MoveSpeedId, "boots", StatModifierKind.PercentAdd, 0.5f),
+                new StatModifier(MinimalStats.MoveSpeedId, "boots", StatModifierKind.Flat, 1f),
+            });
+            var game = Started(spec);
+            Run(game, MinimalInput.None, 0.5f);
+            var start = game.PlayerPosition;
+
+            Run(game, new MinimalInput(new Vector2(1f, 0f), false, false), 1f);
+
+            Assert.That(game.MoveSpeed, Is.EqualTo(9f).Within(1e-5f), "(5 + 1) × 1.5: flat first, then percent");
+            Assert.That(game.PlayerPosition.X - start.X, Is.EqualTo(9f).Within(0.15f));
+            Assert.That(game.Stats.BaseValue(MinimalStats.MoveSpeedId), Is.EqualTo(MinimalSpec.DefaultMoveSpeed));
+        }
+
+        [Test]
+        public void AModifierWithADurationWearsOff()
+        {
+            var spec = new MinimalSpec(playerModifiers: new[]
+            {
+                new StatModifier(MinimalStats.MoveSpeedId, "dash", StatModifierKind.Multiply, 2f, 0.5f),
+                new StatModifier(MinimalStats.JumpSpeedId, "heavy", StatModifierKind.Flat, -100f),
+            });
+            var game = Started(spec);
+
+            Assert.That(game.MoveSpeed, Is.EqualTo(2f * MinimalSpec.DefaultMoveSpeed));
+            Assert.That(game.JumpSpeed, Is.Zero, "a stat does not go below 0");
+
+            Run(game, MinimalInput.None, 0.6f);
+
+            Assert.That(game.MoveSpeed, Is.EqualTo(MinimalSpec.DefaultMoveSpeed));
+            Assert.That(game.Stats.Modifiers, Has.Count.EqualTo(1));
+        }
+
+        [Test]
         public void BreakingTheTargetsToWinWinsAndABrokenTargetNoLongerBlocks()
         {
             var spec = new MinimalSpec(
@@ -179,7 +354,8 @@ namespace GameKit.Samples.Minimal.Tests
                 targetsToWin: 2,
                 playerSpawn: new Vector3(0f, 0.05f, -2f),
                 attackRange: 5f,
-                attackCooldownSeconds: 0f);
+                attackCooldownSeconds: 0f,
+                attackMaxCharges: 4);
             var game = Started(spec);
             var ended = MinimalOutcome.None;
             game.Ended += outcome => ended = outcome;

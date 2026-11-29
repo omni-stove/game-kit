@@ -9,6 +9,16 @@ namespace GameKit.Samples.Minimal
 
         public const string InputActionsPath = Root + "/input";
 
+        public const string FactionsPath = Root + "/factions";
+
+        public const string HitStopPath = Root + "/hit-stop";
+
+        public const string SceneTransitionPath = Root + "/scene-transition";
+
+        public const string ButtonGlyphsPath = Root + "/button-glyphs";
+
+        public const string VolumePath = Root + "/volume";
+
         public const string LocalizationFolder = Root + "/Localization";
 
         public const string LanguageListFolder = LocalizationFolder + "/Languages";

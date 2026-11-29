@@ -22,6 +22,11 @@ namespace GameKit.Samples.Minimal
         public const string Broken = "minimal.notice.broken";
         public const string Fell = "minimal.notice.fell";
         public const string LoadFailed = "minimal.error.load";
+        public const string Attack = "minimal.hud.attack";
+        public const string Mute = "minimal.hint.mute";
+        public const string MuteOn = "minimal.mute.on";
+        public const string MuteOff = "minimal.mute.off";
+        public const string Spared = "minimal.notice.spared";
 
         public static IReadOnlyList<string> All { get; } = new[]
         {
@@ -43,6 +48,11 @@ namespace GameKit.Samples.Minimal
             Broken,
             Fell,
             LoadFailed,
+            Attack,
+            Mute,
+            MuteOn,
+            MuteOff,
+            Spared,
         };
 
         public static string OutcomeKey(MinimalOutcome outcome)

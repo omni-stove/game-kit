@@ -29,6 +29,26 @@
 
    Shooter Kit 0.2.0 は Game Kit 0.2.0 を求める。0.1.0 から上げると、ジャンルに依らない型 (操作設定・文の表・状態異常・アビリティ・キャンペーンの進行・ネットの表など) は `Shooter.*` から Game Kit の `GameKit.Core`・`GameKit.World`・`GameKit.Net`・`GameKit.Runtime` へ移っている。名前は変わらないので、`using` を足して直す。
 
+   このほかに、次のものも移っている。武器・モード・ネットに結びついた部分は shooter に残る。
+
+   | 分野 | 移った先と型 | shooter に残るもの |
+   | --- | --- | --- |
+   | 揺れ・プール | `GameKit.Core`: `CameraShakeModel`・`CameraShakeSample`・`CameraShakeTrauma`・`PresentationPool` | `CameraShake`・`CameraShakeSettings` (武器の種類ごとの揺れ) |
+   | BGM | `GameKit.Runtime`: `MusicCatalog`・`MusicPlayback` (曲の再生と切り替え) | `MusicPlayer` (`GameSignals.ModeStatus` から場面を選んで渡すだけ) |
+   | ダメージの数字 | `GameKit.Core`: `DamageNumberSettings`・`DamageNumber`・`DamageNumberFeed`。`GameKit.Runtime`: `DamageNumberCatalog` | `DamageNumberHits` (当たった場所の判定) |
+   | 天候 | `GameKit.Core`: `WeatherSpec`・`WeatherPreset`・`WeatherJson`・`WeatherLog`・`WeatherChoice`・`IWeatherRules`。`GameKit.Runtime`: `WeatherController` | `WeatherTuningSource`、NetV2 での同期 (`NetV2WeatherPart`) |
+   | 字幕・チェックポイント | `GameKit.Runtime`: `SpeechFeed`・`SubtitleSpeech` (話した字幕)、`CheckpointTrigger` と保存の口 `ICheckpointSaver` | `SubtitleFeed` (`Say` は `SpeechFeed` へ渡す。`CuePlayed`・`SquadReplied` は残る)。`CampaignRunner` が `ICheckpointSaver` を満たす |
+
+   Game Kit 0.2.0 には、どのジャンルでも使う次の機能も新しく入っている。どれも調整値を JSON で持ち、既定の置き場は `Resources/Tuning/` (各 `*Json.ResourcePath`)。使い方は Game Kit の `Minimal` サンプルがつないでいる。
+
+   | 機能 | 型 |
+   | --- | --- |
+   | 音量の設定 (全体・効果音・BGM・ボイスとミュート) | `VolumeSettings`・`VolumeChannel` (`GameKit.Core`)、`VolumeSettingsStore`・`VolumeApplier` (`GameKit.Runtime`) |
+   | 入力機器に合わせたボタン表示 | `ButtonGlyphSpec`・`ButtonGlyphJson` (`GameKit.Core`)、`ButtonGlyphResolver`・`LastUsedInputDevice`・`ButtonGlyphCatalog` (`GameKit.Runtime`) |
+   | ステータス補正とクールダウン | `StatSheet`・`StatModifier`・`StatSheetJson`、`CooldownCharges`・`CooldownSpec`・`CooldownJson` (`GameKit.Core`) |
+   | ヒットストップと陣営 | `HitStop`・`HitStopSpec`・`HitStopJson` (`TimeScaleArbitration` に乗る)、`FactionTable`・`FactionJson` (`GameKit.Core`) |
+   | ロード画面とシーン切り替え | `SceneTransition`・`SceneTransitionSpec`・`SceneTransitionJson` (`GameKit.Core`)、`SceneTransitionRunner`・`SceneTransitionDriver`・`ILoadingScreen` (`GameKit.Runtime`) |
+
 2. **Edit > Project Settings > Player > Active Input Handling** を `Input System Package (New)` か `Both` にする。
 3. テストも回すなら、manifest に `"testables": ["com.omnistove.game-kit.shooter"]` を足す。
 

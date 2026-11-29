@@ -31,6 +31,20 @@ namespace GameKit.Samples.Minimal
         public const string TrophyNameKeyItem = "trophyNameKey";
         public const string TrophyMaxStackItem = "trophyMaxStack";
         public const string CameraOffsetItem = "cameraOffset";
+        public const string AttackMaxChargesItem = "attackMaxCharges";
+        public const string AttackChargeSecondsItem = "attackChargeSeconds";
+        public const string PlayerFactionIdItem = "playerFactionId";
+        public const string TargetFactionIdsItem = "targetFactionIds";
+        public const string PlayerModifiersItem = "playerModifiers";
+        public const string HitStopStrengthIdItem = "hitStopStrengthId";
+        public const string BreakHitStopStrengthIdItem = "breakHitStopStrengthId";
+        public const string RestartSceneIdItem = "restartSceneId";
+
+        public const string StatIdItem = "statId";
+        public const string SourceIdItem = "sourceId";
+        public const string KindItem = "kind";
+        public const string ValueItem = "value";
+        public const string DurationSecondsItem = "durationSeconds";
 
         private const string _kind = "minimal sample JSON";
 
@@ -61,11 +75,37 @@ namespace GameKit.Samples.Minimal
             TrophyNameKeyItem,
             TrophyMaxStackItem,
             CameraOffsetItem,
+            AttackMaxChargesItem,
+            AttackChargeSecondsItem,
+            PlayerFactionIdItem,
+            TargetFactionIdsItem,
+            PlayerModifiersItem,
+            HitStopStrengthIdItem,
+            BreakHitStopStrengthIdItem,
+            RestartSceneIdItem,
+        };
+
+        // 項目名は StatModifier の引数名にそろえ、値の検査で断られた項目を ParamName から示せるようにする。
+        public static IReadOnlyList<string> ModifierItemNames { get; } = new[]
+        {
+            StatIdItem,
+            SourceIdItem,
+            KindItem,
+            ValueItem,
+            DurationSecondsItem,
         };
 
         public static MinimalSpec Parse(string text, string sourceName)
         {
-            return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields => SpecJsonReader.Build(fields, ItemNames, () => new MinimalSpec(
+            return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields => Build(fields));
+        }
+
+        private static MinimalSpec Build(ServerDataJson.Fields fields)
+        {
+            // 補正の一覧は要素ごとに項目のパスを付けて断るので、Spec を作る前に読む。
+            var modifiers = SpecJsonReader.ReadList(fields, PlayerModifiersItem, ModifierItemNames, ReadModifier);
+            var factionIds = SpecJsonReader.ReadStrings(fields, TargetFactionIdsItem);
+            return SpecJsonReader.Build(fields, ItemNames, () => new MinimalSpec(
                 fields.ReadFloat(PlayerRadiusItem, MinimalSpec.DefaultPlayerRadius),
                 fields.ReadFloat(PlayerHeightItem, MinimalSpec.DefaultPlayerHeight),
                 fields.ReadFloat(MoveSpeedItem, MinimalSpec.DefaultMoveSpeed),
@@ -90,7 +130,26 @@ namespace GameKit.Samples.Minimal
                 fields.ReadString(TrophyItemIdItem, MinimalSpec.DefaultTrophyItemId),
                 fields.ReadString(TrophyNameKeyItem, MinimalSpec.DefaultTrophyNameKey),
                 fields.ReadInt(TrophyMaxStackItem, MinimalSpec.DefaultTrophyMaxStack),
-                OptionalVector(fields, CameraOffsetItem))));
+                OptionalVector(fields, CameraOffsetItem),
+                fields.ReadInt(AttackMaxChargesItem, MinimalSpec.DefaultAttackMaxCharges),
+                fields.ReadFloat(AttackChargeSecondsItem, MinimalSpec.DefaultAttackChargeSeconds),
+                fields.ReadString(PlayerFactionIdItem, MinimalSpec.DefaultPlayerFactionId),
+                factionIds,
+                modifiers,
+                fields.ReadString(HitStopStrengthIdItem, MinimalSpec.DefaultHitStopStrengthId),
+                fields.ReadString(BreakHitStopStrengthIdItem, MinimalSpec.DefaultBreakHitStopStrengthId),
+                fields.ReadString(RestartSceneIdItem, MinimalSpec.DefaultRestartSceneId)));
+        }
+
+        // 種類と値は補正ごとに意味が違うので既定を混ぜず書かせ、時間だけは書かなければ外れない補正と読む。
+        private static StatModifier ReadModifier(ServerDataJson.Fields entry)
+        {
+            var statId = SpecJsonReader.RequireText(entry, StatIdItem);
+            var sourceId = SpecJsonReader.RequireText(entry, SourceIdItem);
+            var kind = entry.ToEnum<StatModifierKind>(entry.ItemPath(KindItem), entry.Require(KindItem));
+            var value = entry.ToFloat(entry.ItemPath(ValueItem), entry.Require(ValueItem));
+            var durationSeconds = entry.ReadFloat(DurationSecondsItem, StatModifier.Permanent);
+            return new StatModifier(statId, sourceId, kind, value, durationSeconds);
         }
 
         private static Vector3? OptionalVector(ServerDataJson.Fields fields, string name)
@@ -165,6 +224,32 @@ namespace GameKit.Samples.Minimal
             writer.String(TrophyNameKeyItem, spec.TrophyNameKey);
             writer.Int(TrophyMaxStackItem, spec.TrophyMaxStack);
             writer.Vector3(CameraOffsetItem, spec.CameraOffset);
+            writer.Int(AttackMaxChargesItem, spec.AttackMaxCharges);
+            writer.Float(AttackChargeSecondsItem, spec.AttackChargeSeconds);
+            writer.String(PlayerFactionIdItem, spec.PlayerFactionId);
+            writer.StringArray(TargetFactionIdsItem, spec.TargetFactionIds);
+            writer.BeginArray(PlayerModifiersItem);
+            foreach (var modifier in spec.PlayerModifiers)
+            {
+                writer.BeginElement();
+                writer.String(StatIdItem, modifier.StatId);
+                writer.String(SourceIdItem, modifier.SourceId);
+                writer.Enum(KindItem, modifier.Kind);
+                writer.Float(ValueItem, modifier.Value);
+
+                // JSON に無限大は書けないので、外れない補正は時間を書かずに表す。
+                if (modifier.Expires)
+                {
+                    writer.Float(DurationSecondsItem, modifier.DurationSeconds);
+                }
+
+                writer.EndObject();
+            }
+
+            writer.EndArray();
+            writer.String(HitStopStrengthIdItem, spec.HitStopStrengthId);
+            writer.String(BreakHitStopStrengthIdItem, spec.BreakHitStopStrengthId);
+            writer.String(RestartSceneIdItem, spec.RestartSceneId);
             return writer.Finish();
         }
     }

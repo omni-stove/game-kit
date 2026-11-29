@@ -22,17 +22,32 @@ namespace GameKit.Samples.Minimal
         [SerializeField]
         private List<Transform> _targets = new List<Transform>();
 
+        [SerializeField]
+        private List<bool> _friendlyTargets = new List<bool>();
+
         public Transform Floor => _floor;
 
         public Transform Player => _player;
 
         public IReadOnlyList<Transform> Targets => _targets;
 
+        public IReadOnlyList<bool> FriendlyTargets => _friendlyTargets;
+
         public static MinimalStage Create(MinimalSpec spec, MinimalLook look)
+        {
+            return Create(spec, look, null);
+        }
+
+        public static MinimalStage Create(MinimalSpec spec, MinimalLook look, IReadOnlyList<bool> friendly)
         {
             if (spec == null)
             {
                 throw new ArgumentNullException(nameof(spec));
+            }
+
+            if (friendly != null && friendly.Count != spec.TargetPositions.Count)
+            {
+                throw new ArgumentException("friendly must have one flag for each of the " + spec.TargetPositions.Count + " targets", nameof(friendly));
             }
 
             look ??= new MinimalLook();
@@ -54,9 +69,13 @@ namespace GameKit.Samples.Minimal
 
             for (var i = 0; i < spec.TargetPositions.Count; i++)
             {
-                stage._targets.Add(Piece(TargetNamePrefix + i, root.transform, look.Target.Asset, parent =>
+                var isFriendly = friendly != null && friendly[i];
+                var prefab = isFriendly ? look.FriendlyTarget.Asset : look.Target.Asset;
+                var color = isFriendly ? MinimalShapes.FriendlyTargetColor : MinimalShapes.TargetColor;
+                stage._friendlyTargets.Add(isFriendly);
+                stage._targets.Add(Piece(TargetNamePrefix + i, root.transform, prefab, parent =>
                 {
-                    var body = MinimalShapes.Box(BodyName, parent, ToUnity(spec.TargetHalfExtents * 2f), MinimalShapes.TargetColor, material);
+                    var body = MinimalShapes.Box(BodyName, parent, ToUnity(spec.TargetHalfExtents * 2f), color, material);
                     body.transform.localPosition = new Vector3(0f, spec.TargetHalfExtents.Y, 0f);
                 }));
             }
@@ -71,6 +90,12 @@ namespace GameKit.Samples.Minimal
 
         public bool Fits(MinimalSpec spec)
         {
+            return Fits(spec, null);
+        }
+
+        // 陣営を変えたら敵と味方の形も替わるので、friendly を渡したときは組んだときの並びとも比べる。
+        public bool Fits(MinimalSpec spec, IReadOnlyList<bool> friendly)
+        {
             if (spec == null)
             {
                 throw new ArgumentNullException(nameof(spec));
@@ -79,6 +104,22 @@ namespace GameKit.Samples.Minimal
             if (_floor == null || _player == null || _targets == null || _targets.Count != spec.TargetPositions.Count)
             {
                 return false;
+            }
+
+            if (friendly != null)
+            {
+                if (_friendlyTargets == null || _friendlyTargets.Count != friendly.Count)
+                {
+                    return false;
+                }
+
+                for (var i = 0; i < friendly.Count; i++)
+                {
+                    if (_friendlyTargets[i] != friendly[i])
+                    {
+                        return false;
+                    }
+                }
             }
 
             foreach (var target in _targets)
