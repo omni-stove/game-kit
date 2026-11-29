@@ -31,6 +31,7 @@ namespace Tactics.Core.Tests
             "countered 2>0 5",
         };
 
+        private static readonly string[] _phasePlayer1Log = { "phase Player 1" };
         private static readonly string[] _phaseEnemy1Log = { "phase Enemy 1" };
         private static readonly string[] _movedThenPhasesLog = { "moved 0 (0, 1)>(1, 1)", "phase Enemy 1", "phase Player 2" };
         private static readonly int[] _askedFirst = { 1 };
@@ -61,7 +62,7 @@ namespace Tactics.Core.Tests
             Assert.That(game.Phase, Is.EqualTo(TacticsPhase.Player));
             Assert.That(game.Turn, Is.EqualTo(1));
             Assert.That(game.Outcome, Is.EqualTo(TacticsOutcome.None));
-            Assert.That(log, Is.EqualTo(new[] { "phase Player 1" }));
+            Assert.That(log, Is.EqualTo(_phasePlayer1Log));
             Assert.Throws<InvalidOperationException>(() => game.Start());
         }
 

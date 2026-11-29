@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 
 namespace Tactics.Core
 {
@@ -40,11 +41,17 @@ namespace Tactics.Core
         }
 
         // 倍率を decimal に直してから切り捨てる。float の 0.7 は 0.69999998 なので、10 × 0.7 を float のまま切り捨てると 6 になるため。
+        // (decimal) へのキャストでなく文字列を経るのは、.NET の版によってキャストが 0.69999998 をそのまま残し、同じく 6 になるため。
         public static int CounterDamage(TacticsRulesSpec rules, TacticsUnitSpec counterer, TacticsUnitSpec target, int terrainDefense)
         {
             var full = Damage(rules, counterer, target, terrainDefense);
-            var scaled = Math.Floor(full * (decimal)Math.Min(rules.CounterMultiplier, _maxCounterMultiplier));
+            var scaled = Math.Floor(full * ToDecimal(Math.Min(rules.CounterMultiplier, _maxCounterMultiplier)));
             return scaled >= int.MaxValue ? int.MaxValue : (int)scaled;
+        }
+
+        private static decimal ToDecimal(float value)
+        {
+            return decimal.Parse(value.ToString(CultureInfo.InvariantCulture), NumberStyles.Float, CultureInfo.InvariantCulture);
         }
 
         public static TacticsForecast Forecast(TacticsRulesSpec rules, TacticsBoard board, TacticsUnit attacker, TacticsCell from, TacticsUnit defender)
