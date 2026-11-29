@@ -431,6 +431,28 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheCampaignRunnerIsTheCheckpointSaverWithTheCampaignTag()
+        {
+            var scene = BuildScene();
+
+            Assert.That(scene.Campaign, Is.InstanceOf<ICheckpointSaver>());
+            Assert.That(((ICheckpointSaver)scene.Campaign).LogTag, Is.EqualTo("[Campaign]"));
+            Assert.That(scene.Checkpoint.LogTag, Is.EqualTo(CampaignRunner.LogTag), "the checkpoint logs under its saver's tag");
+        }
+
+        [Test]
+        public void ACheckpointWithoutASaverFindsTheCampaignRunnerInTheScene()
+        {
+            var scene = BuildScene();
+            BeginQuietly(scene);
+            scene.Checkpoint.Saver = null;
+
+            ExpectCampaign($"saved mission={MissionName} checkpoint={CheckpointId} health=100 equipped={RifleId} ammo={RifleId}:30/90,{HandgunId}:30/90");
+            Assert.That(scene.Checkpoint.HandleEnter(scene.PlayerCollider), Is.True);
+            Assert.That(scene.Campaign.LastCheckpointId, Is.EqualTo(CheckpointId));
+        }
+
+        [Test]
         public void SaveBeforeBeginIsRejected()
         {
             var scene = BuildScene();
@@ -1239,7 +1261,7 @@ namespace Shooter.Tests.EditMode
             checkpoint.AddComponent<BoxCollider>().isTrigger = true;
             var trigger = checkpoint.AddComponent<CheckpointTrigger>();
             trigger.CheckpointId = id;
-            trigger.Runner = scene.Campaign;
+            trigger.Saver = scene.Campaign;
             return trigger;
         }
 
@@ -1288,7 +1310,7 @@ namespace Shooter.Tests.EditMode
                 Checkpoint.CheckpointId = CheckpointId;
 
                 Campaign = Add(new GameObject("CampaignRunner")).AddComponent<CampaignRunner>();
-                Checkpoint.Runner = Campaign;
+                Checkpoint.Saver = Campaign;
             }
 
             public MissionRunner Missions { get; }

@@ -42,6 +42,7 @@ namespace Shooter.Tests.EditMode
 
             _created.Clear();
             SubtitleFeed.ClearSubscribers();
+            SpeechFeed.ClearSubscribers();
             AppliedControlSettings.Apply(_appliedBefore);
             AudioListener.volume = _volumeBefore;
         }
@@ -168,6 +169,43 @@ namespace Shooter.Tests.EditMode
             SubtitleFeed.Reply(SquadOrderReply.Accepted("Bot_1", BotErrandKind.Attack));
 
             Assert.That(received, Is.EqualTo(new[] { SquadOrderReply.Accepted("Bot_1", BotErrandKind.Attack) }));
+        }
+
+        [Test]
+        public void ASpeechBecomesItsOwnLineEvenWithSubtitlesOff()
+        {
+            AppliedControlSettings.Apply(ControlSettings.Default.WithShowSubtitles(false));
+            var view = CreateBoundView();
+
+            view.Show(new SubtitleSpeech("Alpha", "Alpha: 前進"));
+            view.Show(new SubtitleSpeech("Bravo", "Bravo: 援護する"));
+
+            Assert.That(Texts(view), Is.EqualTo(new[] { "Alpha: 前進", "Bravo: 援護する" }));
+        }
+
+        [Test]
+        public void TheShooterSayReachesTheSpeechFeed()
+        {
+            var received = new List<SubtitleSpeech>();
+            SpeechFeed.Spoken += received.Add;
+
+            SubtitleFeed.Say("Alpha", "前進");
+
+            Assert.That(received, Has.Count.EqualTo(1));
+            Assert.That(received[0].Speaker, Is.EqualTo("Alpha"));
+            Assert.That(received[0].Text, Is.EqualTo("前進"));
+        }
+
+        [Test]
+        public void ClearingTheShooterFeedKeepsTheSpeechSubscribers()
+        {
+            var received = new List<SubtitleSpeech>();
+            SpeechFeed.Spoken += received.Add;
+
+            SubtitleFeed.ClearSubscribers();
+            SubtitleFeed.Say("Alpha", "前進");
+
+            Assert.That(received, Has.Count.EqualTo(1), "the speech subscribers belong to SpeechFeed");
         }
 
         [Test]

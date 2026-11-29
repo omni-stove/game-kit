@@ -1,4 +1,5 @@
 using System;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -12,44 +13,15 @@ namespace Shooter.Runtime
     {
         public static event Action<SoundCueSource> CuePlayed;
 
-        public static event Action<SubtitleSpeech> Spoken;
-
         public static event Action<SquadOrderReply> SquadReplied;
 
-        // 声の素材が無くても字幕を出すのは、話した内容は音の合図と違い、字幕でしか伝わらないことがあるため。
+        // 話した内容はジャンルに依らないので、購読は GameKit.Runtime の SpeechFeed.Spoken に一本化する。
         public static void Say(string speaker, string text)
         {
-            if (speaker == null)
-            {
-                throw new ArgumentNullException(nameof(speaker));
-            }
-
-            if (text == null)
-            {
-                throw new ArgumentNullException(nameof(text));
-            }
-
-            var handlers = Spoken;
-            if (handlers == null)
-            {
-                return;
-            }
-
-            var speech = new SubtitleSpeech(speaker, text);
-            foreach (var handler in handlers.GetInvocationList())
-            {
-                try
-                {
-                    ((Action<SubtitleSpeech>)handler)(speech);
-                }
-                catch (Exception e)
-                {
-                    Debug.LogException(e);
-                }
-            }
+            SpeechFeed.Say(speaker, text);
         }
 
-        // 声の素材が無くても知らせるのは Say と同じ理由。
+        // 声の素材が無くても知らせるのは、話した内容は音の合図と違い、字幕でしか伝わらないことがあるため。
         public static void Reply(SquadOrderReply reply)
         {
             var handlers = SquadReplied;
@@ -96,7 +68,6 @@ namespace Shooter.Runtime
         public static void ClearSubscribers()
         {
             CuePlayed = null;
-            Spoken = null;
             SquadReplied = null;
         }
 
@@ -121,19 +92,6 @@ namespace Shooter.Runtime
         public Vector3? Position { get; }
 
         public float AudibleDistance { get; }
-    }
-
-    public readonly struct SubtitleSpeech
-    {
-        public SubtitleSpeech(string speaker, string text)
-        {
-            Speaker = speaker;
-            Text = text;
-        }
-
-        public string Speaker { get; }
-
-        public string Text { get; }
     }
 
     public readonly struct SquadOrderReply

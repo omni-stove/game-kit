@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -12,9 +13,11 @@ namespace Shooter.Runtime
     // トリガーより先にミッションを戻すため、既定の実行順より前に Start を走らせる。
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(-50)]
-    public sealed class CampaignRunner : MonoBehaviour
+    public sealed class CampaignRunner : MonoBehaviour, ICheckpointSaver
     {
         public const string LogTag = "[Campaign]";
+
+        string ICheckpointSaver.LogTag => LogTag;
 
         [SerializeField, Tooltip("セーブするミッション。空ならシーンから探す")]
         private MissionRunner _missionRunner;
