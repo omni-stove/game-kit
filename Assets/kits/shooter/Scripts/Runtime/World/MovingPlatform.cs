@@ -243,11 +243,8 @@ namespace Shooter.Runtime
             var rotation = Quaternion.Euler(0f, _route.SpinDegrees, 0f) * _baseRotation;
             transform.SetPositionAndRotation(position, rotation);
 
-            // 自動で揃えない設定 (既定) では、同じフレームの CharacterController.Move が動く前の当たりで判定してしまう
-            if (!Physics.autoSyncTransforms)
-            {
-                Physics.SyncTransforms();
-            }
+            // 物理は位置を自動で揃えないので、揃えないと同じフレームの CharacterController.Move が動く前の当たりで判定してしまう
+            Physics.SyncTransforms();
         }
 
         private void EnsureShape()

@@ -13,10 +13,19 @@ namespace Shooter.Core
         public const string HeightItem = "height";
         public const string MoveSpeedMultiplierItem = "moveSpeedMultiplier";
         public const string BashItem = "bash";
+        public const string RestItem = "rest";
+        public const string RestRightItem = "right";
+        public const string RestForwardItem = "forward";
+        public const string RestYawDegreesItem = "yawDegrees";
 
         public static IReadOnlyList<string> ItemNames { get; } = new[]
         {
-            BlockArcDegreesItem, WidthItem, HeightItem, MoveSpeedMultiplierItem, BashItem,
+            BlockArcDegreesItem, WidthItem, HeightItem, MoveSpeedMultiplierItem, BashItem, RestItem,
+        };
+
+        public static IReadOnlyList<string> RestItemNames { get; } = new[]
+        {
+            RestRightItem, RestForwardItem, RestYawDegreesItem,
         };
 
         // 盾の殴りは技 (処刑技・背後から倒す技) を出さないので、振りの値だけを書かせる。
@@ -39,6 +48,7 @@ namespace Shooter.Core
             }
 
             var bash = ReadBash(fields.Object(BashItem, BashItemNames));
+            var rest = ReadRest(fields.Object(RestItem, RestItemNames));
             try
             {
                 return new RiotShieldSpec(
@@ -46,7 +56,8 @@ namespace Shooter.Core
                     fields.ReadFloat(WidthItem, RiotShieldSpec.DefaultWidth),
                     fields.ReadFloat(HeightItem, RiotShieldSpec.DefaultHeight),
                     fields.ReadFloat(MoveSpeedMultiplierItem, RiotShieldSpec.DefaultMoveSpeedMultiplier),
-                    bash);
+                    bash,
+                    rest);
             }
             catch (ArgumentException e)
             {
@@ -81,7 +92,36 @@ namespace Shooter.Core
             writer.Float(MeleeJson.ImpactSecondsItem, shield.Bash.ImpactSeconds);
             writer.Float(MeleeJson.LungeDistanceItem, shield.Bash.LungeDistance);
             writer.EndObject();
+            if (shield.Rest != null)
+            {
+                writer.BeginObject(RestItem);
+                writer.Float(RestRightItem, shield.Rest.Right);
+                writer.Float(RestForwardItem, shield.Rest.Forward);
+                writer.Float(RestYawDegreesItem, shield.Rest.YawDegrees);
+                writer.EndObject();
+            }
+
             writer.EndObject();
+        }
+
+        private static RiotShieldRestSpec ReadRest(ServerDataJson.Fields fields)
+        {
+            if (fields == null)
+            {
+                return null;
+            }
+
+            try
+            {
+                return new RiotShieldRestSpec(
+                    fields.ReadFloat(RestRightItem, RiotShieldRestSpec.DefaultRight),
+                    fields.ReadFloat(RestForwardItem, RiotShieldRestSpec.DefaultForward),
+                    fields.ReadFloat(RestYawDegreesItem, RiotShieldRestSpec.DefaultYawDegrees));
+            }
+            catch (ArgumentException e)
+            {
+                throw fields.Rejected(Known(RestItemNames, e.ParamName) ? fields.ItemPath(e.ParamName) : fields.Path, e.Message, e);
+            }
         }
 
         private static MeleeSpec ReadBash(ServerDataJson.Fields fields)

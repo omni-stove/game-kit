@@ -44,7 +44,8 @@ namespace Shooter.Core
             float width = DefaultWidth,
             float height = DefaultHeight,
             float moveSpeedMultiplier = DefaultMoveSpeedMultiplier,
-            MeleeSpec bash = null)
+            MeleeSpec bash = null,
+            RiotShieldRestSpec rest = null)
         {
             if (!(blockArcDegrees > 0f && blockArcDegrees <= MaxBlockArcDegrees))
             {
@@ -67,6 +68,7 @@ namespace Shooter.Core
             Height = height;
             MoveSpeedMultiplier = moveSpeedMultiplier;
             Bash = bash ?? DefaultBash;
+            Rest = rest;
         }
 
         // 盾の正面を中心にした扇の全体の角度。撃った者がこの扇の外にいれば、盾の板に当たっても止めずに持ち主へ通す。
@@ -83,11 +85,57 @@ namespace Shooter.Core
         // プレイヤーの近接攻撃と同じ形にし、当たりの探し方 (MeleeStrike) と振りの進め方 (MeleeSwing) を共有する。
         public MeleeSpec Bash { get; }
 
+        // 空なら盾はいつも正面に構える (ライオットシールド)。あれば普段はこの構えで脇に持ち、覗き込みのボタンを押している間だけ正面に構える (丸盾)。
+        public RiotShieldRestSpec Rest { get; }
+
+        public bool GuardsOnAim => Rest != null;
+
         private static void RequirePositiveFinite(float value, string name)
         {
             if (!(value > 0f) || float.IsInfinity(value))
             {
                 throw new ArgumentOutOfRangeException(name, value, name + " must be positive and finite");
+            }
+        }
+    }
+
+    // ガードしていない間の盾の置き方。持ち主の原点 (体の中心) から見た位置で、右が +X・前が +Z、向きは上から見て右回りが +。
+    public sealed class RiotShieldRestSpec
+    {
+        // 左の腕に提げ、外へ向けて左の脇腹だけを隠す置き方。
+        public const float DefaultRight = -0.45f;
+        public const float DefaultForward = 0.3f;
+        public const float DefaultYawDegrees = -70f;
+
+        public const float MaxYawDegrees = 180f;
+
+        public static readonly RiotShieldRestSpec Default = new RiotShieldRestSpec();
+
+        public RiotShieldRestSpec(float right = DefaultRight, float forward = DefaultForward, float yawDegrees = DefaultYawDegrees)
+        {
+            RequireFinite(right, nameof(right));
+            RequireFinite(forward, nameof(forward));
+            if (!(yawDegrees >= -MaxYawDegrees && yawDegrees <= MaxYawDegrees))
+            {
+                throw new ArgumentOutOfRangeException(nameof(yawDegrees), yawDegrees, nameof(yawDegrees) + " must be between -180 and 180");
+            }
+
+            Right = right;
+            Forward = forward;
+            YawDegrees = yawDegrees;
+        }
+
+        public float Right { get; }
+
+        public float Forward { get; }
+
+        public float YawDegrees { get; }
+
+        private static void RequireFinite(float value, string name)
+        {
+            if (float.IsNaN(value) || float.IsInfinity(value))
+            {
+                throw new ArgumentOutOfRangeException(name, value, name + " must be finite");
             }
         }
     }
