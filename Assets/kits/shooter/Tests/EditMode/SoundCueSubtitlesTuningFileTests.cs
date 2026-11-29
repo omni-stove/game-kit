@@ -1,4 +1,3 @@
-using System;
 using GameKit.Core;
 using NUnit.Framework;
 using Shooter.Core;
@@ -30,22 +29,27 @@ namespace Shooter.Tests.EditMode
             KitTuning.Reload();
         }
 
+        [TestCase(SoundCueKinds.Gunshot, "subtitle.kind.Gunshot")]
+        [TestCase(SoundCueKinds.Footstep, "subtitle.kind.Footstep")]
+        [TestCase(SoundCueKinds.Explosion, "subtitle.kind.Explosion")]
+        [TestCase(SoundCueKinds.Reload, "subtitle.kind.Reload")]
+        [TestCase(SoundCueKinds.Clatter, "subtitle.kind.Clatter")]
+        public void TheBundledFileGivesEachShooterKindTheKeyTheLocalizationTablesHave(string kind, string textKey)
+        {
+            Assert.That(BundledSpec().FindKind(kind)?.TextKey, Is.EqualTo(textKey));
+        }
+
         [Test]
         public void TheBundledFileGivesEveryShooterKindItsSubtitleKey()
         {
-            var asset = Resources.Load<TextAsset>(SoundCueSubtitleJson.ResourcePath);
-            Assert.That(asset, Is.Not.Null, "the kit ships Resources/Tuning/sound-cue-subtitles.json");
+            var spec = BundledSpec();
 
-            var spec = SoundCueSubtitleJson.Parse(asset.text, "Resources/Tuning/sound-cue-subtitles.json");
-
-            foreach (SoundCueKind kind in Enum.GetValues(typeof(SoundCueKind)))
+            foreach (var kind in SoundCueKinds.Names)
             {
-                var entry = spec.FindKind(kind.Id());
-                Assert.That(entry, Is.Not.Null, kind.ToString());
-                Assert.That(entry.TextKey, Is.EqualTo("subtitle.kind." + kind), "the keys the localization tables already have");
+                Assert.That(spec.FindKind(kind), Is.Not.Null, kind);
             }
 
-            Assert.That(spec.Kinds, Has.Count.EqualTo(Enum.GetValues(typeof(SoundCueKind)).Length));
+            Assert.That(spec.Kinds, Has.Count.EqualTo(SoundCueKinds.Names.Count));
             Assert.That(spec.FarDistance, Is.EqualTo(40f));
             Assert.That(spec.FarTextKey, Is.EqualTo("subtitle.far"));
             Assert.That(spec.DirectionTextKey(SoundCueDirection.BackLeft), Is.EqualTo("subtitle.direction.BackLeft"));
@@ -57,7 +61,7 @@ namespace Shooter.Tests.EditMode
             KitTuning.Reload();
 
             Assert.That(KitTuning.SoundCueSubtitlesResourcePath, Is.EqualTo("Tuning/sound-cue-subtitles"));
-            Assert.That(KitTuning.SoundCueSubtitles.FindKind(SoundCueKinds.GunshotId), Is.Not.Null);
+            Assert.That(KitTuning.SoundCueSubtitles.FindKind(SoundCueKinds.Gunshot), Is.Not.Null);
         }
 
         [Test]
@@ -76,8 +80,8 @@ namespace Shooter.Tests.EditMode
             LogAssert.Expect(LogType.Log, "[Tuning] read GameContent 'Arena' (sound-cue-subtitles)");
             var spec = KitTuning.SoundCueSubtitles;
 
-            Assert.That(spec.FindKind(SoundCueKinds.GunshotId).TextKey, Is.EqualTo("arena.gunshot"));
-            Assert.That(spec.FindKind(SoundCueKinds.FootstepId), Is.Null, "a kind left out of the game's file is not subtitled");
+            Assert.That(spec.FindKind(SoundCueKinds.Gunshot).TextKey, Is.EqualTo("arena.gunshot"));
+            Assert.That(spec.FindKind(SoundCueKinds.Footstep), Is.Null, "a kind left out of the game's file is not subtitled");
             Assert.That(spec.FarDistance, Is.EqualTo(15f));
             Assert.That(spec.FarTextKey, Is.EqualTo(SoundCueSubtitleSpec.DefaultFarTextKey), "a left-out item keeps the kit value");
         }
@@ -97,6 +101,13 @@ namespace Shooter.Tests.EditMode
             var spec = KitTuning.SoundCueSubtitles;
 
             Assert.That(spec, Is.SameAs(SoundCueSubtitleSpec.Default));
+        }
+
+        private static SoundCueSubtitleSpec BundledSpec()
+        {
+            var asset = Resources.Load<TextAsset>(SoundCueSubtitleJson.ResourcePath);
+            Assert.That(asset, Is.Not.Null, "the kit ships Resources/Tuning/sound-cue-subtitles.json");
+            return SoundCueSubtitleJson.Parse(asset.text, "Resources/Tuning/sound-cue-subtitles.json");
         }
     }
 }

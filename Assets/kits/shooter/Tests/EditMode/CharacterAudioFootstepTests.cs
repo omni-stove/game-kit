@@ -217,7 +217,7 @@ namespace Shooter.Tests.EditMode
             }
 
             Assert.That(received, Has.Count.EqualTo(1));
-            Assert.That(received[0].KindId, Is.EqualTo(Shooter.Core.SoundCueKinds.FootstepId));
+            Assert.That(received[0].KindId, Is.EqualTo(Shooter.Core.SoundCueKinds.Footstep));
             Assert.That(received[0].Position, Is.EqualTo(new Vector3(3f, 0f, 4f)));
             Assert.That(received[0].AudibleDistance, Is.EqualTo(CharacterAudio.DefaultMaxDistance));
         }

@@ -107,7 +107,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(_breaches[0].Breacher, Is.SameAs(_breacher));
 
             Assert.That(_sounds.Count, Is.EqualTo(1));
-            Assert.That(_sounds[0].Kind, Is.EqualTo(SoundCueKind.Clatter));
+            Assert.That(_sounds[0].Kind, Is.EqualTo(SoundCueKinds.Clatter));
             Assert.That(_sounds[0].Radius, Is.EqualTo(25f));
         }
 
@@ -193,7 +193,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(_breaches[0].Method, Is.EqualTo(BreachMethod.Charge));
             Assert.That(_breaches[0].Breacher, Is.SameAs(_breacher));
             Assert.That(_sounds.Count, Is.EqualTo(1));
-            Assert.That(_sounds[0].Kind, Is.EqualTo(SoundCueKind.Explosion));
+            Assert.That(_sounds[0].Kind, Is.EqualTo(SoundCueKinds.Explosion));
             Assert.That(_sounds[0].Radius, Is.EqualTo(60f));
         }
 

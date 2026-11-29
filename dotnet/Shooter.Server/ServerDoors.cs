@@ -515,7 +515,7 @@ namespace Shooter.Server
                 return;
             }
 
-            var kind = method == BreachMethod.Kick ? SoundCueKind.Clatter : SoundCueKind.Explosion;
+            var kind = method == BreachMethod.Kick ? SoundCueKinds.Clatter : SoundCueKinds.Explosion;
             _noises.Emit(breacher ?? PlayerIds.None, new SoundStimulus(kind, point, radius, false));
             _log.WriteLine(ServerDoorsLog.Sounded(index, method, kind, radius));
         }
