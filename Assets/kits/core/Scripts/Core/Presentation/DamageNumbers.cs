@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     public sealed class DamageNumberSettings
     {
@@ -58,24 +58,26 @@ namespace Shooter.Core
 
     public readonly struct DamageNumber
     {
-        public DamageNumber(int id, HitConfirm confirm, float ageSeconds)
+        public DamageNumber(int id, int damage, bool critical, bool killed, Vector3? point, float ageSeconds)
         {
             Id = id;
-            Confirm = confirm;
+            Damage = damage;
+            Critical = critical;
+            Killed = killed;
+            Point = point;
             AgeSeconds = ageSeconds;
         }
 
         public int Id { get; }
 
-        public HitConfirm Confirm { get; }
+        public int Damage { get; }
 
-        public int Damage => Confirm.Damage;
+        // どこに当たれば急所かはジャンルごとに違うので、当たった場所ではなく当てた側が決めた結果だけを持つ。
+        public bool Critical { get; }
 
-        public HitZone Zone => Confirm.Zone;
+        public bool Killed { get; }
 
-        public bool Killed => Confirm.Killed;
-
-        public Vector3? Point => Confirm.Point;
+        public Vector3? Point { get; }
 
         public float AgeSeconds { get; }
     }
@@ -94,15 +96,15 @@ namespace Shooter.Core
 
         public IReadOnlyList<DamageNumber> Numbers => _numbers;
 
-        public int Add(HitConfirm confirm)
+        public int Add(int damage, bool critical, bool killed, Vector3? point = null)
         {
-            if (confirm.Damage <= 0)
+            if (damage <= 0)
             {
                 return 0;
             }
 
             var id = _nextId++;
-            _numbers.Add(new DamageNumber(id, confirm, 0f));
+            _numbers.Add(new DamageNumber(id, damage, critical, killed, point, 0f));
             while (_numbers.Count > Settings.MaxCount)
             {
                 _numbers.RemoveAt(0);
@@ -128,7 +130,7 @@ namespace Shooter.Core
                 }
                 else
                 {
-                    _numbers[i] = new DamageNumber(number.Id, number.Confirm, age);
+                    _numbers[i] = new DamageNumber(number.Id, number.Damage, number.Critical, number.Killed, number.Point, age);
                 }
             }
         }
