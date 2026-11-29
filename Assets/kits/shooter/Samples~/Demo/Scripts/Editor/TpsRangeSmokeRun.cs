@@ -570,7 +570,7 @@ namespace Shooter.Editor
             }
 
             var bounds = wall.bounds;
-            var standOff = GameBootstrap.PlayerRadius + StandOffFromCover;
+            var standOff = GameBootstrap.DefaultPlayerRadius + StandOffFromCover;
             var position = new Vector3(bounds.center.x, GameBootstrap.PlayerSpawn.y, bounds.min.z - standOff);
             Teleport(world.Controller, position);
             FaceForward(world);
@@ -637,13 +637,13 @@ namespace Shooter.Editor
                 return $"'{TpsRangeSceneBuilder.VaultWallName}' is {bounds.max.y.ToString("0.##", CultureInfo.InvariantCulture)}m high, above the vault limit {world.Mover.Motor.Spec.VaultMaxHeight.ToString("0.##", CultureInfo.InvariantCulture)}m";
             }
 
-            var standOff = GameBootstrap.PlayerRadius + StandOffFromVaultWall;
+            var standOff = GameBootstrap.DefaultPlayerRadius + StandOffFromVaultWall;
             Teleport(world.Controller, new Vector3(bounds.center.x, GameBootstrap.PlayerSpawn.y, bounds.min.z - standOff));
             FaceForward(world);
 
             // カバーの差し込み (カバー外では何もしない) を残したまま、前進とジャンプを足す。
             var mover = world.Mover;
-            _vaultFilter = new ForwardJumpFilter(mover.MoveFilter, mover, bounds.max.z + GameBootstrap.PlayerRadius);
+            _vaultFilter = new ForwardJumpFilter(mover.MoveFilter, mover, bounds.max.z + GameBootstrap.DefaultPlayerRadius);
             mover.MoveFilter = _vaultFilter;
             _vaultMover = mover;
             mover.VaultStarted += OnVaultStarted;

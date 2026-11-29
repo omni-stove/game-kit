@@ -173,6 +173,10 @@ namespace Shooter.Runtime
         private TextAsset _serverLobbyTuning;
         [SerializeField, Tooltip("字幕にする音の種類とその文のキー・遠いとみなす距離の JSON。空なら Resources/Tuning/sound-cue-subtitles")]
         private TextAsset _soundCueSubtitlesTuning;
+        [SerializeField, Tooltip("パーティの最大人数・問い合わせの間隔・ロビーのバケツの接頭辞の JSON。空なら Resources/Tuning/party")]
+        private TextAsset _partyTuning;
+        [SerializeField, Tooltip("クイックマッチの間隔と待つ長さ・参加コードとサーバー一覧の待つ長さの JSON。空なら Resources/Tuning/lobby-search")]
+        private TextAsset _lobbySearchTuning;
         [SerializeField, Tooltip("チュートリアルの手順 (歩く距離・照準の秒数・命中の数・跳びとみなす距離・完了を出す秒数) の JSON。空なら Resources/Tuning/tutorial")]
         private TextAsset _tutorialTuning;
 
@@ -629,6 +633,18 @@ namespace Shooter.Runtime
         {
             get => _soundCueSubtitlesTuning;
             set => _soundCueSubtitlesTuning = value;
+        }
+
+        public TextAsset PartyTuning
+        {
+            get => _partyTuning;
+            set => _partyTuning = value;
+        }
+
+        public TextAsset LobbySearchTuning
+        {
+            get => _lobbySearchTuning;
+            set => _lobbySearchTuning = value;
         }
 
         public TextAsset TutorialTuning

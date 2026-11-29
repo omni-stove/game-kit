@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
 using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using Shooter.Runtime;
 using NUnit.Framework;
@@ -365,7 +366,7 @@ namespace Shooter.Tests.EditMode
 
             var eye = new GameObject(GameBootstrap.EyeName).transform;
             eye.SetParent(go.transform, false);
-            eye.localPosition = GameBootstrap.EyeOffset;
+            eye.localPosition = GameBootstrap.DefaultEyeOffset;
             var cameraObject = new GameObject(GameBootstrap.CameraName);
             cameraObject.transform.SetParent(eye, false);
             var camera = cameraObject.AddComponent<Camera>();

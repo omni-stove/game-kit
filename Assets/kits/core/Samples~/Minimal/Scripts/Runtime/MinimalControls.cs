@@ -28,6 +28,7 @@ namespace GameKit.Samples.Minimal
 
         public const string KeyboardGroup = "Keyboard";
         public const string GamepadGroup = "Gamepad";
+        public const string TouchGroup = "Touch";
         public const string CancelRebindPath = "<Keyboard>/escape";
 
         public static readonly IReadOnlyList<string> ActionNames = new[]
@@ -188,6 +189,9 @@ namespace GameKit.Samples.Minimal
                     return KeyboardGroup;
                 case InputDeviceKind.Gamepad:
                     return GamepadGroup;
+                // サンプルの割り当てに Touch の組は無いので名前は空になり、MinimalButtonHints が割り当ての名前を出す。
+                case InputDeviceKind.Touch:
+                    return TouchGroup;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(device), device, "not an input device kind");
             }

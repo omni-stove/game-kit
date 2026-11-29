@@ -1,7 +1,7 @@
 using System;
 using NUnit.Framework;
 
-namespace Shooter.Core.Tests
+namespace GameKit.Core.Tests
 {
     public sealed class IdleTrackerTests
     {
@@ -16,25 +16,16 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
-        public void TheWarningSecondsComeFromTheRules()
+        public void KeepsTheSecondsItWasGiven()
         {
-            var rules = GameRules.Default.WithIdleKickSeconds(120f).WithIdleWarningSeconds(30f);
-
-            var tracker = new IdleTracker(rules.IdleKickSeconds, rules.IdleWarningSeconds);
+            var tracker = new IdleTracker(120f, 30f);
             tracker.Add(1);
 
+            Assert.That(tracker.KickSeconds, Is.EqualTo(120f));
             Assert.That(tracker.WarningSeconds, Is.EqualTo(30f));
             Assert.That(tracker.Advance(1, 89f), Is.EqualTo(IdleChange.None));
             Assert.That(tracker.Advance(1, 1f), Is.EqualTo(IdleChange.Warned));
             Assert.That(tracker.GetRemaining(1), Is.EqualTo(30f));
-        }
-
-        [Test]
-        public void TheDefaultRulesWarnFifteenSecondsBefore()
-        {
-            var rules = GameRules.Default.WithIdleKickSeconds(120f);
-
-            Assert.That(new IdleTracker(rules.IdleKickSeconds, rules.IdleWarningSeconds).WarningSeconds, Is.EqualTo(15f));
         }
 
         [TestCase(0f)]

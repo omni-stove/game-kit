@@ -17,6 +17,8 @@ namespace Shooter.Runtime
 
         public const string GamepadGroup = "Gamepad";
 
+        public const string TouchGroup = "Touch";
+
         public const string KeyboardCancelPath = "<Keyboard>/escape";
 
         public const string GamepadCancelPath = "<Gamepad>/start";
@@ -127,6 +129,8 @@ namespace Shooter.Runtime
                     return KeyboardMouseGroup;
                 case InputDeviceKind.Gamepad:
                     return GamepadGroup;
+                case InputDeviceKind.Touch:
+                    return TouchGroup;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(device), device, "unknown input device kind");
             }

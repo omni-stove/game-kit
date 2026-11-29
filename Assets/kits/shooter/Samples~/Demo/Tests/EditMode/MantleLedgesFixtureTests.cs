@@ -45,12 +45,12 @@ namespace Shooter.Tests.EditMode
             Assert.That(MantleLedgesFixture.LedgeHeight, Is.GreaterThan(PlayerController.DefaultJumpHeight), "a plain jump cannot get on top");
             Assert.That(MantleLedgesFixture.LedgeHeight, Is.LessThan(MotorSpec.DefaultMantleMaxHeight));
 
-            var footing = VaultProbe.MantleFootingDepth(GameBootstrap.PlayerRadius);
+            var footing = VaultProbe.MantleFootingDepth(GameBootstrap.DefaultPlayerRadius);
             Assert.That(MantleLedgesFixture.DeepLedgeDepth, Is.GreaterThanOrEqualTo(footing), "the player can stand on the deep ledges");
             Assert.That(MantleLedgesFixture.NarrowLedgeDepth, Is.LessThan(footing), "the player cannot stand on the narrow ledge");
-            Assert.That(MantleLedgesFixture.CeilingClearance, Is.LessThan(GameBootstrap.PlayerHeight), "the ceiling leaves no room to stand");
+            Assert.That(MantleLedgesFixture.CeilingClearance, Is.LessThan(GameBootstrap.DefaultPlayerHeight), "the ceiling leaves no room to stand");
             Assert.That(
-                GameBootstrap.PlayerRadius + MantleSmokeStep.StandOff,
+                GameBootstrap.DefaultPlayerRadius + MantleSmokeStep.StandOff,
                 Is.LessThanOrEqualTo(MotorSpec.DefaultVaultReach),
                 "the smoke stands within reach of the ledges");
         }

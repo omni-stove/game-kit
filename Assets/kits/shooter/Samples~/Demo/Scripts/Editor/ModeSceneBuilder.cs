@@ -36,7 +36,7 @@ namespace Shooter.Editor
 
         public const float NavMeshCheckRadius = EnemyTestSceneBuilder.NavMeshCheckRadius;
 
-        public static readonly Vector3 PlayerFeet = GameBootstrap.PlayerSpawn + (Vector3.down * (GameBootstrap.PlayerHeight / 2f));
+        public static readonly Vector3 PlayerFeet = GameBootstrap.PlayerSpawn + (Vector3.down * (GameBootstrap.DefaultPlayerHeight / 2f));
 
         public static readonly IReadOnlyList<ModeObstacle> DefaultObstacles = new[]
         {

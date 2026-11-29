@@ -18,12 +18,6 @@ namespace GameKit.Runtime
 
         public const float DefaultMaxRainPerSecond = 4000f;
 
-        public const float DefaultRainFallSpeed = 20f;
-
-        public const float DefaultRainAreaSize = 40f;
-
-        public const float DefaultRainHeight = 15f;
-
         public const float DefaultMaxWindTiltDegrees = 25f;
 
         public const float DefaultRainVolume = 0.6f;
@@ -49,18 +43,15 @@ namespace GameKit.Runtime
         [SerializeField, Tooltip("光の水平の向き (度)")]
         private float _lightYawDegrees = DefaultLightYawDegrees;
 
-        [SerializeField, Tooltip("光の色。左端が 0 時、右端が 24 時")]
-        private Gradient _lightColor = DefaultLightColor();
-
-        [SerializeField, Tooltip("環境光の色。左端が 0 時、右端が 24 時")]
-        private Gradient _ambientColor = DefaultAmbientColor();
-
-        [SerializeField, Tooltip("霧の色。左端が 0 時、右端が 24 時")]
-        private Gradient _fogColor = DefaultFogColor();
+        [SerializeField, Tooltip("光の色と強さを、選んだ時刻でキーフレームから引く時刻の進め役。空ならゲームが差し込んだ読み方 (TimeOfDayController.TuningSource) のもの、それも無ければ Resources/Tuning/time-of-day")]
+        private TimeOfDayController _timeOfDay;
 
         [Header("雨")]
         [SerializeField, Tooltip("雨の ParticleSystem を持つプレハブ。カメラに付いて動く。空なら簡単な雨を作る")]
         private GameObject _rainPrefab;
+
+        [SerializeField, Tooltip("雨を周りに降らせるカメラ。空なら Camera.main")]
+        private Camera _rainCamera;
 
         [SerializeField, Min(0f), Tooltip("作る雨の、雨の強さ 1 での 1 秒あたりの粒の数。プレハブを配線したらプレハブの数に強さを掛ける")]
         private float _maxRainPerSecond = DefaultMaxRainPerSecond;
@@ -87,6 +78,7 @@ namespace GameKit.Runtime
         private bool _captured;
         private Light _builtSun;
         private GameObject _rain;
+        private ParticleSystem _builtRain;
         private ParticleSystem[] _rainSystems;
         private float[] _rainBaseRates;
         private AudioSource _rainSound;
@@ -145,11 +137,27 @@ namespace GameKit.Runtime
             set => _sun = value;
         }
 
+        public TimeOfDayController TimeOfDay
+        {
+            get => _timeOfDay;
+            set => _timeOfDay = value;
+        }
+
+        public TimeOfDaySpec LightSpec => _timeOfDay != null ? _timeOfDay.Spec : TimeOfDayController.Tuning;
+
         public GameObject RainPrefab
         {
             get => _rainPrefab;
             set => _rainPrefab = value;
         }
+
+        public Camera RainCamera
+        {
+            get => _rainCamera;
+            set => _rainCamera = value;
+        }
+
+        public Camera RainCameraToUse => _rainCamera != null ? _rainCamera : Camera.main;
 
         public AudioClip RainLoop
         {
@@ -236,11 +244,6 @@ namespace GameKit.Runtime
             return choice;
         }
 
-        public static float DayFraction(float hours)
-        {
-            return Mathf.Repeat(hours / WeatherPreset.HoursPerDay, 1f);
-        }
-
         // 次のシーンや同じシーンでの次の試合に、この試合の空を残さない。
         public void RestoreScene()
         {
@@ -271,7 +274,7 @@ namespace GameKit.Runtime
                 return;
             }
 
-            var camera = Camera.main;
+            var camera = RainCameraToUse;
             if (camera != null)
             {
                 _rain.transform.position = camera.transform.position;
@@ -319,20 +322,20 @@ namespace GameKit.Runtime
                 _captured = true;
             }
 
-            var day = DayFraction(choice.TimeOfDayHours);
+            var shown = LightSpec.LightAt(choice.TimeOfDayHours);
             light.transform.rotation = Quaternion.Euler(choice.LightPitchDegrees, _lightYawDegrees, 0f);
-            light.color = _lightColor.Evaluate(day);
-            light.intensity = choice.SunIntensity;
+            light.color = ToColor(shown.Color);
+            light.intensity = shown.Intensity;
             RenderSettings.sun = light;
 
             // 空の映り込みのままだと夜でも昼の明るさが残るので、時刻の色で一様に照らす。
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = _ambientColor.Evaluate(day);
+            RenderSettings.ambientLight = ToColor(choice.AmbientColor);
 
             RenderSettings.fog = choice.FogDensity > 0f;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogDensity = choice.FogDensity;
-            RenderSettings.fogColor = _fogColor.Evaluate(day);
+            RenderSettings.fogColor = ToColor(choice.FogColor);
 
             ShowRain(choice);
         }
@@ -379,6 +382,12 @@ namespace GameKit.Runtime
             if (_rain == null)
             {
                 BuildRain();
+            }
+
+            // 作った雨は Select のたびに形を合わせ直すのは、試合の途中で ApplySpec が雨の高さや広さを変えても前の形を残さないため。
+            if (_builtRain != null)
+            {
+                ShapeDefaultRain(_builtRain, Spec);
             }
 
             _rain.SetActive(true);
@@ -431,15 +440,12 @@ namespace GameKit.Runtime
             var particles = rain.AddComponent<ParticleSystem>();
             particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
 
-            var lifetime = DefaultRainHeight / DefaultRainFallSpeed * 1.2f;
             var main = particles.main;
             main.loop = true;
             main.prewarm = true;
-            main.startLifetime = lifetime;
             main.startSpeed = 0f;
             main.startSize = 0.03f;
             main.startColor = new Color(0.75f, 0.8f, 0.85f, 0.5f);
-            main.maxParticles = Mathf.CeilToInt(_maxRainPerSecond * lifetime) + 1;
             main.simulationSpace = ParticleSystemSimulationSpace.Local;
 
             var emission = particles.emission;
@@ -447,14 +453,11 @@ namespace GameKit.Runtime
 
             var shape = particles.shape;
             shape.shapeType = ParticleSystemShapeType.Box;
-            shape.position = new Vector3(0f, DefaultRainHeight, 0f);
-            shape.scale = new Vector3(DefaultRainAreaSize, 0.1f, DefaultRainAreaSize);
 
             var velocity = particles.velocityOverLifetime;
             velocity.enabled = true;
             velocity.space = ParticleSystemSimulationSpace.Local;
             velocity.x = new ParticleSystem.MinMaxCurve(0f);
-            velocity.y = new ParticleSystem.MinMaxCurve(-DefaultRainFallSpeed);
             velocity.z = new ParticleSystem.MinMaxCurve(0f);
 
             var renderer = rain.GetComponent<ParticleSystemRenderer>();
@@ -462,7 +465,29 @@ namespace GameKit.Runtime
             renderer.velocityScale = 0.05f;
             renderer.lengthScale = 1f;
             renderer.sharedMaterial = DefaultMaterial();
+            _builtRain = particles;
             return rain;
+        }
+
+        private void ShapeDefaultRain(ParticleSystem particles, WeatherSpec spec)
+        {
+            // 降り始めから地面を少し過ぎるまで粒を残すのは、高さちょうどで消すと地面の手前で雨が途切れて見えるため。
+            var lifetime = spec.RainHeight / spec.RainFallSpeed * 1.2f;
+            var main = particles.main;
+            main.startLifetime = lifetime;
+            main.maxParticles = Mathf.CeilToInt(_maxRainPerSecond * lifetime) + 1;
+
+            var shape = particles.shape;
+            shape.position = new Vector3(0f, spec.RainHeight, 0f);
+            shape.scale = new Vector3(spec.RainAreaSize, 0.1f, spec.RainAreaSize);
+
+            var velocity = particles.velocityOverLifetime;
+            velocity.y = new ParticleSystem.MinMaxCurve(-spec.RainFallSpeed);
+        }
+
+        private static Color ToColor(PaletteColor color)
+        {
+            return new Color(color.R, color.G, color.B);
         }
 
         // プリミティブを作るのは、その描画パイプラインの既定の材質を得るため
@@ -472,49 +497,6 @@ namespace GameKit.Runtime
             var material = probe.GetComponent<Renderer>().sharedMaterial;
             DestroyImmediate(probe);
             return material;
-        }
-
-        private static Gradient DefaultLightColor()
-        {
-            return DayGradient(
-                new Color(0.55f, 0.65f, 0.9f),
-                new Color(1f, 0.6f, 0.35f),
-                new Color(1f, 0.97f, 0.9f),
-                new Color(1f, 0.55f, 0.3f));
-        }
-
-        private static Gradient DefaultAmbientColor()
-        {
-            return DayGradient(
-                new Color(0.05f, 0.06f, 0.1f),
-                new Color(0.35f, 0.3f, 0.3f),
-                new Color(0.5f, 0.5f, 0.52f),
-                new Color(0.3f, 0.25f, 0.3f));
-        }
-
-        private static Gradient DefaultFogColor()
-        {
-            return DayGradient(
-                new Color(0.04f, 0.05f, 0.08f),
-                new Color(0.6f, 0.5f, 0.45f),
-                new Color(0.7f, 0.72f, 0.75f),
-                new Color(0.5f, 0.4f, 0.4f));
-        }
-
-        private static Gradient DayGradient(Color midnight, Color dawn, Color noon, Color dusk)
-        {
-            var gradient = new Gradient();
-            gradient.SetKeys(
-                new[]
-                {
-                    new GradientColorKey(midnight, 0f),
-                    new GradientColorKey(dawn, 0.25f),
-                    new GradientColorKey(noon, 0.5f),
-                    new GradientColorKey(dusk, 0.75f),
-                    new GradientColorKey(midnight, 1f),
-                },
-                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
-            return gradient;
         }
 
         private struct SceneLook

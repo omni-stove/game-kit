@@ -26,7 +26,10 @@ namespace GameKit.Core
 
         public float TimeOfDayHours => TimeOfDay.TimeOfDayHours;
 
-        public float SunIntensity => TimeOfDay.SunIntensity;
+        // 色を天候の組でなく時刻の組から引くのは、夜の暗さは雨や霧の濃さでなく時刻で決まるため。
+        public PaletteColor AmbientColor => TimeOfDay.AmbientColor;
+
+        public PaletteColor FogColor => TimeOfDay.FogColor;
 
         public float FogDensity => Weather.FogDensity;
 

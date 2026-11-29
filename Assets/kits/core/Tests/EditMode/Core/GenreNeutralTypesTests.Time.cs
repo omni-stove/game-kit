@@ -9,6 +9,8 @@ namespace GameKit.Core.Tests
             typeof(PauseState),
             typeof(PauseTimeMode),
             typeof(PhotoModeSpec),
+            typeof(IdleTracker),
+            typeof(IdleChange),
         };
     }
 }

@@ -1,8 +1,11 @@
 {
   "presets": [
-    { "id": "clear-noon", "nameKey": "weather.clear-noon", "timeOfDayHours": 12, "fogDensity": 0, "rainIntensity": 0, "windStrength": 0.1, "sunIntensity": 1 },
-    { "id": "overcast-dusk", "nameKey": "weather.overcast-dusk", "timeOfDayHours": 18.5, "fogDensity": 0.02, "rainIntensity": 0, "windStrength": 0.4, "sunIntensity": 0.4 },
-    { "id": "storm-night", "nameKey": "weather.storm-night", "timeOfDayHours": 23, "fogDensity": 0.05, "rainIntensity": 1, "windStrength": 1, "sunIntensity": 0.05 }
+    { "id": "clear-noon", "nameKey": "weather.clear-noon", "timeOfDayHours": 12, "fogDensity": 0, "rainIntensity": 0, "windStrength": 0.1, "ambientColor": [0.5, 0.5, 0.52], "fogColor": [0.7, 0.72, 0.75] },
+    { "id": "overcast-dusk", "nameKey": "weather.overcast-dusk", "timeOfDayHours": 18.5, "fogDensity": 0.02, "rainIntensity": 0, "windStrength": 0.4, "ambientColor": [0.28, 0.23, 0.28], "fogColor": [0.46, 0.37, 0.37] },
+    { "id": "storm-night", "nameKey": "weather.storm-night", "timeOfDayHours": 23, "fogDensity": 0.05, "rainIntensity": 1, "windStrength": 1, "ambientColor": [0.09, 0.09, 0.13], "fogColor": [0.12, 0.11, 0.13] }
   ],
-  "defaultPreset": "clear-noon"
+  "defaultPreset": "clear-noon",
+  "rainHeight": 15,
+  "rainFallSpeed": 20,
+  "rainAreaSize": 40
 }

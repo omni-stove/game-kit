@@ -10,6 +10,7 @@ namespace Shooter.Runtime
     {
         public const string KeyboardMouseGroup = "Keyboard&Mouse";
         public const string GamepadGroup = "Gamepad";
+        public const string TouchGroup = "Touch";
 
         // 2D の合成 (WASD) を「上・左・下・右」の順に並べると、キーボードの並びどおり WASD と読める
         private static readonly string[] _directionOrder = { "up", "left", "down", "right" };
@@ -41,6 +42,8 @@ namespace Shooter.Runtime
                     return KeyboardMouseGroup;
                 case InputDeviceKind.Gamepad:
                     return GamepadGroup;
+                case InputDeviceKind.Touch:
+                    return TouchGroup;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(device), device, "unknown input device kind");
             }

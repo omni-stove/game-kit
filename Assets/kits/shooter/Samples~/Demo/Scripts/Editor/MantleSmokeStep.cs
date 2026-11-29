@@ -186,7 +186,7 @@ namespace Shooter.Editor
             }
 
             var bounds = ledge.bounds;
-            var standOff = GameBootstrap.PlayerRadius + StandOff;
+            var standOff = GameBootstrap.DefaultPlayerRadius + StandOff;
             Teleport(world.Controller, new Vector3(bounds.center.x, GameBootstrap.PlayerSpawn.y, bounds.min.z - standOff));
             FaceForward(world);
             _settled = 0;
@@ -272,7 +272,7 @@ namespace Shooter.Editor
 
             var feetY = world.Controller.bounds.min.y;
             var bodyZ = world.Player.transform.position.z;
-            if (Mathf.Abs(feetY - MantleLedgesFixture.LedgeHeight) > FeetTolerance || bodyZ - GameBootstrap.PlayerRadius < MantleLedgesFixture.FrontZ)
+            if (Mathf.Abs(feetY - MantleLedgesFixture.LedgeHeight) > FeetTolerance || bodyZ - GameBootstrap.DefaultPlayerRadius < MantleLedgesFixture.FrontZ)
             {
                 problem = string.Format(
                     CultureInfo.InvariantCulture,

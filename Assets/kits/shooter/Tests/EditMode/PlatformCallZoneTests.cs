@@ -122,7 +122,7 @@ namespace Shooter.Tests.EditMode
             var zone = Zone("Defaults", null, 0);
 
             Assert.That(zone.Size, Is.EqualTo(PlatformCallZone.DefaultSize));
-            Assert.That(PlatformCallZone.DefaultSize.y, Is.GreaterThanOrEqualTo(GameBootstrap.PlayerHeight));
+            Assert.That(PlatformCallZone.DefaultSize.y, Is.GreaterThanOrEqualTo(GameBootstrap.DefaultPlayerHeight));
             Assert.That(zone.PlayerTag, Is.EqualTo(GameBootstrap.PlayerTag));
         }
 
