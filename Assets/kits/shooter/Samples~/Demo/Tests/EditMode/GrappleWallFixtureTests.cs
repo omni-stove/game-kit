@@ -78,13 +78,13 @@ namespace Shooter.Tests.EditMode
             var grapple = GrappleSpec.Default;
 
             Assert.That(GrappleWallFixture.WallHeight, Is.GreaterThan(motor.MantleMaxHeight), "a climb from the floor cannot reach the top");
-            Assert.That(GrappleWallFixture.WallThickness, Is.GreaterThan(VaultProbe.MantleFootingDepth(GameBootstrap.PlayerRadius)));
+            Assert.That(GrappleWallFixture.WallThickness, Is.GreaterThan(VaultProbe.MantleFootingDepth(GameBootstrap.DefaultPlayerRadius)));
 
-            var feetBelowEdge = grapple.HangHeight + (GameBootstrap.PlayerHeight / 2f);
+            var feetBelowEdge = grapple.HangHeight + (GameBootstrap.DefaultPlayerHeight / 2f);
             Assert.That(feetBelowEdge, Is.GreaterThan(motor.VaultMaxHeight));
             Assert.That(feetBelowEdge + grapple.ArriveDistance, Is.LessThanOrEqualTo(motor.MantleMaxHeight));
 
-            var eye = GrappleWallFixture.StandPoint + (Vector3.up * GameBootstrap.PlayerHeight);
+            var eye = GrappleWallFixture.StandPoint + (Vector3.up * GameBootstrap.DefaultPlayerHeight);
             var edge = new Vector3(GrappleWallFixture.FaceX, GrappleWallFixture.WallHeight, GrappleWallFixture.GrabbableWallZ);
             Assert.That(grapple.InRange(Vector3.Distance(eye, edge)), Is.True);
         }

@@ -77,7 +77,7 @@ namespace Shooter.Editor
 
         public IReadOnlyList<CampaignCheckpoint> Checkpoints { get; }
 
-        public static Vector3 PlayerStart => GameBootstrap.PlayerSpawn - (Vector3.up * (GameBootstrap.PlayerHeight / 2f));
+        public static Vector3 PlayerStart => GameBootstrap.PlayerSpawn - (Vector3.up * (GameBootstrap.DefaultPlayerHeight / 2f));
 
         public IReadOnlyList<EnemyPlacement> AllEnemies()
         {

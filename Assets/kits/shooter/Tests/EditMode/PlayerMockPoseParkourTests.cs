@@ -155,11 +155,11 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void HangingKeepsTheHeadBelowTheLedge()
         {
-            // ぶら下がりの位置では当たり判定のてっぺん (PlayerHeight = 2m) がふちに来る
+            // ぶら下がりの位置では当たり判定のてっぺん (DefaultPlayerHeight = 2m) がふちに来る
             var headTop = PlayerMockPose.StandingTop - PlayerMockPose.ParkourDrop(ParkourMove.LedgeHang);
 
             Assert.That(headTop, Is.EqualTo(1.46f).Within(Tolerance));
-            Assert.That(headTop, Is.LessThan(GameBootstrap.PlayerHeight));
+            Assert.That(headTop, Is.LessThan(GameBootstrap.DefaultPlayerHeight));
         }
 
         [TestCase(ParkourMove.LedgeHang)]
@@ -172,9 +172,9 @@ namespace Shooter.Tests.EditMode
             var muzzle = gun.Rotation * Vector3.forward;
             Assert.That(muzzle.y, Is.EqualTo(1f).Within(Tolerance), "the gun points up like raised arms");
 
-            // 体を下げた後の銃の先 (位置 + 長さの半分 - 下げた分) がふち (PlayerHeight) に届く
+            // 体を下げた後の銃の先 (位置 + 長さの半分 - 下げた分) がふち (DefaultPlayerHeight) に届く
             var tip = gun.Position.y + (PlayerMockPose.GunSize.z / 2f) - PlayerMockPose.LedgeHangDrop;
-            Assert.That(tip, Is.EqualTo(GameBootstrap.PlayerHeight).Within(Tolerance));
+            Assert.That(tip, Is.EqualTo(GameBootstrap.DefaultPlayerHeight).Within(Tolerance));
         }
 
         [TestCase(ParkourMove.None)]

@@ -387,7 +387,7 @@ namespace Shooter.Editor
             {
                 var feetY = world.Controller.bounds.min.y;
                 var bodyX = world.Player.transform.position.x;
-                if (Mathf.Abs(feetY - GrappleWallFixture.WallHeight) > FeetTolerance || bodyX - GameBootstrap.PlayerRadius < GrappleWallFixture.FaceX)
+                if (Mathf.Abs(feetY - GrappleWallFixture.WallHeight) > FeetTolerance || bodyX - GameBootstrap.DefaultPlayerRadius < GrappleWallFixture.FaceX)
                 {
                     return string.Format(
                         CultureInfo.InvariantCulture,

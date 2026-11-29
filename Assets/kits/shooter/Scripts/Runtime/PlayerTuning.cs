@@ -14,9 +14,15 @@ namespace Shooter.Runtime
                 float aimHoldMinDistance,
                 float adsTransitionSeconds,
                 MotorSettings motorSettings,
-                TraversalSpec traversal)
+                TraversalSpec traversal,
+                float height,
+                float radius,
+                Vector3 eyeOffset)
             {
                 MaxHealth = maxHealth;
+                Height = height;
+                Radius = radius;
+                EyeOffset = eyeOffset;
                 ThirdPersonOffset = thirdPersonOffset;
                 MinBoomLength = minBoomLength;
                 AimHoldMinDistance = aimHoldMinDistance;
@@ -39,6 +45,12 @@ namespace Shooter.Runtime
             public MotorSettings MotorSettings { get; }
 
             public TraversalSpec Traversal { get; }
+
+            public float Height { get; }
+
+            public float Radius { get; }
+
+            public Vector3 EyeOffset { get; }
         }
     }
 }

@@ -209,7 +209,7 @@ namespace Shooter.Runtime
             var mover = _reader.Mover;
             var controller = mover.Controller;
             var velocity = controller != null ? controller.velocity : Vector3.zero;
-            var feetY = controller != null ? controller.center.y - (controller.height / 2f) : -GameBootstrap.PlayerHeight / 2f;
+            var feetY = controller != null ? controller.center.y - (controller.height / 2f) : -GameBootstrap.DefaultPlayerHeight / 2f;
             var eye = _reader.Rig.Eye;
             var pitch = eye != null ? eye.localRotation : Quaternion.identity;
             var cover = _reader.Cover;

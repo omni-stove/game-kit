@@ -25,7 +25,7 @@ namespace Shooter.Editor
 
         public const float WallThickness = 0.3f;
 
-        public static Vector3 Entrance => Center + new Vector3(0f, 0f, -((Length / 2f) + GameBootstrap.PlayerRadius + 1f));
+        public static Vector3 Entrance => Center + new Vector3(0f, 0f, -((Length / 2f) + GameBootstrap.DefaultPlayerRadius + 1f));
 
         public int Order => 0;
 

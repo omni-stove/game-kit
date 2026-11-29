@@ -47,7 +47,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(TpsRangeSceneBuilder.Fixtures().OfType<SuppressionRangeFixture>().Count(), Is.EqualTo(1));
             Assert.That(SuppressionSmokeStep.TargetMissOffset, Is.GreaterThan(SuppressionRangeFixture.TargetDiameter / 2f));
             Assert.That(SuppressionSmokeStep.TargetMissOffset, Is.LessThan(SuppressionSpec.DefaultNearMissRadius));
-            Assert.That(SuppressionSmokeStep.PlayerMissOffset, Is.GreaterThan(GameBootstrap.PlayerRadius));
+            Assert.That(SuppressionSmokeStep.PlayerMissOffset, Is.GreaterThan(GameBootstrap.DefaultPlayerRadius));
             Assert.That(SuppressionSmokeStep.PlayerMissOffset, Is.LessThan(SuppressionSpec.DefaultNearMissRadius));
         }
     }

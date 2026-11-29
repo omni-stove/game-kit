@@ -182,12 +182,12 @@ namespace Shooter.Tests.EditMode
 
             // 壁蹴り: 蹴ってから上がり切るまでに進む幅に体の幅を足すと、向かいの壁に届く
             var kickReach = WallKickTuning.DefaultAwaySpeed * (WallKickTuning.DefaultUpSpeed / gravity);
-            Assert.That(TraversalFeatureSceneBuilder.KickWallGap, Is.EqualTo(kickReach + (GameBootstrap.PlayerRadius * 2f)).Within(Epsilon));
+            Assert.That(TraversalFeatureSceneBuilder.KickWallGap, Is.EqualTo(kickReach + (GameBootstrap.DefaultPlayerRadius * 2f)).Within(Epsilon));
             Assert.That(TraversalFeatureSceneBuilder.KickWallGap, Is.LessThan(TraversalFeatureSceneBuilder.CorridorWidth), "narrower than the wall-run corridor");
             var kickRise = WallKickTuning.DefaultUpSpeed * WallKickTuning.DefaultUpSpeed / (2f * gravity);
             Assert.That(
                 TraversalFeatureSceneBuilder.KickWallHeight,
-                Is.GreaterThan(GameBootstrap.PlayerHeight + MotorSpec.DefaultJumpHeight + kickRise),
+                Is.GreaterThan(GameBootstrap.DefaultPlayerHeight + MotorSpec.DefaultJumpHeight + kickRise),
                 "a kick at the top of a jump stays below the top");
 
             // 駆け上がり: よじ登りでは届かず、駆け上がれる高さと秒数のうちにふちがよじ登れる所まで下りてくる
@@ -196,7 +196,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(climbNeeded, Is.LessThan(WallClimbTuning.DefaultMaxHeight));
             Assert.That(climbNeeded, Is.LessThan(WallClimbTuning.DefaultClimbSpeed * WallClimbTuning.DefaultMaxSeconds));
             Assert.That(MotorSpec.DefaultWalkSpeed, Is.GreaterThanOrEqualTo(WallClimbTuning.DefaultMinSpeed), "a walk into the wall is fast enough");
-            Assert.That(TraversalFeatureSceneBuilder.ClimbWallDepth, Is.GreaterThanOrEqualTo(GameBootstrap.PlayerRadius * 2f), "room to stand on top");
+            Assert.That(TraversalFeatureSceneBuilder.ClimbWallDepth, Is.GreaterThanOrEqualTo(GameBootstrap.DefaultPlayerRadius * 2f), "room to stand on top");
 
             // 受け身: 駆け上がった壁の上からよじ登る高台で、床から駆け上がっては届かない
             var step = TraversalFeatureSceneBuilder.RollPlatformHeight - TraversalFeatureSceneBuilder.ClimbWallHeight;
@@ -217,13 +217,13 @@ namespace Shooter.Tests.EditMode
             Assert.That(TraversalFeatureSceneBuilder.RollLandingLength, Is.GreaterThan(sprintAndRoll), "the roll ends before the ledge wall");
 
             // ぶら下がり: 立ったジャンプの頂点で手の届く範囲に上端があり、よじ登りでは届かない横に長いふち
-            var handAtApex = GameBootstrap.PlayerHeight + MotorSpec.DefaultJumpHeight;
+            var handAtApex = GameBootstrap.DefaultPlayerHeight + MotorSpec.DefaultJumpHeight;
             Assert.That(
                 TraversalFeatureSceneBuilder.LedgeHeight,
                 Is.InRange(handAtApex - LedgeHangTuning.DefaultGrabReach, handAtApex + LedgeHangTuning.DefaultGrabReach));
             Assert.That(TraversalFeatureSceneBuilder.LedgeHeight, Is.GreaterThan(MotorSpec.DefaultMantleMaxHeight));
             Assert.That(TraversalFeatureSceneBuilder.LedgeLength, Is.GreaterThan(TraversalFeatureSceneBuilder.CourseWidth), "long enough to shimmy along");
-            Assert.That(TraversalFeatureSceneBuilder.LedgeDepth, Is.GreaterThanOrEqualTo(GameBootstrap.PlayerRadius * 2f), "room to stand after climbing up");
+            Assert.That(TraversalFeatureSceneBuilder.LedgeDepth, Is.GreaterThanOrEqualTo(GameBootstrap.DefaultPlayerRadius * 2f), "room to stand after climbing up");
         }
 
         [Test]
@@ -253,7 +253,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(corner.Find(TraversalFeatureSceneBuilder.CornerSideWallName), Is.Not.Null);
             var low = corner.Find(TraversalFeatureSceneBuilder.LowWallName);
             Assert.That(low.localScale.y, Is.EqualTo(TraversalFeatureSceneBuilder.LowWallHeight));
-            Assert.That(TraversalFeatureSceneBuilder.CornerWallHeight, Is.GreaterThan(GameBootstrap.PlayerHeight), "the corner hides a standing player");
+            Assert.That(TraversalFeatureSceneBuilder.CornerWallHeight, Is.GreaterThan(GameBootstrap.DefaultPlayerHeight), "the corner hides a standing player");
             Assert.That(TraversalFeatureSceneBuilder.LowWallHeight, Is.LessThan(MotorSpec.DefaultCoverLowWallHeight));
             Assert.That(TraversalFeatureSceneBuilder.LowWallHeight, Is.GreaterThan(PlayerController.DefaultCrouchHeight / 2f), "hides the crouched body");
         }
@@ -277,7 +277,7 @@ namespace Shooter.Tests.EditMode
             var deep = waters[TraversalFeatureSceneBuilder.DeepWaterName];
             var highRim = waters[TraversalFeatureSceneBuilder.HighRimWaterName];
             Assert.That(shallow.SurfaceHeight, Is.LessThan(ChestAboveFeet), "wading, not swimming");
-            Assert.That(deep.SurfaceHeight, Is.GreaterThan(GameBootstrap.PlayerHeight), "over the head");
+            Assert.That(deep.SurfaceHeight, Is.GreaterThan(GameBootstrap.DefaultPlayerHeight), "over the head");
             Assert.That(highRim.SurfaceHeight, Is.EqualTo(deep.SurfaceHeight));
             foreach (var water in waters.Values)
             {
@@ -293,7 +293,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(rimAboveFloatingFeet, Is.GreaterThan(MotorSpec.DefaultJumpHeight));
             Assert.That(rimAboveFloatingFeet, Is.LessThanOrEqualTo(MotorSpec.DefaultMantleMaxHeight));
             Assert.That(TraversalFeatureSceneBuilder.HighRimHeight, Is.GreaterThan(MotorSpec.DefaultMantleMaxHeight), "no climbing in from the floor");
-            Assert.That(TraversalFeatureSceneBuilder.DividerThickness, Is.GreaterThanOrEqualTo(GameBootstrap.PlayerRadius * 2f), "room to stand on the divider");
+            Assert.That(TraversalFeatureSceneBuilder.DividerThickness, Is.GreaterThanOrEqualTo(GameBootstrap.DefaultPlayerRadius * 2f), "room to stand on the divider");
             Assert.That(pools.transform.Find(TraversalFeatureSceneBuilder.DividerName).localScale.y, Is.EqualTo(TraversalFeatureSceneBuilder.HighRimHeight));
         }
 
@@ -315,9 +315,9 @@ namespace Shooter.Tests.EditMode
             var right = corridor.Find(TraversalFeatureSceneBuilder.RightRunWallName);
             var gap = (right.position.x - (right.localScale.x / 2f)) - (left.position.x + (left.localScale.x / 2f));
             Assert.That(gap, Is.EqualTo(TraversalFeatureSceneBuilder.CorridorWidth).Within(Epsilon));
-            Assert.That(gap, Is.GreaterThan(GameBootstrap.PlayerRadius * 2f));
+            Assert.That(gap, Is.GreaterThan(GameBootstrap.DefaultPlayerRadius * 2f));
             Assert.That(left.localScale.z, Is.GreaterThanOrEqualTo(MotorSpec.DefaultSprintSpeed * WallRunTuning.DefaultMaxSeconds), "a whole run fits along the wall");
-            Assert.That(left.localScale.y, Is.GreaterThan(GameBootstrap.PlayerHeight + MotorSpec.DefaultJumpHeight));
+            Assert.That(left.localScale.y, Is.GreaterThan(GameBootstrap.DefaultPlayerHeight + MotorSpec.DefaultJumpHeight));
         }
 
         [Test]

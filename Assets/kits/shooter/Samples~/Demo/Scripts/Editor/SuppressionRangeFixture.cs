@@ -15,7 +15,7 @@ namespace Shooter.Editor
         // 撃つ線がほかの置き物を横切らないよう、乗り越えの壁 (x = -10) の奥・標的ダミーの列より左奥に置く。
         public static readonly Vector3 TargetGround = new Vector3(-14f, 0f, 16f);
 
-        public const float TargetHeight = GameBootstrap.PlayerHeight;
+        public const float TargetHeight = GameBootstrap.DefaultPlayerHeight;
 
         // Unity のカプセルの既定の太さ。拡大せずに済む。
         public const float TargetDiameter = 1f;

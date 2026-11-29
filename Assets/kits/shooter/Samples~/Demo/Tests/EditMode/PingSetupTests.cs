@@ -84,7 +84,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(placed.transform.Find(PingRangeFixture.StandName).position, Is.EqualTo(PingRangeFixture.StandPoint));
 
             // 肩越しのカメラの高さ (立った目の高さに肩越しの持ち上げを足したもの) から、ダミーの胴の高さを見る。
-            var eye = PingRangeFixture.StandPoint + new Vector3(ViewRig.DefaultThirdPersonOffset.x, GameBootstrap.PlayerHeight, 0f);
+            var eye = PingRangeFixture.StandPoint + new Vector3(ViewRig.DefaultThirdPersonOffset.x, GameBootstrap.DefaultPlayerHeight, 0f);
             var body = new Vector3(0f, TargetDummy.BodyLocalPosition.y, 0f);
             Assert.That(Blocked(eye, PingRangeFixture.ShowPoint + body), Is.False, "the show point is in plain sight");
             Assert.That(Blocked(eye, PingRangeFixture.HiddenPoint + body), Is.True, "the hidden point is behind the blind");

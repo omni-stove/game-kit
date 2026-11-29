@@ -13,7 +13,7 @@ namespace Shooter.Editor
         // 的の半径 (0.5) より外を通して当てず、ニアミスの半径 (既定 1.5) より内を通す。
         public const float TargetMissOffset = 0.8f;
 
-        public const float PlayerMissOffset = GameBootstrap.PlayerRadius + 0.4f;
+        public const float PlayerMissOffset = GameBootstrap.DefaultPlayerRadius + 0.4f;
 
         public const float ShotDistance = 8f;
 

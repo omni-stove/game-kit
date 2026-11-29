@@ -1199,8 +1199,8 @@ namespace Shooter.Tests.EditMode
             Assert.That(player.CompareTag(GameBootstrap.PlayerTag), Is.True, "mission area triggers find the player by this tag");
             Assert.That(player.transform.position, Is.EqualTo(GameBootstrap.PlayerSpawn));
             Assert.That(_world.Controller, Is.SameAs(player.GetComponent<CharacterController>()));
-            Assert.That(_world.Controller.height, Is.EqualTo(GameBootstrap.PlayerHeight));
-            Assert.That(_world.Controller.radius, Is.EqualTo(GameBootstrap.PlayerRadius));
+            Assert.That(_world.Controller.height, Is.EqualTo(GameBootstrap.DefaultPlayerHeight));
+            Assert.That(_world.Controller.radius, Is.EqualTo(GameBootstrap.DefaultPlayerRadius));
             Assert.That(player.GetComponent<CapsuleCollider>(), Is.Null, "the primitive's collider would double up with the CharacterController");
         }
 
@@ -1229,7 +1229,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(camera.name, Is.EqualTo(GameBootstrap.CameraName));
             Assert.That(eye.name, Is.EqualTo(GameBootstrap.EyeName));
             Assert.That(eye.parent, Is.SameAs(_world.Player.transform));
-            Assert.That(eye.localPosition, Is.EqualTo(GameBootstrap.EyeOffset));
+            Assert.That(eye.localPosition, Is.EqualTo(GameBootstrap.DefaultEyeOffset));
             Assert.That(camera.transform.localPosition, Is.EqualTo(Vector3.zero), "first person by default");
             Assert.That(camera.CompareTag("MainCamera"), Is.True);
             Assert.That(camera.GetComponent<AudioListener>(), Is.Not.Null);
@@ -1805,8 +1805,8 @@ namespace Shooter.Tests.EditMode
         {
             var targets = _world.Targets;
 
-            Assert.That(targets.Count, Is.EqualTo(GameBootstrap.TargetDummyCount));
-            Assert.That(GameBootstrap.TargetDummyCount, Is.EqualTo(5));
+            Assert.That(targets.Count, Is.EqualTo(GameBootstrap.DefaultTargetDummyCount));
+            Assert.That(GameBootstrap.DefaultTargetDummyCount, Is.EqualTo(5));
             Assert.That(_world.TargetRoot.name, Is.EqualTo(GameBootstrap.TargetsName));
 
             for (var i = 0; i < targets.Count; i++)
@@ -1815,12 +1815,12 @@ namespace Shooter.Tests.EditMode
                 Assert.That(dummy.transform.parent, Is.SameAs(_world.TargetRoot.transform));
                 Assert.That(dummy.name, Is.EqualTo(GameBootstrap.TargetDummyName(i)));
                 Assert.That(dummy.Damageable.Id, Is.EqualTo(GameBootstrap.TargetDummyName(i)));
-                Assert.That(dummy.Damageable.Health.Max, Is.EqualTo(GameBootstrap.TargetDummyMaxHealth));
+                Assert.That(dummy.Damageable.Health.Max, Is.EqualTo(GameBootstrap.DefaultTargetDummyMaxHealth));
                 Assert.That(dummy.RespawnDelay, Is.EqualTo(3f));
 
                 var position = dummy.transform.position;
                 Assert.That(position.y, Is.EqualTo(0f).Within(1e-4f), "stands on the floor");
-                Assert.That(position.z, Is.EqualTo(GameBootstrap.TargetDummyDistance).Within(1e-4f), "in front of the player (+Z)");
+                Assert.That(position.z, Is.EqualTo(GameBootstrap.DefaultTargetDummyDistance).Within(1e-4f), "in front of the player (+Z)");
                 Assert.That(position.z, Is.LessThan(_rifle.Range));
                 Assert.That(dummy.HomePosition, Is.EqualTo(position));
             }
@@ -1833,6 +1833,190 @@ namespace Shooter.Tests.EditMode
             }
 
             Assert.That(targets[targets.Count / 2].transform.position.x, Is.EqualTo(0f).Within(1e-4f));
+        }
+
+        [Test]
+        public void TheBootstrapFieldsDefaultToTheKitBodyAndTargets()
+        {
+            var bootstrap = _host.GetComponent<GameBootstrap>();
+
+            Assert.That(bootstrap.PlayerHeight, Is.EqualTo(2f));
+            Assert.That(bootstrap.PlayerRadius, Is.EqualTo(0.5f));
+            Assert.That(bootstrap.EyeOffset, Is.EqualTo(new Vector3(0f, 0.6f, 0f)));
+            Assert.That(bootstrap.TargetDummyCount, Is.EqualTo(5));
+            Assert.That(bootstrap.TargetDummyDistance, Is.EqualTo(10f));
+            Assert.That(bootstrap.TargetDummyMaxHealth, Is.EqualTo(TargetDummy.DefaultMaxHealth));
+            Assert.That(bootstrap.TargetDummyRespawnDelay, Is.EqualTo(3f));
+            Assert.That(GameBootstrap.PlayerSpawn, Is.EqualTo(new Vector3(0f, 1f, 0f)));
+        }
+
+        [Test]
+        public void TheConfiguredBodySizesThePlayerAndItsStandingAndCrouchedEye()
+        {
+            var host = new GameObject("Bootstrap-ShortPlayer");
+            BootstrapWorld world = null;
+            var move = new InputAction("Move", InputActionType.Value, expectedControlType: "Vector2");
+            var sprint = new InputAction("Sprint", InputActionType.Button);
+            var crouch = new InputAction("Crouch", InputActionType.Button);
+            var jump = new InputAction("Jump", InputActionType.Button);
+            try
+            {
+                var bootstrap = host.AddComponent<GameBootstrap>();
+                bootstrap.CreatesFloor = false;
+                bootstrap.WeaponDefinitions = new[] { _rifle, _handgun };
+                bootstrap.RulesDefinition = _rules;
+                bootstrap.LoadoutPreferences = null;
+                bootstrap.PlayerHeight = 1.6f;
+                bootstrap.PlayerRadius = 0.4f;
+                bootstrap.EyeOffset = new Vector3(0f, 0.5f, 0f);
+                LogAssert.Expect(LogType.Log, GameBootstrap.ReadyLog);
+
+                world = bootstrap.Build();
+
+                Assert.That(world.Controller.height, Is.EqualTo(1.6f));
+                Assert.That(world.Controller.radius, Is.EqualTo(0.4f));
+                Assert.That(world.Player.transform.position, Is.EqualTo(new Vector3(0f, 0.8f, 0f)), "the feet rest on the floor");
+                Assert.That(world.Camera.transform.parent.localPosition, Is.EqualTo(new Vector3(0f, 0.5f, 0f)));
+                Assert.That(world.Camera.transform.position.y, Is.EqualTo(1.3f).Within(1e-4f), "eye 1.3m above the feet");
+
+                // 立ちの寸法は組み立てたカプセルと目から測るので、しゃがみの目は欄の体格から縮めた分だけ下がる。
+                world.Mover.Initialize(world.Controller, world.Look, move, sprint, crouch, jump, MotorSpec.Default);
+                var stance = world.Mover.Stance;
+                Assert.That(stance.Standing.Height, Is.EqualTo(1.6f).Within(1e-4f));
+                Assert.That(stance.Standing.EyeY, Is.EqualTo(0.5f).Within(1e-4f));
+                Assert.That(stance.Crouched.Height, Is.EqualTo(PlayerController.DefaultCrouchHeight).Within(1e-4f));
+                Assert.That(stance.Crouched.EyeY, Is.EqualTo(0.5f - (1.6f - PlayerController.DefaultCrouchHeight)).Within(1e-4f));
+                Assert.That(stance.Crouched.BottomY, Is.EqualTo(-0.8f).Within(1e-4f), "crouching keeps the feet on the floor");
+            }
+            finally
+            {
+                move.Dispose();
+                sprint.Dispose();
+                crouch.Dispose();
+                jump.Dispose();
+                DestroyWorld(world);
+                Object.DestroyImmediate(host);
+            }
+        }
+
+        [Test]
+        public void TheConfiguredTargetsSetTheCountDistanceHealthAndRespawnDelay()
+        {
+            var host = new GameObject("Bootstrap-ThreeTargets");
+            BootstrapWorld world = null;
+            try
+            {
+                var bootstrap = host.AddComponent<GameBootstrap>();
+                bootstrap.CreatesFloor = false;
+                bootstrap.WeaponDefinitions = new[] { _rifle, _handgun };
+                bootstrap.RulesDefinition = _rules;
+                bootstrap.LoadoutPreferences = null;
+                bootstrap.PlayerHeight = 1.6f;
+                bootstrap.TargetDummyCount = 3;
+                bootstrap.TargetDummyDistance = 6f;
+                bootstrap.TargetDummyMaxHealth = 40;
+                bootstrap.TargetDummyRespawnDelay = 1.5f;
+                LogAssert.Expect(LogType.Log, GameBootstrap.ReadyLog);
+
+                world = bootstrap.Build();
+
+                var expected = new[] { new Vector3(-2f, 0f, 6f), new Vector3(0f, 0f, 6f), new Vector3(2f, 0f, 6f) };
+                Assert.That(world.Targets, Has.Count.EqualTo(expected.Length));
+                for (var i = 0; i < expected.Length; i++)
+                {
+                    var dummy = world.Targets[i];
+                    Assert.That(Vector3.Distance(dummy.transform.position, expected[i]), Is.LessThan(1e-4f), "dummy " + i + " at " + dummy.transform.position);
+                    Assert.That(dummy.Damageable.Health.Max, Is.EqualTo(40));
+                    Assert.That(dummy.RespawnDelay, Is.EqualTo(1.5f));
+                }
+            }
+            finally
+            {
+                DestroyWorld(world);
+                Object.DestroyImmediate(host);
+            }
+        }
+
+        [Test]
+        public void ZeroTargetDummiesBuildAnEmptyRow()
+        {
+            var host = new GameObject("Bootstrap-NoTargets");
+            BootstrapWorld world = null;
+            try
+            {
+                var bootstrap = host.AddComponent<GameBootstrap>();
+                bootstrap.CreatesFloor = false;
+                bootstrap.WeaponDefinitions = new[] { _rifle, _handgun };
+                bootstrap.RulesDefinition = _rules;
+                bootstrap.LoadoutPreferences = null;
+                bootstrap.TargetDummyCount = 0;
+                LogAssert.Expect(LogType.Log, GameBootstrap.ReadyLog);
+
+                world = bootstrap.Build();
+
+                Assert.That(world.Targets, Is.Empty);
+                Assert.That(world.TargetRoot.transform.childCount, Is.EqualTo(0));
+            }
+            finally
+            {
+                DestroyWorld(world);
+                Object.DestroyImmediate(host);
+            }
+        }
+
+        [Test]
+        public void TheBodyAndTargetFieldsRejectValuesThatCannotBuild()
+        {
+            var bootstrap = _host.GetComponent<GameBootstrap>();
+
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => bootstrap.PlayerHeight = 0f);
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => bootstrap.PlayerHeight = float.NaN);
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => bootstrap.PlayerRadius = -0.1f);
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => bootstrap.EyeOffset = new Vector3(0f, float.PositiveInfinity, 0f));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => bootstrap.TargetDummyCount = -1);
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => bootstrap.TargetDummyDistance = -1f);
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => bootstrap.TargetDummyMaxHealth = 0);
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => bootstrap.TargetDummyRespawnDelay = float.NaN);
+            Assert.That(bootstrap.PlayerHeight, Is.EqualTo(GameBootstrap.DefaultPlayerHeight), "a rejected value leaves the field as it was");
+        }
+
+        [TestCase(1.6f, 1f, 0f, TestName = "AHeightBelowTwiceTheRadiusFailsTheBuild")]
+        [TestCase(2f, 0.5f, 1.2f, TestName = "AnEyeAboveTheCapsuleFailsTheBuild")]
+        public void ABodyThatDoesNotFitFailsTheBuildBeforeCreatingAnything(float height, float radius, float eyeY)
+        {
+            var host = new GameObject("Bootstrap-BrokenBody");
+            try
+            {
+                var bootstrap = host.AddComponent<GameBootstrap>();
+                bootstrap.CreatesFloor = false;
+                bootstrap.WeaponDefinitions = new[] { _rifle, _handgun };
+                bootstrap.RulesDefinition = _rules;
+                bootstrap.LoadoutPreferences = null;
+                bootstrap.PlayerHeight = height;
+                bootstrap.PlayerRadius = radius;
+                bootstrap.EyeOffset = new Vector3(0f, eyeY, 0f);
+                var playersBefore = Object.FindObjectsByType<Damageable>().Length;
+
+                Assert.Throws<System.ArgumentOutOfRangeException>(() => bootstrap.Build());
+                Assert.That(bootstrap.World, Is.Null);
+                Assert.That(Object.FindObjectsByType<Damageable>().Length, Is.EqualTo(playersBefore), "no player is left behind");
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
+            }
+        }
+
+        [Test]
+        public void TargetDummyPositionsTakeTheCountAndDistance()
+        {
+            var positions = GameBootstrap.TargetDummyPositions(new Vector3(1f, 0f, 2f), Quaternion.identity, 2, 4f);
+
+            Assert.That(positions, Has.Length.EqualTo(2));
+            Assert.That(Vector3.Distance(positions[0], new Vector3(0f, 0f, 6f)), Is.LessThan(1e-4f));
+            Assert.That(Vector3.Distance(positions[1], new Vector3(2f, 0f, 6f)), Is.LessThan(1e-4f));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => GameBootstrap.TargetDummyPositions(Vector3.zero, Quaternion.identity, -1, 4f));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => GameBootstrap.TargetDummyPositions(Vector3.zero, Quaternion.identity, 2, float.NaN));
         }
 
         [Test]
@@ -1872,10 +2056,10 @@ namespace Shooter.Tests.EditMode
             // 右 (+X) を向いたプレイヤーなら、前方 = +X、左 = +Z になる。
             var positions = GameBootstrap.TargetDummyPositions(Vector3.zero, Quaternion.Euler(0f, 90f, 0f));
 
-            Assert.That(positions, Has.Length.EqualTo(GameBootstrap.TargetDummyCount));
+            Assert.That(positions, Has.Length.EqualTo(GameBootstrap.DefaultTargetDummyCount));
             foreach (var position in positions)
             {
-                Assert.That(position.x, Is.EqualTo(GameBootstrap.TargetDummyDistance).Within(1e-4f));
+                Assert.That(position.x, Is.EqualTo(GameBootstrap.DefaultTargetDummyDistance).Within(1e-4f));
                 Assert.That(position.y, Is.EqualTo(0f).Within(1e-4f));
             }
 
