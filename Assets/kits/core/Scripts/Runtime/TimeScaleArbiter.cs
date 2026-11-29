@@ -1,10 +1,9 @@
 using System;
 using System.Collections.Generic;
 using GameKit.Core;
-using Shooter.Core;
 using UnityEngine;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     [DisallowMultipleComponent]
     public sealed class TimeScaleArbiter : MonoBehaviour
@@ -22,6 +21,8 @@ namespace Shooter.Runtime
         private static SlowMotion _rule = SlowMotion.Off;
         private static UnityEngine.Object _ruleOwner;
         private static Func<bool> _networkSessionSource;
+        private static IPauseState _pause;
+        private static bool _isDedicatedServer;
         private static bool _wasPaused;
 
         public static SlowMotion Rule => _ruleOwner != null ? _rule : SlowMotion.Off;
@@ -33,11 +34,49 @@ namespace Shooter.Runtime
             set => _networkSessionSource = value;
         }
 
+        // 専用サーバーのビルドかはゲームのビルド設定で決まり、kit からは分からないので、ゲームが渡す。
+        public static bool IsDedicatedServer
+        {
+            get => _isDedicatedServer;
+            set => _isDedicatedServer = value;
+        }
+
+        // 一時停止のメニューはゲームの UI が持つので、開いているかはゲームが渡す。渡されていなければ止まっていないものとして数える。
+        public static IPauseState Pause
+        {
+            get => _pause;
+            set => _pause = value;
+        }
+
+        public static bool IsPaused
+        {
+            get
+            {
+                var pause = _pause;
+                if (pause == null || (pause is UnityEngine.Object unityObject && unityObject == null))
+                {
+                    return false;
+                }
+
+                try
+                {
+                    return pause.IsOpen;
+                }
+                catch (Exception e)
+                {
+                    // 止まっている側に倒すと秒数が進まず遅いままになるので、止まっていない側に倒して要求を時間どおりに終わらせる。
+                    Debug.LogError($"{LogTag} Pause.IsOpen threw; treating the game as not paused: {e.Message}");
+                    Debug.LogException(e);
+                    return false;
+                }
+            }
+        }
+
         public static bool IsNetworkSession
         {
             get
             {
-                if (NetStartup.IsDedicatedServerBuild)
+                if (_isDedicatedServer)
                 {
                     return true;
                 }
@@ -73,6 +112,8 @@ namespace Shooter.Runtime
         {
             ResetState();
             _networkSessionSource = null;
+            _pause = null;
+            _isDedicatedServer = false;
         }
 
         public static void ApplyRules(SlowMotion rule, UnityEngine.Object owner)
@@ -240,7 +281,7 @@ namespace Shooter.Runtime
 
         private void Update()
         {
-            Tick(Time.unscaledDeltaTime, GameUi.IsPauseOpen);
+            Tick(Time.unscaledDeltaTime, IsPaused);
         }
     }
 }

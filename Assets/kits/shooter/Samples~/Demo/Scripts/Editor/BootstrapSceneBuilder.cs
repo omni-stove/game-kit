@@ -32,7 +32,7 @@ namespace Shooter.Editor
 
         public const float CoverThickness = 0.4f;
 
-        public const float CoverDistance = GameBootstrap.TargetDummyDistance / 2f;
+        public const float CoverDistance = GameBootstrap.DefaultTargetDummyDistance / 2f;
 
         // 真ん中の標的への射線を空けて左右に 1 つずつ置き、出現位置からの射線にかかるのは、左の低い遮蔽物が左端の標的への射線の低い所だけにする。
         public static readonly IReadOnlyList<LevelBox> Covers = new[]
@@ -86,7 +86,7 @@ namespace Shooter.Editor
 
         // 射撃場の武器の台の前の列と同じ距離にし、拾える範囲 (RangeWeaponRackFixture.PickupRadius) に出現位置が入らず、遮蔽物より手前に置く。
         public static Vector3 AkimboPistolPosition =>
-            GameBootstrap.PlayerSpawn + (Vector3.down * (GameBootstrap.PlayerHeight / 2f)) + new Vector3(0f, 0f, WeaponTableDistance);
+            GameBootstrap.PlayerSpawn + (Vector3.down * (GameBootstrap.DefaultPlayerHeight / 2f)) + new Vector3(0f, 0f, WeaponTableDistance);
 
         public static readonly Vector3 AkimboPistolSize = Vector3.one;
 
@@ -638,7 +638,7 @@ namespace Shooter.Editor
                 throw new ArgumentOutOfRangeException(nameof(count), count, "count must not be negative");
             }
 
-            var feet = GameBootstrap.PlayerSpawn + (Vector3.down * (GameBootstrap.PlayerHeight / 2f));
+            var feet = GameBootstrap.PlayerSpawn + (Vector3.down * (GameBootstrap.DefaultPlayerHeight / 2f));
             var offsets = LineLayout.CenteredOffsets(count, WeaponTableSpacing);
             var positions = new Vector3[count];
             for (var i = 0; i < count; i++)
@@ -701,7 +701,7 @@ namespace Shooter.Editor
 
         public static Vector3[] WeaponTablePositions(int count)
         {
-            var feet = GameBootstrap.PlayerSpawn + (Vector3.down * (GameBootstrap.PlayerHeight / 2f));
+            var feet = GameBootstrap.PlayerSpawn + (Vector3.down * (GameBootstrap.DefaultPlayerHeight / 2f));
             var positions = new Vector3[count];
             for (var start = 0; start < count; start += WeaponTableRowLength)
             {

@@ -386,7 +386,7 @@ namespace Shooter.Tests.EditMode
         {
             var layout = Populate();
 
-            var playerFeet = GameBootstrap.PlayerSpawn - (Vector3.up * (GameBootstrap.PlayerHeight / 2f));
+            var playerFeet = GameBootstrap.PlayerSpawn - (Vector3.up * (GameBootstrap.DefaultPlayerHeight / 2f));
             Assert.That(CampaignSceneBuilder.StartCheckpointPosition, Is.EqualTo(playerFeet));
 
             var area = layout.Area(CampaignSceneBuilder.ReachAreaAId).GetComponent<BoxCollider>();
@@ -414,7 +414,7 @@ namespace Shooter.Tests.EditMode
             var top = transform.TransformPoint(area.center + new Vector3(0f, area.size.y / 2f, 0f)).y;
             Assert.That(bottom, Is.EqualTo(0f).Within(1e-3f));
             Assert.That(top, Is.EqualTo(CampaignSceneBuilder.AreaTriggerHeight).Within(1e-3f));
-            Assert.That(top - bottom, Is.GreaterThan(GameBootstrap.PlayerHeight));
+            Assert.That(top - bottom, Is.GreaterThan(GameBootstrap.DefaultPlayerHeight));
         }
 
         [Test]
@@ -424,7 +424,7 @@ namespace Shooter.Tests.EditMode
             var surface = CampaignSceneBuilder.CreateLevel(_scene);
             Physics.SyncTransforms();
 
-            var eyeHeight = GameBootstrap.PlayerSpawn.y + GameBootstrap.EyeOffset.y;
+            var eyeHeight = GameBootstrap.PlayerSpawn.y + GameBootstrap.DefaultEyeOffset.y;
             var areaStart = CampaignSceneBuilder.AreaAPosition.z - (CampaignSceneBuilder.AreaAPadScale.z / 2f);
             foreach (var target in CampaignSceneBuilder.RequiredPoints())
             {
@@ -746,7 +746,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(checkpoint.GetComponent<Rigidbody>().isKinematic, Is.True, "the trigger reports the CharacterController");
             Assert.That(IsInside(collider, feet + Vector3.up), Is.True, $"checkpoint '{id}' covers {feet}");
 
-            var expectedRespawn = feet + new Vector3(0f, GameBootstrap.PlayerHeight / 2f, 0f);
+            var expectedRespawn = feet + new Vector3(0f, GameBootstrap.DefaultPlayerHeight / 2f, 0f);
             Assert.That(
                 Vector3.Distance(checkpoint.RespawnPosition, expectedRespawn),
                 Is.LessThan(1e-4f),

@@ -261,7 +261,7 @@ namespace Shooter.Tests.EditMode
 
             var player = new Bounds(
                 GameBootstrap.PlayerSpawn,
-                new Vector3(GameBootstrap.PlayerRadius * 2f, GameBootstrap.PlayerHeight, GameBootstrap.PlayerRadius * 2f));
+                new Vector3(GameBootstrap.DefaultPlayerRadius * 2f, GameBootstrap.DefaultPlayerHeight, GameBootstrap.DefaultPlayerRadius * 2f));
             var dummies = GameBootstrap.TargetDummyPositions(Vector3.zero, Quaternion.identity);
 
             for (var i = 0; i < footprints.Count; i++)
@@ -277,7 +277,7 @@ namespace Shooter.Tests.EditMode
                 {
                     var flat = new Vector2(dummy.x, dummy.z);
                     var near = new Vector2(Mathf.Clamp(flat.x, bounds.min.x, bounds.max.x), Mathf.Clamp(flat.y, bounds.min.z, bounds.max.z));
-                    Assert.That(Vector2.Distance(flat, near), Is.GreaterThan(GameBootstrap.PlayerRadius), $"{name} is on the target dummy at {dummy}");
+                    Assert.That(Vector2.Distance(flat, near), Is.GreaterThan(GameBootstrap.DefaultPlayerRadius), $"{name} is on the target dummy at {dummy}");
                 }
 
                 for (var j = i + 1; j < footprints.Count; j++)

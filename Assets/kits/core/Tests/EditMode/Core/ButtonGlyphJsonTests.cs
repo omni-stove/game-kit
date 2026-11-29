@@ -35,6 +35,21 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void ReadsTouchGlyphs()
+        {
+            var spec = ButtonGlyphJson.Parse(
+                "{\"actions\": ["
+                + "{\"action\": \"Jump\", \"device\": \"touch\", \"key\": \"touch.jump\"},"
+                + " {\"action\": \"Jump\", \"device\": \"gamepad\", \"key\": \"pad.south\"}],"
+                + " \"fallbackOrder\": [\"touch\", \"gamepad\"]}",
+                _source);
+
+            Assert.That(spec.Find("Jump", InputDeviceKind.Touch), Is.EqualTo(ButtonGlyphResult.Found("touch.jump", InputDeviceKind.Touch, false)));
+            Assert.That(spec.FallbackOrder, Is.EqualTo(new[] { InputDeviceKind.Touch, InputDeviceKind.Gamepad }));
+            Assert.That(ButtonGlyphSpec.DefaultFallbackOrder, Has.No.Member(InputDeviceKind.Touch));
+        }
+
+        [Test]
         public void LeftOutItemsKeepTheKitDefault()
         {
             var spec = ButtonGlyphJson.Parse("{}", _source);
@@ -66,6 +81,7 @@ namespace GameKit.Core.Tests
 
         [TestCase(InputDeviceKind.KeyboardMouse, "keyboardMouse")]
         [TestCase(InputDeviceKind.Gamepad, "gamepad")]
+        [TestCase(InputDeviceKind.Touch, "touch")]
         public void DeviceNamesRoundTrip(InputDeviceKind device, string name)
         {
             Assert.That(ButtonGlyphJson.DeviceName(device), Is.EqualTo(name));
@@ -76,6 +92,8 @@ namespace GameKit.Core.Tests
         [TestCase("Gamepad")]
         [TestCase("KeyboardMouse")]
         [TestCase("keyboard")]
+        [TestCase("Touch")]
+        [TestCase("touchscreen")]
         [TestCase("")]
         [TestCase(null)]
         public void OnlyTheExactDeviceNamesAreRead(string name)
@@ -93,7 +111,7 @@ namespace GameKit.Core.Tests
                 + " {\"action\": \"jump\", \"device\": \"gamepad\", \"key\": \"b\"}]}");
             var samePath = Reject("{\"paths\": [{\"path\": \"<Gamepad>/start\", \"key\": \"a\"}, {\"path\": \"<Gamepad>/start\", \"key\": \"b\"}]}");
             var noPath = Reject("{\"paths\": [{\"key\": \"a\"}]}");
-            var badOrder = Reject("{\"fallbackOrder\": [\"gamepad\", \"touch\"]}");
+            var badOrder = Reject("{\"fallbackOrder\": [\"gamepad\", \"joystick\"]}");
             var orderTwice = Reject("{\"fallbackOrder\": [\"gamepad\", \"gamepad\"]}");
             var unknown = Reject("{\"actions\": [{\"action\": \"Jump\", \"device\": \"gamepad\", \"key\": \"k\", \"label\": \"Jump\"}]}");
             var unknownTop = Reject("{\"glyphs\": []}");
@@ -108,7 +126,8 @@ namespace GameKit.Core.Tests
             Assert.That(samePath.Item, Is.EqualTo("paths"));
             Assert.That(noPath.Item, Is.EqualTo("paths[0].path"));
             Assert.That(badOrder.Item, Is.EqualTo("fallbackOrder"));
-            Assert.That(badOrder.Message, Does.Contain("touch"));
+            Assert.That(badOrder.Message, Does.Contain("joystick"));
+            Assert.That(badDevice.Message, Does.Contain("'touch'"), "the refusal lists every device name");
             Assert.That(orderTwice.Item, Is.EqualTo("fallbackOrder"));
             Assert.That(unknown.Item, Is.EqualTo("actions[0].label"));
             Assert.That(unknownTop.Item, Is.EqualTo("glyphs"));

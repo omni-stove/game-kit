@@ -830,7 +830,7 @@ namespace Shooter.Editor
             checkpoint.CheckpointId = checkpointId;
             checkpoint.Saver = campaign;
             checkpoint.PlayerTag = GameBootstrap.PlayerTag;
-            checkpoint.RespawnOffset = new Vector3(0f, (GameBootstrap.PlayerHeight / 2f) - (CheckpointPadScale.y / 2f), 0f);
+            checkpoint.RespawnOffset = new Vector3(0f, (GameBootstrap.DefaultPlayerHeight / 2f) - (CheckpointPadScale.y / 2f), 0f);
             return checkpoint;
         }
     }

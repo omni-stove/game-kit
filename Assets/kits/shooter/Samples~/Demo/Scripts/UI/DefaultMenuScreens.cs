@@ -1,5 +1,6 @@
 using System;
 using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -37,7 +38,7 @@ namespace Shooter.Runtime
 
         private sealed class PauseMenuState : IPauseState
         {
-            public bool IsAnyOpen => PauseMenu.IsAnyOpen;
+            public bool IsOpen => PauseMenu.IsAnyOpen;
         }
 
         private sealed class LoadoutSelectState : ILoadoutSelect

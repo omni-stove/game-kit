@@ -136,7 +136,7 @@ namespace Shooter.Tests.EditMode
             second.Begin(_storage, () => _reloads++);
 
             Assert.That(Vector3.Distance(second.Player.transform.position, second.Checkpoint.RespawnPosition), Is.LessThan(1e-4f));
-            Assert.That(second.Checkpoint.RespawnPosition, Is.EqualTo(_checkpointPosition + new Vector3(0f, GameBootstrap.PlayerHeight / 2f, 0f)));
+            Assert.That(second.Checkpoint.RespawnPosition, Is.EqualTo(_checkpointPosition + new Vector3(0f, GameBootstrap.DefaultPlayerHeight / 2f, 0f)));
             Assert.That(second.Controller.enabled, Is.True, "the CharacterController is enabled again after the move");
             Assert.That(second.Player.Health.Current, Is.EqualTo(70));
             Assert.That(second.Weapon.CurrentIndex, Is.EqualTo(1), "the handgun is held again");

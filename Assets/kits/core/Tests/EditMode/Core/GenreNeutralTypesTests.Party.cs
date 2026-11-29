@@ -11,6 +11,8 @@ namespace GameKit.Core.Tests
             typeof(PartyStage),
             typeof(PartyState),
             typeof(PartyStatus),
+            typeof(PartySpec),
+            typeof(PartyJson),
         };
     }
 }

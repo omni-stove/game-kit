@@ -28,6 +28,8 @@ namespace GameKit.Core.Tests
             typeof(ConnectionExtras),
             typeof(LobbyAttribute),
             typeof(LobbyCommand),
+            typeof(LobbySearchSpec),
+            typeof(LobbySearchJson),
             typeof(TickClock),
             typeof(PredictionBuffer<,>),
             typeof(ReconcileOutcome),

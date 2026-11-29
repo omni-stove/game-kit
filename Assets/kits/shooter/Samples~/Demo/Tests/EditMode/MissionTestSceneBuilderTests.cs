@@ -129,7 +129,7 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(bottom, Is.EqualTo(0f).Within(1e-3f));
             Assert.That(top, Is.EqualTo(MissionTestSceneBuilder.AreaTriggerHeight).Within(1e-3f));
-            Assert.That(top - bottom, Is.GreaterThan(GameBootstrap.PlayerHeight));
+            Assert.That(top - bottom, Is.GreaterThan(GameBootstrap.DefaultPlayerHeight));
         }
 
         [Test]

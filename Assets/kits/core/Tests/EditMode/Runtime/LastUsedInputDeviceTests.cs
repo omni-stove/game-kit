@@ -64,6 +64,41 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void TouchingTheScreenIsTouchNotMouse()
+        {
+            var last = new LastUsedInputDevice(InputDeviceKind.KeyboardMouse);
+            var told = new List<InputDeviceKind>();
+            last.Changed += told.Add;
+            var touchscreen = Add<Touchscreen>();
+            var mouse = Add<Mouse>();
+
+            Assert.That(last.Observe(touchscreen), Is.True);
+            Assert.That(last.Current, Is.EqualTo(InputDeviceKind.Touch));
+            Assert.That(last.Observe(mouse), Is.True);
+
+            Assert.That(told, Is.EqualTo(new[] { InputDeviceKind.Touch, InputDeviceKind.KeyboardMouse }));
+        }
+
+        [Test]
+        public void AnOnScreenStickIsTouch()
+        {
+            var last = new LastUsedInputDevice(InputDeviceKind.Gamepad);
+            var onScreen = Add<Gamepad>();
+            InputSystem.AddDeviceUsage(onScreen, InputDeviceKinds.OnScreenUsage);
+
+            Assert.That(last.Observe(onScreen), Is.True);
+            Assert.That(last.Current, Is.EqualTo(InputDeviceKind.Touch));
+            Assert.That(last.Observe(Add<Gamepad>()), Is.True, "a real gamepad without the on-screen usage is the gamepad again");
+            Assert.That(last.Current, Is.EqualTo(InputDeviceKind.Gamepad));
+        }
+
+        [Test]
+        public void StartsOnTouch()
+        {
+            Assert.That(new LastUsedInputDevice(InputDeviceKind.Touch).Current, Is.EqualTo(InputDeviceKind.Touch));
+        }
+
+        [Test]
         public void TheStartingDeviceIsNoChange()
         {
             var last = new LastUsedInputDevice(InputDeviceKind.KeyboardMouse);

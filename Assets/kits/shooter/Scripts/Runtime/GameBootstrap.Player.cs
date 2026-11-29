@@ -103,19 +103,19 @@ namespace Shooter.Runtime
             mover = null;
             player.name = PlayerName;
             player.tag = PlayerTag;
-            player.transform.SetPositionAndRotation(PlayerSpawn, Quaternion.identity);
+            player.transform.SetPositionAndRotation(SpawnPosition(tuning.Height), Quaternion.identity);
 
             // CharacterController 自体がカプセルのコライダーなので、プリミティブ付属のコライダーは二重になる。
             DestroySafely(player.GetComponent<CapsuleCollider>());
 
             controller = player.AddComponent<CharacterController>();
-            controller.height = PlayerHeight;
-            controller.radius = PlayerRadius;
+            controller.height = tuning.Height;
+            controller.radius = tuning.Radius;
             controller.center = Vector3.zero;
 
             var eye = new GameObject(EyeName).transform;
             eye.SetParent(player.transform, false);
-            eye.localPosition = EyeOffset;
+            eye.localPosition = tuning.EyeOffset;
             eye.localRotation = Quaternion.identity;
 
             var cameraObject = new GameObject(CameraName);

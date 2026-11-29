@@ -274,7 +274,7 @@ namespace Shooter.Tests.EditMode
             CampaignSceneBuilder.CreateLevel(_scene, _spec);
             Physics.SyncTransforms();
 
-            var eyeHeight = GameBootstrap.PlayerSpawn.y + GameBootstrap.EyeOffset.y;
+            var eyeHeight = GameBootstrap.PlayerSpawn.y + GameBootstrap.DefaultEyeOffset.y;
             var pad = Campaign02Mission.TerminalPosition;
             var half = Campaign02Mission.TerminalPadScale / 2f;
             foreach (var reinforcement in Campaign02Mission.Reinforcements)

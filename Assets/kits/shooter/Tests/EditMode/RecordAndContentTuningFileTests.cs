@@ -66,10 +66,14 @@ namespace Shooter.Tests.EditMode
                 Assert.That(spec.Presets[i].FogDensity, Is.EqualTo(defaults[i].FogDensity));
                 Assert.That(spec.Presets[i].RainIntensity, Is.EqualTo(defaults[i].RainIntensity));
                 Assert.That(spec.Presets[i].WindStrength, Is.EqualTo(defaults[i].WindStrength));
-                Assert.That(spec.Presets[i].SunIntensity, Is.EqualTo(defaults[i].SunIntensity));
+                Assert.That(spec.Presets[i].AmbientColor, Is.EqualTo(defaults[i].AmbientColor));
+                Assert.That(spec.Presets[i].FogColor, Is.EqualTo(defaults[i].FogColor));
             }
 
             Assert.That(spec.DefaultPreset.Id, Is.EqualTo(WeatherSpec.DefaultPresetId));
+            Assert.That(spec.RainHeight, Is.EqualTo(WeatherSpec.DefaultRainHeight));
+            Assert.That(spec.RainFallSpeed, Is.EqualTo(WeatherSpec.DefaultRainFallSpeed));
+            Assert.That(spec.RainAreaSize, Is.EqualTo(WeatherSpec.DefaultRainAreaSize));
         }
 
         [Test]
@@ -80,7 +84,8 @@ namespace Shooter.Tests.EditMode
             {
                 WeatherTuningSource.Install();
                 var weather = Track(new TextAsset(
-                    "{\"presets\": [{\"id\": \"fog\", \"timeOfDayHours\": 6.5, \"fogDensity\": 0.08, \"rainIntensity\": 0, \"windStrength\": 0, \"sunIntensity\": 0.6}]}"));
+                    "{\"presets\": [{\"id\": \"fog\", \"timeOfDayHours\": 6.5, \"fogDensity\": 0.08, \"rainIntensity\": 0, \"windStrength\": 0, "
+                    + "\"ambientColor\": [0.3, 0.3, 0.3], \"fogColor\": [0.6, 0.5, 0.4]}]}"));
                 weather.name = "weather";
                 var content = Track(ScriptableObject.CreateInstance<GameContent>());
                 content.name = "Filled";

@@ -400,6 +400,10 @@ namespace Shooter.Core
                 case InputDeviceKind.Gamepad:
                     deviceIndex = 1;
                     break;
+                // 自分の押し方を持たないのは、タッチの操作は画面上のパッドのボタンを押すので、パッドと同じ押し方で効くため。保存の形も変えずに済む。
+                case InputDeviceKind.Touch:
+                    deviceIndex = 1;
+                    break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(device), device, "unknown input device kind");
             }

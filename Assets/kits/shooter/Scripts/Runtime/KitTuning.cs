@@ -59,6 +59,8 @@ namespace Shooter.Runtime
         public const string BreachResourcePath = BreachJson.ResourcePath;
         public const string ServerLobbyResourcePath = ServerLobbyJson.ResourcePath;
         public const string SoundCueSubtitlesResourcePath = SoundCueSubtitleJson.ResourcePath;
+        public const string PartyResourcePath = PartyJson.ResourcePath;
+        public const string LobbySearchResourcePath = LobbySearchJson.ResourcePath;
 
         // ドメインの再読み込みを切っているので、Play の開始時に ResetOnPlay で戻す。
         private static readonly Dictionary<string, object> _loaded = new Dictionary<string, object>(StringComparer.Ordinal);
@@ -131,6 +133,12 @@ namespace Shooter.Runtime
 
         public static SoundCueSubtitleSpec SoundCueSubtitles =>
             Load(c => c.SoundCueSubtitlesTuning, SoundCueSubtitlesResourcePath, SoundCueSubtitleJson.Parse, SoundCueSubtitleSpec.Default);
+
+        public static PartySpec Party =>
+            Load(c => c.PartyTuning, PartyResourcePath, ShooterParty.Parse, ShooterParty.Default);
+
+        public static LobbySearchSpec LobbySearch =>
+            Load(c => c.LobbySearchTuning, LobbySearchResourcePath, LobbySearchJson.Parse, LobbySearchSpec.Default);
 
         public static void Reload()
         {

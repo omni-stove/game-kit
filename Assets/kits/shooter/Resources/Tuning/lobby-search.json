@@ -1,0 +1,6 @@
+{
+  "quickMatchIntervalSeconds": 5,
+  "quickMatchTimeoutSeconds": 30,
+  "joinCodeTimeoutSeconds": 15,
+  "serverBrowserTimeoutSeconds": 15
+}

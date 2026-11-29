@@ -101,6 +101,8 @@ namespace GameKit.Samples.Minimal.Tests
             Assert.That(_controls.DisplayOf(mute, InputDeviceKind.Gamepad), Is.Not.Empty);
             Assert.That(_controls.DisplayOf(_controls.Rebind, InputDeviceKind.Gamepad), Is.Empty, "rebinding is keyboard only");
             Assert.That(MinimalControls.GroupOf(InputDeviceKind.Gamepad), Is.EqualTo(MinimalControls.GamepadGroup));
+            Assert.That(MinimalControls.GroupOf(InputDeviceKind.Touch), Is.EqualTo("Touch"));
+            Assert.That(_controls.DisplayOf(mute, InputDeviceKind.Touch), Is.Empty, "the sample binds nothing to touch");
             Assert.Throws<ArgumentOutOfRangeException>(() => MinimalControls.GroupOf((InputDeviceKind)99));
         }
 

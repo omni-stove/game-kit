@@ -120,6 +120,16 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void TouchTurnsWithTheGamepadSensitivity()
+        {
+            var settings = ControlSettings.Default.With(ControlValue.GamepadSensitivity, 250).With(ControlValue.MouseSensitivity, 50);
+
+            Assert.That(settings.LookSensitivity(InputDeviceKind.Touch), Is.EqualTo(2.5f));
+            Assert.That(settings.LookSensitivity(InputDeviceKind.Gamepad), Is.EqualTo(2.5f));
+            Assert.That(settings.LookSensitivity(InputDeviceKind.KeyboardMouse), Is.EqualTo(0.5f));
+        }
+
+        [Test]
         public void RejectsValuesThatAreNotCommon()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => ControlSettings.Default.With((ControlValue)99, 100));

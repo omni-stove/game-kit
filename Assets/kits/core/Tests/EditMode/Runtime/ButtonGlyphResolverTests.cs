@@ -194,10 +194,53 @@ namespace GameKit.Runtime.Tests
         [TestCase("<Mouse>/leftButton", InputDeviceKind.KeyboardMouse)]
         [TestCase("<Pointer>/press", InputDeviceKind.KeyboardMouse)]
         [TestCase("<Gamepad>/buttonSouth", InputDeviceKind.Gamepad)]
+        [TestCase("<Touchscreen>/primaryTouch/tap", InputDeviceKind.Touch)]
+        [TestCase("<Touchscreen>/position", InputDeviceKind.Touch)]
         public void APathNamesItsDevice(string path, InputDeviceKind expected)
         {
             Assert.That(ButtonGlyphResolver.TryDeviceOf(path, out var device), Is.True);
             Assert.That(device, Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void TouchGetsItsOwnGlyphFromTheActionTable()
+        {
+            var resolver = new ButtonGlyphResolver(new ButtonGlyphSpec(
+                new[]
+                {
+                    new ButtonGlyphEntry("Jump", InputDeviceKind.Touch, "touch.jump"),
+                    new ButtonGlyphEntry("Jump", InputDeviceKind.Gamepad, "pad.south"),
+                },
+                Array.Empty<ButtonGlyphPath>(),
+                ButtonGlyphSpec.DefaultFallbackOrder));
+
+            Assert.That(resolver.Resolve(_jump, InputDeviceKind.Touch), Is.EqualTo(ButtonGlyphResult.Found("touch.jump", InputDeviceKind.Touch, false)));
+            Assert.That(resolver.Resolve(_jump, InputDeviceKind.Gamepad), Is.EqualTo(ButtonGlyphResult.Found("pad.south", InputDeviceKind.Gamepad, false)));
+            Assert.That(resolver.Resolve(_actions, "Player/Jump", InputDeviceKind.Touch).Key, Is.EqualTo("touch.jump"));
+        }
+
+        [Test]
+        public void TouchWithoutItsOwnGlyphFallsBackInTheOrder()
+        {
+            var result = _resolver.Resolve(_jump, InputDeviceKind.Touch);
+
+            Assert.That(result, Is.EqualTo(ButtonGlyphResult.Found("key.space", InputDeviceKind.KeyboardMouse, true)));
+        }
+
+        [Test]
+        public void ATouchscreenBindingFindsItsGlyphByPath()
+        {
+            var tap = _actions.FindActionMap("Player").AddAction("Tap", InputActionType.Button);
+            tap.AddBinding("<Touchscreen>/primaryTouch/tap");
+            tap.AddBinding("<Keyboard>/t");
+            var resolver = new ButtonGlyphResolver(new ButtonGlyphSpec(
+                Array.Empty<ButtonGlyphEntry>(),
+                new[] { new ButtonGlyphPath("<Touchscreen>/primaryTouch/tap", "touch.tap"), new ButtonGlyphPath("<Keyboard>/t", "key.t") },
+                ButtonGlyphSpec.DefaultFallbackOrder));
+
+            Assert.That(resolver.Resolve(tap, InputDeviceKind.Touch), Is.EqualTo(ButtonGlyphResult.Found("touch.tap", InputDeviceKind.Touch, false)));
+            Assert.That(resolver.Resolve(tap, InputDeviceKind.KeyboardMouse), Is.EqualTo(ButtonGlyphResult.Found("key.t", InputDeviceKind.KeyboardMouse, false)),
+                "a touchscreen is a pointer, but its binding must not count as the keyboard and mouse one");
         }
 
         [TestCase("<Joystick>/trigger")]

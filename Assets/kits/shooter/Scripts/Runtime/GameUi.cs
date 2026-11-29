@@ -1,4 +1,5 @@
 using System;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -42,7 +43,7 @@ namespace Shooter.Runtime
             get
             {
                 var pause = Pause;
-                return pause != null && pause.IsAnyOpen;
+                return pause != null && pause.IsOpen;
             }
         }
 

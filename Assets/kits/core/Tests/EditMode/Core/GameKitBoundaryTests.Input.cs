@@ -11,10 +11,20 @@ namespace GameKit.Core.Tests
                 typeof(RebindSlot),
                 typeof(RebindResult),
                 typeof(BindingConflict),
+                typeof(TouchArea),
+                typeof(TouchStickSpec),
+                typeof(TouchButtonSpec),
+                typeof(TouchControlsSpec),
+                typeof(TouchControlsJson),
             },
             new[]
             {
                 typeof(RebindSlot),
+                typeof(TouchArea),
+                typeof(TouchStickSpec),
+                typeof(TouchButtonSpec),
+                typeof(TouchControlsSpec),
+                typeof(TouchControlsJson),
             });
     }
 }

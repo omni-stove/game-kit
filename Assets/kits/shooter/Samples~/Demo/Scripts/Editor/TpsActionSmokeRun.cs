@@ -298,7 +298,7 @@ namespace Shooter.Editor
 
             // 遮蔽物の手前 (-Z 側) の面の真ん中に、+Z (遮蔽物) を向いて立たせる。端から離すのは、左端で肩が左に替わらないようにするため。
             var bounds = wall.bounds;
-            var standOff = GameBootstrap.PlayerRadius + StandOffFromCover;
+            var standOff = GameBootstrap.DefaultPlayerRadius + StandOffFromCover;
             var position = new Vector3(bounds.center.x, GameBootstrap.PlayerSpawn.y, bounds.min.z - standOff);
             Teleport(world.Controller, position);
             FaceForward(world);
