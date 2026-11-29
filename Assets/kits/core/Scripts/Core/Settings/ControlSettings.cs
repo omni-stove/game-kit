@@ -207,6 +207,9 @@ namespace GameKit.Core
                     return Percent(ControlValue.MouseSensitivity);
                 case InputDeviceKind.Gamepad:
                     return Percent(ControlValue.GamepadSensitivity);
+                // 自分の感度を持たないのは、仮想スティックがパッドのスティックと同じ -1〜1 の値を送るので、同じ感度で同じ速さに回るため。
+                case InputDeviceKind.Touch:
+                    return Percent(ControlValue.GamepadSensitivity);
                 default:
                     throw new ArgumentOutOfRangeException(nameof(device), device, "unknown input device kind");
             }

@@ -5,6 +5,7 @@ namespace GameKit.Core
 {
     public sealed class ButtonGlyphSpec
     {
+        // タッチを入れないのは、画面のボタンの絵をキーボードやパッドで遊ぶ人に出しても、押せる物が手元に無いため。
         public static readonly IReadOnlyList<InputDeviceKind> DefaultFallbackOrder = new[] { InputDeviceKind.KeyboardMouse, InputDeviceKind.Gamepad };
 
         private readonly Dictionary<InputDeviceKind, Dictionary<string, string>> _keys = new Dictionary<InputDeviceKind, Dictionary<string, string>>();

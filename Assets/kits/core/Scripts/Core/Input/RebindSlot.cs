@@ -11,9 +11,10 @@ namespace GameKit.Core
                 throw new ArgumentException("action name must not be empty", nameof(actionName));
             }
 
+            // タッチを断るのは、タッチの操作は押す場所を Spec で決め、キーやボタンを替え直すものではないため。
             if (device != InputDeviceKind.KeyboardMouse && device != InputDeviceKind.Gamepad)
             {
-                throw new ArgumentOutOfRangeException(nameof(device), device, "unknown input device kind");
+                throw new ArgumentOutOfRangeException(nameof(device), device, "only keyboard/mouse and gamepad bindings can be rebound");
             }
 
             ActionName = actionName;

@@ -26,6 +26,14 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void TouchHasNoSlotToRebind()
+        {
+            var thrown = Assert.Throws<System.ArgumentOutOfRangeException>(() => new RebindSlot("Jump", InputDeviceKind.Touch));
+
+            Assert.That(thrown.ParamName, Is.EqualTo("device"));
+        }
+
+        [Test]
         public void EmptyPartIsNoPart()
         {
             Assert.That(new RebindSlot("Jump", InputDeviceKind.Gamepad, "").Part, Is.Null);

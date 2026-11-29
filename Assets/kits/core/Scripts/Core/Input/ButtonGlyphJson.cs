@@ -18,6 +18,7 @@ namespace GameKit.Core
 
         public const string KeyboardMouseName = "keyboardMouse";
         public const string GamepadName = "gamepad";
+        public const string TouchName = "touch";
 
         private const string _kind = "button glyphs JSON";
 
@@ -50,6 +51,8 @@ namespace GameKit.Core
                     return KeyboardMouseName;
                 case InputDeviceKind.Gamepad:
                     return GamepadName;
+                case InputDeviceKind.Touch:
+                    return TouchName;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(device), device, "not an input device kind");
             }
@@ -65,6 +68,9 @@ namespace GameKit.Core
                     return true;
                 case GamepadName:
                     device = InputDeviceKind.Gamepad;
+                    return true;
+                case TouchName:
+                    device = InputDeviceKind.Touch;
                     return true;
                 default:
                     device = default;
@@ -104,7 +110,7 @@ namespace GameKit.Core
                 return device;
             }
 
-            throw new ArgumentException($"'{name}' is not a device; use '{KeyboardMouseName}' or '{GamepadName}'", item);
+            throw new ArgumentException($"'{name}' is not a device; use '{KeyboardMouseName}', '{GamepadName}' or '{TouchName}'", item);
         }
     }
 }
