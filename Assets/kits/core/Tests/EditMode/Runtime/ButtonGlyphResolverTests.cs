@@ -110,6 +110,14 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void ARebindToTheSamePathUsesTheActionTable()
+        {
+            _jump.ApplyBindingOverride(0, "<keyboard>/Space");
+
+            Assert.That(_resolver.Resolve(_jump, InputDeviceKind.KeyboardMouse), Is.EqualTo(ButtonGlyphResult.Found("key.space", InputDeviceKind.KeyboardMouse, false)));
+        }
+
+        [Test]
         public void OverridesSavedByTheStoreAreUsed()
         {
             var store = new InputBindingOverridesStore(StoreKey);

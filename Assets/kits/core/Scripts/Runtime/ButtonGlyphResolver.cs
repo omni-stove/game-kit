@@ -66,7 +66,8 @@ namespace GameKit.Runtime
             }
 
             var found = FindBinding(action, device, out var binding);
-            if (found && binding.overridePath != null)
+            // 替え直しで元と同じキーを押すと元と同じパスが上書きに入るが、押すボタンは変わらないので上書きが無いものとして扱う。
+            if (found && binding.overridePath != null && !string.Equals(binding.overridePath, binding.path, StringComparison.OrdinalIgnoreCase))
             {
                 // 替えた先の絵が表に無いとき、替える前の絵を出すと押すボタンを取り違えるので、見つからないことにする。
                 return Spec.TryGetPathKey(binding.effectivePath, out var overridden)
