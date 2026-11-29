@@ -26,6 +26,7 @@ namespace TopDown.Core
         public const float DefaultAttackWindupSeconds = 0.12f;
         public const float DefaultAttackCooldownSeconds = 0.4f;
         public const float DefaultTimeLimitSeconds = 600f;
+        public const int DefaultScorePerRoom = 1;
 
         public static readonly Vector3 DefaultCameraOffset = new Vector3(0f, 14f, -7f);
 
@@ -52,7 +53,8 @@ namespace TopDown.Core
             bool dodgeInvulnerable = DefaultDodgeInvulnerable,
             TopDownAttackSpec attack = null,
             float timeLimitSeconds = DefaultTimeLimitSeconds,
-            Vector3? cameraOffset = null)
+            Vector3? cameraOffset = null,
+            int scorePerRoom = DefaultScorePerRoom)
         {
             PlayerRadius = SpecGuard.PositiveFinite(playerRadius, nameof(playerRadius));
             PlayerHeight = SpecGuard.PositiveFinite(playerHeight, nameof(playerHeight));
@@ -89,6 +91,8 @@ namespace TopDown.Core
             {
                 throw new ArgumentOutOfRangeException(nameof(cameraOffset), CameraOffset, "cameraOffset must be above the player (y > 0) to look down");
             }
+
+            ScorePerRoom = SpecGuard.AtLeast(scorePerRoom, 1, nameof(scorePerRoom));
         }
 
         public float PlayerRadius { get; }
@@ -125,6 +129,9 @@ namespace TopDown.Core
         public float TimeLimitSeconds { get; }
 
         public Vector3 CameraOffset { get; }
+
+        // 部屋を 1 つ片付けたときに入る点。部屋の数に掛けた点で勝つ。
+        public int ScorePerRoom { get; }
 
         public float DodgeSpeed => DodgeDistance / DodgeSeconds;
     }

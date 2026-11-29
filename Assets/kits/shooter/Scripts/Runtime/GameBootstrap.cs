@@ -807,6 +807,7 @@ namespace Shooter.Runtime
         private static HudModel CreateHudModel(Damageable player, WeaponController weapon, PlayerVehicleRider rider, out HudWeaponBinding weaponBinding)
         {
             var model = new HudModel();
+            DamageFeedbackCatalog.ApplyLowHealthRatio(model.MatchHud, DamageFeedbackCatalog.Load());
             if (player != null)
             {
                 player.HealthReset += model.BindHealth;

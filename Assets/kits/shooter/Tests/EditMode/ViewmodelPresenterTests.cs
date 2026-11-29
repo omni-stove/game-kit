@@ -542,6 +542,33 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheMeleeSoundUsesTheCharacterAudioDistances()
+        {
+            var audio = _body.AddComponent<CharacterAudio>();
+            audio.MinDistance = 3f;
+            audio.MaxDistance = 12f;
+            var catalog = ScriptableObject.CreateInstance<PresentationCatalog>();
+            var clip = AudioClip.Create("Swing", 441, 1, 44100, false);
+            try
+            {
+                catalog.MeleeSwingSound = clip;
+                var melee = _body.AddComponent<ViewmodelMeleePresenter>();
+                melee.Catalog = catalog;
+
+                melee.OnSwingStarted(_body, MeleeSpec.Default);
+
+                Assert.That(melee.Source, Is.Not.Null);
+                Assert.That(melee.Source.minDistance, Is.EqualTo(3f));
+                Assert.That(melee.Source.maxDistance, Is.EqualTo(12f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(catalog);
+                Object.DestroyImmediate(clip);
+            }
+        }
+
+        [Test]
         public void AMeleeSwingFollowsItsPathSoAVerticalStepComesDown()
         {
             _presenter.Refresh();

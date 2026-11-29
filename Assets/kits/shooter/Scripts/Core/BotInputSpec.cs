@@ -44,6 +44,8 @@ namespace Shooter.Core
 
         public bool CrouchWhenHolding { get; }
 
+        public float MaxPitchDegrees { get; }
+
         public BotInputSpec(
             float maxTurnDegreesPerSecond,
             float aimErrorPerMeter,
@@ -52,8 +54,14 @@ namespace Shooter.Core
             float arrivalDistance,
             float sprintDistance,
             float sprintMaxAngleDegrees,
-            bool crouchWhenHolding)
+            bool crouchWhenHolding,
+            float maxPitchDegrees = LookAngles.DefaultMaxPitch)
         {
+            if (!(maxPitchDegrees > 0f && maxPitchDegrees <= 90f))
+            {
+                throw new ArgumentOutOfRangeException(nameof(maxPitchDegrees), maxPitchDegrees, "maxPitchDegrees must be in (0, 90]");
+            }
+
             if (!(maxTurnDegreesPerSecond > 0f) || float.IsInfinity(maxTurnDegreesPerSecond))
             {
                 throw new ArgumentOutOfRangeException(
@@ -101,6 +109,7 @@ namespace Shooter.Core
             SprintDistance = sprintDistance;
             SprintMaxAngleDegrees = sprintMaxAngleDegrees;
             CrouchWhenHolding = crouchWhenHolding;
+            MaxPitchDegrees = maxPitchDegrees;
         }
     }
 }

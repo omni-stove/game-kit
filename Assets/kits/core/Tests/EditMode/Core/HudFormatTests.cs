@@ -27,14 +27,25 @@ namespace GameKit.Core.Tests
         [TestCase(150, 100, false)]
         public void LowHealthIsAQuarterOrLessWhileAlive(int current, int max, bool expected)
         {
-            Assert.That(HudFormat.IsLowHealth(current, max), Is.EqualTo(expected));
+            Assert.That(HudFormat.IsLowHealth(current, max, HudFormat.DefaultLowHealthRatio), Is.EqualTo(expected));
+        }
+
+        [TestCase(40, 100, true)]
+        [TestCase(41, 100, false)]
+        [TestCase(0, 100, false)]
+        public void LowHealthFollowsTheGivenRatio(int current, int max, bool expected)
+        {
+            Assert.That(HudFormat.IsLowHealth(current, max, 0.4f), Is.EqualTo(expected));
         }
 
         [Test]
         public void LowHealthRejectsInvalidValues()
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => HudFormat.IsLowHealth(-1, 100));
-            Assert.Throws<ArgumentOutOfRangeException>(() => HudFormat.IsLowHealth(0, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(() => HudFormat.IsLowHealth(-1, 100, HudFormat.DefaultLowHealthRatio));
+            Assert.Throws<ArgumentOutOfRangeException>(() => HudFormat.IsLowHealth(0, 0, HudFormat.DefaultLowHealthRatio));
+            Assert.Throws<ArgumentOutOfRangeException>(() => HudFormat.IsLowHealth(10, 100, 0f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => HudFormat.IsLowHealth(10, 100, 1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => HudFormat.IsLowHealth(10, 100, float.NaN));
         }
 
         [Test]

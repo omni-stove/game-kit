@@ -133,7 +133,25 @@ namespace Shooter.Tests.EditMode
             Assert.That(results.Count(), Is.EqualTo(1));
             Assert.That(results[0].Destroyed, Is.EqualTo(new[] { 0 }));
             Assert.That(results[0].Collapsed, Is.Empty, "the upper left piece still rests on the lower right one");
-            Assert.That(_pool.Count, Is.EqualTo(DestructibleStructure.FragmentsPerDestroyedPiece));
+            Assert.That(_pool.Count, Is.EqualTo(DestructibleStructure.DefaultFragmentsPerDestroyedPiece));
+        }
+
+        [Test]
+        public void TheFragmentCountAndSpeedComeFromTheStructure()
+        {
+            var structure = CreateGrid("Grid");
+            structure.FragmentsPerDestroyedPiece = 2;
+            structure.FragmentSpeed = 7f;
+            var piece = structure.Pieces[0];
+
+            structure.ApplyStructureHit(piece.Collider, piece.transform.position + Vector3.back, 100);
+
+            var fragments = _pool.GetComponentsInChildren<Rigidbody>();
+            Assert.That(fragments, Has.Length.EqualTo(2));
+            foreach (var fragment in fragments)
+            {
+                Assert.That(fragment.linearVelocity.magnitude, Is.EqualTo(7f).Within(1e-3f));
+            }
         }
 
         [Test]
@@ -145,7 +163,7 @@ namespace Shooter.Tests.EditMode
             structure.ApplyStructureHit(piece.Collider, piece.transform.position, 100);
 
             var fragments = _pool.GetComponentsInChildren<Rigidbody>();
-            Assert.That(fragments, Has.Length.EqualTo(DestructibleStructure.FragmentsPerDestroyedPiece));
+            Assert.That(fragments, Has.Length.EqualTo(DestructibleStructure.DefaultFragmentsPerDestroyedPiece));
             foreach (var fragment in fragments)
             {
                 Assert.That(fragment.gameObject.layer, Is.EqualTo(DebrisPool.DebrisLayer));
@@ -172,7 +190,7 @@ namespace Shooter.Tests.EditMode
                 Assert.That(structure.Pieces[i].Collider.enabled, Is.False, $"piece {i}");
             }
 
-            Assert.That(_pool.Count, Is.EqualTo(2 * DestructibleStructure.FragmentsPerDestroyedPiece + 2));
+            Assert.That(_pool.Count, Is.EqualTo(2 * DestructibleStructure.DefaultFragmentsPerDestroyedPiece + 2));
             var whole = 0;
             foreach (Transform debris in _pool.transform)
             {
@@ -267,7 +285,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(structure.Pieces[3].Collider.enabled, Is.True);
             Assert.That(structure.Pieces[2].GetComponent<NavMeshObstacle>().enabled, Is.False);
             Assert.That(results, Is.Empty, "PiecesDestroyed is only raised on the authority");
-            Assert.That(_pool.Count, Is.EqualTo(2 * DestructibleStructure.FragmentsPerDestroyedPiece));
+            Assert.That(_pool.Count, Is.EqualTo(2 * DestructibleStructure.DefaultFragmentsPerDestroyedPiece));
 
             structure.ApplyDestroyedBitset(new[] { 0b0001UL });
 
@@ -276,7 +294,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(structure.Pieces[2].Collider.enabled, Is.True);
             Assert.That(structure.Pieces[2].GetComponent<Renderer>().enabled, Is.True);
             Assert.That(structure.Pieces[2].GetComponent<NavMeshObstacle>().enabled, Is.True);
-            Assert.That(_pool.Count, Is.EqualTo(2 * DestructibleStructure.FragmentsPerDestroyedPiece), "no new debris");
+            Assert.That(_pool.Count, Is.EqualTo(2 * DestructibleStructure.DefaultFragmentsPerDestroyedPiece), "no new debris");
         }
 
         [Test]

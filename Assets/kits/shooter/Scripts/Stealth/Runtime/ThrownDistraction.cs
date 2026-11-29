@@ -14,10 +14,6 @@ namespace Shooter.Runtime
         public const string ObjectName = "Distraction";
         public const string VisualName = "Visual";
 
-        // 空き缶や小石ほどの大きさ。跳ね方はグレネードと同じ材質を使う。
-        public const float BodyRadius = 0.06f;
-        public const float Mass = 0.2f;
-
         private GameObject _thrower;
         private DistractionSpec _spec;
         private AudioClip _landingSound;
@@ -57,15 +53,16 @@ namespace Shooter.Runtime
                 {
                     // 根を拡大するとプレハブの大きさまで変わるので、根は等倍のまま球の半径で合わせる。
                     collider = go.AddComponent<SphereCollider>();
-                    collider.radius = BodyRadius;
+                    collider.radius = spec.BodyRadius;
                     VisualPrefab.Instantiate(visualPrefab, go.transform, VisualName, stripColliders: true);
                 }
                 else
                 {
-                    go.transform.localScale = Vector3.one * (BodyRadius * 2f);
+                    go.transform.localScale = Vector3.one * (spec.BodyRadius * 2f);
                     collider = go.GetComponent<SphereCollider>();
                 }
 
+                // 跳ね方はグレネードと同じ材質を使う。
                 collider.sharedMaterial = ThrownGrenade.SharedPhysicsMaterial();
                 if (thrower != null)
                 {
@@ -76,7 +73,7 @@ namespace Shooter.Runtime
                 }
 
                 var body = go.AddComponent<Rigidbody>();
-                body.mass = Mass;
+                body.mass = spec.Mass;
                 body.interpolation = RigidbodyInterpolation.Interpolate;
 
                 // 投げた直後は速く小さいので、薄い壁をすり抜けないよう連続判定にする。

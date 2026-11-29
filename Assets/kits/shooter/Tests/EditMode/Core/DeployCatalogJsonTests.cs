@@ -27,7 +27,7 @@ namespace Shooter.Core.Tests
 
         private static readonly string[] _expectedDroneItemNames =
         {
-            "speed", "controlRange", "batterySeconds", "spotRadius", "spotIntervalSeconds", "revealSeconds",
+            "speed", "controlRange", "batterySeconds", "spotRadius", "spotIntervalSeconds", "revealSeconds", "maxPitchDegrees",
         };
 
         private static readonly string[] _expectedMineItemNames =
@@ -387,10 +387,11 @@ namespace Shooter.Core.Tests
             var catalog = DeployCatalogJson.Parse(
                 "{\"types\": [{\"id\": \"deploy-drone\", \"role\": \"Drone\", \"maxHealth\": 25,"
                 + " \"drone\": {\"speed\": 8, \"controlRange\": 30, \"batterySeconds\": 20, \"spotRadius\": 10, \"spotIntervalSeconds\": 0.5,"
-                + " \"revealSeconds\": 2}}]}",
+                + " \"revealSeconds\": 2, \"maxPitchDegrees\": 60}}]}",
                 _source);
 
             var drone = catalog.All[0];
+            Assert.That(drone.Drone.MaxPitchDegrees, Is.EqualTo(60f));
             Assert.That(drone.Role, Is.EqualTo(DeployRole.Drone));
             Assert.That(drone.Deploy.MaxHealth, Is.EqualTo(25));
             Assert.That(drone.Deploy.Width, Is.EqualTo(0.5f), "the shape is left out and keeps the drone's default");

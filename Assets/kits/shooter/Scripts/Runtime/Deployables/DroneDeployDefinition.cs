@@ -45,6 +45,9 @@ namespace Shooter.Runtime
         [SerializeField, Min(0.01f), Tooltip("見つけた敵をミニマップと印に出す秒数。見つけ続けている間は見回しのたびに延びる")]
         private float _revealSeconds = DroneSpec.DefaultRevealSeconds;
 
+        [SerializeField, Range(1f, 90f), Tooltip("操縦中にカメラを上下へ向けられる限界 (度)")]
+        private float _maxPitchDegrees = DroneSpec.DefaultMaxPitchDegrees;
+
         // 基底の既定は盾の形と数なので、作った時点でドローンの既定に置き換える (アセットに保存された値があればそちらが勝つ)。
         public DroneDeployDefinition()
         {
@@ -103,6 +106,12 @@ namespace Shooter.Runtime
             set => _revealSeconds = value;
         }
 
+        public float MaxPitchDegrees
+        {
+            get => _maxPitchDegrees;
+            set => _maxPitchDegrees = value;
+        }
+
         public override bool Detonates => true;
 
         public override float DetonateTapSeconds => _recallTapSeconds;
@@ -116,7 +125,8 @@ namespace Shooter.Runtime
 
             try
             {
-                return new DroneSpec(_speed, _controlRange, _batterySeconds, _spotRadius, _spotIntervalSeconds, _revealSeconds);
+                return new DroneSpec(
+                    _speed, _controlRange, _batterySeconds, _spotRadius, _spotIntervalSeconds, _revealSeconds, _maxPitchDegrees);
             }
             catch (ArgumentException e)
             {

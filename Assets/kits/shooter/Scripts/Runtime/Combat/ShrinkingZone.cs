@@ -105,6 +105,9 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("境界の筒に使う材質。空なら既定の材質を半透明にして使う")]
         private Material _boundaryMaterial;
 
+        [SerializeField, Tooltip("ネット対戦で次の円の筒に使う材質。空なら上の境界の材質、それも空なら既定の材質を白く半透明にして使う")]
+        private Material _nextBoundaryMaterial;
+
         [SerializeField, Tooltip("境界の見た目。原点を中心にした半径 1m・高さ 1m の筒の形にする (円の半径と筒の高さまで拡大する)。当たり判定は外し、材質と色はプレハブのまま。空なら仮の筒を作る")]
         private GameObject _boundaryPrefab;
 
@@ -155,6 +158,12 @@ namespace Shooter.Runtime
         {
             get => _boundaryMaterial;
             set => _boundaryMaterial = value;
+        }
+
+        public Material NextBoundaryMaterial
+        {
+            get => _nextBoundaryMaterial;
+            set => _nextBoundaryMaterial = value;
         }
 
         public GameObject BoundaryPrefab

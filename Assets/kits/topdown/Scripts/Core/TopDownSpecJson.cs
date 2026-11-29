@@ -26,6 +26,7 @@ namespace TopDown.Core
         public const string AttackItem = "attack";
         public const string TimeLimitSecondsItem = "timeLimitSeconds";
         public const string CameraOffsetItem = "cameraOffset";
+        public const string ScorePerRoomItem = "scorePerRoom";
 
         private const string _kind = "top-down tuning JSON";
 
@@ -49,6 +50,7 @@ namespace TopDown.Core
             AttackItem,
             TimeLimitSecondsItem,
             CameraOffsetItem,
+            ScorePerRoomItem,
         };
 
         public static TopDownSpec Parse(string text, string sourceName)
@@ -74,7 +76,8 @@ namespace TopDown.Core
                     fields.ReadBool(DodgeInvulnerableItem, TopDownSpec.DefaultDodgeInvulnerable),
                     attack,
                     fields.ReadFloat(TimeLimitSecondsItem, TopDownSpec.DefaultTimeLimitSeconds),
-                    OptionalVector(fields, CameraOffsetItem)));
+                    OptionalVector(fields, CameraOffsetItem),
+                    fields.ReadInt(ScorePerRoomItem, TopDownSpec.DefaultScorePerRoom)));
             });
         }
 

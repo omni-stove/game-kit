@@ -36,6 +36,17 @@ namespace Shooter.Core.Tests
             Assert.That(e.ParamName, Is.EqualTo(param));
         }
 
+        [TestCase(0f)]
+        [TestCase(91f)]
+        [TestCase(float.NaN)]
+        public void APitchLimitOutsideARightAngleIsRejected(float maxPitchDegrees)
+        {
+            var e = Assert.Throws<ArgumentOutOfRangeException>(() => new DroneSpec(1f, 1f, 1f, 1f, 1f, 1f, maxPitchDegrees));
+
+            Assert.That(e.ParamName, Is.EqualTo("maxPitchDegrees"));
+            Assert.That(DroneSpec.Default.MaxPitchDegrees, Is.EqualTo(DroneSpec.DefaultMaxPitchDegrees));
+        }
+
         [Test]
         public void TheFirstTickSweepsAndThenEachInterval()
         {

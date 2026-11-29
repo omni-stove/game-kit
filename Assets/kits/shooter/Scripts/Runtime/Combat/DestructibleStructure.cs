@@ -13,12 +13,18 @@ namespace Shooter.Runtime
 
         public const float AdjacencyMargin = 0.05f;
 
-        public const int FragmentsPerDestroyedPiece = 4;
+        public const int DefaultFragmentsPerDestroyedPiece = 4;
 
         public const float MaxFragmentSize = 0.3f;
         public const float MinFragmentSize = 0.05f;
 
-        public const float FragmentSpeed = 3f;
+        public const float DefaultFragmentSpeed = 3f;
+
+        [SerializeField, Min(0), Tooltip("壊れた部品 1 つから出す破片の数。崩れ落ちた部品は形のまま 1 つで落とす")]
+        private int _fragmentsPerDestroyedPiece = DefaultFragmentsPerDestroyedPiece;
+
+        [SerializeField, Min(0f), Tooltip("破片を飛ばす速さ (m/s)。当たった所から離れる向きへ少し上向きに飛ぶ")]
+        private float _fragmentSpeed = DefaultFragmentSpeed;
 
         [SerializeField, Tooltip("弾で壊れるか。false の間は当たっても何もしない")]
         private bool _destructionEnabled;
@@ -73,6 +79,18 @@ namespace Shooter.Runtime
         {
             get => _debrisPool;
             set => _debrisPool = value;
+        }
+
+        public int FragmentsPerDestroyedPiece
+        {
+            get => _fragmentsPerDestroyedPiece;
+            set => _fragmentsPerDestroyedPiece = Mathf.Max(0, value);
+        }
+
+        public float FragmentSpeed
+        {
+            get => _fragmentSpeed;
+            set => _fragmentSpeed = Mathf.Max(0f, value);
         }
 
         // ApplyDestroyedBitset で出す破片に DebrisCrusher を付けないのは、ダメージを権威側だけが計算するため。
@@ -445,7 +463,7 @@ namespace Shooter.Runtime
             var shortest = Mathf.Min(size.x, Mathf.Min(size.y, size.z));
             var edge = Mathf.Clamp(shortest * 0.5f, MinFragmentSize, MaxFragmentSize);
             var fragmentSize = new Vector3(edge, edge, edge);
-            for (var i = 0; i < FragmentsPerDestroyedPiece; i++)
+            for (var i = 0; i < _fragmentsPerDestroyedPiece; i++)
             {
                 var offset = Vector3.Scale(size * 0.5f, new Vector3(
                     UnityEngine.Random.Range(-1f, 1f),
@@ -454,7 +472,7 @@ namespace Shooter.Runtime
                 var position = center + rotation * offset;
                 var away = hitPoint.HasValue ? position - hitPoint.Value : offset;
                 var direction = away.sqrMagnitude > 1e-6f ? away.normalized : Vector3.up;
-                var velocity = (direction + Vector3.up * 0.5f).normalized * FragmentSpeed;
+                var velocity = (direction + Vector3.up * 0.5f).normalized * _fragmentSpeed;
                 pool.Spawn(position, UnityEngine.Random.rotation, fragmentSize, material, velocity, crushDamage, attribution, name);
             }
         }

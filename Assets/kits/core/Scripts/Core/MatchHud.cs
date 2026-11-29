@@ -16,7 +16,29 @@ namespace GameKit.Core
 
         public int? MaxHealth { get; private set; }
 
-        public bool IsHealthLow => CurrentHealth.HasValue && HudFormat.IsLowHealth(CurrentHealth.Value, MaxHealth.Value);
+        private float _lowHealthRatio = HudFormat.DefaultLowHealthRatio;
+
+        // 被弾の演出と HUD の警告が同じ体力で出るよう、ここに既定を固定せず、ジャンルが演出の設定から渡す。
+        public float LowHealthRatio
+        {
+            get => _lowHealthRatio;
+            set
+            {
+                HudFormat.RequireLowHealthRatio(value, nameof(value));
+                if (value.Equals(_lowHealthRatio))
+                {
+                    return;
+                }
+
+                _lowHealthRatio = value;
+                if (CurrentHealth.HasValue)
+                {
+                    Changed?.Invoke(MatchHudField.Health);
+                }
+            }
+        }
+
+        public bool IsHealthLow => CurrentHealth.HasValue && HudFormat.IsLowHealth(CurrentHealth.Value, MaxHealth.Value, _lowHealthRatio);
 
         public float? HealthFraction => CurrentHealth.HasValue ? Math.Min(1f, (float)CurrentHealth.Value / MaxHealth.Value) : (float?)null;
 

@@ -168,6 +168,7 @@ namespace Shooter.Core.Tests
             Assert.That(spec.Input.SprintDistance, Is.EqualTo(expected.Input.SprintDistance));
             Assert.That(spec.Input.SprintMaxAngleDegrees, Is.EqualTo(expected.Input.SprintMaxAngleDegrees));
             Assert.That(spec.Input.CrouchWhenHolding, Is.EqualTo(expected.Input.CrouchWhenHolding));
+            Assert.That(spec.Input.MaxPitchDegrees, Is.EqualTo(expected.Input.MaxPitchDegrees));
             Assert.That(spec.NavSampleRadius, Is.EqualTo(expected.NavSampleRadius));
             Assert.That(spec.RepathSeconds, Is.EqualTo(expected.RepathSeconds));
             Assert.That(spec.RepathDistance, Is.EqualTo(expected.RepathDistance));
@@ -195,6 +196,8 @@ namespace Shooter.Core.Tests
         [TestCase("{\"archetype\": \"Tank\"}", "archetype")]
         [TestCase("{\"archetype\": \"1\"}", "archetype")]
         [TestCase("{\"archetype\": 1}", "archetype")]
+        [TestCase("{\"maxPitchDegrees\": 91}", "maxPitchDegrees")]
+        [TestCase("{\"maxPitchDegrees\": 0}", "maxPitchDegrees")]
         public void ABadBrainItemIsNamed(string json, string item)
         {
             var e = Assert.Throws<TuningJsonException>(() => TuningJson.ParseBots(json, "bots.json"));

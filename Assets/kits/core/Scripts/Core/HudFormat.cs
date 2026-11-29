@@ -24,10 +24,12 @@ namespace GameKit.Core
             return (int)Math.Ceiling(remainingSeconds);
         }
 
-        public const float LowHealthRatio = 0.25f;
+        public const float DefaultLowHealthRatio = 0.25f;
 
-        public static bool IsLowHealth(int current, int max)
+        public static bool IsLowHealth(int current, int max, float lowHealthRatio)
         {
+            RequireLowHealthRatio(lowHealthRatio, nameof(lowHealthRatio));
+
             if (current < 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(current), current, "current must not be negative");
@@ -38,7 +40,15 @@ namespace GameKit.Core
                 throw new ArgumentOutOfRangeException(nameof(max), max, "max must be at least 1");
             }
 
-            return current > 0 && current <= max * LowHealthRatio;
+            return current > 0 && current <= max * lowHealthRatio;
+        }
+
+        public static void RequireLowHealthRatio(float lowHealthRatio, string paramName)
+        {
+            if (!(lowHealthRatio > 0f && lowHealthRatio < 1f))
+            {
+                throw new ArgumentOutOfRangeException(paramName, lowHealthRatio, "the low health ratio must be in (0, 1)");
+            }
         }
 
         public static Team Opponent(Team team)

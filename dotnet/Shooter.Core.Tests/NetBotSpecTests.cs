@@ -32,7 +32,7 @@ namespace Shooter.Core.Tests
             var spec = TuningJson.ParseBots(
                 "{\"sightRange\": 30, \"attackRange\": 20, \"loseSightSeconds\": 1, \"searchSeconds\": 4, \"reactionSeconds\": 0.3,"
                 + " \"maxTurnDegreesPerSecond\": 180, \"aimErrorPerMeter\": 0.05, \"aimErrorRefreshSeconds\": 0.25, \"fireToleranceDegrees\": 5,"
-                + " \"arrivalDistance\": 0.75, \"sprintDistance\": 10, \"sprintMaxAngleDegrees\": 20, \"crouchWhenHolding\": true,"
+                + " \"arrivalDistance\": 0.75, \"sprintDistance\": 10, \"sprintMaxAngleDegrees\": 20, \"crouchWhenHolding\": true, \"maxPitchDegrees\": 60,"
                 + " \"navSampleRadius\": 3, \"repathSeconds\": 1, \"repathDistance\": 2, \"stuckSeconds\": 3, \"stuckProgress\": 0.25}",
                 "bots.json");
 
@@ -49,6 +49,7 @@ namespace Shooter.Core.Tests
             Assert.That(spec.Input.SprintDistance, Is.EqualTo(10f));
             Assert.That(spec.Input.SprintMaxAngleDegrees, Is.EqualTo(20f));
             Assert.That(spec.Input.CrouchWhenHolding, Is.True);
+            Assert.That(spec.Input.MaxPitchDegrees, Is.EqualTo(60f));
             Assert.That(spec.NavSampleRadius, Is.EqualTo(3f));
             Assert.That(spec.RepathSeconds, Is.EqualTo(1f));
             Assert.That(spec.RepathDistance, Is.EqualTo(2f));

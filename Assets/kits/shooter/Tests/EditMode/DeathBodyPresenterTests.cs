@@ -252,8 +252,33 @@ namespace Shooter.Tests.EditMode
             var body = _presenter.Shell.GetComponent<Rigidbody>();
             var horizontal = Vector3.ProjectOnPlane(body.linearVelocity, Vector3.up);
             Assert.That(horizontal.normalized.x, Is.EqualTo(1f).Within(1e-3f), "falls away from the shooter");
-            Assert.That(horizontal.magnitude, Is.EqualTo(DeathBodyPresenter.PushSpeed).Within(1e-3f));
+            Assert.That(horizontal.magnitude, Is.EqualTo(DeathBodyPresenter.DefaultPushSpeed).Within(1e-3f));
             Assert.That(body.angularVelocity.normalized.z, Is.EqualTo(-1f).Within(1e-3f), "the head tips toward +x");
+        }
+
+        [Test]
+        public void TheShellUsesTheConfiguredPushToppleAndMass()
+        {
+            _presenter.PushSpeed = 3f;
+            _presenter.ToppleSpeed = 4f;
+            _presenter.ShellMass = 90f;
+            _presenter.Bind(_dummy.Damageable, DeathBody.Collapse);
+            LogAssert.Expect(LogType.Log, new Regex(@"^\[DeathBody\] collapse "));
+
+            _dummy.Damageable.TakeDamage(_dummy.Damageable.Health.Current, Home + new Vector3(-5f, 1.5f, 0f));
+
+            var body = _presenter.Shell.GetComponent<Rigidbody>();
+            Assert.That(Vector3.ProjectOnPlane(body.linearVelocity, Vector3.up).magnitude, Is.EqualTo(3f).Within(1e-3f));
+            Assert.That(body.angularVelocity.magnitude, Is.EqualTo(4f).Within(1e-3f));
+            Assert.That(body.mass, Is.EqualTo(90f));
+        }
+
+        [Test]
+        public void ThePushToppleAndMassRejectBadValues()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => _presenter.PushSpeed = -1f);
+            Assert.Throws<ArgumentOutOfRangeException>(() => _presenter.ToppleSpeed = float.NaN);
+            Assert.Throws<ArgumentOutOfRangeException>(() => _presenter.ShellMass = 0f);
         }
 
         [Test]

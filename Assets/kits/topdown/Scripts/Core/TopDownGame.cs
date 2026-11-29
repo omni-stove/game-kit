@@ -8,11 +8,9 @@ using GameKit.World;
 namespace TopDown.Core
 {
     // 進行を Unity に依存させないのは、EditMode のテストと dotnet のテストで同じ規則を機器も物理も無しに進めるため。
-    // 部屋を順に片付けると 1 点ずつ入り、部屋の数に届くと ModeSession が勝ちを決める。
+    // 部屋を順に片付けると TopDownSpec.ScorePerRoom 点ずつ入り、部屋の数の分に届くと ModeSession が勝ちを決める。
     public sealed class TopDownGame
     {
-        public const int ScorePerRoom = 1;
-
         // CapsuleMover は床の少し上から下へ動かしたときに床を見つけるので、生まれる位置を床からわずかに浮かせる。
         public const float SpawnLift = 0.05f;
 
@@ -62,7 +60,7 @@ namespace TopDown.Core
                 content.Spec.TimeLimitSeconds,
                 Array.Empty<IScoreRule>(),
                 null,
-                new IWinCondition[] { new ScoreLimitWin(layout.Rooms.Count * (double)ScorePerRoom) });
+                new IWinCondition[] { new ScoreLimitWin(layout.Rooms.Count * (double)content.Spec.ScorePerRoom) });
             _session.Join(TopDownPlayer.ActorId);
             _session.Ended += OnSessionEnded;
         }
@@ -104,7 +102,9 @@ namespace TopDown.Core
         // プレイヤーが今いる部屋。部屋の外 (壁の中など) なら直前の部屋のまま。
         public int CurrentRoom { get; private set; }
 
-        public int ClearedRooms => (int)Math.Round(_session.GetScore(PlayerSide) / ScorePerRoom);
+        public double Score => _session.GetScore(PlayerSide);
+
+        public int ClearedRooms => (int)Math.Round(_session.GetScore(PlayerSide) / Content.Spec.ScorePerRoom);
 
         public float RemainingSeconds => _session.RemainingSeconds;
 
@@ -507,7 +507,7 @@ namespace TopDown.Core
             RoomCleared?.Invoke(room);
 
             // 最後の部屋ならこの中で勝ちが決まり Ended が呼ばれるので、部屋と扉の知らせを先に出しておく。
-            _session.AddScore(PlayerSide, ScorePerRoom);
+            _session.AddScore(PlayerSide, Content.Spec.ScorePerRoom);
         }
 
         // 敵どうしと敵とプレイヤーは世界の当たりを持たないので、重なった分だけ敵を押し出す。押し出しも CapsuleMover で動かし、壁へめり込ませない。

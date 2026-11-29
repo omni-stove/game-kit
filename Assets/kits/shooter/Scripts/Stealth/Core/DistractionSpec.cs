@@ -16,6 +16,10 @@ namespace Shooter.Core
 
         public const float DefaultLingerSeconds = 4f;
 
+        // 空き缶や小石ほどの大きさ。
+        public const float DefaultBodyRadius = 0.06f;
+        public const float DefaultMass = 0.2f;
+
         public static readonly DistractionSpec Default = new DistractionSpec();
 
         public DistractionSpec(
@@ -23,19 +27,25 @@ namespace Shooter.Core
             float throwLiftSpeed = DefaultThrowLiftSpeed,
             float noiseRadius = DefaultNoiseRadius,
             float maxFlightSeconds = DefaultMaxFlightSeconds,
-            float lingerSeconds = DefaultLingerSeconds)
+            float lingerSeconds = DefaultLingerSeconds,
+            float bodyRadius = DefaultBodyRadius,
+            float mass = DefaultMass)
         {
             RequirePositiveFinite(throwSpeed, nameof(throwSpeed));
             RequireNonNegativeFinite(throwLiftSpeed, nameof(throwLiftSpeed));
             RequirePositiveFinite(noiseRadius, nameof(noiseRadius));
             RequirePositiveFinite(maxFlightSeconds, nameof(maxFlightSeconds));
             RequireNonNegativeFinite(lingerSeconds, nameof(lingerSeconds));
+            RequirePositiveFinite(bodyRadius, nameof(bodyRadius));
+            RequirePositiveFinite(mass, nameof(mass));
 
             ThrowSpeed = throwSpeed;
             ThrowLiftSpeed = throwLiftSpeed;
             NoiseRadius = noiseRadius;
             MaxFlightSeconds = maxFlightSeconds;
             LingerSeconds = lingerSeconds;
+            BodyRadius = bodyRadius;
+            Mass = mass;
         }
 
         public float ThrowSpeed { get; }
@@ -43,6 +53,8 @@ namespace Shooter.Core
         public float NoiseRadius { get; }
         public float MaxFlightSeconds { get; }
         public float LingerSeconds { get; }
+        public float BodyRadius { get; }
+        public float Mass { get; }
 
         private static void RequirePositiveFinite(float value, string name)
         {

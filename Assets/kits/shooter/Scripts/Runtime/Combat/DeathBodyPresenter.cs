@@ -15,11 +15,11 @@ namespace Shooter.Runtime
         public const float DefaultLifetime = 5f;
 
         // 吹き飛ばさず、小さく押して倒すだけにする。
-        public const float PushSpeed = 1.5f;
+        public const float DefaultPushSpeed = 1.5f;
 
-        public const float ToppleSpeed = 2.5f;
+        public const float DefaultToppleSpeed = 2.5f;
 
-        public const float ShellMass = 70f;
+        public const float DefaultShellMass = 70f;
 
         public const string ShellSuffix = " (DeathBody)";
 
@@ -48,6 +48,15 @@ namespace Shooter.Runtime
 
         [SerializeField, Tooltip("対応表があればラグドールで倒すか。切ると常に 1 つの塊で倒す")]
         private bool _useRagdoll = true;
+
+        [SerializeField, Min(0f), Tooltip("1 つの塊で倒すとき、当たった向きへ押す速さ (m/s)")]
+        private float _pushSpeed = DefaultPushSpeed;
+
+        [SerializeField, Min(0f), Tooltip("1 つの塊で倒すとき、前後へ倒す回転の速さ (rad/s)")]
+        private float _toppleSpeed = DefaultToppleSpeed;
+
+        [SerializeField, Min(0.01f), Tooltip("1 つの塊で倒す抜け殻の重さ (kg)")]
+        private float _shellMass = DefaultShellMass;
 
         private static bool _warnedMissingRagdollCatalog;
         private static readonly HashSet<RagdollCatalog> _warnedInvalidRagdollCatalogs = new HashSet<RagdollCatalog>();
@@ -106,6 +115,42 @@ namespace Shooter.Runtime
         {
             get => _useRagdoll;
             set => _useRagdoll = value;
+        }
+
+        public float PushSpeed
+        {
+            get => _pushSpeed;
+            set => _pushSpeed = RequireNonNegative(value, nameof(PushSpeed));
+        }
+
+        public float ToppleSpeed
+        {
+            get => _toppleSpeed;
+            set => _toppleSpeed = RequireNonNegative(value, nameof(ToppleSpeed));
+        }
+
+        public float ShellMass
+        {
+            get => _shellMass;
+            set
+            {
+                if (!(value > 0f) || float.IsInfinity(value))
+                {
+                    throw new ArgumentOutOfRangeException(nameof(value), value, "ShellMass must be positive and finite");
+                }
+
+                _shellMass = value;
+            }
+        }
+
+        private static float RequireNonNegative(float value, string name)
+        {
+            if (!(value >= 0f) || float.IsInfinity(value))
+            {
+                throw new ArgumentOutOfRangeException(nameof(value), value, name + " must be finite and not negative");
+            }
+
+            return value;
         }
 
         public DeathRagdoll Ragdoll => HasShell && _ragdoll != null ? _ragdoll : null;
@@ -323,7 +368,7 @@ namespace Shooter.Runtime
             else if (_shellBody != null)
             {
                 _shellBody.linearVelocity = velocity;
-                _shellBody.angularVelocity = Vector3.Cross(Vector3.up, HorizontalDirection(velocity, transform)) * ToppleSpeed;
+                _shellBody.angularVelocity = Vector3.Cross(Vector3.up, HorizontalDirection(velocity, transform)) * _toppleSpeed;
             }
 
             Debug.Log(
@@ -452,8 +497,8 @@ namespace Shooter.Runtime
             var direction = HorizontalDirection(hitDirection, transform);
             if (_shellBody != null)
             {
-                _shellBody.linearVelocity = direction * PushSpeed;
-                _shellBody.angularVelocity = Vector3.Cross(Vector3.up, direction) * ToppleSpeed;
+                _shellBody.linearVelocity = direction * _pushSpeed;
+                _shellBody.angularVelocity = Vector3.Cross(Vector3.up, direction) * _toppleSpeed;
             }
 
             return direction;

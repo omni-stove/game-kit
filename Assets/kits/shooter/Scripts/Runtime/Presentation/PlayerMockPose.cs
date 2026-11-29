@@ -147,9 +147,9 @@ namespace Shooter.Runtime
             return Mathf.Min(scale, fitted);
         }
 
-        public static float CoverCrouchAmount(bool inCover, bool peeking, float wallHeight)
+        public static float CoverCrouchAmount(bool inCover, bool peeking, float wallHeight, float headClearance)
         {
-            return CoverCrouch.Amount(inCover, peeking, wallHeight, StandingTop, CoverLowestTop, CoverCrouch.DefaultHeadClearance);
+            return CoverCrouch.Amount(inCover, peeking, wallHeight, StandingTop, CoverLowestTop, headClearance);
         }
 
         public static void Torso(float stanceScale, out Vector3 position, out Vector3 scale)

@@ -31,7 +31,13 @@ namespace Shooter.Runtime
         [NonSerialized]
         private GyroLook _gyroLook = new GyroLook();
 
-        private readonly LookAngles _angles = new LookAngles();
+        public const float AbsoluteMaxPitch = 90f;
+
+        [SerializeField, Range(1f, AbsoluteMaxPitch), Tooltip("上下を向ける限界 (度)。伏せている間は伏せの限界と小さい方で止まり、デスカメラもこの角度で止まる")]
+        private float _maxPitch = LookAngles.DefaultMaxPitch;
+
+        // 欄の限界は Inspector で後から変わるので、向き自体は真上まで持ち、限界では PitchLimit で止める。
+        private readonly LookAngles _angles = new LookAngles(AbsoluteMaxPitch);
         private Transform _pitchPivot;
         // シーンに置いたまま再コンパイルすると、Unity が private の値も保存し直し、null の InputAction を空のアクションとして戻してしまう (再生でシーンを読み直さないので、そのまま使われる)。
         [NonSerialized]
@@ -46,7 +52,7 @@ namespace Shooter.Runtime
         private float _recoilPitchUp;
         private float _recoilYaw;
         private float _appliedRecoilPitchUp;
-        private float _pitchLimit = LookAngles.DefaultMaxPitch;
+        private float _pitchLimit = AbsoluteMaxPitch;
 
         // ずれが変わらないフレームは軸を書き換えないので、反動の無い武器では今までと同じ。
         public RecoilState Recoil { get; set; }
@@ -63,11 +69,24 @@ namespace Shooter.Runtime
         public float Yaw => _angles.Yaw;
         public float Pitch => _angles.Pitch;
 
-        public float MaxPitch => _angles.MaxPitch;
+        public float MaxPitch
+        {
+            get => Mathf.Clamp(_maxPitch, float.Epsilon, AbsoluteMaxPitch);
+            set
+            {
+                if (!(value > 0f && value <= AbsoluteMaxPitch))
+                {
+                    throw new ArgumentOutOfRangeException(nameof(value), value, "max pitch must be in (0, 90]");
+                }
+
+                _maxPitch = value;
+                ClampToPitchLimit();
+            }
+        }
 
         public float PitchLimit
         {
-            get => _pitchLimit;
+            get => Mathf.Min(_pitchLimit, MaxPitch);
             set
             {
                 if (!(value > 0f))
@@ -75,12 +94,18 @@ namespace Shooter.Runtime
                     throw new ArgumentOutOfRangeException(nameof(value), value, "pitch limit must be positive");
                 }
 
-                _pitchLimit = Mathf.Min(value, _angles.MaxPitch);
-                if (IsInitialized && Mathf.Abs(_angles.Pitch) > _pitchLimit)
-                {
-                    _angles.Set(_angles.Yaw, Mathf.Clamp(_angles.Pitch, -_pitchLimit, _pitchLimit));
-                    ApplyRotation();
-                }
+                _pitchLimit = Mathf.Min(value, AbsoluteMaxPitch);
+                ClampToPitchLimit();
+            }
+        }
+
+        private void ClampToPitchLimit()
+        {
+            var limit = PitchLimit;
+            if (IsInitialized && Mathf.Abs(_angles.Pitch) > limit)
+            {
+                _angles.Set(_angles.Yaw, Mathf.Clamp(_angles.Pitch, -limit, limit));
+                ApplyRotation();
             }
         }
 
@@ -495,9 +520,10 @@ namespace Shooter.Runtime
             }
 
             _angles.Rotate(degrees.x, degrees.y);
-            if (Mathf.Abs(_angles.Pitch) > _pitchLimit)
+            var limit = PitchLimit;
+            if (Mathf.Abs(_angles.Pitch) > limit)
             {
-                _angles.Set(_angles.Yaw, Mathf.Clamp(_angles.Pitch, -_pitchLimit, _pitchLimit));
+                _angles.Set(_angles.Yaw, Mathf.Clamp(_angles.Pitch, -limit, limit));
             }
 
             ApplyRotation();
@@ -507,7 +533,8 @@ namespace Shooter.Runtime
         private void ApplyRotation()
         {
             transform.localRotation = Quaternion.Euler(0f, _angles.Yaw, 0f);
-            var pitch = Mathf.Clamp(_angles.Pitch - _recoilPitchUp, -_pitchLimit, _pitchLimit);
+            var limit = PitchLimit;
+            var pitch = Mathf.Clamp(_angles.Pitch - _recoilPitchUp, -limit, limit);
             _appliedRecoilPitchUp = _angles.Pitch - pitch;
             _pitchPivot.localRotation = Quaternion.Euler(pitch, _recoilYaw, 0f);
         }
@@ -537,7 +564,9 @@ namespace Shooter.Runtime
                 return;
             }
 
-            _angles.Set(transform.localEulerAngles.y, LookAngles.ToSigned(_pitchPivot.localEulerAngles.x) + _appliedRecoilPitchUp);
+            var limit = PitchLimit;
+            var pitch = LookAngles.ToSigned(_pitchPivot.localEulerAngles.x) + _appliedRecoilPitchUp;
+            _angles.Set(transform.localEulerAngles.y, Mathf.Clamp(pitch, -limit, limit));
         }
 
         private static bool IsFinite(float value)

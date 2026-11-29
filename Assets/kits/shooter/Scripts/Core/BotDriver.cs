@@ -13,7 +13,7 @@ namespace Shooter.Core
 
         private readonly BotInputSpec _spec;
         private readonly Random _random;
-        private readonly LookAngles _angles = new LookAngles();
+        private readonly LookAngles _angles;
 
         private Vector2 _aimError;
         private float _aimErrorAge;
@@ -24,6 +24,7 @@ namespace Shooter.Core
         {
             _spec = spec ?? throw new ArgumentNullException(nameof(spec));
             _random = random ?? throw new ArgumentNullException(nameof(random));
+            _angles = new LookAngles(spec.MaxPitchDegrees);
         }
 
         public BotInputSpec Spec => _spec;
@@ -55,7 +56,7 @@ namespace Shooter.Core
             float desiredPitch;
             if (canAim)
             {
-                DeathCamFraming.LookAt(eye, aimPoint.Value, currentYaw, LookAngles.DefaultMaxPitch, out desiredYaw, out desiredPitch);
+                DeathCamFraming.LookAt(eye, aimPoint.Value, currentYaw, _spec.MaxPitchDegrees, out desiredYaw, out desiredPitch);
             }
             else if (moving && !aimPoint.HasValue)
             {

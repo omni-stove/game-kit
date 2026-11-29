@@ -145,7 +145,19 @@ namespace Shooter.Net.Tests
 
             _part.Tick(0.016f);
 
-            Assert.That(_part.Pitch, Is.EqualTo(-DroneControl.MaxPitchDegrees).Within(1e-3f));
+            Assert.That(_part.Pitch, Is.EqualTo(-DroneSpec.DefaultMaxPitchDegrees).Within(1e-3f));
+        }
+
+        [Test]
+        public void ThePitchStopsAtTheDefinitionsLimit()
+        {
+            _definition.MaxPitchDegrees = 45f;
+            _part.Apply(Snapshot(Row(3, _localPlayerId, System.Numerics.Vector3.Zero, 0f)));
+            _input = new DroneInput(Vector2.zero, new Vector2(0f, 500f), 0f, false);
+
+            _part.Tick(0.016f);
+
+            Assert.That(_part.Pitch, Is.EqualTo(-45f).Within(1e-3f));
         }
 
         [Test]
