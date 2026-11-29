@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     // 書式を 1 か所に置くのは、smoke とテストがログの行を同じ関数で作って突き合わせるため。
     public static class WeatherLog
@@ -10,6 +10,10 @@ namespace Shooter.Core
         public const string RulesSource = "rules";
 
         public const string MapSource = "map";
+
+        public const string WeatherIdItem = "weatherId";
+
+        public const string TimeOfDayIdItem = "timeOfDayId";
 
         public static string Applied(string origin, WeatherChoice choice, string weatherId, string timeOfDayId)
         {
@@ -44,6 +48,20 @@ namespace Shooter.Core
                 CultureInfo.InvariantCulture,
                 "{0} the rules chose {1}/{2} but the scene has no WeatherController; the sky stays as the scene made it",
                 LogTag, Requested(weatherId), Requested(timeOfDayId));
+        }
+
+        public static string TuningRejected(string reason)
+        {
+            return string.Format(CultureInfo.InvariantCulture, "{0} {1}; using the default values instead", LogTag, reason);
+        }
+
+        // 天候の Id を持たないアセットを配線しても試合は止めず、マップの既定の空で続ける。
+        public static string NotWeatherRules(string assetName, string typeName)
+        {
+            return string.Format(
+                CultureInfo.InvariantCulture,
+                "{0} the rules asset '{1}' ({2}) does not implement IWeatherRules; using the map's weather instead",
+                LogTag, assetName, typeName);
         }
 
         private static string Requested(string id)

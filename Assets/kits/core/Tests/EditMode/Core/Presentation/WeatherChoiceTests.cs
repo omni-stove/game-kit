@@ -1,9 +1,9 @@
 using System;
 using NUnit.Framework;
 
-namespace Shooter.Core.Tests
+namespace GameKit.Core.Tests
 {
-    // Unity の EditMode テストと dotnet/Shooter.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
+    // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class WeatherChoiceTests
     {
         private static readonly WeatherSpec _spec = WeatherSpec.Default;
@@ -184,6 +184,27 @@ namespace Shooter.Core.Tests
             Assert.That(
                 WeatherLog.UnknownId("weatherId", "sandstorm", "clear-noon"),
                 Is.EqualTo("[Weather] weatherId 'sandstorm' is not in the weather presets; using 'clear-noon' instead"));
+        }
+
+        [Test]
+        public void TheRuleItemNamesAreTheRulesFileItems()
+        {
+            Assert.That(WeatherLog.WeatherIdItem, Is.EqualTo("weatherId"));
+            Assert.That(WeatherLog.TimeOfDayIdItem, Is.EqualTo("timeOfDayId"));
+        }
+
+        [Test]
+        public void TheTuningAndRulesLinesNameWhatWasWrong()
+        {
+            Assert.That(
+                WeatherLog.TuningRejected("weather.json: presets must not be empty"),
+                Is.EqualTo("[Weather] weather.json: presets must not be empty; using the default values instead"));
+            Assert.That(
+                WeatherLog.NotWeatherRules("Arena", "GameRulesDefinition"),
+                Is.EqualTo("[Weather] the rules asset 'Arena' (GameRulesDefinition) does not implement IWeatherRules; using the map's weather instead"));
+            Assert.That(
+                WeatherLog.NoController(" storm-night ", null),
+                Is.EqualTo("[Weather] the rules chose storm-night/- but the scene has no WeatherController; the sky stays as the scene made it"));
         }
     }
 }
