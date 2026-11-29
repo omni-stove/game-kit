@@ -126,13 +126,15 @@ namespace Shooter.NetV2
         // ポーズを開いても対戦は止まらないので、GameSignals.PauseTimeMode は PauseTimeMode.KeepRunning にする。
         // 武器の値を引く口を受け取るのは、溜め・熱・弾薬の種類を出すかを武器の値で決めるため (WeaponSync は無い項目にも 0 を運ぶ)。
         // tick の速さは、制限時間の無い Battle Royale の経った時間をスナップショットの tick から数えるのに使う。
-        // 名簿を HUD の中で作らずに受け取るのは、マップを替えるたびに HUD を作り直しても、先に届いた名前を失わないため
+        // 名簿を HUD の中で作らずに受け取るのは、マップを替えるたびに HUD を作り直しても、先に届いた名前を失わないため。
+        // Kill Confirmed の値はサーバーが承認で送る試合の値 (MatchClient.KillConfirmed) を受け取る
         public static NetV2Hud Create(
             int localPlayerId,
             int maxHealth,
             Func<string, WeaponSpec> findWeapon,
             int tickRate = TickClock.DefaultTickRate,
-            ClientPlayerNames names = null)
+            ClientPlayerNames names = null,
+            KillConfirmedSpec killConfirmed = null)
         {
             if (findWeapon == null)
             {
@@ -150,7 +152,7 @@ namespace Shooter.NetV2
             netHud._searchAndDestroy = new ClientSearchAndDestroyStatus(localPlayerId);
             netHud._execution = new ClientExecutionStatus(localPlayerId);
             netHud._hardpoint = new ClientHardpointStatus(localPlayerId);
-            netHud._killConfirmed = new ClientKillConfirmedStatus(localPlayerId);
+            netHud._killConfirmed = new ClientKillConfirmedStatus(localPlayerId, killConfirmed ?? KillConfirmedSpec.Default);
             netHud._guardian = new ClientGuardianStatus(localPlayerId);
             netHud._juggernaut = new ClientJuggernautStatus(localPlayerId);
             netHud._vip = new ClientVipStatus(localPlayerId);

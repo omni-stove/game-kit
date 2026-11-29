@@ -12,6 +12,7 @@ namespace Shooter.Core
         public const string LifetimeSecondsItem = "lifetimeSeconds";
         public const string ReachItem = "reach";
         public const string SpreadRadiusItem = "spreadRadius";
+        public const string VerticalReachItem = "verticalReach";
 
         private const string _kind = "pickup drops JSON";
 
@@ -22,6 +23,7 @@ namespace Shooter.Core
             LifetimeSecondsItem,
             ReachItem,
             SpreadRadiusItem,
+            VerticalReachItem,
         };
 
         public static PickupDropSpec Parse(string text, string sourceName)
@@ -37,7 +39,8 @@ namespace Shooter.Core
                         fields.ReadInt(ReserveAmmoItem, PickupDropSpec.DefaultReserveAmmo),
                         fields.ReadFloat(LifetimeSecondsItem, PickupDropSpec.DefaultLifetimeSeconds),
                         fields.ReadFloat(ReachItem, PickupDropSpec.DefaultReach),
-                        fields.ReadFloat(SpreadRadiusItem, PickupDropSpec.DefaultSpreadRadius));
+                        fields.ReadFloat(SpreadRadiusItem, PickupDropSpec.DefaultSpreadRadius),
+                        fields.ReadFloat(VerticalReachItem, PickupDropSpec.DefaultVerticalReach));
                 }
                 catch (ArgumentException e)
                 {
@@ -65,6 +68,7 @@ namespace Shooter.Core
             writer.Float(LifetimeSecondsItem, spec.LifetimeSeconds);
             writer.Float(ReachItem, spec.Reach);
             writer.Float(SpreadRadiusItem, spec.SpreadRadius);
+            writer.Float(VerticalReachItem, spec.VerticalReach);
             return writer.Finish();
         }
 

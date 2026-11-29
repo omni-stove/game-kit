@@ -51,7 +51,8 @@ namespace Shooter.NetV2
 
         // 自分の Id は承認されるまで決まらないので、値でなく引く口で受け取る。canAct は自分が試合中に立っているか (NetV2ClientParts.CanAct)。
         // 入力を読む口は、テストや別の入力から差し替えられるよう受け取る。無ければ InputSystem の Move・Jump・Crouch・Attack と、自分の体の視点 (FirstPersonLook) を読む。
-        // leaveHeld は降りる押下がまだ続いているか。離されるまで体を返さず、降りた押下で撃たないようにする
+        // leaveHeld は降りる押下がまだ続いているか。離されるまで体を返さず、降りた押下で撃たないようにする。
+        // tickRate はサーバーの tick の速さで、自分の Id と同じく承認されるまで決まらないので引く口で受け取る。無ければ既定の速さで数える
         public NetV2DronePart(
             Action<IMessage, TransportChannel> send,
             Func<int> localPlayerId,
@@ -60,12 +61,14 @@ namespace Shooter.NetV2
             Func<NetV2LocalPlayer> localPlayer = null,
             Action<string> log = null,
             Func<float, DroneInput> readInput = null,
-            Func<bool> leaveHeld = null)
+            Func<bool> leaveHeld = null,
+            Func<int> tickRate = null)
         {
             _localPlayerId = localPlayerId ?? throw new ArgumentNullException(nameof(localPlayerId));
             _canAct = canAct ?? throw new ArgumentNullException(nameof(canAct));
             _log = log ?? (line => Debug.Log(line));
-            _drone = new ClientDrone(send ?? throw new ArgumentNullException(nameof(send)), _log);
+            _drone = new ClientDrone(
+                send ?? throw new ArgumentNullException(nameof(send)), _log, tickRate ?? (() => GameKit.Core.TickClock.DefaultTickRate));
             _localPlayer = localPlayer ?? (() => NetV2Client.Current != null ? NetV2Client.Current.LocalPlayer : null);
             _readInput = readInput ?? ReadInput;
             _leaveHeld = leaveHeld ?? (() => _leaveAction != null && _leaveAction.IsPressed());
@@ -114,7 +117,8 @@ namespace Shooter.NetV2
                 () => NetV2ClientParts.CanAct(client),
                 NetV2ClientParts.DeployDefinitionsOf(context.Abilities, context.AbilityCatalog),
                 context.LocalPlayer,
-                context.Log);
+                context.Log,
+                tickRate: () => client.TickRate);
         }
 
         public bool Handle(IMessage message)

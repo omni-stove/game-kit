@@ -50,6 +50,9 @@ namespace Shooter.NetV2.Tests
             Assert.That(_client.PlayerId, Is.EqualTo(3));
             Assert.That(_client.Map, Is.EqualTo("NetArena01"));
             Assert.That(_client.MaxHealth, Is.EqualTo(120));
+            Assert.That(_client.PickupVerticalReach, Is.EqualTo(3.5f));
+            Assert.That(_client.KillConfirmed.ScoreLimit, Is.EqualTo(30));
+            Assert.That(_client.KillConfirmed.TagLifetimeSeconds, Is.EqualTo(20f));
             Assert.That(_log, Has.Some.Contains("[Net] client connected id=3 (local)"));
         }
 
@@ -312,6 +315,8 @@ namespace Shooter.NetV2.Tests
                 ServerTick = 100,
                 Map = "NetArena01",
                 MaxHealth = 120,
+                PickupVerticalReach = 3.5f,
+                KillConfirmed = new Shooter.Core.KillConfirmedSpec(30, 420f, 2f, 20f, 3, 1.5f),
             });
             _client.Poll();
         }

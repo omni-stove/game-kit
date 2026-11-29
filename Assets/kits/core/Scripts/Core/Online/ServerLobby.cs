@@ -30,10 +30,6 @@ namespace GameKit.Core
 
         public const int MaxModeLength = 32;
 
-        public const float RetryIntervalSeconds = 5f;
-
-        public const float TimeoutSeconds = 60f;
-
         // 版の違うビルド同士が同じバケットに入らないよう、版を含める。
         public static string BucketId(ServerLobbySpec lobby, string version)
         {

@@ -262,6 +262,28 @@ namespace Shooter.NetV2.Tests
             Assert.That(_appeared, Is.EqualTo(_fourTwice), "after a reset the same drone is new again");
         }
 
+        [Test]
+        public void TheTickRateIsReadWhenSendingSoTheAcceptedRateIsUsed()
+        {
+            var rate = TickClock.DefaultTickRate;
+            _drone = new ClientDrone((_, _) => { }, null, () => rate);
+            AppearAndPilot();
+
+            // 承認でサーバーの速さ (20 tick/秒) が届くのは部品を作った後
+            rate = 20;
+            Assert.That(_drone.TickSeconds, Is.EqualTo(0.05f));
+            Assert.That(_drone.Steer(Vector2.Zero, 0f, 10f, 0.016f), Is.True);
+            Assert.That(_drone.Steer(Vector2.Zero, 0f, 11f, 0.03f), Is.False, "less than a 20 Hz tick since the last send");
+            Assert.That(_drone.Steer(Vector2.Zero, 0f, 12f, 0.03f), Is.True, "a 20 Hz tick has passed");
+        }
+
+        [Test]
+        public void TheConstructorChecksTheTickRate()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new ClientDrone((_, _) => { }, null, 0));
+            Assert.Throws<ArgumentNullException>(() => new ClientDrone((_, _) => { }, null, (Func<int>)null));
+        }
+
         private void AppearAndPilot()
         {
             _drone.Apply(Snapshot(Row(4, DeployableKind.Drone, _localPlayerId, new Vector3(-3f, 0.5f, 0f), 90f)), _localPlayerId);

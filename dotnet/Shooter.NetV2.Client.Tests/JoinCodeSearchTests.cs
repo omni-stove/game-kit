@@ -273,6 +273,21 @@ namespace Shooter.NetV2.Tests
         }
 
         [Test]
+        public void TheLobbySearchFileDecidesHowLongTheCodeIsAwaited()
+        {
+            var spec = LobbySearchJson.Parse(LobbySearchJson.Write(new LobbySearchSpec(joinCodeTimeoutSeconds: 4f)), LobbySearchJson.FileName);
+            var search = new JoinCodeSearch(_backend, _version, spec, _log.Add);
+            search.Begin(0f, _code, 1, _results.Add);
+            _backend.CompleteLogin(_self);
+
+            search.Tick(3.9f);
+            Assert.That(_results, Is.Empty);
+
+            search.Tick(4f);
+            Assert.That(Result().Reason, Is.EqualTo("no answer from the lobby service after 4s while searching"));
+        }
+
+        [Test]
         public void TimesOutWhileLoggingIn()
         {
             var search = Begin(_code);
@@ -438,6 +453,7 @@ namespace Shooter.NetV2.Tests
                 () => new JoinCodeSearch(new FakeLobbyBackend(), _version, _log.Add).Begin(0f, _code, null));
             Assert.Throws<ArgumentNullException>(() => new JoinCodeSearch(null, _version, _log.Add));
             Assert.Throws<ArgumentNullException>(() => new JoinCodeSearch(_backend, _version, null));
+            Assert.Throws<ArgumentNullException>(() => new JoinCodeSearch(_backend, _version, (LobbySearchSpec)null, _log.Add));
             Assert.Throws<ArgumentOutOfRangeException>(() => new JoinCodeSearch(_backend, _version, 0f, _log.Add));
             Assert.Throws<ArgumentOutOfRangeException>(() => new JoinCodeSearch(_backend, _version, float.NaN, _log.Add));
             Assert.Throws<ArgumentOutOfRangeException>(() => new JoinCodeSearch(_backend, _version, float.PositiveInfinity, _log.Add));

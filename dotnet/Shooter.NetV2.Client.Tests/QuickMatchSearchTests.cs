@@ -497,7 +497,29 @@ namespace Shooter.NetV2.Tests
                 () => new QuickMatchSearch(new FakeLobbyBackend(), _version, _log.Add).Begin(0f, 0, _ => { }, _ => { }));
             Assert.Throws<ArgumentNullException>(() => new QuickMatchSearch(null, _version, _log.Add));
             Assert.Throws<ArgumentNullException>(() => new QuickMatchSearch(_backend, _version, null));
-            Assert.Throws<ArgumentNullException>(() => new QuickMatchSearch(_backend, _version, null, _log.Add));
+            Assert.Throws<ArgumentNullException>(() => new QuickMatchSearch(_backend, _version, (RetrySchedule)null, _log.Add));
+            Assert.Throws<ArgumentNullException>(() => new QuickMatchSearch(_backend, _version, (LobbySearchSpec)null, _log.Add));
+        }
+
+        [Test]
+        public void TheLobbySearchFileDecidesWhenTheQuickMatchGivesUp()
+        {
+            var spec = LobbySearchJson.Parse(
+                LobbySearchJson.Write(new LobbySearchSpec(quickMatchIntervalSeconds: 2f, quickMatchTimeoutSeconds: 6f)), LobbySearchJson.FileName);
+            var search = new QuickMatchSearch(_backend, _version, spec, _log.Add);
+            search.Begin(0f, options => _ready = options, reason => _failure = reason);
+            _backend.CompleteLogin(_self);
+            _backend.CompleteSearch(Array.Empty<LobbyInfo>());
+
+            search.Tick(2f);
+            _backend.CompleteSearch(Array.Empty<LobbyInfo>());
+            Assert.That(_backend.Searches, Is.EqualTo(2), "the file's 2 s interval searches again at 2 seconds");
+            search.Tick(5.9f);
+            Assert.That(_failure, Is.Null);
+
+            search.Tick(6f);
+            Assert.That(_failure, Does.Contain("no quick match server found after 6s"));
+            Assert.That(search.IsFinished, Is.True);
         }
 
         private sealed class FakeLobbyBackend : ILobbyBackend

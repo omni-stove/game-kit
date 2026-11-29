@@ -47,10 +47,10 @@ namespace Shooter.NetV2
             return new Vector2(offset.X, offset.Z).Length();
         }
 
-        // サーバー (ServerPickups.IsInReach) と同じく、水平の距離と、足元と物の高さの差で見る
-        public bool IsInReach(Vector3 feet)
+        // サーバー (ServerPickups.IsInReach) と同じく、水平の距離と、足元と物の高さの差で見る。高さの差の上限はサーバーが承認で送る値
+        public bool IsInReach(Vector3 feet, float verticalReach)
         {
-            return HorizontalDistanceTo(feet) <= Radius && System.Math.Abs(Position.Y - feet.Y) <= ClientPickups.MaxVerticalReach;
+            return HorizontalDistanceTo(feet) <= Radius && System.Math.Abs(Position.Y - feet.Y) <= verticalReach;
         }
     }
 }

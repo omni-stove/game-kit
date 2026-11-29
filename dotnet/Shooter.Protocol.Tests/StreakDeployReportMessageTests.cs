@@ -25,11 +25,12 @@ namespace Shooter.Protocol.Tests
         // 持ち主の武器に弾詰まりと解除の終わる時刻 (WeaponSync.IsJammed・JamClearEndsAt) も増え、
         // 42 でウェポンライトの要求 (WeaponLightRequestMessage) と、スナップショットの武器の部分にその点灯 (PlayerSnapshot.WeaponLightOn) が増え、
         // 44 で通報理由とチャット欄が core の番号になった。
+        // 45 で承認 (ConnectAcceptedMessage) にスライディング・ジップライン・Kill Confirmed の値と、拾い物に届く高さの差が増えた。
         // 前の版のクライアントはそれを読めないので、つなぐときに断る
         [Test]
         public void TheProtocolVersionIs42()
         {
-            Assert.That(MatchProtocol.Version, Is.EqualTo(44));
+            Assert.That(MatchProtocol.Version, Is.EqualTo(45));
         }
 
         [Test]

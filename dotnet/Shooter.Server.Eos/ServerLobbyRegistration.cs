@@ -50,7 +50,7 @@ namespace Shooter.Server.Eos
                 endpoint,
                 version,
                 match,
-                schedule ?? new RetrySchedule(ServerLobby.RetryIntervalSeconds, ServerLobby.TimeoutSeconds),
+                schedule ?? new RetrySchedule(lobby.RetryIntervalSeconds, lobby.TimeoutSeconds),
                 log)
             {
                 Region = region,

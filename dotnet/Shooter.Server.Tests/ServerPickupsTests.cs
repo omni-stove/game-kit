@@ -369,6 +369,24 @@ namespace Shooter.Server.Tests
         }
 
         [Test]
+        public void TheVerticalReachComesFromThePickupDropsTuning()
+        {
+            StartMatch(drops: new PickupDropSpec(verticalReach: 4f));
+            MoveTo(1, _herbsAt + _standing + new Vector3(0f, 3f, 0f));
+
+            Assert.That(_pickups.Collect(1, _herbs), Is.EqualTo(ServerPickupRefusal.None), "3 m above is within the 4 m of the tuning: " + _log);
+        }
+
+        [Test]
+        public void TheDefaultVerticalReachKeepsAPickupThreeMetresBelowOutOfReach()
+        {
+            StartMatch();
+            MoveTo(1, _herbsAt + _standing + new Vector3(0f, 3f, 0f));
+
+            Assert.That(_pickups.Collect(1, _herbs), Is.EqualTo(ServerPickupRefusal.OutOfReach));
+        }
+
+        [Test]
         public void AWallBetweenThePlayerAndThePickupBlocksIt()
         {
             StartMatch(wall: true);
