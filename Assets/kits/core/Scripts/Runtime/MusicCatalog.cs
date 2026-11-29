@@ -1,13 +1,12 @@
 using System;
 using System.Collections.Generic;
 using GameKit.Core;
-using GameKit.Runtime;
 using UnityEngine;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
-    // 曲の枠が空の場面は MusicPlayer が無音にする。カタログが無ければどの場面も無音。
-    [CreateAssetMenu(fileName = "MusicCatalog", menuName = "Shooter/Music Catalog")]
+    // 曲の枠が空の場面は MusicPlayback が無音にする。カタログが無ければどの場面も無音。
+    [CreateAssetMenu(fileName = "MusicCatalog", menuName = "GameKit/Music Catalog")]
     public sealed class MusicCatalog : ScriptableObject
     {
         public const string CatalogName = "Music";
@@ -23,7 +22,7 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("メインメニューで流す曲")]
         private AudioClip _menu;
 
-        [SerializeField, Tooltip("メニューの外 (試合・射撃場・キャンペーン) で、試合が終わるまで流す曲")]
+        [SerializeField, Tooltip("メニューの外で、試合が終わるまで流す曲")]
         private AudioClip _match;
 
         [SerializeField, Tooltip("試合に勝ったときの曲。空なら終わりの曲")]
@@ -92,9 +91,15 @@ namespace Shooter.Runtime
             set => _loopMatchEnd = value;
         }
 
-        public static MusicCatalog Load()
+        // ゲームの中身のどこにカタログを入れるかはゲームごとに違うので、引き方を受け取る。中身に無ければ Resources の ResourcePath から読む。
+        public static MusicCatalog Load(Func<MusicCatalog> fromContent)
         {
-            return CatalogLoader.Load(() => GameContent.Pick(c => c.Music), ResourcePath);
+            return CatalogLoader.Load(fromContent, ResourcePath);
+        }
+
+        public static MusicCatalog Load(Func<MusicCatalog> fromContent, Func<string, MusicCatalog> fromResources)
+        {
+            return CatalogLoader.Load(fromContent, ResourcePath, fromResources);
         }
 
         public AudioClip ClipFor(MusicCue cue)
@@ -154,7 +159,7 @@ namespace Shooter.Runtime
 
             if (problems.Count > 0)
             {
-                throw new PresentationCatalogException($"music catalog '{source}': {string.Join("; ", problems)}");
+                throw new CatalogValidationException($"music catalog '{source}': {string.Join("; ", problems)}");
             }
         }
 

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Shooter.Runtime;
+using GameKit.Runtime;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -41,7 +41,7 @@ namespace Shooter.Editor
 
         public static string AudioFolder => PresentationAssetBuilder.AudioFolder + "/" + MusicSubfolder;
 
-        // 実行時に MusicCatalog.Load で読めるよう、Resources の下に置く。
+        // 実行時に MusicPlayer.LoadCatalog (GameContent が空なら MusicCatalog.ResourcePath) で読めるよう、Resources の下に置く。
         public static string CatalogPath => PresentationAssetBuilder.PresentationFolder + "/Resources/" + MusicCatalog.ResourcePath + ".asset";
 
         public static IReadOnlyList<SoundSpec> SoundSpecs()
