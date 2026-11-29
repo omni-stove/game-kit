@@ -12,6 +12,22 @@
 
 2. ネット対戦を使うなら、`Assets/Plugins/LiteNetLib` を入れる。
 
+## API を見る
+
+1. Unity がパッケージを取り込んだ後、プロジェクトの根で一度だけ打つ。
+
+   ```sh
+   sh Library/PackageCache/com.omnistove.game-kit@*/Tools~/gamekit install
+   ```
+
+2. プロジェクトの中のどこからでも、ジャンルの名前、ジャンルの型、型の中身の順に引く。
+
+   ```sh
+   gamekit
+   gamekit tactics
+   gamekit TacticsGame TacticsPlan
+   ```
+
 ## サンプル `Minimal`
 
 1. Package Manager の Game Kit の Samples から `Minimal` を取り込む (このリポジトリでは `Assets/Samples/GameKitMinimal/` に入っている)。
