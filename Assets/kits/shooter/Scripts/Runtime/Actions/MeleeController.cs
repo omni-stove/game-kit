@@ -162,7 +162,7 @@ namespace Shooter.Runtime
             }
         }
 
-        // 盾の武器を持っている間は、近接攻撃のボタンでも攻撃のボタンでも盾の殴りの値で振る。
+        // 盾の武器を持っている間は、近接攻撃のボタンでも攻撃のボタンでも盾の殴りの値で振る。盾を添えた近接武器では近接攻撃のボタンだけが盾で殴る。
         public MeleeSpec ShieldBash
         {
             get
@@ -248,7 +248,7 @@ namespace Shooter.Runtime
             }
 
             var melee = HeldMeleeWeapon;
-            if (melee != null && melee.CanThrow && _throwAction != null && !_mover.IsControlHandedOff && _throwAction.WasPressedThisFrame())
+            if (melee != null && melee.CanThrow && !_weapon.GuardsOnAim && _throwAction != null && !_mover.IsControlHandedOff && _throwAction.WasPressedThisFrame())
             {
                 TryThrowWeapon();
             }
@@ -396,7 +396,8 @@ namespace Shooter.Runtime
 
         private bool StartSwing(MeleeSpec weaponSwing, float chargeFraction)
         {
-            var bash = ShieldBash;
+            // 盾を添えた近接武器では、攻撃のボタンからの振り (weaponSwing) が盾の殴りに化けないようにする。
+            var bash = weaponSwing == null ? ShieldBash : null;
             var melee = HeldMeleeWeapon;
             var held = bash ?? weaponSwing ?? melee?.Swing;
             var refusal = held != null ? CheckWeaponSwing() : CheckSwing();

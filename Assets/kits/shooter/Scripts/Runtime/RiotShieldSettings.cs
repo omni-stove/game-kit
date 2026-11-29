@@ -44,6 +44,18 @@ namespace Shooter.Runtime
         [SerializeField, Min(0f), Tooltip("殴るときに前へ踏み込む距離 (m)")]
         private float _bashLungeDistance = RiotShieldSpec.DefaultBashLungeDistance;
 
+        [SerializeField, Tooltip("普段は脇に持ち、覗き込みのボタンを押している間だけ正面に構える (丸盾)。切ればいつも正面に構える")]
+        private bool _guardsOnAim;
+
+        [SerializeField, Tooltip("ガードしていない間の盾の横の位置 (m)。右が +")]
+        private float _restRight = RiotShieldRestSpec.DefaultRight;
+
+        [SerializeField, Tooltip("ガードしていない間の盾の前の位置 (m)")]
+        private float _restForward = RiotShieldRestSpec.DefaultForward;
+
+        [SerializeField, UnityEngine.Range(-RiotShieldRestSpec.MaxYawDegrees, RiotShieldRestSpec.MaxYawDegrees), Tooltip("ガードしていない間の盾の向き (度)。上から見て右回りが +")]
+        private float _restYawDegrees = RiotShieldRestSpec.DefaultYawDegrees;
+
         [SerializeField, Tooltip("持っている間に出す盾の見た目と当たり判定。持ち主の原点 (体の中心) から見た位置で、前が +Z。、根にコライダーが要る。空なら幅と高さの板を作る")]
         private GameObject _prefab;
 
@@ -71,6 +83,14 @@ namespace Shooter.Runtime
 
         public float BashLungeDistance { get => _bashLungeDistance; set => _bashLungeDistance = value; }
 
+        public bool GuardsOnAim { get => _guardsOnAim; set => _guardsOnAim = value; }
+
+        public float RestRight { get => _restRight; set => _restRight = value; }
+
+        public float RestForward { get => _restForward; set => _restForward = value; }
+
+        public float RestYawDegrees { get => _restYawDegrees; set => _restYawDegrees = value; }
+
         public GameObject Prefab { get => _prefab; set => _prefab = value; }
 
         public AssetOverride<GameObject> PrefabOverride => new AssetOverride<GameObject>(_prefab);
@@ -84,7 +104,8 @@ namespace Shooter.Runtime
 
             var bash = new MeleeSpec(
                 _bashDamage, _bashReach, _bashArcDegrees, _bashSwingSeconds, _bashCooldownSeconds, _bashImpactSeconds, _bashLungeDistance);
-            return new RiotShieldSpec(_blockArcDegrees, _width, _height, _moveSpeedMultiplier, bash);
+            var rest = _guardsOnAim ? new RiotShieldRestSpec(_restRight, _restForward, _restYawDegrees) : null;
+            return new RiotShieldSpec(_blockArcDegrees, _width, _height, _moveSpeedMultiplier, bash, rest);
         }
 
         // 見た目 (Prefab) は spec に無いので、入っているものを残す。
@@ -107,6 +128,13 @@ namespace Shooter.Runtime
             _bashCooldownSeconds = spec.Bash.CooldownSeconds;
             _bashImpactSeconds = spec.Bash.ImpactSeconds;
             _bashLungeDistance = spec.Bash.LungeDistance;
+            _guardsOnAim = spec.Rest != null;
+            if (spec.Rest != null)
+            {
+                _restRight = spec.Rest.Right;
+                _restForward = spec.Rest.Forward;
+                _restYawDegrees = spec.Rest.YawDegrees;
+            }
         }
     }
 }

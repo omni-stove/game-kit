@@ -223,12 +223,6 @@ namespace Shooter.Core
 
             SpecGuard.NonNegativeFinite(holsterSeconds, nameof(holsterSeconds));
 
-            // 両方を持たせると、攻撃のボタンで盾で殴るか武器で振るかが決まらない。
-            if (shield != null && melee != null)
-            {
-                throw new ArgumentException("a weapon cannot be both a shield and a melee weapon", nameof(melee));
-            }
-
             // 盾も近接武器も弾を撃たないので、左右の弾倉と撃った手を持たせても使い道が無い。
             if (akimbo != null && (shield != null || melee != null))
             {

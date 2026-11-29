@@ -76,6 +76,19 @@ namespace Shooter.Runtime
             }
         }
 
+        // 構えたときの置き方を変える (丸盾のガードと休め)。下ろしている間に変えたら、次に上げたときに使う。
+        public void SetRaisedPose(Vector3 localPosition, Quaternion localRotation)
+        {
+            CapturePose();
+            _raisedPosition = localPosition;
+            _raisedRotation = localRotation;
+            if (_raised)
+            {
+                transform.localPosition = _raisedPosition;
+                transform.localRotation = _raisedRotation;
+            }
+        }
+
         // 下ろしたら当たり判定を切る。切らずに通すと弾が盾の位置で胴に当たったことになり、盾の陰の胴が見えないまま撃ち抜ける。
         public void SetRaised(bool raised)
         {
