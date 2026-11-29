@@ -92,6 +92,8 @@ namespace Shooter.Runtime
 
         public const string GraphicsQualityButtonName = "settings-graphics-quality";
 
+        public const string GraphicsRenderScaleButtonName = "settings-graphics-render-scale";
+
         public const string GraphicsVSyncButtonName = "settings-graphics-vsync";
 
         public const string GraphicsFrameRateButtonName = "settings-graphics-frame-rate";
@@ -182,11 +184,13 @@ namespace Shooter.Runtime
         private readonly IReadOnlyList<ScreenResolution> _resolutionsGiven;
         private readonly IReadOnlyList<string> _qualityNamesGiven;
         private readonly IReadOnlyList<int> _frameRateChoicesGiven;
+        private readonly IReadOnlyList<int> _renderScaleChoicesGiven;
         private IReadOnlyList<ScreenResolution> _resolutions;
         private GraphicsSettings _graphicsEditing;
         private GraphicsSettings _graphicsSaved;
         private Button _graphicsResolutionButton;
         private Button _graphicsQualityButton;
+        private Button _graphicsRenderScaleButton;
         private Button _graphicsVSyncButton;
         private Button _graphicsFrameRateButton;
         private Button _languageButton;
@@ -215,7 +219,8 @@ namespace Shooter.Runtime
             IReadOnlyList<string> qualityLevelNames = null,
             IReadOnlyList<int> frameRateChoices = null,
             GamepadLayoutSpec gamepadLayouts = null,
-            IReadOnlyList<string> holdActions = null)
+            IReadOnlyList<string> holdActions = null,
+            IReadOnlyList<int> renderScaleChoices = null)
         {
             var actionsOffered = new List<string>();
             foreach (var action in holdActions ?? HoldActionKeys.All)
@@ -259,6 +264,7 @@ namespace Shooter.Runtime
             _resolutionsGiven = resolutions != null ? CheckedResolutions(resolutions) : null;
             _qualityNamesGiven = qualityLevelNames != null ? new List<string>(qualityLevelNames).AsReadOnly() : null;
             _frameRateChoicesGiven = frameRateChoices != null ? new GraphicsSpec(frameRateChoices: frameRateChoices).FrameRateChoices : null;
+            _renderScaleChoicesGiven = renderScaleChoices != null ? new GraphicsSpec(renderScaleChoices: renderScaleChoices).RenderScaleChoices : null;
             _gamepadLayoutsGiven = gamepadLayouts;
         }
 
@@ -283,6 +289,8 @@ namespace Shooter.Runtime
         public IReadOnlyList<string> QualityLevelNames => _qualityNamesGiven ?? QualitySettings.names;
 
         public IReadOnlyList<int> FrameRateChoices => _frameRateChoicesGiven ?? KitTuning.Graphics.FrameRateChoices;
+
+        public IReadOnlyList<int> RenderScaleChoices => _renderScaleChoicesGiven ?? KitTuning.Graphics.RenderScaleChoices;
 
         public bool IsOpen => _root != null;
 
@@ -573,6 +581,13 @@ namespace Shooter.Runtime
                 : Localizer.Format("settings.graphics.frameRate.value", limit.ToString(CultureInfo.InvariantCulture));
         }
 
+        public static string FormatRenderScale(int percent)
+        {
+            return percent == GraphicsSettings.TierRenderScale
+                ? Localizer.Get("settings.graphics.renderScale.tier")
+                : Localizer.Format("settings.graphics.renderScale.value", percent.ToString(CultureInfo.InvariantCulture));
+        }
+
         // 画面の解像度 → 一覧の小さい順 → 画面の解像度、と巡る。一覧に無い解像度を保存していても押せば一覧へ移れるよう、見つからなければ先頭にする。
         public static ScreenResolution NextResolution(ScreenResolution current, IReadOnlyList<ScreenResolution> available)
         {
@@ -607,6 +622,25 @@ namespace Shooter.Runtime
 
             var next = current + 1;
             return next < Math.Min(levelCount, GraphicsSettings.MaxQualityLevel + 1) ? next : GraphicsSettings.ProjectQualityLevel;
+        }
+
+        // 段階のまま → 選べる倍率の小さい順 → 段階のまま、と巡る。一覧に無い倍率を保存していても、それより大きい次の倍率へ移れるようにする。
+        public static int NextRenderScale(int current, IReadOnlyList<int> choices)
+        {
+            if (choices == null)
+            {
+                throw new ArgumentNullException(nameof(choices));
+            }
+
+            foreach (var choice in choices)
+            {
+                if (choice > current)
+                {
+                    return choice;
+                }
+            }
+
+            return GraphicsSettings.TierRenderScale;
         }
 
         // 無制限 → 選べる上限の小さい順 → 無制限、と巡る。一覧に無い上限を保存していても、それより大きい次の上限へ移れるようにする。
@@ -791,6 +825,7 @@ namespace Shooter.Runtime
             _voiceVolumeLabel = null;
             _graphicsResolutionButton = null;
             _graphicsQualityButton = null;
+            _graphicsRenderScaleButton = null;
             _graphicsVSyncButton = null;
             _graphicsFrameRateButton = null;
             _languageButton = null;
@@ -1052,6 +1087,12 @@ namespace Shooter.Runtime
         {
             EnsureOpen();
             EditGraphics(_graphicsEditing.WithQualityLevel(level));
+        }
+
+        public void SetRenderScale(int percent)
+        {
+            EnsureOpen();
+            EditGraphics(_graphicsEditing.WithRenderScale(percent));
         }
 
         public void SetVSync(bool vSync)
@@ -1752,6 +1793,8 @@ namespace Shooter.Runtime
                 root, GraphicsResolutionButtonName, () => SetResolution(NextResolution(_graphicsEditing.Resolution, Resolutions)));
             _graphicsQualityButton = BindButton(
                 root, GraphicsQualityButtonName, () => SetQualityLevel(NextQualityLevel(_graphicsEditing.QualityLevel, QualityLevelNames.Count)));
+            _graphicsRenderScaleButton = BindButton(
+                root, GraphicsRenderScaleButtonName, () => SetRenderScale(NextRenderScale(_graphicsEditing.RenderScale, RenderScaleChoices)));
             _graphicsVSyncButton = BindButton(root, GraphicsVSyncButtonName, () => SetVSync(!_graphicsEditing.VSync));
             _graphicsFrameRateButton = BindButton(
                 root, GraphicsFrameRateButtonName, () => SetFrameRateLimit(NextFrameRateLimit(_graphicsEditing.FrameRateLimit, FrameRateChoices)));
@@ -1771,6 +1814,10 @@ namespace Shooter.Runtime
             var names = QualityLevelNames;
             _graphicsQualityButton.text = FormatQualityLevel(_graphicsEditing.QualityLevel, names);
             _graphicsQualityButton.SetEnabled(names.Count > 0);
+
+            var scale = _graphicsEditing.RenderScale;
+            _graphicsRenderScaleButton.text = FormatRenderScale(scale);
+            _graphicsRenderScaleButton.SetEnabled(NextRenderScale(scale, RenderScaleChoices) != scale);
 
             _graphicsVSyncButton.text = FormatOnOff(_graphicsEditing.VSync);
 

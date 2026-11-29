@@ -17,6 +17,12 @@ namespace GameKit.Core
 
         public const string HeadlessFrameRateItem = "headlessFrameRate";
 
+        public const string RenderScaleItem = "renderScale";
+
+        public const string RenderScaleChoicesItem = "renderScaleChoices";
+
+        public const string UpscalerItem = "upscaler";
+
         private const string _kind = "graphics JSON";
 
         public static IReadOnlyList<string> ItemNames { get; } = new[]
@@ -26,6 +32,9 @@ namespace GameKit.Core
             QualityLevelItem,
             FrameRateChoicesItem,
             HeadlessFrameRateItem,
+            RenderScaleItem,
+            RenderScaleChoicesItem,
+            UpscalerItem,
         };
 
         public static GraphicsSpec Parse(string text, string sourceName)
@@ -34,18 +43,23 @@ namespace GameKit.Core
             try
             {
                 var fields = new ServerDataJson.Fields(source, _kind, ServerDataJson.ParseDocument(text, source, _kind), string.Empty, ItemNames);
-                var choices = ReadChoices(fields);
+                var choices = ReadChoices(fields, FrameRateChoicesItem);
+                var renderScaleChoices = ReadChoices(fields, RenderScaleChoicesItem);
+                var upscaler = fields.ReadEnum(UpscalerItem, GraphicsSpec.DefaultUpscaler);
                 try
                 {
                     var defaults = new GraphicsSettings(
                         ScreenResolution.Native,
                         fields.ReadInt(QualityLevelItem, GraphicsSettings.DefaultQualityLevel),
                         fields.ReadBool(VSyncItem, GraphicsSettings.DefaultVSync),
-                        fields.ReadInt(FrameRateLimitItem, GraphicsSettings.DefaultFrameRateLimit));
+                        fields.ReadInt(FrameRateLimitItem, GraphicsSettings.DefaultFrameRateLimit),
+                        fields.ReadInt(RenderScaleItem, GraphicsSettings.DefaultRenderScale));
                     return new GraphicsSpec(
                         defaults,
                         choices,
-                        fields.ReadInt(HeadlessFrameRateItem, GraphicsSpec.DefaultHeadlessFrameRate));
+                        fields.ReadInt(HeadlessFrameRateItem, GraphicsSpec.DefaultHeadlessFrameRate),
+                        renderScaleChoices,
+                        upscaler);
                 }
                 catch (ArgumentException e)
                 {
@@ -60,18 +74,18 @@ namespace GameKit.Core
             }
         }
 
-        private static int[] ReadChoices(ServerDataJson.Fields fields)
+        private static int[] ReadChoices(ServerDataJson.Fields fields, string item)
         {
-            if (!fields.Has(FrameRateChoicesItem))
+            if (!fields.Has(item))
             {
                 return null;
             }
 
-            var nodes = fields.Array(FrameRateChoicesItem);
+            var nodes = fields.Array(item);
             var choices = new int[nodes.Count];
             for (var i = 0; i < choices.Length; i++)
             {
-                choices[i] = fields.ToInt(fields.ElementPath(FrameRateChoicesItem, i), nodes[i]);
+                choices[i] = fields.ToInt(fields.ElementPath(item, i), nodes[i]);
             }
 
             return choices;

@@ -18,6 +18,15 @@ namespace GameKit.Core.Tests
             Assert.That(plan.VSyncCount, Is.EqualTo(0));
             Assert.That(plan.TargetFrameRate, Is.EqualTo(GraphicsPlan.PlatformFrameRate));
             Assert.That(plan.SetsResolution, Is.False, "the window is left as the player started it");
+            Assert.That(plan.RenderScale, Is.EqualTo(GraphicsSettings.TierRenderScale), "the tier's own scale is put back");
+        }
+
+        [Test]
+        public void TheChosenRenderScaleGoesInAsItIs()
+        {
+            var plan = Plan(GraphicsSettings.Default.WithRenderScale(67), projectQualityLevel: 0);
+
+            Assert.That(plan.RenderScale, Is.EqualTo(67));
         }
 
         [Test]
@@ -78,6 +87,16 @@ namespace GameKit.Core.Tests
             Assert.That(plan.VSyncCount, Is.EqualTo(0), "there is no display to wait for");
             Assert.That(plan.QualityLevel, Is.EqualTo(GraphicsPlan.KeepQualityLevel));
             Assert.That(plan.SetsResolution, Is.False);
+            Assert.That(plan.RenderScale, Is.EqualTo(GraphicsPlan.KeepRenderScale));
+        }
+
+        [Test]
+        public void AHeadlessClientLeavesTheRenderScaleAlone()
+        {
+            var plan = GraphicsPlan.For(GraphicsSettings.Default.WithRenderScale(50), true, 2, 0, 60, _display, false);
+
+            Assert.That(plan.RenderScale, Is.EqualTo(GraphicsPlan.KeepRenderScale));
+            Assert.That(GraphicsPlan.KeepRenderScale, Is.Not.EqualTo(GraphicsSettings.TierRenderScale));
         }
 
         [Test]

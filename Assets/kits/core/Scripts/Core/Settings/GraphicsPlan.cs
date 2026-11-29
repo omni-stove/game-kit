@@ -11,7 +11,10 @@ namespace GameKit.Core
         // Application.targetFrameRate の「機器の既定のまま」。
         public const int PlatformFrameRate = -1;
 
-        private GraphicsPlan(int qualityLevel, bool qualityClamped, int vSyncCount, int targetFrameRate, bool setsResolution, ScreenResolution resolution)
+        // 描画倍率を触らない、という意味。GraphicsSettings.TierRenderScale (段階の倍率へ戻す) とは別にする。
+        public const int KeepRenderScale = -1;
+
+        private GraphicsPlan(int qualityLevel, bool qualityClamped, int vSyncCount, int targetFrameRate, bool setsResolution, ScreenResolution resolution, int renderScale)
         {
             QualityLevel = qualityLevel;
             QualityClamped = qualityClamped;
@@ -19,6 +22,7 @@ namespace GameKit.Core
             TargetFrameRate = targetFrameRate;
             SetsResolution = setsResolution;
             Resolution = resolution;
+            RenderScale = renderScale;
         }
 
         public int QualityLevel { get; }
@@ -33,6 +37,9 @@ namespace GameKit.Core
         public bool SetsResolution { get; }
 
         public ScreenResolution Resolution { get; }
+
+        // KeepRenderScale、GraphicsSettings.TierRenderScale、または百分率。
+        public int RenderScale { get; }
 
         // projectQualityLevel は起動したときの段階。ProjectQualityLevel に戻したときに、途中で選んだ段階のまま残さないため。
         // resolutionOverridden は、この起動中に解像度を変えたか。画面の解像度のままなら、起動時のウィンドウの大きさを変えないため。
@@ -60,11 +67,11 @@ namespace GameKit.Core
                 throw new ArgumentOutOfRangeException(nameof(headlessFrameRate), headlessFrameRate, "the headless frame rate must be at least 1");
             }
 
-            // 画面の無いクライアントは描かないので画質と解像度は触らず、上限が無くても CPU を回し切らないよう headlessFrameRate で止める。
+            // 画面の無いクライアントは描かないので画質・解像度・描画倍率は触らず、上限が無くても CPU を回し切らないよう headlessFrameRate で止める。
             if (headless)
             {
                 var rate = settings.HasFrameRateLimit ? Math.Min(settings.FrameRateLimit, headlessFrameRate) : headlessFrameRate;
-                return new GraphicsPlan(KeepQualityLevel, false, 0, rate, false, ScreenResolution.Native);
+                return new GraphicsPlan(KeepQualityLevel, false, 0, rate, false, ScreenResolution.Native, KeepRenderScale);
             }
 
             var quality = KeepQualityLevel;
@@ -85,7 +92,7 @@ namespace GameKit.Core
             var target = settings.HasFrameRateLimit ? settings.FrameRateLimit : PlatformFrameRate;
             var setsResolution = !settings.Resolution.IsNative || (resolutionOverridden && !display.IsNative);
             var resolution = settings.Resolution.IsNative ? display : settings.Resolution;
-            return new GraphicsPlan(quality, clamped, settings.VSync ? 1 : 0, target, setsResolution, setsResolution ? resolution : ScreenResolution.Native);
+            return new GraphicsPlan(quality, clamped, settings.VSync ? 1 : 0, target, setsResolution, setsResolution ? resolution : ScreenResolution.Native, settings.RenderScale);
         }
     }
 }

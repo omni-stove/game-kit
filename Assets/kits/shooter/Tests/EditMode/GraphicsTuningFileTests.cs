@@ -39,6 +39,8 @@ namespace Shooter.Tests.EditMode
             Assert.That(spec.Defaults, Is.EqualTo(GraphicsSettings.Default));
             Assert.That(spec.FrameRateChoices, Is.EqualTo(GraphicsSpec.DefaultFrameRateChoices));
             Assert.That(spec.HeadlessFrameRate, Is.EqualTo(GraphicsSpec.DefaultHeadlessFrameRate));
+            Assert.That(spec.RenderScaleChoices, Is.EqualTo(GraphicsSpec.DefaultRenderScaleChoices));
+            Assert.That(spec.Upscaler, Is.EqualTo(GraphicsSpec.DefaultUpscaler));
         }
 
         [Test]
@@ -50,6 +52,8 @@ namespace Shooter.Tests.EditMode
             Assert.That(KitTuning.Graphics.HeadlessFrameRate, Is.EqualTo(60));
             Assert.That(KitTuning.Graphics.Defaults.VSync, Is.False);
             Assert.That(KitTuning.Graphics.Defaults.FrameRateLimit, Is.EqualTo(0));
+            Assert.That(KitTuning.Graphics.Defaults.RenderScale, Is.EqualTo(GraphicsSettings.TierRenderScale));
+            Assert.That(KitTuning.Graphics.Upscaler, Is.EqualTo(GraphicsUpscaler.Fsr));
         }
 
         [Test]

@@ -20,6 +20,7 @@ namespace Shooter.Tests.EditMode
         private static readonly ScreenResolution _large = new ScreenResolution(1920, 1080);
         private static readonly string[] _qualityNames = { "Low", "Medium", "High", "Ultra" };
         private static readonly int[] _frameRates = { 30, 60, 144 };
+        private static readonly int[] _renderScales = { 50, 75 };
 
         private ControlSettings _appliedBefore;
         private GameLanguage _languageBefore;
@@ -71,10 +72,12 @@ namespace Shooter.Tests.EditMode
             Assert.That(LabelTexts(), Does.Contain("グラフィック"));
             Assert.That(CaptionOf(ResolutionButton()), Is.EqualTo("解像度"));
             Assert.That(CaptionOf(QualityButton()), Is.EqualTo("画質"));
+            Assert.That(CaptionOf(RenderScaleButton()), Is.EqualTo("描画倍率"));
             Assert.That(CaptionOf(VSyncButton()), Is.EqualTo("垂直同期 (VSync)"));
             Assert.That(CaptionOf(FrameRateButton()), Is.EqualTo("fps の上限"));
             Assert.That(ResolutionButton().text, Is.EqualTo("画面に合わせる"));
             Assert.That(QualityButton().text, Is.EqualTo("既定"));
+            Assert.That(RenderScaleButton().text, Is.EqualTo("画質に合わせる"));
             Assert.That(VSyncButton().text, Is.EqualTo("オフ"));
             Assert.That(FrameRateButton().text, Is.EqualTo("無制限"));
             Assert.That(_view.HasUnsavedChanges, Is.False);
@@ -94,8 +97,9 @@ namespace Shooter.Tests.EditMode
             Assert.That(heading, Is.Not.Null);
             Assert.That(heading.text, Is.EqualTo("グラフィック"));
             Assert.That(rows.IndexOf(QualityButton().parent), Is.EqualTo(rows.IndexOf(ResolutionButton().parent) + 1));
-            Assert.That(rows.IndexOf(VSyncButton().parent), Is.EqualTo(rows.IndexOf(ResolutionButton().parent) + 2));
-            Assert.That(rows.IndexOf(FrameRateButton().parent), Is.EqualTo(rows.IndexOf(ResolutionButton().parent) + 3));
+            Assert.That(rows.IndexOf(RenderScaleButton().parent), Is.EqualTo(rows.IndexOf(ResolutionButton().parent) + 2));
+            Assert.That(rows.IndexOf(VSyncButton().parent), Is.EqualTo(rows.IndexOf(ResolutionButton().parent) + 3));
+            Assert.That(rows.IndexOf(FrameRateButton().parent), Is.EqualTo(rows.IndexOf(ResolutionButton().parent) + 4));
         }
 
         [Test]
@@ -110,14 +114,16 @@ namespace Shooter.Tests.EditMode
 
                 _view.SetResolution(_large);
                 _view.SetQualityLevel(1);
+                _view.SetRenderScale(75);
                 _view.SetVSync(true);
                 _view.SetFrameRateLimit(60);
 
-                var expected = new GraphicsSettings(_large, 1, true, 60);
-                Assert.That(_sink.Applied, Has.Count.EqualTo(4), "every change is applied at once");
+                var expected = new GraphicsSettings(_large, 1, true, 60, 75);
+                Assert.That(_sink.Applied, Has.Count.EqualTo(5), "every change is applied at once");
                 Assert.That(_sink.Current, Is.EqualTo(expected));
                 Assert.That(ResolutionButton().text, Is.EqualTo("1920 × 1080"));
                 Assert.That(QualityButton().text, Is.EqualTo("中"));
+                Assert.That(RenderScaleButton().text, Is.EqualTo("75%"));
                 Assert.That(VSyncButton().text, Is.EqualTo("オン"));
                 Assert.That(FrameRateButton().text, Is.EqualTo("60 fps"));
                 Assert.That(_view.HasUnsavedChanges, Is.True);
@@ -141,7 +147,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void TheSavedGraphicsAreShownAfterARestart()
         {
-            var chosen = new GraphicsSettings(_small, 0, true, 144);
+            var chosen = new GraphicsSettings(_small, 0, true, 144, 50);
             _graphicsStore.Save(chosen);
 
             // 起動し直したときと同じく、保存した値を読んだ受け手から新しい画面が開く。
@@ -153,7 +159,8 @@ namespace Shooter.Tests.EditMode
 
                 Assert.That(view.Graphics, Is.EqualTo(chosen));
                 Assert.That(ResolutionButton().text, Is.EqualTo("1280 × 720"));
-                Assert.That(QualityButton().text, Is.EqualTo("低 (モバイル向け)"));
+                Assert.That(QualityButton().text, Is.EqualTo("低"));
+                Assert.That(RenderScaleButton().text, Is.EqualTo("50%"));
                 Assert.That(VSyncButton().text, Is.EqualTo("オン"));
                 Assert.That(FrameRateButton().text, Is.EqualTo("144 fps"));
                 Assert.That(view.HasUnsavedChanges, Is.False);
@@ -176,12 +183,23 @@ namespace Shooter.Tests.EditMode
             PressResolution();
             Assert.That(_view.Graphics.Resolution, Is.EqualTo(ScreenResolution.Native));
 
-            PressQuality();
-            Assert.That(_view.Graphics.QualityLevel, Is.EqualTo(0));
-            PressQuality();
-            Assert.That(_view.Graphics.QualityLevel, Is.EqualTo(1));
-            PressQuality();
-            Assert.That(_view.Graphics.QualityLevel, Is.EqualTo(GraphicsSettings.ProjectQualityLevel));
+            var levels = new List<int>();
+            for (var i = 0; i < 5; i++)
+            {
+                PressQuality();
+                levels.Add(_view.Graphics.QualityLevel);
+            }
+
+            Assert.That(levels, Is.EqualTo(new[] { 0, 1, 2, 3, GraphicsSettings.ProjectQualityLevel }));
+
+            var scales = new List<int>();
+            for (var i = 0; i < 3; i++)
+            {
+                PressRenderScale();
+                scales.Add(_view.Graphics.RenderScale);
+            }
+
+            Assert.That(scales, Is.EqualTo(new[] { 50, 75, GraphicsSettings.TierRenderScale }));
 
             _view.SetVSync(!_view.Graphics.VSync);
             Assert.That(_view.Graphics.VSync, Is.True);
@@ -240,6 +258,7 @@ namespace Shooter.Tests.EditMode
         {
             Assert.Throws<InvalidOperationException>(() => _view.SetVSync(true));
             Assert.Throws<InvalidOperationException>(() => _view.SetFrameRateLimit(60));
+            Assert.Throws<InvalidOperationException>(() => _view.SetRenderScale(75));
             Assert.That(_view.Graphics, Is.Null);
 
             _view.Open(_container);
@@ -247,6 +266,8 @@ namespace Shooter.Tests.EditMode
             Assert.Throws<ArgumentOutOfRangeException>(() => _view.SetFrameRateLimit(1001));
             Assert.Throws<ArgumentOutOfRangeException>(() => _view.SetQualityLevel(-2));
             Assert.Throws<ArgumentOutOfRangeException>(() => _view.SetQualityLevel(64));
+            Assert.Throws<ArgumentOutOfRangeException>(() => _view.SetRenderScale(49));
+            Assert.Throws<ArgumentOutOfRangeException>(() => _view.SetRenderScale(201));
             Assert.That(_view.Graphics, Is.EqualTo(GraphicsSettings.Default));
             Assert.That(_sink.Applied, Is.Empty);
         }
@@ -286,9 +307,11 @@ namespace Shooter.Tests.EditMode
             Assert.That(LabelTexts(), Does.Contain("Graphics"));
             Assert.That(CaptionOf(ResolutionButton()), Is.EqualTo("Resolution"));
             Assert.That(CaptionOf(QualityButton()), Is.EqualTo("Graphics quality"));
+            Assert.That(CaptionOf(RenderScaleButton()), Is.EqualTo("Render scale"));
             Assert.That(CaptionOf(FrameRateButton()), Is.EqualTo("Frame rate limit"));
             Assert.That(ResolutionButton().text, Is.EqualTo("1280 × 720"));
             Assert.That(QualityButton().text, Is.EqualTo("Default"));
+            Assert.That(RenderScaleButton().text, Is.EqualTo("Match quality"));
             Assert.That(VSyncButton().text, Is.EqualTo("Off"));
             Assert.That(FrameRateButton().text, Is.EqualTo("30 fps"));
         }
@@ -304,7 +327,8 @@ namespace Shooter.Tests.EditMode
                 graphicsSink: _sink,
                 resolutions: Array.Empty<ScreenResolution>(),
                 qualityLevelNames: Array.Empty<string>(),
-                frameRateChoices: Array.Empty<int>());
+                frameRateChoices: Array.Empty<int>(),
+                renderScaleChoices: Array.Empty<int>());
             try
             {
                 view.Open(_container);
@@ -312,6 +336,7 @@ namespace Shooter.Tests.EditMode
                 Assert.That(ResolutionButton().enabledSelf, Is.False);
                 Assert.That(QualityButton().enabledSelf, Is.False);
                 Assert.That(FrameRateButton().enabledSelf, Is.False);
+                Assert.That(RenderScaleButton().enabledSelf, Is.False);
                 Assert.That(VSyncButton().enabledSelf, Is.True);
             }
             finally
@@ -327,6 +352,27 @@ namespace Shooter.Tests.EditMode
             Assert.Throws<ArgumentException>(() => new SettingsView(resolutions: new[] { _small, _small }));
             Assert.Throws<ArgumentException>(() => new SettingsView(frameRateChoices: new[] { 60, 30 }));
             Assert.Throws<ArgumentOutOfRangeException>(() => new SettingsView(frameRateChoices: new[] { 0 }));
+            Assert.Throws<ArgumentException>(() => new SettingsView(renderScaleChoices: new[] { 75, 50 }));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new SettingsView(renderScaleChoices: new[] { 0 }));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new SettingsView(renderScaleChoices: new[] { 250 }));
+        }
+
+        [Test]
+        public void NextRenderScaleGoesUpAndBackToTheTiersOwn()
+        {
+            Assert.That(SettingsView.NextRenderScale(0, _renderScales), Is.EqualTo(50));
+            Assert.That(SettingsView.NextRenderScale(50, _renderScales), Is.EqualTo(75));
+            Assert.That(SettingsView.NextRenderScale(75, _renderScales), Is.EqualTo(0));
+            Assert.That(SettingsView.NextRenderScale(60, _renderScales), Is.EqualTo(75), "a scale not in the list moves to the next larger one");
+            Assert.That(SettingsView.NextRenderScale(0, Array.Empty<int>()), Is.EqualTo(0));
+            Assert.Throws<ArgumentNullException>(() => SettingsView.NextRenderScale(0, null));
+        }
+
+        [Test]
+        public void TheRenderScaleIsShownAsAPercentOrTheTiersOwn()
+        {
+            Assert.That(SettingsView.FormatRenderScale(GraphicsSettings.TierRenderScale), Is.EqualTo("画質に合わせる"));
+            Assert.That(SettingsView.FormatRenderScale(67), Is.EqualTo("67%"));
         }
 
         [Test]
@@ -449,6 +495,9 @@ namespace Shooter.Tests.EditMode
                 SettingsView.QualityTextKeyPrefix + "Medium",
                 SettingsView.QualityTextKeyPrefix + "High",
                 SettingsView.QualityTextKeyPrefix + "Ultra",
+                "settings.graphics.renderScale",
+                "settings.graphics.renderScale.tier",
+                "settings.graphics.renderScale.value",
                 "settings.graphics.vSync",
                 "settings.graphics.frameRate",
                 "settings.graphics.frameRate.unlimited",
@@ -474,7 +523,8 @@ namespace Shooter.Tests.EditMode
                 graphicsSink: sink,
                 resolutions: new[] { _small, _large },
                 qualityLevelNames: _qualityNames,
-                frameRateChoices: _frameRates);
+                frameRateChoices: _frameRates,
+                renderScaleChoices: _renderScales);
         }
 
         // ボタンはパネルに付いておらずクリックのイベントが届かないので、ボタンが呼ぶのと同じ操作をする。
@@ -486,6 +536,11 @@ namespace Shooter.Tests.EditMode
         private void PressQuality()
         {
             _view.SetQualityLevel(SettingsView.NextQualityLevel(_view.Graphics.QualityLevel, _view.QualityLevelNames.Count));
+        }
+
+        private void PressRenderScale()
+        {
+            _view.SetRenderScale(SettingsView.NextRenderScale(_view.Graphics.RenderScale, _view.RenderScaleChoices));
         }
 
         private void PressFrameRate()
@@ -501,6 +556,11 @@ namespace Shooter.Tests.EditMode
         private Button QualityButton()
         {
             return Require(SettingsView.GraphicsQualityButtonName);
+        }
+
+        private Button RenderScaleButton()
+        {
+            return Require(SettingsView.GraphicsRenderScaleButtonName);
         }
 
         private Button VSyncButton()

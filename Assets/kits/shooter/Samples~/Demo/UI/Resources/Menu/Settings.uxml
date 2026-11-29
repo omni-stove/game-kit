@@ -64,6 +64,10 @@
                 <ui:Button name="settings-graphics-quality" text="" class="settings__button settings__palette" />
             </ui:VisualElement>
             <ui:VisualElement class="settings__row">
+                <ui:Label text="#settings.graphics.renderScale" class="settings__caption" />
+                <ui:Button name="settings-graphics-render-scale" text="" class="settings__button settings__palette" />
+            </ui:VisualElement>
+            <ui:VisualElement class="settings__row">
                 <ui:Label text="#settings.graphics.vSync" class="settings__caption" />
                 <ui:Button name="settings-graphics-vsync" text="" class="settings__button settings__mode" />
             </ui:VisualElement>

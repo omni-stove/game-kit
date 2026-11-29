@@ -132,6 +132,7 @@ namespace Shooter.Tests.EditMode
                 SettingsView.VoiceMicrophoneButtonName,
                 SettingsView.GraphicsResolutionButtonName,
                 SettingsView.GraphicsQualityButtonName,
+                SettingsView.GraphicsRenderScaleButtonName,
                 SettingsView.GraphicsVSyncButtonName,
                 SettingsView.GraphicsFrameRateButtonName,
                 SettingsView.LanguageButtonName,

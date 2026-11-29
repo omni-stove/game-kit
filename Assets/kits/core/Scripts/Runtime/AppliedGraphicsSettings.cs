@@ -12,6 +12,7 @@ namespace GameKit.Runtime
         private static GraphicsSettings _current;
         private static int? _projectQualityLevel;
         private static bool _resolutionOverridden;
+        private static bool _renderScaleUnsupportedLogged;
 
         public static IGraphicsSettingsSink Sink { get; } = new AppliedSink();
 
@@ -33,6 +34,9 @@ namespace GameKit.Runtime
         }
 
         public static bool IsHeadless => _options.IsHeadless;
+
+        // ResetOnPlay で戻さない。描画パイプラインのアセンブリ (URP なら GameKit.Runtime.Universal) が SubsystemRegistration で入れるので、その後に消さないため。
+        public static IRenderScaleTarget RenderScaleTarget { get; set; }
 
         // 最初に設定を読む BeforeSceneLoad より前 (AfterAssembliesLoaded まで) に呼ぶ。後から呼ぶと、もう読んだ設定はそのままで、次の Apply から効く。
         public static void Configure(AppliedGraphicsOptions options)
@@ -69,6 +73,9 @@ namespace GameKit.Runtime
                 QualitySettings.SetQualityLevel(plan.QualityLevel, true);
             }
 
+            // 段階ごとに RP アセットが違い、段階を変えると倍率もそのアセットのものになるので、倍率も段階の後に入れる。
+            ApplyRenderScale(plan.RenderScale);
+
             QualitySettings.vSyncCount = plan.VSyncCount;
             Application.targetFrameRate = plan.TargetFrameRate;
 
@@ -92,6 +99,44 @@ namespace GameKit.Runtime
             var plan = PlanFor(settings, IsHeadless, QualitySettings.names.Length);
             QualitySettings.vSyncCount = plan.VSyncCount;
             Application.targetFrameRate = plan.TargetFrameRate;
+        }
+
+        private static void ApplyRenderScale(int percent)
+        {
+            if (percent == GraphicsPlan.KeepRenderScale)
+            {
+                return;
+            }
+
+            var target = RenderScaleTarget;
+            if (target == null)
+            {
+                if (percent != GraphicsSettings.TierRenderScale && !_renderScaleUnsupportedLogged)
+                {
+                    _renderScaleUnsupportedLogged = true;
+                    Debug.LogWarning(GraphicsSettingsLog.RenderScaleUnsupported(percent));
+                }
+
+                return;
+            }
+
+            try
+            {
+                if (percent == GraphicsSettings.TierRenderScale)
+                {
+                    target.Restore();
+                }
+                else if (!target.Apply(percent / 100f, _options.Spec.Upscaler))
+                {
+                    Debug.LogWarning(GraphicsSettingsLog.RenderScaleUnsupported(percent));
+                }
+            }
+            catch (Exception e)
+            {
+                // 倍率が入らなくても、画質の段階はもう効いていて、この後の fps の上限と解像度も入れたいので止めない。
+                Debug.LogError(GraphicsSettingsLog.ApplyFailed("render scale " + percent + "%", e.Message));
+                Debug.LogException(e);
+            }
         }
 
         private static void LoadAndApply()
@@ -150,6 +195,7 @@ namespace GameKit.Runtime
             _current = null;
             _projectQualityLevel = null;
             _resolutionOverridden = false;
+            _renderScaleUnsupportedLogged = false;
         }
 
         // メニューで設定画面を開く前から、保存した画質と fps の上限で動かす。

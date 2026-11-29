@@ -1,0 +1,27 @@
+{
+    "name": "GameKit.Runtime.Universal",
+    "rootNamespace": "GameKit.Runtime.Universal",
+    "references": [
+        "GameKit.Core",
+        "GameKit.Runtime",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "GAMEKIT_URP"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.render-pipelines.universal",
+            "expression": "",
+            "define": "GAMEKIT_URP"
+        }
+    ],
+    "noEngineReferences": false
+}
