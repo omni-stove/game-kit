@@ -695,7 +695,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 44a5f2c1465d563575b91617195c7b80, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Shooter.Runtime::Shooter.Runtime.SurfaceMaterial
+  m_EditorClassIdentifier: GameKit.Runtime::GameKit.Runtime.Surfaces.SurfaceMaterial
   _id: concrete
 --- !u!23 &554472889
 MeshRenderer:
@@ -979,7 +979,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 44a5f2c1465d563575b91617195c7b80, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Shooter.Runtime::Shooter.Runtime.SurfaceMaterial
+  m_EditorClassIdentifier: GameKit.Runtime::GameKit.Runtime.Surfaces.SurfaceMaterial
   _id: default
 --- !u!23 &592174434
 MeshRenderer:
@@ -1105,7 +1105,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 44a5f2c1465d563575b91617195c7b80, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Shooter.Runtime::Shooter.Runtime.SurfaceMaterial
+  m_EditorClassIdentifier: GameKit.Runtime::GameKit.Runtime.Surfaces.SurfaceMaterial
   _id: default
 --- !u!23 &646810371
 MeshRenderer:
@@ -1231,7 +1231,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 44a5f2c1465d563575b91617195c7b80, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Shooter.Runtime::Shooter.Runtime.SurfaceMaterial
+  m_EditorClassIdentifier: GameKit.Runtime::GameKit.Runtime.Surfaces.SurfaceMaterial
   _id: metal
 --- !u!23 &665135797
 MeshRenderer:
@@ -1392,7 +1392,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 44a5f2c1465d563575b91617195c7b80, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Shooter.Runtime::Shooter.Runtime.SurfaceMaterial
+  m_EditorClassIdentifier: GameKit.Runtime::GameKit.Runtime.Surfaces.SurfaceMaterial
   _id: default
 --- !u!23 &687064089
 MeshRenderer:
@@ -1613,7 +1613,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 44a5f2c1465d563575b91617195c7b80, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Shooter.Runtime::Shooter.Runtime.SurfaceMaterial
+  m_EditorClassIdentifier: GameKit.Runtime::GameKit.Runtime.Surfaces.SurfaceMaterial
   _id: concrete
 --- !u!23 &1053869048
 MeshRenderer:
@@ -2280,7 +2280,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 44a5f2c1465d563575b91617195c7b80, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Shooter.Runtime::Shooter.Runtime.SurfaceMaterial
+  m_EditorClassIdentifier: GameKit.Runtime::GameKit.Runtime.Surfaces.SurfaceMaterial
   _id: concrete
 --- !u!23 &1487775349
 MeshRenderer:
@@ -2778,7 +2778,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 44a5f2c1465d563575b91617195c7b80, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Shooter.Runtime::Shooter.Runtime.SurfaceMaterial
+  m_EditorClassIdentifier: GameKit.Runtime::GameKit.Runtime.Surfaces.SurfaceMaterial
   _id: metal
 --- !u!23 &1865529604
 MeshRenderer:
@@ -2958,7 +2958,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 44a5f2c1465d563575b91617195c7b80, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Shooter.Runtime::Shooter.Runtime.SurfaceMaterial
+  m_EditorClassIdentifier: GameKit.Runtime::GameKit.Runtime.Surfaces.SurfaceMaterial
   _id: concrete
 --- !u!23 &1884078212
 MeshRenderer:
@@ -3084,7 +3084,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 44a5f2c1465d563575b91617195c7b80, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Shooter.Runtime::Shooter.Runtime.SurfaceMaterial
+  m_EditorClassIdentifier: GameKit.Runtime::GameKit.Runtime.Surfaces.SurfaceMaterial
   _id: concrete
 --- !u!23 &1899366805
 MeshRenderer:
@@ -3210,7 +3210,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 44a5f2c1465d563575b91617195c7b80, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Shooter.Runtime::Shooter.Runtime.SurfaceMaterial
+  m_EditorClassIdentifier: GameKit.Runtime::GameKit.Runtime.Surfaces.SurfaceMaterial
   _id: metal
 --- !u!23 &1908293229
 MeshRenderer:
@@ -3634,7 +3634,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 44a5f2c1465d563575b91617195c7b80, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Shooter.Runtime::Shooter.Runtime.SurfaceMaterial
+  m_EditorClassIdentifier: GameKit.Runtime::GameKit.Runtime.Surfaces.SurfaceMaterial
   _id: concrete
 --- !u!23 &2071264829
 MeshRenderer:
@@ -3760,7 +3760,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 44a5f2c1465d563575b91617195c7b80, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Shooter.Runtime::Shooter.Runtime.SurfaceMaterial
+  m_EditorClassIdentifier: GameKit.Runtime::GameKit.Runtime.Surfaces.SurfaceMaterial
   _id: default
 --- !u!23 &2084222490
 MeshRenderer:
@@ -3886,7 +3886,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 44a5f2c1465d563575b91617195c7b80, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Shooter.Runtime::Shooter.Runtime.SurfaceMaterial
+  m_EditorClassIdentifier: GameKit.Runtime::GameKit.Runtime.Surfaces.SurfaceMaterial
   _id: concrete
 --- !u!23 &2111123739
 MeshRenderer:
