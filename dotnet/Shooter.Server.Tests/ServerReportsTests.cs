@@ -22,6 +22,7 @@ namespace Shooter.Server.Tests
             "report-1.evidence.jsonl", "report-2.evidence.jsonl", "report-4.evidence.jsonl",
         };
 
+        private static readonly string[] _reasonNames = { "Cheating", "Abuse", "Spam", "OffensiveName", "Other", "Griefing" };
         private static readonly DateTime _time = new DateTime(2026, 11, 15, 9, 0, 0, DateTimeKind.Utc);
 
         private TempDirectory _folder;
@@ -89,14 +90,12 @@ namespace Shooter.Server.Tests
             Assert.That(_log.ToString(), Does.Not.Contain("暴言"), "the comment stays out of the server log");
         }
 
-        private static readonly string[] ReasonNames = { "Cheating", "Abuse", "Spam", "OffensiveName", "Other", "Griefing" };
-
         [Test]
         public void EachCoreReasonIsSavedUnderItsOwnName()
         {
             Assert.That(
                 Enum.GetValues<ReportReason>().Select(reason => Field(ServerReportLog.Record("r", _time, "m", 1, null, 2, null, reason, null))),
-                Is.EqualTo(ReasonNames));
+                Is.EqualTo(_reasonNames));
             Assert.That(ServerReportLog.Saved(1, 2, ReportReason.Griefing), Is.EqualTo("[Report] saved reporter=1 target=2 reason=Griefing"));
 
             static string Field(string line)
