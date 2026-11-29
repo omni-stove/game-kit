@@ -9,8 +9,8 @@ namespace Tactics.Core
     // 敵フェーズへの移りと決着は TacticsGame のイベントで知る。自動のターン終了や反撃での全滅は、この型を通らずに起きるため。
     public sealed class TacticsCommander
     {
-        private static readonly IReadOnlyList<TacticsCell> _noCells = new ReadOnlyCollection<TacticsCell>(new TacticsCell[0]);
-        private static readonly IReadOnlyList<TacticsUnit> _noUnits = new ReadOnlyCollection<TacticsUnit>(new TacticsUnit[0]);
+        private static readonly IReadOnlyList<TacticsCell> _noCells = new ReadOnlyCollection<TacticsCell>(Array.Empty<TacticsCell>());
+        private static readonly IReadOnlyList<TacticsUnit> _noUnits = new ReadOnlyCollection<TacticsUnit>(Array.Empty<TacticsUnit>());
 
         private readonly TacticsGame _game;
         private HashSet<TacticsCell> _rangeCells = new HashSet<TacticsCell>();
@@ -323,7 +323,7 @@ namespace Tactics.Core
             return Math.Max(0, Math.Min(max, value));
         }
 
-        private static IReadOnlyList<TacticsCell> Sorted(HashSet<TacticsCell> cells)
+        private static ReadOnlyCollection<TacticsCell> Sorted(HashSet<TacticsCell> cells)
         {
             var list = new List<TacticsCell>(cells);
             list.Sort((a, b) => a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.X.CompareTo(b.X));
