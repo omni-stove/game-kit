@@ -35,6 +35,13 @@ namespace GameKit.Core.Tests
             Assert.That(LanguageRulesFixture.Rules(code).FormatNumber(value), Is.EqualTo(expected));
         }
 
+        [TestCase("en", 2.0005f, 3, "2.001")]
+        [TestCase("en", 1.1f, 2, "1.10")]
+        public void FloatsWithDecimalsRoundFromTheShortestDecimal(string code, float value, int decimals, string expected)
+        {
+            Assert.That(LanguageRulesFixture.Rules(code).FormatNumber(value, decimals), Is.EqualTo(expected));
+        }
+
         [TestCase("en", 1234.567, 2, "1,234.57")]
         [TestCase("ja", 1234.567, 2, "1,234.57")]
         [TestCase("ru", 1234.567, 2, "1" + _nbsp + "234,57")]

@@ -117,6 +117,17 @@ namespace GameKit.Core
             return value.ToString("N" + CheckDecimals(decimals), NumberFormat);
         }
 
+        public string FormatNumber(float value, int decimals)
+        {
+            if (float.IsNaN(value) || float.IsInfinity(value) || Math.Abs(value) >= _decimalLimit)
+            {
+                return FormatNumber((double)value, decimals);
+            }
+
+            // float を double に広げると 2 進の値そのもので丸めるため、G7 経由の 10 進に直す。
+            return PluralOperands.DecimalOf(value).ToString("N" + CheckDecimals(decimals), NumberFormat);
+        }
+
         public string FormatNumber(double value)
         {
             if (double.IsNaN(value) || double.IsInfinity(value) || Math.Abs(value) >= _decimalLimit)
