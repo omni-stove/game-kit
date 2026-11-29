@@ -10,7 +10,6 @@ namespace Shooter.Tests.EditMode
     {
         [TestCase(typeof(TelemetryHost))]
         [TestCase(typeof(ClientTelemetry))]
-        [TestCase(typeof(CrashCapture))]
         [TestCase(typeof(MatchSummaryReporter))]
         public void TelemetryTypesLiveInTheTelemetryAssembly(Type type)
         {
@@ -19,12 +18,45 @@ namespace Shooter.Tests.EditMode
         }
 
         [TestCase(typeof(CoopDoor))]
-        [TestCase(typeof(CoopInteractable))]
-        [TestCase(typeof(CoopInteractableDefinition))]
+        [TestCase(typeof(CoopDoorDefinition))]
+        [TestCase(typeof(PlayerGroupHoldPresser))]
         public void InteractionTypesLiveInTheInteractionAssembly(Type type)
         {
             Assert.That(type.Assembly.GetName().Name, Is.EqualTo("Shooter.Interaction"));
             Assert.That(type.Namespace, Is.EqualTo("Shooter.Runtime"));
+        }
+
+        [TestCase("CrashCapture")]
+        [TestCase("GyroLook")]
+        [TestCase("GyroLookLog")]
+        [TestCase("CoopInteractable")]
+        [TestCase("CoopInteractableDefinition")]
+        public void TheTypesMovedToTheCoreKitAreGoneFromTheShooterKit(string typeName)
+        {
+            foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+            {
+                if (assembly.GetName().Name.StartsWith("Shooter.", StringComparison.Ordinal))
+                {
+                    Assert.That(assembly.GetType("Shooter.Runtime." + typeName, false), Is.Null, $"{assembly.GetName().Name} still has {typeName}");
+                }
+            }
+        }
+
+        [Test]
+        public void TheClientTelemetryCapturesCrashesWithTheCoreKit()
+        {
+            var crashes = typeof(ClientTelemetry).GetProperty(nameof(ClientTelemetry.Crashes)).PropertyType;
+
+            Assert.That(crashes, Is.EqualTo(typeof(GameKit.Runtime.CrashCapture)));
+        }
+
+        [Test]
+        public void TheCoopDoorOpensOnTheGroupHoldOfTheCoreKit()
+        {
+            var interactable = typeof(CoopDoor).GetProperty(nameof(CoopDoor.Interactable)).PropertyType;
+
+            Assert.That(interactable, Is.EqualTo(typeof(GameKit.Runtime.GroupHoldInteractable)));
+            Assert.That(typeof(GameKit.Runtime.IGroupHoldPresserResolver).IsAssignableFrom(typeof(PlayerGroupHoldPresser)), Is.True);
         }
 
         [TestCase("Shooter.Telemetry")]
@@ -35,19 +67,20 @@ namespace Shooter.Tests.EditMode
         }
 
         [TestCase(typeof(TelemetryHost))]
-        [TestCase(typeof(CoopInteractable))]
+        [TestCase(typeof(CoopDoor))]
         public void TheSplitAssemblyBuildsOnCoreAndRuntime(Type type)
         {
             var references = ReferencedNames(type.Assembly);
 
             Assert.That(references, Has.Member("Shooter.Core"));
             Assert.That(references, Has.Member("Shooter.Runtime"));
+            Assert.That(references, Has.Member("GameKit.Runtime"));
         }
 
         [Test]
         public void TheInteractionAssemblyReadsTheInteractInputThroughTheInputSystem()
         {
-            Assert.That(ReferencedNames(typeof(CoopInteractable).Assembly), Has.Member("Unity.InputSystem"));
+            Assert.That(ReferencedNames(typeof(CoopDoor).Assembly), Has.Member("Unity.InputSystem"));
         }
 
         [Test]
