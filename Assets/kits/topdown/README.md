@@ -24,6 +24,14 @@
 2. 見た目と音は、ブートストラップの欄に入れる。
 3. 部屋や敵の数を変えたら、シーンを組み直す。
 
+キットの JSON を書き換えずにゲームの JSON を使うときは、Demo サンプルを手本にする。
+
+1. Package Manager で Top-Down Action Kit の Samples から Demo を Import する。
+2. `Tools > Game Kit > Top Down Demo > Build Scene` でシーンを組み、Play する。キットより部屋が 1 つ多く、敵とプレイヤーの速さが違う。
+   コマンドラインからは `-batchmode -quit -executeMethod TopDown.Samples.Demo.Editor.TopDownDemoSceneBuilder.Build` で組み、保存先を `-topDownDemoScenePath Assets/....unity` で替えられる。
+3. 取り込んだ Demo の `Resources/TopDownDemo/` を、ゲームの名前の Resources フォルダに写して書き換える。
+4. `TopDownDemoSceneBuilder` を写し、`ResourcesFolder` をそのフォルダの名前に、`MenuPath` と `ScenePathArgument` をゲームのものに替えて、シーンを組み直す。
+
 ## 確かめる
 
 - `dotnet test dotnet/TopDown.Core.Tests`

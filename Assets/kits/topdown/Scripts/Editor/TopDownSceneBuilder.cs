@@ -47,27 +47,38 @@ namespace TopDown.Editor
         // core に保存先の引数を読んで Assets の外を断る型が無いので、Minimal サンプルの MinimalSceneBuilder と同じものをここで持つ。
         public static string ResolveScenePath(string[] args)
         {
+            return ResolveScenePath(args, ScenePathArgument, DefaultScenePath);
+        }
+
+        // ゲームのビルダーが自分の引数名と保存先で同じ読み方をできるよう、引数名と既定の保存先を受ける形も開ける。
+        public static string ResolveScenePath(string[] args, string argument, string defaultPath)
+        {
+            if (string.IsNullOrWhiteSpace(argument))
+            {
+                throw new ArgumentException("the argument name must not be empty", nameof(argument));
+            }
+
             if (args == null)
             {
-                return DefaultScenePath;
+                return defaultPath;
             }
 
             string path = null;
             for (var i = 0; i < args.Length; i++)
             {
-                if (args[i] != ScenePathArgument)
+                if (args[i] != argument)
                 {
                     continue;
                 }
 
                 if (path != null)
                 {
-                    throw new ArgumentException(ScenePathArgument + " is given more than once", nameof(args));
+                    throw new ArgumentException(argument + " is given more than once", nameof(args));
                 }
 
                 if (i + 1 >= args.Length || string.IsNullOrWhiteSpace(args[i + 1]) || args[i + 1].StartsWith("-", StringComparison.Ordinal))
                 {
-                    throw new ArgumentException(ScenePathArgument + " needs a scene path after it", nameof(args));
+                    throw new ArgumentException(argument + " needs a scene path after it", nameof(args));
                 }
 
                 path = args[i + 1].Replace('\\', '/');
@@ -76,7 +87,7 @@ namespace TopDown.Editor
 
             if (path == null)
             {
-                return DefaultScenePath;
+                return defaultPath;
             }
 
             ValidateScenePath(path);
@@ -102,8 +113,13 @@ namespace TopDown.Editor
 
         public static TopDownContent LoadContent()
         {
+            return LoadContent(new TopDownFiles());
+        }
+
+        public static TopDownContent LoadContent(TopDownFiles files)
+        {
             var problems = new List<string>();
-            var content = TopDownBootstrap.LoadContentFromResources(problems);
+            var content = TopDownBootstrap.LoadContent(files, problems);
             foreach (var problem in problems)
             {
                 Debug.LogError(problem);
@@ -114,7 +130,18 @@ namespace TopDown.Editor
 
         public static Scene BuildScene(string path)
         {
+            return BuildScene(path, new TopDownFiles());
+        }
+
+        // ゲームの JSON をブートストラップの差し替えの欄に入れて組む。Play で同じファイルを読み直すので、シーンの見た目と遊ぶ中身が揃う。
+        public static Scene BuildScene(string path, TopDownFiles files)
+        {
             ValidateScenePath(path);
+            if (files == null)
+            {
+                throw new ArgumentNullException(nameof(files));
+            }
+
             if (EditorApplication.isPlayingOrWillChangePlaymode)
             {
                 throw new InvalidOperationException("leave Play Mode before building the top-down scene");
@@ -122,7 +149,7 @@ namespace TopDown.Editor
 
             EnsureFolder(Path.GetDirectoryName(path)?.Replace('\\', '/'));
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            PopulateScene(scene, LoadContent());
+            PopulateScene(scene, LoadContent(files), files);
             if (!EditorSceneManager.SaveScene(scene, path))
             {
                 throw new IOException("the top-down scene could not be saved to '" + path + "'");
@@ -134,6 +161,16 @@ namespace TopDown.Editor
 
         public static TopDownBootstrap PopulateScene(Scene scene, TopDownContent content)
         {
+            return PopulateScene(scene, content, new TopDownFiles());
+        }
+
+        public static TopDownBootstrap PopulateScene(Scene scene, TopDownContent content, TopDownFiles files)
+        {
+            if (files == null)
+            {
+                throw new ArgumentNullException(nameof(files));
+            }
+
             if (!scene.IsValid() || !scene.isLoaded)
             {
                 throw new ArgumentException("the scene must be loaded", nameof(scene));
@@ -166,6 +203,7 @@ namespace TopDown.Editor
 
             var host = new GameObject(BootstrapName);
             var bootstrap = host.AddComponent<TopDownBootstrap>();
+            bootstrap.Use(files);
             SceneManager.MoveGameObjectToScene(host, scene);
 
             var stage = TopDownStage.Create(game, bootstrap.Look);
