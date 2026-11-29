@@ -5,7 +5,6 @@
         "GameKit.Core",
         "GameKit.Navigation",
         "Shooter.Core",
-        "Shooter.Core.CoopHold",
         "Shooter.Core.Presentation",
         "Shooter.Runtime",
         "Unity.InputSystem",

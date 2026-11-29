@@ -1,12 +1,12 @@
 using System.Collections.Generic;
 using System.Globalization;
-using Shooter.Core;
+using GameKit.Runtime;
 using Shooter.Runtime;
 using UnityEngine;
 
 namespace Shooter.Editor
 {
-    // batch mode では Interact のキーを押せないので、プレイヤーも Bot の代わりも CoopInteractable.BeginHold で押す。
+    // batch mode では Interact のキーを押せないので、プレイヤーも Bot の代わりも GroupHoldInteractable.BeginHold で押す。
     public sealed class CoopDoorSmokeStep : ITpsActionSmokeStep
     {
         public const int StepOrder = CoopDoorRangeFixture.PlaceOrder;
@@ -32,7 +32,7 @@ namespace Shooter.Editor
         private Phase _phase;
         private BootstrapWorld _world;
         private CoopDoor _door;
-        private CoopInteractable _interactable;
+        private GroupHoldInteractable _interactable;
         private Vector3 _panelClosed;
         private float _waitUntil;
         private float _stalledProgress;
@@ -54,7 +54,7 @@ namespace Shooter.Editor
 
         // ExtraSteps が手順を集める時点ではシーンが無く、置いた扉の設定を読めないので既定値で見積もる。
         public float TimeoutSeconds =>
-            SoloSeconds + CoopHoldSpec.DefaultHoldSeconds + StallSeconds + CoopDoor.DefaultOpenSeconds + ExtraSeconds;
+            SoloSeconds + GroupHoldSpec.DefaultHoldSeconds + StallSeconds + CoopDoor.DefaultOpenSeconds + ExtraSeconds;
 
         public void Reset()
         {
@@ -71,7 +71,7 @@ namespace Shooter.Editor
 
         public void OnLog(string condition)
         {
-            if (condition != null && condition.StartsWith(CoopHoldLog.Tag + " ", System.StringComparison.Ordinal))
+            if (condition != null && condition.StartsWith(GroupHoldLog.Tag + " ", System.StringComparison.Ordinal))
             {
                 _logs.Add(condition);
             }
@@ -143,7 +143,7 @@ namespace Shooter.Editor
             _interactable = _door.Interactable;
             if (_interactable == null || _door.Panel == null)
             {
-                return $"the door '{_door.name}' is not wired to a {nameof(CoopInteractable)} and a panel";
+                return $"the door '{_door.name}' is not wired to a {nameof(GroupHoldInteractable)} and a panel";
             }
 
             if (_interactable.RequiredCount < 2)
@@ -320,12 +320,12 @@ namespace Shooter.Editor
 
         private string Own(string rest)
         {
-            return $"{CoopHoldLog.Tag} '{_interactable.name}' {rest}";
+            return $"{GroupHoldLog.Tag} '{_interactable.name}' {rest}";
         }
 
         private string OfDoor(string rest)
         {
-            return $"{CoopHoldLog.Tag} door '{_door.name}' {rest}";
+            return $"{CoopDoor.LogTag} door '{_door.name}' {rest}";
         }
 
         private string Describe()

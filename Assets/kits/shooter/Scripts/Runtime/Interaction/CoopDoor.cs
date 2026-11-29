@@ -1,4 +1,5 @@
 using System;
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Shooter.Runtime
@@ -6,32 +7,35 @@ namespace Shooter.Runtime
     [DisallowMultipleComponent]
     public sealed class CoopDoor : MonoBehaviour
     {
-        public const string LogTag = CoopInteractable.LogTag;
+        public const string LogTag = GroupHoldLog.Tag;
 
         public static readonly Vector3 DefaultOpenOffset = new Vector3(0f, 3f, 0f);
 
         public const float DefaultOpenSeconds = 1f;
 
-        [SerializeField, Tooltip("済んだら開く二人で使う物。空なら同じ GameObject のものを使う")]
-        private CoopInteractable _interactable;
+        [SerializeField, Tooltip("済んだら開く、人数と秒数で押す物。空なら同じ GameObject のものを使う")]
+        private GroupHoldInteractable _interactable;
 
         [SerializeField, Tooltip("動かす扉の板。開いたときに通れるよう、範囲のトリガーとは別の GameObject にする")]
         private Transform _panel;
 
-        [SerializeField, Tooltip("開いたときに板を動かす量 (板の親の座標)。二人で使う物に値のアセットがあればそちらを使う")]
+        [SerializeField, Tooltip("開き方のアセット。配線すると下の動かす量と秒数の代わりにこれを読む。空なら下の値を使う")]
+        private CoopDoorDefinition _definition;
+
+        [SerializeField, Tooltip("開いたときに板を動かす量 (板の親の座標)。開き方のアセットがあればそちらを使う")]
         private Vector3 _openOffset = DefaultOpenOffset;
 
-        [SerializeField, Min(0f), Tooltip("開き切るまでの秒数。0 ならすぐ開く。二人で使う物に値のアセットがあればそちらを使う")]
+        [SerializeField, Min(0f), Tooltip("開き切るまでの秒数。0 ならすぐ開く。開き方のアセットがあればそちらを使う")]
         private float _openSeconds = DefaultOpenSeconds;
 
-        private CoopInteractable _bound;
+        private GroupHoldInteractable _bound;
         private Vector3 _closedPosition;
         private float _openElapsed;
         // 開いている途中でアセットや Inspector の値が変わっても板が跳ばないよう、開き始めた時の値で動かし切る。
         private Vector3 _activeOffset;
         private float _activeSeconds;
 
-        public CoopInteractable Interactable
+        public GroupHoldInteractable Interactable
         {
             get => _interactable;
             set => _interactable = value;
@@ -43,15 +47,21 @@ namespace Shooter.Runtime
             set => _panel = value;
         }
 
+        public CoopDoorDefinition Definition
+        {
+            get => _definition;
+            set => _definition = value;
+        }
+
         public Vector3 OpenOffset
         {
-            get => _openOffset;
+            get => _definition != null ? _definition.OpenOffset : _openOffset;
             set => _openOffset = value;
         }
 
         public float OpenSeconds
         {
-            get => _openSeconds;
+            get => _definition != null ? _definition.OpenSeconds : _openSeconds;
             set
             {
                 if (!(value >= 0f) || float.IsInfinity(value))
@@ -91,12 +101,12 @@ namespace Shooter.Runtime
 
             if (_interactable == null)
             {
-                _interactable = GetComponent<CoopInteractable>();
+                _interactable = GetComponent<GroupHoldInteractable>();
             }
 
             if (_interactable == null)
             {
-                Debug.LogError($"{LogTag} 扉 '{name}' に開く合図を出す CoopInteractable がありません。Interactable を配線してください。", this);
+                Debug.LogError($"{LogTag} 扉 '{name}' に開く合図を出す {nameof(GroupHoldInteractable)} がありません。Interactable を配線してください。", this);
                 return false;
             }
 
@@ -106,7 +116,7 @@ namespace Shooter.Runtime
                 return false;
             }
 
-            if (!TryResolveOpening(_interactable, out _, out _))
+            if (!TryResolveOpening(out _, out _))
             {
                 return false;
             }
@@ -123,7 +133,7 @@ namespace Shooter.Runtime
                 return false;
             }
 
-            if (!TryResolveOpening(_bound != null ? _bound : _interactable, out var offset, out var seconds))
+            if (!TryResolveOpening(out var offset, out var seconds))
             {
                 return false;
             }
@@ -167,10 +177,9 @@ namespace Shooter.Runtime
             Debug.Log($"{LogTag} door '{name}' opened", this);
         }
 
-        private bool TryResolveOpening(CoopInteractable interactable, out Vector3 offset, out float seconds)
+        private bool TryResolveOpening(out Vector3 offset, out float seconds)
         {
-            var definition = interactable != null ? interactable.Definition : null;
-            if (definition == null)
+            if (_definition == null)
             {
                 offset = _openOffset;
                 seconds = _openSeconds;
@@ -179,7 +188,7 @@ namespace Shooter.Runtime
 
             try
             {
-                definition.ValidateDoor();
+                _definition.Validate();
             }
             catch (InvalidOperationException e)
             {
@@ -189,8 +198,8 @@ namespace Shooter.Runtime
                 return false;
             }
 
-            offset = definition.OpenOffset;
-            seconds = definition.OpenSeconds;
+            offset = _definition.OpenOffset;
+            seconds = _definition.OpenSeconds;
             return true;
         }
 
@@ -204,7 +213,7 @@ namespace Shooter.Runtime
             _bound = null;
         }
 
-        private void OnCompleted(CoopInteractable interactable)
+        private void OnCompleted(GroupHoldInteractable interactable)
         {
             Open();
         }

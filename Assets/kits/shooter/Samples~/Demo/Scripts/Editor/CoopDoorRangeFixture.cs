@@ -1,3 +1,4 @@
+using GameKit.Runtime;
 using Shooter.Core;
 using Shooter.Runtime;
 using UnityEngine;
@@ -67,7 +68,9 @@ namespace Shooter.Editor
             SceneBuildHelpers.CreateStaticBox(scene, root.transform, LeftWallName, wallCenter + new Vector3(-sideOffset, 0f, 0f), wallSize);
             SceneBuildHelpers.CreateStaticBox(scene, root.transform, RightWallName, wallCenter + new Vector3(sideOffset, 0f, 0f), wallSize);
 
-            var interactable = pad.AddComponent<CoopInteractable>();
+            // 人数と秒数はアセットを配線せず GroupHoldSpec の既定 (2 人・3 秒) を使う。射撃場では作り直すたびに同じ値で置ければよいため。
+            var interactable = pad.AddComponent<GroupHoldInteractable>();
+            pad.AddComponent<PlayerGroupHoldPresser>();
             var door = pad.AddComponent<CoopDoor>();
             door.Interactable = interactable;
             door.Panel = panel.transform;
