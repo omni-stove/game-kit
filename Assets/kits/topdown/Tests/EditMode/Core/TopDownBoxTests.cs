@@ -30,7 +30,7 @@ namespace TopDown.Core.Tests
         public void TheArenaBoxesTakeTheirSizesFromTheRoomFile()
         {
             var layout = TopDownLayoutJson.Parse(
-                "{ \"doorWidth\": 3, \"wallHeight\": 3, \"wallThickness\": 0.8, \"floorThickness\": 0.25, "
+                "{ \"doorWidth\": 3, \"wallHeight\": 3, \"wallThickness\": 0.8, \"floorThickness\": 0.25, \"playerSpawn\": [0, 0], "
                 + "\"rooms\": [ { \"id\": \"a\", \"width\": 10, \"length\": 8 }, { \"id\": \"b\", \"width\": 12, \"length\": 6 } ] }",
                 "rooms.json");
 
