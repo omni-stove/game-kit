@@ -33,6 +33,18 @@ namespace GameKit.Core.Tests
 
         private static readonly int[] _zeroes = { 0, 0, 0 };
 
+        private static readonly string[] _progressTexts =
+        {
+            "daily-kills 2/3 daily:2026-11-29",
+            "weekly-wins 1/2 weekly:2026-11-23",
+            "autumn-matches 1/5 season:autumn",
+        };
+
+        private static readonly string[] _dailyKillsOnly = { "daily-kills" };
+        private static readonly string[] _allThreeCompleted = { "daily-kills", "weekly-wins", "autumn-matches" };
+        private static readonly string[] _winterIds = { "daily-kills", "weekly-wins", "winter-assists" };
+        private static readonly string[] _dailyAndWeeklyIds = { "daily-kills", "weekly-wins" };
+
         // 2026-11-29 は日曜日で、autumn の最後の週。
         private static readonly DateTime _sunday = new DateTime(2026, 11, 29, 12, 0, 0, DateTimeKind.Utc);
 
@@ -61,12 +73,7 @@ namespace GameKit.Core.Tests
 
             var progress = _tracker.Progress(state, new PlayerProfile(0, 42, 3, 10, 5, 6), _sunday.AddHours(2));
 
-            Assert.That(progress.Select(p => p.ToString()), Is.EqualTo(new[]
-            {
-                "daily-kills 2/3 daily:2026-11-29",
-                "weekly-wins 1/2 weekly:2026-11-23",
-                "autumn-matches 1/5 season:autumn",
-            }));
+            Assert.That(progress.Select(p => p.ToString()), Is.EqualTo(_progressTexts));
             Assert.That(progress[0].Fraction, Is.EqualTo(2f / 3f).Within(1e-6f));
             Assert.That(progress[0].RewardXp, Is.EqualTo(120));
             Assert.That(progress[0].Period.EndUtc, Is.EqualTo(ChallengeScheduleTests.Utc(2026, 11, 30)));
@@ -82,7 +89,7 @@ namespace GameKit.Core.Tests
 
             var update = _tracker.Record(state, played, _sunday.AddHours(1));
 
-            Assert.That(update.Completed.Select(c => c.Id), Is.EqualTo(new[] { "daily-kills" }));
+            Assert.That(update.Completed.Select(c => c.Id), Is.EqualTo(_dailyKillsOnly));
             Assert.That(update.Award.Xp, Is.EqualTo(120));
             Assert.That(update.Profile, Is.EqualTo(new PlayerProfile(200, 43, 3, 10, 5, 6)), "only the xp changes");
             Assert.That(update.Award.PreviousLevel, Is.EqualTo(1));
@@ -106,7 +113,7 @@ namespace GameKit.Core.Tests
 
             var update = _tracker.Record(state, new PlayerProfile(0, 3, 0, 5, 2), _sunday);
 
-            Assert.That(update.Completed.Select(c => c.Id), Is.EqualTo(new[] { "daily-kills", "weekly-wins", "autumn-matches" }));
+            Assert.That(update.Completed.Select(c => c.Id), Is.EqualTo(_allThreeCompleted));
             Assert.That(update.Award.Xp, Is.EqualTo(570));
             Assert.That(update.Profile.Xp, Is.EqualTo(570));
             Assert.That(update.Award.Level, Is.EqualTo(3));
@@ -147,13 +154,13 @@ namespace GameKit.Core.Tests
 
             var winterUpdate = _tracker.Record(autumnState, new PlayerProfile(0, 0, 0, 9, 0, 3), lastSecond.AddSeconds(1));
 
-            Assert.That(winterUpdate.State.Entries.Select(e => e.Id), Is.EqualTo(new[] { "daily-kills", "weekly-wins", "winter-assists" }));
+            Assert.That(winterUpdate.State.Entries.Select(e => e.Id), Is.EqualTo(_winterIds));
             Assert.That(winterUpdate.State.Find("autumn-matches", "season:autumn"), Is.Null, "the old season is dropped");
             Assert.That(winterUpdate.Completed, Is.Empty, "matches after autumn ended do not count for autumn");
             Assert.That(winterUpdate.State.Find("winter-assists", "season:winter").Baseline, Is.EqualTo(3));
 
             var afterWinter = _tracker.Refresh(winterUpdate.State, winterUpdate.Profile, ChallengeScheduleTests.Utc(2027, 3, 1));
-            Assert.That(afterWinter.Entries.Select(e => e.Id), Is.EqualTo(new[] { "daily-kills", "weekly-wins" }), "no season between seasons");
+            Assert.That(afterWinter.Entries.Select(e => e.Id), Is.EqualTo(_dailyAndWeeklyIds), "no season between seasons");
         }
 
         [Test]
