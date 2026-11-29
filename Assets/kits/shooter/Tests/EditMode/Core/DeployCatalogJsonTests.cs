@@ -27,7 +27,7 @@ namespace Shooter.Core.Tests
 
         private static readonly string[] _expectedDroneItemNames =
         {
-            "speed", "controlRange", "batterySeconds", "spotRadius", "spotIntervalSeconds", "revealSeconds",
+            "speed", "controlRange", "batterySeconds", "spotRadius", "spotIntervalSeconds", "revealSeconds", "maxPitchDegrees",
         };
 
         private static readonly string[] _expectedMineItemNames =
