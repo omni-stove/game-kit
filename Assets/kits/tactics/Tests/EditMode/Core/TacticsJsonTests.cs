@@ -285,6 +285,10 @@ namespace Tactics.Core.Tests
             Assert.That(CountOf(content.Map, TacticsTeam.Enemy), Is.EqualTo(6));
         }
 
+        static readonly string[] PlainRows = { "..." };
+        static readonly string[] LavaRows = { ".l." };
+        static readonly string[] WaterRows = { "~.." };
+
         [Test]
         public void TheContentRefusesReferencesThatDoNotMeet()
         {
@@ -300,21 +304,23 @@ namespace Tactics.Core.Tests
                 Does.Contain("ghost"));
 
             Assert.That(
-                Assert.Throws<System.ArgumentException>(() => Content(map: Map(new[] { ".l." }, twoUnits, new Dictionary<char, string> { { '.', "plain" }, { 'l', "lava" } }))).Message,
+                Assert.Throws<System.ArgumentException>(() => Content(map: Map(LavaRows, twoUnits, new Dictionary<char, string> { { '.', "plain" }, { 'l', "lava" } }))).Message,
                 Does.Contain("lava"));
 
             var stranger = new[] { twoUnits[0], new TacticsPlacement("dragon", TacticsTeam.Enemy, new TacticsCell(2, 0)) };
             Assert.That(
-                Assert.Throws<System.ArgumentException>(() => Content(map: Map(new[] { "..." }, stranger))).Message,
+                Assert.Throws<System.ArgumentException>(() => Content(map: Map(PlainRows, stranger))).Message,
                 Does.Contain("dragon").And.Contain("units[1]"));
 
             Assert.That(
-                Assert.Throws<System.ArgumentException>(() => Content(map: Map(new[] { "~.." }, twoUnits))).Message,
+                Assert.Throws<System.ArgumentException>(() => Content(map: Map(WaterRows, twoUnits))).Message,
                 Does.Contain("units[0]").And.Contain(TacticsTerrainCatalog.WaterId));
 
-            Assert.Throws<System.ArgumentException>(() => Content(map: Map(new[] { "..." }, new[] { twoUnits[0] })));
-            Assert.Throws<System.ArgumentException>(() => Content(map: Map(new[] { "..." }, new[] { twoUnits[1] })));
-            Assert.DoesNotThrow(() => Content(map: Map(new[] { "..." }, twoUnits)));
+            var onlyPlayer = new[] { twoUnits[0] };
+            var onlyEnemy = new[] { twoUnits[1] };
+            Assert.Throws<System.ArgumentException>(() => Content(map: Map(PlainRows, onlyPlayer)));
+            Assert.Throws<System.ArgumentException>(() => Content(map: Map(PlainRows, onlyEnemy)));
+            Assert.DoesNotThrow(() => Content(map: Map(PlainRows, twoUnits)));
         }
 
         [Test]
