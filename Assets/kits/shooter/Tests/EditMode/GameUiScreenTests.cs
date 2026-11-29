@@ -40,12 +40,22 @@ namespace Shooter.Tests.EditMode
         public void Pause_Replacement_IsUsedUntilCleared()
         {
             var defaultPause = GameUi.Pause;
-            GameUi.Pause = new FakePause { IsAnyOpen = true };
+            GameUi.Pause = new FakePause { IsOpen = true };
 
             Assert.That(GameUi.IsPauseOpen, Is.True);
 
             GameUi.Pause = null;
             Assert.That(GameUi.Pause, Is.SameAs(defaultPause), "clearing the replacement goes back to the default");
+        }
+
+        [Test]
+        public void ThePauseStateComesFromTheCoreKit()
+        {
+            Assert.That(typeof(IPauseState).Namespace, Is.EqualTo("GameKit.Runtime"));
+            Assert.That(typeof(GameUi).Assembly.GetType("Shooter.Runtime.IPauseState"), Is.Null);
+            Assert.That(typeof(GameUi).Assembly.GetType("Shooter.Runtime.TimeScaleArbiter"), Is.Null);
+            Assert.That(typeof(GameUi).Assembly.GetType("Shooter.Runtime.IPhotoCapture"), Is.Null);
+            Assert.That(typeof(GameUi).Assembly.GetType("Shooter.Runtime.ScreenshotPhotoCapture"), Is.Null);
         }
 
         [Test]
@@ -116,7 +126,7 @@ namespace Shooter.Tests.EditMode
 
         private sealed class FakePause : IPauseState
         {
-            public bool IsAnyOpen { get; set; }
+            public bool IsOpen { get; set; }
         }
 
         private sealed class FakeLoadoutSelect : ILoadoutSelect
