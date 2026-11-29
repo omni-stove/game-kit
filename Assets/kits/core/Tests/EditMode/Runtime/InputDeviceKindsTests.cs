@@ -7,11 +7,17 @@ namespace GameKit.Runtime.Tests
     public sealed class InputDeviceKindsTests
     {
         [Test]
-        public void KeyboardAndPointersAreKeyboardMouse()
+        public void KeyboardAndMouseAreKeyboardMouse()
         {
             AssertKind<Keyboard>(InputDeviceKind.KeyboardMouse);
             AssertKind<Mouse>(InputDeviceKind.KeyboardMouse);
-            AssertKind<Touchscreen>(InputDeviceKind.KeyboardMouse);
+            AssertKind<Pen>(InputDeviceKind.KeyboardMouse);
+        }
+
+        [Test]
+        public void TouchscreenIsTouchEvenThoughItIsAPointer()
+        {
+            AssertKind<Touchscreen>(InputDeviceKind.Touch);
         }
 
         [Test]
@@ -20,8 +26,36 @@ namespace GameKit.Runtime.Tests
             AssertKind<Gamepad>(InputDeviceKind.Gamepad);
         }
 
+        [Test]
+        public void AnOnScreenGamepadIsTouch()
+        {
+            var device = InputSystem.AddDevice<Gamepad>();
+            try
+            {
+                Assert.That(InputDeviceKinds.IsOnScreen(device), Is.False);
+
+                InputSystem.AddDeviceUsage(device, InputDeviceKinds.OnScreenUsage);
+
+                Assert.That(InputDeviceKinds.IsOnScreen(device), Is.True);
+                Assert.That(InputDeviceKinds.Of(device, InputDeviceKind.KeyboardMouse), Is.EqualTo(InputDeviceKind.Touch));
+                Assert.That(InputDeviceKinds.Of(device, InputDeviceKind.Gamepad), Is.EqualTo(InputDeviceKind.Touch));
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(device);
+            }
+        }
+
+        [Test]
+        public void TheOnScreenUsageIsFixed()
+        {
+            Assert.That(InputDeviceKinds.OnScreenUsage, Is.EqualTo("GameKitOnScreen"));
+            Assert.That(InputDeviceKinds.IsOnScreen(null), Is.False);
+        }
+
         [TestCase(InputDeviceKind.KeyboardMouse)]
         [TestCase(InputDeviceKind.Gamepad)]
+        [TestCase(InputDeviceKind.Touch)]
         public void NoDeviceOrActionGivesTheFallback(InputDeviceKind fallback)
         {
             Assert.That(InputDeviceKinds.Of((InputDevice)null, fallback), Is.EqualTo(fallback));
@@ -30,6 +64,7 @@ namespace GameKit.Runtime.Tests
 
         [TestCase(InputDeviceKind.KeyboardMouse)]
         [TestCase(InputDeviceKind.Gamepad)]
+        [TestCase(InputDeviceKind.Touch)]
         public void IdleActionGivesTheFallback(InputDeviceKind fallback)
         {
             var action = new InputAction("Sprint", InputActionType.Button, "<Gamepad>/leftStickPress");

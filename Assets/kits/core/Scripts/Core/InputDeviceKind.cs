@@ -5,5 +5,7 @@ namespace GameKit.Core
         KeyboardMouse,
 
         Gamepad,
+
+        Touch,
     }
 }

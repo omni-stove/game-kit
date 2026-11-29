@@ -124,6 +124,13 @@ namespace GameKit.Runtime
                 return false;
             }
 
+            // Touchscreen は Pointer から派生しているので、Pointer より先に見る。
+            if (IsBasedOn(layout, "Touchscreen"))
+            {
+                device = InputDeviceKind.Touch;
+                return true;
+            }
+
             // InputDeviceKinds.Of と同じく、キーボードとポインターを 1 つの機器として扱う。
             if (IsBasedOn(layout, "Keyboard") || IsBasedOn(layout, "Pointer"))
             {

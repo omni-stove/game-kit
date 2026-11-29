@@ -100,6 +100,21 @@ namespace Shooter.Tests.EditMode
         {
             Assert.That(InputKeyLabels.GroupOf(InputDeviceKind.KeyboardMouse), Is.EqualTo("Keyboard&Mouse"));
             Assert.That(InputKeyLabels.GroupOf(InputDeviceKind.Gamepad), Is.EqualTo("Gamepad"));
+            Assert.That(InputKeyLabels.GroupOf(InputDeviceKind.Touch), Is.EqualTo("Touch"));
+            Assert.That(PlayerBindings.GroupOf(InputDeviceKind.Touch), Is.EqualTo(InputKeyLabels.TouchGroup));
+        }
+
+        [Test]
+        public void TouchReadsTheTouchControlScheme()
+        {
+            using (var jump = new InputAction("Jump", InputActionType.Button))
+            {
+                jump.AddBinding("<Keyboard>/space", groups: InputKeyLabels.KeyboardMouseGroup);
+                jump.AddBinding("<Touchscreen>/primaryTouch/tap", groups: InputKeyLabels.TouchGroup);
+
+                Assert.That(InputKeyLabels.For(jump, InputDeviceKind.Touch), Is.EqualTo(jump.GetBindingDisplayString(1).Trim()));
+                Assert.That(InputKeyLabels.For(jump, InputDeviceKind.Gamepad), Is.Empty);
+            }
         }
 
         [Test]

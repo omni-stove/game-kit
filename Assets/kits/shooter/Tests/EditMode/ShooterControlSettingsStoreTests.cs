@@ -49,6 +49,22 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TouchSharesTheGamepadHoldModes()
+        {
+            var shooter = ShooterControlSettings.Default;
+
+            Assert.That(shooter.Get(InputDeviceKind.Touch, HoldAction.Sprint), Is.EqualTo(HoldMode.Toggle));
+            Assert.That(shooter.Get(InputDeviceKind.Touch, HoldAction.Crouch), Is.EqualTo(HoldMode.Toggle));
+            Assert.That(shooter.Get(InputDeviceKind.Touch, HoldAction.Aim), Is.EqualTo(HoldMode.Hold));
+
+            var changed = shooter.With(InputDeviceKind.Touch, HoldAction.Crouch, HoldMode.Hold);
+
+            Assert.That(changed.Get(InputDeviceKind.Gamepad, HoldAction.Crouch), Is.EqualTo(HoldMode.Hold));
+            Assert.That(changed, Is.EqualTo(shooter.With(InputDeviceKind.Gamepad, HoldAction.Crouch, HoldMode.Hold)));
+            Assert.That(ShooterControlSettings.DefaultControlSettings.LookSensitivity(InputDeviceKind.Touch), Is.EqualTo(1f));
+        }
+
+        [Test]
         public void VersionFourteenDataLoadsSilentlyWithEveryValueItHad()
         {
             PlayerPrefs.SetString(_store.Key, _versionFourteen);
