@@ -4,12 +4,13 @@ run = "scripts/install.sh"
 quiet = true
 
 [setup]
-description = "Install dependencies and skill-kit, sync, then make everything the demo runs on: the weapon assets, catalog and default loadout (build-weapons), the game rules assets (build-rules), the ability assets and catalog (build-abilities), every demo scene with the net maps' server data (build-scenes) and the server's rules, points and tuning (export-server-rules), so the demo plays offline and against make server-dotnet (run by make setup; close the Editor first)"
+description = "Install dependencies and skill-kit, sync, then make everything the demo runs on: the weapon assets, catalog and default loadout (build-weapons), the game rules assets (build-rules), the ability assets and catalog (build-abilities), every demo scene with the net maps' server data (build-scenes) and the server's rules, points and tuning (export-server-rules), so the demo plays offline and against make server-dotnet, and put the gamekit entry point on ~/.local/bin (api-install) (run by make setup; close the Editor first)"
 depends = ["install"]
 # アビリティのタレットと装備は武器のアセットを指し、build-scenes のシーンはルールとアビリティのカタログと装備を指し、export-server-rules は作ったシーンから地点を読むので、この順に走らせる
 run = [
   "curl -fsSL https://raw.githubusercontent.com/omni-stove/skill-kit/main/install.sh | sh",
   "skill-kit game sync",
+  "mise run api-install",
   "mise run build-weapons",
   "mise run build-rules",
   "mise run build-abilities",
@@ -36,6 +37,21 @@ run = "unity --non-interactive run . -- -executeMethod Shooter.Editor.AbilityAss
 [update]
 description = "Pull skill-kit and re-sync this repo"
 run = "skill-kit game update"
+
+[api]
+description = "Print the API a game uses from the kits installed in the Unity project, read from their source each time: with no argument the genre names (core, shooter, tactics, topdown); with a genre the names of its types that have methods to call, under each namespace (interfaces, enums and data-only types are left out, and found by name from the signatures); with one or more type names (short or with the namespace) each type's kind, bases, public members and [SerializeField] fields. --json prints the same as JSON (make api ARGS=--json). Editor, test and sample code are left out"
+# 実行権限の無いチェックアウトでも動くよう sh で呼ぶ。引数は mise がこの後ろに付ける
+run = "sh \"Assets/kits/core/Tools~/gamekit\""
+quiet = true
+
+[api-install]
+description = "Put the gamekit entry point in ~/.local/bin so gamekit runs make api from anywhere in a Unity project (run by make setup)"
+run = "sh \"Assets/kits/core/Tools~/gamekit\" install"
+quiet = true
+
+[api-test]
+description = "Run the tests of Assets/kits/core/Tools~/gamekit against a made-up Unity project with the kits in Packages and Library/PackageCache"
+run = "sh scripts/gamekit-test.sh"
 
 [lint]
 description = "Check C# formatting, style and analyzers (Unity-independent code via dotnet/GameKit.slnx, all of Assets/kits/shooter for whitespace) and that every tracked file/folder under Assets has a tracked .meta and vice versa"

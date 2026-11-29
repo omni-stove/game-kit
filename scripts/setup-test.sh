@@ -1,17 +1,18 @@
 #!/bin/sh
-# mise の setup タスクのテスト。デモを動かすのに要るものを、頼る順に作るかを見る。
+# mise の setup タスクのテスト。gamekit の入口を置き、デモを動かすのに要るものを、頼る順に作るかを見る。
 set -eu
 cd "$(dirname "$0")/.."
 fail=0
 
 run="$(mise tasks info setup --json | sed -n '/"run": \[/,/\]/{/"mise run /s/.*"mise run \([^"]*\)".*/\1/p;}')"
-expected="build-weapons
+expected="api-install
+build-weapons
 build-rules
 build-abilities
 build-scenes
 export-server-rules"
 if [ "$run" != "$expected" ]; then
-	printf 'FAIL setup runs the demo tasks in order: got\n%s\nexpected\n%s\n' "$run" "$expected"
+	printf 'FAIL setup runs the api-install and demo tasks in order: got\n%s\nexpected\n%s\n' "$run" "$expected"
 	fail=1
 fi
 
