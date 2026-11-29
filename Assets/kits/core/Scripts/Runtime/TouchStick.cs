@@ -28,6 +28,10 @@ namespace GameKit.Runtime
         private Texture2D _builtBase;
         private Texture2D _builtKnob;
         private Vector2 _knobOffset;
+        private bool _deadzoneCached;
+        private bool _hasBindingDeadzone;
+        private float _bindingMin;
+        private float _bindingMax;
 
         public TouchStickSpec Stick => _stick;
 
@@ -63,14 +67,42 @@ namespace GameKit.Runtime
         // アクションの値が Spec の不感帯どおりになるよう、割り当ての stickDeadzone、機器の stickDeadzone の順に逆算する。
         private System.Numerics.Vector2 ToDeviceValue(System.Numerics.Vector2 output)
         {
-            var value = output;
-            if (TouchControlBinding.TryFindBindingDeadzone(BoundAction, controlPath, out var bindingMin, out var bindingMax))
+            // 割り当ての processor の解析は確保が大きいので、割り当てが変わるまで結果を覚えておく。
+            TouchControlBinding.DeviceDeadzone(out var deviceMin, out var deviceMax);
+            if (!_deadzoneCached)
             {
-                value = TouchStickSpec.ToDeviceValue(value, bindingMin, bindingMax);
+                _hasBindingDeadzone = TouchControlBinding.TryFindBindingDeadzone(BoundAction, controlPath, out _bindingMin, out _bindingMax);
+                _deadzoneCached = true;
             }
 
-            TouchControlBinding.DeviceDeadzone(out var deviceMin, out var deviceMax);
+            var value = output;
+            if (_hasBindingDeadzone)
+            {
+                value = TouchStickSpec.ToDeviceValue(value, _bindingMin, _bindingMax);
+            }
+
             return TouchStickSpec.ToDeviceValue(value, deviceMin, deviceMax);
+        }
+
+        protected override void OnEnable()
+        {
+            _deadzoneCached = false;
+            InputSystem.onActionChange += OnActionChange;
+            base.OnEnable();
+        }
+
+        protected override void OnDisable()
+        {
+            InputSystem.onActionChange -= OnActionChange;
+            base.OnDisable();
+        }
+
+        private void OnActionChange(object obj, InputActionChange change)
+        {
+            if (change == InputActionChange.BoundControlsChanged)
+            {
+                _deadzoneCached = false;
+            }
         }
 
         protected override void Draw(float width, float height)
