@@ -13,6 +13,20 @@ namespace GameKit.Core
             return LogTag + " local only: " + Require(reason, nameof(reason));
         }
 
+        public static string WaitingForConsent(int pendingSlots)
+        {
+            return string.Format(
+                CultureInfo.InvariantCulture,
+                "{0} not syncing until the player consents; saving locally and holding {1} slot(s)",
+                LogTag,
+                pendingSlots);
+        }
+
+        public static string ConsentGiven(int pendingSlots)
+        {
+            return string.Format(CultureInfo.InvariantCulture, "{0} the player consented; syncing {1} slot(s)", LogTag, pendingSlots);
+        }
+
         public static string SignedIn(int slots)
         {
             return string.Format(CultureInfo.InvariantCulture, "{0} signed in; syncing {1} slot(s)", LogTag, slots);

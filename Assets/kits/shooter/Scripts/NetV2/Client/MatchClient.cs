@@ -90,6 +90,10 @@ namespace Shooter.NetV2
 
         public KnockbackSpec Knockback { get; private set; } = KnockbackSpec.Default;
 
+        public float PickupVerticalReach { get; private set; } = PickupDropSpec.DefaultVerticalReach;
+
+        public KillConfirmedSpec KillConfirmed { get; private set; } = KillConfirmedSpec.Default;
+
         public SnapshotMessage LatestSnapshot => _snapshots.Latest;
 
         public int UnresolvedSnapshots => _snapshots.Unresolved;
@@ -297,6 +301,8 @@ namespace Shooter.NetV2
             Motor = accepted.Motor;
             KillPlaneY = accepted.KillPlaneY;
             Knockback = accepted.Knockback;
+            PickupVerticalReach = accepted.PickupVerticalReach;
+            KillConfirmed = accepted.KillConfirmed;
             State = MatchClientState.Connected;
             _log(LogTag + " client connected id=" + PlayerId.ToString(CultureInfo.InvariantCulture) + " (local) server version="
                 + ServerVersion + " map=" + Map + " tickRate=" + TickRate.ToString(CultureInfo.InvariantCulture));

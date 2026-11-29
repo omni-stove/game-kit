@@ -165,6 +165,41 @@ namespace Shooter.NetV2.Tests
         }
 
         [Test]
+        public void TheVerticalReachSentInTheAcceptanceDecidesWhatIsInReach()
+        {
+            var writer = new GameKit.Net.MessageWriter();
+            writer.WriteMessage(new ConnectAcceptedMessage
+            {
+                PlayerId = 1,
+                ServerVersion = "1",
+                TickRate = 60,
+                Map = "NetTest",
+                MaxHealth = 100,
+                PickupVerticalReach = 3.5f,
+            });
+            var accepted = (ConnectAcceptedMessage)MatchMessages.CreateClientTable().Read(writer.AsSegment());
+            var reach = 0f;
+            var pickups = new ClientPickups(_ => true, null, ClientPickups.DefaultAnswerSeconds, () => reach);
+            var snapshot = new SnapshotMessage();
+            AddItem(snapshot, 1, ObjectiveItemKind.AmmoCrate, new Vector3(0f, 3f, 0f), false, 1.6f);
+            pickups.Apply(snapshot);
+
+            reach = PickupDropSpec.DefaultVerticalReach;
+            Assert.That(pickups.TryFindNearest(Vector3.Zero, out _), Is.False, "3 m up is out of the default 2 m reach");
+
+            reach = accepted.PickupVerticalReach;
+            Assert.That(pickups.VerticalReach, Is.EqualTo(3.5f));
+            Assert.That(pickups.TryFindNearest(Vector3.Zero, out var found), Is.True, "the server's 3.5 m reach takes the crate a floor up");
+            Assert.That(found.Id, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void WithoutAReachTheDefaultIsUsed()
+        {
+            Assert.That(_pickups.VerticalReach, Is.EqualTo(PickupDropSpec.DefaultVerticalReach));
+        }
+
+        [Test]
         public void TheConstructorChecksItsArguments()
         {
             Assert.Throws<ArgumentNullException>(() => new ClientPickups(null));

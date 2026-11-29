@@ -13,12 +13,18 @@ namespace GameKit.Core
 
         public const string DisplayNameItem = "displayName";
 
+        public const string RetryIntervalSecondsItem = "retryIntervalSeconds";
+
+        public const string TimeoutSecondsItem = "timeoutSeconds";
+
         private const string _kind = "server lobby JSON";
 
         public static IReadOnlyList<string> ItemNames { get; } = new[]
         {
             BucketPrefixItem,
             DisplayNameItem,
+            RetryIntervalSecondsItem,
+            TimeoutSecondsItem,
         };
 
         public static ServerLobbySpec Parse(string text, string sourceName)
@@ -42,7 +48,9 @@ namespace GameKit.Core
                 {
                     return new ServerLobbySpec(
                         fields.ReadString(BucketPrefixItem, defaults.BucketPrefix),
-                        fields.ReadString(DisplayNameItem, defaults.DisplayName));
+                        fields.ReadString(DisplayNameItem, defaults.DisplayName),
+                        fields.ReadFloat(RetryIntervalSecondsItem, defaults.RetryIntervalSeconds),
+                        fields.ReadFloat(TimeoutSecondsItem, defaults.TimeoutSeconds));
                 }
                 catch (ArgumentException e)
                 {

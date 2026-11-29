@@ -41,14 +41,15 @@ namespace Shooter.NetV2
             Func<Vector3?> localPosition = null,
             Func<bool> interactPressed = null,
             Action<string> log = null,
-            float answerSeconds = ClientPickups.DefaultAnswerSeconds)
+            float answerSeconds = ClientPickups.DefaultAnswerSeconds,
+            Func<float> verticalReach = null)
         {
             _canAct = canAct ?? throw new ArgumentNullException(nameof(canAct));
             _visuals = visuals ?? new NetV2PickupVisuals();
             _localPosition = localPosition ?? ReadLocalPosition;
             _interactPressed = interactPressed ?? ReadInteractPressed;
             _log = log ?? (line => Debug.Log(line));
-            _pickups = new ClientPickups(send ?? throw new ArgumentNullException(nameof(send)), _log, answerSeconds);
+            _pickups = new ClientPickups(send ?? throw new ArgumentNullException(nameof(send)), _log, answerSeconds, verticalReach);
         }
 
         public ClientPickups Pickups => _pickups;
@@ -68,7 +69,8 @@ namespace Shooter.NetV2
                 () => !context.Replay && NetV2ClientParts.CanAct(client),
                 context.PickupVisuals,
                 localPlayer != null ? () => LocalPositionOf(localPlayer) : (Func<Vector3?>)null,
-                log: context.Log);
+                log: context.Log,
+                verticalReach: () => client.PickupVerticalReach);
         }
 
         public int ViewCount => _views.Count;

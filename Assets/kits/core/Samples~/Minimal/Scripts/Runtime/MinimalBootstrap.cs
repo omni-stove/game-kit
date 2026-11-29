@@ -4,6 +4,7 @@ using System.IO;
 using GameKit.Core;
 using GameKit.Runtime;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 namespace GameKit.Samples.Minimal
@@ -45,6 +46,33 @@ namespace GameKit.Samples.Minimal
         [SerializeField, Tooltip("保存が無いときの音量の JSON。空なら Resources/" + MinimalResources.VolumePath + " から読む")]
         private AssetOverride<TextAsset> _volumeDefaults;
 
+        [SerializeField, Tooltip("自動の一時停止のきっかけの JSON。空なら Resources/" + MinimalResources.AutoPausePath + " から読む")]
+        private AssetOverride<TextAsset> _autoPauseTuning;
+
+        [SerializeField, Tooltip("陣営の色と色覚のモードごとの色の JSON。空なら Resources/" + MinimalResources.PalettesPath + " から読む")]
+        private AssetOverride<TextAsset> _palettes;
+
+        [SerializeField, Tooltip("タッチのスティックとボタンの JSON。空なら Resources/" + MinimalResources.TouchControlsPath + " から読む")]
+        private AssetOverride<TextAsset> _touchControls;
+
+        [SerializeField, Tooltip("起動時に尋ねる文書の JSON。空なら Resources/" + MinimalResources.ConsentPath + " から読む")]
+        private AssetOverride<TextAsset> _consentDocuments;
+
+        [SerializeField, Tooltip("1 日の長さと光のキーフレームの JSON。空なら Resources/" + MinimalResources.TimeOfDayPath + " から読む")]
+        private AssetOverride<TextAsset> _timeOfDayTuning;
+
+        [SerializeField, Tooltip("ロード画面のヒントの JSON。空なら Resources/" + MinimalResources.LoadingHintsPath + " から読む")]
+        private AssetOverride<TextAsset> _loadingHints;
+
+        [SerializeField, Tooltip("オフラインで持っていることにする DLC の JSON。空なら Resources/" + MinimalResources.OwnershipPath + " から読む")]
+        private AssetOverride<TextAsset> _ownership;
+
+        [SerializeField, Tooltip("デイリーの課題の JSON。空なら Resources/" + MinimalResources.ChallengesPath + " から読む")]
+        private AssetOverride<TextAsset> _challenges;
+
+        [SerializeField, Tooltip("テレメトリの送り先の JSON。空なら Resources/" + MinimalResources.TelemetryPath + " から読む")]
+        private AssetOverride<TextAsset> _telemetry;
+
         [SerializeField]
         private MinimalLook _look = new MinimalLook();
 
@@ -63,6 +91,15 @@ namespace GameKit.Samples.Minimal
         [SerializeField, Tooltip("当てたときの音を鳴らす AudioSource。空ならこの物に足す")]
         private AudioSource _audio;
 
+        [SerializeField, Tooltip("時刻で色と向きを変える光。空なら RenderSettings.sun")]
+        private Light _sun;
+
+        [SerializeField, Tooltip("中断と復帰で一時停止を開くコンポーネント。空ならこの物に足す")]
+        private AutoPauser _autoPauser;
+
+        [SerializeField, Tooltip("ゲーム内の時刻を進めるコンポーネント。空ならこの物に足す")]
+        private TimeOfDayController _timeOfDay;
+
         private readonly TimeScaleArbitration _arbitration = new TimeScaleArbitration();
         private readonly List<TimeScaleRequest> _expired = new List<TimeScaleRequest>();
         private readonly HashSet<string> _reportedStrengths = new HashSet<string>(StringComparer.Ordinal);
@@ -71,9 +108,13 @@ namespace GameKit.Samples.Minimal
         private LastUsedInputDevice _device;
         private SceneTransitionDriver _transitions;
         private MinimalFade _fade;
+        private readonly System.Random _hintRandom = new System.Random();
         private bool[] _friendly;
         private bool _restartedDuringSwitch;
         private bool _reportedScreen;
+        private TouchControlsSpec _touchSpec;
+        private GameObject _touch;
+        private bool _listeningForDevices;
 
         public event Action<MinimalTarget> TargetBroken;
 
@@ -115,7 +156,42 @@ namespace GameKit.Samples.Minimal
 
         public bool IsSwitching => _transitions != null && _transitions.IsRunning;
 
-        public bool IsReady => Game != null && Controls != null && Texts != null && Hints != null;
+        public bool IsReady => Game != null && Controls != null && Texts != null && Hints != null && Consent != null;
+
+        // クラウドの保存先を持つゲームが差し込む口。null なら手元だけで保存し、同意しても何も送らない。
+        public static Func<ICloudSaveBackend> CloudBackendSource { get; set; }
+
+        public MinimalConsent Consent { get; private set; }
+
+        public MinimalTelemetry Telemetry { get; private set; }
+
+        public CloudSaveSync CloudSave { get; private set; }
+
+        public MinimalColors Colors { get; private set; }
+
+        public MinimalChallenges Challenges { get; private set; }
+
+        public MinimalPlatform Platform { get; private set; }
+
+        public LoadingHintPicker LoadingHints { get; private set; }
+
+        // 今の暗転で出しているヒントの文のキー。暗転していなければ null。
+        public string LoadingHintKey { get; private set; }
+
+        public AutoPauser AutoPauser => _autoPauser;
+
+        public AutoPauseCause? PauseCause { get; private set; }
+
+        public bool IsPaused => _autoPauser != null && _autoPauser.IsOpen;
+
+        public TimeOfDayController TimeOfDay => _timeOfDay;
+
+        public Light Sun => _sun;
+
+        public GameObject TouchControls => _touch;
+
+        // 同意を尋ねている間と一時停止の間は、遊びを進めない。
+        public bool IsHeld => (Consent != null && Consent.IsAsking) || IsPaused;
 
         // 欄に入れた画面が ILoadingScreen でなければ、黙って暗転を飛ばさずに仮の暗転へ替えて知らせる。
         public ILoadingScreen LoadingScreen
@@ -161,6 +237,14 @@ namespace GameKit.Samples.Minimal
             _volume = volume;
         }
 
+        public void Wire(MinimalStage stage, Camera camera, VolumeApplier volume, Light sun, AutoPauser autoPauser, TimeOfDayController timeOfDay)
+        {
+            Wire(stage, camera, volume);
+            _sun = sun;
+            _autoPauser = autoPauser;
+            _timeOfDay = timeOfDay;
+        }
+
         public void NewGame()
         {
             if (Game != null)
@@ -186,18 +270,24 @@ namespace GameKit.Samples.Minimal
         // サンプルのシーンはどこに取り込まれるかで置き場所が変わるため。
         public bool Restart()
         {
-            if (!IsReady || IsSwitching)
+            if (!IsReady || IsSwitching || IsHeld)
             {
                 return false;
             }
 
             _restartedDuringSwitch = false;
+            LoadingHintKey = LoadingHints.Next(MinimalLoading.TagsFor(Game.Outcome), _hintRandom)?.TextKey;
             var transition = _transitions.Begin(TransitionSpec, Spec.RestartSceneId, LoadingScreen);
             if (!transition.IsOver)
             {
                 Debug.Log(SceneTransitionLog.Started(transition), this);
             }
+            else
+            {
+                LoadingHintKey = null;
+            }
 
+            ShowLoadingHint();
             return true;
         }
 
@@ -214,6 +304,49 @@ namespace GameKit.Samples.Minimal
             Volume = next;
             Debug.Log($"{LogTag} master muted={next.IsMuted(VolumeChannel.Master)}; saved to '{_volumeStore.Key}'", this);
             return next;
+        }
+
+        public ColorVisionMode SelectNextColorVision()
+        {
+            if (Colors == null)
+            {
+                throw new InvalidOperationException("the colors are not set up yet");
+            }
+
+            var mode = Colors.SelectNext();
+            Debug.Log($"{LogTag} color vision is now {mode}; saved to '{Colors.Store.Key}'", this);
+            return mode;
+        }
+
+        // プレイヤーの「再開」から呼ぶ。自動では閉じない (AutoPause の決まり)。
+        public bool Resume()
+        {
+            if (_autoPauser == null || !_autoPauser.Close())
+            {
+                return false;
+            }
+
+            PauseCause = null;
+            return true;
+        }
+
+        public bool AnswerConsent(bool accept)
+        {
+            if (Consent == null)
+            {
+                return false;
+            }
+
+            try
+            {
+                return Consent.Answer(accept);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                // 保存できない答えは手元でも変えない (ConsentStore の決まり) ので、もう一度尋ねる。
+                Debug.LogError($"{LogTag} the consent could not be saved: {e.Message}; asking again", this);
+                return false;
+            }
         }
 
         public static MinimalSpec ReadSpec(string text, string sourceName)
@@ -318,24 +451,94 @@ namespace GameKit.Samples.Minimal
             Volume = _volume.ApplySaved(_volumeStore);
             EnsureAudio();
 
-            _records = new MinimalRecordStore(
-                new FileSaveStorage(Path.Combine(Application.persistentDataPath, SaveFolderName)),
-                MinimalRecordStore.DefaultSlot,
-                message => Debug.LogWarning($"{LogTag} {message}"));
-            Record = _records.Load();
+            var folder = Path.Combine(Application.persistentDataPath, SaveFolderName);
+            var local = new FileSaveStorage(folder);
 
+            // 同意の答えは同意を待つ同期に通さず手元へ置く。同意の前に同意の記録を送らないため。
+            Consent = new MinimalConsent(
+                MinimalData.ReadConsent(Text(_consentDocuments, MinimalResources.ConsentPath, out var consentName), consentName),
+                local,
+                null,
+                message => Debug.LogWarning($"{LogTag} {message}"));
+            Telemetry = new MinimalTelemetry(
+                MinimalData.ReadTelemetry(Text(_telemetry, MinimalResources.TelemetryPath, out var telemetryName), telemetryName),
+                folder,
+                Consent);
+            CloudSave = new CloudSaveSync(
+                local,
+                CloudBackendSource?.Invoke(),
+                Syncs,
+                StartupSlots,
+                () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                () => Consent.CloudSaveAllowed);
+            if (CloudSave.Backend == null)
+            {
+                Debug.Log(CloudSaveLog.Off("no cloud backend is set on " + nameof(MinimalBootstrap) + "." + nameof(CloudBackendSource)), this);
+            }
+
+            _records = new MinimalRecordStore(CloudSave, MinimalRecordStore.DefaultSlot, message => Debug.LogWarning($"{LogTag} {message}"));
+            Record = _records.Load();
+            Challenges = new MinimalChallenges(
+                MinimalData.ReadChallenges(Text(_challenges, MinimalResources.ChallengesPath, out var challengesName), challengesName),
+                ProgressionSpec.Default,
+                CloudSave,
+                message => Debug.LogWarning($"{LogTag} {message}"));
+            Challenges.Load();
+            CloudSave.SlotPulled += OnSlotPulled;
+
+            Platform = MinimalPlatform.Offline(
+                MinimalData.ReadOwnership(Text(_ownership, MinimalResources.OwnershipPath, out var ownershipName), ownershipName));
+            Platform.CheckOwnership();
+            Platform.Invites.Received += OnInviteReceived;
+
+            LoadingHints = new LoadingHintPicker(
+                MinimalData.ReadLoadingHints(Text(_loadingHints, MinimalResources.LoadingHintsPath, out var hintsName), hintsName));
+            Colors = new MinimalColors(MinimalData.ReadPalettes(Text(_palettes, MinimalResources.PalettesPath, out var palettesName), palettesName));
+            Colors.Changed += ApplyColors;
+            _touchSpec = MinimalData.ReadTouchControls(Text(_touchControls, MinimalResources.TouchControlsPath, out var touchName), touchName);
+
+            EnsureAutoPauser();
+            EnsureTimeOfDay();
             EnsureStage();
             EnsureCamera();
+            ApplyColors();
             NewGame();
+            if (MinimalTouch.HasTouchscreen)
+            {
+                BuildTouch();
+            }
         }
+
+        public static bool Syncs(string slot)
+        {
+            return slot == MinimalRecordStore.DefaultSlot || slot == MinimalChallenges.ProfileSlot || slot == MinimalChallenges.ChallengesSlot;
+        }
+
+        public static IReadOnlyList<string> StartupSlots { get; } = new[]
+        {
+            MinimalRecordStore.DefaultSlot,
+            MinimalChallenges.ProfileSlot,
+            MinimalChallenges.ChallengesSlot,
+        };
 
         private void OnEnable()
         {
             Controls?.Enable();
+            if (!_listeningForDevices)
+            {
+                InputSystem.onDeviceChange += OnDeviceChange;
+                _listeningForDevices = true;
+            }
         }
 
         private void OnDisable()
         {
+            if (_listeningForDevices)
+            {
+                InputSystem.onDeviceChange -= OnDeviceChange;
+                _listeningForDevices = false;
+            }
+
             Controls?.Disable();
             RestoreTime();
         }
@@ -353,6 +556,35 @@ namespace GameKit.Samples.Minimal
                 AudioListener.volume = 1f;
             }
 
+            if (_touch != null)
+            {
+                Destroy(_touch);
+                _touch = null;
+            }
+
+            if (Colors != null)
+            {
+                Colors.Changed -= ApplyColors;
+            }
+
+            if (CloudSave != null)
+            {
+                CloudSave.SlotPulled -= OnSlotPulled;
+            }
+
+            if (Platform != null)
+            {
+                Platform.Invites.Received -= OnInviteReceived;
+            }
+
+            if (_autoPauser != null)
+            {
+                _autoPauser.Opened -= OnPauseOpened;
+            }
+
+            // 終わるときは同意がある間に書いた分を送り切ってから閉じる (TelemetryRecorder の決まり)。
+            Telemetry?.Dispose();
+            Telemetry = null;
             Hints?.Dispose();
             Hints = null;
             _device?.Dispose();
@@ -370,9 +602,19 @@ namespace GameKit.Samples.Minimal
 
             // ヒットストップで遅くした時間で数えると、遅くするほど長引くので、実時間で進める。
             StepTime(Time.unscaledDeltaTime);
+            CloudSave.Tick(Time.realtimeSinceStartupAsDouble);
+            Telemetry.Tick(Time.unscaledDeltaTime);
+
+            // 一時停止は時間の速さを 0 にして時刻も止めるが、同意を尋ねる間は速さを変えないので、時刻はここで止める。
+            if (_timeOfDay != null)
+            {
+                _timeOfDay.Paused = Consent.IsAsking || _timeOfDay.Spec.Paused;
+            }
+
             if (IsSwitching)
             {
                 _transitions.Step(Time.unscaledDeltaTime);
+                ShowLoadingHint();
                 return;
             }
 
@@ -381,6 +623,7 @@ namespace GameKit.Samples.Minimal
                 return;
             }
 
+            // 言語・音・色覚は、同意を尋ねている間も一時停止の間も変えられるようにする。尋ねる文を読める言語や色で答えられるようにするため。
             if (Controls.Language.WasPressedThisFrame())
             {
                 var language = Texts.SelectNext();
@@ -390,6 +633,35 @@ namespace GameKit.Samples.Minimal
             if (Controls.Mute.WasPressedThisFrame())
             {
                 ToggleMute();
+            }
+
+            if (Controls.ColorVision.WasPressedThisFrame())
+            {
+                SelectNextColorVision();
+            }
+
+            if (Consent.IsAsking)
+            {
+                if (Controls.Accept.WasPressedThisFrame())
+                {
+                    AnswerConsent(true);
+                }
+                else if (Controls.Decline.WasPressedThisFrame())
+                {
+                    AnswerConsent(false);
+                }
+
+                return;
+            }
+
+            if (IsPaused)
+            {
+                if (Controls.Resume.WasPressedThisFrame())
+                {
+                    Resume();
+                }
+
+                return;
             }
 
             if (Controls.Rebind.WasPressedThisFrame())
@@ -412,6 +684,7 @@ namespace GameKit.Samples.Minimal
 
             Game.Step(Controls.Read(), Mathf.Min(Time.deltaTime, MaxStepSeconds));
             _stage.PlacePlayer(Game.PlayerPosition, Game.Facing);
+            Platform.Show(Game);
         }
 
         private void LateUpdate()
@@ -443,8 +716,9 @@ namespace GameKit.Samples.Minimal
         private void StepTime(float realDeltaSeconds)
         {
             _expired.Clear();
+            // 止めている間に調停が時間の速さを書き戻すと、一時停止の 0 を上書きしてしまうので、止めている間は調停も止める。
             if (_arbitration.Step(
-                Mathf.Max(0f, realDeltaSeconds), false, Time.timeScale, Time.fixedDeltaTime, _expired, out var timeScale, out var fixedDeltaTime))
+                Mathf.Max(0f, realDeltaSeconds), IsHeld, Time.timeScale, Time.fixedDeltaTime, _expired, out var timeScale, out var fixedDeltaTime))
             {
                 Time.timeScale = timeScale;
                 Time.fixedDeltaTime = fixedDeltaTime;
@@ -482,6 +756,135 @@ namespace GameKit.Samples.Minimal
             }
 
             _stage = MinimalStage.Create(Spec, _look, _friendly);
+        }
+
+        private void EnsureAutoPauser()
+        {
+            if (_autoPauser == null)
+            {
+                _autoPauser = GetComponent<AutoPauser>();
+                if (_autoPauser == null)
+                {
+                    _autoPauser = gameObject.AddComponent<AutoPauser>();
+                }
+            }
+
+            _autoPauser.Use(MinimalData.ReadAutoPause(Text(_autoPauseTuning, MinimalResources.AutoPausePath, out var sourceName), sourceName));
+            _autoPauser.Opened -= OnPauseOpened;
+            _autoPauser.Opened += OnPauseOpened;
+        }
+
+        // 部品に JSON を入れてあればそれを使い、無ければサンプルの JSON を読む。キットの既定 (Resources/Tuning/time-of-day) はサンプルに無いため。
+        private void EnsureTimeOfDay()
+        {
+            if (_timeOfDay == null)
+            {
+                _timeOfDay = GetComponent<TimeOfDayController>();
+                if (_timeOfDay == null)
+                {
+                    _timeOfDay = gameObject.AddComponent<TimeOfDayController>();
+                }
+            }
+
+            if (_timeOfDay.TimeOfDayTuning == null)
+            {
+                _timeOfDay.ApplySpec(MinimalData.ReadTimeOfDay(Text(_timeOfDayTuning, MinimalResources.TimeOfDayPath, out var sourceName), sourceName));
+            }
+
+            if (_timeOfDay.TargetLight == null)
+            {
+                _timeOfDay.TargetLight = _sun != null ? _sun : RenderSettings.sun;
+            }
+
+            if (_timeOfDay.TargetLight == null)
+            {
+                Debug.LogWarning($"{LogTag} no light to drive with the time of day; set the sun on the bootstrap or rerun the scene builder", this);
+            }
+        }
+
+        private void ApplyColors()
+        {
+            if (_stage == null || Colors == null)
+            {
+                return;
+            }
+
+            _stage.TintTargets(Colors.Friendly, Colors.Enemy);
+        }
+
+        private void BuildTouch()
+        {
+            if (_touch != null || Controls == null || _touchSpec == null)
+            {
+                return;
+            }
+
+            // この物の子にしないのは、消えるときに入力の定義 (Controls) より後まで画面の操作を残さず、先に消すため。
+            _touch = MinimalTouch.Build(null, _touchSpec, Controls.Actions);
+            Debug.Log($"{LogTag} a touchscreen is present; built {_touchSpec.Sticks.Count} stick(s) and {_touchSpec.Buttons.Count} button(s)", this);
+        }
+
+        // Device Simulator のように Play の途中でタッチの画面が足されても、その場で画面の操作を出す。
+        private void OnDeviceChange(InputDevice device, InputDeviceChange change)
+        {
+            if (device is Touchscreen && change == InputDeviceChange.Added)
+            {
+                BuildTouch();
+            }
+        }
+
+        private void ShowLoadingHint()
+        {
+            if (!(LoadingScreen is MinimalFade fade))
+            {
+                return;
+            }
+
+            // 言語を切り替えても同じヒントを新しい言語で出せるよう、キーを持ち、文は毎回引く。
+            fade.Hint = LoadingHintKey != null && Texts != null
+                ? Texts.Table.Format(MinimalTextKeys.LoadingHint, Texts.Table.Get(LoadingHintKey))
+                : null;
+        }
+
+        private void OnPauseOpened(AutoPauseCause cause)
+        {
+            PauseCause = cause;
+        }
+
+        // クラウドの方が新しくて手元を書き換えたときは、読み込み済みの記録を読み直す。読み直さないと、次の保存で古い中身に戻してしまう。
+        private void OnSlotPulled(string slot)
+        {
+            if (slot == MinimalRecordStore.DefaultSlot)
+            {
+                Record = _records.Load();
+            }
+            else if (slot == MinimalChallenges.ProfileSlot || slot == MinimalChallenges.ChallengesSlot)
+            {
+                Challenges.Load();
+            }
+        }
+
+        private void OnInviteReceived(PlatformInvite invite)
+        {
+            Debug.Log($"{LogTag} received an invite ({invite.Id}); the offline platform cannot join sessions", this);
+        }
+
+        private void SaveChallenges(ChallengeUpdate update)
+        {
+            foreach (var completed in update.Completed)
+            {
+                Debug.Log($"{LogTag} challenge '{completed.Id}' completed; +{update.Award.Xp} xp", this);
+            }
+
+            try
+            {
+                Challenges.Save();
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                // 保存できなくても遊びは続けられるので、止めずにログに残す。次に保存したときに書き直す。
+                Debug.LogError($"{LogTag} the challenges could not be saved: {e.Message}", this);
+            }
         }
 
         private void EnsureCamera()
@@ -546,6 +949,8 @@ namespace GameKit.Samples.Minimal
 
         private void OnTransitionEnded(SceneTransition transition)
         {
+            LoadingHintKey = null;
+            ShowLoadingHint();
             if (transition.Stage != SceneTransitionStage.Failed)
             {
                 Debug.Log(SceneTransitionLog.Finished(transition), this);
@@ -601,6 +1006,7 @@ namespace GameKit.Samples.Minimal
 
             // 壊したときは強い方を求め、HitStop が長い方を残すので、当てたときの短い止めを伸ばす。
             RequestHitStop(Spec.BreakHitStopStrengthId);
+            SaveChallenges(Challenges.RecordBreak(DateTime.UtcNow));
             TargetBroken?.Invoke(target);
         }
 
@@ -623,6 +1029,10 @@ namespace GameKit.Samples.Minimal
             }
 
             Debug.Log($"{LogTag} {outcome} in {Game.ElapsedSeconds:0.00}s; plays {Record.Plays}, wins {Record.Wins}");
+            SaveChallenges(Challenges.RecordRound(outcome, DateTime.UtcNow));
+
+            // 場面の名前は要約の見出しとして書くだけで、中身を引くのには使わない。
+            Telemetry.RecordRound(Game.ElapsedSeconds, SceneManager.GetActiveScene().name);
         }
     }
 }

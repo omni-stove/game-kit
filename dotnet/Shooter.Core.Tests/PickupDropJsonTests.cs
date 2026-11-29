@@ -16,6 +16,7 @@ namespace Shooter.Core.Tests
             Assert.That(spec.LifetimeSeconds, Is.EqualTo(30f));
             Assert.That(spec.Reach, Is.EqualTo(1f));
             Assert.That(spec.SpreadRadius, Is.EqualTo(0.75f));
+            Assert.That(spec.VerticalReach, Is.EqualTo(2f));
             Assert.That(spec.DropsAnything, Is.True);
         }
 
@@ -29,12 +30,13 @@ namespace Shooter.Core.Tests
             Assert.That(spec.LifetimeSeconds, Is.EqualTo(PickupDropSpec.DefaultLifetimeSeconds));
             Assert.That(spec.Reach, Is.EqualTo(PickupDropSpec.DefaultReach));
             Assert.That(spec.SpreadRadius, Is.EqualTo(PickupDropSpec.DefaultSpreadRadius));
+            Assert.That(spec.VerticalReach, Is.EqualTo(PickupDropSpec.DefaultVerticalReach));
         }
 
         [Test]
         public void EveryItemReadsBack()
         {
-            var written = PickupDropJson.Write(new PickupDropSpec(false, 0, 0f, 1.5f, 0f));
+            var written = PickupDropJson.Write(new PickupDropSpec(false, 0, 0f, 1.5f, 0f, 3.5f));
             var spec = PickupDropJson.Parse(written, "pickup-drops.json");
 
             Assert.That(spec.DropsWeapon, Is.False);
@@ -42,6 +44,7 @@ namespace Shooter.Core.Tests
             Assert.That(spec.LifetimeSeconds, Is.Zero, "0 keeps drops until someone takes them");
             Assert.That(spec.Reach, Is.EqualTo(1.5f));
             Assert.That(spec.SpreadRadius, Is.Zero);
+            Assert.That(spec.VerticalReach, Is.EqualTo(3.5f));
             Assert.That(spec.DropsAnything, Is.False);
         }
 
@@ -49,6 +52,7 @@ namespace Shooter.Core.Tests
         [TestCase("{\"lifetimeSeconds\": -1}", "lifetimeSeconds")]
         [TestCase("{\"reach\": 0}", "reach")]
         [TestCase("{\"spreadRadius\": -0.5}", "spreadRadius")]
+        [TestCase("{\"verticalReach\": 0}", "verticalReach")]
         [TestCase("{\"dropsWeapon\": 1}", "dropsWeapon")]
         [TestCase("{\"dropWeapon\": true}", "dropWeapon")]
         public void ABrokenItemIsNamed(string text, string item)

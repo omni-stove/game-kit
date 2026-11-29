@@ -1,7 +1,7 @@
 {
   "fadeOutSeconds": 0.3,
   "fadeInSeconds": 0.3,
-  "minimumLoadingSeconds": 0.5,
+  "minimumLoadingSeconds": 2,
   "scenes": [
     { "id": "minimal.play", "scenePath": "Minimal" }
   ]

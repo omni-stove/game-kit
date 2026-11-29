@@ -7,7 +7,8 @@ namespace GameKit.Core
     public static class TelemetrySinks
     {
         // ファイルの上限の大きさを、送る前にためる行の上限にも使う。送れない間にためる量も、手元に残す量と同じだけに抑えるため。
-        public static ITelemetrySink Create(TelemetrySpec spec, string folder, Action<string> log, HttpMessageHandler handler = null)
+        // canSend は端末の外へ送る送り先 (Http) にだけ渡す。手元のファイルは送信ではなく、書くかどうかは TelemetryRecorder の同意で決まるため。
+        public static ITelemetrySink Create(TelemetrySpec spec, string folder, Action<string> log, HttpMessageHandler handler = null, Func<bool> canSend = null)
         {
             if (spec == null)
             {
@@ -31,7 +32,7 @@ namespace GameKit.Core
 
                     return new JsonLinesTelemetrySink(Path.Combine(folder, spec.FileName), spec.MaxFileBytes, log);
                 case TelemetrySink.Http:
-                    return new HttpTelemetrySink(new Uri(spec.Endpoint, UriKind.Absolute), spec.MaxFileBytes, log, handler);
+                    return new HttpTelemetrySink(new Uri(spec.Endpoint, UriKind.Absolute), spec.MaxFileBytes, log, handler, null, canSend);
                 default:
                     throw new ArgumentOutOfRangeException(nameof(spec), spec.Sink, "unknown telemetry sink");
             }

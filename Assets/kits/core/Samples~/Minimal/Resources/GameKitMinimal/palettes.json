@@ -1,0 +1,11 @@
+{
+  "standard": {
+    "friendly": [0.3, 0.8, 0.4],
+    "enemy": [0.95, 0.45, 0.2],
+    "colorVision": {
+      "protan": { "friendly": "#56B4E9", "enemy": "#E69F00", "usesMarks": true },
+      "deutan": { "friendly": "#0072B2", "enemy": "#F0E442", "usesMarks": true },
+      "tritan": { "friendly": "#28C8B4", "enemy": "#EB3C32", "usesMarks": true }
+    }
+  }
+}

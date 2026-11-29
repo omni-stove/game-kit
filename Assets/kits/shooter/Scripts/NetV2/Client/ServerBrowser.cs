@@ -31,7 +31,19 @@ namespace Shooter.NetV2
 
         public ServerBrowser(
             Func<ILobbyBackend> createBackend, IServerPinger pinger, string version, Action<ServerBrowserStatus?> publish, Action<string> log)
-            : this(createBackend, pinger, version, LobbyLaunchOptions.ServerBrowserTimeoutSeconds, publish, log)
+            : this(createBackend, pinger, version, LobbySearchSpec.Default, publish, log)
+        {
+        }
+
+        // 待つ長さはデータ (KitTuning.LobbySearch) の値を受け取る
+        public ServerBrowser(
+            Func<ILobbyBackend> createBackend,
+            IServerPinger pinger,
+            string version,
+            LobbySearchSpec search,
+            Action<ServerBrowserStatus?> publish,
+            Action<string> log)
+            : this(createBackend, pinger, version, (search ?? throw new ArgumentNullException(nameof(search))).ServerBrowserTimeoutSeconds, publish, log)
         {
         }
 

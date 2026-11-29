@@ -18,9 +18,12 @@ namespace Shooter.Protocol.Tests
         // パラシュートの後ろに並ぶパルクールの値。壁蹴り (入切 1 バイト + 2 個)・受け身 (1 + 4 個)・壁登り (1 + 5 個)・ぶら下がり (1 + 4 個)・勢い 2 個
         private const int _parkourBytes = (1 + (2 * 4)) + (1 + (4 * 4)) + (1 + (5 * 4) + 1) + (1 + (4 * 4)) + (2 * 4);
 
+        // パルクールの後ろ (移動の値の末尾) に並ぶスライディング 6 個とジップライン 4 個
+        private const int _slideZiplineBytes = (6 * 4) + (4 * 4);
+
         // 伏せの値の後ろに並ぶリーン 3 個・空中で跳べる回数 (4 バイト)・二段目の速さ・ジャンプの猶予・カバーへ走る速さ・カバーできる壁の高さの下限・
-        // カバーの壁を探す Ray の高さ 3 個・水泳 3 個・壁走りの入切 (1 バイト)・壁走り 4 個・パラシュート 4 個・パルクールの値
-        private const int _traversalBytes = (3 * 4) + 4 + 4 + 4 + 4 + 4 + (3 * 4) + (3 * 4) + 1 + (4 * 4) + (4 * 4) + _parkourBytes;
+        // カバーの壁を探す Ray の高さ 3 個・水泳 3 個・壁走りの入切 (1 バイト)・壁走り 4 個・パラシュート 4 個・パルクールの値・スライディングとジップラインの値
+        private const int _traversalBytes = (3 * 4) + 4 + 4 + 4 + 4 + 4 + (3 * 4) + (3 * 4) + 1 + (4 * 4) + (4 * 4) + _parkourBytes + _slideZiplineBytes;
 
         private readonly MessageTable _server = MatchMessages.CreateServerTable();
         private readonly MessageTable _client = MatchMessages.CreateClientTable();
@@ -281,6 +284,120 @@ namespace Shooter.Protocol.Tests
         }
 
         [Test]
+        public void ConnectAcceptedCarriesTheSlideAndZiplineValues()
+        {
+            var motor = new NetMotorSettings(
+                MotorSpec.Default,
+                NetMotorSettings.Default.Stance,
+                CapsuleMoverSpec.Default,
+                ProneSpec.Default,
+                SwimTuning.Default,
+                WallRunTuning.Default,
+                ParachuteTuning.Default,
+                new SlideTuning(11f, 7f, 2.5f, 0.3f, 1.4f, 9f),
+                new ZiplineTuning(2.25f, 1.1f, 0.75f, 0.5f),
+                ParkourTuning.Default);
+
+            var got = ToClient<ConnectAcceptedMessage>(
+                new ConnectAcceptedMessage { PlayerId = 1, ServerVersion = "1", TickRate = 60, Map = "NetTest", MaxHealth = 100, Motor = motor, KillPlaneY = -30f });
+
+            Assert.That(got.Motor.Slide.StartSpeed, Is.EqualTo(11f));
+            Assert.That(got.Motor.Slide.Deceleration, Is.EqualTo(7f));
+            Assert.That(got.Motor.Slide.EndSpeed, Is.EqualTo(2.5f));
+            Assert.That(got.Motor.Slide.MinSeconds, Is.EqualTo(0.3f));
+            Assert.That(got.Motor.Slide.MaxSeconds, Is.EqualTo(1.4f));
+            Assert.That(got.Motor.Slide.SlopeAcceleration, Is.EqualTo(9f));
+            Assert.That(got.Motor.Zipline.GrabRadius, Is.EqualTo(2.25f));
+            Assert.That(got.Motor.Zipline.HangOffset, Is.EqualTo(1.1f));
+            Assert.That(got.Motor.Zipline.RegrabSeconds, Is.EqualTo(0.75f));
+            Assert.That(got.Motor.Zipline.SpreadMoveFraction, Is.EqualTo(0.5f));
+            Assert.That(got.Motor.Parkour.SameAs(ParkourTuning.Default), Is.True, "the values before the new ones still line up");
+            Assert.That(got.KillPlaneY, Is.EqualTo(-30f), "the values after the new ones still line up");
+        }
+
+        [Test]
+        public void ConnectAcceptedWithASlideStartSpeedBelowTheEndIsUnreadable()
+        {
+            var writer = new MessageWriter();
+            writer.WriteMessage(new ConnectAcceptedMessage { PlayerId = 1, ServerVersion = "1", TickRate = 60, Map = "NetTest", MaxHealth = 100 });
+            var bytes = writer.AsSegment().ToArray();
+
+            // 滑り始めの速さはスライディングの先頭で、後ろにスライディングの 5 個、ジップライン 4 個、落ちる高さ、吹き飛ばしの値が続く
+            var startSpeed = bytes.Length - _knockbackBytes - 4 - _slideZiplineBytes;
+            Assert.That(System.BitConverter.ToSingle(bytes, startSpeed), Is.EqualTo(SlideTuning.Default.StartSpeed), "the offset points at the start speed");
+            System.BitConverter.TryWriteBytes(new System.Span<byte>(bytes, startSpeed, 4), -1f);
+
+            Assert.Throws<MessageReadException>(() => MatchMessages.CreateClientTable().Read(new System.ArraySegment<byte>(bytes)));
+        }
+
+        [Test]
+        public void ConnectAcceptedCarriesTheKillConfirmedValuesAndThePickupReach()
+        {
+            var got = ToClient<ConnectAcceptedMessage>(new ConnectAcceptedMessage
+            {
+                PlayerId = 1,
+                ServerVersion = "1",
+                TickRate = 60,
+                Map = "NetTest",
+                MaxHealth = 100,
+                PickupVerticalReach = 3.5f,
+                KillConfirmed = new KillConfirmedSpec(30, 420f, 2f, 20f, 3, 1.5f),
+                KillPlaneY = -30f,
+            });
+
+            Assert.That(got.PickupVerticalReach, Is.EqualTo(3.5f));
+            Assert.That(got.KillConfirmed.ScoreLimit, Is.EqualTo(30));
+            Assert.That(got.KillConfirmed.TimeLimitSeconds, Is.EqualTo(420f));
+            Assert.That(got.KillConfirmed.RespawnSeconds, Is.EqualTo(2f));
+            Assert.That(got.KillConfirmed.TagLifetimeSeconds, Is.EqualTo(20f));
+            Assert.That(got.KillConfirmed.PointsPerConfirm, Is.EqualTo(3));
+            Assert.That(got.KillConfirmed.TagPickupRadius, Is.EqualTo(1.5f));
+            Assert.That(got.MaxHealth, Is.EqualTo(100), "the values before the new ones still line up");
+            Assert.That(got.Motor.Motor.WalkSpeed, Is.EqualTo(MotorSpec.Default.WalkSpeed), "the values after the new ones still line up");
+            Assert.That(got.KillPlaneY, Is.EqualTo(-30f));
+        }
+
+        [Test]
+        public void ConnectAcceptedCarriesTheDefaultKillConfirmedValuesAndPickupReach()
+        {
+            var got = ToClient<ConnectAcceptedMessage>(
+                new ConnectAcceptedMessage { PlayerId = 1, ServerVersion = "1", TickRate = 60, Map = "NetTest", MaxHealth = 100 });
+
+            Assert.That(got.PickupVerticalReach, Is.EqualTo(PickupDropSpec.DefaultVerticalReach));
+            Assert.That(got.KillConfirmed.ScoreLimit, Is.EqualTo(KillConfirmedSpec.DefaultScoreLimit));
+            Assert.That(got.KillConfirmed.TagLifetimeSeconds, Is.EqualTo(KillConfirmedSpec.DefaultTagLifetimeSeconds));
+        }
+
+        [Test]
+        public void ConnectAcceptedWithAZeroPickupReachIsUnreadable()
+        {
+            var writer = new MessageWriter();
+            writer.WriteMessage(new ConnectAcceptedMessage { PlayerId = 1, ServerVersion = "1", TickRate = 60, Map = "NetTest", MaxHealth = 3, PickupVerticalReach = 0.125f });
+            var bytes = writer.AsSegment().ToArray();
+
+            var reach = IndexOf(bytes, System.BitConverter.GetBytes(0.125f));
+            Assert.That(System.BitConverter.ToInt32(bytes, reach - 4), Is.EqualTo(3), "the reach follows the max health");
+            System.BitConverter.TryWriteBytes(new System.Span<byte>(bytes, reach, 4), 0f);
+
+            Assert.Throws<MessageReadException>(() => MatchMessages.CreateClientTable().Read(new System.ArraySegment<byte>(bytes)));
+        }
+
+        [Test]
+        public void ConnectAcceptedWithAZeroKillConfirmedScoreLimitIsUnreadable()
+        {
+            var writer = new MessageWriter();
+            writer.WriteMessage(new ConnectAcceptedMessage { PlayerId = 1, ServerVersion = "1", TickRate = 60, Map = "NetTest", MaxHealth = 3, PickupVerticalReach = 0.125f });
+            var bytes = writer.AsSegment().ToArray();
+
+            // 得点の上限は拾い物に届く高さの差の次
+            var scoreLimit = IndexOf(bytes, System.BitConverter.GetBytes(0.125f)) + 4;
+            Assert.That(System.BitConverter.ToInt32(bytes, scoreLimit), Is.EqualTo(KillConfirmedSpec.DefaultScoreLimit), "the offset points at the score limit");
+            System.BitConverter.TryWriteBytes(new System.Span<byte>(bytes, scoreLimit, 4), 0);
+
+            Assert.Throws<MessageReadException>(() => MatchMessages.CreateClientTable().Read(new System.ArraySegment<byte>(bytes)));
+        }
+
+        [Test]
         public void ConnectAcceptedCarriesTheDefaultParkourValuesSwitchedOff()
         {
             var got = ToClient<ConnectAcceptedMessage>(
@@ -299,8 +416,8 @@ namespace Shooter.Protocol.Tests
             writer.WriteMessage(new ConnectAcceptedMessage { PlayerId = 1, ServerVersion = "1", TickRate = 60, Map = "NetTest", MaxHealth = 100 });
             var bytes = writer.AsSegment().ToArray();
 
-            // 乗り越えのあとに残す割合はパルクールの値の最後で、後ろに落ちる高さと吹き飛ばしの値が続く
-            var vaultExitSpeedKeep = bytes.Length - _knockbackBytes - 4 - 4;
+            // 乗り越えのあとに残す割合はパルクールの値の最後で、後ろにスライディングとジップライン、落ちる高さ、吹き飛ばしの値が続く
+            var vaultExitSpeedKeep = bytes.Length - _knockbackBytes - 4 - _slideZiplineBytes - 4;
             Assert.That(System.BitConverter.ToSingle(bytes, vaultExitSpeedKeep), Is.EqualTo(MomentumTuning.DefaultVaultExitSpeedKeep), "the offset points at the keep");
             System.BitConverter.TryWriteBytes(new System.Span<byte>(bytes, vaultExitSpeedKeep, 4), 1.5f);
 
@@ -314,8 +431,8 @@ namespace Shooter.Protocol.Tests
             writer.WriteMessage(new ConnectAcceptedMessage { PlayerId = 1, ServerVersion = "1", TickRate = 60, Map = "NetTest", MaxHealth = 100 });
             var bytes = writer.AsSegment().ToArray();
 
-            // 掴む距離はぶら下がりの入切の次で、後ろにぶら下がりの 3 個、勢い 2 個、落ちる高さ、吹き飛ばしの値が続く
-            var grabReach = bytes.Length - _knockbackBytes - 4 - (2 * 4) - (3 * 4) - 4;
+            // 掴む距離はぶら下がりの入切の次で、後ろにぶら下がりの 3 個、勢い 2 個、スライディングとジップライン、落ちる高さ、吹き飛ばしの値が続く
+            var grabReach = bytes.Length - _knockbackBytes - 4 - _slideZiplineBytes - (2 * 4) - (3 * 4) - 4;
             Assert.That(System.BitConverter.ToSingle(bytes, grabReach), Is.EqualTo(LedgeHangTuning.DefaultGrabReach), "the offset points at the reach");
             System.BitConverter.TryWriteBytes(new System.Span<byte>(bytes, grabReach, 4), 0f);
 
@@ -330,7 +447,7 @@ namespace Shooter.Protocol.Tests
             var bytes = writer.AsSegment().ToArray();
 
             // 息の秒数は水泳の 3 番目で、後ろに壁走りの入切 (1 バイト) と 4 個、パラシュート 4 個、パルクールの値、落ちる高さ、吹き飛ばしの値が続く
-            var breathSeconds = bytes.Length - _knockbackBytes - 4 - _parkourBytes - (4 * 4) - (4 * 4) - 1 - 4;
+            var breathSeconds = bytes.Length - _knockbackBytes - 4 - _slideZiplineBytes - _parkourBytes - (4 * 4) - (4 * 4) - 1 - 4;
             Assert.That(System.BitConverter.ToSingle(bytes, breathSeconds), Is.EqualTo(SwimTuning.DefaultBreathSeconds), "the offset points at the breath");
             System.BitConverter.TryWriteBytes(new System.Span<byte>(bytes, breathSeconds, 4), 0f);
 
@@ -353,7 +470,7 @@ namespace Shooter.Protocol.Tests
 
             // ジャンプの猶予はカバーへ走る速さ・カバーできる壁の高さの下限・カバーの壁を探す Ray の高さ 3 個・水泳 3 個の前で、後ろに壁走りの入切 (1 バイト) と 4 個、
             // パラシュート 4 個、パルクールの値、落ちる高さ、吹き飛ばしの値が続く
-            var jumpGrace = bytes.Length - _knockbackBytes - 4 - _parkourBytes - (4 * 4) - (4 * 4) - 1 - (3 * 4) - (3 * 4) - 4 - 4 - 4;
+            var jumpGrace = bytes.Length - _knockbackBytes - 4 - _slideZiplineBytes - _parkourBytes - (4 * 4) - (4 * 4) - 1 - (3 * 4) - (3 * 4) - 4 - 4 - 4;
             Assert.That(System.BitConverter.ToSingle(bytes, jumpGrace), Is.EqualTo(0.12f), "the offset points at the jump grace");
             System.BitConverter.TryWriteBytes(new System.Span<byte>(bytes, jumpGrace, 4), -0.1f);
 
@@ -1821,6 +1938,26 @@ namespace Shooter.Protocol.Tests
             Assert.That(read, Is.InstanceOf<T>());
             Assert.That(read, Is.Not.SameAs(message));
             return (T)read;
+        }
+
+        private static int IndexOf(byte[] bytes, byte[] pattern)
+        {
+            for (var i = 0; i + pattern.Length <= bytes.Length; i++)
+            {
+                var match = true;
+                for (var j = 0; j < pattern.Length && match; j++)
+                {
+                    match = bytes[i + j] == pattern[j];
+                }
+
+                if (match)
+                {
+                    return i;
+                }
+            }
+
+            Assert.Fail("the pattern is not in the message");
+            return -1;
         }
     }
 }

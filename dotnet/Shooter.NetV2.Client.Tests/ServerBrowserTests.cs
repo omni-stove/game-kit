@@ -211,6 +211,24 @@ namespace Shooter.NetV2.Tests
         }
 
         [Test]
+        public void TheLobbySearchFileDecidesHowLongTheListIsAwaited()
+        {
+            var spec = LobbySearchJson.Parse(LobbySearchJson.Write(new LobbySearchSpec(serverBrowserTimeoutSeconds: 3f)), LobbySearchJson.FileName);
+            var published = new List<ServerBrowserStatus?>();
+            var browser = new ServerBrowser(CreateBackend, null, _version, spec, published.Add, _log.Add);
+            browser.Refresh();
+
+            browser.Tick(2.9f);
+            Assert.That(published[published.Count - 1].Value.Stage, Is.EqualTo(ServerBrowserStage.Loading));
+            browser.Tick(3f);
+            var stage = published[published.Count - 1].Value.Stage;
+            browser.Dispose();
+
+            Assert.That(stage, Is.EqualTo(ServerBrowserStage.Unavailable));
+            Assert.That(_log, Has.Member("[Lobby] browser: unavailable reason=no answer from the lobby service after 3s while logging in"));
+        }
+
+        [Test]
         public void NoAnswerFromTheLobbyServiceTimesOut()
         {
             _browser.Tick(1f);
@@ -466,6 +484,7 @@ namespace Shooter.NetV2.Tests
             Assert.Throws<ArgumentNullException>(() => new ServerBrowser(null, null, _version, _published.Add, _log.Add));
             Assert.Throws<ArgumentNullException>(() => new ServerBrowser(CreateBackend, null, _version, null, _log.Add));
             Assert.Throws<ArgumentNullException>(() => new ServerBrowser(CreateBackend, null, _version, _published.Add, null));
+            Assert.Throws<ArgumentNullException>(() => new ServerBrowser(CreateBackend, null, _version, (LobbySearchSpec)null, _published.Add, _log.Add));
             Assert.Throws<ArgumentOutOfRangeException>(() => new ServerBrowser(CreateBackend, null, _version, 0f, _published.Add, _log.Add));
             Assert.Throws<ArgumentOutOfRangeException>(
                 () => new ServerBrowser(CreateBackend, null, _version, float.PositiveInfinity, _published.Add, _log.Add));

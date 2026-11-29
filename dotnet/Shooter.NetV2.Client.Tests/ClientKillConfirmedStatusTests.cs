@@ -15,7 +15,7 @@ namespace Shooter.NetV2.Tests
         [Test]
         public void AKillConfirmedSnapshotBecomesAModeStatusShapedLikeTheOfflineOne()
         {
-            var status = new ClientKillConfirmedStatus(_self);
+            var status = new ClientKillConfirmedStatus(_self, KillConfirmedSpec.Default);
             var snapshot = Snapshot(10, alphaScore: 3, bravoScore: 1, alphaConfirmed: 3, bravoConfirmed: 1, remaining: 42);
             snapshot.Match.AlphaDenied = 2;
             snapshot.Match.BravoDenied = 4;
@@ -46,7 +46,7 @@ namespace Shooter.NetV2.Tests
         [Test]
         public void TheSameStateDoesNotMakeANewStatus()
         {
-            var status = new ClientKillConfirmedStatus(_self);
+            var status = new ClientKillConfirmedStatus(_self, KillConfirmedSpec.Default);
             var first = Snapshot(10, alphaScore: 1, bravoScore: 0, alphaConfirmed: 1, bravoConfirmed: 0, remaining: 30);
             AddTag(first, 1, _enemy, Team.Bravo, Vector3.Zero);
             Assert.That(status.Apply(first), Is.True);
@@ -62,7 +62,7 @@ namespace Shooter.NetV2.Tests
         [Test]
         public void AChangedDeniedCountMakesANewStatus()
         {
-            var status = new ClientKillConfirmedStatus(_self);
+            var status = new ClientKillConfirmedStatus(_self, KillConfirmedSpec.Default);
             Assert.That(status.Apply(Snapshot(10, alphaScore: 0, bravoScore: 0, alphaConfirmed: 0, bravoConfirmed: 0, remaining: 30)), Is.True);
             var shown = status.Status;
 
@@ -78,7 +78,7 @@ namespace Shooter.NetV2.Tests
         [Test]
         public void TagsThatLeaveTheSnapshotLeaveTheDetail()
         {
-            var status = new ClientKillConfirmedStatus(_self);
+            var status = new ClientKillConfirmedStatus(_self, KillConfirmedSpec.Default);
             var first = Snapshot(10, alphaScore: 0, bravoScore: 0, alphaConfirmed: 0, bravoConfirmed: 0, remaining: 30);
             AddTag(first, 1, _enemy, Team.Bravo, Vector3.Zero);
             AddTag(first, 2, _self, Team.Alpha, Vector3.One);
@@ -97,7 +97,7 @@ namespace Shooter.NetV2.Tests
         [Test]
         public void AReusedTagIdWithAnotherOwnerReplacesTheTag()
         {
-            var status = new ClientKillConfirmedStatus(_self);
+            var status = new ClientKillConfirmedStatus(_self, KillConfirmedSpec.Default);
             var first = Snapshot(10, alphaScore: 0, bravoScore: 0, alphaConfirmed: 0, bravoConfirmed: 0, remaining: 30);
             AddTag(first, 1, _enemy, Team.Bravo, Vector3.Zero);
             status.Apply(first);
@@ -114,7 +114,7 @@ namespace Shooter.NetV2.Tests
         [Test]
         public void AnEndedMatchShowsTheWinner()
         {
-            var status = new ClientKillConfirmedStatus(_self);
+            var status = new ClientKillConfirmedStatus(_self, KillConfirmedSpec.Default);
             var snapshot = Snapshot(10, alphaScore: 2, bravoScore: 5, alphaConfirmed: 2, bravoConfirmed: 5, remaining: 0);
             snapshot.Match.State = GameModeState.Ended;
             snapshot.Match.HasWinner = true;
@@ -130,7 +130,7 @@ namespace Shooter.NetV2.Tests
         [Test]
         public void AnEndedDrawHasNoWinner()
         {
-            var status = new ClientKillConfirmedStatus(_self);
+            var status = new ClientKillConfirmedStatus(_self, KillConfirmedSpec.Default);
             var snapshot = Snapshot(10, alphaScore: 1, bravoScore: 1, alphaConfirmed: 1, bravoConfirmed: 1, remaining: 0);
             snapshot.Match.State = GameModeState.Ended;
 
@@ -143,7 +143,7 @@ namespace Shooter.NetV2.Tests
         [Test]
         public void AnOlderSnapshotIsIgnored()
         {
-            var status = new ClientKillConfirmedStatus(_self);
+            var status = new ClientKillConfirmedStatus(_self, KillConfirmedSpec.Default);
             status.Apply(Snapshot(10, alphaScore: 2, bravoScore: 0, alphaConfirmed: 2, bravoConfirmed: 0, remaining: 30));
 
             Assert.That(status.Apply(Snapshot(9, alphaScore: 1, bravoScore: 0, alphaConfirmed: 1, bravoConfirmed: 0, remaining: 31)), Is.False);
@@ -153,7 +153,7 @@ namespace Shooter.NetV2.Tests
         [Test]
         public void AnotherModeClearsTheStatus()
         {
-            var status = new ClientKillConfirmedStatus(_self);
+            var status = new ClientKillConfirmedStatus(_self, KillConfirmedSpec.Default);
             var first = Snapshot(10, alphaScore: 1, bravoScore: 0, alphaConfirmed: 1, bravoConfirmed: 0, remaining: 30);
             first.Match.AlphaDenied = 3;
             AddTag(first, 1, _enemy, Team.Bravo, Vector3.Zero);
@@ -173,7 +173,7 @@ namespace Shooter.NetV2.Tests
         [Test]
         public void ResetAcceptsTheTicksOfTheNextConnection()
         {
-            var status = new ClientKillConfirmedStatus(_self);
+            var status = new ClientKillConfirmedStatus(_self, KillConfirmedSpec.Default);
             status.Apply(Snapshot(100, alphaScore: 1, bravoScore: 0, alphaConfirmed: 1, bravoConfirmed: 0, remaining: 30));
 
             status.Reset();
@@ -186,7 +186,7 @@ namespace Shooter.NetV2.Tests
         [Test]
         public void WithoutTheLocalRowThereIsNoOwnSide()
         {
-            var status = new ClientKillConfirmedStatus(99);
+            var status = new ClientKillConfirmedStatus(99, KillConfirmedSpec.Default);
 
             status.Apply(Snapshot(10, alphaScore: 0, bravoScore: 0, alphaConfirmed: 0, bravoConfirmed: 0, remaining: 30));
 
@@ -196,7 +196,7 @@ namespace Shooter.NetV2.Tests
         [Test]
         public void ItemsThatAreNotTagsAreNotCopied()
         {
-            var status = new ClientKillConfirmedStatus(_self);
+            var status = new ClientKillConfirmedStatus(_self, KillConfirmedSpec.Default);
             var snapshot = Snapshot(10, alphaScore: 0, bravoScore: 0, alphaConfirmed: 0, bravoConfirmed: 0, remaining: 30);
             ref var flag = ref snapshot.ObjectiveItems.Add();
             flag.ItemId = 3;
@@ -213,7 +213,35 @@ namespace Shooter.NetV2.Tests
         [Test]
         public void ApplyRejectsNull()
         {
-            Assert.Throws<ArgumentNullException>(() => new ClientKillConfirmedStatus(_self).Apply(null));
+            Assert.Throws<ArgumentNullException>(() => new ClientKillConfirmedStatus(_self, KillConfirmedSpec.Default).Apply(null));
+            Assert.Throws<ArgumentNullException>(() => new ClientKillConfirmedStatus(_self, null));
+        }
+
+        [Test]
+        public void TheDetailUsesTheMatchSpecSentInTheAcceptance()
+        {
+            var writer = new GameKit.Net.MessageWriter();
+            writer.WriteMessage(new ConnectAcceptedMessage
+            {
+                PlayerId = _self,
+                ServerVersion = "1",
+                TickRate = 60,
+                Map = "NetTest",
+                MaxHealth = 100,
+                KillConfirmed = new KillConfirmedSpec(30, 420f, 2f, 20f, 3, 1.5f),
+            });
+            var accepted = (ConnectAcceptedMessage)MatchMessages.CreateClientTable().Read(writer.AsSegment());
+
+            var status = new ClientKillConfirmedStatus(_self, accepted.KillConfirmed);
+            var snapshot = Snapshot(10, alphaScore: 0, bravoScore: 0, alphaConfirmed: 0, bravoConfirmed: 0, remaining: 30);
+            AddTag(snapshot, 1, _enemy, Team.Bravo, Vector3.Zero);
+            status.Apply(snapshot);
+
+            Assert.That(status.Detail.Spec.ScoreLimit, Is.EqualTo(30));
+            Assert.That(status.Detail.Spec.TimeLimitSeconds, Is.EqualTo(420f));
+            Assert.That(status.Detail.Spec.PointsPerConfirm, Is.EqualTo(3));
+            Assert.That(status.Detail.Spec.TagPickupRadius, Is.EqualTo(1.5f));
+            Assert.That(status.Detail.Tags[0].SecondsLeft, Is.EqualTo(20f), "a shown tag starts with the match's tag lifetime");
         }
 
         private static SnapshotMessage Snapshot(
