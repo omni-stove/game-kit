@@ -13,7 +13,7 @@ namespace Shooter.Runtime
         public const string MuzzleName = WeaponSockets.MuzzleName;
         public const string ModelName = "Model";
 
-        [SerializeField, Tooltip("銃の見た目。原点が握り、前が +Z。子孫に SocketKey が Socket_Muzzle の WeaponSocket があれば銃口に使い、無ければ Socket_Muzzle という名前の物を使う。当たり判定は外す。空なら仮の箱を作る")]
+        [SerializeField, Tooltip("銃の見た目。原点が握り、前が +Z。子孫に SocketKey が Socket_Muzzle の WeaponSocket があれば銃口に使う (名前では探さない)。当たり判定は外す。空なら仮の箱を作る")]
         private GameObject _modelPrefab;
 
         private EnemyAgent _enemy;

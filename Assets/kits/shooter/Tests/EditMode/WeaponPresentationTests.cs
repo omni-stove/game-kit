@@ -362,6 +362,7 @@ namespace Shooter.Tests.EditMode
             var presenter = Presenter("Shooter");
             var model = Track(new GameObject("RifleModel"));
             var socket = Track(new GameObject(WeaponSockets.MuzzleName));
+            WeaponSocket.Mark(socket, WeaponSockets.MuzzleName);
             socket.transform.SetParent(model.transform, false);
             socket.transform.SetPositionAndRotation(new Vector3(1f, 2f, 3f), Quaternion.Euler(0f, 90f, 0f));
             presenter.WeaponModel = model.transform;
@@ -388,8 +389,9 @@ namespace Shooter.Tests.EditMode
             AssertNear(presenter.EffectPoolFor(_flash).Items[0].Root.transform.position, WeaponPresentation.MuzzlePosition(Vector3.zero, Vector3.forward));
 
             var socket = Track(new GameObject(WeaponSockets.MuzzleName));
+            WeaponSocket.Mark(socket, WeaponSockets.MuzzleName);
             socket.transform.SetParent(model.transform, false);
-            socket.transform.position = new Vector3(5f, 5f, 5f);
+            socket.transform.position =new Vector3(5f, 5f, 5f);
             presenter.WeaponModel = model.transform;
             presenter.Tick(Time.time + 1000f);
 

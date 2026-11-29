@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Shooter.Runtime
 {
-    // 差し替えた銃のモデルの子の名前を Socket_* に揃えさせないための目印。WeaponSockets と WeaponAttachmentModels は名前より先にこれを見る。
+    // 差し替えた銃のモデルのソケットを名前で決めないための目印。WeaponSockets と WeaponAttachmentModels はこれだけを見る。
     [DisallowMultipleComponent]
     public sealed class WeaponSocket : MonoBehaviour
     {

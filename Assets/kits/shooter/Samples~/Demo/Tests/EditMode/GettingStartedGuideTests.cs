@@ -214,6 +214,31 @@ namespace Shooter.Tests.EditMode
             Assert.That(guide, Does.Contain("`Resources/" + MenuSceneSettings.ResourcePath + "`"));
         }
 
+        [Test]
+        public void TheMarksTheGuideHasTheArtCarryExist()
+        {
+            var guide = ReadGuide();
+            var host = new GameObject("GettingStartedGuideTests");
+            try
+            {
+                var socket = host.AddComponent<WeaponSocket>();
+                Assert.That(DisplayNames(new SerializedObject(socket)), Does.Contain("Socket Key"));
+                Assert.That(guide, Does.Contain("`" + nameof(WeaponSocket) + "`"));
+                Assert.That(guide, Does.Contain("**Socket Key**"));
+                foreach (var key in new[] { WeaponSockets.MuzzleName, WeaponSockets.ShellEjectName, WeaponSockets.SightName })
+                {
+                    Assert.That(guide, Does.Contain("`" + key + "`"));
+                }
+
+                Assert.That(guide, Does.Contain("`" + WeaponAttachmentModels.SocketPrefix + "<枠>`"));
+                Assert.That(guide, Does.Contain("`" + nameof(TurretHead) + "`"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
+            }
+        }
+
         private static List<string> DisplayNames(SerializedObject serialized)
         {
             var names = new List<string>();

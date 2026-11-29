@@ -26,12 +26,12 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
-        public void SocketsAreFoundByNameAnywhereUnderTheModel()
+        public void MarkedSocketsAreFoundAnywhereUnderTheModel()
         {
             var model = Create("Rifle", null);
             var body = Create("Body", model.transform);
-            var muzzle = Create(WeaponSockets.MuzzleName, Create("Barrel", body.transform).transform);
-            var eject = Create(WeaponSockets.ShellEjectName, body.transform);
+            var muzzle = CreateSocket("Tip", Create("Barrel", body.transform).transform, WeaponSockets.MuzzleName);
+            var eject = CreateSocket("Port", body.transform, WeaponSockets.ShellEjectName);
             eject.SetActive(false);
 
             var sockets = new WeaponSockets(model.transform);
@@ -45,9 +45,9 @@ namespace Shooter.Tests.EditMode
         public void SocketPosesFollowTheSocketTransforms()
         {
             var model = Create("Rifle", null);
-            var muzzle = Create(WeaponSockets.MuzzleName, model.transform);
+            var muzzle = CreateSocket("Tip", model.transform, WeaponSockets.MuzzleName);
             muzzle.transform.SetPositionAndRotation(new Vector3(1f, 2f, 3f), Quaternion.Euler(10f, 20f, 30f));
-            var eject = Create(WeaponSockets.ShellEjectName, model.transform);
+            var eject = CreateSocket("Port", model.transform, WeaponSockets.ShellEjectName);
             eject.transform.SetPositionAndRotation(new Vector3(-1f, 0f, 4f), Quaternion.Euler(0f, 90f, 0f));
             var sockets = new WeaponSockets(model.transform);
 
@@ -64,10 +64,10 @@ namespace Shooter.Tests.EditMode
         public void MissingSocketsFallBackToTheDefaultOffsets()
         {
             var model = Create("Rifle", null);
-            Create("Socket_muzzle", model.transform);
+            CreateSocket("Tip", model.transform, "Socket_muzzle");
             var sockets = new WeaponSockets(model.transform);
 
-            Assert.That(sockets.Muzzle, Is.Null, "names are compared case-sensitively");
+            Assert.That(sockets.Muzzle, Is.Null, "socket keys are compared case-sensitively");
             Assert.That(sockets.ShellEject, Is.Null);
 
             var origin = new Vector3(0f, 1.6f, 0f);
@@ -94,7 +94,7 @@ namespace Shooter.Tests.EditMode
         public void DestroyedSocketFallsBackToTheDefault()
         {
             var model = Create("Rifle", null);
-            var muzzle = Create(WeaponSockets.MuzzleName, model.transform);
+            var muzzle = CreateSocket("Tip", model.transform, WeaponSockets.MuzzleName);
             muzzle.transform.position = new Vector3(9f, 9f, 9f);
             var sockets = new WeaponSockets(model.transform);
 
@@ -132,8 +132,25 @@ namespace Shooter.Tests.EditMode
             Assert.Throws<ArgumentException>(() => WeaponSockets.FindSocket(null, string.Empty));
             Assert.That(WeaponSockets.FindSocket(null, WeaponSockets.MuzzleName), Is.Null);
 
-            var root = Create(WeaponSockets.MuzzleName, null);
-            Assert.That(WeaponSockets.FindSocket(root.transform, WeaponSockets.MuzzleName), Is.SameAs(root.transform), "the root itself counts");
+            var root = CreateSocket("Gun", null, WeaponSockets.MuzzleName);
+            Assert.That(WeaponSockets.FindSocket(root.transform, WeaponSockets.MuzzleName), Is.SameAs(root.transform), "the marked root itself counts");
+        }
+
+        [Test]
+        public void ChildrenOnlyNamedLikeASocketAreNotFound()
+        {
+            var model = Create("Rifle", null);
+            Create(WeaponSockets.MuzzleName, Create("Barrel", model.transform).transform);
+            Create(WeaponSockets.ShellEjectName, model.transform);
+            Create(WeaponSockets.SightName, model.transform);
+
+            var sockets = new WeaponSockets(model.transform);
+
+            Assert.That(sockets.Muzzle, Is.Null);
+            Assert.That(sockets.ShellEject, Is.Null);
+            Assert.That(sockets.Sight, Is.Null);
+            Assert.That(WeaponSockets.FindSocket(model.transform, WeaponSockets.MuzzleName), Is.Null);
+            Assert.That(WeaponSockets.FindSocket(Create(WeaponSockets.MuzzleName, null).transform, WeaponSockets.MuzzleName), Is.Null, "an unmarked root named like the socket is not one either");
         }
 
         [Test]
@@ -179,6 +196,13 @@ namespace Shooter.Tests.EditMode
                 go.transform.SetParent(parent, false);
             }
 
+            return go;
+        }
+
+        private GameObject CreateSocket(string name, Transform parent, string socketKey)
+        {
+            var go = Create(name, parent);
+            WeaponSocket.Mark(go, socketKey);
             return go;
         }
 

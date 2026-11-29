@@ -135,6 +135,7 @@ namespace Shooter.Tests.EditMode
             var view = agent.gameObject.AddComponent<EnemyWeaponView>();
             var prefab = CreatePrefab("CustomGun", Vector3.zero);
             var muzzle = new GameObject(EnemyWeaponView.MuzzleName).transform;
+            WeaponSocket.Mark(muzzle.gameObject, EnemyWeaponView.MuzzleName);
             muzzle.SetParent(prefab.transform.GetChild(0), false);
             muzzle.localPosition = new Vector3(0f, 0.1f, 0.8f);
             view.ModelPrefab = prefab;

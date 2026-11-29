@@ -308,9 +308,11 @@ namespace Shooter.Tests.EditMode
             body.transform.SetParent(model, false);
             body.transform.localScale = new Vector3(0.1f, 0.2f, 0.6f);
             var magazineSocket = new GameObject("Socket_magazine").transform;
+            WeaponSocket.Mark(magazineSocket.gameObject, WeaponAttachmentModels.SocketPrefix + "magazine");
             magazineSocket.SetParent(model, false);
             magazineSocket.localPosition = new Vector3(0f, -0.3f, 0.1f);
             var muzzle = new GameObject(WeaponSockets.MuzzleName).transform;
+            WeaponSocket.Mark(muzzle.gameObject, WeaponSockets.MuzzleName);
             muzzle.SetParent(model, false);
             var models = ScriptableObject.CreateInstance<AttachmentModelCatalog>();
             _created.Add(models);
@@ -359,6 +361,24 @@ namespace Shooter.Tests.EditMode
             inner.SetParent(attached.transform, false);
             WeaponSocket.Mark(inner.gameObject, WeaponAttachmentModels.SocketPrefix + "muzzle");
             Assert.That(WeaponAttachmentModels.FindOwnSocket(model, WeaponAttachmentModels.SocketPrefix + "muzzle"), Is.Null, "sockets inside attachments are not the model's own");
+        }
+
+        [Test]
+        public void AChildOnlyNamedLikeTheSlotSocketIsNotUsed()
+        {
+            var model = new GameObject("Gun").transform;
+            _created.Add(model.gameObject);
+            var body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            body.transform.SetParent(model, false);
+            var named = new GameObject(WeaponAttachmentModels.SocketPrefix + "magazine").transform;
+            named.SetParent(model, false);
+            named.localPosition = new Vector3(0f, -0.3f, 0.1f);
+
+            WeaponAttachmentModels.Apply(model, new[] { _magazineId }, Catalog(InventoryRule.Default), null);
+
+            var attached = model.GetComponentsInChildren<WeaponAttachmentModel>(true).Single();
+            Assert.That(attached.transform.parent, Is.SameAs(model), "without a mark it goes on the model's outline");
+            Assert.That(WeaponAttachmentModels.FindOwnSocket(model, WeaponAttachmentModels.SocketPrefix + "magazine"), Is.Null);
         }
 
         [Test]

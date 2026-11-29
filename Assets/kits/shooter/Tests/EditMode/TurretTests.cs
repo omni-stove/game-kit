@@ -104,16 +104,21 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
-        public void WithoutAMarkTheHeadIsFoundByNameAndTheRootIsNeverTheHead()
+        public void AChildOnlyNamedHeadIsNotTheHeadAndTheRootIsNeverTheHead()
         {
             var root = new GameObject(Turret.HeadName, typeof(TurretHead)).transform;
             _created.Add(root.gameObject);
             Assert.That(TurretHead.Find(root), Is.Null, "the root itself is not its own head");
 
+            new GameObject(Turret.HeadName).transform.SetParent(root, false);
             var nested = new GameObject(Turret.HeadName).transform;
             nested.SetParent(new GameObject("Mount").transform, false);
             nested.parent.SetParent(root, false);
-            Assert.That(TurretHead.Find(root), Is.SameAs(nested));
+            Assert.That(TurretHead.Find(root), Is.Null, "children only named Head carry no mark");
+
+            var marked = new GameObject("Pivot", typeof(TurretHead)).transform;
+            marked.SetParent(nested.parent, false);
+            Assert.That(TurretHead.Find(root), Is.SameAs(marked));
             Assert.That(TurretHead.Find(null), Is.Null);
         }
 
