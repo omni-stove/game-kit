@@ -2,16 +2,18 @@ using System;
 using System.Numerics;
 using NUnit.Framework;
 
-namespace Shooter.Core.Tests
+namespace GameKit.Core.Tests
 {
-    // Unity の EditMode テストと dotnet/Shooter.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
+    // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class DamageNumberFeedTests
     {
         private static readonly DamageNumberSettings _settings = new DamageNumberSettings(1f, 40f, 0.5f, 3);
 
-        private static HitConfirm Hit(int damage, HitZone zone = HitZone.Body, bool killed = false)
+        private static readonly Vector3 _point = new Vector3(1f, 2f, 3f);
+
+        private static int Hit(DamageNumberFeed feed, int damage, bool critical = false, bool killed = false)
         {
-            return new HitConfirm(damage, zone, killed, downed: false, new Vector3(1f, 2f, 3f));
+            return feed.Add(damage, critical, killed, _point);
         }
 
         [Test]
@@ -19,24 +21,40 @@ namespace Shooter.Core.Tests
         {
             var feed = new DamageNumberFeed(_settings);
 
-            var first = feed.Add(Hit(25));
-            var second = feed.Add(Hit(100, HitZone.Head, killed: true));
+            var first = Hit(feed, 25);
+            var second = Hit(feed, 100, critical: true, killed: true);
 
             Assert.That(first, Is.EqualTo(1));
             Assert.That(second, Is.EqualTo(2));
             Assert.That(feed.Numbers.Count, Is.EqualTo(2));
+            Assert.That(feed.Numbers[0].Id, Is.EqualTo(1));
             Assert.That(feed.Numbers[0].Damage, Is.EqualTo(25));
-            Assert.That(feed.Numbers[0].Point, Is.EqualTo(new Vector3(1f, 2f, 3f)));
-            Assert.That(feed.Numbers[1].Zone, Is.EqualTo(HitZone.Head));
+            Assert.That(feed.Numbers[0].Critical, Is.False);
+            Assert.That(feed.Numbers[0].Killed, Is.False);
+            Assert.That(feed.Numbers[0].Point, Is.EqualTo(_point));
+            Assert.That(feed.Numbers[0].AgeSeconds, Is.EqualTo(0f));
+            Assert.That(feed.Numbers[1].Id, Is.EqualTo(2));
+            Assert.That(feed.Numbers[1].Critical, Is.True);
             Assert.That(feed.Numbers[1].Killed, Is.True);
         }
 
         [Test]
-        public void AHitWithoutDamageShowsNothing()
+        public void ANumberWithoutAPointKeepsItEmpty()
         {
             var feed = new DamageNumberFeed(_settings);
 
-            Assert.That(feed.Add(Hit(0)), Is.EqualTo(0));
+            feed.Add(10, critical: false, killed: false);
+
+            Assert.That(feed.Numbers[0].Point, Is.Null);
+        }
+
+        [TestCase(0)]
+        [TestCase(-5)]
+        public void AHitWithoutDamageShowsNothing(int damage)
+        {
+            var feed = new DamageNumberFeed(_settings);
+
+            Assert.That(Hit(feed, damage), Is.EqualTo(0));
             Assert.That(feed.Numbers.Count, Is.EqualTo(0));
         }
 
@@ -45,10 +63,10 @@ namespace Shooter.Core.Tests
         {
             var feed = new DamageNumberFeed(_settings);
 
-            feed.Add(Hit(1));
-            feed.Add(Hit(2));
-            feed.Add(Hit(3));
-            feed.Add(Hit(4));
+            Hit(feed, 1);
+            Hit(feed, 2);
+            Hit(feed, 3);
+            Hit(feed, 4);
 
             Assert.That(feed.Numbers.Count, Is.EqualTo(3));
             Assert.That(feed.Numbers[0].Damage, Is.EqualTo(2));
@@ -59,7 +77,7 @@ namespace Shooter.Core.Tests
         public void ANumberRisesFadesInItsLastHalfAndGoesAfterItsLifetime()
         {
             var feed = new DamageNumberFeed(_settings);
-            feed.Add(Hit(10));
+            Hit(feed, 10);
 
             Assert.That(feed.Rise(feed.Numbers[0]), Is.EqualTo(0f));
             Assert.That(feed.Opacity(feed.Numbers[0]), Is.EqualTo(1f));
@@ -77,10 +95,27 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
+        public void TickKeepsWhatTheHitCarried()
+        {
+            var feed = new DamageNumberFeed(_settings);
+            Hit(feed, 42, critical: true, killed: true);
+
+            feed.Tick(0.3f);
+
+            var number = feed.Numbers[0];
+            Assert.That(number.Id, Is.EqualTo(1));
+            Assert.That(number.Damage, Is.EqualTo(42));
+            Assert.That(number.Critical, Is.True);
+            Assert.That(number.Killed, Is.True);
+            Assert.That(number.Point, Is.EqualTo(_point));
+            Assert.That(number.AgeSeconds, Is.EqualTo(0.3f).Within(1e-6f));
+        }
+
+        [Test]
         public void WithoutAFadeTheNumberStaysOpaque()
         {
             var feed = new DamageNumberFeed(new DamageNumberSettings(1f, 0f, 0f, 1));
-            feed.Add(Hit(10));
+            Hit(feed, 10);
 
             feed.Tick(0.9f);
 
@@ -95,7 +130,7 @@ namespace Shooter.Core.Tests
         public void TickIgnoresANonPositiveOrNonFiniteStep(float delta)
         {
             var feed = new DamageNumberFeed(_settings);
-            feed.Add(Hit(10));
+            Hit(feed, 10);
 
             feed.Tick(delta);
 
@@ -106,8 +141,8 @@ namespace Shooter.Core.Tests
         public void ClearRemovesEveryNumber()
         {
             var feed = new DamageNumberFeed(_settings);
-            feed.Add(Hit(10));
-            feed.Add(Hit(20));
+            Hit(feed, 10);
+            Hit(feed, 20);
 
             feed.Clear();
 
@@ -135,19 +170,6 @@ namespace Shooter.Core.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => new DamageNumberSettings(1f, 1f, -0.1f, 1));
             Assert.Throws<ArgumentOutOfRangeException>(() => new DamageNumberSettings(1f, 1f, 0.5f, 0));
             Assert.Throws<ArgumentNullException>(() => new DamageNumberFeed(null));
-        }
-
-        [Test]
-        public void TheHitPointTakesPartInEquality()
-        {
-            var at = new HitConfirm(10, HitZone.Body, false, false, new Vector3(1f, 0f, 0f));
-            var elsewhere = new HitConfirm(10, HitZone.Body, false, false, new Vector3(2f, 0f, 0f));
-            var unknown = new HitConfirm(10, HitZone.Body, false, false);
-
-            Assert.That(unknown.Point, Is.Null);
-            Assert.That(at, Is.EqualTo(new HitConfirm(10, HitZone.Body, false, false, new Vector3(1f, 0f, 0f))));
-            Assert.That(at, Is.Not.EqualTo(elsewhere));
-            Assert.That(at, Is.Not.EqualTo(unknown));
         }
     }
 }

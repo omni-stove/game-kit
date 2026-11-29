@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
+using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -41,7 +43,7 @@ namespace Shooter.Runtime
             {
                 if (!_catalogResolved)
                 {
-                    _catalog = DamageNumberCatalog.Load();
+                    _catalog = DamageNumberCatalog.Load(() => GameContent.Pick(c => c.DamageNumbers));
                     _catalogResolved = true;
                 }
 
@@ -226,7 +228,7 @@ namespace Shooter.Runtime
             anchor.AddToClassList(AnchorClass);
             var label = new Label(number.Damage.ToString(CultureInfo.InvariantCulture)) { pickingMode = PickingMode.Ignore };
             label.AddToClassList(NumberClass);
-            label.EnableInClassList(HeadClass, number.Zone == HitZone.Head || number.Zone == HitZone.WeakPoint);
+            label.EnableInClassList(HeadClass, number.Critical);
             label.EnableInClassList(KillClass, number.Killed);
             anchor.Add(label);
             parent.Add(anchor);

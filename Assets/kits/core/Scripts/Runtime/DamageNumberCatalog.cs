@@ -1,11 +1,10 @@
 using System;
-using GameKit.Runtime;
-using Shooter.Core;
+using GameKit.Core;
 using UnityEngine;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
-    [CreateAssetMenu(fileName = "DamageNumberCatalog", menuName = "Shooter/Damage Number Catalog")]
+    [CreateAssetMenu(fileName = "DamageNumberCatalog", menuName = "Game Kit/Damage Number Catalog")]
     public sealed class DamageNumberCatalog : ScriptableObject
     {
         public const string CatalogName = "DamageNumber";
@@ -35,9 +34,11 @@ namespace Shooter.Runtime
             set => _enabled = value;
         }
 
-        public static DamageNumberCatalog Load()
+        // ゲームの中身の入口はキットごとに違う型なので、引き方を呼ぶ側から受け取る。
+        // 引数の無い形を出さないのは、入口に入れたカタログを読み飛ばしたことに気づけなくなるため。
+        public static DamageNumberCatalog Load(Func<DamageNumberCatalog> fromContent)
         {
-            return CatalogLoader.Load(() => GameContent.Pick(c => c.DamageNumbers), ResourcePath);
+            return CatalogLoader.Load(fromContent, ResourcePath);
         }
 
         public void SetSettings(DamageNumberSettings settings)
@@ -64,6 +65,7 @@ namespace Shooter.Runtime
             SetSettings(DamageNumberSettings.Default);
         }
 
+        // シューターの PresentationCatalogException は core から見えないので、.NET の例外で知らせる。
         public void Validate()
         {
             try
@@ -73,7 +75,7 @@ namespace Shooter.Runtime
             catch (ArgumentOutOfRangeException e)
             {
                 var source = string.IsNullOrEmpty(name) ? "(unnamed damage number catalog)" : name;
-                throw new PresentationCatalogException($"damage number catalog '{source}': {e.Message}");
+                throw new InvalidOperationException($"damage number catalog '{source}': {e.Message}", e);
             }
         }
     }

@@ -1,8 +1,8 @@
 using System;
 using System.Linq;
-using Shooter.Core;
+using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Editor;
-using Shooter.Runtime;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
