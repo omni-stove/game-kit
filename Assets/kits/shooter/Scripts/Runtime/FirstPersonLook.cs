@@ -378,7 +378,7 @@ namespace Shooter.Runtime
 
         public Vector2 ReadGyroDegrees(float deltaSeconds)
         {
-            return _gyroLook.ReadLookDegrees(_controlSettings, Aiming, EffectiveGyroSensitivity, deltaSeconds);
+            return _gyroLook.ReadLookDegrees(_controlSettings, _controlSettings.IsGyroActive(Aiming), EffectiveGyroSensitivity, deltaSeconds);
         }
 
         public Vector2 ToLookDegrees(Vector2 raw, bool fromPointer, float deltaSeconds)

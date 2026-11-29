@@ -4,6 +4,8 @@ using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 using UnityEngine.UIElements;
+using SoundCue = Shooter.Core.SoundCue;
+using SoundCueDirection = Shooter.Core.SoundCueDirection;
 
 namespace Shooter.Runtime
 {

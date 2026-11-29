@@ -1,4 +1,5 @@
 using System.Linq;
+using GameKit.Runtime;
 using Shooter.Core;
 using Shooter.Editor;
 using Shooter.Runtime;
@@ -36,7 +37,7 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
-        public void ItPlacesADoorWiredToACoopHoldInsideItsFootprint()
+        public void ItPlacesADoorWiredToAGroupHoldInsideItsFootprint()
         {
             var fixture = new CoopDoorRangeFixture();
 
@@ -48,7 +49,10 @@ namespace Shooter.Tests.EditMode
             var door = placed.GetComponentInChildren<CoopDoor>();
             Assert.That(door, Is.Not.Null);
             Assert.That(door.Interactable, Is.Not.Null);
-            Assert.That(door.Interactable.RequiredCount, Is.EqualTo(CoopHoldSpec.DefaultRequiredCount));
+            Assert.That(door.Interactable.RequiredCount, Is.EqualTo(GroupHoldSpec.DefaultRequiredCount));
+            Assert.That(door.Interactable.HoldSeconds, Is.EqualTo(GroupHoldSpec.DefaultHoldSeconds));
+            Assert.That(door.Interactable.GetComponent<PlayerGroupHoldPresser>(), Is.Not.Null, "the player presses the pad by the Interact key");
+            Assert.That(door.Interactable.GetComponent<IGroupHoldPresserResolver>(), Is.SameAs(door.Interactable.GetComponent<PlayerGroupHoldPresser>()));
             Assert.That(door.Panel, Is.Not.Null);
             Assert.That(door.Panel.gameObject.isStatic, Is.False, "the panel moves when the door opens");
             Assert.That(door.Panel.GetComponent<Collider>().isTrigger, Is.False, "the closed door blocks the way");
@@ -66,7 +70,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void TheHoldersStandInsideTheRangeAndLeaveOutsideIt()
         {
-            var interactable = new CoopDoorRangeFixture().Place(_scene, GameRules.Default).GetComponentInChildren<CoopInteractable>();
+            var interactable = new CoopDoorRangeFixture().Place(_scene, GameRules.Default).GetComponentInChildren<GroupHoldInteractable>();
             Physics.SyncTransforms();
 
             Assert.That(interactable.IsInRange(CoopDoorRangeFixture.BodyAt(CoopDoorRangeFixture.StandPoint)), Is.True);
