@@ -288,6 +288,19 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void HasPoseStaysFalseUntilAnAnchorIsResolved()
+        {
+            var missing = Play(Spec(new CameraShot("first", "gone", 1f), new CameraShot("second", "a", 1f)));
+
+            Assert.That(missing.HasPose, Is.False);
+
+            missing.Advance(1.5f);
+
+            Assert.That(missing.HasPose, Is.True);
+            Assert.That(Play(Spec(new CameraShot("only", "a", 1f))).HasPose, Is.True);
+        }
+
+        [Test]
         public void BadArgumentsAreRefused()
         {
             var spec = Spec(new CameraShot("only", "a", 1f));

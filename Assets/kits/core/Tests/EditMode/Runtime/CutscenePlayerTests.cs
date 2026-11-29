@@ -141,6 +141,22 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void AMissingFirstAnchorLeavesTheCameraWhereItWas()
+        {
+            LogAssert.Expect(LogType.Warning, "[Cutscene] no CutsceneAnchor with id 'gone' for id=intro; the camera holds its last pose");
+            var spec = new CutsceneSpec("intro", new[]
+            {
+                new CameraShot("first", "gone", 1f),
+                new CameraShot("second", "a", 1f, fov: 40f),
+            });
+
+            _player.Play(spec);
+            _player.Tick(0.5f);
+
+            AssertCamera(_cameraPosition, _cameraRotation, _cameraFov);
+        }
+
+        [Test]
         public void TheCameraGoesBackToItsPoseWhenTheCutsceneEnds()
         {
             _player.Play(TwoShots());

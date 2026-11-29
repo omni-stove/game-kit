@@ -53,6 +53,9 @@ namespace GameKit.Core
         // 揺れを除いた姿勢。揺れは ShakeTrauma を CameraShakeModel に渡して重ねる。
         public CameraPose Current { get; private set; }
 
+        // 目印を引けて姿勢が一度でも決まったか。false の間の Current は初期値なので、カメラに書かない。
+        public bool HasPose { get; private set; }
+
         // 今のショットの trauma に MotionScale を掛けたもの。ブレンドの間は前のショットの値から移る。
         public float ShakeTrauma { get; private set; }
 
@@ -162,6 +165,7 @@ namespace GameKit.Core
             if (hasPose)
             {
                 Current = pose;
+                HasPose = true;
             }
         }
 

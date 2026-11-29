@@ -288,6 +288,12 @@ namespace GameKit.Runtime
                 return;
             }
 
+            // 姿勢がまだ一度も取れていない間の Current は原点の初期値なので、書かずにカメラを元の姿勢に残す。
+            if (!_playback.HasPose)
+            {
+                return;
+            }
+
             var pose = _playback.Current;
             _target.transform.SetPositionAndRotation(
                 new Vector3(pose.Position.X, pose.Position.Y, pose.Position.Z),
