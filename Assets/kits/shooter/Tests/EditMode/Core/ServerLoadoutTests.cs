@@ -468,6 +468,42 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
+        public void EachRejectionHasItsOwnCode()
+        {
+            var loadout = ChoiceLoadout();
+
+            Assert.That(loadout.TryChoose(1, new[] { _smg, _handgun }, out _, out var fine), Is.True);
+            Assert.That(fine, Is.EqualTo(LoadoutRejection.None));
+            loadout.TryChoose(1, null, out _, out var none);
+            Assert.That(none, Is.EqualTo(LoadoutRejection.NoWeapons));
+            loadout.TryChoose(1, new[] { _rifle }, out _, out var count);
+            Assert.That(count, Is.EqualTo(LoadoutRejection.WrongWeaponCount));
+            loadout.TryChoose(1, new[] { _rifle, string.Empty }, out _, out var empty);
+            Assert.That(empty, Is.EqualTo(LoadoutRejection.MissingWeapon));
+            loadout.TryChoose(1, new[] { _shotgun, _handgun }, out _, out var unknown);
+            Assert.That(unknown, Is.EqualTo(LoadoutRejection.UnknownWeapon));
+            loadout.TryChoose(1, new[] { _handgun, _handgun }, out _, out var category);
+            Assert.That(category, Is.EqualTo(LoadoutRejection.CategoryNotAccepted));
+            Assert.That(Loadout().TryChoose(1, new[] { _rifle, _handgun }, out _, out var catalog), Is.False);
+            Assert.That(catalog, Is.EqualTo(LoadoutRejection.NoCatalog));
+        }
+
+        [Test]
+        public void TheSameWeaponTwiceIsADuplicate()
+        {
+            var rule = new LoadoutRule(new[]
+            {
+                new[] { WeaponCategory.AssaultRifle, WeaponCategory.SubmachineGun },
+                new[] { WeaponCategory.AssaultRifle, WeaponCategory.SubmachineGun, WeaponCategory.Handgun },
+            });
+            var catalog = new WeaponCatalog(new[] { Rifle(), Handgun(), Smg() });
+            var loadout = new ServerLoadout(rule, new[] { Rifle(), Handgun() }, catalog, 0.5f);
+
+            Assert.That(loadout.TryChoose(1, new[] { _smg, _smg }, out _, out var rejection), Is.False);
+            Assert.That(rejection, Is.EqualTo(LoadoutRejection.DuplicateWeapon));
+        }
+
+        [Test]
         public void ARejectedChoiceKeepsTheEarlierChoice()
         {
             var loadout = ChoiceLoadout();

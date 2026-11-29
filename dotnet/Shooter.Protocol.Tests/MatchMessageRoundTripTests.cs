@@ -1576,9 +1576,47 @@ namespace Shooter.Protocol.Tests
             Assert.That(idle.Active, Is.True);
             Assert.That(idle.RemainingSeconds, Is.EqualTo(10f));
 
-            var answer = ToClient<LoadoutAnswerMessage>(new LoadoutAnswerMessage { Accepted = false, Reason = "unknown weapon" });
+            var answer = ToClient<LoadoutAnswerMessage>(new LoadoutAnswerMessage
+            {
+                Accepted = false,
+                Reason = "unknown weapon",
+                Rejection = LoadoutRejection.UnknownWeapon,
+            });
             Assert.That(answer.Accepted, Is.False);
             Assert.That(answer.Reason, Is.EqualTo("unknown weapon"));
+            Assert.That(answer.Rejection, Is.EqualTo(LoadoutRejection.UnknownWeapon));
+        }
+
+        [Test]
+        public void LoadoutAnswerCarriesARejectionOnlyWhenRefused()
+        {
+            Assert.That(LoadoutAnswerMessage.CurrentVersion, Is.EqualTo(2));
+
+            var accepted = ToClient<LoadoutAnswerMessage>(new LoadoutAnswerMessage
+            {
+                Accepted = true,
+                Reason = "ignored",
+                Rejection = LoadoutRejection.DuplicateWeapon,
+            });
+            Assert.That(accepted.Reason, Is.Empty);
+            Assert.That(accepted.Rejection, Is.EqualTo(LoadoutRejection.None));
+
+            var plain = ToClient<LoadoutAnswerMessage>(new LoadoutAnswerMessage { Accepted = false, Reason = "too soon" });
+            Assert.That(plain.Rejection, Is.EqualTo(LoadoutRejection.Unspecified), "a refusal without a code is still read as a refusal");
+        }
+
+        [Test]
+        public void LoadoutAnswerWithAnUnknownOrMismatchedRejectionIsNotRead()
+        {
+            var writer = new MessageWriter();
+            writer.WriteMessage(new LoadoutAnswerMessage { Accepted = false, Rejection = LoadoutRejection.DuplicateAbility });
+            var bytes = writer.AsSegment().ToArray();
+
+            bytes[bytes.Length - 1] = (byte)(LoadoutRejection.DuplicateAbility + 1);
+            Assert.Throws<MessageReadException>(() => _client.Read(new System.ArraySegment<byte>(bytes)));
+
+            bytes[bytes.Length - 1] = (byte)LoadoutRejection.None;
+            Assert.Throws<MessageReadException>(() => _client.Read(new System.ArraySegment<byte>(bytes)));
         }
 
         [Test]

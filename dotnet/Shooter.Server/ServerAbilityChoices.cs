@@ -110,10 +110,17 @@ namespace Shooter.Server
         // 選んだ並びを持たせてよいかを見る。よければ null、だめなら断る理由。理由に Id を載せないのは、クライアントが送った文字でログの行を崩さないため
         public string Check(IReadOnlyList<string> abilityIds)
         {
+            return Check(abilityIds, out _);
+        }
+
+        public string Check(IReadOnlyList<string> abilityIds, out LoadoutRejection rejection)
+        {
             ArgumentNullException.ThrowIfNull(abilityIds);
 
+            rejection = LoadoutRejection.None;
             if (abilityIds.Count != SlotCount)
             {
+                rejection = LoadoutRejection.WrongAbilityCount;
                 return "the request has " + Text(abilityIds.Count) + " ability slots but the loadout has " + Text(SlotCount);
             }
 
@@ -127,6 +134,7 @@ namespace Shooter.Server
 
                 if (!_candidates.Contains(id))
                 {
+                    rejection = LoadoutRejection.AbilityNotOffered;
                     return "ability slot " + Text(slot) + " names an ability the rules do not offer";
                 }
 
@@ -134,6 +142,7 @@ namespace Shooter.Server
                 {
                     if (string.Equals(abilityIds[earlier], id, StringComparison.Ordinal))
                     {
+                        rejection = LoadoutRejection.DuplicateAbility;
                         return "ability slot " + Text(slot) + " names the same ability as slot " + Text(earlier);
                     }
                 }

@@ -72,6 +72,13 @@ namespace Shooter.Core
 
         public string Validate(IReadOnlyList<WeaponSpec> weapons)
         {
+            return Validate(weapons, out _);
+        }
+
+        // 文だけでなくコードも返すのは、英語の文からは画面で選んだ言語の文を引けないため
+        public string Validate(IReadOnlyList<WeaponSpec> weapons, out LoadoutRejection rejection)
+        {
+            rejection = LoadoutRejection.None;
             if (weapons == null)
             {
                 throw new ArgumentNullException(nameof(weapons));
@@ -79,6 +86,7 @@ namespace Shooter.Core
 
             if (weapons.Count != _accepted.Length)
             {
+                rejection = LoadoutRejection.WrongWeaponCount;
                 return "expected " + _accepted.Length + " weapon(s) (one per slot) but got " + weapons.Count;
             }
 
@@ -88,16 +96,19 @@ namespace Shooter.Core
                 var weapon = weapons[i];
                 if (weapon == null)
                 {
+                    rejection = LoadoutRejection.MissingWeapon;
                     return "slot " + i + " has no weapon";
                 }
 
                 if (!_accepted[i].Contains(weapon.Category))
                 {
+                    rejection = LoadoutRejection.CategoryNotAccepted;
                     return "slot " + i + " does not accept " + weapon.Category + " (weapon '" + weapon.LogName + "')";
                 }
 
                 if (slotById.TryGetValue(weapon.Id, out var other))
                 {
+                    rejection = LoadoutRejection.DuplicateWeapon;
                     return "slot " + i + " has weapon '" + weapon.LogName + "' (id '" + weapon.Id + "') already in slot " + other;
                 }
 

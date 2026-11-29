@@ -173,14 +173,19 @@ namespace Shooter.Net.Tests
             _chooser.AbilitiesAccepted += _ => raised++;
             ConfirmBeaconInTheFirstSlot();
 
-            _chooser.Answer(new LoadoutAnswerMessage { Accepted = false, Reason = "ability slot 0 names deploy-beacon, which is not offered" });
+            _chooser.Answer(new LoadoutAnswerMessage
+            {
+                Accepted = false,
+                Reason = "ability slot 0 names deploy-beacon, which is not offered",
+                Rejection = LoadoutRejection.AbilityNotOffered,
+            });
 
             Assert.That(raised, Is.Zero);
             Assert.That(_chooser.AcceptedAbilityIds, Is.Null);
             Assert.That(_input.Slots[0], Is.SameAs(_shield));
             Assert.That(_input.Slots[1], Is.Null);
             Assert.That(_store.Load(), Is.Null);
-            Assert.That(_view.Answers, Is.EqualTo(new[] { "rejected:" + LoadoutAnswerReasons.RejectedByServer }), "the server's English text is not shown; the screen gets a key");
+            Assert.That(_view.Answers, Is.EqualTo(new[] { "rejected:" + LoadoutAnswerReasons.AbilityNotOffered }), "the server's English text is not shown; the screen gets the key of its code");
 
             _pressedSlot = 0;
             _input.Tick(0.1f);
@@ -195,6 +200,28 @@ namespace Shooter.Net.Tests
             Assert.That(NetV2LoadoutChooser.ReasonKeyOf(new LoadoutAnswerMessage { Accepted = false }), Is.EqualTo(LoadoutAnswerReasons.RejectedByServer));
             Assert.That(NetV2LoadoutChooser.ReasonKeyOf(new LoadoutAnswerMessage { Accepted = true }), Is.Null);
             Assert.That(NetV2LoadoutChooser.ReasonKeyOf(null), Is.Null);
+        }
+
+        [Test]
+        public void EachRejectionCodeGetsItsOwnReasonKey()
+        {
+            Assert.That(ReasonKeyOf(LoadoutRejection.Unspecified), Is.EqualTo(LoadoutAnswerReasons.RejectedByServer));
+            Assert.That(ReasonKeyOf(LoadoutRejection.NoCatalog), Is.EqualTo("loadout.reason.noCatalog"));
+            Assert.That(ReasonKeyOf(LoadoutRejection.NoWeapons), Is.EqualTo("loadout.reason.noWeapons"));
+            Assert.That(ReasonKeyOf(LoadoutRejection.WrongWeaponCount), Is.EqualTo("loadout.reason.wrongWeaponCount"));
+            Assert.That(ReasonKeyOf(LoadoutRejection.MissingWeapon), Is.EqualTo("loadout.reason.missingWeapon"));
+            Assert.That(ReasonKeyOf(LoadoutRejection.UnknownWeapon), Is.EqualTo("loadout.reason.unknownWeapon"));
+            Assert.That(ReasonKeyOf(LoadoutRejection.CategoryNotAccepted), Is.EqualTo("loadout.reason.categoryNotAccepted"));
+            Assert.That(ReasonKeyOf(LoadoutRejection.DuplicateWeapon), Is.EqualTo("loadout.reason.duplicateWeapon"));
+            Assert.That(ReasonKeyOf(LoadoutRejection.WrongAbilityCount), Is.EqualTo("loadout.reason.wrongAbilityCount"));
+            Assert.That(ReasonKeyOf(LoadoutRejection.AbilityNotOffered), Is.EqualTo("loadout.reason.abilityNotOffered"));
+            Assert.That(ReasonKeyOf(LoadoutRejection.DuplicateAbility), Is.EqualTo("loadout.reason.duplicateAbility"));
+            Assert.That(ReasonKeyOf((LoadoutRejection)200), Is.EqualTo(LoadoutAnswerReasons.RejectedByServer), "a code the client does not know falls back to the plain refusal");
+        }
+
+        private static string ReasonKeyOf(LoadoutRejection rejection)
+        {
+            return NetV2LoadoutChooser.ReasonKeyOf(new LoadoutAnswerMessage { Accepted = false, Rejection = rejection });
         }
 
         [Test]
