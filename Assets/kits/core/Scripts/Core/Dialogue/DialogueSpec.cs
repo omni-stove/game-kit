@@ -8,14 +8,20 @@ namespace GameKit.Core
         // 会話はゲームの物語で決まり、キットに既定の物語は無いので、空を既定にする。
         public static IReadOnlyList<DialogueDefinition> DefaultDialogues { get; } = Array.Empty<DialogueDefinition>();
 
+        // 端で反対の端へ回るのは、選択肢が少ない ADV の会話で上下どちらからでも届くようにするため。
+        public const bool DefaultWrapSelection = true;
+
         public static DialogueSpec Default { get; } = new DialogueSpec();
 
-        public DialogueSpec(IReadOnlyList<DialogueDefinition> dialogues = null)
+        public DialogueSpec(IReadOnlyList<DialogueDefinition> dialogues = null, bool wrapSelection = DefaultWrapSelection)
         {
             Dialogues = dialogues == null ? DefaultDialogues : Array.AsReadOnly(SpecLists.UniqueById(dialogues, d => d.Id, nameof(dialogues)));
+            WrapSelection = wrapSelection;
         }
 
         public IReadOnlyList<DialogueDefinition> Dialogues { get; }
+
+        public bool WrapSelection { get; }
 
         public DialogueDefinition Find(string id)
         {

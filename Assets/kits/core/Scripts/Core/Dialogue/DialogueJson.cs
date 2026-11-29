@@ -7,6 +7,7 @@ namespace GameKit.Core
         public const string ResourcePath = "Tuning/dialogues";
 
         public const string DialoguesItem = "dialogues";
+        public const string WrapSelectionItem = "wrapSelection";
 
         public const string IdItem = "id";
         public const string StartItem = "start";
@@ -30,7 +31,7 @@ namespace GameKit.Core
 
         private const string _kind = "dialogue JSON";
 
-        public static IReadOnlyList<string> ItemNames { get; } = new[] { DialoguesItem };
+        public static IReadOnlyList<string> ItemNames { get; } = new[] { DialoguesItem, WrapSelectionItem };
 
         public static IReadOnlyList<string> DialogueItemNames { get; } = new[] { IdItem, StartItem, NodesItem };
 
@@ -49,7 +50,8 @@ namespace GameKit.Core
             return SpecJsonReader.Read(text, sourceName, _kind, MaxDepth, ItemNames, fields =>
             {
                 var dialogues = SpecJsonReader.ReadList(fields, DialoguesItem, DialogueItemNames, entry => ReadDialogue(entry, known));
-                return SpecJsonReader.Build(fields, ItemNames, () => new DialogueSpec(dialogues));
+                var wrapSelection = fields.ReadBool(WrapSelectionItem, DialogueSpec.DefaultWrapSelection);
+                return SpecJsonReader.Build(fields, ItemNames, () => new DialogueSpec(dialogues, wrapSelection));
             });
         }
 
