@@ -9,11 +9,14 @@ namespace GameKit.Core
 
         public const string FreeSpeedItem = "freeSpeed";
 
+        public const string MaxReplaysItem = "maxReplays";
+
         private const string _kind = "replay JSON";
 
         public static IReadOnlyList<string> ItemNames { get; } = new[]
         {
             FreeSpeedItem,
+            MaxReplaysItem,
         };
 
         public static ReplaySpec Parse(string text, string sourceName)
@@ -24,11 +27,13 @@ namespace GameKit.Core
                 var fields = new ServerDataJson.Fields(source, _kind, ServerDataJson.ParseDocument(text, source, _kind), string.Empty, ItemNames);
                 try
                 {
-                    return new ReplaySpec(fields.ReadFloat(FreeSpeedItem, ReplaySpec.DefaultFreeSpeed));
+                    return new ReplaySpec(
+                        fields.ReadFloat(FreeSpeedItem, ReplaySpec.DefaultFreeSpeed),
+                        fields.ReadInt(MaxReplaysItem, ReplaySpec.DefaultMaxReplays));
                 }
                 catch (ArgumentException e)
                 {
-                    throw fields.Rejected(string.Equals(e.ParamName, FreeSpeedItem, StringComparison.Ordinal) ? e.ParamName : null, e.Message, e);
+                    throw fields.Rejected(ItemOf(e.ParamName), e.Message, e);
                 }
             }
             catch (ServerDataJsonException e)
@@ -37,6 +42,19 @@ namespace GameKit.Core
                 var inner = e.InnerException is ArgumentException rejected ? (Exception)rejected : e;
                 throw new TuningJsonException(e.SourceName, e.Item, e.Message, inner);
             }
+        }
+
+        private static string ItemOf(string paramName)
+        {
+            foreach (var item in ItemNames)
+            {
+                if (string.Equals(item, paramName, StringComparison.Ordinal))
+                {
+                    return item;
+                }
+            }
+
+            return null;
         }
     }
 }

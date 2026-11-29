@@ -1,10 +1,11 @@
 using System;
+using System.Collections.Generic;
 using GameKit.Core;
-using Shooter.Core;
 using UnityEngine;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
+    // 持ち物の山の並びだけを保存する。山をどう重ねて入れるか (持ち物庫の型) はキットが持つので、ここでは並びを読み書きするだけにする。
     public sealed class StashStore
     {
         public const string DefaultKey = "Shooter.Stash";
@@ -33,50 +34,44 @@ namespace Shooter.Runtime
 
         public bool HasSave => PlayerPrefs.HasKey(Key);
 
-        public Stash Load(StashSpec spec, ItemCatalog catalog)
+        // 保存が無いときと読めないときは false を返し、呼ぶ側が最初の持ち物から始める。
+        public bool TryLoad(int capacity, out IReadOnlyList<StashEntry> stacks)
         {
-            if (spec == null)
-            {
-                throw new ArgumentNullException(nameof(spec));
-            }
-
-            if (catalog == null)
-            {
-                throw new ArgumentNullException(nameof(catalog));
-            }
-
+            SpecGuard.AtLeast(capacity, 1, nameof(capacity));
+            stacks = null;
             if (!PlayerPrefs.HasKey(Key))
             {
-                return Stash.Fresh(spec, catalog);
+                return false;
             }
 
             var text = PlayerPrefs.GetString(Key, string.Empty);
-            var stacks = StashSave.FromJson(text, out var problem);
-            if (stacks == null)
+            var read = StashSave.FromJson(text, out var problem);
+            if (read == null)
             {
                 // 次の保存で読めなかった中身が上書きされると直す手が無くなるので、別のキーに写してから始め直す。
                 PlayerPrefs.SetString(BrokenKey, text);
                 PlayerPrefs.Save();
                 Debug.LogWarning(StashLog.BrokenSave(Key, BrokenKey, problem));
-                return Stash.Fresh(spec, catalog);
+                return false;
             }
 
-            if (stacks.Count > spec.Capacity)
+            if (read.Count > capacity)
             {
-                Debug.LogWarning(StashLog.OverCapacity(Key, stacks.Count, spec.Capacity));
+                Debug.LogWarning(StashLog.OverCapacity(Key, read.Count, capacity));
             }
 
-            return Stash.Restore(spec.Capacity, catalog, stacks);
+            stacks = read;
+            return true;
         }
 
-        public void Save(Stash stash)
+        public void Save(IReadOnlyList<StashEntry> stacks)
         {
-            if (stash == null)
+            if (stacks == null)
             {
-                throw new ArgumentNullException(nameof(stash));
+                throw new ArgumentNullException(nameof(stacks));
             }
 
-            PlayerPrefs.SetString(Key, StashSave.ToJson(stash.Stacks));
+            PlayerPrefs.SetString(Key, StashSave.ToJson(stacks));
             PlayerPrefs.Save();
         }
 

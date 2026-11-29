@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -129,7 +130,7 @@ namespace Shooter.Runtime
         private LoadoutSelectPanel _loadoutPanel;
         private LoadoutPresetBook _loadoutPresets;
         private LoadoutPreferenceStore _loadoutStore = new LoadoutPreferenceStore();
-        private PlayerNameStore _nameStore = new PlayerNameStore();
+        private PlayerNameStore _nameStore = PlayerNameStores.Create();
         private VisualElement _campaignSlot;
         private CampaignSelectPanel _campaignPanel;
         private VisualElement _profileSlot;
@@ -225,7 +226,7 @@ namespace Shooter.Runtime
         public PlayerNameStore NameStore
         {
             get => _nameStore;
-            set => _nameStore = value ?? new PlayerNameStore();
+            set => _nameStore = value ?? PlayerNameStores.Create();
         }
 
         public ProgressionRecorder Progression

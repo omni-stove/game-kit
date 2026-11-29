@@ -1,5 +1,6 @@
 using System;
 using GameKit.Net;
+using GameKit.Runtime;
 using Shooter.Protocol;
 using Shooter.Runtime;
 

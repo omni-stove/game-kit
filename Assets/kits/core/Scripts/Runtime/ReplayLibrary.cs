@@ -5,15 +5,14 @@ using System.IO;
 using GameKit.Core;
 using UnityEngine;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     // 保存先のフォルダの *.replay を新しい順に並べる。Id はファイル名 (拡張子を除く) で、画面からの Id はこの一覧にあるものだけを受ける。
-    // 再生を始める口 (play) は外から受ける。Runtime は通信路 (NetV2) を参照できず、ファイルを読む IMatchTransport を作れないため。
+    // 再生を始める口 (play) は外から受ける。ファイルを読んで試合を流し直す通信路はキットごとに違い、core からは作れないため。
+    // 画面への知らせはここで出さない。知らせの口 (シューターキットの GameSignals.Replays など) はキットが持つので、作った側が出して Dispose の前に下ろす。
     public sealed class ReplayLibrary : IReplayLibrary, IDisposable
     {
         public const string DefaultFolderName = "Replays";
-
-        public const int DefaultMaxReplays = 20;
 
         private const string IdFormat = "yyyyMMdd-HHmmss";
 
@@ -22,7 +21,7 @@ namespace Shooter.Runtime
         private readonly Dictionary<string, string> _paths = new Dictionary<string, string>(StringComparer.Ordinal);
         private bool _disposed;
 
-        public ReplayLibrary(string directory, Func<string, bool> play, int maxReplays = DefaultMaxReplays)
+        public ReplayLibrary(string directory, Func<string, bool> play, int maxReplays = ReplaySpec.DefaultMaxReplays)
         {
             if (string.IsNullOrWhiteSpace(directory))
             {
@@ -48,11 +47,6 @@ namespace Shooter.Runtime
         public int MaxReplays { get; }
 
         public IReadOnlyList<ReplayEntry> Entries => _entries;
-
-        public void Publish()
-        {
-            GameSignals.Replays.Publish(this);
-        }
 
         public void Refresh()
         {
@@ -195,7 +189,6 @@ namespace Shooter.Runtime
             }
 
             _disposed = true;
-            GameSignals.Replays.ClearIfCurrent(this);
             Changed = null;
         }
 
