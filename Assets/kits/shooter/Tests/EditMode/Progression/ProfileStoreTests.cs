@@ -34,8 +34,8 @@ namespace Shooter.Tests.EditMode
             Assert.That(
                 storage.Text("profile"),
                 Is.EqualTo(
-                    "{\"version\":6,\"xp\":900,\"kills\":3,\"assists\":4,\"deaths\":2,\"matches\":2,\"wins\":1,"
-                    + "\"headshots\":0,\"meleeKills\":0,\"playSeconds\":0,\"achievements\":[],\"cosmetics\":{}}"));
+                    "{\"version\":7,\"xp\":900,\"kills\":3,\"assists\":4,\"deaths\":2,\"matches\":2,\"wins\":1,"
+                    + "\"stats\":{},\"playSeconds\":0,\"achievements\":[],\"cosmetics\":{}}"));
             Assert.That(new ProfileStore(storage).Load(), Is.EqualTo(profile));
         }
 
@@ -43,16 +43,34 @@ namespace Shooter.Tests.EditMode
         public void TheAchievementsAndStatsAreReadBackByANewStore()
         {
             var storage = new MemorySaveStorage();
-            var profile = new PlayerProfile(900, 3, 2, 2, 1, 4, 2, 1, 754, new[] { "first-blood", "veteran" });
+            var stats = new System.Collections.Generic.Dictionary<string, int> { { Shooter.Core.ShooterStats.Headshots, 2 }, { Shooter.Core.ShooterStats.MeleeKills, 1 } };
+            var profile = new PlayerProfile(900, 3, 2, 2, 1, 4, stats, 754, new[] { "first-blood", "veteran" });
 
             new ProfileStore(storage).Save(profile);
             var read = new ProfileStore(storage).Load();
 
             Assert.That(read, Is.EqualTo(profile));
             Assert.That(read.Achievements, Is.EqualTo(new[] { "first-blood", "veteran" }));
-            Assert.That(read.Headshots, Is.EqualTo(2));
-            Assert.That(read.MeleeKills, Is.EqualTo(1));
+            Assert.That(read.CountOf(Shooter.Core.ShooterStats.Headshots), Is.EqualTo(2));
+            Assert.That(read.CountOf(Shooter.Core.ShooterStats.MeleeKills), Is.EqualTo(1));
             Assert.That(read.PlaySeconds, Is.EqualTo(754));
+        }
+
+        [Test]
+        public void AVersion6ProfileIsReadWithItsHeadshotsAndMeleeKillsAndNotRejected()
+        {
+            var storage = new MemorySaveStorage();
+            storage.Write(
+                ProfileStore.Slot,
+                "{\"version\":6,\"xp\":900,\"kills\":3,\"assists\":4,\"deaths\":2,\"matches\":2,\"wins\":1,"
+                + "\"headshots\":2,\"meleeKills\":1,\"playSeconds\":754,\"achievements\":[\"first-blood\"],\"cosmetics\":{}}");
+
+            var read = new ProfileStore(storage).Load();
+
+            Assert.That(read.CountOf(Shooter.Core.ShooterStats.Headshots), Is.EqualTo(2));
+            Assert.That(read.CountOf(Shooter.Core.ShooterStats.MeleeKills), Is.EqualTo(1));
+            Assert.That(read.Kills, Is.EqualTo(3));
+            Assert.That(storage.Has(ProfileStore.RejectedSlot), Is.False);
         }
 
         [Test]

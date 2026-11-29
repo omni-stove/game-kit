@@ -12,15 +12,14 @@ namespace GameKit.Core
         public const int DefaultSeed = 0;
         public const DayOfWeek DefaultWeekStart = DayOfWeek.Monday;
 
+        // 既定はどのジャンルにもある統計 (キル・アシスト・試合・勝利) だけにし、ジャンルの統計を指す課題はゲームが JSON に書く。
         public static IReadOnlyList<ChallengeDefinition> DefaultChallenges { get; } = Array.AsReadOnly(new[]
         {
             new ChallengeDefinition("daily-kills", "challenge.daily-kills", "challenge.daily-kills.description", ChallengeCadence.Daily, PlayerStat.Kills, 10, 500),
-            new ChallengeDefinition("daily-headshots", "challenge.daily-headshots", "challenge.daily-headshots.description", ChallengeCadence.Daily, PlayerStat.Headshots, 3, 500),
             new ChallengeDefinition("daily-assists", "challenge.daily-assists", "challenge.daily-assists.description", ChallengeCadence.Daily, PlayerStat.Assists, 5, 500),
             new ChallengeDefinition("daily-matches", "challenge.daily-matches", "challenge.daily-matches.description", ChallengeCadence.Daily, PlayerStat.MatchesPlayed, 3, 750),
             new ChallengeDefinition("daily-win", "challenge.daily-win", "challenge.daily-win.description", ChallengeCadence.Daily, PlayerStat.MatchesWon, 1, 750),
             new ChallengeDefinition("weekly-kills", "challenge.weekly-kills", "challenge.weekly-kills.description", ChallengeCadence.Weekly, PlayerStat.Kills, 100, 3000),
-            new ChallengeDefinition("weekly-melee", "challenge.weekly-melee", "challenge.weekly-melee.description", ChallengeCadence.Weekly, PlayerStat.MeleeKills, 10, 3000),
             new ChallengeDefinition("weekly-wins", "challenge.weekly-wins", "challenge.weekly-wins.description", ChallengeCadence.Weekly, PlayerStat.MatchesWon, 10, 4000),
         });
 
@@ -128,7 +127,7 @@ namespace GameKit.Core
             string nameKey,
             string descriptionKey,
             ChallengeCadence cadence,
-            PlayerStat stat,
+            string stat,
             int target,
             int rewardXp = DefaultRewardXp,
             string seasonId = null)
@@ -137,7 +136,7 @@ namespace GameKit.Core
             DisplayNameKey = SpecGuard.NameKey(nameKey);
             DescriptionKey = SpecGuard.NameKey(descriptionKey);
             Cadence = SpecGuard.Defined(cadence, nameof(cadence));
-            Stat = SpecGuard.Defined(stat, nameof(stat));
+            Stat = PlayerStat.Require(stat, nameof(stat));
             Target = SpecGuard.AtLeast(target, 1, nameof(target));
             RewardXp = SpecGuard.NonNegative(rewardXp, nameof(rewardXp));
             SeasonId = SpecGuard.ReferenceId(seasonId);
@@ -155,7 +154,8 @@ namespace GameKit.Core
 
         public ChallengeCadence Cadence { get; }
 
-        public PlayerStat Stat { get; }
+        // PlayerStat の Id か、ゲームが数える統計の Id。
+        public string Stat { get; }
 
         public int Target { get; }
 

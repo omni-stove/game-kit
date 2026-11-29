@@ -6,6 +6,18 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class ProgressionLogTests
     {
+        private static readonly string[] _preciseOnly = { "precise" };
+        private static readonly string[] _preciseAndFar = { "precise", "far" };
+
+        private static readonly ProgressionSpec _tagged = new ProgressionSpec(
+            ProgressionSpec.DefaultKillXp,
+            ProgressionSpec.DefaultAssistXp,
+            ProgressionSpec.DefaultMatchXp,
+            ProgressionSpec.DefaultWinXp,
+            ProgressionSpec.Default.Levels,
+            Array.Empty<ProgressionUnlock>(),
+            new[] { new ProgressionKillTag("precise", 50) });
+
         private readonly ProgressionLedger _ledger = new ProgressionLedger(ProgressionSpec.Default);
 
         [Test]
@@ -13,15 +25,22 @@ namespace GameKit.Core.Tests
         {
             Assert.That(
                 ProgressionLog.Configured(ProgressionSpec.Default),
-                Is.EqualTo("[Progression] configured kill=100 headshot=50 assist=50 match=250 win=500 levels=10 maxXp=22500 unlocks=0"));
+                Is.EqualTo("[Progression] configured kill=100 tags= assist=50 match=250 win=500 levels=10 maxXp=22500 unlocks=0"));
+            Assert.That(
+                ProgressionLog.Configured(_tagged),
+                Is.EqualTo("[Progression] configured kill=100 tags=precise+50 assist=50 match=250 win=500 levels=10 maxXp=22500 unlocks=0"));
         }
 
         [Test]
-        public void TheKillLineShowsTheGainAndTheLevel()
+        public void TheKillLineShowsTheTagsTheGainAndTheLevel()
         {
-            var award = _ledger.RecordKill(PlayerProfile.Empty, true);
+            var award = new ProgressionLedger(_tagged).RecordKill(PlayerProfile.Empty, _preciseOnly);
 
-            Assert.That(ProgressionLog.Killed(true, award), Is.EqualTo("[Progression] kill head=true xp=+150 total=150 level=1 levelUp=false"));
+            Assert.That(ProgressionLog.Killed(_preciseOnly, award), Is.EqualTo("[Progression] kill tags=precise xp=+150 total=150 level=1 levelUp=false"));
+            Assert.That(ProgressionLog.Killed(_preciseAndFar, award), Does.StartWith("[Progression] kill tags=precise,far xp="));
+            Assert.That(
+                ProgressionLog.Killed(Array.Empty<string>(), _ledger.RecordKill(PlayerProfile.Empty)),
+                Is.EqualTo("[Progression] kill tags= xp=+100 total=100 level=1 levelUp=false"));
         }
 
         [Test]
@@ -50,7 +69,7 @@ namespace GameKit.Core.Tests
                 ProgressionLog.Loaded(new PlayerProfile(900, 1, 1, 1, 1, 2), 2),
                 Is.EqualTo(
                     "[Progression] profile xp=900 kills=1 assists=2 deaths=1 matches=1 wins=1"
-                    + " headshots=0 meleeKills=0 playSeconds=0 achievements= level=2"));
+                    + " stats= playSeconds=0 achievements= level=2"));
             Assert.That(ProgressionLog.ProfileRejected("bad"), Is.EqualTo("[Progression] profile rejected: bad"));
             Assert.That(ProgressionLog.ProfileKept("profile-rejected"), Is.EqualTo("[Progression] kept the rejected profile in slot=profile-rejected"));
         }
@@ -70,7 +89,7 @@ namespace GameKit.Core.Tests
                 ProgressionLog.Saved(new PlayerProfile(900, 1, 1, 1, 1, 0)),
                 Is.EqualTo(
                     "[Progression] saved xp=900 kills=1 assists=0 deaths=1 matches=1 wins=1"
-                    + " headshots=0 meleeKills=0 playSeconds=0 achievements="));
+                    + " stats= playSeconds=0 achievements="));
             Assert.That(ProgressionLog.SaveFailed("disk full"), Is.EqualTo("[Progression] could not save the profile: disk full"));
         }
 
@@ -88,7 +107,7 @@ namespace GameKit.Core.Tests
         {
             Assert.Throws<ArgumentNullException>(() => ProgressionLog.Configured(null));
             Assert.Throws<ArgumentNullException>(() => ProgressionLog.Loaded(null, 1));
-            Assert.Throws<ArgumentNullException>(() => ProgressionLog.Killed(false, null));
+            Assert.Throws<ArgumentNullException>(() => ProgressionLog.Killed(_preciseOnly, null));
             Assert.Throws<ArgumentNullException>(() => ProgressionLog.Assisted(null));
             Assert.Throws<ArgumentNullException>(() => ProgressionLog.MatchRecorded(new MatchResult(MatchOutcome.Lost, 0, 0, 0), null));
             Assert.Throws<ArgumentNullException>(() => ProgressionLog.LeveledUp(null));

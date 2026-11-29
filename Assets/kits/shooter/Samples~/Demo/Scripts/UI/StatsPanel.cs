@@ -130,8 +130,8 @@ namespace Shooter.Runtime
                 StatsFormat.WinRate(_profile.Wins, _profile.Matches),
                 StatsFormat.Kills(_profile.Kills),
                 StatsFormat.Assists(_profile.Assists),
-                StatsFormat.Headshots(_profile.Headshots),
-                StatsFormat.MeleeKills(_profile.MeleeKills),
+                StatsFormat.Headshots(_profile),
+                StatsFormat.MeleeKills(_profile),
                 StatsFormat.PlayTime(_profile.PlaySeconds),
             });
 

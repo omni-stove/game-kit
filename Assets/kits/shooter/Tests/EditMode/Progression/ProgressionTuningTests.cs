@@ -18,7 +18,9 @@ namespace Shooter.Tests.EditMode
             var spec = ProgressionJson.Parse(asset.text, "Resources/Tuning/progression.json");
 
             Assert.That(spec.KillXp, Is.EqualTo(ProgressionSpec.DefaultKillXp));
-            Assert.That(spec.HeadshotXp, Is.EqualTo(ProgressionSpec.DefaultHeadshotXp));
+            Assert.That(spec.KillTags.Count, Is.EqualTo(1));
+            Assert.That(spec.KillTags[0].Tag, Is.EqualTo(KillTags.Headshot));
+            Assert.That(spec.KillTags[0].Xp, Is.EqualTo(50));
             Assert.That(spec.AssistXp, Is.EqualTo(ProgressionSpec.DefaultAssistXp));
             Assert.That(spec.MatchXp, Is.EqualTo(ProgressionSpec.DefaultMatchXp));
             Assert.That(spec.WinXp, Is.EqualTo(ProgressionSpec.DefaultWinXp));
@@ -27,26 +29,41 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
-        public void TheAchievementFileHoldsTheDefaults()
+        public void TheAchievementFileHoldsTheCoreDefaultsAndTheShooterMarksman()
         {
             var asset = Resources.Load<TextAsset>(AchievementJson.ResourcePath);
             Assert.That(asset, Is.Not.Null, "the kit ships Resources/" + AchievementJson.ResourcePath + ".json");
 
             var spec = AchievementJson.Parse(asset.text, AchievementJson.ResourcePath);
-            var defaults = AchievementSpec.DefaultAchievements;
 
-            Assert.That(spec.Achievements.Count, Is.EqualTo(defaults.Count));
-            for (var i = 0; i < defaults.Count; i++)
+            Assert.That(spec.Achievements.Count, Is.EqualTo(AchievementSpec.DefaultAchievements.Count + 1));
+            foreach (var expected in AchievementSpec.DefaultAchievements)
             {
-                Assert.That(spec.Achievements[i].Id, Is.EqualTo(defaults[i].Id));
-                Assert.That(spec.Achievements[i].DisplayNameKey, Is.EqualTo(defaults[i].DisplayNameKey));
-                Assert.That(spec.Achievements[i].DescriptionKey, Is.EqualTo(defaults[i].DescriptionKey));
-                Assert.That(spec.Achievements[i].Stat, Is.EqualTo(defaults[i].Stat));
-                Assert.That(spec.Achievements[i].Target, Is.EqualTo(defaults[i].Target));
-                Assert.That(spec.Achievements[i].Hidden, Is.EqualTo(defaults[i].Hidden));
+                var achievement = spec.Find(expected.Id);
+                Assert.That(achievement, Is.Not.Null, expected.Id);
+                Assert.That(achievement.DisplayNameKey, Is.EqualTo(expected.DisplayNameKey));
+                Assert.That(achievement.DescriptionKey, Is.EqualTo(expected.DescriptionKey));
+                Assert.That(achievement.Stat, Is.EqualTo(expected.Stat));
+                Assert.That(achievement.Target, Is.EqualTo(expected.Target));
+                Assert.That(achievement.Hidden, Is.EqualTo(expected.Hidden));
             }
 
-            Assert.That(spec.MeleeWeaponIds, Is.EqualTo(AchievementSpec.DefaultMeleeWeaponIds));
+            var marksman = spec.Find("marksman");
+            Assert.That(marksman.Stat, Is.EqualTo(ShooterStats.Headshots));
+            Assert.That(marksman.Target, Is.EqualTo(50));
+            Assert.That(marksman.DisplayNameKey, Is.EqualTo("achievement.marksman"));
+        }
+
+        [Test]
+        public void TheKillStatFileHoldsTheDefaultMeleeWeapons()
+        {
+            var asset = Resources.Load<TextAsset>(KillStatJson.ResourcePath);
+            Assert.That(asset, Is.Not.Null, "the kit ships Resources/" + KillStatJson.ResourcePath + ".json");
+
+            var spec = KillStatJson.Parse(asset.text, KillStatJson.ResourcePath);
+
+            Assert.That(spec.MeleeWeaponIds, Is.EqualTo(KillStatSpec.DefaultMeleeWeaponIds));
+            Assert.That(KitTuning.KillStatsResourcePath, Is.EqualTo("Tuning/kill-stats"));
         }
 
         [Test]

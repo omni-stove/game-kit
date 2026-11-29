@@ -16,8 +16,8 @@ namespace GameKit.Core
 
             return string.Format(
                 CultureInfo.InvariantCulture,
-                "{0} configured achievements={1} melee={2}",
-                LogTag, spec.Achievements.Count, string.Join(",", spec.MeleeWeaponIds));
+                "{0} configured achievements={1}",
+                LogTag, spec.Achievements.Count);
         }
 
         public static string Unlocked(AchievementDefinition achievement)

@@ -8,10 +8,10 @@ namespace Shooter.Server
     // プレイヤー Id でなく ProductUserId で数えるのは、抜けてつなぎ直すと Id が変わっても同じ人の数を 1 つにまとめるため。
     internal sealed class ServerMatchStats
     {
-        private static readonly int _statCount = Enum.GetValues<PlayerStat>().Length;
-
         // EOS の ProductUserId は 16 進なので大文字と小文字を区別しない
-        private readonly Dictionary<string, long[]> _byUser = new Dictionary<string, long[]>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, Dictionary<string, long>> _byUser =
+            new Dictionary<string, Dictionary<string, long>>(StringComparer.OrdinalIgnoreCase);
+
         private readonly List<string> _order = new List<string>();
 
         public IReadOnlyList<string> Users => _order;
@@ -28,22 +28,25 @@ namespace Shooter.Server
             Counts(userId);
         }
 
-        public void Add(string userId, PlayerStat stat, long amount = 1)
+        public void Add(string userId, string stat, long amount = 1)
         {
+            var id = PlayerStat.Require(stat, nameof(stat));
             var counts = Counts(userId);
             if (counts != null)
             {
-                counts[(int)stat] += amount;
+                counts[id] = (counts.TryGetValue(id, out var count) ? count : 0) + amount;
             }
         }
 
-        public long Get(string userId, PlayerStat stat)
+        public long Get(string userId, string stat)
         {
-            return userId != null && _byUser.TryGetValue(userId, out var counts) ? counts[(int)stat] : 0;
+            return userId != null && stat != null && _byUser.TryGetValue(userId, out var counts) && counts.TryGetValue(stat, out var count) ? count : 0;
         }
 
-        // 自滅と味方撃ちはキルに数えず、倒された人の死には数える (TeamDeathmatchSession の数え方と同じ)
-        public void RecordKill(string killerId, string victimId, IReadOnlyList<string> assisterIds, bool headshot, bool friendly, bool self)
+        // 自滅と味方撃ちはキルに数えず、倒された人の死には数える (TeamDeathmatchSession の数え方と同じ)。
+        // killerStats はキルが倒した人に数える、キルの外の統計 (頭への命中など)。
+        public void RecordKill(
+            string killerId, string victimId, IReadOnlyList<string> assisterIds, IReadOnlyList<string> killerStats, bool friendly, bool self)
         {
             Add(victimId, PlayerStat.Deaths);
             if (self || friendly)
@@ -52,9 +55,12 @@ namespace Shooter.Server
             }
 
             Add(killerId, PlayerStat.Kills);
-            if (headshot)
+            if (killerStats != null)
             {
-                Add(killerId, PlayerStat.Headshots);
+                foreach (var stat in killerStats)
+                {
+                    Add(killerId, stat);
+                }
             }
 
             if (assisterIds == null)
@@ -76,7 +82,7 @@ namespace Shooter.Server
 
         // 合計 (Sum) の 0 は足しても変わらないので送らない。最大・最小・最新は 0 も値なので送る。
         // 同じ統計の名前を 2 つのボードが使うときは、先のボードの値を 1 回だけ送る。
-        public static IReadOnlyList<StatIngest> Build(LeaderboardSpec spec, Func<PlayerStat, long> valueOf)
+        public static IReadOnlyList<StatIngest> Build(LeaderboardSpec spec, Func<string, long> valueOf)
         {
             ArgumentNullException.ThrowIfNull(spec);
             ArgumentNullException.ThrowIfNull(valueOf);
@@ -117,7 +123,7 @@ namespace Shooter.Server
             return duplicates;
         }
 
-        private long[] Counts(string userId)
+        private Dictionary<string, long> Counts(string userId)
         {
             if (string.IsNullOrEmpty(userId))
             {
@@ -126,7 +132,7 @@ namespace Shooter.Server
 
             if (!_byUser.TryGetValue(userId, out var counts))
             {
-                counts = new long[_statCount];
+                counts = new Dictionary<string, long>(StringComparer.Ordinal);
                 _byUser.Add(userId, counts);
                 _order.Add(userId);
             }
