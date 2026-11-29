@@ -42,6 +42,23 @@ namespace GameKit.Core
             return source == null ? key : source.Format(key, ResolveNested(source, args));
         }
 
+        // 引き先が無いときは形を選べないので、形の前のキーを返す。
+        public string FormatPlural(string key, PluralOperands count, params object[] args)
+        {
+            if (key == null)
+            {
+                throw new ArgumentNullException(nameof(key));
+            }
+
+            if (args == null)
+            {
+                throw new ArgumentNullException(nameof(args));
+            }
+
+            var source = _source?.Invoke();
+            return source == null ? key : source.FormatPlural(key, count, ResolveNested(source, args));
+        }
+
         public string Resolve(LocalizedText text)
         {
             var source = _source?.Invoke();

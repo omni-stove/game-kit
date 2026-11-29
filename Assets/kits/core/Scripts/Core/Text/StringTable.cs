@@ -14,7 +14,8 @@ namespace GameKit.Core
         private readonly HashSet<string> _warned = new HashSet<string>(StringComparer.Ordinal);
 
         // 呼び出し側が後から entries を変えても表が変わらないよう、写しを持つ。
-        public StringTable(IEnumerable<KeyValuePair<string, string>> entries, Action<string> warn = null)
+        // rules を渡さない表は、形を分けず地域に寄らない書式にする。前からの {0} の埋め方はどちらでも変わらない。
+        public StringTable(IEnumerable<KeyValuePair<string, string>> entries, Action<string> warn = null, LanguageRules rules = null)
         {
             if (entries == null)
             {
@@ -33,10 +34,13 @@ namespace GameKit.Core
             }
 
             _warn = warn;
+            Rules = rules ?? LanguageRules.Invariant;
             Keys = new ReadOnlyCollection<string>(new List<string>(_entries.Keys));
         }
 
         public IReadOnlyList<string> Keys { get; }
+
+        public LanguageRules Rules { get; }
 
         public int Count => _entries.Count;
 
@@ -66,7 +70,7 @@ namespace GameKit.Core
             return true;
         }
 
-        public static StringTable Merge(IEnumerable<StringTable> tables, Action<string> warn = null)
+        public static StringTable Merge(IEnumerable<StringTable> tables, Action<string> warn = null, LanguageRules rules = null)
         {
             if (tables == null)
             {
@@ -87,7 +91,7 @@ namespace GameKit.Core
                 }
             }
 
-            return new StringTable(entries, warn);
+            return new StringTable(entries, warn, rules);
         }
 
         public bool Contains(string key)
@@ -117,7 +121,6 @@ namespace GameKit.Core
             return key;
         }
 
-        // 訳の誤りで画面が止まらないよう、渡されていない番号の所は例外にせずそのまま残して警告する。
         public string Format(string key, params object[] args)
         {
             if (args == null)
@@ -125,16 +128,43 @@ namespace GameKit.Core
                 throw new ArgumentNullException(nameof(args));
             }
 
-            var template = Get(key);
-            var text = Substitute(template, args, out var unmatched);
-            if (unmatched >= 0)
+            return FormatTemplate(key, Get(key), args);
+        }
+
+        public PluralCategory PluralOf(PluralOperands count)
+        {
+            return Rules.PluralOf(count);
+        }
+
+        // 言語の規則が選んだ形 (key.few など) が無ければ key.other を使う。訳が形を書き足す前でも文が出るようにするため。
+        // key.other も無いときは、どのキーが足りないか画面で分かるよう key.other をそのまま出す。
+        public string FormatPlural(string key, PluralOperands count, params object[] args)
+        {
+            if (key == null)
             {
-                WarnOnce(
-                    "format:" + key,
-                    $"'{key}' refers to {{{unmatched.ToString(CultureInfo.InvariantCulture)}}} but only {args.Length.ToString(CultureInfo.InvariantCulture)} value(s) were given; leaving it as is");
+                throw new ArgumentNullException(nameof(key));
             }
 
-            return text;
+            if (args == null)
+            {
+                throw new ArgumentNullException(nameof(args));
+            }
+
+            var category = Rules.PluralOf(count);
+            var chosen = PluralRules.KeyOf(key, category);
+            if (_entries.TryGetValue(chosen, out var template))
+            {
+                return FormatTemplate(chosen, template, args);
+            }
+
+            var other = PluralRules.KeyOf(key, PluralCategory.Other);
+            if (category != PluralCategory.Other && _entries.TryGetValue(other, out var otherTemplate))
+            {
+                WarnOnce("plural:" + chosen, $"missing plural key '{chosen}'; using '{other}'");
+                return FormatTemplate(other, otherTemplate, args);
+            }
+
+            return FormatTemplate(other, Get(other), args);
         }
 
         public string Resolve(LocalizedText text)
@@ -144,19 +174,17 @@ namespace GameKit.Core
                 return string.Empty;
             }
 
+            if (text.IsPlural)
+            {
+                return FormatPlural(text.Key, text.PluralCount, ResolveArgs(text));
+            }
+
             if (text.IsLiteral || !_entries.ContainsKey(text.Key))
             {
                 return text.IsLiteral ? text.Key : Get(text.Key);
             }
 
-            var args = text.Args;
-            var values = new object[args.Count];
-            for (var i = 0; i < values.Length; i++)
-            {
-                values[i] = args[i] is LocalizedText nested ? Resolve(nested) : args[i];
-            }
-
-            return Format(text.Key, values);
+            return Format(text.Key, ResolveArgs(text));
         }
 
         public static IReadOnlyList<int> PlaceholdersOf(string template)
@@ -167,18 +195,38 @@ namespace GameKit.Core
             }
 
             var found = new SortedSet<int>();
-            Scan(template, null, null, found, out _);
+            Scan(template, null, null, null, found, out _);
             return new ReadOnlyCollection<int>(new List<int>(found));
         }
 
-        private static string Substitute(string template, object[] args, out int unmatched)
+        private object[] ResolveArgs(LocalizedText text)
+        {
+            var args = text.Args;
+            var values = new object[args.Count];
+            for (var i = 0; i < values.Length; i++)
+            {
+                values[i] = args[i] is LocalizedText nested ? Resolve(nested) : args[i];
+            }
+
+            return values;
+        }
+
+        // 訳の誤りで画面が止まらないよう、渡されていない番号の所は例外にせずそのまま残して警告する。
+        private string FormatTemplate(string key, string template, object[] args)
         {
             var builder = new StringBuilder(template.Length);
-            Scan(template, args, builder, null, out unmatched);
+            Scan(template, args, Rules, builder, null, out var unmatched);
+            if (unmatched >= 0)
+            {
+                WarnOnce(
+                    "format:" + key,
+                    $"'{key}' refers to {{{unmatched.ToString(CultureInfo.InvariantCulture)}}} but only {args.Length.ToString(CultureInfo.InvariantCulture)} value(s) were given; leaving it as is");
+            }
+
             return builder.ToString();
         }
 
-        private static void Scan(string template, object[] args, StringBuilder builder, SortedSet<int> indices, out int unmatched)
+        private static void Scan(string template, object[] args, LanguageRules rules, StringBuilder builder, SortedSet<int> indices, out int unmatched)
         {
             unmatched = -1;
             var i = 0;
@@ -192,14 +240,14 @@ namespace GameKit.Core
                     continue;
                 }
 
-                if (c == '{' && TryReadPlaceholder(template, i, out var index, out var end))
+                if (c == '{' && TryReadPlaceholder(template, i, out var index, out var spec, out var end))
                 {
                     indices?.Add(index);
                     if (builder != null)
                     {
                         if (index < args.Length)
                         {
-                            builder.Append(Describe(args[index]));
+                            builder.Append(spec != null && rules.TryFormat(args[index], spec, out var formatted) ? formatted : Describe(args[index]));
                         }
                         else
                         {
@@ -220,9 +268,11 @@ namespace GameKit.Core
             }
         }
 
-        private static bool TryReadPlaceholder(string template, int start, out int index, out int end)
+        // {0:n} などの書式は LanguageRules が読めるものだけを受け、ほかの {0:xyz} は前と同じく文字のまま残す。
+        private static bool TryReadPlaceholder(string template, int start, out int index, out string spec, out int end)
         {
             index = 0;
+            spec = null;
             end = start;
             var i = start + 1;
             var digits = 0;
@@ -238,7 +288,30 @@ namespace GameKit.Core
                 i++;
             }
 
-            if (digits == 0 || i >= template.Length || template[i] != '}')
+            if (digits == 0 || i >= template.Length)
+            {
+                return false;
+            }
+
+            if (template[i] == ':')
+            {
+                var close = template.IndexOf('}', i + 1);
+                if (close < 0)
+                {
+                    return false;
+                }
+
+                var candidate = template.Substring(i + 1, close - i - 1);
+                if (!LanguageRules.IsKnownSpec(candidate))
+                {
+                    return false;
+                }
+
+                spec = candidate;
+                i = close;
+            }
+
+            if (template[i] != '}')
             {
                 return false;
             }

@@ -40,6 +40,12 @@ namespace GameKit.Core
             return Current.TryGet(language, out var entry) ? entry.NativeName : code;
         }
 
+        public static LanguageRules Rules(GameLanguage language)
+        {
+            _ = Code(language);
+            return Current.RulesOf(language);
+        }
+
         public static GameLanguage Next(GameLanguage language)
         {
             var all = All;

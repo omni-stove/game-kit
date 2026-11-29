@@ -63,6 +63,26 @@ namespace GameKit.Samples.Minimal.Tests
         }
 
         [Test]
+        public void TheLanguageListGivesEnglishOneAndOtherAndBothLanguagesTheirFormats()
+        {
+            var lists = Resources.LoadAll<TextAsset>(MinimalResources.LanguageListFolder)
+                .Select(a => new KeyValuePair<string, string>(a.name, a.text))
+                .ToArray();
+            var warnings = new List<string>();
+
+            Assert.That(GameLanguageList.TryRead(lists, warnings.Add, out var list, out var error), Is.True, error);
+            Assert.That(warnings, Is.Empty);
+            var english = list.RulesOf(GameLanguage.English);
+            var japanese = list.RulesOf(GameLanguage.Japanese);
+            Assert.That(english.PluralOf(1), Is.EqualTo(PluralCategory.One));
+            Assert.That(english.PluralOf(2), Is.EqualTo(PluralCategory.Other));
+            Assert.That(japanese.PluralOf(1), Is.EqualTo(PluralCategory.Other));
+            Assert.That(english.FormatNumber(12500), Is.EqualTo("12,500"));
+            Assert.That(english.FormatDate(new System.DateTime(2026, 11, 29), LanguageRules.ShortDateSpec), Is.EqualTo("11/29/2026"));
+            Assert.That(japanese.FormatDate(new System.DateTime(2026, 11, 29), LanguageRules.ShortDateSpec), Is.EqualTo("2026/11/29"));
+        }
+
+        [Test]
         public void TheChosenLanguageIsTheOneTheNextStartUses()
         {
             var texts = new MinimalTexts(_key);

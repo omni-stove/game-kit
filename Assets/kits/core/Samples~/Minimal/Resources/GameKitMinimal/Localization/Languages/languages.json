@@ -1,7 +1,18 @@
 {
   "otherSystemLanguages": "en",
   "languages": [
-    { "code": "ja", "name": "日本語", "systemLanguages": ["Japanese"] },
-    { "code": "en", "name": "English", "systemLanguages": ["English"] }
+    {
+      "code": "ja",
+      "name": "日本語",
+      "systemLanguages": ["Japanese"],
+      "format": { "decimalSeparator": ".", "groupSeparator": ",", "shortDate": "yyyy/MM/dd", "longDate": "yyyy年M月d日", "shortTime": "H:mm", "longTime": "H:mm:ss" }
+    },
+    {
+      "code": "en",
+      "name": "English",
+      "systemLanguages": ["English"],
+      "plural": { "one": "i = 1 and v = 0" },
+      "format": { "decimalSeparator": ".", "groupSeparator": ",", "shortDate": "M/d/yyyy", "longDate": "MMMM d, yyyy", "shortTime": "h:mm tt", "longTime": "h:mm:ss tt" }
+    }
   ]
 }

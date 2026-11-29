@@ -20,21 +20,18 @@ namespace GameKit.Core
 
         public bool IsEmpty => _key == null;
 
+        // 真のとき Key は形の前のキー (enemy.left) で、引く側が PluralCount で形 (enemy.left.few など) を選ぶ。
+        public bool IsPlural { get; }
+
+        public PluralOperands PluralCount { get; }
+
         public LocalizedText(string key, params object[] args)
         {
-            if (key == null)
-            {
-                throw new ArgumentNullException(nameof(key));
-            }
-
-            if (key.Length == 0)
-            {
-                throw new ArgumentException("key must not be empty", nameof(key));
-            }
-
-            _key = key;
+            _key = RequireKey(key);
             _args = CopyArgs(args);
             IsLiteral = false;
+            IsPlural = false;
+            PluralCount = default;
         }
 
         private LocalizedText(string text, bool isLiteral)
@@ -42,6 +39,22 @@ namespace GameKit.Core
             _key = text;
             _args = _noArgs;
             IsLiteral = isLiteral;
+            IsPlural = false;
+            PluralCount = default;
+        }
+
+        private LocalizedText(string key, PluralOperands count, object[] args)
+        {
+            _key = RequireKey(key);
+            _args = CopyArgs(args);
+            IsLiteral = false;
+            IsPlural = true;
+            PluralCount = count;
+        }
+
+        public static LocalizedText Plural(string key, PluralOperands count, params object[] args)
+        {
+            return new LocalizedText(key, count, args);
         }
 
         public static LocalizedText Literal(string text)
@@ -57,6 +70,11 @@ namespace GameKit.Core
         public bool Equals(LocalizedText other)
         {
             if (IsLiteral != other.IsLiteral || IsEmpty != other.IsEmpty || !string.Equals(Key, other.Key, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            if (IsPlural != other.IsPlural || !PluralCount.Equals(other.PluralCount))
             {
                 return false;
             }
@@ -100,6 +118,8 @@ namespace GameKit.Core
             hash.Add(Key, StringComparer.Ordinal);
             hash.Add(IsLiteral);
             hash.Add(IsEmpty);
+            hash.Add(IsPlural);
+            hash.Add(PluralCount);
             foreach (var arg in Args)
             {
                 hash.Add(arg);
@@ -116,6 +136,11 @@ namespace GameKit.Core
             }
 
             var builder = new StringBuilder(Key);
+            if (IsPlural)
+            {
+                builder.Append('[').Append(PluralCount.N.ToString(CultureInfo.InvariantCulture)).Append(']');
+            }
+
             if (Args.Count > 0)
             {
                 builder.Append('(');
@@ -135,7 +160,22 @@ namespace GameKit.Core
             return builder.ToString();
         }
 
-        // 呼び出し側が後から配列を書き換えても値が変わらないよう写し取る。型をここで絞るので、表を引く側は 4 種類だけを扱えばよい
+        private static string RequireKey(string key)
+        {
+            if (key == null)
+            {
+                throw new ArgumentNullException(nameof(key));
+            }
+
+            if (key.Length == 0)
+            {
+                throw new ArgumentException("key must not be empty", nameof(key));
+            }
+
+            return key;
+        }
+
+        // 呼び出し側が後から配列を書き換えても値が変わらないよう写し取る。型をここで絞るので、表を引く側は数・文字・日付・入れ子の文だけを扱えばよい
         private static object[] CopyArgs(object[] args)
         {
             if (args == null || args.Length == 0)
@@ -147,11 +187,11 @@ namespace GameKit.Core
             for (var i = 0; i < args.Length; i++)
             {
                 var arg = args[i];
-                if (!(arg is int || arg is float || arg is string || arg is LocalizedText))
+                if (!(arg is int || arg is float || arg is string || arg is LocalizedText || arg is DateTime))
                 {
                     var type = arg == null ? "null" : arg.GetType().FullName;
                     throw new ArgumentException(
-                        "argument " + i.ToString(CultureInfo.InvariantCulture) + " is " + type + "; only int, float, string and LocalizedText are allowed",
+                        "argument " + i.ToString(CultureInfo.InvariantCulture) + " is " + type + "; only int, float, string, DateTime and LocalizedText are allowed",
                         nameof(args));
                 }
 

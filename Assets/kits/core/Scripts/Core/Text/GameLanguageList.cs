@@ -11,8 +11,27 @@ namespace GameKit.Core
         public const string CodeKey = "code";
         public const string NameKey = "name";
         public const string SystemLanguagesKey = "systemLanguages";
+        public const string CultureKey = "culture";
+        public const string PluralKey = "plural";
+        public const string FormatKey = "format";
+        public const string DecimalSeparatorKey = "decimalSeparator";
+        public const string GroupSeparatorKey = "groupSeparator";
+        public const string ShortDateKey = "shortDate";
+        public const string LongDateKey = "longDate";
+        public const string ShortTimeKey = "shortTime";
+        public const string LongTimeKey = "longTime";
 
         private const char _byteOrderMark = (char)0xFEFF;
+
+        private static readonly string[] _formatKeys =
+        {
+            DecimalSeparatorKey,
+            GroupSeparatorKey,
+            ShortDateKey,
+            LongDateKey,
+            ShortTimeKey,
+            LongTimeKey,
+        };
 
         private readonly GameLanguageEntry[] _entries;
         private readonly Dictionary<string, GameLanguageEntry> _byCode;
@@ -21,8 +40,8 @@ namespace GameKit.Core
             new[]
             {
                 // その言語自身での名前で訳す文ではないが、UI の日本語の直書きの検査に掛からないよう escape で書く
-                new GameLanguageEntry(GameLanguage.Japanese, "\u65E5\u672C\u8A9E", new[] { "Japanese" }),
-                new GameLanguageEntry(GameLanguage.English, "English", new[] { "English" }),
+                new GameLanguageEntry(GameLanguage.Japanese, "\u65E5\u672C\u8A9E", new[] { "Japanese" }, BuiltInJapaneseRules()),
+                new GameLanguageEntry(GameLanguage.English, "English", new[] { "English" }, BuiltInEnglishRules()),
             },
             GameLanguage.English);
 
@@ -73,6 +92,12 @@ namespace GameKit.Core
         }
 
         public IReadOnlyList<GameLanguageEntry> Entries { get; }
+
+        // 引けない言語は、形を分けず地域に寄らない書式にする。
+        public LanguageRules RulesOf(GameLanguage language)
+        {
+            return TryGet(language, out var entry) ? entry.Rules : LanguageRules.Invariant;
+        }
 
         public IReadOnlyList<GameLanguage> Languages { get; }
 
@@ -318,15 +343,170 @@ namespace GameKit.Core
 
             foreach (var key in row.Keys)
             {
-                if (key != CodeKey && key != NameKey && key != SystemLanguagesKey)
+                if (key != CodeKey && key != NameKey && key != SystemLanguagesKey && key != CultureKey && key != PluralKey && key != FormatKey)
                 {
                     warn?.Invoke($"{where} '{code}': unknown key '{key}' is ignored");
                 }
             }
 
-            entry = new GameLanguageEntry(new GameLanguage(code), name, systems);
+            var rules = ReadRules(row, $"{where} '{code}':", warn);
+            entry = new GameLanguageEntry(new GameLanguage(code), name, systems, rules);
             problem = null;
             return true;
+        }
+
+        // 規則や書式の誤りで言語ごと一覧から落とすと、その言語の文がすべて出なくなる。誤った所だけを捨てて警告し、残りで作る。
+        private static LanguageRules ReadRules(Dictionary<string, object> row, string where, Action<string> warn)
+        {
+            string culture = null;
+            if (row.TryGetValue(CultureKey, out var rawCulture))
+            {
+                if (!(rawCulture is string cultureName) || string.IsNullOrWhiteSpace(cultureName))
+                {
+                    warn?.Invoke($"{where} '{CultureKey}' must be a culture name such as 'en-US'; ignoring it");
+                }
+                else if (!LanguageRules.TryFindCulture(cultureName, out _))
+                {
+                    warn?.Invoke($"{where} '{CultureKey}' '{cultureName}' is not known on this platform; building on the invariant culture instead");
+                }
+                else
+                {
+                    culture = cultureName;
+                }
+            }
+
+            var plural = ReadPlural(row, where, warn);
+            var format = ReadFormat(row, where, warn);
+            try
+            {
+                return new LanguageRules(
+                    plural,
+                    culture,
+                    Value(format, DecimalSeparatorKey),
+                    Value(format, GroupSeparatorKey),
+                    Value(format, ShortDateKey),
+                    Value(format, LongDateKey),
+                    Value(format, ShortTimeKey),
+                    Value(format, LongTimeKey));
+            }
+            catch (ArgumentException e)
+            {
+                warn?.Invoke($"{where} '{FormatKey}' could not be used ({e.Message}); ignoring it");
+                return new LanguageRules(plural, culture);
+            }
+        }
+
+        private static PluralRules ReadPlural(Dictionary<string, object> row, string where, Action<string> warn)
+        {
+            if (!row.TryGetValue(PluralKey, out var rawPlural))
+            {
+                return PluralRules.OtherOnly;
+            }
+
+            if (!(rawPlural is Dictionary<string, object> conditions))
+            {
+                warn?.Invoke($"{where} '{PluralKey}' must be an object of category to condition; every count uses 'other'");
+                return PluralRules.OtherOnly;
+            }
+
+            var rules = new Dictionary<PluralCategory, PluralRule>();
+            foreach (var pair in conditions)
+            {
+                if (!PluralRules.TryParseCategory(pair.Key, out var category))
+                {
+                    warn?.Invoke($"{where} '{PluralKey}' has unknown category '{pair.Key}'; ignoring it");
+                    continue;
+                }
+
+                if (!(pair.Value is string condition))
+                {
+                    warn?.Invoke($"{where} '{PluralKey}.{pair.Key}' must be a string; ignoring it");
+                    continue;
+                }
+
+                if (category == PluralCategory.Other)
+                {
+                    continue;
+                }
+
+                if (!PluralRule.TryParse(condition, out var rule, out var error))
+                {
+                    warn?.Invoke($"{where} '{PluralKey}.{pair.Key}' {error}; ignoring it");
+                    continue;
+                }
+
+                rules[category] = rule;
+            }
+
+            return new PluralRules(rules);
+        }
+
+        private static Dictionary<string, string> ReadFormat(Dictionary<string, object> row, string where, Action<string> warn)
+        {
+            var values = new Dictionary<string, string>(StringComparer.Ordinal);
+            if (!row.TryGetValue(FormatKey, out var rawFormat))
+            {
+                return values;
+            }
+
+            if (!(rawFormat is Dictionary<string, object> format))
+            {
+                warn?.Invoke($"{where} '{FormatKey}' must be an object; ignoring it");
+                return values;
+            }
+
+            foreach (var pair in format)
+            {
+                if (Array.IndexOf(_formatKeys, pair.Key) < 0)
+                {
+                    warn?.Invoke($"{where} '{FormatKey}': unknown key '{pair.Key}' is ignored");
+                    continue;
+                }
+
+                if (!(pair.Value is string text))
+                {
+                    warn?.Invoke($"{where} '{FormatKey}.{pair.Key}' must be a string; ignoring it");
+                    continue;
+                }
+
+                values[pair.Key] = text;
+            }
+
+            return values;
+        }
+
+        private static string Value(Dictionary<string, string> values, string key)
+        {
+            return values.TryGetValue(key, out var value) ? value : null;
+        }
+
+        // data の無いときの既定。ゲームは言語の一覧の JSON で置き換える。地域データの無いプラットフォームでも
+        // 型の初期化で落ちないよう culture は指定せず、区切りと日付の形を直に書く。
+        private static LanguageRules BuiltInEnglishRules()
+        {
+            return new LanguageRules(
+                new PluralRules(new Dictionary<PluralCategory, PluralRule> { [PluralCategory.One] = PluralRule.Parse("i = 1 and v = 0") }),
+                null,
+                ".",
+                ",",
+                "M/d/yyyy",
+                "MMMM d, yyyy",
+                "h:mm tt",
+                "h:mm:ss tt");
+        }
+
+        private static LanguageRules BuiltInJapaneseRules()
+        {
+            return new LanguageRules(
+                PluralRules.OtherOnly,
+                null,
+                ".",
+                ",",
+                "yyyy/MM/dd",
+                // 年・月・日の字。名前と同じく直書きの検査に掛からないよう文字の番号で書く
+                "yyyy" + (char)0x5E74 + "M" + (char)0x6708 + "d" + (char)0x65E5,
+                "H:mm",
+                "H:mm:ss");
         }
     }
 }

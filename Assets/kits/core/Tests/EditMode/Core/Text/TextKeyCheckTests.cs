@@ -16,6 +16,11 @@ namespace GameKit.Core.Tests
         private static readonly string[] _onlyAmmo = { "hud.ammo" };
         private static readonly string[] _onlyOld = { "hud.old" };
         private static readonly string[] _nullKey = { null };
+        private static readonly string[] _onlyTitleKey = { "hud.title" };
+        private static readonly string[] _onlyEnemyLeft = { "enemy.left" };
+        private static readonly string[] _russianMissingMany = { "enemy.left.many" };
+        private static readonly string[] _japaneseUnusedOne = { "enemy.left.one" };
+        private static readonly string[] _russianAllForms = { "enemy.left.few", "enemy.left.many", "enemy.left.one", "enemy.left.other" };
 
         [Test]
         public void ReportsKeysMissingFromTheTableAndKeysTheTableHasButNobodyUses()
@@ -102,6 +107,73 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void FindsThePluralFormsTheRussianTableLacks()
+        {
+            var table = StringTable.Merge(
+                new[] { Table("enemy.left.one", "enemy.left.few", "enemy.left.other", "hud.title") },
+                null,
+                LanguageRulesFixture.Rules("ru"));
+
+            var check = TextKeyCheck.Compare(_onlyTitleKey, _onlyEnemyLeft, table);
+
+            Assert.That(check.Missing, Is.Empty);
+            Assert.That(check.MissingPlural, Is.EqualTo(_russianMissingMany));
+            Assert.That(check.Unused, Is.Empty);
+            Assert.That(check.IsClean, Is.False);
+        }
+
+        [Test]
+        public void EnglishNeedsOnlyOneAndOther()
+        {
+            var table = StringTable.Merge(
+                new[] { Table("enemy.left.one", "enemy.left.other", "hud.title") },
+                null,
+                LanguageRulesFixture.Rules("en"));
+
+            var check = TextKeyCheck.Compare(_onlyTitleKey, _onlyEnemyLeft, table);
+
+            Assert.That(check.MissingPlural, Is.Empty);
+            Assert.That(check.IsClean, Is.True);
+        }
+
+        [Test]
+        public void AFormTheLanguageNeverUsesIsUnused()
+        {
+            var table = StringTable.Merge(
+                new[] { Table("enemy.left.one", "enemy.left.other") },
+                null,
+                LanguageRulesFixture.Rules("ja"));
+
+            var check = TextKeyCheck.Compare(Array.Empty<string>(), _onlyEnemyLeft, table);
+
+            Assert.That(check.MissingPlural, Is.Empty);
+            Assert.That(check.Unused, Is.EqualTo(_japaneseUnusedOne));
+        }
+
+        [Test]
+        public void EveryFormIsMissingWhenThePluralKeyIsAbsent()
+        {
+            var check = TextKeyCheck.Compare(Array.Empty<string>(), _onlyEnemyLeft, Array.Empty<string>(), LanguageRulesFixture.Rules("ru").Plural);
+
+            Assert.That(check.MissingPlural, Is.EqualTo(_russianAllForms));
+        }
+
+        [Test]
+        public void TheTwoArgumentCompareReportsNoPluralForms()
+        {
+            Assert.That(TextKeyCheck.Compare(_onlyA, Array.Empty<string>()).MissingPlural, Is.Empty);
+        }
+
+        [Test]
+        public void ThePluralCompareRejectsNullArguments()
+        {
+            Assert.Throws<ArgumentNullException>(() => TextKeyCheck.Compare(Array.Empty<string>(), null, Array.Empty<string>(), PluralRules.OtherOnly));
+            Assert.Throws<ArgumentNullException>(() => TextKeyCheck.Compare(Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>(), null));
+            Assert.Throws<ArgumentNullException>(() => TextKeyCheck.Compare(Array.Empty<string>(), Array.Empty<string>(), (StringTable)null));
+            Assert.Throws<ArgumentException>(() => TextKeyCheck.Compare(Array.Empty<string>(), _nullKey, Array.Empty<string>(), PluralRules.OtherOnly));
+        }
+
+        [Test]
         public void RejectsNullArguments()
         {
             Assert.Throws<ArgumentNullException>(() => TextKeyCheck.Compare(null, Array.Empty<string>()));
@@ -109,6 +181,17 @@ namespace GameKit.Core.Tests
             Assert.Throws<ArgumentNullException>(() => TextKeyCheck.Compare(Array.Empty<string>(), (StringTable)null));
             Assert.Throws<ArgumentException>(() => TextKeyCheck.Compare(_nullKey, Array.Empty<string>()));
             Assert.Throws<ArgumentException>(() => TextKeyCheck.Compare(Array.Empty<string>(), _nullKey));
+        }
+
+        private static StringTable Table(params string[] keys)
+        {
+            var entries = new Dictionary<string, string>();
+            foreach (var key in keys)
+            {
+                entries[key] = key;
+            }
+
+            return new StringTable(entries);
         }
     }
 }
