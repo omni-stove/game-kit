@@ -5,7 +5,7 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class ButtonGlyphJsonTests
     {
-        private const string _source ="button-glyphs.json";
+        private const string _source = "button-glyphs.json";
 
         private static readonly string[] _expectedItemNames = { "actions", "paths", "fallbackOrder" };
         private static readonly string[] _expectedActionItemNames = { "action", "device", "key" };
