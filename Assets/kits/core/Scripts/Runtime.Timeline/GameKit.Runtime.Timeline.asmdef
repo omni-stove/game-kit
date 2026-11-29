@@ -1,0 +1,26 @@
+{
+    "name": "GameKit.Runtime.Timeline",
+    "rootNamespace": "GameKit.Runtime.Timeline",
+    "references": [
+        "GameKit.Core",
+        "GameKit.Runtime",
+        "Unity.Timeline"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "GAMEKIT_TIMELINE"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.timeline",
+            "expression": "",
+            "define": "GAMEKIT_TIMELINE"
+        }
+    ],
+    "noEngineReferences": false
+}
