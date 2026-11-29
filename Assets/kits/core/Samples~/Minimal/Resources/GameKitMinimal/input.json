@@ -47,7 +47,7 @@
                 { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d000000c0", "path": "<Keyboard>/c", "interactions": "", "processors": "", "groups": "Keyboard", "action": "ColorVision", "isComposite": false, "isPartOfComposite": false },
                 { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d000000c1", "path": "<Gamepad>/dpad/up", "interactions": "", "processors": "", "groups": "Gamepad", "action": "ColorVision", "isComposite": false, "isPartOfComposite": false },
                 { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d000000d0", "path": "<Keyboard>/tab", "interactions": "", "processors": "", "groups": "Keyboard", "action": "Skip", "isComposite": false, "isPartOfComposite": false },
-                { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d000000d1", "path": "<Gamepad>/start", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Skip", "isComposite": false, "isPartOfComposite": false }
+                { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d000000d1", "path": "<Gamepad>/buttonNorth", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Skip", "isComposite": false, "isPartOfComposite": false }
             ]
         }
     ],

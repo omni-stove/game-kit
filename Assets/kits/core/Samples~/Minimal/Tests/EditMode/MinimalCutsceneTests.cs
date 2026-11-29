@@ -277,14 +277,14 @@ namespace GameKit.Samples.Minimal.Tests
         }
 
         [Test]
-        public void TheSampleSkipsWithTabOrTheStartButton()
+        public void TheSampleSkipsWithTabOrTheNorthButton()
         {
             var key = "GameKit.Minimal.Tests.Skip." + Guid.NewGuid().ToString("N");
             var controls = MinimalControls.Load(MinimalTestData.Text(MinimalResources.InputActionsPath), key);
             try
             {
                 var skip = controls.Skip;
-                Assert.That(skip.bindings.Select(b => b.path), Is.EqualTo(new[] { "<Keyboard>/tab", "<Gamepad>/start" }));
+                Assert.That(skip.bindings.Select(b => b.path), Is.EqualTo(new[] { "<Keyboard>/tab", "<Gamepad>/buttonNorth" }));
             }
             finally
             {
