@@ -170,7 +170,12 @@ namespace Shooter.NetV2.Tests
             var writer = new GameKit.Net.MessageWriter();
             writer.WriteMessage(new ConnectAcceptedMessage
             {
-                PlayerId = 1, ServerVersion = "1", TickRate = 60, Map = "NetTest", MaxHealth = 100, PickupVerticalReach = 3.5f,
+                PlayerId = 1,
+                ServerVersion = "1",
+                TickRate = 60,
+                Map = "NetTest",
+                MaxHealth = 100,
+                PickupVerticalReach = 3.5f,
             });
             var accepted = (ConnectAcceptedMessage)MatchMessages.CreateClientTable().Read(writer.AsSegment());
             var reach = 0f;
