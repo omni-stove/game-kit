@@ -159,7 +159,8 @@ namespace GameKit.Core
             }
 
             var dot = head.IndexOf(TargetSeparator);
-            if (dot > 0 && dot < head.Length - 1)
+            // 引用符で囲んだ `"player. "` は `.` のあとが空白だけになるので、`god.` と同じく head 全体を名前にする。
+            if (dot > 0 && head.Substring(dot + 1).Trim().Length > 0)
             {
                 found.Add(new ConsoleCommandLine(head.Substring(dot + 1), arguments, head.Substring(0, dot)));
                 return;

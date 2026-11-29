@@ -47,6 +47,15 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void OnlySpacesAfterAQuotedDotArePartOfTheName()
+        {
+            var command = Split("\"player. \" 1")[0];
+
+            Assert.That(command.Name, Is.EqualTo("player."));
+            Assert.That(command.Target, Is.Empty);
+        }
+
+        [Test]
         public void QuotesKeepSpacesAndEscapesInsideOneArgument()
         {
             Assert.That(Split("say \"hello world\" x")[0].Arguments, Is.EqualTo(_quoted));
