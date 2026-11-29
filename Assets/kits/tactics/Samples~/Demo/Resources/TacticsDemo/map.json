@@ -1,0 +1,35 @@
+{
+  "rows": [
+    "..t...=...hXX.",
+    ".tt...=..F....",
+    "......_.......",
+    "..h...=...t..F",
+    "......=..F....",
+    ".t...._...h...",
+    "......=.......",
+    "..tt..=....tt."
+  ],
+  "legend": {
+    ".": "grass",
+    "t": "thicket",
+    "h": "hill",
+    "=": "river",
+    "X": "cliff",
+    "_": "ford",
+    "F": "fort"
+  },
+  "units": [
+    { "unitId": "knight", "team": "Player", "cell": [1, 2] },
+    { "unitId": "spearman", "team": "Player", "cell": [2, 4] },
+    { "unitId": "crossbow", "team": "Player", "cell": [0, 3] },
+    { "unitId": "mage", "team": "Player", "cell": [1, 5] },
+    { "unitId": "knight", "team": "Player", "cell": [2, 6] },
+    { "unitId": "brute", "team": "Enemy", "cell": [9, 1] },
+    { "unitId": "brute", "team": "Enemy", "cell": [9, 4] },
+    { "unitId": "crossbow", "team": "Enemy", "cell": [13, 3] },
+    { "unitId": "spearman", "team": "Enemy", "cell": [10, 2] },
+    { "unitId": "spearman", "team": "Enemy", "cell": [10, 6] },
+    { "unitId": "mage", "team": "Enemy", "cell": [12, 5] },
+    { "unitId": "crossbow", "team": "Enemy", "cell": [13, 0] }
+  ]
+}

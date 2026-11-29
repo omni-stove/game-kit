@@ -1,0 +1,28 @@
+{
+  "profiles": [
+    {
+      "id": "charge",
+      "damageWeight": 1.2,
+      "killWeight": 12,
+      "dangerWeight": 0.1,
+      "approachWeight": 1.5,
+      "waitUntilInRange": false
+    },
+    {
+      "id": "sniper",
+      "damageWeight": 1.5,
+      "killWeight": 6,
+      "dangerWeight": 2,
+      "approachWeight": 0.2,
+      "waitUntilInRange": true
+    },
+    {
+      "id": "guard",
+      "damageWeight": 1,
+      "killWeight": 8,
+      "dangerWeight": 0.8,
+      "approachWeight": 0,
+      "waitUntilInRange": true
+    }
+  ]
+}

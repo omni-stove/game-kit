@@ -47,27 +47,39 @@ namespace Tactics.Editor
         // core に保存先の引数を読んで Assets の外を断る型が無いので、topdown の TopDownSceneBuilder と同じものをここで持つ。
         public static string ResolveScenePath(string[] args)
         {
+            return ResolveScenePath(args, ScenePathArgument, DefaultScenePath);
+        }
+
+        // ゲームやサンプルのビルダーが自分の引数名と保存先で同じ読み方をするための口。
+        public static string ResolveScenePath(string[] args, string argument, string defaultPath)
+        {
+            if (string.IsNullOrWhiteSpace(argument) || !argument.StartsWith("-", StringComparison.Ordinal))
+            {
+                throw new ArgumentException("the scene path argument must start with '-': '" + argument + "'", nameof(argument));
+            }
+
+            ValidateScenePath(defaultPath);
             if (args == null)
             {
-                return DefaultScenePath;
+                return defaultPath;
             }
 
             string path = null;
             for (var i = 0; i < args.Length; i++)
             {
-                if (args[i] != ScenePathArgument)
+                if (args[i] != argument)
                 {
                     continue;
                 }
 
                 if (path != null)
                 {
-                    throw new ArgumentException(ScenePathArgument + " is given more than once", nameof(args));
+                    throw new ArgumentException(argument + " is given more than once", nameof(args));
                 }
 
                 if (i + 1 >= args.Length || string.IsNullOrWhiteSpace(args[i + 1]) || args[i + 1].StartsWith("-", StringComparison.Ordinal))
                 {
-                    throw new ArgumentException(ScenePathArgument + " needs a scene path after it", nameof(args));
+                    throw new ArgumentException(argument + " needs a scene path after it", nameof(args));
                 }
 
                 path = args[i + 1].Replace('\\', '/');
@@ -76,7 +88,7 @@ namespace Tactics.Editor
 
             if (path == null)
             {
-                return DefaultScenePath;
+                return defaultPath;
             }
 
             ValidateScenePath(path);
@@ -102,8 +114,14 @@ namespace Tactics.Editor
 
         public static TacticsContent LoadContent()
         {
+            return LoadContent(default);
+        }
+
+        // 空の欄はキットのファイルで埋めて読む。Play の Awake と同じ埋め方にし、組んだ盤と遊ぶ盤を食い違わせないため。
+        public static TacticsContent LoadContent(TacticsDataFiles data)
+        {
             var problems = new List<string>();
-            var content = TacticsBootstrap.LoadContentFromResources(problems);
+            var content = TacticsBootstrap.LoadContent(data.WithKitFiles(), problems);
             foreach (var problem in problems)
             {
                 Debug.LogError(problem);
@@ -114,6 +132,12 @@ namespace Tactics.Editor
 
         public static Scene BuildScene(string path)
         {
+            return BuildScene(path, default);
+        }
+
+        // data はブートストラップの欄に入れ、Play でもそのファイルを読ませる。キットのファイルを使うなら default を渡す。
+        public static Scene BuildScene(string path, TacticsDataFiles data)
+        {
             ValidateScenePath(path);
             if (EditorApplication.isPlayingOrWillChangePlaymode)
             {
@@ -122,7 +146,7 @@ namespace Tactics.Editor
 
             EnsureFolder(Path.GetDirectoryName(path)?.Replace('\\', '/'));
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            PopulateScene(scene, LoadContent());
+            PopulateScene(scene, LoadContent(data), data);
             if (!EditorSceneManager.SaveScene(scene, path))
             {
                 throw new IOException("the tactics scene could not be saved to '" + path + "'");
@@ -133,6 +157,11 @@ namespace Tactics.Editor
         }
 
         public static TacticsBootstrap PopulateScene(Scene scene, TacticsContent content)
+        {
+            return PopulateScene(scene, content, default);
+        }
+
+        public static TacticsBootstrap PopulateScene(Scene scene, TacticsContent content, TacticsDataFiles data)
         {
             if (!scene.IsValid() || !scene.isLoaded)
             {
@@ -163,6 +192,7 @@ namespace Tactics.Editor
 
             var host = new GameObject(BootstrapName);
             var bootstrap = host.AddComponent<TacticsBootstrap>();
+            bootstrap.UseData(data);
             SceneManager.MoveGameObjectToScene(host, scene);
 
             var stage = TacticsStage.Create(game, bootstrap.Look);

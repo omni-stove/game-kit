@@ -1,0 +1,22 @@
+{
+    "name": "Tactics.Samples.Demo.Editor",
+    "rootNamespace": "Tactics.Samples.Demo.Editor",
+    "references": [
+        "GameKit.Core",
+        "GameKit.Runtime",
+        "Tactics.Core",
+        "Tactics.Runtime",
+        "Tactics.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

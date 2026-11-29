@@ -1,0 +1,11 @@
+{
+  "terrain": [
+    { "id": "grass", "moveCost": 1, "passable": true, "defense": 0, "visualId": "demo.terrain.grass" },
+    { "id": "thicket", "moveCost": 2, "passable": true, "defense": 2, "visualId": "demo.terrain.thicket" },
+    { "id": "hill", "moveCost": 3, "passable": true, "defense": 1, "visualId": "demo.terrain.hill" },
+    { "id": "river", "moveCost": 1, "passable": false, "defense": 0, "visualId": "demo.terrain.river" },
+    { "id": "cliff", "moveCost": 1, "passable": false, "defense": 0, "visualId": "demo.terrain.cliff" },
+    { "id": "ford", "moveCost": 3, "passable": true, "defense": 0, "visualId": "demo.terrain.ford" },
+    { "id": "fort", "moveCost": 1, "passable": true, "defense": 3, "visualId": "demo.terrain.fort" }
+  ]
+}
