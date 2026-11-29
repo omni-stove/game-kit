@@ -42,8 +42,8 @@ namespace Project.Rendering.Tests
             Assert.That(renderer.name, Is.EqualTo(fileName));
         }
 
-        [TestCase("PC", "PC_RPAsset")]
-        [TestCase("Mobile", "Mobile_RPAsset")]
+        [TestCase("High", "PC_RPAsset")]
+        [TestCase("Low", "Mobile_RPAsset")]
         public void EachQualityLevelUsesItsPipelineAsset(string levelName, string fileName)
         {
             var expected = RenderingAssets.LoadPipelineAsset(fileName);
