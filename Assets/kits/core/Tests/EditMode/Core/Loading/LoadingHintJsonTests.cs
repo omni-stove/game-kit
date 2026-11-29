@@ -10,6 +10,9 @@ namespace GameKit.Core.Tests
 
         private static readonly string[] _expectedItemNames = { "hints" };
         private static readonly string[] _expectedHintItemNames = { "textKey", "tags", "weight" };
+        private static readonly string[] _arenaBeginnerTags = { "arena", "beginner" };
+        private static readonly string[] _reloadAndRoutesKeys = { "hint.reload", "hint.arena.routes" };
+        private static readonly string[] _arenaOnlyTags = { "arena" };
 
         [Test]
         public void ReadsEveryItem()
@@ -23,9 +26,9 @@ namespace GameKit.Core.Tests
             Assert.That(spec.Hints[0].TextKey, Is.EqualTo("hint.reload"));
             Assert.That(spec.Hints[0].Tags, Is.Empty);
             Assert.That(spec.Hints[0].Weight, Is.EqualTo(1f));
-            Assert.That(spec.Hints[1].Tags, Is.EqualTo(new[] { "arena", "beginner" }));
+            Assert.That(spec.Hints[1].Tags, Is.EqualTo(_arenaBeginnerTags));
             Assert.That(spec.Hints[1].Weight, Is.EqualTo(2.5f));
-            Assert.That(spec.TextKeys, Is.EqualTo(new[] { "hint.reload", "hint.arena.routes" }));
+            Assert.That(spec.TextKeys, Is.EqualTo(_reloadAndRoutesKeys));
             Assert.That(spec.Find("hint.arena.routes"), Is.SameAs(spec.Hints[1]));
             Assert.That(spec.Find("Hint.Reload"), Is.Null, "keys are matched exactly");
             Assert.That(spec.Find(null), Is.Null);
@@ -132,7 +135,7 @@ namespace GameKit.Core.Tests
 
             Assert.That(spec.Hints.Count, Is.EqualTo(1));
             Assert.That(spec.Hints[0].TextKey, Is.EqualTo("hint.arena.routes"));
-            Assert.That(spec.Hints[0].Tags, Is.EqualTo(new[] { "arena" }));
+            Assert.That(spec.Hints[0].Tags, Is.EqualTo(_arenaOnlyTags));
         }
 
         private static TuningJsonException Reject(string json)

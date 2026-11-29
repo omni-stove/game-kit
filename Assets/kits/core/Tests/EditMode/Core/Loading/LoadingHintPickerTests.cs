@@ -15,6 +15,11 @@ namespace GameKit.Core.Tests
         private static readonly string[] _noTags = Array.Empty<string>();
         private static readonly string[] _arena = { "arena" };
         private static readonly string[] _arenaBeginner = { "arena", "beginner" };
+        private static readonly string[] _beginner = { "beginner" };
+        private static readonly string[] _upperArena = { "Arena" };
+        private static readonly string[] _paddedArena = { " arena " };
+        private static readonly string[] _reloadCover = { _reload, _cover };
+        private static readonly string[] _reloadCoverRoutes = { _reload, _cover, _arenaRoutes };
 
         [Test]
         public void TheWeightsSplitTheFractionInSpecOrder()
@@ -73,10 +78,10 @@ namespace GameKit.Core.Tests
 
             Assert.That(Keys(picker.Candidates(_noTags)), Is.EqualTo(new[] { _reload, _cover }));
             Assert.That(Keys(picker.Candidates(_arena)), Is.EqualTo(new[] { _reload, _cover, _arenaRoutes }));
-            Assert.That(Keys(picker.Candidates(new[] { "beginner" })), Is.EqualTo(new[] { _reload, _cover }));
+            Assert.That(Keys(picker.Candidates(_beginner)), Is.EqualTo(_reloadCover));
             Assert.That(Keys(picker.Candidates(_arenaBeginner)), Is.EqualTo(new[] { _reload, _cover, _arenaRoutes, _arenaFirstMatch }));
-            Assert.That(Keys(picker.Candidates(new[] { "Arena" })), Is.EqualTo(new[] { _reload, _cover }), "tags are matched exactly");
-            Assert.That(Keys(picker.Candidates(new[] { " arena " })), Is.EqualTo(new[] { _reload, _cover, _arenaRoutes }), "active tags are trimmed like the spec's");
+            Assert.That(Keys(picker.Candidates(_upperArena)), Is.EqualTo(_reloadCover), "tags are matched exactly");
+            Assert.That(Keys(picker.Candidates(_paddedArena)), Is.EqualTo(_reloadCoverRoutes), "active tags are trimmed like the spec's");
             Assert.That(picker.LastTextKey, Is.Null, "listing the candidates records nothing");
         }
 
