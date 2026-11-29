@@ -54,6 +54,21 @@ namespace GameKit.Core
             return Award(profile, gain, profile.Kills, profile.Assists, Saturated(profile.Deaths, result.Deaths), matches, wins);
         }
 
+        public ProgressionAward RecordReward(PlayerProfile profile, int xp)
+        {
+            if (profile == null)
+            {
+                throw new ArgumentNullException(nameof(profile));
+            }
+
+            if (xp < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(xp), xp, "xp must not be negative");
+            }
+
+            return Award(profile, xp, profile.Kills, profile.Assists, profile.Deaths, profile.Matches, profile.Wins);
+        }
+
         public int LevelOf(int xp)
         {
             if (xp < 0)
