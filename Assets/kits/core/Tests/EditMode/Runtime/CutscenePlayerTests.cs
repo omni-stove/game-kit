@@ -382,6 +382,17 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void PlayIsRefusedWhileThePlayerIsDisabled()
+        {
+            _player.enabled = false;
+            LogAssert.Expect(LogType.Warning, "[Cutscene] refused id=intro because the player is disabled or inactive");
+
+            Assert.That(_player.Play(TwoShots()), Is.False);
+            Assert.That(_player.IsPlaying, Is.False);
+            Assert.That(TimeScaleArbiter.Requests, Is.Empty);
+        }
+
+        [Test]
         public void PlayRejectsANullSpec()
         {
             Assert.Throws<ArgumentNullException>(() => _player.Play(null));

@@ -97,7 +97,8 @@ namespace GameKit.Runtime
             }
 
             // 無効の最中 (OnDisable の Finished) や非アクティブでは Update が来ず、始めたカットが終わらないため断る。
-            if (!isActiveAndEnabled)
+            // isActiveAndEnabled は Edit Mode で OnEnable が走らないため常に false になる。
+            if (!enabled || !gameObject.activeInHierarchy)
             {
                 Debug.LogWarning(CutsceneLog.PlayerInactive(spec), this);
                 return false;
