@@ -218,6 +218,11 @@ namespace Shooter.Tests.EditMode
                 return key;
             }
 
+            public string FormatPlural(string key, PluralOperands count, params object[] args)
+            {
+                return key;
+            }
+
             public string Resolve(LocalizedText text)
             {
                 return text.Key;

@@ -21,7 +21,7 @@ namespace Shooter.Runtime
 
         public static string PathOf(string map)
         {
-            return Path.Combine(Directory, map + ShooterMapFile.Extension);
+            return Path.Combine(Directory, map + WorldMapFile.Extension);
         }
     }
 }

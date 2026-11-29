@@ -24,7 +24,7 @@ namespace Shooter.Tests.EditMode
                 typeof(CapsuleMoverSpec),
                 typeof(CapsuleContacts),
                 typeof(MapColliderGroups),
-                typeof(ShooterMapFile),
+                typeof(WorldMapFile),
                 typeof(WorldMap),
                 typeof(WorldCollider),
                 typeof(WorldShapeKind),

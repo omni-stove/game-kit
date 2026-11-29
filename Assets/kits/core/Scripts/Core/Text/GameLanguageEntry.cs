@@ -6,7 +6,7 @@ namespace GameKit.Core
 {
     public sealed class GameLanguageEntry
     {
-        public GameLanguageEntry(GameLanguage language, string nativeName, IEnumerable<string> systemLanguages = null)
+        public GameLanguageEntry(GameLanguage language, string nativeName, IEnumerable<string> systemLanguages = null, LanguageRules rules = null)
         {
             if (!language.IsDefined)
             {
@@ -32,6 +32,7 @@ namespace GameKit.Core
             Language = language;
             NativeName = nativeName;
             SystemLanguages = new ReadOnlyCollection<string>(systems);
+            Rules = rules ?? LanguageRules.Invariant;
         }
 
         public GameLanguage Language { get; }
@@ -39,5 +40,7 @@ namespace GameKit.Core
         public string NativeName { get; }
 
         public IReadOnlyList<string> SystemLanguages { get; }
+
+        public LanguageRules Rules { get; }
     }
 }

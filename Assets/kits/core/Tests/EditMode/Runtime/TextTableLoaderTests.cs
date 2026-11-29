@@ -248,6 +248,55 @@ namespace GameKit.Runtime.Tests
             }
         }
 
+        [Test]
+        public void TheTableUsesThePluralRulesOfItsLanguageFromTheList()
+        {
+            var russian = new GameLanguage("ru");
+            var list = new GameLanguageList(new[]
+            {
+                new GameLanguageEntry(GameLanguage.English, "English", null, new LanguageRules(PluralRules.Parse(new Dictionary<string, string> { ["one"] = "i = 1 and v = 0" }))),
+                new GameLanguageEntry(russian, "Русский", null, new LanguageRules(PluralRules.Parse(new Dictionary<string, string>
+                {
+                    ["one"] = "v = 0 and i % 10 = 1 and i % 100 != 11",
+                    ["few"] = "v = 0 and i % 10 = 2..4 and i % 100 != 12..14",
+                    ["many"] = "v = 0 and i % 10 = 0 or v = 0 and i % 10 = 5..9 or v = 0 and i % 100 = 11..14",
+                }))),
+            });
+            GameLanguages.Use(() => list);
+            var loader = Loader(GameLanguage.English, language => language == russian
+                ? new[] { Layer("ru", "{\"k.one\":\"один\",\"k.few\":\"несколько\",\"k.many\":\"много\",\"k.other\":\"дробь\"}") }
+                : new[] { Layer("en", "{\"k.one\":\"one\",\"k.other\":\"other\"}") });
+
+            var table = loader.TableOf(russian);
+
+            Assert.That(table.Rules, Is.SameAs(list.RulesOf(russian)));
+            Assert.That(table.FormatPlural("k", 3), Is.EqualTo("несколько"));
+            Assert.That(table.FormatPlural("k", 5), Is.EqualTo("много"));
+            Assert.That(loader.TableOf(GameLanguage.English).FormatPlural("k", 3), Is.EqualTo("other"));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test]
+        public void TheFallbackTableUsesTheRulesOfTheFallbackLanguage()
+        {
+            var russian = new GameLanguage("ru");
+            var english = new LanguageRules(PluralRules.Parse(new Dictionary<string, string> { ["one"] = "i = 1 and v = 0" }));
+            GameLanguages.Use(() => new GameLanguageList(new[]
+            {
+                new GameLanguageEntry(GameLanguage.English, "English", null, english),
+                new GameLanguageEntry(russian, "Русский"),
+            }));
+            LogAssert.Expect(LogType.Warning, new Regex(Regex.Escape($"{Tag} ru: no strings were found")));
+            var loader = Loader(GameLanguage.English);
+
+            var table = loader.Build(russian, language => language == GameLanguage.English
+                ? new[] { Layer("en", "{\"k.one\":\"one\",\"k.other\":\"other\"}") }
+                : Array.Empty<KeyValuePair<string, string>>());
+
+            Assert.That(table.Rules, Is.SameAs(english));
+            Assert.That(table.FormatPlural("k", 1), Is.EqualTo("one"));
+        }
+
         private static TextTableLoader Loader(
             GameLanguage fallback,
             Func<GameLanguage, IReadOnlyList<KeyValuePair<string, string>>> contentLayers = null)

@@ -15,6 +15,11 @@ namespace GameKit.Core.Tests
             typeof(GameLanguageEntry),
             typeof(GameLanguageList),
             typeof(GameLanguages),
+            typeof(LanguageRules),
+            typeof(PluralCategory),
+            typeof(PluralOperands),
+            typeof(PluralRule),
+            typeof(PluralRules),
         };
     }
 }
