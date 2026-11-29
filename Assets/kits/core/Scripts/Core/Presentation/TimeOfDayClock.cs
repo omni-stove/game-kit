@@ -16,9 +16,12 @@ namespace GameKit.Core
         {
             DayLengthSeconds = SpecGuard.PositiveFinite(dayLengthSeconds, nameof(dayLengthSeconds));
             Hours = TimeOfDaySpec.Hours(startHours, nameof(startHours));
+            preciseHours = Hours;
             Paused = paused;
             Day = SpecGuard.NonNegative(day, nameof(day));
         }
+
+        private double preciseHours;
 
         public float DayLengthSeconds { get; }
 
@@ -59,18 +62,20 @@ namespace GameKit.Core
             }
 
             // float のまま足すと何日分もの大きな進みで端数が落ち、繰り上げた後の時刻がずれるので、double で足してから戻す。
-            var total = Hours + ((double)seconds * TimeOfDaySpec.HoursPerDay / DayLengthSeconds);
+            // 積み上げる値も double で持つ。毎フレーム float に丸め戻すと、小さな進みでは同じ向きの丸めが溜まって時計の速さが偏る。
+            var total = preciseHours + ((double)seconds * TimeOfDaySpec.HoursPerDay / DayLengthSeconds);
             var days = Math.Floor(total / TimeOfDaySpec.HoursPerDay);
-            var hours = (float)(total - (days * TimeOfDaySpec.HoursPerDay));
+            var hours = total - (days * TimeOfDaySpec.HoursPerDay);
             if (hours >= TimeOfDaySpec.HoursPerDay)
             {
-                hours = 0f;
+                hours = 0d;
                 days += 1d;
             }
 
             var passed = checked((int)days);
             Day = checked(Day + passed);
-            Hours = hours;
+            preciseHours = hours;
+            Hours = ToFloatHours(hours);
             return passed;
         }
 
@@ -78,6 +83,14 @@ namespace GameKit.Core
         public void SetHours(float hours)
         {
             Hours = Wrap(hours);
+            preciseHours = Hours;
+        }
+
+        private static float ToFloatHours(double hours)
+        {
+            // float へ丸めると 24 ちょうどになることがあるので、0 以上 24 未満に収める。
+            var value = (float)hours;
+            return value >= TimeOfDaySpec.HoursPerDay ? 0f : value;
         }
 
         public void SetDay(int day)

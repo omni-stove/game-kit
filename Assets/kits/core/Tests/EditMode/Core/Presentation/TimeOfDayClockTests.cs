@@ -24,6 +24,20 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void SmallStepsKeepTheClockSpeedEvenLateInTheDay()
+        {
+            // 1 日 86400 秒を 60fps で 1 時間ぶん進める。float に丸め戻すと 16 時以降で遅れる。
+            var clock = new TimeOfDayClock(86400f, 16f, false);
+
+            for (var i = 0; i < 216000; i++)
+            {
+                clock.Advance(1f / 60f);
+            }
+
+            Assert.That(clock.Hours, Is.EqualTo(17f).Within(1e-2f));
+        }
+
+        [Test]
         public void TheDefaultSpecStartsAtEightAndRunsTwentyMinutesADay()
         {
             var clock = new TimeOfDayClock(TimeOfDaySpec.Default);
