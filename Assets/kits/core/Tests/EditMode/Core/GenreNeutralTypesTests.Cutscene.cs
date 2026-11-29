@@ -18,6 +18,7 @@ namespace GameKit.Core.Tests
             typeof(CameraBlend),
             typeof(CameraBlendKind),
             typeof(CameraPose),
+            typeof(CameraShotPose),
         };
     }
 }

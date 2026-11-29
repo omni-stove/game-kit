@@ -7,11 +7,6 @@ namespace GameKit.Core
     // 時刻からカメラの姿勢を計算するだけで、カメラにも入力にも時間の速さにも触らない。書き込みは Runtime の側が行う。
     public sealed class CutscenePlayback
     {
-        // 見る先が撮る位置とほぼ重なると向きが決まらないので、その間は目印の向きを使う。
-        private const float _minLookDistanceSquared = 1e-8f;
-
-        private const float _degreesToRadians = (float)(Math.PI / 180.0);
-
         private readonly CutsceneAnchorLookup _anchors;
         private readonly float[] _shotStarts;
         private readonly List<CutsceneSubtitle> _dueSubtitles = new List<CutsceneSubtitle>();
@@ -115,26 +110,9 @@ namespace GameKit.Core
             return true;
         }
 
-        // System.Numerics の Matrix4x4.CreateLookAt は右手系のビュー行列なので、+Z を前、+Y を上とする向きを自分で組む。
         public static Quaternion LookRotation(Vector3 forward)
         {
-            if (!(forward.LengthSquared() > _minLookDistanceSquared) || float.IsInfinity(forward.LengthSquared()))
-            {
-                throw new ArgumentOutOfRangeException(nameof(forward), forward, nameof(forward) + " must be a finite non-zero direction");
-            }
-
-            var z = Vector3.Normalize(forward);
-            var x = Vector3.Cross(Vector3.UnitY, z);
-
-            // 真上か真下を見ると上の軸と前が重なって横が決まらないので、世界の +X を横にする。
-            x = x.LengthSquared() > _minLookDistanceSquared ? Vector3.Normalize(x) : Vector3.UnitX;
-            var y = Vector3.Cross(z, x);
-            var basis = new Matrix4x4(
-                x.X, x.Y, x.Z, 0f,
-                y.X, y.Y, y.Z, 0f,
-                z.X, z.Y, z.Z, 0f,
-                0f, 0f, 0f, 1f);
-            return Quaternion.Normalize(Quaternion.CreateFromRotationMatrix(basis));
+            return CameraShotPose.LookRotation(forward);
         }
 
         private void Evaluate()
@@ -184,75 +162,7 @@ namespace GameKit.Core
 
         private bool TryPose(CameraShot shot, float local, out CameraPose pose)
         {
-            pose = default;
-            if (!TryAnchor(shot.FromAnchorId, out var from))
-            {
-                return false;
-            }
-
-            var target = Vector3.Zero;
-            if (shot.LooksAtAnchor)
-            {
-                if (!TryAnchor(shot.LookAtAnchorId, out var lookAt))
-                {
-                    return false;
-                }
-
-                target = lookAt.Position;
-            }
-
-            var progress = Math.Max(0f, Math.Min(1f, local / shot.Seconds));
-            var amount = shot.Motion.Amount * progress * MotionScale;
-            var position = from.Position;
-            switch (shot.Motion.Kind)
-            {
-                case CameraShotMotionKind.Dolly:
-                    position += Vector3.Transform(Vector3.UnitZ, Facing(shot, from, position, target)) * amount;
-                    break;
-                case CameraShotMotionKind.Orbit:
-                    position = target + Vector3.Transform(position - target, Yaw(amount));
-                    break;
-            }
-
-            var rotation = Facing(shot, from, position, target);
-            if (shot.Motion.Kind == CameraShotMotionKind.Pan)
-            {
-                // 目印の傾きに沿わず世界の上の軸で回し、見回すときに水平線が傾かないようにする。
-                rotation = Quaternion.Concatenate(rotation, Yaw(amount));
-            }
-
-            pose = new CameraPose(position, Quaternion.Normalize(rotation), shot.Fov);
-            return true;
-        }
-
-        private bool TryAnchor(string id, out CutsceneAnchorPose pose)
-        {
-            if (_anchors(id, out pose))
-            {
-                return true;
-            }
-
-            _missingAnchorIds.Add(id);
-            return false;
-        }
-
-        private static Quaternion Facing(CameraShot shot, CutsceneAnchorPose from, Vector3 position, Vector3 target)
-        {
-            if (shot.LooksAtAnchor)
-            {
-                var direction = target - position;
-                if (direction.LengthSquared() > _minLookDistanceSquared)
-                {
-                    return LookRotation(direction);
-                }
-            }
-
-            return Quaternion.Normalize(from.Rotation);
-        }
-
-        private static Quaternion Yaw(float degrees)
-        {
-            return Quaternion.CreateFromAxisAngle(Vector3.UnitY, degrees * _degreesToRadians);
+            return CameraShotPose.TryEvaluate(shot, local, MotionScale, _anchors, out pose, _missingAnchorIds);
         }
     }
 }

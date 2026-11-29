@@ -20,6 +20,7 @@ namespace GameKit.Core.Tests
                 typeof(CameraBlend),
                 typeof(CameraBlendKind),
                 typeof(CameraPose),
+                typeof(CameraShotPose),
             },
             new[]
             {
@@ -33,6 +34,7 @@ namespace GameKit.Core.Tests
                 typeof(CameraShotMotion),
                 typeof(CameraBlend),
                 typeof(CameraPose),
+                typeof(CameraShotPose),
             });
 
         [Test]
