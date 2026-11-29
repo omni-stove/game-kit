@@ -20,6 +20,12 @@ namespace GameKit.Core.Tests
             Daily("e"),
         };
 
+        private static readonly string[] _poolIds = { "a", "b", "c", "d", "e" };
+        private static readonly string[] _dailyWeeklySeasonIds = { "d", "w", "s" };
+        private static readonly string[] _seasonIds = { "autumn", "winter" };
+        private static readonly string[] _autumnIds = { "every", "autumn-only" };
+        private static readonly string[] _winterIds = { "every", "winter-only" };
+
         private static readonly ChallengeSeason _autumn = new ChallengeSeason(
             "autumn", "season.autumn", Utc(2026, 9, 1), Utc(2026, 12, 1));
 
@@ -142,7 +148,7 @@ namespace GameKit.Core.Tests
             var all = new ChallengeSchedule(new ChallengeSpec(_dailyPool, dailyCount: 9, weeklyCount: 0));
             var none = new ChallengeSchedule(new ChallengeSpec(_dailyPool, dailyCount: 0, weeklyCount: 0));
 
-            Assert.That(Ids(all.Active(_sunday)), Is.EquivalentTo(new[] { "a", "b", "c", "d", "e" }));
+            Assert.That(Ids(all.Active(_sunday)), Is.EquivalentTo(_poolIds));
             Assert.That(none.Active(_sunday), Is.Empty);
         }
 
@@ -159,7 +165,7 @@ namespace GameKit.Core.Tests
 
             var active = schedule.Active(_sunday);
 
-            Assert.That(Ids(active), Is.EqualTo(new[] { "d", "w", "s" }));
+            Assert.That(Ids(active), Is.EqualTo(_dailyWeeklySeasonIds));
             Assert.That(active[0].Period.Key, Is.EqualTo("daily:2026-11-29"));
             Assert.That(active[1].Period.Key, Is.EqualTo("weekly:2026-11-23"));
             Assert.That(active[2].Period.Key, Is.EqualTo("season:autumn"));
@@ -173,7 +179,7 @@ namespace GameKit.Core.Tests
             var schedule = new ChallengeSchedule(new ChallengeSpec(Array.Empty<ChallengeDefinition>(), seasons: new[] { _winter, _autumn }));
             var lastSecond = new DateTime(2026, 11, 30, 23, 59, 59, DateTimeKind.Utc);
 
-            Assert.That(schedule.Spec.Seasons.Select(s => s.Id), Is.EqualTo(new[] { "autumn", "winter" }), "seasons sort by start");
+            Assert.That(schedule.Spec.Seasons.Select(s => s.Id), Is.EqualTo(_seasonIds), "seasons sort by start");
             Assert.That(schedule.SeasonAt(Utc(2026, 8, 31)), Is.Null);
             Assert.That(schedule.NextSeason(Utc(2026, 8, 31)), Is.SameAs(_autumn));
             Assert.That(schedule.SeasonAt(Utc(2026, 9, 1)), Is.SameAs(_autumn));
@@ -198,8 +204,8 @@ namespace GameKit.Core.Tests
             };
             var schedule = new ChallengeSchedule(new ChallengeSpec(challenges, 0, 0, 0, DayOfWeek.Monday, new[] { _autumn, _winter }));
 
-            Assert.That(Ids(schedule.Active(_sunday)), Is.EqualTo(new[] { "every", "autumn-only" }));
-            Assert.That(Ids(schedule.Active(Utc(2026, 12, 1))), Is.EqualTo(new[] { "every", "winter-only" }));
+            Assert.That(Ids(schedule.Active(_sunday)), Is.EqualTo(_autumnIds));
+            Assert.That(Ids(schedule.Active(Utc(2026, 12, 1))), Is.EqualTo(_winterIds));
             Assert.That(schedule.Active(Utc(2027, 3, 1)), Is.Empty, "no season, no season challenges");
         }
 

@@ -31,6 +31,8 @@ namespace GameKit.Core.Tests
             DayOfWeek.Monday,
             new[] { _autumn, _winter });
 
+        private static readonly int[] _zeroes = { 0, 0, 0 };
+
         // 2026-11-29 は日曜日で、autumn の最後の週。
         private static readonly DateTime _sunday = new DateTime(2026, 11, 29, 12, 0, 0, DateTimeKind.Utc);
 
@@ -161,7 +163,7 @@ namespace GameKit.Core.Tests
 
             var progress = _tracker.Progress(state, PlayerProfile.Empty, _sunday);
 
-            Assert.That(progress.Select(p => p.Current), Is.EqualTo(new[] { 0, 0, 0 }));
+            Assert.That(progress.Select(p => p.Current), Is.EqualTo(_zeroes));
         }
 
         [Test]
