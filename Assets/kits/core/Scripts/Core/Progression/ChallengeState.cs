@@ -97,8 +97,6 @@ namespace GameKit.Core
             }
         }
 
-        public int Version => CurrentVersion;
-
         public IReadOnlyList<ChallengeEntry> Entries => Array.AsReadOnly(_entries);
 
         public ChallengeEntry Find(string id, string period)
@@ -111,7 +109,7 @@ namespace GameKit.Core
             var builder = new StringBuilder();
             builder.Append('{');
             SaveJson.AppendString(builder, _versionKey);
-            builder.Append(':').Append(Version.ToString(CultureInfo.InvariantCulture)).Append(',');
+            builder.Append(':').Append(CurrentVersion.ToString(CultureInfo.InvariantCulture)).Append(',');
             SaveJson.AppendString(builder, _challengesKey);
             builder.Append(":[");
             for (var i = 0; i < _entries.Length; i++)

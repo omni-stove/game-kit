@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Globalization;
 
 namespace GameKit.Core
@@ -102,7 +103,7 @@ namespace GameKit.Core
         }
 
         // 重なりを断るのは、ある時刻のシーズンが 1 つに決まらないと、端末ごとに違うシーズンの課題を出しうるため。
-        private static IReadOnlyList<ChallengeSeason> SortedSeasons(IReadOnlyList<ChallengeSeason> seasons, string name)
+        private static ReadOnlyCollection<ChallengeSeason> SortedSeasons(IReadOnlyList<ChallengeSeason> seasons, string name)
         {
             var sorted = new List<ChallengeSeason>(SpecLists.UniqueById(seasons, s => s.Id, name));
             sorted.Sort((a, b) => a.StartUtc.CompareTo(b.StartUtc));
