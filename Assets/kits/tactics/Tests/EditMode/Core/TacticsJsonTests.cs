@@ -12,6 +12,7 @@ namespace Tactics.Core.Tests
         private static readonly string[] _plainRows = { "..." };
         private static readonly string[] _lavaRows = { ".l." };
         private static readonly string[] _waterRows = { "~.." };
+        private static readonly string[] _twoRows = { "..f", "#.." };
 
         [Test]
         public void AnEmptyRulesFileGivesTheDefaults()
@@ -218,7 +219,7 @@ namespace Tactics.Core.Tests
 
             Assert.That(map.Width, Is.EqualTo(3));
             Assert.That(map.Height, Is.EqualTo(2));
-            Assert.That(map.Rows, Is.EqualTo(new[] { "..f", "#.." }));
+            Assert.That(map.Rows, Is.EqualTo(_twoRows));
             Assert.That(map.Legend, Has.Count.EqualTo(4), "a legend entry no row uses is kept");
             Assert.That(map.TerrainIdAt(new TacticsCell(2, 0)), Is.EqualTo("forest"));
             Assert.That(map.TerrainIdAt(new TacticsCell(0, 1)), Is.EqualTo("wall"));
@@ -300,7 +301,7 @@ namespace Tactics.Core.Tests
 
             var unknownAi = new TacticsUnitCatalog(new[] { new TacticsUnitSpec(TacticsUnitCatalog.SwordsmanId, aiId: "ghost"), new TacticsUnitSpec(TacticsUnitCatalog.ArcherId) });
             Assert.That(
-                Assert.Throws<System.ArgumentException>(() => Content(units: unknownAi, map: Map(new[] { "..." }, twoUnits))).Message,
+                Assert.Throws<System.ArgumentException>(() => Content(units: unknownAi, map: Map(_plainRows, twoUnits))).Message,
                 Does.Contain("ghost"));
 
             Assert.That(
