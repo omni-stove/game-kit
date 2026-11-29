@@ -6,7 +6,8 @@ namespace Shooter.Core
     // core の中立の既定値 (PartySpec.Default) に落とさないのは、それだと既存のクライアントとパーティのバケツ名が変わり、互いに見つからなくなるため。
     public static class ShooterParty
     {
-        public const string BucketPrefix = PartyLobby.BucketPrefix;
+        // サーバーのロビー (ShooterServerLobby.BucketPrefix) と混ざらないよう、別の接頭辞にする。
+        public const string BucketPrefix = "shooter-party:";
 
         public static PartySpec Default { get; } = new PartySpec(PartySpec.DefaultMaxMembers, PartySpec.DefaultPollIntervalSeconds, BucketPrefix);
 

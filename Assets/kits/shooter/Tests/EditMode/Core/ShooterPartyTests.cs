@@ -12,7 +12,12 @@ namespace Shooter.Core.Tests
             Assert.That(ShooterParty.Default.MaxMembers, Is.EqualTo(4));
             Assert.That(ShooterParty.Default.PollIntervalSeconds, Is.EqualTo(1f));
             Assert.That(ShooterParty.Default.BucketPrefix, Is.EqualTo("shooter-party:"));
-            Assert.That(ShooterParty.Default.BucketPrefix, Is.EqualTo(PartyLobby.BucketPrefix));
+            Assert.That(ShooterParty.Default.BucketPrefix, Is.EqualTo(ShooterParty.BucketPrefix));
+            Assert.That(PartyLobby.BucketId(ShooterParty.Default, "0.3.0"), Is.EqualTo("shooter-party:0.3.0"));
+            Assert.That(
+                PartyLobby.BucketId(ShooterParty.Default, "0.3.0"),
+                Is.Not.EqualTo(ServerLobby.BucketId(ShooterServerLobby.Default, "0.3.0")),
+                "parties and servers do not share a bucket");
         }
 
         [Test]

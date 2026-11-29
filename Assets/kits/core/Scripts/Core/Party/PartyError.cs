@@ -1,4 +1,4 @@
-namespace Shooter.NetV2
+namespace GameKit.Core
 {
     public enum PartyError
     {

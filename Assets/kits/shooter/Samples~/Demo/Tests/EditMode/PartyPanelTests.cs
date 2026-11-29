@@ -129,6 +129,29 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void InAMatchAndWhileLeavingThePanelReadsAsBefore()
+        {
+            GameSignals.PartyControl.Publish(_control);
+            Open();
+
+            GameSignals.Party.Publish(new PartyStatus(PartyStage.InMatch, new[] { new PartyMember("Me", true), new PartyMember("Friend", false) }, "P1", true));
+            Assert.That(_panel.StageText, Is.EqualTo("パーティ: 2 人"), "a party in a match reads like a waiting party");
+            Assert.That(_panel.MemberNames, Is.EqualTo(new[] { "Me", "Friend" }));
+            Assert.That(_panel.IsLeaderNoteShown, Is.True);
+            Assert.That(_panel.LeaveButton.enabledSelf, Is.True);
+
+            GameSignals.Party.Publish(new PartyStatus(PartyStage.Leaving, null, null, false));
+            Assert.That(_panel.StageText, Is.EqualTo("パーティに入っている途中…"), "leaving reads like the other waits");
+            Assert.That(_panel.MemberNames, Is.Empty);
+            Assert.That(_panel.CreateButton.enabledSelf, Is.False);
+            Assert.That(_panel.LeaveButton.enabledSelf, Is.True);
+
+            GameSignals.Party.Publish(new PartyStatus(PartyStage.None, null, null, false, PartyError.JoinFailed));
+            Assert.That(_panel.StageText, Is.EqualTo("パーティに入っていない"));
+            Assert.That(_panel.CreateButton.enabledSelf, Is.True);
+        }
+
+        [Test]
         public void CreateCallsThePartyControl()
         {
             GameSignals.PartyControl.Publish(_control);

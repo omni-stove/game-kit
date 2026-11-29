@@ -10,10 +10,26 @@ namespace GameKit.Core
         private readonly string _inviteCode;
 
         public PartyStatus(PartyStage stage, IReadOnlyList<PartyMember> members, string inviteCode, bool isLocalLeader)
+            : this(stage, members, inviteCode, isLocalLeader, PartyError.None)
+        {
+        }
+
+        public PartyStatus(PartyStage stage, IReadOnlyList<PartyMember> members, string inviteCode, bool isLocalLeader, PartyError error)
         {
             if (!Enum.IsDefined(typeof(PartyStage), stage))
             {
                 throw new ArgumentOutOfRangeException(nameof(stage), stage, "stage must be a defined PartyStage");
+            }
+
+            if (!Enum.IsDefined(typeof(PartyError), error))
+            {
+                throw new ArgumentOutOfRangeException(nameof(error), error, "error must be a defined PartyError");
+            }
+
+            // 失敗するとパーティを畳むので、理由はパーティの外の状態にだけ載る。
+            if (error != PartyError.None && stage != PartyStage.None)
+            {
+                throw new ArgumentException("only a status outside a party carries an error, not " + stage, nameof(error));
             }
 
             var copy = new PartyMember[members?.Count ?? 0];
@@ -58,9 +74,14 @@ namespace GameKit.Core
             _members = copy;
             _inviteCode = inviteCode;
             IsLocalLeader = isLocalLeader;
+            Error = error;
         }
 
         public PartyStage Stage { get; }
+
+        public bool IsInParty => Stage == PartyStage.InParty || Stage == PartyStage.Searching || Stage == PartyStage.InMatch;
+
+        public PartyError Error { get; }
 
         public IReadOnlyList<PartyMember> Members => _members ?? Array.Empty<PartyMember>();
 
@@ -73,6 +94,7 @@ namespace GameKit.Core
         public bool Equals(PartyStatus other)
         {
             if (Stage != other.Stage
+                || Error != other.Error
                 || IsLocalLeader != other.IsLocalLeader
                 || !string.Equals(InviteCode, other.InviteCode, StringComparison.Ordinal))
             {
@@ -114,7 +136,7 @@ namespace GameKit.Core
 
         public override int GetHashCode()
         {
-            var hash = HashCode.Combine((int)Stage, IsLocalLeader, StringComparer.Ordinal.GetHashCode(InviteCode));
+            var hash = HashCode.Combine((int)Stage, (int)Error, IsLocalLeader, StringComparer.Ordinal.GetHashCode(InviteCode));
             foreach (var member in Members)
             {
                 hash = HashCode.Combine(hash, member);

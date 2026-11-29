@@ -9,6 +9,7 @@ namespace GameKit.Core.Tests
             typeof(PartyLobby),
             typeof(PartyMember),
             typeof(PartyStage),
+            typeof(PartyError),
             typeof(PartyState),
             typeof(PartyStatus),
             typeof(PartySpec),
