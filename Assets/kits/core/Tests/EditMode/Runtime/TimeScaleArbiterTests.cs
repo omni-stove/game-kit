@@ -1,13 +1,11 @@
 using System;
 using GameKit.Core;
 using NUnit.Framework;
-using Shooter.Core;
-using Shooter.Runtime;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
-namespace Shooter.Tests.EditMode
+namespace GameKit.Runtime.Tests
 {
     // Edit Mode では常駐の Update が走らないので、TimeScaleArbiter.Tick を直接呼ぶ。
     public sealed class TimeScaleArbiterTests
@@ -17,6 +15,8 @@ namespace Shooter.Tests.EditMode
         private float _timeScaleBefore;
         private float _fixedDeltaTimeBefore;
         private Func<bool> _networkSessionBefore;
+        private IPauseState _pauseBefore;
+        private bool _dedicatedServerBefore;
         private GameObject _owner;
 
         [SetUp]
@@ -25,10 +25,14 @@ namespace Shooter.Tests.EditMode
             _timeScaleBefore = Time.timeScale;
             _fixedDeltaTimeBefore = Time.fixedDeltaTime;
             _networkSessionBefore = TimeScaleArbiter.NetworkSessionSource;
+            _pauseBefore = TimeScaleArbiter.Pause;
+            _dedicatedServerBefore = TimeScaleArbiter.IsDedicatedServer;
             Time.timeScale = 1f;
             Time.fixedDeltaTime = 0.02f;
             TimeScaleArbiter.ResetState();
             TimeScaleArbiter.NetworkSessionSource = null;
+            TimeScaleArbiter.Pause = null;
+            TimeScaleArbiter.IsDedicatedServer = false;
             _owner = new GameObject("TimeScaleOwner");
         }
 
@@ -37,6 +41,8 @@ namespace Shooter.Tests.EditMode
         {
             TimeScaleArbiter.ResetState();
             TimeScaleArbiter.NetworkSessionSource = _networkSessionBefore;
+            TimeScaleArbiter.Pause = _pauseBefore;
+            TimeScaleArbiter.IsDedicatedServer = _dedicatedServerBefore;
             Time.timeScale = _timeScaleBefore;
             Time.fixedDeltaTime = _fixedDeltaTimeBefore;
             if (_owner != null)
@@ -66,6 +72,39 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(TimeScaleArbiter.Request(Reason, 0.5f, 2f), Is.EqualTo(TimeScaleRefusal.NetworkSession));
             Assert.That(TimeScaleArbiter.Requests, Is.Empty);
+        }
+
+        [Test]
+        public void ADedicatedServerCountsAsANetworkSessionWithoutASource()
+        {
+            TimeScaleArbiter.ApplyRules(SlowMotion.On, _owner);
+            Assert.That(TimeScaleArbiter.IsNetworkSession, Is.False);
+
+            TimeScaleArbiter.IsDedicatedServer = true;
+            LogAssert.Expect(LogType.Warning, "[TimeScale] refused reason=test scale=0.5 seconds=2 because=networkSession");
+
+            Assert.That(TimeScaleArbiter.IsNetworkSession, Is.True);
+            Assert.That(TimeScaleArbiter.Request(Reason, 0.5f, 2f), Is.EqualTo(TimeScaleRefusal.NetworkSession));
+            Assert.That(TimeScaleArbiter.Requests, Is.Empty);
+        }
+
+        [Test]
+        public void ADedicatedServerWinsOverASourceThatSaysOffline()
+        {
+            TimeScaleArbiter.NetworkSessionSource = () => false;
+            TimeScaleArbiter.IsDedicatedServer = true;
+
+            Assert.That(TimeScaleArbiter.IsNetworkSession, Is.True);
+        }
+
+        [Test]
+        public void ASourceThatThrowsCountsAsANetworkSession()
+        {
+            TimeScaleArbiter.NetworkSessionSource = () => throw new InvalidOperationException("boom");
+            LogAssert.Expect(LogType.Error, "[TimeScale] NetworkSessionSource threw; treating this as a network session: boom");
+            LogAssert.Expect(LogType.Exception, "InvalidOperationException: boom");
+
+            Assert.That(TimeScaleArbiter.IsNetworkSession, Is.True);
         }
 
         [Test]
@@ -104,7 +143,7 @@ namespace Shooter.Tests.EditMode
             TimeScaleArbiter.Request(Reason, 0.5f, 2f);
             TimeScaleArbiter.Tick(0f, false);
 
-            // PauseMenu (Freeze) と同じく、開くと 0 にし、閉じると開く前の値へ戻す。
+            // 時間を止める一時停止 (PauseTimeMode.Freeze) と同じく、開くと 0 にし、閉じると開く前の値へ戻す。
             Time.timeScale = 0f;
             LogAssert.Expect(LogType.Log, "[TimeScale] paused; holding 1 request(s)");
             TimeScaleArbiter.Tick(30f, true);
@@ -136,6 +175,58 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(Time.timeScale, Is.EqualTo(1f));
             Assert.That(Time.fixedDeltaTime, Is.EqualTo(0.02f).Within(1e-6f));
+        }
+
+        [Test]
+        public void IsPausedReadsThePauseTheGameHandsOver()
+        {
+            Assert.That(TimeScaleArbiter.IsPaused, Is.False, "no pause handed over means not paused");
+
+            var pause = new FakePause();
+            TimeScaleArbiter.Pause = pause;
+            Assert.That(TimeScaleArbiter.IsPaused, Is.False);
+
+            pause.IsOpen = true;
+            Assert.That(TimeScaleArbiter.IsPaused, Is.True);
+        }
+
+        [Test]
+        public void ADestroyedPauseObjectCountsAsNotPaused()
+        {
+            var pause = _owner.AddComponent<PauseBehaviour>();
+            pause.Open = true;
+            TimeScaleArbiter.Pause = pause;
+            Assert.That(TimeScaleArbiter.IsPaused, Is.True);
+
+            Object.DestroyImmediate(pause);
+
+            Assert.That(TimeScaleArbiter.IsPaused, Is.False);
+        }
+
+        [Test]
+        public void APauseThatThrowsCountsAsNotPausedSoRequestsStillRunOut()
+        {
+            TimeScaleArbiter.Pause = new ThrowingPause();
+            LogAssert.Expect(LogType.Error, "[TimeScale] Pause.IsOpen threw; treating the game as not paused: boom");
+            LogAssert.Expect(LogType.Exception, "InvalidOperationException: boom");
+
+            Assert.That(TimeScaleArbiter.IsPaused, Is.False);
+        }
+
+        [Test]
+        public void ResetOnPlayForgetsWhatTheGameHandedOver()
+        {
+            TimeScaleArbiter.Pause = new FakePause();
+            TimeScaleArbiter.IsDedicatedServer = true;
+            TimeScaleArbiter.NetworkSessionSource = () => true;
+
+            typeof(TimeScaleArbiter)
+                .GetMethod("ResetOnPlay", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
+                .Invoke(null, null);
+
+            Assert.That(TimeScaleArbiter.Pause, Is.Null);
+            Assert.That(TimeScaleArbiter.IsDedicatedServer, Is.False);
+            Assert.That(TimeScaleArbiter.NetworkSessionSource, Is.Null);
         }
 
         [Test]
@@ -191,13 +282,20 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
-        public void PlayerActionsHandTheRuleToTheArbiter()
+        public void KeepsTheLogTagAndObjectNameOfTheShooterKit()
         {
-            PlayerActions.Attach(_owner, GameRules.Default.WithActions(ActionRules.Default.WithSlowMotion(SlowMotion.On)));
-            Assert.That(TimeScaleArbiter.Rule, Is.EqualTo(SlowMotion.On));
+            Assert.That(TimeScaleArbiter.LogTag, Is.EqualTo("[TimeScale]"));
+            Assert.That(TimeScaleArbiter.ObjectName, Is.EqualTo("TimeScaleArbiter"));
+        }
 
-            PlayerActions.Attach(_owner, GameRules.Default);
-            Assert.That(TimeScaleArbiter.Rule, Is.EqualTo(SlowMotion.Off));
+        private sealed class FakePause : IPauseState
+        {
+            public bool IsOpen { get; set; }
+        }
+
+        private sealed class ThrowingPause : IPauseState
+        {
+            public bool IsOpen => throw new InvalidOperationException("boom");
         }
     }
 }

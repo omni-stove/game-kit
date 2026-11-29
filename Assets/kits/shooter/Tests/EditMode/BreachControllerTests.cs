@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using GameKit.Core;
+using GameKit.Runtime;
 using NUnit.Framework;
 using Shooter.Core;
 using Shooter.Runtime;
@@ -15,6 +16,7 @@ namespace Shooter.Tests.EditMode
     public sealed class BreachControllerTests
     {
         private const string ChargeItemId = "7c0f3c55-1b8e-4f0a-9d2a-6a1f0b6c2e11";
+        private const string TestCleanupReason = "testCleanup";
 
         // 爆発に仕掛けた本人が巻き込まれると死んで取りやめと区別できないので、爆発の半径は 0 にする。
         private const string TuningJson =
@@ -34,8 +36,10 @@ namespace Shooter.Tests.EditMode
         {
             GameSignals.ResetAll();
             KeySharing.Reset();
-            TimeScaleArbiter.ResetState();
+            // ResetState は kit のテストにしか見せないので、要求は取り消しで空にする。前のテストのプレイヤーは消えていて、ルールは Off に戻っている。
+            TimeScaleArbiter.CancelAll(TestCleanupReason);
             TimeScaleArbiter.NetworkSessionSource = null;
+            TimeScaleArbiter.IsDedicatedServer = false;
 
             _door = Spawn("Door").AddComponent<BreachDoor>();
             _door.Id = "door-1";
@@ -80,7 +84,7 @@ namespace Shooter.Tests.EditMode
 
             _spawned.Clear();
             _assets.Clear();
-            TimeScaleArbiter.ResetState();
+            TimeScaleArbiter.CancelAll(TestCleanupReason);
             GameSignals.ResetAll();
             KeySharing.Reset();
         }
