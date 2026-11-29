@@ -9,6 +9,8 @@ namespace GameKit.Runtime.Tests
         {
             typeof(SpeechFeed),
             typeof(SubtitleSpeech),
+            typeof(SubtitleFeed),
+            typeof(SoundCueSource),
         };
 
         [Test]
