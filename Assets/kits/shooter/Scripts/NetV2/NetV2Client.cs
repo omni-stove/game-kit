@@ -870,6 +870,23 @@ namespace Shooter.NetV2
                 _menu = null;
             }
 
+            if (menu.ReturnToMenu(reason))
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            // 別の切り替えが動いていると断られる。消えると、開き切ったマップに接続もクライアントも無いまま残るので、終わるまで残って戻り直す
+            StartCoroutine(RetryReturnToMenu(menu, reason));
+        }
+
+        private System.Collections.IEnumerator RetryReturnToMenu(IMenuNavigator menu, MenuReturnReason reason)
+        {
+            while (ShooterScenes.IsSwitching)
+            {
+                yield return null;
+            }
+
             menu.ReturnToMenu(reason);
             Destroy(gameObject);
         }
