@@ -5,10 +5,11 @@ using System.Text;
 
 namespace GameKit.World
 {
-    public static class ShooterMapFile
+    public static class WorldMapFile
     {
         public const ushort Version = 1;
 
+        // 型名からはジャンルを外したが、拡張子・マジック・バイトの並びを変えると書き出し済みのマップが読めなくなるので、.fpsmap のまま残す
         public const string Extension = ".fpsmap";
 
         private static readonly byte[] _magic = { (byte)'F', (byte)'P', (byte)'S', (byte)'M' };

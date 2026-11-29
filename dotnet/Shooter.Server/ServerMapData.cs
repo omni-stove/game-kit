@@ -229,7 +229,7 @@ namespace Shooter.Server
             {
                 using (var stream = File.OpenRead(collisionPath))
                 {
-                    world = ShooterMapFile.Read(stream);
+                    world = WorldMapFile.Read(stream);
                 }
             }
             catch (Exception e) when (e is IOException || e is InvalidDataException || e is UnauthorizedAccessException)

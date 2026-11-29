@@ -1,6 +1,6 @@
 namespace GameKit.World
 {
-    // 値は .fpsmap にそのまま書くので、変えると読めなくなる
+    // 値はマップファイル (WorldMapFile) にそのまま書くので、変えると書き出し済みのマップが読めなくなる
     public enum WorldShapeKind : byte
     {
         Mesh = 1,

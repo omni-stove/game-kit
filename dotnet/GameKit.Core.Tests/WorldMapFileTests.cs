@@ -6,7 +6,7 @@ using NUnit.Framework;
 
 namespace GameKit.Core.Tests
 {
-    public sealed class ShooterMapFileTests
+    public sealed class WorldMapFileTests
     {
         private static readonly Vector3[] _oneVertex = { Vector3.Zero };
         private static readonly int[] _twoIndices = { 0, 0 };
@@ -16,7 +16,7 @@ namespace GameKit.Core.Tests
         public void RoundTripKeepsEveryShapeLayerAndGroup()
         {
             var original = BvhWorldCollisionTests.BuildWorld();
-            var read = ShooterMapFile.Read(new MemoryStream(Write(original)));
+            var read = WorldMapFile.Read(new MemoryStream(Write(original)));
 
             Assert.That(read.Colliders, Has.Count.EqualTo(original.Colliders.Count));
             for (var i = 0; i < original.Colliders.Count; i++)
@@ -50,7 +50,31 @@ namespace GameKit.Core.Tests
         public void StartsWithTheMagicAndTheVersion()
         {
             var bytes = Write(new WorldMap(Array.Empty<WorldCollider>()));
-            Assert.That(bytes, Is.EqualTo(new byte[] { (byte)'F', (byte)'P', (byte)'S', (byte)'M', (byte)ShooterMapFile.Version, 0, 0, 0, 0, 0 }));
+            Assert.That(bytes, Is.EqualTo(new byte[] { (byte)'F', (byte)'P', (byte)'S', (byte)'M', (byte)WorldMapFile.Version, 0, 0, 0, 0, 0 }));
+        }
+
+        [Test]
+        public void KeepsTheExtensionOfMapsAlreadyWritten()
+        {
+            Assert.That(WorldMapFile.Extension, Is.EqualTo(".fpsmap"));
+        }
+
+        [Test]
+        public void WritesTheSameLayoutAsMapsAlreadyWritten()
+        {
+            var map = new WorldMap(new[] { WorldCollider.Sphere(7, 2, 3, new Vector3(1f, 0f, 0f), 0.5f) });
+            Assert.That(Write(map), Is.EqualTo(new byte[]
+            {
+                (byte)'F', (byte)'P', (byte)'S', (byte)'M',
+                1, 0,
+                1, 0, 0, 0,
+                4,
+                7, 0, 0, 0,
+                2,
+                3, 0, 0, 0,
+                0, 0, 0x80, 0x3F, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0x3F,
+            }));
         }
 
         [Test]
@@ -58,16 +82,16 @@ namespace GameKit.Core.Tests
         {
             var bytes = Write(new WorldMap(Array.Empty<WorldCollider>()));
             bytes[0] = (byte)'X';
-            Assert.Throws<InvalidDataException>(() => ShooterMapFile.Read(new MemoryStream(bytes)));
-            Assert.Throws<InvalidDataException>(() => ShooterMapFile.Read(new MemoryStream(new byte[2])));
+            Assert.Throws<InvalidDataException>(() => WorldMapFile.Read(new MemoryStream(bytes)));
+            Assert.Throws<InvalidDataException>(() => WorldMapFile.Read(new MemoryStream(new byte[2])));
         }
 
         [Test]
         public void RejectsAnotherVersion()
         {
             var bytes = Write(new WorldMap(Array.Empty<WorldCollider>()));
-            bytes[4] = ShooterMapFile.Version + 1;
-            Assert.Throws<InvalidDataException>(() => ShooterMapFile.Read(new MemoryStream(bytes)));
+            bytes[4] = WorldMapFile.Version + 1;
+            Assert.Throws<InvalidDataException>(() => WorldMapFile.Read(new MemoryStream(bytes)));
         }
 
         [Test]
@@ -77,7 +101,7 @@ namespace GameKit.Core.Tests
             for (var length = 0; length < bytes.Length; length += 7)
             {
                 var truncated = bytes.AsSpan(0, length).ToArray();
-                Assert.Throws<InvalidDataException>(() => ShooterMapFile.Read(new MemoryStream(truncated)), "length " + length);
+                Assert.Throws<InvalidDataException>(() => WorldMapFile.Read(new MemoryStream(truncated)), "length " + length);
             }
         }
 
@@ -86,7 +110,7 @@ namespace GameKit.Core.Tests
         {
             var bytes = Write(new WorldMap(Array.Empty<WorldCollider>()));
             BitConverter.GetBytes(int.MaxValue).CopyTo(bytes, 6);
-            Assert.Throws<InvalidDataException>(() => ShooterMapFile.Read(new MemoryStream(bytes)));
+            Assert.Throws<InvalidDataException>(() => WorldMapFile.Read(new MemoryStream(bytes)));
         }
 
         [Test]
@@ -95,11 +119,11 @@ namespace GameKit.Core.Tests
             var map = new WorldMap(new[] { WorldCollider.Sphere(1, 0, 0, Vector3.Zero, 1f) });
             var bytes = Write(map);
             BitConverter.GetBytes(-1f).CopyTo(bytes, bytes.Length - 4);
-            Assert.Throws<InvalidDataException>(() => ShooterMapFile.Read(new MemoryStream(bytes)));
+            Assert.Throws<InvalidDataException>(() => WorldMapFile.Read(new MemoryStream(bytes)));
 
             bytes = Write(map);
             bytes[10] = 99;
-            Assert.Throws<InvalidDataException>(() => ShooterMapFile.Read(new MemoryStream(bytes)));
+            Assert.Throws<InvalidDataException>(() => WorldMapFile.Read(new MemoryStream(bytes)));
         }
 
         [Test]
@@ -128,7 +152,7 @@ namespace GameKit.Core.Tests
         {
             using (var stream = new MemoryStream())
             {
-                ShooterMapFile.Write(stream, map);
+                WorldMapFile.Write(stream, map);
                 return stream.ToArray();
             }
         }
