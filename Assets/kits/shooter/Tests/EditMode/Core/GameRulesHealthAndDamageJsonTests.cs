@@ -47,7 +47,7 @@ namespace Shooter.Core.Tests
         public void ReadsTheWrittenValues()
         {
             var rules = GameRulesJson.Parse(
-                "{\"actions\": {\"reviveRange\": 2.5}, \"playerMaxHealth\": 150, \"zoneDamage\": {\"head\": 1.4, \"body\": 1.1, \"limb\": 0.9}}",
+                "{\"actions\": {\"reviveRange\": 2.5}, \"playerMaxHealth\": 150, \"zoneDamage\": {\"head\": 1.4, \"body\": 1.1, \"limb\": 0.9, \"weakPoint\": 3.5}}",
                 _source);
 
             Assert.That(rules.Actions.ReviveRange, Is.EqualTo(2.5f));
@@ -55,17 +55,28 @@ namespace Shooter.Core.Tests
             Assert.That(rules.ZoneDamage.Head, Is.EqualTo(1.4));
             Assert.That(rules.ZoneDamage.Body, Is.EqualTo(1.1));
             Assert.That(rules.ZoneDamage.Limb, Is.EqualTo(0.9));
-            Assert.That(rules.ZoneDamage.WeakPoint, Is.EqualTo(ZoneDamageMultipliers.Default.WeakPoint), "weak point is not a rule item");
+            Assert.That(rules.ZoneDamage.WeakPoint, Is.EqualTo(3.5));
+        }
+
+        [Test]
+        public void TheWeakPointMultiplierChangesTheWeakPointDamage()
+        {
+            var rules = GameRulesJson.Parse("{\"zoneDamage\": {\"weakPoint\": 4}}", _source);
+
+            Assert.That(DamageCalculator.Calculate(25, HitZone.WeakPoint, 0f, DamageFalloff.None, rules.ZoneDamage), Is.EqualTo(100));
+            Assert.That(DamageCalculator.Calculate(25, HitZone.WeakPoint, 0f, DamageFalloff.None, ZoneDamageMultipliers.Default), Is.EqualTo(50));
+            Assert.That(rules.ZoneDamage.Head, Is.EqualTo(ZoneDamageMultipliers.Default.Head), "the other zones keep the defaults");
         }
 
         [Test]
         public void ZeroMultipliersAreAllowed()
         {
-            var rules = GameRulesJson.Parse("{\"zoneDamage\": {\"head\": 0, \"body\": 0, \"limb\": 0}}", _source);
+            var rules = GameRulesJson.Parse("{\"zoneDamage\": {\"head\": 0, \"body\": 0, \"limb\": 0, \"weakPoint\": 0}}", _source);
 
             Assert.That(rules.ZoneDamage.Head, Is.EqualTo(0.0));
             Assert.That(rules.ZoneDamage.Body, Is.EqualTo(0.0));
             Assert.That(rules.ZoneDamage.Limb, Is.EqualTo(0.0));
+            Assert.That(rules.ZoneDamage.WeakPoint, Is.EqualTo(0.0));
         }
 
         [Test]
@@ -79,7 +90,7 @@ namespace Shooter.Core.Tests
             Assert.That(written, Does.Contain("\"head\": 2"));
             Assert.That(written, Does.Contain("\"body\": 1"));
             Assert.That(written, Does.Contain("\"limb\": 0.75"));
-            Assert.That(written, Does.Not.Contain("weakPoint"));
+            Assert.That(written, Does.Contain("\"weakPoint\": 2"));
         }
 
         [Test]
@@ -88,7 +99,7 @@ namespace Shooter.Core.Tests
             var rules = GameRules.Default
                 .WithActions(ActionRules.Default.WithReviveRange(2.5f))
                 .WithPlayerMaxHealth(175)
-                .WithZoneDamage(new ZoneDamageMultipliers(1.4, 1.1, 0.1, ZoneDamageMultipliers.Default.WeakPoint));
+                .WithZoneDamage(new ZoneDamageMultipliers(1.4, 1.1, 0.1, 2.5));
 
             var written = GameRulesJson.Write(rules);
             var read = GameRulesJson.Parse(written, _source);
@@ -126,7 +137,9 @@ namespace Shooter.Core.Tests
         [TestCase("{\"zoneDamage\": {\"body\": -1}}", "zoneDamage.body")]
         [TestCase("{\"zoneDamage\": {\"limb\": 1e400}}", "zoneDamage.limb")]
         [TestCase("{\"zoneDamage\": {\"head\": true}}", "zoneDamage.head")]
-        [TestCase("{\"zoneDamage\": {\"weakPoint\": 3}}", "zoneDamage.weakPoint")]
+        [TestCase("{\"zoneDamage\": {\"weakPoint\": -3}}", "zoneDamage.weakPoint")]
+        [TestCase("{\"zoneDamage\": {\"weakPoint\": \"3\"}}", "zoneDamage.weakPoint")]
+        [TestCase("{\"zoneDamage\": {\"eye\": 3}}", "zoneDamage.eye")]
         [TestCase("{\"zoneDamage\": 2}", "zoneDamage")]
         [TestCase("{\"zoneDamage\": null}", "zoneDamage")]
         [TestCase("{\"head\": 2}", "head")]

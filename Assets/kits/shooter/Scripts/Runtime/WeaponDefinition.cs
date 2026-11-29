@@ -104,6 +104,15 @@ namespace Shooter.Runtime
         [SerializeField, UnityEngine.Range(0f, 90f), Tooltip("覗き込み切って動きながら撃ったときに散らばりへ足す最大の角度 (度)")]
         private float _adsMoveSpreadDegrees;
 
+        [SerializeField, Min(0f), Tooltip("1 発撃つたびに増える散らばりの割合。1 で散らばりが最大になる")]
+        private float _spreadPerShot = WeaponSpec.DefaultSpreadPerShot;
+
+        [SerializeField, Min(0f), Tooltip("最後に撃ってから散らばりが戻り始めるまでの秒数")]
+        private float _spreadRecoveryDelaySeconds = WeaponSpec.DefaultSpreadRecoveryDelaySeconds;
+
+        [SerializeField, Min(0f), Tooltip("散らばりが戻り始めてから 1 秒に戻る割合")]
+        private float _spreadRecoveryPerSecond = WeaponSpec.DefaultSpreadRecoveryPerSecond;
+
         [Header("音")]
         [SerializeField, Min(0f), Tooltip("銃声が敵に聞こえる距離 (m)。消音した武器は小さくする。0 なら聞こえない")]
         private float _shotNoiseRadius = WeaponSpec.DefaultShotNoiseRadius;
@@ -433,6 +442,24 @@ namespace Shooter.Runtime
             }
         }
 
+        public float SpreadPerShot
+        {
+            get => _spreadPerShot;
+            set => _spreadPerShot = value;
+        }
+
+        public float SpreadRecoveryDelaySeconds
+        {
+            get => _spreadRecoveryDelaySeconds;
+            set => _spreadRecoveryDelaySeconds = value;
+        }
+
+        public float SpreadRecoveryPerSecond
+        {
+            get => _spreadRecoveryPerSecond;
+            set => _spreadRecoveryPerSecond = value;
+        }
+
         public BurstSettings Burst => _burst ??= new BurstSettings();
 
         public ChargeSettings Charge => _charge ??= new ChargeSettings();
@@ -601,7 +628,10 @@ namespace Shooter.Runtime
                     BreathHold.ToSpec(),
                     _swayDegrees,
                     Sight.ToSpec(),
-                    AdsMoveSpreadDegrees);
+                    AdsMoveSpreadDegrees,
+                    _spreadPerShot,
+                    _spreadRecoveryDelaySeconds,
+                    _spreadRecoveryPerSecond);
                 return new WeaponSpec(
                     Id, NameKey, _category, trigger, ammo, round, impact, aim, AmmoTypeSettings.ToSpecs(AmmoTypes), _shotNoiseRadius, _weight, _moveSpeedMultiplier, Description, DrawSeconds, _holsterSeconds, Shield.ToSpec(), Melee.ToSpec(), Akimbo.ToSpec());
             }

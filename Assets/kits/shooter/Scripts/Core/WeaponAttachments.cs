@@ -73,7 +73,10 @@ namespace Shooter.Core
                 aim.BreathHold,
                 aim.SwayDegrees,
                 sight ?? aim.Sight,
-                Angle(aim.AdsMoveSpreadDegrees * move));
+                Angle(aim.AdsMoveSpreadDegrees * move),
+                aim.SpreadPerShot,
+                aim.SpreadRecoveryDelaySeconds,
+                aim.SpreadRecoveryPerSecond);
 
             var ammo = spec.Ammo;
             var newAmmo = new AmmoSpec(

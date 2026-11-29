@@ -41,6 +41,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(definition.HeadDamageMultiplier, Is.EqualTo(ZoneDamageMultipliers.Default.Head));
             Assert.That(definition.BodyDamageMultiplier, Is.EqualTo(ZoneDamageMultipliers.Default.Body));
             Assert.That(definition.LimbDamageMultiplier, Is.EqualTo(ZoneDamageMultipliers.Default.Limb));
+            Assert.That(definition.WeakPointDamageMultiplier, Is.EqualTo(DamageCalculator.WeakPointMultiplier));
 
             var rules = definition.ToRules();
             Assert.That(rules.Actions.ReviveRange, Is.EqualTo(1.5f));
@@ -60,6 +61,7 @@ namespace Shooter.Tests.EditMode
             definition.HeadDamageMultiplier = 1.4;
             definition.BodyDamageMultiplier = 1.1;
             definition.LimbDamageMultiplier = 0.9;
+            definition.WeakPointDamageMultiplier = 3.5;
 
             var rules = definition.ToRules();
 
@@ -68,14 +70,14 @@ namespace Shooter.Tests.EditMode
             Assert.That(rules.ZoneDamage.Head, Is.EqualTo(1.4));
             Assert.That(rules.ZoneDamage.Body, Is.EqualTo(1.1));
             Assert.That(rules.ZoneDamage.Limb, Is.EqualTo(0.9));
-            Assert.That(rules.ZoneDamage.WeakPoint, Is.EqualTo(ZoneDamageMultipliers.Default.WeakPoint));
+            Assert.That(rules.ZoneDamage.WeakPoint, Is.EqualTo(3.5));
         }
 
         [Test]
         public void CopyFromThenToRulesKeepsTheValues()
         {
             var source = GameRulesJson.Parse(
-                "{\"actions\": {\"reviveRange\": 2.5}, \"playerMaxHealth\": 120, \"zoneDamage\": {\"head\": 1.7, \"body\": 0.95, \"limb\": 0.6}}",
+                "{\"actions\": {\"reviveRange\": 2.5}, \"playerMaxHealth\": 120, \"zoneDamage\": {\"head\": 1.7, \"body\": 0.95, \"limb\": 0.6, \"weakPoint\": 3.25}}",
                 "Rules/Copy.json");
             var definition = NewDefinition("Copied");
 
@@ -86,6 +88,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(definition.HeadDamageMultiplier, Is.EqualTo(1.7));
             Assert.That(definition.BodyDamageMultiplier, Is.EqualTo(0.95));
             Assert.That(definition.LimbDamageMultiplier, Is.EqualTo(0.6));
+            Assert.That(definition.WeakPointDamageMultiplier, Is.EqualTo(3.25));
 
             var rules = definition.ToRules();
             Assert.That(rules.Actions.ReviveRange, Is.EqualTo(2.5f));
@@ -93,6 +96,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(rules.ZoneDamage.Head, Is.EqualTo(1.7));
             Assert.That(rules.ZoneDamage.Body, Is.EqualTo(0.95));
             Assert.That(rules.ZoneDamage.Limb, Is.EqualTo(0.6));
+            Assert.That(rules.ZoneDamage.WeakPoint, Is.EqualTo(3.25));
         }
 
         [TestCase("reviveRange")]
@@ -100,6 +104,7 @@ namespace Shooter.Tests.EditMode
         [TestCase("head")]
         [TestCase("body")]
         [TestCase("limb")]
+        [TestCase("weakPoint")]
         public void InvalidFieldIsRejectedWithTheAssetName(string item)
         {
             var definition = NewDefinition("Broken");
@@ -116,6 +121,9 @@ namespace Shooter.Tests.EditMode
                     break;
                 case "body":
                     definition.BodyDamageMultiplier = double.NaN;
+                    break;
+                case "weakPoint":
+                    definition.WeakPointDamageMultiplier = -0.5;
                     break;
                 default:
                     definition.LimbDamageMultiplier = double.PositiveInfinity;

@@ -77,6 +77,20 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void SpreadGrowthStartsAtTheWeaponSpecDefaults()
+        {
+            var definition = NewDefinition("Default", _rifleId);
+
+            Assert.That(definition.SpreadPerShot, Is.EqualTo(WeaponSpec.DefaultSpreadPerShot));
+            Assert.That(definition.SpreadRecoveryDelaySeconds, Is.EqualTo(WeaponSpec.DefaultSpreadRecoveryDelaySeconds));
+            Assert.That(definition.SpreadRecoveryPerSecond, Is.EqualTo(WeaponSpec.DefaultSpreadRecoveryPerSecond));
+            var spec = definition.ToSpec();
+            Assert.That(spec.SpreadPerShot, Is.EqualTo(0.25f));
+            Assert.That(spec.SpreadRecoveryDelaySeconds, Is.EqualTo(0.15f));
+            Assert.That(spec.SpreadRecoveryPerSecond, Is.EqualTo(2f));
+        }
+
+        [Test]
         public void AnUnsetAdsMoveSpreadIsTheMoveSpreadAndAZeroOneIsKept()
         {
             var definition = NewDefinition("AdsMove", _rifleId);
@@ -183,6 +197,9 @@ namespace Shooter.Tests.EditMode
             definition.MoveSpreadDegrees = 2f;
             definition.AdsMoveSpreadDegrees = 0.6f;
             definition.RecoilRecoveryDelaySeconds = 0.3f;
+            definition.SpreadPerShot = 0.35f;
+            definition.SpreadRecoveryDelaySeconds = 0.25f;
+            definition.SpreadRecoveryPerSecond = 1.5f;
             definition.ShotNoiseRadius = 8f;
             definition.Weight = 1.2f;
             definition.MoveSpeedMultiplier = 1.05f;
@@ -216,6 +233,9 @@ namespace Shooter.Tests.EditMode
             Assert.That(spec.MoveSpreadDegrees, Is.EqualTo(2f));
             Assert.That(spec.AdsMoveSpreadDegrees, Is.EqualTo(0.6f));
             Assert.That(spec.RecoilRecoveryDelaySeconds, Is.EqualTo(0.3f));
+            Assert.That(spec.SpreadPerShot, Is.EqualTo(0.35f));
+            Assert.That(spec.SpreadRecoveryDelaySeconds, Is.EqualTo(0.25f));
+            Assert.That(spec.SpreadRecoveryPerSecond, Is.EqualTo(1.5f));
             Assert.That(spec.ShotNoiseRadius, Is.EqualTo(8f));
             Assert.That(spec.Weight, Is.EqualTo(1.2f));
             Assert.That(spec.MoveSpeedMultiplier, Is.EqualTo(1.05f));
@@ -681,6 +701,9 @@ namespace Shooter.Tests.EditMode
         [TestCase("AdsSpreadDegrees", "")]
         [TestCase("MoveSpreadDegrees", "")]
         [TestCase("RecoilRecoveryDelaySeconds", "")]
+        [TestCase("SpreadPerShot", "")]
+        [TestCase("SpreadRecoveryDelaySeconds", "")]
+        [TestCase("SpreadRecoveryPerSecond", "")]
         [TestCase("ShotNoiseRadius", "")]
         [TestCase("Weight", "")]
         [TestCase("MoveSpeedMultiplier", "")]
@@ -769,6 +792,15 @@ namespace Shooter.Tests.EditMode
                     break;
                 case "RecoilRecoveryDelaySeconds":
                     definition.RecoilRecoveryDelaySeconds = -0.1f;
+                    break;
+                case "SpreadPerShot":
+                    definition.SpreadPerShot = -0.1f;
+                    break;
+                case "SpreadRecoveryDelaySeconds":
+                    definition.SpreadRecoveryDelaySeconds = float.NaN;
+                    break;
+                case "SpreadRecoveryPerSecond":
+                    definition.SpreadRecoveryPerSecond = float.PositiveInfinity;
                     break;
                 case "ShotNoiseRadius":
                     definition.ShotNoiseRadius = float.NaN;

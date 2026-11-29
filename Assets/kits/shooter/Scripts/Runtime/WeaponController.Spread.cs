@@ -6,11 +6,11 @@ namespace Shooter.Runtime
 {
     public sealed partial class WeaponController
     {
-        public const float SpreadPerShot = 0.25f;
+        public const float DefaultSpreadPerShot = WeaponSpec.DefaultSpreadPerShot;
 
-        public const float SpreadRecoveryDelaySeconds = 0.15f;
+        public const float DefaultSpreadRecoveryDelaySeconds = WeaponSpec.DefaultSpreadRecoveryDelaySeconds;
 
-        public const float SpreadRecoveryPerSecond = 2f;
+        public const float DefaultSpreadRecoveryPerSecond = WeaponSpec.DefaultSpreadRecoveryPerSecond;
 
         private float _spread;
         private float _secondsSinceShot;
@@ -121,18 +121,21 @@ namespace Shooter.Runtime
             return float.IsNaN(spread) ? 0f : Mathf.Clamp01(spread);
         }
 
-        private void KickSpread()
+        private void KickSpread(WeaponSpec spec)
         {
-            _spread = Mathf.Min(1f, _spread + SpreadPerShot);
+            _spread = Mathf.Min(1f, _spread + spec.SpreadPerShot);
             _secondsSinceShot = 0f;
         }
 
-        private void RecoverSpread(float deltaSeconds)
+        // 素手のあいだも撃ったあとの散らばりを戻し続けるので、武器が無いときは既定の戻り方で戻す。
+        private void RecoverSpread(WeaponSpec spec, float deltaSeconds)
         {
-            var waiting = Mathf.Max(0f, SpreadRecoveryDelaySeconds - _secondsSinceShot);
+            var delay = spec != null ? spec.SpreadRecoveryDelaySeconds : DefaultSpreadRecoveryDelaySeconds;
+            var perSecond = spec != null ? spec.SpreadRecoveryPerSecond : DefaultSpreadRecoveryPerSecond;
+            var waiting = Mathf.Max(0f, delay - _secondsSinceShot);
             var recovering = Mathf.Max(0f, deltaSeconds - waiting);
-            _secondsSinceShot = Mathf.Min(SpreadRecoveryDelaySeconds, _secondsSinceShot + deltaSeconds);
-            _spread = Mathf.Max(0f, _spread - (recovering * SpreadRecoveryPerSecond));
+            _secondsSinceShot = Mathf.Min(delay, _secondsSinceShot + deltaSeconds);
+            _spread = Mathf.Max(0f, _spread - (recovering * perSecond));
         }
     }
 }

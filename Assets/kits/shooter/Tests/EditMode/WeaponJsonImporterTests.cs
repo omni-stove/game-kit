@@ -232,6 +232,48 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheSpreadGrowthIsReadIntoTheAssetAndDefaultsWhenOmitted()
+        {
+            var text = SampleText("Rifle");
+            Assume.That(text, Does.Not.Contain(WeaponSpecJson.SpreadPerShotItem));
+
+            var omitted = WeaponJsonImporter.ParseSpec(text, "Rifle.json");
+            Assert.That(omitted.SpreadPerShot, Is.EqualTo(WeaponSpec.DefaultSpreadPerShot));
+            Assert.That(omitted.SpreadRecoveryDelaySeconds, Is.EqualTo(WeaponSpec.DefaultSpreadRecoveryDelaySeconds));
+            Assert.That(omitted.SpreadRecoveryPerSecond, Is.EqualTo(WeaponSpec.DefaultSpreadRecoveryPerSecond));
+            Assert.That(WeaponSpecJson.Write(omitted), Does.Not.Contain(WeaponSpecJson.SpreadPerShotItem), "the defaults are not written");
+
+            var aim = new AimSpec(spreadPerShot: 0.5f, spreadRecoveryDelaySeconds: 0.4f, spreadRecoveryPerSecond: 1f);
+            var written = WeaponSpecJson.Write(new WeaponSpec(
+                omitted.Id, omitted.NameKey, omitted.Category, omitted.Trigger, omitted.Ammo, omitted.Round, omitted.Impact, aim));
+            Assert.That(written, Does.Contain("\"spreadPerShot\": 0.5"));
+
+            var wide = WeaponJsonImporter.ParseSpec(written, "Rifle.json");
+            Assert.That(wide.SpreadPerShot, Is.EqualTo(0.5f));
+            Assert.That(wide.SpreadRecoveryDelaySeconds, Is.EqualTo(0.4f));
+            Assert.That(wide.SpreadRecoveryPerSecond, Is.EqualTo(1f));
+
+            var definition = ScriptableObject.CreateInstance<WeaponDefinition>();
+            try
+            {
+                WeaponAssets.Configure(definition, wide);
+                Assert.That(definition.SpreadPerShot, Is.EqualTo(0.5f));
+                Assert.That(definition.SpreadRecoveryDelaySeconds, Is.EqualTo(0.4f));
+                Assert.That(definition.SpreadRecoveryPerSecond, Is.EqualTo(1f));
+                Assert.That(definition.ToSpec().SpreadPerShot, Is.EqualTo(0.5f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(definition);
+            }
+
+            var e = Assert.Throws<WeaponJsonException>(() => WeaponJsonImporter.ParseSpec(
+                written.Replace("\"spreadPerShot\": 0.5", "\"spreadPerShot\": -0.1"),
+                "Rifle.json"));
+            Assert.That(e.Field, Does.Contain(WeaponSpecJson.SpreadPerShotItem));
+        }
+
+        [Test]
         public void TheImportedNameIsStoredAsItsKey()
         {
             WeaponJsonImporter.ImportFrom(_samplesFolder + "/Launcher.json", _folder, null);
@@ -458,6 +500,9 @@ namespace Shooter.Tests.EditMode
             Assert.That(actual.AdsSpreadDegrees, Is.EqualTo(expected.AdsSpreadDegrees));
             Assert.That(actual.MoveSpreadDegrees, Is.EqualTo(expected.MoveSpreadDegrees));
             Assert.That(actual.RecoilRecoveryDelaySeconds, Is.EqualTo(expected.RecoilRecoveryDelaySeconds));
+            Assert.That(actual.SpreadPerShot, Is.EqualTo(expected.SpreadPerShot));
+            Assert.That(actual.SpreadRecoveryDelaySeconds, Is.EqualTo(expected.SpreadRecoveryDelaySeconds));
+            Assert.That(actual.SpreadRecoveryPerSecond, Is.EqualTo(expected.SpreadRecoveryPerSecond));
             Assert.That(actual.ShotNoiseRadius, Is.EqualTo(expected.ShotNoiseRadius));
         }
 

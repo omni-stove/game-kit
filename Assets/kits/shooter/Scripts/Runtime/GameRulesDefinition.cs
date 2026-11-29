@@ -157,6 +157,9 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("手足に当たったときのダメージ倍率。0 以上")]
         private double _limbDamageMultiplier = ZoneDamageMultipliers.Default.Limb;
 
+        [SerializeField, Tooltip("弱点に当たったときのダメージ倍率。0 以上")]
+        private double _weakPointDamageMultiplier = ZoneDamageMultipliers.Default.WeakPoint;
+
         [Header("リスポーン")]
         [SerializeField, Min(0f), Tooltip("リスポーンしてからダメージを受けなくなる秒数。0 なら守らない")]
         private float _spawnProtectionSeconds;
@@ -498,6 +501,12 @@ namespace Shooter.Runtime
             set => _limbDamageMultiplier = value;
         }
 
+        public double WeakPointDamageMultiplier
+        {
+            get => _weakPointDamageMultiplier;
+            set => _weakPointDamageMultiplier = value;
+        }
+
         public float SpawnProtectionSeconds
         {
             get => _spawnProtectionSeconds;
@@ -645,7 +654,7 @@ namespace Shooter.Runtime
                         _headDamageMultiplier,
                         _bodyDamageMultiplier,
                         _limbDamageMultiplier,
-                        ZoneDamageMultipliers.Default.WeakPoint),
+                        _weakPointDamageMultiplier),
                     _streaks,
                     _textChat,
                     _spectating,
@@ -709,6 +718,7 @@ namespace Shooter.Runtime
             _headDamageMultiplier = rules.ZoneDamage.Head;
             _bodyDamageMultiplier = rules.ZoneDamage.Body;
             _limbDamageMultiplier = rules.ZoneDamage.Limb;
+            _weakPointDamageMultiplier = rules.ZoneDamage.WeakPoint;
             _streaks = rules.Streaks;
             _textChat = rules.TextChat;
             _spectating = rules.Spectating;

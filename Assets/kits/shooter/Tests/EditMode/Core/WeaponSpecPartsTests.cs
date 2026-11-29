@@ -86,6 +86,9 @@ namespace Shooter.Core.Tests
             Assert.That(actual.AdsSpreadDegrees, Is.EqualTo(expected.AdsSpreadDegrees));
             Assert.That(actual.MoveSpreadDegrees, Is.EqualTo(expected.MoveSpreadDegrees));
             Assert.That(actual.RecoilRecoveryDelaySeconds, Is.EqualTo(expected.RecoilRecoveryDelaySeconds));
+            Assert.That(actual.SpreadPerShot, Is.EqualTo(expected.SpreadPerShot));
+            Assert.That(actual.SpreadRecoveryDelaySeconds, Is.EqualTo(expected.SpreadRecoveryDelaySeconds));
+            Assert.That(actual.SpreadRecoveryPerSecond, Is.EqualTo(expected.SpreadRecoveryPerSecond));
             Assert.That(actual.ShotNoiseRadius, Is.EqualTo(expected.ShotNoiseRadius));
         }
 

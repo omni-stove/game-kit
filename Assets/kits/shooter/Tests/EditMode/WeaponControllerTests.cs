@@ -788,16 +788,45 @@ namespace Shooter.Tests.EditMode
 
             LogAssert.Expect(LogType.Log, $"[Combat] fire ammo={_rifle.MagazineSize - 1}");
             Assert.That(_controller.Fire(), Is.True);
-            Assert.That(_controller.SpreadFraction, Is.EqualTo(WeaponController.SpreadPerShot));
+            Assert.That(_controller.SpreadFraction, Is.EqualTo(WeaponController.DefaultSpreadPerShot));
 
-            _controller.Tick(WeaponController.SpreadRecoveryDelaySeconds);
-            Assert.That(_controller.SpreadFraction, Is.EqualTo(WeaponController.SpreadPerShot));
+            _controller.Tick(WeaponController.DefaultSpreadRecoveryDelaySeconds);
+            Assert.That(_controller.SpreadFraction, Is.EqualTo(WeaponController.DefaultSpreadPerShot));
 
-            _controller.Tick(WeaponController.SpreadPerShot / WeaponController.SpreadRecoveryPerSecond / 2f);
-            Assert.That(_controller.SpreadFraction, Is.EqualTo(WeaponController.SpreadPerShot / 2f).Within(1e-5f));
+            _controller.Tick(WeaponController.DefaultSpreadPerShot / WeaponController.DefaultSpreadRecoveryPerSecond / 2f);
+            Assert.That(_controller.SpreadFraction, Is.EqualTo(WeaponController.DefaultSpreadPerShot / 2f).Within(1e-5f));
 
             _controller.Tick(10f);
             Assert.That(_controller.SpreadFraction, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void SpreadGrowsAndRecoversByTheWeaponsOwnValues()
+        {
+            _rifle.SpreadPerShot = 0.4f;
+            _rifle.SpreadRecoveryDelaySeconds = 1f;
+            _rifle.SpreadRecoveryPerSecond = 0.5f;
+            _controller.Initialize(_camera.transform, _attack, _reload, _rifle);
+
+            LogAssert.Expect(LogType.Log, $"[Combat] fire ammo={_rifle.MagazineSize - 1}");
+            Assert.That(_controller.Fire(), Is.True);
+            Assert.That(_controller.SpreadFraction, Is.EqualTo(0.4f).Within(1e-5f));
+
+            _controller.Tick(_rifle.FireInterval);
+            LogAssert.Expect(LogType.Log, $"[Combat] fire ammo={_rifle.MagazineSize - 2}");
+            Assert.That(_controller.Fire(), Is.True);
+            Assert.That(_controller.SpreadFraction, Is.EqualTo(0.8f).Within(1e-5f), "the delay has not passed, so nothing recovered");
+
+            _controller.Tick(_rifle.FireInterval);
+            LogAssert.Expect(LogType.Log, $"[Combat] fire ammo={_rifle.MagazineSize - 3}");
+            Assert.That(_controller.Fire(), Is.True);
+            Assert.That(_controller.SpreadFraction, Is.EqualTo(1f), "the spread stops at the full fraction");
+
+            _controller.Tick(1f);
+            Assert.That(_controller.SpreadFraction, Is.EqualTo(1f), "still waiting for the weapon's delay");
+
+            _controller.Tick(1f);
+            Assert.That(_controller.SpreadFraction, Is.EqualTo(0.5f).Within(1e-5f));
         }
 
         [Test]
@@ -1020,7 +1049,7 @@ namespace Shooter.Tests.EditMode
 
             _controller.Fire();
 
-            Assert.That(_controller.CrosshairSpreadFraction, Is.EqualTo(WeaponController.SpreadPerShot).Within(1e-5f));
+            Assert.That(_controller.CrosshairSpreadFraction, Is.EqualTo(WeaponController.DefaultSpreadPerShot).Within(1e-5f));
             Assert.That(_controller.CrosshairConeDegrees, Is.EqualTo(2f));
         }
 
