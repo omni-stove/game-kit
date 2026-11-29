@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Shooter.Runtime
+namespace GameKit.Core
 {
     // 上限に達したらいちばん前に借りた部品を取り上げて渡すのは、演出は古いものから消えてよいため。
     // 時刻を Time から読まず呼ぶ側が渡すのは、テストで進められるようにするため。
