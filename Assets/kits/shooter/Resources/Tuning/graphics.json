@@ -3,5 +3,8 @@
   "vSync": false,
   "frameRateLimit": 0,
   "frameRateChoices": [30, 60, 120, 144, 240],
-  "headlessFrameRate": 60
+  "headlessFrameRate": 60,
+  "renderScale": 0,
+  "renderScaleChoices": [50, 67, 75, 85, 100],
+  "upscaler": "Fsr"
 }

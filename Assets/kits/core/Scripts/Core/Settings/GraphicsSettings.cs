@@ -9,7 +9,10 @@ namespace GameKit.Core
     // 画質の段階は名前でなく番号で持つ。段階の並びと名前はゲームごとのプロジェクト設定 (Quality) が決め、キットは知らないため。
     public sealed class GraphicsSettings : IEquatable<GraphicsSettings>
     {
-        public const int CurrentVersion = 1;
+        public const int CurrentVersion = 2;
+
+        // 描画倍率 (renderScale) を足した形式。これより前のセーブに倍率が無いのは欠けではない。
+        public const int RenderScaleVersion = 2;
 
         // プロジェクト設定がその機器に選ぶ画質の段階のまま、という意味。
         public const int ProjectQualityLevel = -1;
@@ -29,16 +32,32 @@ namespace GameKit.Core
 
         public const int DefaultQualityLevel = ProjectQualityLevel;
 
+        // 描画倍率を百分率で持つ。小数で持つと保存と比較で丸めの差が出るため。
+        // 画質の段階の RP アセットが持つ倍率のまま、という意味。
+        public const int TierRenderScale = 0;
+
+        public const int MinRenderScale = 50;
+
+        public const int MaxRenderScale = 200;
+
+        public const int DefaultRenderScale = TierRenderScale;
+
         private const string _versionKey = "version";
         private const string _widthKey = "resolutionWidth";
         private const string _heightKey = "resolutionHeight";
         private const string _qualityKey = "qualityLevel";
         private const string _vSyncKey = "vSync";
         private const string _frameRateKey = "frameRateLimit";
+        private const string _renderScaleKey = "renderScale";
 
-        private static readonly string[] _keys = { _versionKey, _widthKey, _heightKey, _qualityKey, _vSyncKey, _frameRateKey };
+        private static readonly string[] _keys = { _versionKey, _widthKey, _heightKey, _qualityKey, _vSyncKey, _frameRateKey, _renderScaleKey };
 
-        public GraphicsSettings(ScreenResolution resolution, int qualityLevel, bool vSync, int frameRateLimit)
+        public GraphicsSettings(
+            ScreenResolution resolution,
+            int qualityLevel,
+            bool vSync,
+            int frameRateLimit,
+            int renderScale = DefaultRenderScale)
         {
             if (!IsValidQualityLevel(qualityLevel))
             {
@@ -56,14 +75,23 @@ namespace GameKit.Core
                     $"{_frameRateKey} must be {Format(NoFrameRateLimit)} (no limit) or {Format(MinFrameRateLimit)} to {Format(MaxFrameRateLimit)}");
             }
 
+            if (!IsValidRenderScale(renderScale))
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(renderScale),
+                    renderScale,
+                    $"{_renderScaleKey} must be {Format(TierRenderScale)} (the quality level's own) or {Format(MinRenderScale)} to {Format(MaxRenderScale)} percent");
+            }
+
             Resolution = resolution;
             QualityLevel = qualityLevel;
             VSync = vSync;
             FrameRateLimit = frameRateLimit;
+            RenderScale = renderScale;
         }
 
         public static GraphicsSettings Default { get; } =
-            new GraphicsSettings(ScreenResolution.Native, DefaultQualityLevel, DefaultVSync, DefaultFrameRateLimit);
+            new GraphicsSettings(ScreenResolution.Native, DefaultQualityLevel, DefaultVSync, DefaultFrameRateLimit, DefaultRenderScale);
 
         public ScreenResolution Resolution { get; }
 
@@ -73,7 +101,11 @@ namespace GameKit.Core
 
         public int FrameRateLimit { get; }
 
+        public int RenderScale { get; }
+
         public bool HasFrameRateLimit => FrameRateLimit != NoFrameRateLimit;
+
+        public bool HasRenderScale => RenderScale != TierRenderScale;
 
         public static bool IsValidQualityLevel(int level)
         {
@@ -85,24 +117,34 @@ namespace GameKit.Core
             return limit == NoFrameRateLimit || (limit >= MinFrameRateLimit && limit <= MaxFrameRateLimit);
         }
 
+        public static bool IsValidRenderScale(int percent)
+        {
+            return percent == TierRenderScale || (percent >= MinRenderScale && percent <= MaxRenderScale);
+        }
+
         public GraphicsSettings WithResolution(ScreenResolution resolution)
         {
-            return resolution == Resolution ? this : new GraphicsSettings(resolution, QualityLevel, VSync, FrameRateLimit);
+            return resolution == Resolution ? this : new GraphicsSettings(resolution, QualityLevel, VSync, FrameRateLimit, RenderScale);
         }
 
         public GraphicsSettings WithQualityLevel(int level)
         {
-            return level == QualityLevel ? this : new GraphicsSettings(Resolution, level, VSync, FrameRateLimit);
+            return level == QualityLevel ? this : new GraphicsSettings(Resolution, level, VSync, FrameRateLimit, RenderScale);
         }
 
         public GraphicsSettings WithVSync(bool vSync)
         {
-            return vSync == VSync ? this : new GraphicsSettings(Resolution, QualityLevel, vSync, FrameRateLimit);
+            return vSync == VSync ? this : new GraphicsSettings(Resolution, QualityLevel, vSync, FrameRateLimit, RenderScale);
         }
 
         public GraphicsSettings WithFrameRateLimit(int limit)
         {
-            return limit == FrameRateLimit ? this : new GraphicsSettings(Resolution, QualityLevel, VSync, limit);
+            return limit == FrameRateLimit ? this : new GraphicsSettings(Resolution, QualityLevel, VSync, limit, RenderScale);
+        }
+
+        public GraphicsSettings WithRenderScale(int percent)
+        {
+            return percent == RenderScale ? this : new GraphicsSettings(Resolution, QualityLevel, VSync, FrameRateLimit, percent);
         }
 
         public string ToJson()
@@ -114,7 +156,8 @@ namespace GameKit.Core
             AppendKey(builder, _heightKey).Append(Format(Resolution.Height)).Append(',');
             AppendKey(builder, _qualityKey).Append(Format(QualityLevel)).Append(',');
             AppendKey(builder, _vSyncKey).Append(VSync ? "true" : "false").Append(',');
-            AppendKey(builder, _frameRateKey).Append(Format(FrameRateLimit));
+            AppendKey(builder, _frameRateKey).Append(Format(FrameRateLimit)).Append(',');
+            AppendKey(builder, _renderScaleKey).Append(Format(RenderScale));
             builder.Append('}');
             return builder.ToString();
         }
@@ -171,7 +214,21 @@ namespace GameKit.Core
             var quality = ReadQualityLevel(root, defaults.QualityLevel, found);
             var vSync = ReadFlag(root, _vSyncKey, defaults.VSync, found);
             var frameRate = ReadFrameRateLimit(root, defaults.FrameRateLimit, found);
-            return new GraphicsSettings(resolution, quality, vSync, frameRate);
+            var renderScale = version < RenderScaleVersion && !root.ContainsKey(_renderScaleKey)
+                ? defaults.RenderScale
+                : ReadRenderScale(root, defaults.RenderScale, found);
+            return new GraphicsSettings(resolution, quality, vSync, frameRate, renderScale);
+        }
+
+        // 0 以下は段階の倍率のまま、範囲の外の正の値は近い端にする。小さすぎる倍率を「段階のまま」に読むと、軽くしたかった意図と逆になるため。
+        public static int ClampRenderScale(long percent)
+        {
+            if (percent <= TierRenderScale)
+            {
+                return TierRenderScale;
+            }
+
+            return (int)Math.Max(MinRenderScale, Math.Min(MaxRenderScale, percent));
         }
 
         // 範囲より小さい正の値を「無制限」に読むと絞りたかった意図と逆になるので、0 以下だけを無制限にし、他は近い端にする。
@@ -191,7 +248,8 @@ namespace GameKit.Core
                 && Resolution == other.Resolution
                 && QualityLevel == other.QualityLevel
                 && VSync == other.VSync
-                && FrameRateLimit == other.FrameRateLimit;
+                && FrameRateLimit == other.FrameRateLimit
+                && RenderScale == other.RenderScale;
         }
 
         public override bool Equals(object obj)
@@ -201,7 +259,7 @@ namespace GameKit.Core
 
         public override int GetHashCode()
         {
-            return HashCode.Combine(Resolution, QualityLevel, VSync, FrameRateLimit);
+            return HashCode.Combine(Resolution, QualityLevel, VSync, FrameRateLimit, RenderScale);
         }
 
         public override string ToString()
@@ -209,7 +267,8 @@ namespace GameKit.Core
             return "resolution=" + Resolution
                 + " quality=" + (QualityLevel == ProjectQualityLevel ? "project" : Format(QualityLevel))
                 + " vSync=" + (VSync ? "on" : "off")
-                + " frameRateLimit=" + (HasFrameRateLimit ? Format(FrameRateLimit) : "none");
+                + " frameRateLimit=" + (HasFrameRateLimit ? Format(FrameRateLimit) : "none")
+                + " renderScale=" + (HasRenderScale ? Format(RenderScale) + "%" : "tier");
         }
 
         private static ScreenResolution ReadResolution(Dictionary<string, object> root, ScreenResolution fallback, List<string> problems)
@@ -285,6 +344,31 @@ namespace GameKit.Core
             }
 
             return (int)limit;
+        }
+
+        private static int ReadRenderScale(Dictionary<string, object> root, int fallback, List<string> problems)
+        {
+            if (!root.TryGetValue(_renderScaleKey, out var raw))
+            {
+                problems.Add($"missing '{_renderScaleKey}'");
+                return fallback;
+            }
+
+            if (!(raw is long percent))
+            {
+                problems.Add($"'{_renderScaleKey}' must be an integer");
+                return fallback;
+            }
+
+            if (percent < int.MinValue || percent > int.MaxValue || !IsValidRenderScale((int)percent))
+            {
+                var clamped = ClampRenderScale(percent);
+                problems.Add(
+                    $"'{_renderScaleKey}' {Format(percent)} is not {Format(TierRenderScale)} or {Format(MinRenderScale)} to {Format(MaxRenderScale)}; using {Format(clamped)}");
+                return clamped;
+            }
+
+            return (int)percent;
         }
 
         private static bool ReadFlag(Dictionary<string, object> root, string key, bool fallback, List<string> problems)

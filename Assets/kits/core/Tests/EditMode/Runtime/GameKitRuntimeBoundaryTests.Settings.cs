@@ -9,6 +9,7 @@ namespace GameKit.Runtime.Tests
         {
             typeof(GraphicsSettingsStore),
             typeof(IGraphicsSettingsSink),
+            typeof(IRenderScaleTarget),
             typeof(GraphicsSettingsLog),
             typeof(AppliedGraphicsSettings),
             typeof(AppliedGraphicsOptions),

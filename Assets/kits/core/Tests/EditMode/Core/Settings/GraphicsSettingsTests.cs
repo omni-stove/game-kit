@@ -8,7 +8,7 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class GraphicsSettingsTests
     {
-        private static readonly GraphicsSettings _chosen = new GraphicsSettings(new ScreenResolution(1920, 1080), 2, true, 144);
+        private static readonly GraphicsSettings _chosen = new GraphicsSettings(new ScreenResolution(1920, 1080), 2, true, 144, 75);
 
         private static readonly string[] _rootProblems = { "the root must be an object" };
 
@@ -23,6 +23,39 @@ namespace GameKit.Core.Tests
             Assert.That(settings.VSync, Is.False);
             Assert.That(settings.FrameRateLimit, Is.EqualTo(GraphicsSettings.NoFrameRateLimit));
             Assert.That(settings.HasFrameRateLimit, Is.False);
+            Assert.That(settings.RenderScale, Is.EqualTo(GraphicsSettings.TierRenderScale));
+            Assert.That(settings.HasRenderScale, Is.False);
+        }
+
+        [TestCase(0, true)]
+        [TestCase(1, false)]
+        [TestCase(49, false)]
+        [TestCase(50, true)]
+        [TestCase(100, true)]
+        [TestCase(200, true)]
+        [TestCase(201, false)]
+        [TestCase(-1, false)]
+        public void TheRenderScaleIsTheTiersOrFiftyToTwoHundredPercent(int percent, bool valid)
+        {
+            Assert.That(GraphicsSettings.IsValidRenderScale(percent), Is.EqualTo(valid));
+            if (valid)
+            {
+                Assert.That(GraphicsSettings.Default.WithRenderScale(percent).RenderScale, Is.EqualTo(percent));
+            }
+            else
+            {
+                Assert.Throws<ArgumentOutOfRangeException>(() => GraphicsSettings.Default.WithRenderScale(percent));
+            }
+        }
+
+        [TestCase(-5L, 0)]
+        [TestCase(0L, 0)]
+        [TestCase(10L, 50)]
+        [TestCase(75L, 75)]
+        [TestCase(500L, 200)]
+        public void ARenderScaleOutOfRangeIsMovedToTheNearestEnd(long percent, int expected)
+        {
+            Assert.That(GraphicsSettings.ClampRenderScale(percent), Is.EqualTo(expected));
         }
 
         [TestCase(0, true)]
@@ -93,9 +126,11 @@ namespace GameKit.Core.Tests
                 .WithResolution(new ScreenResolution(1280, 720))
                 .WithQualityLevel(1)
                 .WithVSync(true)
-                .WithFrameRateLimit(60);
+                .WithFrameRateLimit(60)
+                .WithRenderScale(85);
 
-            Assert.That(settings, Is.EqualTo(new GraphicsSettings(new ScreenResolution(1280, 720), 1, true, 60)));
+            Assert.That(settings, Is.EqualTo(new GraphicsSettings(new ScreenResolution(1280, 720), 1, true, 60, 85)));
+            Assert.That(settings.WithRenderScale(85), Is.SameAs(settings));
             Assert.That(settings.WithVSync(true), Is.SameAs(settings), "an unchanged value keeps the same object");
             Assert.That(GraphicsSettings.Default, Is.EqualTo(new GraphicsSettings(ScreenResolution.Native, -1, false, 0)), "the default is not changed");
         }
@@ -103,11 +138,12 @@ namespace GameKit.Core.Tests
         [Test]
         public void EqualSettingsHaveTheSameHash()
         {
-            var copy = new GraphicsSettings(new ScreenResolution(1920, 1080), 2, true, 144);
+            var copy = new GraphicsSettings(new ScreenResolution(1920, 1080), 2, true, 144, 75);
 
             Assert.That(copy, Is.EqualTo(_chosen));
             Assert.That(copy.GetHashCode(), Is.EqualTo(_chosen.GetHashCode()));
             Assert.That(copy.WithVSync(false), Is.Not.EqualTo(_chosen));
+            Assert.That(copy.WithRenderScale(100), Is.Not.EqualTo(_chosen));
             Assert.That(_chosen.Equals(null), Is.False);
         }
 
@@ -118,7 +154,7 @@ namespace GameKit.Core.Tests
 
             Assert.That(
                 json,
-                Is.EqualTo("{\"version\":1,\"resolutionWidth\":1920,\"resolutionHeight\":1080,\"qualityLevel\":2,\"vSync\":true,\"frameRateLimit\":144}"));
+                Is.EqualTo("{\"version\":2,\"resolutionWidth\":1920,\"resolutionHeight\":1080,\"qualityLevel\":2,\"vSync\":true,\"frameRateLimit\":144,\"renderScale\":75}"));
             var read = GraphicsSettings.FromJson(json, GraphicsSettings.Default, out var problems);
             Assert.That(read, Is.EqualTo(_chosen));
             Assert.That(problems, Is.Empty);
@@ -137,7 +173,7 @@ namespace GameKit.Core.Tests
             Assert.That(GraphicsSettings.FromJson("[]", _chosen, out problems), Is.SameAs(_chosen));
             Assert.That(problems, Is.EqualTo(_rootProblems));
 
-            Assert.That(GraphicsSettings.FromJson("{\"version\":2,\"vSync\":false}", _chosen, out problems), Is.SameAs(_chosen));
+            Assert.That(GraphicsSettings.FromJson("{\"version\":3,\"vSync\":false}", _chosen, out problems), Is.SameAs(_chosen));
             Assert.That(problems[0], Does.StartWith("unsupported version"));
 
             Assert.Throws<ArgumentNullException>(() => GraphicsSettings.FromJson(null, _chosen, out _));
@@ -149,13 +185,62 @@ namespace GameKit.Core.Tests
         {
             var read = GraphicsSettings.FromJson("{\"version\":1,\"vSync\":false}", _chosen, out var problems);
 
-            Assert.That(read, Is.EqualTo(new GraphicsSettings(_chosen.Resolution, _chosen.QualityLevel, false, _chosen.FrameRateLimit)));
+            Assert.That(read, Is.EqualTo(new GraphicsSettings(_chosen.Resolution, _chosen.QualityLevel, false, _chosen.FrameRateLimit, _chosen.RenderScale)));
             Assert.That(problems, Is.EqualTo(new List<string>
             {
                 "missing 'resolutionWidth' and 'resolutionHeight'",
                 "missing 'qualityLevel'",
                 "missing 'frameRateLimit'",
             }));
+        }
+
+        [Test]
+        public void AVersionOneSaveWithoutARenderScaleTakesTheDefaultWithoutAProblem()
+        {
+            var read = GraphicsSettings.FromJson(Json(1920, 1080, 2, true, 144), _chosen, out var problems);
+
+            Assert.That(read, Is.EqualTo(_chosen));
+            Assert.That(read.RenderScale, Is.EqualTo(75));
+            Assert.That(problems, Is.Empty, "a save from before the render scale is not missing it");
+        }
+
+        [Test]
+        public void AVersionTwoSaveWithoutARenderScaleIsReported()
+        {
+            var read = GraphicsSettings.FromJson(
+                "{\"version\":2,\"resolutionWidth\":0,\"resolutionHeight\":0,\"qualityLevel\":1,\"vSync\":false,\"frameRateLimit\":0}",
+                _chosen,
+                out var problems);
+
+            Assert.That(read.RenderScale, Is.EqualTo(_chosen.RenderScale));
+            Assert.That(problems, Is.EqualTo(new List<string> { "missing 'renderScale'" }));
+        }
+
+        [Test]
+        public void ABadRenderScaleIsMovedToTheNearestEndOrKeptFromTheDefaults()
+        {
+            var high = GraphicsSettings.FromJson(JsonWithRenderScale("500"), GraphicsSettings.Default, out var problems);
+            Assert.That(high.RenderScale, Is.EqualTo(200));
+            Assert.That(problems, Is.EqualTo(new List<string> { "'renderScale' 500 is not 0 or 50 to 200; using 200" }));
+
+            var low = GraphicsSettings.FromJson(JsonWithRenderScale("20"), GraphicsSettings.Default, out problems);
+            Assert.That(low.RenderScale, Is.EqualTo(50), "a too-small scale stays a scale rather than turning into the tier's own");
+            Assert.That(problems, Has.Count.EqualTo(1));
+
+            var text = GraphicsSettings.FromJson(JsonWithRenderScale("\"75\""), _chosen, out problems);
+            Assert.That(text.RenderScale, Is.EqualTo(_chosen.RenderScale));
+            Assert.That(problems, Is.EqualTo(new List<string> { "'renderScale' must be an integer" }));
+
+            var fraction = GraphicsSettings.FromJson(JsonWithRenderScale("0.75"), _chosen, out problems);
+            Assert.That(fraction, Is.SameAs(_chosen), "the save format holds integers only, so a fraction is not read at all");
+            Assert.That(problems[0], Does.StartWith("not valid JSON"));
+        }
+
+        [Test]
+        public void ToStringNamesTheRenderScale()
+        {
+            Assert.That(GraphicsSettings.Default.ToString(), Does.EndWith(" renderScale=tier"));
+            Assert.That(_chosen.ToString(), Does.EndWith(" renderScale=75%"));
         }
 
         [Test]
@@ -206,6 +291,12 @@ namespace GameKit.Core.Tests
             return "{\"version\":1,\"resolutionWidth\":" + Format(width) + ",\"resolutionHeight\":" + Format(height)
                 + ",\"qualityLevel\":" + Format(quality) + ",\"vSync\":" + (vSync ? "true" : "false")
                 + ",\"frameRateLimit\":" + Format(frameRate) + "}";
+        }
+
+        private static string JsonWithRenderScale(string renderScale)
+        {
+            return "{\"version\":2,\"resolutionWidth\":0,\"resolutionHeight\":0,\"qualityLevel\":-1,\"vSync\":false,\"frameRateLimit\":0,\"renderScale\":"
+                + renderScale + "}";
         }
 
         private static string Format(int value)

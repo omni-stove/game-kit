@@ -19,7 +19,24 @@ namespace GameKit.Runtime
                 + " qualityLevel=" + (plan.QualityLevel == GraphicsPlan.KeepQualityLevel ? "kept" : Format(plan.QualityLevel))
                 + " vSyncCount=" + Format(plan.VSyncCount)
                 + " targetFrameRate=" + Format(plan.TargetFrameRate)
-                + " resolution=" + (plan.SetsResolution ? plan.Resolution.ToString() : "kept") + ")";
+                + " resolution=" + (plan.SetsResolution ? plan.Resolution.ToString() : "kept")
+                + " renderScale=" + RenderScaleText(plan.RenderScale) + ")";
+        }
+
+        public static string RenderScaleUnsupported(int percent)
+        {
+            return Tag + " render scale " + Format(percent) + "% was not applied: the current quality level has no render pipeline that takes a render scale"
+                + " (AppliedGraphicsSettings.RenderScaleTarget); keeping the quality level's own";
+        }
+
+        private static string RenderScaleText(int percent)
+        {
+            if (percent == GraphicsPlan.KeepRenderScale)
+            {
+                return "kept";
+            }
+
+            return percent == GraphicsSettings.TierRenderScale ? "tier" : Format(percent) + "%";
         }
 
         public static string QualityClamped(int saved, int used, int count)
