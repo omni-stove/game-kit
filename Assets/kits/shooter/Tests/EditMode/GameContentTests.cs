@@ -271,13 +271,13 @@ namespace Shooter.Tests.EditMode
             var content = Content("A");
             GameContent.Use(content);
             Assert.That(content.Music, Is.Null);
-            Assert.That(MusicCatalog.Load(), Is.SameAs(Resources.Load<MusicCatalog>(MusicCatalog.ResourcePath)));
+            Assert.That(MusicPlayer.LoadCatalog(), Is.SameAs(Resources.Load<MusicCatalog>(MusicCatalog.ResourcePath)));
 
             content.Music = Track(ScriptableObject.CreateInstance<MusicCatalog>());
-            Assert.That(MusicCatalog.Load(), Is.SameAs(content.Music));
+            Assert.That(MusicPlayer.LoadCatalog(), Is.SameAs(content.Music));
 
             content.Music = null;
-            Assert.That(MusicCatalog.Load(), Is.SameAs(Resources.Load<MusicCatalog>(MusicCatalog.ResourcePath)));
+            Assert.That(MusicPlayer.LoadCatalog(), Is.SameAs(Resources.Load<MusicCatalog>(MusicCatalog.ResourcePath)));
 
             var left = GameContentAssets.FillEmpty(
                 Track(ScriptableObject.CreateInstance<GameContent>()), _ => new Object[0], _ => new TextAsset[0]);
