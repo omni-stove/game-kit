@@ -32,7 +32,7 @@ namespace Shooter.Tests.EditMode
             var source = new GameObject("Shooter");
             try
             {
-                var shot = new SoundStimulus(SoundCueKind.Gunshot, new System.Numerics.Vector3(1f, 0f, 2f), 30f, false);
+                var shot = new SoundStimulus(SoundCueKinds.Gunshot, new System.Numerics.Vector3(1f, 0f, 2f), 30f, false);
                 Add((from, sound) => heard.Add("first:" + from.name));
                 Add((from, sound) => throw new InvalidOperationException("listener broke"));
                 Add((from, sound) => heard.Add("last:" + sound.Kind));
@@ -40,7 +40,7 @@ namespace Shooter.Tests.EditMode
                 LogAssert.Expect(LogType.Exception, new Regex("InvalidOperationException: listener broke"));
                 SoundStimuli.Emit(source, shot);
 
-                Assert.That(heard, Is.EqualTo(new[] { "first:Shooter", "last:Gunshot" }));
+                Assert.That(heard, Is.EqualTo(new[] { "first:Shooter", "last:gunshot" }));
             }
             finally
             {
@@ -51,7 +51,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void EmittingWithNoSubscribersDoesNothing()
         {
-            var shot = new SoundStimulus(SoundCueKind.Gunshot, System.Numerics.Vector3.Zero, 30f, false);
+            var shot = new SoundStimulus(SoundCueKinds.Gunshot, System.Numerics.Vector3.Zero, 30f, false);
 
             Assert.DoesNotThrow(() => SoundStimuli.Emit(null, shot));
         }
@@ -64,7 +64,7 @@ namespace Shooter.Tests.EditMode
             var source = new GameObject("Thrower");
             try
             {
-                var clatter = new SoundStimulus(SoundCueKind.Clatter, new System.Numerics.Vector3(0f, 0f, -4f), 10f, true);
+                var clatter = new SoundStimulus(SoundCueKinds.Clatter, new System.Numerics.Vector3(0f, 0f, -4f), 10f, true);
                 Add((from, sound) =>
                 {
                     seenSource = from;
@@ -74,7 +74,7 @@ namespace Shooter.Tests.EditMode
                 SoundStimuli.Emit(source, clatter);
 
                 Assert.That(seenSource, Is.SameAs(source));
-                Assert.That(seenSound.Kind, Is.EqualTo(SoundCueKind.Clatter));
+                Assert.That(seenSound.Kind, Is.EqualTo(SoundCueKinds.Clatter));
                 Assert.That(seenSound.Position, Is.EqualTo(clatter.Position));
                 Assert.That(seenSound.Draws, Is.True);
             }

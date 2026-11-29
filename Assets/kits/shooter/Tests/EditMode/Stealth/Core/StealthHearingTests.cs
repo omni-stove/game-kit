@@ -18,7 +18,7 @@ namespace Shooter.Core.Tests
 
         private static EnemyPerception Sees(Vector3 target) => new EnemyPerception(_self, target, true, false, null, false, null, 1f);
 
-        private static SoundStimulus Clatter(Vector3 at, float radius = 10f) => new SoundStimulus(SoundCueKind.Clatter, at, radius, true);
+        private static SoundStimulus Clatter(Vector3 at, float radius = 10f) => new SoundStimulus(SoundCueKinds.Clatter, at, radius, true);
 
         private static (EnemyBrain Brain, StealthAwareness Awareness) Create(Stealth rule)
         {
@@ -119,7 +119,7 @@ namespace Shooter.Core.Tests
         public void GunshotsRaiseTheGaugeByLoudnessButNeverToEngaged()
         {
             var (brain, awareness) = Create(Stealth.On);
-            var shot = new SoundStimulus(SoundCueKind.Gunshot, _behind, 12f, false);
+            var shot = new SoundStimulus(SoundCueKinds.Gunshot, _behind, 12f, false);
 
             Assert.That(awareness.Hear(brain, _self, shot), Is.EqualTo(HearingOutcome.Noticed));
             Assert.That(awareness.Level, Is.EqualTo(AwarenessSpec.DefaultGunshotGain * 0.5f).Within(1e-5f));
@@ -139,7 +139,7 @@ namespace Shooter.Core.Tests
         {
             var (brain, awareness) = Create(Stealth.On);
 
-            Assert.That(awareness.Hear(brain, _self, new SoundStimulus(SoundCueKind.Footstep, _behind, 12f, false)), Is.EqualTo(HearingOutcome.Raised));
+            Assert.That(awareness.Hear(brain, _self, new SoundStimulus(SoundCueKinds.Footstep, _behind, 12f, false)), Is.EqualTo(HearingOutcome.Raised));
             Assert.That(awareness.Stage, Is.EqualTo(AwarenessStage.Unaware));
             Assert.That(awareness.Level, Is.EqualTo(AwarenessSpec.DefaultFootstepGain * 0.5f).Within(1e-5f));
         }
@@ -149,7 +149,7 @@ namespace Shooter.Core.Tests
         {
             var (brain, awareness) = Create(Stealth.On);
 
-            Assert.That(awareness.Hear(brain, _self, new SoundStimulus(SoundCueKind.Reload, _behind, 12f, false)), Is.EqualTo(HearingOutcome.Ignored));
+            Assert.That(awareness.Hear(brain, _self, new SoundStimulus(SoundCueKinds.Reload, _behind, 12f, false)), Is.EqualTo(HearingOutcome.Ignored));
             Assert.That(awareness.Level, Is.EqualTo(0f));
             Assert.That(awareness.LastSeen, Is.Null);
         }
@@ -165,30 +165,33 @@ namespace Shooter.Core.Tests
         [Test]
         public void LoudnessFallsLinearlyToTheRadius()
         {
-            var sound = new SoundStimulus(SoundCueKind.Gunshot, Vector3.Zero, 10f, false);
+            var sound = new SoundStimulus(SoundCueKinds.Gunshot, Vector3.Zero, 10f, false);
 
             Assert.That(sound.LoudnessAt(Vector3.Zero), Is.EqualTo(1f));
             Assert.That(sound.LoudnessAt(new Vector3(0f, 0f, 2.5f)), Is.EqualTo(0.75f).Within(1e-6f));
             Assert.That(sound.LoudnessAt(new Vector3(10f, 0f, 0f)), Is.EqualTo(0f));
             Assert.That(sound.LoudnessAt(new Vector3(10.1f, 0f, 0f)), Is.EqualTo(0f));
             Assert.That(sound.LoudnessAt(new Vector3(float.NaN, 0f, 0f)), Is.EqualTo(0f));
-            Assert.That(new SoundStimulus(SoundCueKind.Gunshot, Vector3.Zero, 0f, false).LoudnessAt(Vector3.Zero), Is.EqualTo(0f), "a silenced sound reaches no one");
+            Assert.That(new SoundStimulus(SoundCueKinds.Gunshot, Vector3.Zero, 0f, false).LoudnessAt(Vector3.Zero), Is.EqualTo(0f), "a silenced sound reaches no one");
         }
 
         [Test]
         public void InvalidSoundsAreRejected()
         {
             Assert.That(
-                Assert.Throws<ArgumentOutOfRangeException>(() => new SoundStimulus((SoundCueKind)99, Vector3.Zero, 1f, false)).ParamName,
+                Assert.Throws<ArgumentException>(() => new SoundStimulus(null, Vector3.Zero, 1f, false)).ParamName,
                 Is.EqualTo("kind"));
             Assert.That(
-                Assert.Throws<ArgumentOutOfRangeException>(() => new SoundStimulus(SoundCueKind.Gunshot, new Vector3(float.NaN, 0f, 0f), 1f, false)).ParamName,
+                Assert.Throws<ArgumentException>(() => new SoundStimulus(" ", Vector3.Zero, 1f, false)).ParamName,
+                Is.EqualTo("kind"));
+            Assert.That(
+                Assert.Throws<ArgumentOutOfRangeException>(() => new SoundStimulus(SoundCueKinds.Gunshot, new Vector3(float.NaN, 0f, 0f), 1f, false)).ParamName,
                 Is.EqualTo("position"));
             Assert.That(
-                Assert.Throws<ArgumentOutOfRangeException>(() => new SoundStimulus(SoundCueKind.Gunshot, Vector3.Zero, -1f, false)).ParamName,
+                Assert.Throws<ArgumentOutOfRangeException>(() => new SoundStimulus(SoundCueKinds.Gunshot, Vector3.Zero, -1f, false)).ParamName,
                 Is.EqualTo("radius"));
             Assert.That(
-                Assert.Throws<ArgumentOutOfRangeException>(() => new SoundStimulus(SoundCueKind.Gunshot, Vector3.Zero, float.PositiveInfinity, false)).ParamName,
+                Assert.Throws<ArgumentOutOfRangeException>(() => new SoundStimulus(SoundCueKinds.Gunshot, Vector3.Zero, float.PositiveInfinity, false)).ParamName,
                 Is.EqualTo("radius"));
         }
 
@@ -197,10 +200,12 @@ namespace Shooter.Core.Tests
         {
             var spec = new AwarenessSpec(gunshotGain: 0.3f, footstepGain: 0.05f, investigateLevel: 0.7f);
 
-            Assert.That(spec.HearingGain(SoundCueKind.Gunshot), Is.EqualTo(0.3f));
-            Assert.That(spec.HearingGain(SoundCueKind.Footstep), Is.EqualTo(0.05f));
-            Assert.That(spec.HearingGain(SoundCueKind.Explosion), Is.EqualTo(0f));
-            Assert.That(spec.HearingGain(SoundCueKind.Clatter), Is.EqualTo(0f));
+            Assert.That(spec.HearingGain(SoundCueKinds.Gunshot), Is.EqualTo(0.3f));
+            Assert.That(spec.HearingGain(SoundCueKinds.Footstep), Is.EqualTo(0.05f));
+            Assert.That(spec.HearingGain(SoundCueKinds.Explosion), Is.EqualTo(0f));
+            Assert.That(spec.HearingGain(SoundCueKinds.Clatter), Is.EqualTo(0f));
+            Assert.That(spec.HearingGain("game-added-kind"), Is.EqualTo(0f), "a kind the kit does not know raises nothing");
+            Assert.That(spec.HearingGain("Gunshot"), Is.EqualTo(0f), "kinds are matched by their exact key");
             Assert.That(spec.InvestigateLevel, Is.EqualTo(0.7f));
 
             Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => new AwarenessSpec(gunshotGain: 1.5f)).ParamName, Is.EqualTo("gunshotGain"));

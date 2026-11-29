@@ -55,10 +55,10 @@ namespace Shooter.Server.Tests
             Step(0.2f);
             var bot = _bots.BotIds.Single();
 
-            _noises.Emit(1, new SoundStimulus(SoundCueKind.Clatter, _noiseAt, BreachSpec.DefaultKickSoundRadius, false));
+            _noises.Emit(1, new SoundStimulus(SoundCueKinds.Clatter, _noiseAt, BreachSpec.DefaultKickSoundRadius, false));
             Step(0.3f);
 
-            var heard = "[Bot] noise player=" + Text(bot) + " kind=Clatter by=1 x=-4.00 y=0.00 z=0.00";
+            var heard = "[Bot] noise player=" + Text(bot) + " kind=clatter by=1 x=-4.00 y=0.00 z=0.00";
             Assert.That(_log.ToString().Split(heard).Length - 1, Is.EqualTo(1), "one kick is heard once: " + _log);
             Assert.That(_bots.TryGetAgent(bot, out var agent), Is.True);
             Assert.That(agent.Brain.State, Is.EqualTo(EnemyState.Search));
@@ -72,7 +72,7 @@ namespace Shooter.Server.Tests
             Step(0.2f);
             var bot = _bots.BotIds.Single();
 
-            _noises.Emit(1, new SoundStimulus(SoundCueKind.Clatter, _noiseAt, 5f, false));
+            _noises.Emit(1, new SoundStimulus(SoundCueKinds.Clatter, _noiseAt, 5f, false));
             Step(0.3f);
 
             Assert.That(_log.ToString(), Does.Not.Contain("[Bot] noise player="));
@@ -87,12 +87,12 @@ namespace Shooter.Server.Tests
             Join(1);
             Step(0.2f);
 
-            _noises.Emit(PlayerIds.None, new SoundStimulus(SoundCueKind.Explosion, _noiseAt, BreachSpec.DefaultChargeSoundRadius, false));
+            _noises.Emit(PlayerIds.None, new SoundStimulus(SoundCueKinds.Explosion, _noiseAt, BreachSpec.DefaultChargeSoundRadius, false));
             Step(0.1f);
 
             foreach (var bot in _bots.BotIds)
             {
-                Assert.That(_log.ToString(), Does.Contain("[Bot] noise player=" + Text(bot) + " kind=Explosion by=none x=-4.00 y=0.00 z=0.00"));
+                Assert.That(_log.ToString(), Does.Contain("[Bot] noise player=" + Text(bot) + " kind=explosion by=none x=-4.00 y=0.00 z=0.00"));
             }
         }
 
@@ -106,11 +106,11 @@ namespace Shooter.Server.Tests
             var teammate = _bots.BotIds.Single(id => _match.TryGetPlayer(id, out var p) && p.Team == Team.Alpha);
             var enemy = _bots.BotIds.First(id => _match.TryGetPlayer(id, out var p) && p.Team == Team.Bravo);
 
-            _noises.Emit(1, new SoundStimulus(SoundCueKind.Clatter, _noiseAt, BreachSpec.DefaultKickSoundRadius, false));
+            _noises.Emit(1, new SoundStimulus(SoundCueKinds.Clatter, _noiseAt, BreachSpec.DefaultKickSoundRadius, false));
             Step(0.1f);
 
             Assert.That(_log.ToString(), Does.Not.Contain("[Bot] noise player=" + Text(teammate) + " "));
-            Assert.That(_log.ToString(), Does.Contain("[Bot] noise player=" + Text(enemy) + " kind=Clatter by=1"));
+            Assert.That(_log.ToString(), Does.Contain("[Bot] noise player=" + Text(enemy) + " kind=clatter by=1"));
         }
 
         private static string Text(int value) => value.ToString(CultureInfo.InvariantCulture);

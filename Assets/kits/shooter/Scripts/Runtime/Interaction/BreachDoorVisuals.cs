@@ -289,7 +289,7 @@ namespace Shooter.Runtime
             }
 
             AudioSource.PlayClipAtPoint(_kickSound, point);
-            SubtitleFeed.Raise(SoundCueKind.Clatter.Id(), point, audibleDistance);
+            SubtitleFeed.Raise(SoundCueKinds.Clatter, point, audibleDistance);
         }
 
         public void PlayExplosion(Vector3 center)

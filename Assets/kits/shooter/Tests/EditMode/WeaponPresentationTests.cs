@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 using GameKit.Core.Surfaces;
+using GameKit.Runtime;
 using GameKit.Runtime.Surfaces;
 using Shooter.Runtime;
 using NUnit.Framework;
@@ -267,6 +269,60 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void AnotherCharactersGunshotReachesTheCoreSubtitleFeedAtItsOrigin()
+        {
+            var presenter = Presenter("Enemy");
+            presenter.IsLocal = false;
+            var origin = new Vector3(0f, 0f, 50f);
+
+            var received = Listen(() => presenter.PlayShot(new ShotFiredInfo(presenter.gameObject, origin, Vector3.forward, RifleId)));
+
+            Assert.That(received, Has.Count.EqualTo(1));
+            Assert.That(received[0].KindId, Is.EqualTo(Shooter.Core.SoundCueKinds.Gunshot));
+            Assert.That(received[0].Position, Is.EqualTo(origin));
+            Assert.That(received[0].AudibleDistance, Is.EqualTo(WeaponPresentation.SoundMaxDistance));
+
+            Assert.That(received[0].TryLocate(Vector3.zero, 0f, out var cue), Is.True);
+            Assert.That(cue.Direction, Is.EqualTo(SoundCueDirection.Front));
+            Assert.That(cue.Distance, Is.EqualTo(50f).Within(1e-4f));
+            var spec = KitTuning.SoundCueSubtitles;
+            Assert.That(cue.IsFarAt(spec.FarDistance), Is.True, "50 m is beyond the bundled 40 m");
+            Assert.That(spec.TryTextKeys(cue, out var keys), Is.True);
+            Assert.That(keys, Is.EqualTo(new[] { "subtitle.kind.Gunshot", "subtitle.direction.Front", "subtitle.far" }));
+        }
+
+        [Test]
+        public void TheLocalPlayersReloadReachesTheCoreSubtitleFeedWithoutAPosition()
+        {
+            var presenter = Presenter("Player");
+            presenter.IsLocal = true;
+
+            var received = Listen(() => presenter.PlayReload(RifleId));
+
+            Assert.That(received, Has.Count.EqualTo(1));
+            Assert.That(received[0].KindId, Is.EqualTo(Shooter.Core.SoundCueKinds.Reload));
+            Assert.That(received[0].Position, Is.Null, "the player's own reload has no direction");
+            Assert.That(received[0].TryLocate(new Vector3(9f, 0f, 9f), 45f, out var cue), Is.True);
+            Assert.That(cue.Direction, Is.EqualTo(SoundCueDirection.None));
+            Assert.That(cue.IsFarAt(KitTuning.SoundCueSubtitles.FarDistance), Is.False);
+        }
+
+        [Test]
+        public void ASoundThatDidNotPlayRaisesNoSubtitleCue()
+        {
+            var presenter = Presenter("Shooter");
+            _catalog.SetWeapons(new[] { new WeaponPresentationAssets(RifleId, null, null, _flash) });
+
+            var received = Listen(() =>
+            {
+                presenter.PlayShot(Shot(presenter.gameObject));
+                presenter.PlayReload(RifleId);
+            });
+
+            Assert.That(received, Is.Empty);
+        }
+
+        [Test]
         public void TracerSegmentMovesAShortLineAlongThePathAndStopsAtTheEnd()
         {
             var from = Vector3.zero;
@@ -526,6 +582,23 @@ namespace Shooter.Tests.EditMode
         private static void AssertNear(Vector3 actual, Vector3 expected, string message = null)
         {
             Assert.That(Vector3.Distance(actual, expected), Is.LessThan(1e-4f), message ?? $"expected {expected} but was {actual}");
+        }
+
+        private static List<SoundCueSource> Listen(Action play)
+        {
+            var received = new List<SoundCueSource>();
+            Action<SoundCueSource> onCue = received.Add;
+            SubtitleFeed.CuePlayed += onCue;
+            try
+            {
+                play();
+            }
+            finally
+            {
+                SubtitleFeed.CuePlayed -= onCue;
+            }
+
+            return received;
         }
 
         private static ShotFiredInfo Shot(GameObject shooter)

@@ -275,7 +275,7 @@ namespace Shooter.Runtime
 
             Debug.Log(BreachLog.Staggered(LogId, method, kind, seconds, staggered), this);
 
-            var soundKind = method == BreachMethod.Kick ? SoundCueKind.Clatter : SoundCueKind.Explosion;
+            var soundKind = method == BreachMethod.Kick ? SoundCueKinds.Clatter : SoundCueKinds.Explosion;
             SoundStimuli.Emit(
                 breacher != null ? breacher : gameObject,
                 new SoundStimulus(soundKind, soundPoint.ToNumerics(), _spec.SoundRadiusFor(method), false));

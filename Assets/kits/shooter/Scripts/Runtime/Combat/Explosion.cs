@@ -136,7 +136,7 @@ namespace Shooter.Runtime
             if (clip != null)
             {
                 AudioSource.PlayClipAtPoint(clip, center);
-                SubtitleFeed.Raise(SoundCueKind.Explosion.Id(), center, AudibleDistance);
+                SubtitleFeed.Raise(SoundCueKinds.Explosion, center, AudibleDistance);
             }
         }
 
