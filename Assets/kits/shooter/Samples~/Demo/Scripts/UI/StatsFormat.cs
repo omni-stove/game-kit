@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using GameKit.Core;
+using Shooter.Core;
 
 namespace Shooter.Runtime
 {
@@ -58,9 +59,20 @@ namespace Shooter.Runtime
             return GameText.Format("stats.headshots", headshots);
         }
 
+        // 版 6 までの保存の headshots も、プロフィールが同じ Id に読み替えてあるのでここで出る
+        public static string Headshots(PlayerProfile profile)
+        {
+            return Headshots(CountOf(profile, ShooterStats.Headshots));
+        }
+
         public static string MeleeKills(int meleeKills)
         {
             return GameText.Format("stats.meleeKills", meleeKills);
+        }
+
+        public static string MeleeKills(PlayerProfile profile)
+        {
+            return MeleeKills(CountOf(profile, ShooterStats.MeleeKills));
         }
 
         // 遊んだ時間は長くなるので、秒までは出さずに時間と分にする (1 分に満たない分は切り捨てる)
@@ -111,6 +123,16 @@ namespace Shooter.Runtime
             }
 
             return GameText.Get(achievement.DescriptionKey);
+        }
+
+        private static int CountOf(PlayerProfile profile, string stat)
+        {
+            if (profile == null)
+            {
+                throw new ArgumentNullException(nameof(profile));
+            }
+
+            return profile.CountOf(stat);
         }
     }
 }

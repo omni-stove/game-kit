@@ -8,7 +8,7 @@ namespace GameKit.Core.Tests
     public sealed class ChallengeTrackerTests
     {
         private static readonly ProgressionSpec _progression = new ProgressionSpec(
-            100, 50, 30, 250, 500, new[] { 0, 100, 300, 600 }, Array.Empty<ProgressionUnlock>());
+            100, 30, 250, 500, new[] { 0, 100, 300, 600 }, Array.Empty<ProgressionUnlock>());
 
         private static readonly ChallengeSeason _autumn = new ChallengeSeason(
             "autumn", null, ChallengeScheduleTests.Utc(2026, 9, 1), ChallengeScheduleTests.Utc(2026, 12, 1));

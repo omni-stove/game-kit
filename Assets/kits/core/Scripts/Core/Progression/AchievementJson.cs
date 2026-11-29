@@ -7,7 +7,6 @@ namespace GameKit.Core
         public const string ResourcePath = "Tuning/achievements";
 
         public const string AchievementsItem = "achievements";
-        public const string MeleeWeaponIdsItem = "meleeWeaponIds";
 
         public const string IdItem = "id";
         public const string NameKeyItem = "nameKey";
@@ -18,7 +17,7 @@ namespace GameKit.Core
 
         private const string _kind = "achievement JSON";
 
-        public static IReadOnlyList<string> ItemNames { get; } = new[] { AchievementsItem, MeleeWeaponIdsItem };
+        public static IReadOnlyList<string> ItemNames { get; } = new[] { AchievementsItem };
 
         public static IReadOnlyList<string> AchievementItemNames { get; } = new[]
         {
@@ -35,8 +34,7 @@ namespace GameKit.Core
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
             {
                 var achievements = SpecJsonReader.ReadList(fields, AchievementsItem, AchievementItemNames, ReadAchievement);
-                var meleeWeaponIds = SpecJsonReader.ReadStrings(fields, MeleeWeaponIdsItem);
-                return SpecJsonReader.Build(fields, ItemNames, () => new AchievementSpec(achievements, meleeWeaponIds));
+                return SpecJsonReader.Build(fields, ItemNames, () => new AchievementSpec(achievements));
             });
         }
 
@@ -45,7 +43,7 @@ namespace GameKit.Core
             var id = SpecJsonReader.RequireText(entry, IdItem);
             var nameKey = entry.ReadString(NameKeyItem, null);
             var descriptionKey = entry.ReadString(DescriptionKeyItem, null);
-            var stat = entry.ToEnum<PlayerStat>(entry.ItemPath(StatItem), entry.Require(StatItem));
+            var stat = SpecJsonReader.RequireText(entry, StatItem);
             var target = entry.ToInt(entry.ItemPath(TargetItem), entry.Require(TargetItem));
             var hidden = entry.ReadBool(HiddenItem, AchievementDefinition.DefaultHidden);
             return new AchievementDefinition(id, nameKey, descriptionKey, stat, target, hidden);

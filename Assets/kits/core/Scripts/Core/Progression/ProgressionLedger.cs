@@ -18,14 +18,35 @@ namespace GameKit.Core
 
         public ProgressionSpec Spec { get; }
 
-        public ProgressionAward RecordKill(PlayerProfile profile, bool headshot)
+        public ProgressionAward RecordKill(PlayerProfile profile)
+        {
+            return RecordKill(profile, Array.Empty<string>());
+        }
+
+        // tags は呼び手がキルに付けたタグ (頭への命中など)。Spec に書いたタグの分だけ経験値を足し、書いていないタグは足さない。
+        public ProgressionAward RecordKill(PlayerProfile profile, IReadOnlyList<string> tags)
         {
             if (profile == null)
             {
                 throw new ArgumentNullException(nameof(profile));
             }
 
-            var gain = (long)Spec.KillXp + (headshot ? Spec.HeadshotXp : 0);
+            if (tags == null)
+            {
+                throw new ArgumentNullException(nameof(tags));
+            }
+
+            var gain = (long)Spec.KillXp;
+            var counted = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var tag in tags)
+            {
+                // 同じタグが 2 度並んでも、1 回のキルに 2 度足さない。
+                if (tag != null && counted.Add(tag))
+                {
+                    gain += Spec.XpOfKillTag(tag);
+                }
+            }
+
             return Award(profile, gain, Saturated(profile.Kills, 1), profile.Assists, profile.Deaths, profile.Matches, profile.Wins);
         }
 
