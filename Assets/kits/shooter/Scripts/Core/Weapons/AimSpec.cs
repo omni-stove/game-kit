@@ -8,6 +8,12 @@ namespace Shooter.Core
     {
         public const float DefaultRecoilRecoveryDelaySeconds = 0.15f;
 
+        public const float DefaultSpreadPerShot = 0.25f;
+
+        public const float DefaultSpreadRecoveryDelaySeconds = 0.15f;
+
+        public const float DefaultSpreadRecoveryPerSecond = 2f;
+
         // 静的フィールドは書いた順に初期化されるので、Default より先に置く。
         private static readonly float[] _defaultFieldOfViews = { AdsZoom.DefaultFieldOfView };
 
@@ -28,7 +34,10 @@ namespace Shooter.Core
             BreathHoldSpec breathHold = null,
             float swayDegrees = 0f,
             SightSpec sight = null,
-            float? adsMoveSpreadDegrees = null)
+            float? adsMoveSpreadDegrees = null,
+            float spreadPerShot = DefaultSpreadPerShot,
+            float spreadRecoveryDelaySeconds = DefaultSpreadRecoveryDelaySeconds,
+            float spreadRecoveryPerSecond = DefaultSpreadRecoveryPerSecond)
         {
             HipSpreadDegrees = SpecGuard.Angle(hipSpreadDegrees, nameof(hipSpreadDegrees));
             AdsSpreadDegrees = SpecGuard.Angle(adsSpreadDegrees, nameof(adsSpreadDegrees));
@@ -46,6 +55,9 @@ namespace Shooter.Core
             BreathHold = breathHold;
             SwayDegrees = SpecGuard.Angle(swayDegrees, nameof(swayDegrees));
             Sight = sight ?? SightSpec.Default;
+            SpreadPerShot = SpecGuard.NonNegativeFinite(spreadPerShot, nameof(spreadPerShot));
+            SpreadRecoveryDelaySeconds = SpecGuard.NonNegativeFinite(spreadRecoveryDelaySeconds, nameof(spreadRecoveryDelaySeconds));
+            SpreadRecoveryPerSecond = SpecGuard.NonNegativeFinite(spreadRecoveryPerSecond, nameof(spreadRecoveryPerSecond));
         }
 
         public float HipSpreadDegrees { get; }
@@ -75,6 +87,12 @@ namespace Shooter.Core
         public float SwayDegrees { get; }
 
         public SightSpec Sight { get; }
+
+        public float SpreadPerShot { get; }
+
+        public float SpreadRecoveryDelaySeconds { get; }
+
+        public float SpreadRecoveryPerSecond { get; }
 
         private static float[] CopyZoomLevels(IEnumerable<float> zoomLevels)
         {

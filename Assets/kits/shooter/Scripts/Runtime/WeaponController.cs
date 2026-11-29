@@ -508,7 +508,7 @@ namespace Shooter.Runtime
             }
 
             Debug.Log(hands != null ? AkimboLog.Fire(hand.Value, weapon.AmmoInMagazine) : $"[Combat] fire ammo={weapon.AmmoInMagazine}", this);
-            KickSpread();
+            KickSpread(weapon.Spec);
             var shotIndex = _shotCount;
             _shotCount = unchecked(_shotCount + 1);
             Fired?.Invoke(weapon);
@@ -711,7 +711,7 @@ namespace Shooter.Runtime
             _trigger.Advance(deltaSeconds);
             TickAkimbo(hands, deltaSeconds);
             _recoil.Tick(deltaSeconds);
-            RecoverSpread(deltaSeconds);
+            RecoverSpread(weapon?.Spec, deltaSeconds);
             TickMeleeCharge(deltaSeconds);
             SyncShield();
             PublishJam();

@@ -44,6 +44,7 @@ namespace Shooter.Core
         public const string HeadItem = "head";
         public const string BodyItem = "body";
         public const string LimbItem = "limb";
+        public const string WeakPointItem = "weakPoint";
 
         public const string DownedItem = "downed";
         public const string DownedBleedoutSecondsItem = "downedBleedoutSeconds";
@@ -148,12 +149,12 @@ namespace Shooter.Core
             TakedownItem,
         };
 
-        // 弱点の倍率はルールで変えるものではないので書けるようにせず、土台のルールの値のままにする。
         public static IReadOnlyList<string> ZoneDamageItemNames { get; } = new[]
         {
             HeadItem,
             BodyItem,
             LimbItem,
+            WeakPointItem,
         };
 
         public static GameRules Parse(string text, string sourceName)
@@ -304,6 +305,7 @@ namespace Shooter.Core
             writer.Double(HeadItem, rules.ZoneDamage.Head);
             writer.Double(BodyItem, rules.ZoneDamage.Body);
             writer.Double(LimbItem, rules.ZoneDamage.Limb);
+            writer.Double(WeakPointItem, rules.ZoneDamage.WeakPoint);
             writer.EndObject();
             writer.Enum(StreaksItem, rules.Streaks);
             writer.Enum(TextChatItem, rules.TextChat);
@@ -377,7 +379,7 @@ namespace Shooter.Core
                     fields.ReadDouble(HeadItem, defaults.Head),
                     fields.ReadDouble(BodyItem, defaults.Body),
                     fields.ReadDouble(LimbItem, defaults.Limb),
-                    defaults.WeakPoint);
+                    fields.ReadDouble(WeakPointItem, defaults.WeakPoint));
             }
             catch (ArgumentException e)
             {

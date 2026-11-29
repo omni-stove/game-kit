@@ -16,6 +16,12 @@ namespace Shooter.Core
 
         public const float DefaultRecoilRecoveryDelaySeconds = AimSpec.DefaultRecoilRecoveryDelaySeconds;
 
+        public const float DefaultSpreadPerShot = AimSpec.DefaultSpreadPerShot;
+
+        public const float DefaultSpreadRecoveryDelaySeconds = AimSpec.DefaultSpreadRecoveryDelaySeconds;
+
+        public const float DefaultSpreadRecoveryPerSecond = AimSpec.DefaultSpreadRecoveryPerSecond;
+
         // 消音していない銃声が、射撃場の端の敵まで届く距離。
         public const float DefaultShotNoiseRadius = 50f;
 
@@ -90,6 +96,12 @@ namespace Shooter.Core
         public float AdsMoveSpreadDegrees => Aim.AdsMoveSpreadDegrees;
 
         public float RecoilRecoveryDelaySeconds => Aim.RecoilRecoveryDelaySeconds;
+
+        public float SpreadPerShot => Aim.SpreadPerShot;
+
+        public float SpreadRecoveryDelaySeconds => Aim.SpreadRecoveryDelaySeconds;
+
+        public float SpreadRecoveryPerSecond => Aim.SpreadRecoveryPerSecond;
 
         public float ShotNoiseRadius { get; }
 

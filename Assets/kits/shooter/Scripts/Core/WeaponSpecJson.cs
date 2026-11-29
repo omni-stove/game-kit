@@ -138,6 +138,9 @@ namespace Shooter.Core
         public const string ZoomLevelsItem = "zoomLevels";
         public const string BreathHoldItem = "breathHold";
         public const string SwayDegreesItem = "swayDegrees";
+        public const string SpreadPerShotItem = "spreadPerShot";
+        public const string SpreadRecoveryDelaySecondsItem = "spreadRecoveryDelaySeconds";
+        public const string SpreadRecoveryPerSecondItem = "spreadRecoveryPerSecond";
 
         public const string MaxHoldSecondsItem = "maxHoldSeconds";
         public const string RecoverSecondsItem = "recoverSeconds";
@@ -211,7 +214,8 @@ namespace Shooter.Core
         {
             HipSpreadDegreesItem, AdsSpreadDegreesItem, MoveSpreadDegreesItem, AdsMoveSpreadDegreesItem, RecoilPitchDegreesItem,
             RecoilYawDegreesItem, RecoilRecoveryPerSecondItem, RecoilRecoveryDelaySecondsItem, BlindFireSpreadDegreesItem, ZoomLevelsItem,
-            BreathHoldItem, SwayDegreesItem, SightSpecJson.SightItem,
+            BreathHoldItem, SwayDegreesItem, SightSpecJson.SightItem, SpreadPerShotItem, SpreadRecoveryDelaySecondsItem,
+            SpreadRecoveryPerSecondItem,
         };
 
         public static IReadOnlyList<string> AmmoTypeItemNames { get; } = new[] { IdItem, NameKeyItem, RoundItem, ImpactItem };
@@ -828,7 +832,10 @@ namespace Shooter.Core
                 breathHold,
                 part.Float(SwayDegreesItem, 0f),
                 sight,
-                part.Owner(AdsMoveSpreadDegreesItem, out _) != null ? part.Float(AdsMoveSpreadDegreesItem, 0f) : (float?)null));
+                part.Owner(AdsMoveSpreadDegreesItem, out _) != null ? part.Float(AdsMoveSpreadDegreesItem, 0f) : (float?)null,
+                part.Float(SpreadPerShotItem, AimSpec.DefaultSpreadPerShot),
+                part.Float(SpreadRecoveryDelaySecondsItem, AimSpec.DefaultSpreadRecoveryDelaySeconds),
+                part.Float(SpreadRecoveryPerSecondItem, AimSpec.DefaultSpreadRecoveryPerSecond)));
         }
 
         private static float[] ReadZoomLevels(Part part)
@@ -894,6 +901,18 @@ namespace Shooter.Core
 
             writer.Float(SwayDegreesItem, aim.SwayDegrees);
             SightSpecJson.Write(writer, aim.Sight);
+            // 既定の値は書かなくても同じに読めるので、項目が無かった頃に書き出したデータを変えない。
+            WriteUnlessDefault(writer, SpreadPerShotItem, aim.SpreadPerShot, AimSpec.DefaultSpreadPerShot);
+            WriteUnlessDefault(writer, SpreadRecoveryDelaySecondsItem, aim.SpreadRecoveryDelaySeconds, AimSpec.DefaultSpreadRecoveryDelaySeconds);
+            WriteUnlessDefault(writer, SpreadRecoveryPerSecondItem, aim.SpreadRecoveryPerSecond, AimSpec.DefaultSpreadRecoveryPerSecond);
+        }
+
+        private static void WriteUnlessDefault(JsonWriter writer, string item, float value, float defaultValue)
+        {
+            if (value != defaultValue)
+            {
+                writer.Float(item, value);
+            }
         }
 
         private static List<AmmoTypeSpec> ReadAmmoTypes(ServerDataJson.Fields fields)
