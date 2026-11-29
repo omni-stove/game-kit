@@ -28,7 +28,7 @@ namespace Shooter.Core.Tests
             WorldMap map;
             using (var stream = File.OpenRead(path))
             {
-                map = ShooterMapFile.Read(stream);
+                map = WorldMapFile.Read(stream);
             }
 
             Assert.That(map.Colliders, Is.Not.Empty);

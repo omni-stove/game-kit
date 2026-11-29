@@ -55,6 +55,15 @@ namespace Shooter.Tests.EditMode
             Assert.Throws<ArgumentOutOfRangeException>(() => ClientBuilder.ListedScenes((ClientPlatform)99));
         }
 
+        [Test]
+        public void ExecutableIsNamedAfterTheProduct()
+        {
+            var options = ClientBuilder.OptionsFor(ClientPlatform.Windows);
+
+            Assert.That(options.ExecutableName, Is.EqualTo(PlayerSettings.productName));
+            Assert.That(options.ExecutablePath, Is.EqualTo("Builds/client-windows/" + PlayerSettings.productName + ".exe"));
+        }
+
         [TestCase(ClientPlatform.Windows, BuildTarget.StandaloneWindows64)]
         [TestCase(ClientPlatform.MacOS, BuildTarget.StandaloneOSX)]
         [TestCase(ClientPlatform.WebGL, BuildTarget.WebGL)]

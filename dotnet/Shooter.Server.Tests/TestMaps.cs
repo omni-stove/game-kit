@@ -82,7 +82,7 @@ namespace Shooter.Server.Tests
             {
                 using (var stream = File.Create(Path.Combine(directory, name + ServerMapData.CollisionExtension)))
                 {
-                    ShooterMapFile.Write(stream, doors == null ? World() : World(doors));
+                    WorldMapFile.Write(stream, doors == null ? World() : World(doors));
                 }
             }
 
