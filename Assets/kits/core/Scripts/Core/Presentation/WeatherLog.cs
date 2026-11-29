@@ -19,7 +19,7 @@ namespace GameKit.Core
         {
             return string.Format(
                 CultureInfo.InvariantCulture,
-                "{0} applied from={1} weather={2} timeOfDay={3} hours={4} fog={5} rain={6} wind={7} sun={8} requested={9}/{10}",
+                "{0} applied from={1} weather={2} timeOfDay={3} hours={4} fog={5} rain={6} wind={7} requested={8}/{9}",
                 LogTag,
                 origin,
                 choice.Weather.Id,
@@ -28,7 +28,6 @@ namespace GameKit.Core
                 choice.FogDensity,
                 choice.RainIntensity,
                 choice.WindStrength,
-                choice.SunIntensity,
                 Requested(weatherId),
                 Requested(timeOfDayId));
         }

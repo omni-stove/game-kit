@@ -66,7 +66,8 @@ namespace GameKit.Core
         }
 
         // PaletteColor は成分を r・g・b の名前で断るので、項目の何番目かを示せるようここで先に検める。
-        private static PaletteColor RequireColor(ServerDataJson.Fields entry, string name)
+        // 天候の JSON も同じ書き方の色を読むので、同じ断り方になるようここの 1 つを使わせる。
+        internal static PaletteColor RequireColor(ServerDataJson.Fields entry, string name)
         {
             var item = entry.ItemPath(name);
             var node = entry.Require(name);
