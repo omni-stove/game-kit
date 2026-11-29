@@ -27,13 +27,13 @@ namespace Shooter.Tests.EditMode
             _rifle = ScriptableObject.CreateInstance<WeaponDefinition>();
             _rifle.name = "Rifle";
             WeaponAssets.Configure(_rifle, TestWeapons.RifleSpec());
-            SubtitleFeed.SquadReplied += OnReplied;
+            SquadReplyFeed.Replied += OnReplied;
         }
 
         [TearDown]
         public void TearDown()
         {
-            SubtitleFeed.SquadReplied -= OnReplied;
+            SquadReplyFeed.Replied -= OnReplied;
             _replies.Clear();
             foreach (var go in _objects)
             {

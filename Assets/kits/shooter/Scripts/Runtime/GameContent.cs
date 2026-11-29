@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using GameKit.Core;
 using GameKit.Runtime;
+using GameKit.Runtime.Surfaces;
 using Shooter.Core;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -170,6 +171,8 @@ namespace Shooter.Runtime
         private TextAsset _breachTuning;
         [SerializeField, Tooltip("サーバーのロビーのバケットの接頭辞とサーバーの表示名の JSON。空なら Resources/Tuning/server-lobby")]
         private TextAsset _serverLobbyTuning;
+        [SerializeField, Tooltip("字幕にする音の種類とその文のキー・遠いとみなす距離の JSON。空なら Resources/Tuning/sound-cue-subtitles")]
+        private TextAsset _soundCueSubtitlesTuning;
 
         [Header("武器・キャンペーン")]
         [SerializeField, Tooltip("使える武器の一覧")]
@@ -618,6 +621,12 @@ namespace Shooter.Runtime
         {
             get => _serverLobbyTuning;
             set => _serverLobbyTuning = value;
+        }
+
+        public TextAsset SoundCueSubtitlesTuning
+        {
+            get => _soundCueSubtitlesTuning;
+            set => _soundCueSubtitlesTuning = value;
         }
 
         public WeaponCatalogAsset WeaponCatalog

@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 using Shooter.Runtime;
 using NUnit.Framework;
 
@@ -15,7 +16,40 @@ namespace Shooter.Core.Tests
         [TestCase(SoundCueKind.Clatter, SoundCueDirection.Back, 8f, "[物音 後ろ]")]
         public void FormatsKindDirectionAndDistance(SoundCueKind kind, SoundCueDirection direction, float distance, string expected)
         {
-            Assert.That(SubtitleText.Format(new SoundCue(kind, direction, distance)), Is.EqualTo(expected));
+            Assert.That(SubtitleText.Format(new SoundCue(kind.Id(), direction, distance)), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void TheBundledDataGivesEveryShooterKindASubtitle()
+        {
+            foreach (SoundCueKind kind in Enum.GetValues(typeof(SoundCueKind)))
+            {
+                Assert.That(SubtitleText.Spec.FindKind(kind.Id()), Is.Not.Null, kind.ToString());
+            }
+
+            Assert.That(SubtitleText.Spec.FarDistance, Is.EqualTo(40f));
+        }
+
+        [Test]
+        public void TheFarDistanceComesFromTheData()
+        {
+            var spec = new SoundCueSubtitleSpec(new[] { new SoundCueSubtitleKind(SoundCueKinds.GunshotId, "subtitle.kind.Gunshot") }, farDistance: 10f);
+
+            Assert.That(SubtitleText.Format(new SoundCue(SoundCueKinds.GunshotId, SoundCueDirection.None, 12f), spec), Is.EqualTo("[銃声 遠く]"));
+            Assert.That(SubtitleText.Format(new SoundCue(SoundCueKinds.GunshotId, SoundCueDirection.None, 12f)), Is.EqualTo("[銃声]"), "the bundled 40 m is not far yet");
+        }
+
+        [Test]
+        public void AKindMissingFromTheDataShowsNoLine()
+        {
+            var lines = new SubtitleLines();
+            var unknown = new SoundCue("glass", SoundCueDirection.Front, 5f);
+
+            Assert.That(SubtitleText.TryFormat(unknown, out var text), Is.False);
+            Assert.That(text, Is.Null);
+            Assert.That(lines.Show(unknown, 0f), Is.False);
+            Assert.That(lines.Lines, Is.Empty);
+            Assert.Throws<ArgumentOutOfRangeException>(() => SubtitleText.Format(unknown));
         }
 
         [Test]
@@ -31,8 +65,9 @@ namespace Shooter.Core.Tests
         [Test]
         public void UnknownValuesAreRejected()
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => SubtitleText.KindText((SoundCueKind)99));
+            Assert.Throws<ArgumentOutOfRangeException>(() => SubtitleText.KindText("glass"));
             Assert.Throws<ArgumentOutOfRangeException>(() => SubtitleText.DirectionText((SoundCueDirection)9));
+            Assert.Throws<ArgumentNullException>(() => SubtitleText.TryFormat(Cue(SoundCueKind.Gunshot, SoundCueDirection.Front), null, out _));
         }
 
         [Test]
@@ -90,7 +125,7 @@ namespace Shooter.Core.Tests
             lines.Expire(3.5f);
 
             Assert.That(lines.Lines, Has.Count.EqualTo(1));
-            Assert.That(lines.Lines[0].Kind, Is.EqualTo(SoundCueKind.Footstep));
+            Assert.That(lines.Lines[0].KindId, Is.EqualTo(SoundCueKinds.FootstepId));
         }
 
         [Test]
@@ -115,7 +150,7 @@ namespace Shooter.Core.Tests
 
         private static SoundCue Cue(SoundCueKind kind, SoundCueDirection direction)
         {
-            return new SoundCue(kind, direction, 5f);
+            return new SoundCue(kind.Id(), direction, 5f);
         }
     }
 }

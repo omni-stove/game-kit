@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Shooter.Runtime
 {
-    // 字幕 (SubtitleFeed) と分けるのは、あちらは素材があって実際に鳴った音だけを流すが、敵の耳には音の素材の有無に関わらず届けたいため。
+    // 字幕 (GameKit.Runtime の SubtitleFeed) と分けるのは、あちらは素材があって実際に鳴った音だけを流すが、敵の耳には音の素材の有無に関わらず届けたいため。
     public static class StealthNoise
     {
         // SoundStimuli は SubsystemRegistration で購読を外すので、その後の AfterAssembliesLoaded でつなぐ。
