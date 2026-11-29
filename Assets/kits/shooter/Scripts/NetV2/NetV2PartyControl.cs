@@ -1,7 +1,7 @@
 using System;
+using GameKit.Core;
 using Shooter.Core;
 using Shooter.Runtime;
-using CorePartyStatus = GameKit.Core.PartyStatus;
 
 namespace Shooter.NetV2
 {
@@ -10,8 +10,7 @@ namespace Shooter.NetV2
     {
         private readonly PartySession _session;
         private readonly Func<int?> _skillRating;
-        private CorePartyStatus _status;
-        private CorePartyStatus? _published;
+        private PartyStatus? _published;
         private bool _disposed;
 
         public NetV2PartyControl(PartySession session)
@@ -24,20 +23,19 @@ namespace Shooter.NetV2
         {
             _session = session ?? throw new ArgumentNullException(nameof(session));
             _skillRating = skillRating ?? throw new ArgumentNullException(nameof(skillRating));
-            _status = ClientPartyStatus.ToShown(_session.Status);
             _session.StatusChanged += HandleStatusChanged;
-            _published = _status;
-            GameSignals.Party.Publish(_status);
+            _published = _session.Status;
+            GameSignals.Party.Publish(_session.Status);
             GameSignals.PartyControl.Publish(this);
             Current = this;
         }
 
-        public event Action<CorePartyStatus> StatusChanged;
+        public event Action<PartyStatus> StatusChanged;
 
         // NetV2Client が接続の承認データにパーティの Id を載せ、クイックマッチでパーティの人数分の空きを探すために引く。
         public static NetV2PartyControl Current { get; private set; }
 
-        public CorePartyStatus Status => _status;
+        public PartyStatus Status => _session.Status;
 
         public PartySession Session => _session;
 
@@ -113,23 +111,17 @@ namespace Shooter.NetV2
             _session.Dispose();
         }
 
+        // PartySession は変わったときだけ知らせるので、ここでは比べ直さずにそのまま出す。
         private void HandleStatusChanged(PartyStatus status)
         {
-            if (_disposed || status == null)
+            if (_disposed)
             {
                 return;
             }
 
-            var shown = ClientPartyStatus.ToShown(status);
-            if (shown == _status && _published.HasValue)
-            {
-                return;
-            }
-
-            _status = shown;
-            _published = shown;
-            GameSignals.Party.Publish(shown);
-            StatusChanged?.Invoke(shown);
+            _published = status;
+            GameSignals.Party.Publish(status);
+            StatusChanged?.Invoke(status);
         }
 
         private void ThrowIfDisposed()
