@@ -1,0 +1,23 @@
+using System;
+
+namespace GameKit.Core.Tests
+{
+    public sealed partial class GenreNeutralTypesTests
+    {
+        internal static readonly Type[] CutsceneTypes =
+        {
+            typeof(CutsceneSpec),
+            typeof(CutsceneJson),
+            typeof(CutscenePlayback),
+            typeof(CutsceneSubtitle),
+            typeof(CutsceneAnchorPose),
+            typeof(CutsceneAnchorLookup),
+            typeof(CameraShot),
+            typeof(CameraShotMotion),
+            typeof(CameraShotMotionKind),
+            typeof(CameraBlend),
+            typeof(CameraBlendKind),
+            typeof(CameraPose),
+        };
+    }
+}
