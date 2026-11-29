@@ -1,18 +1,26 @@
 using System;
-using Shooter.Core;
 using UnityEngine;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
-    // 名前はほかの人の画面に出るので、PlayerDisplayName を通った値だけを保存し、読むときにも同じ決まりで確かめる
+    // 名前はほかの人の画面に出るので、決まり (sanitize) を通った値だけを保存し、読むときにも同じ決まりで確かめる。
+    // 決まりを外から受けるのは、使えない文字や送れる長さが通信の形によってキットごとに違うため。
     public sealed class PlayerNameStore
     {
         public const string DefaultKey = "Shooter.PlayerName";
 
+        private readonly Func<string, string> _sanitize;
+
+        // sanitize は受け入れる名前なら前後の空白を除いた名前を、断る名前なら空を返す。
         // キーを渡せるのは、テストで本物の名前を壊さないよう別のキーを使うため。
-        // 長さを渡せるのは、試合の設定 (NetMatchSettings.MaxDisplayNameLength) を変えたゲームがその上限で保存するため
-        public PlayerNameStore(string key = DefaultKey, int maxLength = NetMatchSettings.DefaultMaxDisplayNameLength)
+        public PlayerNameStore(Func<string, string> sanitize, int maxLength, string key = DefaultKey)
         {
+            _sanitize = sanitize ?? throw new ArgumentNullException(nameof(sanitize));
+            if (maxLength < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(maxLength), maxLength, nameof(maxLength) + " must be at least 1");
+            }
+
             if (key == null)
             {
                 throw new ArgumentNullException(nameof(key));
@@ -21,12 +29,6 @@ namespace Shooter.Runtime
             if (key.Length == 0)
             {
                 throw new ArgumentException("key must not be empty", nameof(key));
-            }
-
-            if (maxLength < 1 || maxLength > NetMatchSettings.MaxMaxDisplayNameLength)
-            {
-                throw new ArgumentOutOfRangeException(
-                    nameof(maxLength), maxLength, nameof(maxLength) + " must be between 1 and " + NetMatchSettings.MaxMaxDisplayNameLength);
             }
 
             Key = key;
@@ -49,7 +51,7 @@ namespace Shooter.Runtime
 
             // 同じキーに整数や小数が入っていると GetString は空文字を返し、壊れた値として空に戻る
             var text = PlayerPrefs.GetString(Key, string.Empty);
-            if (!PlayerDisplayName.IsValid(text, MaxLength))
+            if (!IsValid(text))
             {
                 Debug.LogWarning(PlayerNameLog.Rejected(Key, MaxLength));
                 return string.Empty;
@@ -68,7 +70,7 @@ namespace Shooter.Runtime
                 return true;
             }
 
-            var sanitized = PlayerDisplayName.Sanitize(name, MaxLength);
+            var sanitized = Sanitize(name);
             if (sanitized.Length == 0)
             {
                 return false;
@@ -84,6 +86,19 @@ namespace Shooter.Runtime
         {
             PlayerPrefs.DeleteKey(Key);
             PlayerPrefs.Save();
+        }
+
+        // 保存した名前を決まりで直してから使わないのは、本人の意図しない名前で他人の画面に出さないため
+        private bool IsValid(string text)
+        {
+            return !string.IsNullOrEmpty(text) && string.Equals(Sanitize(text), text, StringComparison.Ordinal);
+        }
+
+        // 長さの上限を決まりに任せきらないのは、決まりの誤りで上限を越えた名前が保存されないようにするため
+        private string Sanitize(string name)
+        {
+            var sanitized = _sanitize(name) ?? string.Empty;
+            return sanitized.Length > MaxLength ? string.Empty : sanitized;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

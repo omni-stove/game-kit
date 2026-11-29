@@ -1,9 +1,8 @@
 using System;
-using Shooter.Runtime;
 using NUnit.Framework;
 using UnityEngine;
 
-namespace Shooter.Tests.EditMode
+namespace GameKit.Runtime.Tests
 {
     public sealed class TutorialProgressStoreTests
     {
@@ -13,7 +12,7 @@ namespace Shooter.Tests.EditMode
         public void SetUp()
         {
             // 本物の記録 (DefaultKey) を壊さないよう、テストごとに別のキーを使う。
-            _store = new TutorialProgressStore("Shooter.Tests.TutorialCompleted." + Guid.NewGuid().ToString("N"));
+            _store = new TutorialProgressStore("GameKit.Tests.TutorialCompleted." + Guid.NewGuid().ToString("N"));
         }
 
         [TearDown]
@@ -35,6 +34,14 @@ namespace Shooter.Tests.EditMode
             _store.MarkCompleted();
 
             Assert.That(PlayerPrefs.GetInt(_store.Key), Is.EqualTo(1));
+            Assert.That(new TutorialProgressStore(_store.Key).IsCompleted, Is.True);
+        }
+
+        [Test]
+        public void AOneWrittenBeforeTheMoveReadsAsCompleted()
+        {
+            PlayerPrefs.SetInt(_store.Key, 1);
+
             Assert.That(new TutorialProgressStore(_store.Key).IsCompleted, Is.True);
         }
 
@@ -63,6 +70,7 @@ namespace Shooter.Tests.EditMode
             Assert.Throws<ArgumentNullException>(() => new TutorialProgressStore(null));
             Assert.Throws<ArgumentException>(() => new TutorialProgressStore(string.Empty));
             Assert.That(new TutorialProgressStore().Key, Is.EqualTo(TutorialProgressStore.DefaultKey));
+            Assert.That(TutorialProgressStore.DefaultKey, Is.EqualTo("Shooter.TutorialCompleted"), "the key the shooter kit saved under before the move");
         }
     }
 }

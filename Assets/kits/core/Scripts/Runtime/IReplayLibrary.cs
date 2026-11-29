@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using GameKit.Core;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     public interface IReplayLibrary
     {

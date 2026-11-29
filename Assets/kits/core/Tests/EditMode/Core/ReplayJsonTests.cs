@@ -6,14 +6,15 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class ReplayJsonTests
     {
-        private static readonly string[] _expectedItemNames = { "freeSpeed" };
+        private static readonly string[] _expectedItemNames = { "freeSpeed", "maxReplays" };
 
         [Test]
         public void ReadsEveryItem()
         {
-            var spec = ReplayJson.Parse("{\"freeSpeed\": 12.5}", "replay.json");
+            var spec = ReplayJson.Parse("{\"freeSpeed\": 12.5, \"maxReplays\": 2}", "replay.json");
 
             Assert.That(spec.FreeSpeed, Is.EqualTo(12.5f));
+            Assert.That(spec.MaxReplays, Is.EqualTo(2));
         }
 
         [Test]
@@ -22,7 +23,24 @@ namespace GameKit.Core.Tests
             var empty = ReplayJson.Parse("{}", "replay.json");
 
             Assert.That(empty.FreeSpeed, Is.EqualTo(6f));
+            Assert.That(empty.MaxReplays, Is.EqualTo(20));
             Assert.That(ReplaySpec.Default.FreeSpeed, Is.EqualTo(ReplaySpec.DefaultFreeSpeed));
+            Assert.That(ReplaySpec.Default.MaxReplays, Is.EqualTo(ReplaySpec.DefaultMaxReplays));
+        }
+
+        [Test]
+        public void OneReplayIsTheFewestToKeepAndZeroNamesItsItem()
+        {
+            var one = ReplayJson.Parse("{\"maxReplays\": 1}", "replay.json");
+            var zero = Assert.Throws<TuningJsonException>(() => ReplayJson.Parse("{\"maxReplays\": 0}", "replay.json"));
+            var fraction = Assert.Throws<TuningJsonException>(() => ReplayJson.Parse("{\"maxReplays\": 2.5}", "replay.json"));
+
+            Assert.That(one.MaxReplays, Is.EqualTo(1));
+            Assert.That(zero.Item, Is.EqualTo("maxReplays"));
+            Assert.That(zero.Message, Does.StartWith("replay JSON 'replay.json' item 'maxReplays' is invalid: "));
+            Assert.That(zero.InnerException, Is.InstanceOf<ArgumentOutOfRangeException>());
+            Assert.That(fraction.Item, Is.EqualTo("maxReplays"));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new ReplaySpec(maxReplays: 0));
         }
 
         [Test]

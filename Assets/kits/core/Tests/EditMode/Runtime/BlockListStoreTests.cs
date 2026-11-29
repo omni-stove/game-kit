@@ -1,13 +1,11 @@
 using System;
 using System.Text.RegularExpressions;
 using GameKit.Core;
-using GameKit.Runtime;
 using NUnit.Framework;
-using Shooter.Runtime;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace Shooter.Tests.EditMode
+namespace GameKit.Runtime.Tests
 {
     public sealed class BlockListStoreTests
     {
@@ -20,7 +18,7 @@ namespace Shooter.Tests.EditMode
         public void SetUp()
         {
             // 本物の一覧 (DefaultKey) を壊さないよう、テストごとに別のキーを使う。
-            _store = new BlockListStore("Shooter.Tests.BlockList." + Guid.NewGuid().ToString("N"));
+            _store = new BlockListStore("GameKit.Tests.BlockList." + Guid.NewGuid().ToString("N"));
         }
 
         [TearDown]
@@ -33,7 +31,8 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void TheGameKeyIsItsOwn()
         {
-            Assert.That(BlockListStore.DefaultKey, Is.EqualTo("Shooter.BlockList"));
+            Assert.That(BlockListStore.DefaultKey, Is.EqualTo("Shooter.BlockList"), "the key the shooter kit saved under before the move");
+            Assert.That(new BlockListStore().Key, Is.EqualTo(BlockListStore.DefaultKey));
             Assert.That(BlockListStore.DefaultKey, Is.Not.EqualTo(VoiceSettingsStore.DefaultKey));
             Assert.That(BlockListStore.DefaultKey, Is.Not.EqualTo(ControlSettingsStore.DefaultKey));
         }
