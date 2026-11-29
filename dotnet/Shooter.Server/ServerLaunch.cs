@@ -15,7 +15,7 @@ namespace Shooter.Server
         public const string UnknownVersion = "unknown";
 
         // Unity のサーバーも -map が無ければこのシーンのまま始めるため。
-        public const string DefaultMap = MenuRoute.NetSceneName;
+        public const string DefaultMap = MenuRoute.NetSceneId;
 
         public const string RulesFlag = "-rules";
 

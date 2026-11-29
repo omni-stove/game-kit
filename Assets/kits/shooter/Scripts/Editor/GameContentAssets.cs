@@ -123,6 +123,8 @@ namespace Shooter.Editor
             new TuningSlot("PartyTuning", KitTuning.PartyResourcePath, c => c.PartyTuning, (c, v) => c.PartyTuning = v),
             new TuningSlot("LobbySearchTuning", KitTuning.LobbySearchResourcePath, c => c.LobbySearchTuning, (c, v) => c.LobbySearchTuning = v),
             new TuningSlot("TutorialTuning", KitTuning.TutorialResourcePath, c => c.TutorialTuning, (c, v) => c.TutorialTuning = v),
+            new TuningSlot(
+                "SceneTransitionTuning", KitTuning.SceneTransitionResourcePath, c => c.SceneTransitionTuning, (c, v) => c.SceneTransitionTuning = v),
         };
 
         public static string DefaultPath => ShooterKitRoot.OutputPath("Resources/" + GameContent.ResourceFolder + "/" + FileName);

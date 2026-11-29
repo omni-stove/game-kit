@@ -53,24 +53,44 @@ namespace Shooter.Core.Tests
             Assert.That(MusicCues.Pick(false, Status(false, Side.Alpha, null)), Is.EqualTo(MusicCue.Match));
         }
 
-        [Test]
-        public void TheMenuSceneIsTheConfiguredMainMenu()
-        {
-            Assert.That(MusicCues.IsMenuScene("MainMenu", MenuScenes.Default), Is.True);
-            Assert.That(MusicCues.IsMenuScene("Bootstrap", MenuScenes.Default), Is.False);
-            Assert.That(MusicCues.IsMenuScene("mainmenu", MenuScenes.Default), Is.False, "scene names are matched exactly");
-            Assert.That(MusicCues.IsMenuScene(string.Empty, MenuScenes.Default), Is.False);
-            Assert.That(MusicCues.IsMenuScene(null, MenuScenes.Default), Is.False);
+        private const string _menuPath = "Assets/Game/Scenes/MainMenu.unity";
+        private const string _rangePath = "Assets/Game/Scenes/Bootstrap.unity";
+        private const string _titlePath = "Assets/Game/Scenes/Front/Title.unity";
 
-            var custom = new MenuScenes("Title", null, null);
-            Assert.That(MusicCues.IsMenuScene("Title", custom), Is.True);
-            Assert.That(MusicCues.IsMenuScene("MainMenu", custom), Is.False, "a game that renames its menu scene gets menu music there only");
+        private static readonly SceneTransitionSpec _table = new SceneTransitionSpec(scenes: new[]
+        {
+            new SceneEntry(MenuRoute.MainMenuSceneId, _menuPath),
+            new SceneEntry(MenuRoute.RangeSceneId, _rangePath),
+            new SceneEntry("title", _titlePath),
+        });
+
+        [Test]
+        public void TheMenuSceneIsThePathOfTheConfiguredMainMenuId()
+        {
+            Assert.That(MusicCues.IsMenuScene(_menuPath, MenuScenes.Default, _table), Is.True);
+            Assert.That(MusicCues.IsMenuScene(_rangePath, MenuScenes.Default, _table), Is.False);
+            Assert.That(MusicCues.IsMenuScene("Assets/Other/MainMenu.unity", MenuScenes.Default, _table), Is.False,
+                "a scene with the same file name elsewhere is not the menu");
+            Assert.That(MusicCues.IsMenuScene("MainMenu", MenuScenes.Default, _table), Is.False, "the scene name is not compared");
+            Assert.That(MusicCues.IsMenuScene(string.Empty, MenuScenes.Default, _table), Is.False);
+            Assert.That(MusicCues.IsMenuScene(null, MenuScenes.Default, _table), Is.False);
+
+            var custom = new MenuScenes("title", null, null);
+            Assert.That(MusicCues.IsMenuScene(_titlePath, custom, _table), Is.True);
+            Assert.That(MusicCues.IsMenuScene(_menuPath, custom, _table), Is.False, "a game that moves its menu gets menu music there only");
         }
 
         [Test]
-        public void TheMenuSceneNeedsTheScenes()
+        public void AMenuIdMissingFromTheTableIsNoMenuScene()
         {
-            Assert.Throws<ArgumentNullException>(() => MusicCues.IsMenuScene("MainMenu", null));
+            Assert.That(MusicCues.IsMenuScene(_menuPath, MenuScenes.Default, SceneTransitionSpec.Default), Is.False);
+        }
+
+        [Test]
+        public void TheMenuSceneNeedsTheScenesAndTheTable()
+        {
+            Assert.Throws<ArgumentNullException>(() => MusicCues.IsMenuScene(_menuPath, null, _table));
+            Assert.Throws<ArgumentNullException>(() => MusicCues.IsMenuScene(_menuPath, MenuScenes.Default, null));
         }
 
         private static ModeStatus Status(bool ended, Side? own, Side? winner)

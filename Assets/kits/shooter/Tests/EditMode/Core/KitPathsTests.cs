@@ -17,53 +17,48 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
-        public void DefaultMenuScenesAreUnchanged()
+        public void ARelativeScenePathInTheTableIsPutUnderTheSceneRoot()
         {
-            Assert.That(MenuRoute.BackToMenu().ScenePath, Is.EqualTo("Assets/kits/shooter/Scenes/MainMenu.unity"));
-            Assert.That(MenuRoute.Plan(MenuDestination.Range).ScenePath, Is.EqualTo("Assets/kits/shooter/Scenes/Bootstrap.unity"));
-            Assert.That(MenuRoute.Plan(MenuDestination.Campaign).ScenePath, Is.EqualTo("Assets/kits/shooter/Scenes/Campaign01.unity"));
+            Assert.That(SceneTable.PathUnder(KitPaths.DefaultRoot, "Scenes/MainMenu.unity"), Is.EqualTo("Assets/kits/shooter/Scenes/MainMenu.unity"));
+            Assert.That(SceneTable.PathUnder(_packageRoot, "Scenes\\Bootstrap.unity"), Is.EqualTo(_packageRoot + "/Scenes/Bootstrap.unity"));
+            Assert.That(SceneTable.PathUnder(KitPaths.DefaultRoot, " /Scenes/Campaign01.unity "), Is.EqualTo("Assets/kits/shooter/Scenes/Campaign01.unity"));
         }
 
         [Test]
-        public void SceneUnderTheDefaultRootMatchesTheConstants()
+        public void AProjectPathInTheTableIsKeptAsItIs()
         {
-            Assert.That(MenuRoute.MainMenuSceneUnder(KitPaths.DefaultRoot), Is.EqualTo(MenuRoute.MainMenuScene));
-            Assert.That(MenuRoute.RangeSceneUnder(KitPaths.DefaultRoot), Is.EqualTo(MenuRoute.RangeScene));
-            Assert.That(MenuRoute.CampaignSceneUnder(KitPaths.DefaultRoot), Is.EqualTo(MenuRoute.CampaignScene));
+            Assert.That(SceneTable.PathUnder(_packageRoot, "Assets/Game/Front/Title.unity"), Is.EqualTo("Assets/Game/Front/Title.unity"));
+            Assert.That(SceneTable.PathUnder(KitPaths.DefaultRoot, "Packages/com.example.maps/Arena.unity"), Is.EqualTo("Packages/com.example.maps/Arena.unity"));
+            Assert.That(SceneTable.PathUnder(KitPaths.DefaultRoot, "Assets\\Game\\Title.unity"), Is.EqualTo("Assets/Game/Title.unity"));
         }
 
         [Test]
-        public void PlanWithoutARootUsesTheDefaultRoot()
+        public void RootingTheTableKeepsTheIdsAndTheFadeLengths()
         {
-            foreach (var destination in MenuRoute.Destinations)
+            var spec = new SceneTransitionSpec(0.5f, 0.25f, 2f, new[]
             {
-                if (destination == MenuDestination.QuickMatch)
-                {
-                    continue;
-                }
+                new SceneEntry(MenuRoute.MainMenuSceneId, "Scenes/MainMenu.unity"),
+                new SceneEntry("title", "Assets/Game/Front/Title.unity"),
+            });
 
-                Assert.That(
-                    MenuRoute.Plan(destination).ScenePath,
-                    Is.EqualTo(MenuRoute.Plan(destination, KitPaths.DefaultRoot).ScenePath),
-                    destination.ToString());
-            }
+            var rooted = SceneTable.Rooted(spec, _packageRoot);
 
-            Assert.That(MenuRoute.BackToMenu().ScenePath, Is.EqualTo(MenuRoute.BackToMenu(KitPaths.DefaultRoot).ScenePath));
+            Assert.That(rooted.FadeOutSeconds, Is.EqualTo(0.5f));
+            Assert.That(rooted.FadeInSeconds, Is.EqualTo(0.25f));
+            Assert.That(rooted.MinimumLoadingSeconds, Is.EqualTo(2f));
+            Assert.That(rooted.Find(MenuRoute.MainMenuSceneId).ScenePath, Is.EqualTo(_packageRoot + "/Scenes/MainMenu.unity"));
+            Assert.That(rooted.Find("title").ScenePath, Is.EqualTo("Assets/Game/Front/Title.unity"));
+            Assert.That(spec.Find(MenuRoute.MainMenuSceneId).ScenePath, Is.EqualTo("Scenes/MainMenu.unity"), "the table read from the data is left as it is");
         }
 
         [Test]
-        public void PlanWithARootLoadsScenesUnderIt()
+        public void RootingTheTableNeedsATableAndAValidRoot()
         {
-            Assert.That(MenuRoute.Plan(MenuDestination.Campaign, _packageRoot).ScenePath, Is.EqualTo(_packageRoot + "/Scenes/Campaign01.unity"));
-            Assert.That(MenuRoute.Plan(MenuDestination.Range, _packageRoot).ScenePath, Is.EqualTo(_packageRoot + "/Scenes/Bootstrap.unity"));
-            Assert.That(MenuRoute.Plan(MenuDestination.Tutorial, _packageRoot).StartsTutorial, Is.True);
-            Assert.That(MenuRoute.BackToMenu(_packageRoot).ScenePath, Is.EqualTo(_packageRoot + "/Scenes/MainMenu.unity"));
-        }
-
-        [Test]
-        public void QuitIgnoresTheRoot()
-        {
-            Assert.That(MenuRoute.Plan(MenuDestination.Quit, _packageRoot).Kind, Is.EqualTo(MenuTransitionKind.Quit));
+            Assert.Throws<ArgumentNullException>(() => SceneTable.Rooted(null, KitPaths.DefaultRoot));
+            Assert.Throws<ArgumentException>(() => SceneTable.Rooted(SceneTransitionSpec.Default, ""));
+            Assert.Throws<ArgumentException>(() => SceneTable.Rooted(SceneTransitionSpec.Default, "Assets/../Elsewhere"));
+            Assert.Throws<ArgumentException>(() => SceneTable.PathUnder(KitPaths.DefaultRoot, " "));
+            Assert.Throws<ArgumentException>(() => SceneTable.PathUnder(KitPaths.DefaultRoot, "../Scenes/MainMenu.unity"));
         }
 
         [Test]
@@ -109,13 +104,6 @@ namespace Shooter.Core.Tests
         public void ScenePathRejectsNamesThatAreNotFileNames(string sceneName)
         {
             Assert.Throws<ArgumentException>(() => KitPaths.ScenePath(KitPaths.DefaultRoot, sceneName));
-        }
-
-        [Test]
-        public void PlanRejectsAnEmptyRoot()
-        {
-            Assert.Throws<ArgumentException>(() => MenuRoute.Plan(MenuDestination.Range, ""));
-            Assert.Throws<ArgumentException>(() => MenuRoute.BackToMenu(null));
         }
     }
 }

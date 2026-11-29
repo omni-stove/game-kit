@@ -8,33 +8,34 @@ namespace Shooter.Core.Tests
     public sealed class MenuRouteTests
     {
         [Test]
-        public void CampaignLoadsTheFirstCampaignScene()
+        public void CampaignSwitchesToTheFirstCampaignScene()
         {
             var transition = MenuRoute.Plan(MenuDestination.Campaign);
 
             Assert.That(transition.Kind, Is.EqualTo(MenuTransitionKind.LoadScene));
-            Assert.That(transition.ScenePath, Is.EqualTo(MenuRoute.CampaignScene));
+            Assert.That(transition.SceneId, Is.EqualTo("Campaign01"));
+            Assert.That(transition.ScenePath, Is.Null, "the path comes from the scene table, not from the route");
         }
 
         [Test]
-        public void RangeLoadsTheBootstrapScene()
+        public void RangeSwitchesToTheBootstrapScene()
         {
             var transition = MenuRoute.Plan(MenuDestination.Range);
 
             Assert.That(transition.Kind, Is.EqualTo(MenuTransitionKind.LoadScene));
-            Assert.That(transition.ScenePath, Is.EqualTo(MenuRoute.RangeScene));
+            Assert.That(transition.SceneId, Is.EqualTo("Bootstrap"));
             Assert.That(transition.StartsTutorial, Is.False, "the range shows the tutorial only until it has been finished");
         }
 
         [Test]
-        public void TutorialLoadsTheRangeAndAsksForTheTutorial()
+        public void TutorialSwitchesToTheRangeAndAsksForTheTutorial()
         {
             var transition = MenuRoute.Plan(MenuDestination.Tutorial);
 
             Assert.That(transition.Kind, Is.EqualTo(MenuTransitionKind.LoadScene));
-            Assert.That(transition.ScenePath, Is.EqualTo(MenuRoute.RangeScene));
+            Assert.That(transition.SceneId, Is.EqualTo(MenuRoute.RangeSceneId));
             Assert.That(transition.StartsTutorial, Is.True);
-            Assert.That(transition.ToString(), Does.EndWith(" tutorial"));
+            Assert.That(transition.ToString(), Is.EqualTo("switch to Bootstrap tutorial"));
         }
 
         [Test]
@@ -64,6 +65,7 @@ namespace Shooter.Core.Tests
             var transition = MenuRoute.Plan(MenuDestination.Quit);
 
             Assert.That(transition.Kind, Is.EqualTo(MenuTransitionKind.Quit));
+            Assert.That(transition.SceneId, Is.Null);
             Assert.That(transition.ScenePath, Is.Null);
         }
 
@@ -91,21 +93,20 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
-        public void BackToMenuLoadsTheMainMenu()
+        public void BackToMenuSwitchesToTheMainMenu()
         {
             var transition = MenuRoute.BackToMenu();
 
             Assert.That(transition.Kind, Is.EqualTo(MenuTransitionKind.LoadScene));
-            Assert.That(transition.ScenePath, Is.EqualTo(MenuRoute.MainMenuScene));
+            Assert.That(transition.SceneId, Is.EqualTo("MainMenu"));
         }
 
         [Test]
-        public void ScenesAreDistinct()
+        public void SceneIdsAreDistinct()
         {
             Assert.That(
-                new[] { MenuRoute.MainMenuScene, MenuRoute.RangeScene, MenuRoute.CampaignScene },
+                new[] { MenuRoute.MainMenuSceneId, MenuRoute.RangeSceneId, MenuRoute.CampaignSceneId, MenuRoute.NetSceneId },
                 Is.Unique);
         }
-
     }
 }

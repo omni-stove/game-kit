@@ -11,16 +11,16 @@ namespace Shooter.Runtime
 
         public const string LogTag = "[Menu]";
 
-        [SerializeField, Tooltip("起動時とポーズ・切断から戻るメインメニューのシーン名 (Scenes フォルダの下、拡張子なし)。空なら MainMenu")]
-        private string _mainMenu = MenuRoute.MainMenuSceneName;
+        [SerializeField, Tooltip("ポーズ・切断から戻るメインメニューのシーンの Id (シーンの表 scene-transition.json の id)。空なら " + MenuRoute.MainMenuSceneId)]
+        private string _mainMenu = MenuRoute.MainMenuSceneId;
 
-        [SerializeField, Tooltip("射撃場とチュートリアルのシーン名。空なら Bootstrap")]
-        private string _range = MenuRoute.RangeSceneName;
+        [SerializeField, Tooltip("射撃場とチュートリアルのシーンの Id。空なら " + MenuRoute.RangeSceneId)]
+        private string _range = MenuRoute.RangeSceneId;
 
-        [SerializeField, Tooltip("メニューのキャンペーンで読む最初のシーン名。空なら Campaign01")]
-        private string _campaign = MenuRoute.CampaignSceneName;
+        [SerializeField, Tooltip("メニューのキャンペーンで開く最初のシーンの Id。空なら " + MenuRoute.CampaignSceneId)]
+        private string _campaign = MenuRoute.CampaignSceneId;
 
-        [SerializeField, Tooltip("上のシーンを置いたルートのフォルダ (その下の Scenes/<名前>.unity を読む)。空なら Assets/kits/shooter")]
+        [SerializeField, Tooltip("シーンの表で Assets/ か Packages/ で始まらないパスを置くルートのフォルダ。空なら " + KitPaths.DefaultRoot)]
         private string _sceneRoot = string.Empty;
 
         public string MainMenu
@@ -127,9 +127,9 @@ namespace Shooter.Runtime
 
         public void ResetToDefaults()
         {
-            _mainMenu = MenuRoute.MainMenuSceneName;
-            _range = MenuRoute.RangeSceneName;
-            _campaign = MenuRoute.CampaignSceneName;
+            _mainMenu = MenuRoute.MainMenuSceneId;
+            _range = MenuRoute.RangeSceneId;
+            _campaign = MenuRoute.CampaignSceneId;
             _sceneRoot = string.Empty;
         }
     }

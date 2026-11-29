@@ -11,16 +11,22 @@ namespace Shooter.Editor
         public const string LogTag = "[BuildSceneList]";
 
         // シーンはどれも出力先ルート (ShooterKitRoot.Output) の Scenes の下に置く。ルートは引数と EditorPrefs で変わるので、読むたびに組む。
+        // 実行時はシーンを Id で開くので、ここのファイル名はキットのシーンの表 (Resources/Tuning/scene-transition.json) のパスにそろえる (一致はテストで確かめる)。
 
-        public static string MainMenuScene => ShooterKitRoot.OutputScene(Shooter.Core.MenuRoute.MainMenuSceneName);
+        public const string MainMenuSceneName = "MainMenu";
+        public const string BootstrapSceneName = "Bootstrap";
+        public const string CampaignSceneName = "Campaign01";
+        public const string NetTestSceneName = "NetTest";
 
-        public static string BootstrapScene => ShooterKitRoot.OutputScene(Shooter.Core.MenuRoute.RangeSceneName);
+        public static string MainMenuScene => ShooterKitRoot.OutputScene(MainMenuSceneName);
+
+        public static string BootstrapScene => ShooterKitRoot.OutputScene(BootstrapSceneName);
 
         public static string EnemyAiTestScene => ShooterKitRoot.OutputScene("EnemyAiTest");
         public static string MissionTestScene => ShooterKitRoot.OutputScene("MissionTest");
         public static string DestructionTestScene => ShooterKitRoot.OutputScene("DestructionTest");
         public static string VehicleRangeScene => ShooterKitRoot.OutputScene("VehicleRange");
-        public static string CampaignScene => ShooterKitRoot.OutputScene(Shooter.Core.MenuRoute.CampaignSceneName);
+        public static string CampaignScene => ShooterKitRoot.OutputScene(CampaignSceneName);
 
         public static string Campaign02Scene => ShooterKitRoot.OutputScene("Campaign02");
 
@@ -79,7 +85,7 @@ namespace Shooter.Editor
 
         public static string ModeTestScene => ShooterKitRoot.OutputScene("ModeTest");
 
-        public static string NetTestScene => ShooterKitRoot.OutputScene(Shooter.Core.MenuRoute.NetSceneName);
+        public static string NetTestScene => ShooterKitRoot.OutputScene(NetTestSceneName);
 
         // この Editor のアセンブリは Shooter.Samples.Net.Editor を参照しないので、ArenaSceneBuilder のマップ名を文字列で持つ (一致はテストで確かめる)。
         public static string NetArena01Scene => ShooterKitRoot.OutputScene("NetArena01");

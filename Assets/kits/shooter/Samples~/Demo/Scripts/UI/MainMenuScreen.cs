@@ -540,7 +540,7 @@ namespace Shooter.Runtime
                 SetButtonsEnabled(true);
                 if (refusal.IsEmpty)
                 {
-                    ShowNotice(SceneMissingNotice(MenuNavigator.Plan(destination).ScenePath));
+                    ShowNotice(SceneMissingNotice(MenuNavigator.ScenePathOf(destination)));
                 }
                 else
                 {

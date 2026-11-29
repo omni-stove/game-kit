@@ -89,7 +89,7 @@ namespace Shooter.Runtime
             _scenes = MenuSceneSettings.LoadScenes();
             GameSignals.ModeStatus.Changed += OnModeStatusChanged;
             SceneManager.activeSceneChanged += OnActiveSceneChanged;
-            _inMenu = MusicCues.IsMenuScene(SceneManager.GetActiveScene().name, _scenes);
+            _inMenu = MusicCues.IsMenuScene(SceneManager.GetActiveScene().path, _scenes, ShooterScenes.Table);
             Refresh();
         }
 
@@ -154,7 +154,7 @@ namespace Shooter.Runtime
 
         private void OnActiveSceneChanged(Scene previous, Scene next)
         {
-            SetInMenu(MusicCues.IsMenuScene(next.name, _scenes ?? MenuScenes.Default));
+            SetInMenu(MusicCues.IsMenuScene(next.path, _scenes ?? MenuScenes.Default, ShooterScenes.Table));
         }
 
         private MusicPlayback EnsurePlayback()

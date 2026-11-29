@@ -238,8 +238,11 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("プレイヤー・敵に置く人型のリグ (根に Animator)。空なら Resources/Characters/CharacterRig")]
         private GameObject _characterRig;
 
-        [SerializeField, Tooltip("メニューから移るシーンの名前。空なら Resources/Menu/MenuSceneSettings")]
+        [SerializeField, Tooltip("メニューから移るシーンの Id とシーンのルート。空なら Resources/Menu/MenuSceneSettings")]
         private MenuSceneSettings _menuScenes;
+
+        [SerializeField, Tooltip("暗転と明転の長さ・ロード画面を見せる最低の時間・シーンの Id とパスの表の JSON。パスが Assets/ か Packages/ で始まらなければシーンのルートの下として読む。空なら Resources/Tuning/scene-transition")]
+        private TextAsset _sceneTransitionTuning;
 
         [Header("見た目・音")]
         [SerializeField, Tooltip("武器ごとの音とエフェクト、ヒットマーカー")]
@@ -770,6 +773,12 @@ namespace Shooter.Runtime
             set => _menuScenes = value;
         }
 
+        public TextAsset SceneTransitionTuning
+        {
+            get => _sceneTransitionTuning;
+            set => _sceneTransitionTuning = value;
+        }
+
         public PresentationCatalog Presentation
         {
             get => _presentation;
@@ -1033,6 +1042,7 @@ namespace Shooter.Runtime
         private static void ForgetLoaded()
         {
             KitTuning.Reload();
+            ShooterScenes.Table = null;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

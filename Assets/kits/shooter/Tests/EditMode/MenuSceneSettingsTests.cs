@@ -23,25 +23,24 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
-        public void ANewAssetStartsWithTheDefaultNames()
+        public void ANewAssetStartsWithTheDefaultIds()
         {
-            Assert.That(_settings.MainMenu, Is.EqualTo(MenuRoute.MainMenuSceneName));
-            Assert.That(_settings.Range, Is.EqualTo(MenuRoute.RangeSceneName));
-            Assert.That(_settings.Campaign, Is.EqualTo(MenuRoute.CampaignSceneName));
+            Assert.That(_settings.MainMenu, Is.EqualTo(MenuRoute.MainMenuSceneId));
+            Assert.That(_settings.Range, Is.EqualTo(MenuRoute.RangeSceneId));
+            Assert.That(_settings.Campaign, Is.EqualTo(MenuRoute.CampaignSceneId));
             Assert.That(_settings.ToScenes().ToString(), Is.EqualTo(MenuScenes.Default.ToString()));
         }
 
         [Test]
-        public void TheAssetOverridesTheCampaignScene()
+        public void TheAssetOverridesTheCampaignSceneId()
         {
-            _settings.Campaign = "Chapter1";
+            _settings.Campaign = "chapter-1";
 
             var scenes = _settings.ToScenes();
 
-            Assert.That(scenes.Campaign, Is.EqualTo("Chapter1"));
-            Assert.That(scenes.MainMenu, Is.EqualTo(MenuRoute.MainMenuSceneName));
-            Assert.That(MenuRoute.Plan(MenuDestination.Campaign, KitPaths.DefaultRoot, scenes).ScenePath,
-                Is.EqualTo("Assets/kits/shooter/Scenes/Chapter1.unity"));
+            Assert.That(scenes.Campaign, Is.EqualTo("chapter-1"));
+            Assert.That(scenes.MainMenu, Is.EqualTo(MenuRoute.MainMenuSceneId));
+            Assert.That(MenuRoute.Plan(MenuDestination.Campaign, scenes).SceneId, Is.EqualTo("chapter-1"));
         }
 
         [Test]
@@ -52,12 +51,12 @@ namespace Shooter.Tests.EditMode
 
             var scenes = _settings.ToScenes();
 
-            Assert.That(scenes.MainMenu, Is.EqualTo(MenuRoute.MainMenuSceneName));
-            Assert.That(scenes.Campaign, Is.EqualTo(MenuRoute.CampaignSceneName));
+            Assert.That(scenes.MainMenu, Is.EqualTo(MenuRoute.MainMenuSceneId));
+            Assert.That(scenes.Campaign, Is.EqualTo(MenuRoute.CampaignSceneId));
         }
 
         [Test]
-        public void AnInvalidNameIsReportedWithTheAssetName()
+        public void APathInsteadOfAnIdIsReportedWithTheAssetName()
         {
             _settings.Range = "Levels/Training.unity";
 
@@ -65,15 +64,16 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(e.Message, Does.StartWith("menu scene settings 'GameMenuScenes': "));
             Assert.That(e.Message, Does.Contain("Levels/Training.unity"));
+            Assert.That(e.Message, Does.Contain("scene table"));
             Assert.That(e.InnerException, Is.InstanceOf<System.ArgumentException>());
         }
 
         [Test]
-        public void ResetToDefaultsRestoresTheNames()
+        public void ResetToDefaultsRestoresTheIds()
         {
-            _settings.MainMenu = "Title";
-            _settings.Range = "Training";
-            _settings.Campaign = "Chapter1";
+            _settings.MainMenu = "title";
+            _settings.Range = "training";
+            _settings.Campaign = "chapter-1";
 
             _settings.ResetToDefaults();
 

@@ -76,7 +76,8 @@ namespace Shooter.NetV2
         private ClientNameplateContacts _nameplates;
         private Transform _remoteRoot;
         private IMenuNavigator _menu;
-        private AsyncOperation _mapLoad;
+        private SceneTransition _mapTransition;
+        private bool _mapPending;
         private int _shotIndex;
         private int _shotGeneration;
         private bool _finished;
@@ -552,7 +553,7 @@ namespace Shooter.NetV2
             }
 
             // 再生の時計は画面の時間で進める。マップを読んでいる間も進めると、読み終えたときに知らせがまとめて届くので、読み終えるまで止める
-            if (_replay != null && _mapLoad == null)
+            if (_replay != null && !_mapPending)
             {
                 _replay.Advance(Time.unscaledDeltaTime);
             }
@@ -569,10 +570,10 @@ namespace Shooter.NetV2
                 return;
             }
 
-            if (_mapLoad != null && _mapLoad.isDone)
+            StepMapLoad();
+            if (_finished)
             {
-                _mapLoad = null;
-                EnterMap(_loadingMap);
+                return;
             }
 
             if (_match == null)

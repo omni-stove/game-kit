@@ -63,6 +63,7 @@ namespace Shooter.Runtime
         public const string SoundCueSubtitlesResourcePath = SoundCueSubtitleJson.ResourcePath;
         public const string PartyResourcePath = PartyJson.ResourcePath;
         public const string LobbySearchResourcePath = LobbySearchJson.ResourcePath;
+        public const string SceneTransitionResourcePath = SceneTransitionJson.ResourcePath;
 
         // 読み手の TutorialStepsJson は Shooter.Campaign.Core にあり、Shooter.Runtime からは引けないので、置き場だけをここに書く。
         public const string TutorialResourcePath = "Tuning/tutorial";
@@ -146,6 +147,10 @@ namespace Shooter.Runtime
 
         public static LobbySearchSpec LobbySearch =>
             Load(c => c.LobbySearchTuning, LobbySearchResourcePath, LobbySearchJson.Parse, LobbySearchSpec.Default);
+
+        // 表のパスは置き場に合わせる前のものなので、シーンを開くときは ShooterScenes.Table を使う。
+        public static SceneTransitionSpec SceneTransition =>
+            Load(c => c.SceneTransitionTuning, SceneTransitionResourcePath, SceneTransitionJson.Parse, SceneTransitionSpec.Default);
 
         public static void Reload()
         {
