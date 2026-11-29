@@ -104,7 +104,25 @@ namespace Shooter.Runtime
         }
 
         // 付けた物の下は見ない。付け直すときに前の付けた物のソケットへ付けないため
-        private static Transform FindOwnSocket(Transform root, string name)
+        public static Transform FindOwnSocket(Transform root, string name)
+        {
+            if (root == null)
+            {
+                return null;
+            }
+
+            foreach (var marked in root.GetComponentsInChildren<WeaponSocket>(true))
+            {
+                if (marked.SocketKey == name && marked.GetComponentInParent<WeaponAttachmentModel>(true) == null)
+                {
+                    return marked.transform;
+                }
+            }
+
+            return FindOwnSocketByName(root, name);
+        }
+
+        private static Transform FindOwnSocketByName(Transform root, string name)
         {
             if (root.GetComponent<WeaponAttachmentModel>() != null)
             {
@@ -118,7 +136,7 @@ namespace Shooter.Runtime
 
             for (var i = 0; i < root.childCount; i++)
             {
-                var found = FindOwnSocket(root.GetChild(i), name);
+                var found = FindOwnSocketByName(root.GetChild(i), name);
                 if (found != null)
                 {
                     return found;
@@ -200,6 +218,7 @@ namespace Shooter.Runtime
         private static void AddSocket(Transform parent, string name, Vector3 position)
         {
             var socket = new GameObject(name).transform;
+            WeaponSocket.Mark(socket.gameObject, name);
             socket.SetParent(parent, false);
             socket.localPosition = position;
         }

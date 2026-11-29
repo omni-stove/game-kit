@@ -56,6 +56,8 @@
   "loadout.abilityNext": ">",
   "loadout.rejected": "Not allowed",
   "loadout.rejectedWithReason": "Not allowed: {0}",
+  "loadout.reason.notConnected": "not connected to the match",
+  "loadout.reason.rejectedByServer": "this match does not allow that loadout",
   "loadout.presetTitle": "Preset {0}/{1}",
   "loadout.presetUnnamed": "Loadout {0}",
   "loadout.presetPrevious": "<",

@@ -271,6 +271,28 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheBuiltVisualAndAimTargetAreKeptByReferenceAndCopiedWithThePickup()
+        {
+            var launcher = NewWeapon("Launcher", TestWeapons.LauncherSpec());
+            var pickup = Pickup.Create(PickupContents.ForWeapon(launcher, 2), new Vector3(0f, 0f, 1f), PickupCollectMode.Look);
+            Assert.That(pickup.Visual, Is.SameAs(pickup.transform.Find(Pickup.VisualName)));
+            Assert.That(pickup.LookTarget.transform.IsChildOf(pickup.Visual), Is.True);
+
+            pickup.Visual.name = "LauncherArt";
+            pickup.LookTarget.name = "AimBox";
+            var copy = Object.Instantiate(pickup.gameObject).GetComponent<Pickup>();
+            _created.Add(copy.gameObject);
+
+            Assert.That(copy.Visual, Is.Not.Null);
+            Assert.That(copy.Visual.IsChildOf(copy.transform), Is.True, "the copy points at its own visual, whatever it is named");
+            Assert.That(copy.LookTarget.transform.IsChildOf(copy.Visual), Is.True);
+
+            pickup.CollectMode = PickupCollectMode.Touch;
+            Assert.That(pickup.LookTarget, Is.Null, "the renamed aim target is still the one taken off");
+            Assert.That(pickup.Visual.Find("AimBox"), Is.Null);
+        }
+
+        [Test]
         public void ALookPickupIsTakenOnlyWhileTheViewAimsAtIt()
         {
             var player = NewCollector("Player");

@@ -47,7 +47,20 @@ namespace Shooter.Runtime
         private SecurityCameraSpec _spec;
         private SecurityCameraSweep _sweep;
         private Damageable _damageable;
+
+        // Edit Mode で組み立てた首と形をシーンに残し、Play で組み立て直したときに作り足さないよう、作った物の参照も保存する。
+        [SerializeField, HideInInspector]
         private Transform _head;
+
+        [SerializeField, HideInInspector]
+        private Transform _visual;
+
+        [SerializeField, HideInInspector]
+        private Transform _body;
+
+        [SerializeField, HideInInspector]
+        private Transform _lens;
+
         private InteractHintSlot _hint;
         private float _searchIn;
         private float _heldSeconds;
@@ -97,9 +110,8 @@ namespace Shooter.Runtime
                 _hint?.Clear();
 
                 // Body と Lens も外す。残すと、箱と筒の有無が新しいカタログと食い違う。
-                foreach (var partName in new[] { VisualName, LensName, BodyName })
+                foreach (var oldPart in new[] { _visual, _lens, _body })
                 {
-                    var oldPart = _head != null ? _head.Find(partName) : null;
                     if (oldPart == null)
                     {
                         continue;
@@ -115,6 +127,10 @@ namespace Shooter.Runtime
                         DestroyImmediate(oldPart.gameObject);
                     }
                 }
+
+                _visual = null;
+                _lens = null;
+                _body = null;
             }
 
             if (id != null)
@@ -442,20 +458,19 @@ namespace Shooter.Runtime
 
         private void Build(GameObject prefab)
         {
-            var head = transform.Find(HeadName);
-            if (head == null)
+            if (_head == null)
             {
-                head = new GameObject(HeadName).transform;
-                head.SetParent(transform, false);
+                _head = new GameObject(HeadName).transform;
+                _head.SetParent(transform, false);
             }
 
-            _head = head;
+            var head = _head;
             if (prefab != null)
             {
                 // 撃たれるのは下の箱の当たり判定で受けるので、見た目の当たり判定は外す (残すと部位の分からない所で弾が止まる)。
-                if (head.Find(VisualName) == null)
+                if (_visual == null)
                 {
-                    VisualPrefab.Instantiate(prefab, head, VisualName, stripColliders: true);
+                    _visual = VisualPrefab.Instantiate(prefab, head, VisualName, stripColliders: true).transform;
                 }
 
                 EnsureBody(head, visible: false);
@@ -463,9 +478,10 @@ namespace Shooter.Runtime
             }
 
             EnsureBody(head, visible: true);
-            if (head.Find(LensName) == null)
+            if (_lens == null)
             {
                 var lens = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                _lens = lens.transform;
                 lens.name = LensName;
                 lens.transform.SetParent(head, false);
                 lens.transform.localPosition = LensLocalPosition;
@@ -480,8 +496,7 @@ namespace Shooter.Runtime
 
         private void EnsureBody(Transform head, bool visible)
         {
-            var body = head.Find(BodyName);
-            if (body == null)
+            if (_body == null)
             {
                 GameObject part;
                 if (visible)
@@ -497,9 +512,10 @@ namespace Shooter.Runtime
 
                 part.name = BodyName;
                 part.transform.SetParent(head, false);
-                body = part.transform;
+                _body = part.transform;
             }
 
+            var body = _body;
             var hitbox = body.GetComponent<Hitbox>();
             if (hitbox == null)
             {

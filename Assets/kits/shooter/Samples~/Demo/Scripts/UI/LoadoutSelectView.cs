@@ -98,9 +98,9 @@ namespace Shooter.Runtime
             SetStatus(LoadoutFormat.Sending, false, true);
         }
 
-        public void ShowAnswer(bool accepted, string reason)
+        public void ShowAnswer(bool accepted, string reasonKey)
         {
-            SetStatus(accepted ? LoadoutFormat.Accepted : LoadoutFormat.Rejected(reason), !accepted, false);
+            SetStatus(accepted ? LoadoutFormat.Accepted : LoadoutFormat.Rejected(reasonKey), !accepted, false);
         }
 
         protected override void OnBound(VisualElement element)

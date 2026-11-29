@@ -41,6 +41,10 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("ゾーンの印。原点がトリガーの床の中心。空なら床に橙の板を描く")]
         private GameObject _visualPrefab;
 
+        // Edit Mode で組み立てた印をシーンに残し、Play で組み立て直したときに作り足さないよう、作った物の参照も保存する。
+        [SerializeField, HideInInspector]
+        private Transform _visual;
+
         private readonly HashSet<Collider> _inside = new HashSet<Collider>();
 
         private WeaponFreeZoneSpec _spec;
@@ -76,6 +80,8 @@ namespace Shooter.Runtime
             get => _visualPrefab;
             set => _visualPrefab = value;
         }
+
+        public Transform Visual => _visual;
 
         public WeaponFreeZoneState State => _state ??= new WeaponFreeZoneState(Spec);
 
@@ -375,7 +381,7 @@ namespace Shooter.Runtime
 
         private void BuildVisual(Collider trigger)
         {
-            if (transform.Find(VisualName) != null)
+            if (_visual != null)
             {
                 return;
             }
@@ -386,10 +392,12 @@ namespace Shooter.Runtime
                 // 印の中を歩いて通れるよう、見た目の当たり判定は外す。
                 var placed = Shooter.Runtime.VisualPrefab.Instantiate(_visualPrefab, transform, VisualName, stripColliders: true);
                 placed.transform.localPosition = floorCenter;
+                _visual = placed.transform;
                 return;
             }
 
             var visual = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            _visual = visual.transform;
             visual.name = VisualName;
             visual.transform.SetParent(transform, false);
             visual.transform.localPosition = floorCenter + new Vector3(0f, PlaceholderThickness * 0.5f, 0f);

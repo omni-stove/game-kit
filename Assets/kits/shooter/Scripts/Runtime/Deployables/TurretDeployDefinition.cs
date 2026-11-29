@@ -164,10 +164,10 @@ namespace Shooter.Runtime
             });
             stand.name = BaseName;
 
-            // 回す軸 (Head) はプレハブの有無によらずここで作る。Turret は Head の名前で探して回すので、本体のプレハブに名前を揃えさせない。
+            // 回す軸 (Head) はプレハブの有無によらずここで作り、Turret が探す目印 (TurretHead) を付ける。本体のプレハブに目印を付けさせない。
             // 頭は回るので、台の上の真ん中に置き、回っても足元の大きさ (spec の幅と奥行き) をはみ出さない大きさにする。
             var headHeight = spec.Height - baseHeight;
-            var head = new GameObject(Turret.HeadName);
+            var head = new GameObject(Turret.HeadName, typeof(TurretHead));
             head.transform.SetParent(root.transform, false);
             head.transform.localPosition = new Vector3(0f, baseHeight + (headHeight / 2f), 0f);
             var shell = HeadPrefabOverride.Instantiate(head.transform, () =>

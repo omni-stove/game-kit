@@ -85,11 +85,11 @@ namespace Shooter.Runtime
                 }
             }
 
-            public void ShowAnswer(bool accepted, string reason)
+            public void ShowAnswer(bool accepted, string reasonKey)
             {
                 if (_opened != null)
                 {
-                    _opened.ShowAnswer(accepted, reason);
+                    _opened.ShowAnswer(accepted, reasonKey);
                 }
             }
 

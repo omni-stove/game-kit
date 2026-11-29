@@ -39,6 +39,10 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("箱の見た目。原点が底面の中心。空なら仮の箱を作る")]
         private GameObject _visualPrefab;
 
+        // Edit Mode で組み立てた見た目をシーンに残し、Play で組み立て直したときに作り足さないよう、作った物の参照も保存する。
+        [SerializeField, HideInInspector]
+        private Transform _visual;
+
         private readonly HashSet<Collider> _inside = new HashSet<Collider>();
         // シーンに置いたまま再コンパイルすると、Unity が private の値も保存し直し、null の InputAction を空のアクションとして戻してしまう (再生でシーンを読み直さないので、そのまま使われる)。
         [NonSerialized]
@@ -90,6 +94,8 @@ namespace Shooter.Runtime
                 _cooldownSeconds = value;
             }
         }
+
+        public Transform Visual => _visual;
 
         public float EffectiveRadius =>
             _definition != null && IsValidRadius(_definition.AmmoCrateRadius) ? _definition.AmmoCrateRadius : _radius;
@@ -297,16 +303,15 @@ namespace Shooter.Runtime
             body.isKinematic = true;
             body.useGravity = false;
 
-            var visual = transform.Find(VisualName);
-            if (visual == null)
+            if (_visual == null)
             {
-                visual = CreateVisual();
+                _visual = CreateVisual();
             }
 
             // 色の上書きはシーンに保存されないので、Edit Mode で置いた仮の箱にも組み立てるたびに付け直す。
             if (_visualPrefab == null)
             {
-                PaintPlaceholder(visual);
+                PaintPlaceholder(_visual);
             }
         }
 

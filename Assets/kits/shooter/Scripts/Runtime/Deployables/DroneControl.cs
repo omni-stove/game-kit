@@ -26,6 +26,7 @@ namespace Shooter.Runtime
         private readonly List<InputAction> _enabledActions = new List<InputAction>();
 
         private ReconDrone _drone;
+        private Transform _cameraAnchor;
         private bool _piloting;
         private FirstPersonLook _look;
         private bool _lookWasSuspended;
@@ -252,6 +253,7 @@ namespace Shooter.Runtime
 
             Unwatch();
             _drone = drone;
+            _cameraAnchor = DroneCameraAnchor.Find(drone);
             _drone.Deployable.Removed += OnDroneRemoved;
 
             // 降りた後も電池と見つけた数は減り増えするので、ドローンが進むたびに出し直す (Edit Mode では Update が呼ばれない)。
@@ -283,6 +285,7 @@ namespace Shooter.Runtime
             _drone.Changed -= OnDroneChanged;
             _drone.IsPiloted = false;
             _drone = null;
+            _cameraAnchor = null;
         }
 
         private void OnDroneChanged(ReconDrone drone)
@@ -426,7 +429,7 @@ namespace Shooter.Runtime
                 return;
             }
 
-            var anchor = _drone.transform.Find(DroneDeployDefinition.CameraAnchorName);
+            var anchor = _cameraAnchor;
             var origin = anchor != null ? anchor.position : _drone.transform.position + (Vector3.up * _drone.CollisionRadius);
             var rotation = Quaternion.Euler(_pitch, _drone.transform.eulerAngles.y, 0f);
             _camera.transform.SetPositionAndRotation(origin, rotation);

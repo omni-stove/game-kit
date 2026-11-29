@@ -143,6 +143,22 @@ namespace Shooter.Tests.EditMode
             }
         }
 
+        [Test]
+        public void RebuildingKeepsTheBuiltBoxEvenWhenRenamed()
+        {
+            var crate = new GameObject("Crate").AddComponent<AmmoCrate>();
+            _created.Add(crate.gameObject);
+            crate.Build();
+            var visual = crate.Visual;
+            Assert.That(visual, Is.Not.Null);
+            visual.name = "CrateArt";
+
+            crate.Build();
+
+            Assert.That(crate.Visual, Is.SameAs(visual));
+            Assert.That(crate.transform.childCount, Is.EqualTo(1), "no second box is built");
+        }
+
         private Damageable NewCollector(string name)
         {
             var go = new GameObject(name, typeof(CapsuleCollider));

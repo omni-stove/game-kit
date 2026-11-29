@@ -322,7 +322,7 @@ namespace Shooter.Runtime
                 var outcome = delivery.Deliver(request, planned);
                 if (outcome.Hit && hit == null)
                 {
-                    hit = outcome.Owner != null ? outcome.Owner.Id : outcome.RaycastHit.collider != null ? outcome.RaycastHit.collider.name : null;
+                    hit = HitIds.Of(outcome.Owner, outcome.RaycastHit.collider);
                 }
 
                 if (outcome.Hitbox != null && outcome.Owner != null && outcome.WasAlive)

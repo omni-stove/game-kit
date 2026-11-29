@@ -134,6 +134,7 @@ namespace Shooter.Tests.EditMode
             var placed = shield.CreateDeployed(new Pose(Vector3.zero, Quaternion.identity), shield.ToDeploySpec());
 
             Assert.That(placed.transform.Find(ShieldDeployDefinition.PlateName), Is.Not.Null, "the code-built plate stands in for the prefab");
+            Assert.That(placed.transform.Find("Box"), Is.Null, "the plate is built under its own name, not renamed from the box");
         }
 
         [Test]

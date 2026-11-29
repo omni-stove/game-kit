@@ -103,6 +103,20 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void BuildingAgainKeepsTheBuiltMarkEvenWhenRenamed()
+        {
+            var visual = _zone.Visual;
+            Assert.That(visual, Is.SameAs(_zone.transform.Find(WeaponFreeZone.VisualName)));
+            visual.name = "GateMark";
+            var childCount = _zone.transform.childCount;
+
+            _zone.Build();
+
+            Assert.That(_zone.Visual, Is.SameAs(visual));
+            Assert.That(_zone.transform.childCount, Is.EqualTo(childCount), "no second mark is built");
+        }
+
+        [Test]
         public void AnExistingColliderIsTurnedIntoTheTrigger()
         {
             var host = new GameObject("Sphere zone");

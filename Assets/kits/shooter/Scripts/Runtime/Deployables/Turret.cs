@@ -394,31 +394,13 @@ namespace Shooter.Runtime
                 return null;
             }
 
-            if (result.Hitbox != null && result.Hitbox.Owner != null)
-            {
-                return result.Hitbox.Owner.Id;
-            }
-
-            return result.RaycastHit.collider != null ? result.RaycastHit.collider.name : null;
+            return HitIds.Of(result.Hitbox != null ? result.Hitbox.Owner : null, result.RaycastHit.collider);
         }
 
         private static Transform FindHead(Transform root)
         {
-            var direct = root.Find(HeadName);
-            if (direct != null)
-            {
-                return direct;
-            }
-
-            foreach (var child in root.GetComponentsInChildren<Transform>(true))
-            {
-                if (child != root && child.name == HeadName)
-                {
-                    return child;
-                }
-            }
-
-            return root;
+            var head = TurretHead.Find(root);
+            return head != null ? head : root;
         }
     }
 }

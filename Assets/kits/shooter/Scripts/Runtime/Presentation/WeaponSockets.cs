@@ -70,6 +70,19 @@ namespace Shooter.Runtime
                 return null;
             }
 
+            foreach (var marked in root.GetComponentsInChildren<WeaponSocket>(true))
+            {
+                if (string.Equals(marked.SocketKey, name, StringComparison.Ordinal))
+                {
+                    return marked.transform;
+                }
+            }
+
+            return FindByName(root, name);
+        }
+
+        private static Transform FindByName(Transform root, string name)
+        {
             if (string.Equals(root.name, name, StringComparison.Ordinal))
             {
                 return root;
@@ -77,7 +90,7 @@ namespace Shooter.Runtime
 
             for (var i = 0; i < root.childCount; i++)
             {
-                var found = FindSocket(root.GetChild(i), name);
+                var found = FindByName(root.GetChild(i), name);
                 if (found != null)
                 {
                     return found;

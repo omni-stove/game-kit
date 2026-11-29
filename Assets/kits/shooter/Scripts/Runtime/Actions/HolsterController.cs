@@ -105,7 +105,7 @@ namespace Shooter.Runtime
             return spreadFraction;
         }
 
-        private string HolderId => gameObject.name;
+        private string HolderId => _self != null ? _self.Id : null;
 
         private bool IsDead => _self != null && _self.IsDead;
 

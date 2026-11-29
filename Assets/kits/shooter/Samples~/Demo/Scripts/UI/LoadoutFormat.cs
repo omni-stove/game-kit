@@ -107,9 +107,11 @@ namespace Shooter.Runtime
             return GameText.Format("loadout.abilitySlot", slot + 1);
         }
 
-        public static string Rejected(string reason)
+        public static string Rejected(string reasonKey)
         {
-            return string.IsNullOrWhiteSpace(reason) ? GameText.Get("loadout.rejected") : GameText.Format("loadout.rejectedWithReason", reason);
+            return string.IsNullOrWhiteSpace(reasonKey)
+                ? GameText.Get("loadout.rejected")
+                : GameText.Format("loadout.rejectedWithReason", GameText.Get(reasonKey));
         }
 
         public static string Category(WeaponCategory category)

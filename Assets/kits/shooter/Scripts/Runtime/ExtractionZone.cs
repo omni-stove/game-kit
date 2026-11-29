@@ -32,6 +32,25 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("開いている間の見た目。空なら床に緑の円を描く")]
         private GameObject _openVisualPrefab;
 
+        // Edit Mode で組み立てた見た目をシーンに残し、Play で Awake が組み立て直したときに作り足さないよう、作った物の参照も保存する。
+        [SerializeField, HideInInspector]
+        private Transform _closedVisual;
+
+        [SerializeField, HideInInspector]
+        private Transform _openVisual;
+
+        public Transform ClosedVisual
+        {
+            get => _closedVisual;
+            set => _closedVisual = value;
+        }
+
+        public Transform OpenVisual
+        {
+            get => _openVisual;
+            set => _openVisual = value;
+        }
+
         public string PointId
         {
             get => _pointId ?? string.Empty;
@@ -106,8 +125,18 @@ namespace Shooter.Runtime
 
         private void ShowState()
         {
-            var closed = Visual(VisualName, _closedVisualPrefab);
-            var open = Visual(VisualName + "-Open", _openVisualPrefab);
+            if (_closedVisual == null)
+            {
+                _closedVisual = CreateVisual(VisualName, _closedVisualPrefab);
+            }
+
+            if (_openVisual == null)
+            {
+                _openVisual = CreateVisual(VisualName + "-Open", _openVisualPrefab);
+            }
+
+            var closed = _closedVisual;
+            var open = _openVisual;
 
             closed.gameObject.SetActive(!IsOpen);
             open.gameObject.SetActive(IsOpen);
@@ -127,14 +156,8 @@ namespace Shooter.Runtime
             }
         }
 
-        private Transform Visual(string objectName, GameObject prefab)
+        private Transform CreateVisual(string objectName, GameObject prefab)
         {
-            var existing = transform.Find(objectName);
-            if (existing != null)
-            {
-                return existing;
-            }
-
             // 印の上を歩いて通れるよう、見た目の当たり判定は外す。
             if (prefab != null)
             {

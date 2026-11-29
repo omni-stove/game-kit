@@ -20,8 +20,8 @@ namespace Shooter.Tests.EditMode
         private const string LightItemId = "f3a7c2e9-58b1-4d06-9e4a-2c7b8d1f6a35";
         private const string LightVisualId = "testLight";
 
-        private static readonly string RifleOn = "[Combat] weaponLight id=Body weapon=" + TestWeapons.RifleId + " on=true";
-        private static readonly string RifleOff = "[Combat] weaponLight id=Body weapon=" + TestWeapons.RifleId + " on=false";
+        private static readonly string RifleOn = "[Combat] weaponLight id=Player weapon=" + TestWeapons.RifleId + " on=true";
+        private static readonly string RifleOff = "[Combat] weaponLight id=Player weapon=" + TestWeapons.RifleId + " on=false";
 
         private readonly List<Object> _created = new List<Object>();
 
@@ -134,7 +134,7 @@ namespace Shooter.Tests.EditMode
             SelectAndSettle(TestWeapons.HandgunId);
             Assert.That(GameSignals.WeaponLight.Value, Is.EqualTo((WeaponLightStatus?)new WeaponLightStatus(false, false)));
 
-            LogAssert.Expect(LogType.Log, "[Combat] weaponLight id=Body weapon=" + TestWeapons.HandgunId + " not-lit reason=no-light");
+            LogAssert.Expect(LogType.Log, "[Combat] weaponLight id=Player weapon=" + TestWeapons.HandgunId + " not-lit reason=no-light");
             Press();
 
             Assert.That(_light.IsOn, Is.False);
@@ -173,7 +173,7 @@ namespace Shooter.Tests.EditMode
 
             Advance(1f);
             Assert.That(_holster.Phase, Is.EqualTo(HolsterPhase.Holstered));
-            LogAssert.Expect(LogType.Log, "[Combat] weaponLight id=Body weapon=" + TestWeapons.RifleId + " not-lit reason=holstered");
+            LogAssert.Expect(LogType.Log, "[Combat] weaponLight id=Player weapon=" + TestWeapons.RifleId + " not-lit reason=holstered");
             Press();
             Assert.That(_light.IsOn, Is.False, "a holstered weapon cannot be lit");
 
@@ -229,7 +229,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(_light.Beam.IsOn, Is.False);
             Assert.That(GameSignals.WeaponLight.Value, Is.EqualTo((WeaponLightStatus?)new WeaponLightStatus(true, false)));
 
-            LogAssert.Expect(LogType.Log, "[Combat] weaponLight id=Body weapon=" + TestWeapons.RifleId + " not-lit reason=died");
+            LogAssert.Expect(LogType.Log, "[Combat] weaponLight id=Player weapon=" + TestWeapons.RifleId + " not-lit reason=died");
             Assert.That(_light.Toggle(), Is.False);
             Assert.That(_light.IsOn, Is.False);
         }

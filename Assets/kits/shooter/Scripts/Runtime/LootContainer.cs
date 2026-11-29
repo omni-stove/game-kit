@@ -40,6 +40,13 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("開けた後の見た目。空なら開ける前の見た目のまま (仮の箱なら色を変える)")]
         private GameObject _openedVisualPrefab;
 
+        // Edit Mode で組み立てた見た目をシーンに残し、Play で Awake が組み立て直したときに作り足さないよう、作った物の参照も保存する。
+        [SerializeField, HideInInspector]
+        private Transform _closedVisual;
+
+        [SerializeField, HideInInspector]
+        private Transform _openedVisual;
+
         private readonly List<ItemCount> _contents = new List<ItemCount>();
 
         public string ContainerId
@@ -78,6 +85,18 @@ namespace Shooter.Runtime
         {
             get => _openedVisualPrefab;
             set => _openedVisualPrefab = value;
+        }
+
+        public Transform ClosedVisual
+        {
+            get => _closedVisual;
+            set => _closedVisual = value;
+        }
+
+        public Transform OpenedVisual
+        {
+            get => _openedVisual;
+            set => _openedVisual = value;
         }
 
         public bool IsOpened { get; private set; }
@@ -155,19 +174,20 @@ namespace Shooter.Runtime
 
         private void ShowState()
         {
-            var closed = transform.Find(VisualName);
-            var opened = transform.Find(VisualName + "-Opened");
             var useOpenedPrefab = IsOpened && _openedVisualPrefab != null;
 
-            if (closed == null)
+            if (_closedVisual == null)
             {
-                closed = CreateVisual(_visualPrefab, VisualName);
+                _closedVisual = CreateVisual(_visualPrefab, VisualName);
             }
 
-            if (useOpenedPrefab && opened == null)
+            if (useOpenedPrefab && _openedVisual == null)
             {
-                opened = CreateVisual(_openedVisualPrefab, VisualName + "-Opened");
+                _openedVisual = CreateVisual(_openedVisualPrefab, VisualName + "-Opened");
             }
+
+            var closed = _closedVisual;
+            var opened = _openedVisual;
 
             closed.gameObject.SetActive(!useOpenedPrefab);
             if (opened != null)

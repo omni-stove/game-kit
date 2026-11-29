@@ -10,9 +10,7 @@ namespace Shooter.Runtime
 
         protected override GameObject CreatePlaceholder(DeploySpec spec)
         {
-            var root = CreateBox(Id, spec, true);
-            root.transform.Find("Box").name = PlateName;
-            return root;
+            return CreateBox(Id, spec, true, PlateName);
         }
 
         // 敵が盾に向かって歩き続けないよう、NavMesh に穴を開けて避けさせる。隠れ場所 (CoverPoint) にはしない。

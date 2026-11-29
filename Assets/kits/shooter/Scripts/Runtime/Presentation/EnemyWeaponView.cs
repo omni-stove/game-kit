@@ -13,7 +13,7 @@ namespace Shooter.Runtime
         public const string MuzzleName = WeaponSockets.MuzzleName;
         public const string ModelName = "Model";
 
-        [SerializeField, Tooltip("銃の見た目。原点が握り、前が +Z。子孫に Socket_Muzzle という名前の物があれば銃口に使う。当たり判定は外す。空なら仮の箱を作る")]
+        [SerializeField, Tooltip("銃の見た目。原点が握り、前が +Z。子孫に SocketKey が Socket_Muzzle の WeaponSocket があれば銃口に使い、無ければ Socket_Muzzle という名前の物を使う。当たり判定は外す。空なら仮の箱を作る")]
         private GameObject _modelPrefab;
 
         private EnemyAgent _enemy;
@@ -109,7 +109,7 @@ namespace Shooter.Runtime
                 var model = EnemyVisualPrefab.Instantiate(_modelPrefab, _root);
                 // 見せたときに Renderer を点け直すので、プレハブで消してある物は混ぜない。
                 _renderers = Array.FindAll(model.GetComponentsInChildren<Renderer>(true), r => r.enabled);
-                _muzzle = FindDescendant(model.transform, MuzzleName);
+                _muzzle = WeaponSockets.FindSocket(model.transform, MuzzleName);
             }
             else
             {
@@ -220,25 +220,6 @@ namespace Shooter.Runtime
         private void OnFired(Weapon _)
         {
             _kick = 1f;
-        }
-
-        private static Transform FindDescendant(Transform parent, string childName)
-        {
-            foreach (Transform child in parent)
-            {
-                if (child.name == childName)
-                {
-                    return child;
-                }
-
-                var found = FindDescendant(child, childName);
-                if (found != null)
-                {
-                    return found;
-                }
-            }
-
-            return null;
         }
 
         private static Vector3 ScaleHeight(Vector3 position, float scale)

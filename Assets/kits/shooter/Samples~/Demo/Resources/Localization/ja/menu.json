@@ -56,6 +56,8 @@
   "loadout.abilityNext": ">",
   "loadout.rejected": "選べません",
   "loadout.rejectedWithReason": "選べません: {0}",
+  "loadout.reason.notConnected": "試合に接続していません",
+  "loadout.reason.rejectedByServer": "この試合ではその組み合わせを使えません",
   "loadout.presetTitle": "プリセット {0}/{1}",
   "loadout.presetUnnamed": "ロードアウト {0}",
   "loadout.presetPrevious": "<",

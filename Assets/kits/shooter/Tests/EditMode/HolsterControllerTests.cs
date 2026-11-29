@@ -93,7 +93,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void TheHolsterKeyLowersTheWeaponOverTheHolsterSecondsAndThenHolstersIt()
         {
-            LogAssert.Expect(LogType.Log, "[Holster] holder=Body began=Holstering seconds=0.50");
+            LogAssert.Expect(LogType.Log, "[Holster] holder=Player began=Holstering seconds=0.50");
             Press();
 
             Assert.That(_holster.Phase, Is.EqualTo(HolsterPhase.Holstering));
@@ -109,7 +109,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(GameSignals.Holster.Value, Is.EqualTo(new HolsterStatus(HolsterPhase.Holstering, 0.5f, false)));
             Assert.That(_changes, Is.Empty, "the in-between steps are read from GameSignals, not raised");
 
-            LogAssert.Expect(LogType.Log, "[Holster] holder=Body settled=Holstered");
+            LogAssert.Expect(LogType.Log, "[Holster] holder=Player settled=Holstered");
             Advance(0.25f);
             Assert.That(_holster.Phase, Is.EqualTo(HolsterPhase.Holstered));
             Assert.That(_weapon.HolsterLowering, Is.EqualTo(1f));
@@ -126,7 +126,7 @@ namespace Shooter.Tests.EditMode
         {
             HolsterFully();
 
-            LogAssert.Expect(LogType.Log, "[Holster] holder=Body began=Drawing seconds=0.25");
+            LogAssert.Expect(LogType.Log, "[Holster] holder=Player began=Drawing seconds=0.25");
             Press();
             Assert.That(_holster.Phase, Is.EqualTo(HolsterPhase.Drawing));
             Assert.That(_weapon.IsHolstered, Is.False, "drawing releases the claim right away");
@@ -136,7 +136,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(_weapon.HolsterLowering, Is.EqualTo(0.5f));
             Assert.That(_weapon.Fire(), Is.False, "it cannot fire while drawing");
 
-            LogAssert.Expect(LogType.Log, "[Holster] holder=Body settled=Drawn");
+            LogAssert.Expect(LogType.Log, "[Holster] holder=Player settled=Drawn");
             Advance(0.125f);
             Assert.That(_holster.Phase, Is.EqualTo(HolsterPhase.Drawn));
             Assert.That(_weapon.HolsterLowering, Is.Zero);
@@ -275,7 +275,7 @@ namespace Shooter.Tests.EditMode
             HolsterFully();
             _changes.Clear();
 
-            LogAssert.Expect(LogType.Log, "[Holster] holder=Body reset=Drawn reason=died");
+            LogAssert.Expect(LogType.Log, "[Holster] holder=Player reset=Drawn reason=died");
             _damageable.Kill();
 
             Assert.That(_holster.Phase, Is.EqualTo(HolsterPhase.Drawn));

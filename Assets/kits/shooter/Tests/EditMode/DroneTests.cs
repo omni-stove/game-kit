@@ -162,6 +162,33 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheViewSitsOnTheMarkedAnchorWhateverItIsNamed()
+        {
+            var drone = Place();
+            var anchor = drone.transform.Find(DroneDeployDefinition.CameraAnchorName);
+            Assert.That(anchor.GetComponent<DroneCameraAnchor>(), Is.Not.Null, "the placeholder marks its anchor");
+            anchor.name = "Lens";
+            anchor.localPosition = new Vector3(0f, 0.05f, 0.1f);
+
+            var control = Pilot(drone);
+
+            Assert.That(Vector3.Distance(control.ViewCamera.transform.position, anchor.position), Is.LessThan(1e-4f));
+        }
+
+        [Test]
+        public void WithoutAMarkedAnchorTheViewSitsAboveTheDrone()
+        {
+            var drone = Place();
+            var anchor = drone.transform.Find(DroneDeployDefinition.CameraAnchorName);
+            Object.DestroyImmediate(anchor.GetComponent<DroneCameraAnchor>());
+
+            var control = Pilot(drone);
+
+            var expected = drone.transform.position + (Vector3.up * drone.CollisionRadius);
+            Assert.That(Vector3.Distance(control.ViewCamera.transform.position, expected), Is.LessThan(1e-4f), "a child named like the anchor is not used");
+        }
+
+        [Test]
         public void TheStickFliesTheDroneTheWayItFacesAndClimbs()
         {
             _definition.Speed = 4f;

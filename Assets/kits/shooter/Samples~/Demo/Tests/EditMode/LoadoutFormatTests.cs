@@ -65,9 +65,10 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
-        public void RejectedAddsTheReasonWhenThereIsOne()
+        public void RejectedTurnsTheReasonKeyIntoTextWhenThereIsOne()
         {
-            Assert.That(LoadoutFormat.Rejected("slot 0 is empty"), Is.EqualTo("選べません: slot 0 is empty"));
+            Assert.That(LoadoutFormat.Rejected(LoadoutAnswerReasons.NotConnected), Is.EqualTo("選べません: 試合に接続していません"));
+            Assert.That(LoadoutFormat.Rejected(LoadoutAnswerReasons.RejectedByServer), Is.EqualTo("選べません: この試合ではその組み合わせを使えません"));
             Assert.That(LoadoutFormat.Rejected(null), Is.EqualTo("選べません"));
             Assert.That(LoadoutFormat.Rejected("  "), Is.EqualTo("選べません"));
         }
