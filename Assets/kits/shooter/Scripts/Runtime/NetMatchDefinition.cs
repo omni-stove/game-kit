@@ -10,7 +10,7 @@ namespace Shooter.Runtime
     // .NET の専用サーバーはアセットを読めないので、書き出し (Shooter.Editor.ServerRulesExporter) がルールのアセットごとに
     // server-data/rules/<ルール名>.json にし、クライアントは承認のときにサーバーからその値を受け取る。
     [CreateAssetMenu(fileName = "NetMatch", menuName = "Shooter/Net Match Definition")]
-    public sealed class NetMatchDefinition : ScriptableObject
+    public sealed class NetMatchDefinition : ScriptableObject, IWeatherRules
     {
         [SerializeField, Tooltip("サーバーに書き出すルール。入口 (GameContent) のルールに加えて、この並びの順に書き出す")]
         private List<GameRulesDefinition> _rules = new List<GameRulesDefinition>();
