@@ -109,9 +109,9 @@ namespace Shooter.Core.Tests
             Assert.That(stronger.Navigation, Is.SameAs(navigation));
         }
 
-        private static void AssertRejected(string paramName, TestDelegate create)
+        private static void AssertRejected(string paramName, Action create)
         {
-            var e = Assert.Throws<ArgumentOutOfRangeException>(create);
+            var e = Assert.Throws<ArgumentOutOfRangeException>(() => create());
             Assert.That(e.ParamName, Is.EqualTo(paramName));
         }
     }
