@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     public sealed class TutorialProgressStore
     {

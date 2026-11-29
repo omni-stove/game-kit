@@ -53,6 +53,40 @@ namespace Shooter.Net.Tests
         }
 
         [Test]
+        public void InstallKeepsAsManyReplaysAsTheTuningSays()
+        {
+            var library = NetV2Replays.Install(_directory, Play);
+
+            Assert.That(library.MaxReplays, Is.EqualTo(KitTuning.Replay.MaxReplays));
+            Assert.That(library.MaxReplays, Is.EqualTo(20), "the bundled Resources/Tuning/replay.json keeps 20");
+        }
+
+        [Test]
+        public void ThreeMatchesWithRoomForTwoLeaveTwoReplays()
+        {
+            var library = NetV2Replays.Install(_directory, Play, new ReplaySpec(maxReplays: 2));
+            var start = new DateTime(2026, 11, 29, 12, 0, 0, DateTimeKind.Utc);
+            for (var i = 0; i < 3; i++)
+            {
+                var path = library.NewRecordingPath(start.AddMinutes(i));
+                using (var stream = File.Create(path))
+                using (var writer = new ReplayWriter(stream, new ReplayHeader(21, "0.2.0", "Arena", start.AddMinutes(i), 30, 1)))
+                {
+                    writer.Append(0, ReplayRecordKind.Connected, 1, 0, default);
+                    writer.Finish(30);
+                }
+            }
+
+            library.Refresh();
+
+            Assert.That(library.MaxReplays, Is.EqualTo(2));
+            Assert.That(library.Entries.Count, Is.EqualTo(2));
+            Assert.That(library.Entries[0].RecordedAtUtc, Is.EqualTo(start.AddMinutes(2)), "the newest two are kept");
+            Assert.That(library.Entries[1].RecordedAtUtc, Is.EqualTo(start.AddMinutes(1)));
+            Assert.Throws<ArgumentNullException>(() => NetV2Replays.Install(_directory, Play, null));
+        }
+
+        [Test]
         public void WithoutALibraryTheMatchIsNotRecorded()
         {
             var transport = new SilentTransport();

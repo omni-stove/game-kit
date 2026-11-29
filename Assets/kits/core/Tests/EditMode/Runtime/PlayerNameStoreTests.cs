@@ -1,27 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
-using GameKit.Runtime;
 using NUnit.Framework;
-using Shooter.Core;
-using Shooter.Runtime;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace Shooter.Tests.EditMode
+namespace GameKit.Runtime.Tests
 {
     public sealed class PlayerNameStoreTests
     {
-        // 生の制御文字をファイルに置かないよう、数値の (char) で組み立てる
-        private static readonly string[] _refusedNames =
-        {
-            "Ace\nBob",
-            "Ace\tBob",
-            "Ace" + (char)0x2028 + "Bob",
-            "Ace" + (char)0x202E + "Bob",
-            "Ace" + (char)0xD800,
-            "ABCDEFGHIJKLMNOPQ",
-        };
+        private const int _max = 8;
 
         private PlayerNameStore _store;
 
@@ -29,7 +17,7 @@ namespace Shooter.Tests.EditMode
         public void SetUp()
         {
             // 本物の名前 (DefaultKey) を壊さないよう、テストごとに別のキーを使う。
-            _store = new PlayerNameStore("Shooter.Tests.PlayerName." + Guid.NewGuid().ToString("N"));
+            _store = New("GameKit.Tests.PlayerName." + Guid.NewGuid().ToString("N"));
         }
 
         [TearDown]
@@ -39,13 +27,25 @@ namespace Shooter.Tests.EditMode
             PlayerPrefs.Save();
         }
 
+        // 試すための決まり: 前後の空白を除き、改行を含むか長すぎる名前は断る
+        private static string Sanitize(string name)
+        {
+            var trimmed = (name ?? string.Empty).Trim();
+            return trimmed.Length == 0 || trimmed.Length > _max || trimmed.IndexOf('\n') >= 0 ? string.Empty : trimmed;
+        }
+
+        private static PlayerNameStore New(string key, int maxLength = _max)
+        {
+            return new PlayerNameStore(Sanitize, maxLength, key);
+        }
+
         [Test]
         public void TheGameKeyIsItsOwn()
         {
-            Assert.That(PlayerNameStore.DefaultKey, Is.EqualTo("Shooter.PlayerName"));
+            Assert.That(PlayerNameStore.DefaultKey, Is.EqualTo("Shooter.PlayerName"), "the key the shooter kit saved under before the move");
             Assert.That(PlayerNameStore.DefaultKey, Is.Not.EqualTo(VoiceSettingsStore.DefaultKey));
-            Assert.That(new PlayerNameStore().MaxLength, Is.EqualTo(NetMatchSettings.DefaultMaxDisplayNameLength));
-            Assert.That(new PlayerNameStore().MaxLength, Is.EqualTo(16));
+            Assert.That(new PlayerNameStore(Sanitize, _max).Key, Is.EqualTo(PlayerNameStore.DefaultKey));
+            Assert.That(_store.MaxLength, Is.EqualTo(_max));
         }
 
         [Test]
@@ -61,24 +61,25 @@ namespace Shooter.Tests.EditMode
             Assert.That(_store.TrySave("  Ace 7  "), Is.True);
 
             Assert.That(PlayerPrefs.GetString(_store.Key), Is.EqualTo("Ace 7"));
-            Assert.That(new PlayerNameStore(_store.Key).Load(), Is.EqualTo("Ace 7"));
+            Assert.That(New(_store.Key).Load(), Is.EqualTo("Ace 7"));
             LogAssert.NoUnexpectedReceived();
         }
 
         [Test]
-        public void AJapaneseNameUpToTheLimitIsKept()
+        public void ANameSavedBeforeTheMoveLoads()
         {
-            Assert.That(_store.TrySave("あいうえおかきくけこさしすせそた"), Is.True);
+            PlayerPrefs.SetString(_store.Key, "Ace");
 
-            Assert.That(_store.Load(), Is.EqualTo("あいうえおかきくけこさしすせそた"));
+            Assert.That(_store.Load(), Is.EqualTo("Ace"));
+            LogAssert.NoUnexpectedReceived();
         }
 
-        [TestCaseSource(nameof(_refusedNames))]
-        public void ARefusedNameIsNotSavedAndKeepsTheOldOne(string name)
+        [Test]
+        public void ARefusedNameIsNotSavedAndKeepsTheOldOne()
         {
             _store.TrySave("Ace");
 
-            Assert.That(_store.TrySave(name), Is.False);
+            Assert.That(_store.TrySave("Ace\nBob"), Is.False);
 
             Assert.That(_store.Load(), Is.EqualTo("Ace"));
         }
@@ -106,13 +107,22 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
-        public void ASmallerLimitRefusesALongerName()
+        public void ANameOverTheLimitIsRefusedEvenIfTheRuleLetsItThrough()
         {
-            var store = new PlayerNameStore(_store.Key, 4);
+            var store = New(_store.Key, 4);
 
             Assert.That(store.TrySave("Alice"), Is.False);
             Assert.That(store.TrySave("Bob"), Is.True);
             Assert.That(store.Load(), Is.EqualTo("Bob"));
+        }
+
+        [Test]
+        public void ARuleThatGivesNullRefusesTheName()
+        {
+            var store = new PlayerNameStore(name => null, _max, _store.Key);
+
+            Assert.That(store.TrySave("Ace"), Is.False);
+            Assert.That(PlayerPrefs.HasKey(_store.Key), Is.False);
         }
 
         [Test]
@@ -143,10 +153,19 @@ namespace Shooter.Tests.EditMode
         public void ABrokenSavedNameWarnsAndLoadsEmpty()
         {
             PlayerPrefs.SetString(_store.Key, "Ace\nBob");
-            LogAssert.Expect(LogType.Warning, new Regex(@"^\[Name\] saved name '.*' is not a name of 1 to 16 characters"));
+            LogAssert.Expect(LogType.Warning, new Regex(@"^\[Name\] saved name '.*' is not a name of 1 to 8 characters"));
 
             Assert.That(_store.Load(), Is.EqualTo(string.Empty));
             LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test]
+        public void ASavedNameWithSpacesAroundItWarnsAndLoadsEmpty()
+        {
+            PlayerPrefs.SetString(_store.Key, " Ace ");
+            LogAssert.Expect(LogType.Warning, new Regex(@"^\[Name\] saved name"));
+
+            Assert.That(_store.Load(), Is.EqualTo(string.Empty));
         }
 
         [Test]
@@ -155,7 +174,7 @@ namespace Shooter.Tests.EditMode
             PlayerPrefs.SetString(_store.Key, "Alice");
             LogAssert.Expect(LogType.Warning, new Regex(@"^\[Name\] saved name '.*' is not a name of 1 to 4 characters"));
 
-            Assert.That(new PlayerNameStore(_store.Key, 4).Load(), Is.EqualTo(string.Empty));
+            Assert.That(New(_store.Key, 4).Load(), Is.EqualTo(string.Empty));
         }
 
         [Test]
@@ -178,13 +197,12 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
-        public void RejectsABadKeyOrLimit()
+        public void RejectsABadKeyLimitOrRule()
         {
-            Assert.Throws<ArgumentException>(() => new PlayerNameStore(""));
-            Assert.Throws<ArgumentNullException>(() => new PlayerNameStore(null));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new PlayerNameStore(_store.Key, 0));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new PlayerNameStore(_store.Key, NetMatchSettings.MaxMaxDisplayNameLength + 1));
-            Assert.DoesNotThrow(() => new PlayerNameStore(_store.Key, NetMatchSettings.MaxMaxDisplayNameLength));
+            Assert.Throws<ArgumentException>(() => New(""));
+            Assert.Throws<ArgumentNullException>(() => New(null));
+            Assert.Throws<ArgumentOutOfRangeException>(() => New(_store.Key, 0));
+            Assert.Throws<ArgumentNullException>(() => new PlayerNameStore(null, _max, _store.Key));
         }
     }
 }
