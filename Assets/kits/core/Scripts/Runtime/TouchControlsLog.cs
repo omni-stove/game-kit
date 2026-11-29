@@ -34,6 +34,11 @@ namespace GameKit.Runtime
             return $"{LogTag} '{id}' could not drive the control '{controlPath}'; this touch control stays off";
         }
 
+        public static string BindingDeadzoneSkipped(string controlPath, float min, float max)
+        {
+            return $"{LogTag} binding deadzone min={min} max={max} on '{controlPath}' is not 0 <= min < max <= 1; skipped";
+        }
+
         public static string Ready(string id, string controlPath)
         {
             return $"{LogTag} '{id}' drives '{controlPath}'";
