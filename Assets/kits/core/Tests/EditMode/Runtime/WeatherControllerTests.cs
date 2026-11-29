@@ -16,6 +16,8 @@ namespace GameKit.Runtime.Tests
     {
         private const float _angleTolerance = 0.01f;
 
+        private const float _intensityTolerance = 1e-4f;
+
         private readonly List<Object> _objects = new List<Object>();
         private WeatherController _controller;
         private Light _sun;
@@ -27,11 +29,14 @@ namespace GameKit.Runtime.Tests
         private Color _ambientLight;
         private Light _renderSun;
         private Func<WeatherSpec> _tuningSource;
+        private Func<TimeOfDaySpec> _timeOfDaySource;
 
         [SetUp]
         public void SetUp()
         {
             _tuningSource = WeatherController.TuningSource;
+            _timeOfDaySource = TimeOfDayController.TuningSource;
+            TimeOfDayController.TuningSource = () => TimeOfDaySpec.Default;
             _fog = RenderSettings.fog;
             _fogDensity = RenderSettings.fogDensity;
             _fogMode = RenderSettings.fogMode;
@@ -78,6 +83,7 @@ namespace GameKit.Runtime.Tests
             RenderSettings.sun = _renderSun;
             WeatherController.TuningSource = _tuningSource;
             WeatherController.ReloadTuning();
+            TimeOfDayController.TuningSource = _timeOfDaySource;
         }
 
         [Test]
@@ -92,11 +98,14 @@ namespace GameKit.Runtime.Tests
             Assert.That(_controller.Current, Is.EqualTo(choice));
             Assert.That(Quaternion.Angle(_sun.transform.rotation, Quaternion.Euler(75f, WeatherController.DefaultLightYawDegrees, 0f)), Is.LessThan(_angleTolerance),
                 "23:00 is lit by the moon 75 degrees up");
-            Assert.That(_sun.intensity, Is.EqualTo(0.05f));
+            Assert.That(_sun.intensity, Is.EqualTo(0.13f).Within(_intensityTolerance), "4/5 of the way from the 19:00 keyframe (0.05) to the 0:00 one (0.15)");
+            Assert.That(_sun.color, Is.EqualTo(Expected(TimeOfDaySpec.Default.LightAt(23f).Color)));
             Assert.That(RenderSettings.sun, Is.SameAs(_sun));
             Assert.That(RenderSettings.fog, Is.True);
             Assert.That(RenderSettings.fogDensity, Is.EqualTo(0.05f));
+            Assert.That(RenderSettings.fogColor, Is.EqualTo(new Color(0.12f, 0.11f, 0.13f)));
             Assert.That(RenderSettings.ambientMode, Is.EqualTo(AmbientMode.Flat));
+            Assert.That(RenderSettings.ambientLight, Is.EqualTo(new Color(0.09f, 0.09f, 0.13f)));
             Assert.That(_controller.RainObject, Is.Not.Null);
             Assert.That(_controller.RainObject.activeSelf, Is.True);
             Assert.That(_controller.RainObject.name, Is.EqualTo(WeatherController.RainName));
@@ -116,7 +125,8 @@ namespace GameKit.Runtime.Tests
 
             Assert.That(choice.Weather.Id, Is.EqualTo(WeatherSpec.ClearNoonId));
             Assert.That(Quaternion.Angle(_sun.transform.rotation, Quaternion.Euler(90f, WeatherController.DefaultLightYawDegrees, 0f)), Is.LessThan(_angleTolerance));
-            Assert.That(_sun.intensity, Is.EqualTo(1f));
+            Assert.That(_sun.intensity, Is.EqualTo(1.1f).Within(_intensityTolerance), "the 12:00 keyframe of the time of day");
+            Assert.That(_sun.color, Is.EqualTo(new Color(1f, 0.97f, 0.9f)));
             Assert.That(RenderSettings.fog, Is.False);
             Assert.That(_controller.RainObject, Is.Null, "no rain is built for a dry sky");
         }
@@ -133,7 +143,68 @@ namespace GameKit.Runtime.Tests
             Assert.That(choice.Weather.Id, Is.EqualTo(WeatherSpec.OvercastDuskId));
             Assert.That(choice.TimeOfDay.Id, Is.EqualTo(WeatherSpec.StormNightId));
             Assert.That(RenderSettings.fogDensity, Is.EqualTo(0.02f));
-            Assert.That(_sun.intensity, Is.EqualTo(0.05f));
+            Assert.That(_sun.intensity, Is.EqualTo(0.13f).Within(_intensityTolerance));
+            Assert.That(RenderSettings.fogColor, Is.EqualTo(new Color(0.12f, 0.11f, 0.13f)), "the fog colour follows the time of day");
+        }
+
+        [Test]
+        public void TheLightIsReadFromTheWiredTimeOfDay()
+        {
+            var keyframes = new[] { new TimeOfDayKeyframe(0f, new PaletteColor(0.2f, 0.4f, 0.6f), 0.8f, 30f, 0f) };
+            var timeOfDay = Track(new GameObject("WeatherControllerTests.TimeOfDay")).AddComponent<TimeOfDayController>();
+            timeOfDay.ApplySpec(new TimeOfDaySpec(keyframes: keyframes));
+            _controller.TimeOfDay = timeOfDay;
+
+            _controller.Select(WeatherSpec.StormNightId, null);
+
+            Assert.That(_controller.LightSpec, Is.SameAs(timeOfDay.Spec));
+            Assert.That(_sun.color, Is.EqualTo(new Color(0.2f, 0.4f, 0.6f)));
+            Assert.That(_sun.intensity, Is.EqualTo(0.8f));
+        }
+
+        [Test]
+        public void SwitchingTheWeatherKeepsTheTimeOfDayLight()
+        {
+            _controller.Select(WeatherSpec.ClearNoonId, WeatherSpec.ClearNoonId);
+            var color = _sun.color;
+            var intensity = _sun.intensity;
+
+            _controller.Select(WeatherSpec.StormNightId, WeatherSpec.ClearNoonId);
+
+            Assert.That(_sun.color, Is.EqualTo(color), "the rain does not change the sun of the same hour");
+            Assert.That(_sun.intensity, Is.EqualTo(intensity));
+            Assert.That(RenderSettings.fogColor, Is.EqualTo(new Color(0.7f, 0.72f, 0.75f)));
+        }
+
+        [Test]
+        public void TheBuiltRainUsesTheSpecsHeightSpeedAndArea()
+        {
+            _controller.ApplySpec(new WeatherSpec(rainHeight: 30f, rainFallSpeed: 10f, rainAreaSize: 60f));
+
+            _controller.Select(WeatherSpec.StormNightId, null);
+
+            var rain = _controller.RainObject.GetComponent<ParticleSystem>();
+            Assert.That(rain.shape.position, Is.EqualTo(new Vector3(0f, 30f, 0f)));
+            Assert.That(rain.shape.scale, Is.EqualTo(new Vector3(60f, 0.1f, 60f)));
+            Assert.That(rain.velocityOverLifetime.y.constant, Is.EqualTo(-10f));
+            Assert.That(rain.main.startLifetime.constant, Is.EqualTo(3.6f).Within(_intensityTolerance));
+
+            _controller.ApplySpec(new WeatherSpec(rainHeight: 5f));
+
+            Assert.That(rain.shape.position, Is.EqualTo(new Vector3(0f, 5f, 0f)), "a new spec reshapes the rain that is falling");
+            Assert.That(rain.shape.scale, Is.EqualTo(new Vector3(WeatherSpec.DefaultRainAreaSize, 0.1f, WeatherSpec.DefaultRainAreaSize)));
+        }
+
+        [Test]
+        public void TheRainFollowsTheWiredCamera()
+        {
+            var camera = Track(new GameObject("WeatherControllerTests.Camera")).AddComponent<Camera>();
+            camera.transform.position = new Vector3(3f, 4f, 5f);
+            _controller.RainCamera = camera;
+
+            Assert.That(_controller.RainCameraToUse, Is.SameAs(camera));
+            _controller.RainCamera = null;
+            Assert.That(_controller.RainCameraToUse, Is.SameAs(Camera.main), "an empty slot falls back to Camera.main");
         }
 
         [Test]
@@ -166,7 +237,7 @@ namespace GameKit.Runtime.Tests
             var emission = particles.emission;
             emission.rateOverTime = 200f;
             _controller.RainPrefab = prefab;
-            var rain = new WeatherPreset("drizzle", null, 15f, 0f, 0.25f, 0f, 0.5f);
+            var rain = Drizzle();
             _controller.ApplySpec(new WeatherSpec(new[] { rain }));
 
             _controller.Select("drizzle", null);
@@ -225,7 +296,7 @@ namespace GameKit.Runtime.Tests
             Assert.That(built.name, Is.EqualTo(WeatherController.SunName));
             Assert.That(built.type, Is.EqualTo(LightType.Directional));
             Assert.That(built.transform.parent, Is.SameAs(_controller.transform));
-            Assert.That(built.intensity, Is.EqualTo(0.4f));
+            Assert.That(built.intensity, Is.EqualTo(0.225f).Within(_intensityTolerance), "halfway from the 18:00 keyframe (0.4) to the 19:00 one (0.05)");
         }
 
         [Test]
@@ -266,20 +337,10 @@ namespace GameKit.Runtime.Tests
             Assert.That(_controller.RainObject.activeSelf, Is.False);
         }
 
-        [TestCase(0f, 0f)]
-        [TestCase(6f, 0.25f)]
-        [TestCase(12f, 0.5f)]
-        [TestCase(18f, 0.75f)]
-        [TestCase(23f, 23f / 24f)]
-        public void TheHourIsReadAsAFractionOfTheDay(float hours, float fraction)
-        {
-            Assert.That(WeatherController.DayFraction(hours), Is.EqualTo(fraction).Within(1e-5f));
-        }
-
         [Test]
         public void WithoutASpecTheGamesTuningSourceIsRead()
         {
-            var drizzle = new WeatherPreset("drizzle", null, 15f, 0f, 0.25f, 0f, 0.5f);
+            var drizzle = Drizzle();
             var fromGame = new WeatherSpec(new[] { drizzle });
             WeatherController.TuningSource = () => fromGame;
 
@@ -311,7 +372,8 @@ namespace GameKit.Runtime.Tests
         {
             WeatherController.TuningSource = () => WeatherSpec.Default;
             var asset = new TextAsset(
-                "{\"presets\": [{\"id\": \"fog\", \"timeOfDayHours\": 6.5, \"fogDensity\": 0.08, \"rainIntensity\": 0, \"windStrength\": 0, \"sunIntensity\": 0.6}]}");
+                "{\"presets\": [{\"id\": \"fog\", \"timeOfDayHours\": 6.5, \"fogDensity\": 0.08, \"rainIntensity\": 0, \"windStrength\": 0, "
+                + "\"ambientColor\": [0.3, 0.3, 0.3], \"fogColor\": [0.6, 0.5, 0.4]}]}");
             asset.name = "weather-scene";
             _objects.Add(asset);
             var controller = Fresh("Scene");
@@ -401,6 +463,16 @@ namespace GameKit.Runtime.Tests
             var controller = go.AddComponent<WeatherController>();
             controller.Sun = _sun;
             return controller;
+        }
+
+        private static WeatherPreset Drizzle()
+        {
+            return new WeatherPreset("drizzle", null, 15f, 0f, 0.25f, 0f, new PaletteColor(0.4f, 0.4f, 0.45f), new PaletteColor(0.6f, 0.6f, 0.65f));
+        }
+
+        private static Color Expected(PaletteColor color)
+        {
+            return new Color(color.R, color.G, color.B);
         }
 
         private static IWeatherRules Rules(string weatherId, string timeOfDayId)

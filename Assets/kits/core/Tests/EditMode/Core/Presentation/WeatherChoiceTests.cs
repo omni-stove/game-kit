@@ -21,7 +21,7 @@ namespace GameKit.Core.Tests
             Assert.That(choice.FogDensity, Is.EqualTo(0.05f));
             Assert.That(choice.WindStrength, Is.EqualTo(1f));
             Assert.That(choice.TimeOfDayHours, Is.EqualTo(23f));
-            Assert.That(choice.SunIntensity, Is.EqualTo(0.05f));
+            Assert.That(choice.FogColor, Is.EqualTo(new PaletteColor(0.12f, 0.11f, 0.13f)));
             Assert.That(choice.IsNight, Is.True);
         }
 
@@ -34,7 +34,8 @@ namespace GameKit.Core.Tests
             Assert.That(choice.FogDensity, Is.EqualTo(0.05f));
             Assert.That(choice.WindStrength, Is.EqualTo(1f));
             Assert.That(choice.TimeOfDayHours, Is.EqualTo(12f), "the hour comes from the time of day");
-            Assert.That(choice.SunIntensity, Is.EqualTo(1f));
+            Assert.That(choice.AmbientColor, Is.EqualTo(new PaletteColor(0.5f, 0.5f, 0.52f)), "the colours come from the time of day");
+            Assert.That(choice.FogColor, Is.EqualTo(new PaletteColor(0.7f, 0.72f, 0.75f)));
             Assert.That(choice.IsNight, Is.False);
         }
 
@@ -46,7 +47,7 @@ namespace GameKit.Core.Tests
             Assert.That(choice.TimeOfDay.Id, Is.EqualTo(WeatherSpec.OvercastDuskId));
             Assert.That(choice.TimeOfDayFromRules, Is.False);
             Assert.That(choice.TimeOfDayHours, Is.EqualTo(18.5f));
-            Assert.That(choice.SunIntensity, Is.EqualTo(0.4f));
+            Assert.That(choice.AmbientColor, Is.EqualTo(new PaletteColor(0.28f, 0.23f, 0.28f)));
         }
 
         [Test]
@@ -103,8 +104,8 @@ namespace GameKit.Core.Tests
         [Test]
         public void AGameSpecIsChosenFrom()
         {
-            var rain = new WeatherPreset("rain", null, 15f, 0.03f, 0.8f, 0.5f, 0.3f);
-            var night = new WeatherPreset("night", null, 0f, 0f, 0f, 0f, 0.02f);
+            var rain = new WeatherPreset("rain", null, 15f, 0.03f, 0.8f, 0.5f, new PaletteColor(0.4f, 0.4f, 0.4f), new PaletteColor(0.6f, 0.6f, 0.6f));
+            var night = new WeatherPreset("night", null, 0f, 0f, 0f, 0f, new PaletteColor(0.01f, 0.02f, 0.03f), new PaletteColor(0.04f, 0.05f, 0.06f));
             var spec = new WeatherSpec(new[] { rain, night }, "rain");
 
             var choice = WeatherChoice.Choose(spec, "rain", "night");
@@ -113,7 +114,8 @@ namespace GameKit.Core.Tests
             Assert.That(choice.TimeOfDay, Is.SameAs(night));
             Assert.That(choice.RainIntensity, Is.EqualTo(0.8f));
             Assert.That(choice.TimeOfDayHours, Is.Zero);
-            Assert.That(choice.SunIntensity, Is.EqualTo(0.02f));
+            Assert.That(choice.AmbientColor, Is.EqualTo(new PaletteColor(0.01f, 0.02f, 0.03f)));
+            Assert.That(choice.FogColor, Is.EqualTo(new PaletteColor(0.04f, 0.05f, 0.06f)));
             Assert.That(choice.IsNight, Is.True);
             Assert.That(choice.LightPitchDegrees, Is.EqualTo(90f), "at midnight the moon is straight up");
         }
@@ -180,7 +182,7 @@ namespace GameKit.Core.Tests
 
             Assert.That(
                 WeatherLog.Applied(WeatherLog.RulesSource, choice, " storm-night ", null),
-                Is.EqualTo("[Weather] applied from=rules weather=storm-night timeOfDay=storm-night hours=23 fog=0.05 rain=1 wind=1 sun=0.05 requested=storm-night/-"));
+                Is.EqualTo("[Weather] applied from=rules weather=storm-night timeOfDay=storm-night hours=23 fog=0.05 rain=1 wind=1 requested=storm-night/-"));
             Assert.That(
                 WeatherLog.UnknownId("weatherId", "sandstorm", "clear-noon"),
                 Is.EqualTo("[Weather] weatherId 'sandstorm' is not in the weather presets; using 'clear-noon' instead"));
