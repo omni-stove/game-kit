@@ -87,12 +87,13 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
-        public void AWeaponCannotBeBothAShieldAndAMeleeWeapon()
+        public void AMeleeWeaponCanCarryAShield()
         {
-            var e = Assert.Throws<ArgumentException>(() => new WeaponSpec(
-                _weaponId, "weapon.x", WeaponCategory.Melee, shield: RiotShieldSpec.Default, melee: MeleeWeaponSpec.Default));
+            var spec = new WeaponSpec(
+                _weaponId, "weapon.x", WeaponCategory.Melee, shield: RiotShieldSpec.Default, melee: MeleeWeaponSpec.Default);
 
-            Assert.That(e.ParamName, Is.EqualTo("melee"));
+            Assert.That(spec.IsMelee, Is.True);
+            Assert.That(spec.IsShield, Is.True);
         }
 
         [Test]
