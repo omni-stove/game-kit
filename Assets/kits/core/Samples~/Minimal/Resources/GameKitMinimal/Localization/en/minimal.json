@@ -88,5 +88,10 @@
   "minimal.hint.tip.hurry": "Head for the nearest target first.",
   "minimal.challenge.break": "Break targets",
   "minimal.challenge.play": "Play rounds",
-  "minimal.challenge.win": "Win a round"
+  "minimal.challenge.win": "Win a round",
+  "minimal.cutscene.overview": "Targets stand across the floor.",
+  "minimal.cutscene.targets": "Break the orange targets. The green one is on your side.",
+  "minimal.cutscene.player": "Ready?",
+  "minimal.cutscene.skip": "{0} to skip",
+  "minimal.glyph.keyboard.tab": "Tab"
 }

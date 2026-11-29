@@ -9,7 +9,8 @@ using UnityEngine.SceneManagement;
 
 namespace GameKit.Samples.Minimal
 {
-    public sealed class MinimalBootstrap : MonoBehaviour
+    // IPauseState を持つのは、CutscenePlayer が TimeScaleArbiter.Pause を見て、同意を尋ねる間と一時停止の間はカットを進めないようにするため。
+    public sealed class MinimalBootstrap : MonoBehaviour, IPauseState
     {
         public const string LogTag = MinimalTexts.LogTag;
 
@@ -73,6 +74,12 @@ namespace GameKit.Samples.Minimal
         [SerializeField, Tooltip("テレメトリの送り先の JSON。空なら Resources/" + MinimalResources.TelemetryPath + " から読む")]
         private AssetOverride<TextAsset> _telemetry;
 
+        [SerializeField, Tooltip("試合の前に流すカットの JSON。空なら Resources/" + MinimalResources.CutscenePath + " から読む")]
+        private AssetOverride<TextAsset> _cutsceneJson;
+
+        [SerializeField, Tooltip("試合の前のカットを流す部品。空ならカットを流さずに試合を始める")]
+        private CutscenePlayer _cutscene;
+
         [SerializeField]
         private MinimalLook _look = new MinimalLook();
 
@@ -115,6 +122,7 @@ namespace GameKit.Samples.Minimal
         private TouchControlsSpec _touchSpec;
         private GameObject _touch;
         private bool _listeningForDevices;
+        private InputActionReference _skipReference;
 
         public event Action<MinimalTarget> TargetBroken;
 
@@ -190,8 +198,16 @@ namespace GameKit.Samples.Minimal
 
         public GameObject TouchControls => _touch;
 
+        public CutscenePlayer Cutscene => _cutscene;
+
+        public CutsceneSpec CutsceneSpec { get; private set; }
+
+        public MinimalOpening Opening { get; private set; }
+
         // 同意を尋ねている間と一時停止の間は、遊びを進めない。
         public bool IsHeld => (Consent != null && Consent.IsAsking) || IsPaused;
+
+        bool IPauseState.IsOpen => IsHeld;
 
         // 欄に入れた画面が ILoadingScreen でなければ、黙って暗転を飛ばさずに仮の暗転へ替えて知らせる。
         public ILoadingScreen LoadingScreen
@@ -245,7 +261,21 @@ namespace GameKit.Samples.Minimal
             _timeOfDay = timeOfDay;
         }
 
+        public void Wire(
+            MinimalStage stage, Camera camera, VolumeApplier volume, Light sun, AutoPauser autoPauser, TimeOfDayController timeOfDay, CutscenePlayer cutscene)
+        {
+            Wire(stage, camera, volume, sun, autoPauser, timeOfDay);
+            _cutscene = cutscene;
+        }
+
+        // やり直すたびにカットを見せないよう、カットは起動して最初の試合の前にだけ流し、ここではすぐ始める。
         public void NewGame()
+        {
+            CreateGame();
+            Game.Start();
+        }
+
+        private void CreateGame()
         {
             if (Game != null)
             {
@@ -263,7 +293,6 @@ namespace GameKit.Samples.Minimal
             Game.TargetBroken += OnTargetBroken;
             Game.PlayerFell += OnPlayerFell;
             _stage.Place(Spec);
-            Game.Start();
         }
 
         // 同じシーンのやり直しは、読み込まずにゲームを作り直す。エディターでは Build Settings に無いシーンを SceneManager で読めず、
@@ -496,13 +525,15 @@ namespace GameKit.Samples.Minimal
             Colors = new MinimalColors(MinimalData.ReadPalettes(Text(_palettes, MinimalResources.PalettesPath, out var palettesName), palettesName));
             Colors.Changed += ApplyColors;
             _touchSpec = MinimalData.ReadTouchControls(Text(_touchControls, MinimalResources.TouchControlsPath, out var touchName), touchName);
+            CutsceneSpec = MinimalData.ReadCutscene(Text(_cutsceneJson, MinimalResources.CutscenePath, out var cutsceneName), cutsceneName);
 
             EnsureAutoPauser();
             EnsureTimeOfDay();
             EnsureStage();
             EnsureCamera();
             ApplyColors();
-            NewGame();
+            CreateGame();
+            SetUpOpening();
             if (MinimalTouch.HasTouchscreen)
             {
                 BuildTouch();
@@ -580,6 +611,24 @@ namespace GameKit.Samples.Minimal
             if (_autoPauser != null)
             {
                 _autoPauser.Opened -= OnPauseOpened;
+            }
+
+            Opening?.Dispose();
+            Opening = null;
+            if (ReferenceEquals(TimeScaleArbiter.Pause, this))
+            {
+                TimeScaleArbiter.Pause = null;
+            }
+
+            if (_skipReference != null)
+            {
+                if (_cutscene != null && _cutscene.SkipAction == _skipReference)
+                {
+                    _cutscene.SkipAction = null;
+                }
+
+                Destroy(_skipReference);
+                _skipReference = null;
             }
 
             // 終わるときは同意がある間に書いた分を送り切ってから閉じる (TelemetryRecorder の決まり)。
@@ -664,6 +713,18 @@ namespace GameKit.Samples.Minimal
                 return;
             }
 
+            // 同意を尋ねる文の後ろでカットが進まないよう、答え終わってから流し始める。
+            if (Opening != null && Opening.IsWaiting)
+            {
+                Opening.Begin();
+            }
+
+            // スキップの入力は CutscenePlayer が自分で読むので、ここではカットの間の遊びの入力だけを止める。
+            if (Opening != null && Opening.LocksInput)
+            {
+                return;
+            }
+
             if (Controls.Rebind.WasPressedThisFrame())
             {
                 Controls.StartRebind();
@@ -689,7 +750,8 @@ namespace GameKit.Samples.Minimal
 
         private void LateUpdate()
         {
-            if (!IsReady || _camera == null)
+            // カットの間は CutscenePlayer がカメラを動かすので、プレイヤーを追って上書きしない。
+            if (!IsReady || _camera == null || (Opening != null && Opening.IsPlaying))
             {
                 return;
             }
@@ -885,6 +947,45 @@ namespace GameKit.Samples.Minimal
                 // 保存できなくても遊びは続けられるので、止めずにログに残す。次に保存したときに書き直す。
                 Debug.LogError($"{LogTag} the challenges could not be saved: {e.Message}", this);
             }
+        }
+
+        // サンプルのカットは時間を止めない (JSON の timeScaleReason が空)。試合を始める前に流すので、止める動きがまだ無いため。
+        private void SetUpOpening()
+        {
+            TimeScaleArbiter.Pause = this;
+            if (CutsceneSpec != null && _cutscene == null)
+            {
+                Debug.LogWarning($"{LogTag} no {nameof(CutscenePlayer)} is set on the bootstrap; starting the round without the cutscene (rerun the scene builder)", this);
+            }
+
+            if (_cutscene != null)
+            {
+                // 入力の定義は Play の始めに JSON から作るので、シーンに置けない参照をここで作って渡す。
+                _skipReference = InputActionReference.Create(Controls.Skip);
+                _cutscene.SkipAction = _skipReference;
+                if (_cutscene.TargetCamera == null)
+                {
+                    _cutscene.TargetCamera = _camera;
+                }
+            }
+
+            Opening = new MinimalOpening(_cutscene, CutsceneSpec, OnOpeningEnded);
+        }
+
+        private void OnOpeningEnded(CutsceneEndReason? reason)
+        {
+            // カットの間に NewGame で始め直していれば、もう始まっているので二度は始めない。
+            if (Game == null || Game.State != GameModeState.Waiting)
+            {
+                return;
+            }
+
+            Debug.Log(
+                reason.HasValue
+                    ? $"{LogTag} the round starts after the cutscene '{CutsceneSpec.Id}' ({reason.Value})"
+                    : $"{LogTag} the round starts without a cutscene",
+                this);
+            Game.Start();
         }
 
         private void EnsureCamera()

@@ -29,6 +29,7 @@ namespace GameKit.Samples.Minimal
         public const string DeclineAction = "Decline";
         public const string ResumeAction = "Resume";
         public const string ColorVisionAction = "ColorVision";
+        public const string SkipAction = "Skip";
 
         public const string KeyboardGroup = "Keyboard";
         public const string GamepadGroup = "Gamepad";
@@ -49,6 +50,7 @@ namespace GameKit.Samples.Minimal
             DeclineAction,
             ResumeAction,
             ColorVisionAction,
+            SkipAction,
         };
 
         private readonly InputActionMap _map;
@@ -105,6 +107,8 @@ namespace GameKit.Samples.Minimal
         public InputAction Resume => _map.FindAction(ResumeAction, true);
 
         public InputAction ColorVision => _map.FindAction(ColorVisionAction, true);
+
+        public InputAction Skip => _map.FindAction(SkipAction, true);
 
         public bool IsRebinding => _rebinding != null;
 

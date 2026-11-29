@@ -88,5 +88,10 @@
   "minimal.hint.tip.hurry": "近い的から壊していく。",
   "minimal.challenge.break": "的を壊す",
   "minimal.challenge.play": "回を遊ぶ",
-  "minimal.challenge.win": "回に勝つ"
+  "minimal.challenge.win": "回に勝つ",
+  "minimal.cutscene.overview": "床の上に的が並んでいる。",
+  "minimal.cutscene.targets": "オレンジの的を壊す。緑の的は味方。",
+  "minimal.cutscene.player": "準備はいい？",
+  "minimal.cutscene.skip": "{0} で飛ばす",
+  "minimal.glyph.keyboard.tab": "Tab"
 }

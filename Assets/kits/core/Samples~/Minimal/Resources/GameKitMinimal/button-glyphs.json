@@ -15,6 +15,7 @@
     { "path": "<Keyboard>/n", "key": "minimal.glyph.keyboard.n" },
     { "path": "<Keyboard>/p", "key": "minimal.glyph.keyboard.p" },
     { "path": "<Keyboard>/c", "key": "minimal.glyph.keyboard.c" },
+    { "path": "<Keyboard>/tab", "key": "minimal.glyph.keyboard.tab" },
     { "path": "<Gamepad>/buttonNorth", "key": "minimal.glyph.gamepad.north" },
     { "path": "<Gamepad>/buttonEast", "key": "minimal.glyph.gamepad.east" },
     { "path": "<Gamepad>/dpad/up", "key": "minimal.glyph.gamepad.dpadUp" },

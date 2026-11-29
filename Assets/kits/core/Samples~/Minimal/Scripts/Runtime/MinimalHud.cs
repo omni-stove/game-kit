@@ -13,6 +13,7 @@ namespace GameKit.Samples.Minimal
 
         private const float _margin = 12f;
         private const float _width = 520f;
+        private const float _subtitleHeight = 40f;
 
         private MinimalBootstrap _bootstrap;
         private string _noticeKey;
@@ -48,6 +49,14 @@ namespace GameKit.Samples.Minimal
             {
                 return ConsentLines(bootstrap.Consent, table, hints.Display(controls.Accept, table), hints.Display(controls.Decline, table))
                     + "\n\n" + LanguageLine(bootstrap, table);
+            }
+
+            // カットの間は試合がまだ始まっていないので、体力や残り時間を出さず、飛ばし方だけを出す。字幕は OnGUI が下に出す。
+            var opening = bootstrap.Opening;
+            if (opening != null && opening.IsPlaying)
+            {
+                var skip = SkipLine(table, opening.CanSkip, hints.Display(controls.Skip, table));
+                return bootstrap.IsPaused ? PauseLines(table, bootstrap.PauseCause, hints.Display(controls.Resume, table)) + "\n\n" + skip : skip;
             }
 
             var record = bootstrap.Record;
@@ -216,6 +225,27 @@ namespace GameKit.Samples.Minimal
             return table.Format(MinimalTextKeys.Presence, MinimalPlatform.Describe(presence, table));
         }
 
+        // 頭の飛ばせない間に飛ばし方を出すと、押しても飛ばないので、飛ばせるようになってから出す。
+        public static string SkipLine(StringTable table, bool canSkip, string skipHint)
+        {
+            if (table == null)
+            {
+                throw new ArgumentNullException(nameof(table));
+            }
+
+            return canSkip ? table.Format(MinimalTextKeys.CutsceneSkip, skipHint) : string.Empty;
+        }
+
+        public static string SubtitleLine(StringTable table, MinimalOpening opening)
+        {
+            if (table == null)
+            {
+                throw new ArgumentNullException(nameof(table));
+            }
+
+            return opening != null && opening.IsPlaying && opening.SubtitleKey != null ? table.Get(opening.SubtitleKey) : string.Empty;
+        }
+
         public static string PauseLines(StringTable table, AutoPauseCause? cause, string resumeHint)
         {
             if (table == null)
@@ -272,6 +302,13 @@ namespace GameKit.Samples.Minimal
             GUILayout.BeginArea(new Rect(_margin, _margin, _width, Screen.height - (_margin * 2f)));
             GUILayout.Label(text);
             GUILayout.EndArea();
+
+            var subtitle = _bootstrap.Texts != null ? SubtitleLine(_bootstrap.Texts.Table, _bootstrap.Opening) : string.Empty;
+            if (subtitle.Length > 0)
+            {
+                var width = Mathf.Min(_width, Screen.width - (_margin * 2f));
+                GUI.Box(new Rect((Screen.width - width) * 0.5f, Screen.height - _subtitleHeight - _margin, width, _subtitleHeight), subtitle);
+            }
         }
 
         private void OnTargetBroken(MinimalTarget target)

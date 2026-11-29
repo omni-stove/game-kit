@@ -1,0 +1,9 @@
+{
+  "anchors": [
+    { "id": "minimal.cutscene.high", "position": [0, 16, -20] },
+    { "id": "minimal.cutscene.center", "position": [0, 0.5, 0] },
+    { "id": "minimal.cutscene.side", "position": [14, 6, 4] },
+    { "id": "minimal.cutscene.near", "position": [1.5, 1.8, -3] },
+    { "id": "minimal.cutscene.player", "position": [0, 1.2, -6] }
+  ]
+}

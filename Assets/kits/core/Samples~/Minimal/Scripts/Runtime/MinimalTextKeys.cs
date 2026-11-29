@@ -61,6 +61,7 @@ namespace GameKit.Samples.Minimal
         public const string PresencePlaying = MinimalPlatform.PresencePlayingKey;
         public const string PresenceEnded = MinimalPlatform.PresenceEndedKey;
         public const string LoadingHint = "minimal.loading.hint";
+        public const string CutsceneSkip = "minimal.cutscene.skip";
 
         public static IReadOnlyList<string> All { get; } = new[]
         {
@@ -117,6 +118,7 @@ namespace GameKit.Samples.Minimal
             PresencePlaying,
             PresenceEnded,
             LoadingHint,
+            CutsceneSkip,
         };
 
         public static string OutcomeKey(MinimalOutcome outcome)
