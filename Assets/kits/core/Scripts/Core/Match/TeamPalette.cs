@@ -60,6 +60,9 @@ namespace GameKit.Core
 
         private static readonly TeamPalette[] _all = { Standard, RedGreen, BlueYellow };
 
+        // ColorVisionMode を添字にした、モードごとの色。null のモードは通常の色 (この組そのもの) を使う。
+        private readonly TeamPalette[] _visions;
+
         public TeamPalette(
             ColorPalette kind,
             PaletteColor friendly,
@@ -87,7 +90,26 @@ namespace GameKit.Core
             Contested = contested;
             Safe = safe;
             UsesMarks = usesMarks;
+            _visions = new TeamPalette[VisionSlots];
         }
+
+        private TeamPalette(TeamPalette colors, TeamPalette[] visions)
+        {
+            Kind = colors.Kind;
+            Friendly = colors.Friendly;
+            Enemy = colors.Enemy;
+            Neutral = colors.Neutral;
+            Highlight = colors.Highlight;
+            Objective = colors.Objective;
+            Danger = colors.Danger;
+            Contested = colors.Contested;
+            Safe = colors.Safe;
+            UsesMarks = colors.UsesMarks;
+            _visions = visions;
+        }
+
+        // 静的な欄にしないのは、上の Standard などが静的な初期化で先に作られ、そのときまだ 0 の欄を読むため。
+        private static int VisionSlots => Enum.GetValues(typeof(ColorVisionMode)).Length;
 
         public static IReadOnlyList<TeamPalette> All { get; } = new ReadOnlyCollection<TeamPalette>(_all);
 
@@ -154,6 +176,56 @@ namespace GameKit.Core
             throw new ArgumentException($"the palettes have no {kind} palette", nameof(palettes));
         }
 
+        public static TeamPalette For(ColorPalette kind, ColorVisionMode vision, IReadOnlyList<TeamPalette> palettes)
+        {
+            return For(kind, palettes).ForVision(vision);
+        }
+
+        // 既定の組がモードごとの色を持たないのは、どう補正するかは見せたい色を決めるゲームのデータ (palettes.json) が決めるため。
+        public TeamPalette ForVision(ColorVisionMode vision)
+        {
+            CheckVision(vision, nameof(vision));
+            return _visions[(int)vision] ?? this;
+        }
+
+        public bool HasVision(ColorVisionMode vision)
+        {
+            CheckVision(vision, nameof(vision));
+            return _visions[(int)vision] != null;
+        }
+
+        public TeamPalette WithVision(ColorVisionMode vision, TeamPalette colors)
+        {
+            CheckVision(vision, nameof(vision));
+            if (vision == ColorVisionMode.None)
+            {
+                throw new ArgumentException("the colors for no color vision mode are the palette itself", nameof(vision));
+            }
+
+            if (colors == null)
+            {
+                throw new ArgumentNullException(nameof(colors));
+            }
+
+            if (colors.Kind != Kind)
+            {
+                throw new ArgumentException($"the colors are for the {colors.Kind} palette, not {Kind}", nameof(colors));
+            }
+
+            // モードの色からさらにモードを引けると、ForVision を重ねたときにどの色になるかが呼び方で変わってしまう。
+            foreach (var nested in colors._visions)
+            {
+                if (nested != null)
+                {
+                    throw new ArgumentException("the colors for a color vision mode cannot have colors for other modes", nameof(colors));
+                }
+            }
+
+            var visions = (TeamPalette[])_visions.Clone();
+            visions[(int)vision] = colors;
+            return new TeamPalette(this, visions);
+        }
+
         // viewer が null (観戦だけで自分のプレイヤーがいないなど) でも 2 チームを見分けられるよう、Alpha を味方・Bravo を敵とみなす。
         public static TeamRelation RelationOf(Team? team, Team? viewer)
         {
@@ -211,6 +283,14 @@ namespace GameKit.Core
         public override string ToString()
         {
             return Kind.ToString();
+        }
+
+        private static void CheckVision(ColorVisionMode vision, string name)
+        {
+            if (!Enum.IsDefined(typeof(ColorVisionMode), vision))
+            {
+                throw new ArgumentOutOfRangeException(name, vision, "unknown color vision mode");
+            }
         }
     }
 }

@@ -33,6 +33,15 @@ namespace GameKit.Core
 
         public const string UsesMarksItem = "usesMarks";
 
+        public const string ColorVisionItem = "colorVision";
+
+        // 保存 (ControlSettingsJson) と同じ名前にし、設定ファイルと palettes.json で同じモードを同じ語で書けるようにする。
+        public const string ProtanItem = ControlSettingsJson.ProtanName;
+
+        public const string DeutanItem = ControlSettingsJson.DeutanName;
+
+        public const string TritanItem = ControlSettingsJson.TritanName;
+
         private const string _kind = "palettes JSON";
 
         private const string _colorForms = "\"#RRGGBB\" or an array of 3 numbers (r, g, b) from 0 to 1";
@@ -55,6 +64,36 @@ namespace GameKit.Core
             ContestedItem,
             SafeItem,
             UsesMarksItem,
+            ColorVisionItem,
+        };
+
+        // "none" を置かないのは、モードなしの色は組の通常の色そのものだから。
+        public static IReadOnlyList<string> ColorVisionItemNames { get; } = new[]
+        {
+            ProtanItem,
+            DeutanItem,
+            TritanItem,
+        };
+
+        // モードの色の中にさらにモードを書けないよう、ColorVisionItem を除いた項目にする。
+        public static IReadOnlyList<string> VisionPaletteItemNames { get; } = new[]
+        {
+            FriendlyItem,
+            EnemyItem,
+            NeutralItem,
+            HighlightItem,
+            ObjectiveItem,
+            DangerItem,
+            ContestedItem,
+            SafeItem,
+            UsesMarksItem,
+        };
+
+        private static readonly ColorVisionMode[] _visionModes =
+        {
+            ColorVisionMode.Protan,
+            ColorVisionMode.Deutan,
+            ColorVisionMode.Tritan,
         };
 
         public static IReadOnlyList<TeamPalette> Parse(string text, string sourceName)
@@ -86,6 +125,29 @@ namespace GameKit.Core
                 return fallback;
             }
 
+            var palette = ReadColors(fields, fallback);
+            var visions = fields.Object(ColorVisionItem, ColorVisionItemNames);
+            if (visions == null)
+            {
+                return palette;
+            }
+
+            // モードの色で書かなかった項目は、既定の組ではなく、この組の通常の色 (書き換えた後の色) を使う。
+            var colors = palette;
+            foreach (var mode in _visionModes)
+            {
+                var vision = visions.Object(ControlSettingsJson.ColorVisionModeName(mode), VisionPaletteItemNames);
+                if (vision != null)
+                {
+                    palette = palette.WithVision(mode, ReadColors(vision, colors));
+                }
+            }
+
+            return palette;
+        }
+
+        private static TeamPalette ReadColors(ServerDataJson.Fields fields, TeamPalette fallback)
+        {
             var friendly = ReadColor(fields, FriendlyItem, fallback.Friendly);
             var enemy = ReadColor(fields, EnemyItem, fallback.Enemy);
             if (friendly == enemy)

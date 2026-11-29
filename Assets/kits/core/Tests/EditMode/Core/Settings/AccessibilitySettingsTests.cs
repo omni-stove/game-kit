@@ -9,7 +9,12 @@ namespace GameKit.Core.Tests
     public sealed class AccessibilitySettingsTests
     {
         private const string _defaultSection =
-            "{'subtitleSize':100,'subtitleBackground':60,'textScale':100,'reducedMotionScale':25,'reduceMotion':false,'holdModes':{}}";
+            "{'subtitleSize':100,'subtitleBackground':60,'textScale':100,'reducedMotionScale':25,'reduceMotion':false,'holdModes':{}," +
+            "'colorVision':'none'}";
+
+        // 版 16 で書いたアクセシビリティの欄。色覚はまだ無い。
+        private const string _versionSixteenSection =
+            "{'subtitleSize':120,'subtitleBackground':60,'textScale':100,'reducedMotionScale':25,'reduceMotion':true,'holdModes':{'aim':'toggle'}}";
 
         // 版 15 で書いた保存。どの値も初期値から変えてあり、アクセシビリティの欄はまだ無い。
         private const string _versionFifteen =
@@ -31,6 +36,7 @@ namespace GameKit.Core.Tests
             Assert.That(settings.ReducedMotionScale, Is.EqualTo(0.25f));
             Assert.That(settings.MotionScale, Is.EqualTo(1f));
             Assert.That(settings.HoldModes, Is.Empty);
+            Assert.That(settings.ColorVision, Is.EqualTo(ColorVisionMode.None));
             Assert.That(ControlSettings.Default.Accessibility, Is.SameAs(settings));
         }
 
@@ -249,7 +255,7 @@ namespace GameKit.Core.Tests
                 settings.ToJson(),
                 Is.EqualTo(Json(
                     "{'subtitleSize':100,'subtitleBackground':60,'textScale':100,'reducedMotionScale':25,'reduceMotion':false," +
-                    "'holdModes':{'Zoom':'toggle','aim':'hold','sprint':'toggle'}}")));
+                    "'holdModes':{'Zoom':'toggle','aim':'hold','sprint':'toggle'},'colorVision':'none'}")));
             Assert.That(settings.ToString(), Is.EqualTo(settings.ToJson()));
             Assert.Throws<ArgumentNullException>(() => settings.WriteJson(null));
         }
@@ -267,7 +273,7 @@ namespace GameKit.Core.Tests
                 json,
                 Does.EndWith(Json(
                     ",'accessibility':{'subtitleSize':100,'subtitleBackground':60,'textScale':100,'reducedMotionScale':25," +
-                    "'reduceMotion':true,'holdModes':{}},'game':{'level':3}}")));
+                    "'reduceMotion':true,'holdModes':{},'colorVision':'none'},'game':{'level':3}}")));
         }
 
         [Test]
@@ -280,7 +286,8 @@ namespace GameKit.Core.Tests
                 .With(AccessibilityValue.ReducedMotionScale, 10)
                 .WithReduceMotion(true)
                 .WithHoldMode("crouch", HoldMode.Toggle)
-                .WithHoldMode("aim", HoldMode.Hold);
+                .WithHoldMode("aim", HoldMode.Hold)
+                .WithColorVision(ColorVisionMode.Deutan);
             var settings = ControlSettings.Default.WithUiScale(90).WithAccessibility(accessibility);
 
             var loaded = ControlSettings.FromJson(settings.ToJson(), out var problems);
@@ -293,6 +300,7 @@ namespace GameKit.Core.Tests
             Assert.That(loaded.Accessibility.TextScale, Is.EqualTo(1.4f));
             Assert.That(loaded.Accessibility.MotionScale, Is.EqualTo(0.1f));
             Assert.That(loaded.Accessibility.HoldModeOf("crouch"), Is.EqualTo(HoldMode.Toggle));
+            Assert.That(loaded.Accessibility.ColorVision, Is.EqualTo(ColorVisionMode.Deutan));
         }
 
         [Test]
@@ -327,13 +335,13 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
-        public void VersionFifteenSavedAgainIsWrittenInVersionSixteenWithTheSameValues()
+        public void VersionFifteenSavedAgainIsWrittenInTheCurrentVersionWithTheSameValues()
         {
             var loaded = ControlSettings.FromJson(Json(_versionFifteen), TestGameControlSettingsFormat.Instance, out _);
 
             var saved = loaded.ToJson();
 
-            Assert.That(saved, Does.StartWith("{\"version\":16,"));
+            Assert.That(saved, Does.StartWith("{\"version\":17,"));
             Assert.That(saved, Does.Contain(Json("'accessibility':" + _defaultSection + ",'game':{'level':6}}")));
             Assert.That(ControlSettings.FromJson(saved, TestGameControlSettingsFormat.Instance, out var problems), Is.EqualTo(loaded));
             Assert.That(problems, Is.Empty);
@@ -342,7 +350,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void AMissingSectionInTheCurrentVersionGivesTheDefaults()
         {
-            var json = Json(_versionFifteen.Replace("'version':15", "'version':16").Replace(",'game':{'level':6}", string.Empty));
+            var json = Json(_versionFifteen.Replace("'version':15", "'version':17").Replace(",'game':{'level':6}", string.Empty));
 
             var loaded = ControlSettings.FromJson(json, out var problems);
 
@@ -449,6 +457,13 @@ namespace GameKit.Core.Tests
 
             Assert.That(AccessibilitySettings.Default.With(AccessibilityValue.TextScale, 120), Is.Not.EqualTo(AccessibilitySettings.Default));
             Assert.That(AccessibilitySettings.Default.WithReduceMotion(true), Is.Not.EqualTo(AccessibilitySettings.Default));
+            Assert.That(AccessibilitySettings.Default.WithColorVision(ColorVisionMode.Protan), Is.Not.EqualTo(AccessibilitySettings.Default));
+            Assert.That(
+                AccessibilitySettings.Default.WithColorVision(ColorVisionMode.Protan),
+                Is.Not.EqualTo(AccessibilitySettings.Default.WithColorVision(ColorVisionMode.Deutan)));
+            Assert.That(
+                AccessibilitySettings.Default.WithColorVision(ColorVisionMode.Tritan).GetHashCode(),
+                Is.EqualTo(AccessibilitySettings.Default.WithColorVision(ColorVisionMode.Tritan).GetHashCode()));
             Assert.That(toggled, Is.Not.EqualTo(AccessibilitySettings.Default));
             Assert.That(toggled, Is.Not.EqualTo(AccessibilitySettings.Default.WithHoldMode("aim", HoldMode.Hold)));
             Assert.That(toggled, Is.Not.EqualTo(AccessibilitySettings.Default.WithHoldMode("crouch", HoldMode.Toggle)));
@@ -478,6 +493,140 @@ namespace GameKit.Core.Tests
             Assert.That(changed.WithAccessibility(AccessibilitySettings.Default).Game, Is.SameAs(game));
         }
 
+        [Test]
+        public void WithColorVisionChangesOnlyTheMode()
+        {
+            var settings = AccessibilitySettings.Default
+                .WithReduceMotion(true)
+                .WithHoldMode("aim", HoldMode.Toggle)
+                .With(AccessibilityValue.TextScale, 150);
+
+            var changed = settings.WithColorVision(ColorVisionMode.Tritan);
+
+            Assert.That(changed.ColorVision, Is.EqualTo(ColorVisionMode.Tritan));
+            Assert.That(changed.ReduceMotion, Is.True);
+            Assert.That(changed.HoldModeOf("aim"), Is.EqualTo(HoldMode.Toggle));
+            Assert.That(changed.TextScale, Is.EqualTo(1.5f));
+            Assert.That(settings.ColorVision, Is.EqualTo(ColorVisionMode.None), "the original is not changed");
+            Assert.That(changed.WithColorVision(ColorVisionMode.Tritan), Is.SameAs(changed));
+            Assert.That(AccessibilitySettings.Default.WithColorVision(ColorVisionMode.None), Is.SameAs(AccessibilitySettings.Default));
+            Assert.That(changed.WithReduceMotion(false).ColorVision, Is.EqualTo(ColorVisionMode.Tritan));
+            Assert.That(changed.WithHoldMode("crouch", HoldMode.Toggle).ColorVision, Is.EqualTo(ColorVisionMode.Tritan));
+            Assert.That(changed.WithoutHoldMode("aim").ColorVision, Is.EqualTo(ColorVisionMode.Tritan));
+            Assert.That(changed.With(AccessibilityValue.TextScale, 100).ColorVision, Is.EqualTo(ColorVisionMode.Tritan));
+        }
+
+        [Test]
+        public void RejectsUnknownColorVisionModes()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => AccessibilitySettings.Default.WithColorVision((ColorVisionMode)99));
+        }
+
+        // AccessibilityValue を並べる設定画面に、まだつないでいない色覚が出ないようにする。
+        [Test]
+        public void TheColorVisionModeIsNotAnAccessibilityValue()
+        {
+            Assert.That(Enum.GetNames<AccessibilityValue>(), Has.None.Contains("Color"));
+        }
+
+        [TestCase(ColorVisionMode.None, "none")]
+        [TestCase(ColorVisionMode.Protan, "protan")]
+        [TestCase(ColorVisionMode.Deutan, "deutan")]
+        [TestCase(ColorVisionMode.Tritan, "tritan")]
+        public void RoundTripsEachColorVisionModeByItsSavedName(ColorVisionMode mode, string name)
+        {
+            var settings = ControlSettings.Default.WithAccessibility(AccessibilitySettings.Default.WithColorVision(mode));
+
+            var json = settings.ToJson();
+            var loaded = ControlSettings.FromJson(json, out var problems);
+
+            Assert.That(json, Does.EndWith(Json(",'holdModes':{},'colorVision':'" + name + "'}}")));
+            Assert.That(problems, Is.Empty);
+            Assert.That(loaded.Accessibility.ColorVision, Is.EqualTo(mode));
+            Assert.That(loaded, Is.EqualTo(settings));
+        }
+
+        [Test]
+        public void VersionSixteenReadsWithoutAColorVisionAndKeepsEveryOtherEntry()
+        {
+            var loaded = ControlSettings.FromJson(WithSection(_versionSixteenSection, 16), out var problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(loaded.Accessibility.ColorVision, Is.EqualTo(ColorVisionMode.None));
+            Assert.That(
+                loaded.Accessibility,
+                Is.EqualTo(AccessibilitySettings.Default
+                    .With(AccessibilityValue.SubtitleSize, 120)
+                    .WithReduceMotion(true)
+                    .WithHoldMode("aim", HoldMode.Toggle)));
+        }
+
+        [Test]
+        public void VersionSixteenSavedAgainWritesTheColorVision()
+        {
+            var loaded = ControlSettings.FromJson(WithSection(_versionSixteenSection, 16), out _);
+
+            var saved = loaded.ToJson();
+
+            Assert.That(saved, Does.StartWith("{\"version\":17,"));
+            Assert.That(saved, Does.EndWith(Json(",'holdModes':{'aim':'toggle'},'colorVision':'none'}}")));
+            Assert.That(ControlSettings.FromJson(saved, out var problems), Is.EqualTo(loaded));
+            Assert.That(problems, Is.Empty);
+        }
+
+        [Test]
+        public void AColorVisionInVersionSixteenIsAnUnknownKey()
+        {
+            var section = _versionSixteenSection.Replace("'reduceMotion':true", "'reduceMotion':true,'colorVision':'protan'");
+
+            var loaded = ControlSettings.FromJson(WithSection(section, 16), out var problems);
+
+            Assert.That(problems, Is.EqualTo(Problems("ignored unknown key 'accessibility.colorVision'")));
+            Assert.That(loaded.Accessibility.ColorVision, Is.EqualTo(ColorVisionMode.None));
+            Assert.That(loaded.Accessibility.ReduceMotion, Is.True);
+        }
+
+        [TestCase(",'colorVision':'none'", "", "missing 'accessibility.colorVision'")]
+        [TestCase("'colorVision':'none'", "'colorVision':'Protan'", "'accessibility.colorVision' must be \"none\", \"protan\", \"deutan\" or \"tritan\" but was \"Protan\"")]
+        [TestCase("'colorVision':'none'", "'colorVision':1", "'accessibility.colorVision' must be \"none\", \"protan\", \"deutan\" or \"tritan\" but was 1")]
+        [TestCase("'colorVision':'none'", "'colorVision':null", "'accessibility.colorVision' must be \"none\", \"protan\", \"deutan\" or \"tritan\" but was null")]
+        public void ABrokenColorVisionFallsBackToNoneAndKeepsTheOtherEntries(string from, string to, string reported)
+        {
+            var section = _defaultSection.Replace("'subtitleBackground':60", "'subtitleBackground':20").Replace(from, to);
+
+            var loaded = ControlSettings.FromJson(WithSection(section), out var problems);
+
+            Assert.That(problems, Is.EqualTo(Problems(reported)));
+            Assert.That(
+                loaded.Accessibility,
+                Is.EqualTo(AccessibilitySettings.Default.With(AccessibilityValue.SubtitleBackgroundOpacity, 20)));
+        }
+
+        [Test]
+        public void ReadWithAVersionReadsTheColorVisionOnlyFromVersionSeventeen()
+        {
+            var fields = new Dictionary<string, object>
+            {
+                ["subtitleSize"] = 100L,
+                ["subtitleBackground"] = 60L,
+                ["textScale"] = 100L,
+                ["reducedMotionScale"] = 25L,
+                ["reduceMotion"] = false,
+                ["holdModes"] = new Dictionary<string, object>(),
+                ["colorVision"] = "deutan",
+            };
+            var current = new List<string>();
+            var sixteen = new List<string>();
+
+            Assert.That(AccessibilitySettings.Read(fields, "a.", current).ColorVision, Is.EqualTo(ColorVisionMode.Deutan));
+            Assert.That(AccessibilitySettings.Read(fields, 17, "a.", current).ColorVision, Is.EqualTo(ColorVisionMode.Deutan));
+            Assert.That(current, Is.Empty);
+            Assert.That(AccessibilitySettings.Read(fields, 16, "a.", sixteen).ColorVision, Is.EqualTo(ColorVisionMode.None));
+            Assert.That(sixteen, Is.EqualTo(Problems("ignored unknown key 'a.colorVision'")));
+            Assert.Throws<ArgumentOutOfRangeException>(() => AccessibilitySettings.Read(fields, 15, "a.", current));
+            Assert.Throws<ArgumentOutOfRangeException>(() => AccessibilitySettings.Read(fields, 18, "a.", current));
+        }
+
         private static string Json(string text)
         {
             return text.Replace('\'', '"');
@@ -485,9 +634,14 @@ namespace GameKit.Core.Tests
 
         private static string WithSection(string section)
         {
+            return WithSection(section, ControlSettings.CurrentVersion);
+        }
+
+        private static string WithSection(string section, int version)
+        {
             return Json(
                 _versionFifteen
-                    .Replace("'version':15", "'version':16")
+                    .Replace("'version':15", "'version':" + version.ToString(CultureInfo.InvariantCulture))
                     .Replace(",'game':{'level':6}", ",'accessibility':" + section));
         }
 
