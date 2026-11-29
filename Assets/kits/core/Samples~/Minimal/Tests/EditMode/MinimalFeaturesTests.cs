@@ -214,8 +214,8 @@ namespace GameKit.Samples.Minimal.Tests
             var palettes = MinimalData.ReadPalettes(MinimalTestData.Text(MinimalResources.PalettesPath), MinimalResources.PalettesPath);
             var standard = TeamPalette.For(ColorPalette.Standard, ColorVisionMode.None, palettes);
 
-            AssertColor(MinimalColors.ToColor(standard.Friendly), MinimalShapes.FriendlyTargetColor);
-            AssertColor(MinimalColors.ToColor(standard.Enemy), MinimalShapes.TargetColor);
+            AssertColor(MinimalColors.ToColor(standard.Friendly), MinimalStage.FriendlyTargetColor);
+            AssertColor(MinimalColors.ToColor(standard.Enemy), MinimalStage.TargetColor);
             foreach (var mode in new[] { ColorVisionMode.Protan, ColorVisionMode.Deutan, ColorVisionMode.Tritan })
             {
                 var vision = TeamPalette.For(ColorPalette.Standard, mode, palettes);
@@ -415,7 +415,7 @@ namespace GameKit.Samples.Minimal.Tests
 
         private static Color Tint(MinimalStage stage, int target)
         {
-            return stage.Targets[target].Find(MinimalStage.BodyName).GetComponent<MinimalTint>().Color;
+            return stage.Targets[target].Find(MinimalStage.BodyName).GetComponent<StandInTint>().Color;
         }
 
         private static void AssertColor(Color actual, Color expected)

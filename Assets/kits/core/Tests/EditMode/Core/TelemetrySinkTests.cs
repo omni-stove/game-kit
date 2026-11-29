@@ -15,6 +15,10 @@ namespace GameKit.Core.Tests
         private static readonly Uri _endpoint = new Uri("https://telemetry.example.com/ingest");
         private static readonly string[] _twoLines = { "{\"n\":\"1\"}", "{\"n\":\"2\"}" };
         private static readonly string[] _lastTwo = { "{\"n\":\"2\"}", "{\"n\":\"3\"}" };
+        private static readonly string[] _holdingLog =
+        {
+            "[Telemetry] holding 2 record(s) for https://telemetry.example.com/ingest until the player consents to sending them",
+        };
         private static readonly string[] _thirdOnly = { "{\"n\":\"3\"}" };
         private static readonly string[] _twoLinesBody = { "{\"n\":\"1\"}\n{\"n\":\"2\"}\n" };
         private static readonly string[] _jsonLinesType = { "application/x-ndjson" };
@@ -285,10 +289,7 @@ namespace GameKit.Core.Tests
                 Assert.That(handler.Bodies, Is.Empty, "nothing leaves before consent");
                 Assert.That(sink.Pending, Is.EqualTo(2));
                 Assert.That(sink.CanSend, Is.False);
-                Assert.That(_log, Is.EqualTo(new[]
-                {
-                    "[Telemetry] holding 2 record(s) for https://telemetry.example.com/ingest until the player consents to sending them",
-                }), "the wait is told once");
+                Assert.That(_log, Is.EqualTo(_holdingLog), "the wait is told once");
 
                 allowed = true;
                 sink.Flush(true);

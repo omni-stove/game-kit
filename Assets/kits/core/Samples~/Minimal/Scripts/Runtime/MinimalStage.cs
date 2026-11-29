@@ -174,7 +174,7 @@ namespace GameKit.Samples.Minimal
             }
         }
 
-        // 色覚のモードで陣営の色を替える。差し替えた形 (MinimalTint の無いもの) の色は形の側が決めるので触らない。塗った形の数を返す。
+        // 色覚のモードで陣営の色を替える。差し替えた形 (StandInTint の無いもの) の色は形の側が決めるので触らない。塗った形の数を返す。
         public int TintTargets(Color friendly, Color enemy)
         {
             var tinted = 0;
@@ -186,7 +186,7 @@ namespace GameKit.Samples.Minimal
                 }
 
                 var isFriendly = _friendlyTargets != null && i < _friendlyTargets.Count && _friendlyTargets[i];
-                foreach (var tint in _targets[i].GetComponentsInChildren<MinimalTint>(true))
+                foreach (var tint in _targets[i].GetComponentsInChildren<StandInTint>(true))
                 {
                     tint.Color = isFriendly ? friendly : enemy;
                     tinted++;
