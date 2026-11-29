@@ -273,9 +273,9 @@ namespace GameKit.Core.Tests
         [Test]
         public void TheModeNamesMatchTheSavedNames()
         {
-            Assert.That(TeamPaletteJson.ProtanItem, Is.EqualTo(ControlSettingsJson.ColorVisionModeName(ColorVisionMode.Protan)));
-            Assert.That(TeamPaletteJson.DeutanItem, Is.EqualTo(ControlSettingsJson.ColorVisionModeName(ColorVisionMode.Deutan)));
-            Assert.That(TeamPaletteJson.TritanItem, Is.EqualTo(ControlSettingsJson.ColorVisionModeName(ColorVisionMode.Tritan)));
+            Assert.That(ControlSettingsJson.ColorVisionModeName(ColorVisionMode.Protan), Is.EqualTo(TeamPaletteJson.ProtanItem));
+            Assert.That(ControlSettingsJson.ColorVisionModeName(ColorVisionMode.Deutan), Is.EqualTo(TeamPaletteJson.DeutanItem));
+            Assert.That(ControlSettingsJson.ColorVisionModeName(ColorVisionMode.Tritan), Is.EqualTo(TeamPaletteJson.TritanItem));
         }
 
         [Test]
