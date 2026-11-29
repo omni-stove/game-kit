@@ -9,8 +9,6 @@ namespace Shooter.Protocol
 
         public const int MaxReasonBytes = 512;
 
-        private static readonly int RejectionCount = System.Enum.GetValues(typeof(LoadoutRejection)).Length;
-
         public ushort Id => MessageIds.LoadoutAnswer;
 
         public byte Version => CurrentVersion;
@@ -34,7 +32,7 @@ namespace Shooter.Protocol
             Accepted = reader.ReadBool();
             Reason = reader.ReadString(MaxReasonBytes, Reason);
 
-            var rejection = (LoadoutRejection)reader.ReadByteBelow(RejectionCount, "loadout rejection");
+            var rejection = (LoadoutRejection)reader.ReadByteBelow(EnumRange<LoadoutRejection>.Count, "loadout rejection");
             if (Accepted != (rejection == LoadoutRejection.None))
             {
                 throw new MessageReadException(Accepted ? "an accepted loadout answer must not carry a rejection" : "a rejected loadout answer must carry a rejection");
