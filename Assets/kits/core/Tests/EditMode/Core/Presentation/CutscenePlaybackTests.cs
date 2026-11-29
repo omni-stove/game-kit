@@ -9,9 +9,9 @@ namespace GameKit.Core.Tests
     public sealed class CutscenePlaybackTests
     {
         private const float _tolerance = 1e-4f;
-        private static readonly string[] _lineA ={ "line.a" };
-        private static readonly string[] _lineB ={ "line.b" };
-        private static readonly string[] _goneIds ={ "gone" };
+        private static readonly string[] _lineA = { "line.a" };
+        private static readonly string[] _lineB = { "line.b" };
+        private static readonly string[] _goneIds = { "gone" };
 
         // sin 45° = cos 45°
         private const float _half = 0.70710678f;
