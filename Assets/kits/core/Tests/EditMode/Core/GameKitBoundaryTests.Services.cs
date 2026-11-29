@@ -22,6 +22,16 @@ namespace GameKit.Core.Tests
                 typeof(LeaderboardSpec),
                 typeof(LeaderboardStatus),
                 typeof(PlayerStat),
+                typeof(IPlatformOwnership),
+                typeof(IPlatformInvites),
+                typeof(IPlatformPresence),
+                typeof(PlatformInvite),
+                typeof(PlatformPresence),
+                typeof(PlatformOwnershipSpec),
+                typeof(PlatformOwnershipJson),
+                typeof(OfflinePlatformOwnership),
+                typeof(OfflinePlatformInvites),
+                typeof(OfflinePlatformPresence),
             },
             new[]
             {
@@ -29,6 +39,10 @@ namespace GameKit.Core.Tests
                 typeof(CloudSaveEnvelope),
                 typeof(CosmeticJson),
                 typeof(LeaderboardJson),
+                typeof(PlatformOwnershipJson),
+                typeof(OfflinePlatformOwnership),
+                typeof(OfflinePlatformInvites),
+                typeof(OfflinePlatformPresence),
             });
     }
 }
