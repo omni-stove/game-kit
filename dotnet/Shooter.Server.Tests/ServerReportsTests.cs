@@ -7,7 +7,6 @@ using GameKit.Net;
 using NUnit.Framework;
 using Shooter.Core;
 using Shooter.Protocol;
-using ReportReason = Shooter.Protocol.ReportReason;
 
 namespace Shooter.Server.Tests
 {
@@ -23,6 +22,7 @@ namespace Shooter.Server.Tests
             "report-1.evidence.jsonl", "report-2.evidence.jsonl", "report-4.evidence.jsonl",
         };
 
+        private static readonly string[] _reasonNames = { "Cheating", "Abuse", "Spam", "OffensiveName", "Other", "Griefing" };
         private static readonly DateTime _time = new DateTime(2026, 11, 15, 9, 0, 0, DateTimeKind.Utc);
 
         private TempDirectory _folder;
@@ -76,18 +76,34 @@ namespace Shooter.Server.Tests
             _match.Join(new ConnectionId(1), "device1", _alice);
             _match.Join(new ConnectionId(2), "device2", _bob);
 
-            Report(1, 2, ReportReason.AbusiveChat, "  暴言を\n繰り返す \"x\" ");
+            Report(1, 2, ReportReason.Abuse, "  暴言を\n繰り返す \"x\" ");
 
             Assert.That(Lines(), Is.EqualTo(new[]
             {
                 "{\"type\":\"report\",\"id\":\"report-1\",\"time\":\"2026-11-15T09:00:00.000Z\",\"matchId\":\"" + _match.MatchId + "\","
                     + "\"reporterId\":\"1\",\"reporterProductUserId\":\"" + _alice + "\","
                     + "\"targetId\":\"2\",\"targetProductUserId\":\"" + _bob + "\","
-                    + "\"reason\":\"AbusiveChat\",\"comment\":\"暴言を\\n繰り返す \\\"x\\\"\"}",
+                    + "\"reason\":\"Abuse\",\"comment\":\"暴言を\\n繰り返す \\\"x\\\"\"}",
             }));
             Assert.That(File.ReadAllText(FilePath), Does.EndWith("}\n"));
-            Assert.That(_log.ToString(), Does.Contain("[Report] saved reporter=1 target=2 reason=AbusiveChat"));
+            Assert.That(_log.ToString(), Does.Contain("[Report] saved reporter=1 target=2 reason=Abuse"));
             Assert.That(_log.ToString(), Does.Not.Contain("暴言"), "the comment stays out of the server log");
+        }
+
+        [Test]
+        public void EachCoreReasonIsSavedUnderItsOwnName()
+        {
+            Assert.That(
+                Enum.GetValues<ReportReason>().Select(reason => Field(ServerReportLog.Record("r", _time, "m", 1, null, 2, null, reason, null))),
+                Is.EqualTo(_reasonNames));
+            Assert.That(ServerReportLog.Saved(1, 2, ReportReason.Griefing), Is.EqualTo("[Report] saved reporter=1 target=2 reason=Griefing"));
+
+            static string Field(string line)
+            {
+                const string key = "\"reason\":\"";
+                var start = line.IndexOf(key, StringComparison.Ordinal) + key.Length;
+                return line.Substring(start, line.IndexOf('"', start) - start);
+            }
         }
 
         [Test]

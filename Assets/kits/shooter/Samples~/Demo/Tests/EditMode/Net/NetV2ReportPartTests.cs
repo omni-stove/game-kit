@@ -1,12 +1,11 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 using GameKit.Net;
 using NUnit.Framework;
 using Shooter.NetV2;
 using Shooter.Protocol;
 using Shooter.Runtime;
-using CoreReportReason = GameKit.Core.ReportReason;
-using WireReportReason = Shooter.Protocol.ReportReason;
 
 namespace Shooter.Net.Tests
 {
@@ -51,12 +50,16 @@ namespace Shooter.Net.Tests
         {
             _part.Apply(new SnapshotMessage());
 
-            GameSignals.ReportSender.Value.Report(7, CoreReportReason.Abuse);
+            GameSignals.ReportSender.Value.Report(7, ReportReason.Abuse);
+            GameSignals.ReportSender.Value.Report(8, ReportReason.Griefing);
 
-            Assert.That(_sent.Count, Is.EqualTo(1));
+            Assert.That(_sent.Count, Is.EqualTo(2));
             Assert.That(_sent[0].TargetPlayerId, Is.EqualTo(7));
-            Assert.That(_sent[0].Reason, Is.EqualTo(WireReportReason.AbusiveChat));
+            Assert.That(_sent[0].Reason, Is.EqualTo(ReportReason.Abuse));
+            Assert.That(_sent[1].TargetPlayerId, Is.EqualTo(8));
+            Assert.That(_sent[1].Reason, Is.EqualTo(ReportReason.Griefing));
             Assert.That(_logs, Has.Member("[Report] sent target=7 reason=Abuse"));
+            Assert.That(_logs, Has.Member("[Report] sent target=8 reason=Griefing"));
         }
 
         [Test]
@@ -75,7 +78,7 @@ namespace Shooter.Net.Tests
             _part.Dispose();
 
             Assert.That(GameSignals.ReportSender.HasValue, Is.False);
-            sender.Report(7, CoreReportReason.Cheating);
+            sender.Report(7, ReportReason.Cheating);
             Assert.That(_sent, Is.Empty, "a sender kept after leaving does not send");
             Assert.That(_logs, Has.Member("[Report] could not send target=7 reason=Cheating (left the match)"));
 

@@ -217,6 +217,7 @@ namespace Shooter.Tests.EditMode
                     Localizer.Resolve(ModerationText.Reason(ReportReason.Spam)),
                     Localizer.Resolve(ModerationText.Reason(ReportReason.OffensiveName)),
                     Localizer.Resolve(ModerationText.Reason(ReportReason.Other)),
+                    Localizer.Resolve(ModerationText.Reason(ReportReason.Griefing)),
                 }));
 
             _view.SendReport(_otherId, ReportReason.Spam);
@@ -249,6 +250,7 @@ namespace Shooter.Tests.EditMode
                 _otherId + ":" + ScoreboardView.ReasonButtonClass + ":" + ReportReason.Spam,
                 _otherId + ":" + ScoreboardView.ReasonButtonClass + ":" + ReportReason.OffensiveName,
                 _otherId + ":" + ScoreboardView.ReasonButtonClass + ":" + ReportReason.Other,
+                _otherId + ":" + ScoreboardView.ReasonButtonClass + ":" + ReportReason.Griefing,
                 _otherId + ":" + ScoreboardView.CancelReportButtonClass,
             }), "a rebuild must put focus back on the reason it was on, not the first one");
         }

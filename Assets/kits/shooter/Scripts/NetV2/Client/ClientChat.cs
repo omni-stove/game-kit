@@ -5,8 +5,6 @@ using System.Text;
 using GameKit.Core;
 using GameKit.Net;
 using Shooter.Protocol;
-using CoreChatChannel = GameKit.Core.ChatChannel;
-using WireChatChannel = Shooter.Protocol.ChatChannel;
 
 namespace Shooter.NetV2
 {
@@ -51,8 +49,8 @@ namespace Shooter.NetV2
                 throw new ArgumentOutOfRangeException(nameof(nowSeconds), nowSeconds, "nowSeconds must be finite and not negative");
             }
 
-            var channel = (CoreChatChannel)(int)chat.Channel;
-            if (!Enum.IsDefined(typeof(CoreChatChannel), channel))
+            var channel = chat.Channel;
+            if (!Enum.IsDefined(typeof(ChatChannel), channel))
             {
                 _log(ChatLog.IgnoredChannel(chat.SenderId, (int)chat.Channel));
                 return true;
@@ -75,9 +73,9 @@ namespace Shooter.NetV2
             return true;
         }
 
-        public bool Send(CoreChatChannel channel, string text, out ChatRefusal refusal)
+        public bool Send(ChatChannel channel, string text, out ChatRefusal refusal)
         {
-            if (!Enum.IsDefined(typeof(CoreChatChannel), channel))
+            if (!Enum.IsDefined(typeof(ChatChannel), channel))
             {
                 throw new ArgumentOutOfRangeException(nameof(channel), channel, "channel must be a defined ChatChannel");
             }
@@ -92,7 +90,7 @@ namespace Shooter.NetV2
                 return false;
             }
 
-            _request.Channel = (WireChatChannel)(int)channel;
+            _request.Channel = channel;
             _request.Text = trimmed;
             var sent = _send(_request);
             _log(ChatLog.Sent(channel, trimmed.Length, sent));

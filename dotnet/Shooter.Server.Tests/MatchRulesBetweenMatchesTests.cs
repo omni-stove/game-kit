@@ -67,7 +67,7 @@ namespace Shooter.Server.Tests
             Join(1);
             var sent = _transport.Sent.Count;
 
-            _module.OnMessage(new ConnectionId(9), new ChatRequestMessage { Channel = Protocol.ChatChannel.All, Text = "hello" });
+            _module.OnMessage(new ConnectionId(9), new ChatRequestMessage { Channel = ChatChannel.All, Text = "hello" });
 
             Assert.That(_transport.Sent, Has.Count.EqualTo(sent));
         }

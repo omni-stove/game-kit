@@ -8,5 +8,6 @@ namespace GameKit.Core
         Spam = 2,
         OffensiveName = 3,
         Other = 4,
+        Griefing = 5,
     }
 }

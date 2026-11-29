@@ -13,7 +13,6 @@ using GameKit.World;
 using NUnit.Framework;
 using Shooter.Core;
 using Shooter.Protocol;
-using ReportReason = Shooter.Protocol.ReportReason;
 
 namespace Shooter.Server.Tests
 {

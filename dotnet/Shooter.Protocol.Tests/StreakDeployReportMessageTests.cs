@@ -23,12 +23,13 @@ namespace Shooter.Protocol.Tests
         // 40 で持ち主の武器 (WeaponSync) に二丁持ちの左の手の弾倉とリロードが増え、
         // 41 でドアの突入の要求と状態 (BreachRequestMessage・DoorStateMessage) が増え、
         // 持ち主の武器に弾詰まりと解除の終わる時刻 (WeaponSync.IsJammed・JamClearEndsAt) も増え、
-        // 42 でウェポンライトの要求 (WeaponLightRequestMessage) と、スナップショットの武器の部分にその点灯 (PlayerSnapshot.WeaponLightOn) が増えた。
+        // 42 でウェポンライトの要求 (WeaponLightRequestMessage) と、スナップショットの武器の部分にその点灯 (PlayerSnapshot.WeaponLightOn) が増え、
+        // 44 で通報理由とチャット欄が core の番号になった。
         // 前の版のクライアントはそれを読めないので、つなぐときに断る
         [Test]
         public void TheProtocolVersionIs42()
         {
-            Assert.That(MatchProtocol.Version, Is.EqualTo(43));
+            Assert.That(MatchProtocol.Version, Is.EqualTo(44));
         }
 
         [Test]
@@ -300,11 +301,32 @@ namespace Shooter.Protocol.Tests
         public void ReportRequest()
         {
             var got = ToServer<ReportRequestMessage>(
-                new ReportRequestMessage { TargetPlayerId = 4, Reason = ReportReason.AbusiveChat, Comment = "暴言を繰り返す" });
+                new ReportRequestMessage { TargetPlayerId = 4, Reason = ReportReason.Abuse, Comment = "暴言を繰り返す" });
 
             Assert.That(got.TargetPlayerId, Is.EqualTo(4));
-            Assert.That(got.Reason, Is.EqualTo(ReportReason.AbusiveChat));
+            Assert.That(got.Reason, Is.EqualTo(ReportReason.Abuse));
             Assert.That(got.Comment, Is.EqualTo("暴言を繰り返す"));
+        }
+
+        [Test]
+        public void EveryCoreReportReasonSurvivesTheRoundTrip()
+        {
+            foreach (var reason in Enum.GetValues<ReportReason>())
+            {
+                var got = ToServer<ReportRequestMessage>(new ReportRequestMessage { TargetPlayerId = 2, Reason = reason });
+
+                Assert.That(got.Reason, Is.EqualTo(reason), reason.ToString());
+            }
+        }
+
+        [Test]
+        public void AReportReasonIsSentAsItsCoreNumber()
+        {
+            var writer = new MessageWriter();
+            writer.WriteMessage(new ReportRequestMessage { TargetPlayerId = 2, Reason = ReportReason.Griefing });
+
+            // Id (2 バイト)・版 (1 バイト)・相手 (4 バイト) の次が理由
+            Assert.That(writer.ToArray()[2 + 1 + 4], Is.EqualTo((byte)5));
         }
 
         [Test]
@@ -332,7 +354,7 @@ namespace Shooter.Protocol.Tests
         }
 
         [TestCase(-1, 0)]
-        [TestCase(1, 5)]
+        [TestCase(1, 6)]
         public void AnUnreadableReportIsRejected(int target, int reason)
         {
             var writer = Head(MessageIds.ReportRequest, ReportRequestMessage.CurrentVersion);

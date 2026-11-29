@@ -4,7 +4,6 @@ using GameKit.Net;
 using Shooter.Protocol;
 using Shooter.Runtime;
 using UnityEngine;
-using ChatChannel = GameKit.Core.ChatChannel;
 
 namespace Shooter.NetV2
 {

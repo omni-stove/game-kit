@@ -14,6 +14,7 @@
   "moderation.reason.spam": "スパム",
   "moderation.reason.offensiveName": "不適切な名前",
   "moderation.reason.other": "その他",
+  "moderation.reason.griefing": "妨害行為",
   "moderation.voteKick.start": "キックの投票",
   "moderation.voteKick.called": "{0} が {1} のキックの投票を始めた",
   "moderation.voteKick.yes": "賛成",
