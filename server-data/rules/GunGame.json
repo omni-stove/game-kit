@@ -61,7 +61,8 @@
     "zoneDamage": {
       "head": 2,
       "body": 1,
-      "limb": 0.75
+      "limb": 0.75,
+      "weakPoint": 2
     },
     "streaks": "Off",
     "textChat": "On",
