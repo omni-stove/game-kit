@@ -68,10 +68,25 @@ namespace Tactics.Runtime
 
         public bool IsReady => Game != null && Controls != null;
 
+        // 欄に入れた JSON。空の欄は Play の始めにキットの Resources/Tactics のファイルで埋める。
+        public TacticsDataFiles Data => new TacticsDataFiles(
+            _rules.Asset, _terrain.Asset, _units.Asset, _ai.Asset, _map.Asset, _inputActions.Asset);
+
         public void Wire(TacticsStage stage, Camera camera)
         {
             _stage = stage;
             _camera = camera;
+        }
+
+        // シーンビルダーがキットの外の JSON を欄に入れる口。Play の Awake はここで入れたファイルを読む。
+        public void UseData(TacticsDataFiles data)
+        {
+            _rules = data.Rules;
+            _terrain = data.Terrain;
+            _units = data.Units;
+            _ai = data.Ai;
+            _map = data.Map;
+            _inputActions = data.InputActions;
         }
 
         // シーンの組み立てと Play で同じ読み方をするよう、読む元を差し替えの参照か Resources から決めるところまでをここに置く。
@@ -87,15 +102,14 @@ namespace Tactics.Runtime
                 problems);
         }
 
+        public static TacticsContent LoadContent(TacticsDataFiles data, ICollection<string> problems)
+        {
+            return LoadContent(data.Rules, data.Terrain, data.Units, data.Ai, data.Map, problems);
+        }
+
         public static TacticsContent LoadContentFromResources(ICollection<string> problems)
         {
-            return LoadContent(
-                Resources.Load<TextAsset>(TacticsResources.RulesPath),
-                Resources.Load<TextAsset>(TacticsResources.TerrainPath),
-                Resources.Load<TextAsset>(TacticsResources.UnitsPath),
-                Resources.Load<TextAsset>(TacticsResources.AiPath),
-                Resources.Load<TextAsset>(TacticsResources.MapPath),
-                problems);
+            return LoadContent(TacticsDataFiles.Kit, problems);
         }
 
         // 盤の中心 (center) から rules の cameraOffset だけ離して置き、中心を向かせる。シーンの組み立てと Play で同じ置き方にするため。
@@ -267,19 +281,14 @@ namespace Tactics.Runtime
         private void Awake()
         {
             var problems = new List<string>();
-            var content = LoadContent(
-                _rules.Resolve(() => Resources.Load<TextAsset>(TacticsResources.RulesPath)),
-                _terrain.Resolve(() => Resources.Load<TextAsset>(TacticsResources.TerrainPath)),
-                _units.Resolve(() => Resources.Load<TextAsset>(TacticsResources.UnitsPath)),
-                _ai.Resolve(() => Resources.Load<TextAsset>(TacticsResources.AiPath)),
-                _map.Resolve(() => Resources.Load<TextAsset>(TacticsResources.MapPath)),
-                problems);
+            var data = Data.WithKitFiles();
+            var content = LoadContent(data, problems);
             foreach (var problem in problems)
             {
                 Debug.LogError(problem);
             }
 
-            var input = _inputActions.Resolve(() => Resources.Load<TextAsset>(TacticsResources.InputActionsPath));
+            var input = data.InputActions;
             if (input == null)
             {
                 Debug.LogError($"{TacticsLog.Tag} no input actions at Resources/{TacticsResources.InputActionsPath}.json; the game cannot be played");
