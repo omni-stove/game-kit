@@ -119,6 +119,64 @@ namespace TopDown.Tests
         }
 
         [Test]
+        public void ANewBootstrapHasNoFilesSet()
+        {
+            var files = _bootstrap.Files;
+
+            Assert.That(new Object[] { files.Tuning, files.Stamina, files.Enemies, files.Behaviors, files.Rooms, files.InputActions }, Has.All.Null);
+        }
+
+        [Test]
+        public void UsedFilesFillTheSlotsAndAreReadInsteadOfResources()
+        {
+            var stamina = Text("used-stamina", CustomStamina);
+            var rooms = Text("used-rooms", CustomRooms);
+            var input = Text("used-input", Resources.Load<TextAsset>(TopDownResources.InputActionsPath).text);
+
+            _bootstrap.Use(new TopDownFiles { Stamina = stamina, Rooms = rooms, InputActions = input });
+
+            var serialized = new SerializedObject(_bootstrap);
+            Assert.That(serialized.FindProperty("_rooms._asset").objectReferenceValue, Is.SameAs(rooms), "the slot is saved with the scene");
+            Assert.That(_bootstrap.Files.Stamina, Is.SameAs(stamina));
+            Assert.That(_bootstrap.Files.Tuning, Is.Null);
+            Assert.That(_bootstrap.ResolveInputActions(), Is.SameAs(input));
+            var problems = new List<string>();
+            var content = _bootstrap.ReadContent(problems);
+            Assert.That(problems, Is.Empty);
+            Assert.That(content.Stamina.Max, Is.EqualTo(70f));
+            Assert.That(content.Layout.Rooms[0].Id, Is.EqualTo("only"));
+        }
+
+        [Test]
+        public void UsingNoFilesEmptiesTheSlots()
+        {
+            Set("_tuning", Text("custom-tuning", "{ \"moveSpeed\": 9.5 }"));
+
+            _bootstrap.Use(new TopDownFiles());
+
+            Assert.That(_bootstrap.Files.Tuning, Is.Null);
+            Assert.That(_bootstrap.ReadContent(new List<string>()).Spec.MoveSpeed, Is.EqualTo(TopDownBootstrap.LoadContentFromResources(new List<string>()).Spec.MoveSpeed));
+            Assert.Throws<System.ArgumentNullException>(() => _bootstrap.Use(null));
+        }
+
+        [Test]
+        public void FilesFromAResourcesFolderAreFoundByTheKitFileNames()
+        {
+            var files = TopDownFiles.FromResources(TopDownResources.Folder + "/");
+
+            Assert.That(files.Tuning, Is.SameAs(Resources.Load<TextAsset>(TopDownResources.TuningPath)));
+            Assert.That(files.Stamina, Is.SameAs(Resources.Load<TextAsset>(TopDownResources.StaminaPath)));
+            Assert.That(files.Enemies, Is.SameAs(Resources.Load<TextAsset>(TopDownResources.EnemiesPath)));
+            Assert.That(files.Behaviors, Is.SameAs(Resources.Load<TextAsset>(TopDownResources.BehaviorsPath)));
+            Assert.That(files.Rooms, Is.SameAs(Resources.Load<TextAsset>(TopDownResources.RoomsPath)));
+            Assert.That(files.InputActions, Is.SameAs(Resources.Load<TextAsset>(TopDownResources.InputActionsPath)));
+
+            var missing = TopDownFiles.FromResources("TopDownNoSuchFolder");
+            Assert.That(new Object[] { missing.Tuning, missing.Stamina, missing.Enemies, missing.Behaviors, missing.Rooms, missing.InputActions }, Has.All.Null);
+            Assert.Throws<System.ArgumentException>(() => TopDownFiles.FromResources(" "));
+        }
+
+        [Test]
         public void WithNoInputActionsSetTheKitFileIsUsed()
         {
             Assert.That(_bootstrap.ResolveInputActions(), Is.SameAs(Resources.Load<TextAsset>(TopDownResources.InputActionsPath)));

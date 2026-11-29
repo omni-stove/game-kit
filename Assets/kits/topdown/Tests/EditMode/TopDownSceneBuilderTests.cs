@@ -13,6 +13,9 @@ namespace TopDown.Tests
     // シーンを保存する Build はプロジェクトのファイルを書き換えるので、-executeMethod TopDown.Editor.TopDownSceneBuilder.Build で確かめる。
     public sealed class TopDownSceneBuilderTests
     {
+        private const string OneRoom = "{ \"playerSpawn\": [0, -3], \"rooms\": [ { \"id\": \"only\", \"width\": 10, \"length\": 10, "
+            + "\"enemies\": [ { \"kind\": \"grunt\", \"position\": [0, 3] } ] } ] }";
+
         private Scene _scene;
 
         [SetUp]
@@ -111,6 +114,68 @@ namespace TopDown.Tests
             Assert.That(stage.Doors, Has.Count.EqualTo(game.Arena.Doors.Count));
             Assert.That(stage.Enemies, Has.Count.EqualTo(content.Layout.EnemyCount));
             Assert.That(stage.Player.localPosition, Is.EqualTo(TopDownStage.ToUnity(game.Player.Position)));
+        }
+
+        [Test]
+        public void ReadsAGameBuildersOwnArgumentAndDefault()
+        {
+            var args = new[] { "Unity", "-otherScenePath", @"Assets\Game\Game.unity", TopDownSceneBuilder.ScenePathArgument, "Assets/Kit.unity" };
+
+            Assert.That(TopDownSceneBuilder.ResolveScenePath(args, "-otherScenePath", "Assets/Default.unity"), Is.EqualTo("Assets/Game/Game.unity"));
+            Assert.That(TopDownSceneBuilder.ResolveScenePath(new[] { "Unity" }, "-otherScenePath", "Assets/Default.unity"), Is.EqualTo("Assets/Default.unity"));
+            Assert.That(TopDownSceneBuilder.ResolveScenePath(null, "-otherScenePath", "Assets/Default.unity"), Is.EqualTo("Assets/Default.unity"));
+            Assert.Throws<ArgumentException>(() => TopDownSceneBuilder.ResolveScenePath(new[] { "-otherScenePath", "Other.unity" }, "-otherScenePath", "Assets/Default.unity"));
+            Assert.Throws<ArgumentException>(() => TopDownSceneBuilder.ResolveScenePath(args, " ", "Assets/Default.unity"));
+        }
+
+        [Test]
+        public void TheBuilderReadsTheGivenFilesAndTheKitJsonForTheRest()
+        {
+            var rooms = new TextAsset(OneRoom) { name = "one-room" };
+            try
+            {
+                var content = TopDownSceneBuilder.LoadContent(new TopDownFiles { Rooms = rooms });
+
+                Assert.That(content.Layout.Rooms.Select(r => r.Id), Is.EqualTo(new[] { "only" }));
+                Assert.That(content.Spec.MoveSpeed, Is.EqualTo(TopDownSceneBuilder.LoadContent().Spec.MoveSpeed), "the tuning still comes from the kit");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(rooms);
+            }
+        }
+
+        [Test]
+        public void TheGivenFilesAreKeptOnTheBootstrapForPlay()
+        {
+            var rooms = new TextAsset(OneRoom) { name = "one-room" };
+            var input = new TextAsset(Resources.Load<TextAsset>(TopDownResources.InputActionsPath).text) { name = "game-input" };
+            try
+            {
+                var files = new TopDownFiles { Rooms = rooms, InputActions = input };
+
+                var bootstrap = TopDownSceneBuilder.PopulateScene(_scene, TopDownSceneBuilder.LoadContent(files), files);
+
+                Assert.That(bootstrap.Files.Rooms, Is.SameAs(rooms));
+                Assert.That(bootstrap.Files.InputActions, Is.SameAs(input));
+                Assert.That(bootstrap.Files.Tuning, Is.Null, "an empty slot reads the kit file in Play");
+                Assert.That(bootstrap.ResolveInputActions(), Is.SameAs(input));
+                Assert.That(bootstrap.ReadContent(new System.Collections.Generic.List<string>()).Layout.Rooms[0].Id, Is.EqualTo("only"));
+                Assert.That(bootstrap.Stage.Enemies, Has.Count.EqualTo(1), "the stage is built from the given rooms");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(rooms);
+                UnityEngine.Object.DestroyImmediate(input);
+            }
+        }
+
+        [Test]
+        public void RefusesNoFiles()
+        {
+            Assert.Throws<ArgumentNullException>(() => TopDownSceneBuilder.PopulateScene(_scene, TopDownContent.Default, null));
+            Assert.Throws<ArgumentNullException>(() => TopDownSceneBuilder.BuildScene("Assets/TopDown/Scenes/Unused.unity", null));
+            Assert.That(_scene.rootCount, Is.Zero);
         }
 
         [Test]

@@ -1,0 +1,60 @@
+{
+  "enemies": [
+    {
+      "id": "brute",
+      "nameKey": "topdown.demo.enemy.brute",
+      "visualId": "demo.enemy.brute",
+      "maxHealth": 130,
+      "radius": 0.6,
+      "height": 2.1,
+      "moveSpeed": 2.4,
+      "attack": {
+        "range": 1.9,
+        "arcDegrees": 140,
+        "damage": 24,
+        "windupSeconds": 0.7,
+        "cooldownSeconds": 1.8
+      }
+    },
+    {
+      "id": "skitter",
+      "nameKey": "topdown.demo.enemy.skitter",
+      "visualId": "demo.enemy.skitter",
+      "maxHealth": 22,
+      "radius": 0.3,
+      "height": 0.8,
+      "moveSpeed": 5.5,
+      "attack": {
+        "range": 1.1,
+        "arcDegrees": 80,
+        "damage": 5,
+        "windupSeconds": 0.1,
+        "cooldownSeconds": 0.9
+      }
+    },
+    {
+      "id": "warden",
+      "behaviorId": "keeper",
+      "nameKey": "topdown.demo.enemy.warden",
+      "visualId": "demo.enemy.warden",
+      "maxHealth": 90,
+      "radius": 0.45,
+      "height": 1.9,
+      "moveSpeed": 3.6,
+      "attack": {
+        "range": 2.6,
+        "arcDegrees": 60,
+        "damage": 10,
+        "windupSeconds": 0.35,
+        "cooldownSeconds": 1.4,
+        "statusEffect": {
+          "kindId": "burn",
+          "durationSeconds": 4,
+          "tickSeconds": 1,
+          "damagePerTick": 3,
+          "visualId": "demo.fx.burn"
+        }
+      }
+    }
+  ]
+}

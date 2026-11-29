@@ -67,10 +67,37 @@ namespace TopDown.Runtime
 
         public bool IsReady => Game != null && Controls != null;
 
+        // 差し替えの欄に入っている JSON。空の欄は null で、Play ではキットの Resources/TopDown のファイルを読む。
+        public TopDownFiles Files => new TopDownFiles
+        {
+            Tuning = _tuning.Asset,
+            Stamina = _stamina.Asset,
+            Enemies = _enemies.Asset,
+            Behaviors = _behaviors.Asset,
+            Rooms = _rooms.Asset,
+            InputActions = _inputActions.Asset,
+        };
+
         public void Wire(TopDownStage stage, Camera camera)
         {
             _stage = stage;
             _camera = camera;
+        }
+
+        // 読むのは Awake の 1 度だけなので、シーンを組むときに入れる。Play の途中で入れても次に Play するまで使われない。
+        public void Use(TopDownFiles files)
+        {
+            if (files == null)
+            {
+                throw new ArgumentNullException(nameof(files));
+            }
+
+            _tuning = files.Tuning;
+            _stamina = files.Stamina;
+            _enemies = files.Enemies;
+            _behaviors = files.Behaviors;
+            _rooms = files.Rooms;
+            _inputActions = files.InputActions;
         }
 
         // シーンの組み立てと Play で同じ読み方をするよう、読む元を差し替えの参照か Resources から決めるところまでをここに置く。
@@ -88,25 +115,29 @@ namespace TopDown.Runtime
 
         public static TopDownContent LoadContentFromResources(ICollection<string> problems)
         {
+            return LoadContent(new TopDownFiles(), problems);
+        }
+
+        public static TopDownContent LoadContent(TopDownFiles files, ICollection<string> problems)
+        {
+            if (files == null)
+            {
+                throw new ArgumentNullException(nameof(files));
+            }
+
             return LoadContent(
-                Resources.Load<TextAsset>(TopDownResources.TuningPath),
-                Resources.Load<TextAsset>(TopDownResources.StaminaPath),
-                Resources.Load<TextAsset>(TopDownResources.EnemiesPath),
-                Resources.Load<TextAsset>(TopDownResources.BehaviorsPath),
-                Resources.Load<TextAsset>(TopDownResources.RoomsPath),
+                new AssetOverride<TextAsset>(files.Tuning).Resolve(() => Resources.Load<TextAsset>(TopDownResources.TuningPath)),
+                new AssetOverride<TextAsset>(files.Stamina).Resolve(() => Resources.Load<TextAsset>(TopDownResources.StaminaPath)),
+                new AssetOverride<TextAsset>(files.Enemies).Resolve(() => Resources.Load<TextAsset>(TopDownResources.EnemiesPath)),
+                new AssetOverride<TextAsset>(files.Behaviors).Resolve(() => Resources.Load<TextAsset>(TopDownResources.BehaviorsPath)),
+                new AssetOverride<TextAsset>(files.Rooms).Resolve(() => Resources.Load<TextAsset>(TopDownResources.RoomsPath)),
                 problems);
         }
 
         // Awake の外でも同じ読み方を確かめられるよう、差し替えの参照を先に見て空なら Resources を読むところを分ける。
         public TopDownContent ReadContent(ICollection<string> problems)
         {
-            return LoadContent(
-                _tuning.Resolve(() => Resources.Load<TextAsset>(TopDownResources.TuningPath)),
-                _stamina.Resolve(() => Resources.Load<TextAsset>(TopDownResources.StaminaPath)),
-                _enemies.Resolve(() => Resources.Load<TextAsset>(TopDownResources.EnemiesPath)),
-                _behaviors.Resolve(() => Resources.Load<TextAsset>(TopDownResources.BehaviorsPath)),
-                _rooms.Resolve(() => Resources.Load<TextAsset>(TopDownResources.RoomsPath)),
-                problems);
+            return LoadContent(Files, problems);
         }
 
         public TextAsset ResolveInputActions()

@@ -1,0 +1,126 @@
+{
+  "trees": [
+    {
+      "id": "brute",
+      "root": {
+        "type": "Selector",
+        "children": [
+          {
+            "type": "Sequence",
+            "children": [
+              { "type": "Condition", "key": "targetWithin", "args": { "distance": 10 } },
+              {
+                "type": "Selector",
+                "children": [
+                  {
+                    "type": "Sequence",
+                    "children": [
+                      { "type": "Condition", "key": "targetWithin", "args": { "distance": 2 } },
+                      { "type": "Condition", "key": "attackReady" },
+                      { "type": "Action", "key": "attack" }
+                    ]
+                  },
+                  { "type": "Action", "key": "chase", "args": { "stopDistance": 1.6 } }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "Sequence",
+            "children": [
+              { "type": "Action", "key": "hold" },
+              { "type": "Wait", "seconds": 0.5 }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "skitter",
+      "root": {
+        "type": "Selector",
+        "children": [
+          {
+            "type": "Sequence",
+            "children": [
+              { "type": "Condition", "key": "targetWithin", "args": { "distance": 18 } },
+              {
+                "type": "Selector",
+                "children": [
+                  {
+                    "type": "Sequence",
+                    "children": [
+                      { "type": "Condition", "key": "attackReady" },
+                      { "type": "Condition", "key": "targetWithin", "args": { "distance": 1.2 } },
+                      { "type": "Action", "key": "attack" },
+                      { "type": "Action", "key": "retreat", "args": { "speed": 7, "seconds": 0.3 } }
+                    ]
+                  },
+                  {
+                    "type": "Sequence",
+                    "children": [
+                      { "type": "Condition", "key": "attackReady" },
+                      { "type": "Condition", "key": "targetWithin", "args": { "distance": 4 } },
+                      { "type": "Action", "key": "lunge", "args": { "speed": 13, "seconds": 0.25 } }
+                    ]
+                  },
+                  { "type": "Action", "key": "chase", "args": { "stopDistance": 0.9 } }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "Sequence",
+            "children": [
+              { "type": "Action", "key": "hold" },
+              { "type": "Wait", "seconds": 0.2 }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "keeper",
+      "root": {
+        "type": "Selector",
+        "children": [
+          {
+            "type": "Sequence",
+            "children": [
+              { "type": "Condition", "key": "targetWithin", "args": { "distance": 15 } },
+              {
+                "type": "Selector",
+                "children": [
+                  {
+                    "type": "Sequence",
+                    "children": [
+                      { "type": "Condition", "key": "healthBelow", "args": { "fraction": 0.5 } },
+                      { "type": "Condition", "key": "targetWithin", "args": { "distance": 2 } },
+                      { "type": "Action", "key": "retreat", "args": { "speed": 6, "seconds": 0.7 } }
+                    ]
+                  },
+                  {
+                    "type": "Sequence",
+                    "children": [
+                      { "type": "Condition", "key": "attackReady" },
+                      { "type": "Condition", "key": "targetWithin", "args": { "distance": 2.6 } },
+                      { "type": "Action", "key": "attack" }
+                    ]
+                  },
+                  { "type": "Action", "key": "chase", "args": { "stopDistance": 2.3 } }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "Sequence",
+            "children": [
+              { "type": "Action", "key": "hold" },
+              { "type": "Wait", "seconds": 0.4 }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
