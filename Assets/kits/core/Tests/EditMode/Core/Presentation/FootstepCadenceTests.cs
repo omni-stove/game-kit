@@ -7,7 +7,7 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class FootstepCadenceTests
     {
-        private const float Tolerance = 1e-5f;
+        private const float _tolerance = 1e-5f;
 
         [Test]
         public void TheDefaultCadenceReadsTheDefaultSpec()
@@ -30,9 +30,9 @@ namespace GameKit.Core.Tests
         {
             var cadence = new FootstepCadence();
 
-            Assert.That(cadence.IntervalFor(4f, false, false), Is.EqualTo(0.55f).Within(Tolerance));
-            Assert.That(cadence.IntervalFor(5.2f, false, true), Is.EqualTo(0.5f).Within(Tolerance));
-            Assert.That(cadence.IntervalFor(1.5f, true, false), Is.EqualTo(1f).Within(Tolerance));
+            Assert.That(cadence.IntervalFor(4f, false, false), Is.EqualTo(0.55f).Within(_tolerance));
+            Assert.That(cadence.IntervalFor(5.2f, false, true), Is.EqualTo(0.5f).Within(_tolerance));
+            Assert.That(cadence.IntervalFor(1.5f, true, false), Is.EqualTo(1f).Within(_tolerance));
             Assert.That(cadence.IntervalFor(0.05f, false, false), Is.EqualTo(float.PositiveInfinity), "standing still never steps");
             Assert.That(cadence.IntervalFor(0f, false, false), Is.EqualTo(float.PositiveInfinity));
         }
@@ -42,9 +42,9 @@ namespace GameKit.Core.Tests
         {
             var cadence = new FootstepCadence(new FootstepCadenceSpec(walkStride: 1f, sprintStride: 3f, crouchStride: 0.5f));
 
-            Assert.That(cadence.IntervalFor(2f, false, false), Is.EqualTo(0.5f).Within(Tolerance));
-            Assert.That(cadence.IntervalFor(2f, false, true), Is.EqualTo(1.5f).Within(Tolerance));
-            Assert.That(cadence.IntervalFor(2f, true, false), Is.EqualTo(0.25f).Within(Tolerance));
+            Assert.That(cadence.IntervalFor(2f, false, false), Is.EqualTo(0.5f).Within(_tolerance));
+            Assert.That(cadence.IntervalFor(2f, false, true), Is.EqualTo(1.5f).Within(_tolerance));
+            Assert.That(cadence.IntervalFor(2f, true, false), Is.EqualTo(0.25f).Within(_tolerance));
         }
 
         [TestCase(-1f)]
@@ -61,7 +61,7 @@ namespace GameKit.Core.Tests
             var cadence = new FootstepCadence();
 
             Assert.That(cadence.Advance(1.1f, 0f, 0.5f, true, false, false), Is.EqualTo(new FootstepCue(FootstepCueKind.Footstep, 0.6f)));
-            Assert.That(cadence.Progress, Is.EqualTo(0f).Within(Tolerance));
+            Assert.That(cadence.Progress, Is.EqualTo(0f).Within(_tolerance));
             Assert.That(cadence.Advance(1.1f, 0f, 0.5f, true, false, false), Is.EqualTo(FootstepCue.None));
             Assert.That(cadence.Advance(1.1f, 0f, 0.5f, true, false, false), Is.EqualTo(new FootstepCue(FootstepCueKind.Footstep, 0.6f)));
         }
@@ -93,7 +93,7 @@ namespace GameKit.Core.Tests
 
             // 0.5 + 2.75 / 2.2 = 1.75
             Assert.That(cadence.Advance(2.75f, 0f, 0.5f, true, false, false).Kind, Is.EqualTo(FootstepCueKind.Footstep));
-            Assert.That(cadence.Progress, Is.EqualTo(0.75f).Within(Tolerance));
+            Assert.That(cadence.Progress, Is.EqualTo(0.75f).Within(_tolerance));
         }
 
         [Test]
@@ -102,10 +102,10 @@ namespace GameKit.Core.Tests
             var cadence = new FootstepCadence();
             cadence.Advance(1.1f, 0f, 0.5f, true, false, false);
             cadence.Advance(0.55f, 0f, 0.25f, true, false, false);
-            Assert.That(cadence.Progress, Is.EqualTo(0.25f).Within(Tolerance));
+            Assert.That(cadence.Progress, Is.EqualTo(0.25f).Within(_tolerance));
 
             cadence.Advance(0f, 0f, 0.1f, true, false, false);
-            Assert.That(cadence.Progress, Is.EqualTo(0.25f).Within(Tolerance), "one still frame keeps the stride");
+            Assert.That(cadence.Progress, Is.EqualTo(0.25f).Within(_tolerance), "one still frame keeps the stride");
 
             cadence.Advance(0f, 0f, 0.1f, true, false, false);
             Assert.That(cadence.Progress, Is.EqualTo(FootstepCadence.FirstStepProgress), "0.2 s still is past StopSeconds");
@@ -140,7 +140,7 @@ namespace GameKit.Core.Tests
 
             // 13 m/s は強い着地 (12 m/s) を超えるので最大の音量
             Assert.That(landing.Kind, Is.EqualTo(FootstepCueKind.Landing));
-            Assert.That(landing.Volume, Is.EqualTo(1f).Within(Tolerance));
+            Assert.That(landing.Volume, Is.EqualTo(1f).Within(_tolerance));
             Assert.That(cadence.Progress, Is.EqualTo(0f));
         }
 
@@ -162,7 +162,7 @@ namespace GameKit.Core.Tests
         [TestCase(40f, 1f)]
         public void TheLandingVolumeRisesFromTheMinimumToFull(float fallSpeed, float expected)
         {
-            Assert.That(new FootstepCadence().LandingVolume(fallSpeed), Is.EqualTo(expected).Within(Tolerance));
+            Assert.That(new FootstepCadence().LandingVolume(fallSpeed), Is.EqualTo(expected).Within(_tolerance));
         }
 
         [Test]
@@ -171,8 +171,8 @@ namespace GameKit.Core.Tests
             var cadence = new FootstepCadence(new FootstepCadenceSpec(minLandingFallSpeed: 1f, hardLandingFallSpeed: 3f, minLandingVolume: 0.5f));
 
             Assert.That(cadence.LandingVolume(0.9f), Is.EqualTo(0f));
-            Assert.That(cadence.LandingVolume(2f), Is.EqualTo(0.75f).Within(Tolerance));
-            Assert.That(cadence.LandingVolume(3f), Is.EqualTo(1f).Within(Tolerance));
+            Assert.That(cadence.LandingVolume(2f), Is.EqualTo(0.75f).Within(_tolerance));
+            Assert.That(cadence.LandingVolume(3f), Is.EqualTo(1f).Within(_tolerance));
         }
 
         [Test]
