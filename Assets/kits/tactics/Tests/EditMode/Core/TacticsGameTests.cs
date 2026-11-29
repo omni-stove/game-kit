@@ -97,6 +97,21 @@ namespace Tactics.Core.Tests
         }
 
         [Test]
+        public void AMoveCannotBeTakenBackOntoACellAnotherUnitNowHolds()
+        {
+            var game = Start(TwoFightersAgainstOne());
+            var unit = game.Units[0];
+            var friend = game.Units[1];
+            game.Move(unit, _cell21, out _);
+            game.Move(friend, _cell01, out _);
+
+            Assert.That(game.CancelMove(unit), Is.False);
+            Assert.That(unit.Cell, Is.EqualTo(_cell21));
+            Assert.That(unit.HasMoved, Is.True);
+            Assert.That(game.UnitAt(_cell01), Is.SameAs(friend));
+        }
+
+        [Test]
         public void AMoveNotTakenCannotBeTakenBack()
         {
             var game = Start(TwoFightersAgainstOne());

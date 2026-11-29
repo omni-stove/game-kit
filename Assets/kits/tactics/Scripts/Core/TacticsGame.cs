@@ -164,6 +164,12 @@ namespace Tactics.Core
                 return false;
             }
 
+            var occupant = UnitAt(unit.OriginCell);
+            if (occupant != null && occupant != unit)
+            {
+                return false;
+            }
+
             unit.ReturnToOrigin();
             return true;
         }
@@ -319,7 +325,7 @@ namespace Tactics.Core
             UnitMoved?.Invoke(unit, route);
         }
 
-        private bool CanStrike(TacticsUnit unit, TacticsUnit target)
+        private static bool CanStrike(TacticsUnit unit, TacticsUnit target)
         {
             return !unit.IsDead
                 && !target.IsDead
