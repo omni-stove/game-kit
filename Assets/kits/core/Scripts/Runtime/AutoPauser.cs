@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using GameKit.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -118,7 +119,14 @@ namespace GameKit.Runtime
         // 自動では閉じないので、プレイヤーの「再開」から呼ぶ。時間の速さも開く前に戻す。
         public bool Close()
         {
-            if (_state == null || !_state.Close(out var timeScale, out _))
+            return Close(out _);
+        }
+
+        // 渡された PauseState の止めたアクションは、閉じると取り戻せないので、呼び出し側が有効に戻せるよう返す。
+        public bool Close(out IReadOnlyList<string> actionsToEnable)
+        {
+            actionsToEnable = Array.Empty<string>();
+            if (_state == null || !_state.Close(out var timeScale, out actionsToEnable))
             {
                 return false;
             }

@@ -166,6 +166,19 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void ClosingReturnsTheActionsTheGamesPauseStateSuspended()
+        {
+            var state = new PauseState(PauseTimeMode.Freeze, Array.Empty<string>());
+            _pauser.Use(state);
+            _pauser.OnFocusChanged(false);
+            state.Suspend(new[] { "Fire", "Move" });
+
+            Assert.That(_pauser.Close(out var actionsToEnable), Is.True);
+
+            Assert.That(actionsToEnable, Is.EquivalentTo(new[] { "Fire", "Move" }));
+        }
+
+        [Test]
         public void AThrowingHandlerDoesNotStopTheOthers()
         {
             var after = 0;
