@@ -73,6 +73,12 @@ namespace GameKit.Runtime
             {
                 _hasBindingDeadzone = TouchControlBinding.TryFindBindingDeadzone(BoundAction, controlPath, out _bindingMin, out _bindingMax);
                 _deadzoneCached = true;
+                // ToDeviceValue は min < max でないと例外を投げ、毎フレーム止まるので、成り立たない割り当ては逆算しない。
+                if (_hasBindingDeadzone && !(_bindingMin >= 0f && _bindingMin < _bindingMax && _bindingMax <= 1f))
+                {
+                    Debug.LogWarning($"[Touch] binding deadzone min={_bindingMin} max={_bindingMax} on '{controlPath}' is not 0 <= min < max <= 1; skipped");
+                    _hasBindingDeadzone = false;
+                }
             }
 
             var value = output;
