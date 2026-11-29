@@ -110,7 +110,14 @@ namespace GameKit.Samples.Minimal.Tests
             var roots = _scene.GetRootGameObjects();
             Assert.That(
                 roots.Select(r => r.name),
-                Is.EqualTo(new[] { MinimalSceneBuilder.LightName, MinimalSceneBuilder.CameraName, MinimalSceneBuilder.BootstrapName, MinimalStage.StageName }));
+                Is.EqualTo(new[]
+                {
+                    MinimalSceneBuilder.LightName,
+                    MinimalSceneBuilder.CameraName,
+                    MinimalSceneBuilder.BootstrapName,
+                    MinimalStage.StageName,
+                    MinimalSceneBuilder.CutsceneName,
+                }));
             Assert.That(roots[0].GetComponent<Light>().type, Is.EqualTo(LightType.Directional));
             Assert.That(roots[1].GetComponent<Camera>(), Is.Not.Null);
             Assert.That(roots[1].CompareTag(MinimalSceneBuilder.MainCameraTag), Is.True);
@@ -126,6 +133,9 @@ namespace GameKit.Samples.Minimal.Tests
             var stage = roots[3].GetComponent<MinimalStage>();
             Assert.That(bootstrap.Stage, Is.SameAs(stage), "the bootstrap is wired to the stage");
             Assert.That(bootstrap.Camera, Is.SameAs(roots[1].GetComponent<Camera>()), "the bootstrap is wired to the camera");
+            Assert.That(bootstrap.Cutscene, Is.SameAs(roots[4].GetComponent<CutscenePlayer>()), "the bootstrap is wired to the cutscene player");
+            Assert.That(bootstrap.Cutscene.TargetCamera, Is.SameAs(roots[1].GetComponent<Camera>()), "the cutscene films the scene camera");
+            Assert.That(roots[4].GetComponentsInChildren<CutsceneAnchor>(), Is.Empty, "without a cutscene no anchors are placed");
             Assert.That(stage.Fits(spec), Is.True);
             Assert.That(stage.Floor.name, Is.EqualTo(MinimalStage.FloorName));
             Assert.That(stage.Player.name, Is.EqualTo(MinimalStage.PlayerName));

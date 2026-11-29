@@ -1,0 +1,40 @@
+{
+  "id": "minimal.opening",
+  "skippable": true,
+  "unskippableSeconds": 0.5,
+  "locksInput": true,
+  "timeScaleReason": "",
+  "shots": [
+    {
+      "id": "overview",
+      "fromAnchorId": "minimal.cutscene.high",
+      "lookAtAnchorId": "minimal.cutscene.center",
+      "seconds": 3,
+      "fov": 55,
+      "motion": { "kind": "Dolly", "amount": 3 }
+    },
+    {
+      "id": "sweep",
+      "fromAnchorId": "minimal.cutscene.side",
+      "lookAtAnchorId": "minimal.cutscene.center",
+      "seconds": 3,
+      "fov": 50,
+      "motion": { "kind": "Orbit", "amount": 45 },
+      "blend": { "kind": "EaseInOut", "seconds": 1 }
+    },
+    {
+      "id": "player",
+      "fromAnchorId": "minimal.cutscene.near",
+      "lookAtAnchorId": "minimal.cutscene.player",
+      "seconds": 2.5,
+      "fov": 40,
+      "motion": { "kind": "Dolly", "amount": 0.8 },
+      "blend": { "kind": "EaseInOut", "seconds": 1 }
+    }
+  ],
+  "subtitles": [
+    { "textKey": "minimal.cutscene.overview", "atSeconds": 0 },
+    { "textKey": "minimal.cutscene.targets", "atSeconds": 3 },
+    { "textKey": "minimal.cutscene.player", "atSeconds": 6 }
+  ]
+}

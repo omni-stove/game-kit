@@ -37,6 +37,10 @@ namespace GameKit.Samples.Minimal
 
         public const string TelemetryPath = Root + "/telemetry";
 
+        public const string CutscenePath = Root + "/cutscene";
+
+        public const string CutsceneAnchorsPath = Root + "/cutscene-anchors";
+
         public const string LocalizationFolder = Root + "/Localization";
 
         public const string LanguageListFolder = LocalizationFolder + "/Languages";

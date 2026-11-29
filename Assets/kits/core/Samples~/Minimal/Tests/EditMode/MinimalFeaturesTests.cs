@@ -288,8 +288,9 @@ namespace GameKit.Samples.Minimal.Tests
                         MinimalControls.AcceptAction,
                         MinimalControls.DeclineAction,
                         MinimalControls.ResumeAction,
+                        MinimalControls.SkipAction,
                     }),
-                    "the consent and the pause can be answered by touch too");
+                    "the consent, the pause and the opening cutscene can be answered by touch too");
                 foreach (var stick in spec.Sticks)
                 {
                     var action = controls.Actions.FindAction(stick.Action, true);

@@ -23,6 +23,7 @@ namespace GameKit.Samples.Minimal.Editor
         public const string LightName = "Directional Light";
         public const string CameraName = "Main Camera";
         public const string BootstrapName = "Minimal";
+        public const string CutsceneName = "Cutscene";
         public const string MainCameraTag = "MainCamera";
 
         public static readonly Vector3 LightEulerAngles = new Vector3(50f, -30f, 0f);
@@ -151,6 +152,22 @@ namespace GameKit.Samples.Minimal.Editor
                 factions != null ? AssetDatabase.GetAssetPath(factions) : MinimalResources.FactionsPath);
         }
 
+        public static CutsceneSpec LoadCutscene()
+        {
+            var cutscene = Resources.Load<TextAsset>(MinimalResources.CutscenePath);
+            return MinimalData.ReadCutscene(
+                cutscene != null ? cutscene.text : null,
+                cutscene != null ? AssetDatabase.GetAssetPath(cutscene) : MinimalResources.CutscenePath);
+        }
+
+        public static MinimalCutsceneAnchors LoadCutsceneAnchors()
+        {
+            var anchors = Resources.Load<TextAsset>(MinimalResources.CutsceneAnchorsPath);
+            return MinimalData.ReadCutsceneAnchors(
+                anchors != null ? anchors.text : null,
+                anchors != null ? AssetDatabase.GetAssetPath(anchors) : MinimalResources.CutsceneAnchorsPath);
+        }
+
         public static Scene BuildScene(string path)
         {
             ValidateScenePath(path);
@@ -161,7 +178,7 @@ namespace GameKit.Samples.Minimal.Editor
 
             EnsureFolder(Path.GetDirectoryName(path)?.Replace('\\', '/'));
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            PopulateScene(scene, LoadSpec(), LoadFactions());
+            PopulateScene(scene, LoadSpec(), LoadFactions(), LoadCutscene(), LoadCutsceneAnchors());
             if (!EditorSceneManager.SaveScene(scene, path))
             {
                 throw new IOException("the Minimal scene could not be saved to '" + path + "'");
@@ -177,6 +194,13 @@ namespace GameKit.Samples.Minimal.Editor
         }
 
         public static MinimalBootstrap PopulateScene(Scene scene, MinimalSpec spec, FactionTable factions)
+        {
+            return PopulateScene(scene, spec, factions, null, null);
+        }
+
+        // cutscene が null でも CutscenePlayer は置き、目印だけを置かない。ブートストラップの欄に別のカットを入れても流せるようにするため。
+        public static MinimalBootstrap PopulateScene(
+            Scene scene, MinimalSpec spec, FactionTable factions, CutsceneSpec cutscene, MinimalCutsceneAnchors anchors)
         {
             if (!scene.IsValid() || !scene.isLoaded)
             {
@@ -225,9 +249,41 @@ namespace GameKit.Samples.Minimal.Editor
             var stage = MinimalStage.Create(spec, new MinimalLook(), friendly);
             SceneManager.MoveGameObjectToScene(stage.gameObject, scene);
 
-            bootstrap.Wire(stage, camera, volume, light, autoPauser, timeOfDay);
+            var player = PlaceCutscene(cutscene, anchors ?? MinimalCutsceneAnchors.Empty, camera);
+            SceneManager.MoveGameObjectToScene(player.gameObject, scene);
+
+            bootstrap.Wire(stage, camera, volume, light, autoPauser, timeOfDay, player);
             EditorSceneManager.MarkSceneDirty(scene);
             return bootstrap;
+        }
+
+        private static CutscenePlayer PlaceCutscene(CutsceneSpec cutscene, MinimalCutsceneAnchors anchors, Camera camera)
+        {
+            var root = new GameObject(CutsceneName);
+            var player = root.AddComponent<CutscenePlayer>();
+            player.TargetCamera = camera;
+            if (cutscene == null)
+            {
+                return player;
+            }
+
+            foreach (var id in MinimalCutsceneAnchors.IdsUsedBy(cutscene))
+            {
+                var anchor = anchors.Find(id);
+                if (anchor == null)
+                {
+                    // 置けない目印は Play の始めに CutscenePlayer も知らせるが、組んだときに直す先を示しておく。
+                    Debug.LogWarning($"{LogTag} the cutscene '{cutscene.Id}' uses the anchor '{id}', but Resources/{MinimalResources.CutsceneAnchorsPath}.json has no position for it; not placing it");
+                    continue;
+                }
+
+                var marker = new GameObject(id);
+                marker.transform.SetParent(root.transform, false);
+                marker.transform.localPosition = MinimalStage.ToUnity(anchor.Position);
+                CutsceneAnchor.Mark(marker, id);
+            }
+
+            return player;
         }
 
         private static void EnsureFolder(string folder)

@@ -113,6 +113,31 @@ namespace GameKit.Samples.Minimal
             return Read(text, sourceName, MinimalResources.TelemetryPath, TelemetryJson.Parse, TelemetrySpec.Default);
         }
 
+        // カットには既定の中身が無いので、読めなければ null を返し、カットを流さずに試合を始めさせる。
+        public static CutsceneSpec ReadCutscene(string text, string sourceName)
+        {
+            if (text == null)
+            {
+                Debug.LogError($"{LogTag} no data at Resources/{MinimalResources.CutscenePath}.json; starting the round without a cutscene");
+                return null;
+            }
+
+            try
+            {
+                return CutsceneJson.Parse(text, sourceName ?? MinimalResources.CutscenePath);
+            }
+            catch (TuningJsonException e)
+            {
+                Debug.LogError($"{LogTag} {e.Message}; starting the round without a cutscene");
+                return null;
+            }
+        }
+
+        public static MinimalCutsceneAnchors ReadCutsceneAnchors(string text, string sourceName)
+        {
+            return Read(text, sourceName, MinimalResources.CutsceneAnchorsPath, MinimalCutsceneAnchorsJson.Parse, MinimalCutsceneAnchors.Empty);
+        }
+
         // 音量の既定は保存と同じ形の JSON で書き、保存が無いときや保存に欠けた値があるときに使う。
         public static VolumeSettings ReadVolumeDefaults(string text, string sourceName)
         {
