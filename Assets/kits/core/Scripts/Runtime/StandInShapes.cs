@@ -1,35 +1,28 @@
-using TopDown.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace TopDown.Runtime
+namespace GameKit.Runtime
 {
     // 差し替えの参照が空のときの仮の形。GameObject.CreatePrimitive を使わないのは、当たりを GameKit.World で持ち、Physics の Collider を付けたくないため。
-    // core の Runtime に仮の形を作る型が無いので、Minimal サンプルの MinimalShapes と同じものをここで持つ。
-    public static class TopDownShapes
+    // 色はキットごとに違うので持たず、呼ぶ側が渡す。
+    public static class StandInShapes
     {
+        public const string LogTag = "[StandIn]";
+
         public const string CubeMesh = "Cube.fbx";
         public const string CapsuleMesh = "Capsule.fbx";
 
         public const float BuiltinCapsuleHeight = 2f;
         public const float BuiltinCapsuleRadius = 0.5f;
 
-        public static readonly Color FloorColor = new Color(0.42f, 0.45f, 0.5f);
-        public static readonly Color WallColor = new Color(0.25f, 0.27f, 0.32f);
-        public static readonly Color DoorColor = new Color(0.75f, 0.55f, 0.2f);
-        public static readonly Color PlayerColor = new Color(0.2f, 0.55f, 0.95f);
-        public static readonly Color DodgeColor = new Color(0.7f, 0.9f, 1f);
-        public static readonly Color EnemyColor = new Color(0.85f, 0.3f, 0.25f);
-        public static readonly Color WindupColor = new Color(1f, 0.85f, 0.3f);
-        public static readonly Color AfflictedColor = new Color(0.55f, 0.85f, 0.35f);
-        public static readonly Color BarColor = new Color(0.3f, 0.95f, 0.4f);
-        public static readonly Color FacingColor = new Color(1f, 1f, 1f);
+        public const string FallbackMaterialName = "StandInFallback";
 
         private static readonly string[] _builtinShaders = { "Standard", "Unlit/Color" };
         private static readonly string[] _pipelineShaders = { "Universal Render Pipeline/Lit", "HDRP/Lit", "Universal Render Pipeline/Unlit" };
 
         private static Material _fallbackMaterial;
 
+        // 中心を原点にした size の箱。
         public static GameObject Box(string name, Transform parent, Vector3 size, Color color, Material material)
         {
             var shape = Create(name, parent, Resources.GetBuiltinResource<Mesh>(CubeMesh), color, material);
@@ -37,6 +30,7 @@ namespace TopDown.Runtime
             return shape;
         }
 
+        // 中心を原点にした、半径 radius・高さ height のカプセル。
         public static GameObject Capsule(string name, Transform parent, float radius, float height, Color color, Material material)
         {
             var shape = Create(name, parent, Resources.GetBuiltinResource<Mesh>(CapsuleMesh), color, material);
@@ -56,11 +50,11 @@ namespace TopDown.Runtime
             var shader = FindShader(GraphicsSettings.currentRenderPipeline != null ? _pipelineShaders : _builtinShaders);
             if (shader == null)
             {
-                Debug.LogWarning($"{TopDownLog.Tag} no shader for the stand-in shapes was found; set a material on the bootstrap to see them");
+                Debug.LogWarning($"{LogTag} no shader for the stand-in shapes was found; set a material on the bootstrap to see them");
                 return null;
             }
 
-            _fallbackMaterial = new Material(shader) { name = "TopDownFallback", hideFlags = HideFlags.DontSave };
+            _fallbackMaterial = new Material(shader) { name = FallbackMaterialName, hideFlags = HideFlags.DontSave };
             return _fallbackMaterial;
         }
 
@@ -85,7 +79,7 @@ namespace TopDown.Runtime
             shape.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = shape.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
-            var tint = shape.AddComponent<TopDownTint>();
+            var tint = shape.AddComponent<StandInTint>();
             tint.Color = color;
             tint.Apply();
             return shape;

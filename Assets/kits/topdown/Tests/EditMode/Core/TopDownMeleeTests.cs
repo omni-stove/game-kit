@@ -5,6 +5,7 @@ using NUnit.Framework;
 namespace TopDown.Core.Tests
 {
     // Unity の EditMode テストと dotnet/TopDown.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
+    // 扇の判定そのものは core の FanArcTests で確かめ、ここでは振りの値 (届く距離と角度) を渡していることを見る。
     public sealed class TopDownMeleeTests
     {
         private static readonly Vector3 _forward = new Vector3(0f, 0f, 1f);
@@ -19,16 +20,12 @@ namespace TopDown.Core.Tests
         }
 
         [Test]
-        public void MeasuresOnThePlaneSoHeightDoesNotMatter()
+        public void UsesTheArcOfTheSwing()
         {
-            Assert.That(TopDownMelee.Reaches(Vector3.Zero, new Vector3(0f, 5f, 1f), _swing, new Vector3(0f, 3f, 1.5f), 0f), Is.True);
-        }
+            var wide = new TopDownAttackSpec(2f, 180f, 10, 0f, 1f);
 
-        [Test]
-        public void MissesOutsideTheArcAndBehind()
-        {
-            Assert.That(TopDownMelee.Reaches(Vector3.Zero, _forward, _swing, new Vector3(1f, 0f, 1.01f), 0f), Is.True, "just inside 45 degrees");
             Assert.That(TopDownMelee.Reaches(Vector3.Zero, _forward, _swing, new Vector3(1f, 0f, 0.9f), 0f), Is.False);
+            Assert.That(TopDownMelee.Reaches(Vector3.Zero, _forward, wide, new Vector3(1f, 0f, 0.9f), 0f), Is.True);
             Assert.That(TopDownMelee.Reaches(Vector3.Zero, _forward, _swing, new Vector3(0f, 0f, -1f), 0f), Is.False);
         }
 
