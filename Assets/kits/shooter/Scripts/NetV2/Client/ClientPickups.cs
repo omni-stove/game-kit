@@ -14,12 +14,10 @@ namespace Shooter.NetV2
         // 往復の遅れとサーバーの 1 tick を足しても十分に届く長さ (ClientLoot と同じ)
         public const float DefaultAnswerSeconds = 2f;
 
-        // サーバーの ServerPickups.MaxVerticalReach と同じ
-        public const float MaxVerticalReach = 2f;
-
         private readonly Func<IMessage, bool> _send;
         private readonly Action<string> _log;
         private readonly float _answerSeconds;
+        private readonly Func<float> _verticalReach;
         private readonly PickupRequestMessage _request = new PickupRequestMessage();
         private readonly List<ClientPickupItem> _items = new List<ClientPickupItem>();
         private bool _hasPending;
@@ -27,7 +25,10 @@ namespace Shooter.NetV2
         private ObjectiveItemKind _pendingKind;
         private float _pendingSeconds;
 
-        public ClientPickups(Func<IMessage, bool> send, Action<string> log = null, float answerSeconds = DefaultAnswerSeconds)
+        // verticalReach は足元と物の高さの差の上限で、サーバーが承認 (MatchClient.PickupVerticalReach) で送る値を引く。
+        // 部品は承認より前に作られるので、値でなく引く口で受け取る。無ければ PickupDropSpec の既定を使う
+        public ClientPickups(
+            Func<IMessage, bool> send, Action<string> log = null, float answerSeconds = DefaultAnswerSeconds, Func<float> verticalReach = null)
         {
             if (!(answerSeconds > 0f) || float.IsInfinity(answerSeconds))
             {
@@ -37,9 +38,12 @@ namespace Shooter.NetV2
             _send = send ?? throw new ArgumentNullException(nameof(send));
             _log = log;
             _answerSeconds = answerSeconds;
+            _verticalReach = verticalReach ?? (() => Shooter.Core.PickupDropSpec.DefaultVerticalReach);
         }
 
         public IReadOnlyList<ClientPickupItem> Items => _items;
+
+        public float VerticalReach => _verticalReach();
 
         public bool HasPending => _hasPending;
 
@@ -94,9 +98,10 @@ namespace Shooter.NetV2
             item = default;
             var found = false;
             var best = float.PositiveInfinity;
+            var verticalReach = _verticalReach();
             foreach (var candidate in _items)
             {
-                if (!candidate.IsAvailable || !candidate.IsInReach(feet))
+                if (!candidate.IsAvailable || !candidate.IsInReach(feet, verticalReach))
                 {
                     continue;
                 }

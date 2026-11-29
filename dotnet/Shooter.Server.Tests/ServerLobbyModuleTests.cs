@@ -236,12 +236,32 @@ namespace Shooter.Server.Tests
             Tick();
             _backend.CompleteLogin(null, "invalid client credentials");
 
-            _now = ServerLobby.TimeoutSeconds;
+            _now = ServerLobbySpec.DefaultTimeoutSeconds;
             Tick();
 
             Assert.That(_control.ExitCode, Is.EqualTo(ServerProgram.ExitLobbyFailed));
             Assert.That(_control.Failures, Has.Count.EqualTo(1));
             Assert.That(_control.Failures[0], Does.StartWith("[Lobby] the server is not registered after 60s"));
+        }
+
+        [Test]
+        public void TheServerLobbyFileDecidesHowLongRegisteringIsTried()
+        {
+            _module.Lobby = ServerLobbyJson.Parse(
+                "{\"retryIntervalSeconds\": 2, \"timeoutSeconds\": 10}", ServerLobbyJson.FileName, ShooterServerLobby.Default);
+            Start();
+            Tick();
+            _backend.CompleteLogin(null, "invalid client credentials");
+
+            _now = 9.9f;
+            Tick();
+            Assert.That(_control.Failures, Is.Empty);
+
+            _now = 10f;
+            Tick();
+            Assert.That(_control.ExitCode, Is.EqualTo(ServerProgram.ExitLobbyFailed));
+            Assert.That(_control.Failures[0], Does.StartWith("[Lobby] the server is not registered after 10s"));
+            Assert.That(_backend.Logins, Is.GreaterThan(1), "the 2 s interval of the file tries again before giving up");
         }
 
         [Test]

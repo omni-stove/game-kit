@@ -445,6 +445,8 @@ namespace Shooter.Server
             _accepted.ServerTick = (int)Math.Min(_host.TickCount, int.MaxValue);
             _accepted.Map = Match.Map.Name;
             _accepted.MaxHealth = _rules?.Settings.MaxHealth ?? NetMatchSettings.DefaultMaxHealth;
+            _accepted.PickupVerticalReach = (_rules?.PickupDrops ?? PickupDropSpec.Default).VerticalReach;
+            _accepted.KillConfirmed = _rules?.Settings.KillConfirmed ?? KillConfirmedSpec.Default;
 
             // 移動のモジュールは同じルールのファイルの値 (ServerModules.MotorSettingsFrom) で動くので、クライアントの予測にも同じ値を渡す
             _accepted.Motor = _rules?.Motor ?? NetMotorSettings.Default;

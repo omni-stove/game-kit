@@ -23,7 +23,7 @@ namespace Shooter.NetV2
         private readonly DroneControlMessage _control = new DroneControlMessage();
         private readonly HashSet<int> _owned = new HashSet<int>();
         private readonly HashSet<int> _listed = new HashSet<int>();
-        private readonly float _tickSeconds;
+        private readonly Func<int> _tickRate;
         private int _sequence;
         private float _sinceSent;
         private bool _sentMoving;
@@ -34,15 +34,26 @@ namespace Shooter.NetV2
         private string _ownerText = "-";
 
         public ClientDrone(Action<IMessage, TransportChannel> send, Action<string> log = null, int tickRate = TickClock.DefaultTickRate)
+            : this(send, log, FixedTickRate(tickRate))
         {
-            if (tickRate <= 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(tickRate), tickRate, "tickRate must be positive");
-            }
+        }
 
-            _tickSeconds = 1f / tickRate;
+        // 部品は承認より前に作られ、tick の速さは承認 (MatchClient.TickRate) で決まるので、値でなく引く口で受け取る
+        public ClientDrone(Action<IMessage, TransportChannel> send, Action<string> log, Func<int> tickRate)
+        {
+            _tickRate = tickRate ?? throw new ArgumentNullException(nameof(tickRate));
             _send = send ?? throw new ArgumentNullException(nameof(send));
             _log = log;
+        }
+
+        // 送る間隔に使う 1 tick の秒数。引く口が 0 以下を返したら既定の速さで数える
+        public float TickSeconds
+        {
+            get
+            {
+                var rate = _tickRate();
+                return 1f / (rate > 0 ? rate : TickClock.DefaultTickRate);
+            }
         }
 
         // 引数は現れたドローンの Id
@@ -205,7 +216,7 @@ namespace Shooter.NetV2
             }
 
             // サーバーは tick ごとに最後の入力しか使わないので、変わっていても 1 tick 経つまでは送らず、次に送るときに最後の値をまとめる
-            if (changed && _sinceSent < _tickSeconds)
+            if (changed && _sinceSent < TickSeconds)
             {
                 return false;
             }
@@ -304,6 +315,16 @@ namespace Shooter.NetV2
         private static bool IsFinite(Vector2 value)
         {
             return float.IsFinite(value.X) && float.IsFinite(value.Y);
+        }
+
+        private static Func<int> FixedTickRate(int tickRate)
+        {
+            if (tickRate <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(tickRate), tickRate, "tickRate must be positive");
+            }
+
+            return () => tickRate;
         }
     }
 }

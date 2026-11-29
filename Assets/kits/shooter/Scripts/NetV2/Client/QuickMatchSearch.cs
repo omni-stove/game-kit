@@ -31,8 +31,13 @@ namespace Shooter.NetV2
         private bool _disposed;
 
         public QuickMatchSearch(ILobbyBackend backend, string version, Action<string> log)
-            : this(backend, version,
-                new RetrySchedule(LobbyLaunchOptions.QuickMatchIntervalSeconds, LobbyLaunchOptions.QuickMatchTimeoutSeconds), log)
+            : this(backend, version, LobbySearchSpec.Default, log)
+        {
+        }
+
+        // 探す間隔と待つ長さはデータ (KitTuning.LobbySearch) の値を受け取る
+        public QuickMatchSearch(ILobbyBackend backend, string version, LobbySearchSpec search, Action<string> log)
+            : this(backend, version, ScheduleOf(search), log)
         {
         }
 
@@ -409,6 +414,16 @@ namespace Shooter.NetV2
                 called = true;
                 handler(result, error);
             };
+        }
+
+        private static RetrySchedule ScheduleOf(LobbySearchSpec search)
+        {
+            if (search == null)
+            {
+                throw new ArgumentNullException(nameof(search));
+            }
+
+            return new RetrySchedule(search.QuickMatchIntervalSeconds, search.QuickMatchTimeoutSeconds);
         }
     }
 }

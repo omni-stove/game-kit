@@ -5,13 +5,13 @@ namespace GameKit.Core
     // ロビーを探す間隔と待つ長さはゲームごとに替える値なので、LobbyLaunchOptions の定数にせずデータ (Tuning/lobby-search) から読む。
     public sealed class LobbySearchSpec
     {
-        public const float DefaultQuickMatchIntervalSeconds = LobbyLaunchOptions.QuickMatchIntervalSeconds;
+        public const float DefaultQuickMatchIntervalSeconds = 5f;
 
-        public const float DefaultQuickMatchTimeoutSeconds = LobbyLaunchOptions.QuickMatchTimeoutSeconds;
+        public const float DefaultQuickMatchTimeoutSeconds = 30f;
 
-        public const float DefaultJoinCodeTimeoutSeconds = LobbyLaunchOptions.JoinCodeTimeoutSeconds;
+        public const float DefaultJoinCodeTimeoutSeconds = 15f;
 
-        public const float DefaultServerBrowserTimeoutSeconds = LobbyLaunchOptions.ServerBrowserTimeoutSeconds;
+        public const float DefaultServerBrowserTimeoutSeconds = 15f;
 
         public static LobbySearchSpec Default { get; } = new LobbySearchSpec();
 

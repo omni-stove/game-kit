@@ -26,7 +26,13 @@ namespace Shooter.NetV2
         private bool _disposed;
 
         public JoinCodeSearch(ILobbyBackend backend, string version, Action<string> log)
-            : this(backend, version, LobbyLaunchOptions.JoinCodeTimeoutSeconds, log)
+            : this(backend, version, LobbySearchSpec.Default, log)
+        {
+        }
+
+        // 待つ長さはデータ (KitTuning.LobbySearch) の値を受け取る
+        public JoinCodeSearch(ILobbyBackend backend, string version, LobbySearchSpec search, Action<string> log)
+            : this(backend, version, (search ?? throw new ArgumentNullException(nameof(search))).JoinCodeTimeoutSeconds, log)
         {
         }
 

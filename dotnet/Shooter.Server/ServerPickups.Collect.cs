@@ -301,7 +301,7 @@ namespace Shooter.Server
 
             var feet = body.Position.Y + body.Shape.BottomY;
             return HorizontalDistanceSquared(position, body.Position) <= radius * radius
-                && MathF.Abs(position.Y - feet) <= MaxVerticalReach;
+                && MathF.Abs(position.Y - feet) <= _drops.VerticalReach;
         }
 
         // 体から物までの線が最初に当たる物が、物の載る床 (物の真上から下ろした線が最初に当たる物) なら見えているとする。
@@ -322,7 +322,7 @@ namespace Shooter.Server
             }
 
             var probe = position + new Vector3(0f, _ownProbeHeight, 0f);
-            return _context.World.Raycast(probe, -Vector3.UnitY, _ownProbeHeight + MaxVerticalReach, ServerHitboxes.RaycastLayers, out var own)
+            return _context.World.Raycast(probe, -Vector3.UnitY, _ownProbeHeight + _drops.VerticalReach, ServerHitboxes.RaycastLayers, out var own)
                 && own.ColliderId == hit.ColliderId;
         }
 

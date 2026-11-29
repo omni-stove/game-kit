@@ -12,14 +12,21 @@ namespace Shooter.Core
         public const float DefaultLifetimeSeconds = 30f;
         public const float DefaultReach = 1f;
         public const float DefaultSpreadRadius = 0.75f;
+        public const float DefaultVerticalReach = 2f;
 
         public PickupDropSpec(
             bool dropsWeapon = DefaultDropsWeapon,
             int reserveAmmo = DefaultReserveAmmo,
             float lifetimeSeconds = DefaultLifetimeSeconds,
             float reach = DefaultReach,
-            float spreadRadius = DefaultSpreadRadius)
+            float spreadRadius = DefaultSpreadRadius,
+            float verticalReach = DefaultVerticalReach)
         {
+            if (!(verticalReach > 0f) || float.IsInfinity(verticalReach))
+            {
+                throw new ArgumentOutOfRangeException(nameof(verticalReach), verticalReach, "verticalReach must be positive and finite");
+            }
+
             if (reserveAmmo < 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(reserveAmmo), reserveAmmo, "reserveAmmo must not be negative");
@@ -37,6 +44,7 @@ namespace Shooter.Core
             LifetimeSeconds = lifetimeSeconds;
             Reach = reach;
             SpreadRadius = spreadRadius;
+            VerticalReach = verticalReach;
         }
 
         public static PickupDropSpec Default { get; } = new PickupDropSpec();
@@ -53,6 +61,10 @@ namespace Shooter.Core
         public float Reach { get; }
 
         public float SpreadRadius { get; }
+
+        // 落とし物に限らず地面の拾い物と弾薬箱すべてで、足元と物の高さの差がこれを超えたら届かない。
+        // 届く距離は水平に測るので、上下の階の物を床越しに拾わせないため。承認 (ConnectAcceptedMessage) でクライアントにも送る
+        public float VerticalReach { get; }
 
         public bool DropsAnything => DropsWeapon || ReserveAmmo > 0;
     }
