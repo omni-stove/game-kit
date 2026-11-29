@@ -7,7 +7,7 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class TouchStickSpecTests
     {
-        private const float Tolerance = 1e-5f;
+        private const float _tolerance = 1e-5f;
 
         private static readonly TouchStickSpec _stick = new TouchStickSpec("move", "Move", 0.2f, 0.3f, 0.1f, 0.2f);
 
@@ -29,7 +29,17 @@ namespace GameKit.Core.Tests
             AssertOutput(_stick.Output(new Vector2(30f, 40f), 100f), 0.225f, 0.3f);
 
             // 縁のすぐ外では 0 に近い値から始まり、不感帯の縁で跳ばない
-            Assert.That(_stick.Output(new Vector2(21f, 0f), 100f).X, Is.EqualTo(0.0125f).Within(Tolerance));
+            Assert.That(_stick.Output(new Vector2(21f, 0f), 100f).X, Is.EqualTo(0.0125f).Within(_tolerance));
+        }
+
+        [Test]
+        public void TheDeviceValueUndoesTheInputSystemDeadzone()
+        {
+            AssertOutput(TouchStickSpec.ToDeviceValue(Vector2.Zero), 0f, 0f);
+
+            // 0.5 → 0.125 + 0.5 * 0.8 = 0.525
+            AssertOutput(TouchStickSpec.ToDeviceValue(new Vector2(0.5f, 0f)), 0.525f, 0f);
+            AssertOutput(TouchStickSpec.ToDeviceValue(new Vector2(0f, -1f)), 0f, -0.925f);
         }
 
         [Test]
@@ -73,8 +83,8 @@ namespace GameKit.Core.Tests
             var area = new TouchArea(0.25f, 0.5f, 0.1f);
 
             AssertOutput(area.CenterPixels(1920f, 1080f), 480f, 540f);
-            Assert.That(area.RadiusPixels(1920f, 1080f), Is.EqualTo(108f).Within(Tolerance));
-            Assert.That(area.RadiusPixels(1080f, 1920f), Is.EqualTo(108f).Within(Tolerance), "the radius follows the shorter side");
+            Assert.That(area.RadiusPixels(1920f, 1080f), Is.EqualTo(108f).Within(_tolerance));
+            Assert.That(area.RadiusPixels(1080f, 1920f), Is.EqualTo(108f).Within(_tolerance),"the radius follows the shorter side");
             Assert.That(area.Contains(new Vector2(580f, 540f), 1920f, 1080f), Is.True);
             Assert.That(area.Contains(new Vector2(480f, 650f), 1920f, 1080f), Is.False);
             Assert.That(area.Contains(new Vector2(float.NaN, 540f), 1920f, 1080f), Is.False);
@@ -148,8 +158,8 @@ namespace GameKit.Core.Tests
 
         private static void AssertOutput(Vector2 actual, float x, float y)
         {
-            Assert.That(actual.X, Is.EqualTo(x).Within(Tolerance));
-            Assert.That(actual.Y, Is.EqualTo(y).Within(Tolerance));
+            Assert.That(actual.X, Is.EqualTo(x).Within(_tolerance));
+            Assert.That(actual.Y, Is.EqualTo(y).Within(_tolerance));
         }
     }
 }

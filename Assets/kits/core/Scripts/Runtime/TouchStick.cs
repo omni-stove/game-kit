@@ -57,7 +57,7 @@ namespace GameKit.Runtime
             var offset = held ? ToNumerics(Finger.Position) - center : System.Numerics.Vector2.Zero;
 
             _knobOffset = ToUnity(TouchStickSpec.KnobOffset(offset, radius));
-            SetValue(ToUnity(_stick.Output(offset, radius)));
+            SetValue(ToUnity(TouchStickSpec.ToDeviceValue(_stick.Output(offset, radius))));
         }
 
         protected override void Draw(float width, float height)

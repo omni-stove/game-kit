@@ -7,6 +7,11 @@ namespace GameKit.Core
     {
         public const float DefaultRadius = 0.12f;
 
+        // Input System の Gamepad のスティックに付いている stickDeadzone の既定。
+        public const float InputSystemDeadzoneMin = 0.125f;
+
+        public const float InputSystemDeadzoneMax = 0.925f;
+
         // 指を置いただけの小さなずれで歩き出さない大きさ。Input System のスティックの既定 (0.125) に近づける。
         public const float DefaultDeadzone = 0.1f;
 
@@ -55,6 +60,20 @@ namespace GameKit.Core
 
             var magnitude = (Math.Min(length, 1f) - Deadzone) / (1f - Deadzone);
             return normalized / length * magnitude;
+        }
+
+        // Input System のパッドのスティックは、受けた値にさらに stickDeadzone (min 0.125 / max 0.925) を掛ける。
+        // Output の値がそのままアクションに届くよう、その処理の逆を掛けた値を機器へ送る。
+        public static Vector2 ToDeviceValue(Vector2 output)
+        {
+            var length = output.Length();
+            if (!(length > 0f))
+            {
+                return Vector2.Zero;
+            }
+
+            var raw = InputSystemDeadzoneMin + Math.Min(length, 1f) * (InputSystemDeadzoneMax - InputSystemDeadzoneMin);
+            return output / length * raw;
         }
 
         // つまみの絵を置くずれ (px)。不感帯は掛けず、指の位置を縁で止めるだけにする。
