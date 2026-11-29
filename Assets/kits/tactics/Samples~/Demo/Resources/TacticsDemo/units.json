@@ -1,0 +1,64 @@
+{
+  "units": [
+    {
+      "id": "knight",
+      "nameKey": "demo.unit.knight",
+      "visualId": "demo.unit.knight",
+      "maxHealth": 26,
+      "move": 6,
+      "attack": 9,
+      "defense": 5,
+      "minRange": 1,
+      "maxRange": 1,
+      "aiId": "charge"
+    },
+    {
+      "id": "spearman",
+      "nameKey": "demo.unit.spearman",
+      "visualId": "demo.unit.spearman",
+      "maxHealth": 20,
+      "move": 4,
+      "attack": 8,
+      "defense": 4,
+      "minRange": 1,
+      "maxRange": 1,
+      "aiId": "charge"
+    },
+    {
+      "id": "crossbow",
+      "nameKey": "demo.unit.crossbow",
+      "visualId": "demo.unit.crossbow",
+      "maxHealth": 15,
+      "move": 3,
+      "attack": 10,
+      "defense": 1,
+      "minRange": 2,
+      "maxRange": 3,
+      "aiId": "sniper"
+    },
+    {
+      "id": "mage",
+      "nameKey": "demo.unit.mage",
+      "visualId": "demo.unit.mage",
+      "maxHealth": 14,
+      "move": 4,
+      "attack": 11,
+      "defense": 0,
+      "minRange": 1,
+      "maxRange": 2,
+      "aiId": "sniper"
+    },
+    {
+      "id": "brute",
+      "nameKey": "demo.unit.brute",
+      "visualId": "demo.unit.brute",
+      "maxHealth": 34,
+      "move": 3,
+      "attack": 12,
+      "defense": 2,
+      "minRange": 1,
+      "maxRange": 1,
+      "aiId": "guard"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "minDamage": 0,
+  "counterAttack": true,
+  "counterMultiplier": 0.5,
+  "turnLimit": 15,
+  "autoEndTurn": false,
+  "enemyStepSeconds": 0.6,
+  "unitMoveSpeed": 4,
+  "cursorRepeatDelaySeconds": 0.3,
+  "cursorRepeatIntervalSeconds": 0.1,
+  "cellSize": 1.2,
+  "cellThickness": 0.3,
+  "unitRadius": 0.4,
+  "unitHeight": 1.1,
+  "cameraOffset": [0, 12, -9]
+}

@@ -7,5 +7,12 @@
   "documentationUrl": "https://github.com/omni-stove/game-kit/blob/main/Assets/kits/tactics/README.md",
   "dependencies": {
     "com.omnistove.game-kit": "0.2.0"
-  }
+  },
+  "samples": [
+    {
+      "displayName": "Demo",
+      "description": "Another game made only by replacing the kit's JSON: its own rules (a turn limit, half-strength counterattacks, no end of turn once every unit has acted), terrain (grass, thicket, hill, river, cliff, ford and fort), unit kinds (knight, spearman, crossbow, mage and brute), AI profiles (charge, sniper and guard), a 14x8 river map with 5 units against 7 and input actions are JSON under its Resources/TacticsDemo. A scene builder (Tools > Game Kit > Tactics > Build Demo Sample Scene, or -executeMethod Tactics.Samples.Demo.Editor.TacticsDemoSceneBuilder.Build with -tacticsDemoScenePath) hands them to the kit's scene builder, which puts them into the bootstrap so Play reads them instead of Resources/Tactics. Includes its EditMode tests.",
+      "path": "Samples~/Demo"
+    }
+  ]
 }

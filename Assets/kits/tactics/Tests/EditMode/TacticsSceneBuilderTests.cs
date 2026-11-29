@@ -67,6 +67,33 @@ namespace Tactics.Tests
             Assert.Throws<ArgumentException>(() => TacticsSceneBuilder.ResolveScenePath(args));
         }
 
+        [Test]
+        public void ReadsAnotherBuildersArgumentAndDefault()
+        {
+            const string argument = "-myScenePath";
+            const string fallback = "Assets/MyGame/Scenes/Board.unity";
+
+            Assert.That(TacticsSceneBuilder.ResolveScenePath(null, argument, fallback), Is.EqualTo(fallback));
+            Assert.That(TacticsSceneBuilder.ResolveScenePath(new[] { "Unity", "-quit" }, argument, fallback), Is.EqualTo(fallback));
+            Assert.That(
+                TacticsSceneBuilder.ResolveScenePath(new[] { "Unity", argument, @"Assets\Other\Board.unity" }, argument, fallback),
+                Is.EqualTo("Assets/Other/Board.unity"));
+            Assert.That(
+                TacticsSceneBuilder.ResolveScenePath(new[] { TacticsSceneBuilder.ScenePathArgument, "Assets/Kit.unity" }, argument, fallback),
+                Is.EqualTo(fallback),
+                "the kit's argument is not this builder's");
+        }
+
+        [TestCase(null, "Assets/A.unity")]
+        [TestCase("", "Assets/A.unity")]
+        [TestCase("myScenePath", "Assets/A.unity")]
+        [TestCase("-myScenePath", "A.unity")]
+        [TestCase("-myScenePath", null)]
+        public void RefusesABadArgumentNameOrDefault(string argument, string fallback)
+        {
+            Assert.Throws<ArgumentException>(() => TacticsSceneBuilder.ResolveScenePath(new string[0], argument, fallback));
+        }
+
         [TestCase("")]
         [TestCase("Tactics.unity")]
         [TestCase("/Assets/Tactics.unity")]
@@ -122,6 +149,60 @@ namespace Tactics.Tests
             var expected = center + new Vector3(0f, 11f, -8f);
             Assert.That(Vector3.Distance(camera.transform.position, expected), Is.LessThan(Tolerance));
             Assert.That(Vector3.Angle(camera.transform.forward, (center - camera.transform.position).normalized), Is.LessThan(0.01f));
+        }
+
+        [Test]
+        public void TheKitSceneLeavesTheDataEmptyForTheKitFiles()
+        {
+            var bootstrap = TacticsSceneBuilder.PopulateScene(_scene, TacticsContent.Default);
+
+            var data = bootstrap.Data;
+            Assert.That(data.Rules, Is.Null);
+            Assert.That(data.Terrain, Is.Null);
+            Assert.That(data.Units, Is.Null);
+            Assert.That(data.Ai, Is.Null);
+            Assert.That(data.Map, Is.Null);
+            Assert.That(data.InputActions, Is.Null);
+        }
+
+        [Test]
+        public void TheGivenDataGoesIntoTheBootstrap()
+        {
+            var rules = new TextAsset("{}") { name = "rules" };
+            var terrain = new TextAsset("{}") { name = "terrain" };
+            var units = new TextAsset("{}") { name = "units" };
+            var ai = new TextAsset("{}") { name = "ai" };
+            var map = new TextAsset("{}") { name = "map" };
+            var input = new TextAsset("{}") { name = "input" };
+            try
+            {
+                var bootstrap = TacticsSceneBuilder.PopulateScene(
+                    _scene, TacticsContent.Default, new TacticsDataFiles(rules, terrain, units, ai, map, input));
+
+                var data = bootstrap.Data;
+                Assert.That(data.Rules, Is.SameAs(rules));
+                Assert.That(data.Terrain, Is.SameAs(terrain));
+                Assert.That(data.Units, Is.SameAs(units));
+                Assert.That(data.Ai, Is.SameAs(ai));
+                Assert.That(data.Map, Is.SameAs(map));
+                Assert.That(data.InputActions, Is.SameAs(input));
+            }
+            finally
+            {
+                foreach (var asset in new[] { rules, terrain, units, ai, map, input })
+                {
+                    UnityEngine.Object.DestroyImmediate(asset);
+                }
+            }
+        }
+
+        [Test]
+        public void LoadingNoDataReadsTheKitFiles()
+        {
+            var content = TacticsSceneBuilder.LoadContent(default);
+
+            Assert.That(content, Is.Not.SameAs(TacticsContent.Default), "the empty files were filled from Resources/Tactics");
+            Assert.That(content.Map.Rows, Is.EqualTo(TacticsMapSpec.Default.Rows));
         }
 
         [Test]

@@ -26,7 +26,19 @@
 2. 見た目と音は、ブートストラップの欄に入れる。
 3. 地図の大きさを変えたら、シーンを組み直す。
 
+### サンプルを手本にする
+
+キットが Packages の下に入っていて `Resources/Tactics/` を書き換えられないときは、Demo サンプルと同じようにゲームの側に JSON を置く。
+
+1. Package Manager でこのキットの Samples から Demo を Import する。
+2. `Tools > Game Kit > Tactics > Build Demo Sample Scene` でシーンを組んで Play し、盤とユニットがキットのものと違うことを見る。
+   コマンドラインからは `-batchmode -quit -executeMethod Tactics.Samples.Demo.Editor.TacticsDemoSceneBuilder.Build` で組み、保存先を `-tacticsDemoScenePath Assets/....unity` で替えられる。
+3. サンプルの `Resources/TacticsDemo/` をゲームの `Resources/` の下の別の名前のフォルダに写して書き換える。`Tactics` という名前にはしない。
+4. サンプルの `Scripts/Editor/TacticsDemoSceneBuilder.cs` を写し、`ResourcesFolder` を 3 のフォルダ名に、メニューと保存先をゲームのものに替える。
+5. 4 のメニューでシーンを組み直す。
+
 ## 確かめる
 
 - `dotnet test dotnet/Tactics.Core.Tests`
 - Unity の Test Runner の EditMode で `Tactics.Core.Tests`・`Tactics.Tests`
+- Demo サンプルを Import したら `Tactics.Samples.Demo.Tests`

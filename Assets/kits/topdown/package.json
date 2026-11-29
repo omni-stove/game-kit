@@ -7,5 +7,12 @@
   "documentationUrl": "https://github.com/omni-stove/game-kit/blob/main/Assets/kits/topdown/README.md",
   "dependencies": {
     "com.omnistove.game-kit": "0.2.0"
-  }
+  },
+  "samples": [
+    {
+      "displayName": "Demo",
+      "description": "A different game made only by replacing the kit's JSON: four rooms of brutes, skitters and a warden with their own behavior trees, faster player tuning, a smaller stamina pool and extra key bindings, as JSON under Resources/TopDownDemo. Its scene builder (Tools > Game Kit > Top Down Demo > Build Scene, or -executeMethod TopDown.Samples.Demo.Editor.TopDownDemoSceneBuilder.Build) hands those files to the kit's scene builder, which keeps them on the bootstrap so Play reads them instead of Resources/TopDown. Includes its EditMode tests.",
+      "path": "Samples~/Demo"
+    }
+  ]
 }
