@@ -248,6 +248,7 @@ namespace TopDown.Core
             }
 
             Vector3 horizontal;
+            // シューターの DodgeMotion は MotorSpec に結び付いていて使えず、core に決まった距離を決まった秒で進む回避が無いので、残り秒で進める。
             if (player.IsDodging)
             {
                 var seconds = Math.Min(deltaSeconds, player.DodgeRemaining);
@@ -563,6 +564,7 @@ namespace TopDown.Core
             return verticalSpeed;
         }
 
+        // core に StatusEffects の刻みを Health に当てる受け手が無いので、シューターの StatusEffectReceiver と同じことをここで持つ。
         private void TickStatusEffects(StatusEffects effects, float deltaSeconds)
         {
             _ticks.Clear();

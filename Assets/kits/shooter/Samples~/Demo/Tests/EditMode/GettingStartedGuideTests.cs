@@ -22,17 +22,11 @@ namespace Shooter.Tests.EditMode
         private static readonly string[] _gameContentLabels =
         {
             "Rules",
-            "Motor",
-            "Enemies",
             "Weapon Catalog",
             "Loadout",
-            "Ability Catalog",
-            "Missions",
             "Menu Scenes",
             "Character Rig",
             "Grenade Tuning",
-            "Mutators Tuning",
-            "Playlists Tuning",
         };
 
         private static readonly string[] _bootstrapLabels =
@@ -145,18 +139,19 @@ namespace Shooter.Tests.EditMode
             Assert.That(guide, Does.Contain("左クリックで撃ち、`2` と `1` で武器を持ち替え"));
         }
 
+        // 調整値のファイルを並べると、ファイルを足すたびにガイドも直すことになるので、手順で写す例の 1 つのほかは置き場だけを書く。
         [Test]
-        public void TheGuideListsEveryBundledTuningFile()
+        public void TheGuidePointsAtTheTuningFolderInsteadOfListingItsFiles()
         {
             var guide = ReadGuide();
             var folder = ShooterKitRoot.PhysicalPath(ShooterKitRoot.BundledPath("Resources/Tuning"));
-            var files = Directory.GetFiles(folder, "*.json").Select(Path.GetFileName).ToList();
+            var named = Directory.GetFiles(folder, "*.json")
+                .Select(Path.GetFileName)
+                .Where(file => guide.Contains("`" + file + "`"))
+                .ToList();
 
-            Assert.That(files, Does.Contain("grenade.json"));
-            foreach (var file in files)
-            {
-                Assert.That(guide, Does.Contain("`" + file + "`"), file + " is not in the guide's list of data");
-            }
+            Assert.That(guide, Does.Contain("`Resources/Tuning/`"));
+            Assert.That(named, Is.EqualTo(new[] { "grenade.json" }));
         }
 
         [Test]

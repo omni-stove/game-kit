@@ -12,12 +12,14 @@ namespace Project.Rendering.Tests
             return RenderingAssets.LoadPipelineAsset(LowPipelineAsset);
         }
 
+        // カメラ側の SMAA / TAA はゲームがカメラを作る所で決めるので、キットはアンチエイリアスを RP アセットの MSAA で入れる。
         [Test]
         public void LowUsesTwoTimesMsaa()
         {
             Assert.That(Low().msaaSampleCount, Is.EqualTo(2));
         }
 
+        // STP は負荷が重いので、描画倍率を下げる Low の拡大は FSR にする。
         [Test]
         public void LowUpscalesWithFsr()
         {
@@ -30,6 +32,7 @@ namespace Project.Rendering.Tests
             Assert.That(Low().renderScale, Is.EqualTo(0.8f).Within(0.0001f));
         }
 
+        // 深度と不透明のコピーはモバイルの GPU にタイルの外への書き出しと読み直しを強い、キットの既定のシーンはどちらも読まないので、Low では切って帯域を空ける。
         [Test]
         public void LowLeavesTheCameraDepthTextureOff()
         {

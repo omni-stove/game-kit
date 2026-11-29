@@ -1,4 +1,4 @@
-Work the game engine by `.agents/refs/scriptability-rules.md`.
+Work the game engine by `.agents/refs/scriptability-rules.md`, and write READMEs and `docs/` by `.agents/refs/readme-rules.md`.
 
 Leave existing `.meta` files untouched.
 

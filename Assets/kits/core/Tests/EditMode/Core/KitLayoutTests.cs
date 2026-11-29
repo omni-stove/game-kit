@@ -12,7 +12,6 @@ namespace GameKit.Core.Tests
         private const string _corePackage = "com.omnistove.game-kit";
         private const string _topDownKit = "topdown";
         private const string _engineFreeSuffix = ".Core";
-        private const string _coreLacksHeading = "## core に足りないもの";
 
         // 決まりはどのキットにも同じに当てるが、キットのフォルダが消えても黙って通らないよう、今あるジャンルのキットを名前で挙げる。
         private static readonly string[] _genreKits = { "shooter", _topDownKit };
@@ -64,14 +63,17 @@ namespace GameKit.Core.Tests
             Assert.That(Member(assemblies["TopDown.Runtime"], "noEngineReferences")?.Kind, Is.EqualTo(JsonNodeKind.False));
         }
 
+        // 表は型・項目・ファイルの写しになり、コードを変えるたびに README も直すことになるので、README は手順だけにする。
         [Test]
-        public void TheTopDownReadmeSaysWhatTheCoreLacks()
+        public void NoKitReadmeHasATable()
         {
-            var kit = KitFolders().First(folder => Path.GetFileName(folder) == _topDownKit);
-            var readme = Path.Combine(kit, "README.md");
+            foreach (var kit in KitFolders())
+            {
+                var readme = Path.Combine(kit, "README.md");
 
-            Assert.That(File.Exists(readme), Is.True, readme);
-            Assert.That(File.ReadAllText(readme), Does.Contain(_coreLacksHeading));
+                Assert.That(File.Exists(readme), Is.True, readme);
+                Assert.That(File.ReadAllLines(readme).Where(line => line.TrimStart().StartsWith('|')), Is.Empty, readme);
+            }
         }
 
         [Test]

@@ -133,6 +133,7 @@ namespace TopDown.Runtime
             return text.ToString();
         }
 
+        // core に UnityEngine と System.Numerics の Vector3 を変える型が無いので、Minimal サンプルの MinimalStage と同じものをここで持つ。
         public static Vector3 ToUnity(System.Numerics.Vector3 v) => new Vector3(v.X, v.Y, v.Z);
 
         public static System.Numerics.Vector3 ToNumerics(Vector3 v) => new System.Numerics.Vector3(v.x, v.y, v.z);

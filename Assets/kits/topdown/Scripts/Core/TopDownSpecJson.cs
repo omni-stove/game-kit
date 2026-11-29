@@ -16,6 +16,7 @@ namespace TopDown.Core
         public const string SlopeLimitDegreesItem = "slopeLimitDegrees";
         public const string StepOffsetItem = "stepOffset";
         public const string SkinWidthItem = "skinWidth";
+        // core に AbilitySpec を JSON から読む型が無いので、回避の項目をここで読む。
         public const string DodgeDistanceItem = "dodgeDistance";
         public const string DodgeSecondsItem = "dodgeSeconds";
         public const string DodgeChargesItem = "dodgeCharges";

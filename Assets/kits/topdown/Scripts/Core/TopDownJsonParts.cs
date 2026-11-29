@@ -4,7 +4,7 @@ using GameKit.Core;
 
 namespace TopDown.Core
 {
-    // 振り・状態異常・床の上の点の読み方。core に StatusEffectSpec と床の上の点を JSON から読む型が無いので、ここで持つ (README の「core に足りないもの」)。
+    // 振り・状態異常・床の上の点の読み方。core に StatusEffectSpec と床の上の点を JSON から読む型が無いので、ここで持つ。
     public static class TopDownJsonParts
     {
         public const string RangeItem = "range";

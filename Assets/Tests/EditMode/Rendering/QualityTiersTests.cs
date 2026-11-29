@@ -16,6 +16,7 @@ namespace Project.Rendering.Tests
         private const int High = 2;
 
         private static readonly string[] TierNames = { "Low", "Medium", "High", "Ultra" };
+        // 既存の .meta の GUID を保つためファイル名を変えないので、Low は Mobile_*、High は PC_* のままにする。
         private static readonly string[] TierAssets = { "Mobile_RPAsset", "Medium_RPAsset", "PC_RPAsset", "Ultra_RPAsset" };
         private static readonly int[] TierMsaa = { 2, 2, 4, 8 };
 

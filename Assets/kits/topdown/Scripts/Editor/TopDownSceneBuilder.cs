@@ -44,6 +44,7 @@ namespace TopDown.Editor
             BuildScene(ResolveScenePath(Environment.GetCommandLineArgs()));
         }
 
+        // core に保存先の引数を読んで Assets の外を断る型が無いので、Minimal サンプルの MinimalSceneBuilder と同じものをここで持つ。
         public static string ResolveScenePath(string[] args)
         {
             if (args == null)

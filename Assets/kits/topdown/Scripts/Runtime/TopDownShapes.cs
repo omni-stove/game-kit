@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 namespace TopDown.Runtime
 {
     // 差し替えの参照が空のときの仮の形。GameObject.CreatePrimitive を使わないのは、当たりを GameKit.World で持ち、Physics の Collider を付けたくないため。
-    // core の Runtime に仮の形を作る型が無いので、Minimal サンプルの MinimalShapes と同じものをここで持つ (README の「core に足りないもの」)。
+    // core の Runtime に仮の形を作る型が無いので、Minimal サンプルの MinimalShapes と同じものをここで持つ。
     public static class TopDownShapes
     {
         public const string CubeMesh = "Cube.fbx";

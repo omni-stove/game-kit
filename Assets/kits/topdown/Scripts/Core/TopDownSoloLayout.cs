@@ -4,7 +4,7 @@ using GameKit.Core;
 
 namespace TopDown.Core
 {
-    // core に 1 人で遊ぶ陣営の分け方が無いので、シューターの SingleTeam と同じものをここで持つ (README の「core に足りないもの」)。
+    // core に 1 人で遊ぶ陣営の分け方が無いので、シューターの SingleTeam と同じものをここで持つ。
     public sealed class TopDownSoloLayout : ITeamLayout
     {
         private readonly Side[] _sides;
