@@ -32,7 +32,7 @@ namespace Shooter.Runtime
         public const float DefaultMaxDistance = 30f;
 
         // 連射や散弾で続けて当たっても被弾の声を鳴らし直さないための間。
-        public const float HurtVoiceCooldownSeconds = 0.4f;
+        public const float DefaultHurtVoiceCooldownSeconds = 0.4f;
 
         // 同じ音の繰り返しに聞こえないよう、足音の高さを毎回揺らす。
         public const float FootstepPitchJitter = 0.06f;
@@ -54,6 +54,9 @@ namespace Shooter.Runtime
 
         [SerializeField, Range(0f, 1f), Tooltip("被弾の声の音量")]
         private float _hurtVolume = 1f;
+
+        [SerializeField, Min(0f), Tooltip("被弾の声を鳴らしてから、次の被弾で鳴らし直すまでの間 (秒)")]
+        private float _hurtVoiceCooldownSeconds = DefaultHurtVoiceCooldownSeconds;
 
         private static readonly Func<int, int> RandomBelow = count => Random.Range(0, count);
         private static bool _missingSurfaceCatalogWarned;
@@ -121,6 +124,24 @@ namespace Shooter.Runtime
                 _surfaceCatalog = value;
                 _surfaceCatalogResolved = true;
             }
+        }
+
+        public float MinDistance
+        {
+            get => _minDistance;
+            set => _minDistance = value;
+        }
+
+        public float MaxDistance
+        {
+            get => _maxDistance;
+            set => _maxDistance = value;
+        }
+
+        public float HurtVoiceCooldownSeconds
+        {
+            get => _hurtVoiceCooldownSeconds;
+            set => _hurtVoiceCooldownSeconds = value;
         }
 
         public string LastSurfaceId => _lastSurfaceId;
@@ -379,7 +400,7 @@ namespace Shooter.Runtime
                 return false;
             }
 
-            _hurtCooldown = HurtVoiceCooldownSeconds;
+            _hurtCooldown = _hurtVoiceCooldownSeconds;
             EnsureSource(ref _voice).PlayOneShot(clip, _hurtVolume);
             return true;
         }

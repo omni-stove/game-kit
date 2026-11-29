@@ -338,6 +338,30 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheConfiguredMaxPitchStopsTheLook()
+        {
+            _look.MaxPitch = 60f;
+            _look.Initialize(_pivot, _action);
+
+            _look.ApplyLookDelta(new Vector2(0f, 80f));
+
+            Assert.That(_look.PitchLimit, Is.EqualTo(60f));
+            Assert.That(_look.Pitch, Is.EqualTo(-60f).Within(1e-3f));
+            Assert.That(Mathf.DeltaAngle(0f, _pivot.localEulerAngles.x), Is.EqualTo(-60f).Within(1e-3f));
+        }
+
+        [Test]
+        public void AWiderPitchLimitDoesNotPassTheConfiguredMaxPitch()
+        {
+            _look.MaxPitch = 60f;
+
+            _look.PitchLimit = FirstPersonLook.AbsoluteMaxPitch;
+
+            Assert.That(_look.PitchLimit, Is.EqualTo(60f));
+            Assert.That(() => _look.MaxPitch = 91f, Throws.TypeOf<System.ArgumentOutOfRangeException>());
+        }
+
+        [Test]
         public void WithoutRecoilTheRecoilStepLeavesThePivotAlone()
         {
             _look.Initialize(_pivot, _action);

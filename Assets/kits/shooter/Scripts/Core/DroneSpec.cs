@@ -34,10 +34,20 @@ namespace Shooter.Core
 
         public const float DefaultDepth = 0.5f;
 
+        // 真上・真下まで向けると左右の回転の向きが分からなくなるので、少し手前で止める。
+        public const float DefaultMaxPitchDegrees = 80f;
+
         public static DroneSpec Default { get; } = new DroneSpec(
             DefaultSpeed, DefaultControlRange, DefaultBatterySeconds, DefaultSpotRadius, DefaultSpotIntervalSeconds, DefaultRevealSeconds);
 
-        public DroneSpec(float speed, float controlRange, float batterySeconds, float spotRadius, float spotIntervalSeconds, float revealSeconds)
+        public DroneSpec(
+            float speed,
+            float controlRange,
+            float batterySeconds,
+            float spotRadius,
+            float spotIntervalSeconds,
+            float revealSeconds,
+            float maxPitchDegrees = DefaultMaxPitchDegrees)
         {
             RequirePositive(speed, nameof(speed));
             RequirePositive(controlRange, nameof(controlRange));
@@ -45,6 +55,10 @@ namespace Shooter.Core
             RequirePositive(spotRadius, nameof(spotRadius));
             RequirePositive(spotIntervalSeconds, nameof(spotIntervalSeconds));
             RequirePositive(revealSeconds, nameof(revealSeconds));
+            if (!(maxPitchDegrees > 0f && maxPitchDegrees <= 90f))
+            {
+                throw new ArgumentOutOfRangeException(nameof(maxPitchDegrees), maxPitchDegrees, "maxPitchDegrees must be in (0, 90]");
+            }
 
             Speed = speed;
             ControlRange = controlRange;
@@ -52,7 +66,10 @@ namespace Shooter.Core
             SpotRadius = spotRadius;
             SpotIntervalSeconds = spotIntervalSeconds;
             RevealSeconds = revealSeconds;
+            MaxPitchDegrees = maxPitchDegrees;
         }
+
+        public float MaxPitchDegrees { get; }
 
         public float Speed { get; }
 

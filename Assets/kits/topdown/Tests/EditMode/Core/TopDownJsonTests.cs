@@ -23,10 +23,11 @@ namespace TopDown.Core.Tests
         public void TheTuningFileOverridesWhatItWrites()
         {
             var spec = TopDownSpecJson.Parse(
-                "{ \"moveSpeed\": 8, \"dodgeInvulnerable\": false, \"attack\": { \"damage\": 50, \"statusEffect\": { \"kindId\": \"burn\", \"durationSeconds\": 2, \"tickSeconds\": 0.5, \"damagePerTick\": 4 } }, \"cameraOffset\": [0, 20, -5] }",
+                "{ \"moveSpeed\": 8, \"dodgeInvulnerable\": false, \"attack\": { \"damage\": 50, \"statusEffect\": { \"kindId\": \"burn\", \"durationSeconds\": 2, \"tickSeconds\": 0.5, \"damagePerTick\": 4 } }, \"cameraOffset\": [0, 20, -5], \"scorePerRoom\": 3 }",
                 "tuning.json");
 
             Assert.That(spec.MoveSpeed, Is.EqualTo(8f));
+            Assert.That(spec.ScorePerRoom, Is.EqualTo(3));
             Assert.That(spec.DodgeInvulnerable, Is.False);
             Assert.That(spec.Attack.Damage, Is.EqualTo(50));
             Assert.That(spec.Attack.Range, Is.EqualTo(TopDownSpec.DefaultAttackRange), "an attack item not written keeps its default");
@@ -41,6 +42,7 @@ namespace TopDown.Core.Tests
         [TestCase("{ \"attack\": { \"statusEffect\": { \"kindId\": \"burn\", \"durationSeconds\": 0, \"tickSeconds\": 1 } } }", "attack.statusEffect.durationSeconds")]
         [TestCase("{ \"cameraOffset\": [0, -1, 0] }", "cameraOffset")]
         [TestCase("{ \"dodgeRechargeSeconds\": 0 }", "dodgeRechargeSeconds")]
+        [TestCase("{ \"scorePerRoom\": 0 }", "scorePerRoom")]
         public void TheTuningFileNamesTheItemItRefuses(string json, string item)
         {
             var e = Assert.Throws<TuningJsonException>(() => TopDownSpecJson.Parse(json, "tuning.json"));

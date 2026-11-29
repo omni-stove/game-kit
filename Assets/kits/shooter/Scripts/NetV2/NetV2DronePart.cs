@@ -301,7 +301,8 @@ namespace Shooter.NetV2
             }
 
             _yaw = Mathf.Repeat(_yaw + input.LookDegrees.x, 360f);
-            _pitch = Mathf.Clamp(_pitch - input.LookDegrees.y, -DroneControl.MaxPitchDegrees, DroneControl.MaxPitchDegrees);
+            var maxPitch = _state != null ? _state.Spec.MaxPitchDegrees : DroneSpec.DefaultMaxPitchDegrees;
+            _pitch = Mathf.Clamp(_pitch - input.LookDegrees.y, -maxPitch, maxPitch);
             var move = Vector2.ClampMagnitude(input.Move, 1f);
             _drone.Steer(new System.Numerics.Vector2(move.x, move.y), Mathf.Clamp(input.Climb, -1f, 1f), _yaw, deltaSeconds);
         }

@@ -157,6 +157,43 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
+        public void TheAimStopsAtTheSpecsPitchLimit()
+        {
+            var spec = new BotInputSpec(
+                _maxTurn,
+                0f,
+                BotInputSpec.DefaultAimErrorRefreshSeconds,
+                BotInputSpec.DefaultFireToleranceDegrees,
+                EnemySpec.DefaultArrivalDistance,
+                BotInputSpec.DefaultSprintDistance,
+                BotInputSpec.DefaultSprintMaxAngleDegrees,
+                false,
+                maxPitchDegrees: 40f);
+            var driver = Driver(spec);
+            var decision = new EnemyDecision(null, new Vector3(0f, 21.6f, 1f), false);
+
+            var yaw = 0f;
+            var pitch = 0f;
+            BotInputPlan plan = default;
+            for (var i = 0; i < 60; i++)
+            {
+                plan = Plan(driver, decision, yaw, pitch);
+                yaw = plan.Yaw;
+                pitch = plan.Pitch;
+            }
+
+            Assert.That(plan.Pitch, Is.EqualTo(-40f).Within(_tolerance));
+        }
+
+        [Test]
+        public void TheDefaultPitchLimitIsTheLookDefault()
+        {
+            Assert.That(BotInputSpec.Default.MaxPitchDegrees, Is.EqualTo(LookAngles.DefaultMaxPitch));
+            Assert.That(
+                () => new BotInputSpec(240f, 0f, 1f, 3f, 0.5f, 8f, 30f, false, 91f), Throws.TypeOf<ArgumentOutOfRangeException>());
+        }
+
+        [Test]
         public void AimErrorInMetersGrowsWithDistanceAndStaysInsideTheRadius()
         {
             const float errorPerMeter = 0.05f;

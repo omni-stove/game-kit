@@ -23,6 +23,12 @@ namespace Shooter.Runtime
         [SerializeField, Min(0f), Tooltip("落ちてから消すまでの秒数")]
         private float _lingerSeconds = DistractionSpec.DefaultLingerSeconds;
 
+        [SerializeField, Min(0.001f), Tooltip("投げる物の当たり判定の球の半径 (m)。見た目が空なら仮の球もこの大きさで作る")]
+        private float _bodyRadius = DistractionSpec.DefaultBodyRadius;
+
+        [SerializeField, Min(0.001f), Tooltip("投げる物の重さ (kg)")]
+        private float _mass = DistractionSpec.DefaultMass;
+
         [SerializeField, Tooltip("投げる物の見た目。中心が原点。当たり判定は外し、跳ね方は仮の球のまま。空なら仮の球を作る")]
         private GameObject _prefab;
 
@@ -59,6 +65,18 @@ namespace Shooter.Runtime
             set => _lingerSeconds = value;
         }
 
+        public float BodyRadius
+        {
+            get => _bodyRadius;
+            set => _bodyRadius = value;
+        }
+
+        public float Mass
+        {
+            get => _mass;
+            set => _mass = value;
+        }
+
         public GameObject Prefab
         {
             get => _prefab;
@@ -79,7 +97,7 @@ namespace Shooter.Runtime
         {
             try
             {
-                return new DistractionSpec(_throwSpeed, _throwLiftSpeed, _noiseRadius, _maxFlightSeconds, _lingerSeconds);
+                return new DistractionSpec(_throwSpeed, _throwLiftSpeed, _noiseRadius, _maxFlightSeconds, _lingerSeconds, _bodyRadius, _mass);
             }
             catch (ArgumentException e)
             {

@@ -31,6 +31,7 @@
   "sprintDistance": 8,
   "sprintMaxAngleDegrees": 30,
   "crouchWhenHolding": false,
+  "maxPitchDegrees": 85,
   "navSampleRadius": 2.5,
   "repathSeconds": 0.5,
   "repathDistance": 1,

@@ -85,6 +85,7 @@ namespace Shooter.Core
         public const string SprintDistanceItem = "sprintDistance";
         public const string SprintMaxAngleDegreesItem = "sprintMaxAngleDegrees";
         public const string CrouchWhenHoldingItem = "crouchWhenHolding";
+        public const string MaxPitchDegreesItem = "maxPitchDegrees";
         public const string NavSampleRadiusItem = "navSampleRadius";
         public const string RepathSecondsItem = "repathSeconds";
         public const string RepathDistanceItem = "repathDistance";
@@ -208,6 +209,7 @@ namespace Shooter.Core
             SprintDistanceItem,
             SprintMaxAngleDegreesItem,
             CrouchWhenHoldingItem,
+            MaxPitchDegreesItem,
             NavSampleRadiusItem,
             RepathSecondsItem,
             RepathDistanceItem,
@@ -452,7 +454,8 @@ namespace Shooter.Core
                         arrivalDistance,
                         fields.ReadFloat(SprintDistanceItem, input.SprintDistance),
                         fields.ReadFloat(SprintMaxAngleDegreesItem, input.SprintMaxAngleDegrees),
-                        fields.ReadBool(CrouchWhenHoldingItem, input.CrouchWhenHolding)),
+                        fields.ReadBool(CrouchWhenHoldingItem, input.CrouchWhenHolding),
+                        fields.ReadFloat(MaxPitchDegreesItem, input.MaxPitchDegrees)),
                     fields.ReadFloat(NavSampleRadiusItem, defaults.NavSampleRadius),
                     fields.ReadFloat(RepathSecondsItem, defaults.RepathSeconds),
                     fields.ReadFloat(RepathDistanceItem, defaults.RepathDistance),

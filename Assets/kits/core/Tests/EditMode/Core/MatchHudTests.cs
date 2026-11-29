@@ -82,6 +82,25 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void TheLowHealthRatioDecidesWhenHealthIsLow()
+        {
+            Assert.That(_hud.LowHealthRatio, Is.EqualTo(HudFormat.DefaultLowHealthRatio));
+            _hud.SetHealth(40, 100);
+            Assert.That(_hud.IsHealthLow, Is.False);
+            _changes.Clear();
+
+            _hud.LowHealthRatio = 0.4f;
+
+            Assert.That(_hud.IsHealthLow, Is.True);
+            Assert.That(_changes, Is.EqualTo(new[] { MatchHudField.Health }), "the warning is redrawn");
+
+            _hud.LowHealthRatio = 0.4f;
+            Assert.That(_changes, Has.Count.EqualTo(1), "the same ratio does not notify again");
+            Assert.Throws<ArgumentOutOfRangeException>(() => _hud.LowHealthRatio = 0f);
+            Assert.Throws<ArgumentOutOfRangeException>(() => _hud.LowHealthRatio = 1f);
+        }
+
+        [Test]
         public void BoundMatchShowsTheTimeAndTheSoloResult()
         {
             var match = new Match(5f, 1, 0);

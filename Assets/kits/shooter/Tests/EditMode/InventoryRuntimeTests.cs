@@ -8,6 +8,7 @@ using Shooter.Runtime;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.TestTools.Utils;
 using Object = UnityEngine.Object;
 
 namespace Shooter.Tests.EditMode
@@ -109,6 +110,21 @@ namespace Shooter.Tests.EditMode
             Assert.That(pickup.Spec.ItemId, Is.EqualTo(_bandageId));
             Assert.That(pickup.Spec.Amount, Is.EqualTo(2));
             Assert.That(pickup.name, Is.EqualTo(Pickup.ObjectName(PickupKinds.Item)));
+        }
+
+        [Test]
+        public void TheDropLandsAtTheConfiguredDistanceInFront()
+        {
+            var player = NewPlayer(Catalog(InventoryRule.Default));
+            var inventory = player.GetComponent<PlayerInventory>();
+            Assert.That(inventory.DropDistance, Is.EqualTo(PlayerInventory.DefaultDropDistance));
+            inventory.DropDistance = 3f;
+
+            inventory.Drop(inventory.Inventory.Stacks[0].Handle, 1);
+
+            var pickup = Object.FindObjectsByType<Pickup>(FindObjectsInactive.Include).Single();
+            var position = pickup.transform.position;
+            Assert.That(new Vector2(position.x, position.z), Is.EqualTo(new Vector2(0f, 3f)).Using(Vector2EqualityComparer.Instance));
         }
 
         [Test]

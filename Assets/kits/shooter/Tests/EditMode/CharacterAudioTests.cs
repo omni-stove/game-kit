@@ -89,5 +89,37 @@ namespace Shooter.Tests.EditMode
             Assert.That(audio.PlayHurtVoice(), Is.False);
             Assert.That(audio.GetComponents<AudioSource>().Length, Is.EqualTo(1));
         }
+
+        [Test]
+        public void TheHurtVoiceCooldownStartsAtTheDefault()
+        {
+            var audio = CreateAudio(null);
+
+            Assert.That(audio.HurtVoiceCooldownSeconds, Is.EqualTo(CharacterAudio.DefaultHurtVoiceCooldownSeconds));
+        }
+
+        [Test]
+        public void WithoutAHurtVoiceCooldownEveryHitPlaysTheVoice()
+        {
+            var audio = CreateAudio(CreateCatalog(withHurtVoice: true));
+            audio.HurtVoiceCooldownSeconds = 0f;
+
+            Assert.That(audio.PlayHurtVoice(), Is.True);
+            Assert.That(audio.PlayHurtVoice(), Is.True);
+        }
+
+        [Test]
+        public void TheHurtVoicePlaysFromTheConfiguredDistances()
+        {
+            var audio = CreateAudio(CreateCatalog(withHurtVoice: true));
+            audio.MinDistance = 2f;
+            audio.MaxDistance = 15f;
+
+            audio.PlayHurtVoice();
+
+            var source = audio.GetComponent<AudioSource>();
+            Assert.That(source.minDistance, Is.EqualTo(2f));
+            Assert.That(source.maxDistance, Is.EqualTo(15f));
+        }
     }
 }

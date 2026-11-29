@@ -210,6 +210,26 @@ namespace TopDown.Core.Tests
         }
 
         [Test]
+        public void EachClearedRoomScoresTheSpecsPointsAndAllRoomsWin()
+        {
+            var spec = new TopDownSpec(scorePerRoom: 5);
+            var game = Started(Make(new[] { Room("first", At(DummyKind, 0f, -3.5f)), Room("empty") }, new[] { Dummy(30) }, spec));
+
+            game.Step(new TopDownInput(System.Numerics.Vector2.Zero, false, true), _frame);
+            Run(game, TopDownInput.None, 0.2f);
+
+            Assert.That(game.Score, Is.EqualTo(5d));
+            Assert.That(game.ClearedRooms, Is.EqualTo(1));
+            Assert.That(game.State, Is.EqualTo(GameModeState.Playing));
+
+            Run(game, Move(0f, 1f), 3f);
+
+            Assert.That(game.Score, Is.EqualTo(10d));
+            Assert.That(game.ClearedRooms, Is.EqualTo(2));
+            Assert.That(game.Outcome, Is.EqualTo(TopDownOutcome.Won));
+        }
+
+        [Test]
         public void ThePlayerLosesWhenItsHealthRunsOut()
         {
             var game = Started(Make(new[] { Room("only", At(BiterKind, 0f, -3f)) }, new[] { BiterSpec(500) }));

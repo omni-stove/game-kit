@@ -22,5 +22,6 @@
     "cooldownSeconds": 0.4
   },
   "timeLimitSeconds": 600,
-  "cameraOffset": [0, 14, -7]
+  "cameraOffset": [0, 14, -7],
+  "scorePerRoom": 1
 }

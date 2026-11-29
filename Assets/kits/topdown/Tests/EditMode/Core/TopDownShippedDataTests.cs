@@ -45,6 +45,7 @@ namespace TopDown.Core.Tests
             AssertSameAttack(spec.Attack, expected.Attack, "player");
             Assert.That(spec.TimeLimitSeconds, Is.EqualTo(expected.TimeLimitSeconds));
             Assert.That(spec.CameraOffset, Is.EqualTo(expected.CameraOffset));
+            Assert.That(spec.ScorePerRoom, Is.EqualTo(expected.ScorePerRoom));
         }
 
         [Test]

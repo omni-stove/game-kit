@@ -58,7 +58,7 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(entries.Select(e => e.Bone), Is.EqualTo(withParts), "same bones in root-first order");
             Assert.That(withParts, Is.EquivalentTo(CharacterRigBuilder.BoneNames), "every bone of the placeholder rig has a part");
-            Assert.That(entries.Sum(e => e.Mass), Is.EqualTo(DeathBodyPresenter.ShellMass).Within(5f), "weighs about as much as the one-piece body");
+            Assert.That(entries.Sum(e => e.Mass), Is.EqualTo(DeathBodyPresenter.DefaultShellMass).Within(5f), "weighs about as much as the one-piece body");
 
             var head = entries.Single(e => e.Bone == CharacterRigBuilder.HeadBone);
             Assert.That(head.Shape, Is.EqualTo(RagdollShape.Sphere));

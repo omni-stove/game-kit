@@ -48,24 +48,44 @@ namespace Shooter.Tests.EditMode
             Assert.That(PlayerMockPose.StandingTop, Is.EqualTo(PlayerMockPose.Head(1f).y + (PlayerMockPose.HeadDiameter / 2f)).Within(Tolerance));
         }
 
-        // 立った頭のてっぺんは 1.81 m、一番低い姿勢は 1 m。その間の壁では、頭のてっぺんが上端の 0.05 m 下へ来るまで縮む。
-        [TestCase(1.5f)]
-        [TestCase(1.7f)]
-        [TestCase(1.3f)]
-        [TestCase(1.1f)]
-        public void InCoverTheHeadTopSitsJustBelowAMidHeightWall(float wallHeight)
+        // 立った頭のてっぺんは 1.81 m、一番低い姿勢は 1 m。その間の壁では、頭のてっぺんが上端から余白の分下へ来るまで縮む。
+        [TestCase(1.5f, 0.05f)]
+        [TestCase(1.7f, 0.05f)]
+        [TestCase(1.3f, 0.05f)]
+        [TestCase(1.1f, 0.05f)]
+        [TestCase(1.5f, 0.2f)]
+        public void InCoverTheHeadTopSitsJustBelowAMidHeightWall(float wallHeight, float headClearance)
         {
-            var amount = PlayerMockPose.CoverCrouchAmount(true, false, wallHeight);
+            var amount = PlayerMockPose.CoverCrouchAmount(true, false, wallHeight, headClearance);
             var scale = PlayerMockPose.CoverStanceScale(State(PlayerActionConditions.InCover), null, amount);
 
             var headTop = PlayerMockPose.Head(scale).y + (PlayerMockPose.HeadDiameter / 2f);
-            Assert.That(headTop, Is.EqualTo(wallHeight - CoverCrouch.DefaultHeadClearance).Within(Tolerance));
+            Assert.That(headTop, Is.EqualTo(wallHeight - headClearance).Within(Tolerance));
+        }
+
+        [Test]
+        public void TheMockBodyReadsTheHeadClearanceFromTheCharacterAnimator()
+        {
+            var player = new GameObject("Player");
+            try
+            {
+                var mock = player.AddComponent<PlayerMockBody>();
+                Assert.That(mock.CoverHeadClearance, Is.EqualTo(CoverCrouch.DefaultHeadClearance), "without an animator the default is used");
+
+                player.AddComponent<CharacterAnimator>().CoverHeadClearance = 0.2f;
+
+                Assert.That(mock.CoverHeadClearance, Is.EqualTo(0.2f));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(player);
+            }
         }
 
         [Test]
         public void InCoverALowWallCrouchesBelowTheCrouchDownToTheLowestPose()
         {
-            var amount = PlayerMockPose.CoverCrouchAmount(true, false, 0.8f);
+            var amount = PlayerMockPose.CoverCrouchAmount(true, false, 0.8f, CoverCrouch.DefaultHeadClearance);
             var scale = PlayerMockPose.CoverStanceScale(State(PlayerActionConditions.InCover | PlayerActionConditions.Crouching), null, amount);
 
             Assert.That(amount, Is.EqualTo(1f));
@@ -77,7 +97,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void InCoverAWallAboveTheHeadKeepsStanding()
         {
-            var amount = PlayerMockPose.CoverCrouchAmount(true, false, 2f);
+            var amount = PlayerMockPose.CoverCrouchAmount(true, false, 2f, CoverCrouch.DefaultHeadClearance);
 
             Assert.That(amount, Is.EqualTo(0f));
             Assert.That(PlayerMockPose.CoverStanceScale(State(PlayerActionConditions.InCover), null, amount), Is.EqualTo(1f));
@@ -86,8 +106,8 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void PeekingOrOutOfCoverDoesNotCrouchForTheWall()
         {
-            Assert.That(PlayerMockPose.CoverCrouchAmount(true, true, 1.5f), Is.EqualTo(0f));
-            Assert.That(PlayerMockPose.CoverCrouchAmount(false, false, 1.5f), Is.EqualTo(0f));
+            Assert.That(PlayerMockPose.CoverCrouchAmount(true, true, 1.5f, CoverCrouch.DefaultHeadClearance), Is.EqualTo(0f));
+            Assert.That(PlayerMockPose.CoverCrouchAmount(false, false, 1.5f, CoverCrouch.DefaultHeadClearance), Is.EqualTo(0f));
             Assert.That(PlayerMockPose.CoverStanceScale(State(PlayerActionConditions.Grounded), null, 1f), Is.EqualTo(1f), "the amount only applies in cover");
         }
 

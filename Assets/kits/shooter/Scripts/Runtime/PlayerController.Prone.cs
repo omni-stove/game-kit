@@ -241,7 +241,8 @@ namespace Shooter.Runtime
                 return;
             }
 
-            _look.PitchLimit = IsProne ? Mathf.Min(_proneSpec.MaxPitchDegrees, _look.MaxPitch) : _look.MaxPitch;
+            // 立っているときは欄の限界 (MaxPitch) だけで止めるよう、狭めを外す。
+            _look.PitchLimit = IsProne ? _proneSpec.MaxPitchDegrees : FirstPersonLook.AbsoluteMaxPitch;
         }
 
         // CharacterController は半径の 2 倍より低くできず、伏せはしゃがみより高くできないので、その間に収める。

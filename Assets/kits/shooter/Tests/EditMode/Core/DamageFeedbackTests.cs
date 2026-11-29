@@ -185,7 +185,7 @@ namespace Shooter.Core.Tests
         [Test]
         public void TheDefaultsMatchTheHudWarning()
         {
-            Assert.That(DamageFeedbackSettings.Default.LowHealthThreshold, Is.EqualTo(HudFormat.LowHealthRatio));
+            Assert.That(DamageFeedbackSettings.Default.LowHealthThreshold, Is.EqualTo(HudFormat.DefaultLowHealthRatio));
         }
 
         [Test]

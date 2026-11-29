@@ -11,7 +11,10 @@ namespace Shooter.Runtime
     {
         public const string LogTag = "[Inventory]";
 
-        public const float DropDistance = 1f;
+        public const float DefaultDropDistance = 1f;
+
+        [SerializeField, Min(0f), Tooltip("捨てた物を置く、体の前方への水平の距離 (m)")]
+        private float _dropDistance = DefaultDropDistance;
 
         private Inventory _inventory;
         private Damageable _damageable;
@@ -36,6 +39,12 @@ namespace Shooter.Runtime
         public float CarriedWeight => Inventory.Rule.CountWeightInCarryLoad ? Inventory.TotalWeight - Inventory.WeaponWeight() : 0f;
 
         public WeaponController Weapons => _weapons;
+
+        public float DropDistance
+        {
+            get => _dropDistance;
+            set => _dropDistance = value;
+        }
 
         public Func<string, bool> IsAvailable { get; set; }
 
@@ -227,7 +236,7 @@ namespace Shooter.Runtime
         {
             var forward = transform.forward;
             forward.y = 0f;
-            return transform.position + (forward.sqrMagnitude > 1e-6f ? forward.normalized * DropDistance : Vector3.zero);
+            return transform.position + (forward.sqrMagnitude > 1e-6f ? forward.normalized * _dropDistance : Vector3.zero);
         }
 
         private void ConnectWeapons()

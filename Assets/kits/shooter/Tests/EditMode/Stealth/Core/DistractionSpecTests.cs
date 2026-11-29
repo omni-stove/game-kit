@@ -17,6 +17,19 @@ namespace Shooter.Core.Tests
             Assert.That(spec.MaxFlightSeconds, Is.EqualTo(3f));
             Assert.That(spec.LingerSeconds, Is.EqualTo(0f));
             Assert.That(DistractionSpec.Default.NoiseRadius, Is.EqualTo(DistractionSpec.DefaultNoiseRadius));
+            Assert.That(spec.BodyRadius, Is.EqualTo(DistractionSpec.DefaultBodyRadius));
+            Assert.That(spec.Mass, Is.EqualTo(DistractionSpec.DefaultMass));
+        }
+
+        [Test]
+        public void KeepsTheBody()
+        {
+            var spec = new DistractionSpec(bodyRadius: 0.1f, mass: 0.5f);
+
+            Assert.That(spec.BodyRadius, Is.EqualTo(0.1f));
+            Assert.That(spec.Mass, Is.EqualTo(0.5f));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => new DistractionSpec(bodyRadius: 0f)).ParamName, Is.EqualTo("bodyRadius"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => new DistractionSpec(mass: float.NaN)).ParamName, Is.EqualTo("mass"));
         }
 
         [TestCase(0f, 3f, 15f, 6f, 4f, "throwSpeed")]

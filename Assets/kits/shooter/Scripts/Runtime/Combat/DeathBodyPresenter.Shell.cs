@@ -57,7 +57,7 @@ namespace Shooter.Runtime
                 }
 
                 var body = shell.AddComponent<Rigidbody>();
-                body.mass = ShellMass;
+                body.mass = _shellMass;
                 body.interpolation = RigidbodyInterpolation.Interpolate;
 
                 IgnoreBodyColliders(shellColliders);

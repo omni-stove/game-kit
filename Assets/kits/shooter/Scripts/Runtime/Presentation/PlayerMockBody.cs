@@ -66,6 +66,16 @@ namespace Shooter.Runtime
 
         public PlayerActionReader Reader => _reader;
 
+        // 体を Animator のリグへ替えても同じ高さでしゃがむよう、自前の欄を持たず CharacterAnimator の設定を読む。
+        public float CoverHeadClearance
+        {
+            get
+            {
+                var animator = GetComponent<CharacterAnimator>();
+                return animator != null ? animator.CoverHeadClearance : Shooter.Core.CoverCrouch.DefaultHeadClearance;
+            }
+        }
+
         public float CoverCrouch { get; set; }
 
         public ICharacterMotorStateSource MotorSource
@@ -213,7 +223,7 @@ namespace Shooter.Runtime
             var eye = _reader.Rig.Eye;
             var pitch = eye != null ? eye.localRotation : Quaternion.identity;
             var cover = _reader.Cover;
-            CoverCrouch = PlayerMockPose.CoverCrouchAmount(cover.IsInCover, cover.IsPeeking, cover.CoverWallHeight);
+            CoverCrouch = PlayerMockPose.CoverCrouchAmount(cover.IsInCover, cover.IsPeeking, cover.CoverWallHeight, CoverHeadClearance);
 
             if (TryReadMotor(out var motor, out var leanAngleDegrees))
             {

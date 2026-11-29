@@ -15,8 +15,6 @@ namespace Shooter.Runtime
     {
         public const string LogTag = DroneLog.Tag;
 
-        public const float MaxPitchDegrees = 80f;
-
         // 見下ろすカメラ (StreakTargeting) と同じく、プレイヤーのカメラ (深さ 0 前後) より後に描いて画面を覆う。
         public const float ViewDepth = 50f;
 
@@ -58,6 +56,8 @@ namespace Shooter.Runtime
         public Camera ViewCamera => _camera;
 
         public float Pitch => _pitch;
+
+        public float MaxPitchDegrees => _drone != null && _drone.Spec != null ? _drone.Spec.MaxPitchDegrees : DroneSpec.DefaultMaxPitchDegrees;
 
         public DroneStatus? Published => _published;
 
@@ -177,7 +177,8 @@ namespace Shooter.Runtime
             }
 
             _drone.Turn(input.LookDegrees.x);
-            _pitch = Mathf.Clamp(_pitch - input.LookDegrees.y, -MaxPitchDegrees, MaxPitchDegrees);
+            var maxPitch = MaxPitchDegrees;
+            _pitch = Mathf.Clamp(_pitch - input.LookDegrees.y, -maxPitch, maxPitch);
             var move = Vector2.ClampMagnitude(input.Move, 1f);
             var flat = (_drone.transform.right * move.x) + (_drone.transform.forward * move.y);
             var direction = flat + (Vector3.up * Mathf.Clamp(input.Climb, -1f, 1f));

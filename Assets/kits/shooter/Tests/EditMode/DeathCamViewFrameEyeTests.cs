@@ -48,6 +48,24 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void FramingStopsAtTheLooksMaxPitch()
+        {
+            var camera = Player(out var player);
+            var look = player.AddComponent<FirstPersonLook>();
+            look.MaxPitch = 40f;
+            look.PitchLimit = 20f;
+            var view = new DeathCamView(player.transform, "test");
+            view.Begin(camera.transform.position, 0f);
+
+            // 倒れた目の真上から見下ろすので、限界まで下を向く。伏せの狭め (PitchLimit) は使わない。
+            view.Frame(null, 0f, 0f);
+
+            Assert.That(view.PitchLimit, Is.EqualTo(40f));
+            Assert.That(Mathf.DeltaAngle(0f, camera.transform.eulerAngles.x), Is.EqualTo(40f).Within(1e-3f));
+            view.Restore(true);
+        }
+
+        [Test]
         public void WithoutBorrowingTheCameraItDoesNothing()
         {
             var camera = Player(out var player);

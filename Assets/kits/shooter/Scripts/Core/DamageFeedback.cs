@@ -20,7 +20,7 @@ namespace Shooter.Core
             hitPeakIntensity: 0.8f,
             fullHitDamage: 50f,
             hitFadeSeconds: 0.8f,
-            lowHealthThreshold: HudFormat.LowHealthRatio,
+            lowHealthThreshold: HudFormat.DefaultLowHealthRatio,
             lowHealthMinIntensity: 0.35f,
             lowHealthMaxIntensity: 0.7f);
 

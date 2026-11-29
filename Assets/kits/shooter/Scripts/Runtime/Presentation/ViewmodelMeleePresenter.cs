@@ -91,8 +91,12 @@ namespace Shooter.Runtime
                 _source = gameObject.AddComponent<AudioSource>();
                 _source.playOnAwake = false;
                 _source.rolloffMode = AudioRolloffMode.Logarithmic;
-                _source.minDistance = CharacterAudio.DefaultMinDistance;
-                _source.maxDistance = CharacterAudio.DefaultMaxDistance;
+                // 足音・声と同じ距離で聞こえ方が変わるよう、自前の欄を持たず同じ体の CharacterAudio の設定を読む。
+                var audio = GetComponent<CharacterAudio>();
+                var minDistance = audio != null ? audio.MinDistance : CharacterAudio.DefaultMinDistance;
+                var maxDistance = audio != null ? audio.MaxDistance : CharacterAudio.DefaultMaxDistance;
+                _source.minDistance = minDistance;
+                _source.maxDistance = Mathf.Max(maxDistance, minDistance + 0.01f);
                 _source.dopplerLevel = 0f;
             }
 

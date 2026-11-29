@@ -49,6 +49,7 @@ namespace Shooter.Core
         public const string SpotRadiusItem = "spotRadius";
         public const string SpotIntervalSecondsItem = "spotIntervalSeconds";
         public const string RevealSecondsItem = "revealSeconds";
+        public const string MaxPitchDegreesItem = "maxPitchDegrees";
 
         public const string ArmSecondsItem = "armSeconds";
         public const string TriggerRadiusItem = "triggerRadius";
@@ -109,6 +110,7 @@ namespace Shooter.Core
             SpotRadiusItem,
             SpotIntervalSecondsItem,
             RevealSecondsItem,
+            MaxPitchDegreesItem,
         };
 
         public static IReadOnlyList<string> MineItemNames { get; } = new[]
@@ -344,9 +346,10 @@ namespace Shooter.Core
             var spotRadius = fields.ReadFloat(SpotRadiusItem, DroneSpec.DefaultSpotRadius);
             var spotIntervalSeconds = fields.ReadFloat(SpotIntervalSecondsItem, DroneSpec.DefaultSpotIntervalSeconds);
             var revealSeconds = fields.ReadFloat(RevealSecondsItem, DroneSpec.DefaultRevealSeconds);
+            var maxPitchDegrees = fields.ReadFloat(MaxPitchDegreesItem, DroneSpec.DefaultMaxPitchDegrees);
             try
             {
-                return new DroneSpec(speed, controlRange, batterySeconds, spotRadius, spotIntervalSeconds, revealSeconds);
+                return new DroneSpec(speed, controlRange, batterySeconds, spotRadius, spotIntervalSeconds, revealSeconds, maxPitchDegrees);
             }
             catch (ArgumentException e)
             {

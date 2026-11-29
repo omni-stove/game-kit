@@ -163,6 +163,7 @@ namespace Shooter.NetV2
             // 出撃の長さ・脱出に待つ秒・持ち物庫の広さはサーバーが送らないので、オフラインと同じ入口の調整値を読む
             netHud._extraction = new ClientExtractionStatus(localPlayerId, ExtractionRunner.Tuning);
             netHud._stash = new ClientStash(ExtractionRunner.StashTuning.Capacity);
+            DamageFeedbackCatalog.ApplyLowHealthRatio(netHud._model.MatchHud, DamageFeedbackCatalog.Load());
             GameSignals.HudModel.Publish(netHud._model);
             GameSignals.Participants.Publish(netHud._roster);
             GameSignals.PauseTimeMode.Publish(PauseTimeMode.KeepRunning);

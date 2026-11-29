@@ -180,7 +180,20 @@ namespace Shooter.Tests.EditMode
             Assert.That(Vector3.Angle(control.ViewCamera.transform.forward, Quaternion.Euler(-30f, 0f, 0f) * Vector3.forward), Is.LessThan(0.01f));
 
             control.Step(new DroneInput(Vector2.zero, new Vector2(0f, 500f), 0f, false), 0.1f);
-            Assert.That(control.Pitch, Is.EqualTo(-DroneControl.MaxPitchDegrees).Within(1e-3f));
+            Assert.That(control.Pitch, Is.EqualTo(-DroneSpec.DefaultMaxPitchDegrees).Within(1e-3f));
+        }
+
+        [Test]
+        public void TheDefinitionsPitchLimitStopsTheView()
+        {
+            _definition.MaxPitchDegrees = 45f;
+            var drone = Place();
+            var control = Pilot(drone);
+
+            control.Step(new DroneInput(Vector2.zero, new Vector2(0f, 500f), 0f, false), 0.1f);
+
+            Assert.That(control.MaxPitchDegrees, Is.EqualTo(45f));
+            Assert.That(control.Pitch, Is.EqualTo(-45f).Within(1e-3f));
         }
 
         [Test]

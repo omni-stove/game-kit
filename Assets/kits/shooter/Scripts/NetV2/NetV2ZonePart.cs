@@ -10,13 +10,13 @@ namespace Shooter.NetV2
 {
     // オフラインの ShrinkingZone と同じ筒で、今の円と次の円をスナップショットの値で出す。縮めるのもダメージもサーバーがするので、ここは見せるだけ。
     // 見た目 (プレハブ・材質・色・筒の高さ・地面の高さ) はシーンの ShrinkingZone から取り、無ければ ShrinkingZone の既定で作る。
-    // 次の円は ShrinkingZone のギズモと同じく白で描き、閉じた後 (Closed) と今の円に重なったときは隠す
+    // 次の円は ShrinkingZone の次の円の材質で描き、空なら境界の材質、それも空なら ShrinkingZone のギズモと同じく白で描く。閉じた後 (Closed) と今の円に重なったときは隠す
     public sealed class NetV2ZonePart : INetV2ClientPart
     {
         public const string RootName = "NetV2Zone";
         public const string NextBoundaryName = "NextZoneBoundary";
 
-        public static readonly Color NextBoundaryColor = Color.white;
+        public static readonly Color DefaultNextBoundaryColor = Color.white;
 
         private readonly ClientZone _zone = new ClientZone();
         private readonly Func<ShrinkingZone> _findLook;
@@ -92,7 +92,7 @@ namespace Shooter.NetV2
             ? _look.BoundaryColorFor(TeamColors.Current)
             : DangerColor(ShrinkingZone.DefaultBoundaryColor.a);
 
-        private Color NextColor => new Color(NextBoundaryColor.r, NextBoundaryColor.g, NextBoundaryColor.b, CurrentColor.a);
+        private Color NextColor => new Color(DefaultNextBoundaryColor.r, DefaultNextBoundaryColor.g, DefaultNextBoundaryColor.b, CurrentColor.a);
 
         private static Color DangerColor(float alpha)
         {
@@ -109,8 +109,9 @@ namespace Shooter.NetV2
             var groundY = _look != null ? _look.transform.position.y : 0f;
             var prefab = _look != null ? _look.BoundaryPrefab : null;
             var material = _look != null ? _look.BoundaryMaterial : null;
+            var nextMaterial = _look != null && _look.NextBoundaryMaterial != null ? _look.NextBoundaryMaterial : material;
             _current = new Ring(_root.transform, ShrinkingZone.BoundaryName, prefab, material, height, groundY);
-            _next = new Ring(_root.transform, NextBoundaryName, prefab, material, height, groundY);
+            _next = new Ring(_root.transform, NextBoundaryName, prefab, nextMaterial, height, groundY);
         }
 
         private void Release()

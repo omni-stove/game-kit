@@ -30,7 +30,7 @@ namespace Shooter.Runtime
         private float _hitFadeSeconds = 0.8f;
 
         [SerializeField, Range(0.01f, 0.99f), Tooltip("低体力と見なす、最大体力に対する割合 (この割合以下)")]
-        private float _lowHealthThreshold = HudFormat.LowHealthRatio;
+        private float _lowHealthThreshold = HudFormat.DefaultLowHealthRatio;
 
         [SerializeField, Range(0f, 1f), Tooltip("しきい値ちょうどのときの低体力の赤の強さ")]
         private float _lowHealthMinIntensity = 0.35f;
@@ -89,6 +89,35 @@ namespace Shooter.Runtime
         public static DamageFeedbackCatalog Load()
         {
             return CatalogLoader.Load(() => GameContent.Pick(c => c.DamageFeedback), ResourcePath);
+        }
+
+        public static DamageFeedbackSettings SettingsOf(DamageFeedbackCatalog catalog)
+        {
+            if (catalog == null)
+            {
+                return DamageFeedbackSettings.Default;
+            }
+
+            // 壊れた値は画面の演出 (DamageVignetteView) が知らせるので、ここでは既定に戻すだけにして同じエラーを二度出さない。
+            try
+            {
+                return catalog.ToSettings();
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                return DamageFeedbackSettings.Default;
+            }
+        }
+
+        // 画面の赤い演出と HUD の体力の警告が同じ体力で出るよう、演出の低体力のしきい値を HUD に渡す。
+        public static void ApplyLowHealthRatio(MatchHud hud, DamageFeedbackCatalog catalog)
+        {
+            if (hud == null)
+            {
+                throw new ArgumentNullException(nameof(hud));
+            }
+
+            hud.LowHealthRatio = SettingsOf(catalog).LowHealthThreshold;
         }
 
         public void SetSettings(DamageFeedbackSettings settings)

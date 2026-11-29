@@ -89,7 +89,7 @@ namespace Shooter.Tests.EditMode
 
             var crushers = _pool.GetComponentsInChildren<DebrisCrusher>();
             Assert.That(crushers, Has.Length.EqualTo(_pool.Count), "every piece of debris crushes");
-            Assert.That(crushers.Length, Is.EqualTo(DestructibleStructure.FragmentsPerDestroyedPiece + 2), "fragments of the base and the two collapsed pieces");
+            Assert.That(crushers.Length, Is.EqualTo(DestructibleStructure.DefaultFragmentsPerDestroyedPiece + 2), "fragments of the base and the two collapsed pieces");
             foreach (var crusher in crushers)
             {
                 Assert.That(crusher.Attribution.HasValue, Is.True);

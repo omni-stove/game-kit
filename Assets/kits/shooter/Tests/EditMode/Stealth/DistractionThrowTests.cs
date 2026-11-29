@@ -115,6 +115,19 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheBodyTakesItsRadiusAndMassFromTheDefinition()
+        {
+            _definition.BodyRadius = 0.1f;
+            _definition.Mass = 0.5f;
+
+            var thrown = Spawn();
+
+            var sphere = thrown.GetComponent<SphereCollider>();
+            Assert.That(sphere.radius * thrown.transform.lossyScale.x, Is.EqualTo(0.1f).Within(1e-5f));
+            Assert.That(thrown.GetComponent<Rigidbody>().mass, Is.EqualTo(0.5f));
+        }
+
+        [Test]
         public void InvalidValuesNameTheAbility()
         {
             _definition.NoiseRadius = 0f;

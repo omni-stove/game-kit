@@ -74,6 +74,9 @@ namespace Shooter.Runtime
 
         public bool IsEngaged => _engaged;
 
+        // 伏せの狭め (FirstPersonLook.PitchLimit) は生きている間の姿勢の制限なので、伏せたまま倒れても狭めず欄の限界を使う。
+        public float PitchLimit => _look != null ? _look.MaxPitch : LookAngles.DefaultMaxPitch;
+
         public Camera Camera => _camera;
 
         public Vector3 DeathEye => _deathEye;
@@ -293,7 +296,7 @@ namespace Shooter.Runtime
                 _deathEye.ToNumerics(), look.ToNumerics(), _fallbackYaw, height, backDistance).ToUnity();
             var position = _rig != null ? _rig.ResolveBoomPosition(_deathEye, offset) : _deathEye + offset;
             DeathCamFraming.LookAt(
-                position.ToNumerics(), look.ToNumerics(), _fallbackYaw, LookAngles.DefaultMaxPitch, out var yaw, out var pitch);
+                position.ToNumerics(), look.ToNumerics(), _fallbackYaw, PitchLimit, out var yaw, out var pitch);
             _camera.transform.SetPositionAndRotation(position, Quaternion.Euler(pitch, yaw, 0f));
         }
 
