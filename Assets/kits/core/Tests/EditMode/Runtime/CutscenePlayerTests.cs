@@ -1,0 +1,455 @@
+using System;
+using System.Collections.Generic;
+using GameKit.Core;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
+
+namespace GameKit.Runtime.Tests
+{
+    // Edit Mode では Update が走らないので、CutscenePlayer.Tick を直接呼ぶ。
+    public sealed class CutscenePlayerTests
+    {
+        private const float _tolerance = 1e-4f;
+
+        private static readonly Vector3 _cameraPosition = new Vector3(1f, 2f, 3f);
+        private static readonly Quaternion _cameraRotation = Quaternion.Euler(10f, 20f, 0f);
+        private const float _cameraFov = 50f;
+
+        private static readonly Vector3 _anchorAPosition = new Vector3(5f, 0f, 0f);
+        private static readonly Vector3 _anchorBPosition = new Vector3(0f, 3f, 10f);
+        private static readonly Quaternion _anchorBRotation = Quaternion.Euler(0f, 90f, 0f);
+
+        private readonly List<Object> _created = new List<Object>();
+        private readonly List<CutsceneEndReason> _finished = new List<CutsceneEndReason>();
+        private readonly List<string> _started = new List<string>();
+
+        private float _timeScaleBefore;
+        private float _fixedDeltaTimeBefore;
+        private Func<bool> _networkSessionBefore;
+        private IPauseState _pauseBefore;
+        private bool _dedicatedServerBefore;
+        private GameObject _ruleOwner;
+        private Camera _camera;
+        private CutsceneAnchor _anchorA;
+        private CutsceneAnchor _anchorB;
+        private CutscenePlayer _player;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _timeScaleBefore = Time.timeScale;
+            _fixedDeltaTimeBefore = Time.fixedDeltaTime;
+            _networkSessionBefore = TimeScaleArbiter.NetworkSessionSource;
+            _pauseBefore = TimeScaleArbiter.Pause;
+            _dedicatedServerBefore = TimeScaleArbiter.IsDedicatedServer;
+            TimeScaleArbiter.ResetState();
+            TimeScaleArbiter.NetworkSessionSource = null;
+            TimeScaleArbiter.Pause = null;
+            TimeScaleArbiter.IsDedicatedServer = false;
+
+            _ruleOwner = Create("CutsceneRuleOwner");
+            TimeScaleArbiter.ApplyRules(SlowMotion.On, _ruleOwner);
+
+            var cameraObject = Create("CutsceneCamera");
+            cameraObject.transform.SetPositionAndRotation(_cameraPosition, _cameraRotation);
+            _camera = cameraObject.AddComponent<Camera>();
+            _camera.fieldOfView = _cameraFov;
+
+            // 名前と Id を入れ違えておき、名前で引いていたら別の目印を撮ってしまうようにする。
+            var anchorAObject = Create("b");
+            anchorAObject.transform.position = _anchorAPosition;
+            _anchorA = CutsceneAnchor.Mark(anchorAObject, "a");
+
+            var anchorBObject = Create("a");
+            anchorBObject.transform.SetPositionAndRotation(_anchorBPosition, _anchorBRotation);
+            _anchorB = CutsceneAnchor.Mark(anchorBObject, "b");
+
+            _player = Create("CutscenePlayer").AddComponent<CutscenePlayer>();
+            _player.TargetCamera = _camera;
+            _player.Started += spec => _started.Add(spec.Id);
+            _player.Finished += (spec, reason) => _finished.Add(reason);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var created in _created)
+            {
+                if (created != null)
+                {
+                    Object.DestroyImmediate(created);
+                }
+            }
+
+            _created.Clear();
+            _finished.Clear();
+            _started.Clear();
+            TimeScaleArbiter.ResetState();
+            TimeScaleArbiter.NetworkSessionSource = _networkSessionBefore;
+            TimeScaleArbiter.Pause = _pauseBefore;
+            TimeScaleArbiter.IsDedicatedServer = _dedicatedServerBefore;
+            Time.timeScale = _timeScaleBefore;
+            Time.fixedDeltaTime = _fixedDeltaTimeBefore;
+        }
+
+        [Test]
+        public void AnchorsAreLookedUpByIdNotByName()
+        {
+            Assert.That(CutsceneAnchor.Find("a"), Is.SameAs(_anchorA));
+            Assert.That(CutsceneAnchor.Find("b"), Is.SameAs(_anchorB));
+            Assert.That(CutsceneAnchor.Find("missing"), Is.Null);
+            Assert.That(CutsceneAnchor.Find(""), Is.Null);
+            Assert.That(_player.TryGetAnchorPose("a", out var poseA), Is.True);
+            Assert.That(poseA.Position.X, Is.EqualTo(_anchorAPosition.x).Within(_tolerance));
+
+            Assert.That(_player.Play(TwoShots()), Is.True);
+            AssertCamera(_anchorAPosition, Quaternion.identity, 40f);
+
+            _player.Tick(1f);
+            Assert.That(_player.Playback.CurrentShotId, Is.EqualTo("second"));
+            AssertCamera(_anchorBPosition, _anchorBRotation, 70f);
+        }
+
+        [Test]
+        public void AnAnchorMovedDuringTheShotIsFollowed()
+        {
+            _player.Play(TwoShots());
+            _anchorA.transform.position = new Vector3(7f, 0f, 0f);
+
+            _player.Tick(0.5f);
+
+            AssertCamera(new Vector3(7f, 0f, 0f), Quaternion.identity, 40f);
+        }
+
+        [Test]
+        public void AMissingAnchorIsReportedAndTheCameraHoldsItsPose()
+        {
+            LogAssert.Expect(LogType.Warning, "[Cutscene] no CutsceneAnchor with id 'gone' for id=intro; the camera holds its last pose");
+            var spec = new CutsceneSpec("intro", new[]
+            {
+                new CameraShot("first", "a", 1f, fov: 40f),
+                new CameraShot("second", "gone", 1f),
+            });
+
+            _player.Play(spec);
+            _player.Tick(1f);
+
+            Assert.That(_player.Playback.MissingAnchorIds, Is.EquivalentTo(new[] { "gone" }));
+            AssertCamera(_anchorAPosition, Quaternion.identity, 40f);
+        }
+
+        [Test]
+        public void TheCameraGoesBackToItsPoseWhenTheCutsceneEnds()
+        {
+            _player.Play(TwoShots());
+            _player.Tick(1f);
+            Assert.That(_player.IsPlaying, Is.True);
+
+            _player.Tick(2f);
+
+            Assert.That(_player.IsPlaying, Is.False);
+            Assert.That(_started, Is.EqualTo(new[] { "intro" }));
+            Assert.That(_finished, Is.EqualTo(new[] { CutsceneEndReason.Completed }));
+            AssertCamera(_cameraPosition, _cameraRotation, _cameraFov);
+        }
+
+        [Test]
+        public void TheCameraGoesBackToItsLocalPoseUnderAParent()
+        {
+            var parent = Create("CameraRig");
+            parent.transform.position = new Vector3(0f, 0f, -4f);
+            _camera.transform.SetParent(parent.transform, false);
+            _camera.transform.localPosition = new Vector3(0f, 1f, 0f);
+            _camera.transform.localRotation = Quaternion.identity;
+
+            _player.Play(TwoShots());
+            parent.transform.position = new Vector3(0f, 0f, 20f);
+            _player.Tick(3f);
+
+            Assert.That(Vector3.Distance(_camera.transform.localPosition, new Vector3(0f, 1f, 0f)), Is.LessThan(_tolerance));
+            Assert.That(Vector3.Distance(_camera.transform.position, new Vector3(0f, 1f, 20f)), Is.LessThan(_tolerance));
+        }
+
+        [Test]
+        public void SkipIsRefusedDuringTheUnskippableSeconds()
+        {
+            _player.Play(TwoShots());
+
+            Assert.That(_player.CanSkip, Is.False);
+            Assert.That(_player.Skip(), Is.False);
+            _player.Tick(0.5f);
+            Assert.That(_player.Skip(), Is.False);
+            Assert.That(_player.IsPlaying, Is.True);
+            Assert.That(_finished, Is.Empty);
+
+            _player.Tick(0.5f);
+            Assert.That(_player.CanSkip, Is.True);
+            Assert.That(_player.Skip(), Is.True);
+
+            Assert.That(_player.IsPlaying, Is.False);
+            Assert.That(_finished, Is.EqualTo(new[] { CutsceneEndReason.Skipped }));
+            AssertCamera(_cameraPosition, _cameraRotation, _cameraFov);
+            Assert.That(_player.Skip(), Is.False);
+        }
+
+        [Test]
+        public void AnUnskippableCutsceneRefusesSkipToTheEnd()
+        {
+            _player.Play(TwoShots(skippable: false));
+            _player.Tick(2.5f);
+
+            Assert.That(_player.Skip(), Is.False);
+            Assert.That(_player.IsPlaying, Is.True);
+        }
+
+        [Test]
+        public void TheTimeScaleRequestIsWithdrawnWhenTheCutsceneEnds()
+        {
+            _player.Play(TwoShots());
+
+            Assert.That(TimeScaleArbiter.Requests, Has.Count.EqualTo(1));
+            Assert.That(TimeScaleArbiter.Requests[0].Reason, Is.EqualTo("cutscene"));
+            Assert.That(TimeScaleArbiter.Requests[0].Scale, Is.EqualTo(CutscenePlayer.DefaultTimeScale));
+
+            _player.Tick(3f);
+
+            Assert.That(TimeScaleArbiter.Requests, Is.Empty);
+        }
+
+        [Test]
+        public void TheTimeScaleRequestIsWithdrawnWhenTheCutsceneIsSkipped()
+        {
+            _player.TimeScale = 0.25f;
+            _player.Play(TwoShots());
+            Assert.That(TimeScaleArbiter.Requests[0].Scale, Is.EqualTo(0.25f));
+
+            _player.Tick(1f);
+            _player.Skip();
+
+            Assert.That(TimeScaleArbiter.Requests, Is.Empty);
+        }
+
+        [Test]
+        public void ACutsceneWithoutATimeScaleReasonLeavesTimeAlone()
+        {
+            _player.Play(TwoShots(timeScaleReason: ""));
+
+            Assert.That(TimeScaleArbiter.Requests, Is.Empty);
+        }
+
+        [Test]
+        public void ARefusedTimeScaleRequestStillPlaysTheCutscene()
+        {
+            TimeScaleArbiter.ApplyRules(SlowMotion.Off, _ruleOwner);
+            LogAssert.Expect(LogType.Warning, "[TimeScale] refused reason=cutscene scale=0.001 seconds=3.5 because=slowMotionOff");
+
+            Assert.That(_player.Play(TwoShots()), Is.True);
+            _player.Tick(3f);
+
+            Assert.That(TimeScaleArbiter.Requests, Is.Empty);
+            Assert.That(_finished, Is.EqualTo(new[] { CutsceneEndReason.Completed }));
+        }
+
+        [Test]
+        public void ThePlayerDoesNotAdvanceWhilePaused()
+        {
+            var pause = new StubPause { IsOpen = true };
+            TimeScaleArbiter.Pause = pause;
+            _player.Play(TwoShots());
+
+            _player.Tick(5f);
+            Assert.That(_player.IsPlaying, Is.True);
+            Assert.That(_player.Playback.ElapsedSeconds, Is.EqualTo(0f));
+
+            pause.IsOpen = false;
+            _player.Tick(3f);
+            Assert.That(_player.IsPlaying, Is.False);
+        }
+
+        [Test]
+        public void SubtitleKeysAreSentOnTime()
+        {
+            var keys = new List<string>();
+            Action<SoundCueSource> onCue = cue => keys.Add(cue.KindId);
+            SubtitleFeed.CuePlayed += onCue;
+            try
+            {
+                _player.Play(TwoShots(subtitles: new[]
+                {
+                    new CutsceneSubtitle("line.b", 1.5f),
+                    new CutsceneSubtitle("line.a", 0f),
+                }));
+                Assert.That(keys, Is.EqualTo(new[] { "line.a" }));
+
+                _player.Tick(1f);
+                Assert.That(keys, Is.EqualTo(new[] { "line.a" }));
+
+                _player.Tick(1f);
+                Assert.That(keys, Is.EqualTo(new[] { "line.a", "line.b" }));
+            }
+            finally
+            {
+                SubtitleFeed.CuePlayed -= onCue;
+            }
+        }
+
+        [Test]
+        public void SkippedSubtitlesAreNotSent()
+        {
+            var keys = new List<string>();
+            Action<SoundCueSource> onCue = cue => keys.Add(cue.KindId);
+            SubtitleFeed.CuePlayed += onCue;
+            try
+            {
+                _player.Play(TwoShots(subtitles: new[] { new CutsceneSubtitle("line.late", 2.5f) }));
+                _player.Tick(1f);
+                _player.Skip();
+
+                Assert.That(keys, Is.Empty);
+            }
+            finally
+            {
+                SubtitleFeed.CuePlayed -= onCue;
+            }
+        }
+
+        [Test]
+        public void ReducedMotionReadsTheScaleFromTheAccessibilitySettings()
+        {
+            _player.Accessibility = AccessibilitySettings.Default
+                .WithReduceMotion(true)
+                .With(AccessibilityValue.ReducedMotionScale, 40);
+            _player.Play(TwoShots());
+
+            Assert.That(_player.Playback.MotionScale, Is.EqualTo(0.4f).Within(_tolerance));
+        }
+
+        [Test]
+        public void MotionIsNotReducedWhenTheSettingIsOff()
+        {
+            _player.Accessibility = AccessibilitySettings.Default.With(AccessibilityValue.ReducedMotionScale, 40);
+            _player.Play(TwoShots());
+
+            Assert.That(_player.Playback.MotionScale, Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void PlayIsRefusedWhileAnotherCutsceneIsPlaying()
+        {
+            LogAssert.Expect(LogType.Warning, "[Cutscene] refused id=intro because id=intro is still playing");
+            _player.Play(TwoShots());
+
+            Assert.That(_player.Play(TwoShots()), Is.False);
+            Assert.That(_started, Is.EqualTo(new[] { "intro" }));
+        }
+
+        [Test]
+        public void ANewCutsceneCanStartFromTheFinishedEvent()
+        {
+            var replays = 0;
+            _player.Finished += (spec, reason) =>
+            {
+                if (replays++ == 0)
+                {
+                    _player.Play(TwoShots());
+                }
+            };
+
+            _player.Play(TwoShots());
+            _player.Tick(3f);
+
+            Assert.That(_player.IsPlaying, Is.True);
+            Assert.That(_started, Is.EqualTo(new[] { "intro", "intro" }));
+            Assert.That(TimeScaleArbiter.Requests, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void PlayWithoutACameraIsRefused()
+        {
+            _player.TargetCamera = null;
+            if (Camera.main != null)
+            {
+                Assert.Ignore("a MainCamera is open in the scene");
+            }
+
+            LogAssert.Expect(LogType.Error, "[Cutscene] no camera to play id=intro; set the camera reference or tag a camera MainCamera");
+
+            Assert.That(_player.Play(TwoShots()), Is.False);
+            Assert.That(_player.IsPlaying, Is.False);
+            Assert.That(TimeScaleArbiter.Requests, Is.Empty);
+        }
+
+        [Test]
+        public void PlayRejectsANullSpec()
+        {
+            Assert.Throws<ArgumentNullException>(() => _player.Play(null));
+        }
+
+        [Test]
+        public void TheTimeScaleMustBeOneTheArbiterAccepts()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => _player.TimeScale = 0f);
+            Assert.Throws<ArgumentOutOfRangeException>(() => _player.TimeScale = 1.5f);
+            Assert.Throws<ArgumentNullException>(() => _player.Accessibility = null);
+        }
+
+        [Test]
+        public void TheLogTellsTheShotChangesAndTheEnd()
+        {
+            var spec = TwoShots();
+
+            Assert.That(
+                CutsceneLog.ShotChanged(spec, "first", "second", 1f),
+                Is.EqualTo("[Cutscene] shot id=intro first -> second at=1"));
+            Assert.That(
+                CutsceneLog.Finished(spec, CutsceneEndReason.Skipped, 1.25f),
+                Is.EqualTo("[Cutscene] finished id=intro reason=Skipped at=1.25"));
+            Assert.That(
+                CutsceneLog.Started(spec, "Main", 1f, true),
+                Is.EqualTo("[Cutscene] started id=intro shots=2 seconds=3 shot=first camera='Main' motionScale=1 stopsTime=true"));
+            Assert.That(
+                CutsceneLog.SkipRefused(spec, 0.5f),
+                Is.EqualTo("[Cutscene] skip refused id=intro at=0.5 because=unskippableSeconds=1"));
+        }
+
+        private static CutsceneSpec TwoShots(
+            bool skippable = CutsceneSpec.DefaultSkippable,
+            string timeScaleReason = CutsceneSpec.DefaultTimeScaleReason,
+            IReadOnlyList<CutsceneSubtitle> subtitles = null)
+        {
+            return new CutsceneSpec(
+                "intro",
+                new[]
+                {
+                    new CameraShot("first", "a", 1f, fov: 40f),
+                    new CameraShot("second", "b", 2f, fov: 70f),
+                },
+                skippable: skippable,
+                unskippableSeconds: 1f,
+                timeScaleReason: timeScaleReason,
+                subtitles: subtitles);
+        }
+
+        private GameObject Create(string name)
+        {
+            var created = new GameObject(name);
+            _created.Add(created);
+            return created;
+        }
+
+        private void AssertCamera(Vector3 position, Quaternion rotation, float fov)
+        {
+            var t = _camera.transform;
+            Assert.That(Vector3.Distance(t.position, position), Is.LessThan(_tolerance), "position " + t.position);
+            Assert.That(Quaternion.Angle(t.rotation, rotation), Is.LessThan(0.01f), "rotation " + t.rotation.eulerAngles);
+            Assert.That(_camera.fieldOfView, Is.EqualTo(fov).Within(_tolerance));
+        }
+
+        private sealed class StubPause : IPauseState
+        {
+            public bool IsOpen { get; set; }
+        }
+    }
+}
