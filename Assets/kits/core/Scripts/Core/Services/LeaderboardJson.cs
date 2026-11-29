@@ -37,7 +37,7 @@ namespace GameKit.Core
         {
             var id = SpecJsonReader.RequireText(entry, IdItem);
             var nameKey = entry.ReadString(NameKeyItem, null);
-            var stat = entry.ToEnum<PlayerStat>(entry.ItemPath(StatItem), entry.Require(StatItem));
+            var stat = SpecJsonReader.RequireText(entry, StatItem);
             var aggregation = entry.ReadEnum(AggregationItem, LeaderboardDefinition.DefaultAggregation);
             var statName = entry.ReadString(StatNameItem, null);
             return new LeaderboardDefinition(id, nameKey, stat, aggregation, statName);

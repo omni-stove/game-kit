@@ -26,6 +26,8 @@ resources-only cosmetics.json
 resources-only gamepad-layouts.json
 resources-only graphics.json
 resources-only key-sharing.json
+# kill-stats.json: サーバーの ServerStatsModule は KillStatSpec.Default を使い、このファイルは読まない。
+resources-only kill-stats.json
 resources-only loadout-presets.json
 resources-only minimap.json
 resources-only nameplates.json

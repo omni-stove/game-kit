@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text;
 
@@ -7,7 +8,7 @@ namespace GameKit.Core
 {
     public sealed class PlayerProfile : IEquatable<PlayerProfile>
     {
-        public const int CurrentVersion = 6;
+        public const int CurrentVersion = 7;
 
         public const int OldestReadableVersion = 1;
 
@@ -19,11 +20,17 @@ namespace GameKit.Core
         private const string _matchesKey = "matches";
         private const string _winsKey = "wins";
         private const string _ratingKey = "rating";
-        private const string _headshotsKey = "headshots";
-        private const string _meleeKillsKey = "meleeKills";
+        private const string _statsKey = "stats";
         private const string _playSecondsKey = "playSeconds";
         private const string _achievementsKey = "achievements";
         private const string _cosmeticsKey = "cosmetics";
+
+        // 版 4 から 6 は頭と近接のキルを項目として持っていた。Core がジャンルの Id を知るのはこの読み替えのためだけで、
+        // 読み替え先の Id を shooter の統計のキー (Shooter.Core.ShooterStats) と同じにして、古い保存の数をそのまま引き継ぐ。
+        private const string _oldHeadshotsKey = "headshots";
+        private const string _oldMeleeKillsKey = "meleeKills";
+        private const string _oldHeadshotsStat = "headshots";
+        private const string _oldMeleeKillsStat = "melee-kills";
 
         private static readonly string[] _version1Keys = { _versionKey, _xpKey, _killsKey, _deathsKey, _matchesKey, _winsKey };
 
@@ -34,24 +41,32 @@ namespace GameKit.Core
         private static readonly string[] _version4Keys =
         {
             _versionKey, _xpKey, _killsKey, _assistsKey, _deathsKey, _matchesKey, _winsKey, _ratingKey,
-            _headshotsKey, _meleeKillsKey, _playSecondsKey, _achievementsKey,
+            _oldHeadshotsKey, _oldMeleeKillsKey, _playSecondsKey, _achievementsKey,
         };
 
         private static readonly string[] _version5Keys =
         {
             _versionKey, _xpKey, _killsKey, _assistsKey, _deathsKey, _matchesKey, _winsKey, _ratingKey,
-            _headshotsKey, _meleeKillsKey, _playSecondsKey, _achievementsKey, _cosmeticsKey,
+            _oldHeadshotsKey, _oldMeleeKillsKey, _playSecondsKey, _achievementsKey, _cosmeticsKey,
+        };
+
+        private static readonly string[] _version6Keys =
+        {
+            _versionKey, _xpKey, _killsKey, _assistsKey, _deathsKey, _matchesKey, _winsKey,
+            _oldHeadshotsKey, _oldMeleeKillsKey, _playSecondsKey, _achievementsKey, _cosmeticsKey,
         };
 
         private static readonly string[] _keys =
         {
             _versionKey, _xpKey, _killsKey, _assistsKey, _deathsKey, _matchesKey, _winsKey,
-            _headshotsKey, _meleeKillsKey, _playSecondsKey, _achievementsKey, _cosmeticsKey,
+            _statsKey, _playSecondsKey, _achievementsKey, _cosmeticsKey,
         };
 
         private static readonly string[] _noAchievements = Array.Empty<string>();
 
         private static readonly CosmeticKind[] _cosmeticKinds = (CosmeticKind[])Enum.GetValues(typeof(CosmeticKind));
+
+        private static readonly IReadOnlyDictionary<string, int> _noStats = new ReadOnlyDictionary<string, int>(new Dictionary<string, int>());
 
         public static readonly PlayerProfile Empty = new PlayerProfile(0, 0, 0, 0, 0, 0);
 
@@ -60,31 +75,21 @@ namespace GameKit.Core
         // 種類ごとに 1 つだけ着けるので、CosmeticKind の並びの順に Id (着けていなければ null) を持つ。
         private readonly string[] _cosmetics;
 
+        // Id の順 (Ordinal) に並べて持つのは、保存の文字列と比べ方を、数えた順に依らず 1 つに決めるため。0 の数は持たない。
+        private readonly string[] _statIds;
+        private readonly int[] _statCounts;
+
         public PlayerProfile(int xp, int kills, int deaths, int matches, int wins)
             : this(xp, kills, deaths, matches, wins, 0)
         {
         }
 
         public PlayerProfile(int xp, int kills, int deaths, int matches, int wins, int assists)
-            : this(xp, kills, deaths, matches, wins, assists, 0, 0, 0, null)
+            : this(xp, kills, deaths, matches, wins, assists, null, 0, null)
         {
         }
 
-        public PlayerProfile(
-            int xp,
-            int kills,
-            int deaths,
-            int matches,
-            int wins,
-            int assists,
-            int headshots,
-            int meleeKills,
-            int playSeconds,
-            IReadOnlyList<string> achievements)
-            : this(xp, kills, deaths, matches, wins, assists, headshots, meleeKills, playSeconds, achievements, null)
-        {
-        }
-
+        // stats はプロフィールが項目として持つ数 (PlayerStat.Names) の外の、Id ごとの数。
         // 着けている Id がカタログにあるか・解けているかは確かめない。カタログはゲームが差し替えるので、読めない Id も消さずに残し、使う側が既定の見た目にする。
         public PlayerProfile(
             int xp,
@@ -93,11 +98,10 @@ namespace GameKit.Core
             int matches,
             int wins,
             int assists,
-            int headshots,
-            int meleeKills,
+            IReadOnlyDictionary<string, int> stats,
             int playSeconds,
             IReadOnlyList<string> achievements,
-            IReadOnlyDictionary<CosmeticKind, string> cosmetics)
+            IReadOnlyDictionary<CosmeticKind, string> cosmetics = null)
         {
             RequireNonNegative(xp, nameof(xp));
             RequireNonNegative(kills, nameof(kills));
@@ -105,8 +109,6 @@ namespace GameKit.Core
             RequireNonNegative(matches, nameof(matches));
             RequireNonNegative(wins, nameof(wins));
             RequireNonNegative(assists, nameof(assists));
-            RequireNonNegative(headshots, nameof(headshots));
-            RequireNonNegative(meleeKills, nameof(meleeKills));
             RequireNonNegative(playSeconds, nameof(playSeconds));
             if (wins > matches)
             {
@@ -114,7 +116,7 @@ namespace GameKit.Core
                     nameof(wins), wins, $"wins must not be more than matches ({matches.ToString(CultureInfo.InvariantCulture)})");
             }
 
-            // 頭・近接の数をキル以下に縛らないのは、キルと内訳を別の記録係が同じ知らせから数え、どちらが先に数えるかが購読の順で決まるため。
+            // Id ごとの数をキル以下に縛らないのは、キルと内訳を別の記録係が同じ知らせから数え、どちらが先に数えるかが購読の順で決まるため。
             Version = CurrentVersion;
             Xp = xp;
             Kills = kills;
@@ -122,11 +124,26 @@ namespace GameKit.Core
             Matches = matches;
             Wins = wins;
             Assists = assists;
-            Headshots = headshots;
-            MeleeKills = meleeKills;
             PlaySeconds = playSeconds;
+            CopyStats(stats, out _statIds, out _statCounts);
             _achievements = CopyAchievements(achievements);
             _cosmetics = CopyCosmetics(cosmetics);
+        }
+
+        private PlayerProfile(PlayerProfile source, string[] statIds, int[] statCounts, int playSeconds, string[] achievements, string[] cosmetics)
+        {
+            Version = CurrentVersion;
+            Xp = source.Xp;
+            Kills = source.Kills;
+            Deaths = source.Deaths;
+            Matches = source.Matches;
+            Wins = source.Wins;
+            Assists = source.Assists;
+            PlaySeconds = playSeconds;
+            _statIds = statIds;
+            _statCounts = statCounts;
+            _achievements = achievements;
+            _cosmetics = cosmetics;
         }
 
         public int Version { get; }
@@ -143,14 +160,35 @@ namespace GameKit.Core
 
         public int Wins { get; }
 
-        public int Headshots { get; }
-
-        public int MeleeKills { get; }
-
         public int PlaySeconds { get; }
+
+        // プロフィールが項目として持つ数の外の、Id ごとの数。Id の順に並び、0 の数は入らない。
+        public IReadOnlyDictionary<string, int> Stats => StatMap(_statIds, _statCounts);
 
         // 解いた順に持つのは、統計の画面で新しく解いたものを後ろに並べるため。
         public IReadOnlyList<string> Achievements => _achievements;
+
+        // 数えたことの無い Id は 0。
+        public int CountOf(string stat)
+        {
+            var id = PlayerStat.Require(stat, nameof(stat));
+            switch (id)
+            {
+                case PlayerStat.Kills:
+                    return Kills;
+                case PlayerStat.Deaths:
+                    return Deaths;
+                case PlayerStat.Assists:
+                    return Assists;
+                case PlayerStat.MatchesPlayed:
+                    return Matches;
+                case PlayerStat.MatchesWon:
+                    return Wins;
+                default:
+                    var index = Array.BinarySearch(_statIds, id, StringComparer.Ordinal);
+                    return index >= 0 ? _statCounts[index] : 0;
+            }
+        }
 
         public bool HasAchievement(string id)
         {
@@ -168,12 +206,34 @@ namespace GameKit.Core
         // ProgressionLedger が数える項目だけを差し替え、実績の記録係が数える項目は持ち越す。
         public PlayerProfile WithRecord(int xp, int kills, int deaths, int matches, int wins, int assists)
         {
-            return new PlayerProfile(xp, kills, deaths, matches, wins, assists, Headshots, MeleeKills, PlaySeconds, _achievements, Cosmetics);
+            return new PlayerProfile(xp, kills, deaths, matches, wins, assists, Stats, PlaySeconds, _achievements, Cosmetics);
         }
 
-        public PlayerProfile WithStats(int headshots, int meleeKills, int playSeconds)
+        // プロフィールが項目として持つ数 (キルなど) は ProgressionLedger が経験値と一緒に数えるので、ここでは断る。
+        public PlayerProfile WithCount(string stat, int count)
         {
-            return new PlayerProfile(Xp, Kills, Deaths, Matches, Wins, Assists, headshots, meleeKills, playSeconds, _achievements, Cosmetics);
+            var id = RequireCountedStat(stat, nameof(stat));
+            RequireNonNegative(count, nameof(count));
+            if (CountOf(id) == count)
+            {
+                return this;
+            }
+
+            var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+            for (var i = 0; i < _statIds.Length; i++)
+            {
+                counts[_statIds[i]] = _statCounts[i];
+            }
+
+            counts[id] = count;
+            CopyStats(counts, out var ids, out var values);
+            return new PlayerProfile(this, ids, values, PlaySeconds, _achievements, _cosmetics);
+        }
+
+        public PlayerProfile WithPlaySeconds(int playSeconds)
+        {
+            RequireNonNegative(playSeconds, nameof(playSeconds));
+            return playSeconds == PlaySeconds ? this : new PlayerProfile(this, _statIds, _statCounts, playSeconds, _achievements, _cosmetics);
         }
 
         // null か空の Id で外す。外すのと着けるのを分けないのは、画面が選択肢の「無し」を null で渡すだけで済むため。
@@ -188,7 +248,7 @@ namespace GameKit.Core
 
             var cosmetics = (string[])_cosmetics.Clone();
             cosmetics[index] = id;
-            return new PlayerProfile(Xp, Kills, Deaths, Matches, Wins, Assists, Headshots, MeleeKills, PlaySeconds, _achievements, CosmeticMap(cosmetics));
+            return new PlayerProfile(this, _statIds, _statCounts, PlaySeconds, _achievements, cosmetics);
         }
 
         public PlayerProfile WithAchievement(string id)
@@ -202,7 +262,7 @@ namespace GameKit.Core
             var achievements = new string[_achievements.Length + 1];
             Array.Copy(_achievements, achievements, _achievements.Length);
             achievements[_achievements.Length] = trimmed;
-            return new PlayerProfile(Xp, Kills, Deaths, Matches, Wins, Assists, Headshots, MeleeKills, PlaySeconds, achievements, Cosmetics);
+            return new PlayerProfile(this, _statIds, _statCounts, PlaySeconds, achievements, _cosmetics);
         }
 
         public string ToJson()
@@ -216,8 +276,19 @@ namespace GameKit.Core
             AppendInt(builder, _deathsKey, Deaths).Append(',');
             AppendInt(builder, _matchesKey, Matches).Append(',');
             AppendInt(builder, _winsKey, Wins).Append(',');
-            AppendInt(builder, _headshotsKey, Headshots).Append(',');
-            AppendInt(builder, _meleeKillsKey, MeleeKills).Append(',');
+            SaveJson.AppendString(builder, _statsKey);
+            builder.Append(":{");
+            for (var i = 0; i < _statIds.Length; i++)
+            {
+                if (i > 0)
+                {
+                    builder.Append(',');
+                }
+
+                AppendInt(builder, _statIds[i], _statCounts[i]);
+            }
+
+            builder.Append("},");
             AppendInt(builder, _playSecondsKey, PlaySeconds).Append(',');
             SaveJson.AppendString(builder, _achievementsKey);
             builder.Append(":[");
@@ -300,8 +371,7 @@ namespace GameKit.Core
             }
 
             // 版 3 までは内訳と遊んだ時間を数えていないので 0 から始め、実績は次に条件を確かめたときに今の数から解き直す。
-            var headshots = version < 4 ? 0 : ReadInt(root, _headshotsKey);
-            var meleeKills = version < 4 ? 0 : ReadInt(root, _meleeKillsKey);
+            var stats = version < 4 ? null : version < 7 ? ReadOldStats(root) : ReadStats(root, _statsKey);
             var playSeconds = version < 4 ? 0 : ReadInt(root, _playSecondsKey);
             var achievements = version < 4 ? null : ReadIds(root, _achievementsKey);
 
@@ -309,7 +379,7 @@ namespace GameKit.Core
             var cosmetics = version < 5 ? null : ReadCosmetics(root, _cosmeticsKey);
             try
             {
-                return new PlayerProfile(xp, kills, deaths, matches, wins, assists, headshots, meleeKills, playSeconds, achievements, cosmetics);
+                return new PlayerProfile(xp, kills, deaths, matches, wins, assists, stats, playSeconds, achievements, cosmetics);
             }
             catch (ArgumentException e)
             {
@@ -327,11 +397,11 @@ namespace GameKit.Core
                 && Deaths == other.Deaths
                 && Matches == other.Matches
                 && Wins == other.Wins
-                && Headshots == other.Headshots
-                && MeleeKills == other.MeleeKills
                 && PlaySeconds == other.PlaySeconds
-                && SameAchievements(_achievements, other._achievements)
-                && SameAchievements(_cosmetics, other._cosmetics);
+                && SameIds(_statIds, other._statIds)
+                && SameCounts(_statCounts, other._statCounts)
+                && SameIds(_achievements, other._achievements)
+                && SameIds(_cosmetics, other._cosmetics);
         }
 
         public override bool Equals(object obj)
@@ -341,6 +411,13 @@ namespace GameKit.Core
 
         public override int GetHashCode()
         {
+            var stats = new HashCode();
+            for (var i = 0; i < _statIds.Length; i++)
+            {
+                stats.Add(_statIds[i], StringComparer.Ordinal);
+                stats.Add(_statCounts[i]);
+            }
+
             var achievements = new HashCode();
             foreach (var id in _achievements)
             {
@@ -355,15 +432,26 @@ namespace GameKit.Core
 
             return HashCode.Combine(
                 HashCode.Combine(Xp, Kills, Assists, Deaths, Matches, Wins),
-                HashCode.Combine(Headshots, MeleeKills, PlaySeconds, achievements.ToHashCode(), cosmetics.ToHashCode()));
+                HashCode.Combine(stats.ToHashCode(), PlaySeconds, achievements.ToHashCode(), cosmetics.ToHashCode()));
         }
 
         public override string ToString()
         {
+            var stats = new StringBuilder();
+            for (var i = 0; i < _statIds.Length; i++)
+            {
+                if (i > 0)
+                {
+                    stats.Append(',');
+                }
+
+                stats.Append(_statIds[i]).Append(':').Append(_statCounts[i].ToString(CultureInfo.InvariantCulture));
+            }
+
             return string.Format(
                 CultureInfo.InvariantCulture,
-                "xp={0} kills={1} assists={2} deaths={3} matches={4} wins={5} headshots={6} meleeKills={7} playSeconds={8} achievements={9}",
-                Xp, Kills, Assists, Deaths, Matches, Wins, Headshots, MeleeKills, PlaySeconds, string.Join(",", _achievements));
+                "xp={0} kills={1} assists={2} deaths={3} matches={4} wins={5} stats={6} playSeconds={7} achievements={8}",
+                Xp, Kills, Assists, Deaths, Matches, Wins, stats, PlaySeconds, string.Join(",", _achievements));
         }
 
         private static string[] KeysOf(int version)
@@ -380,9 +468,77 @@ namespace GameKit.Core
                     return _version4Keys;
                 case 5:
                     return _version5Keys;
+                case 6:
+                    return _version6Keys;
                 default:
                     return _keys;
             }
+        }
+
+        private static string RequireCountedStat(string stat, string name)
+        {
+            var id = PlayerStat.Require(stat, name);
+            if (PlayerStat.IsBuiltIn(id))
+            {
+                throw new ArgumentException(
+                    name + " '" + id + "' is kept as its own item of the profile; ProgressionLedger counts it", name);
+            }
+
+            return id;
+        }
+
+        private static void CopyStats(IReadOnlyDictionary<string, int> stats, out string[] ids, out int[] counts)
+        {
+            if (stats == null || stats.Count == 0)
+            {
+                ids = Array.Empty<string>();
+                counts = Array.Empty<int>();
+                return;
+            }
+
+            var trimmed = new Dictionary<string, int>(stats.Count, StringComparer.Ordinal);
+            foreach (var pair in stats)
+            {
+                var id = RequireCountedStat(pair.Key, nameof(stats));
+                RequireNonNegative(pair.Value, nameof(stats));
+                if (!trimmed.TryAdd(id, pair.Value))
+                {
+                    throw new ArgumentException("stats contains the id '" + id + "' twice", nameof(stats));
+                }
+            }
+
+            var kept = new List<string>(trimmed.Count);
+            foreach (var pair in trimmed)
+            {
+                if (pair.Value > 0)
+                {
+                    kept.Add(pair.Key);
+                }
+            }
+
+            ids = kept.ToArray();
+            Array.Sort(ids, StringComparer.Ordinal);
+            counts = new int[ids.Length];
+            for (var i = 0; i < ids.Length; i++)
+            {
+                counts[i] = trimmed[ids[i]];
+            }
+        }
+
+        private static IReadOnlyDictionary<string, int> StatMap(string[] ids, int[] counts)
+        {
+            if (ids.Length == 0)
+            {
+                return _noStats;
+            }
+
+            var map = new Dictionary<string, int>(ids.Length, StringComparer.Ordinal);
+            for (var i = 0; i < ids.Length; i++)
+            {
+                map.Add(ids[i], counts[i]);
+            }
+
+            return new ReadOnlyDictionary<string, int>(map);
         }
 
         private static string[] CopyAchievements(IReadOnlyList<string> achievements)
@@ -449,6 +605,42 @@ namespace GameKit.Core
             return index;
         }
 
+        private static Dictionary<string, int> ReadOldStats(Dictionary<string, object> fields)
+        {
+            return new Dictionary<string, int>(StringComparer.Ordinal)
+            {
+                { _oldHeadshotsStat, ReadInt(fields, _oldHeadshotsKey) },
+                { _oldMeleeKillsStat, ReadInt(fields, _oldMeleeKillsKey) },
+            };
+        }
+
+        private static Dictionary<string, int> ReadStats(Dictionary<string, object> fields, string key)
+        {
+            if (!fields.TryGetValue(key, out var value))
+            {
+                throw new FormatException($"invalid profile data: missing '{key}'");
+            }
+
+            if (!(value is Dictionary<string, object> entries))
+            {
+                throw new FormatException($"invalid profile data: '{key}' must be an object");
+            }
+
+            var stats = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (var entry in entries)
+            {
+                if (!(entry.Value is long number) || number < int.MinValue || number > int.MaxValue)
+                {
+                    throw new FormatException($"invalid profile data: '{key}.{entry.Key}' must be a 32-bit integer");
+                }
+
+                // 前後の空白を削った Id で重なるものは、組み立てで重なりとして断る。
+                stats.Add(entry.Key, (int)number);
+            }
+
+            return stats;
+        }
+
         private static Dictionary<CosmeticKind, string> ReadCosmetics(Dictionary<string, object> fields, string key)
         {
             if (!fields.TryGetValue(key, out var value))
@@ -491,7 +683,7 @@ namespace GameKit.Core
             return id.Trim();
         }
 
-        private static bool SameAchievements(string[] a, string[] b)
+        private static bool SameIds(string[] a, string[] b)
         {
             if (a.Length != b.Length)
             {
@@ -501,6 +693,24 @@ namespace GameKit.Core
             for (var i = 0; i < a.Length; i++)
             {
                 if (!string.Equals(a[i], b[i], StringComparison.Ordinal))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static bool SameCounts(int[] a, int[] b)
+        {
+            if (a.Length != b.Length)
+            {
+                return false;
+            }
+
+            for (var i = 0; i < a.Length; i++)
+            {
+                if (a[i] != b[i])
                 {
                     return false;
                 }

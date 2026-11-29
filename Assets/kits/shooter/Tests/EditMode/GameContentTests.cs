@@ -441,6 +441,7 @@ namespace Shooter.Tests.EditMode
             {
                 (() => content.ChatWordsTuning, v => content.ChatWordsTuning = v),
                 (() => content.AchievementsTuning, v => content.AchievementsTuning = v),
+                (() => content.KillStatsTuning, v => content.KillStatsTuning = v),
                 (() => content.LeaderboardsTuning, v => content.LeaderboardsTuning = v),
                 (() => content.CosmeticsTuning, v => content.CosmeticsTuning = v),
                 (() => content.EmotesTuning, v => content.EmotesTuning = v),
@@ -542,6 +543,7 @@ namespace Shooter.Tests.EditMode
         [TestCase("_rumbleTuning", "Resources/Tuning/rumble")]
         [TestCase("_chatWordsTuning", "Resources/Tuning/chat-words")]
         [TestCase("_achievementsTuning", "Resources/Tuning/achievements")]
+        [TestCase("_killStatsTuning", "Resources/Tuning/kill-stats")]
         [TestCase("_leaderboardsTuning", "Resources/Tuning/leaderboards")]
         [TestCase("_cosmeticsTuning", "Resources/Tuning/cosmetics")]
         [TestCase("_weatherTuning", "Resources/Tuning/weather")]

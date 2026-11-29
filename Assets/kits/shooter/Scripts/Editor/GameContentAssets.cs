@@ -89,6 +89,7 @@ namespace Shooter.Editor
             new TuningSlot("RumbleTuning", GamepadRumble.TuningResourcePath, c => c.RumbleTuning, (c, v) => c.RumbleTuning = v),
             new TuningSlot("ChatWordsTuning", ChatWordFilterJson.ResourcePath, c => c.ChatWordsTuning, (c, v) => c.ChatWordsTuning = v),
             new TuningSlot("AchievementsTuning", KitTuning.AchievementsResourcePath, c => c.AchievementsTuning, (c, v) => c.AchievementsTuning = v),
+            new TuningSlot("KillStatsTuning", KitTuning.KillStatsResourcePath, c => c.KillStatsTuning, (c, v) => c.KillStatsTuning = v),
             new TuningSlot("LeaderboardsTuning", LeaderboardJson.ResourcePath, c => c.LeaderboardsTuning, (c, v) => c.LeaderboardsTuning = v),
             new TuningSlot("CosmeticsTuning", CosmeticJson.ResourcePath, c => c.CosmeticsTuning, (c, v) => c.CosmeticsTuning = v),
             new TuningSlot("EmotesTuning", EmoteJson.ResourcePath, c => c.EmotesTuning, (c, v) => c.EmotesTuning = v),

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 
 namespace GameKit.Core
@@ -28,7 +29,7 @@ namespace GameKit.Core
             return string.Format(CultureInfo.InvariantCulture, "{0} profile {1} level={2}", LogTag, profile, level);
         }
 
-        public static string Killed(bool headshot, ProgressionAward award)
+        public static string Killed(IReadOnlyList<string> tags, ProgressionAward award)
         {
             if (award == null)
             {
@@ -36,7 +37,7 @@ namespace GameKit.Core
             }
 
             return string.Format(
-                CultureInfo.InvariantCulture, "{0} kill head={1} {2}", LogTag, headshot ? "true" : "false", Gained(award));
+                CultureInfo.InvariantCulture, "{0} kill tags={1} {2}", LogTag, tags == null ? string.Empty : string.Join(",", tags), Gained(award));
         }
 
         public static string Assisted(ProgressionAward award)
