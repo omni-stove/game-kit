@@ -10,7 +10,12 @@ namespace Shooter.Tests.EditMode
     {
         private static TutorialObservation Frame(float delta = 1f / 60f, float moved = 0f, bool aiming = false, int hits = 0)
         {
-            return new TutorialObservation(delta, moved, aiming, hits, false, false, false);
+            return new TutorialObservation(delta, moved, hits, aiming ? new[] { TutorialAction.Aim } : null);
+        }
+
+        private static TutorialObservation Doing(string action)
+        {
+            return new TutorialObservation(1f / 60f, 0f, 0, new[] { action });
         }
 
         private static TutorialSteps AtShoot()
@@ -21,7 +26,7 @@ namespace Shooter.Tests.EditMode
                 steps.Observe(Frame(moved: 1f));
             }
 
-            steps.Observe(Frame(delta: TutorialSteps.DefaultAimSeconds, aiming: true));
+            steps.Observe(Frame(delta: steps.AimSeconds, aiming: true));
             Assume.That(steps.Current, Is.EqualTo(TutorialStep.Shoot));
             return steps;
         }
@@ -61,7 +66,7 @@ namespace Shooter.Tests.EditMode
                 steps.Observe(Frame(moved: 1f));
             }
 
-            steps.Observe(Frame(delta: TutorialSteps.DefaultAimSeconds, aiming: true));
+            steps.Observe(Frame(delta: steps.AimSeconds, aiming: true));
 
             Assert.That(
                 Localizer.Resolve(TutorialText.Prompt(Status(steps, InputActionPaths.Attack), "RT")),
@@ -72,10 +77,10 @@ namespace Shooter.Tests.EditMode
         public void ACompletedStatusIsTheCompletedText()
         {
             var steps = AtShoot();
-            steps.Observe(Frame(hits: TutorialSteps.DefaultHitsRequired));
-            steps.Observe(new TutorialObservation(1f / 60f, 0f, false, 0, true, false, false));
-            steps.Observe(new TutorialObservation(1f / 60f, 0f, false, 0, false, true, false));
-            steps.Observe(new TutorialObservation(1f / 60f, 0f, false, 0, false, false, true));
+            steps.Observe(Frame(hits: steps.HitsRequired));
+            steps.Observe(Doing(TutorialAction.Reload));
+            steps.Observe(Doing(TutorialAction.Crouch));
+            steps.Observe(Doing(TutorialAction.Cover));
             var status = new TutorialStatus(steps, null, InputDeviceKind.KeyboardMouse);
 
             Assert.That(TutorialText.Prompt(status, null), Is.EqualTo(TutorialText.CompletedText));
@@ -88,12 +93,12 @@ namespace Shooter.Tests.EditMode
         {
             foreach (var step in TutorialSteps.Order)
             {
-                Assert.That(Localizer.Resolve(TutorialText.Instruction(step, "KEY")), Does.Contain("KEY"), step.ToString());
+                Assert.That(Localizer.Resolve(TutorialText.Instruction(step, "KEY", 3)), Does.Contain("KEY"), step.ToString());
             }
 
             Assert.That(Localizer.Resolve(TutorialText.Instruction(TutorialStep.Shoot, "RT", 5)), Does.Contain("5 回"));
-            Assert.Throws<ArgumentOutOfRangeException>(() => TutorialText.Instruction("Unknown", "KEY"));
-            Assert.Throws<ArgumentOutOfRangeException>(() => TutorialText.Instruction(null, "KEY"));
+            Assert.Throws<ArgumentOutOfRangeException>(() => TutorialText.Instruction("Unknown", "KEY", 3));
+            Assert.Throws<ArgumentOutOfRangeException>(() => TutorialText.Instruction(null, "KEY", 3));
             Assert.Throws<ArgumentOutOfRangeException>(() => TutorialText.Instruction(TutorialStep.Shoot, "RT", 0));
         }
 
@@ -127,10 +132,10 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(
                 Localizer.Resolve(TutorialText.For(new TutorialStatus(steps, InputActionPaths.Move, InputDeviceKind.Gamepad))),
-                Does.EndWith(Localizer.Resolve(TutorialText.Instruction(TutorialStep.Move, gamepadKey))));
+                Does.EndWith(Localizer.Resolve(TutorialText.Instruction(TutorialStep.Move, gamepadKey, steps.HitsRequired))));
             Assert.That(
                 Localizer.Resolve(TutorialText.For(new TutorialStatus(steps, InputActionPaths.Move, InputDeviceKind.KeyboardMouse))),
-                Does.EndWith(Localizer.Resolve(TutorialText.Instruction(TutorialStep.Move, keyboardKey))));
+                Does.EndWith(Localizer.Resolve(TutorialText.Instruction(TutorialStep.Move, keyboardKey, steps.HitsRequired))));
         }
 
         [Test]

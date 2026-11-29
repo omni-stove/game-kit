@@ -177,6 +177,8 @@ namespace Shooter.Runtime
         private TextAsset _partyTuning;
         [SerializeField, Tooltip("クイックマッチの間隔と待つ長さ・参加コードとサーバー一覧の待つ長さの JSON。空なら Resources/Tuning/lobby-search")]
         private TextAsset _lobbySearchTuning;
+        [SerializeField, Tooltip("チュートリアルの手順 (歩く距離・照準の秒数・命中の数・跳びとみなす距離・完了を出す秒数) の JSON。空なら Resources/Tuning/tutorial")]
+        private TextAsset _tutorialTuning;
 
         [Header("武器・キャンペーン")]
         [SerializeField, Tooltip("使える武器の一覧")]
@@ -643,6 +645,12 @@ namespace Shooter.Runtime
         {
             get => _lobbySearchTuning;
             set => _lobbySearchTuning = value;
+        }
+
+        public TextAsset TutorialTuning
+        {
+            get => _tutorialTuning;
+            set => _tutorialTuning = value;
         }
 
         public WeaponCatalogAsset WeaponCatalog

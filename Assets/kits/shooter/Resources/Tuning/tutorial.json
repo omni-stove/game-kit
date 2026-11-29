@@ -1,0 +1,7 @@
+{
+  "moveMeters": 3,
+  "aimSeconds": 0.5,
+  "hitsRequired": 3,
+  "teleportMeters": 2,
+  "completedDisplaySeconds": 4
+}

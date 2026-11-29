@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using GameKit.Core;
 using NUnit.Framework;
 
@@ -19,6 +20,7 @@ namespace Shooter.Core.Tests
         };
 
         // 表の文のキー (tutorial.step.<キー>) とログに出るので、列挙だった頃の名前から変えない。
+        private static readonly string[] _capitalizedReload = { "Reload" };
         private static readonly string[] _stepKeys = { "Move", "Aim", "Shoot", "Reload", "Crouch", "Cover" };
 
         private static TutorialObservation Frame(
@@ -30,7 +32,28 @@ namespace Shooter.Core.Tests
             bool inCover = false,
             float delta = _frame)
         {
-            return new TutorialObservation(delta, moved, aiming, hits, reloading, crouching, inCover);
+            var actions = new List<string>();
+            if (aiming)
+            {
+                actions.Add(TutorialAction.Aim);
+            }
+
+            if (reloading)
+            {
+                actions.Add(TutorialAction.Reload);
+            }
+
+            if (crouching)
+            {
+                actions.Add(TutorialAction.Crouch);
+            }
+
+            if (inCover)
+            {
+                actions.Add(TutorialAction.Cover);
+            }
+
+            return new TutorialObservation(delta, moved, hits, actions);
         }
 
         private static TutorialSteps AtStep(string step)
@@ -66,9 +89,9 @@ namespace Shooter.Core.Tests
                 case TutorialStep.Move:
                     return Frame(moved: 1f);
                 case TutorialStep.Aim:
-                    return Frame(aiming: true, delta: TutorialSteps.DefaultAimSeconds);
+                    return Frame(aiming: true, delta: TutorialStepsSpec.DefaultAimSeconds);
                 case TutorialStep.Shoot:
-                    return Frame(hits: TutorialSteps.DefaultHitsRequired);
+                    return Frame(hits: TutorialStepsSpec.DefaultHitsRequired);
                 case TutorialStep.Reload:
                     return Frame(reloading: true);
                 case TutorialStep.Crouch:
@@ -352,7 +375,92 @@ namespace Shooter.Core.Tests
             Assert.That(status.Step, Is.EqualTo("Reload"));
             Assert.That(status.StepNumber, Is.EqualTo(4));
             Assert.That(status.StepCount, Is.EqualTo(_everyStep.Length));
-            Assert.That(status.HitsRequired, Is.EqualTo(TutorialSteps.DefaultHitsRequired));
+            Assert.That(status.HitsRequired, Is.EqualTo(TutorialStepsSpec.DefaultHitsRequired));
+        }
+
+        [Test]
+        public void TheActionIdsKeepTheirNames()
+        {
+            Assert.That(TutorialAction.Aim, Is.EqualTo("aim"));
+            Assert.That(TutorialAction.Reload, Is.EqualTo("reload"));
+            Assert.That(TutorialAction.Crouch, Is.EqualTo("crouch"));
+            Assert.That(TutorialAction.Cover, Is.EqualTo("cover"));
+        }
+
+        [Test]
+        public void EachActionStepWaitsForItsOwnAction()
+        {
+            Assert.That(TutorialSteps.ActionFor(TutorialStep.Move), Is.Null);
+            Assert.That(TutorialSteps.ActionFor(TutorialStep.Aim), Is.EqualTo(TutorialAction.Aim));
+            Assert.That(TutorialSteps.ActionFor(TutorialStep.Shoot), Is.Null);
+            Assert.That(TutorialSteps.ActionFor(TutorialStep.Reload), Is.EqualTo(TutorialAction.Reload));
+            Assert.That(TutorialSteps.ActionFor(TutorialStep.Crouch), Is.EqualTo(TutorialAction.Crouch));
+            Assert.That(TutorialSteps.ActionFor(TutorialStep.Cover), Is.EqualTo(TutorialAction.Cover));
+            Assert.Throws<ArgumentOutOfRangeException>(() => TutorialSteps.ActionFor("Unknown"));
+            Assert.Throws<ArgumentOutOfRangeException>(() => TutorialSteps.ActionFor(null));
+        }
+
+        [TestCase(TutorialStep.Reload, TutorialAction.Crouch)]
+        [TestCase(TutorialStep.Crouch, TutorialAction.Reload)]
+        [TestCase(TutorialStep.Cover, TutorialAction.Aim)]
+        public void AnotherActionDoesNotFinishTheStep(string step, string other)
+        {
+            var steps = AtStep(step);
+
+            Assert.That(steps.Observe(new TutorialObservation(_frame, 0f, 0, new[] { other })), Is.False);
+            Assert.That(steps.Current, Is.EqualTo(step));
+        }
+
+        [Test]
+        public void ActionIdsAreMatchedAsTheyAre()
+        {
+            var steps = AtStep(TutorialStep.Reload);
+
+            Assert.That(steps.Observe(new TutorialObservation(_frame, 0f, 0, _capitalizedReload)), Is.False);
+            Assert.That(steps.Observe(new TutorialObservation(_frame, 0f, 0, new[] { "jump", TutorialAction.Reload })), Is.True);
+        }
+
+        [Test]
+        public void TheStepsReadTheirValuesFromTheSpec()
+        {
+            var spec = new TutorialStepsSpec(moveMeters: 1f, aimSeconds: 0.25f, hitsRequired: 2, teleportMeters: 1.5f, completedDisplaySeconds: 1f);
+            var steps = new TutorialSteps(spec);
+
+            Assert.That(steps.Spec, Is.SameAs(spec));
+            Assert.That(steps.MoveMeters, Is.EqualTo(1f));
+            Assert.That(steps.AimSeconds, Is.EqualTo(0.25f));
+            Assert.That(steps.HitsRequired, Is.EqualTo(2));
+
+            Assert.That(steps.Observe(Frame(moved: 1.6f)), Is.False, "farther than teleportMeters is a teleport");
+            Assert.That(steps.Observe(Frame(moved: 1f)), Is.True);
+            Assert.That(steps.Observe(Frame(aiming: true, delta: 0.25f)), Is.True);
+            Assert.That(steps.Observe(Frame(hits: 1)), Is.False);
+            Assert.That(steps.Observe(Frame(hits: 1)), Is.True);
+            Assert.That(steps.Current, Is.EqualTo(TutorialStep.Reload));
+        }
+
+        [Test]
+        public void TheDefaultStepsUseTheDefaultSpecValues()
+        {
+            var steps = new TutorialSteps();
+
+            Assert.That(steps.MoveMeters, Is.EqualTo(TutorialStepsSpec.Default.MoveMeters));
+            Assert.That(steps.AimSeconds, Is.EqualTo(TutorialStepsSpec.Default.AimSeconds));
+            Assert.That(steps.HitsRequired, Is.EqualTo(TutorialStepsSpec.Default.HitsRequired));
+            Assert.That(steps.Spec.TeleportMeters, Is.EqualTo(TutorialStepsSpec.Default.TeleportMeters));
+            Assert.Throws<ArgumentNullException>(() => new TutorialSteps((TutorialStepsSpec)null));
+        }
+
+        [Test]
+        public void TheSpecRejectsInvalidValues()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new TutorialStepsSpec(moveMeters: float.NaN));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new TutorialStepsSpec(aimSeconds: float.PositiveInfinity));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new TutorialStepsSpec(hitsRequired: -1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new TutorialStepsSpec(teleportMeters: float.PositiveInfinity));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new TutorialStepsSpec(completedDisplaySeconds: -0.1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new TutorialStepsSpec(completedDisplaySeconds: float.NaN));
+            Assert.That(new TutorialStepsSpec(completedDisplaySeconds: 0f).CompletedDisplaySeconds, Is.Zero);
         }
     }
 }

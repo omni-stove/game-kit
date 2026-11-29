@@ -39,6 +39,7 @@ resources-only sound-cue-subtitles.json
 resources-only squad.json
 resources-only stealth.json
 resources-only traversal.json
+resources-only tutorial.json
 resources-only weather.json
 # サーバーはルールのファイルの match.infected・match.juggernaut・match.vip・match.payload から読む。
 resources-only infected.json

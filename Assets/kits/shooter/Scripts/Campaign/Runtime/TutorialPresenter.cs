@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using GameKit.Core;
 using Shooter.Core;
 using UnityEngine;
@@ -13,8 +14,6 @@ namespace Shooter.Runtime
     {
         public const string LogTag = "[Tutorial]";
 
-        public const float CompletedDisplaySeconds = 4f;
-
         private static readonly string[] _deviceActionPaths =
         {
             InputActionPaths.Move,
@@ -28,7 +27,10 @@ namespace Shooter.Runtime
             InputActionPaths.Sprint,
         };
 
-        private readonly TutorialSteps _steps = new TutorialSteps();
+        // 毎フレーム作り直さず使い回すのは、TutorialObservation が中身を写し取るので、渡した後に詰め直しても観測が変わらないため。
+        private readonly List<string> _actions = new List<string>(4);
+        private TutorialStepsSpec _spec;
+        private TutorialSteps _steps;
         private TutorialProgressStore _store = new TutorialProgressStore();
         private PlayerActionReader _reader;
         private WeaponController _weapon;
@@ -46,7 +48,30 @@ namespace Shooter.Runtime
         private TutorialStatus? _status;
         private GameBootstrap _waitingBootstrap;
 
-        public TutorialSteps Steps => _steps;
+        // Awake で読まず初めて引いたときに読むのは、Begin の前に差し替えた Spec を、入口 (GameContent) や Resources の読み込みより優先するため。
+        public TutorialStepsSpec Spec
+        {
+            get => _spec ?? (_spec = LoadSpec());
+            set
+            {
+                if (value == null)
+                {
+                    throw new ArgumentNullException(nameof(value));
+                }
+
+                if (_running)
+                {
+                    throw new InvalidOperationException("the tutorial is running; set the spec before Begin");
+                }
+
+                _spec = value;
+                _steps = new TutorialSteps(value);
+            }
+        }
+
+        public TutorialSteps Steps => _steps ?? (_steps = new TutorialSteps(Spec));
+
+        public float CompletedDisplaySeconds => Spec.CompletedDisplaySeconds;
 
         public bool IsRunning => _running;
 
@@ -184,11 +209,11 @@ namespace Shooter.Runtime
             _weapon = reader.Weapon;
             if (actions != null)
             {
-                _steps.Restart(actions);
+                Steps.Restart(actions);
             }
             else
             {
-                _steps.Restart();
+                Steps.Restart();
             }
 
             _hasLastPosition = false;
@@ -199,7 +224,7 @@ namespace Shooter.Runtime
             enabled = true;
             Subscribe();
             PublishStatus(_device);
-            Debug.Log(LogTag + " started at " + _steps.Current, this);
+            Debug.Log(LogTag + " started at " + Steps.Current, this);
         }
 
         public void Tick(float deltaSeconds, PlayerActionState state, Vector3 playerPosition, InputDeviceKind device)
@@ -214,10 +239,10 @@ namespace Shooter.Runtime
                 return;
             }
 
-            if (_steps.IsComplete)
+            if (Steps.IsComplete)
             {
                 _completedSeconds += deltaSeconds;
-                if (_completedSeconds >= CompletedDisplaySeconds)
+                if (_completedSeconds >= Spec.CompletedDisplaySeconds)
                 {
                     Stop();
                 }
@@ -236,22 +261,15 @@ namespace Shooter.Runtime
             _lastPosition = playerPosition;
             _hasLastPosition = true;
 
-            var observation = new TutorialObservation(
-                deltaSeconds,
-                moved,
-                state.IsAiming,
-                _pendingHits,
-                _reloadStarted || state.IsReloading,
-                state.IsCrouching,
-                state.IsInCover);
+            var observation = new TutorialObservation(deltaSeconds, moved, _pendingHits, ActionsOf(state, _reloadStarted));
             _pendingHits = 0;
             _reloadStarted = false;
 
-            var finished = _steps.Current;
-            if (_steps.Observe(observation))
+            var finished = Steps.Current;
+            if (Steps.Observe(observation))
             {
-                Debug.Log(LogTag + " finished " + finished + (_steps.IsComplete ? "; all done" : "; next " + _steps.Current), this);
-                if (_steps.IsComplete)
+                Debug.Log(LogTag + " finished " + finished + (Steps.IsComplete ? "; all done" : "; next " + Steps.Current), this);
+                if (Steps.IsComplete)
                 {
                     Complete();
                 }
@@ -289,6 +307,37 @@ namespace Shooter.Runtime
             }
         }
 
+        private List<string> ActionsOf(PlayerActionState state, bool reloadStarted)
+        {
+            _actions.Clear();
+            if (state.IsAiming)
+            {
+                _actions.Add(TutorialAction.Aim);
+            }
+
+            if (reloadStarted || state.IsReloading)
+            {
+                _actions.Add(TutorialAction.Reload);
+            }
+
+            if (state.IsCrouching)
+            {
+                _actions.Add(TutorialAction.Crouch);
+            }
+
+            if (state.IsInCover)
+            {
+                _actions.Add(TutorialAction.Cover);
+            }
+
+            return _actions;
+        }
+
+        private TutorialStepsSpec LoadSpec()
+        {
+            return KitTuning.Load(c => c.TutorialTuning, TutorialStepsJson.ResourcePath, TutorialStepsJson.Parse, TutorialStepsSpec.Default);
+        }
+
         private void Complete()
         {
             Unsubscribe();
@@ -306,7 +355,7 @@ namespace Shooter.Runtime
 
         private void PublishStatus(InputDeviceKind device)
         {
-            var status = new TutorialStatus(_steps, _steps.IsComplete ? null : ActionPathFor(_steps.Current), device);
+            var status = new TutorialStatus(Steps, Steps.IsComplete ? null : ActionPathFor(Steps.Current), device);
             if (_status == status)
             {
                 return;
@@ -328,7 +377,7 @@ namespace Shooter.Runtime
 
         private void Subscribe()
         {
-            if (_subscribed || _steps.IsComplete)
+            if (_subscribed || Steps.IsComplete)
             {
                 return;
             }

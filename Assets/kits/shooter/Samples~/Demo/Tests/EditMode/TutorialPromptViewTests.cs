@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using GameKit.Core;
 using NUnit.Framework;
 using Shooter.Core;
@@ -35,7 +36,28 @@ namespace Shooter.Tests.EditMode
 
         private static TutorialObservation Frame(float delta = 1f / 60f, float moved = 0f, bool aiming = false, int hits = 0, bool reloading = false, bool crouching = false, bool inCover = false)
         {
-            return new TutorialObservation(delta, moved, aiming, hits, reloading, crouching, inCover);
+            var actions = new List<string>();
+            if (aiming)
+            {
+                actions.Add(TutorialAction.Aim);
+            }
+
+            if (reloading)
+            {
+                actions.Add(TutorialAction.Reload);
+            }
+
+            if (crouching)
+            {
+                actions.Add(TutorialAction.Crouch);
+            }
+
+            if (inCover)
+            {
+                actions.Add(TutorialAction.Cover);
+            }
+
+            return new TutorialObservation(delta, moved, hits, actions);
         }
 
         private static TutorialSteps AtShoot()
@@ -46,7 +68,7 @@ namespace Shooter.Tests.EditMode
                 steps.Observe(Frame(moved: 1f));
             }
 
-            steps.Observe(Frame(delta: TutorialSteps.DefaultAimSeconds, aiming: true));
+            steps.Observe(Frame(delta: steps.AimSeconds, aiming: true));
             Assume.That(steps.Current, Is.EqualTo(TutorialStep.Shoot));
             return steps;
         }
@@ -54,7 +76,7 @@ namespace Shooter.Tests.EditMode
         private static TutorialSteps Completed()
         {
             var steps = AtShoot();
-            steps.Observe(Frame(hits: TutorialSteps.DefaultHitsRequired));
+            steps.Observe(Frame(hits: steps.HitsRequired));
             steps.Observe(Frame(reloading: true));
             steps.Observe(Frame(crouching: true));
             steps.Observe(Frame(inCover: true));
@@ -203,7 +225,7 @@ namespace Shooter.Tests.EditMode
             var reload = InputSystem.actions != null ? InputSystem.actions.FindAction(InputActionPaths.Reload) : null;
             Assume.That(reload, Is.Not.Null, "the project-wide actions have Reload");
             var steps = AtShoot();
-            steps.Observe(Frame(hits: TutorialSteps.DefaultHitsRequired));
+            steps.Observe(Frame(hits: steps.HitsRequired));
             Assume.That(steps.Current, Is.EqualTo(TutorialStep.Reload));
             _view.Bind(_root);
             CampaignSignals.Tutorial.Publish(new TutorialStatus(steps, InputActionPaths.Reload, InputDeviceKind.KeyboardMouse));

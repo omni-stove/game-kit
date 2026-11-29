@@ -62,6 +62,9 @@ namespace Shooter.Runtime
         public const string PartyResourcePath = PartyJson.ResourcePath;
         public const string LobbySearchResourcePath = LobbySearchJson.ResourcePath;
 
+        // 読み手の TutorialStepsJson は Shooter.Campaign.Core にあり、Shooter.Runtime からは引けないので、置き場だけをここに書く。
+        public const string TutorialResourcePath = "Tuning/tutorial";
+
         // ドメインの再読み込みを切っているので、Play の開始時に ResetOnPlay で戻す。
         private static readonly Dictionary<string, object> _loaded = new Dictionary<string, object>(StringComparer.Ordinal);
 

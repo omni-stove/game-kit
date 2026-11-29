@@ -1,17 +1,13 @@
 using System;
+using System.Collections.Generic;
 
 namespace GameKit.Core
 {
     public readonly struct TutorialObservation
     {
-        public TutorialObservation(
-            float deltaSeconds,
-            float movedMeters,
-            bool aiming,
-            int hits,
-            bool reloading,
-            bool crouching,
-            bool inCover)
+        private readonly string[] _actions;
+
+        public TutorialObservation(float deltaSeconds, float movedMeters, int hits, IEnumerable<string> actions = null)
         {
             if (!(deltaSeconds >= 0f) || float.IsInfinity(deltaSeconds))
             {
@@ -30,25 +26,52 @@ namespace GameKit.Core
 
             DeltaSeconds = deltaSeconds;
             MovedMeters = movedMeters;
-            Aiming = aiming;
             Hits = hits;
-            Reloading = reloading;
-            Crouching = crouching;
-            InCover = inCover;
+            _actions = Collect(actions);
         }
 
         public float DeltaSeconds { get; }
 
         public float MovedMeters { get; }
 
-        public bool Aiming { get; }
-
         public int Hits { get; }
 
-        public bool Reloading { get; }
+        public IReadOnlyList<string> Actions => _actions ?? Array.Empty<string>();
 
-        public bool Crouching { get; }
+        // 大文字と小文字は区別する。ジャンルが決めた Id とずれたら、黙って一致させずに手順が進まないことで気づけるようにするため。
+        public bool Saw(string actionId)
+        {
+            if (string.IsNullOrWhiteSpace(actionId))
+            {
+                throw new ArgumentException("actionId must not be empty", nameof(actionId));
+            }
 
-        public bool InCover { get; }
+            return _actions != null && Array.IndexOf(_actions, actionId) >= 0;
+        }
+
+        private static string[] Collect(IEnumerable<string> actions)
+        {
+            if (actions == null)
+            {
+                return Array.Empty<string>();
+            }
+
+            List<string> collected = null;
+            foreach (var action in actions)
+            {
+                if (string.IsNullOrWhiteSpace(action))
+                {
+                    throw new ArgumentException("action ids must not be empty", nameof(actions));
+                }
+
+                collected = collected ?? new List<string>(4);
+                if (!collected.Contains(action))
+                {
+                    collected.Add(action);
+                }
+            }
+
+            return collected == null ? Array.Empty<string>() : collected.ToArray();
+        }
     }
 }
