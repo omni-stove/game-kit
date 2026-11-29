@@ -652,13 +652,46 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
-        public void AShieldWithAMeleePartIsRefused()
+        public void AShieldWithAMeleePartReadsBoth()
         {
             var text = "{\"id\": \"" + _rifleId + "\", \"category\": \"Melee\", \"shield\": {}, \"melee\": {}}";
 
+            var read = WeaponSpecJson.Parse(text, "spear.json");
+
+            Assert.That(read.IsShield, Is.True);
+            Assert.That(read.IsMelee, Is.True);
+        }
+
+        [Test]
+        public void AShieldRestIsReadAndWrittenBack()
+        {
+            var text = "{\"id\": \"" + _rifleId + "\", \"category\": \"Melee\", \"shield\": {\"rest\": {\"right\": -0.5, \"forward\": 0.2, \"yawDegrees\": -60}}, \"melee\": {}}";
+
+            var read = WeaponSpecJson.Parse(text, "spear.json");
+            var again = WeaponSpecJson.Parse(WeaponSpecJson.Write(read), "spear.json");
+
+            Assert.That(read.Shield.GuardsOnAim, Is.True);
+            Assert.That(again.Shield.Rest.Right, Is.EqualTo(-0.5f));
+            Assert.That(again.Shield.Rest.Forward, Is.EqualTo(0.2f));
+            Assert.That(again.Shield.Rest.YawDegrees, Is.EqualTo(-60f));
+        }
+
+        [Test]
+        public void AShieldWithoutARestAlwaysGuards()
+        {
+            var text = "{\"id\": \"" + _rifleId + "\", \"category\": \"Handgun\", \"shield\": {}}";
+
+            Assert.That(WeaponSpecJson.Parse(text, "shield.json").Shield.GuardsOnAim, Is.False);
+        }
+
+        [Test]
+        public void ABadShieldRestValueNamesItsItem()
+        {
+            var text = "{\"id\": \"" + _rifleId + "\", \"category\": \"Handgun\", \"shield\": {\"rest\": {\"yawDegrees\": 200}}}";
+
             var e = Assert.Throws<ServerDataJsonException>(() => WeaponSpecJson.Parse(text, "bad.json"));
 
-            Assert.That(e.Item, Is.EqualTo("melee"));
+            Assert.That(e.Item, Is.EqualTo("shield.rest.yawDegrees"));
         }
 
         [Test]

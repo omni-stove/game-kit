@@ -27,5 +27,10 @@ namespace Shooter.Core
         {
             return $"{LogTag} riot-shield raised id={holderId}";
         }
+
+        public static string Guard(string holderId, bool guarding)
+        {
+            return $"{LogTag} riot-shield {(guarding ? "guard" : "rest")} id={holderId}";
+        }
     }
 }

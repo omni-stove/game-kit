@@ -16,6 +16,8 @@ namespace Shooter.Runtime
 
         private BulletShield _plate;
         private Collider[] _holderColliders = Array.Empty<Collider>();
+        private Vector3 _guardPosition;
+        private Quaternion _guardRotation = Quaternion.identity;
 
         public BulletShield Plate => _plate;
 
@@ -24,6 +26,9 @@ namespace Shooter.Runtime
         public string WeaponId { get; private set; } = string.Empty;
 
         public bool IsRaised => _plate != null && _plate.IsRaised;
+
+        // 休めの構え (RiotShieldSpec.Rest) が無い盾はいつもガードしている。
+        public bool IsGuarding { get; private set; } = true;
 
         public static HeldRiotShield Create(Transform holder, string weaponId, RiotShieldSpec spec, GameObject prefab)
         {
@@ -46,7 +51,14 @@ namespace Shooter.Runtime
             held.Spec = spec;
             held.WeaponId = weaponId ?? string.Empty;
             held._holderColliders = holder.GetComponentsInChildren<Collider>(true);
+            held._guardPosition = plate.transform.localPosition;
+            held._guardRotation = plate.transform.localRotation;
             held.IgnoreHolder();
+            if (spec.GuardsOnAim)
+            {
+                held.SetGuarding(false);
+            }
+
             return held;
         }
 
@@ -62,6 +74,34 @@ namespace Shooter.Runtime
             if (raised)
             {
                 IgnoreHolder();
+            }
+
+            return true;
+        }
+
+        // 正面のガードと脇の休めを持ち替える。休めの構えが無い盾は休めにしない。
+        public bool SetGuarding(bool guarding)
+        {
+            if (Spec == null || !Spec.GuardsOnAim)
+            {
+                guarding = true;
+            }
+
+            if (_plate == null || IsGuarding == guarding)
+            {
+                return false;
+            }
+
+            IsGuarding = guarding;
+            if (guarding)
+            {
+                _plate.SetRaisedPose(_guardPosition, _guardRotation);
+            }
+            else
+            {
+                var rest = Spec.Rest;
+                var position = new Vector3(rest.Right, _guardPosition.y, rest.Forward);
+                _plate.SetRaisedPose(position, Quaternion.Euler(0f, rest.YawDegrees, 0f) * _guardRotation);
             }
 
             return true;
