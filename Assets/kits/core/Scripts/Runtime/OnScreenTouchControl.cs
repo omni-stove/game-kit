@@ -246,6 +246,15 @@ namespace GameKit.Runtime
                 return;
             }
 
+            // SendValueToControl は値の型が合わないコントロールに ArgumentException を投げるので、Spec の controlPath に別の型を書いたときはここで止める。
+            var expectedType = ControlLayout == TouchControlBinding.StickLayout ? typeof(Vector2) : typeof(float);
+            if (control.valueType != expectedType)
+            {
+                Debug.LogError(TouchControlsLog.NoControl(id, path), this);
+                Disconnect();
+                return;
+            }
+
             if (!InputDeviceKinds.IsOnScreen(control.device))
             {
                 InputSystem.AddDeviceUsage(control.device, InputDeviceKinds.OnScreenUsage);
