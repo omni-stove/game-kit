@@ -214,6 +214,7 @@ namespace Shooter.Server.Tests
             Assert.That(answers, Has.Count.EqualTo(1));
             Assert.That(answers[0].Accepted, Is.False);
             Assert.That(answers[0].Reason, Is.EqualTo(_rejectedAbilityReason));
+            Assert.That(answers[0].Rejection, Is.EqualTo(LoadoutRejection.AbilityNotOffered));
             Assert.That(_log.ToString(), Does.Contain("[Net] loadout abilities rejected client=1 reason=" + _rejectedAbilityReason));
             Assert.That(_log.ToString(), Does.Not.Contain("[Net] loadout accepted client=1"), "the weapons of a refused request are not chosen either");
             Assert.That(_rules.Loadout.HasChoice(1), Is.False);
@@ -374,7 +375,7 @@ namespace Shooter.Server.Tests
 
         private List<LoadoutAnswerMessage> Answers(int playerId)
         {
-            return _transport.Read<LoadoutAnswerMessage>(playerId, m => new LoadoutAnswerMessage { Accepted = m.Accepted, Reason = m.Reason });
+            return _transport.Read<LoadoutAnswerMessage>(playerId, m => new LoadoutAnswerMessage { Accepted = m.Accepted, Reason = m.Reason, Rejection = m.Rejection });
         }
     }
 }

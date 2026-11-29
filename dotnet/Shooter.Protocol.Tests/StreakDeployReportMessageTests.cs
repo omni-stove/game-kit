@@ -28,9 +28,9 @@ namespace Shooter.Protocol.Tests
         // 45 で承認 (ConnectAcceptedMessage) にスライディング・ジップライン・Kill Confirmed の値と、拾い物に届く高さの差が増えた。
         // 前の版のクライアントはそれを読めないので、つなぐときに断る
         [Test]
-        public void TheProtocolVersionIs42()
+        public void TheProtocolVersionIs46()
         {
-            Assert.That(MatchProtocol.Version, Is.EqualTo(45));
+            Assert.That(MatchProtocol.Version, Is.EqualTo(46));
         }
 
         [Test]

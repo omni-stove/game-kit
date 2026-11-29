@@ -93,6 +93,22 @@ namespace Shooter.Server.Tests
         }
 
         [Test]
+        public void ACheckNamesTheRejectionForTheScreen()
+        {
+            var choices = Choices();
+            Use(choices, Ids(_shield, _decoy));
+
+            Assert.That(choices.Check(Ids(_decoy, _none), out var fine), Is.Null);
+            Assert.That(fine, Is.EqualTo(LoadoutRejection.None));
+            choices.Check(Ids(_decoy), out var count);
+            Assert.That(count, Is.EqualTo(LoadoutRejection.WrongAbilityCount));
+            choices.Check(Ids(_none, _turret), out var offered);
+            Assert.That(offered, Is.EqualTo(LoadoutRejection.AbilityNotOffered));
+            choices.Check(Ids(_shield, _shield), out var repeated);
+            Assert.That(repeated, Is.EqualTo(LoadoutRejection.DuplicateAbility));
+        }
+
+        [Test]
         public void AChoiceIsEquippedFromTheNextSpawn()
         {
             var choices = Choices();

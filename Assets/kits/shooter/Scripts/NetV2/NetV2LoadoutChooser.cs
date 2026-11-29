@@ -270,7 +270,12 @@ namespace Shooter.NetV2
 
         public static string ReasonKeyOf(LoadoutAnswerMessage answer)
         {
-            return answer == null || answer.Accepted ? null : LoadoutAnswerReasons.RejectedByServer;
+            if (answer == null || answer.Accepted)
+            {
+                return null;
+            }
+
+            return LoadoutAnswerReasons.KeyOf(answer.Rejection) ?? LoadoutAnswerReasons.RejectedByServer;
         }
 
         private static AbilityCatalogAsset AbilityCatalog()

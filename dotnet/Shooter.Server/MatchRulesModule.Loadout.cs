@@ -79,19 +79,22 @@ namespace Shooter.Server
             var abilities = Abilities;
             string reason;
             bool accepted;
+            LoadoutRejection rejection;
 
             // 答えは要求ごとに 1 つしか返せず、持ち主は受け入れられた要求の武器と能力をまとめて保存するので、
             // 能力を断った要求は武器も選ばせずに全部を断る (武器だけ変わって保存されないことを避ける)
-            var abilityReason = choosesAbilities ? abilities.Check(_requestedAbilityIds) : null;
+            var abilityRejection = LoadoutRejection.None;
+            var abilityReason = choosesAbilities ? abilities.Check(_requestedAbilityIds, out abilityRejection) : null;
             if (abilityReason != null)
             {
                 accepted = false;
                 reason = abilityReason;
+                rejection = abilityRejection;
                 _log.WriteLine(LoadoutChoiceLog.RejectedAbilities(clientId, reason));
             }
             else
             {
-                accepted = _loadout.TryChoose(player.PlayerId, _requestedWeaponIds, out reason);
+                accepted = _loadout.TryChoose(player.PlayerId, _requestedWeaponIds, out reason, out rejection);
                 _log.WriteLine(accepted
                     ? LoadoutChoiceLog.Accepted(clientId, _loadout.WeaponsFor(player.PlayerId))
                     : LoadoutChoiceLog.Rejected(clientId, reason));
@@ -104,6 +107,7 @@ namespace Shooter.Server
 
             _loadoutAnswer.Accepted = accepted;
             _loadoutAnswer.Reason = accepted ? string.Empty : Truncate(reason ?? string.Empty, LoadoutAnswerMessage.MaxReasonBytes);
+            _loadoutAnswer.Rejection = accepted ? LoadoutRejection.None : rejection;
             _context.Messenger.Send(player.Connection, TransportChannel.Reliable, _loadoutAnswer);
         }
 

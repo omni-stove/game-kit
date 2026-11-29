@@ -472,6 +472,8 @@ namespace Shooter.Server.Tests
             Assert.That(answers[0].Accepted, Is.True);
             Assert.That(answers[1].Accepted, Is.False);
             Assert.That(answers[1].Reason, Is.Not.Empty);
+            Assert.That(answers[0].Rejection, Is.EqualTo(LoadoutRejection.None));
+            Assert.That(answers[1].Rejection, Is.EqualTo(LoadoutRejection.WrongWeaponCount), "one weapon was sent for two slots");
             Assert.That(_module.WeaponsFor(1)[0].Id, Is.EqualTo(TestRules.HandgunId));
             Assert.That(_log.ToString(), Does.Contain("[Net] loadout accepted client=1"));
             Assert.That(_log.ToString(), Does.Contain("[Net] loadout rejected client=1"));
@@ -508,6 +510,7 @@ namespace Shooter.Server.Tests
             Assert.That(answers[0].Accepted, Is.True);
             Assert.That(answers[1].Accepted, Is.False);
             Assert.That(answers[1].Reason, Is.EqualTo("ability slot 0 names an ability the rules do not offer"));
+            Assert.That(answers[1].Rejection, Is.EqualTo(LoadoutRejection.AbilityNotOffered));
             Assert.That(_log.ToString(), Does.Contain("[Net] loadout abilities accepted client=1 abilities=-,- applies=next-spawn"));
             Assert.That(
                 _log.ToString(),

@@ -69,6 +69,9 @@ namespace Shooter.Core.Tests
         {
             Assert.That(LoadoutFormat.Rejected(LoadoutAnswerReasons.NotConnected), Is.EqualTo("選べません: 試合に接続していません"));
             Assert.That(LoadoutFormat.Rejected(LoadoutAnswerReasons.RejectedByServer), Is.EqualTo("選べません: この試合ではその組み合わせを使えません"));
+            Assert.That(LoadoutFormat.Rejected(LoadoutAnswerReasons.WrongWeaponCount), Is.EqualTo("選べません: どのスロットにも武器を 1 つずつ選んでください"));
+            Assert.That(LoadoutFormat.Rejected(LoadoutAnswerReasons.UnknownWeapon), Is.EqualTo("選べません: この試合では使えない武器が含まれています"));
+            Assert.That(LoadoutFormat.Rejected(LoadoutAnswerReasons.DuplicateAbility), Is.EqualTo("選べません: 同じ能力が 2 つのスロットにあります"));
             Assert.That(LoadoutFormat.Rejected(null), Is.EqualTo("選べません"));
             Assert.That(LoadoutFormat.Rejected("  "), Is.EqualTo("選べません"));
         }

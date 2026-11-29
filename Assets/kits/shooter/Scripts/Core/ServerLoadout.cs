@@ -168,19 +168,28 @@ namespace Shooter.Core
         // 送ってきた側の文字列をログに出さないため、理由には一覧に無い Id そのものは入れない。
         public string Resolve(IReadOnlyList<string> weaponIds, out IReadOnlyList<WeaponSpec> weapons)
         {
+            return Resolve(weaponIds, out weapons, out _);
+        }
+
+        public string Resolve(IReadOnlyList<string> weaponIds, out IReadOnlyList<WeaponSpec> weapons, out LoadoutRejection rejection)
+        {
             weapons = null;
+            rejection = LoadoutRejection.None;
             if (Catalog == null)
             {
+                rejection = LoadoutRejection.NoCatalog;
                 return "this match has no weapon catalog to choose from";
             }
 
             if (weaponIds == null)
             {
+                rejection = LoadoutRejection.NoWeapons;
                 return "no weapons were sent";
             }
 
             if (weaponIds.Count != Rule.SlotCount)
             {
+                rejection = LoadoutRejection.WrongWeaponCount;
                 return "expected " + Rule.SlotCount + " weapon(s) (one per slot) but got " + weaponIds.Count;
             }
 
@@ -190,18 +199,20 @@ namespace Shooter.Core
                 var id = weaponIds[i];
                 if (string.IsNullOrEmpty(id))
                 {
+                    rejection = LoadoutRejection.MissingWeapon;
                     return "slot " + i + " has no weapon id";
                 }
 
                 if (!Catalog.TryGet(id, out var spec))
                 {
+                    rejection = LoadoutRejection.UnknownWeapon;
                     return "slot " + i + " has a weapon id that is not in the catalog (length " + id.Length + ")";
                 }
 
                 specs.Add(spec);
             }
 
-            var reason = Rule.Validate(specs);
+            var reason = Rule.Validate(specs, out rejection);
             if (reason != null)
             {
                 return reason;
@@ -213,7 +224,12 @@ namespace Shooter.Core
 
         public bool TryChoose(int playerId, IReadOnlyList<string> weaponIds, out string reason)
         {
-            reason = Resolve(weaponIds, out var weapons);
+            return TryChoose(playerId, weaponIds, out reason, out _);
+        }
+
+        public bool TryChoose(int playerId, IReadOnlyList<string> weaponIds, out string reason, out LoadoutRejection rejection)
+        {
+            reason = Resolve(weaponIds, out var weapons, out rejection);
             if (reason != null)
             {
                 return false;
