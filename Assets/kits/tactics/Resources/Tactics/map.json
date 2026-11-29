@@ -1,0 +1,33 @@
+{
+  "rows": [
+    "..mm....ff..",
+    ".fm..#...f..",
+    "....##..m...",
+    "..f....~~...",
+    "~~..f..~~.f.",
+    ".~~...f.....",
+    "...m.....#..",
+    "..ff..m..#f.",
+    ".......f....",
+    "..f........."
+  ],
+  "legend": {
+    ".": "plain",
+    "f": "forest",
+    "m": "mountain",
+    "~": "water",
+    "#": "wall"
+  },
+  "units": [
+    { "unitId": "swordsman", "team": "Player", "cell": [3, 8] },
+    { "unitId": "lancer", "team": "Player", "cell": [5, 8] },
+    { "unitId": "archer", "team": "Player", "cell": [4, 9] },
+    { "unitId": "armor", "team": "Player", "cell": [6, 8] },
+    { "unitId": "swordsman", "team": "Enemy", "cell": [4, 1] },
+    { "unitId": "lancer", "team": "Enemy", "cell": [7, 1] },
+    { "unitId": "archer", "team": "Enemy", "cell": [2, 0] },
+    { "unitId": "archer", "team": "Enemy", "cell": [9, 0] },
+    { "unitId": "armor", "team": "Enemy", "cell": [6, 2] },
+    { "unitId": "swordsman", "team": "Enemy", "cell": [10, 2] }
+  ]
+}

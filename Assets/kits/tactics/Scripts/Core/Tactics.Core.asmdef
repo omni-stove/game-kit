@@ -1,0 +1,16 @@
+{
+    "name": "Tactics.Core",
+    "rootNamespace": "Tactics.Core",
+    "references": [
+        "GameKit.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

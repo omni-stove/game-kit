@@ -1,0 +1,20 @@
+{
+  "profiles": [
+    {
+      "id": "aggressive",
+      "damageWeight": 1,
+      "killWeight": 10,
+      "dangerWeight": 0.2,
+      "approachWeight": 1,
+      "waitUntilInRange": false
+    },
+    {
+      "id": "defensive",
+      "damageWeight": 1,
+      "killWeight": 8,
+      "dangerWeight": 1.5,
+      "approachWeight": 0.3,
+      "waitUntilInRange": true
+    }
+  ]
+}
