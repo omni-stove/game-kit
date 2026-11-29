@@ -132,6 +132,22 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void ARebindToAnotherDeviceIsNotFoundOnTheOldDevice()
+        {
+            _jump.ApplyBindingOverride(0, "<Gamepad>/rightShoulder");
+
+            Assert.That(_resolver.Resolve(_jump, InputDeviceKind.KeyboardMouse), Is.EqualTo(ButtonGlyphResult.NotFound), "the old keyboard key no longer works");
+        }
+
+        [Test]
+        public void ARebindToAnotherDeviceShowsTheKeyOfTheNewPath()
+        {
+            _jump.ApplyBindingOverride(0, "<Gamepad>/buttonNorth");
+
+            Assert.That(_resolver.Resolve(_jump, InputDeviceKind.KeyboardMouse), Is.EqualTo(ButtonGlyphResult.Found("pad.north", InputDeviceKind.KeyboardMouse, false)));
+        }
+
+        [Test]
         public void AnUnboundActionIsNotFound()
         {
             _jump.ApplyBindingOverride(1, string.Empty);

@@ -97,9 +97,8 @@ namespace GameKit.Runtime
                     continue;
                 }
 
-                // 割り当てを外した上書きはパスが空なので、どの機器の割り当てかは元のパスから決める。
-                var path = string.IsNullOrEmpty(binding.effectivePath) ? binding.path : binding.effectivePath;
-                if (TryDeviceOf(path, out var kind) && kind == device)
+                // 外した上書きはパスが空で、別の機器へ替えた上書きは機器が変わるので、どの機器の割り当てかは常に元のパスから決める。
+                if (TryDeviceOf(binding.path, out var kind) && kind == device)
                 {
                     found = binding;
                     return true;
