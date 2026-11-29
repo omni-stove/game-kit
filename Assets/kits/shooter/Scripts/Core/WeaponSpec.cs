@@ -117,7 +117,8 @@ namespace Shooter.Core
         // この武器から別の武器へ持ち替えるとき、構える前に待つ秒数。
         public float HolsterSeconds { get; }
 
-        // null なら盾ではない。盾の武器は持っている間に前へ盾を出し、撃つ代わりに攻撃のボタンで盾で殴る。
+        // null なら盾ではない。盾の武器は持っている間に前へ盾を出し、撃つ代わりに攻撃のボタンで盾で殴る (RiotShieldSpec.Bash)。
+        // 近接武器 (Melee) も持つ盾の武器 (槍と盾など) は、盾の殴りの代わりに近接武器を振る (コンボ・溜め・軌跡)。
         public RiotShieldSpec Shield { get; }
 
         public bool IsShield => Shield != null;
@@ -125,6 +126,12 @@ namespace Shooter.Core
         public MeleeWeaponSpec Melee { get; }
 
         public bool IsMelee => Melee != null;
+
+        // 弾を撃つ武器か。盾と近接武器は撃たないので、銃の部品 (Trigger・Ammo・Round・Impact・Aim) を使わない。
+        public bool Fires => !IsShield && !IsMelee;
+
+        // 盾の武器で振る殴り。近接武器も持つ盾の武器は近接武器を振るので null。
+        public MeleeSpec ShieldBash => IsShield && !IsMelee ? Shield.Bash : null;
 
         // null なら 1 丁で持つ。
         public AkimboSpec Akimbo { get; }

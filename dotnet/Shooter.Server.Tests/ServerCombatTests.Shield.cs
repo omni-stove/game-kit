@@ -129,6 +129,35 @@ namespace Shooter.Server.Tests
         }
 
         [Test]
+        public void WalkingSwaysTheHoldersShieldAndStoppingSettlesIt()
+        {
+            StartWithShield();
+            Assert.That(Body(2).ShieldSway, Is.Not.Null);
+            Assert.That(Body(2).ShieldSway.Weight, Is.EqualTo(0f), "standing still does not sway");
+
+            Walk(2, new Vector2(0f, 1f), 30);
+            var walking = Body(2).ShieldSway;
+
+            Assert.That(walking.Weight, Is.GreaterThan(0.3f), _log.ToString());
+            Assert.That(walking.Phase, Is.GreaterThan(0f));
+
+            Step(3f);
+            Assert.That(Body(2).ShieldSway.Weight, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void PuttingTheShieldAwayDropsItsSway()
+        {
+            StartWithShield();
+            Walk(2, new Vector2(0f, 1f), 10);
+
+            _host.OnMessage(new ConnectionId(2), new SwitchWeaponRequestMessage { WeaponId = TestRules.HandgunId });
+            Tick();
+
+            Assert.That(Body(2).ShieldSway, Is.Null);
+        }
+
+        [Test]
         public void ADeadHoldersShieldIsPutAway()
         {
             StartWithShield();

@@ -8,8 +8,8 @@ namespace Shooter.Server
     // 板の置き場と弾を止める判定は ServerHitboxes が持ち、ここは誰がどの盾を構えているかを体 (ServerBody.RaisedShield) に書く
     internal sealed partial class ServerCombat
     {
-        // 当たり判定の記録 (ServerHitboxes.Record) より先に呼び、その tick の位置と同じ tick の盾で巻き戻せるようにする
-        private void UpdateShields()
+        // 当たり判定の記録 (ServerHitboxes.Record) より先に呼び、その tick の位置と同じ tick の盾と揺れで巻き戻せるようにする
+        private void UpdateShields(float deltaSeconds)
         {
             foreach (var fighter in _fighters.Values)
             {
@@ -24,7 +24,26 @@ namespace Shooter.Server
 
                 // 盾持ちの Bot は盾の武器を持たないので、Bot のモジュールの決めた板を立てる (上げ下げのログは Bot のモジュールが出す)
                 body.RaisedShield = raised ? held.Shield : BotShieldOf(fighter.PlayerId, body);
+                StepShieldSway(body, held?.Shield ?? body.RaisedShield, deltaSeconds);
             }
+        }
+
+        // オフラインの WeaponController.StepShieldSway と同じく、下げている間も進め、持ち主の tick ごとの位置の差で揺らす。
+        // 盾をしまったら揺れを捨て、次に出した盾は揺れの無いところから始める (オフラインでは盾を出し直すと HeldRiotShield ごと作り直す)
+        private static void StepShieldSway(ServerBody body, RiotShieldSpec shield, float deltaSeconds)
+        {
+            if (shield == null)
+            {
+                body.ShieldSway = null;
+                return;
+            }
+
+            if (body.ShieldSway == null || !ReferenceEquals(body.ShieldSway.Spec, shield.Sway))
+            {
+                body.ShieldSway = new RiotShieldSway(shield.Sway);
+            }
+
+            body.ShieldSway.StepTo(deltaSeconds, body.Position);
         }
 
         // オフラインで盾をしまう場面 (持ち替え中・はしご・乗り物・倒れた・ダウン) では、サーバーでも盾を出さない

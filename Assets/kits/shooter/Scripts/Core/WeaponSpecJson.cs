@@ -354,25 +354,14 @@ namespace Shooter.Core
                 writer.Float(HolsterSecondsItem, spec.HolsterSeconds);
             }
 
-            writer.BeginObject(TriggerItem);
-            WriteTrigger(writer, spec.Trigger);
-            writer.EndObject();
-
-            writer.BeginObject(AmmoItem);
-            WriteAmmo(writer, spec.Ammo);
-            writer.EndObject();
-
-            writer.BeginObject(RoundItem);
-            WriteRound(writer, spec.Round);
-            writer.EndObject();
-
-            writer.BeginObject(ImpactItem);
-            WriteImpact(writer, spec.Impact);
-            writer.EndObject();
-
-            writer.BeginObject(AimItem);
-            WriteAim(writer, spec.Aim);
-            writer.EndObject();
+            // 撃たない武器 (盾・近接武器) は銃の部品で撃たないので、既定のままの部品は書かない。読むときは書いていない部品を既定で埋める。
+            // 既定と違う部品は残す。盾の弾倉 1 発のように、撃たなくても表示に使う値がある。
+            var defaults = spec.Fires ? null : new WeaponSpec(spec.Id, spec.NameKey, spec.Category);
+            WritePart(writer, TriggerItem, w => WriteTrigger(w, spec.Trigger), defaults == null ? null : w => WriteTrigger(w, defaults.Trigger));
+            WritePart(writer, AmmoItem, w => WriteAmmo(w, spec.Ammo), defaults == null ? null : w => WriteAmmo(w, defaults.Ammo));
+            WritePart(writer, RoundItem, w => WriteRound(w, spec.Round), defaults == null ? null : w => WriteRound(w, defaults.Round));
+            WritePart(writer, ImpactItem, w => WriteImpact(w, spec.Impact), defaults == null ? null : w => WriteImpact(w, defaults.Impact));
+            WritePart(writer, AimItem, w => WriteAim(w, spec.Aim), defaults == null ? null : w => WriteAim(w, defaults.Aim));
 
             if (spec.AmmoTypes.Count > 0)
             {
@@ -402,9 +391,32 @@ namespace Shooter.Core
                 writer.EndArray();
             }
 
-            RiotShieldSpecJson.Write(writer, spec.Shield);
+            // 盾の殴りは近接武器も持つ盾の武器では振らないので書かない。
+            RiotShieldSpecJson.Write(writer, spec.Shield, writeBash: !spec.IsMelee);
             MeleeWeaponSpecJson.Write(writer, spec.Melee);
             AkimboSpecJson.Write(writer, spec.Akimbo);
+        }
+
+        // defaultPart があり、書く中身が既定の部品と同じなら書かない。
+        private static void WritePart(JsonWriter writer, string name, Action<JsonWriter> writePart, Action<JsonWriter> defaultPart)
+        {
+            if (defaultPart != null && PartText(name, writePart) == PartText(name, defaultPart))
+            {
+                return;
+            }
+
+            writer.BeginObject(name);
+            writePart(writer);
+            writer.EndObject();
+        }
+
+        private static string PartText(string name, Action<JsonWriter> writePart)
+        {
+            var writer = new JsonWriter();
+            writer.BeginObject(name);
+            writePart(writer);
+            writer.EndObject();
+            return writer.Finish();
         }
 
         private static TriggerSpec ReadTrigger(Part part)

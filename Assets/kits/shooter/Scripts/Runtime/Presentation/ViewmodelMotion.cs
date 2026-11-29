@@ -278,7 +278,7 @@ namespace Shooter.Runtime
             _pivot.localRotation = Quaternion.Euler(
                 -(_sway.PitchUpDegrees + _melee.PitchUpDegrees) * multiplier,
                 (_sway.YawRightDegrees + _melee.YawRightDegrees) * multiplier,
-                _melee.RollLeftDegrees * multiplier);
+                (_sway.RollLeftDegrees + _melee.RollLeftDegrees) * multiplier);
         }
     }
 }

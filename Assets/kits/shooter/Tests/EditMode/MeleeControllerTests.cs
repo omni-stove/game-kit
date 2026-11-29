@@ -289,6 +289,40 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void ASwingStartedInTheAirDoesNotLungeOrTakeOverTheFall()
+        {
+            SettleOnTheFloor();
+            _body.transform.position += Vector3.up * 3f;
+            Physics.SyncTransforms();
+            _player.Tick(Vector2.zero, false, false, false, _frame);
+            Assume.That(_player.IsGrounded, Is.False);
+            var before = _body.transform.position;
+
+            Assert.That(_melee.TrySwing(), Is.True);
+            for (var elapsed = 0f; elapsed < 0.2f; elapsed += _frame)
+            {
+                _player.Tick(Vector2.zero, false, false, false, _frame);
+                Assert.That(_player.IsMovementOverridden, Is.False, "the jump's own motion keeps going");
+                _melee.Tick(_frame);
+            }
+
+            var moved = _body.transform.position - before;
+            Assert.That(Mathf.Abs(moved.z), Is.LessThan(0.05f), "it does not slide forward in the air");
+            Assert.That(moved.y, Is.LessThan(-0.1f), "it keeps falling");
+        }
+
+        [Test]
+        public void TheLungesFallBuildsUpGravityFrameByFrame()
+        {
+            var first = MeleeController.LungeVerticalSpeed(false, 0f, 20f, 0.1f);
+            var second = MeleeController.LungeVerticalSpeed(false, first, 20f, 0.1f);
+
+            Assert.That(first, Is.EqualTo(-2f).Within(1e-5f));
+            Assert.That(second, Is.EqualTo(-4f).Within(1e-5f));
+            Assert.That(MeleeController.LungeVerticalSpeed(true, -4f, 20f, 0.1f), Is.EqualTo(PlayerMotor.GroundedVerticalSpeed));
+        }
+
+        [Test]
         public void AModifierCanScaleTheSpread()
         {
             var spec = _weapon.Weapon.Spec;

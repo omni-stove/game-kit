@@ -33,17 +33,20 @@ namespace Shooter.NetV2
         // 溜められる近接武器は離した長さでサーバーが振りを決めるので、手元は今までどおり Spec で振る見た目だけを出す
         public MeleeWeaponSpec Weapon { get; set; }
 
+        // 持っている盾の武器の殴り (WeaponSpec.ShieldBash)。サーバーは盾の武器を持つ人の振りをこの値で振るので (ServerMelee.PressShield)、手元も同じ値で振る
+        public MeleeSpec ShieldBash { get; set; }
+
         public bool IsSwinging => _swing.IsSwinging;
 
         public float Elapsed => _swing.Elapsed;
 
         public float CooldownRemaining => _swing.CooldownRemaining;
 
-        // ルールの Melee は銃で殴る振りだけに効き、近接武器 (WeaponSpec.IsMelee) は Off でも振れる。
+        // ルールの Melee は銃で殴る振りだけに効き、近接武器 (WeaponSpec.IsMelee) と盾の武器 (WeaponSpec.IsShield) は Off でも振れる。
         // サーバーの ServerMelee.Check と CheckWeapon の分け方と揃えないと、サーバーが振るのに手元で振りが出ない
         public static bool IsAllowed(Melee rule, WeaponSpec held)
         {
-            return rule == Melee.On || (held != null && held.IsMelee);
+            return rule == Melee.On || (held != null && (held.IsMelee || held.IsShield));
         }
 
         // 手元で踏み込みを予測する振り (ClientMatch.QueueLunge)。振り始めた振り (SwingStarted の値) はサーバーが振るのと同じ振りなので、そのまま使う。
@@ -90,6 +93,11 @@ namespace Shooter.NetV2
             if (weapon != null && !weapon.CanCharge)
             {
                 _swing.Spec = _combo.Take(weapon);
+            }
+            else if (weapon == null && ShieldBash != null)
+            {
+                _swing.Spec = ShieldBash;
+                _combo.Reset();
             }
 
             _swing.TryStart();

@@ -566,6 +566,93 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
+        public void TheShieldSwayReadsBackAndTheDefaultSwayWritesNothing()
+        {
+            var sway = new RiotShieldSwaySpec(0.05f, 0.03f, 0.2f, 4f, 2f, 6f, 5f, 3f, 2f, 0.4f);
+            var shield = new WeaponSpec(
+                _rifleId, "weapon.riotShield", WeaponCategory.Handgun, shield: new RiotShieldSpec(sway: sway));
+
+            var written = WeaponSpecJson.Write(shield);
+            var read = WeaponSpecJson.Parse(written, "shield.json").Shield.Sway;
+
+            Assert.That(read.HorizontalMeters, Is.EqualTo(0.05f));
+            Assert.That(read.VerticalMeters, Is.EqualTo(0.03f));
+            Assert.That(read.CyclesPerMeter, Is.EqualTo(0.2f));
+            Assert.That(read.ReferenceSpeed, Is.EqualTo(4f));
+            Assert.That(read.MaxScale, Is.EqualTo(2f));
+            Assert.That(read.Sharpness, Is.EqualTo(6f));
+            Assert.That(read.RollDegrees, Is.EqualTo(5f));
+            Assert.That(read.YawDegrees, Is.EqualTo(3f));
+            Assert.That(read.PitchDegrees, Is.EqualTo(2f));
+            Assert.That(read.SprintLift, Is.EqualTo(0.4f));
+
+            var plain = WeaponSpecJson.Write(new WeaponSpec(_rifleId, "weapon.riotShield", WeaponCategory.Handgun, shield: new RiotShieldSpec()));
+            Assert.That(plain, Does.Not.Contain("\"sway\""), "a shield with the default sway writes the same JSON as before");
+            Assert.That(WeaponSpecJson.Parse(plain, "plain.json").Shield.Sway.IsDefault, Is.True);
+        }
+
+        [Test]
+        public void AShieldWithAMeleeWeaponIsWrittenAsOneWeaponWithoutGunPartsOrBash()
+        {
+            var melee = new MeleeWeaponSpec(
+                new MeleeSpec(30, 2.4f, 40f, 0.5f, 0.1f, 0.2f, 0.4f),
+                followUps: new[] { new MeleeSpec(35, 2.4f, 40f, 0.5f, 0.1f, 0.2f, 0.4f) });
+            var spear = new WeaponSpec(_rifleId, "weapon.spear", WeaponCategory.Melee, shield: new RiotShieldSpec(blockArcDegrees: 100f), melee: melee);
+
+            var written = WeaponSpecJson.Write(spear);
+            var read = WeaponSpecJson.Parse(written, "spear.json");
+
+            foreach (var gunPart in new[] { "trigger", "ammo", "round", "impact", "aim" })
+            {
+                Assert.That(written, Does.Not.Contain("\"" + gunPart + "\""), "a weapon that does not fire needs no " + gunPart);
+            }
+
+            Assert.That(written, Does.Not.Contain("\"bash\""), "the melee weapon swings instead of the bash");
+            Assert.That(read.IsShield && read.IsMelee, Is.True);
+            Assert.That(read.Fires, Is.False);
+            Assert.That(read.ShieldBash, Is.Null);
+            Assert.That(read.Shield.BlockArcDegrees, Is.EqualTo(100f));
+            Assert.That(read.Melee.Combo, Has.Count.EqualTo(2));
+            Assert.That(WeaponSpecJson.Write(read), Is.EqualTo(written));
+        }
+
+        [Test]
+        public void AShieldWithoutAMeleeWeaponKeepsItsBashAndDropsTheGunParts()
+        {
+            var shield = new WeaponSpec(_rifleId, "weapon.riotShield", WeaponCategory.Handgun, shield: RiotShieldSpec.Default);
+
+            var written = WeaponSpecJson.Write(shield);
+
+            Assert.That(written, Does.Contain("\"bash\""));
+            Assert.That(written, Does.Not.Contain("\"trigger\""));
+            Assert.That(WeaponSpecJson.Parse(written, "shield.json").ShieldBash.Damage, Is.EqualTo(RiotShieldSpec.DefaultBashDamage));
+        }
+
+        [Test]
+        public void AWeaponThatDoesNotFireKeepsAGunPartItChanged()
+        {
+            var shield = new WeaponSpec(_rifleId, "weapon.riotShield", WeaponCategory.Handgun, ammo: new AmmoSpec(1, 0, 1f), shield: RiotShieldSpec.Default);
+
+            var written = WeaponSpecJson.Write(shield);
+
+            Assert.That(written, Does.Contain("\"ammo\""), "the HUD reads the single round");
+            Assert.That(written, Does.Not.Contain("\"round\"").And.Not.Contain("\"aim\""));
+            Assert.That(WeaponSpecJson.Parse(written, "shield.json").MagazineSize, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void AShieldWithDummyGunPartsFromBeforeStillReads()
+        {
+            var legacy = "{\"id\": \"" + _rifleId + "\", \"category\": \"Melee\", \"trigger\": {\"fireMode\": \"Auto\"}, \"ammo\": {\"magazineSize\": 30},"
+                + " \"shield\": {}, \"melee\": {\"swing\": {\"damage\": 30}}}";
+
+            var read = WeaponSpecJson.Parse(legacy, "spear.json");
+
+            Assert.That(read.IsShield && read.IsMelee, Is.True);
+            Assert.That(WeaponSpecJson.Write(read), Does.Not.Contain("\"ammo\""));
+        }
+
+        [Test]
         public void ALeftOutShieldItemTakesItsDefault()
         {
             var read = WeaponSpecJson.Parse(
@@ -591,6 +678,9 @@ namespace Shooter.Core.Tests
         [TestCase("{\"bash\": {\"damage\": 0}}", "shield.bash.damage")]
         [TestCase("{\"bash\": {\"impactSeconds\": 5}}", "shield.bash.impactSeconds")]
         [TestCase("{\"bash\": {\"finisherSeconds\": 1}}", "shield.bash.finisherSeconds")]
+        [TestCase("{\"sway\": {\"rollDegrees\": -1}}", "shield.sway.rollDegrees")]
+        [TestCase("{\"sway\": {\"referenceSpeed\": 0}}", "shield.sway.referenceSpeed")]
+        [TestCase("{\"sway\": {\"sprintLift\": 1.5}}", "shield.sway.sprintLift")]
         [TestCase("{\"angle\": 90}", "shield.angle")]
         public void ABadShieldValueNamesItsItem(string shield, string item)
         {

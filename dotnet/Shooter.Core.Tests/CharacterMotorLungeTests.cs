@@ -82,6 +82,47 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
+        public void ASwingStartedInTheAirDoesNotLungeAndKeepsFallingWithItsJump()
+        {
+            var simulation = NewSimulation();
+            var jump = new Vector3(2f, 0f, 0f);
+            var state = new CharacterMotorState(new Vector3(0f, 6f, 0f), jump, false, false);
+
+            state = simulation.Step(state, Input().WithLunge(CharacterLungeState.Start(0f, _spec)));
+            var startY = state.Position.Y;
+            var fall = state.Velocity.Y;
+            for (var i = 0; i < 12; i++)
+            {
+                state = simulation.Step(state, Input());
+            }
+
+            Assert.That(state.IsLunging, Is.False, "an airborne swing does not lunge");
+            Assert.That(state.Velocity.Z, Is.EqualTo(0f).Within(1e-4f), "it does not slide along the swing's yaw");
+            Assert.That(state.Velocity.X, Is.GreaterThan(0f), "the jump's momentum carries on");
+            Assert.That(state.Velocity.Y, Is.LessThan(fall - 1f), "gravity keeps building up");
+            Assert.That(state.Position.Y, Is.LessThan(startY - 0.1f), "it does not hang in the air");
+        }
+
+        [Test]
+        public void ALungeThatRunsOffALedgeKeepsItsMomentumAsItFalls()
+        {
+            // 床の縁は z = 0.3。0.2 秒で 1.8m 踏み込むので、踏み込み終える前に縁を越えて宙に出る
+            _colliders.Clear();
+            AddBox(new Vector3(0f, -1f, -49.7f), new Vector3(50f, 1f, 50f));
+            var spec = new MeleeSpec(50, 2f, 90f, 0.5f, 0.4f, 0.2f, 1.8f);
+            var simulation = NewSimulation();
+            var state = simulation.Step(Settle(simulation), Input().WithLunge(CharacterLungeState.Start(0f, spec)));
+            for (var i = 0; i < 12; i++)
+            {
+                state = simulation.Step(state, Input());
+            }
+
+            Assert.That(state.IsLunging, Is.False);
+            Assert.That(state.IsGrounded, Is.False);
+            Assert.That(state.Velocity.Z, Is.EqualTo(spec.LungeSpeed).Within(1e-3f), "it does not drop straight down off the ledge");
+        }
+
+        [Test]
         public void ALungeThatEndsBetweenTicksStopsAtItsDistance()
         {
             // 0.21 秒は 1/60 秒の tick で割り切れないので、最後の tick は残りの分だけ進む

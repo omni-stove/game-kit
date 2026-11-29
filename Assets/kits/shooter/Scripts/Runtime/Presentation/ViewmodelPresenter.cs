@@ -188,6 +188,24 @@ namespace Shooter.Runtime
         {
             StepHands(Time.deltaTime);
             Refresh();
+            SwayShield();
+        }
+
+        /// <summary>
+        /// 持ち主が盾を出していれば、見た目の銃の歩行の揺れを盾の揺れ (<see cref="HeldRiotShield.SwayPhase"/>) と半周ずらす。
+        /// 盾が無ければ何もしない。<see cref="LateUpdate"/> から毎フレーム呼ぶ。
+        /// </summary>
+        public void SwayShield()
+        {
+            Resolve();
+            var shield = _weapon != null ? _weapon.HeldShield : null;
+            if (shield == null)
+            {
+                return;
+            }
+
+            // 盾は武器と反対の手で持つので、左右を逆にして両腕が交互に振れて見えるようにする。盾は当たり判定ごと揺れるので、銃のほうを合わせる。
+            _motion.Sway.MatchBobPhase(shield.SwayPhase + Mathf.PI);
         }
 
         public void StepHands(float deltaSeconds)

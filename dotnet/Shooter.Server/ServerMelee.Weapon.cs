@@ -76,6 +76,38 @@ namespace Shooter.Server
             StartWeaponSwing(swinger, weapon.Melee, fraction, weapon.Id);
         }
 
+        // 盾の武器 (近接武器を持たないもの) は、オフラインの MeleeController と同じく押した瞬間に盾の殴り (WeaponSpec.ShieldBash) で振る。
+        // 盾の殴りは武器の攻撃なので、近接武器と同じくルールの Melee が Off でも振れる。近接武器も持つ盾の武器は PressWeapon が振る
+        private bool PressShield(Swinger swinger)
+        {
+            var playerId = swinger.PlayerId;
+            var weapon = _combat.TryGetWeapon(playerId, out var spec, out var state) && !state.IsSwitching ? spec : null;
+            var bash = weapon?.ShieldBash;
+            if (bash == null)
+            {
+                return false;
+            }
+
+            var refusal = CheckWeapon(playerId);
+            if (refusal != MeleeRefusal.None)
+            {
+                LogRefused(playerId, refusal);
+                return true;
+            }
+
+            var swing = swinger.Swing;
+            var normal = swing.Spec;
+            swing.Spec = bash;
+            swing.TryStart();
+            swing.Spec = normal;
+            _movement.Lunge(playerId, swing.CurrentSpec);
+            swinger.SwingWeaponId = weapon.Id;
+            swinger.Combo.Reset();
+            _log.WriteLine(MeleeLog.ShieldBash(Text(playerId), weapon.Id));
+            _combat.InterruptReload(playerId, ReloadInterrupt.Melee);
+            return true;
+        }
+
         // 振りは始めたときの値で終えるので (MeleeSwing.Spec)、武器の振りの値は振り始めにだけ差し替えて戻す。調整値の Spec は変えない。
         // 溜めずに振ったらコンボの次の段を振り、溜めた振りは段に数えず次のふつうの振りを最初の段からにする (オフラインの MeleeController と同じ)
         private void StartWeaponSwing(Swinger swinger, MeleeWeaponSpec melee, float chargeFraction, string weaponId)

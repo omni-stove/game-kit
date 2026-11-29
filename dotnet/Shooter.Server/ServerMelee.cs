@@ -161,7 +161,7 @@ namespace Shooter.Server
 
                 // オフラインの近接のボタン (MeleeController.TryMelee) と同じく技を先に試す。テイクダウンだけのボタンは、技が選ばれなくてもふつうの近接に替えない
                 var tookDown = (pressed || takedownPressed) && TryTakedown(swinger.PlayerId);
-                if (pressed && !tookDown && !PressWeapon(swinger, frame.Tick))
+                if (pressed && !tookDown && !PressWeapon(swinger, frame.Tick) && !PressShield(swinger))
                 {
                     TrySwing(swinger);
                 }

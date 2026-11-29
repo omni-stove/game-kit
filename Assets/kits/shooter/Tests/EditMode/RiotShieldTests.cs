@@ -110,6 +110,75 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void WalkingSwaysThePlateAndStoppingSettlesItBack()
+        {
+            var held = _weapon.HeldShield;
+            var rest = held.transform.localPosition;
+            var moved = 0f;
+            for (var i = 0; i < 60; i++)
+            {
+                held.StepSway(1f / 60f, 5f);
+                moved = Mathf.Max(moved, Vector3.Distance(held.transform.localPosition, rest));
+            }
+
+            Assert.That(moved, Is.GreaterThan(RiotShieldSwaySpec.DefaultHorizontalMeters * 0.5f), "the plate, collider and all, sways");
+
+            for (var i = 0; i < 300; i++)
+            {
+                held.StepSway(1f / 60f, 0f);
+            }
+
+            Assert.That(held.transform.localPosition, Is.EqualTo(rest));
+        }
+
+        [Test]
+        public void TheHoldersMovesSwayThePlateButATeleportDoesNot()
+        {
+            var held = _weapon.HeldShield;
+            var rest = held.transform.localPosition;
+            var position = Vector3.zero;
+            held.StepSwayTo(1f / 60f, position);
+            for (var i = 0; i < 30; i++)
+            {
+                position += new Vector3(5f / 60f, 0f, 0f);
+                held.StepSwayTo(1f / 60f, position);
+            }
+
+            Assert.That(held.Sway.Weight, Is.GreaterThan(0.5f), "walking 5 m/s sways the plate");
+            Assert.That(held.transform.localPosition, Is.Not.EqualTo(rest));
+
+            var phase = held.SwayPhase;
+            held.StepSwayTo(1f / 60f, position + new Vector3(50f, 0f, 0f));
+            Assert.That(held.SwayPhase, Is.EqualTo(phase), "a respawn far away is not a sprint");
+        }
+
+        [Test]
+        public void SprintingSwingsTheLoweredPlateBackUpWithTheArm()
+        {
+            var held = _weapon.HeldShield;
+            var raised = held.transform.localPosition;
+            held.SetRaised(false);
+            var lowered = held.transform.localPosition;
+            var nearest = float.MaxValue;
+            var farthest = 0f;
+            for (var i = 0; i < 120; i++)
+            {
+                held.StepSway(1f / 60f, 8f);
+                var gap = Vector3.Distance(held.transform.localPosition, raised);
+                if (i >= 60)
+                {
+                    nearest = Mathf.Min(nearest, gap);
+                    farthest = Mathf.Max(farthest, gap);
+                }
+            }
+
+            var full = Vector3.Distance(lowered, raised);
+            Assert.That(nearest, Is.LessThan(full * (1f - (RiotShieldSwaySpec.DefaultSprintLift * 0.8f))), "the arm swings it back into view");
+            Assert.That(farthest, Is.GreaterThan(full * 0.8f), "and down again");
+            Assert.That(held.Plate.Collider.enabled, Is.False, "it still lets bullets through while lowered");
+        }
+
+        [Test]
         public void HoldingTheShieldPutsAPlateInFrontOfTheHolder()
         {
             var held = _weapon.HeldShield;

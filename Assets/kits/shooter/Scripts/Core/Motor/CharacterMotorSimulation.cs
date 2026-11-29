@@ -206,7 +206,9 @@ namespace Shooter.Core
         {
             var stepped = StepOnce(state, input);
             var lunge = input.Restrained().Lunge;
-            return lunge.IsLunging ? stepped.WithLunge(lunge) : stepped;
+
+            // 空中で振り始めた振りは踏み込まず、ジャンプの慣性と重力のまま振る。踏み込ませると宙で水平に滑って見える (オフラインの MeleeController と同じ)。
+            return lunge.IsLunging && stepped.IsGrounded ? stepped.WithLunge(lunge) : stepped;
         }
 
         private CharacterMotorState StepOnce(CharacterMotorState state, CharacterMotorInput input)
@@ -528,7 +530,8 @@ namespace Shooter.Core
         }
 
         // オフラインの MeleeController の踏み込みと同じく、振り始めの向きへ一定の速さで進め、縦は重力と接地で決める。
-        // 踏み込み終えた tick に水平の勢いを捨てるのは、オフラインの End と同じく、終えた後のふつうの移動 (空中の慣性) に持ち越さないため。
+        // 地上で踏み込み終えた tick に水平の勢いを捨てるのは、オフラインの End と同じく、止まって振り終えるため。
+        // 途中で足場を外れて宙にいれば勢いを残す。捨てると踏み込みの先で真下へ落ちる。
         private CharacterMotorState StepLunge(
             CharacterMotorState state, CharacterMotorInput input, CharacterLadderState ladder, TraversalStates traversal)
         {
@@ -544,7 +547,8 @@ namespace Shooter.Core
             }
 
             lunge = lunge.Advance(TickSeconds);
-            var velocity = lunge.IsLunging ? new Vector3(horizontal.X, vertical, horizontal.Z) : new Vector3(0f, vertical, 0f);
+            var keepsMomentum = lunge.IsLunging || !Body.IsGrounded;
+            var velocity = keepsMomentum ? new Vector3(horizontal.X, vertical, horizontal.Z) : new Vector3(0f, vertical, 0f);
             return Finish(velocity, stance, CharacterCoverState.Out, CharacterVaultState.None, input, ladder, traversal, default, lunge);
         }
 

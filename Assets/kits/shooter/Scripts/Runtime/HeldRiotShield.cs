@@ -18,6 +18,7 @@ namespace Shooter.Runtime
         private Collider[] _holderColliders = Array.Empty<Collider>();
         private Vector3 _guardPosition;
         private Quaternion _guardRotation = Quaternion.identity;
+        private RiotShieldSway _sway;
 
         public BulletShield Plate => _plate;
 
@@ -29,6 +30,12 @@ namespace Shooter.Runtime
 
         // 休めの構え (RiotShieldSpec.Rest) が無い盾はいつもガードしている。
         public bool IsGuarding { get; private set; } = true;
+
+        /// <summary>歩行の揺れの位相 (ラジアン、0 から 2π)。見た目の銃をこれと半周ずらして、両腕が交互に振れて見えるようにするのに使う。</summary>
+        public float SwayPhase => _sway != null ? _sway.Phase : 0f;
+
+        /// <summary>今の揺れ。まだ揺らしていなければ null。</summary>
+        public RiotShieldSway Sway => _sway;
 
         public static HeldRiotShield Create(Transform holder, string weaponId, RiotShieldSpec spec, GameObject prefab)
         {
@@ -105,6 +112,48 @@ namespace Shooter.Runtime
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// 持ち主の水平の速さ (m/s) で <see cref="RiotShieldSpec.Sway"/> の揺れを進め、盾の置き方に重ねる。当たり判定も一緒に動く。
+        /// 表示の設定は掛けない。誰が持っても同じ速さなら同じに揺れる。
+        /// </summary>
+        public void StepSway(float deltaSeconds, float horizontalSpeed)
+        {
+            if (EnsureSway())
+            {
+                _sway.Step(deltaSeconds, horizontalSpeed);
+                ApplySway();
+            }
+        }
+
+        /// <summary>
+        /// 持ち主の今の原点 (ワールド) から、前の tick との位置の差で速さを出して揺れを進める (<see cref="RiotShieldSway.StepTo"/>)。
+        /// サーバー (ServerCombat) と同じ出し方にするため、持ち主の WeaponController が tick ごとに呼ぶ。
+        /// </summary>
+        public void StepSwayTo(float deltaSeconds, Vector3 holderPosition)
+        {
+            if (EnsureSway())
+            {
+                _sway.StepTo(deltaSeconds, holderPosition.ToNumerics());
+                ApplySway();
+            }
+        }
+
+        private bool EnsureSway()
+        {
+            if (_plate == null || Spec == null)
+            {
+                return false;
+            }
+
+            _sway ??= new RiotShieldSway(Spec.Sway);
+            return true;
+        }
+
+        private void ApplySway()
+        {
+            _plate.SetSway(_sway.Offset.ToUnity(), _sway.Rotation.ToUnity(), _sway.SprintLift);
         }
 
         // 構えたままでも、置き直しや復活で持ち主の CharacterController が切られて戻ると IgnoreCollision の設定が消えるので、呼び手が毎回かけ直す。

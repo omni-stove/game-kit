@@ -130,14 +130,14 @@ namespace Shooter.Editor
                 case WeaponCategory.SniperRifle:
                     return new ViewmodelSwaySettings(kickBackMeters: 0.06f, kickPitchDegrees: 5f, kickReturnPerSecond: 8f, maxKicks: 1f);
                 case WeaponCategory.LightMachineGun:
-                    return new ViewmodelSwaySettings(bobHorizontalMeters: 0.016f, kickBackMeters: 0.025f, kickPitchDegrees: 1.5f);
+                    return new ViewmodelSwaySettings(bobHorizontalMeters: 0.037f, kickBackMeters: 0.025f, kickPitchDegrees: 1.5f);
                 case WeaponCategory.Handgun:
                     return new ViewmodelSwaySettings(kickBackMeters: 0.02f, kickPitchDegrees: 4f, kickReturnPerSecond: 14f);
                 case WeaponCategory.Melee:
-                    return new ViewmodelSwaySettings(bobHorizontalMeters: 0.018f);
+                    return new ViewmodelSwaySettings(bobHorizontalMeters: 0.042f);
                 case WeaponCategory.Launcher:
                     return new ViewmodelSwaySettings(
-                        bobHorizontalMeters: 0.016f, kickBackMeters: 0.08f, kickPitchDegrees: 6f, kickReturnPerSecond: 6f, maxKicks: 1f);
+                        bobHorizontalMeters: 0.037f, kickBackMeters: 0.08f, kickPitchDegrees: 6f, kickReturnPerSecond: 6f, maxKicks: 1f);
                 default:
                     return ViewmodelSwaySettings.Default;
             }

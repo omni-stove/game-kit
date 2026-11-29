@@ -56,6 +56,36 @@ namespace Shooter.Runtime
         [SerializeField, UnityEngine.Range(-RiotShieldRestSpec.MaxYawDegrees, RiotShieldRestSpec.MaxYawDegrees), Tooltip("ガードしていない間の盾の向き (度)。上から見て右回りが +")]
         private float _restYawDegrees = RiotShieldRestSpec.DefaultYawDegrees;
 
+        [SerializeField, Min(0f), Tooltip("歩いたときに盾が左右に揺れる幅 (m)。当たり判定も一緒に動く")]
+        private float _swayHorizontalMeters = RiotShieldSwaySpec.DefaultHorizontalMeters;
+
+        [SerializeField, Min(0f), Tooltip("歩いたときに一歩ごとに盾が沈む幅 (m)")]
+        private float _swayVerticalMeters = RiotShieldSwaySpec.DefaultVerticalMeters;
+
+        [SerializeField, Min(0f), Tooltip("1 m 進むあいだに盾が左右に往復する回数。1 往復が 2 歩")]
+        private float _swayCyclesPerMeter = RiotShieldSwaySpec.DefaultCyclesPerMeter;
+
+        [SerializeField, Min(0.01f), Tooltip("揺れの幅が上の値のとおりになる水平の速さ (m/s)")]
+        private float _swayReferenceSpeed = RiotShieldSwaySpec.DefaultReferenceSpeed;
+
+        [SerializeField, Min(0.01f), Tooltip("基準の速さより速く走ったときに、揺れの幅を速さに比べて伸ばす上限の倍率")]
+        private float _swayMaxScale = RiotShieldSwaySpec.DefaultMaxScale;
+
+        [SerializeField, Min(0.01f), Tooltip("動き出し・止まり際に揺れの幅が追いつく鋭さ (1/秒)")]
+        private float _swaySharpness = RiotShieldSwaySpec.DefaultSharpness;
+
+        [SerializeField, Min(0f), Tooltip("歩いたときに盾が振れた側へ傾く角度 (度)")]
+        private float _swayRollDegrees = RiotShieldSwaySpec.DefaultRollDegrees;
+
+        [SerializeField, Min(0f), Tooltip("歩いたときに盾の正面が左右に振れる角度 (度)")]
+        private float _swayYawDegrees = RiotShieldSwaySpec.DefaultYawDegrees;
+
+        [SerializeField, Min(0f), Tooltip("歩いたときに一歩ごとに盾が前へ倒れる角度 (度)")]
+        private float _swayPitchDegrees = RiotShieldSwaySpec.DefaultPitchDegrees;
+
+        [SerializeField, UnityEngine.Range(0f, 1f), Tooltip("走って盾を下げている間に、腕を前へ振りきったところで構えの位置へ戻す割合。0 なら下げたまま")]
+        private float _swaySprintLift = RiotShieldSwaySpec.DefaultSprintLift;
+
         [SerializeField, Tooltip("持っている間に出す盾の見た目と当たり判定。持ち主の原点 (体の中心) から見た位置で、前が +Z。、根にコライダーが要る。空なら幅と高さの板を作る")]
         private GameObject _prefab;
 
@@ -105,7 +135,18 @@ namespace Shooter.Runtime
             var bash = new MeleeSpec(
                 _bashDamage, _bashReach, _bashArcDegrees, _bashSwingSeconds, _bashCooldownSeconds, _bashImpactSeconds, _bashLungeDistance);
             var rest = _guardsOnAim ? new RiotShieldRestSpec(_restRight, _restForward, _restYawDegrees) : null;
-            return new RiotShieldSpec(_blockArcDegrees, _width, _height, _moveSpeedMultiplier, bash, rest);
+            var sway = new RiotShieldSwaySpec(
+                _swayHorizontalMeters,
+                _swayVerticalMeters,
+                _swayCyclesPerMeter,
+                _swayReferenceSpeed,
+                _swayMaxScale,
+                _swaySharpness,
+                _swayRollDegrees,
+                _swayYawDegrees,
+                _swayPitchDegrees,
+                _swaySprintLift);
+            return new RiotShieldSpec(_blockArcDegrees, _width, _height, _moveSpeedMultiplier, bash, rest, sway);
         }
 
         // 見た目 (Prefab) は spec に無いので、入っているものを残す。
@@ -128,6 +169,16 @@ namespace Shooter.Runtime
             _bashCooldownSeconds = spec.Bash.CooldownSeconds;
             _bashImpactSeconds = spec.Bash.ImpactSeconds;
             _bashLungeDistance = spec.Bash.LungeDistance;
+            _swayHorizontalMeters = spec.Sway.HorizontalMeters;
+            _swayVerticalMeters = spec.Sway.VerticalMeters;
+            _swayCyclesPerMeter = spec.Sway.CyclesPerMeter;
+            _swayReferenceSpeed = spec.Sway.ReferenceSpeed;
+            _swayMaxScale = spec.Sway.MaxScale;
+            _swaySharpness = spec.Sway.Sharpness;
+            _swayRollDegrees = spec.Sway.RollDegrees;
+            _swayYawDegrees = spec.Sway.YawDegrees;
+            _swayPitchDegrees = spec.Sway.PitchDegrees;
+            _swaySprintLift = spec.Sway.SprintLift;
             _guardsOnAim = spec.Rest != null;
             if (spec.Rest != null)
             {
