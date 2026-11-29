@@ -119,6 +119,7 @@ namespace Shooter.Editor
             new TuningSlot("ServerLobbyTuning", KitTuning.ServerLobbyResourcePath, c => c.ServerLobbyTuning, (c, v) => c.ServerLobbyTuning = v),
             new TuningSlot(
                 "SoundCueSubtitlesTuning", KitTuning.SoundCueSubtitlesResourcePath, c => c.SoundCueSubtitlesTuning, (c, v) => c.SoundCueSubtitlesTuning = v),
+            new TuningSlot("TutorialTuning", KitTuning.TutorialResourcePath, c => c.TutorialTuning, (c, v) => c.TutorialTuning = v),
         };
 
         public static string DefaultPath => ShooterKitRoot.OutputPath("Resources/" + GameContent.ResourceFolder + "/" + FileName);

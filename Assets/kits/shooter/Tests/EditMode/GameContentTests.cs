@@ -470,6 +470,7 @@ namespace Shooter.Tests.EditMode
                 (() => content.BreachTuning, v => content.BreachTuning = v),
                 (() => content.ServerLobbyTuning, v => content.ServerLobbyTuning = v),
                 (() => content.SoundCueSubtitlesTuning, v => content.SoundCueSubtitlesTuning = v),
+                (() => content.TutorialTuning, v => content.TutorialTuning = v),
             };
 
             foreach (var slot in slots)
@@ -728,7 +729,8 @@ namespace Shooter.Tests.EditMode
             Assert.That(asked, Does.Contain("server-lobby"));
             Assert.That(asked, Does.Contain("sound-cue-subtitles"));
             Assert.That(asked, Does.Contain("juggernaut").And.Contain("vip"));
-            Assert.That(asked, Has.Count.EqualTo(48));
+            Assert.That(asked, Does.Contain("tutorial"));
+            Assert.That(asked, Has.Count.EqualTo(49));
         }
 
         [TestCase("Assets/MyGame/Tuning/minimap.json", "minimap", "Packages/com.example.kit/Resources/Tuning", true)]

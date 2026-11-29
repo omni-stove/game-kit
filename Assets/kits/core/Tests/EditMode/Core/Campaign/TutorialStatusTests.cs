@@ -79,20 +79,68 @@ namespace GameKit.Core.Tests
         [Test]
         public void ObservationKeepsWhatWasSeen()
         {
-            var observation = new TutorialObservation(0.25f, 1.5f, true, 2, false, true, false);
+            var observation = new TutorialObservation(0.25f, 1.5f, 2, _jumpAndDash);
 
             Assert.That(observation.DeltaSeconds, Is.EqualTo(0.25f));
             Assert.That(observation.MovedMeters, Is.EqualTo(1.5f));
-            Assert.That(observation.Aiming, Is.True);
             Assert.That(observation.Hits, Is.EqualTo(2));
-            Assert.That(observation.Reloading, Is.False);
-            Assert.That(observation.Crouching, Is.True);
-            Assert.That(observation.InCover, Is.False);
+            Assert.That(observation.Actions, Is.EqualTo(_jumpAndDash));
+            Assert.That(observation.Saw("Jump"), Is.True);
+            Assert.That(observation.Saw("Dash"), Is.True);
+            Assert.That(observation.Saw("Slide"), Is.False);
+        }
+
+        [Test]
+        public void ObservationComparesActionIdsAsTheyAre()
+        {
+            var observation = new TutorialObservation(0f, 0f, 0, _jumpAndDash);
+
+            Assert.That(observation.Saw("jump"), Is.False);
+            Assert.That(observation.Saw("Jump "), Is.False);
+            Assert.Throws<ArgumentException>(() => observation.Saw(null));
+            Assert.Throws<ArgumentException>(() => observation.Saw(" "));
+        }
+
+        [Test]
+        public void ObservationCountsARepeatedActionOnce()
+        {
+            var observation = new TutorialObservation(0f, 0f, 0, new[] { "Dash", "Jump", "Dash" });
+
+            Assert.That(observation.Actions, Is.EqualTo(new[] { "Dash", "Jump" }));
+        }
+
+        [Test]
+        public void ObservationCopiesTheActions()
+        {
+            var actions = new List<string> { "Jump" };
+            var observation = new TutorialObservation(0f, 0f, 0, actions);
+
+            actions.Add("Dash");
+
+            Assert.That(observation.Actions, Is.EqualTo(new[] { "Jump" }));
+            Assert.That(observation.Saw("Dash"), Is.False);
+        }
+
+        [Test]
+        public void ObservationWithoutActionsSawNothing()
+        {
+            Assert.That(new TutorialObservation(0f, 0f, 0).Actions, Is.Empty);
+            Assert.That(new TutorialObservation(0f, 0f, 0, null).Saw("Jump"), Is.False);
+            Assert.That(default(TutorialObservation).Actions, Is.Empty);
+            Assert.That(default(TutorialObservation).Saw("Jump"), Is.False);
+        }
+
+        [Test]
+        public void ObservationRejectsEmptyActionIds()
+        {
+            Assert.Throws<ArgumentException>(() => _ = new TutorialObservation(0f, 0f, 0, new[] { "Jump", null }));
+            Assert.Throws<ArgumentException>(() => _ = new TutorialObservation(0f, 0f, 0, _emptyKey));
+            Assert.Throws<ArgumentException>(() => _ = new TutorialObservation(0f, 0f, 0, new[] { " " }));
         }
 
         private static TutorialObservation Observe(float delta = 0f, float moved = 0f, int hits = 0)
         {
-            return new TutorialObservation(delta, moved, false, hits, false, false, false);
+            return new TutorialObservation(delta, moved, hits);
         }
 
         private sealed class Progress : ITutorialProgress

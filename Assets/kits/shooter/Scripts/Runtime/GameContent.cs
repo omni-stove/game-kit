@@ -173,6 +173,8 @@ namespace Shooter.Runtime
         private TextAsset _serverLobbyTuning;
         [SerializeField, Tooltip("字幕にする音の種類とその文のキー・遠いとみなす距離の JSON。空なら Resources/Tuning/sound-cue-subtitles")]
         private TextAsset _soundCueSubtitlesTuning;
+        [SerializeField, Tooltip("チュートリアルの手順 (歩く距離・照準の秒数・命中の数・跳びとみなす距離・完了を出す秒数) の JSON。空なら Resources/Tuning/tutorial")]
+        private TextAsset _tutorialTuning;
 
         [Header("武器・キャンペーン")]
         [SerializeField, Tooltip("使える武器の一覧")]
@@ -627,6 +629,12 @@ namespace Shooter.Runtime
         {
             get => _soundCueSubtitlesTuning;
             set => _soundCueSubtitlesTuning = value;
+        }
+
+        public TextAsset TutorialTuning
+        {
+            get => _tutorialTuning;
+            set => _tutorialTuning = value;
         }
 
         public WeaponCatalogAsset WeaponCatalog

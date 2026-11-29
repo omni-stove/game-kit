@@ -6,16 +6,6 @@ namespace Shooter.Core
 {
     public sealed class TutorialSteps : ITutorialProgress
     {
-        public const float DefaultMoveMeters = 3f;
-
-        public const float DefaultAimSeconds = 0.5f;
-
-        public const int DefaultHitsRequired = 3;
-
-        // 1 回の観測でこれより長く動いたら、歩いたのではなく位置を移された (出現し直した) と見なして数えない。
-        // ダッシュ (8m/s) で 10fps まで落ちても 0.8m なので、歩きを捨てることはない。
-        public const float DefaultTeleportMeters = 2f;
-
         public static IReadOnlyList<string> Order { get; } = new[]
         {
             TutorialStep.Move,
@@ -26,10 +16,7 @@ namespace Shooter.Core
             TutorialStep.Cover,
         };
 
-        private readonly float _moveMeters;
-        private readonly float _aimSeconds;
-        private readonly int _hitsRequired;
-        private readonly float _teleportMeters;
+        private readonly TutorialStepsSpec _spec;
 
         private static readonly IReadOnlyList<string> _orderWithoutCover = Without(TutorialStep.Cover);
 
@@ -40,42 +27,26 @@ namespace Shooter.Core
         private int _hits;
 
         public TutorialSteps(
-            float moveMeters = DefaultMoveMeters,
-            float aimSeconds = DefaultAimSeconds,
-            int hitsRequired = DefaultHitsRequired,
-            float teleportMeters = DefaultTeleportMeters)
+            float moveMeters = TutorialStepsSpec.DefaultMoveMeters,
+            float aimSeconds = TutorialStepsSpec.DefaultAimSeconds,
+            int hitsRequired = TutorialStepsSpec.DefaultHitsRequired,
+            float teleportMeters = TutorialStepsSpec.DefaultTeleportMeters)
+            : this(new TutorialStepsSpec(moveMeters, aimSeconds, hitsRequired, teleportMeters))
         {
-            if (!(moveMeters > 0f) || float.IsInfinity(moveMeters))
-            {
-                throw new ArgumentOutOfRangeException(nameof(moveMeters), moveMeters, "moveMeters must be a positive finite number");
-            }
-
-            if (!(aimSeconds >= 0f) || float.IsInfinity(aimSeconds))
-            {
-                throw new ArgumentOutOfRangeException(nameof(aimSeconds), aimSeconds, "aimSeconds must be a non-negative finite number");
-            }
-
-            if (hitsRequired < 1)
-            {
-                throw new ArgumentOutOfRangeException(nameof(hitsRequired), hitsRequired, "hitsRequired must be at least 1");
-            }
-
-            if (!(teleportMeters > 0f) || float.IsInfinity(teleportMeters))
-            {
-                throw new ArgumentOutOfRangeException(nameof(teleportMeters), teleportMeters, "teleportMeters must be a positive finite number");
-            }
-
-            _moveMeters = moveMeters;
-            _aimSeconds = aimSeconds;
-            _hitsRequired = hitsRequired;
-            _teleportMeters = teleportMeters;
         }
 
-        public float MoveMeters => _moveMeters;
+        public TutorialSteps(TutorialStepsSpec spec)
+        {
+            _spec = spec ?? throw new ArgumentNullException(nameof(spec));
+        }
 
-        public float AimSeconds => _aimSeconds;
+        public TutorialStepsSpec Spec => _spec;
 
-        public int HitsRequired => _hitsRequired;
+        public float MoveMeters => _spec.MoveMeters;
+
+        public float AimSeconds => _spec.AimSeconds;
+
+        public int HitsRequired => _spec.HitsRequired;
 
         // ルールで切った動作の段は、終えられないので含めない。
         public IReadOnlyList<string> Steps => _steps;
@@ -111,11 +82,11 @@ namespace Shooter.Core
                 switch (Current)
                 {
                     case TutorialStep.Move:
-                        return Math.Min(1f, _movedMeters / _moveMeters);
+                        return Math.Min(1f, _movedMeters / _spec.MoveMeters);
                     case TutorialStep.Aim:
-                        return _aimSeconds > 0f ? Math.Min(1f, _aimedSeconds / _aimSeconds) : 0f;
+                        return _spec.AimSeconds > 0f ? Math.Min(1f, _aimedSeconds / _spec.AimSeconds) : 0f;
                     case TutorialStep.Shoot:
-                        return Math.Min(1f, (float)_hits / _hitsRequired);
+                        return Math.Min(1f, (float)_hits / _spec.HitsRequired);
                     default:
                         return 0f;
                 }
@@ -125,6 +96,27 @@ namespace Shooter.Core
         public static bool ShouldStart(bool alreadyCompleted, bool requestedFromMenu)
         {
             return requestedFromMenu || !alreadyCompleted;
+        }
+
+        // 移動と射撃は行動でなく距離と命中の数で進むので、待つ行動が無く null を返す。
+        public static string ActionFor(string step)
+        {
+            switch (step)
+            {
+                case TutorialStep.Move:
+                case TutorialStep.Shoot:
+                    return null;
+                case TutorialStep.Aim:
+                    return TutorialAction.Aim;
+                case TutorialStep.Reload:
+                    return TutorialAction.Reload;
+                case TutorialStep.Crouch:
+                    return TutorialAction.Crouch;
+                case TutorialStep.Cover:
+                    return TutorialAction.Cover;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(step), step, "unknown tutorial step");
+            }
         }
 
         public bool Observe(TutorialObservation observation)
@@ -166,35 +158,34 @@ namespace Shooter.Core
 
         private bool IsStepDone(TutorialObservation observation)
         {
-            switch (Current)
+            var step = Current;
+            switch (step)
             {
                 case TutorialStep.Move:
                     // 位置を移されたときの跳びは歩いた距離に入れない
-                    if (observation.MovedMeters <= _teleportMeters)
+                    if (observation.MovedMeters <= _spec.TeleportMeters)
                     {
                         _movedMeters += observation.MovedMeters;
                     }
 
-                    return _movedMeters >= _moveMeters;
+                    return _movedMeters >= _spec.MoveMeters;
                 case TutorialStep.Aim:
-                    if (!observation.Aiming)
+                    if (!observation.Saw(TutorialAction.Aim))
                     {
                         return false;
                     }
 
                     _aimedSeconds += observation.DeltaSeconds;
-                    return _aimedSeconds >= _aimSeconds;
+                    return _aimedSeconds >= _spec.AimSeconds;
                 case TutorialStep.Shoot:
-                    _hits = (int)Math.Min((long)_hits + observation.Hits, _hitsRequired);
-                    return _hits >= _hitsRequired;
+                    _hits = (int)Math.Min((long)_hits + observation.Hits, _spec.HitsRequired);
+                    return _hits >= _spec.HitsRequired;
                 case TutorialStep.Reload:
-                    return observation.Reloading;
                 case TutorialStep.Crouch:
-                    return observation.Crouching;
                 case TutorialStep.Cover:
-                    return observation.InCover;
+                    return observation.Saw(ActionFor(step));
                 default:
-                    throw new InvalidOperationException("unknown tutorial step " + Current);
+                    throw new InvalidOperationException("unknown tutorial step " + step);
             }
         }
 

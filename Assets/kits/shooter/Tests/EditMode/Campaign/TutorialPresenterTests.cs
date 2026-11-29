@@ -140,7 +140,7 @@ namespace Shooter.Tests.EditMode
             Tick(Vector3.zero);
 
             Assert.That(Published.Hits, Is.EqualTo(1));
-            Assert.That(Published.HitsRequired, Is.EqualTo(TutorialSteps.DefaultHitsRequired));
+            Assert.That(Published.HitsRequired, Is.EqualTo(_presenter.Steps.HitsRequired));
         }
 
         [Test]
@@ -181,7 +181,7 @@ namespace Shooter.Tests.EditMode
             }
 
             Assert.That(_presenter.Steps.Current, Is.EqualTo(TutorialStep.Shoot));
-            for (var i = 0; i < TutorialSteps.DefaultHitsRequired; i++)
+            for (var i = 0; i < _presenter.Steps.HitsRequired; i++)
             {
                 CombatEvents.RaiseHitConfirmed(new HitConfirm(10, HitZone.Body, false, false));
                 Tick(Vector3.zero);
@@ -201,7 +201,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(Published.IsComplete, Is.True);
             Assert.That(Published.ActionPath, Is.Null);
 
-            _presenter.Tick(TutorialPresenter.CompletedDisplaySeconds, State(PlayerActionConditions.None), Vector3.zero, InputDeviceKind.KeyboardMouse);
+            _presenter.Tick(_presenter.CompletedDisplaySeconds, State(PlayerActionConditions.None), Vector3.zero, InputDeviceKind.KeyboardMouse);
 
             Assert.That(_presenter.IsRunning, Is.False);
             Assert.That(CampaignSignals.Tutorial.HasValue, Is.False, "the completion is cleared after a while");
@@ -285,7 +285,7 @@ namespace Shooter.Tests.EditMode
                 Tick(Vector3.zero, PlayerActionConditions.Aiming);
             }
 
-            for (var i = 0; i < TutorialSteps.DefaultHitsRequired; i++)
+            for (var i = 0; i < _presenter.Steps.HitsRequired; i++)
             {
                 CombatEvents.RaiseHitConfirmed(new HitConfirm(10, HitZone.Body, false, false));
                 Tick(Vector3.zero);
@@ -299,6 +299,60 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(_presenter.Steps.IsComplete, Is.True);
             Assert.That(_store.IsCompleted, Is.True);
+        }
+
+        [Test]
+        public void TheSpecSetsTheHitsAndHowLongTheCompletionStays()
+        {
+            _presenter.Spec = new TutorialStepsSpec(hitsRequired: 1, completedDisplaySeconds: 1f);
+            Begin();
+            WalkOff();
+            for (var i = 0; i < 60 && _presenter.Steps.Current == TutorialStep.Aim; i++)
+            {
+                Tick(Vector3.zero, PlayerActionConditions.Aiming);
+            }
+
+            Assert.That(Published.HitsRequired, Is.EqualTo(1));
+            CombatEvents.RaiseHitConfirmed(new HitConfirm(10, HitZone.Body, false, false));
+            Tick(Vector3.zero);
+            Assert.That(_presenter.Steps.Current, Is.EqualTo(TutorialStep.Reload), "one hit is enough");
+
+            Tick(Vector3.zero, PlayerActionConditions.Reloading);
+            Tick(Vector3.zero, PlayerActionConditions.Crouching);
+            Tick(Vector3.zero, PlayerActionConditions.InCover);
+            Assert.That(_presenter.Steps.IsComplete, Is.True);
+
+            _presenter.Tick(0.5f, State(PlayerActionConditions.None), Vector3.zero, InputDeviceKind.KeyboardMouse);
+            Assert.That(_presenter.IsRunning, Is.True, "the completion stays for completedDisplaySeconds");
+            _presenter.Tick(0.5f, State(PlayerActionConditions.None), Vector3.zero, InputDeviceKind.KeyboardMouse);
+            Assert.That(_presenter.IsRunning, Is.False);
+        }
+
+        [Test]
+        public void TheSpecCannotChangeWhileRunning()
+        {
+            Begin();
+
+            Assert.Throws<InvalidOperationException>(() => _presenter.Spec = TutorialStepsSpec.Default);
+            Assert.Throws<ArgumentNullException>(() => _presenter.Spec = null);
+
+            _presenter.Stop();
+            var spec = new TutorialStepsSpec(hitsRequired: 2);
+            _presenter.Spec = spec;
+            Assert.That(_presenter.Steps.Spec, Is.SameAs(spec));
+        }
+
+        [Test]
+        public void TheStateFlagsAreObservedAsTheirActionIds()
+        {
+            _presenter.Spec = new TutorialStepsSpec(aimSeconds: 0f);
+            Begin();
+            WalkOff();
+
+            Tick(Vector3.zero, PlayerActionConditions.Crouching | PlayerActionConditions.InCover);
+            Assert.That(_presenter.Steps.Current, Is.EqualTo(TutorialStep.Aim), "crouching and cover do not count as aiming");
+            Tick(Vector3.zero, PlayerActionConditions.Aiming);
+            Assert.That(_presenter.Steps.Current, Is.EqualTo(TutorialStep.Shoot));
         }
 
         [Test]
