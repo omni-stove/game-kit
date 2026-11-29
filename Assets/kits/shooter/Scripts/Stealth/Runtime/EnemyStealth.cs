@@ -389,7 +389,7 @@ namespace Shooter.Runtime
             {
                 _observedTarget = target;
                 _observedStealth = target != null ? target.GetComponentInParent<StealthTarget>() : null;
-                _nextStealthLookup = Time.time + EnemyAgent.TargetSearchInterval;
+                _nextStealthLookup = Time.time + _agent.TargetSearchSeconds;
             }
 
             if (_observedStealth != null)

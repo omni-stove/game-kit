@@ -160,6 +160,33 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void ANewDefinitionSearchesAndFindsItsWayLikeTheKitDefaults()
+        {
+            var spec = _definition.ToSpec();
+
+            Assert.That(spec.TargetSearchSeconds, Is.EqualTo(1f));
+            Assert.That(spec.Navigation.RepathDistance, Is.EqualTo(EnemyNavigationSpec.DefaultRepathDistance));
+            Assert.That(spec.Navigation.StuckSeconds, Is.EqualTo(EnemyNavigationSpec.DefaultStuckSeconds));
+            Assert.That(spec.Navigation.StuckProgressDistance, Is.EqualTo(EnemyNavigationSpec.DefaultStuckProgressDistance));
+            Assert.That(spec.Navigation.StuckGoalChangeDistance, Is.EqualTo(EnemyNavigationSpec.DefaultStuckGoalChangeDistance));
+            Assert.That(spec.Navigation.SidestepRadius, Is.EqualTo(EnemyNavigationSpec.DefaultSidestepRadius));
+            Assert.That(spec.Navigation.SidestepMinDistance, Is.EqualTo(EnemyNavigationSpec.DefaultSidestepMinDistance));
+            Assert.That(spec.Navigation.SidestepAttempts, Is.EqualTo(EnemyNavigationSpec.DefaultSidestepAttempts));
+            Assert.That(spec.Navigation.SidestepSeconds, Is.EqualTo(EnemyNavigationSpec.DefaultSidestepSeconds));
+            Assert.That(spec.Navigation.WarpLookAhead, Is.EqualTo(EnemyNavigationSpec.DefaultWarpLookAhead));
+            Assert.That(spec.Navigation.OffMeshRetryInterval, Is.EqualTo(EnemyNavigationSpec.DefaultOffMeshRetryInterval));
+        }
+
+        [Test]
+        public void AnInvalidSearchIntervalNamesTheDefinition()
+        {
+            _definition.TargetSearchSeconds = 0f;
+
+            var e = Assert.Throws<EnemyDefinitionException>(() => _definition.ToSpec());
+            Assert.That(e.Message, Does.Contain("Grunt").And.Contain("targetSearchSeconds"));
+        }
+
+        [Test]
         public void MeleeWrittenInTheDefinitionReachesTheMeleeSpec()
         {
             _definition.Melee.CopyFrom(new MeleeSpec(80, 1.5f, 120f, 0.8f, 1f, 0.3f, 0f));

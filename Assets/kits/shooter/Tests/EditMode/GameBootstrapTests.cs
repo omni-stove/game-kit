@@ -1467,7 +1467,7 @@ namespace Shooter.Tests.EditMode
             var player = _world.Player;
             var damageable = _world.PlayerDamageable;
 
-            Assert.That(player.CompareTag(EnemyAgent.TargetTag), Is.True);
+            Assert.That(player.CompareTag(EnemyAgent.DefaultTargetTag), Is.True);
             Assert.That(damageable, Is.SameAs(player.GetComponent<Damageable>()));
             Assert.That(damageable.Id, Is.EqualTo(GameBootstrap.PlayerName));
             Assert.That(damageable.Health.Max, Is.EqualTo(Damageable.DefaultMaxHealth));

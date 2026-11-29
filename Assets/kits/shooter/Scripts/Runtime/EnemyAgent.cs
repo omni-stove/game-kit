@@ -16,7 +16,7 @@ namespace Shooter.Runtime
     {
         public const string LogTag = "[AI]";
 
-        public const string TargetTag = "Player";
+        public const string DefaultTargetTag = GameBootstrap.PlayerTag;
 
         public const float DefaultEyeHeight = 1.6f;
 
@@ -29,35 +29,15 @@ namespace Shooter.Runtime
 
         public const float RouteSnapRadius = 2f;
 
-        // 毎フレームの経路の再計算を避けるため、目的地がこれ以上動いたときだけ引き直す。
-        public const float RepathDistance = 0.25f;
-
-        public const float TargetSearchInterval = 1f;
-
-        public const float StuckSeconds = 2f;
-
-        public const float StuckProgressDistance = 0.5f;
-
-        public const float StuckGoalChangeDistance = 2f;
-
-        public const float SidestepRadius = 2f;
-
-        public const float SidestepMinDistance = 0.75f;
-
-        public const int SidestepAttempts = 6;
-
-        public const float SidestepSeconds = 1.5f;
-
-        public const float WarpLookAhead = 1.5f;
-
         public const float OffMeshSnapRadius = 3f;
 
         public const float RecoilControl = EnemySpec.DefaultRecoilControl;
 
-        public const float OffMeshRetryInterval = 1f;
-
         [SerializeField, Tooltip("ログに出す識別子。空なら Damageable の Id")]
         private string _id = string.Empty;
+
+        [SerializeField, Tooltip("陣営 (SideMember) を持たないときに狙う相手のタグ。空ならタグでは狙わない")]
+        private string _targetTag = DefaultTargetTag;
 
         [SerializeField, Tooltip("巡回地点 (ワールド座標の足元)。空なら Idle")]
         private Vector3[] _patrolRoute = Array.Empty<Vector3>();
@@ -113,6 +93,8 @@ namespace Shooter.Runtime
         private float _sprintRatio = EnemySpec.DefaultSprintRatio;
         private float _crouchRatio = EnemySpec.DefaultCrouchRatio;
         private float _recoilControl = EnemySpec.DefaultRecoilControl;
+        private float _targetSearchSeconds = EnemySpec.DefaultTargetSearchSeconds;
+        private EnemyNavigationSpec _navigation = EnemyNavigationSpec.Default;
 
         [Header("Body")]
         [SerializeField, Min(0f)]
@@ -264,7 +246,21 @@ namespace Shooter.Runtime
         public float EyeHeight => _eyeHeight;
 
         public float TurnSpeed => _turnSpeed;
+        public float TargetSearchSeconds => _targetSearchSeconds;
+        public EnemyNavigationSpec Navigation => _navigation;
         public float CrouchHeight => _crouchHeight;
+
+        // 今狙っている相手は外さない。指示や陣営で選んだ相手まで外れないよう、タグで探し直すのは相手がいなくなったときだけにする。
+        public string TargetTag
+        {
+            get => _targetTag;
+            set
+            {
+                _targetTag = value ?? string.Empty;
+                _nextTargetSearch = 0f;
+                _warnedNoTarget = false;
+            }
+        }
         public float CrouchEyeHeight => _crouchEyeHeight;
 
         public CoverPointRegistry CoverRegistry
@@ -383,9 +379,11 @@ namespace Shooter.Runtime
             // 歩きの速さはシーン生成スクリプトが NavMeshAgent に書いた値。以後 agent.speed は足の運びで毎フレーム書き換える。
             _walkSpeed = _agent.speed;
             _agent.autoTraverseOffMeshLink = false;
+
+            // 狙っていないときは NavMeshAgent が体を回すので、狙うときの Face と同じ速さで回させる。
+            _agent.angularSpeed = _turnSpeed;
             _spreadSeed = _random.Next();
-            _stuck = new StuckMonitor(StuckSeconds, StuckProgressDistance, StuckGoalChangeDistance);
-            _stuck.Recovered += OnUnstuck;
+            UseStuckMonitor(_navigation);
             _brain = new EnemyBrain(spec);
             _brain.StateChanged += OnStateChanged;
             UseWeapon(CreateWeapon(weaponSpec, _weaponRules, null));
@@ -464,7 +462,9 @@ namespace Shooter.Runtime
                 _coverMoveSpreadDegrees,
                 _coverMaxPeeks,
                 _coverPeekReactionSeconds,
-                _coverCooldownSeconds);
+                _coverCooldownSeconds,
+                _targetSearchSeconds,
+                _navigation);
         }
 
         public void ApplySpec(EnemySpec spec)
@@ -510,9 +510,27 @@ namespace Shooter.Runtime
                 throw new ArgumentNullException(nameof(spec));
             }
 
+            var navigation = _navigation;
             CopySpec(spec);
             _specApplied = true;
             _brain?.ChangeSpec(spec);
+
+            // StuckMonitor は値を作るときにしか受け取らないので、詰まりの値が変わったときだけ作り直す。
+            if (_stuck != null && !ReferenceEquals(navigation, _navigation))
+            {
+                UseStuckMonitor(_navigation);
+            }
+        }
+
+        private void UseStuckMonitor(EnemyNavigationSpec navigation)
+        {
+            if (_stuck != null)
+            {
+                _stuck.Recovered -= OnUnstuck;
+            }
+
+            _stuck = new StuckMonitor(navigation.StuckSeconds, navigation.StuckProgressDistance, navigation.StuckGoalChangeDistance);
+            _stuck.Recovered += OnUnstuck;
         }
 
         // 1 未満にもできる。ボスの段階で遅くする使い方を塞がないように。
@@ -558,6 +576,8 @@ namespace Shooter.Runtime
             _sprintRatio = spec.SprintRatio;
             _crouchRatio = spec.CrouchRatio;
             _recoilControl = spec.RecoilControl;
+            _targetSearchSeconds = spec.TargetSearchSeconds;
+            _navigation = spec.Navigation;
         }
 
         // 体の値は EnemySpec に無く ApplySpec・ChangeSpec でも変わらないので、波の強さやボスの段階を渡した後も敵のデータから読む。

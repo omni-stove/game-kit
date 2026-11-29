@@ -15,6 +15,8 @@ namespace Shooter.Core
 
         public const float DefaultAimToleranceDegrees = 5f;
 
+        public const float DefaultSearchIntervalSeconds = 0.25f;
+
         // 置ける物の既定 (DeploySpec.Default*) は盾の形なので、タレットの形と数はここに分けて持つ。
         public const int DefaultMaxActive = 1;
 
@@ -31,9 +33,16 @@ namespace Shooter.Core
             DefaultLifetimeSeconds,
             DefaultSightRange,
             DefaultTurnDegreesPerSecond,
-            DefaultAimToleranceDegrees);
+            DefaultAimToleranceDegrees,
+            DefaultSearchIntervalSeconds);
 
-        public TurretSpec(int rounds, float lifetimeSeconds, float sightRange, float turnDegreesPerSecond, float aimToleranceDegrees)
+        public TurretSpec(
+            int rounds,
+            float lifetimeSeconds,
+            float sightRange,
+            float turnDegreesPerSecond,
+            float aimToleranceDegrees,
+            float searchIntervalSeconds = DefaultSearchIntervalSeconds)
         {
             if (rounds < 1)
             {
@@ -48,11 +57,14 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(aimToleranceDegrees), aimToleranceDegrees, "aimToleranceDegrees must be between 0 and 180");
             }
 
+            RequirePositive(searchIntervalSeconds, nameof(searchIntervalSeconds));
+
             Rounds = rounds;
             LifetimeSeconds = lifetimeSeconds;
             SightRange = sightRange;
             TurnDegreesPerSecond = turnDegreesPerSecond;
             AimToleranceDegrees = aimToleranceDegrees;
+            SearchIntervalSeconds = searchIntervalSeconds;
         }
 
         public int Rounds { get; }
@@ -64,6 +76,9 @@ namespace Shooter.Core
         public float TurnDegreesPerSecond { get; }
 
         public float AimToleranceDegrees { get; }
+
+        // 候補を集めるのにシーンの体をすべて見るので、毎フレームではなくこの秒数ごとに狙う相手を選び直す。
+        public float SearchIntervalSeconds { get; }
 
         private static void RequirePositive(float value, string paramName)
         {

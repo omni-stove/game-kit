@@ -10,9 +10,6 @@ namespace Shooter.Server
     // Unity の Turret と同じ流れ (選び直す → 頭を回す → 向き終えたら射線を見て撃つ) で動かす。散らばりとペレットは持たせず、狙った点へ 1 発ずつ撃つ
     internal sealed partial class ServerDeployables
     {
-        // Unity の Turret.SearchIntervalSeconds と同じ間隔で選び直す。
-        public const float SearchIntervalSeconds = 0.25f;
-
         // 撃つ位置は TurretDeployDefinition の仮の形の頭の中心 (台の高さ 0.6 と頭の半分 0.2) にそろえる。
         public const float TurretEyeHeightFraction = 0.8f;
 
@@ -33,7 +30,7 @@ namespace Shooter.Server
             placed.SearchIn -= deltaSeconds;
             if (placed.SearchIn <= 0f || (placed.TargetId.HasValue && !_combat.IsHittable(placed.TargetId.Value)))
             {
-                placed.SearchIn = SearchIntervalSeconds;
+                placed.SearchIn = placed.Type.Turret.SearchIntervalSeconds;
                 Retarget(placed);
             }
 

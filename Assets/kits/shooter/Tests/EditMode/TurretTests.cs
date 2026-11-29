@@ -169,6 +169,38 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void ItLooksForANewTargetOnlyAtTheDefinitionsSearchInterval()
+        {
+            _definition.SearchIntervalSeconds = 2f;
+            var turret = Place(FriendlyFire.Off);
+            Assert.That(turret.Spec.SearchIntervalSeconds, Is.EqualTo(2f));
+
+            turret.Tick(Step);
+            var foe = CreateBody("Foe", new Vector3(0f, 0.5f, 5f), Side.Bravo, 100000);
+            for (var i = 0; i < 30; i++)
+            {
+                turret.Tick(Step);
+            }
+
+            Assert.That(turret.Target, Is.Null, "1.5 s after the first search, before the 2 s interval");
+
+            for (var i = 0; i < 15; i++)
+            {
+                turret.Tick(Step);
+            }
+
+            Assert.That(turret.Target, Is.SameAs(foe));
+        }
+
+        [Test]
+        public void AnInvalidSearchIntervalIsRejectedByTheDefinition()
+        {
+            _definition.SearchIntervalSeconds = 0f;
+
+            Assert.Throws<AbilityDefinitionException>(() => _definition.ToTurretSpec());
+        }
+
+        [Test]
         public void ItShootsABotWithoutASide()
         {
             Object.DestroyImmediate(_owner.GetComponent<SideMember>());

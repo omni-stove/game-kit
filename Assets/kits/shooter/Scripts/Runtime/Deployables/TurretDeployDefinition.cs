@@ -32,6 +32,9 @@ namespace Shooter.Runtime
         [SerializeField, Range(0f, 180f), Tooltip("相手の向きとのずれがこれ以下になったら撃つ (度)")]
         private float _aimToleranceDegrees = TurretSpec.DefaultAimToleranceDegrees;
 
+        [SerializeField, Min(0.01f), Tooltip("狙う相手を選び直す間隔 (秒)")]
+        private float _searchIntervalSeconds = TurretSpec.DefaultSearchIntervalSeconds;
+
         [SerializeField, Tooltip("置く物のプレハブが空のときに使う台の見た目と当たり判定。足元が原点、前が +Z。空なら仮の箱を作る")]
         private GameObject _basePrefab;
 
@@ -82,6 +85,12 @@ namespace Shooter.Runtime
             set => _aimToleranceDegrees = value;
         }
 
+        public float SearchIntervalSeconds
+        {
+            get => _searchIntervalSeconds;
+            set => _searchIntervalSeconds = value;
+        }
+
         public GameObject BasePrefab
         {
             get => _basePrefab;
@@ -102,7 +111,7 @@ namespace Shooter.Runtime
         {
             try
             {
-                return new TurretSpec(_rounds, _lifetimeSeconds, _sightRange, _turnDegreesPerSecond, _aimToleranceDegrees);
+                return new TurretSpec(_rounds, _lifetimeSeconds, _sightRange, _turnDegreesPerSecond, _aimToleranceDegrees, _searchIntervalSeconds);
             }
             catch (ArgumentException e)
             {
