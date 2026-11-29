@@ -43,6 +43,12 @@ namespace Project.Rendering.Tests
         }
 
         [Test]
+        public void LowRendersWithoutAnHdrColourBuffer()
+        {
+            Assert.That(Low().supportsHDR, Is.False);
+        }
+
+        [Test]
         public void LowKeepsColorGradingInLdr()
         {
             Assert.That(Low().colorGradingMode, Is.EqualTo(ColorGradingMode.LowDynamicRange));

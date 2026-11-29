@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using NUnit.Framework;
 using UnityEngine;
@@ -11,13 +12,15 @@ namespace Project.Rendering.Tests
     {
         private const string QualitySettingsPath = "ProjectSettings/QualitySettings.asset";
         private const string PerPlatformDefaultKey = "m_PerPlatformDefaultQuality:";
+        private const string LodBiasKey = "lodBias:";
 
         private const int Low = 0;
         private const int High = 2;
 
         private static readonly string[] TierNames = { "Low", "Medium", "High", "Ultra" };
         private static readonly string[] TierAssets = { "Mobile_RPAsset", "Medium_RPAsset", "PC_RPAsset", "Ultra_RPAsset" };
-        private static readonly int[] TierMsaa = { 2, 2, 4, 8 };
+        private static readonly int[] TierMsaa = { 2, 2, 4, 4 };
+        private static readonly float[] TierLodBias = { 1f, 1.5f, 2f, 2.5f };
 
         private static readonly string[] LowPlatforms =
         {
@@ -49,7 +52,7 @@ namespace Project.Rendering.Tests
         }
 
         [Test]
-        public void MsaaIsTwoTwoFourEight()
+        public void MsaaIsTwoTwoFourFour()
         {
             for (var i = 0; i < TierNames.Length; i++)
             {
@@ -67,6 +70,18 @@ namespace Project.Rendering.Tests
                     Is.GreaterThanOrEqualTo(TierAsset(i - 1).shadowDistance),
                     $"{TierNames[i - 1]} -> {TierNames[i]}");
             }
+        }
+
+        [Test]
+        public void UltraCastsShadowsFurtherThanHigh()
+        {
+            Assert.That(TierAsset(3).shadowDistance, Is.GreaterThan(TierAsset(High).shadowDistance));
+        }
+
+        [Test]
+        public void LodBiasIsOneOneAndAHalfTwoTwoAndAHalf()
+        {
+            Assert.That(LodBiases(), Is.EqualTo(TierLodBias).Within(0.0001f));
         }
 
         [Test]
@@ -107,6 +122,31 @@ namespace Project.Rendering.Tests
             var asset = QualitySettings.GetRenderPipelineAssetAt(index) as UniversalRenderPipelineAsset;
             Assert.That(asset, Is.Not.Null, $"{TierNames[index]} has no URP asset.");
             return asset;
+        }
+
+        // QualitySettings.lodBias は今の段の値しか返さず、段を切り替えて読むとエディターの段が変わったまま残るので、設定ファイルを読む。
+        private static float[] LodBiases()
+        {
+            Assert.That(File.Exists(QualitySettingsPath), Is.True, QualitySettingsPath);
+
+            var biases = new List<float>();
+            foreach (var line in File.ReadAllLines(QualitySettingsPath))
+            {
+                var trimmed = line.Trim();
+                if (!trimmed.StartsWith(LodBiasKey, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                var text = trimmed.Substring(LodBiasKey.Length).Trim();
+                Assert.That(
+                    float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var bias),
+                    Is.True,
+                    line);
+                biases.Add(bias);
+            }
+
+            return biases.ToArray();
         }
 
         // QualitySettings にはプラットフォームごとの既定の段を読む公開 API が無いので、強制テキストで保存された設定ファイルを読む。

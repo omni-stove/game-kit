@@ -18,6 +18,9 @@ namespace Project.Rendering.Tests
         private const int SamplesLow = 2;
         private const int BlurQualityHigh = 0;
 
+        // URP の SoftShadowQuality の Medium。Low=1 / Medium=2 / High=3。
+        private const int SoftShadowQualityMedium = 2;
+
         private const float SplitTolerance = 0.0001f;
 
         [Test]
@@ -34,6 +37,15 @@ namespace Project.Rendering.Tests
             Assert.That(asset.shadowDistance, Is.EqualTo(80f));
             Assert.That(asset.shadowCascadeCount, Is.EqualTo(2));
             Assert.That(asset.mainLightShadowmapResolution, Is.EqualTo(2048));
+        }
+
+        [Test]
+        public void MediumSoftensShadowsAtMediumQuality()
+        {
+            Assert.That(
+                new SerializedObject(RenderingAssets.LoadPipelineAsset(MediumAsset))
+                    .FindProperty("m_SoftShadowQuality").intValue,
+                Is.EqualTo(SoftShadowQualityMedium));
         }
 
         [Test]
@@ -60,17 +72,17 @@ namespace Project.Rendering.Tests
         }
 
         [Test]
-        public void UltraUsesEightTimesMsaa()
+        public void UltraUsesFourTimesMsaa()
         {
-            Assert.That(RenderingAssets.LoadPipelineAsset(UltraAsset).msaaSampleCount, Is.EqualTo(8));
+            Assert.That(RenderingAssets.LoadPipelineAsset(UltraAsset).msaaSampleCount, Is.EqualTo(4));
         }
 
         [Test]
-        public void UltraCastsShadowsTo100MetresInFourCascadesAt4096()
+        public void UltraCastsShadowsTo150MetresInFourCascadesAt4096()
         {
             var asset = RenderingAssets.LoadPipelineAsset(UltraAsset);
 
-            Assert.That(asset.shadowDistance, Is.EqualTo(100f));
+            Assert.That(asset.shadowDistance, Is.EqualTo(150f));
             Assert.That(asset.shadowCascadeCount, Is.EqualTo(4));
             Assert.That(asset.mainLightShadowmapResolution, Is.EqualTo(4096));
         }
