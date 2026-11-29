@@ -1,7 +1,6 @@
-using System;
 using System.Globalization;
-using System.IO;
 using GameKit.Core;
+using Shooter.Core;
 using Shooter.Protocol;
 using Shooter.Runtime;
 using UnityEngine;
@@ -11,29 +10,78 @@ namespace Shooter.NetV2
 {
     public sealed partial class NetV2Client
     {
-        private const string _sceneExtension = ".unity";
-
+        // サーバーのマップは Id で届くので、シーンの表で引いたパスと今のシーンのパスを比べる。シーンの名前やファイル名では比べない。
         private void LoadMap(string map)
         {
             _mapChange.Enter(map);
             _loadingMap = map;
-            if (SceneManager.GetActiveScene().name == map)
+            _mapTransition = null;
+            _mapPending = false;
+            var scene = ShooterScenes.Find(map);
+            if (scene == null)
+            {
+                Leave(ExitMisconfigured, LogTag + " the server's map " + map + " is not an id in the scene table ("
+                    + string.Join(", ", SceneTable.Ids(ShooterScenes.Table)) + "); add the map to the table and rebuild");
+                return;
+            }
+
+            if (ShooterScenes.IsActive(map))
             {
                 EnterMap(map);
                 return;
             }
 
-            if (!TryFindScene(map, out var path))
+            if (!ShooterScenes.InBuild(scene.ScenePath))
             {
-                Leave(ExitMisconfigured, LogTag + " the server's map " + map + " is not a scene in this build; build the map and rebuild");
+                Leave(ExitMisconfigured, LogTag + " the server's map " + map + " (" + scene.ScenePath + ") is not a scene in this build; build the map and rebuild");
                 return;
             }
 
-            Debug.Log(LogTag + " loading the server's map " + map + " (" + path + ")", this);
-            _mapLoad = SceneManager.LoadSceneAsync(path, LoadSceneMode.Single);
-            if (_mapLoad == null)
+            Debug.Log(LogTag + " loading the server's map " + map + " (" + scene.ScenePath + ")", this);
+            _mapPending = true;
+            StepMapLoad();
+        }
+
+        // 切り替えは暗転してから読み込むので、読み終えてシーンが有効になった (明転に入った) ところで地図を作る。
+        // メニューからの切り替えがまだ明転している間は新しく始められないので、終わるのを待ってから始める。
+        private void StepMapLoad()
+        {
+            if (!_mapPending)
             {
-                Leave(ExitMisconfigured, LogTag + " cannot load the server's map " + map + " (" + path + ")");
+                return;
+            }
+
+            if (_mapTransition == null)
+            {
+                if (ShooterScenes.IsSwitching)
+                {
+                    return;
+                }
+
+                _mapTransition = ShooterScenes.Go(_loadingMap, this);
+                if (_mapTransition == null)
+                {
+                    _mapPending = false;
+                    Leave(ExitMisconfigured, LogTag + " cannot switch to the server's map " + _loadingMap);
+                }
+
+                return;
+            }
+
+            switch (_mapTransition.Stage)
+            {
+                case SceneTransitionStage.Failed:
+                    var failure = _mapTransition.Failure;
+                    _mapTransition = null;
+                    _mapPending = false;
+                    Leave(ExitMisconfigured, LogTag + " cannot load the server's map " + _loadingMap + " (" + failure + ")");
+                    break;
+                case SceneTransitionStage.FadingIn:
+                case SceneTransitionStage.Finished:
+                    _mapTransition = null;
+                    _mapPending = false;
+                    EnterMap(_loadingMap);
+                    break;
             }
         }
 
@@ -175,24 +223,6 @@ namespace Shooter.NetV2
                     zone.ShowOwner(owner);
                 }
             }
-        }
-
-        private static bool TryFindScene(string map, out string path)
-        {
-            for (var i = 0; i < SceneManager.sceneCountInBuildSettings; i++)
-            {
-                var candidate = SceneUtility.GetScenePathByBuildIndex(i);
-                var normalized = candidate.Replace('\\', '/');
-                if (normalized.EndsWith(_sceneExtension, StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(Path.GetFileNameWithoutExtension(normalized), map, StringComparison.Ordinal))
-                {
-                    path = candidate;
-                    return true;
-                }
-            }
-
-            path = null;
-            return false;
         }
     }
 }

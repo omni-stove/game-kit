@@ -14,7 +14,7 @@ namespace Shooter.Runtime
         private static MenuReturnReason _returnReason;
         private static bool _pendingTutorial;
         private static MenuScenes _scenes;
-        private static string _sceneRoot;
+        private static SceneTransitionSpec _table;
 
         public static event Action ReturningToMenu;
 
@@ -30,15 +30,28 @@ namespace Shooter.Runtime
             set => _scenes = value;
         }
 
-        public static string SceneRoot
+        // 空なら ShooterScenes.Table (GameContent のシーンの表をシーンのルートに合わせたもの) を引く。テストは表を直に入れる。
+        public static SceneTransitionSpec Table
         {
-            get => _sceneRoot ??= MenuSceneSettings.LoadSceneRoot();
-            set => _sceneRoot = value;
+            get => _table ?? ShooterScenes.Table;
+            set => _table = value;
         }
 
         public static MenuTransition Plan(MenuDestination destination)
         {
-            return MenuRoute.Plan(destination, SceneRoot, Scenes);
+            return MenuRoute.Plan(destination, Scenes);
+        }
+
+        // 行き先のシーンのパス。表に無い Id はパスが分からないので、知らせに Id をそのまま出す。
+        public static string ScenePathOf(MenuDestination destination)
+        {
+            var transition = Plan(destination);
+            if (transition.Kind == MenuTransitionKind.Quit)
+            {
+                return null;
+            }
+
+            return Table.Find(transition.SceneId)?.ScenePath ?? transition.SceneId;
         }
 
         public static bool PendingTutorial => _pendingTutorial;
@@ -81,7 +94,7 @@ namespace Shooter.Runtime
             return destination == MenuDestination.QuickMatch;
         }
 
-        // beforeLoad (「最初から」でセーブを消すなど) は、シーンが Build Settings にあると確かめてから呼ぶ。先に呼ぶと、始められないままセーブだけ消える。
+        // beforeLoad (「最初から」でセーブを消すなど) は、シーンが表と Build Settings にあると確かめてから呼ぶ。先に呼ぶと、始められないままセーブだけ消える。
         public static bool StartCampaign(MissionCatalog catalog, CampaignLaunch launch, Action beforeLoad = null)
         {
             if (catalog == null)
@@ -99,30 +112,63 @@ namespace Shooter.Runtime
                 throw new ArgumentException($"mission '{launch.MissionId}' is not in mission catalog '{catalog.name}'", nameof(launch));
             }
 
-            var buildIndex = _host.BuildIndexOf(entry.ScenePath);
-            if (buildIndex < 0)
+            // ミッションの一覧はシーンをパスで持つので、表を逆に引いて Id にする。
+            var sceneId = SceneTable.IdOfPath(Table, entry.ScenePath);
+            if (sceneId == null)
+            {
+                LogNotInTable(entry.ScenePath);
+                return false;
+            }
+
+            if (_host.BuildIndexOf(entry.ScenePath) < 0)
             {
                 LogMissingScene(entry.ScenePath, "Shooter.Editor.CampaignSceneBuilder.Build");
                 return false;
             }
 
             beforeLoad?.Invoke();
-            CampaignLaunchSelection.Launch(catalog, launch.MissionId, launch.Difficulty, path =>
+            try
             {
-                _pendingTutorial = false;
-                Debug.Log(LogTag + " campaign " + launch + " -> " + path);
-                _host.Load(buildIndex);
-            });
+                CampaignLaunchSelection.Launch(catalog, launch.MissionId, launch.Difficulty, path =>
+                {
+                    _pendingTutorial = false;
+                    Debug.Log(LogTag + " campaign " + launch + " -> " + sceneId + " (" + path + ")");
+                    if (!_host.Go(sceneId))
+                    {
+                        throw new InvalidOperationException("cannot switch to " + sceneId);
+                    }
+                });
+            }
+            catch (InvalidOperationException e)
+            {
+                // 選択は Launch が戻しているので、メニューに留まって押し直せるようにする。
+                Debug.LogError(LogTag + " campaign " + launch + " did not start: " + e.Message);
+                return false;
+            }
+
             return true;
         }
 
         public static bool ReturnToMenu(MenuReturnReason reason = null)
         {
-            var transition = MenuRoute.BackToMenu(SceneRoot, Scenes);
-            var buildIndex = _host.BuildIndexOf(transition.ScenePath);
-            if (buildIndex < 0)
+            var transition = MenuRoute.BackToMenu(Scenes);
+            var scene = Table.Find(transition.SceneId);
+            if (scene == null)
             {
-                LogMissingScene(transition.ScenePath, "Shooter.Editor.MenuSceneBuilder.Build");
+                LogUnknownScene(transition.SceneId);
+                return false;
+            }
+
+            if (_host.BuildIndexOf(scene.ScenePath) < 0)
+            {
+                LogMissingScene(scene.ScenePath, "Shooter.Editor.MenuSceneBuilder.Build");
+                return false;
+            }
+
+            // 別の切り替えが動いている間は Go が断られる。片付けや理由を入れた後で断られないよう、先に断る
+            if (ShooterScenes.IsSwitching)
+            {
+                Debug.LogWarning(LogTag + " back to the menu refused: a scene switch is already running");
                 return false;
             }
 
@@ -150,8 +196,7 @@ namespace Shooter.Runtime
             _returnReason = reason;
 
             Debug.Log(LogTag + " back to the menu" + (_returnReason == null ? "" : " (" + _returnReason.Describe() + ")"));
-            _host.Load(buildIndex);
-            return true;
+            return _host.Go(transition.SceneId);
         }
 
         public static bool TakeTutorialRequest()
@@ -177,17 +222,40 @@ namespace Shooter.Runtime
                 return true;
             }
 
-            var buildIndex = _host.BuildIndexOf(transition.ScenePath);
-            if (buildIndex < 0)
+            var scene = Table.Find(transition.SceneId);
+            if (scene == null)
             {
-                LogMissingScene(transition.ScenePath, "its scene builder");
+                LogUnknownScene(transition.SceneId);
+                return false;
+            }
+
+            if (_host.BuildIndexOf(scene.ScenePath) < 0)
+            {
+                LogMissingScene(scene.ScenePath, "its scene builder");
                 return false;
             }
 
             _pendingTutorial = transition.StartsTutorial;
-            Debug.Log(LogTag + " " + transition);
-            _host.Load(buildIndex);
+            Debug.Log(LogTag + " " + transition + " (" + scene.ScenePath + ")");
+            if (!_host.Go(transition.SceneId))
+            {
+                _pendingTutorial = false;
+                return false;
+            }
+
             return true;
+        }
+
+        private static void LogUnknownScene(string sceneId)
+        {
+            Debug.LogError(LogTag + " " + sceneId + " is not an id in the scene table (" + string.Join(", ", SceneTable.Ids(Table))
+                + "); add it to Resources/" + KitTuning.SceneTransitionResourcePath + ".json or the GameContent's scene table");
+        }
+
+        private static void LogNotInTable(string scenePath)
+        {
+            Debug.LogError(LogTag + " " + scenePath + " is not in the scene table; add it with an id to Resources/"
+                + KitTuning.SceneTransitionResourcePath + ".json or the GameContent's scene table");
         }
 
         private static void LogMissingScene(string path, string builder)
@@ -204,6 +272,7 @@ namespace Shooter.Runtime
             _pendingTutorial = false;
             _returnReason = null;
             _scenes = null;
+            _table = null;
             ReturningToMenu = null;
         }
 
@@ -216,9 +285,10 @@ namespace Shooter.Runtime
                 return SceneUtility.GetBuildIndexByScenePath(path);
             }
 
-            public void Load(int buildIndex)
+            // 暗転とロード画面を挟むため、SceneManager を直に呼ばず ShooterScenes (SceneTransitionRunner) に任せる。
+            public bool Go(string sceneId)
             {
-                SceneManager.LoadScene(buildIndex, LoadSceneMode.Single);
+                return ShooterScenes.Go(sceneId) != null;
             }
 
             public void Quit()

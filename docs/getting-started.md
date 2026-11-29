@@ -99,11 +99,14 @@ Demo のシーンは `GameBootstrap` に武器とルールを直に配線して�
 
 - シーンに `GameBootstrap` と `MatchRunner` を付けた GameObject を置く。自分の床があるなら `GameBootstrap` の **Create Floor** を切る。敵を歩かせるなら NavMesh を焼く。
 - モードごとに置く部品 (拠点・旗の台・台車・縮むエリアなど) は、`<Demo>/Scripts/Editor/*SceneBuilder.cs` が組み立てるシーンを見本にする。
-- シーンを **File > Build Profiles** の一覧に載せる。メニューから移るシーンの名前は `MenuSceneSettings` (`GameContent` の **Menu Scenes**、空なら `Resources/Menu/MenuSceneSettings`) に書く。
+- シーンを **File > Build Profiles** の一覧に載せる。
+- シーンの Id とパスの表 (`Resources/Tuning/scene-transition.json` と同じ形) を自分のフォルダに作り、`GameContent` の **Scene Transition Tuning** に入れる。パスは `Assets/` から書く。
+- メニューから移るシーンの Id は `MenuSceneSettings` (`GameContent` の **Menu Scenes**、空なら `Resources/Menu/MenuSceneSettings`) に書く。
 
 ### オンライン
 
 - サーバーが読むマップは、`NetSpawnPoint` (と、モードに要る拠点・旗の台・台車・箱・脱出地点・縮むエリア) を置いたシーン。
+- サーバーのマップの名前 (`-map` に渡す名前) を Id にして、オフラインと同じシーンの表にマップのシーンを書く。クライアントはこの表でサーバーのマップを開く。
 - 当たり判定と NavMesh は、書き出すシーンを並べて書き出す。並べなかったマップの `server-data/maps/` のファイルは消えるので、残すマップも並べる。
 
   ```sh

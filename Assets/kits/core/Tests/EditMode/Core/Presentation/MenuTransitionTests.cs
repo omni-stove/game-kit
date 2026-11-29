@@ -32,7 +32,29 @@ namespace GameKit.Core.Tests
         {
             Assert.That(MenuTransition.Quit.Kind, Is.EqualTo(MenuTransitionKind.Quit));
             Assert.That(MenuTransition.Quit.ScenePath, Is.Null);
+            Assert.That(MenuTransition.Quit.SceneId, Is.Null);
             Assert.That(MenuTransition.Quit.ToString(), Is.EqualTo("quit"));
+        }
+
+        [Test]
+        public void SwitchKeepsTheSceneIdAndNoPath()
+        {
+            var transition = MenuTransition.Switch(" range ", startsTutorial: true);
+
+            Assert.That(transition.Kind, Is.EqualTo(MenuTransitionKind.LoadScene));
+            Assert.That(transition.SceneId, Is.EqualTo("range"));
+            Assert.That(transition.ScenePath, Is.Null);
+            Assert.That(transition.StartsTutorial, Is.True);
+            Assert.That(transition.ToString(), Is.EqualTo("switch to range tutorial"));
+            Assert.That(MenuTransition.Switch("title").ToString(), Is.EqualTo("switch to title"));
+            Assert.That(MenuTransition.Load("Assets/Scenes/Title.unity").SceneId, Is.Null);
+        }
+
+        [Test]
+        public void SwitchRejectsAnEmptyId()
+        {
+            Assert.Throws<ArgumentException>(() => MenuTransition.Switch(null));
+            Assert.Throws<ArgumentException>(() => MenuTransition.Switch(" "));
         }
     }
 }

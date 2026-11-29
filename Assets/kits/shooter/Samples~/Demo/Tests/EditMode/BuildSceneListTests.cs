@@ -23,14 +23,35 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
-        public void TheMenuLoadsTheListedScenes()
+        public void TheMenuIdsOpenTheListedScenes()
         {
-            var root = Shooter.Runtime.MenuSceneSettings.LoadSceneRoot();
+            Shooter.Runtime.ShooterScenes.Table = null;
+            var table = Shooter.Runtime.ShooterScenes.Table;
             var scenes = Shooter.Runtime.MenuSceneSettings.LoadScenes();
 
-            Assert.That(Shooter.Core.MenuRoute.MainMenuSceneUnder(root, scenes), Is.EqualTo(BuildSceneList.MainMenuScene));
-            Assert.That(Shooter.Core.MenuRoute.RangeSceneUnder(root, scenes), Is.EqualTo(BuildSceneList.BootstrapScene));
-            Assert.That(Shooter.Core.MenuRoute.CampaignSceneUnder(root, scenes), Is.EqualTo(BuildSceneList.CampaignScene));
+            Assert.That(table.Find(scenes.MainMenu)?.ScenePath, Is.EqualTo(BuildSceneList.MainMenuScene));
+            Assert.That(table.Find(scenes.Range)?.ScenePath, Is.EqualTo(BuildSceneList.BootstrapScene));
+            Assert.That(table.Find(scenes.Campaign)?.ScenePath, Is.EqualTo(BuildSceneList.CampaignScene));
+            Assert.That(table.Find(Shooter.Core.MenuRoute.NetSceneId)?.ScenePath, Is.EqualTo(BuildSceneList.NetTestScene));
+        }
+
+        [Test]
+        public void EveryListedSceneHasAnIdInTheSceneTable()
+        {
+            Shooter.Runtime.ShooterScenes.Table = null;
+            var table = Shooter.Runtime.ShooterScenes.Table;
+
+            foreach (var path in BuildSceneList.Scenes)
+            {
+                Assert.That(Shooter.Core.SceneTable.IdOfPath(table, path), Is.Not.Null, path + " cannot be switched to by id");
+            }
+
+            foreach (var path in BuildSceneList.ServerScenes)
+            {
+                var id = Shooter.Core.SceneTable.IdOfPath(table, path);
+                Assert.That(id, Is.EqualTo(System.IO.Path.GetFileNameWithoutExtension(path)),
+                    "the server sends the map by the id it was started with (-map), so a net map's id is its server name");
+            }
         }
 
         [Test]

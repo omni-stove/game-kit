@@ -158,7 +158,8 @@ namespace Shooter.Runtime
             }
 
             _remainingSeconds -= deltaSeconds;
-            if (_remainingSeconds <= 0f)
+            // 別の切り替えが動いている間は Go が断られ、シーンが無いのと見分けられないので、終わるまで進めずに待つ。
+            if (_remainingSeconds <= 0f && !ShooterScenes.IsSwitching)
             {
                 Advance();
             }
@@ -278,20 +279,15 @@ namespace Shooter.Runtime
             }
         }
 
-        private bool LoadScene(string scene)
+        // 項目の scene はシーンの表の Id。表に無いか Build Settings に無ければ ShooterScenes が暗転する前に断るので、次の項目へ回せる。
+        private bool LoadScene(string sceneId)
         {
             if (_sceneLoader != null)
             {
-                return _sceneLoader(scene);
+                return _sceneLoader(sceneId);
             }
 
-            if (!Application.CanStreamedLevelBeLoaded(scene))
-            {
-                return false;
-            }
-
-            SceneManager.LoadScene(scene);
-            return true;
+            return ShooterScenes.Go(sceneId, this) != null;
         }
 
         private void Subscribe()

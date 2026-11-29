@@ -7,73 +7,78 @@ namespace Shooter.Core.Tests
     // Unity の EditMode テストと dotnet/Shooter.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class MenuScenesTests
     {
-        private const string _root = KitPaths.DefaultRoot;
-
         [Test]
-        public void TheDefaultsAreTheMenuRouteNames()
+        public void TheDefaultsAreTheMenuRouteIds()
         {
             var scenes = MenuScenes.Default;
 
-            Assert.That(scenes.MainMenu, Is.EqualTo(MenuRoute.MainMenuSceneName));
-            Assert.That(scenes.Range, Is.EqualTo(MenuRoute.RangeSceneName));
-            Assert.That(scenes.Campaign, Is.EqualTo(MenuRoute.CampaignSceneName));
+            Assert.That(scenes.MainMenu, Is.EqualTo(MenuRoute.MainMenuSceneId));
+            Assert.That(scenes.Range, Is.EqualTo(MenuRoute.RangeSceneId));
+            Assert.That(scenes.Campaign, Is.EqualTo(MenuRoute.CampaignSceneId));
         }
 
         [Test]
-        public void EachNameOverridesOnlyItsOwnScene()
+        public void EachIdOverridesOnlyItsOwnScene()
         {
-            var scenes = new MenuScenes("Title", "Training", "Chapter1");
+            var scenes = new MenuScenes("title", "training", "chapter-1");
 
-            Assert.That(scenes.MainMenu, Is.EqualTo("Title"));
-            Assert.That(scenes.Range, Is.EqualTo("Training"));
-            Assert.That(scenes.Campaign, Is.EqualTo("Chapter1"));
-            Assert.That(scenes.ToString(), Is.EqualTo("mainMenu=Title range=Training campaign=Chapter1"));
+            Assert.That(scenes.MainMenu, Is.EqualTo("title"));
+            Assert.That(scenes.Range, Is.EqualTo("training"));
+            Assert.That(scenes.Campaign, Is.EqualTo("chapter-1"));
+            Assert.That(scenes.ToString(), Is.EqualTo("mainMenu=title range=training campaign=chapter-1"));
         }
 
         [Test]
-        public void ABlankNameKeepsTheDefault()
+        public void ABlankIdKeepsTheDefault()
         {
-            var scenes = new MenuScenes(null, "", " Chapter1 ");
+            var scenes = new MenuScenes(null, "", " chapter-1 ");
 
-            Assert.That(scenes.MainMenu, Is.EqualTo(MenuRoute.MainMenuSceneName));
-            Assert.That(scenes.Range, Is.EqualTo(MenuRoute.RangeSceneName));
-            Assert.That(scenes.Campaign, Is.EqualTo("Chapter1"), "surrounding spaces are dropped");
+            Assert.That(scenes.MainMenu, Is.EqualTo(MenuRoute.MainMenuSceneId));
+            Assert.That(scenes.Range, Is.EqualTo(MenuRoute.RangeSceneId));
+            Assert.That(scenes.Campaign, Is.EqualTo("chapter-1"), "surrounding spaces are dropped");
         }
 
         [TestCase("Levels/Chapter1")]
         [TestCase("Levels\\Chapter1")]
         [TestCase("Chapter1.unity")]
         [TestCase("Chapter1.UNITY")]
-        public void RejectsANameThatIsNotAPlainSceneName(string name)
+        [TestCase("Assets/Game/Scenes/Chapter1.unity")]
+        public void RejectsAPathOrAFileNameInsteadOfAnId(string id)
         {
-            var e = Assert.Throws<ArgumentException>(() => new MenuScenes(null, null, name));
+            var e = Assert.Throws<ArgumentException>(() => new MenuScenes(null, null, id));
 
             Assert.That(e.ParamName, Is.EqualTo("campaign"));
-            Assert.That(e.Message, Does.Contain(name));
+            Assert.That(e.Message, Does.Contain(id));
+            Assert.That(e.Message, Does.Contain("scene table"));
         }
 
         [Test]
-        public void PlanLoadsTheConfiguredScenes()
+        public void PlanSwitchesToTheConfiguredIds()
         {
-            var scenes = new MenuScenes("Title", "Training", "Chapter1");
+            var scenes = new MenuScenes("title", "training", "chapter-1");
 
-            Assert.That(MenuRoute.Plan(MenuDestination.Campaign, _root, scenes).ScenePath, Is.EqualTo("Assets/kits/shooter/Scenes/Chapter1.unity"));
-            Assert.That(MenuRoute.Plan(MenuDestination.Range, _root, scenes).ScenePath, Is.EqualTo("Assets/kits/shooter/Scenes/Training.unity"));
-            Assert.That(MenuRoute.Plan(MenuDestination.Tutorial, _root, scenes).ScenePath, Is.EqualTo("Assets/kits/shooter/Scenes/Training.unity"));
-            Assert.That(MenuRoute.Plan(MenuDestination.Tutorial, _root, scenes).StartsTutorial, Is.True);
-            Assert.That(MenuRoute.BackToMenu(_root, scenes).ScenePath, Is.EqualTo("Assets/kits/shooter/Scenes/Title.unity"));
-            Assert.That(MenuRoute.Plan(MenuDestination.Quit, _root, scenes).Kind, Is.EqualTo(MenuTransitionKind.Quit));
+            Assert.That(MenuRoute.Plan(MenuDestination.Campaign, scenes).SceneId, Is.EqualTo("chapter-1"));
+            Assert.That(MenuRoute.Plan(MenuDestination.Range, scenes).SceneId, Is.EqualTo("training"));
+            Assert.That(MenuRoute.Plan(MenuDestination.Tutorial, scenes).SceneId, Is.EqualTo("training"));
+            Assert.That(MenuRoute.Plan(MenuDestination.Tutorial, scenes).StartsTutorial, Is.True);
+            Assert.That(MenuRoute.BackToMenu(scenes).SceneId, Is.EqualTo("title"));
+            Assert.That(MenuRoute.Plan(MenuDestination.Quit, scenes).Kind, Is.EqualTo(MenuTransitionKind.Quit));
         }
 
         [Test]
-        public void TheConfiguredScenesFollowTheSceneRoot()
+        public void TheConfiguredIdsAreLookedUpInTheSceneTable()
         {
-            var scenes = new MenuScenes(null, null, "Chapter1");
+            var scenes = new MenuScenes(null, null, "chapter-1");
+            var table = new SceneTransitionSpec(scenes: new[]
+            {
+                new SceneEntry("chapter-1", "Assets/Game/Levels/One/Opening.unity"),
+                new SceneEntry(MenuRoute.MainMenuSceneId, "Assets/Game/Front/Title.unity"),
+            });
 
-            Assert.That(MenuRoute.Plan(MenuDestination.Campaign, "Packages/com.example.game", scenes).ScenePath,
-                Is.EqualTo("Packages/com.example.game/Scenes/Chapter1.unity"));
-            Assert.That(MenuRoute.CampaignSceneUnder("Packages/com.example.game", scenes),
-                Is.EqualTo("Packages/com.example.game/Scenes/Chapter1.unity"));
+            Assert.That(table.Find(MenuRoute.Plan(MenuDestination.Campaign, scenes).SceneId).ScenePath,
+                Is.EqualTo("Assets/Game/Levels/One/Opening.unity"), "the file name does not have to match the id");
+            Assert.That(table.Find(MenuRoute.BackToMenu(scenes).SceneId).ScenePath, Is.EqualTo("Assets/Game/Front/Title.unity"));
+            Assert.That(table.Find(MenuRoute.Plan(MenuDestination.Range, scenes).SceneId), Is.Null, "an id missing from the table is not guessed");
         }
 
         [Test]
@@ -87,24 +92,21 @@ namespace Shooter.Core.Tests
                 }
 
                 Assert.That(
-                    MenuRoute.Plan(destination, _root, MenuScenes.Default).ScenePath,
-                    Is.EqualTo(MenuRoute.Plan(destination).ScenePath),
+                    MenuRoute.Plan(destination, MenuScenes.Default).SceneId,
+                    Is.EqualTo(MenuRoute.Plan(destination).SceneId),
                     destination.ToString());
             }
 
-            Assert.That(MenuRoute.Plan(MenuDestination.Campaign, _root, MenuScenes.Default).ScenePath, Is.EqualTo(MenuRoute.CampaignScene));
-            Assert.That(MenuRoute.BackToMenu(_root, MenuScenes.Default).ScenePath, Is.EqualTo(MenuRoute.MainMenuScene));
-            Assert.That(MenuRoute.RangeSceneUnder(_root, MenuScenes.Default), Is.EqualTo(MenuRoute.RangeScene));
-            Assert.That(MenuRoute.MainMenuSceneUnder(_root, MenuScenes.Default), Is.EqualTo(MenuRoute.MainMenuScene));
+            Assert.That(MenuRoute.Plan(MenuDestination.Campaign, MenuScenes.Default).SceneId, Is.EqualTo(MenuRoute.CampaignSceneId));
+            Assert.That(MenuRoute.BackToMenu(MenuScenes.Default).SceneId, Is.EqualTo(MenuRoute.MainMenuSceneId));
         }
 
         [Test]
         public void RejectsMissingScenes()
         {
-            Assert.Throws<ArgumentNullException>(() => MenuRoute.Plan(MenuDestination.Campaign, _root, null));
-            Assert.Throws<ArgumentNullException>(() => MenuRoute.Plan(MenuDestination.Quit, _root, null));
-            Assert.Throws<ArgumentNullException>(() => MenuRoute.BackToMenu(_root, null));
-            Assert.Throws<ArgumentNullException>(() => MenuRoute.RangeSceneUnder(_root, null));
+            Assert.Throws<ArgumentNullException>(() => MenuRoute.Plan(MenuDestination.Campaign, null));
+            Assert.Throws<ArgumentNullException>(() => MenuRoute.Plan(MenuDestination.Quit, null));
+            Assert.Throws<ArgumentNullException>(() => MenuRoute.BackToMenu(null));
         }
     }
 }

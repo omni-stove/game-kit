@@ -37,7 +37,7 @@ namespace Shooter.Tests.EditMode
             _host = new RecordingHost();
             MenuNavigator.Host = _host;
             MenuNavigator.Scenes = MenuScenes.Default;
-            MenuNavigator.SceneRoot = KitPaths.DefaultRoot;
+            MenuNavigator.Table = MenuTestScenes.Table;
 
             // 本物の選択 (LoadoutPreferenceStore.DefaultKey) を壊さないよう、テストごとに別のキーを使う
             _store = new LoadoutPreferenceStore("Shooter.Tests.MainMenuLoadout." + Guid.NewGuid().ToString("N"), new LoadoutPresetSpec(3));
@@ -66,7 +66,7 @@ namespace Shooter.Tests.EditMode
             _names.Delete();
             MenuNavigator.Host = null;
             MenuNavigator.Scenes = null;
-            MenuNavigator.SceneRoot = null;
+            MenuNavigator.Table = null;
             MenuNavigator.TakeTutorialRequest();
             MenuNavigator.TakeReturnReason();
             CampaignLaunchSelection.Clear();
@@ -99,7 +99,7 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(_screen.Choose(MenuDestination.Tutorial), Is.True);
 
-            Assert.That(_host.Loaded, Is.EqualTo(new[] { MenuRoute.RangeScene }));
+            Assert.That(_host.Loaded, Is.EqualTo(new[] { MenuTestScenes.RangeScene }));
             Assert.That(MenuNavigator.TakeTutorialRequest(), Is.True);
         }
 
@@ -651,7 +651,7 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(_screen.Choose(MenuDestination.Range), Is.True);
 
-            Assert.That(_host.Loaded, Is.EqualTo(new[] { MenuRoute.RangeScene }));
+            Assert.That(_host.Loaded, Is.EqualTo(new[] { MenuTestScenes.RangeScene }));
             Assert.That(_screen.Buttons.All(b => !b.enabledSelf), Is.True, "no second press while the scene loads");
             Assert.That(_screen.Choose(MenuDestination.Campaign), Is.False);
             Assert.That(_host.Loaded.Count(), Is.EqualTo(1));
@@ -661,40 +661,53 @@ namespace Shooter.Tests.EditMode
         public void ChooseShowsANoticeAndStaysUsableWhenTheSceneIsMissing()
         {
             _screen.Bind(_root);
-            _host.Missing = MenuRoute.CampaignScene;
-            LogAssert.Expect(LogType.Error, new Regex(Regex.Escape(MenuRoute.CampaignScene)));
+            _host.Missing = MenuTestScenes.CampaignScene;
+            LogAssert.Expect(LogType.Error, new Regex(Regex.Escape(MenuTestScenes.CampaignScene)));
 
             Assert.That(_screen.Choose(MenuDestination.Campaign), Is.False);
 
-            Assert.That(_screen.Notice, Does.Contain(MenuRoute.CampaignScene));
+            Assert.That(_screen.Notice, Does.Contain(MenuTestScenes.CampaignScene));
             Assert.That(_screen.Buttons.All(b => b.enabledSelf), Is.True);
             Assert.That(_screen.Choose(MenuDestination.Range), Is.True);
         }
 
         [Test]
-        public void ChooseGoesToTheCampaignSceneSetByTheData()
+        public void ChooseGoesToTheCampaignSceneIdSetByTheData()
         {
-            const string chapter = "Assets/kits/shooter/Scenes/Chapter1.unity";
-            _host.Scenes.Add(chapter);
-            MenuNavigator.Scenes = new MenuScenes(null, null, "Chapter1");
+            _host.Scenes.Add(MenuTestScenes.ChapterScene);
+            MenuNavigator.Scenes = new MenuScenes(null, null, MenuTestScenes.ChapterId);
             _screen.Bind(_root);
 
             Assert.That(_screen.Choose(MenuDestination.Campaign), Is.True);
 
-            Assert.That(_host.Loaded, Is.EqualTo(new[] { chapter }));
+            Assert.That(_host.Switched, Is.EqualTo(new[] { MenuTestScenes.ChapterId }));
+            Assert.That(_host.Loaded, Is.EqualTo(new[] { MenuTestScenes.ChapterScene }));
         }
 
         [Test]
-        public void TheMissingSceneNoticeNamesTheSceneSetByTheData()
+        public void TheMissingSceneNoticeNamesTheScenePathOfTheIdSetByTheData()
         {
-            const string chapter = "Assets/kits/shooter/Scenes/Chapter1.unity";
-            MenuNavigator.Scenes = new MenuScenes(null, null, "Chapter1");
+            MenuNavigator.Scenes = new MenuScenes(null, null, MenuTestScenes.ChapterId);
             _screen.Bind(_root);
-            LogAssert.Expect(LogType.Error, new Regex(Regex.Escape(chapter)));
+            LogAssert.Expect(LogType.Error, new Regex(Regex.Escape(MenuTestScenes.ChapterScene)));
 
             Assert.That(_screen.Choose(MenuDestination.Campaign), Is.False);
 
-            Assert.That(_screen.Notice, Does.Contain(chapter));
+            Assert.That(_screen.Notice, Does.Contain(MenuTestScenes.ChapterScene));
+            Assert.That(_host.Loaded, Is.Empty);
+        }
+
+        [Test]
+        public void TheMissingSceneNoticeNamesAnIdThatIsNotInTheTable()
+        {
+            MenuNavigator.Scenes = new MenuScenes(null, null, "Chapter9");
+            _screen.Bind(_root);
+            LogAssert.Expect(LogType.Error, new Regex("Chapter9 is not an id in the scene table"));
+
+            Assert.That(_screen.Choose(MenuDestination.Campaign), Is.False);
+
+            Assert.That(_screen.Notice, Does.Contain("Chapter9"));
+            Assert.That(_screen.Buttons.All(b => b.enabledSelf), Is.True);
             Assert.That(_host.Loaded, Is.Empty);
         }
 
@@ -1225,7 +1238,7 @@ namespace Shooter.Tests.EditMode
                 Assert.That(panel.Menu.FocusedItem.Kind, Is.EqualTo(CampaignMenuItemKind.Start));
                 panel.Submit();
 
-                Assert.That(_host.Loaded, Is.EqualTo(new[] { MenuRoute.CampaignScene }));
+                Assert.That(_host.Loaded, Is.EqualTo(new[] { MenuTestScenes.CampaignScene }));
                 Assert.That(CampaignLaunchSelection.Current.MissionId, Is.EqualTo(CampaignTestCatalog.Mission01));
                 Assert.That(CampaignLaunchSelection.Current.Difficulty, Is.EqualTo(CampaignDifficulty.Easy));
                 Assert.That(panel.IsBusy, Is.True, "no second press while the scene loads");
@@ -1253,7 +1266,7 @@ namespace Shooter.Tests.EditMode
 
                 panel.Press(CampaignMenuItemKind.Continue);
 
-                Assert.That(_host.Loaded, Is.EqualTo(new[] { MenuRoute.CampaignScene }));
+                Assert.That(_host.Loaded, Is.EqualTo(new[] { MenuTestScenes.CampaignScene }));
                 Assert.That(storage.Slots.ContainsKey(slot), Is.True, "CampaignRunner restores from the save");
             }
         }
@@ -1285,7 +1298,7 @@ namespace Shooter.Tests.EditMode
                 panel.Press(CampaignMenuItemKind.ConfirmRestart);
 
                 Assert.That(storage.Slots, Is.Empty, "the mission slot is gone");
-                Assert.That(_host.Loaded, Is.EqualTo(new[] { MenuRoute.CampaignScene }));
+                Assert.That(_host.Loaded, Is.EqualTo(new[] { MenuTestScenes.CampaignScene }));
             }
         }
 
@@ -1400,9 +1413,11 @@ namespace Shooter.Tests.EditMode
         {
             public readonly System.Collections.Generic.List<string> Scenes = new System.Collections.Generic.List<string>
             {
-                MenuRoute.MainMenuScene, MenuRoute.RangeScene, MenuRoute.CampaignScene,
+                MenuTestScenes.MainMenuScene, MenuTestScenes.RangeScene, MenuTestScenes.CampaignScene,
             };
 
+            // 切り替えた Id と、その Id を MenuTestScenes.Table で引いたパス。
+            public readonly System.Collections.Generic.List<string> Switched = new System.Collections.Generic.List<string>();
             public readonly System.Collections.Generic.List<string> Loaded = new System.Collections.Generic.List<string>();
             public string Missing;
 
@@ -1411,9 +1426,11 @@ namespace Shooter.Tests.EditMode
                 return path == Missing ? -1 : Scenes.IndexOf(path);
             }
 
-            public void Load(int buildIndex)
+            public bool Go(string sceneId)
             {
-                Loaded.Add(Scenes[buildIndex]);
+                Switched.Add(sceneId);
+                Loaded.Add(MenuTestScenes.Table.Find(sceneId).ScenePath);
+                return true;
             }
 
             public void Quit()

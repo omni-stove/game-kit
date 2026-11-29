@@ -6,31 +6,13 @@ namespace Shooter.Core
 {
     public static class MenuRoute
     {
-        public const string MainMenuSceneName = "MainMenu";
-        public const string RangeSceneName = "Bootstrap";
-        public const string CampaignSceneName = "Campaign01";
+        // 既定のシーンの Id。どのパスのシーンを開くかはシーンの表 (Resources/Tuning/scene-transition.json) が決める。
+        public const string MainMenuSceneId = "MainMenu";
+        public const string RangeSceneId = "Bootstrap";
+        public const string CampaignSceneId = "Campaign01";
 
-        public const string NetSceneName = "NetTest";
-
-        // 以下の既定のシーン経路はテストの属性からも引くので、KitPaths.ScenePath を呼ばずに const で組む。
-
-        public const string MainMenuScene = KitPaths.DefaultScenesFolder + "/" + MainMenuSceneName + KitPaths.SceneExtension;
-
-        public const string RangeScene = KitPaths.DefaultScenesFolder + "/" + RangeSceneName + KitPaths.SceneExtension;
-
-        public const string CampaignScene = KitPaths.DefaultScenesFolder + "/" + CampaignSceneName + KitPaths.SceneExtension;
-
-        public static string MainMenuSceneUnder(string root) => KitPaths.ScenePath(root, MainMenuSceneName);
-
-        public static string RangeSceneUnder(string root) => KitPaths.ScenePath(root, RangeSceneName);
-
-        public static string CampaignSceneUnder(string root) => KitPaths.ScenePath(root, CampaignSceneName);
-
-        public static string MainMenuSceneUnder(string root, MenuScenes scenes) => KitPaths.ScenePath(root, Require(scenes).MainMenu);
-
-        public static string RangeSceneUnder(string root, MenuScenes scenes) => KitPaths.ScenePath(root, Require(scenes).Range);
-
-        public static string CampaignSceneUnder(string root, MenuScenes scenes) => KitPaths.ScenePath(root, Require(scenes).Campaign);
+        // サーバーが -map を省いたときのマップの Id。クライアントは同じ Id でシーンの表を引く。
+        public const string NetSceneId = "NetTest";
 
         public static IReadOnlyList<MenuDestination> Destinations { get; } = new[]
         {
@@ -43,27 +25,22 @@ namespace Shooter.Core
 
         public static MenuTransition Plan(MenuDestination destination)
         {
-            return Plan(destination, KitPaths.DefaultRoot);
+            return Plan(destination, MenuScenes.Default);
         }
 
-        public static MenuTransition Plan(MenuDestination destination, string sceneRoot)
-        {
-            return Plan(destination, sceneRoot, MenuScenes.Default);
-        }
-
-        public static MenuTransition Plan(MenuDestination destination, string sceneRoot, MenuScenes scenes)
+        public static MenuTransition Plan(MenuDestination destination, MenuScenes scenes)
         {
             Require(scenes);
             switch (destination)
             {
                 case MenuDestination.Campaign:
-                    return MenuTransition.Load(CampaignSceneUnder(sceneRoot, scenes));
+                    return MenuTransition.Switch(scenes.Campaign);
                 case MenuDestination.QuickMatch:
                     throw new ArgumentException("online destinations are started by the online client, not by loading a scene", nameof(destination));
                 case MenuDestination.Range:
-                    return MenuTransition.Load(RangeSceneUnder(sceneRoot, scenes));
+                    return MenuTransition.Switch(scenes.Range);
                 case MenuDestination.Tutorial:
-                    return MenuTransition.Load(RangeSceneUnder(sceneRoot, scenes), startsTutorial: true);
+                    return MenuTransition.Switch(scenes.Range, startsTutorial: true);
                 case MenuDestination.Quit:
                     return MenuTransition.Quit;
                 default:
@@ -73,17 +50,12 @@ namespace Shooter.Core
 
         public static MenuTransition BackToMenu()
         {
-            return BackToMenu(KitPaths.DefaultRoot);
+            return BackToMenu(MenuScenes.Default);
         }
 
-        public static MenuTransition BackToMenu(string sceneRoot)
+        public static MenuTransition BackToMenu(MenuScenes scenes)
         {
-            return BackToMenu(sceneRoot, MenuScenes.Default);
-        }
-
-        public static MenuTransition BackToMenu(string sceneRoot, MenuScenes scenes)
-        {
-            return MenuTransition.Load(MainMenuSceneUnder(sceneRoot, scenes));
+            return MenuTransition.Switch(Require(scenes).MainMenu);
         }
 
         private static MenuScenes Require(MenuScenes scenes)

@@ -961,7 +961,7 @@ namespace Shooter.Runtime
                 return;
             }
 
-            SceneManager.LoadScene(scene.buildIndex);
+            ShooterScenes.Reload(this);
         }
     }
 }

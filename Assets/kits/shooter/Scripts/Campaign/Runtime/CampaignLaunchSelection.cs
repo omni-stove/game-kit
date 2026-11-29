@@ -1,7 +1,7 @@
 using System;
 using GameKit.Core;
+using Shooter.Core;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace Shooter.Runtime
 {
@@ -55,14 +55,7 @@ namespace Shooter.Runtime
 
             if (sceneLoader == null)
             {
-                // LoadScene は Build Settings に無いシーンでもエラーを出すだけで戻るので、選択だけが残らないよう先に確かめる。
-                if (SceneUtility.GetBuildIndexByScenePath(entry.ScenePath) < 0)
-                {
-                    throw new InvalidOperationException(
-                        $"scene '{entry.ScenePath}' of mission '{missionId}' is not in Build Settings");
-                }
-
-                sceneLoader = path => SceneManager.LoadScene(path);
+                sceneLoader = SwitcherFor(entry, missionId);
             }
 
             var previous = Current;
@@ -78,6 +71,32 @@ namespace Shooter.Runtime
             }
 
             return entry;
+        }
+
+        // ミッションの一覧はシーンをパスで持つので、シーンの表を逆に引いて Id にし、暗転とロード画面を挟んで切り替える。
+        // 切り替えは表に無いシーンや Build Settings に無いシーンでもログを出すだけで戻るので、選択だけが残らないよう先に確かめる。
+        private static Action<string> SwitcherFor(MissionCatalogEntry entry, string missionId)
+        {
+            var sceneId = SceneTable.IdOfPath(ShooterScenes.Table, entry.ScenePath);
+            if (sceneId == null)
+            {
+                throw new InvalidOperationException(
+                    $"scene '{entry.ScenePath}' of mission '{missionId}' is not in the scene table; add it with an id");
+            }
+
+            if (!ShooterScenes.InBuild(entry.ScenePath))
+            {
+                throw new InvalidOperationException(
+                    $"scene '{entry.ScenePath}' of mission '{missionId}' is not in Build Settings");
+            }
+
+            return _ =>
+            {
+                if (ShooterScenes.Go(sceneId) == null)
+                {
+                    throw new InvalidOperationException($"cannot switch to scene '{sceneId}' of mission '{missionId}'");
+                }
+            };
         }
 
         // Enter Play Mode でドメインを読み直さない設定なので、前の Play の選択が残らないよう Play のたびに消す。

@@ -27,14 +27,20 @@ namespace Shooter.Core
             return status.Winner.Value == status.OwnSide.Value ? MusicCue.Victory : MusicCue.Defeat;
         }
 
-        public static bool IsMenuScene(string sceneName, MenuScenes scenes)
+        // メインメニューの Id をシーンの表で引いたパスと比べる。シーンの名前では比べないので、名前の同じシーンが別の場所にあっても取り違えない。
+        public static bool IsMenuScene(string scenePath, MenuScenes scenes, SceneTransitionSpec table)
         {
             if (scenes == null)
             {
                 throw new ArgumentNullException(nameof(scenes));
             }
 
-            return !string.IsNullOrEmpty(sceneName) && string.Equals(sceneName, scenes.MainMenu, StringComparison.Ordinal);
+            if (table == null)
+            {
+                throw new ArgumentNullException(nameof(table));
+            }
+
+            return SceneTable.IsScene(table, scenes.MainMenu, scenePath);
         }
     }
 }

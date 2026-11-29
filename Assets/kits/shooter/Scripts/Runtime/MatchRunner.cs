@@ -332,7 +332,7 @@ namespace Shooter.Runtime
             }
 
             Debug.Log(MatchLog.Restart(), this);
-            SceneManager.LoadScene(scene.buildIndex);
+            ShooterScenes.Reload(this);
         }
 
         private void OnTargetDied(Damageable target)

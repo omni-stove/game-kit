@@ -8,8 +8,8 @@ using Object = UnityEngine.Object;
 
 namespace Shooter.Tests.EditMode
 {
-    // Mission01 のシーンは MenuRoute.CampaignScene (テストのホストが Build Settings にあることにするシーン)、
-    // Mission02 のシーンはどのビルドにも無いパス。
+    // Mission01 のシーンは MenuTestScenes.CampaignScene (テストのホストが Build Settings にあることにするシーン)、
+    // Mission02 のシーンはどのビルドにも無いパス。どちらも MenuTestScenes.Table に Id がある。
     internal sealed class CampaignTestCatalog : IDisposable
     {
         public const string Mission01 = "Campaign01";
@@ -27,7 +27,7 @@ namespace Shooter.Tests.EditMode
             _created.Add(Catalog);
             Catalog.SetMissions(new[]
             {
-                new MissionCatalogEntry(Mission01, Mission01NameKey, MenuRoute.CampaignScene, Definition(Mission01)),
+                new MissionCatalogEntry(Mission01, Mission01NameKey, MenuTestScenes.CampaignScene, Definition(Mission01)),
                 new MissionCatalogEntry(Mission02, Mission02NameKey, NotBuiltScene, Definition(Mission02)),
             });
         }

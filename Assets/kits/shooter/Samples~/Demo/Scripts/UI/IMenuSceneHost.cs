@@ -4,7 +4,8 @@ namespace Shooter.Runtime
     {
         int BuildIndexOf(string path);
 
-        void Load(int buildIndex);
+        // シーンの表の Id で切り替えを始める。始められなければ false を返す。
+        bool Go(string sceneId);
 
         void Quit();
     }

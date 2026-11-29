@@ -33,6 +33,7 @@ namespace Shooter.Tests.EditMode
         public void TearDown()
         {
             GameContent.Use(null);
+            ShooterScenes.Table = null;
             foreach (var created in _created)
             {
                 if (created != null)
@@ -126,6 +127,87 @@ namespace Shooter.Tests.EditMode
             Assert.That(CameraShakeSettings.Load(), Is.SameAs(content.CameraShake));
             Assert.That(DamageNumberCatalog.Load(() => GameContent.Pick(c => c.DamageNumbers)), Is.SameAs(content.DamageNumbers));
             Assert.That(AimBlockCatalog.Load(), Is.SameAs(content.AimBlock));
+        }
+
+        [Test]
+        public void TheEntryProvidesTheSceneTableUnderTheMenuSceneRoot()
+        {
+            var content = Content("A");
+            content.MenuScenes = Track(ScriptableObject.CreateInstance<MenuSceneSettings>());
+            content.MenuScenes.SceneRoot = "Assets/MyGame";
+            content.SceneTransitionTuning = Track(new TextAsset(
+                "{ \"fadeOutSeconds\": 0.5, \"scenes\": ["
+                + " { \"id\": \"MainMenu\", \"scenePath\": \"Scenes/Front.unity\" },"
+                + " { \"id\": \"NetArena01\", \"scenePath\": \"Assets/Maps/Arena/Night.unity\" } ] }"));
+            GameContent.Use(content);
+
+            var table = ShooterScenes.Table;
+
+            Assert.That(table.FadeOutSeconds, Is.EqualTo(0.5f));
+            Assert.That(table.Find(MenuRoute.MainMenuSceneId).ScenePath, Is.EqualTo("Assets/MyGame/Scenes/Front.unity"),
+                "a relative path is put under the scene root");
+            Assert.That(ShooterScenes.PathOf("NetArena01"), Is.EqualTo("Assets/Maps/Arena/Night.unity"),
+                "the server's map id opens the scene the table names, whatever its file name");
+            Assert.That(ShooterScenes.Find("Night"), Is.Null, "the scene's file name is not an id");
+            Assert.That(ShooterScenes.Find(null), Is.Null);
+        }
+
+        [Test]
+        public void SwappingTheEntryRereadsTheSceneTable()
+        {
+            var first = Content("A");
+            first.SceneTransitionTuning = Track(new TextAsset("{ \"scenes\": [ { \"id\": \"one\", \"scenePath\": \"Assets/One.unity\" } ] }"));
+            var second = Content("B");
+            second.SceneTransitionTuning = Track(new TextAsset("{ \"scenes\": [ { \"id\": \"two\", \"scenePath\": \"Assets/Two.unity\" } ] }"));
+
+            GameContent.Use(first);
+            Assert.That(ShooterScenes.PathOf("one"), Is.EqualTo("Assets/One.unity"));
+
+            GameContent.Use(second);
+            Assert.That(ShooterScenes.PathOf("one"), Is.Null);
+            Assert.That(ShooterScenes.PathOf("two"), Is.EqualTo("Assets/Two.unity"));
+        }
+
+        [Test]
+        public void ABrokenSceneTableFallsBackToTheEmptyTable()
+        {
+            var content = Content("A");
+            content.SceneTransitionTuning = Track(new TextAsset("{ \"fadeInSeconds\": -1 }"));
+            GameContent.Use(content);
+            LogAssert.Expect(LogType.Error, new Regex(Regex.Escape(KitTuning.LogTag) + " .*fadeInSeconds.*using the default values instead"));
+
+            Assert.That(ShooterScenes.Table.Scenes, Is.Empty);
+        }
+
+        [Test]
+        public void TheBundledSceneTableHasTheMenuTheMapsAndThePlaylistScenes()
+        {
+            GameContent.Use(Content("A"));
+
+            var table = ShooterScenes.Table;
+            var root = MenuSceneSettings.LoadSceneRoot();
+
+            Assert.That(table.Find(MenuRoute.MainMenuSceneId).ScenePath, Is.EqualTo(root + "/Scenes/MainMenu.unity"));
+            Assert.That(table.Find(MenuRoute.RangeSceneId).ScenePath, Is.EqualTo(root + "/Scenes/Bootstrap.unity"));
+            Assert.That(table.Find(MenuRoute.CampaignSceneId).ScenePath, Is.EqualTo(root + "/Scenes/Campaign01.unity"));
+            foreach (var map in new[] { MenuRoute.NetSceneId, "NetArena01", "NetBattleRoyale" })
+            {
+                Assert.That(table.Find(map), Is.Not.Null, "the server's map " + map + " has no scene");
+            }
+
+            foreach (var playlist in KitTuning.Playlists)
+            {
+                foreach (var entry in playlist.Entries)
+                {
+                    Assert.That(table.Find(entry.Scene), Is.Not.Null, $"playlist {playlist.Id} names scene id '{entry.Scene}' that the table lacks");
+                }
+            }
+        }
+
+        [Test]
+        public void SwitchingScenesNeedsPlayMode()
+        {
+            Assert.Throws<System.InvalidOperationException>(() => ShooterScenes.Go(MenuRoute.MainMenuSceneId));
         }
 
         [Test]
