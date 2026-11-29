@@ -208,7 +208,7 @@ namespace Shooter.Editor
                 return false;
             }
 
-            var player = GameObject.FindGameObjectWithTag(EnemyAgent.TargetTag);
+            var player = GameObject.FindGameObjectWithTag(_enemy.TargetTag);
             if (player != null)
             {
                 player.SetActive(false);

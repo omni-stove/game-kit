@@ -18,7 +18,7 @@ namespace Shooter.Core.Tests
 
         private static readonly string[] _expectedTurretItemNames =
         {
-            "weaponId", "rounds", "lifetimeSeconds", "sightRange", "turnDegreesPerSecond", "aimToleranceDegrees",
+            "weaponId", "rounds", "lifetimeSeconds", "sightRange", "turnDegreesPerSecond", "aimToleranceDegrees", "searchIntervalSeconds",
         };
 
         private static readonly string[] _expectedDecoyItemNames = { "lifetimeSeconds", "callIntervalSeconds", "callRadius" };
@@ -45,7 +45,7 @@ namespace Shooter.Core.Tests
                 + " \"maxRange\": 5, \"maxSlopeDegrees\": 20, \"maxStepHeight\": 0.3, \"width\": 1, \"height\": 1.5, \"depth\": 0.9,"
                 + " \"maxCharges\": 3, \"rechargeSeconds\": 12, \"cooldownSeconds\": 0.5,"
                 + " \"turret\": {\"weaponId\": \"" + _rifleId + "\", \"rounds\": 40, \"lifetimeSeconds\": 25, \"sightRange\": 15,"
-                + " \"turnDegreesPerSecond\": 180, \"aimToleranceDegrees\": 3}},"
+                + " \"turnDegreesPerSecond\": 180, \"aimToleranceDegrees\": 3, \"searchIntervalSeconds\": 0.5}},"
                 + " {\"id\": \"deploy-decoy\", \"role\": \"Decoy\", \"decoy\": {\"lifetimeSeconds\": 12, \"callIntervalSeconds\": 1.5, \"callRadius\": 8}}]}",
                 _source);
 
@@ -72,6 +72,7 @@ namespace Shooter.Core.Tests
             Assert.That(turret.Turret.SightRange, Is.EqualTo(15f));
             Assert.That(turret.Turret.TurnDegreesPerSecond, Is.EqualTo(180f));
             Assert.That(turret.Turret.AimToleranceDegrees, Is.EqualTo(3f));
+            Assert.That(turret.Turret.SearchIntervalSeconds, Is.EqualTo(0.5f));
             Assert.That(turret.Decoy, Is.Null);
 
             var decoy = catalog.All[1];
@@ -162,6 +163,7 @@ namespace Shooter.Core.Tests
             Assert.That(turret.Turret.SightRange, Is.EqualTo(12f));
             Assert.That(turret.Turret.TurnDegreesPerSecond, Is.EqualTo(270f));
             Assert.That(turret.Turret.AimToleranceDegrees, Is.EqualTo(5f));
+            Assert.That(turret.Turret.SearchIntervalSeconds, Is.EqualTo(0.25f));
 
             var shield = catalog.All[1];
             Assert.That(shield.Deploy.MaxActive, Is.EqualTo(2));

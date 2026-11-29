@@ -71,7 +71,7 @@ namespace Shooter.Runtime
             }
 
             var destination = _goal.Value;
-            if (_destination.HasValue && (destination - _destination.Value).sqrMagnitude < RepathDistance * RepathDistance)
+            if (_destination.HasValue && (destination - _destination.Value).sqrMagnitude < _navigation.RepathDistance * _navigation.RepathDistance)
             {
                 return;
             }
@@ -96,7 +96,7 @@ namespace Shooter.Runtime
                 return false;
             }
 
-            _nextOffMeshRetry = Time.time + OffMeshRetryInterval;
+            _nextOffMeshRetry = Time.time + _navigation.OffMeshRetryInterval;
             if (NavMesh.SamplePosition(GroundPosition, out var hit, OffMeshSnapRadius, NavMesh.AllAreas) && _agent.Warp(hit.position))
             {
                 Debug.LogWarning($"{LogTag} id={Id} returned to NavMesh from={GroundPosition.ToString("F1")} to={hit.position.ToString("F1")}", this);
@@ -187,7 +187,7 @@ namespace Shooter.Runtime
             var ground = GroundPosition;
             foreach (var corner in corners)
             {
-                if (HorizontalDistance(ground, corner) >= StuckProgressDistance)
+                if (HorizontalDistance(ground, corner) >= _navigation.StuckProgressDistance)
                 {
                     return corner;
                 }
@@ -206,7 +206,7 @@ namespace Shooter.Runtime
             }
         }
 
-        // 目的地へ StuckProgressDistance 以上近づく地点は選ばない。選ぶと、寄り道しただけで
+        // 目的地へ詰まりの進めた距離 (StuckProgressDistance) 以上近づく地点は選ばない。選ぶと、寄り道しただけで
         // StuckMonitor が立ち直ったとみなし、届かない目的地でも段階が先へ進まなくなる。
         private void Sidestep(Vector3 ground, Vector3? goal)
         {
@@ -216,14 +216,15 @@ namespace Shooter.Runtime
                 return;
             }
 
+            var navigation = _navigation;
             var path = new NavMeshPath();
-            for (var i = 0; i < SidestepAttempts; i++)
+            for (var i = 0; i < navigation.SidestepAttempts; i++)
             {
-                var offset = UnityEngine.Random.insideUnitCircle * SidestepRadius;
+                var offset = UnityEngine.Random.insideUnitCircle * navigation.SidestepRadius;
                 var candidate = ground + new Vector3(offset.x, 0f, offset.y);
-                if (!NavMesh.SamplePosition(candidate, out var hit, SidestepRadius, NavMesh.AllAreas)
-                    || HorizontalDistance(ground, hit.position) < SidestepMinDistance
-                    || (goal.HasValue && MovesTowardGoal(ground, hit.position, goal.Value))
+                if (!NavMesh.SamplePosition(candidate, out var hit, navigation.SidestepRadius, NavMesh.AllAreas)
+                    || HorizontalDistance(ground, hit.position) < navigation.SidestepMinDistance
+                    || (goal.HasValue && MovesTowardGoal(ground, hit.position, goal.Value, navigation.StuckProgressDistance))
                     || !_agent.CalculatePath(hit.position, path)
                     || path.status != NavMeshPathStatus.PathComplete)
                 {
@@ -231,7 +232,7 @@ namespace Shooter.Runtime
                 }
 
                 _detour = hit.position;
-                _detourEndsAt = Time.time + SidestepSeconds;
+                _detourEndsAt = Time.time + navigation.SidestepSeconds;
                 _agent.isStopped = false;
                 _agent.SetPath(path);
                 return;
@@ -239,7 +240,7 @@ namespace Shooter.Runtime
         }
 
         // StuckMonitor の寄り道中の判定 (基準点から目的地の方向への射影) と同じ基準にそろえる。
-        private static bool MovesTowardGoal(Vector3 from, Vector3 to, Vector3 goal)
+        private static bool MovesTowardGoal(Vector3 from, Vector3 to, Vector3 goal, float progressDistance)
         {
             var toGoal = goal - from;
             toGoal.y = 0f;
@@ -250,7 +251,7 @@ namespace Shooter.Runtime
 
             var move = to - from;
             move.y = 0f;
-            return Vector3.Dot(move, toGoal.normalized) >= StuckProgressDistance;
+            return Vector3.Dot(move, toGoal.normalized) >= progressDistance;
         }
 
         private void Warp(Vector3 ground)
@@ -260,7 +261,7 @@ namespace Shooter.Runtime
             {
                 foreach (var corner in _agent.path.corners)
                 {
-                    if (HorizontalDistance(ground, corner) > WarpLookAhead)
+                    if (HorizontalDistance(ground, corner) > _navigation.WarpLookAhead)
                     {
                         to = corner;
                         break;

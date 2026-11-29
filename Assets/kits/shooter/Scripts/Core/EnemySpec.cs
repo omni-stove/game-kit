@@ -64,6 +64,11 @@ namespace Shooter.Core
 
         public float RecoilControl { get; }
 
+        // 狙う相手を探すのにシーンを見て回るので、毎フレームではなくこの秒数ごとに探し直す。
+        public float TargetSearchSeconds { get; }
+
+        public EnemyNavigationSpec Navigation { get; }
+
         // 屋内では壁が視線を切るので長くても困らず、開けた場所でも人が人に気づいて撃ち合い始める距離として不自然でない値にする。
         public const float DefaultSightRange = 40f;
         public const float DefaultAttackRange = 15f;
@@ -103,6 +108,8 @@ namespace Shooter.Core
 
         // プレイヤーは反動で上がる照準を手で引き戻すので、敵もたまった反動の大半を打ち消す。打ち消さないと連射の後半が頭上へ抜ける。
         public const float DefaultRecoilControl = 0.75f;
+
+        public const float DefaultTargetSearchSeconds = 1f;
 
         public static float DefaultStaggerResistanceFor(EnemyArchetype archetype)
         {
@@ -152,7 +159,9 @@ namespace Shooter.Core
             DefaultCoverMoveSpreadDegrees,
             DefaultCoverMaxPeeks,
             DefaultCoverPeekReactionSeconds,
-            DefaultCoverCooldownSeconds);
+            DefaultCoverCooldownSeconds,
+            DefaultTargetSearchSeconds,
+            EnemyNavigationSpec.Default);
 
         public EnemySpec(
             float sightRange,
@@ -183,7 +192,9 @@ namespace Shooter.Core
             float coverMoveSpreadDegrees = DefaultCoverMoveSpreadDegrees,
             int coverMaxPeeks = DefaultCoverMaxPeeks,
             float coverPeekReactionSeconds = DefaultCoverPeekReactionSeconds,
-            float coverCooldownSeconds = DefaultCoverCooldownSeconds)
+            float coverCooldownSeconds = DefaultCoverCooldownSeconds,
+            float targetSearchSeconds = DefaultTargetSearchSeconds,
+            EnemyNavigationSpec navigation = null)
         {
             if (!(sightRange > 0f) || float.IsInfinity(sightRange))
             {
@@ -246,6 +257,8 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(recoilControl), recoilControl, "recoilControl must be between 0 and 1");
             }
 
+            RequirePositive(targetSearchSeconds, nameof(targetSearchSeconds));
+
             SightRange = sightRange;
             AttackRange = attackRange;
             // 視界を狭めた敵のデータに既定の撃ち始める距離が残っていても弾かず、視界の端から撃たせる。
@@ -276,6 +289,8 @@ namespace Shooter.Core
             SprintRatio = sprintRatio;
             CrouchRatio = crouchRatio;
             RecoilControl = recoilControl;
+            TargetSearchSeconds = targetSearchSeconds;
+            Navigation = navigation ?? EnemyNavigationSpec.Default;
         }
 
         // 散らす処理 (BlindFireShot.Spread) が受け付ける範囲に合わせる。

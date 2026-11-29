@@ -44,7 +44,9 @@ namespace Shooter.Core
                 spec.CoverMoveSpreadDegrees,
                 spec.CoverMaxPeeks,
                 spec.CoverPeekReactionSeconds,
-                spec.CoverCooldownSeconds);
+                spec.CoverCooldownSeconds,
+                spec.TargetSearchSeconds,
+                spec.Navigation);
         }
 
         public static int Health(int baseHealth, float multiplier)

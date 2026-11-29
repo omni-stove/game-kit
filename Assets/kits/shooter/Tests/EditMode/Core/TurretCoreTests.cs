@@ -17,6 +17,24 @@ namespace Shooter.Core.Tests
             Assert.That(spec.SightRange, Is.EqualTo(TurretSpec.DefaultSightRange));
             Assert.That(spec.TurnDegreesPerSecond, Is.EqualTo(TurretSpec.DefaultTurnDegreesPerSecond));
             Assert.That(spec.AimToleranceDegrees, Is.EqualTo(TurretSpec.DefaultAimToleranceDegrees));
+            Assert.That(spec.SearchIntervalSeconds, Is.EqualTo(0.25f));
+            Assert.That(new TurretSpec(1, 1f, 1f, 1f, 1f).SearchIntervalSeconds, Is.EqualTo(TurretSpec.DefaultSearchIntervalSeconds));
+        }
+
+        [Test]
+        public void TheSearchIntervalIsKept()
+        {
+            Assert.That(new TurretSpec(1, 1f, 1f, 1f, 1f, 1.5f).SearchIntervalSeconds, Is.EqualTo(1.5f));
+        }
+
+        [TestCase(0f)]
+        [TestCase(-1f)]
+        [TestCase(float.NaN)]
+        [TestCase(float.PositiveInfinity)]
+        public void AnInvalidSearchIntervalIsRejected(float interval)
+        {
+            var e = Assert.Throws<ArgumentOutOfRangeException>(() => new TurretSpec(1, 1f, 1f, 1f, 1f, interval));
+            Assert.That(e.ParamName, Is.EqualTo("searchIntervalSeconds"));
         }
 
         [TestCase(0, 1f, 1f, 1f, 1f)]

@@ -21,7 +21,8 @@
         "lifetimeSeconds": 30,
         "sightRange": 12,
         "turnDegreesPerSecond": 270,
-        "aimToleranceDegrees": 5
+        "aimToleranceDegrees": 5,
+        "searchIntervalSeconds": 0.25
       }
     },
     {

@@ -35,6 +35,7 @@ namespace Shooter.Core
         public const string SightRangeItem = "sightRange";
         public const string TurnDegreesPerSecondItem = "turnDegreesPerSecond";
         public const string AimToleranceDegreesItem = "aimToleranceDegrees";
+        public const string SearchIntervalSecondsItem = "searchIntervalSeconds";
 
         public const string CallIntervalSecondsItem = "callIntervalSeconds";
         public const string CallRadiusItem = "callRadius";
@@ -93,6 +94,7 @@ namespace Shooter.Core
             SightRangeItem,
             TurnDegreesPerSecondItem,
             AimToleranceDegreesItem,
+            SearchIntervalSecondsItem,
         };
 
         public static IReadOnlyList<string> DecoyItemNames { get; } = new[] { LifetimeSecondsItem, CallIntervalSecondsItem, CallRadiusItem };
@@ -294,9 +296,10 @@ namespace Shooter.Core
             var sightRange = fields.ReadFloat(SightRangeItem, TurretSpec.DefaultSightRange);
             var turnDegreesPerSecond = fields.ReadFloat(TurnDegreesPerSecondItem, TurretSpec.DefaultTurnDegreesPerSecond);
             var aimToleranceDegrees = fields.ReadFloat(AimToleranceDegreesItem, TurretSpec.DefaultAimToleranceDegrees);
+            var searchIntervalSeconds = fields.ReadFloat(SearchIntervalSecondsItem, TurretSpec.DefaultSearchIntervalSeconds);
             try
             {
-                return new TurretSpec(rounds, lifetimeSeconds, sightRange, turnDegreesPerSecond, aimToleranceDegrees);
+                return new TurretSpec(rounds, lifetimeSeconds, sightRange, turnDegreesPerSecond, aimToleranceDegrees, searchIntervalSeconds);
             }
             catch (ArgumentException e)
             {

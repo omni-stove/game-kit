@@ -150,15 +150,18 @@ namespace Shooter.Runtime
                 return;
             }
 
-            _nextTargetSearch = Time.time + TargetSearchInterval;
+            _nextTargetSearch = Time.time + _targetSearchSeconds;
+            if (string.IsNullOrEmpty(_targetTag))
+            {
+                return;
+            }
 
-            var targetObject = GameObject.FindGameObjectWithTag(TargetTag);
-            var target = targetObject != null ? targetObject.GetComponentInParent<Damageable>() : null;
+            var target = FindTaggedTarget();
             if (target == null)
             {
                 if (!_warnedNoTarget)
                 {
-                    Debug.LogWarning($"{LogTag} id={Id} '{TargetTag}' タグの Damageable が見つかりません。見つかるまで探し続けます。", this);
+                    Debug.LogWarning($"{LogTag} id={Id} '{_targetTag}' タグの Damageable が見つかりません。見つかるまで探し続けます。", this);
                     _warnedNoTarget = true;
                 }
 
@@ -170,6 +173,33 @@ namespace Shooter.Runtime
             Debug.Log($"{LogTag} id={Id} target={target.Id}", this);
         }
 
+        // 定義されていないタグを渡すと Unity は例外を投げるので、毎フレーム投げさせずに見つからなかったことにする。
+        private Damageable FindTaggedTarget()
+        {
+            if (string.IsNullOrEmpty(_targetTag))
+            {
+                return null;
+            }
+
+            GameObject tagged;
+            try
+            {
+                tagged = GameObject.FindGameObjectWithTag(_targetTag);
+            }
+            catch (UnityException e)
+            {
+                if (!_warnedNoTarget)
+                {
+                    Debug.LogWarning($"{LogTag} id={Id} 狙うタグ '{_targetTag}' を探せません: {e.Message}", this);
+                    _warnedNoTarget = true;
+                }
+
+                return null;
+            }
+
+            return tagged != null ? tagged.GetComponentInParent<Damageable>() : null;
+        }
+
         // タグで狙う相手は一度見つけたら選び直さないが、タレットは置かれたり消えたりするので、置かれている間だけ間隔ごとに比べ直す。
         private void ResolveTurretTarget(bool force)
         {
@@ -178,10 +208,9 @@ namespace Shooter.Runtime
                 return;
             }
 
-            _nextTargetSearch = Time.time + TargetSearchInterval;
+            _nextTargetSearch = Time.time + _targetSearchSeconds;
 
-            var tagged = GameObject.FindGameObjectWithTag(TargetTag);
-            var player = tagged != null ? tagged.GetComponentInParent<Damageable>() : null;
+            var player = FindTaggedTarget();
             var target = EnemySenses.PreferNearerTurret(
                 gameObject, null, GroundPosition, player, player != null ? player.GroundPoint : Vector3.zero, Turret.Armed);
             if (target == null || target == _target)
@@ -232,7 +261,7 @@ namespace Shooter.Runtime
                 return;
             }
 
-            _nextTargetSearch = Time.time + TargetSearchInterval;
+            _nextTargetSearch = Time.time + _targetSearchSeconds;
 
             var hostile = EnemySenses.SelectHostile(member, SideMember.FindAll());
             var target = hostile != null ? hostile.Damageable : null;

@@ -482,7 +482,6 @@ namespace Shooter.Editor
             navAgent.height = body.Height;
             navAgent.radius = body.Radius;
             navAgent.speed = body.Speed;
-            navAgent.angularSpeed = EnemyAgent.DefaultTurnSpeed;
             navAgent.acceleration = EnemyAcceleration;
             navAgent.stoppingDistance = 0f;
             navAgent.autoBraking = true;
