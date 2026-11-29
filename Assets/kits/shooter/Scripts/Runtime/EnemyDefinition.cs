@@ -29,6 +29,9 @@ namespace Shooter.Runtime
         [SerializeField, Min(0f), Tooltip("探し続けてから巡回 (ルートが無ければ待機) に戻るまでの秒数")]
         private float _searchSeconds = EnemySpec.DefaultSearchSeconds;
 
+        [SerializeField, Min(0.01f), Tooltip("狙う相手を探し直す間隔 (秒)")]
+        private float _targetSearchSeconds = EnemySpec.DefaultTargetSearchSeconds;
+
         [Header("射撃")]
         [SerializeField, Min(0f), Tooltip("撃ちに入ってから最初に撃つまでの秒数")]
         private float _reactionSeconds = EnemySpec.DefaultReactionSeconds;
@@ -63,6 +66,9 @@ namespace Shooter.Runtime
 
         [SerializeField, Min(0f), Tooltip("狙う向きへ向き直る速さ (度/秒)")]
         private float _turnSpeed = EnemyAgent.DefaultTurnSpeed;
+
+        [SerializeField, Tooltip("経路の引き直しと、詰まったときの立て直しの値")]
+        private EnemyNavigationSettings _navigation = new EnemyNavigationSettings();
 
         [Header("体")]
         [SerializeField, Min(0f), Tooltip("立っているときの足元からの目の高さ (m)")]
@@ -294,6 +300,14 @@ namespace Shooter.Runtime
             set => _crouchEyeHeight = value;
         }
 
+        public float TargetSearchSeconds
+        {
+            get => _targetSearchSeconds;
+            set => _targetSearchSeconds = value;
+        }
+
+        public EnemyNavigationSettings Navigation => _navigation;
+
         public EnemyMeleeSettings Melee => _melee;
 
         public EnemySpec ToSpec()
@@ -330,7 +344,9 @@ namespace Shooter.Runtime
                     _coverMoveSpreadDegrees,
                     _coverMaxPeeks,
                     _coverPeekReactionSeconds,
-                    _coverCooldownSeconds);
+                    _coverCooldownSeconds,
+                    _targetSearchSeconds,
+                    _navigation.ToSpec());
             }
             catch (ArgumentException e)
             {
@@ -389,6 +405,8 @@ namespace Shooter.Runtime
             _sprintRatio = spec.SprintRatio;
             _crouchRatio = spec.CrouchRatio;
             _recoilControl = spec.RecoilControl;
+            _targetSearchSeconds = spec.TargetSearchSeconds;
+            _navigation.CopyFrom(spec.Navigation);
             _shield.CopyFrom(spec.Shield);
             _sniper.CopyFrom(spec.Sniper);
             _charger.CopyFrom(spec.Charger);

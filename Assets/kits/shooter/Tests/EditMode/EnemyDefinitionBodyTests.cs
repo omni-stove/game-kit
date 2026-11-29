@@ -84,6 +84,27 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheDefinitionsTurnSpeedAlsoTurnsTheNavMeshAgent()
+        {
+            _definition.TurnSpeed = 90f;
+            _agent.Definition = _definition;
+
+            Assert.That(_agent.TryInitialize(), Is.True);
+
+            Assert.That(_host.GetComponent<UnityEngine.AI.NavMeshAgent>().angularSpeed, Is.EqualTo(90f));
+        }
+
+        [Test]
+        public void WithoutADefinitionTheNavMeshAgentTurnsAtTheInspectorTurnSpeed()
+        {
+            _host.GetComponent<UnityEngine.AI.NavMeshAgent>().angularSpeed = 120f;
+
+            Assert.That(_agent.TryInitialize(), Is.True);
+
+            Assert.That(_host.GetComponent<UnityEngine.AI.NavMeshAgent>().angularSpeed, Is.EqualTo(EnemyAgent.DefaultTurnSpeed));
+        }
+
+        [Test]
         public void TheDefinitionsBodyReachesTheAgent()
         {
             _definition.EyeHeight = 1.9f;

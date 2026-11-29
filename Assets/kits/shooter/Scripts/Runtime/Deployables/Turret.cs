@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Shooter.Runtime
 {
     // 撃つのはプレイヤーや敵と同じ撃ち方 (TriggerDriver) と弾の届け方 (Hitscan.Fire → ShotDeliveries) なので、減衰・部位・置いた物での止まり方・建物への被害は同じ規則を通る。
-    // 狙う相手は毎フレームではなく SearchIntervalSeconds ごとに選び直す。候補を集めるのにシーンの Damageable をすべて見るため。
+    // 狙う相手は毎フレームではなく TurretSpec.SearchIntervalSeconds ごとに選び直す。候補を集めるのにシーンの Damageable をすべて見るため。
     // 弾倉とリロードは持たせない。置いた時点の弾の数 (TurretSpec.Rounds) を撃ち切るか、持続の秒数が過ぎたら消える。
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Deployable))]
@@ -15,7 +15,6 @@ namespace Shooter.Runtime
     {
         public const string LogTag = TurretLog.Tag;
         public const string HeadName = "Head";
-        public const float SearchIntervalSeconds = 0.25f;
 
         private static readonly List<Turret> _armed = new List<Turret>();
 
@@ -127,7 +126,7 @@ namespace Shooter.Runtime
             _searchIn -= deltaSeconds;
             if (_searchIn <= 0f || (_target != null && _target.IsDead))
             {
-                _searchIn = SearchIntervalSeconds;
+                _searchIn = _spec.SearchIntervalSeconds;
                 Retarget();
             }
 

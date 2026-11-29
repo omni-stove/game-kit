@@ -623,6 +623,7 @@ namespace Shooter.Editor
             ability.SightRange = TurretSpec.DefaultSightRange;
             ability.TurnDegreesPerSecond = TurretSpec.DefaultTurnDegreesPerSecond;
             ability.AimToleranceDegrees = TurretSpec.DefaultAimToleranceDegrees;
+            ability.SearchIntervalSeconds = TurretSpec.DefaultSearchIntervalSeconds;
             ability.ToSpec();
             ability.ToDeploySpec();
             ability.ToTurretSpec();
