@@ -65,7 +65,7 @@ namespace GameKit.Runtime
             SetSettings(DamageNumberSettings.Default);
         }
 
-        // シューターの PresentationCatalogException は core から見えないので、.NET の例外で知らせる。
+        // 他の core のカタログと同じく、検査の失敗は CatalogValidationException で知らせる。元の例外は InnerException に残す。
         public void Validate()
         {
             try
@@ -75,7 +75,7 @@ namespace GameKit.Runtime
             catch (ArgumentOutOfRangeException e)
             {
                 var source = string.IsNullOrEmpty(name) ? "(unnamed damage number catalog)" : name;
-                throw new InvalidOperationException($"damage number catalog '{source}': {e.Message}", e);
+                throw new CatalogValidationException($"damage number catalog '{source}': {e.Message}", e);
             }
         }
     }

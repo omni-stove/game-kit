@@ -9,5 +9,10 @@ namespace GameKit.Runtime
             : base(message)
         {
         }
+
+        public CatalogValidationException(string message, Exception inner)
+            : base(message, inner)
+        {
+        }
     }
 }

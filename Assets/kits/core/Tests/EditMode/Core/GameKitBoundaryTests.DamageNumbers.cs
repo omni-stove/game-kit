@@ -24,10 +24,10 @@ namespace GameKit.Core.Tests
         {
             var names = typeof(DamageNumber).GetProperties(BindingFlags.Public | BindingFlags.Instance).Select(p => p.Name).ToArray();
 
-            Assert.That(names, Is.EquivalentTo(ExpectedDamageNumberProperties));
+            Assert.That(names, Is.EquivalentTo(_expectedDamageNumberProperties));
         }
 
-        private static readonly string[] ExpectedDamageNumberProperties = { "Id", "Damage", "Critical", "Killed", "Point", "AgeSeconds" };
+        private static readonly string[] _expectedDamageNumberProperties = { "Id", "Damage", "Critical", "Killed", "Point", "AgeSeconds" };
 
         [Test]
         public void TheFeedTakesPlainHitValues()

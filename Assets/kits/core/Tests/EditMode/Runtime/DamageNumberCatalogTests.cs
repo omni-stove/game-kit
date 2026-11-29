@@ -71,7 +71,7 @@ namespace GameKit.Runtime.Tests
             serialized.FindProperty("_maxCount").intValue = 0;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
-            var thrown = Assert.Throws<InvalidOperationException>(() => _catalog.Validate());
+            var thrown = Assert.Throws<CatalogValidationException>(() => _catalog.Validate());
 
             Assert.That(thrown.Message, Does.StartWith("damage number catalog 'BrokenNumbers': "));
             Assert.That(thrown.InnerException, Is.TypeOf<ArgumentOutOfRangeException>());
