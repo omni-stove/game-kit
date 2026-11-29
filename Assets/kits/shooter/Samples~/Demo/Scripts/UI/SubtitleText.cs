@@ -1,61 +1,80 @@
 using System;
-using Shooter.Core;
+using System.Text;
+using GameKit.Core;
 
 namespace Shooter.Runtime
 {
+    // どの音を字幕にし、どのキーの文を出すかは Tuning/sound-cue-subtitles の JSON が決め、ここはキーを今の言語の文に変えて並べるだけにする。
     public static class SubtitleText
     {
-        public static string FarText => GameText.Get("subtitle.far");
+        public static SoundCueSubtitleSpec Spec => KitTuning.SoundCueSubtitles;
+
+        public static string FarText => GameText.Get(Spec.FarTextKey);
 
         public static string Format(SoundCue cue)
         {
-            var text = "[" + KindText(cue.Kind);
-            if (cue.Direction != SoundCueDirection.None)
-            {
-                text += " " + DirectionText(cue.Direction);
-            }
-
-            if (cue.IsFar)
-            {
-                text += " " + FarText;
-            }
-
-            return text + "]";
+            return Format(cue, Spec);
         }
 
-        public static string KindText(SoundCueKind kind)
+        public static string Format(SoundCue cue, SoundCueSubtitleSpec spec)
         {
-            switch (kind)
+            if (!TryFormat(cue, spec, out var text))
             {
-                case SoundCueKind.Gunshot:
-                case SoundCueKind.Footstep:
-                case SoundCueKind.Explosion:
-                case SoundCueKind.Reload:
-                case SoundCueKind.Clatter:
-                    return GameText.Get("subtitle.kind." + kind);
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(kind), kind, "unknown sound cue kind");
+                throw new ArgumentOutOfRangeException(nameof(cue), cue.KindId, "sound cue kind '" + cue.KindId + "' has no subtitle in the data");
             }
+
+            return text;
+        }
+
+        public static bool TryFormat(SoundCue cue, out string text)
+        {
+            return TryFormat(cue, Spec, out text);
+        }
+
+        // data に無い種類は字幕にしない音なので、例外にせず false を返す。
+        public static bool TryFormat(SoundCue cue, SoundCueSubtitleSpec spec, out string text)
+        {
+            if (spec == null)
+            {
+                throw new ArgumentNullException(nameof(spec));
+            }
+
+            if (!spec.TryTextKeys(cue, out var keys))
+            {
+                text = null;
+                return false;
+            }
+
+            var builder = new StringBuilder("[");
+            for (var i = 0; i < keys.Count; i++)
+            {
+                if (i > 0)
+                {
+                    builder.Append(' ');
+                }
+
+                builder.Append(GameText.Get(keys[i]));
+            }
+
+            text = builder.Append(']').ToString();
+            return true;
+        }
+
+        public static string KindText(string kindId)
+        {
+            var kind = Spec.FindKind(kindId);
+            if (kind == null)
+            {
+                throw new ArgumentOutOfRangeException(nameof(kindId), kindId, "sound cue kind '" + kindId + "' has no subtitle in the data");
+            }
+
+            return GameText.Get(kind.TextKey);
         }
 
         public static string DirectionText(SoundCueDirection direction)
         {
-            switch (direction)
-            {
-                case SoundCueDirection.None:
-                    return string.Empty;
-                case SoundCueDirection.Front:
-                case SoundCueDirection.FrontRight:
-                case SoundCueDirection.Right:
-                case SoundCueDirection.BackRight:
-                case SoundCueDirection.Back:
-                case SoundCueDirection.BackLeft:
-                case SoundCueDirection.Left:
-                case SoundCueDirection.FrontLeft:
-                    return GameText.Get("subtitle.direction." + direction);
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(direction), direction, "unknown sound cue direction");
-            }
+            var key = Spec.DirectionTextKey(direction);
+            return key == null ? string.Empty : GameText.Get(key);
         }
     }
 }

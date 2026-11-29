@@ -1,0 +1,12 @@
+{
+  "kinds": [
+    { "id": "gunshot", "textKey": "subtitle.kind.Gunshot" },
+    { "id": "footstep", "textKey": "subtitle.kind.Footstep" },
+    { "id": "explosion", "textKey": "subtitle.kind.Explosion" },
+    { "id": "reload", "textKey": "subtitle.kind.Reload" },
+    { "id": "clatter", "textKey": "subtitle.kind.Clatter" }
+  ],
+  "farDistance": 40,
+  "farTextKey": "subtitle.far",
+  "directionTextKeyPrefix": "subtitle.direction."
+}

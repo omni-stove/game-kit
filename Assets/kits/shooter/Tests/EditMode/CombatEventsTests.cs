@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using GameKit.Core;
+using GameKit.Core.Surfaces;
+using GameKit.Runtime.Surfaces;
 using Shooter.Core;
 using Shooter.Editor;
 using Shooter.Runtime;
@@ -188,7 +190,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(weapon.Fire(), Is.True);
 
             var impact = _recorder.Impacts[0];
-            Assert.That(impact.MaterialId, Is.EqualTo(SurfaceMaterial.DefaultId));
+            Assert.That(impact.MaterialId, Is.EqualTo(SurfaceMaterialId.DefaultId));
             Assert.That(impact.IsCharacter, Is.False);
             Assert.That(impact.Zone, Is.Null);
         }
@@ -217,7 +219,7 @@ namespace Shooter.Tests.EditMode
             var impact = _recorder.Impacts[0];
             Assert.That(impact.IsCharacter, Is.True);
             Assert.That(impact.Zone, Is.EqualTo(HitZone.Head));
-            Assert.That(impact.MaterialId, Is.EqualTo(SurfaceMaterial.DefaultId));
+            Assert.That(impact.MaterialId, Is.EqualTo(SurfaceMaterialId.DefaultId));
         }
 
         [Test]
@@ -258,10 +260,10 @@ namespace Shooter.Tests.EditMode
         {
             var impact = new ImpactInfo(Vector3.zero, Vector3.up, null);
 
-            Assert.That(impact.MaterialId, Is.EqualTo(SurfaceMaterial.DefaultId));
+            Assert.That(impact.MaterialId, Is.EqualTo(SurfaceMaterialId.DefaultId));
             Assert.That(impact.IsCharacter, Is.False);
             Assert.That(impact.Zone, Is.Null);
-            Assert.That(default(ImpactInfo).MaterialId, Is.EqualTo(SurfaceMaterial.DefaultId), "default never gives a null id");
+            Assert.That(default(ImpactInfo).MaterialId, Is.EqualTo(SurfaceMaterialId.DefaultId), "default never gives a null id");
         }
 
         [Test]

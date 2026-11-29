@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using GameKit.Core;
+using GameKit.Runtime;
+using GameKit.Runtime.Surfaces;
 using Shooter.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -106,7 +108,7 @@ namespace Shooter.Runtime
             {
                 if (!_surfaceImpactsResolved)
                 {
-                    _surfaceImpacts = SurfaceImpactCatalog.Load();
+                    _surfaceImpacts = SurfaceImpactCatalog.Load(() => GameContent.Pick(c => c.SurfaceImpacts));
                     _surfaceImpactsResolved = true;
                 }
 
@@ -272,7 +274,7 @@ namespace Shooter.Runtime
 
                     // 手元の銃声は耳元 (弾の始点) で鳴り位置では向きが決まらないので、銃を向けている先から聞こえたことにする。
                     var heardAt = own && IsLocal ? shot.Origin + direction : shot.Origin;
-                    SubtitleFeed.Raise(SoundCueKind.Gunshot, heardAt, SoundMaxDistance);
+                    SubtitleFeed.Raise(SoundCueKind.Gunshot.Id(), heardAt, SoundMaxDistance);
                 }
 
                 var flash = assets.MuzzleFlashFor(own && IsLocal);
@@ -377,7 +379,7 @@ namespace Shooter.Runtime
             if (assets.Reload != null)
             {
                 PlayOnBody(assets.Reload);
-                SubtitleFeed.Raise(SoundCueKind.Reload, IsLocal ? default(Vector3?) : transform.position, SoundMaxDistance);
+                SubtitleFeed.Raise(SoundCueKind.Reload.Id(), IsLocal ? default(Vector3?) : transform.position, SoundMaxDistance);
             }
         }
 

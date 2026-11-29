@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
+using GameKit.Core.Surfaces;
+using GameKit.Runtime.Surfaces;
 using Shooter.Core;
 using Shooter.Editor;
 using Shooter.Runtime;
@@ -47,7 +49,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(placed.scene, Is.EqualTo(_scene));
             Assert.That(placed.transform.parent, Is.Null);
             Assert.That(FootstepSurfaceFixture.SurfaceIds.Distinct().Count(), Is.EqualTo(FootstepSurfaceFixture.SurfaceIds.Count));
-            Assert.That(FootstepSurfaceFixture.SurfaceIds, Does.Not.Contain(SurfaceMaterial.DefaultId), "the range floor is the default surface");
+            Assert.That(FootstepSurfaceFixture.SurfaceIds, Does.Not.Contain(SurfaceMaterialId.DefaultId), "the range floor is the default surface");
             Assert.That(FootstepSurfaceAssetStep.Surfaces(), Is.SupersetOf(FootstepSurfaceFixture.SurfaceIds), "every plate has its own footstep sounds");
 
             var footprint = fixture.Footprint;
@@ -69,7 +71,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void ThePlatesAreLongerThanAStrideSoEachGetsAFootstep()
         {
-            Assert.That(FootstepSurfaceFixture.PlateLength, Is.GreaterThan(FootstepCadence.DefaultSprintStride));
+            Assert.That(FootstepSurfaceFixture.PlateLength, Is.GreaterThan(FootstepCadenceSpec.DefaultSprintStride));
         }
 
         [Test]

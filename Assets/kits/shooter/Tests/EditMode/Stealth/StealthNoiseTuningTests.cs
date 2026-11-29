@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using GameKit.Core.Surfaces;
 using Shooter.Core;
 using Shooter.Runtime;
 using NUnit.Framework;
@@ -166,9 +167,9 @@ namespace Shooter.Tests.EditMode
 
             var target = _player.GetComponent<StealthTarget>();
             Assert.That(target.FootstepNoiseRadius, Is.EqualTo(30f));
-            Assert.That(target.Cadence.WalkStride, Is.EqualTo(1f));
-            Assert.That(target.Cadence.CrouchVolume, Is.EqualTo(0.1f));
-            Assert.That(target.Cadence.SprintStride, Is.EqualTo(FootstepCadence.DefaultSprintStride));
+            Assert.That(target.Cadence.Spec.WalkStride, Is.EqualTo(1f));
+            Assert.That(target.Cadence.Spec.CrouchVolume, Is.EqualTo(0.1f));
+            Assert.That(target.Cadence.Spec.SprintStride, Is.EqualTo(FootstepCadenceSpec.DefaultSprintStride));
 
             // 3 m を歩く。歩幅 1 m なら半歩ぶん進んだところから 3 歩 (既定の 2.2 m なら 1 歩)。
             Assert.That(Walk(target, 30), Is.EqualTo(3));
@@ -188,7 +189,7 @@ namespace Shooter.Tests.EditMode
 
             var target = _player.GetComponent<StealthTarget>();
             Assert.That(target.FootstepNoiseRadius, Is.EqualTo(StealthNoiseSpec.DefaultFootstepNoiseRadius));
-            Assert.That(target.Cadence.WalkStride, Is.EqualTo(FootstepCadence.DefaultWalkStride));
+            Assert.That(target.Cadence.Spec.WalkStride, Is.EqualTo(FootstepCadenceSpec.DefaultWalkStride));
         }
 
         [Test]

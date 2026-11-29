@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -288,7 +289,7 @@ namespace Shooter.Runtime
             }
 
             AudioSource.PlayClipAtPoint(_kickSound, point);
-            SubtitleFeed.Raise(SoundCueKind.Clatter, point, audibleDistance);
+            SubtitleFeed.Raise(SoundCueKind.Clatter.Id(), point, audibleDistance);
         }
 
         public void PlayExplosion(Vector3 center)

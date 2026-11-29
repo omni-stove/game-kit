@@ -1,17 +1,15 @@
-using Shooter.Core;
-
 namespace Shooter.Runtime
 {
     public readonly struct SubtitleLine
     {
-        public SubtitleLine(SoundCueKind kind, string text, float expiresAt)
-            : this(kind, null, text, expiresAt)
+        public SubtitleLine(string kindId, string text, float expiresAt)
+            : this(kindId, null, text, expiresAt)
         {
         }
 
-        private SubtitleLine(SoundCueKind kind, string speaker, string text, float expiresAt)
+        private SubtitleLine(string kindId, string speaker, string text, float expiresAt)
         {
-            Kind = kind;
+            KindId = kindId;
             Speaker = speaker;
             Text = text;
             ExpiresAt = expiresAt;
@@ -19,10 +17,11 @@ namespace Shooter.Runtime
 
         public static SubtitleLine Speech(string speaker, string text, float expiresAt)
         {
-            return new SubtitleLine(default, speaker ?? string.Empty, text, expiresAt);
+            return new SubtitleLine(null, speaker ?? string.Empty, text, expiresAt);
         }
 
-        public SoundCueKind Kind { get; }
+        // 話した内容の行では null。
+        public string KindId { get; }
 
         public string Speaker { get; }
 
