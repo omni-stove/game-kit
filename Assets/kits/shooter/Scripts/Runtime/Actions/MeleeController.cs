@@ -602,7 +602,6 @@ namespace Shooter.Runtime
             mover.Motor.SetVelocity(new System.Numerics.Vector3(horizontal.x, vertical, horizontal.z));
         }
 
-        /// <summary>踏み込みの 1 フレームの縦の速さ。地上なら接地の速さ、宙なら前のフレームの縦の速さに重力を積む。</summary>
         public static float LungeVerticalSpeed(bool grounded, float previousVerticalSpeed, float gravity, float deltaSeconds)
         {
             return grounded ? PlayerMotor.GroundedVerticalSpeed : previousVerticalSpeed - (gravity * deltaSeconds);

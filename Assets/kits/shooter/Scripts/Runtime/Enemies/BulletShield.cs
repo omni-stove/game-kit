@@ -91,11 +91,6 @@ namespace Shooter.Runtime
             }
         }
 
-        /// <summary>
-        /// 持ち主から見た揺れ (位置のずれと、盾の位置を中心にした回し) を、構え・下ろしの置き方に重ねる。
-        /// 当たり判定も一緒に動く。0 と単位回転を渡すと揺れのない置き方に戻る。
-        /// 下ろしている間は、<paramref name="loweredLift"/> (0 から 1) の割合だけ下ろした置き方から構えた置き方へ戻す。構えている間は使わない。
-        /// </summary>
         public void SetSway(Vector3 localOffset, Quaternion localRotation, float loweredLift = 0f)
         {
             CapturePose();
