@@ -22,7 +22,7 @@ namespace Shooter.Editor
         public const string LogTag = "[MapCollision]";
         public const string ScenesArgument = "-mapScenes";
         public const string OutputFolder = MapCollisionFiles.ServerDataFolder;
-        public const string FileExtension = ShooterMapFile.Extension;
+        public const string FileExtension = WorldMapFile.Extension;
 
         private static readonly string[] _builtInExtensions =
         {
@@ -258,7 +258,7 @@ namespace Shooter.Editor
             var temporary = path + ".tmp";
             using (var stream = File.Create(temporary))
             {
-                ShooterMapFile.Write(stream, map);
+                WorldMapFile.Write(stream, map);
             }
 
             if (File.Exists(path))
@@ -509,7 +509,7 @@ namespace Shooter.Editor
         {
             using (var stream = File.OpenRead(path))
             {
-                return ShooterMapFile.Read(stream);
+                return WorldMapFile.Read(stream);
             }
         }
 

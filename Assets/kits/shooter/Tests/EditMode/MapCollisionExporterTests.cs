@@ -454,7 +454,7 @@ namespace Shooter.Tests.EditMode
         {
             using (var stream = new MemoryStream(Bytes(map)))
             {
-                return ShooterMapFile.Read(stream);
+                return WorldMapFile.Read(stream);
             }
         }
 
@@ -462,7 +462,7 @@ namespace Shooter.Tests.EditMode
         {
             using (var stream = new MemoryStream())
             {
-                ShooterMapFile.Write(stream, map);
+                WorldMapFile.Write(stream, map);
                 return stream.ToArray();
             }
         }

@@ -6,6 +6,8 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class ClientBuildOptionsTests
     {
+        private const string _name = "MyGame";
+
         private static string[] Args(string commandLine)
         {
             return commandLine.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -13,7 +15,7 @@ namespace GameKit.Core.Tests
 
         private static ClientBuildOptions ParseOrFail(string commandLine, ClientPlatform defaultPlatform = ClientPlatform.MacOS)
         {
-            var ok = ClientBuildOptions.TryParse(Args(commandLine), defaultPlatform, out var options, out var error);
+            var ok = ClientBuildOptions.TryParse(Args(commandLine), defaultPlatform, _name, out var options, out var error);
             Assert.That(ok, Is.True, error);
             Assert.That(error, Is.Null);
             return options;
@@ -21,7 +23,7 @@ namespace GameKit.Core.Tests
 
         private static string ParseError(string commandLine)
         {
-            var ok = ClientBuildOptions.TryParse(Args(commandLine), ClientPlatform.MacOS, out var options, out var error);
+            var ok = ClientBuildOptions.TryParse(Args(commandLine), ClientPlatform.MacOS, _name, out var options, out var error);
             Assert.That(ok, Is.False);
             Assert.That(options, Is.Null);
             Assert.That(error, Is.Not.Null.And.Not.Empty);
@@ -84,33 +86,73 @@ namespace GameKit.Core.Tests
         [Test]
         public void OutputGoesUnderBuildsPerPlatform()
         {
-            var windows = new ClientBuildOptions(ClientPlatform.Windows);
-            var mac = new ClientBuildOptions(ClientPlatform.MacOS);
-            var web = new ClientBuildOptions(ClientPlatform.WebGL);
+            var windows = new ClientBuildOptions(ClientPlatform.Windows, _name);
+            var mac = new ClientBuildOptions(ClientPlatform.MacOS, _name);
+            var web = new ClientBuildOptions(ClientPlatform.WebGL, _name);
 
             Assert.That(windows.OutputDirectory, Is.EqualTo("Builds/client-windows"));
-            Assert.That(windows.ExecutablePath, Is.EqualTo("Builds/client-windows/shooter.exe"));
+            Assert.That(windows.ExecutablePath, Is.EqualTo("Builds/client-windows/MyGame.exe"));
             Assert.That(mac.OutputDirectory, Is.EqualTo("Builds/client-macos"));
-            Assert.That(mac.ExecutablePath, Is.EqualTo("Builds/client-macos/shooter.app"));
+            Assert.That(mac.ExecutablePath, Is.EqualTo("Builds/client-macos/MyGame.app"));
             Assert.That(web.OutputDirectory, Is.EqualTo("Builds/client-webgl"));
-            Assert.That(web.ExecutablePath, Is.EqualTo("Builds/client-webgl/shooter"));
+            Assert.That(web.ExecutablePath, Is.EqualTo("Builds/client-webgl/MyGame"));
+        }
+
+        [Test]
+        public void ParsedOptionsKeepTheGivenName()
+        {
+            var options = ParseOrFail("-clientPlatform windows");
+
+            Assert.That(options.ExecutableName, Is.EqualTo(_name));
+            Assert.That(options.ExecutablePath, Is.EqualTo("Builds/client-windows/MyGame.exe"));
+        }
+
+        [Test]
+        public void NameMayHoldSpaces()
+        {
+            Assert.That(
+                new ClientBuildOptions(ClientPlatform.MacOS, "My Game").ExecutablePath,
+                Is.EqualTo("Builds/client-macos/My Game.app"));
+        }
+
+        [TestCase("")]
+        [TestCase("   ")]
+        [TestCase(".")]
+        [TestCase("..")]
+        [TestCase("sub/game")]
+        [TestCase("sub\\game")]
+        [TestCase("C:game")]
+        [TestCase("game?")]
+        public void RejectsNamesThatAreNotAFileName(string name)
+        {
+            Assert.Throws<ArgumentException>(() => new ClientBuildOptions(ClientPlatform.Windows, name));
+            Assert.Throws<ArgumentException>(
+                () => ClientBuildOptions.TryParse(Args(""), ClientPlatform.Windows, name, out _, out _));
+        }
+
+        [Test]
+        public void RejectsANullName()
+        {
+            Assert.Throws<ArgumentNullException>(() => new ClientBuildOptions(ClientPlatform.Windows, null));
+            Assert.Throws<ArgumentNullException>(
+                () => ClientBuildOptions.TryParse(Args(""), ClientPlatform.Windows, null, out _, out _));
         }
 
         [Test]
         public void RejectsUnknownEnumValues()
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => new ClientBuildOptions((ClientPlatform)99));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new ClientBuildOptions((ClientPlatform)99, _name));
             Assert.Throws<ArgumentOutOfRangeException>(
-                () => ClientBuildOptions.TryParse(Args(""), (ClientPlatform)99, out _, out _));
+                () => ClientBuildOptions.TryParse(Args(""), (ClientPlatform)99, _name, out _, out _));
             Assert.Throws<ArgumentNullException>(
-                () => ClientBuildOptions.TryParse(null, ClientPlatform.MacOS, out _, out _));
+                () => ClientBuildOptions.TryParse(null, ClientPlatform.MacOS, _name, out _, out _));
         }
 
         [Test]
         public void FormatsForLogs()
         {
-            Assert.That(new ClientBuildOptions(ClientPlatform.Windows).ToString(), Is.EqualTo("windows -> Builds/client-windows/shooter.exe"));
-            Assert.That(new ClientBuildOptions(ClientPlatform.WebGL).ToString(), Is.EqualTo("webgl -> Builds/client-webgl/shooter"));
+            Assert.That(new ClientBuildOptions(ClientPlatform.Windows, _name).ToString(), Is.EqualTo("windows -> Builds/client-windows/MyGame.exe"));
+            Assert.That(new ClientBuildOptions(ClientPlatform.WebGL, _name).ToString(), Is.EqualTo("webgl -> Builds/client-webgl/MyGame"));
         }
     }
 }

@@ -2,9 +2,9 @@ using System;
 
 namespace GameKit.World
 {
-    // .fpsmap には名前を持たせないので、サーバーはシーンの並び順 (剛体・建物の何番目か) と部品の添字から番号を引く。
+    // マップファイル (WorldMapFile) には名前を持たせないので、サーバーはシーンの並び順 (剛体・建物の何番目か) と部品の添字から番号を引く。
     // 0 は動かない物、1〜65535 は剛体、65536 以上は (建物 + 1) × 65536 + 部品、負の数は -(ドア + 1)。
-    // ドアを負の数にしたのは、ドアの無いマップの書き出した .fpsmap の番号を変えずに足すため。
+    // ドアを負の数にしたのは、ドアの無いマップの書き出したマップファイルの番号を変えずに足すため。
     public static class MapColliderGroups
     {
         public const int Static = WorldCollider.StaticGroup;

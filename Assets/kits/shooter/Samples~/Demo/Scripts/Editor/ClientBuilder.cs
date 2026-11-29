@@ -21,7 +21,7 @@ namespace Shooter.Editor
         public static void Build()
         {
             if (!ClientBuildOptions.TryParse(
-                    Environment.GetCommandLineArgs(), ClientPlatform.MacOS, out var options, out var error))
+                    Environment.GetCommandLineArgs(), ClientPlatform.MacOS, PlayerSettings.productName, out var options, out var error))
             {
                 throw new ArgumentException(LogTag + " ClientBuilder: invalid arguments: " + error);
             }
@@ -32,19 +32,24 @@ namespace Shooter.Editor
         [MenuItem(MenuPathWindows)]
         private static void BuildWindowsFromMenu()
         {
-            BuildVersionStamper.BuildWithResolvedVersion(() => BuildFor(new ClientBuildOptions(ClientPlatform.Windows)));
+            BuildVersionStamper.BuildWithResolvedVersion(() => BuildFor(OptionsFor(ClientPlatform.Windows)));
         }
 
         [MenuItem(MenuPathMacOS)]
         private static void BuildMacOSFromMenu()
         {
-            BuildVersionStamper.BuildWithResolvedVersion(() => BuildFor(new ClientBuildOptions(ClientPlatform.MacOS)));
+            BuildVersionStamper.BuildWithResolvedVersion(() => BuildFor(OptionsFor(ClientPlatform.MacOS)));
         }
 
         [MenuItem(MenuPathWebGL)]
         private static void BuildWebGLFromMenu()
         {
-            BuildVersionStamper.BuildWithResolvedVersion(() => BuildFor(new ClientBuildOptions(ClientPlatform.WebGL)));
+            BuildVersionStamper.BuildWithResolvedVersion(() => BuildFor(OptionsFor(ClientPlatform.WebGL)));
+        }
+
+        public static ClientBuildOptions OptionsFor(ClientPlatform platform)
+        {
+            return new ClientBuildOptions(platform, PlayerSettings.productName);
         }
 
         // Build Settings にはテンプレートの残りのシーンも入っているので、そちらではなく一覧から決める。

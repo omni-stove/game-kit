@@ -390,7 +390,7 @@ namespace Shooter.Net.Tests
         {
             using (var stream = new MemoryStream())
             {
-                ShooterMapFile.Write(stream, map);
+                WorldMapFile.Write(stream, map);
                 return stream.ToArray();
             }
         }
