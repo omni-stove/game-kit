@@ -12,6 +12,7 @@ namespace Tactics.Tests
         [TestCase(TacticsResources.UnitsPath)]
         [TestCase(TacticsResources.AiPath)]
         [TestCase(TacticsResources.MapPath)]
+        [TestCase(TacticsResources.InputActionsPath)]
         public void EveryContentPathLoadsTheShippedJson(string path)
         {
             var asset = Resources.Load<TextAsset>(path);
