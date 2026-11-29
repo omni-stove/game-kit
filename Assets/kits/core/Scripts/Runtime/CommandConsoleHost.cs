@@ -65,12 +65,13 @@ namespace GameKit.Runtime
                 throw new ArgumentNullException(nameof(spec));
             }
 
+            var built = Build(spec);
             if (_console != null)
             {
                 _console.CheatUsed -= OnCheatUsed;
             }
 
-            _console = Build(spec);
+            _console = built;
         }
 
         // データに無いコマンドはここで断られるので、登録の誤りは起動時に分かる。
@@ -139,23 +140,32 @@ namespace GameKit.Runtime
         private CommandConsole Build(CommandConsoleSpec spec)
         {
             var console = new CommandConsole(spec, Debug.isDebugBuild) { Online = _online };
-            console.CheatUsed += OnCheatUsed;
             // 比較は新しい Spec に合わせ、キーも新しい Id に付け直す。
             var rekeyed = new Dictionary<string, Func<ConsoleInvocation, ConsoleResult>>(spec.NameComparer);
             foreach (var pair in _handlers)
             {
                 var command = console.Spec.FindCommand(pair.Key);
+                var key = command != null ? command.Id : pair.Key;
+                if (rekeyed.ContainsKey(key))
+                {
+                    // 新しい比較で同じキーに重なったら、先に登録したほうを残す。
+                    Debug.LogWarning($"{LogTag} command '{pair.Key}' collides with '{key}' in the new console spec; dropped", this);
+                    continue;
+                }
+
                 if (command == null)
                 {
                     Debug.LogWarning($"{LogTag} command '{pair.Key}' is not in the new console spec; dropped", this);
-                    rekeyed[pair.Key] = pair.Value;
+                    rekeyed.Add(key, pair.Value);
                     continue;
                 }
 
                 console.Register(command.Id, pair.Value);
-                rekeyed[command.Id] = pair.Value;
+                rekeyed.Add(key, pair.Value);
             }
 
+            // 最後まで通ってから購読と差し替えをするので、途中で投げても古いコンソールの購読は残る。
+            console.CheatUsed += OnCheatUsed;
             _handlers = rekeyed;
 
             return console;
