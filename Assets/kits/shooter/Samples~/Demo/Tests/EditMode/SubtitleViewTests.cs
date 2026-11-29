@@ -11,6 +11,8 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
+using SoundCueSource = Shooter.Runtime.SoundCueSource;
+using SubtitleFeed = Shooter.Runtime.SubtitleFeed;
 
 namespace Shooter.Tests.EditMode
 {
