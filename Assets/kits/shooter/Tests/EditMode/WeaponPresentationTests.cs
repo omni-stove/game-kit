@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core.Surfaces;
+using GameKit.Runtime.Surfaces;
 using Shooter.Runtime;
 using NUnit.Framework;
 using UnityEngine;
@@ -415,7 +417,7 @@ namespace Shooter.Tests.EditMode
             presenter.SurfaceImpacts = SurfaceCatalog(out _, out var fallback);
 
             LogAssert.Expect(LogType.Log, "[Presentation] impact material=glass character=False zone=none source=surface:default");
-            LogAssert.Expect(LogType.Log, ImpactDecals.FormatPlacedLog("glass", SurfaceMaterial.DefaultId, 1, presenter.Decals.Capacity));
+            LogAssert.Expect(LogType.Log, ImpactDecals.FormatPlacedLog("glass", SurfaceMaterialId.DefaultId, 1, presenter.Decals.Capacity));
             presenter.PlayImpact(new ImpactInfo(Vector3.forward, Vector3.back, null, "glass", false, null));
 
             Assert.That(presenter.EffectPoolFor(fallback.Effect).ActiveCount, Is.EqualTo(1));
@@ -510,7 +512,7 @@ namespace Shooter.Tests.EditMode
         private SurfaceImpactCatalog SurfaceCatalog(out SurfaceImpactAssets metal, out SurfaceImpactAssets fallback)
         {
             metal = new SurfaceImpactAssets("metal", DecalMaterial("Metal"), 0.08f, Effect("MetalHit"), Clip("MetalHit"));
-            fallback = new SurfaceImpactAssets(SurfaceMaterial.DefaultId, DecalMaterial("Default"), 0.12f, Effect("DefaultHit"), Clip("DefaultHit"));
+            fallback = new SurfaceImpactAssets(SurfaceMaterialId.DefaultId, DecalMaterial("Default"), 0.12f, Effect("DefaultHit"), Clip("DefaultHit"));
             var surfaces = Track(ScriptableObject.CreateInstance<SurfaceImpactCatalog>());
             surfaces.SetSurfaces(new[] { metal, fallback });
             return surfaces;

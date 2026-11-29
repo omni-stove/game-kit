@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using GameKit.Core.Surfaces;
+using GameKit.Runtime.Surfaces;
 using Shooter.Core;
 using Shooter.Runtime;
 using Unity.AI.Navigation;
@@ -302,7 +304,7 @@ namespace Shooter.Editor
             for (var i = 0; i < boxes.Length; i++)
             {
                 var wall = CreateStaticBox(scene, root.transform, PerimeterWallNames[i], center + boxes[i].Center, boxes[i].Size);
-                SetSurfaceMaterial(wall, SurfaceMaterial.DefaultId);
+                SetSurfaceMaterial(wall, SurfaceMaterialId.DefaultId);
             }
 
             return root;
@@ -332,7 +334,7 @@ namespace Shooter.Editor
 
         public static string SurfaceIdOf(IReadOnlyDictionary<string, string> ids, string name)
         {
-            return ids != null && name != null && ids.TryGetValue(name, out var id) ? SurfaceMaterial.Normalize(id) : SurfaceMaterial.DefaultId;
+            return ids != null && name != null && ids.TryGetValue(name, out var id) ? SurfaceMaterialId.Normalize(id) : SurfaceMaterialId.DefaultId;
         }
 
         public static NavMeshData BakeNavMesh(NavMeshSurface surface)

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using GameKit.Core.Surfaces;
+using GameKit.Runtime.Surfaces;
 using Shooter.Runtime;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -55,7 +57,7 @@ namespace Shooter.Editor
             return new[]
             {
                 new SurfaceImpactSpec(
-                    SurfaceMaterial.DefaultId, "Default", SurfaceImpactStyle.Dust, 0.12f,
+                    SurfaceMaterialId.DefaultId, "Default", SurfaceImpactStyle.Dust, 0.12f,
                     new Color(0.36f, 0.36f, 0.36f), new Color(0.05f, 0.05f, 0.05f), new Color(0.55f, 0.55f, 0.55f, 0.7f), 3101u,
                     new SoundSpec("ImpactDefault", 3101u, 0.25f, 0.8f, new[]
                     {
@@ -326,7 +328,7 @@ namespace Shooter.Editor
                 throw new ArgumentOutOfRangeException(nameof(decalSize), decalSize, "must be a finite number > 0");
             }
 
-            MaterialId = SurfaceMaterial.Normalize(materialId);
+            MaterialId = SurfaceMaterialId.Normalize(materialId);
             Label = label;
             Style = style;
             DecalSize = decalSize;

@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -211,7 +212,7 @@ namespace Shooter.Runtime
             }
 
             AudioSource.PlayClipAtPoint(_landingSound, point);
-            SubtitleFeed.Raise(SoundCueKind.Clatter, point, _spec.NoiseRadius);
+            SubtitleFeed.Raise(SoundCueKind.Clatter.Id(), point, _spec.NoiseRadius);
         }
 
         private static void DestroySafely(UnityEngine.Object target)

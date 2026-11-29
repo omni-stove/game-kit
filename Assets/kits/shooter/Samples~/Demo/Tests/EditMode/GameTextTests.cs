@@ -44,7 +44,7 @@ namespace Shooter.Core.Tests
             Assert.That(GameText.Resolve(new LocalizedText("hud.wins", new LocalizedText("hud.team.alpha"))), Is.EqualTo("ALPHA wins"));
             Assert.That(GameText.Format("hud.wins", new LocalizedText("hud.team.alpha")), Is.EqualTo("ALPHA wins"));
             Assert.That(GameText.Resolve(new LocalizedText("hud.scoreboard.you")), Is.EqualTo("You"));
-            Assert.That(SubtitleText.Format(new SoundCue(SoundCueKind.Gunshot, SoundCueDirection.BackLeft, SoundCue.FarDistance)), Is.EqualTo("[Gunshot back left far]"));
+            Assert.That(SubtitleText.Format(new SoundCue(SoundCueKinds.GunshotId, SoundCueDirection.BackLeft, SubtitleText.Spec.FarDistance)), Is.EqualTo("[Gunshot back left far]"));
             Assert.That(GameText.Resolve(new LocalizedText("hud.zone.closed")), Is.EqualTo("Final zone"));
         }
 

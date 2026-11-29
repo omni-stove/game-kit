@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using GameKit.Core.Surfaces;
+using GameKit.Runtime.Surfaces;
 using Shooter.Runtime;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -42,7 +44,7 @@ namespace Shooter.Editor
 
         public static IReadOnlyList<string> Surfaces()
         {
-            return new[] { SurfaceMaterial.DefaultId, ConcreteId, MetalId, WoodId };
+            return new[] { SurfaceMaterialId.DefaultId, ConcreteId, MetalId, WoodId };
         }
 
         public static string FootstepSoundName(string materialId, int variant)

@@ -535,10 +535,10 @@ namespace Shooter.Tests.EditMode
             TurnEnemyAway();
 
             var cues = 0;
-            Action<SoundCueSource> onCue = _ => cues++;
+            Action<GameKit.Runtime.SoundCueSource> onCue = _ => cues++;
             var lines = new List<string>();
             Application.LogCallback onLog = (condition, stackTrace, type) => lines.Add(condition);
-            SubtitleFeed.CuePlayed += onCue;
+            GameKit.Runtime.SubtitleFeed.CuePlayed += onCue;
             Application.logMessageReceived += onLog;
             try
             {
@@ -573,7 +573,7 @@ namespace Shooter.Tests.EditMode
             }
             finally
             {
-                SubtitleFeed.CuePlayed -= onCue;
+                GameKit.Runtime.SubtitleFeed.CuePlayed -= onCue;
                 Application.logMessageReceived -= onLog;
                 Object.DestroyImmediate(bystanderHost);
             }

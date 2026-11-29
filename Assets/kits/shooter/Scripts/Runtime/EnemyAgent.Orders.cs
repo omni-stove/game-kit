@@ -115,7 +115,7 @@ namespace Shooter.Runtime
             _orderLeader = leader;
             _orderSpec = spec;
             Debug.Log(SquadOrderLog.Accepted(Id, order.Kind, target != null ? target.Id : null, order.Destination), this);
-            SubtitleFeed.Reply(SquadOrderReply.Accepted(Id, order.Kind));
+            SquadReplyFeed.Reply(SquadOrderReply.Accepted(Id, order.Kind));
         }
 
         private void ResetOrder()
@@ -177,7 +177,7 @@ namespace Shooter.Runtime
 
             _order = BotErrand.Follow(leader.GroundPosition.ToNumerics());
             Debug.Log(SquadOrderLog.Done(Id, BotErrandKind.Attack, "TargetGone", BotErrandKind.Follow), this);
-            SubtitleFeed.Reply(SquadOrderReply.TargetDown(Id));
+            SquadReplyFeed.Reply(SquadOrderReply.TargetDown(Id));
         }
 
         // 指示の判断は BotInputSpec の到着距離しか使わないので、ほかは既定のまま到着距離だけを敵の設定にそろえる。

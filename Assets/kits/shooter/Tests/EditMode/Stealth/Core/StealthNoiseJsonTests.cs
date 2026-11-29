@@ -1,5 +1,6 @@
 using System;
 using GameKit.Core;
+using GameKit.Core.Surfaces;
 using NUnit.Framework;
 
 namespace Shooter.Core.Tests
@@ -66,9 +67,9 @@ namespace Shooter.Core.Tests
             var spec = StealthNoiseJson.Parse("{\"footstepNoiseRadius\": 30}", "stealth.json");
 
             Assert.That(spec.FootstepNoiseRadius, Is.EqualTo(30f));
-            Assert.That(spec.WalkStride, Is.EqualTo(FootstepCadence.DefaultWalkStride));
-            Assert.That(spec.CrouchVolume, Is.EqualTo(FootstepCadence.DefaultCrouchVolume));
-            Assert.That(spec.MinLandingFallSpeed, Is.EqualTo(FootstepCadence.DefaultMinLandingFallSpeed));
+            Assert.That(spec.WalkStride, Is.EqualTo(FootstepCadenceSpec.DefaultWalkStride));
+            Assert.That(spec.CrouchVolume, Is.EqualTo(FootstepCadenceSpec.DefaultCrouchVolume));
+            Assert.That(spec.MinLandingFallSpeed, Is.EqualTo(FootstepCadenceSpec.DefaultMinLandingFallSpeed));
 
             var empty = StealthNoiseJson.Parse("{}", "stealth.json");
             Assert.That(empty.FootstepNoiseRadius, Is.EqualTo(StealthNoiseSpec.DefaultFootstepNoiseRadius));
@@ -219,16 +220,17 @@ namespace Shooter.Core.Tests
 
             Assert.That(second, Is.Not.SameAs(first));
             Assert.That(second.Progress, Is.EqualTo(FootstepCadence.FirstStepProgress));
+            Assert.That(second.Spec, Is.SameAs(spec.Cadence), "every cadence reads the same configured spec");
         }
 
         [Test]
-        public void TheCadenceRejectsAHardLandingNotAboveTheMinimum()
+        public void TheSpecRejectsAHardLandingNotAboveTheMinimum()
         {
-            var e = Assert.Throws<ArgumentOutOfRangeException>(() => new FootstepCadence(minLandingFallSpeed: 5f, hardLandingFallSpeed: 5f));
+            var e = Assert.Throws<ArgumentOutOfRangeException>(() => new StealthNoiseSpec(minLandingFallSpeed: 5f, hardLandingFallSpeed: 5f));
             Assert.That(e.ParamName, Is.EqualTo("hardLandingFallSpeed"));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new FootstepCadence(minLandingFallSpeed: float.NaN));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new FootstepCadence(hardLandingFallSpeed: float.PositiveInfinity));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new FootstepCadence(minLandingVolume: 1.1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new StealthNoiseSpec(minLandingFallSpeed: float.NaN));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new StealthNoiseSpec(hardLandingFallSpeed: float.PositiveInfinity));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new StealthNoiseSpec(minLandingVolume: 1.1f));
         }
     }
 }

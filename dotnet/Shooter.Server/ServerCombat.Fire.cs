@@ -10,7 +10,7 @@ namespace Shooter.Server
     // サーバー権威のヒットスキャン (Unity の NetTeamDeathmatch.Fire と NetPlayer.Fire のサーバー側)
     internal sealed partial class ServerCombat
     {
-        // .fpsmap は材質を持たないので、どの面も Unity の SurfaceMaterial.DefaultId と同じこの材質で送る。
+        // .fpsmap は材質を持たないので、どの面も core の SurfaceMaterialId.DefaultId と同じこの材質で送る。
         public const string DefaultSurfaceMaterialId = "default";
 
         private readonly ShotMessage _shot = new ShotMessage();

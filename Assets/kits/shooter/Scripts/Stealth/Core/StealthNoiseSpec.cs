@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core.Surfaces;
 
 namespace Shooter.Core
 {
@@ -9,15 +10,15 @@ namespace Shooter.Core
 
         public StealthNoiseSpec(
             float footstepNoiseRadius = DefaultFootstepNoiseRadius,
-            float walkStride = FootstepCadence.DefaultWalkStride,
-            float sprintStride = FootstepCadence.DefaultSprintStride,
-            float crouchStride = FootstepCadence.DefaultCrouchStride,
-            float walkVolume = FootstepCadence.DefaultWalkVolume,
-            float sprintVolume = FootstepCadence.DefaultSprintVolume,
-            float crouchVolume = FootstepCadence.DefaultCrouchVolume,
-            float minLandingFallSpeed = FootstepCadence.DefaultMinLandingFallSpeed,
-            float hardLandingFallSpeed = FootstepCadence.DefaultHardLandingFallSpeed,
-            float minLandingVolume = FootstepCadence.DefaultMinLandingVolume)
+            float walkStride = FootstepCadenceSpec.DefaultWalkStride,
+            float sprintStride = FootstepCadenceSpec.DefaultSprintStride,
+            float crouchStride = FootstepCadenceSpec.DefaultCrouchStride,
+            float walkVolume = FootstepCadenceSpec.DefaultWalkVolume,
+            float sprintVolume = FootstepCadenceSpec.DefaultSprintVolume,
+            float crouchVolume = FootstepCadenceSpec.DefaultCrouchVolume,
+            float minLandingFallSpeed = FootstepCadenceSpec.DefaultMinLandingFallSpeed,
+            float hardLandingFallSpeed = FootstepCadenceSpec.DefaultHardLandingFallSpeed,
+            float minLandingVolume = FootstepCadenceSpec.DefaultMinLandingVolume)
         {
             if (!(footstepNoiseRadius >= 0f) || float.IsInfinity(footstepNoiseRadius))
             {
@@ -25,39 +26,32 @@ namespace Shooter.Core
                     nameof(footstepNoiseRadius), footstepNoiseRadius, nameof(footstepNoiseRadius) + " must not be negative and must be finite");
             }
 
-            // 歩幅・音量・着地の値の範囲は FootstepCadence が決めるので、ここで同じ検査を書き写さずに一度作って断らせる。
-            _ = new FootstepCadence(
-                walkStride, sprintStride, crouchStride, walkVolume, sprintVolume, crouchVolume, minLandingFallSpeed, hardLandingFallSpeed, minLandingVolume);
-
             FootstepNoiseRadius = footstepNoiseRadius;
-            WalkStride = walkStride;
-            SprintStride = sprintStride;
-            CrouchStride = crouchStride;
-            WalkVolume = walkVolume;
-            SprintVolume = sprintVolume;
-            CrouchVolume = crouchVolume;
-            MinLandingFallSpeed = minLandingFallSpeed;
-            HardLandingFallSpeed = hardLandingFallSpeed;
-            MinLandingVolume = minLandingVolume;
+
+            // 歩幅・音量・着地の値の範囲は FootstepCadenceSpec が決めるので、ここで同じ検査を書き写さずに作って断らせる。
+            Cadence = new FootstepCadenceSpec(
+                walkStride, sprintStride, crouchStride, walkVolume, sprintVolume, crouchVolume, minLandingFallSpeed, hardLandingFallSpeed, minLandingVolume);
         }
 
         public static StealthNoiseSpec Default { get; } = new StealthNoiseSpec();
 
         public float FootstepNoiseRadius { get; }
-        public float WalkStride { get; }
-        public float SprintStride { get; }
-        public float CrouchStride { get; }
-        public float WalkVolume { get; }
-        public float SprintVolume { get; }
-        public float CrouchVolume { get; }
-        public float MinLandingFallSpeed { get; }
-        public float HardLandingFallSpeed { get; }
-        public float MinLandingVolume { get; }
+
+        public FootstepCadenceSpec Cadence { get; }
+
+        public float WalkStride => Cadence.WalkStride;
+        public float SprintStride => Cadence.SprintStride;
+        public float CrouchStride => Cadence.CrouchStride;
+        public float WalkVolume => Cadence.WalkVolume;
+        public float SprintVolume => Cadence.SprintVolume;
+        public float CrouchVolume => Cadence.CrouchVolume;
+        public float MinLandingFallSpeed => Cadence.MinLandingFallSpeed;
+        public float HardLandingFallSpeed => Cadence.HardLandingFallSpeed;
+        public float MinLandingVolume => Cadence.MinLandingVolume;
 
         public FootstepCadence CreateCadence()
         {
-            return new FootstepCadence(
-                WalkStride, SprintStride, CrouchStride, WalkVolume, SprintVolume, CrouchVolume, MinLandingFallSpeed, HardLandingFallSpeed, MinLandingVolume);
+            return new FootstepCadence(Cadence);
         }
     }
 }

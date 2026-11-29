@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using GameKit.Core;
+using GameKit.Core.Surfaces;
 using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
@@ -395,7 +396,7 @@ namespace Shooter.Runtime
     public sealed class PenetrationMaterialSettings
     {
         [SerializeField, Tooltip("面の素材の Id (SurfaceMaterial の Id。例: concrete, metal, wood)")]
-        private string _materialId = SurfaceMaterial.DefaultId;
+        private string _materialId = SurfaceMaterialId.DefaultId;
 
         [SerializeField, Min(0f), Tooltip("抜けられる最大の厚さに掛ける倍率。0 ならこの素材は抜けない")]
         private float _penetrability = 1f;
