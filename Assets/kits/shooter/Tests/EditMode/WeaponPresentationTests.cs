@@ -391,7 +391,7 @@ namespace Shooter.Tests.EditMode
             var socket = Track(new GameObject(WeaponSockets.MuzzleName));
             WeaponSocket.Mark(socket, WeaponSockets.MuzzleName);
             socket.transform.SetParent(model.transform, false);
-            socket.transform.position =new Vector3(5f, 5f, 5f);
+            socket.transform.position = new Vector3(5f, 5f, 5f);
             presenter.WeaponModel = model.transform;
             presenter.Tick(Time.time + 1000f);
 
