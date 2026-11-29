@@ -235,6 +235,6 @@ QualitySettings:
     Standalone: 2
     WebGL: 0
     Windows Store Apps: 0
-    XboxOne: 0
+    XboxOne: 2
     iPhone: 0
     tvOS: 0
