@@ -260,7 +260,7 @@ namespace Tactics.Core
         }
 
         // 止まれるマスのどれかから攻撃が届くマス。止まれるマスそのものを足さないのは、最小射程のある敵が足元を撃てないため。
-        private IReadOnlyList<TacticsCell> Threat(TacticsUnit enemy)
+        private ReadOnlyCollection<TacticsCell> Threat(TacticsUnit enemy)
         {
             var cells = new HashSet<TacticsCell>();
             foreach (var stop in _game.Reachable(enemy).Stops)
