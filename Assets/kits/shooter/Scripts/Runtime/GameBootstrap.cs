@@ -32,7 +32,7 @@ namespace Shooter.Runtime
         public const float DefaultPlayerHeight = 2f;
         public const float DefaultPlayerRadius = 0.5f;
 
-        // 既定の体格 (DefaultPlayerHeight) で出したときの出現位置。欄で高さを変えたときの位置は SpawnPosition で引く。
+        // 参照が 50 箇所以上あるので、引数なしで使える既定の体格での位置として残す。
         public static readonly Vector3 PlayerSpawn = SpawnPosition(DefaultPlayerHeight);
 
         // カプセル中心から 0.6m 上で、足元から 1.6m の目の高さになる。
