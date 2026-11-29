@@ -88,9 +88,11 @@ namespace GameKit.Core
 
         private static float ToFloatHours(double hours)
         {
-            // float へ丸めると 24 ちょうどになることがあるので、0 以上 24 未満に収める。
+            // float へ丸めると 24 ちょうどになることがある。日付は繰り上がっていないので 0 にはせず、24 未満で最大の float に収める。
             var value = (float)hours;
-            return value >= TimeOfDaySpec.HoursPerDay ? 0f : value;
+            return value >= TimeOfDaySpec.HoursPerDay
+                ? BitConverter.Int32BitsToSingle(BitConverter.SingleToInt32Bits(TimeOfDaySpec.HoursPerDay) - 1)
+                : value;
         }
 
         public void SetDay(int day)

@@ -84,6 +84,20 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void JustBeforeMidnightStaysOnTheSameDayEvenWhenFloatRoundsToTwentyFour()
+        {
+            // 1 日 86400 秒なので 1 秒で 1/3600 時間進む。23.999998 から約 1.2e-6 時間進めると float では 24 に丸まる。
+            var clock = new TimeOfDayClock(86400f, 23.999998f, false);
+
+            var passed = clock.Advance(0.0043f);
+
+            Assert.That(passed, Is.EqualTo(0));
+            Assert.That(clock.Day, Is.EqualTo(0));
+            Assert.That(clock.Hours, Is.LessThan(24f));
+            Assert.That(clock.Hours, Is.GreaterThan(23.9999f));
+        }
+
+        [Test]
         public void ALongStepCountsEveryDayItCrosses()
         {
             var clock = new TimeOfDayClock(_dayLength, 0f, false, 4);
