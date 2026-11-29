@@ -1,0 +1,13 @@
+{
+  "factions": [
+    { "id": "minimal.player" },
+    { "id": "minimal.enemy" },
+    { "id": "minimal.ally" }
+  ],
+  "relations": [
+    { "from": "minimal.player", "to": "minimal.enemy", "relation": "Hostile" },
+    { "from": "minimal.player", "to": "minimal.ally", "relation": "Friendly" }
+  ],
+  "unlistedRelation": "Neutral",
+  "symmetric": true
+}

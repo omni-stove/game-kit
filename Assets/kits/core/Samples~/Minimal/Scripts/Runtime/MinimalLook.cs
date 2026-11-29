@@ -17,19 +17,32 @@ namespace GameKit.Samples.Minimal
         [SerializeField]
         private AssetOverride<GameObject> _target;
 
+        [SerializeField, Tooltip("敵でない的の形。空なら色を変えた仮の形を作る")]
+        private AssetOverride<GameObject> _friendlyTarget;
+
         [SerializeField]
         private AssetOverride<Material> _material;
+
+        [SerializeField, Tooltip("的に当てたときの音。空ならコードで短い音を作る")]
+        private AssetOverride<AudioClip> _hitSound;
 
         public MinimalLook()
         {
         }
 
         public MinimalLook(GameObject floor, GameObject player, GameObject target, Material material)
+            : this(floor, player, target, null, material, null)
+        {
+        }
+
+        public MinimalLook(GameObject floor, GameObject player, GameObject target, GameObject friendlyTarget, Material material, AudioClip hitSound)
         {
             _floor = floor;
             _player = player;
             _target = target;
+            _friendlyTarget = friendlyTarget;
             _material = material;
+            _hitSound = hitSound;
         }
 
         public AssetOverride<GameObject> Floor => _floor;
@@ -38,6 +51,10 @@ namespace GameKit.Samples.Minimal
 
         public AssetOverride<GameObject> Target => _target;
 
+        public AssetOverride<GameObject> FriendlyTarget => _friendlyTarget;
+
         public AssetOverride<Material> Material => _material;
+
+        public AssetOverride<AudioClip> HitSound => _hitSound;
     }
 }

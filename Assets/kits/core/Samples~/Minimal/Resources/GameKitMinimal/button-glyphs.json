@@ -1,0 +1,21 @@
+{
+  "actions": [
+    { "action": "Move", "device": "keyboardMouse", "key": "minimal.glyph.keyboard.wasd" },
+    { "action": "Move", "device": "gamepad", "key": "minimal.glyph.gamepad.leftStick" }
+  ],
+  "paths": [
+    { "path": "<Keyboard>/space", "key": "minimal.glyph.keyboard.space" },
+    { "path": "<Keyboard>/j", "key": "minimal.glyph.keyboard.j" },
+    { "path": "<Keyboard>/enter", "key": "minimal.glyph.keyboard.enter" },
+    { "path": "<Keyboard>/l", "key": "minimal.glyph.keyboard.l" },
+    { "path": "<Keyboard>/r", "key": "minimal.glyph.keyboard.r" },
+    { "path": "<Keyboard>/backspace", "key": "minimal.glyph.keyboard.backspace" },
+    { "path": "<Keyboard>/m", "key": "minimal.glyph.keyboard.m" },
+    { "path": "<Gamepad>/buttonSouth", "key": "minimal.glyph.gamepad.south" },
+    { "path": "<Gamepad>/buttonWest", "key": "minimal.glyph.gamepad.west" },
+    { "path": "<Gamepad>/start", "key": "minimal.glyph.gamepad.start" },
+    { "path": "<Gamepad>/select", "key": "minimal.glyph.gamepad.select" },
+    { "path": "<Gamepad>/rightStickPress", "key": "minimal.glyph.gamepad.rightStickPress" }
+  ],
+  "fallbackOrder": ["keyboardMouse", "gamepad"]
+}

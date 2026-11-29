@@ -1,0 +1,8 @@
+{
+  "reason": "hitStop",
+  "strengths": [
+    { "id": "light", "seconds": 0.04, "scale": 0.1 },
+    { "id": "medium", "seconds": 0.07, "scale": 0.05 },
+    { "id": "heavy", "seconds": 0.12, "scale": 0.02 }
+  ]
+}

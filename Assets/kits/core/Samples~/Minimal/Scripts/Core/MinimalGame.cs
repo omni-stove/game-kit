@@ -24,13 +24,20 @@ namespace GameKit.Samples.Minimal
         private readonly CapsuleMover _mover;
         private readonly ModeSession _session;
         private readonly MinimalTarget[] _targets;
+        private readonly List<StatModifier> _expiredModifiers = new List<StatModifier>();
         private float _verticalSpeed;
-        private float _cooldown;
         private MinimalOutcome _finishReason;
 
         public MinimalGame(MinimalSpec spec)
+            : this(spec, null)
+        {
+        }
+
+        public MinimalGame(MinimalSpec spec, FactionTable factions)
         {
             Spec = spec ?? throw new ArgumentNullException(nameof(spec));
+            Factions = factions ?? MinimalFactions.Default;
+            var hostile = HostileFlags(spec, Factions);
 
             var colliders = new List<WorldCollider>
             {
@@ -42,7 +49,7 @@ namespace GameKit.Samples.Minimal
                 var id = TargetColliderId(i);
                 var center = spec.TargetCenter(i);
                 colliders.Add(WorldCollider.Box(id, 0, id, center, spec.TargetHalfExtents, Quaternion.Identity));
-                _targets[i] = new MinimalTarget(i, id, center, spec.TargetMaxHealth);
+                _targets[i] = new MinimalTarget(i, id, center, spec.TargetMaxHealth, spec.TargetFactionIds[i], hostile[i]);
             }
 
             Targets = new ReadOnlyCollection<MinimalTarget>(_targets);
@@ -54,6 +61,12 @@ namespace GameKit.Samples.Minimal
             Health = new Health(spec.PlayerMaxHealth);
             var trophy = new ItemSpec(spec.TrophyItemId, spec.TrophyNameKey, maxStack: spec.TrophyMaxStack);
             Inventory = new Inventory(new ItemCatalog(new[] { trophy }, InventoryRule.Default));
+            AttackCooldown = new CooldownCharges(spec.AttackCooldown);
+            Stats = new StatSheet(spec.Stats);
+            foreach (var modifier in spec.PlayerModifiers)
+            {
+                Stats.Apply(modifier);
+            }
 
             _session = new ModeSession(
                 new SoloLayout(PlayerSide),
@@ -65,7 +78,12 @@ namespace GameKit.Samples.Minimal
             _session.Ended += OnSessionEnded;
         }
 
+        public event Action Attacked;
+
         public event Action<MinimalTarget> TargetHit;
+
+        // 敵でない的を素通りさせず攻撃をそこで止めるのは、味方を盾にした奥の敵に当たらないようにするため。
+        public event Action<MinimalTarget> TargetSpared;
 
         public event Action<MinimalTarget> TargetBroken;
 
@@ -82,6 +100,16 @@ namespace GameKit.Samples.Minimal
         public Inventory Inventory { get; }
 
         public IReadOnlyList<MinimalTarget> Targets { get; }
+
+        public FactionTable Factions { get; }
+
+        public CooldownCharges AttackCooldown { get; }
+
+        public StatSheet Stats { get; }
+
+        public float MoveSpeed => Stats.Value(MinimalStats.MoveSpeedId);
+
+        public float JumpSpeed => Stats.Value(MinimalStats.JumpSpeedId);
 
         public GameModeState State => _session.State;
 
@@ -111,6 +139,51 @@ namespace GameKit.Samples.Minimal
             return index + 1;
         }
 
+        // 陣営の誤りは的に当てるまで分からないと直しにくいので、表に無い陣営と勝てない並びはここで断る。
+        public static bool[] HostileFlags(MinimalSpec spec, FactionTable factions)
+        {
+            if (spec == null)
+            {
+                throw new ArgumentNullException(nameof(spec));
+            }
+
+            if (factions == null)
+            {
+                throw new ArgumentNullException(nameof(factions));
+            }
+
+            if (!factions.Contains(spec.PlayerFactionId))
+            {
+                throw new ArgumentException("the player faction '" + spec.PlayerFactionId + "' is not in the factions", nameof(factions));
+            }
+
+            var hostile = new bool[spec.TargetFactionIds.Count];
+            var hostileCount = 0;
+            for (var i = 0; i < hostile.Length; i++)
+            {
+                var id = spec.TargetFactionIds[i];
+                if (!factions.Contains(id))
+                {
+                    throw new ArgumentException("the faction '" + id + "' of target " + i + " is not in the factions", nameof(factions));
+                }
+
+                hostile[i] = factions.IsHostile(spec.PlayerFactionId, id);
+                if (hostile[i])
+                {
+                    hostileCount++;
+                }
+            }
+
+            if (hostileCount < spec.TargetsToWin)
+            {
+                throw new ArgumentException(
+                    "only " + hostileCount + " targets are hostile to '" + spec.PlayerFactionId + "', fewer than targetsToWin (" + spec.TargetsToWin + ")",
+                    nameof(factions));
+            }
+
+            return hostile;
+        }
+
         public void Start()
         {
             _session.Start();
@@ -128,16 +201,18 @@ namespace GameKit.Samples.Minimal
                 return;
             }
 
+            _expiredModifiers.Clear();
+            Stats.Tick(deltaSeconds, _expiredModifiers);
             Move(input, deltaSeconds);
             if (State != GameModeState.Playing)
             {
                 return;
             }
 
-            _cooldown = Math.Max(0f, _cooldown - deltaSeconds);
-            if (input.Attack && _cooldown <= 0f)
+            AttackCooldown.Tick(deltaSeconds);
+            if (input.Attack && AttackCooldown.TryUse() == CooldownBlock.None)
             {
-                _cooldown = Spec.AttackCooldownSeconds;
+                Attacked?.Invoke();
                 Attack();
                 if (State != GameModeState.Playing)
                 {
@@ -158,12 +233,12 @@ namespace GameKit.Samples.Minimal
 
             if (_mover.IsGrounded && input.Jump)
             {
-                _verticalSpeed = Spec.JumpSpeed;
+                _verticalSpeed = JumpSpeed;
             }
 
             // 立っている間も重力の分だけ下へ動かすのは、CapsuleMover が下へ動かしたときだけ足元の床を見つけるため。
             _verticalSpeed -= Spec.Gravity * deltaSeconds;
-            var horizontal = new Vector3(move.X, 0f, move.Y) * (Spec.MoveSpeed * deltaSeconds);
+            var horizontal = new Vector3(move.X, 0f, move.Y) * (MoveSpeed * deltaSeconds);
             var contacts = _mover.Move(new Vector3(horizontal.X, _verticalSpeed * deltaSeconds, horizontal.Z));
             if ((contacts & CapsuleContacts.Below) != 0 && _verticalSpeed < 0f)
             {
@@ -209,6 +284,12 @@ namespace GameKit.Samples.Minimal
             var target = FindTarget(hit.ColliderId);
             if (target == null || target.IsBroken)
             {
+                return;
+            }
+
+            if (!target.IsHostile)
+            {
+                TargetSpared?.Invoke(target);
                 return;
             }
 

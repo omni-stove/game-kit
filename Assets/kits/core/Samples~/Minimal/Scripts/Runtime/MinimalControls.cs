@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 using GameKit.Runtime;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -23,8 +24,10 @@ namespace GameKit.Samples.Minimal
         public const string LanguageAction = "Language";
         public const string RebindAction = "Rebind";
         public const string ResetBindingsAction = "ResetBindings";
+        public const string MuteAction = "Mute";
 
         public const string KeyboardGroup = "Keyboard";
+        public const string GamepadGroup = "Gamepad";
         public const string CancelRebindPath = "<Keyboard>/escape";
 
         public static readonly IReadOnlyList<string> ActionNames = new[]
@@ -36,6 +39,7 @@ namespace GameKit.Samples.Minimal
             LanguageAction,
             RebindAction,
             ResetBindingsAction,
+            MuteAction,
         };
 
         private readonly InputActionMap _map;
@@ -63,6 +67,8 @@ namespace GameKit.Samples.Minimal
             }
         }
 
+        public event Action BindingsChanged;
+
         public InputActionAsset Actions { get; }
 
         public InputBindingOverridesStore Store { get; }
@@ -80,6 +86,8 @@ namespace GameKit.Samples.Minimal
         public InputAction Rebind => _map.FindAction(RebindAction, true);
 
         public InputAction ResetBindings => _map.FindAction(ResetBindingsAction, true);
+
+        public InputAction Mute => _map.FindAction(MuteAction, true);
 
         public bool IsRebinding => _rebinding != null;
 
@@ -172,6 +180,29 @@ namespace GameKit.Samples.Minimal
             return action.GetBindingDisplayString(InputBinding.MaskByGroup(KeyboardGroup));
         }
 
+        public static string GroupOf(InputDeviceKind device)
+        {
+            switch (device)
+            {
+                case InputDeviceKind.KeyboardMouse:
+                    return KeyboardGroup;
+                case InputDeviceKind.Gamepad:
+                    return GamepadGroup;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(device), device, "not an input device kind");
+            }
+        }
+
+        public string DisplayOf(InputAction action, InputDeviceKind device)
+        {
+            if (action == null)
+            {
+                throw new ArgumentNullException(nameof(action));
+            }
+
+            return action.GetBindingDisplayString(InputBinding.MaskByGroup(GroupOf(device)));
+        }
+
         public void StartRebind(Action<bool> done = null)
         {
             if (_disposed)
@@ -209,6 +240,7 @@ namespace GameKit.Samples.Minimal
             CancelRebind();
             Actions.RemoveAllBindingOverrides();
             Store.Delete();
+            BindingsChanged?.Invoke();
         }
 
         public void Dispose()
@@ -237,6 +269,7 @@ namespace GameKit.Samples.Minimal
             {
                 Store.Save(Actions);
                 Debug.Log($"{LogTag} '{AttackAction}' is now '{DisplayOf(Attack)}'; saved to '{Store.Key}'");
+                BindingsChanged?.Invoke();
             }
 
             var done = _rebindDone;

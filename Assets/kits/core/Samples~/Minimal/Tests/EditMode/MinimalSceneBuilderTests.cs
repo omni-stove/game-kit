@@ -115,6 +115,8 @@ namespace GameKit.Samples.Minimal.Tests
             Assert.That(roots[1].CompareTag(MinimalSceneBuilder.MainCameraTag), Is.True);
             Assert.That(roots[2].GetComponent<MinimalBootstrap>(), Is.SameAs(bootstrap));
             Assert.That(roots[2].GetComponent<MinimalHud>(), Is.Not.Null);
+            Assert.That(bootstrap.VolumeApplier, Is.SameAs(roots[2].GetComponent<GameKit.Runtime.VolumeApplier>()), "the bootstrap is wired to the volume");
+            Assert.That(bootstrap.VolumeApplier.HasMixer, Is.False, "without a mixer the volume goes to AudioListener.volume");
 
             var stage = roots[3].GetComponent<MinimalStage>();
             Assert.That(bootstrap.Stage, Is.SameAs(stage), "the bootstrap is wired to the stage");
@@ -153,6 +155,46 @@ namespace GameKit.Samples.Minimal.Tests
             Assert.That(target.localScale, Is.EqualTo(MinimalStage.ToUnity(spec.TargetHalfExtents * 2f)));
             Assert.That(target.localPosition, Is.EqualTo(new Vector3(0f, spec.TargetHalfExtents.Y, 0f)));
             Assert.That(target.GetComponent<MinimalTint>().Color, Is.EqualTo(MinimalShapes.TargetColor));
+        }
+
+        [Test]
+        public void TheSampleTuningBuildsTheFriendlyTargetInItsOwnColor()
+        {
+            var spec = MinimalSceneBuilder.LoadSpec();
+
+            var stage = MinimalSceneBuilder.PopulateScene(_scene, spec, MinimalSceneBuilder.LoadFactions()).Stage;
+
+            Assert.That(stage.FriendlyTargets, Is.EqualTo(new[] { false, true, false, false, false }));
+            Assert.That(Body(stage.Targets[1]).GetComponent<MinimalTint>().Color, Is.EqualTo(MinimalShapes.FriendlyTargetColor));
+            Assert.That(Body(stage.Targets[0]).GetComponent<MinimalTint>().Color, Is.EqualTo(MinimalShapes.TargetColor));
+            Assert.That(stage.Fits(spec, stage.FriendlyTargets), Is.True);
+            Assert.That(stage.Fits(spec, new[] { false, false, false, false, false }), Is.False, "changing the factions rebuilds the stage on Play");
+            Assert.That(stage.Fits(spec), Is.True, "without factions only the target count is compared");
+        }
+
+        [Test]
+        public void ASwappedInFriendlyPrefabIsUsedOnlyForTheFriendlyTargets()
+        {
+            var prefab = new GameObject("CustomFriend");
+            try
+            {
+                var friendly = new[] { false, true, false, false, false };
+                var stage = MinimalStage.Create(MinimalSpec.Default, new MinimalLook(null, null, null, prefab, null, null), friendly);
+                try
+                {
+                    Assert.That(Body(stage.Targets[1]).GetComponent<MinimalTint>(), Is.Null);
+                    Assert.That(Body(stage.Targets[0]).GetComponent<MinimalTint>(), Is.Not.Null);
+                    Assert.Throws<ArgumentException>(() => MinimalStage.Create(MinimalSpec.Default, new MinimalLook(), new[] { true }));
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(stage.gameObject);
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(prefab);
+            }
         }
 
         [Test]

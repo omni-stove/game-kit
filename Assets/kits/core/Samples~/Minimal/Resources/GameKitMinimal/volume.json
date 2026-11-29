@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "masterVolume": 100,
+  "masterMuted": false,
+  "effectsVolume": 100,
+  "effectsMuted": false,
+  "musicVolume": 100,
+  "musicMuted": false,
+  "voiceVolume": 100,
+  "voiceMuted": false
+}
