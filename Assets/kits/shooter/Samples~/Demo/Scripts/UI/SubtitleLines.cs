@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using Shooter.Core;
+using GameKit.Core;
 
 namespace Shooter.Runtime
 {
@@ -27,23 +27,28 @@ namespace Shooter.Runtime
 
         public IReadOnlyList<SubtitleLine> Lines => _readOnly;
 
+        // data に字幕の無い種類は出さず、行が変わらないので false を返す。
         public bool Show(SoundCue cue, float now)
         {
-            var text = SubtitleText.Format(cue);
+            if (!SubtitleText.TryFormat(cue, out var text))
+            {
+                return false;
+            }
+
             var expiresAt = now + _seconds;
             for (var i = 0; i < _lines.Count; i++)
             {
-                if (_lines[i].IsSpeech || _lines[i].Kind != cue.Kind)
+                if (_lines[i].IsSpeech || !string.Equals(_lines[i].KindId, cue.KindId, StringComparison.Ordinal))
                 {
                     continue;
                 }
 
                 var changed = !string.Equals(_lines[i].Text, text, StringComparison.Ordinal);
-                _lines[i] = new SubtitleLine(cue.Kind, text, expiresAt);
+                _lines[i] = new SubtitleLine(cue.KindId, text, expiresAt);
                 return changed;
             }
 
-            _lines.Add(new SubtitleLine(cue.Kind, text, expiresAt));
+            _lines.Add(new SubtitleLine(cue.KindId, text, expiresAt));
             return true;
         }
 

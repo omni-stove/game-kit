@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -135,7 +136,7 @@ namespace Shooter.Runtime
             if (clip != null)
             {
                 AudioSource.PlayClipAtPoint(clip, center);
-                SubtitleFeed.Raise(SoundCueKind.Explosion, center, AudibleDistance);
+                SubtitleFeed.Raise(SoundCueKind.Explosion.Id(), center, AudibleDistance);
             }
         }
 

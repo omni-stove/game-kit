@@ -1,5 +1,7 @@
 using System;
 using System.Linq;
+using GameKit.Core.Surfaces;
+using GameKit.Runtime.Surfaces;
 using Shooter.Core;
 using Shooter.Editor;
 using Shooter.Runtime;
@@ -57,7 +59,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void SurfacesStartWithDefaultAndCoverTheIssueMaterials()
         {
-            Assert.That(FootstepSurfaceAssetStep.Surfaces(), Is.EqualTo(new[] { SurfaceMaterial.DefaultId, "concrete", "metal", "wood" }));
+            Assert.That(FootstepSurfaceAssetStep.Surfaces(), Is.EqualTo(new[] { SurfaceMaterialId.DefaultId, "concrete", "metal", "wood" }));
             Assert.Throws<ArgumentException>(() => FootstepSurfaceAssetStep.SoundSpecsFor("glass"));
         }
 
@@ -98,7 +100,7 @@ namespace Shooter.Tests.EditMode
             }
 
             var into = new System.Collections.Generic.List<AudioClip>();
-            Assert.That(FootstepSurfaceCatalog.CollectClips(catalog, null, "metal", FootstepCueKind.Footstep, into), Is.EqualTo(FootstepClipSource.Surface));
+            Assert.That(FootstepSurfaceCatalog.CollectClips(catalog, "metal", FootstepCueKind.Footstep, into), Is.EqualTo(FootstepClipSource.Surface));
             Assert.That(into.All(clip => clip.name.StartsWith("Footstep_metal_", StringComparison.Ordinal)), Is.True);
         }
 

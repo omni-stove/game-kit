@@ -4,8 +4,6 @@ using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 using UnityEngine.UIElements;
-using SoundCue = Shooter.Core.SoundCue;
-using SoundCueDirection = Shooter.Core.SoundCueDirection;
 
 namespace Shooter.Runtime
 {
@@ -66,7 +64,7 @@ namespace Shooter.Runtime
 
             SubtitleFeed.CuePlayed += Show;
             SpeechFeed.Spoken += Show;
-            SubtitleFeed.SquadReplied += Show;
+            SquadReplyFeed.Replied += Show;
             BarkEvents.Spoken += Show;
             AppliedControlSettings.Changed += HandleSettingsChanged;
             _subscribed = true;
@@ -78,7 +76,7 @@ namespace Shooter.Runtime
             {
                 SubtitleFeed.CuePlayed -= Show;
                 SpeechFeed.Spoken -= Show;
-                SubtitleFeed.SquadReplied -= Show;
+                SquadReplyFeed.Replied -= Show;
                 BarkEvents.Spoken -= Show;
                 AppliedControlSettings.Changed -= HandleSettingsChanged;
                 _subscribed = false;
@@ -207,17 +205,11 @@ namespace Shooter.Runtime
             var viewer = ResolveViewer();
             if (viewer == null)
             {
-                cue = new SoundCue(source.Kind, SoundCueDirection.None, float.NaN);
+                cue = SoundCue.Unlocated(source.KindId);
                 return true;
             }
 
-            return SoundCue.TryLocate(
-                source.Kind,
-                viewer.position.ToNumerics(),
-                viewer.eulerAngles.y,
-                source.Position.HasValue ? source.Position.Value.ToNumerics() : default(System.Numerics.Vector3?),
-                source.AudibleDistance,
-                out cue);
+            return source.TryLocate(viewer.position, viewer.eulerAngles.y, out cue);
         }
 
         private Transform ResolveViewer()

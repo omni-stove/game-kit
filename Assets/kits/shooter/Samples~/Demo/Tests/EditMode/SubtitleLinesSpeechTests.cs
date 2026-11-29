@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 using Shooter.Runtime;
 using NUnit.Framework;
 
@@ -30,9 +31,9 @@ namespace Shooter.Core.Tests
         public void SpeechAndSoundCuesDoNotReplaceEachOther()
         {
             var lines = new SubtitleLines(3f);
-            lines.Show(new SoundCue(SoundCueKind.Gunshot, SoundCueDirection.None, float.NaN), 0f);
+            lines.Show(SoundCue.Unlocated(SoundCueKinds.GunshotId), 0f);
             lines.Say("Bot_1", "Bot_1: 了解、あいつを狙う", 0f);
-            lines.Show(new SoundCue(SoundCueKind.Gunshot, SoundCueDirection.Front, float.NaN), 0f);
+            lines.Show(new SoundCue(SoundCueKinds.GunshotId, SoundCueDirection.Front, float.NaN), 0f);
 
             Assert.That(lines.Lines.Count, Is.EqualTo(2));
             Assert.That(lines.Lines[0].IsSpeech, Is.False);

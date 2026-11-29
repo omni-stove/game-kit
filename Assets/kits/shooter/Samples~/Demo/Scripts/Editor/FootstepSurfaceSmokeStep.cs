@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime.Surfaces;
 using Shooter.Core;
 using Shooter.Runtime;
 using UnityEngine;
@@ -137,7 +138,7 @@ namespace Shooter.Editor
                 return $"the scene has no '{FootstepSurfaceFixture.FixtureName}'; rerun {TpsRangeSceneBuilder.MenuPath}";
             }
 
-            if (FootstepSurfaceCatalog.Load() == null)
+            if (FootstepSurfaceCatalog.Load(() => GameContent.Pick(c => c.Footsteps)) == null)
             {
                 return $"there is no footstep surface catalog at Resources/{FootstepSurfaceCatalog.ResourcePath}; rerun the presentation asset builder";
             }

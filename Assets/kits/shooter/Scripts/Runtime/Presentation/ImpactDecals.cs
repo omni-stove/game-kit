@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using GameKit.Core;
+using GameKit.Core.Surfaces;
+using GameKit.Runtime.Surfaces;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
@@ -196,14 +198,14 @@ namespace Shooter.Runtime
 
         public static string FormatPlacedLog(string materialId, string surfaceId, int active, int capacity)
         {
-            return LogTag + " decal placed material=" + SurfaceMaterial.Normalize(materialId)
-                + " surface=" + SurfaceMaterial.Normalize(surfaceId)
+            return LogTag + " decal placed material=" + SurfaceMaterialId.Normalize(materialId)
+                + " surface=" + SurfaceMaterialId.Normalize(surfaceId)
                 + " active=" + active.ToString(CultureInfo.InvariantCulture) + "/" + capacity.ToString(CultureInfo.InvariantCulture);
         }
 
         public static string FormatEvictedLog(string materialId, int capacity)
         {
-            return LogTag + " decal released oldest material=" + SurfaceMaterial.Normalize(materialId)
+            return LogTag + " decal released oldest material=" + SurfaceMaterialId.Normalize(materialId)
                 + " capacity=" + capacity.ToString(CultureInfo.InvariantCulture);
         }
 
@@ -308,7 +310,7 @@ namespace Shooter.Runtime
 
         public MeshRenderer Renderer { get; }
 
-        public string MaterialId { get; set; } = SurfaceMaterial.DefaultId;
+        public string MaterialId { get; set; } = SurfaceMaterialId.DefaultId;
 
         public DecalAttachment Attachment { get; } = new DecalAttachment();
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using GameKit.Core;
 using GameKit.Runtime;
+using GameKit.Runtime.Surfaces;
 using Shooter.Core;
 using Shooter.Runtime;
 using UnityEditor;
@@ -116,6 +117,8 @@ namespace Shooter.Editor
             new TuningSlot("BarkTuning", KitTuning.BarksResourcePath, c => c.BarkTuning, (c, v) => c.BarkTuning = v),
             new TuningSlot("BreachTuning", KitTuning.BreachResourcePath, c => c.BreachTuning, (c, v) => c.BreachTuning = v),
             new TuningSlot("ServerLobbyTuning", KitTuning.ServerLobbyResourcePath, c => c.ServerLobbyTuning, (c, v) => c.ServerLobbyTuning = v),
+            new TuningSlot(
+                "SoundCueSubtitlesTuning", KitTuning.SoundCueSubtitlesResourcePath, c => c.SoundCueSubtitlesTuning, (c, v) => c.SoundCueSubtitlesTuning = v),
         };
 
         public static string DefaultPath => ShooterKitRoot.OutputPath("Resources/" + GameContent.ResourceFolder + "/" + FileName);

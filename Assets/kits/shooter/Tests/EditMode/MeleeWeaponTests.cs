@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using GameKit.Core.Surfaces;
 using Shooter.Core;
 using Shooter.Editor;
 using Shooter.Runtime;
@@ -401,7 +402,7 @@ namespace Shooter.Tests.EditMode
             {
                 _melee.TrySwing();
                 LogAssert.Expect(LogType.Log, "[Melee] miss id=holder");
-                LogAssert.Expect(LogType.Log, "[Melee] world-hit id=holder material=" + SurfaceMaterial.DefaultId);
+                LogAssert.Expect(LogType.Log, "[Melee] world-hit id=holder material=" + SurfaceMaterialId.DefaultId);
                 _melee.Tick(Light.ImpactSeconds);
             }
             finally
@@ -481,7 +482,7 @@ namespace Shooter.Tests.EditMode
             CombatEvents.Impact += impacts.Add;
             try
             {
-                LogAssert.Expect(LogType.Log, "[Melee] throw-world-hit id=holder weapon=" + CrowbarId + " material=" + SurfaceMaterial.DefaultId);
+                LogAssert.Expect(LogType.Log, "[Melee] throw-world-hit id=holder weapon=" + CrowbarId + " material=" + SurfaceMaterialId.DefaultId);
                 thrown.Strike(wall.GetComponent<Collider>(), wall.transform.position, Vector3.back);
             }
             finally

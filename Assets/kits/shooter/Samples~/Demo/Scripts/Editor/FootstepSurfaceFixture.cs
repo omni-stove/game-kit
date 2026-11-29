@@ -15,7 +15,7 @@ namespace Shooter.Editor
 
         public const float PlateWidth = 3f;
 
-        // 歩幅 (FootstepCadence.DefaultWalkStride) より長くしないと、1 歩も鳴らずに通り過ぎる板が出る。
+        // 歩幅 (FootstepCadenceSpec.DefaultWalkStride) より長くしないと、1 歩も鳴らずに通り過ぎる板が出る。
         public const float PlateLength = 4f;
 
         public const float PlateThickness = 0.1f;
