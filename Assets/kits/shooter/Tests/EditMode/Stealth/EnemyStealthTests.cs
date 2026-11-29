@@ -220,7 +220,7 @@ namespace Shooter.Tests.EditMode
             var (allyHost, _, _) = CreateEnemy("enemy-2");
             try
             {
-                var shot = new SoundStimulus(SoundCueKind.Gunshot, System.Numerics.Vector3.Zero, 30f, false);
+                var shot = new SoundStimulus(SoundCueKinds.Gunshot, System.Numerics.Vector3.Zero, 30f, false);
 
                 Assert.That(_stealth.Hear(_host, shot), Is.EqualTo(HearingOutcome.NotHeard));
                 Assert.That(_stealth.Hear(allyHost, shot), Is.EqualTo(HearingOutcome.NotHeard));
@@ -250,7 +250,7 @@ namespace Shooter.Tests.EditMode
                 Assert.That(far.TryInitialize(), Is.True);
                 far.Awareness.Rule = Stealth.On;
                 LogAssert.Expect(LogType.Log, new Regex(@"^\[Stealth\] id=enemy-1 stage=Alerted "));
-                LogAssert.Expect(LogType.Log, new Regex(@"^\[Stealth\] id=enemy-1 heard kind=Clatter "));
+                LogAssert.Expect(LogType.Log, new Regex(@"^\[Stealth\] id=enemy-1 heard kind=clatter "));
 
                 var reacted = StealthNoise.Emit(null, Clatter(new Vector3(0f, 0f, -4f)), new[] { _stealth, null, far });
 
@@ -524,7 +524,7 @@ namespace Shooter.Tests.EditMode
 
         private static SoundStimulus Clatter(Vector3 at)
         {
-            return new SoundStimulus(SoundCueKind.Clatter, at.ToNumerics(), 10f, true);
+            return new SoundStimulus(SoundCueKinds.Clatter, at.ToNumerics(), 10f, true);
         }
 
         private (GameObject Host, EnemyAgent Agent, EnemyStealth Stealth) CreateEnemy(string id)

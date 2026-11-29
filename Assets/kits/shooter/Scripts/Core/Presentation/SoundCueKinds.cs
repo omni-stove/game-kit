@@ -1,34 +1,52 @@
 using System;
+using System.Collections.Generic;
 
 namespace Shooter.Core
 {
-    // 敵の耳 (AwarenessSpec・StealthNoiseSpec) は種類ごとに調整するので SoundCueKind の enum のまま持ち、字幕へ渡すときだけ core の SoundCue が使う Id に変える。
-    // Id は sound-cue-subtitles の JSON の kinds[].id と同じ値にする。
+    // 種類を列挙にせずキーの文字列にするのは、ゲームが Core を変えずに音の種類を足し、そのまま core の SoundCue の Id として字幕に渡せるようにするため。
+    // キーは sound-cue-subtitles の JSON の kinds[].id と同じ値にする。
     public static class SoundCueKinds
     {
-        public const string GunshotId = "gunshot";
-        public const string FootstepId = "footstep";
-        public const string ExplosionId = "explosion";
-        public const string ReloadId = "reload";
-        public const string ClatterId = "clatter";
+        public const string Gunshot = "gunshot";
+        public const string Footstep = "footstep";
+        public const string Explosion = "explosion";
+        public const string Reload = "reload";
 
-        public static string Id(this SoundCueKind kind)
+        // 投げた物や蹴破った扉のように、銃声でも爆発でもない物音。
+        public const string Clatter = "clatter";
+
+        public static IReadOnlyList<string> Names { get; } = Array.AsReadOnly(new[]
         {
-            switch (kind)
+            Gunshot, Footstep, Explosion, Reload, Clatter,
+        });
+
+        public static bool IsKnown(string kind)
+        {
+            for (var i = 0; i < Names.Count; i++)
             {
-                case SoundCueKind.Gunshot:
-                    return GunshotId;
-                case SoundCueKind.Footstep:
-                    return FootstepId;
-                case SoundCueKind.Explosion:
-                    return ExplosionId;
-                case SoundCueKind.Reload:
-                    return ReloadId;
-                case SoundCueKind.Clatter:
-                    return ClatterId;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(kind), kind, "unknown sound cue kind");
+                if (Is(Names[i], kind))
+                {
+                    return true;
+                }
             }
+
+            return false;
+        }
+
+        // ゲームが足した種類も通すよう、知っている種類かどうかは見ず、空だけを断る。
+        public static string Require(string kind, string paramName)
+        {
+            if (string.IsNullOrWhiteSpace(kind))
+            {
+                throw new ArgumentException(paramName + " must not be empty", paramName);
+            }
+
+            return kind;
+        }
+
+        public static bool Is(string kind, string expected)
+        {
+            return string.Equals(kind, expected, StringComparison.Ordinal);
         }
     }
 }

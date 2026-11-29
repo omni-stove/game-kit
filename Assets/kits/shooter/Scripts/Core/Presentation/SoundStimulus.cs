@@ -6,12 +6,9 @@ namespace Shooter.Core
     // 上がり方を音に持たせず聞いた側の AwarenessSpec で決めるのは、同じ銃声でも敵の種類ごとに耳の良さを変えられるようにするため。
     public readonly struct SoundStimulus
     {
-        public SoundStimulus(SoundCueKind kind, Vector3 position, float radius, bool draws)
+        public SoundStimulus(string kind, Vector3 position, float radius, bool draws)
         {
-            if (!Enum.IsDefined(typeof(SoundCueKind), kind))
-            {
-                throw new ArgumentOutOfRangeException(nameof(kind), kind, "unknown sound cue kind");
-            }
+            SoundCueKinds.Require(kind, nameof(kind));
 
             if (!IsFinite(position.X) || !IsFinite(position.Y) || !IsFinite(position.Z))
             {
@@ -29,7 +26,7 @@ namespace Shooter.Core
             Draws = draws;
         }
 
-        public SoundCueKind Kind { get; }
+        public string Kind { get; }
 
         public Vector3 Position { get; }
 

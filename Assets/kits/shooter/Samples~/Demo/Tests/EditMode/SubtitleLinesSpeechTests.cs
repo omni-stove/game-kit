@@ -31,9 +31,9 @@ namespace Shooter.Core.Tests
         public void SpeechAndSoundCuesDoNotReplaceEachOther()
         {
             var lines = new SubtitleLines(3f);
-            lines.Show(SoundCue.Unlocated(SoundCueKinds.GunshotId), 0f);
+            lines.Show(SoundCue.Unlocated(SoundCueKinds.Gunshot), 0f);
             lines.Say("Bot_1", "Bot_1: 了解、あいつを狙う", 0f);
-            lines.Show(new SoundCue(SoundCueKinds.GunshotId, SoundCueDirection.Front, float.NaN), 0f);
+            lines.Show(new SoundCue(SoundCueKinds.Gunshot, SoundCueDirection.Front, float.NaN), 0f);
 
             Assert.That(lines.Lines.Count, Is.EqualTo(2));
             Assert.That(lines.Lines[0].IsSpeech, Is.False);

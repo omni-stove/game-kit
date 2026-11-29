@@ -69,11 +69,11 @@ namespace Shooter.Tests.EditMode
         {
             var view = CreateBoundView();
 
-            view.Show(new SoundCueSource(SoundCueKind.Gunshot.Id(), new Vector3(0f, 1.6f, 1f), 120f));
+            view.Show(new SoundCueSource(SoundCueKinds.Gunshot, new Vector3(0f, 1.6f, 1f), 120f));
             Assert.That(Texts(view), Is.EqualTo(new[] { "[銃声 正面]" }));
             Assert.That(view.Element.style.display.value, Is.EqualTo(DisplayStyle.Flex));
 
-            view.Show(new SoundCueSource(SoundCueKind.Gunshot.Id(), new Vector3(0f, 1.6f, -15f), 120f));
+            view.Show(new SoundCueSource(SoundCueKinds.Gunshot, new Vector3(0f, 1.6f, -15f), 120f));
             Assert.That(Texts(view), Is.EqualTo(new[] { "[銃声 後ろ]" }), "the same kind stays on one line");
         }
 
@@ -82,9 +82,9 @@ namespace Shooter.Tests.EditMode
         {
             var view = CreateBoundView();
 
-            view.Show(new SoundCueSource(SoundCueKind.Footstep.Id(), new Vector3(-5f, 0f, 0f), 30f));
-            view.Show(new SoundCueSource(SoundCueKind.Explosion.Id(), new Vector3(0f, 0f, 60f), 500f));
-            view.Show(new SoundCueSource(SoundCueKind.Reload.Id(), null, 120f));
+            view.Show(new SoundCueSource(SoundCueKinds.Footstep, new Vector3(-5f, 0f, 0f), 30f));
+            view.Show(new SoundCueSource(SoundCueKinds.Explosion, new Vector3(0f, 0f, 60f), 500f));
+            view.Show(new SoundCueSource(SoundCueKinds.Reload, null, 120f));
 
             Assert.That(Texts(view), Is.EqualTo(new[] { "[足音 左]", "[爆発 正面 遠く]", "[リロード]" }));
             Assert.That(
@@ -96,10 +96,10 @@ namespace Shooter.Tests.EditMode
         public void ALineDisappearsThreeSecondsAfterItsLastCue()
         {
             var view = CreateBoundView();
-            view.Show(new SoundCueSource(SoundCueKind.Gunshot.Id(), new Vector3(10f, 0f, 0f), 120f));
+            view.Show(new SoundCueSource(SoundCueKinds.Gunshot, new Vector3(10f, 0f, 0f), 120f));
 
             view.Tick(2f);
-            view.Show(new SoundCueSource(SoundCueKind.Gunshot.Id(), new Vector3(10f, 0f, 0f), 120f));
+            view.Show(new SoundCueSource(SoundCueKinds.Gunshot, new Vector3(10f, 0f, 0f), 120f));
             view.Tick(2.5f);
             Assert.That(Texts(view), Is.EqualTo(new[] { "[銃声 右]" }), "the second shot extended it");
 
@@ -114,7 +114,7 @@ namespace Shooter.Tests.EditMode
         {
             var view = CreateBoundView();
 
-            view.Show(new SoundCueSource(SoundCueKind.Footstep.Id(), new Vector3(0f, 0f, 31f), 30f));
+            view.Show(new SoundCueSource(SoundCueKinds.Footstep, new Vector3(0f, 0f, 31f), 30f));
 
             Assert.That(view.Lines, Is.Empty);
         }
@@ -125,7 +125,7 @@ namespace Shooter.Tests.EditMode
             AppliedControlSettings.Apply(ControlSettings.Default);
             var view = CreateBoundView();
 
-            view.Show(new SoundCueSource(SoundCueKind.Gunshot.Id(), new Vector3(0f, 0f, 5f), 120f));
+            view.Show(new SoundCueSource(SoundCueKinds.Gunshot, new Vector3(0f, 0f, 5f), 120f));
 
             Assert.That(view.ShowsSubtitles, Is.False);
             Assert.That(view.Lines, Is.Empty);
@@ -136,7 +136,7 @@ namespace Shooter.Tests.EditMode
         public void TheViewKeepsItsLinesWhenTheTreeIsRebuilt()
         {
             var view = CreateBoundView();
-            view.Show(new SoundCueSource(SoundCueKind.Explosion.Id(), new Vector3(0f, 0f, 5f), 500f));
+            view.Show(new SoundCueSource(SoundCueKinds.Explosion, new Vector3(0f, 0f, 5f), 500f));
             var oldElement = view.Element;
 
             view.Bind(CloneLayout());
@@ -182,7 +182,7 @@ namespace Shooter.Tests.EditMode
 
             SquadReplyFeed.ClearSubscribers();
             SquadReplyFeed.Reply(SquadOrderReply.TargetDown("Bot_1"));
-            SubtitleFeed.Raise(SoundCueKind.Gunshot.Id(), Vector3.zero, 120f);
+            SubtitleFeed.Raise(SoundCueKinds.Gunshot, Vector3.zero, 120f);
 
             Assert.That(replies, Is.Empty);
             Assert.That(cues, Has.Count.EqualTo(1), "the sound cue subscribers belong to the core SubtitleFeed");
@@ -232,10 +232,10 @@ namespace Shooter.Tests.EditMode
             SubtitleFeed.CuePlayed += received.Add;
             LogAssert.Expect(LogType.Exception, new Regex("boom"));
 
-            SubtitleFeed.Raise(SoundCueKind.Reload.Id(), Vector3.one, 120f);
+            SubtitleFeed.Raise(SoundCueKinds.Reload, Vector3.one, 120f);
 
             Assert.That(received.Count(), Is.EqualTo(1));
-            Assert.That(received[0].KindId, Is.EqualTo(SoundCueKinds.ReloadId));
+            Assert.That(received[0].KindId, Is.EqualTo(SoundCueKinds.Reload));
             Assert.That(received[0].Position, Is.EqualTo((Vector3?)Vector3.one));
             Assert.That(received[0].AudibleDistance, Is.EqualTo(120f));
         }
@@ -245,7 +245,7 @@ namespace Shooter.Tests.EditMode
         {
             var view = CreateBoundView();
 
-            view.Show(new SoundCueSource(SoundCueKind.Reload.Id(), null, 120f));
+            view.Show(new SoundCueSource(SoundCueKinds.Reload, null, 120f));
 
             var background = view.LineLabels.Single().style.backgroundColor.value;
             Assert.That(background.r, Is.Zero);
@@ -261,7 +261,7 @@ namespace Shooter.Tests.EditMode
                 AccessibilitySettings.Default.With(AccessibilityValue.SubtitleBackgroundOpacity, 100)));
             var view = CreateBoundView();
 
-            view.Show(new SoundCueSource(SoundCueKind.Reload.Id(), null, 120f));
+            view.Show(new SoundCueSource(SoundCueKinds.Reload, null, 120f));
             view.Show(new SubtitleSpeech("Alpha", "前進"));
 
             Assert.That(view.LineLabels, Has.Count.EqualTo(2));
@@ -277,7 +277,7 @@ namespace Shooter.Tests.EditMode
             AppliedControlSettings.Apply(ControlSettings.Default.WithShowSubtitles(true).WithAccessibility(
                 AccessibilitySettings.Default.With(AccessibilityValue.SubtitleBackgroundOpacity, 30)));
             var view = CreateBoundView();
-            view.Show(new SoundCueSource(SoundCueKind.Reload.Id(), null, 120f));
+            view.Show(new SoundCueSource(SoundCueKinds.Reload, null, 120f));
 
             view.BackgroundColor = new Color(0.2f, 0.4f, 0.6f, 1f);
 

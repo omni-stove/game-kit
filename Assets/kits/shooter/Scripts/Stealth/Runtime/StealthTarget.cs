@@ -181,7 +181,7 @@ namespace Shooter.Runtime
                 return false;
             }
 
-            StealthNoise.Emit(gameObject, new SoundStimulus(SoundCueKind.Footstep, transform.position.ToNumerics(), radius, false));
+            StealthNoise.Emit(gameObject, new SoundStimulus(SoundCueKinds.Footstep, transform.position.ToNumerics(), radius, false));
             return true;
         }
     }
