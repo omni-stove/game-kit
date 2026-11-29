@@ -14,7 +14,7 @@ namespace GameKit.Runtime
         [SerializeField, Tooltip("コマンド・別名・チートの扱いの JSON。空なら Resources/" + CommandConsoleJson.ResourcePath + " から読み、それも無ければコマンド無しで開く")]
         private AssetOverride<TextAsset> _tuning;
 
-        private readonly Dictionary<string, Func<ConsoleInvocation, ConsoleResult>> _handlers =
+        private Dictionary<string, Func<ConsoleInvocation, ConsoleResult>> _handlers =
             new Dictionary<string, Func<ConsoleInvocation, ConsoleResult>>(StringComparer.Ordinal);
 
         private CommandConsole _console;
@@ -82,8 +82,15 @@ namespace GameKit.Runtime
 
         public bool Unregister(string id)
         {
+            // Spec に無くなって使えない処理も、ここで消せるようにする。
+            var removed = _handlers.Remove(id);
             var command = Console.Spec.FindCommand(id);
-            return command != null && _handlers.Remove(command.Id) && Console.Unregister(command.Id);
+            if (command != null)
+            {
+                removed |= Console.Unregister(command.Id);
+            }
+
+            return removed;
         }
 
         public bool Open()
@@ -133,16 +140,23 @@ namespace GameKit.Runtime
         {
             var console = new CommandConsole(spec, Debug.isDebugBuild) { Online = _online };
             console.CheatUsed += OnCheatUsed;
+            // 比較は新しい Spec に合わせ、キーも新しい Id に付け直す。
+            var rekeyed = new Dictionary<string, Func<ConsoleInvocation, ConsoleResult>>(spec.NameComparer);
             foreach (var pair in _handlers)
             {
-                if (console.Spec.FindCommand(pair.Key) == null)
+                var command = console.Spec.FindCommand(pair.Key);
+                if (command == null)
                 {
                     Debug.LogWarning($"{LogTag} command '{pair.Key}' is not in the new console spec; dropped", this);
+                    rekeyed[pair.Key] = pair.Value;
                     continue;
                 }
 
-                console.Register(pair.Key, pair.Value);
+                console.Register(command.Id, pair.Value);
+                rekeyed[command.Id] = pair.Value;
             }
+
+            _handlers = rekeyed;
 
             return console;
         }
