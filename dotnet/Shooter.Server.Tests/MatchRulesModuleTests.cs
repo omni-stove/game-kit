@@ -9,7 +9,6 @@ using GameKit.World;
 using NUnit.Framework;
 using Shooter.Core;
 using Shooter.Protocol;
-using ChatChannel = Shooter.Protocol.ChatChannel;
 
 namespace Shooter.Server.Tests
 {

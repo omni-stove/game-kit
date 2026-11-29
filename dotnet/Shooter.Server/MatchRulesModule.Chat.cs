@@ -17,7 +17,7 @@ namespace Shooter.Server
 
         // 参加していない人と試合の無いときに理由も出さずに捨てるのは、印と同じにするため。
         // 語の絞り込みをクライアントでなくここで掛けるのは、手を入れたクライアントでも素通りさせないため。
-        internal ChatRefusal? ServerChat(int playerId, Shooter.Protocol.ChatChannel channel, string text)
+        internal ChatRefusal? ServerChat(int playerId, ChatChannel channel, string text)
         {
             if (_session == null || _chatGate == null || !_session.HasPlayer(playerId))
             {
@@ -30,7 +30,7 @@ namespace Shooter.Server
                 return RefuseChat(playerId, ChatRefusal.RuleOff);
             }
 
-            var refusal = _chatGate.TryAccept(playerId, (GameKit.Core.ChatChannel)(int)channel, text, _now, out var accepted);
+            var refusal = _chatGate.TryAccept(playerId, channel, text, _now, out var accepted);
             if (refusal != ChatRefusal.None)
             {
                 return RefuseChat(playerId, refusal);
@@ -43,9 +43,9 @@ namespace Shooter.Server
             }
 
             _chatMessage.SenderId = line.SenderId;
-            _chatMessage.Channel = (Shooter.Protocol.ChatChannel)(int)line.Channel;
+            _chatMessage.Channel = line.Channel;
             _chatMessage.Text = line.Text;
-            if (line.Channel == GameKit.Core.ChatChannel.Team)
+            if (line.Channel == ChatChannel.Team)
             {
                 SendToTeam(_session.GetTeam(playerId), TransportChannel.Reliable, _chatMessage);
             }

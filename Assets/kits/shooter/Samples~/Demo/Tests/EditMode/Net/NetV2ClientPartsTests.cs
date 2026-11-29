@@ -489,6 +489,18 @@ namespace Shooter.Net.Tests
         }
 
         [Test]
+        public void TheChatPartKeepsAsManyLinesAsTheContextSays()
+        {
+            Assert.That(Context(null).ChatCapacity, Is.EqualTo(ClientChat.DefaultCapacity));
+            var context = Context(null);
+            context.ChatCapacity = 7;
+
+            _parts = NetV2ClientParts.Create(context);
+
+            Assert.That(_parts.OfType<NetV2ChatPart>().Single().Chat.Capacity, Is.EqualTo(7));
+        }
+
+        [Test]
         public void AStreakActivationIsTakenByTheStreakPart()
         {
             _parts = NetV2ClientParts.Create(Context(null));

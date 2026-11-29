@@ -36,6 +36,8 @@ namespace Shooter.Runtime
 
         public const string OtherKey = "moderation.reason.other";
 
+        public const string GriefingKey = "moderation.reason.griefing";
+
         public const string VoteKickStartKey = "moderation.voteKick.start";
 
         public const string VoteKickCalledKey = "moderation.voteKick.called";
@@ -53,7 +55,7 @@ namespace Shooter.Runtime
         public static IReadOnlyList<string> Keys { get; } = new[]
         {
             PlayersKey, BackKey, MuteKey, UnmuteKey, BlockKey, UnblockKey, ReportKey, ReportedKey, ReportPromptKey, CancelKey,
-            CheatingKey, AbuseKey, SpamKey, OffensiveNameKey, OtherKey,
+            CheatingKey, AbuseKey, SpamKey, OffensiveNameKey, OtherKey, GriefingKey,
             VoteKickStartKey, VoteKickCalledKey, VoteKickYesKey, VoteKickNoKey, VoteKickRemainingKey, VoteKickPassedKey, VoteKickFailedKey,
         };
 
@@ -113,6 +115,8 @@ namespace Shooter.Runtime
                     return new LocalizedText(OffensiveNameKey);
                 case ReportReason.Other:
                     return new LocalizedText(OtherKey);
+                case ReportReason.Griefing:
+                    return new LocalizedText(GriefingKey);
                 default:
                     throw new ArgumentOutOfRangeException(nameof(reason), reason, "reason is not a valid ReportReason");
             }

@@ -576,6 +576,31 @@ namespace Shooter.Protocol.Tests
         }
 
         [Test]
+        public void EveryCoreChatChannelSurvivesTheRoundTrip()
+        {
+            foreach (var channel in System.Enum.GetValues<ChatChannel>())
+            {
+                var request = ToServer<ChatRequestMessage>(new ChatRequestMessage { Channel = channel, Text = "hi" });
+                var chat = ToClient<ChatMessage>(new ChatMessage { SenderId = 1, Channel = channel, Text = "hi" });
+
+                Assert.That(request.Channel, Is.EqualTo(channel), channel.ToString());
+                Assert.That(chat.Channel, Is.EqualTo(channel), channel.ToString());
+            }
+        }
+
+        [Test]
+        public void ChatChannelsAreSentAsTheirCoreNumbers()
+        {
+            var writer = new MessageWriter();
+            writer.WriteMessage(new ChatMessage { SenderId = 1, Channel = ChatChannel.Team, Text = "hi" });
+
+            // Id (2 バイト)・版 (1 バイト)・送った人 (4 バイト) の次が欄
+            Assert.That(writer.ToArray()[2 + 1 + 4], Is.EqualTo((byte)ChatChannel.Team));
+            Assert.That((int)ChatChannel.All, Is.EqualTo(0));
+            Assert.That((int)ChatChannel.Team, Is.EqualTo(1));
+        }
+
+        [Test]
         public void EmptyOrTooLongChatIsNotWritten()
         {
             Assert.Throws<System.InvalidOperationException>(() => new MessageWriter().WriteMessage(new ChatRequestMessage { Text = "" }));

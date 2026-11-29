@@ -1,8 +1,7 @@
 using System;
+using GameKit.Core;
 using GameKit.Net;
 using Shooter.Protocol;
-using CoreReportReason = GameKit.Core.ReportReason;
-using WireReportReason = Shooter.Protocol.ReportReason;
 
 namespace Shooter.NetV2
 {
@@ -19,37 +18,24 @@ namespace Shooter.NetV2
             _log = log ?? throw new ArgumentNullException(nameof(log));
         }
 
-        public bool Send(int participantId, CoreReportReason reason)
+        public bool Send(int participantId, ReportReason reason)
         {
             if (participantId < 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(participantId), participantId, "participantId must not be negative");
             }
 
+            if (!Enum.IsDefined(typeof(ReportReason), reason))
+            {
+                throw new ArgumentOutOfRangeException(nameof(reason), reason, "reason must be a defined ReportReason");
+            }
+
             _request.TargetPlayerId = participantId;
-            _request.Reason = ToWire(reason);
+            _request.Reason = reason;
             _request.Comment = string.Empty;
             var sent = _send(_request);
             _log(ReportLog.Sent(participantId, reason, sent));
             return sent;
-        }
-
-        // 2 つの列挙は項目が違うので番号では写さない。番号で写すと Spam が AbusiveVoice のように別の理由として届く。
-        public static WireReportReason ToWire(CoreReportReason reason)
-        {
-            switch (reason)
-            {
-                case CoreReportReason.Cheating:
-                    return WireReportReason.Cheating;
-                case CoreReportReason.Abuse:
-                case CoreReportReason.Spam:
-                    return WireReportReason.AbusiveChat;
-                case CoreReportReason.OffensiveName:
-                case CoreReportReason.Other:
-                    return WireReportReason.Other;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(reason), reason, "reason must be a defined ReportReason");
-            }
         }
     }
 }

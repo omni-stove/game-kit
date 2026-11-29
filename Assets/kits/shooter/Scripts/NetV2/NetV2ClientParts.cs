@@ -75,6 +75,9 @@ namespace Shooter.NetV2
 
         public float KillCamSpeed { get; set; } = 1f;
 
+        // チャット欄に残す行の数。超えると古い行から消える
+        public int ChatCapacity { get; set; } = ClientChat.DefaultCapacity;
+
         // 回線の値 (GameSignals.NetStats) を出し直す間隔 (秒)
         public float NetStatsIntervalSeconds { get; set; } = NetV2NetStatsPart.DefaultIntervalSeconds;
 
@@ -169,7 +172,7 @@ namespace Shooter.NetV2
             {
                 blocks,
                 new NetV2MinimapPart(() => client.PlayerId, context.Pings, context.Minimap, context.ControlPointPosition),
-                new NetV2ChatPart(context.Send, ClientChat.DefaultCapacity, context.Log, blocks.Blocks),
+                new NetV2ChatPart(context.Send, context.ChatCapacity, context.Log, blocks.Blocks),
                 new NetV2MapVotePart(context.Send, context.Log, context.MapDecided),
                 new NetV2SpectatePart(client, context.Send, context.LocalPlayer),
 

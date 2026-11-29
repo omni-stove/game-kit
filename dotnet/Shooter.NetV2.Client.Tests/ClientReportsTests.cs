@@ -1,10 +1,9 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 using GameKit.Net;
 using NUnit.Framework;
 using Shooter.Protocol;
-using CoreReportReason = GameKit.Core.ReportReason;
-using WireReportReason = Shooter.Protocol.ReportReason;
 
 namespace Shooter.NetV2.Tests
 {
@@ -29,11 +28,11 @@ namespace Shooter.NetV2.Tests
         {
             var reports = new ClientReports(Send, _logs.Add);
 
-            Assert.That(reports.Send(4, CoreReportReason.Cheating), Is.True);
+            Assert.That(reports.Send(4, ReportReason.Cheating), Is.True);
 
             Assert.That(_sent.Count, Is.EqualTo(1));
             Assert.That(_sent[0].TargetPlayerId, Is.EqualTo(4));
-            Assert.That(_sent[0].Reason, Is.EqualTo(WireReportReason.Cheating));
+            Assert.That(_sent[0].Reason, Is.EqualTo(ReportReason.Cheating));
             Assert.That(_sent[0].Comment, Is.Empty);
             Assert.That(_logs, Is.EqualTo(_sentLogs));
         }
@@ -42,7 +41,7 @@ namespace Shooter.NetV2.Tests
         public void TheSentRequestFitsTheProtocol()
         {
             var reports = new ClientReports(Send, _logs.Add);
-            reports.Send(0, CoreReportReason.Other);
+            reports.Send(0, ReportReason.Other);
 
             var writer = new MessageWriter();
             Assert.DoesNotThrow(() => writer.WriteMessage(_sent[0]));
@@ -53,8 +52,8 @@ namespace Shooter.NetV2.Tests
         {
             var reports = new ClientReports(Send, _logs.Add);
 
-            reports.Send(4, CoreReportReason.Cheating);
-            reports.Send(4, CoreReportReason.Cheating);
+            reports.Send(4, ReportReason.Cheating);
+            reports.Send(4, ReportReason.Cheating);
 
             Assert.That(_sent.Count, Is.EqualTo(2));
         }
@@ -65,27 +64,21 @@ namespace Shooter.NetV2.Tests
             _connected = false;
             var reports = new ClientReports(Send, _logs.Add);
 
-            Assert.That(reports.Send(4, CoreReportReason.Spam), Is.False);
+            Assert.That(reports.Send(4, ReportReason.Spam), Is.False);
             Assert.That(_logs, Is.EqualTo(_notConnectedLogs));
         }
 
-        [TestCase(CoreReportReason.Cheating, WireReportReason.Cheating)]
-        [TestCase(CoreReportReason.Abuse, WireReportReason.AbusiveChat)]
-        [TestCase(CoreReportReason.Spam, WireReportReason.AbusiveChat)]
-        [TestCase(CoreReportReason.OffensiveName, WireReportReason.Other)]
-        [TestCase(CoreReportReason.Other, WireReportReason.Other)]
-        public void EachReasonIsSentAsAWireReason(CoreReportReason reason, WireReportReason expected)
-        {
-            Assert.That(ClientReports.ToWire(reason), Is.EqualTo(expected));
-        }
-
         [Test]
-        public void EveryReasonHasAWireReason()
+        public void EveryReasonIsSentAsItIs()
         {
-            foreach (var reason in Enum.GetValues<CoreReportReason>())
+            var reports = new ClientReports(Send, _logs.Add);
+
+            foreach (var reason in Enum.GetValues<ReportReason>())
             {
-                Assert.DoesNotThrow(() => ClientReports.ToWire(reason), reason.ToString());
+                reports.Send(4, reason);
             }
+
+            Assert.That(_sent.ConvertAll(request => request.Reason), Is.EqualTo(Enum.GetValues<ReportReason>()));
         }
 
         [Test]
@@ -93,8 +86,8 @@ namespace Shooter.NetV2.Tests
         {
             var reports = new ClientReports(Send, _logs.Add);
 
-            Assert.Throws<ArgumentOutOfRangeException>(() => reports.Send(-1, CoreReportReason.Cheating));
-            Assert.Throws<ArgumentOutOfRangeException>(() => reports.Send(4, (CoreReportReason)99));
+            Assert.Throws<ArgumentOutOfRangeException>(() => reports.Send(-1, ReportReason.Cheating));
+            Assert.Throws<ArgumentOutOfRangeException>(() => reports.Send(4, (ReportReason)99));
             Assert.That(_sent, Is.Empty);
             Assert.That(_logs, Is.Empty);
         }

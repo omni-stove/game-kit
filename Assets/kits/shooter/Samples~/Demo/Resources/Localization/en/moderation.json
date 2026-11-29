@@ -14,6 +14,7 @@
   "moderation.reason.spam": "Spam",
   "moderation.reason.offensiveName": "Offensive name",
   "moderation.reason.other": "Other",
+  "moderation.reason.griefing": "Griefing",
   "moderation.voteKick.start": "Vote to kick",
   "moderation.voteKick.called": "{0} started a vote to kick {1}",
   "moderation.voteKick.yes": "Yes",

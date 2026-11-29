@@ -4,14 +4,12 @@ using GameKit.Core;
 using GameKit.Net;
 using NUnit.Framework;
 using Shooter.Protocol;
-using CoreChatChannel = GameKit.Core.ChatChannel;
-using WireChatChannel = Shooter.Protocol.ChatChannel;
 
 namespace Shooter.NetV2.Tests
 {
     public sealed class ClientChatTests
     {
-        private readonly List<(WireChatChannel Channel, string Text)> _sent = new List<(WireChatChannel, string)>();
+        private readonly List<(ChatChannel Channel, string Text)> _sent = new List<(ChatChannel, string)>();
         private readonly List<string> _logs = new List<string>();
         private static readonly string[] _unknownChannelLogs = { "[Chat] ignored a line with an unknown channel sender=3 channel=7" };
         private static readonly string[] _sentLogs = { "[Chat] sent channel=Team length=10", "[Chat] sent channel=All length=2" };
@@ -31,15 +29,15 @@ namespace Shooter.NetV2.Tests
         {
             var chat = Chat(4);
 
-            Assert.That(chat.Handle(Message(2, WireChatChannel.All, "first"), 1d), Is.True);
-            Assert.That(chat.Handle(Message(5, WireChatChannel.Team, "second"), 2d), Is.True);
-            Assert.That(chat.Handle(Message(2, WireChatChannel.All, "third"), 3d), Is.True);
+            Assert.That(chat.Handle(Message(2, ChatChannel.All, "first"), 1d), Is.True);
+            Assert.That(chat.Handle(Message(5, ChatChannel.Team, "second"), 2d), Is.True);
+            Assert.That(chat.Handle(Message(2, ChatChannel.All, "third"), 3d), Is.True);
 
             Assert.That(chat.Lines, Is.EqualTo(new[]
             {
-                new ChatLine(2, CoreChatChannel.All, "first", 1d),
-                new ChatLine(5, CoreChatChannel.Team, "second", 2d),
-                new ChatLine(2, CoreChatChannel.All, "third", 3d),
+                new ChatLine(2, ChatChannel.All, "first", 1d),
+                new ChatLine(5, ChatChannel.Team, "second", 2d),
+                new ChatLine(2, ChatChannel.All, "third", 3d),
             }));
             Assert.That(_logs, Has.Member("[Chat] received sender=5 channel=Team length=6 at=2.00"));
             Assert.That(_logs, Has.None.Contains("second"), "the text is not logged");
@@ -50,9 +48,9 @@ namespace Shooter.NetV2.Tests
         {
             var chat = Chat(2);
 
-            chat.Handle(Message(1, WireChatChannel.All, "a"), 1d);
-            chat.Handle(Message(1, WireChatChannel.All, "b"), 2d);
-            chat.Handle(Message(1, WireChatChannel.All, "c"), 3d);
+            chat.Handle(Message(1, ChatChannel.All, "a"), 1d);
+            chat.Handle(Message(1, ChatChannel.All, "b"), 2d);
+            chat.Handle(Message(1, ChatChannel.All, "c"), 3d);
 
             Assert.That(chat.Lines.Count, Is.EqualTo(2));
             Assert.That(chat.Lines[0].Text, Is.EqualTo("b"));
@@ -74,8 +72,8 @@ namespace Shooter.NetV2.Tests
         {
             var chat = Chat(2);
 
-            Assert.Throws<ArgumentOutOfRangeException>(() => chat.Handle(Message(1, WireChatChannel.All, "a"), -1d));
-            Assert.Throws<ArgumentOutOfRangeException>(() => chat.Handle(Message(1, WireChatChannel.All, "a"), double.NaN));
+            Assert.Throws<ArgumentOutOfRangeException>(() => chat.Handle(Message(1, ChatChannel.All, "a"), -1d));
+            Assert.Throws<ArgumentOutOfRangeException>(() => chat.Handle(Message(1, ChatChannel.All, "a"), double.NaN));
             Assert.That(chat.Lines, Is.Empty);
         }
 
@@ -84,7 +82,7 @@ namespace Shooter.NetV2.Tests
         {
             var chat = Chat(2);
 
-            Assert.That(chat.Handle(Message(3, (WireChatChannel)7, "a"), 0d), Is.True);
+            Assert.That(chat.Handle(Message(3, (ChatChannel)7, "a"), 0d), Is.True);
 
             Assert.That(chat.Lines, Is.Empty);
             Assert.That(_logs, Is.EqualTo(_unknownChannelLogs));
@@ -95,11 +93,11 @@ namespace Shooter.NetV2.Tests
         {
             var chat = Chat(2);
 
-            Assert.That(chat.Send(CoreChatChannel.Team, "  hello team  ", out var refusal), Is.True);
-            Assert.That(chat.Send(CoreChatChannel.All, "gg", out _), Is.True);
+            Assert.That(chat.Send(ChatChannel.Team, "  hello team  ", out var refusal), Is.True);
+            Assert.That(chat.Send(ChatChannel.All, "gg", out _), Is.True);
 
             Assert.That(refusal, Is.EqualTo(ChatRefusal.None));
-            Assert.That(_sent, Is.EqualTo(new[] { (WireChatChannel.Team, "hello team"), (WireChatChannel.All, "gg") }));
+            Assert.That(_sent, Is.EqualTo(new[] { (ChatChannel.Team, "hello team"), (ChatChannel.All, "gg") }));
             Assert.That(_logs, Is.EqualTo(_sentLogs));
             Assert.That(chat.Lines, Is.Empty, "the line is shown when the server sends it back");
         }
@@ -114,14 +112,14 @@ namespace Shooter.NetV2.Tests
                 return true;
             }, _logs.Add);
 
-            chat.Send(CoreChatChannel.All, "héllo", out _);
+            chat.Send(ChatChannel.All, "héllo", out _);
 
             Assert.That(sent.Id, Is.EqualTo(MessageIds.ChatRequest));
             var writer = new MessageWriter();
             sent.Write(writer);
             var read = new ChatRequestMessage();
             read.Read(new MessageReader(writer.ToArray()));
-            Assert.That(read.Channel, Is.EqualTo(WireChatChannel.All));
+            Assert.That(read.Channel, Is.EqualTo(ChatChannel.All));
             Assert.That(read.Text, Is.EqualTo("héllo"));
         }
 
@@ -130,8 +128,8 @@ namespace Shooter.NetV2.Tests
         {
             var chat = Chat(2);
 
-            Assert.That(chat.Send(CoreChatChannel.All, "   ", out var blank), Is.False);
-            Assert.That(chat.Send(CoreChatChannel.All, null, out var none), Is.False);
+            Assert.That(chat.Send(ChatChannel.All, "   ", out var blank), Is.False);
+            Assert.That(chat.Send(ChatChannel.All, null, out var none), Is.False);
 
             Assert.That(blank, Is.EqualTo(ChatRefusal.Empty));
             Assert.That(none, Is.EqualTo(ChatRefusal.Empty));
@@ -144,8 +142,8 @@ namespace Shooter.NetV2.Tests
         {
             var chat = Chat(2);
 
-            Assert.That(chat.Send(CoreChatChannel.All, new string('a', MatchProtocol.MaxChatBytes), out var fits), Is.True);
-            Assert.That(chat.Send(CoreChatChannel.All, new string('あ', MatchProtocol.MaxChatBytes / 3 + 1), out var tooLong), Is.False);
+            Assert.That(chat.Send(ChatChannel.All, new string('a', MatchProtocol.MaxChatBytes), out var fits), Is.True);
+            Assert.That(chat.Send(ChatChannel.All, new string('あ', MatchProtocol.MaxChatBytes / 3 + 1), out var tooLong), Is.False);
 
             Assert.That(fits, Is.EqualTo(ChatRefusal.None));
             Assert.That(tooLong, Is.EqualTo(ChatRefusal.TooLong));
@@ -158,7 +156,7 @@ namespace Shooter.NetV2.Tests
         {
             var chat = Chat(2);
 
-            Assert.That(chat.Send(CoreChatChannel.All, "a\uD800b", out _), Is.True);
+            Assert.That(chat.Send(ChatChannel.All, "a\uD800b", out _), Is.True);
 
             Assert.That(_sent[0].Text, Is.EqualTo("a�b"));
         }
@@ -169,7 +167,7 @@ namespace Shooter.NetV2.Tests
             var chat = Chat(2);
             _connected = false;
 
-            Assert.That(chat.Send(CoreChatChannel.All, "hi", out var refusal), Is.False);
+            Assert.That(chat.Send(ChatChannel.All, "hi", out var refusal), Is.False);
 
             Assert.That(refusal, Is.EqualTo(ChatRefusal.None));
             Assert.That(_logs, Is.EqualTo(_notConnectedLogs));
@@ -179,7 +177,7 @@ namespace Shooter.NetV2.Tests
         public void ClearForgetsTheLines()
         {
             var chat = Chat(2);
-            chat.Handle(Message(1, WireChatChannel.All, "a"), 0d);
+            chat.Handle(Message(1, ChatChannel.All, "a"), 0d);
 
             chat.Clear();
 
@@ -193,10 +191,10 @@ namespace Shooter.NetV2.Tests
             var chat = new ClientChat(4, Send, _logs.Add, blocks);
             blocks.SetBlocked(5, true);
 
-            Assert.That(chat.Handle(Message(5, WireChatChannel.All, "secret"), 1d), Is.True, "the message is still taken");
-            Assert.That(chat.Handle(Message(6, WireChatChannel.All, "hello"), 2d), Is.True);
+            Assert.That(chat.Handle(Message(5, ChatChannel.All, "secret"), 1d), Is.True, "the message is still taken");
+            Assert.That(chat.Handle(Message(6, ChatChannel.All, "hello"), 2d), Is.True);
 
-            Assert.That(chat.Lines, Is.EqualTo(new[] { new ChatLine(6, CoreChatChannel.All, "hello", 2d) }));
+            Assert.That(chat.Lines, Is.EqualTo(new[] { new ChatLine(6, ChatChannel.All, "hello", 2d) }));
             Assert.That(_logs, Has.Member("[Chat] dropped a line from a blocked sender=5"));
             Assert.That(_logs, Has.None.Contains("secret"));
         }
@@ -206,15 +204,15 @@ namespace Shooter.NetV2.Tests
         {
             var blocks = Blocks();
             var chat = new ClientChat(4, Send, _logs.Add, blocks);
-            chat.Handle(Message(5, WireChatChannel.All, "a"), 1d);
-            chat.Handle(Message(6, WireChatChannel.Team, "b"), 2d);
-            chat.Handle(Message(5, WireChatChannel.All, "c"), 3d);
+            chat.Handle(Message(5, ChatChannel.All, "a"), 1d);
+            chat.Handle(Message(6, ChatChannel.Team, "b"), 2d);
+            chat.Handle(Message(5, ChatChannel.All, "c"), 3d);
             blocks.SetBlocked(5, true);
 
             Assert.That(chat.RemoveBlocked(), Is.EqualTo(2));
             Assert.That(chat.RemoveBlocked(), Is.Zero);
 
-            Assert.That(chat.Lines, Is.EqualTo(new[] { new ChatLine(6, CoreChatChannel.Team, "b", 2d) }));
+            Assert.That(chat.Lines, Is.EqualTo(new[] { new ChatLine(6, ChatChannel.Team, "b", 2d) }));
             Assert.That(_logs, Has.Member("[Chat] removed 2 shown line(s) from blocked senders"));
         }
 
@@ -224,12 +222,12 @@ namespace Shooter.NetV2.Tests
             var blocks = Blocks();
             var chat = new ClientChat(4, Send, _logs.Add, blocks);
             blocks.SetBlocked(5, true);
-            chat.Handle(Message(5, WireChatChannel.All, "a"), 1d);
+            chat.Handle(Message(5, ChatChannel.All, "a"), 1d);
 
             blocks.SetBlocked(5, false);
-            chat.Handle(Message(5, WireChatChannel.All, "b"), 2d);
+            chat.Handle(Message(5, ChatChannel.All, "b"), 2d);
 
-            Assert.That(chat.Lines, Is.EqualTo(new[] { new ChatLine(5, CoreChatChannel.All, "b", 2d) }));
+            Assert.That(chat.Lines, Is.EqualTo(new[] { new ChatLine(5, ChatChannel.All, "b", 2d) }));
         }
 
         [Test]
@@ -239,7 +237,7 @@ namespace Shooter.NetV2.Tests
             var chat = new ClientChat(4, Send, _logs.Add, blocks);
             blocks.SetMuted(5, true);
 
-            chat.Handle(Message(5, WireChatChannel.All, "a"), 1d);
+            chat.Handle(Message(5, ChatChannel.All, "a"), 1d);
 
             Assert.That(chat.Lines.Count, Is.EqualTo(1));
         }
@@ -248,7 +246,7 @@ namespace Shooter.NetV2.Tests
         public void WithoutBlocksRemoveBlockedDoesNothing()
         {
             var chat = Chat(2);
-            chat.Handle(Message(5, WireChatChannel.All, "a"), 1d);
+            chat.Handle(Message(5, ChatChannel.All, "a"), 1d);
 
             Assert.That(chat.RemoveBlocked(), Is.Zero);
             Assert.That(chat.Lines.Count, Is.EqualTo(1));
@@ -261,7 +259,7 @@ namespace Shooter.NetV2.Tests
             Assert.Throws<ArgumentNullException>(() => new ClientChat(1, null, _logs.Add));
             Assert.Throws<ArgumentNullException>(() => new ClientChat(1, Send, null));
             Assert.That(new ClientChat(ClientChat.DefaultCapacity, Send, _logs.Add).Capacity, Is.EqualTo(ClientChat.DefaultCapacity));
-            Assert.Throws<ArgumentOutOfRangeException>(() => Chat(1).Send((CoreChatChannel)9, "a", out _));
+            Assert.Throws<ArgumentOutOfRangeException>(() => Chat(1).Send((ChatChannel)9, "a", out _));
         }
 
         private ClientChat Chat(int capacity)
@@ -288,7 +286,7 @@ namespace Shooter.NetV2.Tests
             return true;
         }
 
-        private static ChatMessage Message(int senderId, WireChatChannel channel, string text)
+        private static ChatMessage Message(int senderId, ChatChannel channel, string text)
         {
             return new ChatMessage { SenderId = senderId, Channel = channel, Text = text };
         }
