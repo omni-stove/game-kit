@@ -59,7 +59,7 @@ namespace Shooter.Runtime
             var rightPressed = _attackAction.IsPressed();
             var rightWasPressed = _attackAction.WasPressedThisFrame();
 
-            // 二丁持ちでない武器の間に読まないのは、同じボタンを覗き込み (AimDownSights) と近接武器の投げが使うため。
+            // 二丁持ちでない武器の間に読まないのは、同じボタンを覗き込み (AimDownSights)・近接武器の投げ・丸盾のガード (SyncShield) が使うため。
             if (_offhandAction == null || !IsAkimbo)
             {
                 DropOffhand();

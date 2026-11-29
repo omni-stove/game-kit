@@ -1,4 +1,5 @@
 using System;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -28,11 +29,27 @@ namespace Shooter.Runtime
 
         public bool IsShieldRaised => HeldShield != null && _heldShield.IsRaised;
 
+        public bool IsShieldGuarding => IsShieldRaised && _heldShield.IsGuarding;
+
+        // 覗き込みのボタン (OffhandAction) に加えてガードさせる。入力を持たない呼び手 (テストや操作の代行) が使う。
+        public bool GuardHeld { get; set; }
+
+        // 丸盾 (RiotShieldSpec.GuardsOnAim) は覗き込みのボタンを押している間だけ正面に構えるので、そのボタンを近接武器の投げや二丁持ちの左手に使わせない。
+        public bool GuardsOnAim
+        {
+            get
+            {
+                var weapon = Weapon;
+                return weapon != null && weapon.Spec.IsShield && weapon.Spec.Shield.GuardsOnAim;
+            }
+        }
+
         // 持ち替え中・しまっている間に殴れると、構えていない盾で殴れてしまう。
         public bool IsShieldBashBlocked => IsHolstered || IsSwitching || (FireBlocker != null && FireBlocker());
 
         // 走って盾を下げている間は掛けない。下げて走るほうが速いのは、盾を構えたまま走れない代わりにするため。
-        public float ShieldMoveSpeedMultiplier => IsShieldRaised ? _heldShield.Spec.MoveSpeedMultiplier : 1f;
+        // 丸盾はガードしている間だけ掛ける。脇に提げているだけで遅くなると、盾を持つ武器が槍より重いだけになる。
+        public float ShieldMoveSpeedMultiplier => IsShieldGuarding ? _heldShield.Spec.MoveSpeedMultiplier : 1f;
 
         private string HolderId
         {
@@ -77,6 +94,12 @@ namespace Shooter.Runtime
             if (_heldShield.SetRaised(raised))
             {
                 Debug.Log(raised ? RiotShieldLog.Raised(HolderId) : RiotShieldLog.Lowered(HolderId, SprintLowerCause), this);
+            }
+
+            var guarding = raised && (GuardHeld || (_offhandAction != null && HeldInput.IsHeld(_offhandAction)));
+            if (_heldShield.SetGuarding(guarding) && _heldShield.Spec.GuardsOnAim)
+            {
+                Debug.Log(RiotShieldLog.Guard(HolderId, _heldShield.IsGuarding), this);
             }
 
             _heldShield.ReapplyIgnoredCollisions();

@@ -15,6 +15,7 @@ namespace Shooter.Tests.EditMode
     public sealed class MeleeWeaponTests
     {
         private const string CrowbarId = "2b92ec24-9e3b-4b5a-bf0a-ebaf3b48b544";
+        private const string SpearId = "c3ab67fb-221e-469e-bda2-132499eeca43";
         private const string HolderId = "holder";
 
         // 開いているシーンの物に当たらないよう、離れた所に置く。
@@ -26,6 +27,7 @@ namespace Shooter.Tests.EditMode
         private static readonly MeleeSpec Heavy = new MeleeSpec(80, 2.5f, 90f, 0.6f, 0.2f, 0.25f, 0f);
         private static readonly MeleeThrowSpec Throw = new MeleeThrowSpec(55, 18f, 4f, 720f, 0.12f, 8f);
         private static readonly MeleeWeaponSpec Crowbar = new MeleeWeaponSpec(Light, Heavy, 0.2f, 0.8f, Throw);
+        private static readonly RiotShieldSpec SpearShield = new RiotShieldSpec(rest: RiotShieldRestSpec.Default);
 
         private readonly List<Object> _spawned = new List<Object>();
         private GameObject _body;
@@ -36,6 +38,7 @@ namespace Shooter.Tests.EditMode
         private MeleeController _melee;
         private WeaponDefinition _crowbar;
         private WeaponDefinition _rifle;
+        private WeaponDefinition _spear;
         private InputAction _move;
         private InputAction _sprint;
         private InputAction _crouch;
@@ -80,11 +83,14 @@ namespace Shooter.Tests.EditMode
             _rifle = ScriptableObject.CreateInstance<WeaponDefinition>();
             _rifle.name = "Rifle";
             WeaponAssets.Configure(_rifle, TestWeapons.RifleSpec());
+            _spear = ScriptableObject.CreateInstance<WeaponDefinition>();
+            _spear.name = "Spear";
+            WeaponAssets.Configure(_spear, new WeaponSpec(SpearId, "weapon.spear", WeaponCategory.Melee, shield: SpearShield, melee: Crowbar));
 
             _attack = new InputAction("Attack", InputActionType.Button);
             _reload = new InputAction("Reload", InputActionType.Button);
             _weapon = camera.gameObject.AddComponent<WeaponController>();
-            _weapon.Initialize(camera.transform, _attack, _reload, null, null, new[] { _crowbar, _rifle });
+            _weapon.Initialize(camera.transform, _attack, _reload, null, null, new[] { _crowbar, _rifle, _spear });
 
             _meleeAction = new InputAction("Melee", InputActionType.Button);
             _throwAction = new InputAction("Throw", InputActionType.Button);
@@ -132,6 +138,7 @@ namespace Shooter.Tests.EditMode
             Object.DestroyImmediate(_body);
             Object.DestroyImmediate(_crowbar);
             Object.DestroyImmediate(_rifle);
+            Object.DestroyImmediate(_spear);
             if (_dummy != null)
             {
                 Object.DestroyImmediate(_dummy.gameObject);
@@ -300,6 +307,84 @@ namespace Shooter.Tests.EditMode
             Assert.That(_melee.TrySwing(), Is.True);
 
             AssertSwingValues(_melee.Swing.CurrentSpec, Light);
+        }
+
+        [Test]
+        public void AMeleeWeaponWithAShieldHoldsThePlateWhileItIsOut()
+        {
+            Assert.That(_weapon.Select(SpearId), Is.True);
+            _weapon.Tick(10f);
+
+            Assert.That(_weapon.IsMeleeWeapon, Is.True);
+            Assert.That(_weapon.HeldShield, Is.Not.Null);
+            Assert.That(_weapon.HeldShield.WeaponId, Is.EqualTo(SpearId));
+        }
+
+        [Test]
+        public void TheShieldRestsAtTheLeftSideUntilTheGuardIsHeld()
+        {
+            Assert.That(_weapon.Select(SpearId), Is.True);
+            _weapon.Tick(10f);
+            var plate = _weapon.HeldShield.transform;
+
+            Assert.That(_weapon.IsShieldRaised, Is.True);
+            Assert.That(_weapon.IsShieldGuarding, Is.False);
+            Assert.That(plate.localPosition, Is.EqualTo(new Vector3(RiotShieldRestSpec.DefaultRight, 0f, RiotShieldRestSpec.DefaultForward)));
+            Assert.That(plate.localRotation.eulerAngles.y, Is.EqualTo(360f + RiotShieldRestSpec.DefaultYawDegrees).Within(0.01f));
+            Assert.That(_weapon.ShieldMoveSpeedMultiplier, Is.EqualTo(1f), "resting at the side does not slow the holder");
+            Assert.That(_weapon.GuardsOnAim, Is.True);
+        }
+
+        [Test]
+        public void HoldingTheGuardBringsTheShieldToTheFrontAndLettingGoPutsItBack()
+        {
+            Assert.That(_weapon.Select(SpearId), Is.True);
+            _weapon.Tick(10f);
+            var plate = _weapon.HeldShield.transform;
+
+            LogAssert.Expect(LogType.Log, "[Combat] riot-shield guard id=holder");
+            _weapon.GuardHeld = true;
+            _weapon.Tick(0f);
+
+            Assert.That(_weapon.IsShieldGuarding, Is.True);
+            Assert.That(plate.localPosition, Is.EqualTo(new Vector3(0f, 0f, RiotShieldSpec.HeldForward)));
+            Assert.That(plate.localRotation, Is.EqualTo(Quaternion.identity));
+            Assert.That(_weapon.ShieldMoveSpeedMultiplier, Is.EqualTo(SpearShield.MoveSpeedMultiplier));
+
+            LogAssert.Expect(LogType.Log, "[Combat] riot-shield rest id=holder");
+            _weapon.GuardHeld = false;
+            _weapon.Tick(0f);
+
+            Assert.That(_weapon.IsShieldGuarding, Is.False);
+            Assert.That(plate.localPosition, Is.EqualTo(new Vector3(RiotShieldRestSpec.DefaultRight, 0f, RiotShieldRestSpec.DefaultForward)));
+        }
+
+        [Test]
+        public void TheAttackButtonSwingsTheWeaponNotTheShieldWhenBothAreHeld()
+        {
+            Assert.That(_weapon.Select(SpearId), Is.True);
+            _weapon.Tick(10f);
+
+            _weapon.PullTrigger(true, true);
+            LogAssert.Expect(LogType.Log, "[Melee] weapon-swing id=holder weapon=" + SpearId + " charge=0.00");
+            _weapon.PullTrigger(false, false);
+
+            Assert.That(_melee.IsMeleeWeaponSwinging, Is.True);
+            Assert.That(_melee.IsShieldBashing, Is.False);
+            AssertSwingValues(_melee.Swing.CurrentSpec, Light);
+        }
+
+        [Test]
+        public void TheMeleeButtonBashesWithTheShieldWhenBothAreHeld()
+        {
+            Assert.That(_weapon.Select(SpearId), Is.True);
+            _weapon.Tick(10f);
+
+            LogAssert.Expect(LogType.Log, "[Melee] shield-bash id=holder weapon=" + SpearId);
+            Assert.That(_melee.TrySwing(), Is.True);
+
+            Assert.That(_melee.IsShieldBashing, Is.True);
+            AssertSwingValues(_melee.Swing.CurrentSpec, RiotShieldSpec.Default.Bash);
         }
 
         [Test]

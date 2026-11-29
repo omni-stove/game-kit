@@ -191,6 +191,13 @@ namespace Shooter.Editor
             (StaggerKind.Blast, BlastState),
         };
 
+        // パッケージとして入れたゲーム側ではリグは組み上がった状態で同梱され、Packages/ の下へは書き込めないので、メニューを押せなくする。
+        [MenuItem(MenuPath, true)]
+        private static bool CanBuild()
+        {
+            return Folder.StartsWith("Assets/", StringComparison.Ordinal);
+        }
+
         [MenuItem(MenuPath)]
         public static void Build()
         {

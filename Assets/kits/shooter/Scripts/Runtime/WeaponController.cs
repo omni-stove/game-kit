@@ -285,14 +285,15 @@ namespace Shooter.Runtime
                 return false;
             }
 
-            if (weapon.Spec.IsShield)
-            {
-                return PullShieldTrigger(weapon, wasPressedThisFrame);
-            }
-
+            // 盾を添えた近接武器 (槍と盾など) では、攻撃のボタンを武器の振りに回し、盾の殴りは近接攻撃のボタンに残す。
             if (weapon.Spec.IsMelee)
             {
                 return PullMeleeTrigger(weapon, isPressed, wasPressedThisFrame);
+            }
+
+            if (weapon.Spec.IsShield)
+            {
+                return PullShieldTrigger(weapon, wasPressedThisFrame);
             }
 
             if (IsFireBlocked || !weapon.Ammo.CanFire || weapon.IsJammed)
