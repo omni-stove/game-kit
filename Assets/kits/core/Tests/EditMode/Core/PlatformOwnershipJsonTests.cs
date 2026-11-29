@@ -9,13 +9,14 @@ namespace GameKit.Core.Tests
         private const string _source = "ownership.json";
 
         private static readonly string[] _expectedItemNames = { "owned" };
+        private static readonly string[] _expectedOwned = { "dlc-maps", "dlc-skins" };
 
         [Test]
         public void ReadsEveryOwnedProduct()
         {
             var spec = PlatformOwnershipJson.Parse("{\"owned\": [\"dlc-maps\", \" dlc-skins \"]}", _source);
 
-            Assert.That(spec.Owned, Is.EqualTo(new[] { "dlc-maps", "dlc-skins" }));
+            Assert.That(spec.Owned, Is.EqualTo(_expectedOwned));
             Assert.That(spec.Owns("dlc-maps"), Is.True);
             Assert.That(spec.Owns("dlc-skins"), Is.True);
             Assert.That(spec.Owns("dlc-weapons"), Is.False);

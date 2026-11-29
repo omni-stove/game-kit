@@ -7,6 +7,8 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class OfflinePlatformTests
     {
+        private static readonly string[] _expectedNoPlatformReasons = { "no-platform" };
+
         [Test]
         public void OwnershipAnswersFromTheJsonList()
         {
@@ -98,7 +100,7 @@ namespace GameKit.Core.Tests
 
             invites.Send("friend-a", "session-x", reasons.Add);
 
-            Assert.That(reasons, Is.EqualTo(new[] { "no-platform" }));
+            Assert.That(reasons, Is.EqualTo(_expectedNoPlatformReasons));
             Assert.That(OfflinePlatformInvites.NoPlatformReason, Is.EqualTo("no-platform"));
             Assert.That(invites.Pending, Is.Empty);
             Assert.Throws<ArgumentException>(() => invites.Send(" ", "session-x", reasons.Add));
