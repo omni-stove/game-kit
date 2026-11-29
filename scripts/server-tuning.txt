@@ -49,3 +49,6 @@ resources-only vip.json
 resources-only leaderboards.json
 resources-only mutators.json
 resources-only telemetry.json
+# パーティとロビー検索はクライアントだけで使うので、サーバーは読まない。
+resources-only lobby-search.json
+resources-only party.json
