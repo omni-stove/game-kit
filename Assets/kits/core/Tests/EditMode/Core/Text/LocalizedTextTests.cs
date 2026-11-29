@@ -21,8 +21,10 @@ namespace GameKit.Core.Tests
         [Test]
         public void PluralTextsAreEqualOnlyWithTheSameCount()
         {
-            Assert.That(LocalizedText.Plural("k", 3, 3), Is.EqualTo(LocalizedText.Plural("k", 3, 3)));
-            Assert.That(LocalizedText.Plural("k", 3, 3).GetHashCode(), Is.EqualTo(LocalizedText.Plural("k", 3, 3).GetHashCode()));
+            var first = LocalizedText.Plural("k", 3, 3);
+            var second = LocalizedText.Plural("k", 3, 3);
+            Assert.That(first, Is.EqualTo(second));
+            Assert.That(first.GetHashCode(), Is.EqualTo(second.GetHashCode()));
             Assert.That(LocalizedText.Plural("k", 3, 3), Is.Not.EqualTo(LocalizedText.Plural("k", 4, 3)));
             Assert.That(LocalizedText.Plural("k", 3, 3), Is.Not.EqualTo(new LocalizedText("k", 3)));
             Assert.That(LocalizedText.Plural("k", 1.5f), Is.Not.EqualTo(LocalizedText.Plural("k", 1)));

@@ -5,15 +5,15 @@ namespace GameKit.Core.Tests
 {
     public sealed class LanguageRulesTests
     {
-        private const string Nbsp = " ";
+        private const string _nbsp =" ";
 
         private static readonly DateTime _afternoon = new DateTime(2026, 11, 29, 14, 5, 9, DateTimeKind.Unspecified);
 
         [TestCase("en", 1234567, "1,234,567")]
         [TestCase("ja", 1234567, "1,234,567")]
-        [TestCase("ru", 1234567, "1" + Nbsp + "234" + Nbsp + "567")]
+        [TestCase("ru", 1234567, "1" + _nbsp + "234" + _nbsp + "567")]
         [TestCase("en", -1500, "-1,500")]
-        [TestCase("ru", -1500, "-1" + Nbsp + "500")]
+        [TestCase("ru", -1500, "-1" + _nbsp + "500")]
         [TestCase("en", 999, "999")]
         [TestCase("ru", 0, "0")]
         public void IntegersAreGroupedByTheLanguage(string code, int value, string expected)
@@ -23,7 +23,7 @@ namespace GameKit.Core.Tests
 
         [TestCase("en", 1234.5f, "1,234.5")]
         [TestCase("ja", 1234.5f, "1,234.5")]
-        [TestCase("ru", 1234.5f, "1" + Nbsp + "234,5")]
+        [TestCase("ru", 1234.5f, "1" + _nbsp + "234,5")]
         [TestCase("en", 2f, "2")]
         [TestCase("en", 1.25f, "1.25")]
         [TestCase("en", 1.23456f, "1.235")]
@@ -36,7 +36,7 @@ namespace GameKit.Core.Tests
 
         [TestCase("en", 1234.567, 2, "1,234.57")]
         [TestCase("ja", 1234.567, 2, "1,234.57")]
-        [TestCase("ru", 1234.567, 2, "1" + Nbsp + "234,57")]
+        [TestCase("ru", 1234.567, 2, "1" + _nbsp + "234,57")]
         [TestCase("en", 5d, 2, "5.00")]
         [TestCase("ru", 5d, 1, "5,0")]
         [TestCase("en", 1234.567, 0, "1,235")]
@@ -85,9 +85,9 @@ namespace GameKit.Core.Tests
             var rules = LanguageRulesFixture.Rules("ru");
 
             Assert.That(rules.TryFormat(1234, "n", out var integer), Is.True);
-            Assert.That(integer, Is.EqualTo("1" + Nbsp + "234"));
+            Assert.That(integer, Is.EqualTo("1" + _nbsp + "234"));
             Assert.That(rules.TryFormat(1234L, "n2", out var fixedLong), Is.True);
-            Assert.That(fixedLong, Is.EqualTo("1" + Nbsp + "234,00"));
+            Assert.That(fixedLong, Is.EqualTo("1" + _nbsp + "234,00"));
             Assert.That(rules.TryFormat(0.5m, "n", out var money), Is.True);
             Assert.That(money, Is.EqualTo("0,5"));
             Assert.That(rules.TryFormat(new DateTimeOffset(_afternoon, TimeSpan.FromHours(3)), "d", out var offset), Is.True);

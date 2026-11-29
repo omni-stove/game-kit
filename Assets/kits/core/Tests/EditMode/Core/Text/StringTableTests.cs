@@ -6,7 +6,7 @@ namespace GameKit.Core.Tests
 {
     public sealed class StringTableTests
     {
-        private const string RussianEnemies =
+        private const string _russianEnemies =
             "{'enemy.left.one':'Остался {0} враг','enemy.left.few':'Осталось {0} врага','enemy.left.many':'Осталось {0} врагов','enemy.left.other':'Осталось {0:n} врага'}";
 
         private static readonly string[] _missingFewWarning = { "missing plural key 'enemy.left.few'; using 'enemy.left.other'" };
@@ -311,7 +311,7 @@ namespace GameKit.Core.Tests
         [TestCase(0, "Осталось 0 врагов")]
         public void RussianPluralPicksOneFewOrMany(int count, string expected)
         {
-            var table = Plural("ru", RussianEnemies);
+            var table = Plural("ru", _russianEnemies);
 
             Assert.That(table.FormatPlural("enemy.left", count, count), Is.EqualTo(expected));
             Assert.That(_warnings, Is.Empty);
@@ -320,7 +320,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void RussianFractionsUseOtherAndTheRussianDecimalSeparator()
         {
-            var table = Plural("ru", RussianEnemies);
+            var table = Plural("ru", _russianEnemies);
 
             Assert.That(table.FormatPlural("enemy.left", 1.5f, 1.5f), Is.EqualTo("Осталось 1,5 врага"));
         }

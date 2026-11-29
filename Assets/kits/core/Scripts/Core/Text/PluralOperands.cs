@@ -112,6 +112,10 @@ namespace GameKit.Core
             return HashCode.Combine(N, I, V, W, F, T);
         }
 
+        public static bool operator ==(PluralOperands left, PluralOperands right) => left.Equals(right);
+
+        public static bool operator !=(PluralOperands left, PluralOperands right) => !left.Equals(right);
+
         public override string ToString()
         {
             return string.Format(CultureInfo.InvariantCulture, "n={0} i={1} v={2} w={3} f={4} t={5}", N, I, V, W, F, T);
