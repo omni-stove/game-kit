@@ -335,6 +335,10 @@ namespace Shooter.Core.Tests
         [TestCase("{\"aim\": {\"sight\": {\"aimedInProgress\": 1.5}}}", "aim.sight.aimedInProgress")]
         [TestCase("{\"aim\": {\"adsMoveSpreadDegrees\": 90.5}}", "aim.adsMoveSpreadDegrees")]
         [TestCase("{\"aim\": {\"adsMoveSpreadDegrees\": \"x\"}}", "aim.adsMoveSpreadDegrees")]
+        [TestCase("{\"aim\": {\"spreadPerShot\": -0.1}}", "aim.spreadPerShot")]
+        [TestCase("{\"aim\": {\"spreadRecoveryDelaySeconds\": \"x\"}}", "aim.spreadRecoveryDelaySeconds")]
+        [TestCase("{\"aim\": {\"spreadRecoveryPerSecond\": 1e39}}", "aim.spreadRecoveryPerSecond")]
+        [TestCase("{\"spreadPerShot\": 0.5}", "spreadPerShot")]
         [TestCase("{\"aim\": {\"sight\": {\"overlay\": true}}}", "aim.sight.overlay")]
         [TestCase("{\"aim\": {\"sight\": {\"visionMode\": \"Infrared\"}}}", "aim.sight.visionMode")]
         [TestCase("{\"aim\": {\"sight\": {\"visionMode\": 2}}}", "aim.sight.visionMode")]
@@ -484,6 +488,32 @@ namespace Shooter.Core.Tests
             Assert.That(WeaponSpecJson.Parse(WeaponSpecJson.Write(zero), "again.json").AdsMoveSpreadDegrees, Is.EqualTo(0f));
             Assert.That(WeaponSpecJson.Write(bare), Does.Not.Contain(WeaponSpecJson.AdsMoveSpreadDegreesItem), "a weapon without an aimed move spread writes the same JSON as before");
             Assert.That(read.WithFireInterval(read.FireInterval * 2f).AdsMoveSpreadDegrees, Is.EqualTo(0.9f));
+        }
+
+        [Test]
+        public void TheSpreadGrowthReadsBackAndIsLeftOutAtTheDefaults()
+        {
+            var read = WeaponSpecJson.Parse(
+                "{\"id\": \"" + _rifleId + "\", \"category\": \"AssaultRifle\", \"aim\": {\"spreadPerShot\": 0.5, \"spreadRecoveryDelaySeconds\": 0.4, \"spreadRecoveryPerSecond\": 1}}",
+                "x.json");
+            var bare = WeaponSpecJson.Parse("{\"id\": \"" + _rifleId + "\", \"category\": \"AssaultRifle\"}", "x.json");
+
+            Assert.That(read.SpreadPerShot, Is.EqualTo(0.5f));
+            Assert.That(read.SpreadRecoveryDelaySeconds, Is.EqualTo(0.4f));
+            Assert.That(read.SpreadRecoveryPerSecond, Is.EqualTo(1f));
+            Assert.That(bare.SpreadPerShot, Is.EqualTo(WeaponSpec.DefaultSpreadPerShot));
+            Assert.That(bare.SpreadRecoveryDelaySeconds, Is.EqualTo(WeaponSpec.DefaultSpreadRecoveryDelaySeconds));
+            Assert.That(bare.SpreadRecoveryPerSecond, Is.EqualTo(WeaponSpec.DefaultSpreadRecoveryPerSecond));
+            Assert.That(WeaponSpec.DefaultSpreadPerShot, Is.EqualTo(0.25f));
+            Assert.That(WeaponSpec.DefaultSpreadRecoveryDelaySeconds, Is.EqualTo(0.15f));
+            Assert.That(WeaponSpec.DefaultSpreadRecoveryPerSecond, Is.EqualTo(2f));
+
+            var again = WeaponSpecJson.Parse(WeaponSpecJson.Write(read), "again.json");
+            Assert.That(again.SpreadPerShot, Is.EqualTo(0.5f));
+            Assert.That(again.SpreadRecoveryDelaySeconds, Is.EqualTo(0.4f));
+            Assert.That(again.SpreadRecoveryPerSecond, Is.EqualTo(1f));
+            Assert.That(WeaponSpecJson.Write(bare), Does.Not.Contain("spreadPerShot").And.Not.Contain("spreadRecovery"), "a weapon at the defaults writes the same JSON as before");
+            Assert.That(read.WithFireInterval(read.FireInterval * 2f).SpreadPerShot, Is.EqualTo(0.5f));
         }
 
         [Test]

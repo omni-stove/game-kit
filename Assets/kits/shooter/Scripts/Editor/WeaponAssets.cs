@@ -115,6 +115,9 @@ namespace Shooter.Editor
                 ? spec.AdsMoveSpreadDegrees
                 : (float?)null;
             definition.RecoilRecoveryDelaySeconds = spec.RecoilRecoveryDelaySeconds;
+            definition.SpreadPerShot = spec.SpreadPerShot;
+            definition.SpreadRecoveryDelaySeconds = spec.SpreadRecoveryDelaySeconds;
+            definition.SpreadRecoveryPerSecond = spec.SpreadRecoveryPerSecond;
             definition.ShotNoiseRadius = spec.ShotNoiseRadius;
             definition.Weight = spec.Weight;
             definition.MoveSpeedMultiplier = spec.MoveSpeedMultiplier;
