@@ -399,7 +399,7 @@ namespace GameKit.Core.Tests
 
         [TestCase("[]", "invalid profile data: 'stats' must be an object")]
         [TestCase("{\"laps\":\"1\"}", "invalid profile data: 'stats.laps' must be a 32-bit integer")]
-        [TestCase("{\"laps\":1.5}", "invalid profile data: 'stats.laps' must be a 32-bit integer")]
+        [TestCase("{\"laps\":1.5}", "invalid save data: only integers are supported at line 1, column 9")]
         [TestCase("{\"laps\":9999999999}", "invalid profile data: 'stats.laps' must be a 32-bit integer")]
         public void BrokenStatsAreAFormatError(string stats, string message)
         {

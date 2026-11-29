@@ -82,7 +82,7 @@ namespace Shooter.Server.Tests
             {
                 new LeaderboardDefinition("kills", "leaderboard.kills", PlayerStat.Kills, LeaderboardAggregation.Sum, "TotalKills"),
                 new LeaderboardDefinition("deaths", "leaderboard.deaths", PlayerStat.Deaths),
-                new LeaderboardDefinition("played", "leaderboard.played", PlayerStat.MatchesPlayed),
+                new LeaderboardDefinition("played", "leaderboard.played", PlayerStat.MatchesPlayed, LeaderboardAggregation.Sum, "MatchesPlayed"),
                 new LeaderboardDefinition("best", "leaderboard.best", PlayerStat.Kills, LeaderboardAggregation.Max, "BestKills"),
             });
             Start(spec);
