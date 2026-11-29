@@ -87,6 +87,9 @@ namespace GameKit.Runtime
         // 選んだ項目の action と controlPath を返す。Id が Spec に無ければ false。
         protected abstract bool Select(TouchControlsSpec spec, string id, out string action, out string controlPath);
 
+        // Spec の controlPath で直に指したときは null。
+        protected InputAction BoundAction { get; private set; }
+
         protected abstract void Track(Touchscreen screen, float width, float height);
 
         protected abstract void Draw(float width, float height);
@@ -216,6 +219,7 @@ namespace GameKit.Runtime
             }
 
             _controlPath = path;
+            BoundAction = action;
             try
             {
                 base.OnEnable();

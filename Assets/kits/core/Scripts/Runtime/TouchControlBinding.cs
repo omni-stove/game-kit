@@ -1,5 +1,6 @@
 using System;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Utilities;
 
 namespace GameKit.Runtime
 {
@@ -61,6 +62,67 @@ namespace GameKit.Runtime
             }
 
             return null;
+        }
+
+        // 機器のスティックの stickDeadzone は、引数が無いときプロジェクトの設定の値を読む。
+        public static void DeviceDeadzone(out float min, out float max)
+        {
+            var settings = InputSystem.settings;
+            min = settings.defaultDeadzoneMin;
+            max = settings.defaultDeadzoneMax;
+        }
+
+        // 割り当て (path) に付いた stickDeadzone の min / max。無ければ false。引数が 0 のときは機器と同じく設定の値を読む。
+        public static bool TryFindBindingDeadzone(InputAction action, string path, out float min, out float max)
+        {
+            min = 0f;
+            max = 0f;
+            if (action == null || string.IsNullOrEmpty(path))
+            {
+                return false;
+            }
+
+            foreach (var binding in action.bindings)
+            {
+                if (binding.isComposite || binding.isPartOfComposite || !string.Equals(binding.effectivePath, path, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var processors = binding.effectiveProcessors;
+                if (string.IsNullOrEmpty(processors))
+                {
+                    continue;
+                }
+
+                foreach (var processor in NameAndParameters.ParseMultiple(processors))
+                {
+                    if (!string.Equals(processor.name, "stickDeadzone", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    DeviceDeadzone(out var defaultMin, out var defaultMax);
+                    min = defaultMin;
+                    max = defaultMax;
+                    foreach (var parameter in processor.parameters)
+                    {
+                        var value = parameter.value.ToSingle();
+                        if (string.Equals(parameter.name, "min", StringComparison.OrdinalIgnoreCase) && value > 0f)
+                        {
+                            min = value;
+                        }
+                        else if (string.Equals(parameter.name, "max", StringComparison.OrdinalIgnoreCase) && value > 0f)
+                        {
+                            max = value;
+                        }
+                    }
+
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static bool IsBasedOn(string layout, string baseLayout)

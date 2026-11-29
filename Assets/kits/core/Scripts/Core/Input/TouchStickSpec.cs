@@ -7,11 +7,6 @@ namespace GameKit.Core
     {
         public const float DefaultRadius = 0.12f;
 
-        // Input System の Gamepad のスティックに付いている stickDeadzone の既定。
-        public const float InputSystemDeadzoneMin = 0.125f;
-
-        public const float InputSystemDeadzoneMax = 0.925f;
-
         // 指を置いただけの小さなずれで歩き出さない大きさ。Input System のスティックの既定 (0.125) に近づける。
         public const float DefaultDeadzone = 0.1f;
 
@@ -62,17 +57,23 @@ namespace GameKit.Core
             return normalized / length * magnitude;
         }
 
-        // Input System のパッドのスティックは、受けた値にさらに stickDeadzone (min 0.125 / max 0.925) を掛ける。
-        // Output の値がそのままアクションに届くよう、その処理の逆を掛けた値を機器へ送る。
-        public static Vector2 ToDeviceValue(Vector2 output)
+        // Input System のパッドのスティックや割り当ての stickDeadzone は、受けた値にさらに不感帯 (min / max) を掛ける。
+        // Output の値がそのままアクションに届くよう、その処理の逆を掛けた値を送る。min / max は呼び出し側が設定から読んで渡す。
+        // 不感帯が 2 段 (割り当て、機器) あるときは、アクションに近い段から順に 2 回呼ぶ。
+        public static Vector2 ToDeviceValue(Vector2 output, float min, float max)
         {
+            if (!(min >= 0f && max > min && max <= 1f))
+            {
+                throw new ArgumentOutOfRangeException(nameof(min), min, "deadzone must satisfy 0 <= min < max <= 1");
+            }
+
             var length = output.Length();
             if (!(length > 0f))
             {
                 return Vector2.Zero;
             }
 
-            var raw = InputSystemDeadzoneMin + Math.Min(length, 1f) * (InputSystemDeadzoneMax - InputSystemDeadzoneMin);
+            var raw = min + Math.Min(length, 1f) * (max - min);
             return output / length * raw;
         }
 

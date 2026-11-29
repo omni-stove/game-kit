@@ -35,11 +35,17 @@ namespace GameKit.Core.Tests
         [Test]
         public void TheDeviceValueUndoesTheInputSystemDeadzone()
         {
-            AssertOutput(TouchStickSpec.ToDeviceValue(Vector2.Zero), 0f, 0f);
+            AssertOutput(TouchStickSpec.ToDeviceValue(Vector2.Zero, 0.125f, 0.925f), 0f, 0f);
 
             // 0.5 → 0.125 + 0.5 * 0.8 = 0.525
-            AssertOutput(TouchStickSpec.ToDeviceValue(new Vector2(0.5f, 0f)), 0.525f, 0f);
-            AssertOutput(TouchStickSpec.ToDeviceValue(new Vector2(0f, -1f)), 0f, -0.925f);
+            AssertOutput(TouchStickSpec.ToDeviceValue(new Vector2(0.5f, 0f), 0.125f, 0.925f), 0.525f, 0f);
+            AssertOutput(TouchStickSpec.ToDeviceValue(new Vector2(0f, -1f), 0.125f, 0.925f), 0f, -0.925f);
+
+            // 設定の不感帯が違えば、その分だけ逆算する。0.5 → 0.2 + 0.5 * 0.6 = 0.5
+            AssertOutput(TouchStickSpec.ToDeviceValue(new Vector2(0.5f, 0f), 0.2f, 0.8f), 0.5f, 0f);
+
+            // 2 段のときは、割り当て (0.2, 0.8)、機器 (0.125, 0.925) の順に掛ける。0.5 → 0.5 → 0.125 + 0.5 * 0.8 = 0.525
+            AssertOutput(TouchStickSpec.ToDeviceValue(TouchStickSpec.ToDeviceValue(new Vector2(0.5f, 0f), 0.2f, 0.8f), 0.125f, 0.925f), 0.5f * 0.8f + 0.125f, 0f);
         }
 
         [Test]
@@ -84,7 +90,7 @@ namespace GameKit.Core.Tests
 
             AssertOutput(area.CenterPixels(1920f, 1080f), 480f, 540f);
             Assert.That(area.RadiusPixels(1920f, 1080f), Is.EqualTo(108f).Within(_tolerance));
-            Assert.That(area.RadiusPixels(1080f, 1920f), Is.EqualTo(108f).Within(_tolerance),"the radius follows the shorter side");
+            Assert.That(area.RadiusPixels(1080f, 1920f), Is.EqualTo(108f).Within(_tolerance), "the radius follows the shorter side");
             Assert.That(area.Contains(new Vector2(580f, 540f), 1920f, 1080f), Is.True);
             Assert.That(area.Contains(new Vector2(480f, 650f), 1920f, 1080f), Is.False);
             Assert.That(area.Contains(new Vector2(float.NaN, 540f), 1920f, 1080f), Is.False);

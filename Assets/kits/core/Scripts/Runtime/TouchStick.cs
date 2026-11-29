@@ -57,7 +57,20 @@ namespace GameKit.Runtime
             var offset = held ? ToNumerics(Finger.Position) - center : System.Numerics.Vector2.Zero;
 
             _knobOffset = ToUnity(TouchStickSpec.KnobOffset(offset, radius));
-            SetValue(ToUnity(TouchStickSpec.ToDeviceValue(_stick.Output(offset, radius))));
+            SetValue(ToUnity(ToDeviceValue(_stick.Output(offset, radius))));
+        }
+
+        // アクションの値が Spec の不感帯どおりになるよう、割り当ての stickDeadzone、機器の stickDeadzone の順に逆算する。
+        private System.Numerics.Vector2 ToDeviceValue(System.Numerics.Vector2 output)
+        {
+            var value = output;
+            if (TouchControlBinding.TryFindBindingDeadzone(BoundAction, controlPath, out var bindingMin, out var bindingMax))
+            {
+                value = TouchStickSpec.ToDeviceValue(value, bindingMin, bindingMax);
+            }
+
+            TouchControlBinding.DeviceDeadzone(out var deviceMin, out var deviceMax);
+            return TouchStickSpec.ToDeviceValue(value, deviceMin, deviceMax);
         }
 
         protected override void Draw(float width, float height)
