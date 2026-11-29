@@ -78,6 +78,7 @@ namespace Shooter.Tests.EditMode
             var presentation = ejector.gameObject.AddComponent<WeaponPresentation>();
             var model = Track(new GameObject("Model"));
             var socket = new GameObject(WeaponSockets.ShellEjectName);
+            WeaponSocket.Mark(socket, WeaponSockets.ShellEjectName);
             socket.transform.SetParent(model.transform, false);
             socket.transform.SetPositionAndRotation(new Vector3(1f, 2f, 3f), Quaternion.Euler(0f, 90f, 0f));
             presentation.WeaponModel = model.transform;

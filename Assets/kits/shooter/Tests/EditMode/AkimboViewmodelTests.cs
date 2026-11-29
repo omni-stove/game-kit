@@ -443,6 +443,7 @@ namespace Shooter.Tests.EditMode
             root.name = name;
             root.transform.localScale = new Vector3(0.05f, 0.08f, 0.2f);
             var muzzle = new GameObject(WeaponSockets.MuzzleName).transform;
+            WeaponSocket.Mark(muzzle.gameObject, WeaponSockets.MuzzleName);
             muzzle.SetParent(root.transform, false);
             muzzle.localPosition = new Vector3(0.4f, 0f, 0.5f);
             return root;

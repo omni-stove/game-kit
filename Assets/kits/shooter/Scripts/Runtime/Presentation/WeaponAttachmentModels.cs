@@ -119,30 +119,6 @@ namespace Shooter.Runtime
                 }
             }
 
-            return FindOwnSocketByName(root, name);
-        }
-
-        private static Transform FindOwnSocketByName(Transform root, string name)
-        {
-            if (root.GetComponent<WeaponAttachmentModel>() != null)
-            {
-                return null;
-            }
-
-            if (root.name == name)
-            {
-                return root;
-            }
-
-            for (var i = 0; i < root.childCount; i++)
-            {
-                var found = FindOwnSocketByName(root.GetChild(i), name);
-                if (found != null)
-                {
-                    return found;
-                }
-            }
-
             return null;
         }
 

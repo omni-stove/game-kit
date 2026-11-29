@@ -102,7 +102,7 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("武器の Id (WeaponDefinition の Id と同じ値)")]
         private string _weaponId = string.Empty;
 
-        [SerializeField, Tooltip("手と銃のモデル。+Z を銃口の向きにし、銃口に Socket_Muzzle を置く")]
+        [SerializeField, Tooltip("手と銃のモデル。+Z を銃口の向きにし、銃口に SocketKey が Socket_Muzzle の WeaponSocket を付けた子を置く")]
         private GameObject _prefab;
 
         [SerializeField, Tooltip("カメラから見たモデルの根の位置 (m)。右・上・前")]

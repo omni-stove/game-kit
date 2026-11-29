@@ -78,25 +78,6 @@ namespace Shooter.Runtime
                 }
             }
 
-            return FindByName(root, name);
-        }
-
-        private static Transform FindByName(Transform root, string name)
-        {
-            if (string.Equals(root.name, name, StringComparison.Ordinal))
-            {
-                return root;
-            }
-
-            for (var i = 0; i < root.childCount; i++)
-            {
-                var found = FindByName(root.GetChild(i), name);
-                if (found != null)
-                {
-                    return found;
-                }
-            }
-
             return null;
         }
 

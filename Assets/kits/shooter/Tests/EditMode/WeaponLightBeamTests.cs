@@ -128,6 +128,7 @@ namespace Shooter.Tests.EditMode
         {
             var model = Track(new GameObject("Model")).transform;
             var muzzle = new GameObject(WeaponSockets.MuzzleName).transform;
+            WeaponSocket.Mark(muzzle.gameObject, WeaponSockets.MuzzleName);
             muzzle.SetParent(model, false);
             muzzle.localPosition = new Vector3(0f, 0.05f, 0.7f);
 
