@@ -84,5 +84,52 @@ namespace TopDown.Core.Tests
         {
             return new TopDownInput(new Vector2(x, z), false, false);
         }
+
+        public const string LoneKind = "subject";
+        public const float LongRoomLength = 30f;
+
+        // 長い部屋の真ん中が z = 15 なので、プレイヤーは世界の z = 3 に立つ。
+        public static readonly Vector2 LongSpawn = new Vector2(0f, -12f);
+
+        public const float LongSpawnZ = 3f;
+
+        // 長い部屋に敵を 1 体だけ置き、その敵の木だけを持つ内容。木の引数と種類の値が、ほかの敵や木に紛れず動きに出るようにするため。
+        public static TopDownContent Lone(BehaviorTreeSpec tree, TopDownEnemySpec kind, Vector2 enemyAt, TopDownSpec spec = null, StaminaSpec stamina = null)
+        {
+            return new TopDownContent(
+                spec ?? TopDownSpec.Default,
+                stamina ?? TopDownUses.DefaultStamina,
+                new TopDownEnemyCatalog(new[] { kind }),
+                new[] { tree },
+                new TopDownLayoutSpec(new[] { new TopDownRoomSpec("long", RoomWidth, LongRoomLength, new[] { new TopDownRoomEnemy(kind.Id, enemyAt) }) }, LongSpawn));
+        }
+
+        public static TopDownEnemySpec LoneSpec(float moveSpeed = 2f, int maxHealth = 100, TopDownAttackSpec attack = null)
+        {
+            return new TopDownEnemySpec(LoneKind, LoneKind, maxHealth: maxHealth, moveSpeed: moveSpeed, attack: attack ?? Anywhere(7));
+        }
+
+        // 部屋のどこにいても溜め無しで届き、一度振ると長く待つ振り。当たった回数を体力の減りから数えられるようにするため。
+        public static TopDownAttackSpec Anywhere(int damage)
+        {
+            return new TopDownAttackSpec(40f, TopDownAttackSpec.MaxArcDegrees, damage, 0f, 10f);
+        }
+
+        public static BehaviorTreeSpec Tree(BehaviorNodeSpec root)
+        {
+            return new BehaviorTreeSpec(LoneKind, root);
+        }
+
+        public static BehaviorArgs Args(params KeyValuePair<string, BlackboardValue>[] args)
+        {
+            return new BehaviorArgs(args);
+        }
+
+        public static KeyValuePair<string, BlackboardValue> Arg(string name, float value)
+        {
+            return new KeyValuePair<string, BlackboardValue>(name, BlackboardValue.FromFloat(value));
+        }
+
+        public static TopDownInput Swing => new TopDownInput(Vector2.Zero, false, true);
     }
 }
