@@ -15,7 +15,7 @@ namespace Shooter.Tests.EditMode
         private const string Night = "skin-night";
         private const string Tiger = "camo-tiger";
 
-        private static readonly ProgressionSpec _spec = new ProgressionSpec(100, 0, 0, 250, 0, new[] { 0, 500 }, Array.Empty<ProgressionUnlock>());
+        private static readonly ProgressionSpec _spec = new ProgressionSpec(100, 0, 250, 0, new[] { 0, 500 }, Array.Empty<ProgressionUnlock>());
 
         private static readonly CosmeticCatalog _catalog = new CosmeticCatalog(new[]
         {

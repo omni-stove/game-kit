@@ -332,7 +332,7 @@ namespace Shooter.NetV2
                 return;
             }
 
-            _search = new QuickMatchSearch(backend, Application.version, line => Debug.Log(line, this))
+            _search = new QuickMatchSearch(backend, Application.version, KitTuning.LobbySearch, line => Debug.Log(line, this))
             {
                 JoinsMatchLobby = true,
                 PreferredRegion = AppliedControlSettings.Current.QuickMatchRegion,
@@ -458,7 +458,7 @@ namespace Shooter.NetV2
 
         private void StartClient(IMatchTransport transport, string version, Action<string> log, bool replay)
         {
-            _client = new MatchClient(transport, version, _deviceKey, new PlayerNameStore().Load(), BuildExtras, log);
+            _client = new MatchClient(transport, version, _deviceKey, PlayerNameStores.Create().Load(), BuildExtras, log);
             _client.Accepted += HandleAccepted;
             _client.SnapshotReceived += HandleSnapshot;
             _client.MessageReceived += HandleMessage;

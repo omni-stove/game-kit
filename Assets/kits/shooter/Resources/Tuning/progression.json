@@ -1,6 +1,8 @@
 {
   "killXp": 100,
-  "headshotXp": 50,
+  "killTags": [
+    { "tag": "headshot", "xp": 50 }
+  ],
   "assistXp": 50,
   "matchXp": 250,
   "winXp": 500,

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -34,27 +35,10 @@ namespace Shooter.Core
             return distance <= spec.Reach && IsWithinArc(origin, forward, spec.ArcDegrees, point);
         }
 
-        // 距離は問わず、水平の向きだけを見る。前方が水平に決まらなければ false。
+        // 距離は問わず、水平の向きだけを見る。向きが決まらないときの扱いは FanArc.Contains に従う。
         public static bool IsWithinArc(Vector3 origin, Vector3 forward, float arcDegrees, Vector3 point)
         {
-            if (!IsFinite(origin) || !IsFinite(forward) || !IsFinite(point) || !(arcDegrees > 0f))
-            {
-                return false;
-            }
-
-            if (!TryFlatten(forward, out var flatForward))
-            {
-                return false;
-            }
-
-            // 真上・真下や体に重なった相手は向きが決まらない。触れているほど近いので扇の中とみなす。
-            if (!TryFlatten(point - origin, out var flatOffset))
-            {
-                return true;
-            }
-
-            var halfArc = Math.Min(arcDegrees, MeleeSpec.MaxArcDegrees) / 2.0;
-            return Vector3.Dot(flatForward, flatOffset) >= Math.Cos(halfArc * Math.PI / 180.0) - 1e-6;
+            return FanArc.Contains(origin, forward, arcDegrees, point);
         }
 
         // 同じ距離なら先に並んでいるほうを選ぶ。呼ぶ側が並びを決めておけば、毎回同じ相手を選ぶ。

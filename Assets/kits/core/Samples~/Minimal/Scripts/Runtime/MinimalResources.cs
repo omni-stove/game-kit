@@ -19,6 +19,24 @@ namespace GameKit.Samples.Minimal
 
         public const string VolumePath = Root + "/volume";
 
+        public const string AutoPausePath = Root + "/auto-pause";
+
+        public const string PalettesPath = Root + "/palettes";
+
+        public const string TouchControlsPath = Root + "/touch-controls";
+
+        public const string ConsentPath = Root + "/consent";
+
+        public const string TimeOfDayPath = Root + "/time-of-day";
+
+        public const string LoadingHintsPath = Root + "/loading-hints";
+
+        public const string OwnershipPath = Root + "/ownership";
+
+        public const string ChallengesPath = Root + "/challenges";
+
+        public const string TelemetryPath = Root + "/telemetry";
+
         public const string LocalizationFolder = Root + "/Localization";
 
         public const string LanguageListFolder = LocalizationFolder + "/Languages";

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using TopDown.Core;
 using UnityEngine;
 
@@ -22,6 +23,18 @@ namespace TopDown.Runtime
         public const float BarHeight = 0.12f;
         public const float BarDepth = 0.15f;
         public const float BarGap = 0.35f;
+
+        // 仮の形 (StandInShapes) の色。差し替えたプレハブには付けない。
+        public static readonly Color FloorColor = new Color(0.42f, 0.45f, 0.5f);
+        public static readonly Color WallColor = new Color(0.25f, 0.27f, 0.32f);
+        public static readonly Color DoorColor = new Color(0.75f, 0.55f, 0.2f);
+        public static readonly Color PlayerColor = new Color(0.2f, 0.55f, 0.95f);
+        public static readonly Color DodgeColor = new Color(0.7f, 0.9f, 1f);
+        public static readonly Color EnemyColor = new Color(0.85f, 0.3f, 0.25f);
+        public static readonly Color WindupColor = new Color(1f, 0.85f, 0.3f);
+        public static readonly Color AfflictedColor = new Color(0.55f, 0.85f, 0.35f);
+        public static readonly Color BarColor = new Color(0.3f, 0.95f, 0.4f);
+        public static readonly Color FacingColor = new Color(1f, 1f, 1f);
 
         [SerializeField]
         private List<Transform> _floors = new List<Transform>();
@@ -49,10 +62,10 @@ namespace TopDown.Runtime
 
         // 差し替えたプレハブには色を付けないので、仮の形のときだけ入り、ほかは空のまま残る。
         [SerializeField]
-        private TopDownTint _playerTint;
+        private StandInTint _playerTint;
 
         [SerializeField]
-        private List<TopDownTint> _enemyTints = new List<TopDownTint>();
+        private List<StandInTint> _enemyTints = new List<StandInTint>();
 
         // 体の形 (半径・高さ・差し替えの Id) は作るときに一度だけ決まるので、組んだときの値を控えて Fits で比べる。
         [SerializeField]
@@ -83,29 +96,29 @@ namespace TopDown.Runtime
 
             for (var i = 0; i < arena.Floors.Count; i++)
             {
-                stage._floors.Add(Block(FloorNamePrefix + i, root.transform, look.Floor.Asset, TopDownShapes.FloorColor, material));
+                stage._floors.Add(Block(FloorNamePrefix + i, root.transform, look.Floor.Asset, FloorColor, material));
             }
 
             for (var i = 0; i < arena.Walls.Count; i++)
             {
-                stage._walls.Add(Block(WallNamePrefix + i, root.transform, look.Wall.Asset, TopDownShapes.WallColor, material));
+                stage._walls.Add(Block(WallNamePrefix + i, root.transform, look.Wall.Asset, WallColor, material));
             }
 
             for (var i = 0; i < arena.Doors.Count; i++)
             {
-                stage._doors.Add(Block(DoorNamePrefix + i, root.transform, look.Door.Asset, TopDownShapes.DoorColor, material));
+                stage._doors.Add(Block(DoorNamePrefix + i, root.transform, look.Door.Asset, DoorColor, material));
             }
 
             var spec = game.Content.Spec;
             stage._player = Actor(
-                PlayerName, root.transform, look.Player.Asset, spec.PlayerRadius, spec.PlayerHeight, TopDownShapes.PlayerColor, material, out stage._playerTint);
+                PlayerName, root.transform, look.Player.Asset, spec.PlayerRadius, spec.PlayerHeight, PlayerColor, material, out stage._playerTint);
             stage._playerBar = Bar(stage._player, look.HealthBar.Asset, spec.PlayerHeight, material);
 
             foreach (var enemy in game.Enemies)
             {
                 var kind = enemy.Spec;
                 var piece = Actor(
-                    EnemyNamePrefix + enemy.Index, root.transform, look.EnemyPrefab(kind.VisualId), kind.Radius, kind.Height, TopDownShapes.EnemyColor, material, out var tint);
+                    EnemyNamePrefix + enemy.Index, root.transform, look.EnemyPrefab(kind.VisualId), kind.Radius, kind.Height, EnemyColor, material, out var tint);
                 stage._enemies.Add(piece);
                 stage._enemyTints.Add(tint);
                 stage._enemyBars.Add(Bar(piece, look.HealthBar.Asset, kind.Height, material));
@@ -208,9 +221,9 @@ namespace TopDown.Runtime
             ScaleBar(_playerBar, player.Health);
             if (_playerTint != null)
             {
-                _playerTint.Color = player.IsDodging ? TopDownShapes.DodgeColor
-                    : player.StatusEffects.Count > 0 ? TopDownShapes.AfflictedColor
-                    : TopDownShapes.PlayerColor;
+                _playerTint.Color = player.IsDodging ? DodgeColor
+                    : player.StatusEffects.Count > 0 ? AfflictedColor
+                    : PlayerColor;
             }
 
             for (var i = 0; i < _enemies.Count && i < game.Enemies.Count; i++)
@@ -226,9 +239,9 @@ namespace TopDown.Runtime
                 ScaleBar(_enemyBars[i], enemy.Health);
                 if (i < _enemyTints.Count && _enemyTints[i] != null)
                 {
-                    _enemyTints[i].Color = enemy.IsAttacking ? TopDownShapes.WindupColor
-                        : enemy.StatusEffects.Count > 0 ? TopDownShapes.AfflictedColor
-                        : TopDownShapes.EnemyColor;
+                    _enemyTints[i].Color = enemy.IsAttacking ? WindupColor
+                        : enemy.StatusEffects.Count > 0 ? AfflictedColor
+                        : EnemyColor;
                 }
             }
         }
@@ -292,14 +305,14 @@ namespace TopDown.Runtime
             }
             else
             {
-                TopDownShapes.Box(BodyName, piece, Vector3.one, color, material);
+                StandInShapes.Box(BodyName, piece, Vector3.one, color, material);
             }
 
             return piece;
         }
 
         private static Transform Actor(
-            string name, Transform root, GameObject prefab, float radius, float height, Color color, Material material, out TopDownTint tint)
+            string name, Transform root, GameObject prefab, float radius, float height, Color color, Material material, out StandInTint tint)
         {
             var piece = new GameObject(name).transform;
             piece.SetParent(root, false);
@@ -310,12 +323,12 @@ namespace TopDown.Runtime
                 return piece;
             }
 
-            var body = TopDownShapes.Capsule(BodyName, piece, radius, height, color, material);
+            var body = StandInShapes.Capsule(BodyName, piece, radius, height, color, material);
             body.transform.localPosition = new Vector3(0f, height * 0.5f, 0f);
-            tint = body.GetComponent<TopDownTint>();
+            tint = body.GetComponent<StandInTint>();
 
             // 上から見ると丸いだけで向きが分からないので、前に小さな印を付ける。
-            var nose = TopDownShapes.Box(FacingName, piece, new Vector3(radius * 0.5f, radius * 0.5f, radius * 0.6f), TopDownShapes.FacingColor, material);
+            var nose = StandInShapes.Box(FacingName, piece, new Vector3(radius * 0.5f, radius * 0.5f, radius * 0.6f), FacingColor, material);
             nose.transform.localPosition = new Vector3(0f, height * 0.75f, radius);
             return piece;
         }
@@ -331,7 +344,7 @@ namespace TopDown.Runtime
             }
             else
             {
-                TopDownShapes.Box(BodyName, bar, new Vector3(BarWidth, BarHeight, BarDepth), TopDownShapes.BarColor, material);
+                StandInShapes.Box(BodyName, bar, new Vector3(BarWidth, BarHeight, BarDepth), BarColor, material);
             }
 
             return bar;

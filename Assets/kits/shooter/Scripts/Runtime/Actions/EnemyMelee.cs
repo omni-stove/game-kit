@@ -187,7 +187,7 @@ namespace Shooter.Runtime
             var self = transform.position;
             var point = target.GroundPoint;
             point.y = self.y;
-            return MeleeJudge.IsWithinArc(self.ToNumerics(), transform.forward.ToNumerics(), spec.ArcDegrees, point.ToNumerics());
+            return GameKit.Core.FanArc.Contains(self.ToNumerics(), transform.forward.ToNumerics(), spec.ArcDegrees, point.ToNumerics());
         }
 
         private void Lunge(MeleeSpec spec, float deltaSeconds)

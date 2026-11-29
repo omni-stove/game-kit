@@ -140,8 +140,9 @@ namespace Shooter.Runtime
 
             if (IsLocal(entry.KillerId))
             {
-                var kill = Ledger.RecordKill(Profile, entry.Headshot);
-                Debug.Log(ProgressionLog.Killed(entry.Headshot, kill));
+                var tags = KillTags.Of(entry);
+                var kill = Ledger.RecordKill(Profile, tags);
+                Debug.Log(ProgressionLog.Killed(tags, kill));
                 LogLevelUp(kill);
                 SetProfile(kill.Profile);
                 return;

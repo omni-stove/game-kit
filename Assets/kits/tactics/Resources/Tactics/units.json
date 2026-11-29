@@ -1,0 +1,52 @@
+{
+  "units": [
+    {
+      "id": "swordsman",
+      "nameKey": "tactics.unit.swordsman",
+      "visualId": "unit.swordsman",
+      "maxHealth": 20,
+      "move": 5,
+      "attack": 8,
+      "defense": 3,
+      "minRange": 1,
+      "maxRange": 1,
+      "aiId": "aggressive"
+    },
+    {
+      "id": "lancer",
+      "nameKey": "tactics.unit.lancer",
+      "visualId": "unit.lancer",
+      "maxHealth": 22,
+      "move": 4,
+      "attack": 9,
+      "defense": 4,
+      "minRange": 1,
+      "maxRange": 1,
+      "aiId": "aggressive"
+    },
+    {
+      "id": "archer",
+      "nameKey": "tactics.unit.archer",
+      "visualId": "unit.archer",
+      "maxHealth": 16,
+      "move": 4,
+      "attack": 7,
+      "defense": 1,
+      "minRange": 2,
+      "maxRange": 2,
+      "aiId": "defensive"
+    },
+    {
+      "id": "armor",
+      "nameKey": "tactics.unit.armor",
+      "visualId": "unit.armor",
+      "maxHealth": 28,
+      "move": 3,
+      "attack": 10,
+      "defense": 7,
+      "minRange": 1,
+      "maxRange": 1,
+      "aiId": "defensive"
+    }
+  ]
+}

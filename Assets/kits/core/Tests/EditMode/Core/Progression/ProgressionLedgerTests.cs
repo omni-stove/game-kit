@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using NUnit.Framework;
 
 namespace GameKit.Core.Tests
@@ -6,17 +7,26 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class ProgressionLedgerTests
     {
+        private const string _precise = "precise";
+        private const string _longRange = "long-range";
+        private const string _captures = "captures";
+
         private static readonly ProgressionSpec _spec = new ProgressionSpec(
             100,
-            50,
             30,
             250,
             500,
             new[] { 0, 100, 300, 600 },
-            new[] { new ProgressionUnlock("burst", 2), new ProgressionUnlock("scope", 4) });
+            new[] { new ProgressionUnlock("burst", 2), new ProgressionUnlock("scope", 4) },
+            new[] { new ProgressionKillTag(_precise, 50), new ProgressionKillTag(_longRange, 20) });
 
         private static readonly int[] _singleLevel = { 0 };
         private static readonly string[] _firstBlood = { "first-blood" };
+        private static readonly string[] _preciseOnly = { _precise };
+        private static readonly string[] _preciseAndLongRange = { _precise, _longRange };
+        private static readonly string[] _preciseTwice = { _precise, _precise };
+        private static readonly string[] _unknownTag = { "stylish" };
+        private static readonly string[] _withNull = { null, _precise };
 
         private static readonly int[] _twoLevels = { 0, 1 };
 
@@ -39,7 +49,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void ATableWithOnlyLevelOneStaysAtLevelOne()
         {
-            var ledger = new ProgressionLedger(new ProgressionSpec(1, 1, 1, 1, 1, _singleLevel, Array.Empty<ProgressionUnlock>()));
+            var ledger = new ProgressionLedger(new ProgressionSpec(1, 1, 1, 1, _singleLevel, Array.Empty<ProgressionUnlock>()));
 
             Assert.That(ledger.LevelOf(0), Is.EqualTo(1));
             Assert.That(ledger.LevelOf(int.MaxValue), Is.EqualTo(1));
@@ -50,7 +60,7 @@ namespace GameKit.Core.Tests
         {
             var before = new PlayerProfile(0, 0, 2, 1, 0);
 
-            var award = _ledger.RecordKill(before, false);
+            var award = _ledger.RecordKill(before);
 
             Assert.That(award.Xp, Is.EqualTo(100));
             Assert.That(award.Profile, Is.EqualTo(new PlayerProfile(100, 1, 2, 1, 0)));
@@ -58,18 +68,37 @@ namespace GameKit.Core.Tests
             Assert.That(award.Level, Is.EqualTo(2));
             Assert.That(award.LeveledUp, Is.True, "100 xp is exactly the level 2 row");
             Assert.That(before, Is.EqualTo(new PlayerProfile(0, 0, 2, 1, 0)), "the old profile does not change");
+            Assert.That(_ledger.RecordKill(before, Array.Empty<string>()).Profile, Is.EqualTo(award.Profile));
         }
 
         [Test]
-        public void AHeadshotKillAddsTheHeadshotXpOnTop()
+        public void ATaggedKillAddsTheXpOfTheTagOnTop()
         {
-            var award = _ledger.RecordKill(new PlayerProfile(140, 3, 0, 0, 0), true);
+            var award = _ledger.RecordKill(new PlayerProfile(140, 3, 0, 0, 0), _preciseOnly);
 
             Assert.That(award.Xp, Is.EqualTo(150));
             Assert.That(award.Profile, Is.EqualTo(new PlayerProfile(290, 4, 0, 0, 0)));
             Assert.That(award.PreviousLevel, Is.EqualTo(2));
             Assert.That(award.Level, Is.EqualTo(2));
             Assert.That(award.LeveledUp, Is.False, "290 xp is 10 short of level 3");
+        }
+
+        [Test]
+        public void EveryTagOnTheKillAddsItsXpOnce()
+        {
+            Assert.That(_ledger.RecordKill(PlayerProfile.Empty, _preciseAndLongRange).Xp, Is.EqualTo(170));
+            Assert.That(_ledger.RecordKill(PlayerProfile.Empty, _preciseTwice).Xp, Is.EqualTo(150), "a tag listed twice is added once");
+            Assert.That(_ledger.RecordKill(PlayerProfile.Empty, _unknownTag).Xp, Is.EqualTo(100), "a tag the spec does not name adds nothing");
+            Assert.That(_ledger.RecordKill(PlayerProfile.Empty, _withNull).Xp, Is.EqualTo(150), "a null tag adds nothing");
+        }
+
+        [Test]
+        public void TheDefaultSpecAddsNothingForATag()
+        {
+            var ledger = new ProgressionLedger(ProgressionSpec.Default);
+
+            Assert.That(ProgressionSpec.Default.KillTags, Is.Empty);
+            Assert.That(ledger.RecordKill(PlayerProfile.Empty, _preciseOnly).Xp, Is.EqualTo(ProgressionSpec.DefaultKillXp));
         }
 
         [Test]
@@ -90,7 +119,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void KillsAndMatchesKeepTheAssists()
         {
-            var kill = _ledger.RecordKill(new PlayerProfile(0, 0, 0, 0, 0, 3), false);
+            var kill = _ledger.RecordKill(new PlayerProfile(0, 0, 0, 0, 0, 3));
             var match = _ledger.RecordMatch(kill.Profile, new MatchResult(MatchOutcome.Lost, 1, 0, 10));
 
             Assert.That(kill.Profile.Assists, Is.EqualTo(3));
@@ -123,9 +152,10 @@ namespace GameKit.Core.Tests
         [Test]
         public void ZeroXpSourcesGiveNothingButStillCount()
         {
-            var ledger = new ProgressionLedger(new ProgressionSpec(0, 0, 0, 0, 0, _twoLevels, Array.Empty<ProgressionUnlock>()));
+            var ledger = new ProgressionLedger(new ProgressionSpec(
+                0, 0, 0, 0, _twoLevels, Array.Empty<ProgressionUnlock>(), new[] { new ProgressionKillTag(_precise, 0) }));
 
-            var kill = ledger.RecordKill(PlayerProfile.Empty, true);
+            var kill = ledger.RecordKill(PlayerProfile.Empty, _preciseOnly);
             var assist = ledger.RecordAssist(kill.Profile);
             var match = ledger.RecordMatch(assist.Profile, new MatchResult(MatchOutcome.Won, 1, 0, 1));
 
@@ -141,7 +171,7 @@ namespace GameKit.Core.Tests
         {
             var max = int.MaxValue;
 
-            var kill = _ledger.RecordKill(new PlayerProfile(max - 10, max, 0, 0, 0), true);
+            var kill = _ledger.RecordKill(new PlayerProfile(max - 10, max, 0, 0, 0), _preciseOnly);
             Assert.That(kill.Xp, Is.EqualTo(10), "only the xp that fit is reported");
             Assert.That(kill.Profile, Is.EqualTo(new PlayerProfile(max, max, 0, 0, 0)));
 
@@ -153,8 +183,10 @@ namespace GameKit.Core.Tests
             Assert.That(assist.Xp, Is.EqualTo(5));
             Assert.That(assist.Profile, Is.EqualTo(new PlayerProfile(max, 0, 0, 0, 0, max)));
 
-            var huge = new ProgressionLedger(new ProgressionSpec(max, max, max, max, max, _singleLevel, Array.Empty<ProgressionUnlock>()));
-            Assert.That(huge.RecordKill(PlayerProfile.Empty, true).Profile.Xp, Is.EqualTo(max));
+            var huge = new ProgressionLedger(new ProgressionSpec(
+                max, max, max, max, _singleLevel, Array.Empty<ProgressionUnlock>(),
+                new[] { new ProgressionKillTag(_precise, max), new ProgressionKillTag(_longRange, max) }));
+            Assert.That(huge.RecordKill(PlayerProfile.Empty, _preciseAndLongRange).Profile.Xp, Is.EqualTo(max));
             Assert.That(huge.RecordAssist(PlayerProfile.Empty).Profile.Xp, Is.EqualTo(max));
             Assert.That(huge.RecordMatch(PlayerProfile.Empty, new MatchResult(MatchOutcome.Won, 0, 0, 0)).Profile.Xp, Is.EqualTo(max));
         }
@@ -184,7 +216,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void AKillThatLevelsUpUnlocksTheNextRow()
         {
-            var award = _ledger.RecordKill(new PlayerProfile(50, 0, 0, 0, 0), true);
+            var award = _ledger.RecordKill(new PlayerProfile(50, 0, 0, 0, 0), _preciseOnly);
 
             Assert.That(_ledger.IsUnlocked("burst", PlayerProfile.Empty), Is.False);
             Assert.That(_ledger.IsUnlocked("burst", award.Profile), Is.True);
@@ -194,7 +226,9 @@ namespace GameKit.Core.Tests
         public void RejectsBadArguments()
         {
             Assert.Throws<ArgumentNullException>(() => new ProgressionLedger(null));
-            Assert.Throws<ArgumentNullException>(() => _ledger.RecordKill(null, false));
+            Assert.Throws<ArgumentNullException>(() => _ledger.RecordKill(null));
+            Assert.Throws<ArgumentNullException>(() => _ledger.RecordKill(null, _preciseOnly));
+            Assert.Throws<ArgumentNullException>(() => _ledger.RecordKill(PlayerProfile.Empty, null));
             Assert.Throws<ArgumentNullException>(() => _ledger.RecordAssist(null));
             Assert.Throws<ArgumentNullException>(() => _ledger.RecordMatch(null, new MatchResult(MatchOutcome.Won, 0, 0, 0)));
             Assert.Throws<ArgumentNullException>(() => _ledger.LevelOf(null));
@@ -216,22 +250,22 @@ namespace GameKit.Core.Tests
                 new ProgressionAward(new PlayerProfile(150, 1, 0, 0, 0), 150, 1, 2).ToString(),
                 Is.EqualTo(
                     "+150 xp level 1->2 (xp=150 kills=1 assists=0 deaths=0 matches=0 wins=0"
-                    + " headshots=0 meleeKills=0 playSeconds=0 achievements=)"));
+                    + " stats= playSeconds=0 achievements=)"));
         }
 
         [Test]
         public void TheLedgerKeepsTheAchievementsAndStats()
         {
-            var profile = new PlayerProfile(0, 0, 0, 0, 0, 0, 4, 2, 600, _firstBlood);
+            var stats = new Dictionary<string, int> { { _captures, 4 } };
+            var profile = new PlayerProfile(0, 0, 0, 0, 0, 0, stats, 600, _firstBlood);
 
-            var kill = _ledger.RecordKill(profile, true).Profile;
+            var kill = _ledger.RecordKill(profile, _preciseOnly).Profile;
             var assist = _ledger.RecordAssist(profile).Profile;
             var match = _ledger.RecordMatch(profile, new MatchResult(MatchOutcome.Won, 1, 2, 10)).Profile;
 
             foreach (var next in new[] { kill, assist, match })
             {
-                Assert.That(next.Headshots, Is.EqualTo(4), "the headshots are counted by the achievement tracker");
-                Assert.That(next.MeleeKills, Is.EqualTo(2));
+                Assert.That(next.CountOf(_captures), Is.EqualTo(4), "the stats by id are counted by the achievement tracker");
                 Assert.That(next.PlaySeconds, Is.EqualTo(600));
                 Assert.That(next.Achievements, Is.EqualTo(_firstBlood));
             }

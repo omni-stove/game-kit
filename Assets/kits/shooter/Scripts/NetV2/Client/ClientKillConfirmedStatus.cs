@@ -13,15 +13,17 @@ namespace Shooter.NetV2
     public sealed class ClientKillConfirmedStatus
     {
         private readonly int _localPlayerId;
-        private readonly KillConfirmed _detail = new KillConfirmed(KillConfirmedSpec.Default);
+        private readonly KillConfirmed _detail;
         private readonly HashSet<int> _present = new HashSet<int>();
         private readonly List<int> _gone = new List<int>();
         private int _newestTick = -1;
         private Shown _shown;
 
-        public ClientKillConfirmedStatus(int localPlayerId)
+        // spec はサーバーが承認で送る試合の値 (MatchClient.KillConfirmed)
+        public ClientKillConfirmedStatus(int localPlayerId, KillConfirmedSpec spec)
         {
             _localPlayerId = localPlayerId;
+            _detail = new KillConfirmed(spec ?? throw new ArgumentNullException(nameof(spec)));
         }
 
         // Kill Confirmed の試合のスナップショットがまだ届いていないか、別のモードの試合なら null

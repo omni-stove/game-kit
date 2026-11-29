@@ -2,7 +2,7 @@ using System;
 
 namespace GameKit.Core
 {
-    // バケットの接頭辞とサーバーの表示名はゲームごとに替える値なので、ServerLobby の定数にせずデータ (Tuning/server-lobby) から読む。
+    // バケットの接頭辞・サーバーの表示名・登録を試し直す間隔と待つ長さはゲームごとに替える値なので、ServerLobby の定数にせずデータ (Tuning/server-lobby) から読む。
     public sealed class ServerLobbySpec
     {
         // キットに依らない既定値。キットは自分の値を自分のデータで与える (シューターキットは "shooter-server:")。
@@ -15,10 +15,19 @@ namespace GameKit.Core
 
         public const int MaxDisplayNameLength = 32;
 
+        public const float DefaultRetryIntervalSeconds = 5f;
+
+        public const float DefaultTimeoutSeconds = 60f;
+
         public static ServerLobbySpec Default { get; } = new ServerLobbySpec();
 
         // 引数名は JSON の項目名と同じにして、例外の ParamName をそのまま項目名として返せるようにする (ServerLobbyJson が返す)。
-        public ServerLobbySpec(string bucketPrefix = DefaultBucketPrefix, string displayName = DefaultDisplayName)
+        // 間隔が待つ長さを超えるのを断らないのは、RetrySchedule がそれを 1 回だけ試す指定として受けるため (LobbySearchSpec と同じ)。
+        public ServerLobbySpec(
+            string bucketPrefix = DefaultBucketPrefix,
+            string displayName = DefaultDisplayName,
+            float retryIntervalSeconds = DefaultRetryIntervalSeconds,
+            float timeoutSeconds = DefaultTimeoutSeconds)
         {
             if (!IsBucketPrefix(bucketPrefix))
             {
@@ -33,7 +42,15 @@ namespace GameKit.Core
 
             BucketPrefix = bucketPrefix;
             DisplayName = displayName;
+            RetryIntervalSeconds = SpecGuard.PositiveFinite(retryIntervalSeconds, nameof(retryIntervalSeconds));
+            TimeoutSeconds = SpecGuard.PositiveFinite(timeoutSeconds, nameof(timeoutSeconds));
         }
+
+        // 登録に失敗したサーバーが、ロビーを作り直すまで待つ秒数
+        public float RetryIntervalSeconds { get; }
+
+        // 登録できないまま、この秒数が経ったらサーバーを止める
+        public float TimeoutSeconds { get; }
 
         // 同じ EOS のサンドボックスを使う別のゲームのロビーと混ざらないよう、バケット名の前に付ける。
         public string BucketPrefix { get; }

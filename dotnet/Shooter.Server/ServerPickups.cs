@@ -16,9 +16,6 @@ namespace Shooter.Server
     {
         public const string LogTag = ServerPickupsLog.LogTag;
 
-        // 届く距離は半径で水平に測るが、上下の階の物を床越しに拾わせないよう、足元と物の高さの差にも上限を置く (ServerLoot と同じ)
-        public const float MaxVerticalReach = 2f;
-
         // 射線の終点は物の載る床の面に当たらないよう、物の原点 (足元) より少し上にする
         public const float SightLift = 0.1f;
 

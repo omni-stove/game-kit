@@ -141,6 +141,12 @@ namespace GameKit.Core
                 kept ? "keeping them for the next send" : "dropping them");
         }
 
+        public static string WaitingForConsent(string target, int lines)
+        {
+            return string.Format(
+                CultureInfo.InvariantCulture, "{0} holding {1} record(s) for {2} until the player consents to sending them", Tag, lines, target);
+        }
+
         public static string Dropped(string target, int lines)
         {
             return string.Format(

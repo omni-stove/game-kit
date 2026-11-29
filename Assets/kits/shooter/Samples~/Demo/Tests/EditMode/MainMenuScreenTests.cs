@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Text.RegularExpressions;
 using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using Shooter.Editor;
 using Shooter.Runtime;
@@ -16,7 +17,7 @@ namespace Shooter.Tests.EditMode
     {
         // 試合 1 回で 250 XP、レベル 2 は 500 XP から。SMG はレベル 2 で使えるようになる
         private static readonly ProgressionSpec _profileSpec = new ProgressionSpec(
-            100, 0, 0, 250, 0, new[] { 0, 500, 1500 }, new[] { new ProgressionUnlock(LoadoutTestAssets.SmgId, 2) });
+            100, 0, 250, 0, new[] { 0, 500, 1500 }, new[] { new ProgressionUnlock(LoadoutTestAssets.SmgId, 2) });
 
         private GameObject _owner;
         private MainMenuScreen _screen;
@@ -41,7 +42,7 @@ namespace Shooter.Tests.EditMode
             // 本物の選択 (LoadoutPreferenceStore.DefaultKey) を壊さないよう、テストごとに別のキーを使う
             _store = new LoadoutPreferenceStore("Shooter.Tests.MainMenuLoadout." + Guid.NewGuid().ToString("N"), new LoadoutPresetSpec(3));
             _screen.LoadoutStore = _store;
-            _names = new PlayerNameStore("Shooter.Tests.MainMenuName." + Guid.NewGuid().ToString("N"));
+            _names = PlayerNameStores.Create("Shooter.Tests.MainMenuName." + Guid.NewGuid().ToString("N"));
             _screen.NameStore = _names;
 
             // 本物のセーブ (persistentDataPath) を読み書きしないよう、キャンペーンのテストはメモリの置き場所を使う
@@ -1103,7 +1104,7 @@ namespace Shooter.Tests.EditMode
             _screen.ProfilePanel.Cancel();
 
             Assert.That(_screen.IsProfileOpen, Is.False);
-            Assert.That(new PlayerNameStore(_names.Key).Load(), Is.EqualTo("Ace"));
+            Assert.That(PlayerNameStores.Create(_names.Key).Load(), Is.EqualTo("Ace"));
 
             _screen.OpenProfile();
             Assert.That(_screen.ProfilePanel.NameField.value, Is.EqualTo("Ace"));

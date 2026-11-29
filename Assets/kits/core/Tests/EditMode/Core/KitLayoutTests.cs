@@ -14,7 +14,7 @@ namespace GameKit.Core.Tests
         private const string _engineFreeSuffix = ".Core";
 
         // 決まりはどのキットにも同じに当てるが、キットのフォルダが消えても黙って通らないよう、今あるジャンルのキットを名前で挙げる。
-        private static readonly string[] _genreKits = { "shooter", _topDownKit };
+        private static readonly string[] _genreKits = { "shooter", "tactics", _topDownKit };
 
         [Test]
         public void TheGenreKitsAreAllChecked()

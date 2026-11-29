@@ -242,7 +242,8 @@ namespace Shooter.Core
         private static readonly string[] _beamItems = { TickSecondsItem, VisualIdItem };
         private static readonly string[] _sprayItems = { TickSecondsItem, ConeDegreesItem, VisualIdItem };
         private static readonly string[] _explosionItems = { MaxDamageItem, RadiusItem, FullDamageRadiusItem, StructureDamageAtCenterItem, DetonationItem };
-        private static readonly string[] _statusEffectItems = { StatusKindItem, DurationSecondsItem, TickSecondsItem, DamagePerTickItem, VisualIdItem };
+        // 武器のファイルは種類を kind と書き、省けば燃焼にし、毎回のダメージを必ず書かせてきたので、その書き方で読む。
+        private static readonly StatusEffectJsonFormat _statusEffectFormat = new StatusEffectJsonFormat(StatusKindItem, DefaultStatusKind, true);
 
         private static readonly string[] _areaEffectItems =
         {
@@ -670,13 +671,13 @@ namespace Shooter.Core
                 p.Build(() => new ExplosionDamage(p.RequireInt(MaxDamageItem), p.RequireFloat(RadiusItem), p.Float(FullDamageRadiusItem, 0f))),
                 p.Int(StructureDamageAtCenterItem, 0),
                 p.Enum(DetonationItem, DetonationTrigger.OnImpact)));
-            var statusEffect = ReadNested(part, StatusEffectItem, _statusEffectItems, ReadStatusEffect);
+            var statusEffect = ReadNested(part, StatusEffectItem, _statusEffectFormat.ItemNames, ReadStatusEffect);
             var areaEffect = ReadNested(part, AreaEffectItem, _areaEffectItems, p => new AreaEffectSpec(
                 p.RequireFloat(RadiusItem),
                 p.RequireFloat(DurationSecondsItem),
                 p.RequireFloat(TickSecondsItem),
                 p.RequireInt(DamagePerTickItem),
-                ReadNested(p, StatusEffectItem, _statusEffectItems, ReadStatusEffect),
+                ReadNested(p, StatusEffectItem, _statusEffectFormat.ItemNames, ReadStatusEffect),
                 p.String(VisualIdItem)));
             var blind = ReadNested(part, BlindItem, _blindItems, p => new BlindSpec(
                 p.RequireFloat(RadiusItem), p.RequireFloat(DurationSecondsItem), p.RequireFloat(BackFractionItem)));
@@ -693,13 +694,7 @@ namespace Shooter.Core
 
         private static StatusEffectSpec ReadStatusEffect(Part part)
         {
-            var kind = SpecGuard.ReferenceId(part.String(StatusKindItem));
-            return new StatusEffectSpec(
-                kind.Length > 0 ? kind : DefaultStatusKind,
-                part.RequireFloat(DurationSecondsItem),
-                part.RequireFloat(TickSecondsItem),
-                part.RequireInt(DamagePerTickItem),
-                part.String(VisualIdItem));
+            return StatusEffectJson.ReadFields(part.Fields, _statusEffectFormat);
         }
 
         private static DamageFalloff ReadFalloff(Part part)
@@ -797,11 +792,7 @@ namespace Shooter.Core
 
         private static void WriteStatusEffect(JsonWriter writer, StatusEffectSpec statusEffect)
         {
-            writer.String(StatusKindItem, statusEffect.KindId);
-            writer.Float(DurationSecondsItem, statusEffect.DurationSeconds);
-            writer.Float(TickSecondsItem, statusEffect.TickSeconds);
-            writer.Int(DamagePerTickItem, statusEffect.DamagePerTick);
-            WriteVisualId(writer, statusEffect.VisualId);
+            StatusEffectJson.Write(writer, statusEffect, _statusEffectFormat);
         }
 
         private static void WriteVisualId(JsonWriter writer, string visualId)

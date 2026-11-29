@@ -15,8 +15,8 @@ namespace GameKit.Core.Tests
         public void ReadsEveryItem()
         {
             var spec = LeaderboardJson.Parse(
-                "{\"boards\": [{\"id\": \"best-match\", \"nameKey\": \"lb.best\", \"stat\": \"Kills\", \"aggregation\": \"Max\", \"statName\": \"KILLS_MATCH\"},"
-                + " {\"id\": \"headshots\", \"stat\": \"Headshots\"}], \"pageSize\": 100, \"refreshSeconds\": 30}",
+                "{\"boards\": [{\"id\": \"best-match\", \"nameKey\": \"lb.best\", \"stat\": \"kills\", \"aggregation\": \"Max\", \"statName\": \"KILLS_MATCH\"},"
+                + " {\"id\": \"captures\", \"stat\": \" flag-captures \"}], \"pageSize\": 100, \"refreshSeconds\": 30}",
                 _source);
 
             Assert.That(spec.Boards.Count, Is.EqualTo(2));
@@ -25,11 +25,12 @@ namespace GameKit.Core.Tests
             Assert.That(spec.Boards[0].Stat, Is.EqualTo(PlayerStat.Kills));
             Assert.That(spec.Boards[0].Aggregation, Is.EqualTo(LeaderboardAggregation.Max));
             Assert.That(spec.Boards[0].StatName, Is.EqualTo("KILLS_MATCH"));
+            Assert.That(spec.Boards[1].Stat, Is.EqualTo("flag-captures"), "a stat the game counts is kept by its id, trimmed");
             Assert.That(spec.Boards[1].Aggregation, Is.EqualTo(LeaderboardAggregation.Sum));
-            Assert.That(spec.Boards[1].StatName, Is.EqualTo("Headshots"), "the stat name falls back to the stat");
+            Assert.That(spec.Boards[1].StatName, Is.EqualTo("flag-captures"), "the stat name falls back to the stat id");
             Assert.That(spec.PageSize, Is.EqualTo(100));
             Assert.That(spec.RefreshSeconds, Is.EqualTo(30f));
-            Assert.That(spec.Find("headshots"), Is.SameAs(spec.Boards[1]));
+            Assert.That(spec.Find("captures"), Is.SameAs(spec.Boards[1]));
         }
 
         [Test]
@@ -43,7 +44,7 @@ namespace GameKit.Core.Tests
             Assert.That(spec.Boards[0].DisplayNameKey, Is.EqualTo("leaderboard.kills"));
             Assert.That(spec.Boards[0].Stat, Is.EqualTo(PlayerStat.Kills));
             Assert.That(spec.Boards[0].Aggregation, Is.EqualTo(LeaderboardAggregation.Sum));
-            Assert.That(spec.Boards[0].StatName, Is.EqualTo("Kills"));
+            Assert.That(spec.Boards[0].StatName, Is.EqualTo("Kills"), "the default boards keep the EOS stat names from when the stat was an enum");
             Assert.That(spec.Boards[1].Id, Is.EqualTo("wins"));
             Assert.That(spec.Boards[1].Stat, Is.EqualTo(PlayerStat.MatchesWon));
             Assert.That(spec.Boards[1].StatName, Is.EqualTo("MatchesWon"));
@@ -65,9 +66,11 @@ namespace GameKit.Core.Tests
             var pageSize = Reject("{\"pageSize\": 0}");
             var bigPage = Reject("{\"pageSize\": 1001}");
             var refresh = Reject("{\"refreshSeconds\": 0}");
-            var aggregation = Reject("{\"boards\": [{\"id\": \"a\", \"stat\": \"Kills\", \"aggregation\": \"Average\"}]}");
-            var noId = Reject("{\"boards\": [{\"stat\": \"Kills\"}]}");
-            var twice = Reject("{\"boards\": [{\"id\": \"a\", \"stat\": \"Kills\"}, {\"id\": \"a\", \"stat\": \"Deaths\"}]}");
+            var aggregation = Reject("{\"boards\": [{\"id\": \"a\", \"stat\": \"kills\", \"aggregation\": \"Average\"}]}");
+            var noId = Reject("{\"boards\": [{\"stat\": \"kills\"}]}");
+            var noStat = Reject("{\"boards\": [{\"id\": \"a\"}]}");
+            var blankStat = Reject("{\"boards\": [{\"id\": \"a\", \"stat\": \" \"}]}");
+            var twice = Reject("{\"boards\": [{\"id\": \"a\", \"stat\": \"kills\"}, {\"id\": \"a\", \"stat\": \"deaths\"}]}");
 
             Assert.That(pageSize.Item, Is.EqualTo("pageSize"));
             Assert.That(pageSize.InnerException, Is.InstanceOf<ArgumentOutOfRangeException>());
@@ -77,6 +80,8 @@ namespace GameKit.Core.Tests
             Assert.That(aggregation.Item, Is.EqualTo("boards[0].aggregation"));
             Assert.That(aggregation.Message, Does.Contain("Sum, Max, Min, Latest"));
             Assert.That(noId.Item, Is.EqualTo("boards[0].id"));
+            Assert.That(noStat.Item, Is.EqualTo("boards[0].stat"));
+            Assert.That(blankStat.Item, Is.EqualTo("boards[0].stat"));
             Assert.That(twice.Item, Is.EqualTo("boards"));
         }
 

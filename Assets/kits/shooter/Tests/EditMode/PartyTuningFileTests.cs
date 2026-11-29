@@ -50,10 +50,10 @@ namespace Shooter.Tests.EditMode
 
             var spec = LobbySearchJson.Parse(asset.text, "Resources/Tuning/lobby-search.json");
 
-            Assert.That(spec.QuickMatchIntervalSeconds, Is.EqualTo(LobbyLaunchOptions.QuickMatchIntervalSeconds));
-            Assert.That(spec.QuickMatchTimeoutSeconds, Is.EqualTo(LobbyLaunchOptions.QuickMatchTimeoutSeconds));
-            Assert.That(spec.JoinCodeTimeoutSeconds, Is.EqualTo(LobbyLaunchOptions.JoinCodeTimeoutSeconds));
-            Assert.That(spec.ServerBrowserTimeoutSeconds, Is.EqualTo(LobbyLaunchOptions.ServerBrowserTimeoutSeconds));
+            Assert.That(spec.QuickMatchIntervalSeconds, Is.EqualTo(LobbySearchSpec.DefaultQuickMatchIntervalSeconds));
+            Assert.That(spec.QuickMatchTimeoutSeconds, Is.EqualTo(LobbySearchSpec.DefaultQuickMatchTimeoutSeconds));
+            Assert.That(spec.JoinCodeTimeoutSeconds, Is.EqualTo(LobbySearchSpec.DefaultJoinCodeTimeoutSeconds));
+            Assert.That(spec.ServerBrowserTimeoutSeconds, Is.EqualTo(LobbySearchSpec.DefaultServerBrowserTimeoutSeconds));
         }
 
         [Test]

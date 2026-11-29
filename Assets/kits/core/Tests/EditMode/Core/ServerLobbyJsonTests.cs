@@ -6,15 +6,19 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class ServerLobbyJsonTests
     {
-        private static readonly string[] _expectedItemNames = { "bucketPrefix", "displayName" };
+        private static readonly string[] _expectedItemNames = { "bucketPrefix", "displayName", "retryIntervalSeconds", "timeoutSeconds" };
 
         [Test]
         public void ReadsEveryItem()
         {
-            var spec = ServerLobbyJson.Parse("{\"bucketPrefix\": \"shooter-server:\", \"displayName\": \"shooter-server\"}", "server-lobby.json");
+            var spec = ServerLobbyJson.Parse(
+                "{\"bucketPrefix\": \"shooter-server:\", \"displayName\": \"shooter-server\", \"retryIntervalSeconds\": 2.5, \"timeoutSeconds\": 20}",
+                "server-lobby.json");
 
             Assert.That(spec.BucketPrefix, Is.EqualTo("shooter-server:"));
             Assert.That(spec.DisplayName, Is.EqualTo("shooter-server"));
+            Assert.That(spec.RetryIntervalSeconds, Is.EqualTo(2.5f));
+            Assert.That(spec.TimeoutSeconds, Is.EqualTo(20f));
         }
 
         [Test]
@@ -26,17 +30,21 @@ namespace GameKit.Core.Tests
             Assert.That(empty.DisplayName, Is.EqualTo("game-server"));
             Assert.That(ServerLobbySpec.Default.BucketPrefix, Is.EqualTo(ServerLobbySpec.DefaultBucketPrefix));
             Assert.That(ServerLobbySpec.Default.DisplayName, Is.EqualTo(ServerLobbySpec.DefaultDisplayName));
+            Assert.That(empty.RetryIntervalSeconds, Is.EqualTo(5f));
+            Assert.That(empty.TimeoutSeconds, Is.EqualTo(60f));
         }
 
         [Test]
         public void LeftOutItemsUseTheGivenDefaults()
         {
-            var kit = new ServerLobbySpec("arena-server:", "arena-server");
+            var kit = new ServerLobbySpec("arena-server:", "arena-server", 3f, 45f);
 
             var onlyName = ServerLobbyJson.Parse("{\"displayName\": \"arena-host\"}", "server-lobby.json", kit);
 
             Assert.That(onlyName.BucketPrefix, Is.EqualTo("arena-server:"));
             Assert.That(onlyName.DisplayName, Is.EqualTo("arena-host"));
+            Assert.That(onlyName.RetryIntervalSeconds, Is.EqualTo(3f));
+            Assert.That(onlyName.TimeoutSeconds, Is.EqualTo(45f));
             Assert.Throws<ArgumentNullException>(() => ServerLobbyJson.Parse("{}", "server-lobby.json", null));
         }
 
@@ -55,6 +63,8 @@ namespace GameKit.Core.Tests
         [TestCase("{\"displayName\": \" host\"}", "displayName")]
         [TestCase("{\"displayName\": \"a-display-name-longer-than-32-chars\"}", "displayName")]
         [TestCase("{\"bucketPrefix\": 3}", "bucketPrefix")]
+        [TestCase("{\"retryIntervalSeconds\": 0}", "retryIntervalSeconds")]
+        [TestCase("{\"timeoutSeconds\": -1}", "timeoutSeconds")]
         public void ABadItemIsRejectedByName(string text, string item)
         {
             var e = Assert.Throws<TuningJsonException>(() => ServerLobbyJson.Parse(text, "server-lobby.json"));
@@ -71,7 +81,7 @@ namespace GameKit.Core.Tests
 
             Assert.That(e.Item, Is.EqualTo("prefix"));
             Assert.That(e.Message, Does.StartWith("server lobby JSON 'server-lobby.json': unknown item 'prefix' "));
-            Assert.That(e.Message, Does.EndWith("known items here are bucketPrefix, displayName"));
+            Assert.That(e.Message, Does.EndWith("known items here are bucketPrefix, displayName, retryIntervalSeconds, timeoutSeconds"));
         }
 
         [Test]

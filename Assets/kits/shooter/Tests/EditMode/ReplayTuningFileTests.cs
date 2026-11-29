@@ -22,6 +22,8 @@ namespace Shooter.Tests.EditMode
             var spec = ReplayJson.Parse(asset.text, "Resources/Tuning/replay.json");
 
             Assert.That(spec.FreeSpeed, Is.EqualTo(ReplaySpec.DefaultFreeSpeed));
+            Assert.That(spec.MaxReplays, Is.EqualTo(ReplaySpec.DefaultMaxReplays));
+            Assert.That(asset.text, Does.Contain("\"" + ReplayJson.MaxReplaysItem + "\""), "the file writes how many replays to keep");
         }
 
         [Test]
@@ -30,6 +32,7 @@ namespace Shooter.Tests.EditMode
             KitTuning.Reload();
 
             Assert.That(KitTuning.Replay.FreeSpeed, Is.EqualTo(6f));
+            Assert.That(KitTuning.Replay.MaxReplays, Is.EqualTo(20));
         }
     }
 }

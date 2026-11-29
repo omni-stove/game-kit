@@ -12,7 +12,11 @@
                 { "name": "Language", "type": "Button", "id": "6f3a1c20-5b7e-4d19-9a01-1c0d00000005", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
                 { "name": "Rebind", "type": "Button", "id": "6f3a1c20-5b7e-4d19-9a01-1c0d00000006", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
                 { "name": "ResetBindings", "type": "Button", "id": "6f3a1c20-5b7e-4d19-9a01-1c0d00000007", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
-                { "name": "Mute", "type": "Button", "id": "6f3a1c20-5b7e-4d19-9a01-1c0d00000008", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false }
+                { "name": "Mute", "type": "Button", "id": "6f3a1c20-5b7e-4d19-9a01-1c0d00000008", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Accept", "type": "Button", "id": "6f3a1c20-5b7e-4d19-9a01-1c0d00000009", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Decline", "type": "Button", "id": "6f3a1c20-5b7e-4d19-9a01-1c0d0000000a", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Resume", "type": "Button", "id": "6f3a1c20-5b7e-4d19-9a01-1c0d0000000b", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "ColorVision", "type": "Button", "id": "6f3a1c20-5b7e-4d19-9a01-1c0d0000000c", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false }
             ],
             "bindings": [
                 { "name": "WASD", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d00000010", "path": "2DVector", "interactions": "", "processors": "", "groups": "", "action": "Move", "isComposite": true, "isPartOfComposite": false },
@@ -32,7 +36,15 @@
                 { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d00000060", "path": "<Keyboard>/r", "interactions": "", "processors": "", "groups": "Keyboard", "action": "Rebind", "isComposite": false, "isPartOfComposite": false },
                 { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d00000070", "path": "<Keyboard>/backspace", "interactions": "", "processors": "", "groups": "Keyboard", "action": "ResetBindings", "isComposite": false, "isPartOfComposite": false },
                 { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d00000080", "path": "<Keyboard>/m", "interactions": "", "processors": "", "groups": "Keyboard", "action": "Mute", "isComposite": false, "isPartOfComposite": false },
-                { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d00000081", "path": "<Gamepad>/rightStickPress", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Mute", "isComposite": false, "isPartOfComposite": false }
+                { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d00000081", "path": "<Gamepad>/rightStickPress", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Mute", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d00000090", "path": "<Keyboard>/y", "interactions": "", "processors": "", "groups": "Keyboard", "action": "Accept", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d00000091", "path": "<Gamepad>/buttonNorth", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Accept", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d000000a0", "path": "<Keyboard>/n", "interactions": "", "processors": "", "groups": "Keyboard", "action": "Decline", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d000000a1", "path": "<Gamepad>/buttonEast", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Decline", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d000000b0", "path": "<Keyboard>/p", "interactions": "", "processors": "", "groups": "Keyboard", "action": "Resume", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d000000b1", "path": "<Gamepad>/start", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Resume", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d000000c0", "path": "<Keyboard>/c", "interactions": "", "processors": "", "groups": "Keyboard", "action": "ColorVision", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d000000c1", "path": "<Gamepad>/dpad/up", "interactions": "", "processors": "", "groups": "Gamepad", "action": "ColorVision", "isComposite": false, "isPartOfComposite": false }
             ]
         }
     ],

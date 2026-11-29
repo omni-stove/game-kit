@@ -21,6 +21,9 @@ namespace GameKit.Samples.Minimal
 
         public float Progress { get; private set; }
 
+        // 暗転の上に出すヒントの文。null なら出さない。文は呼ぶ側が今の言語で引いて渡す。
+        public string Hint { get; set; }
+
         public void Show(float darkness, float progress)
         {
             Darkness = Mathf.Clamp01(darkness);
@@ -43,6 +46,13 @@ namespace GameKit.Samples.Minimal
                 var width = (Screen.width - (BarMargin * 2f)) * Progress;
                 GUI.color = BarColor;
                 GUI.DrawTexture(new Rect(BarMargin, Screen.height - BarMargin - BarHeight, width, BarHeight), Texture2D.whiteTexture);
+            }
+
+            if (!string.IsNullOrEmpty(Hint))
+            {
+                GUI.color = new Color(1f, 1f, 1f, Darkness);
+                var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = true };
+                GUI.Label(new Rect(BarMargin, Screen.height * 0.5f, Screen.width - (BarMargin * 2f), Screen.height * 0.3f), Hint, style);
             }
 
             GUI.color = color;

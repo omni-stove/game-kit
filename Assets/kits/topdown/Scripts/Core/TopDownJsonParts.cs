@@ -4,7 +4,7 @@ using GameKit.Core;
 
 namespace TopDown.Core
 {
-    // 振り・状態異常・床の上の点の読み方。core に StatusEffectSpec と床の上の点を JSON から読む型が無いので、ここで持つ。
+    // 振りと床の上の点の読み方。core に床の上の点を JSON から読む型が無いので、ここで持つ。状態異常は core の StatusEffectJson で読む。
     public static class TopDownJsonParts
     {
         public const string RangeItem = "range";
@@ -14,20 +14,9 @@ namespace TopDown.Core
         public const string CooldownSecondsItem = "cooldownSeconds";
         public const string StatusEffectItem = "statusEffect";
 
-        public const string KindIdItem = "kindId";
-        public const string DurationSecondsItem = "durationSeconds";
-        public const string TickSecondsItem = "tickSeconds";
-        public const string DamagePerTickItem = "damagePerTick";
-        public const string VisualIdItem = "visualId";
-
         public static IReadOnlyList<string> AttackItemNames { get; } = new[]
         {
             RangeItem, ArcDegreesItem, DamageItem, WindupSecondsItem, CooldownSecondsItem, StatusEffectItem,
-        };
-
-        public static IReadOnlyList<string> StatusEffectItemNames { get; } = new[]
-        {
-            KindIdItem, DurationSecondsItem, TickSecondsItem, DamagePerTickItem, VisualIdItem,
         };
 
         // 書かなかった項目は fallback の値を使う。振りの一部 (ダメージだけなど) を変えるのに、全部を書き写さずに済むようにするため。
@@ -44,24 +33,8 @@ namespace TopDown.Core
             var damage = fields.ReadInt(DamageItem, fallback.Damage);
             var windup = fields.ReadFloat(WindupSecondsItem, fallback.WindupSeconds);
             var cooldown = fields.ReadFloat(CooldownSecondsItem, fallback.CooldownSeconds);
-            var effect = fields.Has(StatusEffectItem) ? ReadStatusEffect(fields, StatusEffectItem) : fallback.StatusEffect;
+            var effect = fields.Has(StatusEffectItem) ? StatusEffectJson.Read(fields, StatusEffectItem) : fallback.StatusEffect;
             return SpecJsonReader.Build(fields, AttackItemNames, () => new TopDownAttackSpec(range, arc, damage, windup, cooldown, effect));
-        }
-
-        public static StatusEffectSpec ReadStatusEffect(ServerDataJson.Fields parent, string name)
-        {
-            var fields = parent.Object(name, StatusEffectItemNames);
-            if (fields == null)
-            {
-                return null;
-            }
-
-            var kindId = SpecJsonReader.RequireText(fields, KindIdItem);
-            var duration = fields.ToFloat(fields.ItemPath(DurationSecondsItem), fields.Require(DurationSecondsItem));
-            var tick = fields.ToFloat(fields.ItemPath(TickSecondsItem), fields.Require(TickSecondsItem));
-            var damage = fields.ReadInt(DamagePerTickItem, 0);
-            var visualId = fields.ReadString(VisualIdItem, null);
-            return SpecJsonReader.Build(fields, StatusEffectItemNames, () => new StatusEffectSpec(kindId, duration, tick, damage, visualId));
         }
 
         public static Vector2? ReadPoint(ServerDataJson.Fields fields, string name)

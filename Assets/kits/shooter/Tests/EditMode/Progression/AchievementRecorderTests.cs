@@ -10,12 +10,20 @@ using Object = UnityEngine.Object;
 
 namespace Shooter.Tests.EditMode
 {
-    // 期待値は AchievementSpec.Default (first-blood キル 1・marksman 頭 50・veteran 試合 25・victor 勝ち 10、近接は knife) と、
-    // ProgressionSpec.Default の調整値 (キル 100・頭 +50・試合 250・勝ち +500) から出す。
+    // 期待値は _achievements (Resources/Tuning/achievements.json と同じ first-blood キル 1・marksman 頭 50・veteran 試合 25・victor 勝ち 10) と
+    // KillStatSpec.Default (近接は knife)、ProgressionSpec.Default の調整値 (キル 100・試合 250・勝ち +500、タグの加算は無し) から出す。
     public sealed class AchievementRecorderTests
     {
         private const string RifleId = "rifle";
         private const string KnifeId = "knife";
+
+        private static readonly AchievementSpec _achievements = new AchievementSpec(new[]
+        {
+            new AchievementDefinition("first-blood", "achievement.first-blood", "achievement.first-blood.description", PlayerStat.Kills, 1),
+            new AchievementDefinition("marksman", "achievement.marksman", "achievement.marksman.description", ShooterStats.Headshots, 50),
+            new AchievementDefinition("veteran", "achievement.veteran", "achievement.veteran.description", PlayerStat.MatchesPlayed, 25),
+            new AchievementDefinition("victor", "achievement.victor", "achievement.victor.description", PlayerStat.MatchesWon, 10),
+        });
 
         private readonly List<Object> _created = new List<Object>();
         private MemorySaveStorage _storage;
@@ -32,7 +40,7 @@ namespace Shooter.Tests.EditMode
             ProgressionSignals.Achievements.Clear();
             _storage = new MemorySaveStorage();
             _now = 100d;
-            (_progression, _recorder) = Recorders(_storage, AchievementSpec.Default);
+            (_progression, _recorder) = Recorders(_storage, _achievements);
             _player = Character("Player", local: true);
             _enemy = Character("Enemy", local: false);
         }
@@ -65,7 +73,7 @@ namespace Shooter.Tests.EditMode
             var unlocked = new List<string>();
             _recorder.Unlocked += a => unlocked.Add(a.Id);
 
-            LogAssert.Expect(LogType.Log, "[Achievement] unlocked id=first-blood stat=Kills target=1");
+            LogAssert.Expect(LogType.Log, "[Achievement] unlocked id=first-blood stat=kills target=1");
             Kill(_player, _enemy, headshot: false, RifleId);
 
             Assert.That(unlocked, Is.EqualTo(new[] { "first-blood" }));
@@ -77,7 +85,7 @@ namespace Shooter.Tests.EditMode
 
             _recorder.Uninstall();
             _progression.Uninstall();
-            var (progression, recorder) = Recorders(_storage, AchievementSpec.Default);
+            var (progression, recorder) = Recorders(_storage, _achievements);
             try
             {
                 progression.Install();
@@ -109,15 +117,15 @@ namespace Shooter.Tests.EditMode
             Kill(_player, _enemy, headshot: false, RifleId);
 
             Assert.That(_progression.Profile.Kills, Is.EqualTo(3));
-            Assert.That(_progression.Profile.Headshots, Is.EqualTo(1));
-            Assert.That(_progression.Profile.MeleeKills, Is.EqualTo(1));
+            Assert.That(_progression.Profile.CountOf(ShooterStats.Headshots), Is.EqualTo(1));
+            Assert.That(_progression.Profile.CountOf(ShooterStats.MeleeKills), Is.EqualTo(1));
             Assert.That(_storage.Has(ProfileStore.Slot), Is.False, "the counts are saved when the match ends");
 
             CombatEvents.RaiseMatchFinished(new MatchResult(MatchOutcome.Lost, 3, 0, 30));
 
             var saved = new ProfileStore(_storage).Load();
-            Assert.That(saved.Headshots, Is.EqualTo(1));
-            Assert.That(saved.MeleeKills, Is.EqualTo(1));
+            Assert.That(saved.CountOf(ShooterStats.Headshots), Is.EqualTo(1));
+            Assert.That(saved.CountOf(ShooterStats.MeleeKills), Is.EqualTo(1));
             Assert.That(_storage.WriteCount, Is.EqualTo(1), "the achievements are saved together with the progression");
         }
 
@@ -131,8 +139,7 @@ namespace Shooter.Tests.EditMode
             CombatEvents.RaiseKilled(
                 new KillFeedEntry(CombatEvents.OfflineId(_player), CombatEvents.OfflineId(_enemy), KnifeId, headshot: true, friendly: true));
 
-            Assert.That(_progression.Profile.Headshots, Is.Zero);
-            Assert.That(_progression.Profile.MeleeKills, Is.Zero);
+            Assert.That(_progression.Profile.Stats, Is.Empty);
             Assert.That(_progression.Profile.Achievements, Is.Empty);
         }
 
@@ -146,7 +153,7 @@ namespace Shooter.Tests.EditMode
             roster.Set(new Participant(localId, "P" + localId, Team.Alpha, true));
             roster.Set(new Participant(remoteId, "P" + remoteId, Team.Bravo, false));
             var progression = new ProgressionRecorder(_storage, ProgressionSpec.Default);
-            var recorder = new AchievementRecorder(progression, AchievementSpec.Default, () => _now);
+            var recorder = new AchievementRecorder(progression, _achievements, () => _now);
             try
             {
                 progression.Install();
@@ -157,12 +164,12 @@ namespace Shooter.Tests.EditMode
 
                 Assert.That(progression.Profile, Is.EqualTo(PlayerProfile.Empty), "a kill by another player under an id the offline table calls local");
 
-                LogAssert.Expect(LogType.Log, "[Achievement] unlocked id=first-blood stat=Kills target=1");
+                LogAssert.Expect(LogType.Log, "[Achievement] unlocked id=first-blood stat=kills target=1");
                 CombatEvents.RaiseKilled(new KillFeedEntry(localId, remoteId, KnifeId, headshot: true, friendly: false));
 
                 Assert.That(progression.Profile.Kills, Is.EqualTo(1));
-                Assert.That(progression.Profile.Headshots, Is.EqualTo(1));
-                Assert.That(progression.Profile.MeleeKills, Is.EqualTo(1));
+                Assert.That(progression.Profile.CountOf(ShooterStats.Headshots), Is.EqualTo(1));
+                Assert.That(progression.Profile.CountOf(ShooterStats.MeleeKills), Is.EqualTo(1));
                 Assert.That(progression.Profile.Achievements, Is.EqualTo(new[] { "first-blood" }));
             }
             finally
@@ -289,12 +296,12 @@ namespace Shooter.Tests.EditMode
 
             Kill(_player, _enemy, headshot: true, RifleId);
 
-            Assert.That(_progression.Profile.Headshots, Is.EqualTo(1));
+            Assert.That(_progression.Profile.CountOf(ShooterStats.Headshots), Is.EqualTo(1));
 
             _recorder.Uninstall();
             Kill(_player, _enemy, headshot: true, RifleId);
 
-            Assert.That(_progression.Profile.Headshots, Is.EqualTo(1));
+            Assert.That(_progression.Profile.CountOf(ShooterStats.Headshots), Is.EqualTo(1));
             Assert.That(_recorder.IsInstalled, Is.False);
         }
 
@@ -311,9 +318,12 @@ namespace Shooter.Tests.EditMode
             var content = Track(ScriptableObject.CreateInstance<GameContent>());
             content.name = "Game";
             var tuning = Track(new TextAsset(
-                "{ \"achievements\": [{ \"id\": \"brawler\", \"stat\": \"MeleeKills\", \"target\": 1 }], \"meleeWeaponIds\": [\"axe\"] }"));
+                "{ \"achievements\": [{ \"id\": \"brawler\", \"stat\": \"melee-kills\", \"target\": 1 }] }"));
             tuning.name = "GameAchievements";
             content.AchievementsTuning = tuning;
+            var killStats = Track(new TextAsset("{ \"meleeWeaponIds\": [\"axe\"] }"));
+            killStats.name = "GameKillStats";
+            content.KillStatsTuning = killStats;
             GameContent.Use(content);
             KitTuning.Reload();
 
@@ -321,7 +331,8 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(spec.Achievements.Count, Is.EqualTo(1));
             Assert.That(spec.Achievements[0].Id, Is.EqualTo("brawler"));
-            Assert.That(spec.MeleeWeaponIds, Is.EqualTo(new[] { "axe" }));
+            Assert.That(spec.Achievements[0].Stat, Is.EqualTo(ShooterStats.MeleeKills));
+            Assert.That(KitTuning.KillStats.MeleeWeaponIds, Is.EqualTo(new[] { "axe" }));
         }
 
         [Test]
@@ -334,7 +345,57 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(spec, Is.Not.SameAs(AchievementSpec.Default));
             Assert.That(spec.Achievements.Count, Is.EqualTo(4));
-            Assert.That(spec.MeleeWeaponIds, Is.EqualTo(new[] { "knife" }));
+            Assert.That(spec.Find("marksman").Stat, Is.EqualTo(ShooterStats.Headshots));
+            Assert.That(KitTuning.KillStats, Is.Not.SameAs(KillStatSpec.Default));
+            Assert.That(KitTuning.KillStats.MeleeWeaponIds, Is.EqualTo(new[] { "knife" }));
+        }
+
+        [Test]
+        public void TheMeleeWeaponsOfTheKillStatsAreCountedAsMeleeKills()
+        {
+            var progression = new ProgressionRecorder(_storage, ProgressionSpec.Default, new OfflineParticipants());
+            var recorder = new AchievementRecorder(progression, _achievements, new KillStatSpec(new[] { "axe" }), () => _now);
+            try
+            {
+                progression.Install();
+                recorder.Install();
+
+                Kill(_player, _enemy, headshot: false, KnifeId);
+                Assert.That(progression.Profile.CountOf(ShooterStats.MeleeKills), Is.Zero, "the knife is not melee in this spec");
+
+                Kill(_player, _enemy, headshot: false, "axe");
+                Assert.That(progression.Profile.CountOf(ShooterStats.MeleeKills), Is.EqualTo(1));
+                Assert.That(progression.Profile.Kills, Is.EqualTo(2));
+            }
+            finally
+            {
+                recorder.Uninstall();
+                progression.Uninstall();
+            }
+        }
+
+        [Test]
+        public void AnAchievementOnTheMeleeKillsUnlocksFromTheMeleeWeapon()
+        {
+            var spec = new AchievementSpec(new[] { new AchievementDefinition("brawler", null, null, ShooterStats.MeleeKills, 2) });
+            var (progression, recorder) = Recorders(_storage, spec);
+            try
+            {
+                progression.Install();
+                recorder.Install();
+
+                Kill(_player, _enemy, headshot: false, KnifeId);
+                Assert.That(progression.Profile.HasAchievement("brawler"), Is.False);
+
+                LogAssert.Expect(LogType.Log, "[Achievement] unlocked id=brawler stat=melee-kills target=2");
+                Kill(_player, _enemy, headshot: false, KnifeId);
+                Assert.That(progression.Profile.HasAchievement("brawler"), Is.True);
+            }
+            finally
+            {
+                recorder.Uninstall();
+                progression.Uninstall();
+            }
         }
 
         [Test]
@@ -344,6 +405,7 @@ namespace Shooter.Tests.EditMode
             Assert.Throws<ArgumentNullException>(() => new AchievementRecorder(null, AchievementSpec.Default, () => 0d));
             Assert.Throws<ArgumentNullException>(() => new AchievementRecorder(_progression, null, () => 0d));
             Assert.Throws<ArgumentNullException>(() => new AchievementRecorder(_progression, AchievementSpec.Default, null));
+            Assert.Throws<ArgumentNullException>(() => new AchievementRecorder(_progression, AchievementSpec.Default, null, () => 0d));
         }
 
         private void Install()

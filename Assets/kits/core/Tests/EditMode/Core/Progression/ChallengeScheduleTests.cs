@@ -25,6 +25,7 @@ namespace GameKit.Core.Tests
         private static readonly string[] _seasonIds = { "autumn", "winter" };
         private static readonly string[] _autumnIds = { "every", "autumn-only" };
         private static readonly string[] _winterIds = { "every", "winter-only" };
+        private static readonly string[] _defaultIds = { "daily-kills", "daily-assists", "daily-matches", "daily-win", "weekly-kills", "weekly-wins" };
 
         private static readonly ChallengeSeason _autumn = new ChallengeSeason(
             "autumn", "season.autumn", Utc(2026, 9, 1), Utc(2026, 12, 1));
@@ -239,17 +240,35 @@ namespace GameKit.Core.Tests
             Assert.That(active.Count(a => a.Definition.Cadence == ChallengeCadence.Season), Is.EqualTo(0));
         }
 
-        internal static ChallengeDefinition Daily(string id, PlayerStat stat = PlayerStat.Kills, int target = 1, int rewardXp = 0)
+        [Test]
+        public void TheDefaultChallengesOnlyUseStatsEveryGenreHas()
+        {
+            Assert.That(ChallengeSpec.DefaultChallenges.Select(c => c.Id), Is.EqualTo(_defaultIds));
+            foreach (var challenge in ChallengeSpec.DefaultChallenges)
+            {
+                Assert.That(PlayerStat.IsBuiltIn(challenge.Stat), Is.True, challenge.Id);
+            }
+        }
+
+        [Test]
+        public void AChallengeTakesAStatTheGameCountsByIdButNotABlankOne()
+        {
+            Assert.That(Daily("laps", " laps ").Stat, Is.EqualTo("laps"));
+            Assert.That(Assert.Throws<ArgumentException>(() => Daily("blank", " ")).ParamName, Is.EqualTo("stat"));
+            Assert.That(Assert.Throws<ArgumentException>(() => Daily("none", null)).ParamName, Is.EqualTo("stat"));
+        }
+
+        internal static ChallengeDefinition Daily(string id, string stat = PlayerStat.Kills, int target = 1, int rewardXp = 0)
         {
             return new ChallengeDefinition(id, null, null, ChallengeCadence.Daily, stat, target, rewardXp);
         }
 
-        internal static ChallengeDefinition Weekly(string id, PlayerStat stat = PlayerStat.Kills, int target = 1, int rewardXp = 0)
+        internal static ChallengeDefinition Weekly(string id, string stat = PlayerStat.Kills, int target = 1, int rewardXp = 0)
         {
             return new ChallengeDefinition(id, null, null, ChallengeCadence.Weekly, stat, target, rewardXp);
         }
 
-        internal static ChallengeDefinition Season(string id, string seasonId = null, PlayerStat stat = PlayerStat.Kills, int target = 1, int rewardXp = 0)
+        internal static ChallengeDefinition Season(string id, string seasonId = null, string stat = PlayerStat.Kills, int target = 1, int rewardXp = 0)
         {
             return new ChallengeDefinition(id, null, null, ChallengeCadence.Season, stat, target, rewardXp, seasonId);
         }

@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using GameKit.Runtime;
 using GameKit.Samples.Minimal.Editor;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
@@ -117,7 +118,11 @@ namespace GameKit.Samples.Minimal.Tests
             Assert.That(roots[2].GetComponent<MinimalHud>(), Is.Not.Null);
             Assert.That(bootstrap.VolumeApplier, Is.SameAs(roots[2].GetComponent<GameKit.Runtime.VolumeApplier>()), "the bootstrap is wired to the volume");
             Assert.That(bootstrap.VolumeApplier.HasMixer, Is.False, "without a mixer the volume goes to AudioListener.volume");
-
+            Assert.That(bootstrap.AutoPauser, Is.SameAs(roots[2].GetComponent<GameKit.Runtime.AutoPauser>()), "the bootstrap is wired to the auto pause");
+            Assert.That(bootstrap.TimeOfDay, Is.SameAs(roots[2].GetComponent<GameKit.Runtime.TimeOfDayController>()), "the bootstrap is wired to the time of day");
+            Assert.That(bootstrap.Sun, Is.SameAs(roots[0].GetComponent<Light>()), "the time of day drives the scene light");
+            Assert.That(bootstrap.TimeOfDay.TimeOfDayTuning, Is.Null, "the sample's time of day JSON is read on Play");
+            Assert.That(bootstrap.TimeOfDay.TargetLight, Is.Null, "the light is handed over on Play, so building does not recolor it");
             var stage = roots[3].GetComponent<MinimalStage>();
             Assert.That(bootstrap.Stage, Is.SameAs(stage), "the bootstrap is wired to the stage");
             Assert.That(bootstrap.Camera, Is.SameAs(roots[1].GetComponent<Camera>()), "the bootstrap is wired to the camera");
@@ -141,20 +146,20 @@ namespace GameKit.Samples.Minimal.Tests
             var stage = MinimalSceneBuilder.PopulateScene(_scene, spec).Stage;
 
             var floor = Body(stage.Floor);
-            Assert.That(floor.GetComponent<MeshFilter>().sharedMesh, Is.SameAs(Resources.GetBuiltinResource<Mesh>(MinimalShapes.CubeMesh)));
+            Assert.That(floor.GetComponent<MeshFilter>().sharedMesh, Is.SameAs(Resources.GetBuiltinResource<Mesh>(StandInShapes.CubeMesh)));
             Assert.That(floor.localScale, Is.EqualTo(MinimalStage.ToUnity(spec.FloorHalfExtents * 2f)));
             Assert.That(floor.localPosition, Is.EqualTo(new Vector3(0f, -spec.FloorHalfExtents.Y, 0f)), "the floor top is at 0");
-            Assert.That(floor.GetComponent<MinimalTint>().Color, Is.EqualTo(MinimalShapes.FloorColor));
+            Assert.That(floor.GetComponent<StandInTint>().Color, Is.EqualTo(MinimalStage.FloorColor));
 
             var player = Body(stage.Player);
-            Assert.That(player.GetComponent<MeshFilter>().sharedMesh, Is.SameAs(Resources.GetBuiltinResource<Mesh>(MinimalShapes.CapsuleMesh)));
+            Assert.That(player.GetComponent<MeshFilter>().sharedMesh, Is.SameAs(Resources.GetBuiltinResource<Mesh>(StandInShapes.CapsuleMesh)));
             Assert.That(player.localScale, Is.EqualTo(new Vector3(spec.PlayerRadius * 2f, spec.PlayerHeight / 2f, spec.PlayerRadius * 2f)));
             Assert.That(player.localPosition, Is.EqualTo(new Vector3(0f, spec.PlayerHeight / 2f, 0f)), "the capsule stands on its feet");
 
             var target = Body(stage.Targets[0]);
             Assert.That(target.localScale, Is.EqualTo(MinimalStage.ToUnity(spec.TargetHalfExtents * 2f)));
             Assert.That(target.localPosition, Is.EqualTo(new Vector3(0f, spec.TargetHalfExtents.Y, 0f)));
-            Assert.That(target.GetComponent<MinimalTint>().Color, Is.EqualTo(MinimalShapes.TargetColor));
+            Assert.That(target.GetComponent<StandInTint>().Color, Is.EqualTo(MinimalStage.TargetColor));
         }
 
         [Test]
@@ -165,8 +170,8 @@ namespace GameKit.Samples.Minimal.Tests
             var stage = MinimalSceneBuilder.PopulateScene(_scene, spec, MinimalSceneBuilder.LoadFactions()).Stage;
 
             Assert.That(stage.FriendlyTargets, Is.EqualTo(new[] { false, true, false, false, false }));
-            Assert.That(Body(stage.Targets[1]).GetComponent<MinimalTint>().Color, Is.EqualTo(MinimalShapes.FriendlyTargetColor));
-            Assert.That(Body(stage.Targets[0]).GetComponent<MinimalTint>().Color, Is.EqualTo(MinimalShapes.TargetColor));
+            Assert.That(Body(stage.Targets[1]).GetComponent<StandInTint>().Color, Is.EqualTo(MinimalStage.FriendlyTargetColor));
+            Assert.That(Body(stage.Targets[0]).GetComponent<StandInTint>().Color, Is.EqualTo(MinimalStage.TargetColor));
             Assert.That(stage.Fits(spec, stage.FriendlyTargets), Is.True);
             Assert.That(stage.Fits(spec, new[] { false, false, false, false, false }), Is.False, "changing the factions rebuilds the stage on Play");
             Assert.That(stage.Fits(spec), Is.True, "without factions only the target count is compared");
@@ -182,8 +187,8 @@ namespace GameKit.Samples.Minimal.Tests
                 var stage = MinimalStage.Create(MinimalSpec.Default, new MinimalLook(null, null, null, prefab, null, null), friendly);
                 try
                 {
-                    Assert.That(Body(stage.Targets[1]).GetComponent<MinimalTint>(), Is.Null);
-                    Assert.That(Body(stage.Targets[0]).GetComponent<MinimalTint>(), Is.Not.Null);
+                    Assert.That(Body(stage.Targets[1]).GetComponent<StandInTint>(), Is.Null);
+                    Assert.That(Body(stage.Targets[0]).GetComponent<StandInTint>(), Is.Not.Null);
                     Assert.Throws<ArgumentException>(() => MinimalStage.Create(MinimalSpec.Default, new MinimalLook(), new[] { true }));
                 }
                 finally
@@ -209,11 +214,11 @@ namespace GameKit.Samples.Minimal.Tests
                     foreach (var target in stage.Targets)
                     {
                         var body = Body(target);
-                        Assert.That(body.GetComponent<MinimalTint>(), Is.Null, "a swapped-in target is not a stand-in shape");
+                        Assert.That(body.GetComponent<StandInTint>(), Is.Null, "a swapped-in target is not a stand-in shape");
                         Assert.That(body.GetComponent<MeshRenderer>(), Is.Null);
                     }
 
-                    Assert.That(Body(stage.Floor).GetComponent<MinimalTint>(), Is.Not.Null, "the floor without a prefab is still a stand-in");
+                    Assert.That(Body(stage.Floor).GetComponent<StandInTint>(), Is.Not.Null, "the floor without a prefab is still a stand-in");
                 }
                 finally
                 {

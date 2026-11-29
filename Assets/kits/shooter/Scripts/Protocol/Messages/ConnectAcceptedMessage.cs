@@ -8,7 +8,7 @@ namespace Shooter.Protocol
     // 起動したかを知らないので、自分の持つ既定値で予測すると片方だけ変えたときに毎 tick ずれるため。
     public sealed class ConnectAcceptedMessage : IMessage
     {
-        public const byte CurrentVersion = 14;
+        public const byte CurrentVersion = 15;
 
         // .NET のサーバーの既定と同じにする。
         public const float DefaultKillPlaneY = -50f;
@@ -30,6 +30,12 @@ namespace Shooter.Protocol
         // スナップショットは今の体力だけを運ぶので、HUD のゲージの満タンをここで知る。
         public int MaxHealth { get; set; } = 1;
 
+        // 手元で届く拾い物を選ぶ (ClientPickups) のに、サーバー (ServerPickups) と同じ足元との高さの差の上限を使うため
+        public float PickupVerticalReach { get; set; } = Shooter.Core.PickupDropSpec.DefaultVerticalReach;
+
+        // HUD の Kill Confirmed の詳しさ (KillConfirmed.Spec) を、クライアントの既定でなくサーバーが起動したルールの値にするため
+        public Shooter.Core.KillConfirmedSpec KillConfirmed { get; set; } = Shooter.Core.KillConfirmedSpec.Default;
+
         public Shooter.Core.NetMotorSettings Motor { get; set; } = Shooter.Core.NetMotorSettings.Default;
 
         public float KillPlaneY { get; set; } = DefaultKillPlaneY;
@@ -45,6 +51,8 @@ namespace Shooter.Protocol
             writer.WriteInt32(ServerTick);
             writer.WriteString(Map, GameKit.Core.NetLaunchOptions.MaxMapNameLength);
             writer.WriteInt32(MaxHealth);
+            writer.WriteSingle(PickupVerticalReach);
+            WriteKillConfirmed(writer, KillConfirmed ?? throw new System.InvalidOperationException("kill confirmed settings must be set"));
             WriteMotor(writer, Motor ?? throw new System.InvalidOperationException("motor settings must be set"));
             writer.WriteSingle(KillPlaneY);
             WriteKnockback(writer, Knockback ?? throw new System.InvalidOperationException("knockback settings must be set"));
@@ -63,9 +71,45 @@ namespace Shooter.Protocol
             }
 
             MaxHealth = reader.ReadInt32AtLeast(1, "max health");
+            PickupVerticalReach = reader.ReadFiniteSingle("pickup vertical reach");
+            if (!(PickupVerticalReach > 0f))
+            {
+                throw new MessageReadException("pickup vertical reach must be positive");
+            }
+
+            KillConfirmed = ReadKillConfirmed(reader);
             Motor = ReadMotor(reader);
             KillPlaneY = reader.ReadFiniteSingle("kill plane y");
             Knockback = ReadKnockback(reader);
+        }
+
+        private static void WriteKillConfirmed(MessageWriter writer, Shooter.Core.KillConfirmedSpec spec)
+        {
+            writer.WriteInt32(spec.ScoreLimit);
+            writer.WriteSingle(spec.TimeLimitSeconds);
+            writer.WriteSingle(spec.RespawnSeconds);
+            writer.WriteSingle(spec.TagLifetimeSeconds);
+            writer.WriteInt32(spec.PointsPerConfirm);
+            writer.WriteSingle(spec.TagPickupRadius);
+        }
+
+        // 範囲の検査は Core の型の作り方に任せ、通らない値は読めないメッセージとして断る
+        private static Shooter.Core.KillConfirmedSpec ReadKillConfirmed(MessageReader reader)
+        {
+            var scoreLimit = reader.ReadInt32();
+            var timeLimitSeconds = reader.ReadFiniteSingle("kill confirmed time limit");
+            var respawnSeconds = reader.ReadFiniteSingle("kill confirmed respawn seconds");
+            var tagLifetimeSeconds = reader.ReadFiniteSingle("kill confirmed tag lifetime");
+            var pointsPerConfirm = reader.ReadInt32();
+            var tagPickupRadius = reader.ReadFiniteSingle("kill confirmed tag pickup radius");
+            try
+            {
+                return new Shooter.Core.KillConfirmedSpec(scoreLimit, timeLimitSeconds, respawnSeconds, tagLifetimeSeconds, pointsPerConfirm, tagPickupRadius);
+            }
+            catch (System.ArgumentException e)
+            {
+                throw new MessageReadException("kill confirmed settings are out of range: " + e.Message, e);
+            }
         }
 
         private static void WriteKnockback(MessageWriter writer, Shooter.Core.KnockbackSpec spec)
@@ -208,6 +252,20 @@ namespace Shooter.Protocol
             writer.WriteSingle(parachute.SteerAcceleration);
 
             WriteParkour(writer, settings.Parkour);
+
+            var slide = settings.Slide;
+            writer.WriteSingle(slide.StartSpeed);
+            writer.WriteSingle(slide.Deceleration);
+            writer.WriteSingle(slide.EndSpeed);
+            writer.WriteSingle(slide.MinSeconds);
+            writer.WriteSingle(slide.MaxSeconds);
+            writer.WriteSingle(slide.SlopeAcceleration);
+
+            var zipline = settings.Zipline;
+            writer.WriteSingle(zipline.GrabRadius);
+            writer.WriteSingle(zipline.HangOffset);
+            writer.WriteSingle(zipline.RegrabSeconds);
+            writer.WriteSingle(zipline.SpreadMoveFraction);
         }
 
         private static void WriteParkour(MessageWriter writer, Shooter.Core.ParkourTuning parkour)
@@ -360,6 +418,8 @@ namespace Shooter.Protocol
             }
 
             var parkour = ReadParkour(reader);
+            var slide = ReadValues(reader, 6, "slide value");
+            var zipline = ReadValues(reader, 4, "zipline value");
 
             try
             {
@@ -379,8 +439,8 @@ namespace Shooter.Protocol
                     new Shooter.Core.SwimTuning(swim[0], swim[1], swim[2]),
                     new Shooter.Core.WallRunTuning(wallRunEnabled, wallRun[0], wallRun[1], wallRun[2], wallRun[3]),
                     new Shooter.Core.ParachuteTuning(parachute[0], parachute[1], parachute[2], parachute[3]),
-                    Shooter.Core.SlideTuning.Default,
-                    Shooter.Core.ZiplineTuning.Default,
+                    new Shooter.Core.SlideTuning(slide[0], slide[1], slide[2], slide[3], slide[4], slide[5]),
+                    new Shooter.Core.ZiplineTuning(zipline[0], zipline[1], zipline[2], zipline[3]),
                     parkour);
             }
             catch (System.ArgumentException e)

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using GameKit.Core;
 using GameKit.Runtime;
 using UnityEngine;
@@ -63,6 +64,53 @@ namespace GameKit.Samples.Minimal
         public static ButtonGlyphSpec ReadButtonGlyphs(string text, string sourceName)
         {
             return Read(text, sourceName, MinimalResources.ButtonGlyphsPath, ButtonGlyphJson.Parse, ButtonGlyphSpec.Default);
+        }
+
+        public static AutoPauseSpec ReadAutoPause(string text, string sourceName)
+        {
+            return Read(text, sourceName, MinimalResources.AutoPausePath, AutoPauseJson.Parse, AutoPauseSpec.Default);
+        }
+
+        public static IReadOnlyList<TeamPalette> ReadPalettes(string text, string sourceName)
+        {
+            return Read(text, sourceName, MinimalResources.PalettesPath, TeamPaletteJson.Parse, TeamPalette.All);
+        }
+
+        public static TouchControlsSpec ReadTouchControls(string text, string sourceName)
+        {
+            return Read(text, sourceName, MinimalResources.TouchControlsPath, TouchControlsJson.Parse, TouchControlsSpec.Default);
+        }
+
+        // 読めないときの既定は文書の無い表で、何も尋ねない代わりに同意を待つ機能 (テレメトリ・クラウドセーブ) はどれも動かない。
+        public static ConsentSpec ReadConsent(string text, string sourceName)
+        {
+            return Read(text, sourceName, MinimalResources.ConsentPath, ConsentJson.Parse, ConsentSpec.Empty);
+        }
+
+        public static TimeOfDaySpec ReadTimeOfDay(string text, string sourceName)
+        {
+            return Read(text, sourceName, MinimalResources.TimeOfDayPath, TimeOfDayJson.Parse, TimeOfDaySpec.Default);
+        }
+
+        public static LoadingHintSpec ReadLoadingHints(string text, string sourceName)
+        {
+            return Read(text, sourceName, MinimalResources.LoadingHintsPath, LoadingHintJson.Parse, LoadingHintSpec.Default);
+        }
+
+        public static PlatformOwnershipSpec ReadOwnership(string text, string sourceName)
+        {
+            return Read(text, sourceName, MinimalResources.OwnershipPath, PlatformOwnershipJson.Parse, PlatformOwnershipSpec.Default);
+        }
+
+        public static ChallengeSpec ReadChallenges(string text, string sourceName)
+        {
+            return Read(text, sourceName, MinimalResources.ChallengesPath, ChallengeJson.Parse, ChallengeSpec.Default);
+        }
+
+        // 既定の送り先は手元のファイルだが、同意が無いうちは TelemetryRecorder がファイルも作らない。
+        public static TelemetrySpec ReadTelemetry(string text, string sourceName)
+        {
+            return Read(text, sourceName, MinimalResources.TelemetryPath, TelemetryJson.Parse, TelemetrySpec.Default);
         }
 
         // 音量の既定は保存と同じ形の JSON で書き、保存が無いときや保存に欠けた値があるときに使う。

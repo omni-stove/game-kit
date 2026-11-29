@@ -36,10 +36,10 @@ namespace GameKit.Core.Tests
             Assert.That(empty.QuickMatchTimeoutSeconds, Is.EqualTo(30f));
             Assert.That(empty.JoinCodeTimeoutSeconds, Is.EqualTo(15f));
             Assert.That(empty.ServerBrowserTimeoutSeconds, Is.EqualTo(15f));
-            Assert.That(LobbySearchSpec.DefaultQuickMatchIntervalSeconds, Is.EqualTo(LobbyLaunchOptions.QuickMatchIntervalSeconds));
-            Assert.That(LobbySearchSpec.DefaultQuickMatchTimeoutSeconds, Is.EqualTo(LobbyLaunchOptions.QuickMatchTimeoutSeconds));
-            Assert.That(LobbySearchSpec.DefaultJoinCodeTimeoutSeconds, Is.EqualTo(LobbyLaunchOptions.JoinCodeTimeoutSeconds));
-            Assert.That(LobbySearchSpec.DefaultServerBrowserTimeoutSeconds, Is.EqualTo(LobbyLaunchOptions.ServerBrowserTimeoutSeconds));
+            Assert.That(LobbySearchSpec.Default.QuickMatchIntervalSeconds, Is.EqualTo(5f));
+            Assert.That(LobbySearchSpec.Default.QuickMatchTimeoutSeconds, Is.EqualTo(30f));
+            Assert.That(LobbySearchSpec.Default.JoinCodeTimeoutSeconds, Is.EqualTo(15f));
+            Assert.That(LobbySearchSpec.Default.ServerBrowserTimeoutSeconds, Is.EqualTo(15f));
         }
 
         [Test]

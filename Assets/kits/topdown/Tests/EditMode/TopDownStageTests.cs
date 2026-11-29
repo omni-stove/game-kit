@@ -1,4 +1,5 @@
 using System;
+using GameKit.Runtime;
 using NUnit.Framework;
 using TopDown.Core;
 using TopDown.Runtime;
@@ -40,12 +41,18 @@ namespace TopDown.Tests
                 Assert.That(wall.localScale, Is.EqualTo(TopDownStage.ToUnity(game.Arena.Walls[i].Size)));
                 var body = wall.Find(TopDownStage.BodyName);
                 Assert.That(body.localScale, Is.EqualTo(Vector3.one), "the block is a unit box stretched by its root");
-                Assert.That(body.GetComponent<TopDownTint>().Color, Is.EqualTo(TopDownShapes.WallColor));
-                Assert.That(body.GetComponent<MeshFilter>().sharedMesh, Is.SameAs(Resources.GetBuiltinResource<Mesh>(TopDownShapes.CubeMesh)));
+                Assert.That(body.GetComponent<StandInTint>().Color, Is.EqualTo(TopDownStage.WallColor));
+                Assert.That(body.GetComponent<MeshFilter>().sharedMesh, Is.SameAs(Resources.GetBuiltinResource<Mesh>(StandInShapes.CubeMesh)));
             }
 
             var player = _stage.Player.Find(TopDownStage.BodyName);
-            Assert.That(player.GetComponent<MeshFilter>().sharedMesh, Is.SameAs(Resources.GetBuiltinResource<Mesh>(TopDownShapes.CapsuleMesh)));
+            Assert.That(player.GetComponent<MeshFilter>().sharedMesh, Is.SameAs(Resources.GetBuiltinResource<Mesh>(StandInShapes.CapsuleMesh)));
+            Assert.That(player.GetComponent<StandInTint>().Color, Is.EqualTo(TopDownStage.PlayerColor));
+            Assert.That(player.localScale, Is.EqualTo(new Vector3(
+                TopDownSpec.DefaultPlayerRadius / StandInShapes.BuiltinCapsuleRadius,
+                TopDownSpec.DefaultPlayerHeight / StandInShapes.BuiltinCapsuleHeight,
+                TopDownSpec.DefaultPlayerRadius / StandInShapes.BuiltinCapsuleRadius)), "the capsule is sized like before");
+            Assert.That(_stage.Player.Find(TopDownStage.FacingName).GetComponent<StandInTint>().Color, Is.EqualTo(TopDownStage.FacingColor));
             Assert.That(player.localPosition, Is.EqualTo(new Vector3(0f, TopDownSpec.DefaultPlayerHeight / 2f, 0f)), "the capsule stands on its feet");
             Assert.That(_stage.Player.Find(TopDownStage.BarName), Is.Not.Null);
             Assert.That(_stage.Player.GetComponentsInChildren<Collider>(), Is.Empty, "the collisions live in GameKit.World");
@@ -64,7 +71,7 @@ namespace TopDown.Tests
             {
                 var body = _stage.Enemies[i].Find(TopDownStage.BodyName);
                 var swapped = game.Enemies[i].Spec.Id == TopDownEnemyCatalog.StalkerId;
-                Assert.That(body.GetComponent<TopDownTint>() == null, Is.EqualTo(swapped), game.Enemies[i].Spec.Id);
+                Assert.That(body.GetComponent<StandInTint>() == null, Is.EqualTo(swapped), game.Enemies[i].Spec.Id);
             }
 
             Assert.That(look.EnemyPrefab("enemy.stalker"), Is.SameAs(_prefab));

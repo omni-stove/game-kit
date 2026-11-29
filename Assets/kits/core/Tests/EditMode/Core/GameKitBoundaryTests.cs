@@ -88,6 +88,12 @@ namespace GameKit.Core.Tests
             Assert.That(ReplaySpec.DefaultFreeSpeed, Is.EqualTo(6f));
         }
 
+        [Test]
+        public void ReplaySpecKeepsTheShooterKitDefaultMaxReplays()
+        {
+            Assert.That(ReplaySpec.DefaultMaxReplays, Is.EqualTo(20));
+        }
+
         private static IEnumerable<TestCaseData> KitTypesWithTheirNamespace()
         {
             return Areas().SelectMany(area => area.Types.Select(type => new TestCaseData(type, area.Namespace)));

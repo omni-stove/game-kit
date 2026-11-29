@@ -64,7 +64,7 @@ namespace Shooter.Tests.EditMode
 
             var content = Content("Game");
             content.LeaderboardsTuning = Text(
-                "GameLeaderboards", "{ \"boards\": [ { \"id\": \"best\", \"stat\": \"Kills\", \"aggregation\": \"Max\" } ], \"pageSize\": 10 }");
+                "GameLeaderboards", "{ \"boards\": [ { \"id\": \"best\", \"stat\": \"kills\", \"aggregation\": \"Max\" } ], \"pageSize\": 10 }");
             GameContent.Use(content);
             KitTuning.Reload();
 

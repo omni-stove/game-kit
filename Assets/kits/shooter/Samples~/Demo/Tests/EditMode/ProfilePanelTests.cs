@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using Shooter.Runtime;
 using NUnit.Framework;
@@ -31,7 +32,7 @@ namespace Shooter.Tests.EditMode
                 new ProgressionUnlock(_dmr, 3),
                 new ProgressionUnlock(_suppressor, 3),
             };
-            return new ProgressionLedger(new ProgressionSpec(100, 50, 50, 250, 500, new[] { 0, 500, 1500 }, unlocks));
+            return new ProgressionLedger(new ProgressionSpec(100, 50, 250, 500, new[] { 0, 500, 1500 }, unlocks));
         }
 
         private static WeaponCatalog Weapons()
@@ -65,7 +66,7 @@ namespace Shooter.Tests.EditMode
             _panel = null;
 
             // 本物の名前 (PlayerNameStore.DefaultKey) を壊さないよう、テストごとに別のキーを使う
-            _names = new PlayerNameStore("Shooter.Tests.ProfileName." + Guid.NewGuid().ToString("N"));
+            _names = PlayerNameStores.Create("Shooter.Tests.ProfileName." + Guid.NewGuid().ToString("N"));
         }
 
         [TearDown]
@@ -152,7 +153,7 @@ namespace Shooter.Tests.EditMode
         public void AnIdInNeitherCatalogIsShownAsTheId()
         {
             var ledger = new ProgressionLedger(new ProgressionSpec(
-                100, 50, 50, 250, 500, new[] { 0, 500 }, new[] { new ProgressionUnlock(_unnamed, 2) }));
+                100, 50, 250, 500, new[] { 0, 500 }, new[] { new ProgressionUnlock(_unnamed, 2) }));
             Open(PlayerProfile.Empty, ledger);
 
             Assert.That(_panel.UnlockLines, Is.EqualTo(new[] { "レベル 2: " + _unnamed }));
@@ -345,7 +346,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(_cancelled, Is.EqualTo(1));
             Assert.That(_names.Load(), Is.EqualTo("Bob"));
 
-            Open(PlayerProfile.Empty, names: new PlayerNameStore(_names.Key));
+            Open(PlayerProfile.Empty, names: PlayerNameStores.Create(_names.Key));
             Assert.That(_panel.NameField.value, Is.EqualTo("Bob"));
         }
 
@@ -445,7 +446,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void TheFieldUsesTheStoresLimit()
         {
-            var names = new PlayerNameStore(_names.Key, 8);
+            var names = PlayerNameStores.Create(_names.Key, 8);
             Open(PlayerProfile.Empty, names: names);
 
             Assert.That(_panel.NameField.maxLength, Is.EqualTo(8));

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace GameKit.Samples.Minimal
@@ -12,6 +13,12 @@ namespace GameKit.Samples.Minimal
         public const string PlayerName = "Player";
         public const string TargetNamePrefix = "Target";
         public const string BodyName = "Body";
+
+        // 仮の形 (StandInShapes) の色。差し替えたプレハブには付けない。
+        public static readonly Color FloorColor = new Color(0.55f, 0.58f, 0.62f);
+        public static readonly Color PlayerColor = new Color(0.2f, 0.55f, 0.95f);
+        public static readonly Color TargetColor = new Color(0.95f, 0.45f, 0.2f);
+        public static readonly Color FriendlyTargetColor = new Color(0.3f, 0.8f, 0.4f);
 
         [SerializeField]
         private Transform _floor;
@@ -57,13 +64,13 @@ namespace GameKit.Samples.Minimal
 
             stage._floor = Piece(FloorName, root.transform, look.Floor.Asset, parent =>
             {
-                var body = MinimalShapes.Box(BodyName, parent, ToUnity(spec.FloorHalfExtents * 2f), MinimalShapes.FloorColor, material);
+                var body = StandInShapes.Box(BodyName, parent, ToUnity(spec.FloorHalfExtents * 2f), FloorColor, material);
                 body.transform.localPosition = new Vector3(0f, -spec.FloorHalfExtents.Y, 0f);
             });
 
             stage._player = Piece(PlayerName, root.transform, look.Player.Asset, parent =>
             {
-                var body = MinimalShapes.Capsule(BodyName, parent, spec.PlayerRadius, spec.PlayerHeight, MinimalShapes.PlayerColor, material);
+                var body = StandInShapes.Capsule(BodyName, parent, spec.PlayerRadius, spec.PlayerHeight, PlayerColor, material);
                 body.transform.localPosition = new Vector3(0f, spec.PlayerHeight * 0.5f, 0f);
             });
 
@@ -71,11 +78,11 @@ namespace GameKit.Samples.Minimal
             {
                 var isFriendly = friendly != null && friendly[i];
                 var prefab = isFriendly ? look.FriendlyTarget.Asset : look.Target.Asset;
-                var color = isFriendly ? MinimalShapes.FriendlyTargetColor : MinimalShapes.TargetColor;
+                var color = isFriendly ? FriendlyTargetColor : TargetColor;
                 stage._friendlyTargets.Add(isFriendly);
                 stage._targets.Add(Piece(TargetNamePrefix + i, root.transform, prefab, parent =>
                 {
-                    var body = MinimalShapes.Box(BodyName, parent, ToUnity(spec.TargetHalfExtents * 2f), color, material);
+                    var body = StandInShapes.Box(BodyName, parent, ToUnity(spec.TargetHalfExtents * 2f), color, material);
                     body.transform.localPosition = new Vector3(0f, spec.TargetHalfExtents.Y, 0f);
                 }));
             }
@@ -165,6 +172,28 @@ namespace GameKit.Samples.Minimal
             {
                 _player.localRotation = Quaternion.LookRotation(forward, Vector3.up);
             }
+        }
+
+        // 色覚のモードで陣営の色を替える。差し替えた形 (StandInTint の無いもの) の色は形の側が決めるので触らない。塗った形の数を返す。
+        public int TintTargets(Color friendly, Color enemy)
+        {
+            var tinted = 0;
+            for (var i = 0; i < _targets.Count; i++)
+            {
+                if (_targets[i] == null)
+                {
+                    continue;
+                }
+
+                var isFriendly = _friendlyTargets != null && i < _friendlyTargets.Count && _friendlyTargets[i];
+                foreach (var tint in _targets[i].GetComponentsInChildren<StandInTint>(true))
+                {
+                    tint.Color = isFriendly ? friendly : enemy;
+                    tinted++;
+                }
+            }
+
+            return tinted;
         }
 
         public void ShowTarget(int index, bool visible)
