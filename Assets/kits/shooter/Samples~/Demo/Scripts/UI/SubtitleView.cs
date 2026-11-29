@@ -63,7 +63,7 @@ namespace Shooter.Runtime
             }
 
             SubtitleFeed.CuePlayed += Show;
-            SubtitleFeed.Spoken += Show;
+            SpeechFeed.Spoken += Show;
             SubtitleFeed.SquadReplied += Show;
             BarkEvents.Spoken += Show;
             AppliedControlSettings.Changed += HandleSettingsChanged;
@@ -75,7 +75,7 @@ namespace Shooter.Runtime
             if (_subscribed)
             {
                 SubtitleFeed.CuePlayed -= Show;
-                SubtitleFeed.Spoken -= Show;
+                SpeechFeed.Spoken -= Show;
                 SubtitleFeed.SquadReplied -= Show;
                 BarkEvents.Spoken -= Show;
                 AppliedControlSettings.Changed -= HandleSettingsChanged;
