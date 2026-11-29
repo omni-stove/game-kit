@@ -47,11 +47,11 @@ namespace Shooter.Runtime
 
         public const float HeadDiameter = 0.36f;
 
-        // PlayerController.DefaultCrouchHeight と GameBootstrap.PlayerHeight の比に揃え、当たり判定の縮み方と見た目を合わせる。
-        public const float CrouchScale = PlayerController.DefaultCrouchHeight / GameBootstrap.PlayerHeight;
+        // PlayerController.DefaultCrouchHeight と GameBootstrap.DefaultPlayerHeight の比に揃え、当たり判定の縮み方と見た目を合わせる。
+        public const float CrouchScale = PlayerController.DefaultCrouchHeight / GameBootstrap.DefaultPlayerHeight;
 
         // CrouchScale と同じく、当たり判定の縮み方と見た目を合わせる。
-        public const float ProneScale = ProneSpec.DefaultHeight / GameBootstrap.PlayerHeight;
+        public const float ProneScale = ProneSpec.DefaultHeight / GameBootstrap.DefaultPlayerHeight;
 
         public const float EyeHeight = 1.6f;
 

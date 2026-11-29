@@ -294,7 +294,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void LowCoverHidesACrouchedEnemyAndWallEndsHideUntilPeeking()
         {
-            var eye = new Vector3(0f, GameBootstrap.PlayerSpawn.y + GameBootstrap.EyeOffset.y, 0f);
+            var eye = new Vector3(0f, GameBootstrap.PlayerSpawn.y + GameBootstrap.DefaultEyeOffset.y, 0f);
             EnemyTestSceneBuilder.CreateLevel(_scene);
             Physics.SyncTransforms();
 
@@ -329,7 +329,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void PatrolRouteIsHiddenFirstAndThenComesIntoView()
         {
-            var eye = new Vector3(0f, GameBootstrap.PlayerSpawn.y + GameBootstrap.EyeOffset.y, 0f);
+            var eye = new Vector3(0f, GameBootstrap.PlayerSpawn.y + GameBootstrap.DefaultEyeOffset.y, 0f);
             EnemyTestSceneBuilder.CreateLevel(_scene);
             Physics.SyncTransforms();
 

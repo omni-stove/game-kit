@@ -335,7 +335,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(spec.TargetTag, Is.EqualTo(GameBootstrap.PlayerTag), "the dummies carry no player tag, so they are not watched");
             Assert.That(spec.MinTargetHeight, Is.EqualTo(0f));
             var floor = BootstrapSceneBuilder.LockOnPenCenter.y;
-            Assert.That(spec.IsHighEnough(floor, floor + (GameBootstrap.PlayerHeight / 2f)), Is.True, "a player walking on the floor");
+            Assert.That(spec.IsHighEnough(floor, floor + (GameBootstrap.DefaultPlayerHeight / 2f)), Is.True, "a player walking on the floor");
             Assert.That(spec.TurnDegreesPerSecond, Is.EqualTo(LockOnTurretSpec.DefaultTurnDegreesPerSecond));
         }
 
@@ -350,7 +350,7 @@ namespace Shooter.Tests.EditMode
                 var bounds = new Bounds(wall.Center, wall.Size);
                 pen.Encapsulate(bounds);
                 Assert.That(bounds.min.y, Is.EqualTo(0f).Within(1e-5f), $"{wall.Name} stands on the floor");
-                Assert.That(bounds.max.y, Is.GreaterThan(GameBootstrap.EyeOffset.y + GameBootstrap.PlayerSpawn.y), $"{wall.Name} is taller than the eye");
+                Assert.That(bounds.max.y, Is.GreaterThan(GameBootstrap.DefaultEyeOffset.y + GameBootstrap.PlayerSpawn.y), $"{wall.Name} is taller than the eye");
             }
 
             var floorHalf = BootstrapSceneBuilder.PerimeterHalfExtents;
@@ -383,8 +383,8 @@ namespace Shooter.Tests.EditMode
         public void TheGroundTurretSeesOnlyTheBackOfTheRangeThroughTheDoor()
         {
             var head = BootstrapSceneBuilder.LockOnPenCenter + VehicleRangeSceneBuilder.LockOnTurretHeadLocal;
-            var feet = GameBootstrap.PlayerSpawn + (Vector3.down * (GameBootstrap.PlayerHeight / 2f));
-            var chest = Vector3.up * (GameBootstrap.PlayerHeight / 2f);
+            var feet = GameBootstrap.PlayerSpawn + (Vector3.down * (GameBootstrap.DefaultPlayerHeight / 2f));
+            var chest = Vector3.up * (GameBootstrap.DefaultPlayerHeight / 2f);
 
             var hidden = new System.Collections.Generic.List<(string Name, Vector3 Point)>
             {
@@ -400,7 +400,7 @@ namespace Shooter.Tests.EditMode
                 hidden.Add(("at the weapon table", table + chest));
             }
 
-            var platformTop = Vector3.up * ((BootstrapSceneBuilder.PlatformSlabSize.y / 2f) + (GameBootstrap.PlayerHeight / 2f));
+            var platformTop = Vector3.up * ((BootstrapSceneBuilder.PlatformSlabSize.y / 2f) + (GameBootstrap.DefaultPlayerHeight / 2f));
             foreach (var stop in BootstrapSceneBuilder.ShuttleStops)
             {
                 hidden.Add(("on the shuttle", BootstrapSceneBuilder.ShuttleOrigin + stop + platformTop));
@@ -502,7 +502,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(bottom.Center.y - (bottom.Size.y / 2f), Is.EqualTo(0f).Within(1e-5f), "the ground landing starts at the floor");
             Assert.That(top.Center.y - (top.Size.y / 2f), Is.EqualTo(towerTop).Within(1e-5f), "the top landing starts at the tower top");
 
-            var feet = GameBootstrap.PlayerSpawn + (Vector3.down * (GameBootstrap.PlayerHeight / 2f));
+            var feet = GameBootstrap.PlayerSpawn + (Vector3.down * (GameBootstrap.DefaultPlayerHeight / 2f));
             var targets = GameBootstrap.TargetDummyPositions(feet, Quaternion.identity);
             var tablePositions = BootstrapSceneBuilder.WeaponTablePositions(16);
             var lanesHalfWidth = 0f;
@@ -548,8 +548,8 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void TheCoversStandBetweenThePlayerAndTheTargetsAndLeaveALineOfFireOpen()
         {
-            var feet = GameBootstrap.PlayerSpawn + (Vector3.down * (GameBootstrap.PlayerHeight / 2f));
-            var eye = GameBootstrap.PlayerSpawn + GameBootstrap.EyeOffset;
+            var feet = GameBootstrap.PlayerSpawn + (Vector3.down * (GameBootstrap.DefaultPlayerHeight / 2f));
+            var eye = GameBootstrap.PlayerSpawn + GameBootstrap.DefaultEyeOffset;
             var targets = GameBootstrap.TargetDummyPositions(feet, Quaternion.identity);
 
             var open = 0;
@@ -579,7 +579,7 @@ namespace Shooter.Tests.EditMode
 
             foreach (var cover in BootstrapSceneBuilder.Covers)
             {
-                Assert.That(cover.Center.z, Is.GreaterThan(feet.z + GameBootstrap.PlayerRadius + MotorSpec.DefaultCoverMaxEnterDistance), $"{cover.Name} is ahead of the spawn");
+                Assert.That(cover.Center.z, Is.GreaterThan(feet.z + GameBootstrap.DefaultPlayerRadius + MotorSpec.DefaultCoverMaxEnterDistance), $"{cover.Name} is ahead of the spawn");
                 Assert.That(cover.Center.z, Is.LessThan(targets[0].z), $"{cover.Name} is in front of the targets");
             }
 
@@ -639,7 +639,7 @@ namespace Shooter.Tests.EditMode
         public void TheWeaponTableHasAFrontRowOfReferenceAndABackRowOfRealistic()
         {
             var positions = BootstrapSceneBuilder.WeaponTablePositions(16);
-            var feet = GameBootstrap.PlayerSpawn + (Vector3.down * (GameBootstrap.PlayerHeight / 2f));
+            var feet = GameBootstrap.PlayerSpawn + (Vector3.down * (GameBootstrap.DefaultPlayerHeight / 2f));
 
             Assert.That(positions, Has.Length.EqualTo(16));
             for (var i = 0; i < 8; i++)
@@ -663,7 +663,7 @@ namespace Shooter.Tests.EditMode
                 Assert.That(table.name, Is.EqualTo(BootstrapSceneBuilder.WeaponTableName));
                 var points = table.GetComponentsInChildren<PickupSpawnPoint>();
                 Assert.That(points.Select(p => p.Contents.Weapon), Is.EqualTo(featured));
-                var feet = GameBootstrap.PlayerSpawn + (Vector3.down * (GameBootstrap.PlayerHeight / 2f));
+                var feet = GameBootstrap.PlayerSpawn + (Vector3.down * (GameBootstrap.DefaultPlayerHeight / 2f));
                 var positions = BootstrapSceneBuilder.WeaponTablePositions(featured.Length);
                 for (var i = 0; i < points.Length; i++)
                 {
@@ -743,7 +743,7 @@ namespace Shooter.Tests.EditMode
                 var position = point.transform.position;
                 Assert.That(position, Is.EqualTo(new Vector3(0f, 0f, 2.5f)));
                 Assert.That(position, Is.EqualTo(BootstrapSceneBuilder.AkimboPistolPosition));
-                var feet = GameBootstrap.PlayerSpawn + (Vector3.down * (GameBootstrap.PlayerHeight / 2f));
+                var feet = GameBootstrap.PlayerSpawn + (Vector3.down * (GameBootstrap.DefaultPlayerHeight / 2f));
                 Assert.That(Vector3.Distance(position, feet), Is.GreaterThan(point.Radius), "the pistol is not picked up at the spawn");
                 foreach (var cover in BootstrapSceneBuilder.Covers)
                 {
@@ -812,7 +812,7 @@ namespace Shooter.Tests.EditMode
                 Assert.That(points[2].Contents.ItemId, Is.EqualTo(BootstrapSceneBuilder.GearItemIds[0]));
                 Assert.That(points[2].Contents.Amount, Is.EqualTo(1));
 
-                var feet = GameBootstrap.PlayerSpawn + (Vector3.down * (GameBootstrap.PlayerHeight / 2f));
+                var feet = GameBootstrap.PlayerSpawn + (Vector3.down * (GameBootstrap.DefaultPlayerHeight / 2f));
                 var positions = BootstrapSceneBuilder.GearTablePositions(3);
                 var tablePositions = BootstrapSceneBuilder.WeaponTablePositions(16);
                 for (var i = 0; i < points.Length; i++)

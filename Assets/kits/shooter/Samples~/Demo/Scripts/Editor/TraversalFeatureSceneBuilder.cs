@@ -121,7 +121,7 @@ namespace Shooter.Editor
 
         // 片方の壁から蹴った速さ (WallKickTuning の初期値) で、上がり切るまでに体の幅を足した向かいの壁へ届く幅にする。
         public const float KickWallGap =
-            (WallKickTuning.DefaultAwaySpeed * WallKickTuning.DefaultUpSpeed / MotorSpec.DefaultGravity) + (2f * GameBootstrap.PlayerRadius);
+            (WallKickTuning.DefaultAwaySpeed * WallKickTuning.DefaultUpSpeed / MotorSpec.DefaultGravity) + (2f * GameBootstrap.DefaultPlayerRadius);
 
         // ジャンプの頂点で蹴ってさらに上がっても、上端を越えない高さにする。
         public const float KickWallHeight = 5f;
@@ -141,7 +141,7 @@ namespace Shooter.Editor
         public const float RollPlatformDepth = 3f;
 
         // 立ったジャンプの頂点で手 (体の上端) が届き、よじ登りでは届かない高さにする。
-        public const float LedgeHeight = GameBootstrap.PlayerHeight + MotorSpec.DefaultJumpHeight;
+        public const float LedgeHeight = GameBootstrap.DefaultPlayerHeight + MotorSpec.DefaultJumpHeight;
 
         // ふちに沿って横へ動かせるよう、コースの幅より長くする。
         public const float LedgeLength = 10f;

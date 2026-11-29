@@ -29,14 +29,14 @@ namespace Shooter.Runtime
         // Plane は 10m 四方なので、5 倍で 50m 四方にする。
         public static readonly Vector3 FloorScale = new Vector3(5f, 1f, 5f);
 
-        public const float PlayerHeight = 2f;
-        public const float PlayerRadius = 0.5f;
+        public const float DefaultPlayerHeight = 2f;
+        public const float DefaultPlayerRadius = 0.5f;
 
-        // CharacterController の中心はカプセルの中心なので、足元が床 (y = 0) に接するよう高さの半分だけ上げる。
-        public static readonly Vector3 PlayerSpawn = new Vector3(0f, PlayerHeight / 2f, 0f);
+        // 既定の体格 (DefaultPlayerHeight) で出したときの出現位置。欄で高さを変えたときの位置は SpawnPosition で引く。
+        public static readonly Vector3 PlayerSpawn = SpawnPosition(DefaultPlayerHeight);
 
         // カプセル中心から 0.6m 上で、足元から 1.6m の目の高さになる。
-        public static readonly Vector3 EyeOffset = new Vector3(0f, 0.6f, 0f);
+        public static readonly Vector3 DefaultEyeOffset = new Vector3(0f, 0.6f, 0f);
 
         public static readonly Vector3 LightEuler = new Vector3(50f, -30f, 0f);
 
@@ -44,15 +44,21 @@ namespace Shooter.Runtime
 
         public const string TargetDummyNamePrefix = "TargetDummy";
 
-        public const int TargetDummyCount = 5;
+        public const int DefaultTargetDummyCount = 5;
 
-        public const float TargetDummyDistance = 10f;
+        public const float DefaultTargetDummyDistance = 10f;
 
         // 胴の直径 1m に対して 1m の隙間を空ける。
         public const float TargetDummySpacing = 2f;
 
-        public const int TargetDummyMaxHealth = TargetDummy.DefaultMaxHealth;
-        public const float TargetDummyRespawnDelay = TargetDummy.DefaultRespawnDelay;
+        public const int DefaultTargetDummyMaxHealth = TargetDummy.DefaultMaxHealth;
+        public const float DefaultTargetDummyRespawnDelay = TargetDummy.DefaultRespawnDelay;
+
+        // CharacterController の中心はカプセルの中心なので、足元が床 (y = 0) に接するよう高さの半分だけ上げる。
+        public static Vector3 SpawnPosition(float playerHeight)
+        {
+            return new Vector3(0f, playerHeight / 2f, 0f);
+        }
 
         [SerializeField, Tooltip("床を生成するか。NavMesh を焼いた床を持つシーンでは切る")]
         private bool _createFloor = true;
@@ -105,6 +111,28 @@ namespace Shooter.Runtime
 
         [SerializeField, Tooltip("このシーンのプレイヤーの泳ぎと壁走りの調整値 (traversal の JSON)。空なら入口 (GameContent) か Resources の traversal.json。JSON に書いていない項目はキットの既定の値")]
         private TextAsset _traversalTuning;
+
+        [SerializeField, Min(0.01f), Tooltip("プレイヤーの当たり判定 (CharacterController) の高さ (m)。足元が床に付くよう高さの半分の位置に出す。半径の 2 倍以上で、PlayerController のしゃがみの高さ (既定 1.2m) 以上にする")]
+        private float _playerHeight = DefaultPlayerHeight;
+
+        [SerializeField, Min(0.01f), Tooltip("プレイヤーの当たり判定 (CharacterController) の半径 (m)")]
+        private float _playerRadius = DefaultPlayerRadius;
+
+        [SerializeField, Tooltip("立っているときの目 (カメラの付け根) の位置 (カプセル中心からのローカル座標、m)。y は高さの半分を超えられない。しゃがみ・伏せの目はここから縮めた分だけ下げる")]
+        private Vector3 _eyeOffset = DefaultEyeOffset;
+
+        [Header("標的")]
+        [SerializeField, Min(0), Tooltip("プレイヤーの正面に横一列で並べる標的ダミーの数。0 なら並べない")]
+        private int _targetDummyCount = DefaultTargetDummyCount;
+
+        [SerializeField, Min(0f), Tooltip("プレイヤーの足元から標的の列までの距離 (m)")]
+        private float _targetDummyDistance = DefaultTargetDummyDistance;
+
+        [SerializeField, Min(1), Tooltip("標的ダミー 1 体の最大体力")]
+        private int _targetDummyMaxHealth = DefaultTargetDummyMaxHealth;
+
+        [SerializeField, Min(0f), Tooltip("標的ダミーが倒れてから復活するまでの秒数")]
+        private float _targetDummyRespawnDelay = DefaultTargetDummyRespawnDelay;
 
         private LoadoutPreferenceStore _loadoutPreferences = new LoadoutPreferenceStore();
         private BootstrapWorld _world;
@@ -325,6 +353,48 @@ namespace Shooter.Runtime
             set => _traversalTuning = value;
         }
 
+        public float PlayerHeight
+        {
+            get => _playerHeight;
+            set => _playerHeight = ValidatePositiveFinite(value, nameof(value));
+        }
+
+        public float PlayerRadius
+        {
+            get => _playerRadius;
+            set => _playerRadius = ValidatePositiveFinite(value, nameof(value));
+        }
+
+        public Vector3 EyeOffset
+        {
+            get => _eyeOffset;
+            set => _eyeOffset = ValidateFinite(value, nameof(value), "the eye offset");
+        }
+
+        public int TargetDummyCount
+        {
+            get => _targetDummyCount;
+            set => _targetDummyCount = ValidateTargetDummyCount(value, nameof(value));
+        }
+
+        public float TargetDummyDistance
+        {
+            get => _targetDummyDistance;
+            set => _targetDummyDistance = ValidateNonNegativeFinite(value, nameof(value));
+        }
+
+        public int TargetDummyMaxHealth
+        {
+            get => _targetDummyMaxHealth;
+            set => _targetDummyMaxHealth = ValidateTargetDummyMaxHealth(value, nameof(value));
+        }
+
+        public float TargetDummyRespawnDelay
+        {
+            get => _targetDummyRespawnDelay;
+            set => _targetDummyRespawnDelay = ValidateNonNegativeFinite(value, nameof(value));
+        }
+
         private void Awake()
         {
             try
@@ -348,6 +418,7 @@ namespace Shooter.Runtime
 
             var rules = ResolveRules(out var configured);
             var tuning = ResolvePlayerTuning(configured ? rules : null);
+            var targetLayout = ResolveTargetDummyLayout();
             var playerLoadout = ResolvePlayerLoadout();
 
             GameObject floor = null;
@@ -363,7 +434,7 @@ namespace Shooter.Runtime
                     out var abilities);
                 ApplyPlayerVisuals(player, grenades, MockBodyPrefabs, _grenadePrefab);
                 light = CreateLight(out var lightComponent);
-                targets = CreateTargetDummies(player.transform, _targetDummyPrefab, out var dummies);
+                targets = CreateTargetDummies(player.transform, tuning.Height, targetLayout, _targetDummyPrefab, out var dummies);
                 BindDeathBodies(dummies, rules);
                 ApplyZoneDamage(dummies, rules);
                 // 残り時間は MatchRunner が試合を始めたときに繋ぐ。
@@ -546,6 +617,9 @@ namespace Shooter.Runtime
         private PlayerTuning ResolvePlayerTuning(GameRules configuredRules)
         {
             var inspectorMaxHealth = ValidatePlayerMaxHealth(_playerMaxHealth, nameof(PlayerMaxHealth));
+            var height = ValidatePositiveFinite(_playerHeight, nameof(PlayerHeight));
+            var radius = ValidatePositiveFinite(_playerRadius, nameof(PlayerRadius));
+            ValidatePlayerBody(height, radius);
             return new PlayerTuning(
                 configuredRules != null ? configuredRules.PlayerMaxHealth : inspectorMaxHealth,
                 ValidateThirdPersonOffset(_thirdPersonOffset, nameof(ThirdPersonOffset)),
@@ -553,7 +627,81 @@ namespace Shooter.Runtime
                 ValidateNonNegativeFinite(_aimHoldMinDistance, nameof(AimHoldMinDistance)),
                 AdsZoom.ValidateTransitionSeconds(_adsTransitionSeconds, nameof(AdsTransitionSeconds)),
                 _motorSettings,
-                ResolveTraversal());
+                ResolveTraversal(),
+                height,
+                radius,
+                ValidateEyeOffset(_eyeOffset, height, nameof(EyeOffset)));
+        }
+
+        private TargetDummyLayout ResolveTargetDummyLayout()
+        {
+            return new TargetDummyLayout(
+                ValidateTargetDummyCount(_targetDummyCount, nameof(TargetDummyCount)),
+                ValidateNonNegativeFinite(_targetDummyDistance, nameof(TargetDummyDistance)),
+                ValidateTargetDummyMaxHealth(_targetDummyMaxHealth, nameof(TargetDummyMaxHealth)),
+                ValidateNonNegativeFinite(_targetDummyRespawnDelay, nameof(TargetDummyRespawnDelay)));
+        }
+
+        private static void ValidatePlayerBody(float height, float radius)
+        {
+            if (height < radius * 2f)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(PlayerHeight), height, $"the player's height must be at least twice its radius ({radius})");
+            }
+        }
+
+        // 目がカプセルの外に出ると、立っているだけで天井や壁の向こうが見えるため。
+        private static Vector3 ValidateEyeOffset(Vector3 value, float height, string paramName)
+        {
+            ValidateFinite(value, paramName, "the eye offset");
+            if (Mathf.Abs(value.y) > height / 2f)
+            {
+                throw new ArgumentOutOfRangeException(
+                    paramName, value, $"the eye must stay within the player's capsule (|y| <= {height / 2f})");
+            }
+
+            return value;
+        }
+
+        private static int ValidateTargetDummyCount(int value, string paramName)
+        {
+            if (value < 0)
+            {
+                throw new ArgumentOutOfRangeException(paramName, value, "the target dummy count must not be negative");
+            }
+
+            return value;
+        }
+
+        private static int ValidateTargetDummyMaxHealth(int value, string paramName)
+        {
+            if (value < 1)
+            {
+                throw new ArgumentOutOfRangeException(paramName, value, "the target dummy's max health must be at least 1");
+            }
+
+            return value;
+        }
+
+        private static float ValidatePositiveFinite(float value, string paramName)
+        {
+            if (!(value > 0f) || float.IsInfinity(value))
+            {
+                throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be a positive finite number");
+            }
+
+            return value;
+        }
+
+        private static Vector3 ValidateFinite(Vector3 value, string paramName, string what)
+        {
+            if (!IsFinite(value.x) || !IsFinite(value.y) || !IsFinite(value.z))
+            {
+                throw new ArgumentOutOfRangeException(paramName, value, what + " must be finite");
+            }
+
+            return value;
         }
 
         // 読めない JSON で試合を止めず、ほかの調整値と同じく (KitTuning) エラーを出してゲーム全体の traversal の値で続ける。
