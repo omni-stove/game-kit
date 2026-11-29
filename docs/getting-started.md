@@ -1,7 +1,6 @@
 # 導入ガイド
 
 キットを新しいゲームに入れ、武器・ルール・マップ・見た目を差し替えて、オフラインとオンラインで動かすまでの手順。
-欄の意味は各型の Inspector の Tooltip、コマンドの引数は `mise tasks`、専用サーバーの細かい決まりは [dedicated-server.md](dedicated-server.md) を見る。
 
 - `make <task>` と `mise run <task>` は Unity を batch mode で動かすので、Editor を閉じてから打つ。同じことをする Editor のメニューも併せて書く。
 - `make` は `-` で始まる引数を食べ、空白を含むパスも分けてしまうので、そういう引数は `mise run <task> ...` で渡す。
@@ -15,7 +14,7 @@
    "com.omnistove.game-kit.shooter": "https://github.com/omni-stove/game-kit.git?path=/Assets/kits/shooter#v0.2.0"
    ```
 
-   2 つのタグは同じ版にする (Shooter Kit 0.2.0 は Game Kit 0.2.0 を求める)。ジャンルに依らない型は Game Kit の名前空間 (`GameKit.Core`・`GameKit.World`・`GameKit.Navigation`・`GameKit.Net`・`GameKit.Runtime`) にあり、`Shooter.*` には無い。
+   2 つのタグは同じ版にする (Shooter Kit の `package.json` が求める Game Kit の版)。
 
 2. **Edit > Project Settings > Player > Active Input Handling** を `Input System Package (New)` か `Both` にする。
 3. **Window > Package Manager** で Shooter Kit の **Samples** から **Demo Game** を **Import** する。
@@ -27,7 +26,7 @@ Editor のスクリプトが作るアセットとシーンの置き場 (出力�
 
 ## 2. Demo の武器を 1 つ差し替える
 
-射撃場のプレイヤーが持つ 2 つの武器は、`<Demo>/Weapons/ReferenceJson/Carbine556.json` と `<Demo>/Weapons/ReferenceJson/CompactPistol.json` から作られる (`BootstrapSceneBuilder.PlayerWeaponIds` がこの 2 つの `id`)。ここではピストルを差し替える。
+射撃場のプレイヤーが持つ 2 つの武器は、`<Demo>/Weapons/ReferenceJson/Carbine556.json` と `<Demo>/Weapons/ReferenceJson/CompactPistol.json` から作られる。ここではピストルを差し替える。
 
 1. `<Demo>/Weapons/ReferenceJson/CompactPistol.json` を開き、`id` は変えずに値を書き換える。例えば連射にして弾倉と威力を増やす。
 
@@ -53,7 +52,7 @@ Editor のスクリプトが作るアセットとシーンの置き場 (出力�
 
 - `id` は作った後に変えない。サーバーとクライアント、見た目のカタログは武器を `id` で突き合わせ、取り込みも `id` の変わる上書きを断る。別の武器にするなら、新しい UUID の `id` と新しいファイル名で足す。
 - 名前は `nameKey` にキーを書き、文は `<Demo>/Resources/Localization/en/items.json` と `ja/items.json` の両方に同じキーで足す。
-- 項目は `Shooter.Core` の `WeaponSpecJson` と、`<Demo>/Weapons/Json/` の例を見る。盾は `shield`、爆発は `impact` の `explosion` のように部品ごとに書く。
+- 項目は `<Demo>/Weapons/Json/` の例を写して書く。
 
 ### 自分のゲームの武器
 
@@ -77,16 +76,13 @@ Editor のスクリプトが作るアセットとシーンの置き場 (出力�
 2. `GameContent` は `Resources/ShooterKit/` のどこかに 1 つだけ置く。2 つあると名前順で先のものを使い、エラーを出す。
 3. **Shooter > Audit Replacements** (`make audit-replacements`) で、武器の `id` ごとの見た目の抜け・言語ごとの文言の抜け・空の必須の参照を点検する。
 
-引く順は次のとおり。Demo のシーンは `GameBootstrap` に武器とルールを直に配線しているので、Demo のシーンでは `GameContent` より配線が勝つ。
+4. 調整値を変えるなら、キットの `Resources/Tuning/` から同じ名前の JSON を自分のフォルダに写して書き換え、`GameContent` の同じ名前の欄 (`grenade.json` なら **Grenade Tuning**) に入れる。
 
-1. シーンのコンポーネントに配線した参照
-2. `GameContent` の欄
-3. `Resources` の決まったパス (調整値は `Resources/Tuning/<名前>.json`)
-4. コードの既定値
+Demo のシーンは `GameBootstrap` に武器とルールを直に配線しているので、Demo のシーンでは `GameContent` の欄より配線が勝つ。
 
 ## 4. ルールを差し替える
 
-- ルールは `GameRulesDefinition` (**Assets > Create > Shooter > Game Rules**) か JSON で書く。JSON の例は `<Demo>/Rules/Json/*.json`、項目は `Shooter.Core` の `GameRulesJson` にある。
+- ルールは `GameRulesDefinition` (**Assets > Create > Shooter > Game Rules**) か JSON で書く。JSON は `<Demo>/Rules/Json/*.json` の例を写して書く。
 - JSON は **Shooter > Import Game Rules From JSON** か次で取り込む。ファイル名がアセット名になり、既存のアセットは GUID を保って中身だけ替わる。
 
   ```sh
@@ -119,13 +115,10 @@ Editor のスクリプトが作るアセットとシーンの置き場 (出力�
 
 ## 6. 見た目・音・画面を差し替える
 
-- 見た目と音は `GameContent` の「見た目・音」の欄のカタログ (各 `*Catalog`) に入れる。武器のものは武器の `id` ごとに引く。空ならキットがコードで仮の形を作るか、出さない。
+- 見た目と音は `GameContent` の「見た目・音」の欄のカタログに、武器のものは武器の `id` ごとに入れる。
 - プレイヤーと敵の体は `GameContent` の **Character Rig** (根に Animator)。
-- 画面 (HUD・メニュー) はキットに無い。Demo の `Shooter.Runtime.UI` を写して直すか、`GameSignals` と `CombatEvents` を読む自分の画面を作る ([Assets/kits/shooter/README.md](../Assets/kits/shooter/README.md) の「画面」)。
-- 文言は `<Demo>/Resources/Localization/<言語>/*.json` に、どの言語にも同じキーで書く。表の型 (`StringTable`・`LocalizedText`・`GameLanguage`・`ITextSource`) は `GameKit.Core` にある。
-  Demo の `GameText` は `ITextSource` から引き、既定では今の言語の `StringTable` を使う。別の訳の仕組みを使うなら、`ITextSource` を実装して `GameText.Use` に渡す。
-- 操作設定とアクセシビリティの設定 (`ControlSettings`・`AccessibilitySettings`) は `GameKit.Core`、保存と適用 (`ControlSettingsStore`・`AppliedControlSettings`) は `GameKit.Runtime` にある。
-  字幕の大きさと背景・文字の拡大は画面が掛ける (Demo は `SubtitleView`・`DemoTextScale`)。動きを減らすと傾きの押し方 (`HoldActionKeys.Lean`) はキットが掛ける。
+- 画面 (HUD・メニュー) はキットに無い。Demo の `Shooter.Runtime.UI` を写して直すか、`GameSignals` と `CombatEvents` を読む自分の画面を作る ([Assets/kits/shooter/README.md](../Assets/kits/shooter/README.md) の「ゲームの中身をつなぐ」)。
+- 文言は `<Demo>/Resources/Localization/<言語>/*.json` に、どの言語にも同じキーで書く。別の訳の仕組みを使うなら、`ITextSource` を実装して `GameText.Use` に渡す。
 
 ## 7. オフラインで動かす
 
@@ -144,40 +137,7 @@ Editor のスクリプトが作るアセットとシーンの置き場 (出力�
    make export-server-rules    # ルール・地点・調整値 → server-data/rules/ ほか (メニューは Shooter > Server Data > Export Rules And Points)
    ```
 
-3. `make server-dotnet` でサーバーを手元に立てる (0.0.0.0:7777)。ルールやマップの選び方は `ServerLaunch` を見る。
+3. `make server-dotnet` でサーバーを手元に立てる (0.0.0.0:7777)。
 4. Editor で `<Demo>/Scenes/MainMenu.unity` を開いて Play し、「ONLINE - QUICK MATCH」を押す。EOS が無ければ `127.0.0.1:7777` につなぐ。
    書き出したクライアントでは `-mode client -address <ホスト> -port 7777` を付けて起動すると、メニューを通らずにつなぐ。
 5. Bot は人が 1 人もいないと置かれないので、試すときはクライアントを 1 人つなぐ。
-
-ルールの `actions` のうち、サーバーでまだ効かないのは `stealth` だけ。ほかに効かないものは [専用サーバー](dedicated-server.md#モードとマップ) を見る。
-
-## データで変えられる場所
-
-コードを触らずに、次のデータだけでゲームの中身を替えられる。調整値の JSON は `GameContent` の同じ名前の欄 (`grenade.json` なら **Grenade Tuning**) に入れれば、キットの `Resources/Tuning/` の既定よりそちらを読む。
-
-| 変えるもの | 形 | 置き場・入れる口 |
-| --- | --- | --- |
-| 武器の性能 | JSON → `WeaponDefinition` | `Weapons/Json/*.json` を `import-weapons` で取り込む (`WeaponSpecJson`) |
-| 選べる武器 | `WeaponCatalogAsset` | `GameContent` の **Weapon Catalog**、ネット対戦では `NetMatchDefinition` |
-| 最初に持つ武器・能力 | `LoadoutDefinition` | `GameContent` の **Loadout**、シーンの `GameBootstrap` |
-| 装備画面で選べる能力 | `AbilityCatalogAsset` と各 `*Definition` (**Assets > Create > Shooter > Abilities**) | `GameContent` の **Ability Catalog** |
-| ルール (回復・リスポーン・行動・目的) | JSON → `GameRulesDefinition` | `import-rules` で取り込み、`GameContent` の **Rules** (`GameRulesJson`) |
-| モードの点数・時間 | `TeamDeathmatchDefinition` ほか各モードの `*Definition` | `GameContent` のモードの欄 |
-| ネット対戦の設定 | `NetMatchDefinition` | `Rules/NetMatch.asset` → `make export-server-rules` |
-| ルールの重ね・巡り方 | `mutators.json`・`playlists.json` | `GameContent` の **Mutators Tuning**・**Playlists Tuning** |
-| プレイヤーの移動 | `MotorSettings` | `GameContent` の **Motor**、空なら `Resources/Movement/MotorSettings` |
-| 敵の性能と動き | `EnemyDefinition` | `GameContent` の **Enemies** (種類ごとに 1 つ) |
-| 乗り物 | `VehicleDefinition`・`HelicopterDefinition`・`BoatDefinition`・`AircraftDefinition`・`HorseDefinition` | 乗り物の部品 |
-| キャンペーン | `MissionDefinition`・`MissionCatalog`・`BossDefinition` | `GameContent` の **Missions** |
-| メニューから移るシーン | `MenuSceneSettings` | `GameContent` の **Menu Scenes** |
-| 見た目と音 | `PresentationCatalog`・`ViewmodelCatalog`・`WeaponExtrasCatalog`・`AttachmentModelCatalog`・`HitFeedbackCatalog`・`DamageFeedbackCatalog`・`SurfaceImpactCatalog`・`FootstepSurfaceCatalog`・`RagdollCatalog`・`SuppressionCatalog`・`CameraShakeSettings`・`DamageNumberCatalog`・`AimBlockCatalog`・`ItemIconCatalog`・`StreakIconCatalog`・`WaterCatalog`・`ReticleCatalog`・`StatusEffectVisualCatalog`・`FlashOverlayCatalog`・`CosmeticVisualCatalog`・`EmoteCatalog`・`VisionVisualCatalog`・`MusicCatalog` | `GameContent` の「見た目・音」の欄 |
-| 体 | 根に Animator の Prefab | `GameContent` の **Character Rig** |
-| 文言 | `Resources/Localization/<言語>/*.json` | 画面 (Demo では `GameText`・`LocalizedTexts`。引き先は `GameKit.Core` の `ITextSource`) |
-| 戦闘の調整値 | `grenade.json`・`melee.json`・`knockback.json`・`stagger.json`・`suppression.json`・`aim-assist.json`・`streaks.json`・`assist.json` | `GameContent` の同じ名前の欄 |
-| 持ち物・移動の調整値 | `inventory.json`・`traversal.json`・`stealth.json`・`squad.json`・`ping.json`・`key-sharing.json`・`gamepad-layouts.json`・`rumble.json` | 同上 |
-| Bot | `bots.json` | 同上 |
-| 敵の掛け声 | `barks.json` (声は `Presentation/BarkCatalog`) | `GameContent` の `BarkTuning`・`Barks` 欄 |
-| 成長・記録 | `progression.json`・`skill.json`・`achievements.json`・`leaderboards.json`・`cosmetics.json`・`replay.json`・`telemetry.json` | 同上 |
-| 画面に出す量と色 | `minimap.json`・`nameplates.json`・`palettes.json`・`chat-words.json`・`weather.json`・`graphics.json` | 同上 |
-| モードの調整値 | `payload.json`・`economy.json`・`supply-drops.json`・`redeploy.json`・`infected.json`・`extraction.json`・`loot.json`・`stash.json` | 同上 |
-| サーバーの調整値 | `server-data/tuning/*.json` | `make export-server-rules` が書き出す。`economy.json`・`mutators.json`・`playlists/*.json` は手で写す |

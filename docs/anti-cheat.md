@@ -3,8 +3,6 @@
 専用サーバーは EOS の Anti-Cheat Server、クライアントは Anti-Cheat Client の ClientServer モードを使う。
 サーバーはクライアントを ProductUserId で登録するので、EAC は `-transport eos` のときだけ使える。
 
-承認の直後に互いの有効・無効を伝え合い、食い違えば切る (守られたクライアントと `-noeac` のクライアントを同じ試合に入れない)。
-
 ## 有効・無効
 
 サーバーは `-eac` で有効になる。クライアントはエディタの外で `-transport eos` のとき有効で、`-noeac` で外せる。
@@ -33,5 +31,3 @@
 3. 次の組み合わせでは、クライアントが断られてメニューへ戻る。
    - `-noeac` のクライアント → `-eac` のサーバー
    - 保護したクライアント → `-eac` の無いサーバー
-
-EOS の無い手元では `dotnet/Shooter.NetV2.Client.Tests/AntiCheatConnectionTests.cs` が UDP の上で同じ流れを確かめる。

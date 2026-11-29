@@ -22,6 +22,7 @@ namespace TopDown.Core
             }
 
             var spec = ReadOne(tuning, TopDownSpecJson.Parse, TopDownSpec.Default, problems);
+            // core の StaminaJson は文書の最上位しか読めず tuning.json の入れ子から読めないので、スタミナだけ stamina.json に分ける。
             var staminaSpec = ReadOne(stamina, (text, name) => StaminaJson.Parse(text, name, TopDownUses.DefaultCosts), TopDownUses.DefaultStamina, problems);
             var catalog = ReadOne(enemies, TopDownEnemyJson.Parse, TopDownEnemyCatalog.Default, problems);
             var trees = ReadOne(behaviors, ParseTrees, TopDownBrain.DefaultTrees, problems);

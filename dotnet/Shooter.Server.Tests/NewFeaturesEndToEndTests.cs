@@ -11,7 +11,7 @@ using Shooter.Protocol;
 
 namespace Shooter.Server.Tests
 {
-    // docs/dedicated-server.md の書き方どおりに server-data (ルール・マップ・tuning/economy.json・tuning/mutators.json・playlists) を置き、
+    // ゲームが置くのと同じ形で server-data (ルール・マップ・tuning/economy.json・tuning/mutators.json・playlists) を置き、
     // -playlist で起動するのと同じ順に読んで ServerModules の一式を回す。Payload → 経済ありの S&D → Payload と回る間に、
     // 投票キック (Payload) と放置のキック (S&D) が起き、試合の設定 (match.*) は最初の項目のもののまま、rules.* だけが項目ごとに替わることを確かめる
     public sealed class NewFeaturesEndToEndTests
