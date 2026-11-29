@@ -8,6 +8,7 @@ using Shooter.Runtime;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using CrashCapture = Shooter.Runtime.CrashCapture;
 
 namespace Shooter.Tests.EditMode
 {
