@@ -55,6 +55,89 @@ namespace GameKit.Core.Tests
             Assert.Throws<ArgumentNullException>(() => TeamPalette.For(ColorPalette.Standard, null));
         }
 
+        [TestCase(ColorPalette.Standard, ColorVisionMode.None)]
+        [TestCase(ColorPalette.Standard, ColorVisionMode.Protan)]
+        [TestCase(ColorPalette.RedGreen, ColorVisionMode.Deutan)]
+        [TestCase(ColorPalette.BlueYellow, ColorVisionMode.Tritan)]
+        public void TheDefaultPalettesUseTheirOwnColorsForEveryMode(ColorPalette kind, ColorVisionMode vision)
+        {
+            var palette = TeamPalette.For(kind);
+
+            Assert.That(palette.ForVision(vision), Is.SameAs(palette));
+            Assert.That(palette.HasVision(vision), Is.False);
+        }
+
+        [Test]
+        public void ForVisionPicksTheColorsOfThatModeAndFallsBackToTheNormalColors()
+        {
+            var protan = Recolored(TeamPalette.Standard, PaletteColor.FromBytes(230, 159, 0));
+            var tritan = Recolored(TeamPalette.Standard, PaletteColor.FromBytes(235, 60, 50));
+            var palette = TeamPalette.Standard
+                .WithVision(ColorVisionMode.Protan, protan)
+                .WithVision(ColorVisionMode.Tritan, tritan);
+
+            Assert.That(palette.ForVision(ColorVisionMode.Protan), Is.SameAs(protan));
+            Assert.That(palette.ForVision(ColorVisionMode.Tritan), Is.SameAs(tritan));
+            Assert.That(palette.ForVision(ColorVisionMode.Deutan), Is.SameAs(palette), "no deutan colors, so the normal ones");
+            Assert.That(palette.ForVision(ColorVisionMode.None), Is.SameAs(palette));
+            Assert.That(palette.ForVision(ColorVisionMode.Protan).Enemy, Is.EqualTo(PaletteColor.FromBytes(230, 159, 0)));
+            Assert.That(palette.ForVision(ColorVisionMode.Deutan).Enemy, Is.EqualTo(TeamPalette.Standard.Enemy));
+            Assert.That(palette.HasVision(ColorVisionMode.Protan), Is.True);
+            Assert.That(palette.HasVision(ColorVisionMode.Deutan), Is.False);
+            Assert.That(palette.HasVision(ColorVisionMode.None), Is.False);
+        }
+
+        [Test]
+        public void WithVisionKeepsTheNormalColorsAndLeavesTheOriginalAlone()
+        {
+            var protan = Recolored(TeamPalette.Standard, PaletteColor.FromBytes(230, 159, 0));
+
+            var palette = TeamPalette.Standard.WithVision(ColorVisionMode.Protan, protan);
+            var replaced = palette.WithVision(ColorVisionMode.Protan, TeamPalette.Standard);
+
+            Assert.That(palette.Kind, Is.EqualTo(ColorPalette.Standard));
+            Assert.That(palette.Friendly, Is.EqualTo(TeamPalette.Standard.Friendly));
+            Assert.That(palette.Enemy, Is.EqualTo(TeamPalette.Standard.Enemy));
+            Assert.That(palette.Safe, Is.EqualTo(TeamPalette.Standard.Safe));
+            Assert.That(palette.UsesMarks, Is.EqualTo(TeamPalette.Standard.UsesMarks));
+            Assert.That(TeamPalette.Standard.HasVision(ColorVisionMode.Protan), Is.False, "the default is not changed");
+            Assert.That(replaced.ForVision(ColorVisionMode.Protan), Is.SameAs(TeamPalette.Standard));
+            Assert.That(palette.ForVision(ColorVisionMode.Protan), Is.SameAs(protan), "replacing makes a new palette");
+        }
+
+        [Test]
+        public void ForWithAModePicksThePaletteThenItsModeColors()
+        {
+            var protan = Recolored(TeamPalette.RedGreen, PaletteColor.FromBytes(213, 94, 0));
+            var redGreen = TeamPalette.RedGreen.WithVision(ColorVisionMode.Protan, protan);
+            var palettes = new[] { TeamPalette.Standard, redGreen, TeamPalette.BlueYellow };
+
+            Assert.That(TeamPalette.For(ColorPalette.RedGreen, ColorVisionMode.Protan, palettes), Is.SameAs(protan));
+            Assert.That(TeamPalette.For(ColorPalette.RedGreen, ColorVisionMode.Deutan, palettes), Is.SameAs(redGreen));
+            Assert.That(TeamPalette.For(ColorPalette.Standard, ColorVisionMode.Protan, palettes), Is.SameAs(TeamPalette.Standard));
+            Assert.Throws<ArgumentNullException>(() => TeamPalette.For(ColorPalette.Standard, ColorVisionMode.Protan, null));
+        }
+
+        [Test]
+        public void WithVisionRejectsNoModeAnUnknownModeAnotherKindAndNestedModes()
+        {
+            var standard = TeamPalette.Standard;
+            var nested = standard.WithVision(ColorVisionMode.Deutan, Recolored(standard, PaletteColor.FromBytes(0, 0, 0)));
+
+            var none = Assert.Throws<ArgumentException>(() => standard.WithVision(ColorVisionMode.None, standard));
+            var otherKind = Assert.Throws<ArgumentException>(() => standard.WithVision(ColorVisionMode.Protan, TeamPalette.RedGreen));
+            var withModes = Assert.Throws<ArgumentException>(() => standard.WithVision(ColorVisionMode.Protan, nested));
+
+            Assert.That(none.ParamName, Is.EqualTo("vision"));
+            Assert.That(otherKind.ParamName, Is.EqualTo("colors"));
+            Assert.That(otherKind.Message, Does.Contain("RedGreen"));
+            Assert.That(withModes.ParamName, Is.EqualTo("colors"));
+            Assert.Throws<ArgumentNullException>(() => standard.WithVision(ColorVisionMode.Protan, null));
+            Assert.Throws<ArgumentOutOfRangeException>(() => standard.WithVision((ColorVisionMode)9, standard));
+            Assert.Throws<ArgumentOutOfRangeException>(() => standard.ForVision((ColorVisionMode)9));
+            Assert.Throws<ArgumentOutOfRangeException>(() => standard.HasVision((ColorVisionMode)9));
+        }
+
         [Test]
         public void TheConstructorRejectsAnUnknownKind()
         {
@@ -169,6 +252,21 @@ namespace GameKit.Core.Tests
             Assert.That(palette.Danger, Is.Not.EqualTo(standard.Danger));
             Assert.That(palette.Contested, Is.Not.EqualTo(standard.Contested));
             Assert.That(palette.Safe, Is.Not.EqualTo(standard.Safe));
+        }
+
+        private static TeamPalette Recolored(TeamPalette palette, PaletteColor enemy)
+        {
+            return new TeamPalette(
+                palette.Kind,
+                palette.Friendly,
+                enemy,
+                palette.Neutral,
+                palette.Highlight,
+                palette.Objective,
+                palette.Danger,
+                palette.Contested,
+                palette.Safe,
+                true);
         }
 
         private static PaletteColor RoleColor(TeamPalette palette, string role)

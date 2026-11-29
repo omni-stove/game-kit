@@ -75,7 +75,7 @@ namespace Shooter.Tests.EditMode
             _store.Save(loaded.WithMusicVolume(50));
 
             var saved = PlayerPrefs.GetString(_store.Key);
-            Assert.That(saved, Does.StartWith("{\"version\":16,"));
+            Assert.That(saved, Does.StartWith("{\"version\":17,"));
             Assert.That(saved, Does.Contain("\"game\":{\"keyboardMouse\":{\"sprint\":\"toggle\""));
             Assert.That(saved, Does.Contain("\"adsSensitivity\":60,\"viewmodelMotion\":100,\"showBlood\":true,\"aimAssist\":false"));
             Assert.That(_store.Load(), Is.EqualTo(loaded.WithMusicVolume(50)));

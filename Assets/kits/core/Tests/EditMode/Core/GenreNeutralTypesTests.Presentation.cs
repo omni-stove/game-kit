@@ -16,6 +16,8 @@ namespace GameKit.Core.Tests
             typeof(MenuTransition),
             typeof(MenuTransitionKind),
             typeof(MenuFocus),
+            typeof(SoundCue),
+            typeof(SoundCueDirection),
         };
     }
 }

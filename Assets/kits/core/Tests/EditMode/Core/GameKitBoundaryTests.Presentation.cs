@@ -20,6 +20,11 @@ namespace GameKit.Core.Tests
                 typeof(MenuTransition),
                 typeof(MenuTransitionKind),
                 typeof(MenuFocus),
+                typeof(SoundCue),
+                typeof(SoundCueDirection),
+                typeof(SoundCueSubtitleKind),
+                typeof(SoundCueSubtitleSpec),
+                typeof(SoundCueSubtitleJson),
             },
             new[]
             {
