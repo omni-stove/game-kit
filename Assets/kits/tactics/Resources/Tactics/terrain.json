@@ -1,0 +1,9 @@
+{
+  "terrain": [
+    { "id": "plain", "moveCost": 1, "passable": true, "defense": 0, "visualId": "terrain.plain" },
+    { "id": "forest", "moveCost": 2, "passable": true, "defense": 1, "visualId": "terrain.forest" },
+    { "id": "mountain", "moveCost": 3, "passable": true, "defense": 2, "visualId": "terrain.mountain" },
+    { "id": "water", "moveCost": 1, "passable": false, "defense": 0, "visualId": "terrain.water" },
+    { "id": "wall", "moveCost": 1, "passable": false, "defense": 0, "visualId": "terrain.wall" }
+  ]
+}

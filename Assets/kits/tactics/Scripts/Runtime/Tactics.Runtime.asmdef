@@ -1,0 +1,20 @@
+{
+    "name": "Tactics.Runtime",
+    "rootNamespace": "Tactics.Runtime",
+    "references": [
+        "GameKit.Core",
+        "GameKit.World",
+        "GameKit.Runtime",
+        "Tactics.Core",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
