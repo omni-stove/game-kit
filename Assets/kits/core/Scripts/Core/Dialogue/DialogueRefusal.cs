@@ -10,5 +10,8 @@ namespace GameKit.Core
         ChoiceRequired,
 
         UnknownChoice,
+
+        // 台詞を送る入力と決める入力を同じボタンにしても、選択肢が出た瞬間の連打で決まらないよう、Confirm は台詞を送らない。
+        NoChoices,
     }
 }
