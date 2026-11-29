@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using Shooter.NetV2;
 using Shooter.Runtime;

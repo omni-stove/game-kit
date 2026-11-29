@@ -4,9 +4,8 @@ using System.IO;
 using System.Linq;
 using GameKit.Core;
 using NUnit.Framework;
-using Shooter.Runtime;
 
-namespace Shooter.Tests.EditMode
+namespace GameKit.Runtime.Tests
 {
     public sealed class ReplayLibraryTests
     {
@@ -20,19 +19,17 @@ namespace Shooter.Tests.EditMode
         [SetUp]
         public void SetUp()
         {
-            GameSignals.ResetAll();
             _played.Clear();
             _playResult = true;
 
             // 本物の保存先 (persistentDataPath) を触らないよう、テストごとに空のフォルダを使う
-            _directory = Path.Combine(Path.GetTempPath(), "ShooterReplayLibraryTests-" + Guid.NewGuid().ToString("N"));
+            _directory = Path.Combine(Path.GetTempPath(), "GameKitReplayLibraryTests-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_directory);
         }
 
         [TearDown]
         public void TearDown()
         {
-            GameSignals.ResetAll();
             if (Directory.Exists(_directory))
             {
                 Directory.Delete(_directory, true);
@@ -134,14 +131,43 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
-        public void PublishingPutsTheLibraryInGameSignalsUntilItIsDisposed()
+        public void ThreeRecordingsWithRoomForTwoLeaveTheNewestTwo()
+        {
+            var library = new ReplayLibrary(_directory, Play, new ReplaySpec(maxReplays: 2).MaxReplays);
+            var paths = new List<string>();
+            for (var i = 0; i < 3; i++)
+            {
+                var recordedAt = _older.AddMinutes(i);
+                var path = library.NewRecordingPath(recordedAt);
+                WriteTo(path, "Arena", recordedAt, 30, 30);
+                paths.Add(path);
+            }
+
+            library.Refresh();
+
+            Assert.That(library.Entries.Select(entry => entry.RecordedAtUtc), Is.EqualTo(new[] { _older.AddMinutes(2), _older.AddMinutes(1) }));
+            Assert.That(File.Exists(paths[0]), Is.False, "the first recording made room for the third");
+        }
+
+        [Test]
+        public void KeepsTheReplaySpecDefaultWhenNoNumberIsGiven()
+        {
+            Assert.That(NewLibrary().MaxReplays, Is.EqualTo(ReplaySpec.DefaultMaxReplays));
+            Assert.That(ReplayLibrary.DefaultFolderName, Is.EqualTo("Replays"), "the folder the shooter kit saved to before the move");
+        }
+
+        [Test]
+        public void DisposeDropsTheListenersAndCanBeCalledTwice()
         {
             var library = NewLibrary();
-            library.Publish();
-            Assert.That(GameSignals.Replays.Value, Is.SameAs(library));
+            var changed = 0;
+            library.Changed += () => changed++;
 
             library.Dispose();
-            Assert.That(GameSignals.Replays.Value, Is.Null);
+            library.Dispose();
+            library.Refresh();
+
+            Assert.That(changed, Is.Zero);
         }
 
         [Test]
@@ -152,6 +178,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(library.Entries, Is.Empty);
             Assert.Throws<ArgumentOutOfRangeException>(() => new ReplayLibrary(_directory, Play, 0));
             Assert.Throws<ArgumentNullException>(() => new ReplayLibrary(_directory, null));
+            Assert.Throws<ArgumentException>(() => new ReplayLibrary(" ", Play));
         }
 
         private ReplayLibrary NewLibrary()
@@ -168,14 +195,18 @@ namespace Shooter.Tests.EditMode
         private string Write(string id, string map, DateTime recordedAt, int tickRate, int durationTicks)
         {
             var path = Path.Combine(_directory, id + ReplayFile.Extension);
+            WriteTo(path, map, recordedAt, tickRate, durationTicks);
+            return path;
+        }
+
+        private static void WriteTo(string path, string map, DateTime recordedAt, int tickRate, int durationTicks)
+        {
             using (var stream = File.Create(path))
             using (var writer = new ReplayWriter(stream, new ReplayHeader(21, "1.0.0", map, recordedAt, tickRate, 1)))
             {
                 writer.Append(0, ReplayRecordKind.Connected, 1, 0, default);
                 writer.Finish(durationTicks);
             }
-
-            return path;
         }
     }
 }

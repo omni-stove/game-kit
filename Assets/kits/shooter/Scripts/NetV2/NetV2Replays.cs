@@ -2,13 +2,14 @@ using System;
 using System.IO;
 using GameKit.Core;
 using GameKit.Net;
+using GameKit.Runtime;
 using Shooter.Protocol;
 using Shooter.Runtime;
 using UnityEngine;
 
 namespace Shooter.NetV2
 {
-    // 一覧 (Runtime の ReplayLibrary) は再生の口に通信路 (NetV2) が要り、Runtime からは作れないので、NetV2 の起動で作って GameSignals.Replays に出す。
+    // 一覧 (core の ReplayLibrary) は再生の口に通信路 (NetV2) が要り、Runtime からは作れないので、NetV2 の起動で作って GameSignals.Replays に出す。
     public static class NetV2Replays
     {
         public static ReplayLibrary Library { get; private set; }
@@ -20,14 +21,24 @@ namespace Shooter.NetV2
 
         public static ReplayLibrary Install(string directory, Func<string, bool> play)
         {
+            return Install(directory, play, KitTuning.Replay);
+        }
+
+        public static ReplayLibrary Install(string directory, Func<string, bool> play, ReplaySpec spec)
+        {
+            if (spec == null)
+            {
+                throw new ArgumentNullException(nameof(spec));
+            }
+
             if (Library != null)
             {
                 return Library;
             }
 
-            Library = new ReplayLibrary(directory, play);
+            Library = new ReplayLibrary(directory, play, spec.MaxReplays);
             Library.Refresh();
-            Library.Publish();
+            GameSignals.Replays.Publish(Library);
             return Library;
         }
 
@@ -35,7 +46,13 @@ namespace Shooter.NetV2
         {
             var library = Library;
             Library = null;
-            library?.Dispose();
+            if (library == null)
+            {
+                return;
+            }
+
+            GameSignals.Replays.ClearIfCurrent(library);
+            library.Dispose();
         }
 
         // 記録できなくても試合は遊べるので、ファイルを開けなければ記録せずに本物の通信路をそのまま返す。

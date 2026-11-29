@@ -1,5 +1,6 @@
 using System;
 using GameKit.Core;
+using GameKit.Runtime;
 using NUnit.Framework;
 using Shooter.Core;
 using Shooter.Editor;
@@ -55,6 +56,21 @@ namespace Shooter.Tests.EditMode
             Object.DestroyImmediate(_rifle);
             Object.DestroyImmediate(_handgun);
             GameSignals.ResetAll();
+        }
+
+        [Test]
+        public void ThePresenterUsesTheCoreStoreWithTheOldKey()
+        {
+            Assert.That(typeof(TutorialPresenter).Assembly.GetType("Shooter.Runtime.TutorialProgressStore"), Is.Null);
+            var host = new GameObject("Tutorial");
+            try
+            {
+                Assert.That(host.AddComponent<TutorialPresenter>().Store.Key, Is.EqualTo("Shooter.TutorialCompleted"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
+            }
         }
 
         private static TutorialStatus Published

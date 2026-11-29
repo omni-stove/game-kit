@@ -1,3 +1,4 @@
 {
-  "freeSpeed": 6
+  "freeSpeed": 6,
+  "maxReplays": 20
 }

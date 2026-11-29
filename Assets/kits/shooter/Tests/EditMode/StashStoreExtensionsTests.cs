@@ -1,6 +1,7 @@
 using System;
 using System.Text.RegularExpressions;
 using GameKit.Core;
+using GameKit.Runtime;
 using NUnit.Framework;
 using Shooter.Core;
 using Shooter.Runtime;
@@ -9,7 +10,7 @@ using UnityEngine.TestTools;
 
 namespace Shooter.Tests.EditMode
 {
-    public sealed class StashStoreTests
+    public sealed class StashStoreExtensionsTests
     {
         private const string _ammo = "5b0c55a4-8f0e-4a43-9c55-0b1f3ad1e001";
         private const string _bandage = "5b0c55a4-8f0e-4a43-9c55-0b1f3ad1e002";
@@ -52,16 +53,6 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
-        public void UsesItsOwnKey()
-        {
-            Assert.That(StashStore.DefaultKey, Is.EqualTo("Shooter.Stash"));
-            Assert.That(new StashStore().Key, Is.EqualTo(StashStore.DefaultKey));
-            Assert.That(_store.BrokenKey, Is.EqualTo(_store.Key + ".broken"));
-            Assert.Throws<ArgumentNullException>(() => new StashStore(null));
-            Assert.Throws<ArgumentException>(() => new StashStore(string.Empty));
-        }
-
-        [Test]
         public void StartsFromTheStartingItemsSilentlyBeforeTheFirstSave()
         {
             var stash = _store.Load(Spec(), Catalog());
@@ -73,17 +64,13 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
-        public void SavesToPlayerPrefsAndLoadsItBackFromANewStore()
+        public void SavesTheStacksAndLoadsThemBackFromANewStore()
         {
             var stash = _store.Load(Spec(), Catalog());
             stash.Add(_bandage, 7);
 
             _store.Save(stash);
 
-            Assert.That(
-                PlayerPrefs.GetString(_store.Key),
-                Is.EqualTo("{\"version\":1,\"stacks\":[{\"itemId\":\"" + _ammo + "\",\"count\":30},{\"itemId\":\"" + _bandage
-                    + "\",\"count\":5},{\"itemId\":\"" + _bandage + "\",\"count\":2}]}"));
             var loaded = new StashStore(_store.Key).Load(Spec(), Catalog());
             AssertStacks(loaded, (_ammo, 30), (_bandage, 5), (_bandage, 2));
             LogAssert.NoUnexpectedReceived();
@@ -126,7 +113,7 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
-        public void BrokenTextStartsOverWithAWarningAndKeepsTheText()
+        public void BrokenTextStartsOverFromTheStartingItems()
         {
             PlayerPrefs.SetString(_store.Key, "{not json");
             LogAssert.Expect(LogType.Warning, new Regex(@"^\[Stash\] .*not valid JSON.*\.broken"));
@@ -134,12 +121,11 @@ namespace Shooter.Tests.EditMode
             var stash = _store.Load(Spec(), Catalog());
 
             AssertStacks(stash, (_ammo, 30));
-            Assert.That(PlayerPrefs.GetString(_store.BrokenKey), Is.EqualTo("{not json"));
             LogAssert.NoUnexpectedReceived();
         }
 
         [Test]
-        public void ASaveLargerThanTheCapacityKeepsEveryStackWithAWarning()
+        public void ASaveLargerThanTheCapacityShowsEveryStack()
         {
             var stash = _store.Load(Spec(), Catalog());
             stash.Add(_bandage, 10);
@@ -153,24 +139,12 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
-        public void DeleteRemovesTheSaveAndTheBrokenCopy()
-        {
-            PlayerPrefs.SetString(_store.Key, "{not json");
-            LogAssert.Expect(LogType.Warning, new Regex(@"^\[Stash\] "));
-            _store.Load(Spec(), Catalog());
-
-            _store.Delete();
-
-            Assert.That(PlayerPrefs.HasKey(_store.Key), Is.False);
-            Assert.That(PlayerPrefs.HasKey(_store.BrokenKey), Is.False);
-        }
-
-        [Test]
         public void RejectsMissingArguments()
         {
             Assert.Throws<ArgumentNullException>(() => _store.Load(null, Catalog()));
             Assert.Throws<ArgumentNullException>(() => _store.Load(Spec(), null));
-            Assert.Throws<ArgumentNullException>(() => _store.Save(null));
+            Assert.Throws<ArgumentNullException>(() => _store.Save((Stash)null));
+            Assert.Throws<ArgumentNullException>(() => StashStoreExtensions.Load(null, Spec(), Catalog()));
         }
     }
 }
