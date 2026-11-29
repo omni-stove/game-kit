@@ -5,7 +5,7 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class ButtonGlyphJsonTests
     {
-        private const string Source = "button-glyphs.json";
+        private const string _source ="button-glyphs.json";
 
         private static readonly string[] _expectedItemNames = { "actions", "paths", "fallbackOrder" };
         private static readonly string[] _expectedActionItemNames = { "action", "device", "key" };
@@ -22,7 +22,7 @@ namespace GameKit.Core.Tests
                 + " {\"action\": \"Map\", \"device\": \"keyboardMouse\", \"key\": \"key.m\"}],"
                 + " \"paths\": [{\"path\": \"<Gamepad>/buttonNorth\", \"key\": \"pad.north\"}],"
                 + " \"fallbackOrder\": [\"gamepad\", \"keyboardMouse\"]}",
-                Source);
+                _source);
 
             Assert.That(spec.Actions.Count, Is.EqualTo(3));
             Assert.That(spec.Find("Jump", InputDeviceKind.KeyboardMouse).Key, Is.EqualTo("key.space"));
@@ -37,7 +37,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void LeftOutItemsKeepTheKitDefault()
         {
-            var spec = ButtonGlyphJson.Parse("{}", Source);
+            var spec = ButtonGlyphJson.Parse("{}", _source);
 
             Assert.That(spec.Actions, Is.Empty);
             Assert.That(spec.Paths, Is.Empty);
@@ -49,7 +49,7 @@ namespace GameKit.Core.Tests
         {
             var spec = ButtonGlyphJson.Parse(
                 "{\"actions\": [{\"action\": \"Pause\", \"device\": \"keyboardMouse\", \"key\": \"key.escape\"}], \"fallbackOrder\": []}",
-                Source);
+                _source);
 
             Assert.That(spec.FallbackOrder, Is.Empty);
             Assert.That(spec.Find("Pause", InputDeviceKind.Gamepad).IsFound, Is.False);
@@ -112,12 +112,12 @@ namespace GameKit.Core.Tests
             Assert.That(orderTwice.Item, Is.EqualTo("fallbackOrder"));
             Assert.That(unknown.Item, Is.EqualTo("actions[0].label"));
             Assert.That(unknownTop.Item, Is.EqualTo("glyphs"));
-            Assert.That(broken.SourceName, Does.Contain(Source));
+            Assert.That(broken.SourceName, Does.Contain(_source));
         }
 
         private static TuningJsonException Reject(string json)
         {
-            return Assert.Throws<TuningJsonException>(() => ButtonGlyphJson.Parse(json, Source));
+            return Assert.Throws<TuningJsonException>(() => ButtonGlyphJson.Parse(json, _source));
         }
     }
 }

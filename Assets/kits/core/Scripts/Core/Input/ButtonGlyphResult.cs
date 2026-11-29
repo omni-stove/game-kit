@@ -36,6 +36,16 @@ namespace GameKit.Core
             return obj is ButtonGlyphResult other && Equals(other);
         }
 
+        public static bool operator ==(ButtonGlyphResult left, ButtonGlyphResult right)
+        {
+            return left.Equals(right);
+        }
+
+        public static bool operator !=(ButtonGlyphResult left, ButtonGlyphResult right)
+        {
+            return !left.Equals(right);
+        }
+
         public override int GetHashCode()
         {
             unchecked

@@ -86,7 +86,7 @@ namespace GameKit.Core
             return new ButtonGlyphPath(SpecJsonReader.RequireText(entry, PathItem), SpecJsonReader.RequireText(entry, KeyItem));
         }
 
-        private static InputDeviceKind[] ParseDevices(IReadOnlyList<string> names)
+        private static InputDeviceKind[] ParseDevices(List<string> names)
         {
             var devices = new InputDeviceKind[names.Count];
             for (var i = 0; i < devices.Length; i++)
