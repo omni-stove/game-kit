@@ -1,0 +1,194 @@
+using System.Collections.Generic;
+using GameKit.Runtime;
+using NUnit.Framework;
+using TopDown.Core;
+using TopDown.Runtime;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace TopDown.Tests
+{
+    // 差し替えの欄はインスペクタで入れるものなので、テストでも SerializedObject から入れる。
+    public sealed class TopDownBootstrapTests
+    {
+        private const string CustomStamina = "{ \"max\": 70, \"sprintCostPerSecond\": 20, \"regenPerSecond\": 25, \"regenDelaySeconds\": 1, "
+            + "\"recoverAmount\": 30, \"dodgeCost\": 25, \"attackCost\": 8 }";
+
+        private const string CustomRooms = "{ \"playerSpawn\": [0, -3], \"rooms\": [ { \"id\": \"only\", \"width\": 10, \"length\": 10, "
+            + "\"enemies\": [ { \"kind\": \"grunt\", \"position\": [0, 3] } ] } ] }";
+
+        private readonly List<Object> _made = new List<Object>();
+        private TopDownBootstrap _bootstrap;
+        private TopDownStage _stage;
+
+        [SetUp]
+        public void SetUp()
+        {
+            // Edit Mode では AddComponent で Awake が走らないので、読み込みも音の用意もここでは起きない。
+            _bootstrap = new GameObject("TopDownBootstrapTest").AddComponent<TopDownBootstrap>();
+            _made.Add(_bootstrap.gameObject);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (_stage != null)
+            {
+                Object.DestroyImmediate(_stage.gameObject);
+            }
+
+            foreach (var made in _made)
+            {
+                if (made != null)
+                {
+                    Object.DestroyImmediate(made);
+                }
+            }
+
+            _made.Clear();
+        }
+
+        [Test]
+        public void WithNoReferenceSetTheContentIsTheKitJsonInResources()
+        {
+            var problems = new List<string>();
+
+            var content = _bootstrap.ReadContent(problems);
+
+            Assert.That(problems, Is.Empty);
+            var fromResources = TopDownBootstrap.LoadContentFromResources(new List<string>());
+            Assert.That(content.Spec.MoveSpeed, Is.EqualTo(fromResources.Spec.MoveSpeed));
+            Assert.That(content.Stamina.Max, Is.EqualTo(fromResources.Stamina.Max));
+            Assert.That(content.Layout.Rooms.Count, Is.EqualTo(fromResources.Layout.Rooms.Count));
+        }
+
+        [Test]
+        public void ASetTuningIsReadInsteadOfResources()
+        {
+            Set("_tuning", Text("custom-tuning", "{ \"moveSpeed\": 9.5, \"cameraOffset\": [0, 20, -3] }"));
+            var problems = new List<string>();
+
+            var content = _bootstrap.ReadContent(problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(content.Spec.MoveSpeed, Is.EqualTo(9.5f));
+            Assert.That(content.Spec.CameraOffset, Is.EqualTo(new System.Numerics.Vector3(0f, 20f, -3f)));
+            Assert.That(content.Layout.Rooms.Count, Is.EqualTo(3), "the rooms still come from Resources");
+        }
+
+        [Test]
+        public void ASetStaminaIsReadInsteadOfResources()
+        {
+            Set("_stamina", Text("custom-stamina", CustomStamina));
+            var problems = new List<string>();
+
+            var content = _bootstrap.ReadContent(problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(content.Stamina.Max, Is.EqualTo(70f));
+        }
+
+        [Test]
+        public void SetRoomsAreReadInsteadOfResources()
+        {
+            Set("_rooms", Text("custom-rooms", CustomRooms));
+            var problems = new List<string>();
+
+            var content = _bootstrap.ReadContent(problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(content.Layout.Rooms.Count, Is.EqualTo(1));
+            Assert.That(content.Layout.Rooms[0].Id, Is.EqualTo("only"));
+            Assert.That(content.Layout.EnemyCount, Is.EqualTo(1));
+        }
+
+        [TestCase("_tuning")]
+        [TestCase("_stamina")]
+        [TestCase("_rooms")]
+        public void ASetReferenceThatCannotBeReadIsReportedWithoutLookingInResources(string field)
+        {
+            Set(field, Text("broken" + field, "{ not json"));
+            var problems = new List<string>();
+
+            _bootstrap.ReadContent(problems);
+
+            Assert.That(problems, Has.Count.EqualTo(1), "only the set file is rejected");
+            Assert.That(problems[0], Does.StartWith(TopDownLog.Tag));
+            Assert.That(problems[0], Does.Not.Contain("Resources/"));
+        }
+
+        [Test]
+        public void WithNoInputActionsSetTheKitFileIsUsed()
+        {
+            Assert.That(_bootstrap.ResolveInputActions(), Is.SameAs(Resources.Load<TextAsset>(TopDownResources.InputActionsPath)));
+        }
+
+        [Test]
+        public void SetInputActionsAreUsedInsteadOfTheKitFile()
+        {
+            var input = Text("custom-input", Resources.Load<TextAsset>(TopDownResources.InputActionsPath).text);
+            Set("_inputActions", input);
+
+            Assert.That(_bootstrap.ResolveInputActions(), Is.SameAs(input));
+        }
+
+        [Test]
+        public void ANewBootstrapHasNoLookOrSoundsToSwapIn()
+        {
+            var look = _bootstrap.Look;
+            Assert.That(look.Floor.IsSet || look.Wall.IsSet || look.Door.IsSet || look.Player.IsSet || look.Enemy.IsSet
+                || look.HealthBar.IsSet || look.Material.IsSet, Is.False);
+            Assert.That(look.Enemies, Is.Empty);
+
+            var sounds = _bootstrap.Sounds;
+            Assert.That(sounds.Swing.IsSet || sounds.Dodge.IsSet || sounds.EnemyHit.IsSet || sounds.EnemyDown.IsSet || sounds.EnemyWindup.IsSet
+                || sounds.PlayerHurt.IsSet || sounds.RoomCleared.IsSet || sounds.Won.IsSet || sounds.Lost.IsSet, Is.False);
+
+            _stage = TopDownStage.Create(new TopDownGame(TopDownContent.Default), _bootstrap.Look);
+            Assert.That(_stage.Player.Find(TopDownStage.BodyName).GetComponent<StandInTint>(), Is.Not.Null, "the player is the stand-in capsule");
+        }
+
+        [Test]
+        public void APlayerPrefabSetOnTheBootstrapIsBuiltIntoTheStage()
+        {
+            var prefab = new GameObject("CustomPlayer");
+            _made.Add(prefab);
+            Set("_look._player", prefab);
+
+            _stage = TopDownStage.Create(new TopDownGame(TopDownContent.Default), _bootstrap.Look);
+
+            Assert.That(_bootstrap.Look.Player.Asset, Is.SameAs(prefab));
+            Assert.That(_stage.Player.Find(TopDownStage.BodyName).GetComponent<StandInTint>(), Is.Null, "the player is a copy of the prefab");
+            Assert.That(_stage.Walls[0].Find(TopDownStage.BodyName).GetComponent<StandInTint>(), Is.Not.Null, "the walls stay stand-ins");
+        }
+
+        [Test]
+        public void AClipSetOnTheBootstrapIsKeptForItsCueOnly()
+        {
+            var clip = AudioClip.Create("CustomSwing", 1, 1, 44100, false);
+            _made.Add(clip);
+            Set("_sounds._swing", clip);
+
+            Assert.That(_bootstrap.Sounds.Swing.Asset, Is.SameAs(clip));
+            Assert.That(_bootstrap.Sounds.Dodge.IsSet, Is.False);
+            Assert.That(_bootstrap.Sounds.Won.IsSet, Is.False);
+        }
+
+        private TextAsset Text(string name, string text)
+        {
+            var asset = new TextAsset(text) { name = name };
+            _made.Add(asset);
+            return asset;
+        }
+
+        private void Set(string field, Object asset)
+        {
+            var serialized = new SerializedObject(_bootstrap);
+            var property = serialized.FindProperty(field + "._asset");
+            Assert.That(property, Is.Not.Null, field);
+            property.objectReferenceValue = asset;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+}

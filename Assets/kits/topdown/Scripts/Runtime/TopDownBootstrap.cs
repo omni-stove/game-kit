@@ -63,6 +63,8 @@ namespace TopDown.Runtime
 
         public TopDownLook Look => _look;
 
+        public TopDownSounds Sounds => _sounds;
+
         public bool IsReady => Game != null && Controls != null;
 
         public void Wire(TopDownStage stage, Camera camera)
@@ -95,6 +97,23 @@ namespace TopDown.Runtime
                 problems);
         }
 
+        // Awake の外でも同じ読み方を確かめられるよう、差し替えの参照を先に見て空なら Resources を読むところを分ける。
+        public TopDownContent ReadContent(ICollection<string> problems)
+        {
+            return LoadContent(
+                _tuning.Resolve(() => Resources.Load<TextAsset>(TopDownResources.TuningPath)),
+                _stamina.Resolve(() => Resources.Load<TextAsset>(TopDownResources.StaminaPath)),
+                _enemies.Resolve(() => Resources.Load<TextAsset>(TopDownResources.EnemiesPath)),
+                _behaviors.Resolve(() => Resources.Load<TextAsset>(TopDownResources.BehaviorsPath)),
+                _rooms.Resolve(() => Resources.Load<TextAsset>(TopDownResources.RoomsPath)),
+                problems);
+        }
+
+        public TextAsset ResolveInputActions()
+        {
+            return _inputActions.Resolve(() => Resources.Load<TextAsset>(TopDownResources.InputActionsPath));
+        }
+
         public void NewGame()
         {
             if (Game != null)
@@ -118,19 +137,13 @@ namespace TopDown.Runtime
         private void Awake()
         {
             var problems = new List<string>();
-            Content = LoadContent(
-                _tuning.Resolve(() => Resources.Load<TextAsset>(TopDownResources.TuningPath)),
-                _stamina.Resolve(() => Resources.Load<TextAsset>(TopDownResources.StaminaPath)),
-                _enemies.Resolve(() => Resources.Load<TextAsset>(TopDownResources.EnemiesPath)),
-                _behaviors.Resolve(() => Resources.Load<TextAsset>(TopDownResources.BehaviorsPath)),
-                _rooms.Resolve(() => Resources.Load<TextAsset>(TopDownResources.RoomsPath)),
-                problems);
+            Content = ReadContent(problems);
             foreach (var problem in problems)
             {
                 Debug.LogError(problem);
             }
 
-            var input = _inputActions.Resolve(() => Resources.Load<TextAsset>(TopDownResources.InputActionsPath));
+            var input = ResolveInputActions();
             if (input == null)
             {
                 Debug.LogError($"{TopDownLog.Tag} no input actions at Resources/{TopDownResources.InputActionsPath}.json; the game cannot be played");

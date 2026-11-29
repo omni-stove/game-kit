@@ -35,6 +35,32 @@ namespace TopDown.Runtime
         [SerializeField]
         private AssetOverride<AudioClip> _lost;
 
+        public TopDownSounds()
+        {
+        }
+
+        public TopDownSounds(
+            AudioClip swing = null,
+            AudioClip dodge = null,
+            AudioClip enemyHit = null,
+            AudioClip enemyDown = null,
+            AudioClip enemyWindup = null,
+            AudioClip playerHurt = null,
+            AudioClip roomCleared = null,
+            AudioClip won = null,
+            AudioClip lost = null)
+        {
+            _swing = swing;
+            _dodge = dodge;
+            _enemyHit = enemyHit;
+            _enemyDown = enemyDown;
+            _enemyWindup = enemyWindup;
+            _playerHurt = playerHurt;
+            _roomCleared = roomCleared;
+            _won = won;
+            _lost = lost;
+        }
+
         public AssetOverride<AudioClip> Swing => _swing;
 
         public AssetOverride<AudioClip> Dodge => _dodge;
