@@ -1,9 +1,9 @@
 using System;
-using Shooter.Core;
+using GameKit.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     [DisallowMultipleComponent]
     public sealed class WeatherController : MonoBehaviour
@@ -29,8 +29,9 @@ namespace Shooter.Runtime
         public const float DefaultRainVolume = 0.6f;
 
         [Header("ルール")]
-        [SerializeField, Tooltip("オフラインで天候と時刻の Id を読む対戦ルール。オンラインではサーバーから届いたルールの Id で選び直す")]
-        private NetMatchDefinition _rules;
+        // 型を ScriptableObject にするのは、ジャンルのキットのルールのアセット (IWeatherRules を持つもの) を core から名指しせずに配線するため。
+        [SerializeField, Tooltip("オフラインで天候と時刻の Id を読む対戦ルール (IWeatherRules を持つアセット)。オンラインではサーバーから届いたルールの Id で選び直す")]
+        private ScriptableObject _rules;
 
         [SerializeField, Tooltip("ルールが天候を選ばないときの、このマップの天候の Id。空なら天候の一覧の既定")]
         private string _mapWeatherId = string.Empty;
@@ -38,7 +39,7 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("ルールが時刻を選ばないときの、このマップの時刻の Id。空なら選んだ天候の組の時刻")]
         private string _mapTimeOfDayId = string.Empty;
 
-        [SerializeField, Tooltip("天候と時刻の組の JSON。空なら入口 (GameContent) のもの、それも無ければ Resources/Tuning/weather")]
+        [SerializeField, Tooltip("天候と時刻の組の JSON。空ならゲームが差し込んだ読み方 (TuningSource) のもの、それも無ければ Resources/Tuning/weather")]
         private TextAsset _weatherTuning;
 
         [Header("光")]
@@ -73,6 +74,11 @@ namespace Shooter.Runtime
         [SerializeField, Range(0f, 1f), Tooltip("雨の強さ 1 での雨の音量")]
         private float _rainVolume = DefaultRainVolume;
 
+        // ドメインの再読み込みを切っているので、Play の開始時に ResetOnPlay で戻す。
+        private static WeatherSpec _resourcesTuning;
+
+        private IWeatherRules _codeRules;
+        private bool _wrongRulesWarned;
         private WeatherSpec _spec;
         private WeatherChoice? _current;
         private string _requestedWeatherId;
@@ -85,19 +91,41 @@ namespace Shooter.Runtime
         private float[] _rainBaseRates;
         private AudioSource _rainSound;
 
-        public static WeatherSpec Tuning => KitTuning.Load(c => c.WeatherTuning, WeatherJson.ResourcePath, WeatherJson.Parse, WeatherSpec.Default);
+        // ゲームの入口のアセットはキットごとに違って core からは見えないので、ゲームが読み方を差し込む。
+        // 差し込まないか null を返せば Resources/Tuning/weather を読み、それも無ければ既定の組で続ける。
+        public static Func<WeatherSpec> TuningSource { get; set; }
+
+        public static WeatherSpec Tuning => TuningSource?.Invoke() ?? ResourcesTuning;
 
         public WeatherSpec Spec => _spec ?? (_spec = _weatherTuning != null
-            ? KitTuning.Read(_weatherTuning.text, _weatherTuning.name, WeatherJson.Parse, Tuning)
+            ? Read(_weatherTuning.text, _weatherTuning.name, Tuning)
             : Tuning);
 
         public WeatherChoice? Current => _current;
 
-        public NetMatchDefinition Rules
+        public TextAsset WeatherTuning
         {
-            get => _rules;
-            set => _rules = value;
+            get => _weatherTuning;
+            set
+            {
+                _weatherTuning = value;
+                _spec = null;
+            }
         }
+
+        public IWeatherRules Rules
+        {
+            get => _rules != null ? _rules as IWeatherRules : _codeRules;
+            set
+            {
+                // アセットのルールはシーンに残すため直列化する欄へ、コードで作ったルールはこの実行の間だけ持つ。
+                _rules = value as ScriptableObject;
+                _codeRules = _rules == null ? value : null;
+                _wrongRulesWarned = false;
+            }
+        }
+
+        private static WeatherSpec ResourcesTuning => _resourcesTuning ?? (_resourcesTuning = LoadFromResources());
 
         public string MapWeatherId
         {
@@ -152,7 +180,42 @@ namespace Shooter.Runtime
                 return _current.Value;
             }
 
-            return Select(_rules != null ? _rules.WeatherId : null, _rules != null ? _rules.TimeOfDayId : null);
+            var rules = Rules;
+            if (rules == null && _rules != null && !_wrongRulesWarned)
+            {
+                _wrongRulesWarned = true;
+                Debug.LogWarning(WeatherLog.NotWeatherRules(_rules.name, _rules.GetType().Name), this);
+            }
+
+            return Select(rules != null ? rules.WeatherId : null, rules != null ? rules.TimeOfDayId : null);
+        }
+
+        public static WeatherSpec Read(string text, string sourceName, WeatherSpec fallback)
+        {
+            if (fallback == null)
+            {
+                throw new ArgumentNullException(nameof(fallback));
+            }
+
+            if (text == null)
+            {
+                return fallback;
+            }
+
+            try
+            {
+                return WeatherJson.Parse(text, sourceName);
+            }
+            catch (TuningJsonException e)
+            {
+                Debug.LogError(WeatherLog.TuningRejected(e.Message));
+                return fallback;
+            }
+        }
+
+        public static void ReloadTuning()
+        {
+            _resourcesTuning = null;
         }
 
         public WeatherChoice Select(string weatherId, string timeOfDayId)
@@ -165,8 +228,8 @@ namespace Shooter.Runtime
                 return choice;
             }
 
-            WarnIfUnknown(NetMatchFile.WeatherIdItem, weatherId, choice.WeatherFromRules, choice.Weather.Id);
-            WarnIfUnknown(NetMatchFile.TimeOfDayIdItem, timeOfDayId, choice.TimeOfDayFromRules, choice.TimeOfDay.Id);
+            WarnIfUnknown(WeatherLog.WeatherIdItem, weatherId, choice.WeatherFromRules, choice.Weather.Id);
+            WarnIfUnknown(WeatherLog.TimeOfDayIdItem, timeOfDayId, choice.TimeOfDayFromRules, choice.TimeOfDay.Id);
             _current = choice;
             Show(choice);
             Debug.Log(WeatherLog.Applied(choice.WeatherFromRules || choice.TimeOfDayFromRules ? WeatherLog.RulesSource : WeatherLog.MapSource, choice, weatherId, timeOfDayId), this);
@@ -218,6 +281,25 @@ namespace Shooter.Runtime
         private void OnDestroy()
         {
             RestoreScene();
+        }
+
+        private static WeatherSpec LoadFromResources()
+        {
+            var asset = Resources.Load<TextAsset>(WeatherJson.ResourcePath);
+            if (asset == null)
+            {
+                return WeatherSpec.Default;
+            }
+
+            var text = asset.text;
+            Resources.UnloadAsset(asset);
+            return Read(text, "Resources/" + WeatherJson.ResourcePath + ".json", WeatherSpec.Default);
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetOnPlay()
+        {
+            ReloadTuning();
         }
 
         private void WarnIfUnknown(string item, string id, bool found, string fallback)
