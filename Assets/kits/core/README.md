@@ -46,12 +46,12 @@
 
 | 機能 | サンプルでの使い方 | データ |
 | --- | --- | --- |
-| 音量の設定 (`VolumeSettings`・`VolumeSettingsStore`・`VolumeApplier`) | 起動時に保存を読んで適用し、M (パッドは右スティック押し込み) で全体のミュートを切り替えて保存する。`VolumeApplier` の AudioMixer が空なら `AudioListener.volume` にかける | `volume.json` (保存が無いときの既定。保存と同じ形) |
+| 音量の設定 (VolumeSettings・`VolumeSettingsStore`・`VolumeApplier`) | 起動時に保存を読んで適用し、M (パッドは右スティック押し込み) で全体のミュートを切り替えて保存する。`VolumeApplier` の AudioMixer が空なら `AudioListener.volume` にかける | `volume.json` (保存が無いときの既定。保存と同じ形) |
 | ボタン表示 (`ButtonGlyphResolver`・`LastUsedInputDevice`) | HUD の操作の案内を、最後に触った機器 (キーボードかパッド) の表示のキーで出す。キーは文の表 (`minimal.glyph.*`) で文にし、表に無いキーへ選び直したときは Input System の割り当ての名前を出す | `button-glyphs.json` |
-| クールダウン (`CooldownCharges`) | 攻撃に回数と待ち時間を付ける。HUD に残りの回数を出す | `tuning.json` の `attackMaxCharges`・`attackChargeSeconds`・`attackCooldownSeconds` |
-| ヒットストップ (`HitStop` と `TimeScaleArbitration`) | 的に当てたときと壊したときに、強さの Id で一瞬止める。止める秒数は実時間で数える | `hit-stop.json`、`tuning.json` の `hitStopStrengthId`・`breakHitStopStrengthId` |
-| 陣営 (`FactionTable`) | プレイヤーと的に陣営を付け、プレイヤーの敵の的にだけ攻撃が当たる。味方の的は色を変えた形で出し、当てても壊れない | `factions.json`、`tuning.json` の `playerFactionId`・`targetFactionIds` |
-| ステータス補正 (`StatSheet`) | 移動とジャンプの速さを、`moveSpeed`・`jumpSpeed` を基礎に補正をかけた値で出す | `tuning.json` の `playerModifiers` (`statId` は `minimal.moveSpeed`・`minimal.jumpSpeed`、`kind` は `Flat`・`PercentAdd`・`Multiply`、`durationSeconds` を省くと外れない) |
+| クールダウン (CooldownCharges) | 攻撃に回数と待ち時間を付ける。HUD に残りの回数を出す | `tuning.json` の `attackMaxCharges`・`attackChargeSeconds`・`attackCooldownSeconds` |
+| ヒットストップ (HitStop と TimeScaleArbitration) | 的に当てたときと壊したときに、強さの Id で一瞬止める。止める秒数は実時間で数える | `hit-stop.json`、`tuning.json` の `hitStopStrengthId`・`breakHitStopStrengthId` |
+| 陣営 (FactionTable) | プレイヤーと的に陣営を付け、プレイヤーの敵の的にだけ攻撃が当たる。味方の的は色を変えた形で出し、当てても壊れない | `factions.json`、`tuning.json` の `playerFactionId`・`targetFactionIds` |
+| ステータス補正 (StatSheet) | 移動とジャンプの速さを、`moveSpeed`・`jumpSpeed` を基礎に補正をかけた値で出す | `tuning.json` の `playerModifiers` (`statId` は `minimal.moveSpeed`・`minimal.jumpSpeed`、`kind` は `Flat`・`PercentAdd`・`Multiply`、`durationSeconds` を省くと外れない) |
 | シーン切り替え (`SceneTransitionDriver`・`ILoadingScreen`) | Enter のもう一度遊ぶで、暗転・読み込み・明転を通す。`restartSceneId` のシーンが今のシーンなら読み込まずにゲームを作り直す。ロード画面はブートストラップの欄に `ILoadingScreen` を入れると差し替わり、空ならコードで仮の暗転 (`MinimalFade`) を作る | `scene-transition.json`、`tuning.json` の `restartSceneId` |
 
 `playerModifiers` に、たとえば `{ "statId": "minimal.moveSpeed", "sourceId": "boots", "kind": "PercentAdd", "value": 0.2 }` を書くと移動が 2 割速くなる。別のシーンへ移るときは、シーンを替えても残る `SceneTransitionRunner` を使う (サンプルのやり直しは今のシーンだけを扱い、ほかのシーンの Id は断ってその場で始め直す)。
