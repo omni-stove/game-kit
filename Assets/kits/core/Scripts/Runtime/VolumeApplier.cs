@@ -108,6 +108,9 @@ namespace GameKit.Runtime
                 return;
             }
 
+            // AudioMixer が全体の音量を受けるので、前に AudioMixer 無しで書いた聞く側の音量を戻し、二重に下げない。
+            AudioListener.volume = 1f;
+
             foreach (var channel in VolumeSettings.Channels)
             {
                 var parameter = ParameterOf(channel);
