@@ -414,13 +414,13 @@ namespace Shooter.Runtime
         {
             if (_camera != null)
             {
-                DestroyObject(_camera.gameObject);
+                DestroyForMode(_camera.gameObject);
                 _camera = null;
             }
 
             if (_marker != null)
             {
-                DestroyObject(_marker);
+                DestroyForMode(_marker);
                 _marker = null;
                 _markerLine = null;
             }
@@ -516,7 +516,7 @@ namespace Shooter.Runtime
             return _codeLineMaterial;
         }
 
-        private static void DestroyObject(GameObject target)
+        private static void DestroyForMode(GameObject target)
         {
             if (Application.isPlaying)
             {

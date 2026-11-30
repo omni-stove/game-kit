@@ -216,7 +216,7 @@ namespace Shooter.Runtime
             }
             catch
             {
-                DestroyObject(deployable.gameObject);
+                DestroyForMode(deployable.gameObject);
                 throw;
             }
 
@@ -247,11 +247,11 @@ namespace Shooter.Runtime
 
             var preview = _preview.gameObject;
             _preview = null;
-            DestroyObject(preview);
+            DestroyForMode(preview);
         }
 
         // Edit Mode のテストからも呼ばれるので、Play 中でなければその場で壊す (Destroy は Play 中にしか使えない)。
-        private static void DestroyObject(GameObject target)
+        private static void DestroyForMode(GameObject target)
         {
             if (Application.isPlaying)
             {

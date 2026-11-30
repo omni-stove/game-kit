@@ -471,7 +471,7 @@ namespace Shooter.Runtime
             if (_poolRoot != null)
             {
                 // 部品はすべてこの下にあるので、親ごと消せば残らない。
-                DestroyObject(_poolRoot.gameObject);
+                DestroyForMode(_poolRoot.gameObject);
             }
 
             _poolRoot = null;
@@ -481,11 +481,11 @@ namespace Shooter.Runtime
         {
             if (effect.Root != null)
             {
-                DestroyObject(effect.Root);
+                DestroyForMode(effect.Root);
             }
         }
 
-        private static void DestroyObject(GameObject target)
+        private static void DestroyForMode(GameObject target)
         {
             if (Application.isPlaying)
             {
