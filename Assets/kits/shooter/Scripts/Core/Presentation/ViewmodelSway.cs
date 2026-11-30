@@ -28,7 +28,6 @@ namespace Shooter.Core
 
         public float BobWeight => _bob.Weight;
 
-        /// <summary>歩行の揺れの位相 (ラジアン、0 から 2π)。</summary>
         public float BobPhase => _bob.Phase;
 
         public float Kicks => _kick;
@@ -43,7 +42,6 @@ namespace Shooter.Core
 
         public float RollLeftDegrees => BobRollLeftDegrees;
 
-        /// <summary>歩行の揺れだけの位置のずれ (m)。追従遅れと跳ね上がりを含まない。覗き込みの倍率は掛けてある。</summary>
         public Vector3 BobPosition
         {
             get
@@ -53,13 +51,10 @@ namespace Shooter.Core
             }
         }
 
-        /// <summary>歩行の揺れだけの銃口の上がり (度)。着地で沈むときに負になる。覗き込みの倍率は掛けてある。</summary>
         public float BobPitchUpDegrees => _bob.StepDip * _settings.BobPitchDegrees * _bob.Weight * SwayScale;
 
-        /// <summary>歩行の揺れだけの銃口の右への振れ (度)。左右に振れた向きと同じ向きに振れる。覗き込みの倍率は掛けてある。</summary>
         public float BobYawRightDegrees => _bob.Side * _settings.BobYawDegrees * _bob.Weight * SwayScale;
 
-        /// <summary>歩行の揺れだけの左への傾き (度)。左右に振れた側へ傾く。覗き込みの倍率は掛けてある。</summary>
         // 振れた側へ傾けないと、銃が平行移動するだけで腕の振りにつられて見えない。
         public float BobRollLeftDegrees => -_bob.Side * _settings.BobRollDegrees * _bob.Weight * SwayScale;
 
@@ -106,7 +101,6 @@ namespace Shooter.Core
             _kick = Approach(_kick, 0f, s.KickReturnPerSecond, deltaSeconds);
         }
 
-        /// <summary>歩行の揺れの位相を <paramref name="phase"/> (ラジアン) に合わせる。揺れの幅はそのまま。</summary>
         public void MatchBobPhase(float phase)
         {
             _bob.MatchPhase(phase);

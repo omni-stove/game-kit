@@ -104,12 +104,6 @@ namespace Shooter.Core
         }
     }
 
-    /// <summary>
-    /// 盾を持って歩いたときの揺れ。位置と向きは持ち主から見た向き (右が +X・上が +Y)。左右の 1 往復が 2 歩で、
-    /// 速さが <see cref="ReferenceSpeed"/> のとき各幅のとおりに揺れ、それより速いと <see cref="MaxScale"/> 倍まで速さに比べて大きくなる。
-    /// 位置は <see cref="HorizontalMeters"/> から <see cref="PitchDegrees"/> を 0 にすると揺れない。
-    /// 走って盾を下げている間は、左右 1 往復に 1 回、腕の振りに合わせて構えの位置へ <see cref="SprintLift"/> の割合まで持ち上げる。
-    /// </summary>
     public sealed class RiotShieldSwaySpec
     {
         public const float DefaultHorizontalMeters = 0.028f;
@@ -129,7 +123,6 @@ namespace Shooter.Core
 
         public static readonly RiotShieldSwaySpec Default = new RiotShieldSwaySpec();
 
-        /// <summary>揺れない盾。揺れを持たない盾の板 (盾持ちの Bot の板) に使う。</summary>
         public static readonly RiotShieldSwaySpec Still = new RiotShieldSwaySpec(0f, 0f, rollDegrees: 0f, yawDegrees: 0f, pitchDegrees: 0f, sprintLift: 0f);
 
         public RiotShieldSwaySpec(
@@ -179,10 +172,8 @@ namespace Shooter.Core
 
         public float PitchDegrees { get; }
 
-        /// <summary>走って盾を下げている間に、腕を前へ振りきったところで下げた位置から構えの位置へ戻す割合 (0 から 1)。0 なら下げたまま。</summary>
         public float SprintLift { get; }
 
-        /// <summary>どの値も <see cref="Default"/> と同じなら true。JSON に書くかどうかを決めるのに使う。</summary>
         public bool IsDefault =>
             HorizontalMeters == DefaultHorizontalMeters && VerticalMeters == DefaultVerticalMeters && CyclesPerMeter == DefaultCyclesPerMeter
             && ReferenceSpeed == DefaultReferenceSpeed && MaxScale == DefaultMaxScale && Sharpness == DefaultSharpness
