@@ -4,13 +4,16 @@ namespace Shooter.Core
 {
     public sealed class AreaEffectSpec
     {
+        public const float DefaultBurnSeconds = 3f;
+
         public AreaEffectSpec(
             float radius,
             float durationSeconds,
             float tickSeconds,
             int damagePerTick,
             StatusEffectSpec statusEffect = null,
-            string visualId = null)
+            string visualId = null,
+            float burnSeconds = DefaultBurnSeconds)
         {
             Radius = SpecGuard.PositiveFinite(radius, nameof(radius));
             DurationSeconds = SpecGuard.PositiveFinite(durationSeconds, nameof(durationSeconds));
@@ -18,6 +21,7 @@ namespace Shooter.Core
             DamagePerTick = SpecGuard.NonNegative(damagePerTick, nameof(damagePerTick));
             StatusEffect = statusEffect;
             VisualId = SpecGuard.ReferenceId(visualId);
+            BurnSeconds = SpecGuard.PositiveFinite(burnSeconds, nameof(burnSeconds));
         }
 
         public float Radius { get; }
@@ -31,5 +35,7 @@ namespace Shooter.Core
         public StatusEffectSpec StatusEffect { get; }
 
         public string VisualId { get; }
+
+        public float BurnSeconds { get; }
     }
 }
