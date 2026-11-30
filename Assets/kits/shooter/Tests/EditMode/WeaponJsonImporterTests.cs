@@ -264,7 +264,7 @@ namespace Shooter.Tests.EditMode
             }
             finally
             {
-                Object.DestroyImmediate(definition);
+                UnityEngine.Object.DestroyImmediate(definition);
             }
 
             var e = Assert.Throws<WeaponJsonException>(() => WeaponJsonImporter.ParseSpec(

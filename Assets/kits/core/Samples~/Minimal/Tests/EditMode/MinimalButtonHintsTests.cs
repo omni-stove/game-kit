@@ -4,6 +4,7 @@ using GameKit.Core;
 using GameKit.Runtime;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.TestTools;
 
 namespace GameKit.Samples.Minimal.Tests
@@ -96,7 +97,7 @@ namespace GameKit.Samples.Minimal.Tests
         public void ARebindToAKeyOutsideTheTableShowsTheBindingName()
         {
             _controls.Attack.ApplyBindingOverride(MinimalControls.KeyboardBindingIndex(_controls.Attack), "<Keyboard>/k");
-            _controls.ResetBindings();
+            _controls.RestoreDefaultBindings();
             Assert.That(_hints.Display(_controls.Attack, _en), Is.EqualTo("J"), "resetting the bindings clears the cache");
 
             _controls.Attack.ApplyBindingOverride(MinimalControls.KeyboardBindingIndex(_controls.Attack), "<Keyboard>/k");

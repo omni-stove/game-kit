@@ -4,6 +4,7 @@
     "references": [
         "GameKit.Core",
         "GameKit.Runtime",
+        "GameKit.Runtime.Tests.Components",
         "Unity.InputSystem",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

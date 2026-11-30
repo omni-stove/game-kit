@@ -214,7 +214,7 @@ namespace GameKit.Runtime.Tests
         [Test]
         public void BrokenJsonFallsBackToTheDefaults()
         {
-            LogAssert.Expect(LogType.Error, new Regex(@"^\[AutoPause\] auto pause JSON 'auto-pause' item 'onFocusLost' .*; using the built-in defaults$", RegexOptions.Singleline));
+            LogAssert.Expect(LogType.Error, new Regex(@"(?s)^\[AutoPause\] auto pause JSON 'auto-pause' item 'onFocusLost' .*; using the built-in defaults$"));
 
             var spec = AutoPauser.ReadSpec("{\"onFocusLost\": 1}", "auto-pause");
 

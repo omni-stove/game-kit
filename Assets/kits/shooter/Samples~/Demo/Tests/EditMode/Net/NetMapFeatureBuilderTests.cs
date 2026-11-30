@@ -157,11 +157,11 @@ namespace Shooter.Net.Tests
             var vehicles = MapVehicleExporter.Collect(roots).Vehicles;
             Assert.That(vehicles.Select(v => v.Spec.Id), Is.EqualTo(new[] { CarFixtureBuilder.VehicleId, VehicleFixtureBuilder.DefaultName }));
             Assert.That(vehicles[0].Position, Is.EqualTo(new System.Numerics.Vector3(-20f, GroundY, -15f)).Using(NearVector.Instance));
-            Assert.That(vehicles[0].Seats, Has.Count.EqualTo(2));
+            Assert.That(vehicles[0].Seats.Count, Is.EqualTo(2));
             Assert.That(vehicles[0].Hull, Is.Not.Empty);
 
             var map = MapCollisionExporter.Collect(roots);
-            Assert.That(map.Colliders, Has.Count.EqualTo(1), "only the tower platform is fixed; vehicles move and the water surface has no collider");
+            Assert.That(map.Colliders.Count, Is.EqualTo(1), "only the tower platform is fixed; vehicles move and the water surface has no collider");
         }
 
         [Test]

@@ -733,7 +733,7 @@ namespace GameKit.Samples.Minimal
 
             if (Controls.ResetBindings.WasPressedThisFrame())
             {
-                Controls.ResetBindings();
+                Controls.RestoreDefaultBindings();
                 Debug.Log($"{LogTag} bindings are back to the defaults");
             }
 

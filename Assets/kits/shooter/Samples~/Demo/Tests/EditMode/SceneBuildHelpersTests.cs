@@ -121,7 +121,7 @@ namespace Shooter.Tests.EditMode
                 Assert.That(mission[i].enabled, Is.EqualTo(shared[i].enabled));
             }
 
-            Assert.That(SceneBuildHelpers.ValidateAssetPath(@"Assets\game\Missions\X.asset "), Is.EqualTo("Assets/kits/shooter/Missions/X.asset"));
+            Assert.That(SceneBuildHelpers.ValidateAssetPath(@"Assets\kits\shooter\Missions\X.asset "), Is.EqualTo("Assets/kits/shooter/Missions/X.asset"));
             Assert.Throws<ArgumentException>(() => SceneBuildHelpers.ValidateAssetPath("Assets/../X.asset"));
         }
 

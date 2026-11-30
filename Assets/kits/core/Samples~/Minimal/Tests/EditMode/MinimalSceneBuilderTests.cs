@@ -17,7 +17,7 @@ namespace GameKit.Samples.Minimal.Tests
         [SetUp]
         public void SetUp()
         {
-            _scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            _scene = MinimalTestScenes.NewAdditive();
         }
 
         [TearDown]

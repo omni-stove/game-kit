@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using GameKit.Core;
 using NUnit.Framework;
@@ -154,10 +155,11 @@ namespace Shooter.Tests.EditMode
         public void AProfileFromANewerVersionIsRejected()
         {
             var storage = new MemorySaveStorage();
-            const string newer = "{\"version\":7,\"xp\":900,\"kills\":3,\"assists\":0,\"deaths\":2,\"matches\":2,\"wins\":1,\"prestige\":1}";
+            var newerVersion = (PlayerProfile.CurrentVersion + 1).ToString(CultureInfo.InvariantCulture);
+            var newer = "{\"version\":" + newerVersion + ",\"xp\":900,\"kills\":3,\"assists\":0,\"deaths\":2,\"matches\":2,\"wins\":1,\"prestige\":1}";
             storage.Write(ProfileStore.Slot, newer);
 
-            LogAssert.Expect(LogType.Warning, new Regex(@"^\[Progression\] profile rejected: unsupported profile data version 7"));
+            LogAssert.Expect(LogType.Warning, new Regex(@"^\[Progression\] profile rejected: unsupported profile data version " + newerVersion + " "));
             LogAssert.Expect(LogType.Warning, "[Progression] kept the rejected profile in slot=profile-rejected");
             var profile = new ProfileStore(storage).Load();
 

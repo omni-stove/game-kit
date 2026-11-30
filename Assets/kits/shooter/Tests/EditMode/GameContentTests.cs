@@ -174,7 +174,7 @@ namespace Shooter.Tests.EditMode
             var content = Content("A");
             content.SceneTransitionTuning = Track(new TextAsset("{ \"fadeInSeconds\": -1 }"));
             GameContent.Use(content);
-            LogAssert.Expect(LogType.Error, new Regex(Regex.Escape(KitTuning.LogTag) + " .*fadeInSeconds.*using the default values instead"));
+            LogAssert.Expect(LogType.Error, new Regex("(?s)" + Regex.Escape(KitTuning.LogTag) + " .*fadeInSeconds.*using the default values instead"));
 
             Assert.That(Scenes.Table.Scenes, Is.Empty);
         }
@@ -817,7 +817,8 @@ namespace Shooter.Tests.EditMode
             Assert.That(asked, Does.Contain("party").And.Contain("lobby-search"));
             Assert.That(asked, Does.Contain("juggernaut").And.Contain("vip"));
             Assert.That(asked, Does.Contain("tutorial"));
-            Assert.That(asked, Has.Count.EqualTo(51));
+            Assert.That(asked, Does.Contain("kill-stats").And.Contain("scene-transition"));
+            Assert.That(asked, Has.Count.EqualTo(53));
         }
 
         [TestCase("Assets/MyGame/Tuning/minimap.json", "minimap", "Packages/com.example.kit/Resources/Tuning", true)]

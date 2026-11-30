@@ -49,7 +49,7 @@ namespace Shooter.Tests.EditMode
                 Assert.That(spec.FindKind(kind), Is.Not.Null, kind);
             }
 
-            Assert.That(spec.Kinds, Has.Count.EqualTo(SoundCueKinds.Names.Count));
+            Assert.That(spec.Kinds.Count, Is.EqualTo(SoundCueKinds.Names.Count));
             Assert.That(spec.FarDistance, Is.EqualTo(40f));
             Assert.That(spec.FarTextKey, Is.EqualTo("subtitle.far"));
             Assert.That(spec.DirectionTextKey(SoundCueDirection.BackLeft), Is.EqualTo("subtitle.direction.BackLeft"));

@@ -71,6 +71,13 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("見た目。原点を見た目の中心にする (足元から浮かせて回す。Look なら寝かせて置く)。大きさと材質はプレハブのまま、当たり判定は外す。空なら武器はカタログの見た目か仮の銃、他は中身の種類で色を分けた仮の箱を作る")]
         private GameObject _visualPrefab;
 
+        // Edit Mode で組み立てた見た目をシーンに残し、Play で組み立て直したときに作り足さないよう、作った物の参照も保存する。
+        [SerializeField, HideInInspector]
+        private Transform _visual;
+
+        [SerializeField, HideInInspector]
+        private BoxCollider _lookTarget;
+
         private readonly HashSet<Collider> _inside = new HashSet<Collider>();
         private PickupSpec _spec;
         private bool _collected;

@@ -57,7 +57,10 @@ namespace GameKit.Core.Tests
         [Test]
         public void ListsEveryValueOnce()
         {
-            Assert.That(AccessibilitySettings.Values, Is.EquivalentTo(Enum.GetValues<AccessibilityValue>()));
+            // Unity の .NET には Enum.GetValues<TEnum>() が無いので、dotnet でだけ出る CA2263 を止める
+#pragma warning disable CA2263
+            Assert.That(AccessibilitySettings.Values, Is.EquivalentTo(Enum.GetValues(typeof(AccessibilityValue))));
+#pragma warning restore CA2263
             Assert.That(AccessibilitySettings.Values, Is.Unique);
         }
 
@@ -526,7 +529,10 @@ namespace GameKit.Core.Tests
         [Test]
         public void TheColorVisionModeIsNotAnAccessibilityValue()
         {
-            Assert.That(Enum.GetNames<AccessibilityValue>(), Has.None.Contains("Color"));
+            // Unity の .NET には Enum.GetNames<TEnum>() が無いので、dotnet でだけ出る CA2263 を止める
+#pragma warning disable CA2263
+            Assert.That(Enum.GetNames(typeof(AccessibilityValue)), Has.None.Contains("Color"));
+#pragma warning restore CA2263
         }
 
         [TestCase(ColorVisionMode.None, "none")]

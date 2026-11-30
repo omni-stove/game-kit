@@ -16,6 +16,9 @@ namespace GameKit.Runtime
 
         private static readonly char[] _whitespace = { ' ', '\t', '\n', '\r' };
 
+        // Unity は Debug.LogException のスタックに、例外が投げられた所の後ろへログを呼んだ所のフレームを足すので、この行より前だけで同じ例外かを見分ける。
+        private const string LogExceptionFrame = "UnityEngine.Debug:LogException(";
+
         private readonly TelemetryRecorder _recorder;
 
         public CrashCapture(TelemetryRecorder recorder)
@@ -65,7 +68,7 @@ namespace GameKit.Runtime
             try
             {
                 SplitCondition(condition, out var exceptionType, out var message);
-                return _recorder.RecordCrash(exceptionType, message, stackTrace);
+                return _recorder.RecordCrash(exceptionType, message, stackTrace, signatureSource: ThrownFrames(stackTrace));
             }
             finally
             {
@@ -94,6 +97,17 @@ namespace GameKit.Runtime
             {
                 _capturing = false;
             }
+        }
+
+        public static string ThrownFrames(string stackTrace)
+        {
+            if (stackTrace == null)
+            {
+                return null;
+            }
+
+            var logged = stackTrace.IndexOf(LogExceptionFrame, StringComparison.Ordinal);
+            return logged > 0 ? stackTrace.Substring(0, logged) : stackTrace;
         }
 
         // Unity は例外を "型の短い名前: 文" の 1 行にして渡すので、型の部分を切り出す。空白を含む頭は型ではなく文の一部とみなす。

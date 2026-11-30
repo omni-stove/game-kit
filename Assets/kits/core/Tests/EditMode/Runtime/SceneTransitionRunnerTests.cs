@@ -57,7 +57,7 @@ namespace GameKit.Runtime.Tests
         [Test]
         public void BrokenTuningFallsBackToTheDefaults()
         {
-            LogAssert.Expect(LogType.Error, new Regex(@"^\[Scene\] scene transition JSON 'scene-transition' item 'fadeInSeconds' is invalid: .*; using the built-in defaults$", RegexOptions.Singleline));
+            LogAssert.Expect(LogType.Error, new Regex(@"(?s)^\[Scene\] scene transition JSON 'scene-transition' item 'fadeInSeconds' is invalid: .*; using the built-in defaults$"));
 
             var spec = SceneTransitionRunner.ReadSpec("{\"fadeInSeconds\": -1}", "scene-transition");
 

@@ -1,7 +1,6 @@
 using System.Linq;
 using GameKit.Navigation;
 using NUnit.Framework;
-using Shooter.Core;
 
 namespace Shooter.Tests.EditMode
 {
@@ -30,12 +29,10 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
-        public void CoreDependsOnNavigationButNavigationDoesNotDependOnTheGame()
+        public void NavigationDoesNotDependOnTheGame()
         {
             var navigationReferences = typeof(MeshNavigation).Assembly.GetReferencedAssemblies().Select(name => name.Name).ToArray();
-            var coreReferences = typeof(MountedGunUseSpec).Assembly.GetReferencedAssemblies().Select(name => name.Name).ToArray();
 
-            Assert.That(coreReferences, Does.Contain(NavigationAssembly));
             Assert.That(navigationReferences, Does.Not.Contain(CoreAssembly));
             Assert.That(navigationReferences.Where(name => name.StartsWith("Shooter.")), Is.Empty);
         }

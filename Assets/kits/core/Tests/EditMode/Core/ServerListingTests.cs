@@ -156,7 +156,7 @@ namespace GameKit.Core.Tests
             var status = new ServerBrowserStatus(ServerBrowserStage.Ready, source);
             source.Clear();
 
-            Assert.That(status.Servers, Has.Count.EqualTo(2));
+            Assert.That(status.Servers.Count, Is.EqualTo(2));
             Assert.That(status.Find("l2"), Is.SameAs(second));
             Assert.That(status.Find("l9"), Is.Null);
             Assert.That(status, Is.EqualTo(new ServerBrowserStatus(ServerBrowserStage.Ready, new[] { first, second })));

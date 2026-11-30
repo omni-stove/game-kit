@@ -259,7 +259,7 @@ namespace GameKit.Samples.Minimal
             _rebinding?.Cancel();
         }
 
-        public void ResetBindings()
+        public void RestoreDefaultBindings()
         {
             CancelRebind();
             Actions.RemoveAllBindingOverrides();

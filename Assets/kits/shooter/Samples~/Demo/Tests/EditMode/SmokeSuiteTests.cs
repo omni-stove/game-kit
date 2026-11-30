@@ -40,6 +40,7 @@ namespace Shooter.Tests.EditMode
                     nameof(AkimboSmokeRun),
                     nameof(JuggernautSmokeRun),
                     nameof(VipSmokeRun),
+                    nameof(JamSmokeRun),
                 }));
             Assert.That(SmokeSuite.Runs.Select(run => run.LogTag), Is.Unique);
         }

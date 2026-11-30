@@ -48,7 +48,10 @@ namespace GameKit.Core.Tests
         [Test]
         public void ControlValuesHoldOnlyWhatEveryGenreUses()
         {
-            Assert.That(Enum.GetNames<ControlValue>(), Is.EquivalentTo(_commonControlValues));
+            // Unity の .NET には Enum.GetNames<TEnum>() が無いので、dotnet でだけ出る CA2263 を止める
+#pragma warning disable CA2263
+            Assert.That(Enum.GetNames(typeof(ControlValue)), Is.EquivalentTo(_commonControlValues));
+#pragma warning restore CA2263
         }
 
         [Test]

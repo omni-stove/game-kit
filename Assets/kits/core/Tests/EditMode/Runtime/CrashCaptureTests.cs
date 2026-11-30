@@ -74,7 +74,18 @@ namespace GameKit.Runtime.Tests
             LogAssert.Expect(LogType.Exception, "InvalidOperationException: boom");
             Debug.LogException(exception);
 
-            Assert.That(_sinks[0].Lines, Has.Count.EqualTo(1));
+            Assert.That(_sinks[0].Lines, Has.Count.EqualTo(1), string.Join("\n", _sinks[0].Lines));
+        }
+
+        [Test]
+        public void OnlyTheFramesBeforeTheLogCallTellExceptionsApart()
+        {
+            const string thrown = "Game.Thrower.Throw () (at Assets/Game/Thrower.cs:10)\n";
+
+            Assert.That(CrashCapture.ThrownFrames(thrown + "UnityEngine.Debug:LogException(Exception)\nGame.Caller:A() (at Assets/Game/Caller.cs:5)\n"), Is.EqualTo(thrown));
+            Assert.That(CrashCapture.ThrownFrames(thrown), Is.EqualTo(thrown), "a trace without the log call is kept whole");
+            Assert.That(CrashCapture.ThrownFrames("UnityEngine.Debug:LogException(Exception)\nGame.Caller:A()\n"), Is.EqualTo("UnityEngine.Debug:LogException(Exception)\nGame.Caller:A()\n"), "an exception that was never thrown keeps where it was logged");
+            Assert.That(CrashCapture.ThrownFrames(null), Is.Null);
         }
 
         [Test]

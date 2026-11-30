@@ -22,5 +22,7 @@ MonoBehaviour:
   _noiseRadius: 15
   _maxFlightSeconds: 6
   _lingerSeconds: 4
+  _bodyRadius: 0.06
+  _mass: 0.2
   _prefab: {fileID: 0}
   _landingSound: {fileID: 0}

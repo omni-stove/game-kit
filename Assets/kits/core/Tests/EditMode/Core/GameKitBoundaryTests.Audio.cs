@@ -24,7 +24,10 @@ namespace GameKit.Core.Tests
         [Test]
         public void VolumeChannelsHoldOnlyWhatEveryGenreUses()
         {
-            Assert.That(Enum.GetNames<VolumeChannel>(), Is.EquivalentTo(_commonVolumeChannels));
+            // Unity の .NET には Enum.GetNames<TEnum>() が無いので、dotnet でだけ出る CA2263 を止める
+#pragma warning disable CA2263
+            Assert.That(Enum.GetNames(typeof(VolumeChannel)), Is.EquivalentTo(_commonVolumeChannels));
+#pragma warning restore CA2263
             Assert.That(VolumeSettings.Channels, Has.Count.EqualTo(_commonVolumeChannels.Length));
         }
 
