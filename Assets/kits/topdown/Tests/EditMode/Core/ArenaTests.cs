@@ -17,7 +17,7 @@ namespace TopDown.Core.Tests
             Assert.That(arena.Floors, Has.Count.EqualTo(3));
             Assert.That(arena.Walls, Has.Count.EqualTo((3 * 2) + 2 + (2 * 2)), "side walls, the two end walls and two pieces around each door");
             Assert.That(arena.Doors, Has.Count.EqualTo(2));
-            Assert.That(arena.Map.Colliders, Has.Count.EqualTo(3 + 12 + 2));
+            Assert.That(arena.Map.Colliders.Count, Is.EqualTo(3 + 12 + 2));
 
             var ids = new HashSet<int>();
             foreach (var collider in arena.Map.Colliders)

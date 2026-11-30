@@ -34,14 +34,14 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(JuggernautSceneBuilder.BotCount, Is.EqualTo(5));
             Assert.That(ModeSceneBuilder.ValidateLayout(sides, new Side(0)), Is.SameAs(sides));
-            Assert.That(sides, Has.Count.EqualTo(JuggernautSceneBuilder.BotCount + 1));
+            Assert.That(sides.Count, Is.EqualTo(JuggernautSceneBuilder.BotCount + 1));
 
             var seen = new HashSet<int>();
             for (var i = 0; i < sides.Count; i++)
             {
                 Assert.That(seen.Add(sides[i].Side.Id), Is.True, $"side #{i} is shared");
                 Assert.That(sides[i].BotCount, Is.EqualTo(i == 0 ? 0 : 1), "the player stands alone on side 0 and every bot has a side of its own");
-                Assert.That(sides[i].Spawns, Has.Count.EqualTo(FreeForAllSceneBuilder.SpawnPool.Count));
+                Assert.That(sides[i].Spawns.Count, Is.EqualTo(FreeForAllSceneBuilder.SpawnPool.Count));
                 Assert.That(sides[i].Spawns[0].Feet, Is.EqualTo(FreeForAllSceneBuilder.SpawnPool[i]), "each side starts at a different spawn");
             }
         }

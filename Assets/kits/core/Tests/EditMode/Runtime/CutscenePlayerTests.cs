@@ -225,7 +225,7 @@ namespace GameKit.Runtime.Tests
         {
             _player.Play(TwoShots());
 
-            Assert.That(TimeScaleArbiter.Requests, Has.Count.EqualTo(1));
+            Assert.That(TimeScaleArbiter.Requests.Count, Is.EqualTo(1));
             Assert.That(TimeScaleArbiter.Requests[0].Reason, Is.EqualTo("cutscene"));
             Assert.That(TimeScaleArbiter.Requests[0].Scale, Is.EqualTo(CutscenePlayer.DefaultTimeScale));
 
@@ -378,7 +378,7 @@ namespace GameKit.Runtime.Tests
 
             Assert.That(_player.IsPlaying, Is.True);
             Assert.That(_started, Is.EqualTo(new[] { "intro", "intro" }));
-            Assert.That(TimeScaleArbiter.Requests, Has.Count.EqualTo(1));
+            Assert.That(TimeScaleArbiter.Requests.Count, Is.EqualTo(1));
         }
 
         [Test]

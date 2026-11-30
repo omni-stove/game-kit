@@ -34,7 +34,7 @@ namespace Shooter.Tests.EditMode
             var sides = VipSceneBuilder.Layout();
 
             Assert.That(ModeSceneBuilder.ValidateLayout(sides, Side.Alpha), Is.SameAs(sides));
-            Assert.That(sides, Has.Count.EqualTo(2));
+            Assert.That(sides.Count, Is.EqualTo(2));
             Assert.That(sides[0].Side, Is.EqualTo(Side.Alpha));
             Assert.That(sides[0].BotCount, Is.EqualTo(2), "the player and two bots");
             Assert.That(sides[1].Side, Is.EqualTo(Side.Bravo));

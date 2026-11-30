@@ -98,6 +98,12 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Samples/ShooterKitDemo/Scenes/NetBattleRoyale.unity
     guid: fa95189f855ec4a8cbbef4228cde2e21
+  - enabled: 1
+    path: Assets/Samples/ShooterKitDemo/Scenes/Juggernaut.unity
+    guid: eae9e6ee006f94f79a85fdb673abd6cb
+  - enabled: 1
+    path: Assets/Samples/ShooterKitDemo/Scenes/Vip.unity
+    guid: 2e115a370ad094c638b32867b9614cd7
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

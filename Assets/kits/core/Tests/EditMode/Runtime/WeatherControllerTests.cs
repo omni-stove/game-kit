@@ -393,7 +393,7 @@ namespace GameKit.Runtime.Tests
             _objects.Add(asset);
             var controller = Fresh("Bad");
             controller.WeatherTuning = asset;
-            LogAssert.Expect(LogType.Error, new Regex("^" + Regex.Escape(WeatherLog.LogTag) + ".*" + Regex.Escape("using the default values instead")));
+            LogAssert.Expect(LogType.Error, new Regex("(?s)^" + Regex.Escape(WeatherLog.LogTag) + ".*" + Regex.Escape("using the default values instead")));
 
             Assert.That(controller.Spec, Is.SameAs(WeatherSpec.Default));
         }

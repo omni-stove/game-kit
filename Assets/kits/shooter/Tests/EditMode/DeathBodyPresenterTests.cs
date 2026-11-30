@@ -57,7 +57,10 @@ namespace Shooter.Tests.EditMode
                 "_id:String",
                 "_lifetime:Single",
                 "_mode:DeathBody",
+                "_pushSpeed:Single",
                 "_ragdollCatalog:RagdollCatalog",
+                "_shellMass:Single",
+                "_toppleSpeed:Single",
                 "_useRagdoll:Boolean",
             }));
         }

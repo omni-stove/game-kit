@@ -412,7 +412,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void TheQualityNameFallsBackToTheProjectsOwnName()
         {
-            Assert.That(SettingsView.FormatQualityLevel(0, new[] { "Ultra" }), Is.EqualTo("Ultra"));
+            Assert.That(SettingsView.FormatQualityLevel(0, new[] { "StudioCustom" }), Is.EqualTo("StudioCustom"), "a name the texts do not carry is shown as it is");
             Assert.That(SettingsView.FormatQualityLevel(5, _qualityNames), Is.EqualTo("最高"), "a level past the end shows the level it is lowered to");
             Assert.That(SettingsView.FormatQualityLevel(2, Array.Empty<string>()), Is.EqualTo("3"));
             Assert.That(SettingsView.FormatQualityLevel(GraphicsSettings.ProjectQualityLevel, _qualityNames), Is.EqualTo("既定"));

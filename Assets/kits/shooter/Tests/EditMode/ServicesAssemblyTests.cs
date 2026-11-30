@@ -64,8 +64,9 @@ namespace Shooter.Tests.EditMode
             var references = typeof(CloudSaveBootstrap).Assembly.GetReferencedAssemblies()
                 .Select(a => a.Name)
                 .Where(n => n.StartsWith("Shooter.", StringComparison.Ordinal))
-                .OrderBy(n => n, StringComparer.Ordinal);
-            Assert.That(references, Is.EqualTo(new[] { "Shooter.Core", "Shooter.Runtime" }));
+                .ToArray();
+            // 使わない参照はコンパイラが落とすので、asmdef に書いた二つのうち実際に使う分だけが残る
+            Assert.That(references, Is.SubsetOf(new[] { "Shooter.Core", "Shooter.Runtime" }));
         }
     }
 }

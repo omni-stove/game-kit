@@ -34,5 +34,6 @@ MonoBehaviour:
   _sightRange: 12
   _turnDegreesPerSecond: 270
   _aimToleranceDegrees: 5
+  _searchIntervalSeconds: 0.25
   _basePrefab: {fileID: 0}
   _headPrefab: {fileID: 0}

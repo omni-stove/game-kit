@@ -7,20 +7,20 @@ engine_name()        { echo "Unity"; }
 
 # --- Source layout ----------------------------------------------------------
 # This project's own code. The rest of Assets/ is the URP template's leftovers.
-source_root()        { echo "Assets/game"; }
+source_root()        { echo "Assets"; }
 # Space-separated path fragments to treat as third-party / off-limits.
 third_party()        { echo "Packages/ Plugins/ Library/ ThirdParty/ Assets/TutorialInfo/"; }
 
 # --- Logs -------------------------------------------------------------------
-runtime_log()        { echo "$HOME/Library/Logs/Unity/Editor.log"; }
-runtime_log_prev()   { echo "$HOME/Library/Logs/Unity/Editor-prev.log"; }
+runtime_log()        { echo "Logs/Editor.log"; }
+runtime_log_prev()   { echo "Logs/Editor-prev.log"; }
 build_log()          { runtime_log; }
 
 # --- Grep patterns (grep -E / -oE compatible) -------------------------------
-# Unity emits `Assets/game/Foo.cs(12,3): error CS1002: ; expected`.
-compile_error_pattern() { echo "(error|warning) [A-Z]+[0-9]+: .*"; }
+# Unity emits `Assets/kits/Foo.cs(12,3): error CS1002: ; expected`.
+compile_error_pattern() { echo "\\([0-9]+,[0-9]+\\): (error|warning) [A-Z]+[0-9]+: .*"; }
 runtime_error_pattern() { echo "Exception:|Error:|NullReference|IndexOutOfRange|ArgumentException|MissingReference"; }
-# Unity stack frames end with `(at Assets/game/Foo/Bar.cs:42)`.
+# Unity stack frames end with `(at Assets/kits/Foo/Bar.cs:42)`.
 call_site_pattern()     { echo "at $(source_root)/[^)]+\)"; }
 
 # --- Build / run ------------------------------------------------------------

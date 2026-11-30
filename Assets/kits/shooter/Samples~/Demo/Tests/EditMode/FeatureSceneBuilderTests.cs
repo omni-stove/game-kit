@@ -106,6 +106,7 @@ namespace Shooter.Tests.EditMode
                 new PingRangeFixture().Name,
                 new GrappleWallFixture().Name,
                 SecurityCameraRangeFixture.RootName,
+                BootstrapSceneBuilder.AkimboPistolName,
                 TraversalFeatureSceneBuilder.LeanCornerName,
                 TraversalFeatureSceneBuilder.SwimPoolsName,
                 TraversalFeatureSceneBuilder.WallRunCorridorName,
@@ -508,7 +509,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(paths, Has.Member(DemoSample.Root + "/Rules/Features/Swim.asset"));
             Assert.That(paths, Has.Member(DemoSample.Root + "/Movement/Feature_DoubleJump.asset"));
             Assert.That(paths, Has.Member(DemoSample.Root + "/Tuning/Feature_WallRun.json"));
-            Assert.That(paths.Count(p => p.EndsWith(".unity", StringComparison.Ordinal)), Is.EqualTo(25 + 4), "one per on/off rule and per move");
+            Assert.That(paths.Count(p => p.EndsWith(".unity", StringComparison.Ordinal)), Is.EqualTo(27 + 5), "one per on/off rule and per move");
             Assert.That(paths, Has.No.Member(BuildSceneList.PlaygroundScene));
             Assert.That(paths, Has.No.Member(GameRulesAssetBuilder.FeatureRulesPath("Playground")));
         }

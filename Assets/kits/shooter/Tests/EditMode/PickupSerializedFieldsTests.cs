@@ -27,6 +27,8 @@ namespace Shooter.Tests.EditMode
                 Pair("_destroyOnCollect", typeof(bool)),
                 Pair("_lifetimeSeconds", typeof(float)),
                 Pair("_visualPrefab", typeof(GameObject)),
+                Pair("_visual", typeof(Transform)),
+                Pair("_lookTarget", typeof(BoxCollider)),
             }));
         }
 
@@ -46,7 +48,7 @@ namespace Shooter.Tests.EditMode
             var partials = System.IO.Directory.GetFiles("Assets/kits/shooter/Scripts/Runtime/Pickup", "Pickup.*.cs");
 
             Assert.That(partials, Is.Not.Empty);
-            Assert.That(source.Split(new[] { "[SerializeField" }, StringSplitOptions.None).Length - 1, Is.EqualTo(7));
+            Assert.That(source.Split(new[] { "[SerializeField" }, StringSplitOptions.None).Length - 1, Is.EqualTo(9));
             foreach (var path in partials)
             {
                 StringAssert.DoesNotContain("[SerializeField", System.IO.File.ReadAllText(path), path);

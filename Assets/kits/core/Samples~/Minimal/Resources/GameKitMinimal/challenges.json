@@ -3,8 +3,8 @@
   "weeklyCount": 0,
   "seed": 0,
   "challenges": [
-    { "id": "minimal.daily.break", "nameKey": "minimal.challenge.break", "cadence": "Daily", "stat": "Kills", "target": 8, "rewardXp": 200 },
-    { "id": "minimal.daily.play", "nameKey": "minimal.challenge.play", "cadence": "Daily", "stat": "MatchesPlayed", "target": 3, "rewardXp": 200 },
-    { "id": "minimal.daily.win", "nameKey": "minimal.challenge.win", "cadence": "Daily", "stat": "MatchesWon", "target": 1, "rewardXp": 300 }
+    { "id": "minimal.daily.break", "nameKey": "minimal.challenge.break", "cadence": "Daily", "stat": "kills", "target": 8, "rewardXp": 200 },
+    { "id": "minimal.daily.play", "nameKey": "minimal.challenge.play", "cadence": "Daily", "stat": "matches-played", "target": 3, "rewardXp": 200 },
+    { "id": "minimal.daily.win", "nameKey": "minimal.challenge.win", "cadence": "Daily", "stat": "matches-won", "target": 1, "rewardXp": 300 }
   ]
 }

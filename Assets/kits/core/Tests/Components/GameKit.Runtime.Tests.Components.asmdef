@@ -1,0 +1,19 @@
+{
+    "name": "GameKit.Runtime.Tests.Components",
+    "rootNamespace": "GameKit.Runtime.Tests",
+    "references": [
+        "GameKit.Core",
+        "GameKit.Runtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

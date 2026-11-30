@@ -37,7 +37,7 @@ namespace GameKit.Samples.Minimal
 
         public ChallengeUpdate RecordBreak(DateTime utcNow)
         {
-            return Record(utcNow, profile => Tracker.Ledger.RecordKill(profile, false).Profile);
+            return Record(utcNow, profile => Tracker.Ledger.RecordKill(profile).Profile);
         }
 
         public ChallengeUpdate RecordRound(MinimalOutcome outcome, DateTime utcNow)

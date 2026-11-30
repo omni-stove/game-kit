@@ -147,7 +147,7 @@ namespace GameKit.Runtime.Tests
             Assert.That(CommandConsoleHost.ReadSpec(null, "console"), Is.SameAs(CommandConsoleSpec.Default));
             Assert.That(CommandConsoleHost.ReadSpec("{\"historyLimit\": 4}", "console").HistoryLimit, Is.EqualTo(4));
 
-            LogAssert.Expect(LogType.Error, new Regex(@"^\[Console\] console JSON 'console' item 'historyLimit' .*; using the built-in defaults$", RegexOptions.Singleline));
+            LogAssert.Expect(LogType.Error, new Regex(@"(?s)^\[Console\] console JSON 'console' item 'historyLimit' .*; using the built-in defaults$"));
             Assert.That(CommandConsoleHost.ReadSpec("{\"historyLimit\": -1}", "console"), Is.SameAs(CommandConsoleSpec.Default));
         }
 

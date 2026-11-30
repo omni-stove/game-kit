@@ -46,7 +46,7 @@ namespace GameKit.Runtime.Tests
             var loaded = _store.Load();
 
             Assert.That(loaded, Is.EqualTo(new GraphicsSettings(new ScreenResolution(1280, 720), 0, true, 30)));
-            Assert.That(loaded.ToJson(), Is.EqualTo(savedBefore));
+            Assert.That(loaded.ToJson(), Is.EqualTo("{\"version\":2,\"resolutionWidth\":1280,\"resolutionHeight\":720,\"qualityLevel\":0,\"vSync\":true,\"frameRateLimit\":30,\"renderScale\":0}"), "saving again writes the current version, with the tier render scale");
             LogAssert.NoUnexpectedReceived();
         }
 

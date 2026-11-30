@@ -83,7 +83,7 @@ namespace GameKit.Samples.Minimal.Tests
             Assert.That(_controls.Store.HasSaved, Is.True);
             Assert.That(_controls.Attack.bindings[index].effectivePath, Is.EqualTo("<Keyboard>/k"));
 
-            _controls.ResetBindings();
+            _controls.RestoreDefaultBindings();
 
             Assert.That(_controls.Attack.bindings[index].effectivePath, Is.EqualTo("<Keyboard>/j"));
             Assert.That(_controls.Store.HasSaved, Is.False);
@@ -113,7 +113,7 @@ namespace GameKit.Samples.Minimal.Tests
             var changes = 0;
             _controls.BindingsChanged += () => changes++;
 
-            _controls.ResetBindings();
+            _controls.RestoreDefaultBindings();
 
             Assert.That(changes, Is.EqualTo(1));
         }

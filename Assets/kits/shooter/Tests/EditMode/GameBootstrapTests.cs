@@ -1921,7 +1921,7 @@ namespace Shooter.Tests.EditMode
                 world = bootstrap.Build();
 
                 var expected = new[] { new Vector3(-2f, 0f, 6f), new Vector3(0f, 0f, 6f), new Vector3(2f, 0f, 6f) };
-                Assert.That(world.Targets, Has.Count.EqualTo(expected.Length));
+                Assert.That(world.Targets.Count, Is.EqualTo(expected.Length));
                 for (var i = 0; i < expected.Length; i++)
                 {
                     var dummy = world.Targets[i];

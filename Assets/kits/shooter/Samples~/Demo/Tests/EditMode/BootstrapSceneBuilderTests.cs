@@ -29,7 +29,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void ReadsPathArgument()
         {
-            var args = new[] { "Unity", BootstrapSceneBuilder.ScenePathArgument, @"Assets\game\Scenes\Other.unity", "-quit" };
+            var args = new[] { "Unity", BootstrapSceneBuilder.ScenePathArgument, @"Assets\kits\shooter\Scenes\Other.unity", "-quit" };
 
             Assert.That(BootstrapSceneBuilder.ResolveScenePath(args), Is.EqualTo("Assets/kits/shooter/Scenes/Other.unity"));
         }

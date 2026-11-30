@@ -193,7 +193,7 @@ namespace GameKit.Runtime.Tests
         public void ABadJsonIsReportedAndTheFallbackIsUsed()
         {
             var fallback = Spec(false);
-            LogAssert.Expect(LogType.Error, new Regex(@"^\[TimeOfDay\] .*dayLengthSeconds.*; using the default values instead$", RegexOptions.Singleline));
+            LogAssert.Expect(LogType.Error, new Regex(@"(?s)^\[TimeOfDay\] .*dayLengthSeconds.*; using the default values instead$"));
 
             var read = TimeOfDayController.Read("{\"dayLengthSeconds\": -1}", "bad.json", fallback);
 

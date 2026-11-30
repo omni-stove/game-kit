@@ -36,3 +36,4 @@ MonoBehaviour:
   _spotRadius: 12
   _spotIntervalSeconds: 1
   _revealSeconds: 3
+  _maxPitchDegrees: 80

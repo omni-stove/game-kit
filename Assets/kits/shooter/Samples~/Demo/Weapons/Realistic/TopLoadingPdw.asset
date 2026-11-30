@@ -41,6 +41,9 @@ MonoBehaviour:
   _moveSpreadDegrees: 0.46
   _hasAdsMoveSpreadDegrees: 1
   _adsMoveSpreadDegrees: 0.138
+  _spreadPerShot: 0.25
+  _spreadRecoveryDelaySeconds: 0.15
+  _spreadRecoveryPerSecond: 2
   _shotNoiseRadius: 50
   _weight: 2.6
   _moveSpeedMultiplier: 1
@@ -91,6 +94,13 @@ MonoBehaviour:
     _coolPerSecond: 0.5
     _coolDelaySeconds: 0.25
     _overheatSeconds: 1.5
+  _jam:
+    _enabled: 0
+    _chancePerShot: 0.01
+    _chancePerSustainedShot: 0.005
+    _sustainedResetSeconds: 0.5
+    _maxChance: 0.15
+    _clearSeconds: 1.2
   _delivery: 1
   _pelletCount: 1
   _pelletSpreadDegrees: 0
@@ -162,6 +172,7 @@ MonoBehaviour:
       _tickSeconds: 0.5
       _damagePerTick: 5
       _visualId: 
+    _burnSeconds: 3
     _visualId: 
   _extraZoomLevels: []
   _breathHold:
@@ -191,6 +202,20 @@ MonoBehaviour:
     _bashCooldownSeconds: 0.5
     _bashImpactSeconds: 0.25
     _bashLungeDistance: 0.5
+    _guardsOnAim: 0
+    _restRight: -0.45
+    _restForward: 0.3
+    _restYawDegrees: -70
+    _swayHorizontalMeters: 0.028
+    _swayVerticalMeters: 0.018
+    _swayCyclesPerMeter: 0.19
+    _swayReferenceSpeed: 5
+    _swayMaxScale: 1.6
+    _swaySharpness: 8
+    _swayRollDegrees: 3.5
+    _swayYawDegrees: 2
+    _swayPitchDegrees: 1.5
+    _swaySprintLift: 0.9
     _prefab: {fileID: 0}
   _melee:
     _enabled: 0
@@ -209,6 +234,9 @@ MonoBehaviour:
       _widthDegrees: 30
       _activeSeconds: 0.1
       _maxTargets: 1
+    _motion: 
+    _combo: []
+    _comboResetSeconds: 0.5
     _canCharge: 0
     _heavyDamage: 70
     _heavyReach: 2
@@ -225,6 +253,7 @@ MonoBehaviour:
       _widthDegrees: 30
       _activeSeconds: 0.1
       _maxTargets: 1
+    _heavyMotion: 
     _chargeDelaySeconds: 0.2
     _chargeSeconds: 0.8
     _canThrow: 0
@@ -236,3 +265,10 @@ MonoBehaviour:
     _throwMaxFlightSeconds: 8
     _thrownCollectMode: 0
     _thrownPrefab: {fileID: 0}
+  _akimbo:
+    _enabled: 0
+    _spreadMultiplier: 1.5
+    _blocksAds: 1
+    _reloadSecondsMultiplier: 1
+    _moveSpeedMultiplier: 1
+    _offhandShotDelaySeconds: 0.05

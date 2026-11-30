@@ -68,7 +68,7 @@ namespace Shooter.Net.Tests
 
             var status = GameSignals.ServerBrowser.Value.Value;
             Assert.That(status.Stage, Is.EqualTo(ServerBrowserStage.Ready));
-            Assert.That(status.Servers, Has.Count.EqualTo(2));
+            Assert.That(status.Servers.Count, Is.EqualTo(2));
         }
 
         [Test]

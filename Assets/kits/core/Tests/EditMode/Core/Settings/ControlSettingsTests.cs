@@ -73,7 +73,10 @@ namespace GameKit.Core.Tests
         [Test]
         public void ListsEveryValueOnce()
         {
-            Assert.That(ControlSettings.Values, Is.EquivalentTo(Enum.GetValues<ControlValue>()));
+            // Unity の .NET には Enum.GetValues<TEnum>() が無いので、dotnet でだけ出る CA2263 を止める
+#pragma warning disable CA2263
+            Assert.That(ControlSettings.Values, Is.EquivalentTo(Enum.GetValues(typeof(ControlValue))));
+#pragma warning restore CA2263
             Assert.That(ControlSettings.Values, Is.Unique);
         }
 
