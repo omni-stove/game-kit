@@ -7,12 +7,12 @@ using Shooter.Core;
 namespace Shooter.Server
 {
     // 持っている盾 (WeaponSpec.Shield) の板。オフラインの HeldRiotShield の仮の板と同じく、持ち主の原点から向きの前へ RiotShieldSpec.HeldForward
-    // 出した所に、幅と高さが RiotShieldSpec の板を立てる。撃った位置が盾の扇 (BlockArcDegrees) の中なら弾を止める。
+    // 出した所に、幅と高さが RiotShieldSpec の板を立て、歩行の揺れ (RiotShieldSway) の分だけずらして傾ける。撃った位置が盾の扇 (BlockArcDegrees) の中なら弾を止める。
     internal sealed partial class ServerHitboxes
     {
         private readonly Dictionary<int, ShieldHistory> _shields = new Dictionary<int, ShieldHistory>();
 
-        // 位置と同じ tick の向きで板を置くよう、構えた盾と向きも位置と一緒に記録する。構えていない tick も記録し、巻き戻した先で盾を出さない
+        // 位置と同じ tick の向きと揺れで板を置くよう、構えた盾と向きと揺れも位置と一緒に記録する。構えていない tick も記録し、巻き戻した先で盾を出さない
         private void RecordShield(int tick, ServerBody body)
         {
             var raised = body.RaisedShield;
@@ -27,7 +27,8 @@ namespace Shooter.Server
                 _shields.Add(body.PlayerId, history);
             }
 
-            history.Record(tick, body.Yaw, raised);
+            var sway = body.ShieldSway;
+            history.Record(tick, body.Yaw, raised, sway?.Offset ?? Vector3.Zero, sway?.Rotation ?? Quaternion.Identity);
         }
 
         public bool TryGetHeldShield(int playerId, double tick, out Vector3 center, out Vector3 forward, out RiotShieldSpec spec)
@@ -41,21 +42,29 @@ namespace Shooter.Server
             }
 
             var clamped = _lag.ClampTick(tick, LastRecordedTick);
-            return _lag.Rewind(clamped).TryGetValue(playerId, out var position) && TryPlate(playerId, position, clamped, out center, out forward, out spec);
-        }
-
-        private bool TryPlate(int playerId, Vector3 position, double tick, out Vector3 center, out Vector3 forward, out RiotShieldSpec spec)
-        {
-            center = default;
-            forward = default;
-            spec = null;
-            if (!_shields.TryGetValue(playerId, out var history) || !history.TrySample(tick, out var yaw, out spec) || spec == null)
+            if (!_lag.Rewind(clamped).TryGetValue(playerId, out var position) || !TryPlate(playerId, position, clamped, out center, out var rotation, out spec))
             {
                 return false;
             }
 
-            forward = CharacterMotorSimulation.YawForward(yaw);
-            center = position + (forward * RiotShieldSpec.HeldForward);
+            forward = Vector3.Transform(Vector3.UnitZ, rotation);
+            return true;
+        }
+
+        private bool TryPlate(int playerId, Vector3 position, double tick, out Vector3 center, out Quaternion rotation, out RiotShieldSpec spec)
+        {
+            center = default;
+            rotation = Quaternion.Identity;
+            spec = null;
+            if (!_shields.TryGetValue(playerId, out var history)
+                || !history.TrySample(tick, out var yaw, out spec, out var offset, out var sway)
+                || spec == null)
+            {
+                return false;
+            }
+
+            center = RiotShieldSway.PlateCenter(position, yaw, offset);
+            rotation = RiotShieldSway.PlateRotation(yaw, sway);
             return true;
         }
 
@@ -104,14 +113,14 @@ namespace Shooter.Server
         private bool TryHitPlate(Vector3 origin, Vector3 unit, float radius, float limit, double tick, int holderId, Vector3 position, out ShotHit hit)
         {
             hit = default;
-            if (!TryPlate(holderId, position, tick, out var center, out var forward, out var spec)
-                || !Covers(center, forward, spec.BlockArcDegrees, origin))
+            if (!TryPlate(holderId, position, tick, out var center, out var rotation, out var spec)
+                || !Covers(center, Vector3.Transform(Vector3.UnitZ, rotation), spec.BlockArcDegrees, origin))
             {
                 return false;
             }
 
             var half = new Vector3(spec.Width / 2f, spec.Height / 2f, RiotShieldSpec.HeldThickness / 2f) + new Vector3(radius);
-            if (!RayPlate(origin, unit, center, forward, half, limit, out var distance, out var normal))
+            if (!RayPlate(origin, unit, center, rotation, half, limit, out var distance, out var normal))
             {
                 return false;
             }
@@ -130,15 +139,47 @@ namespace Shooter.Server
         internal static bool RayPlate(
             Vector3 origin, Vector3 unit, Vector3 center, Vector3 forward, Vector3 halfExtents, float maxDistance, out float distance, out Vector3 normal)
         {
+            var right = new Vector3(forward.Z, 0f, -forward.X);
+            return RayBox(origin, unit, center, right, Vector3.UnitY, forward, halfExtents, maxDistance, out distance, out normal);
+        }
+
+        // 揺れで傾いた板と線の当たり。rotation は板の向き (RiotShieldSway.PlateRotation)
+        internal static bool RayPlate(
+            Vector3 origin, Vector3 unit, Vector3 center, Quaternion rotation, Vector3 halfExtents, float maxDistance, out float distance, out Vector3 normal)
+        {
+            return RayBox(
+                origin,
+                unit,
+                center,
+                Vector3.Transform(Vector3.UnitX, rotation),
+                Vector3.Transform(Vector3.UnitY, rotation),
+                Vector3.Transform(Vector3.UnitZ, rotation),
+                halfExtents,
+                maxDistance,
+                out distance,
+                out normal);
+        }
+
+        private static bool RayBox(
+            Vector3 origin,
+            Vector3 unit,
+            Vector3 center,
+            Vector3 right,
+            Vector3 up,
+            Vector3 forward,
+            Vector3 halfExtents,
+            float maxDistance,
+            out float distance,
+            out Vector3 normal)
+        {
             distance = 0f;
             normal = -unit;
-            var right = new Vector3(forward.Z, 0f, -forward.X);
             var offset = origin - center;
             var enter = float.NegativeInfinity;
             var exit = float.PositiveInfinity;
             for (var axis = 0; axis < 3; axis++)
             {
-                var direction = axis == 0 ? right : axis == 1 ? Vector3.UnitY : forward;
+                var direction = axis == 0 ? right : axis == 1 ? up : forward;
                 var half = axis == 0 ? halfExtents.X : axis == 1 ? halfExtents.Y : halfExtents.Z;
                 var start = Vector3.Dot(direction, offset);
                 var speed = Vector3.Dot(direction, unit);
@@ -178,12 +219,15 @@ namespace Shooter.Server
             return true;
         }
 
-        // しゃがみ (StanceHistory) と同じく補間しない。盾はある tick で構える・下げるもので、途中の板は持ち主の画面にも無いため
+        // しゃがみ (StanceHistory) と同じく補間しない。盾はある tick で構える・下げるもので、途中の板は持ち主の画面にも無いため。
+        // 揺れは tick ごとに少しずつしか動かないので、補間しなくても 1 tick 分の揺れのずれで済む
         private sealed class ShieldHistory
         {
             private readonly int[] _ticks;
             private readonly float[] _yaws;
             private readonly RiotShieldSpec[] _specs;
+            private readonly Vector3[] _offsets;
+            private readonly Quaternion[] _sways;
             private int _start;
             private int _count;
 
@@ -192,9 +236,11 @@ namespace Shooter.Server
                 _ticks = new int[capacity];
                 _yaws = new float[capacity];
                 _specs = new RiotShieldSpec[capacity];
+                _offsets = new Vector3[capacity];
+                _sways = new Quaternion[capacity];
             }
 
-            public void Record(int tick, float yaw, RiotShieldSpec spec)
+            public void Record(int tick, float yaw, RiotShieldSpec spec, Vector3 offset, Quaternion sway)
             {
                 if (_count > 0)
                 {
@@ -203,6 +249,8 @@ namespace Shooter.Server
                     {
                         _yaws[newest] = yaw;
                         _specs[newest] = spec;
+                        _offsets[newest] = offset;
+                        _sways[newest] = sway;
                         return;
                     }
                 }
@@ -222,12 +270,16 @@ namespace Shooter.Server
                 _ticks[index] = tick;
                 _yaws[index] = yaw;
                 _specs[index] = spec;
+                _offsets[index] = offset;
+                _sways[index] = sway;
             }
 
-            public bool TrySample(double tick, out float yaw, out RiotShieldSpec spec)
+            public bool TrySample(double tick, out float yaw, out RiotShieldSpec spec, out Vector3 offset, out Quaternion sway)
             {
                 yaw = 0f;
                 spec = null;
+                offset = Vector3.Zero;
+                sway = Quaternion.Identity;
                 if (_count == 0 || double.IsNaN(tick) || tick < _ticks[IndexOf(0)])
                 {
                     return false;
@@ -251,6 +303,8 @@ namespace Shooter.Server
                 var index = IndexOf(lo);
                 yaw = _yaws[index];
                 spec = _specs[index];
+                offset = _offsets[index];
+                sway = _sways[index];
                 return true;
             }
 

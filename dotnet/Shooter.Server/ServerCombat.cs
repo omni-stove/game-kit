@@ -203,7 +203,7 @@ namespace Shooter.Server
             _statusEffects.Tick(deltaSeconds);
             _lockOn.Tick(deltaSeconds);
             _areaEffects.Tick(deltaSeconds);
-            UpdateShields();
+            UpdateShields(deltaSeconds);
             _hitboxes.Record((int)Math.Min(tick, int.MaxValue));
 
             // 飛ぶ弾は巻き戻さずに今の位置へ当てるので、この tick の位置を残してから進める

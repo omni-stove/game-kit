@@ -6,13 +6,10 @@ namespace Shooter.Core
     public sealed class ViewmodelSway
     {
         // 指数で近づけるだけだと 0 に届かず「静止時は揺れ 0」にならないので、これより小さい差は詰め切る。
-        public const float RestEpsilon = 1e-5f;
+        public const float RestEpsilon = WalkBob.RestEpsilon;
 
-        private const float _twoPi = 2f * MathF.PI;
-
+        private readonly WalkBob _bob = new WalkBob();
         private ViewmodelSwaySettings _settings;
-        private float _bobPhase;
-        private float _bobWeight;
         private float _lagYaw;
         private float _lagPitch;
         private float _kick;
@@ -29,30 +26,37 @@ namespace Shooter.Core
             set => _settings = value ?? throw new ArgumentNullException(nameof(value));
         }
 
-        public float BobWeight => _bobWeight;
+        public float BobWeight => _bob.Weight;
+
+        public float BobPhase => _bob.Phase;
 
         public float Kicks => _kick;
 
-        public bool IsAtRest => _bobWeight == 0f && _lagYaw == 0f && _lagPitch == 0f && _kick == 0f;
+        public bool IsAtRest => _bob.Weight == 0f && _lagYaw == 0f && _lagPitch == 0f && _kick == 0f;
 
-        public Vector3 Position
+        public Vector3 Position => BobPosition + new Vector3(0f, 0f, -_settings.KickBackMeters * _kick * KickScale);
+
+        public float PitchUpDegrees => (_lagPitch * SwayScale) + BobPitchUpDegrees + (_settings.KickPitchDegrees * _kick * KickScale);
+
+        public float YawRightDegrees => (_lagYaw * SwayScale) + BobYawRightDegrees;
+
+        public float RollLeftDegrees => BobRollLeftDegrees;
+
+        public Vector3 BobPosition
         {
             get
             {
-                var sway = SwayScale;
-                var bob = _bobWeight * sway;
-                var x = MathF.Sin(_bobPhase) * _settings.BobHorizontalMeters * bob;
-
-                // 上下は左右の倍の速さで沈む (一歩ごとに 1 回)。位相 0 で 0 から始め、沈む向きだけに振る。
-                var y = (MathF.Cos(2f * _bobPhase) - 1f) * 0.5f * _settings.BobVerticalMeters * bob;
-                var z = -_settings.KickBackMeters * _kick * KickScale;
-                return new Vector3(x, y, z);
+                var bob = _bob.Weight * SwayScale;
+                return new Vector3(_bob.Side * _settings.BobHorizontalMeters * bob, _bob.StepDip * _settings.BobVerticalMeters * bob, 0f);
             }
         }
 
-        public float PitchUpDegrees => (_lagPitch * SwayScale) + (_settings.KickPitchDegrees * _kick * KickScale);
+        public float BobPitchUpDegrees => _bob.StepDip * _settings.BobPitchDegrees * _bob.Weight * SwayScale;
 
-        public float YawRightDegrees => _lagYaw * SwayScale;
+        public float BobYawRightDegrees => _bob.Side * _settings.BobYawDegrees * _bob.Weight * SwayScale;
+
+        // 振れた側へ傾けないと、銃が平行移動するだけで腕の振りにつられて見えない。
+        public float BobRollLeftDegrees => -_bob.Side * _settings.BobRollDegrees * _bob.Weight * SwayScale;
 
         private float SwayScale => Lerp(1f, _settings.AdsSwayScale, _ads);
 
@@ -86,8 +90,7 @@ namespace Shooter.Core
             }
 
             var s = _settings;
-            _bobWeight = Approach(_bobWeight, Math.Min(1f, horizontalSpeed / s.BobReferenceSpeed), s.BobSharpness, deltaSeconds);
-            _bobPhase = (_bobPhase + (_twoPi * s.BobCyclesPerMeter * horizontalSpeed * deltaSeconds)) % _twoPi;
+            _bob.Step(deltaSeconds, horizontalSpeed, s.BobCyclesPerMeter, s.BobReferenceSpeed, s.BobMaxScale, s.BobSharpness);
 
             var maxLag = s.MaxLookLagDegrees;
             var yawTarget = Math.Clamp(-yawRightDegreesPerSecond * s.LookLagSeconds, -maxLag, maxLag);
@@ -98,6 +101,11 @@ namespace Shooter.Core
             _kick = Approach(_kick, 0f, s.KickReturnPerSecond, deltaSeconds);
         }
 
+        public void MatchBobPhase(float phase)
+        {
+            _bob.MatchPhase(phase);
+        }
+
         public void Kick()
         {
             _kick = Math.Min(_settings.MaxKicks, _kick + 1f);
@@ -105,8 +113,7 @@ namespace Shooter.Core
 
         public void Reset()
         {
-            _bobPhase = 0f;
-            _bobWeight = 0f;
+            _bob.Reset();
             _lagYaw = 0f;
             _lagPitch = 0f;
             _kick = 0f;

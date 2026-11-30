@@ -4,10 +4,18 @@ namespace Shooter.Core
 {
     public sealed class ViewmodelSwaySettings
     {
-        public const float DefaultBobHorizontalMeters = 0.012f;
-        public const float DefaultBobVerticalMeters = 0.008f;
-        public const float DefaultBobCyclesPerMeter = 0.55f;
+        public const float DefaultBobHorizontalMeters = 0.028f;
+        public const float DefaultBobVerticalMeters = 0.018f;
+
+        // 左右 1 往復が 2 歩。全力疾走 (8 m/s) で毎秒 3 歩前後、歩き (5 m/s) で毎秒 2 歩前後になる人の歩調に合わせる。
+        public const float DefaultBobCyclesPerMeter = 0.19f;
+        public const float DefaultBobRollDegrees = 3.5f;
+        public const float DefaultBobYawDegrees = 2f;
+        public const float DefaultBobPitchDegrees = 1.5f;
         public const float DefaultBobReferenceSpeed = 5f;
+
+        // 歩き (5 m/s) を 1 として、全力疾走 (8 m/s) で 1.6 倍まで大きく揺らす。
+        public const float DefaultBobMaxScale = 1.6f;
         public const float DefaultBobSharpness = 8f;
         public const float DefaultLookLagSeconds = 0.02f;
         public const float DefaultMaxLookLagDegrees = 5f;
@@ -30,7 +38,11 @@ namespace Shooter.Core
             float bobHorizontalMeters = DefaultBobHorizontalMeters,
             float bobVerticalMeters = DefaultBobVerticalMeters,
             float bobCyclesPerMeter = DefaultBobCyclesPerMeter,
+            float bobRollDegrees = DefaultBobRollDegrees,
+            float bobYawDegrees = DefaultBobYawDegrees,
+            float bobPitchDegrees = DefaultBobPitchDegrees,
             float bobReferenceSpeed = DefaultBobReferenceSpeed,
+            float bobMaxScale = DefaultBobMaxScale,
             float bobSharpness = DefaultBobSharpness,
             float lookLagSeconds = DefaultLookLagSeconds,
             float maxLookLagDegrees = DefaultMaxLookLagDegrees,
@@ -50,7 +62,11 @@ namespace Shooter.Core
             BobHorizontalMeters = NonNegative(bobHorizontalMeters, nameof(bobHorizontalMeters));
             BobVerticalMeters = NonNegative(bobVerticalMeters, nameof(bobVerticalMeters));
             BobCyclesPerMeter = NonNegative(bobCyclesPerMeter, nameof(bobCyclesPerMeter));
+            BobRollDegrees = NonNegative(bobRollDegrees, nameof(bobRollDegrees));
+            BobYawDegrees = NonNegative(bobYawDegrees, nameof(bobYawDegrees));
+            BobPitchDegrees = NonNegative(bobPitchDegrees, nameof(bobPitchDegrees));
             BobReferenceSpeed = Positive(bobReferenceSpeed, nameof(bobReferenceSpeed));
+            BobMaxScale = Positive(bobMaxScale, nameof(bobMaxScale));
             BobSharpness = Positive(bobSharpness, nameof(bobSharpness));
             LookLagSeconds = NonNegative(lookLagSeconds, nameof(lookLagSeconds));
             MaxLookLagDegrees = NonNegative(maxLookLagDegrees, nameof(maxLookLagDegrees));
@@ -74,7 +90,15 @@ namespace Shooter.Core
 
         public float BobCyclesPerMeter { get; }
 
+        public float BobRollDegrees { get; }
+
+        public float BobYawDegrees { get; }
+
+        public float BobPitchDegrees { get; }
+
         public float BobReferenceSpeed { get; }
+
+        public float BobMaxScale { get; }
 
         public float BobSharpness { get; }
 

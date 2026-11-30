@@ -137,6 +137,9 @@ namespace Shooter.Server
         // 構えている盾。null なら盾を持っていないか下げている。戦闘 (ServerCombat) が決め、当たり判定と移動の速さが読む
         public RiotShieldSpec RaisedShield { get; internal set; }
 
+        // 持っている盾の歩行の揺れ (構えていても下げていても進める)。null なら盾を持っていない。戦闘 (ServerCombat) が進め、当たり判定が構えた板を揺れの分ずらす
+        public RiotShieldSway ShieldSway { get; internal set; }
+
         // 目的が人ごとに掛ける移動の速さ (感染者など)。移動 (ServerMovement) が持ち運びの倍率に掛け、持ち主の予測にもその積を送る
         public float MoveSpeedMultiplier
         {

@@ -18,6 +18,7 @@ namespace Shooter.Runtime
         private Collider[] _holderColliders = Array.Empty<Collider>();
         private Vector3 _guardPosition;
         private Quaternion _guardRotation = Quaternion.identity;
+        private RiotShieldSway _sway;
 
         public BulletShield Plate => _plate;
 
@@ -29,6 +30,11 @@ namespace Shooter.Runtime
 
         // 休めの構え (RiotShieldSpec.Rest) が無い盾はいつもガードしている。
         public bool IsGuarding { get; private set; } = true;
+
+        // 見た目の銃をこの位相と半周ずらして、両腕が交互に振れて見えるようにするため公開している。
+        public float SwayPhase => _sway != null ? _sway.Phase : 0f;
+
+        public RiotShieldSway Sway => _sway;
 
         public static HeldRiotShield Create(Transform holder, string weaponId, RiotShieldSpec spec, GameObject prefab)
         {
@@ -105,6 +111,42 @@ namespace Shooter.Runtime
             }
 
             return true;
+        }
+
+        // 表示の設定は掛けない。誰が持っても同じ速さなら同じに揺れ、当たり判定も一緒に動くようにするため。
+        public void StepSway(float deltaSeconds, float horizontalSpeed)
+        {
+            if (EnsureSway())
+            {
+                _sway.Step(deltaSeconds, horizontalSpeed);
+                ApplySway();
+            }
+        }
+
+        // サーバー (ServerCombat) と同じ速さの出し方 (前の tick との位置の差) にするため、速さを渡さず位置を受ける。
+        public void StepSwayTo(float deltaSeconds, Vector3 holderPosition)
+        {
+            if (EnsureSway())
+            {
+                _sway.StepTo(deltaSeconds, holderPosition.ToNumerics());
+                ApplySway();
+            }
+        }
+
+        private bool EnsureSway()
+        {
+            if (_plate == null || Spec == null)
+            {
+                return false;
+            }
+
+            _sway ??= new RiotShieldSway(Spec.Sway);
+            return true;
+        }
+
+        private void ApplySway()
+        {
+            _plate.SetSway(_sway.Offset.ToUnity(), _sway.Rotation.ToUnity(), _sway.SprintLift);
         }
 
         // 構えたままでも、置き直しや復活で持ち主の CharacterController が切られて戻ると IgnoreCollision の設定が消えるので、呼び手が毎回かけ直す。

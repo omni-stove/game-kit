@@ -134,6 +134,16 @@ namespace Shooter.Runtime
             }
         }
 
+        // 持ち主が何で動くか (PlayerController・NavMeshAgent・CharacterController) によらず、サーバーと同じく tick ごとの位置の差から速さを出す。
+        private void StepShieldSway(float deltaSeconds)
+        {
+            var held = HeldShield;
+            if (held != null && _aim != null)
+            {
+                held.StepSwayTo(deltaSeconds, _aim.root.position);
+            }
+        }
+
         private bool IsHolderSprinting()
         {
             if (_holderMover == null && _aim != null)

@@ -244,6 +244,44 @@ namespace Shooter.Server.Tests
                 "the plate is beyond the reach");
         }
 
+        [Test]
+        public void TheSwayMovesAndTiltsThePlateAtTheRewoundTick()
+        {
+            var hitboxes = Hitboxes();
+            var holder = Holder(_facingTheShooter, RiotShieldSpec.Default);
+            var sway = new RiotShieldSway(RiotShieldSpec.Default.Sway);
+            for (var i = 0; i < 20; i++)
+            {
+                sway.Step(1f / 60f, 6f);
+            }
+
+            holder.ShieldSway = sway;
+            hitboxes.Record(1);
+            holder.ShieldSway = null;
+            hitboxes.Record(2);
+
+            Assert.That(hitboxes.TryGetHeldShield(_holderId, 1f, out var swayed, out var tilted, out _), Is.True);
+            Assert.That(hitboxes.TryGetHeldShield(_holderId, 2f, out var still, out var straight, out _), Is.True);
+            var expected = RiotShieldSway.PlateCenter(_holderPosition, _facingTheShooter, sway.Offset);
+            Assert.That(Vector3.Distance(swayed, expected), Is.LessThan(1e-5f));
+            Assert.That(Vector3.Distance(swayed, still), Is.GreaterThan(0.01f), "the plate moved with the sway");
+            Assert.That(tilted.Y, Is.Not.EqualTo(0f).Within(1e-4f), "the swaying plate tips forward or back");
+            Assert.That(straight.X, Is.EqualTo(-1f).Within(1e-5f));
+        }
+
+        [Test]
+        public void ATiltedPlateIsHitWhereItLeansTo()
+        {
+            var half = new Vector3(0.3f, 0.6f, 0.025f);
+
+            // 前へ 30 度倒した板。板の上の端は前 (+Z) へ出るので、真上から下へ撃つと、立てた板なら外れる所で当たる
+            var leaned = Quaternion.CreateFromAxisAngle(Vector3.UnitX, MathF.PI / 6f);
+            var origin = new Vector3(0f, 5f, 0.2f);
+
+            Assert.That(ServerHitboxes.RayPlate(origin, -Vector3.UnitY, Vector3.Zero, leaned, half, 10f, out _, out _), Is.True);
+            Assert.That(ServerHitboxes.RayPlate(origin, -Vector3.UnitY, Vector3.Zero, Vector3.UnitZ, half, 10f, out _, out _), Is.False);
+        }
+
         private ServerHitboxes Hitboxes()
         {
             return new ServerHitboxes(_bodies, new BvhWorldCollision(new WorldMap(Array.Empty<WorldCollider>())));

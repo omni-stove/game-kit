@@ -400,6 +400,55 @@ namespace Shooter.Server.Tests
             Assert.That(weapons.Specs.Select(s => s.Id), Is.EqualTo(new[] { TestRules.RifleId }));
         }
 
+        [Test]
+        public void AShieldWeaponBashesWithItsBashEvenWithMeleeOff()
+        {
+            const string shieldId = "4c0f2a6e-3b1d-4e8a-9f27-6d5b8c1e0a93";
+            var bash = new MeleeSpec(damage: 45, reach: 2f, arcDegrees: 90f, swingSeconds: 0.5f, cooldownSeconds: 0.3f, impactSeconds: 0.1f, lungeDistance: 0f);
+            Start(MeleeRules().WithActions(MeleeRules().Actions.WithMelee(Melee.Off)));
+            Join(1);
+            Join(2);
+            Step(0.2f);
+            _combat.WeaponsOf(1).Equip(
+                new[] { new WeaponSpec(shieldId, "weapon.riotShield", WeaponCategory.Handgun, shield: new RiotShieldSpec(bash: bash)) },
+                0f,
+                MeleeRules());
+            Tick();
+            Place(2, -3.5f, 0f);
+            Face(1);
+
+            Press(1);
+            Hold(1, InputButtons.None, 60);
+
+            var log = _log.ToString();
+            Assert.That(log, Does.Contain("[Melee] shield-bash id=1 weapon=" + shieldId), log);
+            Assert.That(log, Does.Not.Contain("[Melee] refused id=1 reason=Off"));
+            Assert.That(_rules.Session.GetHealth(2), Is.EqualTo(NetMatchSettings.DefaultMaxHealth - 45));
+        }
+
+        [Test]
+        public void AShieldWeaponWithAMeleeWeaponSwingsTheWeaponInsteadOfTheBash()
+        {
+            StartWithTwo();
+            var spear = new WeaponSpec(
+                _macheteId,
+                "weapon.spear",
+                WeaponCategory.Melee,
+                shield: RiotShieldSpec.Default,
+                melee: new MeleeWeaponSpec(_macheteSwing));
+            Equip(1, spear);
+            Place(2, -3.5f, 0f);
+            Face(1);
+
+            Press(1);
+            Hold(1, InputButtons.None, 60);
+
+            var log = _log.ToString();
+            Assert.That(log, Does.Contain("[Melee] weapon-swing id=1 weapon=" + _macheteId + " charge=0.00"));
+            Assert.That(log, Does.Not.Contain("[Melee] shield-bash"));
+            Assert.That(_rules.Session.GetHealth(2), Is.EqualTo(NetMatchSettings.DefaultMaxHealth - 20));
+        }
+
         private static WeaponSpec Machete(bool charge = true, bool @throw = true)
         {
             return new WeaponSpec(

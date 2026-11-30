@@ -82,6 +82,7 @@ namespace Shooter.NetV2
                 canContinue = canSwing && alive;
                 _held = _findWeapon(row.WeaponId);
                 _melee.Weapon = _held != null && _held.IsMelee ? _held.Melee : null;
+                _melee.ShieldBash = _held?.ShieldBash;
                 canSwing = canContinue && ClientMelee.IsAllowed(snapshot.Match.Rules.Melee, _held);
             }
 

@@ -69,6 +69,32 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void SwayMovesTheColliderOnTheRaisedAndLoweredPosesAndClearsBack()
+        {
+            var (_, _, plate) = CreateShieldedBody();
+            var raisedPosition = plate.transform.localPosition;
+            var raisedRotation = plate.transform.localRotation;
+            var offset = new Vector3(0.02f, -0.01f, 0f);
+            var tilt = Quaternion.Euler(0f, 0f, 3f);
+
+            plate.SetSway(offset, tilt);
+
+            Assert.That(Vector3.Distance(plate.transform.localPosition, raisedPosition + offset), Is.LessThan(1e-5f));
+            Assert.That(Quaternion.Angle(plate.transform.localRotation, tilt * raisedRotation), Is.LessThan(1e-3f));
+
+            plate.SetRaised(false);
+            var lowered = plate.transform.localPosition;
+            plate.SetSway(Vector3.zero, Quaternion.identity);
+
+            Assert.That(Vector3.Distance(lowered - plate.transform.localPosition, offset), Is.LessThan(1e-5f), "keeps swaying while lowered");
+
+            plate.SetRaised(true);
+
+            Assert.That(plate.transform.localPosition, Is.EqualTo(raisedPosition));
+            Assert.That(Quaternion.Angle(plate.transform.localRotation, raisedRotation), Is.LessThan(1e-3f));
+        }
+
+        [Test]
         public void ALoweredShieldLetsBulletsThroughAndRaisingItRestoresIt()
         {
             var (_, damageable, plate) = CreateShieldedBody();

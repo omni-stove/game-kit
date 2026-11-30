@@ -13,6 +13,16 @@ namespace Shooter.Runtime
             return new System.Numerics.Vector3(value.x, value.y, value.z);
         }
 
+        public static UnityEngine.Quaternion ToUnity(this System.Numerics.Quaternion value)
+        {
+            return new UnityEngine.Quaternion(value.X, value.Y, value.Z, value.W);
+        }
+
+        public static System.Numerics.Quaternion ToNumerics(this UnityEngine.Quaternion value)
+        {
+            return new System.Numerics.Quaternion(value.x, value.y, value.z, value.w);
+        }
+
         public static UnityEngine.Vector2 ToUnity(this System.Numerics.Vector2 value)
         {
             return new UnityEngine.Vector2(value.X, value.Y);

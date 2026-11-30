@@ -17,10 +17,35 @@ namespace Shooter.Core
         public const string RestRightItem = "right";
         public const string RestForwardItem = "forward";
         public const string RestYawDegreesItem = "yawDegrees";
+        public const string SwayItem = "sway";
+        public const string SwayHorizontalMetersItem = "horizontalMeters";
+        public const string SwayVerticalMetersItem = "verticalMeters";
+        public const string SwayCyclesPerMeterItem = "cyclesPerMeter";
+        public const string SwayReferenceSpeedItem = "referenceSpeed";
+        public const string SwayMaxScaleItem = "maxScale";
+        public const string SwaySharpnessItem = "sharpness";
+        public const string SwayRollDegreesItem = "rollDegrees";
+        public const string SwayYawDegreesItem = "yawDegrees";
+        public const string SwayPitchDegreesItem = "pitchDegrees";
+        public const string SwaySprintLiftItem = "sprintLift";
 
         public static IReadOnlyList<string> ItemNames { get; } = new[]
         {
-            BlockArcDegreesItem, WidthItem, HeightItem, MoveSpeedMultiplierItem, BashItem, RestItem,
+            BlockArcDegreesItem, WidthItem, HeightItem, MoveSpeedMultiplierItem, BashItem, RestItem, SwayItem,
+        };
+
+        public static IReadOnlyList<string> SwayItemNames { get; } = new[]
+        {
+            SwayHorizontalMetersItem,
+            SwayVerticalMetersItem,
+            SwayCyclesPerMeterItem,
+            SwayReferenceSpeedItem,
+            SwayMaxScaleItem,
+            SwaySharpnessItem,
+            SwayRollDegreesItem,
+            SwayYawDegreesItem,
+            SwayPitchDegreesItem,
+            SwaySprintLiftItem,
         };
 
         public static IReadOnlyList<string> RestItemNames { get; } = new[]
@@ -49,6 +74,7 @@ namespace Shooter.Core
 
             var bash = ReadBash(fields.Object(BashItem, BashItemNames));
             var rest = ReadRest(fields.Object(RestItem, RestItemNames));
+            var sway = ReadSway(fields.Object(SwayItem, SwayItemNames));
             try
             {
                 return new RiotShieldSpec(
@@ -57,7 +83,8 @@ namespace Shooter.Core
                     fields.ReadFloat(HeightItem, RiotShieldSpec.DefaultHeight),
                     fields.ReadFloat(MoveSpeedMultiplierItem, RiotShieldSpec.DefaultMoveSpeedMultiplier),
                     bash,
-                    rest);
+                    rest,
+                    sway);
             }
             catch (ArgumentException e)
             {
@@ -65,7 +92,7 @@ namespace Shooter.Core
             }
         }
 
-        public static void Write(JsonWriter writer, RiotShieldSpec shield)
+        public static void Write(JsonWriter writer, RiotShieldSpec shield, bool writeBash = true)
         {
             if (writer == null)
             {
@@ -83,21 +110,42 @@ namespace Shooter.Core
             writer.Float(WidthItem, shield.Width);
             writer.Float(HeightItem, shield.Height);
             writer.Float(MoveSpeedMultiplierItem, shield.MoveSpeedMultiplier);
-            writer.BeginObject(BashItem);
-            writer.Int(MeleeJson.DamageItem, shield.Bash.Damage);
-            writer.Float(MeleeJson.ReachItem, shield.Bash.Reach);
-            writer.Float(MeleeJson.ArcDegreesItem, shield.Bash.ArcDegrees);
-            writer.Float(MeleeJson.SwingSecondsItem, shield.Bash.SwingSeconds);
-            writer.Float(MeleeJson.CooldownSecondsItem, shield.Bash.CooldownSeconds);
-            writer.Float(MeleeJson.ImpactSecondsItem, shield.Bash.ImpactSeconds);
-            writer.Float(MeleeJson.LungeDistanceItem, shield.Bash.LungeDistance);
-            writer.EndObject();
+            if (writeBash)
+            {
+                writer.BeginObject(BashItem);
+                writer.Int(MeleeJson.DamageItem, shield.Bash.Damage);
+                writer.Float(MeleeJson.ReachItem, shield.Bash.Reach);
+                writer.Float(MeleeJson.ArcDegreesItem, shield.Bash.ArcDegrees);
+                writer.Float(MeleeJson.SwingSecondsItem, shield.Bash.SwingSeconds);
+                writer.Float(MeleeJson.CooldownSecondsItem, shield.Bash.CooldownSeconds);
+                writer.Float(MeleeJson.ImpactSecondsItem, shield.Bash.ImpactSeconds);
+                writer.Float(MeleeJson.LungeDistanceItem, shield.Bash.LungeDistance);
+                writer.EndObject();
+            }
             if (shield.Rest != null)
             {
                 writer.BeginObject(RestItem);
                 writer.Float(RestRightItem, shield.Rest.Right);
                 writer.Float(RestForwardItem, shield.Rest.Forward);
                 writer.Float(RestYawDegreesItem, shield.Rest.YawDegrees);
+                writer.EndObject();
+            }
+
+            // 既定の揺れのままの盾の JSON を、この項目を足す前と同じ文字列のまま書き戻す。
+            if (!shield.Sway.IsDefault)
+            {
+                var sway = shield.Sway;
+                writer.BeginObject(SwayItem);
+                writer.Float(SwayHorizontalMetersItem, sway.HorizontalMeters);
+                writer.Float(SwayVerticalMetersItem, sway.VerticalMeters);
+                writer.Float(SwayCyclesPerMeterItem, sway.CyclesPerMeter);
+                writer.Float(SwayReferenceSpeedItem, sway.ReferenceSpeed);
+                writer.Float(SwayMaxScaleItem, sway.MaxScale);
+                writer.Float(SwaySharpnessItem, sway.Sharpness);
+                writer.Float(SwayRollDegreesItem, sway.RollDegrees);
+                writer.Float(SwayYawDegreesItem, sway.YawDegrees);
+                writer.Float(SwayPitchDegreesItem, sway.PitchDegrees);
+                writer.Float(SwaySprintLiftItem, sway.SprintLift);
                 writer.EndObject();
             }
 
@@ -121,6 +169,33 @@ namespace Shooter.Core
             catch (ArgumentException e)
             {
                 throw fields.Rejected(Known(RestItemNames, e.ParamName) ? fields.ItemPath(e.ParamName) : fields.Path, e.Message, e);
+            }
+        }
+
+        private static RiotShieldSwaySpec ReadSway(ServerDataJson.Fields fields)
+        {
+            if (fields == null)
+            {
+                return null;
+            }
+
+            try
+            {
+                return new RiotShieldSwaySpec(
+                    fields.ReadFloat(SwayHorizontalMetersItem, RiotShieldSwaySpec.DefaultHorizontalMeters),
+                    fields.ReadFloat(SwayVerticalMetersItem, RiotShieldSwaySpec.DefaultVerticalMeters),
+                    fields.ReadFloat(SwayCyclesPerMeterItem, RiotShieldSwaySpec.DefaultCyclesPerMeter),
+                    fields.ReadFloat(SwayReferenceSpeedItem, RiotShieldSwaySpec.DefaultReferenceSpeed),
+                    fields.ReadFloat(SwayMaxScaleItem, RiotShieldSwaySpec.DefaultMaxScale),
+                    fields.ReadFloat(SwaySharpnessItem, RiotShieldSwaySpec.DefaultSharpness),
+                    fields.ReadFloat(SwayRollDegreesItem, RiotShieldSwaySpec.DefaultRollDegrees),
+                    fields.ReadFloat(SwayYawDegreesItem, RiotShieldSwaySpec.DefaultYawDegrees),
+                    fields.ReadFloat(SwayPitchDegreesItem, RiotShieldSwaySpec.DefaultPitchDegrees),
+                    fields.ReadFloat(SwaySprintLiftItem, RiotShieldSwaySpec.DefaultSprintLift));
+            }
+            catch (ArgumentException e)
+            {
+                throw fields.Rejected(Known(SwayItemNames, e.ParamName) ? fields.ItemPath(e.ParamName) : fields.Path, e.Message, e);
             }
         }
 

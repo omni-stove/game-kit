@@ -60,6 +60,76 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
+        public void WalkingTiltsAndSwingsTheGunWithEachStepAndSettles()
+        {
+            var sway = new ViewmodelSway();
+            var maxRoll = 0f;
+            var maxYaw = 0f;
+            var minPitch = 0f;
+            for (var i = 0; i < 120; i++)
+            {
+                sway.Tick(_frame, 5f, 0f, 0f, 0f);
+                maxRoll = MathF.Max(maxRoll, MathF.Abs(sway.RollLeftDegrees));
+                maxYaw = MathF.Max(maxYaw, MathF.Abs(sway.YawRightDegrees));
+                minPitch = MathF.Min(minPitch, sway.PitchUpDegrees);
+                if (sway.Position.X > 0f)
+                {
+                    Assert.That(sway.RollLeftDegrees, Is.LessThanOrEqualTo(0f), "leans toward the side it swings to");
+                    Assert.That(sway.YawRightDegrees, Is.GreaterThanOrEqualTo(0f), "points the way it swings");
+                }
+            }
+
+            Assert.That(maxRoll, Is.GreaterThan(ViewmodelSwaySettings.DefaultBobRollDegrees * 0.5f));
+            Assert.That(maxYaw, Is.GreaterThan(ViewmodelSwaySettings.DefaultBobYawDegrees * 0.5f));
+            Assert.That(minPitch, Is.LessThan(-ViewmodelSwaySettings.DefaultBobPitchDegrees * 0.5f), "muzzle dips as the foot lands");
+
+            Run(sway, 5f);
+
+            Assert.That(sway.RollLeftDegrees, Is.EqualTo(0f));
+            Assert.That(sway.YawRightDegrees, Is.EqualTo(0f));
+            Assert.That(sway.PitchUpDegrees, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void SprintingStepsAtARunnersCadence()
+        {
+            const float sprintSpeed = 8f;
+            var stepsPerSecond = 2f * ViewmodelSwaySettings.DefaultBobCyclesPerMeter * sprintSpeed;
+
+            Assert.That(stepsPerSecond, Is.InRange(2.5f, 3.5f));
+        }
+
+        [Test]
+        public void SprintingBobsWiderThanWalkingUpToTheCap()
+        {
+            var walk = new ViewmodelSway();
+            var sprint = new ViewmodelSway();
+            var beyond = new ViewmodelSway();
+
+            Run(walk, 2f, speed: 5f);
+            Run(sprint, 2f, speed: 8f);
+            Run(beyond, 2f, speed: 30f);
+
+            Assert.That(sprint.BobWeight, Is.EqualTo(1.6f).Within(1e-3f));
+            Assert.That(beyond.BobWeight, Is.EqualTo(ViewmodelSwaySettings.DefaultBobMaxScale).Within(1e-3f));
+            Assert.That(walk.BobWeight, Is.LessThan(sprint.BobWeight));
+        }
+
+        [Test]
+        public void MatchingThePhaseKeepsTheWidthAndWrapsAround()
+        {
+            var sway = new ViewmodelSway();
+            Run(sway, 1f, speed: 5f);
+            var weight = sway.BobWeight;
+
+            sway.MatchBobPhase((3f * MathF.PI) + 0.5f);
+
+            Assert.That(sway.BobPhase, Is.EqualTo(MathF.PI + 0.5f).Within(1e-4f));
+            Assert.That(sway.BobWeight, Is.EqualTo(weight));
+            Assert.Throws<ArgumentOutOfRangeException>(() => sway.MatchBobPhase(float.NaN));
+        }
+
+        [Test]
         public void SlowerWalkingBobsLess()
         {
             var slow = new ViewmodelSway();
@@ -196,6 +266,8 @@ namespace Shooter.Core.Tests
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new ViewmodelSwaySettings(bobHorizontalMeters: -0.1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new ViewmodelSwaySettings(bobReferenceSpeed: 0f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new ViewmodelSwaySettings(bobRollDegrees: -1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new ViewmodelSwaySettings(bobMaxScale: 0f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new ViewmodelSwaySettings(kickReturnPerSecond: float.PositiveInfinity));
             Assert.Throws<ArgumentOutOfRangeException>(() => new ViewmodelSwaySettings(adsSwayScale: 1.5f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new ViewmodelSwaySettings(adsKickScale: float.NaN));

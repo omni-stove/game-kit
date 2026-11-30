@@ -140,6 +140,19 @@ namespace Shooter.NetV2.Tests
         }
 
         [Test]
+        public void WithMeleeOffAShieldWeaponStillBashesWithItsBash()
+        {
+            var shield = new WeaponSpec("3e7b9c41-5a2d-4f86-b1c3-9d4e7a2f6b18", "weapon.riotShield", WeaponCategory.Handgun, shield: RiotShieldSpec.Default);
+            Assert.That(ClientMelee.IsAllowed(Melee.Off, shield), Is.True);
+
+            _melee.ShieldBash = shield.ShieldBash;
+            Assert.That(_melee.Update(true, true, _frame), Is.True);
+
+            Assert.That(_started[0], Is.SameAs(RiotShieldSpec.DefaultBash), "the same bash the server swings");
+            Assert.That(_melee.Spec, Is.SameAs(_spec), "the tuned swing stays for the next weapon");
+        }
+
+        [Test]
         public void WithMeleeOffAGunOrNoWeaponDoesNotSwing()
         {
             Assert.That(ClientMelee.IsAllowed(Melee.Off, Rifle()), Is.False);

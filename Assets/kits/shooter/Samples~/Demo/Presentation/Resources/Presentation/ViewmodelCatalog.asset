@@ -18,10 +18,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -42,10 +46,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -66,10 +74,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -90,10 +102,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -114,10 +130,14 @@ MonoBehaviour:
     _offset: {x: 0.18, y: -0.2, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.018
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.042
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -138,10 +158,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -162,10 +186,14 @@ MonoBehaviour:
     _offset: {x: 0.18, y: -0.2, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.018
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.042
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -186,10 +214,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -210,10 +242,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -234,10 +270,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -258,10 +298,14 @@ MonoBehaviour:
     _offset: {x: 0.17, y: -0.17, z: 0.12}
     _adsOffset: {x: 0, y: 0, z: 0.15}
     _sway:
-      _bobHorizontalMeters: 0.016
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.037
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -282,10 +326,14 @@ MonoBehaviour:
     _offset: {x: 0.17, y: -0.17, z: 0.12}
     _adsOffset: {x: 0, y: 0, z: 0.15}
     _sway:
-      _bobHorizontalMeters: 0.016
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.037
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -306,10 +354,14 @@ MonoBehaviour:
     _offset: {x: 0.12, y: -0.12, z: 0.25}
     _adsOffset: {x: 0, y: 0, z: 0.32}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -330,10 +382,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -354,10 +410,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -378,10 +438,14 @@ MonoBehaviour:
     _offset: {x: 0.17, y: -0.17, z: 0.12}
     _adsOffset: {x: 0, y: 0, z: 0.15}
     _sway:
-      _bobHorizontalMeters: 0.016
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.037
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -402,10 +466,14 @@ MonoBehaviour:
     _offset: {x: 0.18, y: -0.2, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.018
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.042
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -426,10 +494,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.016
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.037
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -450,10 +522,14 @@ MonoBehaviour:
     _offset: {x: 0.12, y: -0.12, z: 0.25}
     _adsOffset: {x: 0, y: 0, z: 0.32}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -474,10 +550,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -498,10 +578,14 @@ MonoBehaviour:
     _offset: {x: 0.12, y: -0.12, z: 0.25}
     _adsOffset: {x: 0, y: 0, z: 0.32}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -522,10 +606,14 @@ MonoBehaviour:
     _offset: {x: 0.17, y: -0.17, z: 0.12}
     _adsOffset: {x: 0, y: 0, z: 0.15}
     _sway:
-      _bobHorizontalMeters: 0.016
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.037
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -546,10 +634,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -570,10 +662,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -594,10 +690,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -618,10 +718,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -642,10 +746,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -666,10 +774,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.016
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.037
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -690,10 +802,14 @@ MonoBehaviour:
     _offset: {x: 0.17, y: -0.17, z: 0.12}
     _adsOffset: {x: 0, y: 0, z: 0.15}
     _sway:
-      _bobHorizontalMeters: 0.016
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.037
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -714,10 +830,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -738,10 +858,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -762,10 +886,14 @@ MonoBehaviour:
     _offset: {x: 0.12, y: -0.12, z: 0.25}
     _adsOffset: {x: 0, y: 0, z: 0.32}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -786,10 +914,14 @@ MonoBehaviour:
     _offset: {x: 0.17, y: -0.17, z: 0.12}
     _adsOffset: {x: 0, y: 0, z: 0.15}
     _sway:
-      _bobHorizontalMeters: 0.016
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.037
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -810,10 +942,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.016
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.037
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -834,10 +970,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -858,10 +998,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -882,10 +1026,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -906,10 +1054,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -930,10 +1082,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -954,10 +1110,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -978,10 +1138,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1002,10 +1166,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1026,10 +1194,14 @@ MonoBehaviour:
     _offset: {x: 0.12, y: -0.12, z: 0.25}
     _adsOffset: {x: 0, y: 0, z: 0.32}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1050,10 +1222,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1074,10 +1250,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1098,10 +1278,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1122,10 +1306,14 @@ MonoBehaviour:
     _offset: {x: 0.17, y: -0.17, z: 0.12}
     _adsOffset: {x: 0, y: 0, z: 0.15}
     _sway:
-      _bobHorizontalMeters: 0.016
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.037
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1146,10 +1334,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.016
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.037
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1170,10 +1362,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1194,10 +1390,14 @@ MonoBehaviour:
     _offset: {x: 0.12, y: -0.12, z: 0.25}
     _adsOffset: {x: 0, y: 0, z: 0.32}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1218,10 +1418,14 @@ MonoBehaviour:
     _offset: {x: 0.17, y: -0.17, z: 0.12}
     _adsOffset: {x: 0, y: 0, z: 0.15}
     _sway:
-      _bobHorizontalMeters: 0.016
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.037
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1242,10 +1446,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1266,10 +1474,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1290,10 +1502,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1314,10 +1530,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.016
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.037
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1338,10 +1558,14 @@ MonoBehaviour:
     _offset: {x: 0.12, y: -0.12, z: 0.25}
     _adsOffset: {x: 0, y: 0, z: 0.32}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1362,10 +1586,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1386,10 +1614,14 @@ MonoBehaviour:
     _offset: {x: 0.17, y: -0.17, z: 0.12}
     _adsOffset: {x: 0, y: 0, z: 0.15}
     _sway:
-      _bobHorizontalMeters: 0.016
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.037
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1410,10 +1642,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1434,10 +1670,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1458,10 +1698,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1482,10 +1726,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1506,10 +1754,14 @@ MonoBehaviour:
     _offset: {x: 0.17, y: -0.17, z: 0.12}
     _adsOffset: {x: 0, y: 0, z: 0.15}
     _sway:
-      _bobHorizontalMeters: 0.016
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.037
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1530,10 +1782,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1554,10 +1810,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1578,10 +1838,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1602,10 +1866,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.016
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.037
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1626,10 +1894,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.016
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.037
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1650,10 +1922,14 @@ MonoBehaviour:
     _offset: {x: 0.17, y: -0.17, z: 0.12}
     _adsOffset: {x: 0, y: 0, z: 0.15}
     _sway:
-      _bobHorizontalMeters: 0.016
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.037
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1674,10 +1950,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1698,10 +1978,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1722,10 +2006,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.016
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.037
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1746,10 +2034,14 @@ MonoBehaviour:
     _offset: {x: 0.12, y: -0.12, z: 0.25}
     _adsOffset: {x: 0, y: 0, z: 0.32}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1770,10 +2062,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1794,10 +2090,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1818,10 +2118,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1842,10 +2146,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1866,10 +2174,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.016
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.037
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1890,10 +2202,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1914,10 +2230,14 @@ MonoBehaviour:
     _offset: {x: 0.12, y: -0.12, z: 0.25}
     _adsOffset: {x: 0, y: 0, z: 0.32}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1938,10 +2258,14 @@ MonoBehaviour:
     _offset: {x: 0.12, y: -0.12, z: 0.25}
     _adsOffset: {x: 0, y: 0, z: 0.32}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1962,10 +2286,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -1986,10 +2314,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -2010,10 +2342,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -2034,10 +2370,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -2058,10 +2398,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -2082,10 +2426,14 @@ MonoBehaviour:
     _offset: {x: 0.17, y: -0.17, z: 0.12}
     _adsOffset: {x: 0, y: 0, z: 0.15}
     _sway:
-      _bobHorizontalMeters: 0.016
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.037
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -2106,10 +2454,14 @@ MonoBehaviour:
     _offset: {x: 0.12, y: -0.12, z: 0.25}
     _adsOffset: {x: 0, y: 0, z: 0.32}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5
@@ -2130,10 +2482,14 @@ MonoBehaviour:
     _offset: {x: 0.14, y: -0.14, z: 0.2}
     _adsOffset: {x: 0, y: 0, z: 0.2}
     _sway:
-      _bobHorizontalMeters: 0.012
-      _bobVerticalMeters: 0.008
-      _bobCyclesPerMeter: 0.55
+      _bobHorizontalMeters: 0.028
+      _bobVerticalMeters: 0.018
+      _bobCyclesPerMeter: 0.19
+      _bobRollDegrees: 3.5
+      _bobYawDegrees: 2
+      _bobPitchDegrees: 1.5
       _bobReferenceSpeed: 5
+      _bobMaxScale: 1.6
       _bobSharpness: 8
       _lookLagSeconds: 0.02
       _maxLookLagDegrees: 5

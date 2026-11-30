@@ -285,7 +285,7 @@ namespace Shooter.Runtime
                 return false;
             }
 
-            // 盾を添えた近接武器 (槍と盾など) では、攻撃のボタンを武器の振りに回し、盾の殴りは近接攻撃のボタンに残す。
+            // 近接武器も持つ盾の武器 (槍と盾など) は、盾の殴りの代わりに近接武器を振る。
             if (weapon.Spec.IsMelee)
             {
                 return PullMeleeTrigger(weapon, isPressed, wasPressedThisFrame);
@@ -714,6 +714,7 @@ namespace Shooter.Runtime
             RecoverSpread(weapon?.Spec, deltaSeconds);
             TickMeleeCharge(deltaSeconds);
             SyncShield();
+            StepShieldSway(deltaSeconds);
             PublishJam();
         }
 

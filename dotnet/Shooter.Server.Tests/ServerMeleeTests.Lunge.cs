@@ -55,6 +55,8 @@ namespace Shooter.Server.Tests
             Join(2);
             Step(0.2f);
 
+            // 出現した直後はまだ落ちていて、空中で振っても踏み込まないので、着地してから振る
+            Hold(1, InputButtons.None, 30);
             Press(1);
             Hold(1, InputButtons.None, 3);
 
@@ -63,6 +65,26 @@ namespace Shooter.Server.Tests
             Assert.That(OwnerSnapshotOf(1).Owner.Lunge, Is.EqualTo(state.Lunge));
             Assert.That(OwnerSnapshotOf(2).Owner.Lunge.IsLunging, Is.False, "only the one who lunges is told");
             Assert.That(state.Lunge.SecondsLeft, Is.EqualTo(0.2f - (2 * _tickSeconds)).Within(1e-5f));
+        }
+
+        [Test]
+        public void ASwingPressedWhileFallingDoesNotLunge()
+        {
+            Start(MeleeRules(), _lungeSpec);
+            Join(1);
+            Join(2);
+            Hold(1, InputButtons.None, 30);
+            Assert.That(_movement.TryGetState(1, out var standing), Is.True);
+            _movement.Teleport(1, standing.Position + new Vector3(0f, 4f, 0f));
+            Hold(1, InputButtons.None, 10);
+
+            Press(1);
+            Hold(1, InputButtons.None, 3);
+
+            Assert.That(_movement.TryGetState(1, out var state), Is.True);
+            Assert.That(state.IsGrounded, Is.False);
+            Assert.That(state.IsLunging, Is.False, "an airborne swing keeps the fall instead of sliding forward");
+            Assert.That(state.Velocity.Y, Is.LessThan(-1f), "gravity keeps building up");
         }
 
         [Test]

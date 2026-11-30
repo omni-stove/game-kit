@@ -376,16 +376,18 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
-        public void TheMeleeButtonBashesWithTheShieldWhenBothAreHeld()
+        public void TheMeleeButtonAlsoSwingsTheWeaponInsteadOfTheBashWhenBothAreHeld()
         {
             Assert.That(_weapon.Select(SpearId), Is.True);
             _weapon.Tick(10f);
 
-            LogAssert.Expect(LogType.Log, "[Melee] shield-bash id=holder weapon=" + SpearId);
+            LogAssert.Expect(LogType.Log, "[Melee] weapon-swing id=holder weapon=" + SpearId + " charge=0.00");
             Assert.That(_melee.TrySwing(), Is.True);
 
-            Assert.That(_melee.IsShieldBashing, Is.True);
-            AssertSwingValues(_melee.Swing.CurrentSpec, RiotShieldSpec.Default.Bash);
+            Assert.That(_melee.ShieldBash, Is.Null);
+            Assert.That(_melee.IsShieldBashing, Is.False);
+            Assert.That(_melee.IsMeleeWeaponSwinging, Is.True);
+            AssertSwingValues(_melee.Swing.CurrentSpec, Light);
         }
 
         [Test]

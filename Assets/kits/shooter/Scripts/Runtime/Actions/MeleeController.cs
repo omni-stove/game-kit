@@ -91,6 +91,8 @@ namespace Shooter.Runtime
         private Melee _rule = Melee.Off;
         private bool _interruptsReload = ActionRules.Default.InterruptsReload(ReloadInterrupt.Melee);
         private Vector3 _lungeDirection = Vector3.forward;
+        private bool _lungesThisSwing;
+        private float _lungeVerticalSpeed;
         private string _swingWeaponId;
 
         public Melee Rule => _rule;
@@ -163,13 +165,14 @@ namespace Shooter.Runtime
             }
         }
 
-        // 盾の武器を持っている間は、近接攻撃のボタンでも攻撃のボタンでも盾の殴りの値で振る。盾を添えた近接武器では近接攻撃のボタンだけが盾で殴る。
+        // 盾の武器を持っている間は、近接攻撃のボタンでも攻撃のボタンでも盾の殴りの値で振る。
+        // 近接武器も持つ盾の武器 (槍と盾など) は、どちらのボタンでも盾の殴りの代わりに近接武器を振る (WeaponSpec.ShieldBash)。
         public MeleeSpec ShieldBash
         {
             get
             {
                 var weapon = _weapon != null ? _weapon.Weapon : null;
-                return weapon != null && weapon.Spec.IsShield ? weapon.Spec.Shield.Bash : null;
+                return weapon != null ? weapon.Spec.ShieldBash : null;
             }
         }
 
@@ -206,7 +209,8 @@ namespace Shooter.Runtime
 
         int IMovementOverride.Priority => LungePriority;
 
-        bool IMovementOverride.IsActive => enabled && IsLunging;
+        // 空中で振り始めた振りは踏み込まず、ジャンプの慣性と重力のまま振る (サーバーの CharacterMotorSimulation.Step と同じ)。
+        bool IMovementOverride.IsActive => enabled && IsLunging && _lungesThisSwing;
 
         PlayerActionConditions IMovementOverride.Conditions => PlayerActionConditions.Meleeing;
 
@@ -397,7 +401,6 @@ namespace Shooter.Runtime
 
         private bool StartSwing(MeleeSpec weaponSwing, float chargeFraction)
         {
-            // 盾を添えた近接武器では、攻撃のボタンからの振り (weaponSwing) が盾の殴りに化けないようにする。
             var bash = weaponSwing == null ? ShieldBash : null;
             var melee = HeldMeleeWeapon;
             var held = bash ?? weaponSwing ?? melee?.Swing;
@@ -432,6 +435,7 @@ namespace Shooter.Runtime
             IsMeleeWeaponSwinging = bash == null && held != null;
             _swingWeaponId = held != null ? _weapon.Weapon.Spec.Id : StrikeWeaponId;
             _lungeDirection = AimForward();
+            _lungesThisSwing = _mover.IsGrounded;
             if (_ads != null)
             {
                 _ads.Release();
@@ -573,17 +577,19 @@ namespace Shooter.Runtime
 
         void IMovementOverride.Begin(PlayerController mover)
         {
+            _lungeVerticalSpeed = mover.Motor != null ? mover.Motor.Velocity.Y : 0f;
         }
 
+        // 上書き中は Motor の速さが進まないので、縦の速さは自分で持って重力を積む。Motor から毎回読むと落ち始めの速さのまま宙に止まる。
         MovementOverrideStep IMovementOverride.Step(PlayerController mover, MovementOverrideInput input, float deltaSeconds)
         {
-            var current = mover.Motor != null ? mover.Motor.Velocity.ToUnity() : Vector3.zero;
-            var vertical = input.IsGrounded ? PlayerMotor.GroundedVerticalSpeed : current.y - (mover.Gravity * deltaSeconds);
+            var vertical = LungeVerticalSpeed(input.IsGrounded, _lungeVerticalSpeed, mover.Gravity, deltaSeconds);
+            _lungeVerticalSpeed = vertical;
             var velocity = (_lungeDirection * EnsureSwing().CurrentSpec.LungeSpeed) + (Vector3.up * vertical);
             return MovementOverrideStep.Move(velocity * deltaSeconds, velocity);
         }
 
-        // 踏み込みの勢いを、終えた後のふつうの移動 (空中の慣性) に持ち越さない。
+        // 地上で踏み込み終えたら水平の勢いを捨てる。踏み込みの途中で足場を外れて宙にいれば、踏み込みの勢いを空中の慣性に渡して落とす (CharacterMotorSimulation.StepLunge と同じ)。
         void IMovementOverride.End(PlayerController mover)
         {
             if (mover.Motor == null)
@@ -591,8 +597,14 @@ namespace Shooter.Runtime
                 return;
             }
 
-            var velocity = mover.Motor.Velocity;
-            mover.Motor.SetVelocity(new System.Numerics.Vector3(0f, velocity.Y, 0f));
+            var horizontal = mover.IsGrounded ? Vector3.zero : _lungeDirection * EnsureSwing().CurrentSpec.LungeSpeed;
+            var vertical = mover.IsGrounded ? mover.Motor.Velocity.Y : _lungeVerticalSpeed;
+            mover.Motor.SetVelocity(new System.Numerics.Vector3(horizontal.x, vertical, horizontal.z));
+        }
+
+        public static float LungeVerticalSpeed(bool grounded, float previousVerticalSpeed, float gravity, float deltaSeconds)
+        {
+            return grounded ? PlayerMotor.GroundedVerticalSpeed : previousVerticalSpeed - (gravity * deltaSeconds);
         }
 
         private void Strike(MeleeSpec spec)

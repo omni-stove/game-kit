@@ -221,8 +221,20 @@ namespace Shooter.Runtime
         [SerializeField, Min(0f), Tooltip("1 m 進むあいだに左右に往復する回数")]
         private float _bobCyclesPerMeter = ViewmodelSwaySettings.DefaultBobCyclesPerMeter;
 
+        [SerializeField, Min(0f), Tooltip("歩行の揺れで左右に傾く角度 (度)")]
+        private float _bobRollDegrees = ViewmodelSwaySettings.DefaultBobRollDegrees;
+
+        [SerializeField, Min(0f), Tooltip("歩行の揺れで銃口が左右に振れる角度 (度)")]
+        private float _bobYawDegrees = ViewmodelSwaySettings.DefaultBobYawDegrees;
+
+        [SerializeField, Min(0f), Tooltip("歩行の揺れで一歩ごとに銃口が下がる角度 (度)")]
+        private float _bobPitchDegrees = ViewmodelSwaySettings.DefaultBobPitchDegrees;
+
         [SerializeField, Min(0.01f), Tooltip("揺れの幅が最大になる水平の速さ (m/s)")]
         private float _bobReferenceSpeed = ViewmodelSwaySettings.DefaultBobReferenceSpeed;
+
+        [SerializeField, Min(0.01f), Tooltip("基準の速さより速く走ったときに、揺れの幅を速さに比べて伸ばす上限の倍率。1 なら基準の速さから先は伸ばさない")]
+        private float _bobMaxScale = ViewmodelSwaySettings.DefaultBobMaxScale;
 
         [SerializeField, Min(0.01f), Tooltip("動き出し・止まり際に揺れの幅が追いつく鋭さ (1/秒)")]
         private float _bobSharpness = ViewmodelSwaySettings.DefaultBobSharpness;
@@ -283,7 +295,11 @@ namespace Shooter.Runtime
             _bobHorizontalMeters = settings.BobHorizontalMeters;
             _bobVerticalMeters = settings.BobVerticalMeters;
             _bobCyclesPerMeter = settings.BobCyclesPerMeter;
+            _bobRollDegrees = settings.BobRollDegrees;
+            _bobYawDegrees = settings.BobYawDegrees;
+            _bobPitchDegrees = settings.BobPitchDegrees;
             _bobReferenceSpeed = settings.BobReferenceSpeed;
+            _bobMaxScale = settings.BobMaxScale;
             _bobSharpness = settings.BobSharpness;
             _lookLagSeconds = settings.LookLagSeconds;
             _maxLookLagDegrees = settings.MaxLookLagDegrees;
@@ -307,7 +323,11 @@ namespace Shooter.Runtime
                 _bobHorizontalMeters,
                 _bobVerticalMeters,
                 _bobCyclesPerMeter,
+                _bobRollDegrees,
+                _bobYawDegrees,
+                _bobPitchDegrees,
                 _bobReferenceSpeed,
+                _bobMaxScale,
                 _bobSharpness,
                 _lookLagSeconds,
                 _maxLookLagDegrees,

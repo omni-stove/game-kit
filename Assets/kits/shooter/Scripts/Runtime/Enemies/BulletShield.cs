@@ -29,6 +29,9 @@ namespace Shooter.Runtime
         private Vector3 _raisedPosition;
         private Quaternion _raisedRotation;
         private bool _raised = true;
+        private Vector3 _swayOffset;
+        private Quaternion _swayRotation = Quaternion.identity;
+        private float _loweredLift;
 
         public event Action<BulletShield, int> Blocked;
 
@@ -84,9 +87,17 @@ namespace Shooter.Runtime
             _raisedRotation = localRotation;
             if (_raised)
             {
-                transform.localPosition = _raisedPosition;
-                transform.localRotation = _raisedRotation;
+                ApplyPose();
             }
+        }
+
+        public void SetSway(Vector3 localOffset, Quaternion localRotation, float loweredLift = 0f)
+        {
+            CapturePose();
+            _swayOffset = localOffset;
+            _swayRotation = localRotation;
+            _loweredLift = Mathf.Clamp01(loweredLift);
+            ApplyPose();
         }
 
         // 下ろしたら当たり判定を切る。切らずに通すと弾が盾の位置で胴に当たったことになり、盾の陰の胴が見えないまま撃ち抜ける。
@@ -105,16 +116,7 @@ namespace Shooter.Runtime
                 collider.enabled = raised;
             }
 
-            if (raised)
-            {
-                transform.localPosition = _raisedPosition;
-                transform.localRotation = _raisedRotation;
-            }
-            else
-            {
-                transform.localPosition = _raisedPosition + _loweredOffset;
-                transform.localRotation = Quaternion.AngleAxis(_loweredTiltDegrees, Vector3.right) * _raisedRotation;
-            }
+            ApplyPose();
         }
 
         public static bool TryBlock(Collider collider, int damage, Vector3? sourcePosition, GameObject shooter)
@@ -179,6 +181,18 @@ namespace Shooter.Runtime
             plate.transform.localRotation = Quaternion.identity;
             plate.transform.localScale = localScale;
             return plate.AddComponent<BulletShield>();
+        }
+
+        private void ApplyPose()
+        {
+            var position = _raised
+                ? _raisedPosition
+                : Vector3.Lerp(_raisedPosition + _loweredOffset, _raisedPosition, _loweredLift);
+            var rotation = _raised
+                ? _raisedRotation
+                : Quaternion.Slerp(Quaternion.AngleAxis(_loweredTiltDegrees, Vector3.right) * _raisedRotation, _raisedRotation, _loweredLift);
+            transform.localPosition = position + _swayOffset;
+            transform.localRotation = _swayRotation * rotation;
         }
 
         private void CapturePose()
