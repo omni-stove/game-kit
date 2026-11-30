@@ -311,14 +311,14 @@ namespace Shooter.Editor
             {
                 if (GameRulesDebugDraft.IsToggle(field))
                 {
-                    paths.Add(ShooterKitRoot.OutputScene(LegacyScenePrefix + field));
+                    paths.Add(AssetRoots.OutputScene(LegacyScenePrefix + field));
                     paths.Add(GameRulesAssetBuilder.FeatureRulesPath(field.ToString()));
                 }
             }
 
             foreach (var feature in TraversalFeatureSceneBuilder.Features)
             {
-                paths.Add(ShooterKitRoot.OutputScene(LegacyScenePrefix + feature));
+                paths.Add(AssetRoots.OutputScene(LegacyScenePrefix + feature));
                 paths.Add(GameRulesAssetBuilder.FeatureRulesPath(feature.ToString()));
             }
 

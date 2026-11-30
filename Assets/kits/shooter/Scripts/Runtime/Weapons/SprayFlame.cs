@@ -129,7 +129,7 @@ namespace Shooter.Runtime
 
         public static SpraySettings FindSettings(GameObject shooter, string weaponId)
         {
-            var definition = ShooterWeapons.Find(shooter, weaponId);
+            var definition = Weapons.Find(shooter, weaponId);
             return definition != null ? definition.Spray : null;
         }
 

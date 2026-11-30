@@ -5,7 +5,7 @@ using System.Globalization;
 
 namespace Shooter.Core
 {
-    // 1 回のキルがどのシューターの統計 (ShooterStats) を数えるかの決まり。
+    // 1 回のキルがどのシューターの統計 (Stats) を数えるかの決まり。
     public sealed class KillStatSpec
     {
         // 武器の Id で近接を見分けるのは、キルの知らせ (KillFeedEntry) が武器の Id だけを持ち、武器の種類を持たないため。
@@ -50,12 +50,12 @@ namespace Shooter.Core
             var stats = new List<string>(2);
             if (entry.Headshot)
             {
-                stats.Add(ShooterStats.Headshots);
+                stats.Add(Stats.Headshots);
             }
 
             if (melee)
             {
-                stats.Add(ShooterStats.MeleeKills);
+                stats.Add(Stats.MeleeKills);
             }
 
             return stats.AsReadOnly();

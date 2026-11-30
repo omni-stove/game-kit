@@ -328,12 +328,12 @@ namespace Shooter.Editor
         // シーンは名前ではなく、シーンの表で Id から引いたパスで確かめる。
         private static string WaitMap()
         {
-            if (ShooterScenes.IsActive(MenuSceneSettings.LoadScenes().MainMenu) && _sawEnded)
+            if (Scenes.IsActive(MenuSceneSettings.LoadScenes().MainMenu) && _sawEnded)
             {
                 return $"the replay went back to the menu without loading {MapName}";
             }
 
-            if (!ShooterScenes.IsActive(MapName) || !_sawPlaying || !_sawAccepted)
+            if (!Scenes.IsActive(MapName) || !_sawPlaying || !_sawAccepted)
             {
                 return null;
             }
@@ -346,7 +346,7 @@ namespace Shooter.Editor
         // 暗転とロード画面を挟んで戻るので、明転し終えてからメニューに着いたとみなす。
         private static string WaitMenu()
         {
-            if (!_sawEnded || ShooterScenes.IsSwitching || !ShooterScenes.IsActive(MenuSceneSettings.LoadScenes().MainMenu))
+            if (!_sawEnded || Scenes.IsSwitching || !Scenes.IsActive(MenuSceneSettings.LoadScenes().MainMenu))
             {
                 return null;
             }

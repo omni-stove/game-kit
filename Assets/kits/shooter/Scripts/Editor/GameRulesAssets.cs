@@ -7,7 +7,7 @@ namespace Shooter.Editor
 {
     public static class GameRulesAssets
     {
-        public static string Folder => ShooterKitRoot.OutputPath("Rules");
+        public static string Folder => AssetRoots.OutputPath("Rules");
 
         public static GameRulesDefinition Load(string path)
         {

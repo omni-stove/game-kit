@@ -56,7 +56,7 @@ namespace Shooter.Editor
                 throw new ArgumentException("a map name is needed", nameof(mapName));
             }
 
-            return ShooterKitRoot.OutputPath("Maps/" + mapName + NetMapFeatureLayout.FileExtension);
+            return AssetRoots.OutputPath("Maps/" + mapName + NetMapFeatureLayout.FileExtension);
         }
 
         // ゲーム側で書き換えた置き方を残すよう、既にあれば中身は変えない (ExtractionSceneBuilder.LoadOrBuildLootTuning と同じ)。

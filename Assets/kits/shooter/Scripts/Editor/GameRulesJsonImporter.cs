@@ -134,7 +134,7 @@ namespace Shooter.Editor
                 throw new ArgumentException($"{LogTag} the game rules JSON path must not be empty", nameof(source));
             }
 
-            var trimmed = ShooterKitRoot.PhysicalPath(source.Trim().Replace('\\', '/').TrimEnd('/'));
+            var trimmed = AssetRoots.PhysicalPath(source.Trim().Replace('\\', '/').TrimEnd('/'));
             if (File.Exists(trimmed))
             {
                 if (!trimmed.EndsWith(JsonExtension, StringComparison.OrdinalIgnoreCase))

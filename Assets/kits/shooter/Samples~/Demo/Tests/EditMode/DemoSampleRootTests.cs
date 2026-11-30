@@ -18,9 +18,9 @@ namespace Shooter.Tests.EditMode
         [SetUp]
         public void SetUp()
         {
-            _hadPreference = EditorPrefs.HasKey(ShooterKitRoot.PrefsKey);
-            _savedPreference = EditorPrefs.GetString(ShooterKitRoot.PrefsKey, string.Empty);
-            EditorPrefs.DeleteKey(ShooterKitRoot.PrefsKey);
+            _hadPreference = EditorPrefs.HasKey(AssetRoots.PrefsKey);
+            _savedPreference = EditorPrefs.GetString(AssetRoots.PrefsKey, string.Empty);
+            EditorPrefs.DeleteKey(AssetRoots.PrefsKey);
         }
 
         [TearDown]
@@ -28,11 +28,11 @@ namespace Shooter.Tests.EditMode
         {
             if (_hadPreference)
             {
-                EditorPrefs.SetString(ShooterKitRoot.PrefsKey, _savedPreference);
+                EditorPrefs.SetString(AssetRoots.PrefsKey, _savedPreference);
             }
             else
             {
-                EditorPrefs.DeleteKey(ShooterKitRoot.PrefsKey);
+                EditorPrefs.DeleteKey(AssetRoots.PrefsKey);
             }
         }
 
@@ -40,8 +40,8 @@ namespace Shooter.Tests.EditMode
         public void TheSampleRootIsTheDefaultOutput()
         {
             Assert.That(Root, Is.Not.Null.And.StartsWith("Assets/"));
-            Assert.That(ShooterKitRoot.DefaultOutput, Is.EqualTo(Root));
-            Assert.That(ShooterKitRoot.Output, Is.EqualTo(Root));
+            Assert.That(AssetRoots.DefaultOutput, Is.EqualTo(Root));
+            Assert.That(AssetRoots.Output, Is.EqualTo(Root));
         }
 
         [TestCase("Assets/Samples/ShooterKitDemo/Scripts/Editor/Shooter.Samples.Editor.asmdef", "Assets/Samples/ShooterKitDemo")]
@@ -147,9 +147,9 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void PreferenceMovesTheSamplePaths()
         {
-            ShooterKitRoot.SetPreferredOutput("Assets/ShooterKit/");
+            AssetRoots.SetPreferredOutput("Assets/ShooterKit/");
 
-            Assert.That(ShooterKitRoot.Output, Is.EqualTo("Assets/ShooterKit"));
+            Assert.That(AssetRoots.Output, Is.EqualTo("Assets/ShooterKit"));
             Assert.That(WeaponAssetBuilder.MachetePath, Is.EqualTo("Assets/ShooterKit/Weapons/Machete.asset"));
             Assert.That(GameRulesAssetBuilder.RangePath, Is.EqualTo("Assets/ShooterKit/Rules/Range.asset"));
             Assert.That(BuildSceneList.MainMenuScene, Is.EqualTo("Assets/ShooterKit/Scenes/MainMenu.unity"));
@@ -162,9 +162,9 @@ namespace Shooter.Tests.EditMode
             Assert.That(BuildSceneList.VipScene, Is.EqualTo("Assets/ShooterKit/Scenes/Vip.unity"));
             Assert.That(TraversalFeatureSceneBuilder.TraversalTuningPath, Is.EqualTo("Assets/ShooterKit/Tuning/Playground.json"));
 
-            ShooterKitRoot.ClearPreferredOutput();
+            AssetRoots.ClearPreferredOutput();
 
-            Assert.That(ShooterKitRoot.Output, Is.EqualTo(Root));
+            Assert.That(AssetRoots.Output, Is.EqualTo(Root));
         }
     }
 }

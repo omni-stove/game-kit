@@ -29,7 +29,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void OnlyTheZeroRollJamsTheSmokeWeapon()
         {
-            var path = ShooterKitRoot.PhysicalPath(WeaponAssetBuilder.JsonFolder + "/" + JamSmokeRun.WeaponJson);
+            var path = AssetRoots.PhysicalPath(WeaponAssetBuilder.JsonFolder + "/" + JamSmokeRun.WeaponJson);
             var spec = WeaponJsonImporter.ParseSpec(File.ReadAllText(path), JamSmokeRun.WeaponJson);
 
             Assert.That(spec.Id, Is.EqualTo(_weaponId));

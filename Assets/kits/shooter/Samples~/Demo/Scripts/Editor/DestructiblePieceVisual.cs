@@ -7,7 +7,7 @@ namespace Shooter.Editor
     // 3 つのビルダーで 1 つにしているのは、部品はどれも 1m の箱を拡大したもので、同じ見た目を拡大して使えるため。
     public static class DestructiblePieceVisual
     {
-        public static string PrefabPath => ShooterKitRoot.OutputPath("Prefabs/DestructiblePiece.prefab");
+        public static string PrefabPath => AssetRoots.OutputPath("Prefabs/DestructiblePiece.prefab");
 
         public static GameObject Load()
         {

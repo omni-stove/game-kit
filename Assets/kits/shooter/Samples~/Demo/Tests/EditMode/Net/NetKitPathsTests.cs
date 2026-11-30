@@ -13,9 +13,9 @@ namespace Shooter.Net.Tests
         [SetUp]
         public void SetUp()
         {
-            _hadPreference = EditorPrefs.HasKey(ShooterKitRoot.PrefsKey);
-            _savedPreference = EditorPrefs.GetString(ShooterKitRoot.PrefsKey, string.Empty);
-            EditorPrefs.DeleteKey(ShooterKitRoot.PrefsKey);
+            _hadPreference = EditorPrefs.HasKey(AssetRoots.PrefsKey);
+            _savedPreference = EditorPrefs.GetString(AssetRoots.PrefsKey, string.Empty);
+            EditorPrefs.DeleteKey(AssetRoots.PrefsKey);
         }
 
         [TearDown]
@@ -23,11 +23,11 @@ namespace Shooter.Net.Tests
         {
             if (_hadPreference)
             {
-                EditorPrefs.SetString(ShooterKitRoot.PrefsKey, _savedPreference);
+                EditorPrefs.SetString(AssetRoots.PrefsKey, _savedPreference);
             }
             else
             {
-                EditorPrefs.DeleteKey(ShooterKitRoot.PrefsKey);
+                EditorPrefs.DeleteKey(AssetRoots.PrefsKey);
             }
         }
 
@@ -41,7 +41,7 @@ namespace Shooter.Net.Tests
         [Test]
         public void BuilderPathsFollowTheOutputRoot()
         {
-            ShooterKitRoot.SetPreferredOutput("Assets/ShooterKit");
+            AssetRoots.SetPreferredOutput("Assets/ShooterKit");
 
             Assert.That(NetSceneBuilder.ScenePath, Is.EqualTo("Assets/ShooterKit/Scenes/NetTest.unity"));
             Assert.That(NetSceneBuilder.MatchDefinitionPath, Is.EqualTo("Assets/ShooterKit/Rules/NetMatch.asset"));

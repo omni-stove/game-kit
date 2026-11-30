@@ -89,7 +89,7 @@ namespace Shooter.Editor
         public static readonly Vector3 RightExitLocal = new Vector3(2f, 0f, 3.2f);
         public static readonly Vector3 RearExitLocal = new Vector3(0f, 0f, -6f);
 
-        public static string DefinitionPath => ShooterKitRoot.OutputPath("Vehicles/" + DefaultName + ".asset");
+        public static string DefinitionPath => AssetRoots.OutputPath("Vehicles/" + DefaultName + ".asset");
 
         public static string EngineSoundPath => PresentationAssetBuilder.AudioFolder + "/" + EngineSound + ".wav";
 

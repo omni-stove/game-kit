@@ -1,0 +1,353 @@
+using System;
+using System.Collections.Generic;
+using GameKit.Runtime;
+using TopDown.Core;
+using UnityEngine;
+
+namespace TopDown.Runtime
+{
+    // 当たり (Collider) を持たせないのは、当たりと位置の正本を Game (GameKit.World) の 1 か所にするため。
+    public sealed class ArenaStage : MonoBehaviour
+    {
+        public const string StageName = "Stage";
+        public const string FloorNamePrefix = "Floor";
+        public const string WallNamePrefix = "Wall";
+        public const string DoorNamePrefix = "Door";
+        public const string PlayerName = "Player";
+        public const string EnemyNamePrefix = "Enemy";
+        public const string BodyName = "Body";
+        public const string BarName = "Bar";
+        public const string FacingName = "Facing";
+
+        public const float BarWidth = 1f;
+        public const float BarHeight = 0.12f;
+        public const float BarDepth = 0.15f;
+        public const float BarGap = 0.35f;
+
+        // 仮の形 (StandInShapes) の色。差し替えたプレハブには付けない。
+        public static readonly Color FloorColor = new Color(0.42f, 0.45f, 0.5f);
+        public static readonly Color WallColor = new Color(0.25f, 0.27f, 0.32f);
+        public static readonly Color DoorColor = new Color(0.75f, 0.55f, 0.2f);
+        public static readonly Color PlayerColor = new Color(0.2f, 0.55f, 0.95f);
+        public static readonly Color DodgeColor = new Color(0.7f, 0.9f, 1f);
+        public static readonly Color EnemyColor = new Color(0.85f, 0.3f, 0.25f);
+        public static readonly Color WindupColor = new Color(1f, 0.85f, 0.3f);
+        public static readonly Color AfflictedColor = new Color(0.55f, 0.85f, 0.35f);
+        public static readonly Color BarColor = new Color(0.3f, 0.95f, 0.4f);
+        public static readonly Color FacingColor = new Color(1f, 1f, 1f);
+
+        [SerializeField]
+        private List<Transform> _floors = new List<Transform>();
+
+        [SerializeField]
+        private List<Transform> _walls = new List<Transform>();
+
+        [SerializeField]
+        private List<Transform> _doors = new List<Transform>();
+
+        [SerializeField]
+        private Transform _player;
+
+        [SerializeField]
+        private Transform _playerBar;
+
+        [SerializeField]
+        private List<Transform> _enemies = new List<Transform>();
+
+        [SerializeField]
+        private List<Transform> _enemyBars = new List<Transform>();
+
+        [SerializeField]
+        private List<string> _enemyKinds = new List<string>();
+
+        // 差し替えたプレハブには色を付けないので、仮の形のときだけ入り、ほかは空のまま残る。
+        [SerializeField]
+        private StandInTint _playerTint;
+
+        [SerializeField]
+        private List<StandInTint> _enemyTints = new List<StandInTint>();
+
+        // 体の形 (半径・高さ・差し替えの Id) は作るときに一度だけ決まるので、組んだときの値を控えて Fits で比べる。
+        [SerializeField]
+        private string _shape;
+
+        public IReadOnlyList<Transform> Floors => _floors;
+
+        public IReadOnlyList<Transform> Walls => _walls;
+
+        public IReadOnlyList<Transform> Doors => _doors;
+
+        public Transform Player => _player;
+
+        public IReadOnlyList<Transform> Enemies => _enemies;
+
+        public static ArenaStage Create(Game game, Look look)
+        {
+            if (game == null)
+            {
+                throw new ArgumentNullException(nameof(game));
+            }
+
+            look ??= new Look();
+            var material = look.Material.Asset;
+            var root = new GameObject(StageName);
+            var stage = root.AddComponent<ArenaStage>();
+            var arena = game.Arena;
+
+            for (var i = 0; i < arena.Floors.Count; i++)
+            {
+                stage._floors.Add(Block(FloorNamePrefix + i, root.transform, look.Floor.Asset, FloorColor, material));
+            }
+
+            for (var i = 0; i < arena.Walls.Count; i++)
+            {
+                stage._walls.Add(Block(WallNamePrefix + i, root.transform, look.Wall.Asset, WallColor, material));
+            }
+
+            for (var i = 0; i < arena.Doors.Count; i++)
+            {
+                stage._doors.Add(Block(DoorNamePrefix + i, root.transform, look.Door.Asset, DoorColor, material));
+            }
+
+            var spec = game.Content.Spec;
+            stage._player = Actor(
+                PlayerName, root.transform, look.Player.Asset, spec.PlayerRadius, spec.PlayerHeight, PlayerColor, material, out stage._playerTint);
+            stage._playerBar = Bar(stage._player, look.HealthBar.Asset, spec.PlayerHeight, material);
+
+            foreach (var enemy in game.Enemies)
+            {
+                var kind = enemy.Spec;
+                var piece = Actor(
+                    EnemyNamePrefix + enemy.Index, root.transform, look.EnemyPrefab(kind.VisualId), kind.Radius, kind.Height, EnemyColor, material, out var tint);
+                stage._enemies.Add(piece);
+                stage._enemyTints.Add(tint);
+                stage._enemyBars.Add(Bar(piece, look.HealthBar.Asset, kind.Height, material));
+                stage._enemyKinds.Add(kind.Id);
+            }
+
+            stage._shape = ShapeOf(game);
+            stage.Place(game);
+            return stage;
+        }
+
+        private static string ShapeOf(Game game)
+        {
+            var spec = game.Content.Spec;
+            var text = new System.Text.StringBuilder();
+            text.Append(spec.PlayerRadius.ToString("R", System.Globalization.CultureInfo.InvariantCulture)).Append('/')
+                .Append(spec.PlayerHeight.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+            foreach (var enemy in game.Enemies)
+            {
+                var kind = enemy.Spec;
+                text.Append('|').Append(kind.Radius.ToString("R", System.Globalization.CultureInfo.InvariantCulture)).Append('/')
+                    .Append(kind.Height.ToString("R", System.Globalization.CultureInfo.InvariantCulture)).Append('/').Append(kind.VisualId);
+            }
+
+            return text.ToString();
+        }
+
+        // core に UnityEngine と System.Numerics の Vector3 を変える型が無いので、Minimal サンプルの MinimalStage と同じものをここで持つ。
+        public static Vector3 ToUnity(System.Numerics.Vector3 v) => new Vector3(v.X, v.Y, v.Z);
+
+        public static System.Numerics.Vector3 ToNumerics(Vector3 v) => new System.Numerics.Vector3(v.x, v.y, v.z);
+
+        // 床・壁・扉の数と、敵の数と並びの種類、体の形が合えば使える。箱の大きさと位置は Place で毎回 JSON から決め直す。
+        public bool Fits(Game game)
+        {
+            if (game == null)
+            {
+                throw new ArgumentNullException(nameof(game));
+            }
+
+            var arena = game.Arena;
+            if (_player == null || _playerBar == null
+                || !AllSet(_floors, arena.Floors.Count) || !AllSet(_walls, arena.Walls.Count) || !AllSet(_doors, arena.Doors.Count)
+                || !AllSet(_enemies, game.Enemies.Count) || !AllSet(_enemyBars, game.Enemies.Count)
+                || _enemyKinds == null || _enemyKinds.Count != game.Enemies.Count
+                || _enemyTints == null || _enemyTints.Count != game.Enemies.Count
+                || !string.Equals(_shape, ShapeOf(game), StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            for (var i = 0; i < game.Enemies.Count; i++)
+            {
+                if (!string.Equals(_enemyKinds[i], game.Enemies[i].Spec.Id, StringComparison.Ordinal))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        public void Place(Game game)
+        {
+            if (!Fits(game))
+            {
+                throw new InvalidOperationException("the stage was built for other rooms or enemies; build it again for this game");
+            }
+
+            // 当たりは原点を基準に作るので、見た目の根も原点から動かさない。
+            transform.localPosition = Vector3.zero;
+            transform.localRotation = Quaternion.identity;
+            transform.localScale = Vector3.one;
+            var arena = game.Arena;
+            PlaceBlocks(_floors, arena.Floors);
+            PlaceBlocks(_walls, arena.Walls);
+            PlaceBlocks(_doors, arena.Doors);
+            foreach (var enemy in _enemies)
+            {
+                enemy.gameObject.SetActive(true);
+            }
+
+            Sync(game);
+        }
+
+        public void Sync(Game game)
+        {
+            if (game == null)
+            {
+                throw new ArgumentNullException(nameof(game));
+            }
+
+            for (var i = 0; i < _doors.Count; i++)
+            {
+                _doors[i].gameObject.SetActive(!game.IsDoorOpen(i));
+            }
+
+            var player = game.Player;
+            PlaceActor(_player, player.Position, player.Facing);
+            ScaleBar(_playerBar, player.Health);
+            if (_playerTint != null)
+            {
+                _playerTint.Color = player.IsDodging ? DodgeColor
+                    : player.StatusEffects.Count > 0 ? AfflictedColor
+                    : PlayerColor;
+            }
+
+            for (var i = 0; i < _enemies.Count && i < game.Enemies.Count; i++)
+            {
+                var enemy = game.Enemies[i];
+                _enemies[i].gameObject.SetActive(!enemy.IsDead);
+                if (enemy.IsDead)
+                {
+                    continue;
+                }
+
+                PlaceActor(_enemies[i], enemy.Position, enemy.Facing);
+                ScaleBar(_enemyBars[i], enemy.Health);
+                if (i < _enemyTints.Count && _enemyTints[i] != null)
+                {
+                    _enemyTints[i].Color = enemy.IsAttacking ? WindupColor
+                        : enemy.StatusEffects.Count > 0 ? AfflictedColor
+                        : EnemyColor;
+                }
+            }
+        }
+
+        private static bool AllSet(List<Transform> pieces, int count)
+        {
+            if (pieces == null || pieces.Count != count)
+            {
+                return false;
+            }
+
+            foreach (var piece in pieces)
+            {
+                if (piece == null)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static void PlaceBlocks(List<Transform> pieces, IReadOnlyList<Box> boxes)
+        {
+            for (var i = 0; i < pieces.Count; i++)
+            {
+                pieces[i].localPosition = ToUnity(boxes[i].Center);
+                pieces[i].localRotation = Quaternion.identity;
+                pieces[i].localScale = ToUnity(boxes[i].Size);
+                pieces[i].gameObject.SetActive(true);
+            }
+        }
+
+        private static void PlaceActor(Transform piece, System.Numerics.Vector3 feet, System.Numerics.Vector3 facing)
+        {
+            piece.localPosition = ToUnity(feet);
+            var forward = new Vector3(facing.X, 0f, facing.Z);
+            if (forward.sqrMagnitude > 0f)
+            {
+                piece.localRotation = Quaternion.LookRotation(forward, Vector3.up);
+            }
+        }
+
+        private static void ScaleBar(Transform bar, GameKit.Core.Health health)
+        {
+            var fraction = health.Max > 0 ? (float)health.Current / health.Max : 0f;
+            bar.localScale = new Vector3(Mathf.Clamp01(fraction), 1f, 1f);
+
+            // 体の向きに合わせて回ると、上から見たときに長さで残りを読めなくなるので、世界の向きにそろえる。
+            bar.rotation = Quaternion.identity;
+        }
+
+        // 床・壁・扉は根を箱の大きさに伸ばすので、中身は 1 x 1 x 1 で作る。
+        private static Transform Block(string name, Transform root, GameObject prefab, Color color, Material material)
+        {
+            var piece = new GameObject(name).transform;
+            piece.SetParent(root, false);
+            if (prefab != null)
+            {
+                UnityEngine.Object.Instantiate(prefab, piece, false).name = BodyName;
+            }
+            else
+            {
+                StandInShapes.Box(BodyName, piece, Vector3.one, color, material);
+            }
+
+            return piece;
+        }
+
+        private static Transform Actor(
+            string name, Transform root, GameObject prefab, float radius, float height, Color color, Material material, out StandInTint tint)
+        {
+            var piece = new GameObject(name).transform;
+            piece.SetParent(root, false);
+            if (prefab != null)
+            {
+                UnityEngine.Object.Instantiate(prefab, piece, false).name = BodyName;
+                tint = null;
+                return piece;
+            }
+
+            var body = StandInShapes.Capsule(BodyName, piece, radius, height, color, material);
+            body.transform.localPosition = new Vector3(0f, height * 0.5f, 0f);
+            tint = body.GetComponent<StandInTint>();
+
+            // 上から見ると丸いだけで向きが分からないので、前に小さな印を付ける。
+            var nose = StandInShapes.Box(FacingName, piece, new Vector3(radius * 0.5f, radius * 0.5f, radius * 0.6f), FacingColor, material);
+            nose.transform.localPosition = new Vector3(0f, height * 0.75f, radius);
+            return piece;
+        }
+
+        private static Transform Bar(Transform actor, GameObject prefab, float height, Material material)
+        {
+            var bar = new GameObject(BarName).transform;
+            bar.SetParent(actor, false);
+            bar.localPosition = new Vector3(0f, height + BarGap, 0f);
+            if (prefab != null)
+            {
+                UnityEngine.Object.Instantiate(prefab, bar, false).name = BodyName;
+            }
+            else
+            {
+                StandInShapes.Box(BodyName, bar, new Vector3(BarWidth, BarHeight, BarDepth), BarColor, material);
+            }
+
+            return bar;
+        }
+    }
+}

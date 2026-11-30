@@ -62,7 +62,7 @@ namespace Shooter.Runtime
         // 版 6 までの保存の headshots も、プロフィールが同じ Id に読み替えてあるのでここで出る
         public static string Headshots(PlayerProfile profile)
         {
-            return Headshots(CountOf(profile, ShooterStats.Headshots));
+            return Headshots(CountOf(profile, Stats.Headshots));
         }
 
         public static string MeleeKills(int meleeKills)
@@ -72,7 +72,7 @@ namespace Shooter.Runtime
 
         public static string MeleeKills(PlayerProfile profile)
         {
-            return MeleeKills(CountOf(profile, ShooterStats.MeleeKills));
+            return MeleeKills(CountOf(profile, Stats.MeleeKills));
         }
 
         // 遊んだ時間は長くなるので、秒までは出さずに時間と分にする (1 分に満たない分は切り捨てる)

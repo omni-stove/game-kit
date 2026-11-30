@@ -16,7 +16,7 @@ namespace Shooter.Editor
         public static string ScenePath => BuildSceneList.MissionTestScene;
         public const string MissionId = "TestMission";
 
-        public static string DefinitionPath => ShooterKitRoot.OutputPath("Missions/" + MissionId + ".asset");
+        public static string DefinitionPath => AssetRoots.OutputPath("Missions/" + MissionId + ".asset");
 
         public static string MissionNameKey => MissionDefinition.NameKeyOf(MissionId);
         public const string MenuPath = SceneBuildSteps.MenuPath;

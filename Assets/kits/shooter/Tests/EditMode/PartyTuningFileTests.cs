@@ -39,7 +39,7 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(spec.MaxMembers, Is.EqualTo(PartyLobby.DefaultMaxMembers));
             Assert.That(spec.PollIntervalSeconds, Is.EqualTo(PartyLobby.DefaultPollIntervalSeconds));
-            Assert.That(spec.BucketPrefix, Is.EqualTo(ShooterParty.BucketPrefix));
+            Assert.That(spec.BucketPrefix, Is.EqualTo(Party.BucketPrefix));
         }
 
         [Test]
@@ -125,7 +125,7 @@ namespace Shooter.Tests.EditMode
             LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(@"(?s)^\[Tuning\] party JSON .* item 'maxMembers' .*; using the default values instead$"));
             var spec = KitTuning.Party;
 
-            Assert.That(spec, Is.SameAs(ShooterParty.Default));
+            Assert.That(spec, Is.SameAs(Party.Default));
         }
 
         [Test]

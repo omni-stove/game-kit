@@ -20,7 +20,7 @@ namespace Shooter.Tests.EditMode
         private static readonly AchievementSpec _achievements = new AchievementSpec(new[]
         {
             new AchievementDefinition("first-blood", "achievement.first-blood", "achievement.first-blood.description", PlayerStat.Kills, 1),
-            new AchievementDefinition("marksman", "achievement.marksman", "achievement.marksman.description", ShooterStats.Headshots, 50),
+            new AchievementDefinition("marksman", "achievement.marksman", "achievement.marksman.description", Stats.Headshots, 50),
             new AchievementDefinition("veteran", "achievement.veteran", "achievement.veteran.description", PlayerStat.MatchesPlayed, 25),
             new AchievementDefinition("victor", "achievement.victor", "achievement.victor.description", PlayerStat.MatchesWon, 10),
         });
@@ -117,15 +117,15 @@ namespace Shooter.Tests.EditMode
             Kill(_player, _enemy, headshot: false, RifleId);
 
             Assert.That(_progression.Profile.Kills, Is.EqualTo(3));
-            Assert.That(_progression.Profile.CountOf(ShooterStats.Headshots), Is.EqualTo(1));
-            Assert.That(_progression.Profile.CountOf(ShooterStats.MeleeKills), Is.EqualTo(1));
+            Assert.That(_progression.Profile.CountOf(Stats.Headshots), Is.EqualTo(1));
+            Assert.That(_progression.Profile.CountOf(Stats.MeleeKills), Is.EqualTo(1));
             Assert.That(_storage.Has(ProfileStore.Slot), Is.False, "the counts are saved when the match ends");
 
             CombatEvents.RaiseMatchFinished(new MatchResult(MatchOutcome.Lost, 3, 0, 30));
 
             var saved = new ProfileStore(_storage).Load();
-            Assert.That(saved.CountOf(ShooterStats.Headshots), Is.EqualTo(1));
-            Assert.That(saved.CountOf(ShooterStats.MeleeKills), Is.EqualTo(1));
+            Assert.That(saved.CountOf(Stats.Headshots), Is.EqualTo(1));
+            Assert.That(saved.CountOf(Stats.MeleeKills), Is.EqualTo(1));
             Assert.That(_storage.WriteCount, Is.EqualTo(1), "the achievements are saved together with the progression");
         }
 
@@ -168,8 +168,8 @@ namespace Shooter.Tests.EditMode
                 CombatEvents.RaiseKilled(new KillFeedEntry(localId, remoteId, KnifeId, headshot: true, friendly: false));
 
                 Assert.That(progression.Profile.Kills, Is.EqualTo(1));
-                Assert.That(progression.Profile.CountOf(ShooterStats.Headshots), Is.EqualTo(1));
-                Assert.That(progression.Profile.CountOf(ShooterStats.MeleeKills), Is.EqualTo(1));
+                Assert.That(progression.Profile.CountOf(Stats.Headshots), Is.EqualTo(1));
+                Assert.That(progression.Profile.CountOf(Stats.MeleeKills), Is.EqualTo(1));
                 Assert.That(progression.Profile.Achievements, Is.EqualTo(new[] { "first-blood" }));
             }
             finally
@@ -296,12 +296,12 @@ namespace Shooter.Tests.EditMode
 
             Kill(_player, _enemy, headshot: true, RifleId);
 
-            Assert.That(_progression.Profile.CountOf(ShooterStats.Headshots), Is.EqualTo(1));
+            Assert.That(_progression.Profile.CountOf(Stats.Headshots), Is.EqualTo(1));
 
             _recorder.Uninstall();
             Kill(_player, _enemy, headshot: true, RifleId);
 
-            Assert.That(_progression.Profile.CountOf(ShooterStats.Headshots), Is.EqualTo(1));
+            Assert.That(_progression.Profile.CountOf(Stats.Headshots), Is.EqualTo(1));
             Assert.That(_recorder.IsInstalled, Is.False);
         }
 
@@ -331,7 +331,7 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(spec.Achievements.Count, Is.EqualTo(1));
             Assert.That(spec.Achievements[0].Id, Is.EqualTo("brawler"));
-            Assert.That(spec.Achievements[0].Stat, Is.EqualTo(ShooterStats.MeleeKills));
+            Assert.That(spec.Achievements[0].Stat, Is.EqualTo(Stats.MeleeKills));
             Assert.That(KitTuning.KillStats.MeleeWeaponIds, Is.EqualTo(new[] { "axe" }));
         }
 
@@ -345,7 +345,7 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(spec, Is.Not.SameAs(AchievementSpec.Default));
             Assert.That(spec.Achievements.Count, Is.EqualTo(4));
-            Assert.That(spec.Find("marksman").Stat, Is.EqualTo(ShooterStats.Headshots));
+            Assert.That(spec.Find("marksman").Stat, Is.EqualTo(Stats.Headshots));
             Assert.That(KitTuning.KillStats, Is.Not.SameAs(KillStatSpec.Default));
             Assert.That(KitTuning.KillStats.MeleeWeaponIds, Is.EqualTo(new[] { "knife" }));
         }
@@ -361,10 +361,10 @@ namespace Shooter.Tests.EditMode
                 recorder.Install();
 
                 Kill(_player, _enemy, headshot: false, KnifeId);
-                Assert.That(progression.Profile.CountOf(ShooterStats.MeleeKills), Is.Zero, "the knife is not melee in this spec");
+                Assert.That(progression.Profile.CountOf(Stats.MeleeKills), Is.Zero, "the knife is not melee in this spec");
 
                 Kill(_player, _enemy, headshot: false, "axe");
-                Assert.That(progression.Profile.CountOf(ShooterStats.MeleeKills), Is.EqualTo(1));
+                Assert.That(progression.Profile.CountOf(Stats.MeleeKills), Is.EqualTo(1));
                 Assert.That(progression.Profile.Kills, Is.EqualTo(2));
             }
             finally
@@ -377,7 +377,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void AnAchievementOnTheMeleeKillsUnlocksFromTheMeleeWeapon()
         {
-            var spec = new AchievementSpec(new[] { new AchievementDefinition("brawler", null, null, ShooterStats.MeleeKills, 2) });
+            var spec = new AchievementSpec(new[] { new AchievementDefinition("brawler", null, null, Stats.MeleeKills, 2) });
             var (progression, recorder) = Recorders(_storage, spec);
             try
             {

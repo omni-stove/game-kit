@@ -19,7 +19,7 @@ namespace Shooter.Server.Tests
 
         private static readonly string[] _carolOnly = { "carol" };
         private static readonly string[] _winsOnly = { "wins" };
-        private static readonly string[] _headshotsOnly = { ShooterStats.Headshots };
+        private static readonly string[] _headshotsOnly = { Stats.Headshots };
         private const string _axeId = "axe";
         private static readonly string[] _axeIsMelee = { _axeId };
 
@@ -108,8 +108,8 @@ namespace Shooter.Server.Tests
         {
             var spec = new LeaderboardSpec(new[]
             {
-                new LeaderboardDefinition("headshots", "leaderboard.headshots", ShooterStats.Headshots, LeaderboardAggregation.Sum, "Headshots"),
-                new LeaderboardDefinition("melee", "leaderboard.melee", ShooterStats.MeleeKills, LeaderboardAggregation.Sum, "MeleeKills"),
+                new LeaderboardDefinition("headshots", "leaderboard.headshots", Stats.Headshots, LeaderboardAggregation.Sum, "Headshots"),
+                new LeaderboardDefinition("melee", "leaderboard.melee", Stats.MeleeKills, LeaderboardAggregation.Sum, "MeleeKills"),
             });
             Start(spec, killStats: new KillStatSpec(_axeIsMelee));
             Join(1, _alice);
@@ -193,8 +193,8 @@ namespace Shooter.Server.Tests
             stats.RecordKill(null, _bob, null, null, friendly: false, self: false);
 
             Assert.That(stats.Get(_alice, PlayerStat.Kills), Is.EqualTo(1));
-            Assert.That(stats.Get(_alice, ShooterStats.Headshots), Is.EqualTo(1), "only the counted kill adds its stats");
-            Assert.That(stats.Get(_alice, ShooterStats.MeleeKills), Is.Zero);
+            Assert.That(stats.Get(_alice, Stats.Headshots), Is.EqualTo(1), "only the counted kill adds its stats");
+            Assert.That(stats.Get(_alice, Stats.MeleeKills), Is.Zero);
             Assert.That(stats.Get(_alice, null), Is.Zero);
             Assert.That(stats.Get(_alice, PlayerStat.Deaths), Is.EqualTo(1));
             Assert.That(stats.Get(_bob, PlayerStat.Deaths), Is.EqualTo(3));

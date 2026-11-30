@@ -1,0 +1,52 @@
+using System;
+using System.Numerics;
+using NUnit.Framework;
+
+namespace TopDown.Core.Tests
+{
+    // Unity の EditMode テストと dotnet/TopDown.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
+    // 扇の判定そのものは core の FanArcTests で確かめ、ここでは振りの値 (届く距離と角度) を渡していることを見る。
+    public sealed class MeleeTests
+    {
+        private static readonly Vector3 _forward = new Vector3(0f, 0f, 1f);
+        private static readonly AttackSpec _swing = new AttackSpec(2f, 90f, 10, 0f, 1f);
+
+        [Test]
+        public void ReachesATargetInFrontWithinTheRangeAndTheTargetRadius()
+        {
+            Assert.That(Melee.Reaches(Vector3.Zero, _forward, _swing, new Vector3(0f, 0f, 1.9f), 0f), Is.True);
+            Assert.That(Melee.Reaches(Vector3.Zero, _forward, _swing, new Vector3(0f, 0f, 2.4f), 0.5f), Is.True);
+            Assert.That(Melee.Reaches(Vector3.Zero, _forward, _swing, new Vector3(0f, 0f, 2.6f), 0.5f), Is.False);
+        }
+
+        [Test]
+        public void UsesTheArcOfTheSwing()
+        {
+            var wide = new AttackSpec(2f, 180f, 10, 0f, 1f);
+
+            Assert.That(Melee.Reaches(Vector3.Zero, _forward, _swing, new Vector3(1f, 0f, 0.9f), 0f), Is.False);
+            Assert.That(Melee.Reaches(Vector3.Zero, _forward, wide, new Vector3(1f, 0f, 0.9f), 0f), Is.True);
+            Assert.That(Melee.Reaches(Vector3.Zero, _forward, _swing, new Vector3(0f, 0f, -1f), 0f), Is.False);
+        }
+
+        [Test]
+        public void AFullCircleReachesEveryDirectionAndAnOverlapAlwaysReaches()
+        {
+            var circle = new AttackSpec(2f, AttackSpec.MaxArcDegrees, 10, 0f, 1f);
+
+            Assert.That(Melee.Reaches(Vector3.Zero, _forward, circle, new Vector3(0f, 0f, -1.5f), 0f), Is.True);
+            Assert.That(Melee.Reaches(Vector3.Zero, Vector3.Zero, _swing, Vector3.Zero, 0f), Is.True);
+            Assert.That(Melee.Reaches(Vector3.Zero, Vector3.Zero, _swing, new Vector3(0f, 0f, 1f), 0f), Is.False, "no facing, no arc");
+        }
+
+        [Test]
+        public void RefusesBadArguments()
+        {
+            Assert.Throws<ArgumentNullException>(() => Melee.Reaches(Vector3.Zero, _forward, null, Vector3.Zero, 0f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => Melee.Reaches(Vector3.Zero, _forward, _swing, Vector3.Zero, -1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new AttackSpec(2f, 0f, 10, 0f, 1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new AttackSpec(2f, 361f, 10, 0f, 1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new AttackSpec(2f, 90f, 10, 0f, 0f), "a swing that never comes back");
+        }
+    }
+}

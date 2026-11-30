@@ -14,7 +14,7 @@ namespace Shooter.Editor
     // 既存のアセットは GUID と中のオブジェクトを保って中身だけ書き換え、何度実行しても同じ結果にして git diff を出さない。
     public static class CharacterRigBuilder
     {
-        public static string Folder => ShooterKitRoot.BundledPath("Characters");
+        public static string Folder => AssetRoots.BundledPath("Characters");
         // CharacterAnimator が実行時に Resources.Load で読むので、プレハブだけ Resources の下に置く。
         public static string PrefabPath => Folder + "/Resources/" + Shooter.Runtime.CharacterAnimator.RigResourcePath + ".prefab";
         public static string ControllerPath => Folder + "/CharacterRig.controller";

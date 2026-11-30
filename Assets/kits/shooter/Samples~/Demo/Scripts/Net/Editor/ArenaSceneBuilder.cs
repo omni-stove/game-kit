@@ -20,7 +20,7 @@ namespace Shooter.Editor
         public static string ScenePath => BuildSceneList.NetArena01Scene;
 
         // Unity の慣習どおり、焼いた NavMesh はシーン名のフォルダに置く。
-        public static string NavMeshDataPath => ShooterKitRoot.OutputPath("Scenes/" + MapName + "/NavMesh-Arena.asset");
+        public static string NavMeshDataPath => AssetRoots.OutputPath("Scenes/" + MapName + "/NavMesh-Arena.asset");
 
         public const string MenuPath = SceneBuildSteps.MenuPath;
         public const string LogTag = "[Net] ArenaSceneBuilder:";

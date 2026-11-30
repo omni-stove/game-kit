@@ -30,10 +30,10 @@ namespace Shooter.Runtime
             set => _scenes = value;
         }
 
-        // 空なら ShooterScenes.Table (GameContent のシーンの表をシーンのルートに合わせたもの) を引く。テストは表を直に入れる。
+        // 空なら Scenes.Table (GameContent のシーンの表をシーンのルートに合わせたもの) を引く。テストは表を直に入れる。
         public static SceneTransitionSpec Table
         {
-            get => _table ?? ShooterScenes.Table;
+            get => _table ?? Scenes.Table;
             set => _table = value;
         }
 
@@ -166,7 +166,7 @@ namespace Shooter.Runtime
             }
 
             // 別の切り替えが動いている間は Go が断られる。片付けや理由を入れた後で断られないよう、先に断る
-            if (ShooterScenes.IsSwitching)
+            if (Scenes.IsSwitching)
             {
                 Debug.LogWarning(LogTag + " back to the menu refused: a scene switch is already running");
                 return false;
@@ -285,10 +285,10 @@ namespace Shooter.Runtime
                 return SceneUtility.GetBuildIndexByScenePath(path);
             }
 
-            // 暗転とロード画面を挟むため、SceneManager を直に呼ばず ShooterScenes (SceneTransitionRunner) に任せる。
+            // 暗転とロード画面を挟むため、SceneManager を直に呼ばず Scenes (SceneTransitionRunner) に任せる。
             public bool Go(string sceneId)
             {
-                return ShooterScenes.Go(sceneId) != null;
+                return Scenes.Go(sceneId) != null;
             }
 
             public void Quit()

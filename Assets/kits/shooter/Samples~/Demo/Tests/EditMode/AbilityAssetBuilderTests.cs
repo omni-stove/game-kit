@@ -409,7 +409,7 @@ namespace Shooter.Tests.EditMode
                 _folder + "/Carbine.asset", d => WeaponAssetBuilder.Configure(d, DemoTestWeapons.CarbineSpec()));
             var pistol = SceneBuildHelpers.CreateOrUpdateAsset<WeaponDefinition>(
                 _folder + "/Pistol.asset", d => WeaponAssetBuilder.Configure(d, DemoTestWeapons.PistolSpec()));
-            var macheteJson = System.IO.File.ReadAllText(ShooterKitRoot.PhysicalPath(WeaponAssetBuilder.JsonFolder + "/Machete.json"));
+            var macheteJson = System.IO.File.ReadAllText(AssetRoots.PhysicalPath(WeaponAssetBuilder.JsonFolder + "/Machete.json"));
             var machete = SceneBuildHelpers.CreateOrUpdateAsset<WeaponDefinition>(
                 _folder + "/Machete.asset", d => WeaponAssetBuilder.Configure(d, WeaponJsonImporter.ParseSpec(macheteJson, "Machete.json")));
             WeaponAssetBuilder.BuildCatalogAndLoadoutAt(machete, pistol, carbine, _folder + "/Catalog.asset", loadoutPath);

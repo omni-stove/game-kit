@@ -49,7 +49,7 @@ namespace Shooter.Tests.EditMode
             }
 
             var marksman = spec.Find("marksman");
-            Assert.That(marksman.Stat, Is.EqualTo(ShooterStats.Headshots));
+            Assert.That(marksman.Stat, Is.EqualTo(Stats.Headshots));
             Assert.That(marksman.Target, Is.EqualTo(50));
             Assert.That(marksman.DisplayNameKey, Is.EqualTo("achievement.marksman"));
         }

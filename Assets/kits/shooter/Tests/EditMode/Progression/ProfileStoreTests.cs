@@ -43,7 +43,7 @@ namespace Shooter.Tests.EditMode
         public void TheAchievementsAndStatsAreReadBackByANewStore()
         {
             var storage = new MemorySaveStorage();
-            var stats = new System.Collections.Generic.Dictionary<string, int> { { Shooter.Core.ShooterStats.Headshots, 2 }, { Shooter.Core.ShooterStats.MeleeKills, 1 } };
+            var stats = new System.Collections.Generic.Dictionary<string, int> { { Shooter.Core.Stats.Headshots, 2 }, { Shooter.Core.Stats.MeleeKills, 1 } };
             var profile = new PlayerProfile(900, 3, 2, 2, 1, 4, stats, 754, new[] { "first-blood", "veteran" });
 
             new ProfileStore(storage).Save(profile);
@@ -51,8 +51,8 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(read, Is.EqualTo(profile));
             Assert.That(read.Achievements, Is.EqualTo(new[] { "first-blood", "veteran" }));
-            Assert.That(read.CountOf(Shooter.Core.ShooterStats.Headshots), Is.EqualTo(2));
-            Assert.That(read.CountOf(Shooter.Core.ShooterStats.MeleeKills), Is.EqualTo(1));
+            Assert.That(read.CountOf(Shooter.Core.Stats.Headshots), Is.EqualTo(2));
+            Assert.That(read.CountOf(Shooter.Core.Stats.MeleeKills), Is.EqualTo(1));
             Assert.That(read.PlaySeconds, Is.EqualTo(754));
         }
 
@@ -67,8 +67,8 @@ namespace Shooter.Tests.EditMode
 
             var read = new ProfileStore(storage).Load();
 
-            Assert.That(read.CountOf(Shooter.Core.ShooterStats.Headshots), Is.EqualTo(2));
-            Assert.That(read.CountOf(Shooter.Core.ShooterStats.MeleeKills), Is.EqualTo(1));
+            Assert.That(read.CountOf(Shooter.Core.Stats.Headshots), Is.EqualTo(2));
+            Assert.That(read.CountOf(Shooter.Core.Stats.MeleeKills), Is.EqualTo(1));
             Assert.That(read.Kills, Is.EqualTo(3));
             Assert.That(storage.Has(ProfileStore.RejectedSlot), Is.False);
         }

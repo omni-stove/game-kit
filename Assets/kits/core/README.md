@@ -25,7 +25,7 @@
    ```sh
    gamekit
    gamekit tactics
-   gamekit TacticsGame TacticsPlan
+   gamekit Tactics.Core.Game Tactics.Core.Plan
    ```
 
 ## サンプル `Minimal`

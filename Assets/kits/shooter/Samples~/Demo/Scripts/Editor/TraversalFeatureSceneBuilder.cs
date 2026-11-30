@@ -158,15 +158,15 @@ namespace Shooter.Editor
             TraversalFeature.Parkour,
         };
 
-        public static string MotorSettingsPath => ShooterKitRoot.OutputPath("Movement/" + FeatureSceneBuilder.PlaygroundName + ".asset");
+        public static string MotorSettingsPath => AssetRoots.OutputPath("Movement/" + FeatureSceneBuilder.PlaygroundName + ".asset");
 
-        public static string TraversalTuningPath => ShooterKitRoot.OutputPath("Tuning/" + FeatureSceneBuilder.PlaygroundName + ".json");
+        public static string TraversalTuningPath => AssetRoots.OutputPath("Tuning/" + FeatureSceneBuilder.PlaygroundName + ".json");
 
         // 前に移動の機能ごとにシーンを分けていたときの調整値。組み直すときに残っていれば消す。
         public static IReadOnlyList<string> LegacyAssetPaths => new[]
         {
-            ShooterKitRoot.OutputPath("Movement/" + FeatureSceneBuilder.LegacyScenePrefix + TraversalFeature.DoubleJump + ".asset"),
-            ShooterKitRoot.OutputPath("Tuning/" + FeatureSceneBuilder.LegacyScenePrefix + TraversalFeature.WallRun + ".json"),
+            AssetRoots.OutputPath("Movement/" + FeatureSceneBuilder.LegacyScenePrefix + TraversalFeature.DoubleJump + ".asset"),
+            AssetRoots.OutputPath("Tuning/" + FeatureSceneBuilder.LegacyScenePrefix + TraversalFeature.WallRun + ".json"),
         };
 
         public static ITpsRangeFixture Fixture(TraversalFeature feature)

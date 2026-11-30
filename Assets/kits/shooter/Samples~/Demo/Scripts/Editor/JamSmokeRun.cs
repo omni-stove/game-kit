@@ -368,7 +368,7 @@ namespace Shooter.Editor
         // 名前でなく Id で射撃場の一覧から引き、アセットの名前を変えても同じ武器を拾えるようにする。
         private static WeaponDefinition LoadSample(string jsonFile)
         {
-            var path = ShooterKitRoot.PhysicalPath(WeaponAssetBuilder.JsonFolder + "/" + jsonFile);
+            var path = AssetRoots.PhysicalPath(WeaponAssetBuilder.JsonFolder + "/" + jsonFile);
             var id = WeaponJsonImporter.ParseSpec(File.ReadAllText(path), jsonFile).Id;
             if (!WeaponAssetBuilder.LoadRangeWeapons().TryFind(id, out var weapon))
             {

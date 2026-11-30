@@ -138,11 +138,11 @@ namespace Shooter.Editor
 
         public static float HorseTorsoTop => HorseTorsoCenter.y + (HorseTorsoSize.y / 2f);
 
-        public static string HelicopterDefinitionPath => ShooterKitRoot.OutputPath("Vehicles/" + HelicopterName + ".asset");
+        public static string HelicopterDefinitionPath => AssetRoots.OutputPath("Vehicles/" + HelicopterName + ".asset");
 
-        public static string BoatDefinitionPath => ShooterKitRoot.OutputPath("Vehicles/" + BoatName + ".asset");
+        public static string BoatDefinitionPath => AssetRoots.OutputPath("Vehicles/" + BoatName + ".asset");
 
-        public static string HorseDefinitionPath => ShooterKitRoot.OutputPath("Vehicles/" + HorseName + ".asset");
+        public static string HorseDefinitionPath => AssetRoots.OutputPath("Vehicles/" + HorseName + ".asset");
 
         public static VehicleSpec Spec(string gunnerWeaponId = null)
         {

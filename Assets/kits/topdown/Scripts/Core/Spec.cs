@@ -1,0 +1,138 @@
+using System;
+using System.Numerics;
+using GameKit.Core;
+using GameKit.World;
+
+namespace TopDown.Core
+{
+    // 引数名を JSON の項目名と同じにするのは、SpecJsonReader が断った引数名からどの項目の誤りかを示すため。
+    public sealed class Spec
+    {
+        public const float DefaultPlayerRadius = 0.4f;
+        public const float DefaultPlayerHeight = 1.8f;
+        public const float DefaultMoveSpeed = 6f;
+        public const float DefaultAttackMoveFactor = 0.35f;
+        public const float DefaultGravity = 20f;
+        public const int DefaultPlayerMaxHealth = 100;
+        public const float DefaultDodgeDistance = 4.5f;
+        public const float DefaultDodgeSeconds = 0.25f;
+        public const int DefaultDodgeCharges = 2;
+        public const float DefaultDodgeRechargeSeconds = 1.5f;
+        public const float DefaultDodgeCooldownSeconds = 0.35f;
+        public const bool DefaultDodgeInvulnerable = true;
+        public const float DefaultAttackRange = 1.8f;
+        public const float DefaultAttackArcDegrees = 120f;
+        public const int DefaultAttackDamage = 34;
+        public const float DefaultAttackWindupSeconds = 0.12f;
+        public const float DefaultAttackCooldownSeconds = 0.4f;
+        public const float DefaultTimeLimitSeconds = 600f;
+        public const int DefaultScorePerRoom = 1;
+
+        public static readonly Vector3 DefaultCameraOffset = new Vector3(0f, 14f, -7f);
+
+        public static readonly AttackSpec DefaultAttack = new AttackSpec(
+            DefaultAttackRange, DefaultAttackArcDegrees, DefaultAttackDamage, DefaultAttackWindupSeconds, DefaultAttackCooldownSeconds);
+
+        public static readonly Spec Default = new Spec();
+
+        public Spec(
+            float playerRadius = DefaultPlayerRadius,
+            float playerHeight = DefaultPlayerHeight,
+            float moveSpeed = DefaultMoveSpeed,
+            float attackMoveFactor = DefaultAttackMoveFactor,
+            float gravity = DefaultGravity,
+            int playerMaxHealth = DefaultPlayerMaxHealth,
+            float slopeLimitDegrees = CapsuleMoverSpec.DefaultSlopeLimitDegrees,
+            float stepOffset = CapsuleMoverSpec.DefaultStepOffset,
+            float skinWidth = CapsuleMoverSpec.DefaultSkinWidth,
+            float dodgeDistance = DefaultDodgeDistance,
+            float dodgeSeconds = DefaultDodgeSeconds,
+            int dodgeCharges = DefaultDodgeCharges,
+            float dodgeRechargeSeconds = DefaultDodgeRechargeSeconds,
+            float dodgeCooldownSeconds = DefaultDodgeCooldownSeconds,
+            bool dodgeInvulnerable = DefaultDodgeInvulnerable,
+            AttackSpec attack = null,
+            float timeLimitSeconds = DefaultTimeLimitSeconds,
+            Vector3? cameraOffset = null,
+            int scorePerRoom = DefaultScorePerRoom)
+        {
+            PlayerRadius = SpecGuard.PositiveFinite(playerRadius, nameof(playerRadius));
+            PlayerHeight = SpecGuard.PositiveFinite(playerHeight, nameof(playerHeight));
+            if (PlayerHeight < PlayerRadius * 2f)
+            {
+                throw new ArgumentOutOfRangeException(nameof(playerHeight), playerHeight, "playerHeight must be at least twice playerRadius");
+            }
+
+            MoveSpeed = SpecGuard.NonNegativeFinite(moveSpeed, nameof(moveSpeed));
+            AttackMoveFactor = SpecGuard.Fraction(attackMoveFactor, nameof(attackMoveFactor));
+            Gravity = SpecGuard.PositiveFinite(gravity, nameof(gravity));
+            PlayerMaxHealth = SpecGuard.AtLeast(playerMaxHealth, 1, nameof(playerMaxHealth));
+
+            // CapsuleMoverSpec の検査に任せず先に確かめるのは、断るときの引数名を JSON の項目名にそろえるため。
+            Mover = new CapsuleMoverSpec(
+                SpecGuard.Angle(slopeLimitDegrees, nameof(slopeLimitDegrees)),
+                SpecGuard.NonNegativeFinite(stepOffset, nameof(stepOffset)),
+                SpecGuard.PositiveFinite(skinWidth, nameof(skinWidth)),
+                CapsuleMoverSpec.DefaultLayerMask);
+
+            DodgeDistance = SpecGuard.PositiveFinite(dodgeDistance, nameof(dodgeDistance));
+            DodgeSeconds = SpecGuard.PositiveFinite(dodgeSeconds, nameof(dodgeSeconds));
+            DodgeCharges = SpecGuard.AtLeast(dodgeCharges, 1, nameof(dodgeCharges));
+
+            // AbilitySpec は 0 秒を「戻らない」と読むので、回避が使い切りにならないよう 0 を断る。
+            DodgeRechargeSeconds = SpecGuard.PositiveFinite(dodgeRechargeSeconds, nameof(dodgeRechargeSeconds));
+            DodgeCooldownSeconds = SpecGuard.NonNegativeFinite(dodgeCooldownSeconds, nameof(dodgeCooldownSeconds));
+            DodgeInvulnerable = dodgeInvulnerable;
+            Dodge = new AbilitySpec(DodgeCharges, DodgeRechargeSeconds, DodgeCooldownSeconds, 0f);
+            Attack = attack ?? DefaultAttack;
+            TimeLimitSeconds = SpecGuard.PositiveFinite(timeLimitSeconds, nameof(timeLimitSeconds));
+            CameraOffset = Geometry.Finite(cameraOffset ?? DefaultCameraOffset, nameof(cameraOffset));
+            if (!(CameraOffset.Y > 0f))
+            {
+                throw new ArgumentOutOfRangeException(nameof(cameraOffset), CameraOffset, "cameraOffset must be above the player (y > 0) to look down");
+            }
+
+            ScorePerRoom = SpecGuard.AtLeast(scorePerRoom, 1, nameof(scorePerRoom));
+        }
+
+        public float PlayerRadius { get; }
+
+        public float PlayerHeight { get; }
+
+        public float MoveSpeed { get; }
+
+        // 振りの溜めの間に歩ける速さの割合。0 なら振っている間は止まる。
+        public float AttackMoveFactor { get; }
+
+        public float Gravity { get; }
+
+        public int PlayerMaxHealth { get; }
+
+        public CapsuleMoverSpec Mover { get; }
+
+        public float DodgeDistance { get; }
+
+        public float DodgeSeconds { get; }
+
+        public int DodgeCharges { get; }
+
+        public float DodgeRechargeSeconds { get; }
+
+        public float DodgeCooldownSeconds { get; }
+
+        public bool DodgeInvulnerable { get; }
+
+        public AbilitySpec Dodge { get; }
+
+        public AttackSpec Attack { get; }
+
+        public float TimeLimitSeconds { get; }
+
+        public Vector3 CameraOffset { get; }
+
+        // 部屋を 1 つ片付けたときに入る点。部屋の数に掛けた点で勝つ。
+        public int ScorePerRoom { get; }
+
+        public float DodgeSpeed => DodgeDistance / DodgeSeconds;
+    }
+}

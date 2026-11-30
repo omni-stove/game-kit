@@ -10,7 +10,7 @@ namespace GameKit.Core.Tests
         private const string _captures = "captures";
         private const string _laps = "laps";
 
-        // 版 6 までの headshots と meleeKills を読み替える先の Id。shooter の ShooterStats と同じ
+        // 版 6 までの headshots と meleeKills を読み替える先の Id。shooter の Stats と同じ
         private const string _oldHeadshots = "headshots";
         private const string _oldMeleeKills = "melee-kills";
 

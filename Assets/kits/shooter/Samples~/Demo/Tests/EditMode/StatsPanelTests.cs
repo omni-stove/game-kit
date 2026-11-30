@@ -15,7 +15,7 @@ namespace Shooter.Tests.EditMode
         private static readonly AchievementSpec _achievements = new AchievementSpec(new[]
         {
             new AchievementDefinition("first-blood", "achievement.first-blood", "achievement.first-blood.description", PlayerStat.Kills, 1),
-            new AchievementDefinition("marksman", "achievement.marksman", "achievement.marksman.description", ShooterStats.Headshots, 50),
+            new AchievementDefinition("marksman", "achievement.marksman", "achievement.marksman.description", Stats.Headshots, 50),
             new AchievementDefinition("veteran", "achievement.veteran", "achievement.veteran.description", PlayerStat.MatchesPlayed, 25),
             new AchievementDefinition("victor", "achievement.victor", "achievement.victor.description", PlayerStat.MatchesWon, 10),
         });
@@ -219,7 +219,7 @@ namespace Shooter.Tests.EditMode
 
         private static Dictionary<string, int> Stats(int headshots, int meleeKills)
         {
-            return new Dictionary<string, int> { { ShooterStats.Headshots, headshots }, { ShooterStats.MeleeKills, meleeKills } };
+            return new Dictionary<string, int> { { Stats.Headshots, headshots }, { Stats.MeleeKills, meleeKills } };
         }
     }
 }

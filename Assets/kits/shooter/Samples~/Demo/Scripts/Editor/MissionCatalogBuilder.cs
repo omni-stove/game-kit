@@ -8,7 +8,7 @@ namespace Shooter.Editor
 {
     public static class MissionCatalogBuilder
     {
-        public static string CatalogPath => ShooterKitRoot.OutputPath("Missions/MissionCatalog.asset");
+        public static string CatalogPath => AssetRoots.OutputPath("Missions/MissionCatalog.asset");
         public const string MenuPath = "Shooter/Build Mission Catalog";
         public const string LogTag = "[MissionCatalogBuilder]";
 

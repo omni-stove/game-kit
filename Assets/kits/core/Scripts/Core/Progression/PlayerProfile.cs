@@ -26,7 +26,7 @@ namespace GameKit.Core
         private const string _cosmeticsKey = "cosmetics";
 
         // 版 4 から 6 は頭と近接のキルを項目として持っていた。Core がジャンルの Id を知るのはこの読み替えのためだけで、
-        // 読み替え先の Id を shooter の統計のキー (Shooter.Core.ShooterStats) と同じにして、古い保存の数をそのまま引き継ぐ。
+        // 読み替え先の Id を shooter の統計のキー (Shooter.Core.Stats) と同じにして、古い保存の数をそのまま引き継ぐ。
         private const string _oldHeadshotsKey = "headshots";
         private const string _oldMeleeKillsKey = "meleeKills";
         private const string _oldHeadshotsStat = "headshots";

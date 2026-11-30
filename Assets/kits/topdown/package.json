@@ -2,7 +2,7 @@
   "name": "com.omnistove.game-kit.topdown",
   "version": "0.1.0",
   "displayName": "Top-Down Action Kit",
-  "description": "Top-down action gameplay on the Game Kit core: a camera looking down on the player, planar movement and a dodge on the capsule mover, a melee swing, health, stamina, status effects and ability slots from the core, enemies driven by the core behavior trees, and a mode session that is won by clearing the rooms in order. The tuning, the enemy kinds, their behavior trees and the room order are JSON under Resources/TopDown. A scene builder (Tools > Game Kit > Top Down > Build Scene, or -executeMethod TopDown.Editor.TopDownSceneBuilder.Build) makes a playable scene. The gameplay shows no text of its own. TopDown.Core also builds with dotnet.",
+  "description": "Top-down action gameplay on the Game Kit core: a camera looking down on the player, planar movement and a dodge on the capsule mover, a melee swing, health, stamina, status effects and ability slots from the core, enemies driven by the core behavior trees, and a mode session that is won by clearing the rooms in order. The tuning, the enemy kinds, their behavior trees and the room order are JSON under Resources/TopDown. A scene builder (Tools > Game Kit > Top Down > Build Scene, or -executeMethod TopDown.Editor.SceneBuilder.Build) makes a playable scene. The gameplay shows no text of its own. TopDown.Core also builds with dotnet.",
   "unity": "6000.6",
   "documentationUrl": "https://github.com/omni-stove/game-kit/blob/main/Assets/kits/topdown/README.md",
   "dependencies": {
@@ -11,7 +11,7 @@
   "samples": [
     {
       "displayName": "Demo",
-      "description": "A different game made only by replacing the kit's JSON: four rooms of brutes, skitters and a warden with their own behavior trees, faster player tuning, a smaller stamina pool and extra key bindings, as JSON under Resources/TopDownDemo. Its scene builder (Tools > Game Kit > Top Down Demo > Build Scene, or -executeMethod TopDown.Samples.Demo.Editor.TopDownDemoSceneBuilder.Build) hands those files to the kit's scene builder, which keeps them on the bootstrap so Play reads them instead of Resources/TopDown. Includes its EditMode tests.",
+      "description": "A different game made only by replacing the kit's JSON: four rooms of brutes, skitters and a warden with their own behavior trees, faster player tuning, a smaller stamina pool and extra key bindings, as JSON under Resources/TopDownDemo. Its scene builder (Tools > Game Kit > Top Down Demo > Build Scene, or -executeMethod TopDown.Samples.Demo.Editor.DemoSceneBuilder.Build) hands those files to the kit's scene builder, which keeps them on the bootstrap so Play reads them instead of Resources/TopDown. Includes its EditMode tests.",
       "path": "Samples~/Demo"
     }
   ]

@@ -21,7 +21,7 @@ namespace Shooter.Editor
         public static string ScenePathValue => BuildSceneList.ExtractionScene;
         public static string RulesPathValue => GameRulesAssetBuilder.ExtractionPath;
         public static string DefinitionPath => ModeDefinitionAssets.PathOf(ModeName);
-        public static string LootTuningPath => ShooterKitRoot.OutputPath("Modes/" + ModeName + "Loot.json");
+        public static string LootTuningPath => AssetRoots.OutputPath("Modes/" + ModeName + "Loot.json");
 
         public const string MenuPath = SceneBuildSteps.MenuPath;
 

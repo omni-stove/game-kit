@@ -24,7 +24,7 @@ namespace Shooter.Editor
             var root = Root;
             if (root != null)
             {
-                ShooterKitRoot.UseDefaultOutput(root);
+                AssetRoots.UseDefaultOutput(root);
             }
         }
 
@@ -54,7 +54,7 @@ namespace Shooter.Editor
 
         public static void WriteMenuSceneSettings()
         {
-            var root = ShooterKitRoot.Output;
+            var root = AssetRoots.Output;
             // 出力先がサンプルのルートと違っても、同梱の設定そのものを更新する。別の場所に作ると同じ Resources パスが 2 つになり、どちらが読まれるか決まらない。
             var path = KitPaths.Combine(Root ?? root, MenuSceneSettingsRelativePath);
             SceneBuildHelpers.EnsureFolder(Path.GetDirectoryName(path)?.Replace('\\', '/'));

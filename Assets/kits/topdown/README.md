@@ -14,7 +14,7 @@
 ## 遊ぶ
 
 1. `Tools > Game Kit > Top Down > Build Scene` でシーンを組む。
-   コマンドラインからは `-batchmode -quit -executeMethod TopDown.Editor.TopDownSceneBuilder.Build` で組み、保存先を `-topDownScenePath Assets/....unity` で替えられる。
+   コマンドラインからは `-batchmode -quit -executeMethod TopDown.Editor.SceneBuilder.Build` で組み、保存先を `-topDownScenePath Assets/....unity` で替えられる。
 2. Play して、移動 (WASD・左スティック)・回避 (Space・South)・振り (J・左クリック・West) で部屋の敵を倒して進む。
 3. 勝ち負けが決まったら Enter (Start) でもう一度遊ぶ。
 
@@ -28,9 +28,9 @@
 
 1. Package Manager で Top-Down Action Kit の Samples から Demo を Import する。
 2. `Tools > Game Kit > Top Down Demo > Build Scene` でシーンを組み、Play する。キットより部屋が 1 つ多く、敵とプレイヤーの速さが違う。
-   コマンドラインからは `-batchmode -quit -executeMethod TopDown.Samples.Demo.Editor.TopDownDemoSceneBuilder.Build` で組み、保存先を `-topDownDemoScenePath Assets/....unity` で替えられる。
+   コマンドラインからは `-batchmode -quit -executeMethod TopDown.Samples.Demo.Editor.DemoSceneBuilder.Build` で組み、保存先を `-topDownDemoScenePath Assets/....unity` で替えられる。
 3. 取り込んだ Demo の `Resources/TopDownDemo/` を、ゲームの名前の Resources フォルダに写して書き換える。
-4. `TopDownDemoSceneBuilder` を写し、`ResourcesFolder` をそのフォルダの名前に、`MenuPath` と `ScenePathArgument` をゲームのものに替えて、シーンを組み直す。
+4. `DemoSceneBuilder` を写し、`ResourcesFolder` をそのフォルダの名前に、`MenuPath` と `ScenePathArgument` をゲームのものに替えて、シーンを組み直す。
 
 ## 確かめる
 

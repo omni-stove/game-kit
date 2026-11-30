@@ -143,12 +143,12 @@ namespace Shooter.Runtime
             Load(c => c.SoundCueSubtitlesTuning, SoundCueSubtitlesResourcePath, SoundCueSubtitleJson.Parse, SoundCueSubtitleSpec.Default);
 
         public static PartySpec Party =>
-            Load(c => c.PartyTuning, PartyResourcePath, ShooterParty.Parse, ShooterParty.Default);
+            Load(c => c.PartyTuning, PartyResourcePath, Party.Parse, Party.Default);
 
         public static LobbySearchSpec LobbySearch =>
             Load(c => c.LobbySearchTuning, LobbySearchResourcePath, LobbySearchJson.Parse, LobbySearchSpec.Default);
 
-        // 表のパスは置き場に合わせる前のものなので、シーンを開くときは ShooterScenes.Table を使う。
+        // 表のパスは置き場に合わせる前のものなので、シーンを開くときは Scenes.Table を使う。
         public static SceneTransitionSpec SceneTransition =>
             Load(c => c.SceneTransitionTuning, SceneTransitionResourcePath, SceneTransitionJson.Parse, SceneTransitionSpec.Default);
 

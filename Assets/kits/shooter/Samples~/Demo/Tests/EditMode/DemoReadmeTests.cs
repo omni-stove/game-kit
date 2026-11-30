@@ -10,7 +10,7 @@ namespace Shooter.Tests.EditMode
     {
         private static string ReadReadme()
         {
-            return File.ReadAllText(ShooterKitRoot.PhysicalPath(ShooterKitRoot.BundledPath("README.md")));
+            return File.ReadAllText(AssetRoots.PhysicalPath(AssetRoots.BundledPath("README.md")));
         }
 
         [TestCase(nameof(DefaultHudFactory))]

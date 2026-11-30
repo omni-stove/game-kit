@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Shooter.Runtime
 {
-    // ゲームがロード画面 (ShooterScenes.Screen か SceneTransitionRunner の欄) を渡さないときの仮の幕と棒。
+    // ゲームがロード画面 (Scenes.Screen か SceneTransitionRunner の欄) を渡さないときの仮の幕と棒。
     // IMGUI で描くのは、キットの流れが UI のパッケージに依存しないようにするため。
     [DisallowMultipleComponent]
     public sealed class SceneCurtain : MonoBehaviour, ILoadingScreen
