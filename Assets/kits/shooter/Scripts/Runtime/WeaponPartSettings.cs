@@ -792,6 +792,9 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("中の相手に付ける状態異常")]
         private StatusEffectSettings _statusEffect = new StatusEffectSettings();
 
+        [SerializeField, Min(0.01f), Tooltip("状態異常を付けない火の範囲が、外に出た相手を燃やし続ける秒数")]
+        private float _burnSeconds = AreaEffectSpec.DefaultBurnSeconds;
+
         [SerializeField, Tooltip("見た目の参照 Id")]
         private string _visualId = string.Empty;
 
@@ -807,10 +810,12 @@ namespace Shooter.Runtime
 
         public StatusEffectSettings StatusEffect => _statusEffect ??= new StatusEffectSettings();
 
+        public float BurnSeconds { get => _burnSeconds; set => _burnSeconds = value; }
+
         public string VisualId { get => _visualId ?? string.Empty; set => _visualId = value ?? string.Empty; }
 
         public AreaEffectSpec ToSpec() =>
-            _enabled ? new AreaEffectSpec(_radius, _durationSeconds, _tickSeconds, _damagePerTick, StatusEffect.ToSpec(), VisualId) : null;
+            _enabled ? new AreaEffectSpec(_radius, _durationSeconds, _tickSeconds, _damagePerTick, StatusEffect.ToSpec(), VisualId, _burnSeconds) : null;
 
         public void Set(AreaEffectSpec spec)
         {
@@ -822,6 +827,7 @@ namespace Shooter.Runtime
                 _tickSeconds = spec.TickSeconds;
                 _damagePerTick = spec.DamagePerTick;
                 StatusEffect.Set(spec.StatusEffect);
+                _burnSeconds = spec.BurnSeconds;
                 VisualId = spec.VisualId;
             }
         }

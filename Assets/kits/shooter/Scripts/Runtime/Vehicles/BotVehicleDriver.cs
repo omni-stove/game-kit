@@ -129,7 +129,7 @@ namespace Shooter.Runtime
             Release();
             if (_standIn != null && _standIn.Root != null)
             {
-                DestroyObject(_standIn.Root.gameObject);
+                DestroyForMode(_standIn.Root.gameObject);
             }
         }
 
@@ -389,7 +389,7 @@ namespace Shooter.Runtime
                 _reverseThrottle);
         }
 
-        private static void DestroyObject(GameObject target)
+        private static void DestroyForMode(GameObject target)
         {
             if (Application.isPlaying)
             {

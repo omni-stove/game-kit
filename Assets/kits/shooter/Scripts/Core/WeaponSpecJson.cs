@@ -120,6 +120,7 @@ namespace Shooter.Core
         public const string DetonationItem = "detonation";
         public const string DurationSecondsItem = "durationSeconds";
         public const string DamagePerTickItem = "damagePerTick";
+        public const string BurnSecondsItem = "burnSeconds";
         public const string StatusKindItem = "kind";
 
         // kind を書かない武器のファイルは、種類が燃焼しか無かった頃に書かれたものなので燃焼として読む。
@@ -247,7 +248,7 @@ namespace Shooter.Core
 
         private static readonly string[] _areaEffectItems =
         {
-            RadiusItem, DurationSecondsItem, TickSecondsItem, DamagePerTickItem, StatusEffectItem, VisualIdItem,
+            RadiusItem, DurationSecondsItem, TickSecondsItem, DamagePerTickItem, StatusEffectItem, VisualIdItem, BurnSecondsItem,
         };
 
         private static readonly string[] _blindItems = { RadiusItem, DurationSecondsItem, BackFractionItem };
@@ -690,7 +691,8 @@ namespace Shooter.Core
                 p.RequireFloat(TickSecondsItem),
                 p.RequireInt(DamagePerTickItem),
                 ReadNested(p, StatusEffectItem, _statusEffectFormat.ItemNames, ReadStatusEffect),
-                p.String(VisualIdItem)));
+                p.String(VisualIdItem),
+                p.Float(BurnSecondsItem, AreaEffectSpec.DefaultBurnSeconds)));
             var blind = ReadNested(part, BlindItem, _blindItems, p => new BlindSpec(
                 p.RequireFloat(RadiusItem), p.RequireFloat(DurationSecondsItem), p.RequireFloat(BackFractionItem)));
 
@@ -773,6 +775,13 @@ namespace Shooter.Core
                 }
 
                 WriteVisualId(writer, impact.AreaEffect.VisualId);
+
+                // 燃える秒数を持たない範囲の JSON も、この項目を足す前と同じ文字列のまま書き戻す。
+                if (impact.AreaEffect.BurnSeconds != AreaEffectSpec.DefaultBurnSeconds)
+                {
+                    writer.Float(BurnSecondsItem, impact.AreaEffect.BurnSeconds);
+                }
+
                 writer.EndObject();
             }
 

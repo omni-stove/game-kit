@@ -231,7 +231,7 @@ namespace Shooter.Runtime
             RestoreAll();
             if (_codeMaterial != null)
             {
-                DestroyObject(_codeMaterial);
+                DestroyForMode(_codeMaterial);
                 _codeMaterial = null;
             }
         }
@@ -492,7 +492,7 @@ namespace Shooter.Runtime
             _warnedMissingShader = false;
         }
 
-        private static void DestroyObject(UnityEngine.Object target)
+        private static void DestroyForMode(UnityEngine.Object target)
         {
             if (Application.isPlaying)
             {

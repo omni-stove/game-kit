@@ -534,6 +534,25 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
+        public void AreaBurnSecondsReadBackAndAreLeftOutAtTheDefault()
+        {
+            var read = WeaponSpecJson.Parse(
+                "{\"id\": \"" + _rifleId + "\", \"category\": \"AssaultRifle\", \"impact\": {\"areaEffect\": "
+                + "{\"radius\": 4, \"durationSeconds\": 8, \"tickSeconds\": 0.5, \"damagePerTick\": 5, \"burnSeconds\": 5}}}",
+                "x.json");
+            var bare = WeaponSpecJson.Parse(
+                "{\"id\": \"" + _rifleId + "\", \"category\": \"AssaultRifle\", \"impact\": {\"areaEffect\": "
+                + "{\"radius\": 4, \"durationSeconds\": 8, \"tickSeconds\": 0.5, \"damagePerTick\": 5}}}",
+                "x.json");
+
+            Assert.That(read.Impact.AreaEffect.BurnSeconds, Is.EqualTo(5f));
+            Assert.That(FireArea.Affliction(read.Impact.AreaEffect).DurationSeconds, Is.EqualTo(5f));
+            Assert.That(bare.Impact.AreaEffect.BurnSeconds, Is.EqualTo(AreaEffectSpec.DefaultBurnSeconds));
+            Assert.That(WeaponSpecJson.Parse(WeaponSpecJson.Write(read), "again.json").Impact.AreaEffect.BurnSeconds, Is.EqualTo(5f));
+            Assert.That(WeaponSpecJson.Write(bare), Does.Not.Contain(WeaponSpecJson.BurnSecondsItem), "an area without burn seconds writes the same JSON as before");
+        }
+
+        [Test]
         public void TheShieldReadsBackAndANonShieldWeaponWritesNoShield()
         {
             var shield = new WeaponSpec(

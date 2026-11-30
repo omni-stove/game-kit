@@ -73,7 +73,7 @@
       "releaseDistance": 0.7,
       "impact": {
         "damage": 0,
-        "areaEffect": { "radius": 4, "durationSeconds": 8, "tickSeconds": 0.5, "damagePerTick": 5, "visualId": "fire" }
+        "areaEffect": { "radius": 4, "durationSeconds": 8, "tickSeconds": 0.5, "damagePerTick": 5, "burnSeconds": 3, "visualId": "fire" }
       }
     },
     {
