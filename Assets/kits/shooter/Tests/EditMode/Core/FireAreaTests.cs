@@ -18,9 +18,25 @@ namespace Shooter.Core.Tests
             Assert.That(burn.KindId, Is.EqualTo(StatusEffectKinds.Burn));
             Assert.That(burn.TickSeconds, Is.EqualTo(0.5f));
             Assert.That(burn.DamagePerTick, Is.EqualTo(5));
-            Assert.That(burn.DurationSeconds, Is.EqualTo(FireArea.DefaultBurnSeconds));
+            Assert.That(burn.DurationSeconds, Is.EqualTo(AreaEffectSpec.DefaultBurnSeconds));
             Assert.That(FireArea.Affliction(area), Is.SameAs(burn), "the same area reuses its burn");
             Assert.That(FireArea.IsFire(area), Is.True);
+        }
+
+        [Test]
+        public void AnAreaBurnsForItsOwnBurnSeconds()
+        {
+            var area = new AreaEffectSpec(4f, 8f, 0.5f, 5, visualId: "fire", burnSeconds: 5f);
+
+            Assert.That(FireArea.Affliction(area).DurationSeconds, Is.EqualTo(5f));
+            Assert.That(AreaEffectSpec.DefaultBurnSeconds, Is.EqualTo(3f));
+        }
+
+        [Test]
+        public void BurnSecondsMustBePositive()
+        {
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => new AreaEffectSpec(4f, 8f, 0.5f, 5, burnSeconds: 0f));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => new AreaEffectSpec(4f, 8f, 0.5f, 5, burnSeconds: float.PositiveInfinity));
         }
 
         [Test]

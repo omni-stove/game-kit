@@ -60,7 +60,7 @@ namespace Shooter.Server.Tests
             Step(0.2f);
 
             _combat.AreaEffects.Spread(_fireArea, Body(2).Position, 1, _fireWeaponId);
-            Step(_fireArea.DurationSeconds + FireArea.DefaultBurnSeconds + 0.5f);
+            Step(_fireArea.DurationSeconds + _fireArea.BurnSeconds + 0.5f);
 
             Assert.That(_combat.AreaEffects.Count, Is.Zero);
             Assert.That(_combat.StatusEffects.RemainingSeconds(2, StatusEffectKinds.Burn), Is.Zero);

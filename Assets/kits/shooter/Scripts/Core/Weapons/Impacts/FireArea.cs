@@ -9,8 +9,6 @@ namespace Shooter.Core
     // オフライン (AreaEffectZone) とサーバー (ServerAreaEffects) で結果をそろえるため、ここに置く。
     public static class FireArea
     {
-        public const float DefaultBurnSeconds = 3f;
-
         // 時間を小さく刻んで足し重ねた誤差で、ちょうど区切りの回を取りこぼさないための幅。
         private const float _epsilon = 1e-4f;
 
@@ -66,7 +64,7 @@ namespace Shooter.Core
         {
             // StatusEffectSpec は極端に短い間隔を受け付けないので、範囲の間隔がそれより短くても作れるようにする。
             var tickSeconds = Math.Max(spec.TickSeconds, StatusEffectSpec.MinTickSeconds);
-            return new StatusEffectSpec(StatusEffectKinds.Burn, DefaultBurnSeconds, tickSeconds, spec.DamagePerTick);
+            return new StatusEffectSpec(StatusEffectKinds.Burn, spec.BurnSeconds, tickSeconds, spec.DamagePerTick);
         }
     }
 }
