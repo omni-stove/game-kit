@@ -11,9 +11,9 @@ namespace Shooter.Core.Tests
 
         private static readonly string[] _knifeOnly = { "knife" };
         private static readonly string[] _axeAndKnife = { "axe", "knife" };
-        private static readonly string[] _headshotsOnly = { ShooterStats.Headshots };
-        private static readonly string[] _meleeKillsOnly = { ShooterStats.MeleeKills };
-        private static readonly string[] _headshotsAndMeleeKills = { ShooterStats.Headshots, ShooterStats.MeleeKills };
+        private static readonly string[] _headshotsOnly = { Stats.Headshots };
+        private static readonly string[] _meleeKillsOnly = { Stats.MeleeKills };
+        private static readonly string[] _headshotsAndMeleeKills = { Stats.Headshots, Stats.MeleeKills };
         private static readonly string[] _headshotOnly = { KillTags.Headshot };
         private static readonly string[] _expectedItemNames = { "meleeWeaponIds" };
         private static readonly string[] _blankId = { " " };
@@ -22,9 +22,9 @@ namespace Shooter.Core.Tests
         [Test]
         public void TheStatAndTagKeysKeepTheirIds()
         {
-            Assert.That(ShooterStats.Headshots, Is.EqualTo("headshots"));
-            Assert.That(ShooterStats.MeleeKills, Is.EqualTo("melee-kills"));
-            Assert.That(ShooterStats.Names, Is.EqualTo(_headshotsAndMeleeKills));
+            Assert.That(Stats.Headshots, Is.EqualTo("headshots"));
+            Assert.That(Stats.MeleeKills, Is.EqualTo("melee-kills"));
+            Assert.That(Stats.Names, Is.EqualTo(_headshotsAndMeleeKills));
             Assert.That(KillTags.Headshot, Is.EqualTo("headshot"));
             Assert.That(KillTags.Names, Is.EqualTo(_headshotOnly));
         }
@@ -32,7 +32,7 @@ namespace Shooter.Core.Tests
         [Test]
         public void TheShooterStatsAreNotTheStatsTheProfileKeepsAsItems()
         {
-            foreach (var stat in ShooterStats.Names)
+            foreach (var stat in Stats.Names)
             {
                 Assert.That(PlayerStat.IsBuiltIn(stat), Is.False, stat);
             }
@@ -41,11 +41,11 @@ namespace Shooter.Core.Tests
         [Test]
         public void KeysAreComparedExactly()
         {
-            Assert.That(ShooterStats.IsKnown("headshots"), Is.True);
-            Assert.That(ShooterStats.IsKnown("Headshots"), Is.False);
-            Assert.That(ShooterStats.IsKnown(null), Is.False);
-            Assert.That(ShooterStats.Is(ShooterStats.MeleeKills, "melee-kills"), Is.True);
-            Assert.That(ShooterStats.Is(ShooterStats.MeleeKills, "meleeKills"), Is.False);
+            Assert.That(Stats.IsKnown("headshots"), Is.True);
+            Assert.That(Stats.IsKnown("Headshots"), Is.False);
+            Assert.That(Stats.IsKnown(null), Is.False);
+            Assert.That(Stats.Is(Stats.MeleeKills, "melee-kills"), Is.True);
+            Assert.That(Stats.Is(Stats.MeleeKills, "meleeKills"), Is.False);
             Assert.That(KillTags.IsKnown("headshot"), Is.True);
             Assert.That(KillTags.IsKnown("headshots"), Is.False);
             Assert.That(KillTags.Is(null, KillTags.Headshot), Is.False);

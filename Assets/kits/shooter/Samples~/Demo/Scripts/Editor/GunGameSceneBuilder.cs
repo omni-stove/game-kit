@@ -11,7 +11,7 @@ namespace Shooter.Editor
     {
         public static string ScenePathValue => BuildSceneList.GunGameScene;
         public static string RulesPathValue => GameRulesAssetBuilder.GunGamePath;
-        public static string LadderPath => ShooterKitRoot.OutputPath("Weapons/GunGameLadder.asset");
+        public static string LadderPath => AssetRoots.OutputPath("Weapons/GunGameLadder.asset");
         public const string MenuPath = SceneBuildSteps.MenuPath;
 
         public const int BotCount = 5;

@@ -645,7 +645,7 @@ namespace Shooter.Runtime
             }
 
             Debug.Log(ModeLog.Restart(), this);
-            ShooterScenes.Reload(this);
+            Scenes.Reload(this);
         }
 
         public void Stop()

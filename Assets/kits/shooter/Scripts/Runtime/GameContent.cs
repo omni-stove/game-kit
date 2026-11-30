@@ -1042,7 +1042,7 @@ namespace Shooter.Runtime
         private static void ForgetLoaded()
         {
             KitTuning.Reload();
-            ShooterScenes.Table = null;
+            Scenes.Table = null;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

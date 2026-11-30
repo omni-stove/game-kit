@@ -12,8 +12,8 @@ namespace Shooter.Editor
 {
     public static class PresentationAssetBuilder
     {
-        public static string AudioFolder => ShooterKitRoot.OutputPath("Audio");
-        public static string PresentationFolder => ShooterKitRoot.OutputPath("Presentation");
+        public static string AudioFolder => AssetRoots.OutputPath("Audio");
+        public static string PresentationFolder => AssetRoots.OutputPath("Presentation");
         // 実行時に PresentationCatalog.Load で読めるよう、Resources の下に置く。
         public static string CatalogPath => PresentationFolder + "/Resources/" + PresentationCatalog.ResourcePath + ".asset";
 

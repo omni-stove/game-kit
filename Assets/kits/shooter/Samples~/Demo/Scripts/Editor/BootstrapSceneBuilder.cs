@@ -143,7 +143,7 @@ namespace Shooter.Editor
 
         public const int ElevatorTopStop = 1;
 
-        public static string PlatformFolder => ShooterKitRoot.OutputPath("Platforms");
+        public static string PlatformFolder => AssetRoots.OutputPath("Platforms");
 
         public static string ElevatorSettingsPath => PlatformFolder + "/RangeElevator.asset";
 

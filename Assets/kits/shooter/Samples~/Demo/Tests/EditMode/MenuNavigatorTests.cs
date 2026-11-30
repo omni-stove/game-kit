@@ -141,7 +141,7 @@ namespace Shooter.Tests.EditMode
         {
             MenuNavigator.Table = null;
             var table = new SceneTransitionSpec(scenes: new[] { new SceneEntry(MenuRoute.RangeSceneId, "Assets/Game/Range.unity") });
-            ShooterScenes.Table = table;
+            Scenes.Table = table;
             try
             {
                 Assert.That(MenuNavigator.Table, Is.SameAs(table));
@@ -149,7 +149,7 @@ namespace Shooter.Tests.EditMode
             }
             finally
             {
-                ShooterScenes.Table = null;
+                Scenes.Table = null;
             }
         }
 

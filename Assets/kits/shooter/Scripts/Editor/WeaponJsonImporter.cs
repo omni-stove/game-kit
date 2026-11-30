@@ -136,7 +136,7 @@ namespace Shooter.Editor
                 throw new ArgumentException($"{LogTag} the JSON source must not be empty", nameof(source));
             }
 
-            var trimmed = ShooterKitRoot.PhysicalPath(source.Trim());
+            var trimmed = AssetRoots.PhysicalPath(source.Trim());
             if (File.Exists(trimmed))
             {
                 return new[] { trimmed.Replace('\\', '/') };

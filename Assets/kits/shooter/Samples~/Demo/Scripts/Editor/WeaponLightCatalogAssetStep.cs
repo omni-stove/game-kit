@@ -48,7 +48,7 @@ namespace Shooter.Editor
 
         public static string AssetPath => PresentationAssetBuilder.PresentationFolder + "/Resources/" + WeaponLightCatalog.ResourcePath + ".asset";
 
-        public static string AssetFolder => ShooterKitRoot.OutputPath("Presentation/WeaponLight");
+        public static string AssetFolder => AssetRoots.OutputPath("Presentation/WeaponLight");
 
         public string Name => "WeaponLightCatalog";
 

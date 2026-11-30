@@ -21,7 +21,7 @@ namespace Shooter.Tests.EditMode
 
         private static string[] DemoIdentifiers()
         {
-            var demo = ShooterKitRoot.PhysicalPath(ShooterKitRoot.BundledPath("Samples~/Demo"));
+            var demo = AssetRoots.PhysicalPath(AssetRoots.BundledPath("Samples~/Demo"));
             return new[] { "*.unity", "*.asset", "*.prefab" }
                 .SelectMany(pattern => Directory.GetFiles(demo, pattern, SearchOption.AllDirectories))
                 .SelectMany(File.ReadLines)

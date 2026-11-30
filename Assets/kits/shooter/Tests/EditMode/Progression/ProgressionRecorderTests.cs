@@ -535,8 +535,8 @@ namespace Shooter.Tests.EditMode
             _recorder.Install();
 
             Assert.That(_storage.Has(ProfileStore.RejectedSlot), Is.False);
-            Assert.That(_recorder.Profile.CountOf(ShooterStats.Headshots), Is.EqualTo(4));
-            Assert.That(_recorder.Profile.CountOf(ShooterStats.MeleeKills), Is.EqualTo(2));
+            Assert.That(_recorder.Profile.CountOf(Stats.Headshots), Is.EqualTo(4));
+            Assert.That(_recorder.Profile.CountOf(Stats.MeleeKills), Is.EqualTo(2));
 
             CombatEvents.RaiseMatchFinished(new MatchResult(MatchOutcome.Lost, 0, 0, 0));
 
@@ -584,7 +584,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void TheLedgerKeepsTheAchievementsAndStats()
         {
-            var stats = new Dictionary<string, int> { { ShooterStats.Headshots, 3 }, { ShooterStats.MeleeKills, 1 } };
+            var stats = new Dictionary<string, int> { { Stats.Headshots, 3 }, { Stats.MeleeKills, 1 } };
             new ProfileStore(_storage).Save(new PlayerProfile(0, 0, 0, 0, 0, 0, stats, 60, new[] { "first-blood" }));
             _recorder.Install();
 

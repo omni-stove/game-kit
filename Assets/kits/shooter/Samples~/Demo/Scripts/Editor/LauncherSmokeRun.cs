@@ -361,7 +361,7 @@ namespace Shooter.Editor
 
         private static WeaponDefinition LoadSample(string jsonFile)
         {
-            var path = ShooterKitRoot.PhysicalPath(WeaponAssetBuilder.JsonFolder + "/" + jsonFile);
+            var path = AssetRoots.PhysicalPath(WeaponAssetBuilder.JsonFolder + "/" + jsonFile);
             var id = WeaponJsonImporter.ParseSpec(System.IO.File.ReadAllText(path), jsonFile).Id;
             if (!WeaponAssetBuilder.LoadRangeWeapons().TryFind(id, out var weapon))
             {

@@ -14,7 +14,7 @@ namespace Shooter.Editor
 {
     public static class NetSceneBuilder
     {
-        public static string MatchDefinitionPath => ShooterKitRoot.OutputPath("Rules/NetMatch.asset");
+        public static string MatchDefinitionPath => AssetRoots.OutputPath("Rules/NetMatch.asset");
 
         public static string ScenePath => BuildSceneList.NetTestScene;
 

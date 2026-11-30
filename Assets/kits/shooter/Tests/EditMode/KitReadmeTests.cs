@@ -11,7 +11,7 @@ namespace Shooter.Tests.EditMode
     {
         private static string ReadReadme()
         {
-            return File.ReadAllText(ShooterKitRoot.PhysicalPath(ShooterKitRoot.BundledPath("README.md")));
+            return File.ReadAllText(AssetRoots.PhysicalPath(AssetRoots.BundledPath("README.md")));
         }
 
         [Test]
@@ -45,7 +45,7 @@ namespace Shooter.Tests.EditMode
         public void TheReadmeInstallsTheVersionsOfThePackages()
         {
             var readme = ReadReadme();
-            var shooter = File.ReadAllText(ShooterKitRoot.PhysicalPath(ShooterKitRoot.BundledPath("package.json")));
+            var shooter = File.ReadAllText(AssetRoots.PhysicalPath(AssetRoots.BundledPath("package.json")));
 
             Assert.That(shooter, Does.Contain("\"version\": \"0.2.0\""));
             Assert.That(shooter, Does.Contain("\"com.omnistove.game-kit\": \"0.2.0\""));

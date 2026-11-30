@@ -97,7 +97,7 @@ namespace Shooter.Tests.EditMode
         {
             var guide = ReadGuide();
             var file = DemoSample.Root + "/Weapons/ReferenceJson/" + name + ".json";
-            var physical = ShooterKitRoot.PhysicalPath(file);
+            var physical = AssetRoots.PhysicalPath(file);
             Assert.That(File.Exists(physical), Is.True, file + " is missing");
 
             var spec = WeaponJsonImporter.ParseSpec(File.ReadAllText(physical), file);
@@ -120,7 +120,7 @@ namespace Shooter.Tests.EditMode
         public void TheEditedPistolStartsSemiAutomaticWithATwentyRoundMagazine()
         {
             var file = DemoSample.Root + "/Weapons/ReferenceJson/CompactPistol.json";
-            var spec = WeaponJsonImporter.ParseSpec(File.ReadAllText(ShooterKitRoot.PhysicalPath(file)), file);
+            var spec = WeaponJsonImporter.ParseSpec(File.ReadAllText(AssetRoots.PhysicalPath(file)), file);
 
             Assert.That(spec.FireMode, Is.EqualTo(FireMode.Semi));
             Assert.That(spec.MagazineSize, Is.EqualTo(20));
@@ -144,7 +144,7 @@ namespace Shooter.Tests.EditMode
         public void TheGuidePointsAtTheTuningFolderInsteadOfListingItsFiles()
         {
             var guide = ReadGuide();
-            var folder = ShooterKitRoot.PhysicalPath(ShooterKitRoot.BundledPath("Resources/Tuning"));
+            var folder = AssetRoots.PhysicalPath(AssetRoots.BundledPath("Resources/Tuning"));
             var named = Directory.GetFiles(folder, "*.json")
                 .Select(Path.GetFileName)
                 .Where(file => guide.Contains("`" + file + "`"))

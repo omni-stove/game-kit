@@ -9,10 +9,10 @@ namespace Shooter.Editor
         public const string MissionId = "Campaign02";
         public static string MissionNameKey => MissionDefinition.NameKeyOf(MissionId);
         public static string ScenePath => BuildSceneList.Campaign02Scene;
-        public static string DefinitionPath => ShooterKitRoot.OutputPath("Missions/" + MissionId + ".asset");
+        public static string DefinitionPath => AssetRoots.OutputPath("Missions/" + MissionId + ".asset");
 
         // Unity の慣習どおり、焼いた NavMesh はシーン名のフォルダに置く。
-        public static string NavMeshDataPath => ShooterKitRoot.OutputPath("Scenes/" + MissionId + "/" + CampaignSceneBuilder.NavMeshDataFileName);
+        public static string NavMeshDataPath => AssetRoots.OutputPath("Scenes/" + MissionId + "/" + CampaignSceneBuilder.NavMeshDataFileName);
 
         public const string EnterBuildingId = "enter_building";
         public const string UseTerminalId = "use_terminal";

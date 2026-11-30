@@ -59,7 +59,7 @@ namespace Shooter.Editor
             _definitionPath = SceneBuildHelpers.ValidateAssetPath(definitionPath);
         }
 
-        public static string DefaultDefinitionPath => ShooterKitRoot.OutputPath("Bosses") + "/" + FixtureName + ".asset";
+        public static string DefaultDefinitionPath => AssetRoots.OutputPath("Bosses") + "/" + FixtureName + ".asset";
 
         public string DefinitionPath => _definitionPath;
 

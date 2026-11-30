@@ -22,7 +22,7 @@ namespace Shooter.Tests.EditMode
         {
             var builder = new PayloadSceneBuilder();
 
-            Assert.That(builder.ScenePath, Is.EqualTo(ShooterKitRoot.OutputScene("Payload")));
+            Assert.That(builder.ScenePath, Is.EqualTo(AssetRoots.OutputScene("Payload")));
             Assert.That(builder.ScenePath, Is.EqualTo(BuildSceneList.PayloadScene));
             Assert.That(builder.RulesPath, Is.EqualTo(GameRulesAssetBuilder.PayloadPath));
             Assert.That(builder.RulesPath, Is.EqualTo(GameRulesAssetBuilder.ModeRulesPath(GameRulesAssetBuilder.PayloadName)));

@@ -882,7 +882,7 @@ namespace Shooter.NetV2
 
         private System.Collections.IEnumerator RetryReturnToMenu(IMenuNavigator menu, MenuReturnReason reason)
         {
-            while (ShooterScenes.IsSwitching)
+            while (Scenes.IsSwitching)
             {
                 yield return null;
             }

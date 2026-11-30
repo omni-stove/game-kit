@@ -88,7 +88,7 @@ namespace Shooter.Editor
         // 蹴り開ける南のドアの方を向かせる。
         public static Quaternion InsideFacing => Quaternion.LookRotation(Vector3.back, Vector3.up);
 
-        public static string ChargeTuningPath => ShooterKitRoot.OutputPath("Tuning/" + FeatureSceneBuilder.PlaygroundName + "BreachCharge.json");
+        public static string ChargeTuningPath => AssetRoots.OutputPath("Tuning/" + FeatureSceneBuilder.PlaygroundName + "BreachCharge.json");
 
         public static Bounds Footprint
         {

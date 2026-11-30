@@ -127,7 +127,7 @@ namespace Shooter.Editor
                 "SceneTransitionTuning", KitTuning.SceneTransitionResourcePath, c => c.SceneTransitionTuning, (c, v) => c.SceneTransitionTuning = v),
         };
 
-        public static string DefaultPath => ShooterKitRoot.OutputPath("Resources/" + GameContent.ResourceFolder + "/" + FileName);
+        public static string DefaultPath => AssetRoots.OutputPath("Resources/" + GameContent.ResourceFolder + "/" + FileName);
 
         [MenuItem(MenuPath)]
         public static void Create()
@@ -292,7 +292,7 @@ namespace Shooter.Editor
         // キットの Resources/Tuning/ にある同梱のものは欄が空でも読まれ、C# のスクリプトも TextAsset なので、どちらも候補にしない。
         public static IReadOnlyList<TextAsset> FindTuningInProject(string fileName)
         {
-            var bundled = ShooterKitRoot.BundledPath("Resources/" + TuningFolder);
+            var bundled = AssetRoots.BundledPath("Resources/" + TuningFolder);
             return AssetDatabase.FindAssets("t:" + nameof(TextAsset), new[] { SearchFolder })
                 .Select(AssetDatabase.GUIDToAssetPath)
                 .Distinct(StringComparer.Ordinal)

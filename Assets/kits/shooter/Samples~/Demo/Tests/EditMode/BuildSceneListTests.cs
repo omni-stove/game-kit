@@ -25,8 +25,8 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void TheMenuIdsOpenTheListedScenes()
         {
-            Shooter.Runtime.ShooterScenes.Table = null;
-            var table = Shooter.Runtime.ShooterScenes.Table;
+            Shooter.Runtime.Scenes.Table = null;
+            var table = Shooter.Runtime.Scenes.Table;
             var scenes = Shooter.Runtime.MenuSceneSettings.LoadScenes();
 
             Assert.That(table.Find(scenes.MainMenu)?.ScenePath, Is.EqualTo(BuildSceneList.MainMenuScene));
@@ -38,8 +38,8 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void EveryListedSceneHasAnIdInTheSceneTable()
         {
-            Shooter.Runtime.ShooterScenes.Table = null;
-            var table = Shooter.Runtime.ShooterScenes.Table;
+            Shooter.Runtime.Scenes.Table = null;
+            var table = Shooter.Runtime.Scenes.Table;
 
             foreach (var path in BuildSceneList.Scenes)
             {

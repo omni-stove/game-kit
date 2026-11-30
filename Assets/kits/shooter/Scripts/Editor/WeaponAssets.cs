@@ -10,7 +10,7 @@ namespace Shooter.Editor
     {
         public const string CatalogFileName = "WeaponCatalog.asset";
 
-        public static string Folder => ShooterKitRoot.OutputPath("Weapons");
+        public static string Folder => AssetRoots.OutputPath("Weapons");
 
         public static string CatalogPath => Folder + "/" + CatalogFileName;
 

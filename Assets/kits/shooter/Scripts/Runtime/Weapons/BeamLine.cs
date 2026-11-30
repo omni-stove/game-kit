@@ -104,7 +104,7 @@ namespace Shooter.Runtime
 
         public static BeamSettings FindSettings(GameObject shooter, string weaponId)
         {
-            var definition = ShooterWeapons.Find(shooter, weaponId);
+            var definition = Weapons.Find(shooter, weaponId);
             return definition != null ? definition.Beam : null;
         }
 

@@ -10,7 +10,7 @@ namespace Shooter.Editor
         public const string MenuPath = "Shooter/Register Build Scenes";
         public const string LogTag = "[BuildSceneList]";
 
-        // シーンはどれも出力先ルート (ShooterKitRoot.Output) の Scenes の下に置く。ルートは引数と EditorPrefs で変わるので、読むたびに組む。
+        // シーンはどれも出力先ルート (AssetRoots.Output) の Scenes の下に置く。ルートは引数と EditorPrefs で変わるので、読むたびに組む。
         // 実行時はシーンを Id で開くので、ここのファイル名はキットのシーンの表 (Resources/Tuning/scene-transition.json) のパスにそろえる (一致はテストで確かめる)。
 
         public const string MainMenuSceneName = "MainMenu";
@@ -18,22 +18,22 @@ namespace Shooter.Editor
         public const string CampaignSceneName = "Campaign01";
         public const string NetTestSceneName = "NetTest";
 
-        public static string MainMenuScene => ShooterKitRoot.OutputScene(MainMenuSceneName);
+        public static string MainMenuScene => AssetRoots.OutputScene(MainMenuSceneName);
 
-        public static string BootstrapScene => ShooterKitRoot.OutputScene(BootstrapSceneName);
+        public static string BootstrapScene => AssetRoots.OutputScene(BootstrapSceneName);
 
-        public static string EnemyAiTestScene => ShooterKitRoot.OutputScene("EnemyAiTest");
-        public static string MissionTestScene => ShooterKitRoot.OutputScene("MissionTest");
-        public static string DestructionTestScene => ShooterKitRoot.OutputScene("DestructionTest");
-        public static string VehicleRangeScene => ShooterKitRoot.OutputScene("VehicleRange");
-        public static string CampaignScene => ShooterKitRoot.OutputScene(CampaignSceneName);
+        public static string EnemyAiTestScene => AssetRoots.OutputScene("EnemyAiTest");
+        public static string MissionTestScene => AssetRoots.OutputScene("MissionTest");
+        public static string DestructionTestScene => AssetRoots.OutputScene("DestructionTest");
+        public static string VehicleRangeScene => AssetRoots.OutputScene("VehicleRange");
+        public static string CampaignScene => AssetRoots.OutputScene(CampaignSceneName);
 
-        public static string Campaign02Scene => ShooterKitRoot.OutputScene("Campaign02");
+        public static string Campaign02Scene => AssetRoots.OutputScene("Campaign02");
 
-        public static string TpsRangeScene => ShooterKitRoot.OutputScene("TpsRange");
+        public static string TpsRangeScene => AssetRoots.OutputScene("TpsRange");
 
         // 機能を試すシーン (FeatureSceneBuilder)。名前が一覧で見切れないよう短くする。
-        public static string FeatureScene(string name) => ShooterKitRoot.OutputScene(name);
+        public static string FeatureScene(string name) => AssetRoots.OutputScene(name);
 
         public static string PlaygroundScene => FeatureScene(FeatureSceneBuilder.PlaygroundName);
 
@@ -56,42 +56,42 @@ namespace Shooter.Editor
             }
         }
 
-        public static string DominationScene => ShooterKitRoot.OutputScene("Domination");
+        public static string DominationScene => AssetRoots.OutputScene("Domination");
 
-        public static string WaveTestScene => ShooterKitRoot.OutputScene("WaveTest");
+        public static string WaveTestScene => AssetRoots.OutputScene("WaveTest");
 
         // 対戦・PvE モード。名前とルールはそれぞれ GameRulesAssetBuilder.ModeNames と <名前>Path に揃える (一致はテストで確かめる)。
-        public static string FreeForAllScene => ShooterKitRoot.OutputScene(GameRulesAssetBuilder.FreeForAllName);
+        public static string FreeForAllScene => AssetRoots.OutputScene(GameRulesAssetBuilder.FreeForAllName);
 
-        public static string KillConfirmedScene => ShooterKitRoot.OutputScene(GameRulesAssetBuilder.KillConfirmedName);
+        public static string KillConfirmedScene => AssetRoots.OutputScene(GameRulesAssetBuilder.KillConfirmedName);
 
-        public static string GunGameScene => ShooterKitRoot.OutputScene(GameRulesAssetBuilder.GunGameName);
+        public static string GunGameScene => AssetRoots.OutputScene(GameRulesAssetBuilder.GunGameName);
 
-        public static string HardpointScene => ShooterKitRoot.OutputScene(GameRulesAssetBuilder.HardpointName);
+        public static string HardpointScene => AssetRoots.OutputScene(GameRulesAssetBuilder.HardpointName);
 
-        public static string GuardianScene => ShooterKitRoot.OutputScene(GameRulesAssetBuilder.GuardianName);
-        public static string ExecutionScene => ShooterKitRoot.OutputScene(GameRulesAssetBuilder.ExecutionName);
-        public static string SearchAndDestroyScene => ShooterKitRoot.OutputScene(GameRulesAssetBuilder.SearchAndDestroyName);
+        public static string GuardianScene => AssetRoots.OutputScene(GameRulesAssetBuilder.GuardianName);
+        public static string ExecutionScene => AssetRoots.OutputScene(GameRulesAssetBuilder.ExecutionName);
+        public static string SearchAndDestroyScene => AssetRoots.OutputScene(GameRulesAssetBuilder.SearchAndDestroyName);
 
-        public static string CaptureTheFlagScene => ShooterKitRoot.OutputScene(GameRulesAssetBuilder.CaptureTheFlagName);
+        public static string CaptureTheFlagScene => AssetRoots.OutputScene(GameRulesAssetBuilder.CaptureTheFlagName);
 
-        public static string HordeScene => ShooterKitRoot.OutputScene(GameRulesAssetBuilder.HordeName);
-        public static string BattleRoyaleScene => ShooterKitRoot.OutputScene(GameRulesAssetBuilder.BattleRoyaleName);
-        public static string InfectedScene => ShooterKitRoot.OutputScene(GameRulesAssetBuilder.InfectedName);
-        public static string ExtractionScene => ShooterKitRoot.OutputScene(GameRulesAssetBuilder.ExtractionName);
-        public static string PayloadScene => ShooterKitRoot.OutputScene(GameRulesAssetBuilder.PayloadName);
-        public static string JuggernautScene => ShooterKitRoot.OutputScene(GameRulesAssetBuilder.JuggernautName);
-        public static string VipScene => ShooterKitRoot.OutputScene(GameRulesAssetBuilder.VipName);
+        public static string HordeScene => AssetRoots.OutputScene(GameRulesAssetBuilder.HordeName);
+        public static string BattleRoyaleScene => AssetRoots.OutputScene(GameRulesAssetBuilder.BattleRoyaleName);
+        public static string InfectedScene => AssetRoots.OutputScene(GameRulesAssetBuilder.InfectedName);
+        public static string ExtractionScene => AssetRoots.OutputScene(GameRulesAssetBuilder.ExtractionName);
+        public static string PayloadScene => AssetRoots.OutputScene(GameRulesAssetBuilder.PayloadName);
+        public static string JuggernautScene => AssetRoots.OutputScene(GameRulesAssetBuilder.JuggernautName);
+        public static string VipScene => AssetRoots.OutputScene(GameRulesAssetBuilder.VipName);
 
-        public static string ModeTestScene => ShooterKitRoot.OutputScene("ModeTest");
+        public static string ModeTestScene => AssetRoots.OutputScene("ModeTest");
 
-        public static string NetTestScene => ShooterKitRoot.OutputScene(NetTestSceneName);
+        public static string NetTestScene => AssetRoots.OutputScene(NetTestSceneName);
 
         // この Editor のアセンブリは Shooter.Samples.Net.Editor を参照しないので、ArenaSceneBuilder のマップ名を文字列で持つ (一致はテストで確かめる)。
-        public static string NetArena01Scene => ShooterKitRoot.OutputScene("NetArena01");
+        public static string NetArena01Scene => AssetRoots.OutputScene("NetArena01");
 
         // NetArena01 と同じく、NetSceneBuilder.BattleRoyaleMapName を文字列で持つ (一致はテストで確かめる)。
-        public static string NetBattleRoyaleScene => ShooterKitRoot.OutputScene("NetBattleRoyale");
+        public static string NetBattleRoyaleScene => AssetRoots.OutputScene("NetBattleRoyale");
 
         // この順に Build Settings へ並べるので、先頭は起動時のシーンにする。
         public static IReadOnlyList<string> Scenes

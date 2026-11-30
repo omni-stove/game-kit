@@ -26,7 +26,7 @@ namespace Shooter.Net.Tests
             _logs.Clear();
             _changes.Clear();
             _backend = new FakeLobbyBackend();
-            _control = new NetV2PartyControl(new PartySession(_backend, _version, ShooterParty.Default, _logs.Add));
+            _control = new NetV2PartyControl(new PartySession(_backend, _version, Party.Default, _logs.Add));
             _control.StatusChanged += _changes.Add;
         }
 
@@ -125,7 +125,7 @@ namespace Shooter.Net.Tests
         [Test]
         public void RefusesANullSkillRatingSource()
         {
-            var session = new PartySession(new FakeLobbyBackend(), _version, ShooterParty.Default, _logs.Add);
+            var session = new PartySession(new FakeLobbyBackend(), _version, Party.Default, _logs.Add);
 
             Assert.Throws<ArgumentNullException>(() => new NetV2PartyControl(session, null));
             session.Dispose();
@@ -137,7 +137,7 @@ namespace Shooter.Net.Tests
             _control.Dispose();
             int? rating = 1000;
             _backend = new FakeLobbyBackend();
-            _control = new NetV2PartyControl(new PartySession(_backend, _version, ShooterParty.Default, _logs.Add), () => rating);
+            _control = new NetV2PartyControl(new PartySession(_backend, _version, Party.Default, _logs.Add), () => rating);
 
             _control.Tick(1f);
             Assert.That(_control.Session.SkillRating, Is.EqualTo(1000));

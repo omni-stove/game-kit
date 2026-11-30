@@ -99,7 +99,7 @@ namespace Shooter.Editor
         // 掴めない面は組み込みの別のレイヤー (GrappleWallFixture.NotGrabbableLayer) に置いて試す。
         public const int GrappleGrabbableLayers = 1 << 0;
 
-        public static string Folder => ShooterKitRoot.OutputPath("Abilities");
+        public static string Folder => AssetRoots.OutputPath("Abilities");
 
         public static string NullAbilityPath => Folder + "/NullAbility.asset";
 

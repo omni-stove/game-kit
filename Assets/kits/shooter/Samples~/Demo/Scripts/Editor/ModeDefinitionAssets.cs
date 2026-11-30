@@ -9,7 +9,7 @@ namespace Shooter.Editor
     {
         public const string LogTag = "[ModeDefinitionAssets]";
 
-        public static string Folder => ShooterKitRoot.OutputPath("Modes");
+        public static string Folder => AssetRoots.OutputPath("Modes");
 
         public static string PathOf(string modeName)
         {

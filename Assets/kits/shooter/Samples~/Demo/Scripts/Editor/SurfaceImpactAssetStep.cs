@@ -36,9 +36,9 @@ namespace Shooter.Editor
         private static readonly int[] WobbleFrequencies = { 3, 5, 7, 11 };
         private static readonly float[] WobbleAmplitudes = { 0.05f, 0.04f, 0.03f, 0.02f };
 
-        public static string AudioFolder => ShooterKitRoot.OutputPath("Audio/SurfaceImpact");
+        public static string AudioFolder => AssetRoots.OutputPath("Audio/SurfaceImpact");
 
-        public static string AssetFolder => ShooterKitRoot.OutputPath("Presentation/SurfaceImpact");
+        public static string AssetFolder => AssetRoots.OutputPath("Presentation/SurfaceImpact");
 
         // 実行時に SurfaceImpactCatalog.Load で読めるよう、Resources の下に置く。
         public static string CatalogPath => PresentationAssetBuilder.PresentationFolder + "/Resources/" + SurfaceImpactCatalog.ResourcePath + ".asset";

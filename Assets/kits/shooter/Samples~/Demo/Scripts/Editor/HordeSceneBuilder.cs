@@ -14,7 +14,7 @@ namespace Shooter.Editor
     {
         public static string ScenePathValue => BuildSceneList.HordeScene;
         public static string RulesPathValue => GameRulesAssetBuilder.HordePath;
-        public static string DefinitionPath => ShooterKitRoot.OutputPath("Modes/Horde.asset");
+        public static string DefinitionPath => AssetRoots.OutputPath("Modes/Horde.asset");
         public const string MenuPath = SceneBuildSteps.MenuPath;
 
         public const string BaseRootName = "Base";

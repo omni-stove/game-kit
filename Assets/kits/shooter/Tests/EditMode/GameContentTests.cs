@@ -33,7 +33,7 @@ namespace Shooter.Tests.EditMode
         public void TearDown()
         {
             GameContent.Use(null);
-            ShooterScenes.Table = null;
+            Scenes.Table = null;
             foreach (var created in _created)
             {
                 if (created != null)
@@ -141,15 +141,15 @@ namespace Shooter.Tests.EditMode
                 + " { \"id\": \"NetArena01\", \"scenePath\": \"Assets/Maps/Arena/Night.unity\" } ] }"));
             GameContent.Use(content);
 
-            var table = ShooterScenes.Table;
+            var table = Scenes.Table;
 
             Assert.That(table.FadeOutSeconds, Is.EqualTo(0.5f));
             Assert.That(table.Find(MenuRoute.MainMenuSceneId).ScenePath, Is.EqualTo("Assets/MyGame/Scenes/Front.unity"),
                 "a relative path is put under the scene root");
-            Assert.That(ShooterScenes.PathOf("NetArena01"), Is.EqualTo("Assets/Maps/Arena/Night.unity"),
+            Assert.That(Scenes.PathOf("NetArena01"), Is.EqualTo("Assets/Maps/Arena/Night.unity"),
                 "the server's map id opens the scene the table names, whatever its file name");
-            Assert.That(ShooterScenes.Find("Night"), Is.Null, "the scene's file name is not an id");
-            Assert.That(ShooterScenes.Find(null), Is.Null);
+            Assert.That(Scenes.Find("Night"), Is.Null, "the scene's file name is not an id");
+            Assert.That(Scenes.Find(null), Is.Null);
         }
 
         [Test]
@@ -161,11 +161,11 @@ namespace Shooter.Tests.EditMode
             second.SceneTransitionTuning = Track(new TextAsset("{ \"scenes\": [ { \"id\": \"two\", \"scenePath\": \"Assets/Two.unity\" } ] }"));
 
             GameContent.Use(first);
-            Assert.That(ShooterScenes.PathOf("one"), Is.EqualTo("Assets/One.unity"));
+            Assert.That(Scenes.PathOf("one"), Is.EqualTo("Assets/One.unity"));
 
             GameContent.Use(second);
-            Assert.That(ShooterScenes.PathOf("one"), Is.Null);
-            Assert.That(ShooterScenes.PathOf("two"), Is.EqualTo("Assets/Two.unity"));
+            Assert.That(Scenes.PathOf("one"), Is.Null);
+            Assert.That(Scenes.PathOf("two"), Is.EqualTo("Assets/Two.unity"));
         }
 
         [Test]
@@ -176,7 +176,7 @@ namespace Shooter.Tests.EditMode
             GameContent.Use(content);
             LogAssert.Expect(LogType.Error, new Regex(Regex.Escape(KitTuning.LogTag) + " .*fadeInSeconds.*using the default values instead"));
 
-            Assert.That(ShooterScenes.Table.Scenes, Is.Empty);
+            Assert.That(Scenes.Table.Scenes, Is.Empty);
         }
 
         [Test]
@@ -184,7 +184,7 @@ namespace Shooter.Tests.EditMode
         {
             GameContent.Use(Content("A"));
 
-            var table = ShooterScenes.Table;
+            var table = Scenes.Table;
             var root = MenuSceneSettings.LoadSceneRoot();
 
             Assert.That(table.Find(MenuRoute.MainMenuSceneId).ScenePath, Is.EqualTo(root + "/Scenes/MainMenu.unity"));
@@ -207,7 +207,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void SwitchingScenesNeedsPlayMode()
         {
-            Assert.Throws<System.InvalidOperationException>(() => ShooterScenes.Go(MenuRoute.MainMenuSceneId));
+            Assert.Throws<System.InvalidOperationException>(() => Scenes.Go(MenuRoute.MainMenuSceneId));
         }
 
         [Test]

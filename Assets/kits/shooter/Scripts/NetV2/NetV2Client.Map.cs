@@ -17,21 +17,21 @@ namespace Shooter.NetV2
             _loadingMap = map;
             _mapTransition = null;
             _mapPending = false;
-            var scene = ShooterScenes.Find(map);
+            var scene = Scenes.Find(map);
             if (scene == null)
             {
                 Leave(ExitMisconfigured, LogTag + " the server's map " + map + " is not an id in the scene table ("
-                    + string.Join(", ", SceneTable.Ids(ShooterScenes.Table)) + "); add the map to the table and rebuild");
+                    + string.Join(", ", SceneTable.Ids(Scenes.Table)) + "); add the map to the table and rebuild");
                 return;
             }
 
-            if (ShooterScenes.IsActive(map))
+            if (Scenes.IsActive(map))
             {
                 EnterMap(map);
                 return;
             }
 
-            if (!ShooterScenes.InBuild(scene.ScenePath))
+            if (!Scenes.InBuild(scene.ScenePath))
             {
                 Leave(ExitMisconfigured, LogTag + " the server's map " + map + " (" + scene.ScenePath + ") is not a scene in this build; build the map and rebuild");
                 return;
@@ -53,12 +53,12 @@ namespace Shooter.NetV2
 
             if (_mapTransition == null)
             {
-                if (ShooterScenes.IsSwitching)
+                if (Scenes.IsSwitching)
                 {
                     return;
                 }
 
-                _mapTransition = ShooterScenes.Go(_loadingMap, this);
+                _mapTransition = Scenes.Go(_loadingMap, this);
                 if (_mapTransition == null)
                 {
                     _mapPending = false;

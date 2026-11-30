@@ -15,7 +15,7 @@ namespace Shooter.Tests.EditMode
         private static readonly AchievementSpec _achievements = new AchievementSpec(new[]
         {
             new AchievementDefinition("first-blood", "achievement.first-blood", "achievement.first-blood.description", PlayerStat.Kills, 1),
-            new AchievementDefinition("marksman", "achievement.marksman", "achievement.marksman.description", ShooterStats.Headshots, 50),
+            new AchievementDefinition("marksman", "achievement.marksman", "achievement.marksman.description", Stats.Headshots, 50),
             new AchievementDefinition("veteran", "achievement.veteran", "achievement.veteran.description", PlayerStat.MatchesPlayed, 25),
             new AchievementDefinition("victor", "achievement.victor", "achievement.victor.description", PlayerStat.MatchesWon, 10),
         });
@@ -41,7 +41,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void ShowsTheRecordAndThePlayTime()
         {
-            Open(new PlayerProfile(0, 12, 4, 8, 3, 5, Stats(4, 2), 7384, null));
+            Open(new PlayerProfile(0, 12, 4, 8, 3, 5, StatsWith(4, 2), 7384, null));
 
             Assert.That(_panel.TitleText, Is.EqualTo("統計"));
             Assert.That(_panel.StatLines, Is.EqualTo(new[]
@@ -87,7 +87,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void ListsEachAchievementWithItsProgressOrAsDone()
         {
-            Open(new PlayerProfile(0, 3, 0, 30, 2, 0, Stats(7, 0), 0, new[] { "first-blood", "veteran" }));
+            Open(new PlayerProfile(0, 3, 0, 30, 2, 0, StatsWith(7, 0), 0, new[] { "first-blood", "veteran" }));
 
             Assert.That(_panel.AchievementsTitleText, Is.EqualTo("実績 2/4"));
             Assert.That(_panel.AchievementLines, Is.EqualTo(new[]
@@ -217,9 +217,9 @@ namespace Shooter.Tests.EditMode
             _panel.Cancelled += () => _cancelled++;
         }
 
-        private static Dictionary<string, int> Stats(int headshots, int meleeKills)
+        private static Dictionary<string, int> StatsWith(int headshots, int meleeKills)
         {
-            return new Dictionary<string, int> { { ShooterStats.Headshots, headshots }, { ShooterStats.MeleeKills, meleeKills } };
+            return new Dictionary<string, int> { { Stats.Headshots, headshots }, { Stats.MeleeKills, meleeKills } };
         }
     }
 }

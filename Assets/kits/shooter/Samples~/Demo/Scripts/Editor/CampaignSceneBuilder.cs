@@ -16,12 +16,12 @@ namespace Shooter.Editor
     public static class CampaignSceneBuilder
     {
         public static string ScenePath => BuildSceneList.CampaignScene;
-        public static string DefinitionPath => ShooterKitRoot.OutputPath("Missions/" + MissionId + ".asset");
+        public static string DefinitionPath => AssetRoots.OutputPath("Missions/" + MissionId + ".asset");
 
         public const string NavMeshDataFileName = "NavMesh-Level.asset";
 
         // Unity の慣習どおり、焼いた NavMesh はシーン名のフォルダに置く。
-        public static string NavMeshDataPath => ShooterKitRoot.OutputPath("Scenes/" + MissionId + "/" + NavMeshDataFileName);
+        public static string NavMeshDataPath => AssetRoots.OutputPath("Scenes/" + MissionId + "/" + NavMeshDataFileName);
 
         public const string MenuPath = SceneBuildSteps.MenuPath;
         public const string LogTag = "[CampaignSceneBuilder]";

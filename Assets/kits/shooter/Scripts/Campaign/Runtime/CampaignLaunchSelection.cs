@@ -77,14 +77,14 @@ namespace Shooter.Runtime
         // 切り替えは表に無いシーンや Build Settings に無いシーンでもログを出すだけで戻るので、選択だけが残らないよう先に確かめる。
         private static Action<string> SwitcherFor(MissionCatalogEntry entry, string missionId)
         {
-            var sceneId = SceneTable.IdOfPath(ShooterScenes.Table, entry.ScenePath);
+            var sceneId = SceneTable.IdOfPath(Scenes.Table, entry.ScenePath);
             if (sceneId == null)
             {
                 throw new InvalidOperationException(
                     $"scene '{entry.ScenePath}' of mission '{missionId}' is not in the scene table; add it with an id");
             }
 
-            if (!ShooterScenes.InBuild(entry.ScenePath))
+            if (!Scenes.InBuild(entry.ScenePath))
             {
                 throw new InvalidOperationException(
                     $"scene '{entry.ScenePath}' of mission '{missionId}' is not in Build Settings");
@@ -92,7 +92,7 @@ namespace Shooter.Runtime
 
             return _ =>
             {
-                if (ShooterScenes.Go(sceneId) == null)
+                if (Scenes.Go(sceneId) == null)
                 {
                     throw new InvalidOperationException($"cannot switch to scene '{sceneId}' of mission '{missionId}'");
                 }

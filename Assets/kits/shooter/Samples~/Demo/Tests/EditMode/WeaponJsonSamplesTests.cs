@@ -35,7 +35,7 @@ namespace Shooter.Tests.EditMode
         {
             var imported = WeaponJsonImporter.ImportFrom(SamplesFolder, _folder, null);
 
-            Assert.That(imported.Count(), Is.EqualTo(System.IO.Directory.GetFiles(ShooterKitRoot.PhysicalPath(SamplesFolder), "*.json").Length));
+            Assert.That(imported.Count(), Is.EqualTo(System.IO.Directory.GetFiles(AssetRoots.PhysicalPath(SamplesFolder), "*.json").Length));
             AssertSameSpec(Load("Launcher").ToSpec(), WeaponAssetBuilder.LauncherSpec());
         }
 

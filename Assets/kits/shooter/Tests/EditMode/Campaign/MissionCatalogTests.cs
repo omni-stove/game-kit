@@ -28,7 +28,7 @@ namespace Shooter.Tests.EditMode
         public void TearDown()
         {
             CampaignLaunchSelection.Clear();
-            ShooterScenes.Table = null;
+            Scenes.Table = null;
             foreach (var created in _created)
             {
                 Object.DestroyImmediate(created);
@@ -179,7 +179,7 @@ namespace Shooter.Tests.EditMode
         public void LaunchingASceneOutsideBuildSettingsIsRefused()
         {
             const string notBuilt = "Assets/__not_in_build_settings__/NotBuilt.unity";
-            ShooterScenes.Table = new SceneTransitionSpec(scenes: new[] { new SceneEntry("not-built", notBuilt) });
+            Scenes.Table = new SceneTransitionSpec(scenes: new[] { new SceneEntry("not-built", notBuilt) });
             var definition = Definition("NotBuilt");
             var catalog = NewCatalog(new MissionCatalogEntry("NotBuilt", "Not built", notBuilt, definition));
 
@@ -192,7 +192,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void LaunchingASceneMissingFromTheSceneTableIsRefused()
         {
-            ShooterScenes.Table = new SceneTransitionSpec(scenes: new[] { new SceneEntry("other", "Assets/Game/Other.unity") });
+            Scenes.Table = new SceneTransitionSpec(scenes: new[] { new SceneEntry("other", "Assets/Game/Other.unity") });
             var catalog = NewCatalog(Entry("Campaign01"));
 
             var e = Assert.Throws<InvalidOperationException>(() => CampaignLaunchSelection.Launch(catalog, "Campaign01", CampaignDifficulty.Normal));

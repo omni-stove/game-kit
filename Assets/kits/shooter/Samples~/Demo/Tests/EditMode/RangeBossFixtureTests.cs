@@ -131,7 +131,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void TheDefaultDefinitionSitsUnderTheBossesFolder()
         {
-            Assert.That(RangeBossFixture.DefaultDefinitionPath, Is.EqualTo(ShooterKitRoot.OutputPath("Bosses") + "/RangeBoss.asset"));
+            Assert.That(RangeBossFixture.DefaultDefinitionPath, Is.EqualTo(AssetRoots.OutputPath("Bosses") + "/RangeBoss.asset"));
             Assert.That(new RangeBossFixture().DefinitionPath, Is.EqualTo(RangeBossFixture.DefaultDefinitionPath));
             Assert.Throws<ArgumentException>(() => new RangeBossFixture("Packages/RangeBoss.asset"));
         }

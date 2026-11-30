@@ -94,7 +94,7 @@ namespace Shooter.Tests.EditMode
                 foreach (var definition in catalog.Weapons)
                 {
                     Assert.That(AssetDatabase.GetAssetPath(definition), Is.EqualTo(folder + "/" + definition.name + ".asset"));
-                    var json = System.IO.File.ReadAllText(ShooterKitRoot.PhysicalPath(jsonFolder + "/" + definition.name + ".json"));
+                    var json = System.IO.File.ReadAllText(AssetRoots.PhysicalPath(jsonFolder + "/" + definition.name + ".json"));
                     Assert.That(
                         WeaponSpecJson.Write(definition.ToSpec()),
                         Is.EqualTo(WeaponSpecJson.Write(WeaponJsonImporter.ParseSpec(json, definition.name + ".json"))),
@@ -135,7 +135,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void TheDmrSampleSwitchesFromStandardToArmorPiercingRounds()
         {
-            var json = System.IO.File.ReadAllText(ShooterKitRoot.PhysicalPath(WeaponAssetBuilder.JsonFolder + "/Dmr.json"));
+            var json = System.IO.File.ReadAllText(AssetRoots.PhysicalPath(WeaponAssetBuilder.JsonFolder + "/Dmr.json"));
             var spec = WeaponJsonImporter.ParseSpec(json, "Dmr.json");
             var asset = WeaponAssetBuilder.LoadRangeWeapons().Weapons.Single(d => d.ToSpec().Id == spec.Id);
 
@@ -165,7 +165,7 @@ namespace Shooter.Tests.EditMode
         public void TheLauncherSamplesFireExplodingRoundsAndTheirCommittedAssetsAreTheJson(
             string file, bool falls, WorldHitResponse onWorldHit, DetonationTrigger detonation)
         {
-            var json = System.IO.File.ReadAllText(ShooterKitRoot.PhysicalPath(WeaponAssetBuilder.JsonFolder + "/" + file));
+            var json = System.IO.File.ReadAllText(AssetRoots.PhysicalPath(WeaponAssetBuilder.JsonFolder + "/" + file));
             var spec = WeaponJsonImporter.ParseSpec(json, file);
 
             Assert.That(spec.Round.Delivery, Is.EqualTo(RoundDelivery.Projectile));
@@ -186,7 +186,7 @@ namespace Shooter.Tests.EditMode
         public void TheCommittedRangeListHoldsEverySampleWeapon()
         {
             var range = WeaponAssetBuilder.LoadRangeWeapons();
-            var names = System.IO.Directory.GetFiles(ShooterKitRoot.PhysicalPath(WeaponAssetBuilder.JsonFolder), "*.json")
+            var names = System.IO.Directory.GetFiles(AssetRoots.PhysicalPath(WeaponAssetBuilder.JsonFolder), "*.json")
                 .Select(System.IO.Path.GetFileNameWithoutExtension)
                 .OrderBy(n => n, StringComparer.Ordinal);
 
@@ -197,7 +197,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void TheRiotShieldSampleCarriesAShieldThatBlocksAndBashesAndItsCommittedAssetIsTheJson()
         {
-            var json = System.IO.File.ReadAllText(ShooterKitRoot.PhysicalPath(WeaponAssetBuilder.JsonFolder + "/RiotShield.json"));
+            var json = System.IO.File.ReadAllText(AssetRoots.PhysicalPath(WeaponAssetBuilder.JsonFolder + "/RiotShield.json"));
             var spec = WeaponJsonImporter.ParseSpec(json, "RiotShield.json");
 
             Assert.That(spec.Id, Is.EqualTo(WeaponAssetBuilder.RiotShieldId));
@@ -232,7 +232,7 @@ namespace Shooter.Tests.EditMode
             try
             {
                 System.IO.File.Copy(
-                    ShooterKitRoot.PhysicalPath(WeaponAssetBuilder.JsonFolder + "/RiotShield.json"), System.IO.Path.Combine(jsonFolder, "RiotShield.json"));
+                    AssetRoots.PhysicalPath(WeaponAssetBuilder.JsonFolder + "/RiotShield.json"), System.IO.Path.Combine(jsonFolder, "RiotShield.json"));
                 var rangePath = _folder + "/RangeWeapons.asset";
 
                 var built = WeaponAssetBuilder.BuildFromJsonAt(jsonFolder, _folder, rangePath);
@@ -254,7 +254,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void TheScopedRifleSampleHasSeveralZoomLevelsAndItsCommittedAssetMatchesTheJson()
         {
-            var json = System.IO.File.ReadAllText(ShooterKitRoot.PhysicalPath(WeaponAssetBuilder.JsonFolder + "/ScopedRifle.json"));
+            var json = System.IO.File.ReadAllText(AssetRoots.PhysicalPath(WeaponAssetBuilder.JsonFolder + "/ScopedRifle.json"));
             var spec = WeaponJsonImporter.ParseSpec(json, "ScopedRifle.json");
 
             Assert.That(spec.Aim.ZoomLevels.Count, Is.GreaterThanOrEqualTo(2));
@@ -724,7 +724,7 @@ namespace Shooter.Tests.EditMode
 
         private static WeaponSpec JsonSpec(string folder, string name)
         {
-            var json = System.IO.File.ReadAllText(ShooterKitRoot.PhysicalPath(folder + "/" + name + ".json"));
+            var json = System.IO.File.ReadAllText(AssetRoots.PhysicalPath(folder + "/" + name + ".json"));
             return WeaponJsonImporter.ParseSpec(json, name + ".json");
         }
 
