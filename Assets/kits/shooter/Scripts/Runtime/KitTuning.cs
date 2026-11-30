@@ -143,7 +143,7 @@ namespace Shooter.Runtime
             Load(c => c.SoundCueSubtitlesTuning, SoundCueSubtitlesResourcePath, SoundCueSubtitleJson.Parse, SoundCueSubtitleSpec.Default);
 
         public static PartySpec Party =>
-            Load(c => c.PartyTuning, PartyResourcePath, Party.Parse, Party.Default);
+            Load(c => c.PartyTuning, PartyResourcePath, Shooter.Core.Party.Parse, Shooter.Core.Party.Default);
 
         public static LobbySearchSpec LobbySearch =>
             Load(c => c.LobbySearchTuning, LobbySearchResourcePath, LobbySearchJson.Parse, LobbySearchSpec.Default);
