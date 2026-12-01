@@ -140,9 +140,9 @@ namespace GameKit.Cloth.Editor
         }
 
         [OnOpenAsset]
-        private static bool OpenFromAsset(int instanceId, int line)
+        private static bool OpenFromAsset(EntityId entityId, int line)
         {
-            if (!(EditorUtility.InstanceIDToObject(instanceId) is ClothSetting setting))
+            if (!(EditorUtility.EntityIdToObject(entityId) is ClothSetting setting))
             {
                 return false;
             }

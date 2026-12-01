@@ -184,21 +184,25 @@ namespace GameKit.Cloth.Tests
         {
             var random = new Unity.Mathematics.Random(7u);
             const int count = 300;
-            using var min = new NativeArray<float3>(count, Allocator.TempJob);
-            using var max = new NativeArray<float3>(count, Allocator.TempJob);
+            var mins = new float3[count];
+            var maxs = new float3[count];
             for (var i = 0; i < count; i++)
             {
                 var center = random.NextFloat3(new float3(-1f), new float3(1f));
                 var extent = random.NextFloat3(new float3(0.01f), new float3(0.1f));
-                min[i] = center - extent;
-                max[i] = center + extent;
+                mins[i] = center - extent;
+                maxs[i] = center + extent;
             }
 
             // 同じ中心の箱が重なっても木が作れるよう、最後の 2 つを前の箱と同じにする。
-            min[count - 1] = min[0];
-            max[count - 1] = max[0];
-            min[count - 2] = min[0];
-            max[count - 2] = max[0];
+            mins[count - 1] = mins[0];
+            maxs[count - 1] = maxs[0];
+            mins[count - 2] = mins[0];
+            maxs[count - 2] = maxs[0];
+
+            // using var で受けた NativeArray にはインデクサーで書けない (CS1654) ので、配列を埋めてから作る。
+            using var min = new NativeArray<float3>(mins, Allocator.TempJob);
+            using var max = new NativeArray<float3>(maxs, Allocator.TempJob);
 
             var bvh = ClothSelfCollisionBvh.Create(Allocator.TempJob);
             var hits = new NativeList<int>(Allocator.TempJob);

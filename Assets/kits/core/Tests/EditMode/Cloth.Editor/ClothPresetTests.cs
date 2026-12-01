@@ -1,5 +1,6 @@
 using System;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 namespace GameKit.Cloth.Editor.Tests
@@ -124,6 +125,29 @@ namespace GameKit.Cloth.Editor.Tests
         public void AnIdNoAssetOrDefaultHasIsAnError()
         {
             Assert.Throws<ArgumentException>(() => ClothPresetLibrary.FindIn(Array.Empty<ClothPreset>(), "cape"));
+        }
+
+        [Test]
+        public void EveryDefaultIdHasAValidAssetInThePresetsFolder()
+        {
+            var folder = ClothPresetLibrary.DefaultPresetsFolder;
+            Assert.That(folder, Does.EndWith("/Cloth.Editor/" + ClothPresetLibrary.PresetsFolderName));
+            foreach (var id in ClothPresetDefaults.Ids)
+            {
+                var path = folder + "/" + id + ClothAssetPaths.AssetExtension;
+                var preset = AssetDatabase.LoadAssetAtPath<ClothPreset>(path);
+
+                Assert.That(preset, Is.Not.Null, path);
+                Assert.That(preset.Id, Is.EqualTo(id));
+                Assert.DoesNotThrow(preset.Validate);
+                Assert.That(ClothPresetLibrary.Find(id), Is.SameAs(preset));
+            }
+        }
+
+        [Test]
+        public void WritingTheDefaultsAgainLeavesTheAssetsAsTheyAre()
+        {
+            Assert.That(ClothPresetLibrary.WriteDefaults(ClothPresetLibrary.DefaultPresetsFolder), Is.Empty);
         }
 
         private static void AssertRule(string id, ClothPinRule rule, float threshold)
