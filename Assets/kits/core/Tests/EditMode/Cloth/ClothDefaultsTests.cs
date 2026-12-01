@@ -64,7 +64,9 @@ namespace GameKit.Cloth.Tests
             Assert.That(ClothPart.DefaultLightweight, Is.False);
             Assert.That(ClothPart.DefaultReduction, Is.EqualTo(ClothReductionKind.None));
             Assert.That(ClothPart.DefaultReductionRatio, Is.EqualTo(0.5f));
+            Assert.That(ClothPart.DefaultWeldDistance, Is.EqualTo(0.0001f));
             Assert.That(part.Id, Is.EqualTo("skirt"));
+            Assert.That(part.WeldDistance, Is.EqualTo(ClothPart.DefaultWeldDistance));
             Assert.That(part.Lightweight, Is.EqualTo(ClothPart.DefaultLightweight));
             Assert.That(part.Reduction, Is.EqualTo(ClothPart.DefaultReduction));
             Assert.That(part.ReductionRatio, Is.EqualTo(ClothPart.DefaultReductionRatio));
@@ -114,6 +116,18 @@ namespace GameKit.Cloth.Tests
             Assert.That(part.PinWeightAt(1), Is.EqualTo(0.5f));
             Assert.Throws<ArgumentException>(() => part.Validate(4));
             Assert.Throws<ArgumentOutOfRangeException>(() => part.SetSimulationWeights(new[] { 1.5f }));
+        }
+
+        [Test]
+        public void AWeldDistanceBelowZeroOrInfiniteIsRefused()
+        {
+            var part = new ClothPart("hair");
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => part.WeldDistance = -0.001f);
+            Assert.Throws<ArgumentOutOfRangeException>(() => part.WeldDistance = float.PositiveInfinity);
+            Assert.Throws<ArgumentOutOfRangeException>(() => part.WeldDistance = float.NaN);
+            part.WeldDistance = 0f;
+            Assert.That(part.WeldDistance, Is.EqualTo(0f));
         }
 
         [Test]
