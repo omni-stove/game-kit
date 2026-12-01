@@ -10,6 +10,8 @@ namespace GameKit.Cloth
         public const bool DefaultLightweight = false;
         public const ClothReductionKind DefaultReduction = ClothReductionKind.None;
         public const float DefaultReductionRatio = 0.7f;
+        public const float DefaultRemeshEdgeScale = 1.5f;
+        public const int DefaultRemeshIterations = 5;
         public const float DefaultWeldDistance = 0.0001f;
         public const float FreeWeight = 1f;
         public const float FixedWeight = 0f;
@@ -37,6 +39,12 @@ namespace GameKit.Cloth
 
         [SerializeField, Range(0.01f, 1f), Tooltip("減らした後に残す粒子の、元の頂点数に対する比率")]
         private float _reductionRatio = DefaultReductionRatio;
+
+        [SerializeField, Min(0.01f), Tooltip("リメッシュで目指す辺の長さ。リダクション後の揺れる領域の平均の辺の長さに対する倍率で、1 より大きいほど粒子が減る")]
+        private float _remeshEdgeScale = DefaultRemeshEdgeScale;
+
+        [SerializeField, Min(1), Tooltip("リメッシュで分割・縮約・辺の反転・平滑化を繰り返す回数")]
+        private int _remeshIterations = DefaultRemeshIterations;
 
         [SerializeField, Min(0f), Tooltip("この距離 (メッシュの単位) 以内に重なる頂点を 1 つの粒子にまとめる。UV や法線の継ぎ目で分かれた頂点をつなぐ")]
         private float _weldDistance = DefaultWeldDistance;
@@ -106,6 +114,34 @@ namespace GameKit.Cloth
             }
         }
 
+        public float RemeshEdgeScale
+        {
+            get => _remeshEdgeScale;
+            set
+            {
+                if (!(value > 0f) || float.IsInfinity(value))
+                {
+                    throw new ArgumentOutOfRangeException(nameof(RemeshEdgeScale), value, "must be finite and above 0");
+                }
+
+                _remeshEdgeScale = value;
+            }
+        }
+
+        public int RemeshIterations
+        {
+            get => _remeshIterations;
+            set
+            {
+                if (value < 1)
+                {
+                    throw new ArgumentOutOfRangeException(nameof(RemeshIterations), value, "must be at least 1");
+                }
+
+                _remeshIterations = value;
+            }
+        }
+
         public float WeldDistance
         {
             get => _weldDistance;
@@ -172,6 +208,8 @@ namespace GameKit.Cloth
             Id = _id;
             Reduction = _reduction;
             ReductionRatio = _reductionRatio;
+            RemeshEdgeScale = _remeshEdgeScale;
+            RemeshIterations = _remeshIterations;
             WeldDistance = _weldDistance;
             Motion.Validate();
             Collision.Validate();
