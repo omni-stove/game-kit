@@ -1,9 +1,13 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Reflection;
+using GameKit.Cloth;
 using Shooter.Editor;
 using Shooter.Runtime;
 using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
 
 namespace Shooter.Tests.EditMode
 {
@@ -39,6 +43,26 @@ namespace Shooter.Tests.EditMode
                 .ToArray();
 
             Assert.That(named, Is.Empty);
+        }
+
+        [Test]
+        public void TheReadmeNamesTheGrappleRopeFieldsThatExist()
+        {
+            var readme = ReadReadme();
+            var menu = typeof(RopeSetting).GetCustomAttributes(typeof(CreateAssetMenuAttribute), false)
+                .Cast<CreateAssetMenuAttribute>()
+                .Single()
+                .menuName;
+            var fields = typeof(GrappleAbilityDefinition).GetFields(BindingFlags.Instance | BindingFlags.NonPublic)
+                .Select(field => ObjectNames.NicifyVariableName(field.Name))
+                .ToArray();
+
+            Assert.That(readme, Does.Contain("**Assets > Create > " + menu.Replace("/", " > ") + "**"));
+            Assert.That(readme, Does.Contain("`" + nameof(GrappleAbilityDefinition) + "`"));
+            Assert.That(fields, Does.Contain("Rope Setting"));
+            Assert.That(fields, Does.Contain("Hand Offset"));
+            Assert.That(readme, Does.Contain("`Rope Setting`"));
+            Assert.That(readme, Does.Contain("`Hand Offset`"));
         }
 
         [Test]

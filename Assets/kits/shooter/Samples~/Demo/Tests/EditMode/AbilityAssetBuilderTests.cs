@@ -1,5 +1,6 @@
 using System;
 using System.Reflection;
+using GameKit.Cloth;
 using Shooter.Core;
 using Shooter.Editor;
 using Shooter.Runtime;
@@ -124,6 +125,47 @@ namespace Shooter.Tests.EditMode
         {
             Assert.Throws<ArgumentException>(() => AbilityAssetBuilder.BuildVisionGogglesAt("Elsewhere/VisionGoggles.asset"));
             Assert.Throws<ArgumentException>(() => AbilityAssetBuilder.BuildDroneAt("Elsewhere/DeployDrone.asset"));
+        }
+
+        [Test]
+        public void TheGrappleDrawsItsRopeWithASettingSavedBesideIt()
+        {
+            var path = _folder + "/GrappleAbility.asset";
+
+            var grapple = AbilityAssetBuilder.BuildGrappleAt(path);
+
+            var ropePath = _folder + "/GrappleAbilityRope.asset";
+            Assert.That(AbilityAssetBuilder.GrappleRopePathBeside(path), Is.EqualTo(ropePath));
+            Assert.That(AbilityAssetBuilder.GrappleRopePath, Is.EqualTo(AbilityAssetBuilder.Folder + "/GrappleAbilityRope.asset"));
+            var rope = AssetDatabase.LoadAssetAtPath<RopeSetting>(ropePath);
+            Assert.That(rope, Is.Not.Null);
+            Assert.That(grapple.RopeSetting, Is.SameAs(rope));
+            Assert.That(grapple.HandOffset, Is.EqualTo(GrappleAbilityDefinition.DefaultHandOffset));
+            Assert.That(rope.Spec.Segments, Is.EqualTo(RopeSpec.DefaultSegments));
+            Assert.That(rope.Spec.Slack, Is.EqualTo(1.1f));
+            Assert.That(rope.Spec.Thickness, Is.EqualTo(0.03f));
+            Assert.That(rope.Spec.RebuildRatio, Is.EqualTo(RopeSpec.DefaultRebuildRatio));
+            Assert.That(rope.LineMaterial, Is.Null, "the kit's stand-in material draws the line until a game sets one");
+            Assert.DoesNotThrow(() => grapple.CreateAbility());
+        }
+
+        [Test]
+        public void ASecondGrappleRunKeepsTheRopeGuidAndRestoresItsValues()
+        {
+            var path = _folder + "/GrappleAbility.asset";
+            var grapple = AbilityAssetBuilder.BuildGrappleAt(path);
+            var ropePath = AbilityAssetBuilder.GrappleRopePathBeside(path);
+            var ropeGuid = AssetDatabase.AssetPathToGUID(ropePath);
+            grapple.RopeSetting.Spec.Slack = 2f;
+            grapple.RopeSetting = null;
+            grapple.HandOffset = Vector3.zero;
+
+            var rebuilt = AbilityAssetBuilder.BuildGrappleAt(path);
+
+            Assert.That(AssetDatabase.AssetPathToGUID(ropePath), Is.EqualTo(ropeGuid));
+            Assert.That(rebuilt.RopeSetting, Is.SameAs(AssetDatabase.LoadAssetAtPath<RopeSetting>(ropePath)));
+            Assert.That(rebuilt.RopeSetting.Spec.Slack, Is.EqualTo(AbilityAssetBuilder.GrappleRopeSlack));
+            Assert.That(rebuilt.HandOffset, Is.EqualTo(GrappleAbilityDefinition.DefaultHandOffset));
         }
 
         [Test]

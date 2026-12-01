@@ -1,4 +1,5 @@
 using System;
+using GameKit.Cloth;
 using Shooter.Core;
 using UnityEngine;
 
@@ -8,6 +9,10 @@ namespace Shooter.Runtime
     [CreateAssetMenu(fileName = "GrappleAbility", menuName = "Shooter/Abilities/Grapple Ability")]
     public sealed class GrappleAbilityDefinition : AbilityDefinition
     {
+        public const float DefaultHandRight = 0.3f;
+        public const float DefaultHandUp = 0.3f;
+        public const float DefaultHandForward = 0.4f;
+
         [SerializeField, Min(0f), Tooltip("撃てる最短の距離 (m)。目から刺さる点までがこれより近ければ刺さらない")]
         private float _minRange = GrappleSpec.DefaultMinRange;
 
@@ -40,6 +45,14 @@ namespace Shooter.Runtime
 
         [SerializeField, Tooltip("掴める面のタグ。空ならタグは問わない。1 つ以上あれば、レイヤーに加えてこのどれかのタグも要る")]
         private string[] _grabbableTags = Array.Empty<string>();
+
+        [SerializeField, Tooltip("掛かっている間、手から刺さった点まで描く縄の設定。空なら縄を描かない")]
+        private RopeSetting _ropeSetting;
+
+        [SerializeField, Tooltip("縄の手元の位置。体からのローカルのオフセット (m)")]
+        private Vector3 _handOffset = DefaultHandOffset;
+
+        public static Vector3 DefaultHandOffset => new Vector3(DefaultHandRight, DefaultHandUp, DefaultHandForward);
 
         public float MinRange
         {
@@ -108,6 +121,26 @@ namespace Shooter.Runtime
             set => _grabbableTags = value != null ? (string[])value.Clone() : Array.Empty<string>();
         }
 
+        public RopeSetting RopeSetting
+        {
+            get => _ropeSetting;
+            set => _ropeSetting = value;
+        }
+
+        public Vector3 HandOffset
+        {
+            get => _handOffset;
+            set
+            {
+                if (!IsFinite(value))
+                {
+                    throw new ArgumentOutOfRangeException(nameof(HandOffset), value, "must be finite");
+                }
+
+                _handOffset = value;
+            }
+        }
+
         public GrappleSpec ToGrappleSpec()
         {
             try
@@ -124,6 +157,13 @@ namespace Shooter.Runtime
         public override IAbility CreateAbility()
         {
             var spec = ToGrappleSpec();
+
+            // Inspector で入った値は setter を通らない。縄を描くたびに投げるより、装備するときに断る。
+            if (!IsFinite(_handOffset))
+            {
+                throw new AbilityDefinitionException($"grapple ability '{Id}' has a hand offset that is not finite: {_handOffset}");
+            }
+
             GrappleSurfaceFilter surfaces;
             try
             {
@@ -135,6 +175,16 @@ namespace Shooter.Runtime
             }
 
             return new GrappleAbility(spec, surfaces);
+        }
+
+        private static bool IsFinite(Vector3 value)
+        {
+            return IsFinite(value.x) && IsFinite(value.y) && IsFinite(value.z);
+        }
+
+        private static bool IsFinite(float value)
+        {
+            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

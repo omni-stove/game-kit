@@ -39,6 +39,7 @@
 
 4. 乗り物を足すなら、`IVehicleMotor` を実装した MonoBehaviour を `Vehicle`・`VehicleMotorLink` と同じ GameObject に付ける。
 5. 自分のクラウドセーブやサインインを使うなら、`SubsystemRegistration` の初期化で `ICloudSaveBackend` を `CloudSaveBootstrap.Backend` に、`IAccountBackend` を `AccountBootstrap.Backend` に入れる。
+6. グラップルの縄を見せるなら、**Assets > Create > Game Kit > Rope Setting** で縄の設定を作り、グラップルの能力 (`GrappleAbilityDefinition`) の `Rope Setting` に入れる。縄は掛かっている間だけ手から刺さった点まで描かれ、離すと消える。手元の位置は `Hand Offset` (体からのローカルのオフセット) で合わせる。`Rope Setting` が空なら縄は描かれない。
 
 ## Demo サンプル
 

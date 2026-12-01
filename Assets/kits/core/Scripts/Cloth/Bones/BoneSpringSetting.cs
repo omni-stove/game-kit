@@ -63,7 +63,7 @@ namespace GameKit.Cloth
             shapes.Clear();
             foreach (var collider in colliders)
             {
-                if (collider != null && Uses(collider.Id))
+                if (collider != null && collider.enabled && collider.gameObject.activeInHierarchy && Uses(collider.Id))
                 {
                     shapes.Add(collider.GetWorldShape());
                 }

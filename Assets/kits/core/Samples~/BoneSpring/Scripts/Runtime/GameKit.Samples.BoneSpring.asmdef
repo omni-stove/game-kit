@@ -1,0 +1,16 @@
+{
+    "name": "GameKit.Samples.BoneSpring",
+    "rootNamespace": "GameKit.Samples.BoneSpringDemo",
+    "references": [
+        "GameKit.Cloth"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
