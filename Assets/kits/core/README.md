@@ -71,6 +71,22 @@
 3. トラックに `CameraShotClip` を並べ、Inspector で撮る位置と見る先の目印の Id、画角、動きを入れる。クリップどうしを重ねると、重なりの間に前のクリップから移る。
 4. `PlayableDirector` で流す。動きを減らす設定は、流す前に `CameraShotTrack.Accessibility` に入れる。
 
+## 布の揺れ
+
+1. モデルの Import Settings で `Read/Write` を入れて Apply する。
+2. Hierarchy でスキンメッシュを持つ GameObject を右クリックし、`Game Kit > Cloth` から `Skirt`・`Hair`・`Jacket` のどれかを選ぶ (Project ビューのモデルを右クリックしても同じ項目がある)。プリセットで固定を塗って焼いた `ClothSetting` が、モデルの隣に作られる。コマンドラインからは `-batchmode -quit -executeMethod GameKit.Cloth.Editor.ClothSettingFactory.CreateFromCommandLine -clothTarget Assets/....fbx -clothPreset skirt -clothOut Assets/....asset` で作り、モデルにスキンメッシュが複数あるときは `-clothRenderer <根からの path>` で選ぶ。
+3. 体の当たりにする骨に `ClothCollider` を付け、`Id` を書いて、球かカプセルの大きさを入れる。
+4. 作った `ClothSetting` をダブルクリックしてエディタを開く。`Model` にシーンのモデルを入れ、`Range` タブで揺らす範囲を、`Pin` タブで骨に付ける所 (青) と揺れる所 (赤) を SceneView で塗る。`Motion` タブで揺れ方を決め、`Collision` タブで当てるコライダーの Id を選ぶ。`Play` で、選んだアニメーションに合わせて揺れを試せる。
+5. `Save` で焼き直して保存する。
+6. スキンメッシュの GameObject に `ClothDeformer` を付け、`Setting` に 4. の設定を入れる。
+7. `Solver Kind` で計算方式を選ぶ。既定の `GpuAsync` は Async Compute で描画と並べて解き、`Gpu` は描画のキューで解き、`Cpu` は Burst の Job で解く。Compute Shader が使えない端末では CPU で解き、Console に `[Cloth]` の警告が出る。実際に解いている方式は `ClothDeformer.ActiveSolverKind` で見られる。
+8. Play すると、骨の動きに遅れて布が揺れ、コライダーから押し出される。止めるときは `ClothDeformer` を無効にすると、元のスキンメッシュに戻る。
+
+### デモシーン
+
+1. `Tools > Game Kit > Cloth Demo > Build Scene` でシーンを組む。コマンドラインからは `-batchmode -quit -executeMethod GameKit.Cloth.Editor.ClothDemoBuilder.Build` で組み、保存先を `-clothDemoScenePath Assets/....unity` で替えられる。スカートのメッシュと設定はシーンの隣に作られ、組み直しても書き換えない。
+2. Play する。左右のスカートが同じように腰ごと左右に揺れ、右のスカートだけ裾が遅れて揺れて、脚を突き抜けない。Console には 1 秒ごとに、布の計算方式と粒子数が `[Cloth]` の行で出る。
+
 ## ボーン揺れ
 
 1. Project ビューの `Create > Game Kit > Bone Spring Setting` で設定を作る。揺れの強さ・戻る強さ・重力の倍率などを Inspector で決め、`Collider Ids` に当てるコライダーの Id を書く。
