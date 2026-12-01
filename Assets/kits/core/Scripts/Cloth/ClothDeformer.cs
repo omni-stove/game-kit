@@ -125,6 +125,25 @@ namespace GameKit.Cloth
             }
         }
 
+        // 軽量モードや焼き直す前の部位は、自己衝突を有効にしていても解かないので、設定ではなく動いているソルバーに聞く。
+        public bool SolvesSelfCollision(string partId)
+        {
+            if (partId == null)
+            {
+                throw new ArgumentNullException(nameof(partId));
+            }
+
+            foreach (var part in _parts)
+            {
+                if (string.Equals(part.Part.Id, partId, StringComparison.Ordinal))
+                {
+                    return part.SolvesSelfCollision;
+                }
+            }
+
+            return false;
+        }
+
         // GPU で解くときは布の頂点を頂点バッファにだけ書くので、このメッシュの vertices には骨に付いた位置が残る。
         public Mesh DeformedMesh => IsSimulating ? _mesh : null;
 

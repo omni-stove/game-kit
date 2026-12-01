@@ -11,6 +11,9 @@ namespace GameKit.Cloth
         // GPU では接触を集めながら数を知れないので、粒子の数に比例した枠を先に取る。溢れた接触は捨てる。
         public const int MaxContactsPerParticle = 32;
 
+        // 自己衝突の dispatch は拘束の dispatch の間に挟まるので、Profiler の GPU 時間で切り分けられるよう名前を付けて囲む。
+        public const string ProfilerSampleName = "ClothSelfCollision";
+
         private const int SumsPerParticle = 4;
         private const int ContactArgsCount = 3;
         private const int ContactArgsStride = 4;
@@ -115,12 +118,15 @@ namespace GameKit.Cloth
 
         public void RecordOtherTrees(CommandBuffer cmd)
         {
+            cmd.BeginSample(ProfilerSampleName);
             _otherTriangleTree.RecordTriangles(cmd, _kernels, _otherTriangles, _otherPositions, _otherPositions);
             _otherEdgeTree.RecordEdges(cmd, _kernels, _otherEdges, _otherPositions, _otherPositions);
+            cmd.EndSample(ProfilerSampleName);
         }
 
         public void RecordGather(CommandBuffer cmd, GraphicsBuffer positions, GraphicsBuffer starts, GraphicsBuffer inverseMasses)
         {
+            cmd.BeginSample(ProfilerSampleName);
             var shader = _kernels.Shader;
             _triangleTree.RecordTriangles(cmd, _kernels, _triangles, starts, positions);
             _edgeTree.RecordEdges(cmd, _kernels, _edges, starts, positions);
@@ -171,10 +177,12 @@ namespace GameKit.Cloth
             cmd.SetComputeBufferParam(shader, args, ClothGpuIds.ContactCount, _contactCount);
             cmd.SetComputeBufferParam(shader, args, ClothGpuIds.ContactArgs, _contactArgs);
             cmd.DispatchCompute(shader, args, 1, 1, 1);
+            cmd.EndSample(ProfilerSampleName);
         }
 
         public void RecordSolve(CommandBuffer cmd, GraphicsBuffer positions, GraphicsBuffer inverseMasses)
         {
+            cmd.BeginSample(ProfilerSampleName);
             var shader = _kernels.Shader;
             var particleGroups = ClothGpuIds.Groups(_particleCount);
             cmd.SetComputeIntParam(shader, ClothGpuIds.ParticleCount, _particleCount);
@@ -198,6 +206,7 @@ namespace GameKit.Cloth
             cmd.SetComputeBufferParam(shader, apply, ClothGpuIds.Sums, _sums);
             cmd.SetComputeBufferParam(shader, apply, ClothGpuIds.Positions, positions);
             cmd.DispatchCompute(shader, apply, particleGroups, 1, 1);
+            cmd.EndSample(ProfilerSampleName);
         }
 
         public void Dispose()

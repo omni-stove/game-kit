@@ -321,6 +321,13 @@ namespace GameKit.Cloth.Tests
             Assert.That(gpu.SolvesSelfCollision, Is.False);
         }
 
+        [Test]
+        public void TheGpuWorkIsNamedForTheProfiler()
+        {
+            Assert.That(ClothGpuSolver.ProfilerSampleName, Is.EqualTo("ClothGpuSolver"));
+            Assert.That(ClothSelfCollisionGpu.ProfilerSampleName, Is.EqualTo("ClothSelfCollision"));
+        }
+
         private ClothCpuSolver Cpu(ClothCollisionSpec collision, bool lightweight)
         {
             var solver = new ClothCpuSolver(collision, lightweight) { Gravity = Down };

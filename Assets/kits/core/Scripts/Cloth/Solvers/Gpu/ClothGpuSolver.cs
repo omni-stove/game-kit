@@ -20,6 +20,9 @@ namespace GameKit.Cloth
         private const float StepRoundingTolerance = 1e-3f;
         private const int MatrixStride = 64;
 
+        // GpuAsync では布をまとめて 1 つの CommandBuffer に積むので、Profiler の GPU 時間を布 1 つずつに分けられるよう名前を付けて囲む。
+        public const string ProfilerSampleName = nameof(ClothGpuSolver);
+
         private readonly ClothCollisionSpec _collision;
         private readonly bool _lightweight;
         private readonly ClothGpuKernels _kernels;
@@ -398,6 +401,7 @@ namespace GameKit.Cloth
                 cmd.Clear();
             }
 
+            cmd.BeginSample(ProfilerSampleName);
             if (skin)
             {
                 RecordSkinning(cmd);
@@ -456,6 +460,7 @@ namespace GameKit.Cloth
 
             cmd.DispatchCompute(shader, _kernels.StoreTargets, particleGroups, 1, 1);
             _output?.Record(cmd, _kernels, _positions, math.inverse(_worldTransform));
+            cmd.EndSample(ProfilerSampleName);
 
             if (_scheduler != null)
             {
