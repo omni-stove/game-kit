@@ -68,6 +68,18 @@ namespace GameKit.Cloth.Tests
             Assert.That(ClothReduction.DefaultMinNormalDot, Is.EqualTo(0.2f));
             Assert.That(ClothReduction.Instance.BoundaryWeight, Is.EqualTo(ClothReduction.DefaultBoundaryWeight));
             Assert.That(ClothReduction.Instance.MinNormalDot, Is.EqualTo(ClothReduction.DefaultMinNormalDot));
+            Assert.That(ClothPart.DefaultRemeshEdgeScale, Is.EqualTo(1.5f));
+            Assert.That(ClothPart.DefaultRemeshIterations, Is.EqualTo(5));
+            Assert.That(ClothRemesh.DefaultMinFreePin, Is.EqualTo(0.5f));
+            Assert.That(ClothRemesh.DefaultBoundaryTolerance, Is.EqualTo(0.1f));
+            Assert.That(ClothRemesh.DefaultMinNormalDot, Is.EqualTo(0.2f));
+            Assert.That(ClothRemesh.DefaultFlipNormalDot, Is.EqualTo(0.9f));
+            Assert.That(ClothRemesh.Instance.MinFreePin, Is.EqualTo(ClothRemesh.DefaultMinFreePin));
+            Assert.That(ClothRemesh.Instance.BoundaryTolerance, Is.EqualTo(ClothRemesh.DefaultBoundaryTolerance));
+            Assert.That(ClothRemesh.Instance.MinNormalDot, Is.EqualTo(ClothRemesh.DefaultMinNormalDot));
+            Assert.That(ClothRemesh.Instance.FlipNormalDot, Is.EqualTo(ClothRemesh.DefaultFlipNormalDot));
+            Assert.That(part.RemeshEdgeScale, Is.EqualTo(ClothPart.DefaultRemeshEdgeScale));
+            Assert.That(part.RemeshIterations, Is.EqualTo(ClothPart.DefaultRemeshIterations));
             Assert.That(ClothPart.DefaultWeldDistance, Is.EqualTo(0.0001f));
             Assert.That(part.Id, Is.EqualTo("skirt"));
             Assert.That(part.WeldDistance, Is.EqualTo(ClothPart.DefaultWeldDistance));

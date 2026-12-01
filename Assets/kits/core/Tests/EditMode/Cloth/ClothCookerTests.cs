@@ -230,6 +230,21 @@ namespace GameKit.Cloth.Tests
         }
 
         [Test]
+        public void ANewParticleOnThePinBorderTakesItsPinFromTheSurfaceAroundIt()
+        {
+            var mesh = Track(ClothTestMeshes.CreatePlane(1, 1));
+            var part = new ClothPart("plane");
+            part.SetPinWeights(new[] { 0f, 0f, 1f, 1f });
+
+            var cooked = ClothCooker.CookPart(mesh, part, new LeftEdgeSplitReducer());
+
+            Assert.That(cooked.ParticleCount, Is.EqualTo(5));
+            Assert.That(cooked.ParticlePinWeights[4], Is.EqualTo(0.5f).Within(_tolerance));
+            Assert.That(cooked.ParticlePinWeights[0], Is.EqualTo(0f));
+            Assert.That(cooked.ParticlePinWeights[2], Is.EqualTo(1f));
+        }
+
+        [Test]
         public void AReducerThatKeepsAParticleTwiceIsRefused()
         {
             var mesh = Track(ClothTestMeshes.CreatePlane(1, 1));
@@ -325,6 +340,25 @@ namespace GameKit.Cloth.Tests
                     positions,
                     new[] { 0, 1, 4, 1, 3, 4, 3, 2, 4, 2, 0, 4 },
                     new[] { 0, 2, 6, 8, ClothParticleMesh.NewParticle });
+            }
+        }
+
+        private sealed class LeftEdgeSplitReducer : IClothReducer
+        {
+            public ClothParticleMesh Reduce(ClothParticleMesh welded, ClothPart part)
+            {
+                var positions = new[]
+                {
+                    welded.Positions[0],
+                    welded.Positions[1],
+                    welded.Positions[2],
+                    welded.Positions[3],
+                    (welded.Positions[0] + welded.Positions[2]) * 0.5f,
+                };
+                return new ClothParticleMesh(
+                    positions,
+                    new[] { 0, 1, 3, 0, 3, 4, 4, 3, 2 },
+                    new[] { 0, 1, 2, 3, ClothParticleMesh.NewParticle });
             }
         }
 

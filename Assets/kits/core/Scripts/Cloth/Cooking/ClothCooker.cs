@@ -30,7 +30,7 @@ namespace GameKit.Cloth
                 case ClothReductionKind.Reduction:
                     return ClothReduction.Instance;
                 case ClothReductionKind.Remesh:
-                    throw new NotSupportedException($"cloth reduction kind {kind} has no reducer yet");
+                    return ClothRemesh.Instance;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(kind), kind, "is not a reduction kind");
             }
@@ -133,11 +133,19 @@ namespace GameKit.Cloth
             var isFixed = new bool[particleCount];
             for (var i = 0; i < particleCount; i++)
             {
-                var from = reduced.Sources[i] != ClothParticleMesh.NewParticle
-                    ? reduced.Sources[i]
-                    : Nearest(welded.Positions, reduced.Positions[i]);
-                pinWeights[i] = weldedPin[from];
-                skinWeights[i] = source.BoneWeights[welded.Sources[from]];
+                if (reduced.Sources[i] != ClothParticleMesh.NewParticle)
+                {
+                    var kept = reduced.Sources[i];
+                    pinWeights[i] = weldedPin[kept];
+                    skinWeights[i] = source.BoneWeights[welded.Sources[kept]];
+                }
+                else
+                {
+                    var (pin, nearest) = InterpolatePin(welded, weldedPin, reduced.Positions[i]);
+                    pinWeights[i] = pin;
+                    skinWeights[i] = source.BoneWeights[welded.Sources[nearest]];
+                }
+
                 isFixed[i] = pinWeights[i] <= ClothPart.FixedWeight;
             }
 
@@ -234,21 +242,31 @@ namespace GameKit.Cloth
             return map;
         }
 
-        private static int Nearest(IReadOnlyList<Vector3> positions, Vector3 target)
+        // 最も近い粒子の Pin をそのまま取ると、固定の境目のすぐ外に作った自由な粒子まで固定になって固定の領域が広がる。
+        // 元の面の三角形で補間すれば、固定の粒子だけで囲まれた所に置かれた粒子だけが固定になる。
+        // 骨の重みは補間すると 4 本に収まらないので、三角形の中で最も重心座標の大きい角の粒子から取る。
+        private static (float Pin, int Nearest) InterpolatePin(ClothParticleMesh welded, float[] weldedPin, Vector3 position)
         {
-            var nearest = 0;
-            var nearestSqr = float.PositiveInfinity;
-            for (var i = 0; i < positions.Count; i++)
+            var binding = ClothVertexBinder.BindToSurface(position, welded);
+            var weights = new Vector3(
+                Mathf.Max(0f, binding.Barycentric.x),
+                Mathf.Max(0f, binding.Barycentric.y),
+                Mathf.Max(0f, binding.Barycentric.z));
+            var total = weights.x + weights.y + weights.z;
+            if (!(total > 0f))
             {
-                var distanceSqr = (positions[i] - target).sqrMagnitude;
-                if (distanceSqr < nearestSqr)
-                {
-                    nearest = i;
-                    nearestSqr = distanceSqr;
-                }
+                weights = new Vector3(1f, 0f, 0f);
+                total = 1f;
             }
 
-            return nearest;
+            weights /= total;
+            var pin = weights.x * weldedPin[binding.ParticleA]
+                + weights.y * weldedPin[binding.ParticleB]
+                + weights.z * weldedPin[binding.ParticleC];
+            var nearest = weights.x >= weights.y && weights.x >= weights.z
+                ? binding.ParticleA
+                : weights.y >= weights.z ? binding.ParticleB : binding.ParticleC;
+            return (Mathf.Clamp(pin, ClothPart.FixedWeight, ClothPart.FreeWeight), nearest);
         }
 
         private sealed class ClothSourceMesh
