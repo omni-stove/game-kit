@@ -57,7 +57,15 @@ namespace Shooter.Tests.EditMode
                 Is.EqualTo(new[]
                 {
                     TraversalFeature.Lean, TraversalFeature.Swim, TraversalFeature.WallRun, TraversalFeature.DoubleJump, TraversalFeature.Parkour,
+                    TraversalFeature.Stairs,
                 }));
+            Assert.That(
+                TraversalFeatureSceneBuilder.LegacySceneFeatures,
+                Is.EqualTo(new[]
+                {
+                    TraversalFeature.Lean, TraversalFeature.Swim, TraversalFeature.WallRun, TraversalFeature.DoubleJump, TraversalFeature.Parkour,
+                }),
+                "the stairs never had a scene of their own");
 
             var names = FeatureSceneBuilder.PlaygroundStations().Select(s => s.Fixture.Name).ToArray();
             foreach (var feature in TraversalFeatureSceneBuilder.Features)
@@ -341,6 +349,107 @@ namespace Shooter.Tests.EditMode
             var airJumpHeight = MotorSpec.DefaultAirJumpSpeed * MotorSpec.DefaultAirJumpSpeed / (2f * MotorSpec.DefaultGravity);
             Assert.That(TraversalFeatureSceneBuilder.StepRise, Is.GreaterThan(MotorSpec.DefaultJumpHeight), "one jump falls short");
             Assert.That(TraversalFeatureSceneBuilder.StepRise, Is.LessThan(MotorSpec.DefaultJumpHeight + airJumpHeight), "a double jump makes it");
+        }
+
+        [Test]
+        public void WalkStairsHaveThreeFlightsOfDifferentStepsUpToOneLanding()
+        {
+            Assert.That(TraversalFeatureSceneBuilder.LowStairCount, Is.EqualTo(14));
+            Assert.That(TraversalFeatureSceneBuilder.LowStairRise, Is.EqualTo(0.1f));
+            Assert.That(TraversalFeatureSceneBuilder.LowStairTread, Is.EqualTo(0.5f));
+            Assert.That(TraversalFeatureSceneBuilder.NormalStairCount, Is.EqualTo(8));
+            Assert.That(TraversalFeatureSceneBuilder.NormalStairRise, Is.EqualTo(0.175f));
+            Assert.That(TraversalFeatureSceneBuilder.NormalStairTread, Is.EqualTo(0.3f));
+            Assert.That(TraversalFeatureSceneBuilder.HighStairCount, Is.EqualTo(5));
+            Assert.That(TraversalFeatureSceneBuilder.HighStairRise, Is.EqualTo(0.28f).Within(Epsilon));
+            Assert.That(TraversalFeatureSceneBuilder.HighStairTread, Is.EqualTo(0.35f));
+
+            var flights = TraversalFeatureSceneBuilder.StairFlights;
+            Assert.That(flights.Select(f => f.Name), Is.EqualTo(new[]
+            {
+                TraversalFeatureSceneBuilder.LowStairName,
+                TraversalFeatureSceneBuilder.NormalStairName,
+                TraversalFeatureSceneBuilder.HighStairName,
+            }));
+
+            // 低く奥行きの広い段ほど蹴上げが低く踏面が広い
+            Assert.That(flights[0].Rise, Is.LessThan(flights[1].Rise));
+            Assert.That(flights[1].Rise, Is.LessThan(flights[2].Rise));
+            Assert.That(flights[0].Tread, Is.GreaterThan(flights[1].Tread));
+            foreach (var flight in flights)
+            {
+                Assert.That(flight.Count * flight.Rise, Is.EqualTo(TraversalFeatureSceneBuilder.StairLandingHeight).Within(Epsilon), flight.Name + " tops out at the landing");
+            }
+
+            var station = StationOf(TraversalFeatureSceneBuilder.WalkStairsName);
+            Populate();
+
+            var stairs = Find(TraversalFeatureSceneBuilder.WalkStairsName).transform;
+            Assert.That(stairs.childCount, Is.EqualTo((2 * (14 + 8 + 5)) + 1), "every step up and down and the landing");
+            Assert.That(Vector3.Distance(stairs.position, station.Offset), Is.LessThan(Epsilon), "moved with the station");
+
+            AssertBox(stairs.Find("WalkStairs_Low_Up_1"), new Vector3(1f, 0.05f, -6.75f), new Vector3(2f, 0.1f, 0.5f));
+            AssertBox(stairs.Find("WalkStairs_Low_Up_14"), new Vector3(1f, 0.7f, -0.25f), new Vector3(2f, 1.4f, 0.5f));
+            AssertBox(stairs.Find("WalkStairs_Low_Down_1"), new Vector3(1f, 0.05f, 8.75f), new Vector3(2f, 0.1f, 0.5f));
+            AssertBox(stairs.Find("WalkStairs_Normal_Up_1"), new Vector3(4f, 0.0875f, -2.25f), new Vector3(2f, 0.175f, 0.3f));
+            AssertBox(stairs.Find("WalkStairs_Normal_Down_8"), new Vector3(4f, 0.7f, 2.15f), new Vector3(2f, 1.4f, 0.3f));
+            AssertBox(stairs.Find("WalkStairs_High_Up_1"), new Vector3(7f, 0.14f, -1.575f), new Vector3(2f, 0.28f, 0.35f));
+            AssertBox(stairs.Find("WalkStairs_High_Down_5"), new Vector3(7f, 0.7f, 2.175f), new Vector3(2f, 1.4f, 0.35f));
+            AssertBox(stairs.Find(TraversalFeatureSceneBuilder.StairLandingName), new Vector3(4f, 0.7f, 1f), new Vector3(8f, 1.4f, 2f));
+
+            var footprint = TraversalFeatureSceneBuilder.Fixture(TraversalFeature.Stairs).Footprint;
+            Assert.That(footprint.size.x, Is.EqualTo(8f).Within(Epsilon));
+            Assert.That(footprint.size.y, Is.EqualTo(1.4f).Within(Epsilon));
+            Assert.That(footprint.size.z, Is.EqualTo(16f).Within(Epsilon));
+
+            // 上りも下りも、床から 1 段目・段から次の段・最後の段から踊り場まで、蹴上げずつ上がり踏面ずつ進む
+            var landing = stairs.Find(TraversalFeatureSceneBuilder.StairLandingName);
+            foreach (var flight in flights)
+            {
+                foreach (var suffix in new[] { TraversalFeatureSceneBuilder.StairUpSuffix, TraversalFeatureSceneBuilder.StairDownSuffix })
+                {
+                    var previousTop = 0f;
+                    for (var i = 1; i <= flight.Count; i++)
+                    {
+                        var step = stairs.Find(flight.Name + suffix + i);
+                        Assert.That(step, Is.Not.Null, flight.Name + suffix + i);
+                        var top = step.localPosition.y + (step.localScale.y / 2f);
+                        Assert.That(top - previousTop, Is.EqualTo(flight.Rise).Within(Epsilon), step.name + " rise");
+                        Assert.That(step.localScale.z, Is.EqualTo(flight.Tread).Within(Epsilon), step.name + " tread");
+                        Assert.That(step.localPosition.y - (step.localScale.y / 2f), Is.EqualTo(0f).Within(Epsilon), step.name + " stands on the floor");
+                        previousTop = top;
+                    }
+
+                    var last = stairs.Find(flight.Name + suffix + flight.Count);
+                    var edgeToLanding = suffix == TraversalFeatureSceneBuilder.StairUpSuffix
+                        ? (landing.localPosition.z - (landing.localScale.z / 2f)) - (last.localPosition.z + (last.localScale.z / 2f))
+                        : (last.localPosition.z - (last.localScale.z / 2f)) - (landing.localPosition.z + (landing.localScale.z / 2f));
+                    Assert.That(edgeToLanding, Is.EqualTo(0f).Within(Epsilon), last.name + " meets the landing");
+                    Assert.That(previousTop, Is.EqualTo(landing.localScale.y).Within(Epsilon), last.name + " is flush with the landing");
+                }
+            }
+        }
+
+        [Test]
+        public void EveryStairRiseIsWithinTheStepOffsetSoThePlayerWalksUp()
+        {
+            var probe = new GameObject("StepProbe");
+            _assets.Add(probe);
+            var stepOffset = probe.AddComponent<CharacterController>().stepOffset;
+
+            // プレイヤーの CharacterController は stepOffset を Unity の既定のまま使い、キットの既定もそれに合わせてある
+            Assert.That(stepOffset, Is.EqualTo(CapsuleMoverSpec.DefaultStepOffset).Within(Epsilon));
+            foreach (var flight in TraversalFeatureSceneBuilder.StairFlights)
+            {
+                Assert.That(flight.Rise, Is.GreaterThan(0f), flight.Name);
+                Assert.That(flight.Rise, Is.LessThanOrEqualTo(stepOffset), flight.Name + " walks up without a jump");
+                Assert.That(flight.Rise, Is.LessThan(MotorSpec.DefaultVaultMinHeight), flight.Name + " is walked, not vaulted");
+            }
+
+            // 高い段は stepOffset から余裕の分だけ低い
+            Assert.That(stepOffset - TraversalFeatureSceneBuilder.HighStairRise, Is.EqualTo(TraversalFeatureSceneBuilder.StepOffsetMargin).Within(Epsilon));
+            Assert.That(TraversalFeatureSceneBuilder.StairWidth, Is.GreaterThan(GameBootstrap.DefaultPlayerRadius * 2f), "room for the body");
+            Assert.That(TraversalFeatureSceneBuilder.StairLandingDepth, Is.GreaterThanOrEqualTo(GameBootstrap.DefaultPlayerRadius * 2f), "room to turn on the landing");
         }
 
         [Test]

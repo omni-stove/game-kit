@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using GameKit.World;
 using Shooter.Core;
 using Shooter.Runtime;
 using UnityEditor;
@@ -22,9 +23,11 @@ namespace Shooter.Editor
         DoubleJump,
 
         Parkour,
+
+        Stairs,
     }
 
-    // 傾き・泳ぎ・壁走り・二段ジャンプ・パルクールの置く物と、それを試すための移動の調整値を Playground (FeatureSceneBuilder) に渡す。
+    // 傾き・泳ぎ・壁走り・二段ジャンプ・パルクール・歩く階段の置く物と、それを試すための移動の調整値を Playground (FeatureSceneBuilder) に渡す。
     // 壁走り・二段ジャンプ・パルクールの動きはキットの既定で切ってあるので、ゲーム全体の値 (Resources・入口) は変えず、Playground の GameBootstrap にだけ調整値を渡す。
     public static class TraversalFeatureSceneBuilder
     {
@@ -149,6 +152,42 @@ namespace Shooter.Editor
         // 登り切った上に立てる奥行きにする。
         public const float LedgeDepth = 1.5f;
 
+        public const string WalkStairsName = "WalkStairs";
+        public const string StairLandingName = "WalkStairs_Landing";
+        public const string LowStairName = "WalkStairs_Low";
+        public const string NormalStairName = "WalkStairs_Normal";
+        public const string HighStairName = "WalkStairs_High";
+        public const string StairUpSuffix = "_Up_";
+        public const string StairDownSuffix = "_Down_";
+
+        // 3 本のどれから上っても同じ踊り場に出るよう、どの階段も段の数 × 蹴上げをこの高さにそろえる。
+        public const float StairLandingHeight = 1.4f;
+
+        public const float LowStairRise = 0.1f;
+        public const float LowStairTread = 0.5f;
+        public const int LowStairCount = 14;
+
+        public const float NormalStairRise = 0.175f;
+        public const float NormalStairTread = 0.3f;
+        public const int NormalStairCount = 8;
+
+        // stepOffset ちょうどの段は浮動小数の誤差で上れないことがあるので、その分だけ低くする。
+        public const float StepOffsetMargin = 0.02f;
+
+        // プレイヤーの CharacterController は stepOffset を変えず Unity の既定 (CapsuleMoverSpec.DefaultStepOffset と同じ) で使う。
+        public const float HighStairRise = CapsuleMoverSpec.DefaultStepOffset - StepOffsetMargin;
+        public const float HighStairTread = 0.35f;
+        public const int HighStairCount = 5;
+
+        // 半径 0.5 m の体が横にゆとりを持って通れる幅にする。
+        public const float StairWidth = 2f;
+
+        // 隣の階段の段へ横から乗り移らず、3 本を別々に上り比べられるよう床を空ける。
+        public const float StairGap = 1f;
+
+        // 上った階段の上から体の幅を足しても、別の階段の下り口へ歩いて回れる奥行きにする。
+        public const float StairLandingDepth = 2f;
+
         public static IReadOnlyList<TraversalFeature> Features { get; } = new[]
         {
             TraversalFeature.Lean,
@@ -156,6 +195,25 @@ namespace Shooter.Editor
             TraversalFeature.WallRun,
             TraversalFeature.DoubleJump,
             TraversalFeature.Parkour,
+            TraversalFeature.Stairs,
+        };
+
+        // 前に機能ごとのシーンを持っていた動き。後から足した動きの、もともと無いシーンを消す対象に入れないため Features と分ける。
+        public static IReadOnlyList<TraversalFeature> LegacySceneFeatures { get; } = new[]
+        {
+            TraversalFeature.Lean,
+            TraversalFeature.Swim,
+            TraversalFeature.WallRun,
+            TraversalFeature.DoubleJump,
+            TraversalFeature.Parkour,
+        };
+
+        // 低く奥行きの広い段・ふつうの段・stepOffset ぎりぎりの高い段の順に +X へ並べる。
+        public static IReadOnlyList<StairFlight> StairFlights { get; } = new[]
+        {
+            new StairFlight(LowStairName, LowStairRise, LowStairTread, LowStairCount),
+            new StairFlight(NormalStairName, NormalStairRise, NormalStairTread, NormalStairCount),
+            new StairFlight(HighStairName, HighStairRise, HighStairTread, HighStairCount),
         };
 
         public static string MotorSettingsPath => AssetRoots.OutputPath("Movement/" + FeatureSceneBuilder.PlaygroundName + ".asset");
@@ -183,6 +241,8 @@ namespace Shooter.Editor
                     return new TraversalFeatureFixture(DoubleJumpStepsName, TraversalFeature.DoubleJump);
                 case TraversalFeature.Parkour:
                     return new TraversalFeatureFixture(ParkourCourseName, TraversalFeature.Parkour);
+                case TraversalFeature.Stairs:
+                    return new TraversalFeatureFixture(WalkStairsName, TraversalFeature.Stairs);
                 default:
                     throw Undefined(feature);
             }
@@ -202,6 +262,8 @@ namespace Shooter.Editor
                     return StepBoxes();
                 case TraversalFeature.Parkour:
                     return ParkourBoxes();
+                case TraversalFeature.Stairs:
+                    return StairBoxes();
                 default:
                     throw Undefined(feature);
             }
@@ -417,6 +479,36 @@ namespace Shooter.Editor
             };
         }
 
+        // 手前 (-Z) から 3 本のどれかを上り、z = 0 から奥へ続く踊り場を渡って、奥 (+Z) へ同じ 3 本のどれかを下りる。
+        // 段を床から積んだ箱にするのは、段の下に体が入り込む隙間を作らないため。
+        private static IReadOnlyList<LevelBox> StairBoxes()
+        {
+            var boxes = new List<LevelBox>();
+            var x = 0f;
+            foreach (var flight in StairFlights)
+            {
+                var xEnd = x + StairWidth;
+                for (var step = 1; step <= flight.Count; step++)
+                {
+                    var top = flight.Rise * step;
+                    var fromLanding = (flight.Count - step) * flight.Tread;
+                    boxes.Add(Corners(
+                        flight.Name + StairUpSuffix + step,
+                        new Vector3(x, 0f, -fromLanding - flight.Tread),
+                        new Vector3(xEnd, top, -fromLanding)));
+                    boxes.Add(Corners(
+                        flight.Name + StairDownSuffix + step,
+                        new Vector3(x, 0f, StairLandingDepth + fromLanding),
+                        new Vector3(xEnd, top, StairLandingDepth + fromLanding + flight.Tread)));
+                }
+
+                x = xEnd + StairGap;
+            }
+
+            boxes.Add(Corners(StairLandingName, Vector3.zero, new Vector3(x - StairGap, StairLandingHeight, StairLandingDepth)));
+            return boxes;
+        }
+
         private static LevelBox Corners(string name, Vector3 min, Vector3 max)
         {
             return new LevelBox(name, (min + max) / 2f, max - min);
@@ -434,6 +526,27 @@ namespace Shooter.Editor
         {
             return new ArgumentOutOfRangeException(nameof(feature), feature, "not a defined TraversalFeature");
         }
+    }
+
+    public readonly struct StairFlight
+    {
+        public StairFlight(string name, float rise, float tread, int count)
+        {
+            Name = name;
+            Rise = rise;
+            Tread = tread;
+            Count = count;
+        }
+
+        public string Name { get; }
+
+        // 1 段の高さ (蹴上げ)。
+        public float Rise { get; }
+
+        // 1 段の奥行き (踏面)。
+        public float Tread { get; }
+
+        public int Count { get; }
     }
 
     public readonly struct FeatureWater
