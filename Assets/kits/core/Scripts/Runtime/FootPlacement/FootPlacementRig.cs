@@ -144,7 +144,8 @@ namespace GameKit.Runtime
             }
 
             var continuing = _hasLastRoot;
-            _clock += deltaSeconds;
+            // 時計はアニメーションの時間で進める。前フレームの倍率で Animator が進んだので、弧と着地の時刻が位相に合う。
+            _clock += deltaSeconds * _phaseSpeedScale;
             TrackBody(deltaSeconds);
             try
             {
