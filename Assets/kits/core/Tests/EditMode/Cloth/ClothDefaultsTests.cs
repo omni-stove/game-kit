@@ -63,7 +63,11 @@ namespace GameKit.Cloth.Tests
 
             Assert.That(ClothPart.DefaultLightweight, Is.False);
             Assert.That(ClothPart.DefaultReduction, Is.EqualTo(ClothReductionKind.None));
-            Assert.That(ClothPart.DefaultReductionRatio, Is.EqualTo(0.5f));
+            Assert.That(ClothPart.DefaultReductionRatio, Is.EqualTo(0.7f));
+            Assert.That(ClothReduction.DefaultBoundaryWeight, Is.EqualTo(1000f));
+            Assert.That(ClothReduction.DefaultMinNormalDot, Is.EqualTo(0.2f));
+            Assert.That(ClothReduction.Instance.BoundaryWeight, Is.EqualTo(ClothReduction.DefaultBoundaryWeight));
+            Assert.That(ClothReduction.Instance.MinNormalDot, Is.EqualTo(ClothReduction.DefaultMinNormalDot));
             Assert.That(ClothPart.DefaultWeldDistance, Is.EqualTo(0.0001f));
             Assert.That(part.Id, Is.EqualTo("skirt"));
             Assert.That(part.WeldDistance, Is.EqualTo(ClothPart.DefaultWeldDistance));
