@@ -14,15 +14,18 @@ namespace GameKit.Cloth
     public sealed class ClothDeformer : MonoBehaviour
     {
         public const string LogTag = "[Cloth]";
-        public const ClothSolverKind DefaultSolverKind = ClothSolverKind.Cpu;
+        public const ClothSolverKind DefaultSolverKind = ClothSolverKind.GpuAsync;
 
         private const int SkinBatchSize = 64;
 
         [SerializeField, Tooltip("揺らす部位と焼いた結果を持つ設定")]
         private ClothSetting _setting;
 
-        [SerializeField, Tooltip("計算方式")]
+        [SerializeField, Tooltip("計算方式。GPU を選んでも Compute Shader が使えない環境では CPU で解く")]
         private ClothSolverKind _solverKind = DefaultSolverKind;
+
+        [SerializeField, Tooltip("GPU で解くときの Compute Shader。空の欄は Resources の既定を使う")]
+        private ClothGpuShaders _gpuShaders = new ClothGpuShaders();
 
         private readonly HashSet<string> _warnings = new HashSet<string>(StringComparer.Ordinal);
         private readonly List<Material> _materials = new List<Material>();
@@ -39,6 +42,7 @@ namespace GameKit.Cloth
         private bool _hasNormals;
         private bool _hasTangents;
         private float _boundsPadding;
+        private bool _gpuStepped;
 
         private NativeArray<float4x4> _worldSkin;
         private NativeArray<float4x4> _localSkin;
@@ -89,8 +93,39 @@ namespace GameKit.Cloth
             }
         }
 
+        public ClothGpuShaders GpuShaders
+        {
+            get => _gpuShaders ??= new ClothGpuShaders();
+            set
+            {
+                _gpuShaders = value ?? new ClothGpuShaders();
+                if (IsSimulating || (Application.isPlaying && isActiveAndEnabled))
+                {
+                    Activate();
+                }
+            }
+        }
+
         public bool IsSimulating { get; private set; }
 
+        // SolverKind に GPU を選んでも、使えない環境では CPU に戻るので、実際に解いている方式はこちらで見る。
+        public ClothSolverKind ActiveSolverKind { get; private set; } = ClothSolverKind.Cpu;
+
+        public int ParticleCount
+        {
+            get
+            {
+                var count = 0;
+                foreach (var part in _parts)
+                {
+                    count += part.Cooked.ParticleCount;
+                }
+
+                return count;
+            }
+        }
+
+        // GPU で解くときは布の頂点を頂点バッファにだけ書くので、このメッシュの vertices には骨に付いた位置が残る。
         public Mesh DeformedMesh => IsSimulating ? _mesh : null;
 
         public MeshRenderer ClothRenderer => IsSimulating ? _substituteRenderer : null;
@@ -129,17 +164,33 @@ namespace GameKit.Cloth
                 return false;
             }
 
-            try
+            var kind = _solverKind;
+            if (kind != ClothSolverKind.Cpu)
             {
-                Build();
+                var availability = ClothGpuSolver.CheckAvailability(GpuShaders);
+                if (availability != ClothGpuAvailability.Available)
+                {
+                    WarnOnce($"'{name}' asked for the {kind} cloth solver but the GPU cloth is unavailable here ({availability}); using the CPU solver");
+                    kind = ClothSolverKind.Cpu;
+                }
             }
-            catch (Exception e) when (e is InvalidOperationException || e is ArgumentException)
+
+            var error = TryBuild(kind);
+            if (error != null && kind != ClothSolverKind.Cpu)
             {
-                Deactivate();
-                WarnOnce($"'{name}' could not start the cloth and draws the skinned mesh as it is: {e.Message}");
+                // メッシュの頂点の形式などで GPU に書けない布も、揺れを止めずに CPU で解く。
+                WarnOnce($"'{name}' could not run the cloth on the GPU and uses the CPU solver: {error}");
+                kind = ClothSolverKind.Cpu;
+                error = TryBuild(kind);
+            }
+
+            if (error != null)
+            {
+                WarnOnce($"'{name}' could not start the cloth and draws the skinned mesh as it is: {error}");
                 return false;
             }
 
+            ActiveSolverKind = kind;
             IsSimulating = true;
             RefreshColliders();
             return true;
@@ -148,6 +199,8 @@ namespace GameKit.Cloth
         public void Deactivate()
         {
             IsSimulating = false;
+            ActiveSolverKind = ClothSolverKind.Cpu;
+            _gpuStepped = false;
             foreach (var part in _parts)
             {
                 part.Dispose();
@@ -239,33 +292,26 @@ namespace GameKit.Cloth
                 return;
             }
 
-            var skinning = new ClothSkinJob
-            {
-                SkinMatrices = _localSkin,
-                WeightStarts = _weightStarts,
-                WeightCounts = _weightCounts,
-                Weights = _weights,
-                BindPositions = _bindPositions,
-                BindNormals = _bindNormals,
-                BindTangents = _bindTangents,
-                SkinNormals = _hasNormals,
-                SkinTangents = _hasTangents,
-                Positions = _positions,
-                Normals = _normals,
-                Tangents = _tangents,
-            }.Schedule(_positions.Length, SkinBatchSize);
-            var handles = new NativeArray<JobHandle>(_parts.Count + 1, Allocator.Temp);
-            handles[0] = skinning;
-            for (var i = 0; i < _parts.Count; i++)
-            {
-                handles[i + 1] = _parts[i].ScheduleTargets(_worldSkin);
-            }
-
-            JobHandle.CompleteAll(handles);
-            handles.Dispose();
-
             float4x4 localToWorld = transform.localToWorldMatrix;
             var canStep = math.abs(math.determinant(localToWorld)) > float.Epsilon;
+            if (ActiveSolverKind == ClothSolverKind.Cpu)
+            {
+                AdvanceOnCpu(deltaTime, localToWorld, canStep);
+            }
+            else
+            {
+                AdvanceOnGpu(deltaTime, localToWorld, canStep);
+            }
+
+            if (IsSimulating)
+            {
+                SyncRenderer();
+            }
+        }
+
+        private void AdvanceOnCpu(float deltaTime, float4x4 localToWorld, bool canStep)
+        {
+            SkinOnCpu();
             var worldToLocal = canStep ? math.inverse(localToWorld) : float4x4.identity;
             if (_contactPositions.IsCreated)
             {
@@ -278,7 +324,7 @@ namespace GameKit.Cloth
             foreach (var part in _parts)
             {
                 // 拡大率 0 の間は布をメッシュの空間へ戻せないので、骨に付いたまま描いて次のフレームを待つ。
-                if (!canStep || !part.Step(deltaTime, localToWorld, _contactPositions))
+                if (!canStep || !part.Step(deltaTime, localToWorld, _worldSkin, _contactPositions))
                 {
                     continue;
                 }
@@ -311,6 +357,90 @@ namespace GameKit.Cloth
                 }.Run();
             }
 
+            UploadMesh();
+        }
+
+        // 布の頂点は GPU が頂点バッファへ直に書くので、CPU では布の外の頂点と接線のために骨で動かした形を先に送り、その上に GPU が書く。
+        private void AdvanceOnGpu(float deltaTime, float4x4 localToWorld, bool canStep)
+        {
+            // 時間が進まない間と拡大率 0 の間は、GPU が書かないので頂点バッファを前のフレームのまま描く。CPU の形を送ると布が骨の形へ跳ぶ。
+            if (!canStep || (deltaTime == 0f && _gpuStepped))
+            {
+                return;
+            }
+
+            foreach (var part in _parts)
+            {
+                // 共有の scheduler はアプリの終わりに捨てられ、捨てた後に積むと例外になるので、布を止めて元のメッシュで描く。
+                if (part.SchedulerDisposed)
+                {
+                    FallBack($"'{name}' lost its GPU cloth scheduler and draws the skinned mesh without the cloth");
+                    return;
+                }
+
+                // 前のフレームの計算がまだ頂点バッファに書いている間に、CPU の形で上書きしないよう待つ。
+                part.SettleGpu();
+            }
+
+            SkinOnCpu();
+            if (_contactPositions.IsCreated)
+            {
+                foreach (var part in _parts)
+                {
+                    part.WriteContactPositions(_contactPositions);
+                }
+            }
+
+            UploadMesh();
+
+            // メッシュの変更は描画のときまで送られないので、GPU が書く前にここで送り、後から上書きされないようにする。
+            _mesh.UploadMeshData(false);
+
+            foreach (var part in _parts)
+            {
+                if (part.Step(deltaTime, localToWorld, _worldSkin, _contactPositions))
+                {
+                    part.WriteContactPositions(_contactPositions);
+                }
+            }
+
+            _gpuStepped = true;
+        }
+
+        private void SkinOnCpu()
+        {
+            var skinning = new ClothSkinJob
+            {
+                SkinMatrices = _localSkin,
+                WeightStarts = _weightStarts,
+                WeightCounts = _weightCounts,
+                Weights = _weights,
+                BindPositions = _bindPositions,
+                BindNormals = _bindNormals,
+                BindTangents = _bindTangents,
+                SkinNormals = _hasNormals,
+                SkinTangents = _hasTangents,
+                Positions = _positions,
+                Normals = _normals,
+                Tangents = _tangents,
+            }.Schedule(_positions.Length, SkinBatchSize);
+            var handles = new NativeArray<JobHandle>(_parts.Count + 1, Allocator.Temp);
+            handles[0] = skinning;
+            for (var i = 0; i < _parts.Count; i++)
+            {
+                // GPU の部位は目標位置を GPU で骨から出すので、ほかの部位に当てる位置が要るときだけ CPU でも出す。
+                if (_parts[i].NeedsCpuTargets)
+                {
+                    handles[i + 1] = _parts[i].ScheduleTargets(_worldSkin);
+                }
+            }
+
+            JobHandle.CompleteAll(handles);
+            handles.Dispose();
+        }
+
+        private void UploadMesh()
+        {
             _mesh.SetVertices(_positions);
             if (_hasNormals)
             {
@@ -321,8 +451,20 @@ namespace GameKit.Cloth
             {
                 _mesh.SetTangents(_tangents);
             }
+        }
 
-            SyncRenderer();
+        private string TryBuild(ClothSolverKind kind)
+        {
+            try
+            {
+                Build(kind);
+                return null;
+            }
+            catch (Exception e) when (e is InvalidOperationException || e is ArgumentException)
+            {
+                Deactivate();
+                return e.Message;
+            }
         }
 
         private string FindProblem()
@@ -380,10 +522,17 @@ namespace GameKit.Cloth
             return null;
         }
 
-        private void Build()
+        private void Build(ClothSolverKind kind)
         {
             _setting.Validate();
             var source = _source.sharedMesh;
+
+            // GPU の部位は作るときにこのメッシュの頂点バッファを掴むので、部位より先に作る。
+            _mesh = Instantiate(source);
+            _mesh.hideFlags = HideFlags.HideAndDontSave;
+            _mesh.ClearBlendShapes();
+            _mesh.MarkDynamic();
+
             _bones = _source.bones;
             _bindposes = source.bindposes;
             var boneCount = _bindposes.Length;
@@ -415,7 +564,7 @@ namespace GameKit.Cloth
             {
                 var part = _setting.Parts[p];
                 var cooked = _setting.FindCooked(part.Id);
-                var runtime = new PartRuntime(part, cooked, CreateSolver(part), boneCount);
+                var runtime = new PartRuntime(part, cooked, CreateSolver(part, kind), boneCount, _mesh);
                 _parts.Add(runtime);
                 _boundsPadding = Mathf.Max(_boundsPadding, part.Motion.MaxDistance);
                 for (var i = 0; i < cooked.BoundVertices.Count; i++)
@@ -454,11 +603,6 @@ namespace GameKit.Cloth
             _clothVertices = new NativeArray<int>(clothVertices.ToArray(), Allocator.Persistent);
             _groupSums = new NativeArray<float3>(groupCount, Allocator.Persistent);
             _clothTriangles = new NativeArray<int>(ClothTriangles(source, normalGroups), Allocator.Persistent);
-
-            _mesh = Instantiate(source);
-            _mesh.hideFlags = HideFlags.HideAndDontSave;
-            _mesh.ClearBlendShapes();
-            _mesh.MarkDynamic();
 
             _substitute = new GameObject(nameof(ClothDeformer)) { hideFlags = HideFlags.HideAndDontSave };
             _substitute.transform.SetParent(transform, false);
@@ -531,15 +675,21 @@ namespace GameKit.Cloth
             }
         }
 
-        private IClothSolver CreateSolver(ClothPart part)
+        private IClothSolver CreateSolver(ClothPart part, ClothSolverKind kind)
         {
-            if (_solverKind != ClothSolverKind.Cpu)
+            if (kind == ClothSolverKind.Cpu)
             {
-                // GPU の経路はまだ結んでいないので、揺れを止めずに CPU で代わりに解く。
-                WarnOnce($"'{name}' asked for the {_solverKind} cloth solver, which is not wired yet; using the CPU solver");
+                return new ClothCpuSolver(part);
             }
 
-            return new ClothCpuSolver(part);
+            // GpuAsync は布をまとめて流すため共有の scheduler に積み、Gpu はその場で描画のキューに流す。
+            var scheduler = kind == ClothSolverKind.GpuAsync ? ClothGpuScheduler.Shared : null;
+            if (!ClothGpuSolver.TryCreate(part, GpuShaders, scheduler, out var solver, out var availability))
+            {
+                throw new InvalidOperationException($"the GPU cloth is unavailable here ({availability})");
+            }
+
+            return solver;
         }
 
         private void ReadMeshWeights(Mesh mesh, int boneCount)
@@ -752,15 +902,26 @@ namespace GameKit.Cloth
 
             private bool _hasSimulated;
 
-            public PartRuntime(ClothPart part, ClothCookedData cooked, IClothSolver solver, int boneCount)
+            public PartRuntime(ClothPart part, ClothCookedData cooked, IClothSolver solver, int boneCount, Mesh mesh)
             {
                 Part = part;
                 Cooked = cooked;
                 _solver = solver;
+                Gpu = solver as ClothGpuSolver;
                 try
                 {
                     _solver.Initialize(cooked, part.Motion);
                     Allocate(cooked, boneCount);
+                    if (Gpu != null)
+                    {
+                        // GPU は重みが 0 の骨の行列も読むので、メッシュの骨より大きい番号は重みに関わらず断る。
+                        if (Gpu.BoneCount > boneCount)
+                        {
+                            throw new InvalidOperationException($"cooked cloth '{cooked.PartId}' points at bone {Gpu.BoneCount - 1} of {boneCount}");
+                        }
+
+                        Gpu.AttachMesh(mesh);
+                    }
                 }
                 catch
                 {
@@ -773,9 +934,15 @@ namespace GameKit.Cloth
 
             public ClothCookedData Cooked { get; }
 
+            public ClothGpuSolver Gpu { get; }
+
             public bool SolvesSelfCollision => _solver.SolvesSelfCollision;
 
             public int ContactOffset { get; set; } = -1;
+
+            public bool NeedsCpuTargets => Gpu == null || ContactOffset >= 0;
+
+            public bool SchedulerDisposed => Gpu?.Scheduler != null && Gpu.Scheduler.IsDisposed;
 
             public List<ClothCollider> Colliders { get; } = new List<ClothCollider>();
 
@@ -832,7 +999,12 @@ namespace GameKit.Cloth
                 NativeArray<float3>.Copy(source, 0, contactPositions, ContactOffset, source.Length);
             }
 
-            public bool Step(float deltaTime, float4x4 localToWorld, NativeArray<float3> contactPositions)
+            public void SettleGpu()
+            {
+                Gpu?.Scheduler?.Settle(Gpu);
+            }
+
+            public bool Step(float deltaTime, float4x4 localToWorld, NativeArray<float4x4> worldSkin, NativeArray<float3> contactPositions)
             {
                 if (ContactOffset >= 0)
                 {
@@ -850,7 +1022,22 @@ namespace GameKit.Cloth
                 }
 
                 _solver.SetWorldTransform(localToWorld);
-                _solver.Step(deltaTime, _targets, _shapes.GetSubArray(0, active));
+                var shapes = _shapes.GetSubArray(0, active);
+                if (Gpu != null)
+                {
+                    Gpu.StepSkinned(deltaTime, worldSkin, shapes);
+
+                    // 読み戻すと非同期の計算を待つことになるので、ほかの部位に当てる位置が要るときだけ読む。
+                    if (ContactOffset < 0)
+                    {
+                        return false;
+                    }
+                }
+                else
+                {
+                    _solver.Step(deltaTime, _targets, shapes);
+                }
+
                 if (!_solver.TryCopyPositions(_simulated))
                 {
                     return false;
