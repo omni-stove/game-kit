@@ -434,6 +434,41 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheCharacterFootPlacementComesFromTheEntryAndFallsBackToResources()
+        {
+            var content = Content("A");
+            GameContent.Use(content);
+            Assert.That(content.CharacterFootPlacement, Is.Null);
+            Assert.That(
+                CharacterFootPlacementSettings.Load(),
+                Is.SameAs(Resources.Load<CharacterFootPlacementSettings>(CharacterFootPlacementSettings.ResourcePath)));
+
+            content.CharacterFootPlacement = Track(ScriptableObject.CreateInstance<CharacterFootPlacementSettings>());
+            Assert.That(CharacterFootPlacementSettings.Load(), Is.SameAs(content.CharacterFootPlacement));
+
+            var left = GameContentAssets.FillEmpty(
+                Track(ScriptableObject.CreateInstance<GameContent>()), _ => new Object[0], _ => new TextAsset[0]);
+            Assert.That(left, Does.Contain("CharacterFootPlacement"), "the entry lists the foot placement as a slot to fill");
+
+            var settings = Track(ScriptableObject.CreateInstance<CharacterFootPlacementSettings>());
+            var filled = Track(ScriptableObject.CreateInstance<GameContent>());
+            left = GameContentAssets.FillEmpty(
+                filled, t => t == typeof(CharacterFootPlacementSettings) ? new Object[] { settings } : new Object[0], _ => new TextAsset[0]);
+            Assert.That(filled.CharacterFootPlacement, Is.SameAs(settings));
+            Assert.That(left, Does.Not.Contain("CharacterFootPlacement"));
+        }
+
+        [Test]
+        public void TheCharacterFootPlacementFieldNamesItsResourceFallback()
+        {
+            var info = typeof(GameContent).GetField("_characterFootPlacement", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            var tooltip = (TooltipAttribute)System.Attribute.GetCustomAttribute(info, typeof(TooltipAttribute));
+
+            Assert.That(CharacterFootPlacementSettings.ResourcePath, Is.EqualTo("Presentation/CharacterFootPlacementSettings"));
+            Assert.That(tooltip.tooltip, Does.Contain("空なら Resources/" + CharacterFootPlacementSettings.ResourcePath + "、"));
+        }
+
+        [Test]
         public void WithoutAVisionCatalogTheDefaultColorsAreUsed()
         {
             Assert.That(VisionVisualCatalog.ColorFor(null, VisionMode.Night), Is.EqualTo(VisionVisualCatalog.DefaultNightColor));
