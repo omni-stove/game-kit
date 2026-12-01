@@ -1,0 +1,19 @@
+{
+    "name": "GameKit.Samples.BoneSpring.Editor",
+    "rootNamespace": "GameKit.Samples.BoneSpringDemo.Editor",
+    "references": [
+        "GameKit.Cloth",
+        "GameKit.Samples.BoneSpring"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
