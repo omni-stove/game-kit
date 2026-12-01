@@ -10,6 +10,7 @@ namespace GameKit.Cloth
         public const bool DefaultLightweight = false;
         public const ClothReductionKind DefaultReduction = ClothReductionKind.None;
         public const float DefaultReductionRatio = 0.5f;
+        public const float DefaultWeldDistance = 0.0001f;
         public const float FreeWeight = 1f;
         public const float FixedWeight = 0f;
 
@@ -36,6 +37,9 @@ namespace GameKit.Cloth
 
         [SerializeField, Range(0.01f, 1f), Tooltip("減らした後に残す粒子の、元の頂点数に対する比率")]
         private float _reductionRatio = DefaultReductionRatio;
+
+        [SerializeField, Min(0f), Tooltip("この距離 (メッシュの単位) 以内に重なる頂点を 1 つの粒子にまとめる。UV や法線の継ぎ目で分かれた頂点をつなぐ")]
+        private float _weldDistance = DefaultWeldDistance;
 
         public ClothPart()
         {
@@ -102,6 +106,20 @@ namespace GameKit.Cloth
             }
         }
 
+        public float WeldDistance
+        {
+            get => _weldDistance;
+            set
+            {
+                if (!(value >= 0f) || float.IsInfinity(value))
+                {
+                    throw new ArgumentOutOfRangeException(nameof(WeldDistance), value, "must be finite and not negative");
+                }
+
+                _weldDistance = value;
+            }
+        }
+
         public void SetSimulationWeights(IReadOnlyList<float> weights)
         {
             _simulationWeights = CopyWeights(weights, nameof(weights));
@@ -129,6 +147,7 @@ namespace GameKit.Cloth
             Id = _id;
             Reduction = _reduction;
             ReductionRatio = _reductionRatio;
+            WeldDistance = _weldDistance;
             Motion.Validate();
             Collision.Validate();
             CheckWeights(_simulationWeights, vertexCount, nameof(SimulationWeights));
