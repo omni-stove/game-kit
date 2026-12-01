@@ -31,7 +31,8 @@
         "Unity.AI.Navigation",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
-        "GameKit.Runtime"
+        "GameKit.Runtime",
+        "GameKit.Cloth"
     ],
     "includePlatforms": [
         "Editor"

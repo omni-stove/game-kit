@@ -12,7 +12,8 @@
         "Shooter.Core.Presentation",
         "Shooter.Core.Vehicle",
         "Unity.InputSystem",
-        "GameKit.Runtime"
+        "GameKit.Runtime",
+        "GameKit.Cloth"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

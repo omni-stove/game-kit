@@ -14,6 +14,7 @@ namespace Shooter.Runtime
         {
             PlayerActions.GetOrAdd<AbilityHost>(player).Configure(rules);
             PlayerActions.GetOrAdd<GrappleAimPublisher>(player);
+            PlayerActions.GetOrAdd<GrappleRopePresenter>(player);
         }
     }
 }

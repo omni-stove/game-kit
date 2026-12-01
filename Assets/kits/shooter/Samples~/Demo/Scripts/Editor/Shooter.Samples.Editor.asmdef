@@ -29,6 +29,7 @@
         "Unity.AI.Navigation",
         "Unity.RenderPipelines.Universal.Editor",
         "GameKit.Net",
+        "GameKit.Cloth",
         "GameKit.Runtime"
     ],
     "includePlatforms": [
