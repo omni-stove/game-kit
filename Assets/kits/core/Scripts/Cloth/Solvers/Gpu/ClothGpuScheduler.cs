@@ -14,7 +14,7 @@ namespace GameKit.Cloth
         private static readonly List<ClothGpuScheduler> AutoFlushed = new List<ClothGpuScheduler>();
         private static ClothGpuScheduler _shared;
 
-            private readonly CommandBuffer _commands;
+        private readonly CommandBuffer _commands;
         private readonly CommandBuffer _waitCommands;
         private readonly HashSet<ClothGpuSolver> _pending = new HashSet<ClothGpuSolver>();
         private GraphicsFence _fence;
