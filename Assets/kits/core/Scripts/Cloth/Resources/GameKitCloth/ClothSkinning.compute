@@ -1,0 +1,34 @@
+#pragma kernel Skin
+
+#define THREADS 64
+
+struct SkinWeight
+{
+    int4 bones;
+    float4 weights;
+};
+
+StructuredBuffer<float3> _RestPositions;
+StructuredBuffer<SkinWeight> _SkinWeights;
+StructuredBuffer<float4x4> _SkinMatrices;
+RWStructuredBuffer<float3> _Targets;
+int _ParticleCount;
+
+// 重みの和で割らないのは、Unity のスキニングと同じ位置を出すため。
+[numthreads(THREADS, 1, 1)]
+void Skin(uint3 id : SV_DispatchThreadID)
+{
+    int i = (int)id.x;
+    if (i >= _ParticleCount)
+    {
+        return;
+    }
+
+    float4 rest = float4(_RestPositions[i], 1.0);
+    SkinWeight skin = _SkinWeights[i];
+    float3 p = skin.weights.x * mul(_SkinMatrices[skin.bones.x], rest).xyz;
+    p += skin.weights.y * mul(_SkinMatrices[skin.bones.y], rest).xyz;
+    p += skin.weights.z * mul(_SkinMatrices[skin.bones.z], rest).xyz;
+    p += skin.weights.w * mul(_SkinMatrices[skin.bones.w], rest).xyz;
+    _Targets[i] = p;
+}
