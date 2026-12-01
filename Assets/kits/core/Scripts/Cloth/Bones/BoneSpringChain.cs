@@ -138,12 +138,13 @@ namespace GameKit.Cloth
         }
 
         // 親を回すと子の向きも変わるので、根元から順に、いまの向きから計算した節の向きへ回す。
-        internal void WriteRotations()
+        internal void WriteRotations(bool stepped = true)
         {
             var positions = State.Positions;
-            if (!RotatesHead)
+            if (!RotatesHead && stepped)
             {
                 // 頭を回さない鎖は節 1 の骨が目標から動かないので、計算の節 1 も目標に留めて描く鎖とずれないようにする。
+                // ステップを回さなかったフレームは、節 2 以降が古い位置のままなので、節 1 だけ動かすと向きがずれる。
                 positions[1] = _targets[1];
                 State.PreviousPositions[1] = _targets[1];
             }

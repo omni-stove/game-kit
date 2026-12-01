@@ -166,16 +166,17 @@ namespace GameKit.Cloth
             foreach (var chain in _chains)
             {
                 chain.ReadTargets();
+                var stepped = true;
                 if (_resetPending)
                 {
                     chain.Solver.Reset(chain.State, chain.Targets);
                 }
                 else
                 {
-                    chain.Solver.Advance(chain.State, chain.Targets, deltaTime, gravity, _shapes);
+                    stepped = chain.Solver.Advance(chain.State, chain.Targets, deltaTime, gravity, _shapes) > 0;
                 }
 
-                chain.WriteRotations();
+                chain.WriteRotations(stepped);
             }
 
             _resetPending = false;
