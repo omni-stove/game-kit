@@ -1,0 +1,396 @@
+#pragma kernel Snap
+#pragma kernel CarryOver
+#pragma kernel Integrate
+#pragma kernel ClearLambdas
+#pragma kernel SolveStretch
+#pragma kernel SolveBend
+#pragma kernel SolveParticles
+#pragma kernel UpdateVelocities
+#pragma kernel StoreTargets
+
+#define THREADS 64
+#define LENGTH_EPSILON 1e-6
+#define DEGENERATE_EPSILON 1e-12
+#define TWO_PI 6.28318530717958647692
+
+struct StretchConstraint
+{
+    int a;
+    int b;
+    float restLength;
+};
+
+struct BendConstraint
+{
+    int a;
+    int b;
+    int c;
+    int d;
+    float restAngle;
+};
+
+struct ColliderShape
+{
+    float3 start;
+    float radius;
+    float3 end;
+    int kind;
+};
+
+StructuredBuffer<float3> _Targets;
+StructuredBuffer<float> _InverseMasses;
+StructuredBuffer<float> _MaxDistances;
+StructuredBuffer<StretchConstraint> _StretchConstraints;
+StructuredBuffer<BendConstraint> _BendConstraints;
+StructuredBuffer<ColliderShape> _Colliders;
+RWStructuredBuffer<float3> _Positions;
+RWStructuredBuffer<float3> _Velocities;
+RWStructuredBuffer<float3> _PreviousTargets;
+RWStructuredBuffer<float3> _SubstepTargets;
+RWStructuredBuffer<float3> _SubstepStarts;
+RWStructuredBuffer<float> _ShapeLambdas;
+RWStructuredBuffer<float> _StretchLambdas;
+RWStructuredBuffer<float> _BendLambdas;
+RWStructuredBuffer<float> _Lambdas;
+
+int _ParticleCount;
+int _ColliderCount;
+int _LambdaCount;
+int _ConstraintOffset;
+int _ConstraintCount;
+int _IsLastSubstep;
+float _SubstepT;
+float _SubstepDeltaTime;
+float _Damping;
+float _Alpha;
+float _ShapeAlpha;
+float _Thickness;
+float _Friction;
+float _WorldFollow;
+float _LocalFollow;
+float4 _Gravity;
+float4x4 _WorldDelta;
+
+// rsqrt は GPU によって近似になり CPU 版と結果がずれるので、割り算で求める。
+float3 ClampToReach(float3 position, float3 center, float reach)
+{
+    float3 delta = position - center;
+    float distanceSq = dot(delta, delta);
+    if (distanceSq <= reach * reach)
+    {
+        return position;
+    }
+
+    return center + delta * (reach / sqrt(distanceSq));
+}
+
+float3 ClosestPointOnAxis(ColliderShape collider, float3 p)
+{
+    float3 axis = collider.end - collider.start;
+    float lengthSq = dot(axis, axis);
+    if (lengthSq <= 0.0)
+    {
+        return collider.start;
+    }
+
+    float t = saturate(dot(p - collider.start, axis) / lengthSq);
+    return collider.start + axis * t;
+}
+
+float3 PushDirection(float3 offset, float distanceSq, float3 fromStart)
+{
+    if (distanceSq > LENGTH_EPSILON * LENGTH_EPSILON)
+    {
+        return offset / sqrt(distanceSq);
+    }
+
+    float startSq = dot(fromStart, fromStart);
+    return startSq > LENGTH_EPSILON * LENGTH_EPSILON ? fromStart / sqrt(startSq) : float3(0.0, 1.0, 0.0);
+}
+
+float WrapAngle(float angle)
+{
+    return angle - TWO_PI * round(angle / TWO_PI);
+}
+
+// ClothDihedral.TryGradients と同じ式。
+bool TryDihedralGradients(float3 a, float3 b, float3 c, float3 d, out float angle, out float3 ga, out float3 gb, out float3 gc, out float3 gd)
+{
+    angle = 0.0;
+    ga = 0.0;
+    gb = 0.0;
+    gc = 0.0;
+    gd = 0.0;
+
+    float3 edge = b - a;
+    float edgeLengthSq = dot(edge, edge);
+    float3 n1 = cross(c - a, c - b);
+    float3 n2 = cross(d - b, d - a);
+    float n1Sq = dot(n1, n1);
+    float n2Sq = dot(n2, n2);
+    if (edgeLengthSq <= DEGENERATE_EPSILON || n1Sq <= DEGENERATE_EPSILON || n2Sq <= DEGENERATE_EPSILON)
+    {
+        return false;
+    }
+
+    float edgeLength = sqrt(edgeLengthSq);
+    float3 edgeDir = edge / edgeLength;
+    float3 n1Hat = n1 / sqrt(n1Sq);
+    float3 n2Hat = n2 / sqrt(n2Sq);
+    angle = atan2(dot(cross(n2Hat, n1Hat), edgeDir), dot(n1Hat, n2Hat));
+
+    float3 n1Scaled = n1 / n1Sq;
+    float3 n2Scaled = n2 / n2Sq;
+    gc = edgeLength * n1Scaled;
+    gd = edgeLength * n2Scaled;
+    ga = dot(c - b, edgeDir) * n1Scaled + dot(d - b, edgeDir) * n2Scaled;
+    gb = -dot(c - a, edgeDir) * n1Scaled - dot(d - a, edgeDir) * n2Scaled;
+    return true;
+}
+
+[numthreads(THREADS, 1, 1)]
+void Snap(uint3 id : SV_DispatchThreadID)
+{
+    int i = (int)id.x;
+    if (i >= _ParticleCount)
+    {
+        return;
+    }
+
+    float3 target = _Targets[i];
+    _Positions[i] = target;
+    _Velocities[i] = 0.0;
+    _PreviousTargets[i] = target;
+}
+
+[numthreads(THREADS, 1, 1)]
+void CarryOver(uint3 id : SV_DispatchThreadID)
+{
+    int i = (int)id.x;
+    if (i >= _ParticleCount)
+    {
+        return;
+    }
+
+    float3 start = mul(_WorldDelta, float4(_PreviousTargets[i], 1.0)).xyz;
+    float3 x = _Positions[i];
+    float3 v = _Velocities[i];
+    x = lerp(x, mul(_WorldDelta, float4(x, 1.0)).xyz, _WorldFollow);
+    v = lerp(v, mul((float3x3)_WorldDelta, v), _WorldFollow);
+
+    // テレポートで目標が遠くへ跳んでも速度を作らないよう、位置だけを揺れ幅の中へ引きずる。
+    x = ClampToReach(x, start, _MaxDistances[i]);
+    x += (_Targets[i] - start) * _LocalFollow;
+    if (_InverseMasses[i] == 0.0)
+    {
+        x = start;
+        v = 0.0;
+    }
+
+    _Positions[i] = x;
+    _Velocities[i] = v;
+    _PreviousTargets[i] = start;
+}
+
+[numthreads(THREADS, 1, 1)]
+void Integrate(uint3 id : SV_DispatchThreadID)
+{
+    int i = (int)id.x;
+    if (i >= _ParticleCount)
+    {
+        return;
+    }
+
+    // lerp の丸めで最後の目標がずれると、固定した粒子が骨から浮く。
+    float3 target = _IsLastSubstep != 0 ? _Targets[i] : lerp(_PreviousTargets[i], _Targets[i], _SubstepT);
+    _SubstepTargets[i] = target;
+    _ShapeLambdas[i] = 0.0;
+
+    float3 x = _Positions[i];
+    _SubstepStarts[i] = x;
+    if (_InverseMasses[i] == 0.0)
+    {
+        _Positions[i] = target;
+        return;
+    }
+
+    float3 v = _Velocities[i] * (1.0 - _Damping) + _Gravity.xyz * _SubstepDeltaTime;
+    _Positions[i] = x + v * _SubstepDeltaTime;
+}
+
+[numthreads(THREADS, 1, 1)]
+void ClearLambdas(uint3 id : SV_DispatchThreadID)
+{
+    int i = (int)id.x;
+    if (i >= _LambdaCount)
+    {
+        return;
+    }
+
+    _Lambdas[i] = 0.0;
+}
+
+[numthreads(THREADS, 1, 1)]
+void SolveStretch(uint3 id : SV_DispatchThreadID)
+{
+    if ((int)id.x >= _ConstraintCount)
+    {
+        return;
+    }
+
+    int c = _ConstraintOffset + (int)id.x;
+    StretchConstraint constraint = _StretchConstraints[c];
+    int a = constraint.a;
+    int b = constraint.b;
+    float wa = _InverseMasses[a];
+    float wb = _InverseMasses[b];
+    if (wa + wb == 0.0)
+    {
+        return;
+    }
+
+    float3 delta = _Positions[a] - _Positions[b];
+    float len = length(delta);
+    if (len < LENGTH_EPSILON)
+    {
+        return;
+    }
+
+    float3 normal = delta / len;
+    float lambda = _StretchLambdas[c];
+    float deltaLambda = (-(len - constraint.restLength) - _Alpha * lambda) / (wa + wb + _Alpha);
+    _StretchLambdas[c] = lambda + deltaLambda;
+    _Positions[a] += wa * deltaLambda * normal;
+    _Positions[b] -= wb * deltaLambda * normal;
+}
+
+[numthreads(THREADS, 1, 1)]
+void SolveBend(uint3 id : SV_DispatchThreadID)
+{
+    if ((int)id.x >= _ConstraintCount)
+    {
+        return;
+    }
+
+    int c = _ConstraintOffset + (int)id.x;
+    BendConstraint constraint = _BendConstraints[c];
+    float wa = _InverseMasses[constraint.a];
+    float wb = _InverseMasses[constraint.b];
+    float wc = _InverseMasses[constraint.c];
+    float wd = _InverseMasses[constraint.d];
+    if (wa + wb + wc + wd == 0.0)
+    {
+        return;
+    }
+
+    float angle;
+    float3 ga;
+    float3 gb;
+    float3 gc;
+    float3 gd;
+    if (!TryDihedralGradients(
+            _Positions[constraint.a],
+            _Positions[constraint.b],
+            _Positions[constraint.c],
+            _Positions[constraint.d],
+            angle,
+            ga,
+            gb,
+            gc,
+            gd))
+    {
+        return;
+    }
+
+    float denominator = wa * dot(ga, ga) + wb * dot(gb, gb) + wc * dot(gc, gc) + wd * dot(gd, gd) + _Alpha;
+    if (denominator < LENGTH_EPSILON)
+    {
+        return;
+    }
+
+    float error = WrapAngle(angle - constraint.restAngle);
+    float lambda = _BendLambdas[c];
+    float deltaLambda = (-error - _Alpha * lambda) / denominator;
+    _BendLambdas[c] = lambda + deltaLambda;
+    _Positions[constraint.a] += wa * deltaLambda * ga;
+    _Positions[constraint.b] += wb * deltaLambda * gb;
+    _Positions[constraint.c] += wc * deltaLambda * gc;
+    _Positions[constraint.d] += wd * deltaLambda * gd;
+}
+
+// 形・揺れ幅・衝突はどれも粒子ごとに閉じているので、CPU 版の 3 つのループを 1 回の dispatch にまとめても順は変わらない。
+[numthreads(THREADS, 1, 1)]
+void SolveParticles(uint3 id : SV_DispatchThreadID)
+{
+    int i = (int)id.x;
+    if (i >= _ParticleCount)
+    {
+        return;
+    }
+
+    float w = _InverseMasses[i];
+    if (w == 0.0)
+    {
+        return;
+    }
+
+    float3 x = _Positions[i];
+    float3 target = _SubstepTargets[i];
+    float3 delta = x - target;
+    float len = length(delta);
+    if (len >= LENGTH_EPSILON)
+    {
+        float lambda = _ShapeLambdas[i];
+        float deltaLambda = (-len - _ShapeAlpha * lambda) / (w + _ShapeAlpha);
+        _ShapeLambdas[i] = lambda + deltaLambda;
+        x += w * deltaLambda * (delta / len);
+    }
+
+    x = ClampToReach(x, target, _MaxDistances[i]);
+
+    float3 substepStart = _SubstepStarts[i];
+    for (int k = 0; k < _ColliderCount; k++)
+    {
+        ColliderShape collider = _Colliders[k];
+        float3 closest = ClosestPointOnAxis(collider, x);
+        float3 offset = x - closest;
+        float reach = collider.radius + _Thickness;
+        float distanceSq = dot(offset, offset);
+        if (distanceSq >= reach * reach)
+        {
+            continue;
+        }
+
+        float3 normal = PushDirection(offset, distanceSq, substepStart - closest);
+        float3 pushed = closest + normal * reach;
+        float3 moved = pushed - substepStart;
+        float3 tangent = moved - dot(moved, normal) * normal;
+        x = pushed - tangent * _Friction;
+    }
+
+    _Positions[i] = x;
+}
+
+[numthreads(THREADS, 1, 1)]
+void UpdateVelocities(uint3 id : SV_DispatchThreadID)
+{
+    int i = (int)id.x;
+    if (i >= _ParticleCount)
+    {
+        return;
+    }
+
+    _Velocities[i] = _InverseMasses[i] == 0.0 ? 0.0 : (_Positions[i] - _SubstepStarts[i]) * (1.0 / _SubstepDeltaTime);
+}
+
+[numthreads(THREADS, 1, 1)]
+void StoreTargets(uint3 id : SV_DispatchThreadID)
+{
+    int i = (int)id.x;
+    if (i >= _ParticleCount)
+    {
+        return;
+    }
+
+    _PreviousTargets[i] = _Targets[i];
+}
