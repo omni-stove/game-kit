@@ -129,6 +129,10 @@ namespace GameKit.Cloth
             }
 
             _worldTransform = localToWorld;
+            if (IsInitialized)
+            {
+                _selfCollision.RestThickness = ClothSelfCollisionMath.LocalThickness(_collision.Thickness, localToWorld);
+            }
         }
 
         public void SetOtherCloths(NativeArray<float3> restPositions, NativeArray<int3> triangles)
@@ -306,6 +310,7 @@ namespace GameKit.Cloth
 
             _selfCollision = ClothSelfCollision.Create(triangles, ClothSelfCollisionTopology.Edges(triangles), rest, _collision.Thickness);
             _selfCollision.SetOthers(Others.Triangles, Others.Edges, Others.RestPositions);
+            _selfCollision.RestThickness = ClothSelfCollisionMath.LocalThickness(_collision.Thickness, _worldTransform);
         }
 
         private void Release()

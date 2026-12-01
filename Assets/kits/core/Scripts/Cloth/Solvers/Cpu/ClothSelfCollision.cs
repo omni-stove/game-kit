@@ -39,9 +39,12 @@ namespace GameKit.Cloth
         public NativeArray<int4> Sums;
         public float Thickness;
 
+        // 焼いた形 (ローカル空間) と比べる厚み。
+        public float RestThickness;
+
         public static ClothSelfCollision Create(int3[] triangles, int2[] edges, float3[] restPositions, float thickness)
         {
-            var self = new ClothSelfCollision { Thickness = thickness };
+            var self = new ClothSelfCollision { Thickness = thickness, RestThickness = thickness };
             try
             {
                 self.Triangles = new NativeArray<int3>(triangles, Allocator.Persistent);
@@ -205,7 +208,7 @@ namespace GameKit.Cloth
                     continue;
                 }
 
-                if (ClothSelfCollisionMath.VertexTriangleDistance(RestPositions[p], RestPositions[tri.x], RestPositions[tri.y], RestPositions[tri.z]) < Thickness)
+                if (ClothSelfCollisionMath.VertexTriangleDistance(RestPositions[p], RestPositions[tri.x], RestPositions[tri.y], RestPositions[tri.z]) < RestThickness)
                 {
                     continue;
                 }
@@ -231,7 +234,7 @@ namespace GameKit.Cloth
                         RestPositions[p],
                         OtherRestPositions[tri.x],
                         OtherRestPositions[tri.y],
-                        OtherRestPositions[tri.z]) < Thickness)
+                        OtherRestPositions[tri.z]) < RestThickness)
                 {
                     continue;
                 }
@@ -270,7 +273,7 @@ namespace GameKit.Cloth
                     continue;
                 }
 
-                if (ClothSelfCollisionMath.EdgeEdgeDistance(RestPositions[edge.x], RestPositions[edge.y], RestPositions[other.x], RestPositions[other.y]) < Thickness)
+                if (ClothSelfCollisionMath.EdgeEdgeDistance(RestPositions[edge.x], RestPositions[edge.y], RestPositions[other.x], RestPositions[other.y]) < RestThickness)
                 {
                     continue;
                 }
@@ -296,7 +299,7 @@ namespace GameKit.Cloth
                         RestPositions[edge.x],
                         RestPositions[edge.y],
                         OtherRestPositions[other.x],
-                        OtherRestPositions[other.y]) < Thickness)
+                        OtherRestPositions[other.y]) < RestThickness)
                 {
                     continue;
                 }
@@ -403,8 +406,8 @@ namespace GameKit.Cloth
                         Thickness,
                         out var d1,
                         out var d2,
-                        out _,
-                        out _);
+                        out var d3,
+                        out var d4);
                     ClothSelfCollisionMath.Add(Sums, contact.A, d1);
                     ClothSelfCollisionMath.Add(Sums, contact.B, d2);
                     break;

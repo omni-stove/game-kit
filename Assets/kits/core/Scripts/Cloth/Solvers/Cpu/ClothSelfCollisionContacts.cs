@@ -40,6 +40,13 @@ namespace GameKit.Cloth
         // 1 粒子に 100 を超える接触が重なっても int の範囲を超えないよう、1 つの押し出しをこの長さ (m) までに抑える。
         public const float MaxCorrection = 1f;
 
+        // 焼いた位置はメッシュのローカル空間なので、ワールドの厚みをローカルの長さに直して比べる。拡大率は体積から見た一様な値で近似する。
+        public static float LocalThickness(float thickness, float4x4 localToWorld)
+        {
+            var scale = math.pow(math.abs(math.determinant(localToWorld)), 1f / 3f);
+            return scale > 0f ? thickness / scale : thickness;
+        }
+
         public static float3 ClosestOnTriangle(float3 p, float3 a, float3 b, float3 c)
         {
             var ab = b - a;

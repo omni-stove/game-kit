@@ -38,6 +38,7 @@ namespace GameKit.Cloth
         public static readonly int Alpha = Shader.PropertyToID("_Alpha");
         public static readonly int ShapeAlpha = Shader.PropertyToID("_ShapeAlpha");
         public static readonly int Thickness = Shader.PropertyToID("_Thickness");
+        public static readonly int RestThickness = Shader.PropertyToID("_RestThickness");
         public static readonly int Friction = Shader.PropertyToID("_Friction");
         public static readonly int WorldFollow = Shader.PropertyToID("_WorldFollow");
         public static readonly int LocalFollow = Shader.PropertyToID("_LocalFollow");

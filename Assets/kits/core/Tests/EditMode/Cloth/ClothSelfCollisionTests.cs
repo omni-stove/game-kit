@@ -45,6 +45,15 @@ namespace GameKit.Cloth.Tests
         }
 
         [Test]
+        public void TheRestThicknessIsTheWorldThicknessDividedByTheTransformScale()
+        {
+            var halved = float4x4.Scale(0.5f);
+
+            Assert.AreEqual(2f * Thickness, ClothSelfCollisionMath.LocalThickness(Thickness, halved), 1e-6f);
+            Assert.AreEqual(Thickness, ClothSelfCollisionMath.LocalThickness(Thickness, float4x4.identity), 1e-6f);
+        }
+
+        [Test]
         public void AStackedLayerDroppedOnTheFixedLayerStaysAThicknessAwayFromEveryOtherTriangle()
         {
             var cooked = StackedLayers();

@@ -84,6 +84,7 @@ int _ParticleCount;
 int _EdgeCount;
 int _ContactCapacity;
 float _Thickness;
+float _RestThickness;
 
 groupshared float3 _BoundsMin[BOUNDS_THREADS];
 groupshared float3 _BoundsMax[BOUNDS_THREADS];
@@ -678,7 +679,7 @@ void AddSelfVertex(int p, float3 start, int t)
         return;
     }
 
-    if (VertexTriangleDistance(_RestPositions[p], _RestPositions[tri.x], _RestPositions[tri.y], _RestPositions[tri.z]) < _Thickness)
+    if (VertexTriangleDistance(_RestPositions[p], _RestPositions[tri.x], _RestPositions[tri.y], _RestPositions[tri.z]) < _RestThickness)
     {
         return;
     }
@@ -695,7 +696,7 @@ void AddSelfVertex(int p, float3 start, int t)
 void AddOtherVertex(int p, float3 start, int t)
 {
     int3 tri = _OtherTriangles[t];
-    if (VertexTriangleDistance(_RestPositions[p], _OtherRestPositions[tri.x], _OtherRestPositions[tri.y], _OtherRestPositions[tri.z]) < _Thickness)
+    if (VertexTriangleDistance(_RestPositions[p], _OtherRestPositions[tri.x], _OtherRestPositions[tri.y], _OtherRestPositions[tri.z]) < _RestThickness)
     {
         return;
     }
@@ -727,7 +728,7 @@ void AddSelfEdge(int e, int2 edge, int f)
         return;
     }
 
-    if (EdgeEdgeDistance(_RestPositions[edge.x], _RestPositions[edge.y], _RestPositions[other.x], _RestPositions[other.y]) < _Thickness)
+    if (EdgeEdgeDistance(_RestPositions[edge.x], _RestPositions[edge.y], _RestPositions[other.x], _RestPositions[other.y]) < _RestThickness)
     {
         return;
     }
@@ -744,7 +745,7 @@ void AddSelfEdge(int e, int2 edge, int f)
 void AddOtherEdge(int2 edge, int f)
 {
     int2 other = _OtherEdges[f];
-    if (EdgeEdgeDistance(_RestPositions[edge.x], _RestPositions[edge.y], _OtherRestPositions[other.x], _OtherRestPositions[other.y]) < _Thickness)
+    if (EdgeEdgeDistance(_RestPositions[edge.x], _RestPositions[edge.y], _OtherRestPositions[other.x], _OtherRestPositions[other.y]) < _RestThickness)
     {
         return;
     }

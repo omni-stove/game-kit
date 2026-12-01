@@ -20,6 +20,7 @@ namespace GameKit.Cloth
         private readonly int _edgeCount;
         private readonly int _contactCapacity;
         private readonly float _thickness;
+        private float _restThickness;
         private float3[] _otherPositionData = Array.Empty<float3>();
         private bool _otherPositionsDirty;
         private int _otherParticleCount;
@@ -47,6 +48,7 @@ namespace GameKit.Cloth
             _particleCount = restPositions.Length;
             _edgeCount = edges.Length;
             _thickness = thickness;
+            _restThickness = thickness;
             _contactCapacity = math.max(1, _particleCount * MaxContactsPerParticle);
             try
             {
@@ -66,6 +68,13 @@ namespace GameKit.Cloth
                 Dispose();
                 throw;
             }
+        }
+
+        // 焼いた形 (ローカル空間) と比べる厚み。
+        public float RestThickness
+        {
+            get => _restThickness;
+            set => _restThickness = value;
         }
 
         public void SetOthers(ClothOtherClothShape shape)
@@ -120,6 +129,7 @@ namespace GameKit.Cloth
             cmd.SetComputeIntParam(shader, ClothGpuIds.EdgeCount, _edgeCount);
             cmd.SetComputeIntParam(shader, ClothGpuIds.ContactCapacity, _contactCapacity);
             cmd.SetComputeFloatParam(shader, ClothGpuIds.Thickness, _thickness);
+            cmd.SetComputeFloatParam(shader, ClothGpuIds.RestThickness, _restThickness);
 
             var reset = _kernels.ResetContacts;
             cmd.SetComputeBufferParam(shader, reset, ClothGpuIds.ContactCount, _contactCount);
