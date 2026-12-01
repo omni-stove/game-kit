@@ -276,11 +276,14 @@ namespace GameKit.Cloth.Tests
 
         private static void StepTargets(ClothGpuSolver solver, ClothCookedData cooked)
         {
-            using var targets = new NativeArray<float3>(cooked.ParticleCount, Allocator.TempJob);
-            for (var i = 0; i < targets.Length; i++)
+            var shifted = new float3[cooked.ParticleCount];
+            for (var i = 0; i < shifted.Length; i++)
             {
-                targets[i] = (float3)cooked.ParticlePositions[i] + Shift;
+                shifted[i] = (float3)cooked.ParticlePositions[i] + Shift;
             }
+
+            // using var で受けた NativeArray にはインデクサーで書けない (CS1654) ので、配列を埋めてから作る。
+            using var targets = new NativeArray<float3>(shifted, Allocator.TempJob);
 
             solver.Step(Frame, targets, default);
         }

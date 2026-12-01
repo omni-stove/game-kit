@@ -157,11 +157,14 @@ namespace GameKit.Cloth.Tests
             for (var frame = 0; frame < 30; frame++)
             {
                 rig.Bones[1].localRotation = Quaternion.Euler(0f, 0f, 30f * Mathf.Sin(frame * 0.2f));
-                using var matrices = new NativeArray<float4x4>(rig.Bones.Length, Allocator.TempJob);
-                for (var b = 0; b < rig.Bones.Length; b++)
+                var skin = new float4x4[rig.Bones.Length];
+                for (var b = 0; b < skin.Length; b++)
                 {
-                    matrices[b] = rig.Bones[b].localToWorldMatrix * bindposes[b];
+                    skin[b] = rig.Bones[b].localToWorldMatrix * bindposes[b];
                 }
+
+                // using var で受けた NativeArray にはインデクサーで書けない (CS1654) ので、配列を埋めてから作る。
+                using var matrices = new NativeArray<float4x4>(skin, Allocator.TempJob);
 
                 using var targets = new NativeArray<float3>(SkinOnCpu(cooked, matrices), Allocator.TempJob);
                 using var colliders = new NativeArray<ClothColliderShape>(0, Allocator.TempJob);
