@@ -12,6 +12,8 @@ namespace GameKit.Cloth
         public const float DefaultSlack = 1.05f;
         public const float MinSlack = 1f;
         public const float DefaultThickness = 0.02f;
+        // setter は 0 を拒むので、Inspector の下限は 0 より大きい値にして範囲を揃える。
+        public const float MinThickness = 0.0001f;
 
         // 縄は節の向きを揃えなくてよいので曲げ拘束を作らず、元の直線へ戻す力は弱く、直線から離れられる距離は長く取る。
         public const float DefaultShapeCompliance = 1f;
@@ -23,7 +25,7 @@ namespace GameKit.Cloth
         [SerializeField, Min(MinSlack), Tooltip("両端の距離に対する縄の長さの倍率。1 でぴんと張り、大きいほどたるむ")]
         private float _slack = DefaultSlack;
 
-        [SerializeField, Min(0f), Tooltip("縄の太さ (m)")]
+        [SerializeField, Min(MinThickness), Tooltip("縄の太さ (m)")]
         private float _thickness = DefaultThickness;
 
         [SerializeField]
