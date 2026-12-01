@@ -68,6 +68,20 @@ namespace GameKit.Cloth.Editor.Tests
         }
 
         [Test]
+        public void SnappingPutsEveryVertexInsideTheBrushOnTheTargetAndLeavesOutside()
+        {
+            var weights = new[] { 1f, 1f, 1f, 1f };
+
+            var changed = ClothBrush.Paint(_line, weights, Vector3.zero, Brush(0.5f), 0f, true);
+
+            Assert.That(changed, Is.EqualTo(2));
+            Assert.That(weights[0], Is.EqualTo(0f));
+            Assert.That(weights[1], Is.EqualTo(0f));
+            Assert.That(weights[2], Is.EqualTo(1f));
+            Assert.That(weights[3], Is.EqualTo(1f));
+        }
+
+        [Test]
         public void FullStrengthSetsTheCenterToTheTarget()
         {
             var weights = new[] { 0.3f, 0.3f, 0.3f, 0.3f };

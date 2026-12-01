@@ -949,7 +949,7 @@ namespace GameKit.Cloth.Editor
             {
                 var mode = invert ? ClothBrush.Invert(Brush.Mode) : Brush.Mode;
                 var target = ClothBrush.TargetWeight(_strokeLayer, mode);
-                if (ClothBrush.Paint(_paintView.WorldPositions, _strokeWeights, hit.Point, Brush, target) == 0)
+                if (ClothBrush.Paint(_paintView.WorldPositions, _strokeWeights, hit.Point, Brush, target, _strokeLayer == ClothPaintLayer.Range) == 0)
                 {
                     return;
                 }

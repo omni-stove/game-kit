@@ -70,7 +70,7 @@ namespace GameKit.Cloth.Editor
         }
 
         // 一筆の間は同じ配列を使い回せるよう、写しを作らずその場で書き換える。変わった数を返し、0 なら呼ぶ側が Undo に載せずに済むようにする。
-        public static int Paint(IReadOnlyList<Vector3> positions, float[] weights, Vector3 center, ClothBrushSettings brush, float target)
+        public static int Paint(IReadOnlyList<Vector3> positions, float[] weights, Vector3 center, ClothBrushSettings brush, float target, bool snap = false)
         {
             if (positions == null)
             {
@@ -107,7 +107,8 @@ namespace GameKit.Cloth.Editor
                     continue;
                 }
 
-                var next = Mathf.Clamp01(weights[i] + (target - weights[i]) * amount);
+                // 焼く側は揺らす範囲を 0 か 0 より大きいかの 2 値でしか見ないので、範囲内の頂点は目標へそのまま置いて塗りと焼きを一致させる。
+                var next = snap ? target : Mathf.Clamp01(weights[i] + (target - weights[i]) * amount);
                 if (next != weights[i])
                 {
                     weights[i] = next;
