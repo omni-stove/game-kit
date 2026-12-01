@@ -86,6 +86,14 @@
 2. `Tools > Game Kit > Bone Spring Sample > Build Scene` でシーンを組む。コマンドラインからは `-batchmode -quit -executeMethod GameKit.Samples.BoneSpringDemo.Editor.BoneSpringDemoBuilder.Build` で組み、保存先を `-boneSpringScenePath Assets/....unity` で替えられる。設定はサンプルの `Settings/BoneSpringDemo.asset` に作られ、組み直しても書き換えない。
 3. Play する。体が左右に一往復して止まるのを繰り返し、頭の 3 本の髪と背中のリボンが遅れて揺れ、止まると元の向きへ戻る。後ろへ伸びた髪は頭の球に沿って垂れる。
 
+## ロープ
+
+1. Project ビューの `Create > Game Kit > Rope Setting` で設定を作り、縄のたるみや太さを Inspector で決めて、`Line Material` に縄の材質を入れる。空なら仮の材質で描く。
+2. 縄を描く GameObject に `Rope` を付け (`LineRenderer` も付く)、`Setting` に 1. の設定を入れる。
+3. 端を Transform にするなら `Start Point` と `End Point` に入れる。Play すると、縄が両端の間にたるんで揺れ、端を動かすと追従する。
+4. 縄を当てる体や障害物に `ClothCollider` を付けて大きさを入れ、`Rope` の `Colliders` に並べる。コードから替えるなら `SetColliders` を呼ぶ。
+5. グラップルのように端をコードから決めるなら、毎フレーム `Show(start, end)` に位置か Transform を渡し、しまうときは `Hide()` を呼ぶ。巻き取りや繰り出しで両端の距離が大きく変わったときに縄を作り直す割合は、設定の `Rebuild Ratio` で決める。
+
 ## コマンドコンソール
 
 1. シーンの GameObject のどれか 1 つに `CommandConsoleHost` を付ける。

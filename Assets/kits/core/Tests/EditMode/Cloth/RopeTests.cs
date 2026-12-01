@@ -21,6 +21,8 @@ namespace GameKit.Cloth.Tests
             Assert.That(RopeSpec.DefaultThickness, Is.EqualTo(0.02f));
             Assert.That(RopeSpec.DefaultShapeCompliance, Is.EqualTo(1f));
             Assert.That(RopeSpec.DefaultMaxDistance, Is.EqualTo(10f));
+            Assert.That(RopeSpec.DefaultRebuildRatio, Is.EqualTo(0.2f));
+            Assert.That(spec.RebuildRatio, Is.EqualTo(RopeSpec.DefaultRebuildRatio));
             Assert.That(spec.Segments, Is.EqualTo(RopeSpec.DefaultSegments));
             Assert.That(spec.ParticleCount, Is.EqualTo(17));
             Assert.That(spec.Slack, Is.EqualTo(RopeSpec.DefaultSlack));
@@ -200,9 +202,37 @@ namespace GameKit.Cloth.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => spec.Slack = float.PositiveInfinity);
             Assert.Throws<ArgumentOutOfRangeException>(() => spec.Thickness = 0f);
             Assert.Throws<ArgumentOutOfRangeException>(() => spec.Thickness = float.NaN);
+            Assert.Throws<ArgumentOutOfRangeException>(() => spec.RebuildRatio = 0f);
+            Assert.Throws<ArgumentOutOfRangeException>(() => spec.RebuildRatio = float.PositiveInfinity);
             Assert.That(spec.Segments, Is.EqualTo(RopeSpec.DefaultSegments));
             Assert.That(spec.Slack, Is.EqualTo(RopeSpec.DefaultSlack));
             Assert.That(spec.Thickness, Is.EqualTo(RopeSpec.DefaultThickness));
+            Assert.That(spec.RebuildRatio, Is.EqualTo(RopeSpec.DefaultRebuildRatio));
+        }
+
+        [Test]
+        public void ARopeIsRebuiltOnlyWhenTheEndDistanceChangesBeyondTheRatio()
+        {
+            // 作ったときの距離 2 m・割合 0.25 なら、1.5 m から 2.5 m までは作り直さない。
+            var spec = new RopeSpec { RebuildRatio = 0.25f };
+
+            Assert.That(spec.NeedsRebuild(2f, 2f), Is.False);
+            Assert.That(spec.NeedsRebuild(2f, 2.4f), Is.False);
+            Assert.That(spec.NeedsRebuild(2f, 1.6f), Is.False);
+            Assert.That(spec.NeedsRebuild(2f, 2.6f), Is.True);
+            Assert.That(spec.NeedsRebuild(2f, 1.4f), Is.True);
+            Assert.That(spec.NeedsRebuild(2f, 0f), Is.True);
+            Assert.Throws<ArgumentOutOfRangeException>(() => spec.NeedsRebuild(0f, 1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => spec.NeedsRebuild(1f, float.NaN));
+        }
+
+        [Test]
+        public void ARebuildRatioBypassingTheSetterIsCaughtByValidate()
+        {
+            var spec = new RopeSpec();
+            JsonUtility.FromJsonOverwrite("{\"_rebuildRatio\":-1}", spec);
+
+            Assert.Throws<ArgumentOutOfRangeException>(spec.Validate);
         }
 
         [Test]

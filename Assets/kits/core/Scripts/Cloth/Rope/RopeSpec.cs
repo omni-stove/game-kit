@@ -15,6 +15,11 @@ namespace GameKit.Cloth
         // setter は 0 を拒むので、Inspector の下限は 0 より大きい値にして範囲を揃える。
         public const float MinThickness = 0.0001f;
 
+        // グラップルで巻き取る・繰り出す間は両端の距離が毎フレーム変わるので、少しの変化では作り直さず節を伸び縮みさせる。
+        public const float DefaultRebuildRatio = 0.2f;
+        // setter は 0 を拒むので、Inspector の下限は 0 より大きい値にして範囲を揃える。
+        public const float MinRebuildRatio = 0.0001f;
+
         // 縄は節の向きを揃えなくてよいので曲げ拘束を作らず、元の直線へ戻す力は弱く、直線から離れられる距離は長く取る。
         public const float DefaultShapeCompliance = 1f;
         public const float DefaultMaxDistance = 10f;
@@ -27,6 +32,9 @@ namespace GameKit.Cloth
 
         [SerializeField, Min(MinThickness), Tooltip("縄の太さ (m)")]
         private float _thickness = DefaultThickness;
+
+        [SerializeField, Min(MinRebuildRatio), Tooltip("両端の距離が縄を作ったときの距離からこの割合より大きく変わったら、縄を作り直す")]
+        private float _rebuildRatio = DefaultRebuildRatio;
 
         [SerializeField]
         private ClothMotionSpec _motion = CreateDefaultMotion();
@@ -75,7 +83,36 @@ namespace GameKit.Cloth
             }
         }
 
+        public float RebuildRatio
+        {
+            get => _rebuildRatio;
+            set
+            {
+                if (!(value > 0f) || float.IsInfinity(value))
+                {
+                    throw new ArgumentOutOfRangeException(nameof(RebuildRatio), value, "must be finite and above 0");
+                }
+
+                _rebuildRatio = value;
+            }
+        }
+
         public ClothMotionSpec Motion => _motion ??= CreateDefaultMotion();
+
+        public bool NeedsRebuild(float cookedEndDistance, float endDistance)
+        {
+            if (!(cookedEndDistance > 0f) || float.IsInfinity(cookedEndDistance))
+            {
+                throw new ArgumentOutOfRangeException(nameof(cookedEndDistance), cookedEndDistance, "must be finite and above 0");
+            }
+
+            if (!(endDistance >= 0f) || float.IsInfinity(endDistance))
+            {
+                throw new ArgumentOutOfRangeException(nameof(endDistance), endDistance, "must be finite and not negative");
+            }
+
+            return Mathf.Abs(endDistance - cookedEndDistance) > cookedEndDistance * _rebuildRatio;
+        }
 
         public static ClothMotionSpec CreateDefaultMotion()
         {
@@ -92,6 +129,7 @@ namespace GameKit.Cloth
             Segments = _segments;
             Slack = _slack;
             Thickness = _thickness;
+            RebuildRatio = _rebuildRatio;
             Motion.Validate();
         }
 
