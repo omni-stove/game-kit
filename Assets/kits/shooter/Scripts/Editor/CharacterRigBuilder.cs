@@ -34,8 +34,10 @@ namespace Shooter.Editor
         public const string RightForearmBone = "RightForearm";
         public const string LeftThighBone = "LeftThigh";
         public const string LeftShinBone = "LeftShin";
+        public const string LeftFootBone = "LeftFoot";
         public const string RightThighBone = "RightThigh";
         public const string RightShinBone = "RightShin";
+        public const string RightFootBone = "RightFoot";
 
         public const string LocomotionState = "Locomotion";
         public const string CrouchState = "Crouch";
@@ -81,8 +83,10 @@ namespace Shooter.Editor
             new BoneSpec(RightForearmBone, RightUpperArmBone, new Vector3(0f, -0.3f, 0f)),
             new BoneSpec(LeftThighBone, HipsBone, new Vector3(-0.11f, 0f, 0f)),
             new BoneSpec(LeftShinBone, LeftThighBone, new Vector3(0f, -0.44f, 0f)),
+            new BoneSpec(LeftFootBone, LeftShinBone, new Vector3(0f, -0.46f, 0f)),
             new BoneSpec(RightThighBone, HipsBone, new Vector3(0.11f, 0f, 0f)),
             new BoneSpec(RightShinBone, RightThighBone, new Vector3(0f, -0.44f, 0f)),
+            new BoneSpec(RightFootBone, RightShinBone, new Vector3(0f, -0.46f, 0f)),
         };
 
         // 関節は下 (手足) か上 (胴・頭) へ伸びる部位の付け根に置き、見た目はその途中に置く。足の裏は立ったとき足元 (0) に付く。
@@ -97,10 +101,10 @@ namespace Shooter.Editor
             new PartSpec("RightForearmMesh", RightForearmBone, PrimitiveType.Cube, new Vector3(0f, -0.14f, 0f), new Vector3(0.09f, 0.28f, 0.09f)),
             new PartSpec("LeftThighMesh", LeftThighBone, PrimitiveType.Cube, new Vector3(0f, -0.22f, 0f), new Vector3(0.15f, 0.44f, 0.15f)),
             new PartSpec("LeftShinMesh", LeftShinBone, PrimitiveType.Cube, new Vector3(0f, -0.23f, 0f), new Vector3(0.12f, 0.46f, 0.12f)),
-            new PartSpec("LeftFootMesh", LeftShinBone, PrimitiveType.Cube, new Vector3(0f, -0.485f, 0.05f), new Vector3(0.12f, 0.05f, 0.22f)),
+            new PartSpec("LeftFootMesh", LeftFootBone, PrimitiveType.Cube, new Vector3(0f, -0.025f, 0.05f), new Vector3(0.12f, 0.05f, 0.22f)),
             new PartSpec("RightThighMesh", RightThighBone, PrimitiveType.Cube, new Vector3(0f, -0.22f, 0f), new Vector3(0.15f, 0.44f, 0.15f)),
             new PartSpec("RightShinMesh", RightShinBone, PrimitiveType.Cube, new Vector3(0f, -0.23f, 0f), new Vector3(0.12f, 0.46f, 0.12f)),
-            new PartSpec("RightFootMesh", RightShinBone, PrimitiveType.Cube, new Vector3(0f, -0.485f, 0.05f), new Vector3(0.12f, 0.05f, 0.22f)),
+            new PartSpec("RightFootMesh", RightFootBone, PrimitiveType.Cube, new Vector3(0f, -0.025f, 0.05f), new Vector3(0.12f, 0.05f, 0.22f)),
         };
 
         public static IReadOnlyList<string> BoneNames
