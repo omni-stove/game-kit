@@ -276,24 +276,24 @@ namespace GameKit.Core
             return heights[tread.Last];
         }
 
-        private void RequireHeights(IReadOnlyList<float> heights)
+        private void RequireHeights(IReadOnlyList<float> groundHeights)
         {
-            if (heights == null)
+            if (groundHeights == null)
             {
-                throw new ArgumentNullException(nameof(heights));
+                throw new ArgumentNullException(nameof(groundHeights));
             }
 
-            if (heights.Count != Spec.ProbeCount)
+            if (groundHeights.Count != Spec.ProbeCount)
             {
                 throw new ArgumentException(
-                    "groundHeights must have " + Spec.ProbeCount + " heights but has " + heights.Count, "groundHeights");
+                    "groundHeights must have " + Spec.ProbeCount + " heights but has " + groundHeights.Count, nameof(groundHeights));
             }
 
-            for (var i = 0; i < heights.Count; i++)
+            for (var i = 0; i < groundHeights.Count; i++)
             {
-                if (float.IsNaN(heights[i]) || float.IsInfinity(heights[i]))
+                if (float.IsNaN(groundHeights[i]) || float.IsInfinity(groundHeights[i]))
                 {
-                    throw new ArgumentOutOfRangeException("groundHeights", heights[i], "groundHeights must be finite");
+                    throw new ArgumentOutOfRangeException(nameof(groundHeights), groundHeights[i], "groundHeights must be finite");
                 }
             }
         }
