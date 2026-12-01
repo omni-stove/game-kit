@@ -273,7 +273,7 @@ namespace GameKit.Cloth.Editor
             }
         }
 
-        private static void Release(ClothPreset preset)
+        internal static void Release(ClothPreset preset)
         {
             if (preset != null && !EditorUtility.IsPersistent(preset))
             {
