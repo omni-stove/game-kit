@@ -194,15 +194,107 @@ namespace GameKit.Cloth.Tests
         }
 
         [Test]
-        public void TheGpuChoiceFallsBackToTheCpuSolverWithAWarning()
+        public void TheDefaultIsTheAsyncGpuSolver()
+        {
+            Assert.That(ClothDeformer.DefaultSolverKind, Is.EqualTo(ClothSolverKind.GpuAsync));
+        }
+
+        [TestCase(ClothSolverKind.Gpu)]
+        [TestCase(ClothSolverKind.GpuAsync)]
+        public void AGpuChoiceWithoutUsableShadersFallsBackToTheCpuSolverWithAWarning(ClothSolverKind kind)
         {
             var deformer = Deformer(CookedSkirt());
-            deformer.SolverKind = ClothSolverKind.Gpu;
+            deformer.SolverKind = kind;
+
+            // 粒子の目標を出す kernel を持たない Compute Shader に差し替え、Compute Shader が使えない端末と同じく GPU を使えなくする。
+            deformer.GpuShaders = new ClothGpuShaders { Skinning = new ClothGpuShaders().ResolveFollow() };
 
             Assert.That(deformer.Activate(), Is.True);
-            Assert.That(ClothDeformer.DefaultSolverKind, Is.EqualTo(ClothSolverKind.Cpu));
+            Assert.That(deformer.ActiveSolverKind, Is.EqualTo(ClothSolverKind.Cpu));
             Assert.That(_warnings, Has.Count.EqualTo(1));
             Assert.That(_warnings[0], Does.StartWith(ClothDeformer.LogTag));
+
+            Run(deformer, 2);
+            Assert.That(deformer.IsSimulating, Is.True);
+        }
+
+        [Test]
+        public void TheCpuChoiceReportsItsSolverAndParticleCount()
+        {
+            var setting = CookedSkirt();
+            var deformer = Deformer(setting);
+
+            Assert.That(deformer.ParticleCount, Is.EqualTo(0));
+            Assert.That(deformer.Activate(), Is.True);
+
+            Assert.That(deformer.ActiveSolverKind, Is.EqualTo(ClothSolverKind.Cpu));
+            Assert.That(deformer.ParticleCount, Is.EqualTo(setting.FindCooked(PartId).ParticleCount));
+            Assert.That(deformer.ParticleCount, Is.EqualTo(Segments * (Rings + 1)));
+
+            deformer.Deactivate();
+            Assert.That(deformer.ParticleCount, Is.EqualTo(0));
+        }
+
+        [TestCase(ClothSolverKind.Gpu)]
+        [TestCase(ClothSolverKind.GpuAsync)]
+        public void AGpuChoiceWritesALaggingHemIntoTheVertexBuffer(ClothSolverKind kind)
+        {
+            const float stepPerFrame = 0.06f;
+            const int movingFrames = 5;
+            const float shift = stepPerFrame * movingFrames;
+            var setting = CookedSkirt(shapeCompliance: 0.01f);
+            var deformer = Deformer(setting);
+            deformer.SolverKind = kind;
+            Assert.That(deformer.Activate(), Is.True);
+            IgnoreUnlessOn(deformer, kind);
+
+            Assert.That(deformer.ParticleCount, Is.EqualTo(setting.FindCooked(PartId).ParticleCount));
+            Run(deformer, 30);
+            var restHem = AverageHemX(ClothDeformedVertices.Read(deformer));
+
+            for (var frame = 0; frame < movingFrames; frame++)
+            {
+                _rig.Bones[0].position += new Vector3(stepPerFrame, 0f, 0f);
+                deformer.Advance(Frame);
+            }
+
+            var moved = ClothDeformedVertices.Read(deformer);
+            var hemShift = AverageHemX(moved) - restHem;
+            Assert.That(hemShift, Is.GreaterThan(shift - ClothMotionSpec.DefaultMaxDistance - 0.01f), "the hem follows the bone");
+            Assert.That(hemShift, Is.LessThan(shift - 0.01f), "the hem lags behind the bone");
+
+            var source = _rig.Mesh.vertices;
+            for (var column = 0; column <= Segments; column++)
+            {
+                var vertex = ClothTestMeshes.VertexIndex(0, column, Segments);
+                var expected = source[vertex] + new Vector3(shift, 0f, 0f);
+                Assert.That(Vector3.Distance(moved[vertex], expected), Is.LessThan(ClothDeformedVertices.GpuTolerance), $"waist vertex {vertex}");
+            }
+
+            Assert.That(_warnings, Is.Empty);
+        }
+
+        [TestCase(ClothSolverKind.Gpu)]
+        [TestCase(ClothSolverKind.GpuAsync)]
+        public void AGpuClothKeepsItsShapeWhileTimeStands(ClothSolverKind kind)
+        {
+            var deformer = Deformer(CookedSkirt(shapeCompliance: 0.01f));
+            deformer.SolverKind = kind;
+            Assert.That(deformer.Activate(), Is.True);
+            IgnoreUnlessOn(deformer, kind);
+            Run(deformer, 10);
+            _rig.Bones[0].position += new Vector3(0.1f, 0f, 0f);
+            deformer.Advance(Frame);
+            var before = ClothDeformedVertices.Read(deformer);
+
+            _rig.Bones[0].position += new Vector3(0.1f, 0f, 0f);
+            deformer.Advance(0f);
+            var after = ClothDeformedVertices.Read(deformer);
+
+            for (var vertex = 0; vertex < before.Length; vertex++)
+            {
+                Assert.That(after[vertex], Is.EqualTo(before[vertex]), $"vertex {vertex}");
+            }
         }
 
         [Test]
@@ -275,13 +367,23 @@ namespace GameKit.Cloth.Tests
             Assert.That(_warnings[0], Does.StartWith(ClothDeformer.LogTag));
         }
 
+        // 揺れの確かめは CPU で行い、GPU で解く場合は GPU の試験で方式を選び直す。
         private ClothDeformer Deformer(ClothSetting setting)
         {
             var deformer = _rig.Root.AddComponent<ClothDeformer>();
             _deformers.Add(deformer);
             Assert.That(deformer.SolverKind, Is.EqualTo(ClothDeformer.DefaultSolverKind));
+            deformer.SolverKind = ClothSolverKind.Cpu;
             deformer.Setting = setting;
             return deformer;
+        }
+
+        private static void IgnoreUnlessOn(ClothDeformer deformer, ClothSolverKind kind)
+        {
+            if (deformer.ActiveSolverKind != kind)
+            {
+                Assert.Ignore($"the {kind} cloth solver is unavailable here: {ClothGpuSolver.CheckAvailability()}");
+            }
         }
 
         private ClothCollider Leg(string id)
