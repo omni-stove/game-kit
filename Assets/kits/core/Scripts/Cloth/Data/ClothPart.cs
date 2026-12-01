@@ -120,6 +120,31 @@ namespace GameKit.Cloth
             }
         }
 
+        // 渡した側があとで値を変えても部位に響かないよう、確かめてから写しを持つ。
+        public void SetMotion(ClothMotionSpec motion)
+        {
+            if (motion == null)
+            {
+                throw new ArgumentNullException(nameof(motion));
+            }
+
+            var copy = motion.Clone();
+            copy.Validate();
+            _motion = copy;
+        }
+
+        public void SetCollision(ClothCollisionSpec collision)
+        {
+            if (collision == null)
+            {
+                throw new ArgumentNullException(nameof(collision));
+            }
+
+            var copy = collision.Clone();
+            copy.Validate();
+            _collision = copy;
+        }
+
         public void SetSimulationWeights(IReadOnlyList<float> weights)
         {
             _simulationWeights = CopyWeights(weights, nameof(weights));
