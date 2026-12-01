@@ -18,6 +18,7 @@ namespace Shooter.Editor
 
         // 仮リグは休みの姿勢で関節の回転が 0 で、手足は -Y、胴と頭は +Y に伸びる。肘と膝は曲がる向きが片側だけなので、
         // 左右に非対称にできるねじれ (X 軸まわり) を曲げに使い、振りはほとんど止める。
+        // 足首を足しても全体の重さが一枚の体 (DeathBodyPresenter.DefaultShellMass) から離れないよう、足の分は脛から分ける。
         private static readonly BoneJoint[] Joints =
         {
             new BoneJoint(CharacterRigBuilder.HipsBone, RagdollShape.Box, 12f, Vector3.up, Vector3.right, 0f, 0f, 0f, 0f),
@@ -28,9 +29,11 @@ namespace Shooter.Editor
             new BoneJoint(CharacterRigBuilder.RightUpperArmBone, RagdollShape.Capsule, 3f, Vector3.up, Vector3.right, -60f, 60f, 90f, 60f),
             new BoneJoint(CharacterRigBuilder.RightForearmBone, RagdollShape.Capsule, 2f, Vector3.right, Vector3.up, -130f, 0f, 10f, 10f),
             new BoneJoint(CharacterRigBuilder.LeftThighBone, RagdollShape.Capsule, 8f, Vector3.up, Vector3.right, -30f, 30f, 70f, 40f),
-            new BoneJoint(CharacterRigBuilder.LeftShinBone, RagdollShape.Capsule, 4f, Vector3.right, Vector3.up, 0f, 130f, 10f, 10f),
+            new BoneJoint(CharacterRigBuilder.LeftShinBone, RagdollShape.Capsule, 3f, Vector3.right, Vector3.up, 0f, 130f, 10f, 10f),
+            new BoneJoint(CharacterRigBuilder.LeftFootBone, RagdollShape.Box, 1f, Vector3.right, Vector3.up, -30f, 40f, 10f, 10f),
             new BoneJoint(CharacterRigBuilder.RightThighBone, RagdollShape.Capsule, 8f, Vector3.up, Vector3.right, -30f, 30f, 70f, 40f),
-            new BoneJoint(CharacterRigBuilder.RightShinBone, RagdollShape.Capsule, 4f, Vector3.right, Vector3.up, 0f, 130f, 10f, 10f),
+            new BoneJoint(CharacterRigBuilder.RightShinBone, RagdollShape.Capsule, 3f, Vector3.right, Vector3.up, 0f, 130f, 10f, 10f),
+            new BoneJoint(CharacterRigBuilder.RightFootBone, RagdollShape.Box, 1f, Vector3.right, Vector3.up, -30f, 40f, 10f, 10f),
         };
 
         [MenuItem(MenuPath)]

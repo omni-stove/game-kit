@@ -63,12 +63,20 @@ namespace Shooter.Tests.EditMode
             var head = entries.Single(e => e.Bone == CharacterRigBuilder.HeadBone);
             Assert.That(head.Shape, Is.EqualTo(RagdollShape.Sphere));
             Assert.That(head.Size.x, Is.EqualTo(0.26f).Within(1e-5f));
+
+            Assert.That(entries.Select(e => e.Bone), Has.Member(CharacterRigBuilder.LeftFootBone).And.Member(CharacterRigBuilder.RightFootBone));
+            var foot = entries.Single(e => e.Bone == CharacterRigBuilder.LeftFootBone);
+            Assert.That(foot.Shape, Is.EqualTo(RagdollShape.Box));
+            Assert.That(foot.Size.y, Is.EqualTo(0.05f).Within(1e-5f), "the ankle collider is sized from the foot box alone");
+            Assert.That(foot.Center.y - (foot.Size.y / 2f), Is.EqualTo(-0.05f).Within(1e-5f), "the sole is just below the ankle");
+            var shin = entries.Single(e => e.Bone == CharacterRigBuilder.LeftShinBone);
+            Assert.That(shin.Size.y, Is.EqualTo(0.46f).Within(1e-5f), "the shin collider no longer reaches down to the foot");
         }
 
         [Test]
         public void BuildAtWritesAValidCatalogAndKeepsItsGuid()
         {
-            LogAssert.Expect(LogType.Log, new Regex(@"^\[RagdollCatalogBuilder\] saved 11 bone\(s\) to "));
+            LogAssert.Expect(LogType.Log, new Regex(@"^\[RagdollCatalogBuilder\] saved 13 bone\(s\) to "));
             var first = RagdollCatalogBuilder.BuildAt(_catalogPath);
             var guid = AssetDatabase.AssetPathToGUID(_catalogPath);
 
@@ -77,7 +85,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(first.Bones.Count(), Is.EqualTo(RagdollCatalogBuilder.Entries().Count));
             Assert.That(first.SettleSeconds, Is.EqualTo(RagdollCatalog.DefaultSettleSeconds));
 
-            LogAssert.Expect(LogType.Log, new Regex(@"^\[RagdollCatalogBuilder\] saved 11 bone\(s\) to "));
+            LogAssert.Expect(LogType.Log, new Regex(@"^\[RagdollCatalogBuilder\] saved 13 bone\(s\) to "));
             var second = RagdollCatalogBuilder.BuildAt(_catalogPath);
 
             Assert.That(AssetDatabase.AssetPathToGUID(_catalogPath), Is.EqualTo(guid));
@@ -114,15 +122,15 @@ namespace Shooter.Tests.EditMode
             presenter.RagdollCatalog = catalog;
             presenter.Bind(damageable, DeathBody.Collapse);
             LogAssert.Expect(LogType.Log, new Regex(
-                $@"^\[DeathBody\] collapse id=rig-body ragdoll bones=11 parts={CharacterRigBuilder.PartNames.Count} "));
+                $@"^\[DeathBody\] collapse id=rig-body ragdoll bones=13 parts={CharacterRigBuilder.PartNames.Count} "));
             LogAssert.Expect(LogType.Log, new Regex(@"^\[DeathBody\] push id=rig-body ragdoll push=\(1,0\) "));
 
             damageable.TakeDamage(100, body.transform.position + new Vector3(-4f, 1.5f, 0f));
 
             var shell = presenter.Shell;
             _spawned.Add(shell);
-            Assert.That(shell.GetComponentsInChildren<Rigidbody>(true), Has.Length.EqualTo(11));
-            Assert.That(shell.GetComponentsInChildren<CharacterJoint>(true), Has.Length.EqualTo(10), "every bone but the hips hangs from its parent");
+            Assert.That(shell.GetComponentsInChildren<Rigidbody>(true), Has.Length.EqualTo(13));
+            Assert.That(shell.GetComponentsInChildren<CharacterJoint>(true), Has.Length.EqualTo(12), "every bone but the hips hangs from its parent");
             // 体に CharacterAnimator が無いので、抜け殻の根は体そのものを写したもので、リグはその子にある
             var rigPrefix = CharacterAnimator.RigObjectName + "/";
             var shin = shell.transform.Find(rigPrefix + CharacterRigBuilder.BonePath(CharacterRigBuilder.LeftShinBone));
@@ -130,6 +138,12 @@ namespace Shooter.Tests.EditMode
             Assert.That(
                 shin.GetComponent<CharacterJoint>().connectedBody,
                 Is.SameAs(shell.transform.Find(rigPrefix + CharacterRigBuilder.BonePath(CharacterRigBuilder.LeftThighBone)).GetComponent<Rigidbody>()));
+
+            var foot = shell.transform.Find(rigPrefix + CharacterRigBuilder.BonePath(CharacterRigBuilder.RightFootBone));
+            Assert.That(foot, Is.Not.Null);
+            Assert.That(
+                foot.GetComponent<CharacterJoint>().connectedBody,
+                Is.SameAs(shell.transform.Find(rigPrefix + CharacterRigBuilder.BonePath(CharacterRigBuilder.RightShinBone)).GetComponent<Rigidbody>()));
         }
 
         [Test]

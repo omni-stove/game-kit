@@ -9,6 +9,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEngine;
+using UnityEngine.TestTools.Utils;
 using Object = UnityEngine.Object;
 
 namespace Shooter.Tests.EditMode
@@ -297,9 +298,88 @@ namespace Shooter.Tests.EditMode
             var rig = SampleRig(clipName);
 
             var lowest = Mathf.Min(
-                rig.transform.Find(CharacterRigBuilder.BonePath(CharacterRigBuilder.LeftShinBone) + "/LeftFootMesh").position.y,
-                rig.transform.Find(CharacterRigBuilder.BonePath(CharacterRigBuilder.RightShinBone) + "/RightFootMesh").position.y);
+                rig.transform.Find(CharacterRigBuilder.BonePath(CharacterRigBuilder.LeftFootBone) + "/LeftFootMesh").position.y,
+                rig.transform.Find(CharacterRigBuilder.BonePath(CharacterRigBuilder.RightFootBone) + "/RightFootMesh").position.y);
             Assert.That(lowest, Is.EqualTo(0f).Within(_footTolerance));
+        }
+
+        [Test]
+        public void TheAnklesHangFromTheShinsAndCarryTheFeet()
+        {
+            var expected = new[]
+            {
+                CharacterRigBuilder.HipsBone,
+                CharacterRigBuilder.TorsoBone,
+                CharacterRigBuilder.HeadBone,
+                CharacterRigBuilder.LeftUpperArmBone,
+                CharacterRigBuilder.LeftForearmBone,
+                CharacterRigBuilder.RightUpperArmBone,
+                CharacterRigBuilder.RightForearmBone,
+                CharacterRigBuilder.LeftThighBone,
+                CharacterRigBuilder.LeftShinBone,
+                CharacterRigBuilder.LeftFootBone,
+                CharacterRigBuilder.RightThighBone,
+                CharacterRigBuilder.RightShinBone,
+                CharacterRigBuilder.RightFootBone,
+            };
+            Assert.That(CharacterRigBuilder.BoneNames, Is.EqualTo(expected));
+            Assert.That(CharacterRigBuilder.BonePath(CharacterRigBuilder.LeftFootBone), Is.EqualTo("Hips/LeftThigh/LeftShin/LeftFoot"));
+            Assert.That(CharacterRigBuilder.BonePath(CharacterRigBuilder.RightFootBone), Is.EqualTo("Hips/RightThigh/RightShin/RightFoot"));
+
+            var prefab = Build();
+            foreach (var (bone, mesh) in new[]
+            {
+                (CharacterRigBuilder.LeftFootBone, "LeftFootMesh"),
+                (CharacterRigBuilder.RightFootBone, "RightFootMesh"),
+            })
+            {
+                var ankle = prefab.transform.Find(CharacterRigBuilder.BonePath(bone));
+                Assert.That(ankle, Is.Not.Null, bone);
+                Assert.That(ankle.localPosition, Is.EqualTo(new Vector3(0f, -0.46f, 0f)).Using(Vector3EqualityComparer.Instance), bone);
+                Assert.That(ankle.Find(mesh), Is.Not.Null, $"{mesh} is a child of {bone}");
+                Assert.That(ankle.parent.Find(mesh), Is.Null, $"{mesh} is no longer on the shin");
+            }
+        }
+
+        [Test]
+        public void TheSolesRestOnTheGroundUnderTheAnklesWhenStanding()
+        {
+            var rest = (GameObject)PrefabUtility.InstantiatePrefab(Build());
+            _spawned.Add(rest);
+            AssertSolesOnTheGround(rest, "rest pose of the prefab");
+
+            AssertSolesOnTheGround(SampleRig(CharacterRigClips.Idle), CharacterRigClips.Idle);
+        }
+
+        [Test]
+        public void EveryClipHoldsTheAnklesAtZero()
+        {
+            Build();
+
+            foreach (var spec in CharacterRigClips.All())
+            {
+                var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(_clipFolder + "/" + spec.Name + ".anim");
+                foreach (var bone in new[] { CharacterRigBuilder.LeftFootBone, CharacterRigBuilder.RightFootBone })
+                {
+                    var path = CharacterRigBuilder.BonePath(bone);
+                    var axes = 0;
+                    foreach (var binding in AnimationUtility.GetCurveBindings(clip))
+                    {
+                        if (binding.path != path)
+                        {
+                            continue;
+                        }
+
+                        axes++;
+                        foreach (var key in AnimationUtility.GetEditorCurve(clip, binding).keys)
+                        {
+                            Assert.That(key.value, Is.EqualTo(0f), $"{spec.Name}: {path} {binding.propertyName}");
+                        }
+                    }
+
+                    Assert.That(axes, Is.EqualTo(3), $"{spec.Name}: {path} keeps a key on every rotation axis");
+                }
+            }
         }
 
         [Test]
@@ -425,6 +505,21 @@ namespace Shooter.Tests.EditMode
             var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(_clipFolder + "/" + clipName + ".anim");
             clip.SampleAnimation(rig, 0f);
             return rig;
+        }
+
+        private static void AssertSolesOnTheGround(GameObject rig, string pose)
+        {
+            foreach (var (bone, mesh) in new[]
+            {
+                (CharacterRigBuilder.LeftFootBone, "LeftFootMesh"),
+                (CharacterRigBuilder.RightFootBone, "RightFootMesh"),
+            })
+            {
+                var foot = rig.transform.Find(CharacterRigBuilder.BonePath(bone) + "/" + mesh);
+                Assert.That(foot, Is.Not.Null, $"{pose}: {mesh}");
+                var sole = foot.position.y - (foot.lossyScale.y / 2f);
+                Assert.That(sole, Is.EqualTo(0f).Within(1e-4f), $"{pose}: {mesh}");
+            }
         }
 
         private float HeadHeight(string clipName)
