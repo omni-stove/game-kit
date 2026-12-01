@@ -71,6 +71,21 @@
 3. トラックに `CameraShotClip` を並べ、Inspector で撮る位置と見る先の目印の Id、画角、動きを入れる。クリップどうしを重ねると、重なりの間に前のクリップから移る。
 4. `PlayableDirector` で流す。動きを減らす設定は、流す前に `CameraShotTrack.Accessibility` に入れる。
 
+## ボーン揺れ
+
+1. Project ビューの `Create > Game Kit > Bone Spring Setting` で設定を作る。揺れの強さ・戻る強さ・重力の倍率などを Inspector で決め、`Collider Ids` に当てるコライダーの Id を書く。
+2. 体の当たりにする骨に `ClothCollider` を付け、`Id` に設定と同じ Id を書いて、球かカプセルの大きさを入れる。
+3. 揺らす鎖の根元の骨 (髪の束の付け根など) に `BoneSpring` を付け、`Root` に根元の骨、`Setting` に 1. の設定を入れる。根元から下の骨は子孫をたどってすべて揺れ、枝分かれした先はそれぞれ別の鎖として揺れる。見た目のメッシュやアクセサリーなど揺らさない子は `Excluded Bones` に入れる。
+4. Play すると、アニメーションの姿勢を目標にして鎖が遅れて揺れ、コライダーから押し出される。
+5. キャラクターをワープさせたら `BoneSpring.ResetPose()` を呼び、揺れを姿勢に合わせ直す。止めるときは `BoneSpring` を無効にすると、アニメーションの姿勢に戻る。
+6. 実行中にコライダーを足したら `RefreshColliders()` を、設定や根元をコードから替えるなら `Setting`・`Root`・`SetExcludedBones` を使う。替えた次のフレームに鎖を集め直す。
+
+### サンプル `Bone Spring`
+
+1. Package Manager の Game Kit の Samples から `Bone Spring` を取り込む。
+2. `Tools > Game Kit > Bone Spring Sample > Build Scene` でシーンを組む。コマンドラインからは `-batchmode -quit -executeMethod GameKit.Samples.BoneSpringDemo.Editor.BoneSpringDemoBuilder.Build` で組み、保存先を `-boneSpringScenePath Assets/....unity` で替えられる。設定はサンプルの `Settings/BoneSpringDemo.asset` に作られ、組み直しても書き換えない。
+3. Play する。体が左右に一往復して止まるのを繰り返し、頭の 3 本の髪と背中のリボンが遅れて揺れ、止まると元の向きへ戻る。後ろへ伸びた髪は頭の球に沿って垂れる。
+
 ## コマンドコンソール
 
 1. シーンの GameObject のどれか 1 つに `CommandConsoleHost` を付ける。
