@@ -38,6 +38,7 @@ namespace GameKit.Cloth
         public static readonly int Alpha = Shader.PropertyToID("_Alpha");
         public static readonly int ShapeAlpha = Shader.PropertyToID("_ShapeAlpha");
         public static readonly int Thickness = Shader.PropertyToID("_Thickness");
+        public static readonly int RestThickness = Shader.PropertyToID("_RestThickness");
         public static readonly int Friction = Shader.PropertyToID("_Friction");
         public static readonly int WorldFollow = Shader.PropertyToID("_WorldFollow");
         public static readonly int LocalFollow = Shader.PropertyToID("_LocalFollow");
@@ -59,6 +60,39 @@ namespace GameKit.Cloth
         public static readonly int NormalStride = Shader.PropertyToID("_NormalStride");
         public static readonly int NormalOffset = Shader.PropertyToID("_NormalOffset");
         public static readonly int WorldToLocal = Shader.PropertyToID("_WorldToLocal");
+
+        public static readonly int LeafTriangles = Shader.PropertyToID("_LeafTriangles");
+        public static readonly int LeafEdges = Shader.PropertyToID("_LeafEdges");
+        public static readonly int LeafFrom = Shader.PropertyToID("_LeafFrom");
+        public static readonly int LeafTo = Shader.PropertyToID("_LeafTo");
+        public static readonly int LeafMin = Shader.PropertyToID("_LeafMin");
+        public static readonly int LeafMax = Shader.PropertyToID("_LeafMax");
+        public static readonly int Scene = Shader.PropertyToID("_Scene");
+        public static readonly int Keys = Shader.PropertyToID("_Keys");
+        public static readonly int LeafPrimitives = Shader.PropertyToID("_LeafPrimitives");
+        public static readonly int NodeMin = Shader.PropertyToID("_NodeMin");
+        public static readonly int NodeMax = Shader.PropertyToID("_NodeMax");
+        public static readonly int Left = Shader.PropertyToID("_Left");
+        public static readonly int Right = Shader.PropertyToID("_Right");
+        public static readonly int Parents = Shader.PropertyToID("_Parents");
+        public static readonly int Visits = Shader.PropertyToID("_Visits");
+        public static readonly int Triangles = Shader.PropertyToID("_Triangles");
+        public static readonly int Edges = Shader.PropertyToID("_Edges");
+        public static readonly int OtherTriangles = Shader.PropertyToID("_OtherTriangles");
+        public static readonly int OtherEdges = Shader.PropertyToID("_OtherEdges");
+        public static readonly int OtherRestPositions = Shader.PropertyToID("_OtherRestPositions");
+        public static readonly int OtherPositions = Shader.PropertyToID("_OtherPositions");
+        public static readonly int Contacts = Shader.PropertyToID("_Contacts");
+        public static readonly int ContactCount = Shader.PropertyToID("_ContactCount");
+        public static readonly int ContactArgs = Shader.PropertyToID("_ContactArgs");
+        public static readonly int Sums = Shader.PropertyToID("_Sums");
+        public static readonly int LeafCount = Shader.PropertyToID("_LeafCount");
+        public static readonly int SortCount = Shader.PropertyToID("_SortCount");
+        public static readonly int SortK = Shader.PropertyToID("_SortK");
+        public static readonly int SortJ = Shader.PropertyToID("_SortJ");
+        public static readonly int TreeLeafCount = Shader.PropertyToID("_TreeLeafCount");
+        public static readonly int EdgeCount = Shader.PropertyToID("_EdgeCount");
+        public static readonly int ContactCapacity = Shader.PropertyToID("_ContactCapacity");
 
         public static int Groups(int count)
         {

@@ -19,6 +19,9 @@ namespace GameKit.Cloth
         private float4x4 _steppedWorldTransform = float4x4.identity;
         private bool _hasHistory;
         private bool _disposed;
+        private bool _solvesSelfCollision;
+        private ClothOtherClothShape _others = ClothOtherClothShape.Empty;
+        private ClothSelfCollision _selfCollision;
 
         private NativeArray<float3> _positions;
         private NativeArray<float3> _velocities;
@@ -54,6 +57,10 @@ namespace GameKit.Cloth
         public int ParticleCount => IsInitialized ? _positions.Length : 0;
 
         public bool Lightweight => _lightweight;
+
+        public bool SolvesSelfCollision => IsInitialized && _solvesSelfCollision;
+
+        public int SelfContactCount => IsInitialized ? _selfCollision.ContactCount : 0;
 
         // 重力の倍率は ClothMotionSpec に、向きと強さはプロジェクトの Physics の設定に置くので、既定は Physics.gravity を読む。
         public float3 Gravity
@@ -122,6 +129,30 @@ namespace GameKit.Cloth
             }
 
             _worldTransform = localToWorld;
+            if (IsInitialized)
+            {
+                _selfCollision.RestThickness = ClothSelfCollisionMath.LocalThickness(_collision.Thickness, localToWorld);
+            }
+        }
+
+        public void SetOtherCloths(NativeArray<float3> restPositions, NativeArray<int3> triangles)
+        {
+            ThrowIfDisposed();
+            _others = ClothSelfCollisionTopology.OtherCloths(restPositions, triangles);
+            if (IsInitialized)
+            {
+                _selfCollision.SetOthers(Others.Triangles, Others.Edges, Others.RestPositions);
+            }
+        }
+
+        public void SetOtherClothPositions(NativeArray<float3> worldPositions)
+        {
+            ThrowIfDisposed();
+            ClothSelfCollisionTopology.CheckOtherPositions(worldPositions, _others);
+            if (IsInitialized && Others.ParticleCount > 0)
+            {
+                _selfCollision.MoveOthers(worldPositions);
+            }
         }
 
         public void Step(float deltaTime, NativeArray<float3> skinnedWorldPositions, NativeArray<ClothColliderShape> worldColliders)
@@ -170,6 +201,7 @@ namespace GameKit.Cloth
                     Thickness = _collision.Thickness,
                     Friction = _collision.Friction,
                     SolveBend = !_lightweight,
+                    SolveSelfCollision = _solvesSelfCollision,
                     HasHistory = _hasHistory,
                     WorldFollow = 1f - _motion.WorldInertiaScale,
                     LocalFollow = 1f - _motion.LocalInertiaScale,
@@ -189,6 +221,7 @@ namespace GameKit.Cloth
                 StretchLambdas = _stretchLambdas,
                 BendLambdas = _bendLambdas,
                 ShapeLambdas = _shapeLambdas,
+                SelfCollision = _selfCollision,
             };
 
             // 呼ぶ側の配列を Job が読むので、返る前に終わらせる。
@@ -221,6 +254,8 @@ namespace GameKit.Cloth
             Release();
             _disposed = true;
         }
+
+        private ClothOtherClothShape Others => _solvesSelfCollision ? _others : ClothOtherClothShape.Empty;
 
         private void Allocate(ClothCookedData cooked, ClothMotionSpec motion)
         {
@@ -259,6 +294,23 @@ namespace GameKit.Cloth
             }
 
             _noColliders = new NativeArray<ClothColliderShape>(0, Allocator.Persistent);
+
+            var triangles = ClothSelfCollisionTopology.Triangles(cooked.ParticleTriangles, count);
+            _solvesSelfCollision = _collision.SelfCollision && !_lightweight && triangles.Length > 0;
+            if (!_solvesSelfCollision)
+            {
+                triangles = Array.Empty<int3>();
+            }
+
+            var rest = new float3[_solvesSelfCollision ? count : 0];
+            for (var i = 0; i < rest.Length; i++)
+            {
+                rest[i] = cooked.ParticlePositions[i];
+            }
+
+            _selfCollision = ClothSelfCollision.Create(triangles, ClothSelfCollisionTopology.Edges(triangles), rest, _collision.Thickness);
+            _selfCollision.SetOthers(Others.Triangles, Others.Edges, Others.RestPositions);
+            _selfCollision.RestThickness = ClothSelfCollisionMath.LocalThickness(_collision.Thickness, _worldTransform);
         }
 
         private void Release()
@@ -278,6 +330,9 @@ namespace GameKit.Cloth
             DisposeIfCreated(ref _bendConstraints);
             DisposeIfCreated(ref _bendLambdas);
             DisposeIfCreated(ref _noColliders);
+            _selfCollision.Dispose();
+            _selfCollision = default;
+            _solvesSelfCollision = false;
         }
 
         private void ThrowIfDisposed()

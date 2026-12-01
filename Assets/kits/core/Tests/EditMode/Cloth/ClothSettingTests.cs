@@ -101,6 +101,33 @@ namespace GameKit.Cloth.Tests
                 new[] { new ClothVertexBinding(0, 1, 2, new Vector3(1f, 0f, 0f), 0f) }));
         }
 
+        [TestCase(new[] { 0, 1 })]
+        [TestCase(new[] { 0, 1, 3 })]
+        [TestCase(new[] { 0, 1, -1 })]
+        public void CookedTrianglesThatAreNotWholeOrPointPastTheParticlesAreRefused(int[] triangles)
+        {
+            Assert.Throws<InvalidOperationException>(() => new ClothCookedData(
+                "front",
+                3,
+                new Vector3[3],
+                new BoneWeight[3],
+                new[] { 1f, 1f, 1f },
+                Array.Empty<ClothStretchConstraint>(),
+                Array.Empty<ClothBendConstraint>(),
+                Array.Empty<int>(),
+                Array.Empty<ClothVertexBinding>(),
+                triangles));
+        }
+
+        [Test]
+        public void CookedDataWithoutTrianglesHasNone()
+        {
+            var cooked = Quad("front", 0.1f);
+
+            Assert.That(cooked.TriangleCount, Is.EqualTo(0));
+            Assert.That(cooked.ParticleTriangles, Is.Empty);
+        }
+
         [Test]
         public void CookedDataKnowsWhichMeshItWasCookedFor()
         {

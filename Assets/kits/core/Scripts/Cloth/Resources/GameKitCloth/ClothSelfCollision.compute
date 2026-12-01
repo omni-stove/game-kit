@@ -1,0 +1,941 @@
+#pragma kernel TriangleLeaves
+#pragma kernel EdgeLeaves
+#pragma kernel SceneBounds
+#pragma kernel MortonKeys
+#pragma kernel BitonicSort
+#pragma kernel PlaceLeaves
+#pragma kernel BuildInternal
+#pragma kernel Refit
+#pragma kernel ResetContacts
+#pragma kernel GatherSelfVertices
+#pragma kernel GatherSelfEdges
+#pragma kernel GatherOtherVertices
+#pragma kernel GatherOtherEdges
+#pragma kernel PrepareContactArgs
+#pragma kernel ClearSums
+#pragma kernel SolveContacts
+#pragma kernel ApplySums
+
+// 式と定数は ClothSelfCollisionContacts.cs・ClothSelfCollisionBvh.cs と同じにする。変えるときは両方を変える。
+#define THREADS 64
+#define BOUNDS_THREADS 256
+#define MAX_STACK 64
+#define MAX_TREE_DEPTH 128
+#define FLOAT_MAX 3.402823466e+38
+#define MIN_SCENE_EXTENT 1e-6
+#define LENGTH_EPSILON 1e-6
+#define DEGENERATE_EPSILON 1e-12
+#define PARALLEL_EPSILON 1e-6
+#define CORRECTION_SCALE 16777216.0
+#define MAX_CORRECTION 1.0
+
+#define KIND_SELF_VERTEX_TRIANGLE 0
+#define KIND_SELF_EDGE_EDGE 1
+#define KIND_OTHER_VERTEX_TRIANGLE 2
+#define KIND_OTHER_EDGE_EDGE 3
+
+struct Contact
+{
+    int kind;
+    int a;
+    int b;
+    int c;
+    int d;
+    float3 normal;
+};
+
+StructuredBuffer<int3> _LeafTriangles;
+StructuredBuffer<int2> _LeafEdges;
+StructuredBuffer<float3> _LeafFrom;
+StructuredBuffer<float3> _LeafTo;
+RWStructuredBuffer<float3> _LeafMin;
+RWStructuredBuffer<float3> _LeafMax;
+RWStructuredBuffer<float3> _Scene;
+RWStructuredBuffer<uint2> _Keys;
+RWStructuredBuffer<int> _LeafPrimitives;
+globallycoherent RWStructuredBuffer<float3> _NodeMin;
+globallycoherent RWStructuredBuffer<float3> _NodeMax;
+RWStructuredBuffer<int> _Left;
+RWStructuredBuffer<int> _Right;
+RWStructuredBuffer<int> _Parents;
+RWStructuredBuffer<uint> _Visits;
+
+StructuredBuffer<int3> _Triangles;
+StructuredBuffer<int2> _Edges;
+StructuredBuffer<float3> _RestPositions;
+StructuredBuffer<float3> _SubstepStarts;
+StructuredBuffer<float> _InverseMasses;
+StructuredBuffer<int3> _OtherTriangles;
+StructuredBuffer<int2> _OtherEdges;
+StructuredBuffer<float3> _OtherRestPositions;
+StructuredBuffer<float3> _OtherPositions;
+RWStructuredBuffer<float3> _Positions;
+RWStructuredBuffer<Contact> _Contacts;
+RWStructuredBuffer<uint> _ContactCount;
+RWByteAddressBuffer _ContactArgs;
+RWStructuredBuffer<int> _Sums;
+
+int _LeafCount;
+int _SortCount;
+int _SortK;
+int _SortJ;
+int _TreeLeafCount;
+int _ParticleCount;
+int _EdgeCount;
+int _ContactCapacity;
+float _Thickness;
+float _RestThickness;
+
+groupshared float3 _BoundsMin[BOUNDS_THREADS];
+groupshared float3 _BoundsMax[BOUNDS_THREADS];
+
+// ---- 幾何 ----------------------------------------------------------------
+
+float3 ClosestOnTriangle(float3 p, float3 a, float3 b, float3 c)
+{
+    float3 ab = b - a;
+    float3 ac = c - a;
+    float3 ap = p - a;
+    float d1 = dot(ab, ap);
+    float d2 = dot(ac, ap);
+    if (d1 <= 0.0 && d2 <= 0.0)
+    {
+        return float3(1.0, 0.0, 0.0);
+    }
+
+    float3 bp = p - b;
+    float d3 = dot(ab, bp);
+    float d4 = dot(ac, bp);
+    if (d3 >= 0.0 && d4 <= d3)
+    {
+        return float3(0.0, 1.0, 0.0);
+    }
+
+    float vc = d1 * d4 - d3 * d2;
+    if (vc <= 0.0 && d1 >= 0.0 && d3 <= 0.0)
+    {
+        float v = d1 / (d1 - d3);
+        return float3(1.0 - v, v, 0.0);
+    }
+
+    float3 cp = p - c;
+    float d5 = dot(ab, cp);
+    float d6 = dot(ac, cp);
+    if (d6 >= 0.0 && d5 <= d6)
+    {
+        return float3(0.0, 0.0, 1.0);
+    }
+
+    float vb = d5 * d2 - d1 * d6;
+    if (vb <= 0.0 && d2 >= 0.0 && d6 <= 0.0)
+    {
+        float w = d2 / (d2 - d6);
+        return float3(1.0 - w, 0.0, w);
+    }
+
+    float va = d3 * d6 - d5 * d4;
+    if (va <= 0.0 && d4 - d3 >= 0.0 && d5 - d6 >= 0.0)
+    {
+        float w = (d4 - d3) / ((d4 - d3) + (d5 - d6));
+        return float3(0.0, 1.0 - w, w);
+    }
+
+    float sum = va + vb + vc;
+    float vv = vb / sum;
+    float ww = vc / sum;
+    return float3(1.0 - vv - ww, vv, ww);
+}
+
+float2 ClosestOnSegments(float3 p1, float3 p2, float3 q1, float3 q2)
+{
+    float3 d1 = p2 - p1;
+    float3 d2 = q2 - q1;
+    float3 r = p1 - q1;
+    float a = dot(d1, d1);
+    float e = dot(d2, d2);
+    float f = dot(d2, r);
+    if (a <= DEGENERATE_EPSILON && e <= DEGENERATE_EPSILON)
+    {
+        return float2(0.0, 0.0);
+    }
+
+    if (a <= DEGENERATE_EPSILON)
+    {
+        return float2(0.0, saturate(f / e));
+    }
+
+    float c = dot(d1, r);
+    if (e <= DEGENERATE_EPSILON)
+    {
+        return float2(saturate(-c / a), 0.0);
+    }
+
+    float b = dot(d1, d2);
+    float denominator = a * e - b * b;
+    float s = denominator > PARALLEL_EPSILON * a * e ? saturate((b * f - c * e) / denominator) : 0.0;
+    float t = (b * s + f) / e;
+    if (t < 0.0)
+    {
+        return float2(saturate(-c / a), 0.0);
+    }
+
+    if (t > 1.0)
+    {
+        return float2(saturate((b - c) / a), 1.0);
+    }
+
+    return float2(s, t);
+}
+
+bool TryTriangleNormal(float3 a, float3 b, float3 c, out float3 normal)
+{
+    float3 n = cross(b - a, c - a);
+    float lengthSq = dot(n, n);
+    if (lengthSq <= DEGENERATE_EPSILON)
+    {
+        normal = 0.0;
+        return false;
+    }
+
+    normal = n / sqrt(lengthSq);
+    return true;
+}
+
+bool TryVertexTriangleSide(float3 p, float3 a, float3 b, float3 c, out float3 side)
+{
+    float3 normal;
+    if (!TryTriangleNormal(a, b, c, normal))
+    {
+        side = 0.0;
+        return false;
+    }
+
+    side = dot(p - a, normal) < 0.0 ? -normal : normal;
+    return true;
+}
+
+bool TryEdgeEdgeSide(float3 p1, float3 p2, float3 q1, float3 q2, out float3 side)
+{
+    float2 st = ClosestOnSegments(p1, p2, q1, q2);
+    float3 d = lerp(p1, p2, st.x) - lerp(q1, q2, st.y);
+    float lengthSq = dot(d, d);
+    if (lengthSq > LENGTH_EPSILON * LENGTH_EPSILON)
+    {
+        side = d / sqrt(lengthSq);
+        return true;
+    }
+
+    float3 n = cross(p2 - p1, q2 - q1);
+    float nSq = dot(n, n);
+    if (nSq <= DEGENERATE_EPSILON)
+    {
+        side = 0.0;
+        return false;
+    }
+
+    side = n / sqrt(nSq);
+    return true;
+}
+
+float VertexTriangleDistance(float3 p, float3 a, float3 b, float3 c)
+{
+    float3 bary = ClosestOnTriangle(p, a, b, c);
+    return length(p - (bary.x * a + bary.y * b + bary.z * c));
+}
+
+float EdgeEdgeDistance(float3 p1, float3 p2, float3 q1, float3 q2)
+{
+    float2 st = ClosestOnSegments(p1, p2, q1, q2);
+    return length(lerp(p1, p2, st.x) - lerp(q1, q2, st.y));
+}
+
+void SolveVertexTriangle(
+    float3 p, float3 a, float3 b, float3 c,
+    float wp, float wa, float wb, float wc,
+    float3 side,
+    out float3 dp, out float3 da, out float3 db, out float3 dc)
+{
+    dp = 0.0;
+    da = 0.0;
+    db = 0.0;
+    dc = 0.0;
+    float3 normal;
+    if (!TryTriangleNormal(a, b, c, normal))
+    {
+        return;
+    }
+
+    if (dot(normal, side) < 0.0)
+    {
+        normal = -normal;
+    }
+
+    float3 bary = ClosestOnTriangle(p, a, b, c);
+    float3 d = p - (bary.x * a + bary.y * b + bary.z * c);
+    float3 direction;
+    float error;
+    if (bary.x > 0.0 && bary.y > 0.0 && bary.z > 0.0)
+    {
+        direction = normal;
+        error = dot(d, normal) - _Thickness;
+    }
+    else
+    {
+        float distanceSq = dot(d, d);
+        if (distanceSq <= LENGTH_EPSILON * LENGTH_EPSILON || dot(d, side) < 0.0)
+        {
+            return;
+        }
+
+        float distance = sqrt(distanceSq);
+        direction = d / distance;
+        error = distance - _Thickness;
+    }
+
+    if (error >= 0.0)
+    {
+        return;
+    }
+
+    float denominator = wp + bary.x * bary.x * wa + bary.y * bary.y * wb + bary.z * bary.z * wc;
+    if (denominator <= 0.0)
+    {
+        return;
+    }
+
+    float lambda = -error / denominator;
+    dp = wp * lambda * direction;
+    da = -wa * bary.x * lambda * direction;
+    db = -wb * bary.y * lambda * direction;
+    dc = -wc * bary.z * lambda * direction;
+}
+
+void SolveEdgeEdge(
+    float3 p1, float3 p2, float3 q1, float3 q2,
+    float w1, float w2, float w3, float w4,
+    float3 side,
+    out float3 d1, out float3 d2, out float3 d3, out float3 d4)
+{
+    d1 = 0.0;
+    d2 = 0.0;
+    d3 = 0.0;
+    d4 = 0.0;
+    float2 st = ClosestOnSegments(p1, p2, q1, q2);
+    float s = st.x;
+    float t = st.y;
+    if (s <= 0.0 || s >= 1.0 || t <= 0.0 || t >= 1.0)
+    {
+        return;
+    }
+
+    float3 d = lerp(p1, p2, s) - lerp(q1, q2, t);
+    float distanceSq = dot(d, d);
+    float3 direction;
+    float error;
+    if (distanceSq > LENGTH_EPSILON * LENGTH_EPSILON && dot(d, side) > 0.0)
+    {
+        float distance = sqrt(distanceSq);
+        direction = d / distance;
+        error = distance - _Thickness;
+    }
+    else
+    {
+        direction = side;
+        error = dot(d, side) - _Thickness;
+    }
+
+    if (error >= 0.0)
+    {
+        return;
+    }
+
+    float denominator = (1.0 - s) * (1.0 - s) * w1 + s * s * w2 + (1.0 - t) * (1.0 - t) * w3 + t * t * w4;
+    if (denominator <= 0.0)
+    {
+        return;
+    }
+
+    float lambda = -error / denominator;
+    d1 = w1 * (1.0 - s) * lambda * direction;
+    d2 = w2 * s * lambda * direction;
+    d3 = -w3 * (1.0 - t) * lambda * direction;
+    d4 = -w4 * t * lambda * direction;
+}
+
+// ---- LBVH ----------------------------------------------------------------
+
+uint Spread(uint v)
+{
+    v = (v * 0x00010001u) & 0xFF0000FFu;
+    v = (v * 0x00000101u) & 0x0F00F00Fu;
+    v = (v * 0x00000011u) & 0xC30C30C3u;
+    v = (v * 0x00000005u) & 0x49249249u;
+    return v;
+}
+
+// CPU の 64 bit の鍵 (Morton 符号 << 32 | 番号) と同じ順になるよう、x を上位、y を下位として比べる。
+bool Greater(uint2 a, uint2 b)
+{
+    return a.x > b.x || (a.x == b.x && a.y > b.y);
+}
+
+int Delta(int i, int j, int n)
+{
+    if (j < 0 || j >= n)
+    {
+        return -1;
+    }
+
+    uint2 a = _Keys[i];
+    uint2 b = _Keys[j];
+    uint high = a.x ^ b.x;
+    if (high != 0u)
+    {
+        return 31 - (int)firstbithigh(high);
+    }
+
+    return 63 - (int)firstbithigh(a.y ^ b.y);
+}
+
+[numthreads(THREADS, 1, 1)]
+void TriangleLeaves(uint3 id : SV_DispatchThreadID)
+{
+    int t = (int)id.x;
+    if (t >= _LeafCount)
+    {
+        return;
+    }
+
+    int3 tri = _LeafTriangles[t];
+    float3 mn = min(min(_LeafFrom[tri.x], _LeafFrom[tri.y]), _LeafFrom[tri.z]);
+    float3 mx = max(max(_LeafFrom[tri.x], _LeafFrom[tri.y]), _LeafFrom[tri.z]);
+    mn = min(mn, min(min(_LeafTo[tri.x], _LeafTo[tri.y]), _LeafTo[tri.z]));
+    mx = max(mx, max(max(_LeafTo[tri.x], _LeafTo[tri.y]), _LeafTo[tri.z]));
+    _LeafMin[t] = mn;
+    _LeafMax[t] = mx;
+}
+
+[numthreads(THREADS, 1, 1)]
+void EdgeLeaves(uint3 id : SV_DispatchThreadID)
+{
+    int e = (int)id.x;
+    if (e >= _LeafCount)
+    {
+        return;
+    }
+
+    int2 edge = _LeafEdges[e];
+    _LeafMin[e] = min(min(_LeafFrom[edge.x], _LeafFrom[edge.y]), min(_LeafTo[edge.x], _LeafTo[edge.y]));
+    _LeafMax[e] = max(max(_LeafFrom[edge.x], _LeafFrom[edge.y]), max(_LeafTo[edge.x], _LeafTo[edge.y]));
+}
+
+[numthreads(BOUNDS_THREADS, 1, 1)]
+void SceneBounds(uint3 groupThread : SV_GroupThreadID)
+{
+    uint t = groupThread.x;
+    float3 mn = FLOAT_MAX;
+    float3 mx = -FLOAT_MAX;
+    for (int i = (int)t; i < _LeafCount; i += BOUNDS_THREADS)
+    {
+        mn = min(mn, _LeafMin[i]);
+        mx = max(mx, _LeafMax[i]);
+    }
+
+    _BoundsMin[t] = mn;
+    _BoundsMax[t] = mx;
+    GroupMemoryBarrierWithGroupSync();
+    for (uint stride = BOUNDS_THREADS / 2; stride > 0u; stride >>= 1)
+    {
+        if (t < stride)
+        {
+            _BoundsMin[t] = min(_BoundsMin[t], _BoundsMin[t + stride]);
+            _BoundsMax[t] = max(_BoundsMax[t], _BoundsMax[t + stride]);
+        }
+
+        GroupMemoryBarrierWithGroupSync();
+    }
+
+    if (t == 0u)
+    {
+        _Scene[0] = _BoundsMin[0];
+        _Scene[1] = _BoundsMax[0];
+    }
+}
+
+[numthreads(THREADS, 1, 1)]
+void MortonKeys(uint3 id : SV_DispatchThreadID)
+{
+    int i = (int)id.x;
+    if (i >= _SortCount)
+    {
+        return;
+    }
+
+    // 並べる数を 2 の冪にそろえた分は、どの葉より後ろへ来る鍵で埋める。
+    if (i >= _LeafCount)
+    {
+        _Keys[i] = uint2(0xFFFFFFFFu, 0xFFFFFFFFu);
+        return;
+    }
+
+    float3 sceneMin = _Scene[0];
+    float3 extent = max(_Scene[1] - sceneMin, MIN_SCENE_EXTENT);
+    float3 center = (_LeafMin[i] + _LeafMax[i]) * 0.5;
+    float3 unit = saturate((center - sceneMin) / extent);
+    uint3 cell = min((uint3)(unit * 1024.0), 1023u);
+    _Keys[i] = uint2((Spread(cell.x) << 2) | (Spread(cell.y) << 1) | Spread(cell.z), (uint)i);
+}
+
+[numthreads(THREADS, 1, 1)]
+void BitonicSort(uint3 id : SV_DispatchThreadID)
+{
+    uint i = id.x;
+    if (i >= (uint)_SortCount)
+    {
+        return;
+    }
+
+    uint partner = i ^ (uint)_SortJ;
+    if (partner <= i)
+    {
+        return;
+    }
+
+    uint2 a = _Keys[i];
+    uint2 b = _Keys[partner];
+    bool ascending = (i & (uint)_SortK) == 0u;
+    if (Greater(a, b) == ascending)
+    {
+        _Keys[i] = b;
+        _Keys[partner] = a;
+    }
+}
+
+[numthreads(THREADS, 1, 1)]
+void PlaceLeaves(uint3 id : SV_DispatchThreadID)
+{
+    int k = (int)id.x;
+    if (k >= _LeafCount)
+    {
+        return;
+    }
+
+    int primitive = (int)_Keys[k].y;
+    int node = _LeafCount - 1 + k;
+    _LeafPrimitives[k] = primitive;
+    _NodeMin[node] = _LeafMin[primitive];
+    _NodeMax[node] = _LeafMax[primitive];
+}
+
+[numthreads(THREADS, 1, 1)]
+void BuildInternal(uint3 id : SV_DispatchThreadID)
+{
+    int i = (int)id.x;
+    int n = _LeafCount;
+    if (i >= n - 1)
+    {
+        return;
+    }
+
+    int firstLeaf = n - 1;
+    int direction = Delta(i, i + 1, n) - Delta(i, i - 1, n) >= 0 ? 1 : -1;
+    int minDelta = Delta(i, i - direction, n);
+    int maxLength = 2;
+    [loop]
+    while (Delta(i, i + maxLength * direction, n) > minDelta)
+    {
+        maxLength *= 2;
+    }
+
+    int len = 0;
+    [loop]
+    for (int t = maxLength / 2; t >= 1; t /= 2)
+    {
+        if (Delta(i, i + (len + t) * direction, n) > minDelta)
+        {
+            len += t;
+        }
+    }
+
+    int j = i + len * direction;
+    int nodeDelta = Delta(i, j, n);
+    int split = 0;
+    int stepLength = len;
+    [loop]
+    do
+    {
+        stepLength = (stepLength + 1) >> 1;
+        if (Delta(i, i + (split + stepLength) * direction, n) > nodeDelta)
+        {
+            split += stepLength;
+        }
+    }
+    while (stepLength > 1);
+
+    int gamma = i + split * direction + min(direction, 0);
+    int left = min(i, j) == gamma ? firstLeaf + gamma : gamma;
+    int right = max(i, j) == gamma + 1 ? firstLeaf + gamma + 1 : gamma + 1;
+    _Left[i] = left;
+    _Right[i] = right;
+    _Parents[left] = i;
+    _Parents[right] = i;
+    _Visits[i] = 0u;
+}
+
+// 2 つの子が囲み終えてから親を囲むよう、親へ 2 番目に着いたスレッドだけが登り続ける。
+[numthreads(THREADS, 1, 1)]
+void Refit(uint3 id : SV_DispatchThreadID)
+{
+    int k = (int)id.x;
+    if (k >= _LeafCount)
+    {
+        return;
+    }
+
+    int node = _LeafCount - 1 + k;
+    [loop]
+    for (int depth = 0; depth < MAX_TREE_DEPTH && node != 0; depth++)
+    {
+        int parent = _Parents[node];
+        DeviceMemoryBarrier();
+        uint previous;
+        InterlockedAdd(_Visits[parent], 1u, previous);
+        if (previous == 0u)
+        {
+            return;
+        }
+
+        int left = _Left[parent];
+        int right = _Right[parent];
+        _NodeMin[parent] = min(_NodeMin[left], _NodeMin[right]);
+        _NodeMax[parent] = max(_NodeMax[left], _NodeMax[right]);
+        node = parent;
+    }
+}
+
+// HANDLE には見つけた葉の要素の番号 hit を使う式を渡す。
+#define TRAVERSE(QUERY_MIN, QUERY_MAX, HANDLE) \
+    { \
+        int stack[MAX_STACK]; \
+        int size = 0; \
+        int firstLeaf = _TreeLeafCount - 1; \
+        if (_TreeLeafCount > 0) \
+        { \
+            stack[size++] = 0; \
+        } \
+        [loop] \
+        while (size > 0) \
+        { \
+            int node = stack[--size]; \
+            if (any(_NodeMax[node] < QUERY_MIN) || any(_NodeMin[node] > QUERY_MAX)) \
+            { \
+                continue; \
+            } \
+            if (node >= firstLeaf) \
+            { \
+                int hit = _LeafPrimitives[node - firstLeaf]; \
+                HANDLE; \
+                continue; \
+            } \
+            if (size + 2 <= MAX_STACK) \
+            { \
+                stack[size++] = _Left[node]; \
+                stack[size++] = _Right[node]; \
+            } \
+        } \
+    }
+
+// ---- 接触 ----------------------------------------------------------------
+
+void AddContact(int kind, int a, int b, int c, int d, float3 normal)
+{
+    uint slot;
+    InterlockedAdd(_ContactCount[0], 1u, slot);
+    if (slot >= (uint)_ContactCapacity)
+    {
+        return;
+    }
+
+    Contact contact;
+    contact.kind = kind;
+    contact.a = a;
+    contact.b = b;
+    contact.c = c;
+    contact.d = d;
+    contact.normal = normal;
+    _Contacts[slot] = contact;
+}
+
+void AddSelfVertex(int p, float3 start, int t)
+{
+    int3 tri = _Triangles[t];
+    if (tri.x == p || tri.y == p || tri.z == p)
+    {
+        return;
+    }
+
+    if (_InverseMasses[p] + _InverseMasses[tri.x] + _InverseMasses[tri.y] + _InverseMasses[tri.z] == 0.0)
+    {
+        return;
+    }
+
+    if (VertexTriangleDistance(_RestPositions[p], _RestPositions[tri.x], _RestPositions[tri.y], _RestPositions[tri.z]) < _RestThickness)
+    {
+        return;
+    }
+
+    float3 side;
+    if (!TryVertexTriangleSide(start, _SubstepStarts[tri.x], _SubstepStarts[tri.y], _SubstepStarts[tri.z], side))
+    {
+        return;
+    }
+
+    AddContact(KIND_SELF_VERTEX_TRIANGLE, p, tri.x, tri.y, tri.z, side);
+}
+
+void AddOtherVertex(int p, float3 start, int t)
+{
+    int3 tri = _OtherTriangles[t];
+    if (VertexTriangleDistance(_RestPositions[p], _OtherRestPositions[tri.x], _OtherRestPositions[tri.y], _OtherRestPositions[tri.z]) < _RestThickness)
+    {
+        return;
+    }
+
+    float3 side;
+    if (!TryVertexTriangleSide(start, _OtherPositions[tri.x], _OtherPositions[tri.y], _OtherPositions[tri.z], side))
+    {
+        return;
+    }
+
+    AddContact(KIND_OTHER_VERTEX_TRIANGLE, p, tri.x, tri.y, tri.z, side);
+}
+
+void AddSelfEdge(int e, int2 edge, int f)
+{
+    if (f <= e)
+    {
+        return;
+    }
+
+    int2 other = _Edges[f];
+    if (edge.x == other.x || edge.x == other.y || edge.y == other.x || edge.y == other.y)
+    {
+        return;
+    }
+
+    if (_InverseMasses[edge.x] + _InverseMasses[edge.y] + _InverseMasses[other.x] + _InverseMasses[other.y] == 0.0)
+    {
+        return;
+    }
+
+    if (EdgeEdgeDistance(_RestPositions[edge.x], _RestPositions[edge.y], _RestPositions[other.x], _RestPositions[other.y]) < _RestThickness)
+    {
+        return;
+    }
+
+    float3 side;
+    if (!TryEdgeEdgeSide(_SubstepStarts[edge.x], _SubstepStarts[edge.y], _SubstepStarts[other.x], _SubstepStarts[other.y], side))
+    {
+        return;
+    }
+
+    AddContact(KIND_SELF_EDGE_EDGE, edge.x, edge.y, other.x, other.y, side);
+}
+
+void AddOtherEdge(int2 edge, int f)
+{
+    int2 other = _OtherEdges[f];
+    if (EdgeEdgeDistance(_RestPositions[edge.x], _RestPositions[edge.y], _OtherRestPositions[other.x], _OtherRestPositions[other.y]) < _RestThickness)
+    {
+        return;
+    }
+
+    float3 side;
+    if (!TryEdgeEdgeSide(_SubstepStarts[edge.x], _SubstepStarts[edge.y], _OtherPositions[other.x], _OtherPositions[other.y], side))
+    {
+        return;
+    }
+
+    AddContact(KIND_OTHER_EDGE_EDGE, edge.x, edge.y, other.x, other.y, side);
+}
+
+[numthreads(1, 1, 1)]
+void ResetContacts(uint3 id : SV_DispatchThreadID)
+{
+    _ContactCount[0] = 0u;
+}
+
+[numthreads(THREADS, 1, 1)]
+void GatherSelfVertices(uint3 id : SV_DispatchThreadID)
+{
+    int p = (int)id.x;
+    if (p >= _ParticleCount)
+    {
+        return;
+    }
+
+    float3 start = _SubstepStarts[p];
+    float3 x = _Positions[p];
+    float3 queryMin = min(start, x) - _Thickness;
+    float3 queryMax = max(start, x) + _Thickness;
+    TRAVERSE(queryMin, queryMax, AddSelfVertex(p, start, hit))
+}
+
+[numthreads(THREADS, 1, 1)]
+void GatherOtherVertices(uint3 id : SV_DispatchThreadID)
+{
+    int p = (int)id.x;
+    if (p >= _ParticleCount || _InverseMasses[p] == 0.0)
+    {
+        return;
+    }
+
+    float3 start = _SubstepStarts[p];
+    float3 x = _Positions[p];
+    float3 queryMin = min(start, x) - _Thickness;
+    float3 queryMax = max(start, x) + _Thickness;
+    TRAVERSE(queryMin, queryMax, AddOtherVertex(p, start, hit))
+}
+
+[numthreads(THREADS, 1, 1)]
+void GatherSelfEdges(uint3 id : SV_DispatchThreadID)
+{
+    int e = (int)id.x;
+    if (e >= _EdgeCount)
+    {
+        return;
+    }
+
+    int2 edge = _Edges[e];
+    float3 queryMin = min(min(_SubstepStarts[edge.x], _Positions[edge.x]), min(_SubstepStarts[edge.y], _Positions[edge.y])) - _Thickness;
+    float3 queryMax = max(max(_SubstepStarts[edge.x], _Positions[edge.x]), max(_SubstepStarts[edge.y], _Positions[edge.y])) + _Thickness;
+    TRAVERSE(queryMin, queryMax, AddSelfEdge(e, edge, hit))
+}
+
+[numthreads(THREADS, 1, 1)]
+void GatherOtherEdges(uint3 id : SV_DispatchThreadID)
+{
+    int e = (int)id.x;
+    if (e >= _EdgeCount)
+    {
+        return;
+    }
+
+    int2 edge = _Edges[e];
+    if (_InverseMasses[edge.x] + _InverseMasses[edge.y] == 0.0)
+    {
+        return;
+    }
+
+    float3 queryMin = min(min(_SubstepStarts[edge.x], _Positions[edge.x]), min(_SubstepStarts[edge.y], _Positions[edge.y])) - _Thickness;
+    float3 queryMax = max(max(_SubstepStarts[edge.x], _Positions[edge.x]), max(_SubstepStarts[edge.y], _Positions[edge.y])) + _Thickness;
+    TRAVERSE(queryMin, queryMax, AddOtherEdge(edge, hit))
+}
+
+[numthreads(1, 1, 1)]
+void PrepareContactArgs(uint3 id : SV_DispatchThreadID)
+{
+    uint count = min(_ContactCount[0], (uint)_ContactCapacity);
+    _ContactArgs.Store3(0, uint3((count + THREADS - 1) / THREADS, 1u, 1u));
+}
+
+[numthreads(THREADS, 1, 1)]
+void ClearSums(uint3 id : SV_DispatchThreadID)
+{
+    int i = (int)id.x;
+    if (i >= _ParticleCount)
+    {
+        return;
+    }
+
+    _Sums[i * 4] = 0;
+    _Sums[i * 4 + 1] = 0;
+    _Sums[i * 4 + 2] = 0;
+    _Sums[i * 4 + 3] = 0;
+}
+
+void AddSum(int particle, float3 correction)
+{
+    if (all(correction == 0.0))
+    {
+        return;
+    }
+
+    int3 q = (int3)round(clamp(correction, -MAX_CORRECTION, MAX_CORRECTION) * CORRECTION_SCALE);
+    InterlockedAdd(_Sums[particle * 4], q.x);
+    InterlockedAdd(_Sums[particle * 4 + 1], q.y);
+    InterlockedAdd(_Sums[particle * 4 + 2], q.z);
+    InterlockedAdd(_Sums[particle * 4 + 3], 1);
+}
+
+[numthreads(THREADS, 1, 1)]
+void SolveContacts(uint3 id : SV_DispatchThreadID)
+{
+    uint index = id.x;
+    if (index >= min(_ContactCount[0], (uint)_ContactCapacity))
+    {
+        return;
+    }
+
+    Contact c = _Contacts[index];
+    float3 d0;
+    float3 d1;
+    float3 d2;
+    float3 d3;
+    if (c.kind == KIND_SELF_VERTEX_TRIANGLE)
+    {
+        SolveVertexTriangle(
+            _Positions[c.a], _Positions[c.b], _Positions[c.c], _Positions[c.d],
+            _InverseMasses[c.a], _InverseMasses[c.b], _InverseMasses[c.c], _InverseMasses[c.d],
+            c.normal, d0, d1, d2, d3);
+        AddSum(c.a, d0);
+        AddSum(c.b, d1);
+        AddSum(c.c, d2);
+        AddSum(c.d, d3);
+    }
+    else if (c.kind == KIND_SELF_EDGE_EDGE)
+    {
+        SolveEdgeEdge(
+            _Positions[c.a], _Positions[c.b], _Positions[c.c], _Positions[c.d],
+            _InverseMasses[c.a], _InverseMasses[c.b], _InverseMasses[c.c], _InverseMasses[c.d],
+            c.normal, d0, d1, d2, d3);
+        AddSum(c.a, d0);
+        AddSum(c.b, d1);
+        AddSum(c.c, d2);
+        AddSum(c.d, d3);
+    }
+    else if (c.kind == KIND_OTHER_VERTEX_TRIANGLE)
+    {
+        SolveVertexTriangle(
+            _Positions[c.a], _OtherPositions[c.b], _OtherPositions[c.c], _OtherPositions[c.d],
+            _InverseMasses[c.a], 0.0, 0.0, 0.0,
+            c.normal, d0, d1, d2, d3);
+        AddSum(c.a, d0);
+    }
+    else
+    {
+        SolveEdgeEdge(
+            _Positions[c.a], _Positions[c.b], _OtherPositions[c.c], _OtherPositions[c.d],
+            _InverseMasses[c.a], _InverseMasses[c.b], 0.0, 0.0,
+            c.normal, d0, d1, d2, d3);
+        AddSum(c.a, d0);
+        AddSum(c.b, d1);
+    }
+}
+
+[numthreads(THREADS, 1, 1)]
+void ApplySums(uint3 id : SV_DispatchThreadID)
+{
+    int i = (int)id.x;
+    if (i >= _ParticleCount)
+    {
+        return;
+    }
+
+    int count = _Sums[i * 4 + 3];
+    if (count > 0)
+    {
+        float3 sum = float3((float)_Sums[i * 4], (float)_Sums[i * 4 + 1], (float)_Sums[i * 4 + 2]);
+        _Positions[i] += sum / (CORRECTION_SCALE * count);
+    }
+}

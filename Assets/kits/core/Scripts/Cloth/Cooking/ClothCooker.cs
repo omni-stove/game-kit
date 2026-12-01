@@ -174,6 +174,12 @@ namespace GameKit.Cloth
                 positions[i] = reduced.Positions[i];
             }
 
+            var particleTriangles = new int[reduced.Triangles.Count];
+            for (var i = 0; i < particleTriangles.Length; i++)
+            {
+                particleTriangles[i] = reduced.Triangles[i];
+            }
+
             return new ClothCookedData(
                 part.Id,
                 source.Positions.Length,
@@ -183,7 +189,8 @@ namespace GameKit.Cloth
                 constraints.Stretch,
                 constraints.Bend,
                 boundVertices.ToArray(),
-                bindings.ToArray());
+                bindings.ToArray(),
+                particleTriangles);
         }
 
         private static List<int> SimulatedTriangles(ClothSourceMesh source, ClothPart part)

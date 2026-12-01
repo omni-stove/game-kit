@@ -19,6 +19,7 @@ namespace GameKit.Cloth
         public float Thickness;
         public float Friction;
         public bool SolveBend;
+        public bool SolveSelfCollision;
         public bool HasHistory;
         public float WorldFollow;
         public float LocalFollow;
@@ -61,6 +62,9 @@ namespace GameKit.Cloth
         public NativeArray<float> BendLambdas;
         public NativeArray<float> ShapeLambdas;
 
+        // 自己衝突を解かない布でも Job の安全確認は中の配列を見るので、空の配列で作ったものを渡す。
+        public ClothSelfCollision SelfCollision;
+
         public void Execute()
         {
             if (Settings.HasHistory)
@@ -70,6 +74,11 @@ namespace GameKit.Cloth
             else
             {
                 Snap();
+            }
+
+            if (Settings.SolveSelfCollision)
+            {
+                SelfCollision.BuildOtherTrees();
             }
 
             var total = Settings.Steps * Settings.Substeps;
@@ -83,6 +92,11 @@ namespace GameKit.Cloth
                 SetSubstepTargets(k, total);
                 Integrate(h);
                 ClearLambdas();
+                if (Settings.SolveSelfCollision)
+                {
+                    SelfCollision.Gather(Positions, SubstepStarts, InverseMasses);
+                }
+
                 for (var iteration = 0; iteration < Settings.Iterations; iteration++)
                 {
                     SolveStretch(stretchAlpha);
@@ -94,6 +108,10 @@ namespace GameKit.Cloth
                     SolveShape(shapeAlpha);
                     SolveMaxDistance();
                     SolveCollisions();
+                    if (Settings.SolveSelfCollision)
+                    {
+                        SelfCollision.Solve(Positions, InverseMasses);
+                    }
                 }
 
                 UpdateVelocities(h);

@@ -34,6 +34,9 @@ namespace GameKit.Cloth
         [SerializeField]
         private ClothVertexBinding[] _vertexBindings = Array.Empty<ClothVertexBinding>();
 
+        [SerializeField]
+        private int[] _particleTriangles = Array.Empty<int>();
+
         public ClothCookedData()
         {
         }
@@ -47,7 +50,8 @@ namespace GameKit.Cloth
             ClothStretchConstraint[] stretchConstraints,
             ClothBendConstraint[] bendConstraints,
             int[] boundVertices,
-            ClothVertexBinding[] vertexBindings)
+            ClothVertexBinding[] vertexBindings,
+            int[] particleTriangles = null)
         {
             _partId = partId;
             _sourceVertexCount = sourceVertexCount;
@@ -58,6 +62,7 @@ namespace GameKit.Cloth
             _bendConstraints = Copy(bendConstraints, nameof(bendConstraints));
             _boundVertices = Copy(boundVertices, nameof(boundVertices));
             _vertexBindings = Copy(vertexBindings, nameof(vertexBindings));
+            _particleTriangles = particleTriangles == null ? Array.Empty<int>() : (int[])particleTriangles.Clone();
             Validate();
         }
 
@@ -80,6 +85,10 @@ namespace GameKit.Cloth
         public IReadOnlyList<int> BoundVertices => _boundVertices ?? Array.Empty<int>();
 
         public IReadOnlyList<ClothVertexBinding> VertexBindings => _vertexBindings ?? Array.Empty<ClothVertexBinding>();
+
+        public IReadOnlyList<int> ParticleTriangles => _particleTriangles ?? Array.Empty<int>();
+
+        public int TriangleCount => Length(_particleTriangles) / 3;
 
         public bool IsCookedFor(int vertexCount)
         {
@@ -157,6 +166,17 @@ namespace GameKit.Cloth
                 CheckParticle(b.ParticleA, particles, "binding", i);
                 CheckParticle(b.ParticleB, particles, "binding", i);
                 CheckParticle(b.ParticleC, particles, "binding", i);
+            }
+
+            if (Length(_particleTriangles) % 3 != 0)
+            {
+                throw new InvalidOperationException(
+                    $"cooked cloth '{_partId}' has {Length(_particleTriangles)} triangle indices, which is not a multiple of 3");
+            }
+
+            for (var i = 0; i < Length(_particleTriangles); i++)
+            {
+                CheckParticle(_particleTriangles[i], particles, "triangle", i / 3);
             }
         }
 

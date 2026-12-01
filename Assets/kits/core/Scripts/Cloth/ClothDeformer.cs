@@ -55,6 +55,8 @@ namespace GameKit.Cloth
         private NativeArray<int> _normalGroups;
         private NativeArray<int> _clothVertices;
         private NativeArray<float3> _groupSums;
+        private NativeArray<float3> _contactRestPositions;
+        private NativeArray<float3> _contactPositions;
 
         public ClothSetting Setting
         {
@@ -181,6 +183,8 @@ namespace GameKit.Cloth
             DisposeIfCreated(ref _normalGroups);
             DisposeIfCreated(ref _clothVertices);
             DisposeIfCreated(ref _groupSums);
+            DisposeIfCreated(ref _contactRestPositions);
+            DisposeIfCreated(ref _contactPositions);
         }
 
         // ClothCollider はシーンに後から置かれることもあるので、置いた側から呼び直せるようにする。
@@ -263,13 +267,24 @@ namespace GameKit.Cloth
             float4x4 localToWorld = transform.localToWorldMatrix;
             var canStep = math.abs(math.determinant(localToWorld)) > float.Epsilon;
             var worldToLocal = canStep ? math.inverse(localToWorld) : float4x4.identity;
+            if (_contactPositions.IsCreated)
+            {
+                foreach (var part in _parts)
+                {
+                    part.WriteContactPositions(_contactPositions);
+                }
+            }
+
             foreach (var part in _parts)
             {
                 // 拡大率 0 の間は布をメッシュの空間へ戻せないので、骨に付いたまま描いて次のフレームを待つ。
-                if (!canStep || !part.Step(deltaTime, localToWorld))
+                if (!canStep || !part.Step(deltaTime, localToWorld, _contactPositions))
                 {
                     continue;
                 }
+
+                // 後に解く部位がこの部位の今のフレームの位置に当たるよう、解き終えた位置で置き換える。
+                part.WriteContactPositions(_contactPositions);
 
                 new ClothBindJob
                 {
@@ -433,6 +448,8 @@ namespace GameKit.Cloth
                 }
             }
 
+            ConnectOtherCloths();
+
             _normalGroups = new NativeArray<int>(normalGroups, Allocator.Persistent);
             _clothVertices = new NativeArray<int>(clothVertices.ToArray(), Allocator.Persistent);
             _groupSums = new NativeArray<float3>(groupCount, Allocator.Persistent);
@@ -451,6 +468,67 @@ namespace GameKit.Cloth
             _source.forceRenderingOff = true;
             _sourceHidden = true;
             SyncRenderer();
+        }
+
+        // 部位ごとに別のソルバーで解くので、自己衝突を解く部位の粒子を 1 つの配列に並べ、各部位にはほかの部位の三角形だけを渡す。
+        private void ConnectOtherCloths()
+        {
+            var colliding = new List<PartRuntime>();
+            foreach (var part in _parts)
+            {
+                if (part.Part.Collision.SelfCollision && !part.Part.Lightweight && part.Cooked.TriangleCount == 0)
+                {
+                    WarnOnce($"cloth setting '{_setting.name}' part '{part.Part.Id}' was cooked without triangles and does not collide with itself; cook it again");
+                }
+
+                if (part.SolvesSelfCollision)
+                {
+                    colliding.Add(part);
+                }
+            }
+
+            if (colliding.Count < 2)
+            {
+                return;
+            }
+
+            var total = 0;
+            foreach (var part in colliding)
+            {
+                part.ContactOffset = total;
+                total += part.Cooked.ParticleCount;
+            }
+
+            _contactRestPositions = new NativeArray<float3>(total, Allocator.Persistent);
+            _contactPositions = new NativeArray<float3>(total, Allocator.Persistent);
+            foreach (var part in colliding)
+            {
+                for (var i = 0; i < part.Cooked.ParticleCount; i++)
+                {
+                    _contactRestPositions[part.ContactOffset + i] = part.Cooked.ParticlePositions[i];
+                }
+            }
+
+            foreach (var part in colliding)
+            {
+                var triangles = new List<int3>();
+                foreach (var other in colliding)
+                {
+                    if (other == part)
+                    {
+                        continue;
+                    }
+
+                    var indices = other.Cooked.ParticleTriangles;
+                    for (var t = 0; t < indices.Count; t += 3)
+                    {
+                        triangles.Add(new int3(indices[t], indices[t + 1], indices[t + 2]) + other.ContactOffset);
+                    }
+                }
+
+                using var otherTriangles = new NativeArray<int3>(triangles.ToArray(), Allocator.Temp);
+                part.SetOtherCloths(_contactRestPositions, otherTriangles);
+            }
         }
 
         private IClothSolver CreateSolver(ClothPart part)
@@ -672,9 +750,12 @@ namespace GameKit.Cloth
             private NativeArray<float3> _noNormals;
             private NativeArray<float4> _noTangents;
 
+            private bool _hasSimulated;
+
             public PartRuntime(ClothPart part, ClothCookedData cooked, IClothSolver solver, int boneCount)
             {
                 Part = part;
+                Cooked = cooked;
                 _solver = solver;
                 try
                 {
@@ -689,6 +770,12 @@ namespace GameKit.Cloth
             }
 
             public ClothPart Part { get; }
+
+            public ClothCookedData Cooked { get; }
+
+            public bool SolvesSelfCollision => _solver.SolvesSelfCollision;
+
+            public int ContactOffset { get; set; } = -1;
 
             public List<ClothCollider> Colliders { get; } = new List<ClothCollider>();
 
@@ -728,8 +815,30 @@ namespace GameKit.Cloth
                 _shapes = new NativeArray<ClothColliderShape>(count, Allocator.Persistent);
             }
 
-            public bool Step(float deltaTime, float4x4 localToWorld)
+            public void SetOtherCloths(NativeArray<float3> restPositions, NativeArray<int3> triangles)
             {
+                _solver.SetOtherCloths(restPositions, triangles);
+            }
+
+            // 最初のフレームはまだ解いた位置が無いので、骨に付いた目標の位置を代わりに置く。
+            public void WriteContactPositions(NativeArray<float3> contactPositions)
+            {
+                if (ContactOffset < 0)
+                {
+                    return;
+                }
+
+                var source = _hasSimulated ? _simulated : _targets;
+                NativeArray<float3>.Copy(source, 0, contactPositions, ContactOffset, source.Length);
+            }
+
+            public bool Step(float deltaTime, float4x4 localToWorld, NativeArray<float3> contactPositions)
+            {
+                if (ContactOffset >= 0)
+                {
+                    _solver.SetOtherClothPositions(contactPositions);
+                }
+
                 var active = 0;
                 foreach (var collider in Colliders)
                 {
@@ -742,7 +851,13 @@ namespace GameKit.Cloth
 
                 _solver.SetWorldTransform(localToWorld);
                 _solver.Step(deltaTime, _targets, _shapes.GetSubArray(0, active));
-                return _solver.TryCopyPositions(_simulated);
+                if (!_solver.TryCopyPositions(_simulated))
+                {
+                    return false;
+                }
+
+                _hasSimulated = true;
+                return true;
             }
 
             public void Dispose()
