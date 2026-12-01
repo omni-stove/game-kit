@@ -23,6 +23,7 @@ namespace GameKit.Cloth
         private readonly ClothCollisionSpec _collision;
         private readonly bool _lightweight;
         private readonly ClothGpuKernels _kernels;
+        private readonly ClothGpuScheduler _scheduler;
         private readonly CommandBuffer _commands;
         private ClothMotionSpec _motion;
         private ClothCookedData _cooked;
@@ -56,16 +57,19 @@ namespace GameKit.Cloth
         private GraphicsBuffer _stretchLambdas;
         private GraphicsBuffer _bendLambdas;
 
-        private ClothGpuSolver(ClothCollisionSpec collision, bool lightweight, ClothGpuKernels kernels)
+        private ClothGpuSolver(ClothCollisionSpec collision, bool lightweight, ClothGpuKernels kernels, ClothGpuScheduler scheduler)
         {
             _collision = collision;
             _lightweight = lightweight;
             _kernels = kernels;
+            _scheduler = scheduler;
             _gravity = Physics.gravity;
             _commands = new CommandBuffer { name = nameof(ClothGpuSolver) };
         }
 
-        public ClothSolverKind Kind => ClothSolverKind.Gpu;
+        public ClothSolverKind Kind => _scheduler != null ? ClothSolverKind.GpuAsync : ClothSolverKind.Gpu;
+
+        public ClothGpuScheduler Scheduler => _scheduler;
 
         public bool IsInitialized { get; private set; }
 
@@ -98,7 +102,6 @@ namespace GameKit.Cloth
             return ClothGpuKernels.TryResolve(shaders, out _);
         }
 
-        // Compute Shader が使えない環境では例外ではなく false を返し、呼ぶ側が ClothCpuSolver に戻れるようにする。
         public static bool TryCreate(
             ClothCollisionSpec collision,
             bool lightweight,
@@ -106,6 +109,24 @@ namespace GameKit.Cloth
             out ClothGpuSolver solver,
             out ClothGpuAvailability availability)
         {
+            return TryCreate(collision, lightweight, shaders, null, out solver, out availability);
+        }
+
+        // Compute Shader が使えない環境では例外ではなく false を返し、呼ぶ側が ClothCpuSolver に戻れるようにする。
+        // 複数の布を 1 つの CommandBuffer にまとめて流すため、scheduler を渡した布はその場で流さず scheduler に積む。
+        public static bool TryCreate(
+            ClothCollisionSpec collision,
+            bool lightweight,
+            ClothGpuShaders shaders,
+            ClothGpuScheduler scheduler,
+            out ClothGpuSolver solver,
+            out ClothGpuAvailability availability)
+        {
+            if (scheduler != null && scheduler.IsDisposed)
+            {
+                throw new ObjectDisposedException(nameof(ClothGpuScheduler));
+            }
+
             var spec = (collision ?? new ClothCollisionSpec()).Clone();
             spec.Validate();
             solver = null;
@@ -115,11 +136,21 @@ namespace GameKit.Cloth
                 return false;
             }
 
-            solver = new ClothGpuSolver(spec, lightweight, kernels);
+            solver = new ClothGpuSolver(spec, lightweight, kernels, scheduler);
             return true;
         }
 
         public static bool TryCreate(ClothPart part, ClothGpuShaders shaders, out ClothGpuSolver solver, out ClothGpuAvailability availability)
+        {
+            return TryCreate(part, shaders, null, out solver, out availability);
+        }
+
+        public static bool TryCreate(
+            ClothPart part,
+            ClothGpuShaders shaders,
+            ClothGpuScheduler scheduler,
+            out ClothGpuSolver solver,
+            out ClothGpuAvailability availability)
         {
             if (part == null)
             {
@@ -127,7 +158,7 @@ namespace GameKit.Cloth
             }
 
             part.Validate();
-            return TryCreate(part.Collision, part.Lightweight, shaders, out solver, out availability);
+            return TryCreate(part.Collision, part.Lightweight, shaders, scheduler, out solver, out availability);
         }
 
         public void Initialize(ClothCookedData cooked, ClothMotionSpec motion)
@@ -203,6 +234,7 @@ namespace GameKit.Cloth
                 return;
             }
 
+            _scheduler?.PrepareUpload(this);
             _targets.SetData(skinnedWorldPositions);
             Simulate(deltaTime, worldColliders, false);
         }
@@ -223,6 +255,7 @@ namespace GameKit.Cloth
                 return;
             }
 
+            _scheduler?.PrepareUpload(this);
             if (_skinMatrices == null || _skinMatrices.count < skinMatrices.Length)
             {
                 ClothGpuIds.Release(ref _skinMatrices);
@@ -252,6 +285,8 @@ namespace GameKit.Cloth
                     nameof(destination));
             }
 
+            _scheduler?.Settle(this);
+
             // GraphicsBuffer.GetData は NativeArray を受け取らないので、使い回す配列を挟む。
             _positions.GetData(_readback, 0, 0, _particleCount);
             destination.CopyFrom(_readback);
@@ -273,7 +308,13 @@ namespace GameKit.Cloth
 
         public void DetachMesh()
         {
-            _output?.Dispose();
+            if (_output == null)
+            {
+                return;
+            }
+
+            _scheduler?.Settle(this);
+            _output.Dispose();
             _output = null;
         }
 
@@ -319,8 +360,13 @@ namespace GameKit.Cloth
             var hSq = h * h;
             var solveBend = !_lightweight;
 
-            var cmd = _commands;
-            cmd.Clear();
+            // scheduler の CommandBuffer にはほかの布の記録が先に積まれているので、消さずに後ろへ足す。
+            var cmd = _scheduler != null ? _scheduler.Commands : _commands;
+            if (_scheduler == null)
+            {
+                cmd.Clear();
+            }
+
             if (skin)
             {
                 RecordSkinning(cmd);
@@ -374,8 +420,16 @@ namespace GameKit.Cloth
             cmd.DispatchCompute(shader, _kernels.StoreTargets, particleGroups, 1, 1);
             _output?.Record(cmd, _kernels, _positions, math.inverse(_worldTransform));
 
-            Graphics.ExecuteCommandBuffer(cmd);
-            cmd.Clear();
+            if (_scheduler != null)
+            {
+                _scheduler.Submit(this);
+            }
+            else
+            {
+                Graphics.ExecuteCommandBuffer(cmd);
+                cmd.Clear();
+            }
+
             _steppedWorldTransform = _worldTransform;
             _hasHistory = true;
         }
@@ -568,6 +622,7 @@ namespace GameKit.Cloth
 
         private void Release()
         {
+            _scheduler?.Settle(this);
             IsInitialized = false;
             _hasHistory = false;
             _particleCount = 0;
