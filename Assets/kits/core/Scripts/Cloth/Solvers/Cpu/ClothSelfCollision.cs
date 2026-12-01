@@ -323,95 +323,95 @@ namespace GameKit.Cloth
             switch (contact.Kind)
             {
                 case ClothSelfContactKind.SelfVertexTriangle:
-                {
-                    ClothSelfCollisionMath.SolveVertexTriangle(
-                        positions[contact.A],
-                        positions[contact.B],
-                        positions[contact.C],
-                        positions[contact.D],
-                        w[contact.A],
-                        w[contact.B],
-                        w[contact.C],
-                        w[contact.D],
-                        contact.Normal,
-                        Thickness,
-                        out var dp,
-                        out var da,
-                        out var db,
-                        out var dc);
-                    ClothSelfCollisionMath.Add(Sums, contact.A, dp);
-                    ClothSelfCollisionMath.Add(Sums, contact.B, da);
-                    ClothSelfCollisionMath.Add(Sums, contact.C, db);
-                    ClothSelfCollisionMath.Add(Sums, contact.D, dc);
-                    break;
-                }
+                    {
+                        ClothSelfCollisionMath.SolveVertexTriangle(
+                            positions[contact.A],
+                            positions[contact.B],
+                            positions[contact.C],
+                            positions[contact.D],
+                            w[contact.A],
+                            w[contact.B],
+                            w[contact.C],
+                            w[contact.D],
+                            contact.Normal,
+                            Thickness,
+                            out var dp,
+                            out var da,
+                            out var db,
+                            out var dc);
+                        ClothSelfCollisionMath.Add(Sums, contact.A, dp);
+                        ClothSelfCollisionMath.Add(Sums, contact.B, da);
+                        ClothSelfCollisionMath.Add(Sums, contact.C, db);
+                        ClothSelfCollisionMath.Add(Sums, contact.D, dc);
+                        break;
+                    }
 
                 case ClothSelfContactKind.SelfEdgeEdge:
-                {
-                    ClothSelfCollisionMath.SolveEdgeEdge(
-                        positions[contact.A],
-                        positions[contact.B],
-                        positions[contact.C],
-                        positions[contact.D],
-                        w[contact.A],
-                        w[contact.B],
-                        w[contact.C],
-                        w[contact.D],
-                        contact.Normal,
-                        Thickness,
-                        out var d1,
-                        out var d2,
-                        out var d3,
-                        out var d4);
-                    ClothSelfCollisionMath.Add(Sums, contact.A, d1);
-                    ClothSelfCollisionMath.Add(Sums, contact.B, d2);
-                    ClothSelfCollisionMath.Add(Sums, contact.C, d3);
-                    ClothSelfCollisionMath.Add(Sums, contact.D, d4);
-                    break;
-                }
+                    {
+                        ClothSelfCollisionMath.SolveEdgeEdge(
+                            positions[contact.A],
+                            positions[contact.B],
+                            positions[contact.C],
+                            positions[contact.D],
+                            w[contact.A],
+                            w[contact.B],
+                            w[contact.C],
+                            w[contact.D],
+                            contact.Normal,
+                            Thickness,
+                            out var d1,
+                            out var d2,
+                            out var d3,
+                            out var d4);
+                        ClothSelfCollisionMath.Add(Sums, contact.A, d1);
+                        ClothSelfCollisionMath.Add(Sums, contact.B, d2);
+                        ClothSelfCollisionMath.Add(Sums, contact.C, d3);
+                        ClothSelfCollisionMath.Add(Sums, contact.D, d4);
+                        break;
+                    }
 
                 case ClothSelfContactKind.OtherVertexTriangle:
-                {
-                    ClothSelfCollisionMath.SolveVertexTriangle(
-                        positions[contact.A],
-                        OtherPositions[contact.B],
-                        OtherPositions[contact.C],
-                        OtherPositions[contact.D],
-                        w[contact.A],
-                        0f,
-                        0f,
-                        0f,
-                        contact.Normal,
-                        Thickness,
-                        out var dp,
-                        out _,
-                        out _,
-                        out _);
-                    ClothSelfCollisionMath.Add(Sums, contact.A, dp);
-                    break;
-                }
+                    {
+                        ClothSelfCollisionMath.SolveVertexTriangle(
+                            positions[contact.A],
+                            OtherPositions[contact.B],
+                            OtherPositions[contact.C],
+                            OtherPositions[contact.D],
+                            w[contact.A],
+                            0f,
+                            0f,
+                            0f,
+                            contact.Normal,
+                            Thickness,
+                            out var dp,
+                            out _,
+                            out _,
+                            out _);
+                        ClothSelfCollisionMath.Add(Sums, contact.A, dp);
+                        break;
+                    }
 
                 case ClothSelfContactKind.OtherEdgeEdge:
-                {
-                    ClothSelfCollisionMath.SolveEdgeEdge(
-                        positions[contact.A],
-                        positions[contact.B],
-                        OtherPositions[contact.C],
-                        OtherPositions[contact.D],
-                        w[contact.A],
-                        w[contact.B],
-                        0f,
-                        0f,
-                        contact.Normal,
-                        Thickness,
-                        out var d1,
-                        out var d2,
-                        out var d3,
-                        out var d4);
-                    ClothSelfCollisionMath.Add(Sums, contact.A, d1);
-                    ClothSelfCollisionMath.Add(Sums, contact.B, d2);
-                    break;
-                }
+                    {
+                        ClothSelfCollisionMath.SolveEdgeEdge(
+                            positions[contact.A],
+                            positions[contact.B],
+                            OtherPositions[contact.C],
+                            OtherPositions[contact.D],
+                            w[contact.A],
+                            w[contact.B],
+                            0f,
+                            0f,
+                            contact.Normal,
+                            Thickness,
+                            out var d1,
+                            out var d2,
+                            out var d3,
+                            out var d4);
+                        ClothSelfCollisionMath.Add(Sums, contact.A, d1);
+                        ClothSelfCollisionMath.Add(Sums, contact.B, d2);
+                        break;
+                    }
             }
         }
 
