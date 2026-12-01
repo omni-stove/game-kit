@@ -37,7 +37,28 @@ namespace GameKit.Cloth.Tests
             Assert.That(cooked.StretchConstraints.Count, Is.EqualTo(208));
             Assert.That(cooked.BendConstraints.Count, Is.EqualTo(176));
             Assert.That(cooked.BoundVertices.Count, Is.EqualTo(81));
+            Assert.That(cooked.TriangleCount, Is.EqualTo(_columns * _rows * 2));
             Assert.That(cooked.IsCookedFor(setting.Mesh.vertexCount), Is.True);
+        }
+
+        [Test]
+        public void TheCookedTrianglesCoverThePlaneAreaForSelfCollision()
+        {
+            var setting = Setting(ClothTestMeshes.CreatePlane(), new ClothPart("plane"));
+
+            ClothCooker.Cook(setting);
+
+            var cooked = setting.FindCooked("plane");
+            var area = 0f;
+            for (var t = 0; t < cooked.ParticleTriangles.Count; t += 3)
+            {
+                var a = cooked.ParticlePositions[cooked.ParticleTriangles[t]];
+                var b = cooked.ParticlePositions[cooked.ParticleTriangles[t + 1]];
+                var c = cooked.ParticlePositions[cooked.ParticleTriangles[t + 2]];
+                area += Vector3.Cross(b - a, c - a).magnitude * 0.5f;
+            }
+
+            Assert.That(area, Is.EqualTo(ClothTestMeshes.DefaultPlaneWidth * ClothTestMeshes.DefaultPlaneHeight).Within(_tolerance));
         }
 
         [Test]

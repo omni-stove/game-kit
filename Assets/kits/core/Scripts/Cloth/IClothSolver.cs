@@ -28,5 +28,13 @@ namespace GameKit.Cloth
 
         // GpuAsync は読み戻しが済むまで前の結果を返せないので、取り出せたかを返す。
         bool TryCopyPositions(NativeArray<float3> destination);
+
+        bool SolvesSelfCollision { get; }
+
+        // 部位ごとに別のソルバーで解くので、ほかの布は自分の Step の間は動かない面として当てる。
+        // 縫い目で接する部位どうしを押し合わせないよう、焼いた位置で元から厚みより近い組を外すため、restPositions も受け取る。
+        void SetOtherCloths(NativeArray<float3> restPositions, NativeArray<int3> triangles);
+
+        void SetOtherClothPositions(NativeArray<float3> worldPositions);
     }
 }

@@ -205,6 +205,76 @@ namespace GameKit.Cloth.Tests
             Assert.That(_warnings[0], Does.StartWith(ClothDeformer.LogTag));
         }
 
+        [Test]
+        public void ASelfCollidingPartCookedWithTrianglesMovesWithoutWarnings()
+        {
+            var setting = SkirtSetting();
+            setting.Parts[0].Collision.SelfCollision = true;
+            ClothCooker.Cook(setting);
+            var deformer = Deformer(setting);
+
+            Assert.That(deformer.Activate(), Is.True);
+            Run(deformer, 20);
+
+            Assert.That(deformer.IsSimulating, Is.True);
+            Assert.That(_warnings, Is.Empty);
+            foreach (var vertex in deformer.DeformedMesh.vertices)
+            {
+                Assert.That(float.IsNaN(vertex.x) || float.IsNaN(vertex.y) || float.IsNaN(vertex.z), Is.False);
+            }
+        }
+
+        [Test]
+        public void TwoSelfCollidingPartsSharingASeamDoNotPushEachOtherApart()
+        {
+            var mesh = ClothTestMeshes.CreateSkirt();
+            _rig = ClothTestMeshes.CreateRig(mesh);
+            var setting = Track(ScriptableObject.CreateInstance<ClothSetting>());
+            setting.Mesh = mesh;
+            setting.SetParts(new[] { HalfSkirt("front", mesh, true), HalfSkirt("back", mesh, false) });
+            ClothCooker.Cook(setting);
+            var deformer = Deformer(setting);
+
+            Assert.That(deformer.Activate(), Is.True);
+            Run(deformer, 30);
+
+            Assert.That(_warnings, Is.Empty);
+            var source = mesh.vertices;
+            var moved = deformer.DeformedMesh.vertices;
+            for (var vertex = 0; vertex < moved.Length; vertex++)
+            {
+                // 縫い目の粒子は両方の部位にあり、焼いた形で重なっている。押し合えば揺れ幅を超えて離れる。
+                Assert.That(Vector3.Distance(moved[vertex], source[vertex]), Is.LessThan(ClothMotionSpec.DefaultMaxDistance + 0.05f), $"vertex {vertex}");
+            }
+        }
+
+        [Test]
+        public void ASelfCollidingPartCookedWithoutTrianglesWarnsOnceAndStillMoves()
+        {
+            var setting = SkirtSetting();
+            setting.Parts[0].Collision.SelfCollision = true;
+            ClothCooker.Cook(setting);
+            var cooked = setting.FindCooked(PartId);
+            setting.SetCooked(new ClothCookedData(
+                cooked.PartId,
+                cooked.SourceVertexCount,
+                new List<Vector3>(cooked.ParticlePositions).ToArray(),
+                new List<BoneWeight>(cooked.ParticleSkinWeights).ToArray(),
+                new List<float>(cooked.ParticlePinWeights).ToArray(),
+                new List<ClothStretchConstraint>(cooked.StretchConstraints).ToArray(),
+                new List<ClothBendConstraint>(cooked.BendConstraints).ToArray(),
+                new List<int>(cooked.BoundVertices).ToArray(),
+                new List<ClothVertexBinding>(cooked.VertexBindings).ToArray()));
+            var deformer = Deformer(setting);
+
+            Assert.That(deformer.Activate(), Is.True);
+            Run(deformer, 2);
+
+            Assert.That(deformer.IsSimulating, Is.True);
+            Assert.That(_warnings, Has.Count.EqualTo(1));
+            Assert.That(_warnings[0], Does.StartWith(ClothDeformer.LogTag));
+        }
+
         private ClothDeformer Deformer(ClothSetting setting)
         {
             var deformer = _rig.Root.AddComponent<ClothDeformer>();
@@ -256,6 +326,26 @@ namespace GameKit.Cloth.Tests
             }
 
             return setting;
+        }
+
+        private static ClothPart HalfSkirt(string id, Mesh mesh, bool front)
+        {
+            var pins = new float[mesh.vertexCount];
+            var simulated = new float[mesh.vertexCount];
+            for (var vertex = 0; vertex < pins.Length; vertex++)
+            {
+                var column = vertex % (Segments + 1);
+                pins[vertex] = vertex / (Segments + 1) == 0 ? ClothPart.FixedWeight : ClothPart.FreeWeight;
+                var inFront = column <= Segments / 2;
+                var inBack = column >= Segments / 2;
+                simulated[vertex] = (front ? inFront : inBack) ? ClothPart.FreeWeight : ClothPart.FixedWeight;
+            }
+
+            var part = new ClothPart(id);
+            part.SetPinWeights(pins);
+            part.SetSimulationWeights(simulated);
+            part.Collision.SelfCollision = true;
+            return part;
         }
 
         private static float AverageHemX(Vector3[] vertices)

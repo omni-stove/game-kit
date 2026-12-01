@@ -38,6 +38,8 @@ namespace GameKit.Cloth
         private ClothConstraintColors _bendColors = ClothConstraintColors.Empty;
         private float3[] _readback = Array.Empty<float3>();
         private ClothGpuMeshOutput _output;
+        private ClothOtherClothShape _others = ClothOtherClothShape.Empty;
+        private ClothSelfCollisionGpu _selfCollision;
 
         private GraphicsBuffer _restPositions;
         private GraphicsBuffer _skinWeights;
@@ -81,6 +83,8 @@ namespace GameKit.Cloth
         public int BoneCount => IsInitialized ? _boneCount : 0;
 
         public bool HasMeshOutput => _output != null;
+
+        public bool SolvesSelfCollision => IsInitialized && _selfCollision != null;
 
         // 重力の倍率は ClothMotionSpec に、向きと強さはプロジェクトの Physics の設定に置くので、既定は Physics.gravity を読む。
         public float3 Gravity
@@ -219,6 +223,28 @@ namespace GameKit.Cloth
             _worldTransform = localToWorld;
         }
 
+        public void SetOtherCloths(NativeArray<float3> restPositions, NativeArray<int3> triangles)
+        {
+            ThrowIfDisposed();
+            _others = ClothSelfCollisionTopology.OtherCloths(restPositions, triangles);
+            if (_selfCollision != null)
+            {
+                // 記録の中の命令は流すまで前のバッファを指すので、差し替える前に流し切る。
+                _scheduler?.Settle(this);
+                _selfCollision.SetOthers(_others);
+            }
+        }
+
+        public void SetOtherClothPositions(NativeArray<float3> worldPositions)
+        {
+            ThrowIfDisposed();
+            ClothSelfCollisionTopology.CheckOtherPositions(worldPositions, _others);
+            if (_selfCollision != null && _others.ParticleCount > 0)
+            {
+                _selfCollision.MoveOthers(worldPositions);
+            }
+        }
+
         public void Step(float deltaTime, NativeArray<float3> skinnedWorldPositions, NativeArray<ClothColliderShape> worldColliders)
         {
             CheckStep(deltaTime);
@@ -349,6 +375,7 @@ namespace GameKit.Cloth
         private void Simulate(float deltaTime, NativeArray<ClothColliderShape> worldColliders, bool skin)
         {
             var colliderCount = UploadColliders(worldColliders);
+            _selfCollision?.UploadOthers();
 
             // Time.deltaTime は Time.maximumDeltaTime で頭打ちになるので、ここでは長いフレームを削らずにステップを増やす。
             var steps = deltaTime > 0f
@@ -389,6 +416,10 @@ namespace GameKit.Cloth
 
             var particleGroups = ClothGpuIds.Groups(_particleCount);
             cmd.DispatchCompute(shader, _hasHistory ? _kernels.CarryOver : _kernels.Snap, particleGroups, 1, 1);
+            if (total > 0)
+            {
+                _selfCollision?.RecordOtherTrees(cmd);
+            }
 
             var stretchAlpha = _motion.StretchCompliance / hSq;
             var bendAlpha = _motion.BendCompliance / hSq;
@@ -403,6 +434,7 @@ namespace GameKit.Cloth
                     ClearLambdas(cmd, _bendLambdas, _bendColors.ConstraintCount);
                 }
 
+                _selfCollision?.RecordGather(cmd, _positions, _substepStarts, _inverseMasses);
                 for (var iteration = 0; iteration < _motion.Iterations; iteration++)
                 {
                     SolveColored(cmd, _kernels.SolveStretch, _stretchColors, stretchAlpha);
@@ -412,6 +444,7 @@ namespace GameKit.Cloth
                     }
 
                     cmd.DispatchCompute(shader, _kernels.SolveParticles, particleGroups, 1, 1);
+                    _selfCollision?.RecordSolve(cmd, _positions, _inverseMasses);
                 }
 
                 cmd.DispatchCompute(shader, _kernels.UpdateVelocities, particleGroups, 1, 1);
@@ -606,6 +639,18 @@ namespace GameKit.Cloth
             _stretchLambdas = ClothGpuIds.Structured<float>(stretchColors.ConstraintCount);
             _bendConstraints = Upload(ClothConstraintColoring.Reorder(cooked.BendConstraints, bendColors));
             _bendLambdas = ClothGpuIds.Structured<float>(bendColors.ConstraintCount);
+
+            var triangles = ClothSelfCollisionTopology.Triangles(cooked.ParticleTriangles, count);
+            if (_collision.SelfCollision && !_lightweight && triangles.Length > 0)
+            {
+                _selfCollision = new ClothSelfCollisionGpu(
+                    _kernels.SelfCollision,
+                    triangles,
+                    ClothSelfCollisionTopology.Edges(triangles),
+                    rest,
+                    _collision.Thickness);
+                _selfCollision.SetOthers(_others);
+            }
         }
 
         private static GraphicsBuffer Upload<T>(T[] data)
@@ -646,6 +691,8 @@ namespace GameKit.Cloth
             ClothGpuIds.Release(ref _shapeLambdas);
             ClothGpuIds.Release(ref _stretchLambdas);
             ClothGpuIds.Release(ref _bendLambdas);
+            _selfCollision?.Dispose();
+            _selfCollision = null;
         }
 
         private void ThrowIfDisposed()

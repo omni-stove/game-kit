@@ -32,11 +32,12 @@ namespace GameKit.Cloth
 
         private static readonly string[] FollowNames = { FollowName, NormalsName };
 
-        private ClothGpuKernels(ComputeShader skinning, ComputeShader simulation, ComputeShader follow)
+        private ClothGpuKernels(ComputeShader skinning, ComputeShader simulation, ComputeShader follow, ComputeShader selfCollision)
         {
             Skinning = skinning;
             Simulation = simulation;
             Follow = follow;
+            SelfCollision = new ClothSelfCollisionGpuKernels(selfCollision);
             Skin = skinning.FindKernel(SkinName);
             Snap = simulation.FindKernel(SnapName);
             CarryOver = simulation.FindKernel(CarryOverName);
@@ -56,6 +57,8 @@ namespace GameKit.Cloth
         public ComputeShader Simulation { get; }
 
         public ComputeShader Follow { get; }
+
+        public ClothSelfCollisionGpuKernels SelfCollision { get; }
 
         public int Skin { get; }
 
@@ -93,18 +96,22 @@ namespace GameKit.Cloth
             var skinning = shaders.ResolveSkinning();
             var simulation = shaders.ResolveSimulation();
             var follow = shaders.ResolveFollow();
-            if (skinning == null || simulation == null || follow == null)
+            var selfCollision = shaders.ResolveSelfCollision();
+            if (skinning == null || simulation == null || follow == null || selfCollision == null)
             {
                 return ClothGpuAvailability.ShaderMissing;
             }
 
             // 差し替えた Compute Shader に kernel が欠けていると FindKernel が例外を投げるので、先に HasKernel で確かめる。
-            if (!skinning.HasKernel(SkinName) || !HasAll(simulation, SimulationNames) || !HasAll(follow, FollowNames))
+            if (!skinning.HasKernel(SkinName)
+                || !HasAll(simulation, SimulationNames)
+                || !HasAll(follow, FollowNames)
+                || !HasAll(selfCollision, ClothSelfCollisionGpuKernels.Names))
             {
                 return ClothGpuAvailability.ShaderMissing;
             }
 
-            var resolved = new ClothGpuKernels(skinning, simulation, follow);
+            var resolved = new ClothGpuKernels(skinning, simulation, follow, selfCollision);
             if (!resolved.AllSupported())
             {
                 return ClothGpuAvailability.KernelUnsupported;
@@ -127,7 +134,8 @@ namespace GameKit.Cloth
                 && Simulation.IsSupported(UpdateVelocities)
                 && Simulation.IsSupported(StoreTargets)
                 && Follow.IsSupported(FollowVertices)
-                && Follow.IsSupported(Normals);
+                && Follow.IsSupported(Normals)
+                && SelfCollision.AllSupported();
         }
 
         private static bool HasAll(ComputeShader shader, string[] names)
