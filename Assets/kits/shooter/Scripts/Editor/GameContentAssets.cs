@@ -43,6 +43,11 @@ namespace Shooter.Editor
             new Slot("Guardian", typeof(GuardianDefinition), c => c.Guardian, (c, v) => c.Guardian = (GuardianDefinition)v),
             new Slot("Execution", typeof(ExecutionDefinition), c => c.Execution, (c, v) => c.Execution = (ExecutionDefinition)v),
             new Slot("BattleRoyale", typeof(BattleRoyaleDefinition), c => c.BattleRoyale, (c, v) => c.BattleRoyale = (BattleRoyaleDefinition)v),
+            new Slot(
+                "CharacterFootPlacement",
+                typeof(CharacterFootPlacementSettings),
+                c => c.CharacterFootPlacement,
+                (c, v) => c.CharacterFootPlacement = (CharacterFootPlacementSettings)v),
             new Slot("MenuScenes", typeof(MenuSceneSettings), c => c.MenuScenes, (c, v) => c.MenuScenes = (MenuSceneSettings)v),
             new Slot("Presentation", typeof(PresentationCatalog), c => c.Presentation, (c, v) => c.Presentation = (PresentationCatalog)v),
             new Slot("Viewmodels", typeof(ViewmodelCatalog), c => c.Viewmodels, (c, v) => c.Viewmodels = (ViewmodelCatalog)v),

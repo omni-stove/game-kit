@@ -26,6 +26,7 @@ namespace Shooter.Tests.EditMode
             "Loadout",
             "Menu Scenes",
             "Character Rig",
+            "Character Foot Placement",
             "Grenade Tuning",
         };
 
@@ -181,6 +182,30 @@ namespace Shooter.Tests.EditMode
             {
                 Object.DestroyImmediate(content);
             }
+        }
+
+        [Test]
+        public void TheFootPlacementMenusAndFieldTheGuideNamesExist()
+        {
+            var guide = ReadGuide();
+            foreach (var type in new[] { typeof(GameKit.Runtime.FootPlacementSettings), typeof(CharacterFootPlacementSettings) })
+            {
+                var menu = ((CreateAssetMenuAttribute)Attribute.GetCustomAttribute(type, typeof(CreateAssetMenuAttribute))).menuName;
+                Assert.That(guide, Does.Contain("**Assets > Create > " + menu.Replace("/", " > ") + "**"));
+            }
+
+            var settings = ScriptableObject.CreateInstance<CharacterFootPlacementSettings>();
+            try
+            {
+                Assert.That(DisplayNames(new SerializedObject(settings)), Does.Contain("Foot Placement"));
+                Assert.That(guide, Does.Contain("**Foot Placement**"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(settings);
+            }
+
+            Assert.That(guide, Does.Contain("`" + CharacterFootPlacementSettings.DefaultLeftFootPath + "`"));
         }
 
         [Test]

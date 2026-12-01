@@ -238,6 +238,9 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("プレイヤー・敵に置く人型のリグ (根に Animator)。空なら Resources/Characters/CharacterRig")]
         private GameObject _characterRig;
 
+        [SerializeField, Tooltip("リグの足を段や坂に合わせる IK の調整値・骨のパスと、姿勢ごとの重み。空なら Resources/Presentation/CharacterFootPlacementSettings、それも無ければ既定のリグの骨と既定値で当てる")]
+        private CharacterFootPlacementSettings _characterFootPlacement;
+
         [SerializeField, Tooltip("メニューから移るシーンの Id とシーンのルート。空なら Resources/Menu/MenuSceneSettings")]
         private MenuSceneSettings _menuScenes;
 
@@ -765,6 +768,12 @@ namespace Shooter.Runtime
         {
             get => _characterRig;
             set => _characterRig = value;
+        }
+
+        public CharacterFootPlacementSettings CharacterFootPlacement
+        {
+            get => _characterFootPlacement;
+            set => _characterFootPlacement = value;
         }
 
         public MenuSceneSettings MenuScenes

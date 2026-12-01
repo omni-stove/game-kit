@@ -7,6 +7,8 @@ using UnityEngine.AI;
 using UnityEngine.Animations;
 using UnityEngine.Playables;
 using UnityEngine.Rendering;
+using FootPlacementRig = GameKit.Runtime.FootPlacementRig;
+using FootPlacementSettings = GameKit.Runtime.FootPlacementSettings;
 
 namespace Shooter.Runtime
 {
@@ -50,7 +52,21 @@ namespace Shooter.Runtime
         [SerializeField, Min(0f), Tooltip("カバー中、頭のてっぺんを壁の上端からこれだけ (m) 下げる")]
         private float _coverHeadClearance = CoverCrouch.DefaultHeadClearance;
 
+        [SerializeField, Tooltip("足の IK の設定と姿勢ごとの重み。空なら入口 (GameContent) のもの、それも無ければ Resources の Presentation/CharacterFootPlacementSettings、それも無ければ既定のリグの骨と既定値で当てる")]
+        private CharacterFootPlacementSettings _footPlacement;
+
         private bool _warnedInvalidCoverTops;
+
+        private CharacterFootPlacementSettings _footSettings;
+        private CharacterFootPlacementSettings _ownedFootSettings;
+        private FootPlacementSettings _ownedFootPlacement;
+        private FootPlacementRig _footRig;
+        private bool _ownsFootRig;
+        private float _animatorBaseSpeed = 1f;
+        private Camera _cullCamera;
+        private CharacterFootPose _footPose;
+        private float _footTargetWeight;
+        private float _visualHeightOffset;
 
         private CharacterAnimatorSource _source;
         private PlayerController _mover;
@@ -146,6 +162,31 @@ namespace Shooter.Runtime
             get => _coverHeadClearance;
             set => _coverHeadClearance = value;
         }
+
+        public CharacterFootPlacementSettings FootPlacement
+        {
+            get => _footPlacement;
+            set => _footPlacement = value;
+        }
+
+        // 足の IK を切る距離を測るカメラ。空ならメインカメラ、それも無ければ距離では切らない。
+        public Camera CullCamera
+        {
+            get => _cullCamera;
+            set => _cullCamera = value;
+        }
+
+        public FootPlacementRig FootRig => _footRig;
+
+        public CharacterFootPlacementSettings FootSettings => _footSettings;
+
+        public CharacterFootPose FootPose => _footPose;
+
+        // 姿勢・視点・カメラからの距離で決めた、足の IK へ寄せる先の重み。
+        public float FootTargetWeight => _footTargetWeight;
+
+        // 当たり判定の足元から、リグの根を上下させている量 (m)。
+        public float VisualHeightOffset => _visualHeightOffset;
 
         public ICharacterMotorStateSource MotorSource
         {
@@ -406,7 +447,8 @@ namespace Shooter.Runtime
             _hasParameters = false;
             _rigTilt = Quaternion.identity;
             _snapRigTilt = true;
-            PlaceRig();
+            AttachFootPlacement();
+            PlaceRig(0f);
             HideHostRenderer();
             HideMockBody();
             SubscribeHealthReset();
@@ -433,7 +475,8 @@ namespace Shooter.Runtime
             }
 
             EnsurePose();
-            _parameters = _pose.Evaluate(ReadState());
+            var input = ReadState();
+            _parameters = _pose.Evaluate(input);
             _hasParameters = true;
 
             if (IsBuilt)
@@ -444,9 +487,12 @@ namespace Shooter.Runtime
                 // 置いた直後は前の傾きが無いので、泳いでいる最中に出てきたキャラが起き上がった姿から倒れ込まないよう、そのまま置く。
                 _rigTilt = _snapRigTilt ? targetTilt : Quaternion.Slerp(_rigTilt, targetTilt, PlayerMockPose.BlendFactor(deltaSeconds));
                 _snapRigTilt = false;
-                PlaceRig();
-                ApplyVisibility();
+                PlaceRig(StepVisualHeight(input.IsGrounded, deltaSeconds));
+                var firstPerson = ApplyVisibility();
                 ApplyToAnimator(_parameters, deltaSeconds);
+
+                // LateUpdate では Animator がこのフレームの骨を書き終えているので、その上に当てる。
+                ApplyFootPlacement(firstPerson, deltaSeconds);
             }
 
             return _parameters;
@@ -520,6 +566,7 @@ namespace Shooter.Runtime
         {
             StopEmote();
             UnsubscribeHealthReset();
+            DetachFootPlacement();
             if (_rig != null && _ownsRig)
             {
                 DestroySafely(_rig.gameObject);
@@ -686,9 +733,10 @@ namespace Shooter.Runtime
             return 0f;
         }
 
-        private void PlaceRig()
+        // visualOffset はワールドの長さなので、本体の向きと拡縮を除いてローカルに直す。
+        private void PlaceRig(float visualOffset)
         {
-            _rig.localPosition = new Vector3(0f, FeetLocalY(), 0f);
+            _rig.localPosition = new Vector3(0f, FeetLocalY(), 0f) + transform.InverseTransformVector(new Vector3(0f, visualOffset, 0f));
             var seatFacing = SeatFacing();
             _rig.localRotation = seatFacing.HasValue
                 ? Quaternion.Inverse(transform.rotation) * seatFacing.Value * _rigTilt
@@ -719,7 +767,8 @@ namespace Shooter.Runtime
         }
 
         // ViewRig は視点を変えたときにしか子孫のレンダラーを書き換えず、後から置いたリグは漏れるので、毎フレーム合わせる。
-        private void ApplyVisibility()
+        // 影だけにした (一人称の自分の) 体なら true を返す。
+        private bool ApplyVisibility()
         {
             var firstPerson = _view != null && _view.IsLocalView && (_view.Mode == ViewMode.FirstPerson || _view.IsBodyHiddenBySight);
             var mode = firstPerson ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
@@ -730,6 +779,195 @@ namespace Shooter.Runtime
                     rigRenderer.shadowCastingMode = mode;
                 }
             }
+
+            return firstPerson;
+        }
+
+        // プレハブのリグに設定を入れた FootPlacementRig があれば、そのリグの骨に合わせたものとしてそのまま使う。
+        private void AttachFootPlacement()
+        {
+            _footSettings = ResolveFootSettings();
+            _footPose = CharacterFootPose.Stand;
+            _footTargetWeight = 0f;
+            _visualHeightOffset = 0f;
+            _animatorBaseSpeed = _animator.speed;
+
+            var rig = _rig.GetComponent<FootPlacementRig>();
+            _ownsFootRig = rig == null;
+            if (rig == null)
+            {
+                rig = _rig.gameObject.AddComponent<FootPlacementRig>();
+            }
+
+            if (rig.Settings == null)
+            {
+                rig.Configure(ResolveFootPlacement());
+            }
+            else
+            {
+                rig.ResetState();
+            }
+
+            // 本体の CharacterController やカプセルを、足元の地面として拾わないようにする。
+            if (rig.IgnoredCollidersRoot == null)
+            {
+                rig.IgnoredCollidersRoot = transform;
+            }
+
+            _footRig = rig;
+        }
+
+        private CharacterFootPlacementSettings ResolveFootSettings()
+        {
+            var settings = _footPlacement != null ? _footPlacement : CharacterFootPlacementSettings.Load();
+            if (settings != null)
+            {
+                return settings;
+            }
+
+            if (_ownedFootSettings == null)
+            {
+                _ownedFootSettings = ScriptableObject.CreateInstance<CharacterFootPlacementSettings>();
+                _ownedFootSettings.name = "DefaultCharacterFootPlacementSettings";
+                _ownedFootSettings.hideFlags = HideFlags.DontSave;
+            }
+
+            return _ownedFootSettings;
+        }
+
+        private FootPlacementSettings ResolveFootPlacement()
+        {
+            if (_footSettings.FootPlacement != null)
+            {
+                return _footSettings.FootPlacement;
+            }
+
+            if (_ownedFootPlacement == null)
+            {
+                _ownedFootPlacement = CharacterFootPlacementSettings.CreateDefaultFootPlacement();
+            }
+
+            return _ownedFootPlacement;
+        }
+
+        private void DetachFootPlacement()
+        {
+            if (_animator != null)
+            {
+                _animator.speed = _animatorBaseSpeed;
+            }
+
+            // 自分で持ったリグはリグごと消えるので、置いてあったリグに足したものだけを外す。
+            if (_footRig != null && _ownsFootRig && !_ownsRig)
+            {
+                DestroySafely(_footRig);
+            }
+
+            _footRig = null;
+            _ownsFootRig = false;
+            _footSettings = null;
+            _footPose = CharacterFootPose.Stand;
+            _footTargetWeight = 0f;
+            _visualHeightOffset = 0f;
+            DestroySafely(_ownedFootSettings);
+            _ownedFootSettings = null;
+            DestroySafely(_ownedFootPlacement);
+            _ownedFootPlacement = null;
+        }
+
+        private float StepVisualHeight(bool grounded, float deltaSeconds)
+        {
+            if (_footRig == null)
+            {
+                _visualHeightOffset = 0f;
+                return 0f;
+            }
+
+            // しゃがみで CharacterController の中心が動いても段と取り違えないよう、本体の位置でなく足元の高さを追う。
+            var feet = transform.TransformPoint(new Vector3(0f, FeetLocalY(), 0f)).y;
+            _visualHeightOffset = _footRig.VisualHeightOffset(feet, grounded, deltaSeconds);
+            return _visualHeightOffset;
+        }
+
+        private void ApplyFootPlacement(bool firstPerson, float deltaSeconds)
+        {
+            if (_footRig == null)
+            {
+                return;
+            }
+
+            var emoting = IsPlayingEmote;
+            var rider = Rider();
+            _footPose = CharacterFootPoses.Classify(_parameters, rider != null && rider.IsRiding, emoting);
+            _footTargetWeight = FootWeight(firstPerson);
+
+            if (AnimatorWritesBones())
+            {
+                _footRig.Apply(deltaSeconds, _footTargetWeight);
+            }
+            else if (_footRig.Weight > 0f)
+            {
+                // Animator が骨を書き直さないフレームに当てると、腰を下げた量や曲げた膝が前のフレームの上へ積み重なるので、寄せずにすぐ切る。
+                _footRig.ResetState();
+            }
+            else
+            {
+                _footRig.Apply(deltaSeconds, 0f);
+            }
+
+            if (_animator != null)
+            {
+                var speed = emoting ? _animatorBaseSpeed : _animatorBaseSpeed * _footRig.PhaseSpeedScale;
+                if (!speed.Equals(_animator.speed))
+                {
+                    _animator.speed = speed;
+                }
+            }
+        }
+
+        private float FootWeight(bool firstPerson)
+        {
+            if (firstPerson)
+            {
+                return 0f;
+            }
+
+            var camera = _cullCamera != null ? _cullCamera : Camera.main;
+            if (camera != null && !_footRig.SolvesAt(Vector3.Distance(camera.transform.position, transform.position)))
+            {
+                return 0f;
+            }
+
+            return _footSettings != null ? _footSettings.WeightFor(_footPose) : 0f;
+        }
+
+        private bool AnimatorWritesBones()
+        {
+            if (_animator == null || !_animator.isActiveAndEnabled || !_animator.isInitialized)
+            {
+                return false;
+            }
+
+            if (_animator.runtimeAnimatorController == null && !IsPlayingEmote)
+            {
+                return false;
+            }
+
+            // 既定のリグは CullUpdateTransforms なので、画面の外では骨が書き直されない。
+            if (_animator.cullingMode == AnimatorCullingMode.AlwaysAnimate)
+            {
+                return true;
+            }
+
+            foreach (var rigRenderer in _rigRenderers)
+            {
+                if (rigRenderer != null && rigRenderer.isVisible)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private void ApplyToAnimator(CharacterPoseParameters parameters, float deltaSeconds)

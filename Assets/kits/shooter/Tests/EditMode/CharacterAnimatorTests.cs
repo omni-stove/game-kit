@@ -10,6 +10,7 @@ using UnityEngine.AI;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.TestTools;
+using FootPlacementSettings = GameKit.Runtime.FootPlacementSettings;
 using Object = UnityEngine.Object;
 
 namespace Shooter.Tests.EditMode
@@ -933,6 +934,342 @@ namespace Shooter.Tests.EditMode
             {
                 Object.DestroyImmediate(enemy);
                 Object.DestroyImmediate(rifle);
+            }
+        }
+
+        // CharacterRigBuilder の既定のリグと同じ並びと長さの脚の骨を持つ。
+        private static GameObject CreateBonedRigPrefab()
+        {
+            var root = CreateRigPrefab();
+            var hips = AddBone(root.transform, CharacterRigBuilder.HipsBone, new Vector3(0f, CharacterRigClips.StandingHipsHeight, 0f));
+            AddLeg(hips, CharacterRigBuilder.LeftThighBone, CharacterRigBuilder.LeftShinBone, CharacterRigBuilder.LeftFootBone, -0.11f);
+            AddLeg(hips, CharacterRigBuilder.RightThighBone, CharacterRigBuilder.RightShinBone, CharacterRigBuilder.RightFootBone, 0.11f);
+            return root;
+        }
+
+        private static void AddLeg(Transform hips, string thigh, string shin, string foot, float side)
+        {
+            var upper = AddBone(hips, thigh, new Vector3(side, 0f, 0f));
+            var lower = AddBone(upper, shin, new Vector3(0f, -0.44f, 0f));
+            AddBone(lower, foot, new Vector3(0f, -0.46f, 0f));
+        }
+
+        private static Transform AddBone(Transform parent, string name, Vector3 localPosition)
+        {
+            var bone = new GameObject(name).transform;
+            bone.SetParent(parent, false);
+            bone.localPosition = localPosition;
+            return bone;
+        }
+
+        private CharacterFootPlacementSettings BuildRigWithFootSettings(GameObject prefab)
+        {
+            var settings = ScriptableObject.CreateInstance<CharacterFootPlacementSettings>();
+            _animator.FootPlacement = settings;
+            _animator.TryBind();
+            _animator.RigPrefab = prefab;
+            Assert.That(_animator.BuildRig(), Is.True);
+            return settings;
+        }
+
+        [Test]
+        public void TheDefaultBonePathsAreTheBonesOfTheDefaultRig()
+        {
+            Assert.That(CharacterFootPlacementSettings.DefaultPelvisPath, Is.EqualTo(CharacterRigBuilder.BonePath(CharacterRigBuilder.HipsBone)));
+            Assert.That(CharacterFootPlacementSettings.DefaultLeftUpperLegPath, Is.EqualTo(CharacterRigBuilder.BonePath(CharacterRigBuilder.LeftThighBone)));
+            Assert.That(CharacterFootPlacementSettings.DefaultLeftLowerLegPath, Is.EqualTo(CharacterRigBuilder.BonePath(CharacterRigBuilder.LeftShinBone)));
+            Assert.That(CharacterFootPlacementSettings.DefaultLeftFootPath, Is.EqualTo(CharacterRigBuilder.BonePath(CharacterRigBuilder.LeftFootBone)));
+            Assert.That(CharacterFootPlacementSettings.DefaultRightUpperLegPath, Is.EqualTo(CharacterRigBuilder.BonePath(CharacterRigBuilder.RightThighBone)));
+            Assert.That(CharacterFootPlacementSettings.DefaultRightLowerLegPath, Is.EqualTo(CharacterRigBuilder.BonePath(CharacterRigBuilder.RightShinBone)));
+            Assert.That(CharacterFootPlacementSettings.DefaultRightFootPath, Is.EqualTo(CharacterRigBuilder.BonePath(CharacterRigBuilder.RightFootBone)));
+
+            var footPlacement = CharacterFootPlacementSettings.CreateDefaultFootPlacement();
+            try
+            {
+                Assert.That(footPlacement.PelvisPath, Is.EqualTo("Hips"));
+                Assert.That(footPlacement.LeftUpperLegPath, Is.EqualTo("Hips/LeftThigh"));
+                Assert.That(footPlacement.LeftLowerLegPath, Is.EqualTo("Hips/LeftThigh/LeftShin"));
+                Assert.That(footPlacement.LeftFootPath, Is.EqualTo("Hips/LeftThigh/LeftShin/LeftFoot"));
+                Assert.That(footPlacement.RightUpperLegPath, Is.EqualTo("Hips/RightThigh"));
+                Assert.That(footPlacement.RightLowerLegPath, Is.EqualTo("Hips/RightThigh/RightShin"));
+                Assert.That(footPlacement.RightFootPath, Is.EqualTo("Hips/RightThigh/RightShin/RightFoot"));
+                Assert.That(footPlacement.IkCullDistance, Is.EqualTo(FootPlacementSpec.DefaultIkCullDistance), "the tuning starts from the core defaults");
+            }
+            finally
+            {
+                Object.DestroyImmediate(footPlacement);
+            }
+        }
+
+        [Test]
+        public void BuildRigPutsTheFootIkOnTheDefaultRigsBones()
+        {
+            var prefab = CreateBonedRigPrefab();
+            try
+            {
+                _animator.TryBind();
+                _animator.RigPrefab = prefab;
+
+                Assert.That(_animator.BuildRig(), Is.True);
+
+                var footRig = _animator.FootRig;
+                Assert.That(footRig, Is.Not.Null);
+                Assert.That(footRig.transform, Is.SameAs(_animator.Rig));
+                Assert.That(footRig.Settings, Is.Not.Null, "without any settings the default rig's bones are used");
+                Assert.That(footRig.Settings.LeftFootPath, Is.EqualTo(CharacterFootPlacementSettings.DefaultLeftFootPath));
+                Assert.That(footRig.IgnoredCollidersRoot, Is.SameAs(_player.transform), "the body's own controller is not taken for the ground");
+                Assert.That(footRig.IsDisabled, Is.False);
+                Assert.That(_animator.FootSettings, Is.Not.Null);
+
+                _animator.Dismantle();
+                Assert.That(_animator.FootRig, Is.Null);
+                Assert.That(_animator.FootSettings, Is.Null);
+            }
+            finally
+            {
+                Object.DestroyImmediate(prefab);
+            }
+        }
+
+        [Test]
+        public void TheFootPlacementOfTheSettingsIsUsedForTheRig()
+        {
+            var footPlacement = ScriptableObject.CreateInstance<FootPlacementSettings>();
+            var settings = ScriptableObject.CreateInstance<CharacterFootPlacementSettings>();
+            try
+            {
+                settings.FootPlacement = footPlacement;
+                _animator.FootPlacement = settings;
+                _animator.TryBind();
+                _animator.RigPrefab = _rigPrefab;
+
+                Assert.That(_animator.BuildRig(), Is.True);
+
+                Assert.That(_animator.FootSettings, Is.SameAs(settings));
+                Assert.That(_animator.FootRig.Settings, Is.SameAs(footPlacement));
+            }
+            finally
+            {
+                _animator.Dismantle();
+                Object.DestroyImmediate(settings);
+                Object.DestroyImmediate(footPlacement);
+            }
+        }
+
+        [TestCase(CharacterFootPose.Stand, 1f)]
+        [TestCase(CharacterFootPose.Walk, 1f)]
+        [TestCase(CharacterFootPose.Run, 1f)]
+        [TestCase(CharacterFootPose.Crouch, 1f)]
+        [TestCase(CharacterFootPose.Aim, 1f)]
+        [TestCase(CharacterFootPose.Cover, 1f)]
+        [TestCase(CharacterFootPose.Slide, 0f)]
+        [TestCase(CharacterFootPose.Swim, 0f)]
+        [TestCase(CharacterFootPose.WallRun, 0f)]
+        [TestCase(CharacterFootPose.Parkour, 0f)]
+        [TestCase(CharacterFootPose.Downed, 0f)]
+        [TestCase(CharacterFootPose.Dead, 0f)]
+        [TestCase(CharacterFootPose.Riding, 0f)]
+        [TestCase(CharacterFootPose.Emote, 0f)]
+        public void TheDefaultWeightsPlantTheFeetOnlyInPosesOnTheGround(CharacterFootPose pose, float expected)
+        {
+            var settings = ScriptableObject.CreateInstance<CharacterFootPlacementSettings>();
+            try
+            {
+                Assert.That(settings.WeightFor(pose), Is.EqualTo(expected));
+            }
+            finally
+            {
+                Object.DestroyImmediate(settings);
+            }
+        }
+
+        [Test]
+        public void AWeightOutsideZeroToOneIsKeptInRange()
+        {
+            var settings = ScriptableObject.CreateInstance<CharacterFootPlacementSettings>();
+            try
+            {
+                settings.SetWeight(CharacterFootPose.Stand, 2f);
+                settings.SetWeight(CharacterFootPose.Walk, -1f);
+                settings.SetWeight(CharacterFootPose.Run, float.NaN);
+                settings.SetWeight(CharacterFootPose.Crouch, 0.25f);
+
+                Assert.That(settings.WeightFor(CharacterFootPose.Stand), Is.EqualTo(1f));
+                Assert.That(settings.WeightFor(CharacterFootPose.Walk), Is.EqualTo(0f));
+                Assert.That(settings.WeightFor(CharacterFootPose.Run), Is.EqualTo(0f), "a weight that is not a number is not applied");
+                Assert.That(settings.WeightFor(CharacterFootPose.Crouch), Is.EqualTo(0.25f));
+                Assert.Throws<ArgumentOutOfRangeException>(() => settings.WeightFor((CharacterFootPose)99));
+            }
+            finally
+            {
+                Object.DestroyImmediate(settings);
+            }
+        }
+
+        private static CharacterPoseParameters Parameters(
+            float speed = CharacterPose.IdleSpeedValue,
+            bool crouch = false,
+            bool aim = false,
+            int cover = CharacterPose.CoverNone,
+            bool downed = false,
+            bool dead = false,
+            bool slide = false,
+            bool swimming = false,
+            int wallRun = CharacterPose.WallRunNone,
+            int parkour = CharacterPose.ParkourNone)
+        {
+            return new CharacterPoseParameters(speed, crouch, aim, cover, downed, dead, CharacterPose.NoWeapon, slide, 0f, swimming, wallRun, parkour);
+        }
+
+        [Test]
+        public void EachPoseOfTheParametersIsClassified()
+        {
+            Assert.That(CharacterFootPoses.Classify(Parameters(), false, false), Is.EqualTo(CharacterFootPose.Stand));
+            Assert.That(CharacterFootPoses.Classify(Parameters(speed: 0.5f), false, false), Is.EqualTo(CharacterFootPose.Walk));
+            Assert.That(CharacterFootPoses.Classify(Parameters(speed: CharacterPose.WalkSpeedValue), false, false), Is.EqualTo(CharacterFootPose.Walk));
+            Assert.That(CharacterFootPoses.Classify(Parameters(speed: 1.5f), false, false), Is.EqualTo(CharacterFootPose.Run));
+            Assert.That(CharacterFootPoses.Classify(Parameters(crouch: true), false, false), Is.EqualTo(CharacterFootPose.Crouch));
+            Assert.That(CharacterFootPoses.Classify(Parameters(crouch: true, aim: true), false, false), Is.EqualTo(CharacterFootPose.Aim));
+            Assert.That(CharacterFootPoses.Classify(Parameters(aim: true, cover: CharacterPose.CoverLow), false, false), Is.EqualTo(CharacterFootPose.Cover));
+            Assert.That(CharacterFootPoses.Classify(Parameters(crouch: true, slide: true), false, false), Is.EqualTo(CharacterFootPose.Slide));
+            Assert.That(CharacterFootPoses.Classify(Parameters(swimming: true), false, false), Is.EqualTo(CharacterFootPose.Swim));
+            Assert.That(CharacterFootPoses.Classify(Parameters(wallRun: CharacterPose.WallRunLeft), false, false), Is.EqualTo(CharacterFootPose.WallRun));
+            Assert.That(CharacterFootPoses.Classify(Parameters(parkour: CharacterPose.ParkourLedgeHang), false, false), Is.EqualTo(CharacterFootPose.Parkour));
+            Assert.That(CharacterFootPoses.Classify(Parameters(downed: true), false, false), Is.EqualTo(CharacterFootPose.Downed));
+            Assert.That(CharacterFootPoses.Classify(Parameters(dead: true), false, true), Is.EqualTo(CharacterFootPose.Dead), "death wins over an emote");
+            Assert.That(CharacterFootPoses.Classify(Parameters(speed: 0.5f), true, false), Is.EqualTo(CharacterFootPose.Riding));
+            Assert.That(CharacterFootPoses.Classify(Parameters(speed: 0.5f), true, true), Is.EqualTo(CharacterFootPose.Emote));
+        }
+
+        [Test]
+        public void ThePoseOfTheBodySetsTheFootWeight()
+        {
+            var motor = _player.AddComponent<FakeCharacterMotorStateSource>();
+            motor.State = FakeCharacterMotorStateSource.Motor();
+            var settings = BuildRigWithFootSettings(_rigPrefab);
+            try
+            {
+                _animator.Refresh(DeltaSeconds);
+                Assert.That(_animator.FootPose, Is.EqualTo(CharacterFootPose.Stand));
+                Assert.That(_animator.FootTargetWeight, Is.EqualTo(1f));
+
+                settings.SetWeight(CharacterFootPose.Stand, 0.25f);
+                _animator.Refresh(DeltaSeconds);
+                Assert.That(_animator.FootTargetWeight, Is.EqualTo(0.25f), "the weight is read from the settings every frame");
+
+                _mover.Tick(Vector2.zero, false, true, false, DeltaSeconds);
+                _animator.Refresh(DeltaSeconds);
+                Assert.That(_animator.FootPose, Is.EqualTo(CharacterFootPose.Crouch));
+                Assert.That(_animator.FootTargetWeight, Is.EqualTo(1f));
+
+                motor.State = FakeCharacterMotorStateSource.Motor(swimming: true);
+                _animator.Refresh(DeltaSeconds);
+                Assert.That(_animator.FootPose, Is.EqualTo(CharacterFootPose.Swim));
+                Assert.That(_animator.FootTargetWeight, Is.EqualTo(0f));
+
+                motor.State = FakeCharacterMotorStateSource.Motor();
+                _damageable.Kill();
+                _animator.Refresh(DeltaSeconds);
+                Assert.That(_animator.FootPose, Is.EqualTo(CharacterFootPose.Dead));
+                Assert.That(_animator.FootTargetWeight, Is.EqualTo(0f));
+            }
+            finally
+            {
+                _animator.Dismantle();
+                Object.DestroyImmediate(settings);
+            }
+        }
+
+        [Test]
+        public void TheOwnFirstPersonBodyTurnsTheFootIkOff()
+        {
+            var view = _player.AddComponent<ViewRig>();
+            view.Initialize(_eye, _camera);
+            view.Mode = ViewMode.FirstPerson;
+            view.ApplyBodyVisibility(true);
+            var settings = BuildRigWithFootSettings(_rigPrefab);
+            try
+            {
+                _animator.Refresh(DeltaSeconds);
+                Assert.That(_animator.FootPose, Is.EqualTo(CharacterFootPose.Stand));
+                Assert.That(_animator.FootTargetWeight, Is.EqualTo(0f), "only the shadow of the body is drawn");
+
+                view.Mode = ViewMode.ThirdPerson;
+                view.ApplyBodyVisibility(true);
+                _animator.Refresh(DeltaSeconds);
+                Assert.That(_animator.FootTargetWeight, Is.EqualTo(1f));
+            }
+            finally
+            {
+                _animator.Dismantle();
+                Object.DestroyImmediate(settings);
+            }
+        }
+
+        [Test]
+        public void ACharacterFarFromTheCameraTurnsTheFootIkOff()
+        {
+            var settings = BuildRigWithFootSettings(_rigPrefab);
+            var viewer = new GameObject("Viewer").AddComponent<Camera>();
+            try
+            {
+                _animator.CullCamera = viewer;
+                var cullDistance = _animator.FootRig.Settings.IkCullDistance;
+
+                viewer.transform.position = _player.transform.position + new Vector3(0f, 0f, cullDistance - 1f);
+                _animator.Refresh(DeltaSeconds);
+                Assert.That(_animator.FootTargetWeight, Is.EqualTo(1f));
+
+                viewer.transform.position = _player.transform.position + new Vector3(0f, 0f, cullDistance + 1f);
+                _animator.Refresh(DeltaSeconds);
+                Assert.That(_animator.FootPose, Is.EqualTo(CharacterFootPose.Stand));
+                Assert.That(_animator.FootTargetWeight, Is.EqualTo(0f));
+            }
+            finally
+            {
+                _animator.Dismantle();
+                Object.DestroyImmediate(viewer.gameObject);
+                Object.DestroyImmediate(settings);
+            }
+        }
+
+        [Test]
+        public void TheRigDoesNotJumpUpAStep()
+        {
+            var body = CreateNetworkBody(out _, out var animator);
+            try
+            {
+                animator.TryBind();
+                animator.RigPrefab = _rigPrefab;
+                Assert.That(animator.BuildRig(), Is.True);
+                animator.Refresh(DeltaSeconds);
+                Assert.That(animator.Rig.position.y, Is.EqualTo(0f).Within(1e-5f));
+
+                // CharacterController の stepOffset やネットの位置の 1 tick で、当たりの体は段の高さを 1 フレームで上る。
+                const float step = 0.3f;
+                body.transform.position += new Vector3(0f, step, 0f);
+                animator.Refresh(DeltaSeconds);
+
+                var followed = step * (1f - Mathf.Exp(-FootPlacementSpec.DefaultHeightFollowSpeed * DeltaSeconds));
+                Assert.That(animator.Rig.position.y, Is.EqualTo(followed).Within(1e-4f), "the rig starts to follow instead of jumping");
+                Assert.That(animator.Rig.position.y, Is.LessThan(step / 2f));
+                Assert.That(animator.VisualHeightOffset, Is.EqualTo(followed - step).Within(1e-4f));
+
+                animator.Refresh(1f);
+                Assert.That(animator.Rig.position.y, Is.EqualTo(step).Within(1e-3f), "the rig catches up with the body");
+
+                body.transform.position += new Vector3(0f, FootPlacementSpec.DefaultSnapHeightDifference + 1f, 0f);
+                animator.Refresh(DeltaSeconds);
+                Assert.That(
+                    animator.Rig.position.y,
+                    Is.EqualTo(step + FootPlacementSpec.DefaultSnapHeightDifference + 1f).Within(1e-4f),
+                    "a teleport is not smoothed");
+                Assert.That(animator.Rig.localPosition, Is.EqualTo(new Vector3(0f, -1f, 0f)));
+            }
+            finally
+            {
+                animator.Dismantle();
+                Object.DestroyImmediate(body);
             }
         }
     }
