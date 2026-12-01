@@ -121,7 +121,7 @@ namespace GameKit.Cloth
         public void RefreshColliders()
         {
             _colliders.Clear();
-            _colliders.AddRange(FindObjectsByType<ClothCollider>(FindObjectsInactive.Exclude));
+            _colliders.AddRange(FindObjectsByType<ClothCollider>(FindObjectsInactive.Include));
             _shapes.Clear();
         }
 
