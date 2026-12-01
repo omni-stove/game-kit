@@ -316,7 +316,7 @@ namespace Shooter.Editor
                 }
             }
 
-            foreach (var feature in TraversalFeatureSceneBuilder.Features)
+            foreach (var feature in TraversalFeatureSceneBuilder.LegacySceneFeatures)
             {
                 paths.Add(AssetRoots.OutputScene(LegacyScenePrefix + feature));
                 paths.Add(GameRulesAssetBuilder.FeatureRulesPath(feature.ToString()));

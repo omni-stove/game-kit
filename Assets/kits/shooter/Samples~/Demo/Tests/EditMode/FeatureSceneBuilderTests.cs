@@ -112,6 +112,7 @@ namespace Shooter.Tests.EditMode
                 TraversalFeatureSceneBuilder.WallRunCorridorName,
                 TraversalFeatureSceneBuilder.DoubleJumpStepsName,
                 TraversalFeatureSceneBuilder.ParkourCourseName,
+                TraversalFeatureSceneBuilder.WalkStairsName,
                 BreachFeatureSceneBuilder.FixtureName,
                 HolsterFeatureSceneBuilder.FixtureName,
                 WeaponLightFeatureSceneBuilder.FixtureName,
@@ -275,6 +276,7 @@ namespace Shooter.Tests.EditMode
                 TraversalFeatureSceneBuilder.WallRunCorridorName,
                 TraversalFeatureSceneBuilder.DoubleJumpStepsName,
                 TraversalFeatureSceneBuilder.ParkourCourseName,
+                TraversalFeatureSceneBuilder.WalkStairsName,
             };
             var rest = stations.Where(s => !names.Contains(s.Fixture.Name)).ToArray();
             var row = names.Select(n => stations.Single(s => s.Fixture.Name == n)).ToArray();
