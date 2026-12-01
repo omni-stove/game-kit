@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Cloth;
 using Shooter.Core;
 using Shooter.Runtime;
 using UnityEditor;
@@ -99,12 +100,18 @@ namespace Shooter.Editor
         // 掴めない面は組み込みの別のレイヤー (GrappleWallFixture.NotGrabbableLayer) に置いて試す。
         public const int GrappleGrabbableLayers = 1 << 0;
 
+        // 引き寄せで両端が縮んでもたるみが見えるよう、キットの既定より少し長く、遠くからも見えるよう少し太くする。
+        public const float GrappleRopeSlack = 1.1f;
+        public const float GrappleRopeThickness = 0.03f;
+
         public static string Folder => AssetRoots.OutputPath("Abilities");
 
         public static string NullAbilityPath => Folder + "/NullAbility.asset";
 
         public static string ShieldAbilityPath => Folder + "/DeployShield.asset";
         public static string GrappleAbilityPath => Folder + "/GrappleAbility.asset";
+
+        public static string GrappleRopePath => GrappleRopePathBeside(GrappleAbilityPath);
 
         public static string TurretAbilityPath => Folder + "/DeployTurret.asset";
 
@@ -496,9 +503,27 @@ namespace Shooter.Editor
         {
             path = SceneBuildHelpers.ValidateAssetPath(path);
             SceneBuildHelpers.EnsureFolder(System.IO.Path.GetDirectoryName(path)?.Replace('\\', '/'));
-            var ability = SceneBuildHelpers.CreateOrUpdateAsset<GrappleAbilityDefinition>(path, ConfigureGrapple);
+            var rope = BuildGrappleRopeAt(GrappleRopePathBeside(path));
+            var ability = SceneBuildHelpers.CreateOrUpdateAsset<GrappleAbilityDefinition>(path, created => ConfigureGrapple(created, rope));
             Debug.Log($"{LogTag} saved '{path}'");
             return ability;
+        }
+
+        // 能力のアセットを別の場所に作っても縄の設定が並んで置かれ、射撃場の縄を上書きしないよう、能力のパスから決める。
+        public static string GrappleRopePathBeside(string abilityPath)
+        {
+            abilityPath = SceneBuildHelpers.ValidateAssetPath(abilityPath);
+            var folder = System.IO.Path.GetDirectoryName(abilityPath)?.Replace('\\', '/');
+            return $"{folder}/{System.IO.Path.GetFileNameWithoutExtension(abilityPath)}Rope.asset";
+        }
+
+        public static RopeSetting BuildGrappleRopeAt(string path)
+        {
+            path = SceneBuildHelpers.ValidateAssetPath(path);
+            SceneBuildHelpers.EnsureFolder(System.IO.Path.GetDirectoryName(path)?.Replace('\\', '/'));
+            var rope = SceneBuildHelpers.CreateOrUpdateAsset<RopeSetting>(path, ConfigureGrappleRope);
+            Debug.Log($"{LogTag} saved '{path}'");
+            return rope;
         }
 
         public static NullAbilityDefinition LoadOrBuildNullAbility()
@@ -540,7 +565,7 @@ namespace Shooter.Editor
         }
 
         // 届く距離や速さはキットの既定 (GrappleSpec.Default*) のまま。射撃場で変えるのは掴める面だけ。
-        private static void ConfigureGrapple(GrappleAbilityDefinition ability)
+        private static void ConfigureGrapple(GrappleAbilityDefinition ability, RopeSetting rope)
         {
             ability.Id = GrappleAbilityId;
             ability.MaxCharges = GrappleMaxCharges;
@@ -558,8 +583,21 @@ namespace Shooter.Editor
             ability.HangSeconds = GrappleSpec.DefaultHangSeconds;
             ability.GrabbableLayers = GrappleGrabbableLayers;
             ability.GrabbableTags = Array.Empty<string>();
+            ability.RopeSetting = rope;
+            ability.HandOffset = GrappleAbilityDefinition.DefaultHandOffset;
             ability.ToSpec();
             ability.ToGrappleSpec();
+        }
+
+        // 線の材質は空にして、キットの仮の材質で描く。
+        private static void ConfigureGrappleRope(RopeSetting rope)
+        {
+            rope.Spec.Segments = RopeSpec.DefaultSegments;
+            rope.Spec.Slack = GrappleRopeSlack;
+            rope.Spec.Thickness = GrappleRopeThickness;
+            rope.Spec.RebuildRatio = RopeSpec.DefaultRebuildRatio;
+            rope.LineMaterial = null;
+            rope.Validate();
         }
 
         // 投げ方と音の届く距離はキットの既定 (DistractionSpec.Default*) のまま。見た目と音は空にして仮の球を投げる。
