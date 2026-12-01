@@ -4,6 +4,7 @@
     "references": [
         "GameKit.Cloth",
         "GameKit.Cloth.Editor",
+        "GameKit.Cloth.Tests",
         "Unity.Mathematics",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

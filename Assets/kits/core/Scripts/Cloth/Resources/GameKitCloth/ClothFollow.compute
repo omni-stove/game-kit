@@ -1,0 +1,92 @@
+#pragma kernel Follow
+#pragma kernel Normals
+
+#define THREADS 64
+
+struct VertexBinding
+{
+    int a;
+    int b;
+    int c;
+    float3 barycentric;
+    float normalOffset;
+};
+
+StructuredBuffer<float3> _Particles;
+StructuredBuffer<VertexBinding> _Bindings;
+StructuredBuffer<int> _BoundVertices;
+StructuredBuffer<int> _VertexGroups;
+StructuredBuffer<int> _GroupStarts;
+StructuredBuffer<int3> _GroupTriangles;
+RWStructuredBuffer<float3> _LocalPositions;
+RWByteAddressBuffer _PositionStream;
+RWByteAddressBuffer _NormalStream;
+
+int _BoundCount;
+int _PositionStride;
+int _PositionOffset;
+int _NormalStride;
+int _NormalOffset;
+float4x4 _WorldToLocal;
+
+float3 NormalOf(float3 a, float3 b, float3 c)
+{
+    float3 n = cross(b - a, c - a);
+    float len = length(n);
+    return len > 0.0 ? n / len : 0.0;
+}
+
+// ClothVertexBinder.Reconstruct と同じ式で描画頂点を粒子に追従させ、メッシュの中の座標で頂点バッファへ書く。
+[numthreads(THREADS, 1, 1)]
+void Follow(uint3 id : SV_DispatchThreadID)
+{
+    int i = (int)id.x;
+    if (i >= _BoundCount)
+    {
+        return;
+    }
+
+    VertexBinding binding = _Bindings[i];
+    float3 a = _Particles[binding.a];
+    float3 b = _Particles[binding.b];
+    float3 c = _Particles[binding.c];
+    float3 world = a * binding.barycentric.x + b * binding.barycentric.y + c * binding.barycentric.z;
+    if (binding.normalOffset != 0.0)
+    {
+        world += NormalOf(a, b, c) * binding.normalOffset;
+    }
+
+    float3 local = mul(_WorldToLocal, float4(world, 1.0)).xyz;
+    _LocalPositions[i] = local;
+    uint address = (uint)(_BoundVertices[i] * _PositionStride + _PositionOffset);
+    _PositionStream.Store3(address, asuint(local));
+}
+
+// 継ぎ目で分かれた頂点が同じ法線になるよう、同じ所に結び付いた頂点の三角形をまとめた組で面の法線を足し合わせる。
+[numthreads(THREADS, 1, 1)]
+void Normals(uint3 id : SV_DispatchThreadID)
+{
+    int i = (int)id.x;
+    if (i >= _BoundCount)
+    {
+        return;
+    }
+
+    int group = _VertexGroups[i];
+    float3 sum = 0.0;
+    for (int t = _GroupStarts[group]; t < _GroupStarts[group + 1]; t++)
+    {
+        int3 face = _GroupTriangles[t];
+        float3 p0 = _LocalPositions[face.x];
+        sum += cross(_LocalPositions[face.y] - p0, _LocalPositions[face.z] - p0);
+    }
+
+    float len = length(sum);
+    if (len <= 0.0)
+    {
+        return;
+    }
+
+    uint address = (uint)(_BoundVertices[i] * _NormalStride + _NormalOffset);
+    _NormalStream.Store3(address, asuint(sum / len));
+}
