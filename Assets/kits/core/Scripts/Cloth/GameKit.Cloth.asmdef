@@ -3,6 +3,7 @@
     "rootNamespace": "GameKit.Cloth",
     "references": [
         "GameKit.Core",
+        "GameKit.Runtime",
         "Unity.Burst",
         "Unity.Mathematics",
         "Unity.Collections"
