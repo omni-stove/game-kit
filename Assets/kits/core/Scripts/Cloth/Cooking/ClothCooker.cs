@@ -8,19 +8,39 @@ namespace GameKit.Cloth
     {
         public static void Cook(ClothSetting setting)
         {
-            Cook(setting, ClothNoReducer.Instance);
+            CookAll(setting, part => ReducerFor(part.Reduction));
         }
 
         public static void Cook(ClothSetting setting, IClothReducer reducer)
         {
-            if (setting == null)
-            {
-                throw new ArgumentNullException(nameof(setting));
-            }
-
             if (reducer == null)
             {
                 throw new ArgumentNullException(nameof(reducer));
+            }
+
+            CookAll(setting, _ => reducer);
+        }
+
+        public static IClothReducer ReducerFor(ClothReductionKind kind)
+        {
+            switch (kind)
+            {
+                case ClothReductionKind.None:
+                    return ClothNoReducer.Instance;
+                case ClothReductionKind.Reduction:
+                    return ClothReduction.Instance;
+                case ClothReductionKind.Remesh:
+                    throw new NotSupportedException($"cloth reduction kind {kind} has no reducer yet");
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(kind), kind, "is not a reduction kind");
+            }
+        }
+
+        private static void CookAll(ClothSetting setting, Func<ClothPart, IClothReducer> reducerFor)
+        {
+            if (setting == null)
+            {
+                throw new ArgumentNullException(nameof(setting));
             }
 
             setting.Validate();
@@ -28,7 +48,7 @@ namespace GameKit.Cloth
             var cooked = new List<ClothCookedData>();
             foreach (var part in setting.Parts)
             {
-                cooked.Add(CookPart(source, part, reducer));
+                cooked.Add(CookPart(source, part, reducerFor(part)));
             }
 
             // 途中の部位で失敗しても前の出力を残すよう、全部位が済んでから入れ替える。消えた部位の古い出力もここで捨てる。

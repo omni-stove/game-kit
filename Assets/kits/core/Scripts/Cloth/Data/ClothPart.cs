@@ -9,7 +9,7 @@ namespace GameKit.Cloth
     {
         public const bool DefaultLightweight = false;
         public const ClothReductionKind DefaultReduction = ClothReductionKind.None;
-        public const float DefaultReductionRatio = 0.5f;
+        public const float DefaultReductionRatio = 0.7f;
         public const float DefaultWeldDistance = 0.0001f;
         public const float FreeWeight = 1f;
         public const float FixedWeight = 0f;
