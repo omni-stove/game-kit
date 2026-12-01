@@ -604,16 +604,9 @@ namespace GameKit.Cloth.Editor
             var part = PartProperty();
             AddChildFields(RequireRelative(part, MotionProperty));
             _tabBody.Add(new PropertyField(RequireRelative(part, LightweightProperty)));
-            var reduction = new PropertyField(RequireRelative(part, ReductionProperty));
-            _tabBody.Add(reduction);
+            _tabBody.Add(new PropertyField(RequireRelative(part, ReductionProperty)));
             _tabBody.Add(new PropertyField(RequireRelative(part, ReductionRatioProperty)));
             _tabBody.Add(new PropertyField(RequireRelative(part, WeldDistanceProperty)));
-
-            var remesh = new HelpBox($"{ClothReductionKind.Remesh} has no reducer yet, so saving will fail to cook this part.", HelpBoxMessageType.Warning);
-            remesh.style.display = _setting.Parts[_partIndex].Reduction == ClothReductionKind.Remesh ? DisplayStyle.Flex : DisplayStyle.None;
-            reduction.RegisterValueChangeCallback(e => remesh.style.display =
-                (ClothReductionKind)e.changedProperty.enumValueFlag == ClothReductionKind.Remesh ? DisplayStyle.Flex : DisplayStyle.None);
-            _tabBody.Add(remesh);
             _tabBody.Bind(Serialized);
         }
 
