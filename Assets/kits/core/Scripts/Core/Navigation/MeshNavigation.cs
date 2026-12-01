@@ -401,13 +401,26 @@ namespace GameKit.Navigation
             return false;
         }
 
-        // 辺の中点を通る道で比べると、細かい三角形が並ぶ所で階段のような通り道を選んでしまうので、目的地へ向かう線が横切る点で比べる。
+        // 辺の中点を通る道で比べると、細かい三角形が並ぶ所で階段のような通り道を選んでしまうので、ここから辺を通って目的地へ向かう道の最も短くなる点で比べる。
+        // 目的地へ向かう線と辺の交わる点だけで比べると、ひとつの頂点から扇形に伸びる細長い三角形の辺では交わる点が遠い端に寄り、すぐ近くの頂点を通る道を長く見積もる
         private static Vector3 CrossingPoint(Vector3 here, Vector3 target, Vector3 right, Vector3 left)
         {
             var edgeX = left.X - right.X;
             var edgeZ = left.Z - right.Z;
-            var lineX = target.X - here.X;
-            var lineZ = target.Z - here.Z;
+            var lengthSq = edgeX * edgeX + edgeZ * edgeZ;
+            var targetX = target.X;
+            var targetZ = target.Z;
+            var hereSide = edgeX * (here.Z - right.Z) - edgeZ * (here.X - right.X);
+            var targetSide = edgeX * (target.Z - right.Z) - edgeZ * (target.X - right.X);
+            if (lengthSq > 0f && hereSide * targetSide > 0f)
+            {
+                var k = 2f * targetSide / lengthSq;
+                targetX += k * edgeZ;
+                targetZ -= k * edgeX;
+            }
+
+            var lineX = targetX - here.X;
+            var lineZ = targetZ - here.Z;
             var denominator = lineX * edgeZ - lineZ * edgeX;
             float t;
             if (Math.Abs(denominator) > _minDegenerateArea)
@@ -416,7 +429,6 @@ namespace GameKit.Navigation
             }
             else
             {
-                var lengthSq = edgeX * edgeX + edgeZ * edgeZ;
                 t = lengthSq > 0f ? (edgeX * (here.X - right.X) + edgeZ * (here.Z - right.Z)) / lengthSq : 0f;
             }
 
@@ -527,8 +539,23 @@ namespace GameKit.Navigation
             }
 
             var grid = new XzGrid(boxes);
-            var lists = new List<Portal>[count];
             var candidates = new List<int>();
+            var paired = new bool[edgeCount];
+            for (var e = 0; e < edgeCount; e++)
+            {
+                var box = boxes[e];
+                grid.Query(box.MinX, box.MinZ, box.MaxX, box.MaxZ, candidates);
+                foreach (var other in candidates)
+                {
+                    if (other > e && other / 3 != e / 3 && SameEdge(e, other))
+                    {
+                        paired[e] = true;
+                        paired[other] = true;
+                    }
+                }
+            }
+
+            var lists = new List<Portal>[count];
             for (var e = 0; e < edgeCount; e++)
             {
                 var box = boxes[e];
@@ -536,6 +563,12 @@ namespace GameKit.Navigation
                 foreach (var other in candidates)
                 {
                     if (other <= e || other / 3 == e / 3)
+                    {
+                        continue;
+                    }
+
+                    // 扇形に並ぶ細い三角形の辺は、共有する頂点の近くで許容差の内に重なるので、端点の一致する相手がある辺は許容差でつながない
+                    if ((paired[e] || paired[other]) && !SameEdge(e, other))
                     {
                         continue;
                     }
@@ -629,6 +662,20 @@ namespace GameKit.Navigation
             left = Vector3.Lerp(p0, p1, high);
             return Math.Abs(right.Y - HeightOnEdge(q0, q1, right)) <= _edgeVerticalTolerance
                 && Math.Abs(left.Y - HeightOnEdge(q0, q1, left)) <= _edgeVerticalTolerance;
+        }
+
+        private bool SameEdge(int e, int other)
+        {
+            Edge(e, out var p0, out var p1);
+            Edge(other, out var q0, out var q1);
+            return SamePlace(p0, q1) && SamePlace(p1, q0);
+        }
+
+        private static bool SamePlace(Vector3 a, Vector3 b)
+        {
+            var dx = a.X - b.X;
+            var dz = a.Z - b.Z;
+            return dx * dx + dz * dz < _samePointSq && Math.Abs(a.Y - b.Y) <= _edgeVerticalTolerance;
         }
 
         private static float HeightOnEdge(Vector3 q0, Vector3 q1, Vector3 point)

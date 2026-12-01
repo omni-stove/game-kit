@@ -180,14 +180,14 @@ namespace Shooter.Tests.EditMode
             Assert.That(_store.HasSaved, Is.False);
             Assert.That(_store.Load(), Is.EqualTo(GameLanguage.Japanese));
 
-            var settings = new ControlSettingsStore(_legacyKey);
-            settings.Save(ControlSettings.Default.With(ControlValue.MasterVolume, 30));
+            var settings = ControlSettingsInstaller.CreateStore(_legacyKey);
+            settings.Save(ShooterControlSettings.DefaultControlSettings.With(ControlValue.MasterVolume, 30));
             _store.Save(GameLanguage.English);
 
             Assert.That(_store.HasSaved, Is.True);
             Assert.That(PlayerPrefs.GetString(_store.Key), Is.EqualTo("en"));
             Assert.That(_store.Load(), Is.EqualTo(GameLanguage.English));
-            Assert.That(settings.Load(), Is.EqualTo(ControlSettings.Default.With(ControlValue.MasterVolume, 30)));
+            Assert.That(settings.Load(), Is.EqualTo(ShooterControlSettings.DefaultControlSettings.With(ControlValue.MasterVolume, 30)));
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -208,10 +208,10 @@ namespace Shooter.Tests.EditMode
         {
             PlayerPrefs.SetString(_legacyKey, VersionSevenSettings);
             var store = new LanguagePreferenceStore(_store.Key, _legacyKey, GameLanguage.English);
-            var settings = new ControlSettingsStore(_legacyKey);
+            var settings = ControlSettingsInstaller.CreateStore(_legacyKey);
 
             Assert.That(store.Load(), Is.EqualTo(GameLanguage.Japanese));
-            Assert.That(settings.Load(), Is.EqualTo(ControlSettings.Default.With(ControlValue.MasterVolume, 30)));
+            Assert.That(settings.Load(), Is.EqualTo(ShooterControlSettings.DefaultControlSettings.With(ControlValue.MasterVolume, 30)));
 
             settings.Save(settings.Load());
             Assert.That(PlayerPrefs.GetString(_legacyKey), Does.Not.Contain("language"));

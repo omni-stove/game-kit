@@ -821,10 +821,13 @@ namespace Shooter.Tests.EditMode
             var sync = Create(local, backend);
             sync.Write(ProfileSlot, NewProfile);
             Drain(sync);
+            // 偽の保存先はアカウントで分かれていないので、入れ替えのたびに空にして、別アカウントのクラウドを読ませない。
+            backend.Files.Clear();
             backend.SignedInAccount = Account;
             Drain(sync);
             sync.Write(ProfileSlot, OldProfile);
             Drain(sync);
+            backend.Files.Clear();
             backend.SignedInAccount = OtherAccount;
             Drain(sync);
             Assert.That(local.Text(ProfileSlot), Is.EqualTo(NewProfile));

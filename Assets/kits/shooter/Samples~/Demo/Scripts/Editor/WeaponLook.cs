@@ -93,6 +93,11 @@ namespace Shooter.Editor
         public const float BladeMinArcDegrees = 100f;
         public const float ClubMinSwingSeconds = 0.6f;
 
+        // 刃の幅は振りのダメージに比例させる。届く距離だけで決めると、同じ距離のナイフと重い鉈 (ククリ) が同じ見た目になる。
+        public const float BladeWidthPerDamage = 0.001f;
+        public const float MinBladeWidth = 0.03f;
+        public const float MaxBladeWidth = 0.08f;
+
         // 盾の幅と高さそのままで手元に出すと一人称の画面がほぼ塞がるので、形の比だけ残して縮める。
         public const float ShieldLookScale = 0.5f;
 
@@ -488,7 +493,8 @@ namespace Shooter.Editor
             if (swing.ArcDegrees >= BladeMinArcDegrees)
             {
                 var blade = length - handle;
-                parts.Add(new WeaponPart(BladeName, WeaponPartShape.Box, new Vector3(0f, 0.012f, handle + (blade * 0.5f)), new Vector3(0.005f, 0.05f, blade), WeaponPaint.Body));
+                var bladeWidth = Mathf.Clamp(swing.Damage * BladeWidthPerDamage, MinBladeWidth, MaxBladeWidth);
+                parts.Add(new WeaponPart(BladeName, WeaponPartShape.Box, new Vector3(0f, 0.012f, handle + (blade * 0.5f)), new Vector3(0.005f, bladeWidth, blade), WeaponPaint.Body));
                 parts.Add(new WeaponPart("Guard", WeaponPartShape.Box, new Vector3(0f, 0.005f, handle), new Vector3(0.02f, 0.07f, 0.012f), WeaponPaint.Furniture));
                 body = MetalColor;
                 furniture = PolymerColor;

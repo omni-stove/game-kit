@@ -14,6 +14,10 @@ namespace Shooter.Editor
     {
         public const float DefaultSampleRadius = 2f;
 
+        private const float _onMeshStep = 0.1f;
+        private const float _onMeshHorizontalTolerance = 0.05f;
+        private const float _onMeshHeight = 1f;
+
         public static NavMeshParityReport Compare(NavMeshFile file, int pairCount, int seed, float lengthRatio, float lengthSlack)
         {
             if (file == null)
@@ -72,6 +76,13 @@ namespace Shooter.Editor
                 report.MaxLengthDifference = Math.Max(report.MaxLengthDifference, difference);
                 if (difference > lengthSlack + (lengthRatio * unityLength))
                 {
+                    // Unity は多角形の辺の中点で道を比べるので、広い多角形の上では最短から大きく外れる。Core の方が短くても、Unity の NavMesh の上を通る道なら食い違いに数えない
+                    if (coreLength < unityLength && StaysOnNavMesh(corePath))
+                    {
+                        report.CoreShorter++;
+                        continue;
+                    }
+
                     report.Mismatches.Add(string.Format(
                         CultureInfo.InvariantCulture, "{0} -> {1}: Unity length {2:F2} m, Core length {3:F2} m", from, to, unityLength, coreLength));
                 }
@@ -116,6 +127,45 @@ namespace Shooter.Editor
             }
 
             return points;
+        }
+
+        // はしごなどのリンクを渡る区間は NavMesh の外を通るので確かめない。
+        public static bool StaysOnNavMesh(NavPath path)
+        {
+            if (path == null)
+            {
+                throw new ArgumentNullException(nameof(path));
+            }
+
+            var points = path.Points;
+            for (var i = 1; i < points.Count; i++)
+            {
+                if (points[i - 1].StartsLink)
+                {
+                    continue;
+                }
+
+                var from = points[i - 1].Position.ToUnity();
+                var to = points[i].Position.ToUnity();
+                var steps = Mathf.CeilToInt(Vector3.Distance(from, to) / _onMeshStep);
+                for (var step = 0; step <= steps; step++)
+                {
+                    var point = steps == 0 ? from : Vector3.Lerp(from, to, (float)step / steps);
+                    if (!NavMesh.SamplePosition(point, out var hit, _onMeshHeight, NavMesh.AllAreas))
+                    {
+                        return false;
+                    }
+
+                    var dx = hit.position.x - point.x;
+                    var dz = hit.position.z - point.z;
+                    if ((dx * dx) + (dz * dz) > _onMeshHorizontalTolerance * _onMeshHorizontalTolerance)
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
         }
 
         private static bool HasLink(NavPath path)

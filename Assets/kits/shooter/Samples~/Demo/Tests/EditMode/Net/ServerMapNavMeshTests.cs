@@ -1,11 +1,13 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using GameKit.Navigation;
 using NUnit.Framework;
 using Shooter.Editor;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine.SceneManagement;
+using LadderComponent = Shooter.Runtime.Traversal.Ladder;
 
 namespace Shooter.Net.Tests
 {
@@ -16,6 +18,8 @@ namespace Shooter.Net.Tests
         private const float LengthRatio = 0.05f;
         private const float LengthSlack = 0.5f;
 
+        private readonly List<LadderComponent> _ladders = new List<LadderComponent>();
+
         private Scene _scene;
         private bool _opened;
 
@@ -24,6 +28,13 @@ namespace Shooter.Net.Tests
         [TearDown]
         public void TearDown()
         {
+            foreach (var ladder in _ladders.Where(l => l != null))
+            {
+                ladder.Unregister();
+            }
+
+            _ladders.Clear();
+
             // 開いたマップの NavMesh が残ると、後のテストの NavMesh に混ざる。
             if (_opened)
             {
@@ -44,11 +55,27 @@ namespace Shooter.Net.Tests
             Assert.That(file.AreaCosts, Is.EqualTo(captured.AreaCosts), "run make export-server-data and commit the result");
             Assert.That(file.Links, Is.EqualTo(captured.Links), "run make export-server-data and commit the result");
 
+            // .fpsnav ははしごのリンクを持つが、Edit Mode でははしごの OnEnable が走らず Unity の NavMesh にリンクが張られない
+            RegisterLadders();
             var report = NavMeshParity.Compare(file, PairCount, Seed, LengthRatio, LengthSlack);
 
             TestContext.WriteLine(scenePath + ": " + report);
             Assert.That(report.Pairs, Is.EqualTo(PairCount));
             Assert.That(report.Mismatches, Is.Empty, report + "\n" + string.Join("\n", report.Mismatches));
+        }
+
+        private void RegisterLadders()
+        {
+            foreach (var ladder in _scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<LadderComponent>()))
+            {
+                if (ladder.isActiveAndEnabled)
+                {
+                    ladder.Register();
+                    _ladders.Add(ladder);
+                }
+            }
+
+            Assert.That(_ladders, Is.Not.Empty, "every net map has a ladder tower");
         }
 
         private static NavMeshFile ReadCommitted(string scenePath)

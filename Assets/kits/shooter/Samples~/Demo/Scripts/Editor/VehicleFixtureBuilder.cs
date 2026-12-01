@@ -101,8 +101,9 @@ namespace Shooter.Editor
         public const string HorseLegNamePrefix = "Leg_";
         public const string RiderSeatName = "Seat_Rider";
 
-        // 後ろの席は騎手の背に遮られる前だけを外し、横と後ろへ自分の武器を撃てるようにする。
+        // 後ろの席は騎手の背に遮られる前だけを外し、横と後ろへ自分の武器を撃てるようにする。範囲の真ん中を後ろ (180 度) に向け、前の 60 度を外す。
         public const float HorsePassengerArcDegrees = 300f;
+        public const float HorsePassengerArcCenterDegrees = 180f;
 
         // 原点を蹄の高さに置く (SimpleHorseMotor が原点の真下で接地を見るため)。脚の上端に胴の底を揃える。
         public const float HorseLegLength = 0.9f;
@@ -274,7 +275,13 @@ namespace Shooter.Editor
                 new[]
                 {
                     new VehicleSeatSpec(VehicleSeatRole.Driver, VehicleSeatPose.Seated, VehicleCameraView.Chase),
-                    new VehicleSeatSpec(VehicleSeatRole.Passenger, VehicleSeatPose.Seated, VehicleCameraView.Chase, HorsePassengerArcDegrees),
+                    new VehicleSeatSpec(
+                        VehicleSeatRole.Passenger,
+                        VehicleSeatPose.Seated,
+                        VehicleCameraView.Chase,
+                        HorsePassengerArcDegrees,
+                        VehicleSeatSpec.DefaultOwnWeaponSpreadMultiplier,
+                        HorsePassengerArcCenterDegrees),
                 });
         }
 

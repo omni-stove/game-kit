@@ -124,6 +124,18 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheBladeWidensWithTheSwingDamage()
+        {
+            var light = WeaponLook.MeleeFor(new MeleeWeaponSpec(new MeleeSpec(40, 1.22f, 100f, 0.4f, 0.1f, 0f, 0f)));
+            var heavy = WeaponLook.MeleeFor(new MeleeWeaponSpec(new MeleeSpec(52, 1.22f, 120f, 0.8f, 0f, 0.2f, 0f)));
+            var huge = WeaponLook.MeleeFor(new MeleeWeaponSpec(new MeleeSpec(500, 1.22f, 120f, 0.8f, 0f, 0.2f, 0f)));
+
+            Assert.That(light.Parts.Single(part => part.Name == WeaponLook.BladeName).Size.y, Is.EqualTo(0.04f).Within(1e-5f));
+            Assert.That(heavy.Parts.Single(part => part.Name == WeaponLook.BladeName).Size.y, Is.EqualTo(0.052f).Within(1e-5f));
+            Assert.That(huge.Parts.Single(part => part.Name == WeaponLook.BladeName).Size.y, Is.EqualTo(WeaponLook.MaxBladeWidth).Within(1e-5f));
+        }
+
+        [Test]
         public void TheSightOfTheDataPicksTheSightOnTheModel()
         {
             var looks = WeaponAssetBuilder.AllWeaponSources().ToDictionary(source => source.Name, source => WeaponLook.For(source.Spec));

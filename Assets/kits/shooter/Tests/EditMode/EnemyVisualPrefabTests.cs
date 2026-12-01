@@ -181,6 +181,7 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(view.Muzzle.parent, Is.SameAs(view.Root));
             Assert.That(view.Muzzle.localPosition, Is.EqualTo(new Vector3(0f, 0f, PlayerMockPose.GunSize.z / 2f)));
+            Assert.That(view.Muzzle.GetComponent<WeaponSocket>().SocketKey, Is.EqualTo(EnemyWeaponView.MuzzleName), "marked so WeaponPresentation finds it");
         }
 
         [Test]

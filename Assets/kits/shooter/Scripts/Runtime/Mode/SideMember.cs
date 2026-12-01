@@ -124,6 +124,9 @@ namespace Shooter.Runtime
                 controller.enabled = true;
             }
 
+            // 物理は位置を自動で揃えないので、揃えないと同じフレームの GroundPosition (Collider の範囲) が置き直す前の足元を返し、続けて置き直すと足元がずれる。
+            Physics.SyncTransforms();
+
             if (Damageable != null)
             {
                 Damageable.ResetHealth();

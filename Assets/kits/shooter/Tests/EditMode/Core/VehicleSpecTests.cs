@@ -242,6 +242,38 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
+        public void TheOwnWeaponArcTurnsAroundItsCenter()
+        {
+            var rear = new VehicleSeatSpec(VehicleSeatRole.Passenger, VehicleSeatPose.Seated, VehicleCameraView.Chase, 300f, 1.5f, 180f);
+
+            Assert.That(rear.OwnWeaponArcCenterDegrees, Is.EqualTo(180f));
+            Assert.That(rear.AllowsOwnWeaponAt(180f), Is.True, "behind");
+            Assert.That(rear.AllowsOwnWeaponAt(-180f), Is.True, "angles wrap");
+            Assert.That(rear.AllowsOwnWeaponAt(90f), Is.True, "beside");
+            Assert.That(rear.AllowsOwnWeaponAt(-90f), Is.True);
+            Assert.That(rear.AllowsOwnWeaponAt(30f), Is.True, "the arc reaches 150 degrees either way from the center");
+            Assert.That(rear.AllowsOwnWeaponAt(29f), Is.False);
+            Assert.That(rear.AllowsOwnWeaponAt(-29f), Is.False);
+            Assert.That(rear.AllowsOwnWeaponAt(0f), Is.False, "not forward");
+
+            var right = new VehicleSeatSpec(VehicleSeatRole.Passenger, VehicleSeatPose.Seated, VehicleCameraView.Seat, 90f, 1.5f, 90f);
+            Assert.That(right.AllowsOwnWeaponAt(45f), Is.True);
+            Assert.That(right.AllowsOwnWeaponAt(135f), Is.True);
+            Assert.That(right.AllowsOwnWeaponAt(0f), Is.False);
+            Assert.That(right.AllowsOwnWeaponAt(-90f), Is.False);
+
+            var all = new VehicleSeatSpec(VehicleSeatRole.Passenger, VehicleSeatPose.Seated, VehicleCameraView.Seat, 360f, 1.5f, 180f);
+            Assert.That(all.AllowsOwnWeaponAt(0f), Is.True, "a full circle ignores the center");
+
+            Assert.That(new VehicleSeatSpec(VehicleSeatRole.Passenger).OwnWeaponArcCenterDegrees, Is.EqualTo(VehicleSeatSpec.DefaultOwnWeaponArcCenterDegrees));
+            Assert.That(VehicleSeatSpec.DefaultOwnWeaponArcCenterDegrees, Is.EqualTo(0f));
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => new VehicleSeatSpec(VehicleSeatRole.Passenger, VehicleSeatPose.Seated, VehicleCameraView.Seat, 90f, 1.5f, float.NaN));
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => new VehicleSeatSpec(VehicleSeatRole.Passenger, VehicleSeatPose.Seated, VehicleCameraView.Seat, 90f, 1.5f, float.PositiveInfinity));
+        }
+
+        [Test]
         public void WeaponLogsCarryTheTag()
         {
             Assert.That(

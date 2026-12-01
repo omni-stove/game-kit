@@ -57,13 +57,34 @@ namespace Shooter.Runtime
         }
 
         // 書き出しは Edit Mode で読むので、板を作らずに今ある物だけを返す。板はシーンの生成が Bind で作っておく。
-        Transform IBreachDoorSource.Panel => _visuals != null ? _visuals.Panel : null;
+        Transform IBreachDoorSource.Panel
+        {
+            get
+            {
+                var visuals = ExportVisuals();
+                return visuals != null ? visuals.Panel : null;
+            }
+        }
 
-        Vector3 IBreachDoorSource.PanelCenter => _visuals != null ? _visuals.PanelCenter() : transform.position;
+        Vector3 IBreachDoorSource.PanelCenter
+        {
+            get
+            {
+                var visuals = ExportVisuals();
+                return visuals != null ? visuals.PanelCenter() : transform.position;
+            }
+        }
 
         Vector3 IBreachDoorSource.PanelFacing => transform.forward;
 
-        Vector3 IBreachDoorSource.PanelSize => _visuals != null ? _visuals.WorldPanelSize : BreachDoorVisuals.DefaultPanelSize;
+        Vector3 IBreachDoorSource.PanelSize
+        {
+            get
+            {
+                var visuals = ExportVisuals();
+                return visuals != null ? visuals.WorldPanelSize : BreachDoorVisuals.DefaultPanelSize;
+            }
+        }
 
         public BreachSpec Spec => _spec;
 
@@ -220,6 +241,12 @@ namespace Shooter.Runtime
         private void Awake()
         {
             Bind();
+        }
+
+        // For は無ければ足すので、Edit Mode で読む書き出しからは使わない。
+        private BreachDoorVisuals ExportVisuals()
+        {
+            return _visuals != null ? _visuals : GetComponent<BreachDoorVisuals>();
         }
 
         private void Update()

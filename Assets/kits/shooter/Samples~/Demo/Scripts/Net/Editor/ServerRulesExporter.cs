@@ -491,6 +491,12 @@ namespace Shooter.Editor
                 }
             }
 
+            // カタログが無ければ誰も選び直せないので、枠に入らなかったロードアウトの能力は候補にしても使われない
+            if (catalog == null)
+            {
+                return candidates;
+            }
+
             foreach (var id in offered)
             {
                 if (IsPlaceableOnline(deployables, id) && !candidates.Contains(id))

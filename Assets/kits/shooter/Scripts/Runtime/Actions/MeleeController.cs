@@ -464,7 +464,8 @@ namespace Shooter.Runtime
         {
             thrown = null;
             var melee = HeldMeleeWeapon;
-            if (melee == null || !melee.CanThrow || _weapon.IsMeleeWeaponBlocked)
+            // 振っている間は自分の BlocksFire で IsMeleeWeaponBlocked も立つので、黙って断らず下の Cooldown で断った理由を出す。
+            if (melee == null || !melee.CanThrow || (_weapon.IsMeleeWeaponBlocked && !IsSwinging))
             {
                 return false;
             }

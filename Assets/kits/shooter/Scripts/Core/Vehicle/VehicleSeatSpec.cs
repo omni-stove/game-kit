@@ -15,12 +15,15 @@ namespace Shooter.Core
 
         public const float DefaultOwnWeaponSpreadMultiplier = 1.5f;
 
+        public const float DefaultOwnWeaponArcCenterDegrees = 0f;
+
         public VehicleSeatSpec(
             VehicleSeatRole role,
             VehicleSeatPose pose = DefaultPose,
             VehicleCameraView cameraView = DefaultCameraView,
             float ownWeaponArcDegrees = DefaultOwnWeaponArcDegrees,
-            float ownWeaponSpreadMultiplier = DefaultOwnWeaponSpreadMultiplier)
+            float ownWeaponSpreadMultiplier = DefaultOwnWeaponSpreadMultiplier,
+            float ownWeaponArcCenterDegrees = DefaultOwnWeaponArcCenterDegrees)
         {
             if (!Enum.IsDefined(typeof(VehicleSeatRole), role))
             {
@@ -49,11 +52,18 @@ namespace Shooter.Core
                     nameof(ownWeaponSpreadMultiplier), ownWeaponSpreadMultiplier, "ownWeaponSpreadMultiplier must be at least 1 and finite");
             }
 
+            if (float.IsNaN(ownWeaponArcCenterDegrees) || float.IsInfinity(ownWeaponArcCenterDegrees))
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(ownWeaponArcCenterDegrees), ownWeaponArcCenterDegrees, "ownWeaponArcCenterDegrees must be finite");
+            }
+
             Role = role;
             Pose = pose;
             CameraView = cameraView;
             OwnWeaponArcDegrees = ownWeaponArcDegrees;
             OwnWeaponSpreadMultiplier = ownWeaponSpreadMultiplier;
+            OwnWeaponArcCenterDegrees = ownWeaponArcCenterDegrees;
         }
 
         public VehicleSeatRole Role { get; }
@@ -65,6 +75,9 @@ namespace Shooter.Core
         public float OwnWeaponArcDegrees { get; }
 
         public float OwnWeaponSpreadMultiplier { get; }
+
+        // 座席の前 (0) から右回りに測った、撃てる範囲の真ん中の向き (度)。後ろの席が前の人の背を避けて横と後ろを撃てるようにするため。
+        public float OwnWeaponArcCenterDegrees { get; }
 
         // 運転席は撃つ手が空かないので、範囲を持っていても自分の武器では撃たない。乗り物の武器なら VehicleWeaponSpec.SeatIndex で運転席に付けられる。
         public bool CanFireOwnWeapon => Role != VehicleSeatRole.Driver && OwnWeaponArcDegrees > 0f;
@@ -82,7 +95,7 @@ namespace Shooter.Core
             }
 
             return OwnWeaponArcDegrees >= MaxOwnWeaponArcDegrees
-                || Math.Abs(TurretTargeting.DeltaDegrees(0f, yawOffsetDegrees)) <= OwnWeaponArcDegrees * 0.5f;
+                || Math.Abs(TurretTargeting.DeltaDegrees(OwnWeaponArcCenterDegrees, yawOffsetDegrees)) <= OwnWeaponArcDegrees * 0.5f;
         }
 
         public bool CrouchesRider => Pose != VehicleSeatPose.Standing;

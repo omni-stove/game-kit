@@ -39,6 +39,27 @@ namespace GameKit.Core.Tests
             return this;
         }
 
+        // 扇の三角形も頂点を別に持つ。
+        public NavMeshBuilder Fan(Vector3 apex, params Vector3[] rim)
+        {
+            for (var k = 0; k + 1 < rim.Length; k++)
+            {
+                Triangle(apex, rim[k], rim[k + 1]);
+            }
+
+            return this;
+        }
+
+        public NavMeshBuilder Triangle(Vector3 a, Vector3 b, Vector3 c)
+        {
+            var i = _vertices.Count;
+            _vertices.Add(a);
+            _vertices.Add(b);
+            _vertices.Add(c);
+            Triangle(i, i + 1, i + 2, 0);
+            return this;
+        }
+
         public NavMeshBuilder Link(Vector3 start, Vector3 end, bool bidirectional = true, NavLinkKind kind = NavLinkKind.Ladder, int area = 0)
         {
             _links.Add(new NavLink(start, end, bidirectional, area, kind));

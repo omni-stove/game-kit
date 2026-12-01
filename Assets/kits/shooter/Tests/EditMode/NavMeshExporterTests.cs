@@ -167,7 +167,11 @@ namespace Shooter.Tests.EditMode
 
             TestContext.WriteLine(report);
             Assert.That(report.Mismatches, Is.Empty, report.ToString());
-            Assert.That(report.UnityComplete, Is.EqualTo(report.Pairs), "the ladder joins the platform to the ground");
+            // 塔の箱の中の床も焼かれて外へ出られない島になるので、全部の組が着くとは比べず、はしごを外したときより多く着くかで比べる。
+            _ladder.Unregister();
+            var withoutLadder = NavMeshParity.Compare(file, PairCount, Seed, LengthRatio, LengthSlack);
+            _ladder.Register();
+            Assert.That(report.UnityComplete, Is.GreaterThan(withoutLadder.UnityComplete), "the ladder joins the platform to the ground");
             Assert.That(report.CoreWithLink, Is.GreaterThan(0), "some pairs climb the ladder");
 
             var path = new NavPath();
@@ -188,6 +192,26 @@ namespace Shooter.Tests.EditMode
             TestContext.WriteLine(report);
             Assert.That(report.Mismatches, Is.Empty, report.ToString());
             Assert.That(report.UnityComplete, Is.LessThan(report.Pairs), "some pairs have one end on the platform");
+        }
+
+        [Test]
+        public void APathStaysOnTheNavMeshAroundTheTowerAndUpTheLadderButNotThroughTheTower()
+        {
+            var around = new NavPath();
+            around.Add(new NumericsVector3(-6f, 0f, -3f));
+            around.Add(new NumericsVector3(-6f, 0f, 10f));
+            var through = new NavPath();
+            through.Add(new NumericsVector3(0f, 0f, -3f));
+            through.Add(new NumericsVector3(0f, 0f, 10f));
+            var upTheLadder = new NavPath();
+            upTheLadder.Add(_ground.ToNumerics());
+            upTheLadder.Add(new NumericsVector3(0f, 0f, 1.2f), 0);
+            upTheLadder.Add(new NumericsVector3(0f, 3f, 2.8f));
+            upTheLadder.Add(_top.ToNumerics());
+
+            Assert.That(NavMeshParity.StaysOnNavMesh(around), Is.True);
+            Assert.That(NavMeshParity.StaysOnNavMesh(through), Is.False);
+            Assert.That(NavMeshParity.StaysOnNavMesh(upTheLadder), Is.True, "the climb itself is off the NavMesh and is not checked");
         }
 
         [Test]
