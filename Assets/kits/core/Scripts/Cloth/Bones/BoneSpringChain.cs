@@ -141,6 +141,13 @@ namespace GameKit.Cloth
         internal void WriteRotations()
         {
             var positions = State.Positions;
+            if (!RotatesHead)
+            {
+                // 頭を回さない鎖は節 1 の骨が目標から動かないので、計算の節 1 も目標に留めて描く鎖とずれないようにする。
+                positions[1] = _targets[1];
+                State.PreviousPositions[1] = _targets[1];
+            }
+
             for (var i = FirstRotated; i <= LastRotated; i++)
             {
                 var poseDirection = (Vector3)(_targets[i + 1] - _targets[i]);
