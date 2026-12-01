@@ -340,6 +340,72 @@ namespace GameKit.Cloth.Tests
             }
         }
 
+        [TestCase(ClothSolverKind.Cpu)]
+        [TestCase(ClothSolverKind.Gpu)]
+        [TestCase(ClothSolverKind.GpuAsync)]
+        public void ASelfCollidingPartSolvesSelfCollisionOnlyOutsideLightweightMode(ClothSolverKind kind)
+        {
+            var mesh = ClothTestMeshes.CreateSkirt();
+            _rig = ClothTestMeshes.CreateRig(mesh);
+            var setting = Track(ScriptableObject.CreateInstance<ClothSetting>());
+            setting.Mesh = mesh;
+            var front = HalfSkirt("front", mesh, true);
+            var back = HalfSkirt("back", mesh, false);
+            back.Lightweight = true;
+            setting.SetParts(new[] { front, back });
+            ClothCooker.Cook(setting);
+            var deformer = Deformer(setting);
+            deformer.SolverKind = kind;
+
+            Assert.That(deformer.Activate(), Is.True);
+            IgnoreUnlessOn(deformer, kind);
+            Run(deformer, 10);
+
+            Assert.That(deformer.SolvesSelfCollision("front"), Is.True);
+            Assert.That(deformer.SolvesSelfCollision("back"), Is.False);
+            Assert.That(deformer.SolvesSelfCollision("missing"), Is.False);
+            Assert.That(_warnings, Is.Empty);
+        }
+
+        [TestCase(ClothSolverKind.Cpu)]
+        [TestCase(ClothSolverKind.Gpu)]
+        [TestCase(ClothSolverKind.GpuAsync)]
+        public void TurningLightweightModeBackOnStopsTheSelfCollisionAfterActivatingAgain(ClothSolverKind kind)
+        {
+            var setting = SkirtSetting();
+            setting.Parts[0].Collision.SelfCollision = true;
+            ClothCooker.Cook(setting);
+            var deformer = Deformer(setting);
+            deformer.SolverKind = kind;
+            Assert.That(deformer.Activate(), Is.True);
+            IgnoreUnlessOn(deformer, kind);
+            Run(deformer, 2);
+            Assert.That(deformer.SolvesSelfCollision(PartId), Is.True);
+
+            setting.Parts[0].Lightweight = true;
+            Assert.That(deformer.Activate(), Is.True);
+            Run(deformer, 2);
+
+            Assert.That(deformer.ActiveSolverKind, Is.EqualTo(kind));
+            Assert.That(deformer.SolvesSelfCollision(PartId), Is.False);
+        }
+
+        [Test]
+        public void NoPartSolvesSelfCollisionWhileTheClothIsInactive()
+        {
+            var setting = SkirtSetting();
+            setting.Parts[0].Collision.SelfCollision = true;
+            ClothCooker.Cook(setting);
+            var deformer = Deformer(setting);
+
+            Assert.That(deformer.SolvesSelfCollision(PartId), Is.False);
+            Assert.That(deformer.Activate(), Is.True);
+            deformer.Deactivate();
+
+            Assert.That(deformer.SolvesSelfCollision(PartId), Is.False);
+            Assert.Throws<System.ArgumentNullException>(() => deformer.SolvesSelfCollision(null));
+        }
+
         [Test]
         public void ASelfCollidingPartCookedWithoutTrianglesWarnsOnceAndStillMoves()
         {
