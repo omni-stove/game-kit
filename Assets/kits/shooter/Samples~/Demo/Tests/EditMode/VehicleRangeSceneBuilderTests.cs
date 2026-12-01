@@ -535,6 +535,9 @@ namespace Shooter.Tests.EditMode
             Assert.That(horse.FiringOf(horse.Seats[1]), Is.EqualTo(VehicleSeatFiring.OwnWeapon));
             var passenger = horse.Spec.Seats[1];
             Assert.That(passenger.OwnWeaponArcDegrees, Is.EqualTo(300f));
+            Assert.That(passenger.OwnWeaponArcCenterDegrees, Is.EqualTo(180f), "the arc is centered behind the horse");
+            Assert.That(horse.Seats[1].Spec.OwnWeaponArcCenterDegrees, Is.EqualTo(180f));
+            Assert.That(horse.Seats[0].Spec.OwnWeaponArcCenterDegrees, Is.EqualTo(VehicleSeatSpec.DefaultOwnWeaponArcCenterDegrees));
             Assert.That(passenger.AllowsOwnWeaponAt(90f), Is.True, "beside the horse");
             Assert.That(passenger.AllowsOwnWeaponAt(180f), Is.True, "behind the horse");
             Assert.That(passenger.AllowsOwnWeaponAt(0f), Is.False, "not through the rider's back");

@@ -32,6 +32,7 @@ namespace Shooter.Core
         public const string CameraViewItem = "cameraView";
         public const string OwnWeaponArcDegreesItem = "ownWeaponArcDegrees";
         public const string OwnWeaponSpreadMultiplierItem = "ownWeaponSpreadMultiplier";
+        public const string OwnWeaponArcCenterDegreesItem = "ownWeaponArcCenterDegrees";
         public const string SitItem = "sit";
         public const string SitYawDegreesItem = "sitYawDegrees";
         public const string EnterItem = "enter";
@@ -83,7 +84,8 @@ namespace Shooter.Core
 
         private static readonly string[] _seatItems =
         {
-            RoleItem, PoseItem, CameraViewItem, OwnWeaponArcDegreesItem, OwnWeaponSpreadMultiplierItem, SitItem, SitYawDegreesItem, EnterItem, ExitsItem,
+            RoleItem, PoseItem, CameraViewItem, OwnWeaponArcDegreesItem, OwnWeaponArcCenterDegreesItem, OwnWeaponSpreadMultiplierItem, SitItem,
+            SitYawDegreesItem, EnterItem, ExitsItem,
         };
 
         private static readonly string[] _weaponItems =
@@ -175,7 +177,8 @@ namespace Shooter.Core
                     seat.ReadEnum(PoseItem, VehicleSeatSpec.DefaultPose),
                     seat.ReadEnum(CameraViewItem, VehicleSeatSpec.DefaultCameraView),
                     seat.ReadFloat(OwnWeaponArcDegreesItem, VehicleSeatSpec.DefaultOwnWeaponArcDegrees),
-                    seat.ReadFloat(OwnWeaponSpreadMultiplierItem, VehicleSeatSpec.DefaultOwnWeaponSpreadMultiplier))));
+                    seat.ReadFloat(OwnWeaponSpreadMultiplierItem, VehicleSeatSpec.DefaultOwnWeaponSpreadMultiplier),
+                    seat.ReadFloat(OwnWeaponArcCenterDegreesItem, VehicleSeatSpec.DefaultOwnWeaponArcCenterDegrees))));
                 seats.Add(Guard(seat, () => new MapVehicleSeat(
                     seat.ReadVector3(SitItem), seat.ReadFloat(SitYawDegreesItem, 0f), ReadPoints(seat, EnterItem), ReadPoints(seat, ExitsItem))));
             }
@@ -373,6 +376,13 @@ namespace Shooter.Core
                 writer.Enum(PoseItem, seatSpec.Pose);
                 writer.Enum(CameraViewItem, seatSpec.CameraView);
                 writer.Float(OwnWeaponArcDegreesItem, seatSpec.OwnWeaponArcDegrees);
+
+                // 既定の 0 を書かないのは、中心をずらさない乗り物の書き出しを前の版と同じに保つため。
+                if (seatSpec.OwnWeaponArcCenterDegrees != VehicleSeatSpec.DefaultOwnWeaponArcCenterDegrees)
+                {
+                    writer.Float(OwnWeaponArcCenterDegreesItem, seatSpec.OwnWeaponArcCenterDegrees);
+                }
+
                 writer.Float(OwnWeaponSpreadMultiplierItem, seatSpec.OwnWeaponSpreadMultiplier);
                 writer.Vector3(SitItem, seat.Sit);
                 writer.Float(SitYawDegreesItem, seat.SitYawDegrees);

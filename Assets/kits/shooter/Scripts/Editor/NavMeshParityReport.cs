@@ -13,6 +13,8 @@ namespace Shooter.Editor
 
         public int CoreWithLink { get; set; }
 
+        public int CoreShorter { get; set; }
+
         public float MaxLengthDifference { get; set; }
 
         public List<string> Mismatches { get; } = new List<string>();
@@ -21,8 +23,8 @@ namespace Shooter.Editor
         {
             return string.Format(
                 CultureInfo.InvariantCulture,
-                "{0} pairs, Unity complete {1}, Core complete {2}, Core with a link {3}, max length difference {4:F3} m, {5} mismatch(es)",
-                Pairs, UnityComplete, CoreComplete, CoreWithLink, MaxLengthDifference, Mismatches.Count);
+                "{0} pairs, Unity complete {1}, Core complete {2}, Core with a link {3}, Core shorter on the NavMesh {4}, max length difference {5:F3} m, {6} mismatch(es)",
+                Pairs, UnityComplete, CoreComplete, CoreWithLink, CoreShorter, MaxLengthDifference, Mismatches.Count);
         }
     }
 }

@@ -208,6 +208,13 @@ namespace Shooter.Net.Tests
             var sources = OpenAndCollect(scenePath, out _);
             var world = new BvhWorldCollision(MapCollisionExporter.ReadFile(MapFile(scenePath)));
             var probes = MapCollisionCheck.SampleProbes(MapCollisionCheck.BoundsOf(sources), _probeCount, 583);
+            // 乗り物は .fpsmap に書かず (サーバーは .vehicles.json の車体で当てる)、シーンの Physics にだけ残るので、比べる前に外す
+            var vehicles = _scene.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<Vehicle>(true)).ToList();
+            Assert.That(vehicles, Is.Not.Empty, scenePath + " has a vehicle");
+            foreach (var vehicle in vehicles)
+            {
+                vehicle.gameObject.SetActive(false);
+            }
 
             var mismatches = MapCollisionCheck.CompareRaycasts(world, probes, Physics.DefaultRaycastLayers, sources);
 

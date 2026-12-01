@@ -243,6 +243,23 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void RespawningTwiceInOneFrameLandsTheFeetOnTheLastPoint()
+        {
+            var go = Track(new GameObject("Capsule", typeof(CapsuleCollider)));
+            go.GetComponent<CapsuleCollider>().height = 2f;
+            go.transform.position = new Vector3(5f, 0f, 10f);
+            Physics.SyncTransforms();
+            go.AddComponent<Damageable>().Initialize("Capsule", Damageable.DefaultMaxHealth);
+            var member = go.AddComponent<SideMember>();
+
+            member.Respawn(new Vector3(20f, 0f, 0f), Quaternion.identity);
+            member.Respawn(new Vector3(30f, 0f, 4f), Quaternion.identity);
+
+            Assert.That(Vector3.Distance(member.GroundPosition, new Vector3(30f, 0f, 4f)), Is.LessThan(1e-4f));
+            Assert.That(Vector3.Distance(go.transform.position, new Vector3(30f, 1f, 4f)), Is.LessThan(1e-4f));
+        }
+
+        [Test]
         public void WithoutGivenRulesTheDefaultRespawnsAtTheBase()
         {
             Assert.That(_runner.Rules, Is.SameAs(GameRules.Default));

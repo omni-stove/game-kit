@@ -302,6 +302,98 @@ namespace GameKit.Core.Tests
             Assert.That(path.Length(), Is.InRange(shortest - _tolerance, shortest * 1.05f));
         }
 
+        [Test]
+        public void AFanOfThinTrianglesBesideAWallDoesNotSendThePathRoundTheFarSide()
+        {
+            // 壁 (x 0〜6, z -3〜3.33) の左の、壁の角から遠くへ扇形に伸びる細長い三角形は、Unity が壁沿いに焼く形。
+            var corner = Xz(-6.83f, 3.33f);
+            var navigation = new NavMeshBuilder()
+                .Fan(Xz(-14.5f, 0.5f), Xz(-6.83f, 0f), corner)
+                .Fan(corner, Xz(-14.5f, 0.5f), Xz(-14.5f, 1f), Xz(-14.5f, 1.5f), Xz(-14.5f, 2f), Xz(-14.5f, 2.5f), Xz(-14.5f, 3f), Xz(-14.5f, 3.5f), Xz(-14.5f, 4f), Xz(-14.5f, 5f))
+                .Fan(corner, Xz(-14.5f, 5f), Xz(10f, 5f), Xz(6f, 3.33f))
+                .Fan(Xz(10f, 5f), Xz(6f, 3.33f), Xz(10f, 3.33f))
+                .Fan(Xz(6f, -3f), Xz(6f, 3.33f), Xz(10f, 3.33f), Xz(10f, -3f))
+                .Fan(Xz(-14.5f, -5f), Xz(-6.83f, 0f), Xz(-14.5f, 0.5f))
+                .Fan(Xz(-14.5f, -5f), Xz(-6.83f, -3f), Xz(-6.83f, 0f))
+                .Fan(Xz(10f, -5f), Xz(6f, -3f), Xz(-6.83f, -3f), Xz(-14.5f, -5f))
+                .Fan(Xz(10f, -5f), Xz(10f, -3f), Xz(6f, -3f))
+                .Navigation();
+            var from = Xz(-7.87f, 0.71f);
+            var to = Xz(8f, 2f);
+            var path = new NavPath();
+
+            navigation.CalculatePath(from, to, _allAreas, path);
+
+            Assert.That(path.Status, Is.EqualTo(NavPathStatus.Complete));
+            AssertPoints(path, from, corner, Xz(6f, 3.33f), to);
+            Assert.That(path.Length(), Is.EqualTo(18.051f).Within(1e-3f));
+        }
+
+        [Test]
+        public void ThinTrianglesThatMeetAtAFarCornerAreNotJoinedAlongTheirNearlyTouchingEdges()
+        {
+            // NetArena01 の壁沿いの細長い三角形の一部。辺どうしが遠い頂点 (29.5, 3.6667) の近くで 2 cm 以内に寄るが、隣り合うのは頂点の一致する辺だけ。
+            var far = Xz(29.5f, 3.6667f);
+            var navigation = new NavMeshBuilder()
+                .Triangle(Xz(14.5f, 0f), Xz(14.5f, -0.5f), Xz(6.8333f, 0f))
+                .Triangle(Xz(18.5f, 3.5f), Xz(17.5f, 3.4902f), far)
+                .Triangle(Xz(6.5f, 3.6667f), Xz(14.5f, 3.5f), Xz(14.5f, 3.4461f))
+                .Triangle(Xz(6.5f, 3.6667f), Xz(14.5f, 3.4461f), Xz(6.8333f, 3.3333f))
+                .Triangle(Xz(14.5f, 1.5f), Xz(14.5f, 0.5f), Xz(6.8333f, 3.3333f))
+                .Triangle(Xz(16.5f, 3.5f), Xz(6.5f, 3.6667f), far)
+                .Triangle(Xz(14.5f, 2.5f), Xz(14.5f, 1.5f), Xz(6.8333f, 3.3333f))
+                .Triangle(Xz(14.5f, 3.4461f), Xz(14.5f, 2.5f), Xz(6.8333f, 3.3333f))
+                .Triangle(Xz(15.5f, 3.5f), Xz(14.5f, 3.5f), Xz(6.5f, 3.6667f))
+                .Triangle(Xz(17.5f, 3.4902f), Xz(17.5f, 3.5f), far)
+                .Triangle(Xz(14.5f, 0.5f), Xz(14.5f, 0f), Xz(6.8333f, 0f))
+                .Triangle(Xz(14.5f, 0.5f), Xz(6.8333f, 0f), Xz(6.8333f, 3.3333f))
+                .Triangle(Xz(19.5f, 3.5f), Xz(18.5f, 3.5f), far)
+                .Triangle(Xz(21.5f, 3.5f), Xz(20.5f, 3.5f), far)
+                .Triangle(Xz(21.5f, 2.9487f), Xz(21.5f, 3.5f), far)
+                .Triangle(Xz(21.5f, 2.5f), Xz(21.5f, 2.9487f), far)
+                .Navigation();
+            var from = Xz(24.15f, 3.03f);
+            var to = Xz(14.35f, -0.37f);
+            var path = new NavPath();
+
+            navigation.CalculatePath(from, to, _allAreas, path);
+
+            var shortest = Vector3.Distance(from, Xz(21.5f, 3.5f)) + 7f + Vector3.Distance(Xz(14.5f, 3.5f), to);
+            Assert.That(path.Status, Is.EqualTo(NavPathStatus.Complete));
+            Assert.That(path.Points.Select(p => p.Position.X), Has.All.InRange(14.35f - _tolerance, 24.15f + _tolerance), "the path never turns back east");
+            Assert.That(path.Length(), Is.InRange(shortest - _tolerance, shortest + 0.01f));
+        }
+
+        [Test]
+        public void ThePathToALadderGoesRoundTheNearSideOfItsTower()
+        {
+            // 塔 (x -2.5〜2.5, z 1.5〜6.5) の -Z の面のはしごで上に登る。目的地は塔の +X 寄りだが、出発点から近いのは -X の側。
+            var bottom = new Vector3(0f, 0f, 1.2f);
+            var top = new Vector3(0f, 3f, 2.8f);
+            var navigation = new NavMeshBuilder()
+                .Fan(Xz(-15f, -15f), Xz(15f, -15f), Xz(2.5f, 1.5f), Xz(-2.5f, 1.5f))
+                .Fan(Xz(15f, -15f), Xz(15f, 15f), Xz(2.5f, 6.5f), Xz(2.5f, 1.5f))
+                .Fan(Xz(15f, 15f), Xz(-15f, 15f), Xz(-2.5f, 6.5f), Xz(2.5f, 6.5f))
+                .Fan(Xz(-15f, 15f), Xz(-15f, -15f), Xz(-2.5f, 1.5f), Xz(-2.5f, 6.5f))
+                .Quad(-1.5f, 2.5f, 1.5f, 5.5f, 3f)
+                .Link(bottom, top)
+                .Navigation();
+            var from = Xz(-4.19f, 10.82f);
+            var to = new Vector3(1.5f, 3f, 2.67f);
+            var path = new NavPath();
+
+            navigation.CalculatePath(from, to, _allAreas, path);
+
+            Assert.That(path.Status, Is.EqualTo(NavPathStatus.Complete));
+            AssertPoints(path, from, Xz(-2.5f, 1.5f), bottom, top, to);
+            Assert.That(path.Points[2].StartsLink, Is.True);
+        }
+
+        private static Vector3 Xz(float x, float z)
+        {
+            return new Vector3(x, 0f, z);
+        }
+
         private static MeshNavigation LadderMesh(bool bidirectional)
         {
             return new NavMeshBuilder()

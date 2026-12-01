@@ -65,6 +65,54 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
+        public void TheOwnWeaponArcCenterIsWrittenOnlyWhenItIsTurned()
+        {
+            var rear = new MapVehicle(
+                new VehicleSpec(
+                    "horse",
+                    VehicleSpec.DefaultMaxHealth,
+                    new[]
+                    {
+                        new VehicleSeatSpec(VehicleSeatRole.Driver),
+                        new VehicleSeatSpec(VehicleSeatRole.Passenger, VehicleSeatPose.Seated, VehicleCameraView.Chase, 300f, 1.5f, 180f),
+                    }),
+                Vector3.Zero,
+                Quaternion.Identity,
+                new[]
+                {
+                    new MapVehicleSeat(new Vector3(0f, 1f, 0.25f), 0f, new[] { new Vector3(-1.2f, 0f, 0.25f) }),
+                    new MapVehicleSeat(new Vector3(0f, 1f, -0.5f), 0f, new[] { new Vector3(1.2f, 0f, -0.5f) }),
+                });
+
+            var text = NetMapVehicles.Write(new NetMapVehicles(new[] { rear }));
+            var read = NetMapVehicles.Parse(text, "test");
+
+            Assert.That(text, Does.Contain("\"" + NetMapVehicles.OwnWeaponArcCenterDegreesItem + "\": 180"));
+            Assert.That(read.Vehicles[0].Spec.Seats[1].OwnWeaponArcCenterDegrees, Is.EqualTo(180f));
+            Assert.That(read.Vehicles[0].Spec.Seats[1].AllowsOwnWeaponAt(180f), Is.True);
+            Assert.That(read.Vehicles[0].Spec.Seats[1].AllowsOwnWeaponAt(0f), Is.False);
+            Assert.That(read.Vehicles[0].Spec.Seats[0].OwnWeaponArcCenterDegrees, Is.EqualTo(VehicleSeatSpec.DefaultOwnWeaponArcCenterDegrees));
+            Assert.That(NetMapVehicles.Write(read), Is.EqualTo(text));
+
+            var jeep = NetMapVehicles.Write(new NetMapVehicles(new[] { TestVehicles.Jeep(Vector3.Zero, Quaternion.Identity) }));
+            Assert.That(jeep, Does.Not.Contain(NetMapVehicles.OwnWeaponArcCenterDegreesItem), "seats facing their front keep the old output");
+        }
+
+        [Test]
+        public void AMissingOwnWeaponArcCenterFacesTheSeatFront()
+        {
+            var read = NetMapVehicles.Parse(
+                "{ \"vehicles\": [ { \"id\": \"cart\", \"position\": [0, 0, 0], \"seats\": [ "
+                + "{ \"role\": \"Passenger\", \"ownWeaponArcDegrees\": 120, \"sit\": [0, 1, 0] } ] } ] }",
+                "test");
+
+            var seat = read.Vehicles[0].Spec.Seats[0];
+            Assert.That(seat.OwnWeaponArcCenterDegrees, Is.EqualTo(0f));
+            Assert.That(seat.AllowsOwnWeaponAt(0f), Is.True);
+            Assert.That(seat.AllowsOwnWeaponAt(180f), Is.False);
+        }
+
+        [Test]
         public void AVehicleWithoutCountermeasuresCarriesNoFlares()
         {
             var read = NetMapVehicles.Parse(

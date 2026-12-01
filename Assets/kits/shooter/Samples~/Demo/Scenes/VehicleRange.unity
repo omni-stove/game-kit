@@ -12726,6 +12726,7 @@ MonoBehaviour:
   - {fileID: 1054648053}
   - {fileID: 73515460}
   _viewPoint: {fileID: 0}
+  _ownWeaponArcCenterDegrees: 180
 --- !u!1 &1678854026
 GameObject:
   m_ObjectHideFlags: 0

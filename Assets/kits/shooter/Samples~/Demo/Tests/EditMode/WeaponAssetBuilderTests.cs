@@ -544,7 +544,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(rifle.HipSpreadDegrees, Is.EqualTo(3f));
             Assert.That(rifle.AdsSpreadDegrees, Is.EqualTo(0.5f));
             Assert.That(rifle.MoveSpreadDegrees, Is.EqualTo(3f));
-            Assert.That(rifle.AdsMoveSpreadDegrees, Is.EqualTo(0.9f));
+            Assert.That(rifle.AdsMoveSpreadDegrees, Is.EqualTo(3f), "not written, so aiming keeps the move spread");
 
             var handgun = DemoTestWeapons.PistolSpec();
             Assert.That(handgun.RecoilPitchDegrees, Is.EqualTo(2.5f));
@@ -553,7 +553,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(handgun.HipSpreadDegrees, Is.EqualTo(2f));
             Assert.That(handgun.AdsSpreadDegrees, Is.EqualTo(0.8f));
             Assert.That(handgun.MoveSpreadDegrees, Is.EqualTo(1.5f));
-            Assert.That(handgun.AdsMoveSpreadDegrees, Is.EqualTo(0.45f));
+            Assert.That(handgun.AdsMoveSpreadDegrees, Is.EqualTo(1.5f), "not written, so aiming keeps the move spread");
         }
 
         [Test]
@@ -654,7 +654,8 @@ namespace Shooter.Tests.EditMode
             Assert.That(asset.HipSpreadDegrees, Is.EqualTo(expected.HipSpreadDegrees), message);
             Assert.That(asset.AdsSpreadDegrees, Is.EqualTo(expected.AdsSpreadDegrees), message);
             Assert.That(asset.MoveSpreadDegrees, Is.EqualTo(expected.MoveSpreadDegrees), message);
-            Assert.That(asset.AdsMoveSpreadDegrees, Is.EqualTo(expected.AdsMoveSpreadDegrees), message);
+            // 移動と同じ値はアセットに書かない (WeaponAssets.Configure) ので、未設定は移動の値として比べる。
+            Assert.That(asset.AdsMoveSpreadDegrees ?? asset.MoveSpreadDegrees, Is.EqualTo(expected.AdsMoveSpreadDegrees), message);
 
             var spec = asset.ToSpec();
             Assert.That(spec.RecoilPitchDegrees, Is.EqualTo(expected.RecoilPitchDegrees), message);

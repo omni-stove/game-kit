@@ -18,7 +18,8 @@ namespace Shooter.Runtime
         public const float LedgeHangDrop = 0.35f;
 
         // 上げた腕の代わりに、銃を上へ向けて先がふちに届く高さへ置く。体を LedgeHangDrop だけ下げる分を足しておく。
-        public static readonly Vector3 BodyHangGunPosition = new Vector3(0f, GameBootstrap.DefaultPlayerHeight + LedgeHangDrop - (GunSize.z / 2f), 0.15f);
+        // 読むたびに計算するのは、静的フィールドにすると別ファイルの GunSize より先に初期化されたとき長さ 0 で置かれるため。
+        public static Vector3 BodyHangGunPosition => new Vector3(0f, GameBootstrap.DefaultPlayerHeight + LedgeHangDrop - (GunSize.z / 2f), 0.15f);
         public static readonly Vector3 BodyHangGunEuler = new Vector3(-90f, 0f, 0f);
 
         public static bool TryParkourTilt(ParkourMove move, out Quaternion tilt)

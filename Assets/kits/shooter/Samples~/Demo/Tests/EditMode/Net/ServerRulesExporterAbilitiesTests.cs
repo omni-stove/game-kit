@@ -221,7 +221,7 @@ namespace Shooter.Net.Tests
             var file = NetMatchFile.Parse(text, written[0]);
             Assert.That(text, Does.Contain("\"" + NetMatchFile.AbilitiesItem + "\": ["));
             Assert.That(file.LoadoutAbilities, Is.EqualTo(expected));
-            Assert.That(file.LoadoutAbilities, Has.No.Member(string.Empty).And.No.Member("deploy-drone"));
+            Assert.That(file.LoadoutAbilities, Has.No.Member(string.Empty).And.Member("deploy-drone"), "the drone is placed online, so the menu offers it from the catalog");
         }
 
         [Test]

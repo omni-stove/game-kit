@@ -121,6 +121,8 @@ namespace Shooter.Runtime
                 _muzzle = new GameObject(MuzzleName).transform;
                 _muzzle.SetParent(_root, false);
                 _muzzle.localPosition = new Vector3(0f, 0f, PlayerMockPose.GunSize.z / 2f);
+                // WeaponPresentation は銃口を名前でなく目印で引くので、自分で作った銃口にも目印を付ける。
+                WeaponSocket.Mark(_muzzle.gameObject, MuzzleName);
             }
 
             _presentation = GetComponent<WeaponPresentation>();

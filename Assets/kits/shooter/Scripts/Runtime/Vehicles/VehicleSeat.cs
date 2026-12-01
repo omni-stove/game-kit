@@ -32,13 +32,17 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("座席からの視点。空なら乗っている人の目から見る")]
         private Transform _viewPoint;
 
+        [SerializeField, Range(-180f, 180f), Tooltip("自分の武器で撃てる向きの範囲の真ん中 (度)。座席の前が 0、右回りに正。180 なら後ろを中心にする")]
+        private float _ownWeaponArcCenterDegrees = VehicleSeatSpec.DefaultOwnWeaponArcCenterDegrees;
+
         private VehicleSeatSpec _spec;
 
         public Vehicle Vehicle { get; private set; }
 
         public int Index { get; private set; } = -1;
 
-        public VehicleSeatSpec Spec => _spec ??= new VehicleSeatSpec(_role, _pose, _cameraView, _ownWeaponArcDegrees, _ownWeaponSpreadMultiplier);
+        public VehicleSeatSpec Spec => _spec ??= new VehicleSeatSpec(
+            _role, _pose, _cameraView, _ownWeaponArcDegrees, _ownWeaponSpreadMultiplier, _ownWeaponArcCenterDegrees);
 
         public VehicleSeatRole Role => Spec.Role;
 
@@ -73,6 +77,7 @@ namespace Shooter.Runtime
             _cameraView = spec.CameraView;
             _ownWeaponArcDegrees = spec.OwnWeaponArcDegrees;
             _ownWeaponSpreadMultiplier = spec.OwnWeaponSpreadMultiplier;
+            _ownWeaponArcCenterDegrees = spec.OwnWeaponArcCenterDegrees;
         }
 
         public void SetEnterPoints(params Transform[] points)

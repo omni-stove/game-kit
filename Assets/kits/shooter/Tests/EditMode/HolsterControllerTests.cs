@@ -377,8 +377,10 @@ namespace Shooter.Tests.EditMode
             Assert.That(_holster.Draw(), Is.False, "already drawn");
             Assert.That(_holster.Holster(), Is.True);
             Assert.That(_holster.Holster(), Is.False, "already holstering");
+            Advance(0.25f);
             Assert.That(_holster.Draw(), Is.True);
             Assert.That(_holster.Phase, Is.EqualTo(HolsterPhase.Drawing));
+            Assert.That(_holster.RemainingSeconds, Is.EqualTo(RifleDrawSeconds * 0.5f), "draw seconds × lowering");
         }
 
         // 近接武器の振りは FireBlocker と IsHolstered しか見ないので、modifier で止めた分も IsMeleeWeaponBlocked に出ることを確かめる。

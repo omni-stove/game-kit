@@ -3,6 +3,7 @@ using Shooter.Core;
 using Shooter.Runtime;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools.Utils;
 using Object = UnityEngine.Object;
 
 namespace Shooter.Tests.EditMode
@@ -168,7 +169,7 @@ namespace Shooter.Tests.EditMode
         {
             Assert.That(PlayerMockPose.TryParkourGun(move, out var gun), Is.True);
 
-            Assert.That(gun.Position, Is.EqualTo(new Vector3(0f, 2.075f, 0.15f)));
+            Assert.That(gun.Position, Is.EqualTo(new Vector3(0f, 2.075f, 0.15f)).Using(Vector3EqualityComparer.Instance));
             var muzzle = gun.Rotation * Vector3.forward;
             Assert.That(muzzle.y, Is.EqualTo(1f).Within(Tolerance), "the gun points up like raised arms");
 
