@@ -1,0 +1,19 @@
+{
+    "name": "GameKit.Cloth",
+    "rootNamespace": "GameKit.Cloth",
+    "references": [
+        "GameKit.Core",
+        "Unity.Burst",
+        "Unity.Mathematics",
+        "Unity.Collections"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": true,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
