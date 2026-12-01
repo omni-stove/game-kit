@@ -167,7 +167,7 @@ namespace GameKit.Cloth.Tests
         {
             Assert.That(ClothCooker.ReducerFor(ClothReductionKind.None), Is.SameAs(ClothNoReducer.Instance));
             Assert.That(ClothCooker.ReducerFor(ClothReductionKind.Reduction), Is.SameAs(ClothReduction.Instance));
-            Assert.Throws<NotSupportedException>(() => ClothCooker.ReducerFor(ClothReductionKind.Remesh));
+            Assert.That(ClothCooker.ReducerFor(ClothReductionKind.Remesh), Is.SameAs(ClothRemesh.Instance));
             Assert.Throws<ArgumentOutOfRangeException>(() => ClothCooker.ReducerFor((ClothReductionKind)99));
         }
 

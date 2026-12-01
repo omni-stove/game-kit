@@ -97,7 +97,7 @@ namespace GameKit.Cloth
             return new Vector3(1f - v - w, v, w);
         }
 
-        private static Vector3 ClosestPointOnTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
+        internal static Vector3 ClosestPointOnTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
         {
             var ab = b - a;
             var ac = c - a;
