@@ -14,7 +14,8 @@ namespace GameKit.Cloth
         private static readonly List<ClothGpuScheduler> AutoFlushed = new List<ClothGpuScheduler>();
         private static ClothGpuScheduler _shared;
 
-        private readonly CommandBuffer _commands;
+            private readonly CommandBuffer _commands;
+        private readonly CommandBuffer _waitCommands;
         private readonly HashSet<ClothGpuSolver> _pending = new HashSet<ClothGpuSolver>();
         private GraphicsFence _fence;
         private bool _fencePending;
@@ -38,6 +39,8 @@ namespace GameKit.Cloth
             {
                 // 非同期のキューで流せない命令を積んだら記録の時点で例外になるよう、流し先を先に告げる。
                 _commands.SetExecutionFlags(CommandBufferExecutionFlags.AsyncCompute);
+                _waitCommands = new CommandBuffer { name = nameof(ClothGpuScheduler) + ".Wait" };
+                _waitCommands.SetExecutionFlags(CommandBufferExecutionFlags.AsyncCompute);
                 RenderPipelineManager.beginContextRendering += OnBeginContextRendering;
                 Camera.onPreCull += OnPreCull;
             }
@@ -104,6 +107,12 @@ namespace GameKit.Cloth
             {
                 if (Queue == ClothGpuQueue.Async)
                 {
+                    // 記録済みの命令の頭には待ちを足せないので、描画のキューの fence を待つだけの別の記録を先に同じキューへ流す。
+                    // 描画のキューで先に書いた SetData と前のフレームの描画が済んでから、Dispatch が走る。
+                    var renderFence = Graphics.CreateGraphicsFence(GraphicsFenceType.AsyncQueueSynchronisation, SynchronisationStageFlags.AllGPUOperations);
+                    _waitCommands.Clear();
+                    _waitCommands.WaitOnAsyncGraphicsFence(renderFence, SynchronisationStageFlags.ComputeProcessing);
+                    Graphics.ExecuteCommandBufferAsync(_waitCommands, QueueType);
                     _fence = _commands.CreateGraphicsFence(GraphicsFenceType.AsyncQueueSynchronisation, SynchronisationStageFlags.ComputeProcessing);
                     Graphics.ExecuteCommandBufferAsync(_commands, QueueType);
                     _fencePending = true;
@@ -161,6 +170,7 @@ namespace GameKit.Cloth
                 }
 
                 _commands.Release();
+                _waitCommands?.Release();
                 if (_shared == this)
                 {
                     _shared = null;
