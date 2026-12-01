@@ -19,7 +19,7 @@ namespace GameKit.Cloth
         public const float DefaultShapeCompliance = 1f;
         public const float DefaultMaxDistance = 10f;
 
-        [SerializeField, Min(MinSegments), Tooltip("縄を分ける節の数。粒子は節の数 + 1 個になる")]
+        [SerializeField, Range(MinSegments, MaxSegments), Tooltip("縄を分ける節の数。粒子は節の数 + 1 個になる")]
         private int _segments = DefaultSegments;
 
         [SerializeField, Min(MinSlack), Tooltip("両端の距離に対する縄の長さの倍率。1 でぴんと張り、大きいほどたるむ")]
