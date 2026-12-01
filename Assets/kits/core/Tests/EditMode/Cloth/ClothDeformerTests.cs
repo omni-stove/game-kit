@@ -1,0 +1,295 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace GameKit.Cloth.Tests
+{
+    public sealed class ClothDeformerTests
+    {
+        private const float Frame = 1f / 60f;
+        private const float Tolerance = 1e-4f;
+        private const int Segments = ClothTestMeshes.DefaultSkirtSegments;
+        private const int Rings = ClothTestMeshes.DefaultSkirtRings;
+        private const string PartId = "skirt";
+        private const string LegId = "leg";
+
+        private readonly List<Object> _created = new List<Object>();
+        private readonly List<string> _warnings = new List<string>();
+        private readonly List<ClothDeformer> _deformers = new List<ClothDeformer>();
+        private ClothTestRig _rig;
+
+        [SetUp]
+        public void SetUp()
+        {
+            Application.logMessageReceived += Collect;
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            Application.logMessageReceived -= Collect;
+
+            // 編集中は OnDestroy が呼ばれないので、ソルバーの NativeArray をここで手放す。
+            foreach (var deformer in _deformers)
+            {
+                if (deformer != null)
+                {
+                    deformer.Deactivate();
+                }
+            }
+
+            _deformers.Clear();
+            _rig?.Dispose();
+            _rig = null;
+            foreach (var created in _created)
+            {
+                if (created != null)
+                {
+                    Object.DestroyImmediate(created);
+                }
+            }
+
+            _created.Clear();
+            _warnings.Clear();
+        }
+
+        [Test]
+        public void TheHemTrailsTheBoneWhileTheWaistStaysOnIt()
+        {
+            const float stepPerFrame = 0.06f;
+            const int movingFrames = 5;
+            const float shift = stepPerFrame * movingFrames;
+            // 形へ戻す力を既定より弱め、裾の遅れを数フレームで確かめられる大きさにする。
+            var deformer = Deformer(CookedSkirt(shapeCompliance: 0.01f));
+            Assert.That(deformer.Activate(), Is.True);
+            Run(deformer, 30);
+            var rest = deformer.DeformedMesh.vertices;
+            var restHem = AverageHemX(rest);
+
+            for (var frame = 0; frame < movingFrames; frame++)
+            {
+                _rig.Bones[0].position += new Vector3(stepPerFrame, 0f, 0f);
+                deformer.Advance(Frame);
+            }
+
+            var moved = deformer.DeformedMesh.vertices;
+            var hemShift = AverageHemX(moved) - restHem;
+            Assert.That(hemShift, Is.GreaterThan(shift - ClothMotionSpec.DefaultMaxDistance - 0.01f), "the hem follows the bone");
+            Assert.That(hemShift, Is.LessThan(shift - 0.01f), "the hem lags behind the bone");
+
+            var source = _rig.Mesh.vertices;
+            for (var column = 0; column <= Segments; column++)
+            {
+                var vertex = ClothTestMeshes.VertexIndex(0, column, Segments);
+                var expected = source[vertex] + new Vector3(shift, 0f, 0f);
+                Assert.That(Vector3.Distance(moved[vertex], expected), Is.LessThan(Tolerance), $"waist vertex {vertex}");
+            }
+        }
+
+        [Test]
+        public void ASettingWithoutCookedDataDrawsTheSkinnedMeshAsItIs()
+        {
+            var setting = SkirtSetting();
+            var deformer = Deformer(setting);
+
+            Assert.That(deformer.Activate(), Is.False);
+            Assert.That(deformer.Activate(), Is.False);
+            deformer.Advance(Frame);
+
+            Assert.That(deformer.IsSimulating, Is.False);
+            Assert.That(deformer.DeformedMesh, Is.Null);
+            Assert.That(deformer.ClothRenderer, Is.Null);
+            Assert.That(_rig.Renderer.forceRenderingOff, Is.False);
+            Assert.That(_rig.Root.GetComponentsInChildren<MeshRenderer>(true), Is.Empty);
+            Assert.That(_warnings, Has.Count.EqualTo(1));
+            Assert.That(_warnings[0], Does.StartWith(ClothDeformer.LogTag));
+        }
+
+        [Test]
+        public void ASettingCookedForAnotherMeshDrawsTheSkinnedMeshAsItIs()
+        {
+            _rig = ClothTestMeshes.CreateRig(ClothTestMeshes.CreatePlane());
+            var deformer = Deformer(CookedSkirt());
+
+            Assert.That(deformer.Activate(), Is.False);
+
+            Assert.That(_rig.Renderer.forceRenderingOff, Is.False);
+            Assert.That(_warnings, Has.Count.EqualTo(1));
+            Assert.That(_warnings[0], Does.StartWith(ClothDeformer.LogTag));
+        }
+
+        [Test]
+        public void TheClothDrawsInPlaceOfTheSkinnedMeshWithItsMaterials()
+        {
+            var material = Track(new Material(Shader.Find("Hidden/InternalErrorShader")) { name = "Skirt" });
+            var deformer = Deformer(CookedSkirt());
+            _rig.Renderer.sharedMaterial = material;
+            _rig.Renderer.localBounds = _rig.Mesh.bounds;
+
+            Assert.That(deformer.Activate(), Is.True);
+            deformer.Advance(Frame);
+
+            Assert.That(deformer.IsSimulating, Is.True);
+            Assert.That(_rig.Renderer.forceRenderingOff, Is.True);
+            Assert.That(deformer.ClothRenderer.sharedMaterials, Is.EqualTo(new[] { material }));
+            Assert.That(deformer.ClothRenderer.GetComponent<MeshFilter>().sharedMesh, Is.SameAs(deformer.DeformedMesh));
+            Assert.That(deformer.DeformedMesh, Is.Not.SameAs(_rig.Mesh));
+            Assert.That(deformer.ClothRenderer.bounds.Contains(_rig.Mesh.vertices[ClothTestMeshes.VertexIndex(Rings, 0, Segments)]), Is.True);
+            Assert.That(_warnings, Is.Empty);
+        }
+
+        [Test]
+        public void DeactivatingGoesBackToTheSkinnedMesh()
+        {
+            var deformer = Deformer(CookedSkirt());
+            Assert.That(deformer.Activate(), Is.True);
+            deformer.Advance(Frame);
+
+            deformer.Deactivate();
+
+            Assert.That(deformer.IsSimulating, Is.False);
+            Assert.That(deformer.DeformedMesh, Is.Null);
+            Assert.That(_rig.Renderer.forceRenderingOff, Is.False);
+            Assert.That(_rig.Root.GetComponentsInChildren<MeshRenderer>(true), Is.Empty);
+            Assert.DoesNotThrow(() => deformer.Advance(Frame));
+        }
+
+        [Test]
+        public void TheClothStaysOutOfTheColliderNamedByItsId()
+        {
+            var deformer = Deformer(CookedSkirt(LegId));
+            var leg = Leg(LegId);
+
+            Assert.That(deformer.Activate(), Is.True);
+            Run(deformer, 20);
+
+            var center = leg.GetWorldShape().Start;
+            var reach = leg.Radius + ClothCollisionSpec.DefaultThickness;
+            foreach (var vertex in deformer.DeformedMesh.vertices)
+            {
+                Assert.That(Vector3.Distance(vertex, center), Is.GreaterThanOrEqualTo(reach - Tolerance));
+            }
+        }
+
+        [Test]
+        public void AColliderWithAnotherIdIsIgnored()
+        {
+            var deformer = Deformer(CookedSkirt(LegId));
+            var arm = Leg("arm");
+
+            Assert.That(deformer.Activate(), Is.True);
+            Run(deformer, 20);
+
+            var center = arm.GetWorldShape().Start;
+            var inside = 0;
+            foreach (var vertex in deformer.DeformedMesh.vertices)
+            {
+                if (Vector3.Distance(vertex, center) < arm.Radius)
+                {
+                    inside++;
+                }
+            }
+
+            Assert.That(inside, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void TheGpuChoiceFallsBackToTheCpuSolverWithAWarning()
+        {
+            var deformer = Deformer(CookedSkirt());
+            deformer.SolverKind = ClothSolverKind.Gpu;
+
+            Assert.That(deformer.Activate(), Is.True);
+            Assert.That(ClothDeformer.DefaultSolverKind, Is.EqualTo(ClothSolverKind.Cpu));
+            Assert.That(_warnings, Has.Count.EqualTo(1));
+            Assert.That(_warnings[0], Does.StartWith(ClothDeformer.LogTag));
+        }
+
+        private ClothDeformer Deformer(ClothSetting setting)
+        {
+            var deformer = _rig.Root.AddComponent<ClothDeformer>();
+            _deformers.Add(deformer);
+            Assert.That(deformer.SolverKind, Is.EqualTo(ClothDeformer.DefaultSolverKind));
+            deformer.Setting = setting;
+            return deformer;
+        }
+
+        private ClothCollider Leg(string id)
+        {
+            var collider = _rig.Bones[1].gameObject.AddComponent<ClothCollider>();
+            collider.Id = id;
+            collider.Radius = 0.1f;
+            collider.Center = new Vector3(0f, 0f, 0.32f);
+            return collider;
+        }
+
+        private ClothSetting CookedSkirt(string colliderId = null, float shapeCompliance = ClothMotionSpec.DefaultShapeCompliance)
+        {
+            var setting = SkirtSetting(colliderId, shapeCompliance);
+            ClothCooker.Cook(setting);
+            return setting;
+        }
+
+        private ClothSetting SkirtSetting(string colliderId = null, float shapeCompliance = ClothMotionSpec.DefaultShapeCompliance)
+        {
+            var mesh = ClothTestMeshes.CreateSkirt();
+            var pins = new float[mesh.vertexCount];
+            for (var vertex = 0; vertex < pins.Length; vertex++)
+            {
+                pins[vertex] = vertex / (Segments + 1) == 0 ? ClothPart.FixedWeight : ClothPart.FreeWeight;
+            }
+
+            var part = new ClothPart(PartId);
+            part.SetPinWeights(pins);
+            part.Motion.ShapeCompliance = shapeCompliance;
+            part.Collision.SetColliderIds(colliderId == null ? new string[0] : new[] { colliderId });
+            var setting = Track(ScriptableObject.CreateInstance<ClothSetting>());
+            setting.Mesh = mesh;
+            setting.SetParts(new[] { part });
+            if (_rig == null)
+            {
+                _rig = ClothTestMeshes.CreateRig(mesh);
+            }
+            else
+            {
+                Track(mesh);
+            }
+
+            return setting;
+        }
+
+        private static float AverageHemX(Vector3[] vertices)
+        {
+            var sum = 0f;
+            for (var column = 0; column <= Segments; column++)
+            {
+                sum += vertices[ClothTestMeshes.VertexIndex(Rings, column, Segments)].x;
+            }
+
+            return sum / (Segments + 1);
+        }
+
+        private static void Run(ClothDeformer deformer, int frames)
+        {
+            for (var frame = 0; frame < frames; frame++)
+            {
+                deformer.Advance(Frame);
+            }
+        }
+
+        private T Track<T>(T created)
+            where T : Object
+        {
+            _created.Add(created);
+            return created;
+        }
+
+        private void Collect(string message, string stackTrace, LogType type)
+        {
+            if (type == LogType.Warning)
+            {
+                _warnings.Add(message);
+            }
+        }
+    }
+}
