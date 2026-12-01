@@ -27,7 +27,18 @@ namespace GameKit.Cloth.Editor
                 }
 
                 var folder = Path.GetDirectoryName(asmdef)?.Replace('\\', '/');
-                return string.IsNullOrEmpty(folder) ? null : folder + "/" + PresetsFolderName;
+                if (string.IsNullOrEmpty(folder))
+                {
+                    return null;
+                }
+
+                // Packages/ の下は読み取り専用で書けないので、パッケージとして入っているときは Assets の下に置く。
+                if (!folder.StartsWith(ClothAssetPaths.AssetsRoot + "/", StringComparison.Ordinal))
+                {
+                    return ClothAssetPaths.AssetsRoot + "/Cloth/" + PresetsFolderName;
+                }
+
+                return folder + "/" + PresetsFolderName;
             }
         }
 
