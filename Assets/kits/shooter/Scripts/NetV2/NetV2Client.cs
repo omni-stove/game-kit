@@ -677,6 +677,9 @@ namespace Shooter.NetV2
 
             for (var i = 0; i < ticks; i++)
             {
+                _local.SprintWhileAiming = _client.LatestSnapshot?.Match.Rules.SprintWhileAiming ?? default;
+                _local.HoldsMelee = _match.HeldWeaponSource?.Invoke()?.IsMelee ?? false;
+                _local.CanRun = _match.CanRun;
                 _local.Sample(_match.LocalState.IsGrounded || _match.LocalState.IsInJumpGrace, out var move, out var yaw, out var buttons);
                 _ownYaw = yaw;
                 _match.Step(NetV2Math.ToNumerics(move), yaw, buttons);

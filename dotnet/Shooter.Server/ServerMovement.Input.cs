@@ -53,7 +53,7 @@ namespace Shooter.Server
             var input = new CharacterMotorInput(
                     frame.Move,
                     frame.Yaw,
-                    frame.Has(InputButtons.Sprint),
+                    frame.Has(InputButtons.Sprint) && !SprintConflictsWithAim(mover, frame),
                     frame.Has(InputButtons.Jump),
                     frame.Has(InputButtons.Crouch),
                     mover.Downed,
@@ -128,6 +128,13 @@ namespace Shooter.Server
             var shield = body.RaisedShield?.MoveSpeedMultiplier ?? 1f;
             return _settings.Motor.CarryLoad.SpeedMultiplier(body.HeldWeapon, body.CarriedWeapons, body.CarriedItemWeight) * shield
                 * body.MoveSpeedMultiplier;
+        }
+
+        // クライアントは両方を同時に効かせて送らないが、改造されたクライアントが構えたまま走れないよう、サーバーでも走りを捨てる
+        private bool SprintConflictsWithAim(Mover mover, InputFrame frame)
+        {
+            var held = _context.Bodies.TryGet(mover.Player.PlayerId, out var body) ? body.HeldWeapon : null;
+            return SprintAimState.Conflicts(_settings.Rules.Actions.SprintWhileAiming, frame.Has(InputButtons.Aim), held);
         }
 
         // CarrySpeedMultiplier に含めないのは、持ち主の予測 (ClientMatch.Step) が押した tick から自分で掛けるため

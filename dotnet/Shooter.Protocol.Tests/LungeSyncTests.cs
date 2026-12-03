@@ -65,8 +65,8 @@ namespace Shooter.Protocol.Tests
         [Test]
         public void TheProtocolVersionsMoveOnForTheLunge()
         {
-            Assert.That(MatchProtocol.Version, Is.EqualTo(46));
-            Assert.That(SnapshotMessage.CurrentVersion, Is.EqualTo(35));
+            Assert.That(MatchProtocol.Version, Is.EqualTo(47));
+            Assert.That(SnapshotMessage.CurrentVersion, Is.EqualTo(36));
         }
 
         private static SnapshotMessage Snapshot(int tick, CharacterLungeState lunge)

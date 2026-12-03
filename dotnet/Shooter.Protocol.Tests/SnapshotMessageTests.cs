@@ -46,6 +46,17 @@ namespace Shooter.Protocol.Tests
             Assert.That(Send(Build(100, 0f), null).Match.Rules.BlocksAimWhileReloading, Is.False);
         }
 
+        [TestCase(SprintWhileAiming.CancelsAim)]
+        [TestCase(SprintWhileAiming.Blocked)]
+        [TestCase(SprintWhileAiming.Both)]
+        public void TheSprintWhileAimingRuleRoundTrips(SprintWhileAiming rule)
+        {
+            var sent = Build(100, 0f);
+            sent.Match.Rules = MatchRulesSync.From(GameRules.Default.WithActions(ActionRules.Default.WithSprintWhileAiming(rule)));
+
+            Assert.That(Send(sent, null).Match.Rules.SprintWhileAiming, Is.EqualTo(rule));
+        }
+
         [Test]
         public void TheRoundPhaseRoundTrips()
         {

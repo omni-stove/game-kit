@@ -72,6 +72,36 @@ namespace Shooter.NetV2
 
         public float Alpha => _clock.Alpha;
 
+        // 構えを解いてよいのは実際に走り出せるときだけなので、サーバーが走りを止める条件を手元の状態で確かめる。
+        public bool CanRun
+        {
+            get
+            {
+                var state = LocalState;
+                if (Vehicles.LocalSeat.IsRiding
+                    || state.IsCrouched || state.IsProne || state.IsSwimming || state.IsClimbing || state.IsDodging || state.IsVaulting
+                    || state.IsHangingOnLedge || state.Cover.IsInCover)
+                {
+                    return false;
+                }
+
+                var latest = _client.LatestSnapshot;
+                if (latest == null)
+                {
+                    return true;
+                }
+
+                var own = latest.Players.IndexOf(_client.PlayerId);
+                if (own >= 0 && (latest.Players[own].Downed.IsDowned || latest.Players[own].Health <= 0))
+                {
+                    return false;
+                }
+
+                return !latest.HasOwner
+                    || (latest.Owner.Stagger == StaggerKind.None && !(latest.Owner.Stamina is StaminaStatus stamina && stamina.Depleted));
+            }
+        }
+
         public int Advance(float deltaSeconds)
         {
             var latest = _client.LatestSnapshot;
@@ -133,7 +163,7 @@ namespace Shooter.NetV2
             }
 
             var before = _prediction.Current.Ladder;
-            var input = SnapshotMotion.ToInput(frame, downed, rules, carry).WithLunge(_queuedLunge);
+            var input = SnapshotMotion.ToInput(frame, downed, rules, carry, held).WithLunge(_queuedLunge);
             _queuedLunge = CharacterLungeState.None;
             _lastYaw = frame.Yaw;
             var state = _prediction.Predict(frame, input);

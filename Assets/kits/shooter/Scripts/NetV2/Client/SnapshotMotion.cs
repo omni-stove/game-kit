@@ -181,12 +181,12 @@ namespace Shooter.NetV2
 
         // ダウン中か・乗り越え・伏せ・はしご・ジャンプ・パラシュートを使えるか・持ち物の倍率は入力で送らないので、
         // サーバーが配る値 (downed と rules と OwnerSnapshot.CarrySpeedMultiplier) から入れ、サーバーと同じ入力にする。
-        public static CharacterMotorInput ToInput(in InputFrame frame, bool downed, in MatchRulesSync rules, float carrySpeedMultiplier = 1f)
+        public static CharacterMotorInput ToInput(in InputFrame frame, bool downed, in MatchRulesSync rules, float carrySpeedMultiplier = 1f, WeaponSpec held = null)
         {
             var input = new CharacterMotorInput(
                 frame.Move,
                 frame.Yaw,
-                frame.Has(InputButtons.Sprint),
+                frame.Has(InputButtons.Sprint) && !SprintAimState.Conflicts(rules.SprintWhileAiming, frame.Has(InputButtons.Aim), held),
                 frame.Has(InputButtons.Jump),
                 frame.Has(InputButtons.Crouch),
                 downed,

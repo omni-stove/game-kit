@@ -545,6 +545,20 @@ namespace Shooter.Server.Tests
         }
 
         [Test]
+        public void SprintIsDroppedFromAnInputThatAlsoAims()
+        {
+            Start();
+            Settle();
+
+            Send(new Vector2(0f, 1f), InputButtons.Sprint | InputButtons.Aim);
+            Assert.That(_movement.IsAiming(1), Is.True);
+            Assert.That(_movement.IsSprinting(1), Is.False);
+
+            Send(new Vector2(0f, 1f), InputButtons.Sprint);
+            Assert.That(_movement.IsSprinting(1), Is.True);
+        }
+
+        [Test]
         public void ADownedPlayerDoesNotWalk()
         {
             Start();

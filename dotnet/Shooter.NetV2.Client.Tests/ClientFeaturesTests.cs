@@ -349,6 +349,23 @@ namespace Shooter.NetV2.Tests
         }
 
         [Test]
+        public void CrouchingCannotRunUntilStandingAgain()
+        {
+            var match = Join(Rules());
+            for (var i = 0; i < 60; i++)
+            {
+                match.Step(Vector2.Zero, 0f, InputButtons.None);
+            }
+
+            Assert.That(match.CanRun, Is.True);
+            match.Step(Vector2.Zero, 0f, InputButtons.Crouch);
+            Assert.That(match.LocalState.IsCrouched, Is.True);
+            Assert.That(match.CanRun, Is.False);
+            match.Step(Vector2.Zero, 0f, InputButtons.None);
+            Assert.That(match.CanRun, Is.True);
+        }
+
+        [Test]
         public void SteadyAimingSlowsThePredictionFromTheTickItIsPressed()
         {
             var match = Join(Rules());

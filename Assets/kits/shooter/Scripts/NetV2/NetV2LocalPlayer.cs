@@ -76,6 +76,7 @@ namespace Shooter.NetV2
         [NonSerialized]
         private InputAction _countermeasure;
         private SprintInput _sprintInput;
+        private SprintAimState _sprintAim;
         private CrouchInput _crouchInput;
         private LeanInput _leanInput = new LeanInput();
         private HoldMode _leanDefaultMode = HoldMode.Hold;
@@ -175,6 +176,7 @@ namespace Shooter.NetV2
             player._eye = eye;
             player._camera = camera;
             player._sprintInput = new SprintInput();
+            player._sprintAim = new SprintAimState(player._sprintInput);
             player._crouchInput = new CrouchInput(canStand);
 
             // FirstPersonLook は Awake で子のカメラを探すので、カメラを置いてから付ける
@@ -246,8 +248,14 @@ namespace Shooter.NetV2
             move = paused || _move == null ? Vector2.zero : Vector2.ClampMagnitude(_move.ReadValue<Vector2>(), 1f);
             var jump = Take(ref _jumpLatched) && !paused;
             var sprintPressed = Take(ref _sprintLatched);
-            var sprint = !paused && _sprintInput.Update(
-                _controlSettings.Shooter().Get(_device, HoldAction.Sprint), NetV2Math.ToNumerics(move), HeldInput.IsHeld(_sprint), sprintPressed);
+            var sprint = !paused && _sprintAim.Update(
+                SprintWhileAiming,
+                IsAiming && !HoldsMelee,
+                CanRun && !HoldsMelee,
+                _controlSettings.Shooter().Get(_device, HoldAction.Sprint),
+                NetV2Math.ToNumerics(move),
+                HeldInput.IsHeld(_sprint),
+                sprintPressed);
             var crouchPressed = Take(ref _crouchLatched);
             var crouch = _crouchInput.Update(
                 _controlSettings.Shooter().Get(_crouchDevice, HoldAction.Crouch),
@@ -298,8 +306,14 @@ namespace Shooter.NetV2
         // 覗き込みを止める撃ち方 (ITriggerModel.BlocksAds) は持っている武器で決まり、武器はサーバーのスナップショットで分かるので外から渡す。
         public bool BlocksAds { get; set; }
 
+        public SprintWhileAiming SprintWhileAiming { get; set; }
+
+        public bool HoldsMelee { get; set; }
+
+        public bool CanRun { get; set; }
+
         // IsPressed だけで見ないのは、macOS で Shift (ダッシュ) を離したときなどに押していた覗き込みが取り消されるため (HeldInput)。
-        public bool IsAiming => !IsInputBlocked && !BlocksAds && HeldInput.IsHeld(_aim);
+        public bool IsAiming => !IsInputBlocked && !BlocksAds && !_sprintAim.IsAimCancelled && HeldInput.IsHeld(_aim);
 
         public bool TakeAttack() => Take(ref _attackLatched);
 
@@ -445,6 +459,7 @@ namespace Shooter.NetV2
             _dodgeLatched |= Pressed(_dodge);
             _attackLatched |= Pressed(_attack);
             _offhandLatched |= Pressed(_aim);
+            _sprintAim.ReadAim(HeldInput.IsHeld(_aim), Pressed(_aim));
             _reloadLatched |= Pressed(_reload);
             _grenadeLatched |= Pressed(_grenade);
             _pingLatched |= Pressed(_ping);

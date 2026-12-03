@@ -357,6 +357,12 @@ namespace Shooter.Runtime
             }
         }
 
+        // 決まった値を写さず毎回読むのは、キャンペーンが差し替えたルールにも従うため。
+        private static SprintWhileAiming SprintWhileAimingOf(WeaponController weapon)
+        {
+            return (weapon != null ? weapon.Rules.Actions : ActionRules.Default).SprintWhileAiming;
+        }
+
         // Edit Mode ではどれも未初期化のままのことがあるが、読むのは実行時なので配線だけしておく。
         private static void WireAds(AimDownSights ads, WeaponController weapon, PlayerController mover)
         {
@@ -368,7 +374,7 @@ namespace Shooter.Runtime
                 || (mover != null && mover.TryGetMotorState(out var motor) && !motor.CanAimDownSights);
             ads.AimingChanged += aiming =>
             {
-                if (aiming && mover != null)
+                if (aiming && mover != null && SprintWhileAimingOf(weapon) != SprintWhileAiming.Both)
                 {
                     mover.ReleaseSprint(SprintInput.ReasonAim);
                 }
@@ -378,6 +384,19 @@ namespace Shooter.Runtime
                     weapon.InterruptReload(ReloadInterrupt.Aim);
                 }
             };
+
+            if (mover != null)
+            {
+                mover.SprintBlocker = () => ads != null
+                    && ((ads.IsAiming && SprintWhileAimingOf(weapon) == SprintWhileAiming.Blocked) || ads.HoldsBreathOn(mover.SprintAction));
+                mover.RunStarted += () =>
+                {
+                    if (SprintWhileAimingOf(weapon) == SprintWhileAiming.CancelsAim)
+                    {
+                        ads.Release();
+                    }
+                };
+            }
 
             if (weapon != null)
             {

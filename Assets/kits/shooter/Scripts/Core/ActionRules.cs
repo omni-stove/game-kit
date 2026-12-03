@@ -94,6 +94,8 @@ namespace Shooter.Core
 
         public Takedown Takedown { get; }
 
+        public SprintWhileAiming SprintWhileAiming { get; }
+
         // 構えでリロードを止めるなら、構えを押したときにリロードの方を取り消すので、構えは止めない。
         public bool BlocksAimWhileReloading() => AimWhileReloading == AimWhileReloading.Off && !InterruptsReload(ReloadInterrupt.Aim);
 
@@ -130,7 +132,8 @@ namespace Shooter.Core
             IReadOnlyList<ReloadInterrupt> reloadInterruptedBy = null,
             AimWhileReloading aimWhileReloading = AimWhileReloading.On,
             WeaponJam jam = WeaponJam.Off,
-            Takedown takedown = Takedown.Off)
+            Takedown takedown = Takedown.Off,
+            SprintWhileAiming sprintWhileAiming = SprintWhileAiming.CancelsAim)
         {
             if (!Enum.IsDefined(typeof(Downed), downed))
             {
@@ -219,6 +222,7 @@ namespace Shooter.Core
             RequireDefined(aimWhileReloading, nameof(aimWhileReloading));
             RequireDefined(jam, nameof(jam));
             RequireDefined(takedown, nameof(takedown));
+            RequireDefined(sprintWhileAiming, nameof(sprintWhileAiming));
             var interrupts = reloadInterruptedBy == null ? DefaultReloadInterruptedBy : CopyInterrupts(reloadInterruptedBy);
 
             Downed = downed;
@@ -254,6 +258,7 @@ namespace Shooter.Core
             AimWhileReloading = aimWhileReloading;
             Jam = jam;
             Takedown = takedown;
+            SprintWhileAiming = sprintWhileAiming;
         }
 
         public bool InterruptsReload(ReloadInterrupt action)
@@ -336,6 +341,8 @@ namespace Shooter.Core
 
         public ActionRules WithTakedown(Takedown value) => Copy(takedown: value);
 
+        public ActionRules WithSprintWhileAiming(SprintWhileAiming value) => Copy(sprintWhileAiming: value);
+
         // 空は許すのは、どの動作でもリロードを止めないゲームもあるため。
         private static ReadOnlyCollection<ReloadInterrupt> CopyInterrupts(IReadOnlyList<ReloadInterrupt> reloadInterruptedBy)
         {
@@ -401,7 +408,8 @@ namespace Shooter.Core
             IReadOnlyList<ReloadInterrupt> reloadInterruptedBy = null,
             AimWhileReloading? aimWhileReloading = null,
             WeaponJam? jam = null,
-            Takedown? takedown = null)
+            Takedown? takedown = null,
+            SprintWhileAiming? sprintWhileAiming = null)
         {
             return new ActionRules(
                 downed ?? Downed,
@@ -436,7 +444,8 @@ namespace Shooter.Core
                 reloadInterruptedBy ?? ReloadInterruptedBy,
                 aimWhileReloading ?? AimWhileReloading,
                 jam ?? Jam,
-                takedown ?? Takedown);
+                takedown ?? Takedown,
+                sprintWhileAiming ?? SprintWhileAiming);
         }
     }
 }

@@ -7,6 +7,7 @@ using Shooter.Core;
 using Shooter.Runtime;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
@@ -827,6 +828,36 @@ namespace Shooter.Tests.EditMode
             finally
             {
                 hold.Dispose();
+            }
+        }
+
+        [TestCase("<Keyboard>/leftShift", true)]
+        [TestCase("<Keyboard>/leftCtrl", false)]
+        public void TheBreathTakesTheSprintButtonOnlyWhenTheyShareIt(string sprintPath, bool expected)
+        {
+            var keyboard = InputSystem.AddDevice<Keyboard>("AimDownSightsTestKeyboard");
+            var hold = new InputAction("HoldBreath", InputActionType.Button, "<Keyboard>/leftShift");
+            var sprint = new InputAction("Sprint", InputActionType.Button, sprintPath);
+            try
+            {
+                InitializeSwaying();
+                _ads.Initialize(_camera, _look, _aim, null, hold);
+                hold.Enable();
+                sprint.Enable();
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.LeftShift, Key.LeftCtrl));
+                InputSystem.Update();
+                Assert.That(_ads.HoldsBreathOn(sprint), Is.False, "from the hip the button sprints");
+
+                _ads.Tick(true, true, 0.5f);
+
+                Assert.That(_ads.HoldsBreathOn(sprint), Is.EqualTo(expected));
+                Assert.That(_ads.HoldsBreathOn(null), Is.False);
+            }
+            finally
+            {
+                hold.Dispose();
+                sprint.Dispose();
+                InputSystem.RemoveDevice(keyboard);
             }
         }
 

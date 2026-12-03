@@ -44,7 +44,8 @@
       "reloadInterruptedBy": ["Melee", "Grenade"],
       "aimWhileReloading": "On",
       "jam": "Off",
-      "takedown": "On"
+      "takedown": "On",
+      "sprintWhileAiming": "CancelsAim"
     },
     "spawnProtectionSeconds": 2,
     "fallDamage": "Off",

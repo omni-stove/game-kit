@@ -1738,6 +1738,90 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void RunningOffWhileAimingLowersTheSights()
+        {
+            var ads = _world.Ads;
+            var aim = new InputAction("Aim", InputActionType.Button);
+            var attack = new InputAction("Attack", InputActionType.Button);
+            var reload = new InputAction("Reload", InputActionType.Button);
+            try
+            {
+                ads.Initialize(_world.Camera, _world.Look, aim);
+                _world.Weapon.Initialize(_world.Camera.transform, attack, reload);
+                ads.Tick(true, true, 1f);
+                Assert.That(_world.Mover.UpdateSprint(Vector2.zero, true, true, InputDeviceKind.KeyboardMouse), Is.True);
+                _world.Mover.Tick(Vector2.zero, true, false, false, 0.02f);
+                Assert.That(ads.IsAiming, Is.True, "pressing Sprint while standing still keeps the sights up");
+
+                _world.Mover.Tick(Vector2.up, true, false, false, 0.02f);
+                Assert.That(ads.IsAiming, Is.False, "running off lowers the sights");
+                Assert.That(_world.Mover.IsSprinting, Is.True);
+
+                ads.Tick(true, false, 1f);
+                Assert.That(ads.IsAiming, Is.False, "holding Aim through the sprint does not aim again");
+                ads.Tick(true, true, 1f);
+                Assert.That(ads.IsAiming, Is.True);
+                Assert.That(_world.Mover.IsSprinting, Is.False, "aiming last wins");
+            }
+            finally
+            {
+                aim.Dispose();
+                attack.Dispose();
+                reload.Dispose();
+            }
+        }
+
+        [Test]
+        public void WithSprintWhileAimingBlockedTheSightsStayUp()
+        {
+            var ads = _world.Ads;
+            var aim = new InputAction("Aim", InputActionType.Button);
+            var attack = new InputAction("Attack", InputActionType.Button);
+            var reload = new InputAction("Reload", InputActionType.Button);
+            try
+            {
+                ads.Initialize(_world.Camera, _world.Look, aim);
+                _world.Weapon.Initialize(_world.Camera.transform, attack, reload);
+                _world.Weapon.Rules = GameRules.Default.WithActions(ActionRules.Default.WithSprintWhileAiming(SprintWhileAiming.Blocked));
+                ads.Tick(true, true, 1f);
+                Assert.That(_world.Mover.UpdateSprint(Vector2.up, true, true, InputDeviceKind.KeyboardMouse), Is.False);
+                Assert.That(ads.IsAiming, Is.True);
+            }
+            finally
+            {
+                aim.Dispose();
+                attack.Dispose();
+                reload.Dispose();
+            }
+        }
+
+        [Test]
+        public void WithSprintWhileAimingBothYouRunWithTheSightsUp()
+        {
+            var ads = _world.Ads;
+            var aim = new InputAction("Aim", InputActionType.Button);
+            var attack = new InputAction("Attack", InputActionType.Button);
+            var reload = new InputAction("Reload", InputActionType.Button);
+            try
+            {
+                ads.Initialize(_world.Camera, _world.Look, aim);
+                _world.Weapon.Initialize(_world.Camera.transform, attack, reload);
+                _world.Weapon.Rules = GameRules.Default.WithActions(ActionRules.Default.WithSprintWhileAiming(SprintWhileAiming.Both));
+                ads.Tick(true, true, 1f);
+                Assert.That(_world.Mover.UpdateSprint(Vector2.up, true, true, InputDeviceKind.KeyboardMouse), Is.True);
+                _world.Mover.Tick(Vector2.up, true, false, false, 0.02f);
+                Assert.That(ads.IsAiming, Is.True);
+                Assert.That(_world.Mover.IsSprinting, Is.True);
+            }
+            finally
+            {
+                aim.Dispose();
+                attack.Dispose();
+                reload.Dispose();
+            }
+        }
+
+        [Test]
         public void StartingAReloadStopsAToggledAds()
         {
             var ads = _world.Ads;

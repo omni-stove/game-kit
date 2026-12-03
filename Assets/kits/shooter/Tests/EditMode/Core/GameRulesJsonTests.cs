@@ -384,7 +384,7 @@ namespace Shooter.Core.Tests
         public void ItemNamesMatchTheRulesConstructors()
         {
             Assert.That(GameRulesJson.ItemNames.Count, Is.EqualTo(28));
-            Assert.That(GameRulesJson.ActionItemNames.Count, Is.EqualTo(33));
+            Assert.That(GameRulesJson.ActionItemNames.Count, Is.EqualTo(34));
             Assert.That(GameRulesJson.ItemNames, Does.Contain(GameRulesJson.ActionsItem));
         }
 
@@ -564,6 +564,22 @@ namespace Shooter.Core.Tests
             Assert.That(written, Does.Contain("\"takedown\": \"On\""));
             Assert.That(GameRulesJson.Parse(written, _source).Actions.Takedown, Is.EqualTo(Takedown.On));
             Assert.That(GameRulesJson.Parse(GameRulesJson.Write(GameRules.Default), _source).Actions.Takedown, Is.EqualTo(Takedown.Off));
+        }
+
+        [Test]
+        public void OmittedSprintWhileAimingCancelsAimAndAWrittenValueReadsBack()
+        {
+            Assert.That(GameRulesJson.Parse("{}", _source).Actions.SprintWhileAiming, Is.EqualTo(SprintWhileAiming.CancelsAim));
+
+            foreach (var value in new[] { SprintWhileAiming.CancelsAim, SprintWhileAiming.Blocked, SprintWhileAiming.Both })
+            {
+                var written = GameRulesJson.Write(GameRules.Default.WithActions(ActionRules.Default.WithSprintWhileAiming(value)));
+                Assert.That(written, Does.Contain("\"sprintWhileAiming\": \"" + value + "\""));
+                Assert.That(GameRulesJson.Parse(written, _source).Actions.SprintWhileAiming, Is.EqualTo(value));
+            }
+
+            var e = Assert.Throws<GameRulesJsonException>(() => GameRulesJson.Parse("{\"actions\": {\"sprintWhileAiming\": \"Off\"}}", _source));
+            AssertNames(e, "actions.sprintWhileAiming");
         }
 
         [Test]
@@ -977,6 +993,7 @@ namespace Shooter.Core.Tests
             Assert.That(a.AimWhileReloading, Is.EqualTo(b.AimWhileReloading), "actions.aimWhileReloading");
             Assert.That(a.Jam, Is.EqualTo(b.Jam), "actions.jam");
             Assert.That(a.Takedown, Is.EqualTo(b.Takedown), "actions.takedown");
+            Assert.That(a.SprintWhileAiming, Is.EqualTo(b.SprintWhileAiming), "actions.sprintWhileAiming");
         }
     }
 }

@@ -140,6 +140,9 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("リロード中に構えられるか。Off ならリロードが終わるまで構えない (reloadInterruptedBy に Aim があればそちらを優先し、構えでリロードを取り消す)")]
         private AimWhileReloading _aimWhileReloading = AimWhileReloading.On;
 
+        [SerializeField, Tooltip("構えている間のダッシュ。CancelsAim なら走り出すと構えを解く。Blocked なら構えている間は走れない。Both なら構えたまま走れる")]
+        private SprintWhileAiming _sprintWhileAiming = SprintWhileAiming.CancelsAim;
+
         [SerializeField, Tooltip("撃つと武器が詰まることがあるか。On でも、武器のデータに詰まりの設定が無い武器は詰まらない")]
         private WeaponJam _jam = WeaponJam.Off;
 
@@ -458,6 +461,12 @@ namespace Shooter.Runtime
             set => _reloadInterruptedBy = value != null ? (ReloadInterrupt[])value.Clone() : null;
         }
 
+        public SprintWhileAiming SprintWhileAiming
+        {
+            get => _sprintWhileAiming;
+            set => _sprintWhileAiming = value;
+        }
+
         public AimWhileReloading AimWhileReloading
         {
             get => _aimWhileReloading;
@@ -639,7 +648,8 @@ namespace Shooter.Runtime
                         _reloadInterruptedBy ?? Array.Empty<ReloadInterrupt>(),
                         _aimWhileReloading,
                         _jam,
-                        _takedown),
+                        _takedown,
+                        _sprintWhileAiming),
                     _spawnProtectionSeconds,
                     _fallDamage,
                     _hudDensity,
@@ -767,6 +777,7 @@ namespace Shooter.Runtime
             _aimWhileReloading = actions.AimWhileReloading;
             _jam = actions.Jam;
             _takedown = actions.Takedown;
+            _sprintWhileAiming = actions.SprintWhileAiming;
         }
 
         private string SourceName => string.IsNullOrEmpty(name) ? "(unnamed game rules)" : name;

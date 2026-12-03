@@ -1,3 +1,4 @@
+using System;
 using GameKit.Core;
 using Shooter.Core;
 using UnityEngine;
@@ -11,10 +12,16 @@ namespace Shooter.Runtime
         private WeaponController _releaseWeapon;
         private Damageable _releaseDamageable;
         private IStaminaGate _staminaGate;
+        private bool _wasRunning;
 
         public InputDeviceKind ActiveDevice => _device;
 
         public bool IsSprinting => Sprint.IsActive;
+
+        // 押しただけで止まっている・しゃがんでいる間は数えず、実際に走り出した tick に 1 度だけ出す。
+        public event Action RunStarted;
+
+        public Func<bool> SprintBlocker { get; set; }
 
         // 自分の入力でダッシュ中かが常に分かるので、いつも true を返す。
         bool ICharacterMotionSource.TryGetSprinting(out bool sprinting)
@@ -69,6 +76,13 @@ namespace Shooter.Runtime
                 wasPressedThisFrame = false;
             }
 
+            if (SprintBlocker != null && SprintBlocker())
+            {
+                Sprint.Release(SprintInput.ReasonAim);
+                isPressed = false;
+                wasPressedThisFrame = false;
+            }
+
             return Sprint.Update(mode, move.ToNumerics(), isPressed, wasPressedThisFrame);
         }
 
@@ -100,6 +114,16 @@ namespace Shooter.Runtime
 
             sprint = false;
             ReleaseSprint(SprintInput.ReasonStamina);
+        }
+
+        private void ReportRunning(bool running)
+        {
+            var started = running && !_wasRunning;
+            _wasRunning = running;
+            if (started)
+            {
+                RunStarted?.Invoke();
+            }
         }
 
         private void StepStamina(bool sprinted, float deltaSeconds)
