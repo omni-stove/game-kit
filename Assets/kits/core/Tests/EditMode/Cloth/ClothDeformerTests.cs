@@ -316,8 +316,10 @@ namespace GameKit.Cloth.Tests
             }
         }
 
-        [Test]
-        public void TwoSelfCollidingPartsSharingASeamDoNotPushEachOtherApart()
+        [TestCase(ClothSolverKind.Cpu)]
+        [TestCase(ClothSolverKind.Gpu)]
+        [TestCase(ClothSolverKind.GpuAsync)]
+        public void TwoSelfCollidingPartsSharingASeamDoNotPushEachOtherApart(ClothSolverKind kind)
         {
             var mesh = ClothTestMeshes.CreateSkirt();
             _rig = ClothTestMeshes.CreateRig(mesh);
@@ -326,15 +328,22 @@ namespace GameKit.Cloth.Tests
             setting.SetParts(new[] { HalfSkirt("front", mesh, true), HalfSkirt("back", mesh, false) });
             ClothCooker.Cook(setting);
             var deformer = Deformer(setting);
+            deformer.SolverKind = kind;
 
             Assert.That(deformer.Activate(), Is.True);
+            IgnoreUnlessOn(deformer, kind);
+            Assert.That(deformer.SolvesSelfCollision("front"), Is.True);
+            Assert.That(deformer.SolvesSelfCollision("back"), Is.True);
             Run(deformer, 30);
 
             Assert.That(_warnings, Is.Empty);
             var source = mesh.vertices;
-            var moved = deformer.DeformedMesh.vertices;
+            var moved = ClothDeformedVertices.Read(deformer);
             for (var vertex = 0; vertex < moved.Length; vertex++)
             {
+                // NaN は NUnit の比較でどの数よりも小さいとされ、下の距離の検査を通ってしまう。
+                var v = moved[vertex];
+                Assert.That(float.IsNaN(v.x) || float.IsNaN(v.y) || float.IsNaN(v.z), Is.False, $"vertex {vertex}");
                 // 縫い目の粒子は両方の部位にあり、焼いた形で重なっている。押し合えば揺れ幅を超えて離れる。
                 Assert.That(Vector3.Distance(moved[vertex], source[vertex]), Is.LessThan(ClothMotionSpec.DefaultMaxDistance + 0.05f), $"vertex {vertex}");
             }
