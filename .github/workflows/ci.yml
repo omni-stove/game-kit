@@ -13,31 +13,10 @@ jobs:
   precheck:
     uses: omni-stove/.github/.github/workflows/precheck.yml@main
     permissions:
+      actions: read  # 前の run が検証した同じ tree の結果を引き継ぐため
       contents: read
       checks: read
       pull-requests: read
-
-  # 抜けた .meta を作り直し、差分があればその場で PR に [regen] コミットとして push する。
-  # CI Gate に積ませると、レビュー・lint・test を作り直す前のコミットで最後まで回してから push することになるため。
-  # push が起こした次の run が .meta を含めて全部を検証し、この run は concurrency で取り消される
-  meta:
-    needs: precheck
-    if: needs.precheck.outputs.proceed == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v6
-
-      - name: Generate .meta
-        run: scripts/lint.sh --fix-meta
-
-      - uses: omni-stove/.github/actions/regen-diff@main
-        with:
-          pathspec: '*.meta'
-          app-id: ${{ secrets.AGENT_GH_APP_ID }}
-          app-private-key: ${{ secrets.AGENT_GH_APP_PRIVATE_KEY }}
 
   checks:
     needs: precheck
@@ -119,6 +98,12 @@ jobs:
         with:
           fetch-depth: 2
 
+      # 仕上げ (.meta と空白の整形) は lint と test で同じものを掛ける。違うと検証した tree が食い違い、
+      # 仕上げを積んだコミットの run に結果を引き継げない。
+      # .meta は変わったファイルの数に入るので、affected より先に作る
+      - name: Generate .meta
+        run: scripts/lint.sh --fix-meta
+
       # PR の checkout は base の先に PR を重ねたマージコミットなので、HEAD^1 との差分が PR の変えたものになる。
       # main への push では走らせず、出力が空になって下の手順は全部を見る
       - id: affected
@@ -130,6 +115,18 @@ jobs:
         if: steps.affected.outputs.format != 'false'
         with:
           dotnet-version: "11.0.x"
+
+      - name: Format
+        if: steps.affected.outputs.format != 'false'
+        run: scripts/lint.sh --whitespace ${{ github.event_name == 'pull_request' && '--since HEAD^1' || '' }}
+
+      # app-id を渡してここで push すると、次の run がまだ走っているジョブを取り消し、結果を引き継げない
+      - uses: omni-stove/.github/actions/regen-diff@main
+        if: "!cancelled()"
+        with:
+          pathspec: |
+            *.meta
+            *.cs
 
       - uses: actions/cache@v6
         if: steps.affected.outputs.format != 'false'
@@ -157,6 +154,12 @@ jobs:
         with:
           fetch-depth: 2
 
+      # 仕上げ (.meta と空白の整形) は lint と test で同じものを掛ける。違うと検証した tree が食い違い、
+      # 仕上げを積んだコミットの run に結果を引き継げない。
+      # .meta は変わったファイルの数に入るので、affected より先に作る
+      - name: Generate .meta
+        run: scripts/lint.sh --fix-meta
+
       # PR の checkout は base の先に PR を重ねたマージコミットなので、HEAD^1 との差分が PR の変えたものになる。
       # main への push では走らせず、出力が空になって下の手順は全部を見る
       - id: affected
@@ -165,9 +168,21 @@ jobs:
 
       # 要らないときもジョブは飛ばさずに成功させる。CI Gate が skipped をどう数えるかに頼らないため
       - uses: actions/setup-dotnet@v6
-        if: steps.affected.outputs.test != 'false'
+        if: steps.affected.outputs.format != 'false' || steps.affected.outputs.test != 'false'
         with:
           dotnet-version: "11.0.x"
+
+      - name: Format
+        if: steps.affected.outputs.format != 'false'
+        run: scripts/lint.sh --whitespace ${{ github.event_name == 'pull_request' && '--since HEAD^1' || '' }}
+
+      # app-id を渡してここで push すると、次の run がまだ走っているジョブを取り消し、結果を引き継げない
+      - uses: omni-stove/.github/actions/regen-diff@main
+        if: "!cancelled()"
+        with:
+          pathspec: |
+            *.meta
+            *.cs
 
       - uses: actions/cache@v6
         if: steps.affected.outputs.test != 'false'
@@ -184,7 +199,7 @@ jobs:
         run: scripts/test.sh ${{ github.event_name == 'pull_request' && '--since HEAD^1' || '' }}
 
   ci:
-    needs: [precheck, meta, checks, lint, test]
+    needs: [precheck, checks, lint, test]
     if: always()
     uses: omni-stove/.github/.github/workflows/ci-gate.yml@main
     permissions:

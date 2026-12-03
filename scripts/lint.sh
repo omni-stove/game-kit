@@ -7,7 +7,8 @@
 # 専用サーバーのイメージが dotnet の取り込む Assets のソースをどれも写していること (scripts/docker-sources.sh) を検査する。
 # 問題が無ければ何も出さず、あれば指摘の行だけを出して 1 で終わる。--fix で直せるものを直す
 # (.meta の抜けは、.cs・.asmdef・.asmref・テキストアセットとフォルダなら Unity と同じ形で作る。本体の無い .meta は消さない。詳しくは fix_metas)。
-# --fix-meta は .meta の抜けだけを直して終わる。CI の meta ジョブが dotnet 無しで作り直すため。
+# --fix-meta は .meta の抜けだけを直して終わる。CI の lint と test が dotnet 無しで作り直すため。
+# --whitespace [--since <base>] は空白の書式だけを直して終わる。CI の lint と test が restore 無しで同じ整形を掛けるため。
 # --comments は comment_problems だけを検査して終わる。scripts/lint-test.sh が dotnet 無しで確かめるため。
 # --since <base> は C# の書式とアナライザを <base> から変わった .cs だけで見る (CI の PR で時間を縮めるため)。
 # .cs が変わっていなければ dotnet を呼ばず、dotnet のテストに影響しうるものが変わっていなければ dotnet/GameKit.slnx を読まない。ビルド設定や書式の規則が変わったら全部を見る (scripts/affected.sh の full)。
@@ -209,6 +210,33 @@ format_changed() {
 	fi
 	return "$status"
 }
+
+# --whitespace の整形。--folder はプロジェクトを読まないので restore が要らず、意味の変わる修正もしない。
+# full のときは lint.sh の検査と同じく全部を見る。
+format_whitespace() {
+	local status=0 dir path rel
+	if [ -z "$since" ] || [ "$(bash scripts/affected.sh "$since" | sed -n 's/^full=//p')" = true ]; then
+		for dir in Assets/kits dotnet; do
+			dotnet format whitespace "$dir" --folder -v q || status=1
+		done
+		return "$status"
+	fi
+	for dir in Assets/kits dotnet; do
+		rel=()
+		while IFS= read -r path; do
+			case "$path" in "$dir"/*) rel+=("${path#"$dir"/}") ;; esac
+		done < <(bash scripts/affected.sh --cs "$since")
+		[ "${#rel[@]}" -gt 0 ] || continue
+		dotnet format whitespace "$dir" --folder -v q --include "${rel[@]}" || status=1
+	done
+	return "$status"
+}
+
+if [ "${1:-}" = "--whitespace" ]; then
+	[ "${2:-}" = "--since" ] && since="${3:?--since には比べる先のコミットを渡す}"
+	format_whitespace
+	exit
+fi
 
 if [ "${1:-}" = "--comments" ]; then
 	out="$(comment_problems)"
