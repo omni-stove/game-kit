@@ -199,8 +199,12 @@ namespace Shooter.Runtime
             _resolved = _settings != null ? _settings : CharacterLookSettings.Load();
             if (_resolved == null)
             {
-                _ownedSettings = ScriptableObject.CreateInstance<CharacterLookSettings>();
-                _ownedSettings.hideFlags = HideFlags.DontSave;
+                if (_ownedSettings == null)
+                {
+                    _ownedSettings = ScriptableObject.CreateInstance<CharacterLookSettings>();
+                    _ownedSettings.hideFlags = HideFlags.DontSave;
+                }
+
                 _resolved = _ownedSettings;
             }
 
