@@ -35,6 +35,8 @@ namespace Shooter.Runtime
         private FootContact _rightFoot;
         private FootContact _leftFoot;
         private IVehicleRider _rider;
+        private CoverController _cover;
+        private PlayerMockBody _mock;
 
         public CharacterHandContactSettings Settings
         {
@@ -179,7 +181,14 @@ namespace Shooter.Runtime
                 elbow.x = -elbow.x;
             }
 
-            hand.Apply(grip, space, transform.rotation * elbow, 1f, deltaSeconds);
+            float? curl = null;
+            if (allowed && !grip.HasValue && TryGetCoverGrip(settings, right, out var wall))
+            {
+                grip = wall;
+                curl = settings.CoverFingerCurlDegrees;
+            }
+
+            hand.Apply(grip, space, transform.rotation * elbow, curl, 1f, deltaSeconds);
         }
 
         private void PoseFoot(FootContact foot, bool right, VehicleSeat seat, CharacterHandContactSettings settings, float deltaSeconds)
@@ -287,6 +296,52 @@ namespace Shooter.Runtime
 
             grip = TraversalHandGrips.Ledge(parkour.LedgePoint.ToUnity(), parkour.WallNormal.ToUnity(), settings.LedgeHandSpacing, right);
             return true;
+        }
+
+        private bool TryGetCoverGrip(CharacterHandContactSettings settings, bool right, out HandGrip grip)
+        {
+            grip = default;
+            if (!settings.UsesCover || (_cover == null && !TryGetComponent(out _cover)) || _cover.Phase != CoverPhase.In || IsArmed(right))
+            {
+                return false;
+            }
+
+            var probe = _cover.LastProbe;
+            var normal = _cover.CoverNormal;
+            if (!probe.IsWall || (right ? probe.IsAtRightEdge : probe.IsAtLeftEdge)
+                || Vector3.Angle(transform.forward, -normal) > settings.CoverMaxAngleDegrees)
+            {
+                return false;
+            }
+
+            var wanted = _cover.CoverHeight == CoverHeight.Low ? settings.CoverLowHandHeight : settings.CoverHandHeight;
+            var height = Mathf.Min(wanted, probe.TopHeight - settings.CoverTopMargin);
+            if (!(height > 0f))
+            {
+                return false;
+            }
+
+            var feet = transform.TransformPoint(new Vector3(0f, _character.FeetLocalY(), 0f));
+            grip = TraversalHandGrips.Wall(
+                feet - (normal * probe.Distance), normal, height, settings.CoverHandSpacing, settings.CoverPalmGap, right);
+            return true;
+        }
+
+        private bool IsArmed(bool right)
+        {
+            if (_hold != null && _hold.Weight > 0f)
+            {
+                return right || _hold.HoldsWithLeftHand;
+            }
+
+            // 両手持ちの部品が無いか、その武器のモデルが無いときは、動きのほうが武器を持つ手を決めているので、どちらの手も取らない。
+            if (_mock == null)
+            {
+                _mock = GetComponent<PlayerMockBody>();
+            }
+
+            var weapon = _mock != null && _mock.Reader != null ? _mock.Reader.Weapon : null;
+            return weapon != null && !weapon.IsUnarmed && !weapon.IsHolstered;
         }
 
         private bool Bind()

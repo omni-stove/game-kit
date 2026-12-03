@@ -12,6 +12,7 @@ namespace GameKit.Runtime
         private HandGrip _grip;
         private Transform _space;
         private bool _hasSpace;
+        private float _curl;
 
         public HandContact(HumanArm arm, HandContactSpec spec = null)
         {
@@ -33,9 +34,16 @@ namespace GameKit.Runtime
             Apply(grip, null, elbow, weight, deltaSeconds);
         }
 
+        public void Apply(HandGrip? grip, Transform space, Vector3 elbow, float weight, float deltaSeconds)
+        {
+            Apply(grip, space, elbow, null, weight, deltaSeconds);
+        }
+
         // elbow は肩から見た肘を向ける側 (世界の向き)。grip が null か届かなければ手を離す。
         // space は grip が付いて動く物。世界の位置で寄せると、速い乗り物のハンドルから手が遅れる。
-        public void Apply(HandGrip? grip, Transform space, Vector3 elbow, float weight, float deltaSeconds)
+        // fingerCurlDegrees が null なら腕の設定の角度で握る。
+        public void Apply(
+            HandGrip? grip, Transform space, Vector3 elbow, float? fingerCurlDegrees, float weight, float deltaSeconds)
         {
             SpecGuard.Fraction(weight, nameof(weight));
             SpecGuard.NonNegativeFinite(deltaSeconds, nameof(deltaSeconds));
@@ -58,12 +66,13 @@ namespace GameKit.Runtime
             {
                 target = weight;
                 Move(grip.Value, space, deltaSeconds);
+                _curl = fingerCurlDegrees ?? _arm.Spec.FingerCurlDegrees;
             }
 
             Weight = _spec.BlendSeconds > 0f ? Mathf.MoveTowards(Weight, target, deltaSeconds / _spec.BlendSeconds) : target;
             if (Weight > 0f)
             {
-                _arm.Reach(ToWorld(_grip, _space), _arm.Upper.position + elbow, Weight);
+                _arm.Reach(ToWorld(_grip, _space), _arm.Upper.position + elbow, _curl, Weight);
             }
         }
 

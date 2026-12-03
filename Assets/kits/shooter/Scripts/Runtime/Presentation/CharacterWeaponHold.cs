@@ -56,6 +56,9 @@ namespace Shooter.Runtime
 
         public float Weight => _weight;
 
+        // 二丁持ちの左手は部品が曲げないが、武器で塞がっている。
+        public bool HoldsWithLeftHand => _weight > 0f && _spec != null && (_spec.IsAkimbo || (_pose.UsesLeftHand && !_spec.IsMelee));
+
         public CharacterWeaponHoldSettings Settings
         {
             get => _settings;

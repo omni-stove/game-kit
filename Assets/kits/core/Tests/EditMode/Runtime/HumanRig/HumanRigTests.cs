@@ -396,6 +396,21 @@ namespace GameKit.Runtime.Tests
             Assert.That(contact.Weight, Is.EqualTo(0f), "a thing that is gone lets the hand go at once");
         }
 
+        [Test]
+        public void AContactCanLayTheFingersFlat()
+        {
+            var animator = CreateHuman();
+            var finger = animator.GetBoneTransform(HumanBodyBones.RightIndexProximal);
+            var open = finger.localRotation;
+            var contact = new HandContact(HumanArm.Bind(animator, true), new HandContactSpec(blendSeconds: 0f));
+            var grip = new HandGrip(new Vector3(0.2f, 1.3f, 0.35f), Vector3.up, Vector3.left);
+
+            contact.Apply(grip, null, Vector3.down, 0f, 1f, 0.1f);
+            Assert.That(Quaternion.Angle(finger.localRotation, open), Is.LessThan(0.1f));
+            contact.Apply(grip, null, Vector3.down, null, 1f, 0.1f);
+            Assert.That(Quaternion.Angle(finger.localRotation, open), Is.EqualTo(40f).Within(0.1f));
+        }
+
         [TestCase(true)]
         [TestCase(false)]
         public void AFootIsPutOnItsRestAndGivenBack(bool right)
