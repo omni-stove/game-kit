@@ -16,5 +16,6 @@ namespace Shooter.Core
         Dead = 11,
         Riding = 12,
         Emote = 13,
+        Prone = 14,
     }
 }

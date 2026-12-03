@@ -9,7 +9,7 @@ namespace Shooter.NetV2
 {
     // プレハブの見た目は立ったときの高さで作ってある前提なので、しゃがみと伏せは見た目を縦に縮めて下げて表す。
     [DisallowMultipleComponent]
-    public sealed class NetV2RemotePlayer : MonoBehaviour
+    public sealed class NetV2RemotePlayer : MonoBehaviour, ICharacterProneSource
     {
         // プレハブはルートの原点を足元ではなく本体の位置 (移動の位置) に合わせて作る前提で、そのまま本体に重ねる。
         public const string BodyResourcePath = "NetV2/RemotePlayerBody";
@@ -52,6 +52,8 @@ namespace Shooter.NetV2
         public float Drop => _drop;
 
         public bool IsParachuting { get; private set; }
+
+        public bool IsProne { get; private set; }
 
         public bool IsConcealed { get; private set; }
 
@@ -251,6 +253,7 @@ namespace Shooter.NetV2
             // パラシュートはオフラインの ParachuteMovement と同じく移動の横取りなので、リーンや壁走りの傾きに替えて立ったまま吊る。
             // 開いた tick にリーンがまだ戻りきっていなくても傾けないよう、届いたリーンの量は読まない。
             IsParachuting = pose.Parachuting;
+            IsProne = pose.IsProne;
             WeaponLowering = pose.HolsterLowering;
             IsWeaponHidden = pose.IsWeaponHidden;
             ShowBodyWeapon(pose.ShownWeaponId);
