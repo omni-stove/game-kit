@@ -476,6 +476,27 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheCharacterHitRecoilComesFromTheEntryAndFallsBackToResources()
+        {
+            var content = Content("A");
+            GameContent.Use(content);
+            Assert.That(content.CharacterHitRecoil, Is.Null);
+            Assert.That(
+                CharacterHitRecoilSettings.Load(),
+                Is.SameAs(Resources.Load<CharacterHitRecoilSettings>(CharacterHitRecoilSettings.ResourcePath)));
+
+            content.CharacterHitRecoil = Track(ScriptableObject.CreateInstance<CharacterHitRecoilSettings>());
+            Assert.That(CharacterHitRecoilSettings.Load(), Is.SameAs(content.CharacterHitRecoil));
+
+            var settings = Track(ScriptableObject.CreateInstance<CharacterHitRecoilSettings>());
+            var filled = Track(ScriptableObject.CreateInstance<GameContent>());
+            var left = GameContentAssets.FillEmpty(
+                filled, t => t == typeof(CharacterHitRecoilSettings) ? new Object[] { settings } : new Object[0], _ => new TextAsset[0]);
+            Assert.That(filled.CharacterHitRecoil, Is.SameAs(settings));
+            Assert.That(left, Does.Not.Contain("CharacterHitRecoil"));
+        }
+
+        [Test]
         public void TheCharacterHandContactComesFromTheEntryAndFallsBackToResources()
         {
             var content = Content("A");
