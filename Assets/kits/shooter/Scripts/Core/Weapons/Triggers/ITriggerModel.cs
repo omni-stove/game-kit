@@ -10,6 +10,9 @@ namespace Shooter.Core
 
         float SpinFraction { get; }
 
+        // 引き金を引かずに銃身だけを回す。回す部品の無い撃ち方は何もしない。
+        void SetPreSpin(bool spinning);
+
         int Press();
 
         int Release();

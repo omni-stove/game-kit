@@ -875,6 +875,63 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void SteadyZoomsAndAimsWithoutTheSights()
+        {
+            Initialize();
+            var sight = new SightSpec("mildot", scopeOverlay: true, eyeViewInThirdPerson: true);
+            UseAlternate(new AimAlternateSpec(AimMode.Steady), sight);
+            _ads.AdsEyeViewSource = () => AdsEyeView.Always;
+
+            _ads.Tick(true, true, 1f);
+
+            Assert.That(_ads.IsAiming, Is.True);
+            Assert.That(_ads.IsAimingSights, Is.False);
+            Assert.That(_ads.Progress, Is.EqualTo(1f));
+            Assert.That(_ads.SightProgress, Is.Zero);
+            Assert.That(_camera.fieldOfView, Is.EqualTo(30f).Within(1e-4f));
+            Assert.That(_ads.SightView.ShowsReticle, Is.False);
+            Assert.That(_ads.SightView.HidesViewmodel, Is.False);
+
+            _ads.ViewModeSource = () => ViewMode.ThirdPerson;
+            _ads.Tick(true, false, 0f);
+            Assert.That(_ads.SightView.EyeBlend, Is.Zero, "not even when every weapon takes the camera to the eye");
+        }
+
+        [Test]
+        public void WithoutZoomTheFieldOfViewStaysAtTheHip()
+        {
+            Initialize();
+            UseAlternate(new AimAlternateSpec(AimMode.Steady, zoom: false), null);
+
+            _ads.Tick(true, true, 1f);
+
+            Assert.That(_ads.IsAiming, Is.True);
+            Assert.That(_camera.fieldOfView, Is.EqualTo(_hip).Within(1e-4f));
+            Assert.That(_ads.CycleZoomLevel(), Is.False);
+            Assert.That(_ads.Magnification, Is.Null);
+        }
+
+        [Test]
+        public void AWeaponThatCannotAimIgnoresTheButton()
+        {
+            Initialize();
+            UseAlternate(new AimAlternateSpec(AimMode.None), null);
+
+            _ads.Tick(true, true, 1f);
+
+            Assert.That(_ads.IsAiming, Is.False);
+            Assert.That(_ads.Progress, Is.Zero);
+            Assert.That(_camera.fieldOfView, Is.EqualTo(_hip).Within(1e-4f));
+        }
+
+        private void UseAlternate(AimAlternateSpec alternate, SightSpec sight)
+        {
+            _ads.WeaponSource = () => new WeaponSpec(
+                _rifleId, "Minigun", WeaponCategory.LightMachineGun,
+                aim: new AimSpec(zoomLevels: new[] { 30f, 15f }, sight: sight, alternate: alternate));
+        }
+
+        [Test]
         public void TheSightViewFollowsTheWeaponsSightAndTheProgress()
         {
             Initialize();

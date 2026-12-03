@@ -166,6 +166,7 @@ namespace Shooter.Runtime
             Set(ref flags, PlayerActionConditions.InCover, _cover.IsInCover);
             Set(ref flags, PlayerActionConditions.BlindFiring, _blindFire.IsBlindFiring);
             Set(ref flags, PlayerActionConditions.Aiming, _ads.IsAiming);
+            Set(ref flags, PlayerActionConditions.SteadyAiming, _ads.IsAiming && !_ads.IsAimingSights);
             Set(ref flags, PlayerActionConditions.Firing, weapon != null && PlayerActionState.IsFiringAfter(_secondsSinceShot, weapon.Spec.FireInterval));
             Set(ref flags, PlayerActionConditions.Reloading, weapon != null && weapon.IsReloading);
             Set(ref flags, PlayerActionConditions.Downed, _damageable.IsDowned);

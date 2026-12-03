@@ -45,7 +45,8 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(moveFraction), moveFraction, "moveFraction must not be NaN");
             }
 
-            var ads = Clamp01(adsProgress);
+            // 構えのボタンはクライアントから届くので、構えない武器ではサーバーもここで腰だめとして扱う。
+            var ads = spec.Aim.Alternate.AllowsAiming ? Clamp01(adsProgress) : 0f;
             var move = Clamp01(moveFraction);
             var aim = spec.HipSpreadDegrees + ((spec.AdsSpreadDegrees - spec.HipSpreadDegrees) * ads);
             var moving = spec.MoveSpreadDegrees + ((spec.AdsMoveSpreadDegrees - spec.MoveSpreadDegrees) * ads);

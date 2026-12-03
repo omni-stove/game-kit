@@ -51,6 +51,9 @@ namespace Shooter.NetV2
 
         public event Action<ReconcileResult> Reconciled;
 
+        // 構えている間の移動の倍率はスナップショットの倍率に含めず、押した tick から予測に効かせる。届くのを待つと構えるたびに位置が直されるため。
+        public Func<WeaponSpec> HeldWeaponSource { get; set; }
+
         public int LocalPlayerId => _client.PlayerId;
 
         public OwnerPrediction Prediction => _prediction;
@@ -121,6 +124,12 @@ namespace Shooter.NetV2
                 carry = latest.HasOwner ? latest.Owner.CarrySpeedMultiplier : 1f;
                 var own = latest.Players.IndexOf(_client.PlayerId);
                 downed = own >= 0 && latest.Players[own].Downed.IsDowned;
+            }
+
+            var held = HeldWeaponSource?.Invoke();
+            if (held != null)
+            {
+                carry *= held.Aim.Alternate.MoveSpeedMultiplierFor(frame.Has(InputButtons.Aim) && !downed);
             }
 
             var before = _prediction.Current.Ladder;

@@ -64,6 +64,16 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
+        public void SteadyAimingIsAimingButNotThroughTheSights()
+        {
+            Assert.That(Create(PlayerActionConditions.Aiming).IsAimingSights, Is.True);
+
+            var steady = Create(PlayerActionConditions.Aiming | PlayerActionConditions.SteadyAiming);
+            Assert.That(steady.IsAiming, Is.True);
+            Assert.That(steady.IsAimingSights, Is.False);
+        }
+
+        [Test]
         public void KeepsEveryValueItWasBuiltWith()
         {
             var flags = PlayerActionConditions.Grounded | PlayerActionConditions.InCover | PlayerActionConditions.Reloading;
@@ -138,7 +148,7 @@ namespace Shooter.Core.Tests
         [Test]
         public void RejectsUndefinedFlagBits()
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => Create((PlayerActionConditions)(1 << 22)));
+            Assert.Throws<ArgumentOutOfRangeException>(() => Create((PlayerActionConditions)(1 << 23)));
         }
 
         [Test]

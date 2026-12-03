@@ -11,6 +11,7 @@ namespace Shooter.Core
         private float _shotProgress;
         private readonly bool _firesWhileHeld;
         private bool _held;
+        private bool _preSpin;
         private bool _pending;
         private bool _graceTick;
         private readonly bool _holdsInner;
@@ -37,6 +38,12 @@ namespace Shooter.Core
 
         public float SpinFraction => _spinSeconds / _fullSpinSeconds;
 
+        public void SetPreSpin(bool spinning)
+        {
+            _preSpin = spinning;
+            _inner.SetPreSpin(spinning);
+        }
+
         public int Press()
         {
             _held = true;
@@ -59,7 +66,7 @@ namespace Shooter.Core
             var shots = _inner.Tick(SpecGuard.NonNegativeFinite(deltaSeconds, nameof(deltaSeconds)));
             var spinning = _held || _graceTick;
             _graceTick = false;
-            if (spinning)
+            if (spinning || _preSpin)
             {
                 _spinSeconds = Math.Min(_fullSpinSeconds, _spinSeconds + deltaSeconds);
             }
@@ -169,6 +176,7 @@ namespace Shooter.Core
         public void Stow()
         {
             _held = false;
+            _preSpin = false;
             _pending = false;
             _graceTick = false;
             _spinSeconds = 0f;

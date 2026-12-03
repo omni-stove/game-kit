@@ -216,7 +216,7 @@ namespace Shooter.Core
             HipSpreadDegreesItem, AdsSpreadDegreesItem, MoveSpreadDegreesItem, AdsMoveSpreadDegreesItem, RecoilPitchDegreesItem,
             RecoilYawDegreesItem, RecoilRecoveryPerSecondItem, RecoilRecoveryDelaySecondsItem, BlindFireSpreadDegreesItem, ZoomLevelsItem,
             BreathHoldItem, SwayDegreesItem, SightSpecJson.SightItem, SpreadPerShotItem, SpreadRecoveryDelaySecondsItem,
-            SpreadRecoveryPerSecondItem,
+            SpreadRecoveryPerSecondItem, AimAlternateSpecJson.AlternateItem,
         };
 
         public static IReadOnlyList<string> AmmoTypeItemNames { get; } = new[] { IdItem, NameKeyItem, RoundItem, ImpactItem };
@@ -830,6 +830,7 @@ namespace Shooter.Core
             var breathHold = ReadNested(part, BreathHoldItem, _breathHoldItems, p => new BreathHoldSpec(
                 p.RequireFloat(MaxHoldSecondsItem), p.RequireFloat(RecoverSecondsItem), p.RequireFloat(SwayMultiplierItem)));
             var sight = ReadNested(part, SightSpecJson.SightItem, SightSpecJson.ItemNames, p => SightSpecJson.Read(p.Fields));
+            var alternate = ReadNested(part, AimAlternateSpecJson.AlternateItem, AimAlternateSpecJson.ItemNames, p => AimAlternateSpecJson.Read(p.Fields));
 
             return part.Build(() => new AimSpec(
                 part.Float(HipSpreadDegreesItem, 0f),
@@ -847,7 +848,8 @@ namespace Shooter.Core
                 part.Owner(AdsMoveSpreadDegreesItem, out _) != null ? part.Float(AdsMoveSpreadDegreesItem, 0f) : (float?)null,
                 part.Float(SpreadPerShotItem, AimSpec.DefaultSpreadPerShot),
                 part.Float(SpreadRecoveryDelaySecondsItem, AimSpec.DefaultSpreadRecoveryDelaySeconds),
-                part.Float(SpreadRecoveryPerSecondItem, AimSpec.DefaultSpreadRecoveryPerSecond)));
+                part.Float(SpreadRecoveryPerSecondItem, AimSpec.DefaultSpreadRecoveryPerSecond),
+                alternate));
         }
 
         private static float[] ReadZoomLevels(Part part)
@@ -917,6 +919,7 @@ namespace Shooter.Core
             WriteUnlessDefault(writer, SpreadPerShotItem, aim.SpreadPerShot, AimSpec.DefaultSpreadPerShot);
             WriteUnlessDefault(writer, SpreadRecoveryDelaySecondsItem, aim.SpreadRecoveryDelaySeconds, AimSpec.DefaultSpreadRecoveryDelaySeconds);
             WriteUnlessDefault(writer, SpreadRecoveryPerSecondItem, aim.SpreadRecoveryPerSecond, AimSpec.DefaultSpreadRecoveryPerSecond);
+            AimAlternateSpecJson.Write(writer, aim.Alternate);
         }
 
         private static void WriteUnlessDefault(JsonWriter writer, string item, float value, float defaultValue)

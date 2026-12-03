@@ -45,6 +45,11 @@ namespace Shooter.Runtime
             _unspentSeconds += deltaSeconds;
         }
 
+        public void SetPreSpin(bool spinning)
+        {
+            _model?.SetPreSpin(spinning);
+        }
+
         // FireTrigger.Pull と同じ順で渡す。Auto はフレーム内に押して離した入力を押していないと見なす。
         public int Pull(FireMode mode, bool isPressed, bool wasPressedThisFrame)
         {
@@ -119,6 +124,7 @@ namespace Shooter.Runtime
                 _held = false;
             }
 
+            _model.SetPreSpin(false);
             _model.Cancel();
 
             Spend();

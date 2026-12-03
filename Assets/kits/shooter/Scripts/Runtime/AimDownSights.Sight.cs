@@ -49,7 +49,7 @@ namespace Shooter.Runtime
 
         private void StepSight()
         {
-            var next = Shooter.Core.SightView.Of(Sight, CurrentViewMode(), Progress, CurrentAdsEyeView());
+            var next = Shooter.Core.SightView.Of(Sight, CurrentViewMode(), SightProgress, CurrentAdsEyeView());
             var previous = SightView;
             SightView = next;
             if (next.AimedIn != previous.AimedIn

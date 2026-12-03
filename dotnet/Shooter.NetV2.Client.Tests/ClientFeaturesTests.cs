@@ -348,6 +348,26 @@ namespace Shooter.NetV2.Tests
             return snapshot;
         }
 
+        [Test]
+        public void SteadyAimingSlowsThePredictionFromTheTickItIsPressed()
+        {
+            var match = Join(Rules());
+            match.HeldWeaponSource = () => new WeaponSpec(
+                "39cb64db-b31c-478c-9784-9ecf8006a0f1", null, WeaponCategory.LightMachineGun,
+                aim: new AimSpec(alternate: new AimAlternateSpec(AimMode.Steady, moveSpeedMultiplier: 0.5f)));
+
+            var hip = 0f;
+            for (var i = 0; i < 60; i++)
+            {
+                hip = match.Step(new Vector2(0f, 1f), 0f, InputButtons.None).Velocity.Z;
+            }
+
+            var aiming = match.Step(new Vector2(0f, 1f), 0f, InputButtons.Aim).Velocity.Z;
+
+            Assert.That(hip, Is.GreaterThan(0f));
+            Assert.That(aiming, Is.EqualTo(hip * 0.5f).Within(1e-3f));
+        }
+
         private static MatchRulesSync Rules(Prone prone = Prone.Off, Ladder ladder = Ladder.Off)
         {
             return new MatchRulesSync { Prone = prone, Ladder = ladder };

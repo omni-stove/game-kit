@@ -37,7 +37,8 @@ namespace Shooter.Core
             float? adsMoveSpreadDegrees = null,
             float spreadPerShot = DefaultSpreadPerShot,
             float spreadRecoveryDelaySeconds = DefaultSpreadRecoveryDelaySeconds,
-            float spreadRecoveryPerSecond = DefaultSpreadRecoveryPerSecond)
+            float spreadRecoveryPerSecond = DefaultSpreadRecoveryPerSecond,
+            AimAlternateSpec alternate = null)
         {
             HipSpreadDegrees = SpecGuard.Angle(hipSpreadDegrees, nameof(hipSpreadDegrees));
             AdsSpreadDegrees = SpecGuard.Angle(adsSpreadDegrees, nameof(adsSpreadDegrees));
@@ -58,6 +59,7 @@ namespace Shooter.Core
             SpreadPerShot = SpecGuard.NonNegativeFinite(spreadPerShot, nameof(spreadPerShot));
             SpreadRecoveryDelaySeconds = SpecGuard.NonNegativeFinite(spreadRecoveryDelaySeconds, nameof(spreadRecoveryDelaySeconds));
             SpreadRecoveryPerSecond = SpecGuard.NonNegativeFinite(spreadRecoveryPerSecond, nameof(spreadRecoveryPerSecond));
+            Alternate = alternate ?? AimAlternateSpec.Default;
         }
 
         public float HipSpreadDegrees { get; }
@@ -93,6 +95,8 @@ namespace Shooter.Core
         public float SpreadRecoveryDelaySeconds { get; }
 
         public float SpreadRecoveryPerSecond { get; }
+
+        public AimAlternateSpec Alternate { get; }
 
         private static float[] CopyZoomLevels(IEnumerable<float> zoomLevels)
         {

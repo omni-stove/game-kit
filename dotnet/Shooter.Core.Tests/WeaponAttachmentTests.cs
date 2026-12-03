@@ -89,6 +89,15 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
+        public void AttachmentsKeepHowTheWeaponAims()
+        {
+            var alternate = new AimAlternateSpec(AimMode.Steady, preSpin: true);
+            var rifle = new WeaponSpec(_rifleId, "weapon.rifle", WeaponCategory.AssaultRifle, aim: new AimSpec(alternate: alternate));
+
+            Assert.That(WeaponAttachments.Apply(rifle, new[] { _scopeId }, Catalog()).Aim.Alternate, Is.SameAs(alternate));
+        }
+
+        [Test]
         public void TheMoveSpreadMultiplierAlsoScalesTheAdsMoveSpread()
         {
             var rifle = new WeaponSpec(

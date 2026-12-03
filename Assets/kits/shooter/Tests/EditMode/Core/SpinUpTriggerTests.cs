@@ -190,6 +190,54 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
+        public void PreSpinTurnsTheBarrelWithoutFiringAndTheFirstPressFiresAtOnce()
+        {
+            var trigger = Minigun();
+            trigger.SetPreSpin(true);
+
+            for (var i = 0; i < 64; i++)
+            {
+                Assert.That(trigger.Tick(_step), Is.Zero);
+            }
+
+            Assert.That(trigger.SpinFraction, Is.EqualTo(1f));
+            Assert.That(trigger.Press(), Is.EqualTo(1));
+
+            trigger.Release();
+            trigger.Tick(_step);
+            Assert.That(trigger.SpinFraction, Is.EqualTo(1f), "still pre-spinning after the trigger is let go");
+
+            trigger.SetPreSpin(false);
+            trigger.Tick(0.25f);
+            Assert.That(trigger.SpinFraction, Is.Zero);
+        }
+
+        [Test]
+        public void StowingStopsThePreSpin()
+        {
+            var trigger = Minigun();
+            trigger.SetPreSpin(true);
+            trigger.Tick(0.5f);
+
+            trigger.Stow();
+            trigger.Tick(0.5f);
+
+            Assert.That(trigger.SpinFraction, Is.Zero);
+        }
+
+        [Test]
+        public void PreSpinReachesTheBarrelThroughTheOuterParts()
+        {
+            var model = TriggerModels.For(new TriggerSpec(
+                FireMode.Auto, _fireInterval, charge: new ChargeSpec(1f, 0.2f, 2f), spinUp: new SpinUpSpec(0.5f, 2f, 0.25f), cycle: new CycleSpec(1f)));
+
+            model.SetPreSpin(true);
+            model.Tick(0.5f);
+
+            Assert.That(model.SpinFraction, Is.EqualTo(0.5f));
+        }
+
+        [Test]
         public void RejectsANegativeTick()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => Minigun().Tick(-1f));

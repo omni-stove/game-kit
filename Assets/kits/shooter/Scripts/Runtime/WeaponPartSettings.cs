@@ -921,6 +921,47 @@ namespace Shooter.Runtime
     }
 
     [Serializable]
+    public sealed class AimAlternateSettings
+    {
+        [SerializeField, Tooltip("構えのボタンの働き。Sights は覗き込む、Steady は銃を腰に置いたまま構える、None は構えない")]
+        private AimMode _mode = AimAlternateSpec.DefaultMode;
+
+        [SerializeField, Tooltip("構えている間、視野角を狭める")]
+        private bool _zoom = AimAlternateSpec.DefaultZoom;
+
+        [SerializeField, Min(0f), Tooltip("構えている間の移動速度の倍率")]
+        private float _moveSpeedMultiplier = AimAlternateSpec.DefaultMoveSpeedMultiplier;
+
+        [SerializeField, Min(0f), Tooltip("構えきったときの反動の倍率")]
+        private float _recoilMultiplier = AimAlternateSpec.DefaultRecoilMultiplier;
+
+        [SerializeField, Tooltip("構えている間、撃たずに銃身を回しておく (回転の部品を持つ武器だけ)")]
+        private bool _preSpin = AimAlternateSpec.DefaultPreSpin;
+
+        public AimMode Mode { get => _mode; set => _mode = value; }
+
+        public bool Zoom { get => _zoom; set => _zoom = value; }
+
+        public float MoveSpeedMultiplier { get => _moveSpeedMultiplier; set => _moveSpeedMultiplier = value; }
+
+        public float RecoilMultiplier { get => _recoilMultiplier; set => _recoilMultiplier = value; }
+
+        public bool PreSpin { get => _preSpin; set => _preSpin = value; }
+
+        public AimAlternateSpec ToSpec() => new AimAlternateSpec(_mode, _zoom, _moveSpeedMultiplier, _recoilMultiplier, _preSpin);
+
+        public void Set(AimAlternateSpec spec)
+        {
+            spec = spec ?? AimAlternateSpec.Default;
+            _mode = spec.Mode;
+            _zoom = spec.Zoom;
+            _moveSpeedMultiplier = spec.MoveSpeedMultiplier;
+            _recoilMultiplier = spec.RecoilMultiplier;
+            _preSpin = spec.PreSpin;
+        }
+    }
+
+    [Serializable]
     public sealed class RoundSettings
     {
         [SerializeField, Tooltip("弾の届け方")]
