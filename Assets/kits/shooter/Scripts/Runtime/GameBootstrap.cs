@@ -100,6 +100,12 @@ namespace Shooter.Runtime
         [SerializeField, Min(0f), Tooltip("三人称のカメラが壁に寄ったときも、目からこれ以上は近づけない距離 (m)")]
         private float _minBoomLength = CameraBoom.DefaultMinLength;
 
+        [SerializeField, Min(0f), Tooltip("遮る物が外れた後、三人称のカメラが元の距離へ戻る時定数 (秒)。0 なら即座に戻る")]
+        private float _boomReturnSeconds = BoomRecovery.DefaultSeconds;
+
+        [SerializeField, Min(0f), Tooltip("三人称で、前に置いてから目がこれより離れたら (m)、テレポートとみなしてカメラの距離を即座に戻す")]
+        private float _boomSnapDistance = ViewRig.DefaultBoomSnapDistance;
+
         [SerializeField, Min(0f), Tooltip("三人称の覗き込みでカメラが目へ寄る間、照準の下に保つ点の、目から最も近い距離 (m)。これより近い点はこの距離にあるものとして保つ")]
         private float _aimHoldMinDistance = AimHold.DefaultMinDistance;
 
@@ -326,6 +332,18 @@ namespace Shooter.Runtime
         {
             get => _minBoomLength;
             set => _minBoomLength = ValidateNonNegativeFinite(value, nameof(value));
+        }
+
+        public float BoomReturnSeconds
+        {
+            get => _boomReturnSeconds;
+            set => _boomReturnSeconds = ValidateNonNegativeFinite(value, nameof(value));
+        }
+
+        public float BoomSnapDistance
+        {
+            get => _boomSnapDistance;
+            set => _boomSnapDistance = ValidateNonNegativeFinite(value, nameof(value));
         }
 
         public float AimHoldMinDistance
@@ -624,6 +642,8 @@ namespace Shooter.Runtime
                 configuredRules != null ? configuredRules.PlayerMaxHealth : inspectorMaxHealth,
                 ValidateThirdPersonOffset(_thirdPersonOffset, nameof(ThirdPersonOffset)),
                 ValidateNonNegativeFinite(_minBoomLength, nameof(MinBoomLength)),
+                ValidateNonNegativeFinite(_boomReturnSeconds, nameof(BoomReturnSeconds)),
+                ValidateNonNegativeFinite(_boomSnapDistance, nameof(BoomSnapDistance)),
                 ValidateNonNegativeFinite(_aimHoldMinDistance, nameof(AimHoldMinDistance)),
                 AdsZoom.ValidateTransitionSeconds(_adsTransitionSeconds, nameof(AdsTransitionSeconds)),
                 _motorSettings,

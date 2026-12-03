@@ -1234,6 +1234,195 @@ namespace Shooter.Tests.EditMode
             return hit.point;
         }
 
+        [Test]
+        public void TheCameraReturnsSmoothlyOnlyAsTicksAdvance()
+        {
+            ShrinkAgainstAWallThenClear();
+
+            _rig.UpdateCameraPosition();
+            _rig.UpdateCameraPosition();
+            Assert.That(BoomLength(), Is.EqualTo(1.2f).Within(1e-3f), "extra calls in a frame do not advance the return");
+
+            _rig.Tick(false, BoomRecovery.DefaultSeconds);
+            // 3 - 1.8 * e^-1
+            Assert.That(BoomLength(), Is.EqualTo(2.3378f).Within(2e-3f));
+
+            _rig.Tick(false, 10f);
+            Assert.That(BoomLength(), Is.EqualTo(3f).Within(1e-4f));
+        }
+
+        [Test]
+        public void ZeroReturnSecondsReturnsAtOnce()
+        {
+            _rig.BoomReturnSeconds = 0f;
+            ShrinkAgainstAWallThenClear();
+
+            _rig.Tick(false, 0f);
+
+            Assert.That(BoomLength(), Is.EqualTo(3f).Within(1e-4f));
+        }
+
+        [Test]
+        public void AWallDuringTheReturnPullsTheCameraInAtOnce()
+        {
+            ShrinkAgainstAWallThenClear();
+            _rig.Tick(false, BoomRecovery.DefaultSeconds);
+            _wall.SetActive(true);
+            Physics.SyncTransforms();
+
+            _rig.Tick(false, 0f);
+
+            Assert.That(BoomLength(), Is.EqualTo(1.2f).Within(1e-3f));
+        }
+
+        [Test]
+        public void ATeleportDropsTheShortenedLength()
+        {
+            ShrinkAgainstAWallThenClear();
+            _body.transform.position += new Vector3(50f, 0f, 0f);
+            Physics.SyncTransforms();
+
+            _rig.Tick(false, 0f);
+
+            Assert.That(BoomLength(), Is.EqualTo(3f).Within(1e-4f));
+        }
+
+        [Test]
+        public void ResettingTheRecoveryDropsTheShortenedLengthInPlace()
+        {
+            ShrinkAgainstAWallThenClear();
+            _rig.ResetBoomRecovery();
+
+            _rig.UpdateCameraPosition();
+
+            Assert.That(BoomLength(), Is.EqualTo(3f).Within(1e-4f));
+        }
+
+        [Test]
+        public void SwitchingTheViewDropsTheShortenedLength()
+        {
+            ShrinkAgainstAWallThenClear();
+            _rig.Mode = ViewMode.FirstPerson;
+            _rig.Mode = ViewMode.ThirdPerson;
+
+            _rig.UpdateCameraPosition();
+
+            Assert.That(BoomLength(), Is.EqualTo(3f).Within(1e-4f));
+        }
+
+        [Test]
+        public void CharactersDoNotShortenTheCameraButAreStillAimedAt()
+        {
+            _rig.Initialize(_eye, _camera);
+            _rig.Mode = ViewMode.ThirdPerson;
+            _rig.ThirdPersonOffset = new Vector3(0f, 0f, -3f);
+            _wall = new GameObject("Other");
+            _wall.transform.position = _eye.position + new Vector3(0f, 0f, -1.5f);
+            _wall.AddComponent<CharacterController>();
+            Physics.SyncTransforms();
+
+            _rig.UpdateCameraPosition();
+
+            Assert.That(BoomLength(), Is.EqualTo(3f).Within(1e-4f));
+            var boom = _rig.ResolveBoomPosition(_eye.position, new Vector3(0f, 0f, -3f));
+            Assert.That(Vector3.Distance(boom, _eye.position), Is.EqualTo(3f).Within(1e-4f));
+            var free = _rig.ResolveFreeMove(_eye.position, new Vector3(0f, 0f, -3f));
+            Assert.That(Vector3.Distance(free, _eye.position), Is.LessThan(1.5f), "the free camera still stops at bodies");
+
+            // 体に当たらなければ向きがほぼ正面になるよう、カメラを肩の横に置いて当たった距離を向きで見分ける
+            _rig.ThirdPersonOffset = new Vector3(0.5f, 0f, -3f);
+            _rig.UpdateCameraPosition();
+            _wall.transform.position = _camera.transform.position + (_camera.transform.forward * 20f);
+            Physics.SyncTransforms();
+            _rig.ResolveAim(100f, out _, out var direction);
+            // 半径 0.5m の体の手前の面は目から 16.5m 先、右に 0.5m
+            Assert.That(direction.x / direction.z, Is.EqualTo(0.5f / 16.5f).Within(1e-3f));
+        }
+
+        [Test]
+        public void ATargetDummyDoesNotShortenTheCamera()
+        {
+            _rig.Initialize(_eye, _camera);
+            _rig.Mode = ViewMode.ThirdPerson;
+            _rig.ThirdPersonOffset = new Vector3(0f, 0f, -3f);
+            _wall = TargetDummy.Create(
+                "Dummy", _body.transform.position + new Vector3(0f, -1f, -1.5f), Quaternion.identity).gameObject;
+            Physics.SyncTransforms();
+
+            _rig.UpdateCameraPosition();
+
+            Assert.That(BoomLength(), Is.EqualTo(3f).Within(1e-4f));
+        }
+
+        [Test]
+        public void ADamageableThatIsNotACharacterStillShortensTheCamera()
+        {
+            _rig.Initialize(_eye, _camera);
+            _rig.Mode = ViewMode.ThirdPerson;
+            _rig.ThirdPersonOffset = new Vector3(0f, 0f, -3f);
+            AddWallBehind();
+            _wall.AddComponent<Damageable>();
+
+            _rig.UpdateCameraPosition();
+
+            Assert.That(BoomLength(), Is.EqualTo(1.2f).Within(1e-3f));
+        }
+
+        [Test]
+        public void TheCameraAndAimMasksAreSeparate()
+        {
+            _rig.Initialize(_eye, _camera);
+            _rig.Mode = ViewMode.ThirdPerson;
+            _rig.ThirdPersonOffset = new Vector3(0f, 0f, -3f);
+            AddWallBehind();
+
+            _rig.AimMask = 0;
+            _rig.UpdateCameraPosition();
+            Assert.That(BoomLength(), Is.EqualTo(1.2f).Within(1e-3f), "the aim mask does not affect the camera");
+
+            _rig.ResetBoomRecovery();
+            _rig.CameraCollisionMask = 0;
+            _rig.UpdateCameraPosition();
+            Assert.That(BoomLength(), Is.EqualTo(3f).Within(1e-4f));
+        }
+
+        [TestCase(-0.1f)]
+        [TestCase(float.NaN)]
+        [TestCase(float.PositiveInfinity)]
+        public void TheBoomRecoverySettingsRejectUnusableValues(float value)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => _rig.BoomReturnSeconds = value);
+            Assert.Throws<ArgumentOutOfRangeException>(() => _rig.BoomSnapDistance = value);
+            Assert.That(_rig.BoomReturnSeconds, Is.EqualTo(BoomRecovery.DefaultSeconds));
+            Assert.That(_rig.BoomSnapDistance, Is.EqualTo(ViewRig.DefaultBoomSnapDistance));
+        }
+
+        private float BoomLength()
+        {
+            return _camera.transform.localPosition.magnitude;
+        }
+
+        // 手前の面は目の 1.4m 後ろなので、半径 0.2m の球は 1.2m で止まる
+        private void AddWallBehind()
+        {
+            _wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            _wall.transform.position = _eye.position + new Vector3(0f, 0f, -1.5f);
+            _wall.transform.localScale = new Vector3(4f, 4f, 0.2f);
+            Physics.SyncTransforms();
+        }
+
+        private void ShrinkAgainstAWallThenClear()
+        {
+            _rig.Initialize(_eye, _camera);
+            _rig.Mode = ViewMode.ThirdPerson;
+            _rig.ThirdPersonOffset = new Vector3(0f, 0f, -3f);
+            AddWallBehind();
+            _rig.Tick(false, 0f);
+            Assert.That(BoomLength(), Is.EqualTo(1.2f).Within(1e-3f));
+            _wall.SetActive(false);
+            Physics.SyncTransforms();
+        }
+
         // この端末のプレイヤーの三人称で、右肩に落ち着いた状態にする。
         private void InitializeLocalThirdPerson()
         {

@@ -45,6 +45,10 @@ namespace Shooter.Runtime
                 player.AddComponent<ViewmodelPresenter>();
                 AttachPlayerFeedback(player, rig, camera, damageable, tuning.Traversal?.Swim);
                 WireDeathAndRespawn(damageable, mover, ads);
+
+                // out の引数はラムダで捕まえられないので写す。
+                var respawnRig = rig;
+                damageable.HealthReset += _ => respawnRig.ResetBoomRecovery();
                 KnockbackMovement.Attach(mover, damageable);
 
                 // 使ったときに足す体力と同じ GameObject に置き、持ち物の重さを武器の重さと一緒に移動の遅さに数える
@@ -132,6 +136,8 @@ namespace Shooter.Runtime
             rig = player.AddComponent<ViewRig>();
             rig.ThirdPersonOffset = tuning.ThirdPersonOffset;
             rig.MinBoomLength = tuning.MinBoomLength;
+            rig.BoomReturnSeconds = tuning.BoomReturnSeconds;
+            rig.BoomSnapDistance = tuning.BoomSnapDistance;
             rig.AimHoldMinDistance = tuning.AimHoldMinDistance;
             rig.Mode = rules.ViewMode;
             rig.AdsEyeView = rules.AdsEyeView;
