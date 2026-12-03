@@ -341,7 +341,7 @@ namespace Shooter.Runtime
             }
 
             var weapon = _mock != null && _mock.Reader != null ? _mock.Reader.Weapon : null;
-            return weapon != null && !weapon.IsHolstered;
+            return weapon != null && !weapon.IsUnarmed && !weapon.IsHolstered;
         }
 
         private bool Bind()
