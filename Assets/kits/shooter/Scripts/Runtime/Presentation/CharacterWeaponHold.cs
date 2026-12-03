@@ -22,6 +22,7 @@ namespace Shooter.Runtime
         private CharacterWeaponHoldSettings _settings;
 
         private readonly BoneTurns _bent = new BoneTurns();
+        private readonly HumanSway _sway = new HumanSway();
         private CharacterWeaponHoldSettings _resolved;
         private CharacterWeaponHoldSettings _ownedSettings;
         private CharacterAnimator _character;
@@ -50,6 +51,7 @@ namespace Shooter.Runtime
         private float _weight;
         private float _pitch;
         private float _raised;
+        private float _swayWeight;
         private Quaternion _elbowTilt = Quaternion.identity;
 
         public Transform Model => _model;
@@ -187,10 +189,12 @@ namespace Shooter.Runtime
 
             if (!held)
             {
+                ResetSway();
                 return;
             }
 
             MatchBodyVisibility();
+            StepSway(settings, pose, deltaSeconds);
             PlaceModel(settings, anchor);
             PoseHands(settings);
         }
@@ -233,6 +237,7 @@ namespace Shooter.Runtime
         {
             _weight = 0f;
             _pitch = 0f;
+            ResetSway();
             if (_model != null)
             {
                 _model.gameObject.SetActive(false);
@@ -402,14 +407,65 @@ namespace Shooter.Runtime
                 || (source is Behaviour behaviour && !behaviour.isActiveAndEnabled);
         }
 
+        // 体の移動・向き・傾きと、段差や足合わせの上下を除いた、アニメーションの胸の姿勢。銃の構えには、それらがもう入っている。
+        // liftMeters と rigRiseMeters は、どちらも当たり判定の足元からの上下で、差がリグの中で腰を動かした分になる。
+        public static Pose AnimatedChest(Vector3 chest, Quaternion chestRotation, Transform rig, float liftMeters, float rigRiseMeters)
+        {
+            var toRig = Quaternion.Inverse(rig.rotation);
+            return new Pose(
+                (toRig * (chest - rig.position)) + (Vector3.up * (rigRiseMeters - liftMeters)), toRig * chestRotation);
+        }
+
+        // 体が大きく動く姿勢では、歩きの揺れでなくその動作を拾う。
+        public static float SwayTarget(CharacterWeaponHoldSettings settings, CharacterPoseParameters pose, bool prone)
+        {
+            if (pose.Swimming || pose.Slide || pose.Parkour != 0 || pose.WallRun != 0 || prone)
+            {
+                return 0f;
+            }
+
+            return pose.Aim ? settings.SwayAimShare : 1f;
+        }
+
+        private void StepSway(CharacterWeaponHoldSettings settings, CharacterPoseParameters pose, float deltaSeconds)
+        {
+            var rig = _character.Rig;
+            if (_torso.Count == 0 || rig == null)
+            {
+                ResetSway();
+                return;
+            }
+
+            var prone = _mock != null && _mock.Reader != null && _mock.Reader.Current.IsProne;
+            var target = SwayTarget(settings, pose, prone);
+            _swayWeight = settings.BlendSeconds > 0f ? Mathf.MoveTowards(_swayWeight, target, deltaSeconds / settings.BlendSeconds) : target;
+
+            var chest = _torso[_torso.Count - 1];
+            var feet = transform.TransformPoint(new Vector3(0f, _character.FeetLocalY(), 0f));
+            var animated = AnimatedChest(chest.position, chest.rotation, rig, Lift(), Vector3.Dot(rig.position - feet, transform.up));
+            _sway.Step(animated.position, animated.rotation, settings.SwaySharpness, deltaSeconds);
+        }
+
+        private void ResetSway()
+        {
+            _sway.Reset();
+            _swayWeight = 0f;
+        }
+
         private void PlaceModel(CharacterWeaponHoldSettings settings, Transform anchor)
         {
             // 水平に構えた位置を決めてから、胴の傾きと一緒に肩を軸に回す。握りを軸に回すと、手首だけが折れる。
             var shoulder = _right.Upper.position;
             var level = Quaternion.Inverse(Pitch(_pitch)) * anchor.rotation;
 
+            // 肩を軸にした計算はアニメーションの揺れを打ち消すので、揺れは構えに足す。先に足し、頭の高さと腕の届く範囲の補正を揺れた銃にかける。
+            var swayOffset = transform.rotation * _sway.Offset(settings.SwayPositionShare * _swayWeight, settings.SwayMaxMeters);
+            var swayTurn = transform.rotation * _sway.Turn(settings.SwayRotationShare * _swayWeight, settings.SwayMaxDegrees)
+                * Quaternion.Inverse(transform.rotation);
+            var swayed = swayTurn * level;
+
             // 構えは当たり判定の体に付き、段差で体と別に跳ぶ。
-            _model.SetPositionAndRotation(anchor.position + (transform.up * Lift()) + (level * settings.GripFromAnchor), level);
+            _model.SetPositionAndRotation(anchor.position + (transform.up * Lift()) + (level * settings.GripFromAnchor) + swayOffset, swayed);
 
             // キットの構えは箱の中心を目の高さに置くので、握りから照準まで高い銃は顔にめり込む。
             var above = Vector3.Dot(_model.TransformPoint(_sight) - _head.position, transform.up) - settings.EyeAboveHeadBone;
@@ -431,7 +487,7 @@ namespace Shooter.Runtime
 
             // 腰だめの銃は肩より下にあり、下を向くと肩を軸に回した先が体の中に入るので、胴の傾きの分だけ回す。
             _elbowTilt = Pitch(_pitch * Mathf.Lerp(settings.TorsoShare(_pitch), 1f, _raised));
-            _model.SetPositionAndRotation(_right.Upper.position + (_elbowTilt * fromShoulder), anchor.rotation);
+            _model.SetPositionAndRotation(_right.Upper.position + (_elbowTilt * fromShoulder), Pitch(_pitch) * swayed);
 
             // しゃがみや遮蔽の姿勢で肩が銃から離れると腕が届かないので、届くところまで銃を寄せる。
             var toWrist = _right.WristFor(RightGrip()) - _right.Upper.position;
@@ -498,6 +554,7 @@ namespace Shooter.Runtime
             }
 
             RestoreCulling();
+            ResetSway();
             _boundAnimator = animator;
             _torso = HumanTorso.AboveLegs(animator);
             _head = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Head) : null;

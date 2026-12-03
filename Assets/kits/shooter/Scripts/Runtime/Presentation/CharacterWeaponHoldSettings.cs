@@ -22,6 +22,12 @@ namespace Shooter.Runtime
         public const float DefaultPitchSharpness = 14f;
         public const float DefaultLoweredHeight = -0.3f;
         public const float DefaultRaisedHeight = -0.1f;
+        public const float DefaultSwayPositionShare = 0f;
+        public const float DefaultSwayRotationShare = 0f;
+        public const float DefaultSwayAimShare = 0.3f;
+        public const float DefaultSwayMaxMeters = 0.05f;
+        public const float DefaultSwayMaxDegrees = 8f;
+        public const float DefaultSwaySharpness = 3f;
 
         public static readonly Vector3 DefaultGripFromAnchor = new Vector3(0f, -0.06f, -0.06f);
         public static readonly Vector3 DefaultMuzzle = new Vector3(0f, 0f, 0.3f);
@@ -63,6 +69,25 @@ namespace Shooter.Runtime
 
         [SerializeField, Min(0.01f), Tooltip("上下の狙いへ胴を寄せる速さ (1/秒)。大きいほど速い")]
         private float _pitchSharpness = DefaultPitchSharpness;
+
+        [Header("歩きや走りの揺れ")]
+        [SerializeField, Range(0f, 1f), Tooltip("胸の骨の揺れのうち、銃の位置に足す割合。0 なら揺らさない")]
+        private float _swayPositionShare = DefaultSwayPositionShare;
+
+        [SerializeField, Range(0f, 1f), Tooltip("胸の骨の揺れのうち、銃の向きに足す割合。0 なら揺らさない")]
+        private float _swayRotationShare = DefaultSwayRotationShare;
+
+        [SerializeField, Range(0f, 1f), Tooltip("覗き込み中に残す揺れの割合")]
+        private float _swayAimShare = DefaultSwayAimShare;
+
+        [SerializeField, Min(0f), Tooltip("揺れで銃を動かす上限 (m)")]
+        private float _swayMaxMeters = DefaultSwayMaxMeters;
+
+        [SerializeField, Range(0f, 90f), Tooltip("揺れで銃を回す上限 (度)")]
+        private float _swayMaxDegrees = DefaultSwayMaxDegrees;
+
+        [SerializeField, Min(0.01f), Tooltip("揺れの中心を今の姿勢へ寄せる速さ (1/秒)。大きいほど、ゆっくりした動きを揺れとみなさない")]
+        private float _swaySharpness = DefaultSwaySharpness;
 
         [Header("腕")]
         [SerializeField, Tooltip("右肘を向ける側。肩から見た体の右・上・前")]
@@ -160,6 +185,42 @@ namespace Shooter.Runtime
         {
             get => _pitchSharpness;
             set => _pitchSharpness = value;
+        }
+
+        public float SwayPositionShare
+        {
+            get => _swayPositionShare;
+            set => _swayPositionShare = value;
+        }
+
+        public float SwayRotationShare
+        {
+            get => _swayRotationShare;
+            set => _swayRotationShare = value;
+        }
+
+        public float SwayAimShare
+        {
+            get => _swayAimShare;
+            set => _swayAimShare = value;
+        }
+
+        public float SwayMaxMeters
+        {
+            get => _swayMaxMeters;
+            set => _swayMaxMeters = value;
+        }
+
+        public float SwayMaxDegrees
+        {
+            get => _swayMaxDegrees;
+            set => _swayMaxDegrees = value;
+        }
+
+        public float SwaySharpness
+        {
+            get => _swaySharpness;
+            set => _swaySharpness = value;
         }
 
         public Vector3 RightElbow
