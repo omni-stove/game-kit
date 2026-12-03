@@ -130,6 +130,7 @@ Demo のシーンは `GameBootstrap` に武器とルールを直に配線して�
   3. 武器のモデルの、左手を添える子に `WeaponSocket` を付け、**Socket Key** に `Socket_Support` を書く。
   4. 合わない武器は、1 の設定の **Categories** か **Weapons** に持ち方を足して合わせる。
   5. 腕の曲がりを変えるなら、**Assets > Create > GameKit > Human Arm Settings** で設定を作り、1 の設定の **Arms** に入れる。
+  6. 歩きや走りで銃を揺らすなら、1 の設定の **Sway Position Share** と **Sway Rotation Share** を 0 より大きくする。
 - 体が人型 (Humanoid) のリグなら、頭と胴を注視点へ向けられる。
   1. **Assets > Create > Shooter > Character Look Settings** で設定を作り、**Attach To Characters** をオンにする。
   2. 1 の設定を `GameContent` の **Character Look** に入れる。

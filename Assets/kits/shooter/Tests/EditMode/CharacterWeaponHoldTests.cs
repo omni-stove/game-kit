@@ -53,6 +53,37 @@ namespace Shooter.Tests.EditMode
             Assert.That(settings.SupportFraction, Is.EqualTo(0.5f));
             Assert.That(settings.SupportDrop, Is.EqualTo(0.05f));
             Assert.That(settings.MinSupportForward, Is.EqualTo(0.1f));
+            Assert.That(settings.SwayPositionShare, Is.EqualTo(0f), "the gun does not sway unless the game asks for it");
+            Assert.That(settings.SwayRotationShare, Is.EqualTo(0f), "the gun does not sway unless the game asks for it");
+            Assert.That(settings.SwayAimShare, Is.EqualTo(0.3f));
+            Assert.That(settings.SwayMaxMeters, Is.EqualTo(0.05f));
+            Assert.That(settings.SwayMaxDegrees, Is.EqualTo(8f));
+            Assert.That(settings.SwaySharpness, Is.EqualTo(3f));
+        }
+
+        [Test]
+        public void TheAnimatedChestLeavesOutTheTiltAndTheLiftOfTheBody()
+        {
+            var rig = Track(new GameObject("Rig")).transform;
+            rig.SetPositionAndRotation(new Vector3(5f, 2f, 7f), Quaternion.Euler(0f, 90f, 10f));
+            var chest = rig.position + (rig.rotation * new Vector3(0.1f, 1.3f, 0f));
+
+            // リグの根が 0.2 上がり、リグの中で腰が 0.05 下がっている。
+            var animated = CharacterWeaponHold.AnimatedChest(chest, rig.rotation * Quaternion.Euler(0f, 15f, 0f), rig, 0.15f, 0.2f);
+
+            Assert.That(Vector3.Distance(animated.position, new Vector3(0.1f, 1.35f, 0f)), Is.LessThan(1e-3f));
+            Assert.That(Quaternion.Angle(animated.rotation, Quaternion.Euler(0f, 15f, 0f)), Is.LessThan(0.1f));
+        }
+
+        [Test]
+        public void TheSwayWeakensWhileAimingAndStopsInOtherMoves()
+        {
+            var settings = CreateSettings();
+
+            Assert.That(CharacterWeaponHold.SwayTarget(settings, Walking(), false), Is.EqualTo(1f));
+            Assert.That(CharacterWeaponHold.SwayTarget(settings, Walking(aim: true), false), Is.EqualTo(0.3f));
+            Assert.That(CharacterWeaponHold.SwayTarget(settings, Walking(aim: true, slide: true), false), Is.EqualTo(0f));
+            Assert.That(CharacterWeaponHold.SwayTarget(settings, Walking(), true), Is.EqualTo(0f));
         }
 
         [Test]
@@ -161,6 +192,11 @@ namespace Shooter.Tests.EditMode
             Assert.That(hold.Weight, Is.EqualTo(0f));
             Assert.That(view.HidesModel, Is.False);
             Assert.That(view.Root.Find(EnemyWeaponView.ModelName).GetComponent<Renderer>().enabled, Is.True);
+        }
+
+        private static CharacterPoseParameters Walking(bool aim = false, bool slide = false)
+        {
+            return new CharacterPoseParameters(1f, false, aim, CharacterPose.CoverNone, false, false, CharacterPose.NoWeapon, slide);
         }
 
         private CharacterWeaponHoldSettings CreateSettings()
