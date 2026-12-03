@@ -455,6 +455,27 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheCharacterLookComesFromTheEntryAndFallsBackToResources()
+        {
+            var content = Content("A");
+            GameContent.Use(content);
+            Assert.That(content.CharacterLook, Is.Null);
+            Assert.That(
+                CharacterLookSettings.Load(),
+                Is.SameAs(Resources.Load<CharacterLookSettings>(CharacterLookSettings.ResourcePath)));
+
+            content.CharacterLook = Track(ScriptableObject.CreateInstance<CharacterLookSettings>());
+            Assert.That(CharacterLookSettings.Load(), Is.SameAs(content.CharacterLook));
+
+            var settings = Track(ScriptableObject.CreateInstance<CharacterLookSettings>());
+            var filled = Track(ScriptableObject.CreateInstance<GameContent>());
+            var left = GameContentAssets.FillEmpty(
+                filled, t => t == typeof(CharacterLookSettings) ? new Object[] { settings } : new Object[0], _ => new TextAsset[0]);
+            Assert.That(filled.CharacterLook, Is.SameAs(settings));
+            Assert.That(left, Does.Not.Contain("CharacterLook"));
+        }
+
+        [Test]
         public void TheCharacterFootPlacementComesFromTheEntryAndFallsBackToResources()
         {
             var content = Content("A");

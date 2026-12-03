@@ -130,6 +130,11 @@ Demo のシーンは `GameBootstrap` に武器とルールを直に配線して�
   3. 武器のモデルの、左手を添える子に `WeaponSocket` を付け、**Socket Key** に `Socket_Support` を書く。
   4. 合わない武器は、1 の設定の **Categories** か **Weapons** に持ち方を足して合わせる。
   5. 腕の曲がりを変えるなら、**Assets > Create > GameKit > Human Arm Settings** で設定を作り、1 の設定の **Arms** に入れる。
+- 体が人型 (Humanoid) のリグなら、頭と胴を注視点へ向けられる。
+  1. **Assets > Create > Shooter > Character Look Settings** で設定を作り、**Attach To Characters** をオンにする。
+  2. 1 の設定を `GameContent` の **Character Look** に入れる。
+  3. 会話や警戒の処理から、体の `CharacterLook` の `LookAt` に注視点を渡し、終わったら `Clear` を呼ぶ。
+  4. 角度や速さを変えるなら、**Assets > Create > GameKit > Human Look Settings** で設定を作り、1 の設定の **Look** に入れる。
 - 差し替える銃のモデル (一人称・敵の銃・付ける物) は、銃口・薬莢の出口・照準の点にする子に `WeaponSocket` を付け、**Socket Key** に `Socket_Muzzle`・`Socket_ShellEject`・`Socket_Sight` を書く。付ける物を載せる口は `Socket_<枠>`。子の名前では探さないので、目印の無い子は使われない。
 - タレットを 1 つの Prefab で差し替えるなら、敵の方へ回す子に `TurretHead` を付ける。付いていなければ全体が回る。
 - 画面 (HUD・メニュー) はキットに無い。Demo の `Shooter.Runtime.UI` を写して直すか、`GameSignals` と `CombatEvents` を読む自分の画面を作る ([Assets/kits/shooter/README.md](../Assets/kits/shooter/README.md) の「ゲームの中身をつなぐ」)。
