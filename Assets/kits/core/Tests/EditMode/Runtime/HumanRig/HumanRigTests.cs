@@ -1,0 +1,319 @@
+using System;
+using System.Collections.Generic;
+using GameKit.Core;
+using NUnit.Framework;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace GameKit.Runtime.Tests
+{
+    // Edit Mode では Animator が骨を書かないので、T ポーズで組んだ骨をアニメーションの評価の結果とみなす。
+    public sealed class HumanRigTests
+    {
+        private const float Tolerance = 1e-3f;
+
+        private readonly List<Object> _created = new List<Object>();
+
+        [TearDown]
+        public void TearDown()
+        {
+            for (var i = _created.Count - 1; i >= 0; i--)
+            {
+                if (_created[i] != null)
+                {
+                    Object.DestroyImmediate(_created[i]);
+                }
+            }
+
+            _created.Clear();
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void ReachPutsThePalmOnTheGripAndTurnsTheHandToIt(bool right)
+        {
+            var arm = HumanArm.Bind(CreateHuman(), right);
+            var side = right ? 1f : -1f;
+            var grip = new HandGrip(new Vector3(side * 0.2f, 1.3f, 0.35f), Vector3.forward, Vector3.up);
+
+            arm.Reach(grip, arm.Upper.position + new Vector3(side * 0.7f, -0.7f, -0.2f), 1f);
+
+            AssertNear(arm.Hand.position + (arm.Hand.rotation * arm.PalmLocal), grip.Position);
+            Assert.That(Quaternion.Angle(arm.Hand.rotation, arm.HandRotation(grip)), Is.LessThan(0.1f));
+            Assert.That(arm.Lower.position.y, Is.LessThan(arm.Upper.position.y), "the elbow bends toward the pole");
+        }
+
+        [Test]
+        public void ReachingAgainFromTheSolvedPoseGivesTheSamePose()
+        {
+            var arm = HumanArm.Bind(CreateHuman(), true);
+            var grip = new HandGrip(new Vector3(0.2f, 1.3f, 0.35f), Vector3.forward, Vector3.up);
+            var pole = arm.Upper.position + Vector3.down;
+            arm.Reach(grip, pole, 1f);
+            var upper = arm.Upper.rotation;
+            var lower = arm.Lower.rotation;
+
+            arm.Reach(grip, pole, 1f);
+
+            Assert.That(Quaternion.Angle(arm.Upper.rotation, upper), Is.LessThan(0.1f));
+            Assert.That(Quaternion.Angle(arm.Lower.rotation, lower), Is.LessThan(0.1f), "the forearm twist does not pile up");
+        }
+
+        [TestCase(1)]
+        [TestCase(3)]
+        public void RestoreGivesBackThePoseBeforeTheFirstReach(int reaches)
+        {
+            var animator = CreateHuman();
+            var arm = HumanArm.Bind(animator, true);
+            var finger = animator.GetBoneTransform(HumanBodyBones.RightIndexProximal);
+            arm.Upper.localRotation = Quaternion.Euler(0f, 0f, -30f);
+            finger.localRotation = Quaternion.Euler(0f, 0f, -20f);
+            var bones = new[] { arm.Upper, arm.Lower, arm.Hand, finger };
+            var before = Array.ConvertAll(bones, b => b.localRotation);
+            for (var i = 0; i < reaches; i++)
+            {
+                arm.Reach(new HandGrip(new Vector3(0.2f, 1.3f, 0.35f), Vector3.forward, Vector3.up), arm.Upper.position + Vector3.down, 0.5f);
+            }
+
+            Assert.That(Quaternion.Angle(arm.Upper.localRotation, before[0]), Is.GreaterThan(1f));
+            arm.Restore();
+
+            for (var i = 0; i < bones.Length; i++)
+            {
+                Assert.That(Quaternion.Angle(bones[i].localRotation, before[i]), Is.LessThan(0.1f), bones[i].name);
+            }
+        }
+
+        [Test]
+        public void ReachingPartWayEveryFrameDoesNotPileUpWhenRestored()
+        {
+            var arm = HumanArm.Bind(CreateHuman(), true);
+            var grip = new HandGrip(new Vector3(0.2f, 1.3f, 0.35f), Vector3.forward, Vector3.up);
+            var pole = arm.Upper.position + Vector3.down;
+            arm.Reach(grip, pole, 0.5f);
+            var upper = arm.Upper.localRotation;
+            var hand = arm.Hand.rotation;
+            for (var i = 0; i < 5; i++)
+            {
+                arm.Restore();
+                arm.Reach(grip, pole, 0.5f);
+            }
+
+            Assert.That(Quaternion.Angle(arm.Upper.localRotation, upper), Is.LessThan(0.1f));
+            Assert.That(Quaternion.Angle(arm.Hand.rotation, hand), Is.LessThan(0.1f));
+        }
+
+        [Test]
+        public void RestoreKeepsABoneWrittenAfterTheReachAndHappensOnce()
+        {
+            var arm = HumanArm.Bind(CreateHuman(), true);
+            var lower = arm.Lower.localRotation;
+            arm.Reach(new HandGrip(new Vector3(0.2f, 1.3f, 0.35f), Vector3.forward, Vector3.up), arm.Upper.position + Vector3.down, 1f);
+            var reached = arm.Lower.localRotation;
+            var written = Quaternion.Euler(0f, 0f, 80f);
+            arm.Upper.localRotation = written;
+
+            arm.Restore();
+            Assert.That(Quaternion.Angle(arm.Upper.localRotation, written), Is.LessThan(0.1f));
+            Assert.That(Quaternion.Angle(arm.Lower.localRotation, lower), Is.LessThan(0.1f));
+
+            arm.Lower.localRotation = reached;
+            arm.Restore();
+            Assert.That(Quaternion.Angle(arm.Lower.localRotation, reached), Is.LessThan(0.1f));
+        }
+
+        [Test]
+        public void AtWeightZeroTheArmKeepsItsPose()
+        {
+            var arm = HumanArm.Bind(CreateHuman(), true);
+            var upper = arm.Upper.rotation;
+            var hand = arm.Hand.rotation;
+
+            arm.Reach(new HandGrip(new Vector3(0.2f, 1.3f, 0.35f), Vector3.forward, Vector3.up), Vector3.zero, 0f);
+
+            Assert.That(arm.Upper.rotation, Is.EqualTo(upper));
+            Assert.That(arm.Hand.rotation, Is.EqualTo(hand));
+            Assert.Throws<ArgumentOutOfRangeException>(() => arm.Reach(default, Vector3.zero, 1.5f));
+        }
+
+        [Test]
+        public void TheLengthsComeFromTheBonesAndTheSpec()
+        {
+            var arm = HumanArm.Bind(CreateHuman(), true, new HumanArmSpec(palmMeters: 0.1f, maxReach: 0.5f));
+
+            Assert.That(arm.Length, Is.EqualTo(0.55f).Within(Tolerance));
+            Assert.That(arm.MaxReach, Is.EqualTo(0.275f).Within(Tolerance));
+            Assert.That(arm.PalmLocal.magnitude, Is.EqualTo(0.1f).Within(Tolerance));
+        }
+
+        [Test]
+        public void ARigThatIsNotHumanHasNoArmAndNoTorso()
+        {
+            var animator = Track(new GameObject("Generic")).AddComponent<Animator>();
+
+            Assert.That(HumanArm.Bind(animator, true), Is.Null);
+            Assert.That(HumanArm.Bind(null, true), Is.Null);
+            Assert.That(HumanTorso.AboveLegs(animator), Is.Empty);
+        }
+
+        [Test]
+        public void TheTorsoLeavesOutBonesTheLegsHangFrom()
+        {
+            var normal = CreateHuman();
+            var biped = CreateHuman(legsUnderSpine: true);
+
+            Assert.That(
+                HumanTorso.AboveLegs(normal),
+                Is.EqualTo(new[] { normal.GetBoneTransform(HumanBodyBones.Spine), normal.GetBoneTransform(HumanBodyBones.Chest) }));
+            Assert.That(HumanTorso.AboveLegs(biped), Is.EqualTo(new[] { biped.GetBoneTransform(HumanBodyBones.Chest) }));
+        }
+
+        [Test]
+        public void CurlStartsFromTheOpenFingersEachTime()
+        {
+            var animator = CreateHuman();
+            var arm = HumanArm.Bind(animator, true);
+            var finger = animator.GetBoneTransform(HumanBodyBones.RightIndexProximal);
+            var open = finger.localRotation;
+
+            arm.Curl(40f);
+            arm.Curl(40f);
+
+            Assert.That(Quaternion.Angle(finger.localRotation, open), Is.EqualTo(40f).Within(0.1f));
+        }
+
+        [Test]
+        public void TurnsAreUndoneEvenWhenABoneIsTurnedTwice()
+        {
+            var bone = Track(new GameObject("Bone")).transform;
+            var turns = new BoneTurns();
+            turns.Turn(null, Quaternion.identity);
+            turns.Turn(bone, Quaternion.Euler(20f, 0f, 0f));
+            turns.Turn(bone, Quaternion.Euler(0f, 30f, 0f));
+
+            turns.Restore();
+
+            Assert.That(Quaternion.Angle(bone.localRotation, Quaternion.identity), Is.LessThan(0.1f));
+        }
+
+        [Test]
+        public void ABoneWrittenAfterTheTurnKeepsWhatWasWritten()
+        {
+            var bone = Track(new GameObject("Bone")).transform;
+            var turns = new BoneTurns();
+            turns.Turn(bone, Quaternion.Euler(20f, 0f, 0f));
+            var written = Quaternion.Euler(0f, 50f, 0f);
+            bone.localRotation = written;
+
+            turns.Restore();
+
+            Assert.That(Quaternion.Angle(bone.localRotation, written), Is.LessThan(0.1f));
+        }
+
+        [Test]
+        public void SlidingBackBringsTheWristIntoReach()
+        {
+            Assert.That(HumanArm.SlideIntoReach(new Vector3(0.3f, 0f, 0.9f), Vector3.forward, 0.5f), Is.EqualTo(0.5f).Within(1e-5f));
+            Assert.That(HumanArm.SlideIntoReach(new Vector3(0.3f, 0f, 0.4f), Vector3.forward, 0.5f), Is.EqualTo(0f).Within(1e-5f));
+            Assert.That(HumanArm.SlideIntoReach(new Vector3(0.6f, 0f, 0.4f), Vector3.forward, 0.5f), Is.EqualTo(0.4f).Within(1e-5f), "out of reach to the side, it comes level with the shoulder");
+        }
+
+        [Test]
+        public void TheSettingsStartFromTheSpecDefaultsAndReportInvalidValues()
+        {
+            var settings = Track(ScriptableObject.CreateInstance<HumanArmSettings>());
+            var spec = settings.ToSpec();
+            Assert.That(spec.PalmMeters, Is.EqualTo(HumanArmSpec.DefaultPalmMeters));
+            Assert.That(spec.StartFlexDegrees, Is.EqualTo(HumanArmSpec.DefaultStartFlexDegrees));
+            Assert.That(spec.ForearmTwist, Is.EqualTo(HumanArmSpec.DefaultForearmTwist));
+            Assert.That(spec.FingerCurlDegrees, Is.EqualTo(HumanArmSpec.DefaultFingerCurlDegrees));
+            Assert.That(spec.MaxReach, Is.EqualTo(HumanArmSpec.DefaultMaxReach));
+
+            settings.ForearmTwist = 2f;
+            Assert.Throws<InvalidOperationException>(() => settings.ToSpec());
+        }
+
+        private Animator CreateHuman(bool legsUnderSpine = false)
+        {
+            var root = Track(new GameObject("Human"));
+            var human = new List<HumanBone>();
+            var skeleton = new List<SkeletonBone> { Skeleton(root.transform) };
+
+            Transform Add(string bone, string humanName, Transform parent, Vector3 worldPosition)
+            {
+                var added = new GameObject(bone).transform;
+                added.SetParent(parent, false);
+                added.position = worldPosition;
+                skeleton.Add(Skeleton(added));
+                var limit = new HumanLimit { useDefaultValues = true };
+                human.Add(new HumanBone { boneName = bone, humanName = humanName, limit = limit });
+                return added;
+            }
+
+            var hips = Add("Hips", "Hips", root.transform, new Vector3(0f, 1f, 0f));
+            var spine = Add("Spine", "Spine", hips, new Vector3(0f, 1.1f, 0f));
+            var chest = Add("Chest", "Chest", spine, new Vector3(0f, 1.25f, 0f));
+            var neck = Add("Neck", "Neck", chest, new Vector3(0f, 1.5f, 0f));
+            Add("Head", "Head", neck, new Vector3(0f, 1.6f, 0f));
+            foreach (var side in new[] { "Left", "Right" })
+            {
+                var x = side == "Right" ? 1f : -1f;
+                var thigh = Add(side + "UpperLeg", side + "UpperLeg", legsUnderSpine ? spine : hips, new Vector3(x * 0.1f, 0.95f, 0f));
+                var shin = Add(side + "LowerLeg", side + "LowerLeg", thigh, new Vector3(x * 0.1f, 0.5f, 0.01f));
+                Add(side + "Foot", side + "Foot", shin, new Vector3(x * 0.1f, 0.08f, 0f));
+                var shoulder = Add(side + "Shoulder", side + "Shoulder", chest, new Vector3(x * 0.05f, 1.42f, 0f));
+                var upper = Add(side + "UpperArm", side + "UpperArm", shoulder, new Vector3(x * 0.18f, 1.42f, 0f));
+                var lower = Add(side + "LowerArm", side + "LowerArm", upper, new Vector3(x * 0.46f, 1.42f, 0f));
+                var hand = Add(side + "Hand", side + "Hand", lower, new Vector3(x * 0.73f, 1.42f, 0f));
+                var z = 0.03f;
+                foreach (var finger in new[] { "Index", "Middle", "Little" })
+                {
+                    var proximal = Add(side + finger + "1", side + " " + finger + " Proximal", hand, new Vector3(x * 0.82f, 1.42f, z));
+                    var middle = Add(side + finger + "2", side + " " + finger + " Intermediate", proximal, new Vector3(x * 0.86f, 1.42f, z));
+                    Add(side + finger + "3", side + " " + finger + " Distal", middle, new Vector3(x * 0.89f, 1.42f, z));
+                    z -= 0.03f;
+                }
+            }
+
+            var description = new HumanDescription
+            {
+                human = human.ToArray(),
+                skeleton = skeleton.ToArray(),
+                upperArmTwist = 0.5f,
+                lowerArmTwist = 0.5f,
+                upperLegTwist = 0.5f,
+                lowerLegTwist = 0.5f,
+                armStretch = 0.05f,
+                legStretch = 0.05f,
+            };
+            var avatar = Track(AvatarBuilder.BuildHumanAvatar(root, description));
+            Assert.That(avatar.isValid && avatar.isHuman, Is.True, "the test body must be a valid human avatar");
+            var animator = root.AddComponent<Animator>();
+            animator.avatar = avatar;
+            return animator;
+        }
+
+        private static SkeletonBone Skeleton(Transform bone)
+        {
+            return new SkeletonBone
+            {
+                name = bone.name,
+                position = bone.localPosition,
+                rotation = bone.localRotation,
+                scale = Vector3.one,
+            };
+        }
+
+        private static void AssertNear(Vector3 actual, Vector3 expected)
+        {
+            Assert.That(Vector3.Distance(actual, expected), Is.LessThan(Tolerance), $"expected {expected} but was {actual}");
+        }
+
+        private T Track<T>(T created)
+            where T : Object
+        {
+            _created.Add(created);
+            return created;
+        }
+    }
+}

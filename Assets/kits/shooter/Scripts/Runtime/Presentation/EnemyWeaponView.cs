@@ -26,6 +26,7 @@ namespace Shooter.Runtime
         private float _kick;
         private MockPartPose _pose;
         private bool _hasPose;
+        private bool _hidesModel;
 
         public Transform Root => _root;
         public Transform Muzzle => _muzzle;
@@ -37,6 +38,22 @@ namespace Shooter.Runtime
         {
             get => _modelPrefab;
             set => _modelPrefab = value;
+        }
+
+        // 体に別の銃を持たせる部品があるとき、銃の姿勢と銃口はそのままに、銃の見た目だけを隠す。
+        public bool HidesModel
+        {
+            get => _hidesModel;
+            set
+            {
+                if (_hidesModel == value)
+                {
+                    return;
+                }
+
+                _hidesModel = value;
+                ShowRenderers();
+            }
         }
 
         private void Awake()
@@ -125,6 +142,8 @@ namespace Shooter.Runtime
                 WeaponSocket.Mark(_muzzle.gameObject, MuzzleName);
             }
 
+            ShowRenderers();
+
             _presentation = GetComponent<WeaponPresentation>();
             if (_presentation != null && _presentation.WeaponModel == null)
             {
@@ -160,14 +179,7 @@ namespace Shooter.Runtime
             {
                 _root.gameObject.SetActive(shown);
                 // DeathBodyPresenter は倒れたときに体の Renderer を消し、復活で戻すのは持ち主に任せている。
-                foreach (var gunRenderer in _renderers)
-                {
-                    if (gunRenderer != null)
-                    {
-                        gunRenderer.enabled = true;
-                    }
-                }
-
+                ShowRenderers();
                 _hasPose = false;
             }
 
@@ -185,6 +197,17 @@ namespace Shooter.Runtime
             var feet = transform.InverseTransformPoint(_enemy.GroundPosition);
             _root.localPosition = feet + posed.Position;
             _root.localRotation = posed.Rotation;
+        }
+
+        private void ShowRenderers()
+        {
+            foreach (var gunRenderer in _renderers)
+            {
+                if (gunRenderer != null)
+                {
+                    gunRenderer.enabled = !_hidesModel;
+                }
+            }
         }
 
         private MockPartPose TargetPose()

@@ -225,6 +225,27 @@ namespace Shooter.Tests.EditMode
             Assert.That(view.Root.GetComponentInChildren<Collider>(true), Is.Null);
         }
 
+        [Test]
+        public void HidingTheGunsModelKeepsItHiddenWhenTheGunIsShownAgain()
+        {
+            var agent = CreateAgent("enemy-1", EnemyArchetype.Rifleman);
+            var view = agent.gameObject.AddComponent<EnemyWeaponView>();
+            view.HidesModel = true;
+            view.Refresh(0.016f);
+            var model = view.Root.Find(EnemyWeaponView.ModelName).GetComponent<Renderer>();
+            Assert.That(model.enabled, Is.False);
+
+            agent.Disarm();
+            view.Refresh(0.016f);
+            agent.EquipWeapon(_rifle);
+            view.Refresh(0.016f);
+            Assert.That(view.IsShown, Is.True);
+            Assert.That(model.enabled, Is.False);
+
+            view.HidesModel = false;
+            Assert.That(model.enabled, Is.True);
+        }
+
         private static void AssertInstanceOf(Transform instance, GameObject prefab)
         {
             Assert.That(instance, Is.Not.Null);

@@ -42,6 +42,20 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheSupportOfAnAttachmentWinsOverTheModels()
+        {
+            var model = Create("Rifle", null);
+            var own = CreateSocket("Handguard", model.transform, WeaponSockets.SupportName);
+            Assert.That(new WeaponSockets(model.transform).Support, Is.SameAs(own.transform));
+
+            var grip = Create("Grip", model.transform);
+            grip.AddComponent<WeaponAttachmentModel>();
+            var held = CreateSocket("Handle", grip.transform, WeaponSockets.SupportName);
+            Assert.That(new WeaponSockets(model.transform).Support, Is.SameAs(held.transform));
+            Assert.That(WeaponSockets.None.Support, Is.Null);
+        }
+
+        [Test]
         public void SocketPosesFollowTheSocketTransforms()
         {
             var model = Create("Rifle", null);

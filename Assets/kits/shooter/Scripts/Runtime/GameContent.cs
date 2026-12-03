@@ -241,6 +241,9 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("リグの足を段や坂に合わせる IK の調整値・骨のパスと、姿勢ごとの重み。空なら Resources/Presentation/CharacterFootPlacementSettings、それも無ければ既定のリグの骨と既定値で当てる")]
         private CharacterFootPlacementSettings _characterFootPlacement;
 
+        [SerializeField, Tooltip("人型のリグに武器のモデルを両手で持たせる設定。空なら Resources/Presentation/CharacterWeaponHoldSettings。どちらも無いか、その設定で有効にしていなければ持たせない")]
+        private CharacterWeaponHoldSettings _characterWeaponHold;
+
         [SerializeField, Tooltip("メニューから移るシーンの Id とシーンのルート。空なら Resources/Menu/MenuSceneSettings")]
         private MenuSceneSettings _menuScenes;
 
@@ -774,6 +777,12 @@ namespace Shooter.Runtime
         {
             get => _characterFootPlacement;
             set => _characterFootPlacement = value;
+        }
+
+        public CharacterWeaponHoldSettings CharacterWeaponHold
+        {
+            get => _characterWeaponHold;
+            set => _characterWeaponHold = value;
         }
 
         public MenuSceneSettings MenuScenes

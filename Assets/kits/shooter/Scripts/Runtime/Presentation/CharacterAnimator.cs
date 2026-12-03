@@ -245,7 +245,10 @@ namespace Shooter.Runtime
             if (!BuildRig())
             {
                 enabled = false;
+                return;
             }
+
+            CharacterWeaponHold.AttachIfEnabled(this);
         }
 
         private void LateUpdate()
