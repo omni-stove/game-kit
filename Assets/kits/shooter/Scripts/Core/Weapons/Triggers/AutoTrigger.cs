@@ -21,6 +21,10 @@ namespace Shooter.Core
 
         public float SpinFraction => 0f;
 
+        public void SetPreSpin(bool spinning)
+        {
+        }
+
         public int Press()
         {
             _held = true;

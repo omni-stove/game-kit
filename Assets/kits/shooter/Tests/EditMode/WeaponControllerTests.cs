@@ -995,6 +995,42 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void SteadyAimingSlowsTheWalkAndSoftensTheRecoil()
+        {
+            _rifle.RecoilPitchDegrees = 2f;
+            _rifle.RecoilYawDegrees = 0f;
+            _rifle.AimAlternate.Set(new Shooter.Core.AimAlternateSpec(Shooter.Core.AimMode.Steady, true, 0.5f, 0.6f));
+            _controller.Initialize(_camera.transform, _attack, _reload, _rifle);
+            var hip = _controller.CarrySpeedMultiplier(Shooter.Core.CarryLoadSpec.Default);
+
+            _controller.AimingSource = () => true;
+            _controller.AdsProgressSource = () => 1f;
+
+            Assert.That(_controller.CarrySpeedMultiplier(Shooter.Core.CarryLoadSpec.Default), Is.EqualTo(hip * 0.5f).Within(1e-5f));
+            Assert.That(_controller.Fire(), Is.True);
+            Assert.That(_controller.Recoil.PitchUpDegrees, Is.EqualTo(1.2f).Within(1e-5f));
+        }
+
+        [Test]
+        public void AimingSpinsTheBarrelUpWithoutFiringAndABlockedTriggerLetsItSpinDown()
+        {
+            _rifle.SpinUp.Set(new Shooter.Core.SpinUpSpec(0.5f, 2f, 0.25f));
+            _rifle.AimAlternate.Set(new Shooter.Core.AimAlternateSpec(Shooter.Core.AimMode.Steady, preSpin: true));
+            _controller.Initialize(_camera.transform, _attack, _reload, _rifle);
+            _controller.AimingSource = () => true;
+            _controller.PullTrigger(false, false);
+
+            _controller.Tick(1f);
+            Assert.That(_controller.PullTrigger(false, false), Is.False);
+            Assert.That(_controller.SpinFraction, Is.EqualTo(1f));
+
+            _controller.FireBlocker = () => true;
+            _controller.Tick(1f);
+            _controller.PullTrigger(false, false);
+            Assert.That(_controller.SpinFraction, Is.Zero);
+        }
+
+        [Test]
         public void MovingAddsTheMoveSpread()
         {
             _rifle.HipSpreadDegrees = 2f;

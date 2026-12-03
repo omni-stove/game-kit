@@ -35,8 +35,9 @@ namespace Shooter.Runtime
                     return null;
                 }
 
-                var levels = ZoomLevels(WeaponSource?.Invoke());
-                if (levels == null || levels.Count < 2)
+                var spec = WeaponSource?.Invoke();
+                var levels = ZoomLevels(spec);
+                if (levels == null || levels.Count < 2 || !spec.Aim.Alternate.Zoom)
                 {
                     return null;
                 }
@@ -54,7 +55,7 @@ namespace Shooter.Runtime
 
             var spec = WeaponSource?.Invoke();
             var levels = ZoomLevels(spec);
-            if (levels == null || levels.Count < 2)
+            if (levels == null || levels.Count < 2 || !spec.Aim.Alternate.Zoom)
             {
                 return false;
             }
@@ -81,6 +82,11 @@ namespace Shooter.Runtime
             }
 
             FollowZoomWeapon(spec);
+            if (!spec.Aim.Alternate.Zoom)
+            {
+                return _hipFieldOfView;
+            }
+
             var target = levels[Math.Min(_zoomLevelIndex, levels.Count - 1)];
             return _zoomLevelBlend >= 1f ? target : AdsZoom.Interpolate(_zoomLevelFrom, target, _zoomLevelBlend);
         }

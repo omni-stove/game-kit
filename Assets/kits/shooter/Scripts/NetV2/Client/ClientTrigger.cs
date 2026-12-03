@@ -62,6 +62,11 @@ namespace Shooter.NetV2
             _unspentSeconds += deltaSeconds;
         }
 
+        public void SetPreSpin(bool spinning)
+        {
+            Model.SetPreSpin(spinning);
+        }
+
         public TriggerPull Pull(bool isPressed, bool wasPressedThisFrame)
         {
             var shots = 0;

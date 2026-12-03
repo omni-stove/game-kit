@@ -109,7 +109,7 @@ namespace Shooter.NetV2
                 }
 
                 var spec = _weapons.OwnSpecFor(ClientFire.CurrentWeaponId(CurrentOwner()));
-                return spec != null ? spec.Aim.Sight : null;
+                return spec != null && spec.Aim.Alternate.UsesSights ? spec.Aim.Sight : null;
             }
         }
 

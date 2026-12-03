@@ -188,6 +188,12 @@ MonoBehaviour:
     _eyeViewInThirdPerson: 0
     _aimedInProgress: 0.9
     _visionMode: 0
+  _aimAlternate:
+    _mode: 1
+    _zoom: 1
+    _moveSpeedMultiplier: 0.5
+    _recoilMultiplier: 0.6
+    _preSpin: 1
   _ammoTypes: []
   _shield:
     _enabled: 0

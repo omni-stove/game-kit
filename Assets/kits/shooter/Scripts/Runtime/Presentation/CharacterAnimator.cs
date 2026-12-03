@@ -607,7 +607,7 @@ namespace Shooter.Runtime
                 _mover.IsGrounded,
                 _mover.IsCrouched,
                 _mover.IsSprinting,
-                _ads != null && _ads.IsAiming,
+                _ads != null && _ads.IsAimingSights,
                 cover,
                 _damageable != null && _damageable.IsDowned,
                 _damageable != null && _damageable.IsDead,

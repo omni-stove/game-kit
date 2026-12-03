@@ -506,6 +506,24 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheAimAlternateGoesIntoTheSpecAndBack()
+        {
+            var definition = NewDefinition("Steady");
+            Assert.That(definition.ToSpec().Aim.Alternate.IsDefault, Is.True);
+
+            definition.AimAlternate.Set(new AimAlternateSpec(AimMode.Steady, false, 0.5f, 0.6f, true));
+            var alternate = definition.ToSpec().Aim.Alternate;
+            Assert.That(alternate.Mode, Is.EqualTo(AimMode.Steady));
+            Assert.That(alternate.Zoom, Is.False);
+            Assert.That(alternate.MoveSpeedMultiplier, Is.EqualTo(0.5f));
+            Assert.That(alternate.RecoilMultiplier, Is.EqualTo(0.6f));
+            Assert.That(alternate.PreSpin, Is.True);
+
+            definition.AimAlternate.Set(AimAlternateSpec.Default);
+            Assert.That(definition.ToSpec().Aim.Alternate.IsDefault, Is.True);
+        }
+
+        [Test]
         public void TheSightsVisionModeGoesIntoTheSpecAndBack()
         {
             var definition = NewDefinition("Thermal");

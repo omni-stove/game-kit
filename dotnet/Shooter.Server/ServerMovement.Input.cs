@@ -64,7 +64,7 @@ namespace Shooter.Server
                     frame.Has(InputButtons.Prone),
                     false,
                     false,
-                    CarrySpeedMultiplier(mover),
+                    CarrySpeedMultiplier(mover) * AimSpeedMultiplier(mover, frame),
                     lean: LeanInput.Combine(frame.Has(InputButtons.LeanLeft), frame.Has(InputButtons.LeanRight)),
                     openParachute: frame.Has(InputButtons.OpenParachute),
                     closeParachute: frame.Has(InputButtons.CloseParachute))
@@ -128,6 +128,14 @@ namespace Shooter.Server
             var shield = body.RaisedShield?.MoveSpeedMultiplier ?? 1f;
             return _settings.Motor.CarryLoad.SpeedMultiplier(body.HeldWeapon, body.CarriedWeapons, body.CarriedItemWeight) * shield
                 * body.MoveSpeedMultiplier;
+        }
+
+        // CarrySpeedMultiplier に含めないのは、持ち主の予測 (ClientMatch.Step) が押した tick から自分で掛けるため
+        private float AimSpeedMultiplier(Mover mover, InputFrame frame)
+        {
+            return _context.Bodies.TryGet(mover.Player.PlayerId, out var body) && body.HeldWeapon != null
+                ? body.HeldWeapon.Aim.Alternate.MoveSpeedMultiplierFor(frame.Has(InputButtons.Aim) && !mover.Downed)
+                : 1f;
         }
 
         private void Warn(Mover mover, string text)

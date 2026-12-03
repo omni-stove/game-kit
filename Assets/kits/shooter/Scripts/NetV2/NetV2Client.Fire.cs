@@ -98,7 +98,7 @@ namespace Shooter.NetV2
             }
 
             var reloading = owner != null && owner.Weapon.IsReloading;
-            _local.BlocksAds = (trigger != null && (trigger.BlocksAds || ClientAkimbo.BlocksAds(trigger.Spec)))
+            _local.BlocksAds = (trigger != null && (trigger.BlocksAds || ClientAkimbo.BlocksAds(trigger.Spec) || !trigger.Spec.Aim.Alternate.AllowsAiming))
                 || (reloading && latest.Match.Rules.BlocksAimWhileReloading);
             TriggerRight(direction, trigger, held, pressed, weaponId, latest, owner);
 
@@ -142,6 +142,7 @@ namespace Shooter.NetV2
                 return;
             }
 
+            trigger.SetPreSpin(trigger.Spec.Aim.Alternate.PreSpinsFor(_local.IsAiming));
             trigger.Tick(Time.deltaTime);
             var pull = trigger.Pull(held, pressed);
             _hud?.ShowCharge(trigger.Model.ChargeFraction);

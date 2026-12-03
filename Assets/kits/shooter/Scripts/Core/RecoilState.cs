@@ -18,15 +18,20 @@ namespace Shooter.Core
 
         public bool IsAtRest => PitchUpDegrees == 0f && YawDegrees == 0f;
 
-        public void Kick(WeaponSpec spec, int playerId, int shotIndex)
+        public void Kick(WeaponSpec spec, int playerId, int shotIndex, float multiplier = 1f)
         {
             if (spec == null)
             {
                 throw new ArgumentNullException(nameof(spec));
             }
 
-            var yaw = YawKick(spec, playerId, shotIndex);
-            PitchUpDegrees = Math.Min(MaxOffsetDegrees, PitchUpDegrees + spec.RecoilPitchDegrees);
+            if (!(multiplier >= 0f) || float.IsInfinity(multiplier))
+            {
+                throw new ArgumentOutOfRangeException(nameof(multiplier), multiplier, "multiplier must be a non-negative finite number");
+            }
+
+            var yaw = YawKick(spec, playerId, shotIndex) * multiplier;
+            PitchUpDegrees = Math.Min(MaxOffsetDegrees, PitchUpDegrees + (spec.RecoilPitchDegrees * multiplier));
             YawDegrees = Math.Max(-MaxOffsetDegrees, Math.Min(MaxOffsetDegrees, YawDegrees + yaw));
             _recoveryPerSecond = spec.RecoilRecoveryPerSecond;
             RecoveryDelaySeconds = spec.RecoilRecoveryDelaySeconds;

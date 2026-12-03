@@ -20,6 +20,10 @@ namespace Shooter.Core
 
         public float SpinFraction => 0f;
 
+        public void SetPreSpin(bool spinning)
+        {
+        }
+
         // 待ちの間に押した分を溜めて後から撃つと、押した覚えの無い時に弾が出る。
         public int Press()
         {

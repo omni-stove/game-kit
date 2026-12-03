@@ -217,6 +217,9 @@ namespace Shooter.Runtime
         [SerializeField]
         private SightSettings _sight = new SightSettings();
 
+        [SerializeField]
+        private AimAlternateSettings _aimAlternate = new AimAlternateSettings();
+
         [Header("弾薬の種類")]
         [SerializeField, Tooltip("切り替えて撃てる弾薬の種類。空なら切り替えない")]
         private AmmoTypeSettings[] _ammoTypes = Array.Empty<AmmoTypeSettings>();
@@ -548,6 +551,8 @@ namespace Shooter.Runtime
 
         public SightSettings Sight => _sight ??= new SightSettings();
 
+        public AimAlternateSettings AimAlternate => _aimAlternate ??= new AimAlternateSettings();
+
         public AmmoTypeSettings[] AmmoTypes
         {
             get => _ammoTypes ?? Array.Empty<AmmoTypeSettings>();
@@ -631,7 +636,8 @@ namespace Shooter.Runtime
                     AdsMoveSpreadDegrees,
                     _spreadPerShot,
                     _spreadRecoveryDelaySeconds,
-                    _spreadRecoveryPerSecond);
+                    _spreadRecoveryPerSecond,
+                    AimAlternate.ToSpec());
                 return new WeaponSpec(
                     Id, NameKey, _category, trigger, ammo, round, impact, aim, AmmoTypeSettings.ToSpecs(AmmoTypes), _shotNoiseRadius, _weight, _moveSpeedMultiplier, Description, DrawSeconds, _holsterSeconds, Shield.ToSpec(), Melee.ToSpec(), Akimbo.ToSpec());
             }

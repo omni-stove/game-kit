@@ -79,6 +79,10 @@ namespace Shooter.Core
             return ticks >= int.MaxValue ? int.MaxValue : (int)ticks;
         }
 
+        void ITriggerModel.SetPreSpin(bool spinning)
+        {
+        }
+
         int ITriggerModel.Press()
         {
             return Start();

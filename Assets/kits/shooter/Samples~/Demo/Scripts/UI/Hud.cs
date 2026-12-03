@@ -621,7 +621,7 @@ namespace Shooter.Runtime
                 return;
             }
 
-            var aiming = _ads != null && _ads.IsAiming;
+            var aiming = _ads != null && _ads.IsAimingSights;
             var sprinting = _mover != null && _mover.IsSprinting;
             var view = _rig != null ? _rig.Mode : ViewMode.FirstPerson;
             var throughSight = _ads != null && _ads.IsInitialized && _ads.SightView.ThroughSight;

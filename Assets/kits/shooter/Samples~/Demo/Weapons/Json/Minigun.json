@@ -59,6 +59,13 @@
     "recoilRecoveryDelaySeconds": 0.15,
     "blindFireSpreadDegrees": 10,
     "zoomLevels": [55],
-    "swayDegrees": 0
+    "swayDegrees": 0,
+    "alternate": {
+      "mode": "Steady",
+      "zoom": true,
+      "moveSpeedMultiplier": 0.5,
+      "recoilMultiplier": 0.6,
+      "preSpin": true
+    }
   }
 }

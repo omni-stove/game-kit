@@ -302,6 +302,17 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void SteadyAimingKeepsTheGunAtTheHip()
+        {
+            const PlayerActionConditions steady = PlayerActionConditions.Aiming | PlayerActionConditions.SteadyAiming;
+
+            Assert.That(
+                PlayerMockPose.BodyGun(State(steady), Quaternion.identity).Position,
+                Is.EqualTo(PlayerMockPose.BodyHipGunPosition));
+            Assert.That(PlayerMockPose.ViewModel(State(steady, ViewMode.FirstPerson)).Position, Is.EqualTo(PlayerMockPose.ViewHipPosition));
+        }
+
+        [Test]
         public void BodyGunFollowsTheAimPitchUnlessLowered()
         {
             var pitch = Quaternion.Euler(-20f, 0f, 0f);

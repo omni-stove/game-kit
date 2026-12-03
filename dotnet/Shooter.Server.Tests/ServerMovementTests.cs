@@ -590,6 +590,33 @@ namespace Shooter.Server.Tests
         }
 
         [Test]
+        public void SteadyAimingSlowsTheWalkAndTheOwnerPredictsItWithoutBeingTold()
+        {
+            var carry = new CarryLoadSpec(CarrySource.None, CarrySource.None, 1f, 0.1f, 0f, CarryGaits.All);
+            Start(motor: new MotorSpec(
+                MotorSpec.DefaultWalkSpeed, MotorSpec.DefaultSprintSpeed, MotorSpec.DefaultJumpHeight, MotorSpec.DefaultGravity,
+                MotorSpec.DefaultAirControl, MotorSpec.DefaultCrouchSpeed, carryLoad: carry));
+            Settle();
+            var steady = new WeaponSpec(
+                TestRules.RifleId, null, WeaponCategory.AssaultRifle,
+                aim: new AimSpec(alternate: new AimAlternateSpec(AimMode.Steady, moveSpeedMultiplier: 0.5f)));
+            _context.Bodies.Add(1).SetWeapons(steady, new[] { steady });
+            _movement.TryGetState(1, out var before);
+
+            for (var i = 0; i < TickClock.DefaultTickRate; i++)
+            {
+                Send(new Vector2(0f, 1f), InputButtons.Aim);
+            }
+
+            _movement.TryGetState(1, out var after);
+            Assert.That(after.Position.Z - before.Position.Z, Is.EqualTo(MotorSpec.DefaultWalkSpeed * 0.5f).Within(0.01f));
+
+            _transport.Sent.Clear();
+            _host.Tick(_tickSeconds);
+            Assert.That(OnlySnapshot().Owner.CarrySpeedMultiplier, Is.EqualTo(1f));
+        }
+
+        [Test]
         public void TheBodysSpeedMultiplierScalesTheWalkWithTheCarryLoadAndTheOwnerIsToldTheProduct()
         {
             var carry = new CarryLoadSpec(CarrySource.Held, CarrySource.None, 1f, 0.1f, 0f, CarryGaits.All);

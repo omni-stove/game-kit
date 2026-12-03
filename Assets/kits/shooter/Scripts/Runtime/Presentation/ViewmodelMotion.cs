@@ -262,7 +262,7 @@ namespace Shooter.Runtime
         public float AdsProgress()
         {
             Resolve();
-            var progress = AdsProgressSource != null ? AdsProgressSource() : _ads != null ? _ads.Progress : 0f;
+            var progress = AdsProgressSource != null ? AdsProgressSource() : _ads != null ? _ads.SightProgress : 0f;
             return float.IsNaN(progress) || float.IsInfinity(progress) ? 0f : progress;
         }
 

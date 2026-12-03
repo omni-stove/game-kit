@@ -278,7 +278,8 @@ namespace Shooter.Runtime
                     return true;
                 }
 
-                if (weapon == null || weapon.Rules.Actions.AimToFire != AimToFire.On || (ads != null && ads.IsAiming))
+                var alternate = weapon != null ? weapon.Weapon?.Spec.Aim.Alternate ?? AimAlternateSpec.Default : null;
+                if (alternate == null || alternate.AllowsFire(weapon.Rules.Actions.AimToFire, ads != null && ads.IsAiming))
                 {
                     return false;
                 }
@@ -330,6 +331,7 @@ namespace Shooter.Runtime
             }
 
             weapon.AdsProgressSource = () => ads != null ? ads.Progress : 0f;
+            weapon.AimingSource = () => ads != null && ads.IsAiming;
             weapon.MoveFractionSource = () =>
             {
                 var controller = mover != null ? mover.Controller : null;

@@ -297,7 +297,7 @@ namespace Shooter.Runtime
                 return new MockPartPose(ScaleHeight(BodyReloadGunPosition, scale), Quaternion.Euler(BodyReloadGunEuler));
             }
 
-            var position = state.IsAiming ? BodyAimGunPosition : BodyHipGunPosition;
+            var position = state.IsAimingSights ? BodyAimGunPosition : BodyHipGunPosition;
             var held = new MockPartPose(ScaleHeight(position, scale), aimPitch);
             return Lowered(held, new MockPartPose(ScaleHeight(BodyLoweredGunPosition, scale), Quaternion.Euler(BodyLoweredGunEuler)), state.SwitchLowering);
         }
@@ -317,7 +317,7 @@ namespace Shooter.Runtime
                 return new MockPartPose(ViewReloadPosition, Quaternion.Euler(ViewReloadEuler));
             }
 
-            var held = new MockPartPose(state.IsAiming ? ViewAimPosition : ViewHipPosition, Quaternion.identity);
+            var held = new MockPartPose(state.IsAimingSights ? ViewAimPosition : ViewHipPosition, Quaternion.identity);
             return Lowered(held, new MockPartPose(ViewLoweredPosition, Quaternion.Euler(ViewLoweredEuler)), state.SwitchLowering);
         }
 

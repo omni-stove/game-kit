@@ -100,6 +100,10 @@ namespace Shooter.Tests.EditMode
             Assert.That(spinUp, Is.Not.Null);
             Assert.That(spinUp.StartIntervalMultiplier, Is.GreaterThan(1f), "the first shots are slower than the full rate");
 
+            Assert.That(spec.Aim.Alternate.Mode, Is.EqualTo(AimMode.Steady));
+            Assert.That(spec.Aim.Alternate.PreSpin, Is.True);
+            Assert.That(spec.Aim.Alternate.MoveSpeedMultiplier, Is.LessThan(1f));
+
             var trigger = TriggerModels.For(spec);
 
             Assert.That(trigger.MinShotSpacingSeconds, Is.EqualTo(spec.FireInterval));

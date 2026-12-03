@@ -55,6 +55,12 @@ namespace Shooter.Runtime
 
         public bool IsAiming => _aimState.IsActive && !_blocked;
 
+        public bool IsAimingSights => IsAiming && Alternate.UsesSights;
+
+        public float SightProgress => Alternate.UsesSights ? Progress : 0f;
+
+        private AimAlternateSpec Alternate => WeaponSource?.Invoke()?.Aim.Alternate ?? AimAlternateSpec.Default;
+
         public ControlSettings ControlSettings
         {
             get => _controlSettings;
@@ -203,7 +209,7 @@ namespace Shooter.Runtime
             var wasAiming = IsAiming;
             _aimState.Mode = mode;
             _aimState.Update(isPressed, wasPressedThisFrame);
-            _blocked = (AdsBlocker != null && AdsBlocker()) || IsHoldingMeleeWeapon() || IsHoldingAdsBlockingAkimbo();
+            _blocked = (AdsBlocker != null && AdsBlocker()) || IsHoldingMeleeWeapon() || IsHoldingAdsBlockingAkimbo() || !Alternate.AllowsAiming;
             var aiming = IsAiming;
             if (aiming != wasAiming)
             {

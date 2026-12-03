@@ -27,7 +27,8 @@ namespace Shooter.Core
             | PlayerActionConditions.Parachuting
             | PlayerActionConditions.InVehicle
             | PlayerActionConditions.AbilityMoving
-            | PlayerActionConditions.LedgeHanging;
+            | PlayerActionConditions.LedgeHanging
+            | PlayerActionConditions.SteadyAiming;
 
         // この中のどれかが立っている間は撃てない。回避・乗り越え・崖のぼりは今まで WeaponController.FireBlocker だけが止めていたので、ここには足さない。
         public const PlayerActionConditions WeaponBlockingFlags = PlayerActionConditions.LedgeHanging;
@@ -66,6 +67,7 @@ namespace Shooter.Core
         public bool IsInCover => Has(PlayerActionConditions.InCover);
         public bool IsBlindFiring => Has(PlayerActionConditions.BlindFiring);
         public bool IsAiming => Has(PlayerActionConditions.Aiming);
+        public bool IsAimingSights => IsAiming && !Has(PlayerActionConditions.SteadyAiming);
         public bool IsFiring => Has(PlayerActionConditions.Firing);
         public bool IsReloading => Has(PlayerActionConditions.Reloading);
         public bool IsDowned => Has(PlayerActionConditions.Downed);

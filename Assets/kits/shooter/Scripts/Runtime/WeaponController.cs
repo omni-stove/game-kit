@@ -152,7 +152,7 @@ namespace Shooter.Runtime
             }
 
             var armed = _loadout != null && !_unarmed;
-            return carry.SpeedMultiplier(armed ? _loadout.Current.Spec : null, armed ? _specs : null, extraWeight) * ShieldMoveSpeedMultiplier * AkimboMoveSpeedMultiplier * _holsterMoveSpeedMultiplier;
+            return carry.SpeedMultiplier(armed ? _loadout.Current.Spec : null, armed ? _specs : null, extraWeight) * ShieldMoveSpeedMultiplier * AkimboMoveSpeedMultiplier * _holsterMoveSpeedMultiplier * AimMoveSpeedMultiplier;
         }
 
         public int CurrentIndex => _loadout != null && !_unarmed ? _loadout.CurrentIndex : -1;
@@ -311,6 +311,7 @@ namespace Shooter.Runtime
                 return false;
             }
 
+            driver.SetPreSpin(weapon.Spec.Aim.Alternate.PreSpinsFor(IsAiming));
             var shots = driver.Pull(weapon.Spec.FireMode, isPressed, wasPressedThisFrame);
             var charge = driver.ShotChargeFraction;
             var fired = false;
@@ -522,7 +523,7 @@ namespace Shooter.Runtime
             var round = weapon.AmmoTypes.Round;
             var plan = ShotPlanner.Plan(
                 round, aimOrigin.ToNumerics(), aimDirection.ToNumerics(), CurrentConeDegrees(weapon.Spec), PlayerId, shotIndex);
-            _recoil.Kick(weapon.Spec, PlayerId, shotIndex);
+            _recoil.Kick(weapon.Spec, PlayerId, shotIndex, AimRecoilMultiplier(weapon.Spec));
 
             var rounds = new PlannedRound[plan.Rounds.Count];
             for (var i = 0; i < rounds.Length; i++)

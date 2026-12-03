@@ -51,5 +51,8 @@ namespace Shooter.Core
 
         // ふちにぶら下がる・横に動く・登る間。両手でふちを掴んでいるので武器を撃てない (PlayerActionState.CanFireWeapon)。
         LedgeHanging = 1 << 21,
+
+        // Aiming と一緒に立つ。構えてはいるが、銃を目の高さへ上げない。
+        SteadyAiming = 1 << 22,
     }
 }

@@ -76,7 +76,8 @@ namespace Shooter.Core
                 Angle(aim.AdsMoveSpreadDegrees * move),
                 aim.SpreadPerShot,
                 aim.SpreadRecoveryDelaySeconds,
-                aim.SpreadRecoveryPerSecond);
+                aim.SpreadRecoveryPerSecond,
+                aim.Alternate);
 
             var ammo = spec.Ammo;
             var newAmmo = new AmmoSpec(

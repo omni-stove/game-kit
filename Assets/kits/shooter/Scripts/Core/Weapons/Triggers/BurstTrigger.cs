@@ -81,6 +81,11 @@ namespace Shooter.Core
             _untilNextRound = 0f;
         }
 
+        public void SetPreSpin(bool spinning)
+        {
+            _inner.SetPreSpin(spinning);
+        }
+
         public void Stow()
         {
             Cancel();
