@@ -12,6 +12,8 @@ namespace Shooter.Runtime
 
         public const string SightName = "Socket_Sight";
 
+        public const string SupportName = "Socket_Support";
+
         // 銃のモデルが無いので、一人称で炎が視界の真ん中をふさがないよう右下にずらす。
         public static readonly Vector3 DefaultMuzzleOffset = new Vector3(0.15f, -0.12f, 0.6f);
 
@@ -25,6 +27,7 @@ namespace Shooter.Runtime
             Muzzle = FindPreferringAttachments(modelRoot, MuzzleName);
             ShellEject = FindPreferringAttachments(modelRoot, ShellEjectName);
             Sight = FindPreferringAttachments(modelRoot, SightName);
+            Support = FindPreferringAttachments(modelRoot, SupportName);
         }
 
         public Transform ModelRoot { get; }
@@ -34,6 +37,8 @@ namespace Shooter.Runtime
         public Transform ShellEject { get; }
 
         public Transform Sight { get; }
+
+        public Transform Support { get; }
 
         public Pose MuzzlePose(Vector3 origin, Vector3 direction)
         {

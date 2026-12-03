@@ -434,6 +434,27 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheCharacterWeaponHoldComesFromTheEntryAndFallsBackToResources()
+        {
+            var content = Content("A");
+            GameContent.Use(content);
+            Assert.That(content.CharacterWeaponHold, Is.Null);
+            Assert.That(
+                CharacterWeaponHoldSettings.Load(),
+                Is.SameAs(Resources.Load<CharacterWeaponHoldSettings>(CharacterWeaponHoldSettings.ResourcePath)));
+
+            content.CharacterWeaponHold = Track(ScriptableObject.CreateInstance<CharacterWeaponHoldSettings>());
+            Assert.That(CharacterWeaponHoldSettings.Load(), Is.SameAs(content.CharacterWeaponHold));
+
+            var settings = Track(ScriptableObject.CreateInstance<CharacterWeaponHoldSettings>());
+            var filled = Track(ScriptableObject.CreateInstance<GameContent>());
+            var left = GameContentAssets.FillEmpty(
+                filled, t => t == typeof(CharacterWeaponHoldSettings) ? new Object[] { settings } : new Object[0], _ => new TextAsset[0]);
+            Assert.That(filled.CharacterWeaponHold, Is.SameAs(settings));
+            Assert.That(left, Does.Not.Contain("CharacterWeaponHold"));
+        }
+
+        [Test]
         public void TheCharacterFootPlacementComesFromTheEntryAndFallsBackToResources()
         {
             var content = Content("A");
