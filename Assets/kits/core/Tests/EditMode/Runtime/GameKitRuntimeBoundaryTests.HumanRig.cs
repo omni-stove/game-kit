@@ -11,6 +11,8 @@ namespace GameKit.Runtime.Tests
             typeof(HumanArmSettings),
             typeof(BoneTurns),
             typeof(HumanTorso),
+            typeof(HumanLook),
+            typeof(HumanLookSettings),
         };
     }
 }

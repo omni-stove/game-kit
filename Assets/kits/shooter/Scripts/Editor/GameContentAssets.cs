@@ -53,6 +53,7 @@ namespace Shooter.Editor
                 typeof(CharacterWeaponHoldSettings),
                 c => c.CharacterWeaponHold,
                 (c, v) => c.CharacterWeaponHold = (CharacterWeaponHoldSettings)v),
+            new Slot("CharacterLook", typeof(CharacterLookSettings), c => c.CharacterLook, (c, v) => c.CharacterLook = (CharacterLookSettings)v),
             new Slot("MenuScenes", typeof(MenuSceneSettings), c => c.MenuScenes, (c, v) => c.MenuScenes = (MenuSceneSettings)v),
             new Slot("Presentation", typeof(PresentationCatalog), c => c.Presentation, (c, v) => c.Presentation = (PresentationCatalog)v),
             new Slot("Viewmodels", typeof(ViewmodelCatalog), c => c.Viewmodels, (c, v) => c.Viewmodels = (ViewmodelCatalog)v),

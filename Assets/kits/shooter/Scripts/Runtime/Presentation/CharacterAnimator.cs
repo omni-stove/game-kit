@@ -249,6 +249,7 @@ namespace Shooter.Runtime
             }
 
             CharacterWeaponHold.AttachIfEnabled(this);
+            CharacterLook.AttachIfEnabled(this);
         }
 
         private void LateUpdate()

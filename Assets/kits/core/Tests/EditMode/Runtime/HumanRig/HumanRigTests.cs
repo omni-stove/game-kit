@@ -233,6 +233,95 @@ namespace GameKit.Runtime.Tests
             Assert.Throws<InvalidOperationException>(() => settings.ToSpec());
         }
 
+        [Test]
+        public void LookingTurnsTheHeadByTheAngleToThePointAndRestoreGivesItBack()
+        {
+            var animator = CreateHuman();
+            var head = animator.GetBoneTransform(HumanBodyBones.Head);
+            var spine = animator.GetBoneTransform(HumanBodyBones.Spine);
+            var look = HumanLook.Bind(animator, new HumanLookSpec(blendSeconds: 0f));
+            var direction = new Vector3(1f, 0.5f, 1.5f);
+
+            look.Apply(animator.transform, head.position + direction, 1f, 0.1f);
+
+            Assert.That(Vector3.Angle(head.forward, direction), Is.LessThan(0.1f));
+            Assert.That(Quaternion.Angle(spine.rotation, Quaternion.identity), Is.GreaterThan(0.1f), "the torso takes its share");
+            look.Restore();
+            Assert.That(Quaternion.Angle(head.localRotation, Quaternion.identity), Is.LessThan(0.1f));
+            Assert.That(Quaternion.Angle(spine.localRotation, Quaternion.identity), Is.LessThan(0.1f));
+        }
+
+        [Test]
+        public void LookingEveryFrameDoesNotPileUpAndNoPointReturnsToTheFront()
+        {
+            var animator = CreateHuman();
+            var head = animator.GetBoneTransform(HumanBodyBones.Head);
+            var look = HumanLook.Bind(animator, new HumanLookSpec(blendSeconds: 0f));
+            for (var i = 0; i < 5; i++)
+            {
+                look.Apply(animator.transform, new Vector3(2f, 1.6f, 2f), 1f, 0.1f);
+            }
+
+            Assert.That(Vector3.Angle(head.forward, new Vector3(1f, 0f, 1f)), Is.LessThan(0.5f));
+            look.Apply(animator.transform, null, 1f, 0.1f);
+            Assert.That(Quaternion.Angle(head.rotation, Quaternion.identity), Is.LessThan(0.1f));
+            look.Apply(animator.transform, new Vector3(0f, 1.6f, -5f), 1f, 0.1f);
+            Assert.That(Quaternion.Angle(head.rotation, Quaternion.identity), Is.LessThan(0.1f), "a point behind is given up");
+        }
+
+        [Test]
+        public void TurnsAndArmsLaidOverALookAreUndoneBeforeIt()
+        {
+            var animator = CreateHuman();
+            var head = animator.GetBoneTransform(HumanBodyBones.Head);
+            var look = HumanLook.Bind(animator, new HumanLookSpec(blendSeconds: 0f));
+            var arm = HumanArm.Bind(animator, true);
+            var over = new BoneTurns();
+            var upper = arm.Upper.localRotation;
+            for (var i = 0; i < 3; i++)
+            {
+                arm.Restore();
+                over.Restore();
+                look.Apply(animator.transform, new Vector3(2f, 1.6f, 2f), 1f, 0.1f);
+                over.Turn(head, Quaternion.Euler(20f, 0f, 0f));
+                arm.Reach(new HandGrip(new Vector3(0.2f, 1.3f, 0.35f), Vector3.forward, Vector3.up), arm.Upper.position + Vector3.down, 0.5f);
+            }
+
+            arm.Restore();
+            over.Restore();
+            look.Restore();
+
+            Assert.That(Quaternion.Angle(head.localRotation, Quaternion.identity), Is.LessThan(0.1f));
+            Assert.That(Quaternion.Angle(arm.Upper.localRotation, upper), Is.LessThan(0.1f));
+        }
+
+        [Test]
+        public void ARigThatIsNotHumanDoesNotLook()
+        {
+            Assert.That(HumanLook.Bind(null), Is.Null);
+            Assert.That(HumanLook.Bind(Track(new GameObject("Generic")).AddComponent<Animator>()), Is.Null);
+        }
+
+        [Test]
+        public void TheLookSettingsStartFromTheSpecDefaultsAndReportInvalidValues()
+        {
+            var settings = Track(ScriptableObject.CreateInstance<HumanLookSettings>());
+            var spec = settings.ToSpec();
+            Assert.That(spec.MaxYawDegrees, Is.EqualTo(HumanLookSpec.DefaultMaxYawDegrees));
+            Assert.That(spec.MaxPitchUpDegrees, Is.EqualTo(HumanLookSpec.DefaultMaxPitchUpDegrees));
+            Assert.That(spec.MaxPitchDownDegrees, Is.EqualTo(HumanLookSpec.DefaultMaxPitchDownDegrees));
+            Assert.That(spec.GiveUpYawDegrees, Is.EqualTo(HumanLookSpec.DefaultGiveUpYawDegrees));
+            Assert.That(spec.RegainMarginDegrees, Is.EqualTo(HumanLookSpec.DefaultRegainMarginDegrees));
+            Assert.That(spec.Sharpness, Is.EqualTo(HumanLookSpec.DefaultSharpness));
+            Assert.That(spec.BlendSeconds, Is.EqualTo(HumanLookSpec.DefaultBlendSeconds));
+            Assert.That(spec.TorsoShare, Is.EqualTo(HumanLookSpec.DefaultTorsoShare));
+            Assert.That(spec.NeckShare, Is.EqualTo(HumanLookSpec.DefaultNeckShare));
+            Assert.That(spec.MaxCameraDistance, Is.EqualTo(HumanLookSpec.DefaultMaxCameraDistance));
+
+            settings.Sharpness = 0f;
+            Assert.Throws<InvalidOperationException>(() => settings.ToSpec());
+        }
+
         private Animator CreateHuman(bool legsUnderSpine = false)
         {
             var root = Track(new GameObject("Human"));
