@@ -279,8 +279,12 @@ namespace Shooter.Runtime
             _resolved = _settings != null ? _settings : CharacterHandContactSettings.Load();
             if (_resolved == null)
             {
-                _ownedSettings = ScriptableObject.CreateInstance<CharacterHandContactSettings>();
-                _ownedSettings.hideFlags = HideFlags.DontSave;
+                if (_ownedSettings == null)
+                {
+                    _ownedSettings = ScriptableObject.CreateInstance<CharacterHandContactSettings>();
+                    _ownedSettings.hideFlags = HideFlags.DontSave;
+                }
+
                 _resolved = _ownedSettings;
             }
 
