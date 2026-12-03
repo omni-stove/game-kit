@@ -11,6 +11,8 @@ namespace Shooter.Runtime
                 int maxHealth,
                 Vector3 thirdPersonOffset,
                 float minBoomLength,
+                float boomReturnSeconds,
+                float boomSnapDistance,
                 float aimHoldMinDistance,
                 float adsTransitionSeconds,
                 MotorSettings motorSettings,
@@ -25,6 +27,8 @@ namespace Shooter.Runtime
                 EyeOffset = eyeOffset;
                 ThirdPersonOffset = thirdPersonOffset;
                 MinBoomLength = minBoomLength;
+                BoomReturnSeconds = boomReturnSeconds;
+                BoomSnapDistance = boomSnapDistance;
                 AimHoldMinDistance = aimHoldMinDistance;
                 AdsTransitionSeconds = adsTransitionSeconds;
                 MotorSettings = motorSettings;
@@ -36,6 +40,10 @@ namespace Shooter.Runtime
             public Vector3 ThirdPersonOffset { get; }
 
             public float MinBoomLength { get; }
+
+            public float BoomReturnSeconds { get; }
+
+            public float BoomSnapDistance { get; }
 
             public float AimHoldMinDistance { get; }
 

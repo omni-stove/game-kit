@@ -21,6 +21,8 @@ namespace Shooter.Runtime
 
         public const float DefaultAimDistance = 1000f;
 
+        public const float DefaultBoomSnapDistance = 2f;
+
         public const string SwapShoulderActionPath = InputActionPaths.SwapShoulder;
 
         public const string ViewLogTag = AimDownSights.LogTag;
@@ -36,7 +38,8 @@ namespace Shooter.Runtime
         private const float AimHoldSettledDegrees = 1e-3f;
 
         // 自分の体を除いて最も近い命中を選ぶための一時バッファ。毎フレームの確保を避ける。
-        private const int MaxCastHits = 16;
+        // 除くキャラクターの命中で埋まると、その奥の壁が漏れてカメラが壁を抜けるので、群衆でも余る数にする。
+        private const int MaxCastHits = 64;
 
         private static readonly RaycastHit[] _castBuffer = new RaycastHit[MaxCastHits];
 
@@ -52,7 +55,16 @@ namespace Shooter.Runtime
         [SerializeField, Min(0f), Tooltip("壁に寄ったときも目からこれ以上は近づけない距離 (m)")]
         private float _minBoomLength = CameraBoom.DefaultMinLength;
 
-        [SerializeField, Tooltip("カメラの壁抜け防止と狙う点の判定で当たるレイヤー")]
+        [SerializeField, Min(0f), Tooltip("遮る物が外れた後、三人称のカメラが元の距離へ戻る時定数 (秒)。0 なら即座に戻る")]
+        private float _boomReturnSeconds = BoomRecovery.DefaultSeconds;
+
+        [SerializeField, Min(0f), Tooltip("前に置いてから目がこれより離れたら (m)、テレポートとみなしてカメラの距離を即座に戻す")]
+        private float _boomSnapDistance = DefaultBoomSnapDistance;
+
+        [SerializeField, Tooltip("カメラの壁抜け防止で当たるレイヤー")]
+        private LayerMask _cameraCollisionMask = Physics.DefaultRaycastLayers;
+
+        [SerializeField, Tooltip("狙う点の判定で当たるレイヤー")]
         private LayerMask _collisionMask = Physics.DefaultRaycastLayers;
 
         [SerializeField, Min(0f), Tooltip("三人称の覗き込みでカメラが目へ寄る間、照準の下に保つ点の最も近い距離 (m)")]
@@ -82,6 +94,8 @@ namespace Shooter.Runtime
         private bool _hasLeanRoll;
         private FirstPersonLook _look;
         private float _lastEyeBlend;
+        private readonly BoomRecovery _boomRecovery = new BoomRecovery();
+        private Vector3 _lastEyePosition;
 
         public ViewMode Mode
         {
@@ -91,6 +105,11 @@ namespace Shooter.Runtime
                 if (value != ViewMode.FirstPerson && value != ViewMode.ThirdPerson)
                 {
                     throw new ArgumentOutOfRangeException(nameof(value), value, "unknown view mode");
+                }
+
+                if (value != _mode)
+                {
+                    _boomRecovery.Reset();
                 }
 
                 _mode = value;
@@ -201,6 +220,46 @@ namespace Shooter.Runtime
             }
         }
 
+        public float BoomReturnSeconds
+        {
+            get => _boomReturnSeconds;
+            set
+            {
+                if (!(value >= 0f) || float.IsInfinity(value))
+                {
+                    throw new ArgumentOutOfRangeException(nameof(value), value, "BoomReturnSeconds must be a non-negative finite number");
+                }
+
+                _boomReturnSeconds = value;
+            }
+        }
+
+        public float BoomSnapDistance
+        {
+            get => _boomSnapDistance;
+            set
+            {
+                if (!(value >= 0f) || float.IsInfinity(value))
+                {
+                    throw new ArgumentOutOfRangeException(nameof(value), value, "BoomSnapDistance must be a non-negative finite number");
+                }
+
+                _boomSnapDistance = value;
+            }
+        }
+
+        public LayerMask CameraCollisionMask
+        {
+            get => _cameraCollisionMask;
+            set => _cameraCollisionMask = value;
+        }
+
+        public LayerMask AimMask
+        {
+            get => _collisionMask;
+            set => _collisionMask = value;
+        }
+
         public Transform Eye => _eye;
 
         public Camera Camera => _camera;
@@ -274,6 +333,7 @@ namespace Shooter.Runtime
             }
 
             _isLive = true;
+            _boomRecovery.Reset();
             ApplyBodyVisibility(true);
             UpdateCameraPosition();
         }
@@ -311,7 +371,7 @@ namespace Shooter.Runtime
 
             _shoulder.SetTarget(CameraShoulderFor(ReadLean(out _)));
             _shoulder.Tick(deltaSeconds);
-            UpdateCameraPosition();
+            PlaceCamera(deltaSeconds);
         }
 
         public ShoulderSide CameraShoulderFor(float lean)
@@ -447,7 +507,19 @@ namespace Shooter.Runtime
             return IsEyeOf(eye, body) ? eye : null;
         }
 
+        // 目が動かない置き直し (同じ所でのリスポーン) は目の移動の距離では見分けられないので、起こした側が呼ぶ。
+        public void ResetBoomRecovery()
+        {
+            _boomRecovery.Reset();
+        }
+
+        // LateUpdate の外から同じフレームに何度呼ばれても、カメラの距離の戻りは進めない。
         public void UpdateCameraPosition()
+        {
+            PlaceCamera(0f);
+        }
+
+        private void PlaceCamera(float deltaSeconds)
         {
             EnsureInitialized();
 
@@ -466,7 +538,7 @@ namespace Shooter.Runtime
                 offset += LeanEyeOffset(lean, leanSpec);
             }
 
-            var localPosition = ResolveCameraLocalPosition(offset);
+            var localPosition = ResolveCameraLocalPosition(offset, deltaSeconds);
             var eyeBlend = sight.EyeBlend;
             if (eyeBlend != _lastEyeBlend)
             {
@@ -477,15 +549,24 @@ namespace Shooter.Runtime
             _camera.transform.localPosition = localPosition;
         }
 
-        private Vector3 ResolveCameraLocalPosition(Vector3 offset)
+        private Vector3 ResolveCameraLocalPosition(Vector3 offset, float deltaSeconds)
         {
+            var eyePosition = _eye.position;
+            if (_mode != ViewMode.ThirdPerson || Vector3.Distance(eyePosition, _lastEyePosition) > _boomSnapDistance)
+            {
+                _boomRecovery.Reset();
+            }
+
+            _lastEyePosition = eyePosition;
+
             var desired = offset.magnitude;
             if (desired < 1e-6f)
             {
+                _boomRecovery.Reset();
                 return Vector3.zero;
             }
 
-            var origin = _eye.position;
+            var origin = eyePosition;
             var direction = _eye.TransformPoint(offset) - origin;
             var worldLength = direction.magnitude;
             float? blockedAt = null;
@@ -498,6 +579,12 @@ namespace Shooter.Runtime
             // 下限を残すと、壁際のリーンでカメラが壁の中に止まる。
             var minLength = _mode == ViewMode.FirstPerson ? 0f : _minBoomLength;
             var length = CameraBoom.Length(desired, blockedAt, minLength);
+            if (_mode == ViewMode.ThirdPerson)
+            {
+                _boomRecovery.Seconds = _boomReturnSeconds;
+                length = _boomRecovery.Step(desired, length, deltaSeconds);
+            }
+
             return offset * (length / desired);
         }
 
@@ -619,7 +706,7 @@ namespace Shooter.Runtime
             }
 
             var direction = offset / desired;
-            float? blockedAt = TryNearestCast(origin, direction, desired, ignoreRoot, false, out var hitDistance, out _)
+            float? blockedAt = TryNearestCast(origin, direction, desired, ignoreRoot, false, true, out var hitDistance, out _)
                 ? hitDistance
                 : (float?)null;
             var length = CameraBoom.Length(desired, blockedAt, _minBoomLength);
@@ -641,7 +728,7 @@ namespace Shooter.Runtime
                 }
 
                 var direction = remaining / length;
-                if (!TryNearestCast(position, direction, length + FreeMoveSkin, null, true, out var hitDistance, out var normal))
+                if (!TryNearestCast(position, direction, length + FreeMoveSkin, null, true, false, out var hitDistance, out var normal))
                 {
                     return position + remaining;
                 }
@@ -801,7 +888,7 @@ namespace Shooter.Runtime
 
         private bool TryNearestCast(Vector3 origin, Vector3 direction, float distance, out float hitDistance)
         {
-            return TryNearestCast(origin, direction, distance, null, false, out hitDistance, out _);
+            return TryNearestCast(origin, direction, distance, null, false, true, out hitDistance, out _);
         }
 
         private bool TryNearestCast(
@@ -810,12 +897,13 @@ namespace Shooter.Runtime
             float distance,
             Transform alsoIgnore,
             bool skipStartOverlaps,
+            bool skipCharacters,
             out float hitDistance,
             out Vector3 normal)
         {
             var count = Physics.SphereCastNonAlloc(
-                origin, _collisionRadius, direction, _castBuffer, distance, _collisionMask, QueryTriggerInteraction.Ignore);
-            var found = TryNearest(count, transform, alsoIgnore, skipStartOverlaps, out hitDistance, out var index);
+                origin, _collisionRadius, direction, _castBuffer, distance, _cameraCollisionMask, QueryTriggerInteraction.Ignore);
+            var found = TryNearest(count, transform, alsoIgnore, skipStartOverlaps, out hitDistance, out var index, null, skipCharacters);
             normal = found ? _castBuffer[index].normal : Vector3.zero;
             Array.Clear(_castBuffer, 0, count);
             return found;
@@ -844,7 +932,8 @@ namespace Shooter.Runtime
             bool skipStartOverlaps,
             out float distance,
             out int index,
-            Transform deployShooter = null)
+            Transform deployShooter = null,
+            bool skipCharacters = false)
         {
             distance = 0f;
             index = -1;
@@ -869,6 +958,11 @@ namespace Shooter.Runtime
                     continue;
                 }
 
+                if (skipCharacters && IsCharacter(candidate.collider))
+                {
+                    continue;
+                }
+
                 if (index < 0 || candidate.distance < distance)
                 {
                     distance = candidate.distance;
@@ -877,6 +971,15 @@ namespace Shooter.Runtime
             }
 
             return index >= 0;
+        }
+
+        // キャラクターは地形と同じ Default の層に居るのでマスクでは分けられない。
+        // Damageable や Hitbox で見分けないのは、壁と同じくカメラを止める乗り物や設置物にも付くため。
+        private static bool IsCharacter(Collider collider)
+        {
+            return collider.GetComponentInParent<CharacterController>(true) != null
+                || collider.GetComponentInParent<EnemyAgent>(true) != null
+                || collider.GetComponentInParent<TargetDummy>(true) != null;
         }
 
         private InputAction FindSwapShoulderAction()
