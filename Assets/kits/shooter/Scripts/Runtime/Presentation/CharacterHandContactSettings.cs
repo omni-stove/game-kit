@@ -12,6 +12,13 @@ namespace Shooter.Runtime
         public const float DefaultLadderHandSpacing = 0.35f;
         public const float DefaultLadderHandHeight = 1.5f;
 
+        public const float DefaultCoverHandSpacing = 0.5f;
+        public const float DefaultCoverHandHeight = 1.25f;
+        public const float DefaultCoverLowHandHeight = 0.75f;
+        public const float DefaultCoverTopMargin = 0.12f;
+        public const float DefaultCoverPalmGap = 0.02f;
+        public const float DefaultCoverFingerCurlDegrees = 5f;
+        public const float DefaultCoverMaxAngleDegrees = 60f;
         public const float DefaultAnkleMeters = 0.1f;
 
         public static readonly Vector3 DefaultKnee = new Vector3(0f, 0.5f, 1f);
@@ -52,6 +59,30 @@ namespace Shooter.Runtime
 
         [SerializeField, Min(0f), Tooltip("足の裏から足首の骨までの高さ (m)")]
         private float _ankleMeters = DefaultAnkleMeters;
+
+        [SerializeField, Tooltip("遮蔽に付いている間、武器で塞がっていない手を壁につくか")]
+        private bool _usesCover;
+
+        [SerializeField, Min(0f), Tooltip("壁につく両手の間隔 (m)")]
+        private float _coverHandSpacing = DefaultCoverHandSpacing;
+
+        [SerializeField, Min(0f), Tooltip("立っている遮蔽で壁に手をつく、足元からの高さ (m)")]
+        private float _coverHandHeight = DefaultCoverHandHeight;
+
+        [SerializeField, Min(0f), Tooltip("しゃがむ遮蔽で壁に手をつく、足元からの高さ (m)")]
+        private float _coverLowHandHeight = DefaultCoverLowHandHeight;
+
+        [SerializeField, Min(0f), Tooltip("壁の上端から手のひらまでに空ける長さ (m)")]
+        private float _coverTopMargin = DefaultCoverTopMargin;
+
+        [SerializeField, Min(0f), Tooltip("壁の面から手の骨までに空ける長さ (m)")]
+        private float _coverPalmGap = DefaultCoverPalmGap;
+
+        [SerializeField, Range(0f, 90f), Tooltip("壁についた指の、節ごとに曲げる角度 (度)")]
+        private float _coverFingerCurlDegrees = DefaultCoverFingerCurlDegrees;
+
+        [SerializeField, Range(0f, 90f), Tooltip("体の前が壁からこの角度 (度) より外れたら手を離す")]
+        private float _coverMaxAngleDegrees = DefaultCoverMaxAngleDegrees;
 
         public bool AttachToCharacters
         {
@@ -123,6 +154,54 @@ namespace Shooter.Runtime
         {
             get => _ankleMeters;
             set => _ankleMeters = value;
+        }
+
+        public bool UsesCover
+        {
+            get => _usesCover;
+            set => _usesCover = value;
+        }
+
+        public float CoverHandSpacing
+        {
+            get => _coverHandSpacing;
+            set => _coverHandSpacing = value;
+        }
+
+        public float CoverHandHeight
+        {
+            get => _coverHandHeight;
+            set => _coverHandHeight = value;
+        }
+
+        public float CoverLowHandHeight
+        {
+            get => _coverLowHandHeight;
+            set => _coverLowHandHeight = value;
+        }
+
+        public float CoverTopMargin
+        {
+            get => _coverTopMargin;
+            set => _coverTopMargin = value;
+        }
+
+        public float CoverPalmGap
+        {
+            get => _coverPalmGap;
+            set => _coverPalmGap = value;
+        }
+
+        public float CoverFingerCurlDegrees
+        {
+            get => _coverFingerCurlDegrees;
+            set => _coverFingerCurlDegrees = value;
+        }
+
+        public float CoverMaxAngleDegrees
+        {
+            get => _coverMaxAngleDegrees;
+            set => _coverMaxAngleDegrees = value;
         }
 
         public static CharacterHandContactSettings Load()

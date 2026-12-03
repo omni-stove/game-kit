@@ -140,7 +140,8 @@ Demo のシーンは `GameBootstrap` に武器とルールを直に配線して�
   2. 1 の設定を `GameContent` の **Character Hand Contact** に入れる。
   3. はしごの `Ladder` の **Rung Spacing** に、見た目の横木の間隔を入れる。
   4. 乗り物と固定銃の `VehicleSeat` の **Right Hand Grip**・**Left Hand Grip** に握る点 (前が指、上が親指の側)、**Right Foot Rest**・**Left Foot Rest** に足の裏を置く点 (前がつま先、上が甲) の Transform を入れる。銃と一緒に手を動かすなら、銃の子に置く。
-  5. ほかの物に手を合わせるなら、`ICharacterHandSource` を実装して体の `CharacterHandContact` の `AddSource` に渡す。
+  5. 遮蔽で、武器で塞がっていない手を壁につくなら、1 の設定の **Uses Cover** をオンにする。
+  6. ほかの物に手を合わせるなら、`ICharacterHandSource` を実装して体の `CharacterHandContact` の `AddSource` に渡す。
 - 差し替える銃のモデル (一人称・敵の銃・付ける物) は、銃口・薬莢の出口・照準の点にする子に `WeaponSocket` を付け、**Socket Key** に `Socket_Muzzle`・`Socket_ShellEject`・`Socket_Sight` を書く。付ける物を載せる口は `Socket_<枠>`。子の名前では探さないので、目印の無い子は使われない。
 - タレットを 1 つの Prefab で差し替えるなら、敵の方へ回す子に `TurretHead` を付ける。付いていなければ全体が回る。
 - 画面 (HUD・メニュー) はキットに無い。Demo の `Shooter.Runtime.UI` を写して直すか、`GameSignals` と `CombatEvents` を読む自分の画面を作る ([Assets/kits/shooter/README.md](../Assets/kits/shooter/README.md) の「ゲームの中身をつなぐ」)。

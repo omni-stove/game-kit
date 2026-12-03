@@ -38,6 +38,14 @@ namespace Shooter.Tests.EditMode
             Assert.That(settings.UsesLedges, Is.True);
             Assert.That(settings.UsesLadders, Is.True);
             Assert.That(settings.UsesSeats, Is.True);
+            Assert.That(settings.UsesCover, Is.False);
+            Assert.That(settings.CoverHandSpacing, Is.EqualTo(0.5f));
+            Assert.That(settings.CoverHandHeight, Is.EqualTo(1.25f));
+            Assert.That(settings.CoverLowHandHeight, Is.EqualTo(0.75f));
+            Assert.That(settings.CoverTopMargin, Is.EqualTo(0.12f));
+            Assert.That(settings.CoverPalmGap, Is.EqualTo(0.02f));
+            Assert.That(settings.CoverFingerCurlDegrees, Is.EqualTo(5f));
+            Assert.That(settings.CoverMaxAngleDegrees, Is.EqualTo(60f));
             Assert.That(settings.Knee, Is.EqualTo(new Vector3(0f, 0.5f, 1f)));
             Assert.That(settings.AnkleMeters, Is.EqualTo(0.1f));
             Assert.That(settings.LedgeHandSpacing, Is.EqualTo(0.5f));
@@ -86,6 +94,25 @@ namespace Shooter.Tests.EditMode
             Assert.That(Vector3.Distance(grip.Position, new Vector3(x, 2f, 1f)), Is.LessThan(1e-4f));
             Assert.That(Vector3.Distance(grip.Fingers, Vector3.forward), Is.LessThan(1e-4f));
             Assert.That(grip.Thumb.x, Is.EqualTo(right ? -1f : 1f).Within(1e-4f), "the thumbs point at each other");
+        }
+
+        [TestCase(true, 0.25f)]
+        [TestCase(false, -0.25f)]
+        public void OnAWallThePalmsLieAgainstTheFaceWithTheFingersUp(bool right, float x)
+        {
+            var grip = TraversalHandGrips.Wall(new Vector3(0f, 0f, 1f), Vector3.back, 1.2f, 0.5f, 0.02f, right);
+
+            Assert.That(Vector3.Distance(grip.Position, new Vector3(x, 1.2f, 0.98f)), Is.LessThan(1e-4f));
+            Assert.That(Vector3.Distance(grip.Fingers, Vector3.up), Is.LessThan(1e-4f));
+            Assert.That(grip.Thumb.x, Is.EqualTo(right ? -1f : 1f).Within(1e-4f), "the thumbs point at each other");
+        }
+
+        [Test]
+        public void ABodyThatHoldsNothingHoldsNothingWithTheLeftHand()
+        {
+            var hold = Track(new GameObject("Body")).AddComponent<CharacterWeaponHold>();
+
+            Assert.That(hold.HoldsWithLeftHand, Is.False);
         }
 
         [TestCase(0f, 1.6f, 1.2f)]
