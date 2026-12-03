@@ -22,6 +22,7 @@ namespace Shooter.Runtime
         private CharacterHandContactSettings _settings;
 
         private readonly List<ICharacterHandSource> _sources = new List<ICharacterHandSource>();
+        private readonly List<ICharacterFootSource> _footSources = new List<ICharacterFootSource>();
         private CharacterHandContactSettings _resolved;
         private CharacterHandContactSettings _ownedSettings;
         private CharacterAnimator _character;
@@ -98,6 +99,36 @@ namespace Shooter.Runtime
             _sources.Remove(source);
         }
 
+        // 座席・はしごより先に、足した順に見る。
+        public void AddFootSource(ICharacterFootSource source)
+        {
+            if (source == null)
+            {
+                throw new ArgumentNullException(nameof(source));
+            }
+
+            if (!_footSources.Contains(source))
+            {
+                _footSources.Add(source);
+            }
+        }
+
+        public void RemoveFootSource(ICharacterFootSource source)
+        {
+            _footSources.Remove(source);
+        }
+
+        // 死んだ体やカメラから遠い体でも同じ先を返し、離すかは Refresh が決める。
+        public bool TryGetGrip(bool right, out HandGrip grip, out Transform space, out float? fingerCurlDegrees)
+        {
+            return TryGetGrip(ResolveSettings(), right, out grip, out space, out fingerCurlDegrees);
+        }
+
+        public bool TryGetFootRest(bool right, out Pose rest, out Transform space)
+        {
+            return TryGetFootRest(ResolveSettings(), right, out rest, out space);
+        }
+
         private void Awake()
         {
             // 専用サーバーには画面が無く、見せる相手がいない。
@@ -164,24 +195,23 @@ namespace Shooter.Runtime
 
             // 武器を握る右手は取らない。
             var rightFree = _hold == null || !(_hold.Weight > 0f);
-            Pose(_right, true, allowed && rightFree, settings, deltaSeconds);
-            Pose(_left, false, allowed, settings, deltaSeconds);
-            var seat = allowed && settings.UsesSeats ? Seat() : null;
-            PoseFoot(_rightFoot, true, seat, settings, deltaSeconds);
-            PoseFoot(_leftFoot, false, seat, settings, deltaSeconds);
+            PoseHand(_right, true, allowed && rightFree, settings, deltaSeconds);
+            PoseHand(_left, false, allowed, settings, deltaSeconds);
+            PoseFoot(_rightFoot, true, allowed, settings, deltaSeconds);
+            PoseFoot(_leftFoot, false, allowed, settings, deltaSeconds);
         }
 
-        private void Pose(HandContact hand, bool right, bool allowed, CharacterHandContactSettings settings, float deltaSeconds)
+        private void PoseHand(HandContact hand, bool right, bool allowed, CharacterHandContactSettings settings, float deltaSeconds)
         {
             Transform space = null;
-            var grip = allowed && TryGetGrip(settings, right, out var found, out space) ? found : (HandGrip?)null;
+            float? curl = null;
+            var grip = allowed && TryGetGrip(settings, right, out var found, out space, out curl) ? found : (HandGrip?)null;
             var elbow = settings.Elbow;
             if (!right)
             {
                 elbow.x = -elbow.x;
             }
 
-            float? curl = null;
             if (allowed && !grip.HasValue && TryGetCoverGrip(settings, right, out var wall))
             {
                 grip = wall;
@@ -191,9 +221,60 @@ namespace Shooter.Runtime
             hand.Apply(grip, space, transform.rotation * elbow, curl, 1f, deltaSeconds);
         }
 
-        private void PoseFoot(FootContact foot, bool right, VehicleSeat seat, CharacterHandContactSettings settings, float deltaSeconds)
+        private void PoseFoot(FootContact foot, bool right, bool allowed, CharacterHandContactSettings settings, float deltaSeconds)
         {
-            foot?.Apply(seat != null ? seat.FootRest(right) : null, settings.AnkleMeters, transform.rotation * settings.Knee, 1f, deltaSeconds);
+            if (foot == null)
+            {
+                return;
+            }
+
+            Transform space = null;
+            var rest = allowed && TryGetFootRest(settings, right, out var found, out space) ? found : (Pose?)null;
+            foot.Apply(rest, space, settings.AnkleMeters, transform.rotation * settings.Knee, 1f, deltaSeconds);
+        }
+
+        private bool TryGetFootRest(CharacterHandContactSettings settings, bool right, out Pose rest, out Transform space)
+        {
+            foreach (var source in _footSources)
+            {
+                // 破棄された部品はインターフェイスの参照のままでは == null にならない。
+                if (!(source is UnityEngine.Object unityObject && unityObject == null) && source.TryGetFootRest(right, out rest, out space))
+                {
+                    return true;
+                }
+            }
+
+            var seat = settings.UsesSeats ? Seat() : null;
+            var point = seat != null ? seat.FootRest(right) : null;
+            if (point != null)
+            {
+                rest = new Pose(point.position, point.rotation);
+                space = point;
+                return true;
+            }
+
+            return TryGetLadderFoot(settings, right, out rest, out space);
+        }
+
+        private bool TryGetLadderFoot(CharacterHandContactSettings settings, bool right, out Pose rest, out Transform space)
+        {
+            rest = default;
+            space = null;
+            if (!settings.UsesLadders || !settings.UsesLadderFeet || (_ladder == null && !TryGetComponent(out _ladder)))
+            {
+                return false;
+            }
+
+            var climb = _ladder.Climb;
+            var ladder = _ladder.CurrentLadder;
+            if (climb == null || ladder == null || !TraversalHandGrips.TryLadderFoot(
+                climb.Span, ladder.RungSpacing, climb.Height, settings.LadderFootHeight, settings.LadderFootSpacing, right, out rest))
+            {
+                return false;
+            }
+
+            space = ladder.transform;
+            return true;
         }
 
         private VehicleSeat Seat()
@@ -224,18 +305,20 @@ namespace Shooter.Runtime
             return viewer == null || _spec.SolvesAt(Vector3.Distance(viewer.transform.position, transform.position));
         }
 
-        private bool TryGetGrip(CharacterHandContactSettings settings, bool right, out HandGrip grip, out Transform space)
+        private bool TryGetGrip(
+            CharacterHandContactSettings settings, bool right, out HandGrip grip, out Transform space, out float? fingerCurlDegrees)
         {
-            space = null;
             foreach (var source in _sources)
             {
                 // 破棄された部品はインターフェイスの参照のままでは == null にならない。
-                if (!(source is UnityEngine.Object unityObject && unityObject == null) && source.TryGetGrip(right, out grip))
+                if (!(source is UnityEngine.Object unityObject && unityObject == null)
+                    && source.TryGetGrip(right, out grip, out space, out fingerCurlDegrees))
                 {
                     return true;
                 }
             }
 
+            fingerCurlDegrees = null;
             if (TryGetSeatGrip(settings, right, out grip, out space))
             {
                 return true;

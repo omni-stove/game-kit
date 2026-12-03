@@ -437,6 +437,43 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void AFootOnAMovingThingDoesNotTrailBehindIt()
+        {
+            var animator = CreateHuman();
+            var contact = FootContact.Bind(animator, true, new HandContactSpec(blendSeconds: 1f, moveSharpness: 1f));
+            var pedal = Track(new GameObject("Pedal")).transform;
+            pedal.position = new Vector3(0.1f, 0.4f, 0.35f);
+            contact.Apply(new Pose(pedal.position, pedal.rotation), pedal, 0.1f, Vector3.forward, 1f, 1f);
+
+            animator.transform.position += Vector3.forward * 5f;
+            pedal.position += Vector3.forward * 5f;
+            contact.Apply(new Pose(pedal.position, pedal.rotation), pedal, 0.1f, Vector3.forward, 1f, 0.1f);
+
+            AssertNear(contact.Foot.position, pedal.position + (Vector3.up * 0.1f));
+            Object.DestroyImmediate(pedal.gameObject);
+            Assert.DoesNotThrow(() => contact.Apply(null, null, 0.1f, Vector3.forward, 1f, 0.1f));
+            Assert.That(contact.Weight, Is.EqualTo(0.9f).Within(1e-5f), "a thing that is gone does not drop the foot at once");
+        }
+
+        [Test]
+        public void AFootSlidesToANewRestInsteadOfJumping()
+        {
+            var animator = CreateHuman();
+            var contact = FootContact.Bind(animator, true, new HandContactSpec(blendSeconds: 0f, moveSharpness: 10f));
+            var first = new Vector3(0.1f, 0.4f, 0.35f);
+            var second = new Vector3(0.1f, 0.5f, 0.35f);
+            contact.Apply(new Pose(first, Quaternion.identity), null, 0.1f, Vector3.forward, 1f, 0.1f);
+            AssertNear(contact.Foot.position, first + (Vector3.up * 0.1f));
+
+            contact.Apply(new Pose(second, Quaternion.identity), null, 0.1f, Vector3.forward, 1f, 0.1f);
+
+            var blend = 1f - Mathf.Exp(-1f);
+            AssertNear(contact.Foot.position, Vector3.Lerp(first, second, blend) + (Vector3.up * 0.1f));
+            contact.Apply(new Pose(new Vector3(0f, 0f, 5f), Quaternion.identity), null, 0.1f, Vector3.forward, 1f, 0.1f);
+            Assert.That(contact.Weight, Is.EqualTo(0f), "a rest out of reach is left alone");
+        }
+
+        [Test]
         public void ARigThatIsNotHumanHasNoFootContact()
         {
             Assert.That(FootContact.Bind(null, true), Is.Null);

@@ -17,9 +17,12 @@ namespace GameKit.Runtime
         private readonly Transform _foot;
         private readonly float _length;
         private Quaternion _footRest = Quaternion.identity;
-        private Transform _rest;
+        private Transform _space;
+        private bool _hasSpace;
+        private Vector3 _position;
+        private Quaternion _rotation = Quaternion.identity;
         private Vector3 _lastPosition;
-        private Quaternion _lastRotation;
+        private Quaternion _lastRotation = Quaternion.identity;
 
         private FootContact(Transform upper, Transform lower, Transform foot, float length, HandContactSpec spec)
         {
@@ -64,6 +67,12 @@ namespace GameKit.Runtime
         // rest は足の裏を置く位置で、前がつま先、上が甲。knee は腿の付け根から見た膝を向ける側 (世界の向き)。rest が null か届かなければ足を離す。
         public void Apply(Transform rest, float ankleMeters, Vector3 knee, float weight, float deltaSeconds)
         {
+            Apply(rest != null ? new Pose(rest.position, rest.rotation) : (Pose?)null, rest, ankleMeters, knee, weight, deltaSeconds);
+        }
+
+        // rest は世界の位置と向き。space は rest が付いて動く物で、世界の位置で寄せると、動く物から足が遅れる。
+        public void Apply(Pose? rest, Transform space, float ankleMeters, Vector3 knee, float weight, float deltaSeconds)
+        {
             SpecGuard.NonNegativeFinite(ankleMeters, nameof(ankleMeters));
             SpecGuard.Fraction(weight, nameof(weight));
             SpecGuard.NonNegativeFinite(deltaSeconds, nameof(deltaSeconds));
@@ -74,12 +83,23 @@ namespace GameKit.Runtime
                 return;
             }
 
-            var target = 0f;
-            if (rest != null && weight > 0f
-                && Vector3.Distance(_upper.position, rest.position + (rest.up * ankleMeters)) <= _length + _spec.OverreachMeters)
+            // 離している間も、乗り物が壊されて消えるまでは一緒に動く置き場から離し、消えたら最後に置いた世界の位置から離す。
+            if (_hasSpace && _space == null)
             {
-                target = weight;
-                _rest = rest;
+                _hasSpace = false;
+                _position = _lastPosition;
+                _rotation = _lastRotation;
+            }
+
+            var target = 0f;
+            if (rest.HasValue && weight > 0f)
+            {
+                var ankle = rest.Value.position + (rest.Value.rotation * Vector3.up * ankleMeters);
+                if (Vector3.Distance(_upper.position, ankle) <= _length + _spec.OverreachMeters)
+                {
+                    target = weight;
+                    Move(ankle, rest.Value.rotation * _footRest, space, deltaSeconds);
+                }
             }
 
             Weight = _spec.BlendSeconds > 0f ? Mathf.MoveTowards(Weight, target, deltaSeconds / _spec.BlendSeconds) : target;
@@ -88,13 +108,8 @@ namespace GameKit.Runtime
                 return;
             }
 
-            // 離している間も、乗り物が壊されて消えるまでは一緒に動く置き場から離す。
-            if (_rest != null)
-            {
-                _lastPosition = _rest.position + (_rest.up * ankleMeters);
-                _lastRotation = _rest.rotation * _footRest;
-            }
-
+            _lastPosition = _space != null ? _space.TransformPoint(_position) : _position;
+            _lastRotation = _space != null ? _space.rotation * _rotation : _rotation;
             var foot = _foot.rotation;
             var solved = TwoBoneIk.Solve(
                 ToNumerics(_upper.position), ToNumerics(_lower.position), ToNumerics(_foot.position),
@@ -117,7 +132,26 @@ namespace GameKit.Runtime
         {
             Restore();
             Weight = 0f;
-            _rest = null;
+            _space = null;
+            _hasSpace = false;
+        }
+
+        private void Move(Vector3 position, Quaternion rotation, Transform space, float deltaSeconds)
+        {
+            // 離している間の場所は見えないので、前に置いていた所から動かし直さない。
+            var blend = Weight > 0f ? 1f - Mathf.Exp(-_spec.MoveSharpness * deltaSeconds) : 1f;
+            var fromPosition = _space != null ? _space.TransformPoint(_position) : _position;
+            var fromRotation = _space != null ? _space.rotation * _rotation : _rotation;
+            var inverse = space != null ? Quaternion.Inverse(space.rotation) : Quaternion.identity;
+            _space = space;
+            _hasSpace = space != null;
+            _position = Vector3.Lerp(ToLocal(fromPosition, space), ToLocal(position, space), blend);
+            _rotation = Quaternion.Slerp(inverse * fromRotation, inverse * rotation, blend);
+        }
+
+        private static Vector3 ToLocal(Vector3 position, Transform space)
+        {
+            return space != null ? space.InverseTransformPoint(position) : position;
         }
 
         private void ReadRest(Animator animator)
