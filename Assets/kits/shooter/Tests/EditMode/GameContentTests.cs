@@ -476,6 +476,27 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheCharacterHandContactComesFromTheEntryAndFallsBackToResources()
+        {
+            var content = Content("A");
+            GameContent.Use(content);
+            Assert.That(content.CharacterHandContact, Is.Null);
+            Assert.That(
+                CharacterHandContactSettings.Load(),
+                Is.SameAs(Resources.Load<CharacterHandContactSettings>(CharacterHandContactSettings.ResourcePath)));
+
+            content.CharacterHandContact = Track(ScriptableObject.CreateInstance<CharacterHandContactSettings>());
+            Assert.That(CharacterHandContactSettings.Load(), Is.SameAs(content.CharacterHandContact));
+
+            var settings = Track(ScriptableObject.CreateInstance<CharacterHandContactSettings>());
+            var filled = Track(ScriptableObject.CreateInstance<GameContent>());
+            var left = GameContentAssets.FillEmpty(
+                filled, t => t == typeof(CharacterHandContactSettings) ? new Object[] { settings } : new Object[0], _ => new TextAsset[0]);
+            Assert.That(filled.CharacterHandContact, Is.SameAs(settings));
+            Assert.That(left, Does.Not.Contain("CharacterHandContact"));
+        }
+
+        [Test]
         public void TheCharacterFootPlacementComesFromTheEntryAndFallsBackToResources()
         {
             var content = Content("A");

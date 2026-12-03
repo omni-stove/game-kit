@@ -322,6 +322,60 @@ namespace GameKit.Runtime.Tests
             Assert.Throws<InvalidOperationException>(() => settings.ToSpec());
         }
 
+        [Test]
+        public void AContactPutsThePalmOnTheGripAndLetsGoWithoutPilingUp()
+        {
+            var arm = HumanArm.Bind(CreateHuman(), true);
+            var upper = arm.Upper.localRotation;
+            var contact = new HandContact(arm, new HandContactSpec(blendSeconds: 0.2f));
+            var grip = new HandGrip(new Vector3(0.2f, 1.3f, 0.35f), Vector3.forward, Vector3.up);
+
+            contact.Apply(grip, Vector3.down, 1f, 0.1f);
+            Assert.That(contact.Weight, Is.EqualTo(0.5f).Within(1e-5f));
+            contact.Apply(grip, Vector3.down, 1f, 0.1f);
+            AssertNear(arm.Hand.position + (arm.Hand.rotation * arm.PalmLocal), grip.Position);
+
+            contact.Apply(null, Vector3.down, 1f, 0.1f);
+            Assert.That(contact.Weight, Is.EqualTo(0.5f).Within(1e-5f));
+            contact.Apply(null, Vector3.down, 1f, 0.1f);
+            Assert.That(contact.Weight, Is.EqualTo(0f));
+            Assert.That(Quaternion.Angle(arm.Upper.localRotation, upper), Is.LessThan(0.1f));
+        }
+
+        [Test]
+        public void AContactMovesTowardANewGripAndIgnoresOneOutOfReach()
+        {
+            var arm = HumanArm.Bind(CreateHuman(), true);
+            var contact = new HandContact(arm, new HandContactSpec(blendSeconds: 0f, moveSharpness: 10f));
+            var first = new HandGrip(new Vector3(0.2f, 1.3f, 0.35f), Vector3.forward, Vector3.up);
+            var second = new HandGrip(new Vector3(0.2f, 1.5f, 0.35f), Vector3.forward, Vector3.up);
+            contact.Apply(first, Vector3.down, 1f, 0.1f);
+
+            contact.Apply(second, Vector3.down, 1f, 0.1f);
+
+            var blend = 1f - Mathf.Exp(-1f);
+            AssertNear(arm.Hand.position + (arm.Hand.rotation * arm.PalmLocal), Vector3.Lerp(first.Position, second.Position, blend));
+            contact.Apply(new HandGrip(new Vector3(0f, 1.4f, 5f), Vector3.forward, Vector3.up), Vector3.down, 1f, 0.1f);
+            Assert.That(contact.Weight, Is.EqualTo(0f));
+            Assert.Throws<ArgumentNullException>(() => new HandContact(null));
+        }
+
+        [Test]
+        public void TheContactSettingsStartFromTheSpecDefaultsAndReportInvalidValues()
+        {
+            var settings = Track(ScriptableObject.CreateInstance<HandContactSettings>());
+            var spec = settings.ToSpec();
+            Assert.That(spec.BlendSeconds, Is.EqualTo(0.15f));
+            Assert.That(spec.MoveSharpness, Is.EqualTo(18f));
+            Assert.That(spec.OverreachMeters, Is.EqualTo(0.1f));
+            Assert.That(spec.MaxCameraDistance, Is.EqualTo(30f));
+            Assert.That(spec.SolvesAt(30f), Is.True);
+            Assert.That(spec.SolvesAt(30.1f), Is.False);
+
+            settings.MoveSharpness = 0f;
+            Assert.Throws<InvalidOperationException>(() => settings.ToSpec());
+        }
+
         private Animator CreateHuman(bool legsUnderSpine = false)
         {
             var root = Track(new GameObject("Human"));

@@ -247,6 +247,9 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("人型のリグの頭と胴を注視点へ向ける設定。空なら Resources/Presentation/CharacterLookSettings。どちらも無いか、その設定で有効にしていなければ付けない")]
         private CharacterLookSettings _characterLook;
 
+        [SerializeField, Tooltip("人型のリグの手を、はしごの横木や縁に合わせる設定。空なら Resources/Presentation/CharacterHandContactSettings。どちらも無いか、その設定で有効にしていなければ付けない")]
+        private CharacterHandContactSettings _characterHandContact;
+
         [SerializeField, Tooltip("メニューから移るシーンの Id とシーンのルート。空なら Resources/Menu/MenuSceneSettings")]
         private MenuSceneSettings _menuScenes;
 
@@ -792,6 +795,12 @@ namespace Shooter.Runtime
         {
             get => _characterLook;
             set => _characterLook = value;
+        }
+
+        public CharacterHandContactSettings CharacterHandContact
+        {
+            get => _characterHandContact;
+            set => _characterHandContact = value;
         }
 
         public MenuSceneSettings MenuScenes

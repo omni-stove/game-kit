@@ -27,6 +27,7 @@ namespace Shooter.Runtime
         private CharacterAnimator _character;
         private PlayerMockBody _mock;
         private EnemyAgent _enemy;
+        private CharacterHandContact _contact;
         private EnemyWeaponView _enemyView;
         private ViewmodelCatalog _catalog;
         private bool _catalogResolved;
@@ -434,6 +435,11 @@ namespace Shooter.Runtime
 
         private void PoseHands(CharacterWeaponHoldSettings settings)
         {
+            if (_contact == null)
+            {
+                _contact = GetComponent<CharacterHandContact>();
+            }
+
             PoseArm(_right, RightGrip(), settings.RightElbow);
             if (_pose.UsesLeftHand && !_spec.IsMelee && !_spec.IsAkimbo)
             {
@@ -468,7 +474,9 @@ namespace Shooter.Runtime
 
         private void PoseArm(HumanArm arm, HandGrip grip, Vector3 elbow)
         {
-            arm.Reach(grip, arm.Upper.position + (_elbowTilt * transform.rotation * elbow), _weight);
+            // はしごや縁に合わせた左手は、その分だけ譲る。
+            var weight = arm.IsRight || _contact == null ? _weight : _weight * (1f - _contact.LeftWeight);
+            arm.Reach(grip, arm.Upper.position + (_elbowTilt * transform.rotation * elbow), weight);
         }
 
         private bool BindArms()

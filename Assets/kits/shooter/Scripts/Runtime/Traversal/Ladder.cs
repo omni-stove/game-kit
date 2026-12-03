@@ -38,6 +38,9 @@ namespace Shooter.Runtime.Traversal
         [SerializeField, Min(0f), Tooltip("離れてから次につかまれるまでの秒数")]
         private float _regrabSeconds = LadderSpec.DefaultRegrabSeconds;
 
+        [SerializeField, Min(0f), Tooltip("横木の間隔 (m)。下の地面から数える。0 なら手を横木に合わせない")]
+        private float _rungSpacing;
+
         [SerializeField, Tooltip("敵と Bot が経路に使えるよう、有効な間 NavMesh のリンクを張るか")]
         private bool _createsNavMeshLinks = true;
 
@@ -84,6 +87,12 @@ namespace Shooter.Runtime.Traversal
         {
             get => _regrabSeconds;
             set => _regrabSeconds = value;
+        }
+
+        public float RungSpacing
+        {
+            get => _rungSpacing;
+            set => _rungSpacing = value;
         }
 
         public bool CreatesNavMeshLinks
