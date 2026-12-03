@@ -260,8 +260,12 @@ namespace Shooter.Runtime
             _resolved = _settings != null ? _settings : CharacterHitRecoilSettings.Load();
             if (_resolved == null)
             {
-                _ownedSettings = ScriptableObject.CreateInstance<CharacterHitRecoilSettings>();
-                _ownedSettings.hideFlags = HideFlags.DontSave;
+                if (_ownedSettings == null)
+                {
+                    _ownedSettings = ScriptableObject.CreateInstance<CharacterHitRecoilSettings>();
+                    _ownedSettings.hideFlags = HideFlags.DontSave;
+                }
+
                 _resolved = _ownedSettings;
             }
 
