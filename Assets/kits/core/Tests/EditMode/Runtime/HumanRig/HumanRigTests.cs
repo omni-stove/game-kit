@@ -443,6 +443,60 @@ namespace GameKit.Runtime.Tests
             Assert.That(FootContact.Bind(Track(new GameObject("Generic")).AddComponent<Animator>(), true), Is.Null);
         }
 
+        [Test]
+        public void ARecoilLeansTheBodyTheWayItIsPushedAndGivesItBack()
+        {
+            var animator = CreateHuman();
+            var head = animator.GetBoneTransform(HumanBodyBones.Head);
+            var recoil = HumanRecoil.Bind(animator, new HumanRecoilSpec(sharpness: 10f));
+            recoil.Push(animator.transform, Vector3.back, 10f, 4f);
+
+            recoil.Apply(animator.transform, 1f, 0.1f);
+
+            Assert.That(Quaternion.Angle(head.rotation, Quaternion.identity), Is.EqualTo(14f).Within(0.1f));
+            Assert.That(head.up.z, Is.LessThan(0f), "the top of the body goes the way it is pushed");
+            recoil.Restore();
+            Assert.That(Quaternion.Angle(head.rotation, Quaternion.identity), Is.LessThan(0.1f));
+            recoil.Apply(animator.transform, 0f, 0f);
+            Assert.That(Quaternion.Angle(head.rotation, Quaternion.identity), Is.LessThan(0.1f));
+        }
+
+        [Test]
+        public void ALookLaidOverARecoilIsUndoneBeforeIt()
+        {
+            var animator = CreateHuman();
+            var head = animator.GetBoneTransform(HumanBodyBones.Head);
+            var recoil = HumanRecoil.Bind(animator);
+            var look = HumanLook.Bind(animator, new HumanLookSpec(blendSeconds: 0f));
+            recoil.Push(animator.transform, Vector3.back, 10f, 4f);
+            for (var i = 0; i < 3; i++)
+            {
+                look.Restore();
+                recoil.Apply(animator.transform, 1f, 0.02f);
+                look.Apply(animator.transform, new Vector3(2f, 1.6f, 2f), 1f, 0.02f);
+            }
+
+            look.Restore();
+            recoil.Restore();
+
+            Assert.That(Quaternion.Angle(head.rotation, Quaternion.identity), Is.LessThan(0.1f));
+        }
+
+        [Test]
+        public void ARigThatIsNotHumanHasNoRecoilAndTheSettingsStartFromTheSpec()
+        {
+            Assert.That(HumanRecoil.Bind(null), Is.Null);
+            Assert.That(HumanRecoil.Bind(Track(new GameObject("Generic")).AddComponent<Animator>()), Is.Null);
+
+            var settings = Track(ScriptableObject.CreateInstance<HumanRecoilSettings>());
+            var spec = settings.ToSpec();
+            Assert.That(spec.Sharpness, Is.EqualTo(HumanRecoilSpec.DefaultSharpness));
+            Assert.That(spec.MaxDegrees, Is.EqualTo(HumanRecoilSpec.DefaultMaxDegrees));
+            Assert.That(spec.MaxCameraDistance, Is.EqualTo(HumanRecoilSpec.DefaultMaxCameraDistance));
+            settings.Sharpness = 0f;
+            Assert.Throws<InvalidOperationException>(() => settings.ToSpec());
+        }
+
         private Animator CreateHuman(bool legsUnderSpine = false)
         {
             var root = Track(new GameObject("Human"));

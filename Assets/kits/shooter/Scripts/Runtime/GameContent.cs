@@ -247,6 +247,9 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("人型のリグの頭と胴を注視点へ向ける設定。空なら Resources/Presentation/CharacterLookSettings。どちらも無いか、その設定で有効にしていなければ付けない")]
         private CharacterLookSettings _characterLook;
 
+        [SerializeField, Tooltip("人型のリグの胴と頭を、撃たれた向きへ傾ける設定。空なら Resources/Presentation/CharacterHitRecoilSettings。どちらも無いか、その設定で有効にしていなければ付けない")]
+        private CharacterHitRecoilSettings _characterHitRecoil;
+
         [SerializeField, Tooltip("人型のリグの手を、はしごの横木や縁に合わせる設定。空なら Resources/Presentation/CharacterHandContactSettings。どちらも無いか、その設定で有効にしていなければ付けない")]
         private CharacterHandContactSettings _characterHandContact;
 
@@ -795,6 +798,12 @@ namespace Shooter.Runtime
         {
             get => _characterLook;
             set => _characterLook = value;
+        }
+
+        public CharacterHitRecoilSettings CharacterHitRecoil
+        {
+            get => _characterHitRecoil;
+            set => _characterHitRecoil = value;
         }
 
         public CharacterHandContactSettings CharacterHandContact

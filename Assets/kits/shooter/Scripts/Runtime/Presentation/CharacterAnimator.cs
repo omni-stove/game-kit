@@ -250,6 +250,7 @@ namespace Shooter.Runtime
 
             CharacterWeaponHold.AttachIfEnabled(this);
             CharacterLook.AttachIfEnabled(this);
+            CharacterHitRecoil.AttachIfEnabled(this);
             CharacterHandContact.AttachIfEnabled(this);
         }
 

@@ -72,6 +72,11 @@ namespace Shooter.Runtime
             _point = null;
         }
 
+        internal void RestoreBones()
+        {
+            _look?.Restore();
+        }
+
         private void Awake()
         {
             // 専用サーバーには画面が無く、見せる相手がいない。

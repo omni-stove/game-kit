@@ -16,6 +16,8 @@ namespace GameKit.Runtime.Tests
             typeof(HandContact),
             typeof(HandContactSettings),
             typeof(FootContact),
+            typeof(HumanRecoil),
+            typeof(HumanRecoilSettings),
         };
     }
 }

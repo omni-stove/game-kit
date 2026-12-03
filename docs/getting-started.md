@@ -135,6 +135,10 @@ Demo のシーンは `GameBootstrap` に武器とルールを直に配線して�
   2. 1 の設定を `GameContent` の **Character Look** に入れる。
   3. 会話や警戒の処理から、体の `CharacterLook` の `LookAt` に注視点を渡し、終わったら `Clear` を呼ぶ。
   4. 角度や速さを変えるなら、**Assets > Create > GameKit > Human Look Settings** で設定を作り、1 の設定の **Look** に入れる。
+- 体が人型 (Humanoid) のリグなら、撃たれた向きへ胴と頭を傾けられる。
+  1. **Assets > Create > Shooter > Character Hit Recoil Settings** で設定を作り、**Attach To Characters** をオンにする。
+  2. 1 の設定を `GameContent` の **Character Hit Recoil** に入れる。
+  3. 戻る速さを変えるなら、**Assets > Create > GameKit > Human Recoil Settings** で設定を作り、1 の設定の **Recoil** に入れる。
 - 体が人型 (Humanoid) のリグなら、縁とはしごに手を合わせられる。
   1. **Assets > Create > Shooter > Character Hand Contact Settings** で設定を作り、**Attach To Characters** をオンにする。
   2. 1 の設定を `GameContent` の **Character Hand Contact** に入れる。
