@@ -376,6 +376,58 @@ namespace GameKit.Runtime.Tests
             Assert.Throws<InvalidOperationException>(() => settings.ToSpec());
         }
 
+        [Test]
+        public void AContactOnAMovingThingDoesNotTrailBehindIt()
+        {
+            var animator = CreateHuman();
+            var arm = HumanArm.Bind(animator, true);
+            var contact = new HandContact(arm, new HandContactSpec(blendSeconds: 1f, moveSharpness: 1f));
+            var wheel = Track(new GameObject("Wheel")).transform;
+            wheel.position = new Vector3(0.2f, 1.3f, 0.35f);
+            contact.Apply(new HandGrip(wheel.position, wheel.forward, wheel.up), wheel, Vector3.down, 1f, 1f);
+
+            animator.transform.position += Vector3.forward * 5f;
+            wheel.position += Vector3.forward * 5f;
+            contact.Apply(new HandGrip(wheel.position, wheel.forward, wheel.up), wheel, Vector3.down, 1f, 0.1f);
+
+            AssertNear(arm.Hand.position + (arm.Hand.rotation * arm.PalmLocal), wheel.position);
+            Object.DestroyImmediate(wheel.gameObject);
+            contact.Apply(null, Vector3.down, 1f, 0.1f);
+            Assert.That(contact.Weight, Is.EqualTo(0f), "a thing that is gone lets the hand go at once");
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void AFootIsPutOnItsRestAndGivenBack(bool right)
+        {
+            var animator = CreateHuman();
+            var upper = animator.GetBoneTransform(right ? HumanBodyBones.RightUpperLeg : HumanBodyBones.LeftUpperLeg);
+            var before = upper.localRotation;
+            var contact = FootContact.Bind(animator, right, new HandContactSpec(blendSeconds: 0f));
+            var rest = Track(new GameObject("Rest")).transform;
+            rest.SetPositionAndRotation(new Vector3(right ? 0.1f : -0.1f, 0.4f, 0.35f), Quaternion.Euler(-20f, 0f, 0f));
+            for (var i = 0; i < 3; i++)
+            {
+                contact.Apply(rest, 0.1f, Vector3.forward, 1f, 0.1f);
+            }
+
+            AssertNear(contact.Foot.position, rest.position + (rest.up * 0.1f));
+            Assert.That(Quaternion.Angle(contact.Foot.rotation, rest.rotation), Is.LessThan(0.1f));
+            contact.Apply(null, 0.1f, Vector3.forward, 1f, 0.1f);
+            Assert.That(contact.Weight, Is.EqualTo(0f));
+            Assert.That(Quaternion.Angle(upper.localRotation, before), Is.LessThan(0.1f));
+            rest.position = new Vector3(0f, 0f, 5f);
+            contact.Apply(rest, 0.1f, Vector3.forward, 1f, 0.1f);
+            Assert.That(contact.Weight, Is.EqualTo(0f), "a rest out of reach is left alone");
+        }
+
+        [Test]
+        public void ARigThatIsNotHumanHasNoFootContact()
+        {
+            Assert.That(FootContact.Bind(null, true), Is.Null);
+            Assert.That(FootContact.Bind(Track(new GameObject("Generic")).AddComponent<Animator>(), true), Is.Null);
+        }
+
         private Animator CreateHuman(bool legsUnderSpine = false)
         {
             var root = Track(new GameObject("Human"));
