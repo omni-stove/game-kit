@@ -154,6 +154,33 @@ expect "csproj" "full=true
 test=true
 format=true" "" "$full_lint" "$full_test"
 
+# lint.sh --whitespace が呼んだ dotnet を比べてから、変更を捨てる。
+expect_whitespace() {
+	local name="$1" want="$2" rc
+	shift 2
+	: >"$work/dotnet.log"
+	bash scripts/lint.sh --whitespace "$@" >/dev/null 2>&1 && rc=0 || rc=$?
+	check "$name" "0:$want" "$rc:$(cat "$work/dotnet.log")"
+	git reset -q --hard
+	git clean -qfd
+}
+
+full_whitespace='dotnet format whitespace Assets/kits --folder -v q
+dotnet format whitespace dotnet --folder -v q'
+
+echo '# y' >>docs/a.md
+expect_whitespace "--whitespace: .cs が変わらなければ dotnet を呼ばない" "" --since HEAD
+
+echo 'class Hud2 {}' >>Assets/kits/shooter/Scripts/UI/Hud.cs
+echo 'class Host2 {}' >>dotnet/Shooter.Core/Host.cs
+expect_whitespace "--whitespace: 変わった .cs だけを restore の要らない --folder で直す" "dotnet format whitespace Assets/kits --folder -v q --include shooter/Scripts/UI/Hud.cs
+dotnet format whitespace dotnet --folder -v q --include Shooter.Core/Host.cs" --since HEAD
+
+echo 'indent_style = space' >>.editorconfig
+expect_whitespace "--whitespace: 書式の規則が変わったら全部" "$full_whitespace" --since HEAD
+
+expect_whitespace "--whitespace: --since が無ければ全部" "$full_whitespace"
+
 check "引けない base は全部" "full=true
 test=true
 format=true" "$(bash scripts/affected.sh no-such-ref)"
