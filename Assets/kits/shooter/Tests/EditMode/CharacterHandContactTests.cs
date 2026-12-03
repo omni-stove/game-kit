@@ -37,6 +37,9 @@ namespace Shooter.Tests.EditMode
             Assert.That(settings.AttachToCharacters, Is.False);
             Assert.That(settings.UsesLedges, Is.True);
             Assert.That(settings.UsesLadders, Is.True);
+            Assert.That(settings.UsesSeats, Is.True);
+            Assert.That(settings.Knee, Is.EqualTo(new Vector3(0f, 0.5f, 1f)));
+            Assert.That(settings.AnkleMeters, Is.EqualTo(0.1f));
             Assert.That(settings.LedgeHandSpacing, Is.EqualTo(0.5f));
             Assert.That(settings.LadderHandSpacing, Is.EqualTo(0.35f));
             Assert.That(settings.LadderHandHeight, Is.EqualTo(1.5f));
@@ -109,6 +112,45 @@ namespace Shooter.Tests.EditMode
             Assert.That(TraversalHandGrips.TryLadder(span, 0f, 1f, 1.5f, 0.35f, true, out _), Is.False);
             Assert.That(TraversalHandGrips.TryLadder(span, 0.4f, 2.9f, 1.5f, 0.35f, true, out var grip), Is.True);
             Assert.That(grip.Position.y, Is.EqualTo(2.8f).Within(1e-4f));
+        }
+
+        [Test]
+        public void ASeatHoldsNoPointsUntilTheyAreSet()
+        {
+            var seat = Track(new GameObject("Seat")).AddComponent<VehicleSeat>();
+            Assert.That(seat.HandGrip(true), Is.Null);
+            Assert.That(seat.HandGrip(false), Is.Null);
+            Assert.That(seat.FootRest(true), Is.Null);
+            Assert.That(seat.FootRest(false), Is.Null);
+
+            var right = Track(new GameObject("Right")).transform;
+            var left = Track(new GameObject("Left")).transform;
+            seat.SetHandGrips(right, left);
+            seat.SetFootRests(left, right);
+
+            Assert.That(seat.HandGrip(true), Is.SameAs(right));
+            Assert.That(seat.HandGrip(false), Is.SameAs(left));
+            Assert.That(seat.FootRest(true), Is.SameAs(left));
+            Assert.That(seat.FootRest(false), Is.SameAs(right));
+        }
+
+        [Test]
+        public void ARiderKeepsTheirGunUnlessTheSeatHasAGripForTheRightHand()
+        {
+            var body = Track(new GameObject("Body"));
+            var rider = body.AddComponent<VehicleTestRider>();
+            var contact = body.AddComponent<CharacterHandContact>();
+            var seat = Track(new GameObject("Seat")).AddComponent<VehicleSeat>();
+            Assert.That(contact.TakesRightHand, Is.False);
+
+            rider.OnBoarded(seat);
+            Assert.That(contact.TakesRightHand, Is.False);
+            seat.SetHandGrips(Track(new GameObject("Wheel")).transform, null);
+            Assert.That(contact.TakesRightHand, Is.True);
+
+            contact.Settings = Track(ScriptableObject.CreateInstance<CharacterHandContactSettings>());
+            contact.Settings.UsesSeats = false;
+            Assert.That(contact.TakesRightHand, Is.False);
         }
 
         [Test]

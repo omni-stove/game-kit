@@ -32,6 +32,9 @@ namespace Shooter.Runtime
         private HandContactSpec _spec = HandContactSpec.Default;
         private HandContact _right;
         private HandContact _left;
+        private FootContact _rightFoot;
+        private FootContact _leftFoot;
+        private IVehicleRider _rider;
 
         public CharacterHandContactSettings Settings
         {
@@ -48,6 +51,20 @@ namespace Shooter.Runtime
 
         public float LeftWeight => _left != null ? _left.Weight : 0f;
 
+        public float RightFootWeight => _rightFoot != null ? _rightFoot.Weight : 0f;
+
+        public float LeftFootWeight => _leftFoot != null ? _leftFoot.Weight : 0f;
+
+        // 座席の握る点へ右手を出すので、手の武器を放すか。自分の武器で撃つ座席では放さない。
+        public bool TakesRightHand
+        {
+            get
+            {
+                var seat = enabled && ResolveSettings().UsesSeats ? Seat() : null;
+                return seat != null && seat.HandGrip(true) != null && !FiresOwnWeapon(seat);
+            }
+        }
+
         public static bool AttachIfEnabled(CharacterAnimator character)
         {
             var settings = CharacterHandContactSettings.Load();
@@ -60,7 +77,7 @@ namespace Shooter.Runtime
             return true;
         }
 
-        // はしごと縁より先に、足した順に見る。
+        // 座席・はしご・縁より先に、足した順に見る。
         public void AddSource(ICharacterHandSource source)
         {
             if (source == null)
@@ -92,6 +109,8 @@ namespace Shooter.Runtime
         {
             _left?.Reset();
             _right?.Reset();
+            _leftFoot?.Reset();
+            _rightFoot?.Reset();
         }
 
         private void OnDestroy()
@@ -122,6 +141,8 @@ namespace Shooter.Runtime
             SpecGuard.NonNegativeFinite(deltaSeconds, nameof(deltaSeconds));
             _left?.Restore();
             _right?.Restore();
+            _leftFoot?.Restore();
+            _rightFoot?.Restore();
             if (_character == null)
             {
                 _character = GetComponent<CharacterAnimator>();
@@ -143,18 +164,43 @@ namespace Shooter.Runtime
             var rightFree = _hold == null || !(_hold.Weight > 0f);
             Pose(_right, true, allowed && rightFree, settings, deltaSeconds);
             Pose(_left, false, allowed, settings, deltaSeconds);
+            var seat = allowed && settings.UsesSeats ? Seat() : null;
+            PoseFoot(_rightFoot, true, seat, settings, deltaSeconds);
+            PoseFoot(_leftFoot, false, seat, settings, deltaSeconds);
         }
 
         private void Pose(HandContact hand, bool right, bool allowed, CharacterHandContactSettings settings, float deltaSeconds)
         {
-            var grip = allowed && TryGetGrip(settings, right, out var found) ? found : (HandGrip?)null;
+            Transform space = null;
+            var grip = allowed && TryGetGrip(settings, right, out var found, out space) ? found : (HandGrip?)null;
             var elbow = settings.Elbow;
             if (!right)
             {
                 elbow.x = -elbow.x;
             }
 
-            hand.Apply(grip, transform.rotation * elbow, 1f, deltaSeconds);
+            hand.Apply(grip, space, transform.rotation * elbow, 1f, deltaSeconds);
+        }
+
+        private void PoseFoot(FootContact foot, bool right, VehicleSeat seat, CharacterHandContactSettings settings, float deltaSeconds)
+        {
+            foot?.Apply(seat != null ? seat.FootRest(right) : null, settings.AnkleMeters, transform.rotation * settings.Knee, 1f, deltaSeconds);
+        }
+
+        private VehicleSeat Seat()
+        {
+            // 破棄された部品はインターフェイスの参照のままでは == null にならない。
+            if (_rider == null || (_rider is UnityEngine.Object unityObject && unityObject == null))
+            {
+                _rider = TryGetComponent<IVehicleRider>(out var found) ? found : null;
+            }
+
+            return _rider != null ? _rider.Seat : null;
+        }
+
+        private static bool FiresOwnWeapon(VehicleSeat seat)
+        {
+            return seat.Vehicle != null && seat.Vehicle.FiringOf(seat) == VehicleSeatFiring.OwnWeapon;
         }
 
         private bool IsAllowed()
@@ -169,8 +215,9 @@ namespace Shooter.Runtime
             return viewer == null || _spec.SolvesAt(Vector3.Distance(viewer.transform.position, transform.position));
         }
 
-        private bool TryGetGrip(CharacterHandContactSettings settings, bool right, out HandGrip grip)
+        private bool TryGetGrip(CharacterHandContactSettings settings, bool right, out HandGrip grip, out Transform space)
         {
+            space = null;
             foreach (var source in _sources)
             {
                 // 破棄された部品はインターフェイスの参照のままでは == null にならない。
@@ -180,7 +227,28 @@ namespace Shooter.Runtime
                 }
             }
 
+            if (TryGetSeatGrip(settings, right, out grip, out space))
+            {
+                return true;
+            }
+
             return TryGetLadderGrip(settings, right, out grip) || TryGetLedgeGrip(settings, right, out grip);
+        }
+
+        private bool TryGetSeatGrip(CharacterHandContactSettings settings, bool right, out HandGrip grip, out Transform space)
+        {
+            grip = default;
+            space = null;
+            var seat = settings.UsesSeats ? Seat() : null;
+            var point = seat != null && !FiresOwnWeapon(seat) ? seat.HandGrip(right) : null;
+            if (point == null)
+            {
+                return false;
+            }
+
+            grip = new HandGrip(point.position, point.forward, point.up);
+            space = point;
+            return true;
         }
 
         private bool TryGetLadderGrip(CharacterHandContactSettings settings, bool right, out HandGrip grip)
@@ -243,6 +311,8 @@ namespace Shooter.Runtime
 
             _right = new HandContact(right, _spec);
             _left = new HandContact(left, _spec);
+            _rightFoot = FootContact.Bind(animator, true, _spec);
+            _leftFoot = FootContact.Bind(animator, false, _spec);
             return true;
         }
 
@@ -250,8 +320,12 @@ namespace Shooter.Runtime
         {
             _left?.Reset();
             _right?.Reset();
+            _leftFoot?.Reset();
+            _rightFoot?.Reset();
             _left = null;
             _right = null;
+            _leftFoot = null;
+            _rightFoot = null;
             _boundAnimator = null;
         }
 

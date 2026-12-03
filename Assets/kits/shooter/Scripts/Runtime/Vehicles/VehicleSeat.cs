@@ -35,6 +35,18 @@ namespace Shooter.Runtime
         [SerializeField, Range(-180f, 180f), Tooltip("自分の武器で撃てる向きの範囲の真ん中 (度)。座席の前が 0、右回りに正。180 なら後ろを中心にする")]
         private float _ownWeaponArcCenterDegrees = VehicleSeatSpec.DefaultOwnWeaponArcCenterDegrees;
 
+        [SerializeField, Tooltip("座っている人が右手で握る点 (ハンドルや銃の握り)。前が指、上が親指の側。空なら合わせない")]
+        private Transform _rightHandGrip;
+
+        [SerializeField, Tooltip("座っている人が左手で握る点。前が指、上が親指の側。空なら合わせない")]
+        private Transform _leftHandGrip;
+
+        [SerializeField, Tooltip("座っている人が右足の裏を置く点。前がつま先、上が甲。空なら合わせない")]
+        private Transform _rightFootRest;
+
+        [SerializeField, Tooltip("座っている人が左足の裏を置く点。前がつま先、上が甲。空なら合わせない")]
+        private Transform _leftFootRest;
+
         private VehicleSeatSpec _spec;
 
         public Vehicle Vehicle { get; private set; }
@@ -93,6 +105,28 @@ namespace Shooter.Runtime
         public void SetViewPoint(Transform viewPoint)
         {
             _viewPoint = viewPoint;
+        }
+
+        public Transform HandGrip(bool right)
+        {
+            return right ? _rightHandGrip : _leftHandGrip;
+        }
+
+        public Transform FootRest(bool right)
+        {
+            return right ? _rightFootRest : _leftFootRest;
+        }
+
+        public void SetHandGrips(Transform right, Transform left)
+        {
+            _rightHandGrip = right;
+            _leftHandGrip = left;
+        }
+
+        public void SetFootRests(Transform right, Transform left)
+        {
+            _rightFootRest = right;
+            _leftFootRest = left;
         }
 
         public float DistanceToEnter(Vector3 from)

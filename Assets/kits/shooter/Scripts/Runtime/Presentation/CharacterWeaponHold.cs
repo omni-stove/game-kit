@@ -166,7 +166,13 @@ namespace Shooter.Runtime
             SetEnemyModelHidden(_model != null);
 
             var pose = _character.Parameters;
-            var held = _model != null && anchor != null && !pose.Dead && !pose.Downed && !_character.IsPlayingEmote;
+            if (_contact == null)
+            {
+                _contact = GetComponent<CharacterHandContact>();
+            }
+
+            var held = _model != null && anchor != null && !pose.Dead && !pose.Downed && !_character.IsPlayingEmote
+                && (_contact == null || !_contact.TakesRightHand);
             _weight = settings.BlendSeconds > 0f
                 ? Mathf.MoveTowards(_weight, held ? 1f : 0f, deltaSeconds / settings.BlendSeconds)
                 : held ? 1f : 0f;
@@ -435,11 +441,6 @@ namespace Shooter.Runtime
 
         private void PoseHands(CharacterWeaponHoldSettings settings)
         {
-            if (_contact == null)
-            {
-                _contact = GetComponent<CharacterHandContact>();
-            }
-
             PoseArm(_right, RightGrip(), settings.RightElbow);
             if (_pose.UsesLeftHand && !_spec.IsMelee && !_spec.IsAkimbo)
             {

@@ -12,6 +12,9 @@ namespace Shooter.Runtime
         public const float DefaultLadderHandSpacing = 0.35f;
         public const float DefaultLadderHandHeight = 1.5f;
 
+        public const float DefaultAnkleMeters = 0.1f;
+
+        public static readonly Vector3 DefaultKnee = new Vector3(0f, 0.5f, 1f);
         public static readonly Vector3 DefaultElbow = new Vector3(0.6f, -0.8f, -0.2f);
 
         [SerializeField, Tooltip("人型のリグに、はしごや縁へ手を合わせる部品 (CharacterHandContact) を自動で付けるか")]
@@ -40,6 +43,15 @@ namespace Shooter.Runtime
 
         [SerializeField, Min(0f), Tooltip("足元から見た、握る横木を選ぶ高さ (m)")]
         private float _ladderHandHeight = DefaultLadderHandHeight;
+
+        [SerializeField, Tooltip("乗り物と固定銃の座席で、座席の握る点と足を置く点に手足を合わせるか")]
+        private bool _usesSeats = true;
+
+        [SerializeField, Tooltip("膝を向ける側。腿の付け根から見た体の右・上・前")]
+        private Vector3 _knee = DefaultKnee;
+
+        [SerializeField, Min(0f), Tooltip("足の裏から足首の骨までの高さ (m)")]
+        private float _ankleMeters = DefaultAnkleMeters;
 
         public bool AttachToCharacters
         {
@@ -93,6 +105,24 @@ namespace Shooter.Runtime
         {
             get => _ladderHandHeight;
             set => _ladderHandHeight = value;
+        }
+
+        public bool UsesSeats
+        {
+            get => _usesSeats;
+            set => _usesSeats = value;
+        }
+
+        public Vector3 Knee
+        {
+            get => _knee;
+            set => _knee = value;
+        }
+
+        public float AnkleMeters
+        {
+            get => _ankleMeters;
+            set => _ankleMeters = value;
         }
 
         public static CharacterHandContactSettings Load()
