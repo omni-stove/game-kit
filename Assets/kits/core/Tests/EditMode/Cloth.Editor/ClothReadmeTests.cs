@@ -55,6 +55,17 @@ namespace GameKit.Cloth.Editor.Tests
         }
 
         [Test]
+        public void TheSelfCollisionStepsNameTheFieldsAndTheProfilerSampleThatExist()
+        {
+            var readme = Readme();
+
+            Assert.That(readme, Does.Contain("`" + ObjectNames.NicifyVariableName(ClothSettingWindow.SelfCollisionProperty) + "`"));
+            Assert.That(readme, Does.Contain("`" + ObjectNames.NicifyVariableName(ClothSettingWindow.LightweightProperty) + "`"));
+            Assert.That(readme, Does.Contain("`" + nameof(ClothDeformer) + "." + nameof(ClothDeformer.SolvesSelfCollision) + "`"));
+            Assert.That(readme, Does.Contain("`" + ClothSelfCollisionGpu.ProfilerSampleName + "`"));
+        }
+
+        [Test]
         public void TheDemoStepNamesTheMenuAndTheCommandLineThatExist()
         {
             var readme = Readme();
