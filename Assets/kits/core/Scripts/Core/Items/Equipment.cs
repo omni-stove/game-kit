@@ -69,10 +69,15 @@ namespace GameKit.Core
             var previous = ItemIn(slot.Id);
             // 所持品の Changed がどの時点で出ても装備側が先に切り替わっているよう、装備を先に変える。
             Put(slot.Id, itemId);
-            Inventory.TryTake(handle, 1, out _);
             if (previous != null)
             {
-                Inventory.Add(previous, 1);
+                Inventory.TryExchange(
+                    new[] { new ItemCount(itemId, 1) },
+                    new[] { new ItemCount(previous, 1) });
+            }
+            else
+            {
+                Inventory.TryTake(handle, 1, out _);
             }
 
             Changed?.Invoke();
@@ -210,7 +215,9 @@ namespace GameKit.Core
             }
 
             var previous = ItemIn(slot.Id);
-            if (previous != null && !Inventory.HasRoomAfterTaking(handle, previous))
+            if (previous != null && !Inventory.CanExchange(
+                    new[] { new ItemCount(item.ItemId, 1) },
+                    new[] { new ItemCount(previous, 1) }))
             {
                 return EquipmentResult.InventoryFull;
             }
