@@ -7,10 +7,26 @@ namespace GameKit.Core.Tests
             new[]
             {
                 typeof(ISaveStorage),
+                typeof(SaveSlotInfo),
+                typeof(SaveSlotInfoJson),
+                typeof(SaveSlotInfoSlots),
+                typeof(SaveSlotInfoStore),
+                typeof(SaveSlotInfoRead),
+                typeof(SaveSlotInfoReadStatus),
+                typeof(PlayTimeClock),
+                typeof(SaveThumbnailSpec),
+                typeof(SaveThumbnailJson),
             },
             new[]
             {
                 typeof(ISaveStorage),
+                typeof(SaveSlotInfo),
+                typeof(SaveSlotInfoJson),
+                typeof(SaveSlotInfoSlots),
+                typeof(SaveSlotInfoStore),
+                typeof(PlayTimeClock),
+                typeof(SaveThumbnailSpec),
+                typeof(SaveThumbnailJson),
             });
     }
 }
