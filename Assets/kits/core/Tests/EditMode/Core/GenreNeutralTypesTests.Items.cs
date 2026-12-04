@@ -21,6 +21,11 @@ namespace GameKit.Core.Tests
             typeof(InventoryRule),
             typeof(InventoryEntry),
             typeof(InventoryMoveResult),
+            typeof(RecipeSpec),
+            typeof(Recipe),
+            typeof(RecipeJson),
+            typeof(Crafting),
+            typeof(CraftResult),
         };
     }
 }
