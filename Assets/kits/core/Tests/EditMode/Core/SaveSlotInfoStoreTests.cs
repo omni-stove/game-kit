@@ -9,6 +9,10 @@ namespace GameKit.Core.Tests
     {
         private static readonly DateTime _savedAt = new DateTime(2026, 12, 4, 10, 30, 0, DateTimeKind.Utc);
 
+        private static readonly string[] _bodyAndInfoSlots = { "slot-1", "slot-1.info" };
+
+        private static readonly string[] _bodySlotOnly = { "slot-1" };
+
         [Test]
         public void WritesBesideTheBodySlotWithoutTouchingIt()
         {
@@ -17,7 +21,7 @@ namespace GameKit.Core.Tests
 
             SaveSlotInfoStore.Write(storage, "slot-1", new SaveSlotInfo(_savedAt, 90, "location.town"));
 
-            Assert.That(storage.Slots.Keys, Is.EquivalentTo(new[] { "slot-1", "slot-1.info" }));
+            Assert.That(storage.Slots.Keys, Is.EquivalentTo(_bodyAndInfoSlots));
             Assert.That(storage.Slots["slot-1"], Is.EqualTo("{\"body\":true}"));
             Assert.That(
                 storage.Slots["slot-1.info"],
@@ -70,7 +74,7 @@ namespace GameKit.Core.Tests
 
             SaveSlotInfoStore.Delete(storage, "slot-1");
 
-            Assert.That(storage.Slots.Keys, Is.EquivalentTo(new[] { "slot-1" }));
+            Assert.That(storage.Slots.Keys, Is.EquivalentTo(_bodySlotOnly));
         }
 
         [Test]

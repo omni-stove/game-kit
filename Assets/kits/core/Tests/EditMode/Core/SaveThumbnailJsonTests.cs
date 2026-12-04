@@ -8,6 +8,8 @@ namespace GameKit.Core.Tests
     {
         private const string _source = "save-thumbnail.json";
 
+        private static readonly string[] _itemNames = { "width", "height" };
+
         [Test]
         public void ReadsEveryItem()
         {
@@ -32,7 +34,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void TheItemNamesAreTheConstructorArguments()
         {
-            Assert.That(SaveThumbnailJson.ItemNames, Is.EqualTo(new[] { "width", "height" }));
+            Assert.That(SaveThumbnailJson.ItemNames, Is.EqualTo(_itemNames));
             Assert.That(SaveThumbnailJson.ResourcePath, Is.EqualTo("Tuning/save-thumbnail"));
         }
 

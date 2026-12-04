@@ -10,6 +10,8 @@ namespace GameKit.Core.Tests
             "{\"version\":1,\"savedAtUtc\":\"2026-01-02T03:04:05.0006789Z\",\"playTimeSeconds\":3725,"
             + "\"locationKey\":\"location.harbor\",\"thumbnailPng\":\"iVBORw0KGgoBAgM=\"}";
 
+        private static readonly string[] _keys = { "version", "savedAtUtc", "playTimeSeconds", "locationKey", "thumbnailPng" };
+
         private static readonly byte[] _png = { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x01, 0x02, 0x03 };
 
         private static readonly DateTime _savedAt = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc).AddTicks(6789);
@@ -66,7 +68,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void TheKeysAreFixed()
         {
-            Assert.That(SaveSlotInfoJson.Keys, Is.EqualTo(new[] { "version", "savedAtUtc", "playTimeSeconds", "locationKey", "thumbnailPng" }));
+            Assert.That(SaveSlotInfoJson.Keys, Is.EqualTo(_keys));
             Assert.That(SaveSlotInfoJson.CurrentVersion, Is.EqualTo(1));
         }
 
