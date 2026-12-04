@@ -809,6 +809,11 @@ namespace GameKit.Samples.Minimal
             {
                 ReadGearInput();
             }
+            else if (Controls.Travel.WasPressedThisFrame())
+            {
+                // ラウンドが終わったあとの移動も TravelTo に断らせ、理由を知らせるため。
+                Travel();
+            }
 
             Game.Step(Controls.Read(), Mathf.Min(Time.deltaTime, MaxStepSeconds));
             if (Game.State == GameModeState.Playing)

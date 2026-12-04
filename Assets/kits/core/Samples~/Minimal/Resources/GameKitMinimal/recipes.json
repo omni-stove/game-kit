@@ -6,7 +6,8 @@
       "materials": [
         { "itemId": "6c1d2e3f-4a5b-4c6d-8e7f-90a1b2c3d4e5", "count": 2 }
       ],
-      "outputItemId": "4a7c3b21-9d5e-4f60-8b7c-8d9e0f1a2b3c"
+      "outputItemId": "4a7c3b21-9d5e-4f60-8b7c-8d9e0f1a2b3c",
+      "seconds": 2
     }
   ]
 }
