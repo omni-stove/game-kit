@@ -10,7 +10,7 @@ namespace GameKit.Core.Tests
 
         private static readonly string[] _expectedTypes = { "slash", "fire", "ice" };
 
-        private static readonly string[] _expectedItemNames ={ "damageTypes", "defaultDamageType", "rounding", "minimumDamage", "reductionFirst" };
+        private static readonly string[] _expectedItemNames = { "damageTypes", "defaultDamageType", "rounding", "minimumDamage", "reductionFirst" };
 
         [Test]
         public void ReadsEveryItem()
