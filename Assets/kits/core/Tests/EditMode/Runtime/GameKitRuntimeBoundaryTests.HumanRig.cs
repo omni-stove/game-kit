@@ -7,6 +7,8 @@ namespace GameKit.Runtime.Tests
         internal static readonly Type[] HumanRigTypes =
         {
             typeof(HandGrip),
+            typeof(HandGripPoint),
+            typeof(HandGripSide),
             typeof(HumanArm),
             typeof(HumanArmSettings),
             typeof(BoneTurns),
