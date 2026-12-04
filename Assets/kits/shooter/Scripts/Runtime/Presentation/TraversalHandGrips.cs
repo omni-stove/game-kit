@@ -27,27 +27,54 @@ namespace Shooter.Runtime
             LadderSpan span, float rungSpacing, float feetHeight, float handHeight, float handSpacing, bool right, out HandGrip grip)
         {
             grip = default;
+            if (!TryRung(span, rungSpacing, feetHeight + handHeight, right, out var rung))
+            {
+                return false;
+            }
+
+            var side = span.Right.ToUnity() * (right ? 1f : -1f);
+            grip = new HandGrip(RungPoint(span, rungSpacing, rung, handSpacing, right), Vector3.up, -side);
+            return true;
+        }
+
+        // 左右で 1 本おきの横木を踏み、登るにつれて交互に踏み替える。地面の高さに横木は無いので、下端ではその足を離す。
+        // 上端で選べる横木が、選ぶ高さから横木の間隔より下へ離れたら、脚が届かないので離す。
+        public static bool TryLadderFoot(
+            LadderSpan span, float rungSpacing, float feetHeight, float footHeight, float footSpacing, bool right, out Pose rest)
+        {
+            rest = default;
+            var wanted = feetHeight + footHeight;
+            if (!TryRung(span, rungSpacing, wanted, right, out var rung) || wanted - (rung * rungSpacing) > rungSpacing)
+            {
+                return false;
+            }
+
+            rest = new Pose(RungPoint(span, rungSpacing, rung, footSpacing, right), Quaternion.LookRotation(span.Facing.ToUnity(), Vector3.up));
+            return true;
+        }
+
+        private static bool TryRung(LadderSpan span, float rungSpacing, float height, bool right, out int rung)
+        {
+            rung = 0;
             if (!(rungSpacing > 0f))
             {
                 return false;
             }
 
             var offset = right ? 1 : 0;
-            var rung = (2 * Mathf.RoundToInt(((feetHeight + handHeight) / rungSpacing - offset) * 0.5f)) + offset;
+            rung = (2 * Mathf.RoundToInt(((height / rungSpacing) - offset) * 0.5f)) + offset;
             while (rung * rungSpacing > span.Height)
             {
                 rung -= 2;
             }
 
-            if (rung < 1)
-            {
-                return false;
-            }
+            return rung >= 1;
+        }
 
+        private static Vector3 RungPoint(LadderSpan span, float rungSpacing, int rung, float spacing, bool right)
+        {
             var side = span.Right.ToUnity() * (right ? 1f : -1f);
-            var position = span.Bottom.ToUnity() + (Vector3.up * (rung * rungSpacing)) + (side * (Mathf.Min(handSpacing, span.Width) * 0.5f));
-            grip = new HandGrip(position, Vector3.up, -side);
-            return true;
+            return span.Bottom.ToUnity() + (Vector3.up * (rung * rungSpacing)) + (side * (Mathf.Min(spacing, span.Width) * 0.5f));
         }
     }
 }

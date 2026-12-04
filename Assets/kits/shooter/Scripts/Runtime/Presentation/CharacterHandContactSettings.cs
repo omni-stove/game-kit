@@ -11,6 +11,8 @@ namespace Shooter.Runtime
         public const float DefaultLedgeHandSpacing = 0.5f;
         public const float DefaultLadderHandSpacing = 0.35f;
         public const float DefaultLadderHandHeight = 1.5f;
+        public const float DefaultLadderFootSpacing = 0.25f;
+        public const float DefaultLadderFootHeight = 0.25f;
 
         public const float DefaultCoverHandSpacing = 0.5f;
         public const float DefaultCoverHandHeight = 1.25f;
@@ -50,6 +52,15 @@ namespace Shooter.Runtime
 
         [SerializeField, Min(0f), Tooltip("足元から見た、握る横木を選ぶ高さ (m)")]
         private float _ladderHandHeight = DefaultLadderHandHeight;
+
+        [SerializeField, Tooltip("はしごの間、両足を横木に載せるか。手を横木に合わせない (Uses Ladders がオフ) ときや、横木の間隔が 0 のはしごでは載せない")]
+        private bool _usesLadderFeet = true;
+
+        [SerializeField, Min(0f), Tooltip("横木に載せる両足の間隔 (m)。はしごの幅より広ければ幅に収める")]
+        private float _ladderFootSpacing = DefaultLadderFootSpacing;
+
+        [SerializeField, Min(0f), Tooltip("足元から見た、踏む横木を選ぶ高さ (m)")]
+        private float _ladderFootHeight = DefaultLadderFootHeight;
 
         [SerializeField, Tooltip("乗り物と固定銃の座席で、座席の握る点と足を置く点に手足を合わせるか")]
         private bool _usesSeats = true;
@@ -136,6 +147,24 @@ namespace Shooter.Runtime
         {
             get => _ladderHandHeight;
             set => _ladderHandHeight = value;
+        }
+
+        public bool UsesLadderFeet
+        {
+            get => _usesLadderFeet;
+            set => _usesLadderFeet = value;
+        }
+
+        public float LadderFootSpacing
+        {
+            get => _ladderFootSpacing;
+            set => _ladderFootSpacing = value;
+        }
+
+        public float LadderFootHeight
+        {
+            get => _ladderFootHeight;
+            set => _ladderFootHeight = value;
         }
 
         public bool UsesSeats
