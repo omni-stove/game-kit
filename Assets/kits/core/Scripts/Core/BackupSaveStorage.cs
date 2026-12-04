@@ -95,11 +95,14 @@ namespace GameKit.Core
 
         private void Rotate(string slot, string current)
         {
-            // 間の抜けた先に残る世代は順が合わず、古い内容を新しい世代として返しかねないので、1 から続いている世代だけを回す。
+            // TryRead が false でも、ファイルが読めないだけで先の世代は読めることがある。止めずに読めた世代を順を保って詰め、読める世代を消さないようにする。
             var kept = new List<string>();
-            while (kept.Count < Spec.Generations - 1 && _inner.TryRead(GenerationSlot(slot, kept.Count + 1), out var older) && older != null)
+            for (var generation = 1; generation <= Spec.Generations && kept.Count < Spec.Generations - 1; generation++)
             {
-                kept.Add(older);
+                if (_inner.TryRead(GenerationSlot(slot, generation), out var older) && older != null)
+                {
+                    kept.Add(older);
+                }
             }
 
             for (var generation = kept.Count; generation >= 1; generation--)
@@ -109,7 +112,7 @@ namespace GameKit.Core
 
             _inner.Write(GenerationSlot(slot, 1), current);
 
-            // 間の抜けた先の世代と、世代数を減らす前に作られた世代を残すと、使われないまま場所を取るので、ここで片付ける。
+            // 詰めたあとに余る世代と、世代数を減らす前に作られた世代を残すと、使われないまま場所を取るので、ここで片付ける。
             DeleteFrom(slot, kept.Count + 2);
         }
 

@@ -10,6 +10,7 @@ namespace GameKit.Core.Tests
     {
         private const string _slot = "profile";
         private const string _broken = "broken";
+        private static readonly string[] _onlyOther = { "other" };
 
         private MemoryStorage _inner;
         private List<string> _logs;
@@ -215,7 +216,7 @@ namespace GameKit.Core.Tests
 
             storage.Delete(_slot);
 
-            Assert.That(_inner.Slots.Keys, Is.EquivalentTo(new[] { "other" }));
+            Assert.That(_inner.Slots.Keys, Is.EquivalentTo(_onlyOther));
             Assert.That(storage.TryRead(_slot, out _), Is.False);
             Assert.That(_logs, Is.Empty);
         }
@@ -251,16 +252,35 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
-        public void AGenerationWithoutANewerOneIsDroppedOnRotation()
+        public void AMissingGenerationIsClosedUpOnRotation()
         {
             var storage = Create(BackupSaveSpec.Default);
             _inner.Slots[_slot] = "ok:2";
-            _inner.Slots["profile-backup2"] = "ok:stray";
+            _inner.Slots["profile-backup2"] = "ok:older";
 
             storage.Write(_slot, "ok:3");
 
-            Assert.That(_inner.Slots.Keys, Is.EquivalentTo(new[] { _slot, "profile-backup1" }));
+            Assert.That(_inner.Slots.Keys, Is.EquivalentTo(new[] { _slot, "profile-backup1", "profile-backup2" }));
             Assert.That(_inner.Slots["profile-backup1"], Is.EqualTo("ok:2"));
+            Assert.That(_inner.Slots["profile-backup2"], Is.EqualTo("ok:older"));
+        }
+
+        [Test]
+        public void AnUnreadableGenerationDoesNotDropTheReadableOnesBeyondIt()
+        {
+            var storage = Create(BackupSaveSpec.Default);
+            _inner.Slots[_slot] = "ok:4";
+            _inner.Slots["profile-backup1"] = "ok:3";
+            _inner.Slots["profile-backup2"] = "ok:2";
+            _inner.Slots["profile-backup3"] = "ok:1";
+            _inner.UnreadableSlot = "profile-backup1";
+
+            storage.Write(_slot, "ok:5");
+            _inner.UnreadableSlot = null;
+
+            Assert.That(_inner.Slots["profile-backup1"], Is.EqualTo("ok:4"));
+            Assert.That(_inner.Slots["profile-backup2"], Is.EqualTo("ok:2"));
+            Assert.That(_inner.Slots["profile-backup3"], Is.EqualTo("ok:1"));
         }
 
         [Test]
@@ -310,7 +330,18 @@ namespace GameKit.Core.Tests
 
             public string FailWritesTo { get; set; }
 
-            public bool TryRead(string slot, out string text) => Slots.TryGetValue(slot, out text);
+            public string UnreadableSlot { get; set; }
+
+            public bool TryRead(string slot, out string text)
+            {
+                if (string.Equals(slot, UnreadableSlot, StringComparison.Ordinal))
+                {
+                    text = null;
+                    return false;
+                }
+
+                return Slots.TryGetValue(slot, out text);
+            }
 
             public void Write(string slot, string text)
             {
