@@ -263,9 +263,9 @@ namespace Shooter.Runtime
                 _mock = GetComponent<PlayerMockBody>();
             }
 
-            // 両手持ちの部品が無いか、その武器のモデルが無いときは、武器を持つのは右手とみなす。
+            // 両手持ちの部品が無いか重みが 0 のときは、動きのほうが武器を持つ手を決めているので、どちらの手も取らない。
             var weapon = _mock != null && _mock.Reader != null ? _mock.Reader.Weapon : null;
-            return right && weapon != null && !weapon.IsUnarmed && !weapon.IsHolstered;
+            return weapon != null && !weapon.IsUnarmed && !weapon.IsHolstered;
         }
 
         private void ReleaseIf(bool right, HandGripPoint point)
