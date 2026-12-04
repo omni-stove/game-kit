@@ -123,7 +123,8 @@ Demo のシーンは `GameBootstrap` に武器とルールを直に配線して�
 - 体の骨が既定のリグと違うなら、足を段や坂に着ける IK の設定を差し替える。
   1. **Assets > Create > GameKit > Foot Placement Settings** で足の設定を作り、腰と左右の脚の 3 本の骨を、リグの根からのパス (`Hips/LeftThigh/LeftShin/LeftFoot` の形) で書く。
   2. **Assets > Create > Shooter > Character Foot Placement Settings** で体の設定を作り、**Foot Placement** に 1 の設定を入れる。IK を当てたくない姿勢は、姿勢ごとの重みを 0 にする。
-  3. 2 の設定を `GameContent` の **Character Foot Placement** に入れる。
+  3. 伏せでも足を地面に着けるなら、2 の設定の **Prone Weight** を 0 より大きくする (既定は 0 で、伏せでは当てない)。
+  4. 2 の設定を `GameContent` の **Character Foot Placement** に入れる。
 - 体が人型 (Humanoid) のリグなら、プレイヤーと敵に武器のモデルを両手で持たせられる。
   1. **Assets > Create > Shooter > Character Weapon Hold Settings** で設定を作り、**Attach To Characters** をオンにする。
   2. 1 の設定を `GameContent` の **Character Weapon Hold** に入れる。
@@ -131,6 +132,8 @@ Demo のシーンは `GameBootstrap` に武器とルールを直に配線して�
   4. 合わない武器は、1 の設定の **Categories** か **Weapons** に持ち方を足して合わせる。
   5. 腕の曲がりを変えるなら、**Assets > Create > GameKit > Human Arm Settings** で設定を作り、1 の設定の **Arms** に入れる。
   6. 歩きや走りで銃を揺らすなら、1 の設定の **Sway Position Share** と **Sway Rotation Share** を 0 より大きくする。
+  7. リロードで左手を弾倉と腰へ運ぶ。武器のモデルの弾倉の子に `WeaponSocket` を付け、**Socket Key** に `Socket_Magazine` を書く。目印の無い武器は 1 の設定の **Default Magazine** の位置へ運ぶ。運ばないなら **Reload Left Hand** をオフにする。
+  8. 壁際で見える銃を手前へ引くなら、1 の設定の **Wall Retract** をオンにし、**Wall Mask** に壁のレイヤーを入れる。
 - 体が人型 (Humanoid) のリグなら、頭と胴を注視点へ向けられる。
   1. **Assets > Create > Shooter > Character Look Settings** で設定を作り、**Attach To Characters** をオンにする。
   2. 1 の設定を `GameContent` の **Character Look** に入れる。
@@ -143,10 +146,11 @@ Demo のシーンは `GameBootstrap` に武器とルールを直に配線して�
 - 体が人型 (Humanoid) のリグなら、縁とはしごに手を合わせられる。
   1. **Assets > Create > Shooter > Character Hand Contact Settings** で設定を作り、**Attach To Characters** をオンにする。
   2. 1 の設定を `GameContent` の **Character Hand Contact** に入れる。
-  3. はしごの `Ladder` の **Rung Spacing** に、見た目の横木の間隔を入れる。
+  3. はしごの `Ladder` の **Rung Spacing** に、見た目の横木の間隔を入れる。足も横木に載る。足を載せないなら、1 の設定の **Uses Ladder Feet** をオフにする。
   4. 乗り物と固定銃の `VehicleSeat` の **Right Hand Grip**・**Left Hand Grip** に握る点 (前が指、上が親指の側)、**Right Foot Rest**・**Left Foot Rest** に足の裏を置く点 (前がつま先、上が甲) の Transform を入れる。銃と一緒に手を動かすなら、銃の子に置く。
   5. 遮蔽で、武器で塞がっていない手を壁につくなら、1 の設定の **Uses Cover** をオンにする。
-  6. ほかの物に手を合わせるなら、`ICharacterHandSource` を実装して体の `CharacterHandContact` の `AddSource` に渡す。
+  6. 協力扉 (`GroupHoldInteractable`)・レバー (`InteractObjective`)・Interact で拾う物 (`Pickup`) へ空いている手を伸ばすなら、手を当てる子に `HandGripPoint` を付ける (前が指、上が親指の側)。握る手を決めるなら **Side** を選ぶ。伸ばしておく秒数は 1 の設定の **Interact Touch Seconds**、伸ばさないなら **Reaches Interactables** をオフにする。
+  7. ほかの物に手を合わせるなら、`ICharacterHandSource` を実装して体の `CharacterHandContact` の `AddSource` に渡す。足は `ICharacterFootSource` を実装して `AddFootSource` に渡す。
 - 差し替える銃のモデル (一人称・敵の銃・付ける物) は、銃口・薬莢の出口・照準の点にする子に `WeaponSocket` を付け、**Socket Key** に `Socket_Muzzle`・`Socket_ShellEject`・`Socket_Sight` を書く。付ける物を載せる口は `Socket_<枠>`。子の名前では探さないので、目印の無い子は使われない。
 - タレットを 1 つの Prefab で差し替えるなら、敵の方へ回す子に `TurretHead` を付ける。付いていなければ全体が回る。
 - 画面 (HUD・メニュー) はキットに無い。Demo の `Shooter.Runtime.UI` を写して直すか、`GameSignals` と `CombatEvents` を読む自分の画面を作る ([Assets/kits/shooter/README.md](../Assets/kits/shooter/README.md) の「ゲームの中身をつなぐ」)。

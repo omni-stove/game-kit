@@ -77,6 +77,7 @@ namespace Shooter.Runtime
             if (progressed)
             {
                 Debug.Log($"{MissionRunner.LogTag} interacted objective={ObjectiveId}", this);
+                InteractReach.Touch(FirstOccupant(), this);
             }
 
             return progressed;

@@ -545,9 +545,15 @@ namespace Shooter.Runtime
 
         private void PoseArm(HumanArm arm, HandGrip grip, Vector3 elbow)
         {
-            // はしごや縁に合わせた左手は、その分だけ譲る。
-            var weight = arm.IsRight || _contact == null ? _weight : _weight * (1f - _contact.LeftWeight);
+            var weight = arm.IsRight || _contact == null ? _weight : LeftArmWeight(_weight, _contact.LeftWeight);
             arm.Reach(grip, arm.Upper.position + (_elbowTilt * transform.rotation * elbow), weight);
+        }
+
+        // はしご・縁・握る点に合わせた左手 (CharacterHandContact が先に曲げる) は、その分だけ譲る。
+        // 足して 1 を超えると、同じ腕を二つの先へ引き合って手首が間で止まる。
+        public static float LeftArmWeight(float holdWeight, float contactLeftWeight)
+        {
+            return Mathf.Clamp01(holdWeight) * (1f - Mathf.Clamp01(contactLeftWeight));
         }
 
         private bool BindArms()

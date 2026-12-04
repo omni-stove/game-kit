@@ -229,6 +229,76 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TakingAnInteractPickupReachesToWhereItsGripWasAndLetsGo()
+        {
+            var player = NewCollector("Player");
+            player.IsLocalPlayer = true;
+            player.TakeDamage(50);
+            var reach = player.gameObject.AddComponent<CharacterReach>();
+            var pickup = Pickup.Create(PickupContents.ForHealth(25), new Vector3(0.5f, 0f, 0.5f), PickupCollectMode.Interact);
+            var grip = new GameObject("Grip").AddComponent<GameKit.Runtime.HandGripPoint>();
+            grip.transform.SetParent(pickup.transform, false);
+            grip.transform.localPosition = new Vector3(0f, 0.3f, 0f);
+            var where = grip.transform.position;
+
+            pickup.HandleEnter(player.GetComponent<Collider>());
+            Assert.That(pickup.Interact(), Is.True);
+
+            Assert.That(pickup == null, Is.True, "the pickup is gone");
+            Assert.That(reach.IsReaching(true), Is.True, "the hand still goes where the grip was");
+            Assert.That(reach.TryGetGrip(true, out var held), Is.True);
+            Assert.That(held.Position, Is.EqualTo(where));
+            reach.Tick(reach.TouchSeconds);
+            Assert.That(reach.IsReaching(true), Is.False);
+        }
+
+        [Test]
+        public void APickupThatStaysKeepsTheHandOnItsGripPoint()
+        {
+            var player = NewCollector("Player");
+            player.IsLocalPlayer = true;
+            player.TakeDamage(50);
+            var reach = player.gameObject.AddComponent<CharacterReach>();
+            var pickup = Pickup.Create(PickupContents.ForHealth(25), new Vector3(-0.5f, 0f, 0.5f), PickupCollectMode.Interact);
+            pickup.DestroyOnCollect = false;
+            var grip = new GameObject("Grip").AddComponent<GameKit.Runtime.HandGripPoint>();
+            grip.transform.SetParent(pickup.transform, false);
+
+            pickup.HandleEnter(player.GetComponent<Collider>());
+            Assert.That(pickup.Interact(), Is.True);
+
+            Assert.That(pickup.gameObject.activeSelf, Is.False);
+            Assert.That(reach.IsReaching(false), Is.True, "the hand on the left side reaches");
+            Assert.That(reach.PointOf(false), Is.Null, "a hidden pickup is reached by where its grip was");
+        }
+
+        [Test]
+        public void TouchPickupsRefusalsAndPickupsWithoutAGripTakeNoHand()
+        {
+            var player = NewCollector("Player");
+            player.IsLocalPlayer = true;
+            var reach = player.gameObject.AddComponent<CharacterReach>();
+
+            var full = Pickup.Create(PickupContents.ForHealth(25), Vector3.forward, PickupCollectMode.Interact);
+            new GameObject("Grip").AddComponent<GameKit.Runtime.HandGripPoint>().transform.SetParent(full.transform, false);
+            full.HandleEnter(player.GetComponent<Collider>());
+            Assert.That(full.Interact(), Is.False, "full health refuses it");
+            Assert.That(reach.IsReaching(true) || reach.IsReaching(false), Is.False);
+
+            player.TakeDamage(50);
+            var plain = Pickup.Create(PickupContents.ForHealth(25), Vector3.forward, PickupCollectMode.Interact);
+            plain.HandleEnter(player.GetComponent<Collider>());
+            Assert.That(plain.Interact(), Is.True);
+            Assert.That(reach.IsReaching(true) || reach.IsReaching(false), Is.False, "nothing to hold");
+
+            var touched = Pickup.Create(PickupContents.ForHealth(25), Vector3.forward);
+            new GameObject("Grip").AddComponent<GameKit.Runtime.HandGripPoint>().transform.SetParent(touched.transform, false);
+            touched.HandleEnter(player.GetComponent<Collider>());
+            Assert.That(touched == null, Is.True, "walking in takes it");
+            Assert.That(reach.IsReaching(true) || reach.IsReaching(false), Is.False, "walking through takes no hand");
+        }
+
+        [Test]
         public void AnInteractWeaponPromptNestsTheWeaponName()
         {
             var player = NewCollector("Player");

@@ -218,6 +218,48 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void InteractingReachesAHandToTheLeversGripPointAndLetsGo()
+        {
+            StartQuietly();
+            var area = CreateArea<InteractObjective>("reach");
+            var grip = Track(new GameObject("Grip")).AddComponent<GameKit.Runtime.HandGripPoint>();
+            grip.transform.SetParent(area.transform, false);
+            grip.transform.localPosition = new Vector3(0.5f, 1f, 0.5f);
+            var player = CreateCollider("Player", GameBootstrap.PlayerTag);
+            var reach = player.gameObject.AddComponent<CharacterReach>();
+            area.HandleEnter(player);
+
+            ExpectMission("objective=reach state=Completed");
+            LogAssert.Expect(LogType.Log, "[Mission] interacted objective=reach");
+            Assert.That(area.Interact(), Is.True);
+
+            Assert.That(reach.PointOf(true), Is.SameAs(grip));
+            reach.Tick(reach.TouchSeconds);
+            Assert.That(reach.IsReaching(true), Is.False, "the hand lets go after the touch");
+        }
+
+        [Test]
+        public void ALeverWithoutAGripPointTakesNoHandAndARefusedInteractTakesNone()
+        {
+            StartQuietly();
+            var plain = CreateArea<InteractObjective>("reach");
+            var player = CreateCollider("Player", GameBootstrap.PlayerTag);
+            var reach = player.gameObject.AddComponent<CharacterReach>();
+            plain.HandleEnter(player);
+
+            ExpectMission("objective=reach state=Completed");
+            LogAssert.Expect(LogType.Log, "[Mission] interacted objective=reach");
+            Assert.That(plain.Interact(), Is.True);
+            Assert.That(reach.IsReaching(true) || reach.IsReaching(false), Is.False);
+
+            var locked = CreateArea<InteractObjective>("extract");
+            Track(new GameObject("Grip")).AddComponent<GameKit.Runtime.HandGripPoint>().transform.SetParent(locked.transform, false);
+            locked.HandleEnter(player);
+            Assert.That(locked.Interact(), Is.False, "a locked objective does not progress");
+            Assert.That(reach.IsReaching(true) || reach.IsReaching(false), Is.False);
+        }
+
+        [Test]
         public void KillTargetProgressesOnEachDeath()
         {
             StartQuietly();

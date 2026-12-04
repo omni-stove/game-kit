@@ -135,7 +135,32 @@ namespace Shooter.Runtime
             if (NetStartup.ShouldDisablePresentation(NetStartup.IsDedicatedServerBuild))
             {
                 enabled = false;
+                return;
             }
+
+            AttachReachIfEnabled();
+        }
+
+        // 手を合わせる体ならどれも扉やレバーへ手を出せるよう、設定を足さずにここで付ける。
+        public CharacterReach AttachReachIfEnabled()
+        {
+            var settings = ResolveSettings();
+            if (!settings.ReachesInteractables)
+            {
+                return null;
+            }
+
+            var reach = TryGetComponent<CharacterReach>(out var found) ? found : gameObject.AddComponent<CharacterReach>();
+            try
+            {
+                reach.TouchSeconds = settings.InteractTouchSeconds;
+            }
+            catch (ArgumentOutOfRangeException e)
+            {
+                Debug.LogWarning($"{LogTag} '{name}' の手を伸ばす秒数が使えないので、既定の秒数で伸ばします: {e.Message}", this);
+            }
+
+            return reach;
         }
 
         private void OnDisable()

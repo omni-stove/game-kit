@@ -152,6 +152,69 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void AHolderReachesForTheDoorsGripPointOnlyWhileHolding()
+        {
+            var grip = Track(new GameObject("Grip")).AddComponent<HandGripPoint>();
+            grip.transform.SetParent(_interactable.transform, false);
+            grip.transform.localPosition = new Vector3(0f, 1f, 0.5f);
+            var reachA = _botA.AddComponent<CharacterReach>();
+            var reachB = _botB.AddComponent<CharacterReach>();
+
+            _presser.UpdateReach();
+            Assert.That(IsReaching(reachA, grip), Is.False, "nobody holds yet");
+
+            _interactable.BeginHold(_botA);
+            Assert.That(_interactable.IsHeldBy(_botA), Is.True);
+            _presser.UpdateReach();
+            Assert.That(IsReaching(reachA, grip), Is.True);
+            Assert.That(IsReaching(reachB, grip), Is.False, "only the one who holds reaches");
+
+            reachA.Tick(10f);
+            Assert.That(IsReaching(reachA, grip), Is.True, "the hand stays while holding");
+
+            _interactable.EndHold(_botA);
+            _presser.UpdateReach();
+            Assert.That(IsReaching(reachA, grip), Is.False, "letting go takes the hand back");
+
+            _interactable.BeginHold(_botA);
+            _interactable.BeginHold(_botB);
+            _presser.UpdateReach();
+            Assert.That(IsReaching(reachA, grip) && IsReaching(reachB, grip), Is.True);
+            _interactable.Tick(HoldSeconds);
+            Assert.That(_interactable.IsCompleted, Is.True);
+            _presser.UpdateReach();
+            Assert.That(IsReaching(reachA, grip) || IsReaching(reachB, grip), Is.False, "the hands leave once the door is done");
+        }
+
+        [Test]
+        public void ADoorWithoutAGripPointTakesNoHandAndHoldingIsUnchanged()
+        {
+            var reach = _botA.AddComponent<CharacterReach>();
+
+            Assert.That(_interactable.BeginHold(_botA), Is.True);
+            _presser.UpdateReach();
+
+            Assert.That(reach.IsReaching(true) || reach.IsReaching(false), Is.False);
+            _interactable.Tick(0f);
+            Assert.That(_interactable.HoldingCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void TheGripPointsHandLeavesWhenThePresserIsDisabled()
+        {
+            var grip = Track(new GameObject("Grip")).AddComponent<HandGripPoint>();
+            grip.transform.SetParent(_interactable.transform, false);
+            var reach = _botA.AddComponent<CharacterReach>();
+            _interactable.BeginHold(_botA);
+            _presser.UpdateReach();
+            Assert.That(IsReaching(reach, grip), Is.True);
+
+            _interactable.enabled = false;
+            _presser.UpdateReach();
+            Assert.That(IsReaching(reach, grip), Is.False, "a disabled door is not held");
+        }
+
+        [Test]
         public void TheDoorOpensWhenTwoHoldersComplete()
         {
             var door = _interactable.gameObject.AddComponent<CoopDoor>();
@@ -243,6 +306,11 @@ namespace Shooter.Tests.EditMode
             var bot = Track(new GameObject(botName));
             bot.transform.position = position;
             return bot;
+        }
+
+        private static bool IsReaching(CharacterReach reach, HandGripPoint point)
+        {
+            return reach.PointOf(true) == point || reach.PointOf(false) == point;
         }
 
         private static void ExpectDoor(string message)

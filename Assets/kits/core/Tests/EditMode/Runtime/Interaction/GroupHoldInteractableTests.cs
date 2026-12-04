@@ -184,6 +184,44 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void TheHoldersAreThoseWhoHoldUntilItCompletes()
+        {
+            var holders = new List<GameObject> { _holderB };
+            _interactable.GetHolders(holders);
+            Assert.That(holders, Is.Empty, "the list is filled anew");
+
+            _interactable.BeginHold(_holderA);
+            _interactable.GetHolders(holders);
+            Assert.That(holders, Is.EqualTo(new[] { _holderA }));
+            Assert.That(_interactable.IsHeldBy(_holderA), Is.True);
+            Assert.That(_interactable.IsHeldBy(_holderB), Is.False);
+            Assert.That(_interactable.IsHeldBy(null), Is.False);
+
+            _interactable.BeginHold(_holderB);
+            _interactable.Tick(HoldSeconds);
+            Assert.That(_interactable.IsCompleted, Is.True);
+            _interactable.GetHolders(holders);
+            Assert.That(holders, Is.Empty);
+            Assert.Throws<ArgumentNullException>(() => _interactable.GetHolders(null));
+        }
+
+        [Test]
+        public void APresserInsideIsNotHoldingWithoutTheKey()
+        {
+            var presser = CreateHolder("Presser", Vector3.zero);
+            var resolver = _interactable.gameObject.AddComponent<LayerGroupHoldPresserResolver>();
+            resolver.Layers = 1 << presser.layer;
+            _interactable.PresserResolver = resolver;
+            Assert.That(_interactable.HandleEnter(presser.AddComponent<SphereCollider>()), Is.True);
+
+            var holders = new List<GameObject>();
+            _interactable.GetHolders(holders);
+
+            Assert.That(_interactable.IsHeldBy(presser), Is.False, "being inside is not holding");
+            Assert.That(holders, Is.Empty);
+        }
+
+        [Test]
         public void WalkingOutOfRangeReleasesAndStopsTheProgress()
         {
             _interactable.BeginHold(_holderA);
