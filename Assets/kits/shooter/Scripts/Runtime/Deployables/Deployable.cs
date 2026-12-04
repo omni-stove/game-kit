@@ -169,7 +169,7 @@ namespace Shooter.Runtime
         private void Absorb(int baseDamage, float distance, DamageFalloff falloff, Vector3? sourcePosition, Vector3? direction, GameObject shooter)
         {
             var damageable = _damageable;
-            var damage = DamageCalculator.Calculate(baseDamage, HitZone.Body, Mathf.Max(0f, distance), falloff, damageable.ZoneMultipliers);
+            var damage = Shooter.Core.DamageCalculator.Calculate(baseDamage, HitZone.Body, Mathf.Max(0f, distance), falloff, damageable.ZoneMultipliers);
             var remaining = Mathf.Max(0, damageable.Health.Current - damage);
 
             // 倒れると Died の中で消えて Removed のログが出るので、止めたログはダメージを渡す前に出す。

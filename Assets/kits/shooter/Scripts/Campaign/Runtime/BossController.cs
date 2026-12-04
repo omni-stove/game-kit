@@ -23,16 +23,16 @@ namespace Shooter.Runtime
 
         [Header("Zone multipliers")]
         [SerializeField, Min(0f)]
-        private float _headMultiplier = (float)DamageCalculator.HeadMultiplier;
+        private float _headMultiplier = (float)Shooter.Core.DamageCalculator.HeadMultiplier;
 
         [SerializeField, Min(0f)]
-        private float _bodyMultiplier = (float)DamageCalculator.BodyMultiplier;
+        private float _bodyMultiplier = (float)Shooter.Core.DamageCalculator.BodyMultiplier;
 
         [SerializeField, Min(0f)]
-        private float _limbMultiplier = (float)DamageCalculator.LimbMultiplier;
+        private float _limbMultiplier = (float)Shooter.Core.DamageCalculator.LimbMultiplier;
 
         [SerializeField, Min(0f)]
-        private float _weakPointMultiplier = (float)DamageCalculator.WeakPointMultiplier;
+        private float _weakPointMultiplier = (float)Shooter.Core.DamageCalculator.WeakPointMultiplier;
 
         private Damageable _self;
         private EnemyAgent _agent;

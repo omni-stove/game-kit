@@ -8,7 +8,9 @@ namespace GameKit.Core.Tests
     {
         private const string _source = "damage-types.json";
 
-        private static readonly string[] _expectedItemNames = { "damageTypes", "defaultDamageType", "rounding", "minimumDamage", "reductionFirst" };
+        private static readonly string[] _expectedTypes = { "slash", "fire", "ice" };
+
+        private static readonly string[] _expectedItemNames ={ "damageTypes", "defaultDamageType", "rounding", "minimumDamage", "reductionFirst" };
 
         [Test]
         public void ReadsEveryItem()
@@ -18,7 +20,7 @@ namespace GameKit.Core.Tests
                 + " \"rounding\": \"Floor\", \"minimumDamage\": 1, \"reductionFirst\": true}",
                 _source);
 
-            Assert.That(spec.DamageTypes, Is.EqualTo(new[] { "slash", "fire", "ice" }));
+            Assert.That(spec.DamageTypes, Is.EqualTo(_expectedTypes));
             Assert.That(spec.DefaultDamageType, Is.EqualTo("ice"));
             Assert.That(spec.Rounding, Is.EqualTo(DamageRounding.Floor));
             Assert.That(spec.MinimumDamage, Is.EqualTo(1));
