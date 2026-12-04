@@ -97,17 +97,32 @@ namespace GameKit.Core
         {
             // TryRead が false でも、ファイルが読めないだけで先の世代は読めることがある。止めずに読めた世代を順を保って詰め、読める世代を消さないようにする。
             var kept = new List<string>();
+            var sources = new List<int>();
             for (var generation = 1; generation <= Spec.Generations && kept.Count < Spec.Generations - 1; generation++)
             {
                 if (TryReadValid(GenerationSlot(slot, generation), out var older))
                 {
                     kept.Add(older);
+                    sources.Add(generation);
                 }
             }
 
-            for (var generation = kept.Count; generation >= 1; generation--)
+            // まだ移していない正しい世代を上書きしないよう、前へ詰める分を先に昇順で書き、そのあと 1 つ後ろへずらす分を降順で書く。
+            // 前へ詰める分は常に後ろ側に並ぶので、昇順に書いても、書き込み先に残る内容は先に移し終えている。
+            for (var index = 0; index < kept.Count; index++)
             {
-                _inner.Write(GenerationSlot(slot, generation + 1), kept[generation - 1]);
+                if (sources[index] > index + 2)
+                {
+                    _inner.Write(GenerationSlot(slot, index + 2), kept[index]);
+                }
+            }
+
+            for (var index = kept.Count - 1; index >= 0; index--)
+            {
+                if (sources[index] <= index + 2)
+                {
+                    _inner.Write(GenerationSlot(slot, index + 2), kept[index]);
+                }
             }
 
             _inner.Write(GenerationSlot(slot, 1), current);

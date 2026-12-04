@@ -314,6 +314,24 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void AFailedWriteWhileClosingGapsKeepsEveryValidGeneration()
+        {
+            var storage = Create(new BackupSaveSpec(4));
+            _inner.Slots[_slot] = "ok:9";
+            _inner.Slots["profile-backup1"] = "bad";
+            _inner.Slots["profile-backup2"] = "bad";
+            _inner.Slots["profile-backup3"] = "ok:A";
+            _inner.Slots["profile-backup4"] = "ok:B";
+            _inner.FailWritesTo = "profile-backup3";
+
+            Assert.Throws<InvalidOperationException>(() => storage.Write(_slot, "ok:10"));
+
+            Assert.That(_inner.Slots["profile-backup2"], Is.EqualTo("ok:A"));
+            Assert.That(_inner.Slots["profile-backup4"], Is.EqualTo("ok:B"));
+            Assert.That(_inner.Slots[_slot], Is.EqualTo("ok:9"));
+        }
+
+        [Test]
         public void BadArgumentsAreRefused()
         {
             var storage = Create(BackupSaveSpec.Default);
