@@ -167,8 +167,12 @@ namespace GameKit.Samples.Minimal.Tests
             Assert.That(recipe.Id, Is.EqualTo(RecipeId));
 
             game.Inventory.Add(MinimalSpec.DefaultTrophyItemId, 3);
-            Assert.That(game.CraftFirstReady(out recipe), Is.EqualTo(CraftResult.Crafted));
+            var finishedResult = CraftResult.Idle;
+            game.CraftFinished += (_, c) => finishedResult = c;
+            Assert.That(game.CraftFirstReady(out recipe), Is.EqualTo(CraftResult.Started), "the shoes take 2 seconds");
+            Run(game, MinimalInput.None, 2f);
 
+            Assert.That(finishedResult, Is.EqualTo(CraftResult.Crafted));
             Assert.That(game.Inventory.CountOf(MinimalSpec.DefaultTrophyItemId), Is.EqualTo(1));
             Assert.That(game.Inventory.CountOf(SpringShoesId), Is.EqualTo(1));
             Assert.That(MinimalLog.Craft(recipe.Id, CraftResult.Crafted, game.Inventory), Is.EqualTo(

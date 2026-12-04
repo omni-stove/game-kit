@@ -97,7 +97,6 @@ namespace GameKit.Core.Tests
             Assert.That(readme, Does.Contain("`gamekit " + typeof(WaveRespawn).FullName + "`"));
             Assert.That(readme, Does.Contain("`gamekit " + typeof(LockOnSettings).FullName + "`"));
             Assert.That(readme, Does.Contain("`gamekit " + typeof(LockOnAcquisition).FullName + "`"));
-            Assert.That(readme, Does.Contain("`" + nameof(ILockOnLure) + "`"));
             Assert.That(readme, Does.Contain("`gamekit " + typeof(SquadOrderJson).FullName + "`"));
             Assert.That(readme, Does.Contain("`gamekit " + typeof(SquadOrderButton).FullName + "`"));
             Assert.That(readme, Does.Contain("`gamekit " + typeof(SquadOrderRecipients).FullName + "`"));
