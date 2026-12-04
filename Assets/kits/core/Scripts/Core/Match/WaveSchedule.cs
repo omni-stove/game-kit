@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     // ハンドラの中で見える値が変わった後のものになるよう、イベントは状態を変え終えてから呼ぶ。
     public sealed class WaveSchedule
