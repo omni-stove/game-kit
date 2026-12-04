@@ -6,6 +6,9 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class SquadOrderJsonTests
     {
+        private static readonly string[] _expectedItemNames =
+            { "holdSeconds", "maxDistance", "enemyAimToleranceDegrees", "nearbyRadius", "followDistance", "leashDistance" };
+
         [Test]
         public void EveryItemIsRead()
         {
@@ -57,9 +60,6 @@ namespace GameKit.Core.Tests
                 SquadOrderJson.ItemNames,
                 Is.EqualTo(_expectedItemNames));
         }
-
-        static readonly string[] _expectedItemNames =
-            { "holdSeconds", "maxDistance", "enemyAimToleranceDegrees", "nearbyRadius", "followDistance", "leashDistance" };
 
         [Test]
         public void AnOutOfRangeValueNamesItsItem()
