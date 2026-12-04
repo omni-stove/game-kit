@@ -1058,7 +1058,7 @@ namespace Shooter.Runtime
                 _worldState.Set(entry.SceneId, entry.ObjectId, entry.State);
             }
 
-            RestorePlayTime();
+            RestorePlayTime(text);
 
             Debug.Log(
                 $"{LogTag} restored mission={_missionId} checkpoint={save.CheckpointId} health={_player.Health.Current} equipped={_weapon.Weapon.Spec.Id} ammo={FormatAmmo(_weapon.SnapshotAmmo())} state={_mission.State}",
@@ -1077,8 +1077,15 @@ namespace Shooter.Runtime
         }
 
         // 一覧情報が読めなくても本体から続けられるので、遊んだ時間だけ 0 から数え直す。
-        private void RestorePlayTime()
+        private void RestorePlayTime(string bodyText)
         {
+            // 一覧情報は本体の印を持たないので、本体が前の世代から戻ったときは別の時点の値になる。そのときは当てずに 0 から数え直す。
+            if (!_saves.Inner.TryRead(_saveSlot, out var currentBody) || !string.Equals(currentBody, bodyText, StringComparison.Ordinal))
+            {
+                Debug.LogWarning($"{LogTag} the save body came from a backup generation; counting the play time from 0", this);
+                return;
+            }
+
             var read = _saves.ReadInfo(_saveSlot);
             switch (read.Status)
             {

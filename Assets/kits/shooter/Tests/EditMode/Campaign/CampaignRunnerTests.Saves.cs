@@ -95,12 +95,42 @@ namespace Shooter.Tests.EditMode
             ExpectCampaign($"started mission={MissionName}");
             LogAssert.Expect(LogType.Warning, BackupSaveLog.Restored(Slot, 1, Slot + "-backup1"));
             LogAssert.Expect(LogType.Warning, SaveBundleLog.WorldStateFromGeneration(Slot, 1, Slot + ".world-backup1"));
+            LogAssert.Expect(LogType.Warning, new Regex(@"^\[Campaign\] the save body came from a backup generation"));
             ExpectCampaign(new Regex($@"^\[Campaign\] restored mission={MissionName} checkpoint={CheckpointId} "));
             second.Begin(_storage, () => _reloads++);
 
             Assert.That(second.Campaign.LastCheckpointId, Is.EqualTo(CheckpointId));
             Assert.That(secondDoor.State, Is.EqualTo("open"));
             Assert.That(secondEnemy.HasState, Is.False, "the enemy was defeated after the generation that came back");
+        }
+
+        [Test]
+        public void ABodyRestoredFromAGenerationCountsThePlayTimeFromZeroNotFromTheNewerInfo()
+        {
+            var first = BuildScene();
+            AddRestorer(first);
+            BeginQuietly(first);
+
+            first.Campaign.PlayTime.Advance(100);
+            ExpectCampaign(new Regex($@"^\[Campaign\] saved mission={MissionName} checkpoint={CheckpointId} "));
+            Assert.That(first.Campaign.SaveAt(CheckpointId), Is.True);
+            first.Campaign.PlayTime.Advance(200);
+            ExpectCampaign(new Regex($@"^\[Campaign\] saved mission={MissionName} checkpoint=later "));
+            Assert.That(first.Campaign.SaveAt("later"), Is.True);
+
+            _storage.Write(Slot, "{ broken");
+            first.Dispose();
+
+            var second = BuildScene();
+            AddRestorer(second);
+            ExpectCampaign($"started mission={MissionName}");
+            LogAssert.Expect(LogType.Warning, BackupSaveLog.Restored(Slot, 1, Slot + "-backup1"));
+            LogAssert.Expect(LogType.Warning, new Regex(@"^\[Campaign\] the save body came from a backup generation"));
+            ExpectCampaign(new Regex($@"^\[Campaign\] restored mission={MissionName} checkpoint={CheckpointId} "));
+            ExpectCampaign($"restored mission={MissionName} placed=0 playTime=0s");
+            second.Begin(_storage, () => _reloads++);
+
+            Assert.That(second.Campaign.PlayTime.WholeSeconds, Is.EqualTo(0));
         }
 
         [Test]
