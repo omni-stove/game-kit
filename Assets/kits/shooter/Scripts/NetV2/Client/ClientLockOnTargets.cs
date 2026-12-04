@@ -4,6 +4,7 @@ using System.Numerics;
 using GameKit.World;
 using Shooter.Core;
 using Shooter.Protocol;
+using LockOnCandidate = GameKit.Core.LockOnCandidate;
 
 namespace Shooter.NetV2
 {

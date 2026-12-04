@@ -1,6 +1,7 @@
 using System.Numerics;
 using GameKit.Core.Tests;
 using NUnit.Framework;
+using LockOnCandidate = GameKit.Core.LockOnCandidate;
 
 namespace Shooter.Core.Tests
 {

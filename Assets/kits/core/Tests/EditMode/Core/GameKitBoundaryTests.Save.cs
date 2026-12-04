@@ -11,6 +11,15 @@ namespace GameKit.Core.Tests
                 typeof(BackupSaveSpec),
                 typeof(BackupSaveJson),
                 typeof(BackupSaveLog),
+                typeof(SaveSlotInfo),
+                typeof(SaveSlotInfoJson),
+                typeof(SaveSlotInfoSlots),
+                typeof(SaveSlotInfoStore),
+                typeof(SaveSlotInfoRead),
+                typeof(SaveSlotInfoReadStatus),
+                typeof(PlayTimeClock),
+                typeof(SaveThumbnailSpec),
+                typeof(SaveThumbnailJson),
             },
             new[]
             {
@@ -19,6 +28,13 @@ namespace GameKit.Core.Tests
                 typeof(BackupSaveSpec),
                 typeof(BackupSaveJson),
                 typeof(BackupSaveLog),
+                typeof(SaveSlotInfo),
+                typeof(SaveSlotInfoJson),
+                typeof(SaveSlotInfoSlots),
+                typeof(SaveSlotInfoStore),
+                typeof(PlayTimeClock),
+                typeof(SaveThumbnailSpec),
+                typeof(SaveThumbnailJson),
             });
     }
 }

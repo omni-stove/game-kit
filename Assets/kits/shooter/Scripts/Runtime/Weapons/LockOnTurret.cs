@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Shooter.Core;
 using UnityEngine;
+using LockOnCandidate = GameKit.Core.LockOnCandidate;
 
 namespace Shooter.Runtime
 {
