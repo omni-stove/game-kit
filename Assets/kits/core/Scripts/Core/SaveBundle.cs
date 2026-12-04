@@ -17,6 +17,7 @@ namespace GameKit.Core
         public const string PairObjectId = "body";
 
         private readonly BackupSaveStorage _worldStates;
+        private readonly Func<string, bool> _isValidBody;
         private readonly Action<string> _log;
 
         public SaveBundle(ISaveStorage inner, BackupSaveSpec spec, Func<string, bool> isValidBody, Action<string> log)
@@ -32,6 +33,7 @@ namespace GameKit.Core
                 throw new ArgumentNullException(nameof(isValidBody));
             }
 
+            _isValidBody = isValidBody;
             _log = log ?? throw new ArgumentNullException(nameof(log));
             Bodies = new BackupSaveStorage(inner, spec, isValidBody, log);
             _worldStates = new BackupSaveStorage(inner, spec, IsReadableWorldState, log);
@@ -123,14 +125,18 @@ namespace GameKit.Core
             var worldSlot = WorldStateSlot(bodySlot);
             var worldText = Paired(worldState, bodyText).ToJson();
 
-            // 本体が前と同じなら BackupSaveStorage は本体の世代を回さない。配置物の状態だけ回すと、前の本体と組の状態が世代から押し出されるので、同じ印の位置へ上書きする。
-            if (Inner.TryRead(bodySlot, out var currentBody) && string.Equals(currentBody, bodyText, StringComparison.Ordinal))
+            // 本体の世代は、今の本体が読めて新しい本体と違うときだけ回る (BackupSaveStorage.Write)。配置物の状態だけ回すと組の状態が世代から押し出されるので、本体が回らないときは同じ位置へ上書きする。
+            var bodyRotates = Inner.TryRead(bodySlot, out var currentBody)
+                && currentBody != null
+                && _isValidBody(currentBody)
+                && !string.Equals(currentBody, bodyText, StringComparison.Ordinal);
+            if (bodyRotates)
             {
-                Inner.Write(worldSlot, worldText);
+                _worldStates.Write(worldSlot, worldText);
             }
             else
             {
-                _worldStates.Write(worldSlot, worldText);
+                Inner.Write(worldSlot, worldText);
             }
 
             Bodies.Write(bodySlot, bodyText);

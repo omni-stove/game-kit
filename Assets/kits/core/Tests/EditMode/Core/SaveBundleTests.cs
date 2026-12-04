@@ -160,6 +160,30 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void WritingOverABrokenBodyKeepsTheWorldStateGenerationsBesideTheBodyOnes()
+        {
+            var bundle = Create();
+            bundle.Write(_slot, "body-1", Ledger(("door-1", "open")));
+            bundle.Write(_slot, "body-2", Ledger(("door-2", "open")));
+            bundle.Write(_slot, "body-3", Ledger(("door-3", "open")));
+            _inner.Slots[_slot] = "broken";
+
+            bundle.Write(_slot, "body-4", Ledger(("door-4", "open")));
+
+            Assert.That(_inner.Slots["campaign-m1-backup1"], Is.EqualTo("body-2"));
+            Assert.That(_inner.Slots["campaign-m1-backup2"], Is.EqualTo("body-1"));
+            Assert.That(_inner.Slots["campaign-m1.world-backup1"], Does.Contain(SaveBundle.PairStamp("body-2")));
+            Assert.That(_inner.Slots["campaign-m1.world-backup2"], Does.Contain(SaveBundle.PairStamp("body-1")));
+
+            _inner.Slots[_slot] = "broken";
+            _inner.Slots.Remove("campaign-m1-backup1");
+
+            Assert.That(bundle.TryRead(_slot, out var body, out var world), Is.True);
+            Assert.That(body, Is.EqualTo("body-1"));
+            Assert.That(world.Entries.Select(e => e.ToString()), Is.EqualTo(_doorOnly));
+        }
+
+        [Test]
         public void AWorldStateOfAnotherBodyIsNotRestored()
         {
             var bundle = Create();
