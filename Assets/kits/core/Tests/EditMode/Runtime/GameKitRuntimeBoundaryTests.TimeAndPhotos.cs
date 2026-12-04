@@ -12,6 +12,7 @@ namespace GameKit.Runtime.Tests
             typeof(IPauseState),
             typeof(IPhotoCapture),
             typeof(ScreenshotPhotoCapture),
+            typeof(SaveThumbnailCapture),
         };
 
         [Test]
