@@ -53,7 +53,8 @@ namespace Shooter.Server
             var input = new CharacterMotorInput(
                     frame.Move,
                     frame.Yaw,
-                    frame.Has(InputButtons.Sprint) && !SprintConflictsWithAim(mover, frame),
+                    frame.Has(InputButtons.Sprint) && !SprintConflictsWithAim(mover, frame)
+                        && _settings.Motor.SprintDirection.AllowsSprint(frame.Move),
                     frame.Has(InputButtons.Jump),
                     frame.Has(InputButtons.Crouch),
                     mover.Downed,

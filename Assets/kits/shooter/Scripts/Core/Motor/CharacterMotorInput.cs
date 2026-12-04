@@ -163,6 +163,11 @@ namespace Shooter.Core
             return Cover ? With(cover: false) : this;
         }
 
+        public CharacterMotorInput WithoutSprint()
+        {
+            return Sprint ? With(sprint: false) : this;
+        }
+
         public CharacterMotorInput WithoutDodge()
         {
             return Dodge ? With(dodge: false) : this;
@@ -204,12 +209,13 @@ namespace Shooter.Core
         public CharacterMotorInput With(
             bool? cover = null, bool? dodge = null, bool? vaultAllowed = null, bool? prone = null, bool? proneAllowed = null, bool? ladderAllowed = null,
             float? carrySpeedMultiplier = null, bool? jumpAllowed = null, int? lean = null, PlatformMotion? platform = null,
-            bool? openParachute = null, bool? closeParachute = null, bool? parachuteAllowed = null, bool? slide = null, bool? slideAllowed = null)
+            bool? openParachute = null, bool? closeParachute = null, bool? parachuteAllowed = null, bool? slide = null, bool? slideAllowed = null,
+            bool? sprint = null)
         {
             var made = new CharacterMotorInput(
                 Move,
                 Yaw,
-                Sprint,
+                sprint ?? Sprint,
                 Jump,
                 Crouch,
                 Downed,

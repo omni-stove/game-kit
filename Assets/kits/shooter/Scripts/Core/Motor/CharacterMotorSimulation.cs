@@ -214,6 +214,9 @@ namespace Shooter.Core
         private CharacterMotorState StepOnce(CharacterMotorState state, CharacterMotorInput input)
         {
             input = input.Restrained();
+
+            // 速さを決める PlayerMotor だけで止めると、走れない向きでも飛び込み伏せや傾きが走っている扱いになる。
+            input = _motor.Spec.SprintDirection.AllowsSprint(input.Move) ? input : input.WithoutSprint();
             LastParachuteVerdict = null;
             LastParachuteClose = null;
             _parachuteWasOpen = state.IsParachuting;

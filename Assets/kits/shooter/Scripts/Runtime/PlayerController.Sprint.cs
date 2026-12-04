@@ -13,10 +13,11 @@ namespace Shooter.Runtime
         private Damageable _releaseDamageable;
         private IStaminaGate _staminaGate;
         private bool _wasRunning;
+        private bool _sprintDirectionBlocked;
 
         public InputDeviceKind ActiveDevice => _device;
 
-        public bool IsSprinting => Sprint.IsActive;
+        public bool IsSprinting => Sprint.IsActive && !_sprintDirectionBlocked;
 
         // 押しただけで止まっている・しゃがんでいる間は数えず、実際に走り出した tick に 1 度だけ出す。
         public event Action RunStarted;
@@ -83,7 +84,10 @@ namespace Shooter.Runtime
                 wasPressedThisFrame = false;
             }
 
-            return Sprint.Update(mode, move.ToNumerics(), isPressed, wasPressedThisFrame);
+            // 解除せず止めるだけにするのは、押したまま走れる向きへ変えたときに走り直せるようにするため。
+            _sprintDirectionBlocked = !Spec.SprintDirection.AllowsSprint(move.ToNumerics());
+            Sprint.Update(mode, move.ToNumerics(), isPressed, wasPressedThisFrame);
+            return IsSprinting;
         }
 
         // 試すときだけ呼ぶ (断ったことをログに出すので、状態を見るだけの用には使わない)。
@@ -114,6 +118,12 @@ namespace Shooter.Runtime
 
             sprint = false;
             ReleaseSprint(SprintInput.ReasonStamina);
+        }
+
+        // Tick を直に呼ぶ側は UpdateSprint を通さず、MoveFilter が向きを変えることもあるので、ここでも止める。
+        private void FilterInputForSprintDirection(Vector2 move, ref bool sprint)
+        {
+            sprint = sprint && Spec.SprintDirection.AllowsSprint(move.ToNumerics());
         }
 
         private void ReportRunning(bool running)
