@@ -67,13 +67,14 @@ namespace GameKit.Core
 
             var slot = Spec.FindSlot(slotId);
             var previous = ItemIn(slot.Id);
+            // 所持品の Changed がどの時点で出ても装備側が先に切り替わっているよう、装備を先に変える。
+            Put(slot.Id, itemId);
             Inventory.TryTake(handle, 1, out _);
             if (previous != null)
             {
                 Inventory.Add(previous, 1);
             }
 
-            Put(slot.Id, itemId);
             Changed?.Invoke();
             return EquipmentResult.Done;
         }
@@ -97,8 +98,8 @@ namespace GameKit.Core
                 return EquipmentResult.InventoryFull;
             }
 
-            Inventory.Add(itemId, 1);
             Take(slot.Id);
+            Inventory.Add(itemId, 1);
             Changed?.Invoke();
             return EquipmentResult.Done;
         }

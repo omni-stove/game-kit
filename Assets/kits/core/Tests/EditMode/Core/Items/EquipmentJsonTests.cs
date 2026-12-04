@@ -12,6 +12,8 @@ namespace GameKit.Core.Tests
         private static readonly string[] _expectedSlotItemNames = { "id", "nameKey" };
         private static readonly string[] _expectedEquipmentItemNames = { "itemId", "slots", "modifiers" };
         private static readonly string[] _expectedModifierItemNames = { "statId", "kind", "value" };
+        private static readonly string[] _headOnly = { "head" };
+        private static readonly string[] _bothRings = { "ringLeft", "ringRight" };
 
         [Test]
         public void ReadsEveryItem()
@@ -32,7 +34,7 @@ namespace GameKit.Core.Tests
             Assert.That(spec.Items.Count, Is.EqualTo(2));
 
             var helm = spec.FindItem(EquipmentTests.HelmId);
-            Assert.That(helm.Slots, Is.EqualTo(new[] { "head" }));
+            Assert.That(helm.Slots, Is.EqualTo(_headOnly));
             Assert.That(helm.Modifiers.Count, Is.EqualTo(2));
             Assert.That(helm.Modifiers[0].StatId, Is.EqualTo("armor"));
             Assert.That(helm.Modifiers[0].Kind, Is.EqualTo(StatModifierKind.Flat));
@@ -42,7 +44,7 @@ namespace GameKit.Core.Tests
             Assert.That(helm.Modifiers[1].Value, Is.EqualTo(-0.25f));
 
             var ring = spec.FindItem(EquipmentTests.RingId);
-            Assert.That(ring.Slots, Is.EqualTo(new[] { "ringLeft", "ringRight" }));
+            Assert.That(ring.Slots, Is.EqualTo(_bothRings));
             Assert.That(ring.Modifiers, Is.Empty);
             Assert.That(ring.Fits("ringRight"), Is.True);
             Assert.That(ring.Fits("head"), Is.False);

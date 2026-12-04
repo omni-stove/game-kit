@@ -12,10 +12,10 @@ namespace GameKit.Core.Tests
         internal const string RingId = "4d5e6f7a-8b9c-4d0e-9f1a-3b4c5d6e7f80";
         internal const string PotionId = "5e6f7a8b-9c0d-4e1f-8a2b-4c5d6e7f8091";
 
-        private static readonly string[] HeadOnly = { "head" };
-        private static readonly string[] BodyOnly = { "body" };
-        private static readonly string[] HeadTwice = { "head", "head" };
-        private static readonly string[] BothRings = { "ringLeft", "ringRight" };
+        private static readonly string[] _headOnly = { "head" };
+        private static readonly string[] _bodyOnly = { "body" };
+        private static readonly string[] _headTwice = { "head", "head" };
+        private static readonly string[] _bothRings = { "ringLeft", "ringRight" };
 
         [Test]
         public void EquippingAddsTheModifiersAndUnequippingTakesThemOff()
@@ -234,11 +234,11 @@ namespace GameKit.Core.Tests
             var inventory = new Inventory(Catalog(InventoryRule.Default));
             var outside = new EquipmentSpec(slots: Spec().Slots, items: new[]
             {
-                new EquipmentItemSpec("99999999-9999-4999-8999-999999999999", HeadOnly),
+                new EquipmentItemSpec("99999999-9999-4999-8999-999999999999", _headOnly),
             });
             var unknownStat = new EquipmentSpec(slots: Spec().Slots, items: new[]
             {
-                new EquipmentItemSpec(HelmId, HeadOnly, new[] { new EquipmentModifierSpec("luck", StatModifierKind.Flat, 1f) }),
+                new EquipmentItemSpec(HelmId, _headOnly, new[] { new EquipmentModifierSpec("luck", StatModifierKind.Flat, 1f) }),
             });
 
             Assert.Throws<ArgumentException>(() => new Equipment(outside, stats, inventory));
@@ -254,13 +254,13 @@ namespace GameKit.Core.Tests
             var head = new[] { new EquipmentSlotSpec("head") };
 
             Assert.Throws<ArgumentException>(() => new EquipmentSpec(slots: new[] { new EquipmentSlotSpec("head"), new EquipmentSlotSpec(" head ") }));
-            Assert.Throws<ArgumentException>(() => new EquipmentSpec(slots: head, items: new[] { new EquipmentItemSpec(HelmId, BodyOnly) }));
+            Assert.Throws<ArgumentException>(() => new EquipmentSpec(slots: head, items: new[] { new EquipmentItemSpec(HelmId, _bodyOnly) }));
             Assert.Throws<ArgumentException>(() => new EquipmentSpec(
-                slots: head, items: new[] { new EquipmentItemSpec(HelmId, HeadOnly), new EquipmentItemSpec(HelmId, HeadOnly) }));
-            Assert.Throws<ArgumentException>(() => new EquipmentItemSpec(HelmId, new string[0]));
-            Assert.Throws<ArgumentException>(() => new EquipmentItemSpec(HelmId, HeadTwice));
-            Assert.Throws<ArgumentException>(() => new EquipmentItemSpec("Helm", HeadOnly));
-            Assert.Throws<ArgumentException>(() => new EquipmentItemSpec(HelmId, HeadOnly, new[]
+                slots: head, items: new[] { new EquipmentItemSpec(HelmId, _headOnly), new EquipmentItemSpec(HelmId, _headOnly) }));
+            Assert.Throws<ArgumentException>(() => new EquipmentItemSpec(HelmId, Array.Empty<string>()));
+            Assert.Throws<ArgumentException>(() => new EquipmentItemSpec(HelmId, _headTwice));
+            Assert.Throws<ArgumentException>(() => new EquipmentItemSpec("Helm", _headOnly));
+            Assert.Throws<ArgumentException>(() => new EquipmentItemSpec(HelmId, _headOnly, new[]
             {
                 new EquipmentModifierSpec("armor", StatModifierKind.Flat, 1f),
                 new EquipmentModifierSpec("armor", StatModifierKind.Flat, 2f),
@@ -311,14 +311,14 @@ namespace GameKit.Core.Tests
                 },
                 items: new[]
                 {
-                    new EquipmentItemSpec(HelmId, HeadOnly, new[] { new EquipmentModifierSpec("armor", StatModifierKind.Flat, 3f) }),
-                    new EquipmentItemSpec(CapId, HeadOnly, new[] { new EquipmentModifierSpec("armor", StatModifierKind.Flat, 1f) }),
-                    new EquipmentItemSpec(MailId, BodyOnly, new[]
+                    new EquipmentItemSpec(HelmId, _headOnly, new[] { new EquipmentModifierSpec("armor", StatModifierKind.Flat, 3f) }),
+                    new EquipmentItemSpec(CapId, _headOnly, new[] { new EquipmentModifierSpec("armor", StatModifierKind.Flat, 1f) }),
+                    new EquipmentItemSpec(MailId, _bodyOnly, new[]
                     {
                         new EquipmentModifierSpec("armor", StatModifierKind.Flat, 10f),
                         new EquipmentModifierSpec("speed", StatModifierKind.PercentAdd, -0.2f),
                     }),
-                    new EquipmentItemSpec(RingId, BothRings, new[] { new EquipmentModifierSpec("attack", StatModifierKind.Flat, 2f) }),
+                    new EquipmentItemSpec(RingId, _bothRings, new[] { new EquipmentModifierSpec("attack", StatModifierKind.Flat, 2f) }),
                 });
         }
     }

@@ -18,7 +18,7 @@ namespace GameKit.Core.Tests
             Assert.That(json, Is.EqualTo(
                 "{\"version\":1,\"equipped\":[{\"slotId\":\"head\",\"itemId\":\"" + EquipmentTests.HelmId + "\"},"
                 + "{\"slotId\":\"ringLeft\",\"itemId\":\"" + EquipmentTests.RingId + "\"}]}"));
-            Assert.That(EquipmentSave.ToJson(new EquippedItem[0]), Is.EqualTo("{\"version\":1,\"equipped\":[]}"));
+            Assert.That(EquipmentSave.ToJson(Array.Empty<EquippedItem>()), Is.EqualTo("{\"version\":1,\"equipped\":[]}"));
         }
 
         [Test]
