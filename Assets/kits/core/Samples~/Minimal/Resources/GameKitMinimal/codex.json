@@ -1,0 +1,10 @@
+{
+  "stages": ["seen", "broken"],
+  "entries": [
+    { "id": "minimal.target.left", "category": "minimal.targets", "nameKey": "minimal.codex.left" },
+    { "id": "minimal.target.ally", "category": "minimal.targets", "nameKey": "minimal.codex.ally", "completeStage": "seen" },
+    { "id": "minimal.target.right", "category": "minimal.targets", "nameKey": "minimal.codex.right" },
+    { "id": "minimal.target.farLeft", "category": "minimal.targets", "nameKey": "minimal.codex.farLeft" },
+    { "id": "minimal.target.farRight", "category": "minimal.targets", "nameKey": "minimal.codex.farRight" }
+  ]
+}

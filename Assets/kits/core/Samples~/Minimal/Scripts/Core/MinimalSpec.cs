@@ -88,7 +88,8 @@ namespace GameKit.Samples.Minimal
             IEnumerable<StatModifier> playerModifiers = null,
             string hitStopStrengthId = DefaultHitStopStrengthId,
             string breakHitStopStrengthId = DefaultBreakHitStopStrengthId,
-            string restartSceneId = DefaultRestartSceneId)
+            string restartSceneId = DefaultRestartSceneId,
+            IEnumerable<string> targetCodexIds = null)
         {
             PlayerRadius = SpecGuard.PositiveFinite(playerRadius, nameof(playerRadius));
             PlayerHeight = SpecGuard.PositiveFinite(playerHeight, nameof(playerHeight));
@@ -168,6 +169,7 @@ namespace GameKit.Samples.Minimal
 
             PlayerFactionId = SpecLists.Id(playerFactionId, nameof(playerFactionId));
             TargetFactionIds = ReadFactionIds(targetFactionIds, positions.Count);
+            TargetCodexIds = ReadCodexIds(targetCodexIds, TargetFactionIds);
 
             Stats = new StatSheetSpec(stats: new[]
             {
@@ -239,6 +241,9 @@ namespace GameKit.Samples.Minimal
         // 的ごとの組の一覧にせず並びを targetPositions と合わせるのは、位置だけを書いた今までの JSON をそのまま読めるようにするため。
         public IReadOnlyList<string> TargetFactionIds { get; }
 
+        // 的を倒したときに図鑑へ記録する項目の Id。並びは targetPositions と合わせ、書かなければ陣営の Id を項目にする。
+        public IReadOnlyList<string> TargetCodexIds { get; }
+
         // 基礎の値を別の JSON に持たせないのは、moveSpeed・jumpSpeed と 2 か所に書いて食い違わないようにするため。
         public StatSheetSpec Stats { get; }
 
@@ -292,6 +297,29 @@ namespace GameKit.Samples.Minimal
                 throw new ArgumentException(
                     "targetFactionIds must list one faction for each of the " + targetCount + " targetPositions, but lists " + ids.Count,
                     nameof(targetFactionIds));
+            }
+
+            return new ReadOnlyCollection<string>(ids);
+        }
+
+        private static IReadOnlyList<string> ReadCodexIds(IEnumerable<string> targetCodexIds, IReadOnlyList<string> factionIds)
+        {
+            if (targetCodexIds == null)
+            {
+                return factionIds;
+            }
+
+            var ids = new List<string>(factionIds.Count);
+            foreach (var id in targetCodexIds)
+            {
+                ids.Add(SpecLists.Id(id, nameof(targetCodexIds)));
+            }
+
+            if (ids.Count != factionIds.Count)
+            {
+                throw new ArgumentException(
+                    "targetCodexIds must list one codex entry for each of the " + factionIds.Count + " targetPositions, but lists " + ids.Count,
+                    nameof(targetCodexIds));
             }
 
             return new ReadOnlyCollection<string>(ids);

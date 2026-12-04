@@ -22,6 +22,11 @@ namespace GameKit.Samples.Minimal.Tests
                 Is.EqualTo(new[] { MinimalFactions.EnemyId, MinimalFactions.AllyId, MinimalFactions.EnemyId, MinimalFactions.EnemyId, MinimalFactions.EnemyId }),
                 "the sample shows one friendly target; the code default makes every target an enemy");
             Assert.That(MinimalSpec.Default.TargetFactionIds.Distinct(), Is.EqualTo(new[] { MinimalFactions.EnemyId }));
+            Assert.That(
+                spec.TargetCodexIds,
+                Is.EqualTo(new[] { "minimal.target.left", "minimal.target.ally", "minimal.target.right", "minimal.target.farLeft", "minimal.target.farRight" }),
+                "the sample gives every target its own codex entry");
+            Assert.That(MinimalSpec.Default.TargetCodexIds, Is.EqualTo(MinimalSpec.Default.TargetFactionIds), "the code default files each target under its faction");
             Assert.That(spec.TargetPositions, Has.Count.EqualTo(5));
             Assert.That(spec.TargetsToWin, Is.EqualTo(3));
             Assert.That(spec.TimeLimitSeconds, Is.EqualTo(120f));
@@ -56,9 +61,26 @@ namespace GameKit.Samples.Minimal.Tests
                 },
                 hitStopStrengthId: "tap",
                 breakHitStopStrengthId: "smash",
-                restartSceneId: "minimal.again");
+                restartSceneId: "minimal.again",
+                targetCodexIds: new[] { "minimal.target.a", "minimal.target.b" });
 
             AssertSame(MinimalSpecJson.Parse(MinimalSpecJson.Write(spec), "written"), spec);
+        }
+
+        [Test]
+        public void TheCodexIdsFollowTheTargetsAndDefaultToTheFactions()
+        {
+            var written = MinimalSpecJson.Parse(
+                "{ \"targetPositions\": [[1, 0, 2], [3, 0, 4]], \"targetsToWin\": 1,"
+                + " \"targetFactionIds\": [\"minimal.enemy\", \"minimal.ally\"], \"targetCodexIds\": [\"minimal.target.a\", \"minimal.target.b\"] }",
+                "codex");
+            var omitted = MinimalSpecJson.Parse(
+                "{ \"targetPositions\": [[1, 0, 2], [3, 0, 4]], \"targetsToWin\": 1, \"targetFactionIds\": [\"minimal.enemy\", \"minimal.ally\"] }",
+                "no codex");
+
+            Assert.That(written.TargetCodexIds, Is.EqualTo(new[] { "minimal.target.a", "minimal.target.b" }));
+            Assert.That(omitted.TargetCodexIds, Is.EqualTo(new[] { MinimalFactions.EnemyId, MinimalFactions.AllyId }));
+            Assert.That(new MinimalGame(written).Targets.Select(t => t.CodexId), Is.EqualTo(new[] { "minimal.target.a", "minimal.target.b" }));
         }
 
         [Test]
@@ -155,6 +177,9 @@ namespace GameKit.Samples.Minimal.Tests
         [TestCase("{ \"hitStopStrengthId\": \"\" }", "hitStopStrengthId")]
         [TestCase("{ \"breakHitStopStrengthId\": \"\" }", "breakHitStopStrengthId")]
         [TestCase("{ \"restartSceneId\": \"\" }", "restartSceneId")]
+        [TestCase("{ \"targetCodexIds\": [\"minimal.target.a\"] }", "targetCodexIds")]
+        [TestCase("{ \"targetCodexIds\": [\"a\", \"b\", \" \", \"d\", \"e\"] }", "targetCodexIds")]
+        [TestCase("{ \"targetCodexIds\": [\"a\", 2, \"c\", \"d\", \"e\"] }", "targetCodexIds[1]")]
         public void NamesTheItemItRefuses(string json, string item)
         {
             var e = Assert.Throws<TuningJsonException>(() => MinimalSpecJson.Parse(json, "broken"));
@@ -196,6 +221,7 @@ namespace GameKit.Samples.Minimal.Tests
             if (compareTargetFactions)
             {
                 Assert.That(actual.TargetFactionIds.ToArray(), Is.EqualTo(expected.TargetFactionIds.ToArray()));
+                Assert.That(actual.TargetCodexIds.ToArray(), Is.EqualTo(expected.TargetCodexIds.ToArray()));
             }
 
             Assert.That(actual.PlayerModifiers, Has.Count.EqualTo(expected.PlayerModifiers.Count));

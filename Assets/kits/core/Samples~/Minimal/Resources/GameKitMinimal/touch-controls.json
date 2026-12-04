@@ -8,6 +8,10 @@
     { "id": "accept", "action": "Accept", "x": 0.88, "y": 0.62, "radius": 0.06 },
     { "id": "decline", "action": "Decline", "x": 0.76, "y": 0.62, "radius": 0.06 },
     { "id": "resume", "action": "Resume", "x": 0.88, "y": 0.86, "radius": 0.05 },
-    { "id": "skip", "action": "Skip", "x": 0.76, "y": 0.86, "radius": 0.05 }
+    { "id": "skip", "action": "Skip", "x": 0.76, "y": 0.86, "radius": 0.05 },
+    { "id": "equip", "action": "Equip", "x": 0.64, "y": 0.22, "radius": 0.05 },
+    { "id": "craft", "action": "Craft", "x": 0.64, "y": 0.34, "radius": 0.05 },
+    { "id": "destination", "action": "Destination", "x": 0.52, "y": 0.22, "radius": 0.05 },
+    { "id": "travel", "action": "Travel", "x": 0.52, "y": 0.34, "radius": 0.05 }
   ]
 }

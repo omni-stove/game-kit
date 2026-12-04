@@ -37,5 +37,6 @@
   "playerModifiers": [],
   "hitStopStrengthId": "light",
   "breakHitStopStrengthId": "heavy",
-  "restartSceneId": "minimal.play"
+  "restartSceneId": "minimal.play",
+  "targetCodexIds": ["minimal.target.left", "minimal.target.ally", "minimal.target.right", "minimal.target.farLeft", "minimal.target.farRight"]
 }

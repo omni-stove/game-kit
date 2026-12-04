@@ -1,0 +1,8 @@
+{
+  "cellSize": 2,
+  "revealRadius": 2.5,
+  "originX": -10,
+  "originZ": -10,
+  "columns": 10,
+  "rows": 10
+}

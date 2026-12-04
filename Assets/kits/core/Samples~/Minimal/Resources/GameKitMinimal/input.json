@@ -17,7 +17,11 @@
                 { "name": "Decline", "type": "Button", "id": "6f3a1c20-5b7e-4d19-9a01-1c0d0000000a", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
                 { "name": "Resume", "type": "Button", "id": "6f3a1c20-5b7e-4d19-9a01-1c0d0000000b", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
                 { "name": "ColorVision", "type": "Button", "id": "6f3a1c20-5b7e-4d19-9a01-1c0d0000000c", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
-                { "name": "Skip", "type": "Button", "id": "6f3a1c20-5b7e-4d19-9a01-1c0d0000000d", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false }
+                { "name": "Skip", "type": "Button", "id": "6f3a1c20-5b7e-4d19-9a01-1c0d0000000d", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Equip", "type": "Button", "id": "6f3a1c20-5b7e-4d19-9a01-1c0d0000000e", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Craft", "type": "Button", "id": "6f3a1c20-5b7e-4d19-9a01-1c0d0000000f", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Destination", "type": "Button", "id": "6f3a1c20-5b7e-4d19-9a01-1c0d00000010", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Travel", "type": "Button", "id": "6f3a1c20-5b7e-4d19-9a01-1c0d00000011", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false }
             ],
             "bindings": [
                 { "name": "WASD", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d00000010", "path": "2DVector", "interactions": "", "processors": "", "groups": "", "action": "Move", "isComposite": true, "isPartOfComposite": false },
@@ -47,7 +51,15 @@
                 { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d000000c0", "path": "<Keyboard>/c", "interactions": "", "processors": "", "groups": "Keyboard", "action": "ColorVision", "isComposite": false, "isPartOfComposite": false },
                 { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d000000c1", "path": "<Gamepad>/dpad/up", "interactions": "", "processors": "", "groups": "Gamepad", "action": "ColorVision", "isComposite": false, "isPartOfComposite": false },
                 { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d000000d0", "path": "<Keyboard>/tab", "interactions": "", "processors": "", "groups": "Keyboard", "action": "Skip", "isComposite": false, "isPartOfComposite": false },
-                { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d000000d1", "path": "<Gamepad>/buttonNorth", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Skip", "isComposite": false, "isPartOfComposite": false }
+                { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d000000d1", "path": "<Gamepad>/buttonNorth", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Skip", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d000000e0", "path": "<Keyboard>/e", "interactions": "", "processors": "", "groups": "Keyboard", "action": "Equip", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d000000e1", "path": "<Gamepad>/dpad/right", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Equip", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d000000f0", "path": "<Keyboard>/f", "interactions": "", "processors": "", "groups": "Keyboard", "action": "Craft", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d000000f1", "path": "<Gamepad>/dpad/down", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Craft", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d00000100", "path": "<Keyboard>/t", "interactions": "", "processors": "", "groups": "Keyboard", "action": "Destination", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d00000101", "path": "<Gamepad>/dpad/left", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Destination", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d00000110", "path": "<Keyboard>/g", "interactions": "", "processors": "", "groups": "Keyboard", "action": "Travel", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "6f3a1c20-5b7e-4d19-9a02-1c0d00000111", "path": "<Gamepad>/leftShoulder", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Travel", "isComposite": false, "isPartOfComposite": false }
             ]
         }
     ],

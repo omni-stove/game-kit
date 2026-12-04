@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using GameKit.Core;
 using GameKit.Runtime;
 using NUnit.Framework;
@@ -104,6 +105,21 @@ namespace GameKit.Samples.Minimal.Tests
             Assert.That(MinimalControls.GroupOf(InputDeviceKind.Touch), Is.EqualTo("Touch"));
             Assert.That(_controls.DisplayOf(mute, InputDeviceKind.Touch), Is.Empty, "the sample binds nothing to touch");
             Assert.Throws<ArgumentOutOfRangeException>(() => MinimalControls.GroupOf((InputDeviceKind)99));
+        }
+
+        [TestCase(MinimalControls.EquipAction, "<Keyboard>/e", "<Gamepad>/dpad/right")]
+        [TestCase(MinimalControls.CraftAction, "<Keyboard>/f", "<Gamepad>/dpad/down")]
+        [TestCase(MinimalControls.DestinationAction, "<Keyboard>/t", "<Gamepad>/dpad/left")]
+        [TestCase(MinimalControls.TravelAction, "<Keyboard>/g", "<Gamepad>/leftShoulder")]
+        public void TheGearAndTravelActionsHaveAKeyAndAPadButton(string name, string key, string pad)
+        {
+            _controls = MinimalControls.Load(SampleJson(), _key);
+
+            var action = _controls.Actions.FindAction(MinimalControls.MapName + "/" + name, true);
+            Assert.That(action.bindings[MinimalControls.KeyboardBindingIndex(action)].path, Is.EqualTo(key));
+            Assert.That(action.bindings.Select(b => b.path), Has.Member(pad));
+            Assert.That(_controls.DisplayOf(action, InputDeviceKind.KeyboardMouse), Is.Not.Empty);
+            Assert.That(_controls.DisplayOf(action, InputDeviceKind.Gamepad), Is.Not.Empty);
         }
 
         [Test]

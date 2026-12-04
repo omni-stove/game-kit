@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using GameKit.Core;
 using UnityEngine;
@@ -17,6 +18,7 @@ namespace GameKit.Samples.Minimal
 
         private MinimalBootstrap _bootstrap;
         private string _noticeKey;
+        private string _noticeNameKey;
         private float _noticeUntil;
 
         public static string Seconds(double seconds)
@@ -75,6 +77,15 @@ namespace GameKit.Samples.Minimal
                 ChallengeLine(table, bootstrap.Challenges.Today(utcNow)),
                 table.Format(MinimalTextKeys.Attack, game.AttackCooldown.Charges, game.AttackCooldown.Spec.MaxCharges),
                 table.Format(MinimalTextKeys.Item, table.Get(game.Spec.TrophyNameKey), game.TrophyCount),
+                CarryingLine(table, game),
+                StatsLine(table, game),
+                EquipmentLine(table, game, hints.Display(controls.Equip, table)),
+                RecipeLines(table, game, hints.Display(controls.Craft, table)),
+                bootstrap.Discovery != null ? CodexLine(table, bootstrap.Discovery) : string.Empty,
+                bootstrap.Discovery != null ? ExploredLine(table, bootstrap.Discovery) : string.Empty,
+                bootstrap.Discovery != null
+                    ? TravelLine(table, bootstrap.Discovery, hints.Display(controls.Destination, table), hints.Display(controls.Travel, table))
+                    : string.Empty,
                 table.Format(MinimalTextKeys.Record, record.Plays, record.Wins, best),
                 table.Format(
                     MinimalTextKeys.Controls,
@@ -109,6 +120,141 @@ namespace GameKit.Samples.Minimal
             }
 
             return text;
+        }
+
+        public static string StatsLine(StringTable table, MinimalGame game)
+        {
+            Require(table, game);
+            return table.Format(MinimalTextKeys.Stats, game.MoveSpeed, game.JumpSpeed);
+        }
+
+        // キーで替えるのは最初のスロットだけ (MinimalGame.CycleEquipment) なので、その行だけを出す。
+        public static string EquipmentLine(StringTable table, MinimalGame game, string equipHint)
+        {
+            Require(table, game);
+            var slots = game.Equipment.Spec.Slots;
+            if (slots.Count == 0)
+            {
+                return string.Empty;
+            }
+
+            var itemId = game.Equipment.ItemIn(slots[0].Id);
+            var item = itemId != null ? ItemName(table, game.Inventory.Catalog, itemId) : table.Get(MinimalTextKeys.EquippedNone);
+            return table.Format(MinimalTextKeys.Equipped, NameOf(table, slots[0].NameKey, slots[0].Id), item, equipHint);
+        }
+
+        // かけらは上の行に出すので、ここには他の持ち物だけを並べる。
+        public static string CarryingLine(StringTable table, MinimalGame game)
+        {
+            Require(table, game);
+            if (game.Inventory.Catalog.Items.Count <= 1)
+            {
+                return string.Empty;
+            }
+
+            var parts = new List<string>();
+            foreach (var item in game.Inventory.Catalog.Items)
+            {
+                var count = game.Inventory.CountOf(item.Id);
+                if (count > 0 && !string.Equals(item.Id, game.Spec.TrophyItemId, StringComparison.Ordinal))
+                {
+                    parts.Add(table.Format(MinimalTextKeys.Item, NameOf(table, item.NameKey, item.Id), count));
+                }
+            }
+
+            return table.Format(
+                MinimalTextKeys.Carrying,
+                parts.Count > 0 ? string.Join(table.Get(MinimalTextKeys.Separator), parts) : table.Get(MinimalTextKeys.CarryingNone));
+        }
+
+        public static string RecipeLines(StringTable table, MinimalGame game, string craftHint)
+        {
+            Require(table, game);
+            var crafting = game.Crafting;
+            if (crafting.IsCrafting)
+            {
+                var current = crafting.Current;
+                return table.Format(MinimalTextKeys.Crafting, RecipeName(table, game, current), Mathf.FloorToInt(crafting.Progress * 100f));
+            }
+
+            var lines = new List<string>();
+            foreach (var recipe in crafting.Recipes.Recipes)
+            {
+                var materials = new List<string>();
+                foreach (var material in recipe.Materials)
+                {
+                    materials.Add(table.Format(
+                        MinimalTextKeys.Material,
+                        ItemName(table, game.Inventory.Catalog, material.ItemId),
+                        Math.Min(game.Inventory.CountOf(material.ItemId), material.Count),
+                        material.Count));
+                }
+
+                lines.Add(table.Format(MinimalTextKeys.Recipe, RecipeName(table, game, recipe), string.Join(table.Get(MinimalTextKeys.Separator), materials), craftHint));
+            }
+
+            return string.Join("\n", lines);
+        }
+
+        public static string CodexLine(StringTable table, MinimalDiscovery discovery)
+        {
+            Require(table, discovery);
+            return table.Format(MinimalTextKeys.Codex, Percent(discovery.CodexFraction), discovery.CodexCompleted, discovery.CodexTotal);
+        }
+
+        public static string ExploredLine(StringTable table, MinimalDiscovery discovery)
+        {
+            Require(table, discovery);
+            return table.Format(MinimalTextKeys.Explored, Percent(discovery.ExploredFraction));
+        }
+
+        public static string TravelLine(StringTable table, MinimalDiscovery discovery, string chooseHint, string goHint)
+        {
+            Require(table, discovery);
+            var destination = discovery.Destination;
+            return destination == null
+                ? table.Get(MinimalTextKeys.TravelNone)
+                : table.Format(MinimalTextKeys.Travel, NameOf(table, destination.NameKey, destination.Id), chooseHint, goHint);
+        }
+
+        // 割合は切り捨てて出し、全部埋まるまで 100% と出さない。
+        public static int Percent(float fraction)
+        {
+            return Mathf.Clamp(Mathf.FloorToInt((fraction * 100f) + 1e-4f), 0, 100);
+        }
+
+        // 名前のキーを書いていない物は、空の文を出さずに Id を出し、data の書き漏れに気づけるようにする。
+        public static string NameOf(StringTable table, string nameKey, string id)
+        {
+            if (table == null)
+            {
+                throw new ArgumentNullException(nameof(table));
+            }
+
+            return string.IsNullOrEmpty(nameKey) ? id : table.Get(nameKey);
+        }
+
+        private static string ItemName(StringTable table, ItemCatalog catalog, string itemId)
+        {
+            return catalog.TryFind(itemId, out var item) ? NameOf(table, item.NameKey, item.Id) : itemId;
+        }
+
+        private static string RecipeName(StringTable table, MinimalGame game, Recipe recipe)
+        {
+            return string.IsNullOrEmpty(recipe.NameKey) ? ItemName(table, game.Inventory.Catalog, recipe.OutputItemId) : table.Get(recipe.NameKey);
+        }
+
+        private static void Require(StringTable table, object source)
+        {
+            if (table == null)
+            {
+                throw new ArgumentNullException(nameof(table));
+            }
+
+            if (source == null)
+            {
+                throw new ArgumentNullException(nameof(source));
+            }
         }
 
         // 言語の規則 (languages.json の plural) が形を選ぶので、英語では 1 個と 2 個で文が変わり、日本語では変わらない。
@@ -259,6 +405,21 @@ namespace GameKit.Samples.Minimal
             return title + "\n" + table.Format(MinimalTextKeys.PauseResume, resumeHint);
         }
 
+        public static string NoticeLine(StringTable table, string key, string nameKey)
+        {
+            if (table == null)
+            {
+                throw new ArgumentNullException(nameof(table));
+            }
+
+            if (nameKey == null)
+            {
+                return table.Get(key);
+            }
+
+            return table.Format(key, nameKey.Length > 0 ? table.Get(nameKey) : string.Empty);
+        }
+
         private static string LanguageLine(MinimalBootstrap bootstrap, StringTable table)
         {
             return table.Format(
@@ -282,6 +443,7 @@ namespace GameKit.Samples.Minimal
             _bootstrap.TargetBroken += OnTargetBroken;
             _bootstrap.TargetSpared += OnTargetSpared;
             _bootstrap.PlayerFell += OnPlayerFell;
+            _bootstrap.Noticed += Notice;
         }
 
         private void OnDisable()
@@ -289,6 +451,7 @@ namespace GameKit.Samples.Minimal
             _bootstrap.TargetBroken -= OnTargetBroken;
             _bootstrap.TargetSpared -= OnTargetSpared;
             _bootstrap.PlayerFell -= OnPlayerFell;
+            _bootstrap.Noticed -= Notice;
         }
 
         private void OnGUI()
@@ -296,7 +459,7 @@ namespace GameKit.Samples.Minimal
             var text = Lines(_bootstrap);
             if (_noticeKey != null && Time.time < _noticeUntil && _bootstrap.Texts != null)
             {
-                text += "\n\n" + _bootstrap.Texts.Table.Get(_noticeKey);
+                text += "\n\n" + NoticeLine(_bootstrap.Texts.Table, _noticeKey, _noticeNameKey);
             }
 
             GUILayout.BeginArea(new Rect(_margin, _margin, _width, Screen.height - (_margin * 2f)));
@@ -328,7 +491,14 @@ namespace GameKit.Samples.Minimal
 
         private void Notice(string key)
         {
+            Notice(key, null);
+        }
+
+        // 名前は言語を切り替えても新しい言語で出せるよう、キーのまま持って出すたびに引く。
+        private void Notice(string key, string nameKey)
+        {
             _noticeKey = key;
+            _noticeNameKey = nameKey;
             _noticeUntil = Time.time + NoticeSeconds;
         }
     }

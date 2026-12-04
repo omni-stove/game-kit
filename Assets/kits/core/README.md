@@ -35,7 +35,12 @@
 3. Play する。最初に使用許諾・テレメトリ・クラウドセーブへの同意を 1 つずつ尋ねるので、HUD に出るキーで答える。使用許諾に同意するまでは遊べず、テレメトリとクラウドセーブは同意するまで何も送らない。答えはサンプルの保存先に残り、次の起動では尋ねない。
 4. 答え終わると、ステージを見渡してからプレイヤーに寄るカットが、画面の下に字幕を出しながら流れる。始まって 0.5 秒たつと、Tab (パッドは上ボタン、タッチは右上のボタン) で飛ばせる。カットが終わるか飛ばすと、Console に `[Cutscene] finished` が出て試合が始まる。やり直しではカットを流さない。
 5. 操作は HUD に出る。タッチの画面 (Device Simulator を含む) では、左下のスティックと右側のボタンでも操作できる。
-6. 中身を変えるなら、サンプルの `Resources/GameKitMinimal/` の JSON を書き換えるか、ブートストラップの欄に自分の JSON・プレハブ・材質を入れる。的の数や陣営を変えたら、またはカットの目印 (`cutscene-anchors.json`) を変えたらシーンを組み直す。
+6. HUD の装備のキーを押すと、持っている走りの靴を着けて速さの表示が上がり、もう一度押すと外す。Console に `[Equipment]` の行が出る。
+7. 的を 2 つ壊してかけらを集め、HUD のクラフトのキーを押すと、かけらが減ってばねの靴が持ち物に入る。Console に `[Craft]` の行が出る。装備のキーで靴を替えると、ジャンプの表示が上がる。
+8. 的に当てると HUD の図鑑の割合が上がり、Console に `[Codex]` の行が出る。オレンジの的は壊すと、緑の的は当てると埋まる。
+9. 歩くと HUD の探索済みの割合が増え、Console に `[Explore]` の行が出る。床の奥の角にある板に乗ると移動先が見つかって板の色が変わり、`[FastTravel]` の行が出る。HUD の移動先を選ぶキーで行き先を選び、飛ぶキーで飛ぶ。
+10. 図鑑・探索済み・見つけた移動先は遊び直しても次の起動でも残る。始めからにするなら、Play を止めてから `Application.persistentDataPath` の `GameKitMinimal` から `minimal-codex.json`・`minimal-map-reveal.json`・`minimal-fast-travel.json` を消す。
+11. 中身を変えるなら、サンプルの `Resources/GameKitMinimal/` の JSON を書き換えるか、ブートストラップの欄に自分の JSON・プレハブ・材質を入れる。的の数や陣営を変えたら、またはカットの目印 (`cutscene-anchors.json`) を変えたらシーンを組み直す。移動先の板は Play の始めに `fast-travel.json` から置くので、組み直さなくてよい。
 
 ## カット
 
@@ -138,6 +143,123 @@
    ```json
    { "intervalSeconds": 120, "minGapSeconds": 30, "blockingReasons": ["combat", "cutscene"] }
    ```
+
+## 装備
+
+1. 着ける物を、ゲームの持ち物の表に Id (小文字の UUID) で載せる。
+2. ゲームの `Resources/Tuning/equipment.json` に、スロットと、着ける物ごとに入るスロットと能力値の補正を書く。`statId` は能力値の表 (`Resources/Tuning/stats.json`) の Id、`kind` は `Flat`・`PercentAdd`・`Multiply` から選ぶ。
+
+   ```json
+   {
+     "slots": [{ "id": "head", "nameKey": "slot.head" }, { "id": "hand", "nameKey": "slot.hand" }],
+     "items": [
+       { "itemId": "3f2b8c1e-0a4d-4c6e-9b1a-7d2e5f8c0b13", "slots": ["head"], "modifiers": [{ "statId": "defense", "kind": "Flat", "value": 5 }] }
+     ]
+   }
+   ```
+
+3. キャラクターの能力値と持ち物を渡して装備の口を作る。口は `gamekit GameKit.Core.Equipment` で引く。表に無い物や能力値を書いていると、作るときに断られる。
+4. 着ける・外す・2 つのスロットを入れ替える操作を UI につなぐ。着けた物は持ち物から出て、外した物は持ち物へ戻り、補正は能力値にすぐ乗る。断られたときは理由が返るので、UI で文にして出す。
+5. 着けている物は `gamekit GameKit.Core.EquipmentSave` で文字列にしてセーブに書き、読むときは持ち物を戻してから装備の口に戻す。置けなかった物が返るので、持ち物へ戻すか捨てるかを決める。
+
+## クラフト
+
+1. 材料と出来上がる物を、ゲームの持ち物の表に載せる。
+2. ゲームの `Resources/Tuning/recipes.json` にレシピを書く。`seconds` を書くと出来上がるまで待ち、`stationId` を書くとその作業台でだけ作れる。
+
+   ```json
+   {
+     "recipes": [
+       {
+         "id": "potion",
+         "nameKey": "recipe.potion",
+         "materials": [{ "itemId": "3f2b8c1e-0a4d-4c6e-9b1a-7d2e5f8c0b13", "count": 2 }],
+         "outputItemId": "7a1c2d3e-4f50-4a6b-8c7d-9e0f1a2b3c4d",
+         "seconds": 3,
+         "stationId": "alchemy"
+       }
+     ]
+   }
+   ```
+
+3. レシピと持ち物を渡してクラフトの口を作る。口は `gamekit GameKit.Core.Crafting` で引く。
+4. 作業台の前で作れるレシピを一覧にし、選ばれたら作り始める。待つレシピは毎フレーム経過時間を渡して進め、材料は出来上がるときに減る。作れないときは理由 (材料が足りない・所持品が一杯など) が返るので、UI で文にして出す。
+
+## ダメージ属性と耐性
+
+1. ゲームの `Resources/Tuning/damage-types.json` に、属性の Id と、属性を書かない攻撃の属性、丸め方 (`Nearest`・`Floor`・`Ceiling`) を書く。
+
+   ```json
+   { "damageTypes": ["physical", "fire"], "defaultDamageType": "physical", "rounding": "Nearest", "minimumDamage": 1 }
+   ```
+
+2. 攻撃の調整値に属性の Id を、受ける側の調整値に `resistances` を書く。`kind` は `Multiplier` (掛ける) か `Reduction` (引く) で、値の代わりに `statId` を書くと能力値から読む。
+
+   ```json
+   { "resistances": [{ "damageTypeId": "fire", "kind": "Multiplier", "value": 0.5 }, { "damageTypeId": "physical", "kind": "Reduction", "statId": "armor" }] }
+   ```
+
+3. 当たったときは、元のダメージと属性と受ける側の耐性を `gamekit GameKit.Core.DamageCalculator` で引ける口に渡し、返った整数を体力から引く。属性の表に無い Id の耐性は計算の前に断られる。
+
+## 図鑑
+
+1. ゲームの `Resources/Tuning/codex.json` に、段階を低い順に並べ、項目を分類と名前のキーと一緒に書く。`completeStage` を書いた項目は、その段階で埋まったと数える。
+
+   ```json
+   {
+     "stages": ["seen", "caught"],
+     "entries": [
+       { "id": "slime", "category": "monsters", "nameKey": "codex.slime", "descriptionKey": "codex.slime.body" },
+       { "id": "herb", "category": "items", "nameKey": "codex.herb", "completeStage": "seen" }
+     ]
+   }
+   ```
+
+2. 出会った・倒した・拾ったときに、項目の Id と段階を `gamekit GameKit.Core.CodexTracker` で引ける口に渡す。図鑑に無い Id は記録されないので、出会ったものはすべて渡してよい。段階が上がったときだけ知らせが返るので、初めてのときと埋まったときに UI で出す。
+3. 分類ごとの埋まった数と割合を口から取り、図鑑の画面に出す。
+4. 記録は `gamekit GameKit.Core.CodexRecord` で文字列にしてセーブに書く。
+
+## 探索とファストトラベル
+
+1. ゲームの `Resources/Tuning/map-reveal.json` に、探索済みを数える格子 (マスの大きさ・開く半径・左下の隅・列と行の数) を書く。格子は地図の全体を覆うようにする。
+
+   ```json
+   { "cellSize": 10, "revealRadius": 30, "originX": -500, "originZ": -500, "columns": 100, "rows": 100 }
+   ```
+
+2. ゲームの `Resources/Tuning/fast-travel.json` に、移動先の位置・向き・名前のキーと、近づくと見つかる距離を書く。初めから飛べる移動先には `"discoveredAtStart": true` を付ける。
+
+   ```json
+   { "discoverRadius": 5, "points": [{ "id": "town", "position": [0, 0, 0], "headingDegrees": 90, "nameKey": "travel.town", "discoveredAtStart": true }] }
+   ```
+
+3. 毎フレーム、プレイヤーの位置を探索済みの口 (`gamekit GameKit.Core.MapReveal`) と移動先の口 (`gamekit GameKit.Core.FastTravelPoints`) に渡す。新しく見つかった移動先が返るので、地図と UI に出す。
+4. 地図で選んだ移動先へ飛ぶ前に、戦闘中などの止める理由の Id を添えて確かめる。飛べるなら、移動先の位置と向きへプレイヤーを置く。飛べないときは理由が返るので、UI で文にして出す。
+5. 探索済みは Base64 の文字列、見つけた移動先は JSON にしてセーブに書く。格子の大きさを変えた後の古い探索済みは読まれず、表から外した移動先は戻らない。
+
+## ウェーブ
+
+1. 波ごとの敵の数・強さの倍率・同時に出る数・次の波までの休みを表で並べるか、1 波目からの増え方の式で書く。式なら波の数を 0 にすると終わりなく続く。
+2. 表か式から波の進行を作る。口は `gamekit GameKit.Core.WaveSchedule` で引く。
+3. 始めたら、毎フレーム経過時間を渡す。出してよい数だけ敵を出してそのたびに報告し、敵が倒れたら報告する。波が始まった・片付いた・休みが終わった・全部終わったという知らせを、UI と Console に出す。行は `gamekit GameKit.Core.WaveLog` で作れる。
+4. 倒れたプレイヤーを次の波でまとめて戻すなら、`gamekit GameKit.Core.WaveRespawn` で引ける戻し方をモードに渡す。
+
+## ロックオン
+
+1. 捉えるまでの秒数・円錐の角度・届く距離を調整値に書き、`gamekit GameKit.Core.LockOnSettings` で引ける設定にする。
+2. 毎フレーム、構えているか・目の位置・向き・狙える相手の一覧 (Id と狙う点) を `gamekit GameKit.Core.LockOnAcquisition` で引ける口に渡す。円錐に入り続けた相手が、秒数を過ぎるとロックされる。
+3. 捉えている途中の割合とロックした相手の Id を口から取り、照準の UI に出す。囮で誘う物を作るなら、相手の候補に `ILockOnLure` を満たす物を添える。誘われた相手は捉え直しになる。
+
+## 分隊への指示
+
+1. ゲームの `Resources/Tuning/` に、長押しと見なす秒数・指示が届く距離・近くの味方と見なす半径・付いてくる距離などを書いた JSON を置き、`gamekit GameKit.Core.SquadOrderJson` で読む。
+
+   ```json
+   { "holdSeconds": 0.4, "maxDistance": 60, "nearbyRadius": 25, "followDistance": 3, "leashDistance": 12 }
+   ```
+
+2. 指示のボタンの押し下げを毎フレーム `gamekit GameKit.Core.SquadOrderButton` で引ける口に渡す。短く押して離すと `Tap`、押し続けると離す前に `Hold` が返るので、照準の先へ向かわせる・呼び戻すなどの指示をそれぞれに割り当てる。
+3. 指示を出すときは、味方の陣営・位置・生きているかを並べて `gamekit GameKit.Core.SquadOrderRecipients` で受け取る味方を選び、選ばれた味方の行動へ行き先か相手を渡す。断られたときの理由と届いた指示の行は `gamekit GameKit.Core.SquadOrderLog` で作り、Console に出す。
 
 ## コマンドコンソール
 

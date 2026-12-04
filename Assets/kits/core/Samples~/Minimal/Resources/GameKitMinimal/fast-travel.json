@@ -1,0 +1,8 @@
+{
+  "discoverRadius": 1.5,
+  "points": [
+    { "id": "minimal.travel.start", "position": [0, 0.05, -6], "headingDegrees": 0, "nameKey": "minimal.travel.start", "discoveredAtStart": true },
+    { "id": "minimal.travel.west", "position": [-8, 0.05, 7], "headingDegrees": 90, "nameKey": "minimal.travel.west" },
+    { "id": "minimal.travel.east", "position": [8, 0.05, 7], "headingDegrees": 270, "nameKey": "minimal.travel.east" }
+  ]
+}

@@ -39,6 +39,7 @@ namespace GameKit.Samples.Minimal
         public const string HitStopStrengthIdItem = "hitStopStrengthId";
         public const string BreakHitStopStrengthIdItem = "breakHitStopStrengthId";
         public const string RestartSceneIdItem = "restartSceneId";
+        public const string TargetCodexIdsItem = "targetCodexIds";
 
         public const string StatIdItem = "statId";
         public const string SourceIdItem = "sourceId";
@@ -83,6 +84,7 @@ namespace GameKit.Samples.Minimal
             HitStopStrengthIdItem,
             BreakHitStopStrengthIdItem,
             RestartSceneIdItem,
+            TargetCodexIdsItem,
         };
 
         // 項目名は StatModifier の引数名にそろえ、値の検査で断られた項目を ParamName から示せるようにする。
@@ -105,6 +107,7 @@ namespace GameKit.Samples.Minimal
             // 補正の一覧は要素ごとに項目のパスを付けて断るので、Spec を作る前に読む。
             var modifiers = SpecJsonReader.ReadList(fields, PlayerModifiersItem, ModifierItemNames, ReadModifier);
             var factionIds = SpecJsonReader.ReadStrings(fields, TargetFactionIdsItem);
+            var codexIds = SpecJsonReader.ReadStrings(fields, TargetCodexIdsItem);
             return SpecJsonReader.Build(fields, ItemNames, () => new MinimalSpec(
                 fields.ReadFloat(PlayerRadiusItem, MinimalSpec.DefaultPlayerRadius),
                 fields.ReadFloat(PlayerHeightItem, MinimalSpec.DefaultPlayerHeight),
@@ -138,7 +141,8 @@ namespace GameKit.Samples.Minimal
                 modifiers,
                 fields.ReadString(HitStopStrengthIdItem, MinimalSpec.DefaultHitStopStrengthId),
                 fields.ReadString(BreakHitStopStrengthIdItem, MinimalSpec.DefaultBreakHitStopStrengthId),
-                fields.ReadString(RestartSceneIdItem, MinimalSpec.DefaultRestartSceneId)));
+                fields.ReadString(RestartSceneIdItem, MinimalSpec.DefaultRestartSceneId),
+                codexIds));
         }
 
         // 種類と値は補正ごとに意味が違うので既定を混ぜず書かせ、時間だけは書かなければ外れない補正と読む。
@@ -250,6 +254,7 @@ namespace GameKit.Samples.Minimal
             writer.String(HitStopStrengthIdItem, spec.HitStopStrengthId);
             writer.String(BreakHitStopStrengthIdItem, spec.BreakHitStopStrengthId);
             writer.String(RestartSceneIdItem, spec.RestartSceneId);
+            writer.StringArray(TargetCodexIdsItem, spec.TargetCodexIds);
             return writer.Finish();
         }
     }
