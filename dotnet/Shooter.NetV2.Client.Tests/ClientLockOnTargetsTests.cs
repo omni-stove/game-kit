@@ -111,7 +111,7 @@ namespace Shooter.NetV2.Tests
 
             Assert.That(found.ConvertAll(c => c.Id), Is.EqualTo(new[] { ClientLockTargetIds.OfVehicle(0) }));
             Assert.That(found[0].Point, Is.EqualTo(new Vector3(0f, 3f, 20f)));
-            Assert.That(found[0].Decoy, Is.Not.Null);
+            Assert.That(found[0].Lure, Is.Not.Null);
         }
 
         [Test]
@@ -123,7 +123,7 @@ namespace Shooter.NetV2.Tests
             var found = Collect(new NoWorld(), range: 50f, null);
 
             Assert.That(found.ConvertAll(c => c.Id), Is.EqualTo(_onlyThePlayer));
-            Assert.That(found[0].Decoy, Is.Null);
+            Assert.That(found[0].Lure, Is.Null);
             Assert.That(Targets(new NoWorld(), null).Decoy(ClientLockTargetIds.OfVehicle(0)), Is.Null);
         }
 
@@ -152,9 +152,9 @@ namespace Shooter.NetV2.Tests
             Assert.That(flare, Is.EqualTo(7));
             Assert.That(point, Is.EqualTo(new Vector3(2f, 2f, 20f)));
             Assert.That(tracker.TargetId, Is.Null, "a lured vehicle is skipped like one outside the cone");
-            Assert.That(found[0].Decoy.TryLocate(7, out var located), Is.True);
+            Assert.That(((ILockOnDecoy)found[0].Lure).TryLocate(7, out var located), Is.True);
             Assert.That(located, Is.EqualTo(new Vector3(2f, 2f, 20f)));
-            Assert.That(found[0].Decoy.TryLocate(8, out _), Is.False);
+            Assert.That(((ILockOnDecoy)found[0].Lure).TryLocate(8, out _), Is.False);
         }
 
         [Test]
