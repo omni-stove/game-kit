@@ -115,15 +115,16 @@ namespace GameKit.Core
                     positions[i + 1] = positions[i] + Direction(positions[i + 1] - positions[i], restDirections[i]) * lengths[i];
                 }
 
-                if (pole.HasValue && spec.PoleWeight > 0f)
-                {
-                    TurnTowardPole(positions, pole.Value, spec.PoleWeight);
-                }
-
                 if (Vector3.Distance(positions[last], target) <= spec.Tolerance)
                 {
-                    return;
+                    break;
                 }
+            }
+
+            // 反復ごとに回すと回した分が次の掃き出しへ引き継がれ、効きが反復回数で決まってしまうので、収束のあとに一度だけ回す。
+            if (pole.HasValue && spec.PoleWeight > 0f)
+            {
+                TurnTowardPole(positions, pole.Value, spec.PoleWeight);
             }
         }
 

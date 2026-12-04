@@ -192,7 +192,7 @@ namespace GameKit.Core.Tests
             var infinity = new Vector3(0f, float.PositiveInfinity, 0f);
 
             Assert.Throws<ArgumentNullException>(() => ChainIk.Solve(null, Vector3.Zero));
-            Assert.Throws<ArgumentException>(() => ChainIk.Solve(new Vector3[0], Vector3.Zero));
+            Assert.Throws<ArgumentException>(() => ChainIk.Solve(Array.Empty<Vector3>(), Vector3.Zero));
             Assert.Throws<ArgumentException>(() => ChainIk.Solve(new[] { _straightLeg[0], _straightLeg[1] }, Vector3.Zero));
             Assert.Throws<ArgumentException>(() => ChainIk.Solve(new[] { _straightLeg[0], _straightLeg[0], _straightLeg[2] }, Vector3.Zero));
             Assert.Throws<ArgumentException>(() => ChainIk.Solve(new[] { _straightLeg[0], _straightLeg[1], _straightLeg[1] }, Vector3.Zero));
@@ -203,9 +203,9 @@ namespace GameKit.Core.Tests
         }
 
         // Unity で付け根から順に、骨の世界の向きへ Rotations[i] を左から掛けたときと同じく、その骨から先をすべて回す。
-        private static void AssertRotationsMoveTheBones(IReadOnlyList<Vector3> joints, ChainIkResult result)
+        private static void AssertRotationsMoveTheBones(Vector3[] joints, ChainIkResult result)
         {
-            var moved = new Vector3[joints.Count];
+            var moved = new Vector3[joints.Length];
             for (var i = 0; i < moved.Length; i++)
             {
                 moved[i] = joints[i];
@@ -230,10 +230,10 @@ namespace GameKit.Core.Tests
             return result.Positions[result.Positions.Count - 1];
         }
 
-        private static float TotalLength(IReadOnlyList<Vector3> joints)
+        private static float TotalLength(Vector3[] joints)
         {
             var total = 0f;
-            for (var i = 0; i < joints.Count - 1; i++)
+            for (var i = 0; i < joints.Length - 1; i++)
             {
                 total += Vector3.Distance(joints[i], joints[i + 1]);
             }
