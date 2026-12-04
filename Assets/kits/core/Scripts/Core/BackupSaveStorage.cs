@@ -35,6 +35,48 @@ namespace GameKit.Core
             return slot + GenerationSeparator + generation.ToString(CultureInfo.InvariantCulture);
         }
 
+        // 世代の数は設定で変わるので、上限までの番号を世代とみなす。設定の世代数で切ると、数を減らす前に作られた世代を本体と取り違える。
+        public static bool TryParseGenerationSlot(string slot, out string bodySlot, out int generation)
+        {
+            bodySlot = null;
+            generation = 0;
+            if (string.IsNullOrEmpty(slot))
+            {
+                return false;
+            }
+
+            var at = slot.LastIndexOf(GenerationSeparator, StringComparison.Ordinal);
+            if (at <= 0)
+            {
+                return false;
+            }
+
+            var digits = slot.Substring(at + GenerationSeparator.Length);
+            if (digits.Length == 0 || digits.Length > 9 || digits[0] == '0')
+            {
+                return false;
+            }
+
+            foreach (var c in digits)
+            {
+                if (c < '0' || c > '9')
+                {
+                    return false;
+                }
+            }
+
+            var number = int.Parse(digits, NumberStyles.None, CultureInfo.InvariantCulture);
+            var body = slot.Substring(0, at);
+            if (number > BackupSaveSpec.MaxGenerations || string.IsNullOrWhiteSpace(body))
+            {
+                return false;
+            }
+
+            bodySlot = body;
+            generation = number;
+            return true;
+        }
+
         public bool TryRead(string slot, out string text)
         {
             RequireSlot(slot);

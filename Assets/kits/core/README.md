@@ -119,6 +119,26 @@
 5. 次に Animator が骨を書くより前 (次のフレームの `Update` など) に `Restore()` を呼び、回した骨を戻す。
 6. パスが違う、先端が根の子孫でない、骨が破棄された、設定の値が不正なときは、Console に `[ChainIk]` の警告が一度だけ出て IK が切れる。直したら `Configure` で設定を入れ直す。
 
+## セーブ
+
+1. ゲームの `Resources/Tuning/save-backup.json` に、残すバックアップの世代数を書く。
+
+   ```json
+   { "generations": 3 }
+   ```
+
+2. 保存の口は `gamekit GameKit.Core.SaveBundle` で引く。保存先を世代数と、セーブを読めるか確かめる関数とで包むと、本体が壊れていても、読める世代を新しいものから順に探して読む。世代はクラウドへ送らず、端末にだけ残る。
+3. 扉・拾う物・倒す敵など、遊ぶうちに変わる配置物に `PersistentObject` を付け、シーンの中で重ならない `Id` を書く。`Id` はセーブに残るので、置いた後は変えない。
+4. シーンに `WorldStateRestorer` を 1 つ置いて `SceneId` を書き、配置物の状態の台帳を渡す部品 (`IWorldStateSource` を満たすもの) を `Source` に入れる。起動時に配置物を `PersistentObject.Bind` で台帳に結び、配置物が変わったら `SetState` に状態のキー (`open` など) を渡す。
+5. チェックポイントなどで保存するときは、本体の JSON と台帳を一緒に書き、続けて一覧情報 (プレイ時間・場所の表示キー・`SaveThumbnailCapture.Capture` で撮った縮小画面) を書く。
+6. 続きから始めるときは、本体と台帳を一緒に読み、本体を当ててから `WorldStateRestorer.Restore` に台帳を渡す。配置物ごとに `PersistentObject.Restored` が状態のキーで届くので、扉を開けておく、拾った物を隠すなどの見た目を当てる。本体を前の世代から戻したときは、その本体と組になる状態だけを戻す。組になる状態が無ければ、Console に `[Save]` の警告が出て、配置物は置いたままで始まる。
+7. セーブを消すときは、本体と一覧情報と配置物の状態を世代ごと一緒に消す。
+8. オートセーブを使うなら、間隔・前の保存からの最短の間・止める理由を JSON に書き、`gamekit GameKit.Core.AutosaveTimer` で引ける口に渡す。止める理由が立っている間は保存せず、終わってから保存する。
+
+   ```json
+   { "intervalSeconds": 120, "minGapSeconds": 30, "blockingReasons": ["combat", "cutscene"] }
+   ```
+
 ## コマンドコンソール
 
 1. シーンの GameObject のどれか 1 つに `CommandConsoleHost` を付ける。

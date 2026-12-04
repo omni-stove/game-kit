@@ -32,5 +32,15 @@ namespace Shooter.Tests.EditMode
             Assert.That(readme, Does.Contain("**Demo Game**"));
             Assert.That(readme, Does.Contain("`Samples~/Demo`"));
         }
+
+        [Test]
+        public void TheKitReadmeRunsTheCampaignMethodsThatExist()
+        {
+            var readme = ReadReadme();
+
+            Assert.That(readme, Does.Contain("-executeMethod " + typeof(CampaignSceneBuilder).FullName + "." + nameof(CampaignSceneBuilder.Build) + "`"));
+            Assert.That(readme, Does.Contain("-executeMethod " + typeof(CampaignSmokeRun).FullName + "." + nameof(CampaignSmokeRun.Run) + "`"));
+            Assert.That(readme, Does.Contain("`placed restored=`"));
+        }
     }
 }

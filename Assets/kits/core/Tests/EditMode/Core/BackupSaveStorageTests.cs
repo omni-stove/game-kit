@@ -32,6 +32,36 @@ namespace GameKit.Core.Tests
             Assert.Throws<ArgumentException>(() => BackupSaveStorage.GenerationSlot(" ", 1));
         }
 
+        [TestCase("profile-backup1", "profile", 1)]
+        [TestCase("campaign-Campaign01-backup3", "campaign-Campaign01", 3)]
+        [TestCase("campaign-x.world-backup16", "campaign-x.world", 16)]
+        [TestCase("a-backup-backup2", "a-backup", 2)]
+        public void AGenerationSlotIsToldApartFromItsBody(string slot, string body, int generation)
+        {
+            Assert.That(BackupSaveStorage.TryParseGenerationSlot(slot, out var parsedBody, out var parsedGeneration), Is.True);
+            Assert.That(parsedBody, Is.EqualTo(body));
+            Assert.That(parsedGeneration, Is.EqualTo(generation));
+            Assert.That(BackupSaveStorage.GenerationSlot(parsedBody, parsedGeneration), Is.EqualTo(slot));
+        }
+
+        [TestCase(null)]
+        [TestCase("")]
+        [TestCase("profile")]
+        [TestCase("profile-backup")]
+        [TestCase("profile-backup0")]
+        [TestCase("profile-backup01")]
+        [TestCase("profile-backup17")]
+        [TestCase("profile-backup1a")]
+        [TestCase("-backup1")]
+        [TestCase(" -backup1")]
+        [TestCase("campaign-Campaign01")]
+        public void OtherSlotsAreNotGenerations(string slot)
+        {
+            Assert.That(BackupSaveStorage.TryParseGenerationSlot(slot, out var body, out var generation), Is.False);
+            Assert.That(body, Is.Null);
+            Assert.That(generation, Is.Zero);
+        }
+
         [Test]
         public void WritesRotateThroughTheDefaultNumberOfGenerations()
         {

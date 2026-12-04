@@ -93,6 +93,44 @@ namespace Shooter.Editor
 
         public const string CoverPointsObjectName = "CoverPoints";
 
+        public const string DoorObjectName = "Door-Storeroom";
+
+        // セーブデータに残るので変えない。
+        public const string DoorId = "door-storeroom";
+
+        // 区域 A より手前の西の壁際に置き、敵の通り道と区域 A の印にかからないようにする。
+        public static readonly Vector3 DoorPadCenter = new Vector3(-10f, 0f, 20f);
+
+        public static readonly Vector3 DoorBase = new Vector3(-10f, 0f, 23f);
+
+        public static readonly Vector2 DoorPadSize = new Vector2(3f, 3f);
+
+        public const float DoorPadThickness = 0.05f;
+
+        // 立っている人の体の中心 (GameBootstrap.PlayerSpawn の高さ) を範囲に含めるため、踏み板より高く伸ばす。
+        public const float DoorTriggerHeight = 2.2f;
+
+        public const float DoorHeight = 2.5f;
+        public const float DoorWidth = 2f;
+        public const float DoorThickness = 0.3f;
+        public const float DoorSideWallWidth = 1.5f;
+
+        public const string DoorPanelName = "Panel";
+        public const string DoorLeftWallName = "WallLeft";
+        public const string DoorRightWallName = "WallRight";
+
+        // キャンペーンは 1 人で遊ぶので、射撃場の扉 (2 人) と違い 1 人で押せる扉にする。
+        public const int DoorRequiredCount = 1;
+
+        public const float DoorHoldSeconds = 1f;
+
+        public static string DoorHoldPath => AssetRoots.OutputPath("Missions/CampaignDoorHold.asset");
+
+        // 撃ち合っている間とカットの間は止め、2 分ごとに進み具合と配置物の状態を残す。
+        public static string AutosavePolicy =>
+            "{\"intervalSeconds\": 120, \"minGapSeconds\": 30, \"blockingReasons\": [\""
+            + CampaignRunner.CombatReason + "\", \"" + CampaignRunner.CutsceneReason + "\"]}";
+
         public const string PickupsObjectName = "Pickups";
 
         public const int WeaponPickupAmmoIfOwned = 2;
@@ -301,6 +339,7 @@ namespace Shooter.Editor
                     new CampaignCoverPointsElement(CoverPointsObjectName),
                     CampaignAreaElement.Reach(ExitObjectName, ReachExitId, ExitPosition, ExitPadScale),
                     new CampaignPickupsElement(PickupsObjectName, Pickups()),
+                    new CampaignDoorElement(DoorObjectName, DoorId, DoorPadCenter, DoorBase),
                 },
                 new[]
                 {
@@ -370,10 +409,11 @@ namespace Shooter.Editor
             ResolvePickupWeapons(spec, pickupWeapons);
             var rules = LoadRules();
             var definition = MissionDefinitionAssets.CreateOrUpdate(definitionPath, d => Configure(d, spec));
+            var doorHold = CreateOrUpdateDoorHold(DoorHoldPath);
 
             SceneBuildHelpers.EnsureFolder(Path.GetDirectoryName(scenePath));
             SceneBuildHelpers.EnsureFolder(Path.GetDirectoryName(navMeshDataPath));
-            var layout = PopulateScene(scene, spec, definition, playerWeapons, catalog, rules, pickupWeapons);
+            var layout = PopulateScene(scene, spec, definition, playerWeapons, catalog, rules, pickupWeapons, doorHold);
 
             // 一覧はシーンを作った後に作る (一覧がシーンの有無を確かめる) ので、初めて作るときはまだ無い。
             // そのときは配線せず、CampaignRunner は入口 (GameContent) の一覧か既定の秒数を使う。
@@ -424,9 +464,27 @@ namespace Shooter.Editor
             definition.Id = spec.Id;
             definition.DisplayNameKey = spec.NameKey;
             definition.SetObjectives(spec.Objectives);
+            definition.Autosave = AutosavePolicy;
 
             // 不正ならここで MissionDefinitionException になり、壊れたアセットを保存しない。
             definition.CreateMission();
+            definition.ReadAutosave();
+        }
+
+        public static GroupHoldDefinition CreateOrUpdateDoorHold(string path)
+        {
+            return SceneBuildHelpers.CreateOrUpdateAsset<GroupHoldDefinition>(path, ConfigureDoorHold);
+        }
+
+        public static void ConfigureDoorHold(GroupHoldDefinition hold)
+        {
+            if (hold == null)
+            {
+                throw new ArgumentNullException(nameof(hold));
+            }
+
+            hold.RequiredCount = DoorRequiredCount;
+            hold.HoldSeconds = DoorHoldSeconds;
         }
 
         public static CampaignLayout PopulateScene(
@@ -446,7 +504,8 @@ namespace Shooter.Editor
             IReadOnlyList<WeaponDefinition> playerWeapons,
             WeaponCatalogAsset enemyWeapons,
             CampaignRules rules,
-            IReadOnlyList<WeaponDefinition> pickupWeapons = null)
+            IReadOnlyList<WeaponDefinition> pickupWeapons = null,
+            GroupHoldDefinition doorHold = null)
         {
             SceneBuildHelpers.RequireEmpty(scene, "the campaign scene");
             if (spec == null)
@@ -495,6 +554,7 @@ namespace Shooter.Editor
                 var kills = new List<KillTargetObjective>();
                 var reveals = new List<ObjectiveReveal>();
                 var enemies = new List<EnemyAgent>();
+                var doors = new List<CoopDoor>();
                 CoverPointRegistry coverRegistry = null;
                 foreach (var element in spec.Elements)
                 {
@@ -514,6 +574,10 @@ namespace Shooter.Editor
 
                         case CampaignCoverPointsElement coverPoints:
                             coverRegistry = SceneBuildHelpers.CreateCoverPoints(scene, null, coverPoints.ObjectName, spec.CoverPoints);
+                            break;
+
+                        case CampaignDoorElement door:
+                            doors.Add(CreateDoor(scene, door, doorHold));
                             break;
 
                         default:
@@ -542,6 +606,14 @@ namespace Shooter.Editor
                 campaign.NormalRules = rules.Normal;
                 campaign.HardRules = rules.Hard;
 
+                // 配置物の状態はセーブを読んだ CampaignRunner が戻すので、Start では戻さない。
+                // シーンの Id はミッション Id にする。シーンのファイル名を変えても記録が残るようにするため。
+                var worldState = campaignObject.AddComponent<WorldStateRestorer>();
+                worldState.SceneId = spec.Id;
+                worldState.RestoreOnStart = false;
+                worldState.Source = campaign;
+                campaign.WorldStateRestorer = worldState;
+
                 var checkpoints = new List<CheckpointTrigger>();
                 foreach (var checkpoint in spec.Checkpoints)
                 {
@@ -550,7 +622,7 @@ namespace Shooter.Editor
 
                 EditorSceneManager.MarkSceneDirty(scene);
                 return new CampaignLayout(
-                    bootstrap, runner, surface, areas, kills, reveals, enemies, campaign, checkpoints, coverRegistry);
+                    bootstrap, runner, surface, areas, kills, reveals, enemies, campaign, checkpoints, coverRegistry, doors, worldState);
             }
             catch
             {
@@ -651,9 +723,89 @@ namespace Shooter.Editor
                 point.Contents = contents[i];
                 point.CollectMode = PickupCollectMode.Touch;
                 point.RespawnSeconds = pickup.RespawnSeconds;
+
+                // また出てくる拾う物は拾ったと残すと二度と出なくなるので、一度きりの物だけ記録する。
+                if (pickup.RespawnSeconds <= 0f)
+                {
+                    AddPersistence<PersistentPickupSpawnPoint>(pointObject, pickup.ObjectName);
+                }
             }
 
             return root;
+        }
+
+        // 固定 Id はセーブデータに残るので、シーンを組み直しても同じ値になるよう、配置の定義 (名前や Id) から決める。
+        public static T AddPersistence<T>(GameObject target, string id)
+            where T : Component
+        {
+            if (target == null)
+            {
+                throw new ArgumentNullException(nameof(target));
+            }
+
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                throw new ArgumentException($"'{target.name}' needs a fixed id to be saved", nameof(id));
+            }
+
+            var persistent = target.GetComponent<PersistentObject>();
+            if (persistent == null)
+            {
+                persistent = target.AddComponent<PersistentObject>();
+            }
+
+            persistent.Id = id;
+            var recorder = target.GetComponent<T>();
+            return recorder != null ? recorder : target.AddComponent<T>();
+        }
+
+        public static CoopDoor CreateDoor(Scene scene, CampaignDoorElement element, GroupHoldDefinition hold)
+        {
+            if (element == null)
+            {
+                throw new ArgumentNullException(nameof(element));
+            }
+
+            var root = new GameObject(element.ObjectName);
+            SceneManager.MoveGameObjectToScene(root, scene);
+            root.transform.SetPositionAndRotation(element.PadCenter, Quaternion.identity);
+
+            var pad = SceneBuildHelpers.CreateAreaPad(
+                element.ObjectName + "-Pad", element.PadCenter, new Vector3(DoorPadSize.x, DoorPadThickness, DoorPadSize.y), DoorTriggerHeight);
+            pad.transform.SetParent(root.transform, true);
+
+            var wallCenter = element.DoorBase + new Vector3(0f, DoorHeight / 2f, 0f);
+
+            // 開くと動くので、CreateStaticBox の静的な箱にはしない。
+            var panel = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            panel.name = DoorPanelName;
+            panel.transform.SetParent(root.transform, false);
+            panel.transform.SetPositionAndRotation(wallCenter, Quaternion.identity);
+            panel.transform.localScale = new Vector3(DoorWidth, DoorHeight, DoorThickness);
+
+            var sideOffset = (DoorWidth + DoorSideWallWidth) / 2f;
+            var wallSize = new Vector3(DoorSideWallWidth, DoorHeight, DoorThickness);
+            SceneBuildHelpers.CreateStaticBox(scene, root.transform, DoorLeftWallName, wallCenter + new Vector3(-sideOffset, 0f, 0f), wallSize);
+            SceneBuildHelpers.CreateStaticBox(scene, root.transform, DoorRightWallName, wallCenter + new Vector3(sideOffset, 0f, 0f), wallSize);
+
+            // 組み立てだけ (テスト) でアセットを渡さないときは、保存されない仮の値で置く。BuildAt は保存したアセットを渡す。
+            if (hold == null)
+            {
+                hold = ScriptableObject.CreateInstance<GroupHoldDefinition>();
+                hold.name = "CampaignDoorHold (unsaved)";
+                ConfigureDoorHold(hold);
+            }
+
+            var interactable = pad.AddComponent<GroupHoldInteractable>();
+            var serialized = new SerializedObject(interactable);
+            serialized.FindProperty("_definition").objectReferenceValue = hold;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            pad.AddComponent<PlayerGroupHoldPresser>();
+            var door = pad.AddComponent<CoopDoor>();
+            door.Interactable = interactable;
+            door.Panel = panel.transform;
+            AddPersistence<PersistentCoopDoor>(pad, element.Id).Door = door;
+            return door;
         }
 
         private static WeaponDefinition RequireWeapon(IReadOnlyList<WeaponDefinition> weapons, CampaignPickupPlacement pickup)
@@ -789,6 +941,7 @@ namespace Shooter.Editor
                 enemies.Add(enemy);
                 targets[i] = enemy.GetComponent<Damageable>();
                 members[i] = enemy.gameObject;
+                AddPersistence<PersistentDamageable>(enemy.gameObject, placement.Id).Target = targets[i];
             }
 
             if (group.KillObjectiveId != null)
@@ -931,6 +1084,10 @@ namespace Shooter.Editor
 
         public CoverPointRegistry CoverRegistry { get; }
 
+        public IReadOnlyList<CoopDoor> Doors { get; }
+
+        public WorldStateRestorer WorldState { get; }
+
         public CampaignLayout(
             GameBootstrap bootstrap,
             MissionRunner runner,
@@ -941,8 +1098,12 @@ namespace Shooter.Editor
             IReadOnlyList<EnemyAgent> enemies,
             CampaignRunner campaign,
             IReadOnlyList<CheckpointTrigger> checkpoints,
-            CoverPointRegistry coverRegistry)
+            CoverPointRegistry coverRegistry,
+            IReadOnlyList<CoopDoor> doors = null,
+            WorldStateRestorer worldState = null)
         {
+            Doors = doors ?? Array.Empty<CoopDoor>();
+            WorldState = worldState;
             Bootstrap = bootstrap;
             Runner = runner;
             Surface = surface;

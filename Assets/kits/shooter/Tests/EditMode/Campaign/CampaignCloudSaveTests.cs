@@ -42,6 +42,37 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheInfoAndThePlacedObjectsTravelWithTheSaveButTheBackupsStayOnTheDevice()
+        {
+            CampaignCloudSave.Register();
+            var body = CampaignSaveSlots.For("Campaign01");
+
+            Assert.That(CloudSaveBootstrap.Syncs(body + ".info"), Is.True);
+            Assert.That(CloudSaveBootstrap.Syncs(body + ".world"), Is.True);
+            Assert.That(CloudSaveBootstrap.Syncs(body + "-backup1"), Is.False, "a backup generation is not a mission called 'Campaign01-backup1'");
+            Assert.That(CloudSaveBootstrap.Syncs(body + ".world-backup1"), Is.False);
+            Assert.That(CloudSaveBootstrap.Syncs("profile.info"), Is.False, "only the info of a campaign save");
+            Assert.That(CloudSaveBootstrap.Syncs("profile.world"), Is.False);
+            Assert.That(CloudSaveBootstrap.StartupSlots, Is.Empty);
+        }
+
+        [Test]
+        public void TheInfoAndThePlacedObjectsAreTakenFromTheCloudOnlyWhenTheyRead()
+        {
+            CampaignCloudSave.Register();
+            var body = CampaignSaveSlots.For("Campaign01");
+            var info = SaveSlotInfoJson.ToJson(new SaveSlotInfo(new System.DateTime(2026, 12, 4, 0, 0, 0, System.DateTimeKind.Utc), 60, "campaign.mission.Campaign01.name"));
+            var world = new WorldStateLedger();
+            world.Set("Campaign01", "door-storeroom", "open");
+
+            Assert.That(CloudSaveBootstrap.CanRead(body + ".info", info), Is.True);
+            Assert.That(CloudSaveBootstrap.CanRead(body + ".info", "{ broken"), Is.False);
+            Assert.That(CloudSaveBootstrap.CanRead(body + ".world", world.ToJson()), Is.True);
+            Assert.That(CloudSaveBootstrap.CanRead(body + ".world", info), Is.False, "the info is not a world state");
+            Assert.That(CloudSaveBootstrap.CanRead(body + ".info", world.ToJson()), Is.False, "a world state is not the info");
+        }
+
+        [Test]
         public void RegisteringTwiceKeepsOneRegistration()
         {
             CampaignCloudSave.Register();

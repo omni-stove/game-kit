@@ -1356,13 +1356,54 @@ namespace Shooter.Tests.EditMode
             using (var missions = new CampaignTestCatalog())
             {
                 var storage = UseCampaign(missions);
-                storage.Slots[CampaignSaveSlots.For(CampaignTestCatalog.Mission01)] = "{ broken";
-                LogAssert.Expect(LogType.Warning, new Regex(@"^\[Campaign\] mission=Campaign01 has a save that cannot be resumed"));
+                var slot = CampaignSaveSlots.For(CampaignTestCatalog.Mission01);
+                storage.Slots[slot] = "{ broken";
+                LogAssert.Expect(LogType.Warning, BackupSaveLog.NothingRestorable(slot, BackupSaveSpec.DefaultGenerations));
 
                 _screen.OpenCampaign();
 
                 Assert.That(_screen.CampaignPanel.IsShown(CampaignMenuItemKind.Continue), Is.False);
                 Assert.That(_screen.CampaignPanel.IsShown(CampaignMenuItemKind.Start), Is.True);
+            }
+        }
+
+        // CampaignRunner は壊れた本体の代わりに 1 つ前の世代から始めるので、メニューも同じセーブで「続きから」を出す。
+        [Test]
+        public void ABrokenSaveWithABackupIsOfferedToContinue()
+        {
+            using (var missions = new CampaignTestCatalog())
+            {
+                var storage = UseCampaign(missions);
+                var slot = CampaignSaveSlots.For(CampaignTestCatalog.Mission01);
+                storage.Slots[slot] = "{ broken";
+                storage.Slots[BackupSaveStorage.GenerationSlot(slot, 1)] = CampaignTestCatalog.SaveJson(CampaignTestCatalog.Mission01, "area-a");
+                LogAssert.Expect(LogType.Warning, BackupSaveLog.Restored(slot, 1, BackupSaveStorage.GenerationSlot(slot, 1)));
+
+                _screen.OpenCampaign();
+
+                Assert.That(_screen.CampaignPanel.IsShown(CampaignMenuItemKind.Continue), Is.True);
+            }
+        }
+
+        [Test]
+        public void RestartingDeletesTheInfoThePlacedObjectsAndTheBackupsToo()
+        {
+            using (var missions = new CampaignTestCatalog())
+            {
+                var storage = UseCampaign(missions);
+                var slot = CampaignSaveSlots.For(CampaignTestCatalog.Mission01);
+                storage.Slots[slot] = CampaignTestCatalog.SaveJson(CampaignTestCatalog.Mission01, "area-a");
+                storage.Slots[BackupSaveStorage.GenerationSlot(slot, 1)] = CampaignTestCatalog.SaveJson(CampaignTestCatalog.Mission01, "start");
+                storage.Slots[SaveSlotInfoSlots.For(slot)] = SaveSlotInfoJson.ToJson(new SaveSlotInfo(new DateTime(2026, 12, 4, 0, 0, 0, DateTimeKind.Utc), 30, "campaign.mission.Campaign01.name"));
+                storage.Slots[SaveBundle.WorldStateSlot(slot)] = "{\"version\":1,\"entries\":[]}";
+                _screen.OpenCampaign();
+                var panel = _screen.CampaignPanel;
+
+                panel.Press(CampaignMenuItemKind.Restart);
+                panel.Press(CampaignMenuItemKind.ConfirmRestart);
+
+                Assert.That(storage.Slots, Is.Empty);
+                Assert.That(_host.Loaded, Is.EqualTo(new[] { MenuTestScenes.CampaignScene }));
             }
         }
 

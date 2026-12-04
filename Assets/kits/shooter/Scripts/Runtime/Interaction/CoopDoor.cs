@@ -73,6 +73,9 @@ namespace Shooter.Runtime
             }
         }
 
+        // 開き終わりでなく開き始めに知らせるのは、開いている途中でセーブしても開いた扉として残すため。
+        public event Action<CoopDoor> Opening;
+
         public bool IsOpening { get; private set; }
 
         public bool IsOpen { get; private set; }
@@ -144,12 +147,37 @@ namespace Shooter.Runtime
             _activeOffset = offset;
             _activeSeconds = seconds;
             Debug.Log($"{LogTag} door '{name}' opening", this);
+            Opening?.Invoke(this);
 
             if (seconds <= 0f)
             {
                 Finish();
             }
 
+            return true;
+        }
+
+        // セーブから戻すときは、開く動きを見せずに開き切った位置へ置く。Opening を呼ばないのは、戻した記録を記録し直さないため。
+        public bool RestoreOpen()
+        {
+            if (IsOpen)
+            {
+                return true;
+            }
+
+            if (_panel == null || !TryResolveOpening(out var offset, out _))
+            {
+                return false;
+            }
+
+            if (!IsOpening)
+            {
+                _closedPosition = _panel.localPosition;
+                _activeOffset = offset;
+            }
+
+            IsOpening = true;
+            Finish();
             return true;
         }
 
