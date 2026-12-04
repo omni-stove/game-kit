@@ -19,6 +19,14 @@ namespace GameKit.Core.Tests
                 typeof(StaggerOutcome),
                 typeof(StaggerVerdict),
                 typeof(KnockbackForce),
+                typeof(DamageRounding),
+                typeof(DamageResistanceKind),
+                typeof(DamageResistance),
+                typeof(DamageResistanceSet),
+                typeof(DamageTypeSpec),
+                typeof(DamageCalculator),
+                typeof(DamageTypeJson),
+                typeof(DamageResistanceJson),
             },
             new[]
             {
@@ -31,6 +39,12 @@ namespace GameKit.Core.Tests
                 typeof(StatusEffectSpec),
                 typeof(StaggerVerdict),
                 typeof(KnockbackForce),
+                typeof(DamageResistance),
+                typeof(DamageResistanceSet),
+                typeof(DamageTypeSpec),
+                typeof(DamageCalculator),
+                typeof(DamageTypeJson),
+                typeof(DamageResistanceJson),
             });
     }
 }
