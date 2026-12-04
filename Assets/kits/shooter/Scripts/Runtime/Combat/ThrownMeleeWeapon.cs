@@ -179,9 +179,11 @@ namespace Shooter.Runtime
             var direction = velocity.sqrMagnitude > 1e-6f ? velocity.normalized : transform.forward;
             Vector3? source = _thrower != null ? _thrower.transform.position : (Vector3?)null;
             Debug.Log(MeleeLog.ThrowHit(_throwerId, WeaponId, target.Id, _spec.Damage), this);
+            // 投げた近接武器は弾 (属性を書く所) を持たないので、既定の属性として耐性を当てる。
+            int dealt;
             using (CombatEvents.Attribute(_thrower, WeaponId))
             {
-                target.TakeDamage(_spec.Damage, source, direction, DamageKinds.Melee);
+                dealt = target.TakeDamage(_spec.Damage, source, direction, DamageKinds.Melee, string.Empty);
             }
 
             // オフラインで投げられるのは手元のプレイヤーだけなので、その画面にヒットマーカーを出す。
@@ -190,7 +192,7 @@ namespace Shooter.Runtime
             {
                 var hitbox = Hitbox.FindFor(collider);
                 var zone = hitbox != null ? hitbox.Zone : HitZone.Body;
-                CombatEvents.RaiseHitConfirmed(new HitConfirm(_spec.Damage, zone, target.IsDead, downed: false, point.ToNumerics()));
+                CombatEvents.RaiseHitConfirmed(new HitConfirm(dealt, zone, target.IsDead, downed: false, point.ToNumerics()));
             }
 
             // 刺さったまま相手と一緒に動かす代わりに、勢いを止めて足元へ落とし、倒した所で拾えるようにする。

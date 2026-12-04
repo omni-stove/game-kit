@@ -1,0 +1,7 @@
+{
+  "damageTypes": ["physical", "fire"],
+  "defaultDamageType": "physical",
+  "rounding": "Nearest",
+  "minimumDamage": 0,
+  "reductionFirst": false
+}

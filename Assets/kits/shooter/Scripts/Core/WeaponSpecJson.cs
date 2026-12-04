@@ -85,6 +85,7 @@ namespace Shooter.Core
         public const string HomingItem = "homing";
         public const string BeamItem = "beam";
         public const string SprayItem = "spray";
+        public const string DamageTypeIdItem = "damageTypeId";
 
         public const string MaxPenetrationsItem = "maxPenetrations";
         public const string DamageMultiplierPerPenetrationItem = "damageMultiplierPerPenetration";
@@ -197,7 +198,7 @@ namespace Shooter.Core
         public static IReadOnlyList<string> RoundItemNames { get; } = new[]
         {
             DeliveryItem, RangeItem, PelletCountItem, PelletSpreadDegreesItem, RadiusItem, PenetrationItem, RicochetItem, ProjectileItem,
-            HomingItem, BeamItem, SprayItem,
+            HomingItem, BeamItem, SprayItem, DamageTypeIdItem,
         };
 
         public static IReadOnlyList<string> ImpactItemNames { get; } = new[]
@@ -575,7 +576,8 @@ namespace Shooter.Core
                 projectile,
                 homing,
                 beam,
-                spray));
+                spray,
+                part.String(DamageTypeIdItem)));
         }
 
         private static List<PenetrationMaterialSpec> ReadPenetrationMaterials(ServerDataJson.Fields fields)
@@ -668,6 +670,12 @@ namespace Shooter.Core
                 writer.Float(ConeDegreesItem, round.Spray.ConeDegrees);
                 WriteVisualId(writer, round.Spray.VisualId);
                 writer.EndObject();
+            }
+
+            // 属性を書いていない武器の JSON を、この項目を足す前と同じ文字列のまま書き戻す。
+            if (round.DamageTypeId.Length > 0)
+            {
+                writer.String(DamageTypeIdItem, round.DamageTypeId);
             }
         }
 

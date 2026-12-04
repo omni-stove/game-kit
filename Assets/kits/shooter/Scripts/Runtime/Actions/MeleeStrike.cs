@@ -160,12 +160,11 @@ namespace Shooter.Runtime
                 throw new ArgumentOutOfRangeException(nameof(damage), damage, "damage must be positive");
             }
 
+            // 近接武器は弾 (属性を書く所) を持たないので、既定の属性として耐性を当てる。
             using (CombatEvents.Attribute(attacker, weaponId ?? string.Empty))
             {
-                hit.Target.TakeDamage(damage, attacker.transform.position, hit.Direction, DamageKinds.Melee);
+                return hit.Target.TakeDamage(damage, attacker.transform.position, hit.Direction, DamageKinds.Melee, string.Empty);
             }
-
-            return damage;
         }
 
         // 人に当たらなかった振りが壁や物を叩いたかを、照準の線で探す。人 (Damageable) の体は叩いた面にしない。体の当たりは TryFind が決めるので。

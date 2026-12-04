@@ -187,6 +187,9 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("使える武器の一覧")]
         private WeaponCatalogAsset _weaponCatalog;
 
+        [SerializeField, Tooltip("武器と耐性に書けるダメージの属性の一覧・既定の属性・丸め方の JSON。空なら Resources/Tuning/damage-types")]
+        private TextAsset _damageTypesTuning;
+
         [SerializeField, Tooltip("最初に持つ武器")]
         private LoadoutDefinition _loadout;
 
@@ -822,6 +825,12 @@ namespace Shooter.Runtime
         {
             get => _sceneTransitionTuning;
             set => _sceneTransitionTuning = value;
+        }
+
+        public TextAsset DamageTypesTuning
+        {
+            get => _damageTypesTuning;
+            set => _damageTypesTuning = value;
         }
 
         public PresentationCatalog Presentation

@@ -20,7 +20,8 @@ namespace Shooter.Core
             ProjectileSpec projectile = null,
             HomingSpec homing = null,
             BeamSpec beam = null,
-            SpraySpec spray = null)
+            SpraySpec spray = null,
+            string damageTypeId = null)
         {
             SpecGuard.Defined(delivery, nameof(delivery));
             SpecGuard.PositiveFinite(range, nameof(range));
@@ -49,6 +50,9 @@ namespace Shooter.Core
             Homing = homing;
             Beam = beam;
             Spray = spray;
+
+            // 属性の一覧は撃つ側の Spec からは引けないので、一覧に有るかは当たったときに属性の計算が確かめる。
+            DamageTypeId = SpecGuard.ReferenceId(damageTypeId);
         }
 
         public RoundDelivery Delivery { get; }
@@ -72,6 +76,9 @@ namespace Shooter.Core
         public BeamSpec Beam { get; }
 
         public SpraySpec Spray { get; }
+
+        // 空なら属性の一覧の既定の属性で当たる。
+        public string DamageTypeId { get; }
 
         private static void RequireExactlyWhen(object part, bool required, string paramName, RoundDelivery delivery)
         {

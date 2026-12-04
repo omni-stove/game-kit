@@ -65,20 +65,22 @@ namespace Shooter.Runtime
             _owner = owner;
         }
 
-        public int ApplyHit(int baseDamage, float distance, DamageFalloff falloff, Vector3? sourcePosition = null, Vector3? direction = null)
+        public int ApplyHit(
+            int baseDamage, float distance, DamageFalloff falloff, Vector3? sourcePosition = null, Vector3? direction = null, string damageTypeId = null)
         {
             var owner = RequireOwner();
             var damage = DamageCalculator.Scale(
                 DamageCalculator.Calculate(baseDamage, _zone, distance, falloff, owner.ZoneMultipliers), _damageMultiplier);
-            return ApplyResolvedHit(damage, sourcePosition, direction, DamageKinds.Bullet);
+            return ApplyResolvedHit(damage, sourcePosition, direction, DamageKinds.Bullet, damageTypeId);
         }
 
         // 部位の倍率と DamageMultiplier を呼ぶ側が済ませた量を受ける。持ち主へ直に渡さずここを通すのは、Hit を流すため。
-        public int ApplyResolvedHit(int damage, Vector3? sourcePosition, Vector3? direction, string kind)
+        // 持ち主の耐性はこの後に当たるので、返す量と Hit に載る量は耐性を当てた後のもの。
+        public int ApplyResolvedHit(int damage, Vector3? sourcePosition, Vector3? direction, string kind, string damageTypeId = null)
         {
             var owner = RequireOwner();
             var wasAlive = !owner.IsDead;
-            var dealt = owner.ApplyResolvedHit(damage, _zone, sourcePosition, direction, kind);
+            var dealt = owner.ApplyResolvedHit(damage, _zone, sourcePosition, direction, kind, damageTypeId);
             if (wasAlive && dealt > 0)
             {
                 Hit?.Invoke(this, dealt);

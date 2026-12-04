@@ -64,6 +64,7 @@ namespace Shooter.Runtime
         public const string PartyResourcePath = PartyJson.ResourcePath;
         public const string LobbySearchResourcePath = LobbySearchJson.ResourcePath;
         public const string SceneTransitionResourcePath = SceneTransitionJson.ResourcePath;
+        public const string DamageTypesResourcePath = DamageTypeJson.ResourcePath;
 
         // 読み手の TutorialStepsJson は Shooter.Campaign.Core にあり、Shooter.Runtime からは引けないので、置き場だけをここに書く。
         public const string TutorialResourcePath = "Tuning/tutorial";
@@ -151,6 +152,9 @@ namespace Shooter.Runtime
         // 表のパスは置き場に合わせる前のものなので、シーンを開くときは Scenes.Table を使う。
         public static SceneTransitionSpec SceneTransition =>
             Load(c => c.SceneTransitionTuning, SceneTransitionResourcePath, SceneTransitionJson.Parse, SceneTransitionSpec.Default);
+
+        public static DamageTypeSpec DamageTypes =>
+            Load(c => c.DamageTypesTuning, DamageTypesResourcePath, DamageTypeJson.Parse, DamageTypeSpec.Default);
 
         public static void Reload()
         {

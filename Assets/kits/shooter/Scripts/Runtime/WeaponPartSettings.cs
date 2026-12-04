@@ -997,6 +997,9 @@ namespace Shooter.Runtime
         [SerializeField]
         private SpraySettings _spray = new SpraySettings();
 
+        [SerializeField, Tooltip("ダメージの属性の Id (Resources/Tuning/damage-types の damageTypes の 1 つ)。空なら既定の属性")]
+        private string _damageTypeId = string.Empty;
+
         public RoundDelivery Delivery { get => _delivery; set => _delivery = value; }
 
         public float Range { get => _range; set => _range = value; }
@@ -1019,9 +1022,11 @@ namespace Shooter.Runtime
 
         public SpraySettings Spray => _spray ??= new SpraySettings();
 
+        public string DamageTypeId { get => _damageTypeId ?? string.Empty; set => _damageTypeId = value ?? string.Empty; }
+
         public RoundSpec ToSpec()
         {
-            return Build(_delivery, _range, _pelletCount, _pelletSpreadDegrees, _radius, Penetration, Ricochet, Projectile, Homing, Beam, Spray);
+            return Build(_delivery, _range, _pelletCount, _pelletSpreadDegrees, _radius, Penetration, Ricochet, Projectile, Homing, Beam, Spray, DamageTypeId);
         }
 
         public void Set(RoundSpec spec)
@@ -1042,6 +1047,7 @@ namespace Shooter.Runtime
             Homing.Set(spec.Homing);
             Beam.Set(spec.Beam);
             Spray.Set(spec.Spray);
+            _damageTypeId = spec.DamageTypeId;
         }
 
         public static RoundSpec Build(
@@ -1055,7 +1061,8 @@ namespace Shooter.Runtime
             ProjectileSettings projectile,
             HomingSettings homing,
             BeamSettings beam,
-            SpraySettings spray)
+            SpraySettings spray,
+            string damageTypeId = null)
         {
             return new RoundSpec(
                 delivery,
@@ -1068,7 +1075,8 @@ namespace Shooter.Runtime
                 delivery == RoundDelivery.Projectile ? projectile.ToSpec() : null,
                 homing.ToSpec(),
                 delivery == RoundDelivery.Beam ? beam.ToSpec() : null,
-                delivery == RoundDelivery.Spray ? spray.ToSpec() : null);
+                delivery == RoundDelivery.Spray ? spray.ToSpec() : null,
+                damageTypeId);
         }
     }
 

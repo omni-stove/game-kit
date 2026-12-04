@@ -10,14 +10,14 @@ namespace Shooter.Runtime
             foreach (var order in ImpactResolver.ResolveDetonation(request.Impact, cause, point.ToNumerics()))
             {
                 var center = ImpactResolver.DetonationPoint(order.Point, normal.ToNumerics()).ToUnity();
-                Explosion.Detonate(center, order.Explosion, request.Shooter, request.WeaponId);
+                Explosion.Detonate(center, order.Explosion, request.Shooter, request.WeaponId, damageTypeId: request.Round.DamageTypeId);
             }
         }
 
         private static void ApplyExplosion(ImpactOrder order, ShotRequest request, RaycastHit hit)
         {
             var center = ImpactResolver.DetonationPoint(order.Point, hit.normal.ToNumerics()).ToUnity();
-            Explosion.Detonate(center, order.Explosion, request.Shooter, request.WeaponId);
+            Explosion.Detonate(center, order.Explosion, request.Shooter, request.WeaponId, damageTypeId: request.Round.DamageTypeId);
         }
     }
 }

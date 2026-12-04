@@ -149,6 +149,55 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheDefinitionsResistancesReachTheDamageable()
+        {
+            _definition.Resistances = new[] { new DamageResistanceSettings("physical", DamageResistanceKind.Multiplier, 0.5f) };
+            _agent.Definition = _definition;
+            _damageable.DamageTypes = new DamageTypeSpec(new[] { "physical", "fire" });
+
+            Assert.That(_agent.TryInitialize(), Is.True);
+
+            // 体の 30 は耐性で半分の 15、火の 30 はそのまま。
+            Assert.That(_damageable.ApplyHit(30, HitZone.Body, 0f, DamageFalloff.None), Is.EqualTo(15));
+            Assert.That(_damageable.ApplyHit(30, HitZone.Body, 0f, DamageFalloff.None, damageTypeId: "fire"), Is.EqualTo(30));
+            Assert.That(_damageable.Health.Current, Is.EqualTo(1000 - 15 - 30));
+        }
+
+        [Test]
+        public void WithoutADefinitionTheDamageablesOwnResistancesStay()
+        {
+            _damageable.Resistances = new DamageResistanceSet(new[] { new DamageResistance("physical", DamageResistanceKind.Reduction, 5f) });
+            _damageable.DamageTypes = DamageTypeSpec.Default;
+
+            Assert.That(_agent.TryInitialize(), Is.True);
+
+            Assert.That(_damageable.ApplyHit(30, HitZone.Body, 0f, DamageFalloff.None), Is.EqualTo(25));
+        }
+
+        [Test]
+        public void ADefinitionWithoutResistancesTakesTheFullDamage()
+        {
+            _damageable.Resistances = new DamageResistanceSet(new[] { new DamageResistance("physical", DamageResistanceKind.Reduction, 5f) });
+            _agent.Definition = _definition;
+
+            Assert.That(_agent.TryInitialize(), Is.True);
+
+            Assert.That(_damageable.Resistances.Resistances, Is.Empty, "the definition replaces the Damageable's resistances");
+            Assert.That(_damageable.ApplyHit(30, HitZone.Body, 0f, DamageFalloff.None), Is.EqualTo(30));
+        }
+
+        [Test]
+        public void ADefinitionWithABrokenResistanceIsNotInitialized()
+        {
+            _definition.Resistances = new[] { new DamageResistanceSettings(string.Empty, DamageResistanceKind.Multiplier, 0.5f) };
+            _agent.Definition = _definition;
+
+            LogAssert.Expect(LogType.Error, new Regex(@"^\[AI\] id=enemy-1 の設定が不正です: enemy 'Grunt' has invalid resistances: "));
+            Assert.That(_agent.TryInitialize(), Is.False);
+            Assert.That(_agent.IsInitialized, Is.False);
+        }
+
+        [Test]
         public void TheDefinitionsStaggerResistanceIsReadBeforeAndAfterInitializing()
         {
             _definition.StaggerResistance = 2f;
