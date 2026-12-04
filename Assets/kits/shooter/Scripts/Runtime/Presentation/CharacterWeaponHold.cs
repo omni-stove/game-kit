@@ -12,7 +12,7 @@ namespace Shooter.Runtime
     [RequireComponent(typeof(CharacterAnimator))]
     // CharacterAnimator (120) がリグを置き、足を合わせ、ゲームの段差の部品が体を動かしたあとに腕を曲げる。
     [DefaultExecutionOrder(130)]
-    public sealed class CharacterWeaponHold : MonoBehaviour
+    public sealed partial class CharacterWeaponHold : MonoBehaviour
     {
         public const string LogTag = "[CharacterWeaponHold]";
 
@@ -190,12 +190,15 @@ namespace Shooter.Runtime
             if (!held)
             {
                 ResetSway();
+                ResetReloadHand();
+                _retract.Reset();
                 return;
             }
 
             MatchBodyVisibility();
             StepSway(settings, pose, deltaSeconds);
-            PlaceModel(settings, anchor);
+            PlaceModel(settings, anchor, pose, deltaSeconds);
+            StepReloadHand(settings, deltaSeconds);
             PoseHands(settings);
         }
 
@@ -238,6 +241,8 @@ namespace Shooter.Runtime
             _weight = 0f;
             _pitch = 0f;
             ResetSway();
+            ResetReloadHand();
+            _retract.Reset();
             if (_model != null)
             {
                 _model.gameObject.SetActive(false);
@@ -257,6 +262,7 @@ namespace Shooter.Runtime
         private Transform ReadAnchor(out WeaponSpec weapon)
         {
             weapon = null;
+            _heldWeapon = null;
             if (_enemy != null)
             {
                 if (_enemyView == null)
@@ -264,7 +270,8 @@ namespace Shooter.Runtime
                     _enemyView = GetComponent<EnemyWeaponView>();
                 }
 
-                weapon = _enemy.Weapon?.Spec;
+                _heldWeapon = _enemy.Weapon;
+                weapon = _heldWeapon?.Spec;
                 return _enemyView != null && _enemyView.IsShown ? _enemyView.Root : null;
             }
 
@@ -274,7 +281,8 @@ namespace Shooter.Runtime
             }
 
             var controller = _mock.Reader != null ? _mock.Reader.Weapon : null;
-            weapon = controller != null && controller.Weapon != null ? controller.Weapon.Spec : null;
+            _heldWeapon = controller != null ? controller.Weapon : null;
+            weapon = _heldWeapon?.Spec;
 
             // 体の箱はリグがあると隠れるが、銃の姿勢は毎フレーム決まる。しまっているときは銃だけが消される。
             return _mock.BodyGun.gameObject.activeSelf ? _mock.BodyGun : null;
@@ -305,6 +313,7 @@ namespace Shooter.Runtime
             _muzzle = sockets.Muzzle != null ? _model.InverseTransformPoint(sockets.Muzzle.position) : settings.Muzzle;
             _sight = sockets.Sight != null ? _model.InverseTransformPoint(sockets.Sight.position) : Vector3.zero;
             _supportSocket = sockets.Support != null ? _model.InverseTransformPoint(sockets.Support.position) : (Vector3?)null;
+            _magazineSocket = sockets.Magazine != null ? _model.InverseTransformPoint(sockets.Magazine.position) : (Vector3?)null;
             foreach (var socket in instance.GetComponentsInChildren<WeaponSocket>(true))
             {
                 // 目印を残すと、体の子から銃口を探す発砲の演出が、一人称の銃でなくこちらを拾いうる。Destroy は次のフレームまで残るので、すぐ消す。
@@ -452,7 +461,7 @@ namespace Shooter.Runtime
             _swayWeight = 0f;
         }
 
-        private void PlaceModel(CharacterWeaponHoldSettings settings, Transform anchor)
+        private void PlaceModel(CharacterWeaponHoldSettings settings, Transform anchor, CharacterPoseParameters pose, float deltaSeconds)
         {
             // 水平に構えた位置を決めてから、胴の傾きと一緒に肩を軸に回す。握りを軸に回すと、手首だけが折れる。
             var shoulder = _right.Upper.position;
@@ -488,6 +497,7 @@ namespace Shooter.Runtime
             // 腰だめの銃は肩より下にあり、下を向くと肩を軸に回した先が体の中に入るので、胴の傾きの分だけ回す。
             _elbowTilt = Pitch(_pitch * Mathf.Lerp(settings.TorsoShare(_pitch), 1f, _raised));
             _model.SetPositionAndRotation(_right.Upper.position + (_elbowTilt * fromShoulder), Pitch(_pitch) * swayed);
+            RetractFromWall(settings, pose, deltaSeconds);
 
             // しゃがみや遮蔽の姿勢で肩が銃から離れると腕が届かないので、届くところまで銃を寄せる。
             var toWrist = _right.WristFor(RightGrip()) - _right.Upper.position;
@@ -503,8 +513,9 @@ namespace Shooter.Runtime
             PoseArm(_right, RightGrip(), settings.RightElbow);
             if (_pose.UsesLeftHand && !_spec.IsMelee && !_spec.IsAkimbo)
             {
-                // 手のひらを上にして支えるので、肘が外へ開いていると前腕が半回転近くねじれる。
-                PoseArm(_left, LeftGrip(settings), Vector3.Lerp(settings.LeftElbow, settings.LeftElbowUnder, _pose.LeftElbowUnder * _raised));
+                // 手のひらを上にして支えるので、肘が外へ開いていると前腕が半回転近くねじれる。弾倉や腰へ動かす間は銃の下に入れない。
+                var under = _pose.LeftElbowUnder * _raised * _reloadHand.Weights.SupportWeight;
+                PoseArm(_left, ReloadGrip(settings, LeftGrip(settings)), Vector3.Lerp(settings.LeftElbow, settings.LeftElbowUnder, under));
             }
         }
 
@@ -558,6 +569,7 @@ namespace Shooter.Runtime
             _boundAnimator = animator;
             _torso = HumanTorso.AboveLegs(animator);
             _head = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Head) : null;
+            _hips = animator != null && animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Hips) : null;
             var arms = ArmSpec(ResolveSettings().Arms);
             _right = HumanArm.Bind(animator, true, arms);
             _left = HumanArm.Bind(animator, false, arms);

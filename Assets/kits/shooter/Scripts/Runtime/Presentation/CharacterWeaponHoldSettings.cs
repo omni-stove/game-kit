@@ -28,6 +28,11 @@ namespace Shooter.Runtime
         public const float DefaultSwayMaxMeters = 0.05f;
         public const float DefaultSwayMaxDegrees = 8f;
         public const float DefaultSwaySharpness = 3f;
+        public const float DefaultWallProbeRadius = 0.03f;
+        public const float DefaultWallProbeBeyondMuzzle = 0.1f;
+
+        public static readonly Vector3 DefaultReloadHip = new Vector3(-0.15f, -0.05f, 0.05f);
+        public static readonly Vector3 DefaultMagazine = new Vector3(0f, -0.1f, 0.1f);
 
         public static readonly Vector3 DefaultGripFromAnchor = new Vector3(0f, -0.06f, -0.06f);
         public static readonly Vector3 DefaultMuzzle = new Vector3(0f, 0f, 0.3f);
@@ -110,6 +115,59 @@ namespace Shooter.Runtime
 
         [SerializeField, Min(0f), Tooltip("左手が届かず支点を握りの側へずらしても、握りより前に残す長さ (m)")]
         private float _minSupportForward = DefaultMinSupportForward;
+
+        [Header("リロードの左手")]
+        [SerializeField, Tooltip("リロードの進みに合わせて、左手を弾倉・腰・弾倉・支える位置の順に動かすか")]
+        private bool _reloadLeftHand = true;
+
+        [SerializeField, Tooltip("弾倉の目印 (Socket_Magazine) が無い武器で、左手を運ぶ弾倉の位置 (m)。武器モデルの根から見た右・上・前")]
+        private Vector3 _defaultMagazine = DefaultMagazine;
+
+        [SerializeField, Tooltip("新しい弾倉を取り出す位置 (m)。腰の骨から見た体の右・上・前")]
+        private Vector3 _reloadHip = DefaultReloadHip;
+
+        [SerializeField, Range(0.01f, 0.99f), Tooltip("まとめて込めるリロードで、左手が弾倉に着く進み (0〜1)")]
+        private float _reloadMagazineAt = ReloadHandSpec.DefaultMagazineAt;
+
+        [SerializeField, Range(0.01f, 0.99f), Tooltip("まとめて込めるリロードで、左手が腰に着く進み (0〜1)。弾倉に着く進みより後にする")]
+        private float _reloadHipAt = ReloadHandSpec.DefaultHipAt;
+
+        [SerializeField, Range(0.01f, 0.99f), Tooltip("まとめて込めるリロードで、左手が弾倉へ戻り着く進み (0〜1)。腰に着く進みより後にする")]
+        private float _reloadMagazineReturnAt = ReloadHandSpec.DefaultMagazineReturnAt;
+
+        [SerializeField, Range(0.01f, 0.99f), Tooltip("1 発ずつ込めるリロードで、1 発の間に左手が腰に着く割合 (0〜1)")]
+        private float _reloadRoundHipAt = ReloadHandSpec.DefaultRoundHipAt;
+
+        [SerializeField, Range(0.01f, 0.99f), Tooltip("1 発ずつ込めるリロードで、1 発の間に左手が弾倉に着く割合 (0〜1)。腰に着く割合より後にする")]
+        private float _reloadRoundMagazineAt = ReloadHandSpec.DefaultRoundMagazineAt;
+
+        [SerializeField, Min(0f), Tooltip("リロードを中断したり始めたりしたときに、左手を今の位置から寄せ直す秒数")]
+        private float _reloadReturnSeconds = ReloadHandSpec.DefaultReturnSeconds;
+
+        [Header("壁際で銃を引く")]
+        [SerializeField, Tooltip("銃口の先に壁があると、見える銃を手前へ引き、引き切っても足りなければ銃口を下げるか。照準と弾道は変えない")]
+        private bool _wallRetract;
+
+        [SerializeField, Tooltip("壁とみなすレイヤー")]
+        private LayerMask _wallMask = Physics.DefaultRaycastLayers;
+
+        [SerializeField, Min(0f), Tooltip("壁を探す球の半径 (m)。0 なら線で探す")]
+        private float _wallProbeRadius = DefaultWallProbeRadius;
+
+        [SerializeField, Min(0f), Tooltip("銃口より先へ壁を探す長さ (m)。壁との隙間より短いと、隙間を取り切れない")]
+        private float _wallProbeBeyondMuzzle = DefaultWallProbeBeyondMuzzle;
+
+        [SerializeField, Min(0f), Tooltip("銃を手前へ引く上限 (m)")]
+        private float _wallMaxRetractMeters = WeaponRetractSpec.DefaultMaxRetractMeters;
+
+        [SerializeField, Range(0f, 90f), Tooltip("引き切っても足りないときに、銃口を下げる上限 (度)")]
+        private float _wallMaxLowerDegrees = WeaponRetractSpec.DefaultMaxLowerDegrees;
+
+        [SerializeField, Min(0f), Tooltip("銃口と壁の間に残す隙間 (m)")]
+        private float _wallMarginMeters = WeaponRetractSpec.DefaultWallMarginMeters;
+
+        [SerializeField, Min(0f), Tooltip("引く量と下げる角度を寄せる秒数。0 ならその場で寄せ切る")]
+        private float _wallBlendSeconds = WeaponRetractSpec.DefaultBlendSeconds;
 
         [Header("持ち方 (武器 Id、カテゴリ、既定の順に最初に見つかったものを使う)")]
         [SerializeField]
@@ -265,10 +323,123 @@ namespace Shooter.Runtime
             set => _minSupportForward = value;
         }
 
+        public bool ReloadLeftHand
+        {
+            get => _reloadLeftHand;
+            set => _reloadLeftHand = value;
+        }
+
+        public Vector3 Magazine
+        {
+            get => _defaultMagazine;
+            set => _defaultMagazine = value;
+        }
+
+        public Vector3 ReloadHip
+        {
+            get => _reloadHip;
+            set => _reloadHip = value;
+        }
+
+        public float ReloadMagazineAt
+        {
+            get => _reloadMagazineAt;
+            set => _reloadMagazineAt = value;
+        }
+
+        public float ReloadHipAt
+        {
+            get => _reloadHipAt;
+            set => _reloadHipAt = value;
+        }
+
+        public float ReloadMagazineReturnAt
+        {
+            get => _reloadMagazineReturnAt;
+            set => _reloadMagazineReturnAt = value;
+        }
+
+        public float ReloadRoundHipAt
+        {
+            get => _reloadRoundHipAt;
+            set => _reloadRoundHipAt = value;
+        }
+
+        public float ReloadRoundMagazineAt
+        {
+            get => _reloadRoundMagazineAt;
+            set => _reloadRoundMagazineAt = value;
+        }
+
+        public float ReloadReturnSeconds
+        {
+            get => _reloadReturnSeconds;
+            set => _reloadReturnSeconds = value;
+        }
+
+        public bool WallRetract
+        {
+            get => _wallRetract;
+            set => _wallRetract = value;
+        }
+
+        public LayerMask WallMask
+        {
+            get => _wallMask;
+            set => _wallMask = value;
+        }
+
+        public float WallProbeRadius
+        {
+            get => _wallProbeRadius;
+            set => _wallProbeRadius = value;
+        }
+
+        public float WallProbeBeyondMuzzle
+        {
+            get => _wallProbeBeyondMuzzle;
+            set => _wallProbeBeyondMuzzle = value;
+        }
+
+        public float WallMaxRetractMeters
+        {
+            get => _wallMaxRetractMeters;
+            set => _wallMaxRetractMeters = value;
+        }
+
+        public float WallMaxLowerDegrees
+        {
+            get => _wallMaxLowerDegrees;
+            set => _wallMaxLowerDegrees = value;
+        }
+
+        public float WallMarginMeters
+        {
+            get => _wallMarginMeters;
+            set => _wallMarginMeters = value;
+        }
+
+        public float WallBlendSeconds
+        {
+            get => _wallBlendSeconds;
+            set => _wallBlendSeconds = value;
+        }
+
         public WeaponHoldPose DefaultPose
         {
             get => _defaultPose ??= new WeaponHoldPose();
             set => _defaultPose = value;
+        }
+
+        public ReloadHandSpec ToReloadHandSpec()
+        {
+            return new ReloadHandSpec(
+                _reloadMagazineAt, _reloadHipAt, _reloadMagazineReturnAt, _reloadRoundHipAt, _reloadRoundMagazineAt, _reloadReturnSeconds);
+        }
+
+        public WeaponRetractSpec ToWeaponRetractSpec()
+        {
+            return new WeaponRetractSpec(_wallMaxRetractMeters, _wallMaxLowerDegrees, _wallMarginMeters, _wallBlendSeconds);
         }
 
         public static CharacterWeaponHoldSettings Load()
