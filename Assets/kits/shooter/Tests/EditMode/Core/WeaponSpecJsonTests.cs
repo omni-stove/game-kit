@@ -258,6 +258,25 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
+        public void TheRoundsDamageTypeReadsBackAndIsLeftOutWhenUnset()
+        {
+            var read = WeaponSpecJson.Parse(
+                "{\"id\": \"" + _rifleId + "\", \"category\": \"AssaultRifle\", \"round\": {\"damageTypeId\": \" fire \"}, "
+                + "\"ammoTypes\": [{\"id\": \"" + _standardId + "\", \"round\": {\"damageTypeId\": \"ice\"}}]}",
+                "typed.json");
+            var bare = WeaponSpecJson.Parse("{\"id\": \"" + _rifleId + "\", \"category\": \"AssaultRifle\"}", "bare.json");
+            var written = WeaponSpecJson.Write(read);
+
+            Assert.That(read.Round.DamageTypeId, Is.EqualTo("fire"));
+            Assert.That(read.AmmoTypes[0].Round.DamageTypeId, Is.EqualTo("ice"));
+            Assert.That(bare.Round.DamageTypeId, Is.Empty, "a weapon without a type takes the default type of the list");
+            Assert.That(written, Does.Contain("\"damageTypeId\": \"fire\""));
+            Assert.That(WeaponSpecJson.Parse(written, "again.json").Round.DamageTypeId, Is.EqualTo("fire"));
+            Assert.That(WeaponSpecJson.Parse(written, "again.json").AmmoTypes[0].Round.DamageTypeId, Is.EqualTo("ice"));
+            Assert.That(WeaponSpecJson.Write(bare), Does.Not.Contain("\"damageTypeId\""));
+        }
+
+        [Test]
         public void AWeaponWithoutADescriptionIsWrittenWithoutTheItem()
         {
             var read = WeaponSpecJson.Parse("{\"id\": \"" + _rifleId + "\", \"category\": \"AssaultRifle\"}", "bare.json");

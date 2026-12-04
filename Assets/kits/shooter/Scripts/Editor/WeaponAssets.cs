@@ -152,6 +152,7 @@ namespace Shooter.Editor
             definition.Homing.Set(round.Homing);
             definition.Beam.Set(round.Beam);
             definition.Spray.Set(round.Spray);
+            definition.DamageTypeId = round.DamageTypeId;
 
             var impact = spec.Impact;
             definition.Explosion.Set(impact.Explosion);

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using GameKit.Core;
 using Shooter.Core;
 using Shooter.Runtime;
 using UnityEngine;
@@ -35,6 +36,10 @@ namespace Shooter.Editor
         public const float ReactionSeconds = 0.5f;
         public const int MaxHealth = 150;
 
+        // 装甲で突っ込んでくる敵として、銃や近接の既定の属性 (physical) のダメージを半分にする。
+        public const string ResistedDamageTypeId = DamageTypeSpec.DefaultDamageTypeId;
+        public const float ResistanceMultiplier = 0.5f;
+
         public static readonly Vector3 PenCenter = new Vector3(10f, 0f, -20f);
 
         // 奥 (-Z) の壁の手前に置き、+Z (入ってくる側) を向かせる。入ってきた相手へ向けて囲いの長い向きに走らせるため。
@@ -61,6 +66,11 @@ namespace Shooter.Editor
             ReactionSeconds,
             archetype: EnemyArchetype.Charger,
             charger: ChargerSpec.Default);
+
+        public static DamageResistanceSet Resistances() => new DamageResistanceSet(new[]
+        {
+            new DamageResistance(ResistedDamageTypeId, DamageResistanceKind.Multiplier, ResistanceMultiplier),
+        });
 
         public static Quaternion Facing => Quaternion.LookRotation(Vector3.forward, Vector3.up);
 
@@ -117,6 +127,7 @@ namespace Shooter.Editor
                         EnemyBodySize,
                         weapon);
                     enemy.ApplySpec(Spec());
+                    enemy.GetComponent<Damageable>().Resistances = Resistances();
 
                     // 目印はシーンに焼き込まず、実行時に作らせる。焼き込むと、後で EnemyCharger にプレハブを設定しても使われない。
                     enemy.gameObject.AddComponent<EnemyCharger>();

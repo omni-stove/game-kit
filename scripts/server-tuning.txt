@@ -57,3 +57,5 @@ resources-only telemetry.json
 # パーティとロビー検索はクライアントだけで使うので、サーバーは読まない。
 resources-only lobby-search.json
 resources-only party.json
+# damage-types.json: 属性と耐性はオフラインの Damageable だけが当て、サーバーの被弾の計算は読まない。
+resources-only damage-types.json

@@ -39,7 +39,12 @@
 
 4. 乗り物を足すなら、`IVehicleMotor` を実装した MonoBehaviour を `Vehicle`・`VehicleMotorLink` と同じ GameObject に付ける。
 5. 自分のクラウドセーブやサインインを使うなら、`SubsystemRegistration` の初期化で `ICloudSaveBackend` を `CloudSaveBootstrap.Backend` に、`IAccountBackend` を `AccountBootstrap.Backend` に入れる。
-6. グラップルの縄を見せるなら、**Assets > Create > Game Kit > Rope Setting** で縄の設定を作り、グラップルの能力 (`GrappleAbilityDefinition`) の `Rope Setting` に入れる。縄は掛かっている間だけ手から刺さった点まで描かれ、離すと消える。手元の位置は `Hand Offset` (体からのローカルのオフセット) で合わせる。`Rope Setting` が空なら縄は描かれない。
+6. 武器に属性を持たせ、敵に耐性を書くなら、次の順に書く。
+   1. 属性の一覧を `Resources/Tuning/damage-types.json` に書き、`GameContent` の `Damage Types Tuning` に入れる。空ならキットの同じ名前のファイルが読まれる。`damageTypes` に属性の Id を並べ、`defaultDamageType` に属性を書いていない武器が当たるときの属性を書く。
+   2. 武器の JSON の `round` に `"damageTypeId": "fire"` のように属性の Id を書き、**Shooter > Import Weapons From JSON** で武器のアセットに取り込む。書かない武器は `defaultDamageType` の属性で当たり、ダメージは今までと同じになる。
+   3. 敵のデータ (`EnemyDefinition`) の `Resistances` に耐性を足す。データを使わない敵や的は、その `Damageable` の `Resistances` に足す。`Damage Type Id` に属性の Id を書き、`Kind` を `Multiplier` にすると `Value` を掛け (0.5 で半分、0 で効かない)、`Reduction` にすると `Value` を引く。耐性を書かない敵は今までと同じダメージを受ける。
+   4. 耐性を書いた敵をその属性の武器で撃ち、出るダメージの数字が耐性の分だけ小さくなるのを見る。
+7. グラップルの縄を見せるなら、**Assets > Create > Game Kit > Rope Setting** で縄の設定を作り、グラップルの能力 (`GrappleAbilityDefinition`) の `Rope Setting` に入れる。縄は掛かっている間だけ手から刺さった点まで描かれ、離すと消える。手元の位置は `Hand Offset` (体からのローカルのオフセット) で合わせる。`Rope Setting` が空なら縄は描かれない。
 
 ## Demo サンプル
 
@@ -48,5 +53,6 @@
 3. キャンペーンを遊ぶ。チェックポイントを通るたびと、ミッションに書いたオートセーブの間隔ごとにセーブされる。戦闘中とカットの間はオートセーブを待ち、終わってから保存する。
 4. ミッションを抜けてメインメニューに戻り、「続きから」を押す。最後のセーブの地点から始まり、開けた扉は開いたまま、拾った物は消えたまま、倒した敵は居ないままになる。セーブが壊れていても、前の世代のバックアップが読めれば、その時点から始まる。「最初から」を押すと、そのミッションのセーブとバックアップがすべて消える。
 5. セーブして読み直す流れを通しで確かめるなら、Editor を閉じて `-batchmode -executeMethod Shooter.Editor.CampaignSmokeRun.Run` を打つ (Play Mode に入るので `-quit` は付けない)。終わると Console に `placed restored=` で戻せた配置物の数が出て、全部戻っていれば終了コード 0 で閉じる。
+6. 耐性の違いを見るなら、`Scenes/TpsRange` を開いて Play し、壁で囲った中の Charger と、ほかの敵を同じ銃で撃つ。Charger に出るダメージの数字は、同じ部位に当てたときにほかの敵に出る数字の半分 (端数は四捨五入) になる。
 
 このリポジトリでは `Assets/Samples/ShooterKitDemo` が `Samples~/Demo` へのシンボリックリンクなので、サンプルは `Samples~/Demo` の下を直す。

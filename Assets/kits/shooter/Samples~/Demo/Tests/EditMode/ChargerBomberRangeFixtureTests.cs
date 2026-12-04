@@ -77,6 +77,31 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheChargerTakesHalfOfAWeaponHitOfTheDefaultType()
+        {
+            AddBootstrap();
+
+            var root = new ChargerRangeFixture().Place(_scene, GameRules.Default);
+            var damageable = root.GetComponentsInChildren<Damageable>(true).Single(d => d.GetComponent<EnemyAgent>() != null);
+            damageable.DamageTypes = new GameKit.Core.DamageTypeSpec(new[] { "physical", "fire" });
+
+            var resistance = damageable.Resistances.Resistances.Single();
+            Assert.That(resistance.DamageTypeId, Is.EqualTo("physical"));
+            Assert.That(resistance.Kind, Is.EqualTo(GameKit.Core.DamageResistanceKind.Multiplier));
+            Assert.That(resistance.Value, Is.EqualTo(0.5f));
+
+            // 体力 150 に、既定の属性の 30 は半分の 15、火の 30 はそのまま 30 が入る。
+            Assert.That(damageable.ApplyResolvedHit(30, HitZone.Body, null, null, DamageKinds.Bullet), Is.EqualTo(15));
+            Assert.That(damageable.Health.Current, Is.EqualTo(135));
+            Assert.That(damageable.ApplyResolvedHit(30, HitZone.Body, null, null, DamageKinds.Bullet, "fire"), Is.EqualTo(30));
+            Assert.That(damageable.Health.Current, Is.EqualTo(105));
+
+            // 落下のように属性を持たないダメージは減らさない。
+            damageable.TakeDamage(30);
+            Assert.That(damageable.Health.Current, Is.EqualTo(75));
+        }
+
+        [Test]
         public void TheChargeIsStoppedByThePenWallsAndTheChargerStandsInside()
         {
             var spec = ChargerRangeFixture.Spec();

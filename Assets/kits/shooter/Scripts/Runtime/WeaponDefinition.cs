@@ -194,6 +194,9 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("届け方が Spray のときの火炎")]
         private SpraySettings _spray = new SpraySettings();
 
+        [SerializeField, Tooltip("ダメージの属性の Id (Resources/Tuning/damage-types の damageTypes の 1 つ)。空なら既定の属性")]
+        private string _damageTypeId = string.Empty;
+
         [Header("着弾")]
         [SerializeField]
         private ExplosionSettings _explosion = new ExplosionSettings();
@@ -529,6 +532,12 @@ namespace Shooter.Runtime
 
         public SpraySettings Spray => _spray ??= new SpraySettings();
 
+        public string DamageTypeId
+        {
+            get => _damageTypeId ?? string.Empty;
+            set => _damageTypeId = value ?? string.Empty;
+        }
+
         public ExplosionSettings Explosion => _explosion ??= new ExplosionSettings();
 
         public StatusEffectSettings StatusEffect => _statusEffect ??= new StatusEffectSettings();
@@ -612,7 +621,7 @@ namespace Shooter.Runtime
                     _ammoKind == AmmoKind.Heat ? Heat.ToSpec() : null,
                     _ammoKind == AmmoKind.Heat ? null : Jam.ToSpec());
                 var round = RoundSettings.Build(
-                    _delivery, _range, _pelletCount, _pelletSpreadDegrees, _roundRadius, Penetration, Ricochet, Projectile, Homing, Beam, Spray);
+                    _delivery, _range, _pelletCount, _pelletSpreadDegrees, _roundRadius, Penetration, Ricochet, Projectile, Homing, Beam, Spray, DamageTypeId);
                 var impact = new ImpactSpec(
                     _damage,
                     new DamageFalloff(_falloffStart, _falloffEnd, _falloffMinMultiplier),

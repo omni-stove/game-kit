@@ -146,6 +146,7 @@ namespace Shooter.Editor
             new TuningSlot("TutorialTuning", KitTuning.TutorialResourcePath, c => c.TutorialTuning, (c, v) => c.TutorialTuning = v),
             new TuningSlot(
                 "SceneTransitionTuning", KitTuning.SceneTransitionResourcePath, c => c.SceneTransitionTuning, (c, v) => c.SceneTransitionTuning = v),
+            new TuningSlot("DamageTypesTuning", KitTuning.DamageTypesResourcePath, c => c.DamageTypesTuning, (c, v) => c.DamageTypesTuning = v),
         };
 
         public static string DefaultPath => AssetRoots.OutputPath("Resources/" + GameContent.ResourceFolder + "/" + FileName);

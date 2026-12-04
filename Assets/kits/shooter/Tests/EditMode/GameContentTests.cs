@@ -675,6 +675,7 @@ namespace Shooter.Tests.EditMode
                 (() => content.PartyTuning, v => content.PartyTuning = v),
                 (() => content.LobbySearchTuning, v => content.LobbySearchTuning = v),
                 (() => content.TutorialTuning, v => content.TutorialTuning = v),
+                (() => content.DamageTypesTuning, v => content.DamageTypesTuning = v),
             };
 
             foreach (var slot in slots)
@@ -765,6 +766,7 @@ namespace Shooter.Tests.EditMode
         [TestCase("_gamepadLayoutsTuning", "Resources/Tuning/gamepad-layouts")]
         [TestCase("_holsterTuning", "Resources/Tuning/holster")]
         [TestCase("_barkTuning", "Resources/Tuning/barks")]
+        [TestCase("_damageTypesTuning", "Resources/Tuning/damage-types")]
         public void TheTuningFieldsNameTheirResourceFallback(string field, string resourcePath)
         {
             var info = typeof(GameContent).GetField(field, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
@@ -937,7 +939,8 @@ namespace Shooter.Tests.EditMode
             Assert.That(asked, Does.Contain("juggernaut").And.Contain("vip"));
             Assert.That(asked, Does.Contain("tutorial"));
             Assert.That(asked, Does.Contain("kill-stats").And.Contain("scene-transition"));
-            Assert.That(asked, Has.Count.EqualTo(53));
+            Assert.That(asked, Does.Contain("damage-types"));
+            Assert.That(asked, Has.Count.EqualTo(54));
         }
 
         [TestCase("Assets/MyGame/Tuning/minimap.json", "minimap", "Packages/com.example.kit/Resources/Tuning", true)]

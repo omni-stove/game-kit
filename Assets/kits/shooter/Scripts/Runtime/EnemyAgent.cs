@@ -352,6 +352,10 @@ namespace Shooter.Runtime
             // 知覚 (視界の距離) や SightRange などはフィールドを読むので、敵のデータから作った値もフィールドに揃える。
             CopySpec(spec);
             CopyBody(EffectiveDefinition);
+            if (!TryCopyResistances(EffectiveDefinition))
+            {
+                return false;
+            }
 
             WeaponSpec weaponSpec;
             try
@@ -592,6 +596,26 @@ namespace Shooter.Runtime
             _eyeHeight = definition.EyeHeight;
             _crouchHeight = definition.CrouchHeight;
             _crouchEyeHeight = definition.CrouchEyeHeight;
+        }
+
+        // 耐性は撃たれる側 (Damageable) が当てるので、敵のデータの耐性を Damageable へ移す。データが無ければ Damageable に書いた耐性のまま。
+        private bool TryCopyResistances(EnemyDefinition definition)
+        {
+            if (definition == null)
+            {
+                return true;
+            }
+
+            try
+            {
+                _self.Resistances = definition.ToResistances();
+                return true;
+            }
+            catch (EnemyDefinitionException e)
+            {
+                Debug.LogError($"{LogTag} id={Id} の設定が不正です: {e.Message}", definition);
+                return false;
+            }
         }
 
         public static string FormatCoverLog(string id, EnemyCoverPhase phase, string point)

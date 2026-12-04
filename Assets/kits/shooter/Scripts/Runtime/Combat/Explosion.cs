@@ -22,7 +22,9 @@ namespace Shooter.Runtime
         private const float BottomProbeLift = 0.1f;
 
         // playEffects を外せるのは、ドアの爆薬のように自分の見た目と音を差し替えられる側が、全体の爆発の音と重ねて鳴らさないため。
-        public static GrenadeExplosion Detonate(Vector3 center, ExplosionSpec explosion, GameObject shooter, string weaponId, bool playEffects = true)
+        // damageTypeId の既定を null でなく空にするのは、投げ物や仕掛けの爆発も武器と同じく既定の属性として耐性を当てるため。
+        public static GrenadeExplosion Detonate(
+            Vector3 center, ExplosionSpec explosion, GameObject shooter, string weaponId, bool playEffects = true, string damageTypeId = "")
         {
             if (explosion == null)
             {
@@ -34,7 +36,7 @@ namespace Shooter.Runtime
             var killed = 0;
             foreach (var target in FindTargets(center, damage.Radius))
             {
-                if (TryDamage(target, center, damage, shooter, weaponId, out var killedTarget))
+                if (TryDamage(target, center, damage, shooter, weaponId, damageTypeId ?? string.Empty, out var killedTarget))
                 {
                     damaged++;
                     if (killedTarget)
@@ -146,6 +148,7 @@ namespace Shooter.Runtime
             ExplosionDamage explosion,
             GameObject shooter,
             string weaponId,
+            string damageTypeId,
             out bool killedTarget)
         {
             killedTarget = false;
@@ -161,8 +164,8 @@ namespace Shooter.Runtime
             }
 
             var obstructed = IsObstructed(center, target);
-            var damage = explosion.At(distance, obstructed);
-            if (damage <= 0)
+            var reaching = explosion.At(distance, obstructed);
+            if (reaching <= 0)
             {
                 if (obstructed)
                 {
@@ -175,9 +178,10 @@ namespace Shooter.Runtime
             // 倒れると体の当たり判定が隠され狙う点が動くので、向きはダメージの前に取る。
             var aimPoint = target.AimPoint;
             var push = aimPoint - center;
+            int damage;
             using (CombatEvents.Attribute(shooter, weaponId))
             {
-                target.TakeDamage(damage, center, push, DamageKinds.Explosion);
+                damage = target.TakeDamage(reaching, center, push, DamageKinds.Explosion, damageTypeId);
             }
 
             killedTarget = target.IsDead;

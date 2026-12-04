@@ -17,7 +17,13 @@ namespace Shooter.Runtime
         [SerializeField, Min(1), Tooltip("最大体力。開始時と ResetHealth 時は満タン")]
         private int _maxHealth = DefaultMaxHealth;
 
+        [SerializeField, Tooltip("ダメージの属性ごとの耐性。空なら受けたダメージをそのまま体力から引く")]
+        private DamageResistanceSettings[] _resistances = Array.Empty<DamageResistanceSettings>();
+
         private Health _health;
+        private DamageResistanceSet _resistanceSet;
+        private GameKit.Core.DamageCalculator _damageCalculator;
+        private bool _reportedResistanceError;
         private ZoneDamageMultipliers _ruleZoneMultipliers = ZoneDamageMultipliers.Default;
 
         // ルールの倍率と分けて持つのは、ボスの段階のような上書きを、ルールを効かせる順番 (敵の Start など) に関係なく残すため。
@@ -78,6 +84,81 @@ namespace Shooter.Runtime
             set => _zoneMultipliersOverride = value ?? throw new ArgumentNullException(nameof(value));
         }
 
+        public DamageResistanceSet Resistances
+        {
+            get => _resistanceSet ??= DamageResistanceSettings.ToSet(_resistances);
+            set
+            {
+                var set = value ?? throw new ArgumentNullException(nameof(value));
+                _resistances = DamageResistanceSettings.From(set);
+                _resistanceSet = set;
+                _reportedResistanceError = false;
+            }
+        }
+
+        // シーンに保存しない。属性の一覧はゲームに 1 つなので、空なら KitTuning から読む。
+        public DamageTypeSpec DamageTypes
+        {
+            get => Calculator.Spec;
+            set
+            {
+                _damageCalculator = new GameKit.Core.DamageCalculator(value ?? throw new ArgumentNullException(nameof(value)));
+                _reportedResistanceError = false;
+            }
+        }
+
+        private GameKit.Core.DamageCalculator Calculator => _damageCalculator ??= new GameKit.Core.DamageCalculator(KitTuning.DamageTypes);
+
+        // 体力は減らさずに、属性と耐性を当てた後のダメージを返す。
+        public int Resist(int amount, string damageTypeId)
+        {
+            if (amount < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(amount), amount, "amount must not be negative");
+            }
+
+            var resistances = Resistances;
+
+            // 耐性も属性も無いときに属性の一覧を読みに行かないのは、属性を足す前と同じ量を同じ手間で返すため。
+            if (resistances.Resistances.Count == 0 && string.IsNullOrWhiteSpace(damageTypeId))
+            {
+                return amount;
+            }
+
+            return Calculator.Calculate(amount, damageTypeId, resistances);
+        }
+
+        // 一覧に無い属性の Id は武器か耐性のデータの書き違いなので、撃ち合いを止めずにログで知らせ、耐性を当てずに受ける。
+        private int ResistOrReport(int amount, string damageTypeId)
+        {
+            if (amount <= 0)
+            {
+                return amount;
+            }
+
+            try
+            {
+                return Resist(amount, damageTypeId);
+            }
+            catch (ArgumentException e)
+            {
+                // 撃たれるたびに同じ書き違いを出さないよう、同じ Damageable では 1 度だけ出す。
+                if (!_reportedResistanceError)
+                {
+                    _reportedResistanceError = true;
+                    Debug.LogError($"{LogTag} id={Id} took damage of type '{damageTypeId}' without resistances: {e.Message}", this);
+                }
+
+                return amount;
+            }
+        }
+
+        private void OnValidate()
+        {
+            _resistanceSet = null;
+            _reportedResistanceError = false;
+        }
+
         public void ApplyRules(GameRules rules)
         {
             _ruleZoneMultipliers = (rules ?? throw new ArgumentNullException(nameof(rules))).ZoneDamage;
@@ -112,18 +193,18 @@ namespace Shooter.Runtime
             DamageFalloff falloff,
             Vector3? sourcePosition = null,
             Vector3? direction = null,
-            string kind = DamageKinds.Bullet)
+            string kind = DamageKinds.Bullet,
+            string damageTypeId = null)
         {
             var damage = Shooter.Core.DamageCalculator.Calculate(baseDamage, zone, distance, falloff, ZoneMultipliers);
-            TakeDamageCore(damage, sourcePosition, zone, direction, kind);
-            return damage;
+            return TakeDamageCore(damage, sourcePosition, zone, direction, kind, damageTypeId ?? string.Empty);
         }
 
         // 部位倍率と距離減衰を ImpactResolver が済ませた量を受けるため。ApplyHit に渡すと倍率が二重に掛かる。
-        public int ApplyResolvedHit(int damage, HitZone zone, Vector3? sourcePosition, Vector3? direction, string kind)
+        // 当たり判定に当たるのは武器なので、damageTypeId が空でも既定の属性として耐性を当て、当てた後の量を返す。
+        public int ApplyResolvedHit(int damage, HitZone zone, Vector3? sourcePosition, Vector3? direction, string kind, string damageTypeId = null)
         {
-            TakeDamageCore(damage, sourcePosition, zone, direction, kind);
-            return damage;
+            return TakeDamageCore(damage, sourcePosition, zone, direction, kind, damageTypeId ?? string.Empty);
         }
 
         // 状態異常を受けない物 (壁の的など) に空の受け口を付けて回らないよう、付けるのは状態異常を当てる側が要るときだけにする。
@@ -143,17 +224,24 @@ namespace Shooter.Runtime
 
         public void TakeDamage(int amount, Vector3? sourcePosition = null)
         {
-            TakeDamageCore(amount, sourcePosition, null, null, DamageKinds.Other);
+            TakeDamageCore(amount, sourcePosition, null, null, DamageKinds.Other, null);
         }
 
-        public void TakeDamage(int amount, Vector3? sourcePosition, Vector3? direction, string kind)
+        // damageTypeId が null なら耐性を当てない。落下・水中・Kill のように、属性で減らすと倒せなくなる武器でないダメージがあるため。
+        // 空なら既定の属性として当てる。返すのは耐性を当てた後の量。
+        public int TakeDamage(int amount, Vector3? sourcePosition, Vector3? direction, string kind, string damageTypeId = null)
         {
-            TakeDamageCore(amount, sourcePosition, null, direction, kind);
+            return TakeDamageCore(amount, sourcePosition, null, direction, kind, damageTypeId);
         }
 
-        private void TakeDamageCore(int amount, Vector3? sourcePosition, HitZone? zone, Vector3? direction, string kind)
+        private int TakeDamageCore(int amount, Vector3? sourcePosition, HitZone? zone, Vector3? direction, string kind, string damageTypeId)
         {
             DamageKinds.Require(kind, nameof(kind));
+
+            if (damageTypeId != null)
+            {
+                amount = ResistOrReport(amount, damageTypeId);
+            }
 
             var health = Health;
             var wasAlive = !health.IsDead;
@@ -161,7 +249,7 @@ namespace Shooter.Runtime
             health.TakeDamage(amount);
             if (!wasAlive)
             {
-                return;
+                return amount;
             }
 
             if (ReportsKills)
@@ -182,6 +270,8 @@ namespace Shooter.Runtime
                 Debug.Log(KillLog.Killed(entry), this);
                 CombatEvents.RaiseKilled(entry);
             }
+
+            return amount;
         }
 
         // 渡された量ではなく減った体力を記録するのは、残り体力を超えた分までアシストの量に数えないため。

@@ -66,6 +66,33 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheReadmeNamesTheDamageTypeAndResistanceItemsThatExist()
+        {
+            var readme = ReadReadme();
+            const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
+            string Nicify(Type type, string field) => ObjectNames.NicifyVariableName(type.GetField(field, fields).Name);
+
+            Assert.That(readme, Does.Contain("`Resources/" + KitTuning.DamageTypesResourcePath + ".json`"));
+            Assert.That(File.Exists(AssetRoots.PhysicalPath(AssetRoots.BundledPath("Resources/" + KitTuning.DamageTypesResourcePath + ".json"))), Is.True);
+            Assert.That(readme, Does.Contain("`" + Nicify(typeof(GameContent), "_damageTypesTuning") + "`"));
+            Assert.That(readme, Does.Contain("`" + GameKit.Core.DamageTypeJson.DamageTypesItem + "`"));
+            Assert.That(readme, Does.Contain("`" + GameKit.Core.DamageTypeJson.DefaultDamageTypeItem + "`"));
+            Assert.That(readme, Does.Contain("`" + Shooter.Core.WeaponSpecJson.RoundItem + "`"));
+            Assert.That(readme, Does.Contain("\"" + Shooter.Core.WeaponSpecJson.DamageTypeIdItem + "\""));
+            Assert.That(readme, Does.Contain("**" + WeaponJsonImporter.MenuPath.Replace("/", " > ") + "**"));
+            Assert.That(readme, Does.Contain("`" + nameof(EnemyDefinition) + "`"));
+            Assert.That(readme, Does.Contain("`" + nameof(Damageable) + "`"));
+            Assert.That(Nicify(typeof(EnemyDefinition), "_resistances"), Is.EqualTo("Resistances"));
+            Assert.That(Nicify(typeof(Damageable), "_resistances"), Is.EqualTo("Resistances"));
+            Assert.That(readme, Does.Contain("`Resistances`"));
+            Assert.That(readme, Does.Contain("`" + Nicify(typeof(DamageResistanceSettings), "_damageTypeId") + "`"));
+            Assert.That(readme, Does.Contain("`" + Nicify(typeof(DamageResistanceSettings), "_kind") + "`"));
+            Assert.That(readme, Does.Contain("`" + Nicify(typeof(DamageResistanceSettings), "_value") + "`"));
+            Assert.That(readme, Does.Contain("`" + nameof(GameKit.Core.DamageResistanceKind.Multiplier) + "`"));
+            Assert.That(readme, Does.Contain("`" + nameof(GameKit.Core.DamageResistanceKind.Reduction) + "`"));
+        }
+
+        [Test]
         public void TheReadmeInstallsTheVersionsOfThePackages()
         {
             var readme = ReadReadme();

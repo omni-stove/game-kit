@@ -279,6 +279,28 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheDamageTypeStartsEmptyAndRoundTripsThroughTheDefinition()
+        {
+            var definition = NewDefinition("Flamer");
+            Assert.That(definition.DamageTypeId, Is.Empty);
+            Assert.That(definition.ToSpec().Round.DamageTypeId, Is.Empty);
+
+            var source = new WeaponSpec(
+                _rifleId,
+                "weapon.flamer",
+                WeaponCategory.AssaultRifle,
+                round: new RoundSpec(range: 8f, damageTypeId: "fire"),
+                ammoTypes: new[] { new AmmoTypeSpec(_handgunId, string.Empty, new RoundSpec(damageTypeId: "ice"), null) });
+            WeaponAssets.Configure(definition, source);
+            var spec = definition.ToSpec();
+
+            Assert.That(definition.DamageTypeId, Is.EqualTo("fire"));
+            Assert.That(spec.Round.DamageTypeId, Is.EqualTo("fire"));
+            Assert.That(spec.AmmoTypes[0].Round.DamageTypeId, Is.EqualTo("ice"));
+            Assert.That(spec.Round.Range, Is.EqualTo(8f));
+        }
+
+        [Test]
         public void AWeaponIsNotAMeleeWeaponUntilItIsTurnedOn()
         {
             var definition = NewDefinition("Crowbar");

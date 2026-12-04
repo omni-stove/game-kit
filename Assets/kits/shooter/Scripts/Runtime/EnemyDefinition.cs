@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 using Shooter.Core;
 using UnityEngine;
 
@@ -108,6 +109,10 @@ namespace Shooter.Runtime
         [Header("怯み")]
         [SerializeField, Min(ArchetypeStaggerResistance), Tooltip("怯みにくさ。0 で既定、1 で怯むのに 2 倍のダメージが要り、怯む長さは半分になる。負なら種類ごとの既定値")]
         private float _staggerResistance = ArchetypeStaggerResistance;
+
+        [Header("耐性")]
+        [SerializeField, Tooltip("ダメージの属性ごとの耐性。この敵の Damageable の耐性の代わりに使う。空なら受けたダメージをそのまま体力から引く")]
+        private DamageResistanceSettings[] _resistances = Array.Empty<DamageResistanceSettings>();
 
         [Header("種類ごとの値")]
         [SerializeField, Tooltip("種類が Shield のときに使う値")]
@@ -306,6 +311,12 @@ namespace Shooter.Runtime
             set => _targetSearchSeconds = value;
         }
 
+        public DamageResistanceSettings[] Resistances
+        {
+            get => _resistances ?? Array.Empty<DamageResistanceSettings>();
+            set => _resistances = value ?? Array.Empty<DamageResistanceSettings>();
+        }
+
         public EnemyNavigationSettings Navigation => _navigation;
 
         public EnemyMeleeSettings Melee => _melee;
@@ -363,6 +374,18 @@ namespace Shooter.Runtime
             catch (ArgumentException e)
             {
                 throw new EnemyDefinitionException($"enemy '{SourceName}' has invalid melee: {e.Message}", e);
+            }
+        }
+
+        public DamageResistanceSet ToResistances()
+        {
+            try
+            {
+                return DamageResistanceSettings.ToSet(Resistances);
+            }
+            catch (ArgumentException e)
+            {
+                throw new EnemyDefinitionException($"enemy '{SourceName}' has invalid resistances: {e.Message}", e);
             }
         }
 

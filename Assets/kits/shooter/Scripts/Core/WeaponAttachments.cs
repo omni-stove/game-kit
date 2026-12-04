@@ -304,7 +304,8 @@ namespace Shooter.Core
                 round.Projectile,
                 round.Homing,
                 round.Beam,
-                round.Spray);
+                round.Spray,
+                round.DamageTypeId);
         }
 
         // AimSpec が 90 度を超える角度を断るので、掛けた結果は 90 度で止める
