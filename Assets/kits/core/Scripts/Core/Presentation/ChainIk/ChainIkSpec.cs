@@ -1,3 +1,5 @@
+using System;
+
 namespace GameKit.Core
 {
     public sealed class ChainIkSpec
@@ -9,6 +11,9 @@ namespace GameKit.Core
 
         public const float DefaultPoleWeight = 1f;
 
+        // 足の接地 (FootPlacementSpec) と同じ速さにして、同じキャラの IK どうしで入り切りの間を揃える。
+        public const float DefaultWeightBlendSpeed = 8f;
+
         private const int _minIterations = 1;
 
         public static ChainIkSpec Default { get; } = new ChainIkSpec();
@@ -16,11 +21,13 @@ namespace GameKit.Core
         public ChainIkSpec(
             int iterations = DefaultIterations,
             float tolerance = DefaultTolerance,
-            float poleWeight = DefaultPoleWeight)
+            float poleWeight = DefaultPoleWeight,
+            float weightBlendSpeed = DefaultWeightBlendSpeed)
         {
             Iterations = SpecGuard.AtLeast(iterations, _minIterations, nameof(iterations));
             Tolerance = SpecGuard.PositiveFinite(tolerance, nameof(tolerance));
             PoleWeight = SpecGuard.Fraction(poleWeight, nameof(poleWeight));
+            WeightBlendSpeed = SpecGuard.PositiveFinite(weightBlendSpeed, nameof(weightBlendSpeed));
         }
 
         public int Iterations { get; }
@@ -28,5 +35,17 @@ namespace GameKit.Core
         public float Tolerance { get; }
 
         public float PoleWeight { get; }
+
+        public float WeightBlendSpeed { get; }
+
+        public float StepWeight(float current, float goal, float deltaSeconds)
+        {
+            SpecGuard.Fraction(current, nameof(current));
+            SpecGuard.Fraction(goal, nameof(goal));
+            SpecGuard.NonNegativeFinite(deltaSeconds, nameof(deltaSeconds));
+
+            var step = WeightBlendSpeed * deltaSeconds;
+            return current < goal ? Math.Min(goal, current + step) : Math.Max(goal, current - step);
+        }
     }
 }
