@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using LockOnCandidate = GameKit.Core.LockOnCandidate;
 
 namespace Shooter.Core
 {

@@ -4,6 +4,7 @@ using Shooter.Runtime;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using LockOnCandidate = GameKit.Core.LockOnCandidate;
 using Object = UnityEngine.Object;
 
 namespace Shooter.Tests.EditMode

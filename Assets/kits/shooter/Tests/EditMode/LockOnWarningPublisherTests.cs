@@ -5,6 +5,7 @@ using Shooter.Runtime;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using LockOnCandidate = GameKit.Core.LockOnCandidate;
 using NVector3 = System.Numerics.Vector3;
 using Object = UnityEngine.Object;
 
