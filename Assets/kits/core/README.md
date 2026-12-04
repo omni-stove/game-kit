@@ -110,6 +110,15 @@
 4. 縄を当てる体や障害物に `ClothCollider` を付けて大きさを入れ、`Rope` の `Colliders` に並べる。コードから替えるなら `SetColliders` を呼ぶ。
 5. グラップルのように端をコードから決めるなら、毎フレーム `Show(start, end)` に位置か Transform を渡し、しまうときは `Hide()` を呼ぶ。巻き取りや繰り出しで両端の距離が大きく変わったときに縄を作り直す割合は、設定の `Rebuild Ratio` で決める。
 
+## 鎖の IK
+
+1. Project ビューの `Create > GameKit > Chain Ik Settings` で設定を作る。
+2. `ChainIkRig` を、曲げる鎖の根の骨より上の GameObject (キャラの根など) に付け、`Settings` に 1. の設定を入れる。
+3. 設定の `Root Path` に鎖の根の骨、`Tip Path` に先端の骨を、2. の GameObject からのパス (`Hips/Spine/Tail1` のように `/` でつなぐ) で書く。先端は根の子孫で、根から先端までに骨が 2 本以上要る。
+4. 毎フレーム、Animator が骨を書いたあと (自分のスクリプトの `LateUpdate` など) に `Apply(target, pole, weight, deltaSeconds)` を呼ぶ。先端が `target` へ届くよう鎖が曲がり、`pole` を渡すとその側へ曲がる。`weight` を 0 にすると、設定の `Weight Blend Speed` で元のアニメーションの形へ戻る。
+5. 次に Animator が骨を書くより前 (次のフレームの `Update` など) に `Restore()` を呼び、回した骨を戻す。
+6. パスが違う、先端が根の子孫でない、骨が破棄された、設定の値が不正なときは、Console に `[ChainIk]` の警告が一度だけ出て IK が切れる。直したら `Configure` で設定を入れ直す。
+
 ## コマンドコンソール
 
 1. シーンの GameObject のどれか 1 つに `CommandConsoleHost` を付ける。
