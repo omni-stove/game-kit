@@ -69,7 +69,7 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
-        public void NewSettingsMoveTheSameSpeedInEveryDirection()
+        public void NewSettingsWalkTheSameSpeedInEveryDirectionAndSprintOnlyForward()
         {
             var spec = _settings.CreateSpec();
 
@@ -77,8 +77,8 @@ namespace Shooter.Tests.EditMode
             Assert.That(spec.WalkDirection.Backward, Is.EqualTo(1f));
             Assert.That(spec.WalkDirection.Side, Is.EqualTo(1f));
             Assert.That(spec.SprintDirection.Forward, Is.EqualTo(1f));
-            Assert.That(spec.SprintDirection.Backward, Is.EqualTo(1f));
-            Assert.That(spec.SprintDirection.Side, Is.EqualTo(1f));
+            Assert.That(spec.SprintDirection.Backward, Is.EqualTo(0f));
+            Assert.That(spec.SprintDirection.Side, Is.EqualTo(0f));
         }
 
         [Test]
@@ -95,7 +95,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(spec.SprintDirection.Side, Is.EqualTo(0.5f));
 
             _settings.ResetToDefaults();
-            Assert.That(_settings.CreateSpec().SprintDirection.Backward, Is.EqualTo(1f));
+            Assert.That(_settings.CreateSpec().SprintDirection.Backward, Is.EqualTo(0f));
         }
 
         [Test]

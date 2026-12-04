@@ -36,15 +36,14 @@ namespace Shooter.Core
             float carrySpeedMultiplier = 1f,
             bool inJumpGrace = false)
         {
-            var sprinting = sprint && !crouched;
+            var sprinting = sprint && !crouched && Spec.SprintDirection.AllowsSprint(moveInput);
             var speed = crouched ? Spec.CrouchSpeed : sprinting ? Spec.SprintSpeed : Spec.WalkSpeed;
             var gait = crouched ? CarryGaits.Crouch : sprinting ? CarryGaits.Sprint : CarryGaits.Walk;
-            var direction = sprinting ? Spec.SprintDirection : Spec.WalkDirection;
             return StepAtSpeed(
                 moveInput,
                 yawRadians,
                 speed * CarryScale(gait, carrySpeedMultiplier),
-                direction,
+                sprinting,
                 jumpPressed,
                 isGrounded,
                 inJumpGrace,
@@ -60,14 +59,14 @@ namespace Shooter.Core
         public Vector3 StepAtSpeed(
             Vector2 moveInput, float yawRadians, float speed, bool jumpPressed, bool isGrounded, float deltaSeconds)
         {
-            return StepAtSpeed(moveInput, yawRadians, speed, Spec.WalkDirection, jumpPressed, isGrounded, false, deltaSeconds);
+            return StepAtSpeed(moveInput, yawRadians, speed, false, jumpPressed, isGrounded, false, deltaSeconds);
         }
 
         private Vector3 StepAtSpeed(
             Vector2 moveInput,
             float yawRadians,
             float speed,
-            MoveDirectionScale direction,
+            bool sprinting,
             bool jumpPressed,
             bool isGrounded,
             bool inJumpGrace,
@@ -93,7 +92,9 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(yawRadians), yawRadians, "yawRadians must be finite");
             }
 
-            var desired = ToWorld(direction.Apply(ClampLength(moveInput)), yawRadians) * speed;
+            var input = ClampLength(moveInput);
+            var scaled = sprinting ? Spec.SprintDirection.ApplySprint(input) : Spec.WalkDirection.Apply(input);
+            var desired = ToWorld(scaled, yawRadians) * speed;
             var current = new Vector2(Velocity.X, Velocity.Z);
 
             Vector2 horizontal;

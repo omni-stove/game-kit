@@ -333,6 +333,7 @@ namespace Shooter.Runtime
             FilterInputForProne(ref sprint, ref jumpPressed);
             FilterInputForMantle(ref sprint, ref crouch, ref jumpPressed);
             FilterInputForStamina(ref sprint);
+            FilterInputForSprintDirection(move, ref sprint);
             var sprinted = false;
 
             var wasSwimming = _swim.IsSwimming;

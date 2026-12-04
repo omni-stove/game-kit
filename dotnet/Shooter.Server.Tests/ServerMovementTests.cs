@@ -559,6 +559,22 @@ namespace Shooter.Server.Tests
         }
 
         [Test]
+        public void SprintIsDroppedFromABackwardOrSidewaysInput()
+        {
+            Start();
+            Settle();
+
+            Send(new Vector2(0f, -1f), InputButtons.Sprint);
+            Assert.That(_movement.IsSprinting(1), Is.False);
+
+            Send(new Vector2(1f, 0f), InputButtons.Sprint);
+            Assert.That(_movement.IsSprinting(1), Is.False);
+
+            Send(new Vector2(0.7f, 0.7f), InputButtons.Sprint);
+            Assert.That(_movement.IsSprinting(1), Is.True);
+        }
+
+        [Test]
         public void ADownedPlayerDoesNotWalk()
         {
             Start();

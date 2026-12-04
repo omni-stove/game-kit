@@ -255,6 +255,29 @@ namespace Shooter.Tests.EditMode
             Assert.That(_player.UpdateSprint(Vector2.up, false, false, InputDeviceKind.KeyboardMouse), Is.False);
         }
 
+        [TestCase(0f, -1f, false)]
+        [TestCase(1f, 0f, false)]
+        [TestCase(0.7f, -0.7f, false)]
+        [TestCase(0.7f, 0.7f, true)]
+        public void SprintOnlyRunsForwardAndForwardDiagonalsByDefault(float x, float y, bool expected)
+        {
+            Assert.That(_player.UpdateSprint(new Vector2(x, y), true, true, InputDeviceKind.KeyboardMouse), Is.EqualTo(expected));
+        }
+
+        [TestCase(HoldMode.Hold)]
+        [TestCase(HoldMode.Toggle)]
+        public void SprintPausesWhileMovingBackwardAndResumesForward(HoldMode mode)
+        {
+            _player.ControlSettings = ControlSettings.Default.WithShooter(s => s.With(InputDeviceKind.KeyboardMouse, HoldAction.Sprint, mode));
+            var held = mode == HoldMode.Hold;
+
+            Assert.That(_player.UpdateSprint(Vector2.up, true, true, InputDeviceKind.KeyboardMouse), Is.True);
+            Assert.That(_player.UpdateSprint(Vector2.down, held, false, InputDeviceKind.KeyboardMouse), Is.False);
+            Assert.That(_player.IsSprinting, Is.False);
+            Assert.That(_player.UpdateSprint(Vector2.up, held, false, InputDeviceKind.KeyboardMouse), Is.True);
+            Assert.That(_player.IsSprinting, Is.True);
+        }
+
         [Test]
         public void HoldSprintsOnlyWhilePressedAsBefore()
         {

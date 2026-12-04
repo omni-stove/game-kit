@@ -22,8 +22,8 @@ MonoBehaviour:
   _walkBackwardScale: 1
   _walkSideScale: 1
   _sprintForwardScale: 1
-  _sprintBackwardScale: 1
-  _sprintSideScale: 1
+  _sprintBackwardScale: 0
+  _sprintSideScale: 0
   _safeFallSpeed: 12
   _lethalFallSpeed: 25
   _dodgeDistance: 3

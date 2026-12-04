@@ -164,17 +164,59 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
-        public void DefaultSpecMovesTheSameSpeedInEveryDirection()
+        public void DefaultSpecSprintsOnlyForwardAndForwardDiagonals()
         {
             Assert.That(MotorSpec.Default.WalkDirection, Is.SameAs(MoveDirectionScale.Uniform));
-            Assert.That(MotorSpec.Default.SprintDirection, Is.SameAs(MoveDirectionScale.Uniform));
+            Assert.That(MotorSpec.Default.SprintDirection, Is.SameAs(MoveDirectionScale.DefaultSprint));
 
             var motor = new PlayerMotor(Spec());
             var back = motor.Step(new Vector2(0f, -1f), 0f, true, false, false, true, 1f);
             var side = motor.Step(new Vector2(1f, 0f), 0f, true, false, false, true, 1f);
 
-            Assert.That(back.Z, Is.EqualTo(-8f).Within(_tolerance));
-            Assert.That(side.X, Is.EqualTo(8f).Within(_tolerance));
+            Assert.That(back.Z, Is.EqualTo(-4f).Within(_tolerance));
+            Assert.That(side.X, Is.EqualTo(4f).Within(_tolerance));
+
+            var half = (float)Math.Sqrt(0.5);
+            var diagonal = motor.Step(new Vector2(1f, 1f), 0f, true, false, false, true, 1f);
+            Assert.That(diagonal.X, Is.EqualTo(8f * half).Within(_tolerance));
+            Assert.That(diagonal.Z, Is.EqualTo(8f * half).Within(_tolerance));
+        }
+
+        [TestCase(0f, 0f, true)]
+        [TestCase(0f, 1f, true)]
+        [TestCase(1f, 0f, true)]
+        [TestCase(-1f, 0f, true)]
+        [TestCase(0.7f, 0.7f, true)]
+        [TestCase(0f, -1f, false)]
+        [TestCase(0.7f, -0.7f, false)]
+        [TestCase(1f, -0.05f, true)]
+        public void AZeroScaleDisallowsSprintInThatDirection(float x, float y, bool expected)
+        {
+            Assert.That(new MoveDirectionScale(1f, 0f, 1f).AllowsSprint(new Vector2(x, y)), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void ZeroSideAndForwardScalesDisallowSprintThere()
+        {
+            Assert.That(new MoveDirectionScale(1f, 0f, 0f).AllowsSprint(new Vector2(1f, 0f)), Is.False);
+            Assert.That(new MoveDirectionScale(1f, 0f, 0f).AllowsSprint(new Vector2(0.7f, 0.7f)), Is.True);
+            Assert.That(new MoveDirectionScale(1f, 0f, 0f).AllowsSprint(new Vector2(0.7f, -0.7f)), Is.False);
+            Assert.That(new MoveDirectionScale(1f, 0f, 0f).AllowsSprint(new Vector2(0.95f, 0.3f)), Is.False);
+            Assert.That(new MoveDirectionScale(1f, 0f, 0f).AllowsSprint(new Vector2(0.9f, 0.4f)), Is.True);
+            Assert.That(new MoveDirectionScale(0f, 1f, 1f).AllowsSprint(new Vector2(0f, 1f)), Is.False);
+            Assert.That(new MoveDirectionScale(0f, 1f, 1f).AllowsSprint(new Vector2(0f, -1f)), Is.True);
+        }
+
+        [Test]
+        public void ADisallowedSprintWalksAtTheWalkDirectionScale()
+        {
+            var motor = new PlayerMotor(new MotorSpec(
+                walkSpeed: 4f, sprintSpeed: 8f, jumpHeight: 1.5f, gravity: 9.81f, airControl: 0.5f, crouchSpeed: 2f,
+                walkDirection: new MoveDirectionScale(1f, 0.5f, 1f), sprintDirection: new MoveDirectionScale(1f, 0f, 1f)));
+
+            var back = motor.Step(new Vector2(0f, -1f), 0f, true, false, false, true, 1f);
+
+            Assert.That(back.Z, Is.EqualTo(-2f).Within(_tolerance));
         }
 
         [TestCase(-0.1f, 1f, 1f, "forward")]

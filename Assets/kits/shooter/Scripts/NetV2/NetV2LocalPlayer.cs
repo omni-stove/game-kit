@@ -248,14 +248,15 @@ namespace Shooter.NetV2
             move = paused || _move == null ? Vector2.zero : Vector2.ClampMagnitude(_move.ReadValue<Vector2>(), 1f);
             var jump = Take(ref _jumpLatched) && !paused;
             var sprintPressed = Take(ref _sprintLatched);
+            var canSprintInDirection = _motor.SprintDirection.AllowsSprint(NetV2Math.ToNumerics(move));
             var sprint = !paused && _sprintAim.Update(
                 SprintWhileAiming,
                 IsAiming && !HoldsMelee,
-                CanRun && !HoldsMelee,
+                CanRun && !HoldsMelee && canSprintInDirection,
                 _controlSettings.Shooter().Get(_device, HoldAction.Sprint),
                 NetV2Math.ToNumerics(move),
                 HeldInput.IsHeld(_sprint),
-                sprintPressed);
+                sprintPressed) && canSprintInDirection;
             var crouchPressed = Take(ref _crouchLatched);
             var crouch = _crouchInput.Update(
                 _controlSettings.Shooter().Get(_crouchDevice, HoldAction.Crouch),

@@ -38,14 +38,14 @@ namespace Shooter.Runtime
         [SerializeField, Min(0f), Tooltip("ダッシュしていないときに左右へ動く速さの倍率")]
         private float _walkSideScale = MoveDirectionScale.DefaultSide;
 
-        [SerializeField, Min(0f), Tooltip("ダッシュ中に前へ動く速さの倍率")]
+        [SerializeField, Min(0f), Tooltip("ダッシュ中に前へ動く速さの倍率。0 ならその方向へはダッシュできず歩く")]
         private float _sprintForwardScale = MoveDirectionScale.DefaultForward;
 
-        [SerializeField, Min(0f), Tooltip("ダッシュ中に後ろへ動く速さの倍率")]
-        private float _sprintBackwardScale = MoveDirectionScale.DefaultBackward;
+        [SerializeField, Min(0f), Tooltip("ダッシュ中に後ろへ動く速さの倍率。0 ならその方向へはダッシュできず歩く")]
+        private float _sprintBackwardScale = MoveDirectionScale.DefaultSprintBackward;
 
-        [SerializeField, Min(0f), Tooltip("ダッシュ中に左右へ動く速さの倍率")]
-        private float _sprintSideScale = MoveDirectionScale.DefaultSide;
+        [SerializeField, Min(0f), Tooltip("ダッシュ中に左右へ動く速さの倍率。0 なら真横へはダッシュできず歩き、斜めは前後の倍率で走る")]
+        private float _sprintSideScale = MoveDirectionScale.DefaultSprintSide;
 
         [Header("落下・回避・乗り越え・崖のぼり")]
         [SerializeField, Min(0f), Tooltip("着地したときにこの落下速さ (m/s) 以下ならダメージを受けない。落下ダメージのルールが On のときだけ使う")]
@@ -630,7 +630,7 @@ namespace Shooter.Runtime
             _jumpGraceSeconds = MotorSpec.DefaultJumpGraceSeconds;
             Prone = ProneSpec.Default;
             WalkDirection = MoveDirectionScale.Uniform;
-            SprintDirection = MoveDirectionScale.Uniform;
+            SprintDirection = MoveDirectionScale.DefaultSprint;
             CarryLoad = CarryLoadSpec.Default;
         }
     }

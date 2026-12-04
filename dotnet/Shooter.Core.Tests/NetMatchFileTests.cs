@@ -330,17 +330,20 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
-        public void DirectionScalesDefaultToUniformWhenLeftOut()
+        public void DirectionScalesFallBackToTheDefaultsWhenLeftOut()
         {
             var bareText = "{\"loadout\": {\"slots\": [[\"Handgun\"]], \"weapons\": [\"" + _handgunId + "\"]}, \"weapons\": [" + _handgunJson + "]";
             var read = NetMatchFile.Parse(bareText + ", \"motor\": {\"sprintBackwardScale\": 0.5}}", "direction.json").Motor.Motor;
 
             Assert.That(read.SprintDirection.Backward, Is.EqualTo(0.5f));
             Assert.That(read.SprintDirection.Forward, Is.EqualTo(1f));
-            Assert.That(read.SprintDirection.Side, Is.EqualTo(1f));
+            Assert.That(read.SprintDirection.Side, Is.EqualTo(0f));
             Assert.That(read.WalkDirection.Forward, Is.EqualTo(1f));
             Assert.That(read.WalkDirection.Backward, Is.EqualTo(1f));
             Assert.That(read.WalkDirection.Side, Is.EqualTo(1f));
+
+            var bare = NetMatchFile.Parse(bareText + ", \"motor\": {}}", "direction.json").Motor.Motor;
+            Assert.That(bare.SprintDirection.Backward, Is.EqualTo(0f));
         }
 
         [TestCase("{\"motor\": {\"carryWeightSource\": \"Pockets\"}}", "motor.carryWeightSource")]

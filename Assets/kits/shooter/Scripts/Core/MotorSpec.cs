@@ -385,7 +385,7 @@ namespace Shooter.Core
             MantleMaxHeight = mantleMaxHeight;
             MantleSpeed = mantleSpeed;
             WalkDirection = walkDirection ?? MoveDirectionScale.Uniform;
-            SprintDirection = sprintDirection ?? MoveDirectionScale.Uniform;
+            SprintDirection = sprintDirection ?? MoveDirectionScale.DefaultSprint;
             CarryLoad = carryLoad ?? CarryLoadSpec.Default;
             DodgeCooldownSeconds = dodgeCooldownSeconds;
             VaultSpeed = vaultSpeed;

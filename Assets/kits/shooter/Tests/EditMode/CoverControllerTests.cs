@@ -378,11 +378,11 @@ namespace Shooter.Tests.EditMode
             Assert.That(_cover.IsInCover, Is.False);
             Assert.That(_cover.IsPeeking, Is.False);
 
-            // 下がりながら (壁から離れる向き) ダッシュすると、元どおりダッシュの速さで後ろへ動く。
-            _player.Tick(new Vector2(0f, -1f), true, false, false, _frame);
+            // 下がると (壁から離れる向き)、元どおり歩きの速さで後ろへ動く。
+            _player.Tick(new Vector2(0f, -1f), false, false, false, _frame);
             var velocity = _player.Motor.Velocity;
             Assert.That(velocity.X, Is.EqualTo(0f).Within(_tolerance));
-            Assert.That(velocity.Z, Is.EqualTo(-_player.Motor.Spec.SprintSpeed).Within(_tolerance));
+            Assert.That(velocity.Z, Is.EqualTo(-_player.Motor.Spec.WalkSpeed).Within(_tolerance));
         }
 
         [Test]
