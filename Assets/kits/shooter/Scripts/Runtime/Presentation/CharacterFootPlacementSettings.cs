@@ -34,6 +34,7 @@ namespace Shooter.Runtime
         public const float DefaultDeadWeight = 0f;
         public const float DefaultRidingWeight = 0f;
         public const float DefaultEmoteWeight = 0f;
+        public const float DefaultProneWeight = 0f;
 
         [SerializeField, Tooltip("足の接地と階段の着地点の調整値、地面のレイヤー、骨のパス。空なら既定の調整値と既定のリグの骨のパスで当てる")]
         private FootPlacementSettings _footPlacement;
@@ -80,6 +81,9 @@ namespace Shooter.Runtime
 
         [SerializeField, Range(0f, 1f), Tooltip("エモートを流している")]
         private float _emoteWeight = DefaultEmoteWeight;
+
+        [SerializeField, Range(0f, 1f), Tooltip("伏せている")]
+        private float _proneWeight = DefaultProneWeight;
 
         public FootPlacementSettings FootPlacement
         {
@@ -162,6 +166,9 @@ namespace Shooter.Runtime
                 case CharacterFootPose.Emote:
                     _emoteWeight = weight;
                     break;
+                case CharacterFootPose.Prone:
+                    _proneWeight = weight;
+                    break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(pose), pose, "pose is not a defined CharacterFootPose");
             }
@@ -199,6 +206,8 @@ namespace Shooter.Runtime
                     return _ridingWeight;
                 case CharacterFootPose.Emote:
                     return _emoteWeight;
+                case CharacterFootPose.Prone:
+                    return _proneWeight;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(pose), pose, "pose is not a defined CharacterFootPose");
             }

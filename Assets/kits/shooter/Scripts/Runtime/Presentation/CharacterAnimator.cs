@@ -78,6 +78,7 @@ namespace Shooter.Runtime
         private EnemyAgent _enemy;
         private NavMeshAgent _navAgent;
         private ICharacterPoseSource _network;
+        private ICharacterProneSource _proneSource;
         private ICharacterMotorStateSource _motorSource;
         private MotorSpec _fallbackMotorSpec;
         private bool _warnedInvalidMotor;
@@ -313,6 +314,7 @@ namespace Shooter.Runtime
             _enemy = _mover == null ? GetComponent<EnemyAgent>() : null;
             // GetComponent はエディタで、無い部品に null でない偽物を返すことがあり、インターフェイスでは == null で見分けられない
             _network = _mover == null && _enemy == null && TryGetComponent<ICharacterPoseSource>(out var network) ? network : null;
+            _proneSource = _network != null && TryGetComponent<ICharacterProneSource>(out var prone) ? prone : null;
             _damageable = GetComponent<Damageable>();
             _view = GetComponent<ViewRig>();
             if (TryGetComponent<ICharacterMotorStateSource>(out var motorSource))
@@ -772,6 +774,16 @@ namespace Shooter.Runtime
             return _rider != null ? _rider : (_rider = GetComponent<PlayerVehicleRider>());
         }
 
+        private bool IsProne()
+        {
+            if (_source == CharacterAnimatorSource.Player)
+            {
+                return _mockBody != null && _mockBody.Reader != null && _mockBody.Reader.Current.IsProne;
+            }
+
+            return _source == CharacterAnimatorSource.Network && _proneSource != null && _proneSource.IsProne;
+        }
+
         // ViewRig は視点を変えたときにしか子孫のレンダラーを書き換えず、後から置いたリグは漏れるので、毎フレーム合わせる。
         // 影だけにした (一人称の自分の) 体なら true を返す。
         private bool ApplyVisibility()
@@ -904,7 +916,7 @@ namespace Shooter.Runtime
 
             var emoting = IsPlayingEmote;
             var rider = Rider();
-            _footPose = CharacterFootPoses.Classify(_parameters, rider != null && rider.IsRiding, emoting);
+            _footPose = CharacterFootPoses.Classify(_parameters, rider != null && rider.IsRiding, emoting, IsProne());
             _footTargetWeight = FootWeight(firstPerson);
 
             if (AnimatorWritesBones())

@@ -4,8 +4,10 @@ using UnityEngine;
 
 namespace Shooter.Tests.EditMode
 {
-    public sealed class FakeCharacterPoseSource : MonoBehaviour, ICharacterPoseSource
+    public sealed class FakeCharacterPoseSource : MonoBehaviour, ICharacterPoseSource, ICharacterProneSource
     {
+        public bool IsProne { get; set; }
+
         public float WalkSpeed { get; set; } = 5f;
 
         public float SprintSpeed { get; set; } = 8f;

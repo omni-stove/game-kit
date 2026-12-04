@@ -1070,6 +1070,7 @@ namespace Shooter.Tests.EditMode
         [TestCase(CharacterFootPose.Dead, 0f)]
         [TestCase(CharacterFootPose.Riding, 0f)]
         [TestCase(CharacterFootPose.Emote, 0f)]
+        [TestCase(CharacterFootPose.Prone, 0f)]
         public void TheDefaultWeightsPlantTheFeetOnlyInPosesOnTheGround(CharacterFootPose pose, float expected)
         {
             var settings = ScriptableObject.CreateInstance<CharacterFootPlacementSettings>();
@@ -1098,6 +1099,9 @@ namespace Shooter.Tests.EditMode
                 Assert.That(settings.WeightFor(CharacterFootPose.Walk), Is.EqualTo(0f));
                 Assert.That(settings.WeightFor(CharacterFootPose.Run), Is.EqualTo(0f), "a weight that is not a number is not applied");
                 Assert.That(settings.WeightFor(CharacterFootPose.Crouch), Is.EqualTo(0.25f));
+
+                settings.SetWeight(CharacterFootPose.Prone, 0.5f);
+                Assert.That(settings.WeightFor(CharacterFootPose.Prone), Is.EqualTo(0.5f));
                 Assert.Throws<ArgumentOutOfRangeException>(() => settings.WeightFor((CharacterFootPose)99));
             }
             finally
@@ -1124,21 +1128,77 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void EachPoseOfTheParametersIsClassified()
         {
-            Assert.That(CharacterFootPoses.Classify(Parameters(), false, false), Is.EqualTo(CharacterFootPose.Stand));
-            Assert.That(CharacterFootPoses.Classify(Parameters(speed: 0.5f), false, false), Is.EqualTo(CharacterFootPose.Walk));
-            Assert.That(CharacterFootPoses.Classify(Parameters(speed: CharacterPose.WalkSpeedValue), false, false), Is.EqualTo(CharacterFootPose.Walk));
-            Assert.That(CharacterFootPoses.Classify(Parameters(speed: 1.5f), false, false), Is.EqualTo(CharacterFootPose.Run));
-            Assert.That(CharacterFootPoses.Classify(Parameters(crouch: true), false, false), Is.EqualTo(CharacterFootPose.Crouch));
-            Assert.That(CharacterFootPoses.Classify(Parameters(crouch: true, aim: true), false, false), Is.EqualTo(CharacterFootPose.Aim));
-            Assert.That(CharacterFootPoses.Classify(Parameters(aim: true, cover: CharacterPose.CoverLow), false, false), Is.EqualTo(CharacterFootPose.Cover));
-            Assert.That(CharacterFootPoses.Classify(Parameters(crouch: true, slide: true), false, false), Is.EqualTo(CharacterFootPose.Slide));
-            Assert.That(CharacterFootPoses.Classify(Parameters(swimming: true), false, false), Is.EqualTo(CharacterFootPose.Swim));
-            Assert.That(CharacterFootPoses.Classify(Parameters(wallRun: CharacterPose.WallRunLeft), false, false), Is.EqualTo(CharacterFootPose.WallRun));
-            Assert.That(CharacterFootPoses.Classify(Parameters(parkour: CharacterPose.ParkourLedgeHang), false, false), Is.EqualTo(CharacterFootPose.Parkour));
-            Assert.That(CharacterFootPoses.Classify(Parameters(downed: true), false, false), Is.EqualTo(CharacterFootPose.Downed));
-            Assert.That(CharacterFootPoses.Classify(Parameters(dead: true), false, true), Is.EqualTo(CharacterFootPose.Dead), "death wins over an emote");
-            Assert.That(CharacterFootPoses.Classify(Parameters(speed: 0.5f), true, false), Is.EqualTo(CharacterFootPose.Riding));
-            Assert.That(CharacterFootPoses.Classify(Parameters(speed: 0.5f), true, true), Is.EqualTo(CharacterFootPose.Emote));
+            Assert.That(CharacterFootPoses.Classify(Parameters(), false, false, false), Is.EqualTo(CharacterFootPose.Stand));
+            Assert.That(CharacterFootPoses.Classify(Parameters(speed: 0.5f), false, false, false), Is.EqualTo(CharacterFootPose.Walk));
+            Assert.That(CharacterFootPoses.Classify(Parameters(speed: CharacterPose.WalkSpeedValue), false, false, false), Is.EqualTo(CharacterFootPose.Walk));
+            Assert.That(CharacterFootPoses.Classify(Parameters(speed: 1.5f), false, false, false), Is.EqualTo(CharacterFootPose.Run));
+            Assert.That(CharacterFootPoses.Classify(Parameters(crouch: true), false, false, false), Is.EqualTo(CharacterFootPose.Crouch));
+            Assert.That(CharacterFootPoses.Classify(Parameters(crouch: true, aim: true), false, false, false), Is.EqualTo(CharacterFootPose.Aim));
+            Assert.That(CharacterFootPoses.Classify(Parameters(aim: true, cover: CharacterPose.CoverLow), false, false, false), Is.EqualTo(CharacterFootPose.Cover));
+            Assert.That(CharacterFootPoses.Classify(Parameters(crouch: true, slide: true), false, false, false), Is.EqualTo(CharacterFootPose.Slide));
+            Assert.That(CharacterFootPoses.Classify(Parameters(swimming: true), false, false, false), Is.EqualTo(CharacterFootPose.Swim));
+            Assert.That(CharacterFootPoses.Classify(Parameters(wallRun: CharacterPose.WallRunLeft), false, false, false), Is.EqualTo(CharacterFootPose.WallRun));
+            Assert.That(CharacterFootPoses.Classify(Parameters(parkour: CharacterPose.ParkourLedgeHang), false, false, false), Is.EqualTo(CharacterFootPose.Parkour));
+            Assert.That(CharacterFootPoses.Classify(Parameters(downed: true), false, false, false), Is.EqualTo(CharacterFootPose.Downed));
+            Assert.That(CharacterFootPoses.Classify(Parameters(dead: true), false, true, false), Is.EqualTo(CharacterFootPose.Dead), "death wins over an emote");
+            Assert.That(CharacterFootPoses.Classify(Parameters(speed: 0.5f), true, false, false), Is.EqualTo(CharacterFootPose.Riding));
+            Assert.That(CharacterFootPoses.Classify(Parameters(speed: 0.5f), true, true, false), Is.EqualTo(CharacterFootPose.Emote));
+            Assert.That(CharacterFootPoses.Classify(Parameters(), false, false, true), Is.EqualTo(CharacterFootPose.Prone));
+        }
+
+        [Test]
+        public void ProneComesAfterTheMovesOffTheGroundAndBeforeThePosesOnIt()
+        {
+            Assert.That(CharacterFootPoses.Classify(Parameters(speed: 0.5f), false, false, true), Is.EqualTo(CharacterFootPose.Prone), "a crawl is not a walk");
+            Assert.That(CharacterFootPoses.Classify(Parameters(speed: 1.5f), false, false, true), Is.EqualTo(CharacterFootPose.Prone));
+            Assert.That(CharacterFootPoses.Classify(Parameters(crouch: true), false, false, true), Is.EqualTo(CharacterFootPose.Prone));
+            Assert.That(CharacterFootPoses.Classify(Parameters(crouch: true, aim: true), false, false, true), Is.EqualTo(CharacterFootPose.Prone));
+            Assert.That(CharacterFootPoses.Classify(Parameters(aim: true, cover: CharacterPose.CoverLow), false, false, true), Is.EqualTo(CharacterFootPose.Prone));
+
+            Assert.That(CharacterFootPoses.Classify(Parameters(slide: true), false, false, true), Is.EqualTo(CharacterFootPose.Slide));
+            Assert.That(CharacterFootPoses.Classify(Parameters(parkour: CharacterPose.ParkourLedgeHang), false, false, true), Is.EqualTo(CharacterFootPose.Parkour));
+            Assert.That(CharacterFootPoses.Classify(Parameters(wallRun: CharacterPose.WallRunLeft), false, false, true), Is.EqualTo(CharacterFootPose.WallRun));
+            Assert.That(CharacterFootPoses.Classify(Parameters(swimming: true), false, false, true), Is.EqualTo(CharacterFootPose.Swim));
+            Assert.That(CharacterFootPoses.Classify(Parameters(), true, false, true), Is.EqualTo(CharacterFootPose.Riding));
+            Assert.That(CharacterFootPoses.Classify(Parameters(), false, true, true), Is.EqualTo(CharacterFootPose.Emote));
+            Assert.That(CharacterFootPoses.Classify(Parameters(downed: true), false, false, true), Is.EqualTo(CharacterFootPose.Downed));
+            Assert.That(CharacterFootPoses.Classify(Parameters(dead: true), false, false, true), Is.EqualTo(CharacterFootPose.Dead));
+        }
+
+        [Test]
+        public void AProneNetworkBodyTurnsTheFootIkOff()
+        {
+            var body = CreateNetworkBody(out var source, out var animator);
+            var settings = ScriptableObject.CreateInstance<CharacterFootPlacementSettings>();
+            try
+            {
+                animator.FootPlacement = settings;
+                animator.TryBind();
+                animator.RigPrefab = _rigPrefab;
+                Assert.That(animator.BuildRig(), Is.True);
+
+                animator.Refresh(DeltaSeconds);
+                Assert.That(animator.FootPose, Is.EqualTo(CharacterFootPose.Stand));
+                Assert.That(animator.FootTargetWeight, Is.EqualTo(1f));
+
+                source.IsProne = true;
+                source.Crouching = true;
+                animator.Refresh(DeltaSeconds);
+                Assert.That(animator.FootPose, Is.EqualTo(CharacterFootPose.Prone));
+                Assert.That(animator.FootTargetWeight, Is.EqualTo(0f));
+
+                source.IsProne = false;
+                source.Crouching = false;
+                animator.Refresh(DeltaSeconds);
+                Assert.That(animator.FootPose, Is.EqualTo(CharacterFootPose.Stand), "the feet are planted again after getting up");
+                Assert.That(animator.FootTargetWeight, Is.EqualTo(1f));
+            }
+            finally
+            {
+                animator.Dismantle();
+                Object.DestroyImmediate(body);
+                Object.DestroyImmediate(settings);
+            }
         }
 
         [Test]

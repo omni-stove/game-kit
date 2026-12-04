@@ -151,6 +151,19 @@ namespace Shooter.Net.Tests
         }
 
         [Test]
+        public void TheReceivedProneIsReadByTheBodyAnimator()
+        {
+            ICharacterProneSource source = _remote;
+            Assert.That(source.IsProne, Is.False, "a body whose stance is not known yet is not prone");
+
+            _remote.Show(new RemotePose(System.Numerics.Vector3.Zero, 0f, PlayerStance.Prone, null));
+            Assert.That(source.IsProne, Is.True);
+
+            _remote.Show(new RemotePose(System.Numerics.Vector3.Zero, 0f, PlayerStance.Crouching, null));
+            Assert.That(source.IsProne, Is.False);
+        }
+
+        [Test]
         public void AnOpenParachuteHangsTheBodyUprightInsteadOfLeaning()
         {
             // 出てきた最初の Show は寄せずにそのまま置くので、1 回目で傾きの答えが見える

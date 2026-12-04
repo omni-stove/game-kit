@@ -3,7 +3,7 @@ namespace Shooter.Core
     public static class CharacterFootPoses
     {
         // 重なるときは、足が地面から離れる姿勢・足の運びをクリップが決める姿勢を先に選び、地面に立つ姿勢の重みで IK を当てないようにする。
-        public static CharacterFootPose Classify(CharacterPoseParameters parameters, bool riding, bool emoting)
+        public static CharacterFootPose Classify(CharacterPoseParameters parameters, bool riding, bool emoting, bool prone)
         {
             if (parameters.Dead)
             {
@@ -43,6 +43,12 @@ namespace Shooter.Core
             if (parameters.Slide)
             {
                 return CharacterFootPose.Slide;
+            }
+
+            // 伏せは姿勢のパラメーターに無く、しゃがみや歩きの値のまま届くので、それらより先に見る。
+            if (prone)
+            {
+                return CharacterFootPose.Prone;
             }
 
             if (parameters.Cover != CharacterPose.CoverNone)
