@@ -120,7 +120,19 @@ namespace GameKit.Core
                 throw new ArgumentNullException(nameof(worldState));
             }
 
-            _worldStates.Write(WorldStateSlot(bodySlot), Paired(worldState, bodyText).ToJson());
+            var worldSlot = WorldStateSlot(bodySlot);
+            var worldText = Paired(worldState, bodyText).ToJson();
+
+            // 本体が前と同じなら BackupSaveStorage は本体の世代を回さない。配置物の状態だけ回すと、前の本体と組の状態が世代から押し出されるので、同じ印の位置へ上書きする。
+            if (Inner.TryRead(bodySlot, out var currentBody) && string.Equals(currentBody, bodyText, StringComparison.Ordinal))
+            {
+                Inner.Write(worldSlot, worldText);
+            }
+            else
+            {
+                _worldStates.Write(worldSlot, worldText);
+            }
+
             Bodies.Write(bodySlot, bodyText);
         }
 

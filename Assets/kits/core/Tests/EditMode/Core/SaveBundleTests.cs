@@ -11,6 +11,18 @@ namespace GameKit.Core.Tests
         private const string _slot = "campaign-m1";
         private const string _scene = "m1";
 
+        private static readonly string[] _bodyAndWorldSlots = { "campaign-m1", "campaign-m1.world" };
+        private static readonly string[] _doorAndEnemy = { "m1/door-1=open", "m1/enemy-1=defeated" };
+        private static readonly string[] _doorOnly = { "m1/door-1=open" };
+        private static readonly string[] _infoSlots =
+        {
+            "campaign-m1",
+            "campaign-m1-backup1",
+            "campaign-m1.info",
+            "campaign-m1.world",
+            "campaign-m1.world-backup1",
+        };
+
         private MemoryStorage _inner;
         private List<string> _logs;
 
@@ -41,7 +53,7 @@ namespace GameKit.Core.Tests
         {
             Assert.That(SaveBundle.PairStamp(string.Empty), Is.EqualTo("cbf29ce484222325"));
             Assert.That(SaveBundle.PairStamp("a"), Is.EqualTo("af63dc4c8601ec8c"));
-            Assert.That(SaveBundle.PairStamp("body-1"), Is.EqualTo(SaveBundle.PairStamp("body-1")));
+            Assert.That(SaveBundle.PairStamp("body-1"), Is.EqualTo(SaveBundle.PairStamp(new string("body-1".ToCharArray()))));
             Assert.That(SaveBundle.PairStamp("body-1"), Is.Not.EqualTo(SaveBundle.PairStamp("body-2")));
             Assert.Throws<ArgumentNullException>(() => SaveBundle.PairStamp(null));
         }
@@ -54,7 +66,7 @@ namespace GameKit.Core.Tests
 
             bundle.Write(_slot, "body-1", world);
 
-            Assert.That(_inner.Slots.Keys.OrderBy(k => k, StringComparer.Ordinal), Is.EqualTo(new[] { "campaign-m1", "campaign-m1.world" }));
+            Assert.That(_inner.Slots.Keys.OrderBy(k => k, StringComparer.Ordinal), Is.EqualTo(_bodyAndWorldSlots));
             Assert.That(_inner.Slots["campaign-m1"], Is.EqualTo("body-1"));
             Assert.That(
                 _inner.Slots["campaign-m1.world"],
@@ -67,7 +79,7 @@ namespace GameKit.Core.Tests
 
             Assert.That(bundle.TryRead(_slot, out var body, out var read), Is.True);
             Assert.That(body, Is.EqualTo("body-1"));
-            Assert.That(read.Entries.Select(e => e.ToString()), Is.EqualTo(new[] { "m1/door-1=open", "m1/enemy-1=defeated" }));
+            Assert.That(read.Entries.Select(e => e.ToString()), Is.EqualTo(_doorAndEnemy));
             Assert.That(_logs, Is.Empty);
         }
 
@@ -105,7 +117,7 @@ namespace GameKit.Core.Tests
             Assert.That(bundle.TryRead(_slot, out var body, out var world), Is.True);
 
             Assert.That(body, Is.EqualTo("body-1"));
-            Assert.That(world.Entries.Select(e => e.ToString()), Is.EqualTo(new[] { "m1/door-1=open" }));
+            Assert.That(world.Entries.Select(e => e.ToString()), Is.EqualTo(_doorOnly));
             Assert.That(_logs, Is.EqualTo(new[]
             {
                 BackupSaveLog.Restored(_slot, 1, "campaign-m1-backup1"),
@@ -125,8 +137,26 @@ namespace GameKit.Core.Tests
 
             Assert.That(bundle.TryRead(_slot, out var body, out var world), Is.True);
             Assert.That(body, Is.EqualTo("body-1"));
-            Assert.That(world.Entries.Select(e => e.ToString()), Is.EqualTo(new[] { "m1/door-1=open" }));
+            Assert.That(world.Entries.Select(e => e.ToString()), Is.EqualTo(_doorOnly));
             Assert.That(_logs, Is.EqualTo(new[] { SaveBundleLog.WorldStateFromGeneration(_slot, 1, "campaign-m1.world-backup1") }));
+        }
+
+        [Test]
+        public void ChangingOnlyTheWorldStateKeepsThePreviousPairInTheGenerations()
+        {
+            var bundle = Create();
+            bundle.Write(_slot, "body-1", Ledger(("door-1", "open")));
+            bundle.Write(_slot, "body-2", Ledger(("door-1", "open")));
+            for (var i = 0; i < 4; i++)
+            {
+                bundle.Write(_slot, "body-2", Ledger(("door-1", "open"), ("pickup-" + i, "taken")));
+            }
+
+            _inner.Slots[_slot] = "broken";
+
+            Assert.That(bundle.TryRead(_slot, out var body, out var world), Is.True);
+            Assert.That(body, Is.EqualTo("body-1"));
+            Assert.That(world.Entries.Select(e => e.ToString()), Is.EqualTo(_doorOnly));
         }
 
         [Test]
@@ -169,14 +199,7 @@ namespace GameKit.Core.Tests
             Assert.That(read.Status, Is.EqualTo(SaveSlotInfoReadStatus.Read));
             Assert.That(read.Info.PlayTimeSeconds, Is.EqualTo(125));
             Assert.That(read.Info.LocationKey, Is.EqualTo("campaign.mission.m1.name"));
-            Assert.That(_inner.Slots.Keys.OrderBy(k => k, StringComparer.Ordinal), Is.EqualTo(new[]
-            {
-                "campaign-m1",
-                "campaign-m1-backup1",
-                "campaign-m1.info",
-                "campaign-m1.world",
-                "campaign-m1.world-backup1",
-            }));
+            Assert.That(_inner.Slots.Keys.OrderBy(k => k, StringComparer.Ordinal), Is.EqualTo(_infoSlots));
 
             bundle.Delete(_slot);
 
