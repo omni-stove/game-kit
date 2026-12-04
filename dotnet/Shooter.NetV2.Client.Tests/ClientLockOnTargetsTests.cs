@@ -4,6 +4,7 @@ using GameKit.World;
 using NUnit.Framework;
 using Shooter.Core;
 using Shooter.Protocol;
+using LockOnCandidate = GameKit.Core.LockOnCandidate;
 
 namespace Shooter.NetV2.Tests
 {
@@ -147,7 +148,7 @@ namespace Shooter.NetV2.Tests
 
             tracker.Update(new HomingSpec(0f, 8f, 45f), 0.1f, true, _eye, Vector3.UnitZ, found);
 
-            Assert.That(found[0].Decoy.TryLure(_eye, found[0].Point, out var flare, out var point), Is.True);
+            Assert.That(found[0].Lure.TryLure(_eye, found[0].Point, out var flare, out var point), Is.True);
             Assert.That(flare, Is.EqualTo(7));
             Assert.That(point, Is.EqualTo(new Vector3(2f, 2f, 20f)));
             Assert.That(tracker.TargetId, Is.Null, "a lured vehicle is skipped like one outside the cone");
