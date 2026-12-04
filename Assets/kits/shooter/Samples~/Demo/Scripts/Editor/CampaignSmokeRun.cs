@@ -8,6 +8,7 @@ using Shooter.Runtime;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Shooter.Editor
 {
@@ -23,7 +24,8 @@ namespace Shooter.Editor
 
         public const string SecondsArgument = "-campaignSmokeSeconds";
 
-        public const float DefaultSeconds = 5f;
+        // 途中でセーブしてシーンを読み直す分を見込む。
+        public const float DefaultSeconds = 8f;
 
         // ダミーの復活 (3 秒) で抜け殻が消えるところまで既定の秒数に収まるよう、早めに倒す。
         public const float KillDummyAfterSeconds = 0.5f;
@@ -55,6 +57,14 @@ namespace Shooter.Editor
         private const int PhasePlaying = 1;
         private const int PhaseLeaving = 2;
 
+        // 最後の目標の前に、扉を開けて物を拾ってからセーブし、シーンを読み直して配置物の状態が戻るかを見る。
+        // 最後の目標を済ませるとセーブが消えるので、その前に行う。
+        public const float PersistenceTimeoutSeconds = 5f;
+
+        private const int PersistencePending = 0;
+        private const int PersistenceReloading = 1;
+        private const int PersistenceChecked = 2;
+
         private static readonly List<string> _errors = new List<string>();
         private static bool _missionStarted;
         private static bool _startedWithoutSave;
@@ -75,6 +85,14 @@ namespace Shooter.Editor
         private static bool _finished;
         private static CampaignMissionSpec _currentMission;
         private static int _currentMissionIndex = -1;
+
+        // シーンを読み直しても Play Mode のドメインは読み直さないので、static に置けば読み直しをまたいで残る。
+        private static int _persistence;
+        private static double _persistenceStartedAt = -1d;
+        private static int _campaignBeforeReload;
+        private static Dictionary<string, string> _expectedStates = new Dictionary<string, string>(StringComparer.Ordinal);
+        private static string _persistenceProblem;
+        private static int _restoredPlaced;
 
         static CampaignSmokeRun()
         {
@@ -207,6 +225,12 @@ namespace Shooter.Editor
             _missionCompleted = false;
             _playStartedAt = -1d;
             _finished = false;
+            _persistence = PersistencePending;
+            _persistenceStartedAt = -1d;
+            _campaignBeforeReload = 0;
+            _expectedStates = new Dictionary<string, string>(StringComparer.Ordinal);
+            _persistenceProblem = null;
+            _restoredPlaced = 0;
         }
 
         private static void OnLog(string condition, string stackTrace, LogType type)
@@ -379,6 +403,11 @@ namespace Shooter.Editor
                 return;
             }
 
+            if (_walkStep == mission.Objectives.Count - 1 && _persistence != PersistenceChecked && !StepPersistence(mission, now))
+            {
+                return;
+            }
+
             if (_walkStepStartedAt < 0d)
             {
                 _walkStepStartedAt = now;
@@ -398,6 +427,149 @@ namespace Shooter.Editor
             {
                 _walkProblem = $"walkthrough stopped at objective={objectiveId}: {waiting}";
             }
+        }
+
+        // 済んで先へ進めるなら true。読み直しを待つ間は false を返し、歩くのを止めておく。
+        private static bool StepPersistence(CampaignMissionSpec mission, double now)
+        {
+            if (_persistenceStartedAt < 0d)
+            {
+                _persistenceStartedAt = now;
+            }
+
+            if (now - _persistenceStartedAt > PersistenceTimeoutSeconds)
+            {
+                return FinishPersistence(
+                    _persistence == PersistenceReloading
+                        ? "the scene did not come back with a started campaign after the save"
+                        : "the campaign did not start, so the placed objects could not be saved");
+            }
+
+            var campaign = UnityEngine.Object.FindAnyObjectByType<CampaignRunner>();
+            if (campaign == null || !campaign.IsStarted)
+            {
+                return false;
+            }
+
+            if (_persistence == PersistencePending)
+            {
+                return SaveAndReload(mission, campaign);
+            }
+
+            // 読み直す前の CampaignRunner が消えるまでは、前のシーンを見ている。
+            if (campaign.GetInstanceID() == _campaignBeforeReload)
+            {
+                return false;
+            }
+
+            return FinishPersistence(CompareRestored(campaign));
+        }
+
+        private static bool SaveAndReload(CampaignMissionSpec mission, CampaignRunner campaign)
+        {
+            var restorer = campaign.BoundWorldStateRestorer;
+            if (restorer == null)
+            {
+                return FinishPersistence($"the CampaignRunner has no WorldStateRestorer; the scene builder did not wire one for mission={mission.Id}");
+            }
+
+            if (mission.Checkpoints.Count == 0)
+            {
+                return FinishPersistence(null);
+            }
+
+            var player = GameObject.FindWithTag(GameBootstrap.PlayerTag);
+            var playerCollider = player != null ? player.GetComponent<Collider>() : null;
+            foreach (var door in UnityEngine.Object.FindObjectsByType<PersistentCoopDoor>(FindObjectsInactive.Exclude))
+            {
+                if (door.Door != null && !door.Door.IsOpening)
+                {
+                    door.Door.Open();
+                }
+            }
+
+            foreach (var point in UnityEngine.Object.FindObjectsByType<PersistentPickupSpawnPoint>(FindObjectsInactive.Exclude))
+            {
+                var pickup = point.SpawnPoint != null ? point.SpawnPoint.Current : null;
+                if (pickup != null && playerCollider != null && pickup.gameObject.activeInHierarchy)
+                {
+                    pickup.HandleEnter(playerCollider);
+                    pickup.HandleExit(playerCollider);
+                }
+            }
+
+            _expectedStates.Clear();
+            foreach (var entry in campaign.WorldState.InScene(restorer.SceneId))
+            {
+                _expectedStates[entry.ObjectId] = entry.State;
+            }
+
+            var placed = UnityEngine.Object.FindObjectsByType<PersistentObject>(FindObjectsInactive.Include).Length;
+            if (placed > 0 && _expectedStates.Count == 0)
+            {
+                return FinishPersistence($"none of the {placed} placed objects recorded a state after opening the doors, taking the pickups and killing the enemies");
+            }
+
+            var checkpointId = campaign.LastCheckpointId.Length > 0 ? campaign.LastCheckpointId : mission.Checkpoints[0].Id;
+            if (!campaign.SaveAt(checkpointId))
+            {
+                return FinishPersistence($"the campaign did not save at checkpoint={checkpointId}");
+            }
+
+            var scene = SceneManager.GetActiveScene();
+            Debug.Log($"{LogTag} saved {_expectedStates.Count} placed object states at checkpoint={checkpointId}; reloading '{scene.path}'");
+            _campaignBeforeReload = campaign.GetInstanceID();
+            _persistence = PersistenceReloading;
+            SceneManager.LoadScene(scene.buildIndex);
+            return false;
+        }
+
+        private static string CompareRestored(CampaignRunner campaign)
+        {
+            var restorer = campaign.BoundWorldStateRestorer;
+            if (restorer == null)
+            {
+                return "the reloaded CampaignRunner has no WorldStateRestorer";
+            }
+
+            var byId = new Dictionary<string, PersistentObject>(StringComparer.Ordinal);
+            foreach (var placed in UnityEngine.Object.FindObjectsByType<PersistentObject>(FindObjectsInactive.Include))
+            {
+                if (WorldStateLedger.IsValidId(placed.Id) && !byId.ContainsKey(placed.Id))
+                {
+                    byId.Add(placed.Id, placed);
+                }
+            }
+
+            var mismatches = new List<string>();
+            foreach (var expected in _expectedStates)
+            {
+                var found = byId.TryGetValue(expected.Key, out var placed) ? placed : null;
+
+                // 倒した敵は戻すときに壊すので、見つからなければ戻せている。
+                var restored = found == null
+                    ? string.Equals(expected.Value, PersistentDamageable.DefeatedState, StringComparison.Ordinal)
+                    : string.Equals(found.State, expected.Value, StringComparison.Ordinal);
+                if (!restored)
+                {
+                    mismatches.Add($"{expected.Key}={(found != null ? found.State ?? "(none)" : "(missing)")} expected {expected.Value}");
+                }
+                else
+                {
+                    _restoredPlaced++;
+                }
+            }
+
+            Debug.Log($"{LogTag} placed objects restored {_restoredPlaced}/{_expectedStates.Count} after reloading the scene");
+            return mismatches.Count == 0 ? null : "placed objects did not come back after reloading the save: " + string.Join(", ", mismatches);
+        }
+
+        private static bool FinishPersistence(string problem)
+        {
+            _persistence = PersistenceChecked;
+            _persistenceProblem = problem;
+            _walkStepStartedAt = -1d;
+            return true;
         }
 
         private static string TryProgress(string objectiveId, out bool progressed)
@@ -514,6 +686,15 @@ namespace Shooter.Editor
                 problems.Add($"no '{CampaignRunner.LogTag} no save; starting ...' line; the campaign did not start without a save");
             }
 
+            if (_persistenceProblem != null)
+            {
+                problems.Add(_persistenceProblem);
+            }
+            else if (_persistence != PersistenceChecked && mission.Checkpoints.Count > 0)
+            {
+                problems.Add("the run ended before the placed objects were saved and reloaded");
+            }
+
             if (_walkProblem != null)
             {
                 problems.Add(_walkProblem);
@@ -527,7 +708,7 @@ namespace Shooter.Editor
             problems.AddRange(_errors);
 
             Debug.Log(
-                $"{LogTag} mission={mission.Id} started={_missionStarted} started without save={_startedWithoutSave} saved at checkpoint={_savedAtStart} death body collapsed={_deathBodyCollapsed} ragdoll={_ragdollCollapsed} frozen={_ragdollFrozen} removed={_deathBodyRemoved} objectives={_walkStep}/{mission.Objectives.Count} completed={_missionCompleted} errors={_errors.Count}");
+                $"{LogTag} mission={mission.Id} started={_missionStarted} started without save={_startedWithoutSave} saved at checkpoint={_savedAtStart} death body collapsed={_deathBodyCollapsed} ragdoll={_ragdollCollapsed} frozen={_ragdollFrozen} removed={_deathBodyRemoved} placed restored={_restoredPlaced}/{_expectedStates.Count} objectives={_walkStep}/{mission.Objectives.Count} completed={_missionCompleted} errors={_errors.Count}");
 
             var recorded = SessionState.GetString(ProblemsKey, string.Empty);
             foreach (var problem in problems)
@@ -605,11 +786,13 @@ namespace Shooter.Editor
         private static void DeleteSaves(string when)
         {
             var storage = FileSaveStorage.CreateDefault();
+            var saves = CampaignSaveFiles.Open(storage);
             foreach (var mission in CampaignSceneBuilder.Missions())
             {
+                // 一覧情報・配置物の状態・世代も消す。残すと次の走りで前の扉や敵の状態が戻る。
                 var slot = CampaignSaveSlots.For(mission.Id);
-                storage.Delete(slot);
-                Debug.Log($"{LogTag} deleted save slot={slot} {when} path={storage.PathFor(slot)}");
+                saves.Delete(slot);
+                Debug.Log($"{LogTag} deleted save slot={slot} and its info, world state and backups {when} path={storage.PathFor(slot)}");
             }
         }
 

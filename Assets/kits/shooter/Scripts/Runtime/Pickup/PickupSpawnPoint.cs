@@ -101,6 +101,9 @@ namespace Shooter.Runtime
 
         public bool IsAvailable => _respawn != null && _respawn.IsAvailable;
 
+        // まだ出していなければ false。拾われた知らせ (Collected) は出した後にしか来ないので、そこで読めば足りる。
+        public bool Respawns => _respawn != null && _respawn.Respawns;
+
         public float? RemainingSeconds => _respawn?.RemainingSeconds;
 
         private void Start()

@@ -115,6 +115,11 @@ namespace Shooter.Editor
                         points.Add(pickup.Feet);
                     }
                 }
+
+                if (element is CampaignDoorElement door)
+                {
+                    points.Add(door.PadCenter);
+                }
             }
 
             foreach (var enemy in AllEnemies())
@@ -148,6 +153,7 @@ namespace Shooter.Editor
 
             var driven = new HashSet<string>(StringComparer.Ordinal);
             var enemyIds = new HashSet<string>(StringComparer.Ordinal);
+            var doorIds = new HashSet<string>(StringComparer.Ordinal);
             var coverPointElements = 0;
             foreach (var element in Elements)
             {
@@ -199,6 +205,14 @@ namespace Shooter.Editor
 
                     case CampaignCoverPointsElement _:
                         coverPointElements++;
+                        break;
+
+                    case CampaignDoorElement door:
+                        if (!doorIds.Add(door.Id))
+                        {
+                            throw new ArgumentException($"mission '{Id}' uses the door id '{door.Id}' twice", nameof(Elements));
+                        }
+
                         break;
                 }
             }
@@ -425,6 +439,30 @@ namespace Shooter.Editor
         }
 
         public IReadOnlyList<CampaignPickupPlacement> Pickups { get; }
+    }
+
+    // 1 人で押して開ける扉。開けたことは配置物の状態としてセーブに残る。
+    public sealed class CampaignDoorElement : CampaignElement
+    {
+        public CampaignDoorElement(string objectName, string id, Vector3 padCenter, Vector3 doorBase)
+            : base(objectName)
+        {
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                throw new ArgumentException($"door '{objectName}' needs an id", nameof(id));
+            }
+
+            Id = id;
+            PadCenter = padCenter;
+            DoorBase = doorBase;
+        }
+
+        // セーブデータに残るので、一度出したら変えない。
+        public string Id { get; }
+
+        public Vector3 PadCenter { get; }
+
+        public Vector3 DoorBase { get; }
     }
 
     public enum CampaignPickupKind

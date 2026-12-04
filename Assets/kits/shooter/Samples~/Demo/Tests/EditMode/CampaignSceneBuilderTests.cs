@@ -126,8 +126,8 @@ namespace Shooter.Tests.EditMode
         {
             var layout = Populate();
 
-            // Level, GameBootstrap, MissionRunner, AreaA, Enemies, CoverPoints, Exit, Pickups, CampaignRunner, 2 つのチェックポイント。
-            Assert.That(_scene.GetRootGameObjects(), Has.Length.EqualTo(11));
+            // Level, GameBootstrap, MissionRunner, AreaA, Enemies, CoverPoints, Exit, Pickups, 扉, CampaignRunner, 2 つのチェックポイント。
+            Assert.That(_scene.GetRootGameObjects(), Has.Length.EqualTo(12));
             Assert.That(layout.Reveals, Is.Empty, "every Campaign01 enemy is there from the start");
             foreach (var enemy in layout.Enemies)
             {
@@ -165,6 +165,74 @@ namespace Shooter.Tests.EditMode
             Assert.That(layout.Area(CampaignSceneBuilder.ReachExitId).ObjectiveId, Is.EqualTo(CampaignSceneBuilder.ReachExitId));
             Assert.That(layout.Area(CampaignSceneBuilder.ReachExitId).Runner, Is.SameAs(layout.Runner));
             Assert.That(layout.Area(CampaignSceneBuilder.ReachExitId).GetComponent<BoxCollider>().isTrigger, Is.True);
+        }
+
+        [Test]
+        public void TheDoorTheOneTimePickupAndTheEnemiesCarryFixedIdsForTheSave()
+        {
+            var layout = Populate();
+
+            Assert.That(layout.WorldState, Is.Not.Null);
+            Assert.That(layout.WorldState.SceneId, Is.EqualTo(CampaignSceneBuilder.MissionId));
+            Assert.That(layout.WorldState.RestoreOnStart, Is.False, "the CampaignRunner restores after reading the save");
+            Assert.That(layout.WorldState.Source, Is.SameAs(layout.Campaign));
+            Assert.That(layout.Campaign.WorldStateRestorer, Is.SameAs(layout.WorldState));
+
+            var ids = Components<PersistentObject>().Select(p => p.Id).OrderBy(id => id, StringComparer.Ordinal).ToArray();
+            Assert.That(ids, Is.EqualTo(new[]
+            {
+                "Pickup-Launcher",
+                "ambush-1",
+                "ambush-2",
+                CampaignSceneBuilder.DoorId,
+                "patrol-1",
+                "patrol-2",
+            }), "the respawning ammo and the ammo crate are not saved");
+
+            foreach (var enemy in layout.Enemies)
+            {
+                var recorder = enemy.GetComponent<PersistentDamageable>();
+                Assert.That(recorder, Is.Not.Null, $"{enemy.Id} is saved when defeated");
+                Assert.That(recorder.Target, Is.SameAs(enemy.GetComponent<Damageable>()));
+                Assert.That(enemy.GetComponent<PersistentObject>().Id, Is.EqualTo(enemy.Id));
+            }
+
+            var launcher = Components<PersistentPickupSpawnPoint>();
+            Assert.That(launcher, Has.Length.EqualTo(1));
+            Assert.That(launcher[0].GetComponent<PickupSpawnPoint>().RespawnSeconds, Is.Zero);
+        }
+
+        [Test]
+        public void TheDoorOpensForOnePlayerAndIsSaved()
+        {
+            var layout = Populate();
+
+            Assert.That(layout.Doors, Has.Count.EqualTo(1));
+            var door = layout.Doors[0];
+            Assert.That(door.transform.root.name, Is.EqualTo(CampaignSceneBuilder.DoorObjectName));
+            Assert.That(door.Panel, Is.Not.Null);
+            Assert.That(door.Panel.GetComponent<Collider>().isTrigger, Is.False, "the closed panel blocks the way");
+            Assert.That(door.Interactable, Is.SameAs(door.GetComponent<GroupHoldInteractable>()));
+            Assert.That(door.Interactable.Definition, Is.Not.Null);
+            Assert.That(door.Interactable.Definition.RequiredCount, Is.EqualTo(CampaignSceneBuilder.DoorRequiredCount));
+            Assert.That(door.Interactable.Definition.HoldSeconds, Is.EqualTo(CampaignSceneBuilder.DoorHoldSeconds));
+            Assert.That(door.GetComponent<PlayerGroupHoldPresser>(), Is.Not.Null, "the player presses it with the Interact key");
+            Assert.That(door.GetComponent<PersistentCoopDoor>().Door, Is.SameAs(door));
+            Assert.That(door.GetComponent<PersistentObject>().Id, Is.EqualTo(CampaignSceneBuilder.DoorId));
+            Assert.That(CampaignSceneBuilder.RequiredPoints(), Does.Contain(CampaignSceneBuilder.DoorPadCenter), "the player can walk to the door");
+
+            Object.DestroyImmediate(door.Interactable.Definition);
+        }
+
+        [Test]
+        public void TheMissionAutosavesExceptInCombatAndCutscenes()
+        {
+            var spec = _definition.ReadAutosave();
+
+            Assert.That(_definition.Autosave, Is.EqualTo(CampaignSceneBuilder.AutosavePolicy));
+            Assert.That(spec.IntervalSeconds, Is.EqualTo(120f));
+            Assert.That(spec.MinGapSeconds, Is.EqualTo(30f));
+            Assert.That(spec.BlockingReasons, Is.EqualTo(new[] { CampaignRunner.CombatReason, CampaignRunner.CutsceneReason }));
         }
 
         [Test]
@@ -687,6 +755,16 @@ namespace Shooter.Tests.EditMode
                 AssetDatabase.GetAssetPath(campaigns[0].HardRules), Is.EqualTo(GameRulesAssetBuilder.CampaignHardPath));
             Assert.That(triggers, Is.EqualTo(2));
             Assert.That(enemies, Is.EqualTo(CampaignSceneBuilder.EnemyCount));
+            Assert.That(
+                campaigns[0].WorldStateRestorer,
+                Is.Not.Null,
+                $"rerun {nameof(CampaignSceneBuilder)}.Build to restore the placed objects from the save");
+            Assert.That(Components<PersistentCoopDoor>(), Has.Length.EqualTo(1), $"rerun {nameof(CampaignSceneBuilder)}.Build to add the door");
+            Assert.That(Components<PersistentDamageable>(), Has.Length.EqualTo(CampaignSceneBuilder.EnemyCount));
+            var hold = AssetDatabase.LoadAssetAtPath<GroupHoldDefinition>(CampaignSceneBuilder.DoorHoldPath);
+            Assert.That(hold, Is.Not.Null, $"rerun {nameof(CampaignSceneBuilder)}.Build to save the door's hold");
+            Assert.That(Components<PersistentCoopDoor>()[0].Door.Interactable.Definition, Is.SameAs(hold));
+            Assert.That(definition.Autosave, Is.EqualTo(CampaignSceneBuilder.AutosavePolicy), $"rerun {nameof(CampaignSceneBuilder)}.Build");
 
             var machete = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(WeaponAssetBuilder.MachetePath);
             Assert.That(machete, Is.Not.Null, $"run {nameof(WeaponAssetBuilder)}.Build");

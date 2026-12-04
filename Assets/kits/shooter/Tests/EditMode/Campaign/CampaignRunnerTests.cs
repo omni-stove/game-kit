@@ -17,7 +17,7 @@ namespace Shooter.Tests.EditMode
     // Edit Mode では Start/Update/OnTrigger* が走らず、シーンも読み直せない。
     // そこで 1 つのシーンにあたる物を CampaignScene にまとめて組み、読み直しは差し替えた処理で数え、
     // 読み直した後のシーンは新しい CampaignScene を組んで CampaignRunner.Begin を呼んで再現する。
-    public sealed class CampaignRunnerTests
+    public sealed partial class CampaignRunnerTests
     {
         private const string MissionName = "CampaignTestMission";
         private const string CheckpointId = "cp1";
@@ -279,6 +279,7 @@ namespace Shooter.Tests.EditMode
             AssertStartedFresh(scene);
         }
 
+        // 壊れた本体は世代から戻そうとし、戻せる世代も無ければセーブ無しとして最初から始める。
         [Test]
         public void IgnoresABrokenSave()
         {
@@ -286,7 +287,8 @@ namespace Shooter.Tests.EditMode
             var scene = BuildScene();
 
             ExpectCampaign($"started mission={MissionName}");
-            LogAssert.Expect(LogType.Warning, new Regex(@"^\[Campaign\] ignored a broken save; starting mission=.* from the beginning: "));
+            LogAssert.Expect(LogType.Warning, BackupSaveLog.NothingRestorable(Slot, BackupSaveSpec.DefaultGenerations));
+            ExpectCampaign($"no save; starting mission={MissionName} from the beginning");
             scene.Begin(_storage, () => _reloads++);
 
             AssertStartedFresh(scene);
@@ -389,12 +391,12 @@ namespace Shooter.Tests.EditMode
             var scene = BuildScene();
 
             ExpectCampaign($"started mission={MissionName}");
-            LogAssert.Expect(
-                LogType.Warning,
-                new Regex($@"^\[Campaign\] ignored a broken save; starting mission={MissionName} from the beginning: unsupported save data version 1 "));
+            LogAssert.Expect(LogType.Warning, BackupSaveLog.NothingRestorable(Slot, BackupSaveSpec.DefaultGenerations));
+            ExpectCampaign($"no save; starting mission={MissionName} from the beginning");
             scene.Begin(_storage, () => _reloads++);
 
             AssertStartedFresh(scene);
+            Assert.That(_storage.TryRead(Slot, out _), Is.True, "the unreadable save is left for inspection until the next save");
         }
 
         [Test]
@@ -1374,13 +1376,15 @@ namespace Shooter.Tests.EditMode
 
         private sealed class FlakyStorage : ISaveStorage
         {
+            private readonly Dictionary<string, string> _slots = new Dictionary<string, string>(StringComparer.Ordinal);
+
             public bool FailWrites { get; set; }
-            public string Text { get; private set; }
+
+            public string Text => _slots.TryGetValue(Slot, out var text) ? text : null;
 
             public bool TryRead(string slot, out string text)
             {
-                text = Text;
-                return text != null;
+                return _slots.TryGetValue(slot, out text);
             }
 
             public void Write(string slot, string text)
@@ -1390,12 +1394,12 @@ namespace Shooter.Tests.EditMode
                     throw new IOException("disk full");
                 }
 
-                Text = text;
+                _slots[slot] = text;
             }
 
             public void Delete(string slot)
             {
-                Text = null;
+                _slots.Remove(slot);
             }
         }
     }

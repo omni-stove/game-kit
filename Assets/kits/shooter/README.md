@@ -44,6 +44,9 @@
 ## Demo サンプル
 
 1. **Window > Package Manager** で Shooter Kit の **Samples** から **Demo Game** を **Import** する。
-2. **Shooter > Build All Scenes** を一度実行する (Editor を閉じて `make build-scenes` でもよい)。
+2. **Shooter > Build All Scenes** を一度実行する (Editor を閉じて `make build-scenes` でもよい)。キャンペーンのシーンだけを組み直すなら、`-batchmode -quit -executeMethod Shooter.Editor.CampaignSceneBuilder.Build` で組む。
+3. キャンペーンを遊ぶ。チェックポイントを通るたびと、ミッションに書いたオートセーブの間隔ごとにセーブされる。戦闘中とカットの間はオートセーブを待ち、終わってから保存する。
+4. ミッションを抜けてメインメニューに戻り、「続きから」を押す。最後のセーブの地点から始まり、開けた扉は開いたまま、拾った物は消えたまま、倒した敵は居ないままになる。セーブが壊れていても、前の世代のバックアップが読めれば、その時点から始まる。「最初から」を押すと、そのミッションのセーブとバックアップがすべて消える。
+5. セーブして読み直す流れを通しで確かめるなら、Editor を閉じて `-batchmode -executeMethod Shooter.Editor.CampaignSmokeRun.Run` を打つ (Play Mode に入るので `-quit` は付けない)。終わると Console に `placed restored=` で戻せた配置物の数が出て、全部戻っていれば終了コード 0 で閉じる。
 
 このリポジトリでは `Assets/Samples/ShooterKitDemo` が `Samples~/Demo` へのシンボリックリンクなので、サンプルは `Samples~/Demo` の下を直す。

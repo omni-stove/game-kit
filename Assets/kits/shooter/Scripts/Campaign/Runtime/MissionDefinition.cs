@@ -29,6 +29,36 @@ namespace Shooter.Runtime
         [SerializeField, TextArea(3, 12), Tooltip("難易度のルールのうち、このミッションだけ変える項目を書いたルールの JSON (例: {\"viewMode\": \"ThirdPerson\", \"actions\": {\"cover\": \"On\"}})。空なら難易度のルールのまま")]
         private string _rulesOverride = string.Empty;
 
+        [SerializeField, TextArea(2, 8), Tooltip("オートセーブの方針の JSON (例: {\"intervalSeconds\": 120, \"minGapSeconds\": 30, \"blockingReasons\": [\"combat\", \"cutscene\"]})。止める理由は combat (敵と撃ち合っている間) と cutscene (カットの間)。空ならチェックポイントでだけセーブする")]
+        private string _autosave = string.Empty;
+
+        public string Autosave
+        {
+            get => _autosave ?? string.Empty;
+            set => _autosave = value ?? string.Empty;
+        }
+
+        public bool HasAutosave => !string.IsNullOrWhiteSpace(_autosave);
+
+        // 空なら null。チェックポイントのセーブだけのミッションと、方針を書いたミッションを呼び出し側で分けられるようにする。
+        public AutosaveSpec ReadAutosave()
+        {
+            if (!HasAutosave)
+            {
+                return null;
+            }
+
+            var source = string.IsNullOrEmpty(name) ? "(unnamed mission)" : name;
+            try
+            {
+                return AutosaveJson.Parse(_autosave, $"mission '{source}' autosave");
+            }
+            catch (TuningJsonException e)
+            {
+                throw new MissionDefinitionException($"mission '{source}' has an invalid autosave: {e.Message}", e);
+            }
+        }
+
         public string DisplayNameKey
         {
             get => _displayNameKey ?? string.Empty;

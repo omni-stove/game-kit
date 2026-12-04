@@ -1194,7 +1194,9 @@ namespace Shooter.Runtime
 
         private bool ProbeSave(ISaveStorage storage, string missionId)
         {
-            if (CampaignSaveLookup.TryReadResumable(storage, missionId, CampaignLoadout.Format, out var save, out var problem))
+            // CampaignRunner と同じく、本体が壊れていれば世代から戻したものを見る。本体だけを見ると、戻せるセーブがあるのに「続きから」を出さなくなる。
+            var bodies = CampaignSaveFiles.Open(storage).Bodies;
+            if (CampaignSaveLookup.TryReadResumable(bodies, missionId, CampaignLoadout.Format, out var save, out var problem))
             {
                 var checkpoint = save.CheckpointId.Length > 0 ? save.CheckpointId : "(start)";
                 Debug.Log($"{CampaignRunner.LogTag} mission={missionId} can continue from checkpoint={checkpoint}", this);
@@ -1223,7 +1225,8 @@ namespace Shooter.Runtime
             {
                 beforeLoad = () =>
                 {
-                    CampaignSaveLookup.Delete(SaveStorage, missionId);
+                    // 本体だけでなく一覧情報・配置物の状態・世代も消し、最初から始めたときに前の扉や敵の状態が戻らないようにする。
+                    CampaignSaveFiles.Open(SaveStorage).Delete(CampaignSaveSlots.For(missionId));
                     Debug.Log($"{CampaignRunner.LogTag} deleted the save of mission={missionId} to start from the beginning", this);
                 };
             }
