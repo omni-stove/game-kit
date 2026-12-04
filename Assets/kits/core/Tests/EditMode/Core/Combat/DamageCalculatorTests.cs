@@ -7,6 +7,9 @@ namespace GameKit.Core.Tests
     public sealed class DamageCalculatorTests
     {
         private static readonly string[] _types = { "physical", "fire", "ice" };
+        private static readonly string[] _onlyPhysical = { "physical" };
+        private static readonly string[] _duplicateTypes = { "fire", " fire" };
+        private static readonly string[] _blankTypes = { "fire", "" };
 
         [Test]
         public void AHalfMultiplierHalvesTheDamage()
@@ -222,7 +225,7 @@ namespace GameKit.Core.Tests
         {
             var spec = DamageTypeSpec.Default;
 
-            Assert.That(spec.DamageTypes, Is.EqualTo(new[] { "physical" }));
+            Assert.That(spec.DamageTypes, Is.EqualTo(_onlyPhysical));
             Assert.That(spec.DefaultDamageType, Is.EqualTo("physical"));
             Assert.That(spec.Rounding, Is.EqualTo(DamageRounding.Nearest));
             Assert.That(spec.MinimumDamage, Is.EqualTo(0));
@@ -234,8 +237,8 @@ namespace GameKit.Core.Tests
         public void ABadSpecIsRefused()
         {
             Assert.That(Assert.Throws<ArgumentException>(() => new DamageTypeSpec(Array.Empty<string>())).ParamName, Is.EqualTo("damageTypes"));
-            Assert.That(Assert.Throws<ArgumentException>(() => new DamageTypeSpec(new[] { "fire", " fire" })).ParamName, Is.EqualTo("damageTypes"));
-            Assert.That(Assert.Throws<ArgumentException>(() => new DamageTypeSpec(new[] { "fire", "" })).ParamName, Is.EqualTo("damageTypes"));
+            Assert.That(Assert.Throws<ArgumentException>(() => new DamageTypeSpec(_duplicateTypes)).ParamName, Is.EqualTo("damageTypes"));
+            Assert.That(Assert.Throws<ArgumentException>(() => new DamageTypeSpec(_blankTypes)).ParamName, Is.EqualTo("damageTypes"));
             Assert.That(Assert.Throws<ArgumentException>(() => new DamageTypeSpec(_types, "poison")).ParamName, Is.EqualTo("defaultDamageType"));
             Assert.That(Assert.Throws<ArgumentException>(() => new DamageTypeSpec(_types, " ")).ParamName, Is.EqualTo("defaultDamageType"));
             Assert.That(

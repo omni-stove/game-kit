@@ -169,7 +169,7 @@ namespace Shooter.Server
         private int DamageAt(Placed placed, HitZone zone, float distance)
         {
             var impact = placed.Weapon.Impact;
-            return DamageCalculator.Calculate(impact.Damage, zone, distance, impact.Falloff, _data.Rules.ZoneDamage);
+            return Shooter.Core.DamageCalculator.Calculate(impact.Damage, zone, distance, impact.Falloff, _data.Rules.ZoneDamage);
         }
 
         private void LogFired(Placed placed, int targetId, string hitId, int damage)

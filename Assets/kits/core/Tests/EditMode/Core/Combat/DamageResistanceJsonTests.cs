@@ -8,6 +8,7 @@ namespace GameKit.Core.Tests
     {
         private const string _source = "resistances.json";
 
+        private static readonly string[] _enemyFieldNames = { "name", "weakness" };
         private static readonly string[] _expectedItemNames = { "resistances" };
         private static readonly string[] _expectedResistanceItemNames = { "damageTypeId", "kind", "value", "statId" };
 
@@ -73,13 +74,13 @@ namespace GameKit.Core.Tests
                 "{\"name\": \"slime\", \"weakness\": [{\"damageTypeId\": \"fire\", \"value\": 2}]}",
                 "slime.json",
                 "enemy JSON",
-                new[] { "name", "weakness" },
+                _enemyFieldNames,
                 fields => DamageResistanceJson.Read(fields, "weakness"));
 
             Assert.That(set.Find("fire", DamageResistanceKind.Multiplier).Value, Is.EqualTo(2f));
 
             var none = SpecJsonReader.Read(
-                "{\"name\": \"slime\"}", "slime.json", "enemy JSON", new[] { "name", "weakness" }, fields => DamageResistanceJson.Read(fields, "weakness"));
+                "{\"name\": \"slime\"}", "slime.json", "enemy JSON", _enemyFieldNames, fields => DamageResistanceJson.Read(fields, "weakness"));
             Assert.That(none, Is.SameAs(DamageResistanceSet.None));
         }
 

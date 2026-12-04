@@ -535,7 +535,7 @@ namespace Shooter.Server
 
         internal void DamageVehicle(in ServerShot shot, in ShotHit hit, int amount)
         {
-            var damage = DamageCalculator.Scale(amount, hit.DamageMultiplier);
+            var damage = Shooter.Core.DamageCalculator.Scale(amount, hit.DamageMultiplier);
             var attacker = _match.TryGetPlayer(shot.ShooterId, out _) ? shot.ShooterId : (int?)null;
             var dealt = _vehicles.Damage(hit.VehicleIndex, damage, attacker, hit.VehiclePartId);
             if (attacker.HasValue && dealt > 0 && !_vehicleHitConfirmed)
