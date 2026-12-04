@@ -99,7 +99,7 @@ namespace GameKit.Core
             var kept = new List<string>();
             for (var generation = 1; generation <= Spec.Generations && kept.Count < Spec.Generations - 1; generation++)
             {
-                if (_inner.TryRead(GenerationSlot(slot, generation), out var older) && older != null)
+                if (TryReadValid(GenerationSlot(slot, generation), out var older))
                 {
                     kept.Add(older);
                 }

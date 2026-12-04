@@ -284,6 +284,23 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void ABrokenGenerationDoesNotTakeThePlaceOfAValidOne()
+        {
+            var storage = Create(BackupSaveSpec.Default);
+            _inner.Slots[_slot] = "ok:4";
+            _inner.Slots["profile-backup1"] = "broken";
+            _inner.Slots["profile-backup2"] = "ok:2";
+            _inner.Slots["profile-backup3"] = "ok:1";
+
+            storage.Write(_slot, "ok:5");
+
+            Assert.That(_inner.Slots[_slot], Is.EqualTo("ok:5"));
+            Assert.That(_inner.Slots["profile-backup1"], Is.EqualTo("ok:4"));
+            Assert.That(_inner.Slots["profile-backup2"], Is.EqualTo("ok:2"));
+            Assert.That(_inner.Slots["profile-backup3"], Is.EqualTo("ok:1"));
+        }
+
+        [Test]
         public void AFailedWriteKeepsTheSlotReadable()
         {
             var storage = Create(BackupSaveSpec.Default);
