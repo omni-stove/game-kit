@@ -53,7 +53,8 @@ namespace GameKit.Core
 
             foreach (var material in recipe.Materials)
             {
-                if (!Inventory.Catalog.TryFind(material.ItemId, out _))
+                // 手に持つ物の山は持ち主が持つ物から作り直されるので、材料にすると使っても減らない
+                if (!Inventory.Catalog.TryFind(material.ItemId, out var materialItem) || materialItem.IsHeld)
                 {
                     return CraftResult.UnknownItem;
                 }

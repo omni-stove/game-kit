@@ -680,6 +680,12 @@ namespace GameKit.Core
                     throw new ArgumentException("taken must not contain an empty entry", nameof(taken));
                 }
 
+                // 手に持つ物の山は持ち主が持つ物から作り直す (Hold) ので、減らさない
+                if (!Catalog.TryFind(entry.ItemId, out var takenItem) || takenItem.IsHeld)
+                {
+                    return false;
+                }
+
                 if (CountIn(stacks, entry.ItemId) < entry.Count)
                 {
                     return false;

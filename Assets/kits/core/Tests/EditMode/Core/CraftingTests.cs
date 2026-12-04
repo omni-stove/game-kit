@@ -161,10 +161,13 @@ namespace GameKit.Core.Tests
                 new Recipe("ghost", new[] { new ItemCount(_wood, 1) }, _unlisted),
                 new Recipe("held", new[] { new ItemCount(_wood, 1) }, _sword),
                 new Recipe("lost", new[] { new ItemCount(_unlisted, 1) }, _plank),
+                new Recipe("heldMaterial", new[] { new ItemCount(_sword, 1) }, _plank),
             });
             var inventory = NewInventory();
             inventory.Add(_wood, 5);
             var crafting = new Crafting(unlisted, inventory);
+            Assert.That(crafting.Start("heldMaterial", null), Is.EqualTo(CraftResult.UnknownItem));
+            Assert.That(inventory.TryExchange(new[] { new ItemCount(_sword, 1) }, new[] { new ItemCount(_plank, 1) }), Is.False);
 
             Assert.That(crafting.Start("nothing", null), Is.EqualTo(CraftResult.UnknownRecipe));
             Assert.That(crafting.Check("nothing", null), Is.EqualTo(CraftResult.UnknownRecipe));
