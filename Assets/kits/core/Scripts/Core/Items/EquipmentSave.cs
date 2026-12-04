@@ -75,7 +75,7 @@ namespace GameKit.Core
                 return null;
             }
 
-            if (!root.TryGetValue(EquippedListItem,out var equipped) || !(equipped is List<object> list))
+            if (!root.TryGetValue(EquippedListItem, out var equipped) || !(equipped is List<object> list))
             {
                 problem = "the saved equipment has no equipped list";
                 return null;
