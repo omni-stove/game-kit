@@ -56,6 +56,24 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheMagazineIsFoundAndAnAttachmentsWinsOverTheModels()
+        {
+            var model = Create("Rifle", null);
+            Assert.That(new WeaponSockets(model.transform).Magazine, Is.Null, "a model without the mark has no magazine socket");
+
+            var own = CreateSocket("Mag", model.transform, WeaponSockets.MagazineName);
+            Assert.That(WeaponSockets.MagazineName, Is.EqualTo("Socket_Magazine"));
+            Assert.That(new WeaponSockets(model.transform).Magazine, Is.SameAs(own.transform));
+            Assert.That(new WeaponSockets(model.transform).Support, Is.Null, "the magazine is not the support");
+
+            var drum = Create("Drum", model.transform);
+            drum.AddComponent<WeaponAttachmentModel>();
+            var held = CreateSocket("DrumMag", drum.transform, WeaponSockets.MagazineName);
+            Assert.That(new WeaponSockets(model.transform).Magazine, Is.SameAs(held.transform));
+            Assert.That(WeaponSockets.None.Magazine, Is.Null);
+        }
+
+        [Test]
         public void SocketPosesFollowTheSocketTransforms()
         {
             var model = Create("Rifle", null);
