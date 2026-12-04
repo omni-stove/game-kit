@@ -55,10 +55,10 @@ namespace GameKit.Core.Tests
         {
             Assert.That(
                 SquadOrderJson.ItemNames,
-                Is.EqualTo(ExpectedItemNames));
+                Is.EqualTo(_expectedItemNames));
         }
 
-        static readonly string[] ExpectedItemNames =
+        static readonly string[] _expectedItemNames =
             { "holdSeconds", "maxDistance", "enemyAimToleranceDegrees", "nearbyRadius", "followDistance", "leashDistance" };
 
         [Test]
