@@ -8,6 +8,7 @@ namespace GameKit.Core.Tests
     public sealed class FastTravelPointsTests
     {
         private static readonly string[] _combat = { "combat" };
+        private static readonly string[] _blankBlockers = { "", " " };
 
         private static FastTravelSpec Spec()
         {
@@ -72,7 +73,7 @@ namespace GameKit.Core.Tests
             Assert.That(refusal, Is.EqualTo(FastTravelRefusal.Blocked));
             Assert.That(destination, Is.Null);
             Assert.That(blocker, Is.EqualTo("combat"));
-            Assert.That(points.Check("village", new[] { "", " " }), Is.EqualTo(FastTravelRefusal.None));
+            Assert.That(points.Check("village", _blankBlockers), Is.EqualTo(FastTravelRefusal.None));
             Assert.That(points.Check("village", Array.Empty<string>()), Is.EqualTo(FastTravelRefusal.None));
         }
 
