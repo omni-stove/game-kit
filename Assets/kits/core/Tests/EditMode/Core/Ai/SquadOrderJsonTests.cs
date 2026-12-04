@@ -55,8 +55,11 @@ namespace GameKit.Core.Tests
         {
             Assert.That(
                 SquadOrderJson.ItemNames,
-                Is.EqualTo(new[] { "holdSeconds", "maxDistance", "enemyAimToleranceDegrees", "nearbyRadius", "followDistance", "leashDistance" }));
+                Is.EqualTo(ExpectedItemNames));
         }
+
+        static readonly string[] ExpectedItemNames =
+            { "holdSeconds", "maxDistance", "enemyAimToleranceDegrees", "nearbyRadius", "followDistance", "leashDistance" };
 
         [Test]
         public void AnOutOfRangeValueNamesItsItem()
