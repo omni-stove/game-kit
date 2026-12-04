@@ -1,10 +1,10 @@
 using System;
 using System.Globalization;
 using System.Numerics;
-using GameKit.Core;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
+    // 指示の種類の列挙型 (shooter の BotErrandKind など) は各キットが持つので、決まった型でなく型引数で受ける。
     public static class SquadOrderLog
     {
         public const string Tag = "[Squad]";
@@ -27,7 +27,8 @@ namespace Shooter.Core
                 spec.LeashDistance);
         }
 
-        public static string Issued(BotErrandKind kind, string target, Vector3 at, int recipients, bool squads)
+        public static string Issued<TKind>(TKind kind, string target, Vector3 at, int recipients, bool squads)
+            where TKind : struct, Enum
         {
             return Tag + " order kind=" + kind + " target=" + Token(target) + " at=" + Point(at)
                 + " recipients=" + recipients.ToString(CultureInfo.InvariantCulture) + " squads=" + (squads ? "true" : "false");
@@ -38,7 +39,8 @@ namespace Shooter.Core
             return Tag + " refused reason=" + reason;
         }
 
-        public static string Accepted(string botId, BotErrandKind kind, string target, Vector3 at)
+        public static string Accepted<TKind>(string botId, TKind kind, string target, Vector3 at)
+            where TKind : struct, Enum
         {
             return Tag + " accepted id=" + Token(botId) + " kind=" + kind + " target=" + Token(target) + " at=" + Point(at);
         }
@@ -53,12 +55,14 @@ namespace Shooter.Core
             return Tag + " engage id=" + Token(botId) + " target=" + Token(target);
         }
 
-        public static string Done(string botId, BotErrandKind kind, string reason, BotErrandKind next)
+        public static string Done<TKind>(string botId, TKind kind, string reason, TKind next)
+            where TKind : struct, Enum
         {
             return Tag + " done id=" + Token(botId) + " kind=" + kind + " reason=" + Token(reason) + " next=" + next;
         }
 
-        public static string Screen(BotErrandKind kind, PingScreenPlacement placement)
+        public static string Screen<TKind>(TKind kind, PingScreenPlacement placement)
+            where TKind : struct, Enum
         {
             return string.Format(
                 CultureInfo.InvariantCulture,

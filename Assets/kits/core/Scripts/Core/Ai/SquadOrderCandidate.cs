@@ -1,7 +1,6 @@
 using System.Numerics;
-using GameKit.Core;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     public readonly struct SquadOrderCandidate
     {

@@ -1,6 +1,6 @@
 using System;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     // 長押しのつもりで押した瞬間に照準の先へ指示が出ないよう、Tap は離したときに出す。
     public sealed class SquadOrderButton
