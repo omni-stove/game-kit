@@ -138,6 +138,71 @@ namespace GameKit.Samples.Minimal
             return Read(text, sourceName, MinimalResources.CutsceneAnchorsPath, MinimalCutsceneAnchorsJson.Parse, MinimalCutsceneAnchors.Empty);
         }
 
+        public static MinimalItems ReadItems(string text, string sourceName)
+        {
+            return Read(text, sourceName, MinimalResources.ItemsPath, MinimalItemsJson.Parse, MinimalItems.Empty);
+        }
+
+        public static EquipmentSpec ReadEquipment(string text, string sourceName)
+        {
+            return Read(text, sourceName, MinimalResources.EquipmentPath, EquipmentJson.Parse, EquipmentSpec.Default);
+        }
+
+        public static RecipeSpec ReadRecipes(string text, string sourceName)
+        {
+            return Read(text, sourceName, MinimalResources.RecipesPath, RecipeJson.Parse, RecipeSpec.Default);
+        }
+
+        public static CodexSpec ReadCodex(string text, string sourceName)
+        {
+            return Read(text, sourceName, MinimalResources.CodexPath, CodexJson.Parse, CodexSpec.Default);
+        }
+
+        public static FastTravelSpec ReadFastTravel(string text, string sourceName)
+        {
+            return Read(text, sourceName, MinimalResources.FastTravelPath, FastTravelJson.Parse, FastTravelSpec.Default);
+        }
+
+        public static MapRevealSpec ReadMapReveal(string text, string sourceName)
+        {
+            return Read(text, sourceName, MinimalResources.MapRevealPath, MapRevealJson.Parse, MapRevealSpec.Default);
+        }
+
+        // 1 つずつは読めても、持ち物・装備・レシピ・調整値が互いに食い違うと回を作れないので、そのときは持ち物から既定 (無し) に戻す。
+        public static MinimalContent CheckContent(MinimalSpec spec, FactionTable factions, MinimalContent content)
+        {
+            if (spec == null)
+            {
+                throw new ArgumentNullException(nameof(spec));
+            }
+
+            if (content == null)
+            {
+                throw new ArgumentNullException(nameof(content));
+            }
+
+            try
+            {
+                var game = new MinimalGame(spec, factions, content);
+                foreach (var recipe in content.Recipes.Recipes)
+                {
+                    var check = game.Crafting.Check(recipe, recipe.StationId);
+                    if (check == CraftResult.UnknownItem)
+                    {
+                        throw new ArgumentException("the recipe '" + recipe.Id + "' uses an item that is not in the items or is not the trophy");
+                    }
+                }
+
+                return content;
+            }
+            catch (ArgumentException e)
+            {
+                Debug.LogError(
+                    $"{LogTag} the items ({MinimalResources.ItemsPath}), equipment ({MinimalResources.EquipmentPath}) and recipes ({MinimalResources.RecipesPath}) do not fit: {e.Message}; playing without them");
+                return MinimalContent.Empty;
+            }
+        }
+
         // 音量の既定は保存と同じ形の JSON で書き、保存が無いときや保存に欠けた値があるときに使う。
         public static VolumeSettings ReadVolumeDefaults(string text, string sourceName)
         {

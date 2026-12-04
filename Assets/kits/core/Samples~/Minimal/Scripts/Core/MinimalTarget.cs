@@ -11,6 +11,11 @@ namespace GameKit.Samples.Minimal
         }
 
         public MinimalTarget(int index, int colliderId, Vector3 center, int maxHealth, string factionId, bool isHostile)
+            : this(index, colliderId, center, maxHealth, factionId, isHostile, factionId)
+        {
+        }
+
+        public MinimalTarget(int index, int colliderId, Vector3 center, int maxHealth, string factionId, bool isHostile, string codexId)
         {
             Index = index;
             ColliderId = colliderId;
@@ -18,6 +23,7 @@ namespace GameKit.Samples.Minimal
             Health = new Health(maxHealth);
             FactionId = SpecLists.Id(factionId, nameof(factionId));
             IsHostile = isHostile;
+            CodexId = SpecLists.Id(codexId, nameof(codexId));
         }
 
         public int Index { get; }
@@ -33,6 +39,8 @@ namespace GameKit.Samples.Minimal
 
         // 陣営の表はゲームの間に変わらないので、毎回の攻撃で引き直さず作るときに決めておく。
         public bool IsHostile { get; }
+
+        public string CodexId { get; }
 
         public bool IsBroken => Health.IsDead;
     }

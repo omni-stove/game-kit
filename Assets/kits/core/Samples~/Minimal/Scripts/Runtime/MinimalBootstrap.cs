@@ -77,6 +77,24 @@ namespace GameKit.Samples.Minimal
         [SerializeField, Tooltip("試合の前に流すカットの JSON。空なら Resources/" + MinimalResources.CutscenePath + " から読む")]
         private AssetOverride<TextAsset> _cutsceneJson;
 
+        [SerializeField, Tooltip("的のかけらの他に持てる物と、始めに持つ物の JSON。空なら Resources/" + MinimalResources.ItemsPath + " から読む")]
+        private AssetOverride<TextAsset> _items;
+
+        [SerializeField, Tooltip("装備のスロットと装備の補正の JSON。空なら Resources/" + MinimalResources.EquipmentPath + " から読む")]
+        private AssetOverride<TextAsset> _equipment;
+
+        [SerializeField, Tooltip("クラフトのレシピの JSON。空なら Resources/" + MinimalResources.RecipesPath + " から読む")]
+        private AssetOverride<TextAsset> _recipes;
+
+        [SerializeField, Tooltip("図鑑の段階と項目の JSON。空なら Resources/" + MinimalResources.CodexPath + " から読む")]
+        private AssetOverride<TextAsset> _codex;
+
+        [SerializeField, Tooltip("ファストトラベルの移動先の JSON。空なら Resources/" + MinimalResources.FastTravelPath + " から読む")]
+        private AssetOverride<TextAsset> _fastTravel;
+
+        [SerializeField, Tooltip("探索済みの範囲を数える格子の JSON。空なら Resources/" + MinimalResources.MapRevealPath + " から読む")]
+        private AssetOverride<TextAsset> _mapReveal;
+
         [SerializeField, Tooltip("試合の前のカットを流す部品。空ならカットを流さずに試合を始める")]
         private CutscenePlayer _cutscene;
 
@@ -123,8 +141,13 @@ namespace GameKit.Samples.Minimal
         private GameObject _touch;
         private bool _listeningForDevices;
         private InputActionReference _skipReference;
+        private MinimalTravelMarkers _travelMarkers;
+        private readonly List<FastTravelPoint> _found = new List<FastTravelPoint>();
 
         public event Action<MinimalTarget> TargetBroken;
+
+        // 知らせの文のキーと、文に入れる名前のキー (無ければ null)。文は HUD が今の言語で引く。
+        public event Action<string, string> Noticed;
 
         public event Action<MinimalTarget> TargetSpared;
 
@@ -139,6 +162,12 @@ namespace GameKit.Samples.Minimal
         public SceneTransitionSpec TransitionSpec { get; private set; }
 
         public MinimalGame Game { get; private set; }
+
+        public MinimalContent Content { get; private set; } = MinimalContent.Empty;
+
+        public MinimalDiscovery Discovery { get; private set; }
+
+        public MinimalTravelMarkers TravelMarkers => _travelMarkers;
 
         public MinimalTexts Texts { get; private set; }
 
@@ -164,7 +193,7 @@ namespace GameKit.Samples.Minimal
 
         public bool IsSwitching => _transitions != null && _transitions.IsRunning;
 
-        public bool IsReady => Game != null && Controls != null && Texts != null && Hints != null && Consent != null;
+        public bool IsReady => Game != null && Controls != null && Texts != null && Hints != null && Consent != null && Discovery != null;
 
         // クラウドの保存先を持つゲームが差し込む口。null なら手元だけで保存し、同意しても何も送らない。
         public static Func<ICloudSaveBackend> CloudBackendSource { get; set; }
@@ -284,14 +313,16 @@ namespace GameKit.Samples.Minimal
                 Game.TargetSpared -= OnTargetSpared;
                 Game.TargetBroken -= OnTargetBroken;
                 Game.PlayerFell -= OnPlayerFell;
+                Game.CraftFinished -= OnCraftFinished;
             }
 
-            Game = new MinimalGame(Spec, Factions);
+            Game = new MinimalGame(Spec, Factions, Content);
             Game.Ended += OnEnded;
             Game.TargetHit += OnTargetHit;
             Game.TargetSpared += OnTargetSpared;
             Game.TargetBroken += OnTargetBroken;
             Game.PlayerFell += OnPlayerFell;
+            Game.CraftFinished += OnCraftFinished;
             _stage.Place(Spec);
         }
 
@@ -439,6 +470,11 @@ namespace GameKit.Samples.Minimal
                 TryCheck(Spec, Factions, out _friendly, out _);
             }
 
+            Content = MinimalData.CheckContent(Spec, Factions, new MinimalContent(
+                MinimalData.ReadItems(Text(_items, MinimalResources.ItemsPath, out var itemsName), itemsName),
+                MinimalData.ReadEquipment(Text(_equipment, MinimalResources.EquipmentPath, out var equipmentName), equipmentName),
+                MinimalData.ReadRecipes(Text(_recipes, MinimalResources.RecipesPath, out var recipesName), recipesName)));
+
             HitStop = new HitStop(
                 MinimalData.ReadHitStop(Text(_hitStop, MinimalResources.HitStopPath, out var hitStopName), hitStopName),
                 _arbitration);
@@ -515,6 +551,22 @@ namespace GameKit.Samples.Minimal
             Challenges.Load();
             CloudSave.SlotPulled += OnSlotPulled;
 
+            Discovery = new MinimalDiscovery(
+                MinimalData.ReadCodex(Text(_codex, MinimalResources.CodexPath, out var codexName), codexName),
+                MinimalData.ReadMapReveal(Text(_mapReveal, MinimalResources.MapRevealPath, out var mapName), mapName),
+                MinimalData.ReadFastTravel(Text(_fastTravel, MinimalResources.FastTravelPath, out var travelName), travelName),
+                local,
+                message => Debug.LogWarning($"{LogTag} {message}"));
+            try
+            {
+                Discovery.Load();
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                // 読めなくても遊べるので、空から始めてログに残す。次に保存したときに書き直す。
+                Debug.LogError($"{LogTag} the codex and the explored map could not be read: {e.Message}; starting from nothing", this);
+            }
+
             Platform = MinimalPlatform.Offline(
                 MinimalData.ReadOwnership(Text(_ownership, MinimalResources.OwnershipPath, out var ownershipName), ownershipName));
             Platform.CheckOwnership();
@@ -530,6 +582,7 @@ namespace GameKit.Samples.Minimal
             EnsureAutoPauser();
             EnsureTimeOfDay();
             EnsureStage();
+            BuildTravelMarkers();
             EnsureCamera();
             ApplyColors();
             CreateGame();
@@ -592,6 +645,15 @@ namespace GameKit.Samples.Minimal
                 Destroy(_touch);
                 _touch = null;
             }
+
+            if (_travelMarkers != null)
+            {
+                Destroy(_travelMarkers.gameObject);
+                _travelMarkers = null;
+            }
+
+            // 歩いて開いたマスは回の終わりまで書かないので、途中で Play を抜けても残す。
+            SaveDiscovery();
 
             if (Colors != null)
             {
@@ -743,9 +805,200 @@ namespace GameKit.Samples.Minimal
                 return;
             }
 
+            if (Game.State == GameModeState.Playing)
+            {
+                ReadGearInput();
+            }
+            else if (Controls.Travel.WasPressedThisFrame())
+            {
+                // ラウンドが終わったあとの移動も TravelTo に断らせ、理由を知らせるため。
+                Travel();
+            }
+
             Game.Step(Controls.Read(), Mathf.Min(Time.deltaTime, MaxStepSeconds));
+            if (Game.State == GameModeState.Playing)
+            {
+                Explore();
+            }
+
             _stage.PlacePlayer(Game.PlayerPosition, Game.Facing);
             Platform.Show(Game);
+        }
+
+        public EquipmentResult CycleEquipment()
+        {
+            RequireGame();
+            var slots = Game.Equipment.Spec.Slots;
+            var before = slots.Count > 0 ? Game.Equipment.ItemIn(slots[0].Id) : null;
+            var result = Game.CycleEquipment(out var slotId);
+            var after = slotId != null ? Game.Equipment.ItemIn(slotId) : null;
+            Debug.Log(MinimalLog.Equipment(slotId, result, Game.Equipment), this);
+            var shown = after ?? before;
+            Noticed?.Invoke(
+                MinimalTextKeys.EquipNoticeKey(result, after != null),
+                result == EquipmentResult.Done && shown != null ? ItemNameKey(shown) : null);
+            return result;
+        }
+
+        public CraftResult Craft()
+        {
+            RequireGame();
+            var result = Game.CraftFirstReady(out var recipe);
+            ReportCraft(recipe, result);
+            return result;
+        }
+
+        public FastTravelPoint SelectNextDestination()
+        {
+            RequireGame();
+            var point = Discovery.SelectNextDestination();
+            Debug.Log(MinimalLog.Selected(point), this);
+            return point;
+        }
+
+        public FastTravelRefusal Travel()
+        {
+            RequireGame();
+            var refusal = Discovery.TravelTo(Game, out var destination, out var blockerId);
+            if (refusal != FastTravelRefusal.None)
+            {
+                Debug.Log(MinimalLog.TravelRefused(refusal, Discovery.Destination?.Id, blockerId), this);
+                Noticed?.Invoke(MinimalTextKeys.TravelNoticeKey(refusal), null);
+                return refusal;
+            }
+
+            Debug.Log(MinimalLog.Traveled(destination), this);
+            _stage.PlacePlayer(Game.PlayerPosition, Game.Facing);
+            Noticed?.Invoke(MinimalTextKeys.TravelNoticeKey(refusal), destination.NameKey);
+            Explore();
+            SaveDiscovery();
+            return refusal;
+        }
+
+        private void ReadGearInput()
+        {
+            if (Controls.Equip.WasPressedThisFrame())
+            {
+                CycleEquipment();
+            }
+
+            if (Controls.Craft.WasPressedThisFrame())
+            {
+                Craft();
+            }
+
+            if (Controls.Destination.WasPressedThisFrame())
+            {
+                SelectNextDestination();
+            }
+
+            if (Controls.Travel.WasPressedThisFrame())
+            {
+                Travel();
+            }
+        }
+
+        private void RequireGame()
+        {
+            if (Game == null || Discovery == null)
+            {
+                throw new InvalidOperationException("the game is not set up yet");
+            }
+        }
+
+        private void Explore()
+        {
+            var revealed = Discovery.Walk(Game.PlayerPosition, _found);
+            if (revealed > 0)
+            {
+                Debug.Log(MinimalLog.Explore(revealed, Discovery.Map), this);
+            }
+
+            if (_found.Count == 0)
+            {
+                return;
+            }
+
+            foreach (var point in _found)
+            {
+                Debug.Log(MinimalLog.Discovered(point), this);
+                Noticed?.Invoke(MinimalTextKeys.NoticeTravelFound, point.NameKey);
+            }
+
+            if (_travelMarkers != null)
+            {
+                _travelMarkers.Show(Discovery.Travel);
+            }
+
+            SaveDiscovery();
+        }
+
+        private void ReportCraft(Recipe recipe, CraftResult result)
+        {
+            Debug.Log(MinimalLog.Craft(recipe?.Id, result, Game.Inventory), this);
+            Noticed?.Invoke(MinimalTextKeys.CraftNoticeKey(result), recipe != null ? RecipeNameKey(recipe) : null);
+        }
+
+        private void ReportCodex(IReadOnlyList<CodexDiscovery> raised)
+        {
+            if (raised.Count == 0)
+            {
+                return;
+            }
+
+            foreach (var discovery in raised)
+            {
+                Debug.Log(MinimalLog.Codex(discovery, Discovery.CodexCompleted, Discovery.CodexTotal), this);
+                if (discovery.Completed)
+                {
+                    Noticed?.Invoke(MinimalTextKeys.NoticeCodexComplete, discovery.Entry.DisplayNameKey);
+                }
+                else if (discovery.IsFirst)
+                {
+                    Noticed?.Invoke(MinimalTextKeys.NoticeCodexNew, discovery.Entry.DisplayNameKey);
+                }
+            }
+
+            SaveDiscovery();
+        }
+
+        private void SaveDiscovery()
+        {
+            if (Discovery == null)
+            {
+                return;
+            }
+
+            try
+            {
+                Discovery.Save();
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                // 保存できなくても遊びは続けられるので、止めずにログに残す。次に保存したときに書き直す。
+                Debug.LogError($"{LogTag} the codex and the explored map could not be saved: {e.Message}", this);
+            }
+        }
+
+        private string ItemNameKey(string itemId)
+        {
+            return Game.Inventory.Catalog.TryFind(itemId, out var item) ? item.NameKey : string.Empty;
+        }
+
+        private string RecipeNameKey(Recipe recipe)
+        {
+            return recipe.NameKey.Length > 0 ? recipe.NameKey : ItemNameKey(recipe.OutputItemId);
+        }
+
+        private void BuildTravelMarkers()
+        {
+            if (_travelMarkers != null)
+            {
+                return;
+            }
+
+            _travelMarkers = MinimalTravelMarkers.Create(Discovery.Travel.Spec, _look);
+            _travelMarkers.Show(Discovery.Travel);
         }
 
         private void LateUpdate()
@@ -1094,11 +1347,19 @@ namespace GameKit.Samples.Minimal
         {
             PlayHit();
             RequestHitStop(Spec.HitStopStrengthId);
+            ReportCodex(Discovery.SeeTarget(target));
         }
 
+        // 図鑑の知らせを的の知らせの後に出し、初めて載ったときは図鑑の方を見せる。
         private void OnTargetSpared(MinimalTarget target)
         {
             TargetSpared?.Invoke(target);
+            ReportCodex(Discovery.SeeTarget(target));
+        }
+
+        private void OnCraftFinished(Recipe recipe, CraftResult result)
+        {
+            ReportCraft(recipe, result);
         }
 
         private void OnTargetBroken(MinimalTarget target)
@@ -1109,6 +1370,7 @@ namespace GameKit.Samples.Minimal
             RequestHitStop(Spec.BreakHitStopStrengthId);
             SaveChallenges(Challenges.RecordBreak(DateTime.UtcNow));
             TargetBroken?.Invoke(target);
+            ReportCodex(Discovery.BreakTarget(target));
         }
 
         private void OnPlayerFell()
@@ -1118,7 +1380,8 @@ namespace GameKit.Samples.Minimal
 
         private void OnEnded(MinimalOutcome outcome)
         {
-            Record = Record.WithPlay(outcome, Game.ElapsedSeconds, Game.TrophyCount);
+            Record = Record.WithPlay(outcome, Game.ElapsedSeconds, Game.CollectedTrophies);
+            SaveDiscovery();
             try
             {
                 _records.Save(Record);

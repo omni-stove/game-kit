@@ -30,6 +30,10 @@ namespace GameKit.Samples.Minimal
         public const string ResumeAction = "Resume";
         public const string ColorVisionAction = "ColorVision";
         public const string SkipAction = "Skip";
+        public const string EquipAction = "Equip";
+        public const string CraftAction = "Craft";
+        public const string DestinationAction = "Destination";
+        public const string TravelAction = "Travel";
 
         public const string KeyboardGroup = "Keyboard";
         public const string GamepadGroup = "Gamepad";
@@ -51,6 +55,10 @@ namespace GameKit.Samples.Minimal
             ResumeAction,
             ColorVisionAction,
             SkipAction,
+            EquipAction,
+            CraftAction,
+            DestinationAction,
+            TravelAction,
         };
 
         private readonly InputActionMap _map;
@@ -109,6 +117,14 @@ namespace GameKit.Samples.Minimal
         public InputAction ColorVision => _map.FindAction(ColorVisionAction, true);
 
         public InputAction Skip => _map.FindAction(SkipAction, true);
+
+        public InputAction Equip => _map.FindAction(EquipAction, true);
+
+        public InputAction Craft => _map.FindAction(CraftAction, true);
+
+        public InputAction Destination => _map.FindAction(DestinationAction, true);
+
+        public InputAction Travel => _map.FindAction(TravelAction, true);
 
         public bool IsRebinding => _rebinding != null;
 

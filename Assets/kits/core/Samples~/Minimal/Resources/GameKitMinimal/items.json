@@ -1,0 +1,9 @@
+{
+  "items": [
+    { "id": "3f6b2a10-8c4d-4e5f-9a6b-7c8d9e0f1a2b", "nameKey": "minimal.item.boots", "maxStack": 1 },
+    { "id": "4a7c3b21-9d5e-4f60-8b7c-8d9e0f1a2b3c", "nameKey": "minimal.item.springShoes", "maxStack": 1 }
+  ],
+  "starting": [
+    { "itemId": "3f6b2a10-8c4d-4e5f-9a6b-7c8d9e0f1a2b", "count": 1 }
+  ]
+}

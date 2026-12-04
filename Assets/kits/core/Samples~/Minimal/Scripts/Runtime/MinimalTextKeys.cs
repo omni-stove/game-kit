@@ -62,6 +62,35 @@ namespace GameKit.Samples.Minimal
         public const string PresenceEnded = MinimalPlatform.PresenceEndedKey;
         public const string LoadingHint = "minimal.loading.hint";
         public const string CutsceneSkip = "minimal.cutscene.skip";
+        public const string Stats = "minimal.hud.stats";
+        public const string Equipped = "minimal.hud.equipped";
+        public const string EquippedNone = "minimal.equipment.none";
+        public const string Carrying = "minimal.hud.carrying";
+        public const string CarryingNone = "minimal.hud.carrying.none";
+        public const string Separator = "minimal.hud.separator";
+        public const string Recipe = "minimal.hud.recipe";
+        public const string Material = "minimal.hud.material";
+        public const string Crafting = "minimal.hud.crafting";
+        public const string Codex = "minimal.hud.codex";
+        public const string Explored = "minimal.hud.explored";
+        public const string Travel = "minimal.hud.travel";
+        public const string TravelNone = "minimal.hud.travel.none";
+        public const string NoticeEquipped = "minimal.notice.equipped";
+        public const string NoticeUnequipped = "minimal.notice.unequipped";
+        public const string NoticeEquipNone = "minimal.notice.equipNone";
+        public const string NoticeEquipFull = "minimal.notice.equipFull";
+        public const string NoticeCrafted = "minimal.notice.crafted";
+        public const string NoticeCraftStarted = "minimal.notice.craftStarted";
+        public const string NoticeCraftMissing = "minimal.notice.craftMissing";
+        public const string NoticeCraftNoRoom = "minimal.notice.craftNoRoom";
+        public const string NoticeCraftBusy = "minimal.notice.craftBusy";
+        public const string NoticeCraftNone = "minimal.notice.craftNone";
+        public const string NoticeCodexNew = "minimal.notice.codexNew";
+        public const string NoticeCodexComplete = "minimal.notice.codexComplete";
+        public const string NoticeTravelFound = "minimal.notice.travelFound";
+        public const string NoticeTraveled = "minimal.notice.traveled";
+        public const string NoticeTravelNone = "minimal.notice.travelNone";
+        public const string NoticeTravelBlocked = "minimal.notice.travelBlocked";
 
         public static IReadOnlyList<string> All { get; } = new[]
         {
@@ -119,7 +148,82 @@ namespace GameKit.Samples.Minimal
             PresenceEnded,
             LoadingHint,
             CutsceneSkip,
+            Stats,
+            Equipped,
+            EquippedNone,
+            Carrying,
+            CarryingNone,
+            Separator,
+            Recipe,
+            Material,
+            Crafting,
+            Codex,
+            Explored,
+            Travel,
+            TravelNone,
+            NoticeEquipped,
+            NoticeUnequipped,
+            NoticeEquipNone,
+            NoticeEquipFull,
+            NoticeCrafted,
+            NoticeCraftStarted,
+            NoticeCraftMissing,
+            NoticeCraftNoRoom,
+            NoticeCraftBusy,
+            NoticeCraftNone,
+            NoticeCodexNew,
+            NoticeCodexComplete,
+            NoticeTravelFound,
+            NoticeTraveled,
+            NoticeTravelNone,
+            NoticeTravelBlocked,
         };
+
+        // 着けたか外したかは結果だけでは分からないので、呼ぶ側が今の中身を渡す。
+        public static string EquipNoticeKey(EquipmentResult result, bool wearing)
+        {
+            switch (result)
+            {
+                case EquipmentResult.Done:
+                    return wearing ? NoticeEquipped : NoticeUnequipped;
+                case EquipmentResult.InventoryFull:
+                    return NoticeEquipFull;
+                default:
+                    return NoticeEquipNone;
+            }
+        }
+
+        public static string CraftNoticeKey(CraftResult result)
+        {
+            switch (result)
+            {
+                case CraftResult.Crafted:
+                    return NoticeCrafted;
+                case CraftResult.Started:
+                    return NoticeCraftStarted;
+                case CraftResult.MissingMaterials:
+                    return NoticeCraftMissing;
+                case CraftResult.NoRoom:
+                    return NoticeCraftNoRoom;
+                case CraftResult.Busy:
+                    return NoticeCraftBusy;
+                default:
+                    return NoticeCraftNone;
+            }
+        }
+
+        public static string TravelNoticeKey(FastTravelRefusal refusal)
+        {
+            switch (refusal)
+            {
+                case FastTravelRefusal.None:
+                    return NoticeTraveled;
+                case FastTravelRefusal.Blocked:
+                    return NoticeTravelBlocked;
+                default:
+                    return NoticeTravelNone;
+            }
+        }
 
         public static string OutcomeKey(MinimalOutcome outcome)
         {

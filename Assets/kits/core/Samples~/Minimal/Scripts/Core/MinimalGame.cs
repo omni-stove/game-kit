@@ -34,9 +34,15 @@ namespace GameKit.Samples.Minimal
         }
 
         public MinimalGame(MinimalSpec spec, FactionTable factions)
+            : this(spec, factions, null)
+        {
+        }
+
+        public MinimalGame(MinimalSpec spec, FactionTable factions, MinimalContent content)
         {
             Spec = spec ?? throw new ArgumentNullException(nameof(spec));
             Factions = factions ?? MinimalFactions.Default;
+            Content = content ?? MinimalContent.Empty;
             var hostile = HostileFlags(spec, Factions);
 
             var colliders = new List<WorldCollider>
@@ -49,7 +55,7 @@ namespace GameKit.Samples.Minimal
                 var id = TargetColliderId(i);
                 var center = spec.TargetCenter(i);
                 colliders.Add(WorldCollider.Box(id, 0, id, center, spec.TargetHalfExtents, Quaternion.Identity));
-                _targets[i] = new MinimalTarget(i, id, center, spec.TargetMaxHealth, spec.TargetFactionIds[i], hostile[i]);
+                _targets[i] = new MinimalTarget(i, id, center, spec.TargetMaxHealth, spec.TargetFactionIds[i], hostile[i], spec.TargetCodexIds[i]);
             }
 
             Targets = new ReadOnlyCollection<MinimalTarget>(_targets);
@@ -59,14 +65,23 @@ namespace GameKit.Samples.Minimal
             Facing = _initialFacing;
 
             Health = new Health(spec.PlayerMaxHealth);
-            var trophy = new ItemSpec(spec.TrophyItemId, spec.TrophyNameKey, maxStack: spec.TrophyMaxStack);
-            Inventory = new Inventory(new ItemCatalog(new[] { trophy }, InventoryRule.Default));
+            var items = new List<ItemSpec> { new ItemSpec(spec.TrophyItemId, spec.TrophyNameKey, maxStack: spec.TrophyMaxStack) };
+            items.AddRange(Content.Items.Items);
+            Inventory = new Inventory(new ItemCatalog(items, InventoryRule.Default, Content.Items.Starting));
+            if (Inventory.Catalog.Starting.Count > 0)
+            {
+                Inventory.Fill();
+            }
+
             AttackCooldown = new CooldownCharges(spec.AttackCooldown);
             Stats = new StatSheet(spec.Stats);
             foreach (var modifier in spec.PlayerModifiers)
             {
                 Stats.Apply(modifier);
             }
+
+            Equipment = new Equipment(Content.Equipment, Stats, Inventory);
+            Crafting = new Crafting(Content.Recipes, Inventory);
 
             _session = new ModeSession(
                 new SoloLayout(PlayerSide),
@@ -91,7 +106,19 @@ namespace GameKit.Samples.Minimal
 
         public event Action<MinimalOutcome> Ended;
 
+        // 時間のかかるレシピが出来上がったか、出来上がりのときに作れなくなったかを知らせる。すぐできるレシピは Craft の戻り値で返す。
+        public event Action<Recipe, CraftResult> CraftFinished;
+
         public MinimalSpec Spec { get; }
+
+        public MinimalContent Content { get; }
+
+        public Equipment Equipment { get; }
+
+        public Crafting Crafting { get; }
+
+        // 拾った数。かけらは材料に使うと所持品から減るので、記録にはこちらを残す。
+        public int CollectedTrophies { get; private set; }
 
         public IWorldCollision World => _world;
 
@@ -220,7 +247,115 @@ namespace GameKit.Samples.Minimal
                 }
             }
 
+            AdvanceCrafting(deltaSeconds);
             _session.Tick(deltaSeconds);
+        }
+
+        // 装備の欄の最初のスロットを、空 → 持っている装備を表の順に → 空、と回す。サンプルの装備の欄は 1 つで、1 つのキーで切り替えるため。
+        public EquipmentResult CycleEquipment(out string slotId)
+        {
+            slotId = Equipment.Spec.Slots.Count > 0 ? Equipment.Spec.Slots[0].Id : null;
+            return slotId == null ? EquipmentResult.UnknownSlot : CycleEquipment(slotId);
+        }
+
+        public EquipmentResult CycleEquipment(string slotId)
+        {
+            var slot = Equipment.Spec.FindSlot(slotId);
+            if (slot == null)
+            {
+                return EquipmentResult.UnknownSlot;
+            }
+
+            var current = Equipment.ItemIn(slot.Id);
+            var passedCurrent = current == null;
+            foreach (var item in Equipment.Spec.Items)
+            {
+                if (!item.Fits(slot.Id))
+                {
+                    continue;
+                }
+
+                if (string.Equals(item.ItemId, current, StringComparison.Ordinal))
+                {
+                    passedCurrent = true;
+                    continue;
+                }
+
+                if (passedCurrent && Inventory.CountOf(item.ItemId) > 0)
+                {
+                    return Equipment.TryEquip(item.ItemId, slot.Id);
+                }
+            }
+
+            return current != null ? Equipment.TryUnequip(slot.Id) : EquipmentResult.NotCarried;
+        }
+
+        // 作れるレシピのうち表で先のものを作る。どれも作れなければ、表の最初のレシピが作れない理由を返す。
+        public CraftResult CraftFirstReady(out Recipe recipe)
+        {
+            recipe = null;
+            if (Crafting.IsCrafting)
+            {
+                recipe = Crafting.Current;
+                return CraftResult.Busy;
+            }
+
+            foreach (var candidate in Crafting.Recipes.Recipes)
+            {
+                if (Crafting.Check(candidate, null) == CraftResult.Ready)
+                {
+                    recipe = candidate;
+                    return Crafting.Start(candidate.Id, null);
+                }
+            }
+
+            if (Crafting.Recipes.Recipes.Count == 0)
+            {
+                return CraftResult.UnknownRecipe;
+            }
+
+            recipe = Crafting.Recipes.Recipes[0];
+            return Crafting.Check(recipe, null);
+        }
+
+        // 回の間だけ飛べる。飛んだ先で落ちたことにしないよう、落ちる速さも消す。
+        public bool Teleport(Vector3 feet, float headingDegrees)
+        {
+            if (State != GameModeState.Playing)
+            {
+                return false;
+            }
+
+            if (!WorldGeometry.IsFinite(feet))
+            {
+                throw new ArgumentOutOfRangeException(nameof(feet), feet, "feet must be finite");
+            }
+
+            if (float.IsNaN(headingDegrees) || float.IsInfinity(headingDegrees))
+            {
+                throw new ArgumentOutOfRangeException(nameof(headingDegrees), headingDegrees, "headingDegrees must be finite");
+            }
+
+            _mover.Place(feet, CapsuleContacts.None);
+            _verticalSpeed = 0f;
+            var radians = headingDegrees * (Math.PI / 180.0);
+            Facing = new Vector3((float)Math.Sin(radians), 0f, (float)Math.Cos(radians));
+            return true;
+        }
+
+        private void AdvanceCrafting(float deltaSeconds)
+        {
+            if (!Crafting.IsCrafting)
+            {
+                return;
+            }
+
+            var recipe = Crafting.Current;
+            var result = Crafting.Advance(deltaSeconds);
+            if (result != CraftResult.InProgress)
+            {
+                CraftFinished?.Invoke(recipe, result);
+            }
         }
 
         private void Move(MinimalInput input, float deltaSeconds)
@@ -301,7 +436,7 @@ namespace GameKit.Samples.Minimal
             }
 
             _world.SetGroupEnabled(target.ColliderId, false);
-            Inventory.Add(Spec.TrophyItemId, 1);
+            CollectedTrophies += Inventory.Add(Spec.TrophyItemId, 1);
             TargetBroken?.Invoke(target);
 
             // 得点の上限に届くとこの中で勝ちが決まり Ended が呼ばれるので、的の知らせを先に出しておく。

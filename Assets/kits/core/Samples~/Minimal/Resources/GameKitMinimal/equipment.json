@@ -1,0 +1,22 @@
+{
+  "sourcePrefix": "equipment:",
+  "slots": [
+    { "id": "minimal.feet", "nameKey": "minimal.slot.feet" }
+  ],
+  "items": [
+    {
+      "itemId": "3f6b2a10-8c4d-4e5f-9a6b-7c8d9e0f1a2b",
+      "slots": ["minimal.feet"],
+      "modifiers": [
+        { "statId": "minimal.moveSpeed", "kind": "Flat", "value": 2 }
+      ]
+    },
+    {
+      "itemId": "4a7c3b21-9d5e-4f60-8b7c-8d9e0f1a2b3c",
+      "slots": ["minimal.feet"],
+      "modifiers": [
+        { "statId": "minimal.jumpSpeed", "kind": "PercentAdd", "value": 0.5 }
+      ]
+    }
+  ]
+}

@@ -41,6 +41,18 @@ namespace GameKit.Samples.Minimal
 
         public const string CutsceneAnchorsPath = Root + "/cutscene-anchors";
 
+        public const string ItemsPath = Root + "/items";
+
+        public const string EquipmentPath = Root + "/equipment";
+
+        public const string RecipesPath = Root + "/recipes";
+
+        public const string CodexPath = Root + "/codex";
+
+        public const string FastTravelPath = Root + "/fast-travel";
+
+        public const string MapRevealPath = Root + "/map-reveal";
+
         public const string LocalizationFolder = Root + "/Localization";
 
         public const string LanguageListFolder = LocalizationFolder + "/Languages";

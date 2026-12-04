@@ -26,6 +26,9 @@ namespace GameKit.Samples.Minimal
         [SerializeField, Tooltip("的に当てたときの音。空ならコードで短い音を作る")]
         private AssetOverride<AudioClip> _hitSound;
 
+        [SerializeField, Tooltip("ファストトラベルの移動先の目印。空なら床に置く薄い板の仮の形を作る")]
+        private AssetOverride<GameObject> _travelPoint;
+
         public MinimalLook()
         {
         }
@@ -56,5 +59,7 @@ namespace GameKit.Samples.Minimal
         public AssetOverride<Material> Material => _material;
 
         public AssetOverride<AudioClip> HitSound => _hitSound;
+
+        public AssetOverride<GameObject> TravelPoint => _travelPoint;
     }
 }
