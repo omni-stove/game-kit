@@ -30,7 +30,7 @@ namespace Shooter.Protocol.Tests
         [Test]
         public void TheVersionIs34()
         {
-            Assert.That(SnapshotMessage.CurrentVersion, Is.EqualTo(35));
+            Assert.That(SnapshotMessage.CurrentVersion, Is.EqualTo(36));
         }
 
         [Test]

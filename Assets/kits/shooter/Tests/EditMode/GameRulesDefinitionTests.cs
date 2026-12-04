@@ -64,6 +64,7 @@ namespace Shooter.Tests.EditMode
             definition.GrenadeCount = 2;
             definition.Melee = Melee.On;
             definition.Takedown = Takedown.On;
+            definition.SprintWhileAiming = SprintWhileAiming.Both;
             definition.Stagger = Stagger.On;
             definition.Slide = Slide.On;
             definition.Mantle = Mantle.On;
@@ -124,6 +125,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(rules.Actions.GrenadeCount, Is.EqualTo(2));
             Assert.That(rules.Actions.Melee, Is.EqualTo(Melee.On));
             Assert.That(rules.Actions.Takedown, Is.EqualTo(Takedown.On));
+            Assert.That(rules.Actions.SprintWhileAiming, Is.EqualTo(SprintWhileAiming.Both));
             Assert.That(rules.Actions.Stagger, Is.EqualTo(Stagger.On));
             Assert.That(rules.Actions.Slide, Is.EqualTo(Slide.On));
             Assert.That(rules.Actions.Mantle, Is.EqualTo(Mantle.On));
@@ -307,7 +309,8 @@ namespace Shooter.Tests.EditMode
                     stamina: Stamina.On,
                     reloadInterruptedBy: new[] { ReloadInterrupt.Grenade },
                     jam: WeaponJam.On,
-                    takedown: Takedown.On),
+                    takedown: Takedown.On,
+                    sprintWhileAiming: SprintWhileAiming.Blocked),
                 2f,
                 FallDamage.On,
                 HudDensity.Hardcore,
@@ -354,6 +357,7 @@ namespace Shooter.Tests.EditMode
         [TestCase("GrenadeCount")]
         [TestCase("Melee")]
         [TestCase("Takedown")]
+        [TestCase("SprintWhileAiming")]
         [TestCase("Stagger")]
         [TestCase("Slide")]
         [TestCase("Mantle")]
@@ -451,6 +455,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(actual.Actions.GrenadeCount, Is.EqualTo(expected.Actions.GrenadeCount));
             Assert.That(actual.Actions.Melee, Is.EqualTo(expected.Actions.Melee));
             Assert.That(actual.Actions.Takedown, Is.EqualTo(expected.Actions.Takedown));
+            Assert.That(actual.Actions.SprintWhileAiming, Is.EqualTo(expected.Actions.SprintWhileAiming));
             Assert.That(actual.Actions.Stagger, Is.EqualTo(expected.Actions.Stagger));
             Assert.That(actual.Actions.Slide, Is.EqualTo(expected.Actions.Slide));
             Assert.That(actual.Actions.Mantle, Is.EqualTo(expected.Actions.Mantle));
@@ -558,6 +563,9 @@ namespace Shooter.Tests.EditMode
                     break;
                 case "Melee":
                     definition.Melee = (Melee)99;
+                    break;
+                case "SprintWhileAiming":
+                    definition.SprintWhileAiming = (SprintWhileAiming)99;
                     break;
                 case "Takedown":
                     definition.Takedown = (Takedown)99;

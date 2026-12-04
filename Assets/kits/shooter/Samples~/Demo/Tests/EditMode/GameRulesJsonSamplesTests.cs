@@ -157,6 +157,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(a.ReloadInterruptedBy, Is.EqualTo(b.ReloadInterruptedBy), name + " actions.reloadInterruptedBy");
             Assert.That(a.AimWhileReloading, Is.EqualTo(b.AimWhileReloading), name + " actions.aimWhileReloading");
             Assert.That(a.Takedown, Is.EqualTo(b.Takedown), name + " actions.takedown");
+            Assert.That(a.SprintWhileAiming, Is.EqualTo(b.SprintWhileAiming), name + " actions.sprintWhileAiming");
             Assert.That(a.Jam, Is.EqualTo(b.Jam), name + " actions.jam");
         }
     }

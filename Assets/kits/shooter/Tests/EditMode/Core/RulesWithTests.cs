@@ -147,6 +147,7 @@ namespace Shooter.Core.Tests
                 (nameof(ActionRules.AimWhileReloading), a => a.WithAimWhileReloading(AimWhileReloading.Off), AimWhileReloading.Off),
                 (nameof(ActionRules.Jam), a => a.WithJam(WeaponJam.On), WeaponJam.On),
                 (nameof(ActionRules.Takedown), a => a.WithTakedown(Takedown.Off), Takedown.Off),
+                (nameof(ActionRules.SprintWhileAiming), a => a.WithSprintWhileAiming(SprintWhileAiming.Both), SprintWhileAiming.Both),
             };
 
             // Cover は BlindFire が On のままでは Off にできないので、BlindFire を切った値から確かめる。
@@ -252,6 +253,7 @@ namespace Shooter.Core.Tests
             AssertRejected(() => _actions.WithAimWhileReloading((AimWhileReloading)99), "aimWhileReloading");
             AssertRejected(() => _actions.WithJam((WeaponJam)99), "jam");
             AssertRejected(() => _actions.WithTakedown((Takedown)99), "takedown");
+            AssertRejected(() => _actions.WithSprintWhileAiming((SprintWhileAiming)99), "sprintWhileAiming");
         }
 
         [Test]

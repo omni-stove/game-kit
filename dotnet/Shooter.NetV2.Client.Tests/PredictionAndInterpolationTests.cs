@@ -83,7 +83,7 @@ namespace Shooter.NetV2.Tests
         public void InputReadsTheRulesAndDownedTheWayTheServerDoes()
         {
             var frame = new InputFrame(3, new Vector2(0f, 1f), 1f, SnapshotMotion.Buttons(true, false, false, true, true, true));
-            var rules = new MatchRulesSync { Cover = Cover.Off, Dodge = Dodge.On, Vault = Vault.On };
+            var rules = new MatchRulesSync { Cover = Cover.Off, Dodge = Dodge.On, Vault = Vault.On, SprintWhileAiming = SprintWhileAiming.Both };
 
             var input = SnapshotMotion.ToInput(frame, true, rules);
 

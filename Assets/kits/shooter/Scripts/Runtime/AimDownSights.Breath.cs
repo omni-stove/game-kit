@@ -180,6 +180,34 @@ namespace Shooter.Runtime
             }
         }
 
+        // HoldBreathInput を見ないのは、同じフレームで先に走りを読まれると前のフレームの値になるため。
+        public bool HoldsBreathOn(InputAction action)
+        {
+            var spec = WeaponSource?.Invoke();
+            if (action == null || _holdBreathAction == null || !IsAiming || spec == null || !(spec.Aim.SwayDegrees > 0f))
+            {
+                return false;
+            }
+
+            foreach (var control in _holdBreathAction.controls)
+            {
+                if (!control.IsPressed())
+                {
+                    continue;
+                }
+
+                foreach (var other in action.controls)
+                {
+                    if (other == control)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
         private void ReadHoldBreath()
         {
             HoldBreathInput = _holdBreathAction != null && _holdBreathAction.IsPressed();

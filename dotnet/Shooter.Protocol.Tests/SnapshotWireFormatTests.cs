@@ -12,7 +12,7 @@ namespace Shooter.Protocol.Tests
         private static readonly byte[] _unchangedDelta =
         {
             0x30, 0x00,             // Id (MessageIds.Snapshot = 48)
-            0x23,                   // 版 (35)
+            0x24,                   // 版 (36)
             0x0B, 0x00, 0x00, 0x00, // tick 11
             0x0A, 0x00, 0x00, 0x00, // 基準の tick 10
             0x00, 0x00,             // 試合の部分のビット (変わっていない)
@@ -31,7 +31,7 @@ namespace Shooter.Protocol.Tests
         private static readonly byte[] _fullHead =
         {
             0x30, 0x00,             // Id
-            0x23,                   // 版
+            0x24,                   // 版
             0x0A, 0x00, 0x00, 0x00, // tick 10
             0xFF, 0xFF, 0xFF, 0xFF, // 基準なし
             0xFF, 0x01,             // 試合の部分のビット (MatchFields.All)

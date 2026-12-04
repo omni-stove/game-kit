@@ -79,6 +79,7 @@ namespace Shooter.Core
         public const string AimWhileReloadingItem = "aimWhileReloading";
         public const string JamItem = "jam";
         public const string TakedownItem = "takedown";
+        public const string SprintWhileAimingItem = "sprintWhileAiming";
 
         public static IReadOnlyList<string> ItemNames { get; } = new[]
         {
@@ -147,6 +148,7 @@ namespace Shooter.Core
             AimWhileReloadingItem,
             JamItem,
             TakedownItem,
+            SprintWhileAimingItem,
         };
 
         public static IReadOnlyList<string> ZoneDamageItemNames { get; } = new[]
@@ -288,6 +290,7 @@ namespace Shooter.Core
             writer.Enum(AimWhileReloadingItem, actions.AimWhileReloading);
             writer.Enum(JamItem, actions.Jam);
             writer.Enum(TakedownItem, actions.Takedown);
+            writer.Enum(SprintWhileAimingItem, actions.SprintWhileAiming);
             writer.EndObject();
             writer.Float(SpawnProtectionSecondsItem, rules.SpawnProtectionSeconds);
             writer.Enum(FallDamageItem, rules.FallDamage);
@@ -357,7 +360,8 @@ namespace Shooter.Core
                     fields.ReadEnumArray(ReloadInterruptedByItem, defaults.ReloadInterruptedBy),
                     fields.ReadEnum(AimWhileReloadingItem, defaults.AimWhileReloading),
                     fields.ReadEnum(JamItem, defaults.Jam),
-                    fields.ReadEnum(TakedownItem, defaults.Takedown));
+                    fields.ReadEnum(TakedownItem, defaults.Takedown),
+                    fields.ReadEnum(SprintWhileAimingItem, defaults.SprintWhileAiming));
             }
             catch (ArgumentException e)
             {
