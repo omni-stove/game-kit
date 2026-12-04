@@ -114,7 +114,7 @@ namespace Shooter.Runtime
             Vector3? direction = null,
             string kind = DamageKinds.Bullet)
         {
-            var damage = DamageCalculator.Calculate(baseDamage, zone, distance, falloff, ZoneMultipliers);
+            var damage = Shooter.Core.DamageCalculator.Calculate(baseDamage, zone, distance, falloff, ZoneMultipliers);
             TakeDamageCore(damage, sourcePosition, zone, direction, kind);
             return damage;
         }
