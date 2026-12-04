@@ -323,6 +323,30 @@ namespace GameKit.Core
             return removed;
         }
 
+        public bool CanExchange(IReadOnlyList<ItemCount> taken, IReadOnlyList<ItemCount> given)
+        {
+            var copy = new List<InventoryEntry>(_stacks);
+            var next = _nextHandle;
+            return Exchange(copy, ref next, taken, given);
+        }
+
+        // 減らしてから足すのは、減らした物の空き (重さ・マス・山の数) に足す物を入れるため。途中で入りきらなければ何も変えない
+        public bool TryExchange(IReadOnlyList<ItemCount> taken, IReadOnlyList<ItemCount> given)
+        {
+            var copy = new List<InventoryEntry>(_stacks);
+            var next = _nextHandle;
+            if (!Exchange(copy, ref next, taken, given))
+            {
+                return false;
+            }
+
+            _stacks.Clear();
+            _stacks.AddRange(copy);
+            _nextHandle = next;
+            Changed?.Invoke();
+            return true;
+        }
+
         public bool TryTake(int handle, int count, out ItemCount taken)
         {
             if (count <= 0)
@@ -635,6 +659,80 @@ namespace GameKit.Core
             }
 
             return bottom;
+        }
+
+        private bool Exchange(List<InventoryEntry> stacks, ref int nextHandle, IReadOnlyList<ItemCount> taken, IReadOnlyList<ItemCount> given)
+        {
+            if (taken == null)
+            {
+                throw new ArgumentNullException(nameof(taken));
+            }
+
+            if (given == null)
+            {
+                throw new ArgumentNullException(nameof(given));
+            }
+
+            foreach (var entry in taken)
+            {
+                if (entry.ItemId == null)
+                {
+                    throw new ArgumentException("taken must not contain an empty entry", nameof(taken));
+                }
+
+                if (CountIn(stacks, entry.ItemId) < entry.Count)
+                {
+                    return false;
+                }
+
+                TakeFrom(stacks, entry.ItemId, entry.Count);
+            }
+
+            foreach (var entry in given)
+            {
+                if (entry.ItemId == null)
+                {
+                    throw new ArgumentException("given must not contain an empty entry", nameof(given));
+                }
+
+                // 手に持つ物の山は持ち主が持つ物から作る (Hold) ので、Add と同じく足さない
+                if (!Catalog.TryFind(entry.ItemId, out var item) || item.IsHeld)
+                {
+                    return false;
+                }
+
+                if (Place(stacks, item, WeightOf(item), entry.Count, ref nextHandle) < entry.Count)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // Remove と同じく後ろの山から減らし、試しに減らした並びと本当に減らした並びをそろえる
+        private static void TakeFrom(List<InventoryEntry> stacks, string itemId, int count)
+        {
+            var remaining = count;
+            for (var i = stacks.Count - 1; i >= 0 && remaining > 0; i--)
+            {
+                var stack = stacks[i];
+                if (!string.Equals(stack.ItemId, itemId, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                var taken = Math.Min(remaining, stack.Count);
+                remaining -= taken;
+                if (taken >= stack.Count)
+                {
+                    stacks.RemoveAt(i);
+                }
+                else
+                {
+                    stacks[i] = stack.WithCount(stack.Count - taken);
+                }
+            }
         }
 
         private void TakeAt(int index, int amount)
