@@ -123,6 +123,20 @@ namespace Shooter.Runtime
             _zone.Exit();
         }
 
+        // 1 人が複数の Collider を持っていても体を返すよう、Rigidbody があればその持ち主にする。
+        protected GameObject FirstOccupant()
+        {
+            foreach (var collider in _inside)
+            {
+                if (collider != null)
+                {
+                    return collider.attachedRigidbody != null ? collider.attachedRigidbody.gameObject : collider.gameObject;
+                }
+            }
+
+            return null;
+        }
+
         protected void Unbind()
         {
             _zone?.Dispose();

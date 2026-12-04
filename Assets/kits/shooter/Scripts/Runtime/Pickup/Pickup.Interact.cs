@@ -32,11 +32,36 @@ namespace Shooter.Runtime
                         return false;
                     }
 
-                    return TryCollect(collector, out _);
+                    var grip = InteractReach.Capture(this);
+                    if (!TryCollect(collector, out _))
+                    {
+                        return false;
+                    }
+
+                    ReachAfterCollect(collector, grip);
+                    return true;
                 }
             }
 
             return false;
+        }
+
+        // 触れて取る物は歩いて通るだけで取れるので、手を伸ばすと歩きの腕を乱すだけになる。
+        private void ReachAfterCollect(Damageable collector, in InteractReach.Grip grip)
+        {
+            if (_collectMode == PickupCollectMode.Touch || !grip.Exists)
+            {
+                return;
+            }
+
+            if (_collected)
+            {
+                InteractReach.TouchTaken(collector.gameObject, grip);
+            }
+            else
+            {
+                InteractReach.Touch(collector.gameObject, this);
+            }
         }
 
         private void RefreshInteractAction()

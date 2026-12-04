@@ -22,6 +22,7 @@ namespace Shooter.Runtime
         public const float DefaultCoverFingerCurlDegrees = 5f;
         public const float DefaultCoverMaxAngleDegrees = 60f;
         public const float DefaultAnkleMeters = 0.1f;
+        public const float DefaultInteractTouchSeconds = CharacterReach.DefaultTouchSeconds;
 
         public static readonly Vector3 DefaultKnee = new Vector3(0f, 0.5f, 1f);
         public static readonly Vector3 DefaultElbow = new Vector3(0.6f, -0.8f, -0.2f);
@@ -94,6 +95,12 @@ namespace Shooter.Runtime
 
         [SerializeField, Range(0f, 90f), Tooltip("体の前が壁からこの角度 (度) より外れたら手を離す")]
         private float _coverMaxAngleDegrees = DefaultCoverMaxAngleDegrees;
+
+        [SerializeField, Tooltip("握る点 (HandGripPoint) のある扉・レバー・拾う物を操作したとき、空いている手をそこへ伸ばすか")]
+        private bool _reachesInteractables = true;
+
+        [SerializeField, Min(0f), Tooltip("レバーや拾う物へ手を伸ばしておく秒数。押し続ける扉には、押している間ずっと伸ばす")]
+        private float _interactTouchSeconds = DefaultInteractTouchSeconds;
 
         public bool AttachToCharacters
         {
@@ -231,6 +238,18 @@ namespace Shooter.Runtime
         {
             get => _coverMaxAngleDegrees;
             set => _coverMaxAngleDegrees = value;
+        }
+
+        public bool ReachesInteractables
+        {
+            get => _reachesInteractables;
+            set => _reachesInteractables = value;
+        }
+
+        public float InteractTouchSeconds
+        {
+            get => _interactTouchSeconds;
+            set => _interactTouchSeconds = value;
         }
 
         public static CharacterHandContactSettings Load()

@@ -264,6 +264,63 @@ namespace Shooter.Tests.EditMode
             }
         }
 
+        [Test]
+        public void TheHandAndFootFieldsTheGuideNamesAreInTheInspector()
+        {
+            var guide = ReadGuide();
+            var fields = new (Type Type, string[] Labels)[]
+            {
+                (typeof(CharacterHandContactSettings), new[] { "Uses Ladder Feet", "Uses Cover", "Reaches Interactables", "Interact Touch Seconds" }),
+                (typeof(CharacterWeaponHoldSettings), new[] { "Reload Left Hand", "Default Magazine", "Wall Retract", "Wall Mask" }),
+                (typeof(CharacterFootPlacementSettings), new[] { "Prone Weight" }),
+            };
+
+            foreach (var (type, labels) in fields)
+            {
+                var settings = ScriptableObject.CreateInstance(type);
+                try
+                {
+                    var shown = DisplayNames(new SerializedObject(settings));
+                    foreach (var label in labels)
+                    {
+                        Assert.That(shown, Does.Contain(label), type.Name + " has no field shown as '" + label + "'");
+                        Assert.That(guide, Does.Contain("**" + label + "**"));
+                    }
+                }
+                finally
+                {
+                    Object.DestroyImmediate(settings);
+                }
+            }
+        }
+
+        [Test]
+        public void TheGripPointAndTheSocketsTheGuideNamesExist()
+        {
+            var guide = ReadGuide();
+            var host = new GameObject("GettingStartedGuideTests");
+            try
+            {
+                var point = host.AddComponent<GameKit.Runtime.HandGripPoint>();
+                Assert.That(DisplayNames(new SerializedObject(point)), Does.Contain("Side"));
+                Assert.That(guide, Does.Contain("`" + nameof(GameKit.Runtime.HandGripPoint) + "`"));
+                Assert.That(guide, Does.Contain("**Side**"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
+            }
+
+            foreach (var type in new[] { typeof(GameKit.Runtime.GroupHoldInteractable), typeof(InteractObjective), typeof(Pickup), typeof(ICharacterFootSource), typeof(ICharacterHandSource) })
+            {
+                Assert.That(guide, Does.Contain("`" + type.Name + "`"));
+            }
+
+            Assert.That(typeof(CharacterHandContact).GetMethod(nameof(CharacterHandContact.AddFootSource)), Is.Not.Null);
+            Assert.That(guide, Does.Contain("`" + nameof(CharacterHandContact.AddFootSource) + "`"));
+            Assert.That(guide, Does.Contain("`" + WeaponSockets.MagazineName + "`"));
+        }
+
         private static List<string> DisplayNames(SerializedObject serialized)
         {
             var names = new List<string>();

@@ -242,9 +242,51 @@ namespace GameKit.Runtime
             return true;
         }
 
+        // BeginHold の人だけを見ると、入力で押している人の見た目 (手を扉へ出すなど) を合わせられない。
         public bool IsHeldBy(GameObject holder)
         {
-            return holder != null && _directHolders.Contains(holder);
+            if (holder == null || (_hold != null && _hold.IsCompleted))
+            {
+                return false;
+            }
+
+            return _directHolders.Contains(holder) || (HeldInput.IsHeld(_interactAction) && _pressersInside.ContainsValue(holder));
+        }
+
+        // 押している人を results に入れ直す。押している人ごとに見た目を合わせる部品が、押す人を自分で数えずに済むようにする。
+        public void GetHolders(List<GameObject> results)
+        {
+            if (results == null)
+            {
+                throw new ArgumentNullException(nameof(results));
+            }
+
+            results.Clear();
+            if (_hold != null && _hold.IsCompleted)
+            {
+                return;
+            }
+
+            foreach (var holder in _directHolders)
+            {
+                if (holder != null)
+                {
+                    results.Add(holder);
+                }
+            }
+
+            if (!HeldInput.IsHeld(_interactAction))
+            {
+                return;
+            }
+
+            foreach (var presser in _pressersInside.Values)
+            {
+                if (presser != null && !results.Contains(presser))
+                {
+                    results.Add(presser);
+                }
+            }
         }
 
         public bool IsInRange(Vector3 point)

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using GameKit.Runtime;
 using UnityEngine;
 
@@ -17,6 +18,10 @@ namespace Shooter.Runtime
         private GroupHoldInteractable _interactable;
         // 押す入力のパスはアセットで替えられるので、名乗りを外すときに名乗った時のパスで外す。
         private string _claimedPath;
+        private readonly List<GameObject> _holders = new List<GameObject>();
+        private HashSet<CharacterReach> _reaching = new HashSet<CharacterReach>();
+        private HashSet<CharacterReach> _stillReaching = new HashSet<CharacterReach>();
+        private HandGripPoint _reachedPoint;
 
         public string PlayerTag
         {
@@ -31,11 +36,67 @@ namespace Shooter.Runtime
         private void Update()
         {
             UpdateClaim();
+            UpdateReach();
         }
 
         private void OnDisable()
         {
             ReleaseClaim();
+            ReleaseReach();
+        }
+
+        // core の GroupHoldInteractable に手の部品を持ち込まないよう、押している人の手はここで出し入れする。
+        public void UpdateReach()
+        {
+            var interactable = Interactable;
+            var point = interactable != null && interactable.enabled ? InteractReach.PointOf(this) : null;
+            if (point != _reachedPoint)
+            {
+                ReleaseReach();
+                _reachedPoint = point;
+            }
+
+            if (point == null)
+            {
+                return;
+            }
+
+            interactable.GetHolders(_holders);
+            _stillReaching.Clear();
+            foreach (var holder in _holders)
+            {
+                var reach = InteractReach.ReachOf(holder);
+                if (reach != null && interactable.IsHeldBy(holder) && reach.Begin(point))
+                {
+                    _stillReaching.Add(reach);
+                }
+            }
+
+            foreach (var reach in _reaching)
+            {
+                if (reach != null && !_stillReaching.Contains(reach))
+                {
+                    reach.End(point);
+                }
+            }
+
+            (_reaching, _stillReaching) = (_stillReaching, _reaching);
+            _stillReaching.Clear();
+            _holders.Clear();
+        }
+
+        private void ReleaseReach()
+        {
+            foreach (var reach in _reaching)
+            {
+                if (reach != null && _reachedPoint != null)
+                {
+                    reach.End(_reachedPoint);
+                }
+            }
+
+            _reaching.Clear();
+            _reachedPoint = null;
         }
 
         public bool TryResolvePresser(Collider other, out GameObject presser)

@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using GameKit.Runtime;
 using Shooter.Core;
 using Shooter.Runtime;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
 namespace Shooter.Tests.EditMode
@@ -56,6 +58,8 @@ namespace Shooter.Tests.EditMode
             Assert.That(settings.LadderFootSpacing, Is.EqualTo(0.25f));
             Assert.That(settings.LadderFootHeight, Is.EqualTo(0.25f));
             Assert.That(settings.Elbow, Is.EqualTo(new Vector3(0.6f, -0.8f, -0.2f)));
+            Assert.That(settings.ReachesInteractables, Is.True);
+            Assert.That(settings.InteractTouchSeconds, Is.EqualTo(0.4f));
             Assert.That(Track(new GameObject("Ladder")).AddComponent<Shooter.Runtime.Traversal.Ladder>().RungSpacing, Is.EqualTo(0f));
         }
 
@@ -72,6 +76,78 @@ namespace Shooter.Tests.EditMode
             settings.AttachToCharacters = true;
             Assert.That(CharacterHandContact.AttachIfEnabled(character), Is.True);
             Assert.That(CharacterHandContact.AttachIfEnabled(character), Is.False, "it is not attached twice");
+        }
+
+        [Test]
+        public void TheBodyGetsAReachWithTheTouchSecondsUnlessTheSettingsTurnItOff()
+        {
+            var contact = Track(new GameObject("Body")).AddComponent<CharacterHandContact>();
+            var settings = Track(ScriptableObject.CreateInstance<CharacterHandContactSettings>());
+            settings.InteractTouchSeconds = 0.25f;
+            contact.Settings = settings;
+
+            var reach = contact.AttachReachIfEnabled();
+            Assert.That(reach, Is.Not.Null);
+            Assert.That(contact.GetComponent<CharacterReach>(), Is.SameAs(reach));
+            Assert.That(reach.TouchSeconds, Is.EqualTo(0.25f));
+
+            settings.InteractTouchSeconds = 0.6f;
+            Assert.That(contact.AttachReachIfEnabled(), Is.SameAs(reach), "a second call keeps the one reach");
+            Assert.That(reach.TouchSeconds, Is.EqualTo(0.6f));
+
+            var off = Track(new GameObject("Off")).AddComponent<CharacterHandContact>();
+            off.Settings = Track(ScriptableObject.CreateInstance<CharacterHandContactSettings>());
+            off.Settings.ReachesInteractables = false;
+            Assert.That(off.AttachReachIfEnabled(), Is.Null);
+            Assert.That(off.GetComponent<CharacterReach>(), Is.Null);
+        }
+
+        [Test]
+        public void ATouchTimeOutOfRangeKeepsTheReachsOwn()
+        {
+            var contact = Track(new GameObject("Body")).AddComponent<CharacterHandContact>();
+            contact.Settings = Track(ScriptableObject.CreateInstance<CharacterHandContactSettings>());
+            contact.Settings.InteractTouchSeconds = float.NaN;
+            LogAssert.Expect(LogType.Warning, new Regex("^" + Regex.Escape(CharacterHandContact.LogTag)));
+
+            var reach = contact.AttachReachIfEnabled();
+
+            Assert.That(reach.TouchSeconds, Is.EqualTo(CharacterReach.DefaultTouchSeconds));
+        }
+
+        // はしご・縁・握る点で左手を合わせている分だけ武器が譲るので、二つが同じ左腕を引き合わない。
+        [TestCase(1f, 0f, 1f)]
+        [TestCase(1f, 0.25f, 0.75f)]
+        [TestCase(1f, 1f, 0f)]
+        [TestCase(0.5f, 0.5f, 0.25f)]
+        [TestCase(0f, 0.5f, 0f)]
+        public void TheWeaponYieldsTheLeftArmByWhatTheContactTakes(float hold, float contact, float expected)
+        {
+            var weapon = CharacterWeaponHold.LeftArmWeight(hold, contact);
+
+            Assert.That(weapon, Is.EqualTo(expected).Within(1e-5f));
+            Assert.That(weapon + contact, Is.LessThanOrEqualTo(1f + 1e-5f));
+        }
+
+        [Test]
+        public void AReachDoesNotTakeTheLeftHandWhileTheWeaponHoldsItAndAReloadKeepsItArmed()
+        {
+            var body = Track(new GameObject("Body"));
+            var contact = body.AddComponent<CharacterHandContact>();
+            contact.Settings = Track(ScriptableObject.CreateInstance<CharacterHandContactSettings>());
+            var reach = contact.AttachReachIfEnabled();
+            var leftHeld = true;
+            reach.ArmedOverride = right => right || leftHeld;
+            var lever = Track(new GameObject("Lever")).AddComponent<HandGripPoint>();
+            lever.transform.position = new Vector3(-0.5f, 1f, 0.5f);
+
+            Assert.That(reach.Touch(lever), Is.False, "a rifle in both hands, reloading or not, leaves no hand for the lever");
+            Assert.That(contact.TryGetGrip(false, out _, out _, out _), Is.False, "so the contact gives the weapon nothing to yield");
+
+            leftHeld = false;
+            Assert.That(reach.Touch(lever), Is.True);
+            Assert.That(contact.TryGetGrip(false, out _, out _, out _), Is.True);
+            Assert.That(contact.TryGetGrip(true, out _, out _, out _), Is.False, "the hand on the gun stays on it");
         }
 
         [Test]

@@ -1,6 +1,7 @@
 using System;
 using GameKit.Core;
 using GameKit.Runtime;
+using Shooter.Core;
 using UnityEngine;
 
 namespace Shooter.Runtime
@@ -138,6 +139,15 @@ namespace Shooter.Runtime
             space = hand.Point.Point;
             fingerCurlDegrees = hand.Point.FingerCurlDegrees;
             return true;
+        }
+
+        private void Awake()
+        {
+            // 専用サーバーには画面が無く、伸ばした手を見せる相手がいない。
+            if (NetStartup.ShouldDisablePresentation(NetStartup.IsDedicatedServerBuild))
+            {
+                enabled = false;
+            }
         }
 
         private void OnEnable()
