@@ -26,6 +26,9 @@ namespace GameKit.Runtime
         [SerializeField, Tooltip("文法の JSON。言語は JSON の language で決まり、その言語では Resources/Voice/<言語コード>/grammar の代わりに使う")]
         private TextAsset[] _grammarAssets = Array.Empty<TextAsset>();
 
+        [SerializeField, Tooltip("文法で決まらなかった文を回す LLM の中継の JSON (enabled・endpoint・timeoutSeconds)。空なら Resources/" + VoiceLlmRelayJson.ResourcePath + " から読み、それも無ければ中継を使わない")]
+        private AssetOverride<TextAsset> _llmRelay;
+
         private readonly Queue<VoiceUtterance> _queue = new Queue<VoiceUtterance>();
         private readonly List<float> _captured = new List<float>();
         private readonly Dictionary<string, VoiceGrammar> _grammars = new Dictionary<string, VoiceGrammar>(StringComparer.Ordinal);
@@ -38,6 +41,9 @@ namespace GameKit.Runtime
         private VoiceCommandSettings _settings;
         private VoiceMicrophone _microphone;
         private ISpeechRecognizer _recognizerOverride;
+        private VoiceLlmRelaySpec _llmRelaySpec;
+        private HttpVoiceIntentLlm _ownLlm;
+        private bool _llmChosen;
         private GameLanguage? _gameLanguage;
         private CancellationTokenSource _cancel;
         private InputAction _ownAction;
@@ -88,11 +94,24 @@ namespace GameKit.Runtime
             set => _recognizerOverride = value;
         }
 
+        // 渡すと、調整値の中継の代わりにこれを使う。null を渡すと LLM に回さない。
         public IVoiceIntentLlm Llm
         {
             get => Pipeline.Llm;
-            set => Pipeline.Llm = value;
+            set
+            {
+                if (_ownLlm != null && !ReferenceEquals(value, _ownLlm))
+                {
+                    _ownLlm.Dispose();
+                    _ownLlm = null;
+                }
+
+                _llmChosen = true;
+                Pipeline.Llm = value;
+            }
         }
+
+        public VoiceLlmRelaySpec LlmRelaySpec => _llmRelaySpec ??= LoadLlmRelaySpec();
 
         // 班の名前や目印など、枠の候補。ゲームが実行中に種類ごとに入れ替える。
         public VoiceCandidates Candidates
@@ -161,6 +180,35 @@ namespace GameKit.Runtime
                 Debug.LogError($"{VoiceCommandLog.Tag} {e.Message}; using the built-in defaults");
                 return VoiceCaptureSpec.Default;
             }
+        }
+
+        public static VoiceLlmRelaySpec ReadLlmRelaySpec(string text, string sourceName)
+        {
+            if (text == null)
+            {
+                return VoiceLlmRelaySpec.Default;
+            }
+
+            try
+            {
+                return VoiceLlmRelayJson.Parse(text, sourceName);
+            }
+            catch (TuningJsonException e)
+            {
+                // 誤った送り先に声の文を送らないよう、読めなければ中継を使わずに続ける。
+                Debug.LogError(VoiceCommandLog.LlmRelayInvalid(sourceName, e.Message));
+                return VoiceLlmRelaySpec.Default;
+            }
+        }
+
+        // LLM の中継の送り方を替える。使わない設定なら LLM に回さない。
+        public void UseLlmRelay(VoiceLlmRelaySpec spec)
+        {
+            _llmRelaySpec = spec ?? throw new ArgumentNullException(nameof(spec));
+            var relay = spec.Enabled ? new HttpVoiceIntentLlm(spec) : null;
+            Llm = relay;
+            _ownLlm = relay;
+            Debug.Log(VoiceCommandLog.LlmRelay(spec), this);
         }
 
         // 取り込みの調整値を替える。話している途中の区切りは捨てる。
@@ -306,6 +354,12 @@ namespace GameKit.Runtime
             {
                 Debug.LogWarning(VoiceCommandLog.RecognizerUnavailable(recognizer.UnavailableReason), this);
             }
+
+            // ゲームが Llm を渡していれば、調整値の中継で上書きしない。
+            if (!_llmChosen)
+            {
+                UseLlmRelay(LlmRelaySpec);
+            }
         }
 
         private void OnDisable()
@@ -326,6 +380,8 @@ namespace GameKit.Runtime
         {
             _ownAction?.Dispose();
             _ownAction = null;
+            _ownLlm?.Dispose();
+            _ownLlm = null;
         }
 
         private void Update()
@@ -573,6 +629,12 @@ namespace GameKit.Runtime
         {
             var tuning = _tuning.Resolve(() => Resources.Load<TextAsset>(VoiceCaptureJson.ResourcePath));
             return ReadSpec(tuning != null ? tuning.text : null, tuning != null ? tuning.name : VoiceCaptureJson.ResourcePath);
+        }
+
+        private VoiceLlmRelaySpec LoadLlmRelaySpec()
+        {
+            var relay = _llmRelay.Resolve(() => Resources.Load<TextAsset>(VoiceLlmRelayJson.ResourcePath));
+            return ReadLlmRelaySpec(relay != null ? relay.text : null, relay != null ? relay.name : VoiceLlmRelayJson.ResourcePath);
         }
     }
 }
