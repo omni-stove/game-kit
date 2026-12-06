@@ -92,6 +92,31 @@ namespace Arena.Tests
         }
 
         [Test]
+        public void TheHealthBarsFaceTheGivenCameraEvenWhenItIsNotTheMainCamera()
+        {
+            var game = LookTests.Duel(StageSpec.OpenId);
+            game.Start();
+            _stage = ArenaStage.Create(game, null);
+            var camera = new GameObject("UntaggedCamera").AddComponent<Camera>();
+            try
+            {
+                camera.transform.rotation = Quaternion.LookRotation(new Vector3(1f, -0.5f, 0f), Vector3.up);
+
+                _stage.Sync(game, camera);
+
+                var bar = _stage.Robots[0].Find(ArenaStage.BarName);
+                Assert.That(Vector3.Angle(bar.forward, Vector3.right), Is.LessThan(0.01f), "the bar turns to the camera's flat facing");
+
+                _stage.Sync(game);
+                Assert.That(Quaternion.Angle(bar.rotation, Quaternion.identity), Is.LessThan(0.01f), "with no camera the bar is not turned");
+            }
+            finally
+            {
+                Object.DestroyImmediate(camera.gameObject);
+            }
+        }
+
+        [Test]
         public void SyncShowsTheHealthLeftAndTintsAKnockedDownRobot()
         {
             var game = LookTests.Duel(StageSpec.OpenId);

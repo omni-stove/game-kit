@@ -215,6 +215,7 @@ namespace Arena.Editor
             camera.transform.SetPositionAndRotation(pose.position, pose.rotation);
 
             var stage = ArenaStage.Create(game, bootstrap.Look);
+            stage.Sync(game, camera);
             SceneManager.MoveGameObjectToScene(stage.gameObject, scene);
 
             bootstrap.Wire(stage, camera);

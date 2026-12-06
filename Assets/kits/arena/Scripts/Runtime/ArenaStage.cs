@@ -193,6 +193,12 @@ namespace Arena.Runtime
 
         public void Sync(Game game)
         {
+            Sync(game, null);
+        }
+
+        // camera は試合を映すカメラ。体力バーをその水平の向きにそろえ、null ならバーは回さない。
+        public void Sync(Game game, Camera camera)
+        {
             if (game == null)
             {
                 throw new ArgumentNullException(nameof(game));
@@ -202,7 +208,7 @@ namespace Arena.Runtime
             {
                 var robot = game.Robots[i];
                 PlaceActor(_robots[i], robot.Position, robot.Facing);
-                ScaleBar(_bars[i], robot.Health);
+                ScaleBar(_bars[i], robot.Health, camera);
                 if (i < _robotTints.Count && _robotTints[i] != null)
                 {
                     var down = game.DownOf(robot.Id);
@@ -295,13 +301,12 @@ namespace Arena.Runtime
             }
         }
 
-        private static void ScaleBar(Transform bar, GameKit.Core.Health health)
+        private static void ScaleBar(Transform bar, GameKit.Core.Health health, Camera camera)
         {
             var fraction = health.Max > 0 ? (float)health.Current / health.Max : 0f;
             bar.localScale = new Vector3(Mathf.Clamp01(fraction), 1f, 1f);
 
             // 機体の向きに合わせて回ると、横から見たときに長さで残りを読めなくなるので、カメラの水平の向きにそろえる。
-            var camera = Camera.main;
             var forward = camera != null ? Vector3.ProjectOnPlane(camera.transform.forward, Vector3.up) : Vector3.zero;
             bar.rotation = forward.sqrMagnitude > 0f ? Quaternion.LookRotation(forward, Vector3.up) : Quaternion.identity;
         }
