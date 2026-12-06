@@ -67,6 +67,24 @@ namespace Arena.Core.Tests
         }
 
         [Test]
+        public void AVeryShortStepKeepsTheRobotGroundedWithoutLandingLagOrAGroundDash()
+        {
+            var robot = Make(BodyStats.Default);
+
+            for (var i = 0; i < 4; i++)
+            {
+                robot.Step(InputFrame.None, 5e-4f, _nobody);
+            }
+
+            robot.Step(Dash(0f, 1f), 5e-4f, _nobody);
+
+            Assert.That(robot.IsGrounded, Is.True);
+            Assert.That(robot.IsInLandingLag, Is.False);
+            Assert.That(robot.IsAirDashing, Is.False);
+            Assert.That(robot.AirDashesLeft, Is.EqualTo(BodyStats.Default.AirDashCount));
+        }
+
+        [Test]
         public void AZeroSecondStepKeepsTheRobotGroundedWithoutLandingLagOrAGroundDash()
         {
             var robot = Make(BodyStats.Default);

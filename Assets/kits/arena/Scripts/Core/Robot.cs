@@ -10,6 +10,7 @@ namespace Arena.Core
     public sealed class Robot
     {
         private const float _minDirectionLength = 1e-5f;
+        private const float _minGroundedDrop = 1e-3f;
 
         private static readonly Vector3 _defaultFacing = new Vector3(0f, 0f, 1f);
 
@@ -143,7 +144,14 @@ namespace Arena.Core
                 _verticalSpeed -= Spec.Gravity * deltaSeconds;
             }
 
-            var contacts = Mover.Move(new Vector3(horizontal.X * deltaSeconds, _verticalSpeed * deltaSeconds, horizontal.Z * deltaSeconds));
+            var drop = _verticalSpeed * deltaSeconds;
+            // 短い刻みでは重力による下向きの変位が CapsuleMover の最小移動量以下になり、床を調べずに接地が外れる。立っている間は下限を与える。
+            if (wasGrounded && _verticalSpeed <= 0f && drop > -_minGroundedDrop)
+            {
+                drop = -_minGroundedDrop;
+            }
+
+            var contacts = Mover.Move(new Vector3(horizontal.X * deltaSeconds, drop, horizontal.Z * deltaSeconds));
             if ((contacts & CapsuleContacts.Above) != 0 && _verticalSpeed > 0f)
             {
                 _verticalSpeed = 0f;
