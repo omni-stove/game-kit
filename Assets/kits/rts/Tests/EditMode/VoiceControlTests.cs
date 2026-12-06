@@ -277,6 +277,46 @@ namespace Rts.Tests
         }
 
         [Test]
+        public void ThePushToTalkHintNamesTheKeyOfTheVoiceInput()
+        {
+            var input = _host.AddComponent<VoiceCommandInput>();
+            input.Store = new VoiceCommandSettingsStore("Rts.Tests.VoiceControl." + System.Guid.NewGuid().ToString("N"));
+            input.ApplySettings(VoiceCommandSettings.Default.WithLanguageCode("ja"));
+            var table = new StringTable(new Dictionary<string, string>
+            {
+                { VoiceHudKeys.DefaultPushToTalkKey, "{0} を押して話す" },
+            });
+            _bootstrap.Use(new TextLookup(() => table));
+            _voice.End();
+
+            _voice.Begin(_bootstrap, ShippedSpec(), new GameLanguage("ja"), input);
+            _voice.Tick(0f);
+
+            Assert.That(((StandInVoiceView)_voice.View).Hint, Is.EqualTo("V を押して話す"));
+            Assert.That(_voice.Listening, Is.EqualTo(VoiceListening.Idle));
+            Assert.That(((StandInVoiceView)_voice.View).Listening, Is.EqualTo(VoiceListening.Idle));
+        }
+
+        [Test]
+        public void WithoutAVoiceInputNothingIsHeard()
+        {
+            _voice.Tick(0f);
+
+            Assert.That(_voice.VoiceInput, Is.Null);
+            Assert.That(_voice.Listening, Is.EqualTo(VoiceListening.Idle));
+        }
+
+        [Test]
+        public void TheReplyClipsKeepTheFieldNameSavedInScenes()
+        {
+            var field = typeof(VoiceControl).GetField("_replyClips", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+
+            Assert.That(field, Is.Not.Null);
+            Assert.That(field.FieldType, Is.EqualTo(typeof(List<SpeechClip>)));
+            Assert.That(field.IsDefined(typeof(SerializeField), false), Is.True);
+        }
+
+        [Test]
         public void AVoiceSpecWithoutThePlayersLanguageLeavesVoiceOff()
         {
             _voice.End();

@@ -204,6 +204,65 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void ListeningFollowsTheKeyAndThenTheRecognizer()
+        {
+            var hold = new TaskCompletionSource<SpeechRecognition>();
+            _input.Recognizer = new StubRecognizer { Answer = (_, __, ___) => hold.Task };
+
+            Assert.That(_input.Listening, Is.EqualTo(VoiceListening.Idle));
+
+            _input.Step(0.1f, true);
+
+            Assert.That(_input.Listening, Is.EqualTo(VoiceListening.Listening));
+
+            _input.Step(0.5f, true);
+            _input.Step(0.1f, false);
+
+            Assert.That(_input.IsCapturing, Is.False);
+            Assert.That(_input.Listening, Is.EqualTo(VoiceListening.Recognizing));
+        }
+
+        [Test]
+        public void SpeakingAgainWhileRecognizingShowsListening()
+        {
+            var hold = new TaskCompletionSource<SpeechRecognition>();
+            _input.Recognizer = new StubRecognizer { Answer = (_, __, ___) => hold.Task };
+            _input.Submit(VoiceRuntimeTestGrammar.Utterance());
+
+            _input.Step(0.1f, true);
+
+            Assert.That(_input.IsBusy, Is.True);
+            Assert.That(_input.Listening, Is.EqualTo(VoiceListening.Listening));
+        }
+
+        [Test]
+        public void ListeningIsIdleOnceTheCommandIsDecided()
+        {
+            _recognizer.Use("アルファ、北の橋へ");
+
+            _input.Step(0.1f, true);
+            _input.Step(0.5f, true);
+            _input.Step(0.1f, false);
+
+            Assert.That(_commands.Count, Is.EqualTo(1));
+            Assert.That(_input.Listening, Is.EqualTo(VoiceListening.Idle));
+        }
+
+        [Test]
+        public void ThePushToTalkKeyTextIsVByDefault()
+        {
+            Assert.That(_input.PushToTalkKeyText, Is.EqualTo("V"));
+        }
+
+        [Test]
+        public void ThePushToTalkKeyTextFollowsTheTuning()
+        {
+            _input.Use(new VoiceCaptureSpec(pushToTalkBinding: "<Gamepad>/leftShoulder"));
+
+            Assert.That(_input.PushToTalkKeyText, Is.EqualTo("Left Shoulder"));
+        }
+
+        [Test]
         public void ALanguageWithoutAGrammarIsNotMatched()
         {
             _recognizer.Use("go north");
