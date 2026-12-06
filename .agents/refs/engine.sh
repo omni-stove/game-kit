@@ -34,4 +34,4 @@ recompile_hint()     { echo "Run \`unity recompile\` against the open Editor, or
 
 # --- Engine-control MCP (optional) ------------------------------------------
 # Empty: skills fall back to log-scraping. The `setup-mcp` skill fills this in.
-control_mcp()        { echo ""; }   # e.g. "mcp__unity__" when a Unity Editor MCP bridge is wired up
+control_mcp()        { echo "mcp__cmux-cua__"; }
