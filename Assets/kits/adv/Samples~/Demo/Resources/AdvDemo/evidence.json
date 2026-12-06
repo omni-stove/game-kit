@@ -1,0 +1,7 @@
+{
+    "evidence": [
+        { "id": "slip", "nameKey": "evidence.slip", "descriptionKey": "evidence.slip.description" },
+        { "id": "scrap", "nameKey": "evidence.scrap", "descriptionKey": "evidence.scrap.description" },
+        { "id": "cutter", "nameKey": "evidence.cutter", "descriptionKey": "evidence.cutter.description" }
+    ]
+}

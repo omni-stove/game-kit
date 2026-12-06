@@ -1,0 +1,6 @@
+{
+    "evidence": [
+        { "id": "ledger", "nameKey": "evidence.ledger", "descriptionKey": "evidence.ledger.description" },
+        { "id": "receipt", "nameKey": "evidence.receipt", "descriptionKey": "evidence.receipt.description" }
+    ]
+}
