@@ -10,6 +10,84 @@ namespace Brawler.Core.Tests
     {
         private const string _tuningFile = "tuning.json";
         private const string _movesFile = "moves.json";
+        private const string _enemiesFile = "enemies.json";
+        private const string _stagesFile = "stages.json";
+
+        [Test]
+        public void TheShippedEnemiesMatchTheBuiltInEnemies()
+        {
+            var enemies = EnemyJson.Parse(Fights.ShippedText(_enemiesFile), _enemiesFile);
+            var expected = EnemyCatalog.Default;
+
+            Assert.That(enemies.Attackers, Is.EqualTo(expected.Attackers));
+            Assert.That(enemies.WaitDistance, Is.EqualTo(expected.WaitDistance));
+            Assert.That(enemies.SeparationRadius, Is.EqualTo(expected.SeparationRadius));
+            Assert.That(enemies.SeparationStrength, Is.EqualTo(expected.SeparationStrength));
+            Assert.That(enemies.Enemies, Has.Count.EqualTo(expected.Enemies.Count));
+            for (var i = 0; i < expected.Enemies.Count; i++)
+            {
+                var want = expected.Enemies[i];
+                var enemy = enemies.Enemies[i];
+                Assert.That(enemy.Id, Is.EqualTo(want.Id));
+                Assert.That(enemy.Health, Is.EqualTo(want.Health), want.Id);
+                Assert.That(enemy.Attack, Is.EqualTo(want.Attack), want.Id);
+                Assert.That(enemy.SpeedScale, Is.EqualTo(want.SpeedScale), want.Id);
+                Assert.That(enemy.Grabbable, Is.EqualTo(want.Grabbable), want.Id);
+                Assert.That(enemy.Score, Is.EqualTo(want.Score), want.Id);
+                Assert.That(enemy.AttackInterval, Is.EqualTo(want.AttackInterval), want.Id);
+                Assert.That(enemy.NameKey, Is.EqualTo(want.NameKey), want.Id);
+            }
+        }
+
+        [Test]
+        public void TheShippedStagesMatchTheBuiltInStages()
+        {
+            var stages = StageJson.Parse(Fights.ShippedText(_stagesFile), _stagesFile);
+            var expected = StageCatalog.Default;
+
+            Assert.That(stages.Lives, Is.EqualTo(expected.Lives));
+            Assert.That(stages.Items, Has.Count.EqualTo(expected.Items.Count));
+            for (var i = 0; i < expected.Items.Count; i++)
+            {
+                Assert.That(stages.Items[i].Id, Is.EqualTo(expected.Items[i].Id));
+                Assert.That(stages.Items[i].Heal, Is.EqualTo(expected.Items[i].Heal), expected.Items[i].Id);
+                Assert.That(stages.Items[i].Score, Is.EqualTo(expected.Items[i].Score), expected.Items[i].Id);
+                Assert.That(stages.Items[i].NameKey, Is.EqualTo(expected.Items[i].NameKey), expected.Items[i].Id);
+            }
+
+            Assert.That(stages.Stages, Has.Count.EqualTo(expected.Stages.Count));
+            for (var s = 0; s < expected.Stages.Count; s++)
+            {
+                var want = expected.Stages[s];
+                var stage = stages.Stages[s];
+                Assert.That(stage.Id, Is.EqualTo(want.Id));
+                Assert.That(stage.NameKey, Is.EqualTo(want.NameKey), want.Id);
+                Assert.That(stage.Left, Is.EqualTo(want.Left), want.Id);
+                Assert.That(stage.PlayerX, Is.EqualTo(want.PlayerX), want.Id);
+                Assert.That(stage.PlayerZ, Is.EqualTo(want.PlayerZ), want.Id);
+                Assert.That(stage.Sections, Has.Count.EqualTo(want.Sections.Count), want.Id);
+                for (var c = 0; c < want.Sections.Count; c++)
+                {
+                    AssertSameSection(stage.Sections[c], want.Sections[c]);
+                }
+            }
+        }
+
+        [Test]
+        public void TheShippedFilesFitTogether()
+        {
+            var problems = new List<string>();
+
+            var content = ContentJson.Read(
+                new Source(Fights.ShippedText(_tuningFile), _tuningFile),
+                new Source(Fights.ShippedText(_movesFile), _movesFile),
+                new Source(Fights.ShippedText(_enemiesFile), _enemiesFile),
+                new Source(Fights.ShippedText(_stagesFile), _stagesFile),
+                problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(content, Is.Not.SameAs(Content.Default));
+        }
 
         [Test]
         public void TheShippedTuningMatchesTheDefaults()
@@ -108,6 +186,35 @@ namespace Brawler.Core.Tests
             Assert.That(events[down].Target, Is.EqualTo(enemy));
             Assert.That(brawl.Fighters[enemy].State, Is.EqualTo(FighterState.Down));
             Assert.That(brawl.Fighters[enemy].Health, Is.EqualTo(tuning.MaxHealth - chain[0].Damage - chain[1].Damage - chain[2].Damage));
+        }
+
+        private static void AssertSameSection(SectionSpec section, SectionSpec want)
+        {
+            Assert.That(section.Id, Is.EqualTo(want.Id));
+            Assert.That(section.Right, Is.EqualTo(want.Right), want.Id);
+            Assert.That(section.Waves, Has.Count.EqualTo(want.Waves.Count), want.Id);
+            for (var w = 0; w < want.Waves.Count; w++)
+            {
+                var spawns = section.Waves[w].Enemies;
+                var wanted = want.Waves[w].Enemies;
+                Assert.That(spawns, Has.Count.EqualTo(wanted.Count), want.Id);
+                for (var e = 0; e < wanted.Count; e++)
+                {
+                    Assert.That(spawns[e].Enemy, Is.EqualTo(wanted[e].Enemy), want.Id);
+                    Assert.That(spawns[e].X, Is.EqualTo(wanted[e].X), want.Id);
+                    Assert.That(spawns[e].Z, Is.EqualTo(wanted[e].Z), want.Id);
+                    Assert.That(spawns[e].Boss, Is.EqualTo(wanted[e].Boss), want.Id);
+                }
+            }
+
+            Assert.That(section.Props, Has.Count.EqualTo(want.Props.Count), want.Id);
+            for (var p = 0; p < want.Props.Count; p++)
+            {
+                Assert.That(section.Props[p].X, Is.EqualTo(want.Props[p].X), want.Id);
+                Assert.That(section.Props[p].Z, Is.EqualTo(want.Props[p].Z), want.Id);
+                Assert.That(section.Props[p].Health, Is.EqualTo(want.Props[p].Health), want.Id);
+                Assert.That(section.Props[p].Drop, Is.EqualTo(want.Props[p].Drop), want.Id);
+            }
         }
 
         private static List<string> Ids(IEnumerable<MoveSpec> moves)
