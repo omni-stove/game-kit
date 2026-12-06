@@ -21,6 +21,8 @@ namespace Shooter.Runtime
         private WeaponController _weapons;
         private ViewmodelReloadPose _reload;
         private FirstPersonArmsSettings _built;
+        private FirstPersonArmsSettings _loaded;
+        private FirstPersonArmsSettings _failed;
         private GameObject _arms;
         private Side _right;
         private Side _left;
@@ -40,6 +42,7 @@ namespace Shooter.Runtime
             set
             {
                 _settings = value;
+                _failed = null;
                 DestroyArms();
             }
         }
@@ -74,8 +77,14 @@ namespace Shooter.Runtime
                 _reload = GetComponent<ViewmodelReloadPose>();
             }
 
-            var settings = _settings != null ? _settings : FirstPersonArmsSettings.Load();
-            if (settings != _built)
+            // 毎フレーム Resources を引かないよう、一度解いた結果を持つ。
+            if (_settings == null && _loaded == null)
+            {
+                _loaded = FirstPersonArmsSettings.Load();
+            }
+
+            var settings = _settings != null ? _settings : _loaded;
+            if (settings != _built && _arms != null)
             {
                 DestroyArms();
             }
@@ -157,8 +166,9 @@ namespace Shooter.Runtime
                 return true;
             }
 
+            // 合わないプレハブを毎フレーム作って壊さないよう、失敗した設定は変わるまで作り直さない。
             var root = pivot != null ? pivot.parent : null;
-            if (root == null || settings.ArmsPrefab == null)
+            if (root == null || settings.ArmsPrefab == null || settings == _failed)
             {
                 return false;
             }
@@ -176,6 +186,7 @@ namespace Shooter.Runtime
             if (right == null || left == null)
             {
                 Destroy(arms);
+                _failed = settings;
                 if (!_warned)
                 {
                     _warned = true;

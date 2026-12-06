@@ -20,6 +20,7 @@ namespace Shooter.Runtime
         private ViewmodelHandlingSettings _settings;
 
         private ViewmodelHandlingSettings _owned;
+        private ViewmodelHandlingSettings _resolved;
         private ViewmodelHandlingSettings _specSource;
         private WeaponReloadPoseSpec _spec;
         private ViewmodelPresenter _presenter;
@@ -73,7 +74,7 @@ namespace Shooter.Runtime
                 return;
             }
 
-            var settings = ViewmodelHandling.Resolve(_settings, ref _owned);
+            var settings = ViewmodelHandling.Resolve(_settings, ref _resolved, ref _owned);
             var spec = Spec(settings);
             var weapon = _weapons.Weapon;
             var reloading = weapon != null && weapon.IsReloading;

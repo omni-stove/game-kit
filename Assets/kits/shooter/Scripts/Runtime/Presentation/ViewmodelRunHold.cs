@@ -15,6 +15,7 @@ namespace Shooter.Runtime
         private ViewmodelHandlingSettings _settings;
 
         private ViewmodelHandlingSettings _owned;
+        private ViewmodelHandlingSettings _resolved;
         private ViewmodelPresenter _presenter;
         private ViewmodelMotion _motion;
         private PlayerActionReader _reader;
@@ -63,7 +64,7 @@ namespace Shooter.Runtime
                 return;
             }
 
-            var settings = ViewmodelHandling.Resolve(_settings, ref _owned);
+            var settings = ViewmodelHandling.Resolve(_settings, ref _resolved, ref _owned);
             var state = _reader.Current;
             var weapon = _reader.Weapon != null ? _reader.Weapon.Weapon : null;
             var swings = weapon != null && WeaponRunHold.Swings(state);

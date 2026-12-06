@@ -24,12 +24,24 @@ namespace Shooter.Runtime
             Attach<FirstPersonArms>(presenter, arms != null && arms.ArmsPrefab != null);
         }
 
-        internal static ViewmodelHandlingSettings Resolve(ViewmodelHandlingSettings assigned, ref ViewmodelHandlingSettings owned)
+        // 毎フレーム Resources を引かないよう、解いた結果は呼び手の cache に持たせる。
+        internal static ViewmodelHandlingSettings Resolve(
+            ViewmodelHandlingSettings assigned, ref ViewmodelHandlingSettings cache, ref ViewmodelHandlingSettings owned)
         {
-            var resolved = assigned != null ? assigned : ViewmodelHandlingSettings.Load();
-            if (resolved != null)
+            if (assigned != null)
             {
-                return resolved;
+                return assigned;
+            }
+
+            if (cache != null)
+            {
+                return cache;
+            }
+
+            cache = ViewmodelHandlingSettings.Load();
+            if (cache != null)
+            {
+                return cache;
             }
 
             if (owned == null)
@@ -38,7 +50,8 @@ namespace Shooter.Runtime
                 owned.hideFlags = HideFlags.DontSave;
             }
 
-            return owned;
+            cache = owned;
+            return cache;
         }
 
         internal static void DestroyOwned(Object owned)

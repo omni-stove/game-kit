@@ -18,6 +18,7 @@ namespace Shooter.Runtime
 
         private readonly RaycastHit[] _hits = new RaycastHit[MaxHits];
         private ViewmodelHandlingSettings _owned;
+        private ViewmodelHandlingSettings _resolved;
         private ViewmodelPresenter _presenter;
         private GameObject _instance;
         private float _pull;
@@ -72,7 +73,7 @@ namespace Shooter.Runtime
                 return;
             }
 
-            var settings = ViewmodelHandling.Resolve(_settings, ref _owned);
+            var settings = ViewmodelHandling.Resolve(_settings, ref _resolved, ref _owned);
 
             // 位置はキットが毎フレーム置き直すが、向きは出したときにしか置かないので、測る前に構えた向きへ戻す。
             // 二丁持ちは PlaceHand が毎フレーム反動の回転をモデルへ置くので、戻さずにその回転へ傾きを掛ける。

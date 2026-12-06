@@ -18,6 +18,7 @@ namespace Shooter.Runtime
         private CharacterRunHoldSettings _settings;
 
         private CharacterRunHoldSettings _owned;
+        private CharacterRunHoldSettings _resolved;
         private CharacterRunHoldSettings _specSource;
         private WeaponRunHoldSpec _spec;
         private CharacterAnimator _character;
@@ -155,10 +156,21 @@ namespace Shooter.Runtime
 
         private CharacterRunHoldSettings ResolveSettings()
         {
-            var resolved = _settings != null ? _settings : CharacterRunHoldSettings.Load();
-            if (resolved != null)
+            if (_settings != null)
             {
-                return resolved;
+                return _settings;
+            }
+
+            // 毎フレーム Resources を引かないよう、一度解いた結果を持つ。
+            if (_resolved != null)
+            {
+                return _resolved;
+            }
+
+            _resolved = CharacterRunHoldSettings.Load();
+            if (_resolved != null)
+            {
+                return _resolved;
             }
 
             if (_owned == null)
@@ -167,7 +179,8 @@ namespace Shooter.Runtime
                 _owned.hideFlags = HideFlags.DontSave;
             }
 
-            return _owned;
+            _resolved = _owned;
+            return _resolved;
         }
     }
 }
