@@ -346,7 +346,7 @@ namespace Shooter.Runtime
                     return 0f;
                 }
 
-                var velocity = controller.velocity;
+                var velocity = mover.Velocity;
                 return SpreadPattern.MoveFraction(new Vector2(velocity.x, velocity.z).magnitude, mover.WalkSpeed);
             };
             weapon.SpreadScaleSource = () => mover != null ? mover.SpreadScale : 1f;

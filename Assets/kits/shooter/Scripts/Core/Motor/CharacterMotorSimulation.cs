@@ -460,7 +460,9 @@ namespace Shooter.Core
                     var displacement = stance == PlayerStance.Prone
                         ? _motor.StepProne(move, input.Yaw, ProneSpec.Speed, state.IsGrounded, TickSeconds, input.CarrySpeedMultiplier)
                         : _motor.Step(move, input.Yaw, sprint, crouched, jump, state.IsGrounded, TickSeconds, input.CarrySpeedMultiplier, inGrace);
+                    var startedGrounded = Body.IsGrounded;
                     Body.Move(displacement);
+                    Body.SnapToGround(startedGrounded, _motor.Velocity.Y);
                     velocity = _motor.Velocity;
                 }
             }

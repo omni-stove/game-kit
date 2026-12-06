@@ -596,7 +596,9 @@ namespace Shooter.Runtime
         private CharacterPoseInput ReadPlayer()
         {
             var controller = _mover.Controller != null ? _mover.Controller : GetComponent<CharacterController>();
-            var velocity = controller != null && controller.enabled ? controller.velocity : Vector3.zero;
+            var velocity = controller == null || !controller.enabled ? Vector3.zero
+                : _mover.Controller == controller ? _mover.Velocity
+                : controller.velocity;
 
             CoverHeight? cover = null;
             if (_cover != null && _cover.IsInCover)

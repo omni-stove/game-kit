@@ -345,6 +345,7 @@ namespace Shooter.Runtime
 
             Vector3 displacement;
             var paddled = false;
+            var walked = false;
             var movementOverride = SelectMovementOverride();
 
             // 横取り (はしご・ジップラインなど) は体を自分で置き、泳いでいる間は床に立っていないので運ばない。視点を回すので移動の向きを読む前に呼ぶ。
@@ -387,6 +388,8 @@ namespace Shooter.Runtime
                         var carry = CarrySpeedMultiplier;
                         var inJumpGrace = StepAirJump(move, jump, yawRadians, jumpGraceLeft, deltaSeconds);
 
+                        walked = true;
+
                         // 押しているだけで止まっている・しゃがんでいる tick は走っていないので減らさない。
                         sprinted = sprint && !IsProne && !IsCrouched
                             && move.sqrMagnitude >= SprintInput.MoveThreshold * SprintInput.MoveThreshold;
@@ -408,7 +411,11 @@ namespace Shooter.Runtime
             }
 
             var before = transform.position;
+            var startedGrounded = _controller.isGrounded;
             var collisions = _controller.Move(displacement);
+
+            // 横取り・泳ぎ・回避・乗り越え・壁走りは体の高さを自分で決めるので、ふつうの移動の道だけ床へ戻す。
+            collisions = walked ? SnapToGround(startedGrounded, before, collisions, deltaSeconds) : ClearGroundSnap(collisions);
             if (paddled)
             {
                 StopPaddlingAgainst(collisions);
