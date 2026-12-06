@@ -132,6 +132,12 @@ namespace Adv.Core
                 throw new InvalidOperationException("the case is moving to the next stage; save after StageStarted");
             }
 
+            // 流れているスクリプトがすでに書き換えたフラグと証拠品を保存すると、戻したときに二重に効いたり段階が飛んだりする。
+            if (Current is ISaveGuard guard && !guard.CanSave)
+            {
+                throw new InvalidOperationException("a stage script is running; save after it finishes");
+            }
+
             return new CaseState(Chapter.Id, Current.Stage.Id, Current.Position, flags, Evidence.Ids);
         }
 
