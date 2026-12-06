@@ -156,13 +156,9 @@ fetch_source() {
 	head="$(git -C "$src" rev-parse HEAD)"
 	[ "$got" = "$head" ] || die "$src is not checked out at $version; delete it to fetch again"
 	[ -z "$(git -C "$src" status --porcelain)" ] || die "$src has local changes; delete it to fetch again"
-	if [ -z "$commit" ]; then
-		# 版を決めた後の初めての取得で、タグが指すコミットを表に書き、以後タグが付け替えられても気付けるようにする
-		awk -v c="$got" '$1 == "commit" { print "commit " c; next } { print }' "$lock" >"$lock.tmp"
-		mv -f "$lock.tmp" "$lock"
-		log "pinned whisper.cpp $version to commit $got in $lock; commit that file"
-		commit="$got"
-	elif [ "$got" != "$commit" ]; then
+	# 空の commit を取得結果で埋めると、付け替えられたタグをそのまま信じてしまうため、空なら止める
+	[ -n "$commit" ] || die "$lock has no commit for whisper.cpp $version; not building"
+	if [ "$got" != "$commit" ]; then
 		die "whisper.cpp $version is commit $got, but $lock pins $commit; not building"
 	fi
 }
