@@ -103,6 +103,9 @@ namespace RailShooter.Runtime
             _map.Disable();
         }
 
+        // 今の照準の値がマウスの動いた量 (そのフレームだけの量) か。スティックやキーは押している間ずっと同じ速さの値になる。
+        public bool AimIsMouseDelta => Aim.activeControl != null && Aim.activeControl.device is Mouse;
+
         // ボタンは押しているかどうかだけを渡す。押した・離した瞬間は Game が前の歩と比べて決める。
         public InputFrame Read()
         {

@@ -42,6 +42,7 @@ namespace RailShooter.Runtime
 
         private AudioSource _audio;
         private FixedStep _step;
+        private UnityEngine.Vector2 _pendingMouseAim;
 
         public event Action<Game> GameStarted;
 
@@ -356,7 +357,21 @@ namespace RailShooter.Runtime
             }
 
             var input = Controls.Read();
+            // マウスの動いた量は刻みの無いフレームの分も溜め、刻みが来たら刻みの数で割って渡す。描画のフレームレートで照準の動く量が変わらないようにするため。
+            if (Controls.AimIsMouseDelta)
+            {
+                _pendingMouseAim += new UnityEngine.Vector2(input.Aim.X, input.Aim.Y);
+                input = new InputFrame(input.Move, System.Numerics.Vector2.Zero, input.Shot, input.Roll, input.Boost, input.Brake);
+            }
+
             var steps = _step.Advance(Time.deltaTime);
+            if (steps > 0 && _pendingMouseAim != UnityEngine.Vector2.zero)
+            {
+                var share = _pendingMouseAim / steps;
+                input = new InputFrame(input.Move, new System.Numerics.Vector2(share.x, share.y), input.Shot, input.Roll, input.Boost, input.Brake);
+                _pendingMouseAim = UnityEngine.Vector2.zero;
+            }
+
             for (var i = 0; i < steps && !Game.IsOver; i++)
             {
                 Tick(input);

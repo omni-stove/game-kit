@@ -6,7 +6,10 @@ namespace RailShooter.Core.Tests
 {
     public sealed class ChaseTests
     {
-        private const float Step = 1f / 60f;
+        private const float _step = 1f / 60f;
+
+        private static readonly Vector3[] _straightPoints = { Vector3.Zero, new Vector3(0f, 0f, 1000f) };
+        private static readonly float[] _straightSpeeds = { 10f };
 
         [Test]
         public void TheCameraIsBehindAndAboveTheShipLookingAlongThePath()
@@ -33,7 +36,7 @@ namespace RailShooter.Core.Tests
             var chase = new Chase(new ViewSpec(cameraFollow: 0.5f), game.Spec);
             for (var i = 0; i < 60; i++)
             {
-                game.Step(new InputFrame(new Vector2(1f, 0f), Vector2.Zero, false, false, false, false), Step);
+                game.Step(new InputFrame(new Vector2(1f, 0f), Vector2.Zero, false, false, false, false), _step);
             }
 
             var pose = chase.Pose(game);
@@ -77,8 +80,8 @@ namespace RailShooter.Core.Tests
 
             for (var i = 0; i < 120; i++)
             {
-                game.Step(InputFrame.None, Step);
-                chase.Step(game, Step);
+                game.Step(InputFrame.None, _step);
+                chase.Step(game, _step);
             }
 
             Assert.That(chase.TiltDegrees, Is.EqualTo(0f).Within(0.01f));
@@ -91,8 +94,8 @@ namespace RailShooter.Core.Tests
             var chase = new Chase(new ViewSpec(cameraTiltDegrees: 10f, cameraTiltSeconds: 0f), game.Spec);
             chase.Snap(game);
 
-            game.Step(new InputFrame(new Vector2(-1f, 0f), Vector2.Zero, false, false, false, false), Step);
-            chase.Step(game, Step);
+            game.Step(new InputFrame(new Vector2(-1f, 0f), Vector2.Zero, false, false, false, false), _step);
+            chase.Step(game, _step);
 
             Assert.That(chase.TiltDegrees, Is.EqualTo(-10f).Within(1e-3f));
         }
@@ -123,15 +126,15 @@ namespace RailShooter.Core.Tests
 
         private static void MoveRight(Game game, Chase chase)
         {
-            game.Step(new InputFrame(new Vector2(1f, 0f), Vector2.Zero, false, false, false, false), Step);
-            chase.Step(game, Step);
+            game.Step(new InputFrame(new Vector2(1f, 0f), Vector2.Zero, false, false, false, false), _step);
+            chase.Step(game, _step);
         }
 
         // 右へ全速で 1 秒動いても矩形の端に着かないよう、横の幅を広く取る。
         private static Game StraightGame()
         {
             var spec = new Spec(areaHalfWidth: 100f);
-            return new Game(spec, new RailPath("line", new[] { Vector3.Zero, new Vector3(0f, 0f, 1000f) }, new[] { 10f }));
+            return new Game(spec, new RailPath("line", _straightPoints, _straightSpeeds));
         }
     }
 }
