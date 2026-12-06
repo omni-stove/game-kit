@@ -2,7 +2,7 @@
   "name": "com.omnistove.game-kit.rts",
   "version": "0.1.0",
   "displayName": "Real-Time Strategy Kit",
-  "description": "Real-time strategy gameplay on the Game Kit core. This version is the skeleton: the engine-free Rts.Core assembly with its log lines and the Rts.Runtime assembly with the Resources/Rts paths; the gameplay comes in later versions. Rts.Core also builds with dotnet.",
+  "description": "Real-time strategy gameplay on the Game Kit core. This version is the foundation: the engine-free Rts.Core assembly reads factions, terrain, resources, unit and building types, rules and maps (with named landmarks for voice commands) from Resources/Rts, and runs a fixed-tick, seeded match with per-unit order queues, registrable order kinds and data-driven defeat conditions; movement, combat and economy come in later versions. Rts.Core also builds with dotnet.",
   "unity": "6000.6",
   "documentationUrl": "https://github.com/omni-stove/game-kit/blob/main/Assets/kits/rts/README.md",
   "dependencies": {

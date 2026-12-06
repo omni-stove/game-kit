@@ -1,0 +1,6 @@
+{
+  "factions": [
+    { "id": "blue", "nameKey": "rts.faction.blue", "visualId": "rts.faction.blue" },
+    { "id": "red", "nameKey": "rts.faction.red", "visualId": "rts.faction.red" }
+  ]
+}

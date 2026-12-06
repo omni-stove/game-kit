@@ -12,6 +12,18 @@ namespace Rts.Tests
             Assert.That(ResourcePaths.Folder, Is.EqualTo("Rts"));
         }
 
+        [Test]
+        public void TheContentFilesAreTheJsonShippedInResourcesRts()
+        {
+            Assert.That(
+                new[]
+                {
+                    ResourcePaths.RulesFile, ResourcePaths.FactionsFile, ResourcePaths.TerrainFile, ResourcePaths.ResourcesFile,
+                    ResourcePaths.UnitsFile, ResourcePaths.BuildingsFile, ResourcePaths.MapsFile,
+                },
+                Is.EqualTo(new[] { "rules", "factions", "terrain", "resources", "units", "buildings", "maps" }));
+        }
+
         [TestCase("MyGame", "rules", "MyGame/rules")]
         [TestCase(" MyGame/Rts/ ", "units", "MyGame/Rts/units")]
         [TestCase(@"MyGame\Rts", "map", "MyGame/Rts/map")]

@@ -1,0 +1,68 @@
+{
+  "maps": [
+    {
+      "id": "crossing",
+      "nameKey": "rts.map.crossing",
+      "rows": [
+        "........................",
+        "........................",
+        "........................",
+        "....................##..",
+        "........##..........##..",
+        "........##..............",
+        "........................",
+        "~~~~~~~~~~~..~~~~~~~~~~~",
+        "~~~~~~~~~~~..~~~~~~~~~~~",
+        "........................",
+        "..............##........",
+        "..##..........##........",
+        "..##....................",
+        "........................",
+        "........................",
+        "........................"
+      ],
+      "legend": {
+        ".": "ground",
+        "#": "rock",
+        "~": "water"
+      },
+      "sites": [
+        { "resourceId": "ore", "cell": [1, 6], "amount": 1500 },
+        { "resourceId": "ore", "cell": [22, 9], "amount": 1500 },
+        { "resourceId": "ore", "cell": [12, 3], "amount": 1000 },
+        { "resourceId": "ore", "cell": [11, 12], "amount": 1000 }
+      ],
+      "starts": [
+        {
+          "factionId": "blue",
+          "buildings": [
+            { "buildingId": "headquarters", "cell": [2, 1] }
+          ],
+          "units": [
+            { "unitId": "worker", "cell": [6, 1] },
+            { "unitId": "worker", "cell": [6, 2] },
+            { "unitId": "worker", "cell": [6, 3] },
+            { "unitId": "soldier", "cell": [6, 4] }
+          ]
+        },
+        {
+          "factionId": "red",
+          "buildings": [
+            { "buildingId": "headquarters", "cell": [19, 13] }
+          ],
+          "units": [
+            { "unitId": "worker", "cell": [17, 13] },
+            { "unitId": "worker", "cell": [17, 14] },
+            { "unitId": "worker", "cell": [17, 15] },
+            { "unitId": "soldier", "cell": [17, 12] }
+          ]
+        }
+      ],
+      "landmarks": [
+        { "id": "bridge", "nameKey": "rts.landmark.bridge", "cell": [11, 7], "reading": "はし", "aliases": ["橋", "ブリッジ"] },
+        { "id": "north_rocks", "nameKey": "rts.landmark.north_rocks", "cell": [9, 4], "reading": "きたのいわば", "aliases": ["北の岩場", "きたのいわ"] },
+        { "id": "south_rocks", "nameKey": "rts.landmark.south_rocks", "cell": [14, 10], "reading": "みなみのいわば", "aliases": ["南の岩場", "みなみのいわ"] }
+      ]
+    }
+  ]
+}
