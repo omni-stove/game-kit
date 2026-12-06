@@ -1,0 +1,185 @@
+{
+  "squads": [
+    { "id": "alpha", "number": 1, "nameKey": "rts.squad.alpha" },
+    { "id": "bravo", "number": 2, "nameKey": "rts.squad.bravo" },
+    { "id": "charlie", "number": 3, "nameKey": "rts.squad.charlie" },
+    { "id": "delta", "number": 4, "nameKey": "rts.squad.delta" }
+  ],
+  "maxCount": 10,
+  "replyGapSeconds": 2,
+  "alertRepeatSeconds": 10,
+  "acceptedKey": "rts.voice.reply.accepted",
+  "arrivedKey": "rts.voice.reply.arrived",
+  "underAttackKey": "rts.voice.reply.underAttack",
+  "refusedKeyPrefix": "rts.voice.reply.refused.",
+  "commanderKey": "rts.voice.speaker.commander",
+  "languages": [
+    {
+      "language": "ja",
+      "threshold": 0.75,
+      "ambiguityMargin": 0.05,
+      "nearSoundCost": 0.5,
+      "maxTextLength": 64,
+      "words": [
+        { "id": "move", "forms": ["へ行け", "に行け", "へ移動", "に移動", "へ向かえ", "に向かえ", "へ進め", "に進め"] },
+        { "id": "attack", "forms": ["を攻めろ", "を攻撃", "を攻撃しろ", "を叩け", "へ攻め込め", "に攻め込め", "を攻め落とせ"] },
+        { "id": "patrol", "forms": ["を巡回", "を巡回しろ", "を見回れ"] },
+        { "id": "hold", "forms": ["を守れ", "を確保しろ", "で待機"] },
+        { "id": "holdHere", "forms": ["その場で待機", "その場を守れ", "待機"] },
+        { "id": "stop", "forms": ["止まれ", "停止", "待て"] },
+        { "id": "retreat", "forms": ["退け", "退却", "撤退", "下がれ", "戻れ", "帰れ", "を戻せ", "を下げろ", "を退かせろ", "を撤退させろ", "を帰らせろ"] },
+        { "id": "make", "forms": ["作れ", "作って", "生産", "生産しろ", "訓練しろ"] },
+        { "id": "counter", "forms": ["体", "人", "機", "名", "つ"] }
+      ],
+      "intents": [
+        {
+          "id": "move",
+          "slots": [ { "id": "squad" }, { "id": "target" } ],
+          "patterns": ["{squad}、{target}<move>", "{target}<move>、{squad}"]
+        },
+        {
+          "id": "attack",
+          "slots": [ { "id": "squad" }, { "id": "target" } ],
+          "patterns": ["{squad}、{target}<attack>", "{target}<attack>、{squad}"]
+        },
+        {
+          "id": "patrol",
+          "slots": [ { "id": "squad" }, { "id": "target" } ],
+          "patterns": ["{squad}、{target}<patrol>"]
+        },
+        {
+          "id": "hold",
+          "slots": [ { "id": "squad" }, { "id": "target", "required": false } ],
+          "patterns": ["{squad}、{target}<hold>", "{squad}、<holdHere>"]
+        },
+        {
+          "id": "stop",
+          "slots": [ { "id": "squad" } ],
+          "patterns": ["{squad}、<stop>"]
+        },
+        {
+          "id": "retreat",
+          "slots": [ { "id": "squad" } ],
+          "patterns": ["{squad}、<retreat>"]
+        },
+        {
+          "id": "produce",
+          "slots": [ { "id": "building", "required": false }, { "id": "unit" }, { "id": "count", "required": false } ],
+          "patterns": [
+            "{building}で{unit}を{count}<counter><make>",
+            "{building}で{unit}を{count}<make>",
+            "{building}で{unit}{count}<counter><make>",
+            "{building}で{unit}を<make>",
+            "{unit}を{count}<counter><make>",
+            "{unit}を<make>"
+          ]
+        }
+      ],
+      "squads": [
+        { "id": "alpha", "reading": "あるふぁ", "aliases": ["アルファ班"] },
+        { "id": "bravo", "reading": "ぶらぼー", "aliases": ["ブラボー班"] },
+        { "id": "charlie", "reading": "ちゃーりー", "aliases": ["チャーリー班"] },
+        { "id": "delta", "reading": "でるた", "aliases": ["デルタ班"] }
+      ],
+      "units": [
+        { "id": "worker", "reading": "さぎょういん", "aliases": ["作業員", "ワーカー"] },
+        { "id": "soldier", "reading": "へいし", "aliases": ["兵士", "歩兵"] }
+      ],
+      "buildings": [
+        { "id": "headquarters", "reading": "ほんぶ", "aliases": ["本部", "司令部"] },
+        { "id": "barracks", "reading": "へいしゃ", "aliases": ["兵舎"] }
+      ],
+      "landmarks": [],
+      "allSquads": { "reading": "ぜんぐん", "aliases": ["全軍", "全部隊", "全員"] },
+      "lastSquad": { "reading": "さっきのはん", "aliases": ["さっきの班", "さっきの部隊", "今の班", "その班", "あの班"] },
+      "lastTarget": { "reading": "あれ", "aliases": ["あそこ", "そこ", "それ", "さっきの場所", "さっきのところ"] },
+      "lastBuilding": { "reading": "さっきのたてもの", "aliases": ["さっきの建物", "そこ", "あそこ"] },
+      "numbers": []
+    },
+    {
+      "language": "en",
+      "threshold": 0.75,
+      "ambiguityMargin": 0.05,
+      "nearSoundCost": 0.5,
+      "maxTextLength": 64,
+      "words": [
+        { "id": "move", "forms": ["move to", "move to the", "go to", "go to the", "head to", "head to the"] },
+        { "id": "attack", "forms": ["attack", "attack the", "assault", "assault the", "strike"] },
+        { "id": "patrol", "forms": ["patrol", "patrol the"] },
+        { "id": "hold", "forms": ["hold", "hold the", "guard", "guard the", "secure", "secure the"] },
+        { "id": "holdHere", "forms": ["hold position", "hold here", "stand by"] },
+        { "id": "stop", "forms": ["stop", "halt", "cease fire"] },
+        { "id": "retreat", "forms": ["retreat", "fall back", "pull back", "withdraw", "return to base"] },
+        { "id": "sendBack", "forms": ["bring back", "pull back", "call back", "withdraw"] },
+        { "id": "make", "forms": ["make", "build", "train", "produce", "queue"] },
+        { "id": "at", "forms": ["at", "at the", "from", "from the", "in", "in the"] }
+      ],
+      "intents": [
+        {
+          "id": "move",
+          "slots": [ { "id": "squad" }, { "id": "target" } ],
+          "patterns": ["{squad}, <move> {target}"]
+        },
+        {
+          "id": "attack",
+          "slots": [ { "id": "squad" }, { "id": "target" } ],
+          "patterns": ["{squad}, <attack> {target}"]
+        },
+        {
+          "id": "patrol",
+          "slots": [ { "id": "squad" }, { "id": "target" } ],
+          "patterns": ["{squad}, <patrol> {target}"]
+        },
+        {
+          "id": "hold",
+          "slots": [ { "id": "squad" }, { "id": "target", "required": false } ],
+          "patterns": ["{squad}, <hold> {target}", "{squad}, <holdHere>"]
+        },
+        {
+          "id": "stop",
+          "slots": [ { "id": "squad" } ],
+          "patterns": ["{squad}, <stop>"]
+        },
+        {
+          "id": "retreat",
+          "slots": [ { "id": "squad" } ],
+          "patterns": ["{squad}, <retreat>", "<sendBack> {squad}"]
+        },
+        {
+          "id": "produce",
+          "slots": [ { "id": "building", "required": false }, { "id": "unit" }, { "id": "count", "required": false } ],
+          "patterns": [
+            "<make> {count} {unit} <at> {building}",
+            "<make> {unit} <at> {building}",
+            "<make> {count} {unit}",
+            "<make> {unit}"
+          ]
+        }
+      ],
+      "squads": [
+        { "id": "alpha", "reading": "alpha", "aliases": ["alpha squad", "alpha team"] },
+        { "id": "bravo", "reading": "bravo", "aliases": ["bravo squad", "bravo team"] },
+        { "id": "charlie", "reading": "charlie", "aliases": ["charlie squad", "charlie team"] },
+        { "id": "delta", "reading": "delta", "aliases": ["delta squad", "delta team"] }
+      ],
+      "units": [
+        { "id": "worker", "reading": "worker", "aliases": ["workers", "a worker"] },
+        { "id": "soldier", "reading": "soldier", "aliases": ["soldiers", "a soldier", "troops"] }
+      ],
+      "buildings": [
+        { "id": "headquarters", "reading": "headquarters", "aliases": ["hq", "base"] },
+        { "id": "barracks", "reading": "barracks", "aliases": [] }
+      ],
+      "landmarks": [
+        { "id": "bridge", "reading": "bridge", "aliases": [] },
+        { "id": "north_rocks", "reading": "north rocks", "aliases": ["northern rocks"] },
+        { "id": "south_rocks", "reading": "south rocks", "aliases": ["southern rocks"] }
+      ],
+      "allSquads": { "reading": "all units", "aliases": ["everyone", "all forces", "all squads"] },
+      "lastSquad": { "reading": "last squad", "aliases": ["the last squad", "that squad", "them"] },
+      "lastTarget": { "reading": "that", "aliases": ["there", "it", "that one"] },
+      "lastBuilding": { "reading": "there", "aliases": ["that building"] },
+      "numbers": ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
+    }
+  ]
+}
