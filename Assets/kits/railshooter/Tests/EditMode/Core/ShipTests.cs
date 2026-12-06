@@ -107,5 +107,18 @@ namespace RailShooter.Core.Tests
             Assert.That(ship.IsDown, Is.True);
             Assert.Throws<ArgumentOutOfRangeException>(() => ship.Damage(-1));
         }
+
+        [Test]
+        public void HealingStopsAtTheStartingHealth()
+        {
+            var ship = new Ship(new Spec(health: 10));
+            ship.Damage(4);
+
+            Assert.That(ship.Heal(3), Is.EqualTo(3));
+            Assert.That(ship.Health, Is.EqualTo(9));
+            Assert.That(ship.Heal(3), Is.EqualTo(1), "only what fits under the starting health comes back");
+            Assert.That(ship.Health, Is.EqualTo(10));
+            Assert.Throws<ArgumentOutOfRangeException>(() => ship.Heal(-1));
+        }
     }
 }

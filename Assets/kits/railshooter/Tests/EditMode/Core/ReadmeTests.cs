@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
@@ -29,6 +30,21 @@ namespace RailShooter.Core.Tests
             Assert.That(readme, Does.Contain("`" + PathJson.IdItem + "`"));
             Assert.That(readme, Does.Contain("`" + PathJson.PointsItem + "`"));
             Assert.That(readme, Does.Contain("`" + PathJson.SpeedsItem + "`"));
+            Assert.That(readme, Does.Contain("`" + EnemyJson.EnemiesItem + "`"));
+            Assert.That(readme, Does.Contain("`" + EnemyJson.MotionItem + "`"));
+            Assert.That(readme, Does.Contain("`" + EnemyJson.HealthItem + "`"));
+            Assert.That(readme, Does.Contain("`" + EnemyJson.GunItem + "`"));
+            Assert.That(readme, Does.Contain("`" + EnemyJson.BossesItem + "`"));
+            Assert.That(readme, Does.Contain("`" + EnemyJson.PartsItem + "`"));
+            Assert.That(readme, Does.Contain("`" + StageJson.SpawnsItem + "`"));
+            Assert.That(readme, Does.Contain("`" + StageJson.AtItem + "`"));
+            Assert.That(readme, Does.Contain("`" + StageJson.EnemyIdItem + "`"));
+            Assert.That(readme, Does.Contain("`" + StageJson.RingsItem + "`"));
+            Assert.That(readme, Does.Contain("`" + StageJson.BossIdItem + "`"));
+            foreach (var motion in Enum.GetNames(typeof(EnemyMotion)))
+            {
+                Assert.That(readme, Does.Contain("`" + motion + "`"));
+            }
         }
 
         // Unity はプロジェクトのルートで、dotnet は bin の下で走らせるので、両方から上へ探す。

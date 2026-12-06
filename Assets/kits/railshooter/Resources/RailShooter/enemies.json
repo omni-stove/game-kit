@@ -1,0 +1,77 @@
+{
+  "enemies": [
+    {
+      "id": "fighter",
+      "nameKey": "enemy.fighter",
+      "visualId": "fighter",
+      "motion": "Formation",
+      "speed": 8,
+      "health": 1,
+      "radius": 1,
+      "score": 100,
+      "seconds": 12,
+      "gun": { "interval": 2.5, "speed": 40, "damage": 1, "radius": 0.4, "seconds": 3 }
+    },
+    {
+      "id": "crosser",
+      "nameKey": "enemy.crosser",
+      "visualId": "crosser",
+      "motion": "Cross",
+      "speed": 10,
+      "health": 2,
+      "radius": 1.2,
+      "score": 150,
+      "seconds": 6
+    },
+    {
+      "id": "turret",
+      "nameKey": "enemy.turret",
+      "visualId": "turret",
+      "motion": "Turret",
+      "speed": 0,
+      "health": 3,
+      "radius": 1.5,
+      "score": 200,
+      "seconds": 30,
+      "gun": { "interval": 1.5, "speed": 35, "damage": 1, "radius": 0.5, "seconds": 3 }
+    }
+  ],
+  "bosses": [
+    {
+      "id": "warden",
+      "nameKey": "boss.warden",
+      "visualId": "warden",
+      "distance": 40,
+      "orbitSpeed": 12,
+      "parts": [
+        {
+          "id": "leftWing",
+          "visualId": "warden.wing",
+          "offset": [-8, 0, 0],
+          "radius": 2.5,
+          "health": 8,
+          "score": 500,
+          "gun": { "interval": 2, "speed": 40, "damage": 1, "radius": 0.5, "seconds": 4 }
+        },
+        {
+          "id": "rightWing",
+          "visualId": "warden.wing",
+          "offset": [8, 0, 0],
+          "radius": 2.5,
+          "health": 8,
+          "score": 500,
+          "gun": { "interval": 2, "speed": 40, "damage": 1, "radius": 0.5, "seconds": 4 }
+        },
+        {
+          "id": "core",
+          "visualId": "warden.core",
+          "offset": [0, 2, 0],
+          "radius": 3,
+          "health": 16,
+          "score": 1000,
+          "gun": { "interval": 1.2, "speed": 45, "damage": 2, "radius": 0.6, "seconds": 4 }
+        }
+      ]
+    }
+  ]
+}
