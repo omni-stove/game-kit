@@ -17,7 +17,7 @@ namespace Arena.Core.Tests
 
         private const float _near = 1e-4f;
 
-        private static readonly LockOnCandidate[] _nobody = new LockOnCandidate[0];
+        private static readonly LockOnCandidate[] _nobody = Array.Empty<LockOnCandidate>();
         private static readonly Vector3 _forward = new Vector3(0f, 0f, 1f);
 
         [Test]
@@ -64,6 +64,21 @@ namespace Arena.Core.Tests
             Assert.That(robot.IsInLandingLag, Is.False);
             Assert.That(robot.Position.Y, Is.EqualTo(_lift).Within(0.1f));
             Assert.That(robot.Velocity, Is.EqualTo(Vector3.Zero));
+        }
+
+        [Test]
+        public void AZeroSecondStepKeepsTheRobotGroundedWithoutLandingLagOrAGroundDash()
+        {
+            var robot = Make(BodyStats.Default);
+            robot.Step(InputFrame.None, _step, _nobody);
+
+            robot.Step(InputFrame.None, 0f, _nobody);
+            robot.Step(Dash(0f, 1f), _step, _nobody);
+
+            Assert.That(robot.IsGrounded, Is.True);
+            Assert.That(robot.IsInLandingLag, Is.False);
+            Assert.That(robot.IsAirDashing, Is.False);
+            Assert.That(robot.AirDashesLeft, Is.EqualTo(BodyStats.Default.AirDashCount));
         }
 
         [Test]
@@ -350,7 +365,7 @@ namespace Arena.Core.Tests
             return new RobotStats(body, shot, shot, shot);
         }
 
-        private static IWorldCollision Floor()
+        private static BvhWorldCollision Floor()
         {
             var floor = WorldCollider.Box(
                 1, 0, WorldCollider.StaticGroup, new Vector3(0f, -0.5f, 0f), new Vector3(200f, 0.5f, 200f), Quaternion.Identity);

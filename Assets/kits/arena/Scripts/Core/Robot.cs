@@ -93,6 +93,12 @@ namespace Arena.Core
                 throw new ArgumentNullException(nameof(candidates));
             }
 
+            // 0 秒の移動では CapsuleMover が床を調べず接地が外れ、次の刻みで着地硬直と地上ダッシュが誤って起きる。
+            if (deltaSeconds == 0f)
+            {
+                return;
+            }
+
             if (Health.IsDead)
             {
                 input = InputFrame.None;
