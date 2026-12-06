@@ -1,0 +1,6 @@
+{
+  "maps": [
+    { "id": "village", "nameKey": "rpg.map.village.name", "visualId": "rpg.map.village" },
+    { "id": "meadow", "nameKey": "rpg.map.meadow.name", "visualId": "rpg.map.meadow", "troopIds": ["slimes", "slime-and-bat"] }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "members": [
+    {
+      "id": "hero",
+      "nameKey": "rpg.member.hero.name",
+      "descriptionKey": "rpg.member.hero.description",
+      "visualId": "rpg.member.hero",
+      "stats": [
+        { "statId": "maxHp", "value": 30 },
+        { "statId": "maxMp", "value": 4 },
+        { "statId": "attack", "value": 8 },
+        { "statId": "defense", "value": 5 },
+        { "statId": "magic", "value": 2 },
+        { "statId": "speed", "value": 6 }
+      ],
+      "skillIds": ["slash"],
+      "equipment": [
+        { "slotId": "weapon", "itemId": "c4e5f6a7-1b2c-4d3e-8f4a-5b6c7d8e9f01" },
+        { "slotId": "body", "itemId": "d5f6a7b8-2c3d-4e4f-9a5b-6c7d8e9f0a12" }
+      ]
+    },
+    {
+      "id": "mage",
+      "nameKey": "rpg.member.mage.name",
+      "descriptionKey": "rpg.member.mage.description",
+      "visualId": "rpg.member.mage",
+      "stats": [
+        { "statId": "maxHp", "value": 20 },
+        { "statId": "maxMp", "value": 15 },
+        { "statId": "attack", "value": 3 },
+        { "statId": "defense", "value": 3 },
+        { "statId": "magic", "value": 9 },
+        { "statId": "speed", "value": 5 }
+      ],
+      "skillIds": ["fire", "heal"],
+      "equipment": [
+        { "slotId": "weapon", "itemId": "e6a7b8c9-3d4e-4f5a-8b6c-7d8e9f0a1b23" }
+      ]
+    }
+  ]
+}
