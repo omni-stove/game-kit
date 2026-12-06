@@ -9,5 +9,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../GameKit.Core/GameKit.Core.csproj" />
+    <ProjectReference Include="../GameKit.Net/GameKit.Net.csproj" />
   </ItemGroup>
 </Project>

@@ -4,6 +4,7 @@
     "references": [
         "GameKit.Core",
         "GameKit.World",
+        "GameKit.Net",
         "GameKit.Runtime",
         "Arena.Core",
         "Unity.InputSystem"

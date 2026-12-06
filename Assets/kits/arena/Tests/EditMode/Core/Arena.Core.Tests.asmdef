@@ -4,6 +4,7 @@
     "references": [
         "GameKit.Core",
         "GameKit.World",
+        "GameKit.Net",
         "Arena.Core",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

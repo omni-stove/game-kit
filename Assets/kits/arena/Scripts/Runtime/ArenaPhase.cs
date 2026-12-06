@@ -10,5 +10,8 @@ namespace Arena.Runtime
 
         // 決着がつき、組み替えへ戻るのを待っている。
         Result,
+
+        // 対戦の部屋を立てて相手を待っているか、部屋に入ろうとしている。
+        Connecting,
     }
 }
