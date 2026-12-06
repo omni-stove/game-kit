@@ -175,6 +175,10 @@ namespace Rpg.Runtime
             if (_view != null)
             {
                 _view.Use(look);
+                if (_camera != null)
+                {
+                    _view.Aim(_camera);
+                }
             }
         }
 
@@ -402,6 +406,12 @@ namespace Rpg.Runtime
             {
                 _event.ChoicesShown -= OnChoicesShown;
                 _event = null;
+            }
+
+            // カメラは Bootstrap の外に残るため、壊れた表示を指す目標を外しておく。
+            if (_rig != null)
+            {
+                _rig.Unfollow();
             }
 
             Controls?.Dispose();
