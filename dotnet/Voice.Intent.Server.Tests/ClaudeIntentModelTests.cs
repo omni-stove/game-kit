@@ -4,8 +4,10 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using GameKit.Core;
-using JsonNode = System.Text.Json.Nodes.JsonNode;
 using NUnit.Framework;
+using JsonArray = System.Text.Json.Nodes.JsonArray;
+using JsonNode = System.Text.Json.Nodes.JsonNode;
+using JsonObject = System.Text.Json.Nodes.JsonObject;
 
 namespace Voice.Intent.Server.Tests
 {

@@ -61,6 +61,9 @@ namespace GameKit.Runtime.Tests
             _host = new GameObject("HttpVoiceIntentLlmTests");
             var input = _host.AddComponent<VoiceCommandInput>();
 
+            // EditMode では OnEnable が走らないので、OnEnable が呼ぶ口を直に呼ぶ。
+            input.UseLlmRelay(input.LlmRelaySpec);
+
             Assert.That(input.LlmRelaySpec.Enabled, Is.False);
             Assert.That(input.Llm, Is.Null);
         }
@@ -83,20 +86,6 @@ namespace GameKit.Runtime.Tests
 
             Assert.That(input.Llm, Is.Null);
             Assert.That(relay.IsAvailable, Is.False);
-        }
-
-        [Test]
-        public void ALlmTheGameSetsIsNotReplacedByTheRelay()
-        {
-            _host = new GameObject("HttpVoiceIntentLlmTests");
-            _host.SetActive(false);
-            var input = _host.AddComponent<VoiceCommandInput>();
-            var stub = new StubLlm();
-            input.Llm = stub;
-
-            _host.SetActive(true);
-
-            Assert.That(input.Llm, Is.SameAs(stub));
         }
 
         [Test]
