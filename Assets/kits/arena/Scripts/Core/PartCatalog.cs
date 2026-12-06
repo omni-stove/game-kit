@@ -48,21 +48,22 @@ namespace Arena.Core
                 nameKey: "arena.part.gun.needle",
                 visualId: "part.gun.needle",
                 shot: new ShotPatternSpec(
-                    ShotKind.Straight, count: 3, spread: 10f, speed: 40f, delay: 0.1f, lifetime: 1.5f, damage: 30, downPower: 15f, cooldown: 0.8f)),
+                    ShotKind.Straight, count: 3, spread: 10f, speed: 40f, delay: 0.1f, lifetime: 1.5f, damage: 30, downPower: 15f, cooldown: 0.8f, radius: 0.2f)),
             new PartSpec(
                 PartSlot.Bomb,
                 LobBombId,
                 nameKey: "arena.part.bomb.lob",
                 visualId: "part.bomb.lob",
                 shot: new ShotPatternSpec(
-                    ShotKind.Arc, count: 1, speed: 14f, gravity: 20f, lifetime: 3f, damage: 60, downPower: 50f, cooldown: 1.6f)),
+                    ShotKind.Arc, count: 1, speed: 14f, gravity: 20f, lifetime: 3f, damage: 60, downPower: 50f, cooldown: 1.6f, radius: 0.5f)),
             new PartSpec(
                 PartSlot.Pod,
                 DrifterPodId,
                 nameKey: "arena.part.pod.drifter",
                 visualId: "part.pod.drifter",
                 shot: new ShotPatternSpec(
-                    ShotKind.Pod, count: 2, spread: 40f, speed: 4f, turnRate: 90f, delay: 0.5f, lifetime: 6f, damage: 40, downPower: 30f, cooldown: 3f)),
+                    ShotKind.Pod, count: 2, spread: 40f, speed: 4f, turnRate: 90f, delay: 0.5f, lifetime: 6f, damage: 40, downPower: 30f, cooldown: 3f, radius: 0.4f,
+                    burstRadius: 2.5f)),
         });
 
         public PartCatalog(IEnumerable<PartSpec> parts)
