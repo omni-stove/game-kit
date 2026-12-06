@@ -1,0 +1,21 @@
+{
+    "name": "Adv.Editor",
+    "rootNamespace": "Adv.Editor",
+    "references": [
+        "GameKit.Core",
+        "GameKit.Runtime",
+        "Adv.Core",
+        "Adv.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

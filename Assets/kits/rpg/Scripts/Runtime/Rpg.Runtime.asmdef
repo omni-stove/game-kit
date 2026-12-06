@@ -1,0 +1,18 @@
+{
+    "name": "Rpg.Runtime",
+    "rootNamespace": "Rpg.Runtime",
+    "references": [
+        "GameKit.Core",
+        "GameKit.Runtime",
+        "Rpg.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
