@@ -10,7 +10,7 @@ namespace Arena.Tests
         [Test]
         public void EveryPathIsADistinctFileInTheKitFolder()
         {
-            var paths = new[] { ResourcePaths.TuningPath, ResourcePaths.PartsPath, ResourcePaths.RobotsPath };
+            var paths = new[] { ResourcePaths.TuningPath, ResourcePaths.PartsPath, ResourcePaths.RobotsPath, ResourcePaths.StagesPath };
 
             Assert.That(paths, Is.Unique);
             foreach (var path in paths)
@@ -26,14 +26,17 @@ namespace Arena.Tests
             var tuning = Resources.Load<TextAsset>(ResourcePaths.TuningPath);
             var parts = Resources.Load<TextAsset>(ResourcePaths.PartsPath);
             var robots = Resources.Load<TextAsset>(ResourcePaths.RobotsPath);
+            var stages = Resources.Load<TextAsset>(ResourcePaths.StagesPath);
 
             Assert.That(tuning, Is.Not.Null);
             Assert.That(parts, Is.Not.Null);
             Assert.That(robots, Is.Not.Null);
+            Assert.That(stages, Is.Not.Null);
             Assert.That(SpecJson.Parse(tuning.text, tuning.name).Gravity, Is.EqualTo(Spec.DefaultGravity));
             var catalog = PartsJson.Parse(parts.text, parts.name);
             Assert.That(catalog.Contains(PartCatalog.SturdyFrameId), Is.True);
             Assert.That(RobotsJson.Parse(robots.text, robots.name, catalog).Contains(RobotCatalog.SwiftId), Is.True);
+            Assert.That(StageJson.Parse(stages.text, stages.name)[1].Id, Is.EqualTo(StageSpec.PillarsId));
         }
     }
 }
