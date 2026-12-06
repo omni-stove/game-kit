@@ -723,6 +723,19 @@ namespace Rpg.Runtime
                 return;
             }
 
+            // ゲームが足した命令はゲームが Resume を呼ぶので、キットの 5 つ以外は触らない。
+            switch (command.Type)
+            {
+                case FieldCommands.ShopId:
+                case FieldCommands.InnId:
+                case FieldCommands.BattleId:
+                case FieldCommands.SaveId:
+                case FieldCommands.ClearId:
+                    break;
+                default:
+                    return;
+            }
+
             Debug.LogWarning(Log.EventCommandRefused(runner.Script.Id, command.Type, "no Adventure opens its screen"), this);
             runner.Resume();
         }
