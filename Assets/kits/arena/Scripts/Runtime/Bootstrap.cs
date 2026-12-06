@@ -353,7 +353,7 @@ namespace Arena.Runtime
                 Play(_sounds.Fire);
             }
 
-            _stage.Sync(Game);
+            _stage.Sync(Game, _camera);
         }
 
         private void LateUpdate()
