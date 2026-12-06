@@ -35,4 +35,6 @@
   <Project Path="Tactics.Core.Tests/Tactics.Core.Tests.csproj" />
   <Project Path="TopDown.Core/TopDown.Core.csproj" />
   <Project Path="TopDown.Core.Tests/TopDown.Core.Tests.csproj" />
+  <Project Path="Voice.Intent.Server/Voice.Intent.Server.csproj" />
+  <Project Path="Voice.Intent.Server.Tests/Voice.Intent.Server.Tests.csproj" />
 </Solution>
