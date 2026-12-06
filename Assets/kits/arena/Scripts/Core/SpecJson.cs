@@ -1,0 +1,55 @@
+using System.Collections.Generic;
+using GameKit.Core;
+
+namespace Arena.Core
+{
+    public static class SpecJson
+    {
+        public const string GravityItem = "gravity";
+        public const string LockOnItem = "lockOn";
+        public const string CameraDistanceItem = "cameraDistance";
+        public const string CameraHeightItem = "cameraHeight";
+        public const string DownMaxItem = "downMax";
+        public const string DownDecayPerSecondItem = "downDecayPerSecond";
+        public const string DownedSecondsItem = "downedSeconds";
+        public const string GetUpInvulnerableSecondsItem = "getUpInvulnerableSeconds";
+        public const string TimeLimitSecondsItem = "timeLimitSeconds";
+        public const string BaseStatsItem = "baseStats";
+
+        private const string _kind = "arena tuning JSON";
+
+        public static IReadOnlyList<string> ItemNames { get; } = new[]
+        {
+            GravityItem,
+            LockOnItem,
+            CameraDistanceItem,
+            CameraHeightItem,
+            DownMaxItem,
+            DownDecayPerSecondItem,
+            DownedSecondsItem,
+            GetUpInvulnerableSecondsItem,
+            TimeLimitSecondsItem,
+            BaseStatsItem,
+        };
+
+        public static Spec Parse(string text, string sourceName)
+        {
+            return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
+            {
+                var lockOn = JsonParts.ReadLockOn(fields, LockOnItem, Spec.DefaultLockOn);
+                var baseStats = JsonParts.ReadBodyStats(fields, BaseStatsItem, BodyStats.Default);
+                return SpecJsonReader.Build(fields, ItemNames, () => new Spec(
+                    fields.ReadFloat(GravityItem, Spec.DefaultGravity),
+                    lockOn,
+                    fields.ReadFloat(CameraDistanceItem, Spec.DefaultCameraDistance),
+                    fields.ReadFloat(CameraHeightItem, Spec.DefaultCameraHeight),
+                    fields.ReadFloat(DownMaxItem, Spec.DefaultDownMax),
+                    fields.ReadFloat(DownDecayPerSecondItem, Spec.DefaultDownDecayPerSecond),
+                    fields.ReadFloat(DownedSecondsItem, Spec.DefaultDownedSeconds),
+                    fields.ReadFloat(GetUpInvulnerableSecondsItem, Spec.DefaultGetUpInvulnerableSeconds),
+                    fields.ReadFloat(TimeLimitSecondsItem, Spec.DefaultTimeLimitSeconds),
+                    baseStats));
+            });
+        }
+    }
+}

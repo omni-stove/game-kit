@@ -1,0 +1,89 @@
+{
+  "parts": [
+    {
+      "slot": "frame",
+      "id": "frame.sturdy",
+      "nameKey": "arena.part.frame.sturdy",
+      "visualId": "part.frame.sturdy",
+      "modifiers": { "maxHealth": 200, "weight": 0.4, "downResistance": 0.5 }
+    },
+    {
+      "slot": "frame",
+      "id": "frame.nimble",
+      "nameKey": "arena.part.frame.nimble",
+      "visualId": "part.frame.nimble",
+      "modifiers": { "maxHealth": -100, "weight": -0.25, "downResistance": -0.25 }
+    },
+    {
+      "slot": "legs",
+      "id": "legs.spring",
+      "nameKey": "arena.part.legs.spring",
+      "visualId": "part.legs.spring",
+      "modifiers": { "walkSpeed": -1, "jumpCount": 1, "jumpPower": 2, "landingLagSeconds": 0.1 }
+    },
+    {
+      "slot": "legs",
+      "id": "legs.glide",
+      "nameKey": "arena.part.legs.glide",
+      "visualId": "part.legs.glide",
+      "modifiers": { "walkSpeed": 1, "jumpPower": -2, "airDashSpeed": 4, "airDashCount": 1 }
+    },
+    {
+      "slot": "gun",
+      "id": "gun.needle",
+      "nameKey": "arena.part.gun.needle",
+      "visualId": "part.gun.needle",
+      "shot": {
+        "kind": "straight",
+        "count": 3,
+        "spread": 10,
+        "speed": 40,
+        "turnRate": 0,
+        "gravity": 0,
+        "delay": 0.1,
+        "lifetime": 1.5,
+        "damage": 30,
+        "downPower": 15,
+        "cooldown": 0.8
+      }
+    },
+    {
+      "slot": "bomb",
+      "id": "bomb.lob",
+      "nameKey": "arena.part.bomb.lob",
+      "visualId": "part.bomb.lob",
+      "shot": {
+        "kind": "arc",
+        "count": 1,
+        "spread": 0,
+        "speed": 14,
+        "turnRate": 0,
+        "gravity": 20,
+        "delay": 0,
+        "lifetime": 3,
+        "damage": 60,
+        "downPower": 50,
+        "cooldown": 1.6
+      }
+    },
+    {
+      "slot": "pod",
+      "id": "pod.drifter",
+      "nameKey": "arena.part.pod.drifter",
+      "visualId": "part.pod.drifter",
+      "shot": {
+        "kind": "pod",
+        "count": 2,
+        "spread": 40,
+        "speed": 4,
+        "turnRate": 90,
+        "gravity": 0,
+        "delay": 0.5,
+        "lifetime": 6,
+        "damage": 40,
+        "downPower": 30,
+        "cooldown": 3
+      }
+    }
+  ]
+}
