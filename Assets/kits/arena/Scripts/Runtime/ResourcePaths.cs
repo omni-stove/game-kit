@@ -12,6 +12,7 @@ namespace Arena.Runtime
         public const string StagesFile = "stages";
         public const string InputActionsFile = "input";
         public const string BehaviorsFile = "behaviors";
+        public const string TournamentFile = "tournament";
         public const string TuningPath = Folder + "/" + TuningFile;
         public const string PartsPath = Folder + "/" + PartsFile;
         public const string RobotsPath = Folder + "/" + RobotsFile;
@@ -19,5 +20,6 @@ namespace Arena.Runtime
         public const string StagesPath = Folder + "/" + StagesFile;
         public const string InputActionsPath = Folder + "/" + InputActionsFile;
         public const string BehaviorsPath = Folder + "/" + BehaviorsFile;
+        public const string TournamentPath = Folder + "/" + TournamentFile;
     }
 }

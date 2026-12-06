@@ -169,6 +169,24 @@ namespace Arena.Core.Tests
         }
 
         [Test]
+        public void TheShippedTournamentMatchesTheDefaultsAndFitsTheShippedFiles()
+        {
+            var content = ContentJson.Read(
+                Read("tuning.json"), Read("parts.json"), Read("robots.json"), Read("stages.json"), Read("behaviors.json"), new System.Collections.Generic.List<string>());
+            var tournament = TournamentJson.Parse(File.ReadAllText(PathOf("tournament.json")), "tournament.json", content);
+            var expected = Tournament.Default;
+
+            Assert.That(tournament, Is.Not.SameAs(expected), "the file was read, not replaced by the defaults");
+            Assert.That(tournament.Rounds, Has.Count.EqualTo(expected.Rounds.Count));
+            for (var i = 0; i < expected.Rounds.Count; i++)
+            {
+                Assert.That(tournament.Rounds[i].RobotId, Is.EqualTo(expected.Rounds[i].RobotId), "round " + i);
+                Assert.That(tournament.Rounds[i].StageId, Is.EqualTo(expected.Rounds[i].StageId), "round " + i);
+                Assert.That(tournament.Rounds[i].RewardPartId, Is.EqualTo(expected.Rounds[i].RewardPartId), "round " + i);
+            }
+        }
+
+        [Test]
         public void TheShippedRobotsPickTheDefaultTrees()
         {
             var parts = PartsJson.Parse(File.ReadAllText(PathOf("parts.json")), "parts.json");

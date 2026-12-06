@@ -36,6 +36,8 @@
 7. 機体は `new Robot(id, stats, spec, world, position, facing)` で作り、毎フレーム `Step(input, deltaSeconds, candidates)` に入力と、相手の `AsCandidate()` の一覧を渡す。
 8. 組み替え画面を出すには、`OwnedPartsJson.OpenSaves(storage, backupSpec, parts, log)` で開いたセーブから `OwnedPartsJson.TryLoad` で所持を読み、無ければ `Resources/Arena/starter.json` を `OwnedPartsJson.ParseStarter` で読む。`new LoadoutEditor(owned, parts, spec.BaseStats)` を `ArenaSignals.Loadout` に出す。
 9. シーンに `LoadoutScreen` を置いて `Use(文の表, セーブ)` を呼ぶ。上下でスロット、左右でパーツを替え、Enter で決めると能力を `ArenaSignals.LocalRobot` に出して所持を書き、Esc で決めた組に戻す。
+10. 勝ち抜き戦は `Resources/Arena/tournament.json` の `rounds` に、戦う順に相手の `robotId`・ステージの `stageId`・勝ったときにもらう `rewardPartId` (無くてよい) を書き、`TournamentJson.Parse(text, name, content)` で読む。
+11. 進み具合は `TournamentJson.OpenSaves(storage, backupSpec, tournament, log)` で開いたセーブから `TournamentJson.TryLoad` で読み、無ければ `new TournamentProgress(tournament)` から始める。`Current` の相手とステージで試合をし、勝てば `Win(所持)`、負けか引き分けなら `Lose(所持)` を呼ぶ。返った結果を `TournamentJson.SaveResult(所持のセーブ, 進み具合のセーブ, 結果)` で書き、`MessageKey` で文の表を引いて出す。`Progress.IsChampion` になれば優勝。
 
 ## 確かめる
 
