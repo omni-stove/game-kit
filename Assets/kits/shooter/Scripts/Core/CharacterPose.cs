@@ -18,6 +18,9 @@ namespace Shooter.Core
         public const string WallRunParameter = "WallRun";
         public const string ParkourParameter = "Parkour";
 
+        // 歩く状態の再生速度。クリップの歩幅と実際に動く速さを合わせる部品 (CharacterStride) が書き、無ければ 1 のまま。
+        public const string StrideRateParameter = "StrideRate";
+
         public const int WallRunNone = (int)WallRunSide.None;
 
         public const int WallRunLeft = (int)WallRunSide.Left;
@@ -53,6 +56,9 @@ namespace Shooter.Core
         public const float WalkSpeedValue = 1f;
 
         public const float RunSpeedValue = 2f;
+
+        // CharacterPoseParameters は走りまでしか出さない。実際の速さで混ぜ方を決める部品だけがここまで上げる。
+        public const float FastRunSpeedValue = 3f;
 
         // 押し戻しや坂の小さな揺れで足が動かないよう、これ未満の速さ (m/s) は止まっていると見なす。
         public const float StillSpeed = 0.1f;
