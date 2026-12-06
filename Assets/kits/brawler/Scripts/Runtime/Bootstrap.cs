@@ -253,7 +253,7 @@ namespace Brawler.Runtime
 
             RestoreTime();
             Game = new Game(Content, stage.Id, HitStop, _slowMotion, false);
-            _steps = new FixedSteps(Content.Tuning.StepSeconds);
+            _steps = new FixedSteps(Content.Tuning.StepSeconds, Content.Tuning.MaxStepsPerFrame);
             _input = InputFrame.None;
             if (_stage != null)
             {

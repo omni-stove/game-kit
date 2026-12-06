@@ -38,8 +38,10 @@ namespace Brawler.Core
             float bodyHeight = DefaultBodyHeight,
             int maxHealth = DefaultMaxHealth,
             int downFrames = DefaultDownFrames,
-            int getUpFrames = DefaultGetUpFrames)
+            int getUpFrames = DefaultGetUpFrames,
+            int maxStepsPerFrame = FixedSteps.DefaultMaxStepsPerFrame)
         {
+            MaxStepsPerFrame = SpecGuard.AtLeast(maxStepsPerFrame, 1, nameof(maxStepsPerFrame));
             StepsPerSecond = SpecGuard.AtLeast(stepsPerSecond, 1, nameof(stepsPerSecond));
             WalkSpeed = SpecGuard.PositiveFinite(walkSpeed, nameof(walkSpeed));
             DepthSpeed = SpecGuard.PositiveFinite(depthSpeed, nameof(depthSpeed));
@@ -57,6 +59,8 @@ namespace Brawler.Core
         }
 
         public int StepsPerSecond { get; }
+
+        public int MaxStepsPerFrame { get; }
 
         public float StepSeconds => 1f / StepsPerSecond;
 

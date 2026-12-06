@@ -111,6 +111,7 @@ namespace Brawler.Core.Tests
             Assert.That(tuning.MaxHealth, Is.EqualTo(expected.MaxHealth));
             Assert.That(tuning.DownFrames, Is.EqualTo(expected.DownFrames));
             Assert.That(tuning.GetUpFrames, Is.EqualTo(expected.GetUpFrames));
+            Assert.That(tuning.MaxStepsPerFrame, Is.EqualTo(expected.MaxStepsPerFrame));
         }
 
         [Test]

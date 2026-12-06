@@ -16,7 +16,7 @@ namespace Brawler.Core.Tests
             var tuning = TuningJson.Parse(
                 "{ \"stepsPerSecond\": 30, \"walkSpeed\": 2, \"depthSpeed\": 1, \"runSpeed\": 5, \"jumpHeight\": 2, \"jumpApexSeconds\": 0.5, "
                 + "\"grabRange\": 1.5, \"laneDepth\": 4, \"hitDepth\": 0.25, \"bodyWidth\": 0.5, \"bodyHeight\": 2, \"maxHealth\": 40, "
-                + "\"downFrames\": 20, \"getUpFrames\": 10 }",
+                + "\"downFrames\": 20, \"getUpFrames\": 10, \"maxStepsPerFrame\": 3 }",
                 _source);
 
             Assert.That(tuning.StepsPerSecond, Is.EqualTo(30));
@@ -37,6 +37,7 @@ namespace Brawler.Core.Tests
             Assert.That(tuning.MaxHealth, Is.EqualTo(40));
             Assert.That(tuning.DownFrames, Is.EqualTo(20));
             Assert.That(tuning.GetUpFrames, Is.EqualTo(10));
+            Assert.That(tuning.MaxStepsPerFrame, Is.EqualTo(3));
         }
 
         [Test]

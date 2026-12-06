@@ -12,5 +12,6 @@
   "bodyHeight": 1.7,
   "maxHealth": 100,
   "downFrames": 48,
-  "getUpFrames": 30
+  "getUpFrames": 30,
+  "maxStepsPerFrame": 5
 }
