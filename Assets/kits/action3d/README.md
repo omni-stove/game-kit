@@ -13,15 +13,22 @@
 
 ## 遊ぶ
 
-1. 空のシーンに GameObject を 1 つ置き、`Action3D.Runtime.Bootstrap` を付けて Play する。
-2. ハブに出た自機を、移動 (WASD・左スティック)・カメラ (マウス・矢印キー・右スティック)・ジャンプ (Space・South)・踏みつけ (左 Shift・左クリック・West) で動かし、開いた扉からステージに入って星を集める。
-3. 勝ち負けが決まったら Enter (Start) でもう一度遊ぶ。
+1. `Tools > Game Kit > Action 3D > Build Scene` でシーンを組む。
+   コマンドラインからは `-batchmode -quit -executeMethod Action3D.Editor.SceneBuilder.Build` で組み、保存先を `-action3dScenePath Assets/....unity` で替えられる。
+   自分のシーンで遊ぶときは、空の GameObject に `Bootstrap` (`Action3D.Runtime`) を付ける。カメラが無ければ作る。
+2. Play する。ハブに出た自機を、移動 (WASD・左スティック)・カメラ (マウス・矢印キー・右スティック)・ジャンプ (Space・South)・踏みつけ (左 Shift・左クリック・West) で動かす。
+3. 開いた扉 (黄色) に入るとステージに移る。星を取るとハブに戻り、取った星の数で次の扉が開く。
+4. 星をすべて集めれば勝ち、残機が尽きれば負け。勝ち負けが決まったら Enter (Start) でもう一度遊ぶ。出来事は Console に `[Action3D]` の行で出る。
 
 ## 差し替える
 
-1. `Resources/Action3D/` の JSON を書き換える。カメラの回り方と寄せ方は `camera.json` に書く。
-2. キットの JSON を書き換えずにゲームの JSON を使うときは、ブートストラップの欄に入れる。空の欄はキットのファイルを読む。
-3. 見た目と音は、ブートストラップの Look と Sounds の欄に入れる。箱と敵は、ステージと敵の `visualId` ごとにも入れられる。
+1. `Resources/Action3D/stages.json` を書き換えて、ハブとステージの足場・扉・星・コイン・敵の置き場所を変える。
+2. `Resources/Action3D/enemies.json` で敵の種類を、`Resources/Action3D/tuning.json` で自機の走り・跳び・体力・残機を変える。書かなかった項目はキットの既定値になる。
+3. `Resources/Action3D/camera.json` でカメラの回り方と、壁に当たったときの寄せ方を変える。
+4. `Resources/Action3D/input.json` の割り当てを書き換えて、キーとボタンを変える。
+5. キットの JSON を書き換えずにゲームの JSON を使うときは、組んだシーンの `Action3D` にある `Bootstrap` の欄に入れる。空の欄はキットのファイルを読む。
+6. 見た目と音は、`Bootstrap` の `Look` と `Sounds` の欄に入れる。空の欄は仮の形のままで、音は鳴らない。箱と敵は、ステージと敵の `visualId` ごとにも入れられる。
+7. ハブの始めの位置やカメラを変えたら、シーンを組み直してカメラの始めの位置を合わせる。
 
 ## 確かめる
 
