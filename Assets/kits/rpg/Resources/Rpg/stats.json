@@ -1,0 +1,10 @@
+{
+  "stats": [
+    { "id": "maxHp", "baseValue": 1, "min": 1 },
+    { "id": "maxMp", "baseValue": 0, "min": 0 },
+    { "id": "attack", "baseValue": 0, "min": 0 },
+    { "id": "defense", "baseValue": 0, "min": 0 },
+    { "id": "magic", "baseValue": 0, "min": 0 },
+    { "id": "speed", "baseValue": 0, "min": 0 }
+  ]
+}

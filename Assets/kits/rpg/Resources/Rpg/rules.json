@@ -1,0 +1,14 @@
+{
+  "hpStatId": "maxHp",
+  "mpStatId": "maxMp",
+  "maxPartySize": 4,
+  "maxMoney": 9999999,
+  "start": {
+    "mapId": "village",
+    "x": 3,
+    "y": 4,
+    "members": ["hero", "mage"],
+    "money": 100,
+    "items": [{ "itemId": "6b1f3c2a-8d4e-4a7b-9c1d-2e5f8a0b3c4d", "count": 3 }]
+  }
+}
