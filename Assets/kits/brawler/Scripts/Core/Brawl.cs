@@ -79,6 +79,12 @@ namespace Brawler.Core
             // 当たりを全部集めてからまとめて当てる。1 人ずつ当てると、先に当たった側の技が消えて後の相手の当たりが落ち、並びの順で勝ち負けが決まるため。
             foreach (var pending in _pending)
             {
+                // 同じフレームの前の当たりで倒れた相手には当て直さない。無敵は見ず体力だけを見るのは、相打ちを落とさないため。
+                if (_fighters[pending.Target].Health <= 0)
+                {
+                    continue;
+                }
+
                 Hit(pending.Attacker, _fighters[pending.Attacker], pending.Target, _fighters[pending.Target], pending.Move, events);
             }
 
@@ -388,8 +394,7 @@ namespace Brawler.Core
                 return;
             }
 
-            held.HeldBy = Fighter.NoOne;
-            held.State = FighterState.Idle;
+            // 投げられた側は当たりを当てるまで Held のままにする。ここで Idle にすると、同じフレームの後で動く側だけ自由に動けてしまう。
             _pending.Add(new PendingHit(index, target, fighter.Move));
         }
 
@@ -438,6 +443,7 @@ namespace Brawler.Core
         private void Hit(int index, Fighter attacker, int targetIndex, Fighter target, MoveSpec move, ICollection<BrawlEvent> events)
         {
             attacker.MarkStruck(targetIndex);
+            target.HeldBy = Fighter.NoOne;
             var damage = Math.Min(move.Damage, target.Health);
             target.Health -= damage;
 
