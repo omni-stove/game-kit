@@ -7,5 +7,12 @@
   "documentationUrl": "https://github.com/omni-stove/game-kit/blob/main/Assets/kits/brawler/README.md",
   "dependencies": {
     "com.omnistove.game-kit": "0.2.0"
-  }
+  },
+  "samples": [
+    {
+      "displayName": "Demo",
+      "description": "A different game made only by replacing the kit's JSON: a harbor stage of four sections with deckhands, dockers, cutters and a foreman boss, a four-hit light combo and its own jump, dash, grab and special moves, faster player tuning on a deeper lane, a higher camera, three lives and extra key bindings, as JSON under Resources/BrawlerDemo. Its scene builder (Tools > Game Kit > Brawler Demo > Build Scene, or -executeMethod Brawler.Samples.Demo.Editor.DemoSceneBuilder.Build) hands those files to the kit's scene builder, which keeps them on the bootstrap so Play reads them instead of Resources/Brawler. Includes its EditMode tests.",
+      "path": "Samples~/Demo"
+    }
+  ]
 }

@@ -1,0 +1,9 @@
+{
+  "cameraHeight": 4.2,
+  "cameraDistance": 10,
+  "lookHeight": 1.1,
+  "fieldOfView": 34,
+  "followSharpness": 5,
+  "hitPulse": "hit",
+  "specialPulse": "special"
+}
