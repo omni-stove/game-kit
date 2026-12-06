@@ -35,6 +35,12 @@ namespace Adv.Runtime
         [SerializeField]
         private AssetOverride<TextAsset> _inputActions;
 
+        [SerializeField, Tooltip("台詞・名前・画面の文の表 (キーと文の平たい JSON)。空なら Resources/" + ResourcePaths.StringsPath + " を読む")]
+        private AssetOverride<TextAsset> _strings;
+
+        [SerializeField, Tooltip("セーブスロットの数と名前の前置きの JSON。空なら Resources/" + ResourcePaths.SaveSlotsPath + " を読む")]
+        private AssetOverride<TextAsset> _saveSlots;
+
         [SerializeField]
         private Look _look = new Look();
 
@@ -118,7 +124,7 @@ namespace Adv.Runtime
 
         public TextLookup Text => _text;
 
-        public bool IsReady => Progress != null && Controls != null;
+        public bool IsReady => Content != null && Controls != null;
 
         public bool IsChoosing => Script != null && Script.State == StoryRunnerState.Choice;
 
@@ -160,7 +166,7 @@ namespace Adv.Runtime
 
         // 欄に入れた JSON。空の欄は Play の始めに Resources/Adv のファイルで埋める。
         public DataFiles Data => new DataFiles(
-            _characters.Asset, _places.Asset, _evidence.Asset, _scripts.Asset, _chapters.Asset, _inputActions.Asset);
+            _characters.Asset, _places.Asset, _evidence.Asset, _scripts.Asset, _chapters.Asset, _inputActions.Asset, _strings.Asset, _saveSlots.Asset);
 
         public void Wire(MessageWindow window, NovelStageView stage, Camera camera)
         {
@@ -178,6 +184,8 @@ namespace Adv.Runtime
             _scripts = data.Scripts;
             _chapters = data.Chapters;
             _inputActions = data.InputActions;
+            _strings = data.Strings;
+            _saveSlots = data.SaveSlots;
         }
 
         // 台詞・話者・選択肢・バックログ・調査と対決の画面の文をこれで引く。渡さなければキーをそのまま見せる。
@@ -224,17 +232,35 @@ namespace Adv.Runtime
                 stageTypes: StageTypes);
         }
 
+        // 文の表を読む。読めなければ誤りをログに出して null を返し、キーをそのまま見せる。
+        public static StringTable LoadStrings(TextAsset strings)
+        {
+            if (strings == null)
+            {
+                return null;
+            }
+
+            if (StringTable.TryParse(strings.text, message => Debug.LogWarning(Log.Tag + " " + message), out var table, out var error))
+            {
+                return table;
+            }
+
+            Debug.LogError(Log.StringsRejected(strings.name, error));
+            return null;
+        }
+
         // Awake を通さずに内容を渡して始める。EditMode では Awake が呼ばれないので、テストはここから始める。
         public void Begin(CaseContent content)
         {
-            Content = content ?? throw new ArgumentNullException(nameof(content));
-            EnsureAudio();
-            EnsureCamera();
-            EnsureWindow();
-            EnsureStage();
-            _stage.Aim(_camera);
-            Sounds.Loop(_music, _sounds.Music);
+            Prepare(content);
             NewGame();
+        }
+
+        // 内容を渡してタイトルを出す。Play の Awake はこちらを使う。
+        public void Open(CaseContent content)
+        {
+            Prepare(content);
+            ShowTitle();
         }
 
         // 事件を最初から遊び直す。既読とバックログは遊び直しても残す。
@@ -245,6 +271,23 @@ namespace Adv.Runtime
                 throw new InvalidOperationException("Begin with the content before starting a case");
             }
 
+            Play(new CaseProgress(Content), progress => progress.Start());
+        }
+
+        private void Prepare(CaseContent content)
+        {
+            Content = content ?? throw new ArgumentNullException(nameof(content));
+            EnsureAudio();
+            EnsureCamera();
+            EnsureWindow();
+            EnsureStage();
+            _stage.Aim(_camera);
+            Sounds.Loop(_music, _sounds.Music);
+        }
+
+        // 前の事件を外して progress に替え、begin で最初の段階に入れる。
+        private void Play(CaseProgress progress, Action<CaseProgress> begin)
+        {
             if (Progress != null)
             {
                 Unsubscribe(Progress);
@@ -252,13 +295,13 @@ namespace Adv.Runtime
 
             LeaveStage();
             CloseBacklog();
-            Progress = new CaseProgress(Content);
+            Progress = progress;
             Cast = new NovelCast(Content.Catalog);
             Subscribe(Progress);
 
             // 始める前に渡すのは、ゲームの UI が最初の段階の StageStarted から受け取れるようにするため。
             GameStarted?.Invoke(Progress);
-            Progress.Start();
+            begin(Progress);
             _screensDirty = true;
             ShowScreens();
         }
@@ -266,9 +309,9 @@ namespace Adv.Runtime
         // 1 フレーム分を進める。入力機器を読まずに操作と経過秒を受けるのは、EditMode のテストからも Play と同じ手順で進めるため。
         public void Tick(NovelCommand? command, float deltaSeconds)
         {
-            if (Progress == null)
+            if (Content == null)
             {
-                throw new InvalidOperationException("Begin with the content before ticking");
+                throw new InvalidOperationException("Begin or Open with the content before ticking");
             }
 
             if (float.IsNaN(deltaSeconds) || float.IsInfinity(deltaSeconds) || deltaSeconds < 0f)
@@ -297,6 +340,12 @@ namespace Adv.Runtime
             if (IsBacklogOpen)
             {
                 BacklogCommand(command);
+                return;
+            }
+
+            if (command == NovelCommand.System)
+            {
+                ToggleSystemMenu();
                 return;
             }
 
@@ -432,9 +481,15 @@ namespace Adv.Runtime
                 _backlog.Hide();
             }
 
+            HoldWindow();
+        }
+
+        // バックログやセーブの一覧を開いている間は、台詞が先へ進まないよう窓の文字送り・オートを止める。
+        private void HoldWindow()
+        {
             if (_window != null)
             {
-                _window.enabled = true;
+                _window.enabled = !IsBacklogOpen && !IsSystemMenuOpen;
             }
         }
 
@@ -542,7 +597,22 @@ namespace Adv.Runtime
                 return;
             }
 
-            Begin(content);
+            // ゲームが表を渡していなければ、欄か Resources/Adv の表で引く。
+            if (_text.Source == null)
+            {
+                var table = LoadStrings(data.Strings);
+                if (table != null)
+                {
+                    Use(new TextLookup(() => table));
+                }
+            }
+
+            if (Saves == null)
+            {
+                UseSaves(StorySaveSlotFiles.CreateDefault(data.SaveSlots));
+            }
+
+            Open(content);
         }
 
         private void OnEnable()
@@ -783,9 +853,11 @@ namespace Adv.Runtime
             Debug.Log(Log.ChapterFinished(chapter.Id), this);
         }
 
+        // 結末の台詞を読み終えたらタイトルへ戻し、続きや別のスロットから遊び直せるようにする。
         private void OnFinished()
         {
             Debug.Log(Log.CaseFinished(), this);
+            ShowTitle();
         }
 
         // 段階の中で流すスクリプト (調べた・聞いた・揺さぶった・結末) を、流し始める前に窓へつなぐ。

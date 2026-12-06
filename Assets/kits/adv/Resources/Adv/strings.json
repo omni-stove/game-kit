@@ -1,0 +1,95 @@
+{
+    "adv.investigation.move": "移動する",
+    "adv.investigation.talk": "話を聞く",
+    "adv.evidence": "証拠品",
+    "adv.confrontation.present": "突き付ける証拠品",
+    "adv.deduction.submit": "答えを出す",
+    "adv.deduction.unfilled": "？？？",
+    "adv.confrontation.gameOver": "追及に失敗した…… Enter で証言の最初からやり直す",
+    "adv.title": "時雨堂の懐中時計",
+    "adv.title.newGame": "はじめから",
+    "adv.title.continue": "続きから",
+    "adv.system": "メニュー",
+    "adv.system.save": "セーブする",
+    "adv.system.load": "ロードする",
+    "adv.system.toTitle": "タイトルへ戻る",
+    "adv.slot": "{0}. {1}　{2:g}",
+    "adv.slot.empty": "{0}. ──────",
+    "adv.slot.broken": "{0}. 読めない保存",
+    "adv.slot.cleared": "解決済み",
+
+    "chapter.watch": "消えた懐中時計",
+
+    "character.detective": "霧島",
+    "character.owner": "千早",
+    "character.clerk": "楠",
+
+    "place.shop": "時雨堂 店内",
+    "place.shop.description": "古時計とランプが並ぶ骨董店。奥に帳場がある。",
+    "place.storeroom": "奥の倉庫",
+    "place.storeroom.description": "店員の私物と在庫の箱が積まれた狭い倉庫。",
+
+    "evidence.ledger": "帳面",
+    "evidence.ledger.description": "閉店時の記録。昨夜 8 時に「銀の懐中時計 在庫あり」と楠の字で書かれている。",
+    "evidence.receipt": "質屋の預かり証",
+    "evidence.receipt.description": "今朝 9 時付け。品名は銀の懐中時計。署名は「楠」。",
+
+    "topic.watch": "懐中時計のこと",
+    "topic.clerk": "店員のこと",
+    "topic.night": "昨夜のこと",
+
+    "option.opening.accept": "引き受ける",
+    "option.opening.fee": "報酬を尋ねる",
+
+    "line.opening.1": "雨上がりの朝。骨董店「時雨堂」から呼び出しがかかった。",
+    "line.opening.2": "探偵さん、店の目玉の銀の懐中時計が、一晩で消えてしまったんです。",
+    "line.opening.3": "扉も鍵も壊されていない……店の内側を知る誰かの仕業ですね。",
+    "line.opening.fee": "報酬の話は、時計が戻ってからにしましょう。",
+    "line.opening.accept": "どうか、よろしくお願いします。",
+    "line.opening.4": "店の中と、奥の倉庫を見せてください。",
+
+    "line.examine.showcase": "ガラスケースの棚に、丸く埃の無い跡が残っている。時計はここにあったらしい。",
+    "line.examine.counter": "帳場に閉店時の帳面がある。昨夜の欄に、時計は在庫ありと書かれている。",
+    "line.examine.counter.again": "昨夜 8 時の記録は、楠の字だ。",
+    "line.examine.apron": "掛けてあったエプロンのポケットから、折りたたんだ紙が出てきた。",
+    "line.examine.apron.2": "質屋の預かり証……日付は今朝の 9 時だ。",
+    "line.examine.apron.again": "ポケットには、もう何も入っていない。",
+    "line.examine.shelf": "在庫の箱が積まれている。動かした跡は無い。",
+
+    "line.talk.owner.watch": "祖父の代から店にある時計です。売り物というより、店の顔でした。",
+    "line.talk.owner.clerk.1": "楠さんは真面目な人です。ただ、最近は借金の取り立てに追われていたようで……",
+    "line.talk.owner.clerk.2": "今は奥の倉庫で片付けをしてもらっています。",
+    "line.talk.clerk.night": "昨夜はいつも通り 8 時に閉めて、まっすぐ帰りました。",
+
+    "line.gather.1": "楠さん。昨夜から今朝のことを、もう一度聞かせてもらえますか。",
+    "line.gather.2": "……何度でもお話ししますよ。",
+
+    "statement.close": "昨夜は 8 時に店を閉めました。時計はケースの中にありました。",
+    "statement.open": "今朝 10 時に店を開けたら、ケースはもう空だったんです。",
+    "statement.key": "店の鍵は、私と店長しか持っていません。店長は昨日から留守でした。",
+
+    "line.shake.close.1": "確かに、ケースの中にあったんですね？",
+    "line.shake.close.2": "ええ。帳面にもそう書きました。",
+    "line.shake.open.1": "10 時より前に、店へ来てはいませんか？",
+    "line.shake.open.2": "……いえ、10 時ちょうどに来ました。鍵も私が開けたんです。",
+    "line.shake.key": "つまり、店を開けられたのはあなただけだ。",
+
+    "line.trial.miss": "……いや、これでは何も崩せない。",
+    "line.trial.clear.1": "この預かり証は今朝 9 時付け。店を開ける 1 時間前に、あなたは時計を質屋へ持ち込んでいる。",
+    "line.trial.clear.2": "そ、それは……！",
+
+    "deduce.who": "時計を持ち出したのは",
+    "deduce.proof": "それを示すのは",
+    "deduce.why": "持ち出した理由は",
+    "deduce.why.grudge": "店長への恨み",
+    "deduce.why.debt": "借金の返済",
+
+    "line.deduce.clear.1": "閉店後に帳面を付けたあなたは、朝 9 時に時計を質に入れ、10 時に何食わぬ顔で店を開けた。借金を返すために。",
+    "line.deduce.clear.2": "……すぐに買い戻すつもりだったんです。本当です。",
+
+    "line.ending.perfect.1": "時計が戻ってきました。楠さんとも、もう一度話し合ってみます。",
+    "line.ending.perfect.2": "一つも見誤らずに済みました。良い朝です。",
+    "line.ending.plain.1": "時計は戻りました。ありがとうございました。",
+    "line.ending.plain.2": "遠回りはしましたが、真相には届きました。",
+    "line.ending.end": "── 時雨堂の懐中時計　解決 ──"
+}

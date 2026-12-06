@@ -1,0 +1,80 @@
+{
+    "adv.investigation.move": "場所を移る",
+    "adv.investigation.talk": "話しかける",
+    "adv.evidence": "手がかり",
+    "adv.confrontation.present": "見せる手がかり",
+    "adv.deduction.submit": "これで決まり",
+    "adv.deduction.unfilled": "……",
+    "adv.confrontation.gameOver": "言い逃れられた…… Enter でもう一度話を聞く",
+    "adv.title": "図書室の消えた地図",
+    "adv.title.newGame": "取材をはじめる",
+    "adv.title.continue": "取材の続き",
+    "adv.system": "取材メモ",
+    "adv.system.save": "メモに残す",
+    "adv.system.load": "メモを開く",
+    "adv.system.toTitle": "表紙へ戻る",
+    "adv.slot": "メモ {0}　{1}　{2:g}",
+    "adv.slot.empty": "メモ {0}　白紙",
+    "adv.slot.broken": "メモ {0}　読めない",
+    "adv.slot.cleared": "記事になった",
+
+    "chapter.atlas": "切り取られたページ",
+
+    "character.reporter": "日向",
+    "character.librarian": "月村先生",
+    "character.student": "水城",
+
+    "place.library": "図書室",
+    "place.library.description": "放課後の図書室。受付の机と返却箱がある。",
+    "place.archive": "書庫",
+    "place.archive.description": "鍵の掛かる奥の書庫。古い地図帳が収められている。",
+
+    "evidence.slip": "鍵の貸出票",
+    "evidence.slip.description": "書庫の鍵の貸出票。昨日 16 時 30 分、借りた人の欄に「水城」とある。",
+    "evidence.scrap": "紙の切れ端",
+    "evidence.scrap.description": "ゴミ箱にあった古い紙の端。地図帳のページと同じ色をしている。",
+    "evidence.cutter": "カッター",
+    "evidence.cutter.description": "書庫の引き出しにあったカッター。刃に古い紙の粉が付いている。",
+
+    "topic.atlas": "地図帳のこと",
+    "topic.key": "書庫の鍵のこと",
+    "topic.yesterday": "昨日のこと",
+
+    "line.intro.1": "新聞部の部長・日向のもとに、図書室から一報が入った。",
+    "line.intro.2": "書庫の古い地図帳から、ページが一枚切り取られていたの。",
+    "line.intro.3": "記事にする前に、まずは取材ですね。",
+
+    "line.examine.desk": "受付の机に、鍵の貸出票が挟まっている。",
+    "line.examine.desk.again": "昨日の 16 時 30 分の欄に、水城の名前がある。",
+    "line.examine.bin": "ゴミ箱の底に、古い紙の切れ端が落ちていた。",
+    "line.examine.atlas": "地図帳の真ん中のページが、根元から切り取られている。",
+    "line.examine.drawer": "引き出しの奥に、刃に紙の粉が付いたカッターがある。",
+
+    "line.talk.librarian.atlas": "あの地図帳は、この町の昔の地図が載っている貴重な本なのよ。",
+    "line.talk.librarian.key": "書庫の鍵は受付で貸し出しているわ。書庫も見ていってちょうだい。",
+    "line.talk.student.yesterday": "昨日の放課後は、ずっと受付の当番でした。",
+
+    "statement.desk": "昨日の放課後は、ずっと受付にいました。",
+    "statement.busy": "返却が多くて、受付を離れる暇なんてありませんでした。",
+    "statement.never": "書庫には入っていません。鍵にも触っていません。",
+
+    "line.shake.desk.1": "ずっと、ですか？",
+    "line.shake.desk.2": "は、はい。とても忙しかったので……",
+    "line.shake.never": "本当に、書庫の鍵には触っていない？",
+    "line.shake.busy": "そんなに忙しかったなら、誰かが見ているはずですね。",
+
+    "line.trial.miss": "……違う、これじゃない。",
+    "line.trial.clear.1": "貸出票には、昨日 16 時 30 分に書庫の鍵を借りた人として、あなたの名前がある。",
+    "line.trial.clear.2": "そ、それは……！",
+
+    "deduce.who": "ページを切り取ったのは",
+    "deduce.tool": "使ったのは",
+
+    "line.deduce.clear.1": "鍵を借りて書庫に入り、カッターでページを切り取った。切れ端はゴミ箱に捨てた。",
+    "line.deduce.clear.2": "……郷土研究の発表に、どうしてもあの地図が欲しくて。ごめんなさい。",
+
+    "line.ending.perfect.1": "ページはきれいに残っていたわ。元に戻せそう。",
+    "line.ending.perfect.2": "一度も外さずに取材できました。いい記事になりそうです。",
+    "line.ending.plain.1": "ページは戻ってきたわ。取材、ご苦労さま。",
+    "line.ending.end": "── 図書室の消えた地図　解決 ──"
+}

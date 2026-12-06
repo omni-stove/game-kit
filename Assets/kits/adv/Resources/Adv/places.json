@@ -1,0 +1,6 @@
+{
+    "places": [
+        { "id": "shop", "nameKey": "place.shop", "descriptionKey": "place.shop.description" },
+        { "id": "storeroom", "nameKey": "place.storeroom", "descriptionKey": "place.storeroom.description" }
+    ]
+}
