@@ -831,6 +831,7 @@ namespace Shooter.Runtime
             if (player != null)
             {
                 player.HealthReset += model.BindHealth;
+                player.HealthSwapped += model.BindHealth;
                 model.BindHealth(player.Health);
             }
 
@@ -844,6 +845,7 @@ namespace Shooter.Runtime
             if (world.PlayerDamageable != null)
             {
                 world.PlayerDamageable.HealthReset -= world.HudModel.BindHealth;
+                world.PlayerDamageable.HealthSwapped -= world.HudModel.BindHealth;
             }
 
             world.HudModel.UnbindAll();
