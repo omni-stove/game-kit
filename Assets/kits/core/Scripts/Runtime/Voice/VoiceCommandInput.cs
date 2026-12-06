@@ -200,8 +200,14 @@ namespace GameKit.Runtime
                 _segmenter.Mode = settings.Mode;
             }
 
-            _wasHeld = false;
-            if (previous != null && isActiveAndEnabled && !string.Equals(previous.Microphone, settings.Microphone, StringComparison.Ordinal))
+            // 方式もマイクも変わらないときに戻すと、区切り側の押している状態と食い違い、離しても Release が呼ばれなくなる。
+            var microphoneChanged = previous != null && !string.Equals(previous.Microphone, settings.Microphone, StringComparison.Ordinal);
+            if (previous == null || previous.Mode != settings.Mode || microphoneChanged)
+            {
+                _wasHeld = false;
+            }
+
+            if (microphoneChanged && isActiveAndEnabled)
             {
                 Segmenter.Interrupt();
                 OpenMicrophone();
