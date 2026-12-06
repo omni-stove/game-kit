@@ -20,7 +20,6 @@ namespace Rts.Core
         private readonly List<int> _gone = new List<int>();
 
         private Game _game;
-        private int _eventsTick;
 
         public RtsEconomy(Content content, RtsEconomySpec spec = null)
         {
@@ -37,7 +36,7 @@ namespace Rts.Core
 
         public RtsEconomySpec Spec { get; }
 
-        // 最後に経済が動いた刻みのイベント。次の刻みで経済が最初に動くときに外す。
+        // 最後に経済が動いた刻みのイベント。Game が前の刻みのイベントを外した刻みで、同じように外す。
         public IReadOnlyList<EconomyEvent> Events => _events;
 
         public OrderKinds RegisterOrders(OrderKinds kinds)
@@ -53,7 +52,11 @@ namespace Rts.Core
         public void Advance(Game game)
         {
             Bind(game);
-            Note(game);
+            if (game.ClearedEvents)
+            {
+                _events.Clear();
+            }
+
             Forget(game);
             StepProduction(game);
         }
@@ -737,18 +740,8 @@ namespace Rts.Core
             return false;
         }
 
-        private void Note(Game game)
-        {
-            if (game.Tick != _eventsTick)
-            {
-                _events.Clear();
-                _eventsTick = game.Tick;
-            }
-        }
-
         private void Emit(Game game, EconomyEventKind kind, int entityId, int sourceId, string factionId, string typeId, int amount)
         {
-            Note(game);
             _events.Add(new EconomyEvent(kind, game.Tick, entityId, sourceId, factionId, typeId, amount));
         }
 

@@ -118,8 +118,8 @@ namespace Rts.Core
             return new UnitEconomySpec(
                 SpecJsonReader.RequireText(fields, UnitIdItem).Trim(),
                 ReadCost(fields),
-                fields.ReadFloat(SecondsItem, UnitRtsEconomySpec.DefaultSeconds),
-                fields.ReadInt(PopulationItem, UnitRtsEconomySpec.DefaultPopulation),
+                fields.ReadFloat(SecondsItem, UnitEconomySpec.DefaultSeconds),
+                fields.ReadInt(PopulationItem, UnitEconomySpec.DefaultPopulation),
                 SpecJsonReader.ReadStrings(fields, RequiresItem));
         }
 
@@ -128,11 +128,11 @@ namespace Rts.Core
             return new BuildingEconomySpec(
                 SpecJsonReader.RequireText(fields, BuildingIdItem).Trim(),
                 ReadCost(fields),
-                fields.ReadFloat(SecondsItem, BuildingRtsEconomySpec.DefaultSeconds),
-                fields.ReadInt(QueueLengthItem, BuildingRtsEconomySpec.DefaultQueueLength),
+                fields.ReadFloat(SecondsItem, BuildingEconomySpec.DefaultSeconds),
+                fields.ReadInt(QueueLengthItem, BuildingEconomySpec.DefaultQueueLength),
                 SpecJsonReader.ReadStrings(fields, ProducesItem),
-                fields.ReadInt(PopulationItem, BuildingRtsEconomySpec.DefaultPopulation),
-                fields.ReadBool(DropOffItem, BuildingRtsEconomySpec.DefaultDropOff),
+                fields.ReadInt(PopulationItem, BuildingEconomySpec.DefaultPopulation),
+                fields.ReadBool(DropOffItem, BuildingEconomySpec.DefaultDropOff),
                 SpecJsonReader.ReadStrings(fields, RequiresItem));
         }
 

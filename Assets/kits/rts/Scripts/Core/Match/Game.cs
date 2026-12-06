@@ -101,6 +101,9 @@ namespace Rts.Core
         // 次の刻みの頭で、前の刻みのイベントだけを外す。刻みの外で起きたことを、読まれる前に消さないため。
         public IReadOnlyList<MatchEvent> Events => _events;
 
+        // 最後の刻みの頭で前の刻みのイベントを外したか。システムが自分のイベントを Events と同じ時機で外すために読む。
+        public bool ClearedEvents { get; private set; }
+
         // 次の刻みの頭で入れる。刻みの途中で出しても、その刻みの結果は変わらない。
         public void Issue(Command command)
         {
@@ -171,6 +174,7 @@ namespace Rts.Core
             _stepping = true;
             try
             {
+                ClearedEvents = clearPrevious;
                 if (clearPrevious)
                 {
                     _events.RemoveRange(0, _lastStepEvents);

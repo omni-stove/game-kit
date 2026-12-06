@@ -383,7 +383,10 @@ namespace Rts.Core.Tests
         [Test]
         public void TheSameCommandsGiveTheSameEconomy()
         {
-            Assert.That(Play(), Is.EqualTo(Play()));
+            var first = Play();
+            var second = Play();
+
+            Assert.That(second, Is.EqualTo(first));
         }
 
         private static (Game Game, RtsEconomy Economy) NewGame(RtsEconomySpec spec = null)
