@@ -6,6 +6,12 @@ namespace Shmup.Core
 {
     public sealed class PatternCatalog
     {
+        public const string RingId = "ring";
+        public const string AimedId = "aimed";
+        public const string FanId = "fan";
+        public const string SpiralId = "spiral";
+        public const string OpeningId = "opening";
+
         private readonly Dictionary<string, Pattern> _byId = new Dictionary<string, Pattern>(StringComparer.Ordinal);
 
         public PatternCatalog(IEnumerable<Pattern> patterns)
@@ -44,6 +50,21 @@ namespace Shmup.Core
                 }
             }
         }
+
+        // patterns.json が見つからないか読めないときに使う。同梱の patterns.json と同じ中身にし、JSON を消しても敵の撃つ弾幕が変わらないようにする。
+        public static PatternCatalog Default { get; } = new PatternCatalog(new[]
+        {
+            new Pattern(RingId, PatternKind.Ring, count: 8, angle: 0f, speed: 120f, radius: 4f, visualId: "bullet.round"),
+            new Pattern(AimedId, PatternKind.Aimed, count: 1, speed: 180f, radius: 3f, interval: 0.25f, repeat: 3, visualId: "bullet.needle"),
+            new Pattern(FanId, PatternKind.Fan, count: 5, angle: 270f, spread: 60f, speed: 140f, radius: 4f, visualId: "bullet.round"),
+            new Pattern(
+                SpiralId, PatternKind.Spiral, count: 4, angle: 0f, spin: 10f, speed: 100f, acceleration: 20f, radius: 4f, interval: 0.05f, repeat: 36,
+                visualId: "bullet.small"),
+            new Pattern(
+                OpeningId,
+                PatternKind.Sequence,
+                steps: new[] { new PatternStep(RingId, 0f), new PatternStep(AimedId, 0.5f), new PatternStep(FanId, 1f) }),
+        });
 
         public IReadOnlyList<Pattern> Patterns { get; }
 
