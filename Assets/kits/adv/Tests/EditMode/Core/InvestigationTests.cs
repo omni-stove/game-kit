@@ -7,14 +7,14 @@ namespace Adv.Core.Tests
 {
     public sealed class InvestigationTests
     {
-        private const string _places ="{\"places\": ["
+        private const string _places = "{\"places\": ["
             + "{\"id\": \"cellar\", \"nameKey\": \"place.cellar\"},"
             + "{\"id\": \"study\", \"nameKey\": \"place.study\"}"
             + "]}";
 
-        private const string _characters ="{\"characters\": [{\"id\": \"butler\", \"nameKey\": \"character.butler\"}]}";
+        private const string _characters = "{\"characters\": [{\"id\": \"butler\", \"nameKey\": \"character.butler\"}]}";
 
-        private const string _scripts ="{\"scripts\": ["
+        private const string _scripts = "{\"scripts\": ["
             + "{\"id\": \"shelf\", \"commands\": [{\"type\": \"line\", \"lineKey\": \"line.shelf\"}, {\"type\": \"give\", \"itemId\": \"knife\"}]},"
             + "{\"id\": \"shelfAgain\", \"commands\": [{\"type\": \"line\", \"lineKey\": \"line.shelf.again\"}]},"
             + "{\"id\": \"crate\", \"commands\": ["
@@ -30,7 +30,7 @@ namespace Adv.Core.Tests
 
         // 地下室の木箱を調べると鍵が見つかり、書斎へ移れるようになり、執事に鍵の話を聞けるようになる。
         // 終えるにはナイフと手紙を持ち、執事に鍵の話を聞いていなければならない。
-        private const string _chapters ="{\"chapters\": [{\"id\": \"ch1\", \"nameKey\": \"chapter.1\", \"stages\": ["
+        private const string _chapters = "{\"chapters\": [{\"id\": \"ch1\", \"nameKey\": \"chapter.1\", \"stages\": ["
             + "{\"id\": \"search\", \"type\": \"investigation\", \"places\": ["
             + "  {\"placeId\": \"cellar\","
             + "   \"spots\": ["
