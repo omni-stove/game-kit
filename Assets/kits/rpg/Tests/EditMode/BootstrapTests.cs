@@ -278,6 +278,28 @@ namespace Rpg.Tests
         }
 
         [Test]
+        public void UsingALookAfterBeginAimsTheCameraAgain()
+        {
+            Begin();
+
+            _bootstrap.Use(new Look(cellSize: 2f, viewHeight: 5f));
+
+            Assert.That(_camera.orthographicSize, Is.EqualTo(5f));
+        }
+
+        [Test]
+        public void DestroyingTheBootstrapUnfollowsTheCameraRig()
+        {
+            Begin();
+            var rig = _bootstrap.Rig;
+            Assert.That(rig.Snap(), Is.True, "the rig follows the player while the bootstrap lives");
+
+            Object.DestroyImmediate(_bootstrap.gameObject);
+
+            Assert.That(rig.Snap(), Is.False, "the rig no longer reads the broken view");
+        }
+
+        [Test]
         public void NewGameStartsOverAndHandsTheNewGame()
         {
             var started = new List<Game>();
