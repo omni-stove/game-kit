@@ -14,7 +14,7 @@ namespace Brawler.Core.Tests
         [Test]
         public void TheOutcomesAreInPlayWonAndLost()
         {
-            Assert.That(Enum.GetValues(typeof(Outcome)), Is.EqualTo(new[] { Outcome.None, Outcome.Won, Outcome.Lost }));
+            Assert.That(Enum.GetValues<Outcome>(), Is.EqualTo(new[] { Outcome.None, Outcome.Won, Outcome.Lost }));
         }
     }
 }
