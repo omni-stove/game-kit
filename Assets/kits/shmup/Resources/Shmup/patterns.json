@@ -1,0 +1,55 @@
+{
+  "patterns": [
+    {
+      "id": "ring",
+      "kind": "Ring",
+      "count": 8,
+      "angle": 0,
+      "speed": 120,
+      "radius": 4,
+      "visualId": "bullet.round"
+    },
+    {
+      "id": "aimed",
+      "kind": "Aimed",
+      "count": 1,
+      "speed": 180,
+      "radius": 3,
+      "interval": 0.25,
+      "repeat": 3,
+      "visualId": "bullet.needle"
+    },
+    {
+      "id": "fan",
+      "kind": "Fan",
+      "count": 5,
+      "angle": 270,
+      "spread": 60,
+      "speed": 140,
+      "radius": 4,
+      "visualId": "bullet.round"
+    },
+    {
+      "id": "spiral",
+      "kind": "Spiral",
+      "count": 4,
+      "angle": 0,
+      "spin": 10,
+      "speed": 100,
+      "acceleration": 20,
+      "radius": 4,
+      "interval": 0.05,
+      "repeat": 36,
+      "visualId": "bullet.small"
+    },
+    {
+      "id": "opening",
+      "kind": "Sequence",
+      "steps": [
+        { "patternId": "ring", "delay": 0 },
+        { "patternId": "aimed", "delay": 0.5 },
+        { "patternId": "fan", "delay": 1 }
+      ]
+    }
+  ]
+}
