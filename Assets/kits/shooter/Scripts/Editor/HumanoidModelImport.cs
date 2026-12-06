@@ -107,20 +107,33 @@ namespace Shooter.Editor
         private HumanoidModelFolder MatchFor(string path)
         {
             var settings = new List<HumanoidModelImportSettings>();
+            var paths = new List<string>();
             foreach (var guid in AssetDatabase.FindAssets("t:" + nameof(HumanoidModelImportSettings)))
             {
                 var settingsPath = AssetDatabase.GUIDToAssetPath(guid);
-
-                // 設定を変えたら、そのフォルダのモデルを取り込み直させる。
-                context.DependsOnSourceAsset(settingsPath);
                 var loaded = AssetDatabase.LoadAssetAtPath<HumanoidModelImportSettings>(settingsPath);
                 if (loaded != null)
                 {
                     settings.Add(loaded);
+                    paths.Add(settingsPath);
                 }
             }
 
-            return Match(settings, path);
+            var matched = Match(settings, path);
+
+            // どのフォルダにも当たらないアセットまで取り込み直さないよう、当たったフォルダを持つ設定にだけ依存する。
+            if (matched != null)
+            {
+                for (var i = 0; i < settings.Count; i++)
+                {
+                    if ((settings[i].Folders ?? Array.Empty<HumanoidModelFolder>()).Contains(matched))
+                    {
+                        context.DependsOnSourceAsset(paths[i]);
+                    }
+                }
+            }
+
+            return matched;
         }
 
         private static string Normalize(string folder) => folder.EndsWith("/", StringComparison.Ordinal) ? folder : folder + "/";

@@ -29,6 +29,7 @@ namespace Shooter.Tests.EditMode
                 CharacterRigClips.Idle, CharacterRigClips.Walk, CharacterRigClips.Run, CharacterRigClips.Crouch,
                 CharacterRigClips.CrouchWalk, CharacterRigClips.Aim, CharacterRigClips.CrouchAim, CharacterRigClips.CoverLow,
                 CharacterRigClips.CoverHigh, CharacterRigClips.CoverMid, CharacterRigClips.Downed,
+                CharacterRigClips.Flinch, CharacterRigClips.Kneel, CharacterRigClips.Stumble, CharacterRigClips.Blast,
             }));
         }
 
