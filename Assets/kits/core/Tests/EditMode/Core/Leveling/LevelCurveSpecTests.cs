@@ -112,7 +112,7 @@ namespace GameKit.Core.Tests
             Assert.That(Refuse(() => new LevelGrowthSpec(" ", _everyLevel)), Is.EqualTo("statId"));
         }
 
-        private static string Refuse(Action build)
+        private static string Refuse(Func<object> build)
         {
             return Assert.Catch<ArgumentException>(() => build()).ParamName;
         }
