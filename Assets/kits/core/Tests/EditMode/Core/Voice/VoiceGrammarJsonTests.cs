@@ -5,6 +5,11 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class VoiceGrammarJsonTests
     {
+        private static readonly string[] GoForms = { "へ", "へ行け", "に移動", "に向かえ" };
+        private static readonly string[] AllValuesIds = { "place", "squad" };
+        private static readonly string[] PatternSlotIds = { "squad", "place" };
+        private static readonly string[] PlaceOnly = { "place" };
+
         [Test]
         public void TheGrammarReadsTheLanguageIntentsWordsAndThresholds()
         {
@@ -18,8 +23,8 @@ namespace GameKit.Core.Tests
             Assert.That(grammar.Intents.Count, Is.EqualTo(2));
             Assert.That(grammar.FindIntent("move").Slots.Count, Is.EqualTo(2));
             Assert.That(grammar.FindIntent("move").Patterns.Count, Is.EqualTo(3));
-            Assert.That(grammar.FindWord("go").NormalizedForms, Is.EqualTo(new[] { "へ", "へ行け", "に移動", "に向かえ" }));
-            Assert.That(grammar.ValuesIds(), Is.EqualTo(new[] { "place", "squad" }));
+            Assert.That(grammar.FindWord("go").NormalizedForms, Is.EqualTo(GoForms));
+            Assert.That(grammar.ValuesIds(), Is.EqualTo(AllValuesIds));
         }
 
         [Test]
@@ -31,7 +36,7 @@ namespace GameKit.Core.Tests
             Assert.That(pattern.Parts[0].Kind, Is.EqualTo(VoicePatternPartKind.Slot));
             Assert.That(pattern.Parts[1].Kind, Is.EqualTo(VoicePatternPartKind.Slot));
             Assert.That(pattern.Parts[2].Kind, Is.EqualTo(VoicePatternPartKind.Word));
-            Assert.That(pattern.SlotIds, Is.EqualTo(new[] { "squad", "place" }));
+            Assert.That(pattern.SlotIds, Is.EqualTo(PatternSlotIds));
         }
 
         [Test]
@@ -53,7 +58,7 @@ namespace GameKit.Core.Tests
 
             var match = new VoiceMatcher(grammar).Match("Go to Tower.", candidates);
 
-            Assert.That(grammar.ValuesIds(), Is.EqualTo(new[] { "place" }));
+            Assert.That(grammar.ValuesIds(), Is.EqualTo(PlaceOnly));
             Assert.That(grammar.Threshold, Is.EqualTo(VoiceGrammar.DefaultThreshold));
             Assert.That(match.IsAccepted, Is.True);
             Assert.That(match.ValueOf("to"), Is.EqualTo("tower"));
