@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using Arena.Core;
+using Arena.Core.Net;
 using GameKit.Runtime;
 using UnityEngine;
 
@@ -201,47 +202,99 @@ namespace Arena.Runtime
             for (var i = 0; i < _robots.Count && i < game.Robots.Count; i++)
             {
                 var robot = game.Robots[i];
-                PlaceActor(_robots[i], robot.Position, robot.Facing);
-                ScaleBar(_bars[i], robot.Health, viewer);
-                if (i < _robotTints.Count && _robotTints[i] != null)
-                {
-                    var down = game.DownOf(robot.Id);
-                    _robotTints[i].Color = robot.Health.IsDead || down.IsDowned ? DownedColor
-                        : down.IsInvulnerable ? GettingUpColor
-                        : ColorOf(robot.Id);
-                }
+                var down = game.DownOf(robot.Id);
+                var health = robot.Health;
+                PlaceRobot(
+                    i,
+                    robot.Id,
+                    robot.Position,
+                    robot.Facing,
+                    health.Max > 0 ? (float)health.Current / health.Max : 0f,
+                    health.IsDead || down.IsDowned,
+                    down.IsInvulnerable,
+                    viewer);
             }
 
-            SyncShots(game.Projectiles);
-        }
-
-        private void SyncShots(IReadOnlyList<Projectile> projectiles)
-        {
-            while (_shots.Count < projectiles.Count)
-            {
-                _shots.Add(Shot(ShotNamePrefix + _shots.Count, _shotRoot, _shotPrefab, _material, out var tint));
-                _shotTints.Add(tint);
-            }
-
+            var projectiles = game.Projectiles;
+            EnsureShots(projectiles.Count);
             for (var i = 0; i < _shots.Count; i++)
             {
-                var piece = _shots[i];
                 if (i >= projectiles.Count || !projectiles[i].IsAlive)
                 {
-                    piece.gameObject.SetActive(false);
+                    _shots[i].gameObject.SetActive(false);
                     continue;
                 }
 
                 var shot = projectiles[i];
-                piece.gameObject.SetActive(true);
-                piece.localPosition = ToUnity(shot.Position);
-                var direction = ToUnity(shot.Direction);
-                piece.localRotation = direction.sqrMagnitude > 0f ? Quaternion.LookRotation(direction, Vector3.up) : Quaternion.identity;
-                piece.localScale = Vector3.one * (shot.HitRadius * 2f);
-                if (_shotTints[i] != null)
+                PlaceShot(i, shot.Position, shot.Direction, shot.HitRadius, shot.IsBurst, shot.OwnerId);
+            }
+        }
+
+        // 対戦に入った側が、部屋を立てた側から届いた様子で表示する。機体は 1 機目・2 機目の並びで置く。
+        public void Sync(MatchView view, Camera viewer = null)
+        {
+            if (view == null)
+            {
+                throw new ArgumentNullException(nameof(view));
+            }
+
+            for (var i = 0; i < _robots.Count; i++)
+            {
+                var id = i == 0 ? Game.FirstId : Game.SecondId;
+                if (!view.TryGetRobot(id, out var pose))
                 {
-                    _shotTints[i].Color = shot.IsBurst ? BurstColor : shot.OwnerId == Game.FirstId ? FirstShotColor : SecondShotColor;
+                    continue;
                 }
+
+                PlaceRobot(i, id, pose.Position, pose.Facing, pose.HealthRatio, pose.IsDead || pose.IsDowned, pose.IsInvulnerable, viewer);
+            }
+
+            var shots = view.Shots;
+            EnsureShots(shots.Count);
+            for (var i = 0; i < _shots.Count; i++)
+            {
+                if (i >= shots.Count)
+                {
+                    _shots[i].gameObject.SetActive(false);
+                    continue;
+                }
+
+                var shot = shots[i];
+                PlaceShot(i, shot.Position, shot.Direction, shot.Radius, shot.IsBurst, shot.OwnerId);
+            }
+        }
+
+        private void PlaceRobot(
+            int index, int robotId, System.Numerics.Vector3 feet, System.Numerics.Vector3 facing, float health, bool downed, bool gettingUp, Camera viewer)
+        {
+            PlaceActor(_robots[index], feet, facing);
+            ScaleBar(_bars[index], health, viewer);
+            if (index < _robotTints.Count && _robotTints[index] != null)
+            {
+                _robotTints[index].Color = downed ? DownedColor : gettingUp ? GettingUpColor : ColorOf(robotId);
+            }
+        }
+
+        private void EnsureShots(int count)
+        {
+            while (_shots.Count < count)
+            {
+                _shots.Add(Shot(ShotNamePrefix + _shots.Count, _shotRoot, _shotPrefab, _material, out var tint));
+                _shotTints.Add(tint);
+            }
+        }
+
+        private void PlaceShot(int index, System.Numerics.Vector3 position, System.Numerics.Vector3 facing, float radius, bool burst, int ownerId)
+        {
+            var piece = _shots[index];
+            piece.gameObject.SetActive(true);
+            piece.localPosition = ToUnity(position);
+            var direction = ToUnity(facing);
+            piece.localRotation = direction.sqrMagnitude > 0f ? Quaternion.LookRotation(direction, Vector3.up) : Quaternion.identity;
+            piece.localScale = Vector3.one * (radius * 2f);
+            if (_shotTints[index] != null)
+            {
+                _shotTints[index].Color = burst ? BurstColor : ownerId == Game.FirstId ? FirstShotColor : SecondShotColor;
             }
         }
 
@@ -295,9 +348,8 @@ namespace Arena.Runtime
             }
         }
 
-        private static void ScaleBar(Transform bar, GameKit.Core.Health health, Camera viewer)
+        private static void ScaleBar(Transform bar, float fraction, Camera viewer)
         {
-            var fraction = health.Max > 0 ? (float)health.Current / health.Max : 0f;
             bar.localScale = new Vector3(Mathf.Clamp01(fraction), 1f, 1f);
 
             // 機体の向きに合わせて回ると、横から見たときに長さで残りを読めなくなるので、カメラの水平の向きにそろえる。

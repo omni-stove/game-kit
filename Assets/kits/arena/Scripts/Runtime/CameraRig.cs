@@ -1,5 +1,6 @@
 using System;
 using Arena.Core;
+using Arena.Core.Net;
 using UnityEngine;
 
 namespace Arena.Runtime
@@ -117,6 +118,51 @@ namespace Arena.Runtime
                 aspect,
                 game.Stage.Spec.Width * 0.5f,
                 game.Stage.Spec.Depth * 0.5f);
+        }
+
+        // 対戦に入った側の Game は進まないので、機体の位置は届いた様子 (view) から、ステージと tuning は game から引く。
+        public static Pose Frame(Game game, MatchView view, int robotId, float verticalFovDegrees, float aspect)
+        {
+            if (game == null)
+            {
+                throw new ArgumentNullException(nameof(game));
+            }
+
+            if (view == null)
+            {
+                throw new ArgumentNullException(nameof(view));
+            }
+
+            var otherId = Game.OpponentIdOf(robotId);
+            if (!view.TryGetRobot(robotId, out var own) || !view.TryGetRobot(otherId, out var other))
+            {
+                return Frame(game, robotId, verticalFovDegrees, aspect);
+            }
+
+            var spec = game.Content.Spec;
+            return Frame(
+                ArenaStage.ToUnity(own.Position),
+                ArenaStage.ToUnity(own.Facing),
+                ArenaStage.ToUnity(other.Position),
+                spec.RobotHeight,
+                spec.CameraDistance,
+                spec.CameraHeight,
+                spec.CameraFitMargin,
+                verticalFovDegrees,
+                aspect,
+                game.Stage.Spec.Width * 0.5f,
+                game.Stage.Spec.Depth * 0.5f);
+        }
+
+        public static void Follow(Camera camera, Game game, MatchView view, int robotId)
+        {
+            if (camera == null)
+            {
+                throw new ArgumentNullException(nameof(camera));
+            }
+
+            var pose = Frame(game, view, robotId, camera.fieldOfView, camera.aspect);
+            camera.transform.SetPositionAndRotation(pose.position, pose.rotation);
         }
 
         public static void Follow(Camera camera, Game game, int robotId)

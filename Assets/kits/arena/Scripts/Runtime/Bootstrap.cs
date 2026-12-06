@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Arena.Core;
+using Arena.Core.Net;
 using GameKit.Core;
+using GameKit.Net;
 using GameKit.Runtime;
 using UnityEngine;
 
@@ -15,6 +17,8 @@ namespace Arena.Runtime
         public const float MaxStepSeconds = 0.1f;
 
         public const string RobotKind = "robot";
+
+        public const string StageKind = "stage";
 
         [SerializeField]
         private AssetOverride<TextAsset> _tuning;
@@ -53,6 +57,18 @@ namespace Arena.Runtime
         [SerializeField]
         private string _progressSlot = TournamentJson.DefaultSlot;
 
+        [SerializeField, Tooltip("対戦の部屋を立てる・入るポート。起動の引数 -arenaPort で替えられる")]
+        private int _netPort = NetSettings.DefaultPort;
+
+        [SerializeField, Tooltip("部屋を立てた側が 1 秒に送る試合の様子の数")]
+        private int _netTickRate = NetSettings.DefaultTickRate;
+
+        [SerializeField, Tooltip("入った側が表示を遅らせる tick の数。大きいほど揺れに強く、遅れて見える")]
+        private float _netDelayTicks = NetSettings.DefaultDelayTicks;
+
+        [SerializeField, Tooltip("対戦で使う stages.json の id。空か無ければ一覧の 1 番目を使う")]
+        private string _netStageId;
+
         [SerializeField]
         private Look _look = new Look();
 
@@ -72,6 +88,8 @@ namespace Arena.Runtime
         private SaveBundle _partsSaves;
         private SaveBundle _progressSaves;
         private LoadoutEditor _editor;
+        private NetMatch _net;
+        private int _onlineFrame;
         private bool _listening;
         private bool _returnPending;
 
@@ -79,6 +97,12 @@ namespace Arena.Runtime
 
         // 試合の決着を勝ち抜き戦に数えたあと。所持と進み具合はもう書いてある。
         public event Action<TournamentResult> RoundDecided;
+
+        // 対戦の決着。引き分けなら null。勝ち抜き戦には数えない。両方の画面が同じ値を受ける。
+        public event Action<Side?> OnlineDecided;
+
+        // 対戦の相手との接続が、決着の前に切れたか、つなげなかったとき。理由は NetReasons のキーか通信路の理由で、組み替え画面に戻る。
+        public event Action<string> OnlineClosed;
 
         public Content Content { get; private set; }
 
@@ -108,6 +132,19 @@ namespace Arena.Runtime
         public string PartsSlot => _partsSlot;
 
         public string ProgressSlot => _progressSlot;
+
+        public ushort NetPort => (ushort)Mathf.Clamp(_netPort, 1, ushort.MaxValue);
+
+        public string NetStageId => _netStageId;
+
+        // 対戦の間 (部屋を立ててから組み替えへ戻るまで) だけある。
+        public NetMatch Net => _net;
+
+        // 入れておくと、組み替えで組を決めたときに勝ち抜き戦でなくこの対戦を始める。起動の引数 -arenaHost か -arenaJoin から入る。
+        public NetRequest OnlineRequest { get; set; }
+
+        // 手元の機体。対戦に入った側では 2 機目になる。
+        public int LocalRobotId => _net != null ? _net.LocalRobotId : Game.FirstId;
 
         // 2 機目を動かす差し込み口。空なら Brain が動かし、null を入れると Brain に戻る。
         public IOpponentDriver Opponent
@@ -349,6 +386,7 @@ namespace Arena.Runtime
         public void ShowLoadout()
         {
             RequireCareer();
+            CloseOnline();
             if (Career.IsPlaying)
             {
                 Career.Abandon();
@@ -399,6 +437,91 @@ namespace Arena.Runtime
             _stage.Place(Game);
             Game.Start();
             GameStarted?.Invoke(Game);
+        }
+
+        // 組み替えで決めた組で、request の対戦の部屋を立てるか入る。相手と組を送り合って試合が始まるまで Connecting になる。
+        // 開けなければ理由をログに出して組み替え画面に戻り、false を返す。transport はテストが通信路を差し替えるときに渡す。
+        public bool StartOnline(NetRequest request, IMatchTransport transport = null)
+        {
+            if (request == null)
+            {
+                throw new ArgumentNullException(nameof(request));
+            }
+
+            RequireCareer();
+            if (Phase != ArenaPhase.Loadout || _editor == null)
+            {
+                throw new InvalidOperationException("an online match starts from the loadout; call ShowLoadout first");
+            }
+
+            Career.Equip(_editor.Owned);
+            SaveOwned();
+            ArenaSignals.Loadout.ClearIfCurrent(_editor);
+            _editor = null;
+
+            var problems = new List<string>();
+            var robotId = PickRobot(Content, _firstRobotId, 0, problems);
+            var stageId = PickNetStage(problems);
+            foreach (var problem in problems)
+            {
+                Debug.LogWarning(problem);
+            }
+
+            NetMatch net;
+            try
+            {
+                net = NetMatch.Open(request, Content, robotId, Career.Owned.Loadout, stageId, new NetSettings(_netTickRate, _netDelayTicks), transport);
+            }
+            catch (Exception e) when (e is InvalidOperationException || e is ArgumentException || e is System.Net.Sockets.SocketException)
+            {
+                Debug.LogError(Log.NetOpenFailed(e.Message));
+                ShowLoadout();
+                return false;
+            }
+
+            _net = net;
+            _net.Started += OnNetStarted;
+            _net.Ended += OnNetEnded;
+            _net.Closed += OnNetClosed;
+            _net.Rejected += OnNetRejected;
+            _onlineFrame = Time.frameCount;
+            Phase = ArenaPhase.Connecting;
+            Debug.Log(request.Role == NetRole.Host ? Log.NetHosting(request.Port) : Log.NetJoining(request.Address, request.Port));
+            return true;
+        }
+
+        // 対戦をやめて接続を閉じる。組み替え画面へは戻さないので、戻すときは ShowLoadout を呼ぶ。
+        public void CloseOnline()
+        {
+            if (_net == null)
+            {
+                return;
+            }
+
+            var net = _net;
+            _net = null;
+            net.Started -= OnNetStarted;
+            net.Ended -= OnNetEnded;
+            net.Closed -= OnNetClosed;
+            net.Rejected -= OnNetRejected;
+            net.Dispose();
+        }
+
+        // stages.json に無い id を選んでいても遊べるよう、一覧の 1 番目に替え、替えたことを problems に残す。
+        private string PickNetStage(ICollection<string> problems)
+        {
+            if (!string.IsNullOrEmpty(_netStageId) && Content.HasStage(_netStageId))
+            {
+                return _netStageId;
+            }
+
+            var fallback = Content.Stages[0].Id;
+            if (!string.IsNullOrEmpty(_netStageId))
+            {
+                problems.Add(Log.PickMissing(StageKind, _netStageId, fallback));
+            }
+
+            return fallback;
         }
 
         private static TextAsset Resolve(TextAsset asset, string resourcePath)
@@ -461,7 +584,21 @@ namespace Arena.Runtime
             }
 
             EnsureCamera();
+            ReadOnlineRequest(Environment.GetCommandLineArgs());
             Open(content, career);
+        }
+
+        // 引数が読めなくても勝ち抜き戦は遊べるので、止めずにログで知らせる。
+        private void ReadOnlineRequest(string[] args)
+        {
+            try
+            {
+                OnlineRequest = NetRequest.FromArgs(args, NetPort) ?? OnlineRequest;
+            }
+            catch (ArgumentException e)
+            {
+                Debug.LogError(Log.NetOpenFailed(e.Message));
+            }
         }
 
         private void OnEnable()
@@ -476,6 +613,7 @@ namespace Arena.Runtime
 
         private void OnDestroy()
         {
+            CloseOnline();
             if (Game != null)
             {
                 Unsubscribe(Game);
@@ -494,42 +632,100 @@ namespace Arena.Runtime
 
         private void Update()
         {
-            if (!IsReady)
+            // 対戦の部屋を立てて待つ間は、まだ Game が無い。
+            if (Controls == null || (Game == null && _net == null))
             {
                 return;
             }
 
+            var deltaSeconds = Mathf.Min(Time.deltaTime, MaxStepSeconds);
             if (Phase == ArenaPhase.Result)
             {
                 // 押したフレームに組み替え画面を出すと、同じ Enter を画面が決めるキーとして受け、そのまま次の試合に入るので、次のフレームで出す。
                 if (_returnPending)
                 {
                     ShowLoadout();
+                    return;
                 }
-                else if (Controls.Restart.WasPressedThisFrame())
+
+                if (Controls.Restart.WasPressedThisFrame())
                 {
                     _returnPending = true;
                 }
 
+                // 決着の後も届く最後の様子で表示を止めるまで読む。
+                UpdateOnline(InputFrame.None, deltaSeconds);
                 return;
             }
 
-            if (Phase != ArenaPhase.Match)
+            if (Phase == ArenaPhase.Connecting)
+            {
+                // 組み替えを決めた Enter と同じフレームの押下で、待つのをすぐにやめないようにする。
+                if (Time.frameCount > _onlineFrame && Controls.Restart.WasPressedThisFrame())
+                {
+                    ShowLoadout();
+                    return;
+                }
+
+                UpdateOnline(InputFrame.None, deltaSeconds);
+                return;
+            }
+
+            if (Phase != ArenaPhase.Match || Game == null)
             {
                 return;
             }
 
-            var deltaSeconds = Mathf.Min(Time.deltaTime, MaxStepSeconds);
+            if (_net != null)
+            {
+                UpdateOnline(Controls.Read(), deltaSeconds);
+                return;
+            }
+
             var first = Controls.Read();
             var second = Opponent.Drive(Game, Game.SecondId, deltaSeconds);
-            var released = ReleasesOfFirst();
+            var released = ReleasesOf(Game.FirstId);
             Game.Step(first, second, deltaSeconds);
-            if (ReleasesOfFirst() > released)
+            if (ReleasesOf(Game.FirstId) > released)
             {
                 Play(_sounds.Fire);
             }
 
             _stage.Sync(Game, _camera);
+        }
+
+        // 部屋を立てた側は NetMatch の中で Game を進めるので、手元の機体が撃ったかは前後の数で見る。入った側は届いた様子で表示する。
+        private void UpdateOnline(InputFrame local, float deltaSeconds)
+        {
+            if (_net == null)
+            {
+                return;
+            }
+
+            var net = _net;
+            var host = net.IsHost && net.Game != null;
+            var released = host ? ReleasesOf(net.LocalRobotId) : 0;
+            net.Update(local, deltaSeconds);
+
+            // 切れて組み替えへ戻ったなら、もう表示しない。
+            if (_net != net || Game == null || _stage == null || (Phase != ArenaPhase.Match && Phase != ArenaPhase.Result))
+            {
+                return;
+            }
+
+            if (host)
+            {
+                if (ReleasesOf(net.LocalRobotId) > released)
+                {
+                    Play(_sounds.Fire);
+                }
+
+                _stage.Sync(Game, _camera);
+            }
+            else if (net.View.HasPose)
+            {
+                _stage.Sync(net.View, _camera);
+            }
         }
 
         private void LateUpdate()
@@ -539,7 +735,13 @@ namespace Arena.Runtime
                 return;
             }
 
-            CameraRig.Follow(_camera, Game, Game.FirstId);
+            if (_net != null && !_net.IsHost && _net.Game != null && ReferenceEquals(_net.Game, Game))
+            {
+                CameraRig.Follow(_camera, Game, _net.View, _net.LocalRobotId);
+                return;
+            }
+
+            CameraRig.Follow(_camera, Game, LocalRobotId);
         }
 
         private void OnLocalRobot(RobotStats stats)
@@ -549,7 +751,61 @@ namespace Arena.Runtime
                 return;
             }
 
+            if (OnlineRequest != null)
+            {
+                StartOnline(OnlineRequest);
+                return;
+            }
+
             StartMatch();
+        }
+
+        private void OnNetStarted(Game game)
+        {
+            if (Game != null)
+            {
+                Unsubscribe(Game);
+            }
+
+            Game = game;
+            Phase = ArenaPhase.Match;
+            _returnPending = false;
+            if (!ArenaSignals.LocalRobot.HasValue)
+            {
+                ArenaSignals.LocalRobot.Publish(game.RobotOf(LocalRobotId).Stats);
+            }
+
+            Subscribe(game);
+            EnsureStage();
+            _stage.Place(game);
+            GameStarted?.Invoke(game);
+        }
+
+        private void OnNetEnded(Side? winner)
+        {
+            Play(!winner.HasValue ? _sounds.Draw : winner.Value == Game.SideOf(LocalRobotId) ? _sounds.Won : _sounds.Lost);
+            Debug.Log(Log.Ended(winner, _net != null ? _net.ElapsedSeconds : 0d));
+            Phase = ArenaPhase.Result;
+            OnlineDecided?.Invoke(winner);
+        }
+
+        private void OnNetClosed(string reason)
+        {
+            // 決着の後に相手が組み替えへ戻って切れたなら、結果を出したまま Enter を待つ。
+            if (Phase == ArenaPhase.Result)
+            {
+                CloseOnline();
+                return;
+            }
+
+            Debug.LogWarning(Log.NetClosed(reason));
+            OnlineClosed?.Invoke(reason);
+            ShowLoadout();
+        }
+
+        private static void OnNetRejected(string reason, string detail)
+        {
+            Debug.LogWarning(Log.NetRejected(reason, detail));
         }
 
         private void RequireCareer()
@@ -598,11 +854,11 @@ namespace Arena.Runtime
         }
 
         // Game は弾を出したことをイベントで知らせず、出したその刻みで消えた弾は一覧にも残らないので、銃・ボム・子機の出した回数の合計の増えで見る。
-        private int ReleasesOfFirst()
+        private int ReleasesOf(int robotId)
         {
-            return Game.EmitterOf(Game.FirstId, PartSlot.Gun).ReleaseCount
-                + Game.EmitterOf(Game.FirstId, PartSlot.Bomb).ReleaseCount
-                + Game.EmitterOf(Game.FirstId, PartSlot.Pod).ReleaseCount;
+            return Game.EmitterOf(robotId, PartSlot.Gun).ReleaseCount
+                + Game.EmitterOf(robotId, PartSlot.Bomb).ReleaseCount
+                + Game.EmitterOf(robotId, PartSlot.Pod).ReleaseCount;
         }
 
         private void EnsureStage()
@@ -651,7 +907,12 @@ namespace Arena.Runtime
         {
             game.ShotLanded += OnShotLanded;
             game.ShotBlocked += OnShotBlocked;
-            game.Ended += OnEnded;
+
+            // 対戦の決着は両方の側へ NetMatch.Ended で届くので、勝ち抜き戦に数える OnEnded を通さない。
+            if (_net == null)
+            {
+                game.Ended += OnEnded;
+            }
         }
 
         private void Unsubscribe(Game game)
@@ -680,11 +941,11 @@ namespace Arena.Runtime
             {
                 Play(_sounds.KnockedDown);
             }
-            else if (hit.OwnerId == Game.FirstId)
+            else if (hit.OwnerId == LocalRobotId)
             {
                 Play(_sounds.Hit);
             }
-            else if (hit.TargetId == Game.FirstId)
+            else if (hit.TargetId == LocalRobotId)
             {
                 Play(_sounds.Hurt);
             }

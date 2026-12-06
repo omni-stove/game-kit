@@ -34,6 +34,12 @@ namespace Arena.Core
         // firstStats は 1 機目を robots.json の組でなく持ち主が組んだパーツで出すときの能力。null なら robots.json の組の能力。
         // 機体の id は見た目と名前を引くために残す。
         public Game(Content content, string firstRobotId, string secondRobotId, string stageId, RobotStats firstStats)
+            : this(content, firstRobotId, secondRobotId, stageId, firstStats, null)
+        {
+        }
+
+        // secondStats も同じく、2 機目を対戦の相手が組んだパーツで出すときの能力。null なら robots.json の組の能力。
+        public Game(Content content, string firstRobotId, string secondRobotId, string stageId, RobotStats firstStats, RobotStats secondStats)
         {
             Content = content ?? throw new ArgumentNullException(nameof(content));
             Stage = new Stage(content.FindStage(stageId));
@@ -46,7 +52,7 @@ namespace Arena.Core
                 new Fighter(content.Robots.Find(firstRobotId), new Robot(
                     FirstId, firstStats ?? content.StatsOf(firstRobotId), content.Spec, _world, firstSpawn, secondSpawn - firstSpawn), content.Spec),
                 new Fighter(content.Robots.Find(secondRobotId), new Robot(
-                    SecondId, content.StatsOf(secondRobotId), content.Spec, _world, secondSpawn, firstSpawn - secondSpawn), content.Spec),
+                    SecondId, secondStats ?? content.StatsOf(secondRobotId), content.Spec, _world, secondSpawn, firstSpawn - secondSpawn), content.Spec),
             };
             Robots = new ReadOnlyCollection<Robot>(new[] { First, Second });
             Projectiles = _projectiles.AsReadOnly();

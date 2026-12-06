@@ -3,7 +3,8 @@
     "rootNamespace": "Arena.Core",
     "references": [
         "GameKit.Core",
-        "GameKit.World"
+        "GameKit.World",
+        "GameKit.Net"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
