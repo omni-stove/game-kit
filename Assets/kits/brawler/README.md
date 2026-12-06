@@ -13,7 +13,8 @@
 
 ## 遊ぶ
 
-1. 新しいシーンに空の GameObject を置き、`Bootstrap` (`Brawler.Runtime`) を付ける。
+1. `Tools > Game Kit > Brawler > Build Scene` でシーンを組む。
+   コマンドラインからは `-batchmode -quit -executeMethod Brawler.Editor.SceneBuilder.Build` で組み、保存先を `-brawlerScenePath Assets/....unity` で替えられる。
 2. Play すると、少し上の手前から見た道に自機 (青いカプセル) が出る。白い印が向いている方が前。最初の区画で敵 (赤いカプセル) が出て、画面がその区画で止まる。
 3. WASD か矢印キー (ゲームパッドの左スティックか十字キー) で左右と奥・手前へ歩く。左 Shift (右肩ボタン) を押しながら左右へ動くと走る。
 4. J (西ボタン) で殴る。当たっている間に続けて押すと 3 段目まで続き、3 段目で敵が倒れる。K か Space (南ボタン) で跳び、空中で J を押すと蹴る。走りながら J を押すと体当たりになる。
@@ -27,7 +28,7 @@
 1. `Resources/Brawler/stages.json` で区画・敵の波・壊せる物・拾う物・残機を、`enemies.json` で敵を、`moves.json` で技を、`tuning.json` で歩く速さ・跳ぶ高さ・道の奥行きなどを書き換える。
 2. `Resources/Brawler/view.json` でカメラの高さ (`cameraHeight`)・離れ方 (`cameraDistance`)・視野角 (`fieldOfView`)・追う速さ (`followSharpness`) と、当てたときに送る画面効果の Id (`hitPulse`・`specialPulse`) を変える。
 3. `Resources/Brawler/input.json` でキーやボタンを付け替える。操作の名前 (`Move`・`Attack`・`Jump`・`Special`・`Grab`・`Run`・`Restart`) は残す。
-4. キットのファイルを書き換えずに別のゲームにするときは、同じ形の JSON をゲームのフォルダに置き、`Bootstrap` の同じ名前の欄に入れる。遊ぶステージは `Stage Id` の欄に `stages.json` の `id` を書く。
+4. キットのファイルを書き換えずに別のゲームにするときは、同じ形の JSON をゲームのフォルダに置き、組んだシーンの `Brawler` に付いた `Bootstrap` の同じ名前の欄に入れる。遊ぶステージは `Stage Id` の欄に `stages.json` の `id` を書く。
 5. 見た目は `Bootstrap` の `Look` の欄にプレハブを入れる。自機は `Player`、敵は `Enemy`、壊せる物は `Prop`、拾う物は `Item`、地面は `Ground`、奥の壁は `Backdrop`、体力の棒は `Health Bar` に入れる。
 6. 敵の種類ごと・拾う物ごとの見た目は、`Look` の `Enemies`・`Items` に JSON の `id` (`grunt`・`boss`・`food` など) とプレハブを組にして足す。
 7. 自機・敵・壊せる物・拾う物のプレハブは、足元を原点に、右 (+X) を向けて作る。3D のモデルでも、裏も描く材質で板に貼った絵でもよい。地面・奥の壁・体力の棒は中心を原点に 1 x 1 x 1 で作る。
