@@ -1,0 +1,28 @@
+{
+  "enemies": [
+    {
+      "id": "hopper",
+      "nameKey": "action3d.demo.enemy.hopper",
+      "visualId": "enemy.hopper",
+      "radius": 0.6,
+      "height": 1.2,
+      "patrolSpeed": 2.5,
+      "chaseSpeed": 5,
+      "sightRange": 8,
+      "stompable": true,
+      "damage": 1
+    },
+    {
+      "id": "thorn",
+      "nameKey": "action3d.demo.enemy.thorn",
+      "visualId": "enemy.thorn",
+      "radius": 0.7,
+      "height": 0.9,
+      "patrolSpeed": 1,
+      "chaseSpeed": 2,
+      "sightRange": 4,
+      "stompable": false,
+      "damage": 2
+    }
+  ]
+}

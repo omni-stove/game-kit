@@ -284,6 +284,18 @@ namespace Action3D.Tests
         }
 
         [Test]
+        public void AGameSetsItsOwnSaveSlot()
+        {
+            _bootstrap.UseSaveSlot(" other-game ");
+
+            Assert.That(_bootstrap.SaveSlot, Is.EqualTo("other-game"));
+            Assert.That(new SerializedObject(_bootstrap).FindProperty("_saveSlot").stringValue, Is.EqualTo("other-game"), "the slot is saved with the scene");
+            Assert.Throws<ArgumentException>(() => _bootstrap.UseSaveSlot(null));
+            Assert.Throws<ArgumentException>(() => _bootstrap.UseSaveSlot(" "));
+            Assert.That(_bootstrap.SaveSlot, Is.EqualTo("other-game"));
+        }
+
+        [Test]
         public void ANewGameNeedsTheJsonReadFirst()
         {
             Assert.Throws<InvalidOperationException>(() => _bootstrap.NewGame());
