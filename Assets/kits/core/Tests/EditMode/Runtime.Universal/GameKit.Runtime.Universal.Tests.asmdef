@@ -2,6 +2,8 @@
     "name": "GameKit.Runtime.Universal.Tests",
     "rootNamespace": "GameKit.Runtime.Universal.Tests",
     "references": [
+        "GameKit.Core",
+        "GameKit.Runtime",
         "GameKit.Runtime.Universal",
         "GameKit.Runtime.Universal.Editor",
         "Unity.RenderPipelines.Core.Runtime",
