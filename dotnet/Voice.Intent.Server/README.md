@@ -35,4 +35,5 @@
 - 待つ口は `Urls` で替える (例: `Urls=http://0.0.0.0:8790`)。設定は `VoiceIntent__Model` のように環境変数でも上書きできる。
 - 外に出すときは、TLS を受ける前段を置き、ゲームの `endpoint` を `https://` にする。
 - 送り元の IP ごとの 1 分の上限を `RequestsPerMinute` で決める。
+- 前段に `X-Forwarded-For` を付けさせ、中継の環境変数に `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` を入れる。中継は前段からしか届かない場所に置く。
 - 生きているかは `GET /healthz` で見る。Claude API は呼ばない。

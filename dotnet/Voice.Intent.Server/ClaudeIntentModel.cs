@@ -7,6 +7,7 @@ using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using GameKit.Core;
+using JsonNode = System.Text.Json.Nodes.JsonNode;
 
 namespace Voice.Intent.Server
 {

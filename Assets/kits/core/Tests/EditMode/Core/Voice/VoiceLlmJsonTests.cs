@@ -6,6 +6,8 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class VoiceLlmJsonTests
     {
+        private static readonly string[] _placeAndSquad = { "place", "squad" };
+
         private static VoiceMatch Read(string response, string text = "アルファを橋の北側へ回して")
         {
             return VoiceLlmJson.ReadResponse(response, text, VoiceTestGrammar.Grammar(), VoiceTestGrammar.Candidates());
@@ -167,7 +169,7 @@ namespace GameKit.Core.Tests
             Assert.That(request.Grammar.FindIntent("move").FindSlot("place").ValuesId, Is.EqualTo("place"));
             Assert.That(request.Grammar.FindIntent("move").Patterns[0].Source, Is.EqualTo("{squad}、{place}<go>"));
             Assert.That(request.Grammar.FindWord("go").Forms[0], Is.EqualTo("へ"));
-            Assert.That(request.Candidates.ValuesIds, Is.EqualTo(new[] { "place", "squad" }));
+            Assert.That(request.Candidates.ValuesIds, Is.EqualTo(_placeAndSquad));
             Assert.That(request.Candidates.Find("place", "north-bridge").Reading, Is.EqualTo("きたのはし"));
             Assert.That(request.Candidates.Find("place", "north-bridge").Aliases[0], Is.EqualTo("北の橋"));
             Assert.That(request.Candidates.Find("squad", "bravo"), Is.Not.Null);
