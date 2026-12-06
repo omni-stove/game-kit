@@ -939,8 +939,8 @@ namespace Rts.Runtime
                 }
             }
 
-            Match.Battle.ClearShots();
             Stepped?.Invoke(Match);
+            Match.Battle.ClearShots();
         }
 
         private void Render(float alpha)
