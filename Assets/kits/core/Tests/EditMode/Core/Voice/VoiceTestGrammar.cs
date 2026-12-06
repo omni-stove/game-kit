@@ -3,8 +3,8 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     internal static class VoiceTestGrammar
     {
-        private static readonly string[] NorthBridgeAlias = { "北の橋" };
-        private static readonly string[] SouthGateAlias = { "南門" };
+        private static readonly string[] _northBridgeAlias ={ "北の橋" };
+        private static readonly string[] _southGateAlias ={ "南門" };
 
         public const string Json = @"{
   ""language"": ""ja"",
@@ -45,8 +45,8 @@ namespace GameKit.Core.Tests
             });
             candidates.Set("place", new[]
             {
-                new VoiceCandidate("north-bridge", "きたのはし", NorthBridgeAlias),
-                new VoiceCandidate("south-gate", "みなみもん", SouthGateAlias),
+                new VoiceCandidate("north-bridge", "きたのはし", _northBridgeAlias),
+                new VoiceCandidate("south-gate", "みなみもん", _southGateAlias),
             });
             return candidates;
         }

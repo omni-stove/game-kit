@@ -6,10 +6,10 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class VoiceMatcherTests
     {
-        private static readonly string[] AlphaChoices = { "alpha-1", "alpha-2" };
-        private static readonly string[] BridgeChoices = { "north-bridge-2", "old-bridge" };
-        private static readonly string[] NorthBridgeAlias = { "北の橋" };
-        private static readonly string[] CharlieAlias = { "C班" };
+        private static readonly string[] _alphaChoices ={ "alpha-1", "alpha-2" };
+        private static readonly string[] _bridgeChoices ={ "north-bridge-2", "old-bridge" };
+        private static readonly string[] _northBridgeAlias ={ "北の橋" };
+        private static readonly string[] _charlieAlias ={ "C班" };
 
         private static VoiceMatch Match(string text, VoiceCandidates candidates = null)
         {
@@ -89,7 +89,7 @@ namespace GameKit.Core.Tests
             Assert.That(match.Refusal, Is.EqualTo(VoiceRefusal.Ambiguous));
             Assert.That(match.IntentId, Is.EqualTo("move"));
             Assert.That(match.SlotId, Is.EqualTo("squad"));
-            Assert.That(match.Choices, Is.EquivalentTo(AlphaChoices));
+            Assert.That(match.Choices, Is.EquivalentTo(_alphaChoices));
             Assert.That(match.ValueOf("place"), Is.EqualTo("north-bridge"));
             Assert.That(match.Confidence, Is.Zero);
         }
@@ -118,14 +118,14 @@ namespace GameKit.Core.Tests
             {
                 new VoiceCandidate("north-bridge", "きたのはし"),
                 new VoiceCandidate("north-bridge-2", "北の橋"),
-                new VoiceCandidate("old-bridge", "ふるいはし", NorthBridgeAlias),
+                new VoiceCandidate("old-bridge", "ふるいはし", _northBridgeAlias),
             });
 
             var match = Match("アルファ、北の橋へ", candidates);
 
             Assert.That(match.Refusal, Is.EqualTo(VoiceRefusal.Ambiguous));
             Assert.That(match.SlotId, Is.EqualTo("place"));
-            Assert.That(match.Choices, Is.EquivalentTo(BridgeChoices));
+            Assert.That(match.Choices, Is.EquivalentTo(_bridgeChoices));
         }
 
         [Test]
@@ -175,7 +175,7 @@ namespace GameKit.Core.Tests
             string changed = null;
             candidates.Changed += id => changed = id;
 
-            candidates.Set("squad", new[] { new VoiceCandidate("charlie", "チャーリー", CharlieAlias) });
+            candidates.Set("squad", new[] { new VoiceCandidate("charlie", "チャーリー", _charlieAlias) });
 
             Assert.That(changed, Is.EqualTo("squad"));
             Assert.That(matcher.Match("アルファ、北の橋へ", candidates).Refusal, Is.EqualTo(VoiceRefusal.UnknownValue));
