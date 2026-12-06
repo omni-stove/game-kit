@@ -90,6 +90,52 @@ namespace Shooter.Runtime
             WeaponChanged?.Invoke(Weapon);
         }
 
+        public const string LoadoutReplacedLogPrefix = "[Combat] loadout replaced";
+
+        // Initialize で替えないのは、入力と視点の配線を渡し直さずに、操作キャラの交代で武器セットだけを替えるため。弾は満たんで始まる。
+        public void ReplaceDefinitions(IReadOnlyList<WeaponDefinition> definitions)
+        {
+            if (definitions == null)
+            {
+                throw new ArgumentNullException(nameof(definitions));
+            }
+
+            EnsureInitialized();
+
+            // 先に検査を通してから差し替える (失敗しても前の状態が残る)。
+            var loaded = ToArray(definitions);
+            var specs = ToSpecs(loaded);
+            var loadout = WeaponLoadout.Create(specs, _rules, _switchSeconds, JamRolls);
+
+            if (!_unarmed)
+            {
+                CancelHeldReload();
+                CancelClearJam(_loadout.Current);
+            }
+
+            // 前の武器で押していた引き金や溜めを、替えた武器で撃たないよう捨てる。
+            _trigger.Drop();
+            DropOffhand();
+            DropMeleeCharge();
+            _definitions = loaded;
+            _unarmed = false;
+            ReleaseAttachments();
+            SetLoadout(loadout, specs, loaded, _rules, resetAmmo: true);
+            Debug.Log($"{LoadoutReplacedLogPrefix} weapons={DescribeIds(specs)}", this);
+            WeaponChanged?.Invoke(Weapon);
+        }
+
+        private static string DescribeIds(WeaponSpec[] specs)
+        {
+            var ids = new string[specs.Length];
+            for (var i = 0; i < specs.Length; i++)
+            {
+                ids[i] = specs[i].Id;
+            }
+
+            return string.Join(",", ids);
+        }
+
         public void RestoreLoadout(IEnumerable<WeaponAmmo> ammo, string equippedWeaponId)
         {
             EnsureInitialized();

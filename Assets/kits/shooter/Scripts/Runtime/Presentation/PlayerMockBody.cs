@@ -47,6 +47,7 @@ namespace Shooter.Runtime
         private readonly List<Renderer> _viewModelRenderers = new List<Renderer>();
         private Material _bodyMaterial;
         private Material _gunMaterial;
+        private Color _bodyTint = BodyColor;
 
         private Renderer _hostRenderer;
         private bool _hostRendererWasEnabled;
@@ -88,6 +89,20 @@ namespace Shooter.Runtime
         {
             get => _prefabs ?? (_prefabs = new PlayerMockBodyPrefabs());
             set => _prefabs = value ?? new PlayerMockBodyPrefabs();
+        }
+
+        // 操作キャラの交代で色を替えるとき、部品を作り直すと姿勢の補間が途切れて体が跳ぶので、仮の胴と頭の材質の色だけを替える。
+        public Color BodyTint
+        {
+            get => _bodyTint;
+            set
+            {
+                _bodyTint = value;
+                if (_bodyMaterial != null)
+                {
+                    _bodyMaterial.color = value;
+                }
+            }
         }
 
         public bool IsBuilt => _bodyRoot != null && _viewModelRoot != null;
@@ -725,7 +740,7 @@ namespace Shooter.Runtime
         {
             if (_bodyMaterial == null)
             {
-                _bodyMaterial = CreateMaterial(source, "MockBody", BodyColor);
+                _bodyMaterial = CreateMaterial(source, "MockBody", _bodyTint);
             }
 
             return _bodyMaterial;
