@@ -131,9 +131,9 @@ namespace Adv.Core.Tests
         [Test]
         public void AStageTypeAddedByTheGameReadsItsOwnItemsAndChecksItsReferences()
         {
-            var types = StageTypeSet.Default.With(new InvestigationStageType());
+            var types = StageTypeSet.Default.With(new HeldStageType());
             var chapters = "{\"chapters\": [{\"id\": \"ch\", \"nameKey\": \"k\", \"stages\": ["
-                + "{\"id\": \"search\", \"type\": \"investigation\", \"placeId\": \"cellar\"}]}]}";
+                + "{\"id\": \"search\", \"type\": \"held\", \"placeId\": \"cellar\"}]}]}";
 
             var content = TestCase.Read(TestCase.Files(CaseFiles.ChaptersFile, chapters), types);
 
@@ -144,7 +144,7 @@ namespace Adv.Core.Tests
             Assert.That(e.Item, Is.EqualTo("chapters[0].stages[0].placeId"));
 
             Assert.Throws<TuningJsonException>(
-                () => TestCase.Read(TestCase.Files(CaseFiles.ChaptersFile, chapters)), "the default stage types do not know investigation");
+                () => TestCase.Read(TestCase.Files(CaseFiles.ChaptersFile, chapters)), "the default stage types do not know the held stage");
         }
 
         [Test]
