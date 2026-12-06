@@ -56,7 +56,8 @@ namespace Rts.Core.Tests
                 new Source(null, "Rts/rules"), Found("factions", "{}"), Found("terrain", "{}"), Found("resources", "{}"), Found("units", "{}"),
                 Found("buildings", "{}"), Found("maps", "{}"), DefeatKinds.Standard(), problems);
 
-            Assert.That(problems, Is.EqualTo(new[] { "[Rts] no 'Rts/rules' was found; using the built-in defaults" }));
+            Assert.That(problems, Has.Count.EqualTo(1));
+            Assert.That(problems[0], Is.EqualTo("[Rts] no 'Rts/rules' was found; using the built-in defaults"));
             Assert.That(content.Rules, Is.SameAs(RulesSpec.Default));
         }
 
