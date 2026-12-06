@@ -1,0 +1,30 @@
+{
+    "name": "Brawler.Samples.Demo.Tests",
+    "rootNamespace": "Brawler.Samples.Demo.Tests",
+    "references": [
+        "GameKit.Core",
+        "GameKit.Runtime",
+        "Brawler.Core",
+        "Brawler.Runtime",
+        "Brawler.Editor",
+        "Brawler.Samples.Demo.Editor",
+        "Unity.InputSystem",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,48 @@
+{
+  "attackers": 3,
+  "waitDistance": 3,
+  "separationRadius": 1.2,
+  "separationStrength": 1.4,
+  "enemies": [
+    {
+      "id": "deckhand",
+      "health": 24,
+      "attack": "swipe",
+      "speedScale": 0.65,
+      "grabbable": true,
+      "score": 150,
+      "attackInterval": 55,
+      "nameKey": "brawlerDemo.enemy.deckhand"
+    },
+    {
+      "id": "docker",
+      "health": 70,
+      "attack": "headbutt",
+      "speedScale": 0.4,
+      "grabbable": true,
+      "score": 400,
+      "attackInterval": 100,
+      "nameKey": "brawlerDemo.enemy.docker"
+    },
+    {
+      "id": "cutter",
+      "health": 18,
+      "attack": "lunge",
+      "speedScale": 0.85,
+      "grabbable": true,
+      "score": 250,
+      "attackInterval": 40,
+      "nameKey": "brawlerDemo.enemy.cutter"
+    },
+    {
+      "id": "foreman",
+      "health": 260,
+      "attack": "stomp",
+      "speedScale": 0.45,
+      "grabbable": false,
+      "score": 8000,
+      "attackInterval": 70,
+      "nameKey": "brawlerDemo.enemy.foreman"
+    }
+  ]
+}

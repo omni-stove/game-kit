@@ -34,7 +34,15 @@
 7. 自機・敵・壊せる物・拾う物のプレハブは、足元を原点に、右 (+X) を向けて作る。3D のモデルでも、裏も描く材質で板に貼った絵でもよい。地面・奥の壁・体力の棒は中心を原点に 1 x 1 x 1 で作る。
 8. 音は `Bootstrap` の `Sounds` の欄にクリップを入れる。空の欄は鳴らない。
 
+キットの JSON を書き換えずにゲームの JSON を使うときは、Demo サンプルを手本にする。
+
+1. Package Manager で Brawler Kit の Samples から Demo を Import する。
+2. `Tools > Game Kit > Brawler Demo > Build Scene` でシーンを組み、Play する。弱攻撃が 4 段まで続き、港の 4 つの区画で別の敵と戦い、最後に親方 (紫のカプセル) を倒せば勝つ。Z・X・C・V・R でも殴る・跳ぶ・つかむ・必殺技・やり直しができる。
+   コマンドラインからは `-batchmode -quit -executeMethod Brawler.Samples.Demo.Editor.DemoSceneBuilder.Build` で組み、保存先を `-brawlerDemoScenePath Assets/....unity` で替えられる。
+3. 取り込んだ Demo の `Resources/BrawlerDemo/` を、ゲームの名前の Resources フォルダに写して書き換える。
+4. `DemoSceneBuilder` を写し、`ResourcesFolder` をそのフォルダの名前に、`MenuPath` と `ScenePathArgument` をゲームのものに替えて、シーンを組み直す。
+
 ## 確かめる
 
 - `dotnet test dotnet/Brawler.Core.Tests`
-- Unity の Test Runner の EditMode で `Brawler.Core.Tests` と `Brawler.Tests`
+- Unity の Test Runner の EditMode で `Brawler.Core.Tests` と `Brawler.Tests`。Demo を取り込んでいれば `Brawler.Samples.Demo.Tests` も

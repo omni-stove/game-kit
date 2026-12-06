@@ -33,6 +33,14 @@
 8. キットの JSON を書き換えずにゲームの JSON を使うときは、`Bootstrap` の欄に入れる。遊ぶステージは欄のステージの `id` で選ぶ。
 9. 道筋やステージを変えたら、シーンを組み直してカメラの始めの位置を合わせる。
 
+キットの JSON を書き換えずにゲームの JSON を使うときは、Demo サンプルを手本にする。
+
+1. Package Manager で Rail Shooter Kit の Samples から Demo を Import する。
+2. `Tools > Game Kit > Rail Shooter Demo > Build Scene` でシーンを組み、Play する。キットより道筋が長く曲がりくねり、敵とボスが違う。K でも撃て、L でも横転でき、E と Q でも加速と減速ができる。
+   コマンドラインからは `-batchmode -quit -executeMethod RailShooter.Samples.Demo.Editor.DemoSceneBuilder.Build` で組み、保存先を `-railShooterDemoScenePath Assets/....unity` で替えられる。
+3. 取り込んだ Demo の `Resources/RailShooterDemo/` を、ゲームの名前の Resources フォルダに写して書き換える。遊ぶのは `stages.json` の先頭のステージになる。
+4. `DemoSceneBuilder` を写し、`ResourcesFolder` をそのフォルダの名前に、`MenuPath` と `ScenePathArgument` をゲームのものに替えて、シーンを組み直す。
+
 ## 確かめる
 
 - `dotnet test dotnet/RailShooter.Core.Tests`

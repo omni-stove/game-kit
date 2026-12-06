@@ -30,7 +30,15 @@
 6. 見た目と音は、`Bootstrap` の `Look` と `Sounds` の欄に入れる。空の欄は仮の形のままで、音は鳴らない。箱と敵は、ステージと敵の `visualId` ごとにも入れられる。
 7. ハブの始めの位置やカメラを変えたら、シーンを組み直してカメラの始めの位置を合わせる。
 
+ゲームの JSON をシーンビルダーで組み込むときは、Demo サンプルを手本にする。
+
+1. Package Manager で 3D Action Kit の Samples から Demo を Import する。
+2. `Tools > Game Kit > Action 3D Demo > Build Scene` でシーンを組み、Play する。キットとはハブとステージが違い、自機は速く走って空中で 2 回跳べる。J でも跳び、K でも踏みつけ、R でも遊び直せる。
+   コマンドラインからは `-batchmode -quit -executeMethod Action3D.Samples.Demo.Editor.DemoSceneBuilder.Build` で組み、保存先を `-action3dDemoScenePath Assets/....unity` で替えられる。
+3. 取り込んだ Demo の `Resources/Action3DDemo/` を、ゲームの名前の Resources フォルダに写して書き換える。
+4. `DemoSceneBuilder` を写し、`ResourcesFolder` をそのフォルダの名前に、`MenuPath`・`ScenePathArgument`・`SaveSlot` をゲームのものに替えて、シーンを組み直す。
+
 ## 確かめる
 
 - `dotnet test dotnet/Action3D.Core.Tests`
-- Unity の Test Runner の EditMode で `Action3D.Core.Tests`・`Action3D.Tests`
+- Unity の Test Runner の EditMode で `Action3D.Core.Tests`・`Action3D.Tests`。Demo を取り込んだら `Action3D.Samples.Demo.Tests` も
