@@ -1,0 +1,78 @@
+{
+    "name": "RtsInput",
+    "maps": [
+        {
+            "name": "Rts",
+            "id": "5d2a7e10-41c3-4f0b-b200-7a5000000000",
+            "actions": [
+                { "name": "Point", "type": "PassThrough", "id": "5d2a7e10-41c3-4f0b-b201-7a5000000001", "expectedControlType": "Vector2", "processors": "", "interactions": "", "initialStateCheck": true },
+                { "name": "Select", "type": "Button", "id": "5d2a7e10-41c3-4f0b-b201-7a5000000002", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Command", "type": "Button", "id": "5d2a7e10-41c3-4f0b-b201-7a5000000003", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Additive", "type": "Button", "id": "5d2a7e10-41c3-4f0b-b201-7a5000000004", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": true },
+                { "name": "GroupModifier", "type": "Button", "id": "5d2a7e10-41c3-4f0b-b201-7a5000000005", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": true },
+                { "name": "Pan", "type": "Value", "id": "5d2a7e10-41c3-4f0b-b201-7a5000000006", "expectedControlType": "Vector2", "processors": "", "interactions": "", "initialStateCheck": true },
+                { "name": "Rotate", "type": "Value", "id": "5d2a7e10-41c3-4f0b-b201-7a5000000007", "expectedControlType": "Axis", "processors": "", "interactions": "", "initialStateCheck": true },
+                { "name": "Zoom", "type": "PassThrough", "id": "5d2a7e10-41c3-4f0b-b201-7a5000000008", "expectedControlType": "Axis", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "AttackMove", "type": "Button", "id": "5d2a7e10-41c3-4f0b-b201-7a5000000009", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Patrol", "type": "Button", "id": "5d2a7e10-41c3-4f0b-b201-7a500000000a", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Stop", "type": "Button", "id": "5d2a7e10-41c3-4f0b-b201-7a500000000b", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Hold", "type": "Button", "id": "5d2a7e10-41c3-4f0b-b201-7a500000000c", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Build", "type": "Button", "id": "5d2a7e10-41c3-4f0b-b201-7a500000000d", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Train", "type": "Button", "id": "5d2a7e10-41c3-4f0b-b201-7a500000000e", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Cancel", "type": "Button", "id": "5d2a7e10-41c3-4f0b-b201-7a500000000f", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Group1", "type": "Button", "id": "5d2a7e10-41c3-4f0b-b201-7a5000000011", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Group2", "type": "Button", "id": "5d2a7e10-41c3-4f0b-b201-7a5000000012", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Group3", "type": "Button", "id": "5d2a7e10-41c3-4f0b-b201-7a5000000013", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Group4", "type": "Button", "id": "5d2a7e10-41c3-4f0b-b201-7a5000000014", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Group5", "type": "Button", "id": "5d2a7e10-41c3-4f0b-b201-7a5000000015", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Group6", "type": "Button", "id": "5d2a7e10-41c3-4f0b-b201-7a5000000016", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Group7", "type": "Button", "id": "5d2a7e10-41c3-4f0b-b201-7a5000000017", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Group8", "type": "Button", "id": "5d2a7e10-41c3-4f0b-b201-7a5000000018", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Group9", "type": "Button", "id": "5d2a7e10-41c3-4f0b-b201-7a5000000019", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false }
+            ],
+            "bindings": [
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000001", "path": "<Mouse>/position", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Point", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000002", "path": "<Mouse>/leftButton", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Select", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000003", "path": "<Mouse>/rightButton", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Command", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000004", "path": "<Keyboard>/shift", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Additive", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000005", "path": "<Keyboard>/ctrl", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "GroupModifier", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000006", "path": "<Keyboard>/leftMeta", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "GroupModifier", "isComposite": false, "isPartOfComposite": false },
+                { "name": "Arrows", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000010", "path": "2DVector", "interactions": "", "processors": "", "groups": "", "action": "Pan", "isComposite": true, "isPartOfComposite": false },
+                { "name": "up", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000011", "path": "<Keyboard>/upArrow", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Pan", "isComposite": false, "isPartOfComposite": true },
+                { "name": "down", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000012", "path": "<Keyboard>/downArrow", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Pan", "isComposite": false, "isPartOfComposite": true },
+                { "name": "left", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000013", "path": "<Keyboard>/leftArrow", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Pan", "isComposite": false, "isPartOfComposite": true },
+                { "name": "right", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000014", "path": "<Keyboard>/rightArrow", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Pan", "isComposite": false, "isPartOfComposite": true },
+                { "name": "QE", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000020", "path": "1DAxis", "interactions": "", "processors": "", "groups": "", "action": "Rotate", "isComposite": true, "isPartOfComposite": false },
+                { "name": "negative", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000021", "path": "<Keyboard>/q", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Rotate", "isComposite": false, "isPartOfComposite": true },
+                { "name": "positive", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000022", "path": "<Keyboard>/e", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Rotate", "isComposite": false, "isPartOfComposite": true },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000030", "path": "<Mouse>/scroll/y", "interactions": "", "processors": "scale(factor=0.008333334)", "groups": "KeyboardMouse", "action": "Zoom", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000040", "path": "<Keyboard>/a", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "AttackMove", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000041", "path": "<Keyboard>/p", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Patrol", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000042", "path": "<Keyboard>/s", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Stop", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000043", "path": "<Keyboard>/h", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Hold", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000044", "path": "<Keyboard>/b", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Build", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000045", "path": "<Keyboard>/t", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Train", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000046", "path": "<Keyboard>/escape", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Cancel", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000051", "path": "<Keyboard>/1", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Group1", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000052", "path": "<Keyboard>/2", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Group2", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000053", "path": "<Keyboard>/3", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Group3", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000054", "path": "<Keyboard>/4", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Group4", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000055", "path": "<Keyboard>/5", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Group5", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000056", "path": "<Keyboard>/6", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Group6", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000057", "path": "<Keyboard>/7", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Group7", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000058", "path": "<Keyboard>/8", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Group8", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5d2a7e10-41c3-4f0b-b202-7a5000000059", "path": "<Keyboard>/9", "interactions": "", "processors": "", "groups": "KeyboardMouse", "action": "Group9", "isComposite": false, "isPartOfComposite": false }
+            ]
+        }
+    ],
+    "controlSchemes": [
+        {
+            "name": "KeyboardMouse",
+            "bindingGroup": "KeyboardMouse",
+            "devices": [
+                { "devicePath": "<Keyboard>", "isOptional": false, "isOR": false },
+                { "devicePath": "<Mouse>", "isOptional": false, "isOR": false }
+            ]
+        }
+    ]
+}

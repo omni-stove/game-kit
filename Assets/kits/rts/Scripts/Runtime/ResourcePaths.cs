@@ -13,6 +13,14 @@ namespace Rts.Runtime
         public const string UnitsFile = "units";
         public const string BuildingsFile = "buildings";
         public const string MapsFile = "maps";
+        public const string MovementFile = "movement";
+        public const string CombatFile = "combat";
+        public const string EconomyFile = "economy";
+        public const string ViewFile = "view";
+        public const string InputActionsFile = "input";
+
+        // 文言の表 (キーと文の平たい JSON)。無ければ目印の名前にキーをそのまま出す。
+        public const string StringsFile = "strings";
 
         // ゲームやサンプルが自分の Resources の下の別のフォルダに同じ名前のファイルを置けるよう、フォルダを替えたパスを作る。
         // 同じ Rts フォルダに置かせないのは、Resources.Load が同じパスの 2 つのファイルのどちらを返すか決まっていないため。

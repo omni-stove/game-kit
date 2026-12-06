@@ -24,6 +24,18 @@ namespace Rts.Tests
                 Is.EqualTo(new[] { "rules", "factions", "terrain", "resources", "units", "buildings", "maps" }));
         }
 
+        [Test]
+        public void TheMatchAndScreenFilesAreTheJsonShippedInResourcesRts()
+        {
+            Assert.That(
+                new[]
+                {
+                    ResourcePaths.MovementFile, ResourcePaths.CombatFile, ResourcePaths.EconomyFile, ResourcePaths.ViewFile,
+                    ResourcePaths.InputActionsFile, ResourcePaths.StringsFile,
+                },
+                Is.EqualTo(new[] { "movement", "combat", "economy", "view", "input", "strings" }));
+        }
+
         [TestCase("MyGame", "rules", "MyGame/rules")]
         [TestCase(" MyGame/Rts/ ", "units", "MyGame/Rts/units")]
         [TestCase(@"MyGame\Rts", "map", "MyGame/Rts/map")]
