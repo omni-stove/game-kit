@@ -1,0 +1,12 @@
+{
+  "distance": 6,
+  "minDistance": 0.6,
+  "focusHeight": 1.3,
+  "startPitch": 20,
+  "minPitch": -20,
+  "maxPitch": 70,
+  "stickDegreesPerSecond": 180,
+  "pointerDegreesPerUnit": 0.15,
+  "invertPitch": false,
+  "wallMargin": 0.25
+}
