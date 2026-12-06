@@ -56,7 +56,7 @@ namespace Adv.Core
             Runner.Start(_start);
         }
 
-        public void Stop()
+        public void Halt()
         {
             _stopped = true;
             Runner.Finished -= OnFinished;

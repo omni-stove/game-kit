@@ -11,6 +11,6 @@ namespace Adv.Core
         void Start();
 
         // 終える前に別の章や保存へ移ったときに呼ぶ。止めた後で CompleteStage を呼ばないようにする。
-        void Stop();
+        void Halt();
     }
 }

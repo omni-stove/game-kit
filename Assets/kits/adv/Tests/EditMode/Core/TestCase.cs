@@ -135,7 +135,7 @@ namespace Adv.Core.Tests
             Started = true;
         }
 
-        public void Stop()
+        public void Halt()
         {
             Stopped = true;
         }

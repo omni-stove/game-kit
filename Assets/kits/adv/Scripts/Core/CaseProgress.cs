@@ -193,7 +193,7 @@ namespace Adv.Core
         {
             var current = Current;
             Current = null;
-            current?.Stop();
+            current?.Halt();
         }
 
         private void Enter(ChapterSpec chapter, int index, IStageRun run)
