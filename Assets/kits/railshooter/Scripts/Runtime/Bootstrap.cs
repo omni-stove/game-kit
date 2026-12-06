@@ -368,7 +368,7 @@ namespace RailShooter.Runtime
             var steps = _step.Advance(Time.deltaTime);
             if (steps > 0 && _pendingMouseAim != UnityEngine.Vector2.zero)
             {
-                var amount = _pendingMouseAim * _step.StepSeconds;
+                var amount = _pendingMouseAim * (1f / ViewSpec.DefaultStepsPerSecond);
                 Game.Ship.ShiftAim(new System.Numerics.Vector2(amount.x, amount.y));
                 _pendingMouseAim = UnityEngine.Vector2.zero;
             }
