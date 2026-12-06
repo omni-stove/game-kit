@@ -36,6 +36,10 @@ namespace RailShooter.Core
         public const float DefaultGaugeRefillPerSecond = 0.25f;
         public const float DefaultBoostScale = 2f;
         public const float DefaultBrakeScale = 0.5f;
+        public const float DefaultRingRadius = 3f;
+        public const int DefaultRingHeal = 3;
+        public const int DefaultChainBonus = 100;
+        public const int DefaultAccuracyBonus = 1000;
 
         public Spec(
             float areaHalfWidth = DefaultAreaHalfWidth,
@@ -66,7 +70,11 @@ namespace RailShooter.Core
             float gaugeDrainPerSecond = DefaultGaugeDrainPerSecond,
             float gaugeRefillPerSecond = DefaultGaugeRefillPerSecond,
             float boostScale = DefaultBoostScale,
-            float brakeScale = DefaultBrakeScale)
+            float brakeScale = DefaultBrakeScale,
+            float ringRadius = DefaultRingRadius,
+            int ringHeal = DefaultRingHeal,
+            int chainBonus = DefaultChainBonus,
+            int accuracyBonus = DefaultAccuracyBonus)
         {
             AreaHalfWidth = SpecGuard.NonNegativeFinite(areaHalfWidth, nameof(areaHalfWidth));
             AreaHalfHeight = SpecGuard.NonNegativeFinite(areaHalfHeight, nameof(areaHalfHeight));
@@ -107,6 +115,11 @@ namespace RailShooter.Core
             {
                 throw new ArgumentOutOfRangeException(nameof(brakeScale), brakeScale, "brakeScale must be at most 1, or braking speeds the flight up");
             }
+
+            RingRadius = SpecGuard.NonNegativeFinite(ringRadius, nameof(ringRadius));
+            RingHeal = SpecGuard.AtLeast(ringHeal, 1, nameof(ringHeal));
+            ChainBonus = SpecGuard.NonNegative(chainBonus, nameof(chainBonus));
+            AccuracyBonus = SpecGuard.NonNegative(accuracyBonus, nameof(accuracyBonus));
         }
 
         public static Spec Default { get; } = new Spec();
@@ -170,5 +183,16 @@ namespace RailShooter.Core
         public float BoostScale { get; }
 
         public float BrakeScale { get; }
+
+        // 輪の中心から自機までの、道筋の向きに対する横と縦の距離がこれ以内なら、くぐったとする。
+        public float RingRadius { get; }
+
+        public int RingHeal { get; }
+
+        // ロックオンの 1 回の放ちで落とした敵の、2 機目から 1 機ごとに足す点。
+        public int ChainBonus { get; }
+
+        // 命中率が 1 のときに足す点。命中率に比例して足す。
+        public int AccuracyBonus { get; }
     }
 }

@@ -36,6 +36,10 @@ namespace RailShooter.Core
         public const string GaugeRefillPerSecondItem = "gaugeRefillPerSecond";
         public const string BoostScaleItem = "boostScale";
         public const string BrakeScaleItem = "brakeScale";
+        public const string RingRadiusItem = "ringRadius";
+        public const string RingHealItem = "ringHeal";
+        public const string ChainBonusItem = "chainBonus";
+        public const string AccuracyBonusItem = "accuracyBonus";
 
         private const string _kind = "railshooter tuning JSON";
 
@@ -70,6 +74,10 @@ namespace RailShooter.Core
             GaugeRefillPerSecondItem,
             BoostScaleItem,
             BrakeScaleItem,
+            RingRadiusItem,
+            RingHealItem,
+            ChainBonusItem,
+            AccuracyBonusItem,
         };
 
         public static Spec Parse(string text, string sourceName)
@@ -103,7 +111,11 @@ namespace RailShooter.Core
                 fields.ReadFloat(GaugeDrainPerSecondItem, Spec.DefaultGaugeDrainPerSecond),
                 fields.ReadFloat(GaugeRefillPerSecondItem, Spec.DefaultGaugeRefillPerSecond),
                 fields.ReadFloat(BoostScaleItem, Spec.DefaultBoostScale),
-                fields.ReadFloat(BrakeScaleItem, Spec.DefaultBrakeScale))));
+                fields.ReadFloat(BrakeScaleItem, Spec.DefaultBrakeScale),
+                fields.ReadFloat(RingRadiusItem, Spec.DefaultRingRadius),
+                fields.ReadInt(RingHealItem, Spec.DefaultRingHeal),
+                fields.ReadInt(ChainBonusItem, Spec.DefaultChainBonus),
+                fields.ReadInt(AccuracyBonusItem, Spec.DefaultAccuracyBonus))));
         }
     }
 }

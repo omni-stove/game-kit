@@ -27,7 +27,7 @@ namespace RailShooter.Core.Tests
                 "'health':5,'hitRadius':1,'shotSpeed':150,'shotInterval':0.2,'shotDamage':3,'shotRadius':0.5,'shotRange':200," +
                 "'lockOnLimit':8,'lockOnDelay':0.3,'lockOnRadius':3,'lockOnRange':90,'homingSpeed':70,'homingDamage':4,'homingRadius':0.7,'homingSeconds':5," +
                 "'rollSeconds':0.8,'rollCooldownSeconds':1,'gaugeMax':2,'gaugeDrainPerSecond':0.4,'gaugeRefillPerSecond':0.3," +
-                "'boostScale':1.5,'brakeScale':0.6}");
+                "'boostScale':1.5,'brakeScale':0.6,'ringRadius':4,'ringHeal':2,'chainBonus':50,'accuracyBonus':500}");
 
             Assert.That(spec.AreaHalfWidth, Is.EqualTo(7f));
             Assert.That(spec.AreaHalfHeight, Is.EqualTo(3f));
@@ -58,6 +58,10 @@ namespace RailShooter.Core.Tests
             Assert.That(spec.GaugeRefillPerSecond, Is.EqualTo(0.3f));
             Assert.That(spec.BoostScale, Is.EqualTo(1.5f));
             Assert.That(spec.BrakeScale, Is.EqualTo(0.6f));
+            Assert.That(spec.RingRadius, Is.EqualTo(4f));
+            Assert.That(spec.RingHeal, Is.EqualTo(2));
+            Assert.That(spec.ChainBonus, Is.EqualTo(50));
+            Assert.That(spec.AccuracyBonus, Is.EqualTo(500));
         }
 
         [TestCase("{'lockOnLimit':0}", "lockOnLimit")]
@@ -71,6 +75,10 @@ namespace RailShooter.Core.Tests
         [TestCase("{'boostScale':0.5}", "boostScale")]
         [TestCase("{'brakeScale':1.5}", "brakeScale")]
         [TestCase("{'shotSpeed':'fast'}", "shotSpeed")]
+        [TestCase("{'ringHeal':0}", "ringHeal")]
+        [TestCase("{'ringRadius':-1}", "ringRadius")]
+        [TestCase("{'chainBonus':-1}", "chainBonus")]
+        [TestCase("{'accuracyBonus':-1}", "accuracyBonus")]
         [TestCase("{'speed':1}", "speed")]
         public void AWrongItemIsRefusedWithItsPath(string json, string item)
         {
