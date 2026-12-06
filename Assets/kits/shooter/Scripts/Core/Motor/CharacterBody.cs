@@ -7,7 +7,7 @@ namespace Shooter.Core
     // 他のプレイヤーは世界に入れない。予測するクライアントには他人の確定位置が無く、当てるとサーバーと毎回食い違うため。
     public sealed class CharacterBody
     {
-        private const float ProbeInset = 0.05f;
+        private const float _probeInset = 0.05f;
 
         private readonly CapsuleMover _mover;
 
@@ -82,7 +82,7 @@ namespace Shooter.Core
             }
 
             var radius = Geometry.Radius;
-            var probe = Math.Max(radius - ProbeInset, radius * 0.5f);
+            var probe = Math.Max(radius - _probeInset, radius * 0.5f);
             var shape = Current;
             var half = Math.Max((shape.Height * 0.5f) - radius, 0f);
             var center = Position + new Vector3(0f, shape.CenterY, 0f);
