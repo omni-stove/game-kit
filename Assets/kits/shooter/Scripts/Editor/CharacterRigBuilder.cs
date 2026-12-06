@@ -430,6 +430,7 @@ namespace Shooter.Editor
                 new AnimatorControllerParameter { name = CharacterPose.WallRunParameter, type = AnimatorControllerParameterType.Int, defaultInt = CharacterPose.WallRunNone },
                 new AnimatorControllerParameter { name = CharacterPose.ParkourParameter, type = AnimatorControllerParameterType.Int, defaultInt = CharacterPose.ParkourNone },
                 new AnimatorControllerParameter { name = StaggerParameter, type = AnimatorControllerParameterType.Int, defaultInt = (int)StaggerKind.None },
+                new AnimatorControllerParameter { name = CharacterPose.StrideRateParameter, type = AnimatorControllerParameterType.Float, defaultFloat = 1f },
             };
         }
 
@@ -499,13 +500,14 @@ namespace Shooter.Editor
                         new BlendChild(clips[CharacterRigClips.Idle], CharacterPose.IdleSpeedValue),
                         new BlendChild(clips[CharacterRigClips.Walk], CharacterPose.WalkSpeedValue),
                         new BlendChild(clips[CharacterRigClips.Run], CharacterPose.RunSpeedValue),
+                        new BlendChild(clips[CharacterRigClips.FastRun], CharacterPose.FastRunSpeedValue),
                     },
                     PoseTransitionSeconds,
                     With(
                         calm,
                         Condition(AnimatorConditionMode.Equals, CharacterPose.CoverParameter, CharacterPose.CoverNone),
                         Condition(AnimatorConditionMode.IfNot, CharacterPose.AimParameter),
-                        Condition(AnimatorConditionMode.IfNot, CharacterPose.CrouchParameter))),
+                        Condition(AnimatorConditionMode.IfNot, CharacterPose.CrouchParameter))) { SpeedParameter = CharacterPose.StrideRateParameter },
                 new StateSpec(
                     CrouchState,
                     new Vector3(300f, 80f, 0f),
@@ -519,7 +521,7 @@ namespace Shooter.Editor
                         calm,
                         Condition(AnimatorConditionMode.Equals, CharacterPose.CoverParameter, CharacterPose.CoverNone),
                         Condition(AnimatorConditionMode.IfNot, CharacterPose.AimParameter),
-                        Condition(AnimatorConditionMode.If, CharacterPose.CrouchParameter))),
+                        Condition(AnimatorConditionMode.If, CharacterPose.CrouchParameter))) { SpeedParameter = CharacterPose.StrideRateParameter },
                 new StateSpec(
                     AimState,
                     new Vector3(300f, 160f, 0f),
@@ -639,7 +641,8 @@ namespace Shooter.Editor
 
                 state.motion = SyncMotion(controller, state, spec);
                 state.speed = 1f;
-                state.speedParameterActive = false;
+                state.speedParameter = spec.SpeedParameter ?? string.Empty;
+                state.speedParameterActive = spec.SpeedParameter != null;
                 state.cycleOffset = 0f;
                 state.cycleOffsetParameterActive = false;
                 state.mirror = false;
@@ -1110,6 +1113,8 @@ namespace Shooter.Editor
             public BlendChild[] BlendChildren { get; }
 
             public string BlendParameter { get; }
+
+            public string SpeedParameter { get; set; }
 
             public float TransitionSeconds { get; }
             public AnimatorCondition[] Conditions { get; }

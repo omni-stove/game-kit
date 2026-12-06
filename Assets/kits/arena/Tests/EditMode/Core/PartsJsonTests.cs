@@ -10,7 +10,8 @@ namespace Arena.Core.Tests
 
         private const string _gun =
             "{ \"slot\": \"gun\", \"id\": \"gun.a\", \"nameKey\": \"key.gun.a\", \"visualId\": \"look.gun.a\", \"shot\": { \"kind\": \"homing\", \"count\": 2, "
-            + "\"spread\": 15, \"speed\": 25, \"turnRate\": 120, \"gravity\": 1, \"delay\": 0.2, \"lifetime\": 2.5, \"damage\": 18, \"downPower\": 12, \"cooldown\": 0.6 } }";
+            + "\"spread\": 15, \"speed\": 25, \"turnRate\": 120, \"gravity\": 1, \"delay\": 0.2, \"lifetime\": 2.5, \"damage\": 18, \"downPower\": 12, \"cooldown\": 0.6, "
+            + "\"radius\": 0.35, \"burstRadius\": 3 } }";
 
         [Test]
         public void EveryItemOfAPartIsRead()
@@ -33,6 +34,8 @@ namespace Arena.Core.Tests
             Assert.That(part.Shot.Damage, Is.EqualTo(18));
             Assert.That(part.Shot.DownPower, Is.EqualTo(12f));
             Assert.That(part.Shot.Cooldown, Is.EqualTo(0.6f));
+            Assert.That(part.Shot.Radius, Is.EqualTo(0.35f));
+            Assert.That(part.Shot.BurstRadius, Is.EqualTo(3f));
         }
 
         [Test]
@@ -77,6 +80,8 @@ namespace Arena.Core.Tests
             Assert.That(shot.Damage, Is.EqualTo(ShotPatternSpec.DefaultDamage));
             Assert.That(shot.DownPower, Is.EqualTo(ShotPatternSpec.DefaultDownPower));
             Assert.That(shot.Cooldown, Is.EqualTo(ShotPatternSpec.DefaultCooldown));
+            Assert.That(shot.Radius, Is.EqualTo(ShotPatternSpec.DefaultRadius));
+            Assert.That(shot.BurstRadius, Is.EqualTo(ShotPatternSpec.DefaultBurstRadius));
         }
 
         [Test]
@@ -128,6 +133,8 @@ namespace Arena.Core.Tests
         [TestCase("{ \"parts\": [ { \"slot\": \"bomb\", \"id\": \"a\", \"shot\": { \"kind\": \"placed\", \"delay\": -0.1 } } ] }", "parts[0].shot.delay")]
         [TestCase("{ \"parts\": [ { \"slot\": \"pod\", \"id\": \"a\", \"shot\": { \"kind\": \"pod\", \"downPower\": -1 } } ] }", "parts[0].shot.downPower")]
         [TestCase("{ \"parts\": [ { \"slot\": \"pod\", \"id\": \"a\", \"shot\": { \"kind\": \"pod\", \"cooldown\": -1 } } ] }", "parts[0].shot.cooldown")]
+        [TestCase("{ \"parts\": [ { \"slot\": \"gun\", \"id\": \"a\", \"shot\": { \"kind\": \"straight\", \"radius\": 0 } } ] }", "parts[0].shot.radius")]
+        [TestCase("{ \"parts\": [ { \"slot\": \"pod\", \"id\": \"a\", \"shot\": { \"kind\": \"pod\", \"burstRadius\": -1 } } ] }", "parts[0].shot.burstRadius")]
         [TestCase("{ \"parts\": [ { \"slot\": \"pod\", \"id\": \"a\", \"shot\": { \"kind\": \"pod\", \"range\": 1 } } ] }", "parts[0].shot.range")]
         [TestCase("{ \"parts\": [ { \"slot\": \"pod\", \"id\": \"a\", \"name\": \"Pod\" } ] }", "parts[0].name")]
         [TestCase("{ \"parts\": {} }", "parts")]

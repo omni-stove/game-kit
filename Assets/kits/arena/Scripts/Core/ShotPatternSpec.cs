@@ -16,6 +16,8 @@ namespace Arena.Core
         public const int DefaultDamage = 20;
         public const float DefaultDownPower = 10f;
         public const float DefaultCooldown = 1f;
+        public const float DefaultRadius = 0.3f;
+        public const float DefaultBurstRadius = 2f;
 
         public ShotPatternSpec(
             ShotKind kind,
@@ -28,7 +30,9 @@ namespace Arena.Core
             float lifetime = DefaultLifetime,
             int damage = DefaultDamage,
             float downPower = DefaultDownPower,
-            float cooldown = DefaultCooldown)
+            float cooldown = DefaultCooldown,
+            float radius = DefaultRadius,
+            float burstRadius = DefaultBurstRadius)
         {
             Kind = SpecGuard.Defined(kind, nameof(kind));
             Count = SpecGuard.AtLeast(count, 1, nameof(count));
@@ -46,6 +50,8 @@ namespace Arena.Core
             Damage = SpecGuard.NonNegative(damage, nameof(damage));
             DownPower = SpecGuard.NonNegativeFinite(downPower, nameof(downPower));
             Cooldown = SpecGuard.NonNegativeFinite(cooldown, nameof(cooldown));
+            Radius = SpecGuard.PositiveFinite(radius, nameof(radius));
+            BurstRadius = SpecGuard.PositiveFinite(burstRadius, nameof(burstRadius));
 
             // 撃ち方の要の値が 0 だと、書いた種類と違う飛び方 (曲がらない誘導・落ちない弧・進まない弾) になるので断る。
             if (Kind == ShotKind.Homing && !(TurnRate > 0f))
@@ -78,7 +84,7 @@ namespace Arena.Core
 
         public float Gravity { get; }
 
-        // 撃ってから効き始めるまでの秒数。
+        // 撃ってから弾が出るまでの秒数。
         public float Delay { get; }
 
         public float Lifetime { get; }
@@ -88,6 +94,13 @@ namespace Arena.Core
         // 当てた相手のダウン値に足す量。相手のダウンしにくさで割ってから足す。
         public float DownPower { get; }
 
+        // 撃ってから次を撃てるまでの秒数。
         public float Cooldown { get; }
+
+        // 弾の当たりの球の半径。
+        public float Radius { get; }
+
+        // 子機が弾けたときの当たりの球の半径。相手の機体の表面がこの距離に入ると弾ける。pod の他は使わない。
+        public float BurstRadius { get; }
     }
 }
