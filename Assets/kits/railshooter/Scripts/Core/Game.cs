@@ -139,7 +139,8 @@ namespace RailShooter.Core
         // 倒さずに場から外す (画面の後ろへ抜けたときなど)。印も外す。
         public bool RemoveTarget(Target target)
         {
-            if (target == null || !_targets.Remove(target))
+            // 部位を外すと壊せず、PartsLeft が減らず決着しないので、外させない。
+            if (target == null || _partOf.ContainsKey(target) || !_targets.Remove(target))
             {
                 return false;
             }

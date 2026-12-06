@@ -41,7 +41,7 @@ namespace RailShooter.Core.Tests
             Assert.That(readme, Does.Contain("`" + StageJson.EnemyIdItem + "`"));
             Assert.That(readme, Does.Contain("`" + StageJson.RingsItem + "`"));
             Assert.That(readme, Does.Contain("`" + StageJson.BossIdItem + "`"));
-            foreach (var motion in Enum.GetNames(typeof(EnemyMotion)))
+            foreach (var motion in Enum.GetNames<EnemyMotion>())
             {
                 Assert.That(readme, Does.Contain("`" + motion + "`"));
             }
