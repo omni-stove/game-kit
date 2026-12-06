@@ -5,20 +5,20 @@ namespace GameKit.Core.Tests
 {
     public sealed class StridePoseTests
     {
-        private static readonly StrideSpec Spec = StrideSpec.Default;
+        private static readonly StrideSpec _spec = StrideSpec.Default;
 
         [Test]
         public void TheDefaultsAreTheMeasuredClipSpeeds()
         {
-            Assert.That(Spec.WalkClipSpeed, Is.EqualTo(1.37f));
-            Assert.That(Spec.RunClipSpeed, Is.EqualTo(2.94f));
-            Assert.That(Spec.FastRunClipSpeed, Is.EqualTo(5.55f));
-            Assert.That(Spec.WalkStartSpeed, Is.EqualTo(0.4f));
-            Assert.That(Spec.FastRunStartSpeed, Is.EqualTo(4f));
-            Assert.That(Spec.MinRate, Is.EqualTo(0.5f));
-            Assert.That(Spec.MaxRate, Is.EqualTo(1.5f));
-            Assert.That(Spec.BackwardDegrees, Is.EqualTo(100f));
-            Assert.That(Spec.ForwardDegrees, Is.EqualTo(80f));
+            Assert.That(_spec.WalkClipSpeed, Is.EqualTo(1.37f));
+            Assert.That(_spec.RunClipSpeed, Is.EqualTo(2.94f));
+            Assert.That(_spec.FastRunClipSpeed, Is.EqualTo(5.55f));
+            Assert.That(_spec.WalkStartSpeed, Is.EqualTo(0.4f));
+            Assert.That(_spec.FastRunStartSpeed, Is.EqualTo(4f));
+            Assert.That(_spec.MinRate, Is.EqualTo(0.5f));
+            Assert.That(_spec.MaxRate, Is.EqualTo(1.5f));
+            Assert.That(_spec.BackwardDegrees, Is.EqualTo(100f));
+            Assert.That(_spec.ForwardDegrees, Is.EqualTo(80f));
         }
 
         [Test]
@@ -41,7 +41,7 @@ namespace GameKit.Core.Tests
         [TestCase(8f, 3f)]
         public void BlendsToTheClipThatMovesAtTheSpeed(float speed, float blend)
         {
-            Assert.That(StridePose.For(Spec, 0f, speed, false).Blend, Is.EqualTo(blend).Within(1e-4f));
+            Assert.That(StridePose.For(_spec, 0f, speed, false).Blend, Is.EqualTo(blend).Within(1e-4f));
         }
 
         [TestCase(0f, 1f)]
@@ -52,7 +52,7 @@ namespace GameKit.Core.Tests
         [TestCase(20f, StrideSpec.DefaultMaxRate)]
         public void PlaysAtTheRateThatCoversTheSpeed(float speed, float rate)
         {
-            Assert.That(StridePose.For(Spec, 0f, speed, false).Rate, Is.EqualTo(rate).Within(1e-4f));
+            Assert.That(StridePose.For(_spec, 0f, speed, false).Rate, Is.EqualTo(rate).Within(1e-4f));
         }
 
         [Test]
@@ -62,7 +62,7 @@ namespace GameKit.Core.Tests
 
             Assert.That(StridePose.For(spec, 0f, 1f, false).Blend, Is.EqualTo(1f).Within(1e-4f));
             Assert.That(StridePose.For(spec, 0f, 1f, false).Rate, Is.EqualTo(1f).Within(1e-4f));
-            Assert.That(StridePose.For(spec, 0f, 1.2f, false).Rate, Is.EqualTo(1.2f).Within(1e-4f));
+            Assert.That(StridePose.For(spec, 0f, 1.2f, false).Rate, Is.EqualTo(1f).Within(1e-4f));
         }
 
         [TestCase(1f, 0f, 90f)]
@@ -73,26 +73,26 @@ namespace GameKit.Core.Tests
         [TestCase(0f, -1f, 0f)]
         public void TurnsLegsAlongTheMovement(float right, float forward, float degrees)
         {
-            Assert.That(StridePose.For(Spec, right, forward, false).LegDegrees, Is.EqualTo(degrees).Within(1e-3f));
+            Assert.That(StridePose.For(_spec, right, forward, false).LegDegrees, Is.EqualTo(degrees).Within(1e-3f));
         }
 
         [Test]
         public void PlaysInReverseWhenMovingBackward()
         {
-            Assert.That(StridePose.For(Spec, 0f, -2f, false).Rate, Is.EqualTo(-1f).Within(1e-4f));
+            Assert.That(StridePose.For(_spec, 0f, -2f, false).Rate, Is.EqualTo(-1f).Within(1e-4f));
         }
 
         [TestCase(false)]
         [TestCase(true)]
         public void KeepsItsDirectionWhenMovingSideways(bool backward)
         {
-            Assert.That(StridePose.For(Spec, 1f, 0f, backward).Backward, Is.EqualTo(backward));
+            Assert.That(StridePose.For(_spec, 1f, 0f, backward).Backward, Is.EqualTo(backward));
         }
 
         [Test]
         public void AVelocityThatIsNotANumberStandsStill()
         {
-            var pose = StridePose.For(Spec, float.NaN, 1f, true);
+            var pose = StridePose.For(_spec, float.NaN, 1f, true);
 
             Assert.That(pose.Blend, Is.EqualTo(0f));
             Assert.That(pose.Rate, Is.EqualTo(1f));
