@@ -38,6 +38,9 @@ namespace Rts.Core
         private bool _scoutDone;
         private int _builderId;
         private bool _hasLastSeenEnemy;
+
+        // 最後に考えたときに、採りに行ける置き場が無かったか。
+        private bool _nothingToGather;
         private Vector2 _lastSeenEnemy;
 
         public EnemyAi(string factionId, AiDifficultySpec difficulty, Battle battle, RtsEconomy economy = null)
@@ -706,6 +709,7 @@ namespace Rts.Core
                 }
             }
 
+            _nothingToGather = best == null;
             if (best == null)
             {
                 return;
@@ -827,10 +831,11 @@ namespace Rts.Core
 
         private void LeadArmy(Game game, Building home, bool threatened, Vector2 threat)
         {
+            // 採る置き場の無い作業員も兵に入れる。命令の無いまま立つ作業員は押しのけられず、兵の通り道を塞いで攻めを止めるため。
             var army = new List<Unit>();
             foreach (var unit in _own)
             {
-                if (unit.Id != _scoutId && !IsWorker(unit) && Battle.Combat.ForUnit(unit.TypeId).Weapon != null)
+                if (unit.Id != _scoutId && (!IsWorker(unit) || (_nothingToGather && unit.Id != _builderId)) && Battle.Combat.ForUnit(unit.TypeId).Weapon != null)
                 {
                     army.Add(unit);
                 }

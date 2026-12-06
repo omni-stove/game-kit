@@ -233,6 +233,40 @@ namespace Rts.Core.Tests
         }
 
         [Test]
+        public void WorkersWithNothingToGatherJoinTheAttack()
+        {
+            var battle = new Battle();
+            var content = FieldContent();
+            var economy = new RtsEconomy(content);
+            var ai = new EnemyAi(
+                FactionSpec.BlueId,
+                new AiDifficultySpec(
+                    "idle",
+                    buildOrder: Array.Empty<string>(),
+                    unitMix: Array.Empty<AiMixSpec>(),
+                    scoutUnitId: string.Empty,
+                    attackArmySize: 2,
+                    attackIntervalSeconds: 0f),
+                battle,
+                economy);
+            var game = new Game(
+                content,
+                new MatchSetup(orders: economy.RegisterOrders(battle.Register(new OrderKinds())), systems: new List<IMatchSystem> { battle, economy, ai }));
+            var workers = new[]
+            {
+                Battlefield.Spawn(game, UnitSpec.WorkerId, FactionSpec.BlueId, 6.5f, 3.5f),
+                Battlefield.Spawn(game, UnitSpec.WorkerId, FactionSpec.BlueId, 6.5f, 5.5f),
+            };
+
+            // 地面に置き場が無いので、作業員は採りに行けない。
+            Run(game, ai, 40);
+
+            Assert.That(ai.Attacking, Is.True);
+            Assert.That(workers.Select(unit => unit.CurrentOrder?.KindId), Is.All.EqualTo(BattleOrders.AttackMoveId));
+            Assert.That(workers.Select(unit => unit.Position.X), Is.All.GreaterThan(10f), "the workers marched toward the red start");
+        }
+
+        [Test]
         public void ABuildOrderTheEconomyCannotBuildIsRefused()
         {
             var economy = new RtsEconomy(Content.Default, new RtsEconomySpec(buildings: new[]
@@ -270,6 +304,14 @@ namespace Rts.Core.Tests
 
         private static Game NewField(Battle battle, params IMatchSystem[] more)
         {
+            var systems = new List<IMatchSystem> { battle };
+            systems.AddRange(more);
+            return new Game(FieldContent(), new MatchSetup(orders: battle.Register(new OrderKinds()), systems: systems));
+        }
+
+        // 置き場の無い 40x9 の地面。
+        private static Content FieldContent()
+        {
             var map = new MapSpec(
                 "field",
                 null,
@@ -282,11 +324,8 @@ namespace Rts.Core.Tests
                     new StartSpec(FactionSpec.RedId, new[] { new PlacementSpec(BuildingSpec.HeadquartersId, _redBase) }, null),
                 },
                 Array.Empty<LandmarkSpec>());
-            var content = new Content(
+            return new Content(
                 RulesSpec.Default, FactionSpec.Defaults, TerrainSpec.Defaults, ResourceSpec.Defaults, UnitSpec.Defaults, BuildingSpec.Defaults, new[] { map });
-            var systems = new List<IMatchSystem> { battle };
-            systems.AddRange(more);
-            return new Game(content, new MatchSetup(orders: battle.Register(new OrderKinds()), systems: systems));
         }
 
         private static Game NewMatch(Battle battle, RtsEconomy economy, params IMatchSystem[] ais)
