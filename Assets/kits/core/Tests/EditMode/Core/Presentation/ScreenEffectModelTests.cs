@@ -210,7 +210,10 @@ namespace GameKit.Core.Tests
         [Test]
         public void TheKindCountMatchesTheEnum()
         {
-            Assert.That(Enum.GetValues<ScreenEffectKind>().Length, Is.EqualTo(ScreenEffectWeights.KindCount));
+            // Unity の .NET には Enum.GetValues<TEnum>() が無いので、dotnet でだけ出る CA2263 を止める
+#pragma warning disable CA2263
+            Assert.That(Enum.GetValues(typeof(ScreenEffectKind)).Length, Is.EqualTo(ScreenEffectWeights.KindCount));
+#pragma warning restore CA2263
         }
 
         [Test]
