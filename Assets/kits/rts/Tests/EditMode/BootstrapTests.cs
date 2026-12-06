@@ -82,6 +82,25 @@ namespace Rts.Tests
         }
 
         [Test]
+        public void ShotsCanBeReadInSteppedAndAreClearedAfterIt()
+        {
+            Begin();
+            _bootstrap.Game.Issue(new Command(FactionSpec.BlueId, new[] { TestMatches.BlueSoldier }, BattleOrders.Attack(TestMatches.RedSoldier)));
+            var seenInStepped = 0;
+            var leftAfterStep = 0;
+            _bootstrap.Stepped += match => seenInStepped += match.Battle.Shots.Count;
+
+            for (var i = 0; i < 100 && seenInStepped == 0; i++)
+            {
+                _bootstrap.Tick(Idle(), _bootstrap.Game.TickSeconds);
+                leftAfterStep += _bootstrap.Match.Battle.Shots.Count;
+            }
+
+            Assert.That(seenInStepped, Is.GreaterThan(0));
+            Assert.That(leftAfterStep, Is.EqualTo(0));
+        }
+
+        [Test]
         public void UnitsAreDrawnBetweenTheLastTwoTicks()
         {
             Begin();

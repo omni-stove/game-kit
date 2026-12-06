@@ -104,6 +104,31 @@ namespace Rts.Tests
         }
 
         [Test]
+        public void LookingStraightDownKeepsTheScreenTopAlongTheRotatedForward()
+        {
+            var rig = new OverheadCamera(new ViewSpec(pitch: 90f), _frame, new MapPoint(10f, 30f));
+            rig.Step(Vector2.zero, 1f, 0f, 1f);
+            var camera = new GameObject("Camera").AddComponent<Camera>();
+            try
+            {
+                rig.Apply(camera);
+
+                var target = _frame.ToWorld(rig.Focus);
+                var yaw = rig.Yaw * Mathf.Deg2Rad;
+                var forward = new Vector3(Mathf.Sin(yaw), 0f, Mathf.Cos(yaw));
+                Assert.That(camera.transform.position.x, Is.EqualTo(target.x).Within(1e-3f));
+                Assert.That(camera.transform.position.z, Is.EqualTo(target.z).Within(1e-3f));
+                Assert.That(camera.transform.position.y, Is.EqualTo(rig.Distance).Within(1e-3f));
+                Assert.That(Vector3.Angle(camera.transform.forward, Vector3.down), Is.LessThan(0.01f));
+                Assert.That(Vector3.Angle(camera.transform.up, forward), Is.LessThan(0.01f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(camera.gameObject);
+            }
+        }
+
+        [Test]
         public void ANegativeTimeIsRefused()
         {
             var rig = new OverheadCamera(ViewSpec.Default, _frame, new MapPoint(1f, 1f));
