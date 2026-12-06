@@ -126,6 +126,8 @@ namespace RailShooter.Core
             _shotHeld = input.Shot;
             _rollHeld = input.Roll;
 
+            var previousOrigin = Ship.WorldPosition(Runner.Pose);
+
             Gauge.Step(input.Boost, input.Brake, seconds);
             Runner.Advance(seconds, Gauge.Scale);
             Ship.Move(input.Move, input.Aim, seconds);
@@ -162,7 +164,7 @@ namespace RailShooter.Core
             }
 
             MoveShots(seconds);
-            MoveEnemyShots(origin, seconds);
+            MoveEnemyShots(previousOrigin, origin, seconds);
 
             if (Ship.IsDown)
             {
@@ -321,14 +323,15 @@ namespace RailShooter.Core
             }
         }
 
-        private void MoveEnemyShots(Vector3 ship, float seconds)
+        private void MoveEnemyShots(Vector3 previousShip, Vector3 ship, float seconds)
         {
             for (var i = _enemyShots.Count - 1; i >= 0; i--)
             {
                 var shot = _enemyShots[i];
                 var from = shot.Position;
                 var to = from + (shot.Velocity * seconds);
-                if (Sweep(from, to, ship, Spec.HitRadius + shot.Radius, out _))
+                // 自機も 1 歩で動くので、自機から見た弾の動きで比べる。自機の位置だけ固定すると向き合ってすれ違う弾が抜ける。
+                if (Sweep(from - previousShip, to - ship, Vector3.Zero, Spec.HitRadius + shot.Radius, out _))
                 {
                     _enemyShots.RemoveAt(i);
                     if (Roll.IsActive)

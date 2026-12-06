@@ -314,6 +314,21 @@ namespace RailShooter.Core.Tests
         }
 
         [Test]
+        public void AnEnemyShotThatPassesTheMovingShipInOneStepStillHits()
+        {
+            var game = NewGame(Spec.Default);
+            var hits = new List<EnemyShot>();
+            game.PlayerHit += hits.Add;
+
+            // 自機は 1 歩で 10 × 0.5 進み、弾は逆向きに 15 進むので、終わりの位置どうしは当たりの距離より離れる。
+            var shot = game.FireEnemyShot(game.ShipPosition + new Vector3(0f, 0f, 5.05f), new Vector3(0f, 0f, -30f), 0.3f, 3, 5f);
+            game.Step(InputFrame.None, 0.5f);
+
+            Assert.That(hits, Is.EqualTo(new[] { shot }));
+            Assert.That(game.Ship.Health, Is.EqualTo(Spec.Default.Health - 3));
+        }
+
+        [Test]
         public void TheRollEndsAndShotsHitAgain()
         {
             var spec = new Spec(rollSeconds: 0.5f);
@@ -415,9 +430,12 @@ namespace RailShooter.Core.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => game.AddTarget(Vector3.Zero, 1f, 0));
         }
 
+        private static readonly Vector3[] _longPoints = { Vector3.Zero, new Vector3(0f, 0f, 1000f) };
+        private static readonly float[] _longSpeeds = { 10f };
+
         public static Game NewGame(Spec spec)
         {
-            return new Game(spec, new RailPath("long", new[] { Vector3.Zero, new Vector3(0f, 0f, 1000f) }, new[] { 10f }));
+            return new Game(spec, new RailPath("long", _longPoints, _longSpeeds));
         }
     }
 }

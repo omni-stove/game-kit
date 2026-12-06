@@ -134,19 +134,27 @@ namespace RailShooter.Core.Tests
         [Test]
         public void APathNeedsAnIdTwoPointsAndOneSpeedPerSegment()
         {
-            var two = new[] { Vector3.Zero, Vector3.UnitZ };
-
-            Assert.That(Assert.Throws<ArgumentException>(() => new RailPath(" ", two, new[] { 1f })).ParamName, Is.EqualTo("id"));
-            Assert.That(Assert.Throws<ArgumentException>(() => new RailPath("p", new[] { Vector3.Zero }, Array.Empty<float>())).ParamName, Is.EqualTo("points"));
-            Assert.That(Assert.Throws<ArgumentException>(() => new RailPath("p", two, new[] { 1f, 2f })).ParamName, Is.EqualTo("speeds"));
-            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => new RailPath("p", two, new[] { 0f })).ParamName, Is.EqualTo("speeds"));
-            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => new RailPath("p", two, new[] { float.PositiveInfinity })).ParamName, Is.EqualTo("speeds"));
+            Assert.That(Assert.Throws<ArgumentException>(() => new RailPath(" ", _two, _oneSpeed)).ParamName, Is.EqualTo("id"));
+            Assert.That(Assert.Throws<ArgumentException>(() => new RailPath("p", _onePoint, Array.Empty<float>())).ParamName, Is.EqualTo("points"));
+            Assert.That(Assert.Throws<ArgumentException>(() => new RailPath("p", _two, _twoSpeeds)).ParamName, Is.EqualTo("speeds"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => new RailPath("p", _two, _zeroSpeed)).ParamName, Is.EqualTo("speeds"));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => new RailPath("p", _two, _infiniteSpeed)).ParamName, Is.EqualTo("speeds"));
         }
+
+        private static readonly Vector3[] _two = { Vector3.Zero, Vector3.UnitZ };
+        private static readonly Vector3[] _onePoint = { Vector3.Zero };
+        private static readonly Vector3[] _repeated = { Vector3.Zero, Vector3.UnitZ, Vector3.UnitZ };
+        private static readonly Vector3[] _notANumber = { Vector3.Zero, new Vector3(float.NaN, 0f, 1f) };
+        private static readonly float[] _oneSpeed = { 1f };
+        private static readonly float[] _twoSpeeds = { 1f, 2f };
+        private static readonly float[] _zeroSpeed = { 0f };
+        private static readonly float[] _infiniteSpeed = { float.PositiveInfinity };
+        private static readonly float[] _equalSpeeds = { 1f, 1f };
 
         [Test]
         public void TwoSamePointsInARowAreRefused()
         {
-            var e = Assert.Throws<ArgumentException>(() => new RailPath("p", new[] { Vector3.Zero, Vector3.UnitZ, Vector3.UnitZ }, new[] { 1f, 1f }));
+            var e = Assert.Throws<ArgumentException>(() => new RailPath("p", _repeated, _equalSpeeds));
 
             Assert.That(e.ParamName, Is.EqualTo("points"));
             Assert.That(e.Message, Does.Contain("points[2]"));
@@ -155,7 +163,7 @@ namespace RailShooter.Core.Tests
         [Test]
         public void APointThatIsNotANumberIsRefused()
         {
-            var e = Assert.Throws<ArgumentException>(() => new RailPath("p", new[] { Vector3.Zero, new Vector3(float.NaN, 0f, 1f) }, new[] { 1f }));
+            var e = Assert.Throws<ArgumentException>(() => new RailPath("p", _notANumber, _oneSpeed));
 
             Assert.That(e.ParamName, Is.EqualTo("points"));
         }
