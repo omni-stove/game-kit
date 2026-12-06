@@ -97,9 +97,23 @@ namespace Rts.Runtime
                     }
                 }
 
-                if (_seen.TryGetValue(spec.Number, out var seen) && Same(seen, _scratch))
+                // 組の中のユニットが倒れただけで中身が変わった扱いにすると、組み直していないのに別の班へ移したユニットを奪い返してしまう。
+                // 前に見た中身からも倒れたユニットを除いて比べる。
+                if (_seen.TryGetValue(spec.Number, out var seen))
                 {
-                    continue;
+                    var seenAlive = new List<int>(seen.Length);
+                    foreach (var id in seen)
+                    {
+                        if (game.TryFindUnit(id, out var unit) && unit.Alive && unit.FactionId == Squads.FactionId)
+                        {
+                            seenAlive.Add(id);
+                        }
+                    }
+
+                    if (Same(seenAlive.ToArray(), _scratch))
+                    {
+                        continue;
+                    }
                 }
 
                 _seen[spec.Number] = _scratch.ToArray();
