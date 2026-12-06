@@ -7,8 +7,8 @@ namespace Adv.Core
 {
     // ゲームは ScriptStarted で Runner の LineShown などを購読し、調べたときと話を聞いたときの台詞を出す。
     // 調べた回数と聞いた回数は事件のフラグに置くので、CaseProgress の保存にそのまま載る。保存の位置は今いる場所の番号。
-    // スクリプトの途中で保存すると、そのスクリプトを流す前から戻る。回数はスクリプトを流し終えてから数えるので、戻すと初回のスクリプトをもう一度流す。
-    public sealed class InvestigationRun : IStageRun
+    // スクリプトの途中ではフラグと証拠品がすでに書き換わっているので、流している間は保存を断る (CanSave)。回数はスクリプトを流し終えてから数える。
+    public sealed class InvestigationRun : IStageRun, ISaveGuard
     {
         private readonly CaseProgress _progress;
         private int _place;
@@ -29,7 +29,7 @@ namespace Adv.Core
             }
 
             _place = position;
-            FlagPrefix = data.FlagPrefixFor(stage);
+            FlagPrefix = data.FlagPrefixFor(ChapterIdOf(progress.Content, stage), stage);
         }
 
         // 作ったスクリプトを流し始める前に知らせる。ゲームはここで台詞の表示をつなぐ。
@@ -55,6 +55,8 @@ namespace Adv.Core
         public bool IsPlaying => _started && !_stopped && !_completed;
 
         public bool IsBusy => Runner != null;
+
+        public bool CanSave => !IsBusy;
 
         // 今のフラグで移れる場所。今いる場所も含め、書いた順に並べる。
         public IReadOnlyList<InvestigationPlace> OpenPlaces
@@ -291,6 +293,23 @@ namespace Adv.Core
             return true;
         }
 
+        // 段階を作る時点では CaseProgress.Chapter が前の章のままのことがあるので、段階そのものから章を探す。
+        private static string ChapterIdOf(CaseContent content, StageSpec stage)
+        {
+            foreach (var chapter in content.Chapters)
+            {
+                foreach (var candidate in chapter.Stages)
+                {
+                    if (ReferenceEquals(candidate, stage))
+                    {
+                        return chapter.Id;
+                    }
+                }
+            }
+
+            throw new ArgumentException("stage '" + stage.Id + "' is not in any chapter", nameof(stage));
+        }
+
         private InvestigationRefusal Idle()
         {
             if (!IsPlaying)
@@ -356,7 +375,7 @@ namespace Adv.Core
             return _progress.Content.Catalog.Rules.PassesAll(_progress.Flags, conditions);
         }
 
-        private IReadOnlyList<T> Visible<T>(IReadOnlyList<T> items, Func<T, IReadOnlyList<StoryFlagCondition>> conditionsOf)
+        private System.Collections.ObjectModel.ReadOnlyCollection<T> Visible<T>(IReadOnlyList<T> items, Func<T, IReadOnlyList<StoryFlagCondition>> conditionsOf)
         {
             var list = new List<T>();
             foreach (var item in items)
