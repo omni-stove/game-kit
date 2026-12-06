@@ -14,7 +14,7 @@
 ## 差し替える
 
 1. `Resources/Arena/` の JSON を書き換える。
-2. 機体の能力は `RobotStatsComposer.Compose` に機体の `Loadout` を渡して作る。
+2. 機体の能力は `RobotStatsComposer.Compose(loadout, parts, spec.BaseStats)` に機体の `Loadout`・パーツの一覧・`tuning.json` の `baseStats` を渡して作る。
 
 ## 確かめる
 
