@@ -7,6 +7,9 @@ using UnityEditor.Compilation;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+#if GAMEKIT_URP
+using UnityEngine.Rendering.Universal;
+#endif
 
 namespace GameKit.Samples.Minimal.Editor
 {
@@ -234,6 +237,12 @@ namespace GameKit.Samples.Minimal.Editor
             var spawn = MinimalStage.ToUnity(spec.PlayerSpawn);
             camera.transform.position = spawn + MinimalStage.ToUnity(spec.CameraOffset);
             camera.transform.LookAt(spawn + (Vector3.up * (spec.PlayerHeight * 0.5f)), Vector3.up);
+
+            // JSON は Play の始めにブートストラップが入れる。ここで欄に入れると、JSON を差し替えるたびに組み直すことになるため。
+            var cameraRig = camera.gameObject.AddComponent<CameraRig>();
+            cameraRig.TargetCamera = camera;
+            var screenEffects = camera.gameObject.AddComponent<ScreenEffects>();
+            EnablePostProcessing(camera);
             SceneManager.MoveGameObjectToScene(camera.gameObject, scene);
 
             var host = new GameObject(BootstrapName);
@@ -252,9 +261,27 @@ namespace GameKit.Samples.Minimal.Editor
             var player = PlaceCutscene(cutscene, anchors ?? MinimalCutsceneAnchors.Empty, camera);
             SceneManager.MoveGameObjectToScene(player.gameObject, scene);
 
-            bootstrap.Wire(stage, camera, volume, light, autoPauser, timeOfDay, player);
+            bootstrap.Wire(stage, camera, volume, light, autoPauser, timeOfDay, player, cameraRig, screenEffects);
             EditorSceneManager.MarkSceneDirty(scene);
             return bootstrap;
+        }
+
+        // URP のカメラは後処理を切った状態で作られ、ScreenEffects が Volume に書いた色ずれやフラッシュが画面に出ない。
+        // URP の無いプロジェクトでもサンプルを組めるよう、URP があるときだけ入れる。
+        public static bool EnablePostProcessing(Camera camera)
+        {
+            if (camera == null)
+            {
+                throw new ArgumentNullException(nameof(camera));
+            }
+
+#if GAMEKIT_URP
+            var data = camera.GetUniversalAdditionalCameraData();
+            data.renderPostProcessing = true;
+            return true;
+#else
+            return false;
+#endif
         }
 
         private static CutscenePlayer PlaceCutscene(CutsceneSpec cutscene, MinimalCutsceneAnchors anchors, Camera camera)

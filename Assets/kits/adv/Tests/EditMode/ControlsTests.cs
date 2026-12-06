@@ -35,6 +35,11 @@ namespace Adv.Tests
                 AssertBound(controls, Controls.SkipAction, "<Keyboard>/ctrl", "<Gamepad>/rightShoulder");
                 AssertBound(controls, Controls.BacklogAction, "<Keyboard>/l", "<Gamepad>/buttonWest");
                 AssertBound(controls, Controls.CancelAction, "<Keyboard>/escape", "<Keyboard>/backspace", "<Gamepad>/buttonEast");
+                AssertBound(controls, Controls.LeftAction, "<Keyboard>/leftArrow", "<Gamepad>/dpad/left");
+                AssertBound(controls, Controls.RightAction, "<Keyboard>/rightArrow", "<Gamepad>/dpad/right");
+                AssertBound(controls, Controls.ShakeAction, "<Keyboard>/x", "<Gamepad>/leftShoulder");
+                AssertBound(controls, Controls.PresentAction, "<Keyboard>/e", "<Gamepad>/rightTrigger");
+                AssertBound(controls, Controls.MenuAction, "<Keyboard>/tab", "<Gamepad>/start");
             }
         }
 

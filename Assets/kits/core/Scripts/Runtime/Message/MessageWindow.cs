@@ -260,6 +260,13 @@ namespace GameKit.Runtime
 
         private void OnFinished()
         {
+            // 先に Finished を受けた購読先が窓を別のスクリプトへつなぎ替えていても、配り始めた後の購読の外しは効かずにここへ来る。
+            // つなぎ替えた先の台詞を消さないよう、今つないでいるスクリプトが終えたときだけ閉じる。
+            if (_runner == null || !_runner.IsFinished)
+            {
+                return;
+            }
+
             Flow.Clear();
             Flow.StopSkipping();
             _shown = false;

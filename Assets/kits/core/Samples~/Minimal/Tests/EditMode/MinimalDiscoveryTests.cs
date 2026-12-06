@@ -267,6 +267,15 @@ namespace GameKit.Samples.Minimal.Tests
 
             Assert.That(readme, Does.Contain("`" + MinimalBootstrap.SaveFolderName + "`"));
             Assert.That(readme, Does.Contain("`" + MinimalResources.FastTravelPath.Substring(MinimalResources.Root.Length + 1) + ".json`"));
+
+            Assert.That(readme, Does.Contain("`" + GameKit.Runtime.CameraRig.LogTag + "`"));
+            Assert.That(readme, Does.Contain("`" + GameKit.Runtime.ScreenEffects.LogTag + "`"));
+            foreach (var path in new[] { MinimalResources.CameraFollowPath, MinimalResources.CameraFeelPath, MinimalResources.ScreenEffectsPath, MinimalResources.TuningPath })
+            {
+                Assert.That(readme, Does.Contain("`" + path.Substring(MinimalResources.Root.Length + 1) + ".json`"), path);
+            }
+
+            Assert.That(readme, Does.Contain("`" + MinimalSpecJson.HitCameraPunchItem + "`"));
         }
 
         private static MinimalDiscovery Sample(ISaveStorage storage)

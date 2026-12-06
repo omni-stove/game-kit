@@ -1,0 +1,12 @@
+{
+  "pulses": [
+    { "id": "hit", "chromaticAberration": 0.5, "vignette": 0.2, "flash": 0.35 }
+  ],
+  "motionBlurDecay": 3,
+  "radialBlurDecay": 3,
+  "chromaticAberrationDecay": 3,
+  "vignetteDecay": 2,
+  "lensDistortionDecay": 3,
+  "flashDecay": 6,
+  "depthOfFieldDecay": 1
+}

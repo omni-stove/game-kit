@@ -1,0 +1,10 @@
+{
+  "halfLifeSeconds": 0.25,
+  "deadZoneX": 0.2,
+  "deadZoneY": 0.6,
+  "deadZoneZ": 0.2,
+  "lookaheadSeconds": 0.2,
+  "lookaheadMaxDistance": 1.5,
+  "lookaheadChangeSpeed": 6,
+  "maxLagDistance": 6
+}
