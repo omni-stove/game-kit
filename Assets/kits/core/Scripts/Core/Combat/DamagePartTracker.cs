@@ -52,6 +52,12 @@ namespace GameKit.Core
                 throw new ArgumentOutOfRangeException(nameof(damage), damage, nameof(damage) + " must not be negative");
             }
 
+            // Multiplier と同じく、部位を分けない当たりは壊す部位が無いので何もしない。
+            if (string.IsNullOrWhiteSpace(partId))
+            {
+                return false;
+            }
+
             var index = IndexOf(partId);
             if (_remaining[index] == 0 || damage == 0)
             {

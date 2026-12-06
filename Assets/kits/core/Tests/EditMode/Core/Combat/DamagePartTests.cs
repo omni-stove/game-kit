@@ -154,7 +154,8 @@ namespace GameKit.Core.Tests
             Assert.Throws<ArgumentException>(() => tracker.Hit("tail", 1));
             Assert.Throws<ArgumentException>(() => tracker.Remaining("tail"));
             Assert.Throws<ArgumentException>(() => tracker.IsBroken("tail"));
-            Assert.Throws<ArgumentException>(() => tracker.Hit(null, 1));
+            Assert.That(tracker.Hit(null, 1), Is.False);
+            Assert.That(tracker.Hit("", 1), Is.False);
         }
 
         [Test]
