@@ -13,6 +13,17 @@ namespace Platformer.Core.Tests
             Assert.That(input.JumpPressed, Is.False);
             Assert.That(input.JumpHeld, Is.False);
             Assert.That(input.Dash, Is.False);
+            Assert.That(input.Attack, Is.False);
+        }
+
+        [Test]
+        public void AttackIsAPressThatHeldOnlyDrops()
+        {
+            var input = new InputFrame(0f, false, false, false, true);
+
+            Assert.That(input.Attack, Is.True);
+            Assert.That(input.HeldOnly().Attack, Is.False);
+            Assert.That(new InputFrame(0f, false, false, false).Attack, Is.False);
         }
 
         [TestCase(2f, 1f)]

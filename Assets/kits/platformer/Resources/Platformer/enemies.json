@@ -1,0 +1,39 @@
+{
+  "enemies": [
+    {
+      "id": "walker",
+      "nameKey": "platformer.enemy.walker",
+      "visualId": "enemy.walker",
+      "maxHealth": 2,
+      "width": 0.9,
+      "height": 0.9,
+      "moveSpeed": 2,
+      "contactDamage": 1
+    },
+    {
+      "id": "chaser",
+      "nameKey": "platformer.enemy.chaser",
+      "visualId": "enemy.chaser",
+      "maxHealth": 3,
+      "width": 0.8,
+      "height": 1.2,
+      "moveSpeed": 3.5,
+      "contactDamage": 1
+    },
+    {
+      "id": "shooter",
+      "nameKey": "platformer.enemy.shooter",
+      "visualId": "enemy.shooter",
+      "maxHealth": 2,
+      "width": 0.9,
+      "height": 1.2,
+      "moveSpeed": 0,
+      "contactDamage": 1,
+      "shotSpeed": 7,
+      "shotDamage": 1,
+      "shotCooldownSeconds": 1.5,
+      "shotRange": 12,
+      "shotSize": 0.3
+    }
+  ]
+}

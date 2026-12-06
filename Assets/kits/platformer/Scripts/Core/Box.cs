@@ -53,5 +53,11 @@ namespace Platformer.Core
         {
             return new Box(left, bottom, Width, Height);
         }
+
+        // 辺が接しているだけでは重ならないとする。隣のマスに立っているだけで取得物やセーブ地点に触れたことにしないため。
+        public bool Overlaps(Box other)
+        {
+            return Left < other.Right && other.Left < Right && Bottom < other.Top && other.Bottom < Top;
+        }
     }
 }

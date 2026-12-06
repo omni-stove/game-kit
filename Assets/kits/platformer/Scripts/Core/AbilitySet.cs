@@ -44,6 +44,11 @@ namespace Platformer.Core
             return _ids.Remove(Normalize(id));
         }
 
+        public void Clear()
+        {
+            _ids.Clear();
+        }
+
         public bool Has(string id)
         {
             return !string.IsNullOrWhiteSpace(id) && _ids.Contains(id.Trim());

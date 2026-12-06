@@ -38,6 +38,18 @@ namespace Platformer.Core.Tests
             Assert.That(spec.DashSpeed, Is.EqualTo(expected.DashSpeed));
             Assert.That(spec.DashSeconds, Is.EqualTo(expected.DashSeconds));
             Assert.That(spec.DashCooldownSeconds, Is.EqualTo(expected.DashCooldownSeconds));
+            Assert.That(spec.PlayerMaxHealth, Is.EqualTo(expected.PlayerMaxHealth));
+            Assert.That(spec.InvulnerableSeconds, Is.EqualTo(expected.InvulnerableSeconds));
+            Assert.That(spec.KnockbackSpeed, Is.EqualTo(expected.KnockbackSpeed));
+            Assert.That(spec.KnockbackHeight, Is.EqualTo(expected.KnockbackHeight));
+            Assert.That(spec.KnockbackSeconds, Is.EqualTo(expected.KnockbackSeconds));
+            Assert.That(spec.AttackReach, Is.EqualTo(expected.AttackReach));
+            Assert.That(spec.AttackHeight, Is.EqualTo(expected.AttackHeight));
+            Assert.That(spec.AttackDamage, Is.EqualTo(expected.AttackDamage));
+            Assert.That(spec.AttackSeconds, Is.EqualTo(expected.AttackSeconds));
+            Assert.That(spec.AttackCooldownSeconds, Is.EqualTo(expected.AttackCooldownSeconds));
+            Assert.That(spec.SpikeDamage, Is.EqualTo(expected.SpikeDamage));
+            Assert.That(spec.CameraHeight, Is.EqualTo(expected.CameraHeight));
         }
 
         // 期待値を tuning.json のジャンプの高さから出すので、ファイルの高さを変えてもこのテストは書き直さずに通る。
