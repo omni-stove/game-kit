@@ -1,0 +1,40 @@
+{
+  "enemies": [
+    {
+      "id": "crawler",
+      "nameKey": "platformer.demo.enemy.crawler",
+      "visualId": "enemy.crawler",
+      "maxHealth": 3,
+      "width": 1.2,
+      "height": 0.6,
+      "moveSpeed": 1.5,
+      "contactDamage": 1
+    },
+    {
+      "id": "hound",
+      "behaviorId": "pounce",
+      "nameKey": "platformer.demo.enemy.hound",
+      "visualId": "enemy.hound",
+      "maxHealth": 4,
+      "width": 1,
+      "height": 0.9,
+      "moveSpeed": 2.5,
+      "contactDamage": 2
+    },
+    {
+      "id": "turret",
+      "nameKey": "platformer.demo.enemy.turret",
+      "visualId": "enemy.turret",
+      "maxHealth": 5,
+      "width": 1,
+      "height": 1,
+      "moveSpeed": 0,
+      "contactDamage": 1,
+      "shotSpeed": 9,
+      "shotDamage": 1,
+      "shotCooldownSeconds": 1,
+      "shotRange": 16,
+      "shotSize": 0.4
+    }
+  ]
+}

@@ -23,6 +23,7 @@ namespace Shooter.Runtime
         private ViewRig _rig;
         private AimDownSights _ads;
         private CharacterController _controller;
+        private PlayerController _mover;
         private Transform _pivot;
         private bool _resolved;
         private bool _hasLastView;
@@ -207,6 +208,7 @@ namespace Shooter.Runtime
             _rig = GetComponent<ViewRig>();
             _ads = GetComponent<AimDownSights>();
             _controller = GetComponent<CharacterController>();
+            _mover = GetComponent<PlayerController>();
         }
 
         private void ReadViewRates(float deltaSeconds, out float yawRate, out float pitchRate)
@@ -248,7 +250,7 @@ namespace Shooter.Runtime
             }
             else if (_controller != null && _controller.isGrounded)
             {
-                var velocity = _controller.velocity;
+                var velocity = _mover != null ? _mover.Velocity : _controller.velocity;
                 speed = new Vector2(velocity.x, velocity.z).magnitude;
             }
             else

@@ -320,7 +320,7 @@ namespace Shooter.Runtime.Traversal
                 return false;
             }
 
-            var velocity = _mover.Controller != null ? _mover.Controller.velocity : Vector3.zero;
+            var velocity = _mover.Velocity;
             if (!motion.TryGrab(HandPosition.ToNumerics(), velocity.ToNumerics(), transform.forward.ToNumerics()))
             {
                 return false;

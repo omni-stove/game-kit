@@ -1,0 +1,22 @@
+{
+    "name": "Shmup.Samples.Demo.Editor",
+    "rootNamespace": "Shmup.Samples.Demo.Editor",
+    "references": [
+        "GameKit.Core",
+        "GameKit.Runtime",
+        "Shmup.Core",
+        "Shmup.Runtime",
+        "Shmup.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
