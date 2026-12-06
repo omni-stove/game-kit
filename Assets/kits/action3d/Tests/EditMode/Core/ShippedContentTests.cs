@@ -114,7 +114,7 @@ namespace Action3D.Core.Tests
             var problems = new List<string>();
             var storage = new MemoryStorage();
             storage.Slots[Game.DefaultSaveSlot] = ProgressJson.Write(
-                new Progress(_twoStars,new Dictionary<string, int>()));
+                new Progress(_twoStars, new Dictionary<string, int>()));
             var game = new Game(Read(problems), storage);
             Assert.That(problems, Is.Empty);
             var opened = new List<string>();
