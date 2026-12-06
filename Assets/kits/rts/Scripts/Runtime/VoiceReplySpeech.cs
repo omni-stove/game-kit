@@ -16,22 +16,7 @@ namespace Rts.Runtime
                 throw new ArgumentNullException(nameof(reply));
             }
 
-            if (text == null)
-            {
-                throw new ArgumentNullException(nameof(text));
-            }
-
-            var args = new object[reply.ArgKeys.Count];
-            for (var i = 0; i < args.Length; i++)
-            {
-                args[i] = Lookup(text, reply.ArgKeys[i]);
-            }
-
-            var speaker = reply.SpeakerKey.Length == 0 ? string.Empty : Lookup(text, reply.SpeakerKey);
-
-            // 文言が無いキーも、キーのまま字幕に出す。黙ると、命令が届いたのかどうかが遊ぶ人に分からないため。
-            var line = text.Contains(reply.TextKey) ? text.Format(reply.TextKey, args) : reply.TextKey;
-            SpeechFeed.Say(speaker, line);
+            SpeechFeed.SayKeys(text, reply.SpeakerKey, reply.TextKey, reply.ArgKeys);
         }
 
         // 溜まった返事をすべて流し、流した数を返す。
@@ -49,11 +34,6 @@ namespace Rts.Runtime
             }
 
             return replies.Count;
-        }
-
-        private static string Lookup(ITextSource text, string key)
-        {
-            return text.Contains(key) ? text.Get(key) : key;
         }
     }
 }

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Rts.Runtime
 {
     // 声の欄に出す文の文言キー。文そのものを持たないのは、キットの進行から表示の文を外し、言語ごとの文を文言の表に置くため。
-    // 前置きで終わるキーは、後ろに命令の Id・断った訳 (VoiceOrderRefusals.KeyOf)・認識の結果 (VoiceHeard.KeyOf) を付けて引く。
+    // 前置きで終わるキーは、後ろに命令の Id・断った訳 (VoiceOrderRefusals.KeyOf)・認識の結果 (VoiceCommandOutcomes.KeyOf) を付けて引く。
     [Serializable]
     public sealed class VoiceHudKeys
     {

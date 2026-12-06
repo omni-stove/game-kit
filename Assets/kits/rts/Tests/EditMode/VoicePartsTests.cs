@@ -4,46 +4,11 @@ using NUnit.Framework;
 using Rts.Core;
 using Rts.Runtime;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
 namespace Rts.Tests
 {
     public sealed class VoicePartsTests
     {
-        [Test]
-        public void AClipForTheSpeakerWinsOverAClipForAnySpeaker()
-        {
-            var any = AudioClip.Create("any", 1, 1, 8000, false);
-            var bravo = AudioClip.Create("bravo", 1, 1, 8000, false);
-            try
-            {
-                var clips = new[]
-                {
-                    new VoiceReplyClip(RtsVoiceSpec.DefaultAcceptedKey, any),
-                    new VoiceReplyClip(RtsVoiceSpec.DefaultAcceptedKey, bravo, "rts.squad.bravo"),
-                };
-
-                Assert.That(VoiceReplyClip.Find(clips, Reply("rts.squad.bravo", RtsVoiceSpec.DefaultAcceptedKey)), Is.SameAs(bravo));
-                Assert.That(VoiceReplyClip.Find(clips, Reply("rts.squad.alpha", RtsVoiceSpec.DefaultAcceptedKey)), Is.SameAs(any));
-                Assert.That(VoiceReplyClip.Find(clips, Reply("rts.squad.alpha", RtsVoiceSpec.DefaultArrivedKey)), Is.Null);
-            }
-            finally
-            {
-                Object.DestroyImmediate(any);
-                Object.DestroyImmediate(bravo);
-            }
-        }
-
-        [Test]
-        public void AnEntryWithoutAClipIsSkipped()
-        {
-            var clips = new[] { new VoiceReplyClip(RtsVoiceSpec.DefaultAcceptedKey, null) };
-
-            Assert.That(VoiceReplyClip.Find(clips, Reply("rts.squad.bravo", RtsVoiceSpec.DefaultAcceptedKey)), Is.Null);
-            Assert.That(VoiceReplyClip.Find(null, Reply("rts.squad.bravo", RtsVoiceSpec.DefaultAcceptedKey)), Is.Null);
-            Assert.Throws<ArgumentNullException>(() => VoiceReplyClip.Find(clips, null));
-        }
-
         [Test]
         public void TheFlashPaintsOnlyCellsOnTheMap()
         {
@@ -82,19 +47,10 @@ namespace Rts.Tests
             Assert.That(keys.RefusedPrefix, Is.EqualTo("rts.custom.refused."));
         }
 
-        [TestCase(VoiceCommandOutcome.NoSpeech, "noSpeech")]
-        [TestCase(VoiceCommandOutcome.NoGrammar, "noGrammar")]
-        [TestCase(VoiceCommandOutcome.RecognizerUnavailable, "recognizerUnavailable")]
-        [TestCase(VoiceCommandOutcome.RecognizerFailed, "recognizerFailed")]
-        [TestCase(VoiceCommandOutcome.Refused, "refused")]
-        public void EachOutcomeHasAFixedKey(VoiceCommandOutcome outcome, string key)
+        [Test]
+        public void TheMatchEndedKeyIsFixed()
         {
-            Assert.That(VoiceHeard.KeyOf(outcome), Is.EqualTo(key));
-        }
-
-        private static VoiceReply Reply(string speakerKey, string textKey)
-        {
-            return new VoiceReply(VoiceReplyKind.Accepted, 0, speakerKey, textKey);
+            Assert.That(VoiceHeard.MatchEndedKey, Is.EqualTo("matchEnded"));
         }
     }
 }

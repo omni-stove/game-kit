@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using GameKit.Core;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -95,6 +96,69 @@ namespace GameKit.Runtime.Tests
             SpeechFeed.Say("Alpha", "前進");
 
             Assert.That(received, Is.Empty);
+        }
+
+        [Test]
+        public void SayKeysSaysTheTextInThePlayersLanguageWithTheNamesFilledIn()
+        {
+            var received = new List<SubtitleSpeech>();
+            SpeechFeed.Spoken += received.Add;
+            var text = new StringTable(new Dictionary<string, string>
+            {
+                { "rts.building.headquarters", "本部" },
+                { "rts.unit.soldier", "兵士" },
+                { "rts.voice.reply.refused.cannotProduce", "{1}では{0}を作れません" },
+            });
+
+            SpeechFeed.SayKeys(text, "rts.building.headquarters", "rts.voice.reply.refused.cannotProduce", new[] { "rts.unit.soldier", "rts.building.headquarters" });
+
+            Assert.That(received, Has.Count.EqualTo(1));
+            Assert.That(received[0].Speaker, Is.EqualTo("本部"));
+            Assert.That(received[0].Text, Is.EqualTo("本部では兵士を作れません"));
+        }
+
+        [Test]
+        public void SayKeysSaysAKeyWithoutTextAsTheKey()
+        {
+            var received = new List<SubtitleSpeech>();
+            SpeechFeed.Spoken += received.Add;
+            var text = new StringTable(new Dictionary<string, string>
+            {
+                { "rts.voice.reply.moving", "{0}へ向かう" },
+            });
+
+            SpeechFeed.SayKeys(text, "rts.squad.bravo", "rts.voice.reply.accepted", null);
+            SpeechFeed.SayKeys(text, "rts.squad.bravo", "rts.voice.reply.moving", new[] { "rts.landmark.north_bridge" });
+
+            Assert.That(received[0].Speaker, Is.EqualTo("rts.squad.bravo"));
+            Assert.That(received[0].Text, Is.EqualTo("rts.voice.reply.accepted"));
+            Assert.That(received[1].Text, Is.EqualTo("rts.landmark.north_bridgeへ向かう"));
+        }
+
+        [Test]
+        public void SayKeysWithoutASpeakerKeyNamesNoSpeaker()
+        {
+            var received = new List<SubtitleSpeech>();
+            SpeechFeed.Spoken += received.Add;
+            var text = new StringTable(new Dictionary<string, string>
+            {
+                { "rts.voice.reply.accepted", "了解" },
+            });
+
+            SpeechFeed.SayKeys(text, string.Empty, "rts.voice.reply.accepted", Array.Empty<string>());
+
+            Assert.That(received[0].Speaker, Is.Empty);
+            Assert.That(received[0].Text, Is.EqualTo("了解"));
+        }
+
+        [Test]
+        public void SayKeysRejectsMissingArguments()
+        {
+            var text = new StringTable(new Dictionary<string, string>());
+
+            Assert.Throws<ArgumentNullException>(() => SpeechFeed.SayKeys(null, "a", "b", null));
+            Assert.Throws<ArgumentNullException>(() => SpeechFeed.SayKeys(text, null, "b", null));
+            Assert.Throws<ArgumentNullException>(() => SpeechFeed.SayKeys(text, "a", null, null));
         }
 
         [Test]

@@ -141,6 +141,11 @@ namespace GameKit.Runtime
 
         public bool IsBusy => _running || _queue.Count > 0;
 
+        // 話している間に次の区切りが認識を待つこともあるので、聞いている方を先に見る。
+        public VoiceListening Listening => IsCapturing ? VoiceListening.Listening : IsBusy ? VoiceListening.Recognizing : VoiceListening.Idle;
+
+        public string PushToTalkKeyText => InputControlPath.ToHumanReadableString(Spec.PushToTalkBinding, InputControlPath.HumanReadableStringOptions.OmitDevice);
+
         public bool HasMicrophone => _microphone != null && _microphone.IsOpen;
 
         public string MicrophoneFailure => _microphone?.Failure;
