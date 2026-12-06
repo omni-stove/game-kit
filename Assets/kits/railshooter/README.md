@@ -13,11 +13,13 @@
 
 ## 遊ぶ
 
-1. シーンに空の GameObject を置き、`Bootstrap` (`RailShooter.Runtime`) を付けて Play する。カメラが無ければ作る。
-2. 自機は道筋を自動で進む。移動 (WASD・左スティック)・照準 (矢印キー・マウス・右スティック)・ショット (J・左クリック・South) で撃つ。
+1. `Tools > Game Kit > Rail Shooter > Build Scene` でシーンを組む。
+   コマンドラインからは `-batchmode -quit -executeMethod RailShooter.Editor.SceneBuilder.Build` で組み、保存先を `-railShooterScenePath Assets/....unity` で替えられる。
+   自分のシーンで遊ぶときは、空の GameObject に `Bootstrap` (`RailShooter.Runtime`) を付ける。カメラが無ければ作る。
+2. Play する。自機は道筋を自動で進む。移動 (WASD・左スティック)・照準 (矢印キー・マウス・右スティック)・ショット (J・左クリック・South) で撃つ。
 3. ショットを押し続けると照準の線に重なる敵に印がつき、離すと印の敵へ追尾弾が飛ぶ。
 4. 横転 (Space・右クリック・East) で敵の弾をはじく。加速 (左 Shift・右トリガー)・減速 (左 Ctrl・左トリガー) でゲージを使う。
-5. 勝ち負けが決まったら Enter (Start) でもう一度遊ぶ。出来事は Console に `[RailShooter]` の行で出る。
+5. 道筋の終わりでボスが出る。ボスの部位をすべて壊せば勝ち、体力が尽きれば負け。勝ち負けが決まったら Enter (Start) でもう一度遊ぶ。出来事は Console に `[RailShooter]` の行で出る。
 
 ## 差し替える
 
@@ -27,8 +29,9 @@
 4. `Resources/RailShooter/tuning.json` の値を書き換えて、自機と弾の手応えを変える。書かなかった項目はキットの既定値になる。
 5. `Resources/RailShooter/view.json` の値を書き換えて、進める刻み・カメラの離れ方と傾き・道しるべの間隔を変える。
 6. `Resources/RailShooter/input.json` の割り当てを書き換えて、キーとボタンを変える。
-7. 見た目と音は、`Bootstrap` の欄に入れる。空の欄は仮の形のままで、音は鳴らない。敵とボスの部位は `visualId` ごとに入れられる。
+7. 見た目と音は、組んだシーンの `RailShooter` にある `Bootstrap` の `Look` と `Sounds` の欄に入れる。空の欄は仮の形のままで、音は鳴らない。敵とボスの部位は `visualId` ごとに入れられる。
 8. キットの JSON を書き換えずにゲームの JSON を使うときは、`Bootstrap` の欄に入れる。遊ぶステージは欄のステージの `id` で選ぶ。
+9. 道筋やステージを変えたら、シーンを組み直してカメラの始めの位置を合わせる。
 
 ## 確かめる
 
