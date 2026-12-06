@@ -119,6 +119,18 @@ namespace Rpg.Core
                 return ModeSwitchResult.UnknownTroop;
             }
 
+            // 入ってから戦闘が作れずに例外になると戦闘モードのまま止まるので、全員倒れているときは切り替える前に断る。
+            var canFight = false;
+            foreach (var member in Party.Members)
+            {
+                canFight |= !member.IsDown;
+            }
+
+            if (!canFight)
+            {
+                return ModeSwitchResult.NotAllowed;
+            }
+
             return Modes.Switch(ModeKind.Battle, null, () => Encounter = troop);
         }
 
