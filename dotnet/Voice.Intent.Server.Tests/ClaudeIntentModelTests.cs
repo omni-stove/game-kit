@@ -1,10 +1,10 @@
 using System;
 using System.Net;
 using System.Net.Http;
-using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using GameKit.Core;
+using JsonNode = System.Text.Json.Nodes.JsonNode;
 using NUnit.Framework;
 
 namespace Voice.Intent.Server.Tests

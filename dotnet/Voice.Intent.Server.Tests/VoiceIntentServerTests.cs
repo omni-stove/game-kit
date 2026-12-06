@@ -232,7 +232,7 @@ namespace Voice.Intent.Server.Tests
 
             Assert.That(third.Match.Refusal, Is.EqualTo(VoiceRefusal.LlmFailed));
             Assert.That(third.Failure, Does.StartWith("HTTP 429: "));
-            Assert.That(_model.Texts.Count, Is.EqualTo(2));
+            Assert.That(_model.Texts.Length, Is.EqualTo(2));
         }
 
         [Test]
@@ -255,7 +255,7 @@ namespace Voice.Intent.Server.Tests
 
             public string Name => "fake-model";
 
-            public IReadOnlyList<string> Texts
+            public string[] Texts
             {
                 get
                 {

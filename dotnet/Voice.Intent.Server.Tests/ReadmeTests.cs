@@ -1,6 +1,6 @@
 using System.IO;
-using System.Text.Json.Nodes;
 using GameKit.Core;
+using JsonNode = System.Text.Json.Nodes.JsonNode;
 using NUnit.Framework;
 
 namespace Voice.Intent.Server.Tests
@@ -24,7 +24,7 @@ namespace Voice.Intent.Server.Tests
 
         private static string Read(params string[] parts)
         {
-            return File.ReadAllText(Path.Combine(RepositoryRoot(), Path.Combine(parts)));
+            return File.ReadAllText(Path.Join(RepositoryRoot(), Path.Join(parts)));
         }
 
         [Test]
