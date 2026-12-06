@@ -11,20 +11,15 @@
 "com.omnistove.game-kit.shmup": "https://github.com/omni-stove/game-kit.git?path=/Assets/kits/shmup#v0.1.0"
 ```
 
-## 動かす
-
-1. シーンに空の GameObject を置き、`Bootstrap` を付ける。
-2. Play する。
-
 ## 遊ぶ
 
-縦長の画面の下に自機 (三角) が出て、上から敵 (円) が弾を撃ってくる。最後に出るボスを倒せば勝ち、残機が尽きれば負け。
-
-- 移動: 矢印キーか WASD、ゲームパッドの左スティックか十字キー
-- ショット: Z、ゲームパッドの南ボタン
-- 低速 (押している間だけ遅くなり、当たり判定の白い円が出る): 左 Shift、ゲームパッドの右肩ボタン
-- ボム (画面の敵弾を消し、少しの間弾に当たらない): X、ゲームパッドの東ボタン
-- やり直し (勝ち負けが決まった後): R、ゲームパッドの Start
+1. `Tools > Game Kit > Shmup > Build Scene` でシーンを組む。
+   コマンドラインからは `-batchmode -quit -executeMethod Shmup.Editor.SceneBuilder.Build` で組み、保存先を `-shmupScenePath Assets/....unity` で替えられる。
+2. Play すると、縦長の画面の下に自機 (三角) が出て、上から敵 (円) が弾を撃ってくる。
+3. 矢印キーか WASD (ゲームパッドの左スティックか十字キー) で動き、Z (南ボタン) を押している間ショットを撃つ。
+4. 左 Shift (右肩ボタン) を押している間は遅くなり、当たり判定の白い円が出る。
+5. 弾に囲まれたら X (東ボタン) でボムを使う。画面の敵弾が消え、少しの間弾に当たらない。
+6. 最後に出るボスを倒せば勝ち、残機が尽きれば負け。決まったら R (Start) でもう一度遊ぶ。
 
 ## 差し替える
 
@@ -33,7 +28,7 @@
 3. `Resources/Shmup/stage.json` の `spawns` に敵を出す時刻と道筋の点を、`boss` に最後に出す敵を書く。敵は `enemyId` に敵の `id` を書く。
 4. `Resources/Shmup/tuning.json` で自機の速さ・残機・ボム・ショットの形を変える。
 5. `Resources/Shmup/input.json` でキーやボタンを付け替える。操作の名前 (`Move`・`Focus`・`Shot`・`Bomb`・`Restart`) は残す。
-6. キットのファイルを書き換えずに別のゲームにするときは、同じ形の JSON をゲームのフォルダに置き、`Bootstrap` の同じ名前の欄に入れる。
+6. キットのファイルを書き換えずに別のゲームにするときは、同じ形の JSON をゲームのフォルダに置き、組んだシーンの `Shmup` に付いた `Bootstrap` の同じ名前の欄に入れる。
 7. 見た目は `Bootstrap` の `Look` の `Entries` に、JSON の `visualId` (`player.ship`・`enemy.drone`・`bullet.round` など) とプレハブを組にして足す。プレハブは中心を原点に直径 1 で、前を +Y にして作る。弾はプレハブのメッシュと材質だけを使う。
 8. 音は `Bootstrap` の `Sounds` の欄にクリップを入れる。空の欄は鳴らない。
 
