@@ -25,8 +25,6 @@ namespace Shooter.Runtime
         private PlayerMockBody _mock;
         private float _weight;
         private float _swing;
-        private Vector3 _lastPosition;
-        private bool _hasLastPosition;
 
         public CharacterRunHoldSettings Settings
         {
@@ -57,7 +55,6 @@ namespace Shooter.Runtime
         {
             _weight = 0f;
             _swing = 0f;
-            _hasLastPosition = false;
         }
 
         private void OnDestroy()
@@ -83,7 +80,7 @@ namespace Shooter.Runtime
                 return;
             }
 
-            var speed = HorizontalSpeed(deltaSeconds);
+            var speed = HorizontalSpeed();
             var settings = ResolveSettings();
             var spec = Spec(settings);
             var state = _mock.Reader.Current;
@@ -110,15 +107,17 @@ namespace Shooter.Runtime
                 * Quaternion.AngleAxis(-_swing * settings.SwingRollDegrees, Vector3.forward);
         }
 
-        // CharacterController.velocity は最後の Move だけを持ち、接地に吸い付けたフレームでは真下への移動になるので、位置の変化から測る。
-        private float HorizontalSpeed(float deltaSeconds)
+        private float HorizontalSpeed()
         {
-            var position = transform.position;
-            var moved = _hasLastPosition ? position - _lastPosition : Vector3.zero;
-            _lastPosition = position;
-            _hasLastPosition = true;
-            moved.y = 0f;
-            return deltaSeconds > 0f ? moved.magnitude / deltaSeconds : 0f;
+            var mover = _mock.Reader.Mover;
+            if (mover == null)
+            {
+                return 0f;
+            }
+
+            var velocity = mover.Velocity;
+            velocity.y = 0f;
+            return velocity.magnitude;
         }
 
         private float LeftFootAhead()
