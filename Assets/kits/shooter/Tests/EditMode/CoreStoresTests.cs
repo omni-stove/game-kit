@@ -13,6 +13,7 @@ namespace Shooter.Tests.EditMode
         [TestCase("Shooter.Runtime.StashStore")]
         [TestCase("Shooter.Runtime.PlayerNameStore")]
         [TestCase("Shooter.Runtime.PlayerNameLog")]
+        [TestCase("Shooter.Runtime.GameSignal`1")]
         public void TheShooterKitUsesTheCoreTypeInsteadOfItsOwn(string shooterTypeName)
         {
             Assert.That(typeof(GameSignals).Assembly.GetType(shooterTypeName), Is.Null);

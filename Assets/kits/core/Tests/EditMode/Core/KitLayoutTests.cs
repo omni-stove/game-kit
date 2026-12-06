@@ -13,10 +13,11 @@ namespace GameKit.Core.Tests
         private const string _topDownKit = "topdown";
         private const string _shmupKit = "shmup";
         private const string _platformerKit = "platformer";
+        private const string _arenaKit = "arena";
         private const string _engineFreeSuffix = ".Core";
 
         // 決まりはどのキットにも同じに当てるが、キットのフォルダが消えても黙って通らないよう、今あるジャンルのキットを名前で挙げる。
-        private static readonly string[] _genreKits = { "adv", _platformerKit, "rpg", _shmupKit, "shooter", "tactics", _topDownKit };
+        private static readonly string[] _genreKits = { "adv", _arenaKit, _platformerKit, "rpg", _shmupKit, "shooter", "tactics", _topDownKit };
 
         [Test]
         public void TheGenreKitsAreAllChecked()
@@ -47,6 +48,7 @@ namespace GameKit.Core.Tests
         [TestCase(_topDownKit)]
         [TestCase(_shmupKit)]
         [TestCase(_platformerKit)]
+        [TestCase(_arenaKit)]
         [TestCase("adv")]
         [TestCase("rpg")]
         public void TheKitDependsOnTheCoreKitAlone(string name)
@@ -60,6 +62,7 @@ namespace GameKit.Core.Tests
         [TestCase(_topDownKit, "TopDown")]
         [TestCase(_shmupKit, "Shmup")]
         [TestCase(_platformerKit, "Platformer")]
+        [TestCase(_arenaKit, "Arena")]
         [TestCase("adv", "Adv")]
         [TestCase("rpg", "Rpg")]
         public void TheKitAssembliesAreTheEngineFreeCoreAndTheRuntime(string name, string prefix)
@@ -133,6 +136,7 @@ namespace GameKit.Core.Tests
         [TestCase(_topDownKit)]
         [TestCase(_shmupKit)]
         [TestCase(_platformerKit)]
+        [TestCase(_arenaKit)]
         [TestCase("adv")]
         [TestCase("rpg")]
         public void TheReadmeInstallsTheCoreVersionThePackageAsksFor(string name)
