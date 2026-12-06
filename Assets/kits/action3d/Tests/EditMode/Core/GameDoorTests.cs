@@ -8,6 +8,8 @@ namespace Action3D.Core.Tests
     {
         private static readonly string[] _enteredA = { "a via door.a" };
 
+        private static readonly string[] _openedFinal = { "hub/door.final" };
+
         private static readonly PickupSpec[] _stars =
         {
             TestWorld.Star("a.1", -5f, 5f),
@@ -50,7 +52,7 @@ namespace Action3D.Core.Tests
 
             Assert.That(game.StarCount, Is.EqualTo(3));
             Assert.That(game.IsOpen(final), Is.True);
-            Assert.That(opened, Is.EqualTo(new[] { "hub/door.final" }));
+            Assert.That(opened, Is.EqualTo(_openedFinal));
             Assert.That(lines, Does.Contain("[Action3D] door 'door.final' in stage 'hub' to stage 'final' opened at 3 stars"));
         }
 
