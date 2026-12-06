@@ -11,10 +11,12 @@ namespace Platformer.Core.Tests
             Assert.That(default(Outcome), Is.EqualTo(Outcome.None));
         }
 
+        private static readonly string[] ExpectedNames = { "None", "Won", "Lost" };
+
         [Test]
         public void TheOutcomesAreStillPlayingWonAndLost()
         {
-            Assert.That(Enum.GetNames(typeof(Outcome)), Is.EqualTo(new[] { "None", "Won", "Lost" }));
+            Assert.That(Enum.GetNames<Outcome>(), Is.EqualTo(ExpectedNames));
         }
     }
 }
