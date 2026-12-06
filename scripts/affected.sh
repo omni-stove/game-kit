@@ -126,6 +126,8 @@ if [ "$mode" = tests ]; then
 		owners="$(awk -F '\t' -v p="$path" 'index(p, $2) == 1 { print $1 }' "$tmp/roots")"
 		if [ -n "$owners" ]; then
 			printf '%s\n' "$owners" >>"$tmp/seeds"
+			# キットの asmdef は Compile Include の先にもあり、core のテストがその references を読むので、持ち主が見つかっても起点に足す。
+			case "$path" in Assets/kits/*) printf '%s\n' "$layout_tests" >>"$tmp/seeds" ;; esac
 			continue
 		fi
 		case "$path" in
