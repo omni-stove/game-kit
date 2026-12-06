@@ -88,6 +88,24 @@ namespace GameKit.Runtime
             return Tag + " no LLM is available; keeping the grammar refusal " + refusal;
         }
 
+        public static string LlmRelay(VoiceLlmRelaySpec spec)
+        {
+            return spec.Enabled
+                ? Tag + " llm relay " + spec.Endpoint + " (timeout " + Seconds(spec.TimeoutSeconds) + ")"
+                : Tag + " llm relay is off (" + VoiceLlmRelayJson.EnabledItem + " is false in Resources/" + VoiceLlmRelayJson.ResourcePath
+                    + "); phrases the grammar refuses stay refused";
+        }
+
+        public static string LlmRelayInvalid(string sourceName, string problem)
+        {
+            return Tag + " voice LLM relay " + sourceName + " is invalid: " + problem + "; the relay is off";
+        }
+
+        public static string LlmRelayFailed(string endpoint, VoiceRefusal refusal, string reason)
+        {
+            return Tag + " llm relay " + endpoint + " " + refusal + ": " + reason;
+        }
+
         public static string Command(VoiceCommandResult result)
         {
             return Tag + " command " + Describe(result.Match) + " source=" + Stage(result.Match.Source) + Timings(result);

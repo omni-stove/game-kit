@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- 文法で決まらなかった声の命令を Claude API で命令に変える中継。要求と応答の形と検証は Unity と同じ GameKit.Core の VoiceLlmJson を使う -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>Voice.Intent.Server</RootNamespace>
+    <AssemblyName>voice-intent-server</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Voice.Intent.Server.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../GameKit.Core/GameKit.Core.csproj" />
+  </ItemGroup>
+</Project>

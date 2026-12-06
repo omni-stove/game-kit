@@ -10,6 +10,7 @@ namespace GameKit.Runtime.Tests
             typeof(ISpeechRecognizer),
             typeof(SpeechRecognition),
             typeof(FixedSpeechRecognizer),
+            typeof(HttpVoiceIntentLlm),
             typeof(IVoiceIntentLlm),
             typeof(VoiceCaptureEnd),
             typeof(VoiceCaptureJson),
@@ -33,6 +34,7 @@ namespace GameKit.Runtime.Tests
         {
             Assert.That(VoiceCommandLog.Tag, Is.EqualTo("[Voice]"));
             Assert.That(VoiceCaptureJson.ResourcePath, Is.EqualTo("Tuning/voice-capture"));
+            Assert.That(VoiceLlmRelayJson.ResourcePath, Is.EqualTo("Tuning/voice-llm"));
         }
     }
 }
