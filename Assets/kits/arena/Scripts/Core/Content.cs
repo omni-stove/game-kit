@@ -62,7 +62,8 @@ namespace Arena.Core
                 list.Add(stage);
             }
 
-            Stages = new ReadOnlyCollection<StageSpec>(list);
+            // 既定の一覧は書き換えられないので写さずそのまま持ち、既定に戻ったことを同じ一覧かどうかで確かめられるようにする。
+            Stages = ReferenceEquals(stages, StageSpec.Defaults) ? stages : new ReadOnlyCollection<StageSpec>(list);
         }
 
         public static Content Default { get; } = new Content(Spec.Default, PartCatalog.Default, RobotCatalog.Default, StageSpec.Defaults);
@@ -124,7 +125,7 @@ namespace Arena.Core
                     throw new ArgumentException(
                         "stage '" + stage.Id + "' puts spawn " + index + " closer to a wall than the robot radius ("
                         + radius.ToString(CultureInfo.InvariantCulture) + ")",
-                        nameof(spec));
+                        nameof(stage));
                 }
 
                 var min = new Vector3(spawn.X - radius, 0f, spawn.Y - radius);
@@ -135,7 +136,7 @@ namespace Arena.Core
                     var high = obstacle.Max;
                     if (min.X < high.X && low.X < max.X && min.Y < high.Y && low.Y < max.Y && min.Z < high.Z && low.Z < max.Z)
                     {
-                        throw new ArgumentException("stage '" + stage.Id + "' puts spawn " + index + " inside an obstacle", nameof(spec));
+                        throw new ArgumentException("stage '" + stage.Id + "' puts spawn " + index + " inside an obstacle", nameof(stage));
                     }
                 }
             }
