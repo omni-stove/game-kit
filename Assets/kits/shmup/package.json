@@ -1,0 +1,11 @@
+{
+  "name": "com.omnistove.game-kit.shmup",
+  "version": "0.1.0",
+  "displayName": "Shmup Kit",
+  "description": "Shoot 'em up gameplay on the Game Kit core. This version holds only the kit's assemblies, its log lines and the outcome of a run; the gameplay comes in later versions. Shmup.Core also builds with dotnet.",
+  "unity": "6000.6",
+  "documentationUrl": "https://github.com/omni-stove/game-kit/blob/main/Assets/kits/shmup/README.md",
+  "dependencies": {
+    "com.omnistove.game-kit": "0.2.0"
+  }
+}
