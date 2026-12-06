@@ -5,27 +5,27 @@ namespace Shooter.Core.Tests
 {
     public sealed class WeaponRunHoldTests
     {
-        private const PlayerActionConditions Running = PlayerActionConditions.Sprinting | PlayerActionConditions.Grounded;
+        private const PlayerActionConditions _running = PlayerActionConditions.Sprinting | PlayerActionConditions.Grounded;
 
-        private static readonly WeaponRunHoldSpec Spec = WeaponRunHoldSpec.Default;
+        private static readonly WeaponRunHoldSpec _spec = WeaponRunHoldSpec.Default;
 
         [Test]
         public void TheDefaultsAreTheTunedValuesAndBadOnesAreRejected()
         {
-            Assert.That(Spec.FullStrideMeters, Is.EqualTo(0.6f));
-            Assert.That(Spec.FullSwingSpeed, Is.EqualTo(5f));
+            Assert.That(_spec.FullStrideMeters, Is.EqualTo(0.6f));
+            Assert.That(_spec.FullSwingSpeed, Is.EqualTo(5f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new WeaponRunHoldSpec(fullStrideMeters: 0f));
             Assert.Throws<ArgumentNullException>(() => WeaponRunHold.Strength(null, 1f));
             Assert.Throws<ArgumentNullException>(() => WeaponRunHold.Swing(null, 1f));
         }
 
-        [TestCase(Running, true)]
+        [TestCase(_running, true)]
         [TestCase(PlayerActionConditions.Grounded, false)]
         [TestCase(PlayerActionConditions.Sprinting, true)]
-        [TestCase(Running | PlayerActionConditions.Firing, false)]
-        [TestCase(Running | PlayerActionConditions.Aiming, false)]
-        [TestCase(Running | PlayerActionConditions.Reloading, false)]
-        [TestCase(Running | PlayerActionConditions.Sliding, false)]
+        [TestCase(_running | PlayerActionConditions.Firing, false)]
+        [TestCase(_running | PlayerActionConditions.Aiming, false)]
+        [TestCase(_running | PlayerActionConditions.Reloading, false)]
+        [TestCase(_running | PlayerActionConditions.Sliding, false)]
         public void HoldsOnlyWhileRunningWithoutUsingTheGun(PlayerActionConditions flags, bool holds)
         {
             Assert.That(WeaponRunHold.Holds(State(flags)), Is.EqualTo(holds));
@@ -45,7 +45,7 @@ namespace Shooter.Core.Tests
         [TestCase(float.NaN, 0f)]
         public void SwingsHarderWhenFaster(float speed, float strength)
         {
-            Assert.That(WeaponRunHold.Strength(Spec, speed), Is.EqualTo(strength).Within(1e-4f));
+            Assert.That(WeaponRunHold.Strength(_spec, speed), Is.EqualTo(strength).Within(1e-4f));
         }
 
         [TestCase(0f, 0f)]
@@ -55,7 +55,7 @@ namespace Shooter.Core.Tests
         [TestCase(float.NaN, 0f)]
         public void SwingsTowardTheFootInFront(float leftFootAhead, float swing)
         {
-            Assert.That(WeaponRunHold.Swing(Spec, leftFootAhead), Is.EqualTo(swing).Within(1e-4f));
+            Assert.That(WeaponRunHold.Swing(_spec, leftFootAhead), Is.EqualTo(swing).Within(1e-4f));
         }
 
         private static PlayerActionState State(PlayerActionConditions flags)
