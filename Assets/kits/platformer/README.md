@@ -13,7 +13,8 @@
 
 ## 遊ぶ
 
-1. 空のシーンに空の GameObject を 1 つ置き、`Platformer.Runtime.Bootstrap` を付ける。
+1. `Tools > Game Kit > Platformer > Build Scene` でシーンを組む。
+   コマンドラインからは `-batchmode -quit -executeMethod Platformer.Editor.SceneBuilder.Build` で組み、保存先を `-platformerScenePath Assets/....unity` で替えられる。
 2. Play すると、横から見た部屋に自機 (青い箱) が出る。白い印が向いている方が前。
 3. A・D か矢印キー (ゲームパッドの左スティックか十字キー) で走り、Space (南ボタン) で跳ぶ。長く押すほど高く跳ぶ。
 4. J (西ボタン) で前を攻撃し、敵 (赤い箱) を倒す。
@@ -28,11 +29,12 @@
 2. `Resources/Platformer/abilities.json`・`enemies.json`・`behaviors.json` で能力・敵・敵の動きを書き換える。取得物の `ability` と部屋の敵の `kind` には、その `id` を書く。
 3. `Resources/Platformer/tuning.json` で走る速さ・跳ぶ高さ・体力などを変える。`cameraHeight` でカメラが映す縦の長さを変える。
 4. `Resources/Platformer/input.json` でキーやボタンを付け替える。操作の名前 (`Move`・`Jump`・`Dash`・`Attack`・`Restart`) は残す。
-5. キットのファイルを書き換えずに別のゲームにするときは、同じ形の JSON をゲームのフォルダに置き、`Bootstrap` の同じ名前の欄に入れる。
+5. キットのファイルを書き換えずに別のゲームにするときは、同じ形の JSON をゲームのフォルダに置き、組んだシーンの `Platformer` に付いた `Bootstrap` の同じ名前の欄に入れる。
 6. 見た目は `Bootstrap` の `Look` の欄にプレハブを入れる。マスは `Solid`・`Platform`・`Spike`、自機は `Player`、セーブ地点は `Save Point`、敵の弾は `Shot`、攻撃の当たりは `Attack` に入れる。
 7. 敵・取得物・部屋の背景は、`Look` の `Entries` に JSON の `visualId` (`enemy.walker`・`ability.dash`・`room.entry` など) とプレハブを組にして足す。取得物は手に入る能力の `visualId` で引かれる。
 8. マス・取得物・弾・攻撃の当たり・部屋の背景のプレハブは、中心を原点に 1 x 1 x 1 で作る。自機・敵・セーブ地点のプレハブは足元を原点に、右を向けて作る。
 9. 音は `Bootstrap` の `Sounds` の欄にクリップを入れる。空の欄は鳴らない。
+10. 始まりの部屋や `cameraHeight` を変えたら、シーンを組み直す。
 
 ## 確かめる
 
