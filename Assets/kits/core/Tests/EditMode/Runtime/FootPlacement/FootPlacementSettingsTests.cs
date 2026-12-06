@@ -100,6 +100,25 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void TheStepHeightComesFromTheSettings()
+        {
+            var defaults = _settings.ToStepHeightSpec();
+            Assert.That(defaults.Frequency, Is.EqualTo(StepHeightSpec.DefaultFrequency));
+            Assert.That(defaults.MaxLag, Is.EqualTo(StepHeightSpec.DefaultMaxLag));
+
+            _settings.StepFrequency = 6f;
+            _settings.StepMaxLag = 0.1f;
+            var spec = _settings.ToStepHeightSpec();
+            Assert.That(spec.Frequency, Is.EqualTo(6f));
+            Assert.That(spec.MaxLag, Is.EqualTo(0.1f));
+
+            _settings.name = "BadSteps";
+            _settings.StepFrequency = 0f;
+            var error = Assert.Throws<InvalidOperationException>(() => _settings.ToStepHeightSpec());
+            Assert.That(error.Message, Does.StartWith("foot placement settings 'BadSteps' are invalid"));
+        }
+
+        [Test]
         public void CopyFromRejectsNull()
         {
             Assert.Throws<ArgumentNullException>(() => _settings.CopyFrom((FootPlacementSpec)null));

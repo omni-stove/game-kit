@@ -59,6 +59,13 @@ namespace GameKit.Runtime
         [SerializeField, Min(0f), Tooltip("遊脚の弧の頂点が、上げた位置と着地点の高い方より上に空ける高さ (m)")]
         private float _arcClearance = StairStepSpec.DefaultArcClearance;
 
+        [Header("段差での腰の高さ")]
+        [SerializeField, Min(0.01f), Tooltip("腰の高さが段差を追う速さ (rad/秒)。大きいほど速く、段差がそのまま見える")]
+        private float _stepFrequency = StepHeightSpec.DefaultFrequency;
+
+        [SerializeField, Min(0f), Tooltip("追う腰の高さが、体の高さから離れてよい長さ (m)")]
+        private float _stepMaxLag = StepHeightSpec.DefaultMaxLag;
+
         [Header("当たりと骨")]
         [SerializeField, Tooltip("足元の地面として当てるレイヤー")]
         private LayerMask _groundLayers = Physics.DefaultRaycastLayers;
@@ -180,6 +187,18 @@ namespace GameKit.Runtime
             set => _arcClearance = value;
         }
 
+        public float StepFrequency
+        {
+            get => _stepFrequency;
+            set => _stepFrequency = value;
+        }
+
+        public float StepMaxLag
+        {
+            get => _stepMaxLag;
+            set => _stepMaxLag = value;
+        }
+
         public LayerMask GroundLayers
         {
             get => _groundLayers;
@@ -261,6 +280,18 @@ namespace GameKit.Runtime
                     _edgeMargin,
                     _maxStrideScale,
                     _arcClearance);
+            }
+            catch (ArgumentOutOfRangeException e)
+            {
+                throw new InvalidOperationException($"foot placement settings '{SourceName}' are invalid: {e.Message}", e);
+            }
+        }
+
+        public StepHeightSpec ToStepHeightSpec()
+        {
+            try
+            {
+                return new StepHeightSpec(_stepFrequency, _stepMaxLag);
             }
             catch (ArgumentOutOfRangeException e)
             {
