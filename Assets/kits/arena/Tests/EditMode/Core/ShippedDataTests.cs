@@ -132,14 +132,78 @@ namespace Arena.Core.Tests
             var problems = new System.Collections.Generic.List<string>();
 
             var content = ContentJson.Read(
-                Read("tuning.json"), Read("parts.json"), Read("robots.json"), Read("stages.json"), problems);
+                Read("tuning.json"), Read("parts.json"), Read("robots.json"), Read("stages.json"), Read("behaviors.json"), problems);
 
             Assert.That(problems, Is.Empty);
             Assert.That(content, Is.Not.SameAs(Content.Default), "the files were read, not replaced by the defaults");
+            Assert.That(content.Behaviors, Is.Not.SameAs(Brain.DefaultTrees), "the trees were read, not replaced by the defaults");
             foreach (var stage in content.Stages)
             {
-                Assert.DoesNotThrow(() => new Game(content, RobotCatalog.BastionId, RobotCatalog.SwiftId, stage.Id), stage.Id);
+                Assert.DoesNotThrow(
+                    () =>
+                    {
+                        var game = new Game(content, RobotCatalog.BastionId, RobotCatalog.SwiftId, stage.Id);
+                        _ = new Brain(game, Game.FirstId, 1);
+                        _ = new Brain(game, Game.SecondId, 2);
+                    },
+                    stage.Id);
             }
+        }
+
+        [Test]
+        public void TheShippedRobotsPickTheDefaultTrees()
+        {
+            var parts = PartsJson.Parse(File.ReadAllText(PathOf("parts.json")), "parts.json");
+            var catalog = RobotsJson.Parse(File.ReadAllText(PathOf("robots.json")), "robots.json", parts);
+
+            for (var i = 0; i < RobotCatalog.Default.Robots.Count; i++)
+            {
+                Assert.That(catalog.Robots[i].BehaviorId, Is.EqualTo(RobotCatalog.Default.Robots[i].BehaviorId), catalog.Robots[i].Id);
+            }
+        }
+
+        // 木は節の数が多く、写しを 1 つずつ比べると書き方の違い (1 と 1.0) まで拾うので、同じ形の木を同じ文字列にして比べる。
+        [Test]
+        public void TheShippedTreesMatchTheDefaults()
+        {
+            var trees = ContentJson.ParseTrees(File.ReadAllText(PathOf("behaviors.json")), "behaviors.json");
+            var expected = Brain.DefaultTrees;
+
+            Assert.That(trees, Is.Not.SameAs(expected), "the file was read, not replaced by the defaults");
+            Assert.That(trees, Has.Count.EqualTo(expected.Count));
+            for (var i = 0; i < expected.Count; i++)
+            {
+                Assert.That(trees[i].Id, Is.EqualTo(expected[i].Id));
+                Assert.That(trees[i].TicksPerSecond, Is.EqualTo(expected[i].TicksPerSecond), expected[i].Id);
+                Assert.That(Shape(trees[i].Root), Is.EqualTo(Shape(expected[i].Root)), expected[i].Id);
+            }
+        }
+
+        private static string Shape(GameKit.Core.BehaviorNodeSpec node)
+        {
+            var text = new System.Text.StringBuilder();
+            text.Append(node.Kind).Append(' ').Append(node.Key).Append(" {");
+            foreach (var name in node.Args.Keys)
+            {
+                if (!node.Args.TryGet(name, out var value))
+                {
+                    continue;
+                }
+
+                text.Append(name).Append('=');
+                text.Append(value.Kind == GameKit.Core.BlackboardValueKind.Text
+                    ? value.AsText()
+                    : value.AsFloat().ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+                text.Append(';');
+            }
+
+            text.Append("} [");
+            foreach (var child in node.Children)
+            {
+                text.Append(Shape(child)).Append(',');
+            }
+
+            return text.Append(']').ToString();
         }
 
         private static Source Read(string file)

@@ -14,17 +14,30 @@ namespace Arena.Core.Tests
         [Test]
         public void EveryItemOfARobotIsRead()
         {
-            var catalog = RobotsJson.Parse("{ \"robots\": [ { \"id\": \"robot.a\", \"nameKey\": \"key.robot.a\", " + _fullLoadout + " } ] }", _source, PartCatalog.Default);
+            var catalog = RobotsJson.Parse(
+                "{ \"robots\": [ { \"id\": \"robot.a\", \"nameKey\": \"key.robot.a\", " + _fullLoadout + ", \"behaviorId\": \"skirmisher\" } ] }",
+                _source,
+                PartCatalog.Default);
 
             var robot = catalog.Find("robot.a");
             Assert.That(catalog.Robots, Has.Count.EqualTo(1));
             Assert.That(robot.NameKey, Is.EqualTo("key.robot.a"));
+            Assert.That(robot.BehaviorId, Is.EqualTo(Brain.SkirmisherId));
             Assert.That(robot.Loadout.Frame, Is.EqualTo(PartCatalog.NimbleFrameId));
             Assert.That(robot.Loadout.Legs, Is.EqualTo(PartCatalog.SpringLegsId));
             Assert.That(robot.Loadout.Gun, Is.EqualTo(PartCatalog.NeedleGunId));
             Assert.That(robot.Loadout.Bomb, Is.EqualTo(PartCatalog.LobBombId));
             Assert.That(robot.Loadout.Pod, Is.EqualTo(PartCatalog.DrifterPodId));
             Assert.That(RobotStatsComposer.Compose(robot.Loadout, PartCatalog.Default).JumpCount, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void ARobotWithoutABehaviorIdUsesTheDefaultTree()
+        {
+            var catalog = RobotsJson.Parse("{ \"robots\": [ { \"id\": \"robot.a\", " + _fullLoadout + ", \"behaviorId\": \"  \" } ] }", _source, PartCatalog.Default);
+
+            Assert.That(catalog.Find("robot.a").BehaviorId, Is.EqualTo(Brain.DefaultTreeId));
+            Assert.That(RobotsJson.Parse("{}", _source, PartCatalog.Default).Find(RobotCatalog.SwiftId).BehaviorId, Is.EqualTo(Brain.SkirmisherId));
         }
 
         [Test]
@@ -62,6 +75,7 @@ namespace Arena.Core.Tests
         [TestCase("{ \"robots\": [ { \"id\": \"a\", \"loadout\": { \"frame\": \"frame.sturdy\", \"legs\": \"legs.spring\", \"gun\": \"gun.needle\", \"bomb\": \"bomb.lob\" } } ] }",
             "robots[0].loadout.pod")]
         [TestCase("{ \"robots\": [ { \"id\": \"a\", \"loadout\": { \"arm\": \"x\" } } ] }", "robots[0].loadout.arm")]
+        [TestCase("{ \"robots\": [ { \"id\": \"a\", \"loadout\": {}, \"behaviorId\": 1 } ] }", "robots[0].behaviorId")]
         [TestCase("{ \"robots\": [ { \"id\": \"a\", \"loadout\": { \"frame\": 1 } } ] }", "robots[0].loadout.frame")]
         [TestCase("{ \"robots\": [ { \"id\": \"a\" } ] }", "robots[0].loadout")]
         [TestCase("{ \"robots\": [ { \"nameKey\": \"k\" } ] }", "robots[0].id")]
