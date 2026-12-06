@@ -1,0 +1,16 @@
+{
+  "stepsPerSecond": 60,
+  "walkSpeed": 3,
+  "depthSpeed": 1.8,
+  "runSpeed": 6,
+  "jumpHeight": 1.8,
+  "jumpApexSeconds": 0.35,
+  "grabRange": 0.9,
+  "laneDepth": 3,
+  "hitDepth": 0.45,
+  "bodyWidth": 0.6,
+  "bodyHeight": 1.7,
+  "maxHealth": 100,
+  "downFrames": 48,
+  "getUpFrames": 30
+}
