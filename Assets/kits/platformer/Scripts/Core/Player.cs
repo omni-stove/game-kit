@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
 
 namespace Platformer.Core
 {
@@ -81,6 +82,31 @@ namespace Platformer.Core
             _carriedDash = false;
             WallSliding = false;
             AirJumpsLeft = Spec.AirJumps;
+        }
+
+        // Place と違って速さと空中の状態を残す。部屋をまたいだ後も、走った勢い・跳んだ勢い・ダッシュのまま隣の部屋で続けるため。
+        public void Transfer(Vector2 feet)
+        {
+            var velocity = Body.Velocity;
+            Body.Place(feet);
+            Body.Velocity = velocity;
+        }
+
+        // 被弾ののけぞり。ダッシュと上昇を打ち切り、lockSeconds の間は左右の入力を効かせず、飛ばされた勢いのまま動かす。
+        public void Knock(Vector2 velocity, float lockSeconds)
+        {
+            if (float.IsNaN(velocity.X) || float.IsInfinity(velocity.X) || float.IsNaN(velocity.Y) || float.IsInfinity(velocity.Y))
+            {
+                throw new ArgumentOutOfRangeException(nameof(velocity), velocity, "velocity must be finite");
+            }
+
+            var lockFor = SpecGuard.NonNegativeFinite(lockSeconds, nameof(lockSeconds));
+            Body.Velocity = velocity;
+            _dashStepsLeft = 0;
+            _rising = false;
+            _jumpBuffer = 0f;
+            _wallLock = Math.Max(_wallLock, lockFor);
+            WallSliding = false;
         }
 
         public void Step(InputFrame input, TileGrid grid)

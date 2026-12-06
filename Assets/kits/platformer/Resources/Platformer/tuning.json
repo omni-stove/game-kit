@@ -21,5 +21,16 @@
   "airJumps": 1,
   "dashSpeed": 20,
   "dashSeconds": 0.15,
-  "dashCooldownSeconds": 0.3
+  "dashCooldownSeconds": 0.3,
+  "playerMaxHealth": 5,
+  "invulnerableSeconds": 1,
+  "knockbackSpeed": 6,
+  "knockbackHeight": 1,
+  "knockbackSeconds": 0.25,
+  "attackReach": 1.25,
+  "attackHeight": 1,
+  "attackDamage": 1,
+  "attackSeconds": 0.15,
+  "attackCooldownSeconds": 0.35,
+  "spikeDamage": 1
 }

@@ -30,6 +30,17 @@ namespace Platformer.Core
         public const float DefaultDashSpeed = 20f;
         public const float DefaultDashSeconds = 0.15f;
         public const float DefaultDashCooldownSeconds = 0.3f;
+        public const int DefaultPlayerMaxHealth = 5;
+        public const float DefaultInvulnerableSeconds = 1f;
+        public const float DefaultKnockbackSpeed = 6f;
+        public const float DefaultKnockbackHeight = 1f;
+        public const float DefaultKnockbackSeconds = 0.25f;
+        public const float DefaultAttackReach = 1.25f;
+        public const float DefaultAttackHeight = 1f;
+        public const int DefaultAttackDamage = 1;
+        public const float DefaultAttackSeconds = 0.15f;
+        public const float DefaultAttackCooldownSeconds = 0.35f;
+        public const int DefaultSpikeDamage = 1;
 
         public static readonly Spec Default = new Spec();
 
@@ -56,7 +67,18 @@ namespace Platformer.Core
             int airJumps = DefaultAirJumps,
             float dashSpeed = DefaultDashSpeed,
             float dashSeconds = DefaultDashSeconds,
-            float dashCooldownSeconds = DefaultDashCooldownSeconds)
+            float dashCooldownSeconds = DefaultDashCooldownSeconds,
+            int playerMaxHealth = DefaultPlayerMaxHealth,
+            float invulnerableSeconds = DefaultInvulnerableSeconds,
+            float knockbackSpeed = DefaultKnockbackSpeed,
+            float knockbackHeight = DefaultKnockbackHeight,
+            float knockbackSeconds = DefaultKnockbackSeconds,
+            float attackReach = DefaultAttackReach,
+            float attackHeight = DefaultAttackHeight,
+            int attackDamage = DefaultAttackDamage,
+            float attackSeconds = DefaultAttackSeconds,
+            float attackCooldownSeconds = DefaultAttackCooldownSeconds,
+            int spikeDamage = DefaultSpikeDamage)
         {
             StepsPerSecond = SpecGuard.AtLeast(stepsPerSecond, 1, nameof(stepsPerSecond));
             MaxStepsPerFrame = SpecGuard.AtLeast(maxStepsPerFrame, 1, nameof(maxStepsPerFrame));
@@ -81,6 +103,17 @@ namespace Platformer.Core
             DashSpeed = SpecGuard.PositiveFinite(dashSpeed, nameof(dashSpeed));
             DashSeconds = SpecGuard.PositiveFinite(dashSeconds, nameof(dashSeconds));
             DashCooldownSeconds = SpecGuard.NonNegativeFinite(dashCooldownSeconds, nameof(dashCooldownSeconds));
+            PlayerMaxHealth = SpecGuard.AtLeast(playerMaxHealth, 1, nameof(playerMaxHealth));
+            InvulnerableSeconds = SpecGuard.NonNegativeFinite(invulnerableSeconds, nameof(invulnerableSeconds));
+            KnockbackSpeed = SpecGuard.NonNegativeFinite(knockbackSpeed, nameof(knockbackSpeed));
+            KnockbackHeight = SpecGuard.NonNegativeFinite(knockbackHeight, nameof(knockbackHeight));
+            KnockbackSeconds = SpecGuard.NonNegativeFinite(knockbackSeconds, nameof(knockbackSeconds));
+            AttackReach = SpecGuard.PositiveFinite(attackReach, nameof(attackReach));
+            AttackHeight = SpecGuard.PositiveFinite(attackHeight, nameof(attackHeight));
+            AttackDamage = SpecGuard.AtLeast(attackDamage, 1, nameof(attackDamage));
+            AttackSeconds = SpecGuard.PositiveFinite(attackSeconds, nameof(attackSeconds));
+            AttackCooldownSeconds = SpecGuard.NonNegativeFinite(attackCooldownSeconds, nameof(attackCooldownSeconds));
+            SpikeDamage = SpecGuard.NonNegative(spikeDamage, nameof(spikeDamage));
 
             Gravity = 2f * JumpHeight / (JumpApexSeconds * JumpApexSeconds);
             if (float.IsInfinity(Gravity))
@@ -91,7 +124,9 @@ namespace Platformer.Core
             JumpSpeed = 2f * JumpHeight / JumpApexSeconds;
             WallJumpVerticalSpeed = (float)Math.Sqrt(2.0 * Gravity * WallJumpHeight);
             DoubleJumpSpeed = (float)Math.Sqrt(2.0 * Gravity * DoubleJumpHeight);
-            if (float.IsInfinity(JumpSpeed) || float.IsInfinity(WallJumpVerticalSpeed) || float.IsInfinity(DoubleJumpSpeed))
+            KnockbackVerticalSpeed = (float)Math.Sqrt(2.0 * Gravity * KnockbackHeight);
+            if (float.IsInfinity(JumpSpeed) || float.IsInfinity(WallJumpVerticalSpeed) || float.IsInfinity(DoubleJumpSpeed)
+                || float.IsInfinity(KnockbackVerticalSpeed))
             {
                 throw new ArgumentOutOfRangeException(nameof(jumpHeight), jumpHeight, "jumpHeight is too large");
             }
@@ -155,6 +190,37 @@ namespace Platformer.Core
 
         public float DashCooldownSeconds { get; }
 
+        public int PlayerMaxHealth { get; }
+
+        // 被弾の後、次の被弾を受けない秒数。重なったままの敵から刻みごとに削られないようにする。
+        public float InvulnerableSeconds { get; }
+
+        // のけぞりで、当てたものから離れる向きに出す横の速さ。
+        public float KnockbackSpeed { get; }
+
+        // のけぞりで浮く高さ。
+        public float KnockbackHeight { get; }
+
+        // のけぞりの後、左右の入力を効かせない秒数。
+        public float KnockbackSeconds { get; }
+
+        // 近接攻撃が体の前の端から届く横の長さ。
+        public float AttackReach { get; }
+
+        // 近接攻撃の当たりの高さ。体の縦の真ん中にそろえる。
+        public float AttackHeight { get; }
+
+        public int AttackDamage { get; }
+
+        // 振ってから当たりが残る秒数。
+        public float AttackSeconds { get; }
+
+        // 振り始めてから次に振れるまでの秒数。
+        public float AttackCooldownSeconds { get; }
+
+        // とげに触れたときに受けるダメージ。0 なら触れても何も起きない。
+        public int SpikeDamage { get; }
+
         public float StepSeconds => 1f / StepsPerSecond;
 
         // ダッシュが続く刻みの数。秒から刻みを引いていくと、浮動小数の誤差で刻みが 1 つ増えたり減ったりするので、刻みの数で数える。
@@ -167,5 +233,7 @@ namespace Platformer.Core
         public float WallJumpVerticalSpeed { get; }
 
         public float DoubleJumpSpeed { get; }
+
+        public float KnockbackVerticalSpeed { get; }
     }
 }

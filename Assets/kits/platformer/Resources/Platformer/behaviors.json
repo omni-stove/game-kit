@@ -1,0 +1,41 @@
+{
+  "trees": [
+    {
+      "id": "walker",
+      "root": { "type": "Action", "key": "patrol" }
+    },
+    {
+      "id": "chaser",
+      "root": {
+        "type": "Selector",
+        "children": [
+          {
+            "type": "Sequence",
+            "children": [
+              { "type": "Condition", "key": "targetWithin", "args": { "distance": 7 } },
+              { "type": "Action", "key": "chase" }
+            ]
+          },
+          { "type": "Action", "key": "patrol" }
+        ]
+      }
+    },
+    {
+      "id": "shooter",
+      "root": {
+        "type": "Selector",
+        "children": [
+          {
+            "type": "Sequence",
+            "children": [
+              { "type": "Condition", "key": "targetWithin", "args": { "distance": 10 } },
+              { "type": "Condition", "key": "shotReady" },
+              { "type": "Action", "key": "shoot" }
+            ]
+          },
+          { "type": "Action", "key": "hold" }
+        ]
+      }
+    }
+  ]
+}

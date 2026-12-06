@@ -49,6 +49,39 @@ namespace Platformer.Core.Tests
         }
 
         [Test]
+        public void EveryCombatItemWrittenIsRead()
+        {
+            var spec = SpecJson.Parse(
+                "{ \"jumpHeight\": 2, \"jumpApexSeconds\": 0.5, \"playerMaxHealth\": 3, \"invulnerableSeconds\": 0.5, \"knockbackSpeed\": 4, "
+                + "\"knockbackHeight\": 2, \"knockbackSeconds\": 0.1, \"attackReach\": 2, \"attackHeight\": 0.5, \"attackDamage\": 3, "
+                + "\"attackSeconds\": 0.2, \"attackCooldownSeconds\": 0.4, \"spikeDamage\": 2 }",
+                _source);
+
+            Assert.That(spec.PlayerMaxHealth, Is.EqualTo(3));
+            Assert.That(spec.InvulnerableSeconds, Is.EqualTo(0.5f));
+            Assert.That(spec.KnockbackSpeed, Is.EqualTo(4f));
+            Assert.That(spec.KnockbackHeight, Is.EqualTo(2f));
+
+            // 重力 16 で 2 の高さまで浮く速さ。
+            Assert.That(spec.KnockbackVerticalSpeed, Is.EqualTo(8f).Within(1e-4f));
+            Assert.That(spec.KnockbackSeconds, Is.EqualTo(0.1f));
+            Assert.That(spec.AttackReach, Is.EqualTo(2f));
+            Assert.That(spec.AttackHeight, Is.EqualTo(0.5f));
+            Assert.That(spec.AttackDamage, Is.EqualTo(3));
+            Assert.That(spec.AttackSeconds, Is.EqualTo(0.2f));
+            Assert.That(spec.AttackCooldownSeconds, Is.EqualTo(0.4f));
+            Assert.That(spec.SpikeDamage, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void ACombatValueThatCannotWorkIsRefusedAtItsItem()
+        {
+            Assert.That(Assert.Throws<TuningJsonException>(() => SpecJson.Parse("{ \"playerMaxHealth\": 0 }", _source)).Item, Is.EqualTo("playerMaxHealth"));
+            Assert.That(Assert.Throws<TuningJsonException>(() => SpecJson.Parse("{ \"attackReach\": 0 }", _source)).Item, Is.EqualTo("attackReach"));
+            Assert.That(Assert.Throws<TuningJsonException>(() => SpecJson.Parse("{ \"spikeDamage\": -1 }", _source)).Item, Is.EqualTo("spikeDamage"));
+        }
+
+        [Test]
         public void ItemsLeftOutKeepTheirDefaults()
         {
             var spec = SpecJson.Parse("{ \"runSpeed\": 5 }", _source);

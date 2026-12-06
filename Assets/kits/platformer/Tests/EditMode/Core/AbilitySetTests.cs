@@ -60,5 +60,16 @@ namespace Platformer.Core.Tests
             Assert.Throws<ArgumentException>(() => abilities.Add(null));
             Assert.Throws<ArgumentNullException>(() => _ = new AbilitySet(null));
         }
+
+        [Test]
+        public void ClearForgetsEveryAbility()
+        {
+            var abilities = new AbilitySet(_paddedGlide);
+
+            abilities.Clear();
+
+            Assert.That(abilities.Count, Is.Zero);
+            Assert.That(abilities.Has("glide"), Is.False);
+        }
     }
 }
