@@ -22,6 +22,14 @@
 7. 矢印キーか画面の端で地図を動かし、Q と E で回し、ホイールで寄る。左下のミニマップをクリックするとそこへ動き、右クリックするとそこへ命令する。
 8. Console に `[Rts]` のログが出る。
 
+## 声で遊ぶ
+
+1. `Rts.Runtime.Bootstrap` と同じ GameObject に `Rts.Runtime.VoiceControl` を付ける。認識器 (whisper の `WhisperSpeechRecognizer`、試すだけなら `FixedSpeechRecognizer` に流す文を書いた物) も同じ GameObject に付ける。
+2. Play すると、画面の上に押して話すキーの案内が出る。始めの作業員はアルファ班、兵はブラボー班に入っている。Ctrl と数字で組んだ組は、同じ数字の班になる。
+3. V を押している間に「ブラボー、橋へ行け」のように話して離す。押している間は赤い印が、聞き取っている間は黄色い印が出る。
+4. 聞き取った文と、どの班がどこへ行くかが出て、その班と行き先が地図とミニマップで光る。班の返事が画面の下に字幕で出る。分からない言い方なら、訳が赤く出てユニットは動かない。
+5. 欄の文は `Resources/Rts/voice.json` の班と目印の nameKey と、`rts.voice.hud.` で始まるキーを文言の表に書いて替える。欄の見た目は `VoiceView` を付けた Prefab を、返事の声は文言キーごとの素材を `VoiceControl` の欄に入れて替える。
+
 ## 声の命令をつなぐ
 
 1. 試合を作った後に、遊ぶ陣営と言語で `VoiceCommander` を作り、試合の `Battle` と `RtsEconomy` を渡す。
