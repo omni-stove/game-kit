@@ -37,7 +37,7 @@ namespace GameKit.Runtime.Universal.Tests
                 }
             }
 
-            Assert.Fail("Assets/kits/core/README.md is not found");
+            Assert.Ignore("Assets/kits/core/README.md exists only in the game-kit repository, not in a project that installs the package");
             return null;
         }
     }
