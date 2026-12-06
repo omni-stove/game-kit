@@ -164,6 +164,19 @@ namespace Arena.Core.Tests
         }
 
         [Test]
+        public void APartNotInTheCatalogCannotBeAcquiredAndTheOwnedPartsStay()
+        {
+            var editor = new LoadoutEditor(OwnedParts.Starter, PartCatalog.Default);
+            var before = editor.Owned;
+
+            Assert.Throws<ArgumentException>(() => editor.Acquire("frame.unknown"));
+            Assert.Throws<ArgumentException>(() => editor.Acquire(null));
+
+            Assert.That(editor.Owned, Is.SameAs(before));
+            Assert.That(editor.Owned.Owns("frame.unknown"), Is.False);
+        }
+
+        [Test]
         public void MissingArgumentsAreRefused()
         {
             Assert.Throws<ArgumentNullException>(() => new LoadoutEditor(null, PartCatalog.Default));
