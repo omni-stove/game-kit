@@ -2,10 +2,17 @@
   "name": "com.omnistove.game-kit.arena",
   "version": "0.1.0",
   "displayName": "Arena Robot Battle Kit",
-  "description": "Arena robot battle gameplay on the Game Kit core: small robots built from parts (frame, legs, gun, bomb, pod) fight in a closed arena with lock-on, jumps, air dashes and knockdowns. This version holds the tuning (gravity, lock-on, camera, knockdown and match time), the part catalog with its shot patterns, the robots and the stages as JSON under Resources/Arena, the pure function that composes a robot's stats from its parts, a robot that walks, jumps, air dashes and turns to its lock-on target one frame at a time, and a one-on-one match. A scene builder (Tools > Game Kit > Arena > Build Scene, or -executeMethod Arena.Editor.SceneBuilder.Build) makes a playable scene with keyboard and gamepad controls, a camera that keeps both robots in view and an opponent driven through a pluggable IOpponentDriver that does nothing by default. The gameplay shows no text of its own. Arena.Core also builds with dotnet.",
+  "description": "Arena robot battle gameplay on the Game Kit core: small robots built from parts (frame, legs, gun, bomb, pod) fight one-on-one in a closed arena with lock-on, jumps, air dashes and knockdowns, and climb a tournament that rewards parts. The tuning, the part catalog with its shot patterns, the robots, the stages, the behavior trees, the starting parts and the tournament are JSON under Resources/Arena. A scene builder (Tools > Game Kit > Arena > Build Scene, or -executeMethod Arena.Editor.SceneBuilder.Build) makes a playable scene: a loadout screen to pick the owned parts, then a match against the next tournament opponent driven by a behavior tree brain through a pluggable IOpponentDriver, and back to the loadout with the reward. The owned parts and the tournament progress are saved and survive leaving Play. The gameplay shows no text of its own. Arena.Core also builds with dotnet.",
   "unity": "6000.6",
   "documentationUrl": "https://github.com/omni-stove/game-kit/blob/main/Assets/kits/arena/README.md",
   "dependencies": {
     "com.omnistove.game-kit": "0.2.0"
-  }
+  },
+  "samples": [
+    {
+      "displayName": "Demo",
+      "description": "A different game made only by replacing the kit's JSON: one more part (a homing gun) and one more opponent that carries it, in a three-round tournament that rewards the gun, as JSON under Resources/ArenaDemo. Its scene builder (Tools > Game Kit > Arena Demo > Build Scene, or -executeMethod Arena.Samples.Demo.Editor.DemoSceneBuilder.Build) hands those files to the kit's scene builder, which keeps them on the bootstrap so Play reads them instead of Resources/Arena, and saves to its own slots. Includes its EditMode tests.",
+      "path": "Samples~/Demo"
+    }
+  ]
 }
