@@ -44,7 +44,7 @@ namespace Adv.Core
         // 同じ証拠品に条件を満たすものが複数あれば、後に書いたものを使う。
         public IReadOnlyList<EvidenceRevision> EvidenceRevisions { get; }
 
-        // 調べた回数と聞いた回数を覚えるフラグのキーの頭。空なら段階の Id を使う。
+        // 調べた回数と聞いた回数を覚えるフラグのキーの頭。空なら章の Id と段階の Id をつないだものを使う。
         // 段階ごとに頭を分けるのは、同じ場所を別の章でまた調べるときに初回のスクリプトから流すため。
         public string FlagPrefix { get; }
 
@@ -72,14 +72,15 @@ namespace Adv.Core
             return -1;
         }
 
-        public string FlagPrefixFor(StageSpec stage)
+        public string FlagPrefixFor(string chapterId, StageSpec stage)
         {
             if (stage == null)
             {
                 throw new ArgumentNullException(nameof(stage));
             }
 
-            return FlagPrefix.Length > 0 ? FlagPrefix : stage.Id;
+            // 段階の Id は章の中でしか重ならないので、章の Id も頭に含める。
+            return FlagPrefix.Length > 0 ? FlagPrefix : SpecLists.Id(chapterId, nameof(chapterId)) + "." + stage.Id;
         }
 
         // 回数をフラグに置くのは、保存にそのまま載り、スクリプトや条件からも「もう調べたか」を見られるようにするため。

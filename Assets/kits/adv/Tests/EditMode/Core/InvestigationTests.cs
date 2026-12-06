@@ -155,7 +155,7 @@ namespace Adv.Core.Tests
 
             Assert.That(run.HasHeard("butler", "alibi"), Is.True);
             Assert.That(run.HasHeard("butler", "key"), Is.False);
-            Assert.That(progress.Flags.Get(InvestigationStage.HeardFlag("search", "butler", "alibi")), Is.EqualTo(1));
+            Assert.That(progress.Flags.Get(InvestigationStage.HeardFlag("ch1.search", "butler", "alibi")), Is.EqualTo(1));
             Assert.That(run.Ask("ghost", "alibi"), Is.EqualTo(InvestigationRefusal.Absent));
         }
 
@@ -227,6 +227,17 @@ namespace Adv.Core.Tests
         }
 
         [Test]
+        public void TheCaseCannotBeSavedWhileAScriptIsRunning()
+        {
+            var (progress, run) = Started();
+            run.Examine("shelf");
+
+            Assert.Throws<InvalidOperationException>(() => progress.Save());
+            Play(run);
+            Assert.DoesNotThrow(() => progress.Save());
+        }
+
+        [Test]
         public void TheInvestigationIsSavedWithTheCaseAndRestored()
         {
             var (progress, run) = Started();
@@ -240,7 +251,7 @@ namespace Adv.Core.Tests
 
             Assert.That(state.StageId, Is.EqualTo("search"));
             Assert.That(state.Position, Is.EqualTo(1), "the position is the place being investigated");
-            Assert.That(state.Flags[InvestigationStage.ExaminedFlag("search", "cellar", "crate")], Is.EqualTo(1));
+            Assert.That(state.Flags[InvestigationStage.ExaminedFlag("ch1.search", "cellar", "crate")], Is.EqualTo(1));
 
             var restored = new CaseProgress(Content());
             restored.Restore(CaseStateJson.FromJson(CaseStateJson.ToJson(state)));
@@ -288,7 +299,7 @@ namespace Adv.Core.Tests
 
             Assert.That(run.Runner, Is.Null);
             Assert.That(run.IsPlaying, Is.False);
-            Assert.That(progress.Flags.Get(InvestigationStage.ExaminedFlag("search", "cellar", "crate")), Is.EqualTo(0));
+            Assert.That(progress.Flags.Get(InvestigationStage.ExaminedFlag("ch1.search", "cellar", "crate")), Is.EqualTo(0));
             Assert.That(progress.Current, Is.Not.SameAs(run));
         }
 
@@ -305,7 +316,7 @@ namespace Adv.Core.Tests
 
             Assert.That(run.FlagPrefix, Is.EqualTo("day1"));
             Assert.That(progress.Flags.Get("day1.examined.cellar.crate"), Is.EqualTo(1));
-            Assert.That(progress.Flags.Get("search.examined.cellar.crate"), Is.EqualTo(0));
+            Assert.That(progress.Flags.Get("ch1.search.examined.cellar.crate"), Is.EqualTo(0));
         }
 
         [Test]
