@@ -24,6 +24,14 @@ namespace GameKit.Core.Tests
             Assert.That(AbilitySpec.Default.RechargeSeconds, Is.EqualTo(AbilitySpec.DefaultRechargeSeconds));
             Assert.That(AbilitySpec.Default.CooldownSeconds, Is.EqualTo(AbilitySpec.DefaultCooldownSeconds));
             Assert.That(AbilitySpec.Default.WindupSeconds, Is.EqualTo(AbilitySpec.DefaultWindupSeconds));
+            Assert.That(AbilitySpec.Default.Id, Is.EqualTo(string.Empty));
+        }
+
+        [Test]
+        public void TheSpecKeepsItsId()
+        {
+            Assert.That(new AbilitySpec(1, 1f, 1f, 0f, "dash").Id, Is.EqualTo("dash"));
+            Assert.That(new AbilitySpec(1, 1f, 1f, 0f, null).Id, Is.EqualTo(string.Empty));
         }
 
         [Test]

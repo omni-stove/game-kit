@@ -189,6 +189,147 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void EquippingAHeldSlotKeepsItsCooldownAndCharges()
+        {
+            _host.Configure(_on);
+            _host.Equip(0, _null);
+            _host.TryUse(0);
+            _host.Step(PlayerCommands.None, 0.25f);
+            var held = _host.Slot(0);
+            Assert.That(held.CooldownRemaining, Is.EqualTo(0.75f).Within(1e-5f));
+
+            _host.Equip(0, _recording);
+            _host.Equip(0, _null, held);
+
+            Assert.That(_host.Slot(0), Is.SameAs(held));
+            Assert.That(_host.Definition(0), Is.SameAs(_null));
+            Assert.That(_host.Slot(0).CooldownRemaining, Is.EqualTo(0.75f).Within(1e-5f));
+            Assert.That(_host.Slot(0).Charges, Is.EqualTo(1));
+            Assert.That(_host.UseBlock(0), Is.EqualTo(AbilityUseBlock.Cooldown));
+        }
+
+        [Test]
+        public void ASlotMadeForAnotherAbilityThrowsAndKeepsTheSlot()
+        {
+            _host.Equip(0, _null);
+            var before = _host.Slot(0);
+            var other = new AbilitySlot(_recording.ToSpec());
+
+            Assert.Throws<AbilityDefinitionException>(() => _host.Equip(0, _null, other));
+            Assert.Throws<AbilityDefinitionException>(() => _host.Equip(0, _null, new AbilitySlot(new AbilitySpec(2, 10f, 1f, 0f))));
+            Assert.That(_host.Slot(0), Is.SameAs(before));
+            Assert.That(_host.Definition(0), Is.SameAs(_null));
+        }
+
+        [Test]
+        public void EquippingAHeldSlotChecksItsArguments()
+        {
+            var slot = new AbilitySlot(_null.ToSpec());
+
+            Assert.Throws<ArgumentNullException>(() => _host.Equip(0, _null, null));
+            Assert.Throws<ArgumentException>(() => _host.Equip(0, null, slot));
+
+            _host.Equip(0, _null, slot);
+            Assert.Throws<ArgumentException>(() => _host.Equip(1, _null, slot), "one slot cannot sit in two places");
+            Assert.That(_host.Slot(1), Is.Null);
+
+            _host.Equip(0, null, null);
+            Assert.That(_host.Slot(0), Is.Null);
+            Assert.That(_host.Definition(0), Is.Null);
+        }
+
+        [Test]
+        public void ReplacingAHeldSlotInterruptsTheRunningAbility()
+        {
+            _host.Configure(_on);
+            var held = new AbilitySlot(_recording.ToSpec());
+            _host.Equip(0, _recording, held);
+            _host.TryUse(0);
+            Assert.That(held.IsRunning, Is.True);
+
+            _host.Equip(0, _null, new AbilitySlot(_null.ToSpec()));
+
+            Assert.That(_recording.Calls, Is.EqualTo(new[] { "begin", "end:interrupted" }));
+            Assert.That(held.IsRunning, Is.False);
+            Assert.That(held.Charges, Is.Zero, "the used charge stays spent on the held slot");
+        }
+
+        [Test]
+        public void ARemovedSlotNoLongerRaisesChanged()
+        {
+            _host.Configure(_on);
+            var held = new AbilitySlot(_null.ToSpec());
+            _host.Equip(0, _null, held);
+            _host.TryUse(0);
+            _host.Equip(0, null);
+            var heard = 0;
+            _host.Changed += _ => heard++;
+
+            held.Tick(0.5f);
+            _host.Step(PlayerCommands.None, 0f);
+
+            Assert.That(held.CooldownRemaining, Is.EqualTo(0.5f).Within(1e-5f));
+            Assert.That(heard, Is.Zero);
+        }
+
+        [Test]
+        public void ARunningHeldSlotIsStoppedBeforeItIsEquipped()
+        {
+            _host.Configure(_on);
+            var held = new AbilitySlot(_recording.ToSpec());
+            held.TryStart();
+
+            _host.Equip(0, _recording, held);
+
+            Assert.That(held.IsRunning, Is.False);
+            Assert.That(_recording.Calls, Is.Empty, "the new ability never began, so it is not ended either");
+        }
+
+        [Test]
+        public void EquippingListsOfHeldSlotsKeepsThemAndCanSwapThem()
+        {
+            var first = new AbilitySlot(_null.ToSpec());
+            var second = new AbilitySlot(_recording.ToSpec());
+            first.TryStart();
+            first.End();
+            var heard = 0;
+            _host.Changed += _ => heard++;
+
+            _host.Equip(new AbilityDefinition[] { _null, _recording }, new[] { first, second });
+
+            Assert.That(heard, Is.EqualTo(1), "equipping a list is heard once");
+            Assert.That(_host.Slot(0), Is.SameAs(first));
+            Assert.That(_host.Slot(1), Is.SameAs(second));
+
+            _host.Equip(new AbilityDefinition[] { _recording, _null }, new[] { second, first });
+
+            Assert.That(_host.Slot(0), Is.SameAs(second));
+            Assert.That(_host.Slot(1), Is.SameAs(first));
+            Assert.That(_host.Slot(1).Charges, Is.EqualTo(1));
+
+            first.Tick(0.1f);
+            _host.Step(PlayerCommands.None, 0f);
+            Assert.That(heard, Is.EqualTo(3), "the moved slot is still heard");
+        }
+
+        [Test]
+        public void EquippingListsEmptiesSlotsThatDoNotFitAndMakesMissingOnes()
+        {
+            var wrong = new AbilitySlot(_null.ToSpec());
+
+            LogAssert.Expect(LogType.Error, new Regex("could not equip slot 2"));
+            _host.Equip(new AbilityDefinition[] { _null, _recording }, new AbilitySlot[] { null, wrong });
+
+            Assert.That(_host.Definition(0), Is.SameAs(_null));
+            Assert.That(_host.Slot(0).Charges, Is.EqualTo(2), "a missing slot is made new");
+            Assert.That(_host.Definition(1), Is.Null);
+            Assert.That(_host.Slot(1), Is.Null);
+
+            var shared = new AbilitySlot(_null.ToSpec());
+            Assert.Throws<ArgumentException>(() => _host.Equip(new AbilityDefinition[] { _null, _null }, new[] { shared, shared }));
+        }
+
+        [Test]
         public void AnExceptionInTickEndsTheAbilityAsInterrupted()
         {
             _recording.ThrowOnTick = true;
