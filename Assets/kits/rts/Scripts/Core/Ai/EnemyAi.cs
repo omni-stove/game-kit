@@ -945,6 +945,15 @@ namespace Rts.Core
                 return;
             }
 
+            // 後から生まれた兵も攻めに加える。加えないと、攻めに出た兵が残っている間は新しい兵が集まる場所で遊び、攻めが細っていくため。
+            foreach (var unit in army)
+            {
+                if (!_attackers.Contains(unit.Id) && !_retreating.Contains(unit.Id) && !Weak(unit))
+                {
+                    _attackers.Add(unit.Id);
+                }
+            }
+
             foreach (var unit in army)
             {
                 if (_attackers.Contains(unit.Id) && !Heading(unit, BattleOrders.AttackMoveId, target))
