@@ -357,18 +357,19 @@ namespace RailShooter.Runtime
             }
 
             var input = Controls.Read();
-            // マウスの動いた量は刻みの無いフレームの分も溜め、刻みが来たら刻みの数で割って渡す。描画のフレームレートで照準の動く量が変わらないようにするため。
+            // マウスの動いた量は InputFrame の長さ 1 の切り詰めを通さず、生の値を溜めて動いた量として Ship に渡す。切ると描画のフレームレートで照準の動く量が変わるため。
             if (Controls.AimIsMouseDelta)
             {
-                _pendingMouseAim += new UnityEngine.Vector2(input.Aim.X, input.Aim.Y);
+                var raw = Controls.ReadAimRaw();
+                _pendingMouseAim += new UnityEngine.Vector2(raw.X, raw.Y);
                 input = new InputFrame(input.Move, System.Numerics.Vector2.Zero, input.Shot, input.Roll, input.Boost, input.Brake);
             }
 
             var steps = _step.Advance(Time.deltaTime);
             if (steps > 0 && _pendingMouseAim != UnityEngine.Vector2.zero)
             {
-                var share = _pendingMouseAim / steps;
-                input = new InputFrame(input.Move, new System.Numerics.Vector2(share.x, share.y), input.Shot, input.Roll, input.Boost, input.Brake);
+                var amount = _pendingMouseAim * _step.StepSeconds;
+                Game.Ship.ShiftAim(new System.Numerics.Vector2(amount.x, amount.y));
                 _pendingMouseAim = UnityEngine.Vector2.zero;
             }
 

@@ -106,6 +106,12 @@ namespace RailShooter.Runtime
         // 今の照準の値がマウスの動いた量 (そのフレームだけの量) か。スティックやキーは押している間ずっと同じ速さの値になる。
         public bool AimIsMouseDelta => Aim.activeControl != null && Aim.activeControl.device is Mouse;
 
+        // 長さ 1 に切る前の照準の値。マウスの動いた量を欠かさず溜めるために使う。
+        public System.Numerics.Vector2 ReadAimRaw()
+        {
+            return Finite(Aim.ReadValue<Vector2>());
+        }
+
         // ボタンは押しているかどうかだけを渡す。押した・離した瞬間は Game が前の歩と比べて決める。
         public InputFrame Read()
         {
