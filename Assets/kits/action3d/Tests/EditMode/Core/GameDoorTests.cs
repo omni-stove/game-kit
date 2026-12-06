@@ -6,6 +6,8 @@ namespace Action3D.Core.Tests
 {
     public sealed class GameDoorTests
     {
+        private static readonly string[] _enteredA = { "a via door.a" };
+
         private static readonly PickupSpec[] _stars =
         {
             TestWorld.Star("a.1", -5f, 5f),
@@ -72,7 +74,7 @@ namespace Action3D.Core.Tests
             TestWorld.Until(game, g => g.Current.Id != TestWorld.HubId, PlayerRunTests.Move(0f, 1f), 120);
 
             Assert.That(game.Current.Id, Is.EqualTo("a"));
-            Assert.That(entered, Is.EqualTo(new[] { "a via door.a" }));
+            Assert.That(entered, Is.EqualTo(_enteredA));
             Assert.That(game.Player.Feet, Is.EqualTo(Vector3.Zero));
             Assert.That(game.Player.LastCheckpoint, Is.Null);
         }

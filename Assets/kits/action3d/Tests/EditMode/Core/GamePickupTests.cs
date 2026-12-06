@@ -8,6 +8,9 @@ namespace Action3D.Core.Tests
     {
         private static readonly PickupSpec _first = TestWorld.Star("a.1", -5f, 5f);
         private static readonly PickupSpec _second = TestWorld.Star("a.2", 5f, 5f);
+        private static readonly string[] _takenFirst = { "a/a.1/True" };
+        private static readonly bool[] _firstThenNot = { true, false };
+        private static readonly string[] _bothCoins = { "a.coin.1", "a.coin.2" };
 
         private static readonly PickupSpec[] _coins =
         {
@@ -41,7 +44,7 @@ namespace Action3D.Core.Tests
 
             TestWorld.FetchStar(game, 0, _first);
 
-            Assert.That(taken, Is.EqualTo(new[] { "a/a.1/True" }));
+            Assert.That(taken, Is.EqualTo(_takenFirst));
             Assert.That(game.IsStarTaken("a.1"), Is.True);
             Assert.That(game.IsStarTaken("a.2"), Is.False);
             Assert.That(game.StarCount, Is.EqualTo(1));
@@ -63,7 +66,7 @@ namespace Action3D.Core.Tests
             TestWorld.FetchStar(game, 0, _first);
             TestWorld.FetchStar(game, 0, _first);
 
-            Assert.That(firsts, Is.EqualTo(new[] { true, false }));
+            Assert.That(firsts, Is.EqualTo(_firstThenNot));
             Assert.That(game.StarCount, Is.EqualTo(1));
             Assert.That(game.Current.Id, Is.EqualTo(TestWorld.HubId));
             Assert.That(lines, Does.Contain("[Action3D] took star 'a.1' again in stage 'a' (1 of 2)"));
@@ -111,7 +114,7 @@ namespace Action3D.Core.Tests
             // 取ったコインの上にまた立っても数えない。
             TakeCoin(game, _coins[1]);
             Assert.That(game.Coins, Is.EqualTo(2));
-            Assert.That(coins, Is.EqualTo(new[] { "a.coin.1", "a.coin.2" }));
+            Assert.That(coins, Is.EqualTo(_bothCoins));
             Assert.That(game.IsCoinTaken("a.coin.2"), Is.True);
             Assert.That(game.IsCoinTaken("a.coin.3"), Is.False);
         }

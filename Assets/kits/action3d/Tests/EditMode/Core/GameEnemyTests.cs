@@ -8,6 +8,8 @@ namespace Action3D.Core.Tests
     {
         private static readonly Vector3 _enemyAt = new Vector3(0f, 0f, 5f);
         private static readonly int[] _oneLifeLost = { 1 };
+        private static readonly string[] _stompedEnemy = { "a.enemy" };
+        private static readonly string[] _hurtByDummy = { "dummy:1" };
         private static readonly string[] _fellAtFlag = { "a/a.flag" };
 
         // 扉 0 から入るステージ a の (0, 0, 5) に、kind の動かない敵を 1 体置く。
@@ -38,7 +40,7 @@ namespace Action3D.Core.Tests
 
             Assert.That(enemy.Defeated, Is.True);
             Assert.That(enemy.Active, Is.False);
-            Assert.That(stomped, Is.EqualTo(new[] { "a.enemy" }));
+            Assert.That(stomped, Is.EqualTo(_stompedEnemy));
             Assert.That(game.Health.Current, Is.EqualTo(Spec.Default.MaxHealth));
             Assert.That(game.Player.VerticalSpeed, Is.EqualTo(Spec.Default.StompBounceSpeed).Within(1e-4f));
             Assert.That(lines, Does.Contain("[Action3D] stomped 'a.enemy' (dummy) in stage 'a'"));
@@ -60,7 +62,7 @@ namespace Action3D.Core.Tests
             game.Player.Place(new Vector3(0f, 0f, 2f));
             TestWorld.Until(game, g => hurt.Count > 0, PlayerRunTests.Move(0f, 1f), 120);
 
-            Assert.That(hurt, Is.EqualTo(new[] { "dummy:1" }));
+            Assert.That(hurt, Is.EqualTo(_hurtByDummy));
             Assert.That(game.Health.Current, Is.EqualTo(Spec.Default.MaxHealth - 1));
             Assert.That(enemy.Defeated, Is.False);
             Assert.That(game.IsInvulnerable, Is.True);
