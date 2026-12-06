@@ -476,6 +476,40 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheRunHoldAndViewmodelHandlingAndArmsComeFromTheEntryAndFallBackToResources()
+        {
+            var content = Content("A");
+            GameContent.Use(content);
+            Assert.That(CharacterRunHoldSettings.Load(), Is.SameAs(Resources.Load<CharacterRunHoldSettings>(CharacterRunHoldSettings.ResourcePath)));
+            Assert.That(
+                ViewmodelHandlingSettings.Load(), Is.SameAs(Resources.Load<ViewmodelHandlingSettings>(ViewmodelHandlingSettings.ResourcePath)));
+            Assert.That(FirstPersonArmsSettings.Load(), Is.SameAs(Resources.Load<FirstPersonArmsSettings>(FirstPersonArmsSettings.ResourcePath)));
+
+            content.CharacterRunHold = Track(ScriptableObject.CreateInstance<CharacterRunHoldSettings>());
+            content.ViewmodelHandling = Track(ScriptableObject.CreateInstance<ViewmodelHandlingSettings>());
+            content.FirstPersonArms = Track(ScriptableObject.CreateInstance<FirstPersonArmsSettings>());
+            Assert.That(CharacterRunHoldSettings.Load(), Is.SameAs(content.CharacterRunHold));
+            Assert.That(ViewmodelHandlingSettings.Load(), Is.SameAs(content.ViewmodelHandling));
+            Assert.That(FirstPersonArmsSettings.Load(), Is.SameAs(content.FirstPersonArms));
+
+            var runHold = Track(ScriptableObject.CreateInstance<CharacterRunHoldSettings>());
+            var handling = Track(ScriptableObject.CreateInstance<ViewmodelHandlingSettings>());
+            var arms = Track(ScriptableObject.CreateInstance<FirstPersonArmsSettings>());
+            var filled = Track(ScriptableObject.CreateInstance<GameContent>());
+            var left = GameContentAssets.FillEmpty(
+                filled,
+                t => t == typeof(CharacterRunHoldSettings) ? new Object[] { runHold }
+                    : t == typeof(ViewmodelHandlingSettings) ? new Object[] { handling }
+                    : t == typeof(FirstPersonArmsSettings) ? new Object[] { arms }
+                    : new Object[0],
+                _ => new TextAsset[0]);
+            Assert.That(filled.CharacterRunHold, Is.SameAs(runHold));
+            Assert.That(filled.ViewmodelHandling, Is.SameAs(handling));
+            Assert.That(filled.FirstPersonArms, Is.SameAs(arms));
+            Assert.That(left, Does.Not.Contain("CharacterRunHold").And.Not.Contain("ViewmodelHandling").And.Not.Contain("FirstPersonArms"));
+        }
+
+        [Test]
         public void TheCharacterHitRecoilComesFromTheEntryAndFallsBackToResources()
         {
             var content = Content("A");
