@@ -1,0 +1,100 @@
+{
+  "lives": 3,
+  "items": [
+    { "id": "fish", "heal": 20, "nameKey": "brawlerDemo.item.fish" },
+    { "id": "chowder", "heal": 60, "nameKey": "brawlerDemo.item.chowder" },
+    { "id": "pearl", "score": 1500, "nameKey": "brawlerDemo.item.pearl" }
+  ],
+  "stages": [
+    {
+      "id": "harbor",
+      "nameKey": "brawlerDemo.stage.harbor",
+      "left": 0,
+      "playerX": 1.5,
+      "playerZ": 2,
+      "sections": [
+        {
+          "id": "pier",
+          "right": 14,
+          "waves": [
+            {
+              "enemies": [
+                { "enemy": "deckhand", "x": 10, "z": 1 },
+                { "enemy": "deckhand", "x": 11, "z": 3 }
+              ]
+            },
+            {
+              "enemies": [
+                { "enemy": "cutter", "x": 13, "z": 2 },
+                { "enemy": "deckhand", "x": 2, "z": 0.5 }
+              ]
+            }
+          ],
+          "props": [
+            { "x": 5, "z": 0.5, "drop": "fish" },
+            { "x": 8, "z": 3.5, "drop": "pearl" }
+          ]
+        },
+        {
+          "id": "warehouse",
+          "right": 28,
+          "waves": [
+            {
+              "enemies": [
+                { "enemy": "docker", "x": 25, "z": 2 },
+                { "enemy": "deckhand", "x": 26, "z": 1 }
+              ]
+            },
+            {
+              "enemies": [
+                { "enemy": "cutter", "x": 27, "z": 0.5 },
+                { "enemy": "cutter", "x": 15, "z": 3.5 },
+                { "enemy": "deckhand", "x": 26, "z": 3 }
+              ]
+            }
+          ],
+          "props": [
+            { "x": 20, "z": 1, "drop": "chowder" }
+          ]
+        },
+        {
+          "id": "crane",
+          "right": 40,
+          "waves": [
+            {
+              "enemies": [
+                { "enemy": "cutter", "x": 37, "z": 1 },
+                { "enemy": "cutter", "x": 38, "z": 3 },
+                { "enemy": "docker", "x": 39, "z": 2 }
+              ]
+            }
+          ],
+          "props": [
+            { "x": 33, "z": 2, "health": 2, "drop": "fish" }
+          ]
+        },
+        {
+          "id": "dock",
+          "right": 54,
+          "waves": [
+            {
+              "enemies": [
+                { "enemy": "deckhand", "x": 50, "z": 1 },
+                { "enemy": "cutter", "x": 51, "z": 3 }
+              ]
+            },
+            {
+              "enemies": [
+                { "enemy": "foreman", "x": 52, "z": 2, "boss": true },
+                { "enemy": "docker", "x": 53, "z": 0.5 }
+              ]
+            }
+          ],
+          "props": [
+            { "x": 44, "z": 3, "drop": "chowder" }
+          ]
+        }
+      ]
+    }
+  ]
+}
