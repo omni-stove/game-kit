@@ -61,7 +61,7 @@ namespace Shooter.Runtime
                 _headroomMask,
                 QueryTriggerInteraction.Ignore);
 
-            if (!TryFindSnapFooting(count, lift, reach, out var drop))
+            if (!TryFindSnapFooting(count, lift, reach, origin.y, out var drop))
             {
                 return collisions;
             }
@@ -82,7 +82,32 @@ namespace Shooter.Runtime
             return collisions;
         }
 
-        private bool TryFindSnapFooting(int count, float lift, float reach, out float drop)
+        // 段の角に当たると法線は角を丸めた斜めの向きになり坂と見分けられない。CapsuleMover と同じく、当たった点から面の奥へ寄せた所を真下へ調べ、その面の法線を使う。
+        private float FootingNormalY(RaycastHit hit, float originY)
+        {
+            var normal = hit.normal;
+            var slopeFloor = Mathf.Cos(_controller.slopeLimit * Mathf.Deg2Rad);
+            if (normal.y >= slopeFloor || normal.y <= 0f)
+            {
+                return normal.y;
+            }
+
+            var flat = new Vector3(normal.x, 0f, normal.z);
+            if (flat.magnitude <= 1e-4f)
+            {
+                return normal.y;
+            }
+
+            var inset = Mathf.Min(_controller.skinWidth, _controller.radius * 0.5f);
+            var from = hit.point - (flat.normalized * inset);
+            from.y = originY;
+            var length = originY - hit.point.y + _controller.skinWidth;
+            return Physics.Raycast(from, Vector3.down, out var face, length, _headroomMask, QueryTriggerInteraction.Ignore)
+                ? face.normal.y
+                : normal.y;
+        }
+
+        private bool TryFindSnapFooting(int count, float lift, float reach, float originY, out float drop)
         {
             drop = 0f;
             var found = false;
@@ -105,7 +130,7 @@ namespace Shooter.Runtime
 
                 nearest = hit.distance;
                 found = GroundSnap.IsFooting(
-                    Mathf.Max(0f, hit.distance - lift), reach + _controller.skinWidth, hit.normal.y, _controller.slopeLimit);
+                    Mathf.Max(0f, hit.distance - lift), reach + _controller.skinWidth, FootingNormalY(hit, originY), _controller.slopeLimit);
             }
 
             if (!found)

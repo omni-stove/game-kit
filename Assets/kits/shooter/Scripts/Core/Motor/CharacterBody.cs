@@ -92,13 +92,41 @@ namespace Shooter.Core
             if (!World.CapsuleCast(top, bottom, probe, -Vector3.UnitY, lift + MoverSpec.SkinWidth + reach, LayerMask, out var hit)
                 || hit.Distance <= 0f
                 || !GroundSnap.IsFooting(
-                    Math.Max(0f, hit.Distance - lift), reach + MoverSpec.SkinWidth, hit.Normal.Y, MoverSpec.SlopeLimitDegrees))
+                    Math.Max(0f, hit.Distance - lift),
+                    reach + MoverSpec.SkinWidth,
+                    FootingNormalY(hit, bottom.Y),
+                    MoverSpec.SlopeLimitDegrees))
             {
                 return false;
             }
 
             _mover.Move(new Vector3(0f, -hit.Distance, 0f));
             return true;
+        }
+
+        // 段の角に当たると法線は角を丸めた斜めの向きになり坂と見分けられない。CapsuleMover と同じく、当たった点から面の奥へ寄せた所を真下へ調べ、その面の法線を使う。
+        private float FootingNormalY(WorldHit hit, float originY)
+        {
+            var normal = hit.Normal;
+            var slopeFloor = (float)Math.Cos(MoverSpec.SlopeLimitDegrees * (Math.PI / 180.0));
+            if (normal.Y >= slopeFloor || normal.Y <= 0f)
+            {
+                return normal.Y;
+            }
+
+            var flatLength = (float)Math.Sqrt((normal.X * normal.X) + (normal.Z * normal.Z));
+            if (flatLength <= 1e-4f)
+            {
+                return normal.Y;
+            }
+
+            var inset = Math.Min(MoverSpec.SkinWidth, Radius * 0.5f);
+            var origin = new Vector3(
+                hit.Point.X - (normal.X / flatLength * inset),
+                originY,
+                hit.Point.Z - (normal.Z / flatLength * inset));
+            var length = originY - hit.Point.Y + MoverSpec.SkinWidth;
+            return World.Raycast(origin, -Vector3.UnitY, length, LayerMask, out var face) ? face.Normal.Y : normal.Y;
         }
 
         public bool HasHeadroomToStand()
