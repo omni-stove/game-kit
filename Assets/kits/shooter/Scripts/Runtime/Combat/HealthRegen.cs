@@ -50,6 +50,7 @@ namespace Shooter.Runtime
             _rules = rules;
             _target.Damaged += OnDamaged;
             _target.HealthReset += OnHealthReset;
+            _target.HealthSwapped += OnHealthReset;
             _regenerator = new HealthRegenerator(_target.Health, _rules.Match);
         }
 
@@ -59,6 +60,7 @@ namespace Shooter.Runtime
             {
                 _target.Damaged -= OnDamaged;
                 _target.HealthReset -= OnHealthReset;
+                _target.HealthSwapped -= OnHealthReset;
             }
 
             _target = null;
