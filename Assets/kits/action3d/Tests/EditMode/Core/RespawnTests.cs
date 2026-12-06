@@ -89,6 +89,21 @@ namespace Action3D.Core.Tests
         }
 
         [Test]
+        public void StandingOnTheSeamOfTwoCheckpointsReachesOnlyOne()
+        {
+            var a = new Checkpoint("a", Stages.Box(-2f, 0f, -1f, 0f, 2f, 1f), new Vector3(-1f, 0f, 0f));
+            var b = new Checkpoint("b", Stages.Box(0f, 0f, -1f, 2f, 2f, 1f), new Vector3(1f, 0f, 0f));
+            var stage = Stages.Of(new[] { Stages.Ledge }, _start, null, new[] { a, b });
+            var player = new Player(Spec.Default, new Vector3(0f, 0f, 0f));
+
+            Assert.That(player.Step(InputFrame.None, stage) & PlayerEvent.CheckpointReached, Is.EqualTo(PlayerEvent.CheckpointReached));
+            Assert.That(player.LastCheckpoint, Is.SameAs(a));
+            Assert.That(player.Step(InputFrame.None, stage) & PlayerEvent.CheckpointReached, Is.EqualTo(PlayerEvent.None));
+            Assert.That(player.Step(InputFrame.None, stage) & PlayerEvent.CheckpointReached, Is.EqualTo(PlayerEvent.None));
+            Assert.That(player.LastCheckpoint, Is.SameAs(a));
+        }
+
+        [Test]
         public void ALaterCheckpointReplacesAnEarlierOne()
         {
             var second = new Checkpoint("second", Stages.Box(-3f, 0f, -1f, -2f, 2f, 1f), new Vector3(-2.5f, 0f, 0f));

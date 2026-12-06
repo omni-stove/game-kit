@@ -255,12 +255,17 @@ namespace Action3D.Core
 
             _lock = Math.Max(_lock - dt, 0f);
 
-            foreach (var checkpoint in stage.Checkpoints)
+            // 今の LastCheckpoint にまだ重なっている間は切り替えない。面で接する 2 つに同時に重なっても毎刻み切り替わらないため。
+            if (LastCheckpoint == null || !LastCheckpoint.Area.Overlaps(Box))
             {
-                if (!ReferenceEquals(checkpoint, LastCheckpoint) && checkpoint.Area.Overlaps(Box))
+                foreach (var checkpoint in stage.Checkpoints)
                 {
-                    LastCheckpoint = checkpoint;
-                    events |= PlayerEvent.CheckpointReached;
+                    if (!ReferenceEquals(checkpoint, LastCheckpoint) && checkpoint.Area.Overlaps(Box))
+                    {
+                        LastCheckpoint = checkpoint;
+                        events |= PlayerEvent.CheckpointReached;
+                        break;
+                    }
                 }
             }
 
