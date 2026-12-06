@@ -398,7 +398,8 @@ namespace Rpg.Runtime
             }
 
             var content = Game.Content;
-            var key = content.FindSkill(id)?.NameKey ?? content.FindItem(id)?.NameKey ?? content.FindGear(id)?.NameKey;
+            var key = content.FindSkill(id)?.NameKey ?? content.FindItem(id)?.NameKey ?? content.FindGear(id)?.NameKey
+                ?? Battle.Spec.FindStatus(id)?.NameKey;
             return _text.Get(NameKeyOr(key, id));
         }
 

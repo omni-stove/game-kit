@@ -118,12 +118,28 @@ namespace Rpg.Runtime
             Debug.Log(Log.BattleRefused(troopId, result), this);
 
             // 全員が倒れていると戦闘を始められないので、宿で立て直させる。
-            if (result == ModeSwitchResult.NotAllowed && Game.Modes.Current == ModeKind.Field)
+            if (result == ModeSwitchResult.NotAllowed && Game.Modes.Current == ModeKind.Field && !RestartIfBroke())
             {
                 MenuMode.OpenInn(_innId);
             }
 
             return result;
+        }
+
+        // 宿代を払えない全滅は、宿でも店でも立て直せず抜けられなくなる。試遊なので Game を作り直して最初から始める。
+        private bool RestartIfBroke()
+        {
+            var inn = MenuMode.Spec.FindInn(_innId);
+            if (inn == null || Game.Money >= inn.Price)
+            {
+                return false;
+            }
+
+            var content = Game.Content;
+            var menu = MenuMode.Spec;
+            var battle = BattleMode.Spec;
+            Begin(content, menu, battle);
+            return true;
         }
 
         private void Awake()
@@ -203,6 +219,11 @@ namespace Rpg.Runtime
             foreach (var member in Game.Party.Members)
             {
                 wiped &= member.IsDown;
+            }
+
+            if (wiped && RestartIfBroke())
+            {
+                return;
             }
 
             var opened = wiped
