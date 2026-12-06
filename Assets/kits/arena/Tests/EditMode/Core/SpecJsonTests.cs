@@ -17,8 +17,10 @@ namespace Arena.Core.Tests
                 + "\"getUpInvulnerableSeconds\": 0.5, \"timeLimitSeconds\": 90, "
                 + "\"baseStats\": { \"maxHealth\": 500, \"weight\": 2, \"downResistance\": 1.5, \"walkSpeed\": 6, \"jumpCount\": 3, "
                 + "\"jumpPower\": 12, \"airDashSpeed\": 20, \"airDashCount\": 2, \"landingLagSeconds\": 0.2 }, "
-                + "\"robotRadius\": 0.75, \"robotHeight\": 2.5, \"airDashSeconds\": 0.25 }",
+                + "\"robotRadius\": 0.75, \"robotHeight\": 2.5, \"airDashSeconds\": 0.25, \"cameraFitMargin\": 0.6 }",
                 _source);
+
+            Assert.That(spec.CameraFitMargin, Is.EqualTo(0.6f));
 
             Assert.That(spec.Gravity, Is.EqualTo(30f));
             Assert.That(spec.LockOn.LockOnSeconds, Is.EqualTo(0.5f));
@@ -63,6 +65,7 @@ namespace Arena.Core.Tests
             Assert.That(spec.RobotRadius, Is.EqualTo(Spec.DefaultRobotRadius));
             Assert.That(spec.RobotHeight, Is.EqualTo(Spec.DefaultRobotHeight));
             Assert.That(spec.AirDashSeconds, Is.EqualTo(Spec.DefaultAirDashSeconds));
+            Assert.That(spec.CameraFitMargin, Is.EqualTo(Spec.DefaultCameraFitMargin));
         }
 
         [Test]

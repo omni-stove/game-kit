@@ -12,7 +12,7 @@ namespace Arena.Tests
         private const float Aspect = 16f / 9f;
         private const float Height = 2f;
 
-        private static float TanY => Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad) * CameraRig.FitMargin;
+        private static float TanY => Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad) * Spec.DefaultCameraFitMargin;
 
         private static float TanX => TanY * Aspect;
 

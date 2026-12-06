@@ -12,6 +12,7 @@ namespace Arena.Core
         public const float DefaultLockOnRange = 80f;
         public const float DefaultCameraDistance = 7f;
         public const float DefaultCameraHeight = 3f;
+        public const float DefaultCameraFitMargin = 0.8f;
         public const float DefaultDownMax = 100f;
         public const float DefaultDownDecayPerSecond = 25f;
         public const float DefaultDownedSeconds = 1.5f;
@@ -38,8 +39,10 @@ namespace Arena.Core
             BodyStats baseStats = null,
             float robotRadius = DefaultRobotRadius,
             float robotHeight = DefaultRobotHeight,
-            float airDashSeconds = DefaultAirDashSeconds)
+            float airDashSeconds = DefaultAirDashSeconds,
+            float cameraFitMargin = DefaultCameraFitMargin)
         {
+            CameraFitMargin = SpecGuard.PositiveFinite(cameraFitMargin, nameof(cameraFitMargin));
             Gravity = SpecGuard.PositiveFinite(gravity, nameof(gravity));
             LockOn = lockOn ?? DefaultLockOn;
             CameraDistance = SpecGuard.PositiveFinite(cameraDistance, nameof(cameraDistance));
@@ -71,6 +74,9 @@ namespace Arena.Core
 
         // カメラを機体の足元から上げる高さ。
         public float CameraHeight { get; }
+
+        // 2 機を画面に収めるとき、画面の端から内側に残す割合。1 なら端ちょうどまで入れる。
+        public float CameraFitMargin { get; }
 
         // ダウン値がこの値に届くと転ぶ。
         public float DownMax { get; }

@@ -9,6 +9,7 @@ namespace Arena.Core
         public const string LockOnItem = "lockOn";
         public const string CameraDistanceItem = "cameraDistance";
         public const string CameraHeightItem = "cameraHeight";
+        public const string CameraFitMarginItem = "cameraFitMargin";
         public const string DownMaxItem = "downMax";
         public const string DownDecayPerSecondItem = "downDecayPerSecond";
         public const string DownedSecondsItem = "downedSeconds";
@@ -36,6 +37,7 @@ namespace Arena.Core
             RobotRadiusItem,
             RobotHeightItem,
             AirDashSecondsItem,
+            CameraFitMarginItem,
         };
 
         public static Spec Parse(string text, string sourceName)
@@ -57,7 +59,8 @@ namespace Arena.Core
                     baseStats,
                     fields.ReadFloat(RobotRadiusItem, Spec.DefaultRobotRadius),
                     fields.ReadFloat(RobotHeightItem, Spec.DefaultRobotHeight),
-                    fields.ReadFloat(AirDashSecondsItem, Spec.DefaultAirDashSeconds)));
+                    fields.ReadFloat(AirDashSecondsItem, Spec.DefaultAirDashSeconds),
+                    fields.ReadFloat(CameraFitMarginItem, Spec.DefaultCameraFitMargin)));
             });
         }
     }

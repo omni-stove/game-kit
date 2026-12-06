@@ -9,9 +9,6 @@ namespace Arena.Runtime
     // core の GameKit.Runtime.CameraRig を使わないのは、あちらが 1 つの点を追う作りで、2 機を収めるための引きを持たないため。
     public static class CameraRig
     {
-        // 画面の端から内側に残す割合。1 なら端ちょうどまで入れる。
-        public const float FitMargin = 0.8f;
-
         // 1 段ごとに cameraDistance と cameraHeight へ掛ける倍率の増え幅と、引く段の上限。
         public const float PullStep = 0.25f;
         public const int MaxPullSteps = 64;
@@ -29,8 +26,14 @@ namespace Arena.Runtime
             float distance,
             float height,
             float verticalFovDegrees,
-            float aspect)
+            float aspect,
+            float fitMargin = Spec.DefaultCameraFitMargin)
         {
+            if (!(fitMargin > 0f) || float.IsInfinity(fitMargin))
+            {
+                throw new ArgumentOutOfRangeException(nameof(fitMargin), fitMargin, "fitMargin must be a finite value above 0");
+            }
+
             if (!(distance > 0f) || float.IsInfinity(distance))
             {
                 throw new ArgumentOutOfRangeException(nameof(distance), distance, "distance must be a finite value above 0");
@@ -64,7 +67,7 @@ namespace Arena.Runtime
 
             var up = Vector3.up * robotHeight;
             var focus = (own + other + up) * 0.5f;
-            var tanY = Mathf.Tan(verticalFovDegrees * 0.5f * Mathf.Deg2Rad) * FitMargin;
+            var tanY = Mathf.Tan(verticalFovDegrees * 0.5f * Mathf.Deg2Rad) * fitMargin;
             var tanX = tanY * aspect;
 
             var pose = default(Pose);
@@ -104,7 +107,8 @@ namespace Arena.Runtime
                 spec.CameraDistance,
                 spec.CameraHeight,
                 verticalFovDegrees,
-                aspect);
+                aspect,
+                spec.CameraFitMargin);
         }
 
         public static void Follow(Camera camera, Game game, int robotId)
