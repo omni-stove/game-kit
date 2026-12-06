@@ -100,9 +100,12 @@ namespace Arena.Core.Tests.Net
         {
             using var pair = new Pair();
             pair.Run(30);
+
+            // ゲストが先に更新されるため、直前に送られた分が受信箱に残っている。1 フレームで読み切ってから基準にする
+            pair.HostTransport.DropUnreliable = true;
+            pair.Run(1);
             var seen = pair.Guest.LatestTick;
 
-            pair.HostTransport.DropUnreliable = true;
             pair.Run(30);
             Assert.That(pair.Guest.LatestTick, Is.EqualTo(seen));
 

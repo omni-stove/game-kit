@@ -7,12 +7,12 @@ namespace Arena.Core.Tests.Net
     // Unity の EditMode テストと dotnet/Arena.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class NetRequestTests
     {
-        static readonly string[] NoOnlineArguments = { "Arena", "-batchmode" };
+        private static readonly string[] _noOnlineArguments ={ "Arena", "-batchmode" };
 
         [Test]
         public void NoOnlineArgumentMeansNoRequest()
         {
-            Assert.That(NetRequest.FromArgs(NoOnlineArguments, 7790), Is.Null);
+            Assert.That(NetRequest.FromArgs(_noOnlineArguments, 7790), Is.Null);
         }
 
         [Test]
