@@ -11,7 +11,9 @@ namespace Adv.Core
 
         public const string ScriptIdItem = "scriptId";
 
-        private static readonly string[] _itemNames = { ScriptIdItem };
+        public const string PlaceIdItem = "placeId";
+
+        private static readonly string[] _itemNames = { ScriptIdItem, PlaceIdItem };
 
         public string Id => NovelId;
 
@@ -24,7 +26,9 @@ namespace Adv.Core
                 throw new ArgumentNullException(nameof(fields));
             }
 
-            return new NovelStage(SpecJsonReader.RequireText(fields, ScriptIdItem));
+            var scriptId = SpecJsonReader.RequireText(fields, ScriptIdItem);
+            var placeId = fields.ReadString(PlaceIdItem, null);
+            return new NovelStage(scriptId, placeId);
         }
 
         public void Check(StageCheck check)
@@ -38,6 +42,11 @@ namespace Adv.Core
             if (check.Catalog.Scripts.Find(novel.ScriptId) == null)
             {
                 throw check.Fail(ScriptIdItem, "runs the unknown script '" + novel.ScriptId + "'");
+            }
+
+            if (novel.PlaceId.Length > 0 && check.Catalog.FindPlace(novel.PlaceId) == null)
+            {
+                throw check.Fail(PlaceIdItem, "takes place at the unknown place '" + novel.PlaceId + "'");
             }
         }
 
