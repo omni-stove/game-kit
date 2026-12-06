@@ -42,6 +42,57 @@ namespace Brawler.Core
             return _fighters.Count - 1;
         }
 
+        public int Add(int team, float x, float z, int facing, int maxHealth, MoveSpec attack, float speedScale, bool grabbable)
+        {
+            if (attack != null && attack.Grab)
+            {
+                throw new ArgumentException("attack names the grab '" + attack.Id + "', which only the grab input may start", nameof(attack));
+            }
+
+            var fighter = new Fighter(team, x, Tuning.ClampToLane(z), facing, maxHealth, maxHealth)
+            {
+                Attack = attack,
+                SpeedScale = SpecGuard.PositiveFinite(speedScale, nameof(speedScale)),
+                Grabbable = grabbable,
+            };
+            _fighters.Add(fighter);
+            return _fighters.Count - 1;
+        }
+
+        // つかみを放さずに戻すと、立ち直った後に前のつかみの投げが当たったり、つかまれたままになったりするので、両向きとも放す。
+        public void Revive(int index, float x, float z)
+        {
+            if (index < 0 || index >= _fighters.Count)
+            {
+                throw new ArgumentOutOfRangeException(nameof(index), index, nameof(index) + " must name a fighter");
+            }
+
+            if (float.IsNaN(x) || float.IsInfinity(x))
+            {
+                throw new ArgumentOutOfRangeException(nameof(x), x, nameof(x) + " must be finite");
+            }
+
+            var fighter = _fighters[index];
+            Release(index, fighter);
+            if (fighter.HeldBy != Fighter.NoOne && _fighters[fighter.HeldBy].Holding == index)
+            {
+                _fighters[fighter.HeldBy].Holding = Fighter.NoOne;
+            }
+
+            fighter.EndMove();
+            fighter.HeldBy = Fighter.NoOne;
+            fighter.Health = fighter.MaxHealth;
+            fighter.X = x;
+            fighter.Y = 0f;
+            fighter.Z = Tuning.ClampToLane(z);
+            fighter.VelocityX = 0f;
+            fighter.VelocityY = 0f;
+            fighter.StateFrames = 0;
+            fighter.HitStopFrames = 0;
+            fighter.UsedAirAttack = false;
+            fighter.State = FighterState.Idle;
+        }
+
         public void Step(IReadOnlyList<InputFrame> inputs, ICollection<BrawlEvent> events)
         {
             if (events == null)
@@ -254,12 +305,12 @@ namespace Brawler.Core
 
             if (input.Attack)
             {
-                fighter.StartMove(fighter.State == FighterState.Running ? Moves.DashAttack : Moves.Light);
+                fighter.StartMove(fighter.State == FighterState.Running ? Moves.DashAttack : fighter.Attack ?? Moves.Light);
                 return;
             }
 
             var running = input.Run && input.MoveX != 0f;
-            fighter.VelocityX = input.MoveX * (running ? Tuning.RunSpeed : Tuning.WalkSpeed);
+            fighter.VelocityX = input.MoveX * (running ? Tuning.RunSpeed : Tuning.WalkSpeed) * fighter.SpeedScale;
             if (input.MoveX != 0f)
             {
                 fighter.Facing = input.MoveX < 0f ? -1 : 1;
@@ -273,7 +324,7 @@ namespace Brawler.Core
                 return;
             }
 
-            fighter.Z = Tuning.ClampToLane(fighter.Z + (input.MoveZ * Tuning.DepthSpeed * Tuning.StepSeconds));
+            fighter.Z = Tuning.ClampToLane(fighter.Z + (input.MoveZ * Tuning.DepthSpeed * fighter.SpeedScale * Tuning.StepSeconds));
             if (running)
             {
                 fighter.State = FighterState.Running;
@@ -323,7 +374,7 @@ namespace Brawler.Core
 
         private static bool CanBeGrabbed(Fighter fighter)
         {
-            if (fighter.IsAirborne || fighter.IsInvincible)
+            if (!fighter.Grabbable || fighter.IsAirborne || fighter.IsInvincible)
             {
                 return false;
             }

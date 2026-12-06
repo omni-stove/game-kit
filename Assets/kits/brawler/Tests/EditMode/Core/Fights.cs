@@ -18,6 +18,12 @@ namespace Brawler.Core.Tests
             return new Brawl(tuning ?? Tuning.Default, moves ?? MoveCatalog.Default, hitStop, slowMotion, false);
         }
 
+        public static Game MakeGame(Content content, string stageId)
+        {
+            var hitStop = new HitStop(HitStopSpec.Default, new TimeScaleArbitration());
+            return new Game(content, stageId, hitStop, SlowMotion.On, false);
+        }
+
         public static List<BrawlEvent> Step(Brawl brawl, params InputFrame[] inputs)
         {
             var events = new List<BrawlEvent>();

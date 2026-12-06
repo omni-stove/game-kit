@@ -2,7 +2,7 @@
   "name": "com.omnistove.game-kit.brawler",
   "version": "0.1.0",
   "displayName": "Brawler Kit",
-  "description": "Beat 'em up gameplay on the Game Kit core. The engine-free Brawler.Core assembly steps the fight on a lane with depth: moves, chains, grabs and throws, a special paid with health, hits with hit stop, and hitstun, knockdown and invincible get-up, read from Resources/Brawler/moves.json and tuning.json. The Brawler.Runtime and Brawler.Editor assemblies are still empty; the components that play it come in later versions. Brawler.Core also builds with dotnet.",
+  "description": "Beat 'em up gameplay on the Game Kit core. The engine-free Brawler.Core assembly steps the fight on a lane with depth: moves, chains, grabs and throws, a special paid with health, hits with hit stop, and hitstun, knockdown and invincible get-up, read from Resources/Brawler/moves.json and tuning.json. Its Game plays a stage split into sections that lock the screen until their waves are beaten, with enemies that surround the player and take turns to attack, breakable props that drop food and score items, lives, and a boss to win, read from enemies.json and stages.json. The Brawler.Runtime and Brawler.Editor assemblies are still empty; the components that play it come in later versions. Brawler.Core also builds with dotnet.",
   "unity": "6000.6",
   "documentationUrl": "https://github.com/omni-stove/game-kit/blob/main/Assets/kits/brawler/README.md",
   "dependencies": {
