@@ -37,6 +37,8 @@ namespace Adv.Core.Tests
             Assert.That(first.Stages, Has.Count.EqualTo(2));
             Assert.That(first.Stages[1].Type, Is.EqualTo(NovelStageType.NovelId));
             Assert.That(((NovelStage)first.Stages[1].Data).ScriptId, Is.EqualTo("interlude"));
+            Assert.That(((NovelStage)first.Stages[0].Data).PlaceId, Is.EqualTo("cellar"));
+            Assert.That(((NovelStage)first.Stages[1].Data).PlaceId, Is.Empty, "a novel stage without placeId shows no background");
             Assert.That(first.IndexOf("interlude"), Is.EqualTo(1));
             Assert.That(content.IndexOfChapter("ch2"), Is.EqualTo(1));
         }
@@ -92,6 +94,9 @@ namespace Adv.Core.Tests
         [TestCase(CaseFiles.ChaptersFile,
             "{\"chapters\": [{\"id\": \"ch\", \"nameKey\": \"k\", \"stages\": [{\"id\": \"s\", \"type\": \"novel\", \"scriptId\": \"missing\"}]}]}",
             "chapters[0].stages[0].scriptId")]
+        [TestCase(CaseFiles.ChaptersFile,
+            "{\"chapters\": [{\"id\": \"ch\", \"nameKey\": \"k\", \"stages\": [{\"id\": \"s\", \"type\": \"novel\", \"scriptId\": \"opening\", \"placeId\": \"attic\"}]}]}",
+            "chapters[0].stages[0].placeId")]
         [TestCase(CaseFiles.ChaptersFile,
             "{\"chapters\": [{\"id\": \"ch\", \"nameKey\": \"k\", \"stages\": [{\"id\": \"s\", \"type\": \"trial\"}]}]}",
             "chapters[0].stages[0].type")]
@@ -155,6 +160,8 @@ namespace Adv.Core.Tests
             var stage = new StageSpec("s", NovelStageType.NovelId, new NovelStage("missing"));
 
             Assert.Throws<ArgumentException>(() => new CaseContent(catalog, new[] { new ChapterSpec("ch", "k", new[] { stage }) }));
+            var unknownPlace = new StageSpec("s", NovelStageType.NovelId, new NovelStage("opening", "attic"));
+            Assert.Throws<ArgumentException>(() => new CaseContent(catalog, new[] { new ChapterSpec("ch", "k", new[] { unknownPlace }) }));
             Assert.Throws<ArgumentException>(() => new CaseContent(catalog, Array.Empty<ChapterSpec>()));
         }
 

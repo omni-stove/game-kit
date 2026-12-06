@@ -1,0 +1,687 @@
+using System;
+using System.Collections.Generic;
+using Adv.Core;
+using GameKit.Core;
+using GameKit.Runtime;
+using UnityEngine;
+
+namespace Adv.Runtime
+{
+    // 画面の文 (章の名前・調べる所の一覧など) を持たないのは、キットの進行から表示の文と UI の型を外すため。ゲームは GameStarted で CaseProgress を受け取り、
+    // そのイベントと状態から自分の UI を作る。ノベルの段階だけは、core のメッセージ窓と差し替えできる選択肢・バックログの部品でここが見せる。
+    public sealed class Bootstrap : MonoBehaviour
+    {
+        private static readonly string[] _caseFiles =
+        {
+            CaseFiles.CharactersFile, CaseFiles.PlacesFile, CaseFiles.EvidenceFile, CaseFiles.ScriptsFile, CaseFiles.ChaptersFile,
+        };
+
+        [SerializeField]
+        private AssetOverride<TextAsset> _characters;
+
+        [SerializeField]
+        private AssetOverride<TextAsset> _places;
+
+        [SerializeField]
+        private AssetOverride<TextAsset> _evidence;
+
+        [SerializeField]
+        private AssetOverride<TextAsset> _scripts;
+
+        [SerializeField]
+        private AssetOverride<TextAsset> _chapters;
+
+        [SerializeField]
+        private AssetOverride<TextAsset> _inputActions;
+
+        [SerializeField]
+        private Look _look = new Look();
+
+        [SerializeField]
+        private Sounds _sounds = new Sounds();
+
+        [SerializeField, Tooltip("選択肢を出す部品の Prefab (ChoiceView を持つ)。空ならキットの仮の部品を OnGUI で描く")]
+        private AssetOverride<ChoiceView> _choicePrefab;
+
+        [SerializeField, Tooltip("バックログを出す部品の Prefab (BacklogView を持つ)。空ならキットの仮の部品を OnGUI で描く")]
+        private AssetOverride<BacklogView> _backlogPrefab;
+
+        [SerializeField]
+        private MessageWindow _window;
+
+        [SerializeField]
+        private NovelStageView _stage;
+
+        [SerializeField]
+        private Camera _camera;
+
+        private AudioSource _audio;
+        private AudioSource _music;
+        private ChoiceView _choices;
+        private BacklogView _backlog;
+        private TextLookup _text = new TextLookup(null);
+
+        // 選択肢とバックログの部品に今見せているか。毎フレーム同じ物を渡し直さず、変わったときだけ渡すため。
+        private bool _choicesShown;
+        private bool _backlogShown;
+
+        public event Action<CaseProgress> GameStarted;
+
+        public CaseContent Content { get; private set; }
+
+        // GameStarted の前に新しい事件のものに替わる。
+        public CaseProgress Progress { get; private set; }
+
+        public NovelCast Cast { get; private set; }
+
+        public Controls Controls { get; private set; }
+
+        // 今のノベルの段階。ノベルでない段階や、事件を終えた後は null
+        public NovelStageRun Novel { get; private set; }
+
+        public MessageWindow Window => _window;
+
+        public NovelStageView Stage => _stage;
+
+        public Camera Camera => _camera;
+
+        public Look Look => _look;
+
+        public Sounds Sounds => _sounds;
+
+        public TextLookup Text => _text;
+
+        public bool IsReady => Progress != null && Controls != null;
+
+        public bool IsChoosing => Novel != null && Novel.Runner.State == StoryRunnerState.Choice;
+
+        // Novel.Runner.Options の中の番号
+        public int SelectedOption { get; private set; }
+
+        public bool IsBacklogOpen { get; private set; }
+
+        // MessageWindow.Backlog の中の番号。0 が最も新しい。
+        public int BacklogSelected { get; private set; }
+
+        public ChoiceView Choices
+        {
+            get
+            {
+                if (_choices == null)
+                {
+                    _choices = _choicePrefab.Instantiate(transform, () => CreateStandIn<StandInChoiceView>("Choices (stand-in)"));
+                    _choices.Hide();
+                }
+
+                return _choices;
+            }
+        }
+
+        public BacklogView Backlog
+        {
+            get
+            {
+                if (_backlog == null)
+                {
+                    _backlog = _backlogPrefab.Instantiate(transform, () => CreateStandIn<StandInBacklogView>("Backlog (stand-in)"));
+                    _backlog.Hide();
+                }
+
+                return _backlog;
+            }
+        }
+
+        // 欄に入れた JSON。空の欄は Play の始めに Resources/Adv のファイルで埋める。
+        public DataFiles Data => new DataFiles(
+            _characters.Asset, _places.Asset, _evidence.Asset, _scripts.Asset, _chapters.Asset, _inputActions.Asset);
+
+        public void Wire(MessageWindow window, NovelStageView stage, Camera camera)
+        {
+            _window = window;
+            _stage = stage;
+            _camera = camera;
+        }
+
+        // シーンビルダーがキットの外の JSON を欄に入れる口。Play の Awake はここで入れたファイルを読む。
+        public void UseData(DataFiles data)
+        {
+            _characters = data.Characters;
+            _places = data.Places;
+            _evidence = data.Evidence;
+            _scripts = data.Scripts;
+            _chapters = data.Chapters;
+            _inputActions = data.InputActions;
+        }
+
+        // 台詞・話者・選択肢・バックログの文をこれで引く。渡さなければキーをそのまま見せる。
+        public void Use(TextLookup text)
+        {
+            _text = text ?? throw new ArgumentNullException(nameof(text));
+            if (_window != null)
+            {
+                _window.Use(text);
+            }
+
+            _choicesShown = false;
+            _backlogShown = false;
+            ShowChoices();
+            ShowBacklog();
+        }
+
+        // 事件には既定の中身が無いので、読めなければ TuningJsonException か ArgumentException で断る。
+        public static CaseContent LoadContent(DataFiles data)
+        {
+            return CaseContentJson.Read(path =>
+            {
+                foreach (var file in _caseFiles)
+                {
+                    if (string.Equals(path, CaseFiles.PathIn(ResourcePaths.Folder, file), StringComparison.Ordinal))
+                    {
+                        var asset = data.Case(file);
+                        return asset != null ? asset.text : null;
+                    }
+                }
+
+                return null;
+            });
+        }
+
+        // Awake を通さずに内容を渡して始める。EditMode では Awake が呼ばれないので、テストはここから始める。
+        public void Begin(CaseContent content)
+        {
+            Content = content ?? throw new ArgumentNullException(nameof(content));
+            EnsureAudio();
+            EnsureCamera();
+            EnsureWindow();
+            EnsureStage();
+            _stage.Aim(_camera);
+            Sounds.Loop(_music, _sounds.Music);
+            NewGame();
+        }
+
+        // 事件を最初から遊び直す。既読とバックログは遊び直しても残す。
+        public void NewGame()
+        {
+            if (Content == null)
+            {
+                throw new InvalidOperationException("Begin with the content before starting a case");
+            }
+
+            if (Progress != null)
+            {
+                Unsubscribe(Progress);
+            }
+
+            LeaveNovel();
+            CloseBacklog();
+            Progress = new CaseProgress(Content);
+            Cast = new NovelCast(Content.Catalog);
+            Subscribe(Progress);
+
+            // 始める前に渡すのは、ゲームの UI が最初の段階の StageStarted から受け取れるようにするため。
+            GameStarted?.Invoke(Progress);
+            Progress.Start();
+        }
+
+        // 1 フレーム分を進める。入力機器を読まずに操作と経過秒を受けるのは、EditMode のテストからも Play と同じ手順で進めるため。
+        public void Tick(NovelCommand? command, float deltaSeconds)
+        {
+            if (Progress == null)
+            {
+                throw new InvalidOperationException("Begin with the content before ticking");
+            }
+
+            if (float.IsNaN(deltaSeconds) || float.IsInfinity(deltaSeconds) || deltaSeconds < 0f)
+            {
+                throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must be finite and not negative");
+            }
+
+            if (_camera != null)
+            {
+                _stage.Fit(_camera.aspect);
+            }
+
+            if (command.HasValue)
+            {
+                if (IsBacklogOpen)
+                {
+                    BacklogCommand(command.Value);
+                }
+                else
+                {
+                    Command(command.Value);
+                }
+            }
+
+            _stage.Animate(deltaSeconds);
+        }
+
+        private void Command(NovelCommand command)
+        {
+            switch (command)
+            {
+                case NovelCommand.Backlog:
+                    OpenBacklog();
+                    break;
+                case NovelCommand.Auto:
+                    _window.Auto = !_window.Auto;
+                    Debug.Log(Log.Auto(_window.Auto), this);
+                    break;
+                case NovelCommand.Skip:
+                    _window.Skip = _window.Flow.IsSkipping ? MessageSkipMode.Off : MessageSkipMode.ReadOnly;
+                    Debug.Log(Log.Skip(_window.Flow.IsSkipping), this);
+                    break;
+                case NovelCommand.Up:
+                    MoveChoice(-1);
+                    break;
+                case NovelCommand.Down:
+                    MoveChoice(1);
+                    break;
+                case NovelCommand.Advance:
+                    if (IsChoosing)
+                    {
+                        Choose(SelectedOption);
+                    }
+                    else if (Novel != null && _window.Press() == MessagePress.Advance)
+                    {
+                        Sounds.Play(_audio, _sounds.Advance);
+                    }
+
+                    break;
+            }
+        }
+
+        private void BacklogCommand(NovelCommand command)
+        {
+            switch (command)
+            {
+                case NovelCommand.Backlog:
+                case NovelCommand.Cancel:
+                    CloseBacklog();
+                    break;
+                case NovelCommand.Up:
+                    MoveBacklog(1);
+                    break;
+                case NovelCommand.Down:
+                    MoveBacklog(-1);
+                    break;
+            }
+        }
+
+        // 端で止めずに反対の端へ回す。選択肢が少ないので、戻るより回る方が早いため。
+        private void MoveChoice(int step)
+        {
+            if (!IsChoosing)
+            {
+                return;
+            }
+
+            var count = Novel.Runner.Options.Count;
+            SelectedOption = ((SelectedOption + step) % count + count) % count;
+            Sounds.Play(_audio, _sounds.Cursor);
+            ShowChoices();
+        }
+
+        private void Choose(int index)
+        {
+            var novel = Novel;
+            var option = novel.Runner.Options[index];
+            var stageId = novel.Stage.Id;
+
+            // 選んだ先ですぐに次の選択肢や段階の終わりが来てもよいよう、選ぶ前に閉じてログを出す。
+            Choices.Hide();
+            _choicesShown = false;
+            Sounds.Play(_audio, _sounds.Choose);
+            Debug.Log(Log.Chose(stageId, index, option.LineKey), this);
+            novel.Runner.Choose(index);
+        }
+
+        private void OpenBacklog()
+        {
+            if (_window.Backlog.Count == 0)
+            {
+                return;
+            }
+
+            // 読んでいる間に台詞が先へ進まないよう、窓の文字送り・オート・スキップを止める。
+            _window.Flow.StopSkipping();
+            _window.enabled = false;
+            IsBacklogOpen = true;
+            BacklogSelected = 0;
+            _backlogShown = false;
+            ShowBacklog();
+        }
+
+        private void CloseBacklog()
+        {
+            if (!IsBacklogOpen)
+            {
+                return;
+            }
+
+            IsBacklogOpen = false;
+            _backlogShown = false;
+            if (_backlog != null)
+            {
+                _backlog.Hide();
+            }
+
+            if (_window != null)
+            {
+                _window.enabled = true;
+            }
+        }
+
+        private void MoveBacklog(int step)
+        {
+            var next = Mathf.Clamp(BacklogSelected + step, 0, _window.Backlog.Count - 1);
+            if (next == BacklogSelected)
+            {
+                return;
+            }
+
+            BacklogSelected = next;
+            Sounds.Play(_audio, _sounds.Cursor);
+            _backlogShown = false;
+            ShowBacklog();
+        }
+
+        private void ShowChoices()
+        {
+            if (!IsChoosing)
+            {
+                if (_choicesShown && _choices != null)
+                {
+                    _choices.Hide();
+                }
+
+                _choicesShown = false;
+                return;
+            }
+
+            var options = Novel.Runner.Options;
+            var texts = new string[options.Count];
+            for (var i = 0; i < texts.Length; i++)
+            {
+                texts[i] = _text.Get(options[i].LineKey);
+            }
+
+            Choices.Show(texts, SelectedOption);
+            _choicesShown = true;
+        }
+
+        private void ShowBacklog()
+        {
+            if (!IsBacklogOpen || _backlogShown)
+            {
+                return;
+            }
+
+            var entries = _window.Backlog.Entries;
+            var lines = new BacklogLine[entries.Count];
+            for (var i = 0; i < lines.Length; i++)
+            {
+                var entry = entries[i];
+                lines[i] = new BacklogLine(entry.SpeakerKey.Length == 0 ? string.Empty : _text.Get(entry.SpeakerKey), _text.Get(entry.LineKey));
+            }
+
+            Backlog.Show(lines, BacklogSelected);
+            _backlogShown = true;
+        }
+
+        private void Awake()
+        {
+            var data = Data.WithResources();
+            CaseContent content;
+            try
+            {
+                content = LoadContent(data);
+            }
+            catch (Exception e) when (e is TuningJsonException || e is ArgumentException)
+            {
+                Debug.LogError(Log.ContentRejected(e.Message), this);
+                enabled = false;
+                return;
+            }
+
+            var input = data.InputActions;
+            if (input == null)
+            {
+                Debug.LogError(Log.InputMissing(ResourcePaths.InputActionsPath), this);
+                enabled = false;
+                return;
+            }
+
+            try
+            {
+                Controls = Controls.Load(input.text);
+            }
+            catch (Exception e) when (e is FormatException || e is ArgumentException)
+            {
+                Debug.LogError(Log.InputRejected(input.name, e.Message), this);
+                enabled = false;
+                return;
+            }
+
+            Begin(content);
+        }
+
+        private void OnEnable()
+        {
+            Controls?.Enable();
+        }
+
+        private void OnDisable()
+        {
+            Controls?.Disable();
+        }
+
+        private void OnDestroy()
+        {
+            if (Progress != null)
+            {
+                Unsubscribe(Progress);
+            }
+
+            // 窓を Unbind しないのは、子の窓も一緒に壊れている最中で、Unbind が窓の部品を作り直してしまうため。
+            if (Novel != null)
+            {
+                Novel.Runner.ChoicesShown -= OnChoicesShown;
+                Novel = null;
+            }
+
+            if (_window != null)
+            {
+                _window.LineStarted -= OnLineStarted;
+            }
+
+            Controls?.Dispose();
+            Controls = null;
+        }
+
+        private void Update()
+        {
+            if (!IsReady)
+            {
+                return;
+            }
+
+            Tick(Controls.Read(), Time.deltaTime);
+        }
+
+        private void EnsureWindow()
+        {
+            if (_window == null)
+            {
+                _window = GetComponentInChildren<MessageWindow>();
+            }
+
+            if (_window == null)
+            {
+                var holder = new GameObject("MessageWindow");
+                holder.transform.SetParent(transform, false);
+                _window = holder.AddComponent<MessageWindow>();
+            }
+
+            _window.Use(_text);
+            _window.LineStarted -= OnLineStarted;
+            _window.LineStarted += OnLineStarted;
+        }
+
+        private void EnsureStage()
+        {
+            if (_stage == null)
+            {
+                _stage = NovelStageView.Create(transform, _look);
+                return;
+            }
+
+            _stage.Use(_look);
+        }
+
+        private void EnsureCamera()
+        {
+            if (_camera != null)
+            {
+                return;
+            }
+
+            _camera = Camera.main;
+            if (_camera == null)
+            {
+                _camera = new GameObject("Camera").AddComponent<Camera>();
+            }
+        }
+
+        // 効果音と BGM を分けるのは、BGM の止めや差し替えで鳴っている効果音を切らないため。
+        private void EnsureAudio()
+        {
+            if (_audio == null)
+            {
+                _audio = NewSource();
+            }
+
+            if (_music == null)
+            {
+                _music = NewSource();
+            }
+        }
+
+        private AudioSource NewSource()
+        {
+            var source = gameObject.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.spatialBlend = 0f;
+            return source;
+        }
+
+        private T CreateStandIn<T>(string name)
+            where T : Component
+        {
+            var standIn = new GameObject(name);
+            standIn.transform.SetParent(transform, false);
+            return standIn.AddComponent<T>();
+        }
+
+        private void Subscribe(CaseProgress progress)
+        {
+            progress.StageStarted += OnStageStarted;
+            progress.StageFinished += OnStageFinished;
+            progress.ChapterFinished += OnChapterFinished;
+            progress.Finished += OnFinished;
+            progress.Evidence.Added += OnEvidenceAdded;
+        }
+
+        private void Unsubscribe(CaseProgress progress)
+        {
+            progress.StageStarted -= OnStageStarted;
+            progress.StageFinished -= OnStageFinished;
+            progress.ChapterFinished -= OnChapterFinished;
+            progress.Finished -= OnFinished;
+            progress.Evidence.Added -= OnEvidenceAdded;
+        }
+
+        private void LeaveNovel()
+        {
+            if (Novel != null)
+            {
+                Novel.Runner.ChoicesShown -= OnChoicesShown;
+                Novel = null;
+            }
+
+            if (_window != null)
+            {
+                _window.Unbind();
+            }
+
+            SelectedOption = 0;
+            ShowChoices();
+        }
+
+        private void OnStageStarted(IStageRun run)
+        {
+            var stage = run.Stage;
+            Debug.Log(Log.StageStarted(Progress.Chapter.Id, stage.Id, stage.Type), this);
+            LeaveNovel();
+            Cast.Enter(stage);
+            _stage.ShowPlace(Cast.PlaceId);
+            _stage.HidePortrait();
+
+            if (!(run is NovelStageRun novel))
+            {
+                Debug.Log(Log.StageNotShown(stage.Id, stage.Type), this);
+                return;
+            }
+
+            Novel = novel;
+            novel.Runner.ChoicesShown += OnChoicesShown;
+            _window.Bind(novel.Runner);
+        }
+
+        private void OnStageFinished(StageSpec stage)
+        {
+            Debug.Log(Log.StageFinished(stage.Id), this);
+            LeaveNovel();
+            _stage.ShowPortrait(Cast.Clear(), Cast.CharacterId, Cast.ExpressionId);
+        }
+
+        private void OnChapterFinished(ChapterSpec chapter)
+        {
+            Debug.Log(Log.ChapterFinished(chapter.Id), this);
+        }
+
+        private void OnFinished()
+        {
+            Debug.Log(Log.CaseFinished(), this);
+        }
+
+        private void OnChoicesShown(IReadOnlyList<StoryOption> options)
+        {
+            SelectedOption = 0;
+            ShowChoices();
+        }
+
+        private void OnLineStarted(StoryLine line)
+        {
+            if (Cast == null)
+            {
+                return;
+            }
+
+            var speaker = Cast.FindSpeaker(line.SpeakerKey);
+            if (speaker != null && speaker.ExpressionIds.Count > 0 && line.ExpressionId.Length > 0 && !speaker.HasExpression(line.ExpressionId))
+            {
+                Debug.LogWarning(Log.UnknownExpression(speaker.Id, line.ExpressionId), this);
+            }
+
+            _stage.ShowPortrait(Cast.Show(line), Cast.CharacterId, Cast.ExpressionId);
+        }
+
+        private void OnEvidenceAdded(string evidenceId)
+        {
+            Debug.Log(Log.EvidenceAdded(evidenceId), this);
+            Sounds.Play(_audio, _sounds.Evidence);
+            _stage.ShowEvidence(evidenceId);
+        }
+    }
+}

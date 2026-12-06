@@ -34,7 +34,7 @@ namespace Adv.Core.Tests
 
         public const string Chapters = "{\"chapters\": ["
             + "{\"id\": \"ch1\", \"nameKey\": \"chapter.1\", \"stages\": ["
-            + "  {\"id\": \"opening\", \"type\": \"novel\", \"scriptId\": \"opening\"},"
+            + "  {\"id\": \"opening\", \"type\": \"novel\", \"scriptId\": \"opening\", \"placeId\": \"cellar\"},"
             + "  {\"id\": \"interlude\", \"type\": \"novel\", \"scriptId\": \"interlude\"}"
             + "]},"
             + "{\"id\": \"ch2\", \"nameKey\": \"chapter.2\", \"stages\": ["
