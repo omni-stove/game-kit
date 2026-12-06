@@ -259,8 +259,10 @@ echo '# rpg' >Assets/kits/rpg/README.md
 git add -A && bash scripts/lint.sh --fix-meta && git add -A && git commit -qm kits
 
 echo 'class Battle2 {}' >>Assets/kits/rpg/Scripts/Core/Battle.cs
-expect_tests "キットの .cs はそれを取り込むプロジェクトと、それを参照するプロジェクトだけ" "dotnet/Rpg.Core.Tests/Rpg.Core.Tests.csproj
+expect_tests "キットの .cs はそれを取り込むプロジェクトと、それを参照するプロジェクトと core のテスト" "dotnet/GameKit.Core.Tests/GameKit.Core.Tests.csproj
+dotnet/Rpg.Core.Tests/Rpg.Core.Tests.csproj
 dotnet/Rpg.Core/Rpg.Core.csproj" "$affected_test
+  dotnet/GameKit.Core.Tests/GameKit.Core.Tests.csproj
   dotnet/Rpg.Core.Tests/Rpg.Core.Tests.csproj
   dotnet/Rpg.Core/Rpg.Core.csproj"
 
