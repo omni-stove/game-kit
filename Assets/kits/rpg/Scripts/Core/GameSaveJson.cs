@@ -319,7 +319,7 @@ namespace Rpg.Core
             return value;
         }
 
-        private static int IndexOf(IReadOnlyList<EquippedItem> list, EquippedItem item)
+        private static int IndexOf(List<EquippedItem> list, EquippedItem item)
         {
             for (var i = 0; i < list.Count; i++)
             {

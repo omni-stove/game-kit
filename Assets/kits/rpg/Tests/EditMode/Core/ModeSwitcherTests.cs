@@ -191,7 +191,7 @@ namespace Rpg.Core.Tests
                 OnEnter?.Invoke(game);
             }
 
-            public void Exit(Game game)
+            public void Leave(Game game)
             {
                 _log.Add(Line("exit", game));
             }

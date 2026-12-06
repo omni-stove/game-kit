@@ -7,7 +7,7 @@ namespace Rpg.Core
 
         void Enter(Game game);
 
-        void Exit(Game game);
+        void Leave(Game game);
 
         void Tick(Game game, float deltaSeconds);
     }

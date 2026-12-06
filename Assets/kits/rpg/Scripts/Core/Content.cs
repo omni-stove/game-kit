@@ -95,7 +95,7 @@ namespace Rpg.Core
 
         public TroopSpec FindTroop(string id) => SpecLists.FindById(Troops, t => t.Id, id);
 
-        private static IReadOnlyList<T> Unique<T>(IReadOnlyList<T> list, Func<T, string> idOf, string paramName)
+        private static System.Collections.ObjectModel.ReadOnlyCollection<T> Unique<T>(IReadOnlyList<T> list, Func<T, string> idOf, string paramName)
             where T : class
         {
             return Array.AsReadOnly(SpecLists.UniqueById(list ?? Array.Empty<T>(), idOf, paramName));

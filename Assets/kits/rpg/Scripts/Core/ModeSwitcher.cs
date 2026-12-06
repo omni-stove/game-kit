@@ -51,7 +51,7 @@ namespace Rpg.Core
                 var active = kind == Current;
                 if (active)
                 {
-                    old?.Exit(_game);
+                    old?.Leave(_game);
                 }
 
                 _modes[kind] = mode;
@@ -75,7 +75,7 @@ namespace Rpg.Core
                 _modes.Remove(kind);
                 if (kind == Current)
                 {
-                    old.Exit(_game);
+                    old.Leave(_game);
                 }
             });
             return true;
@@ -135,7 +135,7 @@ namespace Rpg.Core
             var from = Current;
             RunGuarded(() =>
             {
-                Find(from)?.Exit(_game);
+                Find(from)?.Leave(_game);
                 afterExit?.Invoke();
                 beforeEnter?.Invoke();
                 Current = to;
