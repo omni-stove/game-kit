@@ -7,6 +7,7 @@
         "Brawler.Core",
         "Brawler.Runtime",
         "Brawler.Editor",
+        "Unity.InputSystem",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

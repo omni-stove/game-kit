@@ -22,6 +22,26 @@ namespace Brawler.Core
             return Tag + " the JSON files do not fit together (" + message + "); using the built-in defaults for all of them";
         }
 
+        public static string NoInputActions(string path)
+        {
+            return Tag + " no input actions at " + path + "; the game cannot be played";
+        }
+
+        public static string InputActionsRejected(string name, string message)
+        {
+            return Tag + " the input actions '" + name + "' could not be used: " + message;
+        }
+
+        public static string StageMissing(string stageId, string fallbackId)
+        {
+            return Tag + " no stage has the id '" + stageId + "'; playing '" + fallbackId + "' instead";
+        }
+
+        public static string Started(string stageId, int sections, int lives)
+        {
+            return Tag + " started stage '" + stageId + "' with " + Number(sections) + " sections and " + Number(lives) + " lives to spare";
+        }
+
         public static string Line(GameEvent e)
         {
             switch (e.Kind)

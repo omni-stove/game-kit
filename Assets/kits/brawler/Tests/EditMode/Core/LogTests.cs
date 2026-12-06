@@ -16,6 +16,19 @@ namespace Brawler.Core.Tests
         }
 
         [Test]
+        public void ThePlayLinesNameWhatWasStartedOrCouldNotBeUsed()
+        {
+            Assert.That(
+                Log.NoInputActions("Resources/Brawler/input.json"),
+                Is.EqualTo("[Brawler] no input actions at Resources/Brawler/input.json; the game cannot be played"));
+            Assert.That(
+                Log.InputActionsRejected("my-input", "no map"),
+                Is.EqualTo("[Brawler] the input actions 'my-input' could not be used: no map"));
+            Assert.That(Log.StageMissing("moon", "street"), Is.EqualTo("[Brawler] no stage has the id 'moon'; playing 'street' instead"));
+            Assert.That(Log.Started("street", 3, 2), Is.EqualTo("[Brawler] started stage 'street' with 3 sections and 2 lives to spare"));
+        }
+
+        [Test]
         public void EachGameEventBecomesOneLine()
         {
             Assert.That(Log.Line(new GameEvent(GameEventKind.SectionLocked, "alley")), Is.EqualTo("[Brawler] locked in section 'alley'"));
