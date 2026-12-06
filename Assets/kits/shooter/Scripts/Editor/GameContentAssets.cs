@@ -56,6 +56,21 @@ namespace Shooter.Editor
             new Slot("CharacterLook", typeof(CharacterLookSettings), c => c.CharacterLook, (c, v) => c.CharacterLook = (CharacterLookSettings)v),
             new Slot("CharacterStride", typeof(CharacterStrideSettings), c => c.CharacterStride, (c, v) => c.CharacterStride = (CharacterStrideSettings)v),
             new Slot(
+                "CharacterRunHold",
+                typeof(CharacterRunHoldSettings),
+                c => c.CharacterRunHold,
+                (c, v) => c.CharacterRunHold = (CharacterRunHoldSettings)v),
+            new Slot(
+                "ViewmodelHandling",
+                typeof(ViewmodelHandlingSettings),
+                c => c.ViewmodelHandling,
+                (c, v) => c.ViewmodelHandling = (ViewmodelHandlingSettings)v),
+            new Slot(
+                "FirstPersonArms",
+                typeof(FirstPersonArmsSettings),
+                c => c.FirstPersonArms,
+                (c, v) => c.FirstPersonArms = (FirstPersonArmsSettings)v),
+            new Slot(
                 "CharacterHitRecoil",
                 typeof(CharacterHitRecoilSettings),
                 c => c.CharacterHitRecoil,
