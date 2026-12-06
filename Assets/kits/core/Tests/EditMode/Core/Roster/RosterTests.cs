@@ -124,7 +124,8 @@ namespace GameKit.Core.Tests
             roster.Active.SetHealth(0);
 
             Assert.That(roster.Active.Id, Is.EqualTo("c"));
-            Assert.That(downed, Is.EqualTo(new[] { "a" }));
+            Assert.That(downed.Count, Is.EqualTo(1));
+            Assert.That(downed[0], Is.EqualTo("a"));
             Assert.That(swaps.Count, Is.EqualTo(1));
             Assert.That(swaps[0].Forced, Is.True);
             Assert.That(swaps[0].Outgoing.Id, Is.EqualTo("a"));
