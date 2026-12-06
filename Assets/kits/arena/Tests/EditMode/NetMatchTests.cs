@@ -1,0 +1,156 @@
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
+using Arena.Core;
+using Arena.Core.Net;
+using Arena.Runtime;
+using GameKit.Core;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
+
+namespace Arena.Tests
+{
+    // Edit Mode では Update が走らないので、対戦は Bootstrap.Net の Update を直に呼んで進める。
+    public sealed class NetMatchTests
+    {
+        private const float Dt = 1f / 60f;
+        private const ushort Port = 7790;
+
+        private static readonly Loadout _loadout = new Loadout(
+            PartCatalog.SturdyFrameId, PartCatalog.SpringLegsId, PartCatalog.NeedleGunId, PartCatalog.LobBombId, PartCatalog.DrifterPodId);
+
+        private Bootstrap _bootstrap;
+        private readonly List<System.IDisposable> _sessions = new List<System.IDisposable>();
+
+        [SetUp]
+        public void SetUp()
+        {
+            ArenaSignals.ResetAll();
+            _bootstrap = new GameObject("ArenaNetMatchTest").AddComponent<Bootstrap>();
+            _bootstrap.Open(Content.Default, new Career(Content.Default, Tournament.Default, OwnedParts.Starter));
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var session in _sessions)
+            {
+                session.Dispose();
+            }
+
+            _sessions.Clear();
+            _bootstrap.CloseOnline();
+            if (_bootstrap.Stage != null)
+            {
+                Object.DestroyImmediate(_bootstrap.Stage.gameObject);
+            }
+
+            Object.DestroyImmediate(_bootstrap.gameObject);
+            ArenaSignals.ResetAll();
+        }
+
+        [Test]
+        public void HostingWaitsForAnOpponentUntilTheWaitIsLeft()
+        {
+            var transport = new PipeTransport();
+
+            Assert.That(_bootstrap.StartOnline(NetRequest.Host(Port), transport), Is.True);
+
+            Assert.That(_bootstrap.Phase, Is.EqualTo(ArenaPhase.Connecting));
+            Assert.That(_bootstrap.Net, Is.Not.Null);
+            Assert.That(_bootstrap.Net.IsHost, Is.True);
+            Assert.That(_bootstrap.LocalRobotId, Is.EqualTo(Game.FirstId));
+            Assert.That(transport.IsActive, Is.True);
+            Assert.That(_bootstrap.Editor, Is.Null);
+
+            _bootstrap.ShowLoadout();
+
+            Assert.That(_bootstrap.Phase, Is.EqualTo(ArenaPhase.Loadout));
+            Assert.That(_bootstrap.Net, Is.Null);
+            Assert.That(transport.IsDisposed, Is.True);
+            Assert.That(_bootstrap.Editor, Is.Not.Null);
+        }
+
+        [Test]
+        public void ARoomThatCannotBeOpenedLeadsBackToTheLoadout()
+        {
+            LogAssert.Expect(LogType.Error, new Regex("could not be opened"));
+
+            Assert.That(_bootstrap.StartOnline(NetRequest.Host(Port), new PipeTransport { FailListen = true }), Is.False);
+
+            Assert.That(_bootstrap.Phase, Is.EqualTo(ArenaPhase.Loadout));
+            Assert.That(_bootstrap.Net, Is.Null);
+            Assert.That(_bootstrap.Editor, Is.Not.Null);
+        }
+
+        [Test]
+        public void TheHostPlaysTheFirstRobotAndBothSidesSeeTheSameWinner()
+        {
+            var hostTransport = new PipeTransport();
+            _bootstrap.StartOnline(NetRequest.Host(Port), hostTransport);
+            var guest = new GuestSession(new PipeTransport { Target = hostTransport }, Content.Default, RobotCatalog.SwiftId, _loadout);
+            _sessions.Add(guest);
+            guest.Join("127.0.0.1", Port);
+            Side? decided = null;
+            _bootstrap.OnlineDecided += winner => decided = winner;
+
+            Pump(guest, null, 5);
+
+            Assert.That(_bootstrap.Phase, Is.EqualTo(ArenaPhase.Match));
+            Assert.That(_bootstrap.Game, Is.SameAs(_bootstrap.Net.Game));
+            Assert.That(_bootstrap.Game.State, Is.EqualTo(GameModeState.Playing));
+            Assert.That(_bootstrap.Stage.Fits(_bootstrap.Game), Is.True);
+            Assert.That(guest.Game.RobotSpecOf(Game.FirstId).Id, Is.EqualTo(_bootstrap.FirstRobotId));
+
+            var loser = _bootstrap.Game.Second.Health;
+            loser.TakeDamage(loser.Max);
+            Pump(guest, null, 3);
+
+            Assert.That(_bootstrap.Phase, Is.EqualTo(ArenaPhase.Result));
+            Assert.That(decided, Is.EqualTo(Game.SideOf(Game.FirstId)));
+            Assert.That(guest.Winner, Is.EqualTo(decided));
+            Assert.That(_bootstrap.Career.Progress.Cleared, Is.Zero, "an online match does not count toward the tournament");
+        }
+
+        [Test]
+        public void TheGuestPlaysTheSecondRobotAndReturnsToTheLoadoutWhenTheHostLeaves()
+        {
+            var hostTransport = new PipeTransport();
+            var host = new HostSession(hostTransport, Content.Default, RobotCatalog.SwiftId, _loadout, StageSpec.PillarsId);
+            _sessions.Add(host);
+            host.Open(string.Empty, Port);
+            _bootstrap.StartOnline(NetRequest.Join("127.0.0.1", Port), new PipeTransport { Target = hostTransport });
+            string closed = null;
+            _bootstrap.OnlineClosed += reason => closed = reason;
+
+            Pump(null, host, 30);
+
+            Assert.That(_bootstrap.Phase, Is.EqualTo(ArenaPhase.Match));
+            Assert.That(_bootstrap.LocalRobotId, Is.EqualTo(Game.SecondId));
+            Assert.That(_bootstrap.Game.Stage.Spec.Id, Is.EqualTo(StageSpec.PillarsId), "the host picks the stage");
+            Assert.That(_bootstrap.Game.RobotSpecOf(Game.FirstId).Id, Is.EqualTo(RobotCatalog.SwiftId));
+            Assert.That(_bootstrap.Net.View.HasPose, Is.True);
+            Assert.That(_bootstrap.Stage.Fits(_bootstrap.Game), Is.True);
+
+            host.Dispose();
+            LogAssert.Expect(LogType.Warning, new Regex(Regex.Escape(NetReasons.Left)));
+            _bootstrap.Net.Update(InputFrame.None, Dt);
+
+            Assert.That(closed, Is.EqualTo(NetReasons.Left));
+            Assert.That(_bootstrap.Phase, Is.EqualTo(ArenaPhase.Loadout));
+            Assert.That(_bootstrap.Net, Is.Null);
+        }
+
+        // 入った側を先に進めるのは、届いたものを読んでから同じフレームで部屋を立てた側が進むようにするため。
+        private void Pump(GuestSession guest, HostSession host, int frames)
+        {
+            for (var i = 0; i < frames; i++)
+            {
+                guest?.Update(InputFrame.None, Dt);
+                _bootstrap.Net?.Update(InputFrame.None, Dt);
+                host?.Update(InputFrame.None, Dt);
+            }
+        }
+    }
+}

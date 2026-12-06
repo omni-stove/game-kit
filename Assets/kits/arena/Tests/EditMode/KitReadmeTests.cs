@@ -1,5 +1,6 @@
 using System.IO;
 using Arena.Core;
+using Arena.Core.Net;
 using Arena.Editor;
 using Arena.Runtime;
 using GameKit.Runtime;
@@ -103,6 +104,29 @@ namespace Arena.Tests
             Assert.That(readme, Does.Contain("`" + nameof(Career.StartRound) + "("));
             Assert.That(readme, Does.Contain("`" + nameof(Career.Finish) + "`"));
             Assert.That(readme, Does.Contain("`" + nameof(TournamentJson) + "." + nameof(TournamentJson.SaveResult) + "("));
+        }
+
+        [Test]
+        public void TheReadmeNamesTheOnlineArgumentsAndMembers()
+        {
+            var readme = ReadReadme();
+
+            Assert.That(readme, Does.Contain("`" + NetRequest.HostArgument + "`"));
+            Assert.That(readme, Does.Contain("`" + NetRequest.JoinArgument + " "));
+            Assert.That(readme, Does.Contain("`" + NetRequest.PortArgument + " "));
+            Assert.That(readme, Does.Contain(NetSettings.DefaultPort.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            Assert.That(readme, Does.Contain("`" + nameof(Bootstrap) + "." + nameof(Bootstrap.StartOnline) + "(" + nameof(NetRequest) + "." + nameof(NetRequest.Host) + "("));
+            Assert.That(readme, Does.Contain("`" + nameof(Bootstrap) + "." + nameof(Bootstrap.StartOnline) + "(" + nameof(NetRequest) + "." + nameof(NetRequest.Join) + "("));
+            Assert.That(readme, Does.Contain("`" + nameof(Bootstrap) + "." + nameof(Bootstrap.OnlineRequest) + "`"));
+            Assert.That(readme, Does.Contain("`" + nameof(Bootstrap) + "." + nameof(Bootstrap.OnlineDecided) + "`"));
+            Assert.That(readme, Does.Contain("`" + nameof(Bootstrap) + "." + nameof(Bootstrap.OnlineClosed) + "`"));
+            Assert.That(readme, Does.Contain("`" + nameof(NetReasons) + "`"));
+            Assert.That(readme, Does.Contain("`new " + nameof(HostSession) + "("));
+            Assert.That(readme, Does.Contain("`new " + nameof(GuestSession) + "("));
+            Assert.That(readme, Does.Contain("`" + nameof(HostSession.Open) + "("));
+            Assert.That(readme, Does.Contain("`" + nameof(GuestSession.Join) + "("));
+            Assert.That(readme, Does.Contain("`" + nameof(GuestSession.View) + "`"));
+            Assert.That(readme, Does.Contain("`new " + nameof(GameKit.Net.UdpMatchTransport) + "(" + nameof(NetSettings) + "." + nameof(NetSettings.TransportOptions) + "())`"));
         }
 
         [Test]

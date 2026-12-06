@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../GameKit.Core/GameKit.Core.csproj" />
+    <ProjectReference Include="../GameKit.Net/GameKit.Net.csproj" />
     <ProjectReference Include="../Arena.Core/Arena.Core.csproj" />
   </ItemGroup>
   <ItemGroup>

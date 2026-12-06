@@ -53,6 +53,32 @@ namespace Arena.Core
             return Tag + " no " + kind + " '" + (id ?? string.Empty) + "' in the JSON; using '" + fallbackId + "'";
         }
 
+        public static string NetHosting(ushort port)
+        {
+            return Tag + " hosting a match on port " + port.ToString(CultureInfo.InvariantCulture) + "; waiting for an opponent";
+        }
+
+        public static string NetJoining(string address, ushort port)
+        {
+            return Tag + " joining the match at " + address + ":" + port.ToString(CultureInfo.InvariantCulture);
+        }
+
+        public static string NetOpenFailed(string message)
+        {
+            return Tag + " the online match could not be opened: " + message + "; back to the loadout";
+        }
+
+        // reason は NetReasons のキー、detail は断った中身の説明。
+        public static string NetRejected(string reason, string detail)
+        {
+            return Tag + " the opponent was turned away (" + reason + "): " + detail;
+        }
+
+        public static string NetClosed(string reason)
+        {
+            return Tag + " the connection to the opponent closed" + (string.IsNullOrEmpty(reason) ? string.Empty : " (" + reason + ")") + "; back to the loadout";
+        }
+
         // 引き分けなら winner は null。
         public static string Ended(Side? winner, double elapsedSeconds)
         {

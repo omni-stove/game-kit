@@ -21,6 +21,15 @@
 5. 最後の相手に勝つと優勝になり、次の試合は最初の相手から始まる。
 6. 持っているパーツと進み具合は、組みを決めたときと決着したときに書かれ、Play を止めて入り直しても続きから遊べる。最初から遊ぶときは、Play を止めて `Application.persistentDataPath` の `saves` フォルダにある `arena-parts` と `arena-tournament` で始まるファイルを消す。
 
+## オンラインで対戦する
+
+1. `Tools > Game Kit > Arena > Build Scene` で組んだシーンを Build Profiles のシーンに入れてビルドする。
+2. 部屋を立てる側は、ビルドを `-arenaHost` を付けて起動する。macOS なら `open -n <ビルド>.app --args -arenaHost`。ポートは 7790 で、`-arenaPort 8000` のように付けると替わる。入ってくる接続を受け付けるか聞かれたら許可する。
+3. 入る側は、ビルドを `-arenaJoin <部屋を立てた機械のアドレス>` を付けて起動する。同じ機械で 2 つ立てるなら `-arenaJoin 127.0.0.1`。部屋を立てた側とポートをそろえる。
+4. 両方で組み替え画面の Enter で組を決める。部屋を立てた側は相手を待ち、入った側は部屋に入り、そろうと試合が始まる。部屋を立てた側が青の機体、入った側が赤の機体を動かす。
+5. 待っている間に Enter (Start) を押すと、待つのをやめて組み替え画面に戻る。入った側の組に部屋を立てた側の JSON に無いパーツや機体があると、入った側が組み替え画面に戻り、部屋を立てた側は次の相手を待つ。部屋を立てた側の組やステージが入った側の JSON に無いときと、試合の途中で接続が切れたときは、両方が組み替え画面に戻る。
+6. 決着すると両方の画面に同じ側の勝ちが出る。Enter (Start) で組み替え画面に戻り、部屋を立てた側から先に組を決め直すと、同じ相手ともう一度対戦する。対戦の勝ち負けは勝ち抜き戦に数えない。
+
 ## 差し替える
 
 1. 機体の見た目は、ブートストラップの欄に `robots.json` の id を入れて選ぶ。手元の機体の能力は、組み替え画面で決めたパーツで決まる。
@@ -29,6 +38,7 @@
 4. 組み替え画面を自分の画面に替えるときは、シーンの `Loadout` を消し、`ArenaSignals.Loadout` を購読して出す。決めた組の能力を `ArenaSignals.LocalRobot` に出すと試合が始まる。
 5. 試合の結果を画面に出すときは、`Bootstrap.RoundDecided` を購読し、受け取った結果の `MessageKey` で文の表を引く。
 6. ステージや勝ち抜き戦の最初の回を替えたら、シーンを組み直す。
+7. 対戦を自分の画面から始めるときは、組み替えの間に `Bootstrap.StartOnline(NetRequest.Host(ポート))` か `Bootstrap.StartOnline(NetRequest.Join(アドレス, ポート))` を呼ぶか、`Bootstrap.OnlineRequest` に入れてから組み替え画面で組を決めさせる。決着は `Bootstrap.OnlineDecided` で、決着の前に切れた理由は `Bootstrap.OnlineClosed` で受け取り、`NetReasons` のキーで文の表を引く。対戦のステージ・送る速さ・表示の遅れは、ブートストラップの欄で替える。
 
 以下はキットの JSON を書き換えるか、部品を使って自分で組むときの手順。
 
@@ -41,6 +51,7 @@
 7. 撃つスロットごとに `new ShotEmitter(stats.ShotOf(slot), robotId)` を持ち、毎フレーム `Tick` に引き金・銃口・狙う向きを渡す。出た `Projectile` は毎フレーム `Advance(dt, 相手の RobotCapsule)` で動かし、`TryHit` が返す `ShotHit` の `Damage` を体力に、`DownPower` をダウン値に当てる。撃ち方を足すときは `parts.json` の `shot` に `kind` (`straight` / `homing` / `arc` / `placed` / `pod`) と値を書く。
 8. 転倒は機体ごとに `new DownMeter(spec, stats.DownResistance)` を持ち、被弾で `Hit(shot.DownPower)`、毎フレーム `Tick(秒)` を呼ぶ。上限・減衰・転倒秒数・起き上がり無敵の秒数は `tuning.json` の `downMax`・`downDecayPerSecond`・`downedSeconds`・`getUpInvulnerableSeconds` で決まる。`Hit` が `Missed` を返した弾はダメージも与えない。
 9. 機体は `new Robot(id, stats, spec, world, position, facing)` で作り、毎フレーム `Step(input, deltaSeconds, candidates)` に入力と、相手の `AsCandidate()` の一覧を渡す。
+10. 対戦を `Bootstrap` を使わずにつなぐときは、部屋を立てる側が `new HostSession(transport, content, 機体の id, Loadout, ステージの id, settings)` の `Open(アドレス, ポート)` を、入る側が `new GuestSession(transport, content, 機体の id, Loadout, settings)` の `Join(アドレス, ポート)` を呼び、両方とも毎フレーム `Update(手元の InputFrame, 秒)` を呼ぶ。`transport` は `new UdpMatchTransport(NetSettings.TransportOptions())` にする。部屋を立てた側は `Game` をそのまま、入った側は `View` の機体と弾を表示する。決着は両方の `Ended` で受け取る。
 
 キットの JSON を書き換えずにゲームの JSON を使うときは、Demo サンプルを手本にする。
 
