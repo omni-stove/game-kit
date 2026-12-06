@@ -4,14 +4,14 @@ namespace Rpg.Core.Tests
 {
     public sealed class MenuShopTests
     {
-        private static readonly string[] PotionOnly = { "potion" };
+        private static readonly string[] _potionOnly = { "potion" };
 
         [TestCase(0.7f, 10, 7)]
         [TestCase(0.9f, 10, 9)]
         [TestCase(0.5f, 5, 2)]
         public void TheSellPriceFollowsTheRateWrittenInTheData(float rate, int price, int expected)
         {
-            var shop = new ShopSpec("rate-shop", PotionOnly, null, rate);
+            var shop = new ShopSpec("rate-shop", _potionOnly, null, rate);
 
             Assert.That(shop.SellPriceOf(price), Is.EqualTo(expected));
         }
