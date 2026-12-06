@@ -46,6 +46,15 @@ namespace Brawler.Core
 
             // 近くの敵を引く格子はステージの広さに合わせる。既定の広さのままだと、長いステージの先で全員が端のマスに詰まり、毎回全員と比べることになるため。
             var cell = enemies.SeparationRadius > 0f ? enemies.SeparationRadius : 1f;
+
+            // 離す距離が極端に小さいとマス数が CrowdSpec の上限を超えて落ちるので、収まるまでマスを広げる。
+            double width = Stage.Right - Stage.Left;
+            double depth = tuning.LaneDepth;
+            while ((width / cell + 3) * (depth / cell + 3) > CrowdSpec.MaxCells / 2)
+            {
+                cell *= 2f;
+            }
+
             var crowd = new CrowdSpec(
                 cellSize: cell,
                 originX: Stage.Left,
