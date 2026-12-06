@@ -7,5 +7,12 @@
   "documentationUrl": "https://github.com/omni-stove/game-kit/blob/main/Assets/kits/action3d/README.md",
   "dependencies": {
     "com.omnistove.game-kit": "0.2.0"
-  }
+  },
+  "samples": [
+    {
+      "displayName": "Demo",
+      "description": "A different game made only by replacing the kit's JSON: a plaza hub with two stages of stepping stones, a lift and a pillar, hoppers and thorns in place of the kit's enemies, a faster player with two air jumps, a farther camera and extra key bindings, as JSON under Resources/Action3DDemo. Its scene builder (Tools > Game Kit > Action 3D Demo > Build Scene, or -executeMethod Action3D.Samples.Demo.Editor.DemoSceneBuilder.Build) hands those files to the kit's scene builder, which keeps them on the bootstrap so Play reads them instead of Resources/Action3D, and gives the stars their own save slot. Includes its EditMode tests.",
+      "path": "Samples~/Demo"
+    }
+  ]
 }

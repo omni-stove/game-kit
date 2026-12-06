@@ -109,6 +109,17 @@ namespace Action3D.Runtime
             _storage = storage ?? throw new ArgumentNullException(nameof(storage));
         }
 
+        // 別のステージを遊ぶゲームが同じ名前のセーブを読むと、知らない星として断ったうえで自分の星で書き潰すので、シーンを組むときにゲームごとの名前を入れる。
+        public void UseSaveSlot(string slot)
+        {
+            if (string.IsNullOrWhiteSpace(slot))
+            {
+                throw new ArgumentException("the save slot must not be empty", nameof(slot));
+            }
+
+            _saveSlot = slot.Trim();
+        }
+
         // シーンの組み立てと Play で同じ読み方をするよう、読む元を差し替えの参照か Resources から決めるところまでをここに置く。
         public static Content LoadContent(TextAsset tuning, TextAsset enemies, TextAsset stages, ICollection<string> problems)
         {

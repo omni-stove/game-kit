@@ -140,11 +140,18 @@ namespace Action3D.Editor
         // ゲームの JSON をブートストラップの差し替えの欄に入れて組む。Play で同じファイルを読み直すので、カメラの置き場所と遊ぶ中身が揃う。
         public static Scene BuildScene(string path, Files files)
         {
+            return BuildScene(path, files, Game.DefaultSaveSlot);
+        }
+
+        public static Scene BuildScene(string path, Files files, string saveSlot)
+        {
             ValidateScenePath(path);
             if (files == null)
             {
                 throw new ArgumentNullException(nameof(files));
             }
+
+            ValidateSaveSlot(saveSlot);
 
             if (EditorApplication.isPlayingOrWillChangePlaymode)
             {
@@ -153,7 +160,7 @@ namespace Action3D.Editor
 
             EnsureFolder(Path.GetDirectoryName(path)?.Replace('\\', '/'));
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            PopulateScene(scene, LoadContent(files), LoadOrbit(files), files);
+            PopulateScene(scene, LoadContent(files), LoadOrbit(files), files, saveSlot);
             if (!EditorSceneManager.SaveScene(scene, path))
             {
                 throw new IOException("the 3D action scene could not be saved to '" + path + "'");
@@ -172,10 +179,17 @@ namespace Action3D.Editor
         // ステージの見た目 (Stage) をシーンに置かないのは、ブートストラップが Play の度に読み直した内容から作り直し、置いたものを拾う欄を持たないため。
         public static Bootstrap PopulateScene(Scene scene, Content content, OrbitSpec orbit, Files files)
         {
+            return PopulateScene(scene, content, orbit, files, Game.DefaultSaveSlot);
+        }
+
+        public static Bootstrap PopulateScene(Scene scene, Content content, OrbitSpec orbit, Files files, string saveSlot)
+        {
             if (files == null)
             {
                 throw new ArgumentNullException(nameof(files));
             }
+
+            ValidateSaveSlot(saveSlot);
 
             if (!scene.IsValid() || !scene.isLoaded)
             {
@@ -209,6 +223,7 @@ namespace Action3D.Editor
             var host = new GameObject(BootstrapName);
             var bootstrap = host.AddComponent<Bootstrap>();
             bootstrap.Use(files);
+            bootstrap.UseSaveSlot(saveSlot);
             bootstrap.Wire(camera);
             SceneManager.MoveGameObjectToScene(host, scene);
 
@@ -244,6 +259,15 @@ namespace Action3D.Editor
             var position = StageView.ToUnity(focus) + offset;
             var rotation = offset.sqrMagnitude > 0f ? Quaternion.LookRotation(-offset) : StageView.Yaw(game.Player.Facing);
             camera.transform.SetPositionAndRotation(position, rotation);
+        }
+
+        // 空のシーンを作る前に断り、開いていたシーンを閉じてから失敗しないようにする。
+        private static void ValidateSaveSlot(string saveSlot)
+        {
+            if (string.IsNullOrWhiteSpace(saveSlot))
+            {
+                throw new ArgumentException("the save slot must not be empty", nameof(saveSlot));
+            }
         }
 
         private static void Report(IEnumerable<string> problems)

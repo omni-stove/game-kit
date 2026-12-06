@@ -1,0 +1,22 @@
+{
+    "name": "Action3D.Samples.Demo.Editor",
+    "rootNamespace": "Action3D.Samples.Demo.Editor",
+    "references": [
+        "GameKit.Core",
+        "GameKit.Runtime",
+        "Action3D.Core",
+        "Action3D.Runtime",
+        "Action3D.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -199,6 +199,32 @@ namespace Action3D.Tests
         }
 
         [Test]
+        public void TheKitSceneUsesTheKitSaveSlot()
+        {
+            var bootstrap = SceneBuilder.PopulateScene(_scene, Content.Default, OrbitSpec.Default, new Files());
+
+            Assert.That(bootstrap.SaveSlot, Is.EqualTo(Game.DefaultSaveSlot));
+        }
+
+        [Test]
+        public void AGameSceneKeepsItsOwnSaveSlot()
+        {
+            var bootstrap = SceneBuilder.PopulateScene(_scene, Content.Default, OrbitSpec.Default, new Files(), "other-game");
+
+            Assert.That(bootstrap.SaveSlot, Is.EqualTo("other-game"));
+        }
+
+        [TestCase(null)]
+        [TestCase("")]
+        [TestCase(" ")]
+        public void RefusesABlankSaveSlotBeforeTouchingTheScene(string slot)
+        {
+            Assert.Throws<ArgumentException>(() => SceneBuilder.PopulateScene(_scene, Content.Default, OrbitSpec.Default, new Files(), slot));
+            Assert.Throws<ArgumentException>(() => SceneBuilder.BuildScene("Assets/Action3D/Scenes/Unused.unity", new Files(), slot));
+            Assert.That(_scene.rootCount, Is.Zero);
+        }
+
+        [Test]
         public void RefusesANonEmptySceneOrNoContent()
         {
             Assert.Throws<ArgumentNullException>(() => SceneBuilder.PopulateScene(_scene, null));
