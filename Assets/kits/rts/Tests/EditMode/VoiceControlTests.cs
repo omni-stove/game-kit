@@ -214,6 +214,30 @@ namespace Rts.Tests
         }
 
         [Test]
+        public void RegroupingADigitToTheSameUnitsAsBeforeStillBringsTheSquadBack()
+        {
+            _bootstrap.Selection.SelectUnits(new[] { TestMatches.BlueWorkerA }, false);
+            var input = Idle();
+            input.GroupModifier = true;
+            input.Group = 2;
+            _bootstrap.Tick(input, 0f);
+            _voice.Tick(0f);
+
+            Assert.That(_bootstrap.Selection.GroupOf(1), Is.EqualTo(new[] { TestMatches.BlueWorkerB }));
+
+            _bootstrap.Selection.SelectUnits(new[] { TestMatches.BlueWorkerA, TestMatches.BlueWorkerB }, false);
+            input = Idle();
+            input.GroupModifier = true;
+            input.Group = 1;
+            _bootstrap.Tick(input, 0f);
+            _voice.Tick(0f);
+
+            var squads = _voice.Commander.Squads;
+            Assert.That(squads.IdsOf(RtsVoiceSpec.AlphaId), Is.EqualTo(new[] { TestMatches.BlueWorkerA, TestMatches.BlueWorkerB }));
+            Assert.That(squads.IdsOf(RtsVoiceSpec.BravoId), Is.Empty);
+        }
+
+        [Test]
         public void SelectingASquadMakesItTheLastSquad()
         {
             _bootstrap.Selection.SelectUnits(new[] { TestMatches.BlueSoldier }, false);

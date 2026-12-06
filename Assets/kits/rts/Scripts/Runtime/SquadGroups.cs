@@ -116,12 +116,61 @@ namespace Rts.Runtime
                     }
                 }
 
-                _seen[spec.Number] = _scratch.ToArray();
-                Squads.Assign(spec.Id, _scratch);
+                var moved = _scratch.ToArray();
+                _seen[spec.Number] = moved;
+                Squads.Assign(spec.Id, moved);
+                StripFromOthers(spec.Number, moved);
                 changed = true;
             }
 
             return changed;
+        }
+
+        // Squads.Assign は他の班からユニットを抜くが、Selection のほかの数字の組には残る。
+        // 残すと、その組を前と同じ中身で組み直しても「変わっていない」と見え、班がそろわなくなるので、組からも外してそろえる。
+        private void StripFromOthers(int number, int[] moved)
+        {
+            var selected = new List<int>(Selection.Units);
+            var selectedBuilding = Selection.BuildingId;
+            foreach (var other in Squads.Specs)
+            {
+                if (other.Number == number)
+                {
+                    continue;
+                }
+
+                var group = Selection.GroupOf(other.Number);
+                var kept = new List<int>(group.Count);
+                foreach (var id in group)
+                {
+                    if (Array.IndexOf(moved, id) < 0)
+                    {
+                        kept.Add(id);
+                    }
+                }
+
+                if (kept.Count == group.Count)
+                {
+                    continue;
+                }
+
+                Selection.SelectUnits(kept, false);
+                Selection.Assign(other.Number);
+                _seen[other.Number] = kept.ToArray();
+            }
+
+            if (selectedBuilding != 0)
+            {
+                Selection.SelectBuilding(selectedBuilding);
+            }
+            else if (selected.Count > 0)
+            {
+                Selection.SelectUnits(selected, false);
+            }
+            else
+            {
+                Selection.Clear();
+            }
         }
 
         // 選んでいるユニットが、ある班の生きているユニットとちょうど同じなら、その班の Id。
