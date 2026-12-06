@@ -10,6 +10,10 @@ namespace Arena.Core.Tests
         private const float _tolerance = 1e-4f;
         private const float _dt = 0.25f;
         private const int _owner = 7;
+        private static readonly int[] _everyFourthFrame = { 0, 4, 8 };
+        private static readonly int[] _afterEachDelay = { 2, 4, 6 };
+        private static readonly int[] _everyFrame = { 0, 1, 2, 3 };
+        private static readonly int[] _every48thFrame = { 0, 48, 96 };
 
         [Test]
         public void OneShotGoesAlongTheAim()
@@ -68,7 +72,7 @@ namespace Arena.Core.Tests
 
             var fired = HoldTrigger(emitter, 12);
 
-            Assert.That(fired, Is.EqualTo(new[] { 0, 4, 8 }), "a 1 s cooldown at 0.25 s a frame fires every 4th frame");
+            Assert.That(fired, Is.EqualTo(_everyFourthFrame), "a 1 s cooldown at 0.25 s a frame fires every 4th frame");
         }
 
         [Test]
@@ -127,7 +131,7 @@ namespace Arena.Core.Tests
                 }
             }
 
-            Assert.That(released, Is.EqualTo(new[] { 2, 4, 6 }));
+            Assert.That(released, Is.EqualTo(_afterEachDelay));
         }
 
         [Test]
@@ -135,7 +139,7 @@ namespace Arena.Core.Tests
         {
             var emitter = new ShotEmitter(new ShotPatternSpec(ShotKind.Straight, cooldown: 0f), _owner);
 
-            Assert.That(HoldTrigger(emitter, 4), Is.EqualTo(new[] { 0, 1, 2, 3 }));
+            Assert.That(HoldTrigger(emitter, 4), Is.EqualTo(_everyFrame));
         }
 
         [Test]
@@ -155,7 +159,7 @@ namespace Arena.Core.Tests
                 }
             }
 
-            Assert.That(fired, Is.EqualTo(new[] { 0, 48, 96 }), "0.8 s is 48 frames");
+            Assert.That(fired, Is.EqualTo(_every48thFrame), "0.8 s is 48 frames");
         }
 
         [Test]

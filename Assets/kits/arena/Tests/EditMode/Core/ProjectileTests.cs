@@ -43,6 +43,36 @@ namespace Arena.Core.Tests
         }
 
         [Test]
+        public void TheLastStepOfTheLifetimeStillHits()
+        {
+            var shot = new Projectile(new ShotPatternSpec(ShotKind.Straight, speed: 10f, lifetime: 1f), _owner, Vector3.Zero, Vector3.UnitZ);
+            var target = Body(new Vector3(0f, 0f, 9f));
+
+            for (var i = 0; i < 4; i++)
+            {
+                shot.Advance(0.25f);
+            }
+
+            Assert.That(shot.IsAlive, Is.False);
+            Assert.That(shot.TryHit(target, out var hit), Is.True, "z 7.5 to 10 is within the 1 s lifetime");
+            Assert.That(hit.TargetId, Is.EqualTo(_enemy));
+            Assert.That(shot.TryHit(target, out _), Is.False, "a spent shot hits once");
+        }
+
+        [Test]
+        public void TheLastStepIsGoneAfterTheNextAdvance()
+        {
+            var shot = new Projectile(new ShotPatternSpec(ShotKind.Straight, speed: 10f, lifetime: 1f), _owner, Vector3.Zero, Vector3.UnitZ);
+
+            for (var i = 0; i < 5; i++)
+            {
+                shot.Advance(0.25f);
+            }
+
+            Assert.That(shot.TryHit(Body(new Vector3(0f, 0f, 9f)), out _), Is.False);
+        }
+
+        [Test]
         public void TheDirectionIsMadeUnitLength()
         {
             var shot = new Projectile(new ShotPatternSpec(ShotKind.Straight, speed: 10f), _owner, Vector3.Zero, new Vector3(0f, 0f, 5f));

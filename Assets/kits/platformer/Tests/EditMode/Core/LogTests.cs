@@ -14,6 +14,19 @@ namespace Platformer.Core.Tests
                 Log.SourceMissing("Platformer/tuning"),
                 Log.SourceRejected("tuning: broken"),
                 Log.Ended(Outcome.Won, 1.5),
+                Log.ContentRejected("broken"),
+                Log.RoomEntered("pit", "west"),
+                Log.AbilityGained("dash", "dash-orb"),
+                Log.Saved("pit", "pit-save"),
+                Log.SaveFailed("disk full"),
+                Log.SaveRejected("broken"),
+                Log.Continued("pit", "pit-save"),
+                Log.StartedOver("entry"),
+                Log.Hurt("walker", 1, 4),
+                Log.Fell("pit"),
+                Log.EnemyKilled("pit", "walker", 0),
+                Log.NoInputActions("Resources/Platformer/input.json"),
+                Log.InputActionsRejected("input", "broken"),
             };
 
             foreach (var line in lines)
@@ -34,6 +47,28 @@ namespace Platformer.Core.Tests
         {
             Assert.That(Log.Ended(Outcome.Won, 83.25), Is.EqualTo("[Platformer] Won in 83.25s"));
             Assert.That(Log.Ended(Outcome.Lost, 2), Is.EqualTo("[Platformer] Lost in 2.00s"));
+        }
+
+        [Test]
+        public void TheEventLinesNameWhatHappenedById()
+        {
+            Assert.That(Log.RoomEntered("pit", "west"), Is.EqualTo("[Platformer] entered room 'pit' through exit 'west'"));
+            Assert.That(Log.RoomEntered("entry", null), Is.EqualTo("[Platformer] entered room 'entry'"));
+            Assert.That(Log.AbilityGained("dash", "dash-orb"), Is.EqualTo("[Platformer] gained ability 'dash' from pickup 'dash-orb'"));
+            Assert.That(Log.Saved("pit", "pit-save"), Is.EqualTo("[Platformer] saved at 'pit-save' in room 'pit'"));
+            Assert.That(Log.Continued("pit", "pit-save"), Is.EqualTo("[Platformer] continued from 'pit-save' in room 'pit'"));
+            Assert.That(Log.Hurt("walker", 1, 4), Is.EqualTo("[Platformer] hurt by 'walker' for 1 (4 left)"));
+            Assert.That(Log.Fell("pit"), Is.EqualTo("[Platformer] fell out of room 'pit'"));
+            Assert.That(Log.EnemyKilled("pit", "chaser", 1), Is.EqualTo("[Platformer] defeated 'chaser' #1 in room 'pit'"));
+        }
+
+        [Test]
+        public void TheInputLinesNameWhereTheActionsWereLookedFor()
+        {
+            Assert.That(
+                Log.NoInputActions("Resources/Platformer/input.json"),
+                Is.EqualTo("[Platformer] no input actions at Resources/Platformer/input.json; the game cannot be played"));
+            Assert.That(Log.InputActionsRejected("custom-input", "no map"), Is.EqualTo("[Platformer] the input actions 'custom-input' could not be used: no map"));
         }
 
         [Test]

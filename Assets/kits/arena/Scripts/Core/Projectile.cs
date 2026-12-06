@@ -11,6 +11,9 @@ namespace Arena.Core
 
         private Vector3 _velocity;
 
+        // 寿命の尽きた最後の区間を IsAlive で残さずこの印で TryHit に見せるのは、IsAlive を残すと尽きた弾がもう 1 フレーム生きて見えるため。
+        private bool _hasLastSegment;
+
         public Projectile(ShotPatternSpec spec, int ownerId, Vector3 position, Vector3 direction)
         {
             Spec = spec ?? throw new ArgumentNullException(nameof(spec));
@@ -60,6 +63,7 @@ namespace Arena.Core
                 throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must be a finite value of 0 or more");
             }
 
+            _hasLastSegment = false;
             if (!IsAlive)
             {
                 return;
@@ -116,6 +120,7 @@ namespace Arena.Core
                 else
                 {
                     IsAlive = false;
+                    _hasLastSegment = true;
                 }
             }
         }
@@ -124,7 +129,7 @@ namespace Arena.Core
         public bool TryHit(RobotCapsule body, out ShotHit hit)
         {
             hit = default;
-            if (!IsAlive || body.Id == OwnerId || (Kind == ShotKind.Pod && !IsBurst))
+            if (!(IsAlive || _hasLastSegment) || body.Id == OwnerId || (Kind == ShotKind.Pod && !IsBurst))
             {
                 return false;
             }
@@ -150,6 +155,7 @@ namespace Arena.Core
             }
 
             IsAlive = false;
+            _hasLastSegment = false;
             hit = new ShotHit(body.Id, OwnerId, Spec.Damage, Spec.DownPower, onPath);
             return true;
         }
@@ -158,6 +164,7 @@ namespace Arena.Core
         public void Expire()
         {
             IsAlive = false;
+            _hasLastSegment = false;
         }
 
         internal static Vector3 UnitOf(Vector3 direction, string paramName)

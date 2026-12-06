@@ -2,7 +2,7 @@
   "name": "com.omnistove.game-kit.arena",
   "version": "0.1.0",
   "displayName": "Arena Robot Battle Kit",
-  "description": "Arena robot battle gameplay on the Game Kit core: small robots built from parts (frame, legs, gun, bomb, pod) fight in a closed arena with lock-on, jumps, air dashes and knockdowns. This version holds the tuning (gravity, lock-on, camera, knockdown and match time), the part catalog with its shot patterns, the robots and the pure function that composes a robot's stats from its parts, as JSON under Resources/Arena; the match comes in later versions. Arena.Core also builds with dotnet.",
+  "description": "Arena robot battle gameplay on the Game Kit core: small robots built from parts (frame, legs, gun, bomb, pod) fight in a closed arena with lock-on, jumps, air dashes and knockdowns. This version holds the tuning (gravity, lock-on, camera, knockdown and match time), the part catalog with its shot patterns, the robots and the pure function that composes a robot's stats from its parts, as JSON under Resources/Arena, and a robot that walks, jumps, air dashes and turns to its lock-on target one frame at a time; the match comes in later versions. Arena.Core also builds with dotnet.",
   "unity": "6000.6",
   "documentationUrl": "https://github.com/omni-stove/game-kit/blob/main/Assets/kits/arena/README.md",
   "dependencies": {

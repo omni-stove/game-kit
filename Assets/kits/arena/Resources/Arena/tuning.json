@@ -22,5 +22,8 @@
     "airDashSpeed": 16,
     "airDashCount": 1,
     "landingLagSeconds": 0.3
-  }
+  },
+  "robotRadius": 0.5,
+  "robotHeight": 2,
+  "airDashSeconds": 0.4
 }

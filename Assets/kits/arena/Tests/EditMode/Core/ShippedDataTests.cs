@@ -25,6 +25,9 @@ namespace Arena.Core.Tests
             Assert.That(spec.GetUpInvulnerableSeconds, Is.EqualTo(expected.GetUpInvulnerableSeconds));
             Assert.That(spec.TimeLimitSeconds, Is.EqualTo(expected.TimeLimitSeconds));
             AssertSameBody(spec.BaseStats, expected.BaseStats, "baseStats");
+            Assert.That(spec.RobotRadius, Is.EqualTo(expected.RobotRadius));
+            Assert.That(spec.RobotHeight, Is.EqualTo(expected.RobotHeight));
+            Assert.That(spec.AirDashSeconds, Is.EqualTo(expected.AirDashSeconds));
         }
 
         [Test]

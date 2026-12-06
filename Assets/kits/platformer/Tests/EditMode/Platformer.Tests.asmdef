@@ -7,6 +7,7 @@
         "Platformer.Core",
         "Platformer.Runtime",
         "Platformer.Editor",
+        "Unity.InputSystem",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

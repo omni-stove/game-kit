@@ -22,6 +22,17 @@ namespace Shmup.Core
             return Tag + " the JSON files do not fit together (" + message + "); using the built-in defaults for all of them";
         }
 
+        public static string Started(int spawnCount, string bossId)
+        {
+            return Tag + " started; " + Count(spawnCount, "enemy", "enemies") + " before boss '" + bossId + "'";
+        }
+
+        public static string BulletsDropped(int dropped, int capacity)
+        {
+            return Tag + " " + Count(dropped, "bullet was", "bullets were") + " not fired because the enemy bullets were at their capacity of "
+                + capacity.ToString(CultureInfo.InvariantCulture) + "; raise enemyBulletCapacity in tuning.json";
+        }
+
         public static string PlayerHit(int livesLeft)
         {
             return Tag + " hit; " + Count(livesLeft, "life", "lives") + " left";

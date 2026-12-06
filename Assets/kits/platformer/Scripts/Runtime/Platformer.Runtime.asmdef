@@ -4,7 +4,8 @@
     "references": [
         "GameKit.Core",
         "GameKit.Runtime",
-        "Platformer.Core"
+        "Platformer.Core",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
