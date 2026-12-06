@@ -15,6 +15,9 @@ namespace Arena.Core
         public const string GetUpInvulnerableSecondsItem = "getUpInvulnerableSeconds";
         public const string TimeLimitSecondsItem = "timeLimitSeconds";
         public const string BaseStatsItem = "baseStats";
+        public const string RobotRadiusItem = "robotRadius";
+        public const string RobotHeightItem = "robotHeight";
+        public const string AirDashSecondsItem = "airDashSeconds";
 
         private const string _kind = "arena tuning JSON";
 
@@ -30,6 +33,9 @@ namespace Arena.Core
             GetUpInvulnerableSecondsItem,
             TimeLimitSecondsItem,
             BaseStatsItem,
+            RobotRadiusItem,
+            RobotHeightItem,
+            AirDashSecondsItem,
         };
 
         public static Spec Parse(string text, string sourceName)
@@ -48,7 +54,10 @@ namespace Arena.Core
                     fields.ReadFloat(DownedSecondsItem, Spec.DefaultDownedSeconds),
                     fields.ReadFloat(GetUpInvulnerableSecondsItem, Spec.DefaultGetUpInvulnerableSeconds),
                     fields.ReadFloat(TimeLimitSecondsItem, Spec.DefaultTimeLimitSeconds),
-                    baseStats));
+                    baseStats,
+                    fields.ReadFloat(RobotRadiusItem, Spec.DefaultRobotRadius),
+                    fields.ReadFloat(RobotHeightItem, Spec.DefaultRobotHeight),
+                    fields.ReadFloat(AirDashSecondsItem, Spec.DefaultAirDashSeconds)));
             });
         }
     }
