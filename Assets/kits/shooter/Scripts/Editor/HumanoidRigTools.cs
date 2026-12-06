@@ -319,7 +319,14 @@ namespace Shooter.Editor
             {
                 var animator = RequireHuman(posed, rig.name);
                 string PathOf(HumanBodyBones bone) => AnimationUtility.CalculateTransformPath(animator.GetBoneTransform(bone), posed.transform);
-                settings.FootHeight = animator.GetBoneTransform(HumanBodyBones.LeftFoot).position.y - HeightRange(posed).x;
+                var footHeight = animator.GetBoneTransform(HumanBodyBones.LeftFoot).position.y - HeightRange(posed).x;
+                // FootPlacementSettings は負の足首の高さを実行時に拒むので、壊れた設定を保存する前に止める。
+                if (footHeight < 0f)
+                {
+                    throw new InvalidOperationException($"{LogTag} '{rig.name}' skin ends above the left ankle (foot height {footHeight}); the skin must reach the feet");
+                }
+
+                settings.FootHeight = footHeight;
                 settings.PelvisPath = PathOf(HumanBodyBones.Hips);
                 settings.LeftUpperLegPath = PathOf(HumanBodyBones.LeftUpperLeg);
                 settings.LeftLowerLegPath = PathOf(HumanBodyBones.LeftLowerLeg);

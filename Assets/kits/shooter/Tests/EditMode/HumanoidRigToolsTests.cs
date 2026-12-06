@@ -103,18 +103,26 @@ namespace Shooter.Tests.EditMode
         {
             var settings = Track(ScriptableObject.CreateInstance<GameKit.Runtime.FootPlacementSettings>());
 
-            HumanoidRigTools.FillFootPlacement(settings, TestHumanoid.Create(_created));
+            // 足首は y = 0.08、皮の最も低い所は腕の帯の 1.39 なので、足首の高さが負になり拒まれる。
+            Assert.Throws<InvalidOperationException>(() => HumanoidRigTools.FillFootPlacement(settings, TestHumanoid.Create(_created)));
+            Assert.That(settings.PelvisPath, Is.Not.EqualTo("Hips"));
+        }
 
-            Assert.That(settings.PelvisPath, Is.EqualTo("Hips"));
-            Assert.That(settings.LeftUpperLegPath, Is.EqualTo("Hips/LeftUpperLeg"));
-            Assert.That(settings.LeftLowerLegPath, Is.EqualTo("Hips/LeftUpperLeg/LeftLowerLeg"));
-            Assert.That(settings.LeftFootPath, Is.EqualTo("Hips/LeftUpperLeg/LeftLowerLeg/LeftFoot"));
-            Assert.That(settings.RightUpperLegPath, Is.EqualTo("Hips/RightUpperLeg"));
-            Assert.That(settings.RightLowerLegPath, Is.EqualTo("Hips/RightUpperLeg/RightLowerLeg"));
-            Assert.That(settings.RightFootPath, Is.EqualTo("Hips/RightUpperLeg/RightLowerLeg/RightFoot"));
+        [Test]
+        public void TheControllerCopyOverwritesTheContentAndKeepsTheCopysGuid()
+        {
+            AssetDatabase.CreateFolder("Assets", _folder.Substring("Assets/".Length));
+            var sourcePath = _folder + "/Source.controller";
+            var copyPath = _folder + "/Copy.controller";
+            AnimatorController.CreateAnimatorControllerAtPath(sourcePath).AddParameter("FromSource", AnimatorControllerParameterType.Float);
+            AnimatorController.CreateAnimatorControllerAtPath(copyPath);
+            var guid = AssetDatabase.AssetPathToGUID(copyPath);
 
-            // 足首は y = 0.08、皮の最も低い所は腕の帯の 1.39。
-            Assert.That(settings.FootHeight, Is.EqualTo(0.08f - 1.39f).Within(1e-4f));
+            var copy = HumanoidRigTools.CopyController(sourcePath, copyPath);
+
+            Assert.That(copy.parameters.Select(p => p.name), Does.Contain("FromSource"));
+            Assert.That(AssetDatabase.AssetPathToGUID(copyPath), Is.EqualTo(guid));
+            Assert.Throws<ArgumentException>(() => HumanoidRigTools.CopyController(sourcePath, _folder + "/Copy.anim"));
         }
 
         [Test]
