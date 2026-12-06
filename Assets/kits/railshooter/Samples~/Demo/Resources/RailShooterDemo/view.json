@@ -1,0 +1,12 @@
+{
+  "stepsPerSecond": 60,
+  "maxStepsPerFrame": 8,
+  "cameraDistance": 13,
+  "cameraHeight": 3.5,
+  "cameraLookAhead": 36,
+  "cameraFollow": 0.75,
+  "cameraTiltDegrees": 22,
+  "cameraTiltSeconds": 0.2,
+  "guideSpacing": 16,
+  "guideDrop": 10
+}

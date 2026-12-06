@@ -1,0 +1,98 @@
+{
+  "enemies": [
+    {
+      "id": "dart",
+      "nameKey": "enemy.dart",
+      "visualId": "dart",
+      "motion": "Formation",
+      "speed": 14,
+      "health": 1,
+      "radius": 0.8,
+      "score": 80,
+      "seconds": 8
+    },
+    {
+      "id": "lancer",
+      "nameKey": "enemy.lancer",
+      "visualId": "lancer",
+      "motion": "Formation",
+      "speed": 6,
+      "health": 3,
+      "radius": 1.2,
+      "score": 180,
+      "seconds": 14,
+      "gun": { "interval": 1.8, "speed": 50, "damage": 1, "radius": 0.4, "seconds": 3 }
+    },
+    {
+      "id": "sweeper",
+      "nameKey": "enemy.sweeper",
+      "visualId": "sweeper",
+      "motion": "Cross",
+      "speed": 16,
+      "health": 2,
+      "radius": 1.4,
+      "score": 220,
+      "seconds": 5,
+      "gun": { "interval": 1.2, "speed": 36, "damage": 1, "radius": 0.5, "seconds": 2.5 }
+    },
+    {
+      "id": "bunker",
+      "nameKey": "enemy.bunker",
+      "visualId": "bunker",
+      "motion": "Turret",
+      "speed": 0,
+      "health": 6,
+      "radius": 2,
+      "score": 400,
+      "seconds": 40,
+      "gun": { "interval": 1, "speed": 30, "damage": 2, "radius": 0.7, "seconds": 4 }
+    }
+  ],
+  "bosses": [
+    {
+      "id": "hydra",
+      "nameKey": "boss.hydra",
+      "visualId": "hydra",
+      "distance": 55,
+      "orbitSpeed": 18,
+      "parts": [
+        {
+          "id": "leftHead",
+          "visualId": "hydra.head",
+          "offset": [-10, 4, 0],
+          "radius": 2,
+          "health": 6,
+          "score": 400,
+          "gun": { "interval": 1.6, "speed": 42, "damage": 1, "radius": 0.5, "seconds": 4 }
+        },
+        {
+          "id": "middleHead",
+          "visualId": "hydra.head",
+          "offset": [0, 8, 0],
+          "radius": 2,
+          "health": 6,
+          "score": 400,
+          "gun": { "interval": 1.4, "speed": 42, "damage": 1, "radius": 0.5, "seconds": 4 }
+        },
+        {
+          "id": "rightHead",
+          "visualId": "hydra.head",
+          "offset": [10, 4, 0],
+          "radius": 2,
+          "health": 6,
+          "score": 400,
+          "gun": { "interval": 1.6, "speed": 42, "damage": 1, "radius": 0.5, "seconds": 4 }
+        },
+        {
+          "id": "heart",
+          "visualId": "hydra.heart",
+          "offset": [0, -2, 0],
+          "radius": 3.5,
+          "health": 24,
+          "score": 1500,
+          "gun": { "interval": 0.9, "speed": 48, "damage": 2, "radius": 0.7, "seconds": 4 }
+        }
+      ]
+    }
+  ]
+}

@@ -209,11 +209,41 @@ namespace RailShooter.Tests
         }
 
         [Test]
+        public void AGivenStageIdIsKeptOnTheBootstrapAndPlacesTheCameraWithoutComplaint()
+        {
+            var stages = new TextAsset(OneSpawn.Replace("\"id\": \"opening\", \"pathId\"", "\"id\": \"other\", \"pathId\"")) { name = "other-stage" };
+            var paths = new TextAsset(ShortPaths) { name = "short-paths" };
+            try
+            {
+                var files = new Files { Paths = paths, Stages = stages };
+                var content = SceneBuilder.LoadContent(files);
+
+                var bootstrap = SceneBuilder.PopulateScene(_scene, content, ViewSpec.Default, files, " other ");
+
+                LogAssert.NoUnexpectedReceived();
+                Assert.That(bootstrap.StageId, Is.EqualTo("other"));
+                var problems = new List<string>();
+                Assert.That(Bootstrap.PickStage(bootstrap.ReadContent(problems), bootstrap.StageId, problems).Id, Is.EqualTo("other"));
+                Assert.That(problems, Is.Empty, "Play flies the given stage without saying it is missing");
+                var game = content.NewGame("other");
+                var toShip = RailStage.ToUnity(game.ShipPosition) - bootstrap.Camera.transform.position;
+                Assert.That(Vector3.Dot(toShip, bootstrap.Camera.transform.forward), Is.GreaterThan(0f));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(stages);
+                UnityEngine.Object.DestroyImmediate(paths);
+            }
+        }
+
+        [Test]
         public void RefusesNoFilesOrNoView()
         {
             Assert.Throws<ArgumentNullException>(() => SceneBuilder.PopulateScene(_scene, Content.Default, ViewSpec.Default, null));
             Assert.Throws<ArgumentNullException>(() => SceneBuilder.PopulateScene(_scene, Content.Default, null, new Files()));
             Assert.Throws<ArgumentNullException>(() => SceneBuilder.BuildScene("Assets/RailShooter/Scenes/Unused.unity", null));
+            Assert.Throws<ArgumentException>(() => SceneBuilder.PopulateScene(_scene, Content.Default, ViewSpec.Default, new Files(), " "));
+            Assert.Throws<ArgumentException>(() => SceneBuilder.BuildScene("Assets/RailShooter/Scenes/Unused.unity", new Files(), null));
             Assert.That(_scene.rootCount, Is.Zero);
         }
 

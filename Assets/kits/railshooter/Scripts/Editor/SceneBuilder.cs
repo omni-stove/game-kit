@@ -137,13 +137,24 @@ namespace RailShooter.Editor
             return BuildScene(path, new Files());
         }
 
-        // ゲームの JSON をブートストラップの差し替えの欄に入れて組む。Play で同じファイルを読み直すので、カメラの置き場所と遊ぶ中身が揃う。
         public static Scene BuildScene(string path, Files files)
+        {
+            return BuildScene(path, files, StageCatalog.OpeningId);
+        }
+
+        // ゲームの JSON をブートストラップの差し替えの欄に入れて組む。Play で同じファイルを読み直すので、カメラの置き場所と遊ぶ中身が揃う。
+        // ステージの id も受けるのは、ゲームの stages.json にキットの既定のステージが無いと、組むときと Play の度に無いと断られるため。
+        public static Scene BuildScene(string path, Files files, string stageId)
         {
             ValidateScenePath(path);
             if (files == null)
             {
                 throw new ArgumentNullException(nameof(files));
+            }
+
+            if (string.IsNullOrWhiteSpace(stageId))
+            {
+                throw new ArgumentException("the stage id must not be empty", nameof(stageId));
             }
 
             if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -153,7 +164,7 @@ namespace RailShooter.Editor
 
             EnsureFolder(Path.GetDirectoryName(path)?.Replace('\\', '/'));
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            PopulateScene(scene, LoadContent(files), LoadView(files), files);
+            PopulateScene(scene, LoadContent(files), LoadView(files), files, stageId);
             if (!EditorSceneManager.SaveScene(scene, path))
             {
                 throw new IOException("the rail shooter scene could not be saved to '" + path + "'");
@@ -169,12 +180,22 @@ namespace RailShooter.Editor
             return PopulateScene(scene, content, ViewSpec.Default, new Files());
         }
 
-        // 道筋の見た目 (Stage) をシーンに置かないのは、ブートストラップが Play の度に読み直した内容から作り直し、置いたものを拾う欄を持たないため。
         public static Bootstrap PopulateScene(Scene scene, Content content, ViewSpec view, Files files)
+        {
+            return PopulateScene(scene, content, view, files, StageCatalog.OpeningId);
+        }
+
+        // 道筋の見た目 (Stage) をシーンに置かないのは、ブートストラップが Play の度に読み直した内容から作り直し、置いたものを拾う欄を持たないため。
+        public static Bootstrap PopulateScene(Scene scene, Content content, ViewSpec view, Files files, string stageId)
         {
             if (files == null)
             {
                 throw new ArgumentNullException(nameof(files));
+            }
+
+            if (string.IsNullOrWhiteSpace(stageId))
+            {
+                throw new ArgumentException("the stage id must not be empty", nameof(stageId));
             }
 
             if (!scene.IsValid() || !scene.isLoaded)
@@ -209,6 +230,7 @@ namespace RailShooter.Editor
             var host = new GameObject(BootstrapName);
             var bootstrap = host.AddComponent<Bootstrap>();
             bootstrap.Use(files);
+            bootstrap.UseStage(stageId.Trim());
             bootstrap.Wire(camera);
             SceneManager.MoveGameObjectToScene(host, scene);
 
