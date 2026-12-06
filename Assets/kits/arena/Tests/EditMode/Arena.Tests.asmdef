@@ -3,10 +3,12 @@
     "rootNamespace": "Arena.Tests",
     "references": [
         "GameKit.Core",
+        "GameKit.World",
         "GameKit.Runtime",
         "Arena.Core",
         "Arena.Runtime",
         "Arena.Editor",
+        "Unity.InputSystem",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

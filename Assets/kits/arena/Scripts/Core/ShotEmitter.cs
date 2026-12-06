@@ -28,6 +28,9 @@ namespace Arena.Core
 
         public float DelayRemaining { get; private set; }
 
+        // 弾を出した回数。出したその刻みで当たって消えた弾も、呼び出し側が前後の差で気づける。
+        public int ReleaseCount { get; private set; }
+
         public bool IsReady => CooldownRemaining <= 0f && !IsPending;
 
         // muzzle と aim は弾を出すフレームのものを使う。delay の間に機体が動いても、出す時の銃口と向きから撃つ。
@@ -106,6 +109,7 @@ namespace Arena.Core
         {
             IsPending = false;
             DelayRemaining = 0f;
+            ReleaseCount++;
             for (var i = 0; i < Spec.Count; i++)
             {
                 spawned.Add(new Projectile(Spec, OwnerId, muzzle, DirectionOf(Spec, aim, i)));

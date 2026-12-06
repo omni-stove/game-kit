@@ -11,7 +11,21 @@
 "com.omnistove.game-kit.arena": "https://github.com/omni-stove/game-kit.git?path=/Assets/kits/arena#v0.1.0"
 ```
 
+## 遊ぶ
+
+1. `Tools > Game Kit > Arena > Build Scene` でシーンを組む。
+   コマンドラインからは `-batchmode -quit -executeMethod Arena.Editor.SceneBuilder.Build` で組み、保存先を `-arenaScenePath Assets/....unity` で替えられる。
+2. Play して、移動 (WASD・左スティック)・ジャンプ (Space・South)・空中ダッシュ (Shift・East)・銃 (J・West)・ボム (K・North)・子機 (L・右ショルダー) で相手を撃つ。相手は動かない。
+3. どちらかの体力が 0 になるか時間切れで決着したら、Enter (Start) でもう一度遊ぶ。
+
 ## 差し替える
+
+1. 機体とステージは、ブートストラップの欄に `robots.json` と `stages.json` の id を入れて選ぶ。
+2. 見た目と音は、ブートストラップの欄に入れる。機体ごとの見た目は、機体の id と並べて入れる。
+3. 相手を動かすときは `IOpponentDriver` を持つコンポーネントをブートストラップと同じ GameObject に置くか、`Bootstrap.Opponent` に入れる。
+4. ステージを替えたら、シーンを組み直す。
+
+以下はキットの JSON や部品を使って自分で組むときの手順。
 
 1. `Resources/Arena/` の JSON を書き換える。ステージは `stages.json` の `stages` に、広さ (`width`・`depth`)・2 機の出る位置 (`spawns` の `[x, z]`)・障害物の箱 (`obstacles` の `center`・`size`) を書く。
 2. 試合は 5 つの JSON を `ContentJson.Read(tuning, parts, robots, stages, behaviors, problems)` で読み、`new Game(content, 1 機目の機体の id, 2 機目の機体の id, ステージの id)` を `Start` してから、毎フレーム `Step(1 機目の InputFrame, 2 機目の InputFrame, 秒)` を呼ぶ。読めなかったファイルの理由は `problems` に入るので、ログに出す。決着は `Ended` と `Winner` で受け取る。以下の 4〜7 は `Game` を使わずに部品を組むときの手順。
