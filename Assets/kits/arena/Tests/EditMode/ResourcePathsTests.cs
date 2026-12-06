@@ -13,7 +13,7 @@ namespace Arena.Tests
             var paths = new[]
             {
                 ResourcePaths.TuningPath, ResourcePaths.PartsPath, ResourcePaths.RobotsPath, ResourcePaths.StarterPath, ResourcePaths.StagesPath,
-                ResourcePaths.InputActionsPath, ResourcePaths.BehaviorsPath,
+                ResourcePaths.InputActionsPath, ResourcePaths.BehaviorsPath, ResourcePaths.TournamentPath,
             };
 
             Assert.That(paths, Is.Unique);
@@ -48,6 +48,9 @@ namespace Arena.Tests
             Assert.That(OwnedPartsJson.ParseStarter(starter.text, starter.name, catalog).Owns(PartCatalog.SturdyFrameId), Is.True);
             Assert.That(StageJson.Parse(stages.text, stages.name)[1].Id, Is.EqualTo(StageSpec.PillarsId));
             Assert.That(ContentJson.ParseTrees(behaviors.text, behaviors.name)[1].Id, Is.EqualTo(Brain.SkirmisherId));
+            var tournament = Resources.Load<TextAsset>(ResourcePaths.TournamentPath);
+            Assert.That(tournament, Is.Not.Null);
+            Assert.That(TournamentJson.Parse(tournament.text, tournament.name, Content.Default).Rounds[0].RobotId, Is.EqualTo(RobotCatalog.BastionId));
         }
     }
 }
