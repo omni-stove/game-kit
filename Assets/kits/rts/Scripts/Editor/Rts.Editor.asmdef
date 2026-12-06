@@ -1,0 +1,21 @@
+{
+    "name": "Rts.Editor",
+    "rootNamespace": "Rts.Editor",
+    "references": [
+        "GameKit.Core",
+        "GameKit.Runtime",
+        "Rts.Core",
+        "Rts.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

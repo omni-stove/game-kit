@@ -11,6 +11,8 @@
   <Project Path="Platformer.Core.Tests/Platformer.Core.Tests.csproj" />
   <Project Path="Rpg.Core/Rpg.Core.csproj" />
   <Project Path="Rpg.Core.Tests/Rpg.Core.Tests.csproj" />
+  <Project Path="Rts.Core/Rts.Core.csproj" />
+  <Project Path="Rts.Core.Tests/Rts.Core.Tests.csproj" />
   <Project Path="Shmup.Core/Shmup.Core.csproj" />
   <Project Path="Shmup.Core.Tests/Shmup.Core.Tests.csproj" />
   <Project Path="Shooter.Aircraft.Core/Shooter.Aircraft.Core.csproj" />
