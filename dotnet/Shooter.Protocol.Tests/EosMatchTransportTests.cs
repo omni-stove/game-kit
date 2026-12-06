@@ -15,6 +15,7 @@ namespace Shooter.Protocol.Tests
         private FakeEosNetwork _network;
         private List<string> _log;
         private List<EosMatchTransport> _transports;
+        private EosTransportOptions _options;
 
         [SetUp]
         public void SetUp()
@@ -22,6 +23,7 @@ namespace Shooter.Protocol.Tests
             _network = new FakeEosNetwork();
             _log = new List<string>();
             _transports = new List<EosMatchTransport>();
+            _options = new EosTransportOptions();
             _unclaimed.Clear();
             _serverP2P = null;
         }
@@ -29,6 +31,8 @@ namespace Shooter.Protocol.Tests
         [TearDown]
         public void TearDown()
         {
+            // 偽の網では相手が Tick しないので閉じた知らせが届かず、待つと 1 件ごとに既定の 1 秒を眠るだけになる
+            _options.ShutdownLingerMilliseconds = 0;
             foreach (var transport in _transports)
             {
                 transport.Dispose();
@@ -431,7 +435,7 @@ namespace Shooter.Protocol.Tests
         {
             p2p = _network.Join(_serverId);
             _serverP2P = p2p;
-            var server = new EosMatchTransport(p2p, new EosTransportOptions(), _log.Add, () => _network.Now);
+            var server = new EosMatchTransport(p2p, _options, _log.Add, () => _network.Now);
             _transports.Add(server);
             server.Listen("0.0.0.0", 0);
             return server;
@@ -439,7 +443,7 @@ namespace Shooter.Protocol.Tests
 
         private EosMatchTransport Client(string userId)
         {
-            var client = new EosMatchTransport(_network.Join(userId), new EosTransportOptions(), _log.Add, () => _network.Now);
+            var client = new EosMatchTransport(_network.Join(userId), _options, _log.Add, () => _network.Now);
             _transports.Add(client);
             return client;
         }
