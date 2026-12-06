@@ -61,7 +61,7 @@ namespace Shooter.Runtime
                 _headroomMask,
                 QueryTriggerInteraction.Ignore);
 
-            if (!TryFindSnapFooting(count, lift, reach, origin.y, out var drop))
+            if (!TryFindSnapFooting(count, lift, reach, origin.y, out var drop) || !HasFloorBelow(origin, radius, reach))
             {
                 return collisions;
             }
@@ -105,6 +105,23 @@ namespace Shooter.Runtime
             return Physics.Raycast(from, Vector3.down, out var face, length, _headroomMask, QueryTriggerInteraction.Ignore)
                 ? face.normal.y
                 : normal.y;
+        }
+
+        private bool HasFloorBelow(Vector3 origin, float radius, float reach)
+        {
+            var length = GroundSnap.FloorBelowLength(radius, reach, _controller.slopeLimit) + _controller.skinWidth;
+            var count = Physics.RaycastNonAlloc(origin, Vector3.down, _groundSnapBuffer, length, _headroomMask, QueryTriggerInteraction.Ignore);
+            var body = transform;
+            for (var i = 0; i < count; i++)
+            {
+                var hit = _groundSnapBuffer[i];
+                if (hit.collider != null && !hit.collider.transform.IsChildOf(body))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private bool TryFindSnapFooting(int count, float lift, float reach, float originY, out float drop)

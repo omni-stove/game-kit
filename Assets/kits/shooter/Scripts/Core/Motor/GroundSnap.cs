@@ -33,5 +33,20 @@ namespace Shooter.Core
 
             return normalY > 0f && normalY >= (float)Math.Cos(slopeLimitDegrees * (Math.PI / 180.0));
         }
+
+        // 足元の球の当たりだけで決めないのは、崖の縁の角も届く範囲の足場に見え、崖の高さによらず縁へ吸い付くため。
+        // 体の底の球の中心から真下へこの長さの内に床がなければ戻さない。歩ける坂では中心の真下の床が radius / cos(坂) 下にあるので、その分を足す。
+        public static float FloorBelowLength(float radius, float reach, float slopeLimitDegrees)
+        {
+            if (!(slopeLimitDegrees >= 0f && slopeLimitDegrees <= 180f))
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(slopeLimitDegrees), slopeLimitDegrees, "slopeLimitDegrees must be between 0 and 180");
+            }
+
+            // 89 度で止めるのは、90 度以上で cos が 0 以下になり長さが決まらないため。
+            var cos = Math.Cos(Math.Min(slopeLimitDegrees, 89f) * (Math.PI / 180.0));
+            return (float)(radius / cos) + reach;
+        }
     }
 }

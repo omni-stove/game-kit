@@ -95,7 +95,13 @@ namespace Shooter.Core
                     Math.Max(0f, hit.Distance - lift),
                     reach + MoverSpec.SkinWidth,
                     FootingNormalY(hit, bottom.Y),
-                    MoverSpec.SlopeLimitDegrees))
+                    MoverSpec.SlopeLimitDegrees)
+                || !World.Raycast(
+                    bottom,
+                    -Vector3.UnitY,
+                    GroundSnap.FloorBelowLength(radius, reach, MoverSpec.SlopeLimitDegrees) + MoverSpec.SkinWidth,
+                    LayerMask,
+                    out _))
             {
                 return false;
             }

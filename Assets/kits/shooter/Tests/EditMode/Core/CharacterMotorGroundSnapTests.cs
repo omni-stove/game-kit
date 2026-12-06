@@ -55,7 +55,37 @@ namespace Shooter.Core.Tests
             Assert.That(leftTheGround, Is.True);
         }
 
+        [Test]
+        public void ACliffEdgeCornerIsNotFootingForTheSnap()
+        {
+            // 体の中心が縁 (z = 1) から 0.4 先に出て、細くした球は上の床の角に届く。真下の床は 2 下なので戻さない。
+            var body = NewBody(2f);
+            var start = new Vector3(0f, 0.98f, 1.4f);
+            body.Place(start, false);
+
+            Assert.That(body.SnapToGround(true, PlayerMotor.GroundedVerticalSpeed), Is.False);
+            Assert.That(body.Position, Is.EqualTo(start));
+        }
+
+        [Test]
+        public void AStepEdgeCornerWithTheLowerFloorWithinReachIsFootingForTheSnap()
+        {
+            var body = NewBody(0.2f);
+            body.Place(new Vector3(0f, 0.98f, 1.4f), false);
+
+            Assert.That(body.SnapToGround(true, PlayerMotor.GroundedVerticalSpeed), Is.True);
+            Assert.That(body.Position.Y, Is.LessThan(0.98f));
+        }
+
         private static CharacterMotorSimulation NewSimulation(float drop)
+        {
+            return new CharacterMotorSimulation(NewBody(drop), new PlayerMotor(MotorSpec.Default), _tick, -50f)
+            {
+                SpawnPosition = new Vector3(0f, 1.2f, 0f),
+            };
+        }
+
+        private static CharacterBody NewBody(float drop)
         {
             var colliders = new List<WorldCollider>
             {
@@ -64,11 +94,7 @@ namespace Shooter.Core.Tests
                 WorldCollider.Box(
                     2, 0, WorldCollider.StaticGroup, new Vector3(0f, -drop - 0.25f, 0f), new Vector3(4f, 0.25f, 40f), Quaternion.Identity),
             };
-            var body = new CharacterBody(new BvhWorldCollision(new WorldMap(colliders)), CapsuleMoverSpec.Default, _stance);
-            return new CharacterMotorSimulation(body, new PlayerMotor(MotorSpec.Default), _tick, -50f)
-            {
-                SpawnPosition = new Vector3(0f, 1.2f, 0f),
-            };
+            return new CharacterBody(new BvhWorldCollision(new WorldMap(colliders)), CapsuleMoverSpec.Default, _stance);
         }
 
         private static CharacterMotorInput Input(Vector2 move)

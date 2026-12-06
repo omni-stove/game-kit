@@ -86,6 +86,35 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
+        public void FloorBelowLengthOnAFlatLimitIsTheRadiusPlusTheReach()
+        {
+            Assert.That(GroundSnap.FloorBelowLength(0.5f, _reach, 0f), Is.EqualTo(0.8f).Within(1e-5f));
+        }
+
+        [Test]
+        public void FloorBelowLengthAddsTheDepthOfAWalkableSlope()
+        {
+            // 0.5 / cos(45°) + 0.3
+            Assert.That(GroundSnap.FloorBelowLength(0.5f, _reach, _slopeLimit), Is.EqualTo(1.0071068f).Within(1e-5f));
+        }
+
+        [Test]
+        public void FloorBelowLengthStaysFiniteAtOrAboveNinetyDegrees()
+        {
+            var at89 = GroundSnap.FloorBelowLength(0.5f, _reach, 89f);
+            Assert.That(GroundSnap.FloorBelowLength(0.5f, _reach, 90f), Is.EqualTo(at89));
+            Assert.That(GroundSnap.FloorBelowLength(0.5f, _reach, 180f), Is.EqualTo(at89));
+            Assert.That(float.IsInfinity(at89), Is.False);
+        }
+
+        [Test]
+        public void FloorBelowLengthRejectsASlopeLimitOutOfRange()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => GroundSnap.FloorBelowLength(0.5f, _reach, -1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => GroundSnap.FloorBelowLength(0.5f, _reach, 181f));
+        }
+
+        [Test]
         public void FootingRejectsASlopeLimitOutOfRange()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => GroundSnap.IsFooting(0.1f, _reach, 1f, -1f));
