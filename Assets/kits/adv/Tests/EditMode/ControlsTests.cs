@@ -40,6 +40,7 @@ namespace Adv.Tests
                 AssertBound(controls, Controls.ShakeAction, "<Keyboard>/x", "<Gamepad>/leftShoulder");
                 AssertBound(controls, Controls.PresentAction, "<Keyboard>/e", "<Gamepad>/rightTrigger");
                 AssertBound(controls, Controls.MenuAction, "<Keyboard>/tab", "<Gamepad>/start");
+                AssertBound(controls, Controls.SystemAction, "<Keyboard>/m", "<Gamepad>/select");
             }
         }
 

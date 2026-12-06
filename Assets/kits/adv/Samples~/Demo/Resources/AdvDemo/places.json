@@ -1,0 +1,6 @@
+{
+    "places": [
+        { "id": "library", "nameKey": "place.library", "descriptionKey": "place.library.description" },
+        { "id": "archive", "nameKey": "place.archive", "descriptionKey": "place.archive.description" }
+    ]
+}

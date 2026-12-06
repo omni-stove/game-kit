@@ -1,0 +1,7 @@
+{
+    "characters": [
+        { "id": "reporter", "nameKey": "character.reporter", "expressionIds": ["calm", "keen", "startled"] },
+        { "id": "librarian", "nameKey": "character.librarian", "expressionIds": ["calm", "troubled"] },
+        { "id": "student", "nameKey": "character.student", "expressionIds": ["calm", "flustered", "sorry"] }
+    ]
+}

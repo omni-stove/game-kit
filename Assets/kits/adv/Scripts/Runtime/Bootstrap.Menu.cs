@@ -8,6 +8,11 @@ namespace Adv.Runtime
         private const string MoveRow = "move";
         private const string TalkRow = "talk";
         private const string EvidenceRow = "evidence";
+        private const string ContinueRow = "continue";
+        private const string NewGameRow = "newGame";
+        private const string SaveRow = "save";
+        private const string LoadRow = "load";
+        private const string ToTitleRow = "toTitle";
 
         // 開いた順に積み、キャンセルで 1 つ前の一覧へ戻る。
         private readonly List<MenuFrame> _menus = new List<MenuFrame>();
@@ -30,6 +35,18 @@ namespace Adv.Runtime
 
             // 推理の空欄に入れる候補
             Candidates,
+
+            // 続きから・ロード・はじめから。キャンセルでは閉じない。
+            Title,
+
+            // 遊んでいる間に開く、セーブ・ロード・タイトルへ戻る
+            System,
+
+            // 書き込むスロット。Id はスロットの番号
+            SaveSlots,
+
+            // 読み込むスロット。保存のあるものだけを並べ、Id はスロットの番号
+            LoadSlots,
         }
 
         public bool IsMenuOpen => _menus.Count > 0;
@@ -37,7 +54,8 @@ namespace Adv.Runtime
         // 一番手前に開いている一覧。開いていなければ null
         public MenuKind? Menu => IsMenuOpen ? Top.Kind : (MenuKind?)null;
 
-        // 一番手前の一覧の Id の並び。場所・人物・話題・証拠品の Id、移動などの項目は move・talk・evidence、候補はその番号
+        // 一番手前の一覧の Id の並び。場所・人物・話題・証拠品の Id、移動などの項目は move・talk・evidence、候補はその番号、
+        // タイトルは continue・load・newGame、セーブの一覧は save・load・toTitle、スロットはその番号
         public IReadOnlyList<string> MenuIds => IsMenuOpen ? Top.Ids.AsReadOnly() : (IReadOnlyList<string>)System.Array.Empty<string>();
 
         public int MenuSelected => IsMenuOpen ? Top.Selected : -1;
@@ -99,10 +117,22 @@ namespace Adv.Runtime
                     Sounds.Play(_audio, _sounds.Cursor);
                     break;
                 case NovelCommand.Cancel:
-                    _menus.RemoveAt(_menus.Count - 1);
+                    if (top.Kind != MenuKind.Title)
+                    {
+                        _menus.RemoveAt(_menus.Count - 1);
+                    }
+
                     break;
                 case NovelCommand.Menu:
-                    CloseMenus();
+                    if (IsAtTitle)
+                    {
+                        _menus.RemoveRange(1, _menus.Count - 1);
+                    }
+                    else
+                    {
+                        CloseMenus();
+                    }
+
                     break;
                 case NovelCommand.Advance:
                     Decide(top);
@@ -141,6 +171,42 @@ namespace Adv.Runtime
 
                     Sounds.Play(_audio, _sounds.Choose);
                     _menus.RemoveAt(_menus.Count - 1);
+                    break;
+                case MenuKind.Title:
+                    if (id == ContinueRow)
+                    {
+                        Sounds.Play(_audio, Continue() ? _sounds.Choose : _sounds.Wrong);
+                    }
+                    else if (id == LoadRow)
+                    {
+                        OpenMenu(MenuKind.LoadSlots);
+                    }
+                    else
+                    {
+                        Sounds.Play(_audio, _sounds.Choose);
+                        NewGame();
+                    }
+
+                    break;
+                case MenuKind.System:
+                    if (id == SaveRow)
+                    {
+                        OpenMenu(MenuKind.SaveSlots);
+                    }
+                    else if (id == LoadRow)
+                    {
+                        OpenMenu(MenuKind.LoadSlots);
+                    }
+                    else
+                    {
+                        Sounds.Play(_audio, _sounds.Choose);
+                        ShowTitle();
+                    }
+
+                    break;
+                case MenuKind.SaveSlots:
+                case MenuKind.LoadSlots:
+                    DecideSave(frame);
                     break;
             }
         }
@@ -238,6 +304,34 @@ namespace Adv.Runtime
                     }
 
                     break;
+                case MenuKind.Title:
+                    if (AnySaved())
+                    {
+                        ids.Add(ContinueRow);
+                        ids.Add(LoadRow);
+                    }
+
+                    ids.Add(NewGameRow);
+                    break;
+                case MenuKind.System:
+                    if (CanSave)
+                    {
+                        ids.Add(SaveRow);
+                    }
+
+                    if (AnySaved())
+                    {
+                        ids.Add(LoadRow);
+                    }
+
+                    ids.Add(ToTitleRow);
+                    break;
+                case MenuKind.SaveSlots:
+                    ids.AddRange(SlotIds(false));
+                    break;
+                case MenuKind.LoadSlots:
+                    ids.AddRange(SlotIds(true));
+                    break;
             }
 
             return ids;
@@ -245,6 +339,7 @@ namespace Adv.Runtime
 
         private void ShowMenu()
         {
+            HoldWindow();
             if (!IsMenuOpen)
             {
                 if (_menuShown && _menuView != null)
@@ -260,7 +355,7 @@ namespace Adv.Runtime
             var rows = new string[frame.Ids.Count];
             for (var i = 0; i < rows.Length; i++)
             {
-                rows[i] = _text.Get(RowKey(frame, i));
+                rows[i] = frame.Kind == MenuKind.SaveSlots || frame.Kind == MenuKind.LoadSlots ? SlotText(frame.Ids[i]) : _text.Get(RowKey(frame, i));
             }
 
             var detailKey = DetailKey(frame, frame.Selected);
@@ -285,6 +380,14 @@ namespace Adv.Runtime
                     return _keys.Evidence;
                 case MenuKind.Present:
                     return _keys.Present;
+                case MenuKind.Title:
+                    return _keys.Title;
+                case MenuKind.System:
+                    return _keys.SystemMenu;
+                case MenuKind.SaveSlots:
+                    return _keys.Save;
+                case MenuKind.LoadSlots:
+                    return _keys.Load;
                 default:
                     var deduction = Confrontation?.Part.Deduction;
                     return deduction != null && frame.Blank >= 0 && frame.Blank < deduction.Blanks.Count ? deduction.Blanks[frame.Blank].PromptKey : string.Empty;
@@ -315,6 +418,13 @@ namespace Adv.Runtime
                 case MenuKind.Evidence:
                 case MenuKind.Present:
                     return EvidenceNameKey(id);
+                case MenuKind.Title:
+                case MenuKind.System:
+                    return id == ContinueRow ? _keys.Continue
+                        : id == LoadRow ? _keys.Load
+                        : id == NewGameRow ? _keys.NewGame
+                        : id == SaveRow ? _keys.Save
+                        : _keys.ToTitle;
                 default:
                     return CandidateNameKey(Confrontation.Part.Deduction.Blanks[frame.Blank].Candidates[index]);
             }
