@@ -13,7 +13,7 @@ namespace Rpg.Core
             Content = content ?? throw new ArgumentNullException(nameof(content));
             Field = field ?? throw new ArgumentNullException(nameof(field));
             Scripts = scripts ?? StoryScriptSpec.Default;
-            Commands = commands ?? StoryCommandSet.Default;
+            Commands = commands ?? FieldCommands.Set;
             FlagRules = flagRules ?? StoryFlagRules.Default;
 
             CheckRegions();
@@ -107,7 +107,42 @@ namespace Rpg.Core
             }
         }
 
-        // 渡す・受け取る道具はスクリプトの読み込みでは確かめられないので、内容の道具と突き合わせる。
+        // 店と宿は menu.json にあり、フィールドを読む時点では手元に無いので、メニューを読んだ側がここへ渡して確かめる。
+        public void CheckFacilities(MenuSpec menu)
+        {
+            if (menu == null)
+            {
+                throw new ArgumentNullException(nameof(menu));
+            }
+
+            for (var s = 0; s < Scripts.Scripts.Count; s++)
+            {
+                var commands = Scripts.Scripts[s].Commands;
+                for (var c = 0; c < commands.Count; c++)
+                {
+                    if (!(commands[c].Data is FieldFacility facility))
+                    {
+                        continue;
+                    }
+
+                    var isShop = string.Equals(commands[c].Type, FieldCommands.ShopId, StringComparison.Ordinal);
+                    if (isShop ? menu.FindShop(facility.Id) == null : menu.FindInn(facility.Id) == null)
+                    {
+                        throw new FieldReferenceException(
+                            FieldFile.Scripts,
+                            CommandAt(s, c) + "." + (isShop ? FieldCommands.ShopIdItem : FieldCommands.InnIdItem),
+                            "uses the " + (isShop ? "shop" : "inn") + " '" + facility.Id + "', which is not in the menu");
+                    }
+                }
+            }
+        }
+
+        private static string CommandAt(int script, int command)
+        {
+            return At(At(StoryScriptJson.ScriptsItem, script) + "." + StoryScriptJson.CommandsItem, command);
+        }
+
+        // 渡す・受け取る道具と戦う群れはスクリプトの読み込みでは確かめられないので、内容の道具と群れに突き合わせる。
         private void CheckScriptItems()
         {
             for (var s = 0; s < Scripts.Scripts.Count; s++)
@@ -119,8 +154,16 @@ namespace Rpg.Core
                     {
                         throw new FieldReferenceException(
                             FieldFile.Scripts,
-                            At(At(StoryScriptJson.ScriptsItem, s) + "." + StoryScriptJson.CommandsItem, c) + "." + StoryCommands.ItemIdItem,
+                            CommandAt(s, c) + "." + StoryCommands.ItemIdItem,
                             "uses the item '" + change.ItemId + "', which is in neither the items nor the gear items");
+                    }
+
+                    if (commands[c].Data is FieldBattle battle && Content.FindTroop(battle.TroopId) == null)
+                    {
+                        throw new FieldReferenceException(
+                            FieldFile.Scripts,
+                            CommandAt(s, c) + "." + FieldCommands.TroopIdItem,
+                            "uses the troop '" + battle.TroopId + "', which is not in the troops");
                     }
                 }
             }

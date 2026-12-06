@@ -1,0 +1,43 @@
+{
+  "slots": [
+    { "id": "hand", "itemKinds": ["harpoon", "mace"], "nameKey": "demo.slot.hand.name" },
+    { "id": "coat", "itemKinds": ["coat"], "nameKey": "demo.slot.coat.name" }
+  ],
+  "items": [
+    {
+      "id": "3e4f5a6b-7c8d-4e9f-8a1b-2c3d4e5f6071",
+      "kind": "harpoon",
+      "nameKey": "demo.gear.old-harpoon.name",
+      "descriptionKey": "demo.gear.old-harpoon.description",
+      "price": 45,
+      "modifiers": [{ "statId": "attack", "kind": "Flat", "value": 4 }]
+    },
+    {
+      "id": "4f5a6b7c-8d9e-4f0a-9b2c-3d4e5f607182",
+      "kind": "mace",
+      "nameKey": "demo.gear.iron-mace.name",
+      "descriptionKey": "demo.gear.iron-mace.description",
+      "price": 40,
+      "modifiers": [
+        { "statId": "attack", "kind": "Flat", "value": 2 },
+        { "statId": "magic", "kind": "Flat", "value": 2 }
+      ]
+    },
+    {
+      "id": "5a6b7c8d-9e0f-4a1b-8c3d-4e5f60718293",
+      "kind": "coat",
+      "nameKey": "demo.gear.oilskin-coat.name",
+      "descriptionKey": "demo.gear.oilskin-coat.description",
+      "price": 35,
+      "modifiers": [{ "statId": "defense", "kind": "Flat", "value": 3 }]
+    },
+    {
+      "id": "6b7c8d9e-0f1a-4b2c-9d4e-5f6071829304",
+      "kind": "harpoon",
+      "nameKey": "demo.gear.steel-harpoon.name",
+      "descriptionKey": "demo.gear.steel-harpoon.description",
+      "price": 90,
+      "modifiers": [{ "statId": "attack", "kind": "Flat", "value": 8 }]
+    }
+  ]
+}

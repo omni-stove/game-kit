@@ -27,6 +27,34 @@
       ],
       "experience": 4,
       "money": 3
+    },
+    {
+      "id": "goblin",
+      "nameKey": "rpg.enemy.goblin.name",
+      "descriptionKey": "rpg.enemy.goblin.description",
+      "visualId": "rpg.enemy.goblin",
+      "stats": [
+        { "statId": "maxHp", "value": 16 },
+        { "statId": "attack", "value": 10 },
+        { "statId": "defense", "value": 4 },
+        { "statId": "speed", "value": 5 }
+      ],
+      "experience": 7,
+      "money": 6
+    },
+    {
+      "id": "guardian",
+      "nameKey": "rpg.enemy.guardian.name",
+      "descriptionKey": "rpg.enemy.guardian.description",
+      "visualId": "rpg.enemy.guardian",
+      "stats": [
+        { "statId": "maxHp", "value": 70 },
+        { "statId": "attack", "value": 16 },
+        { "statId": "defense", "value": 6 },
+        { "statId": "speed", "value": 4 }
+      ],
+      "experience": 40,
+      "money": 100
     }
   ]
 }

@@ -10,6 +10,17 @@
       "safeSteps": 4,
       "chancePerStep": 0.04,
       "maxChance": 0.2
+    },
+    {
+      "id": "cave-floor",
+      "troops": [
+        { "troopId": "goblins", "weight": 2 },
+        { "troopId": "goblin-and-bat", "weight": 2 },
+        { "troopId": "slime-and-bat", "weight": 1 }
+      ],
+      "safeSteps": 3,
+      "chancePerStep": 0.06,
+      "maxChance": 0.25
     }
   ],
   "maps": [
@@ -42,7 +53,9 @@
           "stepSeconds": 0.6,
           "nameKey": "rpg.npc.villager.name",
           "visualId": "rpg.npc.villager"
-        }
+        },
+        { "id": "shopkeeper", "x": 3, "y": 1, "scriptId": "rpg.village.shop", "nameKey": "rpg.npc.shopkeeper.name", "visualId": "rpg.npc.shopkeeper" },
+        { "id": "innkeeper", "x": 7, "y": 1, "scriptId": "rpg.village.inn", "nameKey": "rpg.npc.innkeeper.name", "visualId": "rpg.npc.innkeeper" }
       ],
       "things": [
         { "id": "sign", "x": 7, "y": 3, "scriptId": "rpg.village.sign", "solid": true, "visualId": "rpg.thing.sign" }
@@ -66,7 +79,7 @@
         "############",
         "#,,,,,,,,,,#",
         "#,,,,TT,,,,#",
-        "=,,,,,,,,,,#",
+        "=,,,,,,,,,,=",
         "#,,,,,,,,,,#",
         "#,,,,,,,,,,#",
         "############"
@@ -89,8 +102,83 @@
           "visualId": "rpg.thing.chest"
         }
       ],
-      "entrances": [{ "id": "west", "x": 1, "y": 3, "facing": "Right" }],
-      "exits": [{ "id": "to-village", "x": 0, "y": 3, "toMapId": "village", "toEntranceId": "east" }]
+      "entrances": [
+        { "id": "west", "x": 1, "y": 3, "facing": "Right" },
+        { "id": "east", "x": 10, "y": 3, "facing": "Left" }
+      ],
+      "exits": [
+        { "id": "to-village", "x": 0, "y": 3, "toMapId": "village", "toEntranceId": "east" },
+        { "id": "to-cave", "x": 11, "y": 3, "toMapId": "cave", "toEntranceId": "mouth" }
+      ]
+    },
+    {
+      "id": "cave",
+      "rows": [
+        "############",
+        "#~~~~#~~~~~#",
+        "=~~~~#~##~~#",
+        "#~~#~~~#~~~#",
+        "#~~#~~~#~#~#",
+        "#~~#####~#~#",
+        "#~~~~~~~~#v#",
+        "############"
+      ],
+      "legend": [
+        { "symbol": "#", "passable": false, "visualId": "rpg.tile.rock" },
+        { "symbol": "~", "regionId": "cave-floor", "visualId": "rpg.tile.cave" },
+        { "symbol": "=", "visualId": "rpg.tile.road" },
+        { "symbol": "v", "visualId": "rpg.tile.stairs" }
+      ],
+      "chests": [
+        {
+          "id": "chest",
+          "x": 6,
+          "y": 4,
+          "items": [{ "itemId": "a3d2e1f0-5b6c-4d7e-8f9a-0b1c2d3e4f5a", "count": 1 }],
+          "money": 30,
+          "visualId": "rpg.thing.chest"
+        },
+        {
+          "id": "corner-chest",
+          "x": 1,
+          "y": 6,
+          "items": [{ "itemId": "6b1f3c2a-8d4e-4a7b-9c1d-2e5f8a0b3c4d", "count": 2 }],
+          "visualId": "rpg.thing.chest"
+        }
+      ],
+      "entrances": [
+        { "id": "mouth", "x": 1, "y": 2, "facing": "Right" },
+        { "id": "stairs", "x": 10, "y": 5, "facing": "Up" }
+      ],
+      "exits": [
+        { "id": "to-meadow", "x": 0, "y": 2, "toMapId": "meadow", "toEntranceId": "east" },
+        { "id": "to-depths", "x": 10, "y": 6, "toMapId": "depths", "toEntranceId": "stairs" }
+      ]
+    },
+    {
+      "id": "depths",
+      "rows": [
+        "#########",
+        "#.......#",
+        "#.......#",
+        "#.......#",
+        "#.......#",
+        "#...^...#",
+        "#########"
+      ],
+      "legend": [
+        { "symbol": "#", "passable": false, "visualId": "rpg.tile.rock" },
+        { "symbol": ".", "visualId": "rpg.tile.cave" },
+        { "symbol": "^", "visualId": "rpg.tile.stairs" }
+      ],
+      "npcs": [
+        { "id": "guardian", "x": 4, "y": 1, "scriptId": "rpg.depths.guardian", "nameKey": "rpg.npc.guardian.name", "visualId": "rpg.npc.guardian" }
+      ],
+      "things": [
+        { "id": "statue", "x": 2, "y": 3, "scriptId": "rpg.depths.statue", "solid": true, "visualId": "rpg.thing.statue" }
+      ],
+      "entrances": [{ "id": "stairs", "x": 4, "y": 4, "facing": "Up" }],
+      "exits": [{ "id": "to-cave", "x": 4, "y": 5, "toMapId": "cave", "toEntranceId": "stairs" }]
     }
   ]
 }

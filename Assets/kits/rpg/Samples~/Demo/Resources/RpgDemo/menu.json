@@ -1,0 +1,25 @@
+{
+  "wearers": [
+    { "itemId": "3e4f5a6b-7c8d-4e9f-8a1b-2c3d4e5f6071", "memberIds": ["sailor"] },
+    { "itemId": "4f5a6b7c-8d9e-4f0a-9b2c-3d4e5f607182", "memberIds": ["cleric"] },
+    { "itemId": "6b7c8d9e-0f1a-4b2c-9d4e-5f6071829304", "memberIds": ["sailor"] }
+  ],
+  "items": [
+    { "itemId": "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f", "target": "One", "hp": 25 },
+    { "itemId": "2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f60", "target": "One", "mp": 8 }
+  ],
+  "shops": [
+    {
+      "id": "harbor-shop",
+      "nameKey": "demo.shop.harbor-shop.name",
+      "stock": [
+        "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
+        "2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f60",
+        "5a6b7c8d-9e0f-4a1b-8c3d-4e5f60718293",
+        "6b7c8d9e-0f1a-4b2c-9d4e-5f6071829304"
+      ],
+      "sellRate": 0.5
+    }
+  ],
+  "inns": [{ "id": "harbor-inn", "nameKey": "demo.inn.harbor-inn.name", "price": 15 }]
+}

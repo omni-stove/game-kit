@@ -1,0 +1,116 @@
+{
+  "facingFlag": "demo.field.facing",
+  "regions": [
+    {
+      "id": "sand",
+      "troops": [
+        { "troopId": "crabs", "weight": 3 },
+        { "troopId": "crab-and-gull", "weight": 1 }
+      ],
+      "safeSteps": 4,
+      "chancePerStep": 0.05,
+      "maxChance": 0.2
+    },
+    {
+      "id": "stairwell",
+      "troops": [{ "troopId": "ghosts", "weight": 1 }],
+      "safeSteps": 2,
+      "chancePerStep": 0.08,
+      "maxChance": 0.3
+    }
+  ],
+  "maps": [
+    {
+      "id": "port",
+      "rows": [
+        "#########",
+        "#.......#",
+        "#.......#",
+        "#.......=",
+        "#.......#",
+        "#########"
+      ],
+      "legend": [
+        { "symbol": "#", "passable": false, "visualId": "demo.tile.pier" },
+        { "symbol": ".", "visualId": "demo.tile.boards" },
+        { "symbol": "=", "visualId": "demo.tile.path" }
+      ],
+      "npcs": [
+        { "id": "merchant", "x": 2, "y": 1, "scriptId": "demo.port.shop", "nameKey": "demo.npc.merchant.name", "visualId": "demo.npc.merchant" },
+        { "id": "keeper", "x": 6, "y": 1, "scriptId": "demo.port.inn", "nameKey": "demo.npc.keeper.name", "visualId": "demo.npc.keeper" },
+        { "id": "fisher", "x": 4, "y": 4, "facing": "Up", "scriptId": "demo.port.fisher", "nameKey": "demo.npc.fisher.name", "visualId": "demo.npc.fisher" }
+      ],
+      "chests": [
+        {
+          "id": "crate",
+          "x": 1,
+          "y": 4,
+          "items": [{ "itemId": "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f", "count": 1 }],
+          "money": 10,
+          "visualId": "demo.thing.crate"
+        }
+      ],
+      "entrances": [{ "id": "east", "x": 7, "y": 3, "facing": "Left" }],
+      "exits": [{ "id": "to-shore", "x": 8, "y": 3, "toMapId": "shore", "toEntranceId": "west" }]
+    },
+    {
+      "id": "shore",
+      "rows": [
+        "##########",
+        "#,,,,,,,,#",
+        "=,,,,,,,,=",
+        "#,,,,,,,,#",
+        "##########"
+      ],
+      "legend": [
+        { "symbol": "#", "passable": false, "visualId": "demo.tile.cliff" },
+        { "symbol": ",", "regionId": "sand", "visualId": "demo.tile.sand" },
+        { "symbol": "=", "visualId": "demo.tile.path" }
+      ],
+      "chests": [
+        {
+          "id": "driftwood",
+          "x": 8,
+          "y": 1,
+          "items": [{ "itemId": "2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f60", "count": 1 }],
+          "visualId": "demo.thing.driftwood"
+        }
+      ],
+      "entrances": [
+        { "id": "west", "x": 1, "y": 2, "facing": "Right" },
+        { "id": "east", "x": 8, "y": 2, "facing": "Left" }
+      ],
+      "exits": [
+        { "id": "to-port", "x": 0, "y": 2, "toMapId": "port", "toEntranceId": "east" },
+        { "id": "to-lighthouse", "x": 9, "y": 2, "toMapId": "lighthouse", "toEntranceId": "door" }
+      ]
+    },
+    {
+      "id": "lighthouse",
+      "rows": [
+        "#########",
+        "#~~...~~#",
+        "#~~...~~#",
+        "#~~...~~#",
+        "#~~...~~#",
+        "#~~...~~#",
+        "#~~.=.~~#",
+        "#########"
+      ],
+      "legend": [
+        { "symbol": "#", "passable": false, "visualId": "demo.tile.stone" },
+        { "symbol": "~", "regionId": "stairwell", "visualId": "demo.tile.steps" },
+        { "symbol": ".", "visualId": "demo.tile.floor" },
+        { "symbol": "=", "visualId": "demo.tile.door" }
+      ],
+      "npcs": [
+        { "id": "storm-bird", "x": 4, "y": 1, "scriptId": "demo.lighthouse.bird", "nameKey": "demo.npc.storm-bird.name", "visualId": "demo.npc.storm-bird" }
+      ],
+      "things": [
+        { "id": "lamp", "x": 5, "y": 3, "scriptId": "demo.lighthouse.lamp", "solid": true, "visualId": "demo.thing.lamp" }
+      ],
+      "entrances": [{ "id": "door", "x": 4, "y": 5, "facing": "Up" }],
+      "exits": [{ "id": "to-shore", "x": 4, "y": 6, "toMapId": "shore", "toEntranceId": "east" }]
+    }
+  ]
+}
