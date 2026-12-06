@@ -34,6 +34,8 @@
 5. 撃つスロットごとに `new ShotEmitter(stats.ShotOf(slot), robotId)` を持ち、毎フレーム `Tick` に引き金・銃口・狙う向きを渡す。出た `Projectile` は毎フレーム `Advance(dt, 相手の RobotCapsule)` で動かし、`TryHit` が返す `ShotHit` の `Damage` を体力に、`DownPower` をダウン値に当てる。撃ち方を足すときは `parts.json` の `shot` に `kind` (`straight` / `homing` / `arc` / `placed` / `pod`) と値を書く。
 6. 転倒は機体ごとに `new DownMeter(spec, stats.DownResistance)` を持ち、被弾で `Hit(shot.DownPower)`、毎フレーム `Tick(秒)` を呼ぶ。上限・減衰・転倒秒数・起き上がり無敵の秒数は `tuning.json` の `downMax`・`downDecayPerSecond`・`downedSeconds`・`getUpInvulnerableSeconds` で決まる。`Hit` が `Missed` を返した弾はダメージも与えない。
 7. 機体は `new Robot(id, stats, spec, world, position, facing)` で作り、毎フレーム `Step(input, deltaSeconds, candidates)` に入力と、相手の `AsCandidate()` の一覧を渡す。
+8. 組み替え画面を出すには、`OwnedPartsJson.OpenSaves(storage, backupSpec, parts, log)` で開いたセーブから `OwnedPartsJson.TryLoad` で所持を読み、無ければ `Resources/Arena/starter.json` を `OwnedPartsJson.ParseStarter` で読む。`new LoadoutEditor(owned, parts, spec.BaseStats)` を `ArenaSignals.Loadout` に出す。
+9. シーンに `LoadoutScreen` を置いて `Use(文の表, セーブ)` を呼ぶ。上下でスロット、左右でパーツを替え、Enter で決めると能力を `ArenaSignals.LocalRobot` に出して所持を書き、Esc で決めた組に戻す。
 
 ## 確かめる
 

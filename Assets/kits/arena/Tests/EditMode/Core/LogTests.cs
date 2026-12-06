@@ -17,6 +17,14 @@ namespace Arena.Core.Tests
         }
 
         [Test]
+        public void AFailedSaveNamesTheSlotAndKeepsTheLoadout()
+        {
+            Assert.That(
+                Log.SaveFailed("arena-parts", "disk full"),
+                Is.EqualTo("[Arena] the owned parts could not be saved to 'arena-parts': disk full; the loadout is kept until the game ends"));
+        }
+
+        [Test]
         public void AMissingPickNamesTheIdAndWhatIsUsedInstead()
         {
             Assert.That(

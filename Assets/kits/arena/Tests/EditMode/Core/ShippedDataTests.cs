@@ -76,6 +76,23 @@ namespace Arena.Core.Tests
         }
 
         [Test]
+        public void TheShippedStarterMatchesTheDefaultsAndCanBeBuilt()
+        {
+            var parts = PartsJson.Parse(File.ReadAllText(PathOf("parts.json")), "parts.json");
+            var starter = OwnedPartsJson.ParseStarter(File.ReadAllText(PathOf("starter.json")), "starter.json", parts);
+            var expected = OwnedParts.Starter;
+
+            Assert.That(starter.PartIds, Is.EqualTo(expected.PartIds));
+            foreach (var slot in PartSlots.All)
+            {
+                Assert.That(starter.Loadout.IdOf(slot), Is.EqualTo(expected.Loadout.IdOf(slot)), slot.ToString());
+            }
+
+            Assert.DoesNotThrow(() => RobotStatsComposer.Compose(starter.Loadout, parts));
+            Assert.That(starter.Owns(PartCatalog.GlideLegsId), Is.False, "a part is left to obtain, so the screen shows a part the player cannot pick");
+        }
+
+        [Test]
         public void TheShippedDataHoldsTwoFramesAndLegsAndOneOfEachShooterAndTwoRobots()
         {
             var parts = PartsJson.Parse(File.ReadAllText(PathOf("parts.json")), "parts.json");

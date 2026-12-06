@@ -12,8 +12,8 @@ namespace Arena.Tests
         {
             var paths = new[]
             {
-                ResourcePaths.TuningPath, ResourcePaths.PartsPath, ResourcePaths.RobotsPath, ResourcePaths.StagesPath, ResourcePaths.InputActionsPath,
-                ResourcePaths.BehaviorsPath,
+                ResourcePaths.TuningPath, ResourcePaths.PartsPath, ResourcePaths.RobotsPath, ResourcePaths.StarterPath, ResourcePaths.StagesPath,
+                ResourcePaths.InputActionsPath, ResourcePaths.BehaviorsPath,
             };
 
             Assert.That(paths, Is.Unique);
@@ -30,12 +30,14 @@ namespace Arena.Tests
             var tuning = Resources.Load<TextAsset>(ResourcePaths.TuningPath);
             var parts = Resources.Load<TextAsset>(ResourcePaths.PartsPath);
             var robots = Resources.Load<TextAsset>(ResourcePaths.RobotsPath);
+            var starter = Resources.Load<TextAsset>(ResourcePaths.StarterPath);
             var stages = Resources.Load<TextAsset>(ResourcePaths.StagesPath);
             var behaviors = Resources.Load<TextAsset>(ResourcePaths.BehaviorsPath);
 
             Assert.That(tuning, Is.Not.Null);
             Assert.That(parts, Is.Not.Null);
             Assert.That(robots, Is.Not.Null);
+            Assert.That(starter, Is.Not.Null);
             Assert.That(stages, Is.Not.Null);
             Assert.That(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath), Is.Not.Null);
             Assert.That(behaviors, Is.Not.Null);
@@ -43,6 +45,7 @@ namespace Arena.Tests
             var catalog = PartsJson.Parse(parts.text, parts.name);
             Assert.That(catalog.Contains(PartCatalog.SturdyFrameId), Is.True);
             Assert.That(RobotsJson.Parse(robots.text, robots.name, catalog).Contains(RobotCatalog.SwiftId), Is.True);
+            Assert.That(OwnedPartsJson.ParseStarter(starter.text, starter.name, catalog).Owns(PartCatalog.SturdyFrameId), Is.True);
             Assert.That(StageJson.Parse(stages.text, stages.name)[1].Id, Is.EqualTo(StageSpec.PillarsId));
             Assert.That(ContentJson.ParseTrees(behaviors.text, behaviors.name)[1].Id, Is.EqualTo(Brain.SkirmisherId));
         }

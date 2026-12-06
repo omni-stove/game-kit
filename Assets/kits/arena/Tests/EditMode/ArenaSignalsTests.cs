@@ -25,6 +25,8 @@ namespace Arena.Tests
         {
             Assert.That(ArenaSignals.LocalRobot, Is.InstanceOf<GameSignal<RobotStats>>());
             Assert.That(ArenaSignals.LocalRobot.HasValue, Is.False);
+            Assert.That(ArenaSignals.Loadout, Is.InstanceOf<GameSignal<LoadoutEditor>>());
+            Assert.That(ArenaSignals.Loadout.HasValue, Is.False);
         }
 
         [Test]
@@ -35,6 +37,7 @@ namespace Arena.Tests
             ArenaSignals.LocalRobot.Changed += heard.Add;
             var stats = RobotStatsComposer.Compose(RobotCatalog.Default.Find(RobotCatalog.BastionId).Loadout, PartCatalog.Default);
             ArenaSignals.LocalRobot.Publish(stats);
+            ArenaSignals.Loadout.Publish(new LoadoutEditor(OwnedParts.Starter, PartCatalog.Default));
             created.Publish("value");
 
             ArenaSignals.ResetAll();
@@ -42,6 +45,7 @@ namespace Arena.Tests
 
             Assert.That(heard, Has.Count.EqualTo(1));
             Assert.That(created.HasValue, Is.False);
+            Assert.That(ArenaSignals.Loadout.HasValue, Is.False);
         }
     }
 }
