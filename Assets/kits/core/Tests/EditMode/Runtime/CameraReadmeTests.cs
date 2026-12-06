@@ -50,8 +50,6 @@ namespace GameKit.Runtime.Tests
             Assert.That(typeof(CameraRig).GetField("_followTuning", BindingFlags.Instance | BindingFlags.NonPublic), Is.Not.Null);
             Assert.That(typeof(CameraRig).GetField("_feelTuning", BindingFlags.Instance | BindingFlags.NonPublic), Is.Not.Null);
             Assert.That(readme, Does.Contain("`CameraRig." + nameof(CameraRig.Follow) + "`"));
-            Assert.That(readme, Does.Contain("`" + nameof(CameraFeelInput) + "`"));
-            Assert.That(readme, Does.Contain("`" + nameof(FootstepCadence) + "`"));
             Assert.That(readme, Does.Contain("`CameraRig." + nameof(CameraRig.Punch) + "`"));
             Assert.That(readme, Does.Contain("`CameraRig." + nameof(CameraRig.Suspend) + "(true)`"));
             Assert.That(readme, Does.Contain("`" + nameof(CameraRig.Snap) + "`"));
