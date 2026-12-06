@@ -46,6 +46,7 @@ namespace GameKit.Runtime
 
         private Camera _boundCamera;
         private float _baseFov;
+        private bool _baseFovExplicit;
         private Quaternion _lookRotation = Quaternion.identity;
         private bool _suspended;
         private bool _warnedNoCamera;
@@ -137,6 +138,7 @@ namespace GameKit.Runtime
                 }
 
                 _baseFov = value;
+                _baseFovExplicit = true;
             }
         }
 
@@ -211,6 +213,11 @@ namespace GameKit.Runtime
             }
 
             var target = _target();
+            if (!IsFinite(target))
+            {
+                return false;
+            }
+
             Follower.Snap(target);
             Feeler.Reset();
             _lastFeel = CameraFeelSample.Zero;
@@ -355,7 +362,11 @@ namespace GameKit.Runtime
             if (camera != _boundCamera)
             {
                 _boundCamera = camera;
-                _baseFov = camera.fieldOfView;
+                if (!_baseFovExplicit)
+                {
+                    _baseFov = camera.fieldOfView;
+                }
+
                 _lookRotation = camera.transform.rotation;
             }
 

@@ -215,6 +215,32 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void ABaseFovSetBeforeTheFirstTickIsKept()
+        {
+            LogAssert.Expect(LogType.Warning, _bothMissing);
+            LogAssert.Expect(LogType.Log, "[CameraRig] tuning follow=built-in defaults feel=built-in defaults");
+            LogAssert.Expect(LogType.Log, "[CameraRig] following target at (1, 2, 3) camera='RigCamera'");
+
+            _rig.BaseFov = 70f;
+            _rig.Follow(_target);
+            _rig.Tick(0.02f);
+
+            Assert.That(_rig.BaseFov, Is.EqualTo(70f));
+            Assert.That(_camera.fieldOfView, Is.EqualTo(70f).Within(_tolerance));
+        }
+
+        [Test]
+        public void SnapWithANonFiniteTargetReturnsFalseWithoutThrowing()
+        {
+            LogAssert.Expect(LogType.Warning, _bothMissing);
+            LogAssert.Expect(LogType.Log, "[CameraRig] tuning follow=built-in defaults feel=built-in defaults");
+
+            _rig.Follow(() => new NumericsVector3(float.NaN, 0f, 0f));
+
+            Assert.That(_rig.Snap(), Is.False);
+        }
+
+        [Test]
         public void ADestroyedTargetStopsTheFollowAndLeavesTheCamera()
         {
             _rig.Follow(_target);
