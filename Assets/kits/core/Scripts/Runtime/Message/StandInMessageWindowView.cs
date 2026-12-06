@@ -1,0 +1,76 @@
+using UnityEngine;
+
+namespace GameKit.Runtime
+{
+    // 差し替えの Prefab が空のときだけ使う仮の窓。uGUI にしないのは、Canvas も EventSystem も無い空のシーンに置くだけで読めるようにするため。
+    // 送り待ちの印を文字にせず四角で描くのは、仮の窓にも表示の文言を持たせないため。
+    [DisallowMultipleComponent]
+    public sealed class StandInMessageWindowView : MessageWindowView
+    {
+        public const float HeightFraction = 0.28f;
+        public const float MarginPixels = 16f;
+        public const float SpeakerHeightPixels = 28f;
+        public const float MarkSizePixels = 12f;
+        public const float MarkBlinkSeconds = 0.5f;
+
+        private string _speaker = string.Empty;
+        private string _body = string.Empty;
+        private bool _waiting;
+        private bool _visible;
+        private GUIStyle _speakerStyle;
+        private GUIStyle _bodyStyle;
+
+        public bool IsVisible => _visible;
+
+        public string Speaker => _speaker;
+
+        public string Body => _body;
+
+        public bool IsWaitingForAdvance => _waiting;
+
+        public override void Show(string speaker, string body, bool waitingForAdvance)
+        {
+            _speaker = speaker ?? string.Empty;
+            _body = body ?? string.Empty;
+            _waiting = waitingForAdvance;
+            _visible = true;
+        }
+
+        public override void Hide()
+        {
+            _visible = false;
+        }
+
+        private void OnGUI()
+        {
+            if (!_visible)
+            {
+                return;
+            }
+
+            // GUI.skin は OnGUI の中でしか読めないので、最初に描くときに作る。
+            _speakerStyle ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
+            _bodyStyle ??= new GUIStyle(GUI.skin.label) { wordWrap = true, alignment = TextAnchor.UpperLeft };
+
+            var height = Screen.height * HeightFraction;
+            var window = new Rect(MarginPixels, Screen.height - height - MarginPixels, Screen.width - (MarginPixels * 2f), height);
+            GUI.Box(window, GUIContent.none);
+
+            var inner = new Rect(window.x + MarginPixels, window.y + MarginPixels, window.width - (MarginPixels * 2f), window.height - (MarginPixels * 2f));
+            var bodyTop = inner.y;
+            if (_speaker.Length > 0)
+            {
+                GUI.Label(new Rect(inner.x, inner.y, inner.width, SpeakerHeightPixels), _speaker, _speakerStyle);
+                bodyTop += SpeakerHeightPixels;
+            }
+
+            GUI.Label(new Rect(inner.x, bodyTop, inner.width, inner.yMax - bodyTop), _body, _bodyStyle);
+
+            if (_waiting && Mathf.Repeat(Time.unscaledTime, MarkBlinkSeconds * 2f) < MarkBlinkSeconds)
+            {
+                var mark = new Rect(inner.xMax - MarkSizePixels, inner.yMax - MarkSizePixels, MarkSizePixels, MarkSizePixels);
+                GUI.DrawTexture(mark, Texture2D.whiteTexture);
+            }
+        }
+    }
+}
