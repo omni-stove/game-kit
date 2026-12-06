@@ -17,7 +17,6 @@ namespace Arena.Runtime
         public const string RobotKind = "robot";
         public const string StageKind = "stage";
 
-        private static readonly Predicate<Projectile> _gone = p => !p.IsAlive;
 
         [SerializeField]
         private AssetOverride<TextAsset> _tuning;
@@ -55,7 +54,6 @@ namespace Arena.Runtime
         [SerializeField]
         private Camera _camera;
 
-        private readonly HashSet<Projectile> _seenShots = new HashSet<Projectile>();
         private IOpponentDriver _opponent = IdleOpponent.Instance;
         private AudioSource _audio;
 
@@ -241,7 +239,6 @@ namespace Arena.Runtime
                 Debug.LogWarning(problem);
             }
 
-            _seenShots.Clear();
             Subscribe(Game);
             EnsureStage();
             _stage.Place(Game);
@@ -342,8 +339,13 @@ namespace Arena.Runtime
             var deltaSeconds = Mathf.Min(Time.deltaTime, MaxStepSeconds);
             var first = Controls.Read();
             var second = _opponent.Drive(Game, Game.SecondId, deltaSeconds);
+            var released = ReleasesOfFirst();
             Game.Step(first, second, deltaSeconds);
-            NoticeNewShots();
+            if (ReleasesOfFirst() > released)
+            {
+                Play(_sounds.Fire);
+            }
+
             _stage.Sync(Game);
         }
 
@@ -357,23 +359,12 @@ namespace Arena.Runtime
             CameraRig.Follow(_camera, Game, Game.FirstId);
         }
 
-        // Game は弾を出したことをイベントで知らせないので、前のフレームに無かった弾を見て発射の音を鳴らす。
-        private void NoticeNewShots()
+        // Game は弾を出したことをイベントで知らせず、出したその刻みで消えた弾は一覧にも残らないので、銃・ボム・子機の出した回数の合計の増えで見る。
+        private int ReleasesOfFirst()
         {
-            var fired = false;
-            foreach (var projectile in Game.Projectiles)
-            {
-                if (_seenShots.Add(projectile) && projectile.OwnerId == Game.FirstId)
-                {
-                    fired = true;
-                }
-            }
-
-            _seenShots.RemoveWhere(_gone);
-            if (fired)
-            {
-                Play(_sounds.Fire);
-            }
+            return Game.EmitterOf(Game.FirstId, PartSlot.Gun).ReleaseCount
+                + Game.EmitterOf(Game.FirstId, PartSlot.Bomb).ReleaseCount
+                + Game.EmitterOf(Game.FirstId, PartSlot.Pod).ReleaseCount;
         }
 
         private void EnsureStage()
