@@ -27,5 +27,9 @@
   "gaugeDrainPerSecond": 0.5,
   "gaugeRefillPerSecond": 0.25,
   "boostScale": 2,
-  "brakeScale": 0.5
+  "brakeScale": 0.5,
+  "ringRadius": 3,
+  "ringHeal": 3,
+  "chainBonus": 100,
+  "accuracyBonus": 1000
 }
