@@ -31,6 +31,8 @@ namespace Shooter.Runtime
         private CharacterStrideSettings _ownedSettings;
         private StrideSpec _spec;
         private CharacterAnimator _character;
+        private CharacterHitRecoil _recoil;
+        private CharacterLook _look;
         private Animator _checked;
         private bool _supported;
         private Transform _waist;
@@ -162,7 +164,7 @@ namespace Shooter.Runtime
 
         private void LateUpdate()
         {
-            _turns.Restore();
+            RestoreBones();
             if (!IsSupported() || Mathf.Abs(_legDegrees) < MinLegDegrees)
             {
                 return;
@@ -176,6 +178,34 @@ namespace Shooter.Runtime
             _turns.Turn(_waist, Quaternion.Inverse(hips));
             _turns.Turn(animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg), thigh);
             _turns.Turn(animator.GetBoneTransform(HumanBodyBones.RightUpperLeg), thigh);
+        }
+
+        // 同じ骨を後から回す CharacterHitRecoil と CharacterLook を先に戻さないと、動きが書かれないフレームでひねりが積み重なる。
+        private void RestoreBones()
+        {
+            if (_recoil == null)
+            {
+                _recoil = GetComponent<CharacterHitRecoil>();
+            }
+
+            if (_recoil != null)
+            {
+                _recoil.RestoreBones();
+            }
+            else
+            {
+                if (_look == null)
+                {
+                    _look = GetComponent<CharacterLook>();
+                }
+
+                if (_look != null)
+                {
+                    _look.RestoreBones();
+                }
+            }
+
+            _turns.Restore();
         }
 
         private bool IsSupported()
