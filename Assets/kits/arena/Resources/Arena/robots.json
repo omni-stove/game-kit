@@ -9,7 +9,8 @@
         "gun": "gun.needle",
         "bomb": "bomb.lob",
         "pod": "pod.drifter"
-      }
+      },
+      "behaviorId": "brawler"
     },
     {
       "id": "robot.swift",
@@ -20,7 +21,8 @@
         "gun": "gun.needle",
         "bomb": "bomb.lob",
         "pod": "pod.drifter"
-      }
+      },
+      "behaviorId": "skirmisher"
     }
   ]
 }

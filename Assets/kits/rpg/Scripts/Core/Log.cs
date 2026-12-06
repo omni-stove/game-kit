@@ -22,6 +22,72 @@ namespace Rpg.Core
             return Tag + " the input actions '" + name + "' could not be used: " + message;
         }
 
+        public static string TroopMissing(string troopId)
+        {
+            return Tag + " no troop '" + troopId + "' in the troops; no battle was started";
+        }
+
+        public static string BattleRefused(string troopId, ModeSwitchResult result)
+        {
+            return Tag + " the battle with '" + troopId + "' could not start (" + result + ")";
+        }
+
+        public static string BattleStarted(string troopId, int enemies, int seed)
+        {
+            return Tag + " battle with '" + troopId + "' started (" + Number(enemies) + " enemies, seed " + Number(seed) + ")";
+        }
+
+        public static string BattleEnded(string troopId, BattleOutcome outcome, int rounds)
+        {
+            return Tag + " battle with '" + troopId + "' ended: " + outcome + " after " + Number(rounds) + " rounds";
+        }
+
+        public static string LeveledUp(string memberId, int level)
+        {
+            return Tag + " '" + memberId + "' reached level " + Number(level);
+        }
+
+        public static string ChoiceRefused(string battlerId, BattleCommand command, BattleChoiceResult result)
+        {
+            return Tag + " '" + battlerId + "' could not choose " + command + " (" + result + ")";
+        }
+
+        public static string MenuOpened(string shopId, string innId)
+        {
+            var at = shopId.Length > 0 ? " at the shop '" + shopId + "'" : innId.Length > 0 ? " at the inn '" + innId + "'" : string.Empty;
+            return Tag + " menu opened" + at;
+        }
+
+        public static string MenuClosed()
+        {
+            return Tag + " menu closed";
+        }
+
+        public static string Equipped(string memberId, string slotId, string gearId, EquipResult result)
+        {
+            return Tag + " '" + memberId + "' slot '" + slotId + "' <- '" + (gearId ?? "(none)") + "': " + result;
+        }
+
+        public static string ItemUsed(string itemId, string memberId, ItemUseResult result)
+        {
+            return Tag + " used '" + itemId + "' on '" + (memberId ?? "(all)") + "': " + result;
+        }
+
+        public static string Bought(string itemId, TradeResult result, int money)
+        {
+            return Tag + " bought '" + itemId + "': " + result + " (money " + Number(money) + ")";
+        }
+
+        public static string Sold(string itemId, TradeResult result, int money)
+        {
+            return Tag + " sold '" + itemId + "': " + result + " (money " + Number(money) + ")";
+        }
+
+        public static string Stayed(string innId, InnResult result, int money)
+        {
+            return Tag + " stayed at '" + innId + "': " + result + " (money " + Number(money) + ")";
+        }
+
         public static string NoFieldMap(string mapId)
         {
             return mapId.Length == 0

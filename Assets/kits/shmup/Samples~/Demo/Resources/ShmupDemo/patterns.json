@@ -1,0 +1,68 @@
+{
+  "patterns": [
+    {
+      "id": "petals",
+      "kind": "Ring",
+      "count": 12,
+      "angle": 15,
+      "speed": 110,
+      "angularVelocity": 25,
+      "radius": 4,
+      "visualId": "bullet.round"
+    },
+    {
+      "id": "needles",
+      "kind": "Aimed",
+      "count": 3,
+      "spread": 20,
+      "speed": 200,
+      "radius": 3,
+      "interval": 0.15,
+      "repeat": 5,
+      "visualId": "bullet.needle"
+    },
+    {
+      "id": "curtain",
+      "kind": "Fan",
+      "count": 9,
+      "angle": 270,
+      "spread": 120,
+      "speed": 130,
+      "radius": 4,
+      "interval": 0.3,
+      "repeat": 2,
+      "visualId": "bullet.round"
+    },
+    {
+      "id": "whirl",
+      "kind": "Spiral",
+      "count": 6,
+      "angle": 90,
+      "spin": -14,
+      "speed": 90,
+      "acceleration": 30,
+      "radius": 3,
+      "interval": 0.06,
+      "repeat": 48,
+      "visualId": "bullet.small"
+    },
+    {
+      "id": "storm",
+      "kind": "Sequence",
+      "steps": [
+        { "patternId": "petals", "delay": 0 },
+        { "patternId": "needles", "delay": 0.6 },
+        { "patternId": "curtain", "delay": 1.2 }
+      ]
+    },
+    {
+      "id": "finale",
+      "kind": "Sequence",
+      "steps": [
+        { "patternId": "whirl", "delay": 0 },
+        { "patternId": "petals", "delay": 1.5 },
+        { "patternId": "needles", "delay": 2 }
+      ]
+    }
+  ]
+}

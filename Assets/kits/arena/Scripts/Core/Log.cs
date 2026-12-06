@@ -19,5 +19,10 @@ namespace Arena.Core
         {
             return Tag + " the owned parts could not be saved to '" + slot + "': " + message + "; the loadout is kept until the game ends";
         }
+
+        public static string ContentRejected(string message)
+        {
+            return Tag + " the JSON files do not fit together (" + message + "); using the built-in defaults for all of them";
+        }
     }
 }

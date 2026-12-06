@@ -36,6 +36,14 @@
 9. 音は `Bootstrap` の `Sounds` の欄にクリップを入れる。空の欄は鳴らない。
 10. 始まりの部屋や `cameraHeight` を変えたら、シーンを組み直す。
 
+キットの JSON を書き換えずにゲームの JSON を使うときは、Demo サンプルを手本にする。
+
+1. Package Manager で Platformer Kit の Samples から Demo を Import する。
+2. `Tools > Game Kit > Platformer Demo > Build Scene` でシーンを組み、Play する。キットとは部屋のつながりが違い、二段ジャンプ・ダッシュ・壁ジャンプの順に能力が手に入る。W か上矢印でも跳べ、K でもダッシュできる。
+   コマンドラインからは `-batchmode -quit -executeMethod Platformer.Samples.Demo.Editor.DemoSceneBuilder.Build` で組み、保存先を `-platformerDemoScenePath Assets/....unity` で替えられる。
+3. 取り込んだ Demo の `Resources/PlatformerDemo/` を、ゲームの名前の Resources フォルダに写して書き換える。
+4. `DemoSceneBuilder` を写し、`ResourcesFolder` をそのフォルダの名前に、`MenuPath` と `ScenePathArgument` をゲームのものに替えて、シーンを組み直す。
+
 ## 確かめる
 
 - `dotnet test dotnet/Platformer.Core.Tests`

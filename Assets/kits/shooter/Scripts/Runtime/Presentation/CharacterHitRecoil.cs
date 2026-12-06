@@ -161,7 +161,7 @@ namespace Shooter.Runtime
         }
 
         // 同じ骨を後から回す CharacterLook を先に戻さないと、動きが書かれないフレームで傾けた分が残る。
-        private void RestoreBones()
+        internal void RestoreBones()
         {
             if (_look == null)
             {

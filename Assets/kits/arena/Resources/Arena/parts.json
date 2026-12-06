@@ -44,7 +44,9 @@
         "lifetime": 1.5,
         "damage": 30,
         "downPower": 15,
-        "cooldown": 0.8
+        "cooldown": 0.8,
+        "radius": 0.2,
+        "burstRadius": 2
       }
     },
     {
@@ -63,7 +65,9 @@
         "lifetime": 3,
         "damage": 60,
         "downPower": 50,
-        "cooldown": 1.6
+        "cooldown": 1.6,
+        "radius": 0.5,
+        "burstRadius": 2
       }
     },
     {
@@ -82,7 +86,9 @@
         "lifetime": 6,
         "damage": 40,
         "downPower": 30,
-        "cooldown": 3
+        "cooldown": 3,
+        "radius": 0.4,
+        "burstRadius": 2.5
       }
     }
   ]

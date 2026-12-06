@@ -11,12 +11,13 @@ namespace Arena.Core
         public const string IdItem = "id";
         public const string NameKeyItem = "nameKey";
         public const string LoadoutItem = "loadout";
+        public const string BehaviorIdItem = "behaviorId";
 
         private const string _kind = "arena robots JSON";
 
         public static IReadOnlyList<string> ItemNames { get; } = new[] { RobotsItem };
 
-        public static IReadOnlyList<string> RobotItemNames { get; } = new[] { IdItem, NameKeyItem, LoadoutItem };
+        public static IReadOnlyList<string> RobotItemNames { get; } = new[] { IdItem, NameKeyItem, LoadoutItem, BehaviorIdItem };
 
         // 項目名をスロットの綴りと同じにするのは、組めないスロットを LoadoutException の Slot から項目のパスへ戻すため。
         public static IReadOnlyList<string> LoadoutItemNames => PartSlots.Names;
@@ -84,7 +85,7 @@ namespace Arena.Core
                 loadoutFields.ReadString(PartSlots.NameOf(PartSlot.Gun), null),
                 loadoutFields.ReadString(PartSlots.NameOf(PartSlot.Bomb), null),
                 loadoutFields.ReadString(PartSlots.NameOf(PartSlot.Pod), null));
-            return new RobotSpec(id, fields.ReadString(NameKeyItem, null), loadout);
+            return new RobotSpec(id, fields.ReadString(NameKeyItem, null), loadout, fields.ReadString(BehaviorIdItem, null));
         }
     }
 }

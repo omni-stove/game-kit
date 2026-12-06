@@ -1,0 +1,41 @@
+{
+  "trees": [
+    {
+      "id": "crawler",
+      "root": { "type": "Action", "key": "patrol" }
+    },
+    {
+      "id": "pounce",
+      "root": {
+        "type": "Selector",
+        "children": [
+          {
+            "type": "Sequence",
+            "children": [
+              { "type": "Condition", "key": "targetWithin", "args": { "distance": 9 } },
+              { "type": "Action", "key": "chase", "args": { "speed": 5 } }
+            ]
+          },
+          { "type": "Action", "key": "hold" }
+        ]
+      }
+    },
+    {
+      "id": "turret",
+      "root": {
+        "type": "Selector",
+        "children": [
+          {
+            "type": "Sequence",
+            "children": [
+              { "type": "Condition", "key": "targetWithin", "args": { "distance": 14 } },
+              { "type": "Condition", "key": "shotReady" },
+              { "type": "Action", "key": "shoot" }
+            ]
+          },
+          { "type": "Action", "key": "hold" }
+        ]
+      }
+    }
+  ]
+}

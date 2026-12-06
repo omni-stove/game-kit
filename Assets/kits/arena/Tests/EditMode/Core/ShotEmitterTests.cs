@@ -1,0 +1,282 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using NUnit.Framework;
+
+namespace Arena.Core.Tests
+{
+    public sealed class ShotEmitterTests
+    {
+        private const float _tolerance = 1e-4f;
+        private const float _dt = 0.25f;
+        private const int _owner = 7;
+        private static readonly int[] _everyFourthFrame = { 0, 4, 8 };
+        private static readonly int[] _afterEachDelay = { 2, 4, 6 };
+        private static readonly int[] _everyFrame = { 0, 1, 2, 3 };
+        private static readonly int[] _every48thFrame = { 0, 48, 96 };
+
+        [Test]
+        public void OneShotGoesAlongTheAim()
+        {
+            var emitter = new ShotEmitter(new ShotPatternSpec(ShotKind.Straight, cooldown: 1f), _owner);
+            var spawned = new List<Projectile>();
+
+            emitter.Tick(_dt, true, new Vector3(1f, 2f, 3f), new Vector3(0f, 0f, 4f), spawned);
+
+            Assert.That(spawned, Has.Count.EqualTo(1));
+            Assert.That(spawned[0].OwnerId, Is.EqualTo(_owner));
+            Assert.That(spawned[0].Position, Is.EqualTo(new Vector3(1f, 2f, 3f)));
+            AssertNear(spawned[0].Direction, Vector3.UnitZ);
+            Assert.That(spawned[0].Spec, Is.SameAs(emitter.Spec));
+        }
+
+        [Test]
+        public void CountShotsAreSpreadEvenlyAcrossTheSpread()
+        {
+            var emitter = new ShotEmitter(new ShotPatternSpec(ShotKind.Straight, count: 3, spread: 20f), _owner);
+            var spawned = new List<Projectile>();
+
+            emitter.Tick(_dt, true, Vector3.Zero, Vector3.UnitZ, spawned);
+
+            Assert.That(spawned, Has.Count.EqualTo(3));
+            AssertNear(spawned[0].Direction, Yawed(-10f));
+            AssertNear(spawned[1].Direction, Vector3.UnitZ);
+            AssertNear(spawned[2].Direction, Yawed(10f));
+        }
+
+        [Test]
+        public void AFullCircleSpreadDoesNotDoubleTheEnds()
+        {
+            var spec = new ShotPatternSpec(ShotKind.Placed, count: 4, spread: 360f);
+
+            AssertNear(ShotEmitter.DirectionOf(spec, Vector3.UnitZ, 0), Vector3.UnitZ);
+            AssertNear(ShotEmitter.DirectionOf(spec, Vector3.UnitZ, 1), Vector3.UnitX);
+            AssertNear(ShotEmitter.DirectionOf(spec, Vector3.UnitZ, 2), -Vector3.UnitZ);
+            AssertNear(ShotEmitter.DirectionOf(spec, Vector3.UnitZ, 3), -Vector3.UnitX);
+        }
+
+        [Test]
+        public void NoSpreadSendsEveryShotAlongTheAim()
+        {
+            var spec = new ShotPatternSpec(ShotKind.Straight, count: 2, spread: 0f);
+
+            AssertNear(ShotEmitter.DirectionOf(spec, Vector3.UnitX, 0), Vector3.UnitX);
+            AssertNear(ShotEmitter.DirectionOf(spec, Vector3.UnitX, 1), Vector3.UnitX);
+            Assert.Throws<ArgumentOutOfRangeException>(() => ShotEmitter.DirectionOf(spec, Vector3.UnitX, 2));
+        }
+
+        [Test]
+        public void TheCooldownSpacesTheShots()
+        {
+            var emitter = new ShotEmitter(new ShotPatternSpec(ShotKind.Straight, cooldown: 1f), _owner);
+
+            var fired = HoldTrigger(emitter, 12);
+
+            Assert.That(fired, Is.EqualTo(_everyFourthFrame), "a 1 s cooldown at 0.25 s a frame fires every 4th frame");
+        }
+
+        [Test]
+        public void AReleasedTriggerWaitsForTheNextPull()
+        {
+            var emitter = new ShotEmitter(new ShotPatternSpec(ShotKind.Straight, cooldown: 0.5f), _owner);
+            var spawned = new List<Projectile>();
+
+            emitter.Tick(_dt, true, Vector3.Zero, Vector3.UnitZ, spawned);
+            for (var i = 0; i < 4; i++)
+            {
+                emitter.Tick(_dt, false, Vector3.Zero, Vector3.UnitZ, spawned);
+            }
+
+            Assert.That(spawned, Has.Count.EqualTo(1));
+            Assert.That(emitter.IsReady, Is.True);
+            Assert.That(emitter.CooldownRemaining, Is.Zero);
+        }
+
+        [Test]
+        public void TheDelayHoldsTheShotsBackAfterThePull()
+        {
+            var emitter = new ShotEmitter(new ShotPatternSpec(ShotKind.Straight, delay: 0.5f, cooldown: 2f), _owner);
+            var spawned = new List<Projectile>();
+
+            emitter.Tick(_dt, true, Vector3.Zero, Vector3.UnitZ, spawned);
+            Assert.That(spawned, Is.Empty);
+            Assert.That(emitter.IsPending, Is.True);
+            Assert.That(emitter.DelayRemaining, Is.EqualTo(0.5f));
+
+            emitter.Tick(_dt, false, Vector3.Zero, Vector3.UnitZ, spawned);
+            Assert.That(spawned, Is.Empty);
+
+            emitter.Tick(_dt, false, new Vector3(0f, 0f, 9f), Vector3.UnitX, spawned);
+            Assert.That(spawned, Has.Count.EqualTo(1), "out 0.5 s after the pull");
+            Assert.That(spawned[0].Position, Is.EqualTo(new Vector3(0f, 0f, 9f)), "from the muzzle of the frame it comes out");
+            AssertNear(spawned[0].Direction, Vector3.UnitX);
+            Assert.That(emitter.IsPending, Is.False);
+            Assert.That(emitter.CooldownRemaining, Is.EqualTo(1.5f), "the cooldown counts from the pull");
+        }
+
+        [Test]
+        public void ACooldownShorterThanTheDelayStillWaitsForTheShotsToGoOut()
+        {
+            var emitter = new ShotEmitter(new ShotPatternSpec(ShotKind.Straight, delay: 0.5f, cooldown: 0f), _owner);
+            var released = new List<int>();
+            var spawned = new List<Projectile>();
+
+            for (var frame = 0; frame < 8; frame++)
+            {
+                var before = spawned.Count;
+                emitter.Tick(_dt, true, Vector3.Zero, Vector3.UnitZ, spawned);
+                if (spawned.Count > before)
+                {
+                    released.Add(frame);
+                }
+            }
+
+            Assert.That(released, Is.EqualTo(_afterEachDelay));
+        }
+
+        [Test]
+        public void NoCooldownAndNoDelayFiresEveryFrame()
+        {
+            var emitter = new ShotEmitter(new ShotPatternSpec(ShotKind.Straight, cooldown: 0f), _owner);
+
+            Assert.That(HoldTrigger(emitter, 4), Is.EqualTo(_everyFrame));
+        }
+
+        [Test]
+        public void TheCooldownHoldsAtSixtyFramesASecond()
+        {
+            var emitter = new ShotEmitter(new ShotPatternSpec(ShotKind.Straight, cooldown: 0.8f), _owner);
+            var fired = new List<int>();
+            var spawned = new List<Projectile>();
+
+            for (var frame = 0; frame < 120; frame++)
+            {
+                var before = spawned.Count;
+                emitter.Tick(1f / 60f, true, Vector3.Zero, Vector3.UnitZ, spawned);
+                if (spawned.Count > before)
+                {
+                    fired.Add(frame);
+                }
+            }
+
+            Assert.That(fired, Is.EqualTo(_every48thFrame), "0.8 s is 48 frames");
+        }
+
+        [Test]
+        public void CancelDropsTheShotsNotYetOutAndKeepsTheCooldown()
+        {
+            var emitter = new ShotEmitter(new ShotPatternSpec(ShotKind.Pod, delay: 0.5f, cooldown: 1f), _owner);
+            var spawned = new List<Projectile>();
+
+            emitter.Tick(_dt, true, Vector3.Zero, Vector3.UnitZ, spawned);
+            emitter.Cancel();
+            emitter.Tick(_dt, false, Vector3.Zero, Vector3.UnitZ, spawned);
+            emitter.Tick(_dt, false, Vector3.Zero, Vector3.UnitZ, spawned);
+
+            Assert.That(spawned, Is.Empty);
+            Assert.That(emitter.IsPending, Is.False);
+            Assert.That(emitter.CooldownRemaining, Is.EqualTo(0.5f));
+            Assert.That(emitter.IsReady, Is.False);
+        }
+
+        [Test]
+        public void EachShippedShooterFiresItsCount()
+        {
+            foreach (var part in PartCatalog.Default.Parts)
+            {
+                if (part.Shot == null)
+                {
+                    continue;
+                }
+
+                var emitter = new ShotEmitter(part.Shot, _owner);
+                var spawned = new List<Projectile>();
+                var frames = 0;
+                while (spawned.Count == 0 && frames++ < 100)
+                {
+                    emitter.Tick(_dt, frames == 1, Vector3.Zero, Vector3.UnitZ, spawned);
+                }
+
+                Assert.That(spawned, Has.Count.EqualTo(part.Shot.Count), part.Id);
+                Assert.That(spawned[0].Kind, Is.EqualTo(part.Shot.Kind), part.Id);
+            }
+        }
+
+        [Test]
+        public void APartAddedInTheJsonAloneFiresAndFlies()
+        {
+            var catalog = PartsJson.Parse(
+                "{ \"parts\": [ { \"slot\": \"gun\", \"id\": \"gun.curl\", \"shot\": { \"kind\": \"homing\", \"count\": 2, \"spread\": 90, "
+                + "\"speed\": 10, \"turnRate\": 360, \"lifetime\": 3, \"damage\": 12, \"downPower\": 4, \"cooldown\": 0.5, \"radius\": 0.25 } } ] }",
+                "parts.json");
+            var emitter = new ShotEmitter(catalog.Find("gun.curl").Shot, _owner);
+            var spawned = new List<Projectile>();
+
+            emitter.Tick(_dt, true, Vector3.Zero, Vector3.UnitZ, spawned);
+
+            Assert.That(spawned, Has.Count.EqualTo(2));
+            AssertNear(spawned[0].Direction, Yawed(-45f));
+            AssertNear(spawned[1].Direction, Yawed(45f));
+
+            var target = new RobotCapsule(1, new Vector3(0f, -1f, 6f), new Vector3(0f, 1f, 6f), 0.5f);
+            var hits = 0;
+            for (var frame = 0; frame < 40; frame++)
+            {
+                foreach (var shot in spawned)
+                {
+                    shot.Advance(0.05f, target);
+                    if (shot.TryHit(target, out var hit))
+                    {
+                        hits++;
+                        Assert.That(hit.Damage, Is.EqualTo(12));
+                        Assert.That(hit.DownPower, Is.EqualTo(4f));
+                    }
+                }
+            }
+
+            Assert.That(hits, Is.EqualTo(2), "both curl in from the sides to the target ahead");
+        }
+
+        [Test]
+        public void BadArgumentsAreRefused()
+        {
+            var emitter = new ShotEmitter(new ShotPatternSpec(ShotKind.Straight), _owner);
+
+            Assert.Throws<ArgumentNullException>(() => new ShotEmitter(null, _owner));
+            Assert.Throws<ArgumentNullException>(() => emitter.Tick(_dt, true, Vector3.Zero, Vector3.UnitZ, null));
+            Assert.Throws<ArgumentOutOfRangeException>(() => emitter.Tick(-_dt, true, Vector3.Zero, Vector3.UnitZ, new List<Projectile>()));
+            Assert.Throws<ArgumentException>(() => emitter.Tick(_dt, true, Vector3.Zero, Vector3.Zero, new List<Projectile>()));
+            Assert.Throws<ArgumentNullException>(() => ShotEmitter.DirectionOf(null, Vector3.UnitZ, 0));
+        }
+
+        private static List<int> HoldTrigger(ShotEmitter emitter, int frames)
+        {
+            var fired = new List<int>();
+            var spawned = new List<Projectile>();
+            for (var frame = 0; frame < frames; frame++)
+            {
+                var before = spawned.Count;
+                emitter.Tick(_dt, true, Vector3.Zero, Vector3.UnitZ, spawned);
+                if (spawned.Count > before)
+                {
+                    fired.Add(frame);
+                }
+            }
+
+            return fired;
+        }
+
+        private static Vector3 Yawed(float degrees)
+        {
+            var radians = degrees * Math.PI / 180.0;
+            return new Vector3((float)Math.Sin(radians), 0f, (float)Math.Cos(radians));
+        }
+
+        private static void AssertNear(Vector3 actual, Vector3 expected)
+        {
+            Assert.That(actual.X, Is.EqualTo(expected.X).Within(_tolerance));
+            Assert.That(actual.Y, Is.EqualTo(expected.Y).Within(_tolerance));
+            Assert.That(actual.Z, Is.EqualTo(expected.Z).Within(_tolerance));
+        }
+    }
+}

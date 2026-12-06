@@ -31,6 +31,8 @@ namespace Arena.Core
         public const string DamageItem = "damage";
         public const string DownPowerItem = "downPower";
         public const string CooldownItem = "cooldown";
+        public const string RadiusItem = "radius";
+        public const string BurstRadiusItem = "burstRadius";
 
         public static IReadOnlyList<string> LockOnItemNames { get; } = new[] { LockOnSecondsItem, ConeDegreesItem, RangeItem };
 
@@ -48,7 +50,7 @@ namespace Arena.Core
 
         public static IReadOnlyList<string> ShotItemNames { get; } = new[]
         {
-            KindItem, CountItem, SpreadItem, SpeedItem, TurnRateItem, GravityItem, DelayItem, LifetimeItem, DamageItem, DownPowerItem, CooldownItem,
+            KindItem, CountItem, SpreadItem, SpeedItem, TurnRateItem, GravityItem, DelayItem, LifetimeItem, DamageItem, DownPowerItem, CooldownItem, RadiusItem, BurstRadiusItem,
         };
 
         // 書かなかった項目は fallback の値を使う。円錐の角度だけを変えるのに、全部を書き写さずに済むようにするため。
@@ -130,8 +132,10 @@ namespace Arena.Core
             var damage = fields.ReadInt(DamageItem, ShotPatternSpec.DefaultDamage);
             var downPower = fields.ReadFloat(DownPowerItem, ShotPatternSpec.DefaultDownPower);
             var cooldown = fields.ReadFloat(CooldownItem, ShotPatternSpec.DefaultCooldown);
+            var radius = fields.ReadFloat(RadiusItem, ShotPatternSpec.DefaultRadius);
+            var burstRadius = fields.ReadFloat(BurstRadiusItem, ShotPatternSpec.DefaultBurstRadius);
             return SpecJsonReader.Build(fields, ShotItemNames, () => new ShotPatternSpec(
-                kind, count, spread, speed, turnRate, gravity, delay, lifetime, damage, downPower, cooldown));
+                kind, count, spread, speed, turnRate, gravity, delay, lifetime, damage, downPower, cooldown, radius, burstRadius));
         }
     }
 }

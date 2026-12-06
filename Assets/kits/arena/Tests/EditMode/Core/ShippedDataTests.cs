@@ -105,6 +105,129 @@ namespace Arena.Core.Tests
             Assert.That(robots.Robots, Has.Count.EqualTo(2));
         }
 
+        [Test]
+        public void TheShippedStagesMatchTheDefaults()
+        {
+            var stages = StageJson.Parse(File.ReadAllText(PathOf("stages.json")), "stages.json");
+            var expected = StageSpec.Defaults;
+
+            Assert.That(stages, Is.Not.SameAs(expected), "the file was read, not replaced by the defaults");
+            Assert.That(stages, Has.Count.EqualTo(expected.Count));
+            for (var i = 0; i < expected.Count; i++)
+            {
+                var stage = stages[i];
+                var want = expected[i];
+                Assert.That(stage.Id, Is.EqualTo(want.Id));
+                Assert.That(stage.NameKey, Is.EqualTo(want.NameKey), want.Id);
+                Assert.That(stage.Width, Is.EqualTo(want.Width), want.Id);
+                Assert.That(stage.Depth, Is.EqualTo(want.Depth), want.Id);
+                Assert.That(stage.WallHeight, Is.EqualTo(want.WallHeight), want.Id);
+                Assert.That(stage.WallThickness, Is.EqualTo(want.WallThickness), want.Id);
+                Assert.That(stage.Spawns, Is.EqualTo(want.Spawns), want.Id);
+                Assert.That(stage.Obstacles, Has.Count.EqualTo(want.Obstacles.Count), want.Id);
+                for (var j = 0; j < want.Obstacles.Count; j++)
+                {
+                    Assert.That(stage.Obstacles[j].Center, Is.EqualTo(want.Obstacles[j].Center), want.Id);
+                    Assert.That(stage.Obstacles[j].Size, Is.EqualTo(want.Obstacles[j].Size), want.Id);
+                }
+            }
+        }
+
+        [Test]
+        public void TheShippedDataHoldsAStageWithoutObstaclesAndOneWithThem()
+        {
+            var stages = StageJson.Parse(File.ReadAllText(PathOf("stages.json")), "stages.json");
+
+            Assert.That(stages, Has.Count.EqualTo(2));
+            Assert.That(stages[0].Obstacles, Is.Empty);
+            Assert.That(stages[1].Obstacles, Is.Not.Empty);
+        }
+
+        [Test]
+        public void TheShippedFilesFitTogether()
+        {
+            var problems = new System.Collections.Generic.List<string>();
+
+            var content = ContentJson.Read(
+                Read("tuning.json"), Read("parts.json"), Read("robots.json"), Read("stages.json"), Read("behaviors.json"), problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(content, Is.Not.SameAs(Content.Default), "the files were read, not replaced by the defaults");
+            Assert.That(content.Behaviors, Is.Not.SameAs(Brain.DefaultTrees), "the trees were read, not replaced by the defaults");
+            foreach (var stage in content.Stages)
+            {
+                Assert.DoesNotThrow(
+                    () =>
+                    {
+                        var game = new Game(content, RobotCatalog.BastionId, RobotCatalog.SwiftId, stage.Id);
+                        _ = new Brain(game, Game.FirstId, 1);
+                        _ = new Brain(game, Game.SecondId, 2);
+                    },
+                    stage.Id);
+            }
+        }
+
+        [Test]
+        public void TheShippedRobotsPickTheDefaultTrees()
+        {
+            var parts = PartsJson.Parse(File.ReadAllText(PathOf("parts.json")), "parts.json");
+            var catalog = RobotsJson.Parse(File.ReadAllText(PathOf("robots.json")), "robots.json", parts);
+
+            for (var i = 0; i < RobotCatalog.Default.Robots.Count; i++)
+            {
+                Assert.That(catalog.Robots[i].BehaviorId, Is.EqualTo(RobotCatalog.Default.Robots[i].BehaviorId), catalog.Robots[i].Id);
+            }
+        }
+
+        // 木は節の数が多く、写しを 1 つずつ比べると書き方の違い (1 と 1.0) まで拾うので、同じ形の木を同じ文字列にして比べる。
+        [Test]
+        public void TheShippedTreesMatchTheDefaults()
+        {
+            var trees = ContentJson.ParseTrees(File.ReadAllText(PathOf("behaviors.json")), "behaviors.json");
+            var expected = Brain.DefaultTrees;
+
+            Assert.That(trees, Is.Not.SameAs(expected), "the file was read, not replaced by the defaults");
+            Assert.That(trees, Has.Count.EqualTo(expected.Count));
+            for (var i = 0; i < expected.Count; i++)
+            {
+                Assert.That(trees[i].Id, Is.EqualTo(expected[i].Id));
+                Assert.That(trees[i].TicksPerSecond, Is.EqualTo(expected[i].TicksPerSecond), expected[i].Id);
+                Assert.That(Shape(trees[i].Root), Is.EqualTo(Shape(expected[i].Root)), expected[i].Id);
+            }
+        }
+
+        private static string Shape(GameKit.Core.BehaviorNodeSpec node)
+        {
+            var text = new System.Text.StringBuilder();
+            text.Append(node.Kind).Append(' ').Append(node.Key).Append(" {");
+            foreach (var name in node.Args.Keys)
+            {
+                if (!node.Args.TryGet(name, out var value))
+                {
+                    continue;
+                }
+
+                text.Append(name).Append('=');
+                text.Append(value.Kind == GameKit.Core.BlackboardValueKind.Text
+                    ? value.AsText()
+                    : value.AsFloat().ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+                text.Append(';');
+            }
+
+            text.Append("} [");
+            foreach (var child in node.Children)
+            {
+                text.Append(Shape(child)).Append(',');
+            }
+
+            return text.Append(']').ToString();
+        }
+
+        private static Source Read(string file)
+        {
+            return new Source(File.ReadAllText(PathOf(file)), file);
+        }
+
         private static void AssertSameBody(BodyStats actual, BodyStats expected, string owner)
         {
             Assert.That(actual.MaxHealth, Is.EqualTo(expected.MaxHealth), owner);
@@ -151,6 +274,8 @@ namespace Arena.Core.Tests
             Assert.That(actual.Damage, Is.EqualTo(expected.Damage), owner);
             Assert.That(actual.DownPower, Is.EqualTo(expected.DownPower), owner);
             Assert.That(actual.Cooldown, Is.EqualTo(expected.Cooldown), owner);
+            Assert.That(actual.Radius, Is.EqualTo(expected.Radius), owner);
+            Assert.That(actual.BurstRadius, Is.EqualTo(expected.BurstRadius), owner);
         }
 
         // Unity はプロジェクトのルートで、dotnet は bin の下で走らせるので、両方から上へ探す。
