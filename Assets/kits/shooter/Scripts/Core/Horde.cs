@@ -16,7 +16,7 @@ namespace Shooter.Core
             _respawn = new HordeRespawn(schedule);
             _economy = new HordeEconomy(schedule, spec);
             Session = new ModeSession(
-                new SingleTeam(spec.Defenders),
+                new SoloLayout(spec.Defenders, null),
                 float.PositiveInfinity,
                 Array.Empty<IScoreRule>(),
                 _respawn,
