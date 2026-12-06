@@ -1,0 +1,35 @@
+{
+  "slots": [
+    { "id": "weapon", "itemKinds": ["sword", "staff"], "nameKey": "rpg.slot.weapon.name" },
+    { "id": "body", "itemKinds": ["armor"], "nameKey": "rpg.slot.body.name" }
+  ],
+  "items": [
+    {
+      "id": "c4e5f6a7-1b2c-4d3e-8f4a-5b6c7d8e9f01",
+      "kind": "sword",
+      "nameKey": "rpg.gear.bronze-sword.name",
+      "descriptionKey": "rpg.gear.bronze-sword.description",
+      "price": 50,
+      "modifiers": [{ "statId": "attack", "kind": "Flat", "value": 4 }]
+    },
+    {
+      "id": "e6a7b8c9-3d4e-4f5a-8b6c-7d8e9f0a1b23",
+      "kind": "staff",
+      "nameKey": "rpg.gear.oak-staff.name",
+      "descriptionKey": "rpg.gear.oak-staff.description",
+      "price": 40,
+      "modifiers": [
+        { "statId": "attack", "kind": "Flat", "value": 1 },
+        { "statId": "magic", "kind": "Flat", "value": 3 }
+      ]
+    },
+    {
+      "id": "d5f6a7b8-2c3d-4e4f-9a5b-6c7d8e9f0a12",
+      "kind": "armor",
+      "nameKey": "rpg.gear.leather-armor.name",
+      "descriptionKey": "rpg.gear.leather-armor.description",
+      "price": 40,
+      "modifiers": [{ "statId": "defense", "kind": "Flat", "value": 3 }]
+    }
+  ]
+}
