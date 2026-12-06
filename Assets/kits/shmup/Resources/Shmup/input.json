@@ -8,7 +8,8 @@
                 { "name": "Move", "type": "Value", "id": "5b8e3f21-4d7c-4a39-9c12-3e1f00000001", "expectedControlType": "Vector2", "processors": "", "interactions": "", "initialStateCheck": true },
                 { "name": "Focus", "type": "Button", "id": "5b8e3f21-4d7c-4a39-9c12-3e1f00000002", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": true },
                 { "name": "Shot", "type": "Button", "id": "5b8e3f21-4d7c-4a39-9c12-3e1f00000003", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": true },
-                { "name": "Bomb", "type": "Button", "id": "5b8e3f21-4d7c-4a39-9c12-3e1f00000004", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false }
+                { "name": "Bomb", "type": "Button", "id": "5b8e3f21-4d7c-4a39-9c12-3e1f00000004", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Restart", "type": "Button", "id": "5b8e3f21-4d7c-4a39-9c12-3e1f00000005", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false }
             ],
             "bindings": [
                 { "name": "Arrows", "id": "5b8e3f21-4d7c-4a39-9c13-3e1f00000010", "path": "2DVector", "interactions": "", "processors": "", "groups": "", "action": "Move", "isComposite": true, "isPartOfComposite": false },
@@ -28,7 +29,9 @@
                 { "name": "", "id": "5b8e3f21-4d7c-4a39-9c13-3e1f00000030", "path": "<Keyboard>/z", "interactions": "", "processors": "", "groups": "Keyboard", "action": "Shot", "isComposite": false, "isPartOfComposite": false },
                 { "name": "", "id": "5b8e3f21-4d7c-4a39-9c13-3e1f00000031", "path": "<Gamepad>/buttonSouth", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Shot", "isComposite": false, "isPartOfComposite": false },
                 { "name": "", "id": "5b8e3f21-4d7c-4a39-9c13-3e1f00000040", "path": "<Keyboard>/x", "interactions": "", "processors": "", "groups": "Keyboard", "action": "Bomb", "isComposite": false, "isPartOfComposite": false },
-                { "name": "", "id": "5b8e3f21-4d7c-4a39-9c13-3e1f00000041", "path": "<Gamepad>/buttonEast", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Bomb", "isComposite": false, "isPartOfComposite": false }
+                { "name": "", "id": "5b8e3f21-4d7c-4a39-9c13-3e1f00000041", "path": "<Gamepad>/buttonEast", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Bomb", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5b8e3f21-4d7c-4a39-9c13-3e1f00000050", "path": "<Keyboard>/r", "interactions": "", "processors": "", "groups": "Keyboard", "action": "Restart", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "5b8e3f21-4d7c-4a39-9c13-3e1f00000051", "path": "<Gamepad>/start", "interactions": "", "processors": "", "groups": "Gamepad", "action": "Restart", "isComposite": false, "isPartOfComposite": false }
             ]
         }
     ],
