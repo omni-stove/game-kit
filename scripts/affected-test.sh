@@ -9,9 +9,21 @@ fail=0
 # dotnet は呼ばれた引数を書き残すだけの偽物に差し替え、lint.sh と test.sh が何を渡したかを見る。
 mkdir -p "$work/repo/scripts" "$work/bin"
 cp "$here/affected.sh" "$here/lint.sh" "$here/test.sh" "$here/_lib.sh" "$here/server-tuning.sh" "$here/server-tuning.txt" "$here/server-rules.sh" "$here/docker-sources.sh" "$work/repo/scripts/"
+# test.sh --since が作る一時の slnx は毎回場所が変わるので、名前と中のプロジェクトだけを書き残す。
 cat >"$work/bin/dotnet" <<EOF2
 #!/usr/bin/env bash
-printf 'dotnet %s\n' "\$*" >>"$work/dotnet.log"
+args=()
+for a in "\$@"; do
+	case "\$a" in
+	*/affected.slnx)
+		args+=(affected.slnx)
+		slnx="\$a"
+		;;
+	*) args+=("\$a") ;;
+	esac
+done
+printf 'dotnet %s\n' "\${args[*]}" >>"$work/dotnet.log"
+if [ -n "\${slnx:-}" ]; then sed -nE "s#.*Path=\"\$PWD/([^\"]+)\".*#  \\1#p" "\$slnx" >>"$work/dotnet.log"; fi
 EOF2
 chmod +x "$work/bin/dotnet"
 export PATH="$work/bin:$PATH"
@@ -184,5 +196,129 @@ expect_whitespace "--whitespace: --since が無ければ全部" "$full_whitespac
 check "引けない base は全部" "full=true
 test=true
 format=true" "$(bash scripts/affected.sh no-such-ref)"
+check "引けない base は全部をテストする" "dotnet/GameKit.slnx" "$(bash scripts/affected.sh --tests no-such-ref)"
+
+# affected.sh --tests と test.sh --since が、変わったものの及ぶプロジェクトだけを回すかを比べてから、変更を捨てる。
+expect_tests() {
+	local name="$1" tests="$2" run="$3" rc
+	check "$name: --tests" "$tests" "$(bash scripts/affected.sh --tests HEAD)"
+	: >"$work/dotnet.log"
+	bash scripts/test.sh --since HEAD >/dev/null 2>&1 && rc=0 || rc=$?
+	check "$name: test.sh --since" "0:$run" "$rc:$(cat "$work/dotnet.log")"
+	git reset -q --hard
+	git clean -qfd
+}
+
+affected_test="dotnet test affected.slnx -v q --nologo --logger console;verbosity=normal"
+
+# core と rpg のキットとプロジェクトを足す。GameKit.Core.Tests は Rpg.Core.Tests の偽物を 1 ファイルだけ取り込む。
+mkdir -p dotnet/GameKit.Core dotnet/GameKit.Core.Tests dotnet/Rpg.Core dotnet/Rpg.Core.Tests \
+	Assets/kits/core/Scripts/Core Assets/kits/core/Tests/EditMode/Core Assets/kits/rpg/Scripts/Core Assets/kits/rpg/Resources
+cat >dotnet/GameKit.Core/GameKit.Core.csproj <<'EOF2'
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Compile Include="../../Assets/kits/core/Scripts/Core/**/*.cs" />
+  </ItemGroup>
+</Project>
+EOF2
+cat >dotnet/GameKit.Core.Tests/GameKit.Core.Tests.csproj <<'EOF2'
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../GameKit.Core/GameKit.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/kits/core/Tests/EditMode/Core/**/*.cs" Link="EditMode/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../Rpg.Core.Tests/FakeParty.cs" Link="FakeParty.cs" />
+  </ItemGroup>
+</Project>
+EOF2
+cat >dotnet/Rpg.Core/Rpg.Core.csproj <<'EOF2'
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Compile Include="../../Assets/kits/rpg/Scripts/Core/**/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../GameKit.Core/GameKit.Core.csproj" />
+  </ItemGroup>
+</Project>
+EOF2
+cat >dotnet/Rpg.Core.Tests/Rpg.Core.Tests.csproj <<'EOF2'
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../GameKit.Core/GameKit.Core.csproj" />
+    <ProjectReference Include="../Rpg.Core/Rpg.Core.csproj" />
+  </ItemGroup>
+</Project>
+EOF2
+echo 'class Clock {}' >Assets/kits/core/Scripts/Core/Clock.cs
+echo 'class LayoutTests {}' >Assets/kits/core/Tests/EditMode/Core/LayoutTests.cs
+echo 'class Battle {}' >Assets/kits/rpg/Scripts/Core/Battle.cs
+echo 'class FakeParty {}' >dotnet/Rpg.Core.Tests/FakeParty.cs
+echo '{}' >Assets/kits/rpg/Resources/items.json
+echo '# rpg' >Assets/kits/rpg/README.md
+git add -A && bash scripts/lint.sh --fix-meta && git add -A && git commit -qm kits
+
+echo 'class Battle2 {}' >>Assets/kits/rpg/Scripts/Core/Battle.cs
+expect_tests "キットの .cs はそれを取り込むプロジェクトと、それを参照するプロジェクトと core のテスト" "dotnet/GameKit.Core.Tests/GameKit.Core.Tests.csproj
+dotnet/Rpg.Core.Tests/Rpg.Core.Tests.csproj
+dotnet/Rpg.Core/Rpg.Core.csproj" "$affected_test
+  dotnet/GameKit.Core.Tests/GameKit.Core.Tests.csproj
+  dotnet/Rpg.Core.Tests/Rpg.Core.Tests.csproj
+  dotnet/Rpg.Core/Rpg.Core.csproj"
+
+echo '{"a":1}' >Assets/kits/rpg/Resources/items.json
+expect_tests "キットのデータはそのキットのプロジェクトと core のテスト" "dotnet/GameKit.Core.Tests/GameKit.Core.Tests.csproj
+dotnet/Rpg.Core.Tests/Rpg.Core.Tests.csproj
+dotnet/Rpg.Core/Rpg.Core.csproj" "$affected_test
+  dotnet/GameKit.Core.Tests/GameKit.Core.Tests.csproj
+  dotnet/Rpg.Core.Tests/Rpg.Core.Tests.csproj
+  dotnet/Rpg.Core/Rpg.Core.csproj"
+
+echo '# rpg 2' >>Assets/kits/rpg/README.md
+check "キットの README はテストが読む: flags" "full=false
+test=true
+format=false" "$(bash scripts/affected.sh HEAD)"
+expect_tests "キットの README はテストが読む" "dotnet/GameKit.Core.Tests/GameKit.Core.Tests.csproj
+dotnet/Rpg.Core.Tests/Rpg.Core.Tests.csproj
+dotnet/Rpg.Core/Rpg.Core.csproj" "$affected_test
+  dotnet/GameKit.Core.Tests/GameKit.Core.Tests.csproj
+  dotnet/Rpg.Core.Tests/Rpg.Core.Tests.csproj
+  dotnet/Rpg.Core/Rpg.Core.csproj"
+
+echo 'class Clock2 {}' >>Assets/kits/core/Scripts/Core/Clock.cs
+expect_tests "core の .cs は参照するプロジェクトをたどる" "dotnet/GameKit.Core.Tests/GameKit.Core.Tests.csproj
+dotnet/GameKit.Core/GameKit.Core.csproj
+dotnet/Rpg.Core.Tests/Rpg.Core.Tests.csproj
+dotnet/Rpg.Core/Rpg.Core.csproj" "$affected_test
+  dotnet/GameKit.Core.Tests/GameKit.Core.Tests.csproj
+  dotnet/GameKit.Core/GameKit.Core.csproj
+  dotnet/Rpg.Core.Tests/Rpg.Core.Tests.csproj
+  dotnet/Rpg.Core/Rpg.Core.csproj"
+
+echo 'class FakeParty2 {}' >>dotnet/Rpg.Core.Tests/FakeParty.cs
+expect_tests "ほかのプロジェクトが 1 ファイルだけ取り込む .cs" "dotnet/GameKit.Core.Tests/GameKit.Core.Tests.csproj
+dotnet/Rpg.Core.Tests/Rpg.Core.Tests.csproj" "$affected_test
+  dotnet/GameKit.Core.Tests/GameKit.Core.Tests.csproj
+  dotnet/Rpg.Core.Tests/Rpg.Core.Tests.csproj"
+
+mkdir -p Assets/Samples
+echo x >Assets/Samples/RpgKitDemo
+echo x >Assets/Samples/RpgKitDemo.meta
+expect_tests "Assets/Samples のリンクは core のテスト" "dotnet/GameKit.Core.Tests/GameKit.Core.Tests.csproj" "$affected_test
+  dotnet/GameKit.Core.Tests/GameKit.Core.Tests.csproj"
+
+echo '{"b":1}' >server-data/rules/tdm.json
+echo 'class Battle2 {}' >>Assets/kits/rpg/Scripts/Core/Battle.cs
+expect_tests "どのプロジェクトにもキットにも入らないファイルは全部" "dotnet/GameKit.slnx" "$full_test"
+
+echo 'class Clock2 {}' >>Assets/kits/core/Scripts/Core/Clock.cs
+echo 'class Rules2 {}' >>Assets/kits/shooter/Scripts/Core/Rules.cs
+expect_tests "全部のプロジェクトに及べば slnx をそのまま使う" "dotnet/GameKit.slnx" "$full_test"
+
+echo '# test' >>scripts/test.sh
+expect_tests "CI のスクリプトが変われば全部" "dotnet/GameKit.slnx" "$full_test"
+
+echo '# z' >>docs/a.md
+expect_tests "テストに及ばない変更は何も回さない" "" ""
 
 exit "$fail"
