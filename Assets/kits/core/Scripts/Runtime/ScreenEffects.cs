@@ -9,6 +9,9 @@ namespace GameKit.Runtime
     {
         public const string LogTag = "[ScreenEffects]";
 
+        // コンソールの文言は言語ごとにゲームが引くので、キーだけを返す。
+        public const string UnknownPulseMessageKey = "console.screenEffects.unknownPulse";
+
         [SerializeField, Tooltip("pulse ごとの強さと戻る速さの JSON。空なら Resources/" + ScreenEffectJson.ResourcePath + " から読み、それも無ければキットの既定値を使う")]
         private AssetOverride<TextAsset> _tuning;
 
@@ -30,6 +33,9 @@ namespace GameKit.Runtime
         public ScreenEffectSpec Spec => Model.Spec;
 
         public ScreenEffectWeights Current { get; private set; }
+
+        // 欄に入れた JSON。ゲームが自分の data を Use で入れるときに、シーンで欄に入れた方を上書きしないよう見る。
+        public TextAsset Tuning => _tuning.Asset;
 
         // 設定の保存はゲームが持つので、今の設定はゲームが渡す。次のフレームから効く。
         public AccessibilitySettings Accessibility
@@ -96,6 +102,19 @@ namespace GameKit.Runtime
 
             Debug.Log($"{LogTag} pulse id={pulseId}", this);
             return true;
+        }
+
+        // CommandConsoleHost.Register に渡す処理。コマンドの名前とチートかどうかはゲームのコンソールのデータが決めるので、ここで登録はしない。
+        public ConsoleResult PulseCommand(ConsoleInvocation invocation)
+        {
+            if (invocation == null)
+            {
+                throw new ArgumentNullException(nameof(invocation));
+            }
+
+            // 引数を省いたときは、Context Menu の Pulse と同じ Id を送る。
+            var pulseId = invocation.Text(0, _menuPulseId);
+            return Pulse(pulseId) ? ConsoleResult.Ok() : ConsoleResult.Fail(UnknownPulseMessageKey, pulseId ?? string.Empty);
         }
 
         public void SetLevel(ScreenEffectKind kind, float level)

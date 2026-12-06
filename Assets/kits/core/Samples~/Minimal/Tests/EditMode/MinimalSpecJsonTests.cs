@@ -62,7 +62,9 @@ namespace GameKit.Samples.Minimal.Tests
                 hitStopStrengthId: "tap",
                 breakHitStopStrengthId: "smash",
                 restartSceneId: "minimal.again",
-                targetCodexIds: new[] { "minimal.target.a", "minimal.target.b" });
+                targetCodexIds: new[] { "minimal.target.a", "minimal.target.b" },
+                hitCameraPunch: 2.25f,
+                hitScreenPulseId: "minimal.flash");
 
             AssertSame(MinimalSpecJson.Parse(MinimalSpecJson.Write(spec), "written"), spec);
         }
@@ -94,7 +96,8 @@ namespace GameKit.Samples.Minimal.Tests
                 + "   { \"statId\": \"minimal.moveSpeed\", \"sourceId\": \"boots\", \"kind\": \"PercentAdd\", \"value\": 0.2 },"
                 + "   { \"statId\": \"minimal.jumpSpeed\", \"sourceId\": \"spring\", \"kind\": \"Multiply\", \"value\": 1.5, \"durationSeconds\": 2 }"
                 + " ],"
-                + " \"hitStopStrengthId\": \"medium\", \"breakHitStopStrengthId\": \"light\", \"restartSceneId\": \"minimal.again\" }",
+                + " \"hitStopStrengthId\": \"medium\", \"breakHitStopStrengthId\": \"light\", \"restartSceneId\": \"minimal.again\","
+                + " \"hitCameraPunch\": 3, \"hitScreenPulseId\": \"explosion\" }",
                 "new items");
 
             Assert.That(spec.AttackMaxCharges, Is.EqualTo(4));
@@ -114,6 +117,8 @@ namespace GameKit.Samples.Minimal.Tests
             Assert.That(spec.HitStopStrengthId, Is.EqualTo(HitStopSpec.MediumId));
             Assert.That(spec.BreakHitStopStrengthId, Is.EqualTo(HitStopSpec.LightId));
             Assert.That(spec.RestartSceneId, Is.EqualTo("minimal.again"));
+            Assert.That(spec.HitCameraPunch, Is.EqualTo(3f));
+            Assert.That(spec.HitScreenPulseId, Is.EqualTo(ScreenEffectSpec.ExplosionId));
             Assert.That(spec.Stats.Find(MinimalStats.MoveSpeedId).BaseValue, Is.EqualTo(MinimalSpec.DefaultMoveSpeed));
             Assert.That(spec.Stats.Find(MinimalStats.JumpSpeedId).BaseValue, Is.EqualTo(MinimalSpec.DefaultJumpSpeed));
         }
@@ -131,6 +136,8 @@ namespace GameKit.Samples.Minimal.Tests
             Assert.That(spec.HitStopStrengthId, Is.EqualTo(MinimalSpec.DefaultHitStopStrengthId));
             Assert.That(spec.BreakHitStopStrengthId, Is.EqualTo(MinimalSpec.DefaultBreakHitStopStrengthId));
             Assert.That(spec.RestartSceneId, Is.EqualTo(MinimalSpec.DefaultRestartSceneId));
+            Assert.That(spec.HitCameraPunch, Is.EqualTo(MinimalSpec.DefaultHitCameraPunch));
+            Assert.That(spec.HitScreenPulseId, Is.EqualTo(ScreenEffectSpec.HitId));
         }
 
         [Test]
@@ -177,6 +184,8 @@ namespace GameKit.Samples.Minimal.Tests
         [TestCase("{ \"hitStopStrengthId\": \"\" }", "hitStopStrengthId")]
         [TestCase("{ \"breakHitStopStrengthId\": \"\" }", "breakHitStopStrengthId")]
         [TestCase("{ \"restartSceneId\": \"\" }", "restartSceneId")]
+        [TestCase("{ \"hitCameraPunch\": -1 }", "hitCameraPunch")]
+        [TestCase("{ \"hitScreenPulseId\": \"\" }", "hitScreenPulseId")]
         [TestCase("{ \"targetCodexIds\": [\"minimal.target.a\"] }", "targetCodexIds")]
         [TestCase("{ \"targetCodexIds\": [\"a\", \"b\", \" \", \"d\", \"e\"] }", "targetCodexIds")]
         [TestCase("{ \"targetCodexIds\": [\"a\", 2, \"c\", \"d\", \"e\"] }", "targetCodexIds[1]")]
@@ -237,6 +246,8 @@ namespace GameKit.Samples.Minimal.Tests
             Assert.That(actual.HitStopStrengthId, Is.EqualTo(expected.HitStopStrengthId));
             Assert.That(actual.BreakHitStopStrengthId, Is.EqualTo(expected.BreakHitStopStrengthId));
             Assert.That(actual.RestartSceneId, Is.EqualTo(expected.RestartSceneId));
+            Assert.That(actual.HitCameraPunch, Is.EqualTo(expected.HitCameraPunch));
+            Assert.That(actual.HitScreenPulseId, Is.EqualTo(expected.HitScreenPulseId));
 
             Assert.That(actual.PlayerRadius, Is.EqualTo(expected.PlayerRadius));
             Assert.That(actual.PlayerHeight, Is.EqualTo(expected.PlayerHeight));

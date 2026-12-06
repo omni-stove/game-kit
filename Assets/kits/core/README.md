@@ -35,12 +35,13 @@
 3. Play する。最初に使用許諾・テレメトリ・クラウドセーブへの同意を 1 つずつ尋ねるので、HUD に出るキーで答える。使用許諾に同意するまでは遊べず、テレメトリとクラウドセーブは同意するまで何も送らない。答えはサンプルの保存先に残り、次の起動では尋ねない。
 4. 答え終わると、ステージを見渡してからプレイヤーに寄るカットが、画面の下に字幕を出しながら流れる。始まって 0.5 秒たつと、Tab (パッドは上ボタン、タッチは右上のボタン) で飛ばせる。カットが終わるか飛ばすと、Console に `[Cutscene] finished` が出て試合が始まる。やり直しではカットを流さない。
 5. 操作は HUD に出る。タッチの画面 (Device Simulator を含む) では、左下のスティックと右側のボタンでも操作できる。
-6. HUD の装備のキーを押すと、持っている走りの靴を着けて速さの表示が上がり、もう一度押すと外す。Console に `[Equipment]` の行が出る。
-7. 的を 2 つ壊してかけらを集め、HUD のクラフトのキーを押すと、かけらが減ってばねの靴が持ち物に入る。Console に `[Craft]` の行が出る。装備のキーで靴を替えると、ジャンプの表示が上がる。
-8. 的に当てると HUD の図鑑の割合が上がり、Console に `[Codex]` の行が出る。オレンジの的は壊すと、緑の的は当てると埋まる。
-9. 歩くと HUD の探索済みの割合が増え、Console に `[Explore]` の行が出る。床の奥の角にある板に乗ると移動先が見つかって板の色が変わり、`[FastTravel]` の行が出る。HUD の移動先を選ぶキーで行き先を選び、飛ぶキーで飛ぶ。
-10. 図鑑・探索済み・見つけた移動先は遊び直しても次の起動でも残る。始めからにするなら、Play を止めてから `Application.persistentDataPath` の `GameKitMinimal` から `minimal-codex.json`・`minimal-map-reveal.json`・`minimal-fast-travel.json` を消す。
-11. 中身を変えるなら、サンプルの `Resources/GameKitMinimal/` の JSON を書き換えるか、ブートストラップの欄に自分の JSON・プレハブ・材質を入れる。的の数や陣営を変えたら、またはカットの目印 (`cutscene-anchors.json`) を変えたらシーンを組み直す。移動先の板は Play の始めに `fast-travel.json` から置くので、組み直さなくてよい。
+6. 歩くとカメラが遅れて付いていき、動いている間は画角が少し広がる。的に当てると画面が小さく弾んで色ずれとフラッシュが一瞬出て、Console に `[CameraRig]` と `[ScreenEffects]` の行が出る。色ずれとフラッシュは URP のプロジェクトでだけ出る。追い方は `camera-follow.json`、画角と弾み方は `camera-feel.json`、当てたときの効果は `screen-effects.json`、弾む強さは `tuning.json` の `hitCameraPunch` で変える。
+7. HUD の装備のキーを押すと、持っている走りの靴を着けて速さの表示が上がり、もう一度押すと外す。Console に `[Equipment]` の行が出る。
+8. 的を 2 つ壊してかけらを集め、HUD のクラフトのキーを押すと、かけらが減ってばねの靴が持ち物に入る。Console に `[Craft]` の行が出る。装備のキーで靴を替えると、ジャンプの表示が上がる。
+9. 的に当てると HUD の図鑑の割合が上がり、Console に `[Codex]` の行が出る。オレンジの的は壊すと、緑の的は当てると埋まる。
+10. 歩くと HUD の探索済みの割合が増え、Console に `[Explore]` の行が出る。床の奥の角にある板に乗ると移動先が見つかって板の色が変わり、`[FastTravel]` の行が出る。HUD の移動先を選ぶキーで行き先を選び、飛ぶキーで飛ぶ。
+11. 図鑑・探索済み・見つけた移動先は遊び直しても次の起動でも残る。始めからにするなら、Play を止めてから `Application.persistentDataPath` の `GameKitMinimal` から `minimal-codex.json`・`minimal-map-reveal.json`・`minimal-fast-travel.json` を消す。
+12. 中身を変えるなら、サンプルの `Resources/GameKitMinimal/` の JSON を書き換えるか、ブートストラップの欄に自分の JSON・プレハブ・材質を入れる。的の数や陣営を変えたら、またはカットの目印 (`cutscene-anchors.json`) を変えたらシーンを組み直す。移動先の板は Play の始めに `fast-travel.json` から置くので、組み直さなくてよい。
 
 ## カット
 
@@ -81,6 +82,36 @@
 1. URP (`com.unity.render-pipelines.universal`) を入れたプロジェクトで、`Tools > Game Kit > Install Radial Blur Feature` を選ぶ。プロジェクトのすべての Universal Renderer に `RadialBlurFeature` が付き、付けた先が Console に `[RadialBlur]` の行で出る。コマンドラインからは `-batchmode -quit -executeMethod GameKit.Runtime.Universal.Editor.RadialBlurFeatureInstaller.InstallAll` で付ける。もう付いている Renderer には足さない。
 2. シーンの Volume の Profile で `Add Override > Game Kit > Radial Blur` を足し、`intensity` を 0 より大きくする。`center` でぼかしの中心を画面の 0〜1 で、`sampleCount` で滑らかさを決める。`intensity` が 0 の間は何も描かない。
 3. Play すると、Game view が中心から外へ放射状にぼける。intensity 1 のときのぼけの長さは、Renderer の `RadialBlurFeature` の `Max Length` で決める。
+
+## カメラの追従と画面効果
+
+1. ゲームの `Resources/Tuning/camera-follow.json` に追い方を書く。`halfLifeSeconds` は遅れて寄る速さ (半分寄るまでの秒)、`deadZoneX`・`deadZoneY`・`deadZoneZ` は追わずに待つ幅、`lookaheadSeconds`・`lookaheadMaxDistance`・`lookaheadChangeSpeed` は進む先を見越す量、`maxLagDistance` はそれより離されない距離。
+
+   ```json
+   { "halfLifeSeconds": 0.2, "deadZoneY": 0.5, "lookaheadSeconds": 0.25, "lookaheadMaxDistance": 2, "maxLagDistance": 8 }
+   ```
+
+2. `Resources/Tuning/camera-feel.json` に手触りを書く。速さが `fovMinSpeed` から `fovMaxSpeed` へ上がる間に画角を `maxFovBoost` 度まで広げ、横へ動くと `maxRoll` 度まで傾け、当てたときは `maxPunch` 度まで弾ませて `punchFrequency` と `punchDamping` で戻す。`bobVertical`・`bobLateral` は歩きの揺れの幅。
+3. `Resources/Tuning/screen-effects.json` の `pulses` に、きっかけの Id ごとに効果の強さを 0〜1 で書く。強さは `flashDecay` などの、効果ごとの 1 秒に戻る量で消えていく。
+
+   ```json
+   {
+     "pulses": [
+       { "id": "hit", "chromaticAberration": 0.5, "flash": 0.35 },
+       { "id": "dash", "radialBlur": 0.6 }
+     ],
+     "flashDecay": 6
+   }
+   ```
+
+4. カメラの GameObject に `CameraRig` を付け、`Offset` に追う点からカメラまでのずれを入れる。JSON を `Resources/Tuning/` 以外に置いたら、`Follow Tuning` と `Feel Tuning` の欄に入れる。
+5. 起動時に `CameraRig.Follow` に追う Transform を渡す。速さを自分で数えるゲームは、追う位置を返す関数と、速さを返す関数を渡す。足音の歩調の位相を渡すと、歩きに合わせて揺れる。
+6. 当てたときに `CameraRig.Punch` を呼ぶ。カットのようにほかの者がカメラを動かす間は `CameraRig.Suspend(true)` にし、終わったら `Suspend(false)` と `Snap` で追う先に置き直す。
+7. シーンに `ScreenEffects` を置き、当てたときに `ScreenEffects.Pulse("hit")` のように Id で呼ぶ。続く効果 (ダメージ中の色ずれなど) は `ScreenEffects.SetLevel` で入れ、消すときに 0 を入れる。
+8. 試しに効果を出すなら、「コマンドコンソール」の手順で開けるコンソールの JSON に `{ "id": "pulse", "maxArguments": 1, "cheat": false }` を足し、起動時に `CommandConsoleHost.Register("pulse", effects.PulseCommand)` で `ScreenEffects.PulseCommand` を渡す。`pulse explosion` と打つと、その Id の効果が出る。Id を省くと、Inspector の `Menu Pulse Id` に入れた Id の効果が出る。Inspector で `ScreenEffects` の右上のメニューから `Pulse` を選んでも同じ。
+9. URP のプロジェクトでは `GameKit.Runtime.Universal` が Global Volume に効果を書くので、カメラの `Post Processing` を入れる。URP でなければ、`ScreenEffects.Sink` に自分の `IScreenEffectSink` を入れる。何も入っていないと Console に `[ScreenEffects]` の警告が出て、何も描かない。
+10. `radialBlur` を書いた pulse は、「放射状ブラー」の 1. で `RadialBlurFeature` を Renderer に付けてから出る。Global Volume の `Radial Blur` はキットが足すので、Volume の Profile に足さなくてよい。
+11. 動きを減らす設定 (reduced motion) を選んだプレイヤーには、その設定を `CameraRig.Accessibility` と `ScreenEffects.Accessibility` に入れる。先読み・画角・傾き・弾み・揺れと、ブラーと歪みが設定の割合まで小さくなる。点滅を抑える設定は `ScreenEffects.FlashScale` に 0〜1 で入れる。
 
 ## 布の揺れ
 
