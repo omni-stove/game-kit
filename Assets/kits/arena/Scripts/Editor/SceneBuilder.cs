@@ -22,6 +22,7 @@ namespace Arena.Editor
         public const string LightName = "Directional Light";
         public const string CameraName = "Main Camera";
         public const string BootstrapName = "Arena";
+        public const string LoadoutName = "Loadout";
         public const string MainCameraTag = "MainCamera";
 
         public static readonly Vector3 LightEulerAngles = new Vector3(50f, -30f, 0f);
@@ -136,6 +137,12 @@ namespace Arena.Editor
         // ゲームの JSON をブートストラップの差し替えの欄に入れて組む。Play で同じファイルを読み直すので、シーンの見た目と遊ぶ中身が揃う。
         public static Scene BuildScene(string path, Files files)
         {
+            return BuildScene(path, files, null);
+        }
+
+        // configure はステージを置く前に、組んだブートストラップの設定 (セーブのスロットなど) を替えるために呼ぶ。null なら替えない。
+        public static Scene BuildScene(string path, Files files, Action<Bootstrap> configure)
+        {
             ValidateScenePath(path);
             if (files == null)
             {
@@ -149,14 +156,15 @@ namespace Arena.Editor
 
             EnsureFolder(Path.GetDirectoryName(path)?.Replace('\\', '/'));
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            PopulateScene(scene, LoadContent(files), files);
+            PopulateScene(scene, LoadContent(files), files, configure);
             if (!EditorSceneManager.SaveScene(scene, path))
             {
                 throw new IOException("the arena scene could not be saved to '" + path + "'");
             }
 
-            Debug.Log($"{Log.Tag} built '{path}'; press Play, move with WASD or the left stick, jump with Space, air dash with Shift, "
-                + "shoot the gun, bomb and pod with J, K and L, and press Enter to play again once the match ends");
+            Debug.Log($"{Log.Tag} built '{path}'; press Play, pick the parts with the arrow keys and press Enter to fight the next opponent, "
+                + "move with WASD or the left stick, jump with Space, air dash with Shift, shoot the gun, bomb and pod with J, K and L, "
+                + "and press Enter to go back to the parts once the match ends");
             return scene;
         }
 
@@ -166,6 +174,11 @@ namespace Arena.Editor
         }
 
         public static Bootstrap PopulateScene(Scene scene, Content content, Files files)
+        {
+            return PopulateScene(scene, content, files, null);
+        }
+
+        public static Bootstrap PopulateScene(Scene scene, Content content, Files files, Action<Bootstrap> configure)
         {
             if (files == null)
             {
@@ -200,11 +213,18 @@ namespace Arena.Editor
             var host = new GameObject(BootstrapName);
             var bootstrap = host.AddComponent<Bootstrap>();
             bootstrap.Use(files);
+            configure?.Invoke(bootstrap);
             SceneManager.MoveGameObjectToScene(host, scene);
 
-            // 見た目を置くための仮の試合。シーンに残すのは見た目だけで、Play で読み直した内容から試合を作り直す。
+            // 組み替え画面は ArenaSignals.Loadout を購読するだけなので、ブートストラップへつながず並べて置く。ゲームの画面に替えるときはこれを消す。
+            var loadout = new GameObject(LoadoutName).AddComponent<LoadoutScreen>();
+            SceneManager.MoveGameObjectToScene(loadout.gameObject, scene);
+
+            // 見た目を置くための仮の試合。勝ち抜き戦の最初の回にするのは、セーブの無い Play で最初に戦う回のステージを組み直さずに使うため。
+            // シーンに残すのは見た目だけで、Play で読み直した内容から試合を作り直す。
             var problems = new List<string>();
-            var game = bootstrap.CreateGame(content, problems);
+            var round = bootstrap.ReadTournament(content, problems).Rounds[0];
+            var game = bootstrap.CreateGame(content, round, problems);
             foreach (var problem in problems)
             {
                 Debug.LogWarning(problem);

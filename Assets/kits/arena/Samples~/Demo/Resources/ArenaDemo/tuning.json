@@ -1,0 +1,30 @@
+{
+  "gravity": 25,
+  "lockOn": {
+    "lockOnSeconds": 0.2,
+    "coneDegrees": 60,
+    "range": 80
+  },
+  "cameraDistance": 7,
+  "cameraHeight": 3,
+  "downMax": 100,
+  "downDecayPerSecond": 25,
+  "downedSeconds": 1.5,
+  "getUpInvulnerableSeconds": 1,
+  "timeLimitSeconds": 180,
+  "baseStats": {
+    "maxHealth": 600,
+    "weight": 1,
+    "downResistance": 1,
+    "walkSpeed": 8,
+    "jumpCount": 2,
+    "jumpPower": 10,
+    "airDashSpeed": 16,
+    "airDashCount": 1,
+    "landingLagSeconds": 0.3
+  },
+  "robotRadius": 0.5,
+  "robotHeight": 2,
+  "airDashSeconds": 0.4,
+  "cameraFitMargin": 0.8
+}

@@ -27,6 +27,13 @@ namespace Arena.Core
         private readonly LockOnCandidate[] _candidates = new LockOnCandidate[2];
 
         public Game(Content content, string firstRobotId, string secondRobotId, string stageId)
+            : this(content, firstRobotId, secondRobotId, stageId, null)
+        {
+        }
+
+        // firstStats は 1 機目を robots.json の組でなく持ち主が組んだパーツで出すときの能力。null なら robots.json の組の能力。
+        // 機体の id は見た目と名前を引くために残す。
+        public Game(Content content, string firstRobotId, string secondRobotId, string stageId, RobotStats firstStats)
         {
             Content = content ?? throw new ArgumentNullException(nameof(content));
             Stage = new Stage(content.FindStage(stageId));
@@ -37,7 +44,7 @@ namespace Arena.Core
             _fighters = new[]
             {
                 new Fighter(content.Robots.Find(firstRobotId), new Robot(
-                    FirstId, content.StatsOf(firstRobotId), content.Spec, _world, firstSpawn, secondSpawn - firstSpawn), content.Spec),
+                    FirstId, firstStats ?? content.StatsOf(firstRobotId), content.Spec, _world, firstSpawn, secondSpawn - firstSpawn), content.Spec),
                 new Fighter(content.Robots.Find(secondRobotId), new Robot(
                     SecondId, content.StatsOf(secondRobotId), content.Spec, _world, secondSpawn, firstSpawn - secondSpawn), content.Spec),
             };

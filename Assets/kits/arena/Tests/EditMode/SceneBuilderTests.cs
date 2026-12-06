@@ -104,7 +104,7 @@ namespace Arena.Tests
         }
 
         [Test]
-        public void ThePopulatedSceneHoldsTheLightTheCameraTheBootstrapAndTheStage()
+        public void ThePopulatedSceneHoldsTheLightTheCameraTheBootstrapTheLoadoutScreenAndTheStage()
         {
             var content = Content.Default;
 
@@ -113,16 +113,22 @@ namespace Arena.Tests
             var roots = _scene.GetRootGameObjects();
             Assert.That(
                 roots.Select(r => r.name),
-                Is.EqualTo(new[] { SceneBuilder.LightName, SceneBuilder.CameraName, SceneBuilder.BootstrapName, ArenaStage.StageName }));
+                Is.EqualTo(new[] { SceneBuilder.LightName, SceneBuilder.CameraName, SceneBuilder.BootstrapName, SceneBuilder.LoadoutName, ArenaStage.StageName }));
             Assert.That(roots[0].GetComponent<Light>().type, Is.EqualTo(LightType.Directional));
             Assert.That(roots[1].CompareTag(SceneBuilder.MainCameraTag), Is.True);
             Assert.That(roots[2].GetComponent<Bootstrap>(), Is.SameAs(bootstrap));
+            Assert.That(roots[3].GetComponent<LoadoutScreen>(), Is.Not.Null);
 
-            var stage = roots[3].GetComponent<ArenaStage>();
+            var stage = roots[4].GetComponent<ArenaStage>();
             Assert.That(bootstrap.Stage, Is.SameAs(stage));
             Assert.That(bootstrap.Camera, Is.SameAs(roots[1].GetComponent<Camera>()));
-            var game = bootstrap.CreateGame(content, new List<string>());
+            var problems = new List<string>();
+            var round = bootstrap.ReadTournament(content, problems).Rounds[0];
+            var game = bootstrap.CreateGame(content, round, problems);
+            Assert.That(game.Stage.Spec.Id, Is.EqualTo(Tournament.Default.Rounds[0].StageId), "the stage of the first round");
             Assert.That(stage.Fits(game), Is.True);
+            Assert.That(stage.Fits(new Career(content, Tournament.Default, OwnedParts.Starter).StartRound(bootstrap.FirstRobotId)), Is.True,
+                "the first match of a new save fits the stage in the scene");
             Assert.That(stage.Robots[0].localPosition, Is.EqualTo(ArenaStage.ToUnity(game.First.Position)));
             Assert.That(stage.Robots[1].localPosition, Is.EqualTo(ArenaStage.ToUnity(game.Second.Position)));
 
