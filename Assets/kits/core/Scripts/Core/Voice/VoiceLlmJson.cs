@@ -7,6 +7,7 @@ namespace GameKit.Core
     // 文法で決まらなかった文を LLM に回すときの、要求と応答の JSON。
     // 要求には文と、選んでよい命令と枠の候補だけを書き、応答は命令と枠の値の Id だけを受け取る。
     // 応答は LLM が作った文なので信じず、文法の照合と同じく知らない命令・枠・候補を断る。
+    // 中継は同じ検証で断ったとき、断った理由を refusal に書いて返すので、応答はその形も受け取る。
     public static class VoiceLlmJson
     {
         public const int RequestVersion = 1;
@@ -29,10 +30,27 @@ namespace GameKit.Core
         public const string IntentItem = "intent";
         public const string ConfidenceItem = "confidence";
 
+        // 中継が応答を確かめて断ったときに、断った理由と枠をゲームに渡す項目。LLM には書かせない。
+        public const string RefusalItem = "refusal";
+        public const string SlotItem = "slot";
+
+        private const string _requestKind = "voice LLM request";
         private const string _responseKind = "voice LLM response";
         private const string _responseSource = "(LLM response)";
 
-        public static IReadOnlyList<string> ResponseItemNames { get; } = new[] { IntentItem, SlotsItem, ConfidenceItem };
+        public static IReadOnlyList<string> RequestItemNames { get; } = new[] { VersionItem, LanguageItem, TextItem, IntentsItem, WordsItem, ValuesItem };
+
+        public static IReadOnlyList<string> RequestIntentItemNames { get; } = new[] { IdItem, SlotsItem, PatternsItem };
+
+        public static IReadOnlyList<string> RequestSlotItemNames { get; } = new[] { IdItem, ValuesItem, RequiredItem };
+
+        public static IReadOnlyList<string> RequestWordItemNames { get; } = new[] { IdItem, FormsItem };
+
+        public static IReadOnlyList<string> RequestValuesItemNames { get; } = new[] { IdItem, CandidatesItem };
+
+        public static IReadOnlyList<string> RequestCandidateItemNames { get; } = new[] { IdItem, ReadingItem, AliasesItem };
+
+        public static IReadOnlyList<string> ResponseItemNames { get; } = new[] { IntentItem, SlotsItem, ConfidenceItem, RefusalItem, SlotItem };
 
         public static string WriteRequest(string text, VoiceGrammar grammar, VoiceCandidates candidates)
         {
@@ -119,6 +137,104 @@ namespace GameKit.Core
             return writer.Finish();
         }
 
+        // 中継が要求を読む。ゲームが送った文法と候補を組み直し、形の誤りは項目の場所付きの TuningJsonException で断る。
+        public static VoiceLlmRequest ReadRequest(string json, string sourceName)
+        {
+            if (json == null)
+            {
+                throw new ArgumentNullException(nameof(json));
+            }
+
+            return SpecJsonReader.Read(json, sourceName, _requestKind, RequestItemNames, fields =>
+            {
+                var version = fields.ToInt(fields.ItemPath(VersionItem), fields.Require(VersionItem));
+                if (version != RequestVersion)
+                {
+                    throw fields.Rejected(
+                        fields.ItemPath(VersionItem),
+                        "version " + version.ToString(CultureInfo.InvariantCulture) + " is not supported; expected "
+                        + RequestVersion.ToString(CultureInfo.InvariantCulture));
+                }
+
+                var text = SpecJsonReader.RequireText(fields, TextItem);
+                var said = VoiceText.Normalize(text);
+                if (said.Length == 0)
+                {
+                    throw fields.Rejected(fields.ItemPath(TextItem), "the text has no letter or digit");
+                }
+
+                // 文法の文字数の上限は、LLM に送る量と費用の上限も兼ねる。それより長い文はゲームも送らない。
+                if (said.Length > VoiceGrammar.MaxTextLengthLimit)
+                {
+                    throw fields.Rejected(
+                        fields.ItemPath(TextItem),
+                        "the text is " + said.Length.ToString(CultureInfo.InvariantCulture) + " characters after normalizing; at most "
+                        + VoiceGrammar.MaxTextLengthLimit.ToString(CultureInfo.InvariantCulture) + " are allowed");
+                }
+
+                var language = SpecJsonReader.RequireText(fields, LanguageItem);
+                var words = SpecJsonReader.ReadList(fields, WordsItem, RequestWordItemNames, ReadRequestWord);
+                fields.Require(IntentsItem);
+                var intents = SpecJsonReader.ReadList(fields, IntentsItem, RequestIntentItemNames, ReadRequestIntent);
+                var grammar = SpecJsonReader.Build(fields, RequestItemNames, () => new VoiceGrammar(language, intents, words));
+
+                var candidates = new VoiceCandidates();
+                var sets = SpecJsonReader.ReadList(fields, ValuesItem, RequestValuesItemNames, ReadRequestValues);
+                if (sets != null)
+                {
+                    var seen = new HashSet<string>(StringComparer.Ordinal);
+                    for (var i = 0; i < sets.Count; i++)
+                    {
+                        if (!seen.Add(sets[i].Key))
+                        {
+                            throw fields.Rejected(fields.ElementPath(ValuesItem, i), "the values '" + sets[i].Key + "' are listed twice");
+                        }
+
+                        candidates.Set(sets[i].Key, sets[i].Value);
+                    }
+                }
+
+                return new VoiceLlmRequest(text, grammar, candidates);
+            });
+        }
+
+        // 中継がゲームに返す応答。決まった命令は LLM の応答と同じ形で、断ったときは断った理由と命令と枠を書く。
+        public static string WriteResponse(VoiceMatch match)
+        {
+            if (match == null)
+            {
+                throw new ArgumentNullException(nameof(match));
+            }
+
+            var writer = new JsonWriter();
+            if (!match.IsAccepted)
+            {
+                writer.String(RefusalItem, match.Refusal.ToString());
+                if (match.IntentId != null)
+                {
+                    writer.String(IntentItem, match.IntentId);
+                }
+
+                if (match.SlotId != null)
+                {
+                    writer.String(SlotItem, match.SlotId);
+                }
+
+                return writer.Finish();
+            }
+
+            writer.String(IntentItem, match.IntentId);
+            writer.BeginObject(SlotsItem);
+            foreach (var slot in match.Slots)
+            {
+                writer.String(slot.SlotId, slot.CandidateId);
+            }
+
+            writer.EndObject();
+            writer.Float(ConfidenceItem, match.Confidence);
+            return writer.Finish();
+        }
+
         // 応答が壊れていても例外にせず、InvalidResponse で断った結果を返す。
         public static VoiceMatch ReadResponse(string response, string text, VoiceGrammar grammar, VoiceCandidates candidates)
         {
@@ -161,6 +277,8 @@ namespace GameKit.Core
             JsonNode intentNode = null;
             JsonNode slotsNode = null;
             JsonNode confidenceNode = null;
+            JsonNode refusalNode = null;
+            JsonNode slotNode = null;
             foreach (var member in root.Members)
             {
                 switch (member.Key)
@@ -174,9 +292,20 @@ namespace GameKit.Core
                     case ConfidenceItem:
                         confidenceNode = member.Value;
                         break;
+                    case RefusalItem:
+                        refusalNode = member.Value;
+                        break;
+                    case SlotItem:
+                        slotNode = member.Value;
+                        break;
                     default:
                         return Refused(VoiceRefusal.InvalidResponse, said);
                 }
+            }
+
+            if (refusalNode != null || slotNode != null)
+            {
+                return ReadRefusal(refusalNode, intentNode, slotNode, slotsNode, confidenceNode, said, grammar);
             }
 
             if (!TryReadConfidence(confidenceNode, out var confidence))
@@ -258,6 +387,94 @@ namespace GameKit.Core
             }
 
             return VoiceMatch.Accepted(VoiceMatchSource.Llm, said, intent.Id, values, confidence);
+        }
+
+        // 中継が書いた断りも信じきらず、知らない理由や文法に無い命令なら InvalidResponse にする。
+        private static VoiceMatch ReadRefusal(
+            JsonNode refusalNode, JsonNode intentNode, JsonNode slotNode, JsonNode slotsNode, JsonNode confidenceNode, string said, VoiceGrammar grammar)
+        {
+            if (refusalNode == null || refusalNode.Kind != JsonNodeKind.String || slotsNode != null || confidenceNode != null
+                || !TryParseRefusal(refusalNode.Text, out var refusal))
+            {
+                return Refused(VoiceRefusal.InvalidResponse, said);
+            }
+
+            string intentId = null;
+            if (intentNode != null)
+            {
+                if (intentNode.Kind != JsonNodeKind.String || grammar.FindIntent(intentNode.Text) == null)
+                {
+                    return Refused(VoiceRefusal.InvalidResponse, said);
+                }
+
+                intentId = intentNode.Text;
+            }
+
+            string slotId = null;
+            if (slotNode != null)
+            {
+                if (slotNode.Kind != JsonNodeKind.String || string.IsNullOrWhiteSpace(slotNode.Text))
+                {
+                    return Refused(VoiceRefusal.InvalidResponse, said);
+                }
+
+                slotId = slotNode.Text;
+            }
+
+            return Refused(refusal, said, intentId, slotId);
+        }
+
+        private static VoiceWordSpec ReadRequestWord(ServerDataJson.Fields entry)
+        {
+            var id = SpecJsonReader.RequireText(entry, IdItem);
+            entry.Require(FormsItem);
+            return new VoiceWordSpec(id, SpecJsonReader.ReadStrings(entry, FormsItem));
+        }
+
+        private static VoiceIntentSpec ReadRequestIntent(ServerDataJson.Fields entry)
+        {
+            var id = SpecJsonReader.RequireText(entry, IdItem);
+            var slots = SpecJsonReader.ReadList(entry, SlotsItem, RequestSlotItemNames, ReadRequestSlot);
+            entry.Require(PatternsItem);
+            return new VoiceIntentSpec(id, slots, SpecJsonReader.ReadStrings(entry, PatternsItem));
+        }
+
+        private static VoiceSlotSpec ReadRequestSlot(ServerDataJson.Fields entry)
+        {
+            var id = SpecJsonReader.RequireText(entry, IdItem);
+            return new VoiceSlotSpec(id, entry.ReadString(ValuesItem, null), entry.ReadBool(RequiredItem, true));
+        }
+
+        private static KeyValuePair<string, IReadOnlyList<VoiceCandidate>> ReadRequestValues(ServerDataJson.Fields entry)
+        {
+            var id = SpecLists.Id(SpecJsonReader.RequireText(entry, IdItem), IdItem);
+            var list = SpecJsonReader.ReadList(entry, CandidatesItem, RequestCandidateItemNames, ReadRequestCandidate);
+            var checkedList = SpecLists.UniqueById(
+                (IReadOnlyList<VoiceCandidate>)list ?? Array.Empty<VoiceCandidate>(), candidate => candidate.Id, CandidatesItem);
+            return new KeyValuePair<string, IReadOnlyList<VoiceCandidate>>(id, checkedList);
+        }
+
+        private static VoiceCandidate ReadRequestCandidate(ServerDataJson.Fields entry)
+        {
+            var id = SpecJsonReader.RequireText(entry, IdItem);
+            var reading = SpecJsonReader.RequireText(entry, ReadingItem);
+            return new VoiceCandidate(id, reading, SpecJsonReader.ReadStrings(entry, AliasesItem));
+        }
+
+        // Enum.TryParse は数字の文字列も通すので、名前だけを受ける。
+        private static bool TryParseRefusal(string name, out VoiceRefusal refusal)
+        {
+            foreach (VoiceRefusal value in Enum.GetValues(typeof(VoiceRefusal)))
+            {
+                if (value != VoiceRefusal.None && string.Equals(value.ToString(), name, StringComparison.Ordinal))
+                {
+                    refusal = value;
+                    return true;
+                }
+            }
+
+            refusal = VoiceRefusal.None;
+            return false;
         }
 
         private static bool TryReadConfidence(JsonNode node, out float confidence)

@@ -26,5 +26,11 @@ namespace GameKit.Core
 
         // LLM の応答が決めた形の JSON でない。
         InvalidResponse,
+
+        // LLM の中継が決めた秒のうちに答えなかった。
+        LlmTimeout,
+
+        // LLM の中継に届かない、または中継か LLM が失敗を返した。
+        LlmFailed,
     }
 }
