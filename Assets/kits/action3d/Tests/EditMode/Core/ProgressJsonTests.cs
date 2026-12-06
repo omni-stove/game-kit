@@ -8,18 +8,21 @@ namespace Action3D.Core.Tests
     {
         private const string _slot = "action3d";
 
+        private static readonly string[] _written = { "meadow.star.far", "cavern.star.near" };
+        private static readonly string[] _readBack = { "cavern.star.near", "meadow.star.far" };
+
         private static WorldSpec World => WorldSpec.Default;
 
         [Test]
         public void WhatIsWrittenReadsBackTheSame()
         {
             var progress = new Progress(
-                new[] { "meadow.star.far", "cavern.star.near" },
+                _written,
                 new Dictionary<string, int> { { WorldSpec.MeadowId, 3 }, { WorldSpec.CavernId, 0 } });
 
             var read = ProgressJson.Read(ProgressJson.Write(progress), _slot, World);
 
-            Assert.That(read.Stars, Is.EqualTo(new[] { "cavern.star.near", "meadow.star.far" }));
+            Assert.That(read.Stars, Is.EqualTo(_readBack));
             Assert.That(read.BestCoinsOf(WorldSpec.MeadowId), Is.EqualTo(3));
             Assert.That(read.BestCoinsOf(WorldSpec.CavernId), Is.EqualTo(0));
             Assert.That(read.BestCoinsOf(WorldSpec.TowerId), Is.EqualTo(0));

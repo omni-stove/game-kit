@@ -7,6 +7,8 @@ namespace Action3D.Core.Tests
     public sealed class GameEnemyTests
     {
         private static readonly Vector3 _enemyAt = new Vector3(0f, 0f, 5f);
+        private static readonly int[] _oneLifeLost = { 1 };
+        private static readonly string[] _fellAtFlag = { "a/a.flag" };
 
         // 扉 0 から入るステージ a の (0, 0, 5) に、kind の動かない敵を 1 体置く。
         private static Game InStageWith(string kind, List<string> lines = null)
@@ -109,7 +111,7 @@ namespace Action3D.Core.Tests
             game.Player.Place(new Vector3(0f, 0f, 2f));
             TestWorld.Until(game, g => lost.Count > 0, PlayerRunTests.Move(0f, 1f), 120);
 
-            Assert.That(lost, Is.EqualTo(new[] { 1 }));
+            Assert.That(lost, Is.EqualTo(_oneLifeLost));
             Assert.That(game.Lives, Is.EqualTo(1));
             Assert.That(game.Outcome, Is.EqualTo(Outcome.None));
             Assert.That(game.Current.Id, Is.EqualTo(TestWorld.HubId));
@@ -172,7 +174,7 @@ namespace Action3D.Core.Tests
             game.Player.Place(new Vector3(40f, 0f, 0f));
             TestWorld.Until(game, g => fell.Count > 0, InputFrame.None, 600);
 
-            Assert.That(fell, Is.EqualTo(new[] { "a/a.flag" }));
+            Assert.That(fell, Is.EqualTo(_fellAtFlag));
             Assert.That(game.Health.Current, Is.EqualTo(1));
             Assert.That(game.Player.Feet.Z, Is.EqualTo(3.5f).Within(1e-3f));
             Assert.That(lines, Does.Contain("[Action3D] fell in stage 'a'; back at checkpoint 'a.flag'"));

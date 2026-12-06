@@ -9,6 +9,9 @@ namespace Action3D.Core.Tests
     // 既定値はコードにだけ置き、JSON はその写しとしてゲームが書き換える元にするので、両者がずれると「JSON を消したら遊びが変わる」ことになるため。
     public sealed class ShippedContentTests
     {
+        private static readonly string[] _twoStars = { "meadow.star.box", "meadow.star.far" };
+        private static readonly string[] _towerDoor = { "door.tower" };
+
         [Test]
         public void TheShippedFilesReadWithoutProblems()
         {
@@ -111,7 +114,7 @@ namespace Action3D.Core.Tests
             var problems = new List<string>();
             var storage = new MemoryStorage();
             storage.Slots[Game.DefaultSaveSlot] = ProgressJson.Write(
-                new Progress(new[] { "meadow.star.box", "meadow.star.far" }, new Dictionary<string, int>()));
+                new Progress(_twoStars,new Dictionary<string, int>()));
             var game = new Game(Read(problems), storage);
             Assert.That(problems, Is.Empty);
             var opened = new List<string>();
@@ -133,7 +136,7 @@ namespace Action3D.Core.Tests
             Assert.That(game.Current.Id, Is.EqualTo(WorldSpec.HubId));
             Assert.That(game.StarCount, Is.EqualTo(3));
             Assert.That(game.IsOpen(tower), Is.True);
-            Assert.That(opened, Is.EqualTo(new[] { "door.tower" }));
+            Assert.That(opened, Is.EqualTo(_towerDoor));
         }
 
         private static void AssertSamePickups(IReadOnlyList<PickupSpec> actual, IReadOnlyList<PickupSpec> expected, string where)
