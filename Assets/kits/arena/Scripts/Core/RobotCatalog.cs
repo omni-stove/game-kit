@@ -16,11 +16,13 @@ namespace Arena.Core
             new RobotSpec(
                 BastionId,
                 "arena.robot.bastion",
-                new Loadout(PartCatalog.SturdyFrameId, PartCatalog.SpringLegsId, PartCatalog.NeedleGunId, PartCatalog.LobBombId, PartCatalog.DrifterPodId)),
+                new Loadout(PartCatalog.SturdyFrameId, PartCatalog.SpringLegsId, PartCatalog.NeedleGunId, PartCatalog.LobBombId, PartCatalog.DrifterPodId),
+                Brain.BrawlerId),
             new RobotSpec(
                 SwiftId,
                 "arena.robot.swift",
-                new Loadout(PartCatalog.NimbleFrameId, PartCatalog.GlideLegsId, PartCatalog.NeedleGunId, PartCatalog.LobBombId, PartCatalog.DrifterPodId)),
+                new Loadout(PartCatalog.NimbleFrameId, PartCatalog.GlideLegsId, PartCatalog.NeedleGunId, PartCatalog.LobBombId, PartCatalog.DrifterPodId),
+                Brain.SkirmisherId),
         });
 
         public RobotCatalog(IEnumerable<RobotSpec> robots)

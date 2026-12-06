@@ -5,13 +5,10 @@ using UnityEngine;
 namespace Arena.Runtime
 {
     // 手元の機体の後ろ、相手と結んだ線の延長に置き、2 機の間を見る。tuning の cameraDistance と cameraHeight を最も近い置き場所とし、
-    // 2 機の足元と頭が画面の内側に入りきらなければ、同じ見下ろしの角度のまま引く。
+    // 2 機の足元と頭が画面の端から cameraFitMargin の内側に入りきらなければ、同じ見下ろしの角度のまま引く。
     // core の GameKit.Runtime.CameraRig を使わないのは、あちらが 1 つの点を追う作りで、2 機を収めるための引きを持たないため。
     public static class CameraRig
     {
-        // 画面の端から内側に残す割合。1 なら端ちょうどまで入れる。
-        public const float FitMargin = 0.8f;
-
         // 1 段ごとに cameraDistance と cameraHeight へ掛ける倍率の増え幅と、引く段の上限。
         public const float PullStep = 0.25f;
         public const int MaxPullSteps = 64;
@@ -28,6 +25,7 @@ namespace Arena.Runtime
             float robotHeight,
             float distance,
             float height,
+            float fitMargin,
             float verticalFovDegrees,
             float aspect)
         {
@@ -39,6 +37,11 @@ namespace Arena.Runtime
             if (!(height >= 0f) || float.IsInfinity(height))
             {
                 throw new ArgumentOutOfRangeException(nameof(height), height, "height must be a finite value of 0 or more");
+            }
+
+            if (!(fitMargin > 0f && fitMargin <= 1f))
+            {
+                throw new ArgumentOutOfRangeException(nameof(fitMargin), fitMargin, "the fit margin must be above 0 and at most 1");
             }
 
             if (!(verticalFovDegrees > 0f && verticalFovDegrees < 180f))
@@ -64,7 +67,7 @@ namespace Arena.Runtime
 
             var up = Vector3.up * robotHeight;
             var focus = (own + other + up) * 0.5f;
-            var tanY = Mathf.Tan(verticalFovDegrees * 0.5f * Mathf.Deg2Rad) * FitMargin;
+            var tanY = Mathf.Tan(verticalFovDegrees * 0.5f * Mathf.Deg2Rad) * fitMargin;
             var tanX = tanY * aspect;
 
             var pose = default(Pose);
@@ -103,6 +106,7 @@ namespace Arena.Runtime
                 spec.RobotHeight,
                 spec.CameraDistance,
                 spec.CameraHeight,
+                spec.CameraFitMargin,
                 verticalFovDegrees,
                 aspect);
         }

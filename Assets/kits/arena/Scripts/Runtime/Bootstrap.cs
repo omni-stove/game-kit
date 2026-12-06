@@ -31,6 +31,9 @@ namespace Arena.Runtime
         private AssetOverride<TextAsset> _stages;
 
         [SerializeField]
+        private AssetOverride<TextAsset> _behaviors;
+
+        [SerializeField]
         private AssetOverride<TextAsset> _inputActions;
 
         [SerializeField, Tooltip("手元で動かす 1 機目の robots.json の id。無ければ一覧の 1 番目を使う")]
@@ -95,6 +98,7 @@ namespace Arena.Runtime
             Parts = _parts.Asset,
             Robots = _robots.Asset,
             Stages = _stages.Asset,
+            Behaviors = _behaviors.Asset,
             InputActions = _inputActions.Asset,
         };
 
@@ -116,6 +120,7 @@ namespace Arena.Runtime
             _parts = files.Parts;
             _robots = files.Robots;
             _stages = files.Stages;
+            _behaviors = files.Behaviors;
             _inputActions = files.InputActions;
         }
 
@@ -128,13 +133,14 @@ namespace Arena.Runtime
         }
 
         // シーンの組み立てと Play で同じ読み方をするよう、読む元を差し替えの参照か Resources から決めるところまでをここに置く。
-        public static Content LoadContent(TextAsset tuning, TextAsset parts, TextAsset robots, TextAsset stages, ICollection<string> problems)
+        public static Content LoadContent(TextAsset tuning, TextAsset parts, TextAsset robots, TextAsset stages, TextAsset behaviors, ICollection<string> problems)
         {
             return ContentJson.Read(
                 Source(tuning, ResourcePaths.TuningPath),
                 Source(parts, ResourcePaths.PartsPath),
                 Source(robots, ResourcePaths.RobotsPath),
                 Source(stages, ResourcePaths.StagesPath),
+                Source(behaviors, ResourcePaths.BehaviorsPath),
                 problems);
         }
 
@@ -155,6 +161,7 @@ namespace Arena.Runtime
                 new AssetOverride<TextAsset>(files.Parts).Resolve(() => Resources.Load<TextAsset>(ResourcePaths.PartsPath)),
                 new AssetOverride<TextAsset>(files.Robots).Resolve(() => Resources.Load<TextAsset>(ResourcePaths.RobotsPath)),
                 new AssetOverride<TextAsset>(files.Stages).Resolve(() => Resources.Load<TextAsset>(ResourcePaths.StagesPath)),
+                new AssetOverride<TextAsset>(files.Behaviors).Resolve(() => Resources.Load<TextAsset>(ResourcePaths.BehaviorsPath)),
                 problems);
         }
 

@@ -94,6 +94,7 @@ namespace Arena.Tests
         [TestCase("_parts")]
         [TestCase("_robots")]
         [TestCase("_stages")]
+        [TestCase("_behaviors")]
         public void ASetReferenceThatCannotBeReadIsReportedWithoutLookingInResources(string field)
         {
             Set(field, Text("broken" + field, "{ not json"));
@@ -111,7 +112,7 @@ namespace Arena.Tests
         {
             var files = _bootstrap.Files;
 
-            Assert.That(new Object[] { files.Tuning, files.Parts, files.Robots, files.Stages, files.InputActions }, Has.All.Null);
+            Assert.That(new Object[] { files.Tuning, files.Parts, files.Robots, files.Stages, files.Behaviors, files.InputActions }, Has.All.Null);
             Assert.That(_bootstrap.FirstRobotId, Is.EqualTo(RobotCatalog.BastionId));
             Assert.That(_bootstrap.SecondRobotId, Is.EqualTo(RobotCatalog.SwiftId));
             Assert.That(_bootstrap.StageId, Is.EqualTo(StageSpec.OpenId));
@@ -159,10 +160,11 @@ namespace Arena.Tests
             Assert.That(files.Parts, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.PartsPath)));
             Assert.That(files.Robots, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.RobotsPath)));
             Assert.That(files.Stages, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.StagesPath)));
+            Assert.That(files.Behaviors, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.BehaviorsPath)));
             Assert.That(files.InputActions, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath)));
 
             var missing = Files.FromResources("ArenaNoSuchFolder");
-            Assert.That(new Object[] { missing.Tuning, missing.Parts, missing.Robots, missing.Stages, missing.InputActions }, Has.All.Null);
+            Assert.That(new Object[] { missing.Tuning, missing.Parts, missing.Robots, missing.Stages, missing.Behaviors, missing.InputActions }, Has.All.Null);
             Assert.Throws<ArgumentException>(() => Files.FromResources(" "));
         }
 

@@ -20,6 +20,7 @@ namespace Arena.Core
         public const float DefaultRobotRadius = 0.5f;
         public const float DefaultRobotHeight = 2f;
         public const float DefaultAirDashSeconds = 0.4f;
+        public const float DefaultCameraFitMargin = 0.8f;
 
         public static readonly LockOnSettings DefaultLockOn = new LockOnSettings(DefaultLockOnSeconds, DefaultLockOnConeDegrees, DefaultLockOnRange);
 
@@ -38,7 +39,8 @@ namespace Arena.Core
             BodyStats baseStats = null,
             float robotRadius = DefaultRobotRadius,
             float robotHeight = DefaultRobotHeight,
-            float airDashSeconds = DefaultAirDashSeconds)
+            float airDashSeconds = DefaultAirDashSeconds,
+            float cameraFitMargin = DefaultCameraFitMargin)
         {
             Gravity = SpecGuard.PositiveFinite(gravity, nameof(gravity));
             LockOn = lockOn ?? DefaultLockOn;
@@ -60,6 +62,11 @@ namespace Arena.Core
             }
 
             AirDashSeconds = SpecGuard.NonNegativeFinite(airDashSeconds, nameof(airDashSeconds));
+            CameraFitMargin = SpecGuard.PositiveFinite(cameraFitMargin, nameof(cameraFitMargin));
+            if (cameraFitMargin > 1f)
+            {
+                throw new ArgumentOutOfRangeException(nameof(cameraFitMargin), cameraFitMargin, "cameraFitMargin must be at most 1");
+            }
         }
 
         public float Gravity { get; }
@@ -94,5 +101,8 @@ namespace Arena.Core
 
         // 空中ダッシュ 1 回が続く秒数。その間は重力を受けない。
         public float AirDashSeconds { get; }
+
+        // 2 機を画面に収めるとき、画面の端から内側に残す割合。1 なら端ちょうどまで入れる。
+        public float CameraFitMargin { get; }
     }
 }
