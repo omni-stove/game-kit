@@ -2,7 +2,7 @@
   "name": "com.omnistove.game-kit.railshooter",
   "version": "0.1.0",
   "displayName": "Rail Shooter Kit",
-  "description": "On-rails shooting gameplay on the Game Kit core. The engine-free RailShooter.Core assembly flies a path, moves the ship and its aim, fires shots and lock-on volleys, spawns enemies and a boss from JSON under Resources/RailShooter, and decides the outcome. RailShooter.Runtime plays it in a scene: a Bootstrap reads the JSON and the input actions, steps the game at a fixed rate, chases the ship with a tilting camera, draws the aim and the lock-on marks, takes visuals and sounds from swappable references (stand-in shapes when they are empty) and writes [RailShooter] log lines. RailShooter.Core also builds with dotnet.",
+  "description": "On-rails shooting gameplay on the Game Kit core. The engine-free RailShooter.Core assembly flies a path, moves the ship and its aim, fires shots and lock-on volleys, spawns enemies and a boss from JSON under Resources/RailShooter, and decides the outcome. RailShooter.Runtime plays it in a scene: a Bootstrap reads the JSON and the input actions, steps the game at a fixed rate, chases the ship with a tilting camera, draws the aim and the lock-on marks, takes visuals and sounds from swappable references (stand-in shapes when they are empty) and writes [RailShooter] log lines. A scene builder (Tools > Game Kit > Rail Shooter > Build Scene, or -executeMethod RailShooter.Editor.SceneBuilder.Build) makes a playable scene. The gameplay shows no text of its own. RailShooter.Core also builds with dotnet.",
   "unity": "6000.6",
   "documentationUrl": "https://github.com/omni-stove/game-kit/blob/main/Assets/kits/railshooter/README.md",
   "dependencies": {
