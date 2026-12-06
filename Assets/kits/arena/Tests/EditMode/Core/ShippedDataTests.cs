@@ -134,6 +134,8 @@ namespace Arena.Core.Tests
             Assert.That(actual.Damage, Is.EqualTo(expected.Damage), owner);
             Assert.That(actual.DownPower, Is.EqualTo(expected.DownPower), owner);
             Assert.That(actual.Cooldown, Is.EqualTo(expected.Cooldown), owner);
+            Assert.That(actual.Radius, Is.EqualTo(expected.Radius), owner);
+            Assert.That(actual.BurstRadius, Is.EqualTo(expected.BurstRadius), owner);
         }
 
         // Unity はプロジェクトのルートで、dotnet は bin の下で走らせるので、両方から上へ探す。

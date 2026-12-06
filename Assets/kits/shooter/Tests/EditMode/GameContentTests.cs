@@ -510,6 +510,27 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheCharacterStrideComesFromTheEntryAndFallsBackToResources()
+        {
+            var content = Content("A");
+            GameContent.Use(content);
+            Assert.That(content.CharacterStride, Is.Null);
+            Assert.That(
+                CharacterStrideSettings.Load(),
+                Is.SameAs(Resources.Load<CharacterStrideSettings>(CharacterStrideSettings.ResourcePath)));
+
+            content.CharacterStride = Track(ScriptableObject.CreateInstance<CharacterStrideSettings>());
+            Assert.That(CharacterStrideSettings.Load(), Is.SameAs(content.CharacterStride));
+
+            var settings = Track(ScriptableObject.CreateInstance<CharacterStrideSettings>());
+            var filled = Track(ScriptableObject.CreateInstance<GameContent>());
+            var left = GameContentAssets.FillEmpty(
+                filled, t => t == typeof(CharacterStrideSettings) ? new Object[] { settings } : new Object[0], _ => new TextAsset[0]);
+            Assert.That(filled.CharacterStride, Is.SameAs(settings));
+            Assert.That(left, Does.Not.Contain("CharacterStride"));
+        }
+
+        [Test]
         public void TheCharacterHitRecoilComesFromTheEntryAndFallsBackToResources()
         {
             var content = Content("A");

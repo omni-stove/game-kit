@@ -259,6 +259,9 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("一人称の武器に添わせる腕のモデルと握りの設定。空なら Resources/Presentation/FirstPersonArmsSettings。どちらも無いか、腕のモデルが空なら出さない")]
         private FirstPersonArmsSettings _firstPersonArms;
 
+        [SerializeField, Tooltip("人型のリグの足を、実際に動く速さと向きで運ぶ設定。空なら Resources/Presentation/CharacterStrideSettings。どちらも無いか、その設定で有効にしていなければ付けない")]
+        private CharacterStrideSettings _characterStride;
+
         [SerializeField, Tooltip("人型のリグの胴と頭を、撃たれた向きへ傾ける設定。空なら Resources/Presentation/CharacterHitRecoilSettings。どちらも無いか、その設定で有効にしていなければ付けない")]
         private CharacterHitRecoilSettings _characterHitRecoil;
 
@@ -828,6 +831,12 @@ namespace Shooter.Runtime
         {
             get => _firstPersonArms;
             set => _firstPersonArms = value;
+        }
+
+        public CharacterStrideSettings CharacterStride
+        {
+            get => _characterStride;
+            set => _characterStride = value;
         }
 
         public CharacterHitRecoilSettings CharacterHitRecoil

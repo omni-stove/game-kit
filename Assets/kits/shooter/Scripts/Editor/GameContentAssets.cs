@@ -54,6 +54,7 @@ namespace Shooter.Editor
                 c => c.CharacterWeaponHold,
                 (c, v) => c.CharacterWeaponHold = (CharacterWeaponHoldSettings)v),
             new Slot("CharacterLook", typeof(CharacterLookSettings), c => c.CharacterLook, (c, v) => c.CharacterLook = (CharacterLookSettings)v),
+            new Slot("CharacterStride", typeof(CharacterStrideSettings), c => c.CharacterStride, (c, v) => c.CharacterStride = (CharacterStrideSettings)v),
             new Slot(
                 "CharacterRunHold",
                 typeof(CharacterRunHoldSettings),

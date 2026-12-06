@@ -115,6 +115,7 @@ namespace Shooter.Tests.EditMode
                 { CharacterPose.WallRunParameter, AnimatorControllerParameterType.Int },
                 { CharacterPose.ParkourParameter, AnimatorControllerParameterType.Int },
                 { CharacterRigBuilder.StaggerParameter, AnimatorControllerParameterType.Int },
+                { CharacterPose.StrideRateParameter, AnimatorControllerParameterType.Float },
             }));
         }
 
@@ -139,6 +140,25 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheWalkingStatesPlayAtTheStrideRateWhichStartsAtOne()
+        {
+            Build();
+            var controller = LoadController();
+            var machine = controller.layers[0].stateMachine;
+
+            foreach (var name in new[] { CharacterRigBuilder.LocomotionState, CharacterRigBuilder.CrouchState })
+            {
+                var state = State(machine, name);
+                Assert.That(state.speedParameterActive, Is.True, name);
+                Assert.That(state.speedParameter, Is.EqualTo(CharacterPose.StrideRateParameter), name);
+            }
+
+            Assert.That(State(machine, CharacterRigBuilder.AimState).speedParameterActive, Is.False);
+            var rate = Array.Find(controller.parameters, p => p.name == CharacterPose.StrideRateParameter);
+            Assert.That(rate.defaultFloat, Is.EqualTo(1f));
+        }
+
+        [Test]
         public void ControllerHasEveryStateWithAClip()
         {
             Build();
@@ -156,11 +176,13 @@ namespace Shooter.Tests.EditMode
 
             var locomotion = (BlendTree)State(machine, CharacterRigBuilder.LocomotionState).motion;
             Assert.That(locomotion.blendParameter, Is.EqualTo(CharacterPose.SpeedParameter));
-            Assert.That(locomotion.children, Has.Length.EqualTo(3));
+            Assert.That(locomotion.children, Has.Length.EqualTo(4));
             Assert.That(locomotion.children[0].motion.name, Is.EqualTo(CharacterRigClips.Idle));
             Assert.That(locomotion.children[1].motion.name, Is.EqualTo(CharacterRigClips.Walk));
             Assert.That(locomotion.children[2].motion.name, Is.EqualTo(CharacterRigClips.Run));
             Assert.That(locomotion.children[2].threshold, Is.EqualTo(CharacterPose.RunSpeedValue));
+            Assert.That(locomotion.children[3].motion.name, Is.EqualTo(CharacterRigClips.FastRun));
+            Assert.That(locomotion.children[3].threshold, Is.EqualTo(CharacterPose.FastRunSpeedValue));
 
             var coverHigh = (BlendTree)State(machine, CharacterRigBuilder.CoverHighState).motion;
             Assert.That(coverHigh.blendParameter, Is.EqualTo(CharacterPose.CoverCrouchParameter));
@@ -283,6 +305,7 @@ namespace Shooter.Tests.EditMode
         [TestCase(CharacterRigClips.Idle)]
         [TestCase(CharacterRigClips.Walk)]
         [TestCase(CharacterRigClips.Run)]
+        [TestCase(CharacterRigClips.FastRun)]
         [TestCase(CharacterRigClips.Crouch)]
         [TestCase(CharacterRigClips.Aim)]
         [TestCase(CharacterRigClips.CrouchAim)]
