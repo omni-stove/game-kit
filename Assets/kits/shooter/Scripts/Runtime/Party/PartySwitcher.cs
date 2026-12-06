@@ -483,16 +483,15 @@ namespace Shooter.Runtime
                     _weapons.RestoreLoadout(carried.Ammo, carried.EquippedWeaponId);
                 }
 
-                // 体力を戻すと Damageable.HealthReset で AbilityHost が付いている枠を満たし直すので、
-                // 出ていくキャラの枠を外してから体力を戻し、出てくるキャラの枠はその後に付けて、どちらの残りのクールダウンも捨てない。
+                // 体力は HealthReset を出さずに替える (持ち物やグレネードの補充・状態異常の解除を起こさないため)。
+                // 枠の付け外しの順は、出ていくキャラの残りのクールダウンを先に持ち出すために保つ。
                 if (_abilities != null)
                 {
                     _abilities.Equip(Array.Empty<AbilityDefinition>(), null);
                 }
 
                 _mover.UseMotorSettings(character.MotorSettings != null ? character.MotorSettings : _baseMotorSettings);
-                _damageable.MaxHealth = member.MaxHealth;
-                _damageable.RestoreHealth(Math.Max(1, member.Health));
+                _damageable.SwapHealth(member.MaxHealth, Math.Max(1, member.Health));
                 if (_abilities != null)
                 {
                     _abilities.Equip(character.AbilityDefinitions(), character.SlotsFor(member));

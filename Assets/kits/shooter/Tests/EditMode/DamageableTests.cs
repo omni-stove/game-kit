@@ -124,6 +124,20 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void SwapHealthSetsMaxAndCurrentWithoutNotifyingTheReset()
+        {
+            _damageable.Initialize("dummy", 50);
+            var resets = 0;
+            _damageable.HealthReset += _ => resets++;
+
+            _damageable.SwapHealth(120, 70);
+
+            Assert.That(_damageable.Health.Max, Is.EqualTo(120));
+            Assert.That(_damageable.Health.Current, Is.EqualTo(70));
+            Assert.That(resets, Is.EqualTo(0));
+        }
+
+        [Test]
         public void RestoreHealthSetsCurrentAndNotifiesTheReset()
         {
             _damageable.Initialize("dummy", 50);

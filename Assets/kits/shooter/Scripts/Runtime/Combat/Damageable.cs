@@ -486,6 +486,35 @@ namespace Shooter.Runtime
             }
         }
 
+        // HealthReset を出さないのは、受け手 (持ち物・グレネード・状態異常など) がそれをリスポーンとして補充や解除をするため。
+        // 交代のたびに補充されないよう、最大値と今の値だけを替える。
+        public void SwapHealth(int max, int current)
+        {
+            if (max <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(max), max, "max must be positive");
+            }
+
+            if (current <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(current), current, "current must be positive");
+            }
+
+            if (_health != null)
+            {
+                _health.Died -= OnHealthDied;
+            }
+
+            _maxHealth = max;
+            _health = new Health(max);
+            _health.Died += OnHealthDied;
+            var missing = max - Math.Min(current, max);
+            if (missing > 0)
+            {
+                _health.TakeDamage(missing);
+            }
+        }
+
         private void OnHealthDied()
         {
             Debug.Log($"{LogTag} target died id={Id}", this);
