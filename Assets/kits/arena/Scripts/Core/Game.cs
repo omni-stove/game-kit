@@ -94,6 +94,15 @@ namespace Arena.Core
                 : throw new ArgumentOutOfRangeException(nameof(robotId), robotId, "no robot with this id");
         }
 
+        public static int OpponentIdOf(int robotId)
+        {
+            return robotId == FirstId ? SecondId
+                : robotId == SecondId ? FirstId
+                : throw new ArgumentOutOfRangeException(nameof(robotId), robotId, "no robot with this id");
+        }
+
+        public Robot RobotOf(int robotId) => FighterOf(robotId).Robot;
+
         public RobotSpec RobotSpecOf(int robotId) => FighterOf(robotId).Spec;
 
         public DownMeter DownOf(int robotId) => FighterOf(robotId).Down;
