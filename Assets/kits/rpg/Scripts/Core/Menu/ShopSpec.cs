@@ -38,11 +38,11 @@ namespace Rpg.Core
             return false;
         }
 
-        // 端数を切り捨て、売って買い戻すだけでお金が増えないようにする。
+        // 端数を切り捨て、売って買い戻すだけでお金が増えないようにする。float の 0.7f は 0.7 より小さいので decimal に直して掛ける。
         public int SellPriceOf(int price)
         {
             SpecGuard.NonNegative(price, nameof(price));
-            return (int)Math.Floor(price * (double)SellRate);
+            return (int)Math.Floor(price * (decimal)SellRate);
         }
     }
 }

@@ -4,6 +4,16 @@ namespace Rpg.Core.Tests
 {
     public sealed class MenuShopTests
     {
+        [TestCase(0.7f, 10, 7)]
+        [TestCase(0.9f, 10, 9)]
+        [TestCase(0.5f, 5, 2)]
+        public void TheSellPriceFollowsTheRateWrittenInTheData(float rate, int price, int expected)
+        {
+            var shop = new ShopSpec("rate-shop", new[] { "potion" }, null, rate);
+
+            Assert.That(shop.SellPriceOf(price), Is.EqualTo(expected));
+        }
+
         [Test]
         public void BuyingPaysThePriceAndPutsTheItemsInTheInventory()
         {
