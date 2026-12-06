@@ -76,6 +76,12 @@
 3. トラックに `CameraShotClip` を並べ、Inspector で撮る位置と見る先の目印の Id、画角、動きを入れる。クリップどうしを重ねると、重なりの間に前のクリップから移る。
 4. `PlayableDirector` で流す。動きを減らす設定は、流す前に `CameraShotTrack.Accessibility` に入れる。
 
+## 放射状ブラー
+
+1. URP (`com.unity.render-pipelines.universal`) を入れたプロジェクトで、`Tools > Game Kit > Install Radial Blur Feature` を選ぶ。プロジェクトのすべての Universal Renderer に `RadialBlurFeature` が付き、付けた先が Console に `[RadialBlur]` の行で出る。コマンドラインからは `-batchmode -quit -executeMethod GameKit.Runtime.Universal.Editor.RadialBlurFeatureInstaller.InstallAll` で付ける。もう付いている Renderer には足さない。
+2. シーンの Volume の Profile で `Add Override > Game Kit > Radial Blur` を足し、`intensity` を 0 より大きくする。`center` でぼかしの中心を画面の 0〜1 で、`sampleCount` で滑らかさを決める。`intensity` が 0 の間は何も描かない。
+3. Play すると、Game view が中心から外へ放射状にぼける。intensity 1 のときのぼけの長さは、Renderer の `RadialBlurFeature` の `Max Length` で決める。
+
 ## 布の揺れ
 
 1. モデルの Import Settings で `Read/Write` を入れて Apply する。
