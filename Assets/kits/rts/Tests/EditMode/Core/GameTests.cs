@@ -175,6 +175,24 @@ namespace Rts.Core.Tests
         }
 
         [Test]
+        public void AdvanceKeepsTheEventsOfEveryTickItRuns()
+        {
+            var game = NewGame(0);
+            var soldier = UnitsOf(game, FactionSpec.BlueId).First(unit => unit.TypeId == UnitSpec.SoldierId);
+            var target = UnitsOf(game, FactionSpec.RedId)[0];
+            var tick = Content.Default.Rules.TickSeconds;
+
+            game.Issue(new Command(FactionSpec.BlueId, new[] { soldier.Id }, new Order(HitKind.KindId, OrderTarget.Entity(target.Id), "100")));
+
+            Assert.That(game.Advance(tick * 2.5f), Is.EqualTo(2));
+            Assert.That(game.Events.Select(e => (e.Kind, e.EntityId)), Is.EqualTo(new[]
+            {
+                (MatchEventKind.UnitDestroyed, target.Id),
+                (MatchEventKind.OrderDone, soldier.Id),
+            }), "the first tick's events survive the second tick");
+        }
+
+        [Test]
         public void PlacingABuildingNeedsBuildableGroundThatNoBuildingOrSiteCovers()
         {
             var game = NewGame(0);

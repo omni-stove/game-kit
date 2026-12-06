@@ -137,7 +137,8 @@ namespace Rts.Core
             while (_carrySeconds >= tick && steps < Content.Rules.MaxCatchUpTicks && !Ended)
             {
                 _carrySeconds -= tick;
-                Step();
+                // 2 刻み目以降は前の刻みのイベントを残す。呼ぶ側は Advance の後にまとめて Events を読むため。
+                Step(steps == 0);
                 steps++;
             }
 
@@ -152,6 +153,11 @@ namespace Rts.Core
 
         public void Step()
         {
+            Step(true);
+        }
+
+        private void Step(bool clearPrevious)
+        {
             if (Ended)
             {
                 return;
@@ -165,7 +171,11 @@ namespace Rts.Core
             _stepping = true;
             try
             {
-                _events.RemoveRange(0, _lastStepEvents);
+                if (clearPrevious)
+                {
+                    _events.RemoveRange(0, _lastStepEvents);
+                }
+
                 Tick++;
                 ApplyCommands();
                 StepOrders();
