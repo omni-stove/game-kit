@@ -87,15 +87,9 @@ namespace Rts.Runtime
             var changed = false;
             foreach (var spec in Squads.Specs)
             {
-                var group = Selection.GroupOf(spec.Number);
-                if (_seen.TryGetValue(spec.Number, out var seen) && Same(seen, group))
-                {
-                    continue;
-                }
-
-                _seen[spec.Number] = Copy(group);
+                // Recall も倒れたユニットを組から外して中身を変えるので、生きているユニットだけで比べ、組み直しと見分ける。
                 _scratch.Clear();
-                foreach (var id in group)
+                foreach (var id in Selection.GroupOf(spec.Number))
                 {
                     if (game.TryFindUnit(id, out var unit) && unit.Alive && unit.FactionId == Squads.FactionId)
                     {
@@ -103,6 +97,12 @@ namespace Rts.Runtime
                     }
                 }
 
+                if (_seen.TryGetValue(spec.Number, out var seen) && Same(seen, _scratch))
+                {
+                    continue;
+                }
+
+                _seen[spec.Number] = _scratch.ToArray();
                 Squads.Assign(spec.Id, _scratch);
                 changed = true;
             }
