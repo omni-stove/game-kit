@@ -32,6 +32,14 @@
 7. 見た目は `Bootstrap` の `Look` の `Entries` に、JSON の `visualId` (`player.ship`・`enemy.drone`・`bullet.round` など) とプレハブを組にして足す。プレハブは中心を原点に直径 1 で、前を +Y にして作る。弾はプレハブのメッシュと材質だけを使う。
 8. 音は `Bootstrap` の `Sounds` の欄にクリップを入れる。空の欄は鳴らない。
 
+キットの JSON を書き換えずにゲームの JSON を使うときは、Demo サンプルを手本にする。
+
+1. Package Manager で Shmup Kit の Samples から Demo を Import する。
+2. `Tools > Game Kit > Shmup Demo > Build Scene` でシーンを組み、Play する。キットより画面が細長く、敵と弾幕とボスが違う。Space でも撃て、B でもボムを使える。
+   コマンドラインからは `-batchmode -quit -executeMethod Shmup.Samples.Demo.Editor.DemoSceneBuilder.Build` で組み、保存先を `-shmupDemoScenePath Assets/....unity` で替えられる。
+3. 取り込んだ Demo の `Resources/ShmupDemo/` を、ゲームの名前の Resources フォルダに写して書き換える。
+4. `DemoSceneBuilder` を写し、`ResourcesFolder` をそのフォルダの名前に、`MenuPath` と `ScenePathArgument` をゲームのものに替えて、シーンを組み直す。
+
 ## 確かめる
 
 - `dotnet test dotnet/Shmup.Core.Tests`
