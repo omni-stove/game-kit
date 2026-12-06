@@ -1,0 +1,60 @@
+{
+  "enemies": [
+    {
+      "id": "crab",
+      "nameKey": "demo.enemy.crab.name",
+      "descriptionKey": "demo.enemy.crab.description",
+      "visualId": "demo.enemy.crab",
+      "stats": [
+        { "statId": "maxHp", "value": 9 },
+        { "statId": "attack", "value": 5 },
+        { "statId": "defense", "value": 3 },
+        { "statId": "speed", "value": 2 }
+      ],
+      "experience": 3,
+      "money": 3
+    },
+    {
+      "id": "gull",
+      "nameKey": "demo.enemy.gull.name",
+      "descriptionKey": "demo.enemy.gull.description",
+      "visualId": "demo.enemy.gull",
+      "stats": [
+        { "statId": "maxHp", "value": 6 },
+        { "statId": "attack", "value": 5 },
+        { "statId": "defense", "value": 1 },
+        { "statId": "speed", "value": 10 }
+      ],
+      "experience": 4,
+      "money": 2
+    },
+    {
+      "id": "ghost",
+      "nameKey": "demo.enemy.ghost.name",
+      "descriptionKey": "demo.enemy.ghost.description",
+      "visualId": "demo.enemy.ghost",
+      "stats": [
+        { "statId": "maxHp", "value": 14 },
+        { "statId": "attack", "value": 9 },
+        { "statId": "defense", "value": 3 },
+        { "statId": "speed", "value": 6 }
+      ],
+      "experience": 6,
+      "money": 5
+    },
+    {
+      "id": "storm-bird",
+      "nameKey": "demo.enemy.storm-bird.name",
+      "descriptionKey": "demo.enemy.storm-bird.description",
+      "visualId": "demo.enemy.storm-bird",
+      "stats": [
+        { "statId": "maxHp", "value": 60 },
+        { "statId": "attack", "value": 15 },
+        { "statId": "defense", "value": 5 },
+        { "statId": "speed", "value": 7 }
+      ],
+      "experience": 40,
+      "money": 80
+    }
+  ]
+}

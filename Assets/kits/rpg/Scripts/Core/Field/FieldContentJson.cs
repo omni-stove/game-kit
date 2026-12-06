@@ -21,7 +21,7 @@ namespace Rpg.Core
                 throw new ArgumentNullException(nameof(load));
             }
 
-            var commandSet = commands ?? StoryCommandSet.Default;
+            var commandSet = commands ?? FieldCommands.Set;
             var rules = flagRules ?? StoryFlagRules.Default;
             var names = new Dictionary<FieldFile, string>();
             T ReadOne<T>(FieldFile file, Func<string, string, T> parse, T fallback)
@@ -40,10 +40,33 @@ namespace Rpg.Core
             }
             catch (FieldReferenceException e)
             {
-                var kind = e.File == FieldFile.Scripts ? "story script JSON" : "rpg field JSON";
-                var source = ServerDataJson.SourceOf(names[e.File], kind);
-                throw new TuningJsonException(source, e.Item, kind + " '" + source + "' item '" + e.Item + "' is invalid: " + e.Problem, e);
+                throw Rejected(e, names[e.File]);
             }
+        }
+
+        // スクリプトが開く店と宿が menu.json にあるかを確かめる。無ければスクリプトのファイルの名前を付けた TuningJsonException で断る。
+        public static void CheckFacilities(FieldContent field, MenuSpec menu, string scriptsSourceName)
+        {
+            if (field == null)
+            {
+                throw new ArgumentNullException(nameof(field));
+            }
+
+            try
+            {
+                field.CheckFacilities(menu);
+            }
+            catch (FieldReferenceException e)
+            {
+                throw Rejected(e, scriptsSourceName);
+            }
+        }
+
+        private static TuningJsonException Rejected(FieldReferenceException e, string sourceName)
+        {
+            var kind = e.File == FieldFile.Scripts ? "story script JSON" : "rpg field JSON";
+            var source = ServerDataJson.SourceOf(sourceName, kind);
+            return new TuningJsonException(source, e.Item, kind + " '" + source + "' item '" + e.Item + "' is invalid: " + e.Problem, e);
         }
     }
 }

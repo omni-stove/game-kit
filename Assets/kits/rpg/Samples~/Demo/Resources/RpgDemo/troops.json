@@ -1,0 +1,8 @@
+{
+  "troops": [
+    { "id": "crabs", "enemyIds": ["crab", "crab"], "nameKey": "demo.troop.crabs.name" },
+    { "id": "crab-and-gull", "enemyIds": ["crab", "gull"], "nameKey": "demo.troop.crab-and-gull.name" },
+    { "id": "ghosts", "enemyIds": ["ghost", "ghost"], "nameKey": "demo.troop.ghosts.name" },
+    { "id": "storm-bird", "enemyIds": ["storm-bird"], "nameKey": "demo.troop.storm-bird.name" }
+  ]
+}

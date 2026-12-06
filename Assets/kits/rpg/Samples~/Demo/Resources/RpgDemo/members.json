@@ -1,0 +1,41 @@
+{
+  "members": [
+    {
+      "id": "sailor",
+      "nameKey": "demo.member.sailor.name",
+      "descriptionKey": "demo.member.sailor.description",
+      "visualId": "demo.member.sailor",
+      "stats": [
+        { "statId": "maxHp", "value": 32 },
+        { "statId": "maxMp", "value": 3 },
+        { "statId": "attack", "value": 9 },
+        { "statId": "defense", "value": 5 },
+        { "statId": "magic", "value": 1 },
+        { "statId": "speed", "value": 6 }
+      ],
+      "skillIds": ["harpoon-thrust"],
+      "equipment": [
+        { "slotId": "hand", "itemId": "3e4f5a6b-7c8d-4e9f-8a1b-2c3d4e5f6071" },
+        { "slotId": "coat", "itemId": "5a6b7c8d-9e0f-4a1b-8c3d-4e5f60718293" }
+      ]
+    },
+    {
+      "id": "cleric",
+      "nameKey": "demo.member.cleric.name",
+      "descriptionKey": "demo.member.cleric.description",
+      "visualId": "demo.member.cleric",
+      "stats": [
+        { "statId": "maxHp", "value": 22 },
+        { "statId": "maxMp", "value": 14 },
+        { "statId": "attack", "value": 4 },
+        { "statId": "defense", "value": 3 },
+        { "statId": "magic", "value": 8 },
+        { "statId": "speed", "value": 5 }
+      ],
+      "skillIds": ["prayer"],
+      "equipment": [
+        { "slotId": "hand", "itemId": "4f5a6b7c-8d9e-4f0a-9b2c-3d4e5f607182" }
+      ]
+    }
+  ]
+}

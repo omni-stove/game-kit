@@ -1,0 +1,7 @@
+{
+  "maps": [
+    { "id": "port", "nameKey": "demo.map.port.name", "visualId": "demo.map.port" },
+    { "id": "shore", "nameKey": "demo.map.shore.name", "visualId": "demo.map.shore", "troopIds": ["crabs", "crab-and-gull"] },
+    { "id": "lighthouse", "nameKey": "demo.map.lighthouse.name", "visualId": "demo.map.lighthouse", "troopIds": ["ghosts", "storm-bird"] }
+  ]
+}

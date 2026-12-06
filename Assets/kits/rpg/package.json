@@ -2,10 +2,17 @@
   "name": "com.omnistove.game-kit.rpg",
   "version": "0.1.0",
   "displayName": "RPG Kit",
-  "description": "Role-playing gameplay on the Game Kit core. Rpg.Core also builds with dotnet.",
+  "description": "Role-playing gameplay on the Game Kit core: a party of members with stats, levels, gear and items walks tile maps (towns, fields and dungeons with NPCs, signs, chests, exits and random encounters by region), runs field events as story scripts (lines, flags, items and money, plus shop, inn, battle, save and clear commands), fights turn-based battles against troops (attack, guard, escape, experience and money on a win, game over on a wipe) and opens a menu for status, gear, items, shops and inns. The content, the field, the menu, the strings, the input actions and the save slots are JSON under Resources/Rpg, and the kit ships a short adventure (a village with a shop and an inn, a meadow, a cave and a boss whose defeat clears the game). A bootstrap and an adventure component read them, show a title (new game, continue from the latest save, load), switch between the field, battle and menu screens, draw them from replaceable prefabs (or stand-ins when empty), play replaceable sounds, save the game to core's story save slots from inn and event save lists, and log the progress. A scene builder (Tools > Game Kit > Rpg > Build Scene, or -executeMethod Rpg.Editor.SceneBuilder.Build with -rpgScenePath) makes a playable scene. The gameplay shows no text of its own; every line is looked up by key. Rpg.Core also builds with dotnet.",
   "unity": "6000.6",
   "documentationUrl": "https://github.com/omni-stove/game-kit/blob/main/Assets/kits/rpg/README.md",
   "dependencies": {
     "com.omnistove.game-kit": "0.2.0"
-  }
+  },
+  "samples": [
+    {
+      "displayName": "Demo",
+      "description": "Another adventure made only by replacing the kit's JSON: a harbor town with a shop and an inn, a shore and a lighthouse whose storm bird clears the game, with its own party (a sailor and a cleric), enemies, troops, gear, items, maps, field scripts, menu, strings and save slots kept apart from the kit's, all under its Resources/RpgDemo. A scene builder (Tools > Game Kit > Rpg > Build Demo Sample Scene, or -executeMethod Rpg.Samples.Demo.Editor.DemoSceneBuilder.Build with -rpgDemoScenePath) hands them to the kit's scene builder, which puts them into the bootstrap and the adventure so Play reads them instead of Resources/Rpg. Includes its EditMode tests.",
+      "path": "Samples~/Demo"
+    }
+  ]
 }
