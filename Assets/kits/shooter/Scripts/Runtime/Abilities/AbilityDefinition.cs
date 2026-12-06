@@ -59,7 +59,7 @@ namespace Shooter.Runtime
         {
             try
             {
-                return new AbilitySpec(_maxCharges, _rechargeSeconds, _cooldownSeconds, _windupSeconds);
+                return new AbilitySpec(_maxCharges, _rechargeSeconds, _cooldownSeconds, _windupSeconds, Id);
             }
             catch (ArgumentException e)
             {

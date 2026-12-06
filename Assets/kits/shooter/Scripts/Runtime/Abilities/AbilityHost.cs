@@ -210,8 +210,140 @@ namespace Shooter.Runtime
                 }
             }
 
+            Attach(index, definition, spec, ability, spec != null ? new AbilitySlot(spec) : null);
+        }
+
+        // 交代で控えに回ったキャラの残りのクールダウンや回数を捨てないよう、外で持っている枠を作り直さずに付ける。
+        public void Equip(int index, AbilityDefinition definition, AbilitySlot slot)
+        {
+            RequireIndex(index);
+
+            // 破棄されたアセットや参照切れも Unity の == null で空として扱う。
+            if (definition == null)
+            {
+                if (slot != null)
+                {
+                    throw new ArgumentException("a slot was given without an ability definition", nameof(slot));
+                }
+
+                Attach(index, null, null, null, null);
+                return;
+            }
+
+            if (slot == null)
+            {
+                throw new ArgumentNullException(nameof(slot));
+            }
+
+            for (var i = 0; i < SlotCount; i++)
+            {
+                if (i != index && ReferenceEquals(_slots[i], slot))
+                {
+                    throw new ArgumentException($"the slot is already equipped in slot {i + 1}", nameof(slot));
+                }
+            }
+
+            var spec = definition.ToSpec();
+            if (!string.Equals(slot.Spec.Id, spec.Id, StringComparison.Ordinal))
+            {
+                throw new AbilityDefinitionException(
+                    $"ability '{definition.Id}' was given a slot made for '{(string.IsNullOrEmpty(slot.Spec.Id) ? EmptySlotName : slot.Spec.Id)}'");
+            }
+
+            var ability = definition.CreateAbility();
+            if (ability == null)
+            {
+                throw new AbilityDefinitionException($"ability '{definition.Id}' did not create its behaviour (CreateAbility returned null)");
+            }
+
+            Attach(index, definition, slot.Spec, ability, slot);
+        }
+
+        public void Equip(IReadOnlyList<AbilityDefinition> definitions)
+        {
+            Equip(definitions, null);
+        }
+
+        public void Equip(IReadOnlyList<AbilityDefinition> definitions, IReadOnlyList<AbilitySlot> slots)
+        {
+            var count = definitions != null ? definitions.Count : 0;
+            if (count > SlotCount)
+            {
+                Debug.LogWarning(
+                    $"{LogTag} '{name}' has {SlotCount} ability slots; {count - SlotCount} more abilities were given and are not equipped", this);
+            }
+
+            var slotCount = slots != null ? slots.Count : 0;
+            for (var i = 0; i < Math.Min(slotCount, SlotCount); i++)
+            {
+                for (var j = i + 1; j < Math.Min(slotCount, SlotCount); j++)
+                {
+                    if (slots[i] != null && ReferenceEquals(slots[i], slots[j]))
+                    {
+                        throw new ArgumentException($"the same slot is given for slot {i + 1} and slot {j + 1}", nameof(slots));
+                    }
+                }
+            }
+
+            _deferDepth++;
+            try
+            {
+                // 枠どうしを入れ替えて渡されたとき、1 つの枠が 2 か所に付いた途中の状態を作らないよう、先に外しておく。
+                for (var held = 0; held < SlotCount; held++)
+                {
+                    var current = _slots[held];
+                    if (current == null)
+                    {
+                        continue;
+                    }
+
+                    for (var given = 0; given < Math.Min(slotCount, SlotCount); given++)
+                    {
+                        if (given != held && ReferenceEquals(slots[given], current))
+                        {
+                            Equip(held, null);
+                            break;
+                        }
+                    }
+                }
+
+                for (var i = 0; i < SlotCount; i++)
+                {
+                    var definition = i < count ? definitions[i] : null;
+                    var slot = i < slotCount ? slots[i] : null;
+                    try
+                    {
+                        if (slot != null)
+                        {
+                            Equip(i, definition, slot);
+                        }
+                        else
+                        {
+                            Equip(i, definition);
+                        }
+                    }
+                    catch (Exception e) when (e is AbilityDefinitionException || e is ArgumentException)
+                    {
+                        Debug.LogError($"{LogTag} could not equip slot {i + 1} on '{name}': {e.Message}", this);
+                        Equip(i, null);
+                    }
+                }
+            }
+            finally
+            {
+                _deferDepth--;
+            }
+
+            NotifyChanged();
+        }
+
+        private void Attach(int index, AbilityDefinition definition, AbilitySpec spec, IAbility ability, AbilitySlot slot)
+        {
             EndAbility(index, true);
-            var slot = spec != null ? new AbilitySlot(spec) : null;
+
+            // 付ける前の能力の Begin を通っていないので、外で動いたままの枠は止めてから付ける。
+            slot?.End();
+
             if (_slots[index] != null)
             {
                 _slots[index].Changed -= MarkChanged;
@@ -230,40 +362,6 @@ namespace Shooter.Runtime
 
             Debug.Log(FormatEquipLog(index, definition, spec), this);
             MarkChanged();
-            NotifyChanged();
-        }
-
-        public void Equip(IReadOnlyList<AbilityDefinition> definitions)
-        {
-            var count = definitions != null ? definitions.Count : 0;
-            if (count > SlotCount)
-            {
-                Debug.LogWarning(
-                    $"{LogTag} '{name}' has {SlotCount} ability slots; {count - SlotCount} more abilities were given and are not equipped", this);
-            }
-
-            _deferDepth++;
-            try
-            {
-                for (var i = 0; i < SlotCount; i++)
-                {
-                    var definition = i < count ? definitions[i] : null;
-                    try
-                    {
-                        Equip(i, definition);
-                    }
-                    catch (AbilityDefinitionException e)
-                    {
-                        Debug.LogError($"{LogTag} could not equip slot {i + 1} on '{name}': {e.Message}", this);
-                        Equip(i, null);
-                    }
-                }
-            }
-            finally
-            {
-                _deferDepth--;
-            }
-
             NotifyChanged();
         }
 

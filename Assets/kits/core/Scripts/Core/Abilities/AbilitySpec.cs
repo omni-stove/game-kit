@@ -15,7 +15,7 @@ namespace GameKit.Core
         public static AbilitySpec Default { get; } =
             new AbilitySpec(DefaultMaxCharges, DefaultRechargeSeconds, DefaultCooldownSeconds, DefaultWindupSeconds);
 
-        public AbilitySpec(int maxCharges, float rechargeSeconds, float cooldownSeconds, float windupSeconds)
+        public AbilitySpec(int maxCharges, float rechargeSeconds, float cooldownSeconds, float windupSeconds, string id = "")
         {
             if (maxCharges < 1)
             {
@@ -30,7 +30,10 @@ namespace GameKit.Core
             RechargeSeconds = rechargeSeconds;
             CooldownSeconds = cooldownSeconds;
             WindupSeconds = windupSeconds;
+            Id = id ?? string.Empty;
         }
+
+        public string Id { get; }
 
         public int MaxCharges { get; }
 
