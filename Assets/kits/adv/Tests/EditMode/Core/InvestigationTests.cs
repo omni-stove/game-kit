@@ -7,14 +7,14 @@ namespace Adv.Core.Tests
 {
     public sealed class InvestigationTests
     {
-        private const string Places = "{\"places\": ["
+        private const string _places = "{\"places\": ["
             + "{\"id\": \"cellar\", \"nameKey\": \"place.cellar\"},"
             + "{\"id\": \"study\", \"nameKey\": \"place.study\"}"
             + "]}";
 
-        private const string Characters = "{\"characters\": [{\"id\": \"butler\", \"nameKey\": \"character.butler\"}]}";
+        private const string _characters = "{\"characters\": [{\"id\": \"butler\", \"nameKey\": \"character.butler\"}]}";
 
-        private const string Scripts = "{\"scripts\": ["
+        private const string _scripts = "{\"scripts\": ["
             + "{\"id\": \"shelf\", \"commands\": [{\"type\": \"line\", \"lineKey\": \"line.shelf\"}, {\"type\": \"give\", \"itemId\": \"knife\"}]},"
             + "{\"id\": \"shelfAgain\", \"commands\": [{\"type\": \"line\", \"lineKey\": \"line.shelf.again\"}]},"
             + "{\"id\": \"crate\", \"commands\": ["
@@ -30,7 +30,7 @@ namespace Adv.Core.Tests
 
         // 地下室の木箱を調べると鍵が見つかり、書斎へ移れるようになり、執事に鍵の話を聞けるようになる。
         // 終えるにはナイフと手紙を持ち、執事に鍵の話を聞いていなければならない。
-        private const string Chapters = "{\"chapters\": [{\"id\": \"ch1\", \"nameKey\": \"chapter.1\", \"stages\": ["
+        private const string _chapters = "{\"chapters\": [{\"id\": \"ch1\", \"nameKey\": \"chapter.1\", \"stages\": ["
             + "{\"id\": \"search\", \"type\": \"investigation\", \"places\": ["
             + "  {\"placeId\": \"cellar\","
             + "   \"spots\": ["
@@ -295,7 +295,7 @@ namespace Adv.Core.Tests
         [Test]
         public void TheFlagPrefixSeparatesTheCountsOfEachInvestigation()
         {
-            var chapters = Chapters.Replace("\"requiredEvidence\"", "\"flagPrefix\": \"day1\", \"requiredEvidence\"", StringComparison.Ordinal);
+            var chapters = _chapters.Replace("\"requiredEvidence\"", "\"flagPrefix\": \"day1\", \"requiredEvidence\"", StringComparison.Ordinal);
             var progress = new CaseProgress(Content(chapters));
             progress.Start();
             var run = (InvestigationRun)progress.Current;
@@ -311,7 +311,7 @@ namespace Adv.Core.Tests
         [Test]
         public void TheDefaultStageTypesDoNotKnowTheInvestigation()
         {
-            Assert.Throws<TuningJsonException>(() => TestCase.Read(Files(Chapters)));
+            Assert.Throws<TuningJsonException>(() => TestCase.Read(Files(_chapters)));
         }
 
         [TestCase("\"scriptId\": \"desk\"", "\"scriptId\": \"drawer\"", "chapters[0].stages[0].places")]
@@ -326,8 +326,8 @@ namespace Adv.Core.Tests
         [TestCase("\"againScriptId\": \"shelfAgain\"", "\"againScriptId\": \"shelfAgain\", \"depth\": 1", "chapters[0].stages[0].places[0].spots[0].depth")]
         public void MistakesInTheInvestigationPointAtTheItem(string from, string to, string item)
         {
-            var chapters = Chapters.Replace(from, to, StringComparison.Ordinal);
-            Assert.That(chapters, Is.Not.EqualTo(Chapters), "the test replaces something");
+            var chapters = _chapters.Replace(from, to, StringComparison.Ordinal);
+            Assert.That(chapters, Is.Not.EqualTo(_chapters), "the test replaces something");
 
             var e = Assert.Throws<TuningJsonException>(() => Content(chapters));
 
@@ -363,7 +363,7 @@ namespace Adv.Core.Tests
             return (progress, run);
         }
 
-        private static CaseContent Content(string chapters = Chapters)
+        private static CaseContent Content(string chapters = _chapters)
         {
             return TestCase.Read(Files(chapters), StageTypeSet.Default.With(new InvestigationStageType()));
         }
@@ -371,9 +371,9 @@ namespace Adv.Core.Tests
         private static Dictionary<string, string> Files(string chapters)
         {
             var files = TestCase.Files();
-            files[TestCase.PathOf(CaseFiles.PlacesFile)] = Places;
-            files[TestCase.PathOf(CaseFiles.CharactersFile)] = Characters;
-            files[TestCase.PathOf(CaseFiles.ScriptsFile)] = Scripts;
+            files[TestCase.PathOf(CaseFiles.PlacesFile)] = _places;
+            files[TestCase.PathOf(CaseFiles.CharactersFile)] = _characters;
+            files[TestCase.PathOf(CaseFiles.ScriptsFile)] = _scripts;
             files[TestCase.PathOf(CaseFiles.ChaptersFile)] = chapters;
             return files;
         }

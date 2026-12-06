@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Globalization;
 using GameKit.Core;
 
@@ -104,7 +105,12 @@ namespace Adv.Core
         public IReadOnlyList<InvestigationTopic> TopicsOf(string characterId)
         {
             var person = FindPerson(characterId);
-            return person == null ? Array.Empty<InvestigationTopic>() : Visible(person.Topics, t => t.Conditions);
+            if (person == null)
+            {
+                return Array.Empty<InvestigationTopic>();
+            }
+
+            return Visible(person.Topics, t => t.Conditions);
         }
 
         public int TimesExamined(string spotId)
@@ -356,7 +362,7 @@ namespace Adv.Core
             return _progress.Content.Catalog.Rules.PassesAll(_progress.Flags, conditions);
         }
 
-        private IReadOnlyList<T> Visible<T>(IReadOnlyList<T> items, Func<T, IReadOnlyList<StoryFlagCondition>> conditionsOf)
+        private ReadOnlyCollection<T> Visible<T>(IReadOnlyList<T> items, Func<T, IReadOnlyList<StoryFlagCondition>> conditionsOf)
         {
             var list = new List<T>();
             foreach (var item in items)
