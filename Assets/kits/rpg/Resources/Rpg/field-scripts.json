@@ -1,0 +1,29 @@
+{
+  "scripts": [
+    {
+      "id": "rpg.village.elder",
+      "commands": [
+        { "type": "line", "speakerKey": "rpg.npc.elder.name", "lineKey": "rpg.village.elder.line1" },
+        { "type": "line", "speakerKey": "rpg.npc.elder.name", "lineKey": "rpg.village.elder.line2" }
+      ]
+    },
+    {
+      "id": "rpg.village.villager",
+      "commands": [
+        { "type": "line", "speakerKey": "rpg.npc.villager.name", "lineKey": "rpg.village.villager.line1" }
+      ]
+    },
+    {
+      "id": "rpg.village.sign",
+      "commands": [
+        { "type": "line", "lineKey": "rpg.village.sign.line1" }
+      ]
+    },
+    {
+      "id": "rpg.meadow.flowers",
+      "commands": [
+        { "type": "line", "lineKey": "rpg.meadow.flowers.line1" }
+      ]
+    }
+  ]
+}
