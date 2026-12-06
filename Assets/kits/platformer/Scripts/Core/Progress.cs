@@ -25,7 +25,7 @@ namespace Platformer.Core
         public IReadOnlyList<string> Taken { get; }
 
         // 並べ直すのは、同じ進み具合からいつも同じセーブの文が書かれるようにするため。HashSet の並びは足した順に頼れない。
-        private static IReadOnlyList<string> Sorted(IEnumerable<string> ids, string paramName)
+        private static ReadOnlyCollection<string> Sorted(IEnumerable<string> ids, string paramName)
         {
             if (ids == null)
             {

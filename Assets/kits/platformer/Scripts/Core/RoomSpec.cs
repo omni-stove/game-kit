@@ -132,7 +132,7 @@ namespace Platformer.Core
             return null;
         }
 
-        // その端で along を含む出口。どれも含まなければその端でいちばん近い出口を、その端に出口が無ければ null を返す。
+        // その端で along を含む出口。どれも含まなければ、下の端以外はその端でいちばん近い出口を、下の端は null を返す。
         // 近いものを取るのは、出口の幅の境目ちょうどを体の真ん中が越えたときにも、つながった部屋へ移せるようにするため。
         public ExitSpec ExitAt(ExitSide side, float along)
         {
@@ -151,7 +151,8 @@ namespace Platformer.Core
                 }
 
                 var distance = along < exit.Start ? exit.Start - along : along - exit.End;
-                if (distance < best)
+                // 下の端は底無しの穴があり得るので、出口の外から落ちたら出口へ寄せず負けにする。
+                if (side != ExitSide.Down && distance < best)
                 {
                     best = distance;
                     nearest = exit;
@@ -161,7 +162,7 @@ namespace Platformer.Core
             return nearest;
         }
 
-        private IReadOnlyList<ExitSpec> CheckExits(IReadOnlyList<ExitSpec> exits)
+        private ReadOnlyCollection<ExitSpec> CheckExits(IReadOnlyList<ExitSpec> exits)
         {
             var list = new List<ExitSpec>();
             var ids = new HashSet<string>(StringComparer.Ordinal);
@@ -209,7 +210,7 @@ namespace Platformer.Core
             return new ReadOnlyCollection<ExitSpec>(list);
         }
 
-        private IReadOnlyList<T> CheckSpots<T>(IReadOnlyList<T> items, Func<T, Spot> at, Func<T, string> id, string paramName, string what)
+        private ReadOnlyCollection<T> CheckSpots<T>(IReadOnlyList<T> items, Func<T, Spot> at, Func<T, string> id, string paramName, string what)
             where T : class
         {
             var list = new List<T>();
@@ -268,7 +269,7 @@ namespace Platformer.Core
                     throw new ArgumentException(
                         "room '" + Id + "': the " + side + " edge is open at " + cell + " with no exit there; close it with "
                         + TileText.Solid + " or " + TileText.Spike + ", or add an exit",
-                        "tiles");
+                        nameof(side));
                 }
             }
         }
