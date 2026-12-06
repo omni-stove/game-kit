@@ -1,0 +1,34 @@
+{
+  "maxPopulation": 100,
+  "searchRadius": 10,
+  "rallyOrderKind": "move",
+  "workers": [
+    { "unitId": "worker", "carry": 8, "gatherSeconds": 2.5 }
+  ],
+  "units": [
+    { "unitId": "worker", "cost": { "ore": 50 }, "seconds": 10, "population": 1, "requires": [] },
+    { "unitId": "soldier", "cost": { "ore": 100 }, "seconds": 15, "population": 1, "requires": [] }
+  ],
+  "buildings": [
+    {
+      "buildingId": "headquarters",
+      "cost": { "ore": 400 },
+      "seconds": 60,
+      "queueLength": 5,
+      "produces": ["worker"],
+      "population": 10,
+      "dropOff": true,
+      "requires": []
+    },
+    {
+      "buildingId": "barracks",
+      "cost": { "ore": 150 },
+      "seconds": 30,
+      "queueLength": 5,
+      "produces": ["soldier"],
+      "population": 0,
+      "dropOff": false,
+      "requires": ["headquarters"]
+    }
+  ]
+}
