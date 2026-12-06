@@ -105,7 +105,7 @@
    ```
 
 4. カメラの GameObject に `CameraRig` を付け、`Offset` に追う点からカメラまでのずれを入れる。JSON を `Resources/Tuning/` 以外に置いたら、`Follow Tuning` と `Feel Tuning` の欄に入れる。
-5. 起動時に `CameraRig.Follow` に追う Transform を渡す。速さを自分で数えるゲームは、追う位置を返す関数と、速さを `CameraFeelInput` で返す関数を渡す。足音の歩調 (`FootstepCadence`) の位相を渡すと、歩きに合わせて揺れる。
+5. 起動時に `CameraRig.Follow` に追う Transform を渡す。速さを自分で数えるゲームは、追う位置を返す関数と、速さを返す関数を渡す。足音の歩調の位相を渡すと、歩きに合わせて揺れる。
 6. 当てたときに `CameraRig.Punch` を呼ぶ。カットのようにほかの者がカメラを動かす間は `CameraRig.Suspend(true)` にし、終わったら `Suspend(false)` と `Snap` で追う先に置き直す。
 7. シーンに `ScreenEffects` を置き、当てたときに `ScreenEffects.Pulse("hit")` のように Id で呼ぶ。続く効果 (ダメージ中の色ずれなど) は `ScreenEffects.SetLevel` で入れ、消すときに 0 を入れる。
 8. URP のプロジェクトでは `GameKit.Runtime.Universal` が Global Volume に効果を書くので、カメラの `Post Processing` を入れる。URP でなければ、`ScreenEffects.Sink` に自分の `IScreenEffectSink` を入れる。何も入っていないと Console に `[ScreenEffects]` の警告が出て、何も描かない。
