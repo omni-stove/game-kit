@@ -39,7 +39,8 @@ namespace Platformer.Samples.Demo.Tests
             Assert.That(game.Outcome, Is.EqualTo(Outcome.Won));
             Assert.That(game.LastSave, Is.Not.Null);
             Assert.That(game.LastSave.Room, Is.EqualTo("chasm"));
-            Assert.That(game.LastSave.Abilities, Is.EquivalentTo(DemoDataTests.AbilityOrder));
+            // chasm-save (23 列) は壁ジャンプの取得物 (27 列) より手前なので、セーブには壁ジャンプが入らない。
+            Assert.That(game.LastSave.Abilities, Is.EquivalentTo(Of(AbilityCatalog.DoubleJumpId, AbilityCatalog.DashId)));
             Assert.That(lines[lines.Count - 1], Does.StartWith(Log.Tag + " Won in "));
         }
 
