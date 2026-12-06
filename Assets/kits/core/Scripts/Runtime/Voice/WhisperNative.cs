@@ -204,15 +204,15 @@ namespace GameKit.Runtime
                     switch (platform)
                     {
                         case WhisperPlatform.Windows:
-                        {
-                            var module = Kernel32.LoadLibraryExW(path, IntPtr.Zero, _loadWithAlteredSearchPath);
-                            if (module == IntPtr.Zero)
                             {
-                                failure = "could not load " + path + ": " + new Win32Exception(Marshal.GetLastWin32Error()).Message;
-                            }
+                                var module = Kernel32.LoadLibraryExW(path, IntPtr.Zero, _loadWithAlteredSearchPath);
+                                if (module == IntPtr.Zero)
+                                {
+                                    failure = "could not load " + path + ": " + new Win32Exception(Marshal.GetLastWin32Error()).Message;
+                                }
 
-                            return module;
-                        }
+                                return module;
+                            }
 
                         case WhisperPlatform.MacOS:
                             return Opened(path, MacDl.Open(path, _rtldNow), MacDl.Error, out failure);
