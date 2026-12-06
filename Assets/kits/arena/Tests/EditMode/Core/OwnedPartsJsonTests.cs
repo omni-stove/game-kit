@@ -11,6 +11,9 @@ namespace Arena.Core.Tests
 
         private const string _starterSource = "starter.json";
 
+        // 定数配列を直接渡すと CA1861 になるので、欄に置く
+        private static readonly string[] _writtenStarterIds = { "frame.nimble", "legs.glide", "gun.needle", "bomb.lob", "pod.drifter" };
+
         private const string _allParts =
             "[ \"frame.sturdy\", \"frame.nimble\", \"legs.spring\", \"legs.glide\", \"gun.needle\", \"bomb.lob\", \"pod.drifter\" ]";
 
@@ -184,7 +187,7 @@ namespace Arena.Core.Tests
 
             var starter = OwnedPartsJson.ParseStarter(json, _starterSource, PartCatalog.Default);
 
-            Assert.That(starter.PartIds, Is.EqualTo(new[] { "frame.nimble", "legs.glide", "gun.needle", "bomb.lob", "pod.drifter" }));
+            Assert.That(starter.PartIds, Is.EqualTo(_writtenStarterIds));
             Assert.That(starter.Loadout.Frame, Is.EqualTo(PartCatalog.NimbleFrameId));
             Assert.That(starter.Loadout.Legs, Is.EqualTo(PartCatalog.GlideLegsId));
         }

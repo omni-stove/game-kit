@@ -7,6 +7,9 @@ namespace Arena.Core.Tests
     {
         private static readonly Loadout _bastion = RobotCatalog.Default.Find(RobotCatalog.BastionId).Loadout;
 
+        // 定数配列を直接渡すと CA1861 になるので、欄に置く
+        private static readonly string[] _trimmedIds = { "pod.drifter", "frame.sturdy", "legs.spring", "gun.needle", "bomb.lob" };
+
         [Test]
         public void TheOwnedPartsKeepTheirOrderAndAreFoundTrimmed()
         {
@@ -14,7 +17,7 @@ namespace Arena.Core.Tests
                 new[] { " pod.drifter ", PartCatalog.SturdyFrameId, PartCatalog.SpringLegsId, PartCatalog.NeedleGunId, PartCatalog.LobBombId },
                 _bastion);
 
-            Assert.That(owned.PartIds, Is.EqualTo(new[] { "pod.drifter", "frame.sturdy", "legs.spring", "gun.needle", "bomb.lob" }));
+            Assert.That(owned.PartIds, Is.EqualTo(_trimmedIds));
             Assert.That(owned.Owns(" frame.sturdy "), Is.True);
             Assert.That(owned.Owns(PartCatalog.GlideLegsId), Is.False);
             Assert.That(owned.Owns(null), Is.False);
