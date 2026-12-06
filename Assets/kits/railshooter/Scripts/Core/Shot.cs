@@ -30,5 +30,8 @@ namespace RailShooter.Core
 
         // 追尾弾の狙う敵。通常弾では null。狙った敵が先に倒れたら、その向きのまま飛び続ける。
         public Target Target { get; }
+
+        // 追尾弾が属する放ちの組。通常弾では null。
+        internal Volley Volley { get; set; }
     }
 }
