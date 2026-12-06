@@ -80,6 +80,8 @@ namespace Shooter.Runtime
 
             Lift = _character.VisualHeightOffset;
 
+            // Dismantle と BuildRig で足のリグだけが作り直されても追えるよう、毎フレーム読む。
+            _feet = _character.FootRig;
             // 足を合わせていないフレームは骨が書き直されないことがあり、動かすと積み重なる。
             if (_feet == null || !(_feet.Weight > 0f) || !(deltaSeconds > 0f))
             {
@@ -91,8 +93,7 @@ namespace Shooter.Runtime
             var target = animator.transform.position.y - _feet.PelvisDrop;
             var height = tracker.Track(target, deltaSeconds);
             _legs.MoveHips(Vector3.up * (height - target), transform.forward);
-            var skin = _controller != null ? _controller.skinWidth : 0f;
-            Lift += height - target - _feet.PelvisDrop + skin;
+            Lift += height - target - _feet.PelvisDrop;
         }
 
         private bool Bind(Animator animator)
@@ -104,7 +105,6 @@ namespace Shooter.Runtime
 
             _boundAnimator = animator;
             _legs = HumanLegs.Bind(animator);
-            _feet = _character.FootRig;
             _tracker?.Reset();
             return _legs != null;
         }
