@@ -1,0 +1,6 @@
+{
+  "units": [
+    { "id": "worker", "nameKey": "rts.unit.worker", "visualId": "rts.unit.worker", "maxHealth": 40, "speed": 2.5, "radius": 0.3 },
+    { "id": "soldier", "nameKey": "rts.unit.soldier", "visualId": "rts.unit.soldier", "maxHealth": 60, "speed": 2.75, "radius": 0.35 }
+  ]
+}

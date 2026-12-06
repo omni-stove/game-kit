@@ -1,0 +1,131 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NUnit.Framework;
+
+namespace Rts.Core.Tests
+{
+    // キットの Resources/Rts の JSON が読めて、コードの既定値と同じ中身かを確かめる。既定値はコードにだけ置き、JSON はその写しとして
+    // ゲームが書き換える元にするので、両者がずれると「JSON を消したら動きが変わる」ことになるため。
+    public sealed class ShippedDataTests
+    {
+        [Test]
+        public void TheShippedFilesReadWithoutProblems()
+        {
+            var problems = new List<string>();
+
+            var content = ContentJson.Read(
+                Shipped("rules"), Shipped("factions"), Shipped("terrain"), Shipped("resources"), Shipped("units"), Shipped("buildings"), Shipped("maps"),
+                DefeatKinds.Standard(), problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(content, Is.Not.SameAs(Content.Default));
+        }
+
+        [Test]
+        public void TheShippedRulesMatchTheDefaults()
+        {
+            var rules = RulesJson.Parse(
+                Text("rules"), "rules.json", ResourceSpec.Defaults, UnitSpec.Defaults, BuildingSpec.Defaults, DefeatKinds.Standard());
+            var expected = RulesSpec.Default;
+
+            Assert.That(rules, Is.Not.SameAs(expected));
+            Assert.That(rules.TicksPerSecond, Is.EqualTo(expected.TicksPerSecond));
+            Assert.That(rules.MaxCatchUpTicks, Is.EqualTo(expected.MaxCatchUpTicks));
+            Assert.That(rules.StartingStock, Is.EquivalentTo(expected.StartingStock));
+            Assert.That(rules.Defeat.Select(spec => spec.Kind), Is.EqualTo(expected.Defeat.Select(spec => spec.Kind)));
+            Assert.That(rules.Defeat.Select(spec => string.Join(",", spec.Ids)), Is.EqualTo(expected.Defeat.Select(spec => string.Join(",", spec.Ids))));
+        }
+
+        [Test]
+        public void TheShippedCatalogsMatchTheDefaults()
+        {
+            var factions = FactionsJson.Parse(Text("factions"), "factions.json");
+            Assert.That(factions, Is.Not.SameAs(FactionSpec.Defaults));
+            Assert.That(
+                factions.All.Select(f => (f.Id, f.NameKey, f.VisualId)),
+                Is.EqualTo(FactionSpec.Defaults.All.Select(f => (f.Id, f.NameKey, f.VisualId))));
+
+            var resources = ResourcesJson.Parse(Text("resources"), "resources.json");
+            Assert.That(resources, Is.Not.SameAs(ResourceSpec.Defaults));
+            Assert.That(
+                resources.All.Select(r => (r.Id, r.NameKey, r.VisualId)),
+                Is.EqualTo(ResourceSpec.Defaults.All.Select(r => (r.Id, r.NameKey, r.VisualId))));
+
+            var terrain = TerrainJson.Parse(Text("terrain"), "terrain.json");
+            Assert.That(terrain, Is.Not.SameAs(TerrainSpec.Defaults));
+            Assert.That(
+                terrain.All.Select(t => (t.Id, t.NameKey, t.VisualId, t.Passable, t.Buildable)),
+                Is.EqualTo(TerrainSpec.Defaults.All.Select(t => (t.Id, t.NameKey, t.VisualId, t.Passable, t.Buildable))));
+
+            var units = UnitsJson.Parse(Text("units"), "units.json");
+            Assert.That(units, Is.Not.SameAs(UnitSpec.Defaults));
+            Assert.That(
+                units.All.Select(u => (u.Id, u.NameKey, u.VisualId, u.MaxHealth, u.Speed, u.Radius)),
+                Is.EqualTo(UnitSpec.Defaults.All.Select(u => (u.Id, u.NameKey, u.VisualId, u.MaxHealth, u.Speed, u.Radius))));
+
+            var buildings = BuildingsJson.Parse(Text("buildings"), "buildings.json");
+            Assert.That(buildings, Is.Not.SameAs(BuildingSpec.Defaults));
+            Assert.That(
+                buildings.All.Select(b => (b.Id, b.NameKey, b.VisualId, b.MaxHealth, b.Width, b.Height, b.IsBase)),
+                Is.EqualTo(BuildingSpec.Defaults.All.Select(b => (b.Id, b.NameKey, b.VisualId, b.MaxHealth, b.Width, b.Height, b.IsBase))));
+        }
+
+        [Test]
+        public void TheShippedMapMatchesTheDefault()
+        {
+            var maps = MapsJson.Parse(
+                Text("maps"), "maps.json", TerrainSpec.Defaults, FactionSpec.Defaults, ResourceSpec.Defaults, UnitSpec.Defaults, BuildingSpec.Defaults);
+            var expected = MapSpec.Default;
+
+            Assert.That(maps, Has.Count.EqualTo(1));
+            var map = maps[0];
+            Assert.That(map, Is.Not.SameAs(expected));
+            Assert.That(map.Id, Is.EqualTo(expected.Id));
+            Assert.That(map.NameKey, Is.EqualTo(expected.NameKey));
+            Assert.That(map.Rows, Is.EqualTo(expected.Rows));
+            Assert.That(map.Legend, Is.EquivalentTo(expected.Legend));
+            Assert.That(
+                map.Sites.Select(s => (s.ResourceId, s.Cell, s.Amount)),
+                Is.EqualTo(expected.Sites.Select(s => (s.ResourceId, s.Cell, s.Amount))));
+            Assert.That(map.Starts.Select(Describe), Is.EqualTo(expected.Starts.Select(Describe)));
+            Assert.That(
+                map.Landmarks.Select(l => (l.Id, l.NameKey, l.Cell, l.Reading, string.Join(",", l.Aliases))),
+                Is.EqualTo(expected.Landmarks.Select(l => (l.Id, l.NameKey, l.Cell, l.Reading, string.Join(",", l.Aliases)))));
+        }
+
+        private static string Describe(StartSpec start)
+        {
+            return start.FactionId
+                + " | " + string.Join(" ", start.Buildings.Select(p => p.TypeId + p.Cell))
+                + " | " + string.Join(" ", start.Units.Select(p => p.TypeId + p.Cell));
+        }
+
+        private static Source Shipped(string file)
+        {
+            return new Source(Text(file), "Rts/" + file);
+        }
+
+        private static string Text(string file)
+        {
+            return File.ReadAllText(PathOf(file + ".json"));
+        }
+
+        private static string PathOf(string file)
+        {
+            foreach (var start in new[] { Directory.GetCurrentDirectory(), TestContext.CurrentContext.TestDirectory })
+            {
+                for (var directory = new DirectoryInfo(start); directory != null; directory = directory.Parent)
+                {
+                    var path = Path.Combine(directory.FullName, "Assets", "kits", "rts", "Resources", "Rts", file);
+                    if (File.Exists(path))
+                    {
+                        return path;
+                    }
+                }
+            }
+
+            throw new FileNotFoundException("the shipped " + file + " was not found above the test directory", file);
+        }
+    }
+}

@@ -1,0 +1,7 @@
+{
+  "terrain": [
+    { "id": "ground", "nameKey": "rts.terrain.ground", "visualId": "rts.terrain.ground", "passable": true, "buildable": true },
+    { "id": "rock", "nameKey": "rts.terrain.rock", "visualId": "rts.terrain.rock", "passable": false, "buildable": false },
+    { "id": "water", "nameKey": "rts.terrain.water", "visualId": "rts.terrain.water", "passable": false, "buildable": false }
+  ]
+}

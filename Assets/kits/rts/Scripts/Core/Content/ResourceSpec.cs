@@ -1,0 +1,33 @@
+using System.Collections.Generic;
+using GameKit.Core;
+
+namespace Rts.Core
+{
+    public sealed class ResourceSpec
+    {
+        public const string OreId = "ore";
+
+        public ResourceSpec(string id, string nameKey = null, string visualId = null)
+        {
+            Id = SpecLists.Id(id, nameof(id));
+            NameKey = SpecGuard.NameKey(nameKey);
+            VisualId = SpecGuard.ReferenceId(visualId);
+        }
+
+        public static Catalog<ResourceSpec> Defaults { get; } = Create(new[]
+        {
+            new ResourceSpec(OreId, "rts.resource.ore", "rts.resource.ore"),
+        });
+
+        public string Id { get; }
+
+        public string NameKey { get; }
+
+        public string VisualId { get; }
+
+        public static Catalog<ResourceSpec> Create(IReadOnlyList<ResourceSpec> resources)
+        {
+            return new Catalog<ResourceSpec>(resources, resource => resource.Id, ResourcesJson.ResourcesItem);
+        }
+    }
+}
