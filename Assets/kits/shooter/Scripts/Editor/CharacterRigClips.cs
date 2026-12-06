@@ -8,6 +8,7 @@ namespace Shooter.Editor
         public const string Idle = "Idle";
         public const string Walk = "Walk";
         public const string Run = "Run";
+        public const string FastRun = "FastRun";
         public const string Crouch = "Crouch";
         public const string CrouchWalk = "CrouchWalk";
         public const string Aim = "Aim";
@@ -36,6 +37,7 @@ namespace Shooter.Editor
                 IdleClip(),
                 WalkClip(),
                 RunClip(),
+                FastRunClip(),
                 CrouchClip(),
                 CrouchWalkClip(),
                 AimClip(),
@@ -79,6 +81,18 @@ namespace Shooter.Editor
             clip.Rotate(CharacterRigBuilder.HeadBone, RigWave3.Hold(-12f, 0f, 0f));
             Stride(clip, thighBase: -12f, thighSwing: 42f, kneeBase: 50f, kneeSwing: 45f);
             ArmSwing(clip, upperBase: -5f, upperSwing: 38f, spread: 10f, elbow: -85f);
+            return clip;
+        }
+
+        // 走りより前へ倒し、脚と腕を大きく振る。差し替えるクリップの枠でもあるので、キットの体では走りと見分けがつけばよい。
+        private static CharacterRigClipSpec FastRunClip()
+        {
+            var clip = new CharacterRigClipSpec(FastRun, 0.56f, loop: true, new RigWave3(RigWave.Zero, new RigWave(0.88f, 0.045f, 0.25f, 2), RigWave.Zero));
+            clip.Rotate(CharacterRigBuilder.HipsBone, new RigWave3(RigWave.Zero, new RigWave(0f, 8f, 0f), RigWave.Zero));
+            clip.Rotate(CharacterRigBuilder.TorsoBone, new RigWave3(RigWave.Of(20f), new RigWave(0f, -9f, 0f), RigWave.Zero));
+            clip.Rotate(CharacterRigBuilder.HeadBone, RigWave3.Hold(-18f, 0f, 0f));
+            Stride(clip, thighBase: -18f, thighSwing: 55f, kneeBase: 65f, kneeSwing: 55f);
+            ArmSwing(clip, upperBase: -8f, upperSwing: 50f, spread: 12f, elbow: -95f);
             return clip;
         }
 
