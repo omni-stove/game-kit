@@ -2,7 +2,7 @@
   "name": "com.omnistove.game-kit.shmup",
   "version": "0.1.0",
   "displayName": "Shmup Kit",
-  "description": "Shoot 'em up gameplay on the Game Kit core. This version holds only the kit's assemblies, its log lines and the outcome of a run; the gameplay comes in later versions. Shmup.Core also builds with dotnet.",
+  "description": "Shoot 'em up gameplay on the Game Kit core: a player ship with a focused move, shots and bombs, enemies on paths firing bullet patterns, and a stage that ends with a boss. The tuning, the patterns, the enemies, the stage and the key bindings are JSON under Resources/Shmup. A Bootstrap component plays it in a scene, framing the tall field with an orthographic camera and drawing the bullets in instanced batches; the looks and sounds are swappable references with stand-in shapes when empty. The gameplay shows no text of its own. Shmup.Core also builds with dotnet.",
   "unity": "6000.6",
   "documentationUrl": "https://github.com/omni-stove/game-kit/blob/main/Assets/kits/shmup/README.md",
   "dependencies": {
