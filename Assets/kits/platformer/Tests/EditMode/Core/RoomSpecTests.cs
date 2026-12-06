@@ -137,6 +137,21 @@ namespace Platformer.Core.Tests
         }
 
         [Test]
+        public void ADownExitDoesNotPullAFallFromTheOpenPitToIt()
+        {
+            var room = new RoomSpec(
+                "a",
+                TestContent.Of(
+                    "####################",
+                    "#..................#",
+                    "#..#######.........#"),
+                exits: new[] { new ExitSpec("low", ExitSide.Down, 1, 2, "b", "up") });
+
+            Assert.That(room.ExitAt(ExitSide.Down, 1.5f).Id, Is.EqualTo("low"));
+            Assert.That(room.ExitAt(ExitSide.Down, 14.5f), Is.Null);
+        }
+
+        [Test]
         public void ExitsNeedTheirParts()
         {
             Assert.Throws<ArgumentException>(() => _ = new ExitSpec(" ", ExitSide.Left, 0, 1, "b", "x"));

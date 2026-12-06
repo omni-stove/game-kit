@@ -62,7 +62,11 @@ namespace Platformer.Core
             Pickups = CheckSpots(pickups, p => p.At, p => p.Id, nameof(pickups), "pickup");
             SavePoints = CheckSpots(savePoints, p => p.At, p => p.Id, nameof(savePoints), "save point");
             Enemies = CheckSpots(enemies, e => e.At, null, nameof(enemies), "enemy");
-            CheckBorder();
+            var open = CheckBorder();
+            if (open != null)
+            {
+                throw new ArgumentException(open, nameof(tiles));
+            }
         }
 
         public string Id { get; }
@@ -246,14 +250,13 @@ namespace Platformer.Core
 
         // 左右と上の端は、出口の他は固い床かとげで閉じる。格子の外は何も無いので、開いていると出口の無い所から部屋の外へ出られてしまう。
         // 下の端は開けてよく、出口の無い所から落ちると底無しの穴として負けにする。
-        private void CheckBorder()
+        // 引数名 tiles で断るため、理由の文だけ返してコンストラクターが投げる。
+        private string CheckBorder()
         {
-            CheckEdge(ExitSide.Left, Rows);
-            CheckEdge(ExitSide.Right, Rows);
-            CheckEdge(ExitSide.Up, Columns);
+            return CheckEdge(ExitSide.Left, Rows) ?? CheckEdge(ExitSide.Right, Rows) ?? CheckEdge(ExitSide.Up, Columns);
         }
 
-        private void CheckEdge(ExitSide side, int length)
+        private string CheckEdge(ExitSide side, int length)
         {
             for (var i = 0; i < length; i++)
             {
@@ -266,12 +269,12 @@ namespace Platformer.Core
                 var tile = TileAt(cell.Column, cell.Row);
                 if (tile != Tile.Solid && tile != Tile.Spike)
                 {
-                    throw new ArgumentException(
-                        "room '" + Id + "': the " + side + " edge is open at " + cell + " with no exit there; close it with "
-                        + TileText.Solid + " or " + TileText.Spike + ", or add an exit",
-                        nameof(side));
+                    return "room '" + Id + "': the " + side + " edge is open at " + cell + " with no exit there; close it with "
+                        + TileText.Solid + " or " + TileText.Spike + ", or add an exit";
                 }
             }
+
+            return null;
         }
 
         private bool InExit(ExitSide side, int index)

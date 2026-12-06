@@ -31,6 +31,42 @@ namespace Platformer.Core.Tests
         }
 
         [Test]
+        public void FallingFromThePitBesideADownExitIsALoss()
+        {
+            var roomA = new RoomSpec(
+                "a",
+                TestContent.Of(
+                    "##############################",
+                    "#............................#",
+                    "#............................#",
+                    "#............................#",
+                    "#............................#",
+                    "#............................#",
+                    "#............................#",
+                    "#............................#",
+                    "#............................#",
+                    "#..#######.........###########"),
+                exits: new[] { new ExitSpec("low", ExitSide.Down, 1, 2, "b", "top") });
+            var roomB = new RoomSpec(
+                "b",
+                TestContent.Of(
+                    "#..#####",
+                    "#......#",
+                    "#......#",
+                    "########"),
+                exits: new[] { new ExitSpec("top", ExitSide.Up, 1, 2, "a", "low") });
+            var map = TestContent.Map("a", new Spot(5, 1), "b", roomA, roomB);
+            var lines = new List<string>();
+            var game = new Game(TestContent.With(map), log: lines.Add);
+
+            TestContent.Drive(game, "never", g => _runRight);
+
+            Assert.That(game.Outcome, Is.EqualTo(Outcome.Lost));
+            Assert.That(game.Room.Id, Is.EqualTo("a"));
+            Assert.That(lines, Does.Contain("[Platformer] fell out of room 'a'"));
+        }
+
+        [Test]
         public void AfterTakingTheDashTheSameJumpCrossesTheLongPit()
         {
             var pickups = new[] { new PickupSpec("orb", AbilitySet.Dash, new Spot(5, 1)) };
