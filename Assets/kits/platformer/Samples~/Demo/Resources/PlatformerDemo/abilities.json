@@ -1,0 +1,7 @@
+{
+  "abilities": [
+    { "id": "double-jump", "nameKey": "platformer.demo.ability.double-jump", "visualId": "ability.updraft" },
+    { "id": "dash", "nameKey": "platformer.demo.ability.dash", "visualId": "ability.surge" },
+    { "id": "wall-jump", "nameKey": "platformer.demo.ability.wall-jump", "visualId": "ability.claw" }
+  ]
+}

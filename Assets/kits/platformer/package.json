@@ -7,5 +7,12 @@
   "documentationUrl": "https://github.com/omni-stove/game-kit/blob/main/Assets/kits/platformer/README.md",
   "dependencies": {
     "com.omnistove.game-kit": "0.2.0"
-  }
+  },
+  "samples": [
+    {
+      "displayName": "Demo",
+      "description": "A different game made only by replacing the kit's JSON: five other rooms joined in another order, where the double jump, the dash and the wall jump are gained in that order, crawlers, hounds and turrets with their own behavior trees, other health, attack and camera tuning and extra key bindings, as JSON under Resources/PlatformerDemo. Its scene builder (Tools > Game Kit > Platformer Demo > Build Scene, or -executeMethod Platformer.Samples.Demo.Editor.DemoSceneBuilder.Build) hands those files to the kit's scene builder, which keeps them on the bootstrap so Play reads them instead of Resources/Platformer. Includes its EditMode tests.",
+      "path": "Samples~/Demo"
+    }
+  ]
 }
