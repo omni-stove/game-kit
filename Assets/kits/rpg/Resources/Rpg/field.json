@@ -1,0 +1,96 @@
+{
+  "facingFlag": "rpg.field.facing",
+  "regions": [
+    {
+      "id": "meadow-grass",
+      "troops": [
+        { "troopId": "slimes", "weight": 3 },
+        { "troopId": "slime-and-bat", "weight": 1 }
+      ],
+      "safeSteps": 4,
+      "chancePerStep": 0.04,
+      "maxChance": 0.2
+    }
+  ],
+  "maps": [
+    {
+      "id": "village",
+      "rows": [
+        "##########",
+        "#........#",
+        "#........#",
+        "#........#",
+        "#........=",
+        "#........#",
+        "#........#",
+        "##########"
+      ],
+      "legend": [
+        { "symbol": "#", "passable": false, "visualId": "rpg.tile.wall" },
+        { "symbol": ".", "visualId": "rpg.tile.floor" },
+        { "symbol": "=", "visualId": "rpg.tile.road" }
+      ],
+      "npcs": [
+        { "id": "elder", "x": 5, "y": 2, "scriptId": "rpg.village.elder", "nameKey": "rpg.npc.elder.name", "visualId": "rpg.npc.elder" },
+        {
+          "id": "villager",
+          "x": 2,
+          "y": 6,
+          "facing": "Right",
+          "scriptId": "rpg.village.villager",
+          "route": ["Right", "Right", "Left", "Left"],
+          "stepSeconds": 0.6,
+          "nameKey": "rpg.npc.villager.name",
+          "visualId": "rpg.npc.villager"
+        }
+      ],
+      "things": [
+        { "id": "sign", "x": 7, "y": 3, "scriptId": "rpg.village.sign", "solid": true, "visualId": "rpg.thing.sign" }
+      ],
+      "chests": [
+        {
+          "id": "chest",
+          "x": 1,
+          "y": 1,
+          "items": [{ "itemId": "6b1f3c2a-8d4e-4a7b-9c1d-2e5f8a0b3c4d", "count": 1 }],
+          "money": 20,
+          "visualId": "rpg.thing.chest"
+        }
+      ],
+      "entrances": [{ "id": "east", "x": 8, "y": 4, "facing": "Left" }],
+      "exits": [{ "id": "to-meadow", "x": 9, "y": 4, "toMapId": "meadow", "toEntranceId": "west" }]
+    },
+    {
+      "id": "meadow",
+      "rows": [
+        "############",
+        "#,,,,,,,,,,#",
+        "#,,,,TT,,,,#",
+        "=,,,,,,,,,,#",
+        "#,,,,,,,,,,#",
+        "#,,,,,,,,,,#",
+        "############"
+      ],
+      "legend": [
+        { "symbol": "#", "passable": false, "visualId": "rpg.tile.wall" },
+        { "symbol": "T", "passable": false, "visualId": "rpg.tile.tree" },
+        { "symbol": ",", "regionId": "meadow-grass", "visualId": "rpg.tile.grass" },
+        { "symbol": "=", "visualId": "rpg.tile.road" }
+      ],
+      "things": [
+        { "id": "flowers", "x": 6, "y": 4, "scriptId": "rpg.meadow.flowers", "trigger": "Step", "visualId": "rpg.thing.flowers" }
+      ],
+      "chests": [
+        {
+          "id": "chest",
+          "x": 10,
+          "y": 1,
+          "items": [{ "itemId": "a3d2e1f0-5b6c-4d7e-8f9a-0b1c2d3e4f5a", "count": 1 }],
+          "visualId": "rpg.thing.chest"
+        }
+      ],
+      "entrances": [{ "id": "west", "x": 1, "y": 3, "facing": "Right" }],
+      "exits": [{ "id": "to-village", "x": 0, "y": 3, "toMapId": "village", "toEntranceId": "east" }]
+    }
+  ]
+}
