@@ -40,6 +40,7 @@ namespace Platformer.Core
         public const string AttackSecondsItem = "attackSeconds";
         public const string AttackCooldownSecondsItem = "attackCooldownSeconds";
         public const string SpikeDamageItem = "spikeDamage";
+        public const string CameraHeightItem = "cameraHeight";
 
         private const string _kind = "platformer tuning JSON";
 
@@ -79,6 +80,7 @@ namespace Platformer.Core
             AttackSecondsItem,
             AttackCooldownSecondsItem,
             SpikeDamageItem,
+            CameraHeightItem,
         };
 
         public static Spec Parse(string text, string sourceName)
@@ -118,7 +120,8 @@ namespace Platformer.Core
                     fields.ReadInt(AttackDamageItem, Spec.DefaultAttackDamage),
                     fields.ReadFloat(AttackSecondsItem, Spec.DefaultAttackSeconds),
                     fields.ReadFloat(AttackCooldownSecondsItem, Spec.DefaultAttackCooldownSeconds),
-                    fields.ReadInt(SpikeDamageItem, Spec.DefaultSpikeDamage))));
+                    fields.ReadInt(SpikeDamageItem, Spec.DefaultSpikeDamage),
+                    fields.ReadFloat(CameraHeightItem, Spec.DefaultCameraHeight))));
         }
 
         // 調整値の誤りで遊べなくならないよう、読めなければ既定値で続け、理由を problems に 1 行残す (呼ぶ側がログに出す)。text が null なら見つからなかった。

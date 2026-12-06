@@ -82,6 +82,14 @@ namespace Platformer.Core.Tests
         }
 
         [Test]
+        public void TheCameraHeightWrittenIsReadAndMustBePositive()
+        {
+            Assert.That(SpecJson.Parse("{ \"cameraHeight\": 9.5 }", _source).CameraHeight, Is.EqualTo(9.5f));
+            Assert.That(SpecJson.Parse("{ }", _source).CameraHeight, Is.EqualTo(Spec.DefaultCameraHeight));
+            Assert.That(Assert.Throws<TuningJsonException>(() => SpecJson.Parse("{ \"cameraHeight\": 0 }", _source)).Item, Is.EqualTo("cameraHeight"));
+        }
+
+        [Test]
         public void ItemsLeftOutKeepTheirDefaults()
         {
             var spec = SpecJson.Parse("{ \"runSpeed\": 5 }", _source);

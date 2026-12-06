@@ -24,6 +24,9 @@ namespace Platformer.Core.Tests
                 Log.StartedOver("entry"),
                 Log.Hurt("walker", 1, 4),
                 Log.Fell("pit"),
+                Log.EnemyKilled("pit", "walker", 0),
+                Log.NoInputActions("Resources/Platformer/input.json"),
+                Log.InputActionsRejected("input", "broken"),
             };
 
             foreach (var line in lines)
@@ -56,6 +59,16 @@ namespace Platformer.Core.Tests
             Assert.That(Log.Continued("pit", "pit-save"), Is.EqualTo("[Platformer] continued from 'pit-save' in room 'pit'"));
             Assert.That(Log.Hurt("walker", 1, 4), Is.EqualTo("[Platformer] hurt by 'walker' for 1 (4 left)"));
             Assert.That(Log.Fell("pit"), Is.EqualTo("[Platformer] fell out of room 'pit'"));
+            Assert.That(Log.EnemyKilled("pit", "chaser", 1), Is.EqualTo("[Platformer] defeated 'chaser' #1 in room 'pit'"));
+        }
+
+        [Test]
+        public void TheInputLinesNameWhereTheActionsWereLookedFor()
+        {
+            Assert.That(
+                Log.NoInputActions("Resources/Platformer/input.json"),
+                Is.EqualTo("[Platformer] no input actions at Resources/Platformer/input.json; the game cannot be played"));
+            Assert.That(Log.InputActionsRejected("custom-input", "no map"), Is.EqualTo("[Platformer] the input actions 'custom-input' could not be used: no map"));
         }
 
         [Test]
