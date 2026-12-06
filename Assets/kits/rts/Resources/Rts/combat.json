@@ -1,0 +1,27 @@
+{
+  "armor": [
+    { "id": "light", "nameKey": "rts.armor.light" },
+    { "id": "heavy", "nameKey": "rts.armor.heavy" },
+    { "id": "structure", "nameKey": "rts.armor.structure" }
+  ],
+  "units": [
+    {
+      "id": "worker",
+      "armorId": "light",
+      "sight": 5,
+      "weapon": { "range": 0.5, "cooldown": 1.5, "damage": 3, "targetingId": "attacker" }
+    },
+    {
+      "id": "soldier",
+      "armorId": "heavy",
+      "sight": 6,
+      "weapon": { "range": 4, "cooldown": 1, "damage": 8, "targetingId": "nearest", "multipliers": { "heavy": 0.75, "structure": 0.5 } }
+    }
+  ],
+  "buildings": [
+    { "id": "headquarters", "armorId": "structure", "sight": 7 },
+    { "id": "barracks", "armorId": "structure", "sight": 5 }
+  ],
+  "guardLeash": 3,
+  "sightBlockers": ["rock"]
+}

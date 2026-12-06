@@ -1,0 +1,17 @@
+{
+  "arriveDistance": 0.1,
+  "settleDistance": 2,
+  "stuckSeconds": 2,
+  "giveUpSeconds": 10,
+  "separationRadius": 1,
+  "separationStrength": 1,
+  "maxNeighbors": 16,
+  "maxFlowFields": 16,
+  "maxUnits": 1024,
+  "defaultFormationId": "cluster",
+  "formations": [
+    { "id": "line", "nameKey": "rts.formation.line", "shape": "line", "spacing": 1, "width": 8 },
+    { "id": "column", "nameKey": "rts.formation.column", "shape": "column", "spacing": 1, "width": 1 },
+    { "id": "cluster", "nameKey": "rts.formation.cluster", "shape": "cluster", "spacing": 1, "width": 0 }
+  ]
+}
