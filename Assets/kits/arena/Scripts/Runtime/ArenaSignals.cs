@@ -14,6 +14,9 @@ namespace Arena.Runtime
         // 手元の機体の組んだ能力。機体を組んだら出し、試合を抜けたら空に戻す。
         public static GameSignal<RobotStats> LocalRobot { get; } = new GameSignal<RobotStats>(nameof(LocalRobot));
 
+        // 組み替え画面の状態。LoadoutEditor は中身が変わる参照なので、変えるたびに同じものを出し直す。画面を閉じたら空に戻す。
+        public static GameSignal<LoadoutEditor> Loadout { get; } = new GameSignal<LoadoutEditor>(nameof(Loadout));
+
         // キットが型を知らない signal (ゲームが足す画面の値など) も、ここの signal と一緒に ResetAll で空へ戻すため。
         public static GameSignal<T> Create<T>(string name)
         {
@@ -27,6 +30,7 @@ namespace Arena.Runtime
         public static void ResetAll()
         {
             LocalRobot.Reset();
+            Loadout.Reset();
             foreach (var reset in _createdResets)
             {
                 reset();

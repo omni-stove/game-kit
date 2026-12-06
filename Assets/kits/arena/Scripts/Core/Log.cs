@@ -14,5 +14,10 @@ namespace Arena.Core
         {
             return Tag + " " + message + "; using the built-in defaults";
         }
+
+        public static string SaveFailed(string slot, string message)
+        {
+            return Tag + " the owned parts could not be saved to '" + slot + "': " + message + "; the loadout is kept until the game ends";
+        }
     }
 }
