@@ -28,6 +28,16 @@ namespace Action3D.Core
         public const string WallJumpLockSecondsItem = "wallJumpLockSeconds";
         public const string GroundPoundHangSecondsItem = "groundPoundHangSeconds";
         public const string GroundPoundSpeedItem = "groundPoundSpeed";
+        public const string MaxHealthItem = "maxHealth";
+        public const string LivesItem = "lives";
+        public const string CoinsPerHealItem = "coinsPerHeal";
+        public const string PickupRadiusItem = "pickupRadius";
+        public const string InvulnerableSecondsItem = "invulnerableSeconds";
+        public const string KnockbackSpeedItem = "knockbackSpeed";
+        public const string KnockbackHeightItem = "knockbackHeight";
+        public const string KnockbackSecondsItem = "knockbackSeconds";
+        public const string StompBounceHeightItem = "stompBounceHeight";
+        public const string FallDamageItem = "fallDamage";
 
         private const string _kind = "action3d tuning JSON";
 
@@ -55,6 +65,16 @@ namespace Action3D.Core
             WallJumpLockSecondsItem,
             GroundPoundHangSecondsItem,
             GroundPoundSpeedItem,
+            MaxHealthItem,
+            LivesItem,
+            CoinsPerHealItem,
+            PickupRadiusItem,
+            InvulnerableSecondsItem,
+            KnockbackSpeedItem,
+            KnockbackHeightItem,
+            KnockbackSecondsItem,
+            StompBounceHeightItem,
+            FallDamageItem,
         };
 
         public static Spec Parse(string text, string sourceName)
@@ -82,7 +102,17 @@ namespace Action3D.Core
                     fields.ReadFloat(WallJumpSpeedItem, Spec.DefaultWallJumpSpeed),
                     fields.ReadFloat(WallJumpLockSecondsItem, Spec.DefaultWallJumpLockSeconds),
                     fields.ReadFloat(GroundPoundHangSecondsItem, Spec.DefaultGroundPoundHangSeconds),
-                    fields.ReadFloat(GroundPoundSpeedItem, Spec.DefaultGroundPoundSpeed))));
+                    fields.ReadFloat(GroundPoundSpeedItem, Spec.DefaultGroundPoundSpeed),
+                    fields.ReadInt(MaxHealthItem, Spec.DefaultMaxHealth),
+                    fields.ReadInt(LivesItem, Spec.DefaultLives),
+                    fields.ReadInt(CoinsPerHealItem, Spec.DefaultCoinsPerHeal),
+                    fields.ReadFloat(PickupRadiusItem, Spec.DefaultPickupRadius),
+                    fields.ReadFloat(InvulnerableSecondsItem, Spec.DefaultInvulnerableSeconds),
+                    fields.ReadFloat(KnockbackSpeedItem, Spec.DefaultKnockbackSpeed),
+                    fields.ReadFloat(KnockbackHeightItem, Spec.DefaultKnockbackHeight),
+                    fields.ReadFloat(KnockbackSecondsItem, Spec.DefaultKnockbackSeconds),
+                    fields.ReadFloat(StompBounceHeightItem, Spec.DefaultStompBounceHeight),
+                    fields.ReadInt(FallDamageItem, Spec.DefaultFallDamage))));
         }
 
         // 調整値の誤りで遊べなくならないよう、読めなければ既定値で続け、理由を problems に 1 行残す (呼ぶ側がログに出す)。text が null なら見つからなかった。

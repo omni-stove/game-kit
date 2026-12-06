@@ -20,5 +20,15 @@
   "wallJumpSpeed": 7,
   "wallJumpLockSeconds": 0.2,
   "groundPoundHangSeconds": 0.15,
-  "groundPoundSpeed": 30
+  "groundPoundSpeed": 30,
+  "maxHealth": 3,
+  "lives": 3,
+  "coinsPerHeal": 10,
+  "pickupRadius": 0.5,
+  "invulnerableSeconds": 1.5,
+  "knockbackSpeed": 6,
+  "knockbackHeight": 1,
+  "knockbackSeconds": 0.3,
+  "stompBounceHeight": 1.5,
+  "fallDamage": 1
 }

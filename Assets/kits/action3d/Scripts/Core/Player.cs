@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
 
 namespace Action3D.Core
 {
@@ -125,6 +126,49 @@ namespace Action3D.Core
             _rising = false;
             _carriedJump = false;
             _carriedPound = false;
+        }
+
+        // 別のステージへ移したときに呼ぶ。前のステージのチェックポイントを忘れ、落ちたら新しいステージの始めから始め直す。
+        public void Restart(Vector3 feet, float facing = 0f)
+        {
+            if (float.IsNaN(facing) || float.IsInfinity(facing))
+            {
+                throw new ArgumentOutOfRangeException(nameof(facing), facing, "facing must be finite");
+            }
+
+            Place(feet);
+            Facing = NormalizeAngle(facing);
+            LastCheckpoint = null;
+            Events = PlayerEvent.None;
+        }
+
+        // 敵に触れて away の水平の向きへはじかれる。lockSeconds の間は移動の入力を効かせない。
+        // 水平の動きを向きと速さで持つので、はじかれる向きを向かせる。
+        public void Knock(Vector3 away, float speed, float verticalSpeed, float lockSeconds)
+        {
+            if (!Aabb.IsFinite(away))
+            {
+                throw new ArgumentOutOfRangeException(nameof(away), away, "away must be finite");
+            }
+
+            var horizontal = new Vector3(away.X, 0f, away.Z);
+            if (horizontal.Length() > _deadZone)
+            {
+                Facing = NormalizeAngle(YawOf(horizontal));
+            }
+
+            Speed = SpecGuard.NonNegativeFinite(speed, nameof(speed));
+            VerticalSpeed = SpecGuard.NonNegativeFinite(verticalSpeed, nameof(verticalSpeed));
+            _lock = SpecGuard.NonNegativeFinite(lockSeconds, nameof(lockSeconds));
+            LeaveGround();
+        }
+
+        // 敵を上から踏んで跳ね上がる。押し続けで高さが変わらないよう、ジャンプを離しても上昇を弱めない。
+        public void Bounce(float verticalSpeed)
+        {
+            VerticalSpeed = SpecGuard.NonNegativeFinite(verticalSpeed, nameof(verticalSpeed));
+            AirJumpsLeft = Spec.AirJumps;
+            LeaveGround();
         }
 
         // ステージの足場は先に Stage.Step で動かしておく。乗っている足場があれば、その動いた量だけ運んでから自分で動く。
@@ -288,6 +332,18 @@ namespace Action3D.Core
         public static float YawOf(Vector3 direction)
         {
             return (float)(Math.Atan2(direction.X, direction.Z) * (180.0 / Math.PI));
+        }
+
+        // 次の刻みで地上のジャンプや足場の運びが効くと、はじかれた・跳ねた勢いが消されるので、空中にいることにする。
+        private void LeaveGround()
+        {
+            Pounding = false;
+            _poundHangLeft = 0;
+            _rising = false;
+            _coyote = 0f;
+            _jumpBuffer = 0f;
+            Contacts = Contact.None;
+            Platform = null;
         }
 
         private void Steer(InputFrame input, bool grounded, float dt)

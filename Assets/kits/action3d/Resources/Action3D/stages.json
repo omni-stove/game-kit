@@ -1,0 +1,97 @@
+{
+  "hub": "hub",
+  "stages": [
+    {
+      "id": "hub",
+      "nameKey": "action3d.stage.hub",
+      "visualId": "stage.hub",
+      "start": [0, 0, 0],
+      "fallLimit": -20,
+      "blocks": [
+        { "min": [-20, -1, -20], "max": [20, 0, 20] }
+      ],
+      "doors": [
+        { "id": "door.meadow", "to": "meadow", "starsNeeded": 0, "min": [-9, 0, 15], "max": [-7, 3, 16] },
+        { "id": "door.cavern", "to": "cavern", "starsNeeded": 1, "min": [-1, 0, 15], "max": [1, 3, 16] },
+        { "id": "door.tower", "to": "tower", "starsNeeded": 3, "min": [7, 0, 15], "max": [9, 3, 16] }
+      ]
+    },
+    {
+      "id": "meadow",
+      "nameKey": "action3d.stage.meadow",
+      "visualId": "stage.meadow",
+      "start": [0, 0, 0],
+      "fallLimit": -20,
+      "blocks": [
+        { "min": [-15, -1, -5], "max": [15, 0, 40] },
+        { "min": [3, 0, 10], "max": [6, 2, 13] }
+      ],
+      "checkpoints": [
+        { "id": "meadow.middle", "min": [-15, 0, 24], "max": [15, 3, 25], "respawn": [0, 0, 26] }
+      ],
+      "stars": [
+        { "id": "meadow.star.box", "at": [4.5, 3, 11.5] },
+        { "id": "meadow.star.far", "at": [0, 1, 35] }
+      ],
+      "coins": [
+        { "id": "meadow.coin.1", "at": [0, 1, 5] },
+        { "id": "meadow.coin.2", "at": [0, 1, 7] },
+        { "id": "meadow.coin.3", "at": [0, 1, 9] }
+      ],
+      "enemies": [
+        { "id": "meadow.walker", "kind": "walker", "at": [-5, 0, 20], "patrol": [[5, 0, 20]] }
+      ]
+    },
+    {
+      "id": "cavern",
+      "nameKey": "action3d.stage.cavern",
+      "visualId": "stage.cavern",
+      "start": [0, 0, 0],
+      "fallLimit": -20,
+      "blocks": [
+        { "min": [-10, -1, -5], "max": [10, 0, 10] },
+        { "min": [-10, -1, 14], "max": [10, 0, 30] }
+      ],
+      "platforms": [
+        { "id": "cavern.lift", "size": [3, 0.5, 3], "path": [[-4, -0.25, 12], [4, -0.25, 12]], "speed": 2 }
+      ],
+      "checkpoints": [
+        { "id": "cavern.ledge", "min": [-10, 0, 14], "max": [10, 3, 15], "respawn": [0, 0, 15.5] }
+      ],
+      "stars": [
+        { "id": "cavern.star.near", "at": [8, 1, 8] },
+        { "id": "cavern.star.far", "at": [0, 1, 28] }
+      ],
+      "coins": [
+        { "id": "cavern.coin.1", "at": [-5, 1, 5] },
+        { "id": "cavern.coin.2", "at": [5, 1, 5] }
+      ],
+      "enemies": [
+        { "id": "cavern.spiny", "kind": "spiny", "at": [0, 0, 20], "patrol": [[-6, 0, 20], [6, 0, 20]] }
+      ]
+    },
+    {
+      "id": "tower",
+      "nameKey": "action3d.stage.tower",
+      "visualId": "stage.tower",
+      "start": [0, 0, 0],
+      "fallLimit": -20,
+      "blocks": [
+        { "min": [-8, -1, -8], "max": [8, 0, 8] },
+        { "min": [2, 0, 2], "max": [5, 2, 5] },
+        { "min": [-5, 0, 2], "max": [-2, 4, 5] },
+        { "min": [-1.5, 0, 6], "max": [1.5, 6, 8] }
+      ],
+      "stars": [
+        { "id": "tower.star.top", "at": [0, 7, 7] }
+      ],
+      "coins": [
+        { "id": "tower.coin.1", "at": [3.5, 3, 3.5] },
+        { "id": "tower.coin.2", "at": [-3.5, 5, 3.5] }
+      ],
+      "enemies": [
+        { "id": "tower.walker", "kind": "walker", "at": [-5, 0, -5], "patrol": [[5, 0, -5]] }
+      ]
+    }
+  ]
+}
