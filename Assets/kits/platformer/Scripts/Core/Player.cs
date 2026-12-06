@@ -16,6 +16,8 @@ namespace Platformer.Core
         private float _dashCooldown;
         private bool _dashReady = true;
         private bool _rising;
+        private bool _carriedJump;
+        private bool _carriedDash;
 
         public Player(Spec spec, AbilitySet abilities, Vector2 feet)
         {
@@ -48,9 +50,20 @@ namespace Platformer.Core
         // 1 フレームぶんの入力で steps 回刻みを進める。押し始めは最初の刻みにだけ渡す。
         public void Advance(InputFrame input, TileGrid grid, int steps)
         {
+            // 刻みが 0 のフレームの押し始めは捨てず、次に刻みが進む最初の Step へ持ち越す。
+            _carriedJump |= input.JumpPressed;
+            _carriedDash |= input.Dash;
+            if (steps <= 0)
+            {
+                return;
+            }
+
+            var first = new InputFrame(input.Horizontal, _carriedJump, input.JumpHeld, _carriedDash);
+            _carriedJump = false;
+            _carriedDash = false;
             for (var i = 0; i < steps; i++)
             {
-                Step(i == 0 ? input : input.HeldOnly(), grid);
+                Step(i == 0 ? first : input.HeldOnly(), grid);
             }
         }
 
@@ -64,6 +77,8 @@ namespace Platformer.Core
             _dashCooldown = 0f;
             _dashReady = true;
             _rising = false;
+            _carriedJump = false;
+            _carriedDash = false;
             WallSliding = false;
             AirJumpsLeft = Spec.AirJumps;
         }

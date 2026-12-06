@@ -494,6 +494,31 @@ namespace Platformer.Core.Tests
         }
 
         [Test]
+        public void APressInAFrameWithNoStepIsCarriedToTheNextStep()
+        {
+            var grid = Grids.Floor(10, 20);
+            var player = Standing(grid, 5f);
+
+            player.Advance(Press, grid, 0);
+            player.Advance(Hold, grid, 1);
+
+            Assert.That(player.Grounded, Is.False);
+            Assert.That(player.Body.Velocity.Y, Is.GreaterThan(0f));
+        }
+
+        [Test]
+        public void ADashPressInAFrameWithNoStepIsCarriedToTheNextStep()
+        {
+            var grid = Grids.Floor(40, 6);
+            var player = Standing(grid, 5f, AbilitySet.Dash);
+
+            player.Advance(DashInput(1f), grid, 0);
+            player.Advance(Run(1f), grid, 1);
+
+            Assert.That(player.Dashing, Is.True);
+        }
+
+        [Test]
         public void PlaceMovesThePlayerAndForgetsTheMotion()
         {
             var grid = Grids.Floor(40, 6);
