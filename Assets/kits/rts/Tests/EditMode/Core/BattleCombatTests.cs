@@ -51,6 +51,7 @@ namespace Rts.Core.Tests
             {
                 game.Step();
                 shotsBySoldier += battle.Shots.Count(shot => shot.AttackerId == soldier.Id);
+                battle.ClearShots();
             }
 
             Assert.That(soldier.CurrentOrder, Is.Null);
@@ -103,6 +104,7 @@ namespace Rts.Core.Tests
             {
                 game.Step();
                 shotTicks.AddRange(battle.Shots.Where(shot => shot.AttackerId == soldier.Id).Select(shot => shot.Tick));
+                battle.ClearShots();
             }
 
             var interval = CombatSpec.Default.ForUnit(UnitSpec.SoldierId).Weapon.CooldownTicks(RulesSpec.DefaultTicksPerSecond);
@@ -129,6 +131,7 @@ namespace Rts.Core.Tests
             {
                 game.Step();
                 shots += battle.Shots.Count(shot => shot.AttackerId == soldier.Id);
+                battle.ClearShots();
             }
 
             Assert.That(shots, Is.Zero, "the soldier is in range but cannot see past the rock");
@@ -217,7 +220,10 @@ namespace Rts.Core.Tests
         [Test]
         public void AttackMoveAcrossAWideFrontIsTheSameEveryRun()
         {
-            Assert.That(Skirmish(3), Is.EqualTo(Skirmish(3)));
+            var first = Skirmish(3);
+            var second = Skirmish(3);
+
+            Assert.That(second, Is.EqualTo(first));
         }
 
         private static string Skirmish(int seed)

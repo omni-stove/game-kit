@@ -14,9 +14,6 @@ namespace Rts.Core
         // UnitSpec が体の半径を半マスまでに抑えるので、近さの格子を引く半径にこれを足せば、縁が届く相手を漏らさない。
         private const float _maxBodyRadius = 0.5f;
 
-        // 1 刻みに動ける距離より広く取り、刻みの頭に作った近さの格子から、その後に動いた相手も拾う。
-        private const float _queryMargin = 1f;
-
         // この距離より遠い目的地は、まっすぐ行けるかを調べずに流れ場をたどる。調べる手間を抑えるため。
         // 近くでも流れ場だけをたどらないのは、流れ場が組の全員を目的地の 1 マスへ寄せ、並んで進む組を 1 列に詰めてしまうため。
         private const float _directRange = 12f;
@@ -44,6 +41,8 @@ namespace Rts.Core
         private VisionGrid _vision;
         private ProximityHit[] _hits;
         private bool[] _covered;
+        // 最も速いユニットが 1 刻みに動ける距離。刻みの頭に作った近さの格子から、その後に動いた相手も拾えるよう、引く半径に足す。
+        private float _queryMargin;
         private int _syncedTick = -1;
         private int _stuckTicks;
         private int _giveUpTicks;
@@ -63,8 +62,13 @@ namespace Rts.Core
 
         public TargetPickers Pickers { get; }
 
-        // 最後に Sync した刻みに撃った弾。
+        // 撃った弾。Game.Advance が 1 度に何刻みも進めても読み落とさないよう溜め、読み終えた呼ぶ側が ClearShots で消す。
         public IReadOnlyList<Shot> Shots => _shots;
+
+        public void ClearShots()
+        {
+            _shots.Clear();
+        }
 
         public OrderKinds Register(OrderKinds kinds)
         {
@@ -152,7 +156,6 @@ namespace Rts.Core
             }
 
             _syncedTick = game.Tick;
-            _shots.Clear();
             SyncPassable();
             SyncNeighbors();
             SyncSight();
@@ -440,6 +443,13 @@ namespace Rts.Core
             }
 
             _vision = new VisionGrid(_crowd, factionIds);
+            var fastest = 0f;
+            foreach (var spec in game.Content.Units.All)
+            {
+                fastest = Math.Max(fastest, spec.Speed);
+            }
+
+            _queryMargin = fastest * game.TickSeconds;
             _hits = new ProximityHit[Movement.MaxUnits];
             _covered = new bool[grid.Width * grid.Height];
             _stuckTicks = TicksFor(Movement.StuckSeconds, game.Content.Rules.TicksPerSecond);

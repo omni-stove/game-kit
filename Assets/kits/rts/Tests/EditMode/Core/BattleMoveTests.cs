@@ -218,7 +218,10 @@ namespace Rts.Core.Tests
         [Test]
         public void TheSameSeedAndCommandsMoveTheSameWay()
         {
-            Assert.That(PlayWalled(), Is.EqualTo(PlayWalled()));
+            var first = PlayWalled();
+            var second = PlayWalled();
+
+            Assert.That(second, Is.EqualTo(first));
         }
 
         private static void AssertNoOverlap(List<Unit> units)
