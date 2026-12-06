@@ -43,21 +43,21 @@ namespace Action3D.Core
             Pitch = Spec.StartPitch;
         }
 
-        // stick は倒した量 (-1..1) で秒を掛けて回し、pointer はフレームの間に動いた量でそのまま回す。どちらも X が右、Y が上。
-        public void Turn(Vector2 stick, Vector2 pointer, float deltaSeconds)
+        // stick は倒した量 (-1..1) で秒を掛けて回し、mouse はフレームの間に動いた量でそのまま回す。どちらも X が右、Y が上。
+        public void Turn(Vector2 stick, Vector2 mouse, float deltaSeconds)
         {
             if (!Finite(stick))
             {
                 stick = Vector2.Zero;
             }
 
-            if (!Finite(pointer))
+            if (!Finite(mouse))
             {
-                pointer = Vector2.Zero;
+                mouse = Vector2.Zero;
             }
 
             var dt = deltaSeconds > 0f && !float.IsInfinity(deltaSeconds) ? deltaSeconds : 0f;
-            var turn = (stick * (Spec.StickDegreesPerSecond * dt)) + (pointer * Spec.PointerDegreesPerUnit);
+            var turn = (stick * (Spec.StickDegreesPerSecond * dt)) + (mouse * Spec.PointerDegreesPerUnit);
 
             // 上へ倒すと見上げる。見上げるにはカメラを下げる (見下ろす角度を減らす)。
             var pitchSign = Spec.InvertPitch ? 1f : -1f;

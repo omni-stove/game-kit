@@ -177,12 +177,15 @@ namespace Action3D.Runtime
                 throw new InvalidOperationException("the bootstrap has not read its JSON yet; it does so in Awake");
             }
 
+            Orbit ??= new Orbit(OrbitSpec ?? OrbitSpec.Default);
             if (Game != null)
             {
-                Unsubscribe(Game);
+                // 置き場が無いと星は Game の中にしか無いので、Game を作り直さず Restart で残す。StageEntered から ShowStage が走る。
+                Game.Restart();
+                GameStarted?.Invoke(Game);
+                return;
             }
 
-            Orbit ??= new Orbit(OrbitSpec ?? OrbitSpec.Default);
             Game = new Game(Content, _storage, SaveSlot, line => Debug.Log(line, this));
             Subscribe(Game);
             ShowStage();
