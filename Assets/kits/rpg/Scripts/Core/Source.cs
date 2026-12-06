@@ -1,6 +1,5 @@
 namespace Rpg.Core
 {
-    // 読んだ JSON の中身と、誤りを知らせるときに示す出どころ (アセットのパスなど)。中身が null なら見つからなかった。
     public readonly struct Source
     {
         public Source(string text, string name)

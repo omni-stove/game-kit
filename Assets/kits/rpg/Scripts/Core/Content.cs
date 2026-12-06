@@ -76,7 +76,6 @@ namespace Rpg.Core
 
         public RulesSpec Rules { get; }
 
-        // 道具と装備を 1 つの所持品に入れるための表。
         public ItemCatalog ItemCatalog { get; }
 
         public GearSpec GearSpec { get; }

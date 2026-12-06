@@ -3,7 +3,6 @@ using System.Collections.Generic;
 
 namespace Rpg.Core
 {
-    // Resources.Load に渡す、拡張子を除いたパス。キットの Resources/Rpg にある JSON を指す。
     public static class ContentFiles
     {
         public const string Folder = "Rpg";

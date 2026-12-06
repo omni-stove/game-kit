@@ -4,7 +4,6 @@ using GameKit.Core;
 
 namespace Rpg.Core
 {
-    // RPG の進行の状態。どのモードにいるかと、モードをまたいで残るもの (パーティ・所持品・お金・フラグ・居場所) を持つ。
     public sealed class Game
     {
         public Game(Content content)
@@ -51,14 +50,12 @@ namespace Rpg.Core
 
         public int Money { get; private set; }
 
-        // 空ならどのマップにもいない。
         public string MapId { get; private set; }
 
         public int X { get; private set; }
 
         public int Y { get; private set; }
 
-        // 戦っている敵の群れ。戦闘のモードの間だけ持つ。
         public TroopSpec Encounter { get; private set; }
 
         public MapSpec Map => MapId.Length == 0 ? null : Content.FindMap(MapId);
