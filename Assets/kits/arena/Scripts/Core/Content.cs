@@ -10,8 +10,6 @@ namespace Arena.Core
     // ステージの出る位置と機体の大きさ) を遊び始める前に確かめる。どれか 1 つの誤りで試合の途中に止まるのを、読んだ時点で避けるため。
     public sealed class Content
     {
-        private const string _stagesParam = "stages";
-
         private readonly Dictionary<string, RobotStats> _stats = new Dictionary<string, RobotStats>(StringComparer.Ordinal);
         private readonly Dictionary<string, StageSpec> _stages = new Dictionary<string, StageSpec>(StringComparer.Ordinal);
 
@@ -126,7 +124,7 @@ namespace Arena.Core
                     throw new ArgumentException(
                         "stage '" + stage.Id + "' puts spawn " + index + " closer to a wall than the robot radius ("
                         + radius.ToString(CultureInfo.InvariantCulture) + ")",
-                        _stagesParam);
+                        nameof(spec));
                 }
 
                 var min = new Vector3(spawn.X - radius, 0f, spawn.Y - radius);
@@ -137,7 +135,7 @@ namespace Arena.Core
                     var high = obstacle.Max;
                     if (min.X < high.X && low.X < max.X && min.Y < high.Y && low.Y < max.Y && min.Z < high.Z && low.Z < max.Z)
                     {
-                        throw new ArgumentException("stage '" + stage.Id + "' puts spawn " + index + " inside an obstacle", _stagesParam);
+                        throw new ArgumentException("stage '" + stage.Id + "' puts spawn " + index + " inside an obstacle", nameof(spec));
                     }
                 }
             }

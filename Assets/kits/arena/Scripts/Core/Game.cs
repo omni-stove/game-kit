@@ -261,7 +261,7 @@ namespace Arena.Core
             ShotLanded?.Invoke(hit, down);
         }
 
-        private RobotCapsule Capsule(Robot robot)
+        private static RobotCapsule Capsule(Robot robot)
         {
             var radius = robot.Spec.RobotRadius;
             var foot = robot.Position;
