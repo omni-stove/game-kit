@@ -41,6 +41,7 @@ namespace Platformer.Core
         public const float DefaultAttackSeconds = 0.15f;
         public const float DefaultAttackCooldownSeconds = 0.35f;
         public const int DefaultSpikeDamage = 1;
+        public const float DefaultCameraHeight = 12f;
 
         public static readonly Spec Default = new Spec();
 
@@ -78,7 +79,8 @@ namespace Platformer.Core
             int attackDamage = DefaultAttackDamage,
             float attackSeconds = DefaultAttackSeconds,
             float attackCooldownSeconds = DefaultAttackCooldownSeconds,
-            int spikeDamage = DefaultSpikeDamage)
+            int spikeDamage = DefaultSpikeDamage,
+            float cameraHeight = DefaultCameraHeight)
         {
             StepsPerSecond = SpecGuard.AtLeast(stepsPerSecond, 1, nameof(stepsPerSecond));
             MaxStepsPerFrame = SpecGuard.AtLeast(maxStepsPerFrame, 1, nameof(maxStepsPerFrame));
@@ -114,6 +116,7 @@ namespace Platformer.Core
             AttackSeconds = SpecGuard.PositiveFinite(attackSeconds, nameof(attackSeconds));
             AttackCooldownSeconds = SpecGuard.NonNegativeFinite(attackCooldownSeconds, nameof(attackCooldownSeconds));
             SpikeDamage = SpecGuard.NonNegative(spikeDamage, nameof(spikeDamage));
+            CameraHeight = SpecGuard.PositiveFinite(cameraHeight, nameof(cameraHeight));
 
             Gravity = 2f * JumpHeight / (JumpApexSeconds * JumpApexSeconds);
             if (float.IsInfinity(Gravity))
@@ -220,6 +223,9 @@ namespace Platformer.Core
 
         // とげに触れたときに受けるダメージ。0 なら触れても何も起きない。
         public int SpikeDamage { get; }
+
+        // カメラが映す縦の長さ。部屋がこれより低ければ部屋をまるごと映し、高ければ自機を追って部屋の端で止める。
+        public float CameraHeight { get; }
 
         public float StepSeconds => 1f / StepsPerSecond;
 

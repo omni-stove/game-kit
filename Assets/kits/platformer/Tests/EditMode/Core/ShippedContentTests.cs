@@ -27,9 +27,10 @@ namespace Platformer.Core.Tests
         {
             var text = File.ReadAllText(PathOf("input.json"));
 
-            foreach (var action in new[] { "\"Move\"", "\"Jump\"", "\"Dash\"", "\"Attack\"", "\"Restart\"" })
+            Assert.That(text, Does.Contain("\"name\": \"" + InputActions.MapName + "\""));
+            foreach (var action in InputActions.All)
             {
-                Assert.That(text, Does.Contain("\"name\": " + action));
+                Assert.That(text, Does.Contain("\"name\": \"" + action + "\""));
             }
         }
 

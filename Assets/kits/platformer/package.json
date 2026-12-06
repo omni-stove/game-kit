@@ -2,7 +2,7 @@
   "name": "com.omnistove.game-kit.platformer",
   "version": "0.1.0",
   "displayName": "Platformer Kit",
-  "description": "Platformer gameplay on the Game Kit core. This version holds only the kit's assemblies, its log lines and the outcome of a run; the gameplay comes in later versions. Platformer.Core also builds with dotnet.",
+  "description": "Platformer gameplay on the Game Kit core: running, variable jumps, wall jumps, dashes and a melee attack through rooms joined by exits, with abilities to pick up, enemies driven by behavior trees, save points and a goal room. The tuning, the abilities, the enemies, their behaviors, the rooms and the key bindings are JSON under Resources/Platformer. A Bootstrap component plays it in a scene, viewing the current room from the side with an orthographic camera that follows the player and stops at the room's edges; the looks and sounds are swappable references with stand-in shapes when empty. The gameplay shows no text of its own. Platformer.Core also builds with dotnet.",
   "unity": "6000.6",
   "documentationUrl": "https://github.com/omni-stove/game-kit/blob/main/Assets/kits/platformer/README.md",
   "dependencies": {

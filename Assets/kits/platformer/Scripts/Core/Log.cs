@@ -64,6 +64,22 @@ namespace Platformer.Core
                 + healthLeft.ToString(CultureInfo.InvariantCulture) + " left)";
         }
 
+        // 敵は部屋の中の置いた順 (index) で数える。同じ種類の敵が 1 つの部屋に何体もいても、どれを倒したか分かるようにするため。
+        public static string EnemyKilled(string roomId, string enemyId, int index)
+        {
+            return Tag + " defeated '" + enemyId + "' #" + index.ToString(CultureInfo.InvariantCulture) + " in room '" + roomId + "'";
+        }
+
+        public static string NoInputActions(string path)
+        {
+            return Tag + " no input actions at " + path + "; the game cannot be played";
+        }
+
+        public static string InputActionsRejected(string name, string message)
+        {
+            return Tag + " the input actions '" + name + "' could not be used: " + message;
+        }
+
         public static string Fell(string roomId)
         {
             return Tag + " fell out of room '" + roomId + "'";
