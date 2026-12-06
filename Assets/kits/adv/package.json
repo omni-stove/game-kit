@@ -1,0 +1,11 @@
+{
+  "name": "com.omnistove.game-kit.adv",
+  "version": "0.1.0",
+  "displayName": "Adventure Kit",
+  "description": "Adventure gameplay on the Game Kit core. Adv.Core also builds with dotnet.",
+  "unity": "6000.6",
+  "documentationUrl": "https://github.com/omni-stove/game-kit/blob/main/Assets/kits/adv/README.md",
+  "dependencies": {
+    "com.omnistove.game-kit": "0.2.0"
+  }
+}

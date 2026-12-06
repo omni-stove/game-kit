@@ -14,7 +14,7 @@ namespace GameKit.Core.Tests
         private const string _engineFreeSuffix = ".Core";
 
         // 決まりはどのキットにも同じに当てるが、キットのフォルダが消えても黙って通らないよう、今あるジャンルのキットを名前で挙げる。
-        private static readonly string[] _genreKits = { "shooter", "tactics", _topDownKit };
+        private static readonly string[] _genreKits = { "adv", "rpg", "shooter", "tactics", _topDownKit };
 
         [Test]
         public void TheGenreKitsAreAllChecked()
@@ -42,25 +42,29 @@ namespace GameKit.Core.Tests
             }
         }
 
-        [Test]
-        public void TheTopDownKitDependsOnTheCoreKitAlone()
+        [TestCase(_topDownKit)]
+        [TestCase("adv")]
+        [TestCase("rpg")]
+        public void TheKitDependsOnTheCoreKitAlone(string name)
         {
-            var kit = KitFolders().First(folder => Path.GetFileName(folder) == _topDownKit);
+            var kit = KitFolders().First(folder => Path.GetFileName(folder) == name);
             var dependencies = Member(Package(kit), "dependencies").Members.Select(member => member.Key).ToArray();
 
             Assert.That(dependencies, Is.EqualTo(new[] { _corePackage }));
         }
 
-        [Test]
-        public void TheTopDownKitAssembliesAreTheEngineFreeCoreAndTheRuntime()
+        [TestCase(_topDownKit, "TopDown")]
+        [TestCase("adv", "Adv")]
+        [TestCase("rpg", "Rpg")]
+        public void TheKitAssembliesAreTheEngineFreeCoreAndTheRuntime(string name, string prefix)
         {
-            var kit = KitFolders().First(folder => Path.GetFileName(folder) == _topDownKit);
+            var kit = KitFolders().First(folder => Path.GetFileName(folder) == name);
             var assemblies = Asmdefs(kit).ToDictionary(asmdef => Member(asmdef.Value, "name").Text, asmdef => asmdef.Value);
 
-            Assert.That(assemblies.Keys, Does.Contain("TopDown.Core"));
-            Assert.That(assemblies.Keys, Does.Contain("TopDown.Runtime"));
-            Assert.That(Member(assemblies["TopDown.Core"], "noEngineReferences")?.Kind, Is.EqualTo(JsonNodeKind.True));
-            Assert.That(Member(assemblies["TopDown.Runtime"], "noEngineReferences")?.Kind, Is.EqualTo(JsonNodeKind.False));
+            Assert.That(assemblies.Keys, Does.Contain(prefix + ".Core"));
+            Assert.That(assemblies.Keys, Does.Contain(prefix + ".Runtime"));
+            Assert.That(Member(assemblies[prefix + ".Core"], "noEngineReferences")?.Kind, Is.EqualTo(JsonNodeKind.True));
+            Assert.That(Member(assemblies[prefix + ".Runtime"], "noEngineReferences")?.Kind, Is.EqualTo(JsonNodeKind.False));
         }
 
         // 表は型・項目・ファイルの写しになり、コードを変えるたびに README も直すことになるので、README は手順だけにする。
@@ -120,10 +124,12 @@ namespace GameKit.Core.Tests
             }
         }
 
-        [Test]
-        public void TheTopDownReadmeInstallsTheCoreVersionThePackageAsksFor()
+        [TestCase(_topDownKit)]
+        [TestCase("adv")]
+        [TestCase("rpg")]
+        public void TheReadmeInstallsTheCoreVersionThePackageAsksFor(string name)
         {
-            var kit = KitFolders().First(folder => Path.GetFileName(folder) == _topDownKit);
+            var kit = KitFolders().First(folder => Path.GetFileName(folder) == name);
             var required = Member(Member(Package(kit), "dependencies"), _corePackage)?.Text;
             var readme = File.ReadAllText(Path.Combine(kit, "README.md"));
 
