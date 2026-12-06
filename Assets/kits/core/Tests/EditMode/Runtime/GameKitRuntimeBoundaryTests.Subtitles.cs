@@ -8,6 +8,7 @@ namespace GameKit.Runtime.Tests
         internal static readonly Type[] SubtitlesTypes =
         {
             typeof(SpeechFeed),
+            typeof(SpeechClip),
             typeof(SubtitleSpeech),
             typeof(SubtitleFeed),
             typeof(SoundCueSource),
