@@ -63,7 +63,7 @@ namespace Arena.Core.Tests.Net
             foreach (var robot in pair.Host.Game.Robots)
             {
                 Assert.That(pair.Guest.View.TryGetRobot(robot.Id, out var pose), Is.True);
-                Assert.That(Vector3.Distance(pose.Position, robot.Position), Is.LessThan(1e-3f), robot.Id.ToString());
+                Assert.That(Vector3.Distance(pose.Position, robot.Position), Is.LessThan(1e-3f), robot.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 Assert.That(pose.Health, Is.EqualTo(robot.Health.Current));
                 Assert.That(pose.MaxHealth, Is.EqualTo(robot.Health.Max));
             }
