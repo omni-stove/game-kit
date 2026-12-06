@@ -6,10 +6,10 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class VoiceMatcherTests
     {
-        private static readonly string[] _alphaChoices ={ "alpha-1", "alpha-2" };
-        private static readonly string[] _bridgeChoices ={ "north-bridge-2", "old-bridge" };
-        private static readonly string[] _northBridgeAlias ={ "北の橋" };
-        private static readonly string[] _charlieAlias ={ "C班" };
+        private static readonly string[] _alphaChoices = { "alpha-1", "alpha-2" };
+        private static readonly string[] _bridgeChoices = { "north-bridge-2", "old-bridge" };
+        private static readonly string[] _northBridgeAlias = { "北の橋" };
+        private static readonly string[] _charlieAlias = { "C班" };
 
         private static VoiceMatch Match(string text, VoiceCandidates candidates = null)
         {

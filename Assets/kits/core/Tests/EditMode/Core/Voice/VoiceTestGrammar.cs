@@ -3,8 +3,8 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     internal static class VoiceTestGrammar
     {
-        private static readonly string[] _northBridgeAlias ={ "北の橋" };
-        private static readonly string[] _southGateAlias ={ "南門" };
+        private static readonly string[] _northBridgeAlias = { "北の橋" };
+        private static readonly string[] _southGateAlias = { "南門" };
 
         public const string Json = @"{
   ""language"": ""ja"",
