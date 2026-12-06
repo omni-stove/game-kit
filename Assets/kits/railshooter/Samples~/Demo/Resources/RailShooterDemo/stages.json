@@ -1,0 +1,35 @@
+{
+  "stages": [
+    {
+      "id": "canyonRun",
+      "pathId": "canyon",
+      "bossId": "hydra",
+      "spawns": [
+        { "at": 30, "enemyId": "dart", "ahead": 70, "offset": [-5, 0] },
+        { "at": 30, "enemyId": "dart", "ahead": 74, "offset": [-2, 1] },
+        { "at": 30, "enemyId": "dart", "ahead": 74, "offset": [2, 1] },
+        { "at": 30, "enemyId": "dart", "ahead": 70, "offset": [5, 0] },
+        { "at": 90, "enemyId": "sweeper", "ahead": 60, "offset": [-12, 2] },
+        { "at": 120, "enemyId": "lancer", "ahead": 90, "offset": [0, 3] },
+        { "at": 170, "enemyId": "bunker", "ahead": 100, "offset": [-4, -5] },
+        { "at": 220, "enemyId": "dart", "ahead": 70, "offset": [-3, 2] },
+        { "at": 220, "enemyId": "dart", "ahead": 70, "offset": [3, 2] },
+        { "at": 260, "enemyId": "sweeper", "ahead": 60, "offset": [12, -2] },
+        { "at": 300, "enemyId": "lancer", "ahead": 90, "offset": [-4, 1] },
+        { "at": 300, "enemyId": "lancer", "ahead": 90, "offset": [4, 1] },
+        { "at": 380, "enemyId": "bunker", "ahead": 100, "offset": [5, -5] },
+        { "at": 440, "enemyId": "sweeper", "ahead": 60, "offset": [-12, 0] },
+        { "at": 460, "enemyId": "sweeper", "ahead": 60, "offset": [12, 0] },
+        { "at": 540, "enemyId": "dart", "ahead": 70, "offset": [0, 3] },
+        { "at": 540, "enemyId": "dart", "ahead": 74, "offset": [-4, 0] },
+        { "at": 540, "enemyId": "dart", "ahead": 74, "offset": [4, 0] },
+        { "at": 600, "enemyId": "bunker", "ahead": 90, "offset": [0, -5] }
+      ],
+      "rings": [
+        { "at": 200, "offset": [-3, 1] },
+        { "at": 410, "offset": [3, -1] },
+        { "at": 640, "offset": [0, 2] }
+      ]
+    }
+  ]
+}

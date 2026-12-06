@@ -7,5 +7,12 @@
   "documentationUrl": "https://github.com/omni-stove/game-kit/blob/main/Assets/kits/railshooter/README.md",
   "dependencies": {
     "com.omnistove.game-kit": "0.2.0"
-  }
+  },
+  "samples": [
+    {
+      "displayName": "Demo",
+      "description": "A different game made only by replacing the kit's JSON: a longer winding canyon path, darts, lancers, sweepers and bunkers ending at a four-part hydra boss, quicker ship tuning, a farther tilting camera and extra key bindings, as JSON under Resources/RailShooterDemo. Its scene builder (Tools > Game Kit > Rail Shooter Demo > Build Scene, or -executeMethod RailShooter.Samples.Demo.Editor.DemoSceneBuilder.Build) hands those files and the first stage in them to the kit's scene builder, which keeps them on the bootstrap so Play reads them instead of Resources/RailShooter. Includes its EditMode tests.",
+      "path": "Samples~/Demo"
+    }
+  ]
 }
