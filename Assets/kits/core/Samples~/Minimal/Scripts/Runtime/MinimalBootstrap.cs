@@ -95,8 +95,23 @@ namespace GameKit.Samples.Minimal
         [SerializeField, Tooltip("探索済みの範囲を数える格子の JSON。空なら Resources/" + MinimalResources.MapRevealPath + " から読む")]
         private AssetOverride<TextAsset> _mapReveal;
 
+        [SerializeField, Tooltip("カメラの追従の JSON。CameraRig の欄が空のときに使い、これも空なら Resources/" + MinimalResources.CameraFollowPath + " から読む")]
+        private AssetOverride<TextAsset> _cameraFollow;
+
+        [SerializeField, Tooltip("カメラの手触りの JSON。CameraRig の欄が空のときに使い、これも空なら Resources/" + MinimalResources.CameraFeelPath + " から読む")]
+        private AssetOverride<TextAsset> _cameraFeel;
+
+        [SerializeField, Tooltip("画面効果の JSON。ScreenEffects の欄が空のときに使い、これも空なら Resources/" + MinimalResources.ScreenEffectsPath + " から読む")]
+        private AssetOverride<TextAsset> _screenEffectsTuning;
+
         [SerializeField, Tooltip("試合の前のカットを流す部品。空ならカットを流さずに試合を始める")]
         private CutscenePlayer _cutscene;
+
+        [SerializeField, Tooltip("プレイヤーを追うカメラの部品。空ならカメラに足す")]
+        private CameraRig _cameraRig;
+
+        [SerializeField, Tooltip("当てたときに画面を弾ませる部品。空ならカメラに足す")]
+        private ScreenEffects _screenEffects;
 
         [SerializeField]
         private MinimalLook _look = new MinimalLook();
@@ -143,6 +158,7 @@ namespace GameKit.Samples.Minimal
         private InputActionReference _skipReference;
         private MinimalTravelMarkers _travelMarkers;
         private readonly List<FastTravelPoint> _found = new List<FastTravelPoint>();
+        private MinimalCameraWork _cameraWork;
 
         public event Action<MinimalTarget> TargetBroken;
 
@@ -184,6 +200,12 @@ namespace GameKit.Samples.Minimal
         public MinimalStage Stage => _stage;
 
         public Camera Camera => _camera;
+
+        public CameraRig CameraRig => _cameraRig;
+
+        public ScreenEffects ScreenEffects => _screenEffects;
+
+        public MinimalCameraWork CameraWork => _cameraWork;
 
         public VolumeApplier VolumeApplier => _volume;
 
@@ -297,6 +319,22 @@ namespace GameKit.Samples.Minimal
             _cutscene = cutscene;
         }
 
+        public void Wire(
+            MinimalStage stage,
+            Camera camera,
+            VolumeApplier volume,
+            Light sun,
+            AutoPauser autoPauser,
+            TimeOfDayController timeOfDay,
+            CutscenePlayer cutscene,
+            CameraRig cameraRig,
+            ScreenEffects screenEffects)
+        {
+            Wire(stage, camera, volume, sun, autoPauser, timeOfDay, cutscene);
+            _cameraRig = cameraRig;
+            _screenEffects = screenEffects;
+        }
+
         // やり直すたびにカットを見せないよう、カットは起動して最初の試合の前にだけ流し、ここではすぐ始める。
         public void NewGame()
         {
@@ -324,6 +362,7 @@ namespace GameKit.Samples.Minimal
             Game.PlayerFell += OnPlayerFell;
             Game.CraftFinished += OnCraftFinished;
             _stage.Place(Spec);
+            _cameraWork?.Watch(Game);
         }
 
         // 同じシーンのやり直しは、読み込まずにゲームを作り直す。エディターでは Build Settings に無いシーンを SceneManager で読めず、
@@ -584,6 +623,7 @@ namespace GameKit.Samples.Minimal
             EnsureStage();
             BuildTravelMarkers();
             EnsureCamera();
+            EnsureCameraWork();
             ApplyColors();
             CreateGame();
             SetUpOpening();
@@ -677,6 +717,8 @@ namespace GameKit.Samples.Minimal
 
             Opening?.Dispose();
             Opening = null;
+            _cameraWork?.Dispose();
+            _cameraWork = null;
             if (ReferenceEquals(TimeScaleArbiter.Pause, this))
             {
                 TimeScaleArbiter.Pause = null;
@@ -781,6 +823,9 @@ namespace GameKit.Samples.Minimal
                 Opening.Begin();
             }
 
+            // CameraRig と CutscenePlayer のどちらの LateUpdate が先に走っても、カットの間は CameraRig に書かせない。
+            _cameraWork?.Hold(Opening != null && Opening.IsPlaying);
+
             // スキップの入力は CutscenePlayer が自分で読むので、ここではカットの間の遊びの入力だけを止める。
             if (Opening != null && Opening.LocksInput)
             {
@@ -815,7 +860,9 @@ namespace GameKit.Samples.Minimal
                 Travel();
             }
 
-            Game.Step(Controls.Read(), Mathf.Min(Time.deltaTime, MaxStepSeconds));
+            var step = Mathf.Min(Time.deltaTime, MaxStepSeconds);
+            Game.Step(Controls.Read(), step);
+            _cameraWork?.Step(step);
             if (Game.State == GameModeState.Playing)
             {
                 Explore();
@@ -869,6 +916,7 @@ namespace GameKit.Samples.Minimal
 
             Debug.Log(MinimalLog.Traveled(destination), this);
             _stage.PlacePlayer(Game.PlayerPosition, Game.Facing);
+            _cameraWork?.Snap();
             Noticed?.Invoke(MinimalTextKeys.TravelNoticeKey(refusal), destination.NameKey);
             Explore();
             SaveDiscovery();
@@ -999,20 +1047,6 @@ namespace GameKit.Samples.Minimal
 
             _travelMarkers = MinimalTravelMarkers.Create(Discovery.Travel.Spec, _look);
             _travelMarkers.Show(Discovery.Travel);
-        }
-
-        private void LateUpdate()
-        {
-            // カットの間は CutscenePlayer がカメラを動かすので、プレイヤーを追って上書きしない。
-            if (!IsReady || _camera == null || (Opening != null && Opening.IsPlaying))
-            {
-                return;
-            }
-
-            var player = MinimalStage.ToUnity(Game.PlayerPosition);
-            var focus = player + (Vector3.up * (Spec.PlayerHeight * 0.5f));
-            _camera.transform.position = player + MinimalStage.ToUnity(Spec.CameraOffset);
-            _camera.transform.LookAt(focus, Vector3.up);
         }
 
         private static MinimalSpec ReadSpec(AssetOverride<TextAsset> tuning)
@@ -1227,6 +1261,8 @@ namespace GameKit.Samples.Minimal
 
         private void OnOpeningEnded(CutsceneEndReason? reason)
         {
+            _cameraWork?.Hold(false);
+
             // カットの間に NewGame で始め直していれば、もう始まっているので二度は始めない。
             if (Game == null || Game.State != GameModeState.Waiting)
             {
@@ -1253,6 +1289,50 @@ namespace GameKit.Samples.Minimal
             {
                 _camera = new GameObject("Camera").AddComponent<Camera>();
             }
+        }
+
+        // 部品の欄に JSON を入れてあればそれを使い、無ければサンプルの JSON を入れる。キットの既定 (Resources/Tuning/camera-* と screen-effects) はサンプルに無いため。
+        private void EnsureCameraWork()
+        {
+            if (_cameraRig == null)
+            {
+                _cameraRig = _camera.GetComponent<CameraRig>();
+                if (_cameraRig == null)
+                {
+                    _cameraRig = _camera.gameObject.AddComponent<CameraRig>();
+                }
+            }
+
+            if (_cameraRig.TargetCamera == null)
+            {
+                _cameraRig.TargetCamera = _camera;
+            }
+
+            if (_cameraRig.FollowTuning == null)
+            {
+                _cameraRig.FollowTuning = MinimalData.Load(_cameraFollow, MinimalResources.CameraFollowPath);
+            }
+
+            if (_cameraRig.FeelTuning == null)
+            {
+                _cameraRig.FeelTuning = MinimalData.Load(_cameraFeel, MinimalResources.CameraFeelPath);
+            }
+
+            if (_screenEffects == null)
+            {
+                _screenEffects = _camera.GetComponent<ScreenEffects>();
+                if (_screenEffects == null)
+                {
+                    _screenEffects = _camera.gameObject.AddComponent<ScreenEffects>();
+                }
+            }
+
+            if (_screenEffects.Tuning == null)
+            {
+                _screenEffects.Use(MinimalData.ReadScreenEffects(Text(_screenEffectsTuning, MinimalResources.ScreenEffectsPath, out var sourceName), sourceName));
+            }
+
+            _cameraWork = new MinimalCameraWork(_cameraRig, _screenEffects, Spec);
         }
 
         private void EnsureVolume()
