@@ -58,102 +58,102 @@ namespace Rts.Core
                 switch (state.Phase)
                 {
                     case Phase.ToSite:
-                    {
-                        if (!game.TryFindSite(state.SiteId, out var site) || site.Depleted)
                         {
-                            var next = _economy.FindNextSite(game, state.ResourceId, state.SiteCell);
-                            if (next == null)
+                            if (!game.TryFindSite(state.SiteId, out var site) || site.Depleted)
                             {
-                                if (_economy.CarriedAmount(unit.Id) == 0)
+                                var next = _economy.FindNextSite(game, state.ResourceId, state.SiteCell);
+                                if (next == null)
                                 {
-                                    return OrderStatus.Done;
+                                    if (_economy.CarriedAmount(unit.Id) == 0)
+                                    {
+                                        return OrderStatus.Done;
+                                    }
+
+                                    state.Finishing = true;
+                                    state.Enter(Phase.ToDropOff);
+                                    continue;
                                 }
 
-                                state.Finishing = true;
+                                state.Retarget(next);
+                                continue;
+                            }
+
+                            if (_economy.CarriedAmount(unit.Id) >= worker.Carry)
+                            {
                                 state.Enter(Phase.ToDropOff);
                                 continue;
                             }
 
-                            state.Retarget(next);
-                            continue;
-                        }
+                            var walk = GroundPath.Approach(game, unit, ref state.Path, GroundPath.Beside(game, site.Cell, 1, 1));
+                            if (walk == WalkResult.Blocked)
+                            {
+                                return OrderStatus.Failed;
+                            }
 
-                        if (_economy.CarriedAmount(unit.Id) >= worker.Carry)
-                        {
-                            state.Enter(Phase.ToDropOff);
-                            continue;
-                        }
+                            if (walk == WalkResult.Arrived)
+                            {
+                                state.Enter(Phase.Mining);
+                            }
 
-                        var walk = GroundPath.Approach(game, unit, ref state.Path, GroundPath.Beside(game, site.Cell, 1, 1));
-                        if (walk == WalkResult.Blocked)
-                        {
-                            return OrderStatus.Failed;
+                            return OrderStatus.Running;
                         }
-
-                        if (walk == WalkResult.Arrived)
-                        {
-                            state.Enter(Phase.Mining);
-                        }
-
-                        return OrderStatus.Running;
-                    }
 
                     case Phase.Mining:
-                    {
-                        if (!game.TryFindSite(state.SiteId, out var site) || site.Depleted)
                         {
-                            state.Enter(Phase.ToSite);
-                            continue;
-                        }
+                            if (!game.TryFindSite(state.SiteId, out var site) || site.Depleted)
+                            {
+                                state.Enter(Phase.ToSite);
+                                continue;
+                            }
 
-                        state.Ticks++;
-                        if (state.Ticks < Costs.TicksFor(worker.GatherSeconds, game.Content.Rules.TicksPerSecond))
-                        {
+                            state.Ticks++;
+                            if (state.Ticks < Costs.TicksFor(worker.GatherSeconds, game.Content.Rules.TicksPerSecond))
+                            {
+                                return OrderStatus.Running;
+                            }
+
+                            var room = worker.Carry - _economy.CarriedAmount(unit.Id);
+                            var taken = game.TakeFromSite(site.Id, room);
+                            _economy.Load(unit, site.ResourceId, taken);
+                            state.Enter(Phase.ToDropOff);
                             return OrderStatus.Running;
                         }
-
-                        var room = worker.Carry - _economy.CarriedAmount(unit.Id);
-                        var taken = game.TakeFromSite(site.Id, room);
-                        _economy.Load(unit, site.ResourceId, taken);
-                        state.Enter(Phase.ToDropOff);
-                        return OrderStatus.Running;
-                    }
 
                     default:
-                    {
-                        var dropOff = _economy.FindDropOff(game, unit);
-                        if (dropOff == null)
                         {
-                            return OrderStatus.Failed;
-                        }
+                            var dropOff = _economy.FindDropOff(game, unit);
+                            if (dropOff == null)
+                            {
+                                return OrderStatus.Failed;
+                            }
 
-                        if (state.DropOffId != dropOff.Id)
-                        {
-                            state.DropOffId = dropOff.Id;
-                            state.Path = null;
-                        }
+                            if (state.DropOffId != dropOff.Id)
+                            {
+                                state.DropOffId = dropOff.Id;
+                                state.Path = null;
+                            }
 
-                        var walk = GroundPath.Approach(
-                            game, unit, ref state.Path, GroundPath.Beside(game, dropOff.Cell, dropOff.Spec.Width, dropOff.Spec.Height));
-                        if (walk == WalkResult.Blocked)
-                        {
-                            return OrderStatus.Failed;
-                        }
+                            var walk = GroundPath.Approach(
+                                game, unit, ref state.Path, GroundPath.Beside(game, dropOff.Cell, dropOff.Spec.Width, dropOff.Spec.Height));
+                            if (walk == WalkResult.Blocked)
+                            {
+                                return OrderStatus.Failed;
+                            }
 
-                        if (walk == WalkResult.Moving)
-                        {
+                            if (walk == WalkResult.Moving)
+                            {
+                                return OrderStatus.Running;
+                            }
+
+                            _economy.Deliver(game, unit, dropOff);
+                            if (state.Finishing)
+                            {
+                                return OrderStatus.Done;
+                            }
+
+                            state.Enter(Phase.ToSite);
                             return OrderStatus.Running;
                         }
-
-                        _economy.Deliver(game, unit, dropOff);
-                        if (state.Finishing)
-                        {
-                            return OrderStatus.Done;
-                        }
-
-                        state.Enter(Phase.ToSite);
-                        return OrderStatus.Running;
-                    }
                 }
             }
 
