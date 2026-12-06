@@ -3,6 +3,7 @@
     "rootNamespace": "Shmup.Editor",
     "references": [
         "GameKit.Core",
+        "GameKit.Editor",
         "GameKit.Runtime",
         "Shmup.Core",
         "Shmup.Runtime"

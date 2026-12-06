@@ -45,7 +45,6 @@ namespace Arena.Editor
             BuildScene(ResolveScenePath(Environment.GetCommandLineArgs()));
         }
 
-        // core に保存先の引数を読んで Assets の外を断る型が無いので、topdown の SceneBuilder と同じものをここで持つ。
         public static string ResolveScenePath(string[] args)
         {
             return ResolveScenePath(args, ScenePathArgument, DefaultScenePath);
@@ -54,45 +53,7 @@ namespace Arena.Editor
         // ゲームのビルダーが自分の引数名と保存先で同じ読み方をできるよう、引数名と既定の保存先を受ける形も開ける。
         public static string ResolveScenePath(string[] args, string argument, string defaultPath)
         {
-            if (string.IsNullOrWhiteSpace(argument))
-            {
-                throw new ArgumentException("the argument name must not be empty", nameof(argument));
-            }
-
-            if (args == null)
-            {
-                return defaultPath;
-            }
-
-            string path = null;
-            for (var i = 0; i < args.Length; i++)
-            {
-                if (args[i] != argument)
-                {
-                    continue;
-                }
-
-                if (path != null)
-                {
-                    throw new ArgumentException(argument + " is given more than once", nameof(args));
-                }
-
-                if (i + 1 >= args.Length || string.IsNullOrWhiteSpace(args[i + 1]) || args[i + 1].StartsWith("-", StringComparison.Ordinal))
-                {
-                    throw new ArgumentException(argument + " needs a scene path after it", nameof(args));
-                }
-
-                path = args[i + 1].Replace('\\', '/');
-                i++;
-            }
-
-            if (path == null)
-            {
-                return defaultPath;
-            }
-
-            ValidateScenePath(path);
-            return path;
+            return GameKit.Editor.ScenePathArgument.Resolve(args, argument, defaultPath);
         }
 
         public static void ValidateScenePath(string path)
