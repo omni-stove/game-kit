@@ -250,6 +250,15 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("人型のリグの頭と胴を注視点へ向ける設定。空なら Resources/Presentation/CharacterLookSettings。どちらも無いか、その設定で有効にしていなければ付けない")]
         private CharacterLookSettings _characterLook;
 
+        [SerializeField, Tooltip("三人称のプレイヤーの体が移動中に武器を振り、ダッシュ中の銃を抱える設定。空なら Resources/Presentation/CharacterRunHoldSettings。どちらも無いか、その設定で有効にしていなければ付けない")]
+        private CharacterRunHoldSettings _characterRunHold;
+
+        [SerializeField, Tooltip("一人称の武器の壁よけ・リロードの構え・移動中の振りの設定。空なら Resources/Presentation/ViewmodelHandlingSettings。どちらも無いか、その設定で有効にしていなければ付けない")]
+        private ViewmodelHandlingSettings _viewmodelHandling;
+
+        [SerializeField, Tooltip("一人称の武器に添わせる腕のモデルと握りの設定。空なら Resources/Presentation/FirstPersonArmsSettings。どちらも無いか、腕のモデルが空なら出さない")]
+        private FirstPersonArmsSettings _firstPersonArms;
+
         [SerializeField, Tooltip("人型のリグの足を、実際に動く速さと向きで運ぶ設定。空なら Resources/Presentation/CharacterStrideSettings。どちらも無いか、その設定で有効にしていなければ付けない")]
         private CharacterStrideSettings _characterStride;
 
@@ -804,6 +813,24 @@ namespace Shooter.Runtime
         {
             get => _characterLook;
             set => _characterLook = value;
+        }
+
+        public CharacterRunHoldSettings CharacterRunHold
+        {
+            get => _characterRunHold;
+            set => _characterRunHold = value;
+        }
+
+        public ViewmodelHandlingSettings ViewmodelHandling
+        {
+            get => _viewmodelHandling;
+            set => _viewmodelHandling = value;
+        }
+
+        public FirstPersonArmsSettings FirstPersonArms
+        {
+            get => _firstPersonArms;
+            set => _firstPersonArms = value;
         }
 
         public CharacterStrideSettings CharacterStride

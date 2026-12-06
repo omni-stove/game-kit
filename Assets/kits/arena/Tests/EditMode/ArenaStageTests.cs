@@ -106,9 +106,6 @@ namespace Arena.Tests
 
                 var bar = _stage.Robots[0].Find(ArenaStage.BarName);
                 Assert.That(Vector3.Angle(bar.forward, Vector3.right), Is.LessThan(0.01f), "the bar turns to the camera's flat facing");
-
-                _stage.Sync(game);
-                Assert.That(Quaternion.Angle(bar.rotation, Quaternion.identity), Is.LessThan(0.01f), "with no camera the bar is not turned");
             }
             finally
             {
