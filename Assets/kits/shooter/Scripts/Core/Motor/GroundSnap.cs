@@ -1,0 +1,37 @@
+using System;
+
+namespace Shooter.Core
+{
+    // 段の縁や下り坂で体が床から離れた tick に、すぐ下の床へ戻すかを決める。
+    // 戻すのを接地の判定を広げて済ませないのは、足音・着地・腕振りなどが読む接地が、体が床に触れているかと食い違わないようにするため。
+    public static class GroundSnap
+    {
+        // 上へ動いている tick (ジャンプ・上がる床) に戻すと跳べなくなる。床から始めなかった tick (落下・崖から出た後) に戻すと空中で床へ引き寄せる。
+        public static bool ShouldProbe(bool startedGrounded, bool endedGrounded, float verticalVelocity, float reach)
+        {
+            if (float.IsNaN(verticalVelocity))
+            {
+                throw new ArgumentOutOfRangeException(nameof(verticalVelocity), verticalVelocity, "verticalVelocity must not be NaN");
+            }
+
+            return startedGrounded && !endedGrounded && verticalVelocity <= 0f && reach > 0f;
+        }
+
+        // 歩けない坂へ戻すと、滑り落ちるはずの急な面に張り付いて歩けてしまう。
+        public static bool IsFooting(float distance, float reach, float normalY, float slopeLimitDegrees)
+        {
+            if (!(slopeLimitDegrees >= 0f && slopeLimitDegrees <= 180f))
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(slopeLimitDegrees), slopeLimitDegrees, "slopeLimitDegrees must be between 0 and 180");
+            }
+
+            if (!(distance >= 0f) || distance > reach)
+            {
+                return false;
+            }
+
+            return normalY > 0f && normalY >= (float)Math.Cos(slopeLimitDegrees * (Math.PI / 180.0));
+        }
+    }
+}

@@ -1,0 +1,95 @@
+using System;
+using NUnit.Framework;
+
+namespace Shooter.Core.Tests
+{
+    public sealed class GroundSnapTests
+    {
+        private const float _reach = 0.3f;
+        private const float _slopeLimit = 45f;
+
+        [Test]
+        public void ProbesWhenTheBodyLeftTheGroundWhileNotRising()
+        {
+            Assert.That(GroundSnap.ShouldProbe(true, false, PlayerMotor.GroundedVerticalSpeed, _reach), Is.True);
+            Assert.That(GroundSnap.ShouldProbe(true, false, 0f, _reach), Is.True);
+        }
+
+        [Test]
+        public void DoesNotProbeWhileStillGrounded()
+        {
+            Assert.That(GroundSnap.ShouldProbe(true, true, PlayerMotor.GroundedVerticalSpeed, _reach), Is.False);
+        }
+
+        [Test]
+        public void DoesNotProbeWhenTheTickStartedInTheAir()
+        {
+            Assert.That(GroundSnap.ShouldProbe(false, false, -5f, _reach), Is.False);
+        }
+
+        [Test]
+        public void DoesNotProbeWhileRising()
+        {
+            Assert.That(GroundSnap.ShouldProbe(true, false, 6.9f, _reach), Is.False);
+        }
+
+        [Test]
+        public void DoesNotProbeWithoutReach()
+        {
+            Assert.That(GroundSnap.ShouldProbe(true, false, PlayerMotor.GroundedVerticalSpeed, 0f), Is.False);
+        }
+
+        [Test]
+        public void ProbeRejectsNaN()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => GroundSnap.ShouldProbe(true, false, float.NaN, _reach));
+        }
+
+        [Test]
+        public void AFlatFloorWithinReachIsFooting()
+        {
+            Assert.That(GroundSnap.IsFooting(0.2f, _reach, 1f, _slopeLimit), Is.True);
+            Assert.That(GroundSnap.IsFooting(_reach, _reach, 1f, _slopeLimit), Is.True);
+        }
+
+        [Test]
+        public void AFloorBeyondReachIsNotFooting()
+        {
+            Assert.That(GroundSnap.IsFooting(0.31f, _reach, 1f, _slopeLimit), Is.False);
+        }
+
+        [Test]
+        public void ASlopeUpToTheLimitIsFooting()
+        {
+            var at30 = (float)Math.Cos(30.0 * Math.PI / 180.0);
+            Assert.That(GroundSnap.IsFooting(0.1f, _reach, at30, _slopeLimit), Is.True);
+        }
+
+        [Test]
+        public void ASlopeSteeperThanTheLimitIsNotFooting()
+        {
+            var at60 = (float)Math.Cos(60.0 * Math.PI / 180.0);
+            Assert.That(GroundSnap.IsFooting(0.1f, _reach, at60, _slopeLimit), Is.False);
+        }
+
+        [Test]
+        public void AWallOrCeilingIsNotFooting()
+        {
+            Assert.That(GroundSnap.IsFooting(0.1f, _reach, 0f, 90f), Is.False);
+            Assert.That(GroundSnap.IsFooting(0.1f, _reach, -1f, 180f), Is.False);
+        }
+
+        [Test]
+        public void ANegativeDistanceIsNotFooting()
+        {
+            Assert.That(GroundSnap.IsFooting(-0.01f, _reach, 1f, _slopeLimit), Is.False);
+        }
+
+        [Test]
+        public void FootingRejectsASlopeLimitOutOfRange()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => GroundSnap.IsFooting(0.1f, _reach, 1f, -1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => GroundSnap.IsFooting(0.1f, _reach, 1f, 181f));
+        }
+    }
+}
