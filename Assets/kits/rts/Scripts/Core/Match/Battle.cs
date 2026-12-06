@@ -444,9 +444,9 @@ namespace Rts.Core
 
             _vision = new VisionGrid(_crowd, factionIds);
             var fastest = 0f;
-            foreach (var spec in game.Content.Units.All)
+            foreach (var unit in game.Content.Units.All)
             {
-                fastest = Math.Max(fastest, spec.Speed);
+                fastest = Math.Max(fastest, unit.Speed);
             }
 
             _queryMargin = fastest * game.TickSeconds;
