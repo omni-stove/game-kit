@@ -75,7 +75,13 @@ namespace Shooter.Runtime
             var settings = ViewmodelHandling.Resolve(_settings, ref _owned);
 
             // 位置はキットが毎フレーム置き直すが、向きは出したときにしか置かないので、測る前に構えた向きへ戻す。
-            model.localRotation = Quaternion.identity;
+            // 二丁持ちは PlaceHand が毎フレーム反動の回転をモデルへ置くので、戻さずにその回転へ傾きを掛ける。
+            var dual = _presenter.LeftInstance != null;
+            if (!dual)
+            {
+                model.localRotation = Quaternion.identity;
+            }
+
             var eye = pivot.parent != null ? pivot.parent.position : pivot.position;
             var grip = model.position;
             var tipPoint = tip.position;
@@ -95,7 +101,7 @@ namespace Shooter.Runtime
                 model.localPosition += back.normalized * _pull;
             }
 
-            model.localRotation = Quaternion.Euler(-_tilt, 0f, 0f);
+            model.localRotation = Quaternion.Euler(-_tilt, 0f, 0f) * (dual ? model.localRotation : Quaternion.identity);
         }
 
         private float Penetration(ViewmodelHandlingSettings settings, Vector3 eye, Vector3 tipPoint)

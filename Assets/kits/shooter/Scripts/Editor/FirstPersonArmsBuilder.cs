@@ -172,6 +172,10 @@ namespace Shooter.Editor
             List<Vector4> tangents = mesh.tangents.ToList();
             List<Vector2> uvs = mesh.uv.ToList();
             List<BoneWeight> weights = mesh.boneWeights.ToList();
+            // 頂点データが無いメッシュは空の配列が返るので、頂点数と同じ長さのものだけ伸ばす。
+            bool hasNormals = normals.Count == points.Length;
+            bool hasTangents = tangents.Count == points.Length;
+            bool hasUvs = uvs.Count == points.Length;
             var drawn = new Dictionary<int, int>();
             int Drawn(int v)
             {
@@ -180,9 +184,21 @@ namespace Shooter.Editor
                     copy = vertices.Count;
                     drawn[v] = copy;
                     vertices.Add(vertices[v] + offset);
-                    normals.Add(normals[v]);
-                    tangents.Add(tangents[v]);
-                    uvs.Add(uvs[v]);
+                    if (hasNormals)
+                    {
+                        normals.Add(normals[v]);
+                    }
+
+                    if (hasTangents)
+                    {
+                        tangents.Add(tangents[v]);
+                    }
+
+                    if (hasUvs)
+                    {
+                        uvs.Add(uvs[v]);
+                    }
+
                     weights.Add(new BoneWeight { boneIndex0 = bone, weight0 = 1f });
                 }
 
@@ -205,9 +221,21 @@ namespace Shooter.Editor
             }
 
             mesh.SetVertices(vertices);
-            mesh.SetNormals(normals);
-            mesh.SetTangents(tangents);
-            mesh.SetUVs(0, uvs);
+            if (hasNormals)
+            {
+                mesh.SetNormals(normals);
+            }
+
+            if (hasTangents)
+            {
+                mesh.SetTangents(tangents);
+            }
+
+            if (hasUvs)
+            {
+                mesh.SetUVs(0, uvs);
+            }
+
             mesh.boneWeights = weights.ToArray();
             for (int s = 0; s < parts.Count; s++)
             {
