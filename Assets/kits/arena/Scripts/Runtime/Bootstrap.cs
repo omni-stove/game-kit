@@ -89,6 +89,8 @@ namespace Arena.Runtime
         private SaveBundle _progressSaves;
         private LoadoutEditor _editor;
         private NetMatch _net;
+        private MatchView _keptView;
+        private int _keptRobotId;
         private int _onlineFrame;
         private bool _listening;
         private bool _returnPending;
@@ -392,6 +394,7 @@ namespace Arena.Runtime
                 Career.Abandon();
             }
 
+            _keptView = null;
             _returnPending = false;
             _editor = Career.OpenLoadout();
             Phase = ArenaPhase.Loadout;
@@ -500,6 +503,10 @@ namespace Arena.Runtime
 
             var net = _net;
             _net = null;
+            // 入った側の Game は進めていない写しなので、決着の後に切れてもカメラは最後に届いた機体の位置から外さない。
+            var keep = !net.IsHost && net.Game != null && ReferenceEquals(net.Game, Game) && Phase == ArenaPhase.Result;
+            _keptView = keep ? net.View : null;
+            _keptRobotId = keep ? net.LocalRobotId : 0;
             net.Started -= OnNetStarted;
             net.Ended -= OnNetEnded;
             net.Closed -= OnNetClosed;
@@ -738,6 +745,12 @@ namespace Arena.Runtime
             if (_net != null && !_net.IsHost && _net.Game != null && ReferenceEquals(_net.Game, Game))
             {
                 CameraRig.Follow(_camera, Game, _net.View, _net.LocalRobotId);
+                return;
+            }
+
+            if (_net == null && _keptView != null && Phase == ArenaPhase.Result)
+            {
+                CameraRig.Follow(_camera, Game, _keptView, _keptRobotId);
                 return;
             }
 

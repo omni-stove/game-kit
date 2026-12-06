@@ -11,25 +11,25 @@ namespace Arena.Core.Tests.Net
     public sealed class ArenaSnapshotTests
     {
         // tick 4 + 基準の tick 4 + 状態 1 + 勝者 1 + 残り時間 4
-        private const int HeaderBytes = 14;
+        private const int _headerBytes = 14;
 
         // id 4 + 部分のビット 2
-        private const int RowHeaderBytes = 6;
+        private const int _rowHeaderBytes = 6;
 
         // 位置 12 + 向き 12
-        private const int PoseBytes = 24;
+        private const int _poseBytes = 24;
 
         // 体力 4 + 最大 4
-        private const int HealthBytes = 8;
+        private const int _healthBytes = 8;
 
         // ダウン値 4 + 状態 1
-        private const int DownBytes = 5;
+        private const int _downBytes = 5;
 
         // 撃った機体 1 + 大きさ 4 + 弾けたか 1
-        private const int ShotLookBytes = 6;
+        private const int _shotLookBytes = 6;
 
-        private const int FullRobotBytes = RowHeaderBytes + PoseBytes + HealthBytes + DownBytes;
-        private const int FullShotBytes = RowHeaderBytes + PoseBytes + ShotLookBytes;
+        private const int _fullRobotBytes = _rowHeaderBytes + _poseBytes + _healthBytes + _downBytes;
+        private const int _fullShotBytes = _rowHeaderBytes + _poseBytes + _shotLookBytes;
 
         // 1 機目の x と、1 発の弾の z だけを変えられる様子。2 機目は動かない。
         internal static ArenaSnapshot Build(int tick, float firstX, float shotZ, bool withShot = true)
@@ -102,10 +102,10 @@ namespace Arena.Core.Tests.Net
         {
             var bytes = Write(Build(10, 1f, 2f));
 
-            Assert.That(bytes.Length, Is.EqualTo(HeaderBytes + 1 + (2 * FullRobotBytes) + 1 + FullShotBytes));
+            Assert.That(bytes.Length, Is.EqualTo(_headerBytes + 1 + (2 * _fullRobotBytes) + 1 + _fullShotBytes));
             Assert.That(bytes.Length, Is.EqualTo(138));
             Assert.That(BitConverter.ToInt32(bytes, 4), Is.EqualTo(DeltaSnapshot<ArenaSnapshot>.NoBaseline));
-            Assert.That(BitsAt(bytes, HeaderBytes + 1 + 4), Is.EqualTo(RobotRow.All));
+            Assert.That(BitsAt(bytes, _headerBytes + 1 + 4), Is.EqualTo(RobotRow.All));
         }
 
         [Test]
@@ -137,11 +137,11 @@ namespace Arena.Core.Tests.Net
             var bytes = Write(current);
 
             // 1 機目は位置だけ、2 機目は何も、弾は位置だけが変わった。
-            Assert.That(bytes.Length, Is.EqualTo(HeaderBytes + 1 + (RowHeaderBytes + PoseBytes) + RowHeaderBytes + 1 + (RowHeaderBytes + PoseBytes)));
+            Assert.That(bytes.Length, Is.EqualTo(_headerBytes + 1 + (_rowHeaderBytes + _poseBytes) + _rowHeaderBytes + 1 + (_rowHeaderBytes + _poseBytes)));
             Assert.That(bytes.Length, Is.EqualTo(82));
             Assert.That(BitConverter.ToInt32(bytes, 4), Is.EqualTo(10));
-            var firstBits = HeaderBytes + 1 + 4;
-            var secondBits = firstBits + 2 + PoseBytes + 4;
+            var firstBits = _headerBytes + 1 + 4;
+            var secondBits = firstBits + 2 + _poseBytes + 4;
             var shotBits = secondBits + 2 + 1 + 4;
             Assert.That(BitsAt(bytes, firstBits), Is.EqualTo(RobotRow.PoseBit));
             Assert.That(BitsAt(bytes, secondBits), Is.EqualTo(0));
@@ -154,7 +154,7 @@ namespace Arena.Core.Tests.Net
             var current = Build(11, 1f, 2f);
             current.Baseline = Build(10, 1f, 2f);
 
-            Assert.That(Write(current).Length, Is.EqualTo(HeaderBytes + 1 + (2 * RowHeaderBytes) + 1 + RowHeaderBytes));
+            Assert.That(Write(current).Length, Is.EqualTo(_headerBytes + 1 + (2 * _rowHeaderBytes) + 1 + _rowHeaderBytes));
             Assert.That(Write(current).Length, Is.EqualTo(34));
         }
 
@@ -168,9 +168,9 @@ namespace Arena.Core.Tests.Net
 
             var bytes = Write(current);
 
-            var secondBits = HeaderBytes + 1 + RowHeaderBytes + 4;
+            var secondBits = _headerBytes + 1 + _rowHeaderBytes + 4;
             Assert.That(BitsAt(bytes, secondBits), Is.EqualTo(RobotRow.HealthBit | RobotRow.DownBit));
-            Assert.That(bytes.Length, Is.EqualTo(34 + HealthBytes + DownBytes));
+            Assert.That(bytes.Length, Is.EqualTo(34 + _healthBytes + _downBytes));
         }
 
         [Test]
@@ -181,8 +181,8 @@ namespace Arena.Core.Tests.Net
 
             var bytes = Write(current);
 
-            Assert.That(bytes.Length, Is.EqualTo(HeaderBytes + 1 + (2 * RowHeaderBytes) + 1 + FullShotBytes));
-            Assert.That(BitsAt(bytes, bytes.Length - FullShotBytes + 4), Is.EqualTo(ShotRow.All));
+            Assert.That(bytes.Length, Is.EqualTo(_headerBytes + 1 + (2 * _rowHeaderBytes) + 1 + _fullShotBytes));
+            Assert.That(BitsAt(bytes, bytes.Length - _fullShotBytes + 4), Is.EqualTo(ShotRow.All));
         }
 
         [Test]
@@ -244,7 +244,7 @@ namespace Arena.Core.Tests.Net
             var bytes = Write(Build(10, 1f, 2f));
 
             // 1 機目のダウンの状態は、行の頭・位置と向き・体力・ダウン値の後にある。
-            bytes[HeaderBytes + 1 + RowHeaderBytes + PoseBytes + HealthBytes + 4] = 3;
+            bytes[_headerBytes + 1 + _rowHeaderBytes + _poseBytes + _healthBytes + 4] = 3;
 
             Assert.Throws<MessageReadException>(() => Read(bytes));
         }

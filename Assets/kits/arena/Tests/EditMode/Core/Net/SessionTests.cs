@@ -12,8 +12,8 @@ namespace Arena.Core.Tests.Net
     // Unity の EditMode テストと dotnet/Arena.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class SessionTests
     {
-        private const float Dt = 1f / 60f;
-        private const ushort Port = 7790;
+        private const float _dt = 1f / 60f;
+        private const ushort _port = 7790;
 
         private static readonly Loadout _loadout = new Loadout(
             PartCatalog.SturdyFrameId, PartCatalog.SpringLegsId, PartCatalog.NeedleGunId, PartCatalog.LobBombId, PartCatalog.DrifterPodId);
@@ -149,10 +149,10 @@ namespace Arena.Core.Tests.Net
         {
             using var host = HostOnly(out var hostTransport, out var rejected);
             var stranger = Raw(hostTransport);
-            host.Update(InputFrame.None, Dt);
+            host.Update(InputFrame.None, _dt);
 
             stranger.SendMessage(new GuestHelloMessage { RobotId = RobotCatalog.SwiftId, Loadout = _loadout.With(PartSlot.Gun, "gun.nowhere") });
-            host.Update(InputFrame.None, Dt);
+            host.Update(InputFrame.None, _dt);
 
             Assert.That(rejected.Select(r => r.Key), Is.EqualTo(new[] { NetReasons.UnknownPart }));
             Assert.That(host.Game, Is.Null);
@@ -160,11 +160,11 @@ namespace Arena.Core.Tests.Net
             Assert.That(stranger.Drain().Where(e => e.Kind == TransportEventKind.Disconnected).Select(e => e.Reason), Is.EqualTo(new[] { NetReasons.UnknownPart }));
 
             var guest = new GuestSession(Raw(hostTransport, connect: false), Content.Default, RobotCatalog.SwiftId, _nimble, _settings);
-            guest.Join("127.0.0.1", Port);
+            guest.Join("127.0.0.1", _port);
             for (var i = 0; i < 3; i++)
             {
-                guest.Update(InputFrame.None, Dt);
-                host.Update(InputFrame.None, Dt);
+                guest.Update(InputFrame.None, _dt);
+                host.Update(InputFrame.None, _dt);
             }
 
             Assert.That(host.Game, Is.Not.Null);
@@ -186,10 +186,10 @@ namespace Arena.Core.Tests.Net
         {
             using var host = HostOnly(out var hostTransport, out var rejected);
             var stranger = Raw(hostTransport);
-            host.Update(InputFrame.None, Dt);
+            host.Update(InputFrame.None, _dt);
 
             stranger.SendRaw(new byte[] { 0xFF, 0xFF, 1 });
-            host.Update(InputFrame.None, Dt);
+            host.Update(InputFrame.None, _dt);
 
             Assert.That(rejected.Select(r => r.Key), Is.EqualTo(new[] { NetReasons.BadMessage }));
         }
@@ -233,7 +233,7 @@ namespace Arena.Core.Tests.Net
             pair.Run(5);
 
             pair.Guest.Dispose();
-            pair.Host.Update(InputFrame.None, Dt);
+            pair.Host.Update(InputFrame.None, _dt);
 
             Assert.That(pair.HostClosed, Is.EqualTo(new[] { NetReasons.Left }));
             Assert.That(pair.GuestTransport.ShutdownReason, Is.EqualTo(NetReasons.Left));
@@ -247,8 +247,8 @@ namespace Arena.Core.Tests.Net
             using var guest = new GuestSession(new LoopbackTransport(), Content.Default, RobotCatalog.SwiftId, _nimble, _settings);
             guest.Closed += closed.Add;
 
-            guest.Join("127.0.0.1", Port);
-            guest.Update(InputFrame.None, Dt);
+            guest.Join("127.0.0.1", _port);
+            guest.Update(InputFrame.None, _dt);
 
             Assert.That(closed, Is.EqualTo(new[] { string.Empty }));
             Assert.That(guest.Game, Is.Null);
@@ -266,10 +266,10 @@ namespace Arena.Core.Tests.Net
         {
             using var host = HostOnly(out var hostTransport, out var rejected);
             var stranger = Raw(hostTransport);
-            host.Update(InputFrame.None, Dt);
+            host.Update(InputFrame.None, _dt);
 
             stranger.SendMessage(hello);
-            host.Update(InputFrame.None, Dt);
+            host.Update(InputFrame.None, _dt);
 
             Assert.That(rejected.Select(r => r.Key), Is.EqualTo(new[] { reason }), hello.RobotId);
             Assert.That(host.Game, Is.Null);
@@ -278,18 +278,18 @@ namespace Arena.Core.Tests.Net
         private static void AssertGuestRejects(MatchStartMessage start, string reason)
         {
             var hostTransport = new LoopbackTransport();
-            hostTransport.Listen(string.Empty, Port);
+            hostTransport.Listen(string.Empty, _port);
             var rejected = new List<string>();
             var closed = new List<string>();
             using var guest = new GuestSession(new LoopbackTransport { Target = hostTransport }, Content.Default, RobotCatalog.SwiftId, _nimble, _settings);
             guest.Rejected += (key, detail) => rejected.Add(key);
             guest.Closed += closed.Add;
-            guest.Join("127.0.0.1", Port);
-            guest.Update(InputFrame.None, Dt);
+            guest.Join("127.0.0.1", _port);
+            guest.Update(InputFrame.None, _dt);
             Assert.That(hostTransport.Drain().Count(e => e.Kind == TransportEventKind.Data), Is.EqualTo(1), "the guest sends its loadout once it is connected");
 
             hostTransport.SendMessage(start);
-            guest.Update(InputFrame.None, Dt);
+            guest.Update(InputFrame.None, _dt);
 
             Assert.That(rejected, Is.EqualTo(new[] { reason }));
             Assert.That(closed, Is.EqualTo(new[] { reason }));
@@ -304,7 +304,7 @@ namespace Arena.Core.Tests.Net
             var host = new HostSession(transport, Content.Default, RobotCatalog.BastionId, _loadout, StageSpec.OpenId, _settings);
             var list = new List<KeyValuePair<string, string>>();
             host.Rejected += (key, detail) => list.Add(new KeyValuePair<string, string>(key, detail));
-            host.Open(string.Empty, Port);
+            host.Open(string.Empty, _port);
             rejected = list;
             return host;
         }
@@ -314,7 +314,7 @@ namespace Arena.Core.Tests.Net
             var transport = new LoopbackTransport { Target = host };
             if (connect)
             {
-                transport.Connect("127.0.0.1", Port);
+                transport.Connect("127.0.0.1", _port);
             }
 
             return transport;
@@ -332,8 +332,8 @@ namespace Arena.Core.Tests.Net
                 Host.Ended += HostEnded.Add;
                 Guest.Ended += GuestEnded.Add;
                 Host.Closed += HostClosed.Add;
-                Host.Open(string.Empty, Port);
-                Guest.Join("127.0.0.1", Port);
+                Host.Open(string.Empty, _port);
+                Guest.Join("127.0.0.1", _port);
             }
 
             public LoopbackTransport HostTransport { get; } = new LoopbackTransport();
@@ -359,8 +359,8 @@ namespace Arena.Core.Tests.Net
             {
                 for (var i = 0; i < frames; i++)
                 {
-                    Guest.Update(guest, Dt);
-                    Host.Update(host, Dt);
+                    Guest.Update(guest, _dt);
+                    Host.Update(host, _dt);
                 }
             }
 

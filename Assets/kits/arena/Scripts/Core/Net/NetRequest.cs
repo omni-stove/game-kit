@@ -89,7 +89,7 @@ namespace Arena.Core.Net
 
         private static string ValueAfter(string[] args, int index, string name)
         {
-            if (index + 1 >= args.Length || string.IsNullOrWhiteSpace(args[index + 1]) || args[index + 1].StartsWith("-", StringComparison.Ordinal))
+            if (index + 1 >= args.Length || string.IsNullOrWhiteSpace(args[index + 1]) || args[index + 1].StartsWith('-'))
             {
                 throw new ArgumentException(name + " needs a value", nameof(args));
             }

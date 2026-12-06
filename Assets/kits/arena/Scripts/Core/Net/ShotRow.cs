@@ -10,13 +10,19 @@ namespace Arena.Core.Net
         public const int LookBit = 2;
         public const int All = PoseBit | LookBit;
 
-        public int Id;
-        public Vector3 Position;
-        public Vector3 Direction;
-        public int OwnerId;
-        public float Radius;
-        public bool IsBurst;
-        public int Present;
+        public int Id { get; set; }
+
+        public Vector3 Position { get; set; }
+
+        public Vector3 Direction { get; set; }
+
+        public int OwnerId { get; set; }
+
+        public float Radius { get; set; }
+
+        public bool IsBurst { get; set; }
+
+        public int Present { get; set; }
 
         public int EntityId => Id;
 

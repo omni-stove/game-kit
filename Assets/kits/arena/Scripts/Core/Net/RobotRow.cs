@@ -12,14 +12,21 @@ namespace Arena.Core.Net
         public const int All = PoseBit | HealthBit | DownBit;
 
         // 足元の位置と、水平の向き。
-        public int Id;
-        public Vector3 Position;
-        public Vector3 Facing;
-        public int Health;
-        public int MaxHealth;
-        public float DownValue;
-        public DownState DownState;
-        public int Present;
+        public int Id { get; set; }
+
+        public Vector3 Position { get; set; }
+
+        public Vector3 Facing { get; set; }
+
+        public int Health { get; set; }
+
+        public int MaxHealth { get; set; }
+
+        public float DownValue { get; set; }
+
+        public DownState DownState { get; set; }
+
+        public int Present { get; set; }
 
         public int EntityId => Id;
 
