@@ -1,0 +1,124 @@
+using System.Collections.Generic;
+using GameKit.Core;
+using NUnit.Framework;
+
+namespace Brawler.Core.Tests
+{
+    // キットの Resources/Brawler の JSON が読めて、コードの既定値と同じ中身かを確かめる。既定値はコードにだけ置き、JSON はその写しとして
+    // ゲームが書き換える元にするので、両者がずれると「JSON を消したら動きが変わる」ことになるため。
+    public sealed class ShippedDataTests
+    {
+        private const string _tuningFile = "tuning.json";
+        private const string _movesFile = "moves.json";
+
+        [Test]
+        public void TheShippedTuningMatchesTheDefaults()
+        {
+            var tuning = TuningJson.Parse(Fights.ShippedText(_tuningFile), _tuningFile);
+            var expected = Tuning.Default;
+
+            Assert.That(tuning.StepsPerSecond, Is.EqualTo(expected.StepsPerSecond));
+            Assert.That(tuning.WalkSpeed, Is.EqualTo(expected.WalkSpeed));
+            Assert.That(tuning.DepthSpeed, Is.EqualTo(expected.DepthSpeed));
+            Assert.That(tuning.RunSpeed, Is.EqualTo(expected.RunSpeed));
+            Assert.That(tuning.JumpHeight, Is.EqualTo(expected.JumpHeight));
+            Assert.That(tuning.JumpApexSeconds, Is.EqualTo(expected.JumpApexSeconds));
+            Assert.That(tuning.GrabRange, Is.EqualTo(expected.GrabRange));
+            Assert.That(tuning.LaneDepth, Is.EqualTo(expected.LaneDepth));
+            Assert.That(tuning.HitDepth, Is.EqualTo(expected.HitDepth));
+            Assert.That(tuning.BodyWidth, Is.EqualTo(expected.BodyWidth));
+            Assert.That(tuning.BodyHeight, Is.EqualTo(expected.BodyHeight));
+            Assert.That(tuning.MaxHealth, Is.EqualTo(expected.MaxHealth));
+            Assert.That(tuning.DownFrames, Is.EqualTo(expected.DownFrames));
+            Assert.That(tuning.GetUpFrames, Is.EqualTo(expected.GetUpFrames));
+        }
+
+        [Test]
+        public void TheShippedMovesMatchTheBuiltInMoves()
+        {
+            var moves = MoveJson.Parse(Fights.ShippedText(_movesFile), _movesFile);
+            var expected = MoveCatalog.Default;
+
+            Assert.That(Ids(moves.Moves), Is.EqualTo(Ids(expected.Moves)));
+            Assert.That(moves.Light.Id, Is.EqualTo(expected.Light.Id));
+            Assert.That(moves.JumpAttack.Id, Is.EqualTo(expected.JumpAttack.Id));
+            Assert.That(moves.DashAttack.Id, Is.EqualTo(expected.DashAttack.Id));
+            Assert.That(moves.Grab.Id, Is.EqualTo(expected.Grab.Id));
+            Assert.That(moves.Special.Id, Is.EqualTo(expected.Special.Id));
+            foreach (var want in expected.Moves)
+            {
+                var move = moves.Find(want.Id);
+                Assert.That(move.Startup, Is.EqualTo(want.Startup), want.Id);
+                Assert.That(move.Active, Is.EqualTo(want.Active), want.Id);
+                Assert.That(move.Recovery, Is.EqualTo(want.Recovery), want.Id);
+                Assert.That(move.BoxX, Is.EqualTo(want.BoxX), want.Id);
+                Assert.That(move.BoxY, Is.EqualTo(want.BoxY), want.Id);
+                Assert.That(move.BoxWidth, Is.EqualTo(want.BoxWidth), want.Id);
+                Assert.That(move.BoxHeight, Is.EqualTo(want.BoxHeight), want.Id);
+                Assert.That(move.Damage, Is.EqualTo(want.Damage), want.Id);
+                Assert.That(move.Hitstun, Is.EqualTo(want.Hitstun), want.Id);
+                Assert.That(move.Knockback, Is.EqualTo(want.Knockback), want.Id);
+                Assert.That(move.Launch, Is.EqualTo(want.Launch), want.Id);
+                Assert.That(move.Knockdown, Is.EqualTo(want.Knockdown), want.Id);
+                Assert.That(move.HitStop, Is.EqualTo(want.HitStop), want.Id);
+                Assert.That(move.Next, Is.EqualTo(want.Next), want.Id);
+                Assert.That(move.HealthCost, Is.EqualTo(want.HealthCost), want.Id);
+                Assert.That(move.Advance, Is.EqualTo(want.Advance), want.Id);
+                Assert.That(move.Invincible, Is.EqualTo(want.Invincible), want.Id);
+                Assert.That(move.Grab, Is.EqualTo(want.Grab), want.Id);
+            }
+        }
+
+        [Test]
+        public void EveryShippedMoveStopsWithAKnownHitStopStrength()
+        {
+            var moves = MoveJson.Parse(Fights.ShippedText(_movesFile), _movesFile);
+
+            foreach (var move in moves.Moves)
+            {
+                Assert.That(HitStopSpec.Default.Find(move.HitStop), Is.Not.Null, move.Id);
+            }
+        }
+
+        // 段の数も、どの段で倒れるかも moves.json から読むので、弱攻撃の段を増やしたり減らしたりするとこのテストは落ちる。
+        [Test]
+        public void TheThirdStageOfTheShippedJabChainKnocksTheEnemyDown()
+        {
+            var tuning = TuningJson.Parse(Fights.ShippedText(_tuningFile), _tuningFile);
+            var moves = MoveJson.Parse(Fights.ShippedText(_movesFile), _movesFile);
+            var chain = moves.ChainFrom(moves.Light);
+            Assert.That(chain, Has.Count.EqualTo(3));
+
+            var brawl = Fights.Make(SlowMotion.Off, tuning, moves);
+            brawl.Add(Fights.Players, 0f, 1f, 1);
+            var enemy = brawl.Add(Fights.Enemies, 0.8f, 1f, -1);
+            var events = new List<BrawlEvent>();
+            for (var i = 0; i < 300 && Fights.Of(events, BrawlEventKind.Down).Count == 0; i++)
+            {
+                brawl.Step(new[] { Fights.Attack, InputFrame.None }, events);
+            }
+
+            var hits = Fights.Of(events, BrawlEventKind.Hit);
+            Assert.That(hits.ConvertAll(h => h.MoveId), Is.EqualTo(Ids(chain)));
+            Assert.That(chain[2].Knockdown, Is.True);
+            Assert.That(chain[0].Knockdown || chain[1].Knockdown, Is.False);
+
+            var down = events.FindIndex(e => e.Kind == BrawlEventKind.Down);
+            Assert.That(down, Is.GreaterThan(events.FindLastIndex(e => e.Kind == BrawlEventKind.Hit)));
+            Assert.That(events[down].Target, Is.EqualTo(enemy));
+            Assert.That(brawl.Fighters[enemy].State, Is.EqualTo(FighterState.Down));
+            Assert.That(brawl.Fighters[enemy].Health, Is.EqualTo(tuning.MaxHealth - chain[0].Damage - chain[1].Damage - chain[2].Damage));
+        }
+
+        private static List<string> Ids(IEnumerable<MoveSpec> moves)
+        {
+            var ids = new List<string>();
+            foreach (var move in moves)
+            {
+                ids.Add(move.Id);
+            }
+
+            return ids;
+        }
+    }
+}
