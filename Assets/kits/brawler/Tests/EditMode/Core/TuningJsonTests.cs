@@ -8,6 +8,8 @@ namespace Brawler.Core.Tests
     {
         private const string _source = "tuning.json";
 
+        private static readonly string[] _missingMessage = { "[Brawler] no 'tuning.json' was found; using the built-in defaults" };
+
         [Test]
         public void EveryItemWrittenIsRead()
         {
@@ -69,7 +71,7 @@ namespace Brawler.Core.Tests
             var tuning = TuningJson.Read(null, _source, problems);
 
             Assert.That(tuning, Is.SameAs(Tuning.Default));
-            Assert.That(problems, Is.EqualTo(new[] { "[Brawler] no 'tuning.json' was found; using the built-in defaults" }));
+            Assert.That(problems, Is.EqualTo(_missingMessage));
         }
 
         [Test]

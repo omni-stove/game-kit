@@ -8,6 +8,8 @@ namespace Brawler.Core.Tests
     {
         private const string _source = "moves.json";
 
+        private static readonly string[] _missingMessage = { "[Brawler] no 'moves.json' was found; using the built-in defaults" };
+
         private const string _starters =
             "\"starters\": { \"light\": \"a\", \"jumpAttack\": \"a\", \"dashAttack\": \"a\", \"grab\": \"g\", \"special\": \"a\" }";
 
@@ -143,7 +145,7 @@ namespace Brawler.Core.Tests
             var problems = new List<string>();
 
             Assert.That(MoveJson.Read(null, _source, problems), Is.SameAs(MoveCatalog.Default));
-            Assert.That(problems, Is.EqualTo(new[] { "[Brawler] no 'moves.json' was found; using the built-in defaults" }));
+            Assert.That(problems, Is.EqualTo(_missingMessage));
         }
 
         [Test]

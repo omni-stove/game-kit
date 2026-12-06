@@ -11,6 +11,7 @@ namespace Brawler.Core
         private readonly HitStop _hitStop;
         private readonly SlowMotion _slowMotion;
         private readonly bool _networkSession;
+        private readonly List<PendingHit> _pending = new List<PendingHit>();
         private bool[] _frozen = Array.Empty<bool>();
 
         public Brawl(Tuning tuning, MoveCatalog moves, HitStop hitStop, SlowMotion slowMotion, bool networkSession)
@@ -71,9 +72,33 @@ namespace Brawler.Core
             {
                 if (!_frozen[i])
                 {
-                    Strike(i, events);
+                    Strike(i);
                 }
             }
+
+            // 当たりを全部集めてからまとめて当てる。1 人ずつ当てると、先に当たった側の技が消えて後の相手の当たりが落ち、並びの順で勝ち負けが決まるため。
+            foreach (var pending in _pending)
+            {
+                Hit(pending.Attacker, _fighters[pending.Attacker], pending.Target, _fighters[pending.Target], pending.Move, events);
+            }
+
+            _pending.Clear();
+        }
+
+        private readonly struct PendingHit
+        {
+            public PendingHit(int attacker, int target, MoveSpec move)
+            {
+                Attacker = attacker;
+                Target = target;
+                Move = move;
+            }
+
+            public int Attacker { get; }
+
+            public int Target { get; }
+
+            public MoveSpec Move { get; }
         }
 
         private void Control(int index, Fighter fighter, InputFrame input, ICollection<BrawlEvent> events)
@@ -365,7 +390,7 @@ namespace Brawler.Core
 
             held.HeldBy = Fighter.NoOne;
             held.State = FighterState.Idle;
-            Hit(index, fighter, target, held, fighter.Move, events);
+            _pending.Add(new PendingHit(index, target, fighter.Move));
         }
 
         private void Release(int index, Fighter fighter)
@@ -385,7 +410,7 @@ namespace Brawler.Core
             }
         }
 
-        private void Strike(int index, ICollection<BrawlEvent> events)
+        private void Strike(int index)
         {
             var attacker = _fighters[index];
             if (attacker.State != FighterState.Attacking || attacker.Move.Grab || !attacker.Move.IsActiveAt(attacker.MoveFrame))
@@ -405,7 +430,7 @@ namespace Brawler.Core
 
                 if (Tuning.WithinHitDepth(attacker.Z, target.Z) && box.Overlaps(Box.OfBody(target, Tuning)))
                 {
-                    Hit(index, attacker, j, target, move, events);
+                    _pending.Add(new PendingHit(index, j, move));
                 }
             }
         }

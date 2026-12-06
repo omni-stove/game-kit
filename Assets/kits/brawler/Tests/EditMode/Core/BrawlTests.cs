@@ -8,6 +8,8 @@ namespace Brawler.Core.Tests
     public sealed class BrawlTests
     {
         private static readonly InputFrame[] _playerAttacks = { Fights.Attack, InputFrame.None };
+        private static readonly string[] _jab1Only = { "jab1" };
+        private static readonly int[] _hitSteps = { 2, 16 };
 
         [Test]
         public void TheFirstJabLandsOnTheFrameAfterItsStartup()
@@ -100,7 +102,7 @@ namespace Brawler.Core.Tests
                 seen.Add(brawl.Fighters[player].Move?.Id);
             }
 
-            Assert.That(seen, Is.EquivalentTo(new[] { "jab1" }));
+            Assert.That(seen, Is.EquivalentTo(_jab1Only));
         }
 
         [Test]
@@ -337,7 +339,7 @@ namespace Brawler.Core.Tests
             }
 
             // 2 で倒れ、3 で地面に着いてダウン、5 で起き上がり始め、15 で立つ。16 の持続でまた当たる。
-            Assert.That(hitSteps, Is.EqualTo(new[] { 2, 16 }));
+            Assert.That(hitSteps, Is.EqualTo(_hitSteps));
             Assert.That(swingsWhileGettingUp, Is.EqualTo(5));
             Assert.That(
                 states,
