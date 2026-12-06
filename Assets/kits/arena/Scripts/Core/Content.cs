@@ -3,17 +3,25 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Numerics;
+using GameKit.Core;
 
 namespace Arena.Core
 {
-    // 別々の JSON から読んだ調整値・パーツ・機体・ステージを 1 つにまとめ、ファイルをまたぐ合わせ (機体のパーツと tuning の baseStats、
-    // ステージの出る位置と機体の大きさ) を遊び始める前に確かめる。どれか 1 つの誤りで試合の途中に止まるのを、読んだ時点で避けるため。
+    // 別々の JSON から読んだ調整値・パーツ・機体・ステージ・思考の木を 1 つにまとめ、ファイルをまたぐ合わせ (機体のパーツと tuning の baseStats、
+    // ステージの出る位置と機体の大きさ、機体の behaviorId と木) を遊び始める前に確かめる。どれか 1 つの誤りで試合の途中に止まるのを、読んだ時点で避けるため。
     public sealed class Content
     {
         private readonly Dictionary<string, RobotStats> _stats = new Dictionary<string, RobotStats>(StringComparer.Ordinal);
         private readonly Dictionary<string, StageSpec> _stages = new Dictionary<string, StageSpec>(StringComparer.Ordinal);
 
+        private readonly Dictionary<string, BehaviorTreeSpec> _behaviors = new Dictionary<string, BehaviorTreeSpec>(StringComparer.Ordinal);
+
         public Content(Spec spec, PartCatalog parts, RobotCatalog robots, IReadOnlyList<StageSpec> stages)
+            : this(spec, parts, robots, stages, Brain.DefaultTrees)
+        {
+        }
+
+        public Content(Spec spec, PartCatalog parts, RobotCatalog robots, IReadOnlyList<StageSpec> stages, IReadOnlyList<BehaviorTreeSpec> behaviors)
         {
             Spec = spec ?? throw new ArgumentNullException(nameof(spec));
             Parts = parts ?? throw new ArgumentNullException(nameof(parts));
@@ -64,9 +72,42 @@ namespace Arena.Core
 
             // 既定の一覧は書き換えられないので写さずそのまま持ち、既定に戻ったことを同じ一覧かどうかで確かめられるようにする。
             Stages = ReferenceEquals(stages, StageSpec.Defaults) ? stages : new ReadOnlyCollection<StageSpec>(list);
+
+            if (behaviors == null)
+            {
+                throw new ArgumentNullException(nameof(behaviors));
+            }
+
+            var trees = new List<BehaviorTreeSpec>(behaviors.Count);
+            foreach (var tree in behaviors)
+            {
+                if (tree == null)
+                {
+                    throw new ArgumentException("behaviors must not contain null", nameof(behaviors));
+                }
+
+                if (!_behaviors.TryAdd(tree.Id, tree))
+                {
+                    throw new ArgumentException("behavior tree id '" + tree.Id + "' is used by more than one tree", nameof(behaviors));
+                }
+
+                Brain.Check(tree);
+                trees.Add(tree);
+            }
+
+            foreach (var robot in robots.Robots)
+            {
+                if (!_behaviors.ContainsKey(robot.BehaviorId))
+                {
+                    throw new ArgumentException(
+                        "robot '" + robot.Id + "' uses behavior tree '" + robot.BehaviorId + "', which is not in the behaviors", nameof(behaviors));
+                }
+            }
+
+            Behaviors = ReferenceEquals(behaviors, Brain.DefaultTrees) ? behaviors : new ReadOnlyCollection<BehaviorTreeSpec>(trees);
         }
 
-        public static Content Default { get; } = new Content(Spec.Default, PartCatalog.Default, RobotCatalog.Default, StageSpec.Defaults);
+        public static Content Default { get; } = new Content(Spec.Default, PartCatalog.Default, RobotCatalog.Default, StageSpec.Defaults, Brain.DefaultTrees);
 
         public Spec Spec { get; }
 
@@ -75,6 +116,20 @@ namespace Arena.Core
         public RobotCatalog Robots { get; }
 
         public IReadOnlyList<StageSpec> Stages { get; }
+
+        public IReadOnlyList<BehaviorTreeSpec> Behaviors { get; }
+
+        // 機体の behaviorId が指す木。
+        public BehaviorTreeSpec BehaviorOf(string robotId)
+        {
+            var robot = Robots.Find(robotId);
+            if (!_behaviors.TryGetValue(robot.BehaviorId, out var tree))
+            {
+                throw new ArgumentOutOfRangeException(nameof(robotId), robot.BehaviorId, "no behavior tree with this id");
+            }
+
+            return tree;
+        }
 
         public bool HasStage(string id)
         {
