@@ -40,7 +40,10 @@ namespace Rpg.Core.Tests
         {
             var spec = BattleTestContent.Spec(variance: 0.3f, criticalChance: 0.3f);
 
-            Assert.That(Play(spec, 42), Is.EqualTo(Play(spec, 42)));
+            var first = Play(spec, 42);
+            var second = Play(spec, 42);
+
+            Assert.That(first, Is.EqualTo(second));
         }
 
         [Test]

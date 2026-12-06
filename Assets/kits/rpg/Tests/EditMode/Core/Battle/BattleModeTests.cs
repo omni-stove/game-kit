@@ -27,6 +27,22 @@ namespace Rpg.Core.Tests
         }
 
         [Test]
+        public void StartingABattleWithEveryMemberDownIsRefusedAndStaysInTheField()
+        {
+            var game = BattleTestContent.NewGame();
+            var mode = new BattleMode(BattleTestContent.Spec(), 7);
+            game.Modes.Register(mode);
+            foreach (var member in game.Party.Members)
+            {
+                member.SetHp(0);
+            }
+
+            Assert.That(game.StartBattle("slimes"), Is.EqualTo(ModeSwitchResult.NotAllowed));
+            Assert.That(game.Modes.Current, Is.EqualTo(ModeKind.Field));
+            Assert.That(mode.Current, Is.Null);
+        }
+
+        [Test]
         public void TheSameSeedGivesEveryBattleTheSameSeedsInTurn()
         {
             int[] Seeds()
@@ -45,7 +61,10 @@ namespace Rpg.Core.Tests
                 return seeds;
             }
 
-            Assert.That(Seeds(), Is.EqualTo(Seeds()));
+            var first = Seeds();
+            var second = Seeds();
+
+            Assert.That(first, Is.EqualTo(second));
         }
     }
 }
