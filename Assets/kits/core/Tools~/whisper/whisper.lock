@@ -1,0 +1,12 @@
+# whisper.sh が使う whisper.cpp の版と、落とすモデルの SHA-1。
+# version  取ってくるタグ
+# commit   そのタグが指すコミット。取ってきたものがこれと違えば、空であっても whisper.sh は止まる
+# model    モデルの大きさと、upstream (ggml-org/whisper.cpp の models/README.md) が載せている ggml-<大きさ>.bin の SHA-1
+version v1.7.6
+commit a8d002cfd879315632a579e73f0148d06959de36
+model tiny bd577a113a864445d4c299885e0cb97d4ba92b5f
+model base 465707469ff3a37a2b9b8d8f89f2f99de7299dac
+model small 55356645c2b361a969dfd0ef2c5a50d530afd8d5
+model medium fd9727b6e1217c2f614f9b698455c4ffd82463b4
+model large-v3 ad82bf6a9043ceed055076d0fd39f5f186ff8062
+model large-v3-turbo 4af2b29d7ec73d781377bfd1758ca957a807e941

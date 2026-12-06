@@ -27,6 +27,12 @@ namespace GameKit.Runtime.Tests
             typeof(VoiceResampler),
             typeof(VoiceSegmenter),
             typeof(VoiceUtterance),
+            typeof(WhisperJson),
+            typeof(WhisperPaths),
+            typeof(WhisperPlatform),
+            typeof(WhisperPrompt),
+            typeof(WhisperSpec),
+            typeof(WhisperSpeechRecognizer),
         };
 
         [Test]
@@ -35,6 +41,7 @@ namespace GameKit.Runtime.Tests
             Assert.That(VoiceCommandLog.Tag, Is.EqualTo("[Voice]"));
             Assert.That(VoiceCaptureJson.ResourcePath, Is.EqualTo("Tuning/voice-capture"));
             Assert.That(VoiceLlmRelayJson.ResourcePath, Is.EqualTo("Tuning/voice-llm"));
+            Assert.That(WhisperJson.ResourcePath, Is.EqualTo("Tuning/voice-whisper"));
         }
     }
 }
