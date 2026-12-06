@@ -1,0 +1,50 @@
+{
+  "enemies": [
+    {
+      "id": "scout",
+      "nameKey": "shmup.demo.enemy.scout",
+      "visualId": "enemy.scout",
+      "radius": 9,
+      "speed": 110,
+      "score": 150,
+      "health": 3,
+      "patternId": "needles",
+      "rest": 2
+    },
+    {
+      "id": "lancer",
+      "nameKey": "shmup.demo.enemy.lancer",
+      "visualId": "enemy.lancer",
+      "radius": 12,
+      "speed": 70,
+      "score": 400,
+      "health": 8,
+      "patternId": "curtain",
+      "rest": 1.2
+    },
+    {
+      "id": "bastion",
+      "nameKey": "shmup.demo.enemy.bastion",
+      "visualId": "enemy.bastion",
+      "radius": 16,
+      "speed": 50,
+      "score": 800,
+      "health": 20,
+      "patternId": "petals",
+      "rest": 1.5
+    },
+    {
+      "id": "monolith",
+      "nameKey": "shmup.demo.enemy.monolith",
+      "visualId": "enemy.monolith",
+      "radius": 28,
+      "speed": 70,
+      "score": 8000,
+      "phases": [
+        { "health": 80, "patternId": "storm", "seconds": 25, "rest": 0.6 },
+        { "health": 100, "patternId": "whirl", "seconds": 25, "rest": 0.1 },
+        { "health": 120, "patternId": "finale", "seconds": 30, "rest": 0.4 }
+      ]
+    }
+  ]
+}

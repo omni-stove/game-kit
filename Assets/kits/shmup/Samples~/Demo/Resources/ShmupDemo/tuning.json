@@ -1,0 +1,43 @@
+{
+  "fieldWidth": 352,
+  "fieldHeight": 480,
+  "fieldMargin": 24,
+  "enemyBulletCapacity": 3072,
+  "shotCapacity": 320,
+  "playerStart": [176, 40],
+  "playerEdge": 8,
+  "moveSpeed": 270,
+  "focusSpeed": 90,
+  "stickDeadZone": 0.25,
+  "hitRadius": 2,
+  "grazeRadius": 20,
+  "lives": 2,
+  "bombs": 2,
+  "bombSeconds": 2.5,
+  "hitInvincibleSeconds": 2.5,
+  "grazeScore": 25,
+  "phaseClearsBullets": false,
+  "shot": {
+    "count": 5,
+    "spread": 40,
+    "gap": 0,
+    "speed": 560,
+    "damage": 1,
+    "interval": 0.12,
+    "radius": 4,
+    "visualId": "shot.wide"
+  },
+  "focusShot": {
+    "count": 3,
+    "spread": 0,
+    "gap": 10,
+    "speed": 760,
+    "damage": 2,
+    "interval": 0.08,
+    "radius": 3,
+    "visualId": "shot.focused"
+  },
+  "playerVisualId": "player.ship",
+  "hitboxVisualId": "player.hitbox",
+  "bombVisualId": "player.bomb"
+}
