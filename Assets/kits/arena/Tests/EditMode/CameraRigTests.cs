@@ -127,7 +127,8 @@ namespace Arena.Tests
             var facing = Arena.Runtime.ArenaStage.ToUnity(game.First.Facing);
 
             var pose = CameraRig.Frame(game, Game.FirstId, Fov, Aspect);
-            var expected = CameraRig.Frame(own, facing, other, tight.Spec.RobotHeight, tight.Spec.CameraDistance, tight.Spec.CameraHeight, 0.3f, Fov, Aspect);
+            var expected = CameraRig.Frame(own, facing, other, tight.Spec.RobotHeight, tight.Spec.CameraDistance, tight.Spec.CameraHeight, 0.3f, Fov, Aspect,
+                game.Stage.Spec.Width * 0.5f, game.Stage.Spec.Depth * 0.5f);
 
             Assert.That(Vector3.Distance(pose.position, expected.position), Is.LessThan(1e-4f));
         }

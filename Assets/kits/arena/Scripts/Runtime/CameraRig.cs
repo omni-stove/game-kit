@@ -27,7 +27,9 @@ namespace Arena.Runtime
             float height,
             float fitMargin,
             float verticalFovDegrees,
-            float aspect)
+            float aspect,
+            float areaHalfWidth = float.PositiveInfinity,
+            float areaHalfDepth = float.PositiveInfinity)
         {
             if (!(distance > 0f) || float.IsInfinity(distance))
             {
@@ -75,6 +77,10 @@ namespace Arena.Runtime
             {
                 var scale = 1f + (step * PullStep);
                 var position = own + (back * (distance * scale)) + (Vector3.up * (height * scale));
+
+                // 壁の外に出ると壁の外側の面が 2 機を隠すので、床の内側に押し戻す。足りない分は引く段が高さで補う。
+                position.x = Mathf.Clamp(position.x, -areaHalfWidth, areaHalfWidth);
+                position.z = Mathf.Clamp(position.z, -areaHalfDepth, areaHalfDepth);
                 var look = focus - position;
                 var rotation = look.sqrMagnitude > 0f ? Quaternion.LookRotation(look, Vector3.up) : Quaternion.LookRotation(-back, Vector3.up);
                 pose = new Pose(position, rotation);
@@ -108,7 +114,9 @@ namespace Arena.Runtime
                 spec.CameraHeight,
                 spec.CameraFitMargin,
                 verticalFovDegrees,
-                aspect);
+                aspect,
+                game.Stage.Spec.Width * 0.5f,
+                game.Stage.Spec.Depth * 0.5f);
         }
 
         public static void Follow(Camera camera, Game game, int robotId)

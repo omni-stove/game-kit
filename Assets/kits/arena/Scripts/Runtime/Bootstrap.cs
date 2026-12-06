@@ -403,6 +403,11 @@ namespace Arena.Runtime
             {
                 _camera = new GameObject("Camera").AddComponent<Camera>();
             }
+
+            if (_camera.GetComponent<AudioListener>() == null)
+            {
+                _camera.gameObject.AddComponent<AudioListener>();
+            }
         }
 
         private void Subscribe(Game game)

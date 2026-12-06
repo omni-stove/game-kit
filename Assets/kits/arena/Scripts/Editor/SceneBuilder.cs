@@ -194,6 +194,7 @@ namespace Arena.Editor
 
             var camera = new GameObject(CameraName).AddComponent<Camera>();
             camera.gameObject.tag = MainCameraTag;
+            camera.gameObject.AddComponent<AudioListener>();
             SceneManager.MoveGameObjectToScene(camera.gameObject, scene);
 
             var host = new GameObject(BootstrapName);
