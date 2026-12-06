@@ -1,0 +1,35 @@
+using Rpg.Core;
+using UnityEngine;
+
+namespace Rpg.Runtime
+{
+    // 戦闘とメニューの画面が Resources/Rpg から読む物。Resources.Load の拡張子を除いたパスで引く。
+    public static class ScreenResources
+    {
+        public const string InputFile = "screen-input";
+
+        public const string InputPath = ContentFiles.Folder + "/" + InputFile;
+
+        // 読めなければ TuningJsonException か ArgumentException で断る。見つからないファイルは書いていないものとする。
+        public static Content LoadContent()
+        {
+            return ContentJson.Read(file => Load(ContentFiles.ResourcePathOf(file)));
+        }
+
+        public static MenuSpec LoadMenu(Content content)
+        {
+            return MenuJson.Read(content, Load(MenuJson.ResourcePath));
+        }
+
+        public static TextAsset LoadInput()
+        {
+            return Resources.Load<TextAsset>(InputPath);
+        }
+
+        private static Source Load(string path)
+        {
+            var asset = Resources.Load<TextAsset>(path);
+            return new Source(asset != null ? asset.text : null, path + ".json");
+        }
+    }
+}
