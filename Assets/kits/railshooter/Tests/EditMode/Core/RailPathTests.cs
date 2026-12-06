@@ -8,6 +8,10 @@ namespace RailShooter.Core.Tests
     {
         private const float _tolerance = 1e-4f;
 
+        private static readonly float[] _twoFives = { 5f, 5f };
+        private static readonly float[] _five = { 5f };
+        private static readonly float[] _one = { 1f };
+
         [Test]
         public void EvenlySpacedPointsOnALineMakeAStraightPathAsLongAsTheLine()
         {
@@ -82,7 +86,7 @@ namespace RailShooter.Core.Tests
         [Test]
         public void ThePathFacesAlongItsTurn()
         {
-            var path = new RailPath("bend", new[] { Vector3.Zero, new Vector3(0f, 0f, 10f), new Vector3(10f, 0f, 20f) }, new[] { 5f, 5f });
+            var path = new RailPath("bend", new[] { Vector3.Zero, new Vector3(0f, 0f, 10f), new Vector3(10f, 0f, 20f) }, _twoFives);
 
             var pose = path.PoseAt(path.SegmentStart(1));
 
@@ -93,7 +97,7 @@ namespace RailShooter.Core.Tests
         [Test]
         public void AStraightUpPathStillHasADirectionToTheRight()
         {
-            var path = new RailPath("lift", new[] { Vector3.Zero, new Vector3(0f, 10f, 0f) }, new[] { 5f });
+            var path = new RailPath("lift", new[] { Vector3.Zero, new Vector3(0f, 10f, 0f) }, _five);
 
             var pose = path.PoseAt(5f);
 
@@ -128,7 +132,7 @@ namespace RailShooter.Core.Tests
         [Test]
         public void TheIdIsTrimmed()
         {
-            Assert.That(new RailPath("  bend ", new[] { Vector3.Zero, Vector3.UnitZ }, new[] { 1f }).Id, Is.EqualTo("bend"));
+            Assert.That(new RailPath("  bend ", new[] { Vector3.Zero, Vector3.UnitZ }, _one).Id, Is.EqualTo("bend"));
         }
 
         [Test]

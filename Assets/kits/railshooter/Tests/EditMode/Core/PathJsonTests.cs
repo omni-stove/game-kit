@@ -7,6 +7,9 @@ namespace RailShooter.Core.Tests
 {
     public sealed class PathJsonTests
     {
+        private static readonly Vector3[] _canyonPoints = { Vector3.Zero, new Vector3(0f, 5f, 50f), new Vector3(10f, 5f, 100f) };
+        private static readonly float[] _canyonSpeeds = { 20f, 30f };
+
         [Test]
         public void APathIsReadAndFoundByItsId()
         {
@@ -16,8 +19,8 @@ namespace RailShooter.Core.Tests
 
             Assert.That(catalog.Contains("canyon"), Is.True);
             Assert.That(path.Id, Is.EqualTo("canyon"));
-            Assert.That(path.Points, Is.EqualTo(new[] { Vector3.Zero, new Vector3(0f, 5f, 50f), new Vector3(10f, 5f, 100f) }));
-            Assert.That(path.Speeds, Is.EqualTo(new[] { 20f, 30f }));
+            Assert.That(path.Points, Is.EqualTo(_canyonPoints));
+            Assert.That(path.Speeds, Is.EqualTo(_canyonSpeeds));
         }
 
         [Test]

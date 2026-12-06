@@ -8,6 +8,14 @@ namespace RailShooter.Core.Tests
     {
         private const string _paths = "{\"paths\":[{\"id\":\"canyon\",\"points\":[[0,0,0],[0,0,100]],\"speeds\":[25]}]}";
 
+        private static readonly float[] _canyonSpeeds = { 25f };
+
+        private static readonly string[] _missingProblems =
+        {
+            "[RailShooter] no 'RailShooter/tuning' was found; using the built-in defaults",
+            "[RailShooter] no 'RailShooter/paths' was found; using the built-in defaults",
+        };
+
         [Test]
         public void ReadableFilesAreUsedWithoutProblems()
         {
@@ -17,7 +25,7 @@ namespace RailShooter.Core.Tests
 
             Assert.That(problems, Is.Empty);
             Assert.That(content.Spec.LockOnLimit, Is.EqualTo(3));
-            Assert.That(content.NewGame("canyon").Runner.Path.Speeds, Is.EqualTo(new[] { 25f }));
+            Assert.That(content.NewGame("canyon").Runner.Path.Speeds, Is.EqualTo(_canyonSpeeds));
         }
 
         [Test]
@@ -29,11 +37,7 @@ namespace RailShooter.Core.Tests
 
             Assert.That(content.Spec, Is.SameAs(Spec.Default));
             Assert.That(content.Paths, Is.SameAs(PathCatalog.Default));
-            Assert.That(problems, Is.EqualTo(new[]
-            {
-                "[RailShooter] no 'RailShooter/tuning' was found; using the built-in defaults",
-                "[RailShooter] no 'RailShooter/paths' was found; using the built-in defaults",
-            }));
+            Assert.That(problems, Is.EqualTo(_missingProblems));
         }
 
         [Test]

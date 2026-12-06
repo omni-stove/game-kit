@@ -320,8 +320,12 @@ namespace RailShooter.Core.Tests
             var hits = new List<EnemyShot>();
             game.PlayerHit += hits.Add;
 
-            // 自機は 1 歩で 10 × 0.5 進み、弾は逆向きに 15 進むので、終わりの位置どうしは当たりの距離より離れる。
-            var shot = game.FireEnemyShot(game.ShipPosition + new Vector3(0f, 0f, 5.05f), new Vector3(0f, 0f, -30f), 0.3f, 3, 5f);
+            // 1 歩目の終わりで弾は自機の手前 2 に残り、2 歩目の頭の弾は、2 歩目の終わりの自機より当たりの距離以上後ろにいる。
+            // 弾の線分を終わりの自機 1 点と比べると外れ、自機の動きを引いて比べると当たる。
+            var shot = game.FireEnemyShot(game.ShipPosition + new Vector3(0f, 0f, 22f), new Vector3(0f, 0f, -30f), 0.3f, 3, 5f);
+            game.Step(InputFrame.None, 0.5f);
+            Assert.That(hits, Is.Empty);
+
             game.Step(InputFrame.None, 0.5f);
 
             Assert.That(hits, Is.EqualTo(new[] { shot }));
