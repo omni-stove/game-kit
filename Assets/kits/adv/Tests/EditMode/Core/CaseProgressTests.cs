@@ -132,14 +132,14 @@ namespace Adv.Core.Tests
         [Test]
         public void AStageTypeAddedByTheGamePlaysInTheSameOrder()
         {
-            var types = StageTypeSet.Default.With(new InvestigationStageType());
+            var types = StageTypeSet.Default.With(new HeldStageType());
             var chapters = "{\"chapters\": [{\"id\": \"ch\", \"nameKey\": \"k\", \"stages\": ["
-                + "{\"id\": \"search\", \"type\": \"investigation\", \"placeId\": \"cellar\"},"
+                + "{\"id\": \"search\", \"type\": \"held\", \"placeId\": \"cellar\"},"
                 + "{\"id\": \"after\", \"type\": \"novel\", \"scriptId\": \"interlude\"}]}]}";
             var progress = new CaseProgress(TestCase.Read(TestCase.Files(CaseFiles.ChaptersFile, chapters), types));
 
             progress.Start();
-            var search = (InvestigationRun)progress.Current;
+            var search = (HeldRun)progress.Current;
 
             Assert.That(search.Started, Is.True);
             Assert.That(progress.Stage.Id, Is.EqualTo("search"));

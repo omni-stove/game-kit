@@ -78,16 +78,16 @@ namespace Adv.Core.Tests
         }
     }
 
-    // 調査や対決が後から同じ口に差し込めることを確かめるための段階。ゲームが Complete を呼ぶまで終わらない。
-    internal sealed class InvestigationStageType : IStageType
+    // ゲームが足した段階の種類が同じ口に差し込めることを確かめるための段階。ゲームが Complete を呼ぶまで終わらない。
+    internal sealed class HeldStageType : IStageType
     {
-        public const string InvestigationId = "investigation";
+        public const string HeldId = "held";
 
         public const string PlaceIdItem = "placeId";
 
         private static readonly string[] _itemNames = { PlaceIdItem };
 
-        public string Id => InvestigationId;
+        public string Id => HeldId;
 
         public IReadOnlyList<string> ItemNames => _itemNames;
 
@@ -107,15 +107,15 @@ namespace Adv.Core.Tests
 
         public IStageRun Begin(StageSpec stage, CaseProgress progress, int position)
         {
-            return new InvestigationRun(stage, progress, position);
+            return new HeldRun(stage, progress, position);
         }
     }
 
-    internal sealed class InvestigationRun : IStageRun
+    internal sealed class HeldRun : IStageRun
     {
         private readonly CaseProgress _progress;
 
-        public InvestigationRun(StageSpec stage, CaseProgress progress, int position)
+        public HeldRun(StageSpec stage, CaseProgress progress, int position)
         {
             Stage = stage;
             _progress = progress;
