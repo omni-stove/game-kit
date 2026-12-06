@@ -33,7 +33,10 @@ namespace Rts.Core.Tests
         [Test]
         public void TheSameSeedPlaysTheSameMatch()
         {
-            Assert.That(PlayAiMatch(), Is.EqualTo(PlayAiMatch()));
+            var first = PlayAiMatch();
+            var second = PlayAiMatch();
+
+            Assert.That(second, Is.EqualTo(first));
         }
 
         [Test]

@@ -416,13 +416,18 @@ namespace Rts.Core
                 return false;
             }
 
+            var worker = PickWorker();
             if (!Affordable(game, spec.Cost))
             {
-                Reserve(spec.Cost);
+                // 建てる作業員がいないのに取り置くと、作業員を作る費用まで塞いで二度と動けなくなる。
+                if (worker != null)
+                {
+                    Reserve(spec.Cost);
+                }
+
                 return false;
             }
 
-            var worker = PickWorker();
             if (worker == null || !TryFindPlace(game, home, step, out var origin))
             {
                 return false;
