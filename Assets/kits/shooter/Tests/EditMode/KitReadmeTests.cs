@@ -23,9 +23,9 @@ namespace Shooter.Tests.EditMode
         {
             var readme = ReadReadme();
 
-            Assert.That(readme, Does.Contain("`" + nameof(GameSignal<object>.Value) + "`"));
-            Assert.That(readme, Does.Contain("`" + nameof(GameSignal<object>.HasValue) + "`"));
-            Assert.That(readme, Does.Contain("`" + nameof(GameSignal<object>.Changed) + "`"));
+            Assert.That(readme, Does.Contain("`" + nameof(GameKit.Runtime.GameSignal<object>.Value) + "`"));
+            Assert.That(readme, Does.Contain("`" + nameof(GameKit.Runtime.GameSignal<object>.HasValue) + "`"));
+            Assert.That(readme, Does.Contain("`" + nameof(GameKit.Runtime.GameSignal<object>.Changed) + "`"));
             Assert.That(readme, Does.Contain("`ModeStatus." + nameof(GameKit.Core.ModeStatus.Detail) + "`"));
             Assert.That(readme, Does.Contain("GameSignals.HudModel.Changed += Bind;"));
         }

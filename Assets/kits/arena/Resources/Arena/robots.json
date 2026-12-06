@@ -1,0 +1,26 @@
+{
+  "robots": [
+    {
+      "id": "robot.bastion",
+      "nameKey": "arena.robot.bastion",
+      "loadout": {
+        "frame": "frame.sturdy",
+        "legs": "legs.spring",
+        "gun": "gun.needle",
+        "bomb": "bomb.lob",
+        "pod": "pod.drifter"
+      }
+    },
+    {
+      "id": "robot.swift",
+      "nameKey": "arena.robot.swift",
+      "loadout": {
+        "frame": "frame.nimble",
+        "legs": "legs.glide",
+        "gun": "gun.needle",
+        "bomb": "bomb.lob",
+        "pod": "pod.drifter"
+      }
+    }
+  ]
+}
