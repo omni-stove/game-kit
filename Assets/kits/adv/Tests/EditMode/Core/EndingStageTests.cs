@@ -95,7 +95,7 @@ namespace Adv.Core.Tests
         private static CaseProgress AtTheDeduction(int damage)
         {
             var progress = new CaseProgress(ConfrontationCase.Read());
-            progress.Restore(new CaseState("ch1", "trial", 1, new Dictionary<string, int> { ["trial.damage"] = damage }, _knife));
+            progress.Restore(new CaseState("ch1", "trial", 2, new Dictionary<string, int> { ["trial.damage"] = damage }, _knife));
             return progress;
         }
     }

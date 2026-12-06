@@ -98,7 +98,7 @@ namespace Adv.Core.Tests
         public void AGameOverIsRetriedFromTheHeadOfTheStage()
         {
             var progress = new CaseProgress(ConfrontationCase.Read());
-            progress.Restore(new CaseState("ch1", "trial", 1, new Dictionary<string, int> { ["trial.damage"] = 1 }, _knife));
+            progress.Restore(new CaseState("ch1", "trial", 2, new Dictionary<string, int> { ["trial.damage"] = 1 }, _knife));
             var run = ConfrontationCase.Run(progress);
             var parts = new List<string>();
             run.PartStarted += part => parts.Add(part.Id);
@@ -123,7 +123,7 @@ namespace Adv.Core.Tests
         public void FillingEveryBlankRightMovesOn()
         {
             var progress = new CaseProgress(ConfrontationCase.Read());
-            progress.Restore(new CaseState("ch1", "trial", 1, null, _knife));
+            progress.Restore(new CaseState("ch1", "trial", 2, null, _knife));
             var run = ConfrontationCase.Run(progress);
             var blanks = run.Part.Deduction.Blanks;
 
