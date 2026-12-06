@@ -534,6 +534,36 @@ namespace GameKit.Runtime.Tests
             Assert.Throws<InvalidOperationException>(() => settings.ToSpec());
         }
 
+        [Test]
+        public void MovingTheHipsLeavesTheFeetWhereTheyStood()
+        {
+            var animator = CreateHuman();
+            var legs = HumanLegs.Bind(animator);
+            var hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+            var leftFoot = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
+            var rightFoot = animator.GetBoneTransform(HumanBodyBones.RightFoot);
+            var leftKnee = animator.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
+            var hipsBefore = hips.position;
+            var leftBefore = leftFoot.position;
+            var rightBefore = rightFoot.position;
+            var leftTurn = leftFoot.rotation;
+
+            legs.MoveHips(new Vector3(0f, -0.1f, 0f), Vector3.forward);
+
+            AssertNear(hips.position, hipsBefore + new Vector3(0f, -0.1f, 0f));
+            AssertNear(leftFoot.position, leftBefore);
+            AssertNear(rightFoot.position, rightBefore);
+            Assert.That(Quaternion.Angle(leftFoot.rotation, leftTurn), Is.LessThan(0.1f));
+            Assert.That(leftKnee.position.z, Is.GreaterThan(0f), "the knee bends the way it was bent");
+        }
+
+        [Test]
+        public void ARigThatIsNotHumanHasNoLegs()
+        {
+            Assert.That(HumanLegs.Bind(null), Is.Null);
+            Assert.That(HumanLegs.Bind(Track(new GameObject("Generic")).AddComponent<Animator>()), Is.Null);
+        }
+
         private Animator CreateHuman(bool legsUnderSpine = false)
         {
             var root = Track(new GameObject("Human"));

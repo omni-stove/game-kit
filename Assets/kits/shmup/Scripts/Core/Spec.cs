@@ -1,0 +1,157 @@
+using System;
+using System.Numerics;
+using GameKit.Core;
+
+namespace Shmup.Core
+{
+    // 自機と画面の遊びの値。画面は左下を (0, 0)、右上を (fieldWidth, fieldHeight) とし、上を +y とする。
+    // 引数名を JSON の項目名と同じにするのは、SpecJsonReader が断った引数名からどの項目の誤りかを示すため。
+    public sealed class Spec
+    {
+        public const float DefaultFieldWidth = 384f;
+        public const float DefaultFieldHeight = 448f;
+        public const float DefaultFieldMargin = 16f;
+        public const int DefaultEnemyBulletCapacity = 2048;
+        public const int DefaultShotCapacity = 256;
+        public const float DefaultPlayerEdge = 8f;
+        public const float DefaultMoveSpeed = 240f;
+        public const float DefaultFocusSpeed = 100f;
+        public const float DefaultStickDeadZone = 0.2f;
+        public const float DefaultHitRadius = 2.5f;
+        public const float DefaultGrazeRadius = 16f;
+        public const int DefaultLives = 3;
+        public const int DefaultBombs = 3;
+        public const float DefaultBombSeconds = 2f;
+        public const float DefaultHitInvincibleSeconds = 2f;
+        public const int DefaultGrazeScore = 10;
+        public const bool DefaultPhaseClearsBullets = true;
+        public const string DefaultPlayerVisualId = "player.ship";
+        public const string DefaultHitboxVisualId = "player.hitbox";
+        public const string DefaultBombVisualId = "player.bomb";
+
+        public static readonly Vector2 DefaultPlayerStart = new Vector2(DefaultFieldWidth / 2f, 48f);
+
+        public Spec(
+            float fieldWidth = DefaultFieldWidth,
+            float fieldHeight = DefaultFieldHeight,
+            float fieldMargin = DefaultFieldMargin,
+            int enemyBulletCapacity = DefaultEnemyBulletCapacity,
+            int shotCapacity = DefaultShotCapacity,
+            Vector2? playerStart = null,
+            float playerEdge = DefaultPlayerEdge,
+            float moveSpeed = DefaultMoveSpeed,
+            float focusSpeed = DefaultFocusSpeed,
+            float stickDeadZone = DefaultStickDeadZone,
+            float hitRadius = DefaultHitRadius,
+            float grazeRadius = DefaultGrazeRadius,
+            int lives = DefaultLives,
+            int bombs = DefaultBombs,
+            float bombSeconds = DefaultBombSeconds,
+            float hitInvincibleSeconds = DefaultHitInvincibleSeconds,
+            int grazeScore = DefaultGrazeScore,
+            bool phaseClearsBullets = DefaultPhaseClearsBullets,
+            ShotSpec shot = null,
+            ShotSpec focusShot = null,
+            string playerVisualId = DefaultPlayerVisualId,
+            string hitboxVisualId = DefaultHitboxVisualId,
+            string bombVisualId = DefaultBombVisualId)
+        {
+            FieldWidth = SpecGuard.PositiveFinite(fieldWidth, nameof(fieldWidth));
+            FieldHeight = SpecGuard.PositiveFinite(fieldHeight, nameof(fieldHeight));
+            FieldMargin = SpecGuard.NonNegativeFinite(fieldMargin, nameof(fieldMargin));
+            EnemyBulletCapacity = SpecGuard.AtLeast(enemyBulletCapacity, 1, nameof(enemyBulletCapacity));
+            ShotCapacity = SpecGuard.AtLeast(shotCapacity, 1, nameof(shotCapacity));
+
+            PlayerEdge = SpecGuard.NonNegativeFinite(playerEdge, nameof(playerEdge));
+            if (!(PlayerEdge * 2f < FieldWidth && PlayerEdge * 2f < FieldHeight))
+            {
+                throw new ArgumentOutOfRangeException(nameof(playerEdge), playerEdge, "playerEdge must leave room to move inside the field");
+            }
+
+            var start = playerStart ?? new Vector2(FieldWidth / 2f, Math.Min(DefaultPlayerStart.Y, FieldHeight / 2f));
+            if (!(start.X >= PlayerEdge && start.X <= FieldWidth - PlayerEdge && start.Y >= PlayerEdge && start.Y <= FieldHeight - PlayerEdge))
+            {
+                throw new ArgumentOutOfRangeException(nameof(playerStart), start, "playerStart must be inside the field, playerEdge away from its sides");
+            }
+
+            PlayerStart = start;
+            MoveSpeed = SpecGuard.PositiveFinite(moveSpeed, nameof(moveSpeed));
+            FocusSpeed = SpecGuard.PositiveFinite(focusSpeed, nameof(focusSpeed));
+            StickDeadZone = SpecGuard.Fraction(stickDeadZone, nameof(stickDeadZone));
+            if (StickDeadZone >= 1f)
+            {
+                throw new ArgumentOutOfRangeException(nameof(stickDeadZone), stickDeadZone, "stickDeadZone must be below 1, or the player can never move");
+            }
+
+            HitRadius = SpecGuard.NonNegativeFinite(hitRadius, nameof(hitRadius));
+            GrazeRadius = SpecGuard.NonNegativeFinite(grazeRadius, nameof(grazeRadius));
+            if (GrazeRadius < HitRadius)
+            {
+                throw new ArgumentOutOfRangeException(nameof(grazeRadius), grazeRadius, "grazeRadius must be at least hitRadius");
+            }
+
+            Lives = SpecGuard.AtLeast(lives, 1, nameof(lives));
+            Bombs = SpecGuard.NonNegative(bombs, nameof(bombs));
+            BombSeconds = SpecGuard.NonNegativeFinite(bombSeconds, nameof(bombSeconds));
+            HitInvincibleSeconds = SpecGuard.NonNegativeFinite(hitInvincibleSeconds, nameof(hitInvincibleSeconds));
+            GrazeScore = SpecGuard.NonNegative(grazeScore, nameof(grazeScore));
+            PhaseClearsBullets = phaseClearsBullets;
+            Shot = shot ?? ShotSpec.DefaultWide;
+            FocusShot = focusShot ?? ShotSpec.DefaultFocused;
+            PlayerVisualId = SpecGuard.ReferenceId(playerVisualId);
+            HitboxVisualId = SpecGuard.ReferenceId(hitboxVisualId);
+            BombVisualId = SpecGuard.ReferenceId(bombVisualId);
+        }
+
+        public static Spec Default { get; } = new Spec();
+
+        public float FieldWidth { get; }
+
+        public float FieldHeight { get; }
+
+        public float FieldMargin { get; }
+
+        public int EnemyBulletCapacity { get; }
+
+        public int ShotCapacity { get; }
+
+        public Vector2 PlayerStart { get; }
+
+        public float PlayerEdge { get; }
+
+        public float MoveSpeed { get; }
+
+        public float FocusSpeed { get; }
+
+        public float StickDeadZone { get; }
+
+        public float HitRadius { get; }
+
+        public float GrazeRadius { get; }
+
+        public int Lives { get; }
+
+        // 被弾して次の自機になったときも、この数に戻す。ボムを抱えたまま落ちた分を次の自機へ持ち越させないため。
+        public int Bombs { get; }
+
+        public float BombSeconds { get; }
+
+        public float HitInvincibleSeconds { get; }
+
+        public int GrazeScore { get; }
+
+        public bool PhaseClearsBullets { get; }
+
+        public ShotSpec Shot { get; }
+
+        public ShotSpec FocusShot { get; }
+
+        public string PlayerVisualId { get; }
+
+        public string HitboxVisualId { get; }
+
+        public string BombVisualId { get; }
+
+        public PlayArea Area => new PlayArea(Vector2.Zero, new Vector2(FieldWidth, FieldHeight), FieldMargin);
+    }
+}

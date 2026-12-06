@@ -2,14 +2,22 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     public sealed class GameSignal<T>
     {
+        // shooter から移す前と同じタグで出し、ログを読む側の絞り込みを変えないため。
+        private const string _logTag = "[Signals]";
+
         private readonly string _name;
 
-        internal GameSignal(string name)
+        public GameSignal(string name)
         {
+            if (string.IsNullOrEmpty(name))
+            {
+                throw new ArgumentException("a signal needs a name for its logs", nameof(name));
+            }
+
             _name = name;
         }
 
@@ -49,7 +57,9 @@ namespace Shooter.Runtime
             return true;
         }
 
-        internal void Reset()
+        // 値と購読をまとめて捨てる。Changed を呼ばないのは、ドメインの再読み込みを切った Play で、消えた画面の購読へ知らせないため。
+        // 各キットの signal 一覧が別のアセンブリにあるので public にする。
+        public void Reset()
         {
             Value = default;
             Changed = null;
@@ -71,7 +81,7 @@ namespace Shooter.Runtime
                 }
                 catch (Exception e)
                 {
-                    Debug.LogError($"{GameSignals.LogTag} a subscriber of {_name} threw");
+                    Debug.LogError($"{_logTag} a subscriber of {_name} threw");
                     Debug.LogException(e);
                 }
             }

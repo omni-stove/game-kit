@@ -21,6 +21,7 @@ namespace GameKit.Runtime.Tests
             typeof(HumanRecoil),
             typeof(HumanRecoilSettings),
             typeof(HumanSway),
+            typeof(HumanLegs),
         };
     }
 }

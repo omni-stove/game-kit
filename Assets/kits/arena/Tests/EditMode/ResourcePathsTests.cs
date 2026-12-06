@@ -1,0 +1,39 @@
+using Arena.Core;
+using Arena.Runtime;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Arena.Tests
+{
+    public sealed class ResourcePathsTests
+    {
+        [Test]
+        public void EveryPathIsADistinctFileInTheKitFolder()
+        {
+            var paths = new[] { ResourcePaths.TuningPath, ResourcePaths.PartsPath, ResourcePaths.RobotsPath };
+
+            Assert.That(paths, Is.Unique);
+            foreach (var path in paths)
+            {
+                Assert.That(path, Does.StartWith(ResourcePaths.Folder + "/"));
+                Assert.That(path, Does.Not.EndWith(".json"), "Resources.Load takes the path without its extension");
+            }
+        }
+
+        [Test]
+        public void TheKitJsonIsReadFromResources()
+        {
+            var tuning = Resources.Load<TextAsset>(ResourcePaths.TuningPath);
+            var parts = Resources.Load<TextAsset>(ResourcePaths.PartsPath);
+            var robots = Resources.Load<TextAsset>(ResourcePaths.RobotsPath);
+
+            Assert.That(tuning, Is.Not.Null);
+            Assert.That(parts, Is.Not.Null);
+            Assert.That(robots, Is.Not.Null);
+            Assert.That(SpecJson.Parse(tuning.text, tuning.name).Gravity, Is.EqualTo(Spec.DefaultGravity));
+            var catalog = PartsJson.Parse(parts.text, parts.name);
+            Assert.That(catalog.Contains(PartCatalog.SturdyFrameId), Is.True);
+            Assert.That(RobotsJson.Parse(robots.text, robots.name, catalog).Contains(RobotCatalog.SwiftId), Is.True);
+        }
+    }
+}
