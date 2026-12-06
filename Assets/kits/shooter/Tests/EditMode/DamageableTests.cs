@@ -124,6 +124,46 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void SwapHealthSetsMaxAndCurrentWithoutNotifyingTheReset()
+        {
+            _damageable.Initialize("dummy", 50);
+            var resets = 0;
+            _damageable.HealthReset += _ => resets++;
+
+            _damageable.SwapHealth(120, 70);
+
+            Assert.That(_damageable.Health.Max, Is.EqualTo(120));
+            Assert.That(_damageable.Health.Current, Is.EqualTo(70));
+            Assert.That(resets, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void SwapHealthNotifiesTheSwapWithTheNewHealth()
+        {
+            _damageable.Initialize("dummy", 50);
+            GameKit.Core.Health swapped = null;
+            _damageable.HealthSwapped += health => swapped = health;
+
+            _damageable.SwapHealth(120, 70);
+
+            Assert.That(swapped, Is.SameAs(_damageable.Health));
+        }
+
+        [Test]
+        public void SwapHealthOnADeadBodyNotifiesTheReset()
+        {
+            _damageable.Initialize("dummy", 50);
+            LogAssert.Expect(LogType.Log, "[Combat] target died id=dummy");
+            _damageable.TakeDamage(50);
+            var resets = 0;
+            _damageable.HealthReset += _ => resets++;
+
+            _damageable.SwapHealth(120, 70);
+
+            Assert.That(resets, Is.EqualTo(1));
+        }
+
+        [Test]
         public void RestoreHealthSetsCurrentAndNotifiesTheReset()
         {
             _damageable.Initialize("dummy", 50);

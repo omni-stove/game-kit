@@ -15,10 +15,13 @@ namespace GameKit.Core.Tests
         private const string _platformerKit = "platformer";
         private const string _arenaKit = "arena";
         private const string _rtsKit = "rts";
+        private const string _action3DKit = "action3d";
+        private const string _brawlerKit = "brawler";
+        private const string _railShooterKit = "railshooter";
         private const string _engineFreeSuffix = ".Core";
 
         // 決まりはどのキットにも同じに当てるが、キットのフォルダが消えても黙って通らないよう、今あるジャンルのキットを名前で挙げる。
-        private static readonly string[] _genreKits = { "adv", _arenaKit, _platformerKit, "rpg", _rtsKit, _shmupKit, "shooter", "tactics", _topDownKit };
+        private static readonly string[] _genreKits = { _action3DKit, "adv", _arenaKit, _brawlerKit, _platformerKit, _railShooterKit, "rpg", _rtsKit, _shmupKit, "shooter", "tactics", _topDownKit };
 
         [Test]
         public void TheGenreKitsAreAllChecked()
@@ -51,6 +54,9 @@ namespace GameKit.Core.Tests
         [TestCase(_platformerKit)]
         [TestCase(_arenaKit)]
         [TestCase(_rtsKit)]
+        [TestCase(_action3DKit)]
+        [TestCase(_brawlerKit)]
+        [TestCase(_railShooterKit)]
         [TestCase("adv")]
         [TestCase("rpg")]
         public void TheKitDependsOnTheCoreKitAlone(string name)
@@ -66,6 +72,9 @@ namespace GameKit.Core.Tests
         [TestCase(_platformerKit, "Platformer")]
         [TestCase(_arenaKit, "Arena")]
         [TestCase(_rtsKit, "Rts")]
+        [TestCase(_action3DKit, "Action3D")]
+        [TestCase(_brawlerKit, "Brawler")]
+        [TestCase(_railShooterKit, "RailShooter")]
         [TestCase("adv", "Adv")]
         [TestCase("rpg", "Rpg")]
         public void TheKitAssembliesAreTheEngineFreeCoreAndTheRuntime(string name, string prefix)
@@ -141,6 +150,9 @@ namespace GameKit.Core.Tests
         [TestCase(_platformerKit)]
         [TestCase(_arenaKit)]
         [TestCase(_rtsKit)]
+        [TestCase(_action3DKit)]
+        [TestCase(_brawlerKit)]
+        [TestCase(_railShooterKit)]
         [TestCase("adv")]
         [TestCase("rpg")]
         public void TheReadmeInstallsTheCoreVersionThePackageAsksFor(string name)

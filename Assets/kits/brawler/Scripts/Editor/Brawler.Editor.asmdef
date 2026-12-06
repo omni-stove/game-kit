@@ -1,0 +1,21 @@
+{
+    "name": "Brawler.Editor",
+    "rootNamespace": "Brawler.Editor",
+    "references": [
+        "GameKit.Core",
+        "GameKit.Runtime",
+        "Brawler.Core",
+        "Brawler.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

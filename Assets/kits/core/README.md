@@ -20,7 +20,7 @@
    sh Library/PackageCache/com.omnistove.game-kit@*/Tools~/gamekit install
    ```
 
-2. プロジェクトの中のどこからでも、ジャンルの名前 (`adv`・`arena`・`platformer`・`rpg`・`rts`・`shmup`・`shooter`・`tactics`・`topdown`)、ジャンルの型、型の中身の順に引く。
+2. プロジェクトの中のどこからでも、ジャンルの名前 (`action3d`・`adv`・`arena`・`brawler`・`platformer`・`railshooter`・`rpg`・`rts`・`shmup`・`shooter`・`tactics`・`topdown`)、ジャンルの型、型の中身の順に引く。
 
    ```sh
    gamekit

@@ -37,6 +37,23 @@ namespace Shooter.Runtime
 
             public int MaxHealth { get; }
 
+            public PlayerTuning WithMaxHealth(int maxHealth)
+            {
+                return new PlayerTuning(
+                    maxHealth,
+                    ThirdPersonOffset,
+                    MinBoomLength,
+                    BoomReturnSeconds,
+                    BoomSnapDistance,
+                    AimHoldMinDistance,
+                    AdsTransitionSeconds,
+                    MotorSettings,
+                    Traversal,
+                    Height,
+                    Radius,
+                    EyeOffset);
+            }
+
             public Vector3 ThirdPersonOffset { get; }
 
             public float MinBoomLength { get; }

@@ -1,0 +1,16 @@
+{
+    "name": "RailShooter.Core",
+    "rootNamespace": "RailShooter.Core",
+    "references": [
+        "GameKit.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

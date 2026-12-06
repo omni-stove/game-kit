@@ -2290,6 +2290,198 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void WithoutCharactersThePlayerHasNoPartySwitcher()
+        {
+            Assert.That(_world.Party, Is.Null);
+            Assert.That(_world.Player.GetComponent<PartySwitcher>(), Is.Null);
+
+            using (var scene = new PartyScene(_rules, _rifle, _handgun))
+            {
+                scene.Content.SetCharacters(Array.Empty<CharacterDefinition>());
+                var world = scene.Build();
+
+                Assert.That(world.Party, Is.Null);
+                Assert.That(world.Player.GetComponent<PartySwitcher>(), Is.Null);
+                Assert.That(scene.Bootstrap.PlayerLoadout.Weapons, Is.EqualTo(new[] { _handgun }), "the scene's weapons stay when there are no characters");
+                Assert.That(world.PlayerDamageable.MaxHealth, Is.EqualTo(_testRules.PlayerMaxHealth));
+            }
+        }
+
+        [Test]
+        public void CharactersInTheGameContentStartThePlayerAsTheFirstCharacter()
+        {
+            using (var scene = new PartyScene(_rules, _rifle, _handgun))
+            {
+                var world = scene.Build();
+                var party = world.Party;
+
+                Assert.That(party, Is.Not.Null);
+                Assert.That(world.Player.GetComponent<PartySwitcher>(), Is.SameAs(party));
+                Assert.That(party.Characters, Is.EqualTo(new[] { scene.Scout, scene.Tank }));
+                Assert.That(party.RosterTuning, Is.SameAs(scene.Content.RosterTuning));
+                Assert.That(party.IsBound, Is.True);
+                Assert.That(scene.Bootstrap.PlayerLoadout.Weapons, Is.EqualTo(new[] { _rifle }), "the first character's weapons replace the scene's");
+                Assert.That(world.Weapon.Definitions, Is.EqualTo(new[] { _rifle }));
+                Assert.That(world.Abilities.Definition(0), Is.SameAs(scene.Dash));
+                Assert.That(world.PlayerDamageable.MaxHealth, Is.EqualTo(PartyScene.ScoutHealth));
+
+                // Edit Mode では WeaponController の Awake が走らないので、Play 中に組み立てるときと同じく武器を用意してから編成を組む。
+                Assert.That(party.IsBuilt, Is.False);
+                var attack = new InputAction("Attack", InputActionType.Button);
+                var reload = new InputAction("Reload", InputActionType.Button);
+                try
+                {
+                    world.Weapon.Initialize(world.Camera.transform, attack, reload);
+                    LogAssert.Expect(LogType.Log, "[Party] roster members=scout,tank active=scout cooldown=2.5 auto-swap=true");
+                    party.Build();
+
+                    Assert.That(party.AppliedCharacter, Is.SameAs(scene.Scout));
+                    Assert.That(world.Weapon.Weapon.Spec.Id, Is.EqualTo(TestWeapons.RifleId));
+                    Assert.That(world.Abilities.Definition(0), Is.SameAs(scene.Dash));
+                    Assert.That(world.PlayerDamageable.MaxHealth, Is.EqualTo(PartyScene.ScoutHealth));
+                    Assert.That(world.PlayerDamageable.Health.Current, Is.EqualTo(PartyScene.ScoutHealth));
+                    Assert.That(world.Mover.MotorSettings, Is.SameAs(scene.ScoutMotor));
+                    Assert.That(world.Player.GetComponent<PlayerMockBody>().BodyTint, Is.EqualTo(PartyScene.ScoutColor));
+
+                    LogAssert.Expect(LogType.Log, "[Party] swapped from=scout to=tank forced=false");
+                    Assert.That(party.TrySwap(PartyScene.TankId).Succeeded, Is.True);
+
+                    Assert.That(world.Weapon.Weapon.Spec.Id, Is.EqualTo(TestWeapons.HandgunId));
+                    Assert.That(world.PlayerDamageable.MaxHealth, Is.EqualTo(PartyScene.TankHealth));
+                    Assert.That(world.HudModel.CurrentHealth, Is.EqualTo(PartyScene.TankHealth), "the HUD follows the swapped health");
+                    Assert.That(world.Player.GetComponent<PlayerMockBody>().BodyTint, Is.EqualTo(PartyScene.TankColor));
+                }
+                finally
+                {
+                    attack.Dispose();
+                    reload.Dispose();
+                }
+            }
+        }
+
+        [Test]
+        public void ACharacterWithoutAnIdStopsTheBuildBeforeThePlayerIsMade()
+        {
+            using (var scene = new PartyScene(_rules, _rifle, _handgun))
+            {
+                // アセットの名前は Id の代わりにしない。
+                scene.Tank.Id = string.Empty;
+                var playersBefore = Object.FindObjectsByType<PlayerController>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+
+                Assert.Throws<CharacterDefinitionException>(() => scene.Bootstrap.Build());
+
+                Assert.That(scene.Bootstrap.World, Is.Null);
+                Assert.That(
+                    Object.FindObjectsByType<PlayerController>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length,
+                    Is.EqualTo(playersBefore));
+            }
+        }
+
+        // 武器を配線したシーンに、入口 (GameContent) からキャラを 2 人入れる。1 人目はライフル、2 人目はハンドガンを持つ
+        private sealed class PartyScene : IDisposable
+        {
+            public const string ScoutId = "scout";
+            public const string TankId = "tank";
+            public const int ScoutHealth = 120;
+            public const int TankHealth = 150;
+            public static readonly Color ScoutColor = new Color(0.9f, 0.3f, 0.2f);
+            public static readonly Color TankColor = new Color(0.2f, 0.3f, 0.9f);
+
+            private readonly List<Object> _created = new List<Object>();
+            private readonly GameObject _host;
+            private BootstrapWorld _world;
+
+            public PartyScene(GameRulesDefinition rules, WeaponDefinition rifle, WeaponDefinition handgun)
+            {
+                Dash = Track(ScriptableObject.CreateInstance<NullAbilityDefinition>());
+                Dash.name = "dash";
+                Dash.Id = "dash";
+                Dash.MaxCharges = 1;
+                Dash.RechargeSeconds = 0f;
+                Dash.CooldownSeconds = 4f;
+                Dash.WindupSeconds = 0f;
+                ScoutMotor = Track(ScriptableObject.CreateInstance<MotorSettings>());
+                Scout = Character(ScoutId, ScoutHealth, Loadout(rifle, WeaponCategory.AssaultRifle, Dash), ScoutMotor, ScoutColor);
+                Tank = Character(TankId, TankHealth, Loadout(handgun, WeaponCategory.Handgun), null, TankColor);
+
+                Content = Track(ScriptableObject.CreateInstance<GameContent>());
+                Content.SetCharacters(new[] { Scout, Tank });
+                Content.RosterTuning = Track(new TextAsset("{\"swapCooldownSeconds\": 2.5}"));
+                Content.RosterTuning.name = "TestRoster";
+                GameContent.Use(Content);
+
+                _host = new GameObject("Bootstrap-Party");
+                Bootstrap = _host.AddComponent<GameBootstrap>();
+                Bootstrap.CreatesFloor = false;
+                Bootstrap.WeaponDefinitions = new[] { handgun };
+                Bootstrap.RulesDefinition = rules;
+                Bootstrap.LoadoutPreferences = null;
+            }
+
+            public GameContent Content { get; }
+
+            public GameBootstrap Bootstrap { get; }
+
+            public CharacterDefinition Scout { get; }
+
+            public CharacterDefinition Tank { get; }
+
+            public NullAbilityDefinition Dash { get; }
+
+            public MotorSettings ScoutMotor { get; }
+
+            public BootstrapWorld Build()
+            {
+                LogAssert.Expect(LogType.Log, GameBootstrap.ReadyLog);
+                _world = Bootstrap.Build();
+                return _world;
+            }
+
+            public void Dispose()
+            {
+                DestroyWorld(_world);
+                Object.DestroyImmediate(_host);
+                GameContent.Use(null);
+                for (var i = _created.Count - 1; i >= 0; i--)
+                {
+                    if (_created[i] != null)
+                    {
+                        Object.DestroyImmediate(_created[i]);
+                    }
+                }
+            }
+
+            private T Track<T>(T created)
+                where T : Object
+            {
+                _created.Add(created);
+                return created;
+            }
+
+            private LoadoutDefinition Loadout(WeaponDefinition weapon, WeaponCategory category, params AbilityDefinition[] abilities)
+            {
+                var loadout = Track(ScriptableObject.CreateInstance<LoadoutDefinition>());
+                loadout.name = weapon.name + "Loadout";
+                loadout.SetSlots(new[] { new LoadoutSlotDefinition(new[] { category }, weapon) });
+                loadout.SetAbilities(abilities);
+                loadout.SwitchSeconds = 0f;
+                return loadout;
+            }
+
+            private CharacterDefinition Character(string id, int maxHealth, LoadoutDefinition loadout, MotorSettings motor, Color color)
+            {
+                var character = Track(ScriptableObject.CreateInstance<CharacterDefinition>());
+                character.name = id;
+                character.Id = id;
+                character.MaxHealth = maxHealth;
+                character.Loadout = loadout;
+                character.MotorSettings = motor;
+                character.BodyColor = color;
+                return character;
+            }
+        }
+
+        [Test]
         public void CreatesDirectionalLight()
         {
             var light = _world.Light;

@@ -41,6 +41,9 @@ namespace Shooter.Runtime
 
         public event Action<Health> HealthReset;
 
+        // 補充や解除を起こさずに Health だけが付け替わったときの知らせ。Health を直に握る部品が握り直す。
+        public event Action<Health> HealthSwapped;
+
         // 引数の文字列は壊れた部位の Id。
         public event Action<Damageable, string> PartBroken;
 
@@ -483,6 +486,43 @@ namespace Shooter.Runtime
             if (missing > 0)
             {
                 _health.TakeDamage(missing);
+            }
+        }
+
+        // HealthReset を出さないのは、受け手 (持ち物・グレネード・状態異常など) がそれをリスポーンとして補充や解除をするため。
+        // 交代のたびに補充されないよう、最大値と今の値だけを替える。
+        public void SwapHealth(int max, int current)
+        {
+            if (max <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(max), max, "max must be positive");
+            }
+
+            if (current <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(current), current, "current must be positive");
+            }
+
+            var wasDead = IsDead;
+            if (_health != null)
+            {
+                _health.Died -= OnHealthDied;
+            }
+
+            _maxHealth = max;
+            _health = new Health(max);
+            _health.Died += OnHealthDied;
+            var missing = max - Math.Min(current, max);
+            if (missing > 0)
+            {
+                _health.TakeDamage(missing);
+            }
+
+            // 倒れた体を起こす交代は、倒れた姿や操作の取り上げを戻す側が HealthReset を待っているので、起き上がりとして出す。
+            HealthSwapped?.Invoke(_health);
+            if (wasDead)
+            {
+                HealthReset?.Invoke(_health);
             }
         }
 

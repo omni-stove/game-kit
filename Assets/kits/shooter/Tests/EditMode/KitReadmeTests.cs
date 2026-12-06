@@ -116,6 +116,35 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheReadmeNamesThePartyItemsThatExist()
+        {
+            var readme = ReadReadme();
+            const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
+            string Nicify(Type type, string field) => ObjectNames.NicifyVariableName(type.GetField(field, fields).Name);
+            var menu = typeof(CharacterDefinition).GetCustomAttributes(typeof(CreateAssetMenuAttribute), false)
+                .Cast<CreateAssetMenuAttribute>()
+                .Single()
+                .menuName;
+
+            Assert.That(readme, Does.Contain("**Assets > Create > " + menu.Replace("/", " > ") + "**"));
+            foreach (var field in new[] { "_id", "_maxHealth", "_loadout", "_motorSettings", "_visualPrefab", "_bodyColor" })
+            {
+                Assert.That(readme, Does.Contain("**" + Nicify(typeof(CharacterDefinition), field) + "**"), field);
+            }
+
+            Assert.That(readme, Does.Contain("`" + nameof(GameContent) + "` の **" + Nicify(typeof(GameContent), "_characters") + "**"));
+            Assert.That(readme, Does.Contain("**" + Nicify(typeof(GameContent), "_rosterTuning") + "**"));
+            Assert.That(readme, Does.Contain("`" + GameKit.Core.RosterJson.MaxMembersItem + "`"));
+            Assert.That(readme, Does.Contain("`" + GameKit.Core.RosterJson.SwapCooldownSecondsItem + "`"));
+            Assert.That(readme, Does.Contain("`" + GameKit.Core.RosterJson.AutoSwapOnDownItem + "`"));
+            Assert.That(readme, Does.Contain("`" + nameof(GameBootstrap) + "`"));
+            Assert.That(PartySwitcher.DefaultMemberBindings, Is.EqualTo(new[] { "<Keyboard>/5", "<Keyboard>/6", "<Keyboard>/7", "<Keyboard>/8" }));
+            Assert.That(PartySwitcher.DefaultNextBindings, Is.EqualTo(new[] { "<Keyboard>/p" }));
+            Assert.That(readme, Does.Contain("5〜8 か P"));
+            Assert.That(readme, Does.Contain("`" + PartySwitcher.LogTag + " swapped`"));
+        }
+
+        [Test]
         public void TheReadmeInstallsTheVersionsOfThePackages()
         {
             var readme = ReadReadme();
