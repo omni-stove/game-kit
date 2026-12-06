@@ -1,0 +1,7 @@
+{
+  "skills": [
+    { "id": "slash", "nameKey": "rpg.skill.slash.name", "descriptionKey": "rpg.skill.slash.description", "mpCost": 0 },
+    { "id": "fire", "nameKey": "rpg.skill.fire.name", "descriptionKey": "rpg.skill.fire.description", "mpCost": 4 },
+    { "id": "heal", "nameKey": "rpg.skill.heal.name", "descriptionKey": "rpg.skill.heal.description", "mpCost": 3 }
+  ]
+}

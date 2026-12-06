@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "id": "6b1f3c2a-8d4e-4a7b-9c1d-2e5f8a0b3c4d",
+      "nameKey": "rpg.item.potion.name",
+      "descriptionKey": "rpg.item.potion.description",
+      "price": 10
+    },
+    {
+      "id": "a3d2e1f0-5b6c-4d7e-8f9a-0b1c2d3e4f5a",
+      "nameKey": "rpg.item.ether.name",
+      "descriptionKey": "rpg.item.ether.description",
+      "price": 30
+    }
+  ]
+}

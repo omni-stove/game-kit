@@ -1,0 +1,6 @@
+{
+  "troops": [
+    { "id": "slimes", "enemyIds": ["slime", "slime"], "nameKey": "rpg.troop.slimes.name" },
+    { "id": "slime-and-bat", "enemyIds": ["slime", "bat"], "nameKey": "rpg.troop.slime-and-bat.name" }
+  ]
+}
