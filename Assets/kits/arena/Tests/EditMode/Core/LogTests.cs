@@ -1,3 +1,4 @@
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace Arena.Core.Tests
@@ -21,6 +22,22 @@ namespace Arena.Core.Tests
             Assert.That(
                 Log.SaveFailed("arena-parts", "disk full"),
                 Is.EqualTo("[Arena] the owned parts could not be saved to 'arena-parts': disk full; the loadout is kept until the game ends"));
+        }
+
+        [Test]
+        public void AMissingPickNamesTheIdAndWhatIsUsedInstead()
+        {
+            Assert.That(
+                Log.PickMissing("robot", "robot.gone", "robot.bastion"),
+                Is.EqualTo("[Arena] no robot 'robot.gone' in the JSON; using 'robot.bastion'"));
+            Assert.That(Log.PickMissing("stage", null, "stage.open"), Is.EqualTo("[Arena] no stage '' in the JSON; using 'stage.open'"));
+        }
+
+        [Test]
+        public void TheEndLineNamesTheWinnerOrADrawAndTheTime()
+        {
+            Assert.That(Log.Ended(Side.Alpha, 12.5), Is.EqualTo("[Arena] Side 0 won after 12.50s"));
+            Assert.That(Log.Ended(null, 180), Is.EqualTo("[Arena] a draw after 180.00s"));
         }
     }
 }

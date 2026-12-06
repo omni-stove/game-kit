@@ -10,7 +10,11 @@ namespace Arena.Tests
         [Test]
         public void EveryPathIsADistinctFileInTheKitFolder()
         {
-            var paths = new[] { ResourcePaths.TuningPath, ResourcePaths.PartsPath, ResourcePaths.RobotsPath, ResourcePaths.StarterPath, ResourcePaths.StagesPath, ResourcePaths.BehaviorsPath };
+            var paths = new[]
+            {
+                ResourcePaths.TuningPath, ResourcePaths.PartsPath, ResourcePaths.RobotsPath, ResourcePaths.StarterPath, ResourcePaths.StagesPath,
+                ResourcePaths.InputActionsPath, ResourcePaths.BehaviorsPath,
+            };
 
             Assert.That(paths, Is.Unique);
             foreach (var path in paths)
@@ -35,6 +39,7 @@ namespace Arena.Tests
             Assert.That(robots, Is.Not.Null);
             Assert.That(starter, Is.Not.Null);
             Assert.That(stages, Is.Not.Null);
+            Assert.That(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath), Is.Not.Null);
             Assert.That(behaviors, Is.Not.Null);
             Assert.That(SpecJson.Parse(tuning.text, tuning.name).Gravity, Is.EqualTo(Spec.DefaultGravity));
             var catalog = PartsJson.Parse(parts.text, parts.name);

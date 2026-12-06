@@ -28,6 +28,7 @@ namespace Arena.Core.Tests
             Assert.That(spec.RobotRadius, Is.EqualTo(expected.RobotRadius));
             Assert.That(spec.RobotHeight, Is.EqualTo(expected.RobotHeight));
             Assert.That(spec.AirDashSeconds, Is.EqualTo(expected.AirDashSeconds));
+            Assert.That(spec.CameraFitMargin, Is.EqualTo(expected.CameraFitMargin));
         }
 
         [Test]

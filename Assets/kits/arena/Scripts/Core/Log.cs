@@ -1,3 +1,6 @@
+using System.Globalization;
+using GameKit.Core;
+
 namespace Arena.Core
 {
     // ログの行だけを組み立てる。画面に出す文はキットに持たせず、ゲームがイベントと状態から作る。
@@ -23,6 +26,21 @@ namespace Arena.Core
         public static string ContentRejected(string message)
         {
             return Tag + " the JSON files do not fit together (" + message + "); using the built-in defaults for all of them";
+        }
+
+        // 選んだ機体やステージの id が読んだ JSON に無く、別のものに替えて遊ぶとき。
+        public static string PickMissing(string kind, string id, string fallbackId)
+        {
+            return Tag + " no " + kind + " '" + (id ?? string.Empty) + "' in the JSON; using '" + fallbackId + "'";
+        }
+
+        // 引き分けなら winner は null。
+        public static string Ended(Side? winner, double elapsedSeconds)
+        {
+            var seconds = elapsedSeconds.ToString("0.00", CultureInfo.InvariantCulture) + "s";
+            return winner.HasValue
+                ? Tag + " " + winner.Value + " won after " + seconds
+                : Tag + " a draw after " + seconds;
         }
     }
 }

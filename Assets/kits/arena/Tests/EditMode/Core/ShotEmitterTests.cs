@@ -31,6 +31,22 @@ namespace Arena.Core.Tests
         }
 
         [Test]
+        public void ReleaseCountCountsEachReleaseNotEachProjectile()
+        {
+            var emitter = new ShotEmitter(new ShotPatternSpec(ShotKind.Straight, count: 3, spread: 20f, cooldown: 1f), _owner);
+            var spawned = new List<Projectile>();
+
+            emitter.Tick(_dt, false, Vector3.Zero, Vector3.UnitZ, spawned);
+            Assert.That(emitter.ReleaseCount, Is.EqualTo(0));
+
+            emitter.Tick(_dt, true, Vector3.Zero, Vector3.UnitZ, spawned);
+            Assert.That(emitter.ReleaseCount, Is.EqualTo(1));
+
+            emitter.Tick(_dt, true, Vector3.Zero, Vector3.UnitZ, spawned);
+            Assert.That(emitter.ReleaseCount, Is.EqualTo(1));
+        }
+
+        [Test]
         public void CountShotsAreSpreadEvenlyAcrossTheSpread()
         {
             var emitter = new ShotEmitter(new ShotPatternSpec(ShotKind.Straight, count: 3, spread: 20f), _owner);

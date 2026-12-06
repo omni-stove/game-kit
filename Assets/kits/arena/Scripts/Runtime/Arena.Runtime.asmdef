@@ -3,8 +3,10 @@
     "rootNamespace": "Arena.Runtime",
     "references": [
         "GameKit.Core",
+        "GameKit.World",
         "GameKit.Runtime",
-        "Arena.Core"
+        "Arena.Core",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
