@@ -6,7 +6,8 @@
         "GameKit.World",
         "GameKit.Runtime",
         "GameKit.Samples.Minimal.Core",
-        "GameKit.Samples.Minimal"
+        "GameKit.Samples.Minimal",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [
         "Editor"
@@ -17,6 +18,12 @@
     "precompiledReferences": [],
     "autoReferenced": true,
     "defineConstraints": [],
-    "versionDefines": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.render-pipelines.universal",
+            "expression": "",
+            "define": "GAMEKIT_URP"
+        }
+    ],
     "noEngineReferences": false
 }
