@@ -55,7 +55,7 @@ namespace Adv.Core
 
         public static string StageNotShown(string stageId, string type)
         {
-            return Tag + " stage '" + stageId + "' is of the type '" + type + "', which the novel view does not play; the game must complete it";
+            return Tag + " stage '" + stageId + "' is of the type '" + type + "', which the kit's screens do not play; the game must complete it";
         }
 
         public static string UnknownExpression(string characterId, string expressionId)
@@ -71,6 +71,51 @@ namespace Adv.Core
         public static string Skip(bool on)
         {
             return Tag + " skipping read lines " + (on ? "on" : "off");
+        }
+
+        public static string Examined(string stageId, string placeId, string spotId)
+        {
+            return Tag + " stage '" + stageId + "' examined '" + spotId + "' in '" + placeId + "'";
+        }
+
+        public static string Moved(string stageId, string placeId)
+        {
+            return Tag + " stage '" + stageId + "' moved to '" + placeId + "'";
+        }
+
+        public static string Asked(string stageId, string characterId, string topicId)
+        {
+            return Tag + " stage '" + stageId + "' asked '" + characterId + "' about '" + topicId + "'";
+        }
+
+        public static string Shook(string stageId, string statementId)
+        {
+            return Tag + " stage '" + stageId + "' shook '" + statementId + "'";
+        }
+
+        public static string Presented(string stageId, string evidenceId, string statementId, bool correct, int gauge, int gaugeMax)
+        {
+            return Tag + " stage '" + stageId + "' presented '" + evidenceId + "' at '" + statementId + "': " + Verdict(correct, gauge, gaugeMax);
+        }
+
+        public static string Deduced(string stageId, string partId, bool correct, int gauge, int gaugeMax)
+        {
+            return Tag + " stage '" + stageId + "' deduced '" + partId + "': " + Verdict(correct, gauge, gaugeMax);
+        }
+
+        public static string GameOver(string stageId)
+        {
+            return Tag + " stage '" + stageId + "' game over";
+        }
+
+        public static string Retried(string stageId)
+        {
+            return Tag + " stage '" + stageId + "' retried from the first part";
+        }
+
+        private static string Verdict(bool correct, int gauge, int gaugeMax)
+        {
+            return (correct ? "correct" : "wrong") + " (gauge " + gauge.ToString(CultureInfo.InvariantCulture) + "/" + gaugeMax.ToString(CultureInfo.InvariantCulture) + ")";
         }
     }
 }
