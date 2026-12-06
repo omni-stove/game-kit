@@ -6,7 +6,7 @@ namespace Adv.Core
 {
     // ゲームは StageStarted で PartStarted と ScriptStarted を購読し、証言・空欄と揺さぶりなどのスクリプトを出す。
     // 遊び手の操作は ConfrontationRefusal で断り、例外にしない。
-    public sealed class ConfrontationStageRun : IStageRun
+    public sealed class ConfrontationStageRun : IStageRun, ISaveGuard
     {
         private readonly CaseProgress _progress;
         private StoryScriptRunner _script;
@@ -68,6 +68,9 @@ namespace Adv.Core
         public bool IsOver { get; private set; }
 
         public bool IsPlaying => _started && !_stopped && !_completed;
+
+        // スクリプトの途中ではフラグと証拠品がすでに書き換わり、位置は部分の頭のままなので、流している間は保存を断る。
+        public bool CanSave => _script == null;
 
         // 流しているスクリプト。流していなければ null
         public StoryScriptRunner Script => _script;
