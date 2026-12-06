@@ -38,6 +38,16 @@ namespace Action3D.Core.Tests
             Assert.That(spec.WallJumpLockSeconds, Is.EqualTo(expected.WallJumpLockSeconds));
             Assert.That(spec.GroundPoundHangSeconds, Is.EqualTo(expected.GroundPoundHangSeconds));
             Assert.That(spec.GroundPoundSpeed, Is.EqualTo(expected.GroundPoundSpeed));
+            Assert.That(spec.MaxHealth, Is.EqualTo(expected.MaxHealth));
+            Assert.That(spec.Lives, Is.EqualTo(expected.Lives));
+            Assert.That(spec.CoinsPerHeal, Is.EqualTo(expected.CoinsPerHeal));
+            Assert.That(spec.PickupRadius, Is.EqualTo(expected.PickupRadius));
+            Assert.That(spec.InvulnerableSeconds, Is.EqualTo(expected.InvulnerableSeconds));
+            Assert.That(spec.KnockbackSpeed, Is.EqualTo(expected.KnockbackSpeed));
+            Assert.That(spec.KnockbackHeight, Is.EqualTo(expected.KnockbackHeight));
+            Assert.That(spec.KnockbackSeconds, Is.EqualTo(expected.KnockbackSeconds));
+            Assert.That(spec.StompBounceHeight, Is.EqualTo(expected.StompBounceHeight));
+            Assert.That(spec.FallDamage, Is.EqualTo(expected.FallDamage));
         }
 
         // 体を tuning.json の値で動かし、最高点を書いた数で確かめる。ファイルのジャンプの高さを変えるとこのテストが落ちるので、

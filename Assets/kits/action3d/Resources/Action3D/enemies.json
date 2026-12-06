@@ -1,0 +1,28 @@
+{
+  "enemies": [
+    {
+      "id": "walker",
+      "nameKey": "action3d.enemy.walker",
+      "visualId": "enemy.walker",
+      "radius": 0.5,
+      "height": 1,
+      "patrolSpeed": 2,
+      "chaseSpeed": 4,
+      "sightRange": 6,
+      "stompable": true,
+      "damage": 1
+    },
+    {
+      "id": "spiny",
+      "nameKey": "action3d.enemy.spiny",
+      "visualId": "enemy.spiny",
+      "radius": 0.5,
+      "height": 0.75,
+      "patrolSpeed": 1.5,
+      "chaseSpeed": 3,
+      "sightRange": 5,
+      "stompable": false,
+      "damage": 1
+    }
+  ]
+}

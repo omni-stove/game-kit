@@ -50,6 +50,48 @@ namespace Action3D.Core.Tests
         }
 
         [Test]
+        public void TheGameRulesWrittenAreRead()
+        {
+            var spec = SpecJson.Parse(
+                "{ \"jumpHeight\": 2, \"jumpApexSeconds\": 0.5, \"maxHealth\": 5, \"lives\": 4, \"coinsPerHeal\": 8, \"pickupRadius\": 0.75, "
+                + "\"invulnerableSeconds\": 2, \"knockbackSpeed\": 4, \"knockbackHeight\": 0.5, \"knockbackSeconds\": 0.25, "
+                + "\"stompBounceHeight\": 2, \"fallDamage\": 0 }",
+                _source);
+
+            Assert.That(spec.MaxHealth, Is.EqualTo(5));
+            Assert.That(spec.Lives, Is.EqualTo(4));
+            Assert.That(spec.CoinsPerHeal, Is.EqualTo(8));
+            Assert.That(spec.PickupRadius, Is.EqualTo(0.75f));
+            Assert.That(spec.InvulnerableSeconds, Is.EqualTo(2f));
+            Assert.That(spec.KnockbackSpeed, Is.EqualTo(4f));
+            Assert.That(spec.KnockbackHeight, Is.EqualTo(0.5f));
+            Assert.That(spec.KnockbackSeconds, Is.EqualTo(0.25f));
+            Assert.That(spec.StompBounceHeight, Is.EqualTo(2f));
+            Assert.That(spec.FallDamage, Is.EqualTo(0));
+
+            // 重力 16 で 0.5 と 2 の高さまで上がる速さ。
+            Assert.That(spec.KnockbackVerticalSpeed, Is.EqualTo(4f).Within(1e-4f));
+            Assert.That(spec.StompBounceSpeed, Is.EqualTo(8f).Within(1e-4f));
+        }
+
+        [TestCase("{ \"maxHealth\": 0 }", "maxHealth")]
+        [TestCase("{ \"lives\": 0 }", "lives")]
+        [TestCase("{ \"coinsPerHeal\": 0 }", "coinsPerHeal")]
+        [TestCase("{ \"pickupRadius\": 0 }", "pickupRadius")]
+        [TestCase("{ \"invulnerableSeconds\": -0.01 }", "invulnerableSeconds")]
+        [TestCase("{ \"knockbackSpeed\": -0.01 }", "knockbackSpeed")]
+        [TestCase("{ \"knockbackHeight\": -0.01 }", "knockbackHeight")]
+        [TestCase("{ \"knockbackSeconds\": -0.01 }", "knockbackSeconds")]
+        [TestCase("{ \"stompBounceHeight\": 0 }", "stompBounceHeight")]
+        [TestCase("{ \"fallDamage\": -1 }", "fallDamage")]
+        public void GameRulesJustPastTheEdgesNameTheirItem(string json, string item)
+        {
+            var e = Assert.Throws<TuningJsonException>(() => SpecJson.Parse(json, _source));
+
+            Assert.That(e.Item, Is.EqualTo(item));
+        }
+
+        [Test]
         public void ItemsLeftOutKeepTheirDefaults()
         {
             var spec = SpecJson.Parse("{ \"runSpeed\": 5 }", _source);
