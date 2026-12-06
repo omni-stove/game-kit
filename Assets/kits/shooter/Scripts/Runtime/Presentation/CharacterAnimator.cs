@@ -253,6 +253,7 @@ namespace Shooter.Runtime
             CharacterLook.AttachIfEnabled(this);
             CharacterHitRecoil.AttachIfEnabled(this);
             CharacterHandContact.AttachIfEnabled(this);
+            CharacterStepSmoothing.AttachIfEnabled(this);
         }
 
         private void LateUpdate()

@@ -1,6 +1,8 @@
 <Solution>
   <Project Path="Adv.Core/Adv.Core.csproj" />
   <Project Path="Adv.Core.Tests/Adv.Core.Tests.csproj" />
+  <Project Path="Arena.Core/Arena.Core.csproj" />
+  <Project Path="Arena.Core.Tests/Arena.Core.Tests.csproj" />
   <Project Path="GameKit.Core/GameKit.Core.csproj" />
   <Project Path="GameKit.Core.Tests/GameKit.Core.Tests.csproj" />
   <Project Path="GameKit.Net/GameKit.Net.csproj" />
@@ -33,4 +35,6 @@
   <Project Path="Tactics.Core.Tests/Tactics.Core.Tests.csproj" />
   <Project Path="TopDown.Core/TopDown.Core.csproj" />
   <Project Path="TopDown.Core.Tests/TopDown.Core.Tests.csproj" />
+  <Project Path="Voice.Intent.Server/Voice.Intent.Server.csproj" />
+  <Project Path="Voice.Intent.Server.Tests/Voice.Intent.Server.Tests.csproj" />
 </Solution>
