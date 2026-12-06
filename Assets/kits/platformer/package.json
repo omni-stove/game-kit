@@ -1,0 +1,11 @@
+{
+  "name": "com.omnistove.game-kit.platformer",
+  "version": "0.1.0",
+  "displayName": "Platformer Kit",
+  "description": "Platformer gameplay on the Game Kit core. This version holds only the kit's assemblies, its log lines and the outcome of a run; the gameplay comes in later versions. Platformer.Core also builds with dotnet.",
+  "unity": "6000.6",
+  "documentationUrl": "https://github.com/omni-stove/game-kit/blob/main/Assets/kits/platformer/README.md",
+  "dependencies": {
+    "com.omnistove.game-kit": "0.2.0"
+  }
+}
