@@ -1,0 +1,28 @@
+{
+    "name": "GameKit.Runtime.Universal.Editor",
+    "rootNamespace": "GameKit.Runtime.Universal.Editor",
+    "references": [
+        "GameKit.Runtime.Universal",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "GAMEKIT_URP"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.render-pipelines.universal",
+            "expression": "",
+            "define": "GAMEKIT_URP"
+        }
+    ],
+    "noEngineReferences": false
+}
