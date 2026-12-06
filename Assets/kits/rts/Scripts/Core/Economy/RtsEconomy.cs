@@ -20,6 +20,7 @@ namespace Rts.Core
         private readonly List<int> _gone = new List<int>();
 
         private Game _game;
+        private int _eventsTick = -1;
 
         public RtsEconomy(Content content, RtsEconomySpec spec = null)
         {
@@ -52,11 +53,7 @@ namespace Rts.Core
         public void Advance(Game game)
         {
             Bind(game);
-            if (game.ClearedEvents)
-            {
-                _events.Clear();
-            }
-
+            Rotate(game);
             Forget(game);
             StepProduction(game);
         }
@@ -742,7 +739,18 @@ namespace Rts.Core
 
         private void Emit(Game game, EconomyEventKind kind, int entityId, int sourceId, string factionId, string typeId, int amount)
         {
+            Rotate(game);
             _events.Add(new EconomyEvent(kind, game.Tick, entityId, sourceId, factionId, typeId, amount));
+        }
+
+        // 刻みが変わった最初の接触で前の刻みのイベントを外す。同じ刻みに出たものは Advance でも残す。
+        private void Rotate(Game game)
+        {
+            if (game.Tick != _eventsTick)
+            {
+                _events.Clear();
+                _eventsTick = game.Tick;
+            }
         }
 
         private sealed class Construction
