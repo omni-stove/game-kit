@@ -30,6 +30,14 @@
       "descriptionKey": "rpg.gear.leather-armor.description",
       "price": 40,
       "modifiers": [{ "statId": "defense", "kind": "Flat", "value": 3 }]
+    },
+    {
+      "id": "f7b8c9d0-4e5f-4a6b-8c7d-8e9f0a1b2c34",
+      "kind": "sword",
+      "nameKey": "rpg.gear.iron-sword.name",
+      "descriptionKey": "rpg.gear.iron-sword.description",
+      "price": 100,
+      "modifiers": [{ "statId": "attack", "kind": "Flat", "value": 8 }]
     }
   ]
 }

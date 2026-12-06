@@ -8,9 +8,81 @@ using UnityEngine;
 
 namespace Rpg.Tests
 {
-    // README の手順が名指す型・欄・メニュー・部品・キーが実在するかだけを見る。
+    // README の手順が名指す型・欄・メニュー・部品・キー・引数・ファイルが実在するかだけを見る。
     public sealed class ReadmeTests
     {
+        private const string SampleBuilder = "Samples~/Demo/Scripts/Editor/DemoSceneBuilder.cs";
+        private const string SampleResources = "Samples~/Demo/Resources/RpgDemo";
+
+        [Test]
+        public void ThePlayStepsNameTheSceneBuilder()
+        {
+            var readme = Read("README.md");
+
+            Assert.That(readme, Does.Contain("`" + SceneBuilder.MenuPath.Replace("/", " > ") + "`"));
+            Assert.That(readme, Does.Contain("`" + SceneBuilder.DefaultScenePath + "`"));
+            Assert.That(readme, Does.Contain("-executeMethod Rpg.Editor.SceneBuilder.Build"));
+            Assert.That(typeof(SceneBuilder).GetMethod(nameof(SceneBuilder.Build), System.Type.EmptyTypes), Is.Not.Null);
+            Assert.That(readme, Does.Contain("`" + SceneBuilder.ScenePathArgument + " Assets/....unity`"));
+        }
+
+        [Test]
+        public void TheReplaceStepsNameTheFilesTheCommandsAndTheParts()
+        {
+            var readme = Read("README.md");
+
+            foreach (var file in new[] { ResourcePaths.StringsFile, FieldFiles.NameOf(FieldFile.Scripts), ResourcePaths.SaveSlotsFile })
+            {
+                Assert.That(readme, Does.Contain("`" + (file == ResourcePaths.SaveSlotsFile ? "Resources/Rpg/" : string.Empty) + file + ".json`"), file);
+                Assert.That(File.Exists(Path.Combine(KitRoot(), "Resources", ResourcePaths.Folder, file + ".json")), Is.True, file);
+            }
+
+            Assert.That(readme, Does.Contain("`Resources/Rpg/`"));
+            Assert.That(readme, Does.Contain("`" + StorySaveSlotJson.SlotPrefixItem + "`"));
+            foreach (var command in new[] { FieldCommands.ShopId, FieldCommands.InnId, FieldCommands.BattleId, FieldCommands.SaveId, FieldCommands.ClearId })
+            {
+                Assert.That(readme, Does.Contain("\"" + command + "\""), command);
+            }
+
+            Assert.That(readme, Does.Contain("`\"type\": \"shop\"`"));
+            foreach (var part in new[] { typeof(Bootstrap), typeof(Adventure), typeof(BattleScreen), typeof(MenuScreen) })
+            {
+                Assert.That(readme, Does.Contain("`" + part.Name + "`"), part.Name);
+            }
+        }
+
+        [Test]
+        public void TheSampleStepsNameTheSampleFilesTheMenuAndTheArgument()
+        {
+            var readme = Read("README.md");
+            var builder = Read(SampleBuilder);
+
+            Assert.That(Directory.Exists(Path.Combine(KitRoot(), SampleResources)), Is.True, SampleResources);
+            Assert.That(readme, Does.Contain("`Resources/RpgDemo/`"));
+            Assert.That(builder, Does.Contain("ResourcesFolder = \"RpgDemo\""));
+            Assert.That(readme, Does.Contain("`ResourcesFolder`"));
+            Assert.That(readme, Does.Contain("`Scripts/Editor/DemoSceneBuilder.cs`"));
+
+            Assert.That(readme, Does.Contain("`Tools > Game Kit > Rpg > Build Demo Sample Scene`"));
+            Assert.That(builder, Does.Contain("MenuPath = \"Tools/Game Kit/Rpg/Build Demo Sample Scene\""));
+            Assert.That(readme, Does.Contain("-executeMethod Rpg.Samples.Demo.Editor.DemoSceneBuilder.Build"));
+            Assert.That(builder, Does.Contain("namespace Rpg.Samples.Demo.Editor"));
+            Assert.That(builder, Does.Contain("public static void Build()"));
+            Assert.That(readme, Does.Contain("-rpgDemoScenePath"));
+            Assert.That(builder, Does.Contain("ScenePathArgument = \"-rpgDemoScenePath\""));
+            Assert.That(readme, Does.Contain("`Rpg.Samples.Demo.Tests`"));
+            Assert.That(File.Exists(Path.Combine(KitRoot(), "Samples~/Demo/Tests/EditMode/Rpg.Samples.Demo.Tests.asmdef")), Is.True);
+        }
+
+        [Test]
+        public void ThePackageListsTheDemoSample()
+        {
+            var package = Read("package.json");
+
+            Assert.That(package, Does.Contain("\"path\": \"Samples~/Demo\""));
+            Assert.That(package, Does.Contain("\"displayName\": \"Demo\""));
+        }
+
         [Test]
         public void TheTrialStepsNameTheBuilder()
         {

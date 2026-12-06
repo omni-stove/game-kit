@@ -110,6 +110,9 @@ namespace Rpg.Runtime
 
         public bool IsReady => Game != null && Controls != null;
 
+        // false なら Update で自分の操作を読まず、Tick を呼ぶ側 (Adventure) に任せる。戦闘やメニューの間に同じキーでフィールドを動かさないため。
+        public bool TicksItself { get; set; } = true;
+
         // 欄に入れた JSON。空の欄は Play の始めに Resources/Rpg のファイルで埋める。
         public DataFiles Data
         {
@@ -234,6 +237,30 @@ namespace Rpg.Runtime
                 throw new InvalidOperationException("Begin with the content before starting a game");
             }
 
+            Play(new Game(Content));
+        }
+
+        // 保存 (GameSaveJson) から続ける。読めないか今の内容に合わなければ FormatException で断り、遊んでいるゲームを変えない。
+        public void Continue(string saveData, string sourceName)
+        {
+            if (Content == null)
+            {
+                throw new InvalidOperationException("Begin with the content before continuing a game");
+            }
+
+            if (saveData == null)
+            {
+                throw new ArgumentNullException(nameof(saveData));
+            }
+
+            // フィールドを作る前に読み戻すのは、読み戻しの移動を歩きとして見せず、読み戻した場所から並べ直すため。
+            var game = new Game(Content);
+            GameSaveJson.Read(game, saveData, sourceName);
+            Play(game);
+        }
+
+        private void Play(Game game)
+        {
             if (Game != null)
             {
                 Unsubscribe();
@@ -241,7 +268,7 @@ namespace Rpg.Runtime
 
             ReleaseEvent();
             _bumpedToward = null;
-            Game = new Game(Content);
+            Game = game;
             Field = new Field(Game, FieldContent, _seed);
             Game.Modes.Register(Field);
             Subscribe();
@@ -405,6 +432,7 @@ namespace Rpg.Runtime
             if (_event != null)
             {
                 _event.ChoicesShown -= OnChoicesShown;
+                _event.Suspended -= OnSuspended;
                 _event = null;
             }
 
@@ -420,7 +448,7 @@ namespace Rpg.Runtime
 
         private void Update()
         {
-            if (!IsReady)
+            if (!IsReady || !TicksItself)
             {
                 return;
             }
@@ -630,6 +658,7 @@ namespace Rpg.Runtime
             if (_event != null)
             {
                 _event.ChoicesShown -= OnChoicesShown;
+                _event.Suspended -= OnSuspended;
                 _event = null;
             }
 
@@ -679,8 +708,23 @@ namespace Rpg.Runtime
             ReleaseEvent();
             _event = runner;
             runner.ChoicesShown += OnChoicesShown;
+            runner.Suspended += OnSuspended;
             Debug.Log(Log.EventStarted(Game.MapId, runner.Script.Id), this);
             _window.Bind(runner);
+        }
+
+        // 店・宿・戦闘・セーブ・クリアの命令は Adventure が画面を開いて続けさせる。フィールドだけで遊んでいるときは開く画面が無く、
+        // 止めたままだとイベントから出られないので、ログに残して次の命令へ進める。
+        private void OnSuspended(StoryCommand command)
+        {
+            var runner = _event;
+            if (!TicksItself || runner == null || runner.State != StoryRunnerState.Suspended)
+            {
+                return;
+            }
+
+            Debug.LogWarning(Log.EventCommandRefused(runner.Script.Id, command.Type, "no Adventure opens its screen"), this);
+            runner.Resume();
         }
 
         private void OnEventEnded()

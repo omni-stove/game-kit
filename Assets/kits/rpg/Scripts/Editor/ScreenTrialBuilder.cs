@@ -12,7 +12,8 @@ namespace Rpg.Editor
     // 戦闘とメニューの画面を試すシーンを手で組まずこのスクリプトで組むのは、部品の欄を変えたら組み直すだけで同じシーンが得られるようにするため。
     public static class ScreenTrialBuilder
     {
-        public const string MenuPath = "Tools/Game Kit/RPG/Build Screen Trial Scene";
+        // シーンビルダー (SceneBuilder) と同じ Rpg の下に並べる。
+        public const string MenuPath = "Tools/Game Kit/Rpg/Build Screen Trial Scene";
 
         // キットは Packages の下に入ると書き込めないので、保存先はキットの外の Assets に置く。
         public const string DefaultScenePath = "Assets/Rpg/Scenes/ScreenTrial.unity";

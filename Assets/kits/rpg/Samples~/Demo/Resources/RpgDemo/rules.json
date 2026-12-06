@@ -1,0 +1,14 @@
+{
+  "hpStatId": "maxHp",
+  "mpStatId": "maxMp",
+  "maxPartySize": 4,
+  "maxMoney": 9999999,
+  "start": {
+    "mapId": "port",
+    "x": 2,
+    "y": 3,
+    "members": ["sailor", "cleric"],
+    "money": 100,
+    "items": [{ "itemId": "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f", "count": 2 }]
+  }
+}

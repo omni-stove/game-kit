@@ -1,0 +1,47 @@
+{
+  "scripts": [
+    {
+      "id": "demo.port.fisher",
+      "commands": [
+        { "type": "line", "speakerKey": "demo.npc.fisher.name", "lineKey": "demo.port.fisher.line1" },
+        { "type": "line", "speakerKey": "demo.npc.fisher.name", "lineKey": "demo.port.fisher.line2" }
+      ]
+    },
+    {
+      "id": "demo.port.shop",
+      "commands": [
+        { "type": "line", "speakerKey": "demo.npc.merchant.name", "lineKey": "demo.port.shop.welcome" },
+        { "type": "shop", "shopId": "harbor-shop" },
+        { "type": "line", "speakerKey": "demo.npc.merchant.name", "lineKey": "demo.port.shop.bye" }
+      ]
+    },
+    {
+      "id": "demo.port.inn",
+      "commands": [
+        { "type": "line", "speakerKey": "demo.npc.keeper.name", "lineKey": "demo.port.inn.welcome" },
+        { "type": "inn", "innId": "harbor-inn" },
+        { "type": "line", "speakerKey": "demo.npc.keeper.name", "lineKey": "demo.port.inn.record" },
+        { "type": "save" },
+        { "type": "line", "speakerKey": "demo.npc.keeper.name", "lineKey": "demo.port.inn.bye" }
+      ]
+    },
+    {
+      "id": "demo.lighthouse.lamp",
+      "commands": [
+        { "type": "line", "lineKey": "demo.lighthouse.lamp.line1" },
+        { "type": "save" }
+      ]
+    },
+    {
+      "id": "demo.lighthouse.bird",
+      "commands": [
+        { "type": "line", "speakerKey": "demo.npc.storm-bird.name", "lineKey": "demo.lighthouse.bird.line1" },
+        { "type": "battle", "troopId": "storm-bird", "otherwise": "fled" },
+        { "type": "line", "lineKey": "demo.lighthouse.bird.won" },
+        { "type": "clear" },
+        { "type": "end" },
+        { "label": "fled", "type": "line", "lineKey": "demo.lighthouse.bird.fled" }
+      ]
+    }
+  ]
+}

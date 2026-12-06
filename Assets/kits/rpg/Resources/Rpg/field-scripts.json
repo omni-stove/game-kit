@@ -20,9 +20,45 @@
       ]
     },
     {
+      "id": "rpg.village.shop",
+      "commands": [
+        { "type": "line", "speakerKey": "rpg.npc.shopkeeper.name", "lineKey": "rpg.village.shop.welcome" },
+        { "type": "shop", "shopId": "village-shop" },
+        { "type": "line", "speakerKey": "rpg.npc.shopkeeper.name", "lineKey": "rpg.village.shop.bye" }
+      ]
+    },
+    {
+      "id": "rpg.village.inn",
+      "commands": [
+        { "type": "line", "speakerKey": "rpg.npc.innkeeper.name", "lineKey": "rpg.village.inn.welcome" },
+        { "type": "inn", "innId": "village-inn" },
+        { "type": "line", "speakerKey": "rpg.npc.innkeeper.name", "lineKey": "rpg.village.inn.record" },
+        { "type": "save" },
+        { "type": "line", "speakerKey": "rpg.npc.innkeeper.name", "lineKey": "rpg.village.inn.bye" }
+      ]
+    },
+    {
       "id": "rpg.meadow.flowers",
       "commands": [
         { "type": "line", "lineKey": "rpg.meadow.flowers.line1" }
+      ]
+    },
+    {
+      "id": "rpg.depths.statue",
+      "commands": [
+        { "type": "line", "lineKey": "rpg.depths.statue.line1" },
+        { "type": "save" }
+      ]
+    },
+    {
+      "id": "rpg.depths.guardian",
+      "commands": [
+        { "type": "line", "speakerKey": "rpg.npc.guardian.name", "lineKey": "rpg.depths.guardian.line1" },
+        { "type": "battle", "troopId": "guardian", "otherwise": "fled" },
+        { "type": "line", "lineKey": "rpg.depths.guardian.won" },
+        { "type": "clear" },
+        { "type": "end" },
+        { "label": "fled", "type": "line", "lineKey": "rpg.depths.guardian.fled" }
       ]
     }
   ]

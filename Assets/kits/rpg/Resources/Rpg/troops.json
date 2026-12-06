@@ -1,6 +1,9 @@
 {
   "troops": [
     { "id": "slimes", "enemyIds": ["slime", "slime"], "nameKey": "rpg.troop.slimes.name" },
-    { "id": "slime-and-bat", "enemyIds": ["slime", "bat"], "nameKey": "rpg.troop.slime-and-bat.name" }
+    { "id": "slime-and-bat", "enemyIds": ["slime", "bat"], "nameKey": "rpg.troop.slime-and-bat.name" },
+    { "id": "goblins", "enemyIds": ["goblin", "goblin"], "nameKey": "rpg.troop.goblins.name" },
+    { "id": "goblin-and-bat", "enemyIds": ["goblin", "bat"], "nameKey": "rpg.troop.goblin-and-bat.name" },
+    { "id": "guardian", "enemyIds": ["guardian"], "nameKey": "rpg.troop.guardian.name" }
   ]
 }

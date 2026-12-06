@@ -142,6 +142,56 @@ namespace Rpg.Core
             return Tag + " chest '" + chestId + "' on map '" + mapId + "' stays closed: the inventory has no room for its items";
         }
 
+        public static string StringsRejected(string name, string error)
+        {
+            return Tag + " the strings '" + name + "' could not be read (" + error + "); showing the keys instead";
+        }
+
+        public static string Title()
+        {
+            return Tag + " title shown";
+        }
+
+        public static string NewGame(string mapId)
+        {
+            return Tag + " new game on map '" + mapId + "'";
+        }
+
+        public static string EventCommandRefused(string scriptId, string command, string reason)
+        {
+            return Tag + " event '" + scriptId + "' could not " + command + " (" + reason + "); going on with the script";
+        }
+
+        public static string Saved(int number, string mapId, int x, int y)
+        {
+            return Tag + " saved to slot " + Number(number) + " on map '" + mapId + "' at " + Cell(x, y);
+        }
+
+        public static string SaveRefused(int number, string reason)
+        {
+            return Tag + " could not save to slot " + Number(number) + ": " + reason;
+        }
+
+        public static string Loaded(int number, string mapId, int x, int y)
+        {
+            return Tag + " loaded slot " + Number(number) + " on map '" + mapId + "' at " + Cell(x, y);
+        }
+
+        public static string LoadRefused(int number, string reason)
+        {
+            return Tag + " could not load slot " + Number(number) + ": " + reason;
+        }
+
+        public static string GameOver(string troopId)
+        {
+            return Tag + " the party was wiped out by '" + troopId + "'; game over";
+        }
+
+        public static string Cleared(string scriptId)
+        {
+            return Tag + " the adventure was cleared by event '" + scriptId + "'";
+        }
+
         private static string Cell(int x, int y)
         {
             return "(" + Number(x) + ", " + Number(y) + ")";

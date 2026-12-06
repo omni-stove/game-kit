@@ -1,0 +1,13 @@
+{
+  "maxLevel": 99,
+  "baseExperience": 10,
+  "exponent": 2,
+  "growth": [
+    { "statId": "maxHp", "gains": [6] },
+    { "statId": "maxMp", "gains": [3] },
+    { "statId": "attack", "gains": [2] },
+    { "statId": "defense", "gains": [2] },
+    { "statId": "magic", "gains": [2] },
+    { "statId": "speed", "gains": [1] }
+  ]
+}

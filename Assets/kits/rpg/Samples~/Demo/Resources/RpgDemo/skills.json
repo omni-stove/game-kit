@@ -1,0 +1,6 @@
+{
+  "skills": [
+    { "id": "harpoon-thrust", "nameKey": "demo.skill.harpoon-thrust.name", "descriptionKey": "demo.skill.harpoon-thrust.description", "mpCost": 0 },
+    { "id": "prayer", "nameKey": "demo.skill.prayer.name", "descriptionKey": "demo.skill.prayer.description", "mpCost": 3 }
+  ]
+}

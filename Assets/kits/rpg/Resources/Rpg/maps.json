@@ -1,6 +1,8 @@
 {
   "maps": [
     { "id": "village", "nameKey": "rpg.map.village.name", "visualId": "rpg.map.village" },
-    { "id": "meadow", "nameKey": "rpg.map.meadow.name", "visualId": "rpg.map.meadow", "troopIds": ["slimes", "slime-and-bat"] }
+    { "id": "meadow", "nameKey": "rpg.map.meadow.name", "visualId": "rpg.map.meadow", "troopIds": ["slimes", "slime-and-bat"] },
+    { "id": "cave", "nameKey": "rpg.map.cave.name", "visualId": "rpg.map.cave", "troopIds": ["goblins", "goblin-and-bat", "slime-and-bat"] },
+    { "id": "depths", "nameKey": "rpg.map.depths.name", "visualId": "rpg.map.depths", "troopIds": ["guardian"] }
   ]
 }

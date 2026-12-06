@@ -8,8 +8,14 @@ namespace Rpg.Runtime
     {
         public const string Folder = ContentFiles.Folder;
         public const string InputActionsFile = "input";
+        public const string ScreenInputFile = ScreenResources.InputFile;
+        public const string MenuFile = MenuJson.FileName;
+        public const string StringsFile = "strings";
+        public const string SaveSlotsFile = "save-slots";
 
         public const string InputActionsPath = Folder + "/" + InputActionsFile;
+        public const string StringsPath = Folder + "/" + StringsFile;
+        public const string SaveSlotsPath = Folder + "/" + SaveSlotsFile;
 
         // ゲームやサンプルが自分の Resources の下の別のフォルダに同じ名前のファイルを置けるよう、フォルダを替えたパスを作る。
         // 同じ Rpg フォルダに置かせないのは、Resources.Load が同じパスの 2 つのファイルのどちらを返すか決まっていないため。
