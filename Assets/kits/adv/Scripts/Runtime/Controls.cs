@@ -69,23 +69,9 @@ namespace Adv.Runtime
 
         public InputAction Find(string action) => _map.FindAction(action, true);
 
-        // InputActionAsset.FromJson は形の誤りをいろいろな例外で返すので、読めない入力の定義として FormatException にそろえる。
-        // core に Input Actions の JSON を読んで形の誤りを 1 つの例外にそろえる型が無いので、tactics の Tactics.Runtime.Controls と同じものをここで持つ。
         public static InputActionAsset Parse(string json)
         {
-            if (json == null)
-            {
-                throw new ArgumentNullException(nameof(json));
-            }
-
-            try
-            {
-                return InputActionAsset.FromJson(json);
-            }
-            catch (Exception e) when (!(e is OutOfMemoryException))
-            {
-                throw new FormatException("the input actions could not be read: " + e.Message, e);
-            }
+            return GameKit.Runtime.InputActionsJson.Parse(json);
         }
 
         public static Controls Load(string json)
