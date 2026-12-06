@@ -39,6 +39,9 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("足の接地と階段の着地点の調整値、地面のレイヤー、骨のパス。空なら既定の調整値と既定のリグの骨のパスで当てる")]
         private FootPlacementSettings _footPlacement;
 
+        [SerializeField, Tooltip("人型のリグに、段差で腰の高さをなめらかに動かす部品 (CharacterStepSmoothing) を自動で付けるか。追う速さと遅れの上限は足の接地の設定 (FootPlacementSettings) で決める")]
+        private bool _smoothStepHeight;
+
         [Header("姿勢ごとの重み")]
         [SerializeField, Range(0f, 1f), Tooltip("止まって立っている")]
         private float _standWeight = DefaultStandWeight;
@@ -89,6 +92,12 @@ namespace Shooter.Runtime
         {
             get => _footPlacement;
             set => _footPlacement = value;
+        }
+
+        public bool SmoothStepHeight
+        {
+            get => _smoothStepHeight;
+            set => _smoothStepHeight = value;
         }
 
         public static CharacterFootPlacementSettings Load()

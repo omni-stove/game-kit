@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using Rpg.Core;
@@ -83,6 +84,35 @@ namespace Rpg.Tests
             Assert.That(_trial.Game.Modes.Current, Is.EqualTo(ModeKind.Menu));
             Assert.That(_trial.MenuMode.Inn.Id, Is.EqualTo(ScreenTrial.DefaultInnId));
             Assert.That(_trial.Menu.Page, Is.EqualTo(MenuPage.Inn));
+        }
+
+        [Test]
+        public void AWipedPartyThatCannotPayTheInnStartsOverFromTheFirstBattle()
+        {
+            var content = ScreenResources.LoadContent();
+            _trial.Begin(content, ScreenResources.LoadMenu(content));
+            PlayToTheResult();
+            _trial.Tick(ScreenCommand.Confirm, 0f);
+            Assert.That(_trial.Battles, Is.EqualTo(1));
+            Assert.That(_trial.Game.Modes.Current, Is.EqualTo(ModeKind.Menu));
+
+            var broke = _trial.Game;
+            Assert.That(broke.TrySpendMoney(broke.Money), Is.True);
+            Assert.That(broke.Money, Is.LessThan(_trial.MenuMode.Spec.FindInn(ScreenTrial.DefaultInnId).Price));
+            foreach (var member in broke.Party.Members)
+            {
+                member.SetHp(0);
+            }
+
+            LogAssert.Expect(LogType.Log, new Regex(Regex.Escape("[Rpg] the battle with '" + ScreenTrial.DefaultTroopIds[1] + "' could not start (NotAllowed)")));
+            _trial.Tick(ScreenCommand.Cancel, 0f);
+            _trial.Tick(ScreenCommand.Cancel, 0f);
+
+            Assert.That(_trial.Game, Is.Not.SameAs(broke));
+            Assert.That(_trial.Battles, Is.EqualTo(0));
+            Assert.That(_trial.Game.Modes.Current, Is.EqualTo(ModeKind.Battle));
+            Assert.That(_trial.Battle.Battle.Troop.Id, Is.EqualTo(ScreenTrial.DefaultTroopIds[0]));
+            Assert.That(_trial.Game.Party.Members.All(m => !m.IsDown), Is.True);
         }
 
         private void PlayToTheResult()

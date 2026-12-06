@@ -389,7 +389,7 @@ namespace Rpg.Runtime
                 : _text.Get(NameKeyOr(battler.Enemy.NameKey, battler.Enemy.Id));
         }
 
-        // スキル・道具・装備の名前を Id で引く。どれでもない Id (属性や状態異常) はそのまま返す。
+        // スキル・道具・装備・状態異常の名前を Id で引く。どれでもない Id (属性など) はそのまま返す。
         private string UseNameOf(string id)
         {
             if (string.IsNullOrEmpty(id))
@@ -435,6 +435,7 @@ namespace Rpg.Runtime
             if (_camera == null)
             {
                 _camera = new GameObject("Camera").AddComponent<Camera>();
+                _camera.gameObject.AddComponent<AudioListener>();
             }
         }
 

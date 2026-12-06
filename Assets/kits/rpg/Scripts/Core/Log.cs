@@ -9,12 +9,12 @@ namespace Rpg.Core
 
         public static string ContentRejected(string message)
         {
-            return Tag + " the content could not be read (" + message + "); the screens cannot be played";
+            return Tag + " the content could not be read (" + message + "); the game cannot be played";
         }
 
         public static string InputMissing(string path)
         {
-            return Tag + " no input actions at Resources/" + path + ".json; the screens cannot be played";
+            return Tag + " no input actions at Resources/" + path + ".json; the game cannot be played";
         }
 
         public static string InputRejected(string name, string message)
@@ -86,6 +86,65 @@ namespace Rpg.Core
         public static string Stayed(string innId, InnResult result, int money)
         {
             return Tag + " stayed at '" + innId + "': " + result + " (money " + Number(money) + ")";
+        }
+
+        public static string NoFieldMap(string mapId)
+        {
+            return mapId.Length == 0
+                ? Tag + " the game starts on no map; set start.mapId in the rules to walk the field"
+                : Tag + " map '" + mapId + "' has no terrain in the field; add it to the field to walk it";
+        }
+
+        public static string MapEntered(string mapId, int x, int y)
+        {
+            return Tag + " entered map '" + mapId + "' at " + Cell(x, y);
+        }
+
+        public static string Encounter(string mapId, int x, int y, string troopId, int steps)
+        {
+            return Tag + " encounter with troop '" + troopId + "' on map '" + mapId + "' at " + Cell(x, y)
+                + " after " + Number(steps) + " steps";
+        }
+
+        public static string NoBattleMode(string troopId)
+        {
+            return Tag + " no battle mode is registered, so the battle with troop '" + troopId + "' ends at once; back to the field";
+        }
+
+        public static string ModeChanged(ModeKind from, ModeKind to)
+        {
+            return Tag + " mode " + from + " -> " + to;
+        }
+
+        public static string EventStarted(string mapId, string scriptId)
+        {
+            return Tag + " event '" + scriptId + "' started on map '" + mapId + "'";
+        }
+
+        public static string EventEnded(string scriptId)
+        {
+            return Tag + " event '" + scriptId + "' ended";
+        }
+
+        public static string ChoiceNotShown(string scriptId, int count)
+        {
+            return Tag + " event '" + scriptId + "' shows " + Number(count)
+                + " choices, which the field does not show; choosing the first (show them in the game's UI to let the player choose)";
+        }
+
+        public static string ChestOpened(string mapId, string chestId, int money)
+        {
+            return Tag + " opened chest '" + chestId + "' on map '" + mapId + "' (money " + Number(money) + ")";
+        }
+
+        public static string ChestNoRoom(string mapId, string chestId)
+        {
+            return Tag + " chest '" + chestId + "' on map '" + mapId + "' stays closed: the inventory has no room for its items";
+        }
+
+        private static string Cell(int x, int y)
+        {
+            return "(" + Number(x) + ", " + Number(y) + ")";
         }
 
         private static string Number(int value)

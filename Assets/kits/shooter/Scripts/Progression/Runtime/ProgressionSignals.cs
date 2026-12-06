@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using GameKit.Core;
+using GameKit.Runtime;
 
 namespace Shooter.Runtime
 {

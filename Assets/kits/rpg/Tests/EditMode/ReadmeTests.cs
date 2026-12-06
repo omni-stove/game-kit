@@ -8,13 +8,13 @@ using UnityEngine;
 
 namespace Rpg.Tests
 {
-    // README の手順が名指す型・欄・メニュー・キーが実在するかだけを見る。
+    // README の手順が名指す型・欄・メニュー・部品・キーが実在するかだけを見る。
     public sealed class ReadmeTests
     {
         [Test]
         public void TheTrialStepsNameTheBuilder()
         {
-            var readme = Read();
+            var readme = Read("README.md");
 
             Assert.That(readme, Does.Contain("`" + ScreenTrialBuilder.MenuPath + "`"));
             Assert.That(readme, Does.Contain("`" + ScreenTrialBuilder.DefaultScenePath + "`"));
@@ -23,7 +23,7 @@ namespace Rpg.Tests
         [Test]
         public void TheScreenStepsNameThePartsTheScreensTake()
         {
-            var readme = Read();
+            var readme = Read("README.md");
 
             Assert.That(readme, Does.Contain("`Game.Modes`"));
             Assert.That(typeof(Game).GetProperty(nameof(Game.Modes)), Is.Not.Null);
@@ -63,7 +63,7 @@ namespace Rpg.Tests
         [Test]
         public void ThePlayerStepsNameTheBoundKeys()
         {
-            var readme = Read();
+            var readme = Read("README.md");
             var input = ScreenResources.LoadInput().text;
 
             foreach (var (named, path) in new[]
@@ -81,14 +81,39 @@ namespace Rpg.Tests
             }
         }
 
-        private static string Read()
+        [Test]
+        public void TheFieldStepsNameTheBootstrapAndTheBoundKeys()
+        {
+            var readme = Read("README.md");
+
+            Assert.That(readme, Does.Contain("`" + typeof(Bootstrap).FullName + "`"));
+
+            var input = Read("Resources/" + ResourcePaths.InputActionsPath + ".json");
+            foreach (var key in new[] { "w", "a", "s", "d", "upArrow", "enter", "space", "e" })
+            {
+                Assert.That(input, Does.Contain("\"<Keyboard>/" + key + "\""), key);
+            }
+
+            Assert.That(input, Does.Contain("\"<Gamepad>/leftStick\""));
+            Assert.That(input, Does.Contain("\"<Gamepad>/dpad\""));
+            Assert.That(input, Does.Contain("\"<Gamepad>/buttonSouth\""));
+        }
+
+        private static string Read(string relative)
+        {
+            var path = Path.Combine(KitRoot(), relative);
+            Assert.That(File.Exists(path), Is.True, path);
+            return File.ReadAllText(path);
+        }
+
+        private static string KitRoot()
         {
             for (var directory = new DirectoryInfo(Directory.GetCurrentDirectory()); directory != null; directory = directory.Parent)
             {
-                var path = Path.Combine(directory.FullName, "Assets", "kits", "rpg", "README.md");
-                if (File.Exists(path))
+                var root = Path.Combine(directory.FullName, "Assets", "kits", "rpg");
+                if (File.Exists(Path.Combine(root, "package.json")))
                 {
-                    return File.ReadAllText(path);
+                    return root;
                 }
             }
 

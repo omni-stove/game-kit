@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using GameKit.Core;
 using NUnit.Framework;
 using Rpg.Core;
 using Rpg.Runtime;
@@ -267,6 +268,40 @@ namespace Rpg.Tests
             Assert.That(_screen.Battle, Is.Null);
             Assert.That(_mode.Current, Is.Not.Null);
             Assert.That(_game.Modes.Current, Is.EqualTo(ModeKind.Battle));
+        }
+
+        [Test]
+        public void AStatusEventNamesTheStatusByItsNameKey()
+        {
+            var spec = new BattleSpec(
+                statuses: new[] { new BattleStatusSpec("poison", nameKey: "status.poison") },
+                skills: new[]
+                {
+                    new BattleUseSpec("fireball", new BattleEffectSpec(BattleTarget.AllFoes, BattleEffectKind.Afflict, statusId: "poison", statusChance: 1f)),
+                });
+            var mode = new BattleMode(spec, 1);
+            var game = new Game(ScreenTestContent.Read());
+            game.Modes.Register(mode);
+            var table = new StringTable(new Dictionary<string, string>
+            {
+                [ScreenKeys.DefaultEventPrefix + "statusAfflicted"] = "{2}",
+                ["status.poison"] = "Poison",
+            });
+            _screen.Use(new TextLookup(() => table));
+            _screen.Begin(game, mode);
+            game.StartBattle("slimes");
+            _screen.Tick(ScreenCommand.Down, 0f);
+            _screen.Tick(ScreenCommand.Confirm, 0f);
+            _screen.Tick(ScreenCommand.Confirm, 0f);
+
+            var shown = new List<string>();
+            for (var step = 0; step < 20 && _screen.Phase == BattlePhase.Playing; step++)
+            {
+                shown.Add(_screen.Message);
+                _screen.Tick(ScreenCommand.Confirm, 0f);
+            }
+
+            Assert.That(shown, Does.Contain("Poison"), "{2} is the status's name key looked up, not its Id");
         }
 
         private BattleScreen NewScreen(BattleLook look)

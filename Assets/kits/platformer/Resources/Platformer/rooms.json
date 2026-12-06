@@ -1,0 +1,150 @@
+{
+  "tileSize": 1,
+  "startRoom": "entry",
+  "start": [2, 1],
+  "goal": "goal",
+  "rooms": [
+    {
+      "id": "entry",
+      "nameKey": "platformer.room.entry",
+      "visualId": "room.entry",
+      "tiles": [
+        "####################",
+        "#..................#",
+        "#..................#",
+        "#..................#",
+        "#..................#",
+        "#...................",
+        "#...................",
+        "#...................",
+        "#...................",
+        "####################"
+      ],
+      "exits": [
+        { "id": "east", "side": "Right", "start": 1, "length": 4, "to": "pit", "toExit": "west" }
+      ],
+      "pickups": [
+        { "id": "dash-orb", "ability": "dash", "at": [14, 1] }
+      ],
+      "savePoints": [
+        { "id": "entry-save", "at": [4, 1] }
+      ],
+      "enemies": [
+        { "kind": "walker", "at": [9, 1] }
+      ]
+    },
+    {
+      "id": "pit",
+      "nameKey": "platformer.room.pit",
+      "visualId": "room.pit",
+      "tiles": [
+        "##############################",
+        "#............................#",
+        "#............................#",
+        "#............................#",
+        "#............................#",
+        "..............................",
+        "..............................",
+        "..............................",
+        "..............................",
+        "##########.........###########"
+      ],
+      "exits": [
+        { "id": "west", "side": "Left", "start": 1, "length": 4, "to": "entry", "toExit": "east" },
+        { "id": "east", "side": "Right", "start": 1, "length": 4, "to": "tower", "toExit": "west" }
+      ],
+      "pickups": [
+        { "id": "double-jump-orb", "ability": "double-jump", "at": [24, 1] }
+      ],
+      "savePoints": [
+        { "id": "pit-save", "at": [22, 1] }
+      ],
+      "enemies": [
+        { "kind": "chaser", "at": [5, 1] },
+        { "kind": "shooter", "at": [27, 1] }
+      ]
+    },
+    {
+      "id": "tower",
+      "nameKey": "platformer.room.tower",
+      "visualId": "room.tower",
+      "tiles": [
+        "########################",
+        "#......................#",
+        "#......................#",
+        "#.......................",
+        "#.......................",
+        "#.......................",
+        "#.......................",
+        "............############",
+        "............############",
+        "............############",
+        "............############",
+        "########################"
+      ],
+      "exits": [
+        { "id": "west", "side": "Left", "start": 1, "length": 4, "to": "pit", "toExit": "east" },
+        { "id": "east", "side": "Right", "start": 5, "length": 4, "to": "shaft", "toExit": "west" }
+      ],
+      "pickups": [
+        { "id": "wall-jump-orb", "ability": "wall-jump", "at": [16, 5] }
+      ],
+      "savePoints": [
+        { "id": "tower-save", "at": [19, 5] }
+      ],
+      "enemies": [
+        { "kind": "chaser", "at": [5, 1] },
+        { "kind": "walker", "at": [14, 5] }
+      ]
+    },
+    {
+      "id": "shaft",
+      "nameKey": "platformer.room.shaft",
+      "visualId": "room.shaft",
+      "tiles": [
+        "#..#",
+        "#..#",
+        "#..#",
+        "#..#",
+        "#..#",
+        "#..#",
+        "#..#",
+        "#..#",
+        "#..#",
+        "#..#",
+        "#..#",
+        "#..#",
+        "#..#",
+        "#..#",
+        "#..#",
+        "#..#",
+        "...#",
+        "...#",
+        "...#",
+        "####"
+      ],
+      "exits": [
+        { "id": "west", "side": "Left", "start": 1, "length": 3, "to": "tower", "toExit": "east" },
+        { "id": "north", "side": "Up", "start": 1, "length": 2, "to": "goal", "toExit": "south" }
+      ]
+    },
+    {
+      "id": "goal",
+      "nameKey": "platformer.room.goal",
+      "visualId": "room.goal",
+      "tiles": [
+        "########",
+        "#......#",
+        "#......#",
+        "#......#",
+        "#......#",
+        "#......#",
+        "#......#",
+        "#..#####"
+      ],
+      "exits": [
+        { "id": "south", "side": "Down", "start": 1, "length": 2, "to": "shaft", "toExit": "north" }
+      ]
+    }
+  ]
+}

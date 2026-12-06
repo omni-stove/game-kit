@@ -4,7 +4,8 @@
     "references": [
         "GameKit.Core",
         "GameKit.Runtime",
-        "Shmup.Core"
+        "Shmup.Core",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
