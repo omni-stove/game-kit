@@ -1,0 +1,21 @@
+{
+    "name": "Action3D.Editor",
+    "rootNamespace": "Action3D.Editor",
+    "references": [
+        "GameKit.Core",
+        "GameKit.Runtime",
+        "Action3D.Core",
+        "Action3D.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

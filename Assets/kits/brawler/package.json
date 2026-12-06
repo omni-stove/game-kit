@@ -1,0 +1,11 @@
+{
+  "name": "com.omnistove.game-kit.brawler",
+  "version": "0.1.0",
+  "displayName": "Brawler Kit",
+  "description": "Beat 'em up gameplay on the Game Kit core. This version is the skeleton: the engine-free Brawler.Core assembly with its log lines and outcome, and the Brawler.Runtime and Brawler.Editor assemblies; the gameplay comes in later versions. Brawler.Core also builds with dotnet.",
+  "unity": "6000.6",
+  "documentationUrl": "https://github.com/omni-stove/game-kit/blob/main/Assets/kits/brawler/README.md",
+  "dependencies": {
+    "com.omnistove.game-kit": "0.2.0"
+  }
+}

@@ -1,0 +1,16 @@
+{
+    "name": "Action3D.Core",
+    "rootNamespace": "Action3D.Core",
+    "references": [
+        "GameKit.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}
