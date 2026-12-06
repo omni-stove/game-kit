@@ -212,7 +212,8 @@ namespace Rts.Runtime
 
             var center = new MapPoint(origin.X + (building.Width * 0.5f), origin.Y + (building.Height * 0.5f));
             _placement.localPosition = _frame.ToWorld(center);
-            _placementBody.localScale = new Vector3(building.Width, PlacementHeight, building.Height);
+            var height = _look.Placement.IsSet ? 1f : PlacementHeight;
+            _placementBody.localScale = new Vector3(building.Width, height, building.Height);
             if (_placementTint != null)
             {
                 _placementTint.Color = placeable ? Palette.PlacementColor : Palette.BlockedPlacementColor;

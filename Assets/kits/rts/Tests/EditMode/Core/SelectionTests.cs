@@ -5,44 +5,59 @@ namespace Rts.Core.Tests
 {
     public sealed class SelectionTests
     {
+        // 定数配列を直接渡すと CA1861 になるので、欄に置く
+        private static readonly int[] _three = { 3 };
+
+        private static readonly int[] _four = { 4 };
+
+        private static readonly int[] _five = { 5 };
+
+        private static readonly int[] _threeFour = { 3, 4 };
+
+        private static readonly int[] _fourFive = { 4, 5 };
+
+        private static readonly int[] _threeFive = { 3, 5 };
+
+        private static readonly int[] _threeFourFive = { 3, 4, 5 };
+
         [Test]
         public void SelectingReplacesAndAddingKeepsTheOrderWithoutRepeats()
         {
             var selection = new Selection();
 
-            selection.SelectUnits(new[] { 3, 4 }, false);
-            selection.SelectUnits(new[] { 4, 5 }, true);
-            Assert.That(selection.Units, Is.EqualTo(new[] { 3, 4, 5 }));
+            selection.SelectUnits(_threeFour, false);
+            selection.SelectUnits(_fourFive, true);
+            Assert.That(selection.Units, Is.EqualTo(_threeFourFive));
 
-            selection.SelectUnits(new[] { 5 }, false);
-            Assert.That(selection.Units, Is.EqualTo(new[] { 5 }));
+            selection.SelectUnits(_five, false);
+            Assert.That(selection.Units, Is.EqualTo(_five));
         }
 
         [Test]
         public void ToggleAddsOrRemovesOneUnit()
         {
             var selection = new Selection();
-            selection.SelectUnits(new[] { 3, 4 }, false);
+            selection.SelectUnits(_threeFour, false);
 
             selection.ToggleUnit(4);
             selection.ToggleUnit(5);
 
-            Assert.That(selection.Units, Is.EqualTo(new[] { 3, 5 }));
+            Assert.That(selection.Units, Is.EqualTo(_threeFive));
         }
 
         [Test]
         public void ABuildingAndUnitsAreNeverSelectedTogether()
         {
             var selection = new Selection();
-            selection.SelectUnits(new[] { 3 }, false);
+            selection.SelectUnits(_three, false);
 
             selection.SelectBuilding(2);
             Assert.That(selection.Units, Is.Empty);
             Assert.That(selection.BuildingId, Is.EqualTo(2));
 
-            selection.SelectUnits(new[] { 4 }, true);
+            selection.SelectUnits(_four, true);
             Assert.That(selection.BuildingId, Is.EqualTo(0));
-            Assert.That(selection.Units, Is.EqualTo(new[] { 4 }));
+            Assert.That(selection.Units, Is.EqualTo(_four));
         }
 
         [Test]
@@ -53,7 +68,7 @@ namespace Rts.Core.Tests
             selection.Changed += () => changes++;
 
             selection.Clear();
-            selection.SelectUnits(new[] { 3 }, false);
+            selection.SelectUnits(_three, false);
             selection.Clear();
 
             Assert.That(changes, Is.EqualTo(2));

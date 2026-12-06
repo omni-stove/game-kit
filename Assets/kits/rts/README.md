@@ -22,6 +22,13 @@
 7. 矢印キーか画面の端で地図を動かし、Q と E で回し、ホイールで寄る。左下のミニマップをクリックするとそこへ動き、右クリックするとそこへ命令する。
 8. Console に `[Rts]` のログが出る。
 
+## 声の命令をつなぐ
+
+1. 試合を作った後に、遊ぶ陣営と言語で `VoiceCommander` を作り、試合の `Battle` と `RtsEconomy` を渡す。
+2. 認識した文を `Hear` に渡す。マウスや Ctrl+数字で班・地点・建物を選んだら、`NoteSquad`・`NoteTarget`・`NoteBuilding` を呼ぶ。
+3. `Game.Advance` の後に毎回 `Update` を呼び、`VoiceReplySpeech.SayAll` で返事を字幕と声に流す。
+4. 言い回しや班の読みを替えるときは、`Resources/Rts/voice.json` を写して書き換える。
+
 ## 確かめる
 
 - `dotnet test dotnet/Rts.Core.Tests`
