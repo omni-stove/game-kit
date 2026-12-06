@@ -39,7 +39,7 @@ description = "Pull skill-kit and re-sync this repo"
 run = "skill-kit game update"
 
 [api]
-description = "Print the API a game uses from the kits installed in the Unity project, read from their source each time: with no argument the genre names (adv, arena, core, platformer, rpg, shmup, shooter, tactics, topdown); with a genre the names of its types that have methods to call, under each namespace (interfaces, enums and data-only types are left out, and found by name from the signatures); with one or more type names (short or with the namespace) each type's kind, bases, public members and [SerializeField] fields. --json prints the same as JSON (make api ARGS=--json). Editor, test and sample code are left out"
+description = "Print the API a game uses from the kits installed in the Unity project, read from their source each time: with no argument the genre names (adv, arena, core, platformer, rpg, rts, shmup, shooter, tactics, topdown); with a genre the names of its types that have methods to call, under each namespace (interfaces, enums and data-only types are left out, and found by name from the signatures); with one or more type names (short or with the namespace) each type's kind, bases, public members and [SerializeField] fields. --json prints the same as JSON (make api ARGS=--json). Editor, test and sample code are left out"
 # 実行権限の無いチェックアウトでも動くよう sh で呼ぶ。引数は mise がこの後ろに付ける
 run = "sh \"Assets/kits/core/Tools~/gamekit\""
 quiet = true
