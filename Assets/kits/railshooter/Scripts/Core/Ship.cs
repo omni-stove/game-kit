@@ -59,5 +59,18 @@ namespace RailShooter.Core
             Health = Math.Max(0, Health - amount);
             return Health;
         }
+
+        // 戻した量を返す。始めの体力より上にはしない。
+        public int Heal(int amount)
+        {
+            if (amount < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(amount), amount, "amount must not be negative");
+            }
+
+            var before = Health;
+            Health = Math.Min(_spec.Health, Health + amount);
+            return Health - before;
+        }
     }
 }

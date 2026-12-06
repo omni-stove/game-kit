@@ -7,6 +7,8 @@ namespace RailShooter.Core.Tests
     public sealed class ContentJsonTests
     {
         private const string _paths = "{\"paths\":[{\"id\":\"canyon\",\"points\":[[0,0,0],[0,0,100]],\"speeds\":[25]}]}";
+        private const string _enemies = "{\"enemies\":[{\"id\":\"drone\",\"motion\":\"Turret\"}],\"bosses\":[{\"id\":\"gate\",\"parts\":[{\"id\":\"core\"}]}]}";
+        private const string _stages = "{\"stages\":[{\"id\":\"run\",\"pathId\":\"canyon\",\"bossId\":\"gate\",\"spawns\":[{\"at\":10,\"enemyId\":\"drone\"}]}]}";
 
         private static readonly float[] _canyonSpeeds = { 25f };
 
@@ -14,6 +16,8 @@ namespace RailShooter.Core.Tests
         {
             "[RailShooter] no 'RailShooter/tuning' was found; using the built-in defaults",
             "[RailShooter] no 'RailShooter/paths' was found; using the built-in defaults",
+            "[RailShooter] no 'RailShooter/enemies' was found; using the built-in defaults",
+            "[RailShooter] no 'RailShooter/stages' was found; using the built-in defaults",
         };
 
         [Test]
@@ -21,11 +25,13 @@ namespace RailShooter.Core.Tests
         {
             var problems = new List<string>();
 
-            var content = ContentJson.Read(new Source("{\"lockOnLimit\":3}", "tuning.json"), new Source(_paths, "paths.json"), problems);
+            var content = Read("{\"lockOnLimit\":3}", _paths, _enemies, _stages, problems);
 
             Assert.That(problems, Is.Empty);
             Assert.That(content.Spec.LockOnLimit, Is.EqualTo(3));
-            Assert.That(content.NewGame("canyon").Runner.Path.Speeds, Is.EqualTo(_canyonSpeeds));
+            var game = content.NewGame("run");
+            Assert.That(game.Runner.Path.Speeds, Is.EqualTo(_canyonSpeeds));
+            Assert.That(game.Stage.BossId, Is.EqualTo("gate"));
         }
 
         [Test]
@@ -33,10 +39,17 @@ namespace RailShooter.Core.Tests
         {
             var problems = new List<string>();
 
-            var content = ContentJson.Read(new Source(null, "RailShooter/tuning"), new Source(null, "RailShooter/paths"), problems);
+            var content = ContentJson.Read(
+                new Source(null, "RailShooter/tuning"),
+                new Source(null, "RailShooter/paths"),
+                new Source(null, "RailShooter/enemies"),
+                new Source(null, "RailShooter/stages"),
+                problems);
 
             Assert.That(content.Spec, Is.SameAs(Spec.Default));
             Assert.That(content.Paths, Is.SameAs(PathCatalog.Default));
+            Assert.That(content.Enemies, Is.SameAs(EnemyCatalog.Default));
+            Assert.That(content.Stages, Is.SameAs(StageCatalog.Default));
             Assert.That(problems, Is.EqualTo(_missingProblems));
         }
 
@@ -45,18 +58,43 @@ namespace RailShooter.Core.Tests
         {
             var problems = new List<string>();
 
-            var content = ContentJson.Read(new Source("{\"lockOnLimit\":0}", "tuning.json"), new Source(_paths, "paths.json"), problems);
+            var content = Read("{\"lockOnLimit\":0}", _paths, _enemies, _stages, problems);
 
             Assert.That(content.Spec, Is.SameAs(Spec.Default));
             Assert.That(content.Paths.Contains("canyon"), Is.True);
+            Assert.That(content.Stages.Contains("run"), Is.True);
             Assert.That(problems, Has.Count.EqualTo(1));
             Assert.That(problems[0], Does.StartWith("[RailShooter] ").And.Contain("lockOnLimit").And.EndWith("; using the built-in defaults"));
         }
 
+        [TestCase("{\"stages\":[{\"id\":\"run\",\"pathId\":\"valley\"}]}", "path 'valley'")]
+        [TestCase("{\"stages\":[{\"id\":\"run\",\"pathId\":\"canyon\",\"spawns\":[{\"at\":10,\"enemyId\":\"wasp\"}]}]}", "enemy 'wasp'")]
+        [TestCase("{\"stages\":[{\"id\":\"run\",\"pathId\":\"canyon\",\"bossId\":\"tower\"}]}", "boss 'tower'")]
+        public void AStageThatNamesSomethingMissingFallsBackForAllFiles(string stages, string named)
+        {
+            var problems = new List<string>();
+
+            var content = Read("{}", _paths, _enemies, stages, problems);
+
+            Assert.That(content, Is.SameAs(Content.Default));
+            Assert.That(problems, Has.Count.EqualTo(1));
+            Assert.That(problems[0], Does.StartWith("[RailShooter] the JSON files do not fit together (").And.Contain(named));
+        }
+
         [Test]
-        public void AnUnknownPathIdIsRefused()
+        public void AnUnknownStageIdIsRefused()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => Content.Default.NewGame("missing"));
+        }
+
+        private static Content Read(string tuning, string paths, string enemies, string stages, ICollection<string> problems)
+        {
+            return ContentJson.Read(
+                new Source(tuning, "tuning.json"),
+                new Source(paths, "paths.json"),
+                new Source(enemies, "enemies.json"),
+                new Source(stages, "stages.json"),
+                problems);
         }
     }
 }

@@ -1,0 +1,26 @@
+{
+  "stages": [
+    {
+      "id": "opening",
+      "pathId": "opening",
+      "bossId": "warden",
+      "spawns": [
+        { "at": 40, "enemyId": "fighter", "ahead": 80, "offset": [-4, 1] },
+        { "at": 40, "enemyId": "fighter", "ahead": 84, "offset": [0, 2] },
+        { "at": 40, "enemyId": "fighter", "ahead": 88, "offset": [4, 1] },
+        { "at": 100, "enemyId": "crosser", "ahead": 60, "offset": [-10, 0] },
+        { "at": 130, "enemyId": "crosser", "ahead": 60, "offset": [10, 2] },
+        { "at": 180, "enemyId": "turret", "ahead": 90, "offset": [-5, -4] },
+        { "at": 180, "enemyId": "turret", "ahead": 100, "offset": [5, -4] },
+        { "at": 260, "enemyId": "fighter", "ahead": 80, "offset": [-3, 0] },
+        { "at": 260, "enemyId": "fighter", "ahead": 80, "offset": [3, 0] },
+        { "at": 320, "enemyId": "crosser", "ahead": 60, "offset": [10, 0] },
+        { "at": 380, "enemyId": "turret", "ahead": 80, "offset": [0, -4] }
+      ],
+      "rings": [
+        { "at": 150, "offset": [0, 0] },
+        { "at": 420, "offset": [0, 2] }
+      ]
+    }
+  ]
+}
