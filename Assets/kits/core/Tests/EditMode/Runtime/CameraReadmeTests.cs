@@ -58,6 +58,12 @@ namespace GameKit.Runtime.Tests
             Assert.That(readme, Does.Contain("`" + nameof(ScreenEffects) + "`"));
             Assert.That(readme, Does.Contain("`ScreenEffects." + nameof(ScreenEffects.Pulse) + "(\"" + ScreenEffectSpec.HitId + "\")`"));
             Assert.That(readme, Does.Contain("`ScreenEffects." + nameof(ScreenEffects.SetLevel) + "`"));
+            Assert.That(readme, Does.Contain("`ScreenEffects." + nameof(ScreenEffects.PulseCommand) + "`"));
+            Assert.That(readme, Does.Contain("`CommandConsoleHost." + nameof(CommandConsoleHost.Register) + "(\"pulse\", effects." + nameof(ScreenEffects.PulseCommand) + ")`"));
+            Assert.That(readme, Does.Contain("`Menu Pulse Id`"));
+            Assert.That(typeof(ScreenEffects).GetField("_menuPulseId", BindingFlags.Instance | BindingFlags.NonPublic), Is.Not.Null);
+            Assert.That(readme, Does.Contain("`Pulse`"));
+            Assert.That(typeof(ScreenEffects).GetMethod("PulseFromMenu", BindingFlags.Instance | BindingFlags.NonPublic).GetCustomAttribute<UnityEngine.ContextMenu>().menuItem, Is.EqualTo("Pulse"));
             Assert.That(readme, Does.Contain("`ScreenEffects." + nameof(ScreenEffects.Sink) + "`"));
             Assert.That(readme, Does.Contain("`" + nameof(IScreenEffectSink) + "`"));
             Assert.That(readme, Does.Contain("`" + ScreenEffects.LogTag + "`"));

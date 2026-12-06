@@ -224,9 +224,70 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void TheConsoleSendsThePulseNamedInTheLine()
+        {
+            _effects.Use(ScreenEffectSpec.Default);
+            var console = AddConsole();
+
+            LogAssert.Expect(LogType.Log, "[ScreenEffects] pulse id=explosion");
+            LogAssert.Expect(LogType.Log, "[Console] ran id=pulse refusal=None");
+            var outcomes = console.Submit("pulse explosion");
+            _effects.Step(0f);
+
+            Assert.That(outcomes, Has.Count.EqualTo(1));
+            Assert.That(outcomes[0].Refusal, Is.EqualTo(ConsoleRefusal.None));
+            Assert.That(_sink.Received[0], Is.EqualTo(new ScreenEffectWeights(0f, 0.5f, 0.5f, 0f, 0.4f, 0.8f, 0f)));
+        }
+
+        [Test]
+        public void TheConsoleWithoutAnIdSendsTheMenuPulse()
+        {
+            _effects.Use(ScreenEffectSpec.Default);
+            var console = AddConsole();
+
+            LogAssert.Expect(LogType.Log, "[ScreenEffects] pulse id=hit");
+            LogAssert.Expect(LogType.Log, "[Console] ran id=pulse refusal=None");
+            console.Submit("pulse");
+            _effects.Step(0f);
+
+            Assert.That(_sink.Received[0], Is.EqualTo(new ScreenEffectWeights(0f, 0f, 0.6f, 0.4f, 0f, 0f, 0f)));
+        }
+
+        [Test]
+        public void TheConsoleFailsOnAnUnknownPulseWithTheKeyAndTheId()
+        {
+            _effects.Use(ScreenEffectSpec.Default);
+            var console = AddConsole();
+
+            LogAssert.Expect(LogType.Warning, "[ScreenEffects] unknown pulse id 'no-such-pulse'; no screen effect for it");
+            LogAssert.Expect(LogType.Log, "[Console] ran id=pulse refusal=Failed");
+            var outcomes = console.Submit("pulse no-such-pulse");
+            _effects.Step(0f);
+
+            Assert.That(outcomes[0].Refusal, Is.EqualTo(ConsoleRefusal.Failed));
+            Assert.That(outcomes[0].Result.MessageKey, Is.EqualTo("console.screenEffects.unknownPulse"));
+            Assert.That(outcomes[0].Result.Arguments, Is.EqualTo(new[] { "no-such-pulse" }));
+            Assert.That(_sink.Received, Is.Empty);
+        }
+
+        [Test]
+        public void ThePulseCommandRefusesNoInvocation()
+        {
+            Assert.Throws<ArgumentNullException>(() => _effects.PulseCommand(null));
+        }
+
+        [Test]
         public void TheLogTagIsScreenEffects()
         {
             Assert.That(ScreenEffects.LogTag, Is.EqualTo("[ScreenEffects]"));
+        }
+
+        private CommandConsoleHost AddConsole()
+        {
+            var console = _host.AddComponent<CommandConsoleHost>();
+            console.Use(new CommandConsoleSpec(commands: new[] { new ConsoleCommandDefinition("pulse", maxArguments: 1, cheat: false) }));
+            console.Register("pulse", _effects.PulseCommand);
+            return console;
         }
 
         private sealed class FakeSink : IScreenEffectSink

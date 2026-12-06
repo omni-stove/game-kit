@@ -108,9 +108,10 @@
 5. 起動時に `CameraRig.Follow` に追う Transform を渡す。速さを自分で数えるゲームは、追う位置を返す関数と、速さを返す関数を渡す。足音の歩調の位相を渡すと、歩きに合わせて揺れる。
 6. 当てたときに `CameraRig.Punch` を呼ぶ。カットのようにほかの者がカメラを動かす間は `CameraRig.Suspend(true)` にし、終わったら `Suspend(false)` と `Snap` で追う先に置き直す。
 7. シーンに `ScreenEffects` を置き、当てたときに `ScreenEffects.Pulse("hit")` のように Id で呼ぶ。続く効果 (ダメージ中の色ずれなど) は `ScreenEffects.SetLevel` で入れ、消すときに 0 を入れる。
-8. URP のプロジェクトでは `GameKit.Runtime.Universal` が Global Volume に効果を書くので、カメラの `Post Processing` を入れる。URP でなければ、`ScreenEffects.Sink` に自分の `IScreenEffectSink` を入れる。何も入っていないと Console に `[ScreenEffects]` の警告が出て、何も描かない。
-9. `radialBlur` を書いた pulse は、「放射状ブラー」の 1. で `RadialBlurFeature` を Renderer に付けてから出る。Global Volume の `Radial Blur` はキットが足すので、Volume の Profile に足さなくてよい。
-10. 動きを減らす設定 (reduced motion) を選んだプレイヤーには、その設定を `CameraRig.Accessibility` と `ScreenEffects.Accessibility` に入れる。先読み・画角・傾き・弾み・揺れと、ブラーと歪みが設定の割合まで小さくなる。点滅を抑える設定は `ScreenEffects.FlashScale` に 0〜1 で入れる。
+8. 試しに効果を出すなら、「コマンドコンソール」の手順で開けるコンソールの JSON に `{ "id": "pulse", "maxArguments": 1, "cheat": false }` を足し、起動時に `CommandConsoleHost.Register("pulse", effects.PulseCommand)` で `ScreenEffects.PulseCommand` を渡す。`pulse explosion` と打つと、その Id の効果が出る。Id を省くと、Inspector の `Menu Pulse Id` に入れた Id の効果が出る。Inspector で `ScreenEffects` の右上のメニューから `Pulse` を選んでも同じ。
+9. URP のプロジェクトでは `GameKit.Runtime.Universal` が Global Volume に効果を書くので、カメラの `Post Processing` を入れる。URP でなければ、`ScreenEffects.Sink` に自分の `IScreenEffectSink` を入れる。何も入っていないと Console に `[ScreenEffects]` の警告が出て、何も描かない。
+10. `radialBlur` を書いた pulse は、「放射状ブラー」の 1. で `RadialBlurFeature` を Renderer に付けてから出る。Global Volume の `Radial Blur` はキットが足すので、Volume の Profile に足さなくてよい。
+11. 動きを減らす設定 (reduced motion) を選んだプレイヤーには、その設定を `CameraRig.Accessibility` と `ScreenEffects.Accessibility` に入れる。先読み・画角・傾き・弾み・揺れと、ブラーと歪みが設定の割合まで小さくなる。点滅を抑える設定は `ScreenEffects.FlashScale` に 0〜1 で入れる。
 
 ## 布の揺れ
 
