@@ -175,10 +175,13 @@ namespace GameKit.Core.Tests
             Refuse<ArgumentNullException>(() => new VisionGrid(grid, null));
             Refuse<ArgumentNullException>(() => new VisionGrid(null, _factions));
             Refuse<ArgumentException>(() => new VisionGrid(grid, Array.Empty<string>()));
-            Refuse<ArgumentException>(() => new VisionGrid(grid, new[] { "blue", " blue" }));
-            Refuse<ArgumentException>(() => new VisionGrid(grid, new[] { " " }));
+            Refuse<ArgumentException>(() => new VisionGrid(grid, _duplicateFactions));
+            Refuse<ArgumentException>(() => new VisionGrid(grid, _blankFactions));
             Assert.Throws<ArgumentOutOfRangeException>(() => new VisionGrid(grid, _factions).BeginSight(2));
         }
+
+        private static readonly string[] _duplicateFactions = { "blue", " blue" };
+        private static readonly string[] _blankFactions = { " " };
 
         private static void Refuse<T>(Func<object> build)
             where T : Exception

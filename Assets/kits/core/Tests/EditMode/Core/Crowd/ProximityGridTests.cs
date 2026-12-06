@@ -8,6 +8,8 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class ProximityGridTests
     {
+        private static readonly int[] _firstTwoIds = { 1, 2 };
+
         [Test]
         public void OnlyUnitsWithinTheRadiusAreReturned()
         {
@@ -17,7 +19,7 @@ namespace GameKit.Core.Tests
             var count = grid.Query(new Vector3(10f, 0f, 10f), 2f, results);
 
             Assert.That(count, Is.EqualTo(2));
-            Assert.That(results.Take(count).Select(hit => hit.Id).OrderBy(id => id).ToArray(), Is.EqualTo(new[] { 1, 2 }));
+            Assert.That(results.Take(count).Select(hit => hit.Id).OrderBy(id => id).ToArray(), Is.EqualTo(_firstTwoIds));
             var second = results.Take(count).Single(hit => hit.Id == 2);
             Assert.That(second.Position, Is.EqualTo(new Vector3(11f, 0f, 10f)));
             Assert.That(second.DistanceSquared, Is.EqualTo(1f));
