@@ -44,20 +44,30 @@ namespace GameKit.Core
                 throw new ArgumentNullException(nameof(text));
             }
 
-            var folded = new StringBuilder(text.Length);
+            var result = new StringBuilder(text.Length);
+            var segment = new StringBuilder(text.Length);
             for (var i = 0; i < text.Length; i++)
             {
                 var c = Fold(text, i, out var used);
                 i += used - 1;
-                if (char.IsWhiteSpace(c) || char.IsPunctuation(c) || char.IsSymbol(c) || char.IsControl(c) || IsVoicedMark(c) || IsSemiVoicedMark(c))
+                if (IsVoicedMark(c) || IsSemiVoicedMark(c))
                 {
                     continue;
                 }
 
-                folded.Append(c);
+                // 消す文字で漢数字の並びを区切り、元の文の区切りをまたいで 1 つの数にまとまらないようにする。
+                if (char.IsWhiteSpace(c) || char.IsPunctuation(c) || char.IsSymbol(c) || char.IsControl(c))
+                {
+                    result.Append(KanjiNumeralsToDigits(segment.ToString()));
+                    segment.Clear();
+                    continue;
+                }
+
+                segment.Append(c);
             }
 
-            return KanjiNumeralsToDigits(folded.ToString());
+            result.Append(KanjiNumeralsToDigits(segment.ToString()));
+            return result.ToString();
         }
 
         // 1 から 0 までの近さ。a と b は Normalize した文字列を渡す。
@@ -159,13 +169,13 @@ namespace GameKit.Core
                         used = 2;
                         c = 'ゔ';
                     }
-                    else if (_voicedBases.IndexOf(c, StringComparison.Ordinal) >= 0)
+                    else if (_voicedBases.Contains(c))
                     {
                         used = 2;
                         c = (char)(c + 1);
                     }
                 }
-                else if (IsSemiVoicedMark(mark) && _semiVoicedBases.IndexOf(c, StringComparison.Ordinal) >= 0)
+                else if (IsSemiVoicedMark(mark) && _semiVoicedBases.Contains(c))
                 {
                     used = 2;
                     c = (char)(c + 2);

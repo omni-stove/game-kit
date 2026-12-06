@@ -17,6 +17,8 @@ namespace GameKit.Core.Tests
         [TestCase("二〇二六", "2026")]
         [TestCase("三万二千", "32000")]
         [TestCase("千葉", "千葉")]
+        [TestCase("アルファ二、十二番倉庫へ", "あるふぁ2" + "12番倉庫へ")]
+        [TestCase("アルファ二、十番倉庫へ", "あるふぁ2" + "10番倉庫へ")]
         [TestCase("「ブラボー」・前進！？", "ぶらぼー前進")]
         public void NormalizeFoldsWidthKanaNumeralsAndPunctuation(string text, string expected)
         {
