@@ -171,7 +171,7 @@ namespace Rts.Core
                 StepOrders();
                 foreach (var system in Setup.Systems)
                 {
-                    system.Step(this);
+                    system.Advance(this);
                 }
 
                 RemoveDead();
@@ -470,7 +470,7 @@ namespace Rts.Core
                 }
 
                 var kind = Setup.Orders.Find(order.KindId);
-                var status = kind.Step(this, unit, order);
+                var status = kind.Advance(this, unit, order);
 
                 // 種類が Step の中でユニットの列を入れ替えていたら、終わった命令は既に列に無い。
                 if (!unit.Alive || unit.CurrentOrder != order)

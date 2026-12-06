@@ -26,7 +26,7 @@ namespace Rts.Core
 
         public IReadOnlyList<PlacementSpec> Units { get; }
 
-        private static IReadOnlyList<PlacementSpec> Copy(IReadOnlyList<PlacementSpec> items, string paramName)
+        private static System.Collections.ObjectModel.ReadOnlyCollection<PlacementSpec> Copy(IReadOnlyList<PlacementSpec> items, string paramName)
         {
             var list = new List<PlacementSpec>();
             foreach (var item in items ?? Array.Empty<PlacementSpec>())

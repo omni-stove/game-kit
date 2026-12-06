@@ -325,7 +325,7 @@ namespace Rts.Core.Tests
                 _log = log;
             }
 
-            public void Step(Game game)
+            public void Advance(Game game)
             {
                 _log.Add(_name + game.Tick.ToString(CultureInfo.InvariantCulture));
             }

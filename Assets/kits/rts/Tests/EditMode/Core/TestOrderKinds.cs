@@ -17,7 +17,7 @@ namespace Rts.Core.Tests
         }
 
         // 種から回す乱数で 1 刻みに 1 歩ずつ動き、通れないマスには入らない。Target の点の X を歩く刻みの数に使う。
-        public OrderStatus Step(Game game, Unit unit, Order order)
+        public OrderStatus Advance(Game game, Unit unit, Order order)
         {
             var dx = (game.Random.NextFloat() - 0.5f) * unit.Spec.Speed * game.TickSeconds;
             var dy = (game.Random.NextFloat() - 0.5f) * unit.Spec.Speed * game.TickSeconds;
@@ -43,7 +43,7 @@ namespace Rts.Core.Tests
             return order.Target.Kind == OrderTargetKind.Entity;
         }
 
-        public OrderStatus Step(Game game, Unit unit, Order order)
+        public OrderStatus Advance(Game game, Unit unit, Order order)
         {
             var amount = int.Parse(order.TypeId, CultureInfo.InvariantCulture) + game.Random.NextInt(3);
             if (!game.Damage(order.Target.EntityId, amount))
@@ -72,7 +72,7 @@ namespace Rts.Core.Tests
             return true;
         }
 
-        public OrderStatus Step(Game game, Unit unit, Order order)
+        public OrderStatus Advance(Game game, Unit unit, Order order)
         {
             return unit.OrderTicks + 1 >= (int)order.Target.Point.X ? OrderStatus.Done : OrderStatus.Running;
         }
@@ -97,7 +97,7 @@ namespace Rts.Core.Tests
             return unit.TypeId == _unitTypeId;
         }
 
-        public OrderStatus Step(Game game, Unit unit, Order order)
+        public OrderStatus Advance(Game game, Unit unit, Order order)
         {
             return OrderStatus.Done;
         }

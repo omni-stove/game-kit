@@ -9,6 +9,6 @@ namespace Rts.Core
         bool Accepts(Game game, Unit unit, Order order);
 
         // 列の先頭にある間、刻みごとに 1 度呼ぶ。Done か Failed を返すと列から外し、次の命令に移る。
-        OrderStatus Step(Game game, Unit unit, Order order);
+        OrderStatus Advance(Game game, Unit unit, Order order);
     }
 }
