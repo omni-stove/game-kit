@@ -7,6 +7,7 @@
         "RailShooter.Core",
         "RailShooter.Runtime",
         "RailShooter.Editor",
+        "Unity.InputSystem",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
