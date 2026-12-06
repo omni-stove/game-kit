@@ -7,9 +7,10 @@ using UnityEngine;
 
 namespace Adv.Runtime
 {
-    // 画面の文 (章の名前・調べる所の一覧など) を持たないのは、キットの進行から表示の文と UI の型を外すため。ゲームは GameStarted で CaseProgress を受け取り、
-    // そのイベントと状態から自分の UI を作る。ノベルの段階だけは、core のメッセージ窓と差し替えできる選択肢・バックログの部品でここが見せる。
-    public sealed class Bootstrap : MonoBehaviour
+    // ゲームは GameStarted で CaseProgress を受け取り、そのイベントと状態から自分の UI を足せる。
+    // キットが見せるのはノベル・調査・対決・結末の段階で、台詞は core のメッセージ窓に、画面の部品は差し替えできる Prefab に出す。
+    // 画面の文はキーで引き、進行 (Adv.Core) には表示の文と UI の型を持たせない。
+    public sealed partial class Bootstrap : MonoBehaviour
     {
         private static readonly string[] _caseFiles =
         {
@@ -40,11 +41,23 @@ namespace Adv.Runtime
         [SerializeField]
         private Sounds _sounds = new Sounds();
 
+        [SerializeField]
+        private ScreenKeys _keys = new ScreenKeys();
+
         [SerializeField, Tooltip("選択肢を出す部品の Prefab (ChoiceView を持つ)。空ならキットの仮の部品を OnGUI で描く")]
         private AssetOverride<ChoiceView> _choicePrefab;
 
         [SerializeField, Tooltip("バックログを出す部品の Prefab (BacklogView を持つ)。空ならキットの仮の部品を OnGUI で描く")]
         private AssetOverride<BacklogView> _backlogPrefab;
+
+        [SerializeField, Tooltip("調査の画面の部品の Prefab (InvestigationView を持つ)。空ならキットの仮の部品を OnGUI で描く")]
+        private AssetOverride<InvestigationView> _investigationPrefab;
+
+        [SerializeField, Tooltip("対決の画面の部品の Prefab (ConfrontationView を持つ)。空ならキットの仮の部品を OnGUI で描く")]
+        private AssetOverride<ConfrontationView> _confrontationPrefab;
+
+        [SerializeField, Tooltip("移動先・話題・証拠品・推理の候補の一覧を出す部品の Prefab (MenuView を持つ)。空ならキットの仮の部品を OnGUI で描く")]
+        private AssetOverride<MenuView> _menuPrefab;
 
         [SerializeField]
         private MessageWindow _window;
@@ -61,11 +74,20 @@ namespace Adv.Runtime
         private BacklogView _backlog;
         private TextLookup _text = new TextLookup(null);
 
+        // 見せている段階。段階の知らせを外すのに使う。
+        private IStageRun _run;
+
         // 選択肢とバックログの部品に今見せているか。毎フレーム同じ物を渡し直さず、変わったときだけ渡すため。
         private bool _choicesShown;
         private bool _backlogShown;
 
+        // 調査・対決・一覧の部品に渡す物が変わったか。Tick の終わりに 1 度だけ渡し直す。
+        private bool _screensDirty;
+
         public event Action<CaseProgress> GameStarted;
+
+        // キットが見せる段階の種類。ゲームが自分で事件を読むときも、この組を CaseContentJson.Read に渡せば Begin で遊べる。
+        public static StageTypeSet StageTypes { get; } = ConfrontationStageTypes.AddTo(StageTypeSet.Default.With(new InvestigationStageType()));
 
         public CaseContent Content { get; private set; }
 
@@ -79,6 +101,9 @@ namespace Adv.Runtime
         // 今のノベルの段階。ノベルでない段階や、事件を終えた後は null
         public NovelStageRun Novel { get; private set; }
 
+        // 窓につないで流しているスクリプト。ノベルの段階の台詞、調べた・聞いた・揺さぶったときの台詞、結末の台詞のどれか。流していなければ null
+        public StoryScriptRunner Script { get; private set; }
+
         public MessageWindow Window => _window;
 
         public NovelStageView Stage => _stage;
@@ -89,13 +114,15 @@ namespace Adv.Runtime
 
         public Sounds Sounds => _sounds;
 
+        public ScreenKeys Keys => _keys;
+
         public TextLookup Text => _text;
 
         public bool IsReady => Progress != null && Controls != null;
 
-        public bool IsChoosing => Novel != null && Novel.Runner.State == StoryRunnerState.Choice;
+        public bool IsChoosing => Script != null && Script.State == StoryRunnerState.Choice;
 
-        // Novel.Runner.Options の中の番号
+        // Script.Options の中の番号
         public int SelectedOption { get; private set; }
 
         public bool IsBacklogOpen { get; private set; }
@@ -153,7 +180,7 @@ namespace Adv.Runtime
             _inputActions = data.InputActions;
         }
 
-        // 台詞・話者・選択肢・バックログの文をこれで引く。渡さなければキーをそのまま見せる。
+        // 台詞・話者・選択肢・バックログ・調査と対決の画面の文をこれで引く。渡さなければキーをそのまま見せる。
         public void Use(TextLookup text)
         {
             _text = text ?? throw new ArgumentNullException(nameof(text));
@@ -166,24 +193,35 @@ namespace Adv.Runtime
             _backlogShown = false;
             ShowChoices();
             ShowBacklog();
+            _screensDirty = true;
+            ShowScreens();
+        }
+
+        public void Use(ScreenKeys keys)
+        {
+            _keys = keys ?? throw new ArgumentNullException(nameof(keys));
+            _screensDirty = true;
+            ShowScreens();
         }
 
         // 事件には既定の中身が無いので、読めなければ TuningJsonException か ArgumentException で断る。
         public static CaseContent LoadContent(DataFiles data)
         {
-            return CaseContentJson.Read(path =>
-            {
-                foreach (var file in _caseFiles)
+            return CaseContentJson.Read(
+                path =>
                 {
-                    if (string.Equals(path, CaseFiles.PathIn(ResourcePaths.Folder, file), StringComparison.Ordinal))
+                    foreach (var file in _caseFiles)
                     {
-                        var asset = data.Case(file);
-                        return asset != null ? asset.text : null;
+                        if (string.Equals(path, CaseFiles.PathIn(ResourcePaths.Folder, file), StringComparison.Ordinal))
+                        {
+                            var asset = data.Case(file);
+                            return asset != null ? asset.text : null;
+                        }
                     }
-                }
 
-                return null;
-            });
+                    return null;
+                },
+                stageTypes: StageTypes);
         }
 
         // Awake を通さずに内容を渡して始める。EditMode では Awake が呼ばれないので、テストはここから始める。
@@ -212,7 +250,7 @@ namespace Adv.Runtime
                 Unsubscribe(Progress);
             }
 
-            LeaveNovel();
+            LeaveStage();
             CloseBacklog();
             Progress = new CaseProgress(Content);
             Cast = new NovelCast(Content.Catalog);
@@ -221,6 +259,8 @@ namespace Adv.Runtime
             // 始める前に渡すのは、ゲームの UI が最初の段階の StageStarted から受け取れるようにするため。
             GameStarted?.Invoke(Progress);
             Progress.Start();
+            _screensDirty = true;
+            ShowScreens();
         }
 
         // 1 フレーム分を進める。入力機器を読まずに操作と経過秒を受けるのは、EditMode のテストからも Play と同じ手順で進めるため。
@@ -243,26 +283,53 @@ namespace Adv.Runtime
 
             if (command.HasValue)
             {
-                if (IsBacklogOpen)
-                {
-                    BacklogCommand(command.Value);
-                }
-                else
-                {
-                    Command(command.Value);
-                }
+                Command(command.Value);
+                _screensDirty = true;
             }
 
             _stage.Animate(deltaSeconds);
+            ShowScreens();
         }
 
+        // 台詞を流している間は台詞の操作だけを受け、調査と対決の操作は流し終えてから受ける。
         private void Command(NovelCommand command)
+        {
+            if (IsBacklogOpen)
+            {
+                BacklogCommand(command);
+                return;
+            }
+
+            if (IsMenuOpen)
+            {
+                MenuCommand(command);
+                return;
+            }
+
+            if (command == NovelCommand.Backlog)
+            {
+                OpenBacklog();
+                return;
+            }
+
+            if (Script != null || command == NovelCommand.Auto || command == NovelCommand.Skip)
+            {
+                ScriptCommand(command);
+            }
+            else if (Investigation != null)
+            {
+                InvestigationCommand(command);
+            }
+            else if (Confrontation != null)
+            {
+                ConfrontationCommand(command);
+            }
+        }
+
+        private void ScriptCommand(NovelCommand command)
         {
             switch (command)
             {
-                case NovelCommand.Backlog:
-                    OpenBacklog();
-                    break;
                 case NovelCommand.Auto:
                     _window.Auto = !_window.Auto;
                     Debug.Log(Log.Auto(_window.Auto), this);
@@ -282,7 +349,7 @@ namespace Adv.Runtime
                     {
                         Choose(SelectedOption);
                     }
-                    else if (Novel != null && _window.Press() == MessagePress.Advance)
+                    else if (Script != null && _window.Press() == MessagePress.Advance)
                     {
                         Sounds.Play(_audio, _sounds.Advance);
                     }
@@ -316,24 +383,23 @@ namespace Adv.Runtime
                 return;
             }
 
-            var count = Novel.Runner.Options.Count;
-            SelectedOption = ((SelectedOption + step) % count + count) % count;
+            SelectedOption = Wrap(SelectedOption + step, Script.Options.Count);
             Sounds.Play(_audio, _sounds.Cursor);
             ShowChoices();
         }
 
         private void Choose(int index)
         {
-            var novel = Novel;
-            var option = novel.Runner.Options[index];
-            var stageId = novel.Stage.Id;
+            var script = Script;
+            var option = script.Options[index];
+            var stageId = _run != null ? _run.Stage.Id : string.Empty;
 
             // 選んだ先ですぐに次の選択肢や段階の終わりが来てもよいよう、選ぶ前に閉じてログを出す。
             Choices.Hide();
             _choicesShown = false;
             Sounds.Play(_audio, _sounds.Choose);
             Debug.Log(Log.Chose(stageId, index, option.LineKey), this);
-            novel.Runner.Choose(index);
+            script.Choose(index);
         }
 
         private void OpenBacklog()
@@ -399,7 +465,7 @@ namespace Adv.Runtime
                 return;
             }
 
-            var options = Novel.Runner.Options;
+            var options = Script.Options;
             var texts = new string[options.Count];
             for (var i = 0; i < texts.Length; i++)
             {
@@ -427,6 +493,19 @@ namespace Adv.Runtime
 
             Backlog.Show(lines, BacklogSelected);
             _backlogShown = true;
+        }
+
+        private void ShowScreens()
+        {
+            if (!_screensDirty)
+            {
+                return;
+            }
+
+            _screensDirty = false;
+            ShowInvestigation();
+            ShowConfrontation();
+            ShowMenu();
         }
 
         private void Awake()
@@ -484,10 +563,11 @@ namespace Adv.Runtime
             }
 
             // 窓を Unbind しないのは、子の窓も一緒に壊れている最中で、Unbind が窓の部品を作り直してしまうため。
-            if (Novel != null)
+            DetachRun();
+            if (Script != null)
             {
-                Novel.Runner.ChoicesShown -= OnChoicesShown;
-                Novel = null;
+                Script.ChoicesShown -= OnChoicesShown;
+                Script = null;
             }
 
             if (_window != null)
@@ -601,12 +681,27 @@ namespace Adv.Runtime
             progress.Evidence.Added -= OnEvidenceAdded;
         }
 
-        private void LeaveNovel()
+        private void BindScript(StoryScriptRunner runner)
         {
-            if (Novel != null)
+            ReleaseScript();
+            Script = runner;
+            runner.ChoicesShown += OnChoicesShown;
+            _window.Bind(runner);
+            _screensDirty = true;
+        }
+
+        private void ReleaseScript()
+        {
+            if (Script != null)
             {
-                Novel.Runner.ChoicesShown -= OnChoicesShown;
-                Novel = null;
+                Script.ChoicesShown -= OnChoicesShown;
+                Script = null;
+
+                // 窓より先に段階が Finished を受けて外すと、窓は自分でスキップを止めないので、ここで止める。
+                if (_window != null)
+                {
+                    _window.Flow.StopSkipping();
+                }
             }
 
             if (_window != null)
@@ -616,32 +711,70 @@ namespace Adv.Runtime
 
             SelectedOption = 0;
             ShowChoices();
+            _screensDirty = true;
+        }
+
+        private void LeaveStage()
+        {
+            DetachRun();
+            ReleaseScript();
+            CloseMenus();
+        }
+
+        private void DetachRun()
+        {
+            switch (_run)
+            {
+                case InvestigationRun investigation:
+                    DetachInvestigation(investigation);
+                    break;
+                case ConfrontationStageRun confrontation:
+                    DetachConfrontation(confrontation);
+                    break;
+                case EndingStageRun ending:
+                    ending.ScriptStarted -= OnStageScriptStarted;
+                    break;
+            }
+
+            _run = null;
+            Novel = null;
         }
 
         private void OnStageStarted(IStageRun run)
         {
             var stage = run.Stage;
             Debug.Log(Log.StageStarted(Progress.Chapter.Id, stage.Id, stage.Type), this);
-            LeaveNovel();
+            LeaveStage();
             Cast.Enter(stage);
             _stage.ShowPlace(Cast.PlaceId);
             _stage.HidePortrait();
-
-            if (!(run is NovelStageRun novel))
+            _run = run;
+            switch (run)
             {
-                Debug.Log(Log.StageNotShown(stage.Id, stage.Type), this);
-                return;
+                case NovelStageRun novel:
+                    Novel = novel;
+                    BindScript(novel.Runner);
+                    break;
+                case InvestigationRun investigation:
+                    AttachInvestigation(investigation);
+                    break;
+                case ConfrontationStageRun confrontation:
+                    AttachConfrontation(confrontation);
+                    break;
+                case EndingStageRun ending:
+                    ending.ScriptStarted += OnStageScriptStarted;
+                    break;
+                default:
+                    _run = null;
+                    Debug.Log(Log.StageNotShown(stage.Id, stage.Type), this);
+                    break;
             }
-
-            Novel = novel;
-            novel.Runner.ChoicesShown += OnChoicesShown;
-            _window.Bind(novel.Runner);
         }
 
         private void OnStageFinished(StageSpec stage)
         {
             Debug.Log(Log.StageFinished(stage.Id), this);
-            LeaveNovel();
+            LeaveStage();
             _stage.ShowPortrait(Cast.Clear(), Cast.CharacterId, Cast.ExpressionId);
         }
 
@@ -653,6 +786,24 @@ namespace Adv.Runtime
         private void OnFinished()
         {
             Debug.Log(Log.CaseFinished(), this);
+        }
+
+        // 段階の中で流すスクリプト (調べた・聞いた・揺さぶった・結末) を、流し始める前に窓へつなぐ。
+        private void OnStageScriptStarted(StoryScriptRunner runner)
+        {
+            CloseMenus();
+            BindScript(runner);
+        }
+
+        private void OnStageScriptFinished(StoryScriptRunner runner)
+        {
+            if (!ReferenceEquals(Script, runner))
+            {
+                return;
+            }
+
+            ReleaseScript();
+            _stage.ShowPortrait(Cast.Clear(), Cast.CharacterId, Cast.ExpressionId);
         }
 
         private void OnChoicesShown(IReadOnlyList<StoryOption> options)
@@ -682,6 +833,12 @@ namespace Adv.Runtime
             Debug.Log(Log.EvidenceAdded(evidenceId), this);
             Sounds.Play(_audio, _sounds.Evidence);
             _stage.ShowEvidence(evidenceId);
+            _screensDirty = true;
+        }
+
+        private static int Wrap(int index, int count)
+        {
+            return count <= 0 ? -1 : ((index % count) + count) % count;
         }
     }
 }
