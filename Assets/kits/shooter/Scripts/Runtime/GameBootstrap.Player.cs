@@ -90,6 +90,28 @@ namespace Shooter.Runtime
             return player;
         }
 
+        // Edit Mode では WeaponController の Awake が走らず武器が無いので、編成は武器を初期化してから Build を呼ぶ側に任せる (Play 中に間に合わなければ部品の Start が組む)。
+        private static PartySwitcher AttachPartySwitcher(
+            GameObject player,
+            IReadOnlyList<CharacterDefinition> characters,
+            TextAsset rosterTuning,
+            PlayerController mover,
+            WeaponController weapon,
+            Damageable damageable,
+            AbilityHost abilities)
+        {
+            var party = player.AddComponent<PartySwitcher>();
+            party.Characters = characters;
+            party.RosterTuning = rosterTuning;
+            party.Bind(mover, weapon, damageable, abilities, player.GetComponent<PlayerMockBody>());
+            if (weapon.IsInitialized)
+            {
+                party.Build();
+            }
+
+            return party;
+        }
+
         private static void ConfigurePlayer(
             GameObject player,
             IReadOnlyList<WeaponDefinition> weaponDefinitions,

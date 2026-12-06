@@ -49,7 +49,12 @@
    2. 部位にする当たり判定の `Hitbox` の `Part Id` に、1 で書いた `Id` を書く。`Part Id` が空の当たり判定は今までと同じダメージを受ける。部位の倍率は `Zone` の倍率の後、耐性の前に掛かる。
    3. 壊したときに見た目を変えるなら、`Damageable` の `PartBroken` を受ける。体力が満たし直されると (リスポーンなど)、壊れた部位も直る。
    4. 部位を撃ち、Console に `[Combat] part broken` と部位の Id が出て、それからその部位に出るダメージの数字が `Broken Multiplier` の分だけ変わるのを見る。
-8. グラップルの縄を見せるなら、**Assets > Create > Game Kit > Rope Setting** で縄の設定を作り、グラップルの能力 (`GrappleAbilityDefinition`) の `Rope Setting` に入れる。縄は掛かっている間だけ手から刺さった点まで描かれ、離すと消える。手元の位置は `Hand Offset` (体からのローカルのオフセット) で合わせる。`Rope Setting` が空なら縄は描かれない。
+8. プレイヤーにキャラを交代させるなら、次の順に入れる。
+   1. **Assets > Create > Shooter > Character Definition** でキャラを作り、**Id** (キャラごとに違う値。空なら編成に入れられない)・**Max Health**・**Loadout** を入れる。動きを変えるなら **Motor Settings**、見た目は **Visual Prefab** (空なら仮の体を **Body Color** で描く) に入れる。
+   2. `GameContent` の **Characters** にキャラを並べる。0 番目のキャラで始まる。空なら交代は無い。
+   3. 交代の待ち時間などを変えるなら、`maxMembers`・`swapCooldownSeconds`・`autoSwapOnDown` を書いた JSON を **Roster Tuning** に入れる。
+   4. `GameBootstrap` のあるシーンを Play し、キーボードの 5〜8 か P で替える。武器と見た目が替わり、Console に `[Party] swapped` の行が出るのを見る。
+9. グラップルの縄を見せるなら、**Assets > Create > Game Kit > Rope Setting** で縄の設定を作り、グラップルの能力 (`GrappleAbilityDefinition`) の `Rope Setting` に入れる。縄は掛かっている間だけ手から刺さった点まで描かれ、離すと消える。手元の位置は `Hand Offset` (体からのローカルのオフセット) で合わせる。`Rope Setting` が空なら縄は描かれない。
 
 ## Demo サンプル
 

@@ -397,6 +397,12 @@ namespace Shooter.Tests.EditMode
             var broken = Character("broken", 0, Loadout(_rifle, WeaponCategory.AssaultRifle), null, Color.white);
             var wrongSlot = Character("wrong", 100, Loadout(_handgun, WeaponCategory.AssaultRifle), null, Color.white);
 
+            // アセットの名前があっても、Id の代わりにはしない。
+            var nameless = Character("nameless", 100, Loadout(_rifle, WeaponCategory.AssaultRifle), null, Color.white);
+            nameless.Id = string.Empty;
+            Assert.That(nameless.Id, Is.Empty);
+
+            Assert.Throws<CharacterDefinitionException>(() => _switcher.Build(new[] { _scout, nameless }, RosterSpec.Default));
             Assert.Throws<CharacterDefinitionException>(() => _switcher.Build(Array.Empty<CharacterDefinition>(), RosterSpec.Default));
             Assert.Throws<CharacterDefinitionException>(() => _switcher.Build(new[] { _scout, null }, RosterSpec.Default));
             Assert.Throws<CharacterDefinitionException>(() => _switcher.Build(new[] { _scout, noLoadout }, RosterSpec.Default));

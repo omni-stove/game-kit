@@ -238,6 +238,12 @@ namespace Shooter.Runtime
         private BattleRoyaleDefinition _battleRoyale;
 
         [Header("キャラクター・メニュー")]
+        [SerializeField, Tooltip("プレイヤーが交代して使うキャラの並び。0 番で始める。空なら交代は無く、ロードアウトの武器と能力で始める")]
+        private List<CharacterDefinition> _characters = new List<CharacterDefinition>();
+
+        [SerializeField, Tooltip("編成の調整値 (maxMembers・swapCooldownSeconds・autoSwapOnDown) の JSON。空なら Resources/Tuning/roster、それも無ければ既定の値")]
+        private TextAsset _rosterTuning;
+
         [SerializeField, Tooltip("プレイヤー・敵に置く人型のリグ (根に Animator)。空なら Resources/Characters/CharacterRig")]
         private GameObject _characterRig;
 
@@ -791,6 +797,14 @@ namespace Shooter.Runtime
             set => _battleRoyale = value;
         }
 
+        public IReadOnlyList<CharacterDefinition> Characters => _characters ??= new List<CharacterDefinition>();
+
+        public TextAsset RosterTuning
+        {
+            get => _rosterTuning;
+            set => _rosterTuning = value;
+        }
+
         public GameObject CharacterRig
         {
             get => _characterRig;
@@ -1126,6 +1140,11 @@ namespace Shooter.Runtime
         public void SetEnemies(IEnumerable<EnemyDefinition> enemies)
         {
             _enemies = enemies == null ? new List<EnemyDefinition>() : new List<EnemyDefinition>(enemies);
+        }
+
+        public void SetCharacters(IEnumerable<CharacterDefinition> characters)
+        {
+            _characters = characters == null ? new List<CharacterDefinition>() : new List<CharacterDefinition>(characters);
         }
 
         // 調整値は読んだものを持ち続けるので、入口が替わったら読み直させる。
