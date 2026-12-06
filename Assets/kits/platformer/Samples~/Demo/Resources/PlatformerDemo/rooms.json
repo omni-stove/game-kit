@@ -1,0 +1,148 @@
+{
+  "tileSize": 1,
+  "startRoom": "cellar",
+  "start": [2, 1],
+  "goal": "summit",
+  "rooms": [
+    {
+      "id": "cellar",
+      "nameKey": "platformer.demo.room.cellar",
+      "visualId": "room.cellar",
+      "tiles": [
+        "########################",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#.....----.......----..#",
+        "#.......................",
+        "#.......................",
+        "#.......................",
+        "#.......................",
+        "########################"
+      ],
+      "exits": [
+        { "id": "east", "side": "Right", "start": 1, "length": 4, "to": "bluff", "toExit": "west" }
+      ],
+      "pickups": [
+        { "id": "double-jump-orb", "ability": "double-jump", "at": [16, 1] }
+      ],
+      "savePoints": [
+        { "id": "cellar-save", "at": [5, 1] }
+      ],
+      "enemies": [
+        { "kind": "crawler", "at": [11, 1] }
+      ]
+    },
+    {
+      "id": "bluff",
+      "nameKey": "platformer.demo.room.bluff",
+      "visualId": "room.bluff",
+      "tiles": [
+        "########################",
+        "#......................#",
+        "#......................#",
+        "#.......................",
+        "#.......................",
+        "#.......................",
+        "#.......................",
+        "............############",
+        "............############",
+        "............############",
+        "............############",
+        "########################"
+      ],
+      "exits": [
+        { "id": "west", "side": "Left", "start": 1, "length": 4, "to": "cellar", "toExit": "east" },
+        { "id": "east", "side": "Right", "start": 5, "length": 4, "to": "chasm", "toExit": "west" }
+      ],
+      "pickups": [
+        { "id": "dash-orb", "ability": "dash", "at": [16, 5] }
+      ],
+      "savePoints": [
+        { "id": "bluff-save", "at": [19, 5] }
+      ],
+      "enemies": [
+        { "kind": "hound", "at": [5, 1] },
+        { "kind": "crawler", "at": [14, 5] }
+      ]
+    },
+    {
+      "id": "chasm",
+      "nameKey": "platformer.demo.room.chasm",
+      "visualId": "room.chasm",
+      "tiles": [
+        "##################################",
+        "#................................#",
+        "#................................#",
+        "#................................#",
+        "#................................#",
+        "..................................",
+        "..................................",
+        "..................................",
+        "..................................",
+        "##########.........###############"
+      ],
+      "exits": [
+        { "id": "west", "side": "Left", "start": 1, "length": 4, "to": "bluff", "toExit": "east" },
+        { "id": "east", "side": "Right", "start": 1, "length": 4, "to": "chimney", "toExit": "west" }
+      ],
+      "pickups": [
+        { "id": "wall-jump-orb", "ability": "wall-jump", "at": [27, 1] }
+      ],
+      "savePoints": [
+        { "id": "chasm-save", "at": [23, 1] }
+      ],
+      "enemies": [
+        { "kind": "hound", "at": [4, 1] },
+        { "kind": "turret", "at": [31, 1] }
+      ]
+    },
+    {
+      "id": "chimney",
+      "nameKey": "platformer.demo.room.chimney",
+      "visualId": "room.chimney",
+      "tiles": [
+        "#..#",
+        "#..#",
+        "#..#",
+        "#..#",
+        "#..#",
+        "#..#",
+        "#..#",
+        "#..#",
+        "#..#",
+        "#..#",
+        "#..#",
+        "#..#",
+        "#..#",
+        "#..#",
+        "#..#",
+        "#..#",
+        "...#",
+        "...#",
+        "...#",
+        "####"
+      ],
+      "exits": [
+        { "id": "west", "side": "Left", "start": 1, "length": 3, "to": "chasm", "toExit": "east" },
+        { "id": "north", "side": "Up", "start": 1, "length": 2, "to": "summit", "toExit": "south" }
+      ]
+    },
+    {
+      "id": "summit",
+      "nameKey": "platformer.demo.room.summit",
+      "visualId": "room.summit",
+      "tiles": [
+        "##########",
+        "#........#",
+        "#........#",
+        "#........#",
+        "#........#",
+        "#..#######"
+      ],
+      "exits": [
+        { "id": "south", "side": "Down", "start": 1, "length": 2, "to": "chimney", "toExit": "north" }
+      ]
+    }
+  ]
+}
