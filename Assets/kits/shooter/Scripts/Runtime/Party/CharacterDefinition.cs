@@ -10,7 +10,8 @@ namespace Shooter.Runtime
     {
         public const int DefaultMaxHealth = Damageable.DefaultMaxHealth;
 
-        [SerializeField, Tooltip("編成と交代で引く識別子。ログと保存にも使う。空ならアセットの名前")]
+        // アセットの名前で補わないのは、ファイル名を変えただけで編成の引き先や保存が別のキャラを指すようになるため。
+        [SerializeField, Tooltip("編成と交代で引く識別子。ログと保存にも使う。空なら編成に入れられない")]
         private string _id = string.Empty;
 
         [SerializeField, Tooltip("表示名のキー。文言は表示側が引く")]
@@ -33,7 +34,7 @@ namespace Shooter.Runtime
 
         public string Id
         {
-            get => string.IsNullOrEmpty(_id) ? name : _id;
+            get => _id ?? string.Empty;
             set => _id = value ?? string.Empty;
         }
 

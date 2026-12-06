@@ -80,6 +80,19 @@ Editor のスクリプトが作るアセットとシーンの置き場 (出力�
 
 Demo のシーンは `GameBootstrap` に武器とルールを直に配線しているので、Demo のシーンでは `GameContent` の欄より配線が勝つ。
 
+### キャラを交代させる
+
+1. キャラごとに **Assets > Create > Shooter > Loadout Definition** でロードアウトを作り、持たせる武器と能力を入れる。
+2. **Assets > Create > Shooter > Character Definition** でキャラを作り、次を入れる。
+   - **Id**: 編成と交代で引く名前。キャラごとに違う値にする。空のキャラは編成に入れられない (アセットの名前では代わりにならない)。
+   - **Max Health** と、1 のロードアウトを **Loadout** に。
+   - 動きを変えるなら **Motor Settings**。空ならシーンのプレイヤーの動きのまま。
+   - 見た目は **Visual Prefab**。空なら仮の体を **Body Color** の色で描く。
+3. `GameContent` の **Characters** にキャラを並べる。0 番目のキャラの武器・能力・動き・体力・見た目で始まる。空にすると交代は無く、**Loadout** の武器と能力で始まる。
+4. 交代の待ち時間などを変えるなら、`maxMembers`・`swapCooldownSeconds`・`autoSwapOnDown` を書いた JSON を作り、`GameContent` の **Roster Tuning** に入れる。空ならキットの既定の値。
+5. `GameBootstrap` のあるシーンを Play する。Console に `[Party] roster members=` と並べたキャラの Id が出る。
+6. キーボードの 5〜8 で並びの 1〜4 人目へ、P で次のキャラへ替える。持つ武器と体の見た目が替わり、Console に `[Party] swapped from=<前の Id> to=<次の Id>` が出る。替えられないときは `[Party] swap refused` と理由が出る。
+
 ## 4. ルールを差し替える
 
 - ルールは `GameRulesDefinition` (**Assets > Create > Shooter > Game Rules**) か JSON で書く。JSON は `<Demo>/Rules/Json/*.json` の例を写して書く。

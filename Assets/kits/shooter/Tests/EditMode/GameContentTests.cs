@@ -833,6 +833,25 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheCharactersStartEmptyAndAreCopiedWhenSet()
+        {
+            var content = Track(ScriptableObject.CreateInstance<GameContent>());
+            var scout = Track(ScriptableObject.CreateInstance<CharacterDefinition>());
+            var tank = Track(ScriptableObject.CreateInstance<CharacterDefinition>());
+            var given = new List<CharacterDefinition> { scout, tank };
+
+            Assert.That(content.Characters, Is.Empty);
+
+            content.SetCharacters(given);
+            given.Clear();
+
+            Assert.That(content.Characters, Is.EqualTo(new[] { scout, tank }), "later changes to the caller's list do not reach the content");
+
+            content.SetCharacters(null);
+            Assert.That(content.Characters, Is.Empty);
+        }
+
+        [Test]
         public void AnUnwiredEnemyTakesTheEntryDataOfItsArchetype()
         {
             var sniper = Track(ScriptableObject.CreateInstance<EnemyDefinition>());

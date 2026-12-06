@@ -437,7 +437,14 @@ namespace Shooter.Runtime
             var rules = ResolveRules(out var configured);
             var tuning = ResolvePlayerTuning(configured ? rules : null);
             var targetLayout = ResolveTargetDummyLayout();
-            var playerLoadout = ResolvePlayerLoadout();
+            var characters = PartyCharacters;
+            var playerLoadout = characters.Count > 0 ? FirstCharacterLoadout(characters) : ResolvePlayerLoadout();
+            var switchSeconds = EffectiveSwitchSeconds;
+            if (characters.Count > 0)
+            {
+                tuning = tuning.WithMaxHealth(characters[0].MaxHealth);
+                switchSeconds = characters[0].Loadout.SwitchSeconds;
+            }
 
             GameObject floor = null;
             GameObject player = null;
@@ -447,10 +454,15 @@ namespace Shooter.Runtime
             {
                 floor = _createFloor ? CreateFloor(_floorPrefab) : null;
                 player = CreatePlayer(
-                    playerLoadout.Weapons, playerLoadout.Abilities, rules, EffectiveSwitchSeconds, tuning, out var controller, out var rig, out var camera, out var look, out var mover,
+                    playerLoadout.Weapons, playerLoadout.Abilities, rules, switchSeconds, tuning, out var controller, out var rig, out var camera, out var look, out var mover,
                     out var weapon, out var ads, out var playerDamageable, out var regen, out var actionReader, out var grenades, out var deathCamera,
                     out var abilities);
                 ApplyPlayerVisuals(player, grenades, MockBodyPrefabs, _grenadePrefab);
+
+                // 仮の体の部品を入れた後に付けるのは、1 人目の見た目と色を、入れ終えた仮の体へ当てるため。
+                var party = characters.Count > 0
+                    ? AttachPartySwitcher(player, characters, GameContent.Pick(c => c.RosterTuning), mover, weapon, playerDamageable, abilities)
+                    : null;
                 light = CreateLight(out var lightComponent);
                 targets = CreateTargetDummies(player.transform, tuning.Height, targetLayout, _targetDummyPrefab, out var dummies);
                 BindDeathBodies(dummies, rules);
@@ -459,7 +471,7 @@ namespace Shooter.Runtime
                 var hudModel = CreateHudModel(playerDamageable, weapon, player.GetComponent<PlayerVehicleRider>(), out _hudWeapon);
                 _world = new BootstrapWorld(
                     floor, player, controller, camera, look, mover, lightComponent, weapon, targets, dummies, playerDamageable,
-                    hudModel, rig, ads, rules, regen, actionReader, grenades, deathCamera, abilities);
+                    hudModel, rig, ads, rules, regen, actionReader, grenades, deathCamera, abilities, party);
             }
             catch
             {
@@ -477,6 +489,34 @@ namespace Shooter.Runtime
             Debug.Log(ReadyLog, this);
             NotifyBuilt(_world);
             return _world;
+        }
+
+        public IReadOnlyList<CharacterDefinition> PartyCharacters
+        {
+            get
+            {
+                var content = GameContent.Current;
+                return content != null ? content.Characters : Array.Empty<CharacterDefinition>();
+            }
+        }
+
+        // 交代の部品も同じ確かめをするが、ここで先に確かめるのは、壊れたキャラの並びでプレイヤーの体を作りかけてから捨てないため。
+        // 保存した装備の選択を当てないのは、武器と能力をキャラの定義が決め、交代のたびにその定義で置き換えるため。
+        private static AppliedLoadout FirstCharacterLoadout(IReadOnlyList<CharacterDefinition> characters)
+        {
+            for (var i = 0; i < characters.Count; i++)
+            {
+                // 破棄されたアセットや参照切れも Unity の == null で拾う。
+                if (characters[i] == null)
+                {
+                    throw new CharacterDefinitionException($"character #{i} in the game content is empty");
+                }
+
+                characters[i].ToMember();
+            }
+
+            var first = characters[0];
+            return new AppliedLoadout(first.WeaponDefinitions(), first.AbilityDefinitions(), false, false);
         }
 
         // 能力をシーンに直接つないだシーン (射撃場など) は、そのシーンで試させる並びなので、保存した選択で置き換えない

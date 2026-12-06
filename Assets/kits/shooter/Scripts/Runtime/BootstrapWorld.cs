@@ -41,6 +41,8 @@ namespace Shooter.Runtime
 
         public AbilityHost Abilities { get; }
 
+        public PartySwitcher Party { get; }
+
         public BootstrapWorld(
             GameObject floor,
             GameObject player,
@@ -61,8 +63,10 @@ namespace Shooter.Runtime
             PlayerActionReader actionReader = null,
             GrenadeThrower grenades = null,
             PlayerDeathCamera deathCamera = null,
-            AbilityHost abilities = null)
+            AbilityHost abilities = null,
+            PartySwitcher party = null)
         {
+            Party = party;
             Abilities = abilities;
             DeathCamera = deathCamera;
             ActionReader = actionReader;
