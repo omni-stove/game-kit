@@ -1,0 +1,22 @@
+{
+  "buildings": [
+    {
+      "id": "headquarters",
+      "nameKey": "rts.building.headquarters",
+      "visualId": "rts.building.headquarters",
+      "maxHealth": 1500,
+      "width": 3,
+      "height": 3,
+      "base": true
+    },
+    {
+      "id": "barracks",
+      "nameKey": "rts.building.barracks",
+      "visualId": "rts.building.barracks",
+      "maxHealth": 800,
+      "width": 2,
+      "height": 2,
+      "base": false
+    }
+  ]
+}
