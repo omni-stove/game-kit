@@ -67,10 +67,15 @@ namespace Rts.Core.Tests
         [Test]
         public void UnknownIdsAreRejectedWhereTheyAreWritten()
         {
-            Assert.That(Rejected("{ 'difficulties': [ { 'id': 'x', 'buildOrder': [ 'tower' ] } ] }").Item, Is.EqualTo("difficulties[0].buildOrder[0]"));
             Assert.That(
-                Rejected("{ 'difficulties': [ { 'id': 'x', 'unitMix': [ { 'unitId': 'ghost' } ] } ] }").Item, Is.EqualTo("difficulties[0].unitMix[0].unitId"));
-            Assert.That(Rejected("{ 'difficulties': [ { 'id': 'x', 'scoutUnitId': 'ghost' } ] }").Item, Is.EqualTo("difficulties[0].scoutUnitId"));
+                Rejected("{ 'defaultDifficultyId': 'x', 'difficulties': [ { 'id': 'x', 'buildOrder': [ 'tower' ] } ] }").Item,
+                Is.EqualTo("difficulties[0].buildOrder[0]"));
+            Assert.That(
+                Rejected("{ 'defaultDifficultyId': 'x', 'difficulties': [ { 'id': 'x', 'unitMix': [ { 'unitId': 'ghost' } ] } ] }").Item,
+                Is.EqualTo("difficulties[0].unitMix[0].unitId"));
+            Assert.That(
+                Rejected("{ 'defaultDifficultyId': 'x', 'difficulties': [ { 'id': 'x', 'scoutUnitId': 'ghost' } ] }").Item,
+                Is.EqualTo("difficulties[0].scoutUnitId"));
             Assert.That(Rejected("{ 'defaultDifficultyId': 'brutal' }").Item, Is.EqualTo("defaultDifficultyId"));
         }
 
