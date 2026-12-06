@@ -72,6 +72,17 @@ namespace RailShooter.Core.Tests
         }
 
         [Test]
+        public void ShiftingTheAimIsNotCutToUnitLength()
+        {
+            var ship = new Ship(new Spec(aimSpeed: 16f));
+
+            ship.ShiftAim(new Vector2(0f, 0.1f));
+
+            Assert.That(ship.Offset, Is.EqualTo(Vector2.Zero));
+            Assert.That(ship.AimShift.Y, Is.EqualTo(1.6f).Within(_tolerance));
+        }
+
+        [Test]
         public void TheAimStaysWithinItsReachOfTheShip()
         {
             var ship = new Ship(new Spec(aimHalfWidth: 8f, aimHalfHeight: 5f));

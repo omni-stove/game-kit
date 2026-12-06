@@ -11,14 +11,26 @@
 "com.omnistove.game-kit.railshooter": "https://github.com/omni-stove/game-kit.git?path=/Assets/kits/railshooter#v0.1.0"
 ```
 
+## 遊ぶ
+
+1. シーンに空の GameObject を置き、`Bootstrap` (`RailShooter.Runtime`) を付けて Play する。カメラが無ければ作る。
+2. 自機は道筋を自動で進む。移動 (WASD・左スティック)・照準 (矢印キー・マウス・右スティック)・ショット (J・左クリック・South) で撃つ。
+3. ショットを押し続けると照準の線に重なる敵に印がつき、離すと印の敵へ追尾弾が飛ぶ。
+4. 横転 (Space・右クリック・East) で敵の弾をはじく。加速 (左 Shift・右トリガー)・減速 (左 Ctrl・左トリガー) でゲージを使う。
+5. 勝ち負けが決まったら Enter (Start) でもう一度遊ぶ。出来事は Console に `[RailShooter]` の行で出る。
+
 ## 差し替える
 
 1. `Resources/RailShooter/paths.json` の道筋を書き換える。道筋は `id` で引かれるので、`id` は残して `points` の点 (x, y, z) と、点から次の点までの区間ごとの `speeds` を変える。`speeds` は点の数より 1 つ少なく並べる。
 2. `Resources/RailShooter/enemies.json` の敵とボスを書き換える。`enemies` には敵ごとに `id` と動き方の `motion` (`Formation`・`Cross`・`Turret`) と体力の `health` を、撃つ敵には `gun` を書く。`bosses` にはボスごとに `parts` へ部位を並べ、部位ごとに `health` を書く。
 3. `Resources/RailShooter/stages.json` の出現表を書き換える。`spawns` の行ごとに、自機が道のりの `at` まで進んだときに出す敵の `enemyId` を書く。`rings` には体力が戻る輪を立てる道のりの `at` を、`bossId` には道筋の終わりで戦うボスの `id` を書く。
 4. `Resources/RailShooter/tuning.json` の値を書き換えて、自機と弾の手応えを変える。書かなかった項目はキットの既定値になる。
+5. `Resources/RailShooter/view.json` の値を書き換えて、進める刻み・カメラの離れ方と傾き・道しるべの間隔を変える。
+6. `Resources/RailShooter/input.json` の割り当てを書き換えて、キーとボタンを変える。
+7. 見た目と音は、`Bootstrap` の欄に入れる。空の欄は仮の形のままで、音は鳴らない。敵とボスの部位は `visualId` ごとに入れられる。
+8. キットの JSON を書き換えずにゲームの JSON を使うときは、`Bootstrap` の欄に入れる。遊ぶステージは欄のステージの `id` で選ぶ。
 
 ## 確かめる
 
 - `dotnet test dotnet/RailShooter.Core.Tests`
-- Unity の Test Runner の EditMode で `RailShooter.Core.Tests`
+- Unity の Test Runner の EditMode で `RailShooter.Core.Tests`・`RailShooter.Tests`

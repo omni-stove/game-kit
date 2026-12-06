@@ -32,7 +32,13 @@ namespace RailShooter.Core
                 Math.Min(Math.Max(offset.X, -_spec.AreaHalfWidth), _spec.AreaHalfWidth),
                 Math.Min(Math.Max(offset.Y, -_spec.AreaHalfHeight), _spec.AreaHalfHeight));
 
-            var shift = AimShift + (aim * _spec.AimSpeed * seconds);
+            ShiftAim(aim * seconds);
+        }
+
+        // 照準を動いた量だけずらす。量は「入力の値 × 秒」と同じ単位で、速さと違い長さ 1 に切られない。マウスの動いた量をそのまま渡すための口。
+        public void ShiftAim(Vector2 amount)
+        {
+            var shift = AimShift + (amount * _spec.AimSpeed);
             AimShift = new Vector2(
                 Math.Min(Math.Max(shift.X, -_spec.AimHalfWidth), _spec.AimHalfWidth),
                 Math.Min(Math.Max(shift.Y, -_spec.AimHalfHeight), _spec.AimHalfHeight));
