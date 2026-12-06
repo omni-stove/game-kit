@@ -5,8 +5,8 @@ namespace Rpg.Core.Tests
 {
     public sealed class ContentJsonTests
     {
-        private static readonly string[] SlimesOnly = { "slimes" };
-        private static readonly string[] TwoSlimes = { "slime", "slime" };
+        private static readonly string[] _slimesOnly = { "slimes" };
+        private static readonly string[] _twoSlimes = { "slime", "slime" };
 
         [Test]
         public void ReadsEveryFileIntoOneContent()
@@ -20,8 +20,8 @@ namespace Rpg.Core.Tests
             Assert.That(content.FindSkill("fire").MpCost, Is.EqualTo(4));
             Assert.That(content.FindItem(TestContent.Potion).MaxStack, Is.EqualTo(9));
             Assert.That(content.FindGear(TestContent.Sword).Kind, Is.EqualTo("sword"));
-            Assert.That(content.FindMap("meadow").TroopIds, Is.EqualTo(SlimesOnly));
-            Assert.That(content.FindTroop("slimes").EnemyIds, Is.EqualTo(TwoSlimes));
+            Assert.That(content.FindMap("meadow").TroopIds, Is.EqualTo(_slimesOnly));
+            Assert.That(content.FindTroop("slimes").EnemyIds, Is.EqualTo(_twoSlimes));
             Assert.That(content.Rules.MaxPartySize, Is.EqualTo(3));
             Assert.That(content.Rules.Start.MapId, Is.EqualTo("village"));
             Assert.That(content.LevelCurve.MaxLevel, Is.EqualTo(5));

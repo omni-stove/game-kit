@@ -72,6 +72,25 @@ namespace Rpg.Core.Tests
         }
 
         [Test]
+        public void TheFieldIsEnteredWithTheStateReadBack()
+        {
+            var content = TestContent.Read();
+            var saved = GameSaveJson.Write(new Game(content));
+            var game = new Game(content);
+            game.MoveTo("meadow", 5, 6);
+            game.StartBattle("slimes");
+            var field = new MapRecordingMode(ModeKind.Field);
+            var battle = new MapRecordingMode(ModeKind.Battle);
+            game.Modes.Register(field);
+            game.Modes.Register(battle);
+
+            GameSaveJson.Read(game, saved, "slot1.json");
+
+            Assert.That(battle.LeftOn, Is.EqualTo("meadow"));
+            Assert.That(field.EnteredOn, Is.EqualTo("village"));
+        }
+
+        [Test]
         public void BrokenSavesAreRejectedWithTheSourceName()
         {
             var game = new Game(TestContent.Read());
@@ -167,6 +186,34 @@ namespace Rpg.Core.Tests
             game.Flags.Set("chapter", 3);
             game.MoveTo("meadow", 5, 6);
             return game;
+        }
+
+        private sealed class MapRecordingMode : IMode
+        {
+            public MapRecordingMode(ModeKind kind)
+            {
+                Kind = kind;
+            }
+
+            public ModeKind Kind { get; }
+
+            public string EnteredOn { get; private set; }
+
+            public string LeftOn { get; private set; }
+
+            public void Enter(Game game)
+            {
+                EnteredOn = game.MapId;
+            }
+
+            public void Leave(Game game)
+            {
+                LeftOn = game.MapId;
+            }
+
+            public void Tick(Game game, float deltaSeconds)
+            {
+            }
         }
     }
 }

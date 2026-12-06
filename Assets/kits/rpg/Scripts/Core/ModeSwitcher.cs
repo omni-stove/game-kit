@@ -114,7 +114,7 @@ namespace Rpg.Core
         }
 
         // 読み込みは戦闘やメニューの途中でも起こるので、決まった道筋を通らずにフィールドへ戻す。
-        internal void ResetToField(Action afterExit)
+        internal void ResetToField(Action afterExit, Action beforeEnter)
         {
             if (_switching)
             {
@@ -124,10 +124,11 @@ namespace Rpg.Core
             if (Current == ModeKind.Field)
             {
                 afterExit?.Invoke();
+                beforeEnter?.Invoke();
                 return;
             }
 
-            Move(ModeKind.Field, afterExit, null);
+            Move(ModeKind.Field, afterExit, beforeEnter);
         }
 
         private void Move(ModeKind to, Action afterExit, Action beforeEnter)

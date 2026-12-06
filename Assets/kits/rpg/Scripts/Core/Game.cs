@@ -146,19 +146,21 @@ namespace Rpg.Core
         internal void Restore(
             int money, string mapId, int x, int y, IReadOnlyList<PartyMember> members, IReadOnlyList<InventoryEntry> stacks, IReadOnlyDictionary<string, int> flags)
         {
-            Modes.ResetToField(() => Encounter = null);
-            Party.Replace(members);
-            Inventory.Replace(stacks);
-            Flags.Clear();
-            foreach (var pair in flags)
+            Modes.ResetToField(() => Encounter = null, () =>
             {
-                Flags.Set(pair.Key, pair.Value);
-            }
+                Party.Replace(members);
+                Inventory.Replace(stacks);
+                Flags.Clear();
+                foreach (var pair in flags)
+                {
+                    Flags.Set(pair.Key, pair.Value);
+                }
 
-            Money = money;
-            MapId = mapId;
-            X = x;
-            Y = y;
+                Money = money;
+                MapId = mapId;
+                X = x;
+                Y = y;
+            });
             MoneyChanged?.Invoke();
             Moved?.Invoke();
         }
