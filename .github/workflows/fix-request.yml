@@ -1,5 +1,5 @@
 name: Fix Request
-run-name: fix-request #${{ inputs.pr-number }}
+run-name: "fix-request #${{ inputs.pr-number }}"
 
 on:
   workflow_dispatch:
