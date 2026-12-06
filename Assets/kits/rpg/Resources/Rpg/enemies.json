@@ -1,0 +1,32 @@
+{
+  "enemies": [
+    {
+      "id": "slime",
+      "nameKey": "rpg.enemy.slime.name",
+      "descriptionKey": "rpg.enemy.slime.description",
+      "visualId": "rpg.enemy.slime",
+      "stats": [
+        { "statId": "maxHp", "value": 8 },
+        { "statId": "attack", "value": 4 },
+        { "statId": "defense", "value": 2 },
+        { "statId": "speed", "value": 3 }
+      ],
+      "experience": 3,
+      "money": 2
+    },
+    {
+      "id": "bat",
+      "nameKey": "rpg.enemy.bat.name",
+      "descriptionKey": "rpg.enemy.bat.description",
+      "visualId": "rpg.enemy.bat",
+      "stats": [
+        { "statId": "maxHp", "value": 6 },
+        { "statId": "attack", "value": 5 },
+        { "statId": "defense", "value": 1 },
+        { "statId": "speed", "value": 9 }
+      ],
+      "experience": 4,
+      "money": 3
+    }
+  ]
+}
