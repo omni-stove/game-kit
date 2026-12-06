@@ -5,12 +5,12 @@ namespace Rpg.Core.Tests
 {
     public sealed class ModeSwitcherTests
     {
-        private static readonly string[] FieldToBattle = { "exit Field", "enter Battle slimes" };
-        private static readonly string[] BattleToField = { "exit Battle slimes", "enter Field" };
-        private static readonly string[] MenuRoundTrip = { "Field>Menu", "Menu>Field" };
-        private static readonly string[] ReplacedField = { "enter Field first", "exit Field first", "enter Field second" };
-        private static readonly string[] FieldTick = { "tick Field 0.5" };
-        private static readonly string[] FieldExit = { "exit Field" };
+        private static readonly string[] _fieldToBattle = { "exit Field", "enter Battle slimes" };
+        private static readonly string[] _battleToField = { "exit Battle slimes", "enter Field" };
+        private static readonly string[] _menuRoundTrip = { "Field>Menu", "Menu>Field" };
+        private static readonly string[] _replacedField = { "enter Field first", "exit Field first", "enter Field second" };
+        private static readonly string[] _fieldTick = { "tick Field 0.5" };
+        private static readonly string[] _fieldExit = { "exit Field" };
 
         [Test]
         public void AGameStartsInTheField()
@@ -34,7 +34,7 @@ namespace Rpg.Core.Tests
 
             Assert.That(result, Is.EqualTo(ModeSwitchResult.Switched));
             Assert.That(game.Modes.Current, Is.EqualTo(ModeKind.Battle));
-            Assert.That(log, Is.EqualTo(FieldToBattle));
+            Assert.That(log, Is.EqualTo(_fieldToBattle));
         }
 
         [Test]
@@ -52,7 +52,7 @@ namespace Rpg.Core.Tests
             Assert.That(result, Is.EqualTo(ModeSwitchResult.Switched));
             Assert.That(game.Modes.Current, Is.EqualTo(ModeKind.Field));
             Assert.That(game.Encounter, Is.Null);
-            Assert.That(log, Is.EqualTo(BattleToField));
+            Assert.That(log, Is.EqualTo(_battleToField));
         }
 
         [Test]
@@ -66,7 +66,7 @@ namespace Rpg.Core.Tests
             Assert.That(game.Modes.Current, Is.EqualTo(ModeKind.Menu));
             Assert.That(game.CloseMenu(), Is.EqualTo(ModeSwitchResult.Switched));
             Assert.That(game.Modes.Current, Is.EqualTo(ModeKind.Field));
-            Assert.That(changes, Is.EqualTo(MenuRoundTrip));
+            Assert.That(changes, Is.EqualTo(_menuRoundTrip));
         }
 
         [Test]
@@ -134,7 +134,7 @@ namespace Rpg.Core.Tests
             game.Modes.Register(new RecordingMode(ModeKind.Field, log, "first"));
             game.Modes.Register(new RecordingMode(ModeKind.Field, log, "second"));
 
-            Assert.That(log, Is.EqualTo(ReplacedField));
+            Assert.That(log, Is.EqualTo(_replacedField));
         }
 
         [Test]
@@ -148,7 +148,7 @@ namespace Rpg.Core.Tests
 
             game.Tick(0.5f);
 
-            Assert.That(log, Is.EqualTo(FieldTick));
+            Assert.That(log, Is.EqualTo(_fieldTick));
         }
 
         [Test]
@@ -161,7 +161,7 @@ namespace Rpg.Core.Tests
 
             Assert.That(game.Modes.Unregister(ModeKind.Field), Is.True);
             Assert.That(game.Modes.Find(ModeKind.Field), Is.Null);
-            Assert.That(log, Is.EqualTo(FieldExit));
+            Assert.That(log, Is.EqualTo(_fieldExit));
         }
 
         [TestCase(ModeKind.Field, ModeKind.Battle, true)]
