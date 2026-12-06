@@ -311,6 +311,7 @@ namespace Rts.Runtime
             }
 
             Mode = PointerMode.Place;
+            _dragging = false;
             PlacingBuildingId = buildingId;
             return true;
         }
@@ -318,6 +319,7 @@ namespace Rts.Runtime
         public void CancelMode()
         {
             Mode = PointerMode.Select;
+            _dragging = false;
             PlacingBuildingId = null;
             Stage?.HidePlacement();
         }
