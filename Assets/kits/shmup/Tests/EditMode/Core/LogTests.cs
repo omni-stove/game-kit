@@ -13,7 +13,14 @@ namespace Shmup.Core.Tests
             {
                 Log.SourceMissing("Shmup/tuning"),
                 Log.SourceRejected("tuning: broken"),
-                Log.Ended(Outcome.Won, 1.5),
+                Log.ContentRejected("enemy 'x' is missing"),
+                Log.PlayerHit(2),
+                Log.Bombed(1),
+                Log.EnemyKilled("drone", 100),
+                Log.BossAppeared("core"),
+                Log.PhaseChanged("core", 1, 3, false),
+                Log.BossEscaped("core"),
+                Log.Ended(Outcome.Won, 1.5, 0),
             };
 
             foreach (var line in lines)
@@ -27,13 +34,30 @@ namespace Shmup.Core.Tests
         {
             Assert.That(Log.SourceMissing("Shmup/tuning"), Is.EqualTo("[Shmup] no 'Shmup/tuning' was found; using the built-in defaults"));
             Assert.That(Log.SourceRejected("tuning: broken"), Is.EqualTo("[Shmup] tuning: broken; using the built-in defaults"));
+            Assert.That(
+                Log.ContentRejected("enemy 'x' is missing"),
+                Is.EqualTo("[Shmup] the JSON files do not fit together (enemy 'x' is missing); using the built-in defaults for all of them"));
         }
 
         [Test]
-        public void TheEndLineNamesTheOutcomeAndTheTime()
+        public void TheEventLinesNameWhatHappened()
         {
-            Assert.That(Log.Ended(Outcome.Won, 83.25), Is.EqualTo("[Shmup] Won in 83.25s"));
-            Assert.That(Log.Ended(Outcome.Lost, 2), Is.EqualTo("[Shmup] Lost in 2.00s"));
+            Assert.That(Log.PlayerHit(2), Is.EqualTo("[Shmup] hit; 2 lives left"));
+            Assert.That(Log.PlayerHit(1), Is.EqualTo("[Shmup] hit; 1 life left"));
+            Assert.That(Log.Bombed(0), Is.EqualTo("[Shmup] bomb; 0 bombs left"));
+            Assert.That(Log.Bombed(1), Is.EqualTo("[Shmup] bomb; 1 bomb left"));
+            Assert.That(Log.EnemyKilled("drone", 100), Is.EqualTo("[Shmup] 'drone' killed for 100 points"));
+            Assert.That(Log.BossAppeared("core"), Is.EqualTo("[Shmup] boss 'core' appeared"));
+            Assert.That(Log.PhaseChanged("core", 1, 3, false), Is.EqualTo("[Shmup] 'core' phase 2/3 after the last one was broken"));
+            Assert.That(Log.PhaseChanged("core", 2, 3, true), Is.EqualTo("[Shmup] 'core' phase 3/3 after the time ran out"));
+            Assert.That(Log.BossEscaped("core"), Is.EqualTo("[Shmup] boss 'core' escaped when its last phase ran out of time"));
+        }
+
+        [Test]
+        public void TheEndLineNamesTheOutcomeTheTimeAndTheScore()
+        {
+            Assert.That(Log.Ended(Outcome.Won, 83.25, 12340), Is.EqualTo("[Shmup] Won in 83.25s with 12340 points"));
+            Assert.That(Log.Ended(Outcome.Lost, 2, 0), Is.EqualTo("[Shmup] Lost in 2.00s with 0 points"));
         }
 
         [Test]
@@ -44,7 +68,7 @@ namespace Shmup.Core.Tests
             {
                 Thread.CurrentThread.CurrentCulture = new CultureInfo("de-DE");
 
-                Assert.That(Log.Ended(Outcome.Won, 1.5), Is.EqualTo("[Shmup] Won in 1.50s"));
+                Assert.That(Log.Ended(Outcome.Won, 1.5, 1000), Is.EqualTo("[Shmup] Won in 1.50s with 1000 points"));
             }
             finally
             {

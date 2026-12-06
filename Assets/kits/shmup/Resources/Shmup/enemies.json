@@ -1,0 +1,39 @@
+{
+  "enemies": [
+    {
+      "id": "drone",
+      "nameKey": "shmup.enemy.drone",
+      "visualId": "enemy.drone",
+      "radius": 10,
+      "speed": 90,
+      "score": 100,
+      "health": 4,
+      "patternId": "aimed",
+      "rest": 1.5
+    },
+    {
+      "id": "turret",
+      "nameKey": "shmup.enemy.turret",
+      "visualId": "enemy.turret",
+      "radius": 14,
+      "speed": 60,
+      "score": 300,
+      "health": 12,
+      "patternId": "fan",
+      "rest": 1
+    },
+    {
+      "id": "core",
+      "nameKey": "shmup.enemy.core",
+      "visualId": "enemy.core",
+      "radius": 24,
+      "speed": 80,
+      "score": 5000,
+      "phases": [
+        { "health": 60, "patternId": "opening", "seconds": 20, "rest": 0.5 },
+        { "health": 80, "patternId": "spiral", "seconds": 20, "rest": 0.2 },
+        { "health": 100, "patternId": "ring", "seconds": 25, "rest": 0.3 }
+      ]
+    }
+  ]
+}
