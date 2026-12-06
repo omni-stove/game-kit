@@ -39,7 +39,7 @@ description = "Pull skill-kit and re-sync this repo"
 run = "skill-kit game update"
 
 [api]
-description = "Print the API a game uses from the kits installed in the Unity project, read from their source each time: with no argument the genre names (adv, core, platformer, rpg, shmup, shooter, tactics, topdown); with a genre the names of its types that have methods to call, under each namespace (interfaces, enums and data-only types are left out, and found by name from the signatures); with one or more type names (short or with the namespace) each type's kind, bases, public members and [SerializeField] fields. --json prints the same as JSON (make api ARGS=--json). Editor, test and sample code are left out"
+description = "Print the API a game uses from the kits installed in the Unity project, read from their source each time: with no argument the genre names (adv, arena, core, platformer, rpg, shmup, shooter, tactics, topdown); with a genre the names of its types that have methods to call, under each namespace (interfaces, enums and data-only types are left out, and found by name from the signatures); with one or more type names (short or with the namespace) each type's kind, bases, public members and [SerializeField] fields. --json prints the same as JSON (make api ARGS=--json). Editor, test and sample code are left out"
 # 実行権限の無いチェックアウトでも動くよう sh で呼ぶ。引数は mise がこの後ろに付ける
 run = "sh \"Assets/kits/core/Tools~/gamekit\""
 quiet = true
@@ -48,6 +48,15 @@ quiet = true
 description = "Put the gamekit entry point in ~/.local/bin so gamekit runs make api from anywhere in a Unity project (run by make setup)"
 run = "sh \"Assets/kits/core/Tools~/gamekit\" install"
 quiet = true
+
+[whisper]
+description = "Build whisper.cpp at the version pinned in Assets/kits/core/Tools~/whisper/whisper.lock for this OS into Assets/Plugins/Whisper/<OS>/, and download the whisper model (size as the argument: tiny, base, small (default), medium, large-v3 or large-v3-turbo) into Assets/StreamingAssets/Whisper/, checking the commit and the model's SHA-1; a second run skips what is already in place. Needs git, CMake, a C/C++ compiler and curl. --library-dir and --model-dir change the places, --model-only skips the build, --native builds for this CPU only"
+# 実行権限の無いチェックアウトでも動くよう sh で呼ぶ。引数は mise がこの後ろに付ける
+run = "sh \"Assets/kits/core/Tools~/whisper.sh\""
+
+[whisper-test]
+description = "Run the tests of Assets/kits/core/Tools~/whisper.sh against a made-up Unity project, a made-up version table and a local model (no network, no build)"
+run = "sh scripts/whisper-test.sh"
 
 [api-test]
 description = "Run the tests of Assets/kits/core/Tools~/gamekit against a made-up Unity project with the kits in Packages and Library/PackageCache"
@@ -83,6 +92,13 @@ raw = true
 run = [
   "dotnet build dotnet/Shooter.Server/Shooter.Server.csproj -c Release -v q --nologo",
   'dotnet run --project dotnet/Shooter.Server/Shooter.Server.csproj -c Release --no-build -- -mode server -buildVersion "$(git describe --tags --always --dirty)"',
+]
+
+[voice-intent-server]
+description = "Build and run the voice command relay (dotnet/Voice.Intent.Server) on http://127.0.0.1:8790, which turns phrases the voice grammar refuses into commands with the Claude API. It needs the API key in ANTHROPIC_API_KEY; the model and the timeout are in its appsettings.json (dotnet/Voice.Intent.Server/README.md)"
+run = [
+  "dotnet build dotnet/Voice.Intent.Server/Voice.Intent.Server.csproj -c Release -v q --nologo",
+  "dotnet run --project dotnet/Voice.Intent.Server/Voice.Intent.Server.csproj -c Release --no-build",
 ]
 
 [export-server-data]

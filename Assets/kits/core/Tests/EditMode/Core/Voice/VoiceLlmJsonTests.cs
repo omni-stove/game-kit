@@ -6,6 +6,8 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class VoiceLlmJsonTests
     {
+        private static readonly string[] _placeAndSquad = { "place", "squad" };
+
         private static VoiceMatch Read(string response, string text = "アルファを橋の北側へ回して")
         {
             return VoiceLlmJson.ReadResponse(response, text, VoiceTestGrammar.Grammar(), VoiceTestGrammar.Candidates());
@@ -148,6 +150,104 @@ namespace GameKit.Core.Tests
         [TestCase(@"{""intent"": ""stop"", ""slots"": {""squad"": ""alpha""}, ""confidence"": 1.5}")]
         [TestCase(@"{""intent"": ""stop"", ""slots"": {""squad"": ""alpha""}, ""confidence"": ""high""}")]
         public void AMalformedResponseIsRefusedWithoutThrowing(string response)
+        {
+            Assert.That(Read(response).Refusal, Is.EqualTo(VoiceRefusal.InvalidResponse));
+        }
+
+        [Test]
+        public void TheRelayReadsTheRequestBackIntoTheGrammarAndCandidates()
+        {
+            var candidates = VoiceTestGrammar.Candidates();
+            candidates.Set("unused", new[] { new VoiceCandidate("secret", "ひみつ") });
+            var json = VoiceLlmJson.WriteRequest("さっきの部隊を橋の向こうへ回して", VoiceTestGrammar.Grammar(), candidates);
+
+            var request = VoiceLlmJson.ReadRequest(json, "request");
+
+            Assert.That(request.Text, Is.EqualTo("さっきの部隊を橋の向こうへ回して"));
+            Assert.That(request.Grammar.Language.Code, Is.EqualTo("ja"));
+            Assert.That(request.Grammar.Intents.Count, Is.EqualTo(2));
+            Assert.That(request.Grammar.FindIntent("move").FindSlot("place").ValuesId, Is.EqualTo("place"));
+            Assert.That(request.Grammar.FindIntent("move").Patterns[0].Source, Is.EqualTo("{squad}、{place}<go>"));
+            Assert.That(request.Grammar.FindWord("go").Forms[0], Is.EqualTo("へ"));
+            Assert.That(request.Candidates.ValuesIds, Is.EqualTo(_placeAndSquad));
+            Assert.That(request.Candidates.Find("place", "north-bridge").Reading, Is.EqualTo("きたのはし"));
+            Assert.That(request.Candidates.Find("place", "north-bridge").Aliases[0], Is.EqualTo("北の橋"));
+            Assert.That(request.Candidates.Find("squad", "bravo"), Is.Not.Null);
+        }
+
+        [TestCase(@"{""version"": 2, ""language"": ""ja"", ""text"": ""あ"", ""intents"": [{""id"": ""stop"", ""patterns"": [""止まれ""]}]}", "version")]
+        [TestCase(@"{""version"": 1, ""language"": ""ja"", ""text"": ""、"", ""intents"": [{""id"": ""stop"", ""patterns"": [""止まれ""]}]}", "text")]
+        [TestCase(@"{""version"": 1, ""language"": ""ja"", ""text"": ""あ""}", "intents")]
+        [TestCase(@"{""version"": 1, ""language"": ""ja"", ""text"": ""あ"", ""intents"": [{""id"": ""stop"", ""patterns"": [""<halt>""]}]}", "intents")]
+        [TestCase(@"{""version"": 1, ""language"": ""ja"", ""text"": ""あ"", ""intents"": [{""id"": ""stop"", ""patterns"": [""止まれ""]}], ""values"": [{""id"": ""squad"", ""candidates"": []}, {""id"": ""squad"", ""candidates"": []}]}", "values[1]")]
+        [TestCase(@"{""version"": 1, ""language"": ""ja"", ""text"": ""あ"", ""intents"": [{""id"": ""stop"", ""patterns"": [""止まれ""]}], ""values"": [{""id"": ""squad"", ""candidates"": [{""id"": ""alpha"", ""reading"": ""あ""}, {""id"": ""alpha"", ""reading"": ""い""}]}]}", "values[0]")]
+        [TestCase(@"{""version"": 1, ""language"": ""ja"", ""text"": ""あ"", ""intents"": [], ""model"": ""x""}", "model")]
+        public void AMalformedRequestIsRejectedWithTheItem(string json, string item)
+        {
+            var error = Assert.Throws<TuningJsonException>(() => VoiceLlmJson.ReadRequest(json, "request"));
+
+            Assert.That(error.Item, Does.StartWith(item));
+        }
+
+        [Test]
+        public void ARequestLongerThanTheGrammarLimitIsRejected()
+        {
+            var json = VoiceLlmJson.WriteRequest(new string('あ', VoiceGrammar.MaxTextLengthLimit + 1), VoiceTestGrammar.Grammar(), VoiceTestGrammar.Candidates());
+
+            var error = Assert.Throws<TuningJsonException>(() => VoiceLlmJson.ReadRequest(json, "request"));
+
+            Assert.That(error.Item, Is.EqualTo("text"));
+        }
+
+        [Test]
+        public void AnAcceptedMatchIsWrittenSoTheGameReadsTheSameCommand()
+        {
+            var accepted = Read(@"{""intent"": ""move"", ""slots"": {""squad"": ""alpha"", ""place"": ""north-bridge""}, ""confidence"": 0.8}");
+
+            var match = Read(VoiceLlmJson.WriteResponse(accepted));
+
+            Assert.That(match.IsAccepted, Is.True);
+            Assert.That(match.IntentId, Is.EqualTo("move"));
+            Assert.That(match.ValueOf("squad"), Is.EqualTo("alpha"));
+            Assert.That(match.ValueOf("place"), Is.EqualTo("north-bridge"));
+            Assert.That(match.Confidence, Is.EqualTo(0.8f));
+        }
+
+        [Test]
+        public void ARefusalTheRelayFoundReachesTheGameWithItsReason()
+        {
+            var refused = Read(@"{""intent"": ""move"", ""slots"": {""squad"": ""alpha"", ""place"": ""west-tower""}}");
+
+            var json = VoiceLlmJson.WriteResponse(refused);
+            var match = Read(json);
+
+            Assert.That(json, Does.Contain("\"refusal\": \"UnknownValue\""));
+            Assert.That(match.Source, Is.EqualTo(VoiceMatchSource.Llm));
+            Assert.That(match.Refusal, Is.EqualTo(VoiceRefusal.UnknownValue));
+            Assert.That(match.IntentId, Is.EqualTo("move"));
+            Assert.That(match.SlotId, Is.EqualTo("place"));
+        }
+
+        [Test]
+        public void ARefusalWithoutAnIntentIsReadAsIs()
+        {
+            var match = Read(@"{""refusal"": ""LlmTimeout""}");
+
+            Assert.That(match.Refusal, Is.EqualTo(VoiceRefusal.LlmTimeout));
+            Assert.That(match.IntentId, Is.Null);
+            Assert.That(match.SlotId, Is.Null);
+        }
+
+        [TestCase(@"{""refusal"": ""None""}")]
+        [TestCase(@"{""refusal"": ""Nope""}")]
+        [TestCase(@"{""refusal"": ""1""}")]
+        [TestCase(@"{""refusal"": 1}")]
+        [TestCase(@"{""refusal"": ""UnknownValue"", ""slots"": {}}")]
+        [TestCase(@"{""refusal"": ""UnknownValue"", ""confidence"": 0.5}")]
+        [TestCase(@"{""refusal"": ""UnknownIntent"", ""intent"": ""attack""}")]
+        [TestCase(@"{""refusal"": ""MissingSlot"", ""intent"": ""move"", ""slot"": """"}")]
+        [TestCase(@"{""intent"": ""move"", ""slot"": ""place""}")]
+        public void AMalformedRefusalIsAnInvalidResponse(string response)
         {
             Assert.That(Read(response).Refusal, Is.EqualTo(VoiceRefusal.InvalidResponse));
         }

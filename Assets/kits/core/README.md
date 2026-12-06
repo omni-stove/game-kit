@@ -20,13 +20,32 @@
    sh Library/PackageCache/com.omnistove.game-kit@*/Tools~/gamekit install
    ```
 
-2. プロジェクトの中のどこからでも、ジャンルの名前 (`adv`・`platformer`・`rpg`・`shmup`・`shooter`・`tactics`・`topdown`)、ジャンルの型、型の中身の順に引く。
+2. プロジェクトの中のどこからでも、ジャンルの名前 (`adv`・`arena`・`platformer`・`rpg`・`shmup`・`shooter`・`tactics`・`topdown`)、ジャンルの型、型の中身の順に引く。
 
    ```sh
    gamekit
    gamekit tactics
    gamekit Tactics.Core.Game Tactics.Core.Plan
    ```
+
+## 声の命令を whisper.cpp で聞き取る
+
+1. git・CMake・C/C++ のコンパイラー・curl を入れ、Unity プロジェクトの根で打つ (このリポジトリでは `make whisper`)。今の OS 向けに whisper.cpp をビルドして `Assets/Plugins/Whisper/<OS>/` に、モデルを `Assets/StreamingAssets/Whisper/` に置く。モデルの大きさは引数で選び (`make whisper medium`)、既定は `small`。2 度目からは、置いてある物を作り直さない。
+
+   ```sh
+   sh Library/PackageCache/com.omnistove.game-kit@*/Tools~/whisper.sh
+   ```
+
+2. `VoiceCommandInput` を付けた GameObject に `WhisperSpeechRecognizer` を付ける。
+3. 置き場所・モデル・聞く言語を替えるなら、ゲームの `Resources/Tuning/voice-whisper.json` に書くか、`WhisperSpeechRecognizer` の欄に JSON を入れる。`prompts` に班や目印の名前を書くと、その言い方で聞き取りやすくなる。
+
+   ```json
+   { "model": "ggml-medium.bin", "languages": ["ja", "en"], "prompts": [{ "language": "ja", "text": "アルファ、ブラボー、北の橋" }] }
+   ```
+
+4. Play する。Console に `[Voice] whisper library` と `[Voice] whisper model` の行が出たら、押して話すキー (既定は V) を押しながら話す。離すと `[Voice] whisper transcribed` に認識した時間が、続けて聞き取った文字列と命令が出る。
+5. ライブラリかモデルが無いと、Console に `[Voice] recognizer unavailable` の行で理由が出て、声の入力だけが止まる。
+6. ゲームを配る OS ごとに 1. を打ち、そのライブラリを入れてビルドする。配るゲームには `THIRD_PARTY_NOTICES.md` の whisper.cpp のライセンスを添える。
 
 ## サンプル `Minimal`
 

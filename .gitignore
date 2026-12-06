@@ -45,6 +45,12 @@ eos.env
 bans.local.json
 bans.local.json.tmp
 
+# make whisper が OS ごとにビルドするライブラリと、数百 MB あるモデル。各自が make whisper で置く
+/[Aa]ssets/[Pp]lugins/[Ww]hisper/
+/[Aa]ssets/[Pp]lugins/[Ww]hisper.meta
+/[Aa]ssets/[Ss]treaming[Aa]ssets/[Ww]hisper/
+/[Aa]ssets/[Ss]treaming[Aa]ssets/[Ww]hisper.meta
+
 # Claude Code の worktree
 /.claude/worktrees/
 

@@ -62,6 +62,28 @@ namespace GameKit.Runtime
             return Tag + " recognized '" + text + "' language=" + Code(language) + " in " + Milliseconds(seconds);
         }
 
+        public static string WhisperLibraryLoaded(string path, string systemInfo, double seconds)
+        {
+            return Tag + " whisper library " + path + " loaded in " + Milliseconds(seconds)
+                + (string.IsNullOrWhiteSpace(systemInfo) ? string.Empty : " (" + systemInfo.Trim() + ")");
+        }
+
+        public static string WhisperModelLoaded(string path, double seconds)
+        {
+            return Tag + " whisper model " + path + " loaded in " + Milliseconds(seconds);
+        }
+
+        public static string WhisperModelFailed(string reason)
+        {
+            return Tag + " whisper model unavailable: " + reason;
+        }
+
+        public static string WhisperTranscribed(double audioSeconds, string languageCode, bool detected, int threads, double seconds)
+        {
+            return Tag + " whisper transcribed " + Seconds(audioSeconds) + " of audio as " + languageCode + (detected ? " (detected)" : string.Empty)
+                + " in " + Milliseconds(seconds) + " with " + Format(threads) + " thread(s)";
+        }
+
         public static string NoGrammar(GameLanguage language)
         {
             return Tag + " no voice grammar for language " + Code(language) + " (Resources/" + VoiceGrammarJson.ResourcePath(language)
@@ -86,6 +108,24 @@ namespace GameKit.Runtime
         public static string NoLlm(VoiceRefusal refusal)
         {
             return Tag + " no LLM is available; keeping the grammar refusal " + refusal;
+        }
+
+        public static string LlmRelay(VoiceLlmRelaySpec spec)
+        {
+            return spec.Enabled
+                ? Tag + " llm relay " + spec.Endpoint + " (timeout " + Seconds(spec.TimeoutSeconds) + ")"
+                : Tag + " llm relay is off (" + VoiceLlmRelayJson.EnabledItem + " is false in Resources/" + VoiceLlmRelayJson.ResourcePath
+                    + "); phrases the grammar refuses stay refused";
+        }
+
+        public static string LlmRelayInvalid(string sourceName, string problem)
+        {
+            return Tag + " voice LLM relay " + sourceName + " is invalid: " + problem + "; the relay is off";
+        }
+
+        public static string LlmRelayFailed(string endpoint, VoiceRefusal refusal, string reason)
+        {
+            return Tag + " llm relay " + endpoint + " " + refusal + ": " + reason;
         }
 
         public static string Command(VoiceCommandResult result)

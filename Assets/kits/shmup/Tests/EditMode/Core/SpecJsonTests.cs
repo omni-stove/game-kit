@@ -1,0 +1,101 @@
+using System.Numerics;
+using GameKit.Core;
+using NUnit.Framework;
+
+namespace Shmup.Core.Tests
+{
+    public sealed class SpecJsonTests
+    {
+        [Test]
+        public void AnEmptyFileTakesTheDefaults()
+        {
+            var spec = Parse("{}");
+
+            Assert.That(spec.FieldWidth, Is.EqualTo(Spec.DefaultFieldWidth));
+            Assert.That(spec.FieldHeight, Is.EqualTo(Spec.DefaultFieldHeight));
+            Assert.That(spec.PlayerStart, Is.EqualTo(Spec.DefaultPlayerStart));
+            Assert.That(spec.Lives, Is.EqualTo(Spec.DefaultLives));
+            Assert.That(spec.Bombs, Is.EqualTo(Spec.DefaultBombs));
+            Assert.That(spec.PhaseClearsBullets, Is.EqualTo(Spec.DefaultPhaseClearsBullets));
+            Assert.That(spec.Shot, Is.SameAs(ShotSpec.DefaultWide));
+            Assert.That(spec.FocusShot, Is.SameAs(ShotSpec.DefaultFocused));
+            Assert.That(spec.PlayerVisualId, Is.EqualTo(Spec.DefaultPlayerVisualId));
+        }
+
+        [Test]
+        public void TheWrittenValuesAreRead()
+        {
+            var spec = Parse(
+                "{'fieldWidth':200,'fieldHeight':300,'fieldMargin':4,'enemyBulletCapacity':64,'shotCapacity':32,'playerStart':[100,20],'playerEdge':5," +
+                "'moveSpeed':200,'focusSpeed':50,'stickDeadZone':0.3,'hitRadius':2,'grazeRadius':12,'lives':5,'bombs':1,'bombSeconds':3," +
+                "'hitInvincibleSeconds':1.5,'grazeScore':7,'phaseClearsBullets':false,'playerVisualId':'ship.red','hitboxVisualId':'dot','bombVisualId':'flash'}");
+
+            Assert.That(spec.FieldWidth, Is.EqualTo(200f));
+            Assert.That(spec.FieldHeight, Is.EqualTo(300f));
+            Assert.That(spec.FieldMargin, Is.EqualTo(4f));
+            Assert.That(spec.EnemyBulletCapacity, Is.EqualTo(64));
+            Assert.That(spec.ShotCapacity, Is.EqualTo(32));
+            Assert.That(spec.PlayerStart, Is.EqualTo(new Vector2(100f, 20f)));
+            Assert.That(spec.PlayerEdge, Is.EqualTo(5f));
+            Assert.That(spec.MoveSpeed, Is.EqualTo(200f));
+            Assert.That(spec.FocusSpeed, Is.EqualTo(50f));
+            Assert.That(spec.StickDeadZone, Is.EqualTo(0.3f));
+            Assert.That(spec.HitRadius, Is.EqualTo(2f));
+            Assert.That(spec.GrazeRadius, Is.EqualTo(12f));
+            Assert.That(spec.Lives, Is.EqualTo(5));
+            Assert.That(spec.Bombs, Is.EqualTo(1));
+            Assert.That(spec.BombSeconds, Is.EqualTo(3f));
+            Assert.That(spec.HitInvincibleSeconds, Is.EqualTo(1.5f));
+            Assert.That(spec.GrazeScore, Is.EqualTo(7));
+            Assert.That(spec.PhaseClearsBullets, Is.False);
+            Assert.That(spec.PlayerVisualId, Is.EqualTo("ship.red"));
+            Assert.That(spec.HitboxVisualId, Is.EqualTo("dot"));
+            Assert.That(spec.BombVisualId, Is.EqualTo("flash"));
+            Assert.That(spec.Area.Max, Is.EqualTo(new Vector2(200f, 300f)));
+        }
+
+        [Test]
+        public void APartOfAShotKeepsTheRestOfTheDefault()
+        {
+            var spec = Parse("{'shot':{'damage':3},'focusShot':{'count':4,'visualId':'laser'}}");
+
+            Assert.That(spec.Shot.Damage, Is.EqualTo(3));
+            Assert.That(spec.Shot.Count, Is.EqualTo(ShotSpec.DefaultWide.Count));
+            Assert.That(spec.Shot.Spread, Is.EqualTo(ShotSpec.DefaultWide.Spread));
+            Assert.That(spec.FocusShot.Count, Is.EqualTo(4));
+            Assert.That(spec.FocusShot.Gap, Is.EqualTo(ShotSpec.DefaultFocused.Gap));
+            Assert.That(spec.FocusShot.VisualId, Is.EqualTo("laser"));
+        }
+
+        [Test]
+        public void WithoutAStartThePlayerStartsAtTheBottomMiddle()
+        {
+            Assert.That(Parse("{'fieldWidth':100,'fieldHeight':60}").PlayerStart, Is.EqualTo(new Vector2(50f, 30f)));
+        }
+
+        [TestCase("{'fieldWidth':0}", "fieldWidth")]
+        [TestCase("{'lives':0}", "lives")]
+        [TestCase("{'bombs':-1}", "bombs")]
+        [TestCase("{'hitRadius':5,'grazeRadius':4}", "grazeRadius")]
+        [TestCase("{'stickDeadZone':1}", "stickDeadZone")]
+        [TestCase("{'playerStart':[500,10]}", "playerStart")]
+        [TestCase("{'playerStart':[1,2,3]}", "playerStart")]
+        [TestCase("{'playerEdge':300}", "playerEdge")]
+        [TestCase("{'shot':{'speed':0}}", "shot.speed")]
+        [TestCase("{'focusShot':{'size':2}}", "focusShot.size")]
+        [TestCase("{'phaseClearsBullets':1}", "phaseClearsBullets")]
+        [TestCase("{'speed':1}", "speed")]
+        public void AWrongItemIsRefusedWithItsPath(string json, string item)
+        {
+            var e = Assert.Throws<TuningJsonException>(() => Parse(json));
+
+            Assert.That(e.Item, Is.EqualTo(item));
+            Assert.That(e.SourceName, Is.EqualTo("tuning.json"));
+        }
+
+        private static Spec Parse(string json)
+        {
+            return SpecJson.Parse(json.Replace('\'', '"'), "tuning.json");
+        }
+    }
+}
