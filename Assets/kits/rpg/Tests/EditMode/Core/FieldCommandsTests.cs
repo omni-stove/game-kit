@@ -153,7 +153,7 @@ namespace Rpg.Core.Tests
 
             var named = Assert.Throws<TuningJsonException>(() => FieldContentJson.CheckFacilities(field, noInn, "Resources/Rpg/field-scripts.json"));
             Assert.That(named.Message, Does.Contain("Resources/Rpg/field-scripts.json"));
-            Assert.That(named.Message, Does.Contain("'town-inn'"));
+            Assert.That(named.Message, Does.Contain("'village-inn'"));
         }
 
         [Test]
