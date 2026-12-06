@@ -14,5 +14,10 @@ namespace Arena.Core
         {
             return Tag + " " + message + "; using the built-in defaults";
         }
+
+        public static string ContentRejected(string message)
+        {
+            return Tag + " the JSON files do not fit together (" + message + "); using the built-in defaults for all of them";
+        }
     }
 }

@@ -8,8 +8,10 @@ namespace Arena.Runtime
         public const string TuningFile = "tuning";
         public const string PartsFile = "parts";
         public const string RobotsFile = "robots";
+        public const string StagesFile = "stages";
         public const string TuningPath = Folder + "/" + TuningFile;
         public const string PartsPath = Folder + "/" + PartsFile;
         public const string RobotsPath = Folder + "/" + RobotsFile;
+        public const string StagesPath = Folder + "/" + StagesFile;
     }
 }

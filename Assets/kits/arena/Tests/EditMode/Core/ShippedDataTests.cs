@@ -88,6 +88,65 @@ namespace Arena.Core.Tests
             Assert.That(robots.Robots, Has.Count.EqualTo(2));
         }
 
+        [Test]
+        public void TheShippedStagesMatchTheDefaults()
+        {
+            var stages = StageJson.Parse(File.ReadAllText(PathOf("stages.json")), "stages.json");
+            var expected = StageSpec.Defaults;
+
+            Assert.That(stages, Is.Not.SameAs(expected), "the file was read, not replaced by the defaults");
+            Assert.That(stages, Has.Count.EqualTo(expected.Count));
+            for (var i = 0; i < expected.Count; i++)
+            {
+                var stage = stages[i];
+                var want = expected[i];
+                Assert.That(stage.Id, Is.EqualTo(want.Id));
+                Assert.That(stage.NameKey, Is.EqualTo(want.NameKey), want.Id);
+                Assert.That(stage.Width, Is.EqualTo(want.Width), want.Id);
+                Assert.That(stage.Depth, Is.EqualTo(want.Depth), want.Id);
+                Assert.That(stage.WallHeight, Is.EqualTo(want.WallHeight), want.Id);
+                Assert.That(stage.WallThickness, Is.EqualTo(want.WallThickness), want.Id);
+                Assert.That(stage.Spawns, Is.EqualTo(want.Spawns), want.Id);
+                Assert.That(stage.Obstacles, Has.Count.EqualTo(want.Obstacles.Count), want.Id);
+                for (var j = 0; j < want.Obstacles.Count; j++)
+                {
+                    Assert.That(stage.Obstacles[j].Center, Is.EqualTo(want.Obstacles[j].Center), want.Id);
+                    Assert.That(stage.Obstacles[j].Size, Is.EqualTo(want.Obstacles[j].Size), want.Id);
+                }
+            }
+        }
+
+        [Test]
+        public void TheShippedDataHoldsAStageWithoutObstaclesAndOneWithThem()
+        {
+            var stages = StageJson.Parse(File.ReadAllText(PathOf("stages.json")), "stages.json");
+
+            Assert.That(stages, Has.Count.EqualTo(2));
+            Assert.That(stages[0].Obstacles, Is.Empty);
+            Assert.That(stages[1].Obstacles, Is.Not.Empty);
+        }
+
+        [Test]
+        public void TheShippedFilesFitTogether()
+        {
+            var problems = new System.Collections.Generic.List<string>();
+
+            var content = ContentJson.Read(
+                Read("tuning.json"), Read("parts.json"), Read("robots.json"), Read("stages.json"), problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(content, Is.Not.SameAs(Content.Default), "the files were read, not replaced by the defaults");
+            foreach (var stage in content.Stages)
+            {
+                Assert.DoesNotThrow(() => new Game(content, RobotCatalog.BastionId, RobotCatalog.SwiftId, stage.Id), stage.Id);
+            }
+        }
+
+        private static Source Read(string file)
+        {
+            return new Source(File.ReadAllText(PathOf(file)), file);
+        }
+
         private static void AssertSameBody(BodyStats actual, BodyStats expected, string owner)
         {
             Assert.That(actual.MaxHealth, Is.EqualTo(expected.MaxHealth), owner);
