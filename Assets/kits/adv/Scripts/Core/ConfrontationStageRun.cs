@@ -14,18 +14,21 @@ namespace Adv.Core
         private bool _started;
         private bool _stopped;
         private bool _completed;
+        private readonly bool _fresh;
 
         public ConfrontationStageRun(StageSpec stage, ConfrontationStage data, CaseProgress progress, int position)
         {
             Stage = stage ?? throw new ArgumentNullException(nameof(stage));
             Data = data ?? throw new ArgumentNullException(nameof(data));
             _progress = progress ?? throw new ArgumentNullException(nameof(progress));
-            if (position < 0 || position >= data.Parts.Count)
+            if (position < 0 || position > data.Parts.Count)
             {
-                throw new ArgumentOutOfRangeException(nameof(position), position, "position must point at one of the parts");
+                throw new ArgumentOutOfRangeException(nameof(position), position, "position must be 0 or point at one of the parts");
             }
 
-            PartIndex = position;
+            // 0 は新しく入った印、1 以上は保存から戻した部分の番号 + 1。前の回の減りを残すか満たすかを分けるため。
+            _fresh = position == 0;
+            PartIndex = _fresh ? 0 : position - 1;
         }
 
         // 部分に入るたび (始め・次の部分・やり直し) に知らせる。
@@ -50,8 +53,8 @@ namespace Adv.Core
 
         public int PartIndex { get; private set; }
 
-        // 部分の番号を保存に書く。ゲージの減りは Data.DamageFlag のフラグとして事件の保存に載る。
-        public int Position => PartIndex;
+        // 部分の番号 + 1 を保存に書く。ゲージの減りは Data.DamageFlag のフラグとして事件の保存に載る。
+        public int Position => PartIndex + 1;
 
         public ConfrontationPart Part => Data.Parts[PartIndex];
 
@@ -106,6 +109,11 @@ namespace Adv.Core
             }
 
             _started = true;
+            if (_fresh)
+            {
+                _progress.Flags.Set(Data.DamageFlag, StoryFlags.DefaultValue);
+            }
+
             EnterPart();
         }
 

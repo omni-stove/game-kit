@@ -165,7 +165,7 @@ namespace Adv.Core.Tests
             var json = CaseStateJson.ToJson(saved);
 
             Assert.That(saved.StageId, Is.EqualTo("trial"));
-            Assert.That(saved.Position, Is.EqualTo(1));
+            Assert.That(saved.Position, Is.EqualTo(2));
             Assert.That(saved.Flags["trial.damage"], Is.EqualTo(2));
             Assert.That(saved.Flags["pressedAlibi"], Is.EqualTo(1));
 
@@ -185,7 +185,7 @@ namespace Adv.Core.Tests
             var over = 0;
             progress.StageStarted += run => ((ConfrontationStageRun)run).GameOver += () => over++;
 
-            progress.Restore(new CaseState("ch1", "trial", 0, new Dictionary<string, int> { ["trial.damage"] = 3 }, _knife));
+            progress.Restore(new CaseState("ch1", "trial", 1, new Dictionary<string, int> { ["trial.damage"] = 3 }, _knife));
             var restored = ConfrontationCase.Run(progress);
 
             Assert.That(restored.IsOver, Is.True);

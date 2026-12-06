@@ -90,7 +90,7 @@ namespace Adv.Core.Tests
         [TestCase("\"resultFlag\": \"ch1.ending\", ", "", "chapters[0].stages[1].resultFlag")]
         public void AWrongEndingIsRefusedWhereItIsWritten(string written, string replaced, string item)
         {
-            Assert.That(ConfrontationCase.Ending, Does.Contain(written), "the test replaces text that is in the case");
+            Assert.That(ConfrontationCase.Ending.Contains(written, StringComparison.Ordinal), Is.True, "the test replaces text that is in the case");
 
             var e = Assert.Throws<TuningJsonException>(
                 () => ConfrontationCase.Read(Chapters(ConfrontationCase.Trial, ConfrontationCase.Ending.Replace(written, replaced, StringComparison.Ordinal))));

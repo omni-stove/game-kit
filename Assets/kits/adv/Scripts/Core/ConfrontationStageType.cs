@@ -127,9 +127,9 @@ namespace Adv.Core
             var check = new StageCheck(stage, progress.Content.Catalog);
             Check(check);
             var data = check.Data<ConfrontationStage>();
-            if (position < 0 || position >= data.Parts.Count)
+            if (position < 0 || position > data.Parts.Count)
             {
-                throw new ArgumentOutOfRangeException(nameof(position), position, "stage '" + stage.Id + "' position must point at one of its parts");
+                throw new ArgumentOutOfRangeException(nameof(position), position, "stage '" + stage.Id + "' position must be 0 or point at one of its parts");
             }
 
             return new ConfrontationStageRun(stage, data, progress, position);
