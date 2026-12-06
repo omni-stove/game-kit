@@ -300,8 +300,10 @@ namespace Arena.Runtime
             var fraction = health.Max > 0 ? (float)health.Current / health.Max : 0f;
             bar.localScale = new Vector3(Mathf.Clamp01(fraction), 1f, 1f);
 
-            // 機体の向きに合わせて回ると、横から見たときに長さで残りを読めなくなるので、世界の向きにそろえる。
-            bar.rotation = Quaternion.identity;
+            // 機体の向きに合わせて回ると、横から見たときに長さで残りを読めなくなるので、カメラの水平の向きにそろえる。
+            var camera = Camera.main;
+            var forward = camera != null ? Vector3.ProjectOnPlane(camera.transform.forward, Vector3.up) : Vector3.zero;
+            bar.rotation = forward.sqrMagnitude > 0f ? Quaternion.LookRotation(forward, Vector3.up) : Quaternion.identity;
         }
 
         // 床・壁・障害物は根を箱の大きさに伸ばすので、中身は 1 x 1 x 1 で作る。
