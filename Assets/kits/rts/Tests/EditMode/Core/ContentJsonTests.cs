@@ -6,6 +6,8 @@ namespace Rts.Core.Tests
 {
     public sealed class ContentJsonTests
     {
+        private static readonly string[] _smallRows = { "....", "...." };
+
         [Test]
         public void EmptyFilesKeepTheDefaults()
         {
@@ -148,7 +150,7 @@ namespace Rts.Core.Tests
         {
             var map = new MapSpec(
                 "small",
-                rows: new[] { "....", "...." },
+                rows: _smallRows,
                 starts: new[]
                 {
                     new StartSpec(FactionSpec.BlueId, null, new[] { new PlacementSpec(UnitSpec.WorkerId, new Cell(0, 0)) }),

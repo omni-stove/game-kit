@@ -75,7 +75,7 @@ namespace Rts.Core.Tests
             Assert.That(game.Ended, Is.True);
             Assert.That(game.WinnerId, Is.Null);
             Assert.That(game.Factions.All(faction => faction.Defeated), Is.True);
-            Assert.That(game.Events.Last().Kind, Is.EqualTo(MatchEventKind.Ended));
+            Assert.That(game.Events[game.Events.Count - 1].Kind, Is.EqualTo(MatchEventKind.Ended));
         }
 
         [Test]

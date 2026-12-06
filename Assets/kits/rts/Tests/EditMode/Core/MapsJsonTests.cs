@@ -8,6 +8,7 @@ namespace Rts.Core.Tests
     public sealed class MapsJsonTests
     {
         private const string _source = "Rts/maps";
+        private static readonly string[] _fordAliases = { "浅瀬", "フォード" };
 
         [Test]
         public void EveryPartOfAMapIsRead()
@@ -42,7 +43,7 @@ namespace Rts.Core.Tests
             Assert.That(ford.NameKey, Is.EqualTo("landmark.ford"));
             Assert.That(ford.Cell, Is.EqualTo(new Cell(4, 3)));
             Assert.That(ford.Reading, Is.EqualTo("あさせ"));
-            Assert.That(ford.Aliases, Is.EqualTo(new[] { "浅瀬", "フォード" }));
+            Assert.That(ford.Aliases, Is.EqualTo(_fordAliases));
             Assert.That(ford.Voice.Id, Is.EqualTo("ford"));
             Assert.That(map.TryFindLandmark("ford", out var found), Is.True);
             Assert.That(found, Is.SameAs(ford));

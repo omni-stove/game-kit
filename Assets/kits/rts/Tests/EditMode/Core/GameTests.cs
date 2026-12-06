@@ -10,6 +10,10 @@ namespace Rts.Core.Tests
 {
     public sealed class GameTests
     {
+        private static readonly int[] _siteIds = { 1, 2, 3, 4 };
+        private static readonly int[] _unitIds = { 6, 7, 8, 9, 11, 12, 13, 14 };
+        private static readonly string[] _systemLog = { "a1", "b1", "a2", "b2" };
+
         [Test]
         public void TheMapStartsAreLaidOutByIdInMapOrder()
         {
@@ -17,14 +21,14 @@ namespace Rts.Core.Tests
 
             Assert.That(game.Tick, Is.Zero);
             Assert.That(game.Map.Id, Is.EqualTo(MapSpec.DefaultId));
-            Assert.That(game.Sites.Select(site => site.Id), Is.EqualTo(new[] { 1, 2, 3, 4 }));
+            Assert.That(game.Sites.Select(site => site.Id), Is.EqualTo(_siteIds));
             Assert.That(game.Factions.Select(faction => faction.Id), Is.EqualTo(new[] { FactionSpec.BlueId, FactionSpec.RedId }));
             Assert.That(game.Buildings.Select(building => (building.Id, building.FactionId, building.TypeId)), Is.EqualTo(new[]
             {
                 (5, FactionSpec.BlueId, BuildingSpec.HeadquartersId),
                 (10, FactionSpec.RedId, BuildingSpec.HeadquartersId),
             }));
-            Assert.That(game.Units.Select(unit => unit.Id), Is.EqualTo(new[] { 6, 7, 8, 9, 11, 12, 13, 14 }));
+            Assert.That(game.Units.Select(unit => unit.Id), Is.EqualTo(_unitIds));
             Assert.That(game.Units[0].Position, Is.EqualTo(new Vector2(6.5f, 1.5f)));
             Assert.That(game.Units[0].Health, Is.EqualTo(40));
             Assert.That(game.Factions[0].StockOf(ResourceSpec.OreId), Is.EqualTo(RulesSpec.DefaultStartingOre));
@@ -240,7 +244,7 @@ namespace Rts.Core.Tests
             game.Step();
             game.Step();
 
-            Assert.That(log, Is.EqualTo(new[] { "a1", "b1", "a2", "b2" }));
+            Assert.That(log, Is.EqualTo(_systemLog));
         }
 
         [Test]
