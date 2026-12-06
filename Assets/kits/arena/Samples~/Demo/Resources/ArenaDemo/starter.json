@@ -1,0 +1,17 @@
+{
+  "parts": [
+    "frame.sturdy",
+    "frame.nimble",
+    "legs.spring",
+    "gun.needle",
+    "bomb.lob",
+    "pod.drifter"
+  ],
+  "loadout": {
+    "frame": "frame.sturdy",
+    "legs": "legs.spring",
+    "gun": "gun.needle",
+    "bomb": "bomb.lob",
+    "pod": "pod.drifter"
+  }
+}

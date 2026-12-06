@@ -25,6 +25,8 @@ namespace Arena.Tests
         [SetUp]
         public void SetUp()
         {
+            ArenaSignals.ResetAll();
+
             // Edit Mode では AddComponent で Awake が走らないので、読み込みも音の用意もここでは起きない。
             _bootstrap = new GameObject("ArenaBootstrapTest").AddComponent<Bootstrap>();
             _made.Add(_bootstrap.gameObject);
@@ -38,6 +40,11 @@ namespace Arena.Tests
                 Object.DestroyImmediate(_stage.gameObject);
             }
 
+            if (_bootstrap != null && _bootstrap.Stage != null)
+            {
+                Object.DestroyImmediate(_bootstrap.Stage.gameObject);
+            }
+
             foreach (var made in _made)
             {
                 if (made != null)
@@ -47,6 +54,7 @@ namespace Arena.Tests
             }
 
             _made.Clear();
+            ArenaSignals.ResetAll();
         }
 
         [Test]
@@ -112,12 +120,252 @@ namespace Arena.Tests
         {
             var files = _bootstrap.Files;
 
-            Assert.That(new Object[] { files.Tuning, files.Parts, files.Robots, files.Stages, files.Behaviors, files.InputActions }, Has.All.Null);
+            Assert.That(
+                new Object[] { files.Tuning, files.Parts, files.Robots, files.Stages, files.Behaviors, files.Starter, files.Tournament, files.InputActions },
+                Has.All.Null);
             Assert.That(_bootstrap.FirstRobotId, Is.EqualTo(RobotCatalog.BastionId));
-            Assert.That(_bootstrap.SecondRobotId, Is.EqualTo(RobotCatalog.SwiftId));
-            Assert.That(_bootstrap.StageId, Is.EqualTo(StageSpec.OpenId));
-            Assert.That(_bootstrap.Opponent, Is.SameAs(IdleOpponent.Instance), "the opponent does nothing by default");
+            Assert.That(_bootstrap.Opponent, Is.InstanceOf<BrainOpponent>(), "a brain drives the opponent by default");
+            Assert.That(((BrainOpponent)_bootstrap.Opponent).Seed, Is.EqualTo(_bootstrap.OpponentSeed));
+            Assert.That(_bootstrap.Phase, Is.EqualTo(ArenaPhase.Loadout));
+            Assert.That(_bootstrap.Career, Is.Null);
             Assert.That(_bootstrap.IsReady, Is.False, "nothing is read before Awake");
+        }
+
+        [Test]
+        public void WithNoReferenceSetTheTournamentAndTheStarterAreTheKitJsonInResources()
+        {
+            var problems = new List<string>();
+            var content = _bootstrap.ReadContent(problems);
+
+            var tournament = _bootstrap.ReadTournament(content, problems);
+            var starter = _bootstrap.ReadStarter(content, problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(tournament.Rounds, Has.Count.EqualTo(2));
+            Assert.That(tournament.Rounds[0].RewardPartId, Is.EqualTo(PartCatalog.GlideLegsId));
+            Assert.That(starter.PartIds, Is.EqualTo(OwnedParts.Starter.PartIds));
+        }
+
+        [TestCase("_tournament")]
+        [TestCase("_starter")]
+        public void ASetTournamentOrStarterThatCannotBeReadIsReportedAndTheBuiltInIsUsed(string field)
+        {
+            Set(field, Text("broken" + field, "{ not json"));
+            var problems = new List<string>();
+            var content = _bootstrap.ReadContent(problems);
+
+            var career = _bootstrap.LoadCareer(content, null, problems);
+
+            Assert.That(problems, Has.Count.EqualTo(1), "only the set file is rejected");
+            Assert.That(problems[0], Does.StartWith(Log.Tag));
+            Assert.That(problems[0], Does.Not.Contain("Resources/"));
+            Assert.That(career.Tournament.Rounds, Has.Count.EqualTo(Tournament.Default.Rounds.Count));
+            Assert.That(career.Owned.PartIds, Is.EqualTo(OwnedParts.Starter.PartIds));
+        }
+
+        [Test]
+        public void OpeningShowsTheLoadoutOfTheOwnedParts()
+        {
+            var content = Content.Default;
+            var career = new Career(content, Tournament.Default, OwnedParts.Starter);
+
+            _bootstrap.Open(content, career);
+
+            Assert.That(_bootstrap.Phase, Is.EqualTo(ArenaPhase.Loadout));
+            Assert.That(_bootstrap.Content, Is.SameAs(content));
+            Assert.That(_bootstrap.Career, Is.SameAs(career));
+            Assert.That(_bootstrap.Editor, Is.Not.Null);
+            Assert.That(ArenaSignals.Loadout.Value, Is.SameAs(_bootstrap.Editor));
+            Assert.That(_bootstrap.Editor.Owned, Is.SameAs(OwnedParts.Starter));
+            Assert.That(_bootstrap.Game, Is.Null, "no match is played before the loadout is confirmed");
+            Assert.Throws<ArgumentException>(() => _bootstrap.Open(_bootstrap.ReadContent(new List<string>()), career), "the career belongs to other content");
+            Assert.Throws<ArgumentNullException>(() => _bootstrap.Open(content, null));
+        }
+
+        [Test]
+        public void ConfirmingTheLoadoutOnTheScreenStartsTheNextRoundWithTheChosenParts()
+        {
+            var storage = new MemoryStorage();
+            var problems = new List<string>();
+            var content = _bootstrap.ReadContent(problems);
+            _bootstrap.Open(content, _bootstrap.LoadCareer(content, storage, problems));
+            Assert.That(problems, Is.Empty);
+            var screen = new GameObject("ArenaLoadoutTest").AddComponent<LoadoutScreen>();
+            _made.Add(screen.gameObject);
+            screen.Attach();
+            Game started = null;
+            _bootstrap.GameStarted += game => started = game;
+
+            Assert.That(screen.Editor, Is.SameAs(_bootstrap.Editor));
+            Assert.That(screen.Cycle(1), Is.True, "the frame slot is chosen first and the nimble frame is owned");
+            Assert.That(screen.Confirm(), Is.True);
+
+            Assert.That(_bootstrap.Phase, Is.EqualTo(ArenaPhase.Match));
+            Assert.That(started, Is.SameAs(_bootstrap.Game));
+            Assert.That(screen.IsVisible, Is.False, "the screen closes for the match");
+            Assert.That(_bootstrap.Game.State, Is.EqualTo(GameKit.Core.GameModeState.Playing));
+            Assert.That(_bootstrap.Game.First.Health.Max, Is.EqualTo(500), "the nimble frame takes 100 from the 600 of the base stats");
+            Assert.That(_bootstrap.Game.RobotSpecOf(Game.FirstId).Id, Is.EqualTo(RobotCatalog.BastionId), "the robot id only picks the look");
+            Assert.That(_bootstrap.Game.RobotSpecOf(Game.SecondId).Id, Is.EqualTo(RobotCatalog.BastionId), "the first round of tournament.json");
+            Assert.That(_bootstrap.Game.Stage.Spec.Id, Is.EqualTo(StageSpec.OpenId));
+            Assert.That(_bootstrap.Stage.Fits(_bootstrap.Game), Is.True);
+            Assert.That(ArenaSignals.LocalRobot.HasValue, Is.True);
+            Assert.That(OwnedPartsJson.TryLoad(PartsSaves(storage, content), content.Parts, out var saved), Is.True, "the confirmed loadout is saved");
+            Assert.That(saved.Loadout.Frame, Is.EqualTo(PartCatalog.NimbleFrameId));
+            screen.Detach();
+        }
+
+        [Test]
+        public void WinningARoundAddsItsRewardToTheLoadoutAndSavesIt()
+        {
+            var storage = new MemoryStorage();
+            var problems = new List<string>();
+            var content = _bootstrap.ReadContent(problems);
+            _bootstrap.Open(content, _bootstrap.LoadCareer(content, storage, problems));
+            TournamentResult decided = null;
+            _bootstrap.RoundDecided += result => decided = result;
+            Assert.That(_bootstrap.Editor.ChoicesIn(PartSlot.Legs), Has.Count.EqualTo(1));
+
+            _bootstrap.StartMatch();
+            Defeat(_bootstrap.Game, Game.SecondId);
+
+            Assert.That(_bootstrap.Phase, Is.EqualTo(ArenaPhase.Result));
+            Assert.That(decided, Is.Not.Null);
+            Assert.That(decided.Outcome, Is.EqualTo(TournamentOutcome.Advanced));
+            Assert.That(decided.RewardPartId, Is.EqualTo(PartCatalog.GlideLegsId));
+            Assert.That(decided.RewardIsNew, Is.True);
+            Assert.That(_bootstrap.Career.Progress.Cleared, Is.EqualTo(1));
+            Assert.That(storage.Files.ContainsKey(OwnedPartsJson.DefaultSlot), Is.True);
+            Assert.That(storage.Files.ContainsKey(TournamentJson.DefaultSlot), Is.True);
+
+            _bootstrap.ShowLoadout();
+
+            Assert.That(_bootstrap.Phase, Is.EqualTo(ArenaPhase.Loadout));
+            Assert.That(ArenaSignals.Loadout.Value, Is.SameAs(_bootstrap.Editor));
+            Assert.That(ArenaSignals.LocalRobot.HasValue, Is.False, "the robot is cleared once the match is left");
+            Assert.That(_bootstrap.Editor.ChoicesIn(PartSlot.Legs), Has.Count.EqualTo(2), "the reward can be chosen");
+            Assert.That(_bootstrap.Editor.Catalog.Find(PartCatalog.GlideLegsId).Slot, Is.EqualTo(PartSlot.Legs));
+        }
+
+        [Test]
+        public void ANewBootstrapOnTheSameSavesGoesOnFromTheNextRoundWithTheReward()
+        {
+            var storage = new MemoryStorage();
+            var problems = new List<string>();
+            var content = _bootstrap.ReadContent(problems);
+            _bootstrap.Open(content, _bootstrap.LoadCareer(content, storage, problems));
+            _bootstrap.StartMatch();
+            Defeat(_bootstrap.Game, Game.SecondId);
+
+            var again = new GameObject("ArenaBootstrapAgain").AddComponent<Bootstrap>();
+            _made.Add(again.gameObject);
+            var career = again.LoadCareer(again.ReadContent(problems), storage, problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(career.Progress.Cleared, Is.EqualTo(1));
+            Assert.That(career.NextRound.RobotId, Is.EqualTo(RobotCatalog.SwiftId));
+            Assert.That(career.NextRound.StageId, Is.EqualTo(StageSpec.PillarsId));
+            Assert.That(career.Owned.Owns(PartCatalog.GlideLegsId), Is.True);
+        }
+
+        [Test]
+        public void LosingARoundKeepsTheSameOpponent()
+        {
+            var problems = new List<string>();
+            var content = _bootstrap.ReadContent(problems);
+            _bootstrap.Open(content, _bootstrap.LoadCareer(content, new MemoryStorage(), problems));
+            TournamentResult decided = null;
+            _bootstrap.RoundDecided += result => decided = result;
+
+            _bootstrap.StartMatch();
+            Defeat(_bootstrap.Game, Game.FirstId);
+
+            Assert.That(decided.Outcome, Is.EqualTo(TournamentOutcome.Retry));
+            Assert.That(decided.RewardPartId, Is.Empty);
+            Assert.That(_bootstrap.Career.Progress.Cleared, Is.Zero);
+            Assert.That(_bootstrap.Career.Owned.Owns(PartCatalog.GlideLegsId), Is.False);
+        }
+
+        [Test]
+        public void WinningTheLastRoundIsTheChampionshipAndTheNextMatchStartsOver()
+        {
+            var content = Content.Default;
+            var tournament = Tournament.Default;
+            _bootstrap.Open(content, new Career(content, tournament, OwnedParts.Starter, new TournamentProgress(tournament, tournament.Rounds.Count - 1)));
+            TournamentResult decided = null;
+            _bootstrap.RoundDecided += result => decided = result;
+
+            _bootstrap.StartMatch();
+            Assert.That(_bootstrap.Game.Stage.Spec.Id, Is.EqualTo(StageSpec.PillarsId), "the last round is on the pillars");
+            Defeat(_bootstrap.Game, Game.SecondId);
+
+            Assert.That(decided.Outcome, Is.EqualTo(TournamentOutcome.Champion));
+            Assert.That(_bootstrap.Career.Progress.IsChampion, Is.True);
+
+            _bootstrap.ShowLoadout();
+            _bootstrap.StartMatch();
+
+            Assert.That(_bootstrap.Career.Progress.Cleared, Is.Zero);
+            Assert.That(_bootstrap.Game.RobotSpecOf(Game.SecondId).Id, Is.EqualTo(tournament.Rounds[0].RobotId));
+            Assert.That(_bootstrap.Game.Stage.Spec.Id, Is.EqualTo(tournament.Rounds[0].StageId), "the stage is rebuilt for the round");
+            Assert.That(_bootstrap.Stage.Fits(_bootstrap.Game), Is.True);
+        }
+
+        [Test]
+        public void AMatchStartsOnlyFromTheLoadout()
+        {
+            Assert.Throws<InvalidOperationException>(() => _bootstrap.StartMatch(), "nothing is open");
+            Assert.Throws<InvalidOperationException>(() => _bootstrap.ShowLoadout());
+
+            var content = Content.Default;
+            _bootstrap.Open(content, new Career(content, Tournament.Default, OwnedParts.Starter));
+            _bootstrap.StartMatch();
+
+            Assert.Throws<InvalidOperationException>(() => _bootstrap.StartMatch(), "a match is being played");
+
+            _bootstrap.ShowLoadout();
+
+            Assert.That(_bootstrap.Career.IsPlaying, Is.False, "leaving a match does not count it");
+            Assert.That(_bootstrap.Career.Progress.Cleared, Is.Zero);
+        }
+
+        [Test]
+        public void ASaveThatCannotBeReadStartsFromTheStarter()
+        {
+            var storage = new MemoryStorage();
+            storage.Files[OwnedPartsJson.DefaultSlot] = "{ not json";
+            storage.Files[TournamentJson.DefaultSlot] = "{ \"version\": 1, \"cleared\": 99 }";
+            var problems = new List<string>();
+            var content = _bootstrap.ReadContent(problems);
+
+            var career = _bootstrap.LoadCareer(content, storage, problems);
+
+            Assert.That(career.Owned.PartIds, Is.EqualTo(OwnedParts.Starter.PartIds));
+            Assert.That(career.Progress.Cleared, Is.Zero);
+        }
+
+        [Test]
+        public void TheSavesGoToTheChosenSlots()
+        {
+            Assert.That(_bootstrap.PartsSlot, Is.EqualTo(OwnedPartsJson.DefaultSlot));
+            Assert.That(_bootstrap.ProgressSlot, Is.EqualTo(TournamentJson.DefaultSlot));
+            var storage = new MemoryStorage();
+            _bootstrap.UseSaveSlots("game-parts", "game-progress");
+            var problems = new List<string>();
+            var content = _bootstrap.ReadContent(problems);
+            _bootstrap.Open(content, _bootstrap.LoadCareer(content, storage, problems));
+
+            _bootstrap.StartMatch();
+            Defeat(_bootstrap.Game, Game.SecondId);
+
+            Assert.That(storage.Files.ContainsKey("game-parts"), Is.True);
+            Assert.That(storage.Files.ContainsKey("game-progress"), Is.True);
+            Assert.That(storage.Files.ContainsKey(OwnedPartsJson.DefaultSlot), Is.False);
+            Assert.That(storage.Files.ContainsKey(TournamentJson.DefaultSlot), Is.False);
+            Assert.That(_bootstrap.LoadCareer(content, storage, problems).Progress.Cleared, Is.EqualTo(1));
+            Assert.Throws<ArgumentException>(() => _bootstrap.UseSaveSlots("game.parts", "game-progress"));
+            Assert.Throws<ArgumentException>(() => _bootstrap.UseSaveSlots("game-parts", "game-parts"));
+            Assert.Throws<ArgumentException>(() => _bootstrap.UseSaveSlots(null, "game-progress"));
         }
 
         [Test]
@@ -137,6 +385,25 @@ namespace Arena.Tests
             var content = _bootstrap.ReadContent(problems);
             Assert.That(problems, Is.Empty);
             Assert.That(content.Stages[0].Id, Is.EqualTo("stage.small"));
+        }
+
+        [Test]
+        public void AUsedTournamentIsReadInsteadOfResources()
+        {
+            var tournament = Text("used-tournament", "{ \"rounds\": [ { \"robotId\": \"robot.swift\", \"stageId\": \"stage.pillars\" } ] }");
+            var starter = Text("used-starter", "{ \"parts\": [\"frame.sturdy\", \"legs.spring\", \"legs.glide\", \"gun.needle\", \"bomb.lob\", \"pod.drifter\"] }");
+
+            _bootstrap.Use(new Files { Tournament = tournament, Starter = starter });
+
+            Assert.That(_bootstrap.Files.Tournament, Is.SameAs(tournament));
+            Assert.That(_bootstrap.Files.Starter, Is.SameAs(starter));
+            var problems = new List<string>();
+            var career = _bootstrap.LoadCareer(_bootstrap.ReadContent(problems), null, problems);
+            Assert.That(problems, Is.Empty);
+            Assert.That(career.Tournament.Rounds, Has.Count.EqualTo(1));
+            Assert.That(career.NextRound.RobotId, Is.EqualTo(RobotCatalog.SwiftId));
+            Assert.That(career.Owned.Owns(PartCatalog.GlideLegsId), Is.True);
+            Assert.That(career.Owned.Loadout, Is.SameAs(OwnedParts.Starter.Loadout), "the loadout left out is the built-in one");
         }
 
         [Test]
@@ -161,10 +428,14 @@ namespace Arena.Tests
             Assert.That(files.Robots, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.RobotsPath)));
             Assert.That(files.Stages, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.StagesPath)));
             Assert.That(files.Behaviors, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.BehaviorsPath)));
+            Assert.That(files.Starter, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.StarterPath)));
+            Assert.That(files.Tournament, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.TournamentPath)));
             Assert.That(files.InputActions, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath)));
 
             var missing = Files.FromResources("ArenaNoSuchFolder");
-            Assert.That(new Object[] { missing.Tuning, missing.Parts, missing.Robots, missing.Stages, missing.Behaviors, missing.InputActions }, Has.All.Null);
+            Assert.That(
+                new Object[] { missing.Tuning, missing.Parts, missing.Robots, missing.Stages, missing.Behaviors, missing.Starter, missing.Tournament, missing.InputActions },
+                Has.All.Null);
             Assert.Throws<ArgumentException>(() => Files.FromResources(" "));
         }
 
@@ -184,57 +455,53 @@ namespace Arena.Tests
         }
 
         [Test]
-        public void TheChosenRobotsAndStageMakeTheGame()
+        public void TheRoundPicksTheOpponentAndTheStageOfTheGame()
         {
-            _bootstrap.Choose(RobotCatalog.SwiftId, RobotCatalog.BastionId, StageSpec.PillarsId);
             var problems = new List<string>();
 
-            var game = _bootstrap.CreateGame(Content.Default, problems);
+            var game = _bootstrap.CreateGame(Content.Default, new TournamentRound(RobotCatalog.SwiftId, StageSpec.PillarsId), problems);
 
             Assert.That(problems, Is.Empty);
-            Assert.That(game.RobotSpecOf(Game.FirstId).Id, Is.EqualTo(RobotCatalog.SwiftId));
-            Assert.That(game.RobotSpecOf(Game.SecondId).Id, Is.EqualTo(RobotCatalog.BastionId));
+            Assert.That(game.RobotSpecOf(Game.FirstId).Id, Is.EqualTo(RobotCatalog.BastionId));
+            Assert.That(game.RobotSpecOf(Game.SecondId).Id, Is.EqualTo(RobotCatalog.SwiftId));
             Assert.That(game.Stage.Spec.Id, Is.EqualTo(StageSpec.PillarsId));
+            Assert.Throws<ArgumentNullException>(() => _bootstrap.CreateGame(Content.Default, null, problems));
         }
 
         [Test]
-        public void AChosenIdMissingFromTheJsonFallsBackInListOrderAndIsReported()
+        public void AFirstRobotIdMissingFromTheJsonFallsBackToTheFirstRobotAndIsReported()
         {
-            _bootstrap.Choose("robot.gone", null, "stage.gone");
+            var serialized = new SerializedObject(_bootstrap);
+            serialized.FindProperty("_firstRobotId").stringValue = "robot.gone";
+            serialized.ApplyModifiedPropertiesWithoutUndo();
             var problems = new List<string>();
 
-            var game = _bootstrap.CreateGame(Content.Default, problems);
+            var game = _bootstrap.CreateGame(Content.Default, Tournament.Default.Rounds[1], problems);
 
             Assert.That(game.RobotSpecOf(Game.FirstId).Id, Is.EqualTo(RobotCatalog.Default.Robots[0].Id));
-            Assert.That(game.RobotSpecOf(Game.SecondId).Id, Is.EqualTo(RobotCatalog.Default.Robots[1].Id));
-            Assert.That(game.Stage.Spec.Id, Is.EqualTo(StageSpec.Defaults[0].Id));
-            Assert.That(problems, Is.EqualTo(new[]
-            {
-                Log.PickMissing(Bootstrap.RobotKind, "robot.gone", RobotCatalog.Default.Robots[0].Id),
-                Log.PickMissing(Bootstrap.RobotKind, null, RobotCatalog.Default.Robots[1].Id),
-                Log.PickMissing(Bootstrap.StageKind, "stage.gone", StageSpec.Defaults[0].Id),
-            }));
+            Assert.That(problems, Is.EqualTo(new[] { Log.PickMissing(Bootstrap.RobotKind, "robot.gone", RobotCatalog.Default.Robots[0].Id) }));
         }
 
         [Test]
-        public void WithOneRobotInTheJsonBothSidesUseIt()
+        public void WithOneRobotInTheJsonTheTournamentFallsBackToIt()
         {
             Set("_robots", Text("one-robot", OneRobot));
             var problems = new List<string>();
             var content = _bootstrap.ReadContent(problems);
             Assert.That(problems, Is.Empty);
 
-            var game = _bootstrap.CreateGame(content, problems);
+            var tournament = _bootstrap.ReadTournament(content, problems);
+            var game = _bootstrap.CreateGame(content, tournament.Rounds[0], problems);
 
+            Assert.That(tournament.Rounds, Has.Count.EqualTo(1));
             Assert.That(game.RobotSpecOf(Game.FirstId).Id, Is.EqualTo("robot.only"));
             Assert.That(game.RobotSpecOf(Game.SecondId).Id, Is.EqualTo("robot.only"));
-            Assert.That(problems, Has.Count.EqualTo(2), "neither kit robot is in the game's JSON");
+            Assert.That(problems, Has.Count.EqualTo(2), "the kit tournament and the kit robot are not in the game's JSON");
             Assert.Throws<ArgumentNullException>(() => Bootstrap.PickRobot(null, "robot.only", 0, problems));
-            Assert.Throws<ArgumentNullException>(() => Bootstrap.PickStage(content, StageSpec.OpenId, null));
         }
 
         [Test]
-        public void AnOpponentCanBePluggedInAndClearedBackToIdle()
+        public void AnOpponentCanBePluggedInAndClearedBackToTheBrain()
         {
             var driver = new ScriptedOpponent();
 
@@ -242,11 +509,33 @@ namespace Arena.Tests
             Assert.That(_bootstrap.Opponent, Is.SameAs(driver));
 
             _bootstrap.Opponent = null;
-            Assert.That(_bootstrap.Opponent, Is.SameAs(IdleOpponent.Instance));
+            Assert.That(_bootstrap.Opponent, Is.InstanceOf<BrainOpponent>());
             var game = LookTests.Duel(StageSpec.OpenId);
             var frame = IdleOpponent.Instance.Drive(game, Game.SecondId, 0.02f);
             Assert.That(frame.Move, Is.EqualTo(System.Numerics.Vector2.Zero));
             Assert.That(frame.Jump || frame.Dash || frame.FireGun || frame.FireBomb || frame.FirePod, Is.False);
+        }
+
+        [Test]
+        public void TheBrainOpponentMovesTheOpponentOfEachMatch()
+        {
+            var opponent = new BrainOpponent(7);
+            var game = LookTests.Duel(StageSpec.OpenId);
+            game.Start();
+
+            opponent.Drive(game, Game.SecondId, 0.02f);
+            var brain = opponent.Brain;
+
+            Assert.That(brain.RobotId, Is.EqualTo(Game.SecondId));
+            Assert.That(brain.Tree, Is.Not.Null);
+            opponent.Drive(game, Game.SecondId, 0.02f);
+            Assert.That(opponent.Brain, Is.SameAs(brain), "the same match keeps its brain");
+
+            var next = LookTests.Duel(StageSpec.PillarsId);
+            next.Start();
+            opponent.Drive(next, Game.SecondId, 0.02f);
+            Assert.That(opponent.Brain, Is.Not.SameAs(brain), "a new match gets a new brain");
+            Assert.Throws<ArgumentNullException>(() => opponent.Drive(null, Game.SecondId, 0.02f));
         }
 
         [Test]
@@ -307,9 +596,44 @@ namespace Arena.Tests
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        // 決着は Game の体力からしか決まらないので、負かす機体の体力を空にして 1 刻み進める。
+        private static void Defeat(Game game, int robotId)
+        {
+            var health = game.RobotOf(robotId).Health;
+            health.TakeDamage(health.Max);
+            game.Step(InputFrame.None, InputFrame.None, 0.02f);
+            Assert.That(game.State, Is.EqualTo(GameKit.Core.GameModeState.Ended));
+        }
+
+        private static GameKit.Core.SaveBundle PartsSaves(GameKit.Core.ISaveStorage storage, Content content)
+        {
+            return OwnedPartsJson.OpenSaves(storage, GameKit.Core.BackupSaveSpec.Default, content.Parts, _ => { });
+        }
+
         private sealed class ScriptedOpponent : IOpponentDriver
         {
             public InputFrame Drive(Game game, int robotId, float deltaSeconds) => new InputFrame(System.Numerics.Vector2.UnitY, false, false, true, false, false);
+        }
+
+        // テストがディスクのセーブに触れないよう、セーブスロットをメモリに置く。
+        private sealed class MemoryStorage : GameKit.Core.ISaveStorage
+        {
+            public Dictionary<string, string> Files { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+            public bool TryRead(string slot, out string text)
+            {
+                return Files.TryGetValue(slot, out text);
+            }
+
+            public void Write(string slot, string text)
+            {
+                Files[slot] = text;
+            }
+
+            public void Delete(string slot)
+            {
+                Files.Remove(slot);
+            }
         }
     }
 }
