@@ -2,7 +2,7 @@
   "name": "com.omnistove.game-kit.action3d",
   "version": "0.1.0",
   "displayName": "3D Action Kit",
-  "description": "Third-person 3D action gameplay on the Game Kit core. This version is the skeleton: the engine-free Action3D.Core assembly with its log lines and outcome, and the Action3D.Runtime and Action3D.Editor assemblies; the gameplay comes in later versions. Action3D.Core also builds with dotnet.",
+  "description": "Third-person 3D action gameplay on the Game Kit core: running, jumps, wall jumps and a ground pound, a hub whose doors open by the stars taken, stages with moving platforms, checkpoints, coins and enemies to stomp, and a save of the stars. A bootstrap reads the tuning, enemies, stages, camera and input JSON under Resources/Action3D (or the JSON set on it), steps the game at a fixed rate, orbits the camera around the player and pulls it in at walls, and builds stand-in shapes for every look left empty. The gameplay shows no text of its own. Action3D.Core also builds with dotnet.",
   "unity": "6000.6",
   "documentationUrl": "https://github.com/omni-stove/game-kit/blob/main/Assets/kits/action3d/README.md",
   "dependencies": {
