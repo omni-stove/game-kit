@@ -59,6 +59,10 @@ namespace Action3D.Core
 
         public event Action<Enemy> EnemyStomped;
 
+        // 自機の 1 刻みで起きたこと (跳んだ・踏みつけを始めた・着いたなど)。何も起きなかった刻みでは来ない。
+        // Player.Events は最後の刻みの分しか持たず、1 フレームで刻みを何度か進めると前の刻みの分を見落とすので、刻みごとに渡す。
+        public event Action<PlayerEvent> PlayerMoved;
+
         // チェックポイントにまだ触れていなければ checkpoint は null で、ステージの始めに戻った。
         public event Action<StageSpec, Checkpoint> Fell;
 
@@ -204,6 +208,15 @@ namespace Action3D.Core
 
             var before = Player.Feet;
             var events = Player.Advance(input, Stage, 1);
+            if (events != PlayerEvent.None)
+            {
+                PlayerMoved?.Invoke(events);
+                if (!Running(generation))
+                {
+                    return;
+                }
+            }
+
             if ((events & PlayerEvent.Respawned) != 0)
             {
                 OnFell();

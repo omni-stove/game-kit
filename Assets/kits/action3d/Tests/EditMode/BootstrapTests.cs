@@ -1,0 +1,310 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Action3D.Core;
+using Action3D.Runtime;
+using GameKit.Runtime;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Action3D.Tests
+{
+    // 差し替えの欄はインスペクタで入れるものなので、テストでも SerializedObject から入れる。
+    public sealed class BootstrapTests
+    {
+        private const string CustomStages = "{ \"hub\": \"only\", \"stages\": [ { \"id\": \"only\", \"start\": [0, 0, 0], "
+            + "\"blocks\": [ { \"min\": [-5, -1, -5], \"max\": [5, 0, 5] } ], \"stars\": [ { \"id\": \"only.star\", \"at\": [3, 1, 3] } ] } ] }";
+
+        private static readonly string[] _contentPaths = { ResourcePaths.TuningPath, ResourcePaths.EnemiesPath, ResourcePaths.StagesPath };
+
+        private readonly List<Object> _made = new List<Object>();
+        private Bootstrap _bootstrap;
+
+        [SetUp]
+        public void SetUp()
+        {
+            // Edit Mode では AddComponent で Awake が走らないので、読み込みも音の用意もここでは起きない。
+            _bootstrap = new GameObject("Action3DBootstrapTest").AddComponent<Bootstrap>();
+            _made.Add(_bootstrap.gameObject);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var made in _made)
+            {
+                if (made != null)
+                {
+                    Object.DestroyImmediate(made);
+                }
+            }
+
+            _made.Clear();
+        }
+
+        [Test]
+        public void EveryPathIsADistinctFileInTheKitFolderAndIsThere()
+        {
+            var paths = _contentPaths.Append(ResourcePaths.CameraPath).Append(ResourcePaths.InputActionsPath).ToArray();
+
+            Assert.That(paths, Is.Unique);
+            foreach (var path in paths)
+            {
+                Assert.That(path, Does.StartWith(ResourcePaths.Folder + "/"));
+                Assert.That(path, Does.Not.EndWith(".json"), "Resources.Load takes the path without its extension");
+                Assert.That(Resources.Load<TextAsset>(path), Is.Not.Null, path);
+            }
+        }
+
+        [Test]
+        public void WithNoReferenceSetTheContentIsTheKitJsonInResources()
+        {
+            var problems = new List<string>();
+
+            var content = _bootstrap.ReadContent(problems);
+            var orbit = _bootstrap.ReadOrbit(problems);
+
+            Assert.That(problems, Is.Empty);
+            var tuning = Resources.Load<TextAsset>(ResourcePaths.TuningPath);
+            Assert.That(content.Spec.RunSpeed, Is.EqualTo(SpecJson.Parse(tuning.text, tuning.name).RunSpeed));
+            Assert.That(content.World.Hub.Id, Is.EqualTo(WorldSpec.HubId));
+            Assert.That(content.World.Stages.Count, Is.EqualTo(4), "stages.json has the hub, meadow, cavern and tower");
+            Assert.That(orbit.Distance, Is.EqualTo(OrbitSpec.DefaultDistance));
+        }
+
+        [Test]
+        public void AMissingFileIsNamedByItsResourcesPathAndFallsBackToTheDefaults()
+        {
+            var problems = new List<string>();
+
+            var content = Bootstrap.LoadContent(null, null, null, problems);
+            var orbit = Bootstrap.LoadOrbit((TextAsset)null, problems);
+
+            Assert.That(problems, Is.EqualTo(_contentPaths.Append(ResourcePaths.CameraPath).Select(p => Log.SourceMissing("Resources/" + p + ".json"))));
+            Assert.That(content.Spec.RunSpeed, Is.EqualTo(Spec.DefaultRunSpeed));
+            Assert.That(content.World.Stages.Count, Is.EqualTo(WorldSpec.Default.Stages.Count));
+            Assert.That(orbit, Is.SameAs(OrbitSpec.Default));
+        }
+
+        [Test]
+        public void ASetTuningIsReadInsteadOfResources()
+        {
+            Set("_tuning", Text("custom-tuning", "{ \"runSpeed\": 9.5 }"));
+            var problems = new List<string>();
+
+            var content = _bootstrap.ReadContent(problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(content.Spec.RunSpeed, Is.EqualTo(9.5f));
+            Assert.That(content.World.Stages.Count, Is.EqualTo(4), "the stages still come from Resources");
+        }
+
+        [Test]
+        public void SetStagesAreReadInsteadOfResources()
+        {
+            Set("_stages", Text("custom-stages", CustomStages));
+            var problems = new List<string>();
+
+            var content = _bootstrap.ReadContent(problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(content.World.Stages.Count, Is.EqualTo(1));
+            Assert.That(content.World.Hub.Id, Is.EqualTo("only"));
+            Assert.That(content.World.TotalStars, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ASetCameraIsReadInsteadOfResources()
+        {
+            Set("_camera", Text("custom-camera", "{ \"distance\": 9, \"invertPitch\": true }"));
+            var problems = new List<string>();
+
+            var orbit = _bootstrap.ReadOrbit(problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(orbit.Distance, Is.EqualTo(9f));
+            Assert.That(orbit.InvertPitch, Is.True);
+        }
+
+        [TestCase("_tuning")]
+        [TestCase("_enemies")]
+        [TestCase("_stages")]
+        public void ASetReferenceThatCannotBeReadIsReportedWithoutLookingInResources(string field)
+        {
+            Set(field, Text("broken" + field, "{ not json"));
+            var problems = new List<string>();
+
+            _bootstrap.ReadContent(problems);
+
+            Assert.That(problems, Has.Count.EqualTo(1), "only the set file is rejected");
+            Assert.That(problems[0], Does.StartWith(Log.Tag));
+            Assert.That(problems[0], Does.Not.Contain("Resources/"));
+        }
+
+        [Test]
+        public void ASetCameraThatCannotBeReadFallsBackToTheDefaults()
+        {
+            Set("_camera", Text("broken-camera", "{ \"minPitch\": 50, \"maxPitch\": 10 }"));
+            var problems = new List<string>();
+
+            var orbit = _bootstrap.ReadOrbit(problems);
+
+            Assert.That(orbit, Is.SameAs(OrbitSpec.Default));
+            Assert.That(problems, Has.Count.EqualTo(1));
+            Assert.That(problems[0], Does.StartWith(Log.Tag).And.Contain("broken-camera"));
+        }
+
+        [Test]
+        public void ANewBootstrapHasNoFilesSet()
+        {
+            var files = _bootstrap.Files;
+
+            Assert.That(new Object[] { files.Tuning, files.Enemies, files.Stages, files.Camera, files.InputActions }, Has.All.Null);
+        }
+
+        [Test]
+        public void UsedFilesFillTheSlotsAndAreReadInsteadOfResources()
+        {
+            var stages = Text("used-stages", CustomStages);
+            var camera = Text("used-camera", "{ \"distance\": 4 }");
+            var input = Text("used-input", Resources.Load<TextAsset>(ResourcePaths.InputActionsPath).text);
+
+            _bootstrap.Use(new Files { Stages = stages, Camera = camera, InputActions = input });
+
+            var serialized = new SerializedObject(_bootstrap);
+            Assert.That(serialized.FindProperty("_stages._asset").objectReferenceValue, Is.SameAs(stages), "the slot is saved with the scene");
+            Assert.That(_bootstrap.Files.Camera, Is.SameAs(camera));
+            Assert.That(_bootstrap.Files.Tuning, Is.Null);
+            Assert.That(_bootstrap.ResolveInputActions(), Is.SameAs(input));
+            var problems = new List<string>();
+            Assert.That(_bootstrap.ReadContent(problems).World.Hub.Id, Is.EqualTo("only"));
+            Assert.That(_bootstrap.ReadOrbit(problems).Distance, Is.EqualTo(4f));
+            Assert.That(problems, Is.Empty);
+        }
+
+        [Test]
+        public void UsingNoFilesEmptiesTheSlots()
+        {
+            Set("_tuning", Text("custom-tuning", "{ \"runSpeed\": 9.5 }"));
+
+            _bootstrap.Use(new Files());
+
+            Assert.That(_bootstrap.Files.Tuning, Is.Null);
+            Assert.That(_bootstrap.ReadContent(new List<string>()).Spec.RunSpeed, Is.EqualTo(Spec.DefaultRunSpeed));
+            Assert.Throws<ArgumentNullException>(() => _bootstrap.Use(null));
+        }
+
+        [Test]
+        public void FilesFromAResourcesFolderAreFoundByTheKitFileNames()
+        {
+            var files = Files.FromResources(ResourcePaths.Folder + "/");
+
+            Assert.That(files.Tuning, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.TuningPath)));
+            Assert.That(files.Enemies, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.EnemiesPath)));
+            Assert.That(files.Stages, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.StagesPath)));
+            Assert.That(files.Camera, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.CameraPath)));
+            Assert.That(files.InputActions, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath)));
+
+            var missing = Files.FromResources("Action3DNoSuchFolder");
+            Assert.That(new Object[] { missing.Tuning, missing.Enemies, missing.Stages, missing.Camera, missing.InputActions }, Has.All.Null);
+            Assert.Throws<ArgumentException>(() => Files.FromResources(" "));
+        }
+
+        [Test]
+        public void WithNoInputActionsSetTheKitFileIsUsed()
+        {
+            Assert.That(_bootstrap.ResolveInputActions(), Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath)));
+        }
+
+        [Test]
+        public void SetInputActionsAreUsedInsteadOfTheKitFile()
+        {
+            var input = Text("custom-input", Resources.Load<TextAsset>(ResourcePaths.InputActionsPath).text);
+            Set("_inputActions", input);
+
+            Assert.That(_bootstrap.ResolveInputActions(), Is.SameAs(input));
+        }
+
+        [Test]
+        public void ANewBootstrapHasNoLookOrSoundsToSwapIn()
+        {
+            var look = _bootstrap.Look;
+            Assert.That(look.Block.IsSet || look.Platform.IsSet || look.Door.IsSet || look.Checkpoint.IsSet || look.Star.IsSet
+                || look.Coin.IsSet || look.Player.IsSet || look.Enemy.IsSet || look.Material.IsSet, Is.False);
+            Assert.That(look.StageBlocks, Is.Empty);
+            Assert.That(look.Enemies, Is.Empty);
+
+            var sounds = _bootstrap.Sounds;
+            Assert.That(sounds.Jump.IsSet || sounds.Pound.IsSet || sounds.Coin.IsSet || sounds.Star.IsSet || sounds.DoorOpened.IsSet
+                || sounds.Stomp.IsSet || sounds.Hurt.IsSet || sounds.Fell.IsSet || sounds.Won.IsSet || sounds.Lost.IsSet, Is.False);
+        }
+
+        [Test]
+        public void APlayerPrefabSetOnTheBootstrapIsBuiltIntoTheView()
+        {
+            var prefab = new GameObject("CustomPlayer");
+            _made.Add(prefab);
+            Set("_look._player", prefab);
+
+            var view = StageView.Create(new Game(Content.Default), _bootstrap.Look);
+            _made.Add(view.gameObject);
+
+            Assert.That(_bootstrap.Look.Player.Asset, Is.SameAs(prefab));
+            Assert.That(view.Player.Find(StageView.BodyName).GetComponent<StandInTint>(), Is.Null, "the player is a copy of the prefab");
+            Assert.That(view.Blocks[0].Find(StageView.BodyName).GetComponent<StandInTint>(), Is.Not.Null, "the blocks stay stand-ins");
+        }
+
+        [Test]
+        public void AClipSetOnTheBootstrapIsKeptForItsCueOnly()
+        {
+            var clip = AudioClip.Create("CustomJump", 1, 1, 44100, false);
+            _made.Add(clip);
+            Set("_sounds._jump", clip);
+
+            Assert.That(_bootstrap.Sounds.Jump.Asset, Is.SameAs(clip));
+            Assert.That(_bootstrap.Sounds.Pound.IsSet, Is.False);
+            Assert.That(_bootstrap.Sounds.Won.IsSet, Is.False);
+        }
+
+        [Test]
+        public void TheSaveSlotFallsBackToTheGameDefaultWhenBlank()
+        {
+            Assert.That(_bootstrap.SaveSlot, Is.EqualTo(Game.DefaultSaveSlot));
+
+            var serialized = new SerializedObject(_bootstrap);
+            serialized.FindProperty("_saveSlot").stringValue = "  ";
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            Assert.That(_bootstrap.SaveSlot, Is.EqualTo(Game.DefaultSaveSlot));
+
+            serialized.FindProperty("_saveSlot").stringValue = " my-game ";
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            Assert.That(_bootstrap.SaveSlot, Is.EqualTo("my-game"));
+        }
+
+        [Test]
+        public void ANewGameNeedsTheJsonReadFirst()
+        {
+            Assert.Throws<InvalidOperationException>(() => _bootstrap.NewGame());
+            Assert.Throws<ArgumentNullException>(() => _bootstrap.UseSaves(null));
+            Assert.That(_bootstrap.IsReady, Is.False);
+        }
+
+        private TextAsset Text(string name, string text)
+        {
+            var asset = new TextAsset(text) { name = name };
+            _made.Add(asset);
+            return asset;
+        }
+
+        private void Set(string field, Object asset)
+        {
+            var serialized = new SerializedObject(_bootstrap);
+            var property = serialized.FindProperty(field + "._asset");
+            Assert.That(property, Is.Not.Null, field);
+            property.objectReferenceValue = asset;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+}

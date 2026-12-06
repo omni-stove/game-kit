@@ -4,7 +4,8 @@
     "references": [
         "GameKit.Core",
         "GameKit.Runtime",
-        "Action3D.Core"
+        "Action3D.Core",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

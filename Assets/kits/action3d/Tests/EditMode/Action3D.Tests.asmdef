@@ -7,6 +7,7 @@
         "Action3D.Core",
         "Action3D.Runtime",
         "Action3D.Editor",
+        "Unity.InputSystem",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
