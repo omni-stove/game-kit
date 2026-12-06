@@ -1,0 +1,17 @@
+{
+  "fovMinSpeed": 2,
+  "fovMaxSpeed": 8,
+  "maxFovBoost": 5,
+  "fovHalfLife": 0.25,
+  "maxRoll": 1.5,
+  "rollLateralSpeed": 6,
+  "rollTurnRate": 360,
+  "rollHalfLife": 0.15,
+  "maxPunch": 4,
+  "punchFrequency": 7,
+  "punchDamping": 0.4,
+  "bobVertical": 0.03,
+  "bobLateral": 0.02,
+  "bobFullSpeed": 5,
+  "bobHalfLife": 0.1
+}

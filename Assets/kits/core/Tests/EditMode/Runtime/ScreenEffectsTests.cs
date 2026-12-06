@@ -218,6 +218,12 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void WithNothingInTheFieldTheTuningIsEmpty()
+        {
+            Assert.That(_effects.Tuning, Is.Null, "a game can tell that it may Use its own data");
+        }
+
+        [Test]
         public void TheLogTagIsScreenEffects()
         {
             Assert.That(ScreenEffects.LogTag, Is.EqualTo("[ScreenEffects]"));

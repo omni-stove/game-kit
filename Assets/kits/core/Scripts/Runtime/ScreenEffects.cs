@@ -31,6 +31,9 @@ namespace GameKit.Runtime
 
         public ScreenEffectWeights Current { get; private set; }
 
+        // 欄に入れた JSON。ゲームが自分の data を Use で入れるときに、シーンで欄に入れた方を上書きしないよう見る。
+        public TextAsset Tuning => _tuning.Asset;
+
         // 設定の保存はゲームが持つので、今の設定はゲームが渡す。次のフレームから効く。
         public AccessibilitySettings Accessibility
         {

@@ -168,6 +168,11 @@ namespace GameKit.Samples.Minimal
             return Read(text, sourceName, MinimalResources.MapRevealPath, MapRevealJson.Parse, MapRevealSpec.Default);
         }
 
+        public static ScreenEffectSpec ReadScreenEffects(string text, string sourceName)
+        {
+            return Read(text, sourceName, MinimalResources.ScreenEffectsPath, ScreenEffectJson.Parse, ScreenEffectSpec.Default);
+        }
+
         // 1 つずつは読めても、持ち物・装備・レシピ・調整値が互いに食い違うと回を作れないので、そのときは持ち物から既定 (無し) に戻す。
         public static MinimalContent CheckContent(MinimalSpec spec, FactionTable factions, MinimalContent content)
         {

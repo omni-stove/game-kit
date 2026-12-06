@@ -35,6 +35,10 @@ namespace GameKit.Samples.Minimal
         public const string DefaultBreakHitStopStrengthId = HitStopSpec.HeavyId;
         public const string DefaultRestartSceneId = "minimal.play";
 
+        // 上から見下ろすサンプルでは、これより強く跳ねると当てた的が画面の端まで逃げる。
+        public const float DefaultHitCameraPunch = 1.5f;
+        public const string DefaultHitScreenPulseId = ScreenEffectSpec.HitId;
+
         public const string AttackCooldownId = "minimal.attack";
 
         public static readonly IReadOnlyList<StatModifier> DefaultPlayerModifiers = Array.AsReadOnly(Array.Empty<StatModifier>());
@@ -89,7 +93,9 @@ namespace GameKit.Samples.Minimal
             string hitStopStrengthId = DefaultHitStopStrengthId,
             string breakHitStopStrengthId = DefaultBreakHitStopStrengthId,
             string restartSceneId = DefaultRestartSceneId,
-            IEnumerable<string> targetCodexIds = null)
+            IEnumerable<string> targetCodexIds = null,
+            float hitCameraPunch = DefaultHitCameraPunch,
+            string hitScreenPulseId = DefaultHitScreenPulseId)
         {
             PlayerRadius = SpecGuard.PositiveFinite(playerRadius, nameof(playerRadius));
             PlayerHeight = SpecGuard.PositiveFinite(playerHeight, nameof(playerHeight));
@@ -181,6 +187,8 @@ namespace GameKit.Samples.Minimal
             HitStopStrengthId = SpecLists.Id(hitStopStrengthId, nameof(hitStopStrengthId));
             BreakHitStopStrengthId = SpecLists.Id(breakHitStopStrengthId, nameof(breakHitStopStrengthId));
             RestartSceneId = SpecLists.Id(restartSceneId, nameof(restartSceneId));
+            HitCameraPunch = SpecGuard.NonNegativeFinite(hitCameraPunch, nameof(hitCameraPunch));
+            HitScreenPulseId = SpecLists.Id(hitScreenPulseId, nameof(hitScreenPulseId));
         }
 
         public float PlayerRadius { get; }
@@ -254,6 +262,10 @@ namespace GameKit.Samples.Minimal
         public string BreakHitStopStrengthId { get; }
 
         public string RestartSceneId { get; }
+
+        public float HitCameraPunch { get; }
+
+        public string HitScreenPulseId { get; }
 
         public Vector3 FloorCenter => new Vector3(0f, -FloorHalfExtents.Y, 0f);
 

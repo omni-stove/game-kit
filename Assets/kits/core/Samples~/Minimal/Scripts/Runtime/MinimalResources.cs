@@ -53,6 +53,12 @@ namespace GameKit.Samples.Minimal
 
         public const string MapRevealPath = Root + "/map-reveal";
 
+        public const string CameraFollowPath = Root + "/camera-follow";
+
+        public const string CameraFeelPath = Root + "/camera-feel";
+
+        public const string ScreenEffectsPath = Root + "/screen-effects";
+
         public const string LocalizationFolder = Root + "/Localization";
 
         public const string LanguageListFolder = LocalizationFolder + "/Languages";
