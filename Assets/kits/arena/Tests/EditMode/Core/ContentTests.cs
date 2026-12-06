@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace Arena.Core.Tests
@@ -8,6 +9,9 @@ namespace Arena.Core.Tests
     // Unity の EditMode テストと dotnet/Arena.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class ContentTests
     {
+        private const string _loadout =
+            "{ \"frame\": \"frame.nimble\", \"legs\": \"legs.spring\", \"gun\": \"gun.needle\", \"bomb\": \"bomb.lob\", \"pod\": \"pod.drifter\" }";
+
         private static readonly Vector2[] _spawns = { new Vector2(0f, -5f), new Vector2(0f, 5f) };
 
         [Test]
@@ -57,13 +61,94 @@ namespace Arena.Core.Tests
             var problems = new List<string>();
 
             var content = ContentJson.Read(
-                new Source("{}", "tuning"), new Source("{}", "parts"), new Source(null, "robots"), new Source("{ \"stages\": [] }", "stages"), problems);
+                new Source("{}", "tuning"),
+                new Source("{}", "parts"),
+                new Source(null, "robots"),
+                new Source("{ \"stages\": [] }", "stages"),
+                new Source("{ \"trees\": 1 }", "behaviors"),
+                problems);
 
             Assert.That(content.Stages, Is.SameAs(StageSpec.Defaults));
             Assert.That(content.Robots, Is.SameAs(RobotCatalog.Default));
-            Assert.That(problems, Has.Count.EqualTo(2));
+            Assert.That(content.Behaviors, Is.SameAs(Brain.DefaultTrees));
+            Assert.That(problems, Has.Count.EqualTo(3));
             Assert.That(problems[0], Is.EqualTo(Log.SourceMissing("robots")));
             Assert.That(problems[1], Does.StartWith(Log.Tag).And.Contain("stages"));
+            Assert.That(problems[2], Does.StartWith(Log.Tag).And.Contain("behaviors"));
+        }
+
+        [Test]
+        public void AnEmptyBehaviorsFileIsTheDefaultTrees()
+        {
+            var problems = new List<string>();
+
+            var content = ContentJson.Read(
+                new Source("{}", "tuning"), new Source("{}", "parts"), new Source("{}", "robots"), new Source("{}", "stages"), new Source("{}", "behaviors"), problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(content.Behaviors, Is.SameAs(Brain.DefaultTrees));
+            Assert.That(content.BehaviorOf(RobotCatalog.BastionId).Id, Is.EqualTo(Brain.BrawlerId));
+            Assert.That(content.BehaviorOf(RobotCatalog.SwiftId).Id, Is.EqualTo(Brain.SkirmisherId));
+        }
+
+        [Test]
+        public void EachRobotUsesTheTreeItsBehaviorIdNames()
+        {
+            var robots = "{ \"robots\": [ { \"id\": \"robot.a\", \"loadout\": " + _loadout + ", \"behaviorId\": \"skirmisher\" }, "
+                + "{ \"id\": \"robot.b\", \"loadout\": " + _loadout + " } ] }";
+            var problems = new List<string>();
+
+            var content = ContentJson.Read(
+                new Source("{}", "tuning"), new Source("{}", "parts"), new Source(robots, "robots"), new Source("{}", "stages"), new Source("{}", "behaviors"), problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(content.BehaviorOf("robot.a").Id, Is.EqualTo(Brain.SkirmisherId));
+            Assert.That(content.BehaviorOf("robot.b").Id, Is.EqualTo(Brain.DefaultTreeId), "a robot without behaviorId uses the default tree");
+            Assert.Throws<ArgumentOutOfRangeException>(() => content.BehaviorOf("robot.none"));
+        }
+
+        [Test]
+        public void ARobotWhoseTreeIsMissingFallsBackToTheDefaultsForAll()
+        {
+            var robots = "{ \"robots\": [ { \"id\": \"robot.a\", \"loadout\": " + _loadout + ", \"behaviorId\": \"sniper\" } ] }";
+            var problems = new List<string>();
+
+            var content = ContentJson.Read(
+                new Source("{}", "tuning"), new Source("{}", "parts"), new Source(robots, "robots"), new Source("{}", "stages"), new Source("{}", "behaviors"), problems);
+
+            Assert.That(content, Is.SameAs(Content.Default));
+            Assert.That(problems, Has.Count.EqualTo(1));
+            Assert.That(problems[0], Does.Contain("robot 'robot.a'").And.Contain("'sniper'"));
+        }
+
+        [Test]
+        public void ATreeTheRobotsCannotRunFallsBackToTheDefaultsForAll()
+        {
+            var behaviors = "{ \"trees\": [ { \"id\": \"brawler\", \"root\": { \"type\": \"Action\", \"key\": \"fly\" } }, "
+                + "{ \"id\": \"skirmisher\", \"root\": { \"type\": \"Action\", \"key\": \"hold\" } } ] }";
+            var problems = new List<string>();
+
+            var content = ContentJson.Read(
+                new Source("{}", "tuning"), new Source("{}", "parts"), new Source("{}", "robots"), new Source("{}", "stages"), new Source(behaviors, "behaviors"), problems);
+
+            Assert.That(content, Is.SameAs(Content.Default));
+            Assert.That(problems, Has.Count.EqualTo(1));
+            Assert.That(problems[0], Does.Contain("unknown action 'fly'"));
+        }
+
+        [Test]
+        public void TreesThatCannotBeTiedToTheRobotsAreRefused()
+        {
+            var stage = new StageSpec("a", null, 20f, 20f, _spawns);
+            var hold = BehaviorNodeSpec.Action(Brain.Hold);
+            var brawler = new BehaviorTreeSpec(Brain.BrawlerId, hold);
+            var skirmisher = new BehaviorTreeSpec(Brain.SkirmisherId, hold);
+
+            Assert.Throws<ArgumentNullException>(() => new Content(Spec.Default, PartCatalog.Default, RobotCatalog.Default, new[] { stage }, null));
+            Assert.Throws<ArgumentException>(() => new Content(Spec.Default, PartCatalog.Default, RobotCatalog.Default, new[] { stage }, new BehaviorTreeSpec[] { null }));
+            Assert.Throws<ArgumentException>(() => new Content(Spec.Default, PartCatalog.Default, RobotCatalog.Default, new[] { stage }, new[] { brawler }));
+            Assert.Throws<ArgumentException>(() => new Content(Spec.Default, PartCatalog.Default, RobotCatalog.Default, new[] { stage }, new[] { brawler, brawler, skirmisher }));
+            Assert.DoesNotThrow(() => new Content(Spec.Default, PartCatalog.Default, RobotCatalog.Default, new[] { stage }, new[] { brawler, skirmisher }));
         }
 
         [Test]
@@ -78,12 +163,13 @@ namespace Arena.Core.Tests
                 new Source("{}", "parts"),
                 new Source("{}", "robots"),
                 new Source(stages, "stages"),
+                new Source("{}", "behaviors"),
                 problems);
 
             Assert.That(content, Is.SameAs(Content.Default));
             Assert.That(problems, Has.Count.EqualTo(1));
             Assert.That(problems[0], Does.StartWith(Log.Tag).And.Contain("stage 'a'"));
-            Assert.Throws<ArgumentNullException>(() => ContentJson.Read(default, default, default, default, null));
+            Assert.Throws<ArgumentNullException>(() => ContentJson.Read(default, default, default, default, default, null));
         }
 
         private static Content With(StageSpec stage)
