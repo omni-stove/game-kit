@@ -352,7 +352,7 @@ namespace Shooter.Runtime
             // 知覚 (視界の距離) や SightRange などはフィールドを読むので、敵のデータから作った値もフィールドに揃える。
             CopySpec(spec);
             CopyBody(EffectiveDefinition);
-            if (!TryCopyResistances(EffectiveDefinition))
+            if (!TryCopyResistances(EffectiveDefinition) || !TryCopyParts(EffectiveDefinition))
             {
                 return false;
             }
@@ -609,6 +609,26 @@ namespace Shooter.Runtime
             try
             {
                 _self.Resistances = definition.ToResistances();
+                return true;
+            }
+            catch (EnemyDefinitionException e)
+            {
+                Debug.LogError($"{LogTag} id={Id} の設定が不正です: {e.Message}", definition);
+                return false;
+            }
+        }
+
+        // 部位は当たり判定 (Hitbox) の Part Id と組なので、データに部位を書かない敵は Damageable に書いた部位を残す。
+        private bool TryCopyParts(EnemyDefinition definition)
+        {
+            if (definition == null || definition.Parts.Length == 0)
+            {
+                return true;
+            }
+
+            try
+            {
+                _self.Parts = definition.ToParts();
                 return true;
             }
             catch (EnemyDefinitionException e)

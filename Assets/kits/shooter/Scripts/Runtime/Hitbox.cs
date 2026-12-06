@@ -16,10 +16,20 @@ namespace Shooter.Runtime
         [SerializeField, Min(0f), Tooltip("部位の倍率の後に掛ける倍率 (乗り物のエンジンや燃料など)。1 なら変えない")]
         private float _damageMultiplier = 1f;
 
+        [SerializeField, Tooltip("持ち主の Damageable の Parts の Id。空なら部位ごとの倍率と耐久を使わない")]
+        private string _partId = string.Empty;
+
         // 持ち主の Damaged には当たった当たり判定が載らない (持ち主は 1 つで当たり判定は幾つもある) ので、乗り物の部位のように当たり判定ごとに受けたい側はここで受ける。
         public event Action<Hitbox, int> Hit;
 
         public HitZone Zone => _zone;
+
+        // HitZone と別に持つのは、HitZone は通信で送る固定の 4 つで、壊せる部位はゲームごとに Id で足すため。
+        public string PartId
+        {
+            get => _partId ?? string.Empty;
+            set => _partId = value ?? string.Empty;
+        }
 
         // 部位 (HitZone) の倍率は持ち主ごとに決まるので、同じ持ち主の中で当たり判定ごとに変える倍率 (乗り物の部位) は別に持つ。
         public float DamageMultiplier
@@ -47,6 +57,12 @@ namespace Shooter.Runtime
 
                 return _owner;
             }
+        }
+
+        public void Initialize(HitZone zone, Damageable owner, string partId)
+        {
+            Initialize(zone, owner);
+            PartId = partId;
         }
 
         public void Initialize(HitZone zone, Damageable owner)
@@ -80,7 +96,7 @@ namespace Shooter.Runtime
         {
             var owner = RequireOwner();
             var wasAlive = !owner.IsDead;
-            var dealt = owner.ApplyResolvedHit(damage, _zone, sourcePosition, direction, kind, damageTypeId);
+            var dealt = owner.ApplyResolvedHit(damage, _zone, sourcePosition, direction, kind, damageTypeId, PartId);
             if (wasAlive && dealt > 0)
             {
                 Hit?.Invoke(this, dealt);

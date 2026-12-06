@@ -20,7 +20,12 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("ダメージの属性ごとの耐性。空なら受けたダメージをそのまま体力から引く")]
         private DamageResistanceSettings[] _resistances = Array.Empty<DamageResistanceSettings>();
 
+        [SerializeField, Tooltip("部位ごとの倍率と壊れるまでの耐久。Hitbox の Part Id がここの Id を指す。空なら部位で倍率を変えない")]
+        private DamagePartSettings[] _parts = Array.Empty<DamagePartSettings>();
+
         private Health _health;
+        private DamagePartTracker _partTracker;
+        private bool _reportedPartError;
         private DamageResistanceSet _resistanceSet;
         private GameKit.Core.DamageCalculator _damageCalculator;
         private bool _reportedResistanceError;
@@ -35,6 +40,9 @@ namespace Shooter.Runtime
         public event Action<Damageable, DamageReport> Damaged;
 
         public event Action<Health> HealthReset;
+
+        // 引数の文字列は壊れた部位の Id。
+        public event Action<Damageable, string> PartBroken;
 
         public string Id => string.IsNullOrEmpty(_id) ? name : _id;
 
@@ -96,6 +104,44 @@ namespace Shooter.Runtime
             }
         }
 
+        public DamagePartSet Parts
+        {
+            get => PartTracker.Parts;
+            set
+            {
+                var set = value ?? throw new ArgumentNullException(nameof(value));
+                _parts = DamagePartSettings.From(set);
+                _partTracker = new DamagePartTracker(set);
+                _reportedPartError = false;
+            }
+        }
+
+        // 壊れ具合は Damageable ごとに持つ。同じ敵のデータから出た敵どうしで、片方の部位を壊すともう片方まで壊れないようにするため。
+        public DamagePartTracker PartTracker
+        {
+            get
+            {
+                if (_partTracker != null)
+                {
+                    return _partTracker;
+                }
+
+                // Inspector の書き違い (同じ Id が 2 つなど) で撃ち合いを止めないよう、ログで知らせて部位なしで受ける。
+                DamagePartSet set;
+                try
+                {
+                    set = DamagePartSettings.ToSet(_parts);
+                }
+                catch (ArgumentException e)
+                {
+                    Debug.LogError($"{LogTag} id={Id} has invalid parts: {e.Message}", this);
+                    set = DamagePartSet.None;
+                }
+
+                return _partTracker = new DamagePartTracker(set);
+            }
+        }
+
         // シーンに保存しない。属性の一覧はゲームに 1 つなので、空なら KitTuning から読む。
         public DamageTypeSpec DamageTypes
         {
@@ -109,8 +155,13 @@ namespace Shooter.Runtime
 
         private GameKit.Core.DamageCalculator Calculator => _damageCalculator ??= new GameKit.Core.DamageCalculator(KitTuning.DamageTypes);
 
-        // 体力は減らさずに、属性と耐性を当てた後のダメージを返す。
         public int Resist(int amount, string damageTypeId)
+        {
+            return Resist(amount, damageTypeId, null);
+        }
+
+        // 体力は減らさずに、部位の倍率と属性と耐性を当てた後のダメージを返す。部位の耐久も減らさない。
+        public int Resist(int amount, string damageTypeId, string partId)
         {
             if (amount < 0)
             {
@@ -118,27 +169,36 @@ namespace Shooter.Runtime
             }
 
             var resistances = Resistances;
+            var noPart = string.IsNullOrWhiteSpace(partId);
 
-            // 耐性も属性も無いときに属性の一覧を読みに行かないのは、属性を足す前と同じ量を同じ手間で返すため。
-            if (resistances.Resistances.Count == 0 && string.IsNullOrWhiteSpace(damageTypeId))
+            // 耐性も属性も部位も無いときに属性の一覧を読みに行かないのは、属性を足す前と同じ量を同じ手間で返すため。
+            if (noPart && resistances.Resistances.Count == 0 && string.IsNullOrWhiteSpace(damageTypeId))
             {
                 return amount;
             }
 
-            return Calculator.Calculate(amount, damageTypeId, resistances);
+            return noPart
+                ? Calculator.Calculate(amount, damageTypeId, resistances)
+                : Calculator.Calculate(amount, damageTypeId, resistances, PartTracker, partId);
         }
 
         // 一覧に無い属性の Id は武器か耐性のデータの書き違いなので、撃ち合いを止めずにログで知らせ、耐性を当てずに受ける。
-        private int ResistOrReport(int amount, string damageTypeId)
+        private int ResistOrReport(int amount, string damageTypeId, string partId)
         {
             if (amount <= 0)
             {
                 return amount;
             }
 
+            if (!string.IsNullOrWhiteSpace(partId) && PartTracker.Parts.Find(partId) == null)
+            {
+                ReportUnknownPart(partId);
+                partId = null;
+            }
+
             try
             {
-                return Resist(amount, damageTypeId);
+                return Resist(amount, damageTypeId, partId);
             }
             catch (ArgumentException e)
             {
@@ -153,10 +213,25 @@ namespace Shooter.Runtime
             }
         }
 
+        // 一覧に無い部位の Id は Hitbox か部位のデータの書き違いなので、撃ち合いを止めずにログで知らせ、部位の倍率を掛けずに受ける。
+        private void ReportUnknownPart(string partId)
+        {
+            // 撃たれるたびに同じ書き違いを出さないよう、同じ Damageable では 1 度だけ出す。
+            if (_reportedPartError)
+            {
+                return;
+            }
+
+            _reportedPartError = true;
+            Debug.LogError($"{LogTag} id={Id} was hit on the part '{partId}', which is not in its parts", this);
+        }
+
         private void OnValidate()
         {
             _resistanceSet = null;
             _reportedResistanceError = false;
+            _partTracker = null;
+            _reportedPartError = false;
         }
 
         public void ApplyRules(GameRules rules)
@@ -197,14 +272,16 @@ namespace Shooter.Runtime
             string damageTypeId = null)
         {
             var damage = Shooter.Core.DamageCalculator.Calculate(baseDamage, zone, distance, falloff, ZoneMultipliers);
-            return TakeDamageCore(damage, sourcePosition, zone, direction, kind, damageTypeId ?? string.Empty);
+            return TakeDamageCore(damage, sourcePosition, zone, direction, kind, damageTypeId ?? string.Empty, null);
         }
 
         // 部位倍率と距離減衰を ImpactResolver が済ませた量を受けるため。ApplyHit に渡すと倍率が二重に掛かる。
         // 当たり判定に当たるのは武器なので、damageTypeId が空でも既定の属性として耐性を当て、当てた後の量を返す。
-        public int ApplyResolvedHit(int damage, HitZone zone, Vector3? sourcePosition, Vector3? direction, string kind, string damageTypeId = null)
+        // partId は core の部位の Id で、部位の倍率を耐性より先に掛け、当てた後の量で部位の耐久を減らす。
+        public int ApplyResolvedHit(
+            int damage, HitZone zone, Vector3? sourcePosition, Vector3? direction, string kind, string damageTypeId = null, string partId = null)
         {
-            return TakeDamageCore(damage, sourcePosition, zone, direction, kind, damageTypeId ?? string.Empty);
+            return TakeDamageCore(damage, sourcePosition, zone, direction, kind, damageTypeId ?? string.Empty, partId);
         }
 
         // 状態異常を受けない物 (壁の的など) に空の受け口を付けて回らないよう、付けるのは状態異常を当てる側が要るときだけにする。
@@ -224,23 +301,33 @@ namespace Shooter.Runtime
 
         public void TakeDamage(int amount, Vector3? sourcePosition = null)
         {
-            TakeDamageCore(amount, sourcePosition, null, null, DamageKinds.Other, null);
+            TakeDamageCore(amount, sourcePosition, null, null, DamageKinds.Other, null, null);
         }
 
         // damageTypeId が null なら耐性を当てない。落下・水中・Kill のように、属性で減らすと倒せなくなる武器でないダメージがあるため。
         // 空なら既定の属性として当てる。返すのは耐性を当てた後の量。
         public int TakeDamage(int amount, Vector3? sourcePosition, Vector3? direction, string kind, string damageTypeId = null)
         {
-            return TakeDamageCore(amount, sourcePosition, null, direction, kind, damageTypeId);
+            return TakeDamageCore(amount, sourcePosition, null, direction, kind, damageTypeId, null);
         }
 
-        private int TakeDamageCore(int amount, Vector3? sourcePosition, HitZone? zone, Vector3? direction, string kind, string damageTypeId)
+        private int TakeDamageCore(int amount, Vector3? sourcePosition, HitZone? zone, Vector3? direction, string kind, string damageTypeId, string partId)
         {
             DamageKinds.Require(kind, nameof(kind));
 
+            // 部位は武器の当たりにだけあるので、耐性を当てないダメージ (damageTypeId が null) では部位も見ない。
             if (damageTypeId != null)
             {
-                amount = ResistOrReport(amount, damageTypeId);
+                amount = ResistOrReport(amount, damageTypeId, partId);
+            }
+            else
+            {
+                partId = null;
+            }
+
+            if (string.IsNullOrWhiteSpace(partId) || PartTracker.Parts.Find(partId) == null)
+            {
+                partId = null;
             }
 
             var health = Health;
@@ -257,7 +344,8 @@ namespace Shooter.Runtime
                 RecordForAssists(before - health.Current);
             }
 
-            Damaged?.Invoke(this, new DamageReport(amount, sourcePosition, zone, direction, kind));
+            Damaged?.Invoke(this, new DamageReport(amount, sourcePosition, zone, direction, kind, partId));
+            BreakPart(partId, amount);
 
             if (IsLocalPlayer)
             {
@@ -272,6 +360,18 @@ namespace Shooter.Runtime
             }
 
             return amount;
+        }
+
+        // 減った体力ではなく渡された量で削るのは、倒す一撃でも部位を壊せるようにするため。
+        private void BreakPart(string partId, int amount)
+        {
+            if (partId == null || !PartTracker.Hit(partId, amount))
+            {
+                return;
+            }
+
+            Debug.Log($"{LogTag} part broken id={Id} part={partId.Trim()}", this);
+            PartBroken?.Invoke(this, partId.Trim());
         }
 
         // 渡された量ではなく減った体力を記録するのは、残り体力を超えた分までアシストの量に数えないため。
@@ -364,6 +464,9 @@ namespace Shooter.Runtime
 
             // Inspector で 0 以下にされていても Health の例外で落ちないよう 1 に揃える。
             _health = new Health(Math.Max(1, _maxHealth));
+
+            // 体力を満たし直すとき (リスポーン・ラウンドの切り替えなど) は、壊れた部位も直す。
+            _partTracker?.Restore();
             _health.Died += OnHealthDied;
             HealthReset?.Invoke(_health);
         }
@@ -401,6 +504,9 @@ namespace Shooter.Runtime
 
         public Vector3? Direction { get; }
 
+        // 当たった core の部位の Id。部位に当たっていないダメージでは null。
+        public string PartId { get; }
+
         private readonly string _kind;
 
         // default の DamageReport も列挙だった頃と同じく Other と読めるよう、空のときは Other を返す。
@@ -412,9 +518,10 @@ namespace Shooter.Runtime
         }
 
         // 向きは長さを揃えて持つ。受け取る側が毎回正規化しなくて済むように。長さが 0 か有限でなければ向きが無いものとして null。
-        public DamageReport(int amount, Vector3? sourcePosition, HitZone? zone, Vector3? direction, string kind)
+        public DamageReport(int amount, Vector3? sourcePosition, HitZone? zone, Vector3? direction, string kind, string partId = null)
         {
             Amount = amount;
+            PartId = string.IsNullOrWhiteSpace(partId) ? null : partId.Trim();
             SourcePosition = sourcePosition;
             Zone = zone;
             Direction = Normalize(direction);

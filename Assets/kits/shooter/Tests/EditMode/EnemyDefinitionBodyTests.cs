@@ -187,6 +187,41 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheDefinitionsPartsReplaceTheDamageablesParts()
+        {
+            _damageable.Parts = new DamagePartSet(new[] { new DamagePart("head", 5f) });
+            _definition.Parts = new[] { new DamagePartSettings("tail", 2f, 50) };
+            _agent.Definition = _definition;
+
+            Assert.That(_agent.TryInitialize(), Is.True);
+
+            Assert.That(_damageable.Parts.Find("head"), Is.Null);
+            Assert.That(_damageable.Parts.Find("tail").Durability, Is.EqualTo(50));
+            Assert.That(_damageable.ApplyResolvedHit(10, HitZone.Body, null, null, DamageKinds.Bullet, null, "tail"), Is.EqualTo(20));
+        }
+
+        [Test]
+        public void ADefinitionWithoutPartsKeepsTheDamageablesParts()
+        {
+            _damageable.Parts = new DamagePartSet(new[] { new DamagePart("head", 5f) });
+            _agent.Definition = _definition;
+
+            Assert.That(_agent.TryInitialize(), Is.True);
+
+            Assert.That(_damageable.Parts.Find("head").Multiplier, Is.EqualTo(5f));
+        }
+
+        [Test]
+        public void ADefinitionWithTwiceNamedPartsIsNotInitialized()
+        {
+            _definition.Parts = new[] { new DamagePartSettings("tail", 2f), new DamagePartSettings("tail", 3f) };
+            _agent.Definition = _definition;
+
+            LogAssert.Expect(LogType.Error, new Regex(@"^\[AI\] id=enemy-1 の設定が不正です: enemy 'Grunt' has invalid parts: "));
+            Assert.That(_agent.TryInitialize(), Is.False);
+        }
+
+        [Test]
         public void ADefinitionWithABrokenResistanceIsNotInitialized()
         {
             _definition.Resistances = new[] { new DamageResistanceSettings(string.Empty, DamageResistanceKind.Multiplier, 0.5f) };
