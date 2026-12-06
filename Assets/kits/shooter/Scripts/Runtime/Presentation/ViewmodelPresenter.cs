@@ -785,6 +785,7 @@ namespace Shooter.Runtime
 
             _motion.HandsKickSeparately = () => _leftInstance != null;
             HookFiredHand();
+            ViewmodelHandling.AttachIfEnabled(this);
         }
 
         private void WarnMissingCatalog()

@@ -253,6 +253,7 @@ namespace Shooter.Runtime
             CharacterLook.AttachIfEnabled(this);
             CharacterHitRecoil.AttachIfEnabled(this);
             CharacterHandContact.AttachIfEnabled(this);
+            CharacterRunHold.AttachIfEnabled(this);
             CharacterStride.AttachIfEnabled(this);
             CharacterStepSmoothing.AttachIfEnabled(this);
         }
