@@ -1,0 +1,40 @@
+{
+  "robots": [
+    {
+      "id": "robot.bastion",
+      "nameKey": "arena.robot.bastion",
+      "loadout": {
+        "frame": "frame.sturdy",
+        "legs": "legs.spring",
+        "gun": "gun.needle",
+        "bomb": "bomb.lob",
+        "pod": "pod.drifter"
+      },
+      "behaviorId": "brawler"
+    },
+    {
+      "id": "robot.swift",
+      "nameKey": "arena.robot.swift",
+      "loadout": {
+        "frame": "frame.nimble",
+        "legs": "legs.glide",
+        "gun": "gun.needle",
+        "bomb": "bomb.lob",
+        "pod": "pod.drifter"
+      },
+      "behaviorId": "skirmisher"
+    },
+    {
+      "id": "robot.hunter",
+      "nameKey": "arena.robot.hunter",
+      "loadout": {
+        "frame": "frame.sturdy",
+        "legs": "legs.glide",
+        "gun": "gun.seeker",
+        "bomb": "bomb.lob",
+        "pod": "pod.drifter"
+      },
+      "behaviorId": "skirmisher"
+    }
+  ]
+}

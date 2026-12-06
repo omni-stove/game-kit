@@ -2,7 +2,7 @@ using Arena.Core;
 
 namespace Arena.Runtime
 {
-    // 何も押さない相手。差し込み口が空のときに使い、撃たれるだけの的として立たせる。
+    // 何も押さない相手。Bootstrap.Opponent に入れると、撃たれるだけの的として立たせられる。
     public sealed class IdleOpponent : IOpponentDriver
     {
         public static IdleOpponent Instance { get; } = new IdleOpponent();

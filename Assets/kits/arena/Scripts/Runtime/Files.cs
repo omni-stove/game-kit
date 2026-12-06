@@ -17,6 +17,10 @@ namespace Arena.Runtime
 
         public TextAsset Behaviors { get; set; }
 
+        public TextAsset Starter { get; set; }
+
+        public TextAsset Tournament { get; set; }
+
         public TextAsset InputActions { get; set; }
 
         // 見つからないファイルは空の欄のままにし、キットのファイルを読ませる。
@@ -35,6 +39,8 @@ namespace Arena.Runtime
                 Robots = Resources.Load<TextAsset>(root + ResourcePaths.RobotsFile),
                 Stages = Resources.Load<TextAsset>(root + ResourcePaths.StagesFile),
                 Behaviors = Resources.Load<TextAsset>(root + ResourcePaths.BehaviorsFile),
+                Starter = Resources.Load<TextAsset>(root + ResourcePaths.StarterFile),
+                Tournament = Resources.Load<TextAsset>(root + ResourcePaths.TournamentFile),
                 InputActions = Resources.Load<TextAsset>(root + ResourcePaths.InputActionsFile),
             };
         }

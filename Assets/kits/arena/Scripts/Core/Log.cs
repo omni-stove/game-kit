@@ -23,6 +23,25 @@ namespace Arena.Core
             return Tag + " the owned parts could not be saved to '" + slot + "': " + message + "; the loadout is kept until the game ends";
         }
 
+        public static string ProgressSaveFailed(string slot, string message)
+        {
+            return Tag + " the tournament result could not be saved to '" + slot + "': " + message + "; the result is kept until the game ends";
+        }
+
+        // セーブを開けず、最初の所持か最初の回から遊ぶとき。
+        public static string SaveUnreadable(string slot, string message)
+        {
+            return Tag + " the save '" + slot + "' could not be read (" + message + "); starting from the beginning";
+        }
+
+        // cleared は決着の後に勝ち抜いた回の数。報酬が無ければ rewardPartId は空。
+        public static string RoundDecided(TournamentOutcome outcome, int cleared, int rounds, string rewardPartId)
+        {
+            var line = Tag + " tournament " + outcome + ": " + cleared.ToString(CultureInfo.InvariantCulture) + "/"
+                + rounds.ToString(CultureInfo.InvariantCulture) + " rounds won";
+            return string.IsNullOrEmpty(rewardPartId) ? line : line + ", got '" + rewardPartId + "'";
+        }
+
         public static string ContentRejected(string message)
         {
             return Tag + " the JSON files do not fit together (" + message + "); using the built-in defaults for all of them";

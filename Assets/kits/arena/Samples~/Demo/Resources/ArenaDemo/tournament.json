@@ -1,0 +1,18 @@
+{
+  "rounds": [
+    {
+      "robotId": "robot.bastion",
+      "stageId": "stage.open",
+      "rewardPartId": "legs.glide"
+    },
+    {
+      "robotId": "robot.hunter",
+      "stageId": "stage.open",
+      "rewardPartId": "gun.seeker"
+    },
+    {
+      "robotId": "robot.swift",
+      "stageId": "stage.pillars"
+    }
+  ]
+}
