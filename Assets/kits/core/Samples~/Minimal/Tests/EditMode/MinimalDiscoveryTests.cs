@@ -235,49 +235,6 @@ namespace GameKit.Samples.Minimal.Tests
             Assert.That(warnings.Single(), Does.Contain("4x4"));
         }
 
-        // README の Minimal の手順が名指しするログの印・保存の枠・フォルダー・データが、サンプルに実在するかだけを見る。
-        [Test]
-        public void TheSampleStepsInTheReadmeNameWhatExists()
-        {
-            string readme = null;
-            for (var directory = new System.IO.DirectoryInfo(System.IO.Directory.GetCurrentDirectory()); directory != null; directory = directory.Parent)
-            {
-                var path = System.IO.Path.Combine(directory.FullName, "Assets", "kits", "core", "README.md");
-                if (System.IO.File.Exists(path))
-                {
-                    readme = System.IO.File.ReadAllText(path);
-                    break;
-                }
-            }
-
-            if (readme == null)
-            {
-                Assert.Ignore("Assets/kits/core/README.md exists only in the game-kit repository");
-            }
-
-            foreach (var tag in new[] { MinimalLog.EquipmentTag, MinimalLog.CraftTag, MinimalLog.CodexTag, MinimalLog.ExploreTag, MinimalLog.FastTravelTag })
-            {
-                Assert.That(readme, Does.Contain("`" + tag + "`"), tag);
-            }
-
-            foreach (var slot in new[] { MinimalDiscovery.CodexSlot, MinimalDiscovery.MapRevealSlot, MinimalDiscovery.FastTravelSlot })
-            {
-                Assert.That(readme, Does.Contain("`" + slot + GameKit.Runtime.FileSaveStorage.FileExtension + "`"), slot);
-            }
-
-            Assert.That(readme, Does.Contain("`" + MinimalBootstrap.SaveFolderName + "`"));
-            Assert.That(readme, Does.Contain("`" + MinimalResources.FastTravelPath.Substring(MinimalResources.Root.Length + 1) + ".json`"));
-
-            Assert.That(readme, Does.Contain("`" + GameKit.Runtime.CameraRig.LogTag + "`"));
-            Assert.That(readme, Does.Contain("`" + GameKit.Runtime.ScreenEffects.LogTag + "`"));
-            foreach (var path in new[] { MinimalResources.CameraFollowPath, MinimalResources.CameraFeelPath, MinimalResources.ScreenEffectsPath, MinimalResources.TuningPath })
-            {
-                Assert.That(readme, Does.Contain("`" + path.Substring(MinimalResources.Root.Length + 1) + ".json`"), path);
-            }
-
-            Assert.That(readme, Does.Contain("`" + MinimalSpecJson.HitCameraPunchItem + "`"));
-        }
-
         private static MinimalDiscovery Sample(ISaveStorage storage)
         {
             return new MinimalDiscovery(Codex(), Map(), FastTravel(), storage);

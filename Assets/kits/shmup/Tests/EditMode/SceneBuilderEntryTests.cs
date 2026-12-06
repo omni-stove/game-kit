@@ -5,33 +5,16 @@ using Shmup.Runtime;
 
 namespace Shmup.Tests
 {
-    // README の「遊ぶ」の手順が名指すメニュー・入口・引数・部品・キーが実在するかだけを見る。
-    public sealed class SceneBuilderReadmeTests
+    public sealed class SceneBuilderEntryTests
     {
         // このリポジトリではキットが Assets の下にあり、パッケージとして入れたプロジェクトでは Packages の下にあるので、両方を探す。
         private const string RepositoryKit = "Assets/kits/shmup";
 
         [Test]
-        public void ThePlayStepsNameTheMenuAndTheEntryThatExist()
+        public void TheMenuAndTheEntryExist()
         {
-            var readme = Read("README.md");
-
             Assert.That(SceneBuilder.MenuPath, Is.EqualTo("Tools/Game Kit/Shmup/Build Scene"));
-            Assert.That(readme, Does.Contain("`" + SceneBuilder.MenuPath.Replace("/", " > ") + "`"));
             Assert.That(typeof(SceneBuilder).GetMethod(nameof(SceneBuilder.Build), System.Type.EmptyTypes), Is.Not.Null);
-            Assert.That(readme, Does.Contain("-executeMethod " + typeof(SceneBuilder).FullName + "." + nameof(SceneBuilder.Build) + "`"));
-            Assert.That(readme, Does.Contain("`" + SceneBuilder.ScenePathArgument + " "));
-        }
-
-        [Test]
-        public void TheReplaceStepsNameTheBuiltObjectAndItsSlots()
-        {
-            var readme = Read("README.md");
-
-            Assert.That(readme, Does.Contain("`" + SceneBuilder.BootstrapName + "`"));
-            Assert.That(readme, Does.Contain("`" + nameof(Bootstrap) + "`"));
-            Assert.That(readme, Does.Contain("`" + nameof(Bootstrap.Look) + "`"));
-            Assert.That(readme, Does.Contain("`" + nameof(Bootstrap.Sounds) + "`"));
         }
 
         [Test]

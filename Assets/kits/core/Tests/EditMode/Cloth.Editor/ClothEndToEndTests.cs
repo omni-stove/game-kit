@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace GameKit.Cloth.Editor.Tests
 {
-    // 設定を作る入口から、焼いて、ClothDeformer で骨に付けて揺らすまでを、README の「布の揺れ」の順でつなぐ。
+    // 設定を作る入口から、焼いて、ClothDeformer で骨に付けて揺らすまでを、順につなぐ。
     public sealed class ClothEndToEndTests
     {
         private const float Frame = 1f / 60f;
