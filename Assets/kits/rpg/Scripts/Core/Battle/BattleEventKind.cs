@@ -1,0 +1,31 @@
+namespace Rpg.Core
+{
+    public enum BattleEventKind
+    {
+        RoundStarted,
+        TurnStarted,
+        TurnSkipped,
+        Attacked,
+        SkillUsed,
+        ItemUsed,
+        Guarded,
+        ActionFailed,
+        Damaged,
+        Healed,
+        StatusAfflicted,
+        StatusResisted,
+        StatusCured,
+        StatusDamaged,
+        StatusEnded,
+        Defeated,
+        EscapeFailed,
+        Escaped,
+        Won,
+        Lost,
+        MoneyGained,
+        ExperienceGained,
+        LeveledUp,
+        ItemGained,
+        ItemDiscarded,
+    }
+}
