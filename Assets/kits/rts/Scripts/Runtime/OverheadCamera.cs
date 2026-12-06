@@ -81,7 +81,8 @@ namespace Rts.Runtime
             var target = Frame.ToWorld(Focus);
             var back = -Forward() * (Mathf.Cos(pitch) * Distance);
             camera.transform.position = target + back + (Vector3.up * (Mathf.Sin(pitch) * Distance));
-            camera.transform.LookAt(target, Vector3.up);
+            // pitch が 90 だと向きが Vector3.up と重なり Yaw が効かなくなるので、回転を直に作る。
+            camera.transform.rotation = Quaternion.Euler(View.Pitch, Yaw, 0f);
         }
 
         private static float Finite(float value)
