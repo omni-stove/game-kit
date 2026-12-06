@@ -1,0 +1,59 @@
+{
+  "defaultDifficultyId": "normal",
+  "difficulties": [
+    {
+      "id": "easy",
+      "nameKey": "rts.ai.easy",
+      "reactionSeconds": 3,
+      "buildOrder": ["barracks"],
+      "unitMix": [
+        { "unitId": "worker", "weight": 3 },
+        { "unitId": "soldier", "weight": 1 }
+      ],
+      "scoutUnitId": "soldier",
+      "scoutSeconds": 90,
+      "attackArmySize": 3,
+      "attackIntervalSeconds": 240,
+      "attackTarget": "base",
+      "retreatHealth": 0.5,
+      "defendRadius": 8,
+      "rallyDistance": 4
+    },
+    {
+      "id": "normal",
+      "nameKey": "rts.ai.normal",
+      "reactionSeconds": 1,
+      "buildOrder": ["barracks"],
+      "unitMix": [
+        { "unitId": "worker", "weight": 1 },
+        { "unitId": "soldier", "weight": 2 }
+      ],
+      "scoutUnitId": "soldier",
+      "scoutSeconds": 30,
+      "attackArmySize": 4,
+      "attackIntervalSeconds": 90,
+      "attackTarget": "base",
+      "retreatHealth": 0.25,
+      "defendRadius": 8,
+      "rallyDistance": 4
+    },
+    {
+      "id": "hard",
+      "nameKey": "rts.ai.hard",
+      "reactionSeconds": 0.5,
+      "buildOrder": ["barracks", "barracks"],
+      "unitMix": [
+        { "unitId": "worker", "weight": 1 },
+        { "unitId": "soldier", "weight": 3 }
+      ],
+      "scoutUnitId": "soldier",
+      "scoutSeconds": 15,
+      "attackArmySize": 5,
+      "attackIntervalSeconds": 30,
+      "attackTarget": "base",
+      "retreatHealth": 0.1,
+      "defendRadius": 10,
+      "rallyDistance": 4
+    }
+  ]
+}
