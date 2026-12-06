@@ -148,7 +148,7 @@ namespace Adv.Core.Tests
 
             Assert.That(progress.Stage.Id, Is.EqualTo("after"));
             Assert.That(TestCase.Runner(progress).Line.LineKey, Is.EqualTo("line.interlude.1"));
-            Assert.Throws<InvalidOperationException>(() => search.Complete(),"a stage that already completed cannot complete again");
+            Assert.Throws<InvalidOperationException>(() => search.Complete(), "a stage that already completed cannot complete again");
         }
 
         [Test]
