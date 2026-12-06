@@ -133,7 +133,15 @@ namespace GameKit.Core
 
         private Vector3 WithinLag(Vector3 focus, Vector3 goal)
         {
-            return goal + ClampLength(focus - goal, _spec.MaxLagDistance);
+            var lag = focus - goal;
+            if (lag.Length() <= _spec.MaxLagDistance)
+            {
+                return focus;
+            }
+
+            // 引き寄せ前の遠い位置から求めた速さが残ると、上限の直後に半減時間どおりに追えず目標へ飛び込む。
+            _velocity = Vector3.Zero;
+            return goal + ClampLength(lag, _spec.MaxLagDistance);
         }
 
         private static Vector3 MoveTowards(Vector3 from, Vector3 to, float maxStep)

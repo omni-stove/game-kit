@@ -139,6 +139,10 @@ namespace GameKit.Core.Tests
             Assert.That(focus.X, Is.EqualTo(97f).Within(_tolerance));
             Assert.That(Vector3.Distance(focus, model.Current.Goal), Is.EqualTo(3f).Within(_tolerance));
 
+            var next = model.Step(new Vector3(100f, 0f, 0f), Vector3.Zero, 0.01f, 1f);
+
+            Assert.That(next.X, Is.EqualTo(97.0004f).Within(0.01f), "the spring restarts from rest after the pull-in");
+
             var near = Placed(new CameraFollowSpec(halfLifeSeconds: 1f, lookaheadSeconds: 0f, maxLagDistance: 3f));
             var springOnly = near.Step(new Vector3(2f, 0f, 0f), Vector3.Zero, 0.01f, 1f);
 
