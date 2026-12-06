@@ -34,7 +34,7 @@ namespace Rts.Runtime
             return text.Get(keys.RefusedPrefix + VoiceOrderRefusals.KeyOf(refusal));
         }
 
-        // 命令まで届かなかったとき。reasonKey は VoiceHeard.KeyOf か VoiceHeard.MatchEndedKey。
+        // 命令まで届かなかったとき。reasonKey は VoiceCommandOutcomes.KeyOf か VoiceHeard.MatchEndedKey。
         public static string NotHeard(string reasonKey, VoiceHudKeys keys, TextLookup text)
         {
             _ = reasonKey ?? throw new ArgumentNullException(nameof(reasonKey));

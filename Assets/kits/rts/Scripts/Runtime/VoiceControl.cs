@@ -4,7 +4,6 @@ using GameKit.Core;
 using GameKit.Runtime;
 using Rts.Core;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using MapPoint = System.Numerics.Vector2;
 
 namespace Rts.Runtime
@@ -40,8 +39,9 @@ namespace Rts.Runtime
         [SerializeField]
         private VoiceHudKeys _keys = new VoiceHudKeys();
 
-        [SerializeField, Tooltip("返事の文言キーごとの声の素材。無い返事は字幕だけを出す")]
-        private List<VoiceReplyClip> _replyClips = new List<VoiceReplyClip>();
+        // 型を替えても欄の名前を変えないのは、シーンに保存した返事の声を外さないため。
+        [SerializeField, Tooltip("返事の文言キー (rts.voice.reply.accepted など) と話し手の文言キー (班の nameKey など) ごとの声の素材。無い返事は字幕だけを出す")]
+        private List<SpeechClip> _replyClips = new List<SpeechClip>();
 
         [SerializeField, Tooltip("命令を受けた物と行き先を点滅させる秒")]
         private float _flashSeconds = DefaultFlashSeconds;
@@ -165,11 +165,11 @@ namespace Rts.Runtime
             }
             else
             {
-                line = VoiceOrderLine.NotHeard(VoiceHeard.KeyOf(outcome), _keys, text);
+                line = VoiceOrderLine.NotHeard(VoiceCommandOutcomes.KeyOf(outcome), _keys, text);
                 refused = true;
             }
 
-            Debug.Log($"{Log.Tag} voice heard '{heard}': {VoiceHeard.KeyOf(outcome)}, {(order == null ? "no order" : order.IntentId + " " + VoiceOrderRefusals.KeyOf(order.Refusal))}");
+            Debug.Log($"{Log.Tag} voice heard '{heard}': {VoiceCommandOutcomes.KeyOf(outcome)}, {(order == null ? "no order" : order.IntentId + " " + VoiceOrderRefusals.KeyOf(order.Refusal))}");
             View.ShowResult(heard, line, refused);
             SayReplies();
             return order;
@@ -450,17 +450,7 @@ namespace Rts.Runtime
 
         private VoiceListening ListeningNow()
         {
-            if (_input == null)
-            {
-                return VoiceListening.Idle;
-            }
-
-            if (_input.IsCapturing)
-            {
-                return VoiceListening.Listening;
-            }
-
-            return _input.IsBusy ? VoiceListening.Recognizing : VoiceListening.Idle;
+            return _input != null ? _input.Listening : VoiceListening.Idle;
         }
 
         private void ShowHint()
@@ -480,8 +470,7 @@ namespace Rts.Runtime
                 return;
             }
 
-            var key = InputControlPath.ToHumanReadableString(_input.Spec.PushToTalkBinding, InputControlPath.HumanReadableStringOptions.OmitDevice);
-            View.ShowHint(Text.Format(_keys.PushToTalk, key));
+            View.ShowHint(Text.Format(_keys.PushToTalk, _input.PushToTalkKeyText));
         }
 
         private void SayReplies()
@@ -495,7 +484,7 @@ namespace Rts.Runtime
             foreach (var reply in Commander.TakeReplies())
             {
                 VoiceReplySpeech.Say(reply, source);
-                var clip = VoiceReplyClip.Find(_replyClips, reply);
+                var clip = SpeechClip.Find(_replyClips, reply.SpeakerKey, reply.TextKey);
                 if (clip != null)
                 {
                     // 前の返事の声を止めて今の返事を鳴らす。返事が重なると、どの班の声か聞き分けられないため。
