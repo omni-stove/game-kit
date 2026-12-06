@@ -533,6 +533,54 @@ namespace Platformer.Core.Tests
         }
 
         [Test]
+        public void TransferMovesThePlayerAndKeepsTheMotion()
+        {
+            var grid = Grids.Floor(40, 6);
+            var player = Standing(grid, 5f);
+            for (var i = 0; i < 60; i++)
+            {
+                player.Step(Run(1f), grid);
+            }
+
+            player.Transfer(new Vector2(20f, 1f));
+
+            Assert.That(player.Body.Feet, Is.EqualTo(new Vector2(20f, 1f)));
+            Assert.That(player.Body.Velocity.X, Is.EqualTo(_spec.RunSpeed));
+        }
+
+        [Test]
+        public void KnockPushesAndIgnoresTheStickForTheLockTime()
+        {
+            var grid = Grids.Floor(40, 6);
+            var player = Standing(grid, 20f, AbilitySet.Dash);
+            player.Step(DashInput(1f), grid);
+            Assert.That(player.Dashing, Is.True);
+
+            player.Knock(new Vector2(-6f, 5f), 0.1f);
+            player.Step(Run(1f), grid);
+
+            Assert.That(player.Dashing, Is.False);
+            Assert.That(player.Body.Velocity.X, Is.EqualTo(-6f), "the stick does not steer while locked");
+            Assert.That(player.Body.Velocity.Y, Is.EqualTo(5f - (_spec.Gravity * Dt)).Within(_tolerance));
+
+            for (var i = 0; i < 30; i++)
+            {
+                player.Step(Run(1f), grid);
+            }
+
+            Assert.That(player.Body.Velocity.X, Is.GreaterThan(0f), "the stick steers again after the lock");
+        }
+
+        [Test]
+        public void KnockRefusesAnEndlessPushOrANegativeLock()
+        {
+            var player = Floating(5f, 5f);
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => player.Knock(new Vector2(float.NaN, 0f), 0.1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => player.Knock(Vector2.Zero, -1f));
+        }
+
+        [Test]
         public void MissingPartsAreRefused()
         {
             Assert.Throws<ArgumentNullException>(() => _ = new Player(null, new AbilitySet(), Vector2.Zero));

@@ -29,6 +29,18 @@ namespace Platformer.Core
         public const string DashSpeedItem = "dashSpeed";
         public const string DashSecondsItem = "dashSeconds";
         public const string DashCooldownSecondsItem = "dashCooldownSeconds";
+        public const string PlayerMaxHealthItem = "playerMaxHealth";
+        public const string InvulnerableSecondsItem = "invulnerableSeconds";
+        public const string KnockbackSpeedItem = "knockbackSpeed";
+        public const string KnockbackHeightItem = "knockbackHeight";
+        public const string KnockbackSecondsItem = "knockbackSeconds";
+        public const string AttackReachItem = "attackReach";
+        public const string AttackHeightItem = "attackHeight";
+        public const string AttackDamageItem = "attackDamage";
+        public const string AttackSecondsItem = "attackSeconds";
+        public const string AttackCooldownSecondsItem = "attackCooldownSeconds";
+        public const string SpikeDamageItem = "spikeDamage";
+        public const string CameraHeightItem = "cameraHeight";
 
         private const string _kind = "platformer tuning JSON";
 
@@ -57,6 +69,18 @@ namespace Platformer.Core
             DashSpeedItem,
             DashSecondsItem,
             DashCooldownSecondsItem,
+            PlayerMaxHealthItem,
+            InvulnerableSecondsItem,
+            KnockbackSpeedItem,
+            KnockbackHeightItem,
+            KnockbackSecondsItem,
+            AttackReachItem,
+            AttackHeightItem,
+            AttackDamageItem,
+            AttackSecondsItem,
+            AttackCooldownSecondsItem,
+            SpikeDamageItem,
+            CameraHeightItem,
         };
 
         public static Spec Parse(string text, string sourceName)
@@ -85,7 +109,19 @@ namespace Platformer.Core
                     fields.ReadInt(AirJumpsItem, Spec.DefaultAirJumps),
                     fields.ReadFloat(DashSpeedItem, Spec.DefaultDashSpeed),
                     fields.ReadFloat(DashSecondsItem, Spec.DefaultDashSeconds),
-                    fields.ReadFloat(DashCooldownSecondsItem, Spec.DefaultDashCooldownSeconds))));
+                    fields.ReadFloat(DashCooldownSecondsItem, Spec.DefaultDashCooldownSeconds),
+                    fields.ReadInt(PlayerMaxHealthItem, Spec.DefaultPlayerMaxHealth),
+                    fields.ReadFloat(InvulnerableSecondsItem, Spec.DefaultInvulnerableSeconds),
+                    fields.ReadFloat(KnockbackSpeedItem, Spec.DefaultKnockbackSpeed),
+                    fields.ReadFloat(KnockbackHeightItem, Spec.DefaultKnockbackHeight),
+                    fields.ReadFloat(KnockbackSecondsItem, Spec.DefaultKnockbackSeconds),
+                    fields.ReadFloat(AttackReachItem, Spec.DefaultAttackReach),
+                    fields.ReadFloat(AttackHeightItem, Spec.DefaultAttackHeight),
+                    fields.ReadInt(AttackDamageItem, Spec.DefaultAttackDamage),
+                    fields.ReadFloat(AttackSecondsItem, Spec.DefaultAttackSeconds),
+                    fields.ReadFloat(AttackCooldownSecondsItem, Spec.DefaultAttackCooldownSeconds),
+                    fields.ReadInt(SpikeDamageItem, Spec.DefaultSpikeDamage),
+                    fields.ReadFloat(CameraHeightItem, Spec.DefaultCameraHeight))));
         }
 
         // 調整値の誤りで遊べなくならないよう、読めなければ既定値で続け、理由を problems に 1 行残す (呼ぶ側がログに出す)。text が null なら見つからなかった。

@@ -14,6 +14,8 @@ namespace Shmup.Core.Tests
                 Log.SourceMissing("Shmup/tuning"),
                 Log.SourceRejected("tuning: broken"),
                 Log.ContentRejected("enemy 'x' is missing"),
+                Log.Started(8, "core"),
+                Log.BulletsDropped(3, 2048),
                 Log.PlayerHit(2),
                 Log.Bombed(1),
                 Log.EnemyKilled("drone", 100),
@@ -51,6 +53,24 @@ namespace Shmup.Core.Tests
             Assert.That(Log.PhaseChanged("core", 1, 3, false), Is.EqualTo("[Shmup] 'core' phase 2/3 after the last one was broken"));
             Assert.That(Log.PhaseChanged("core", 2, 3, true), Is.EqualTo("[Shmup] 'core' phase 3/3 after the time ran out"));
             Assert.That(Log.BossEscaped("core"), Is.EqualTo("[Shmup] boss 'core' escaped when its last phase ran out of time"));
+        }
+
+        [Test]
+        public void TheStartLineCountsTheEnemiesBeforeTheBoss()
+        {
+            Assert.That(Log.Started(8, "core"), Is.EqualTo("[Shmup] started; 8 enemies before boss 'core'"));
+            Assert.That(Log.Started(1, "core"), Is.EqualTo("[Shmup] started; 1 enemy before boss 'core'"));
+        }
+
+        [Test]
+        public void TheDroppedLineCountsTheBulletsAndNamesTheItemToRaise()
+        {
+            Assert.That(
+                Log.BulletsDropped(3, 2048),
+                Is.EqualTo("[Shmup] 3 bullets were not fired because the enemy bullets were at their capacity of 2048; raise enemyBulletCapacity in tuning.json"));
+            Assert.That(
+                Log.BulletsDropped(1, 1),
+                Is.EqualTo("[Shmup] 1 bullet was not fired because the enemy bullets were at their capacity of 1; raise enemyBulletCapacity in tuning.json"));
         }
 
         [Test]

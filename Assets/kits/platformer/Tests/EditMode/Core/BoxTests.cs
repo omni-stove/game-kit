@@ -51,5 +51,19 @@ namespace Platformer.Core.Tests
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => _ = new Box(left, bottom, width, height));
         }
+
+        [TestCase(0.5f, 0.5f, true)]
+        [TestCase(1f, 0f, false)]
+        [TestCase(0f, 1f, false)]
+        [TestCase(-0.99f, 0f, true)]
+        [TestCase(3f, 3f, false)]
+        public void BoxesOverlapOnlyWhenTheirInsidesMeet(float left, float bottom, bool expected)
+        {
+            var box = new Box(0f, 0f, 1f, 1f);
+            var other = new Box(left, bottom, 1f, 1f);
+
+            Assert.That(box.Overlaps(other), Is.EqualTo(expected));
+            Assert.That(other.Overlaps(box), Is.EqualTo(expected));
+        }
     }
 }
