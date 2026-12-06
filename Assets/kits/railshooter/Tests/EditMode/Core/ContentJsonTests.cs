@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace RailShooter.Core.Tests
@@ -40,10 +41,10 @@ namespace RailShooter.Core.Tests
             var problems = new List<string>();
 
             var content = ContentJson.Read(
-                new Source(null, "RailShooter/tuning"),
-                new Source(null, "RailShooter/paths"),
-                new Source(null, "RailShooter/enemies"),
-                new Source(null, "RailShooter/stages"),
+                new ContentSource(null, "RailShooter/tuning"),
+                new ContentSource(null, "RailShooter/paths"),
+                new ContentSource(null, "RailShooter/enemies"),
+                new ContentSource(null, "RailShooter/stages"),
                 problems);
 
             Assert.That(content.Spec, Is.SameAs(Spec.Default));
@@ -90,10 +91,10 @@ namespace RailShooter.Core.Tests
         private static Content Read(string tuning, string paths, string enemies, string stages, ICollection<string> problems)
         {
             return ContentJson.Read(
-                new Source(tuning, "tuning.json"),
-                new Source(paths, "paths.json"),
-                new Source(enemies, "enemies.json"),
-                new Source(stages, "stages.json"),
+                new ContentSource(tuning, "tuning.json"),
+                new ContentSource(paths, "paths.json"),
+                new ContentSource(enemies, "enemies.json"),
+                new ContentSource(stages, "stages.json"),
                 problems);
         }
     }

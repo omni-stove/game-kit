@@ -75,21 +75,7 @@ namespace Brawler.Core
                 throw new ArgumentNullException(nameof(problems));
             }
 
-            if (text == null)
-            {
-                problems.Add(Log.SourceMissing(sourceName ?? string.Empty));
-                return StageCatalog.Default;
-            }
-
-            try
-            {
-                return Parse(text, sourceName);
-            }
-            catch (TuningJsonException e)
-            {
-                problems.Add(Log.SourceRejected(e.Message));
-                return StageCatalog.Default;
-            }
+            return ContentJson.ReadOne(new ContentSource(text, sourceName), Parse, StageCatalog.Default, problems);
         }
 
         private static ItemSpec ReadItem(ServerDataJson.Fields entry)

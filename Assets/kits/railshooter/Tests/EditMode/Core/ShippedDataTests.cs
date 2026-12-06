@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace RailShooter.Core.Tests
@@ -210,9 +211,9 @@ namespace RailShooter.Core.Tests
             return ContentJson.Read(Source("tuning.json"), Source("paths.json"), Source("enemies.json"), Source("stages.json"), problems);
         }
 
-        private static Source Source(string file)
+        private static ContentSource Source(string file)
         {
-            return new Source(TestFiles.Read(file), file);
+            return new ContentSource(TestFiles.Read(file), file);
         }
 
         private static void AssertSameGun(Gun gun, Gun want, string where)

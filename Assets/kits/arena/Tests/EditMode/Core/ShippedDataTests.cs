@@ -1,4 +1,5 @@
 using System.IO;
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace Arena.Core.Tests
@@ -242,9 +243,9 @@ namespace Arena.Core.Tests
             return text.Append(']').ToString();
         }
 
-        private static Source Read(string file)
+        private static ContentSource Read(string file)
         {
-            return new Source(File.ReadAllText(PathOf(file)), file);
+            return new ContentSource(File.ReadAllText(PathOf(file)), file);
         }
 
         private static void AssertSameBody(BodyStats actual, BodyStats expected, string owner)

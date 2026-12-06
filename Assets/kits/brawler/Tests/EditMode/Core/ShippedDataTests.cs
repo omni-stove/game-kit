@@ -81,10 +81,10 @@ namespace Brawler.Core.Tests
             var problems = new List<string>();
 
             var content = ContentJson.Read(
-                new Source(Fights.ShippedText(_tuningFile), _tuningFile),
-                new Source(Fights.ShippedText(_movesFile), _movesFile),
-                new Source(Fights.ShippedText(_enemiesFile), _enemiesFile),
-                new Source(Fights.ShippedText(_stagesFile), _stagesFile),
+                new ContentSource(Fights.ShippedText(_tuningFile), _tuningFile),
+                new ContentSource(Fights.ShippedText(_movesFile), _movesFile),
+                new ContentSource(Fights.ShippedText(_enemiesFile), _enemiesFile),
+                new ContentSource(Fights.ShippedText(_stagesFile), _stagesFile),
                 problems);
 
             Assert.That(problems, Is.Empty);

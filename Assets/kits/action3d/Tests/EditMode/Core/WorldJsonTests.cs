@@ -110,7 +110,7 @@ namespace Action3D.Core.Tests
                 + " \"stars\": [ { \"id\": \"s\", \"at\": [0, 1, 5] } ],"
                 + " \"enemies\": [ { \"id\": \"e\", \"kind\": \"dragon\", \"at\": [0, 0, 3] } ] } ] }";
 
-            var content = ContentJson.Read(new Source("{ }", "tuning.json"), new Source("{ }", "enemies.json"), new Source(stages, _source), problems);
+            var content = ContentJson.Read(new ContentSource("{ }", "tuning.json"), new ContentSource("{ }", "enemies.json"), new ContentSource(stages, _source), problems);
 
             Assert.That(content, Is.SameAs(Content.Default));
             Assert.That(problems, Has.Count.EqualTo(1));
@@ -123,13 +123,13 @@ namespace Action3D.Core.Tests
             var problems = new List<string>();
 
             var content = ContentJson.Read(
-                new Source("{ \"runSpeed\": 5 }", "tuning.json"), new Source(null, "Action3D/enemies"), new Source("{ \"hub\": 1, \"stages\": [] }", _source), problems);
+                new ContentSource("{ \"runSpeed\": 5 }", "tuning.json"), new ContentSource(null, "Action3D/enemies"), new ContentSource("{ \"hub\": 1, \"stages\": [] }", _source), problems);
 
             Assert.That(content.Spec.RunSpeed, Is.EqualTo(5f));
             Assert.That(content.Enemies, Is.SameAs(EnemyCatalog.Default));
             Assert.That(content.World, Is.SameAs(WorldSpec.Default));
             Assert.That(problems, Has.Count.EqualTo(2));
-            Assert.That(problems[0], Is.EqualTo(Log.SourceMissing("Action3D/enemies")));
+            Assert.That(problems[0], Is.EqualTo("[Action3D] no 'Action3D/enemies' was found; using the built-in defaults"));
             Assert.That(problems[1], Does.StartWith("[Action3D] ").And.Contain("hub").And.EndWith("; using the built-in defaults"));
         }
     }

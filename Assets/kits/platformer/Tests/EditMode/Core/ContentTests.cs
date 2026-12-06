@@ -87,17 +87,17 @@ namespace Platformer.Core.Tests
             var problems = new List<string>();
 
             var content = ContentJson.Read(
-                new Source("{ \"runSpeed\": -1 }", "tuning.json"),
-                new Source(null, "abilities.json"),
-                new Source("{ \"enemies\": [] }", "enemies.json"),
-                new Source("{}", "behaviors.json"),
-                new Source("{}", "rooms.json"),
+                new ContentSource("{ \"runSpeed\": -1 }", "tuning.json"),
+                new ContentSource(null, "abilities.json"),
+                new ContentSource("{ \"enemies\": [] }", "enemies.json"),
+                new ContentSource("{}", "behaviors.json"),
+                new ContentSource("{}", "rooms.json"),
                 problems);
 
             Assert.That(content.Spec.RunSpeed, Is.EqualTo(Spec.DefaultRunSpeed));
             Assert.That(content.Abilities, Is.SameAs(AbilityCatalog.Default));
             Assert.That(problems, Has.Count.EqualTo(3));
-            Assert.That(problems[0], Does.StartWith("[Platformer] ").And.Contain("runSpeed"));
+            Assert.That(problems[0], Does.StartWith("[Platformer] ").And.Contain("runSpeed").And.EndWith("; using the built-in defaults"));
             Assert.That(problems[1], Is.EqualTo("[Platformer] no 'abilities.json' was found; using the built-in defaults"));
 
             // 敵の種類が無いので、既定のマップが置く敵の種類が合わず、内容ごと既定値に戻る。

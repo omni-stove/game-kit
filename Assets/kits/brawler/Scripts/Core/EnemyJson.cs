@@ -56,21 +56,7 @@ namespace Brawler.Core
                 throw new ArgumentNullException(nameof(problems));
             }
 
-            if (text == null)
-            {
-                problems.Add(Log.SourceMissing(sourceName ?? string.Empty));
-                return EnemyCatalog.Default;
-            }
-
-            try
-            {
-                return Parse(text, sourceName);
-            }
-            catch (TuningJsonException e)
-            {
-                problems.Add(Log.SourceRejected(e.Message));
-                return EnemyCatalog.Default;
-            }
+            return ContentJson.ReadOne(new ContentSource(text, sourceName), Parse, EnemyCatalog.Default, problems);
         }
 
         private static EnemySpec ReadEnemy(ServerDataJson.Fields entry)

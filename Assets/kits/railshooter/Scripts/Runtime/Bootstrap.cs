@@ -248,15 +248,15 @@ namespace RailShooter.Runtime
             Chase.Step(Game, seconds);
         }
 
-        private static Source Source(TextAsset asset, string resourcePath)
+        private static GameKit.Core.ContentSource Source(TextAsset asset, string resourcePath)
         {
             if (asset != null)
             {
-                return new Source(asset.text, asset.name);
+                return new GameKit.Core.ContentSource(asset.text, asset.name);
             }
 
             var shipped = Resources.Load<TextAsset>(resourcePath);
-            return new Source(shipped != null ? shipped.text : null, "Resources/" + resourcePath + ".json");
+            return new GameKit.Core.ContentSource(shipped != null ? shipped.text : null, "Resources/" + resourcePath + ".json");
         }
 
         private static void Discard(UnityEngine.Object made)
