@@ -132,8 +132,14 @@ namespace Arena.Core
         }
 
         // 手に入れたパーツを足す。Draft と決めた組は変えない。
+        // 一覧に無い id を足すと、書いたセーブが読み直せなくなるので断る。
         public void Acquire(string id)
         {
+            if (!Catalog.TryFind(id, out _))
+            {
+                throw new ArgumentException("is not in the part catalog", nameof(id));
+            }
+
             Owned = Owned.WithPart(id);
         }
 
