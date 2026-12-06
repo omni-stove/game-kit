@@ -1,0 +1,5 @@
+{
+  "resources": [
+    { "id": "ore", "nameKey": "rts.resource.ore", "visualId": "rts.resource.ore" }
+  ]
+}
