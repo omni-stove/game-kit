@@ -210,7 +210,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void TheKindCountMatchesTheEnum()
         {
-            Assert.That(Enum.GetValues(typeof(ScreenEffectKind)).Length, Is.EqualTo(ScreenEffectWeights.KindCount));
+            Assert.That(Enum.GetValues<ScreenEffectKind>().Length, Is.EqualTo(ScreenEffectWeights.KindCount));
         }
 
         [Test]
