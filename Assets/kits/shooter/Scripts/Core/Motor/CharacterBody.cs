@@ -99,9 +99,10 @@ namespace Shooter.Core
                 || !World.Raycast(
                     bottom,
                     -Vector3.UnitY,
-                    GroundSnap.FloorBelowLength(radius, reach, MoverSpec.SlopeLimitDegrees) + MoverSpec.SkinWidth,
+                    GroundSnap.MaxFloorBelowLength(radius, reach, MoverSpec.SlopeLimitDegrees) + MoverSpec.SkinWidth,
                     LayerMask,
-                    out _))
+                    out var below)
+                || below.Distance > GroundSnap.FloorBelowLength(radius, reach, below.Normal.Y, MoverSpec.SlopeLimitDegrees) + MoverSpec.SkinWidth)
             {
                 return false;
             }

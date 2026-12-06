@@ -211,6 +211,28 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void RunningOffALowCliffJustAboveTheStepOffsetFalls()
+        {
+            const float drop = 0.5f;
+            AddBlock(new Vector3(0f, -0.5f, -5f), new Vector3(20f, 1f, 10f));
+            AddBlock(new Vector3(0f, -drop - 0.5f, 10f), new Vector3(20f, 1f, 20f));
+            StandAtTheTop();
+
+            var leftTheGround = false;
+            for (var i = 0; i < _maxTicks && _body.transform.position.z < 1f; i++)
+            {
+                _player.Tick(Vector2.up, true, false, false, _tickSeconds);
+                Assert.That(_player.SnappedToGround, Is.False);
+                if (!_player.IsGrounded)
+                {
+                    leftTheGround = true;
+                }
+            }
+
+            Assert.That(leftTheGround, Is.True);
+        }
+
+        [Test]
         public void DoesNotSnapWhileFalling()
         {
             AddBlock(new Vector3(0f, -0.5f, 0f), new Vector3(20f, 1f, 20f));

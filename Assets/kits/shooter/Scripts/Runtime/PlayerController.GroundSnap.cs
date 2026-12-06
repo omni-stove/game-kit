@@ -109,13 +109,14 @@ namespace Shooter.Runtime
 
         private bool HasFloorBelow(Vector3 origin, float radius, float reach)
         {
-            var length = GroundSnap.FloorBelowLength(radius, reach, _controller.slopeLimit) + _controller.skinWidth;
+            var length = GroundSnap.MaxFloorBelowLength(radius, reach, _controller.slopeLimit) + _controller.skinWidth;
             var count = Physics.RaycastNonAlloc(origin, Vector3.down, _groundSnapBuffer, length, _headroomMask, QueryTriggerInteraction.Ignore);
             var body = transform;
             for (var i = 0; i < count; i++)
             {
                 var hit = _groundSnapBuffer[i];
-                if (hit.collider != null && !hit.collider.transform.IsChildOf(body))
+                if (hit.collider != null && !hit.collider.transform.IsChildOf(body)
+                    && hit.distance <= GroundSnap.FloorBelowLength(radius, reach, hit.normal.y, _controller.slopeLimit) + _controller.skinWidth)
                 {
                     return true;
                 }
