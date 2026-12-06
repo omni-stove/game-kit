@@ -40,6 +40,8 @@ namespace Brawler.Core
             Health = health;
             HeldBy = NoOne;
             Holding = NoOne;
+            SpeedScale = 1f;
+            Grabbable = true;
         }
 
         public int Team { get; }
@@ -79,6 +81,13 @@ namespace Brawler.Core
         public int Holding { get; internal set; }
 
         public int HitStopFrames { get; internal set; }
+
+        // 技の一覧の弱攻撃だけでは敵の種類ごとに技を変えられないので、者ごとに持つ (null なら弱攻撃)。
+        public MoveSpec Attack { get; internal set; }
+
+        public float SpeedScale { get; internal set; }
+
+        public bool Grabbable { get; internal set; }
 
         public bool IsAirborne => Y > 0f || VelocityY > 0f;
 
