@@ -6,7 +6,7 @@
 # server-data/rules に書き出しの対象でも手で保つ一覧でもないファイルが無いこと (scripts/server-rules.sh) と、
 # 専用サーバーのイメージが dotnet の取り込む Assets のソースをどれも写していること (scripts/docker-sources.sh) を検査する。
 # 問題が無ければ何も出さず、あれば指摘の行だけを出して 1 で終わる。--fix で直せるものを直す
-# (.meta の抜けは、.cs・.asmdef・.asmref・テキストアセットとフォルダなら Unity と同じ形で作る。本体の無い .meta は消さない。詳しくは fix_metas)。
+# (.meta の抜けは、.cs・.asmdef・.asmref・テキストアセット (.md を含む)・シェーダー・UI Toolkit のファイルとフォルダなら Unity と同じ形で作る。symlink の指す Samples~ の中も見る。本体の無い .meta は消さない。詳しくは fix_metas)。
 # --fix-meta は .meta の抜けだけを直して終わる。CI の lint と test が dotnet 無しで作り直すため。
 # --whitespace [--since <base>] は空白の書式だけを直して終わる。CI の lint と test が restore 無しで同じ整形を掛けるため。
 # --comments は comment_problems だけを検査して終わる。scripts/lint-test.sh が dotnet 無しで確かめるため。
@@ -21,13 +21,52 @@ verify=(--verify-no-changes)
 since=""
 [ "${1:-}" = "--since" ] && since="${2:?--since には比べる先のコミットを渡す}"
 
+# Assets/ 以下で追跡されている symlink が指すフォルダを、リポジトリの根からのパスで 1 行ずつ出す。
+# Unity は symlink の先を取り込むので、Assets/Samples から指される Samples~ の中も .meta が要る。
+linked_roots() {
+	local info path target dir
+	while IFS=$'\t' read -r info path; do
+		# shellcheck disable=SC2086
+		set -- $info
+		[ "$1" = 120000 ] || continue
+		target="$(git cat-file -p "$2")"
+		dir="${path%/*}"
+		while case "$target" in ../*) ;; *) false ;; esac do
+			target="${target#../}"
+			dir="${dir%/*}"
+		done
+		printf '%s/%s\n' "$dir" "${target#./}"
+	done < <(git -c core.quotepath=off ls-files -s -- Assets)
+}
+
+# .meta を調べる範囲のパスか。Unity が取り込まない名前 (. で始まる・~ で終わる) を含むパスは外す。
+# linked_roots の中なら、その根より下の部分だけで見る。
+meta_in_scope() {
+	local p="$1" r
+	while IFS= read -r r; do
+		[ -n "$r" ] || continue
+		case "$p" in "$r"/*)
+			p="${p#"$r"/}"
+			break
+			;;
+		esac
+	done <<<"$META_ROOTS"
+	case "/$p/" in */.*/ | *~/*) return 1 ;; esac
+}
+
 # Assets/ 以下で .meta が追跡されていないファイル・フォルダと、本体の無い .meta を 1 行ずつ出す。
 # --others を付けると、未追跡 (ignore されていない) のファイルも追跡済みとみなして調べる。
-# Unity が取り込まない名前 (. で始まる・~ で終わる) を含むパスは対象外にする。
+# 範囲は meta_in_scope と同じ。linked_roots の根そのものは symlink の側の .meta で足りるので、フォルダとして数えない。
 meta_problems() {
-	git -c core.quotepath=off ls-files --cached ${1:+--others --exclude-standard} -- Assets | awk '
+	git -c core.quotepath=off ls-files --cached ${1:+--others --exclude-standard} -- Assets | META_ROOTS="$META_ROOTS" awk '
+		BEGIN {
+			n = split(ENVIRON["META_ROOTS"], r, "\n")
+			for (i = 1; i <= n; i++) if (r[i] != "") root[r[i]] = 1
+		}
 		{
-			n = split($0, part, "/")
+			top = "Assets"
+			for (x in root) if (index($0, x "/") == 1) top = x
+			n = split(substr($0, length(top) + 2), part, "/")
 			for (i = 1; i <= n; i++) if (part[i] ~ /^\./ || part[i] ~ /~$/) next
 		}
 		/\.meta$/ { meta[$0] = 1; next }
@@ -36,7 +75,7 @@ meta_problems() {
 			d = $0
 			while ((k = match(d, /\/[^\/]*$/)) > 0) {
 				d = substr(d, 1, k - 1)
-				if (d == "Assets") break
+				if (d == top) break
 				asset[d] = 1
 			}
 		}
@@ -50,7 +89,7 @@ meta_problems() {
 write_meta() {
 	local guid
 	guid="$(printf '%s' "$1" | git hash-object --stdin | cut -c1-32)"
-	local head importer
+	local head importer before="" after=""
 	head="$(printf 'fileFormatVersion: 2\nguid: %s' "$guid")"
 	if [ -d "$1" ]; then
 		head="$head"$'\nfolderAsset: yes'
@@ -64,18 +103,45 @@ write_meta() {
 			;;
 		*.asmdef) importer=AssemblyDefinitionImporter ;;
 		*.asmref) importer=AssemblyDefinitionReferenceImporter ;;
+		*.shader)
+			importer=ShaderImporter
+			before=$'  defaultTextures: []\n  nonModifiableTextures: []\n'
+			;;
+		*.compute)
+			importer=ComputeShaderImporter
+			before=$'  preprocessorOverride: 0\n'
+			;;
+		# UI Toolkit の 3 種は Unity 組み込みの ScriptedImporter で、script の fileID が種類ごとに決まっている。
+		*.uss)
+			importer=ScriptedImporter
+			after=$'  script: {fileID: 12385, guid: 0000000000000000e000000000000000, type: 0}\n  disableValidation: 0\n'
+			;;
+		*.uxml)
+			importer=ScriptedImporter
+			after=$'  script: {fileID: 13804, guid: 0000000000000000e000000000000000, type: 0}\n'
+			;;
+		*.tss)
+			importer=ScriptedImporter
+			after=$'  script: {fileID: 12388, guid: 0000000000000000e000000000000000, type: 0}\n  disableValidation: 0\n'
+			;;
 		*) importer=TextScriptImporter ;;
 		esac
 	fi
-	printf '%s\n%s:\n  externalObjects: {}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n' "$head" "$importer" >"$1.meta"
+	if [ "$importer" = ScriptedImporter ]; then
+		printf '%s\n%s:\n  internalIDToNameTable: []\n  externalObjects: {}\n  serializedVersion: 2\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n%s' "$head" "$importer" "$after" >"$1.meta"
+		return
+	fi
+	printf '%s\n%s:\n  externalObjects: {}\n%s  userData: \n  assetBundleName: \n  assetBundleVariant: \n' "$head" "$importer" "$before" >"$1.meta"
 }
 
 # write_meta が Unity と同じ .meta を書ける種類か。テキストアセットは Unity が TextAsset として取り込む拡張子に限る。
-# 他の種類 (画像・シーン・.uss など) は取り込み設定が要るので Unity に任せる。
+# シェーダーと UI Toolkit のファイルは取り込み設定が既定のままなら中身が決まるので作る。
+# 他の種類 (画像・音・シーン・プレハブ・.asset など) は取り込み設定や中の主オブジェクトで変わるので Unity に任せる。
 meta_writable() {
 	[ -d "$1" ] && return 0
 	case "$1" in
-	*.cs | *.asmdef | *.asmref | *.txt | *.json | *.xml | *.html | *.htm | *.bytes | *.csv | *.yaml | *.fnt) return 0 ;;
+	*.cs | *.asmdef | *.asmref | *.txt | *.json | *.xml | *.html | *.htm | *.bytes | *.csv | *.yaml | *.fnt | *.md) return 0 ;;
+	*.shader | *.compute | *.uss | *.uxml | *.tss) return 0 ;;
 	esac
 	return 1
 }
@@ -101,11 +167,13 @@ fix_metas() {
 	# Unity が先に作った未追跡の .meta は --others の集合では「ある」扱いで指摘に出ないので、本体が追跡済みならここで add する。
 	local meta body
 	while IFS= read -r meta; do
-		case "/$meta/" in */.*/ | *~/*) continue ;; esac
+		meta_in_scope "$meta" || continue
 		body="${meta%.meta}"
 		if git ls-files --error-unmatch -- "$body" >/dev/null 2>&1; then git add -- "$meta"; fi
 	done < <(git -c core.quotepath=off ls-files --others --exclude-standard -- 'Assets/*.meta')
 }
+
+META_ROOTS="$(linked_roots)"
 
 # 画面の文字は文字列表 (Demo サンプルの Localization/Resources/Strings と Resources/Localization/<言語>/) のキーで引く決まりなので、UI のコード
 # (サンプルの Scripts/UI と Net/UI) の C# の文字列リテラルと UXML の text・label・tooltip に残った日本語を 1 行ずつ出す。

@@ -212,7 +212,7 @@ jobs:
       run-fix: true
       fix-provider: "claude"
       # 自動修正のエージェントにも Issue Worker と同じ Unity 固有の規約を守らせる
-      fix-instructions: "Wire references in code or editor scripts instead of hand-editing .unity / .prefab / .asset files. Leave the .meta of a new folder or a new .cs, .asmdef, .asmref, .txt, .json, .xml, .html, .htm, .bytes, .csv, .yaml or .fnt file under Assets to CI."
+      fix-instructions: "Wire references in code or editor scripts instead of hand-editing .unity / .prefab / .asset files. Leave the .meta of a new folder or a new .cs, .asmdef, .asmref, .txt, .json, .xml, .html, .htm, .bytes, .csv, .yaml, .fnt, .md, .shader, .compute, .uss, .uxml or .tss file under Assets, including inside a Samples~ folder that Assets/Samples links to, to CI."
       run-merge: true  # CI Gate が通り approve した PR を agent App でマージする。止めるなら skip-automerge ラベル
       results: ${{ toJSON(needs) }}
       conflicted: ${{ needs.precheck.outputs.conflicted }}
