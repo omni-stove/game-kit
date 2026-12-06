@@ -3,7 +3,7 @@ using NUnit.Framework;
 
 namespace GameKit.Core.Tests
 {
-    // README の装備・クラフト・属性・図鑑・探索・ウェーブ・ロックオン・分隊の手順が名指しするファイル・項目・口が、コードに実在するかだけを見る。
+    // README の装備・クラフト・属性・部位・図鑑・探索・ウェーブ・ロックオン・分隊の手順が名指しするファイル・項目・口が、コードに実在するかだけを見る。
     public sealed class FeatureReadmeTests
     {
         [Test]
@@ -58,6 +58,22 @@ namespace GameKit.Core.Tests
             Assert.That(readme, Does.Contain("`" + DamageResistanceKind.Multiplier + "`"));
             Assert.That(readme, Does.Contain("`" + DamageResistanceKind.Reduction + "`"));
             Assert.That(readme, Does.Contain("`gamekit " + typeof(DamageCalculator).FullName + "`"));
+        }
+
+        [Test]
+        public void TheDamagePartStepsNameWhatExists()
+        {
+            var readme = ReadReadme();
+
+            Assert.That(readme, Does.Contain("`" + DamagePartJson.PartsItem + "`"));
+            Assert.That(readme, Does.Contain("\"" + DamagePartJson.PartsItem + "\""));
+            Assert.That(readme, Does.Contain("`" + DamagePartJson.MultiplierItem + "`"));
+            Assert.That(readme, Does.Contain("`" + DamagePartJson.DurabilityItem + "`"));
+            Assert.That(readme, Does.Contain("`" + DamagePartJson.BrokenMultiplierItem + "`"));
+            Assert.That(readme, Does.Contain("`gamekit " + typeof(DamagePartTracker).FullName + "`"));
+            Assert.That(readme, Does.Contain("`" + nameof(DamagePartTracker.Restore) + "`"));
+            Assert.That(readme, Does.Contain("`" + nameof(DamagePartTracker.Hit) + "`"));
+            Assert.That(readme, Does.Contain("`" + nameof(DamagePartTracker.Broken) + "`"));
         }
 
         [Test]

@@ -27,6 +27,10 @@ namespace GameKit.Core.Tests
                 typeof(DamageCalculator),
                 typeof(DamageTypeJson),
                 typeof(DamageResistanceJson),
+                typeof(DamagePart),
+                typeof(DamagePartSet),
+                typeof(DamagePartTracker),
+                typeof(DamagePartJson),
             },
             new[]
             {
@@ -45,6 +49,10 @@ namespace GameKit.Core.Tests
                 typeof(DamageCalculator),
                 typeof(DamageTypeJson),
                 typeof(DamageResistanceJson),
+                typeof(DamagePart),
+                typeof(DamagePartSet),
+                typeof(DamagePartTracker),
+                typeof(DamagePartJson),
             });
     }
 }

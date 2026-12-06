@@ -2,7 +2,7 @@ using System;
 
 namespace GameKit.Core
 {
-    // 元のダメージに属性の耐性を当て、Health.TakeDamage に渡す整数を返す。
+    // 元のダメージに当たった部位の倍率と属性の耐性を当て、Health.TakeDamage に渡す整数を返す。
     public sealed class DamageCalculator
     {
         // float の倍率は 0.1 のような値を正確に持てず、10 × 0.1 が 1 をわずかに越えて Ceiling で 2 になるので、丸める前にこの桁で揃える。
@@ -19,6 +19,23 @@ namespace GameKit.Core
         public int Calculate(float amount, string damageTypeId, DamageResistanceSet resistances, StatSheet stats = null)
         {
             SpecGuard.NonNegativeFinite(amount, nameof(amount));
+            return Compute(amount, DamagePartTracker.NoPartMultiplier, damageTypeId, resistances, stats);
+        }
+
+        // 部位の倍率は耐性より先に元のダメージへ掛ける。後に掛けると、軽減量で引いた分まで部位の倍率で膨らむため。
+        public int Calculate(float amount, string damageTypeId, DamageResistanceSet resistances, DamagePartTracker parts, string partId, StatSheet stats = null)
+        {
+            SpecGuard.NonNegativeFinite(amount, nameof(amount));
+            if (parts == null)
+            {
+                throw new ArgumentNullException(nameof(parts));
+            }
+
+            return Compute(amount, parts.Multiplier(partId), damageTypeId, resistances, stats);
+        }
+
+        private int Compute(float amount, double partMultiplier, string damageTypeId, DamageResistanceSet resistances, StatSheet stats)
+        {
             if (resistances == null)
             {
                 throw new ArgumentNullException(nameof(resistances));
@@ -26,6 +43,7 @@ namespace GameKit.Core
 
             var type = Spec.Require(damageTypeId);
             Check(resistances);
+            // 倍率 0 の部位も、倍率 0 の耐性と同じく最低ダメージまで引き上げるよう、0 かどうかは部位の倍率を掛ける前に見る。
             if (amount == 0f)
             {
                 return 0;
@@ -35,7 +53,7 @@ namespace GameKit.Core
             var multiplier = Math.Max(0.0, Read(resistances, type, DamageResistanceKind.Multiplier, stats));
             var reduction = Read(resistances, type, DamageResistanceKind.Reduction, stats);
 
-            double value = amount;
+            var value = amount * partMultiplier;
             if (Spec.ReductionFirst)
             {
                 value = Math.Max(0.0, value - reduction) * multiplier;

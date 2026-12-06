@@ -201,6 +201,17 @@
 
 3. 当たったときは、元のダメージと属性と受ける側の耐性を `gamekit GameKit.Core.DamageCalculator` で引ける口に渡し、返った整数を体力から引く。属性の表に無い Id の耐性は計算の前に断られる。
 
+## 部位ダメージ
+
+1. 受ける側の調整値に `parts` を書く。`multiplier` はその部位に当たったときに元のダメージに掛ける倍率で、`durability` を書いた部位はその分のダメージで壊れ、壊れた後は `brokenMultiplier` を掛ける。
+
+   ```json
+   { "parts": [{ "id": "head", "multiplier": 2 }, { "id": "tail", "multiplier": 0.5, "durability": 30, "brokenMultiplier": 1.5 }] }
+   ```
+
+2. 的を 1 体出すごとに、読んだ部位の一覧を `gamekit GameKit.Core.DamagePartTracker` で引ける口に渡して作る。復活やリスポーンでは `Restore` で耐久を戻す。
+3. 当たり判定で当たった部位の Id を取り、元のダメージと属性と耐性と一緒に、前の節の `gamekit GameKit.Core.DamageCalculator` で引ける口の、部位を受け取る方へ渡す。部位を分けない当たりは Id を空で渡す。返った整数を体力から引き、同じ整数を `Hit` に渡すと、部位が壊れた一撃で `true` が返り、`Broken` が鳴る。一覧に無い部位の Id は断られる。
+
 ## 図鑑
 
 1. ゲームの `Resources/Tuning/codex.json` に、段階を低い順に並べ、項目を分類と名前のキーと一緒に書く。`completeStage` を書いた項目は、その段階で埋まったと数える。
