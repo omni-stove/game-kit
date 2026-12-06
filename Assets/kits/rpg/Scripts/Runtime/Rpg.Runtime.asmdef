@@ -4,7 +4,8 @@
     "references": [
         "GameKit.Core",
         "GameKit.Runtime",
-        "Rpg.Core"
+        "Rpg.Core",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

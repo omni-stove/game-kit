@@ -1,0 +1,99 @@
+using System.IO;
+using GameKit.Core;
+using NUnit.Framework;
+using Rpg.Core;
+using Rpg.Editor;
+using Rpg.Runtime;
+using UnityEngine;
+
+namespace Rpg.Tests
+{
+    // README の手順が名指す型・欄・メニュー・キーが実在するかだけを見る。
+    public sealed class ReadmeTests
+    {
+        [Test]
+        public void TheTrialStepsNameTheBuilder()
+        {
+            var readme = Read();
+
+            Assert.That(readme, Does.Contain("`" + ScreenTrialBuilder.MenuPath + "`"));
+            Assert.That(readme, Does.Contain("`" + ScreenTrialBuilder.DefaultScenePath + "`"));
+        }
+
+        [Test]
+        public void TheScreenStepsNameThePartsTheScreensTake()
+        {
+            var readme = Read();
+
+            Assert.That(readme, Does.Contain("`Game.Modes`"));
+            Assert.That(typeof(Game).GetProperty(nameof(Game.Modes)), Is.Not.Null);
+            foreach (var mode in new[] { typeof(BattleMode), typeof(MenuMode) })
+            {
+                Assert.That(readme, Does.Contain("`" + mode.Name + "`"));
+                Assert.That(typeof(IMode).IsAssignableFrom(mode), Is.True, mode.Name);
+            }
+
+            Assert.That(readme, Does.Contain("`BattleScreen.Begin`"));
+            Assert.That(typeof(BattleScreen).GetMethod(nameof(BattleScreen.Begin)), Is.Not.Null);
+            Assert.That(readme, Does.Contain("`MenuScreen.Begin`"));
+            Assert.That(typeof(MenuScreen).GetMethod(nameof(MenuScreen.Begin)), Is.Not.Null);
+            Assert.That(readme, Does.Contain("`Tick`"));
+            Assert.That(typeof(BattleScreen).GetMethod(nameof(BattleScreen.Tick)), Is.Not.Null);
+            Assert.That(typeof(MenuScreen).GetMethod(nameof(MenuScreen.Tick)), Is.Not.Null);
+
+            foreach (var part in new[] { typeof(BattleView), typeof(MenuView) })
+            {
+                Assert.That(readme, Does.Contain("`" + part.Name + "`"));
+                Assert.That(part.IsAbstract && typeof(MonoBehaviour).IsAssignableFrom(part), Is.True, part.Name);
+            }
+
+            Assert.That(readme, Does.Contain("View Prefab"));
+            Assert.That(typeof(BattleScreen).GetField("_viewPrefab", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic), Is.Not.Null);
+            Assert.That(typeof(MenuScreen).GetField("_viewPrefab", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic), Is.Not.Null);
+            Assert.That(typeof(BattleScreen).GetProperty(nameof(BattleScreen.Look)), Is.Not.Null, "the Look field");
+            Assert.That(typeof(BattleScreen).GetProperty(nameof(BattleScreen.Keys)), Is.Not.Null, "the Keys field");
+            Assert.That(typeof(MenuScreen).GetProperty(nameof(MenuScreen.Keys)), Is.Not.Null, "the Keys field");
+
+            Assert.That(readme, Does.Contain("`BattleScreen.Use(TextLookup)`"));
+            Assert.That(typeof(BattleScreen).GetMethod(nameof(BattleScreen.Use), new[] { typeof(TextLookup) }), Is.Not.Null);
+            Assert.That(readme, Does.Contain("`MenuScreen.Use(TextLookup)`"));
+            Assert.That(typeof(MenuScreen).GetMethod(nameof(MenuScreen.Use), new[] { typeof(TextLookup) }), Is.Not.Null);
+        }
+
+        [Test]
+        public void ThePlayerStepsNameTheBoundKeys()
+        {
+            var readme = Read();
+            var input = ScreenResources.LoadInput().text;
+
+            foreach (var (named, path) in new[]
+            {
+                ("↑ ↓", "<Keyboard>/upArrow"),
+                ("↑ ↓", "<Keyboard>/downArrow"),
+                ("← →", "<Keyboard>/leftArrow"),
+                ("← →", "<Keyboard>/rightArrow"),
+                ("Enter", "<Keyboard>/enter"),
+                ("Esc", "<Keyboard>/escape"),
+            })
+            {
+                Assert.That(readme, Does.Contain(named), named);
+                Assert.That(input, Does.Contain("\"path\": \"" + path + "\""), path);
+            }
+        }
+
+        private static string Read()
+        {
+            for (var directory = new DirectoryInfo(Directory.GetCurrentDirectory()); directory != null; directory = directory.Parent)
+            {
+                var path = Path.Combine(directory.FullName, "Assets", "kits", "rpg", "README.md");
+                if (File.Exists(path))
+                {
+                    return File.ReadAllText(path);
+                }
+            }
+
+            Assert.Ignore("Assets/kits/rpg exists only in the game-kit repository, not in a project that installs the package");
+            return null;
+        }
+    }
+}
