@@ -1,3 +1,4 @@
+using System;
 using GameKit.Core;
 
 namespace Arena.Core
@@ -16,6 +17,9 @@ namespace Arena.Core
         public const float DefaultDownedSeconds = 1.5f;
         public const float DefaultGetUpInvulnerableSeconds = 1f;
         public const float DefaultTimeLimitSeconds = 180f;
+        public const float DefaultRobotRadius = 0.5f;
+        public const float DefaultRobotHeight = 2f;
+        public const float DefaultAirDashSeconds = 0.4f;
 
         public static readonly LockOnSettings DefaultLockOn = new LockOnSettings(DefaultLockOnSeconds, DefaultLockOnConeDegrees, DefaultLockOnRange);
 
@@ -31,7 +35,10 @@ namespace Arena.Core
             float downedSeconds = DefaultDownedSeconds,
             float getUpInvulnerableSeconds = DefaultGetUpInvulnerableSeconds,
             float timeLimitSeconds = DefaultTimeLimitSeconds,
-            BodyStats baseStats = null)
+            BodyStats baseStats = null,
+            float robotRadius = DefaultRobotRadius,
+            float robotHeight = DefaultRobotHeight,
+            float airDashSeconds = DefaultAirDashSeconds)
         {
             Gravity = SpecGuard.PositiveFinite(gravity, nameof(gravity));
             LockOn = lockOn ?? DefaultLockOn;
@@ -43,6 +50,16 @@ namespace Arena.Core
             GetUpInvulnerableSeconds = SpecGuard.NonNegativeFinite(getUpInvulnerableSeconds, nameof(getUpInvulnerableSeconds));
             TimeLimitSeconds = SpecGuard.PositiveFinite(timeLimitSeconds, nameof(timeLimitSeconds));
             BaseStats = baseStats ?? BodyStats.Default;
+            RobotRadius = SpecGuard.PositiveFinite(robotRadius, nameof(robotRadius));
+            RobotHeight = SpecGuard.PositiveFinite(robotHeight, nameof(robotHeight));
+
+            // 高さが直径より低いと、当たりの球が足元より下へはみ出して床に埋まる。
+            if (robotHeight < robotRadius * 2f)
+            {
+                throw new ArgumentOutOfRangeException(nameof(robotHeight), robotHeight, "robotHeight must be at least twice robotRadius");
+            }
+
+            AirDashSeconds = SpecGuard.NonNegativeFinite(airDashSeconds, nameof(airDashSeconds));
         }
 
         public float Gravity { get; }
@@ -69,5 +86,13 @@ namespace Arena.Core
 
         // パーツの補正を足す前の機体の能力。
         public BodyStats BaseStats { get; }
+
+        // 機体の当たりのカプセル。足元を Position とする。
+        public float RobotRadius { get; }
+
+        public float RobotHeight { get; }
+
+        // 空中ダッシュ 1 回が続く秒数。その間は重力を受けない。
+        public float AirDashSeconds { get; }
     }
 }

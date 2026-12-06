@@ -16,7 +16,8 @@ namespace Arena.Core.Tests
                 + "\"cameraDistance\": 9, \"cameraHeight\": 4, \"downMax\": 120, \"downDecayPerSecond\": 10, \"downedSeconds\": 2, "
                 + "\"getUpInvulnerableSeconds\": 0.5, \"timeLimitSeconds\": 90, "
                 + "\"baseStats\": { \"maxHealth\": 500, \"weight\": 2, \"downResistance\": 1.5, \"walkSpeed\": 6, \"jumpCount\": 3, "
-                + "\"jumpPower\": 12, \"airDashSpeed\": 20, \"airDashCount\": 2, \"landingLagSeconds\": 0.2 } }",
+                + "\"jumpPower\": 12, \"airDashSpeed\": 20, \"airDashCount\": 2, \"landingLagSeconds\": 0.2 }, "
+                + "\"robotRadius\": 0.75, \"robotHeight\": 2.5, \"airDashSeconds\": 0.25 }",
                 _source);
 
             Assert.That(spec.Gravity, Is.EqualTo(30f));
@@ -39,6 +40,9 @@ namespace Arena.Core.Tests
             Assert.That(spec.BaseStats.AirDashSpeed, Is.EqualTo(20f));
             Assert.That(spec.BaseStats.AirDashCount, Is.EqualTo(2));
             Assert.That(spec.BaseStats.LandingLagSeconds, Is.EqualTo(0.2f));
+            Assert.That(spec.RobotRadius, Is.EqualTo(0.75f));
+            Assert.That(spec.RobotHeight, Is.EqualTo(2.5f));
+            Assert.That(spec.AirDashSeconds, Is.EqualTo(0.25f));
         }
 
         [Test]
@@ -56,6 +60,9 @@ namespace Arena.Core.Tests
             Assert.That(spec.GetUpInvulnerableSeconds, Is.EqualTo(Spec.DefaultGetUpInvulnerableSeconds));
             Assert.That(spec.TimeLimitSeconds, Is.EqualTo(Spec.DefaultTimeLimitSeconds));
             Assert.That(spec.BaseStats, Is.SameAs(BodyStats.Default));
+            Assert.That(spec.RobotRadius, Is.EqualTo(Spec.DefaultRobotRadius));
+            Assert.That(spec.RobotHeight, Is.EqualTo(Spec.DefaultRobotHeight));
+            Assert.That(spec.AirDashSeconds, Is.EqualTo(Spec.DefaultAirDashSeconds));
         }
 
         [Test]
@@ -72,6 +79,9 @@ namespace Arena.Core.Tests
             Assert.That(Spec.Default.DownedSeconds, Is.EqualTo(1.5f));
             Assert.That(Spec.Default.GetUpInvulnerableSeconds, Is.EqualTo(1f));
             Assert.That(Spec.Default.TimeLimitSeconds, Is.EqualTo(180f));
+            Assert.That(Spec.Default.RobotRadius, Is.EqualTo(0.5f));
+            Assert.That(Spec.Default.RobotHeight, Is.EqualTo(2f));
+            Assert.That(Spec.Default.AirDashSeconds, Is.EqualTo(0.4f));
         }
 
         [Test]
@@ -100,6 +110,8 @@ namespace Arena.Core.Tests
         [TestCase("{ \"getUpInvulnerableSeconds\": 0 }")]
         [TestCase("{ \"lockOn\": { \"lockOnSeconds\": 0, \"coneDegrees\": 90 } }")]
         [TestCase("{ \"baseStats\": { \"maxHealth\": 1, \"walkSpeed\": 0, \"jumpCount\": 0, \"airDashCount\": 0, \"landingLagSeconds\": 0 } }")]
+        [TestCase("{ \"robotRadius\": 1, \"robotHeight\": 2 }")]
+        [TestCase("{ \"airDashSeconds\": 0 }")]
         public void TheEdgesAreAccepted(string json)
         {
             Assert.DoesNotThrow(() => SpecJson.Parse(json, _source));
@@ -122,6 +134,10 @@ namespace Arena.Core.Tests
         [TestCase("{ \"baseStats\": { \"downResistance\": 0 } }", "baseStats.downResistance")]
         [TestCase("{ \"baseStats\": { \"jumpCount\": -1 } }", "baseStats.jumpCount")]
         [TestCase("{ \"baseStats\": { \"landingLagSeconds\": -0.1 } }", "baseStats.landingLagSeconds")]
+        [TestCase("{ \"robotRadius\": 0 }", "robotRadius")]
+        [TestCase("{ \"robotHeight\": 0 }", "robotHeight")]
+        [TestCase("{ \"robotRadius\": 1, \"robotHeight\": 1.99 }", "robotHeight")]
+        [TestCase("{ \"airDashSeconds\": -0.1 }", "airDashSeconds")]
         public void ValuesJustPastTheEdgesNameTheirItem(string json, string item)
         {
             var e = Assert.Throws<TuningJsonException>(() => SpecJson.Parse(json, _source));
