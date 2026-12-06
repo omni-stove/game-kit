@@ -1,0 +1,38 @@
+{
+  "attackers": 2,
+  "waitDistance": 2.5,
+  "separationRadius": 1,
+  "separationStrength": 1,
+  "enemies": [
+    {
+      "id": "grunt",
+      "health": 30,
+      "attack": "jab1",
+      "speedScale": 0.6,
+      "grabbable": true,
+      "score": 100,
+      "attackInterval": 60,
+      "nameKey": "brawler.enemy.grunt"
+    },
+    {
+      "id": "brute",
+      "health": 60,
+      "attack": "jab3",
+      "speedScale": 0.45,
+      "grabbable": true,
+      "score": 300,
+      "attackInterval": 90,
+      "nameKey": "brawler.enemy.brute"
+    },
+    {
+      "id": "boss",
+      "health": 200,
+      "attack": "dashAttack",
+      "speedScale": 0.5,
+      "grabbable": false,
+      "score": 5000,
+      "attackInterval": 75,
+      "nameKey": "brawler.enemy.boss"
+    }
+  ]
+}

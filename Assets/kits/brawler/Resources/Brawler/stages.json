@@ -1,0 +1,70 @@
+{
+  "lives": 2,
+  "items": [
+    { "id": "food", "heal": 30, "nameKey": "brawler.item.food" },
+    { "id": "coin", "score": 500, "nameKey": "brawler.item.coin" }
+  ],
+  "stages": [
+    {
+      "id": "street",
+      "nameKey": "brawler.stage.street",
+      "left": 0,
+      "playerX": 1,
+      "playerZ": 1.5,
+      "sections": [
+        {
+          "id": "alley",
+          "right": 12,
+          "waves": [
+            {
+              "enemies": [
+                { "enemy": "grunt", "x": 9, "z": 1 },
+                { "enemy": "grunt", "x": 10, "z": 2 }
+              ]
+            },
+            {
+              "enemies": [
+                { "enemy": "grunt", "x": 11, "z": 0.5 },
+                { "enemy": "brute", "x": 11.5, "z": 2.5 }
+              ]
+            }
+          ],
+          "props": [
+            { "x": 6, "z": 0.5, "drop": "food" }
+          ]
+        },
+        {
+          "id": "market",
+          "right": 24,
+          "waves": [
+            {
+              "enemies": [
+                { "enemy": "grunt", "x": 22, "z": 1 },
+                { "enemy": "grunt", "x": 23, "z": 2 },
+                { "enemy": "grunt", "x": 13, "z": 1.5 }
+              ]
+            }
+          ],
+          "props": [
+            { "x": 18, "z": 2.5, "drop": "coin" }
+          ]
+        },
+        {
+          "id": "yard",
+          "right": 36,
+          "waves": [
+            {
+              "enemies": [
+                { "enemy": "boss", "x": 34, "z": 1.5, "boss": true },
+                { "enemy": "grunt", "x": 35, "z": 0.5 }
+              ]
+            }
+          ],
+          "props": [
+            { "x": 28, "z": 1, "drop": "food" }
+          ]
+        }
+      ]
+    }
+  ]
+}
