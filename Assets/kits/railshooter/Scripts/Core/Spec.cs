@@ -1,0 +1,174 @@
+using System;
+using GameKit.Core;
+
+namespace RailShooter.Core
+{
+    // 自機・照準・弾・ロックオン・横転・ゲージの遊びの値。自機の位置は道筋の向きに対する横 (右が +x) と縦 (上が +y) で表す。
+    // 引数名を JSON の項目名と同じにするのは、SpecJsonReader が断った引数名からどの項目の誤りかを示すため。
+    public sealed class Spec
+    {
+        public const float DefaultAreaHalfWidth = 6f;
+        public const float DefaultAreaHalfHeight = 4f;
+        public const float DefaultMoveSpeed = 10f;
+        public const float DefaultAimDistance = 30f;
+        public const float DefaultAimHalfWidth = 8f;
+        public const float DefaultAimHalfHeight = 5f;
+        public const float DefaultAimSpeed = 16f;
+        public const int DefaultHealth = 10;
+        public const float DefaultHitRadius = 0.8f;
+        public const float DefaultShotSpeed = 120f;
+        public const float DefaultShotInterval = 0.12f;
+        public const int DefaultShotDamage = 1;
+        public const float DefaultShotRadius = 0.4f;
+        public const float DefaultShotRange = 150f;
+        public const int DefaultLockOnLimit = 6;
+        public const float DefaultLockOnDelay = 0.2f;
+        public const float DefaultLockOnRadius = 2f;
+        public const float DefaultLockOnRange = 120f;
+        public const float DefaultHomingSpeed = 60f;
+        public const int DefaultHomingDamage = 2;
+        public const float DefaultHomingRadius = 0.6f;
+        public const float DefaultHomingSeconds = 4f;
+        public const float DefaultRollSeconds = 0.6f;
+        public const float DefaultRollCooldownSeconds = 0.4f;
+        public const float DefaultGaugeMax = 1f;
+        public const float DefaultGaugeDrainPerSecond = 0.5f;
+        public const float DefaultGaugeRefillPerSecond = 0.25f;
+        public const float DefaultBoostScale = 2f;
+        public const float DefaultBrakeScale = 0.5f;
+
+        public Spec(
+            float areaHalfWidth = DefaultAreaHalfWidth,
+            float areaHalfHeight = DefaultAreaHalfHeight,
+            float moveSpeed = DefaultMoveSpeed,
+            float aimDistance = DefaultAimDistance,
+            float aimHalfWidth = DefaultAimHalfWidth,
+            float aimHalfHeight = DefaultAimHalfHeight,
+            float aimSpeed = DefaultAimSpeed,
+            int health = DefaultHealth,
+            float hitRadius = DefaultHitRadius,
+            float shotSpeed = DefaultShotSpeed,
+            float shotInterval = DefaultShotInterval,
+            int shotDamage = DefaultShotDamage,
+            float shotRadius = DefaultShotRadius,
+            float shotRange = DefaultShotRange,
+            int lockOnLimit = DefaultLockOnLimit,
+            float lockOnDelay = DefaultLockOnDelay,
+            float lockOnRadius = DefaultLockOnRadius,
+            float lockOnRange = DefaultLockOnRange,
+            float homingSpeed = DefaultHomingSpeed,
+            int homingDamage = DefaultHomingDamage,
+            float homingRadius = DefaultHomingRadius,
+            float homingSeconds = DefaultHomingSeconds,
+            float rollSeconds = DefaultRollSeconds,
+            float rollCooldownSeconds = DefaultRollCooldownSeconds,
+            float gaugeMax = DefaultGaugeMax,
+            float gaugeDrainPerSecond = DefaultGaugeDrainPerSecond,
+            float gaugeRefillPerSecond = DefaultGaugeRefillPerSecond,
+            float boostScale = DefaultBoostScale,
+            float brakeScale = DefaultBrakeScale)
+        {
+            AreaHalfWidth = SpecGuard.NonNegativeFinite(areaHalfWidth, nameof(areaHalfWidth));
+            AreaHalfHeight = SpecGuard.NonNegativeFinite(areaHalfHeight, nameof(areaHalfHeight));
+            MoveSpeed = SpecGuard.PositiveFinite(moveSpeed, nameof(moveSpeed));
+            AimDistance = SpecGuard.PositiveFinite(aimDistance, nameof(aimDistance));
+            AimHalfWidth = SpecGuard.NonNegativeFinite(aimHalfWidth, nameof(aimHalfWidth));
+            AimHalfHeight = SpecGuard.NonNegativeFinite(aimHalfHeight, nameof(aimHalfHeight));
+            AimSpeed = SpecGuard.PositiveFinite(aimSpeed, nameof(aimSpeed));
+            Health = SpecGuard.AtLeast(health, 1, nameof(health));
+            HitRadius = SpecGuard.NonNegativeFinite(hitRadius, nameof(hitRadius));
+            ShotSpeed = SpecGuard.PositiveFinite(shotSpeed, nameof(shotSpeed));
+            ShotInterval = SpecGuard.NonNegativeFinite(shotInterval, nameof(shotInterval));
+            ShotDamage = SpecGuard.AtLeast(shotDamage, 1, nameof(shotDamage));
+            ShotRadius = SpecGuard.NonNegativeFinite(shotRadius, nameof(shotRadius));
+            ShotRange = SpecGuard.PositiveFinite(shotRange, nameof(shotRange));
+            LockOnLimit = SpecGuard.AtLeast(lockOnLimit, 1, nameof(lockOnLimit));
+            LockOnDelay = SpecGuard.NonNegativeFinite(lockOnDelay, nameof(lockOnDelay));
+            LockOnRadius = SpecGuard.NonNegativeFinite(lockOnRadius, nameof(lockOnRadius));
+            LockOnRange = SpecGuard.PositiveFinite(lockOnRange, nameof(lockOnRange));
+            HomingSpeed = SpecGuard.PositiveFinite(homingSpeed, nameof(homingSpeed));
+            HomingDamage = SpecGuard.AtLeast(homingDamage, 1, nameof(homingDamage));
+            HomingRadius = SpecGuard.NonNegativeFinite(homingRadius, nameof(homingRadius));
+            HomingSeconds = SpecGuard.PositiveFinite(homingSeconds, nameof(homingSeconds));
+            RollSeconds = SpecGuard.PositiveFinite(rollSeconds, nameof(rollSeconds));
+            RollCooldownSeconds = SpecGuard.NonNegativeFinite(rollCooldownSeconds, nameof(rollCooldownSeconds));
+            GaugeMax = SpecGuard.PositiveFinite(gaugeMax, nameof(gaugeMax));
+            GaugeDrainPerSecond = SpecGuard.PositiveFinite(gaugeDrainPerSecond, nameof(gaugeDrainPerSecond));
+            GaugeRefillPerSecond = SpecGuard.NonNegativeFinite(gaugeRefillPerSecond, nameof(gaugeRefillPerSecond));
+
+            BoostScale = SpecGuard.PositiveFinite(boostScale, nameof(boostScale));
+            if (BoostScale < 1f)
+            {
+                throw new ArgumentOutOfRangeException(nameof(boostScale), boostScale, "boostScale must be at least 1, or boosting slows the flight down");
+            }
+
+            BrakeScale = SpecGuard.PositiveFinite(brakeScale, nameof(brakeScale));
+            if (BrakeScale > 1f)
+            {
+                throw new ArgumentOutOfRangeException(nameof(brakeScale), brakeScale, "brakeScale must be at most 1, or braking speeds the flight up");
+            }
+        }
+
+        public static Spec Default { get; } = new Spec();
+
+        public float AreaHalfWidth { get; }
+
+        public float AreaHalfHeight { get; }
+
+        public float MoveSpeed { get; }
+
+        public float AimDistance { get; }
+
+        // 照準が自機からずれてよい幅。自機の矩形とは別に持つのは、端にいても矩形の外の敵を狙えるようにするため。
+        public float AimHalfWidth { get; }
+
+        public float AimHalfHeight { get; }
+
+        public float AimSpeed { get; }
+
+        public int Health { get; }
+
+        public float HitRadius { get; }
+
+        public float ShotSpeed { get; }
+
+        public float ShotInterval { get; }
+
+        public int ShotDamage { get; }
+
+        public float ShotRadius { get; }
+
+        public float ShotRange { get; }
+
+        public int LockOnLimit { get; }
+
+        // ショットを押してから印をつけ始めるまでの秒数。0 にすると、押しただけで照準の下の敵に印がつき、離すと追尾弾も出る。
+        public float LockOnDelay { get; }
+
+        public float LockOnRadius { get; }
+
+        public float LockOnRange { get; }
+
+        public float HomingSpeed { get; }
+
+        public int HomingDamage { get; }
+
+        public float HomingRadius { get; }
+
+        public float HomingSeconds { get; }
+
+        public float RollSeconds { get; }
+
+        public float RollCooldownSeconds { get; }
+
+        public float GaugeMax { get; }
+
+        public float GaugeDrainPerSecond { get; }
+
+        public float GaugeRefillPerSecond { get; }
+
+        public float BoostScale { get; }
+
+        public float BrakeScale { get; }
+    }
+}
