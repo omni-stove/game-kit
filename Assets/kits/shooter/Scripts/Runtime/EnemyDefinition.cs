@@ -114,6 +114,9 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("ダメージの属性ごとの耐性。この敵の Damageable の耐性の代わりに使う。空なら受けたダメージをそのまま体力から引く")]
         private DamageResistanceSettings[] _resistances = Array.Empty<DamageResistanceSettings>();
 
+        [SerializeField, Tooltip("部位ごとの倍率と壊れるまでの耐久。この敵の Damageable の部位の代わりに使う。空なら Damageable に書いた部位のまま")]
+        private DamagePartSettings[] _parts = Array.Empty<DamagePartSettings>();
+
         [Header("種類ごとの値")]
         [SerializeField, Tooltip("種類が Shield のときに使う値")]
         private EnemyShieldSettings _shield = new EnemyShieldSettings();
@@ -317,6 +320,12 @@ namespace Shooter.Runtime
             set => _resistances = value ?? Array.Empty<DamageResistanceSettings>();
         }
 
+        public DamagePartSettings[] Parts
+        {
+            get => _parts ?? Array.Empty<DamagePartSettings>();
+            set => _parts = value ?? Array.Empty<DamagePartSettings>();
+        }
+
         public EnemyNavigationSettings Navigation => _navigation;
 
         public EnemyMeleeSettings Melee => _melee;
@@ -386,6 +395,18 @@ namespace Shooter.Runtime
             catch (ArgumentException e)
             {
                 throw new EnemyDefinitionException($"enemy '{SourceName}' has invalid resistances: {e.Message}", e);
+            }
+        }
+
+        public DamagePartSet ToParts()
+        {
+            try
+            {
+                return DamagePartSettings.ToSet(Parts);
+            }
+            catch (ArgumentException e)
+            {
+                throw new EnemyDefinitionException($"enemy '{SourceName}' has invalid parts: {e.Message}", e);
             }
         }
 

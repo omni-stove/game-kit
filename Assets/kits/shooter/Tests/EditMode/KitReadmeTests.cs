@@ -93,6 +93,29 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheReadmeNamesTheDamagePartItemsThatExist()
+        {
+            var readme = ReadReadme();
+            const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
+            string Nicify(Type type, string field) => ObjectNames.NicifyVariableName(type.GetField(field, fields).Name);
+
+            Assert.That(readme, Does.Contain("`" + nameof(EnemyDefinition) + "`"));
+            Assert.That(readme, Does.Contain("`" + nameof(Damageable) + "`"));
+            Assert.That(readme, Does.Contain("`" + nameof(Hitbox) + "`"));
+            Assert.That(Nicify(typeof(EnemyDefinition), "_parts"), Is.EqualTo("Parts"));
+            Assert.That(Nicify(typeof(Damageable), "_parts"), Is.EqualTo("Parts"));
+            Assert.That(readme, Does.Contain("`Parts`"));
+            Assert.That(readme, Does.Contain("`" + Nicify(typeof(DamagePartSettings), "_id") + "`"));
+            Assert.That(readme, Does.Contain("`" + Nicify(typeof(DamagePartSettings), "_multiplier") + "`"));
+            Assert.That(readme, Does.Contain("`" + Nicify(typeof(DamagePartSettings), "_durability") + "`"));
+            Assert.That(readme, Does.Contain("`" + Nicify(typeof(DamagePartSettings), "_brokenMultiplier") + "`"));
+            Assert.That(readme, Does.Contain("`" + Nicify(typeof(Hitbox), "_partId") + "`"));
+            Assert.That(readme, Does.Contain("`" + Nicify(typeof(Hitbox), "_zone") + "`"));
+            Assert.That(readme, Does.Contain("`" + nameof(Damageable.PartBroken) + "`"));
+            Assert.That(readme, Does.Contain("`" + Damageable.LogTag + " part broken`"));
+        }
+
+        [Test]
         public void TheReadmeInstallsTheVersionsOfThePackages()
         {
             var readme = ReadReadme();

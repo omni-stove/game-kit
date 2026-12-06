@@ -44,7 +44,12 @@
    2. 武器の JSON の `round` に `"damageTypeId": "fire"` のように属性の Id を書き、**Shooter > Import Weapons From JSON** で武器のアセットに取り込む。書かない武器は `defaultDamageType` の属性で当たり、ダメージは今までと同じになる。
    3. 敵のデータ (`EnemyDefinition`) の `Resistances` に耐性を足す。データを使わない敵や的は、その `Damageable` の `Resistances` に足す。`Damage Type Id` に属性の Id を書き、`Kind` を `Multiplier` にすると `Value` を掛け (0.5 で半分、0 で効かない)、`Reduction` にすると `Value` を引く。耐性を書かない敵は今までと同じダメージを受ける。
    4. 耐性を書いた敵をその属性の武器で撃ち、出るダメージの数字が耐性の分だけ小さくなるのを見る。
-7. グラップルの縄を見せるなら、**Assets > Create > Game Kit > Rope Setting** で縄の設定を作り、グラップルの能力 (`GrappleAbilityDefinition`) の `Rope Setting` に入れる。縄は掛かっている間だけ手から刺さった点まで描かれ、離すと消える。手元の位置は `Hand Offset` (体からのローカルのオフセット) で合わせる。`Rope Setting` が空なら縄は描かれない。
+7. 部位ごとにダメージの倍率を変えたり、壊せる部位を作ったりするなら、次の順に書く。
+   1. 敵のデータ (`EnemyDefinition`) の `Parts` に部位を足す。データを使わない敵や的は、その `Damageable` の `Parts` に足す。`Id` に部位の名前を、`Multiplier` に当たったときに掛ける倍率を書く。壊せる部位は `Durability` に壊れるまでのダメージを、`Broken Multiplier` に壊れた後の倍率を書く (負なら `Multiplier` のまま)。
+   2. 部位にする当たり判定の `Hitbox` の `Part Id` に、1 で書いた `Id` を書く。`Part Id` が空の当たり判定は今までと同じダメージを受ける。部位の倍率は `Zone` の倍率の後、耐性の前に掛かる。
+   3. 壊したときに見た目を変えるなら、`Damageable` の `PartBroken` を受ける。体力が満たし直されると (リスポーンなど)、壊れた部位も直る。
+   4. 部位を撃ち、Console に `[Combat] part broken` と部位の Id が出て、それからその部位に出るダメージの数字が `Broken Multiplier` の分だけ変わるのを見る。
+8. グラップルの縄を見せるなら、**Assets > Create > Game Kit > Rope Setting** で縄の設定を作り、グラップルの能力 (`GrappleAbilityDefinition`) の `Rope Setting` に入れる。縄は掛かっている間だけ手から刺さった点まで描かれ、離すと消える。手元の位置は `Hand Offset` (体からのローカルのオフセット) で合わせる。`Rope Setting` が空なら縄は描かれない。
 
 ## Demo サンプル
 
