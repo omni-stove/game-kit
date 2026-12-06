@@ -13,6 +13,8 @@ namespace Brawler.Core
         private readonly bool _networkSession;
         private readonly List<PendingHit> _pending = new List<PendingHit>();
         private bool[] _frozen = Array.Empty<bool>();
+        private int[] _grabTargets = Array.Empty<int>();
+        private float[] _grabDistances = Array.Empty<float>();
 
         public Brawl(Tuning tuning, MoveCatalog moves, HitStop hitStop, SlowMotion slowMotion, bool networkSession)
         {
@@ -52,6 +54,8 @@ namespace Brawler.Core
                 _frozen = new bool[_fighters.Count];
             }
 
+            PlanGrabs(inputs);
+
             for (var i = 0; i < _fighters.Count; i++)
             {
                 var fighter = _fighters[i];
@@ -89,6 +93,94 @@ namespace Brawler.Core
             }
 
             _pending.Clear();
+        }
+
+        // つかみは動く前に全員分の入力と状態から決める。動きながら Held にすると、先に動いた側が勝ち、並びの順で結果が変わるため。
+        // つかむ側同士はつかめず、同じ相手を狙うなら近い方 (同じ近さなら若い番号) が取り、同じフレームに技を出す相手もつかみが先になる。
+        private void PlanGrabs(IReadOnlyList<InputFrame> inputs)
+        {
+            if (_grabTargets.Length != _fighters.Count)
+            {
+                _grabTargets = new int[_fighters.Count];
+                _grabDistances = new float[_fighters.Count];
+            }
+
+            var special = Moves.Special;
+            var grabbing = new bool[_fighters.Count];
+            for (var i = 0; i < _fighters.Count; i++)
+            {
+                _grabTargets[i] = Fighter.NoOne;
+                var fighter = _fighters[i];
+                var input = inputs != null && i < inputs.Count ? inputs[i] : InputFrame.None;
+                var grounded = fighter.State == FighterState.Idle || fighter.State == FighterState.Walking || fighter.State == FighterState.Running;
+                grabbing[i] = input.Grab && grounded && fighter.HitStopFrames <= 0 && !(input.Special && fighter.Health > special.HealthCost);
+            }
+
+            var taken = new int[_fighters.Count];
+            for (var j = 0; j < taken.Length; j++)
+            {
+                taken[j] = Fighter.NoOne;
+            }
+
+            for (var i = 0; i < _fighters.Count; i++)
+            {
+                if (!grabbing[i])
+                {
+                    continue;
+                }
+
+                var fighter = _fighters[i];
+                var target = Fighter.NoOne;
+                var nearest = float.MaxValue;
+                for (var j = 0; j < _fighters.Count; j++)
+                {
+                    var other = _fighters[j];
+                    if (j == i || grabbing[j] || other.Team == fighter.Team || !CanBeGrabbed(other) || !Tuning.WithinHitDepth(fighter.Z, other.Z))
+                    {
+                        continue;
+                    }
+
+                    var distance = Math.Abs(other.X - fighter.X);
+                    if (distance <= Tuning.GrabRange && distance < nearest)
+                    {
+                        nearest = distance;
+                        target = j;
+                    }
+                }
+
+                if (target == Fighter.NoOne)
+                {
+                    continue;
+                }
+
+                var rival = taken[target];
+                if (rival == Fighter.NoOne || nearest < _grabDistances[rival])
+                {
+                    if (rival != Fighter.NoOne)
+                    {
+                        _grabTargets[rival] = Fighter.NoOne;
+                    }
+
+                    taken[target] = i;
+                    _grabTargets[i] = target;
+                    _grabDistances[i] = nearest;
+                }
+            }
+
+            for (var i = 0; i < _fighters.Count; i++)
+            {
+                var target = _grabTargets[i];
+                if (target == Fighter.NoOne)
+                {
+                    continue;
+                }
+
+                var held = _fighters[target];
+                held.EndMove();
+                held.State = FighterState.Held;
+                held.HeldBy = i;
+                held.VelocityX = 0f;
+            }
         }
 
         private readonly struct PendingHit
@@ -211,34 +303,13 @@ namespace Brawler.Core
 
         private bool TryGrab(int index, Fighter fighter, ICollection<BrawlEvent> events)
         {
-            var target = Fighter.NoOne;
-            var nearest = float.MaxValue;
-            for (var j = 0; j < _fighters.Count; j++)
-            {
-                var other = _fighters[j];
-                if (j == index || other.Team == fighter.Team || !CanBeGrabbed(other) || !Tuning.WithinHitDepth(fighter.Z, other.Z))
-                {
-                    continue;
-                }
-
-                var distance = Math.Abs(other.X - fighter.X);
-                if (distance <= Tuning.GrabRange && distance < nearest)
-                {
-                    nearest = distance;
-                    target = j;
-                }
-            }
-
+            var target = index < _grabTargets.Length ? _grabTargets[index] : Fighter.NoOne;
             if (target == Fighter.NoOne)
             {
                 return false;
             }
 
             var held = _fighters[target];
-            held.EndMove();
-            held.State = FighterState.Held;
-            held.HeldBy = index;
-            held.VelocityX = 0f;
             if (held.X != fighter.X)
             {
                 fighter.Facing = held.X < fighter.X ? -1 : 1;
