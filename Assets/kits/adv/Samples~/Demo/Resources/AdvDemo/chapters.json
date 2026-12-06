@@ -1,0 +1,92 @@
+{
+    "chapters": [
+        {
+            "id": "atlas",
+            "nameKey": "chapter.atlas",
+            "stages": [
+                { "id": "intro", "type": "novel", "scriptId": "intro", "placeId": "library" },
+                {
+                    "id": "search",
+                    "type": "investigation",
+                    "places": [
+                        {
+                            "placeId": "library",
+                            "spots": [
+                                { "id": "desk", "x": 0.05, "y": 0.5, "width": 0.4, "height": 0.35, "scriptId": "examine.desk", "againScriptId": "examine.desk.again" },
+                                { "id": "bin", "x": 0.7, "y": 0.6, "width": 0.2, "height": 0.3, "scriptId": "examine.bin" }
+                            ],
+                            "people": [
+                                {
+                                    "characterId": "librarian",
+                                    "topics": [
+                                        { "id": "atlas", "nameKey": "topic.atlas", "scriptId": "talk.librarian.atlas" },
+                                        { "id": "key", "nameKey": "topic.key", "scriptId": "talk.librarian.key" }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "placeId": "archive",
+                            "conditions": [{ "flag": "heard.archive" }],
+                            "spots": [
+                                { "id": "atlas", "x": 0.1, "y": 0.2, "width": 0.3, "height": 0.5, "scriptId": "examine.atlas" },
+                                { "id": "drawer", "x": 0.55, "y": 0.55, "width": 0.3, "height": 0.25, "scriptId": "examine.drawer" }
+                            ],
+                            "people": [
+                                {
+                                    "characterId": "student",
+                                    "topics": [
+                                        { "id": "yesterday", "nameKey": "topic.yesterday", "scriptId": "talk.student.yesterday" }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "requiredEvidence": ["slip", "scrap", "cutter"]
+                },
+                {
+                    "id": "trial",
+                    "type": "confrontation",
+                    "damageFlag": "trial.damage",
+                    "gaugeMax": 2,
+                    "penalty": 1,
+                    "parts": [
+                        {
+                            "id": "testimony",
+                            "missScriptId": "trial.miss",
+                            "clearScriptId": "trial.clear",
+                            "testimony": {
+                                "statements": [
+                                    { "id": "desk", "lineKey": "statement.desk", "speakerKey": "character.student", "shakeScriptId": "shake.desk" },
+                                    { "id": "busy", "lineKey": "statement.busy", "speakerKey": "character.student", "shakeScriptId": "shake.busy", "conditions": [{ "flag": "pressed.desk" }] },
+                                    { "id": "never", "lineKey": "statement.never", "speakerKey": "character.student", "shakeScriptId": "shake.never" }
+                                ],
+                                "answer": { "statementId": "never", "evidenceId": "slip" }
+                            }
+                        },
+                        {
+                            "id": "culprit",
+                            "missScriptId": "trial.miss",
+                            "clearScriptId": "deduce.clear",
+                            "deduction": {
+                                "blanks": [
+                                    { "id": "who", "promptKey": "deduce.who", "candidates": [{ "characterId": "student", "correct": true }, { "characterId": "librarian" }] },
+                                    { "id": "tool", "promptKey": "deduce.tool", "candidates": [{ "evidenceId": "scrap" }, { "evidenceId": "cutter", "correct": true }] }
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "verdict",
+                    "type": "ending",
+                    "resultFlag": "atlas.ending",
+                    "branches": [
+                        { "id": "perfect", "scriptId": "ending.perfect", "conditions": [{ "flag": "trial.damage", "comparison": "equal", "value": 0 }] },
+                        { "id": "plain", "scriptId": "ending.plain" }
+                    ]
+                }
+            ]
+        }
+    ]
+}

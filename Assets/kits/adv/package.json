@@ -2,10 +2,17 @@
   "name": "com.omnistove.game-kit.adv",
   "version": "0.1.0",
   "displayName": "Adventure Kit",
-  "description": "Adventure gameplay on the Game Kit core. Adv.Core also builds with dotnet.",
+  "description": "2D mystery adventure gameplay on the Game Kit core: a case of characters, places, evidence, story scripts and chapters whose stages are novel scenes (lines with portraits and expressions, choices, flags and evidence given by the script), investigations (examine spots on the place, move between places, ask people about topics, finish once the required evidence and flags are held), confrontations (step through a testimony, shake statements to reveal more, present evidence at the contradiction, fill the blanks of a deduction, lose gauge on a wrong answer and retry after a game over) and an ending chosen by flags. The case, the strings, the input actions and the save slots are JSON under Resources/Adv, and the kit ships a short sample case. A bootstrap reads them, shows a title (new game, continue from the latest save, load), runs the case through core's message window with a backlog, auto and read-line skipping, draws the screens and lists from replaceable prefabs (or stand-ins when empty), plays replaceable sounds, saves the case state and the read lines to core's story save slots from an in-game list, logs the progress, and hands the progress to your UI through GameStarted. A scene builder (Tools > Game Kit > Adv > Build Scene, or -executeMethod Adv.Editor.SceneBuilder.Build with -advScenePath) makes a playable scene. The gameplay shows no text of its own; every line is looked up by key. Adv.Core also builds with dotnet.",
   "unity": "6000.6",
   "documentationUrl": "https://github.com/omni-stove/game-kit/blob/main/Assets/kits/adv/README.md",
   "dependencies": {
     "com.omnistove.game-kit": "0.2.0"
-  }
+  },
+  "samples": [
+    {
+      "displayName": "Demo",
+      "description": "Another case made only by replacing the kit's JSON: a library mystery with its own characters (a reporter, a librarian and a student), places (the library and the archive), evidence, scripts, a chapter of a novel scene, an investigation, a two-part confrontation and an ending, its own strings, input actions (with an extra key for the save list) and save slots kept apart from the kit's, all under its Resources/AdvDemo. A scene builder (Tools > Game Kit > Adv > Build Demo Sample Scene, or -executeMethod Adv.Samples.Demo.Editor.DemoSceneBuilder.Build with -advDemoScenePath) hands them to the kit's scene builder, which puts them into the bootstrap so Play reads them instead of Resources/Adv. Includes its EditMode tests.",
+      "path": "Samples~/Demo"
+    }
+  ]
 }

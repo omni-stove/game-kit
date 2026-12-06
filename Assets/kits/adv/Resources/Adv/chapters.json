@@ -1,0 +1,94 @@
+{
+    "chapters": [
+        {
+            "id": "watch",
+            "nameKey": "chapter.watch",
+            "stages": [
+                { "id": "opening", "type": "novel", "scriptId": "opening", "placeId": "shop" },
+                {
+                    "id": "search",
+                    "type": "investigation",
+                    "places": [
+                        {
+                            "placeId": "shop",
+                            "spots": [
+                                { "id": "showcase", "x": 0.1, "y": 0.3, "width": 0.35, "height": 0.4, "scriptId": "examine.showcase" },
+                                { "id": "counter", "x": 0.55, "y": 0.45, "width": 0.35, "height": 0.35, "scriptId": "examine.counter", "againScriptId": "examine.counter.again" }
+                            ],
+                            "people": [
+                                {
+                                    "characterId": "owner",
+                                    "topics": [
+                                        { "id": "watch", "nameKey": "topic.watch", "scriptId": "talk.owner.watch" },
+                                        { "id": "clerk", "nameKey": "topic.clerk", "scriptId": "talk.owner.clerk" }
+                                    ]
+                                }
+                            ]
+                        },
+                        {
+                            "placeId": "storeroom",
+                            "conditions": [{ "flag": "heard.storeroom" }],
+                            "spots": [
+                                { "id": "shelf", "x": 0.1, "y": 0.4, "width": 0.35, "height": 0.4, "scriptId": "examine.shelf" },
+                                { "id": "apron", "x": 0.6, "y": 0.2, "width": 0.25, "height": 0.5, "scriptId": "examine.apron", "againScriptId": "examine.apron.again" }
+                            ],
+                            "people": [
+                                {
+                                    "characterId": "clerk",
+                                    "topics": [
+                                        { "id": "night", "nameKey": "topic.night", "scriptId": "talk.clerk.night" }
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    "requiredEvidence": ["ledger", "receipt"]
+                },
+                { "id": "gather", "type": "novel", "scriptId": "gather", "placeId": "shop" },
+                {
+                    "id": "trial",
+                    "type": "confrontation",
+                    "damageFlag": "trial.damage",
+                    "gaugeMax": 3,
+                    "penalty": 1,
+                    "parts": [
+                        {
+                            "id": "testimony",
+                            "missScriptId": "trial.miss",
+                            "clearScriptId": "trial.clear",
+                            "testimony": {
+                                "statements": [
+                                    { "id": "close", "lineKey": "statement.close", "speakerKey": "character.clerk", "shakeScriptId": "shake.close" },
+                                    { "id": "open", "lineKey": "statement.open", "speakerKey": "character.clerk", "shakeScriptId": "shake.open" },
+                                    { "id": "key", "lineKey": "statement.key", "speakerKey": "character.clerk", "shakeScriptId": "shake.key", "conditions": [{ "flag": "pressed.open" }] }
+                                ],
+                                "answer": { "statementId": "open", "evidenceId": "receipt" }
+                            }
+                        },
+                        {
+                            "id": "culprit",
+                            "missScriptId": "trial.miss",
+                            "clearScriptId": "deduce.clear",
+                            "deduction": {
+                                "blanks": [
+                                    { "id": "who", "promptKey": "deduce.who", "candidates": [{ "characterId": "owner" }, { "characterId": "clerk", "correct": true }] },
+                                    { "id": "proof", "promptKey": "deduce.proof", "candidates": [{ "evidenceId": "ledger" }, { "evidenceId": "receipt", "correct": true }] },
+                                    { "id": "why", "promptKey": "deduce.why", "candidates": [{ "textKey": "deduce.why.grudge" }, { "textKey": "deduce.why.debt", "correct": true }] }
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "id": "verdict",
+                    "type": "ending",
+                    "resultFlag": "watch.ending",
+                    "branches": [
+                        { "id": "perfect", "scriptId": "ending.perfect", "conditions": [{ "flag": "trial.damage", "comparison": "equal", "value": 0 }] },
+                        { "id": "plain", "scriptId": "ending.plain" }
+                    ]
+                }
+            ]
+        }
+    ]
+}

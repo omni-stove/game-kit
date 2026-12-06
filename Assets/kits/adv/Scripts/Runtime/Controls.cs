@@ -22,16 +22,18 @@ namespace Adv.Runtime
         public const string ShakeAction = "Shake";
         public const string PresentAction = "Present";
         public const string MenuAction = "Menu";
+        public const string SystemAction = "System";
 
         public static readonly IReadOnlyList<string> ActionNames = new[]
         {
             AdvanceAction, UpAction, DownAction, AutoAction, SkipAction, BacklogAction, CancelAction,
-            LeftAction, RightAction, ShakeAction, PresentAction, MenuAction,
+            LeftAction, RightAction, ShakeAction, PresentAction, MenuAction, SystemAction,
         };
 
         // Read が先に見る順。送りより先にバックログ・キャンセル・一覧を見るのは、同じキーを割り当てても開け閉めを送りに取られないようにするため。
         private static readonly (string Action, NovelCommand Command)[] _order =
         {
+            (SystemAction, NovelCommand.System),
             (BacklogAction, NovelCommand.Backlog),
             (CancelAction, NovelCommand.Cancel),
             (MenuAction, NovelCommand.Menu),
