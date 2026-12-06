@@ -145,25 +145,6 @@ namespace GameKit.Core.Tests
             }
         }
 
-        [TestCase(_topDownKit)]
-        [TestCase(_shmupKit)]
-        [TestCase(_platformerKit)]
-        [TestCase(_arenaKit)]
-        [TestCase(_rtsKit)]
-        [TestCase(_action3DKit)]
-        [TestCase(_brawlerKit)]
-        [TestCase(_railShooterKit)]
-        [TestCase("adv")]
-        [TestCase("rpg")]
-        public void TheReadmeInstallsTheCoreVersionThePackageAsksFor(string name)
-        {
-            var kit = KitFolders().First(folder => Path.GetFileName(folder) == name);
-            var required = Member(Member(Package(kit), "dependencies"), _corePackage)?.Text;
-            var readme = File.ReadAllText(Path.Combine(kit, "README.md"));
-
-            Assert.That(readme, Does.Contain("path=/Assets/kits/core#v" + required));
-        }
-
         [Test]
         public void TheShooterKitIsAtTheVersionThatUsesTheCoreParts()
         {

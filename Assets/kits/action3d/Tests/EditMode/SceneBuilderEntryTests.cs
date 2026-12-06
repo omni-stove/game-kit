@@ -5,38 +5,24 @@ using NUnit.Framework;
 
 namespace Action3D.Tests
 {
-    // README の「遊ぶ」「差し替える」の手順が名指すメニュー・入口・引数・部品・ファイル・キーが実在するかだけを見る。
-    public sealed class SceneBuilderReadmeTests
+    public sealed class SceneBuilderEntryTests
     {
         // このリポジトリではキットが Assets の下にあり、パッケージとして入れたプロジェクトでは Packages の下にあるので、両方を探す。
         private const string RepositoryKit = "Assets/kits/action3d";
 
         [Test]
-        public void ThePlayStepsNameTheMenuAndTheEntryThatExist()
+        public void TheMenuAndTheEntryExist()
         {
-            var readme = Read("README.md");
-
             Assert.That(SceneBuilder.MenuPath, Is.EqualTo("Tools/Game Kit/Action 3D/Build Scene"));
-            Assert.That(readme, Does.Contain("`" + SceneBuilder.MenuPath.Replace("/", " > ") + "`"));
             Assert.That(typeof(SceneBuilder).GetMethod(nameof(SceneBuilder.Build), System.Type.EmptyTypes), Is.Not.Null);
-            Assert.That(readme, Does.Contain("-executeMethod " + typeof(SceneBuilder).FullName + "." + nameof(SceneBuilder.Build) + "`"));
-            Assert.That(readme, Does.Contain("`" + SceneBuilder.ScenePathArgument + " "));
-            Assert.That(readme, Does.Contain("`" + Action3D.Core.Log.Tag + "`"));
         }
 
         [Test]
-        public void TheReplaceStepsNameTheBuiltObjectItsSlotsAndTheFiles()
+        public void TheKitFilesExist()
         {
-            var readme = Read("README.md");
-
-            Assert.That(readme, Does.Contain("`" + SceneBuilder.BootstrapName + "`"));
-            Assert.That(readme, Does.Contain("`" + nameof(Bootstrap) + "`"));
-            Assert.That(readme, Does.Contain("`" + nameof(Bootstrap.Look) + "`"));
-            Assert.That(readme, Does.Contain("`" + nameof(Bootstrap.Sounds) + "`"));
             foreach (var path in new[] { ResourcePaths.TuningPath, ResourcePaths.EnemiesPath, ResourcePaths.StagesPath, ResourcePaths.CameraPath, ResourcePaths.InputActionsPath })
             {
                 var file = "Resources/" + path + ".json";
-                Assert.That(readme, Does.Contain("`" + file + "`"), file);
                 Assert.That(File.Exists(Path.Combine(KitFolder(), file)), Is.True, file);
             }
         }

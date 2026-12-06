@@ -1,8 +1,8 @@
 # Rules for READMEs and `docs/`
 
-Write the steps to install, set up, run and ship, in the order the reader takes them.
+Write the steps to install, set up and ship, in the order the reader takes them.
 
-Leave everything else to the code and data. Add no table or list of what they hold, not even of where it is; name a thing only where a step has the reader touch it.
+Leave everything else to the code and data. Name only the menus, commands, files and keys a step has the reader touch. Leave out how game code uses the kit, down to its types, fields, data formats and behavior, and add no table or list of what the code and data hold, not even of where it is.
 
 Put a reason in a comment beside the code or config it explains.
 

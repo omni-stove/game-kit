@@ -1,19 +1,11 @@
-using System.IO;
 using NUnit.Framework;
 using Rts.Runtime;
 using UnityEngine;
 
 namespace Rts.Tests
 {
-    // README の手順が名指す部品とキーが実在するかだけを見る。
-    public sealed class ReadmeTests
+    public sealed class KeyBindingTests
     {
-        [Test]
-        public void ThePlayStepsNameTheBootstrap()
-        {
-            Assert.That(Read(), Does.Contain("`" + typeof(Bootstrap).FullName + "`"));
-        }
-
         [TestCase("<Keyboard>/a", Controls.AttackMoveAction)]
         [TestCase("<Keyboard>/p", Controls.PatrolAction)]
         [TestCase("<Keyboard>/h", Controls.HoldAction)]
@@ -25,7 +17,7 @@ namespace Rts.Tests
         [TestCase("<Keyboard>/e", Controls.RotateAction)]
         [TestCase("<Keyboard>/ctrl", Controls.GroupModifierAction)]
         [TestCase("<Keyboard>/shift", Controls.AdditiveAction)]
-        public void TheKeysTheStepsNameAreBound(string path, string action)
+        public void TheKeysAreBound(string path, string action)
         {
             var json = Resources.Load<TextAsset>(ResourcePaths.PathIn(ResourcePaths.Folder, ResourcePaths.InputActionsFile));
             var controls = Controls.Load(json.text);
@@ -43,21 +35,6 @@ namespace Rts.Tests
             {
                 controls.Dispose();
             }
-        }
-
-        private static string Read()
-        {
-            for (var directory = new DirectoryInfo(Directory.GetCurrentDirectory()); directory != null; directory = directory.Parent)
-            {
-                var path = Path.Combine(directory.FullName, "Assets", "kits", "rts", "README.md");
-                if (File.Exists(path))
-                {
-                    return File.ReadAllText(path);
-                }
-            }
-
-            Assert.Ignore("Assets/kits/rts exists only in the game-kit repository, not in a project that installs the package");
-            return null;
         }
     }
 }

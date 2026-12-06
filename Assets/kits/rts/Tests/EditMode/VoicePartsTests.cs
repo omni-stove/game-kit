@@ -66,6 +66,12 @@ namespace Rts.Tests
         }
 
         [Test]
+        public void ThePushToTalkKeyIsVByDefault()
+        {
+            Assert.That(VoiceCaptureSpec.Default.PushToTalkBinding, Is.EqualTo("<Keyboard>/v"));
+        }
+
+        [Test]
         public void BlankKeysFallBackToTheDefaults()
         {
             var keys = new VoiceHudKeys(" ", string.Empty, null, " rts.custom.refused. ");
