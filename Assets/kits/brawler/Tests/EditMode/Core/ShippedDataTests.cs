@@ -12,6 +12,8 @@ namespace Brawler.Core.Tests
         private const string _movesFile = "moves.json";
         private const string _enemiesFile = "enemies.json";
         private const string _stagesFile = "stages.json";
+        private const string _viewFile = "view.json";
+        private const string _inputFile = "input.json";
 
         [Test]
         public void TheShippedEnemiesMatchTheBuiltInEnemies()
@@ -109,6 +111,7 @@ namespace Brawler.Core.Tests
             Assert.That(tuning.MaxHealth, Is.EqualTo(expected.MaxHealth));
             Assert.That(tuning.DownFrames, Is.EqualTo(expected.DownFrames));
             Assert.That(tuning.GetUpFrames, Is.EqualTo(expected.GetUpFrames));
+            Assert.That(tuning.MaxStepsPerFrame, Is.EqualTo(expected.MaxStepsPerFrame));
         }
 
         [Test]
@@ -186,6 +189,56 @@ namespace Brawler.Core.Tests
             Assert.That(events[down].Target, Is.EqualTo(enemy));
             Assert.That(brawl.Fighters[enemy].State, Is.EqualTo(FighterState.Down));
             Assert.That(brawl.Fighters[enemy].Health, Is.EqualTo(tuning.MaxHealth - chain[0].Damage - chain[1].Damage - chain[2].Damage));
+        }
+
+        [Test]
+        public void TheShippedViewMatchesTheBuiltInView()
+        {
+            var view = ViewJson.Parse(Fights.ShippedText(_viewFile), _viewFile);
+            var expected = ViewSpec.Default;
+
+            Assert.That(view.CameraHeight, Is.EqualTo(expected.CameraHeight));
+            Assert.That(view.CameraDistance, Is.EqualTo(expected.CameraDistance));
+            Assert.That(view.LookHeight, Is.EqualTo(expected.LookHeight));
+            Assert.That(view.FieldOfView, Is.EqualTo(expected.FieldOfView));
+            Assert.That(view.FollowSharpness, Is.EqualTo(expected.FollowSharpness));
+            Assert.That(view.HitPulse, Is.EqualTo(expected.HitPulse));
+            Assert.That(view.SpecialPulse, Is.EqualTo(expected.SpecialPulse));
+        }
+
+        [Test]
+        public void TheShippedInputHasAnActionForEveryInput()
+        {
+            var root = new JsonParser(Fights.ShippedText(_inputFile)).ParseDocument();
+            var map = Member(root, "maps").Elements.Find(m => Text(m, "name") == InputActions.MapName);
+            Assert.That(map, Is.Not.Null, "the input has a '" + InputActions.MapName + "' map");
+
+            var actions = Member(map, "actions").Elements.ConvertAll(a => Text(a, "name"));
+            Assert.That(actions, Is.EquivalentTo(InputActions.All));
+
+            var bindings = Member(map, "bindings").Elements;
+            foreach (var action in InputActions.All)
+            {
+                Assert.That(bindings.Exists(b => Bound(b, action, "<Keyboard>")), Is.True, action + " on the keyboard");
+                Assert.That(bindings.Exists(b => Bound(b, action, "<Gamepad>")), Is.True, action + " on a gamepad");
+            }
+        }
+
+        private static bool Bound(JsonNode binding, string action, string device)
+        {
+            var path = Text(binding, "path");
+            return Text(binding, "action") == action && path != null && path.StartsWith(device, System.StringComparison.Ordinal);
+        }
+
+        private static JsonNode Member(JsonNode node, string name)
+        {
+            return node.Members.Find(m => m.Key == name).Value;
+        }
+
+        private static string Text(JsonNode node, string name)
+        {
+            var member = Member(node, name);
+            return member == null || member.Kind != JsonNodeKind.String ? null : member.Text;
         }
 
         private static void AssertSameSection(SectionSpec section, SectionSpec want)

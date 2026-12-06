@@ -21,6 +21,8 @@ namespace Brawler.Core
         public const string DownFramesItem = "downFrames";
         public const string GetUpFramesItem = "getUpFrames";
 
+        public const string MaxStepsPerFrameItem = "maxStepsPerFrame";
+
         private const string _kind = "brawler tuning JSON";
 
         public static IReadOnlyList<string> ItemNames { get; } = new[]
@@ -39,6 +41,7 @@ namespace Brawler.Core
             MaxHealthItem,
             DownFramesItem,
             GetUpFramesItem,
+            MaxStepsPerFrameItem,
         };
 
         public static Tuning Parse(string text, string sourceName)
@@ -58,7 +61,8 @@ namespace Brawler.Core
                     fields.ReadFloat(BodyHeightItem, Tuning.DefaultBodyHeight),
                     fields.ReadInt(MaxHealthItem, Tuning.DefaultMaxHealth),
                     fields.ReadInt(DownFramesItem, Tuning.DefaultDownFrames),
-                    fields.ReadInt(GetUpFramesItem, Tuning.DefaultGetUpFrames))));
+                    fields.ReadInt(GetUpFramesItem, Tuning.DefaultGetUpFrames),
+                    fields.ReadInt(MaxStepsPerFrameItem, FixedSteps.DefaultMaxStepsPerFrame))));
         }
 
         // 調整値の誤りで遊べなくならないよう、読めなければ既定値で続け、理由を problems に 1 行残す (呼ぶ側がログに出す)。text が null なら見つからなかった。

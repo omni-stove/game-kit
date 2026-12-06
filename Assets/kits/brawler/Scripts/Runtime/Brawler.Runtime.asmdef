@@ -4,7 +4,8 @@
     "references": [
         "GameKit.Core",
         "GameKit.Runtime",
-        "Brawler.Core"
+        "Brawler.Core",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

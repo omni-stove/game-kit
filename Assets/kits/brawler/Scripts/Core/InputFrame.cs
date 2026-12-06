@@ -32,6 +32,18 @@ namespace Brawler.Core
 
         public bool Special { get; }
 
+        // 刻みが進まなかったフレームに押したボタンを落とさないよう、次の刻みまで押した印を残す。傾きと走りは今の状態に替える。
+        public InputFrame Latch(InputFrame now)
+        {
+            return new InputFrame(now.MoveX, now.MoveZ, now.Run, Jump || now.Jump, Attack || now.Attack, Grab || now.Grab, Special || now.Special);
+        }
+
+        // 1 回の刻みで使った押した印を消し、同じ押下で技が 2 度出ないようにする。
+        public InputFrame Consumed()
+        {
+            return new InputFrame(MoveX, MoveZ, Run);
+        }
+
         // 傾けた量が NaN でも、立ち止まると読んで位置を壊さない。
         private static float Axis(float value)
         {
