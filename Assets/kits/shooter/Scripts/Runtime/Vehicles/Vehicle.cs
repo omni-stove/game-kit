@@ -322,6 +322,12 @@ namespace Shooter.Runtime
             ConfigureDurability(spec);
             if (_damageable != null)
             {
+                // 自分で埋めた Id だけを替える。シーンで Damageable に入れた Id は作った人のものなので残す。
+                if (_namesDamageable)
+                {
+                    _damageable.Id = spec.Id;
+                }
+
                 _damageable.MaxHealth = spec.MaxHealth;
                 _damageable.ResetHealth();
             }

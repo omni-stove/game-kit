@@ -26,7 +26,7 @@ namespace Shooter.Editor
 
     public readonly struct WeaponPart
     {
-        public WeaponPart(string name, WeaponPartShape shape, Vector3 center, Vector3 size, WeaponPaint paint, Vector3 euler = default)
+        public WeaponPart(string name, WeaponPartShape shape, Vector3 center, Vector3 size, WeaponPaint paint, Vector3 euler = default, string socket = null)
         {
             Name = name;
             Shape = shape;
@@ -34,9 +34,12 @@ namespace Shooter.Editor
             Size = size;
             Paint = paint;
             Euler = euler;
+            Socket = socket;
         }
 
         public string Name { get; }
+
+        public string Socket { get; }
 
         public WeaponPartShape Shape { get; }
 
@@ -307,7 +310,14 @@ namespace Shooter.Editor
                 && category != WeaponCategory.Handgun && category != WeaponCategory.Launcher)
             {
                 var depth = Mathf.Clamp(0.04f + (ammo.MagazineSize * 0.004f), 0.05f, 0.18f);
-                parts.Add(new WeaponPart(MagazineName, WeaponPartShape.Box, new Vector3(0f, (-h * 0.5f) - (depth * 0.5f), r * 0.62f), new Vector3(w * 0.7f, depth, 0.05f), WeaponPaint.Furniture));
+                // 一人称の腕 (FirstPersonArms) が名前でなくソケットで弾倉を見つけ、左手と一緒に抜き差しできるよう、部品そのものをソケットにする。
+                parts.Add(new WeaponPart(
+                    MagazineName,
+                    WeaponPartShape.Box,
+                    new Vector3(0f, (-h * 0.5f) - (depth * 0.5f), r * 0.62f),
+                    new Vector3(w * 0.7f, depth, 0.05f),
+                    WeaponPaint.Furniture,
+                    socket: Runtime.WeaponSockets.MagazineName));
             }
 
             if (ammo.ReloadStyle == ReloadStyle.PerRound)
@@ -684,6 +694,11 @@ namespace Shooter.Editor
                 var primitive = GameObject.CreatePrimitive(PrimitiveOf(part.Shape));
                 primitive.name = part.Name;
                 Object.DestroyImmediate(primitive.GetComponent<Collider>());
+                if (!string.IsNullOrEmpty(part.Socket))
+                {
+                    Runtime.WeaponSocket.Mark(primitive, part.Socket);
+                }
+
                 var transform = primitive.transform;
                 transform.SetParent(parent, false);
                 transform.localPosition = part.Center;

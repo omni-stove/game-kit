@@ -106,7 +106,7 @@ namespace Shooter.Runtime
                 var muzzle = _presenter.Sockets.Muzzle;
                 _muzzle = muzzle != null ? instance.transform.InverseTransformPoint(muzzle.position) : settings.Muzzle;
                 _support = _presenter.Sockets.Support;
-                BindMagazine(settings, instance.transform);
+                BindMagazine(settings, instance.transform, _presenter.Sockets.Magazine);
             }
 
             var model = instance.transform;
@@ -135,28 +135,31 @@ namespace Shooter.Runtime
             _left.Pose(_arms.transform, ReloadGrip(settings, model, SupportGrip(settings, model, handgun), handgun), settings);
         }
 
-        private void BindMagazine(FirstPersonArmsSettings settings, Transform model)
+        // 形を持たない目印だけのソケットもあるので、そのときは形の下でなくソケットの位置を持つ。
+        public static Vector3 MagazineHold(FirstPersonArmsSettings settings, Transform model, Transform magazine)
         {
-            _magazine = null;
-            if (string.IsNullOrEmpty(settings.MagazinePartName))
+            var part = magazine.GetComponent<MeshFilter>();
+            if (part == null || part.sharedMesh == null)
+            {
+                return model.InverseTransformPoint(magazine.position);
+            }
+
+            var bounds = part.sharedMesh.bounds;
+            var center = model.InverseTransformPoint(magazine.TransformPoint(bounds.center));
+            var size = model.InverseTransformVector(magazine.TransformVector(bounds.size));
+            return center + (Vector3.down * Mathf.Abs(size.y) * settings.MagazineGripDrop);
+        }
+
+        private void BindMagazine(FirstPersonArmsSettings settings, Transform model, Transform magazine)
+        {
+            _magazine = magazine;
+            if (_magazine == null)
             {
                 return;
             }
 
-            foreach (var part in model.GetComponentsInChildren<MeshFilter>(true))
-            {
-                if (part.name == settings.MagazinePartName && part.sharedMesh != null)
-                {
-                    _magazine = part.transform;
-                    _magazineRest = _magazine.localPosition;
-                    var bounds = part.sharedMesh.bounds;
-                    var center = model.InverseTransformPoint(_magazine.TransformPoint(bounds.center));
-                    var size = model.InverseTransformVector(_magazine.TransformVector(bounds.size));
-
-                    // 弾倉の中心より下を持つと、手が弾倉に隠れず握って見える。
-                    _magazineHold = center + (Vector3.down * Mathf.Abs(size.y) * 0.25f);
-                }
-            }
+            _magazineRest = _magazine.localPosition;
+            _magazineHold = MagazineHold(settings, model, _magazine);
         }
 
         private bool EnsureArms(FirstPersonArmsSettings settings, Transform pivot)
@@ -181,8 +184,8 @@ namespace Shooter.Runtime
             }
 
             var animator = arms.GetComponent<Animator>();
-            var right = Side.Bind(animator, true, settings.RightRendererName);
-            var left = Side.Bind(animator, false, settings.LeftRendererName);
+            var right = Side.Bind(animator, true);
+            var left = Side.Bind(animator, false);
             if (right == null || left == null)
             {
                 Destroy(arms);
@@ -191,8 +194,8 @@ namespace Shooter.Runtime
                 {
                     _warned = true;
                     Debug.LogWarning(
-                        $"{LogTag} '{settings.ArmsPrefab.name}' needs a humanoid Animator at its root and children named "
-                        + $"'{settings.RightRendererName}' and '{settings.LeftRendererName}' with renderers",
+                        $"{LogTag} '{settings.ArmsPrefab.name}' needs a humanoid Animator at its root and a renderer marked with "
+                        + $"{nameof(FirstPersonArmSide)} for each arm",
                         this);
                 }
 
@@ -293,11 +296,10 @@ namespace Shooter.Runtime
                 _handRest = arm.Hand.localRotation;
             }
 
-            public static Side Bind(Animator animator, bool right, string rendererName)
+            public static Side Bind(Animator animator, bool right)
             {
                 var arm = animator != null ? HumanArm.Bind(animator, right) : null;
-                var part = arm != null && !string.IsNullOrEmpty(rendererName) ? animator.transform.Find(rendererName) : null;
-                var renderer = part != null ? part.GetComponent<Renderer>() : null;
+                var renderer = arm != null ? FirstPersonArmSide.Find(animator.transform, right) : null;
                 return renderer != null ? new Side(arm, renderer, right) : null;
             }
 

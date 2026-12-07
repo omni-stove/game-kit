@@ -93,9 +93,7 @@ namespace Shooter.Tests.EditMode
             var settings = Track(ScriptableObject.CreateInstance<FirstPersonArmsSettings>());
 
             Assert.That(settings.ArmsPrefab, Is.Null);
-            Assert.That(settings.RightRendererName, Is.EqualTo("RightArm"));
-            Assert.That(settings.LeftRendererName, Is.EqualTo("LeftArm"));
-            Assert.That(settings.MagazinePartName, Is.EqualTo("Magazine"));
+            Assert.That(settings.MagazineGripDrop, Is.EqualTo(0.25f));
             Assert.That(settings.Shoulder, Is.EqualTo(new Vector3(0.2f, -0.28f, -0.1f)));
             Assert.That(settings.Elbow, Is.EqualTo(new Vector3(0.5f, -0.8f, -0.2f)));
             Assert.That(settings.PalmDepthMeters, Is.EqualTo(0.025f));

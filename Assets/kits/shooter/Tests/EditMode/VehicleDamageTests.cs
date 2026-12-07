@@ -189,7 +189,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(body.Health.Current, Is.EqualTo(175));
             Assert.That(_vehicle.HasExploded, Is.False);
 
-            LogAssert.Expect(LogType.Log, "[Combat] target died id=Car");
+            LogAssert.Expect(LogType.Log, "[Combat] target died id=car");
             LogAssert.Expect(LogType.Log, new Regex(@"^\[Vehicle\] 'Car' exploded at=\(.+\) riders=1 damaged=1 killed=0$"));
             LogAssert.Expect(LogType.Log, "[Vehicle] 'Car' wrecked riders=1");
             Assert.That(_vehicle.TickDurability(7f), Is.EqualTo(175));

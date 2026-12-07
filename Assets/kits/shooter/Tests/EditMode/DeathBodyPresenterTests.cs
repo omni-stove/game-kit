@@ -66,6 +66,26 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheIdComesFromTheBoundBodyAndNotFromTheObjectName()
+        {
+            var host = new GameObject("Unbound");
+            try
+            {
+                var presenter = DeathBodyPresenter.Attach(host);
+                Assert.That(presenter.Id, Is.Empty, "the object name does not stand in for the id");
+
+                var body = host.AddComponent<Damageable>();
+                body.Initialize("bound-body", 10);
+                presenter.Bind(body, DeathBody.Collapse);
+                Assert.That(presenter.Id, Is.EqualTo("bound-body"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
+            }
+        }
+
+        [Test]
         public void CollapseBuildsAShellWithARigidbodyAndNoHitbox()
         {
             _presenter.Bind(_dummy.Damageable, DeathBody.Collapse);

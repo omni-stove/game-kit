@@ -7,7 +7,9 @@ namespace Shooter.Runtime
 {
     public abstract class AbilityDefinition : ScriptableObject
     {
-        [SerializeField, Tooltip("ログと保存で使う識別子。空ならアセットの名前")]
+        public const string LogTag = "[Ability]";
+
+        [SerializeField, Tooltip("ログと保存で使う識別子。空にはできない")]
         private string _id = string.Empty;
 
         [SerializeField, Min(1), Tooltip("続けて使える回数の上限")]
@@ -24,7 +26,7 @@ namespace Shooter.Runtime
 
         public string Id
         {
-            get => string.IsNullOrEmpty(_id) ? name : _id;
+            get => RequiredId.Of(_id);
             set => _id = value ?? string.Empty;
         }
 
@@ -57,6 +59,11 @@ namespace Shooter.Runtime
 
         public AbilitySpec ToSpec()
         {
+            if (Id.Length == 0)
+            {
+                throw new AbilityDefinitionException(RequiredId.Missing(LogTag, "ability", SourceName()));
+            }
+
             try
             {
                 return new AbilitySpec(_maxCharges, _rechargeSeconds, _cooldownSeconds, _windupSeconds, Id);
