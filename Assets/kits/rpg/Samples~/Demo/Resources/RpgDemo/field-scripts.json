@@ -4,7 +4,15 @@
       "id": "demo.port.fisher",
       "commands": [
         { "type": "line", "speakerKey": "demo.npc.fisher.name", "lineKey": "demo.port.fisher.line1" },
-        { "type": "line", "speakerKey": "demo.npc.fisher.name", "lineKey": "demo.port.fisher.line2" }
+        { "type": "line", "speakerKey": "demo.npc.fisher.name", "lineKey": "demo.port.fisher.line2" },
+        { "type": "line", "speakerKey": "demo.npc.fisher.name", "lineKey": "demo.port.fisher.ask" },
+        { "type": "choice", "options": [
+          { "lineKey": "demo.port.fisher.go", "to": "go" },
+          { "lineKey": "demo.port.fisher.wait", "to": "wait" }
+        ] },
+        { "label": "go", "type": "line", "speakerKey": "demo.npc.fisher.name", "lineKey": "demo.port.fisher.go.reply" },
+        { "type": "end" },
+        { "label": "wait", "type": "line", "speakerKey": "demo.npc.fisher.name", "lineKey": "demo.port.fisher.wait.reply" }
       ]
     },
     {

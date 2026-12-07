@@ -31,8 +31,8 @@ namespace Rpg.Runtime
         [SerializeField]
         private ScreenSounds _sounds = new ScreenSounds();
 
-        [SerializeField, Tooltip("タイトルとセーブの一覧の部品の Prefab (SystemView を持つ)。空ならキットの仮の部品を OnGUI で描く")]
-        private AssetOverride<SystemView> _viewPrefab;
+        [SerializeField, Tooltip("タイトル・セーブとロードの一覧・全滅・クリアの部品の Prefab (ListMenuView を持つ)。空ならキットの仮の部品を OnGUI で描く")]
+        private AssetOverride<ListMenuView> _viewPrefab;
 
         [SerializeField]
         private BattleScreen _battle;

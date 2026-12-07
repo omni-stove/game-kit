@@ -18,7 +18,7 @@ namespace Adv.Runtime
 
         // 開いた順に積み、キャンセルで 1 つ前の一覧へ戻る。
         private readonly List<MenuFrame> _menus = new List<MenuFrame>();
-        private MenuView _menuView;
+        private ListMenuView _menuView;
         private bool _menuShown;
 
         public enum MenuKind
@@ -62,13 +62,13 @@ namespace Adv.Runtime
 
         public int MenuSelected => IsMenuOpen ? Top.Selected : -1;
 
-        public MenuView MenuView
+        public ListMenuView MenuView
         {
             get
             {
                 if (_menuView == null)
                 {
-                    _menuView = StandIns.CreateOrPrefab<MenuView, StandInMenuView>(_menuPrefab, transform, "Menu (stand-in)");
+                    _menuView = StandIns.CreateOrPrefab<ListMenuView, StandInListMenuView>(_menuPrefab, transform, "Menu (stand-in)");
                     _menuView.Hide();
                 }
 
@@ -354,14 +354,13 @@ namespace Adv.Runtime
             }
 
             var frame = Top;
-            var rows = new string[frame.Ids.Count];
+            var rows = new ListMenuRow[frame.Ids.Count];
             for (var i = 0; i < rows.Length; i++)
             {
-                rows[i] = frame.Kind == MenuKind.SaveSlots || frame.Kind == MenuKind.LoadSlots ? SlotText(frame.Ids[i]) : _text.Get(RowKey(frame, i));
+                rows[i] = new ListMenuRow(frame.Kind == MenuKind.SaveSlots || frame.Kind == MenuKind.LoadSlots ? SlotText(frame.Ids[i]) : _text.Get(RowKey(frame, i)));
             }
 
-            var detailKey = DetailKey(frame, frame.Selected);
-            MenuView.Show(_text.Get(TitleKey(frame)), rows, frame.Selected, detailKey.Length > 0 ? _text.Get(detailKey) : string.Empty);
+            MenuView.Show(ListMenuState.Look(_text, TitleKey(frame), rows, frame.Selected, detailKey: DetailKey(frame, frame.Selected)));
             _menuShown = true;
         }
 

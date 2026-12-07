@@ -56,6 +56,21 @@ namespace Rpg.Tests
         }
 
         [Test]
+        public void TheStandInDrawsItsListWithTheCoreListDrawer()
+        {
+            var list = View.List;
+
+            Assert.That(list, Is.Not.Null);
+            Assert.That(list.LabelsLeft, Is.True, "names go left and counts or prices right");
+            Assert.That(list.TitleHeightPixels, Is.EqualTo(StandInMenuView.TitleHeightPixels));
+            Assert.That(list.RowHeightPixels, Is.EqualTo(StandInMenuView.RowHeightPixels));
+            Assert.That(list.GapPixels, Is.EqualTo(StandInMenuView.GapPixels));
+            Assert.That(list.MarkSizePixels, Is.EqualTo(StandInMenuView.MarkSizePixels));
+            Assert.That(list.DisabledAlpha, Is.EqualTo(StandInMenuView.DisabledAlpha));
+            Assert.That(list.CenterTitle, Is.False);
+        }
+
+        [Test]
         public void TheStatusPageShowsEachMember()
         {
             _game.Party.TryAdd(ScreenTestContent.Mage);

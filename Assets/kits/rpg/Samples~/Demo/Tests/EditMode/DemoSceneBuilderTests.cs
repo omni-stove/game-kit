@@ -122,7 +122,7 @@ namespace Rpg.Samples.Demo.Tests
         public void PlayGoesThroughTheSampleAdventureToTheEnd()
         {
             Begin();
-            var view = (StandInSystemView)_adventure.View;
+            var view = (StandInListMenuView)_adventure.View;
             Assert.That(view.Current.Title, Is.EqualTo("灯台の嵐"));
             Assert.That(view.Current.Rows.Select(r => r.Label), Is.EqualTo(new[] { "船出する" }));
 
@@ -223,6 +223,38 @@ namespace Rpg.Samples.Demo.Tests
             Assert.That(_logs, Does.Contain("[Rpg] loaded slot 1 on map 'port' at (6, 2)"));
             Assert.That(_bootstrap.Game.Party.Find("sailor").Gear.ItemIn("hand"), Is.EqualTo(SteelHarpoon));
             Assert.That(_bootstrap.Game.Money, Is.EqualTo(5));
+        }
+
+        // 港の漁師は話の終わりに灯台へ行くかを尋ね、上下で選んで決めた答えの台詞へ進む。
+        [Test]
+        public void TheFisherAsksAndTheChosenAnswerIsPlayed()
+        {
+            Begin();
+            Screen(ScreenCommand.Confirm);
+            Walk(FieldDirection.Right);
+            Walk(FieldDirection.Right);
+            Walk(FieldDirection.Down);
+            Assert.That(_bootstrap.Game.X, Is.EqualTo(4));
+            Assert.That(_bootstrap.Game.Y, Is.EqualTo(3), "the fisher stops the player");
+
+            Press();
+            Assert.That(_logs, Does.Contain("[Rpg] event 'demo.port.fisher' started on map 'port'"));
+            PressUntil(() => _bootstrap.IsChoosing);
+
+            var choices = (StandInChoiceView)_bootstrap.Choices;
+            Assert.That(choices.IsVisible, Is.True);
+            Assert.That(choices.Options, Is.EqualTo(new[] { "行く", "まだ支度が要る" }));
+            Assert.That(choices.Selected, Is.EqualTo(0));
+
+            _adventure.Tick(FieldInput.Walk(FieldDirection.Down), null, 0f);
+            Assert.That(choices.Selected, Is.EqualTo(1));
+            Press();
+
+            Assert.That(_logs, Does.Contain("[Rpg] event 'demo.port.fisher' chose option 1 'demo.port.fisher.wait'"));
+            Assert.That(choices.IsVisible, Is.False);
+            Assert.That(_bootstrap.Window.Flow.Line.LineKey, Is.EqualTo("demo.port.fisher.wait.reply"));
+            PressUntil(() => _bootstrap.Field.RunningEvent == null);
+            Assert.That(_logs, Does.Contain("[Rpg] event 'demo.port.fisher' ended"));
         }
 
         private void Begin()
