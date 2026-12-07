@@ -35,7 +35,7 @@ namespace Platformer.Runtime
         private AssetOverride<GameObject> _attack;
 
         [SerializeField]
-        private List<LookEntry> _entries = new List<LookEntry>();
+        private List<LookEntry<GameObject>> _entries = new List<LookEntry<GameObject>>();
 
         [SerializeField, Tooltip("仮の形に使う材質。空なら描画の仕組みに合う材質をコードで作る")]
         private AssetOverride<Material> _material;
@@ -52,7 +52,7 @@ namespace Platformer.Runtime
             GameObject savePoint = null,
             GameObject shot = null,
             GameObject attack = null,
-            IEnumerable<LookEntry> entries = null,
+            IEnumerable<LookEntry<GameObject>> entries = null,
             Material material = null)
         {
             _solid = solid;
@@ -62,7 +62,7 @@ namespace Platformer.Runtime
             _savePoint = savePoint;
             _shot = shot;
             _attack = attack;
-            _entries = new List<LookEntry>(entries ?? Array.Empty<LookEntry>());
+            _entries = new List<LookEntry<GameObject>>(entries ?? Array.Empty<LookEntry<GameObject>>());
             _material = material;
         }
 
@@ -80,7 +80,7 @@ namespace Platformer.Runtime
 
         public AssetOverride<GameObject> Attack => _attack;
 
-        public IReadOnlyList<LookEntry> Entries => _entries ?? (IReadOnlyList<LookEntry>)Array.Empty<LookEntry>();
+        public IReadOnlyList<LookEntry<GameObject>> Entries => _entries ?? (IReadOnlyList<LookEntry<GameObject>>)Array.Empty<LookEntry<GameObject>>();
 
         public AssetOverride<Material> Material => _material;
 
@@ -101,22 +101,6 @@ namespace Platformer.Runtime
         }
 
         // 入っていない Id や、プレハブの欄が空の行は null を返し、呼ぶ側に仮の形を作らせる。
-        public GameObject Prefab(string visualId)
-        {
-            if (string.IsNullOrEmpty(visualId) || _entries == null)
-            {
-                return null;
-            }
-
-            foreach (var entry in _entries)
-            {
-                if (entry != null && entry.Prefab.IsSet && string.Equals(entry.VisualId, visualId, StringComparison.Ordinal))
-                {
-                    return entry.Prefab.Asset;
-                }
-            }
-
-            return null;
-        }
+        public GameObject Prefab(string visualId) => LookEntries.Find(_entries, visualId);
     }
 }

@@ -1,3 +1,4 @@
+using GameKit.Runtime;
 using NUnit.Framework;
 using Rpg.Core;
 using Rpg.Runtime;
@@ -31,8 +32,8 @@ namespace Rpg.Tests
         public void SpritesAreFoundByTheirVisualId()
         {
             var look = new Look(
-                tiles: new[] { new LookEntry("wall", _down) },
-                things: new[] { new LookEntry("sign", _left) },
+                tiles: new[] { new LookEntry<Sprite>("wall", _down) },
+                things: new[] { new LookEntry<Sprite>("sign", _left) },
                 walkers: new[] { new WalkerLookEntry("hero", _down, null, _left, null) });
 
             Assert.That(look.TileSprite("wall"), Is.SameAs(_down));

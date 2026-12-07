@@ -251,7 +251,7 @@ namespace Rpg.Tests
             try
             {
                 _bootstrap.Use(new Look(
-                    tiles: new[] { new LookEntry("wall", sprite) },
+                    tiles: new[] { new LookEntry<Sprite>("wall", sprite) },
                     walkers: new[] { new WalkerLookEntry("hero", sprite, null, null, null) },
                     chests: new[] { new ChestLookEntry("box", sprite, null) }));
 

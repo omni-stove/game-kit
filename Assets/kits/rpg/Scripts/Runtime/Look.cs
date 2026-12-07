@@ -16,13 +16,13 @@ namespace Rpg.Runtime
         public const float DefaultWalkSeconds = 0.2f;
 
         [SerializeField]
-        private List<LookEntry> _tiles = new List<LookEntry>();
+        private List<LookEntry<Sprite>> _tiles = new List<LookEntry<Sprite>>();
 
         [SerializeField, Tooltip("仲間 (先頭の 1 人を歩かせる) と NPC の歩く姿")]
         private List<WalkerLookEntry> _walkers = new List<WalkerLookEntry>();
 
         [SerializeField, Tooltip("看板や花など、field.json の things の見た目")]
-        private List<LookEntry> _things = new List<LookEntry>();
+        private List<LookEntry<Sprite>> _things = new List<LookEntry<Sprite>>();
 
         [SerializeField]
         private List<ChestLookEntry> _chests = new List<ChestLookEntry>();
@@ -44,18 +44,18 @@ namespace Rpg.Runtime
         }
 
         public Look(
-            IEnumerable<LookEntry> tiles = null,
+            IEnumerable<LookEntry<Sprite>> tiles = null,
             IEnumerable<WalkerLookEntry> walkers = null,
-            IEnumerable<LookEntry> things = null,
+            IEnumerable<LookEntry<Sprite>> things = null,
             IEnumerable<ChestLookEntry> chests = null,
             Material material = null,
             float cellSize = DefaultCellSize,
             float viewHeight = DefaultViewHeight,
             float walkSeconds = DefaultWalkSeconds)
         {
-            _tiles = new List<LookEntry>(tiles ?? Array.Empty<LookEntry>());
+            _tiles = new List<LookEntry<Sprite>>(tiles ?? Array.Empty<LookEntry<Sprite>>());
             _walkers = new List<WalkerLookEntry>(walkers ?? Array.Empty<WalkerLookEntry>());
-            _things = new List<LookEntry>(things ?? Array.Empty<LookEntry>());
+            _things = new List<LookEntry<Sprite>>(things ?? Array.Empty<LookEntry<Sprite>>());
             _chests = new List<ChestLookEntry>(chests ?? Array.Empty<ChestLookEntry>());
             _material = material;
             _cellSize = cellSize;
@@ -63,11 +63,11 @@ namespace Rpg.Runtime
             _walkSeconds = walkSeconds;
         }
 
-        public IReadOnlyList<LookEntry> Tiles => _tiles;
+        public IReadOnlyList<LookEntry<Sprite>> Tiles => _tiles;
 
         public IReadOnlyList<WalkerLookEntry> Walkers => _walkers;
 
-        public IReadOnlyList<LookEntry> Things => _things;
+        public IReadOnlyList<LookEntry<Sprite>> Things => _things;
 
         public IReadOnlyList<ChestLookEntry> Chests => _chests;
 
@@ -81,9 +81,9 @@ namespace Rpg.Runtime
         public float WalkSeconds => NonNegative(_walkSeconds);
 
         // 空なら仮の形を作る。
-        public Sprite TileSprite(string visualId) => Find(_tiles, visualId);
+        public Sprite TileSprite(string visualId) => LookEntries.Find(_tiles, visualId);
 
-        public Sprite ThingSprite(string visualId) => Find(_things, visualId);
+        public Sprite ThingSprite(string visualId) => LookEntries.Find(_things, visualId);
 
         // 向きの絵が無ければ、下を向いた絵で代える。どちらも無ければ null
         public Sprite WalkerSprite(string visualId, FieldDirection facing)
@@ -104,24 +104,6 @@ namespace Rpg.Runtime
                 if (entry != null && entry.Closed.IsSet && string.Equals(entry.VisualId, visualId, StringComparison.Ordinal))
                 {
                     return opened && entry.Opened.IsSet ? entry.Opened.Asset : entry.Closed.Asset;
-                }
-            }
-
-            return null;
-        }
-
-        private static Sprite Find(List<LookEntry> entries, string visualId)
-        {
-            if (string.IsNullOrEmpty(visualId) || entries == null)
-            {
-                return null;
-            }
-
-            foreach (var entry in entries)
-            {
-                if (entry != null && entry.Sprite.IsSet && string.Equals(entry.VisualId, visualId, StringComparison.Ordinal))
-                {
-                    return entry.Sprite.Asset;
                 }
             }
 

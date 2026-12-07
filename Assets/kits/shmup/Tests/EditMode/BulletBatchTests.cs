@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using GameKit.Runtime;
 using NUnit.Framework;
 using Shmup.Core;
 using Shmup.Runtime;
@@ -124,7 +125,7 @@ namespace Shmup.Tests
             child.transform.SetParent(prefab.transform, false);
             child.AddComponent<MeshFilter>().sharedMesh = mesh;
             child.AddComponent<MeshRenderer>().sharedMaterial = material;
-            var batch = Batch(new Look(new[] { new LookEntry("bullet.needle", prefab) }));
+            var batch = Batch(new Look(new[] { new LookEntry<GameObject>("bullet.needle", prefab) }));
 
             Assert.That(batch.IsStandIn("bullet.needle"), Is.False);
             Assert.That(batch.MeshOf("bullet.needle"), Is.SameAs(mesh));
@@ -139,7 +140,7 @@ namespace Shmup.Tests
         {
             var prefab = new GameObject("NoMesh");
             _made.Add(prefab);
-            var batch = Batch(new Look(new[] { new LookEntry("bullet.round", prefab) }));
+            var batch = Batch(new Look(new[] { new LookEntry<GameObject>("bullet.round", prefab) }));
 
             LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex(@"^\[Shmup\] the look for 'bullet\.round' \('NoMesh'\)"));
             Assert.That(batch.IsStandIn("bullet.round"), Is.True);

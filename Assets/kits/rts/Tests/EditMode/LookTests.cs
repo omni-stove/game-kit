@@ -1,3 +1,4 @@
+using GameKit.Runtime;
 using NUnit.Framework;
 using Rts.Runtime;
 using UnityEngine;
@@ -14,7 +15,7 @@ namespace Rts.Tests
             var ore = new GameObject("Ore");
             try
             {
-                var look = new Look(unit: shared, units: new[] { new LookEntry("rts.unit.soldier", soldier) }, sites: new[] { new LookEntry("rts.resource.ore", ore) });
+                var look = new Look(unit: shared, units: new[] { new LookEntry<GameObject>("rts.unit.soldier", soldier) }, sites: new[] { new LookEntry<GameObject>("rts.resource.ore", ore) });
 
                 Assert.That(look.UnitPrefab("rts.unit.soldier"), Is.SameAs(soldier));
                 Assert.That(look.UnitPrefab("rts.unit.worker"), Is.SameAs(shared));
@@ -37,7 +38,7 @@ namespace Rts.Tests
             var shared = new GameObject("Shared");
             try
             {
-                var look = new Look(tile: shared, tiles: new[] { new LookEntry("rts.terrain.rock", null) });
+                var look = new Look(tile: shared, tiles: new[] { new LookEntry<GameObject>("rts.terrain.rock", null) });
 
                 Assert.That(look.TilePrefab("rts.terrain.rock"), Is.SameAs(shared));
             }

@@ -128,8 +128,8 @@ namespace Arena.Tests
                 robots: new[]
                 {
                     null,
-                    new LookEntry(RobotCatalog.BastionId, null),
-                    new LookEntry(RobotCatalog.SwiftId, swift),
+                    new LookEntry<GameObject>(RobotCatalog.BastionId, null),
+                    new LookEntry<GameObject>(RobotCatalog.SwiftId, swift),
                 });
 
             Assert.That(look.RobotPrefab(RobotCatalog.SwiftId), Is.SameAs(swift));
@@ -143,7 +143,7 @@ namespace Arena.Tests
         public void ARobotEntryIsPickedByTheRobotIdOfEachSide()
         {
             var swift = Prefab("CustomSwift");
-            var look = new Look(robots: new[] { new LookEntry(RobotCatalog.SwiftId, swift) });
+            var look = new Look(robots: new[] { new LookEntry<GameObject>(RobotCatalog.SwiftId, swift) });
 
             _stage = ArenaStage.Create(Duel(StageSpec.OpenId), look);
 
@@ -167,11 +167,11 @@ namespace Arena.Tests
         [Test]
         public void AnEmptyEntryHasNoRobotIdAndNoPrefab()
         {
-            foreach (var entry in new[] { new LookEntry(), new LookEntry(null, null) })
+            foreach (var entry in new[] { new LookEntry<GameObject>(), new LookEntry<GameObject>(null, null) })
             {
-                Assert.That(entry.RobotId, Is.EqualTo(string.Empty));
-                Assert.That(entry.Prefab.IsSet, Is.False);
-                Assert.That(entry.Prefab.Asset, Is.Null);
+                Assert.That(entry.Id, Is.EqualTo(string.Empty));
+                Assert.That(entry.Asset.IsSet, Is.False);
+                Assert.That(entry.Asset.Asset, Is.Null);
             }
         }
 
@@ -180,11 +180,11 @@ namespace Arena.Tests
         {
             var prefab = Prefab("CustomBastion");
 
-            var entry = new LookEntry(RobotCatalog.BastionId, prefab);
+            var entry = new LookEntry<GameObject>(RobotCatalog.BastionId, prefab);
 
-            Assert.That(entry.RobotId, Is.EqualTo(RobotCatalog.BastionId));
-            Assert.That(entry.Prefab.IsSet, Is.True);
-            Assert.That(entry.Prefab.Asset, Is.SameAs(prefab));
+            Assert.That(entry.Id, Is.EqualTo(RobotCatalog.BastionId));
+            Assert.That(entry.Asset.IsSet, Is.True);
+            Assert.That(entry.Asset.Asset, Is.SameAs(prefab));
         }
 
         internal static Game Duel(string stageId)

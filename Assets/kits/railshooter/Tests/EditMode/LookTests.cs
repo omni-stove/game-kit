@@ -141,9 +141,9 @@ namespace RailShooter.Tests
                 entries: new[]
                 {
                     null,
-                    new LookEntry("warden.wing", null),
-                    new LookEntry(EnemyCatalog.FighterId, Prefab("Fighter")),
-                    new LookEntry("warden.core", Prefab("Core")),
+                    new LookEntry<GameObject>("warden.wing", null),
+                    new LookEntry<GameObject>(EnemyCatalog.FighterId, Prefab("Fighter")),
+                    new LookEntry<GameObject>("warden.core", Prefab("Core")),
                 });
 
             Assert.That(look.EnemyPrefab(EnemyCatalog.FighterId).name, Is.EqualTo("Fighter"));
@@ -225,16 +225,16 @@ namespace RailShooter.Tests
         [Test]
         public void AnEmptyEntryHasNoVisualIdAndNoPrefab()
         {
-            foreach (var entry in new[] { new LookEntry(), new LookEntry(null, null) })
+            foreach (var entry in new[] { new LookEntry<GameObject>(), new LookEntry<GameObject>(null, null) })
             {
-                Assert.That(entry.VisualId, Is.EqualTo(string.Empty));
-                Assert.That(entry.Prefab.IsSet, Is.False);
+                Assert.That(entry.Id, Is.EqualTo(string.Empty));
+                Assert.That(entry.Asset.IsSet, Is.False);
             }
 
             var prefab = Prefab("Turret");
-            var set = new LookEntry(EnemyCatalog.TurretId, prefab);
-            Assert.That(set.VisualId, Is.EqualTo(EnemyCatalog.TurretId));
-            Assert.That(set.Prefab.Asset, Is.SameAs(prefab));
+            var set = new LookEntry<GameObject>(EnemyCatalog.TurretId, prefab);
+            Assert.That(set.Id, Is.EqualTo(EnemyCatalog.TurretId));
+            Assert.That(set.Asset.Asset, Is.SameAs(prefab));
         }
 
         private GameObject Prefab(string name)

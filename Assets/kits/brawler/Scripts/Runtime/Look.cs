@@ -25,7 +25,7 @@ namespace Brawler.Runtime
         private AssetOverride<GameObject> _enemy;
 
         [SerializeField]
-        private List<LookEntry> _enemies = new List<LookEntry>();
+        private List<LookEntry<GameObject>> _enemies = new List<LookEntry<GameObject>>();
 
         [SerializeField]
         private AssetOverride<GameObject> _prop;
@@ -34,7 +34,7 @@ namespace Brawler.Runtime
         private AssetOverride<GameObject> _item;
 
         [SerializeField]
-        private List<LookEntry> _items = new List<LookEntry>();
+        private List<LookEntry<GameObject>> _items = new List<LookEntry<GameObject>>();
 
         [SerializeField]
         private AssetOverride<GameObject> _healthBar;
@@ -51,10 +51,10 @@ namespace Brawler.Runtime
             GameObject backdrop = null,
             GameObject player = null,
             GameObject enemy = null,
-            IEnumerable<LookEntry> enemies = null,
+            IEnumerable<LookEntry<GameObject>> enemies = null,
             GameObject prop = null,
             GameObject item = null,
-            IEnumerable<LookEntry> items = null,
+            IEnumerable<LookEntry<GameObject>> items = null,
             GameObject healthBar = null,
             Material material = null)
         {
@@ -62,10 +62,10 @@ namespace Brawler.Runtime
             _backdrop = backdrop;
             _player = player;
             _enemy = enemy;
-            _enemies = new List<LookEntry>(enemies ?? Array.Empty<LookEntry>());
+            _enemies = new List<LookEntry<GameObject>>(enemies ?? Array.Empty<LookEntry<GameObject>>());
             _prop = prop;
             _item = item;
-            _items = new List<LookEntry>(items ?? Array.Empty<LookEntry>());
+            _items = new List<LookEntry<GameObject>>(items ?? Array.Empty<LookEntry<GameObject>>());
             _healthBar = healthBar;
             _material = material;
         }
@@ -79,14 +79,14 @@ namespace Brawler.Runtime
         // 種類ごとの差し替え (Enemies) にその敵の Id が無いときに使う。
         public AssetOverride<GameObject> Enemy => _enemy;
 
-        public IReadOnlyList<LookEntry> Enemies => _enemies;
+        public IReadOnlyList<LookEntry<GameObject>> Enemies => _enemies;
 
         public AssetOverride<GameObject> Prop => _prop;
 
         // 種類ごとの差し替え (Items) にその物の Id が無いときに使う。
         public AssetOverride<GameObject> Item => _item;
 
-        public IReadOnlyList<LookEntry> Items => _items;
+        public IReadOnlyList<LookEntry<GameObject>> Items => _items;
 
         // 横 (x) の 1 を体力の満タンとして、残りの割合だけ x を縮める。
         public AssetOverride<GameObject> HealthBar => _healthBar;
@@ -95,30 +95,12 @@ namespace Brawler.Runtime
 
         public GameObject EnemyPrefab(string enemyId)
         {
-            return Find(_enemies, enemyId) ?? _enemy.Asset;
+            return LookEntries.Find(_enemies, enemyId) ?? _enemy.Asset;
         }
 
         public GameObject ItemPrefab(string itemId)
         {
-            return Find(_items, itemId) ?? _item.Asset;
-        }
-
-        private static GameObject Find(List<LookEntry> entries, string id)
-        {
-            if (string.IsNullOrEmpty(id) || entries == null)
-            {
-                return null;
-            }
-
-            foreach (var entry in entries)
-            {
-                if (entry != null && entry.Prefab.IsSet && string.Equals(entry.Id, id, StringComparison.Ordinal))
-                {
-                    return entry.Prefab.Asset;
-                }
-            }
-
-            return null;
+            return LookEntries.Find(_items, itemId) ?? _item.Asset;
         }
     }
 }

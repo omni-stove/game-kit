@@ -54,8 +54,8 @@ namespace Tactics.Tests
             var cursor = Track(new GameObject("Cursor"));
             var bar = Track(new GameObject("Bar"));
             var material = Track(NewMaterial());
-            var tiles = new[] { new LookEntry(TestGames.ForestVisual, tile) };
-            var units = new[] { new LookEntry(TestGames.FighterVisual, unit) };
+            var tiles = new[] { new LookEntry<GameObject>(TestGames.ForestVisual, tile) };
+            var units = new[] { new LookEntry<GameObject>(TestGames.FighterVisual, unit) };
 
             var look = new Look(tile, tiles, unit, units, move, attack, cursor, bar, material);
 
@@ -146,7 +146,7 @@ namespace Tactics.Tests
         public void ADestroyedReferenceCountsAsEmpty()
         {
             var tile = new GameObject("Gone");
-            var look = new Look(tile: tile, tiles: new[] { new LookEntry(TestGames.PlainVisual, tile) });
+            var look = new Look(tile: tile, tiles: new[] { new LookEntry<GameObject>(TestGames.PlainVisual, tile) });
             Object.DestroyImmediate(tile);
 
             Assert.That(look.Tile.IsSet, Is.False);

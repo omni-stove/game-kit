@@ -54,7 +54,7 @@ namespace Shmup.Tests
         public void AnEntryIsFoundOnlyByItsExactVisualIdAndOnlyWithAPrefab()
         {
             var ship = Prefab("CustomShip");
-            var look = new Look(new[] { null, new LookEntry("enemy.drone", null), new LookEntry("player.ship", ship) });
+            var look = new Look(new[] { null, new LookEntry<GameObject>("enemy.drone", null), new LookEntry<GameObject>("player.ship", ship) });
 
             Assert.That(look.Prefab("player.ship"), Is.SameAs(ship));
             Assert.That(look.Prefab("PLAYER.SHIP"), Is.Null, "visual ids are matched exactly");
@@ -65,10 +65,10 @@ namespace Shmup.Tests
         [Test]
         public void AnEmptyEntryHasNoVisualIdAndNoPrefab()
         {
-            foreach (var entry in new[] { new LookEntry(), new LookEntry(null, null) })
+            foreach (var entry in new[] { new LookEntry<GameObject>(), new LookEntry<GameObject>(null, null) })
             {
-                Assert.That(entry.VisualId, Is.EqualTo(string.Empty));
-                Assert.That(entry.Prefab.IsSet, Is.False);
+                Assert.That(entry.Id, Is.EqualTo(string.Empty));
+                Assert.That(entry.Asset.IsSet, Is.False);
             }
         }
 
@@ -97,10 +97,10 @@ namespace Shmup.Tests
             var look = new Look(
                 new[]
                 {
-                    new LookEntry(game.Spec.PlayerVisualId, Prefab("CustomShip")),
-                    new LookEntry(game.Spec.HitboxVisualId, Prefab("CustomHitbox")),
-                    new LookEntry(game.Spec.BombVisualId, Prefab("CustomBomb")),
-                    new LookEntry(enemyVisualId, Prefab("CustomEnemy")),
+                    new LookEntry<GameObject>(game.Spec.PlayerVisualId, Prefab("CustomShip")),
+                    new LookEntry<GameObject>(game.Spec.HitboxVisualId, Prefab("CustomHitbox")),
+                    new LookEntry<GameObject>(game.Spec.BombVisualId, Prefab("CustomBomb")),
+                    new LookEntry<GameObject>(enemyVisualId, Prefab("CustomEnemy")),
                 },
                 Prefab("CustomField"));
 
@@ -133,7 +133,7 @@ namespace Shmup.Tests
         public void ADestroyedPrefabCountsAsEmpty()
         {
             var ship = Prefab("GoneShip");
-            var look = new Look(new[] { new LookEntry(Spec.DefaultPlayerVisualId, ship) });
+            var look = new Look(new[] { new LookEntry<GameObject>(Spec.DefaultPlayerVisualId, ship) });
             Object.DestroyImmediate(ship);
 
             _field = Field.Create(new Game(Content.Default), look);
