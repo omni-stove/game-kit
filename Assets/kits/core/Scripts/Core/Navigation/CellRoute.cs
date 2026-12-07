@@ -37,8 +37,7 @@ namespace GameKit.Navigation
             };
         }
 
-        // start の次のマスから、いちばん近い goal のマスまで。start が goal なら空、行けなければ null。
-        // 盤 (gridWidth x gridHeight) の外と、isOpen が false のマスには入らない。
+        // 着いているとき (空) と行けないとき (null) を分けて返すのは、呼ぶ側が歩かずに済むのか諦めるのかを見分けられるようにするため。
         public static List<Cell> Find(int gridWidth, int gridHeight, Cell start, Func<Cell, bool> isOpen, Func<Cell, bool> isGoal)
         {
             if (gridWidth <= 0)

@@ -20,7 +20,7 @@ namespace GameKit.Core
 
         public int Count { get; private set; }
 
-        // 新しい順
+        // 新しい順に返すのは、バックログを開いたときに直前の台詞から遡って読めるようにするため。
         public IReadOnlyList<BacklogEntry> Entries
         {
             get
@@ -35,7 +35,6 @@ namespace GameKit.Core
             }
         }
 
-        // 0 が最も新しい。
         public BacklogEntry this[int index]
         {
             get

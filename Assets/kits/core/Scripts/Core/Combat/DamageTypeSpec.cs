@@ -20,7 +20,6 @@ namespace GameKit.Core
 
         private readonly string[] _damageTypes;
 
-        // defaultDamageType を書かなければ damageTypes の先頭を既定にする。
         public DamageTypeSpec(
             IReadOnlyList<string> damageTypes = null,
             string defaultDamageType = null,
@@ -57,10 +56,9 @@ namespace GameKit.Core
 
         public DamageRounding Rounding { get; }
 
-        // 元のダメージが 0 より大きいときだけ、丸めた後にこの値まで引き上げる。
+        // 元のダメージが 0 のときは引き上げない。効かない属性の攻撃まで傷を負わせないため。
         public int MinimumDamage { get; }
 
-        // true なら軽減量を引いてから倍率を掛ける。false なら倍率を掛けてから軽減量を引く。
         public bool ReductionFirst { get; }
 
         public bool Has(string damageTypeId)
@@ -68,7 +66,6 @@ namespace GameKit.Core
             return damageTypeId != null && Array.IndexOf(_damageTypes, damageTypeId) >= 0;
         }
 
-        // 空か null なら既定の属性を返す。
         public string Require(string damageTypeId)
         {
             if (string.IsNullOrWhiteSpace(damageTypeId))

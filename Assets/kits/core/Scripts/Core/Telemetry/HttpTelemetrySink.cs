@@ -174,7 +174,7 @@ namespace GameKit.Core
             _client.Dispose();
         }
 
-        // _gate の中で呼ぶ
+        // 自分で lock を取らず _gate の中で呼ばせるのは、呼ぶ側が _disposed を確かめてから送り始めるまでの間に閉じられないようにするため。
         private Task StartSending()
         {
             if (_pending.Count == 0)
@@ -295,7 +295,7 @@ namespace GameKit.Core
             _pendingBytes += bytes;
         }
 
-        // _gate の中で呼ぶ
+        // 自分で lock を取らず _gate の中で呼ばせるのは、呼ぶ側が行を足したのと同じ lock の中で、そのとき捨てた数を知らせるため。
         private void ReportDropped()
         {
             if (_dropped == 0)

@@ -270,7 +270,7 @@ namespace GameKit.Core
             sink.Dispose();
         }
 
-        // _gate の中で呼ぶ
+        // 自分で lock を取らず _gate の中で呼ばせるのは、呼ぶ側が同意を確かめたのと同じ lock の中で送り先を作り、同意を外した直後に作り直さないようにするため。
         private bool TryWrite(string line, out ITelemetrySink sink)
         {
             sink = _sink;

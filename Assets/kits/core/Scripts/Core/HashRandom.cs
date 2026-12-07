@@ -7,7 +7,7 @@ namespace GameKit.Core
 
         public const ulong SubIndexMultiplier = 0xD1B54A32D192ED03UL;
 
-        // 2^-53。64 ビットの上位 53 ビットを [0, 1) の double にする。
+        // 上位 53 ビットだけを使うのは、double の仮数に収まらない桁を残すと丸めで 1.0 になり [0, 1) を外れうるため。
         private const double _unitScale = 1.0 / 9007199254740992.0;
 
         // SplitMix64 の仕上げ。近い入力 (連番) からでも偏りの無い値を出す。

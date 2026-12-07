@@ -31,7 +31,6 @@ namespace GameKit.Core
 
         public StoryFlags Flags { get; }
 
-        // 終えていれば null
         public DialogueNode Current { get; private set; }
 
         public bool IsFinished => Current == null;

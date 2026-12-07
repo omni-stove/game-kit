@@ -14,7 +14,6 @@ namespace GameKit.Core
 
         public static IReadOnlyList<string> ItemNames => StatusEffectJsonFormat.Default.ItemNames;
 
-        // 項目が無ければ null を返す (状態異常を与えない)。
         public static StatusEffectSpec Read(ServerDataJson.Fields parent, string name)
         {
             return Read(parent, name, StatusEffectJsonFormat.Default);
@@ -36,7 +35,7 @@ namespace GameKit.Core
             return fields == null ? null : ReadFields(fields, format);
         }
 
-        // fields は format.ItemNames を知っている項目として作っておく。
+        // 自分で項目を開かず fields を受け取るのは、状態異常の項目をほかの調整値と同じオブジェクトに並べて書いたものも読めるようにするため。
         public static StatusEffectSpec ReadFields(ServerDataJson.Fields fields, StatusEffectJsonFormat format)
         {
             if (fields == null)
@@ -71,7 +70,7 @@ namespace GameKit.Core
             Write(writer, effect, StatusEffectJsonFormat.Default);
         }
 
-        // 囲みのオブジェクト (BeginObject / EndObject) は呼ぶ側が書く。
+        // 囲みのオブジェクトを書かないのは、状態異常の項目をほかの調整値と同じオブジェクトに並べても書けるようにするため。
         public static void Write(JsonWriter writer, StatusEffectSpec effect, StatusEffectJsonFormat format)
         {
             if (writer == null)

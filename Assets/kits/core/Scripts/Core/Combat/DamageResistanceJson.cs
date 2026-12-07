@@ -25,7 +25,6 @@ namespace GameKit.Core
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields => Read(fields, ResistancesItem));
         }
 
-        // 項目が無ければ耐性なしを返す。
         public static DamageResistanceSet Read(ServerDataJson.Fields parent, string name)
         {
             if (parent == null)

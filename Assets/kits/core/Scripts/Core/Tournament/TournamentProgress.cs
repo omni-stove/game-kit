@@ -18,7 +18,6 @@ namespace GameKit.Core
 
         public Tournament Tournament { get; }
 
-        // 勝ち抜いた回の数。次に戦う回の添字でもある。
         public int Cleared { get; }
 
         public bool IsChampion => Cleared == Tournament.Rounds.Count;
