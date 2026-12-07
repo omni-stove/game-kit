@@ -1,7 +1,6 @@
 using System;
-using GameKit.Core;
 
-namespace RailShooter.Core
+namespace GameKit.Core
 {
     // 描画の間隔を固定の刻みの数に直す。端数は次のフレームへ持ち越す。
     public sealed class FixedStep
@@ -14,16 +13,11 @@ namespace RailShooter.Core
             MaxStepsPerFrame = SpecGuard.AtLeast(maxStepsPerFrame, 1, nameof(maxStepsPerFrame));
         }
 
-        public FixedStep(ViewSpec view)
-            : this((view ?? throw new ArgumentNullException(nameof(view))).StepsPerSecond, view.MaxStepsPerFrame)
-        {
-        }
-
         public int StepsPerSecond { get; }
 
         public int MaxStepsPerFrame { get; }
 
-        public float StepSeconds => 1f / StepsPerSecond;
+        public double StepSeconds => 1.0 / StepsPerSecond;
 
         // 上限を超えた分は捨てる。持ち越すと、重いフレームの後に刻みが溜まり続けて追いつけなくなる。
         public int Advance(double seconds)
