@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
+using GameKit.Editor;
+using GameKit.Runtime;
 using Tactics.Core;
 using Tactics.Runtime;
 using UnityEditor;
@@ -15,6 +16,7 @@ namespace Tactics.Editor
     {
         public const string MenuPath = "Tools/Game Kit/Tactics/Build Scene";
         public const string ScenePathArgument = "-tacticsScenePath";
+        public const string SceneKind = "tactics";
 
         // キットは Packages の下に入ると書き込めないので、既定の保存先はキットの外の Assets に置く。
         public const string DefaultScenePath = "Assets/Tactics/Scenes/Tactics.unity";
@@ -53,37 +55,20 @@ namespace Tactics.Editor
         public static string ResolveScenePath(string[] args, string argument, string defaultPath)
         {
             // core は既定の保存先を確かめないが、このキットは呼ぶ側が渡した既定も組む前に断ってきたので、その約束を残す。
-            ValidateScenePath(defaultPath);
+            GameKit.Editor.ScenePathArgument.Validate(defaultPath);
             return GameKit.Editor.ScenePathArgument.Resolve(args, argument, defaultPath);
-        }
-
-        public static void ValidateScenePath(string path)
-        {
-            if (string.IsNullOrWhiteSpace(path))
-            {
-                throw new ArgumentException("the scene path must not be empty", nameof(path));
-            }
-
-            if (!path.StartsWith("Assets/", StringComparison.Ordinal)
-                || !path.EndsWith(".unity", StringComparison.Ordinal)
-                || path.Contains("//")
-                || Array.IndexOf(path.Split('/'), "..") >= 0
-                || Array.IndexOf(path.Split('/'), ".") >= 0)
-            {
-                throw new ArgumentException("the scene path must be a .unity file under Assets/ without '.', '..' or empty folders: '" + path + "'", nameof(path));
-            }
         }
 
         public static Content LoadContent()
         {
-            return LoadContent(default);
+            return LoadContent(null);
         }
 
         // 空の欄はキットのファイルで埋めて読む。Play の Awake と同じ埋め方にし、組んだ盤と遊ぶ盤を食い違わせないため。
-        public static Content LoadContent(DataFiles data)
+        public static Content LoadContent(DataFileSet data)
         {
             var problems = new List<string>();
-            var content = Bootstrap.LoadContent(data.WithKitFiles(), problems);
+            var content = Bootstrap.LoadContent((data ?? ResourcePaths.EmptyData()).WithResources(ResourcePaths.Folder), problems);
             foreach (var problem in problems)
             {
                 Debug.LogError(problem);
@@ -94,36 +79,25 @@ namespace Tactics.Editor
 
         public static Scene BuildScene(string path)
         {
-            return BuildScene(path, default);
+            return BuildScene(path, null);
         }
 
-        // data はブートストラップの欄に入れ、Play でもそのファイルを読ませる。キットのファイルを使うなら default を渡す。
-        public static Scene BuildScene(string path, DataFiles data)
+        // data はブートストラップの欄に入れ、Play でもそのファイルを読ませる。キットのファイルを使うなら null を渡す。
+        public static Scene BuildScene(string path, DataFileSet data)
         {
-            ValidateScenePath(path);
-            if (EditorApplication.isPlayingOrWillChangePlaymode)
-            {
-                throw new InvalidOperationException("leave Play Mode before building the tactics scene");
-            }
-
-            EnsureFolder(Path.GetDirectoryName(path)?.Replace('\\', '/'));
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var scene = SceneBuilderSteps.Begin(path, SceneKind);
             PopulateScene(scene, LoadContent(data), data);
-            if (!EditorSceneManager.SaveScene(scene, path))
-            {
-                throw new IOException("the tactics scene could not be saved to '" + path + "'");
-            }
-
+            SceneBuilderSteps.Save(scene, path, SceneKind);
             Debug.Log($"{Log.Tag} built '{path}'; press Play, move the cursor with WASD, the arrow keys or the left stick, confirm with Enter or Space, cancel with Esc and end the turn with E");
             return scene;
         }
 
         public static Bootstrap PopulateScene(Scene scene, Content content)
         {
-            return PopulateScene(scene, content, default);
+            return PopulateScene(scene, content, null);
         }
 
-        public static Bootstrap PopulateScene(Scene scene, Content content, DataFiles data)
+        public static Bootstrap PopulateScene(Scene scene, Content content, DataFileSet data)
         {
             if (!scene.IsValid() || !scene.isLoaded)
             {
@@ -164,24 +138,6 @@ namespace Tactics.Editor
             bootstrap.Wire(stage, camera);
             EditorSceneManager.MarkSceneDirty(scene);
             return bootstrap;
-        }
-
-        private static void EnsureFolder(string folder)
-        {
-            if (string.IsNullOrEmpty(folder) || AssetDatabase.IsValidFolder(folder))
-            {
-                return;
-            }
-
-            var slash = folder.LastIndexOf('/');
-            var parent = slash > 0 ? folder.Substring(0, slash) : null;
-            if (parent == null)
-            {
-                throw new ArgumentException("the folder must be under Assets: '" + folder + "'", nameof(folder));
-            }
-
-            EnsureFolder(parent);
-            AssetDatabase.CreateFolder(parent, folder.Substring(slash + 1));
         }
     }
 }

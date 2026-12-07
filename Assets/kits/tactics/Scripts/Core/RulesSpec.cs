@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Tactics.Core
 {
@@ -71,7 +72,7 @@ namespace Tactics.Core
             }
 
             CameraOffset = cameraOffset ?? DefaultCameraOffset;
-            if (!IsFinite(CameraOffset))
+            if (!WorldGeometry.IsFinite(CameraOffset))
             {
                 throw new ArgumentOutOfRangeException(nameof(cameraOffset), CameraOffset, "cameraOffset must be finite");
             }
@@ -111,13 +112,5 @@ namespace Tactics.Core
         public Vector3 CameraOffset { get; }
 
         public bool HasTurnLimit => TurnLimit > 0;
-
-        // core の WorldGeometry は GameKit.World にあり、Tactics.Core は GameKit.Core だけを参照するので、ここで確かめる。
-        private static bool IsFinite(Vector3 value)
-        {
-            return !float.IsNaN(value.X) && !float.IsInfinity(value.X)
-                && !float.IsNaN(value.Y) && !float.IsInfinity(value.Y)
-                && !float.IsNaN(value.Z) && !float.IsInfinity(value.Z);
-        }
     }
 }

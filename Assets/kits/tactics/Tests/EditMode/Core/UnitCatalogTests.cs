@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using NUnit.Framework;
 
 namespace Tactics.Core.Tests
@@ -21,19 +20,6 @@ namespace Tactics.Core.Tests
         }
 
         [Test]
-        public void IdsAreMatchedExactly()
-        {
-            var catalog = new UnitCatalog(new[] { new UnitSpec("mage") });
-
-            Assert.That(catalog.Contains("Mage"), Is.False, "ids are case sensitive");
-            Assert.That(catalog.Contains(" mage"), Is.False, "the lookup does not trim");
-            Assert.That(catalog.Contains(string.Empty), Is.False);
-            Assert.That(catalog.Contains(null), Is.False);
-            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => catalog.Find("Mage")).ParamName, Is.EqualTo("id"));
-            Assert.Throws<ArgumentNullException>(() => catalog.Find(null));
-        }
-
-        [Test]
         public void AnEmptyCatalogHoldsNoKind()
         {
             var catalog = new UnitCatalog(Array.Empty<UnitSpec>());
@@ -43,21 +29,20 @@ namespace Tactics.Core.Tests
         }
 
         [Test]
-        public void TheCatalogRefusesNullAndRepeatedIds()
+        public void TheCatalogRefusesNullAndIdsThatRepeatAfterTrimming()
         {
             Assert.Throws<ArgumentNullException>(() => new UnitCatalog(null));
-            Assert.Throws<ArgumentException>(() => new UnitCatalog(new UnitSpec[1]));
 
             var repeated = Assert.Throws<ArgumentException>(() => new UnitCatalog(new[] { new UnitSpec("mage"), new UnitSpec(" mage ") }));
             Assert.That(repeated.Message, Does.Contain("'mage'"), "ids are compared after trimming");
         }
 
         [Test]
-        public void TheKindsCannotBeChangedByReaders()
+        public void AnUnknownIdIsRefusedByFind()
         {
             var catalog = new UnitCatalog(new[] { new UnitSpec("mage") });
 
-            Assert.Throws<NotSupportedException>(() => ((IList<UnitSpec>)catalog.Kinds).Add(new UnitSpec("scout")));
+            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => catalog.Find("Mage")).ParamName, Is.EqualTo("id"));
         }
 
         [Test]

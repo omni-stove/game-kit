@@ -1,4 +1,5 @@
-using System;
+using System.Collections.Generic;
+using GameKit.Runtime;
 
 namespace Tactics.Runtime
 {
@@ -20,21 +21,18 @@ namespace Tactics.Runtime
         public const string MapPath = Folder + "/" + MapFile;
         public const string InputActionsPath = Folder + "/" + InputActionsFile;
 
-        // ゲームやサンプルが自分の Resources の下の別のフォルダに同じ名前のファイルを置けるよう、フォルダを替えたパスを作る。
-        // 同じ Tactics フォルダに置かせないのは、Resources.Load が同じパスの 2 つのファイルのどちらを返すか決まっていないため。
-        public static string PathIn(string folder, string file)
+        public static IReadOnlyList<string> Files { get; } = new[] { RulesFile, TerrainFile, UnitsFile, AiFile, MapFile, InputActionsFile };
+
+        public static DataFileSet KitData => DataFileSet.FromResources(Folder, Files);
+
+        public static DataFileSet EmptyData()
         {
-            if (string.IsNullOrWhiteSpace(folder))
-            {
-                throw new ArgumentException("the Resources folder must not be empty", nameof(folder));
-            }
+            return new DataFileSet(Files);
+        }
 
-            if (string.IsNullOrWhiteSpace(file))
-            {
-                throw new ArgumentException("the file name must not be empty", nameof(file));
-            }
-
-            return folder.Trim().Replace('\\', '/').TrimEnd('/') + "/" + file;
+        public static DataFileSet DataIn(string folder)
+        {
+            return DataFileSet.FromResources(folder, Files);
         }
     }
 }
