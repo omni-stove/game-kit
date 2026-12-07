@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace Shooter.Core.Tests
@@ -6,10 +7,8 @@ namespace Shooter.Core.Tests
     // Unity の EditMode テストと dotnet/Shooter.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class MountedGunShapeTests
     {
-        private static VehicleSpec Gun(VehicleSeatRole role = VehicleSeatRole.Gunner, bool weapon = true) => new VehicleSpec(
-            "post",
-            100,
-            new[] { new VehicleSeatSpec(role) },
+        private static VehicleCombatSpec Gun(VehicleSeatRole role = VehicleSeatRole.Gunner, bool weapon = true) => new VehicleCombatSpec(
+            new VehicleSpec("post", 100, new[] { new VehicleSeatSpec(role) }),
             weapon ? new[] { new VehicleWeaponSpec("mg", 0) } : null);
 
         [Test]
@@ -22,10 +21,8 @@ namespace Shooter.Core.Tests
         [Test]
         public void EachMismatchNamesItsReason()
         {
-            var twoSeats = new VehicleSpec(
-                "jeep",
-                100,
-                new[] { new VehicleSeatSpec(VehicleSeatRole.Passenger), new VehicleSeatSpec(VehicleSeatRole.Gunner) },
+            var twoSeats = new VehicleCombatSpec(
+                new VehicleSpec("jeep", 100, new[] { new VehicleSeatSpec(VehicleSeatRole.Passenger), new VehicleSeatSpec(VehicleSeatRole.Gunner) }),
                 new[] { new VehicleWeaponSpec("mg", 1) });
 
             Assert.That(MountedGunShape.Problem(twoSeats, false), Is.EqualTo(MountedGunLog.ReasonSeatCount));

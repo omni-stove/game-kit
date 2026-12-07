@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using GameKit.Core;
 using Shooter.Core;
 using Shooter.Runtime;
 using NUnit.Framework;
@@ -82,8 +83,32 @@ namespace Shooter.Tests.EditMode
             Assert.That(spec.ChaseHeight, Is.EqualTo(1.5f));
             Assert.That(spec.Seats, Is.EqualTo(_twoSeats));
             Assert.That(spec.DriverSeatIndex, Is.EqualTo(0));
-            Assert.That(spec.Weapons, Is.Empty);
             Assert.That(spec.Parts, Is.Empty);
+        }
+
+        [Test]
+        public void ToCombatAddsTheWeaponsAndTheWreckExplosion()
+        {
+            var weapons = new[] { new VehicleWeaponSpec("mg", 1) };
+
+            var combat = Jeep().ToCombat(_twoSeats, weapons);
+
+            Assert.That(combat.Vehicle.Id, Is.EqualTo("jeep"));
+            Assert.That(combat.Weapons, Is.EqualTo(weapons));
+            Assert.That(combat.WeaponsOfSeat(1), Is.EqualTo(new[] { 0 }));
+            Assert.That(combat.WreckExplosion.Damage.MaxDamage, Is.EqualTo(VehicleCombatSpec.DefaultExplosionMaxDamage));
+            Assert.That(Jeep().ToCombat(_twoSeats, null).Weapons, Is.Empty);
+        }
+
+        [Test]
+        public void ToCombatNamesTheAssetWhenAWeaponSitsOnAMissingSeat()
+        {
+            var definition = Jeep();
+
+            var error = Assert.Throws<VehicleDefinitionException>(
+                () => definition.ToCombat(_twoSeats, new[] { new VehicleWeaponSpec("mg", 2) }));
+
+            Assert.That(error.Message, Does.StartWith("vehicle 'Jeep' is invalid: "));
         }
 
         [Test]
@@ -104,14 +129,14 @@ namespace Shooter.Tests.EditMode
         {
             var definition = NewDefinition("Copy");
 
-            definition.CopyFrom(new VehicleSpec("tank", 4000, _twoSeats, null, null, 4f, 10f, 3f));
+            definition.CopyFrom(new VehicleSpec("tank", 4000, _twoSeats, null, 4f, 10f, 3f));
 
             Assert.That(definition.Id, Is.EqualTo("tank"));
             Assert.That(definition.MaxHealth, Is.EqualTo(4000));
             Assert.That(definition.EnterRange, Is.EqualTo(4f));
             Assert.That(definition.ChaseDistance, Is.EqualTo(10f));
             Assert.That(definition.ChaseHeight, Is.EqualTo(3f));
-            Assert.Throws<ArgumentNullException>(() => definition.CopyFrom(null));
+            Assert.Throws<ArgumentNullException>(() => definition.CopyFrom((VehicleSpec)null));
         }
 
         [Test]
@@ -175,10 +200,10 @@ namespace Shooter.Tests.EditMode
             Assert.That(definition.SmokeHealthFraction, Is.EqualTo(VehicleDurabilitySpec.DefaultSmokeHealthFraction));
             Assert.That(definition.BurnHealthFraction, Is.EqualTo(VehicleDurabilitySpec.DefaultBurnHealthFraction));
             Assert.That(definition.BurnDamagePerSecond, Is.EqualTo(VehicleDurabilitySpec.DefaultBurnDamagePerSecond));
-            Assert.That(definition.ExplosionMaxDamage, Is.EqualTo(VehicleDurabilitySpec.DefaultExplosionMaxDamage));
-            Assert.That(definition.ExplosionRadius, Is.EqualTo(VehicleDurabilitySpec.DefaultExplosionRadius));
-            Assert.That(definition.ExplosionFullDamageRadius, Is.EqualTo(VehicleDurabilitySpec.DefaultExplosionFullDamageRadius));
-            Assert.That(definition.ExplosionStructureDamage, Is.EqualTo(VehicleDurabilitySpec.DefaultExplosionStructureDamage));
+            Assert.That(definition.ExplosionMaxDamage, Is.EqualTo(VehicleCombatSpec.DefaultExplosionMaxDamage));
+            Assert.That(definition.ExplosionRadius, Is.EqualTo(VehicleCombatSpec.DefaultExplosionRadius));
+            Assert.That(definition.ExplosionFullDamageRadius, Is.EqualTo(VehicleCombatSpec.DefaultExplosionFullDamageRadius));
+            Assert.That(definition.ExplosionStructureDamage, Is.EqualTo(VehicleCombatSpec.DefaultExplosionStructureDamage));
         }
 
         [Test]
@@ -194,10 +219,12 @@ namespace Shooter.Tests.EditMode
             Assert.That(spec.Durability.SmokeHealthFraction, Is.EqualTo(0.6f));
             Assert.That(spec.Durability.BurnHealthFraction, Is.EqualTo(0.3f));
             Assert.That(spec.Durability.BurnDamagePerSecond, Is.EqualTo(40f));
-            Assert.That(spec.Durability.Explosion.Damage.MaxDamage, Is.EqualTo(300));
-            Assert.That(spec.Durability.Explosion.Damage.Radius, Is.EqualTo(10f));
-            Assert.That(spec.Durability.Explosion.Damage.FullDamageRadius, Is.EqualTo(3f));
-            Assert.That(spec.Durability.Explosion.StructureDamageAtCenter, Is.EqualTo(80));
+
+            var explosion = definition.ToCombat(_twoSeats, null).WreckExplosion;
+            Assert.That(explosion.Damage.MaxDamage, Is.EqualTo(300));
+            Assert.That(explosion.Damage.Radius, Is.EqualTo(10f));
+            Assert.That(explosion.Damage.FullDamageRadius, Is.EqualTo(3f));
+            Assert.That(explosion.StructureDamageAtCenter, Is.EqualTo(80));
         }
 
         [Test]
@@ -212,17 +239,33 @@ namespace Shooter.Tests.EditMode
             var emptyPart = Armored();
             emptyPart.Parts = new VehicleDefinition.Part[] { null };
 
-            foreach (var definition in new[] { burnsBeforeSmoking, sameBlastRadii, twoEngines, emptyPart })
+            foreach (var definition in new[] { burnsBeforeSmoking, twoEngines, emptyPart })
             {
                 var error = Assert.Throws<VehicleDefinitionException>(() => definition.ToSpec(_twoSeats));
                 Assert.That(error.Message, Does.StartWith("vehicle 'Armored' is invalid: "));
             }
+
+            Assert.That(sameBlastRadii.ToSpec(_twoSeats), Is.Not.Null, "the wreck explosion belongs to the combat spec");
+            var blast = Assert.Throws<VehicleDefinitionException>(() => sameBlastRadii.ToCombat(_twoSeats, null));
+            Assert.That(blast.Message, Does.StartWith("vehicle 'Armored' is invalid: "));
+        }
+
+        [Test]
+        public void CopyFromAVehicleSpecKeepsTheExplosion()
+        {
+            var definition = Armored();
+
+            definition.CopyFrom(new VehicleSpec("tank", 4000, _twoSeats));
+
+            Assert.That(definition.Id, Is.EqualTo("tank"));
+            Assert.That(definition.ExplosionMaxDamage, Is.EqualTo(300));
+            Assert.That(definition.ExplosionStructureDamage, Is.EqualTo(80));
         }
 
         [Test]
         public void CopyFromTakesThePartsAndTheDurability()
         {
-            var source = Armored().ToSpec(_twoSeats);
+            var source = Armored().ToCombat(_twoSeats, null);
             var definition = NewDefinition("Copy");
 
             definition.CopyFrom(source);
@@ -232,7 +275,8 @@ namespace Shooter.Tests.EditMode
             Assert.That(definition.Parts[1].DamageMultiplier, Is.EqualTo(2.5f));
             Assert.That(definition.BurnDamagePerSecond, Is.EqualTo(40f));
             Assert.That(definition.ExplosionRadius, Is.EqualTo(10f));
-            Assert.That(definition.ToSpec(_twoSeats).Durability.Explosion.StructureDamageAtCenter, Is.EqualTo(80));
+            Assert.That(definition.ToCombat(_twoSeats, null).WreckExplosion.StructureDamageAtCenter, Is.EqualTo(80));
+            Assert.Throws<ArgumentNullException>(() => definition.CopyFrom((VehicleCombatSpec)null));
         }
 
         [Test]

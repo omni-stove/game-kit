@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 using Shooter.Core;
 using Shooter.Runtime;
 using UnityEngine;
@@ -35,21 +36,23 @@ namespace Shooter.Editor
         public static readonly Vector3 EnterLocal = new Vector3(0f, 0f, -1.6f);
         public static readonly Vector3 ExitLocal = new Vector3(0f, 0f, -1.9f);
 
-        public static VehicleSpec Spec(string id, string weaponId)
+        public static VehicleCombatSpec Spec(string id, string weaponId)
         {
-            return new VehicleSpec(
+            var vehicle = new VehicleSpec(
                 id,
                 VehicleSpec.DefaultMaxHealth,
                 new[] { new VehicleSeatSpec(VehicleSeatRole.Gunner, VehicleSeatPose.Seated, VehicleCameraView.Chase) },
-                new[]
-                {
-                    new VehicleWeaponSpec(
-                        weaponId, 0, -YawLimitDegrees, YawLimitDegrees, PitchMinDegrees, PitchMaxDegrees, TurnSpeedDegreesPerSecond),
-                },
                 null,
                 VehicleSpec.DefaultEnterRange,
                 ChaseDistance,
                 ChaseHeight);
+            return new VehicleCombatSpec(
+                vehicle,
+                new[]
+                {
+                    new VehicleWeaponSpec(
+                        weaponId, 0, -YawLimitDegrees, YawLimitDegrees, PitchMinDegrees, PitchMaxDegrees, TurnSpeedDegreesPerSecond),
+                });
         }
 
         public static MountedGun Create(

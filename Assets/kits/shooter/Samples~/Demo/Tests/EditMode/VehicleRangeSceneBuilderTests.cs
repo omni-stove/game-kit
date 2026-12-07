@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GameKit.Core;
 using Shooter.Core;
 using Shooter.Editor;
 using Shooter.Runtime;
@@ -224,7 +225,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(mounted.CanAimAt(center), Is.True);
             Assert.That(
                 Vector3.Distance(mounted.transform.position, car.transform.position),
-                Is.GreaterThan(VehicleDurabilitySpec.DefaultExplosionRadius + 2f),
+                Is.GreaterThan(VehicleCombatSpec.DefaultExplosionRadius + 2f),
                 "the car's explosion does not reach the gunner");
             Assert.That(mounted.Vehicle.Seats[0].EnterPoints.Count, Is.EqualTo(1));
         }
@@ -711,7 +712,7 @@ namespace Shooter.Tests.EditMode
                 Assert.That(Mathf.Abs(point.z), Is.LessThan(VehicleRangeSceneBuilder.FloorHalfExtent - 5f));
                 Assert.That(
                     Vector3.Distance(point, VehicleRangeSceneBuilder.CarOrigin),
-                    Is.GreaterThan(VehicleDurabilitySpec.DefaultExplosionRadius + 2f),
+                    Is.GreaterThan(VehicleCombatSpec.DefaultExplosionRadius + 2f),
                     "the destroyed car's blast does not reach the loop");
             }
 

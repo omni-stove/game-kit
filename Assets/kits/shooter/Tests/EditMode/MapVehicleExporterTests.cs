@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using GameKit.Core;
 using Shooter.Core;
 using Shooter.Editor;
 using Shooter.Runtime;
@@ -85,6 +86,9 @@ namespace Shooter.Tests.EditMode
             var read = NetMapVehicles.Parse(NetMapVehicles.Write(vehicles), "memory");
 
             Assert.That(read.Vehicles.Count(), Is.EqualTo(1));
+            Assert.That(read.Arms.Count, Is.EqualTo(1));
+            Assert.That(read.Arms[0].Combat.Vehicle.Id, Is.EqualTo(TestCars.VehicleId));
+            Assert.That(read.Arms[0].Weapons, Is.Empty);
             Assert.That(read.Vehicles[0].Spec.Seats[0].Role, Is.EqualTo(VehicleSeatRole.Driver));
             Assert.That(read.Vehicles[0].Spec.Seats[1].Role, Is.EqualTo(VehicleSeatRole.Passenger));
             AssertNear(read.Vehicles[0].Hull[0].HalfExtents, new Vector3(0.9f, 0.4f, 2f));
@@ -95,7 +99,7 @@ namespace Shooter.Tests.EditMode
         {
             var vehicles = MapVehicleExporter.Collect(new[] { _car.gameObject });
 
-            Assert.That(vehicles.Vehicles[0].Countermeasures, Is.Null);
+            Assert.That(vehicles.Arms[0].Countermeasures, Is.Null);
         }
 
         [Test]
@@ -108,7 +112,7 @@ namespace Shooter.Tests.EditMode
 
             var read = NetMapVehicles.Parse(NetMapVehicles.Write(MapVehicleExporter.Collect(new[] { _car.gameObject })), "memory");
 
-            var written = read.Vehicles[0].Countermeasures;
+            var written = read.Arms[0].Countermeasures;
             Assert.That(written, Is.Not.Null);
             Assert.That(written.Spec.Count, Is.EqualTo(3));
             Assert.That(written.Spec.IntervalSeconds, Is.EqualTo(0.5f));
@@ -126,7 +130,7 @@ namespace Shooter.Tests.EditMode
             var flares = _car.gameObject.AddComponent<VehicleCountermeasures>();
             flares.enabled = false;
 
-            Assert.That(MapVehicleExporter.Collect(new[] { _car.gameObject }).Vehicles[0].Countermeasures, Is.Null);
+            Assert.That(MapVehicleExporter.Collect(new[] { _car.gameObject }).Arms[0].Countermeasures, Is.Null);
         }
 
         [Test]

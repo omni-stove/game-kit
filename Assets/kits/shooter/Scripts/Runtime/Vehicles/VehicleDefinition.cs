@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 using Shooter.Core;
 using UnityEngine;
 
@@ -55,16 +56,16 @@ namespace Shooter.Runtime
         private float _burnDamagePerSecond = VehicleDurabilitySpec.DefaultBurnDamagePerSecond;
 
         [SerializeField, Min(0), Tooltip("耐久が 0 で爆発したとき、中心で人に与えるダメージ")]
-        private int _explosionMaxDamage = VehicleDurabilitySpec.DefaultExplosionMaxDamage;
+        private int _explosionMaxDamage = VehicleCombatSpec.DefaultExplosionMaxDamage;
 
         [SerializeField, Min(0.01f), Tooltip("爆発が届く半径 (m)")]
-        private float _explosionRadius = VehicleDurabilitySpec.DefaultExplosionRadius;
+        private float _explosionRadius = VehicleCombatSpec.DefaultExplosionRadius;
 
         [SerializeField, Min(0f), Tooltip("減らさずに最大のダメージを与える半径 (m)。届く半径より小さくする")]
-        private float _explosionFullDamageRadius = VehicleDurabilitySpec.DefaultExplosionFullDamageRadius;
+        private float _explosionFullDamageRadius = VehicleCombatSpec.DefaultExplosionFullDamageRadius;
 
         [SerializeField, Min(0), Tooltip("爆発の中心で建造物に与える被害")]
-        private int _explosionStructureDamage = VehicleDurabilitySpec.DefaultExplosionStructureDamage;
+        private int _explosionStructureDamage = VehicleCombatSpec.DefaultExplosionStructureDamage;
 
         [SerializeField, Tooltip("空中で降りたとき・壊れたときの脱出")]
         private BailOutSettings _bailOut = new BailOutSettings();
@@ -187,25 +188,17 @@ namespace Shooter.Runtime
 
         public VehicleSpec ToSpec(IReadOnlyList<VehicleSeatSpec> seats)
         {
-            return ToSpec(seats, null);
-        }
-
-        // 武器も座席と同じく置き場所がシーンの側 (VehicleWeaponMount) にあるので、その並びを受け取って合わせる。
-        public VehicleSpec ToSpec(IReadOnlyList<VehicleSeatSpec> seats, IReadOnlyList<VehicleWeaponSpec> weapons)
-        {
             if (seats == null)
             {
                 throw new ArgumentNullException(nameof(seats));
             }
 
-            var source = string.IsNullOrEmpty(name) ? "(unnamed vehicle)" : name;
             try
             {
                 return new VehicleSpec(
                     _id,
                     _maxHealth,
                     seats,
-                    weapons,
                     PartSpecs(),
                     _enterRange,
                     _chaseDistance,
@@ -222,8 +215,42 @@ namespace Shooter.Runtime
             }
             catch (ArgumentException e)
             {
-                throw new VehicleDefinitionException($"vehicle '{source}' is invalid: {e.Message}", e);
+                throw Invalid(e);
             }
+        }
+
+        // 武器も座席と同じく置き場所がシーンの側 (VehicleWeaponMount) にあるので、その並びを受け取って合わせる。
+        public VehicleCombatSpec ToCombat(IReadOnlyList<VehicleSeatSpec> seats, IReadOnlyList<VehicleWeaponSpec> weapons)
+        {
+            var spec = ToSpec(seats);
+            try
+            {
+                return new VehicleCombatSpec(
+                    spec,
+                    weapons,
+                    new ExplosionSpec(
+                        new ExplosionDamage(_explosionMaxDamage, _explosionRadius, _explosionFullDamageRadius),
+                        _explosionStructureDamage));
+            }
+            catch (ArgumentException e)
+            {
+                throw Invalid(e);
+            }
+        }
+
+        public void CopyFrom(VehicleCombatSpec combat)
+        {
+            if (combat == null)
+            {
+                throw new ArgumentNullException(nameof(combat));
+            }
+
+            CopyFrom(combat.Vehicle);
+            var explosion = combat.WreckExplosion;
+            _explosionMaxDamage = explosion.Damage.MaxDamage;
+            _explosionRadius = explosion.Damage.Radius;
+            _explosionFullDamageRadius = explosion.Damage.FullDamageRadius;
+            _explosionStructureDamage = explosion.StructureDamageAtCenter;
         }
 
         public void CopyFrom(VehicleSpec spec)
@@ -255,11 +282,13 @@ namespace Shooter.Runtime
             _smokeHealthFraction = durability.SmokeHealthFraction;
             _burnHealthFraction = durability.BurnHealthFraction;
             _burnDamagePerSecond = durability.BurnDamagePerSecond;
-            _explosionMaxDamage = durability.Explosion.Damage.MaxDamage;
-            _explosionRadius = durability.Explosion.Damage.Radius;
-            _explosionFullDamageRadius = durability.Explosion.Damage.FullDamageRadius;
-            _explosionStructureDamage = durability.Explosion.StructureDamageAtCenter;
             BailOut.CopyFrom(spec.BailOut);
+        }
+
+        private VehicleDefinitionException Invalid(ArgumentException e)
+        {
+            var source = string.IsNullOrEmpty(name) ? "(unnamed vehicle)" : name;
+            return new VehicleDefinitionException($"vehicle '{source}' is invalid: {e.Message}", e);
         }
 
         private VehiclePartSpec[] PartSpecs()
@@ -277,13 +306,7 @@ namespace Shooter.Runtime
 
         private VehicleDurabilitySpec DurabilitySpec()
         {
-            return new VehicleDurabilitySpec(
-                _smokeHealthFraction,
-                _burnHealthFraction,
-                _burnDamagePerSecond,
-                new ExplosionSpec(
-                    new ExplosionDamage(_explosionMaxDamage, _explosionRadius, _explosionFullDamageRadius),
-                    _explosionStructureDamage));
+            return new VehicleDurabilitySpec(_smokeHealthFraction, _burnHealthFraction, _burnDamagePerSecond);
         }
 
         [Serializable]

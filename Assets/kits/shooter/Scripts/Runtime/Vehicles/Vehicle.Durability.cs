@@ -8,7 +8,7 @@ namespace Shooter.Runtime
 {
     public sealed partial class Vehicle
     {
-        public const string ExplosionWeaponId = VehicleSpec.ExplosionWeaponId;
+        public const string ExplosionWeaponId = VehicleCombatSpec.ExplosionWeaponId;
 
         private readonly List<Collider> _blastColliders = new List<Collider>();
         private readonly Dictionary<Hitbox, VehiclePart> _partHitboxes = new Dictionary<Hitbox, VehiclePart>();
@@ -271,7 +271,7 @@ namespace Shooter.Runtime
             GrenadeExplosion blast;
             try
             {
-                blast = Explosion.Detonate(center, durability.Spec.Explosion, instigator, ExplosionWeaponId);
+                blast = Explosion.Detonate(center, Combat.WreckExplosion, instigator, ExplosionWeaponId);
             }
             finally
             {

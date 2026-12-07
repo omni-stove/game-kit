@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 using Shooter.Core;
 using Shooter.Runtime;
 using UnityEngine;
@@ -56,11 +57,11 @@ namespace Shooter.Editor
 
         public const float ExitSeconds = 0.6f;
 
-        public static VehicleSpec Spec(string gunnerWeaponId = null)
+        public static VehicleCombatSpec Spec(string gunnerWeaponId = null)
         {
             if (gunnerWeaponId == null)
             {
-                return new VehicleSpec(
+                return new VehicleCombatSpec(new VehicleSpec(
                     VehicleId,
                     VehicleSpec.DefaultMaxHealth,
                     new[]
@@ -69,10 +70,10 @@ namespace Shooter.Editor
                         new VehicleSeatSpec(VehicleSeatRole.Passenger, VehicleSeatPose.Seated, VehicleCameraView.Chase),
                     },
                     enterSeconds: EnterSeconds,
-                    exitSeconds: ExitSeconds);
+                    exitSeconds: ExitSeconds));
             }
 
-            return new VehicleSpec(
+            var vehicle = new VehicleSpec(
                 GunnerVehicleId,
                 VehicleSpec.DefaultMaxHealth,
                 new[]
@@ -81,6 +82,10 @@ namespace Shooter.Editor
                     new VehicleSeatSpec(VehicleSeatRole.Passenger, VehicleSeatPose.Seated, VehicleCameraView.Chase),
                     new VehicleSeatSpec(VehicleSeatRole.Gunner, VehicleSeatPose.Standing, VehicleCameraView.Chase),
                 },
+                enterSeconds: EnterSeconds,
+                exitSeconds: ExitSeconds);
+            return new VehicleCombatSpec(
+                vehicle,
                 new[]
                 {
                     new VehicleWeaponSpec(
@@ -91,9 +96,7 @@ namespace Shooter.Editor
                         GunPitchMinDegrees,
                         GunPitchMaxDegrees,
                         GunTurnSpeedDegreesPerSecond),
-                },
-                enterSeconds: EnterSeconds,
-                exitSeconds: ExitSeconds);
+                });
         }
 
         public static Vehicle Create(

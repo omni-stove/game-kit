@@ -20,6 +20,12 @@ namespace Shooter.Core.Tests
             Assert.That(motion.DescentSpeed, Is.LessThan(new MotorSpec(5f, 8f, 1.2f, 20f, 0.1f, 2.5f).SafeFallSpeed));
         }
 
+        [Test]
+        public void TheDefaultBailOutIsHighEnoughToOpenTheParachute()
+        {
+            Assert.That(GameKit.Core.BailOutSpec.DefaultMinHeight, Is.GreaterThan(ParachuteMotion.DefaultMinOpenHeight));
+        }
+
         [TestCase(0f, 4f, 6f, 8f)]
         [TestCase(float.PositiveInfinity, 4f, 6f, 8f)]
         [TestCase(6f, 0f, 6f, 8f)]

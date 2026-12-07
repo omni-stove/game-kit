@@ -1,4 +1,5 @@
 using System.Linq;
+using GameKit.Core;
 using Shooter.Core;
 using Shooter.Editor;
 using Shooter.Runtime;
@@ -140,13 +141,14 @@ namespace Shooter.Tests.EditMode
             Assert.That(vehicle.Seats.Count, Is.EqualTo(2));
             Assert.That(vehicle.WeaponMounts, Is.Empty);
             Assert.That(CarFixtureBuilder.Spec().Weapons, Is.Empty);
-            Assert.That(CarFixtureBuilder.Spec("rifle").Seats.Count, Is.EqualTo(3));
+            Assert.That(CarFixtureBuilder.Spec("rifle").Vehicle.Seats.Count, Is.EqualTo(3));
+            Assert.That(CarFixtureBuilder.Spec("rifle").Weapons[0].WeaponId, Is.EqualTo("rifle"));
             Assert.That(vehicle.Spec.EnterSeconds, Is.EqualTo(CarFixtureBuilder.EnterSeconds), "the placed car takes time to get in");
             Assert.That(vehicle.Spec.ExitSeconds, Is.EqualTo(CarFixtureBuilder.ExitSeconds));
-            Assert.That(CarFixtureBuilder.Spec().EnterSeconds, Is.EqualTo(CarFixtureBuilder.EnterSeconds));
-            Assert.That(CarFixtureBuilder.Spec().ExitSeconds, Is.EqualTo(CarFixtureBuilder.ExitSeconds));
-            Assert.That(CarFixtureBuilder.Spec("rifle").EnterSeconds, Is.EqualTo(CarFixtureBuilder.EnterSeconds));
-            Assert.That(CarFixtureBuilder.Spec("rifle").ExitSeconds, Is.EqualTo(CarFixtureBuilder.ExitSeconds));
+            Assert.That(CarFixtureBuilder.Spec().Vehicle.EnterSeconds, Is.EqualTo(CarFixtureBuilder.EnterSeconds));
+            Assert.That(CarFixtureBuilder.Spec().Vehicle.ExitSeconds, Is.EqualTo(CarFixtureBuilder.ExitSeconds));
+            Assert.That(CarFixtureBuilder.Spec("rifle").Vehicle.EnterSeconds, Is.EqualTo(CarFixtureBuilder.EnterSeconds));
+            Assert.That(CarFixtureBuilder.Spec("rifle").Vehicle.ExitSeconds, Is.EqualTo(CarFixtureBuilder.ExitSeconds));
         }
     }
 }

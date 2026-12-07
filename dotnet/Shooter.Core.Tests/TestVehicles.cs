@@ -1,8 +1,9 @@
 using System.Numerics;
+using GameKit.Core;
 
 namespace Shooter.Core.Tests
 {
-    // 運転席・助手席・銃座の 3 座席で、車体が長さ 4m の箱 1 つと、前に付いたエンジン (倍率 2) の箱を持つ車
+    // 運転席・助手席・銃座の 3 座席で、車体が長さ 4m の箱 1 つと、前に付いたエンジン (倍率 2) の箱を持ち、銃座に機関銃を積んだ車
     internal static class TestVehicles
     {
         public const string JeepId = "jeep";
@@ -21,8 +22,14 @@ namespace Shooter.Core.Tests
                     new VehicleSeatSpec(VehicleSeatRole.Passenger, ownWeaponArcDegrees: 180f),
                     new VehicleSeatSpec(VehicleSeatRole.Gunner, VehicleSeatPose.Standing),
                 },
-                new[] { new VehicleWeaponSpec(GunId, 2) },
                 new[] { new VehiclePartSpec("engine", 2f) });
+        }
+
+        public static VehicleCombatSpec Combat(VehicleSpec spec) => new VehicleCombatSpec(spec, new[] { new VehicleWeaponSpec(GunId, 2) });
+
+        public static MapVehicleArms Arms(MapVehicle jeep, MapVehicleCountermeasures countermeasures = null)
+        {
+            return new MapVehicleArms(Combat(jeep.Spec), new[] { Gun() }, countermeasures);
         }
 
         public static MapVehicle Jeep(Vector3 position, Quaternion rotation, int maxHealth = 1000, VehicleDriveSpec drive = null)
@@ -43,8 +50,18 @@ namespace Shooter.Core.Tests
                     new MapVehicleHullBox(new Vector3(0f, 1f, 1.5f), new Vector3(0.5f, 0.2f, 0.5f), Quaternion.Identity, "engine"),
                 },
                 new[] { new Vector3(3f, 0f, 0f) },
-                new[] { Gun() },
                 drive);
+        }
+
+        public static NetMapVehicles Map(params MapVehicle[] jeeps)
+        {
+            var arms = new MapVehicleArms[jeeps.Length];
+            for (var i = 0; i < jeeps.Length; i++)
+            {
+                arms[i] = Arms(jeeps[i]);
+            }
+
+            return new NetMapVehicles(jeeps, arms);
         }
     }
 }

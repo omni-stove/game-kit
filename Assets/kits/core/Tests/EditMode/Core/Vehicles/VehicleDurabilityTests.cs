@@ -1,0 +1,164 @@
+using System;
+using NUnit.Framework;
+
+namespace GameKit.Core.Tests
+{
+    // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
+    public sealed class VehicleDurabilityTests
+    {
+        [Test]
+        public void TheDefaultsSmokeAtHalfAndBurnAtAQuarter()
+        {
+            var spec = VehicleDurabilitySpec.Default;
+
+            Assert.That(spec.SmokeHealthFraction, Is.EqualTo(0.5f));
+            Assert.That(spec.BurnHealthFraction, Is.EqualTo(0.25f));
+            Assert.That(spec.BurnDamagePerSecond, Is.EqualTo(25f));
+        }
+
+        [Test]
+        public void AVehicleSpecWithoutDurabilityUsesTheDefault()
+        {
+            var spec = new VehicleSpec("car", 100, new[] { new VehicleSeatSpec(VehicleSeatRole.Driver) });
+
+            Assert.That(spec.Durability, Is.SameAs(VehicleDurabilitySpec.Default));
+        }
+
+        [Test]
+        public void AVehicleSpecKeepsTheDurabilityItWasBuiltWith()
+        {
+            var durability = new VehicleDurabilitySpec(0.6f, 0.3f, 10f);
+
+            var spec = new VehicleSpec("car", 100, new[] { new VehicleSeatSpec(VehicleSeatRole.Driver) }, durability: durability);
+
+            Assert.That(spec.Durability, Is.SameAs(durability));
+        }
+
+        [TestCase(1000, VehicleDamageStage.Intact)]
+        [TestCase(501, VehicleDamageStage.Intact)]
+        [TestCase(500, VehicleDamageStage.Smoking)]
+        [TestCase(251, VehicleDamageStage.Smoking)]
+        [TestCase(250, VehicleDamageStage.Burning)]
+        [TestCase(1, VehicleDamageStage.Burning)]
+        [TestCase(0, VehicleDamageStage.Destroyed)]
+        [TestCase(-5, VehicleDamageStage.Destroyed)]
+        public void TheStageFollowsTheHealthLeft(int health, VehicleDamageStage expected)
+        {
+            Assert.That(VehicleDurabilitySpec.Default.StageFor(health, 1000), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void ZeroFractionsSkipThoseStages()
+        {
+            var spec = new VehicleDurabilitySpec(0f, 0f, 10f);
+
+            Assert.That(spec.StageFor(1, 100), Is.EqualTo(VehicleDamageStage.Intact));
+            Assert.That(spec.StageFor(0, 100), Is.EqualTo(VehicleDamageStage.Destroyed));
+        }
+
+        [Test]
+        public void InvalidValuesAreRejected()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new VehicleDurabilitySpec(1.1f, 0.25f, 10f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new VehicleDurabilitySpec(-0.1f, 0f, 10f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new VehicleDurabilitySpec(0.5f, 0.6f, 10f), "burning before smoking");
+            Assert.Throws<ArgumentOutOfRangeException>(() => new VehicleDurabilitySpec(0.5f, -0.1f, 10f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new VehicleDurabilitySpec(0.5f, 0.25f, -1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new VehicleDurabilitySpec(0.5f, 0.25f, float.NaN));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new VehicleDurabilitySpec(0.5f, 0.25f, float.PositiveInfinity));
+            Assert.Throws<ArgumentOutOfRangeException>(() => VehicleDurabilitySpec.Default.StageFor(10, 0));
+        }
+
+        [Test]
+        public void ObservingReportsOnlyChangesAndGoesBackWhenRepaired()
+        {
+            var durability = new VehicleDurability(VehicleDurabilitySpec.Default);
+
+            Assert.That(durability.Stage, Is.EqualTo(VehicleDamageStage.Intact));
+            Assert.That(durability.Observe(900, 1000), Is.False);
+            Assert.That(durability.Observe(400, 1000), Is.True);
+            Assert.That(durability.Stage, Is.EqualTo(VehicleDamageStage.Smoking));
+            Assert.That(durability.Observe(300, 1000), Is.False);
+            Assert.That(durability.Observe(200, 1000), Is.True);
+            Assert.That(durability.Stage, Is.EqualTo(VehicleDamageStage.Burning));
+            Assert.That(durability.Observe(1000, 1000), Is.True);
+            Assert.That(durability.Stage, Is.EqualTo(VehicleDamageStage.Intact));
+        }
+
+        [Test]
+        public void DestroyedIsFinal()
+        {
+            var durability = new VehicleDurability(VehicleDurabilitySpec.Default);
+
+            Assert.That(durability.MarkDestroyed(), Is.True);
+            Assert.That(durability.MarkDestroyed(), Is.False);
+            Assert.That(durability.Observe(1000, 1000), Is.False);
+            Assert.That(durability.Stage, Is.EqualTo(VehicleDamageStage.Destroyed));
+            Assert.That(durability.IsDestroyed, Is.True);
+        }
+
+        [Test]
+        public void ObservingZeroHealthReachesDestroyed()
+        {
+            var durability = new VehicleDurability(VehicleDurabilitySpec.Default);
+
+            Assert.That(durability.Observe(0, 1000), Is.True);
+            Assert.That(durability.IsDestroyed, Is.True);
+        }
+
+        [Test]
+        public void BurningDrainsOnlyWhileBurningAndCarriesFractions()
+        {
+            var durability = new VehicleDurability(new VehicleDurabilitySpec(0.5f, 0.25f, 2f));
+
+            Assert.That(durability.TickBurn(1f), Is.Zero, "intact vehicles do not burn");
+            durability.Observe(200, 1000);
+
+            Assert.That(durability.TickBurn(0.25f), Is.Zero, "0.5 is carried");
+            Assert.That(durability.TickBurn(0.25f), Is.EqualTo(1), "0.5 + 0.5");
+            Assert.That(durability.TickBurn(1f), Is.EqualTo(2));
+            Assert.That(durability.TickBurn(0f), Is.Zero);
+
+            durability.Observe(1000, 1000);
+            Assert.That(durability.TickBurn(1f), Is.Zero, "a repaired vehicle stops burning");
+        }
+
+        [Test]
+        public void LeavingTheFireDropsTheCarriedFraction()
+        {
+            var durability = new VehicleDurability(new VehicleDurabilitySpec(0.5f, 0.2f, 2f));
+            durability.Observe(200, 1000);
+            durability.TickBurn(0.25f);
+
+            durability.Observe(1000, 1000);
+            durability.Observe(200, 1000);
+
+            Assert.That(durability.TickBurn(0.25f), Is.Zero, "the 0.5 from the earlier fire is gone");
+        }
+
+        [Test]
+        public void ConfiguringKeepsTheStageAndUsesTheNewBurnRate()
+        {
+            var durability = new VehicleDurability(VehicleDurabilitySpec.Default);
+            durability.Observe(200, 1000);
+
+            durability.Configure(new VehicleDurabilitySpec(0.5f, 0.25f, 100f));
+
+            Assert.That(durability.Stage, Is.EqualTo(VehicleDamageStage.Burning));
+            Assert.That(durability.TickBurn(0.5f), Is.EqualTo(50));
+            Assert.Throws<ArgumentNullException>(() => durability.Configure(null));
+            Assert.Throws<ArgumentNullException>(() => new VehicleDurability(null));
+        }
+
+        [Test]
+        public void TickingRejectsNegativeAndNonFiniteTime()
+        {
+            var durability = new VehicleDurability(VehicleDurabilitySpec.Default);
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => durability.TickBurn(-0.1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => durability.TickBurn(float.NaN));
+            Assert.Throws<ArgumentOutOfRangeException>(() => durability.TickBurn(float.PositiveInfinity));
+        }
+
+    }
+}

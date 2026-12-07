@@ -10,7 +10,9 @@ namespace GameKit.Core.Tests
             typeof(DrowningClock),
             typeof(HashRandom),
             typeof(HorizontalSpeedMeter),
+            typeof(IWaterVolumes),
             typeof(LookAngles),
+            typeof(NoWaterVolumes),
             typeof(WaterBox),
         };
     }

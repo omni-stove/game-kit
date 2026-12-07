@@ -3,7 +3,6 @@
     "rootNamespace": "Shooter.Core",
     "references": [
         "GameKit.Core",
-        "GameKit.Navigation",
         "Shooter.Core",
         "GameKit.World"
     ],

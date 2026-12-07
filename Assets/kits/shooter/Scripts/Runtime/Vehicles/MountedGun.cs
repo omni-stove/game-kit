@@ -111,7 +111,7 @@ namespace Shooter.Runtime
             // 座席が無い乗り物は Spec を作れず例外になるので、形の確かめより先に見る。
             _problem = Vehicle.Seats.Count == 0
                 ? MountedGunLog.ReasonSeatCount
-                : MountedGunShape.Problem(Vehicle.Spec, GetComponent<IVehicleMotor>() != null);
+                : MountedGunShape.Problem(Vehicle.Combat, GetComponent<IVehicleMotor>() != null);
             if (_problem != null)
             {
                 Debug.LogError(MountedGunLog.Invalid(name, _problem), this);

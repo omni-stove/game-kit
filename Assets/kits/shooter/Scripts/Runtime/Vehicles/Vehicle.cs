@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 using Shooter.Core;
 using UnityEngine;
 
@@ -74,7 +75,7 @@ namespace Shooter.Runtime
         private VehicleSeat[] _seats;
         private VehicleWeaponMount[] _mounts = Array.Empty<VehicleWeaponMount>();
         private VehicleSeating _seating;
-        private VehicleSpec _spec;
+        private VehicleCombatSpec _combat;
         private Damageable _damageable;
         private bool _initialized;
         private bool _wrecked;
@@ -114,12 +115,14 @@ namespace Shooter.Runtime
             }
         }
 
-        public VehicleSpec Spec
+        public VehicleSpec Spec => Combat.Vehicle;
+
+        public VehicleCombatSpec Combat
         {
             get
             {
                 EnsureInitialized();
-                return _spec ??= BuildSpec();
+                return _combat ??= BuildCombat();
             }
         }
 
@@ -188,7 +191,7 @@ namespace Shooter.Runtime
 
             if (_definition != null)
             {
-                Configure(Spec);
+                Configure(Combat);
             }
             else
             {
@@ -221,6 +224,7 @@ namespace Shooter.Runtime
             TickDurability(Time.deltaTime);
         }
 
+        // 座席の武器と壊れたときの爆発は今のまま残し、乗り物そのものの値だけを変える。
         public void Configure(VehicleSpec spec)
         {
             if (spec == null)
@@ -229,31 +233,38 @@ namespace Shooter.Runtime
             }
 
             EnsureInitialized();
-            if (spec.Seats.Count != _seats.Length)
+            RequireSeatCount(spec, nameof(spec));
+            ApplySpec(new VehicleCombatSpec(spec, WeaponSpecs(), Combat.WreckExplosion), null);
+        }
+
+        public void Configure(VehicleCombatSpec combat)
+        {
+            if (combat == null)
             {
-                throw new ArgumentException(
-                    $"spec has {spec.Seats.Count} seats but '{name}' has {_seats.Length} VehicleSeat children", nameof(spec));
+                throw new ArgumentNullException(nameof(combat));
             }
 
-            RequireWeaponCount(spec);
+            EnsureInitialized();
+            RequireSeatCount(combat.Vehicle, nameof(combat));
+            RequireWeaponCount(combat);
             for (var i = 0; i < _mounts.Length; i++)
             {
-                if (!_mounts[i].HasWeapon || !string.Equals(_mounts[i].WeaponSpec.Id, spec.Weapons[i].WeaponId, StringComparison.Ordinal))
+                if (!_mounts[i].HasWeapon || !string.Equals(_mounts[i].WeaponSpec.Id, combat.Weapons[i].WeaponId, StringComparison.Ordinal))
                 {
                     throw new ArgumentException(
-                        $"weapon {i} of '{name}' is not '{spec.Weapons[i].WeaponId}'; pass a WeaponCatalog to change the weapon", nameof(spec));
+                        $"weapon {i} of '{name}' is not '{combat.Weapons[i].WeaponId}'; pass a WeaponCatalog to change the weapon", nameof(combat));
                 }
             }
 
-            ApplySpec(spec, null);
+            ApplySpec(combat, null);
         }
 
         // 武器の Id を変える設定は、その武器の値が要るので catalog から引く。
-        public void Configure(VehicleSpec spec, WeaponCatalog weapons)
+        public void Configure(VehicleCombatSpec combat, WeaponCatalog weapons)
         {
-            if (spec == null)
+            if (combat == null)
             {
-                throw new ArgumentNullException(nameof(spec));
+                throw new ArgumentNullException(nameof(combat));
             }
 
             if (weapons == null)
@@ -262,45 +273,50 @@ namespace Shooter.Runtime
             }
 
             EnsureInitialized();
-            if (spec.Seats.Count != _seats.Length)
-            {
-                throw new ArgumentException(
-                    $"spec has {spec.Seats.Count} seats but '{name}' has {_seats.Length} VehicleSeat children", nameof(spec));
-            }
-
-            RequireWeaponCount(spec);
+            RequireSeatCount(combat.Vehicle, nameof(combat));
+            RequireWeaponCount(combat);
             var resolved = new WeaponSpec[_mounts.Length];
             for (var i = 0; i < resolved.Length; i++)
             {
-                if (!weapons.TryGet(spec.Weapons[i].WeaponId, out resolved[i]))
+                if (!weapons.TryGet(combat.Weapons[i].WeaponId, out resolved[i]))
                 {
-                    throw new ArgumentException($"weapon id '{spec.Weapons[i].WeaponId}' is not in the catalog", nameof(weapons));
+                    throw new ArgumentException($"weapon id '{combat.Weapons[i].WeaponId}' is not in the catalog", nameof(weapons));
                 }
             }
 
-            ApplySpec(spec, resolved);
+            ApplySpec(combat, resolved);
         }
 
-        private void RequireWeaponCount(VehicleSpec spec)
+        private void RequireSeatCount(VehicleSpec spec, string paramName)
         {
-            if (spec.Weapons.Count != _mounts.Length)
+            if (spec.Seats.Count != _seats.Length)
             {
                 throw new ArgumentException(
-                    $"spec has {spec.Weapons.Count} weapons but '{name}' has {_mounts.Length} VehicleWeaponMount children", nameof(spec));
+                    $"spec has {spec.Seats.Count} seats but '{name}' has {_seats.Length} VehicleSeat children", paramName);
             }
         }
 
-        private void ApplySpec(VehicleSpec spec, WeaponSpec[] weapons)
+        private void RequireWeaponCount(VehicleCombatSpec combat)
         {
+            if (combat.Weapons.Count != _mounts.Length)
+            {
+                throw new ArgumentException(
+                    $"spec has {combat.Weapons.Count} weapons but '{name}' has {_mounts.Length} VehicleWeaponMount children", nameof(combat));
+            }
+        }
+
+        private void ApplySpec(VehicleCombatSpec combat, WeaponSpec[] weapons)
+        {
+            var spec = combat.Vehicle;
             for (var i = 0; i < _mounts.Length; i++)
             {
                 if (weapons != null)
                 {
-                    _mounts[i].ApplySpec(spec.Weapons[i], weapons[i]);
+                    _mounts[i].ApplySpec(combat.Weapons[i], weapons[i]);
                 }
                 else
                 {
-                    _mounts[i].ApplySpec(spec.Weapons[i]);
+                    _mounts[i].ApplySpec(combat.Weapons[i]);
                 }
             }
 
@@ -317,7 +333,7 @@ namespace Shooter.Runtime
             _chaseDistance = spec.ChaseDistance;
             _chaseHeight = spec.ChaseHeight;
             (_bailOut ??= new BailOutSettings()).CopyFrom(spec.BailOut);
-            _spec = spec;
+            _combat = combat;
 
             ConfigureDurability(spec);
             if (_damageable != null)
@@ -341,9 +357,9 @@ namespace Shooter.Runtime
             }
 
             EnsureInitialized();
-            var spec = definition.ToSpec(SeatSpecs(), WeaponSpecs());
+            var combat = definition.ToCombat(SeatSpecs(), WeaponSpecs());
             _definition = definition;
-            Configure(spec);
+            Configure(combat);
         }
 
         public void RefreshSeats()
@@ -379,7 +395,7 @@ namespace Shooter.Runtime
             EnsureInitialized();
             RequireSeatIndex(seatIndex);
             var result = new List<VehicleWeaponMount>();
-            foreach (var index in Spec.WeaponsOfSeat(seatIndex))
+            foreach (var index in Combat.WeaponsOfSeat(seatIndex))
             {
                 result.Add(_mounts[index]);
             }
@@ -399,7 +415,7 @@ namespace Shooter.Runtime
                 throw new ArgumentException($"seat '{seat.name}' is not on '{name}'", nameof(seat));
             }
 
-            return Spec.FiringOf(seat.Index);
+            return Combat.FiringOf(seat.Index);
         }
 
         public IVehicleRider OccupantOf(int index)
@@ -1351,17 +1367,17 @@ namespace Shooter.Runtime
 
             _seating = _seats.Length > 0 ? new VehicleSeating(_seats.Length) : null;
             _ignored.Clear();
-            _spec = null;
+            _combat = null;
         }
 
-        private VehicleSpec BuildSpec()
+        private VehicleCombatSpec BuildCombat()
         {
             var seats = SeatSpecs();
             if (_definition != null)
             {
                 try
                 {
-                    return _definition.ToSpec(seats, WeaponSpecs());
+                    return _definition.ToCombat(seats, WeaponSpecs());
                 }
                 catch (VehicleDefinitionException e)
                 {
@@ -1371,11 +1387,10 @@ namespace Shooter.Runtime
             }
 
             var bailOut = (_bailOut ??= new BailOutSettings()).ToSpec();
-            return new VehicleSpec(
+            var spec = new VehicleSpec(
                 _vehicleId,
                 _maxHealth,
                 seats,
-                WeaponSpecs(),
                 null,
                 _enterRange,
                 _chaseDistance,
@@ -1383,6 +1398,7 @@ namespace Shooter.Runtime
                 bailOut: bailOut,
                 enterSeconds: _enterSeconds,
                 exitSeconds: _exitSeconds);
+            return new VehicleCombatSpec(spec, WeaponSpecs());
         }
 
         private VehicleWeaponSpec[] WeaponSpecs()

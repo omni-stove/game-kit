@@ -162,7 +162,7 @@ namespace Shooter.Server.Tests
         public void AVehicleWithoutFlaresRefuses()
         {
             Start();
-            Teleport(1, MapVehicle.RiderOrigin(_cartPosition + _driverEnter, _context.Bodies.Geometry, crouched: false));
+            Teleport(1, _context.Bodies.Geometry.RiderOrigin(_cartPosition + _driverEnter, crouched: false));
             Assert.That(_vehicles.Handle(1, VehicleAction.Board, 1, 0), Is.True, _log.ToString());
 
             Assert.That(_vehicles.DeployCountermeasure(1), Is.False);
@@ -303,7 +303,9 @@ namespace Shooter.Server.Tests
             var points = new NetMapPoints(
                 new[] { new SpawnPoint(new Vector3(-5f, 1.6f, 0f), Team.Alpha), new SpawnPoint(new Vector3(5f, 1.6f, 0f), Team.Bravo) },
                 Array.Empty<ControlPointArea>());
-            var vehicles = new NetMapVehicles(new[] { Heli(), Cart() });
+            var heli = Heli();
+            var cart = Cart();
+            var vehicles = new NetMapVehicles(new[] { heli, cart }, new[] { HeliFlares(heli), MapVehicleArms.None(cart.Spec) });
             var map = new ServerMapData("NetTest", new WorldMap(colliders), TestMaps.NavMesh(), "memory", points, vehicles: vehicles);
             var actions = ActionRules.Default.WithDowned(Downed.Off);
             var rules = GameRules.Default.WithActions(actions).WithSpawnProtectionSeconds(0f).WithIdleKickSeconds(0f).WithRegenPerSecond(0f);
@@ -359,10 +361,6 @@ namespace Shooter.Server.Tests
                     new VehicleSeatSpec(VehicleSeatRole.Driver),
                     new VehicleSeatSpec(VehicleSeatRole.Passenger, ownWeaponArcDegrees: VehicleSeatSpec.MaxOwnWeaponArcDegrees),
                 });
-            var flares = new MapVehicleCountermeasures(
-                new CountermeasureSpec(_flareCount, _flareInterval, _flareLifetime, CountermeasureSpec.DefaultDecoyConeDegrees, 0f, 0f),
-                _flareOffset,
-                Vector3.Zero);
             return new MapVehicle(
                 spec,
                 _heliPosition,
@@ -373,8 +371,16 @@ namespace Shooter.Server.Tests
                     new MapVehicleSeat(new Vector3(0.5f, 0.5f, 0.3f), 0f, new[] { _passengerEnter }),
                 },
                 new[] { new MapVehicleHullBox(new Vector3(0f, 0.5f, 0f), new Vector3(1f, 0.3f, 2f), Quaternion.Identity) },
-                new[] { new Vector3(3f, 0f, 0f) },
-                countermeasures: flares);
+                new[] { new Vector3(3f, 0f, 0f) });
+        }
+
+        private static MapVehicleArms HeliFlares(MapVehicle heli)
+        {
+            var flares = new MapVehicleCountermeasures(
+                new CountermeasureSpec(_flareCount, _flareInterval, _flareLifetime, CountermeasureSpec.DefaultDecoyConeDegrees, 0f, 0f),
+                _flareOffset,
+                Vector3.Zero);
+            return new MapVehicleArms(new VehicleCombatSpec(heli.Spec), null, flares);
         }
 
         private static MapVehicle Cart()
@@ -411,14 +417,14 @@ namespace Shooter.Server.Tests
 
         private void StandShooter()
         {
-            Teleport(2, MapVehicle.RiderOrigin(_shooterFeet, _context.Bodies.Geometry, crouched: false));
+            Teleport(2, _context.Bodies.Geometry.RiderOrigin(_shooterFeet, crouched: false));
             Tick();
         }
 
         // ヘリから見た位置 local の地面に立たせる
         private void StandAt(int id, Vector3 local)
         {
-            Teleport(id, MapVehicle.RiderOrigin(_heliPosition + local, _context.Bodies.Geometry, crouched: false));
+            Teleport(id, _context.Bodies.Geometry.RiderOrigin(_heliPosition + local, crouched: false));
         }
 
         private void Teleport(int id, Vector3 origin)

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 using GameKit.Runtime;
 using Shooter.Core;
 using Shooter.Runtime;
@@ -21,6 +22,7 @@ namespace Shooter.Editor
             }
 
             var vehicles = new List<MapVehicle>();
+            var arms = new List<MapVehicleArms>();
             var invalid = new List<string>();
             foreach (var root in roots)
             {
@@ -38,7 +40,10 @@ namespace Shooter.Editor
 
                     try
                     {
-                        vehicles.Add(ToMapVehicle(vehicle));
+                        var map = ToMapVehicle(vehicle);
+                        var armed = ToArms(vehicle);
+                        vehicles.Add(map);
+                        arms.Add(armed);
                     }
                     catch (Exception e) when (e is ArgumentException || e is InvalidOperationException)
                     {
@@ -53,7 +58,7 @@ namespace Shooter.Editor
                 throw new InvalidOperationException(MapCollisionExporter.LogTag + " these vehicles cannot be exported: " + string.Join(", ", invalid));
             }
 
-            return new NetMapVehicles(vehicles);
+            return new NetMapVehicles(vehicles, arms);
         }
 
         public static bool IsExported(Vehicle vehicle)
@@ -77,12 +82,6 @@ namespace Shooter.Editor
                 seats.Add(new MapVehicleSeat(Local(root, seat.SitPosition), yaw, Points(root, seat.EnterPoints), Points(root, seat.ExitPoints)));
             }
 
-            var weapons = new List<WeaponSpec>();
-            foreach (var mount in vehicle.WeaponMounts)
-            {
-                weapons.Add(mount.WeaponSpec ?? throw new InvalidOperationException("weapon mount " + mount.name + " has no weapon"));
-            }
-
             var drive = vehicle.TryGetComponent<IVehicleTopSpeed>(out var top) ? VehicleDriveSpec.FromTopSpeed(top.TopSpeed) : VehicleDriveSpec.Default;
             return new MapVehicle(
                 spec,
@@ -91,9 +90,24 @@ namespace Shooter.Editor
                 seats,
                 Hull(vehicle),
                 Points(root, vehicle.ExitPoints),
-                weapons,
-                drive,
-                Countermeasures(vehicle));
+                drive);
+        }
+
+        // 座席の武器の値・壊れたときの爆発・フレアは core の MapVehicle に載らないので、同じ並びで別に書き出す。
+        public static MapVehicleArms ToArms(Vehicle vehicle)
+        {
+            if (vehicle == null)
+            {
+                throw new ArgumentNullException(nameof(vehicle));
+            }
+
+            var weapons = new List<WeaponSpec>();
+            foreach (var mount in vehicle.WeaponMounts)
+            {
+                weapons.Add(mount.WeaponSpec ?? throw new InvalidOperationException("weapon mount " + mount.name + " has no weapon"));
+            }
+
+            return new MapVehicleArms(vehicle.Combat, weapons, Countermeasures(vehicle));
         }
 
         // 切ってある VehicleCountermeasures はオフラインでも撒かないので、書き出さずにサーバーでも積んでいないことにする。
