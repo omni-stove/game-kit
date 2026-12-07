@@ -31,7 +31,13 @@
     { "path": "<Gamepad>/buttonWest", "key": "minimal.glyph.gamepad.west" },
     { "path": "<Gamepad>/start", "key": "minimal.glyph.gamepad.start" },
     { "path": "<Gamepad>/select", "key": "minimal.glyph.gamepad.select" },
-    { "path": "<Gamepad>/rightStickPress", "key": "minimal.glyph.gamepad.rightStickPress" }
+    { "path": "<Gamepad>/rightStickPress", "key": "minimal.glyph.gamepad.rightStickPress" },
+    { "path": "<Keyboard>/q", "key": "minimal.glyph.keyboard.q" },
+    { "path": "<Keyboard>/x", "key": "minimal.glyph.keyboard.x" },
+    { "path": "<Keyboard>/leftCtrl", "key": "minimal.glyph.keyboard.ctrl" },
+    { "path": "<Gamepad>/leftTrigger", "key": "minimal.glyph.gamepad.leftTrigger" },
+    { "path": "<Gamepad>/rightTrigger", "key": "minimal.glyph.gamepad.rightTrigger" },
+    { "path": "<Gamepad>/rightShoulder", "key": "minimal.glyph.gamepad.rightShoulder" }
   ],
   "fallbackOrder": ["keyboardMouse", "gamepad"]
 }
