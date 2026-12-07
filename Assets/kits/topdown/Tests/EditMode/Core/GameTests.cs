@@ -10,6 +10,7 @@ namespace TopDown.Core.Tests
     public sealed class GameTests
     {
         private const float _frame = 1f / 60f;
+        private static readonly int[] _poisonHurts = { 3, 3 };
 
         [Test]
         public void TheGamePutsThePlayerAloneOnItsSide()
@@ -144,7 +145,7 @@ namespace TopDown.Core.Tests
 
             Run(game, InputFrame.None, 1.2f);
 
-            Assert.That(hurts, Is.EqualTo(new[] { 3, 3 }));
+            Assert.That(hurts, Is.EqualTo(_poisonHurts));
         }
 
         [Test]

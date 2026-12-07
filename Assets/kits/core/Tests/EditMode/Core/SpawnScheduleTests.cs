@@ -7,12 +7,12 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class SpawnScheduleTests
     {
-        private static readonly string[] KeyOrderNames = { "first", "tieA", "tieB", "late" };
-        private static readonly string[] BcNames = { "b", "c" };
-        private static readonly string[] AbNames = { "a", "b" };
-        private static readonly int[] UnorderedValues = { 3, 1, 2, 1, 3 };
-        private static readonly int[] OrderedValues = { 1, 1, 2, 3, 3 };
-        private static readonly string[] YxzNames = { "y", "x", "z" };
+        private static readonly string[] _keyOrderNames = { "first", "tieA", "tieB", "late" };
+        private static readonly string[] _bcNames = { "b", "c" };
+        private static readonly string[] _abNames = { "a", "b" };
+        private static readonly int[] _unorderedValues = { 3, 1, 2, 1, 3 };
+        private static readonly int[] _orderedValues = { 1, 1, 2, 3, 3 };
+        private static readonly string[] _yxzNames = { "y", "x", "z" };
 
         [Test]
         public void EntriesComeOutInKeyOrderWithTiesInWrittenOrder()
@@ -21,7 +21,7 @@ namespace GameKit.Core.Tests
                 new[] { new Entry("late", 5.0), new Entry("first", 1.0), new Entry("tieA", 3.0), new Entry("tieB", 3.0) },
                 entry => entry.At);
 
-            Assert.That(Names(schedule.Entries), Is.EqualTo(KeyOrderNames));
+            Assert.That(Names(schedule.Entries), Is.EqualTo(_keyOrderNames));
             Assert.That(schedule.KeyAt(3), Is.EqualTo(5.0));
         }
 
@@ -37,7 +37,7 @@ namespace GameKit.Core.Tests
 
             var due = new List<Entry>();
             Assert.That(schedule.TakeDue(2.0, due), Is.EqualTo(2));
-            Assert.That(Names(due), Is.EqualTo(BcNames));
+            Assert.That(Names(due), Is.EqualTo(_bcNames));
             Assert.That(schedule.Finished, Is.True);
             Assert.That(schedule.TryNext(100.0, out _), Is.False);
         }
@@ -50,7 +50,7 @@ namespace GameKit.Core.Tests
 
             schedule.TakeDue(25.0, due);
 
-            Assert.That(Names(due), Is.EqualTo(AbNames));
+            Assert.That(Names(due), Is.EqualTo(_abNames));
             Assert.That(schedule.NextIndex, Is.EqualTo(2));
         }
 
@@ -95,11 +95,11 @@ namespace GameKit.Core.Tests
         [Test]
         public void StableOrderKeepsTheWrittenOrderOfEqualKeys()
         {
-            var ordered = StableOrder.By(UnorderedValues, value => value);
-            Assert.That(ordered, Is.EqualTo(OrderedValues));
+            var ordered = StableOrder.By(_unorderedValues, value => value);
+            Assert.That(ordered, Is.EqualTo(_orderedValues));
 
             var named = StableOrder.By(new[] { new Entry("x", 2.0), new Entry("y", 1.0), new Entry("z", 2.0) }, entry => entry.At);
-            Assert.That(Names(named), Is.EqualTo(YxzNames));
+            Assert.That(Names(named), Is.EqualTo(_yxzNames));
         }
 
         private static List<string> Names(IEnumerable<Entry> entries)
