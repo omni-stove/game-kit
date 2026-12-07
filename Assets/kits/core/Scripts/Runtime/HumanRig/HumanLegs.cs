@@ -76,9 +76,9 @@ namespace GameKit.Runtime
             var bend = thigh - Vector3.Project(thigh, reach);
             var pole = lower.position + (bend.sqrMagnitude > _minBend ? bend.normalized : fallbackKnee);
             var solved = TwoBoneIk.Solve(
-                ToNumerics(upper.position), ToNumerics(lower.position), ToNumerics(foot.position), ToNumerics(pole), ToNumerics(position));
-            upper.rotation = ToUnity(solved.RootRotation) * upper.rotation;
-            lower.rotation = ToUnity(solved.MidRotation) * lower.rotation;
+                upper.position.ToNumerics(), lower.position.ToNumerics(), foot.position.ToNumerics(), pole.ToNumerics(), position.ToNumerics());
+            upper.rotation = solved.RootRotation.ToUnity() * upper.rotation;
+            lower.rotation = solved.MidRotation.ToUnity() * lower.rotation;
             foot.rotation = rotation;
         }
 
@@ -94,9 +94,5 @@ namespace GameKit.Runtime
 
             return false;
         }
-
-        private static System.Numerics.Vector3 ToNumerics(Vector3 v) => new System.Numerics.Vector3(v.x, v.y, v.z);
-
-        private static Quaternion ToUnity(System.Numerics.Quaternion q) => new Quaternion(q.X, q.Y, q.Z, q.W);
     }
 }

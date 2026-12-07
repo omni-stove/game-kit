@@ -79,7 +79,7 @@ namespace GameKit.Runtime
 
         public bool IsSuspended => _suspended;
 
-        public Vector3 Focus => ToUnity(Follower.Focus);
+        public Vector3 Focus => Follower.Focus.ToUnity();
 
         public CameraFeelSample Feel => _lastFeel;
 
@@ -184,7 +184,7 @@ namespace GameKit.Runtime
                 throw new ArgumentNullException(nameof(target));
             }
 
-            Follow(() => ToNumerics(target.position));
+            Follow(() => target.position.ToNumerics());
             _followedTransform = target;
             _followsTransform = true;
         }
@@ -200,7 +200,7 @@ namespace GameKit.Runtime
 
         public void Punch(Vector3 direction, float strength)
         {
-            Feeler.Punch(ToNumerics(direction), strength);
+            Feeler.Punch(direction.ToNumerics(), strength);
             Debug.Log(CameraRigLog.Punched(direction, strength), this);
         }
 
@@ -224,7 +224,7 @@ namespace GameKit.Runtime
             _lastTarget = target;
             _hasLastTarget = true;
             _targetVelocity = NumericsVector3.Zero;
-            Debug.Log(CameraRigLog.Snapped(ToUnity(target)), this);
+            Debug.Log(CameraRigLog.Snapped(target.ToUnity()), this);
 
             if (!_suspended)
             {
@@ -306,7 +306,7 @@ namespace GameKit.Runtime
 
             if (firstCapture)
             {
-                Debug.Log(CameraRigLog.Acquired(ToUnity(target), camera.name), this);
+                Debug.Log(CameraRigLog.Acquired(target.ToUnity(), camera.name), this);
             }
 
             Apply(focus, feel);
@@ -339,7 +339,7 @@ namespace GameKit.Runtime
                 return _feelInput();
             }
 
-            var velocity = ToUnity(_targetVelocity);
+            var velocity = _targetVelocity.ToUnity();
             var right = _lookRotation * Vector3.right;
             var horizontal = new Vector3(velocity.x, 0f, velocity.z);
             return new CameraFeelInput(horizontal.magnitude, Vector3.Dot(horizontal, right), 0f, false, 0f);
@@ -381,7 +381,7 @@ namespace GameKit.Runtime
                 return;
             }
 
-            var focusPoint = ToUnity(focus);
+            var focusPoint = focus.ToUnity();
             var basePosition = focusPoint + _offset;
             var toFocus = focusPoint - basePosition;
 
@@ -391,11 +391,11 @@ namespace GameKit.Runtime
                 _lookRotation = Quaternion.LookRotation(toFocus, Vector3.up);
             }
 
-            var rotationOffset = ToUnity(feel.RotationOffset);
+            var rotationOffset = feel.RotationOffset.ToUnity();
             var rotation = _lookRotation
                 * Quaternion.Euler(rotationOffset)
                 * Quaternion.AngleAxis(feel.Roll, Vector3.forward);
-            var position = basePosition + (_lookRotation * ToUnity(feel.PositionOffset));
+            var position = basePosition + (_lookRotation * feel.PositionOffset.ToUnity());
 
             camera.transform.SetPositionAndRotation(position, rotation);
             camera.fieldOfView = Mathf.Clamp(_baseFov + feel.FovBoost, 1f, 179f);
@@ -484,16 +484,6 @@ namespace GameKit.Runtime
         private static bool IsFinite(float value)
         {
             return !float.IsNaN(value) && !float.IsInfinity(value);
-        }
-
-        private static Vector3 ToUnity(NumericsVector3 value)
-        {
-            return new Vector3(value.X, value.Y, value.Z);
-        }
-
-        private static NumericsVector3 ToNumerics(Vector3 value)
-        {
-            return new NumericsVector3(value.x, value.y, value.z);
         }
     }
 

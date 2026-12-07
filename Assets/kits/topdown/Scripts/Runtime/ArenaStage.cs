@@ -146,11 +146,6 @@ namespace TopDown.Runtime
             return text.ToString();
         }
 
-        // core に UnityEngine と System.Numerics の Vector3 を変える型が無いので、Minimal サンプルの MinimalStage と同じものをここで持つ。
-        public static Vector3 ToUnity(System.Numerics.Vector3 v) => new Vector3(v.X, v.Y, v.Z);
-
-        public static System.Numerics.Vector3 ToNumerics(Vector3 v) => new System.Numerics.Vector3(v.x, v.y, v.z);
-
         // 床・壁・扉の数と、敵の数と並びの種類、体の形が合えば使える。箱の大きさと位置は Place で毎回 JSON から決め直す。
         public bool Fits(Game game)
         {
@@ -268,16 +263,16 @@ namespace TopDown.Runtime
         {
             for (var i = 0; i < pieces.Count; i++)
             {
-                pieces[i].localPosition = ToUnity(boxes[i].Center);
+                pieces[i].localPosition = boxes[i].Center.ToUnity();
                 pieces[i].localRotation = Quaternion.identity;
-                pieces[i].localScale = ToUnity(boxes[i].Size);
+                pieces[i].localScale = boxes[i].Size.ToUnity();
                 pieces[i].gameObject.SetActive(true);
             }
         }
 
         private static void PlaceActor(Transform piece, System.Numerics.Vector3 feet, System.Numerics.Vector3 facing)
         {
-            piece.localPosition = ToUnity(feet);
+            piece.localPosition = feet.ToUnity();
             var forward = new Vector3(facing.X, 0f, facing.Z);
             if (forward.sqrMagnitude > 0f)
             {

@@ -42,7 +42,7 @@ namespace GameKit.Runtime
         protected override void Track(Touchscreen screen, float width, float height)
         {
             var area = _button.Area;
-            var held = Finger.Update(screen, point => area.Contains(ToNumerics(point), width, height));
+            var held = Finger.Update(screen, point => area.Contains(point.ToNumerics(), width, height));
             if (held == IsPressed)
             {
                 return;
@@ -55,7 +55,7 @@ namespace GameKit.Runtime
         protected override void Draw(float width, float height)
         {
             var area = _button.Area;
-            var rect = GuiRect(ToUnity(area.CenterPixels(width, height)), area.RadiusPixels(width, height), height);
+            var rect = GuiRect(area.CenterPixels(width, height).ToUnity(), area.RadiusPixels(width, height), height);
             if (IsPressed && _pressedImage.IsSet)
             {
                 DrawImage(_pressedImage.Asset, rect, Color.white);

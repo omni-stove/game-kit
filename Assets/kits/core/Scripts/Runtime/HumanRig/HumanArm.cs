@@ -153,13 +153,13 @@ namespace GameKit.Runtime
             Upper.localRotation = _upperRest;
             Lower.localRotation = _lowerStart;
             var solved = TwoBoneIk.Solve(
-                ToNumerics(Upper.position), ToNumerics(Lower.position), ToNumerics(Hand.position),
-                ToNumerics(pole), ToNumerics(WristFor(grip)));
+                Upper.position.ToNumerics(), Lower.position.ToNumerics(), Hand.position.ToNumerics(),
+                pole.ToNumerics(), WristFor(grip).ToNumerics());
             var hand = HandRotation(grip);
 
             // 上腕を回すと前腕も動くので、両方を解いてから混ぜる。
-            Upper.rotation = ToUnity(solved.RootRotation) * Upper.rotation;
-            Lower.rotation = ToUnity(solved.MidRotation) * Lower.rotation;
+            Upper.rotation = solved.RootRotation.ToUnity() * Upper.rotation;
+            Lower.rotation = solved.MidRotation.ToUnity() * Lower.rotation;
             var upper = Upper.rotation;
             var lower = Lower.rotation;
             Upper.rotation = Quaternion.Slerp(animatedUpper, upper, weight);
@@ -260,16 +260,6 @@ namespace GameKit.Runtime
             var degrees = Mathf.DeltaAngle(0f, 2f * Mathf.Atan2(along, turn.w) * Mathf.Rad2Deg);
             Lower.rotation = Quaternion.AngleAxis(degrees * _spec.ForearmTwist * weight, axis) * Lower.rotation;
             Hand.rotation = hand;
-        }
-
-        private static System.Numerics.Vector3 ToNumerics(Vector3 v)
-        {
-            return new System.Numerics.Vector3(v.x, v.y, v.z);
-        }
-
-        private static Quaternion ToUnity(System.Numerics.Quaternion q)
-        {
-            return new Quaternion(q.X, q.Y, q.Z, q.W);
         }
     }
 }

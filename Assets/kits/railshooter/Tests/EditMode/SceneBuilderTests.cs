@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using GameKit.Runtime;
 using NUnit.Framework;
 using RailShooter.Core;
 using RailShooter.Editor;
@@ -135,9 +136,9 @@ namespace RailShooter.Tests
 
             var camera = bootstrap.Camera.transform;
             var game = content.NewGame(StageCatalog.OpeningId);
-            var toShip = RailStage.ToUnity(game.ShipPosition) - camera.position;
+            var toShip = game.ShipPosition.ToUnity() - camera.position;
             Assert.That(Vector3.Dot(toShip, camera.forward), Is.GreaterThan(0f), "the ship is in front of the camera");
-            Assert.That(Vector3.Dot(camera.forward, RailStage.ToUnity(game.Pose.Forward)), Is.GreaterThan(0f), "the camera faces the way the path goes");
+            Assert.That(Vector3.Dot(camera.forward, game.Pose.Forward.ToUnity()), Is.GreaterThan(0f), "the camera faces the way the path goes");
         }
 
         [Test]
@@ -198,7 +199,7 @@ namespace RailShooter.Tests
                 var bootstrap = SceneBuilder.PopulateScene(_scene, content, ViewSpec.Default, files);
 
                 var game = content.NewGame("other");
-                var toShip = RailStage.ToUnity(game.ShipPosition) - bootstrap.Camera.transform.position;
+                var toShip = game.ShipPosition.ToUnity() - bootstrap.Camera.transform.position;
                 Assert.That(Vector3.Dot(toShip, bootstrap.Camera.transform.forward), Is.GreaterThan(0f));
             }
             finally
@@ -226,7 +227,7 @@ namespace RailShooter.Tests
                 Assert.That(Bootstrap.PickStage(bootstrap.ReadContent(problems), bootstrap.StageId, problems).Id, Is.EqualTo("other"));
                 Assert.That(problems, Is.Empty, "Play flies the given stage without saying it is missing");
                 var game = content.NewGame("other");
-                var toShip = RailStage.ToUnity(game.ShipPosition) - bootstrap.Camera.transform.position;
+                var toShip = game.ShipPosition.ToUnity() - bootstrap.Camera.transform.position;
                 Assert.That(Vector3.Dot(toShip, bootstrap.Camera.transform.forward), Is.GreaterThan(0f));
             }
             finally

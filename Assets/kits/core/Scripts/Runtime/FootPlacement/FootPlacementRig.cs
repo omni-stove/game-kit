@@ -1,8 +1,6 @@
 using System;
 using GameKit.Core;
 using UnityEngine;
-using NQuaternion = System.Numerics.Quaternion;
-using NVector3 = System.Numerics.Vector3;
 
 namespace GameKit.Runtime
 {
@@ -194,9 +192,9 @@ namespace GameKit.Runtime
 
             var pose = _solver.Solve(
                 floor,
-                ToNumerics(_animatedFeet[LeftFoot]),
+                _animatedFeet[LeftFoot].ToNumerics(),
                 _groundHits[LeftFoot],
-                ToNumerics(_animatedFeet[RightFoot]),
+                _animatedFeet[RightFoot].ToNumerics(),
                 _groundHits[RightFoot],
                 _weight);
             var drop = new Vector3(0f, -pose.PelvisDrop, 0f);
@@ -211,8 +209,8 @@ namespace GameKit.Runtime
                 }
                 else
                 {
-                    _targets[i] = ToUnity(placed.Position);
-                    _tilts[i] = ToUnity(placed.Tilt);
+                    _targets[i] = placed.Position.ToUnity();
+                    _tilts[i] = placed.Tilt.ToUnity();
                 }
             }
 
@@ -230,11 +228,11 @@ namespace GameKit.Runtime
                 var upper = leg.Upper.position + drop;
                 var lower = leg.Lower.position + drop;
                 _solved[i] = TwoBoneIk.Solve(
-                    ToNumerics(upper),
-                    ToNumerics(lower),
-                    ToNumerics(foot),
-                    ToNumerics(Pole(upper, lower, foot)),
-                    ToNumerics(_targets[i]));
+                    upper.ToNumerics(),
+                    lower.ToNumerics(),
+                    foot.ToNumerics(),
+                    Pole(upper, lower, foot).ToNumerics(),
+                    _targets[i].ToNumerics());
                 _bends[i] = true;
             }
 
@@ -249,8 +247,8 @@ namespace GameKit.Runtime
                 var leg = _legs[i];
                 if (_bends[i])
                 {
-                    leg.Upper.rotation = ToUnity(_solved[i].RootRotation) * leg.Upper.rotation;
-                    leg.Lower.rotation = ToUnity(_solved[i].MidRotation) * leg.Lower.rotation;
+                    leg.Upper.rotation = _solved[i].RootRotation.ToUnity() * leg.Upper.rotation;
+                    leg.Lower.rotation = _solved[i].MidRotation.ToUnity() * leg.Lower.rotation;
                 }
 
                 if (_bends[i] || Math.Abs(_tilts[i].w) < _untouchedTiltW)
@@ -308,18 +306,18 @@ namespace GameKit.Runtime
             var root = transform;
             var animated = _animatedFeet[index];
             var lift = new Vector3(animated.x, animated.y - _spec.FootHeight, animated.z);
-            var direction = ToNumerics(_bodyVelocity);
+            var direction = _bodyVelocity.ToNumerics();
             var predicted = StairStepPlanner.PredictLanding(
-                ToNumerics(root.position),
+                root.position.ToNumerics(),
                 direction,
                 swingSeconds,
-                ToNumerics(root.rotation * leg.LandingOffset));
+                (root.rotation * leg.LandingOffset).ToNumerics());
             for (var k = 0; k < _probeHeights.Length; k++)
             {
-                _probeHeights[k] = GroundHeightAt(ToUnity(_planner.ProbePoint(predicted, direction, k)), floor);
+                _probeHeights[k] = GroundHeightAt(_planner.ProbePoint(predicted, direction, k).ToUnity(), floor);
             }
 
-            var plan = _planner.PlanLanding(index, ToNumerics(lift), predicted, direction, _probeHeights);
+            var plan = _planner.PlanLanding(index, lift.ToNumerics(), predicted, direction, _probeHeights);
             leg.SwingSeconds = swingSeconds;
             return plan.Adjusted || Math.Abs(plan.Landing.Y - floor) >= _stairSpec.EdgeHeight;
         }
@@ -335,7 +333,7 @@ namespace GameKit.Runtime
             }
 
             var progress = Mathf.Clamp01((_clock - leg.SwingStart) / leg.SwingSeconds);
-            var arc = ToUnity(plan.PositionAt(progress));
+            var arc = plan.PositionAt(progress).ToUnity();
             var horizontal = Vector3.Lerp(arc, animated, progress);
             return new Vector3(horizontal.x, arc.y + _spec.FootHeight, horizontal.z);
         }
@@ -353,8 +351,8 @@ namespace GameKit.Runtime
 
         private FootGroundHit CastFoot(Vector3 animatedFoot, float floor)
         {
-            var origin = ToUnity(_solver.RayOrigin(ToNumerics(animatedFoot), floor));
-            return TryCast(origin, out var hit) ? new FootGroundHit(ToNumerics(hit.point), ToNumerics(hit.normal)) : FootGroundHit.None;
+            var origin = _solver.RayOrigin(animatedFoot.ToNumerics(), floor).ToUnity();
+            return TryCast(origin, out var hit) ? new FootGroundHit(hit.point.ToNumerics(), hit.normal.ToNumerics()) : FootGroundHit.None;
         }
 
         // 当たらない点を低い地面とすると穴の手前に縁ができて寄せ先を誤るので、床と同じ高さとみなす。
@@ -552,21 +550,6 @@ namespace GameKit.Runtime
 
             _warned = true;
             Debug.LogWarning($"{LogTag} '{name}' の足の IK を切ります: {reason}", this);
-        }
-
-        private static NVector3 ToNumerics(Vector3 value)
-        {
-            return new NVector3(value.x, value.y, value.z);
-        }
-
-        private static Vector3 ToUnity(NVector3 value)
-        {
-            return new Vector3(value.X, value.Y, value.Z);
-        }
-
-        private static Quaternion ToUnity(NQuaternion value)
-        {
-            return new Quaternion(value.X, value.Y, value.Z, value.W);
         }
 
         private sealed class Leg

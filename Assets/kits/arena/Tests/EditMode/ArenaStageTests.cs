@@ -30,8 +30,8 @@ namespace Arena.Tests
             _stage = ArenaStage.Create(game, new Look());
 
             Assert.That(_stage.name, Is.EqualTo(ArenaStage.StageName));
-            Assert.That(_stage.Floor.localPosition, Is.EqualTo(ArenaStage.ToUnity(game.Stage.Floor.Center)));
-            Assert.That(_stage.Floor.localScale, Is.EqualTo(ArenaStage.ToUnity(game.Stage.Floor.Size)));
+            Assert.That(_stage.Floor.localPosition, Is.EqualTo(game.Stage.Floor.Center.ToUnity()));
+            Assert.That(_stage.Floor.localScale, Is.EqualTo(game.Stage.Floor.Size.ToUnity()));
             Assert.That(_stage.Walls, Has.Count.EqualTo(game.Stage.Walls.Count));
             Assert.That(_stage.Obstacles, Has.Count.EqualTo(game.Stage.Obstacles.Count));
             AssertBlocks(_stage.Walls, game.Stage.Walls, ArenaStage.WallColor);
@@ -46,8 +46,8 @@ namespace Arena.Tests
                 Spec.DefaultRobotRadius / StandInShapes.BuiltinCapsuleRadius)));
             Assert.That(body.localPosition, Is.EqualTo(new Vector3(0f, Spec.DefaultRobotHeight / 2f, 0f)), "the capsule stands on its feet");
             Assert.That(_stage.Robots[0].Find(ArenaStage.FacingName).GetComponent<StandInTint>().Color, Is.EqualTo(ArenaStage.FacingColor));
-            Assert.That(_stage.Robots[0].localPosition, Is.EqualTo(ArenaStage.ToUnity(game.First.Position)));
-            Assert.That(_stage.Robots[1].localPosition, Is.EqualTo(ArenaStage.ToUnity(game.Second.Position)));
+            Assert.That(_stage.Robots[0].localPosition, Is.EqualTo(game.First.Position.ToUnity()));
+            Assert.That(_stage.Robots[1].localPosition, Is.EqualTo(game.Second.Position.ToUnity()));
             Assert.That(_stage.Shots, Is.Empty, "no shot flies before the match starts");
             Assert.That(_stage.GetComponentsInChildren<Collider>(), Is.Empty, "the collisions live in GameKit.World");
         }
@@ -77,7 +77,7 @@ namespace Arena.Tests
             var shot = game.Projectiles[0];
             Assert.That(_stage.Shots, Has.Count.EqualTo(game.Projectiles.Count));
             Assert.That(_stage.Shots[0].gameObject.activeSelf, Is.True);
-            Assert.That(_stage.Shots[0].localPosition, Is.EqualTo(ArenaStage.ToUnity(shot.Position)));
+            Assert.That(_stage.Shots[0].localPosition, Is.EqualTo(shot.Position.ToUnity()));
             Assert.That(_stage.Shots[0].localScale, Is.EqualTo(Vector3.one * (shot.HitRadius * 2f)));
             Assert.That(_stage.Shots[0].Find(ArenaStage.BodyName).GetComponent<StandInTint>().Color, Is.EqualTo(ArenaStage.FirstShotColor));
 
@@ -161,11 +161,8 @@ namespace Arena.Tests
         }
 
         [Test]
-        public void TheVectorsRoundTripBetweenUnityAndNumerics()
+        public void EachRobotHasItsOwnColor()
         {
-            var v = new System.Numerics.Vector3(1.5f, -2f, 3.25f);
-
-            Assert.That(ArenaStage.ToNumerics(ArenaStage.ToUnity(v)), Is.EqualTo(v));
             Assert.That(ArenaStage.ColorOf(Game.FirstId), Is.EqualTo(ArenaStage.FirstColor));
             Assert.That(ArenaStage.ColorOf(Game.SecondId), Is.EqualTo(ArenaStage.SecondColor));
         }
@@ -174,8 +171,8 @@ namespace Arena.Tests
         {
             for (var i = 0; i < boxes.Count; i++)
             {
-                Assert.That(pieces[i].localPosition, Is.EqualTo(ArenaStage.ToUnity(boxes[i].Center)));
-                Assert.That(pieces[i].localScale, Is.EqualTo(ArenaStage.ToUnity(boxes[i].Size)));
+                Assert.That(pieces[i].localPosition, Is.EqualTo(boxes[i].Center.ToUnity()));
+                Assert.That(pieces[i].localScale, Is.EqualTo(boxes[i].Size.ToUnity()));
                 var body = pieces[i].Find(ArenaStage.BodyName);
                 Assert.That(body.localScale, Is.EqualTo(Vector3.one), "the block is a unit box stretched by its root");
                 Assert.That(body.GetComponent<StandInTint>().Color, Is.EqualTo(color));

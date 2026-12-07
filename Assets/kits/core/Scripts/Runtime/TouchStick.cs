@@ -57,11 +57,11 @@ namespace GameKit.Runtime
             var area = _stick.Area;
             var center = area.CenterPixels(width, height);
             var radius = area.RadiusPixels(width, height);
-            var held = Finger.Update(screen, point => area.Contains(ToNumerics(point), width, height));
-            var offset = held ? ToNumerics(Finger.Position) - center : System.Numerics.Vector2.Zero;
+            var held = Finger.Update(screen, point => area.Contains(point.ToNumerics(), width, height));
+            var offset = held ? Finger.Position.ToNumerics() - center : System.Numerics.Vector2.Zero;
 
-            _knobOffset = ToUnity(TouchStickSpec.KnobOffset(offset, radius));
-            SetValue(ToUnity(ToDeviceValue(_stick.Output(offset, radius))));
+            _knobOffset = TouchStickSpec.KnobOffset(offset, radius).ToUnity();
+            SetValue(ToDeviceValue(_stick.Output(offset, radius)).ToUnity());
         }
 
         // アクションの値が Spec の不感帯どおりになるよう、割り当ての stickDeadzone、機器の stickDeadzone の順に逆算する。
@@ -118,7 +118,7 @@ namespace GameKit.Runtime
         protected override void Draw(float width, float height)
         {
             var area = _stick.Area;
-            var center = ToUnity(area.CenterPixels(width, height));
+            var center = area.CenterPixels(width, height).ToUnity();
             var radius = area.RadiusPixels(width, height);
 
             var baseImage = _baseImage.Resolve(BuiltBase);

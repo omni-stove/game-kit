@@ -64,7 +64,7 @@ namespace GameKit.Samples.Minimal
 
             stage._floor = Piece(FloorName, root.transform, look.Floor.Asset, parent =>
             {
-                var body = StandInShapes.Box(BodyName, parent, ToUnity(spec.FloorHalfExtents * 2f), FloorColor, material);
+                var body = StandInShapes.Box(BodyName, parent, (spec.FloorHalfExtents * 2f).ToUnity(), FloorColor, material);
                 body.transform.localPosition = new Vector3(0f, -spec.FloorHalfExtents.Y, 0f);
             });
 
@@ -82,7 +82,7 @@ namespace GameKit.Samples.Minimal
                 stage._friendlyTargets.Add(isFriendly);
                 stage._targets.Add(Piece(TargetNamePrefix + i, root.transform, prefab, parent =>
                 {
-                    var body = StandInShapes.Box(BodyName, parent, ToUnity(spec.TargetHalfExtents * 2f), color, material);
+                    var body = StandInShapes.Box(BodyName, parent, (spec.TargetHalfExtents * 2f).ToUnity(), color, material);
                     body.transform.localPosition = new Vector3(0f, spec.TargetHalfExtents.Y, 0f);
                 }));
             }
@@ -90,10 +90,6 @@ namespace GameKit.Samples.Minimal
             stage.Place(spec);
             return stage;
         }
-
-        public static Vector3 ToUnity(System.Numerics.Vector3 v) => new Vector3(v.X, v.Y, v.Z);
-
-        public static System.Numerics.Vector3 ToNumerics(Vector3 v) => new System.Numerics.Vector3(v.x, v.y, v.z);
 
         public bool Fits(MinimalSpec spec)
         {
@@ -156,7 +152,7 @@ namespace GameKit.Samples.Minimal
             _floor.localRotation = Quaternion.identity;
             for (var i = 0; i < _targets.Count; i++)
             {
-                _targets[i].localPosition = ToUnity(spec.TargetPositions[i]);
+                _targets[i].localPosition = spec.TargetPositions[i].ToUnity();
                 _targets[i].localRotation = Quaternion.identity;
                 _targets[i].gameObject.SetActive(true);
             }
@@ -166,7 +162,7 @@ namespace GameKit.Samples.Minimal
 
         public void PlacePlayer(System.Numerics.Vector3 feet, System.Numerics.Vector3 facing)
         {
-            _player.localPosition = ToUnity(feet);
+            _player.localPosition = feet.ToUnity();
             var forward = new Vector3(facing.X, 0f, facing.Z);
             if (forward.sqrMagnitude > 0f)
             {

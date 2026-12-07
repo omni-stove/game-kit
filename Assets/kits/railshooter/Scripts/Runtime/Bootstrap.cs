@@ -402,7 +402,7 @@ namespace RailShooter.Runtime
             }
 
             var pose = Chase.Pose(Game);
-            _camera.transform.SetPositionAndRotation(RailStage.ToUnity(pose.Position), RailStage.Rotation(pose));
+            _camera.transform.SetPositionAndRotation(pose.Position.ToUnity(), RailStage.Rotation(pose));
         }
 
         private void EnsureCamera()

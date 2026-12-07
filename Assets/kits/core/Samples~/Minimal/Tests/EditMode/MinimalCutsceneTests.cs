@@ -113,7 +113,7 @@ namespace GameKit.Samples.Minimal.Tests
             Assert.That(placed.Select(a => a.AnchorId), Is.EqualTo(_anchorIds));
             foreach (var anchor in placed)
             {
-                Assert.That(anchor.transform.position, Is.EqualTo(MinimalStage.ToUnity(anchors.Find(anchor.AnchorId).Position)), anchor.AnchorId);
+                Assert.That(anchor.transform.position, Is.EqualTo(anchors.Find(anchor.AnchorId).Position.ToUnity()), anchor.AnchorId);
             }
 
             var collected = CutsceneAnchor.CollectById();

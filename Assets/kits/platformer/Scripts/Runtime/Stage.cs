@@ -111,8 +111,6 @@ namespace Platformer.Runtime
             return stage;
         }
 
-        public static Vector3 ToUnity(System.Numerics.Vector2 v, float depth = 0f) => new Vector3(v.X, v.Y, depth);
-
         // 別の Game を渡されたら自機から作り直し、同じ Game でも部屋か敵が入れ替わっていたら部屋を作り直す。
         // 敵まで比べるのは、Continue でセーブした部屋に戻ると、部屋は同じでも敵が作り直されるため。
         public void Sync(Game game)
@@ -237,7 +235,7 @@ namespace Platformer.Runtime
                 }
 
                 var cell = pickup.At.Cell(size);
-                piece.localPosition = ToUnity(cell.Center);
+                piece.localPosition = cell.Center.ToUnity();
                 piece.localScale = Vector3.one * size;
                 _pickups.Add(piece);
             }
@@ -247,7 +245,7 @@ namespace Platformer.Runtime
                 var point = room.SavePoints[i];
                 var piece = Footed(
                     SavePointNamePrefix + i, _roomRoot, _look.SavePoint.Asset, SavePointWidth * size, SavePointHeight * size, SavePointColor, material, out var tint);
-                piece.localPosition = ToUnity(point.At.Feet(size));
+                piece.localPosition = point.At.Feet(size).ToUnity();
                 _savePoints.Add(piece);
                 _savePointTints.Add(tint);
             }
@@ -285,7 +283,7 @@ namespace Platformer.Runtime
             if (hit.HasValue)
             {
                 var box = hit.Value;
-                _attack.localPosition = ToUnity(box.Center, AttackDepth);
+                _attack.localPosition = AtDepth(box.Center, AttackDepth);
                 _attack.localScale = new Vector3(box.Width, box.Height, 1f);
             }
         }
@@ -343,7 +341,7 @@ namespace Platformer.Runtime
                 _shots[i].gameObject.SetActive(active);
                 if (active)
                 {
-                    _shots[i].localPosition = ToUnity(shots[i].Center, ShotDepth);
+                    _shots[i].localPosition = AtDepth(shots[i].Center, ShotDepth);
                     _shots[i].localScale = Vector3.one * shots[i].From.ShotSize;
                 }
             }
@@ -372,8 +370,14 @@ namespace Platformer.Runtime
 
         private static void PlaceActor(Transform piece, System.Numerics.Vector2 feet, int facing)
         {
-            piece.localPosition = ToUnity(feet);
+            piece.localPosition = feet.ToUnity();
             piece.localRotation = facing < 0 ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
+        }
+
+        private static Vector3 AtDepth(System.Numerics.Vector2 at, float depth)
+        {
+            var flat = at.ToUnity();
+            return new Vector3(flat.x, flat.y, depth);
         }
 
         // 中心を原点にした 1 x 1 x 1 の差し替えか、standIn の大きさの仮の箱を Body として持つ根。大きさと位置は根で決める。

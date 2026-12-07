@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using Action3D.Core;
 using Action3D.Runtime;
+using GameKit.Runtime;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -216,8 +217,8 @@ namespace Action3D.Editor
             var orbit = new Orbit(spec);
             orbit.Reset(game.Player.Facing);
             var focus = orbit.Focus(game.Player.Feet);
-            var offset = StageView.ToUnity(orbit.Offset(focus, game.Stage));
-            var position = StageView.ToUnity(focus) + offset;
+            var offset = orbit.Offset(focus, game.Stage).ToUnity();
+            var position = focus.ToUnity() + offset;
             var rotation = offset.sqrMagnitude > 0f ? Quaternion.LookRotation(-offset) : StageView.Yaw(game.Player.Facing);
             camera.transform.SetPositionAndRotation(position, rotation);
         }

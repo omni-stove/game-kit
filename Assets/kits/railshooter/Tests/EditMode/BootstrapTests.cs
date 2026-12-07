@@ -230,7 +230,7 @@ namespace RailShooter.Tests
             Assert.That(_bootstrap.Game.Stage.Id, Is.EqualTo("quick"));
             Assert.That(_bootstrap.Stage, Is.Not.Null);
             Assert.That(_bootstrap.Stage.Ship, Is.Not.Null);
-            var toShip = RailStage.ToUnity(_bootstrap.Game.ShipPosition) - camera.transform.position;
+            var toShip = _bootstrap.Game.ShipPosition.ToUnity() - camera.transform.position;
             Assert.That(Vector3.Dot(toShip, camera.transform.forward), Is.GreaterThan(0f), "the camera is behind the ship, looking at it");
         }
 

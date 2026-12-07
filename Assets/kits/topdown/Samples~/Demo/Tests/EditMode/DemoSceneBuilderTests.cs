@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GameKit.Runtime;
 using NUnit.Framework;
 using TopDown.Core;
 using TopDown.Editor;
@@ -108,7 +109,7 @@ namespace TopDown.Samples.Demo.Tests
             Assert.That(stage.Floors, Has.Count.EqualTo(game.Arena.Floors.Count));
             Assert.That(stage.Doors, Has.Count.EqualTo(game.Arena.Doors.Count));
             Assert.That(stage.Enemies, Has.Count.EqualTo(DemoDataTests.EnemyCount));
-            Assert.That(stage.Player.localPosition, Is.EqualTo(ArenaStage.ToUnity(game.Player.Position)));
+            Assert.That(stage.Player.localPosition, Is.EqualTo(game.Player.Position.ToUnity()));
         }
 
         [Test]
@@ -118,7 +119,7 @@ namespace TopDown.Samples.Demo.Tests
 
             var bootstrap = DemoSceneBuilder.PopulateScene(_scene);
 
-            var player = ArenaStage.ToUnity(new Game(content).Player.Position);
+            var player = new Game(content).Player.Position.ToUnity();
             var offset = bootstrap.Camera.transform.position - player;
             Assert.That(offset.x, Is.EqualTo(0f).Within(1e-4f));
             Assert.That(offset.y, Is.EqualTo(18f).Within(1e-4f));
