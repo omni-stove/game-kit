@@ -32,8 +32,8 @@ namespace Rts.Core
         public const string LastBuildingItem = "lastBuilding";
         public const string NumbersItem = "numbers";
 
-        public const string ReadingItem = "reading";
-        public const string AliasesItem = "aliases";
+        public const string ReadingItem = VoiceCandidateJson.ReadingItem;
+        public const string AliasesItem = VoiceCandidateJson.AliasesItem;
 
         private const string _kind = "rts voice JSON";
 
@@ -54,7 +54,7 @@ namespace Rts.Core
 
         public static IReadOnlyList<string> ReadingItemNames { get; } = new[] { RtsJson.IdItem, ReadingItem, AliasesItem };
 
-        public static IReadOnlyList<string> ReferenceItemNames { get; } = new[] { ReadingItem, AliasesItem };
+        public static IReadOnlyList<string> ReferenceItemNames { get; } = VoiceCandidateJson.ItemNames;
 
         // ユニットと建物の一覧を受け取り、読みを書いた種類が一覧に無ければ、このファイルの場所を添えて断る。
         // 目印はマップごとに違うので、ここでは確かめない。マップに無い目印の読みは使われないだけになる。
@@ -115,7 +115,7 @@ namespace Rts.Core
 
         private static RtsVoiceLanguage ReadLanguage(ServerDataJson.Fields fields, Catalog<UnitSpec> units, Catalog<BuildingSpec> buildings)
         {
-            var grammar = ReadGrammar(fields);
+            var grammar = VoiceGrammarJson.Read(fields, VoiceSlots.Intents, VoiceSlots.Values);
             var squads = SpecJsonReader.ReadList(fields, SquadsItem, ReadingItemNames, ReadReading);
             var unitReadings = SpecJsonReader.ReadList(fields, UnitsItem, ReadingItemNames, entry => Known(entry, ReadReading(entry), units));
             var buildingReadings = SpecJsonReader.ReadList(fields, BuildingsItem, ReadingItemNames, entry => Known(entry, ReadReading(entry), buildings));
@@ -128,78 +128,15 @@ namespace Rts.Core
             return new RtsVoiceLanguage(grammar, squads, unitReadings, buildingReadings, landmarks, all, lastSquad, lastTarget, lastBuilding, numbers);
         }
 
-        private static VoiceGrammar ReadGrammar(ServerDataJson.Fields fields)
-        {
-            var language = SpecJsonReader.RequireText(fields, VoiceGrammarJson.LanguageItem);
-            var words = SpecJsonReader.ReadList(fields, VoiceGrammarJson.WordsItem, VoiceGrammarJson.WordItemNames, ReadWord);
-            fields.Require(VoiceGrammarJson.IntentsItem);
-            var intents = SpecJsonReader.ReadList(fields, VoiceGrammarJson.IntentsItem, VoiceGrammarJson.IntentItemNames, ReadIntent);
-            var threshold = fields.ReadFloat(VoiceGrammarJson.ThresholdItem, VoiceGrammar.DefaultThreshold);
-            var margin = fields.ReadFloat(VoiceGrammarJson.AmbiguityMarginItem, VoiceGrammar.DefaultAmbiguityMargin);
-            var nearSoundCost = fields.ReadFloat(VoiceGrammarJson.NearSoundCostItem, VoiceGrammar.DefaultNearSoundCost);
-            var maxTextLength = fields.ReadInt(VoiceGrammarJson.MaxTextLengthItem, VoiceGrammar.DefaultMaxTextLength);
-            return SpecJsonReader.Build(
-                fields, VoiceGrammarJson.ItemNames, () => new VoiceGrammar(language, intents, words, threshold, margin, nearSoundCost, maxTextLength));
-        }
-
-        private static VoiceWordSpec ReadWord(ServerDataJson.Fields entry)
-        {
-            var id = SpecJsonReader.RequireText(entry, VoiceGrammarJson.IdItem);
-            entry.Require(VoiceGrammarJson.FormsItem);
-            return new VoiceWordSpec(id, SpecJsonReader.ReadStrings(entry, VoiceGrammarJson.FormsItem));
-        }
-
-        private static VoiceIntentSpec ReadIntent(ServerDataJson.Fields entry)
-        {
-            var id = SpecJsonReader.RequireText(entry, VoiceGrammarJson.IdItem);
-            var slots = SpecJsonReader.ReadList(entry, VoiceGrammarJson.SlotsItem, VoiceGrammarJson.SlotItemNames, ReadSlot);
-            entry.Require(VoiceGrammarJson.PatternsItem);
-            var patterns = SpecJsonReader.ReadStrings(entry, VoiceGrammarJson.PatternsItem);
-            if (!VoiceSlots.IsIntent(id.Trim()))
-            {
-                throw entry.Rejected(
-                    entry.ItemPath(VoiceGrammarJson.IdItem), "the intent '" + id + "' is not an rts voice command (known: " + string.Join(", ", VoiceSlots.Intents) + ")");
-            }
-
-            return new VoiceIntentSpec(id, slots, patterns);
-        }
-
-        private static VoiceSlotSpec ReadSlot(ServerDataJson.Fields entry)
-        {
-            var slot = new VoiceSlotSpec(
-                SpecJsonReader.RequireText(entry, VoiceGrammarJson.IdItem),
-                entry.ReadString(VoiceGrammarJson.ValuesItem, null),
-                entry.ReadBool(VoiceGrammarJson.RequiredItem, true));
-            if (!VoiceSlots.IsValues(slot.ValuesId))
-            {
-                var item = entry.Has(VoiceGrammarJson.ValuesItem) ? VoiceGrammarJson.ValuesItem : VoiceGrammarJson.IdItem;
-                throw entry.Rejected(
-                    entry.ItemPath(item), "the slot takes '" + slot.ValuesId + "', which the rts does not fill (known: " + string.Join(", ", VoiceSlots.Values) + ")");
-            }
-
-            return slot;
-        }
-
         private static VoiceCandidate ReadReading(ServerDataJson.Fields entry)
         {
-            return new VoiceCandidate(
-                SpecJsonReader.RequireText(entry, RtsJson.IdItem),
-                SpecJsonReader.RequireText(entry, ReadingItem),
-                SpecJsonReader.ReadStrings(entry, AliasesItem));
+            return VoiceCandidateJson.ReadWithId(entry, RtsJson.IdItem);
         }
 
         private static VoiceCandidate ReadReference(ServerDataJson.Fields fields, string name, string id)
         {
             var entry = fields.Object(name, ReferenceItemNames);
-            if (entry == null)
-            {
-                return null;
-            }
-
-            return SpecJsonReader.Build(
-                entry,
-                ReferenceItemNames,
-                () => new VoiceCandidate(id, SpecJsonReader.RequireText(entry, ReadingItem), SpecJsonReader.ReadStrings(entry, AliasesItem)));
+            return entry == null ? null : VoiceCandidateJson.Read(entry, id);
         }
 
         private static VoiceCandidate Known<T>(ServerDataJson.Fields entry, VoiceCandidate candidate, Catalog<T> catalog)
