@@ -15,6 +15,11 @@ namespace Adv.Tests
     {
         private static readonly Regex _keyItems = new Regex("\"(?:nameKey|descriptionKey|lineKey|speakerKey|promptKey|textKey)\"\\s*:\\s*\"([^\"]+)\"");
 
+        private static readonly string[] _caseFiles =
+        {
+            CaseFiles.CharactersFile, CaseFiles.PlacesFile, CaseFiles.EvidenceFile, CaseFiles.ScriptsFile, CaseFiles.ChaptersFile,
+        };
+
         private readonly List<string> _logs = new List<string>();
         private readonly List<Bootstrap> _bootstraps = new List<Bootstrap>();
         private Camera _camera;
@@ -49,18 +54,18 @@ namespace Adv.Tests
         [Test]
         public void EveryFileIsInResources()
         {
-            var data = DataFiles.FromResources(ResourcePaths.Folder);
+            var data = ResourcePaths.DataFilesIn(ResourcePaths.Folder);
 
-            foreach (var asset in new[] { data.Characters, data.Places, data.Evidence, data.Scripts, data.Chapters, data.InputActions, data.Strings, data.SaveSlots })
+            foreach (var name in ResourcePaths.DataFileNames)
             {
-                Assert.That(asset, Is.Not.Null);
+                Assert.That(data.IsSet(name), Is.True, name);
             }
         }
 
         [Test]
         public void TheCaseGoesFromANovelThroughAnInvestigationToAConfrontationAndAnEnding()
         {
-            var content = Bootstrap.LoadContent(DataFiles.FromResources(ResourcePaths.Folder));
+            var content = Bootstrap.LoadContent(ResourcePaths.DataFilesIn(ResourcePaths.Folder));
 
             Assert.That(content.Chapters, Has.Count.EqualTo(1));
             Assert.That(content.Chapters[0].Stages.Select(s => s.Type), Is.EqualTo(new[] { "novel", "investigation", "novel", "confrontation", "ending" }));
@@ -69,14 +74,14 @@ namespace Adv.Tests
         [Test]
         public void TheStringsHoldEveryKeyTheCaseAndTheScreensName()
         {
-            var data = DataFiles.FromResources(ResourcePaths.Folder);
-            var table = Bootstrap.LoadStrings(data.Strings);
+            var data = ResourcePaths.DataFilesIn(ResourcePaths.Folder);
+            var table = Bootstrap.LoadStrings(data[ResourcePaths.StringsFile]);
             Assert.That(table, Is.Not.Null);
 
             var keys = new HashSet<string>();
-            foreach (var file in new[] { data.Characters, data.Places, data.Evidence, data.Scripts, data.Chapters })
+            foreach (var file in _caseFiles)
             {
-                foreach (Match match in _keyItems.Matches(file.text))
+                foreach (Match match in _keyItems.Matches(data[file].text))
                 {
                     keys.Add(match.Groups[1].Value);
                 }
@@ -95,7 +100,7 @@ namespace Adv.Tests
         [Test]
         public void TheSaveSlotsAreTheKits()
         {
-            var spec = StorySaveSlotJson.Parse(DataFiles.FromResources(ResourcePaths.Folder).SaveSlots.text, "save-slots");
+            var spec = StorySaveSlotJson.Parse(ResourcePaths.DataFilesIn(ResourcePaths.Folder)[ResourcePaths.SaveSlotsFile].text, "save-slots");
 
             Assert.That(spec.SlotCount, Is.EqualTo(3));
             Assert.That(spec.SlotPrefix, Is.EqualTo("adv-slot-"));
@@ -104,7 +109,7 @@ namespace Adv.Tests
         [Test]
         public void TheCaseIsPlayedToTheEndWithASaveInTheMiddle()
         {
-            var content = Bootstrap.LoadContent(DataFiles.FromResources(ResourcePaths.Folder));
+            var content = Bootstrap.LoadContent(ResourcePaths.DataFilesIn(ResourcePaths.Folder));
             var storage = new MemoryStorage();
             var first = Create(storage);
             first.Begin(content);

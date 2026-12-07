@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using GameKit.Core;
 
 namespace Adv.Core.Tests
 {
@@ -48,12 +49,12 @@ namespace Adv.Core.Tests
 
         public const string Chapters = "{\"chapters\": [{\"id\": \"ch1\", \"nameKey\": \"chapter.1\", \"stages\": [" + Trial + ", " + Ending + "]}]}";
 
-        public static StageTypeSet Types => ConfrontationStageTypes.AddTo();
+        public static StoryTypeSet<IStageType> Types => ConfrontationStageTypes.AddTo();
 
         public static Dictionary<string, string> Files(string chapters = Chapters)
         {
             var files = TestCase.Files(CaseFiles.ScriptsFile, Scripts);
-            files[TestCase.PathOf(CaseFiles.ChaptersFile)] = chapters;
+            files[CaseFiles.ChaptersFile] = chapters;
             return files;
         }
 

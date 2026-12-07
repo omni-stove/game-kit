@@ -376,16 +376,16 @@ namespace Adv.Core.Tests
 
         private static CaseContent Content(string chapters = _chapters)
         {
-            return TestCase.Read(Files(chapters), StageTypeSet.Default.With(new InvestigationStageType()));
+            return TestCase.Read(Files(chapters), StageTypeSets.Default.With(new InvestigationStageType()));
         }
 
         private static Dictionary<string, string> Files(string chapters)
         {
             var files = TestCase.Files();
-            files[TestCase.PathOf(CaseFiles.PlacesFile)] = _places;
-            files[TestCase.PathOf(CaseFiles.CharactersFile)] = _characters;
-            files[TestCase.PathOf(CaseFiles.ScriptsFile)] = _scripts;
-            files[TestCase.PathOf(CaseFiles.ChaptersFile)] = chapters;
+            files[CaseFiles.PlacesFile] = _places;
+            files[CaseFiles.CharactersFile] = _characters;
+            files[CaseFiles.ScriptsFile] = _scripts;
+            files[CaseFiles.ChaptersFile] = chapters;
             return files;
         }
 

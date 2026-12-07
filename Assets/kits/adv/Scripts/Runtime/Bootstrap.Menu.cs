@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using Adv.Core;
+using GameKit.Core;
+using GameKit.Runtime;
 
 namespace Adv.Runtime
 {
@@ -66,7 +68,7 @@ namespace Adv.Runtime
             {
                 if (_menuView == null)
                 {
-                    _menuView = _menuPrefab.Instantiate(transform, () => CreateStandIn<StandInMenuView>("Menu (stand-in)"));
+                    _menuView = StandIns.CreateOrPrefab<MenuView, StandInMenuView>(_menuPrefab, transform, "Menu (stand-in)");
                     _menuView.Hide();
                 }
 
@@ -86,7 +88,7 @@ namespace Adv.Runtime
             }
 
             _menus.Add(new MenuFrame(kind, ids, characterId, blank));
-            Sounds.Play(_audio, _sounds.Choose);
+            _sounds.Choose.Play(_audio);
             _screensDirty = true;
         }
 
@@ -108,13 +110,13 @@ namespace Adv.Runtime
             {
                 case NovelCommand.Up:
                 case NovelCommand.Left:
-                    top.Selected = Wrap(top.Selected - 1, top.Ids.Count);
-                    Sounds.Play(_audio, _sounds.Cursor);
+                    top.Selected = MenuFocus.Move(top.Selected, -1, top.Ids.Count);
+                    _sounds.Cursor.Play(_audio);
                     break;
                 case NovelCommand.Down:
                 case NovelCommand.Right:
-                    top.Selected = Wrap(top.Selected + 1, top.Ids.Count);
-                    Sounds.Play(_audio, _sounds.Cursor);
+                    top.Selected = MenuFocus.Move(top.Selected, 1, top.Ids.Count);
+                    _sounds.Cursor.Play(_audio);
                     break;
                 case NovelCommand.Cancel:
                     if (top.Kind != MenuKind.Title)
@@ -169,13 +171,13 @@ namespace Adv.Runtime
                         _deduction[frame.Blank] = frame.Selected;
                     }
 
-                    Sounds.Play(_audio, _sounds.Choose);
+                    _sounds.Choose.Play(_audio);
                     _menus.RemoveAt(_menus.Count - 1);
                     break;
                 case MenuKind.Title:
                     if (id == ContinueRow)
                     {
-                        Sounds.Play(_audio, Continue() ? _sounds.Choose : _sounds.Wrong);
+                        (Continue() ? _sounds.Choose : _sounds.Wrong).Play(_audio);
                     }
                     else if (id == LoadRow)
                     {
@@ -183,7 +185,7 @@ namespace Adv.Runtime
                     }
                     else
                     {
-                        Sounds.Play(_audio, _sounds.Choose);
+                        _sounds.Choose.Play(_audio);
                         NewGame();
                     }
 
@@ -199,7 +201,7 @@ namespace Adv.Runtime
                     }
                     else
                     {
-                        Sounds.Play(_audio, _sounds.Choose);
+                        _sounds.Choose.Play(_audio);
                         ShowTitle();
                     }
 

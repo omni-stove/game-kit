@@ -9,27 +9,28 @@ namespace Adv.Core
     // ファイル名と項目の場所を添えた TuningJsonException で断る。
     public static class CaseContentJson
     {
-        // readText は Resources のパス (拡張子なし) を受け取り、中身を返す。見つからなければ null を返す。
+        // load は CaseFiles のファイル名を受け取り、中身と誤りに添える名前を返す。見つからなければ中身の無い ContentSource を返す。
+        // folder は見つからないファイルの誤りの文で、ファイルを置く Resources の下のフォルダとして示す。
         public static CaseContent Read(
-            Func<string, string> readText,
+            Func<string, ContentSource> load,
             string folder = CaseFiles.Folder,
-            StageTypeSet stageTypes = null,
+            StoryTypeSet<IStageType> stageTypes = null,
             StoryCommandSet commands = null,
             StoryFlagRules rules = null)
         {
-            if (readText == null)
+            if (load == null)
             {
-                throw new ArgumentNullException(nameof(readText));
+                throw new ArgumentNullException(nameof(load));
             }
 
             var commandSet = commands ?? StoryCommandSet.Default;
             var flagRules = rules ?? StoryFlagRules.Default;
 
-            var characters = ReadFile(readText, folder, CaseFiles.CharactersFile, CharacterJson.Parse);
-            var places = ReadFile(readText, folder, CaseFiles.PlacesFile, PlaceJson.Parse);
-            var evidence = ReadFile(readText, folder, CaseFiles.EvidenceFile, EvidenceJson.Parse);
-            var scriptsSource = CaseFiles.SourceName(CaseFiles.PathIn(folder, CaseFiles.ScriptsFile));
-            var scripts = ReadFile(readText, folder, CaseFiles.ScriptsFile, (text, source) => StoryScriptJson.Parse(text, source, commandSet, flagRules));
+            var characters = ReadFile(load, folder, CaseFiles.CharactersFile, CharacterJson.Parse, out _);
+            var places = ReadFile(load, folder, CaseFiles.PlacesFile, PlaceJson.Parse, out _);
+            var evidence = ReadFile(load, folder, CaseFiles.EvidenceFile, EvidenceJson.Parse, out var evidenceSource);
+            var scripts = ReadFile(
+                load, folder, CaseFiles.ScriptsFile, (text, source) => StoryScriptJson.Parse(text, source, commandSet, flagRules), out var scriptsSource);
 
             var known = new HashSet<string>(StringComparer.Ordinal);
             foreach (var piece in evidence)
@@ -46,26 +47,25 @@ namespace Adv.Core
                     scriptsSource,
                     item,
                     "story script JSON '" + scriptsSource + "' item '" + item + "' names the evidence '" + evidenceId + "', which is not in '"
-                    + CaseFiles.SourceName(CaseFiles.PathIn(folder, CaseFiles.EvidenceFile)) + "'");
+                    + evidenceSource + "'");
             }
 
             var catalog = new CaseCatalog(characters, places, evidence, scripts, commandSet, flagRules);
-            var types = stageTypes ?? StageTypeSet.Default;
-            var chapters = ReadFile(readText, folder, CaseFiles.ChaptersFile, (text, source) => ChapterJson.Parse(text, source, catalog, types));
+            var types = stageTypes ?? StageTypeSets.Default;
+            var chapters = ReadFile(load, folder, CaseFiles.ChaptersFile, (text, source) => ChapterJson.Parse(text, source, catalog, types), out _);
             return new CaseContent(catalog, chapters, types);
         }
 
-        private static T ReadFile<T>(Func<string, string> readText, string folder, string file, Func<string, string, T> parse)
+        private static T ReadFile<T>(Func<string, ContentSource> load, string folder, string file, Func<string, string, T> parse, out string sourceName)
         {
-            var path = CaseFiles.PathIn(folder, file);
-            var source = CaseFiles.SourceName(path);
-            var text = readText(path);
-            if (text == null)
+            var source = load(file);
+            sourceName = source.Name;
+            if (!source.Found)
             {
-                throw new TuningJsonException(source, null, "'" + source + "' was not found; an adventure needs every file under Resources/" + folder);
+                throw new TuningJsonException(sourceName, null, "'" + sourceName + "' was not found; an adventure needs every file under Resources/" + folder);
             }
 
-            return parse(text, source);
+            return parse(source.Text, sourceName);
         }
     }
 }

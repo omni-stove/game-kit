@@ -55,6 +55,37 @@ namespace Adv.Tests
         }
 
         [Test]
+        public void TheDefaultScenePathIsCheckedBeforeTheArguments()
+        {
+            Assert.Throws<ArgumentException>(() => SceneBuilder.ResolveScenePath(new[] { "Unity" }, SceneBuilder.ScenePathArgument, "Case.unity"));
+            Assert.Throws<ArgumentException>(
+                () => SceneBuilder.ResolveScenePath(new[] { SceneBuilder.ScenePathArgument, "Assets/Case.unity" }, SceneBuilder.ScenePathArgument, "Assets/../Case.unity"));
+            Assert.That(SceneBuilder.Kind, Is.EqualTo("adv"));
+        }
+
+        [Test]
+        public void TheBootstrapFieldsHoldTheGivenDataFilesAndNullLeavesThemEmpty()
+        {
+            var kit = ResourcePaths.DataFilesIn(ResourcePaths.Folder);
+
+            var bootstrap = SceneBuilder.PopulateScene(_scene, SceneBuilder.LoadContent(kit), kit);
+
+            Assert.That(bootstrap.Data.Names, Is.EqualTo(ResourcePaths.DataFileNames));
+            foreach (var name in ResourcePaths.DataFileNames)
+            {
+                Assert.That(bootstrap.Data[name], Is.SameAs(kit[name]), name);
+            }
+
+            bootstrap.UseData(null);
+            foreach (var name in ResourcePaths.DataFileNames)
+            {
+                Assert.That(bootstrap.Data.IsSet(name), Is.False, name);
+            }
+
+            Assert.That(ResourcePaths.CaseSourceName(Adv.Core.CaseFiles.ChaptersFile), Is.EqualTo("Adv/chapters.json"));
+        }
+
+        [Test]
         public void TheSceneHoldsTheCameraAndTheBootstrapWithItsWindowAndStage()
         {
             var bootstrap = SceneBuilder.PopulateScene(_scene, SceneBuilder.LoadContent());
@@ -77,11 +108,12 @@ namespace Adv.Tests
         {
             var bootstrap = SceneBuilder.PopulateScene(_scene, SceneBuilder.LoadContent());
 
-            var data = bootstrap.Data.WithResources();
+            var data = ResourcePaths.WithKitFiles(bootstrap.Data);
             bootstrap.Begin(Bootstrap.LoadContent(data));
 
-            Assert.That(data.Strings, Is.Not.Null);
-            Assert.That(data.SaveSlots, Is.Not.Null);
+            Assert.That(data.IsSet(ResourcePaths.StringsFile), Is.True);
+            Assert.That(data.IsSet(ResourcePaths.SaveSlotsFile), Is.True);
+            Assert.That(data.IsSet(ResourcePaths.InputActionsFile), Is.True);
             Assert.That(bootstrap.Progress.Chapter.Id, Is.EqualTo("watch"));
             Assert.That(bootstrap.Novel.Stage.Id, Is.EqualTo("opening"));
             Assert.That(bootstrap.Window, Is.InstanceOf<MessageWindow>());

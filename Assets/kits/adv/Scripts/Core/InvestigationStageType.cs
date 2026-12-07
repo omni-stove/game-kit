@@ -5,7 +5,7 @@ using GameKit.Core;
 namespace Adv.Core
 {
     // 場所を移り、調べる所を調べ、人物に話を聞いて、終える条件を満たしたら次の段階へ進む。
-    // ゲームは StageTypeSet.Default.With(new InvestigationStageType()) で足す。
+    // ゲームは StageTypeSets.Default.With(new InvestigationStageType()) で足す。
     public sealed class InvestigationStageType : IStageType
     {
         public const string InvestigationId = "investigation";
@@ -21,7 +21,7 @@ namespace Adv.Core
         public const string SpotsItem = "spots";
         public const string PeopleItem = "people";
 
-        public const string IdItem = CaseJsonLists.IdItem;
+        public const string IdItem = SpecJsonReader.IdItem;
         public const string XItem = "x";
         public const string YItem = "y";
         public const string WidthItem = "width";

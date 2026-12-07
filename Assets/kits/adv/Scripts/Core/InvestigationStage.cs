@@ -25,10 +25,10 @@ namespace Adv.Core
                 throw new ArgumentException("places must have at least one place", nameof(places));
             }
 
-            Places = InvestigationLists.Unique(places, p => p.PlaceId, nameof(places));
-            RequiredEvidence = InvestigationLists.UniqueIds(requiredEvidence, nameof(requiredEvidence));
-            RequiredFlags = InvestigationLists.Copy(requiredFlags, nameof(requiredFlags));
-            EvidenceRevisions = InvestigationLists.Copy(evidenceRevisions, nameof(evidenceRevisions));
+            Places = Array.AsReadOnly(SpecLists.UniqueById(places, p => p.PlaceId, nameof(places)));
+            RequiredEvidence = SpecLists.UniqueIds(requiredEvidence, nameof(requiredEvidence));
+            RequiredFlags = SpecLists.Copy(requiredFlags, nameof(requiredFlags));
+            EvidenceRevisions = SpecLists.Copy(evidenceRevisions, nameof(evidenceRevisions));
             FlagPrefix = SpecGuard.ReferenceId(flagPrefix);
         }
 

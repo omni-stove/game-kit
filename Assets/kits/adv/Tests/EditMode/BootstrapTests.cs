@@ -245,12 +245,21 @@ namespace Adv.Tests
             var chapters = Text(TestNovel.Chapters);
             try
             {
-                var content = Bootstrap.LoadContent(new DataFiles(characters, places, evidence, scripts, chapters, null));
+                var data = new DataFileSet(ResourcePaths.DataFileNames)
+                    .Set(CaseFiles.CharactersFile, characters)
+                    .Set(CaseFiles.PlacesFile, places)
+                    .Set(CaseFiles.EvidenceFile, evidence)
+                    .Set(CaseFiles.ScriptsFile, scripts)
+                    .Set(CaseFiles.ChaptersFile, chapters);
+                var content = Bootstrap.LoadContent(data);
                 Assert.That(content.Chapters[0].Stages, Has.Count.EqualTo(2));
                 Assert.That(content.Catalog.FindPlace("hall"), Is.Not.Null);
 
-                var e = Assert.Throws<TuningJsonException>(() => Bootstrap.LoadContent(new DataFiles(characters, places, evidence, scripts, null, null)));
+                data.Set(CaseFiles.ChaptersFile, null);
+                var e = Assert.Throws<TuningJsonException>(() => Bootstrap.LoadContent(data));
                 Assert.That(e.SourceName, Is.EqualTo("Adv/chapters.json"), "a case has no built-in content, so a missing file is refused");
+                Assert.That(e.Message, Does.Contain("'Adv/chapters.json' was not found; an adventure needs every file under Resources/Adv"));
+                Assert.Throws<System.ArgumentNullException>(() => Bootstrap.LoadContent(null));
             }
             finally
             {
