@@ -1,13 +1,12 @@
 # Easy Anti-Cheat (EAC)
 
-専用サーバーは EOS の Anti-Cheat Server、クライアントは Anti-Cheat Client の ClientServer モードを使う。
-サーバーはクライアントを ProductUserId で登録するので、EAC は `-transport eos` のときだけ使える。
+EAC は `-transport eos` のときだけ使える。
 
 ## 有効・無効
 
-サーバーは `-eac` で有効になる。クライアントはエディタの外で `-transport eos` のとき有効で、`-noeac` で外せる。
-有効なクライアントをブートストラッパーを通さずに起動すると試合に入らずに終わるので、開発ビルドを直接 EOS で試すときは `-noeac` を付ける。
-判定の結果は起動時の `[AntiCheat]` の行に出る。
+- サーバーは `-eac` を付けて起動する。
+- 開発ビルドをブートストラッパーを通さずに EOS で試すときは、クライアントに `-noeac` を付ける。
+- 判定の結果は起動時の `[AntiCheat]` の行で確かめる。
 
 ## ポータルでの設定 (人が行う)
 
@@ -24,7 +23,7 @@
 
 ## 確かめる
 
-サーバーとクライアントは別の PC か別の OS ユーザーで動かす (EOS の Device ID が端末・ユーザーごとに 1 つのため)。
+サーバーとクライアントは別の PC か別の OS ユーザーで動かす。
 
 1. `make eos-sdk` の後に `make server-dotnet ARGS="-transport eos -eac"` で起動し、ログの `[Net] EOS server ready id=<ID>` を控える。
 2. 保護したクライアントをブートストラッパーから `-mode client -transport eos -eos-server <ID>` で起動し、1 試合遊べることを確かめる。
