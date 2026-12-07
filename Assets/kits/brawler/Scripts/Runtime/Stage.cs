@@ -23,15 +23,8 @@ namespace Brawler.Runtime
         public const string BarName = HealthBars.BarName;
         public const string FacingName = "Facing";
 
-        public const float GroundThickness = 0.1f;
-        public const float GroundFront = 1.5f;
-        public const float BackdropGap = 0.5f;
-        public const float BackdropHeight = 4f;
         public const float BackdropThickness = 0.2f;
-        public const float PropSize = 0.8f;
-        public const float PickupSize = 0.35f;
 
-        // 仮の形 (StandInShapes) の色。差し替えたプレハブには付けない。
         public static readonly Color GroundColor = new Color(0.38f, 0.36f, 0.34f);
         public static readonly Color BackdropColor = new Color(0.24f, 0.26f, 0.32f);
         public static readonly Color PlayerColor = new Color(0.2f, 0.55f, 0.95f);
@@ -68,10 +61,8 @@ namespace Brawler.Runtime
 
         public int EnemyCount => _enemies.Count;
 
-        // 体力バーの寸法と、倒れたり浮いたりしたときの傾きを読む見え方。
         public ViewSpec View => _view;
 
-        // view は view の JSON から読んだ見え方。null なら ViewSpec の既定を使う。
         public static Stage Create(Game game, Look look, ViewSpec view = null)
         {
             if (game == null)
@@ -89,22 +80,24 @@ namespace Brawler.Runtime
             stage._height = tuning.BodyHeight;
 
             var spec = game.Stage;
+            var sizes = stage._view;
             var width = spec.Right - spec.Left;
-            var depth = tuning.LaneDepth + GroundFront + BackdropGap;
+            var depth = tuning.LaneDepth + sizes.GroundFront + sizes.BackdropGap;
             stage.Ground = stage.Block(GroundName, stage._look.Ground.Asset, GroundColor);
-            stage.Ground.localPosition = new Vector3((spec.Left + spec.Right) / 2f, -GroundThickness / 2f, (tuning.LaneDepth + BackdropGap - GroundFront) / 2f);
-            stage.Ground.localScale = new Vector3(width, GroundThickness, depth);
+            stage.Ground.localPosition = new Vector3(
+                (spec.Left + spec.Right) / 2f, -sizes.GroundThickness / 2f, (tuning.LaneDepth + sizes.BackdropGap - sizes.GroundFront) / 2f);
+            stage.Ground.localScale = new Vector3(width, sizes.GroundThickness, depth);
 
             stage.Backdrop = stage.Block(BackdropName, stage._look.Backdrop.Asset, BackdropColor);
             stage.Backdrop.localPosition = new Vector3(
-                (spec.Left + spec.Right) / 2f, BackdropHeight / 2f, tuning.LaneDepth + BackdropGap + (BackdropThickness / 2f));
-            stage.Backdrop.localScale = new Vector3(width, BackdropHeight, BackdropThickness);
+                (spec.Left + spec.Right) / 2f, sizes.BackdropHeight / 2f, tuning.LaneDepth + sizes.BackdropGap + (BackdropThickness / 2f));
+            stage.Backdrop.localScale = new Vector3(width, sizes.BackdropHeight, BackdropThickness);
 
             stage._player = stage.MakeActor(PlayerName, stage._look.Player.Asset, PlayerColor);
             for (var i = 0; i < game.Props.Count; i++)
             {
                 var prop = game.Props[i];
-                var piece = stage.Thing(PropNamePrefix + i, stage._look.Prop.Asset, PropSize, PropColor);
+                var piece = stage.Thing(PropNamePrefix + i, stage._look.Prop.Asset, sizes.PropSize, PropColor);
                 piece.localPosition = new Vector3(prop.Spec.X, 0f, prop.Spec.Z);
                 stage._props.Add(piece);
             }
@@ -156,7 +149,7 @@ namespace Brawler.Runtime
             for (var i = _pickups.Count; i < game.Pickups.Count; i++)
             {
                 var pickup = game.Pickups[i];
-                var piece = Thing(PickupNamePrefix + i, _look.ItemPrefab(pickup.Item.Id), PickupSize, ItemColor);
+                var piece = Thing(PickupNamePrefix + i, _look.ItemPrefab(pickup.Item.Id), _view.PickupSize, ItemColor);
                 piece.localPosition = new Vector3(pickup.X, 0f, pickup.Z);
                 _pickups.Add(piece);
             }

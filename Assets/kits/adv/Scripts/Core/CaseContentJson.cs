@@ -26,7 +26,7 @@ namespace Adv.Core
             var commandSet = commands ?? StoryCommandSet.Default;
             var flagRules = rules ?? StoryFlagRules.Default;
 
-            var characters = ReadFile(load, folder, CaseFiles.CharactersFile, CharacterJson.Parse, out _);
+            var characters = ReadFile(load, folder, CaseFiles.CharactersFile, CharacterJson.Parse, out var charactersSource);
             var places = ReadFile(load, folder, CaseFiles.PlacesFile, PlaceJson.Parse, out _);
             var evidence = ReadFile(load, folder, CaseFiles.EvidenceFile, EvidenceJson.Parse, out var evidenceSource);
             var scripts = ReadFile(
@@ -40,9 +40,7 @@ namespace Adv.Core
 
             if (CaseCatalog.TryFindUnknownEvidence(scripts, known.Contains, out var scriptIndex, out var commandIndex, out var evidenceId))
             {
-                var item = StoryScriptJson.ScriptsItem + "[" + scriptIndex.ToString(CultureInfo.InvariantCulture) + "]."
-                    + StoryScriptJson.CommandsItem + "[" + commandIndex.ToString(CultureInfo.InvariantCulture) + "]."
-                    + StoryCommands.ItemIdItem;
+                var item = CommandItem(scriptIndex, commandIndex, StoryCommands.ItemIdItem);
                 throw new TuningJsonException(
                     scriptsSource,
                     item,
@@ -50,10 +48,32 @@ namespace Adv.Core
                     + evidenceSource + "'");
             }
 
+            var people = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var character in characters)
+            {
+                people.Add(character.Id);
+            }
+
+            if (CaseCatalog.TryFindUnknownSpeaker(scripts, people.Contains, out scriptIndex, out commandIndex, out var speakerId))
+            {
+                var item = CommandItem(scriptIndex, commandIndex, StoryCommands.SpeakerIdItem);
+                throw new TuningJsonException(
+                    scriptsSource,
+                    item,
+                    "story script JSON '" + scriptsSource + "' item '" + item + "' names the speaker '" + speakerId + "', which is not in '"
+                    + charactersSource + "'");
+            }
+
             var catalog = new CaseCatalog(characters, places, evidence, scripts, commandSet, flagRules);
             var types = stageTypes ?? StageTypeSets.Default;
             var chapters = ReadFile(load, folder, CaseFiles.ChaptersFile, (text, source) => ChapterJson.Parse(text, source, catalog, types), out _);
             return new CaseContent(catalog, chapters, types);
+        }
+
+        private static string CommandItem(int scriptIndex, int commandIndex, string name)
+        {
+            return StoryScriptJson.ScriptsItem + "[" + scriptIndex.ToString(CultureInfo.InvariantCulture) + "]."
+                + StoryScriptJson.CommandsItem + "[" + commandIndex.ToString(CultureInfo.InvariantCulture) + "]." + name;
         }
 
         private static T ReadFile<T>(Func<string, ContentSource> load, string folder, string file, Func<string, string, T> parse, out string sourceName)

@@ -25,6 +25,7 @@ namespace Shmup.Core
         public const string BombsItem = "bombs";
         public const string BombSecondsItem = "bombSeconds";
         public const string HitInvincibleSecondsItem = "hitInvincibleSeconds";
+        public const string BlinkSecondsItem = "blinkSeconds";
         public const string GrazeScoreItem = "grazeScore";
         public const string PhaseClearsBulletsItem = "phaseClearsBullets";
         public const string ShotItem = "shot";
@@ -55,6 +56,7 @@ namespace Shmup.Core
             BombsItem,
             BombSecondsItem,
             HitInvincibleSecondsItem,
+            BlinkSecondsItem,
             GrazeScoreItem,
             PhaseClearsBulletsItem,
             ShotItem,
@@ -96,7 +98,8 @@ namespace Shmup.Core
                     focusShot,
                     fields.ReadString(PlayerVisualIdItem, Spec.DefaultPlayerVisualId),
                     fields.ReadString(HitboxVisualIdItem, Spec.DefaultHitboxVisualId),
-                    fields.ReadString(BombVisualIdItem, Spec.DefaultBombVisualId)));
+                    fields.ReadString(BombVisualIdItem, Spec.DefaultBombVisualId),
+                    fields.ReadFloat(BlinkSecondsItem, Spec.DefaultBlinkSeconds)));
             });
         }
     }

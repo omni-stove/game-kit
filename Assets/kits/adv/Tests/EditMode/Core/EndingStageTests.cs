@@ -34,6 +34,30 @@ namespace Adv.Core.Tests
         }
 
         [Test]
+        public void ClearingWithoutAMissAfterARetryDoesNotPlayThePerfectEnding()
+        {
+            var progress = ConfrontationCase.Started();
+            var run = ConfrontationCase.Run(progress);
+            run.Present("time", "knife");
+            run.Script.Advance();
+            run.Present("time", "knife");
+            run.Script.Advance();
+            run.Present("time", "knife");
+
+            Assert.That(run.IsOver, Is.True);
+            Assert.That(run.Retry(), Is.EqualTo(ConfrontationRefusal.None));
+
+            run.Shake("home");
+            run.Script.Advance();
+            run.Present("cellar", "knife");
+            run.Script.Advance();
+            Assert.That(run.Gauge, Is.EqualTo(3), "the retried run is cleared without a miss");
+            run.Deduce(_rightAnswers);
+
+            Assert.That(((EndingStageRun)progress.Current).Branch.Id, Is.EqualTo("plain"));
+        }
+
+        [Test]
         public void ClearingAfterAMissPlaysTheOtherEndingAndFinishesTheChapter()
         {
             var progress = AtTheDeduction(1);

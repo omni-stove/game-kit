@@ -319,6 +319,43 @@ namespace Brawler.Tests
             Assert.That(_bootstrap.IsReady, Is.False);
         }
 
+        [Test]
+        public void TheFirstGameStartsInStartSoAListenerAddedAfterAwakeHearsIt()
+        {
+            var camera = new GameObject("BrawlerBootstrapTestCamera").AddComponent<Camera>();
+            _made.Add(camera.gameObject);
+            _bootstrap.Wire(camera);
+            var started = new List<Game>();
+
+            try
+            {
+                Invoke("Awake");
+                Assert.That(_bootstrap.Game, Is.Null, "Awake only reads the data");
+                Assert.That(_bootstrap.Controls, Is.Not.Null);
+
+                _bootstrap.GameStarted += started.Add;
+                Invoke("Start");
+
+                Assert.That(started, Has.Count.EqualTo(1));
+                Assert.That(started[0], Is.SameAs(_bootstrap.Game));
+                Assert.That(_bootstrap.IsReady, Is.True);
+            }
+            finally
+            {
+                if (_bootstrap.Stage != null)
+                {
+                    _made.Add(_bootstrap.Stage.gameObject);
+                }
+
+                _bootstrap.Controls?.Dispose();
+            }
+        }
+
+        private void Invoke(string message)
+        {
+            typeof(Bootstrap).GetMethod(message, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(_bootstrap, null);
+        }
+
         private static Game MakeGame()
         {
             return new Game(Content.Default, "street", new HitStop(HitStopSpec.Default, new TimeScaleArbitration()), SlowMotion.On, false);

@@ -27,6 +27,11 @@ namespace Tactics.Core
         public const float DefaultUnitRadius = 0.3f;
         public const float DefaultUnitHeight = 0.9f;
 
+        // 移動と攻撃の板が同じマスに重なったとき、攻撃の板を上に見せる。カーソルはその上に出す。
+        public const float DefaultMoveHighlightLift = 0.01f;
+        public const float DefaultAttackHighlightLift = 0.03f;
+        public const float DefaultCursorLift = 0.05f;
+
         public static readonly Vector3 DefaultCameraOffset = new Vector3(0f, 11f, -8f);
 
         // マス 1 つの幅に収まるよう、core の既定より短く低くする。
@@ -52,7 +57,10 @@ namespace Tactics.Core
             HealthBarSpec healthBar = null,
             float attackRatio = DefaultAttackRatio,
             float defenseRatio = DefaultDefenseRatio,
-            DamageRounding damageRounding = DefaultDamageRounding)
+            DamageRounding damageRounding = DefaultDamageRounding,
+            float moveHighlightLift = DefaultMoveHighlightLift,
+            float attackHighlightLift = DefaultAttackHighlightLift,
+            float cursorLift = DefaultCursorLift)
         {
             // core の引数名は rounding なので、断られた項目を JSON の damageRounding で示せるよう先にここで確かめる。
             SpecGuard.Defined(damageRounding, nameof(damageRounding));
@@ -97,6 +105,9 @@ namespace Tactics.Core
             }
 
             HealthBar = healthBar ?? DefaultHealthBar;
+            MoveHighlightLift = SpecGuard.NonNegativeFinite(moveHighlightLift, nameof(moveHighlightLift));
+            AttackHighlightLift = SpecGuard.NonNegativeFinite(attackHighlightLift, nameof(attackHighlightLift));
+            CursorLift = SpecGuard.NonNegativeFinite(cursorLift, nameof(cursorLift));
         }
 
         // 攻撃から、守る側の防御と地形の補正を足したものを引く式。
@@ -138,6 +149,13 @@ namespace Tactics.Core
 
         // ユニットの頭の上に浮かべる仮の体力バーの寸法と、頭との隙間。
         public HealthBarSpec HealthBar { get; }
+
+        // マスの上の面から、移動の板・攻撃の板・カーソルを浮かせる高さ。
+        public float MoveHighlightLift { get; }
+
+        public float AttackHighlightLift { get; }
+
+        public float CursorLift { get; }
 
         public bool HasTurnLimit => TurnLimit > 0;
     }

@@ -10,6 +10,7 @@ namespace Adv.Core
         public const string ConfrontationId = "confrontation";
 
         public const string DamageFlagItem = "damageFlag";
+        public const string RetryFlagItem = "retryFlag";
         public const string GaugeMaxItem = "gaugeMax";
         public const string PenaltyItem = "penalty";
         public const string PartsItem = "parts";
@@ -39,7 +40,7 @@ namespace Adv.Core
         public const string TextKeyItem = "textKey";
         public const string CorrectItem = "correct";
 
-        private static readonly string[] _itemNames = { DamageFlagItem, GaugeMaxItem, PenaltyItem, PartsItem };
+        private static readonly string[] _itemNames = { DamageFlagItem, RetryFlagItem, GaugeMaxItem, PenaltyItem, PartsItem };
 
         private static readonly (string Item, DeductionCandidateKind Kind)[] _candidateKinds =
         {
@@ -74,10 +75,11 @@ namespace Adv.Core
             }
 
             var damageFlag = SpecJsonReader.RequireText(fields, DamageFlagItem);
+            var retryFlag = fields.ReadString(RetryFlagItem, null);
             var gaugeMax = fields.ReadInt(GaugeMaxItem, ConfrontationStage.DefaultGaugeMax);
             var penalty = fields.ReadInt(PenaltyItem, ConfrontationStage.DefaultPenalty);
             var parts = SpecJsonReader.ReadUniqueList(fields, PartsItem, PartItemNames, ReadPart, p => p.Id, "part", MissingList.Required);
-            return new ConfrontationStage(damageFlag, parts, gaugeMax, penalty);
+            return new ConfrontationStage(damageFlag, parts, gaugeMax, penalty, retryFlag);
         }
 
         public void Check(StageCheck check)

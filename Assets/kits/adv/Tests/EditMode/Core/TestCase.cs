@@ -23,7 +23,7 @@ namespace Adv.Core.Tests
 
         public const string Scripts = "{\"scripts\": ["
             + "{\"id\": \"opening\", \"commands\": ["
-            + "  {\"type\": \"line\", \"speakerKey\": \"character.detective\", \"lineKey\": \"line.opening.1\", \"expressionId\": \"calm\"},"
+            + "  {\"type\": \"line\", \"speakerKey\": \"character.detective\", \"speakerId\": \"detective\", \"lineKey\": \"line.opening.1\", \"expressionId\": \"calm\"},"
             + "  {\"type\": \"give\", \"itemId\": \"knife\"},"
             + "  {\"type\": \"set\", \"changes\": [{\"flag\": \"metWitness\", \"operation\": \"set\", \"value\": 1}]},"
             + "  {\"type\": \"line\", \"lineKey\": \"line.opening.2\"}"

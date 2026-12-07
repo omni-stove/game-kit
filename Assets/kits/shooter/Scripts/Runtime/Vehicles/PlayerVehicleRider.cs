@@ -29,6 +29,15 @@ namespace Shooter.Runtime
         public const string ReloadActionPath = InputActionPaths.Reload;
         public const string CountermeasureActionPath = InputActionPaths.Countermeasure;
 
+        public const float DefaultFallbackClearanceRadius = 0.5f;
+        public const float DefaultFallbackClearanceHeight = 2f;
+
+        [SerializeField, Min(0.01f), Tooltip("CharacterController が無いときの乗り手の半径 (m)。降りる場所の空きを測るのに使う")]
+        private float _fallbackClearanceRadius = DefaultFallbackClearanceRadius;
+
+        [SerializeField, Min(0.01f), Tooltip("CharacterController が無いときの乗り手の背の高さ (m)。降りる場所の空きを測るのに使う")]
+        private float _fallbackClearanceHeight = DefaultFallbackClearanceHeight;
+
         private readonly RiderVisibility _hiddenBody = new RiderVisibility();
         private readonly RiderVisibility _hiddenViewmodel = new RiderVisibility();
         private readonly List<Behaviour> _suspendWhileRiding = new List<Behaviour>();
@@ -56,6 +65,7 @@ namespace Shooter.Runtime
         private OwnWeaponSeatModifier _ownWeapon;
         private VehicleSeatFiring _firing;
         private Weapon _seatWeapon;
+        private VehicleCombat _watchedCombat;
         private InteractHintSlot _boardHint;
         private readonly VehicleSeatTransition _transition = new VehicleSeatTransition();
         private Vector3 _enterStartLocal;
@@ -80,6 +90,22 @@ namespace Shooter.Runtime
         public Weapon SeatWeapon => _seat != null ? _seatWeapon : null;
 
         public OwnWeaponSeatModifier OwnWeaponModifier => _ownWeapon;
+
+        public float FallbackClearanceRadius
+        {
+            get => _fallbackClearanceRadius > 0f && !float.IsInfinity(_fallbackClearanceRadius)
+                ? _fallbackClearanceRadius
+                : DefaultFallbackClearanceRadius;
+            set => _fallbackClearanceRadius = SpecGuard.PositiveFinite(value, nameof(value));
+        }
+
+        public float FallbackClearanceHeight
+        {
+            get => _fallbackClearanceHeight > 0f && !float.IsInfinity(_fallbackClearanceHeight)
+                ? _fallbackClearanceHeight
+                : DefaultFallbackClearanceHeight;
+            set => _fallbackClearanceHeight = SpecGuard.PositiveFinite(value, nameof(value));
+        }
 
         public IVehicleSeatInputFilter SeatInputFilter { get; set; }
 
@@ -112,7 +138,7 @@ namespace Shooter.Runtime
                 var controller = _mover != null ? _mover.Controller : null;
                 if (controller == null)
                 {
-                    return 0.5f;
+                    return FallbackClearanceRadius;
                 }
 
                 var scale = transform.lossyScale;
@@ -121,7 +147,7 @@ namespace Shooter.Runtime
         }
 
         // 座っている間はしゃがみの高さに縮んでいるので、降りて立ち上がれる高さで調べる。
-        public float ClearanceHeight => _standingHeight;
+        public float ClearanceHeight => _standingHeight > 0f ? _standingHeight : FallbackClearanceHeight;
 
         public bool CanBoard =>
             enabled
@@ -314,7 +340,7 @@ namespace Shooter.Runtime
             }
 
             var controller = mover.Controller != null ? mover.Controller : GetComponent<CharacterController>();
-            _standingHeight = controller != null ? controller.height * Mathf.Abs(transform.lossyScale.y) : 2f;
+            _standingHeight = controller != null ? controller.height * Mathf.Abs(transform.lossyScale.y) : 0f;
 
             _suspendWhileRiding.Clear();
             SuspendWhileRiding(GetComponent<AimDownSights>());
@@ -763,8 +789,9 @@ namespace Shooter.Runtime
 
             if (_firing == VehicleSeatFiring.VehicleWeapon)
             {
-                var mounts = seat.Vehicle.WeaponMountsOf(seat.Index);
-                _seatWeapon = mounts.Count > 0 ? mounts[0].Weapon : null;
+                _seatWeapon = SeatWeaponOf(seat);
+                _watchedCombat = VehicleCombat.Of(seat.Vehicle);
+                _watchedCombat.WeaponsChanged += OnSeatWeaponsChanged;
             }
 
             Debug.Log(VehicleCombatLog.Firing(seat.Vehicle != null ? seat.Vehicle.name : "-", RiderName, seat.Index, _firing), this);
@@ -775,8 +802,39 @@ namespace Shooter.Runtime
             }
         }
 
+        private static Weapon SeatWeaponOf(VehicleSeat seat)
+        {
+            var mounts = seat.Vehicle.WeaponMountsOf(seat.Index);
+            return mounts.Count > 0 ? mounts[0].Weapon : null;
+        }
+
+        // 座席の武器は乗り込んだときに引いて持っているので、乗っている間に取り付け口の武器が替わったら引き直して HUD などへ知らせる。
+        private void OnSeatWeaponsChanged(VehicleCombat combat)
+        {
+            var seat = _seat;
+            if (seat == null || seat.Vehicle == null || _firing != VehicleSeatFiring.VehicleWeapon)
+            {
+                return;
+            }
+
+            var next = SeatWeaponOf(seat);
+            if (ReferenceEquals(next, _seatWeapon))
+            {
+                return;
+            }
+
+            _seatWeapon = next;
+            SeatWeaponChanged?.Invoke(next);
+        }
+
         private void ClearFiring()
         {
+            if (_watchedCombat != null)
+            {
+                _watchedCombat.WeaponsChanged -= OnSeatWeaponsChanged;
+                _watchedCombat = null;
+            }
+
             var hadSeatWeapon = _seatWeapon != null;
             if (_ownWeapon != null && _weapon != null)
             {

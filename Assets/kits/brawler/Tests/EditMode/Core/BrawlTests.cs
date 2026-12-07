@@ -270,6 +270,50 @@ namespace Brawler.Core.Tests
         }
 
         [Test]
+        public void AGrabPressedOnTheFrameAJabsRecoveryEndsIsMade()
+        {
+            var brawl = Fights.Make();
+            var player = brawl.Add(Fights.Players, 0f, 0f, 1);
+
+            // 後ろにいる敵には弱が当たらないので、弱を出し切ってからつかむ。
+            var enemy = brawl.Add(Fights.Enemies, -0.5f, 0f, 1);
+            var total = brawl.Moves.Light.TotalFrames;
+            Fights.Step(brawl, Fights.Attack, InputFrame.None);
+            Fights.Run(brawl, total - 1, InputFrame.None, InputFrame.None);
+            Assert.That(brawl.Fighters[player].State, Is.EqualTo(FighterState.Attacking), "the jab ends at the head of the next frame");
+            Assert.That(brawl.Fighters[player].MoveFrame, Is.EqualTo(total));
+
+            var events = Fights.Step(brawl, new InputFrame(0f, 0f, grab: true), InputFrame.None);
+
+            Assert.That(Fights.Of(events, BrawlEventKind.Grabbed), Has.Count.EqualTo(1));
+            Assert.That(brawl.Fighters[player].Move, Is.SameAs(brawl.Moves.Grab));
+            Assert.That(brawl.Fighters[player].Facing, Is.EqualTo(-1));
+            Assert.That(brawl.Fighters[enemy].State, Is.EqualTo(FighterState.Held));
+            Assert.That(brawl.Fighters[enemy].HeldBy, Is.EqualTo(player));
+        }
+
+        [Test]
+        public void AnEnemyWhoseJabEndsThisFrameCanBeGrabbed()
+        {
+            var brawl = Fights.Make();
+            var player = brawl.Add(Fights.Players, 0f, 0f, 1);
+
+            // 敵は自機に背を向けて弱を出すので、自機には当たらない。
+            var enemy = brawl.Add(Fights.Enemies, 0.5f, 0f, 1);
+            var total = brawl.Moves.Light.TotalFrames;
+            Fights.Step(brawl, InputFrame.None, Fights.Attack);
+            Fights.Run(brawl, total - 1, InputFrame.None, InputFrame.None);
+            Assert.That(brawl.Fighters[enemy].State, Is.EqualTo(FighterState.Attacking));
+
+            var events = Fights.Step(brawl, new InputFrame(0f, 0f, grab: true), InputFrame.None);
+
+            Assert.That(Fights.Of(events, BrawlEventKind.Grabbed), Has.Count.EqualTo(1));
+            Assert.That(brawl.Fighters[enemy].State, Is.EqualTo(FighterState.Held));
+            Assert.That(brawl.Fighters[enemy].HeldBy, Is.EqualTo(player));
+            Assert.That(brawl.Fighters[enemy].Move, Is.Null);
+        }
+
+        [Test]
         public void TheSpecialPaysHealthAndKnocksAwayEnemiesOnBothSides()
         {
             var brawl = Fights.Make();

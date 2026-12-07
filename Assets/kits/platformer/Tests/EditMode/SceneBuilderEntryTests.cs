@@ -21,6 +21,18 @@ namespace Platformer.Tests
         }
 
         [Test]
+        public void WhatTheReadmeStepsNameExists()
+        {
+            var readme = Read("README.md");
+
+            Assert.That(readme, Does.Contain("`com.omnistove.game-kit`"));
+            Assert.That(readme, Does.Contain("`" + SceneBuilder.MenuPath.Replace("/", " > ") + "`"));
+            Assert.That(readme, Does.Contain("`" + SceneBuilder.DefaultScenePath + "`"));
+            Assert.That(readme, Does.Contain("-executeMethod " + typeof(SceneBuilder).FullName + "." + nameof(SceneBuilder.Build) + " "));
+            Assert.That(readme, Does.Contain(SceneBuilder.ScenePathArgument + " " + SceneBuilder.DefaultScenePath));
+        }
+
+        [Test]
         public void TheKitFilesExist()
         {
             foreach (var file in new[] { ResourcePaths.EnemiesFile, ResourcePaths.BehaviorsFile })

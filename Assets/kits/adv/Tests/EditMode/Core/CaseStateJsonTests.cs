@@ -114,6 +114,40 @@ namespace Adv.Core.Tests
             Assert.That(TestCase.Runner(progress).Line.LineKey, Is.EqualTo("line.opening.1"));
         }
 
+        [Test]
+        public void CheckingAStateRefusesWhatRestoreRefusesAndStartsNothing()
+        {
+            var progress = new CaseProgress(TestCase.Read());
+            var started = 0;
+            progress.StageStarted += run => started++;
+
+            Assert.Throws<ArgumentException>(() => progress.Check(new CaseState("ch9", "opening")));
+            Assert.Throws<ArgumentException>(() => progress.Check(new CaseState("ch1", "epilogue")));
+            Assert.Catch<ArgumentException>(() => progress.Check(new CaseState("ch1", "opening", 5)), "the opening has 4 commands");
+            Assert.Throws<ArgumentException>(() => progress.Check(new CaseState("ch1", "opening", 0, null, _gun)));
+
+            progress.Check(new CaseState("ch1", "opening", 2, new Dictionary<string, int> { ["met"] = 1 }, _knife));
+            progress.Check(CaseState.Finished());
+
+            Assert.That(started, Is.EqualTo(0));
+            Assert.That(progress.IsStarted, Is.False);
+            Assert.That(progress.Current, Is.Null);
+            Assert.That(progress.Flags.IsSet("met"), Is.False);
+            Assert.That(progress.Evidence.Ids, Is.Empty);
+        }
+
+        [Test]
+        public void CheckingAConfrontationDoesNotResetItsGauge()
+        {
+            var progress = ConfrontationCase.Started();
+            progress.Flags.Set("trial.damage", 2);
+
+            progress.Check(new CaseState("ch1", "trial"));
+
+            Assert.That(progress.Flags.Get("trial.damage"), Is.EqualTo(2), "a fresh confrontation empties its damage only when it starts");
+            Assert.That(ConfrontationCase.Run(progress).Gauge, Is.EqualTo(1));
+        }
+
         [TestCase("{")]
         [TestCase("[]")]
         [TestCase("{\"version\":2,\"chapterId\":\"ch1\",\"stageId\":\"opening\",\"position\":0,\"flags\":{},\"evidence\":[]}")]

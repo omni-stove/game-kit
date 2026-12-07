@@ -34,11 +34,6 @@ namespace Brawler.Core
             Startup = SpecGuard.AtLeast(startup, 1, nameof(startup));
             Active = SpecGuard.AtLeast(active, 1, nameof(active));
             Recovery = SpecGuard.NonNegative(recovery, nameof(recovery));
-            if (float.IsNaN(boxX) || float.IsInfinity(boxX))
-            {
-                throw new ArgumentOutOfRangeException(nameof(boxX), boxX, nameof(boxX) + " must be finite");
-            }
-
             BoxX = SpecGuard.Finite(boxX, nameof(boxX));
             BoxY = SpecGuard.NonNegativeFinite(boxY, nameof(boxY));
             BoxWidth = SpecGuard.PositiveFinite(boxWidth, nameof(boxWidth));

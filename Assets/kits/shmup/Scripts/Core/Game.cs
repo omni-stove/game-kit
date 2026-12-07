@@ -120,7 +120,6 @@ namespace Shmup.Core
 
             Player.Bombs--;
             Player.BombSeconds = Spec.BombSeconds;
-            Player.InvincibleSeconds = Math.Max(Player.InvincibleSeconds, Spec.BombSeconds);
             EnemyBullets.Clear();
             Emit(Log.Bombed(Player.Bombs));
             Bombed?.Invoke(Player);
@@ -331,7 +330,7 @@ namespace Shmup.Core
             Player.Position = Spec.PlayerStart;
             Player.Bombs = Spec.Bombs;
             Player.BombSeconds = 0f;
-            Player.InvincibleSeconds = Spec.HitInvincibleSeconds;
+            Player.HitInvulnerability.Start(Spec.HitInvincibleSeconds);
         }
 
         private void End(Outcome outcome)

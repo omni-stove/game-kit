@@ -6,7 +6,6 @@ namespace Rpg.Runtime
 {
     public sealed partial class Adventure
     {
-        // 店・宿・戦闘・セーブ・クリアの命令で止まっているイベントと、その命令。止まっていなければ null
         public StoryScriptRunner WaitingEvent { get; private set; }
 
         public StoryCommand WaitingCommand { get; private set; }
@@ -89,7 +88,6 @@ namespace Rpg.Runtime
             Debug.LogWarning(Log.EventCommandRefused(WaitingEvent.Script.Id, WaitingCommand.Type, reason), this);
         }
 
-        // 店か宿を閉じたら、開いたイベントを続ける。
         private void EndFacilityCommand()
         {
             if (WaitingCommand != null && (WaitingCommand.Type == FieldCommands.ShopId || WaitingCommand.Type == FieldCommands.InnId))
@@ -98,7 +96,6 @@ namespace Rpg.Runtime
             }
         }
 
-        // 勝てば次の命令へ、逃げたら otherwise のラベルへ進む。
         private void EndBattleCommand(BattleOutcome outcome)
         {
             if (WaitingCommand == null || WaitingCommand.Type != FieldCommands.BattleId)
@@ -109,7 +106,6 @@ namespace Rpg.Runtime
             ResumeEvent(outcome == BattleOutcome.Won ? null : ((FieldBattle)WaitingCommand.Data).Otherwise);
         }
 
-        // セーブの一覧を閉じたら、開いたイベントを続ける。
         private void EndSaveCommand()
         {
             if (WaitingCommand != null && WaitingCommand.Type == FieldCommands.SaveId)
@@ -141,7 +137,7 @@ namespace Rpg.Runtime
             }
         }
 
-        // 全滅やクリアでタイトルへ戻るときは、止めたイベントを続けずに捨てる。次のゲームを始めるとブートストラップが窓から外す。
+        // ここで窓から外さないのは、次のゲームを始めるときにブートストラップが外すため。
         private void DropEvent()
         {
             WaitingEvent = null;

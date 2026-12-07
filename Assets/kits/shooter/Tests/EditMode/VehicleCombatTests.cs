@@ -2,12 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using GameKit.Core;
 using GameKit.Runtime;
 using Shooter.Core;
 using Shooter.Runtime;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
 namespace Shooter.Tests.EditMode
@@ -166,6 +168,129 @@ namespace Shooter.Tests.EditMode
             vehicle.Configure(definition);
 
             Assert.That(VehicleCombat.Of(vehicle).Spec.WreckExplosion.Damage.MaxDamage, Is.EqualTo(300));
+        }
+
+        [Test]
+        public void AVehicleWithSoundMountsPassesTheLoadCheck()
+        {
+            var vehicle = NewArmedVehicle("Jeep", out _);
+
+            var combat = VehicleCombat.Of(vehicle);
+
+            Assert.That(combat.TryValidate(), Is.True);
+            Assert.That(combat.Problem, Is.Null);
+            Assert.That(vehicle.IsLive, Is.True);
+        }
+
+        [TestCase("_yawMinDegrees", 30f, "_yawMaxDegrees", -30f, "yaw range")]
+        [TestCase("_pitchMinDegrees", 20f, "_pitchMaxDegrees", -20f, "pitch range")]
+        public void AMountWhoseRangeIsReversedStopsTheVehicleAtLoad(string minField, float min, string maxField, float max, string reason)
+        {
+            var vehicle = NewArmedVehicle("Jeep", out var gun);
+            var serialized = new UnityEditor.SerializedObject(gun);
+            serialized.FindProperty(minField).floatValue = min;
+            serialized.FindProperty(maxField).floatValue = max;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            gun.SetWeapon(TestWeapons.HandgunSpec());
+            var combat = VehicleCombat.Of(vehicle);
+
+            LogAssert.Expect(LogType.Error, new Regex(Regex.Escape("[Vehicle] 'Jeep' の武器の取り付け口の値を使えないので、乗れないようにします: ") + ".*" + reason));
+            Assert.That(combat.TryValidate(), Is.False);
+
+            Assert.That(combat.Problem, Does.Contain(reason));
+            Assert.That(vehicle.enabled, Is.False);
+            Assert.That(vehicle.IsLive, Is.False);
+            Assert.That(Vehicle.Active, Has.No.Member(vehicle), "a rider looking for a vehicle to board does not find it");
+        }
+
+        [Test]
+        public void AMountOperatedFromAMissingSeatStopsTheVehicleAtLoad()
+        {
+            var vehicle = NewArmedVehicle("Jeep", out var gun);
+            var serialized = new UnityEditor.SerializedObject(gun);
+            serialized.FindProperty("_seatIndex").intValue = 3;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            gun.SetWeapon(TestWeapons.HandgunSpec());
+            var combat = VehicleCombat.Of(vehicle);
+
+            LogAssert.Expect(LogType.Error, new Regex(Regex.Escape("[Vehicle] 'Jeep' の武器の取り付け口の値を使えないので") + ".*from seat 3 but the vehicle has 1 seats"));
+            Assert.That(combat.TryValidate(), Is.False);
+
+            Assert.That(combat.Problem, Does.Contain("seat 3"));
+            Assert.That(vehicle.IsLive, Is.False);
+        }
+
+        [Test]
+        public void AMountWithoutAWeaponStopsTheVehicleAtLoad()
+        {
+            var root = new GameObject("Jeep");
+            _created.Add(root);
+            new GameObject("Driver").AddComponent<VehicleSeat>().transform.SetParent(root.transform, false);
+            new GameObject("Gun").AddComponent<VehicleWeaponMount>().transform.SetParent(root.transform, false);
+            var vehicle = root.AddComponent<Vehicle>();
+            var combat = VehicleCombat.Of(vehicle);
+
+            LogAssert.Expect(LogType.Error, "[Vehicle] 'Jeep' の武器 'Gun' に WeaponDefinition がありません。");
+            Assert.That(combat.TryValidate(), Is.False);
+
+            Assert.That(vehicle.IsLive, Is.False);
+        }
+
+        [Test]
+        public void ChangingAMountsWeaponRebuildsTheSpecAndKeepsTheBlast()
+        {
+            var vehicle = NewArmedVehicle("Jeep", out var gun);
+            var blast = new ExplosionSpec(new ExplosionDamage(90, 6f, 1f), 40);
+            vehicle.Configure(new VehicleCombatSpec(
+                new VehicleSpec("jeep", 300, new[] { new VehicleSeatSpec(VehicleSeatRole.Gunner) }),
+                new[] { new VehicleWeaponSpec(TestWeapons.HandgunId, 0, -60f, 60f, -10f, 25f, 120f) },
+                blast));
+            var combat = VehicleCombat.Of(vehicle);
+            var before = combat.Spec;
+            var changes = 0;
+            combat.WeaponsChanged += _ => changes++;
+
+            gun.SetWeapon(TestWeapons.LauncherSpec());
+            var after = combat.Spec;
+
+            Assert.That(changes, Is.EqualTo(1));
+            Assert.That(after, Is.Not.SameAs(before));
+            Assert.That(after.Weapons[0].WeaponId, Is.EqualTo(TestWeapons.LauncherId));
+            Assert.That(after.Weapons[0].YawMinDegrees, Is.EqualTo(-60f), "the mount keeps the range it was configured with");
+            Assert.That(after.Weapons[0].SeatIndex, Is.EqualTo(0));
+            Assert.That(after.Vehicle, Is.SameAs(before.Vehicle));
+            Assert.That(after.WreckExplosion, Is.SameAs(blast));
+            Assert.That(combat.Spec, Is.SameAs(after), "the rebuilt spec is kept until something changes again");
+        }
+
+        [Test]
+        public void ConfiguringWithACatalogTellsOnceAfterAllWeaponsAreSet()
+        {
+            var vehicle = NewArmedVehicle("Jeep", out var gun);
+            var combat = VehicleCombat.Of(vehicle);
+            var seen = new List<string>();
+            combat.WeaponsChanged += c => seen.Add(c.Spec.Weapons[0].WeaponId);
+            var catalog = new WeaponCatalog(new[] { TestWeapons.HandgunSpec(), TestWeapons.LauncherSpec() });
+
+            vehicle.Configure(
+                new VehicleCombatSpec(
+                    new VehicleSpec("jeep", 300, new[] { new VehicleSeatSpec(VehicleSeatRole.Gunner) }),
+                    new[] { new VehicleWeaponSpec(TestWeapons.LauncherId, 0) }),
+                catalog);
+
+            Assert.That(seen, Is.EqualTo(new[] { TestWeapons.LauncherId }));
+            Assert.That(gun.WeaponSpec.Id, Is.EqualTo(TestWeapons.LauncherId));
+        }
+
+        private Vehicle NewArmedVehicle(string name, out VehicleWeaponMount gun)
+        {
+            var root = new GameObject(name);
+            _created.Add(root);
+            new GameObject("Gunner").AddComponent<VehicleSeat>().transform.SetParent(root.transform, false);
+            gun = new GameObject("Gun").AddComponent<VehicleWeaponMount>();
+            gun.transform.SetParent(root.transform, false);
+            gun.SetWeapon(TestWeapons.HandgunSpec());
+            return root.AddComponent<Vehicle>();
         }
 
         private VehicleDefinition NewDefinition()

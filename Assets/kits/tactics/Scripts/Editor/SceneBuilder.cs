@@ -88,7 +88,7 @@ namespace Tactics.Editor
             var scene = SceneBuilderSteps.Begin(path, SceneKind);
             PopulateScene(scene, LoadContent(data), data);
             SceneBuilderSteps.Save(scene, path, SceneKind);
-            Debug.Log($"{Log.Tag} built '{path}'; press Play, move the cursor with WASD, the arrow keys or the left stick, confirm with Enter or Space, cancel with Esc and end the turn with E");
+            Debug.Log($"{Log.Tag} built '{path}'; press Play");
             return scene;
         }
 

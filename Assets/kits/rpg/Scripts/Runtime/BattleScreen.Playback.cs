@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using GameKit.Runtime;
 using Rpg.Core;
@@ -8,6 +9,9 @@ namespace Rpg.Runtime
     {
         private readonly List<BattleEvent> _started = new List<BattleEvent>();
         private readonly List<Popup> _popups = new List<Popup>();
+
+        // 行には Battler の値でなく見せ終えた出来事までの HP と MP を出す。Battle.RunRound はラウンドの終わりまで一度に進めるので、Battler の値では文より先にバーが減るため。
+        private readonly Dictionary<string, ShownPoints> _shownPoints = new Dictionary<string, ShownPoints>();
         private BattlePlayback _playback = new BattlePlayback(BattleLook.DefaultStepSeconds);
 
         // 今見せている出来事で動いた者と受けた者。仲間の行と敵の印を付けるのに使う。
@@ -25,6 +29,32 @@ namespace Rpg.Runtime
             _popups.Clear();
             _shownActorId = string.Empty;
             _shownTargetId = string.Empty;
+            _shownPoints.Clear();
+        }
+
+        private void HoldPoints()
+        {
+            _shownPoints.Clear();
+            foreach (var battler in Battle.PartyBattlers)
+            {
+                _shownPoints[battler.Id] = new ShownPoints(battler.Hp, battler.Mp);
+            }
+
+            foreach (var battler in Battle.TroopBattlers)
+            {
+                _shownPoints[battler.Id] = new ShownPoints(battler.Hp, battler.Mp);
+            }
+        }
+
+        private void ShiftPoints(string battlerId, int hp, int mp)
+        {
+            if (string.IsNullOrEmpty(battlerId) || !_shownPoints.TryGetValue(battlerId, out var points))
+            {
+                return;
+            }
+
+            points.Hp = Math.Max(0, points.Hp + hp);
+            points.Mp = Math.Max(0, points.Mp + mp);
         }
 
         private void Play(float deltaSeconds)
@@ -52,6 +82,7 @@ namespace Rpg.Runtime
 
             _shownActorId = string.Empty;
             _shownTargetId = string.Empty;
+            _shownPoints.Clear();
             NextChooser();
             _dirty = true;
         }
@@ -80,6 +111,11 @@ namespace Rpg.Runtime
                 case BattleEventKind.Attacked:
                 case BattleEventKind.SkillUsed:
                 case BattleEventKind.ItemUsed:
+                    if (happened.Kind == BattleEventKind.SkillUsed)
+                    {
+                        ShiftPoints(happened.ActorId, 0, -happened.Amount);
+                    }
+
                     if (IsEnemy(happened.ActorId))
                     {
                         _stage.Lunge(happened.ActorId);
@@ -89,6 +125,7 @@ namespace Rpg.Runtime
                     break;
                 case BattleEventKind.Damaged:
                 case BattleEventKind.StatusDamaged:
+                    ShiftPoints(happened.TargetId, -happened.Amount, 0);
                     AddPopup(happened.TargetId, happened.Amount, false, happened.Critical);
                     if (IsEnemy(happened.TargetId))
                     {
@@ -98,6 +135,7 @@ namespace Rpg.Runtime
                     _sounds.Hit.Play(_audio);
                     break;
                 case BattleEventKind.Healed:
+                    ShiftPoints(happened.TargetId, happened.Amount, 0);
                     AddPopup(happened.TargetId, happened.Amount, true, false);
                     _sounds.Heal.Play(_audio);
                     break;
@@ -158,6 +196,19 @@ namespace Rpg.Runtime
 
             // 最後の数が消えたフレームにも渡し直し、消えた数を描き残さないようにする。
             _dirty = true;
+        }
+
+        private sealed class ShownPoints
+        {
+            public ShownPoints(int hp, int mp)
+            {
+                Hp = hp;
+                Mp = mp;
+            }
+
+            public int Hp { get; set; }
+
+            public int Mp { get; set; }
         }
 
         private sealed class Popup

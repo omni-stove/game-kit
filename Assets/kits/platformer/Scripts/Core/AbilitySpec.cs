@@ -8,7 +8,7 @@ namespace Platformer.Core
     {
         public AbilitySpec(string id, string nameKey = null, string visualId = null)
         {
-            Id = ExitSpec.Required(id, nameof(id));
+            Id = SpecGuard.RequiredReferenceId(id, nameof(id));
             NameKey = SpecGuard.NameKey(nameKey);
             VisualId = SpecGuard.ReferenceId(visualId);
         }
