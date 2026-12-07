@@ -183,7 +183,7 @@ namespace Shmup.Runtime
                 var spread = _spec.BombSeconds > 0f ? 1f - (player.BombSeconds / _spec.BombSeconds) : 1f;
                 var diameter = Mathf.Max(_spec.FieldWidth, _spec.FieldHeight) * 2f * spread;
                 _bomb.localPosition = new Vector3(at.x, at.y, BombDepth);
-                _bombBody.localScale =Scaled(_look.Prefab(_spec.BombVisualId), Vector3.one * diameter);
+                _bombBody.localScale = Scaled(_look.Prefab(_spec.BombVisualId), Vector3.one * diameter);
             }
 
             SyncEnemies(game);

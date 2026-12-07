@@ -87,7 +87,7 @@ namespace Shmup.Tests
             Assert.That(_field.BackgroundBody.localScale, Is.EqualTo(new Vector3(game.Spec.FieldWidth, game.Spec.FieldHeight, 1f)));
             Assert.That(_field.PlayerBody.localScale, Is.EqualTo(Vector3.one * (game.Spec.PlayerEdge * 2f)));
             Assert.That(_field.BombBody, Is.SameAs(_field.Bomb.Find(Field.BodyName)));
-            Assert.That(_field.HitboxBody.localScale,Is.EqualTo(Vector3.one * (game.Spec.HitRadius * 2f)));
+            Assert.That(_field.HitboxBody.localScale, Is.EqualTo(Vector3.one * (game.Spec.HitRadius * 2f)));
         }
 
         [Test]
