@@ -58,8 +58,8 @@ namespace Brawler.Core
         {
             return SpecJsonReader.Read(text, sourceName, _kind, MaxDepth, ItemNames, fields =>
             {
-                var items = SpecJsonReader.ReadList(fields, ItemsItem, ItemItemNames, ReadItem);
-                var stages = SpecJsonReader.ReadList(fields, StagesItem, StageItemNames, ReadStage);
+                var items = SpecJsonReader.ReadUniqueList(fields, ItemsItem, ItemItemNames, ReadItem, i => i.Id, "item", MissingList.UseDefault);
+                var stages = SpecJsonReader.ReadUniqueList(fields, StagesItem, StageItemNames, ReadStage, s => s.Id, "stage", MissingList.UseDefault);
                 return SpecJsonReader.Build(fields, ItemNames, () => new StageCatalog(
                     stages ?? (IReadOnlyList<StageSpec>)StageCatalog.Default.Stages,
                     items ?? (IReadOnlyList<ItemSpec>)StageCatalog.Default.Items,
@@ -75,7 +75,7 @@ namespace Brawler.Core
                 throw new ArgumentNullException(nameof(problems));
             }
 
-            return ContentJson.ReadOne(new ContentSource(text, sourceName), Parse, StageCatalog.Default, problems);
+            return ContentSourceReader.ReadOr(new ContentSource(text, sourceName), Parse, StageCatalog.Default, Log.Tag, problems);
         }
 
         private static ItemSpec ReadItem(ServerDataJson.Fields entry)
@@ -89,12 +89,7 @@ namespace Brawler.Core
 
         private static StageSpec ReadStage(ServerDataJson.Fields entry)
         {
-            var sections = SpecJsonReader.ReadList(entry, SectionsItem, SectionItemNames, ReadSection);
-            if (sections == null)
-            {
-                entry.Require(SectionsItem);
-            }
-
+            var sections = SpecJsonReader.ReadUniqueList(entry, SectionsItem, SectionItemNames, ReadSection, s => s.Id, "section", MissingList.Required);
             return new StageSpec(
                 SpecJsonReader.RequireText(entry, IdItem),
                 sections,

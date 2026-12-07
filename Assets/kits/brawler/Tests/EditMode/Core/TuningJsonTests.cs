@@ -51,11 +51,56 @@ namespace Brawler.Core.Tests
         }
 
         [Test]
+        public void TheStepsLeftOutAreSixtyASecondAndAtMostFiveAFrame()
+        {
+            var tuning = TuningJson.Parse("{ }", _source);
+
+            Assert.That(tuning.StepsPerSecond, Is.EqualTo(60));
+            Assert.That(tuning.MaxStepsPerFrame, Is.EqualTo(5));
+            Assert.That(Tuning.DefaultMaxStepsPerFrame, Is.EqualTo(5));
+        }
+
+        [Test]
+        public void AFrameAsLongAsAStepOfTheTuningTakesOneStep()
+        {
+            var tuning = Tuning.Default;
+            var steps = new FixedStep(tuning.StepsPerSecond, tuning.MaxStepsPerFrame);
+
+            for (var i = 0; i < 120; i++)
+            {
+                Assert.That(steps.Advance(tuning.StepSeconds), Is.EqualTo(1), "frame " + i);
+            }
+        }
+
+        [Test]
+        public void ShortFramesAddUpToAStepOfTheTuning()
+        {
+            var tuning = Tuning.Default;
+            var steps = new FixedStep(tuning.StepsPerSecond, tuning.MaxStepsPerFrame);
+
+            Assert.That(steps.Advance(tuning.StepSeconds / 2f), Is.Zero);
+            Assert.That(steps.Advance(tuning.StepSeconds / 2f), Is.EqualTo(1));
+            Assert.That(steps.Advance(tuning.StepSeconds * 2.5f), Is.EqualTo(2));
+        }
+
+        [Test]
+        public void ALongFrameIsCappedAtTheTuningsMaxStepsPerFrame()
+        {
+            var tuning = TuningJson.Parse("{ \"maxStepsPerFrame\": 3 }", _source);
+            var steps = new FixedStep(tuning.StepsPerSecond, tuning.MaxStepsPerFrame);
+
+            Assert.That(steps.Advance(1.0), Is.EqualTo(3));
+            Assert.That(steps.Advance(tuning.StepSeconds), Is.EqualTo(1), "the rest of the long frame is dropped so heavy frames do not pile up");
+        }
+
+        [Test]
         public void AValueThatCannotWorkIsRefusedAtItsItem()
         {
             Assert.That(Assert.Throws<TuningJsonException>(() => TuningJson.Parse("{ \"walkSpeed\": 0 }", _source)).Item, Is.EqualTo("walkSpeed"));
             Assert.That(Assert.Throws<TuningJsonException>(() => TuningJson.Parse("{ \"hitDepth\": -1 }", _source)).Item, Is.EqualTo("hitDepth"));
             Assert.That(Assert.Throws<TuningJsonException>(() => TuningJson.Parse("{ \"getUpFrames\": 0 }", _source)).Item, Is.EqualTo("getUpFrames"));
+            Assert.That(Assert.Throws<TuningJsonException>(() => TuningJson.Parse("{ \"stepsPerSecond\": 0 }", _source)).Item, Is.EqualTo("stepsPerSecond"));
+            Assert.That(Assert.Throws<TuningJsonException>(() => TuningJson.Parse("{ \"maxStepsPerFrame\": 0 }", _source)).Item, Is.EqualTo("maxStepsPerFrame"));
         }
 
         [Test]

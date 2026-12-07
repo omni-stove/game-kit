@@ -1,4 +1,4 @@
-using System;
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Brawler.Runtime
@@ -22,12 +22,7 @@ namespace Brawler.Runtime
         // 見つからないファイルは空の欄のままにし、キットのファイルを読ませる。
         public static Files FromResources(string folder)
         {
-            if (string.IsNullOrWhiteSpace(folder))
-            {
-                throw new ArgumentException("the Resources folder must not be empty", nameof(folder));
-            }
-
-            var root = folder.Replace('\\', '/').TrimEnd('/') + "/";
+            var root = KitDataPaths.Folder(folder);
             return new Files
             {
                 Tuning = Resources.Load<TextAsset>(root + ResourcePaths.TuningFile),

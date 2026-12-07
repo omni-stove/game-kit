@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using GameKit.Core;
 
 namespace Brawler.Core
@@ -14,7 +13,7 @@ namespace Brawler.Core
         public const string DefaultGrabId = "throw";
         public const string DefaultSpecialId = "special";
 
-        private readonly Dictionary<string, MoveSpec> _byId = new Dictionary<string, MoveSpec>(StringComparer.Ordinal);
+        private readonly IdTable<MoveSpec> _moves;
 
         public MoveCatalog(
             IEnumerable<MoveSpec> moves,
@@ -29,30 +28,15 @@ namespace Brawler.Core
                 throw new ArgumentNullException(nameof(moves));
             }
 
-            var list = new List<MoveSpec>();
-            foreach (var move in moves)
-            {
-                if (move == null)
-                {
-                    throw new ArgumentException("moves must not contain null", nameof(moves));
-                }
-
-                if (!_byId.TryAdd(move.Id, move))
-                {
-                    throw new ArgumentException("move id '" + move.Id + "' is used by more than one move", nameof(moves));
-                }
-
-                list.Add(move);
-            }
-
-            Moves = new ReadOnlyCollection<MoveSpec>(list);
+            // 空でも断らないのは、技が無ければ下の始まりの技の検査が、どの始まりの技が無いかを示して断るため。
+            _moves = new IdTable<MoveSpec>(new List<MoveSpec>(moves), m => m.Id, nameof(moves), true);
             Light = Starter(light, nameof(light), false);
             JumpAttack = Starter(jumpAttack, nameof(jumpAttack), false);
             DashAttack = Starter(dashAttack, nameof(dashAttack), false);
             Grab = Starter(grab, nameof(grab), true);
             Special = Starter(special, nameof(special), false);
 
-            foreach (var move in list)
+            foreach (var move in _moves.Items)
             {
                 var problem = ChainProblem(move);
                 if (problem != null)
@@ -73,7 +57,7 @@ namespace Brawler.Core
             new MoveSpec("special", 3, 6, 20, 0f, 0f, 2.4f, 1.8f, 10, knockback: 4f, launch: 3f, knockdown: true, hitStop: HitStopSpec.HeavyId, healthCost: 8, invincible: 9),
         });
 
-        public IReadOnlyList<MoveSpec> Moves { get; }
+        public IReadOnlyList<MoveSpec> Moves => _moves.Items;
 
         public MoveSpec Light { get; }
 
@@ -87,7 +71,7 @@ namespace Brawler.Core
 
         public MoveSpec Find(string id)
         {
-            return id != null && _byId.TryGetValue(id, out var move) ? move : null;
+            return _moves.TryFind(id, out var move) ? move : null;
         }
 
         public IReadOnlyList<MoveSpec> ChainFrom(MoveSpec first)
