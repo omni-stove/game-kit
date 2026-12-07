@@ -185,6 +185,7 @@ namespace GameKit.Core.Tests
 
         [TestCase(-1f)]
         [TestCase(float.NaN)]
+        [TestCase(float.PositiveInfinity)]
         public void RejectsInvalidDelta(float deltaSeconds)
         {
             var regenerator = new HealthRegenerator(Damaged(100, 50), 0f, 1f);

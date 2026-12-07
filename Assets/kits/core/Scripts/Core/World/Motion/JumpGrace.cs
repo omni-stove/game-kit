@@ -21,9 +21,9 @@ namespace GameKit.World
         // tick の終わりの接地で進める形。跳んだかを受け取らないのは、跳んで 0 にするのが跳び方を決める呼び手で、その後に呼べば済むため。
         public static float Tick(float graceLeft, bool grounded, float graceSeconds, float deltaSeconds)
         {
-            RequireNonNegative(graceLeft, nameof(graceLeft));
-            RequireNonNegative(graceSeconds, nameof(graceSeconds));
-            RequireNonNegative(deltaSeconds, nameof(deltaSeconds));
+            WorldGeometry.RequireNonNegative(graceLeft, nameof(graceLeft));
+            WorldGeometry.RequireNonNegative(graceSeconds, nameof(graceSeconds));
+            WorldGeometry.RequireNonNegative(deltaSeconds, nameof(deltaSeconds));
             if (grounded)
             {
                 return graceSeconds;
@@ -37,23 +37,15 @@ namespace GameKit.World
         // この段を通らない道 (梯子・泳ぎなど) で着地したときも同じく戻すため。
         public static float Step(float graceLeft, bool startedGrounded, bool jumpPressed, float graceSeconds, float deltaSeconds)
         {
-            RequireNonNegative(graceLeft, nameof(graceLeft));
-            RequireNonNegative(graceSeconds, nameof(graceSeconds));
-            RequireNonNegative(deltaSeconds, nameof(deltaSeconds));
+            WorldGeometry.RequireNonNegative(graceLeft, nameof(graceLeft));
+            WorldGeometry.RequireNonNegative(graceSeconds, nameof(graceSeconds));
+            WorldGeometry.RequireNonNegative(deltaSeconds, nameof(deltaSeconds));
             if (jumpPressed)
             {
                 return 0f;
             }
 
             return Tick(graceLeft, startedGrounded, graceSeconds, deltaSeconds);
-        }
-
-        private static void RequireNonNegative(float value, string paramName)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be finite and not negative");
-            }
         }
     }
 }

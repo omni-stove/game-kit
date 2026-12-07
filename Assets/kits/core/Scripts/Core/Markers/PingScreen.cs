@@ -9,15 +9,8 @@ namespace GameKit.Core
 
         public static PingScreenPlacement Place(Vector3 viewport, float aspect, float margin)
         {
-            if (!PingAim.IsFinite(viewport))
-            {
-                throw new ArgumentOutOfRangeException(nameof(viewport), viewport, "viewport must be finite");
-            }
-
-            if (!(aspect > 0f) || float.IsInfinity(aspect))
-            {
-                throw new ArgumentOutOfRangeException(nameof(aspect), aspect, "aspect must be positive and finite");
-            }
+            SpecGuard.Finite(viewport, nameof(viewport));
+            SpecGuard.PositiveFinite(aspect, nameof(aspect));
 
             if (!(margin >= 0f) || margin >= 0.5f || margin >= 0.5f * aspect)
             {

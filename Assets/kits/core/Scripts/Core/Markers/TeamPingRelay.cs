@@ -22,7 +22,7 @@ namespace GameKit.Core
 
         public PingRefusal CheckInterval(int pingerId, double now)
         {
-            RequireFinite(now, nameof(now));
+            SpecGuard.Finite(now, nameof(now));
             return _pingers.TryGetValue(pingerId, out var pinger) && pinger.LastAttemptAt.HasValue
                 && now - pinger.LastAttemptAt.Value < Spec.MinIntervalSeconds
                     ? PingRefusal.TooSoon
@@ -156,7 +156,7 @@ namespace GameKit.Core
                 throw new ArgumentNullException(nameof(changes));
             }
 
-            RequireFinite(now, nameof(now));
+            SpecGuard.Finite(now, nameof(now));
             var count = 0;
             foreach (var pair in _pingers)
             {
@@ -272,14 +272,6 @@ namespace GameKit.Core
                 pingerId,
                 team,
                 new PingMarker(sharedId, marker.Kind, marker.TargetKey, marker.Position, marker.IsTracking, marker.PlacedAt, marker.ExpiresAt));
-        }
-
-        private static void RequireFinite(double value, string name)
-        {
-            if (double.IsNaN(value) || double.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be finite");
-            }
         }
 
         private sealed class Pinger

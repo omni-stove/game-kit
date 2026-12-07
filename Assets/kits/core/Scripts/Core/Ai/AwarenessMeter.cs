@@ -30,11 +30,7 @@ namespace GameKit.Core
                 throw new ArgumentNullException(nameof(spec));
             }
 
-            if (!(sightRange > 0f) || float.IsInfinity(sightRange))
-            {
-                throw new ArgumentOutOfRangeException(nameof(sightRange), sightRange, "sightRange must be positive and finite");
-            }
-
+            SpecGuard.PositiveFinite(sightRange, nameof(sightRange));
             return sighting.HasLineOfSight
                 && sighting.Distance <= sightRange
                 && sighting.AngleDegrees <= spec.FieldOfViewDegrees / 2f;
@@ -83,11 +79,7 @@ namespace GameKit.Core
 
         public AwarenessStage Tick(float deltaSeconds, float sightRange, AwarenessSighting sighting)
         {
-            if (!(deltaSeconds >= 0f) || float.IsInfinity(deltaSeconds))
-            {
-                throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must be non-negative and finite");
-            }
-
+            SpecGuard.NonNegativeFinite(deltaSeconds, nameof(deltaSeconds));
             var gain = GainPerSecond(Spec, sightRange, sighting);
             IsSeeing = InView(Spec, sightRange, sighting);
             if (IsSeeing)
@@ -127,11 +119,7 @@ namespace GameKit.Core
         // ceiling を超えて足さず、すでに超えていれば下げない。音で上げても見た分を消さず、音だけでは交戦にしないため。
         public void Add(float amount, float ceiling)
         {
-            if (!(amount >= 0f) || float.IsInfinity(amount))
-            {
-                throw new ArgumentOutOfRangeException(nameof(amount), amount, "amount must not be negative and must be finite");
-            }
-
+            SpecGuard.NonNegativeFinite(amount, nameof(amount));
             if (!(ceiling >= 0f) || ceiling > Full)
             {
                 throw new ArgumentOutOfRangeException(nameof(ceiling), ceiling, "ceiling must be between 0 and 1");

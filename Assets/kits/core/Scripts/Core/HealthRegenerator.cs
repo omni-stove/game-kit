@@ -27,16 +27,8 @@ namespace GameKit.Core
 
         public HealthRegenerator(Health health, float regenDelaySeconds, float regenPerSecond)
         {
-            if (!(regenDelaySeconds >= 0f) || float.IsInfinity(regenDelaySeconds))
-            {
-                throw new ArgumentOutOfRangeException(nameof(regenDelaySeconds), regenDelaySeconds, "regenDelaySeconds must be a non-negative finite number");
-            }
-
-            if (!(regenPerSecond >= 0f) || float.IsInfinity(regenPerSecond))
-            {
-                throw new ArgumentOutOfRangeException(nameof(regenPerSecond), regenPerSecond, "regenPerSecond must be a non-negative finite number");
-            }
-
+            SpecGuard.NonNegativeFinite(regenDelaySeconds, nameof(regenDelaySeconds));
+            SpecGuard.NonNegativeFinite(regenPerSecond, nameof(regenPerSecond));
             Health = health ?? throw new ArgumentNullException(nameof(health));
             RegenDelaySeconds = regenDelaySeconds;
             RegenPerSecond = regenPerSecond;
@@ -64,11 +56,7 @@ namespace GameKit.Core
 
         public int Tick(float deltaSeconds)
         {
-            if (!(deltaSeconds >= 0f))
-            {
-                throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must not be negative");
-            }
-
+            SpecGuard.NonNegativeFinite(deltaSeconds, nameof(deltaSeconds));
             if (RegenPerSecond == 0f || Health.IsDead || Health.Current >= Health.Max)
             {
                 // 端数を捨てるのは、満タンになった後に持ち越すと次の被弾直後の回復が早まるため。

@@ -1,5 +1,3 @@
-using System;
-
 namespace GameKit.World
 {
     public sealed class LadderSpec
@@ -17,19 +15,10 @@ namespace GameKit.World
 
         public LadderSpec(float climbSpeed, float grabDistance, float jumpOffSpeed, float regrabSeconds)
         {
-            if (!(climbSpeed > 0f) || float.IsInfinity(climbSpeed))
-            {
-                throw new ArgumentOutOfRangeException(nameof(climbSpeed), climbSpeed, "climbSpeed must be positive and finite");
-            }
-
-            RequireNonNegative(grabDistance, nameof(grabDistance));
-            RequireNonNegative(jumpOffSpeed, nameof(jumpOffSpeed));
-            RequireNonNegative(regrabSeconds, nameof(regrabSeconds));
-
-            ClimbSpeed = climbSpeed;
-            GrabDistance = grabDistance;
-            JumpOffSpeed = jumpOffSpeed;
-            RegrabSeconds = regrabSeconds;
+            ClimbSpeed = WorldGeometry.RequirePositive(climbSpeed, nameof(climbSpeed));
+            GrabDistance = WorldGeometry.RequireNonNegative(grabDistance, nameof(grabDistance));
+            JumpOffSpeed = WorldGeometry.RequireNonNegative(jumpOffSpeed, nameof(jumpOffSpeed));
+            RegrabSeconds = WorldGeometry.RequireNonNegative(regrabSeconds, nameof(regrabSeconds));
         }
 
         public float ClimbSpeed { get; }
@@ -39,13 +28,5 @@ namespace GameKit.World
         public float JumpOffSpeed { get; }
 
         public float RegrabSeconds { get; }
-
-        private static void RequireNonNegative(float value, string paramName)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be finite and not negative");
-            }
-        }
     }
 }

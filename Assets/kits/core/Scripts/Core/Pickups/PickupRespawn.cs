@@ -1,5 +1,3 @@
-using System;
-
 namespace GameKit.Core
 {
     public sealed class PickupRespawn
@@ -8,12 +6,7 @@ namespace GameKit.Core
 
         public PickupRespawn(float respawnSeconds)
         {
-            if (!(respawnSeconds >= 0f) || float.IsInfinity(respawnSeconds))
-            {
-                throw new ArgumentOutOfRangeException(nameof(respawnSeconds), respawnSeconds, "respawnSeconds must be a non-negative finite number");
-            }
-
-            RespawnSeconds = respawnSeconds;
+            RespawnSeconds = SpecGuard.NonNegativeFinite(respawnSeconds, nameof(respawnSeconds));
             IsAvailable = true;
         }
 
@@ -39,11 +32,7 @@ namespace GameKit.Core
 
         public bool Tick(float deltaSeconds)
         {
-            if (!(deltaSeconds >= 0f) || float.IsInfinity(deltaSeconds))
-            {
-                throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must be a non-negative finite number");
-            }
-
+            SpecGuard.NonNegativeFinite(deltaSeconds, nameof(deltaSeconds));
             if (IsAvailable || !Respawns)
             {
                 return false;

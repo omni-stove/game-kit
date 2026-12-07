@@ -68,11 +68,7 @@ namespace GameKit.Core
                 throw new ArgumentOutOfRangeException(nameof(winsToWin), winsToWin, "winsToWin must be at least 1");
             }
 
-            if (!(preparationSeconds >= 0f) || float.IsInfinity(preparationSeconds))
-            {
-                throw new ArgumentOutOfRangeException(nameof(preparationSeconds), preparationSeconds, "preparationSeconds must not be negative and must be finite");
-            }
-
+            SpecGuard.NonNegativeFinite(preparationSeconds, nameof(preparationSeconds));
             if (swapEveryRounds < 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(swapEveryRounds), swapEveryRounds, "swapEveryRounds must not be negative");

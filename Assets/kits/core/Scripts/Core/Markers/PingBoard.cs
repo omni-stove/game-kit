@@ -24,13 +24,13 @@ namespace GameKit.Core
 
         public PingPlacement Place(PingHit hit, int? targetKey, double now)
         {
-            RequireFinite(now, nameof(now));
+            SpecGuard.Finite(now, nameof(now));
             if (!hit.HasTarget)
             {
                 throw new ArgumentException("hit has nothing to mark", nameof(hit));
             }
 
-            if (!PingAim.IsFinite(hit.Position))
+            if (!SpecGuard.IsFinite(hit.Position))
             {
                 throw new ArgumentException("hit position must be finite", nameof(hit));
             }
@@ -67,17 +67,9 @@ namespace GameKit.Core
 
         public PingPlacement Reveal(int targetKey, Vector3 position, double now, float lifetimeSeconds)
         {
-            RequireFinite(now, nameof(now));
-            if (!PingAim.IsFinite(position))
-            {
-                throw new ArgumentOutOfRangeException(nameof(position), position, "position must be finite");
-            }
-
-            if (float.IsNaN(lifetimeSeconds) || float.IsInfinity(lifetimeSeconds) || lifetimeSeconds <= 0f)
-            {
-                throw new ArgumentOutOfRangeException(nameof(lifetimeSeconds), lifetimeSeconds, "lifetimeSeconds must be positive and finite");
-            }
-
+            SpecGuard.Finite(now, nameof(now));
+            SpecGuard.Finite(position, nameof(position));
+            SpecGuard.PositiveFinite(lifetimeSeconds, nameof(lifetimeSeconds));
             var expiresAt = now + lifetimeSeconds;
             if (TryRefresh(targetKey, position, now, expiresAt, out var refreshed))
             {
@@ -127,11 +119,7 @@ namespace GameKit.Core
                 return PingTrackResult.Lost;
             }
 
-            if (!PingAim.IsFinite(position))
-            {
-                throw new ArgumentOutOfRangeException(nameof(position), position, "position must be finite");
-            }
-
+            SpecGuard.Finite(position, nameof(position));
             if (marker.Position.Equals(position))
             {
                 return PingTrackResult.Unchanged;
@@ -144,7 +132,7 @@ namespace GameKit.Core
 
         public int Expire(double now, List<PingMarker> expired)
         {
-            RequireFinite(now, nameof(now));
+            SpecGuard.Finite(now, nameof(now));
             var removed = 0;
             for (var i = 0; i < _markers.Count;)
             {
@@ -251,14 +239,6 @@ namespace GameKit.Core
             }
 
             return -1;
-        }
-
-        private static void RequireFinite(double value, string name)
-        {
-            if (double.IsNaN(value) || double.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be finite");
-            }
         }
     }
 }
