@@ -80,7 +80,7 @@ namespace Arena.Core.Tests
 
             Assert.That(content.Stages, Is.SameAs(StageSpec.Defaults));
             Assert.That(content.Robots, Is.SameAs(RobotCatalog.Default));
-            Assert.That(content.Behaviors, Is.SameAs(Brain.DefaultTrees));
+            Assert.That(content.Behaviors, Is.SameAs(LockOnBrain.DefaultTrees));
             Assert.That(problems, Has.Count.EqualTo(3));
             Assert.That(problems[0], Is.EqualTo("[Arena] no 'robots' was found; using the built-in defaults"));
             Assert.That(problems[1], Does.StartWith(Log.Tag).And.Contain("stages").And.EndWith("; using the built-in defaults"));
@@ -96,9 +96,9 @@ namespace Arena.Core.Tests
                 new ContentSource("{}", "tuning"), new ContentSource("{}", "parts"), new ContentSource("{}", "robots"), new ContentSource("{}", "stages"), new ContentSource("{}", "behaviors"), problems);
 
             Assert.That(problems, Is.Empty);
-            Assert.That(content.Behaviors, Is.SameAs(Brain.DefaultTrees));
-            Assert.That(content.BehaviorOf(RobotCatalog.BastionId).Id, Is.EqualTo(Brain.BrawlerId));
-            Assert.That(content.BehaviorOf(RobotCatalog.SwiftId).Id, Is.EqualTo(Brain.SkirmisherId));
+            Assert.That(content.Behaviors, Is.SameAs(LockOnBrain.DefaultTrees));
+            Assert.That(content.BehaviorOf(RobotCatalog.BastionId).Id, Is.EqualTo(LockOnBrain.BrawlerId));
+            Assert.That(content.BehaviorOf(RobotCatalog.SwiftId).Id, Is.EqualTo(LockOnBrain.SkirmisherId));
         }
 
         [Test]
@@ -112,8 +112,8 @@ namespace Arena.Core.Tests
                 new ContentSource("{}", "tuning"), new ContentSource("{}", "parts"), new ContentSource(robots, "robots"), new ContentSource("{}", "stages"), new ContentSource("{}", "behaviors"), problems);
 
             Assert.That(problems, Is.Empty);
-            Assert.That(content.BehaviorOf("robot.a").Id, Is.EqualTo(Brain.SkirmisherId));
-            Assert.That(content.BehaviorOf("robot.b").Id, Is.EqualTo(Brain.DefaultTreeId), "a robot without behaviorId uses the default tree");
+            Assert.That(content.BehaviorOf("robot.a").Id, Is.EqualTo(LockOnBrain.SkirmisherId));
+            Assert.That(content.BehaviorOf("robot.b").Id, Is.EqualTo(LockOnBrain.DefaultTreeId), "a robot without behaviorId uses the default tree");
             Assert.Throws<ArgumentOutOfRangeException>(() => content.BehaviorOf("robot.none"));
         }
 
@@ -150,9 +150,9 @@ namespace Arena.Core.Tests
         public void TreesThatCannotBeTiedToTheRobotsAreRefused()
         {
             var stage = new StageSpec("a", null, 20f, 20f, _spawns);
-            var hold = BehaviorNodeSpec.Action(Brain.Hold);
-            var brawler = new BehaviorTreeSpec(Brain.BrawlerId, hold);
-            var skirmisher = new BehaviorTreeSpec(Brain.SkirmisherId, hold);
+            var hold = BehaviorNodeSpec.Action(LockOnBrain.Hold);
+            var brawler = new BehaviorTreeSpec(LockOnBrain.BrawlerId, hold);
+            var skirmisher = new BehaviorTreeSpec(LockOnBrain.SkirmisherId, hold);
 
             Assert.Throws<ArgumentNullException>(() => new Content(Spec.Default, PartCatalog.Default, RobotCatalog.Default, new[] { stage }, null));
             Assert.Throws<ArgumentException>(() => new Content(Spec.Default, PartCatalog.Default, RobotCatalog.Default, new[] { stage }, new BehaviorTreeSpec[] { null }));

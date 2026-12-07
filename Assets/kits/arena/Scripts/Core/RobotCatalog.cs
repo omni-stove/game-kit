@@ -17,12 +17,12 @@ namespace Arena.Core
                 BastionId,
                 "arena.robot.bastion",
                 new Loadout(PartCatalog.SturdyFrameId, PartCatalog.SpringLegsId, PartCatalog.NeedleGunId, PartCatalog.LobBombId, PartCatalog.DrifterPodId),
-                Brain.BrawlerId),
+                LockOnBrain.BrawlerId),
             new RobotSpec(
                 SwiftId,
                 "arena.robot.swift",
                 new Loadout(PartCatalog.NimbleFrameId, PartCatalog.GlideLegsId, PartCatalog.NeedleGunId, PartCatalog.LobBombId, PartCatalog.DrifterPodId),
-                Brain.SkirmisherId),
+                LockOnBrain.SkirmisherId),
         });
 
         // 空の一覧を受けるのは、robots.json の空の配列を「機体無し」と読み、試合を始められないことを Content が断るため。

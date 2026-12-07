@@ -160,7 +160,7 @@ namespace Arena.Core.Tests
 
             Assert.That(problems, Is.Empty);
             Assert.That(content, Is.Not.SameAs(Content.Default), "the files were read, not replaced by the defaults");
-            Assert.That(content.Behaviors, Is.Not.SameAs(Brain.DefaultTrees), "the trees were read, not replaced by the defaults");
+            Assert.That(content.Behaviors, Is.Not.SameAs(LockOnBrain.DefaultTrees), "the trees were read, not replaced by the defaults");
             foreach (var stage in content.Stages)
             {
                 Assert.DoesNotThrow(
@@ -257,8 +257,8 @@ namespace Arena.Core.Tests
         [Test]
         public void TheShippedTreesMatchTheDefaults()
         {
-            var trees = BehaviorTreeJson.ParseOr(File.ReadAllText(PathOf("behaviors.json")), "behaviors.json", Brain.DefaultTrees);
-            var expected = Brain.DefaultTrees;
+            var trees = BehaviorTreeJson.ParseOr(File.ReadAllText(PathOf("behaviors.json")), "behaviors.json", LockOnBrain.DefaultTrees);
+            var expected = LockOnBrain.DefaultTrees;
 
             Assert.That(trees, Is.Not.SameAs(expected), "the file was read, not replaced by the defaults");
             Assert.That(trees, Has.Count.EqualTo(expected.Count));

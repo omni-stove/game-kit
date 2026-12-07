@@ -21,7 +21,7 @@ namespace Arena.Core
                 robots, (text, name) => RobotsJson.Parse(text, name, partCatalog), RobotCatalog.Default, Log.Tag, problems);
             var stageList = ContentSourceReader.ReadOr(stages, StageJson.Parse, StageSpec.Defaults, Log.Tag, problems);
             var trees = ContentSourceReader.ReadOr(
-                behaviors, (text, name) => BehaviorTreeJson.ParseOr(text, name, Brain.DefaultTrees), Brain.DefaultTrees, Log.Tag, problems);
+                behaviors, (text, name) => BehaviorTreeJson.ParseOr(text, name, LockOnBrain.DefaultTrees), LockOnBrain.DefaultTrees, Log.Tag, problems);
 
             try
             {

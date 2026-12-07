@@ -17,7 +17,7 @@ namespace Arena.Core
         private readonly Dictionary<string, BehaviorTreeSpec> _behaviors = new Dictionary<string, BehaviorTreeSpec>(StringComparer.Ordinal);
 
         public Content(Spec spec, PartCatalog parts, RobotCatalog robots, IReadOnlyList<StageSpec> stages)
-            : this(spec, parts, robots, stages, Brain.DefaultTrees)
+            : this(spec, parts, robots, stages, LockOnBrain.DefaultTrees)
         {
         }
 
@@ -91,7 +91,7 @@ namespace Arena.Core
                     throw new ArgumentException("behavior tree id '" + tree.Id + "' is used by more than one tree", nameof(behaviors));
                 }
 
-                Brain.Check(tree);
+                Brain.Vocabulary.Check(tree);
                 trees.Add(tree);
             }
 
@@ -104,10 +104,10 @@ namespace Arena.Core
                 }
             }
 
-            Behaviors = ReferenceEquals(behaviors, Brain.DefaultTrees) ? behaviors : new ReadOnlyCollection<BehaviorTreeSpec>(trees);
+            Behaviors = ReferenceEquals(behaviors, LockOnBrain.DefaultTrees) ? behaviors : new ReadOnlyCollection<BehaviorTreeSpec>(trees);
         }
 
-        public static Content Default { get; } = new Content(Spec.Default, PartCatalog.Default, RobotCatalog.Default, StageSpec.Defaults, Brain.DefaultTrees);
+        public static Content Default { get; } = new Content(Spec.Default, PartCatalog.Default, RobotCatalog.Default, StageSpec.Defaults, LockOnBrain.DefaultTrees);
 
         public Spec Spec { get; }
 

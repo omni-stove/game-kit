@@ -19,7 +19,7 @@ namespace Arena.Core
 
             // 思考を書かなければ既定の木を使う。behaviorId の無い前からの robots.json を、書き足しなしで読めるようにするため。
             var behavior = SpecGuard.ReferenceId(behaviorId);
-            BehaviorId = behavior.Length == 0 ? Brain.DefaultTreeId : behavior;
+            BehaviorId = behavior.Length == 0 ? LockOnBrain.DefaultTreeId : behavior;
         }
 
         public string Id { get; }

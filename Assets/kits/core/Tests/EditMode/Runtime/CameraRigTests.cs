@@ -309,6 +309,28 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void AFramingGivenInCodeIsUsedInsteadOfTheJsonUntilTheJsonIsSetAgain()
+        {
+            var own = new NumericsVector3(0f, 0f, -2f);
+            var targets = new[] { new NumericsVector3(0f, 0f, 2f) };
+            var given = new CameraFramingSpec(distance: 9f, height: 4f, fitMargin: 0.5f, targetHeight: 1.5f);
+            LogAssert.Expect(LogType.Log, "[CameraRig] tuning framing=given in code");
+
+            _rig.UseFraming(given);
+            _rig.FollowGroup(() => own, () => targets);
+            _rig.Tick(0.02f);
+
+            Assert.That(_rig.FramingSource, Is.EqualTo(CameraRig.GivenSource));
+            Assert.That(_rig.FramingSpec, Is.SameAs(given));
+            var expected = new CameraFramingModel(given).Frame(own, NumericsVector3.UnitZ, targets, _cameraFov, _camera.aspect);
+            AssertVector(_camera.transform.position, expected.Position.ToUnity());
+
+            _rig.FramingTuning = Json("WideFraming", "{\"distance\": 4}");
+            Assert.That(_rig.FramingSpec.Distance, Is.EqualTo(4f), "setting the JSON again reads the JSON");
+            Assert.Throws<System.ArgumentNullException>(() => _rig.UseFraming(null));
+        }
+
+        [Test]
         public void FollowGroupLeavesTheCameraWhileATargetIsNotFiniteAndFollowGoesBackToOnePoint()
         {
             var targets = new[] { new NumericsVector3(0f, 0f, 12f) };

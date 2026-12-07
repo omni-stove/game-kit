@@ -4,7 +4,7 @@ using Arena.Core;
 
 namespace Arena.Runtime
 {
-    // 手元の機体のほか (相手と味方) を Brain で動かす。試合ごとに Brain を作り直すのは、Brain が 1 つの試合の機体を握って考えるため。
+    // 手元の機体のほか (相手と味方) を、core の LockOnBrain の木を回す Brain で動かす。試合ごとに Brain を作り直すのは、Brain が 1 つの試合の機体を握って考えるため。
     public sealed class BrainOpponent : IOpponentDriver
     {
         private readonly Dictionary<int, Brain> _brains = new Dictionary<int, Brain>();
