@@ -44,6 +44,8 @@ namespace GameKit.Runtime.Tests
             Assert.That(spec.WalkThreshold, Is.EqualTo(HorseSpec.DefaultWalkThreshold));
             Assert.That(spec.TrotThreshold, Is.EqualTo(HorseSpec.DefaultTrotThreshold));
             Assert.That(spec.CanterThreshold, Is.EqualTo(HorseSpec.DefaultCanterThreshold));
+            Assert.That(spec.WalkThrottle, Is.EqualTo(HorseSpec.DefaultWalkThrottle));
+            Assert.That(spec.DirectionChangeSpeed, Is.EqualTo(HorseSpec.DefaultDirectionChangeSpeed));
         }
 
         [Test]
@@ -63,7 +65,9 @@ namespace GameKit.Runtime.Tests
                 maxSlopeAngle: 35f,
                 walkThreshold: 0.3f,
                 trotThreshold: 3f,
-                canterThreshold: 7f);
+                canterThreshold: 7f,
+                walkThrottle: 0.4f,
+                directionChangeSpeed: 1.5f);
             var definition = NewDefinition("Destrier");
 
             definition.CopyFrom(source);
@@ -83,6 +87,8 @@ namespace GameKit.Runtime.Tests
             Assert.That(spec.WalkThreshold, Is.EqualTo(0.3f));
             Assert.That(spec.TrotThreshold, Is.EqualTo(3f));
             Assert.That(spec.CanterThreshold, Is.EqualTo(7f));
+            Assert.That(spec.WalkThrottle, Is.EqualTo(0.4f));
+            Assert.That(spec.DirectionChangeSpeed, Is.EqualTo(1.5f));
             Assert.Throws<ArgumentNullException>(() => definition.CopyFrom(null));
         }
 
@@ -95,6 +101,8 @@ namespace GameKit.Runtime.Tests
             definition.CanterSpeed = 7f;
             definition.CanterThreshold = 5f;
             definition.JumpSpeed = 0f;
+            definition.WalkThrottle = 0.3f;
+            definition.DirectionChangeSpeed = 1f;
             var spec = definition.ToSpec();
 
             Assert.That(definition.Mass, Is.EqualTo(300f));
@@ -102,6 +110,8 @@ namespace GameKit.Runtime.Tests
             Assert.That(spec.CanterSpeed, Is.EqualTo(7f));
             Assert.That(spec.CanterThreshold, Is.EqualTo(5f));
             Assert.That(spec.JumpSpeed, Is.EqualTo(0f));
+            Assert.That(spec.WalkThrottle, Is.EqualTo(0.3f));
+            Assert.That(spec.DirectionChangeSpeed, Is.EqualTo(1f));
         }
 
         [Test]
