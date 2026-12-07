@@ -26,7 +26,6 @@ namespace Brawler.Editor
         public const string BootstrapName = "Brawler";
         public const string MainCameraTag = "MainCamera";
 
-        // ログと例外に出すシーンの種類。
         public const string SceneKind = "brawler";
 
         public static readonly Vector3 LightEulerAngles = new Vector3(50f, -30f, 0f);
@@ -107,7 +106,7 @@ namespace Brawler.Editor
             PopulateScene(scene, LoadContent(files), LoadView(files), files, stageId);
             SceneBuilderSteps.Save(scene, path, SceneKind);
 
-            Debug.Log($"{Log.Tag} built '{path}'; press Play, walk with WASD or the arrow keys, run with left Shift, attack with J, jump with K or Space, grab with U, special with L, restart with Enter");
+            Debug.Log($"{Log.Tag} built '{path}'; press Play");
             return scene;
         }
 

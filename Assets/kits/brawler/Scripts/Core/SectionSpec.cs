@@ -12,7 +12,7 @@ namespace Brawler.Core
         public SectionSpec(string id, float right, IReadOnlyList<WaveSpec> waves, IReadOnlyList<PropSpec> props = null)
         {
             Id = SpecLists.Id(id, nameof(id));
-            Right = SpawnSpec.Finite(right, nameof(right));
+            Right = SpecGuard.Finite(right, nameof(right));
             Waves = new ReadOnlyCollection<WaveSpec>(Copy(waves ?? throw new ArgumentNullException(nameof(waves)), nameof(waves)));
             Props = new ReadOnlyCollection<PropSpec>(Copy(props ?? Array.Empty<PropSpec>(), nameof(props)));
         }

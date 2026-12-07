@@ -208,6 +208,12 @@ namespace Brawler.Core.Tests
             Assert.That(view.FarClip, Is.EqualTo(expected.FarClip));
             Assert.That(view.DownTilt, Is.EqualTo(expected.DownTilt));
             Assert.That(view.LaunchedTilt, Is.EqualTo(expected.LaunchedTilt));
+            Assert.That(view.GroundThickness, Is.EqualTo(expected.GroundThickness));
+            Assert.That(view.GroundFront, Is.EqualTo(expected.GroundFront));
+            Assert.That(view.BackdropGap, Is.EqualTo(expected.BackdropGap));
+            Assert.That(view.BackdropHeight, Is.EqualTo(expected.BackdropHeight));
+            Assert.That(view.PropSize, Is.EqualTo(expected.PropSize));
+            Assert.That(view.PickupSize, Is.EqualTo(expected.PickupSize));
         }
 
         [Test]

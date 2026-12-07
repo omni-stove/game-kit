@@ -21,7 +21,7 @@ namespace Brawler.Runtime
         [SerializeField]
         private AssetOverride<GameObject> _player;
 
-        [SerializeField]
+        [SerializeField, Tooltip("種類ごとの差し替え (Enemies) にその敵の Id が無いときに使う")]
         private AssetOverride<GameObject> _enemy;
 
         [SerializeField]
@@ -30,13 +30,13 @@ namespace Brawler.Runtime
         [SerializeField]
         private AssetOverride<GameObject> _prop;
 
-        [SerializeField]
+        [SerializeField, Tooltip("種類ごとの差し替え (Items) にその物の Id が無いときに使う")]
         private AssetOverride<GameObject> _item;
 
         [SerializeField]
         private List<LookEntry<GameObject>> _items = new List<LookEntry<GameObject>>();
 
-        [SerializeField]
+        [SerializeField, Tooltip("横 (x) の 1 を体力の満タンとして作る。残りの割合だけ x を縮める")]
         private AssetOverride<GameObject> _healthBar;
 
         [SerializeField]
@@ -76,19 +76,16 @@ namespace Brawler.Runtime
 
         public AssetOverride<GameObject> Player => _player;
 
-        // 種類ごとの差し替え (Enemies) にその敵の Id が無いときに使う。
         public AssetOverride<GameObject> Enemy => _enemy;
 
         public IReadOnlyList<LookEntry<GameObject>> Enemies => _enemies;
 
         public AssetOverride<GameObject> Prop => _prop;
 
-        // 種類ごとの差し替え (Items) にその物の Id が無いときに使う。
         public AssetOverride<GameObject> Item => _item;
 
         public IReadOnlyList<LookEntry<GameObject>> Items => _items;
 
-        // 横 (x) の 1 を体力の満タンとして、残りの割合だけ x を縮める。
         public AssetOverride<GameObject> HealthBar => _healthBar;
 
         public AssetOverride<Material> Material => _material;
