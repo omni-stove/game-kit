@@ -95,7 +95,8 @@ namespace Platformer.Editor
             PopulateScene(scene, LoadContent(files), files);
             SceneBuilderSteps.Save(scene, path, SceneKind);
 
-            Debug.Log($"{Log.Tag} built '{path}'; press Play, run with A/D or the arrow keys or the left stick, jump with Space, attack with J, dash with left Shift once gained, restart with Enter");
+            // 操作のキーを書かないのは、キーは input.json が決め、差し替えるとここの文と食い違うため。
+            Debug.Log($"{Log.Tag} built '{path}'; press Play to try it");
             return scene;
         }
 

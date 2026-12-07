@@ -20,16 +20,12 @@ namespace RailShooter.Runtime
         public const string LockMarkNamePrefix = "LockMark";
         public const string RingNamePrefix = "Ring";
         public const string GuideNamePrefix = "Guide";
+        public const string BossName = "Boss";
 
         // 道しるべの数の上限。間隔を狭くしすぎた JSON で、長い道筋に数万個の物を作って止まらないようにする。
         public const int MaxGuides = 2000;
 
-        // 印は敵の当たりより一回り大きく描き、敵の形に隠れないようにする。
-        public const float LockMarkMargin = 1.3f;
-
-        public const float AimSize = 1.6f;
         public const float FrameThickness = 0.12f;
-        public const float RollTurns = 1f;
 
         // 仮の形 (三角の機体・箱・球) の色。差し替えたプレハブには付けない。
         public static readonly Color ShipColor = new Color(0.25f, 0.6f, 0.95f);
@@ -58,6 +54,8 @@ namespace RailShooter.Runtime
         private readonly HashSet<Target> _partTargets = new HashSet<Target>();
 
         private Look _look;
+        private ViewSpec _view;
+        private Boss _bossShown;
         private Material _material;
         private StandInTint _shipTint;
         private int _nextPiece;
@@ -66,6 +64,9 @@ namespace RailShooter.Runtime
         public Transform Ship { get; private set; }
 
         public Transform Aim { get; private set; }
+
+        // ボスの visualId の差し替え (Look の Entries) があるときだけ、ボスが出てから倒れるまで置く。無ければ部位だけがボスの形になる。
+        public Transform BossBody { get; private set; }
 
         public IReadOnlyList<Transform> Rings => _rings;
 
@@ -95,11 +96,12 @@ namespace RailShooter.Runtime
             look ??= new Look();
             var stage = new GameObject(StageName).AddComponent<RailStage>();
             stage._look = look;
+            stage._view = view;
             stage._material = look.Material.Asset;
 
             stage.Ship = stage.Piece(ShipName, look.Ship.Asset, root => ShipShape(root, stage._material));
             stage._shipTint = stage.Ship.Find(BodyName).GetComponent<StandInTint>();
-            stage.Aim = stage.Piece(AimName, look.Aim.Asset, root => Frame(root, AimSize * 0.5f, AimColor, stage._material));
+            stage.Aim = stage.Piece(AimName, look.Aim.Asset, root => Frame(root, view.AimSize * 0.5f, AimColor, stage._material));
 
             var path = game.Runner.Path;
             foreach (var ring in game.Stage.Rings)
@@ -160,7 +162,7 @@ namespace RailShooter.Runtime
             var pose = game.Pose;
             var along = Rotation(pose);
 
-            _rollSpin = game.IsRolling ? _rollSpin + (360f * RollTurns / game.Spec.RollSeconds * Math.Max(seconds, 0f)) : 0f;
+            _rollSpin = game.IsRolling ? _rollSpin + (360f * _view.RollTurns / game.Spec.RollSeconds * Math.Max(seconds, 0f)) : 0f;
             Ship.localPosition = game.ShipPosition.ToUnity();
             Ship.localRotation = along * Quaternion.AngleAxis(-_rollSpin, Vector3.forward);
             if (_shipTint != null)
@@ -171,10 +173,39 @@ namespace RailShooter.Runtime
             Aim.localPosition = game.AimPosition.ToUnity();
             Aim.localRotation = facing;
 
+            SyncBoss(game);
             SyncTargets(game, along);
             SyncShots(game);
             SyncEnemyShots(game);
             SyncLockMarks(game, facing);
+        }
+
+        private void SyncBoss(Game game)
+        {
+            var boss = game.Boss != null && !game.Boss.IsDestroyed ? game.Boss : null;
+            if (boss == _bossShown)
+            {
+                return;
+            }
+
+            if (BossBody != null)
+            {
+                UnityObjects.DestroySafely(BossBody.gameObject);
+                BossBody = null;
+            }
+
+            _bossShown = boss;
+            var prefab = boss != null ? _look.BossPrefab(boss.Kind.VisualId) : null;
+            if (prefab == null)
+            {
+                return;
+            }
+
+            // 仮の形を作らないのは、ボスの部位の箱が仮のボスの形を兼ねていて、本体の形で部位を隠さないため。
+            BossBody = Piece(BossName, prefab, root => null);
+            var path = game.Runner.Path;
+            BossBody.localPosition = boss.Center.ToUnity();
+            BossBody.localRotation = Rotation(path.PoseAt(path.Length));
         }
 
         private void SyncTargets(Game game, Quaternion along)
@@ -275,7 +306,7 @@ namespace RailShooter.Runtime
                 var target = marked[i];
                 mark.localPosition = target.Position.ToUnity();
                 mark.localRotation = facing;
-                mark.localScale = Vector3.one * Math.Max(target.Radius * LockMarkMargin, 0.01f);
+                mark.localScale = Vector3.one * Math.Max(target.Radius * _view.LockMarkMargin, 0.01f);
             }
         }
 
@@ -327,7 +358,7 @@ namespace RailShooter.Runtime
         {
             var frame = new GameObject(BodyName).transform;
             frame.SetParent(root, false);
-            var thickness = FrameThickness * Math.Max(half, 0.01f) / (AimSize * 0.5f);
+            var thickness = FrameThickness * Math.Max(half, 0.01f) / (ViewSpec.DefaultAimSize * 0.5f);
             var length = (half * 2f) + thickness;
             StandInShapes.Box("Top", frame, new Vector3(length, thickness, thickness), color, material).transform.localPosition = new Vector3(0f, half, 0f);
             StandInShapes.Box("Bottom", frame, new Vector3(length, thickness, thickness), color, material).transform.localPosition = new Vector3(0f, -half, 0f);

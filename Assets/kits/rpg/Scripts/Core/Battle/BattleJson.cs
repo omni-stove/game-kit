@@ -3,7 +3,6 @@ using GameKit.Core;
 
 namespace Rpg.Core
 {
-    // 内容の JSON に書く戦闘の項目の読み方。skills・items の battle、enemies の actions・drops・elementRates、members の elementRates、rules の battle で使う。
     public static class BattleJson
     {
         public const string BattleItem = "battle";
@@ -86,7 +85,7 @@ namespace Rpg.Core
             ContentJsonParts.NameKeyItem, ContentJsonParts.VisualIdItem, StaysAfterBattleItem,
         };
 
-        // 項目が無ければ null を返す (戦闘で使えない)。
+        // 既定の効果で埋めずに null を返すのは、battle を書かない技や道具を戦闘で使えない物として扱うため。
         public static BattleEffectSpec ReadEffect(ServerDataJson.Fields parent, string name)
         {
             var fields = parent.Object(name, EffectItemNames);
@@ -154,7 +153,7 @@ namespace Rpg.Core
                 entry.ToFloat(entry.ItemPath(RateItem), entry.Require(RateItem))));
         }
 
-        // 項目が無ければ null を返し、RulesSpec にキットの既定を使わせる。
+        // 既定で埋めずに null を返すのは、項目が無いときの既定を RulesSpec の 1 か所で決めるため。
         public static BattleRulesSpec ReadRules(ServerDataJson.Fields parent)
         {
             var fields = parent.Object(BattleItem, RulesItemNames);

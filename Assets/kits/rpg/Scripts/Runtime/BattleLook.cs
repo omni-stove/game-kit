@@ -18,6 +18,7 @@ namespace Rpg.Runtime
         public const float DefaultPopupSeconds = 0.9f;
         public const float DefaultLungeDistance = 0.6f;
         public const float DefaultShakeDistance = 0.15f;
+        public const int DefaultShakeCount = 3;
         public const float DefaultFallSeconds = 0.5f;
 
         public static readonly Color DefaultStandInColor = new Color(0.45f, 0.7f, 0.35f);
@@ -56,6 +57,9 @@ namespace Rpg.Runtime
         [SerializeField, Tooltip("ダメージを受けた敵が横に揺れる幅 (ワールドの単位)")]
         private float _shakeDistance = DefaultShakeDistance;
 
+        [SerializeField, Tooltip("ダメージを受けた敵が 1 回の揺れで左右に往復する回数")]
+        private int _shakeCount = DefaultShakeCount;
+
         [SerializeField, Tooltip("倒れた敵が消えるまでの秒")]
         private float _fallSeconds = DefaultFallSeconds;
 
@@ -75,7 +79,8 @@ namespace Rpg.Runtime
             float popupSeconds = DefaultPopupSeconds,
             float lungeDistance = DefaultLungeDistance,
             float shakeDistance = DefaultShakeDistance,
-            float fallSeconds = DefaultFallSeconds)
+            float fallSeconds = DefaultFallSeconds,
+            int shakeCount = DefaultShakeCount)
         {
             _enemies = new List<LookEntry<Sprite>>(enemies ?? Array.Empty<LookEntry<Sprite>>());
             _material = material;
@@ -89,6 +94,7 @@ namespace Rpg.Runtime
             _lungeDistance = lungeDistance;
             _shakeDistance = shakeDistance;
             _fallSeconds = fallSeconds;
+            _shakeCount = shakeCount;
         }
 
         public IReadOnlyList<LookEntry<Sprite>> Enemies => _enemies;
@@ -113,6 +119,8 @@ namespace Rpg.Runtime
         public float LungeDistance => NonNegative(_lungeDistance);
 
         public float ShakeDistance => NonNegative(_shakeDistance);
+
+        public int ShakeCount => Math.Max(0, _shakeCount);
 
         public float FallSeconds => NonNegative(_fallSeconds);
 

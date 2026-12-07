@@ -146,9 +146,10 @@ namespace RailShooter.Tests
         public void TheBuilderReadsTheGivenFilesAndTheKitJsonForTheRest()
         {
             var paths = new TextAsset(ShortPaths) { name = "short-paths" };
+            var stages = new TextAsset(OneSpawn) { name = "one-spawn" };
             try
             {
-                var content = SceneBuilder.LoadContent(ResourcePaths.NewFiles().Set(ResourcePaths.PathsFile, paths));
+                var content = SceneBuilder.LoadContent(ResourcePaths.NewFiles().Set(ResourcePaths.PathsFile, paths).Set(ResourcePaths.StagesFile, stages));
 
                 Assert.That(content.Paths.Find(StageCatalog.OpeningId).Points, Has.Count.EqualTo(2));
                 Assert.That(content.Spec.MoveSpeed, Is.EqualTo(SceneBuilder.LoadContent().Spec.MoveSpeed), "the tuning still comes from the kit");
@@ -156,6 +157,7 @@ namespace RailShooter.Tests
             finally
             {
                 UnityEngine.Object.DestroyImmediate(paths);
+                UnityEngine.Object.DestroyImmediate(stages);
             }
         }
 

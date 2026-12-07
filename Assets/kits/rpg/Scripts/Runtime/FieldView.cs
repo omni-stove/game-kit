@@ -23,7 +23,6 @@ namespace Rpg.Runtime
         public const float TileDepth = 0.5f;
         public const float ThingDepth = 0.25f;
         public const float WalkerDepth = 0f;
-        public const float CameraDistance = 10f;
 
         // 仮の形の板の厚さ。カメラから見えない向きなので薄ければよい。
         public const float StandInThickness = 0.01f;

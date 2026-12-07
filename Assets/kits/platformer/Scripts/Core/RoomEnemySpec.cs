@@ -1,3 +1,5 @@
+using GameKit.Core;
+
 namespace Platformer.Core
 {
     // 部屋に置く敵。部屋に入るたびにここから生まれ直す。
@@ -5,7 +7,7 @@ namespace Platformer.Core
     {
         public RoomEnemySpec(string kind, Spot at)
         {
-            Kind = ExitSpec.Required(kind, nameof(kind));
+            Kind = SpecGuard.RequiredReferenceId(kind, nameof(kind));
             At = at;
         }
 

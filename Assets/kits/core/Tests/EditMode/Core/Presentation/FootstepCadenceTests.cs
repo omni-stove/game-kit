@@ -108,7 +108,46 @@ namespace GameKit.Core.Tests
             Assert.That(cadence.Progress, Is.EqualTo(0.25f).Within(_tolerance), "one still frame keeps the stride");
 
             cadence.Advance(0f, 0f, 0.1f, true, false, false);
-            Assert.That(cadence.Progress, Is.EqualTo(FootstepCadence.FirstStepProgress), "0.2 s still is past StopSeconds");
+            Assert.That(cadence.Progress, Is.EqualTo(0.5f), "0.2 s still is past StopSeconds");
+        }
+
+        [Test]
+        public void TheConfiguredStillSpeedStopSecondsAndFirstStepAreUsed()
+        {
+            var cadence = new FootstepCadence(new FootstepCadenceSpec(stillSpeed: 1f, stopSeconds: 0.3f, firstStepProgress: 0.9f));
+            Assert.That(cadence.Progress, Is.EqualTo(0.9f));
+
+            // 0.44 / 2.2 = 0.2 進むので、既定の 0.5 からなら鳴らないが 0.9 からなら鳴る
+            Assert.That(cadence.Advance(0.44f, 0f, 0.1f, true, false, false).Kind, Is.EqualTo(FootstepCueKind.Footstep));
+            Assert.That(cadence.Advance(0.44f, 0f, 0.1f, true, false, false), Is.EqualTo(FootstepCue.None));
+            var moved = cadence.Progress;
+
+            // 0.5 m/s は既定では歩きだが、設定した 1 m/s より遅いので止まっている扱い
+            cadence.Advance(0.1f, 0f, 0.2f, true, false, false);
+            Assert.That(cadence.Progress, Is.EqualTo(moved), "0.2 s is short of the configured 0.3 s");
+            cadence.Advance(0.1f, 0f, 0.2f, true, false, false);
+            Assert.That(cadence.Progress, Is.EqualTo(0.9f));
+            Assert.That(cadence.IntervalFor(0.5f, false, false), Is.EqualTo(float.PositiveInfinity));
+        }
+
+        [Test]
+        public void TheConfiguredTeleportDistanceIsUsed()
+        {
+            var shortJump = new FootstepCadence(new FootstepCadenceSpec(teleportDistance: 2f));
+            var defaults = new FootstepCadence();
+
+            Assert.That(shortJump.Advance(3f, 0f, 0.5f, true, false, false), Is.EqualTo(FootstepCue.None));
+            Assert.That(shortJump.Progress, Is.EqualTo(0.5f));
+            Assert.That(defaults.Advance(3f, 0f, 0.5f, true, false, false).Kind, Is.EqualTo(FootstepCueKind.Footstep));
+        }
+
+        [Test]
+        public void TheConfiguredSprintSpeedRatioIsUsed()
+        {
+            var cadence = new FootstepCadence(new FootstepCadenceSpec(sprintSpeedRatio: 1.5f));
+
+            Assert.That(cadence.IsSprintingBySpeed(5f, 4f), Is.False);
+            Assert.That(cadence.IsSprintingBySpeed(6.5f, 4f), Is.True);
         }
 
         [Test]
@@ -118,7 +157,7 @@ namespace GameKit.Core.Tests
             cadence.Advance(1.1f, 0f, 0.5f, true, false, false);
 
             Assert.That(cadence.Advance(6f, 0f, 0.1f, true, false, false), Is.EqualTo(FootstepCue.None));
-            Assert.That(cadence.Progress, Is.EqualTo(FootstepCadence.FirstStepProgress));
+            Assert.That(cadence.Progress, Is.EqualTo(0.5f));
         }
 
         [Test]
@@ -178,10 +217,12 @@ namespace GameKit.Core.Tests
         [Test]
         public void SprintingIsJudgedWithSomeRoomOverTheWalkSpeed()
         {
-            Assert.That(FootstepCadence.IsSprintingBySpeed(4.5f, 4f), Is.True);
-            Assert.That(FootstepCadence.IsSprintingBySpeed(4.3f, 4f), Is.False);
-            Assert.Throws<ArgumentOutOfRangeException>(() => FootstepCadence.IsSprintingBySpeed(4f, 0f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => FootstepCadence.IsSprintingBySpeed(-1f, 4f));
+            var cadence = new FootstepCadence();
+
+            Assert.That(cadence.IsSprintingBySpeed(4.5f, 4f), Is.True);
+            Assert.That(cadence.IsSprintingBySpeed(4.3f, 4f), Is.False);
+            Assert.Throws<ArgumentOutOfRangeException>(() => cadence.IsSprintingBySpeed(4f, 0f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => cadence.IsSprintingBySpeed(-1f, 4f));
         }
 
         [Test]
@@ -193,7 +234,7 @@ namespace GameKit.Core.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => cadence.Advance(0f, float.NaN, 0.1f, true, false, false));
             Assert.Throws<ArgumentOutOfRangeException>(() => cadence.Advance(0f, 0f, -0.1f, true, false, false));
             Assert.That(cadence.Advance(1f, 0f, 0f, true, false, false), Is.EqualTo(FootstepCue.None));
-            Assert.That(cadence.Progress, Is.EqualTo(FootstepCadence.FirstStepProgress));
+            Assert.That(cadence.Progress, Is.EqualTo(0.5f));
         }
 
         [Test]
@@ -209,6 +250,21 @@ namespace GameKit.Core.Tests
             Assert.That(
                 Assert.Throws<ArgumentOutOfRangeException>(() => _ = new FootstepCadenceSpec(minLandingFallSpeed: 5f, hardLandingFallSpeed: 5f)).ParamName,
                 Is.EqualTo("hardLandingFallSpeed"));
+            Assert.That(
+                Assert.Throws<ArgumentOutOfRangeException>(() => _ = new FootstepCadenceSpec(stillSpeed: 0f)).ParamName,
+                Is.EqualTo("stillSpeed"));
+            Assert.That(
+                Assert.Throws<ArgumentOutOfRangeException>(() => _ = new FootstepCadenceSpec(teleportDistance: 0f)).ParamName,
+                Is.EqualTo("teleportDistance"));
+            Assert.That(
+                Assert.Throws<ArgumentOutOfRangeException>(() => _ = new FootstepCadenceSpec(firstStepProgress: 1.5f)).ParamName,
+                Is.EqualTo("firstStepProgress"));
+            Assert.That(
+                Assert.Throws<ArgumentOutOfRangeException>(() => _ = new FootstepCadenceSpec(stopSeconds: -0.1f)).ParamName,
+                Is.EqualTo("stopSeconds"));
+            Assert.That(
+                Assert.Throws<ArgumentOutOfRangeException>(() => _ = new FootstepCadenceSpec(sprintSpeedRatio: 0f)).ParamName,
+                Is.EqualTo("sprintSpeedRatio"));
         }
 
         [Test]

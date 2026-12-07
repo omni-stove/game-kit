@@ -43,6 +43,9 @@ namespace Tactics.Core.Tests
             Assert.That(rules.UnitRadius, Is.EqualTo(expected.UnitRadius));
             Assert.That(rules.UnitHeight, Is.EqualTo(expected.UnitHeight));
             Assert.That(rules.CameraOffset, Is.EqualTo(expected.CameraOffset));
+            Assert.That(rules.MoveHighlightLift, Is.EqualTo(expected.MoveHighlightLift));
+            Assert.That(rules.AttackHighlightLift, Is.EqualTo(expected.AttackHighlightLift));
+            Assert.That(rules.CursorLift, Is.EqualTo(expected.CursorLift));
         }
 
         [Test]

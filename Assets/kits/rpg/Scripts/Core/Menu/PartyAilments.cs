@@ -73,5 +73,11 @@ namespace Rpg.Core
         {
             _byMember.Clear();
         }
+
+        // 仲間から外すのも治したのではないので、Cured を知らせない。
+        internal void Forget(string memberId)
+        {
+            _byMember.Remove(memberId);
+        }
     }
 }

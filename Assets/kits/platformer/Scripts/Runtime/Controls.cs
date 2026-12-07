@@ -58,7 +58,7 @@ namespace Platformer.Runtime
             _controls.Disable();
         }
 
-        // 押し始めは毎フレーム渡し、固定の刻みが進まないフレームの押し始めは Game が次の刻みへ持ち越す。
+        // 押し始めは毎フレーム渡し、固定の刻みが進まないフレームの押し始めは Bootstrap が ButtonLatch で次の刻みへ持ち越す。
         // ジャンプの保持を HeldInput で見るのは、macOS で Shift (ダッシュ) を押すと押しっぱなしのボタンが離されたことになり、可変ジャンプが切れるため。
         public InputFrame Read()
         {

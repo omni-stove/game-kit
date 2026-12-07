@@ -56,6 +56,22 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void AFullNeighborListStillCountsTheUnitRightBeside()
+        {
+            var spec = new CrowdSpec(separationRadius: 1f, separationStrength: 2f, maxNeighbors: 1);
+            var neighbors = new ProximityGrid(spec);
+            neighbors.Add(1, new Vector3(10f, 0f, 10f));
+            // 2 は先に走査する手前の行のマスに置き、真横に重なる 3 を後の行のマスに置く。
+            neighbors.Add(2, new Vector3(10f, 0f, 9.5f));
+            neighbors.Add(3, new Vector3(10.1f, 0f, 10f));
+
+            var push = new CrowdSeparation(spec).Push(neighbors, 1, new Vector3(10f, 0f, 10f));
+
+            Assert.That(push.X, Is.EqualTo(-1.8f).Within(1e-4f));
+            Assert.That(push.Y, Is.EqualTo(0f).Within(1e-5f));
+        }
+
+        [Test]
         public void NoStrengthMeansNoPush()
         {
             var spec = new CrowdSpec(separationRadius: 1f, separationStrength: 0f);

@@ -6,7 +6,7 @@ using UnityEngine;
 namespace RailShooter.Runtime
 {
     // 差し替えはどれも中心を原点にし、前を +z に向けて作る。敵・ボスの部位・弾・印は半径 1 の大きさで作り、当たりの半径に合わせて伸ばす。
-    // 輪は半径 1 で作り、くぐれる半径 (ringRadius) に合わせて伸ばす。自機・照準・道しるべは作った大きさのまま置く。
+    // 輪は半径 1 で作り、くぐれる半径 (ringRadius) に合わせて伸ばす。自機・照準・道しるべ・ボスの本体は作った大きさのまま置く。
     // どれも空なら RailStage が仮の形 (三角の機体・箱・球) を作る。
     [Serializable]
     public sealed class Look
@@ -92,7 +92,7 @@ namespace RailShooter.Runtime
         // visualId ごとの差し替え (Entries) が無いボスの部位に使う。
         public AssetOverride<GameObject> BossPart => _bossPart;
 
-        // 敵とボスの部位の visualId ごとの差し替え。
+        // 敵・ボスの本体・ボスの部位の visualId ごとの差し替え。
         public IReadOnlyList<LookEntry<GameObject>> Entries => _entries;
 
         public AssetOverride<GameObject> Shot => _shot;
@@ -117,6 +117,12 @@ namespace RailShooter.Runtime
         public GameObject BossPartPrefab(string visualId)
         {
             return LookEntries.Find(_entries, visualId) ?? _bossPart.Asset;
+        }
+
+        // 全部のボスに効く欄を持たないのは、本体の差し替えを入れていないボスに、部位と重なる本体を置かないため。
+        public GameObject BossPrefab(string visualId)
+        {
+            return LookEntries.Find(_entries, visualId);
         }
 
         public GameObject HomingShotPrefab()
