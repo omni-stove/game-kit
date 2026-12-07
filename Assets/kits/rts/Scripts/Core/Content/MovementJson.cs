@@ -17,6 +17,9 @@ namespace Rts.Core
         public const string MaxUnitsItem = "maxUnits";
         public const string DefaultFormationIdItem = "defaultFormationId";
         public const string FormationsItem = "formations";
+        public const string ProgressStepItem = "progressStep";
+        public const string ApproachCellsItem = "approachCells";
+        public const string SlotSearchRadiusItem = "slotSearchRadius";
 
         public const string ShapeItem = "shape";
         public const string SpacingItem = "spacing";
@@ -29,6 +32,7 @@ namespace Rts.Core
         {
             ArriveDistanceItem, SettleDistanceItem, StuckSecondsItem, GiveUpSecondsItem, SeparationRadiusItem, SeparationStrengthItem,
             MaxNeighborsItem, MaxFlowFieldsItem, MaxUnitsItem, DefaultFormationIdItem, FormationsItem,
+            ProgressStepItem, ApproachCellsItem, SlotSearchRadiusItem,
         };
 
         public static IReadOnlyList<string> FormationItemNames { get; } = new[] { RtsJson.IdItem, RtsJson.NameKeyItem, ShapeItem, SpacingItem, WidthItem };
@@ -49,8 +53,11 @@ namespace Rts.Core
                 var defaultFormation = fields.ReadString(DefaultFormationIdItem, MovementSpec.DefaultFormationId);
                 var formations = RtsJson.ReadCatalog(
                     fields, FormationsItem, FormationItemNames, ReadFormation, formation => formation.Id, FormationSpec.Create, FormationSpec.Defaults);
+                var progress = fields.ReadFloat(ProgressStepItem, MovementSpec.DefaultProgressStep);
+                var approach = fields.ReadInt(ApproachCellsItem, MovementSpec.DefaultApproachCells);
+                var slotSearch = fields.ReadInt(SlotSearchRadiusItem, MovementSpec.DefaultSlotSearchRadius);
                 return SpecJsonReader.Build(fields, ItemNames, () => new MovementSpec(
-                    arrive, settle, stuck, giveUp, radius, strength, neighbors, flowFields, units, defaultFormation, formations));
+                    arrive, settle, stuck, giveUp, radius, strength, neighbors, flowFields, units, defaultFormation, formations, progress, approach, slotSearch));
             });
         }
 

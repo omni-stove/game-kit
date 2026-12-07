@@ -284,34 +284,15 @@ namespace RailShooter.Runtime
                 return;
             }
 
-            var input = ResolveInputActions();
-            if (input == null)
+            if (!KitStartup.TryLoadControls(ResolveInputActions(), Log.Tag, ResourcePaths.InputActionsPath, Controls.Load, out var controls, this))
             {
-                Debug.LogError($"{Log.Tag} no input actions at Resources/{ResourcePaths.InputActionsPath}.json; the game cannot be played");
                 enabled = false;
                 return;
             }
 
-            try
-            {
-                Controls = Controls.Load(input.text);
-            }
-            catch (Exception e) when (e is FormatException || e is ArgumentException)
-            {
-                Debug.LogError($"{Log.Tag} the input actions '{input.name}' could not be used: {e.Message}");
-                enabled = false;
-                return;
-            }
-
-            _audio = GetComponent<AudioSource>();
-            if (_audio == null)
-            {
-                _audio = gameObject.AddComponent<AudioSource>();
-                _audio.playOnAwake = false;
-                _audio.spatialBlend = 0f;
-            }
-
-            EnsureCamera();
+            Controls = controls;
+            _audio = KitStartup.EnsureAudio(gameObject);
+            _camera = KitStartup.EnsureCamera(_camera);
             NewGame();
         }
 
@@ -379,7 +360,7 @@ namespace RailShooter.Runtime
             var steps = _step.Advance(deltaTime);
             if (steps > 0 && _pendingMouseAim != UnityEngine.Vector2.zero)
             {
-                var amount = _pendingMouseAim * (1f / ViewSpec.DefaultStepsPerSecond);
+                var amount = _pendingMouseAim * View.MouseAimSensitivity;
                 Game.Ship.ShiftAim(new System.Numerics.Vector2(amount.x, amount.y));
                 _pendingMouseAim = UnityEngine.Vector2.zero;
             }
@@ -414,20 +395,6 @@ namespace RailShooter.Runtime
 
             var pose = Chase.Pose(Game);
             _camera.transform.SetPositionAndRotation(pose.Position.ToUnity(), RailStage.Rotation(pose));
-        }
-
-        private void EnsureCamera()
-        {
-            if (_camera != null)
-            {
-                return;
-            }
-
-            _camera = Camera.main;
-            if (_camera == null)
-            {
-                _camera = new GameObject("Camera").AddComponent<Camera>();
-            }
         }
 
         private void Subscribe(Game game)

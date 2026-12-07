@@ -16,6 +16,9 @@ namespace Rts.Core
         public const int DefaultMaxFlowFields = 16;
         public const int DefaultMaxUnits = 1024;
         public const string DefaultFormationId = FormationSpec.ClusterId;
+        public const float DefaultProgressStep = 0.02f;
+        public const int DefaultApproachCells = 3;
+        public const int DefaultSlotSearchRadius = 8;
 
         public MovementSpec(
             float arriveDistance = DefaultArriveDistance,
@@ -28,7 +31,10 @@ namespace Rts.Core
             int maxFlowFields = DefaultMaxFlowFields,
             int maxUnits = DefaultMaxUnits,
             string defaultFormationId = DefaultFormationId,
-            IdTable<FormationSpec> formations = null)
+            IdTable<FormationSpec> formations = null,
+            float progressStep = DefaultProgressStep,
+            int approachCells = DefaultApproachCells,
+            int slotSearchRadius = DefaultSlotSearchRadius)
         {
             ArriveDistance = SpecGuard.PositiveFinite(arriveDistance, nameof(arriveDistance));
             SettleDistance = SpecGuard.NonNegativeFinite(settleDistance, nameof(settleDistance));
@@ -44,6 +50,9 @@ namespace Rts.Core
             MaxNeighbors = SpecGuard.AtLeast(maxNeighbors, 1, nameof(maxNeighbors));
             MaxFlowFields = SpecGuard.AtLeast(maxFlowFields, 1, nameof(maxFlowFields));
             MaxUnits = SpecGuard.AtLeast(maxUnits, 1, nameof(maxUnits));
+            ProgressStep = SpecGuard.NonNegativeFinite(progressStep, nameof(progressStep));
+            ApproachCells = SpecGuard.AtLeast(approachCells, 1, nameof(approachCells));
+            SlotSearchRadius = SpecGuard.AtLeast(slotSearchRadius, 0, nameof(slotSearchRadius));
             Formations = formations ?? FormationSpec.Defaults;
             DefaultFormation = SpecLists.Id(defaultFormationId, nameof(defaultFormationId));
             if (!Formations.Contains(DefaultFormation))
@@ -81,6 +90,16 @@ namespace Rts.Core
 
         // 近さの格子に入れるユニットの数の上限。超えたユニットは押し合いと狙いの候補から外れる。
         public int MaxUnits { get; }
+
+        // 1 刻みで着く場所までの残りがこのマスの数より縮めば、近づいたとして止まった刻みの数え直しをする。
+        public float ProgressStep { get; }
+
+        // 組が入ってくる向きを、流れ場の道で目的地のこのマスの数だけ手前から目的地への向きにする。道がこれより短ければ組の中心から目的地への向き。
+        // 0 を断るのは、目的地のマスそのものから目的地への向きになり、向きが決まらないため。
+        public int ApproachCells { get; }
+
+        // 隊形の場所が塞がっていたとき、代わりに置くマスを探す、その場所から縦横のマスの数。
+        public int SlotSearchRadius { get; }
 
         // 命令に隊形を書かなかったときの隊形の Id。
         public string DefaultFormation { get; }

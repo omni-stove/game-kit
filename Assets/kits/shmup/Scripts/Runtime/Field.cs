@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using GameKit.Runtime;
 using Shmup.Core;
 using UnityEngine;
@@ -44,9 +43,7 @@ namespace Shmup.Runtime
         public static readonly Color ShotColor = new Color(0.6f, 0.95f, 1f);
         public static readonly Color EnemyBulletColor = new Color(1f, 0.5f, 0.65f);
 
-        private readonly Dictionary<int, Transform> _enemies = new Dictionary<int, Transform>();
-        private readonly HashSet<int> _seen = new HashSet<int>();
-        private readonly List<int> _gone = new List<int>();
+        private readonly ViewTable<int, Transform> _enemies = new ViewTable<int, Transform>(view => view.gameObject);
 
         private Look _look;
         private Spec _spec;
@@ -151,18 +148,13 @@ namespace Shmup.Runtime
                 throw new ArgumentException("the game has other tuning than the one this field was made for; create a new field", nameof(game));
             }
 
-            foreach (var view in _enemies.Values)
-            {
-                Remove(view);
-            }
-
             _enemies.Clear();
             Sync(game);
         }
 
         public Transform EnemyView(int index)
         {
-            return _enemies.TryGetValue(index, out var view) ? view : null;
+            return _enemies.TryGet(index, out var view) ? view : null;
         }
 
         public void Sync(Game game)
@@ -209,11 +201,9 @@ namespace Shmup.Runtime
 
         private void SyncEnemies(Game game)
         {
-            _seen.Clear();
             foreach (var enemy in game.Enemies)
             {
-                _seen.Add(enemy.Index);
-                if (!_enemies.TryGetValue(enemy.Index, out var view))
+                if (!_enemies.TryKeep(enemy.Index, out var view))
                 {
                     view = Piece(
                         EnemyNamePrefix + enemy.Index,
@@ -229,25 +219,7 @@ namespace Shmup.Runtime
                 view.localPosition = new Vector3(enemy.Position.X, enemy.Position.Y, EnemyDepth);
             }
 
-            if (_seen.Count == _enemies.Count)
-            {
-                return;
-            }
-
-            _gone.Clear();
-            foreach (var index in _enemies.Keys)
-            {
-                if (!_seen.Contains(index))
-                {
-                    _gone.Add(index);
-                }
-            }
-
-            foreach (var index in _gone)
-            {
-                Remove(_enemies[index]);
-                _enemies.Remove(index);
-            }
+            _enemies.RemoveUnkept();
         }
 
         private void OnDestroy()
@@ -279,14 +251,6 @@ namespace Shmup.Runtime
         private static Vector3 Scaled(GameObject prefab, Vector3 size)
         {
             return prefab != null ? Vector3.Scale(prefab.transform.localScale, size) : size;
-        }
-
-        private static void Remove(Transform view)
-        {
-            if (view != null)
-            {
-                GameKit.Runtime.UnityObjects.DestroySafely(view.gameObject);
-            }
         }
     }
 }

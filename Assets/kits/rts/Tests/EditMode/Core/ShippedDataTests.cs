@@ -97,9 +97,12 @@ namespace Rts.Core.Tests
                 map.Sites.Select(s => (s.ResourceId, s.Cell, s.Amount)),
                 Is.EqualTo(expected.Sites.Select(s => (s.ResourceId, s.Cell, s.Amount))));
             Assert.That(map.Starts.Select(Describe), Is.EqualTo(expected.Starts.Select(Describe)));
+            // 目印の読みは言語ごとの言葉なので JSON にだけ置き、コードの既定と比べない。
             Assert.That(
-                map.Landmarks.Select(l => (l.Id, l.NameKey, l.Cell, l.Reading, string.Join(",", l.Aliases))),
-                Is.EqualTo(expected.Landmarks.Select(l => (l.Id, l.NameKey, l.Cell, l.Reading, string.Join(",", l.Aliases)))));
+                map.Landmarks.Select(l => (l.Id, l.NameKey, l.Cell)),
+                Is.EqualTo(expected.Landmarks.Select(l => (l.Id, l.NameKey, l.Cell))));
+            Assert.That(map.Landmarks.Select(l => l.Reading), Has.None.Empty, map.Id);
+            Assert.That(expected.Landmarks.Select(l => l.Reading), Has.All.Empty, expected.Id);
         }
 
         private static string Describe(StartSpec start)

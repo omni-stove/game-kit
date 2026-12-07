@@ -21,9 +21,6 @@ namespace Rts.Core
         private const float _directRange = 12f;
 
         private const float _sampleStep = 0.25f;
-        private const float _progressStep = 0.02f;
-        private const int _approachCells = 3;
-        private const int _slotSearchRadius = 8;
 
         // 斜めより先に上下左右のマスから押し出す。角のマスから先に押すと、壁に沿って滑らずに引っかかるため。
         private static readonly int[] _aroundX = { 0, 0, -1, 1, -1, 1, -1, 1 };
@@ -276,7 +273,7 @@ namespace Rts.Core
             }
 
             var remaining = stride == Stride.Direct ? distance : Remaining(unit, trip, distance);
-            if (remaining < trip.Best - _progressStep)
+            if (remaining < trip.Best - Movement.ProgressStep)
             {
                 trip.Best = remaining;
                 trip.Stalled = 0;
@@ -1065,9 +1062,10 @@ namespace Rts.Core
                     path.Add(cell);
                 }
 
-                if (path.Count - 1 >= _approachCells)
+                var approach = Movement.ApproachCells;
+                if (path.Count - 1 >= approach)
                 {
-                    origin = path[path.Count - 1 - _approachCells].Center;
+                    origin = path[path.Count - 1 - approach].Center;
                 }
             }
 
@@ -1088,9 +1086,10 @@ namespace Rts.Core
             var center = Cell.Containing(wanted);
             var best = anchor.Center;
             var bestDistance = float.PositiveInfinity;
-            for (var y = center.Y - _slotSearchRadius; y <= center.Y + _slotSearchRadius; y++)
+            var reach = Movement.SlotSearchRadius;
+            for (var y = center.Y - reach; y <= center.Y + reach; y++)
             {
-                for (var x = center.X - _slotSearchRadius; x <= center.X + _slotSearchRadius; x++)
+                for (var x = center.X - reach; x <= center.X + reach; x++)
                 {
                     if (!IsOpen(x, y))
                     {

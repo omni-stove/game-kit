@@ -24,6 +24,7 @@ namespace Rts.Core
         public const float DefaultRetreatHealth = 0.25f;
         public const float DefaultDefendRadius = 8f;
         public const float DefaultRallyDistance = 4f;
+        public const float DefaultSameSpotDistance = 3f;
         public const string DefaultScoutUnitId = UnitSpec.SoldierId;
 
         // JSON の attackTarget に書く名前。AiAttackTarget の並びにそろえる。
@@ -50,7 +51,8 @@ namespace Rts.Core
             AiAttackTarget attackTarget = DefaultAttackTarget,
             float retreatHealth = DefaultRetreatHealth,
             float defendRadius = DefaultDefendRadius,
-            float rallyDistance = DefaultRallyDistance)
+            float rallyDistance = DefaultRallyDistance,
+            float sameSpotDistance = DefaultSameSpotDistance)
         {
             Id = SpecLists.Id(id, nameof(id));
             NameKey = SpecGuard.NameKey(nameKey);
@@ -72,6 +74,7 @@ namespace Rts.Core
             RetreatHealth = SpecGuard.Fraction(retreatHealth, nameof(retreatHealth));
             DefendRadius = SpecGuard.NonNegativeFinite(defendRadius, nameof(defendRadius));
             RallyDistance = SpecGuard.NonNegativeFinite(rallyDistance, nameof(rallyDistance));
+            SameSpotDistance = SpecGuard.NonNegativeFinite(sameSpotDistance, nameof(sameSpotDistance));
         }
 
         public string Id { get; }
@@ -109,6 +112,9 @@ namespace Rts.Core
 
         // 兵を集める場所の、拠点の縁からマップの中央へ向けたマスの数。
         public float RallyDistance { get; }
+
+        // 兵がすでにこのマスの数の内へ向かっていれば、命令を出し直さない。集める場所にこれより近い兵は集め直さない。
+        public float SameSpotDistance { get; }
 
         public static IdTable<AiDifficultySpec> Create(IReadOnlyList<AiDifficultySpec> difficulties)
         {

@@ -13,17 +13,22 @@ namespace GameKit.Runtime.Tests
             typeof(DataFileSet),
             typeof(KitControls),
             typeof(KitDataPaths),
+            typeof(KitStartup),
             typeof(LoadingCurtain),
             typeof(RigBones),
             typeof(SceneCamera),
             typeof(StandIns),
             typeof(UnityObjects),
+            typeof(ViewTable<,>),
         };
 
         [Test]
         public void TheKitHelpersAreStaticClasses()
         {
-            foreach (var type in new[] { typeof(AudioClipOverrides), typeof(KitDataPaths), typeof(RigBones), typeof(SceneCamera), typeof(StandIns), typeof(TuningAssets), typeof(UnityObjects) })
+            foreach (var type in new[]
+            {
+                typeof(AudioClipOverrides), typeof(KitDataPaths), typeof(KitStartup), typeof(RigBones), typeof(SceneCamera), typeof(StandIns), typeof(TuningAssets), typeof(UnityObjects),
+            })
             {
                 Assert.That(type.IsAbstract && type.IsSealed, Is.True, type.Name);
             }

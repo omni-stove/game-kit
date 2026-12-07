@@ -47,6 +47,7 @@ namespace RailShooter.Core.Tests
         [TestCase("{'cameraTiltSeconds':-0.1}", "cameraTiltSeconds")]
         [TestCase("{'guideSpacing':0}", "guideSpacing")]
         [TestCase("{'guideDrop':-1}", "guideDrop")]
+        [TestCase("{'mouseAimSensitivity':-0.1}", "mouseAimSensitivity")]
         [TestCase("{'cameraFov':60}", "cameraFov")]
         public void AWrongItemIsRefusedWithItsPath(string json, string item)
         {
@@ -100,6 +101,21 @@ namespace RailShooter.Core.Tests
             Assert.That(view.CameraTiltSeconds, Is.EqualTo(want.CameraTiltSeconds));
             Assert.That(view.GuideSpacing, Is.EqualTo(want.GuideSpacing));
             Assert.That(view.GuideDrop, Is.EqualTo(want.GuideDrop));
+            Assert.That(view.MouseAimSensitivity, Is.EqualTo(want.MouseAimSensitivity).Within(1e-6f));
+        }
+
+        [Test]
+        public void TheMouseAimSensitivityIsReadAndMayBeZero()
+        {
+            Assert.That(Parse("{}").MouseAimSensitivity, Is.EqualTo(ViewSpec.DefaultMouseAimSensitivity));
+            Assert.That(Parse("{'mouseAimSensitivity':0.05}").MouseAimSensitivity, Is.EqualTo(0.05f));
+            Assert.That(Parse("{'mouseAimSensitivity':0}").MouseAimSensitivity, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void TheDefaultMouseAimSensitivityKeepsTheOldFeel()
+        {
+            Assert.That(ViewSpec.DefaultMouseAimSensitivity, Is.EqualTo(1f / 60f));
         }
 
         private static ViewSpec Parse(string json)

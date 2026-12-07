@@ -63,13 +63,13 @@ namespace Rts.Core.Tests
             return RtsVoiceJson.Parse(ShippedText(), "Rts/voice", content.Units, content.Buildings);
         }
 
-        public static string ShippedText()
+        public static string ShippedText(string file = "voice.json")
         {
             foreach (var start in new[] { Directory.GetCurrentDirectory(), TestContext.CurrentContext.TestDirectory })
             {
                 for (var directory = new DirectoryInfo(start); directory != null; directory = directory.Parent)
                 {
-                    var path = Path.Combine(directory.FullName, "Assets", "kits", "rts", "Resources", "Rts", "voice.json");
+                    var path = Path.Combine(directory.FullName, "Assets", "kits", "rts", "Resources", "Rts", file);
                     if (File.Exists(path))
                     {
                         return File.ReadAllText(path);
@@ -77,7 +77,16 @@ namespace Rts.Core.Tests
                 }
             }
 
-            throw new FileNotFoundException("the shipped voice.json was not found above the test directory");
+            throw new FileNotFoundException("the shipped " + file + " was not found above the test directory");
+        }
+
+        // 既定の一覧に、キットの Resources/Rts/maps.json のマップを合わせた内容。目印の日本語の読みはこの JSON にだけあるので、日本語で目印を呼ぶテストはこれを使う。
+        public static Content ShippedMaps()
+        {
+            var maps = MapsJson.Parse(
+                ShippedText("maps.json"), "Rts/maps", TerrainSpec.Defaults, FactionSpec.Defaults, ResourceSpec.Defaults, UnitSpec.Defaults, BuildingSpec.Defaults);
+            return new Content(
+                RulesSpec.Default, FactionSpec.Defaults, TerrainSpec.Defaults, ResourceSpec.Defaults, UnitSpec.Defaults, BuildingSpec.Defaults, maps);
         }
 
         public VoiceCommander Commander(string language = "ja", RtsVoiceSpec spec = null)
