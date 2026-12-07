@@ -81,7 +81,7 @@ expect "参照が輪になっていても止まる" 0 ""
 
 reset
 project Server ""
-project Aircraft Assets/kits/shooter/Scripts/Aircraft/Core
+project Stealth Assets/kits/shooter/Scripts/Stealth/Core
 expect "サーバーがたどらないプロジェクトは見ない" 0 ""
 
 reset
