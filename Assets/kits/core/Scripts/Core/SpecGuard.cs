@@ -20,6 +20,16 @@ namespace GameKit.Core
             return IsFinite(value.X) && IsFinite(value.Y) && IsFinite(value.Z);
         }
 
+        public static float Finite(float value, string paramName)
+        {
+            if (!IsFinite(value))
+            {
+                throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be finite");
+            }
+
+            return value;
+        }
+
         public static float NonNegativeFinite(float value, string paramName)
         {
             if (!IsNonNegativeFinite(value))

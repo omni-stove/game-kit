@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -22,12 +23,12 @@ namespace Shooter.Core
         public float ElapsedSeconds { get; }
 
         public bool IsValid => IsFlying
-            ? IsFinite(Velocity.X) && IsFinite(Velocity.Y) && IsFinite(Velocity.Z) && IsFinite(ElapsedSeconds) && ElapsedSeconds >= 0f
+            ? WorldGeometry.IsFinite(Velocity) && WorldGeometry.IsFinite(ElapsedSeconds) && ElapsedSeconds >= 0f
             : Velocity == Vector3.Zero && ElapsedSeconds == 0f;
 
         public static CharacterKnockbackState Flying(Vector3 velocity, float elapsedSeconds)
         {
-            if (!IsFinite(velocity.X) || !IsFinite(velocity.Y) || !IsFinite(velocity.Z))
+            if (!WorldGeometry.IsFinite(velocity))
             {
                 throw new ArgumentException($"velocity must be finite: {velocity}", nameof(velocity));
             }
@@ -72,11 +73,5 @@ namespace Shooter.Core
             {
                 return ((IsFlying ? 1 : 0) * 397) ^ Velocity.GetHashCode() ^ ElapsedSeconds.GetHashCode();
             }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
-        }
-    }
+        }    }
 }

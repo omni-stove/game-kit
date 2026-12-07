@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -8,12 +9,9 @@ namespace Shooter.Core
     {
         public PlatformMotion(Vector3 pivot, Vector3 translation, float yawDelta)
         {
-            RequireFinite(pivot, nameof(pivot));
-            RequireFinite(translation, nameof(translation));
-            if (!IsFinite(yawDelta))
-            {
-                throw new ArgumentOutOfRangeException(nameof(yawDelta), yawDelta, "yawDelta must be finite");
-            }
+            SpecGuard.Finite(pivot, nameof(pivot));
+            SpecGuard.Finite(translation, nameof(translation));
+            SpecGuard.Finite(yawDelta, nameof(yawDelta));
 
             Pivot = pivot;
             Translation = translation;
@@ -89,19 +87,5 @@ namespace Shooter.Core
         public override int GetHashCode()
         {
             return HashCode.Combine(Pivot, Translation, YawDelta);
-        }
-
-        private static void RequireFinite(Vector3 value, string name)
-        {
-            if (!IsFinite(value.X) || !IsFinite(value.Y) || !IsFinite(value.Z))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be finite");
-            }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
-        }
-    }
+        }    }
 }

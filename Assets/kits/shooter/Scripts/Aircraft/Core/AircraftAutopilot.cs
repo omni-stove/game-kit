@@ -1,5 +1,7 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -15,8 +17,8 @@ namespace Shooter.Core
             float groundDistance,
             float gravity)
         {
-            RequireFinite(position, nameof(position));
-            RequireFinite(velocity, nameof(velocity));
+            SpecGuard.Finite(position, nameof(position));
+            SpecGuard.Finite(velocity, nameof(velocity));
             Forward = RequireDirection(forward, nameof(forward));
             Up = RequireDirection(up, nameof(up));
             if (!float.IsFinite(state.LoadFactor) || !float.IsFinite(state.AngleOfAttackRadians))
@@ -61,17 +63,9 @@ namespace Shooter.Core
 
         public float ClimbRate => Velocity.Y;
 
-        private static void RequireFinite(Vector3 value, string name)
-        {
-            if (!float.IsFinite(value.X) || !float.IsFinite(value.Y) || !float.IsFinite(value.Z))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be finite");
-            }
-        }
-
         private static Vector3 RequireDirection(Vector3 value, string name)
         {
-            RequireFinite(value, name);
+            SpecGuard.Finite(value, name);
             var length = value.Length();
             if (!(length > 1e-6f))
             {
@@ -123,7 +117,7 @@ namespace Shooter.Core
             }
 
             pitch = LimitPitch(spec, pitch, situation.State);
-            var throttle = low ? 1f : Clamp01(spec.CruiseThrottle + ((spec.CruiseSpeed - situation.Velocity.Length()) * spec.SpeedGain));
+            var throttle = low ? 1f : Math.Clamp(spec.CruiseThrottle + ((spec.CruiseSpeed - situation.Velocity.Length()) * spec.SpeedGain), 0f, 1f);
             return VehicleMotorInput.Idle
                 .With(AircraftFlight.ThrottleAxis, throttle)
                 .With(AircraftFlight.PitchAxis, pitch)
@@ -191,12 +185,12 @@ namespace Shooter.Core
         // 右を正にするのは、ロールとヨーの舵を正に倒すと右へ曲がるため。
         public static float HeadingError(AircraftAutopilotSituation situation, Vector3 target)
         {
-            var toTarget = Flatten(target - situation.Position);
-            var heading = Flatten(situation.Forward);
+            var toTarget = WorldGeometry.Flat(target - situation.Position);
+            var heading = WorldGeometry.Flat(situation.Forward);
             if (heading.LengthSquared() < _flatEpsilon * _flatEpsilon)
             {
                 // 真上や真下を向いているときは機首から向きが決まらないので、進んでいる向きで測る。
-                heading = Flatten(situation.Velocity);
+                heading = WorldGeometry.Flat(situation.Velocity);
             }
 
             if (toTarget.LengthSquared() < _flatEpsilon * _flatEpsilon || heading.LengthSquared() < _flatEpsilon * _flatEpsilon)
@@ -212,8 +206,8 @@ namespace Shooter.Core
         // 点が今の速さで傾け切って回る輪の内側にあるときに曲がらないのは、いくら回っても届かず、点の周りを回り続けるため。まっすぐ離れてから回り直す。
         private static bool CanTurnTo(AircraftAutopilotSpec spec, AircraftAutopilotSituation situation, Vector3 target, float headingError)
         {
-            var heading = Flatten(situation.Forward);
-            var speedSquared = Flatten(situation.Velocity).LengthSquared();
+            var heading = WorldGeometry.Flat(situation.Forward);
+            var speedSquared = WorldGeometry.Flat(situation.Velocity).LengthSquared();
             if (headingError == 0f || situation.Gravity <= 0f || heading.LengthSquared() < _flatEpsilon * _flatEpsilon)
             {
                 return true;
@@ -222,8 +216,8 @@ namespace Shooter.Core
             heading = Vector3.Normalize(heading);
             var radius = speedSquared / (situation.Gravity * (float)Math.Tan(spec.MaxBankAngle * _degreesToRadians));
             var right = new Vector3(heading.Z, 0f, -heading.X);
-            var center = Flatten(situation.Position) + (right * (Math.Sign(headingError) * radius));
-            return Vector3.DistanceSquared(Flatten(target), center) >= radius * radius;
+            var center = WorldGeometry.Flat(situation.Position) + (right * (Math.Sign(headingError) * radius));
+            return Vector3.DistanceSquared(WorldGeometry.Flat(target), center) >= radius * radius;
         }
 
         private static float Room(float limit, float margin, float value)
@@ -237,8 +231,6 @@ namespace Shooter.Core
             return value <= start ? 1f : (limit - value) / margin;
         }
 
-        private static Vector3 Flatten(Vector3 value) => new Vector3(value.X, 0f, value.Z);
-
         private static float WrapDegrees(float degrees)
         {
             var wrapped = degrees % 360f;
@@ -251,8 +243,6 @@ namespace Shooter.Core
         }
 
         private static float Clamp(float value, float limit) => Math.Max(-limit, Math.Min(limit, value));
-
-        private static float Clamp01(float value) => Math.Max(0f, Math.Min(1f, value));
 
         private static void RequireSpec(AircraftAutopilotSpec spec)
         {

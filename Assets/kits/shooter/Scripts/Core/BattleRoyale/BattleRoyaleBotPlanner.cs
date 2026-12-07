@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -103,7 +104,7 @@ namespace Shooter.Core
         public static bool InTarget(ZoneState zone, Vector3 position)
         {
             var flat = Flat(position);
-            return IsFinite(flat) && Vector2.DistanceSquared(flat, zone.TargetCenter) <= zone.TargetRadius * zone.TargetRadius;
+            return WorldGeometry.IsFinite(flat.X) && WorldGeometry.IsFinite(flat.Y) && Vector2.DistanceSquared(flat, zone.TargetCenter) <= zone.TargetRadius * zone.TargetRadius;
         }
 
         public static Vector3 IntoTarget(ZoneState zone, Vector3 position)
@@ -113,9 +114,10 @@ namespace Shooter.Core
             var reach = zone.TargetRadius * SafeRadiusFraction;
             var offset = flat - center;
             var distance = offset.Length();
-            if (!IsFinite(flat) || !(distance > reach))
+            var finite = WorldGeometry.IsFinite(flat.X) && WorldGeometry.IsFinite(flat.Y);
+            if (!finite || !(distance > reach))
             {
-                return IsFinite(flat) ? position : new Vector3(center.X, 0f, center.Y);
+                return finite ? position : new Vector3(center.X, 0f, center.Y);
             }
 
             var point = center + (offset * (reach / distance));
@@ -193,8 +195,5 @@ namespace Shooter.Core
         }
 
         private static Vector2 Flat(Vector3 position) => new Vector2(position.X, position.Z);
-
-        private static bool IsFinite(Vector2 value) =>
-            !float.IsNaN(value.X) && !float.IsNaN(value.Y) && !float.IsInfinity(value.X) && !float.IsInfinity(value.Y);
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -23,7 +24,7 @@ namespace Shooter.Core
         public bool IsLunging => SecondsLeft > 0f;
 
         public bool IsValid => IsLunging
-            ? IsFinite(Velocity.X) && Velocity.Y == 0f && IsFinite(Velocity.Z) && !float.IsInfinity(SecondsLeft)
+            ? WorldGeometry.IsFinite(Velocity.X) && Velocity.Y == 0f && WorldGeometry.IsFinite(Velocity.Z) && !float.IsInfinity(SecondsLeft)
             : Velocity == Vector3.Zero && SecondsLeft == 0f;
 
         // 体の向き (yaw) の水平の前へ、当たりの瞬間 (MeleeSpec.ImpactSeconds) までに LungeDistance を進む。踏み込まない振りは None。
@@ -45,7 +46,7 @@ namespace Shooter.Core
         // 届いた状態 (OwnerSnapshot.Lunge) から続けるとき。
         public static CharacterLungeState Resume(Vector3 velocity, float secondsLeft)
         {
-            if (!IsFinite(velocity.X) || velocity.Y != 0f || !IsFinite(velocity.Z))
+            if (!WorldGeometry.IsFinite(velocity.X) || velocity.Y != 0f || !WorldGeometry.IsFinite(velocity.Z))
             {
                 throw new ArgumentException($"velocity must be finite and horizontal: {velocity}", nameof(velocity));
             }
@@ -96,11 +97,5 @@ namespace Shooter.Core
             {
                 return (Velocity.GetHashCode() * 397) ^ SecondsLeft.GetHashCode();
             }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
-        }
-    }
+        }    }
 }

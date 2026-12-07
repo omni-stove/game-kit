@@ -37,7 +37,7 @@ namespace Shooter.Core
 
         public float RegrabRemaining { get; }
 
-        public bool IsValid => IsFinite(Height) && IsFinite(RegrabRemaining) && RegrabRemaining >= 0f
+        public bool IsValid => WorldGeometry.IsFinite(Height) && WorldGeometry.IsFinite(RegrabRemaining) && RegrabRemaining >= 0f
             && LatchedDownSign >= -1 && LatchedDownSign <= 1
             && (!IsClimbing || Entry == LadderEntry.Front || Entry == LadderEntry.Top);
 
@@ -54,7 +54,7 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(entry), entry, "entry must be Front or Top");
             }
 
-            if (!IsFinite(height))
+            if (!WorldGeometry.IsFinite(height))
             {
                 throw new ArgumentOutOfRangeException(nameof(height), height, "height must be finite");
             }
@@ -109,11 +109,5 @@ namespace Shooter.Core
                 return (_slot * 397) ^ ((int)Entry << 4) ^ Height.GetHashCode() ^ (IsInputLatched ? 8 : 0)
                     ^ (LatchedDownSign << 6) ^ RegrabRemaining.GetHashCode();
             }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
-        }
-    }
+        }    }
 }

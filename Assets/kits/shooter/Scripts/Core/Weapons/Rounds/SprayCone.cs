@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -21,7 +22,7 @@ namespace Shooter.Core
             }
 
             var unit = Validate(range, origin, aim);
-            if (!IsFinite(target))
+            if (!WorldGeometry.IsFinite(target))
             {
                 throw new ArgumentOutOfRangeException(nameof(target), target, "target must be finite");
             }
@@ -46,7 +47,7 @@ namespace Shooter.Core
         public static Vector3 NearestPoint(float range, Vector3 origin, Vector3 aim, Vector3 segmentStart, Vector3 segmentEnd, float radius)
         {
             var unit = Validate(range, origin, aim);
-            if (!IsFinite(segmentStart) || !IsFinite(segmentEnd))
+            if (!WorldGeometry.IsFinite(segmentStart) || !WorldGeometry.IsFinite(segmentEnd))
             {
                 throw new ArgumentOutOfRangeException(nameof(segmentStart), "the segment must be finite");
             }
@@ -74,7 +75,7 @@ namespace Shooter.Core
             float t;
             if (e <= _degenerate)
             {
-                s = a <= _degenerate ? 0f : Clamp01(-Vector3.Dot(d1, r) / a);
+                s = a <= _degenerate ? 0f : Math.Clamp(-Vector3.Dot(d1, r) / a, 0f, 1f);
                 t = 0f;
             }
             else
@@ -82,17 +83,17 @@ namespace Shooter.Core
                 var c = Vector3.Dot(d1, r);
                 var b = Vector3.Dot(d1, d2);
                 var denominator = (a * e) - (b * b);
-                s = denominator > _degenerate ? Clamp01(((b * f) - (c * e)) / denominator) : 0f;
+                s = denominator > _degenerate ? Math.Clamp(((b * f) - (c * e)) / denominator, 0f, 1f) : 0f;
                 t = ((b * s) + f) / e;
                 if (t < 0f)
                 {
                     t = 0f;
-                    s = Clamp01(-c / a);
+                    s = Math.Clamp(-c / a, 0f, 1f);
                 }
                 else if (t > 1f)
                 {
                     t = 1f;
-                    s = Clamp01((b - c) / a);
+                    s = Math.Clamp((b - c) / a, 0f, 1f);
                 }
             }
 
@@ -107,27 +108,17 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(range), range, "range must be positive and finite");
             }
 
-            if (!IsFinite(origin))
+            if (!WorldGeometry.IsFinite(origin))
             {
                 throw new ArgumentOutOfRangeException(nameof(origin), origin, "origin must be finite");
             }
 
-            if (!IsFinite(aim) || aim.LengthSquared() < _degenerate)
+            if (!WorldGeometry.IsFinite(aim) || aim.LengthSquared() < _degenerate)
             {
                 throw new ArgumentOutOfRangeException(nameof(aim), aim, "aim must be finite and not zero");
             }
 
             return Vector3.Normalize(aim);
-        }
-
-        private static float Clamp01(float value)
-        {
-            return value < 0f ? 0f : value > 1f ? 1f : value;
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return float.IsFinite(value.X) && float.IsFinite(value.Y) && float.IsFinite(value.Z);
         }
     }
 }

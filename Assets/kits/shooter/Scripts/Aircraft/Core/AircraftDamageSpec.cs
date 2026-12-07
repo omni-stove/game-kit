@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -64,9 +65,9 @@ namespace Shooter.Core
             float minControl = DefaultMinControl,
             float minThrust = DefaultMinThrust)
         {
-            RequireFraction(minLift, nameof(minLift));
-            RequireFraction(minControl, nameof(minControl));
-            RequireFraction(minThrust, nameof(minThrust));
+            SpecGuard.Fraction(minLift, nameof(minLift));
+            SpecGuard.Fraction(minControl, nameof(minControl));
+            SpecGuard.Fraction(minThrust, nameof(minThrust));
 
             var list = new List<AircraftDamagePartSpec>();
             var ids = new HashSet<string>(StringComparer.Ordinal);
@@ -138,14 +139,6 @@ namespace Shooter.Core
                     return MinThrust;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(effect), effect, "effect is not a defined AircraftDamageEffect");
-            }
-        }
-
-        private static void RequireFraction(float value, string name)
-        {
-            if (!(value >= 0f && value <= 1f))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be between 0 and 1");
             }
         }
     }

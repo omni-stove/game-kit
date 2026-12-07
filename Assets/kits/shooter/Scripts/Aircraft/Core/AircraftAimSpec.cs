@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -29,12 +30,12 @@ namespace Shooter.Core
             float groundWarningSeconds = DefaultGroundWarningSeconds,
             float minSinkRate = DefaultMinSinkRate)
         {
-            RequireNonNegative(pitchGain, nameof(pitchGain));
-            RequireNonNegative(yawGain, nameof(yawGain));
-            RequireNonNegative(rollGain, nameof(rollGain));
-            RequireNonNegative(levelGain, nameof(levelGain));
-            RequireNonNegative(throttleRate, nameof(throttleRate));
-            RequirePositive(maxLoadFactor, nameof(maxLoadFactor));
+            SpecGuard.NonNegativeFinite(pitchGain, nameof(pitchGain));
+            SpecGuard.NonNegativeFinite(yawGain, nameof(yawGain));
+            SpecGuard.NonNegativeFinite(rollGain, nameof(rollGain));
+            SpecGuard.NonNegativeFinite(levelGain, nameof(levelGain));
+            SpecGuard.NonNegativeFinite(throttleRate, nameof(throttleRate));
+            SpecGuard.PositiveFinite(maxLoadFactor, nameof(maxLoadFactor));
             RequireMargin(loadFactorMargin, maxLoadFactor, nameof(loadFactorMargin));
             if (!(criticalAngleOfAttack > 0f && criticalAngleOfAttack <= 180f))
             {
@@ -43,8 +44,8 @@ namespace Shooter.Core
             }
 
             RequireMargin(angleOfAttackMargin, criticalAngleOfAttack, nameof(angleOfAttackMargin));
-            RequireNonNegative(groundWarningSeconds, nameof(groundWarningSeconds));
-            RequireNonNegative(minSinkRate, nameof(minSinkRate));
+            SpecGuard.NonNegativeFinite(groundWarningSeconds, nameof(groundWarningSeconds));
+            SpecGuard.NonNegativeFinite(minSinkRate, nameof(minSinkRate));
 
             PitchGain = pitchGain;
             YawGain = yawGain;
@@ -84,22 +85,6 @@ namespace Shooter.Core
 
         // 降りる速さに下限を設けるのは、着陸のためにゆっくり降りているときまで引き起こすと、地面に降りられなくなるため。
         public float MinSinkRate { get; }
-
-        private static void RequireNonNegative(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be a non-negative finite number");
-            }
-        }
-
-        private static void RequirePositive(float value, string name)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be positive and finite");
-            }
-        }
 
         // 余裕を上限までに留めるのは、超えると、G や迎え角が 0 のまっすぐ飛んでいるときにもピッチが絞られるため。
         private static void RequireMargin(float margin, float limit, string name)

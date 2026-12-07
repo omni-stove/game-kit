@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -44,31 +45,31 @@ namespace Shooter.Core
             float yawAimAngle = DefaultYawAimAngle,
             float spoolSeconds = DefaultSpoolSeconds)
         {
-            RequirePositive(mass, nameof(mass));
-            RequirePositive(maxSpeed, nameof(maxSpeed));
-            RequireNonNegative(horizontalResponse, nameof(horizontalResponse));
-            RequireNonNegative(maxHorizontalAcceleration, nameof(maxHorizontalAcceleration));
-            RequireNonNegative(maxClimbRate, nameof(maxClimbRate));
-            RequireNonNegative(maxDescentRate, nameof(maxDescentRate));
-            RequireNonNegative(verticalResponse, nameof(verticalResponse));
-            RequireNonNegative(maxVerticalAcceleration, nameof(maxVerticalAcceleration));
-            RequireNonNegative(groundEffectHeight, nameof(groundEffectHeight));
-            RequireNonNegative(groundEffectBoost, nameof(groundEffectBoost));
+            SpecGuard.PositiveFinite(mass, nameof(mass));
+            SpecGuard.PositiveFinite(maxSpeed, nameof(maxSpeed));
+            SpecGuard.NonNegativeFinite(horizontalResponse, nameof(horizontalResponse));
+            SpecGuard.NonNegativeFinite(maxHorizontalAcceleration, nameof(maxHorizontalAcceleration));
+            SpecGuard.NonNegativeFinite(maxClimbRate, nameof(maxClimbRate));
+            SpecGuard.NonNegativeFinite(maxDescentRate, nameof(maxDescentRate));
+            SpecGuard.NonNegativeFinite(verticalResponse, nameof(verticalResponse));
+            SpecGuard.NonNegativeFinite(maxVerticalAcceleration, nameof(maxVerticalAcceleration));
+            SpecGuard.NonNegativeFinite(groundEffectHeight, nameof(groundEffectHeight));
+            SpecGuard.NonNegativeFinite(groundEffectBoost, nameof(groundEffectBoost));
             if (!(maxTiltAngle >= 0f && maxTiltAngle <= MaxTiltAngleLimit))
             {
                 throw new ArgumentOutOfRangeException(nameof(maxTiltAngle), maxTiltAngle, "maxTiltAngle must be between 0 and 60");
             }
 
-            RequireNonNegative(tiltStiffness, nameof(tiltStiffness));
-            RequireNonNegative(tiltDamping, nameof(tiltDamping));
-            RequireNonNegative(maxYawRate, nameof(maxYawRate));
-            RequireNonNegative(yawResponse, nameof(yawResponse));
+            SpecGuard.NonNegativeFinite(tiltStiffness, nameof(tiltStiffness));
+            SpecGuard.NonNegativeFinite(tiltDamping, nameof(tiltDamping));
+            SpecGuard.NonNegativeFinite(maxYawRate, nameof(maxYawRate));
+            SpecGuard.NonNegativeFinite(yawResponse, nameof(yawResponse));
             if (!(yawAimAngle > 0f && yawAimAngle <= YawAimAngleLimit))
             {
                 throw new ArgumentOutOfRangeException(nameof(yawAimAngle), yawAimAngle, "yawAimAngle must be greater than 0 and at most 180");
             }
 
-            RequireNonNegative(spoolSeconds, nameof(spoolSeconds));
+            SpecGuard.NonNegativeFinite(spoolSeconds, nameof(spoolSeconds));
 
             Mass = mass;
             MaxSpeed = maxSpeed;
@@ -124,22 +125,5 @@ namespace Shooter.Core
 
         public float YawAimAngle { get; }
 
-        public float SpoolSeconds { get; }
-
-        private static void RequirePositive(float value, string name)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be positive and finite");
-            }
-        }
-
-        private static void RequireNonNegative(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be a non-negative finite number");
-            }
-        }
-    }
+        public float SpoolSeconds { get; }    }
 }

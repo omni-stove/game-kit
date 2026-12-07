@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -90,12 +91,12 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must be a non-negative finite number");
             }
 
-            if (!IsFinite(position))
+            if (!WorldGeometry.IsFinite(position))
             {
                 throw new ArgumentOutOfRangeException(nameof(position), position, "position must be finite");
             }
 
-            if (!IsFinite(forward))
+            if (!WorldGeometry.IsFinite(forward))
             {
                 throw new ArgumentOutOfRangeException(nameof(forward), forward, "forward must be finite");
             }
@@ -107,7 +108,7 @@ namespace Shooter.Core
 
             for (var i = 0; i < points.Count; i++)
             {
-                if (!IsFinite(points[i]))
+                if (!WorldGeometry.IsFinite(points[i]))
                 {
                     throw new ArgumentException($"points[{i}] must be finite: {points[i]}", nameof(points));
                 }
@@ -378,13 +379,6 @@ namespace Shooter.Core
         private static float Clamp(float value, float min, float max)
         {
             return value < min ? min : value > max ? max : value;
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return !float.IsNaN(value.X) && !float.IsInfinity(value.X)
-                && !float.IsNaN(value.Y) && !float.IsInfinity(value.Y)
-                && !float.IsNaN(value.Z) && !float.IsInfinity(value.Z);
         }
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -57,9 +58,9 @@ namespace Shooter.Core
         public bool IsHangingOnLedge => Move == ParkourMove.LedgeHang || Move == ParkourMove.LedgeShimmy || Move == ParkourMove.LedgeClimbUp;
 
         public bool IsValid => Move <= ParkourMove.LedgeClimbUp
-            && IsFinite(Elapsed) && Elapsed >= 0f
-            && IsFinite(WallNormal.X) && IsFinite(WallNormal.Y) && IsFinite(WallNormal.Z)
-            && IsFinite(LedgePoint.X) && IsFinite(LedgePoint.Y) && IsFinite(LedgePoint.Z)
+            && WorldGeometry.IsFinite(Elapsed) && Elapsed >= 0f
+            && WorldGeometry.IsFinite(WallNormal)
+            && WorldGeometry.IsFinite(LedgePoint)
             && FallSpeedScale >= 0f && FallSpeedScale <= NormalFallSpeedScale;
 
         public bool Equals(CharacterParkourState other)
@@ -93,11 +94,5 @@ namespace Shooter.Core
                 return ((int)Move * 397) ^ Elapsed.GetHashCode() ^ (WallNormal.GetHashCode() * 31) ^ (LedgePoint.GetHashCode() * 17)
                     ^ FallSpeedScale.GetHashCode();
             }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
-        }
-    }
+        }    }
 }

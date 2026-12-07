@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -10,7 +11,7 @@ namespace Shooter.Core
         {
             SoundCueKinds.Require(kind, nameof(kind));
 
-            if (!IsFinite(position.X) || !IsFinite(position.Y) || !IsFinite(position.Z))
+            if (!WorldGeometry.IsFinite(position))
             {
                 throw new ArgumentOutOfRangeException(nameof(position), position, "position must be finite");
             }
@@ -37,17 +38,12 @@ namespace Shooter.Core
         public float LoudnessAt(Vector3 listener)
         {
             var distance = Vector3.Distance(listener, Position);
-            if (!IsFinite(distance) || !(Radius > 0f) || !(distance <= Radius))
+            if (!WorldGeometry.IsFinite(distance) || !(Radius > 0f) || !(distance <= Radius))
             {
                 return 0f;
             }
 
             return 1f - (distance / Radius);
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

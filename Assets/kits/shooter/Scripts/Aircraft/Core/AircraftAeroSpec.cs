@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -46,32 +47,32 @@ namespace Shooter.Core
             float dihedral = DefaultDihedral,
             float wingRoll = DefaultWingRoll)
         {
-            RequirePositive(maxSpeed, nameof(maxSpeed));
-            RequirePositive(liftSpeed, nameof(liftSpeed));
-            RequirePositive(controlSpeed, nameof(controlSpeed));
+            SpecGuard.PositiveFinite(maxSpeed, nameof(maxSpeed));
+            SpecGuard.PositiveFinite(liftSpeed, nameof(liftSpeed));
+            SpecGuard.PositiveFinite(controlSpeed, nameof(controlSpeed));
             if (!(minControl >= 0f && minControl <= 1f))
             {
                 throw new ArgumentOutOfRangeException(nameof(minControl), minControl, "minControl must be between 0 and 1");
             }
 
-            RequireNonNegative(pitchRate, nameof(pitchRate));
-            RequireNonNegative(rollRate, nameof(rollRate));
-            RequireNonNegative(yawRate, nameof(yawRate));
-            RequireNonNegative(responsiveness, nameof(responsiveness));
-            RequireNonNegative(alignment, nameof(alignment));
-            RequireNonNegative(airBrakeDrag, nameof(airBrakeDrag));
-            RequirePositive(liftSlope, nameof(liftSlope));
+            SpecGuard.NonNegativeFinite(pitchRate, nameof(pitchRate));
+            SpecGuard.NonNegativeFinite(rollRate, nameof(rollRate));
+            SpecGuard.NonNegativeFinite(yawRate, nameof(yawRate));
+            SpecGuard.NonNegativeFinite(responsiveness, nameof(responsiveness));
+            SpecGuard.NonNegativeFinite(alignment, nameof(alignment));
+            SpecGuard.NonNegativeFinite(airBrakeDrag, nameof(airBrakeDrag));
+            SpecGuard.PositiveFinite(liftSlope, nameof(liftSlope));
             if (!(criticalAngle > 0f && criticalAngle < MaxCriticalAngle))
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(criticalAngle), criticalAngle, "criticalAngle must be greater than 0 and less than 90 degrees");
             }
 
-            RequireNonNegative(postStallLift, nameof(postStallLift));
-            RequireNonNegative(inducedDrag, nameof(inducedDrag));
-            RequireNonNegative(weathervane, nameof(weathervane));
-            RequireNonNegative(dihedral, nameof(dihedral));
-            RequireNonNegative(wingRoll, nameof(wingRoll));
+            SpecGuard.NonNegativeFinite(postStallLift, nameof(postStallLift));
+            SpecGuard.NonNegativeFinite(inducedDrag, nameof(inducedDrag));
+            SpecGuard.NonNegativeFinite(weathervane, nameof(weathervane));
+            SpecGuard.NonNegativeFinite(dihedral, nameof(dihedral));
+            SpecGuard.NonNegativeFinite(wingRoll, nameof(wingRoll));
 
             MaxSpeed = maxSpeed;
             LiftSpeed = liftSpeed;
@@ -131,21 +132,5 @@ namespace Shooter.Core
         public float WingRoll { get; }
 
         public float MaxLiftCoefficient => LiftSlope * CriticalAngle;
-
-        private static void RequirePositive(float value, string name)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be positive and finite");
-            }
-        }
-
-        private static void RequireNonNegative(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be a non-negative finite number");
-            }
-        }
     }
 }

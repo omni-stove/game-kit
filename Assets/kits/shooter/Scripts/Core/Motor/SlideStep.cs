@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -21,7 +22,7 @@ namespace Shooter.Core
         {
             direction = Vector2.Zero;
             speed = horizontalVelocity.Length();
-            if (!IsFinite(speed) || !(speed > walkSpeed))
+            if (!WorldGeometry.IsFinite(speed) || !(speed > walkSpeed))
             {
                 speed = 0f;
                 return false;
@@ -66,11 +67,5 @@ namespace Shooter.Core
         public static float JumpSpeed(float gravity, float jumpHeight)
         {
             return MathF.Sqrt(Math.Max(0f, 2f * gravity * jumpHeight));
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
-        }
-    }
+        }    }
 }

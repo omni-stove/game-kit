@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -19,12 +20,12 @@ namespace Shooter.Core
         public Vector2 HorizontalVelocity { get; }
 
         public bool IsValid => IsOpen
-            ? IsFinite(HorizontalVelocity.X) && IsFinite(HorizontalVelocity.Y)
+            ? WorldGeometry.IsFinite(HorizontalVelocity.X) && WorldGeometry.IsFinite(HorizontalVelocity.Y)
             : HorizontalVelocity == Vector2.Zero;
 
         public static CharacterParachuteState Open(Vector2 horizontalVelocity)
         {
-            if (!IsFinite(horizontalVelocity.X) || !IsFinite(horizontalVelocity.Y))
+            if (!WorldGeometry.IsFinite(horizontalVelocity.X) || !WorldGeometry.IsFinite(horizontalVelocity.Y))
             {
                 throw new ArgumentException($"horizontalVelocity must be finite: {horizontalVelocity}", nameof(horizontalVelocity));
             }
@@ -58,11 +59,5 @@ namespace Shooter.Core
             {
                 return ((IsOpen ? 1 : 0) * 397) ^ HorizontalVelocity.GetHashCode();
             }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
-        }
-    }
+        }    }
 }

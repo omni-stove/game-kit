@@ -1,4 +1,4 @@
-using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -9,8 +9,8 @@ namespace Shooter.Core
 
         public AircraftSpec(float mass = DefaultMass, float maxThrust = DefaultMaxThrust, AircraftAeroSpec aero = null)
         {
-            RequirePositive(mass, nameof(mass));
-            RequirePositive(maxThrust, nameof(maxThrust));
+            SpecGuard.PositiveFinite(mass, nameof(mass));
+            SpecGuard.PositiveFinite(maxThrust, nameof(maxThrust));
 
             Mass = mass;
             MaxThrust = maxThrust;
@@ -28,13 +28,5 @@ namespace Shooter.Core
 
         // 抗力の係数を最高速度から逆算するのは、推力を開き切って水平に飛んだときに最高速度で釣り合うようにするため。
         public float DragCoefficient => MaxThrust / (Aero.MaxSpeed * Aero.MaxSpeed);
-
-        private static void RequirePositive(float value, string name)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be positive and finite");
-            }
-        }
     }
 }

@@ -41,13 +41,13 @@ namespace Shooter.Core
                 throw new ArgumentNullException(nameof(grapple));
             }
 
-            if (!IsFinite(origin))
+            if (!WorldGeometry.IsFinite(origin))
             {
                 throw new ArgumentOutOfRangeException(nameof(origin), origin, "origin must be finite");
             }
 
             target = default;
-            if (!IsFinite(direction) || direction.LengthSquared() < 1e-8f)
+            if (!WorldGeometry.IsFinite(direction) || direction.LengthSquared() < 1e-8f)
             {
                 return GrappleMiss.OutOfRange;
             }
@@ -109,11 +109,6 @@ namespace Shooter.Core
 
             edgeY = top.Point.Y;
             return true;
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return float.IsFinite(value.X) && float.IsFinite(value.Y) && float.IsFinite(value.Z);
         }
     }
 }
