@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace Adv.Core.Tests
@@ -121,7 +122,9 @@ namespace Adv.Core.Tests
         [TestCase("{\"version\":1,\"chapterId\":\"ch1\",\"stageId\":\"opening\",\"position\":-1,\"flags\":{},\"evidence\":[]}")]
         [TestCase("{\"version\":1,\"chapterId\":\"ch1\",\"stageId\":\"\",\"position\":0,\"flags\":{},\"evidence\":[]}")]
         [TestCase("{\"version\":1,\"chapterId\":\"\",\"stageId\":\"opening\",\"position\":0,\"flags\":{},\"evidence\":[]}")]
-        [TestCase("{\"version\":1,\"chapterId\":\"ch1\",\"stageId\":\"opening\",\"position\":0,\"flags\":[],\"evidence\":[]}")]
+        [TestCase("{\"version\":1,\"chapterId\":\"ch1\",\"stageId\":\"opening\",\"position\":0,\"flags\":1,\"evidence\":[]}")]
+        [TestCase("{\"version\":1,\"chapterId\":\"ch1\",\"stageId\":\"opening\",\"position\":0,\"flags\":[{\"key\":\"a\"}],\"evidence\":[]}")]
+        [TestCase("{\"version\":1,\"chapterId\":\"ch1\",\"stageId\":\"opening\",\"position\":0,\"flags\":{\"a\":1,\" a \":2},\"evidence\":[]}")]
         [TestCase("{\"version\":1,\"chapterId\":\"ch1\",\"stageId\":\"opening\",\"position\":0,\"flags\":{\"a\":\"1\"},\"evidence\":[]}")]
         [TestCase("{\"version\":1,\"chapterId\":\"ch1\",\"stageId\":\"opening\",\"position\":0,\"flags\":{\"a\":4294967296},\"evidence\":[]}")]
         [TestCase("{\"version\":1,\"chapterId\":\"ch1\",\"stageId\":\"opening\",\"position\":0,\"flags\":{},\"evidence\":[\"knife\",\"knife\"]}")]
@@ -129,6 +132,39 @@ namespace Adv.Core.Tests
         public void BrokenSaveDataIsRefused(string json)
         {
             Assert.Throws<FormatException>(() => CaseStateJson.FromJson(json));
+        }
+
+        [Test]
+        public void TheFlagsAreWrittenInTheSameShapeAsStoryFlagsJson()
+        {
+            var flags = new Dictionary<string, int> { ["zeta"] = 2, ["alpha"] = -1 };
+            var json = CaseStateJson.ToJson(new CaseState("ch1", "opening", 0, flags));
+
+            Assert.That(json, Does.Contain("\"flags\":" + StoryFlagsJson.ToJson(flags) + ","));
+        }
+
+        [Test]
+        public void ASaveWrittenBeforeTheFlagsMovedToCoreIsStillRead()
+        {
+            const string before = "{\"version\":1,\"chapterId\":\"ch1\",\"stageId\":\"opening\",\"position\":3,"
+                + "\"flags\":{\"alpha\":-1,\"zeta\":2},\"evidence\":[\"letter\",\"knife\"]}";
+
+            var read = CaseStateJson.FromJson(before);
+
+            Assert.That(read.Flags["alpha"], Is.EqualTo(-1));
+            Assert.That(read.Flags["zeta"], Is.EqualTo(2));
+            Assert.That(CaseStateJson.ToJson(read), Is.EqualTo(before));
+        }
+
+        [Test]
+        public void FlagsWrittenAsKeyAndValuePairsAreReadToo()
+        {
+            var read = CaseStateJson.FromJson(
+                "{\"version\":1,\"chapterId\":\"ch1\",\"stageId\":\"opening\",\"position\":0,"
+                + "\"flags\":[{\"key\":\"zeta\",\"value\":2},{\"key\":\"alpha\",\"value\":-1}],\"evidence\":[]}");
+
+            Assert.That(read.Flags["alpha"], Is.EqualTo(-1));
+            Assert.That(read.Flags["zeta"], Is.EqualTo(2));
         }
 
         [Test]

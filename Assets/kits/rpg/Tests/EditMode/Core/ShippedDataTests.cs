@@ -90,15 +90,28 @@ namespace Rpg.Core.Tests
             Assert.That(GameSaveJson.Write(loaded), Is.EqualTo(saved));
         }
 
+        [Test]
+        public void TheShippedFieldWritesTheDefaultMoveDeadZone()
+        {
+            var field = FieldJson.Parse(File.ReadAllText(PathOf(FieldFiles.NameOf(FieldFile.Field))), "field.json");
+
+            Assert.That(field.MoveDeadZone, Is.EqualTo(FieldSpec.DefaultMoveDeadZone));
+        }
+
         private static ContentSource Source(ContentFile file)
         {
             return new ContentSource(File.ReadAllText(PathOf(file)), TestContent.SourceNameOf(file));
         }
 
-        // Unity はプロジェクトのルートで、dotnet は bin の下で走らせるので、両方から上へ探す。
         private static string PathOf(ContentFile file)
         {
-            var name = ContentFiles.NameOf(file) + ".json";
+            return PathOf(ContentFiles.NameOf(file));
+        }
+
+        // Unity はプロジェクトのルートで、dotnet は bin の下で走らせるので、両方から上へ探す。
+        private static string PathOf(string fileName)
+        {
+            var name = fileName + ".json";
             foreach (var start in new[] { Directory.GetCurrentDirectory(), TestContext.CurrentContext.TestDirectory })
             {
                 for (var directory = new DirectoryInfo(start); directory != null; directory = directory.Parent)

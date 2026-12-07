@@ -20,6 +20,7 @@ namespace GameKit.Core.Tests
                 typeof(StoryFlagRules),
                 typeof(StoryFlagCondition),
                 typeof(StoryFlagChange),
+                typeof(StoryFlagsJson),
             },
             new[]
             {
@@ -37,6 +38,7 @@ namespace GameKit.Core.Tests
                 typeof(StoryFlagRules),
                 typeof(StoryFlagCondition),
                 typeof(StoryFlagChange),
+                typeof(StoryFlagsJson),
             });
     }
 }

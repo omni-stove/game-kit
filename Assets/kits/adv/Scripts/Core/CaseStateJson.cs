@@ -35,17 +35,7 @@ namespace Adv.Core
             SaveJson.AppendString(Key(builder, StageIdKey, false), state.StageId);
             Key(builder, PositionKey, false).Append(state.Position.ToString(CultureInfo.InvariantCulture));
 
-            // 保存の文字列が毎回同じになるよう、フラグはキーの順に書く。
-            var flagKeys = new List<string>(state.Flags.Keys);
-            flagKeys.Sort(StringComparer.Ordinal);
-            Key(builder, FlagsKey, false).Append('{');
-            for (var i = 0; i < flagKeys.Count; i++)
-            {
-                Key(builder, flagKeys[i], i == 0).Append(state.Flags[flagKeys[i]].ToString(CultureInfo.InvariantCulture));
-            }
-
-            builder.Append('}');
-
+            StoryFlagsJson.Append(Key(builder, FlagsKey, false), state.Flags);
             Key(builder, EvidenceKey, false).Append('[');
             for (var i = 0; i < state.EvidenceIds.Count; i++)
             {
@@ -86,17 +76,7 @@ namespace Adv.Core
             var chapterId = CampaignSaveFields.ReadString(root, ChapterIdKey);
             var stageId = CampaignSaveFields.ReadString(root, StageIdKey);
             var position = CampaignSaveFields.ReadInt(root, PositionKey);
-            if (!(CampaignSaveFields.ReadValue(root, FlagsKey) is Dictionary<string, object> flagValues))
-            {
-                throw new FormatException($"invalid save data: '{FlagsKey}' must be an object");
-            }
-
-            var flags = new Dictionary<string, int>(StringComparer.Ordinal);
-            foreach (var pair in flagValues)
-            {
-                flags.Add(pair.Key, CampaignSaveFields.ReadInt(flagValues, pair.Key));
-            }
-
+            var flags = StoryFlagsJson.FromParsed(CampaignSaveFields.ReadValue(root, FlagsKey));
             var evidence = CampaignSaveFields.ReadStrings(root, EvidenceKey);
             try
             {
