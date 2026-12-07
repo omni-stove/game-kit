@@ -1,4 +1,5 @@
 using System;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -25,12 +26,12 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(standingHeight), standingHeight, "standingHeight must be finite and positive");
             }
 
-            if (!IsFinite(standingCenterY))
+            if (!WorldGeometry.IsFinite(standingCenterY))
             {
                 throw new ArgumentOutOfRangeException(nameof(standingCenterY), standingCenterY, "standingCenterY must be finite");
             }
 
-            if (!IsFinite(standingEyeY))
+            if (!WorldGeometry.IsFinite(standingEyeY))
             {
                 throw new ArgumentOutOfRangeException(nameof(standingEyeY), standingEyeY, "standingEyeY must be finite");
             }
@@ -99,11 +100,6 @@ namespace Shooter.Core
             // 目が足元より下へ行かないようにする。ただし元から足元より下に置かれた目はそのまま。
             var eyeY = Math.Max(standing.EyeY - drop, Math.Min(standing.EyeY, feetY));
             return new StanceShape(height, feetY + (height * 0.5f), eyeY);
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

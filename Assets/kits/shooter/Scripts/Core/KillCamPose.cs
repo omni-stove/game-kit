@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -11,12 +12,12 @@ namespace Shooter.Core
 
         public KillCamPose(Vector3 eye, float yaw)
         {
-            if (!IsFinite(eye.X) || !IsFinite(eye.Y) || !IsFinite(eye.Z))
+            if (!WorldGeometry.IsFinite(eye))
             {
                 throw new ArgumentException("eye must be finite", nameof(eye));
             }
 
-            if (!IsFinite(yaw))
+            if (!WorldGeometry.IsFinite(yaw))
             {
                 throw new ArgumentException("yaw must be finite", nameof(yaw));
             }
@@ -77,11 +78,6 @@ namespace Shooter.Core
 
             // -1e-6 % 360 + 360 は float では 360 に丸まり、[0, 360) を外れる
             return wrapped >= 360f ? 0f : wrapped;
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

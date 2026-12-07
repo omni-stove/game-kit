@@ -1,3 +1,5 @@
+using GameKit.Core;
+
 namespace Shooter.Core
 {
     // 動きごとの調整値をひとつずつ引数に並べると、TraversalSpec・NetMotorSettings・サーバーの設定の作り方が動きを足すたびに増えるので、まとめて持つ。
@@ -52,8 +54,8 @@ namespace Shooter.Core
 
         public WallKickTuning(bool enabled = DefaultEnabled, float upSpeed = DefaultUpSpeed, float awaySpeed = DefaultAwaySpeed)
         {
-            TuningChecks.RequireNonNegativeFinite(upSpeed, nameof(upSpeed));
-            TuningChecks.RequireNonNegativeFinite(awaySpeed, nameof(awaySpeed));
+            SpecGuard.NonNegativeFinite(upSpeed, nameof(upSpeed));
+            SpecGuard.NonNegativeFinite(awaySpeed, nameof(awaySpeed));
             Enabled = enabled;
             UpSpeed = upSpeed;
             AwaySpeed = awaySpeed;
@@ -90,12 +92,12 @@ namespace Shooter.Core
             float rollSeconds = DefaultRollSeconds,
             float minFallSpeed = DefaultMinFallSpeed)
         {
-            TuningChecks.RequireNonNegativeFinite(windowSeconds, nameof(windowSeconds));
+            SpecGuard.NonNegativeFinite(windowSeconds, nameof(windowSeconds));
 
             // 1 を超えると受け身で落下の傷みが増え、負なら着地の速さが向きを変えるので、割合の範囲に収める。
-            TuningChecks.RequireFraction(fallSpeedScale, nameof(fallSpeedScale));
-            TuningChecks.RequirePositiveFinite(rollSeconds, nameof(rollSeconds));
-            TuningChecks.RequireNonNegativeFinite(minFallSpeed, nameof(minFallSpeed));
+            SpecGuard.Fraction(fallSpeedScale, nameof(fallSpeedScale));
+            SpecGuard.PositiveFinite(rollSeconds, nameof(rollSeconds));
+            SpecGuard.NonNegativeFinite(minFallSpeed, nameof(minFallSpeed));
             Enabled = enabled;
             WindowSeconds = windowSeconds;
             FallSpeedScale = fallSpeedScale;
@@ -150,11 +152,11 @@ namespace Shooter.Core
             float pushOffSpeed = DefaultPushOffSpeed,
             bool mantleAtLedge = DefaultMantleAtLedge)
         {
-            TuningChecks.RequireNonNegativeFinite(minSpeed, nameof(minSpeed));
-            TuningChecks.RequirePositiveFinite(climbSpeed, nameof(climbSpeed));
-            TuningChecks.RequirePositiveFinite(maxSeconds, nameof(maxSeconds));
-            TuningChecks.RequirePositiveFinite(maxHeight, nameof(maxHeight));
-            TuningChecks.RequireNonNegativeFinite(pushOffSpeed, nameof(pushOffSpeed));
+            SpecGuard.NonNegativeFinite(minSpeed, nameof(minSpeed));
+            SpecGuard.PositiveFinite(climbSpeed, nameof(climbSpeed));
+            SpecGuard.PositiveFinite(maxSeconds, nameof(maxSeconds));
+            SpecGuard.PositiveFinite(maxHeight, nameof(maxHeight));
+            SpecGuard.NonNegativeFinite(pushOffSpeed, nameof(pushOffSpeed));
             Enabled = enabled;
             MinSpeed = minSpeed;
             ClimbSpeed = climbSpeed;
@@ -210,10 +212,10 @@ namespace Shooter.Core
             float climbUpSpeed = DefaultClimbUpSpeed,
             float regrabSeconds = DefaultRegrabSeconds)
         {
-            TuningChecks.RequirePositiveFinite(grabReach, nameof(grabReach));
-            TuningChecks.RequireNonNegativeFinite(shimmySpeed, nameof(shimmySpeed));
-            TuningChecks.RequirePositiveFinite(climbUpSpeed, nameof(climbUpSpeed));
-            TuningChecks.RequireNonNegativeFinite(regrabSeconds, nameof(regrabSeconds));
+            SpecGuard.PositiveFinite(grabReach, nameof(grabReach));
+            SpecGuard.NonNegativeFinite(shimmySpeed, nameof(shimmySpeed));
+            SpecGuard.PositiveFinite(climbUpSpeed, nameof(climbUpSpeed));
+            SpecGuard.NonNegativeFinite(regrabSeconds, nameof(regrabSeconds));
             Enabled = enabled;
             GrabReach = grabReach;
             ShimmySpeed = shimmySpeed;
@@ -252,10 +254,10 @@ namespace Shooter.Core
 
         public MomentumTuning(float slideJumpBoost = DefaultSlideJumpBoost, float vaultExitSpeedKeep = DefaultVaultExitSpeedKeep)
         {
-            TuningChecks.RequireNonNegativeFinite(slideJumpBoost, nameof(slideJumpBoost));
+            SpecGuard.NonNegativeFinite(slideJumpBoost, nameof(slideJumpBoost));
 
             // 1 を超えると乗り越えるたびに速くなるので、割合の範囲に収める。
-            TuningChecks.RequireFraction(vaultExitSpeedKeep, nameof(vaultExitSpeedKeep));
+            SpecGuard.Fraction(vaultExitSpeedKeep, nameof(vaultExitSpeedKeep));
             SlideJumpBoost = slideJumpBoost;
             VaultExitSpeedKeep = vaultExitSpeedKeep;
         }

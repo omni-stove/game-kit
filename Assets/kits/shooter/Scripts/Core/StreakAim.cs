@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -42,7 +43,7 @@ namespace Shooter.Core
         // 地図は北 (+Z) を上に固定して見せるので、入力の x を東 (+X)、y を北 (+Z) へそのまま動かす。
         public void Move(Vector2 input, float speed, float deltaSeconds)
         {
-            if (!IsFinite(input.X) || !IsFinite(input.Y))
+            if (!WorldGeometry.IsFinite(input.X) || !WorldGeometry.IsFinite(input.Y))
             {
                 throw new ArgumentOutOfRangeException(nameof(input), input, "input must be finite");
             }
@@ -75,7 +76,7 @@ namespace Shooter.Core
 
         public void Turn(float degrees)
         {
-            if (!IsFinite(degrees))
+            if (!WorldGeometry.IsFinite(degrees))
             {
                 throw new ArgumentOutOfRangeException(nameof(degrees), degrees, "degrees must be finite");
             }
@@ -85,17 +86,12 @@ namespace Shooter.Core
 
         public void SetGroundHeight(float y)
         {
-            if (!IsFinite(y))
+            if (!WorldGeometry.IsFinite(y))
             {
                 throw new ArgumentOutOfRangeException(nameof(y), y, "y must be finite");
             }
 
             Target = new Vector3(Target.X, y, Target.Z);
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

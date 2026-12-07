@@ -1,6 +1,8 @@
 using System;
 using System.Globalization;
 using System.Numerics;
+using GameKit.Core;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -38,7 +40,7 @@ namespace Shooter.Core
 
         public SlideMotion(float startSpeed, float deceleration, float endSpeed, float minSeconds, float maxSeconds, float slopeAcceleration)
         {
-            RequireNonNegative(endSpeed, nameof(endSpeed));
+            SpecGuard.NonNegativeFinite(endSpeed, nameof(endSpeed));
 
             // 同じ値を許すと、滑り出した最初の Step で速さが落ちたと見なして終わってしまう。
             if (!(startSpeed > endSpeed) || float.IsInfinity(startSpeed))
@@ -46,7 +48,7 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(startSpeed), startSpeed, "startSpeed must be finite and greater than endSpeed");
             }
 
-            RequireNonNegative(deceleration, nameof(deceleration));
+            SpecGuard.NonNegativeFinite(deceleration, nameof(deceleration));
             if (!(maxSeconds > 0f) || float.IsInfinity(maxSeconds))
             {
                 throw new ArgumentOutOfRangeException(nameof(maxSeconds), maxSeconds, "maxSeconds must be positive and finite");
@@ -57,7 +59,7 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(minSeconds), minSeconds, "minSeconds must be between 0 and maxSeconds");
             }
 
-            RequireNonNegative(slopeAcceleration, nameof(slopeAcceleration));
+            SpecGuard.NonNegativeFinite(slopeAcceleration, nameof(slopeAcceleration));
 
             StartSpeed = startSpeed;
             Deceleration = deceleration;
@@ -93,12 +95,12 @@ namespace Shooter.Core
 
         public bool TryStart(Vector2 direction, float entrySpeed)
         {
-            if (!IsFinite(direction.X) || !IsFinite(direction.Y) || direction.LengthSquared() <= 0f)
+            if (!WorldGeometry.IsFinite(direction.X) || !WorldGeometry.IsFinite(direction.Y) || direction.LengthSquared() <= 0f)
             {
                 throw new ArgumentOutOfRangeException(nameof(direction), direction, "direction must be finite and not zero");
             }
 
-            RequireNonNegative(entrySpeed, nameof(entrySpeed));
+            SpecGuard.NonNegativeFinite(entrySpeed, nameof(entrySpeed));
             if (_isSliding)
             {
                 return false;
@@ -116,7 +118,7 @@ namespace Shooter.Core
         // フレームの刻みによらず同じ距離になるよう、速さは一定の加速度で変わるとして始点と終点の平均で進める。
         public float Step(float deltaSeconds, float slopeSine)
         {
-            RequireNonNegative(deltaSeconds, nameof(deltaSeconds));
+            SpecGuard.NonNegativeFinite(deltaSeconds, nameof(deltaSeconds));
             if (!(slopeSine >= -1f && slopeSine <= 1f))
             {
                 throw new ArgumentOutOfRangeException(nameof(slopeSine), slopeSine, "slopeSine must be between -1 and 1");
@@ -189,7 +191,7 @@ namespace Shooter.Core
 
         public void LimitSpeed(float maxSpeed)
         {
-            RequireNonNegative(maxSpeed, nameof(maxSpeed));
+            SpecGuard.NonNegativeFinite(maxSpeed, nameof(maxSpeed));
             if (_isSliding && _speed > maxSpeed)
             {
                 _speed = maxSpeed;
@@ -239,19 +241,6 @@ namespace Shooter.Core
         {
             _isSliding = false;
             _lastEnd = reason;
-        }
-
-        private static void RequireNonNegative(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, $"{name} must be finite and not negative");
-            }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

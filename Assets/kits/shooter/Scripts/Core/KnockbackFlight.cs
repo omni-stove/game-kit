@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -15,7 +16,7 @@ namespace Shooter.Core
         // 飛んでいる最中にまた押されたら足す。置き換えると、2 つ目の爆発が近くても弱ければ飛ぶ距離が縮んでしまう。
         public void Launch(Vector3 velocity)
         {
-            RequireFinite(velocity, nameof(velocity));
+            SpecGuard.Finite(velocity, nameof(velocity));
             if (IsFlying)
             {
                 Velocity += velocity;
@@ -30,9 +31,9 @@ namespace Shooter.Core
         // 縦は PlayerMotor と同じく台形則で動かす。フレームの長さで飛ぶ高さが変わらず、プレイヤーのジャンプと落ち方がそろう。
         public Vector3 Step(float deltaSeconds, float gravity, Vector2 steerVelocity, float airControl)
         {
-            RequireNonNegativeFinite(deltaSeconds, nameof(deltaSeconds));
-            RequireNonNegativeFinite(gravity, nameof(gravity));
-            RequireNonNegativeFinite(airControl, nameof(airControl));
+            SpecGuard.NonNegativeFinite(deltaSeconds, nameof(deltaSeconds));
+            SpecGuard.NonNegativeFinite(gravity, nameof(gravity));
+            SpecGuard.NonNegativeFinite(airControl, nameof(airControl));
             if (float.IsNaN(steerVelocity.X) || float.IsInfinity(steerVelocity.X) || float.IsNaN(steerVelocity.Y) || float.IsInfinity(steerVelocity.Y))
             {
                 throw new ArgumentException($"steerVelocity must be finite: {steerVelocity}", nameof(steerVelocity));
@@ -114,24 +115,6 @@ namespace Shooter.Core
             IsFlying = false;
             Velocity = Vector3.Zero;
             ElapsedSeconds = 0f;
-        }
-
-        private static void RequireFinite(Vector3 value, string name)
-        {
-            if (float.IsNaN(value.X) || float.IsInfinity(value.X)
-                || float.IsNaN(value.Y) || float.IsInfinity(value.Y)
-                || float.IsNaN(value.Z) || float.IsInfinity(value.Z))
-            {
-                throw new ArgumentException($"{name} must be finite: {value}", name);
-            }
-        }
-
-        private static void RequireNonNegativeFinite(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be a non-negative finite number");
-            }
         }
     }
 }

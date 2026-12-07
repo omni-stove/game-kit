@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -35,7 +36,7 @@ namespace Shooter.Core
             for (var i = 0; i < points.Count; i++)
             {
                 var point = points[i];
-                if (!IsFinite(point))
+                if (!WorldGeometry.IsFinite(point))
                 {
                     throw new ArgumentException("point " + Number(i) + " must be finite", nameof(points));
                 }
@@ -192,16 +193,6 @@ namespace Shooter.Core
             }
 
             return copy;
-        }
-
-        private static bool IsFinite(Vector3 v)
-        {
-            return IsFinite(v.X) && IsFinite(v.Y) && IsFinite(v.Z);
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
 
         private static string Number(int value)

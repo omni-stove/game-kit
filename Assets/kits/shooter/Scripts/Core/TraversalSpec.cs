@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -52,15 +53,15 @@ namespace Shooter.Core
             int drownDamage = DefaultDrownDamage,
             float drownIntervalSeconds = DefaultDrownIntervalSeconds)
         {
-            TuningChecks.RequireNonNegativeFinite(speed, nameof(speed));
-            TuningChecks.RequireNonNegativeFinite(buoyancy, nameof(buoyancy));
-            TuningChecks.RequirePositiveFinite(breathSeconds, nameof(breathSeconds));
+            SpecGuard.NonNegativeFinite(speed, nameof(speed));
+            SpecGuard.NonNegativeFinite(buoyancy, nameof(buoyancy));
+            SpecGuard.PositiveFinite(breathSeconds, nameof(breathSeconds));
             if (drownDamage < 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(drownDamage), drownDamage, "drownDamage must not be negative");
             }
 
-            TuningChecks.RequirePositiveFinite(drownIntervalSeconds, nameof(drownIntervalSeconds));
+            SpecGuard.PositiveFinite(drownIntervalSeconds, nameof(drownIntervalSeconds));
             Speed = speed;
             Buoyancy = buoyancy;
             BreathSeconds = breathSeconds;
@@ -98,10 +99,10 @@ namespace Shooter.Core
             float gravityScale = DefaultGravityScale,
             float jumpOffSpeed = DefaultJumpOffSpeed)
         {
-            TuningChecks.RequirePositiveFinite(maxSeconds, nameof(maxSeconds));
-            TuningChecks.RequireNonNegativeFinite(minSpeed, nameof(minSpeed));
-            TuningChecks.RequireNonNegativeFinite(gravityScale, nameof(gravityScale));
-            TuningChecks.RequireNonNegativeFinite(jumpOffSpeed, nameof(jumpOffSpeed));
+            SpecGuard.PositiveFinite(maxSeconds, nameof(maxSeconds));
+            SpecGuard.NonNegativeFinite(minSpeed, nameof(minSpeed));
+            SpecGuard.NonNegativeFinite(gravityScale, nameof(gravityScale));
+            SpecGuard.NonNegativeFinite(jumpOffSpeed, nameof(jumpOffSpeed));
             Enabled = enabled;
             MaxSeconds = maxSeconds;
             MinSpeed = minSpeed;
@@ -118,33 +119,6 @@ namespace Shooter.Core
         public float GravityScale { get; }
 
         public float JumpOffSpeed { get; }
-    }
-
-    internal static class TuningChecks
-    {
-        public static void RequireNonNegativeFinite(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, $"{name} must be finite and not negative");
-            }
-        }
-
-        public static void RequirePositiveFinite(float value, string name)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, $"{name} must be finite and positive");
-            }
-        }
-
-        public static void RequireFraction(float value, string name)
-        {
-            if (!(value >= 0f && value <= 1f))
-            {
-                throw new ArgumentOutOfRangeException(name, value, $"{name} must be between 0 and 1");
-            }
-        }
     }
 
     public sealed class SlideTuning
@@ -224,15 +198,12 @@ namespace Shooter.Core
             float regrabSeconds = DefaultRegrabSeconds,
             float spreadMoveFraction = DefaultSpreadMoveFraction)
         {
-            RequireNonNegativeFinite(grabRadius, nameof(grabRadius));
-            RequireNonNegativeFinite(hangOffset, nameof(hangOffset));
-            RequireNonNegativeFinite(regrabSeconds, nameof(regrabSeconds));
+            SpecGuard.NonNegativeFinite(grabRadius, nameof(grabRadius));
+            SpecGuard.NonNegativeFinite(hangOffset, nameof(hangOffset));
+            SpecGuard.NonNegativeFinite(regrabSeconds, nameof(regrabSeconds));
 
             // ZiplineMovement は 1 を超える値を 1 に丸めるが、データで書いた値が黙って変わると書き手が気付けない。
-            if (!(spreadMoveFraction >= 0f && spreadMoveFraction <= 1f))
-            {
-                throw new ArgumentOutOfRangeException(nameof(spreadMoveFraction), spreadMoveFraction, "spreadMoveFraction must be between 0 and 1");
-            }
+            SpecGuard.Fraction(spreadMoveFraction, nameof(spreadMoveFraction));
 
             GrabRadius = grabRadius;
             HangOffset = hangOffset;
@@ -247,13 +218,5 @@ namespace Shooter.Core
         public float RegrabSeconds { get; }
 
         public float SpreadMoveFraction { get; }
-
-        private static void RequireNonNegativeFinite(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, $"{name} must be finite and not negative");
-            }
-        }
     }
 }

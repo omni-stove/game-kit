@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -49,15 +50,15 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(rounds), rounds, "rounds must be at least 1");
             }
 
-            RequirePositive(lifetimeSeconds, nameof(lifetimeSeconds));
-            RequirePositive(sightRange, nameof(sightRange));
-            RequirePositive(turnDegreesPerSecond, nameof(turnDegreesPerSecond));
+            SpecGuard.PositiveFinite(lifetimeSeconds, nameof(lifetimeSeconds));
+            SpecGuard.PositiveFinite(sightRange, nameof(sightRange));
+            SpecGuard.PositiveFinite(turnDegreesPerSecond, nameof(turnDegreesPerSecond));
             if (!(aimToleranceDegrees >= 0f) || aimToleranceDegrees > 180f)
             {
                 throw new ArgumentOutOfRangeException(nameof(aimToleranceDegrees), aimToleranceDegrees, "aimToleranceDegrees must be between 0 and 180");
             }
 
-            RequirePositive(searchIntervalSeconds, nameof(searchIntervalSeconds));
+            SpecGuard.PositiveFinite(searchIntervalSeconds, nameof(searchIntervalSeconds));
 
             Rounds = rounds;
             LifetimeSeconds = lifetimeSeconds;
@@ -79,13 +80,5 @@ namespace Shooter.Core
 
         // 候補を集めるのにシーンの体をすべて見るので、毎フレームではなくこの秒数ごとに狙う相手を選び直す。
         public float SearchIntervalSeconds { get; }
-
-        private static void RequirePositive(float value, string paramName)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be positive and finite");
-            }
-        }
     }
 }

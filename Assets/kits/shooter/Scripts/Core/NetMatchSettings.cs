@@ -81,28 +81,28 @@ namespace Shooter.Core
             JuggernautSpec juggernaut = null,
             VipSpec vip = null)
         {
-            RequirePositive(scoreLimit, nameof(scoreLimit));
-            RequirePositive(timeLimitSeconds, nameof(timeLimitSeconds));
-            RequireNotNegative(respawnSeconds, nameof(respawnSeconds));
-            RequireNotNegative(restartDelaySeconds, nameof(restartDelaySeconds));
-            RequirePositive(maxHealth, nameof(maxHealth));
-            RequireNotNegative(minEnemySpawnDistance, nameof(minEnemySpawnDistance));
-            RequireNotNegative(reconnectGraceSeconds, nameof(reconnectGraceSeconds));
-            RequireNotNegative(maxShotOriginOffset, nameof(maxShotOriginOffset));
-            RequirePositive(dominationScoreLimit, nameof(dominationScoreLimit));
-            RequirePositive(captureSeconds, nameof(captureSeconds));
-            RequirePositive(pointsPerSecond, nameof(pointsPerSecond));
-            RequirePositive(maxCapturers, nameof(maxCapturers));
+            SpecGuard.AtLeast(scoreLimit, 1, nameof(scoreLimit));
+            SpecGuard.PositiveFinite(timeLimitSeconds, nameof(timeLimitSeconds));
+            SpecGuard.NonNegativeFinite(respawnSeconds, nameof(respawnSeconds));
+            SpecGuard.NonNegativeFinite(restartDelaySeconds, nameof(restartDelaySeconds));
+            SpecGuard.AtLeast(maxHealth, 1, nameof(maxHealth));
+            SpecGuard.NonNegativeFinite(minEnemySpawnDistance, nameof(minEnemySpawnDistance));
+            SpecGuard.NonNegativeFinite(reconnectGraceSeconds, nameof(reconnectGraceSeconds));
+            SpecGuard.NonNegativeFinite(maxShotOriginOffset, nameof(maxShotOriginOffset));
+            SpecGuard.AtLeast(dominationScoreLimit, 1, nameof(dominationScoreLimit));
+            SpecGuard.PositiveFinite(captureSeconds, nameof(captureSeconds));
+            SpecGuard.PositiveFinite(pointsPerSecond, nameof(pointsPerSecond));
+            SpecGuard.AtLeast(maxCapturers, 1, nameof(maxCapturers));
             Lobby = new LobbySettings(maxPlayers, privateMatch, joinCode);
 
-            RequireNotNegative(mapVoteSeconds, nameof(mapVoteSeconds));
+            SpecGuard.NonNegativeFinite(mapVoteSeconds, nameof(mapVoteSeconds));
             if (maxTeamSizeDifference < 0)
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(maxTeamSizeDifference), maxTeamSizeDifference, nameof(maxTeamSizeDifference) + " must not be negative");
             }
 
-            RequireNotNegative(chatIntervalSeconds, nameof(chatIntervalSeconds));
+            SpecGuard.NonNegativeFinite(chatIntervalSeconds, nameof(chatIntervalSeconds));
             if (maxChatLength < 1 || maxChatLength > MaxMaxChatLength)
             {
                 throw new ArgumentOutOfRangeException(
@@ -117,9 +117,9 @@ namespace Shooter.Core
                     nameof(maxDisplayNameLength) + " must be between 1 and " + MaxMaxDisplayNameLength);
             }
 
-            RequirePositive(roundWinsToWin, nameof(roundWinsToWin));
-            RequireNotNegative(roundPreparationSeconds, nameof(roundPreparationSeconds));
-            RequirePositive(roundTimeLimitSeconds, nameof(roundTimeLimitSeconds));
+            SpecGuard.AtLeast(roundWinsToWin, 1, nameof(roundWinsToWin));
+            SpecGuard.NonNegativeFinite(roundPreparationSeconds, nameof(roundPreparationSeconds));
+            SpecGuard.PositiveFinite(roundTimeLimitSeconds, nameof(roundTimeLimitSeconds));
 
             WeatherId = OptionalId(weatherId, nameof(weatherId));
             TimeOfDayId = OptionalId(timeOfDayId, nameof(timeOfDayId));
@@ -341,30 +341,6 @@ namespace Shooter.Core
             }
 
             return Array.AsReadOnly(copy);
-        }
-
-        private static void RequirePositive(int value, string name)
-        {
-            if (value <= 0)
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be positive");
-            }
-        }
-
-        private static void RequirePositive(float value, string name)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be positive and finite");
-            }
-        }
-
-        private static void RequireNotNegative(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must not be negative and must be finite");
-            }
         }
     }
 }

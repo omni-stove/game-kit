@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -34,7 +35,7 @@ namespace Shooter.Core
 
         public bool TryStart(Vector2 direction)
         {
-            if (!IsFinite(direction.X) || !IsFinite(direction.Y) || direction.LengthSquared() <= 0f)
+            if (!WorldGeometry.IsFinite(direction.X) || !WorldGeometry.IsFinite(direction.Y) || direction.LengthSquared() <= 0f)
             {
                 throw new ArgumentOutOfRangeException(nameof(direction), direction, "direction must be finite and not zero");
             }
@@ -85,7 +86,7 @@ namespace Shooter.Core
                 return;
             }
 
-            if (!IsFinite(direction.X) || !IsFinite(direction.Y) || direction.LengthSquared() <= 0f)
+            if (!WorldGeometry.IsFinite(direction.X) || !WorldGeometry.IsFinite(direction.Y) || direction.LengthSquared() <= 0f)
             {
                 throw new ArgumentOutOfRangeException(nameof(direction), direction, "direction must be finite and not zero");
             }
@@ -120,11 +121,6 @@ namespace Shooter.Core
         {
             _isDiving = false;
             _elapsed = 0f;
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -112,7 +113,7 @@ namespace Shooter.Core
                 return decision;
             }
 
-            if (!IsFinite(order.Destination) || !IsFinite(position))
+            if (!WorldGeometry.IsFinite(order.Destination) || !WorldGeometry.IsFinite(position))
             {
                 throw new ArgumentException(
                     $"the order destination {order.Destination} and the position {position} must be finite", nameof(order));
@@ -283,28 +284,28 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must be non-negative and finite");
             }
 
-            if (!IsFinite(position))
+            if (!WorldGeometry.IsFinite(position))
             {
                 throw new ArgumentOutOfRangeException(nameof(position), position, "position must be finite");
             }
 
-            if (!IsFinite(eye))
+            if (!WorldGeometry.IsFinite(eye))
             {
                 throw new ArgumentOutOfRangeException(nameof(eye), eye, "eye must be finite");
             }
 
-            if (!IsFinite(yaw))
+            if (!WorldGeometry.IsFinite(yaw))
             {
                 throw new ArgumentOutOfRangeException(nameof(yaw), yaw, "yaw must be finite");
             }
 
-            if (!IsFinite(pitch))
+            if (!WorldGeometry.IsFinite(pitch))
             {
                 throw new ArgumentOutOfRangeException(nameof(pitch), pitch, "pitch must be finite");
             }
 
-            if ((decision.MoveTo.HasValue && !IsFinite(decision.MoveTo.Value))
-                || (decision.LookAt.HasValue && !IsFinite(decision.LookAt.Value)))
+            if ((decision.MoveTo.HasValue && !WorldGeometry.IsFinite(decision.MoveTo.Value))
+                || (decision.LookAt.HasValue && !WorldGeometry.IsFinite(decision.LookAt.Value)))
             {
                 throw new ArgumentException("decision must have finite MoveTo and LookAt", nameof(decision));
             }
@@ -316,21 +317,11 @@ namespace Shooter.Core
 
             for (var i = 0; i < path.Count; i++)
             {
-                if (!IsFinite(path[i]))
+                if (!WorldGeometry.IsFinite(path[i]))
                 {
                     throw new ArgumentException("path corner " + i + " must be finite", nameof(path));
                 }
             }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
-        }
-
-        private static bool IsFinite(Vector3 v)
-        {
-            return IsFinite(v.X) && IsFinite(v.Y) && IsFinite(v.Z);
         }
     }
 }

@@ -85,22 +85,22 @@ namespace Shooter.Core
             float moveMultiplier = 1f,
             float turnMultiplier = 1f)
         {
-            RequireNonNegative(flinchSeconds, nameof(flinchSeconds));
-            RequireNonNegative(kneelSeconds, nameof(kneelSeconds));
-            RequireNonNegative(stumbleSeconds, nameof(stumbleSeconds));
-            RequireNonNegative(blastSeconds, nameof(blastSeconds));
-            RequireNonNegative(headDamage, nameof(headDamage));
-            RequireNonNegative(limbDamage, nameof(limbDamage));
-            RequireNonNegative(meleeDamage, nameof(meleeDamage));
-            RequireNonNegative(explosionDamage, nameof(explosionDamage));
+            SpecGuard.NonNegativeFinite(flinchSeconds, nameof(flinchSeconds));
+            SpecGuard.NonNegativeFinite(kneelSeconds, nameof(kneelSeconds));
+            SpecGuard.NonNegativeFinite(stumbleSeconds, nameof(stumbleSeconds));
+            SpecGuard.NonNegativeFinite(blastSeconds, nameof(blastSeconds));
+            SpecGuard.NonNegativeFinite(headDamage, nameof(headDamage));
+            SpecGuard.NonNegativeFinite(limbDamage, nameof(limbDamage));
+            SpecGuard.NonNegativeFinite(meleeDamage, nameof(meleeDamage));
+            SpecGuard.NonNegativeFinite(explosionDamage, nameof(explosionDamage));
             if (!(windowSeconds > 0f) || float.IsInfinity(windowSeconds))
             {
                 throw new ArgumentOutOfRangeException(nameof(windowSeconds), windowSeconds, "windowSeconds must be positive and finite");
             }
 
-            RequireNonNegative(immunitySeconds, nameof(immunitySeconds));
-            RequireFraction(moveMultiplier, nameof(moveMultiplier));
-            RequireFraction(turnMultiplier, nameof(turnMultiplier));
+            SpecGuard.NonNegativeFinite(immunitySeconds, nameof(immunitySeconds));
+            SpecGuard.Fraction(moveMultiplier, nameof(moveMultiplier));
+            SpecGuard.Fraction(turnMultiplier, nameof(turnMultiplier));
 
             FlinchSeconds = flinchSeconds;
             KneelSeconds = kneelSeconds;
@@ -151,22 +151,6 @@ namespace Shooter.Core
                     return ExplosionDamage;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(kind), kind, "kind is not a defined StaggerKind");
-            }
-        }
-
-        private static void RequireNonNegative(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be non-negative and finite");
-            }
-        }
-
-        private static void RequireFraction(float value, string name)
-        {
-            if (!(value >= 0f) || value > 1f)
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be between 0 and 1");
             }
         }
     }

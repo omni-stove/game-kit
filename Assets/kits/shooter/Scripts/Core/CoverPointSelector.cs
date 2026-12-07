@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -71,15 +72,15 @@ namespace Shooter.Core
         public bool Protects(int index, Vector3 threat)
         {
             RequireIndex(index);
-            RequireFinite(threat, nameof(threat));
+            SpecGuard.Finite(threat, nameof(threat));
             return ProtectsUnchecked(_points[index], threat);
         }
 
         // MaxDistance より大きな maxDistance を渡しても MaxDistance で切る。点の一覧を作った側が決めた範囲の外へは行かせない。
         public int Select(Vector3 self, Vector3 threat, object owner = null, ICollection<int> excluded = null, float? maxDistance = null)
         {
-            RequireFinite(self, nameof(self));
-            RequireFinite(threat, nameof(threat));
+            SpecGuard.Finite(self, nameof(self));
+            SpecGuard.Finite(threat, nameof(threat));
             if (maxDistance.HasValue && (!(maxDistance.Value >= 0f) || float.IsInfinity(maxDistance.Value)))
             {
                 throw new ArgumentOutOfRangeException(nameof(maxDistance), maxDistance, "maxDistance must be non-negative and finite");
@@ -201,14 +202,6 @@ namespace Shooter.Core
             if (index < 0 || index >= _points.Length)
             {
                 throw new ArgumentOutOfRangeException(nameof(index), index, "index must be within the cover points");
-            }
-        }
-
-        private static void RequireFinite(Vector3 value, string name)
-        {
-            if (!CoverPoint.IsFinite(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be finite");
             }
         }
     }

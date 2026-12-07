@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using GameKit.Core;
 using GameKit.Runtime;
+using GameKit.World;
 using Shooter.Core;
 using UnityEngine;
 using Random = UnityEngine.Random;
@@ -110,7 +111,7 @@ namespace Shooter.Runtime
             WatchAllies(time);
 
             var position = agent.EyePosition;
-            if (!StuckMonitor.IsFinite(position.ToNumerics()))
+            if (!WorldGeometry.IsFinite(position.ToNumerics()))
             {
                 return null;
             }

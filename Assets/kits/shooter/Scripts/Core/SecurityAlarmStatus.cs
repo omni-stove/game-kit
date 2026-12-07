@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -14,7 +15,7 @@ namespace Shooter.Core
         public SecurityAlarmStatus(bool ringing, float secondsLeft, Vector3 spottedAt, string cameraId)
         {
             SpecGuard.NonNegativeFinite(secondsLeft, nameof(secondsLeft));
-            if (!IsFinite(spottedAt.X) || !IsFinite(spottedAt.Y) || !IsFinite(spottedAt.Z))
+            if (!WorldGeometry.IsFinite(spottedAt))
             {
                 throw new ArgumentOutOfRangeException(nameof(spottedAt), spottedAt, "spottedAt must be finite");
             }
@@ -59,11 +60,6 @@ namespace Shooter.Core
         public static bool operator !=(SecurityAlarmStatus left, SecurityAlarmStatus right)
         {
             return !left.Equals(right);
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

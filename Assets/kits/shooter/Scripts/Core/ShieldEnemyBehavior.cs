@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -67,17 +68,10 @@ namespace Shooter.Core
                 return true;
             }
 
-            var distance = HorizontalDistance(perception.Self, target.Value);
+            var distance = WorldGeometry.HorizontalDistance(perception.Self, target.Value);
             WantsBash = distance <= spec.Bash.Reach;
             decision = new EnemyDecision(distance > spec.HoldDistance ? target : null, target, false, false);
             return true;
-        }
-
-        private static float HorizontalDistance(Vector3 a, Vector3 b)
-        {
-            var dx = a.X - b.X;
-            var dz = a.Z - b.Z;
-            return (float)Math.Sqrt((dx * dx) + (dz * dz));
         }
     }
 }

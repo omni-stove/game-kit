@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -42,17 +43,17 @@ namespace Shooter.Core
             float coverMaxAngleDegrees = DefaultCoverMaxAngleDegrees,
             float coverMinThreatDistance = DefaultCoverMinThreatDistance)
         {
-            RequireNonNegative(grenadeMinDistance, nameof(grenadeMinDistance));
-            RequireNonNegative(grenadeMaxDistance, nameof(grenadeMaxDistance));
+            SpecGuard.NonNegativeFinite(grenadeMinDistance, nameof(grenadeMinDistance));
+            SpecGuard.NonNegativeFinite(grenadeMaxDistance, nameof(grenadeMaxDistance));
             if (grenadeMaxDistance < grenadeMinDistance)
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(grenadeMaxDistance), grenadeMaxDistance, "grenadeMaxDistance must not be less than grenadeMinDistance");
             }
 
-            RequireNonNegative(grenadeIntervalSeconds, nameof(grenadeIntervalSeconds));
-            RequirePositive(coverSearchRadius, nameof(coverSearchRadius));
-            RequirePositive(coverSearchStep, nameof(coverSearchStep));
+            SpecGuard.NonNegativeFinite(grenadeIntervalSeconds, nameof(grenadeIntervalSeconds));
+            SpecGuard.PositiveFinite(coverSearchRadius, nameof(coverSearchRadius));
+            SpecGuard.PositiveFinite(coverSearchStep, nameof(coverSearchStep));
             if (coverSearchRadius / coverSearchStep > MaxCoverSearchRings)
             {
                 throw new ArgumentOutOfRangeException(
@@ -65,13 +66,13 @@ namespace Shooter.Core
                     nameof(coverSearchDirections), coverSearchDirections, "coverSearchDirections must be between 1 and " + MaxCoverSearchDirections);
             }
 
-            RequireNonNegative(coverSearchSeconds, nameof(coverSearchSeconds));
+            SpecGuard.NonNegativeFinite(coverSearchSeconds, nameof(coverSearchSeconds));
             if (!(coverMaxAngleDegrees >= 0f) || coverMaxAngleDegrees > 180f)
             {
                 throw new ArgumentOutOfRangeException(nameof(coverMaxAngleDegrees), coverMaxAngleDegrees, "coverMaxAngleDegrees must be between 0 and 180");
             }
 
-            RequireNonNegative(coverMinThreatDistance, nameof(coverMinThreatDistance));
+            SpecGuard.NonNegativeFinite(coverMinThreatDistance, nameof(coverMinThreatDistance));
             ThrowGrenades = throwGrenades;
             GrenadeMinDistance = grenadeMinDistance;
             GrenadeMaxDistance = grenadeMaxDistance;
@@ -109,21 +110,5 @@ namespace Shooter.Core
         public float CoverMaxAngleDegrees { get; }
 
         public float CoverMinThreatDistance { get; }
-
-        private static void RequireNonNegative(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be finite and not negative");
-            }
-        }
-
-        private static void RequirePositive(float value, string name)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be positive and finite");
-            }
-        }
     }
 }

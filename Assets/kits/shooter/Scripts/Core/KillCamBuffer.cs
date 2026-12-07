@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -19,7 +20,7 @@ namespace Shooter.Core
 
         public KillCamBuffer(float seconds = DefaultSeconds)
         {
-            RequirePositive(seconds, nameof(seconds));
+            SpecGuard.PositiveFinite(seconds, nameof(seconds));
             Seconds = seconds;
 
             // 切り出しの先頭より前の記録も 1 件残すと、先頭の姿勢を補間で出せる
@@ -98,7 +99,7 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(endTime), endTime, "endTime must be finite");
             }
 
-            RequirePositive(seconds, nameof(seconds));
+            SpecGuard.PositiveFinite(seconds, nameof(seconds));
 
             var last = -1;
             for (var i = Count - 1; i >= 0; i--)
@@ -163,14 +164,6 @@ namespace Shooter.Core
         private int IndexOf(int logical)
         {
             return (_start + logical) % Capacity;
-        }
-
-        private static void RequirePositive(float value, string name)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be positive and finite");
-            }
         }
     }
 }

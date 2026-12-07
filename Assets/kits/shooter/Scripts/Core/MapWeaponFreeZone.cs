@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -14,8 +15,8 @@ namespace Shooter.Core
                 throw new ArgumentException("id must not be blank", nameof(id));
             }
 
-            RequireFinite(min, nameof(min));
-            RequireFinite(max, nameof(max));
+            SpecGuard.Finite(min, nameof(min));
+            SpecGuard.Finite(max, nameof(max));
             if (min.X > max.X || min.Y > max.Y || min.Z > max.Z)
             {
                 throw new ArgumentException($"min {min} must not exceed max {max} on any axis", nameof(min));
@@ -42,19 +43,6 @@ namespace Shooter.Core
             return position.X >= Min.X && position.X <= Max.X
                 && position.Y >= Min.Y && position.Y <= Max.Y
                 && position.Z >= Min.Z && position.Z <= Max.Z;
-        }
-
-        private static void RequireFinite(Vector3 value, string name)
-        {
-            if (!IsFinite(value.X) || !IsFinite(value.Y) || !IsFinite(value.Z))
-            {
-                throw new ArgumentException($"{name} {value} must be finite", name);
-            }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

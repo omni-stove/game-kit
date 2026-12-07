@@ -78,7 +78,7 @@ namespace Shooter.Core.Tests
         {
             Assert.Throws<ArgumentException>(() => _ = new MapWeaponFreeZone(" ", Vector3.Zero, Vector3.One, WeaponFreeZoneSpec.Default));
             Assert.Throws<ArgumentException>(() => _ = new MapWeaponFreeZone("a", Vector3.One, Vector3.Zero, WeaponFreeZoneSpec.Default));
-            Assert.Throws<ArgumentException>(() => _ = new MapWeaponFreeZone("a", new Vector3(float.NaN, 0f, 0f), Vector3.One, WeaponFreeZoneSpec.Default));
+            Assert.Throws<ArgumentOutOfRangeException>(() => _ = new MapWeaponFreeZone("a", new Vector3(float.NaN, 0f, 0f), Vector3.One, WeaponFreeZoneSpec.Default));
             Assert.Throws<ArgumentNullException>(() => _ = new MapWeaponFreeZone("a", Vector3.Zero, Vector3.One, null));
         }
 

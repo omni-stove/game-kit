@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -28,7 +29,7 @@ namespace Shooter.Core
         {
             get
             {
-                if (!IsFinite(Direction.X) || !IsFinite(Direction.Y) || !IsFinite(Elapsed) || !IsFinite(CooldownRemaining))
+                if (!WorldGeometry.IsFinite(Direction.X) || !WorldGeometry.IsFinite(Direction.Y) || !WorldGeometry.IsFinite(Elapsed) || !WorldGeometry.IsFinite(CooldownRemaining))
                 {
                     return false;
                 }
@@ -68,11 +69,6 @@ namespace Shooter.Core
         public static bool operator !=(DodgeSnapshot left, DodgeSnapshot right)
         {
             return !left.Equals(right);
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }
