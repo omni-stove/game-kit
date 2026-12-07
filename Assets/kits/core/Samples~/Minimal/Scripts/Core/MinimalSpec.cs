@@ -38,6 +38,7 @@ namespace GameKit.Samples.Minimal
         // 上から見下ろすサンプルでは、これより強く跳ねると当てた的が画面の端まで逃げる。
         public const float DefaultHitCameraPunch = 1.5f;
         public const string DefaultHitScreenPulseId = ScreenEffectSpec.HitId;
+        public const float DefaultNoticeSeconds = 1.5f;
 
         public const string AttackCooldownId = "minimal.attack";
 
@@ -95,7 +96,8 @@ namespace GameKit.Samples.Minimal
             string restartSceneId = DefaultRestartSceneId,
             IEnumerable<string> targetCodexIds = null,
             float hitCameraPunch = DefaultHitCameraPunch,
-            string hitScreenPulseId = DefaultHitScreenPulseId)
+            string hitScreenPulseId = DefaultHitScreenPulseId,
+            float noticeSeconds = DefaultNoticeSeconds)
         {
             PlayerRadius = SpecGuard.PositiveFinite(playerRadius, nameof(playerRadius));
             PlayerHeight = SpecGuard.PositiveFinite(playerHeight, nameof(playerHeight));
@@ -189,6 +191,7 @@ namespace GameKit.Samples.Minimal
             RestartSceneId = SpecLists.Id(restartSceneId, nameof(restartSceneId));
             HitCameraPunch = SpecGuard.NonNegativeFinite(hitCameraPunch, nameof(hitCameraPunch));
             HitScreenPulseId = SpecLists.Id(hitScreenPulseId, nameof(hitScreenPulseId));
+            NoticeSeconds = SpecGuard.PositiveFinite(noticeSeconds, nameof(noticeSeconds));
         }
 
         public float PlayerRadius { get; }
@@ -266,6 +269,9 @@ namespace GameKit.Samples.Minimal
         public float HitCameraPunch { get; }
 
         public string HitScreenPulseId { get; }
+
+        // 的を倒した・落ちたなどの知らせを画面に残す秒数。
+        public float NoticeSeconds { get; }
 
         public Vector3 FloorCenter => new Vector3(0f, -FloorHalfExtents.Y, 0f);
 

@@ -17,6 +17,7 @@ namespace GameKit.Runtime.Tests
             typeof(StorySaveKeys),
             typeof(ChoiceView),
             typeof(StandInChoiceView),
+            typeof(StoryChoicePresenter),
             typeof(BacklogView),
             typeof(StandInBacklogView),
             typeof(BacklogLine),

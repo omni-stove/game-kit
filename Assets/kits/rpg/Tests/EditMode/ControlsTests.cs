@@ -66,8 +66,33 @@ namespace Rpg.Tests
         {
             Assert.That(Controls.DirectionOf(Vector2.zero), Is.Null);
             Assert.That(Controls.DirectionOf(new Vector2(0.3f, 0.3f)), Is.Null);
-            Assert.That(Controls.DirectionOf(new Vector2(Controls.MoveDeadZone, 0f)), Is.EqualTo(FieldDirection.Right));
+            Assert.That(Controls.DirectionOf(new Vector2(FieldSpec.DefaultMoveDeadZone, 0f)), Is.EqualTo(FieldDirection.Right));
             Assert.That(Controls.DirectionOf(new Vector2(float.NaN, 1f)), Is.Null);
+        }
+
+        [Test]
+        public void TheDeadZoneComesFromTheGivenValue()
+        {
+            Assert.That(Controls.DirectionOf(new Vector2(0.3f, 0f), 0.2f), Is.EqualTo(FieldDirection.Right));
+            Assert.That(Controls.DirectionOf(new Vector2(0.6f, 0f), 0.8f), Is.Null);
+            Assert.That(Controls.DirectionOf(new Vector2(0.01f, 0f), 0f), Is.EqualTo(FieldDirection.Right));
+        }
+
+        [Test]
+        public void TheControlsStartWithTheDefaultDeadZoneAndRefuseOneThatNeverWalks()
+        {
+            using (var controls = Controls.Load(ShippedInput()))
+            {
+                Assert.That(controls.MoveDeadZone, Is.EqualTo(FieldSpec.DefaultMoveDeadZone));
+
+                controls.MoveDeadZone = 0.25f;
+
+                Assert.That(controls.MoveDeadZone, Is.EqualTo(0.25f));
+                Assert.Throws<ArgumentOutOfRangeException>(() => controls.MoveDeadZone = 1f);
+                Assert.Throws<ArgumentOutOfRangeException>(() => controls.MoveDeadZone = -0.1f);
+                Assert.Throws<ArgumentOutOfRangeException>(() => controls.MoveDeadZone = float.NaN);
+                Assert.That(controls.MoveDeadZone, Is.EqualTo(0.25f));
+            }
         }
 
         [Test]

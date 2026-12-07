@@ -56,6 +56,10 @@ namespace GameKit.Core.Tests
                 typeof(StorySaveSlotList),
                 typeof(StorySaveKeySet),
                 typeof(StorySaveLog),
+                typeof(SaveMenuModel),
+                typeof(SaveMenuPage),
+                typeof(SaveMenuAction),
+                typeof(SaveMenuDecision),
             },
             new[]
             {
@@ -75,6 +79,7 @@ namespace GameKit.Core.Tests
                 typeof(StorySaveSlotList),
                 typeof(StorySaveKeySet),
                 typeof(StorySaveLog),
+                typeof(SaveMenuModel),
             });
     }
 }

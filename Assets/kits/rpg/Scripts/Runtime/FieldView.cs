@@ -14,7 +14,11 @@ namespace Rpg.Runtime
     {
         public const string MapName = "Map";
         public const string PlayerName = "Player";
+        public const string NpcNamePrefix = "Npc ";
         public const string StandInSuffix = " (stand-in)";
+
+        // 見た目の Id を書いていない仲間の仮の形の色の種。前の版は GameObject の名前を種にしていたので、同じ文字にして色を変えない。
+        public const string PlayerStandInId = "Player";
 
         public const float TileDepth = 0.5f;
         public const float ThingDepth = 0.25f;
@@ -144,12 +148,12 @@ namespace Rpg.Runtime
 
             foreach (var npc in field.Npcs)
             {
-                var walker = new Walker(this, "Npc " + npc.Id, npc.Spec.VisualId, npc.Facing);
+                var walker = new Walker(this, NpcNamePrefix + npc.Id, NpcStandInId(npc.Id), npc.Spec.VisualId, npc.Facing);
                 walker.Place(CellPosition(npc.X, npc.Y));
                 _npcs[npc.Id] = walker;
             }
 
-            _player = new Walker(this, PlayerName, playerVisualId ?? string.Empty, field.Facing);
+            _player = new Walker(this, PlayerName, PlayerStandInId, playerVisualId ?? string.Empty, field.Facing);
             _player.Place(CellPosition(field.X, field.Y));
         }
 
@@ -252,6 +256,12 @@ namespace Rpg.Runtime
             return Color.HSVToRGB((StandInHash(id) % 360u) / 360f, saturation, value);
         }
 
+        // 見た目の Id を書いていない NPC の仮の形の色の種。前の版は GameObject の名前を種にしていたので、同じ文字にして色を変えない。
+        public static string NpcStandInId(string npcId) => NpcNamePrefix + npcId;
+
+        // 仲間や NPC の仮の形に付ける色。visualId を書いていれば見た目で、無ければ standInId で決める。
+        public static Color WalkerStandInColor(string visualId, string standInId) => StandInColor(IdOr(visualId, standInId), 0.55f, 0.9f);
+
         private static long Key(int x, int y) => ((long)y << 32) | (uint)x;
 
         private static string IdOr(string visualId, string fallback) => string.IsNullOrEmpty(visualId) ? fallback : visualId;
@@ -327,16 +337,18 @@ namespace Rpg.Runtime
         {
             private readonly FieldView _view;
             private readonly string _visualId;
+            private readonly string _standInId;
             private GameObject _body;
             private Vector3 _from;
             private Vector3 _to;
             private float _elapsed;
             private float _seconds;
 
-            public Walker(FieldView view, string name, string visualId, FieldDirection facing)
+            public Walker(FieldView view, string name, string standInId, string visualId, FieldDirection facing)
             {
                 _view = view;
                 _visualId = visualId;
+                _standInId = standInId;
                 Root = new GameObject(name);
                 Root.transform.SetParent(view._map.transform, false);
                 Facing = facing;
@@ -421,7 +433,7 @@ namespace Rpg.Runtime
                 }
 
                 // 仮の形は体と、向いている側に寄せた顔の箱で向きを見せる。
-                var color = StandInColor(IdOr(_visualId, Root.name), 0.55f, 0.9f);
+                var color = WalkerStandInColor(_visualId, _standInId);
                 _body = new GameObject(Root.name + " " + Facing + StandInSuffix);
                 _body.transform.SetParent(Root.transform, false);
                 StandInShapes.Capsule("Body", _body.transform, size * StandInWalkerRadius, size * StandInWalkerHeight, color, _view.ShapeMaterial());
