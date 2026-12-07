@@ -33,6 +33,7 @@ namespace GameKit.Core.Tests
         private static readonly string[] _presentItems = { "evidenceId" };
         private static readonly string[] _askOnly = { "choice.ask" };
         private static readonly string[] _askAndAccuse = { "choice.ask", "choice.accuse" };
+        private static readonly string[] _goOnly = { "choice.go" };
 
         private static StoryScript Cellar() => StoryScriptJson.Parse(Text, "story-scripts.json").Find("cellar");
 
@@ -314,6 +315,150 @@ namespace GameKit.Core.Tests
 
             Assert.That(runner.Line.LineKey, Is.EqualTo("line.cellar.accuse"));
             Assert.That(runner.Index, Is.EqualTo(5));
+        }
+
+        [Test]
+        public void SkippingAnEventPassesLinesAndWaitsButRunsChangesAndJumpsUntilAChoice()
+        {
+            var script = new StoryScript("skip", new[]
+            {
+                new StoryCommand(StoryCommands.LineId, new StoryLine("line.a")),
+                new StoryCommand(StoryCommands.WaitId, new StoryWait(1f)),
+                new StoryCommand(StoryCommands.SetId, new StoryChanges(new[] { new StoryFlagChange("seen", StoryFlagRules.AddKey, 1) })),
+                new StoryCommand(StoryCommands.JumpId, new StoryJump("later")),
+                new StoryCommand(StoryCommands.ChoiceId, new StoryChoice(new[] { new StoryOption("choice.skipped") })),
+                new StoryCommand(StoryCommands.LineId, new StoryLine("line.b"), "later"),
+                new StoryCommand(StoryCommands.GiveId, new StoryItemChange("badge", 2)),
+                new StoryCommand(StoryCommands.TakeId, new StoryItemChange("coin")),
+                new StoryCommand(StoryCommands.ChoiceId, new StoryChoice(new[] { new StoryOption("choice.go") })),
+                new StoryCommand(StoryCommands.LineId, new StoryLine("line.c")),
+            });
+            var flags = new StoryFlags();
+            var items = new Items();
+            items.Add("coin", 1);
+            var runner = new StoryScriptRunner(script, flags, items: items);
+            var shown = new List<string>();
+            var choices = 0;
+            runner.LineShown += line => shown.Add(line.LineKey);
+            runner.ChoicesShown += options => choices++;
+            runner.Start();
+
+            Assert.That(runner.SkipEvent(), Is.EqualTo(StoryRefusal.None));
+
+            Assert.That(runner.State, Is.EqualTo(StoryRunnerState.Choice));
+            Assert.That(runner.Index, Is.EqualTo(8));
+            Assert.That(runner.Line, Is.Null);
+            Assert.That(runner.Options.Select(o => o.LineKey).ToArray(), Is.EqualTo(_goOnly));
+            Assert.That(shown, Is.EqualTo(new List<string> { "line.a" }));
+            Assert.That(choices, Is.EqualTo(1));
+            Assert.That(flags.Get("seen"), Is.EqualTo(1));
+            Assert.That(items.CountOf("badge"), Is.EqualTo(2));
+            Assert.That(items.CountOf("coin"), Is.Zero);
+        }
+
+        [Test]
+        public void SkippingFromAWaitStopsAtASuspendingCommandAndSkippingAgainGoesOnFromTheNextCommand()
+        {
+            var intro = new CutsceneSpec("intro", new[] { new CameraShot("wide", "cam.a", 1f) });
+            var commands = StoryCommandSet.Default;
+            foreach (var type in StoryCutsceneCommands.Types(id => id == "intro" ? intro : null))
+            {
+                commands = commands.With(type);
+            }
+
+            var script = new StoryScript("skip", new[]
+            {
+                new StoryCommand(StoryCommands.WaitId, new StoryWait(2f)),
+                new StoryCommand(StoryCommands.LineId, new StoryLine("line.a")),
+                new StoryCommand(StoryCutsceneCommands.CutsceneId, new StoryCutscene("intro")),
+                new StoryCommand(StoryCommands.LineId, new StoryLine("line.b")),
+                new StoryCommand(StoryCommands.EndId, StoryEnd.Instance),
+                new StoryCommand(StoryCommands.LineId, new StoryLine("line.c")),
+            });
+            var runner = new StoryScriptRunner(script, new StoryFlags(), commands);
+            var shown = new List<string>();
+            var suspended = new List<string>();
+            var finished = 0;
+            runner.LineShown += line => shown.Add(line.LineKey);
+            runner.Suspended += command => suspended.Add(command.Type);
+            runner.Finished += () => finished++;
+            runner.Start();
+
+            Assert.That(runner.State, Is.EqualTo(StoryRunnerState.Waiting));
+            Assert.That(runner.SkipEvent(), Is.EqualTo(StoryRefusal.None));
+            Assert.That(runner.State, Is.EqualTo(StoryRunnerState.Suspended));
+            Assert.That(runner.Index, Is.EqualTo(2));
+            Assert.That(runner.WaitRemaining, Is.Zero);
+            Assert.That(suspended, Is.EqualTo(new List<string> { StoryCutsceneCommands.CutsceneId }));
+
+            Assert.That(runner.SkipEvent(), Is.EqualTo(StoryRefusal.None));
+            Assert.That(runner.State, Is.EqualTo(StoryRunnerState.Finished));
+            Assert.That(runner.Index, Is.EqualTo(script.Commands.Count));
+            Assert.That(finished, Is.EqualTo(1));
+            Assert.That(shown, Is.Empty);
+        }
+
+        [Test]
+        public void SkippingUntilALabelRunsThatCommandAsUsual()
+        {
+            var script = new StoryScript("skip", new[]
+            {
+                new StoryCommand(StoryCommands.LineId, new StoryLine("line.a")),
+                new StoryCommand(StoryCommands.LineId, new StoryLine("line.b")),
+                new StoryCommand(StoryCommands.LineId, new StoryLine("line.c"), "here"),
+                new StoryCommand(StoryCommands.LineId, new StoryLine("line.d")),
+            });
+            var runner = new StoryScriptRunner(script, new StoryFlags());
+            var shown = new List<string>();
+            runner.LineShown += line => shown.Add(line.LineKey);
+            runner.Start();
+
+            Assert.That(runner.SkipEvent("here"), Is.EqualTo(StoryRefusal.None));
+
+            Assert.That(runner.State, Is.EqualTo(StoryRunnerState.Line));
+            Assert.That(runner.Index, Is.EqualTo(2));
+            Assert.That(runner.Line.LineKey, Is.EqualTo("line.c"));
+            Assert.That(shown, Is.EqualTo(new List<string> { "line.a", "line.c" }));
+
+            Assert.Throws<ArgumentException>(() => runner.SkipEvent("nowhere"));
+            Assert.That(runner.Index, Is.EqualTo(2));
+
+            Assert.That(runner.SkipEvent(), Is.EqualTo(StoryRefusal.None));
+            Assert.That(runner.State, Is.EqualTo(StoryRunnerState.Finished));
+            Assert.That(shown, Is.EqualTo(new List<string> { "line.a", "line.c" }));
+        }
+
+        [Test]
+        public void SkippingIsRefusedBeforeTheStartDuringAChoiceAndAfterTheEnd()
+        {
+            var script = new StoryScript("skip", new[]
+            {
+                new StoryCommand(StoryCommands.ChoiceId, new StoryChoice(new[] { new StoryOption("choice.go") })),
+            });
+            var runner = new StoryScriptRunner(script, new StoryFlags());
+
+            Assert.That(runner.SkipEvent(), Is.EqualTo(StoryRefusal.NotStarted));
+
+            runner.Start();
+            Assert.That(runner.SkipEvent(), Is.EqualTo(StoryRefusal.WrongState));
+            Assert.That(runner.State, Is.EqualTo(StoryRunnerState.Choice));
+
+            runner.Choose(0);
+            Assert.That(runner.SkipEvent(), Is.EqualTo(StoryRefusal.Finished));
+        }
+
+        [Test]
+        public void SkippingALoopOfLinesIsCaught()
+        {
+            var script = new StoryScript("loop", new[]
+            {
+                new StoryCommand(StoryCommands.LineId, new StoryLine("line.a"), "top"),
+                new StoryCommand(StoryCommands.JumpId, new StoryJump("top")),
+            });
+            var runner = new StoryScriptRunner(script, new StoryFlags());
+            runner.Start();
+
+            Assert.Throws<InvalidOperationException>(() => runner.SkipEvent());
         }
 
         private sealed class Items : IStoryItems
