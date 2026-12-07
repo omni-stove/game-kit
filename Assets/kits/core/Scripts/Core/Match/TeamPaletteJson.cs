@@ -33,6 +33,10 @@ namespace GameKit.Core
 
         public const string UsesMarksItem = "usesMarks";
 
+        public const string FriendlyMarkItem = "friendlyMark";
+
+        public const string EnemyMarkItem = "enemyMark";
+
         public const string SidesItem = "sides";
 
         public const string ColorVisionItem = "colorVision";
@@ -66,6 +70,8 @@ namespace GameKit.Core
             ContestedItem,
             SafeItem,
             UsesMarksItem,
+            FriendlyMarkItem,
+            EnemyMarkItem,
             SidesItem,
             ColorVisionItem,
         };
@@ -90,6 +96,8 @@ namespace GameKit.Core
             ContestedItem,
             SafeItem,
             UsesMarksItem,
+            FriendlyMarkItem,
+            EnemyMarkItem,
             SidesItem,
         };
 
@@ -160,6 +168,15 @@ namespace GameKit.Core
                     fields.ItemPath(EnemyItem), $"{enemy} is the same as '{fields.ItemPath(FriendlyItem)}', so the two teams cannot be told apart");
             }
 
+            var friendlyMark = ReadMark(fields, FriendlyMarkItem, fallback.FriendlyMark);
+            var enemyMark = ReadMark(fields, EnemyMarkItem, fallback.EnemyMark);
+            if (friendlyMark == enemyMark)
+            {
+                throw fields.Rejected(
+                    fields.ItemPath(EnemyMarkItem),
+                    $"\"{enemyMark}\" is the same as '{fields.ItemPath(FriendlyMarkItem)}', so the two teams cannot be told apart by their marks");
+            }
+
             return new TeamPalette(
                 fallback.Kind,
                 friendly,
@@ -171,7 +188,31 @@ namespace GameKit.Core
                 ReadColor(fields, ContestedItem, fallback.Contested),
                 ReadColor(fields, SafeItem, fallback.Safe),
                 fields.ReadBool(UsesMarksItem, fallback.UsesMarks),
-                ReadSides(fields, fallback.Sides));
+                ReadSides(fields, fallback.Sides),
+                friendlyMark,
+                enemyMark);
+        }
+
+        private static string ReadMark(ServerDataJson.Fields fields, string name, string fallback)
+        {
+            var node = fields.Find(name);
+            if (node == null)
+            {
+                return fallback;
+            }
+
+            var item = fields.ItemPath(name);
+            if (node.Kind != JsonNodeKind.String)
+            {
+                throw fields.Invalid(item, node, $"must be a string, but is {node.Describe()}");
+            }
+
+            if (node.Text.Length == 0)
+            {
+                throw fields.Invalid(item, node, $"must not be empty; set '{fields.ItemPath(UsesMarksItem)}' to false to show no marks");
+            }
+
+            return node.Text;
         }
 
         private static IReadOnlyList<PaletteColor> ReadSides(ServerDataJson.Fields fields, IReadOnlyList<PaletteColor> fallback)
