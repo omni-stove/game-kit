@@ -1,11 +1,14 @@
 using System;
+using GameKit.Core;
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Adv.Runtime
 {
     // 調査と対決の画面・タイトル・セーブの一覧に出す、事件の JSON に無い文言のキー。文はゲームの表で引くので、ここにはキーと既定値だけを持つ。
+    // ほかのジャンルと同じタイトルとセーブの一覧のキーは StorySaveKeys の欄に持つ。
     [Serializable]
-    public sealed class ScreenKeys
+    public sealed class ScreenKeys : StorySaveKeys
     {
         public const string DefaultMove = "adv.investigation.move";
         public const string DefaultTalk = "adv.investigation.talk";
@@ -25,6 +28,18 @@ namespace Adv.Runtime
         public const string DefaultEmptySlot = "adv.slot.empty";
         public const string DefaultBrokenSlot = "adv.slot.broken";
         public const string DefaultCleared = "adv.slot.cleared";
+
+        private static readonly StorySaveKeySet _storyDefaults = new StorySaveKeySet(
+            DefaultTitle,
+            DefaultNewGame,
+            DefaultContinue,
+            DefaultSave,
+            DefaultLoad,
+            DefaultToTitle,
+            DefaultSlot,
+            DefaultEmptySlot,
+            DefaultBrokenSlot,
+            DefaultCleared);
 
         [SerializeField, Tooltip("調査の一覧で、場所を移る項目と場所の一覧の見出し")]
         private string _move = DefaultMove;
@@ -47,40 +62,11 @@ namespace Adv.Runtime
         [SerializeField, Tooltip("対決でゲージが尽きたときに出す文")]
         private string _gameOver = DefaultGameOver;
 
-        [SerializeField, Tooltip("タイトルの一覧の見出し (事件の題)")]
-        private string _title = DefaultTitle;
-
-        [SerializeField, Tooltip("タイトルで事件を最初から遊ぶ項目")]
-        private string _newGame = DefaultNewGame;
-
-        [SerializeField, Tooltip("タイトルで最も新しい保存から続ける項目")]
-        private string _continue = DefaultContinue;
-
         [SerializeField, Tooltip("遊んでいる間に開く、セーブ・ロード・タイトルへ戻るの一覧の見出し")]
         private string _systemMenu = DefaultSystemMenu;
 
-        [SerializeField, Tooltip("セーブする項目と、書き込むスロットの一覧の見出し")]
-        private string _save = DefaultSave;
-
-        [SerializeField, Tooltip("ロードする項目と、読み込むスロットの一覧の見出し")]
-        private string _load = DefaultLoad;
-
-        [SerializeField, Tooltip("タイトルへ戻る項目")]
-        private string _toTitle = DefaultToTitle;
-
-        [SerializeField, Tooltip("保存のあるスロットの行。{0} が番号、{1} が章の名前、{2} が保存した日時")]
-        private string _slot = DefaultSlot;
-
-        [SerializeField, Tooltip("空のスロットの行。{0} が番号")]
-        private string _emptySlot = DefaultEmptySlot;
-
-        [SerializeField, Tooltip("読めないスロットの行。{0} が番号")]
-        private string _brokenSlot = DefaultBrokenSlot;
-
-        [SerializeField, Tooltip("事件を終えた後の保存で、章の名前の代わりに出す文")]
-        private string _cleared = DefaultCleared;
-
         public ScreenKeys()
+            : base(_storyDefaults)
         {
         }
 
@@ -103,6 +89,7 @@ namespace Adv.Runtime
             string emptySlot = DefaultEmptySlot,
             string brokenSlot = DefaultBrokenSlot,
             string cleared = DefaultCleared)
+            : base(title, newGame, continueGame, save, load, toTitle, slot, emptySlot, brokenSlot, cleared)
         {
             _move = move;
             _talk = talk;
@@ -111,59 +98,25 @@ namespace Adv.Runtime
             _submit = submit;
             _unfilled = unfilled;
             _gameOver = gameOver;
-            _title = title;
-            _newGame = newGame;
-            _continue = continueGame;
             _systemMenu = systemMenu;
-            _save = save;
-            _load = load;
-            _toTitle = toTitle;
-            _slot = slot;
-            _emptySlot = emptySlot;
-            _brokenSlot = brokenSlot;
-            _cleared = cleared;
         }
 
-        // Inspector で欄を空にしても、引くキーが無くならないよう既定値へ戻す。
-        public string Move => Or(_move, DefaultMove);
+        public string Move => TextKeys.Or(_move, DefaultMove);
 
-        public string Talk => Or(_talk, DefaultTalk);
+        public string Talk => TextKeys.Or(_talk, DefaultTalk);
 
-        public string Evidence => Or(_evidence, DefaultEvidence);
+        public string Evidence => TextKeys.Or(_evidence, DefaultEvidence);
 
-        public string Present => Or(_present, DefaultPresent);
+        public string Present => TextKeys.Or(_present, DefaultPresent);
 
-        public string Submit => Or(_submit, DefaultSubmit);
+        public string Submit => TextKeys.Or(_submit, DefaultSubmit);
 
-        public string Unfilled => Or(_unfilled, DefaultUnfilled);
+        public string Unfilled => TextKeys.Or(_unfilled, DefaultUnfilled);
 
-        public string GameOver => Or(_gameOver, DefaultGameOver);
+        public string GameOver => TextKeys.Or(_gameOver, DefaultGameOver);
 
-        public string Title => Or(_title, DefaultTitle);
+        public string SystemMenu => TextKeys.Or(_systemMenu, DefaultSystemMenu);
 
-        public string NewGame => Or(_newGame, DefaultNewGame);
-
-        public string Continue => Or(_continue, DefaultContinue);
-
-        public string SystemMenu => Or(_systemMenu, DefaultSystemMenu);
-
-        public string Save => Or(_save, DefaultSave);
-
-        public string Load => Or(_load, DefaultLoad);
-
-        public string ToTitle => Or(_toTitle, DefaultToTitle);
-
-        public string Slot => Or(_slot, DefaultSlot);
-
-        public string EmptySlot => Or(_emptySlot, DefaultEmptySlot);
-
-        public string BrokenSlot => Or(_brokenSlot, DefaultBrokenSlot);
-
-        public string Cleared => Or(_cleared, DefaultCleared);
-
-        private static string Or(string key, string fallback)
-        {
-            return string.IsNullOrEmpty(key) ? fallback : key;
-        }
+        protected override StorySaveKeySet Defaults => _storyDefaults;
     }
 }

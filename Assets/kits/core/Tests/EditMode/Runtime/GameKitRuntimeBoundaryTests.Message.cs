@@ -13,6 +13,8 @@ namespace GameKit.Runtime.Tests
             typeof(MessageWindowView),
             typeof(StandInMessageWindowView),
             typeof(StorySaveSlotFiles),
+            typeof(StorySaveSlotActions),
+            typeof(StorySaveKeys),
         };
 
         [Test]

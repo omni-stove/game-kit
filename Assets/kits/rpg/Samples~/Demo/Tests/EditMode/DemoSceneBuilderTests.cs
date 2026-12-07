@@ -238,7 +238,7 @@ namespace Rpg.Samples.Demo.Tests
             _adventure.UseSaves(new StorySaveSlots(_storage, StorySaveSlotFiles.ReadSpec(saveSlots.text, saveSlots.name)));
             data.Set(DataFiles.MenuFile, more[DataFiles.MenuFile]);
             _adventure.Begin(Adventure.LoadMenu(content, field, data));
-            var table = Adventure.LoadStrings(more[DataFiles.StringsFile]);
+            var table = TextTableLoader.LoadSingle(more[DataFiles.StringsFile], Log.Tag);
             Assert.That(table, Is.Not.Null);
             _adventure.Use(new TextLookup(() => table));
         }

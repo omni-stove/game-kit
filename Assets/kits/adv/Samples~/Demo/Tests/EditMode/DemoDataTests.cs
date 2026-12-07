@@ -53,7 +53,7 @@ namespace Adv.Samples.Demo.Tests
         public void TheStringsHoldEveryKeyTheCaseAndTheScreensName()
         {
             var data = DemoSceneBuilder.LoadData();
-            var table = Bootstrap.LoadStrings(data[ResourcePaths.StringsFile]);
+            var table = GameKit.Runtime.TextTableLoader.LoadSingle(data[ResourcePaths.StringsFile], Log.Tag);
             Assert.That(table, Is.Not.Null);
 
             var keys = new HashSet<string>();

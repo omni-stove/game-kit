@@ -233,23 +233,6 @@ namespace Adv.Runtime
                 stageTypes: StageTypes);
         }
 
-        // 文の表を読む。読めなければ誤りをログに出して null を返し、キーをそのまま見せる。
-        public static StringTable LoadStrings(TextAsset strings)
-        {
-            if (strings == null)
-            {
-                return null;
-            }
-
-            if (StringTable.TryParse(strings.text, message => Debug.LogWarning(Log.Tag + " " + message), out var table, out var error))
-            {
-                return table;
-            }
-
-            Debug.LogError(Log.StringsRejected(strings.name, error));
-            return null;
-        }
-
         // Awake を通さずに内容を渡して始める。EditMode では Awake が呼ばれないので、テストはここから始める。
         public void Begin(CaseContent content)
         {
@@ -582,7 +565,7 @@ namespace Adv.Runtime
             var input = data.Get(ResourcePaths.InputActionsFile);
             if (input == null)
             {
-                Debug.LogError(Log.InputMissing(ResourcePaths.InputActionsPath), this);
+                Debug.LogError(KitLog.InputMissing(Log.Tag, ResourcePaths.InputActionsPath), this);
                 enabled = false;
                 return;
             }
@@ -593,7 +576,7 @@ namespace Adv.Runtime
             }
             catch (Exception e) when (e is FormatException || e is ArgumentException)
             {
-                Debug.LogError(Log.InputRejected(input.name, e.Message), this);
+                Debug.LogError(KitLog.InputRejected(Log.Tag, input.name, e.Message), this);
                 enabled = false;
                 return;
             }
@@ -601,7 +584,7 @@ namespace Adv.Runtime
             // ゲームが表を渡していなければ、欄か Resources/Adv の表で引く。
             if (_text.Source == null)
             {
-                var table = LoadStrings(data.Get(ResourcePaths.StringsFile));
+                var table = TextTableLoader.LoadSingle(data.Get(ResourcePaths.StringsFile), Log.Tag);
                 if (table != null)
                 {
                     Use(new TextLookup(() => table));

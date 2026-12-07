@@ -381,7 +381,7 @@ namespace Rpg.Runtime
             var input = data[DataFiles.InputActionsFile];
             if (input == null)
             {
-                Debug.LogError(Log.InputMissing(DataFiles.ResourcePathOf(DataFiles.InputActionsFile)), this);
+                Debug.LogError(KitLog.InputMissing(Log.Tag, DataFiles.ResourcePathOf(DataFiles.InputActionsFile)), this);
                 enabled = false;
                 return;
             }
@@ -392,7 +392,7 @@ namespace Rpg.Runtime
             }
             catch (Exception e) when (e is FormatException || e is ArgumentException)
             {
-                Debug.LogError(Log.InputRejected(input.name, e.Message), this);
+                Debug.LogError(KitLog.InputRejected(Log.Tag, input.name, e.Message), this);
                 enabled = false;
                 return;
             }
