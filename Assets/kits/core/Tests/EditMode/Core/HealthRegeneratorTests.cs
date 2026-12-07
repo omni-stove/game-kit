@@ -3,7 +3,7 @@ using NUnit.Framework;
 
 namespace GameKit.Core.Tests
 {
-    public sealed class HealthRegeneratorTests
+    public sealed class HealthRegeneratorGuardTests
     {
         [Test]
         public void TickHealsAfterTheDelay()
