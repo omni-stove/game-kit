@@ -67,16 +67,14 @@ namespace TopDown.Runtime
 
         public bool IsReady => Game != null && Controls != null;
 
-        // 差し替えの欄に入っている JSON。空の欄は null で、Play ではキットの Resources/TopDown のファイルを読む。
-        public Files Files => new Files
-        {
-            Tuning = _tuning.Asset,
-            Stamina = _stamina.Asset,
-            Enemies = _enemies.Asset,
-            Behaviors = _behaviors.Asset,
-            Rooms = _rooms.Asset,
-            InputActions = _inputActions.Asset,
-        };
+        // 差し替えの欄に入っている JSON。キーは ResourcePaths の *File。空の欄は null で、Play ではキットの Resources/TopDown のファイルを読む。
+        public DataFileSet Files => ResourcePaths.NewFiles()
+            .Set(ResourcePaths.TuningFile, _tuning.Asset)
+            .Set(ResourcePaths.StaminaFile, _stamina.Asset)
+            .Set(ResourcePaths.EnemiesFile, _enemies.Asset)
+            .Set(ResourcePaths.BehaviorsFile, _behaviors.Asset)
+            .Set(ResourcePaths.RoomsFile, _rooms.Asset)
+            .Set(ResourcePaths.InputActionsFile, _inputActions.Asset);
 
         public void Wire(ArenaStage stage, Camera camera)
         {
@@ -85,19 +83,16 @@ namespace TopDown.Runtime
         }
 
         // 読むのは Awake の 1 度だけなので、シーンを組むときに入れる。Play の途中で入れても次に Play するまで使われない。
-        public void Use(Files files)
+        // files は ResourcePaths.NewFiles か FromResources で作った組。キットのファイル名の無い組は ArgumentException で断る。
+        public void Use(DataFileSet files)
         {
-            if (files == null)
-            {
-                throw new ArgumentNullException(nameof(files));
-            }
-
-            _tuning = files.Tuning;
-            _stamina = files.Stamina;
-            _enemies = files.Enemies;
-            _behaviors = files.Behaviors;
-            _rooms = files.Rooms;
-            _inputActions = files.InputActions;
+            ResourcePaths.RequireKitFiles(files, nameof(files));
+            _tuning = files[ResourcePaths.TuningFile];
+            _stamina = files[ResourcePaths.StaminaFile];
+            _enemies = files[ResourcePaths.EnemiesFile];
+            _behaviors = files[ResourcePaths.BehaviorsFile];
+            _rooms = files[ResourcePaths.RoomsFile];
+            _inputActions = files[ResourcePaths.InputActionsFile];
         }
 
         // シーンの組み立てと Play で同じ読み方をするよう、読む元を差し替えの参照か Resources から決めるところまでをここに置く。
@@ -105,32 +100,28 @@ namespace TopDown.Runtime
             TextAsset tuning, TextAsset stamina, TextAsset enemies, TextAsset behaviors, TextAsset rooms, ICollection<string> problems)
         {
             return ContentJson.Read(
-                Source(tuning, ResourcePaths.TuningPath),
-                Source(stamina, ResourcePaths.StaminaPath),
-                Source(enemies, ResourcePaths.EnemiesPath),
-                Source(behaviors, ResourcePaths.BehaviorsPath),
-                Source(rooms, ResourcePaths.RoomsPath),
+                KitDataPaths.Source(tuning, ResourcePaths.TuningPath),
+                KitDataPaths.Source(stamina, ResourcePaths.StaminaPath),
+                KitDataPaths.Source(enemies, ResourcePaths.EnemiesPath),
+                KitDataPaths.Source(behaviors, ResourcePaths.BehaviorsPath),
+                KitDataPaths.Source(rooms, ResourcePaths.RoomsPath),
                 problems);
         }
 
         public static Content LoadContentFromResources(ICollection<string> problems)
         {
-            return LoadContent(new Files(), problems);
+            return LoadContent(ResourcePaths.NewFiles(), problems);
         }
 
-        public static Content LoadContent(Files files, ICollection<string> problems)
+        public static Content LoadContent(DataFileSet files, ICollection<string> problems)
         {
-            if (files == null)
-            {
-                throw new ArgumentNullException(nameof(files));
-            }
-
-            return LoadContent(
-                new AssetOverride<TextAsset>(files.Tuning).Resolve(() => Resources.Load<TextAsset>(ResourcePaths.TuningPath)),
-                new AssetOverride<TextAsset>(files.Stamina).Resolve(() => Resources.Load<TextAsset>(ResourcePaths.StaminaPath)),
-                new AssetOverride<TextAsset>(files.Enemies).Resolve(() => Resources.Load<TextAsset>(ResourcePaths.EnemiesPath)),
-                new AssetOverride<TextAsset>(files.Behaviors).Resolve(() => Resources.Load<TextAsset>(ResourcePaths.BehaviorsPath)),
-                new AssetOverride<TextAsset>(files.Rooms).Resolve(() => Resources.Load<TextAsset>(ResourcePaths.RoomsPath)),
+            var all = ResourcePaths.RequireKitFiles(files, nameof(files)).WithResources(ResourcePaths.Folder);
+            return ContentJson.Read(
+                all.Source(ResourcePaths.TuningFile, ResourcePaths.Folder),
+                all.Source(ResourcePaths.StaminaFile, ResourcePaths.Folder),
+                all.Source(ResourcePaths.EnemiesFile, ResourcePaths.Folder),
+                all.Source(ResourcePaths.BehaviorsFile, ResourcePaths.Folder),
+                all.Source(ResourcePaths.RoomsFile, ResourcePaths.Folder),
                 problems);
         }
 
@@ -158,11 +149,6 @@ namespace TopDown.Runtime
             _stage.Place(Game);
             Game.Start();
             GameStarted?.Invoke(Game);
-        }
-
-        private static ContentSource Source(TextAsset asset, string resourcePath)
-        {
-            return asset != null ? new ContentSource(asset.text, asset.name) : new ContentSource(null, "Resources/" + resourcePath + ".json");
         }
 
         private void Awake()
@@ -311,36 +297,28 @@ namespace TopDown.Runtime
             game.Ended -= OnEnded;
         }
 
-        private void Play(AssetOverride<AudioClip> clip)
-        {
-            if (_audio != null && clip.IsSet)
-            {
-                _audio.PlayOneShot(clip.Asset);
-            }
-        }
+        private void OnPlayerAttacked() => _sounds.Swing.Play(_audio);
 
-        private void OnPlayerAttacked() => Play(_sounds.Swing);
+        private void OnPlayerDodged() => _sounds.Dodge.Play(_audio);
 
-        private void OnPlayerDodged() => Play(_sounds.Dodge);
+        private void OnPlayerHurt(int damage) => _sounds.PlayerHurt.Play(_audio);
 
-        private void OnPlayerHurt(int damage) => Play(_sounds.PlayerHurt);
+        private void OnEnemyAttacked(Enemy enemy) => _sounds.EnemyWindup.Play(_audio);
 
-        private void OnEnemyAttacked(Enemy enemy) => Play(_sounds.EnemyWindup);
+        private void OnEnemyHurt(Enemy enemy, int damage) => _sounds.EnemyHit.Play(_audio);
 
-        private void OnEnemyHurt(Enemy enemy, int damage) => Play(_sounds.EnemyHit);
-
-        private void OnEnemyKilled(Enemy enemy) => Play(_sounds.EnemyDown);
+        private void OnEnemyKilled(Enemy enemy) => _sounds.EnemyDown.Play(_audio);
 
         private void OnRoomCleared(int room)
         {
-            Play(_sounds.RoomCleared);
+            _sounds.RoomCleared.Play(_audio);
             var rooms = Content.Layout.Rooms;
             Debug.Log(Log.RoomCleared(room, rooms[room].Id, Game.ClearedRooms + 1, rooms.Count));
         }
 
         private void OnEnded(Outcome outcome)
         {
-            Play(outcome == Outcome.Won ? _sounds.Won : _sounds.Lost);
+            (outcome == Outcome.Won ? _sounds.Won : _sounds.Lost).Play(_audio);
             Debug.Log(Log.Ended(outcome, Game.ElapsedSeconds, Game.ClearedRooms, Content.Layout.Rooms.Count));
         }
     }

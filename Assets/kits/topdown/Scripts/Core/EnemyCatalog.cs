@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using GameKit.Core;
 
 namespace TopDown.Core
@@ -9,8 +8,6 @@ namespace TopDown.Core
     {
         public const string GruntId = "grunt";
         public const string StalkerId = "stalker";
-
-        private readonly Dictionary<string, EnemySpec> _byId = new Dictionary<string, EnemySpec>(StringComparer.Ordinal);
 
         public static readonly EnemyCatalog Default = new EnemyCatalog(new[]
         {
@@ -34,6 +31,9 @@ namespace TopDown.Core
                 attack: new AttackSpec(1.3f, 100f, 6, 0.2f, 1.6f, new StatusEffectSpec("poison", 3f, 0.5f, 2, "fx.poison"))),
         });
 
+        private readonly IdTable<EnemySpec> _kinds;
+
+        // 空の一覧を受け付けるのは、敵を置かない部屋だけで遊べるようにするため。
         public EnemyCatalog(IEnumerable<EnemySpec> kinds)
         {
             if (kinds == null)
@@ -41,45 +41,19 @@ namespace TopDown.Core
                 throw new ArgumentNullException(nameof(kinds));
             }
 
-            var list = new List<EnemySpec>();
-            foreach (var kind in kinds)
-            {
-                if (kind == null)
-                {
-                    throw new ArgumentException("kinds must not contain null", nameof(kinds));
-                }
-
-                if (!_byId.TryAdd(kind.Id, kind))
-                {
-                    throw new ArgumentException("enemy id '" + kind.Id + "' is used by more than one kind", nameof(kinds));
-                }
-
-                list.Add(kind);
-            }
-
-            Kinds = new ReadOnlyCollection<EnemySpec>(list);
+            _kinds = new IdTable<EnemySpec>(new List<EnemySpec>(kinds), kind => kind.Id, "enemy kinds", true);
         }
 
-        public IReadOnlyList<EnemySpec> Kinds { get; }
+        public IReadOnlyList<EnemySpec> Kinds => _kinds.Items;
 
         public bool Contains(string id)
         {
-            return id != null && _byId.ContainsKey(id);
+            return _kinds.Contains(id);
         }
 
         public EnemySpec Find(string id)
         {
-            if (id == null)
-            {
-                throw new ArgumentNullException(nameof(id));
-            }
-
-            if (!_byId.TryGetValue(id, out var kind))
-            {
-                throw new ArgumentOutOfRangeException(nameof(id), id, "no enemy kind with this id");
-            }
-
-            return kind;
+            return _kinds.Find(id);
         }
     }
 }
