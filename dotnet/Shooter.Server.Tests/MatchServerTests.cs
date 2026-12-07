@@ -157,7 +157,7 @@ namespace Shooter.Server.Tests
             var client = Request("0.1.0");
 
             Assert.That(_log.ToString(), Does.Contain("[Net] rejected client 1: version mismatch (client 0.1.0, server 0.2.0)"));
-            Assert.That(client.DisconnectReason, Is.EqualTo(DisconnectNotice.VersionMismatchReason("0.2.0")));
+            Assert.That(client.DisconnectReason, Is.EqualTo(Shooter.Protocol.MatchProtocol.DisconnectReasons.VersionMismatch("0.2.0")));
             Assert.That(_server.Match.PlayerCount, Is.Zero);
             Assert.That(_calls, Has.None.StartsWith("a.Connected"));
         }
@@ -169,7 +169,7 @@ namespace Shooter.Server.Tests
             var client = Request("not/a-version");
 
             Assert.That(_log.ToString(), Does.Contain("[Net] rejected client 1: unreadable connection payload"));
-            Assert.That(client.DisconnectReason, Is.EqualTo(DisconnectNotice.RejectedReason(ConnectionApproval.InvalidPayloadDetail)));
+            Assert.That(client.DisconnectReason, Is.EqualTo(Shooter.Protocol.MatchProtocol.DisconnectReasons.Rejected(ConnectionApproval.InvalidPayloadDetail)));
         }
 
         [Test]
@@ -179,7 +179,7 @@ namespace Shooter.Server.Tests
             var client = Request("0.2.0", protocol: MatchProtocol.Version + 1);
 
             Assert.That(_log.ToString(), Does.Contain("[Net] rejected client 1: protocol version mismatch"));
-            Assert.That(client.DisconnectReason, Is.EqualTo(DisconnectNotice.ProtocolMismatchReason));
+            Assert.That(client.DisconnectReason, Is.EqualTo(Shooter.Protocol.MatchProtocol.DisconnectReasons.ProtocolMismatch));
         }
 
         [Test]
@@ -217,7 +217,7 @@ namespace Shooter.Server.Tests
             var second = Join("0.2.0", "device1");
             Pump(() => first.Disconnected);
 
-            Assert.That(first.DisconnectReason, Is.EqualTo(DisconnectNotice.RejectedReason(MatchServer.ReconnectedDetail)));
+            Assert.That(first.DisconnectReason, Is.EqualTo(Shooter.Protocol.MatchProtocol.DisconnectReasons.Rejected(MatchServer.ReconnectedDetail)));
             Assert.That(second.Disconnected, Is.False);
             Assert.That(_server.Match.PlayerCount, Is.EqualTo(1));
             Assert.That(_server.Match.TryGetPlayer(second.Accepted.PlayerId, out _), Is.True);
@@ -269,7 +269,7 @@ namespace Shooter.Server.Tests
 
             var late = Request("0.2.0", "device2");
             Assert.That(_log.ToString(), Does.Contain("[Net] rejected client 2: the server is draining before it stops"));
-            Assert.That(late.DisconnectReason, Is.EqualTo(DisconnectNotice.RejectedReason(DisconnectNotice.ServerDrainingDetail)));
+            Assert.That(late.DisconnectReason, Is.EqualTo(Shooter.Protocol.MatchProtocol.DisconnectReasons.Rejected(DisconnectNotice.ServerDrainingDetail)));
 
             player.Dispose();
             Pump(() => _server.ExitRequested);
@@ -294,8 +294,8 @@ namespace Shooter.Server.Tests
             _server.Shutdown();
             Pump(() => alpha.Disconnected && bravo.Disconnected);
 
-            Assert.That(alpha.DisconnectReason, Is.EqualTo(DisconnectNotice.ServerStoppedReason));
-            Assert.That(bravo.DisconnectReason, Is.EqualTo(DisconnectNotice.ServerStoppedReason));
+            Assert.That(alpha.DisconnectReason, Is.EqualTo(Shooter.Protocol.MatchProtocol.DisconnectReasons.ServerStopped));
+            Assert.That(bravo.DisconnectReason, Is.EqualTo(Shooter.Protocol.MatchProtocol.DisconnectReasons.ServerStopped));
             Assert.That(_log.ToString(), Does.Contain("[Net] server stopping; told 2 client(s) and disconnected them"));
             Assert.That(_calls.TakeLast(3), Is.EqualTo(Strings("a.Disconnected#1", "a.Disconnected#2", "a.Stop")));
         }

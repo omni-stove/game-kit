@@ -33,6 +33,15 @@ namespace Action3D.Tests
         [TearDown]
         public void TearDown()
         {
+            if (_bootstrap != null)
+            {
+                _bootstrap.Controls?.Dispose();
+                if (_bootstrap.View != null)
+                {
+                    Object.DestroyImmediate(_bootstrap.View.gameObject);
+                }
+            }
+
             foreach (var made in _made)
             {
                 if (made != null)
@@ -318,6 +327,54 @@ namespace Action3D.Tests
             Assert.That(_bootstrap.IsReady, Is.False);
         }
 
+        [Test]
+        public void TheFirstGameStartsInStartSoAListenerAddedInAwakeGetsIt()
+        {
+            var camera = new GameObject("Action3DBootstrapTestCamera").AddComponent<Camera>();
+            _made.Add(camera.gameObject);
+            _bootstrap.Wire(camera);
+            _bootstrap.UseSaves(new EmptyStorage());
+            var started = new List<Game>();
+            _bootstrap.GameStarted += started.Add;
+
+            Call("Awake");
+
+            Assert.That(_bootstrap.Content, Is.Not.Null);
+            Assert.That(_bootstrap.Game, Is.Null);
+            Assert.That(started, Is.Empty);
+
+            Call("Start");
+
+            Assert.That(_bootstrap.Game, Is.Not.Null);
+            Assert.That(started, Is.EqualTo(new[] { _bootstrap.Game }));
+            Assert.That(_bootstrap.IsReady, Is.True);
+        }
+
+        [Test]
+        public void AGameStartedBeforeStartIsNotStartedAgain()
+        {
+            var camera = new GameObject("Action3DBootstrapTestCamera").AddComponent<Camera>();
+            _made.Add(camera.gameObject);
+            _bootstrap.Wire(camera);
+            _bootstrap.UseSaves(new EmptyStorage());
+            var started = new List<Game>();
+            _bootstrap.GameStarted += started.Add;
+
+            Call("Awake");
+            _bootstrap.NewGame();
+            var game = _bootstrap.Game;
+            Call("Start");
+
+            Assert.That(started, Is.EqualTo(new[] { game }));
+            Assert.That(_bootstrap.Game, Is.SameAs(game));
+        }
+
+        // Edit Mode では Awake と Start が走らないので、Play での順に呼ぶ。
+        private void Call(string message)
+        {
+            typeof(Bootstrap).GetMethod(message, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(_bootstrap, null);
+        }
+
         private TextAsset Text(string name, string text)
         {
             var asset = new TextAsset(text) { name = name };
@@ -332,6 +389,23 @@ namespace Action3D.Tests
             Assert.That(property, Is.Not.Null, field);
             property.objectReferenceValue = asset;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private sealed class EmptyStorage : GameKit.Core.ISaveStorage
+        {
+            public bool TryRead(string slot, out string text)
+            {
+                text = null;
+                return false;
+            }
+
+            public void Write(string slot, string text)
+            {
+            }
+
+            public void Delete(string slot)
+            {
+            }
         }
     }
 }

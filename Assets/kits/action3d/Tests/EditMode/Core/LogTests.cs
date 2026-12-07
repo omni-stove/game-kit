@@ -37,6 +37,10 @@ namespace Action3D.Core.Tests
                 Log.SaveFailed("the disk is full"),
                 Is.EqualTo("[Action3D] could not write the save (the disk is full); playing on, but the stars taken since the last save are not kept"));
             Assert.That(Log.SaveRejected("broken"), Is.EqualTo("[Action3D] broken; starting with no stars"));
+            Assert.That(Log.SaveLeftOut("gone"), Is.EqualTo("[Action3D] gone; reading the rest of the save without it"));
+            Assert.That(
+                Log.SaveNotWritten("action3d", 2),
+                Is.EqualTo("[Action3D] the save 'action3d' could not be read, so it is left as it is; playing on with 2 stars, but they are not kept"));
             Assert.That(Log.Ended(Outcome.Won, 12.5), Is.EqualTo("[Action3D] Won in 12.50s"));
             Assert.That(Log.Ended(Outcome.Lost, 3), Is.EqualTo("[Action3D] Lost in 3.00s"));
         }

@@ -259,6 +259,59 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void ASceneThatCannotReloadLogsAnErrorAndGivesTheControlsBack()
+        {
+            var scene = BuildScene();
+            var mover = scene.Player.gameObject.AddComponent<PlayerController>();
+            var grenades = scene.Player.gameObject.AddComponent<GrenadeThrower>();
+            grenades.enabled = false;
+            scene.Campaign.ReloadDelaySeconds = 0f;
+            scene.Campaign.SceneReloadCheck = () => false;
+            BeginQuietly(scene);
+
+            LogAssert.Expect(LogType.Log, "[Combat] target died id=Player");
+            ExpectCampaign("player died; reloading in 0s from checkpoint=(start)");
+            scene.Player.Kill();
+            Assert.That(scene.Weapon.enabled || mover.enabled, Is.False);
+
+            LogAssert.Expect(LogType.Error, new Regex(@"^\[Campaign\] .*再読み込みできないため、操作を戻します。$"));
+            scene.Campaign.Tick(0f);
+
+            Assert.That(_reloads, Is.Zero, "the reloader is not called");
+            Assert.That(scene.Campaign.IsReloadPending, Is.False);
+            Assert.That(scene.Campaign.Notice.Notice, Is.EqualTo(HudNotice.None));
+            Assert.That(scene.Weapon.enabled, Is.True, "weapon");
+            Assert.That(mover.enabled, Is.True, "movement");
+            Assert.That(grenades.enabled, Is.False, "grenades that were off before dying stay off");
+
+            scene.Campaign.Tick(10f);
+            Assert.That(_reloads, Is.Zero, "the failed reload is not retried every frame");
+        }
+
+        [Test]
+        public void ASceneOutsideBuildSettingsDoesNotReloadWhenTheActiveSceneIsReloaded()
+        {
+            var scene = BuildScene();
+            scene.Campaign.Runner = scene.Missions;
+            scene.Campaign.Storage = _storage;
+            scene.Campaign.ReloadDelaySeconds = 0f;
+            ExpectCampaign($"started mission={MissionName}");
+            ExpectCampaign($"no save; starting mission={MissionName} from the beginning");
+            Assert.That(scene.Campaign.TryBeginWith(scene.World()), Is.True);
+
+            LogAssert.Expect(LogType.Log, "[Combat] target died id=Player");
+            ExpectCampaign("player died; reloading in 0s from checkpoint=(start)");
+            scene.Player.Kill();
+
+            // Edit Mode のテストのシーンは保存されておらず Build Settings に無いので、読み直す前に断られる。
+            LogAssert.Expect(LogType.Error, new Regex(@"^\[Campaign\] シーン '.*' が Build Settings にありません。再読み込みできないため、操作を戻します。$"));
+            scene.Campaign.Tick(0f);
+
+            Assert.That(scene.Campaign.IsReloadPending, Is.False);
+            Assert.That(scene.Weapon.enabled, Is.True);
+        }
+
+        [Test]
         public void IgnoresASaveOfAnotherMission()
         {
             var other = NewSave("OtherMission", CheckpointId, 10, RifleAmmo(1, 2), RifleId, new[]

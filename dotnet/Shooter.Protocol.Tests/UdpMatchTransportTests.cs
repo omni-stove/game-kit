@@ -113,7 +113,7 @@ namespace Shooter.Protocol.Tests
         public void RejectionReasonReachesTheClient()
         {
             var (server, client, serverSide, clientSide) = ConnectPair();
-            var reason = DisconnectNotice.RejectedReason(DisconnectNotice.ServerDrainingDetail);
+            var reason = MatchProtocol.DisconnectReasons.Rejected(DisconnectNotice.ServerDrainingDetail);
 
             server.Disconnect(serverSide, reason);
 
@@ -124,7 +124,7 @@ namespace Shooter.Protocol.Tests
             var clientEvent = WaitFor(client, TransportEventKind.Disconnected);
             Assert.That(clientEvent.Connection, Is.EqualTo(clientSide));
             Assert.That(clientEvent.Reason, Is.EqualTo(reason));
-            var notice = DisconnectNotice.Classify(clientEvent.Reason, true, null);
+            var notice = DisconnectNotice.Classify(clientEvent.Reason, true, null, MatchProtocol.DisconnectReasons);
             Assert.That(notice.Kind, Is.EqualTo(DisconnectKind.Rejected));
             Assert.That(notice.Detail, Is.EqualTo(DisconnectNotice.ServerDrainingDetail));
             Assert.That(client.IsActive, Is.False);
@@ -135,10 +135,10 @@ namespace Shooter.Protocol.Tests
         {
             var (server, client, serverSide, _) = ConnectPair();
 
-            server.Disconnect(serverSide, DisconnectNotice.VersionMismatchReason("0.2.0"));
+            server.Disconnect(serverSide, MatchProtocol.DisconnectReasons.VersionMismatch("0.2.0"));
 
             var clientEvent = WaitFor(client, TransportEventKind.Disconnected, server);
-            var notice = DisconnectNotice.Classify(clientEvent.Reason, false, "0.1.0");
+            var notice = DisconnectNotice.Classify(clientEvent.Reason, false, "0.1.0", MatchProtocol.DisconnectReasons);
             Assert.That(notice.Kind, Is.EqualTo(DisconnectKind.VersionMismatch));
             Assert.That(notice.ServerVersion, Is.EqualTo("0.2.0"));
         }
@@ -148,13 +148,15 @@ namespace Shooter.Protocol.Tests
         {
             var (server, client, _, clientSide) = ConnectPair();
 
-            server.Shutdown(DisconnectNotice.ServerStoppedReason);
+            server.Shutdown(MatchProtocol.DisconnectReasons.ServerStopped);
 
             Assert.That(server.IsActive, Is.False);
             Assert.That(server.TryReceive(out _), Is.False);
             var clientEvent = WaitFor(client, TransportEventKind.Disconnected);
             Assert.That(clientEvent.Connection, Is.EqualTo(clientSide));
-            Assert.That(DisconnectNotice.Classify(clientEvent.Reason, true, null).Kind, Is.EqualTo(DisconnectKind.ServerStopped));
+            Assert.That(
+                DisconnectNotice.Classify(clientEvent.Reason, true, null, MatchProtocol.DisconnectReasons).Kind,
+                Is.EqualTo(DisconnectKind.ServerStopped));
         }
 
         [Test]
@@ -186,7 +188,7 @@ namespace Shooter.Protocol.Tests
 
             var clientEvent = WaitFor(client, TransportEventKind.Disconnected);
             Assert.That(clientEvent.Reason, Is.Empty);
-            var notice = DisconnectNotice.Classify(clientEvent.Reason, false, null);
+            var notice = DisconnectNotice.Classify(clientEvent.Reason, false, null, MatchProtocol.DisconnectReasons);
             Assert.That(notice.Kind, Is.EqualTo(DisconnectKind.TimedOut));
             Assert.That(notice.WasConnected, Is.False);
             Assert.That(client.IsActive, Is.False);
@@ -214,8 +216,10 @@ namespace Shooter.Protocol.Tests
             client.Connect(_loopback, (ushort)server.LocalPort);
 
             var clientEvent = WaitFor(client, TransportEventKind.Disconnected, server);
-            Assert.That(clientEvent.Reason, Is.EqualTo(DisconnectNotice.ProtocolMismatchReason));
-            Assert.That(DisconnectNotice.Classify(clientEvent.Reason, false, null).Kind, Is.EqualTo(DisconnectKind.Rejected));
+            Assert.That(clientEvent.Reason, Is.EqualTo(MatchProtocol.DisconnectReasons.ProtocolMismatch));
+            Assert.That(
+                DisconnectNotice.Classify(clientEvent.Reason, false, null, MatchProtocol.DisconnectReasons).Kind,
+                Is.EqualTo(DisconnectKind.Rejected));
             Assert.That(server.TryReceive(out _), Is.False);
         }
 
@@ -230,6 +234,9 @@ namespace Shooter.Protocol.Tests
 
             var clientEvent = WaitFor(client, TransportEventKind.Disconnected, server);
             Assert.That(clientEvent.Reason, Is.EqualTo(UdpTransportOptions.DefaultProtocolMismatchReason));
+            Assert.That(
+                DisconnectNotice.Classify(clientEvent.Reason, false, null, DisconnectReasons.Default).Detail,
+                Is.EqualTo(DisconnectReasons.ProtocolMismatchDetail));
         }
 
         [Test]
@@ -240,6 +247,25 @@ namespace Shooter.Protocol.Tests
             Assert.That(options.ConnectionKey, Is.EqualTo("shooter-match"));
             Assert.That(options.ProtocolMismatchReason, Is.EqualTo("shooter:rejected:protocol-mismatch"));
             Assert.That(options.ConnectionKey, Is.Not.EqualTo(UdpTransportOptions.DefaultConnectionKey));
+        }
+
+        [Test]
+        public void ShooterDisconnectReasonsKeepTheShooterPrefix()
+        {
+            var reasons = MatchProtocol.DisconnectReasons;
+
+            Assert.That(reasons.Prefix, Is.EqualTo("shooter:"));
+            Assert.That(reasons.ServerStopped, Is.EqualTo("shooter:server-stopped"));
+            Assert.That(reasons.IdleKicked, Is.EqualTo("shooter:idle-kicked"));
+            Assert.That(reasons.VoteKicked, Is.EqualTo("shooter:vote-kicked"));
+            Assert.That(reasons.VersionMismatch("0.2.0"), Is.EqualTo("shooter:version-mismatch:0.2.0"));
+            Assert.That(reasons.Rejected(DisconnectNotice.BannedDetail), Is.EqualTo("shooter:rejected:banned"));
+            Assert.That(
+                DisconnectNotice.Classify("shooter:rejected:server-full", false, "0.2.0", reasons).Detail,
+                Is.EqualTo(DisconnectNotice.ServerFullDetail));
+            Assert.That(
+                DisconnectNotice.Classify(DisconnectReasons.Default.ServerStopped, true, "0.2.0", reasons).Kind,
+                Is.EqualTo(DisconnectKind.TimedOut));
         }
 
         [Test]

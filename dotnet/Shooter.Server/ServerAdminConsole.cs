@@ -204,7 +204,7 @@ namespace Shooter.Server
 
             _context.Log.WriteLine(ServerAdminLog.Kicking(player.PlayerId));
             _context.Control.Kick(
-                player.Connection, DisconnectNotice.RejectedReason(DisconnectNotice.KickedDetail), ServerAdminLog.KickedLogText(reason));
+                player.Connection, Shooter.Protocol.MatchProtocol.DisconnectReasons.Rejected(DisconnectNotice.KickedDetail), ServerAdminLog.KickedLogText(reason));
         }
 
         private void Ban(string target, string reason)
@@ -362,7 +362,7 @@ namespace Shooter.Server
             foreach (var player in _matched)
             {
                 _context.Control.Kick(
-                    player.Connection, DisconnectNotice.RejectedReason(DisconnectNotice.BannedDetail), ServerAdminLog.BannedLogText(entry));
+                    player.Connection, Shooter.Protocol.MatchProtocol.DisconnectReasons.Rejected(DisconnectNotice.BannedDetail), ServerAdminLog.BannedLogText(entry));
             }
 
             return _matched.Count;

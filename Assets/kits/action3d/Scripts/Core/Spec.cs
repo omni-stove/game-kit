@@ -121,13 +121,12 @@ namespace Action3D.Core
             StompBounceSpeed = Jump.SpeedFor(StompBounceHeight, nameof(stompBounceHeight));
         }
 
-        // 1 秒に進める固定の刻みの数。描画の間隔によらず同じ入力で同じ動きにするため、動きはこの刻みでだけ進める。
+        // 動きを描画のフレームでなく固定の刻みでだけ進めるのは、描画の間隔によらず同じ入力で同じ動きにするため。
         public int StepsPerSecond { get; }
 
-        // 1 フレームで進める刻みの上限。重いフレームの後に刻みを溜め込んで、さらに重くなるのを防ぐ。
+        // 上限を置くのは、重いフレームの後に刻みを溜め込んで、さらに重くなるのを防ぐため。
         public int MaxStepsPerFrame { get; }
 
-        // 体の当たりは縦に立てた箱で、足元の中心から前後左右へこの長さだけ広がる。
         public float BodyRadius { get; }
 
         public float BodyHeight { get; }
@@ -138,83 +137,61 @@ namespace Action3D.Core
 
         public float Deceleration { get; }
 
-        // 走りながら向きを変えるとき、1 秒に回れる角度。止まっているときは入力の向きへすぐ向く。
         public float TurnDegreesPerSecond { get; }
 
-        // 空中で加速・減速・旋回が地上の何割効くか。0 なら跳んだ後は向きも速さも変えられない。
         public float AirControl { get; }
 
-        // ジャンプを押し続けたときの最高点の高さと、そこへ着くまでの秒数。重力と踏み切りの速さはここから決まる。
         public JumpArc Jump { get; }
 
         public float JumpHeight => Jump.JumpHeight;
 
         public float JumpApexSeconds => Jump.JumpApexSeconds;
 
-        // 上がっている間にジャンプを離したとき、上向きの速さに掛ける割合。小さいほど低く止まる。
         public float JumpCutFactor { get; }
 
         public float MaxFallSpeed { get; }
 
-        // 足場を離れた後もまだ地上のジャンプができる秒数。
         public float CoyoteSeconds { get; }
 
-        // 着地の前に押したジャンプを覚えておく秒数。
         public float JumpBufferSeconds { get; }
 
         public float DoubleJumpHeight { get; }
 
-        // 着地までに空中で跳べる回数。0 なら二段ジャンプは無い。
         public int AirJumps { get; }
 
         public float WallJumpHeight { get; }
 
-        // 壁ジャンプで壁から離れる向きに出す水平の速さ。
         public float WallJumpSpeed { get; }
 
-        // 壁ジャンプの後、移動の入力を効かせない秒数。すぐ壁へ押し戻されて同じ壁に張り付かないようにする。
+        // 壁ジャンプの後に入力を止めるのは、すぐ壁へ押し戻されて同じ壁に張り付かないようにするため。
         public float WallJumpLockSeconds { get; }
 
-        // 踏みつけを始めてから真下へ落ち始めるまで、空中に止まる秒数。
         public float GroundPoundHangSeconds { get; }
 
-        // 踏みつけで真下へ落ちる速さ。落ちる速さの上限とは別に、この速さで落ちる。
         public float GroundPoundSpeed { get; }
 
-        // ゲームを始めたとき、ステージに入るとき、残機を 1 つ失ってハブに戻ったときの体力。
         public int MaxHealth { get; }
 
-        // 体力が尽きてもハブから遊び直せる回数を含めた残機。全部尽きたら負け。
         public int Lives { get; }
 
-        // 1 回のステージの中でコインをこの数取るごとに、体力が 1 戻る。
         public int CoinsPerHeal { get; }
 
-        // 星とコインは置いた点を中心に、前後左右と上下へこの長さだけ広がる箱で取る。
         public float PickupRadius { get; }
 
-        // 体力を失ってから、また敵に触れて体力を失うようになるまでの秒数。
         public float InvulnerableSeconds { get; }
 
-        // 敵に触れて体力を失ったとき、敵から離れる向きに出す水平の速さ。
         public float KnockbackSpeed { get; }
 
-        // はじかれたときに浮く高さ。
         public float KnockbackHeight { get; }
 
-        // はじかれた後、移動の入力を効かせない秒数。
         public float KnockbackSeconds { get; }
 
-        // 敵を上から踏んだとき、跳ね上がる高さ。
         public float StompBounceHeight { get; }
 
-        // ステージの下へ落ちて戻るときに失う体力。0 なら落ちても体力は減らない。
         public int FallDamage { get; }
 
-        // 無敵の間に、自機の見た目を点けている間と消している間のそれぞれの秒。
         public float BlinkSeconds { get; }
 
-        // 星とコインを Y 軸まわりに回す速さ。置いた物だと見分けやすくする。0 なら回さず、負なら逆に回す。
         public float PickupSpinDegreesPerSecond { get; }
 
         public float StepSeconds => 1f / StepsPerSecond;
