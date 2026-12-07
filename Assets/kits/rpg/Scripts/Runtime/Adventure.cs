@@ -143,23 +143,6 @@ namespace Rpg.Runtime
             return menu;
         }
 
-        // 文の表を読む。読めなければ誤りをログに出して null を返し、キーをそのまま見せる。
-        public static StringTable LoadStrings(TextAsset strings)
-        {
-            if (strings == null)
-            {
-                return null;
-            }
-
-            if (StringTable.TryParse(strings.text, message => Debug.LogWarning(Log.Tag + " " + message), out var table, out var error))
-            {
-                return table;
-            }
-
-            Debug.LogError(Log.StringsRejected(strings.name, error));
-            return null;
-        }
-
         // Awake と Start を通さずに始める。ブートストラップを Begin した後に呼び、タイトルを出す。EditMode のテストはここから始める。
         public void Begin(MenuSpec menu)
         {
@@ -266,7 +249,7 @@ namespace Rpg.Runtime
             var input = data[DataFiles.ScreenInputFile];
             if (input == null)
             {
-                Debug.LogError(Log.InputMissing(ScreenResources.InputPath), this);
+                Debug.LogError(KitLog.InputMissing(Log.Tag, ScreenResources.InputPath), this);
                 bootstrap.TicksItself = true;
                 enabled = false;
                 return;
@@ -278,7 +261,7 @@ namespace Rpg.Runtime
             }
             catch (Exception e) when (e is FormatException || e is ArgumentException)
             {
-                Debug.LogError(Log.InputRejected(input.name, e.Message), this);
+                Debug.LogError(KitLog.InputRejected(Log.Tag, input.name, e.Message), this);
                 bootstrap.TicksItself = true;
                 enabled = false;
                 return;
@@ -289,7 +272,7 @@ namespace Rpg.Runtime
             // ゲームが表を渡していなければ、欄か Resources/Rpg の表で引く。
             if (_text.Source == null)
             {
-                var table = LoadStrings(data[DataFiles.StringsFile]);
+                var table = TextTableLoader.LoadSingle(data[DataFiles.StringsFile], Log.Tag);
                 if (table != null)
                 {
                     Use(new TextLookup(() => table));

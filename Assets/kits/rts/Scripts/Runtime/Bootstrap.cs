@@ -1093,16 +1093,12 @@ namespace Rts.Runtime
                 Debug.LogError(problem);
             }
 
-            var strings = data[ResourcePaths.StringsFile];
-            if (_text.Source == null && strings != null)
+            if (_text.Source == null)
             {
-                if (StringTable.TryParse(strings.text, warning => Debug.LogWarning($"{Log.Tag} {warning}"), out var table, out var error))
+                var table = TextTableLoader.LoadSingle(data[ResourcePaths.StringsFile], Log.Tag);
+                if (table != null)
                 {
                     Use(new TextLookup(() => table));
-                }
-                else
-                {
-                    Debug.LogError($"{Log.Tag} the strings '{strings.name}' could not be read ({error}); showing the keys");
                 }
             }
 

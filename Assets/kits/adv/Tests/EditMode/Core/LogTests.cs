@@ -10,8 +10,6 @@ namespace Adv.Core.Tests
             var lines = new[]
             {
                 Log.ContentRejected("broken"),
-                Log.InputMissing("Adv/input"),
-                Log.InputRejected("input", "broken"),
                 Log.StageStarted("ch1", "opening", "novel"),
                 Log.StageFinished("opening"),
                 Log.ChapterFinished("ch1"),
