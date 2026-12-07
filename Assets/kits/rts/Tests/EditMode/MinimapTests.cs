@@ -41,14 +41,14 @@ namespace Rts.Tests
 
                 Color32 blue = Palette.FactionColors[0];
                 Color32 red = Palette.FactionColors[1];
-                Color32 fog = Palette.FogColor;
+                Color32 fog = LookColors.DefaultFog;
                 Assert.That(MinimapPaint.PixelAt(minimap, new Cell(1, 1)), Is.EqualTo(blue));
                 Assert.That(MinimapPaint.PixelAt(minimap, new Cell(4, 2)), Is.EqualTo(blue));
                 Assert.That(MinimapPaint.PixelAt(minimap, new Cell(8, 4)), Is.EqualTo(red));
-                Assert.That(MinimapPaint.PixelAt(minimap, TestMatches.SiteCell), Is.EqualTo((Color32)Palette.SiteColor));
+                Assert.That(MinimapPaint.PixelAt(minimap, TestMatches.SiteCell), Is.EqualTo((Color32)LookColors.DefaultSite));
                 Assert.That(MinimapPaint.PixelAt(minimap, new Cell(14, 1)), Is.EqualTo(fog));
                 Assert.That(MinimapPaint.PixelAt(minimap, new Cell(14, 6)), Is.EqualTo(fog));
-                Assert.That(MinimapPaint.PixelAt(minimap, new Cell(10, 0)), Is.EqualTo((Color32)Palette.LandmarkColor));
+                Assert.That(MinimapPaint.PixelAt(minimap, new Cell(10, 0)), Is.EqualTo((Color32)LookColors.DefaultLandmark));
                 Assert.That(minimap.Texture.width, Is.EqualTo(TestMatches.Width));
                 Assert.That(minimap.Texture.GetPixels32()[MinimapPaint.PixelIndex(TestMatches.Width, TestMatches.Height, new Cell(8, 4))], Is.EqualTo(red));
             }
@@ -60,13 +60,62 @@ namespace Rts.Tests
             Assert.That(minimap.Texture, Is.Null);
         }
 
+        [Test]
+        public void TheMinimapTakesItsColorsFromTheLook()
+        {
+            var match = TestMatches.NewMatch(new[] { new LandmarkSpec("mark", new Cell(10, 0), "まーく") });
+            var colors = new LookColors(
+                terrain: new[] { Color.gray }, fog: Color.black, exploredShade: 0.5f, site: Color.yellow, landmark: Color.magenta);
+            var minimap = new GridMinimap(TestMatches.Width, TestMatches.Height);
+            try
+            {
+                MinimapPaint.Repaint(minimap, match, FactionSpec.BlueId, colors);
+
+                Assert.That(MinimapPaint.PixelAt(minimap, TestMatches.SiteCell), Is.EqualTo((Color32)Color.yellow));
+                Assert.That(MinimapPaint.PixelAt(minimap, new Cell(14, 6)), Is.EqualTo((Color32)Color.black));
+                Assert.That(MinimapPaint.PixelAt(minimap, new Cell(10, 0)), Is.EqualTo((Color32)Color.magenta));
+                Assert.That(MinimapPaint.PixelAt(minimap, new Cell(5, 2)), Is.EqualTo((Color32)Color.gray), "every terrain takes the only color");
+            }
+            finally
+            {
+                minimap.Dispose();
+            }
+        }
+
+        [Test]
+        public void TheFactionColorsFollowThePaletteInTheSettings()
+        {
+            var before = AppliedControlSettings.Current;
+            var match = TestMatches.NewMatch();
+            var minimap = new GridMinimap(TestMatches.Width, TestMatches.Height);
+            try
+            {
+                AppliedControlSettings.Apply(before.WithPalette(ColorPalette.RedGreen));
+                MinimapPaint.Repaint(minimap, match, FactionSpec.BlueId);
+
+                Assert.That(Palette.Teams, Is.SameAs(TeamPalette.RedGreen));
+                Assert.That(Palette.Faction(match.Game, FactionSpec.BlueId), Is.EqualTo(TeamPalette.RedGreen.Sides[0].ToUnity()));
+                Assert.That(MinimapPaint.PixelAt(minimap, new Cell(1, 1)), Is.EqualTo((Color32)TeamPalette.RedGreen.Sides[0].ToUnity()));
+
+                AppliedControlSettings.Apply(before.WithPalette(ColorPalette.Standard));
+
+                Assert.That(Palette.Faction(match.Game, FactionSpec.BlueId), Is.EqualTo(TeamPalette.Standard.Sides[0].ToUnity()));
+            }
+            finally
+            {
+                AppliedControlSettings.Apply(before);
+                minimap.Dispose();
+            }
+        }
+
         // 陣営の色は core の色の組の並びから取り、今までの青・赤などを変えない。
         [Test]
         public void TheFactionColorsComeFromTheCoreTeamPalette()
         {
-            Assert.That(Palette.FactionColors.Count, Is.EqualTo(TeamPalette.Standard.Sides.Count));
-            Assert.That(Palette.FactionColors[0], Is.EqualTo(new Color(0.2f, 0.5f, 0.95f)));
-            Assert.That(Palette.FactionColors[1], Is.EqualTo(new Color(0.9f, 0.28f, 0.22f)));
+            var standard = Palette.FactionColorsOf(TeamPalette.Standard);
+            Assert.That(standard.Length, Is.EqualTo(TeamPalette.Standard.Sides.Count));
+            Assert.That(standard[0], Is.EqualTo(new Color(0.2f, 0.5f, 0.95f)));
+            Assert.That(standard[1], Is.EqualTo(new Color(0.9f, 0.28f, 0.22f)));
 
             var match = TestMatches.NewMatch();
             var redGreen = TeamPalette.RedGreen;

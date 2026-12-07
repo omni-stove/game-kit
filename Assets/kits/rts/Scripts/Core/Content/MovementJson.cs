@@ -20,6 +20,7 @@ namespace Rts.Core
         public const string ProgressStepItem = "progressStep";
         public const string ApproachCellsItem = "approachCells";
         public const string SlotSearchRadiusItem = "slotSearchRadius";
+        public const string DirectRangeItem = "directRange";
 
         public const string ShapeItem = "shape";
         public const string SpacingItem = "spacing";
@@ -32,7 +33,7 @@ namespace Rts.Core
         {
             ArriveDistanceItem, SettleDistanceItem, StuckSecondsItem, GiveUpSecondsItem, SeparationRadiusItem, SeparationStrengthItem,
             MaxNeighborsItem, MaxFlowFieldsItem, MaxUnitsItem, DefaultFormationIdItem, FormationsItem,
-            ProgressStepItem, ApproachCellsItem, SlotSearchRadiusItem,
+            ProgressStepItem, ApproachCellsItem, SlotSearchRadiusItem, DirectRangeItem,
         };
 
         public static IReadOnlyList<string> FormationItemNames { get; } = new[] { RtsJson.IdItem, RtsJson.NameKeyItem, ShapeItem, SpacingItem, WidthItem };
@@ -56,8 +57,10 @@ namespace Rts.Core
                 var progress = fields.ReadFloat(ProgressStepItem, MovementSpec.DefaultProgressStep);
                 var approach = fields.ReadInt(ApproachCellsItem, MovementSpec.DefaultApproachCells);
                 var slotSearch = fields.ReadInt(SlotSearchRadiusItem, MovementSpec.DefaultSlotSearchRadius);
+                var direct = fields.ReadFloat(DirectRangeItem, MovementSpec.DefaultDirectRange);
                 return SpecJsonReader.Build(fields, ItemNames, () => new MovementSpec(
-                    arrive, settle, stuck, giveUp, radius, strength, neighbors, flowFields, units, defaultFormation, formations, progress, approach, slotSearch));
+                    arrive, settle, stuck, giveUp, radius, strength, neighbors, flowFields, units, defaultFormation, formations, progress, approach, slotSearch,
+                    direct));
             });
         }
 
