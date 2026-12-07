@@ -674,7 +674,7 @@ namespace Shooter.Runtime
                 _instance.SetActive(false);
             }
 
-            DestroySafely(_instance);
+            UnityObjects.DestroySafely(_instance);
             _instance = null;
             _weaponId = null;
             _paint = null;
@@ -690,7 +690,7 @@ namespace Shooter.Runtime
                     _leftInstance.SetActive(false);
                 }
 
-                DestroySafely(_leftInstance);
+                UnityObjects.DestroySafely(_leftInstance);
             }
 
             _leftInstance = null;
@@ -745,24 +745,12 @@ namespace Shooter.Runtime
             foreach (var collider in instance.GetComponentsInChildren<Collider>(true))
             {
                 collider.enabled = false;
-                DestroySafely(collider);
+                UnityObjects.DestroySafely(collider);
             }
 
             foreach (var renderer in instance.GetComponentsInChildren<Renderer>(true))
             {
                 renderer.shadowCastingMode = ShadowCastingMode.Off;
-            }
-        }
-
-        private static void DestroySafely(UnityEngine.Object target)
-        {
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
             }
         }
 

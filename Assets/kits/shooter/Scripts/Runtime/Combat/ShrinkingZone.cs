@@ -463,9 +463,9 @@ namespace Shooter.Runtime
                 _followsSettings = false;
             }
 
-            DestroySafely(_boundaryMaterialInstance);
+            UnityObjects.DestroySafely(_boundaryMaterialInstance);
             _boundaryMaterialInstance = null;
-            DestroySafely(_boundaryMesh);
+            UnityObjects.DestroySafely(_boundaryMesh);
             _boundaryMesh = null;
         }
 
@@ -760,23 +760,6 @@ namespace Shooter.Runtime
         private static float SafeDivide(float value, float divisor)
         {
             return Mathf.Abs(divisor) > 1e-6f ? value / divisor : value;
-        }
-
-        private static void DestroySafely(UnityEngine.Object target)
-        {
-            if (target == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
-            }
         }
     }
 }

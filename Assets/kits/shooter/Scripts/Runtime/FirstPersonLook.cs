@@ -1,6 +1,7 @@
 using System;
 using GameKit.Core;
 using GameKit.Runtime;
+using GameKit.World;
 using Shooter.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -202,7 +203,7 @@ namespace Shooter.Runtime
         // 回せば空にするので、同じ角度を 2 度回すことは無い。
         public void AddAssistDegrees(Vector2 degrees)
         {
-            if (!IsFinite(degrees.x) || !IsFinite(degrees.y))
+            if (!WorldGeometry.IsFinite(degrees.x) || !WorldGeometry.IsFinite(degrees.y))
             {
                 throw new ArgumentOutOfRangeException(nameof(degrees), degrees, "assist degrees must be finite");
             }
@@ -361,7 +362,7 @@ namespace Shooter.Runtime
         // ジャイロはスティックの弱さを補うものではないので、エイムアシストの倍率を掛けずに足す。
         public void Turn(Vector2 lookDegrees, bool fromPointer, Vector2 gyroDegrees)
         {
-            if (!IsFinite(gyroDegrees.x) || !IsFinite(gyroDegrees.y))
+            if (!WorldGeometry.IsFinite(gyroDegrees.x) || !WorldGeometry.IsFinite(gyroDegrees.y))
             {
                 throw new ArgumentOutOfRangeException(nameof(gyroDegrees), gyroDegrees, "gyro degrees must be finite");
             }
@@ -567,11 +568,6 @@ namespace Shooter.Runtime
             var limit = PitchLimit;
             var pitch = LookAngles.ToSigned(_pitchPivot.localEulerAngles.x) + _appliedRecoilPitchUp;
             _angles.Set(transform.localEulerAngles.y, Mathf.Clamp(pitch, -limit, limit));
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
 
         private static void LockCursor(bool locked)

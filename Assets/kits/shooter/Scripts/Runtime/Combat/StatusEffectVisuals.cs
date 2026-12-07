@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -77,14 +78,14 @@ namespace Shooter.Runtime
             }
 
             _shown.Remove(kindId);
-            DestroySafely(shown.Instance);
+            UnityObjects.DestroySafely(shown.Instance);
         }
 
         public void HideAll()
         {
             foreach (var shown in _shown.Values)
             {
-                DestroySafely(shown.Instance);
+                UnityObjects.DestroySafely(shown.Instance);
             }
 
             _shown.Clear();
@@ -193,23 +194,6 @@ namespace Shooter.Runtime
             }
 
             return _flameMaterial;
-        }
-
-        private static void DestroySafely(Object target)
-        {
-            if (target == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
-            }
         }
 
         private sealed class Shown

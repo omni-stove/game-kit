@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using GameKit.Core;
 using GameKit.Runtime;
+using GameKit.World;
 using UnityEngine;
 
 namespace Shooter.Runtime
@@ -152,7 +154,7 @@ namespace Shooter.Runtime
                 problems.Add("foot speed ratio must be within [0, 1]");
             }
 
-            if (IsFinite(_baseSpeed) && IsFinite(_maxSpeed) && _maxSpeed < _baseSpeed)
+            if (WorldGeometry.IsFinite(_baseSpeed) && WorldGeometry.IsFinite(_maxSpeed) && _maxSpeed < _baseSpeed)
             {
                 problems.Add("max speed is smaller than base speed");
             }
@@ -163,14 +165,9 @@ namespace Shooter.Runtime
             }
         }
 
-        internal static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
-        }
-
         internal static void RequirePositive(List<string> problems, float value, string what)
         {
-            if (!(value > 0f) || !IsFinite(value))
+            if (!(value > 0f) || !WorldGeometry.IsFinite(value))
             {
                 problems.Add($"{what} must be positive and finite");
             }
@@ -178,7 +175,7 @@ namespace Shooter.Runtime
 
         internal static void RequireNonNegative(List<string> problems, float value, string what)
         {
-            if (!(value >= 0f) || !IsFinite(value))
+            if (!SpecGuard.IsNonNegativeFinite(value))
             {
                 problems.Add($"{what} must be zero or more and finite");
             }
@@ -305,20 +302,20 @@ namespace Shooter.Runtime
                 problems.Add($"{label} has an unknown shape {(int)_shape}");
             }
 
-            if (!IsFinite(_center))
+            if (!WorldGeometry.IsFinite(_center.ToNumerics()))
             {
                 problems.Add($"{label} center must be finite");
             }
 
-            if (!(_size.x > 0f && _size.y > 0f && _size.z > 0f) || !IsFinite(_size))
+            if (!(_size.x > 0f && _size.y > 0f && _size.z > 0f) || !WorldGeometry.IsFinite(_size.ToNumerics()))
             {
                 problems.Add($"{label} size must be positive and finite on every axis");
             }
 
             RagdollCatalog.RequirePositive(problems, _mass, $"{label} mass");
 
-            var twistOk = IsFinite(_twistAxis) && _twistAxis.sqrMagnitude > 1e-6f;
-            var swingOk = IsFinite(_swingAxis) && _swingAxis.sqrMagnitude > 1e-6f;
+            var twistOk = WorldGeometry.IsFinite(_twistAxis.ToNumerics()) && _twistAxis.sqrMagnitude > 1e-6f;
+            var swingOk = WorldGeometry.IsFinite(_swingAxis.ToNumerics()) && _swingAxis.sqrMagnitude > 1e-6f;
             if (!twistOk)
             {
                 problems.Add($"{label} twist axis must be a finite non-zero vector");
@@ -352,11 +349,6 @@ namespace Shooter.Runtime
         private static bool InRange(float value, float min, float max)
         {
             return value >= min && value <= max;
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return RagdollCatalog.IsFinite(value.x) && RagdollCatalog.IsFinite(value.y) && RagdollCatalog.IsFinite(value.z);
         }
 
         private static Vector3 Abs(Vector3 value)

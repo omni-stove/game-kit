@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -160,14 +161,7 @@ namespace Shooter.Runtime
             }
             finally
             {
-                if (Application.isPlaying)
-                {
-                    Destroy(gameObject);
-                }
-                else
-                {
-                    DestroyImmediate(gameObject);
-                }
+                UnityObjects.DestroySafely(gameObject);
             }
         }
 

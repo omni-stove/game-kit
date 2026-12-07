@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -231,7 +232,7 @@ namespace Shooter.Runtime
             RestoreAll();
             if (_codeMaterial != null)
             {
-                DestroyForMode(_codeMaterial);
+                UnityObjects.DestroySafely(_codeMaterial);
                 _codeMaterial = null;
             }
         }
@@ -490,18 +491,6 @@ namespace Shooter.Runtime
         private static void ResetOnPlay()
         {
             _warnedMissingShader = false;
-        }
-
-        private static void DestroyForMode(UnityEngine.Object target)
-        {
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
-            }
         }
 
         private readonly struct Swap

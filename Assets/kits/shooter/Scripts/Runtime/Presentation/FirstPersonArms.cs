@@ -210,7 +210,7 @@ namespace Shooter.Runtime
         {
             if (_arms != null)
             {
-                ViewmodelHandling.DestroyOwned(_arms);
+                UnityObjects.DestroySafely(_arms);
             }
 
             _arms = null;

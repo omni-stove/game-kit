@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
@@ -51,15 +52,15 @@ namespace Shooter.Runtime
             get => _target;
             set
             {
-                RequireFinite(value, nameof(value));
+                SpecGuard.Finite(value.ToNumerics(), nameof(value));
                 _target = value;
             }
         }
 
         public void Arm(Vector3 target, Vector3 wallNormal)
         {
-            RequireFinite(target, nameof(target));
-            RequireFinite(wallNormal, nameof(wallNormal));
+            SpecGuard.Finite(target.ToNumerics(), nameof(target));
+            SpecGuard.Finite(wallNormal.ToNumerics(), nameof(wallNormal));
             _target = target;
             _wallNormal = wallNormal;
             _phase = Phase.Pulling;
@@ -175,16 +176,6 @@ namespace Shooter.Runtime
             _phase = Phase.Idle;
             Ended = reason;
             ReleaseVelocity = velocity;
-        }
-
-        private static void RequireFinite(Vector3 value, string name)
-        {
-            if (float.IsNaN(value.x) || float.IsInfinity(value.x)
-                || float.IsNaN(value.y) || float.IsInfinity(value.y)
-                || float.IsNaN(value.z) || float.IsInfinity(value.z))
-            {
-                throw new ArgumentException($"{name} must be finite: {value}", name);
-            }
         }
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using GameKit.Runtime;
+using GameKit.World;
 using Shooter.Core;
 using UnityEngine;
 
@@ -204,13 +205,13 @@ namespace Shooter.Runtime
 
         private static Vector3 HorizontalForward(Vector3 aimDirection, Transform owner)
         {
-            var forward = Vector3.ProjectOnPlane(aimDirection, Vector3.up);
-            if (forward.sqrMagnitude < 1e-6f)
+            if (WorldGeometry.TryHorizontalDirection(aimDirection.ToNumerics(), out var forward)
+                || WorldGeometry.TryHorizontalDirection(owner.forward.ToNumerics(), out forward))
             {
-                forward = Vector3.ProjectOnPlane(owner.forward, Vector3.up);
+                return forward.ToUnity();
             }
 
-            return forward.sqrMagnitude > 1e-6f ? forward.normalized : Vector3.forward;
+            return Vector3.forward;
         }
     }
 }

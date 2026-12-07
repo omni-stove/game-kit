@@ -86,7 +86,7 @@ namespace Shooter.Runtime
             }
             catch
             {
-                DestroySafely(go);
+                UnityObjects.DestroySafely(go);
                 throw;
             }
         }
@@ -171,18 +171,6 @@ namespace Shooter.Runtime
             var angle = index * Mathf.PI * 2f / count;
             var center = transform.position;
             return new Vector3(center.x + (Mathf.Cos(angle) * SpreadRadius), _groundHeight, center.z + (Mathf.Sin(angle) * SpreadRadius));
-        }
-
-        private static void DestroySafely(GameObject target)
-        {
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
-            }
         }
     }
 }

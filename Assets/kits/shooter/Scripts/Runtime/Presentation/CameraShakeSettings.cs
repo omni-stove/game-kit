@@ -286,7 +286,7 @@ namespace Shooter.Runtime
 
         private static void RequireNonNegative(List<string> problems, float value, string what)
         {
-            if (!(value >= 0f) || float.IsInfinity(value))
+            if (!SpecGuard.IsNonNegativeFinite(value))
             {
                 problems.Add($"{what} {Format(value)} must be a non-negative finite number");
             }

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -76,14 +77,7 @@ namespace Shooter.Runtime
                 // Destroy はフレームの終わりまで残り、同じフレームに探すソケットに見つかるので、先に外して隠す
                 go.transform.SetParent(null, false);
                 go.SetActive(false);
-                if (Application.isPlaying)
-                {
-                    Object.Destroy(go);
-                }
-                else
-                {
-                    Object.DestroyImmediate(go);
-                }
+                UnityObjects.DestroySafely(go);
             }
         }
 

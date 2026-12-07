@@ -1,5 +1,6 @@
 using System;
 using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -156,14 +157,7 @@ namespace Shooter.Runtime
 
             // Destroy はフレームの終わりまで残り、その間の弾が消えた物に当たるので、先に切る。
             gameObject.SetActive(false);
-            if (Application.isPlaying)
-            {
-                Destroy(gameObject);
-            }
-            else
-            {
-                DestroyImmediate(gameObject);
-            }
+            UnityObjects.DestroySafely(gameObject);
         }
 
         private void Absorb(int baseDamage, float distance, DamageFalloff falloff, Vector3? sourcePosition, Vector3? direction, GameObject shooter)

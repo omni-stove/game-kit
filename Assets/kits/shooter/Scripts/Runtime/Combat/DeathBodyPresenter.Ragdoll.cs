@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using GameKit.Runtime;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -197,10 +198,10 @@ namespace Shooter.Runtime
             }
             catch
             {
-                DestroySafely(shell);
+                UnityObjects.DestroySafely(shell);
                 foreach (var mesh in _bakedMeshes)
                 {
-                    DestroySafely(mesh);
+                    UnityObjects.DestroySafely(mesh);
                 }
 
                 _bakedMeshes.Clear();

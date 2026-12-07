@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -120,13 +121,13 @@ namespace Shooter.Runtime
         public float PushSpeed
         {
             get => _pushSpeed;
-            set => _pushSpeed = RequireNonNegative(value, nameof(PushSpeed));
+            set => _pushSpeed = SpecGuard.NonNegativeFinite(value, nameof(PushSpeed));
         }
 
         public float ToppleSpeed
         {
             get => _toppleSpeed;
-            set => _toppleSpeed = RequireNonNegative(value, nameof(ToppleSpeed));
+            set => _toppleSpeed = SpecGuard.NonNegativeFinite(value, nameof(ToppleSpeed));
         }
 
         public float ShellMass
@@ -141,16 +142,6 @@ namespace Shooter.Runtime
 
                 _shellMass = value;
             }
-        }
-
-        private static float RequireNonNegative(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(nameof(value), value, name + " must be finite and not negative");
-            }
-
-            return value;
         }
 
         public DeathRagdoll Ragdoll => HasShell && _ragdoll != null ? _ragdoll : null;
@@ -386,7 +377,7 @@ namespace Shooter.Runtime
                 Debug.Log($"{LogTag} removed id={Id} reason={reason}", this);
             }
 
-            DestroySafely(_shell);
+            UnityObjects.DestroySafely(_shell);
             _shell = null;
             _shellBody = null;
             _ragdoll = null;
@@ -394,7 +385,7 @@ namespace Shooter.Runtime
             _remaining = 0f;
             foreach (var mesh in _bakedMeshes)
             {
-                DestroySafely(mesh);
+                UnityObjects.DestroySafely(mesh);
             }
 
             _bakedMeshes.Clear();
@@ -524,23 +515,6 @@ namespace Shooter.Runtime
         {
             return "(" + direction.x.ToString("0.##", CultureInfo.InvariantCulture)
                 + "," + direction.z.ToString("0.##", CultureInfo.InvariantCulture) + ")";
-        }
-
-        private static void DestroySafely(UnityEngine.Object target)
-        {
-            if (target == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
-            }
         }
     }
 }
