@@ -166,6 +166,6 @@ namespace Shmup.Core
 
         public float StepSeconds => 1f / StepsPerSecond;
 
-        public PlayArea Area =>new PlayArea(Vector2.Zero, new Vector2(FieldWidth, FieldHeight), FieldMargin);
+        public PlayArea Area => new PlayArea(Vector2.Zero, new Vector2(FieldWidth, FieldHeight), FieldMargin);
     }
 }
