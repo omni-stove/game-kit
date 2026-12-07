@@ -1,0 +1,31 @@
+{
+    "name": "GameKit.Samples.Arena.Tests",
+    "rootNamespace": "GameKit.Samples.Arena.Tests",
+    "references": [
+        "GameKit.Core",
+        "GameKit.World",
+        "GameKit.Net",
+        "GameKit.Runtime",
+        "GameKit.Samples.Arena.Core",
+        "GameKit.Samples.Arena.Runtime",
+        "GameKit.Samples.Arena.Editor",
+        "Unity.InputSystem",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
