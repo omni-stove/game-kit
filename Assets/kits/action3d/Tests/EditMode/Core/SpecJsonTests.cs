@@ -173,7 +173,8 @@ namespace Action3D.Core.Tests
             var spec = SpecJson.Read(null, "Action3D/tuning", problems);
 
             Assert.That(spec, Is.SameAs(Spec.Default));
-            Assert.That(problems, Is.EqualTo(new[] { "[Action3D] no 'Action3D/tuning' was found; using the built-in defaults" }));
+            Assert.That(problems, Has.Count.EqualTo(1));
+            Assert.That(problems[0], Is.EqualTo("[Action3D] no 'Action3D/tuning' was found; using the built-in defaults"));
         }
 
         [Test]
@@ -184,7 +185,8 @@ namespace Action3D.Core.Tests
             var spec = SpecJson.Read(null, null, problems);
 
             Assert.That(spec, Is.SameAs(Spec.Default));
-            Assert.That(problems, Is.EqualTo(new[] { "[Action3D] no '' was found; using the built-in defaults" }));
+            Assert.That(problems, Has.Count.EqualTo(1));
+            Assert.That(problems[0], Is.EqualTo("[Action3D] no '' was found; using the built-in defaults"));
         }
 
         [Test]
