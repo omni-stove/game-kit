@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using GameKit.Core;
 using GameKit.Net;
 using GameKit.Runtime;
@@ -17,6 +18,7 @@ namespace Shooter.NetV2
         private readonly VoiceSettingsStore _store;
         private readonly Func<bool> _pushToTalkHeld;
         private readonly Action<string> _log;
+        private readonly Dictionary<int, Team> _teams = new Dictionary<int, Team>();
         private InputAction _pushToTalk;
         private bool _enabledPushToTalk;
         private bool _started;
@@ -86,7 +88,10 @@ namespace Shooter.NetV2
                 }
             }
 
-            _voice.Apply(snapshot, _client.PlayerId);
+            if (SnapshotTeams.TryCollect(snapshot, _teams))
+            {
+                _voice.ApplyTeams(_teams, _client.PlayerId);
+            }
         }
 
         public void Tick(float deltaSeconds)

@@ -7,7 +7,7 @@ using Shooter.Core;
 namespace Shooter.Protocol
 {
     // 差分ではなくいつも全員分を送るのは、出入りが少なく小さいうえ、途中から入った人にも同じ 1 通で済むため。
-    public sealed class VoiceRosterMessage : IMessage
+    public sealed class VoiceRosterMessage : IMessage, IVoiceRosterSource
     {
         public const byte CurrentVersion = 2;
 

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using GameKit.Core;
 using GameKit.Net;
 using Shooter.Core;
 using Shooter.NetV2;
@@ -19,7 +20,7 @@ namespace Shooter.NetEos
 
         public IMatchTransport Create(EosCredentials credentials, Action<string> log)
         {
-            return new EosMatchTransport(new EosClientP2P(credentials), new EosTransportOptions(), log);
+            return new EosMatchTransport(new EosClientP2P(credentials), MatchProtocol.EosOptions(), log);
         }
 
         public ILobbyBackend CreateLobbyBackend(EosCredentials credentials)

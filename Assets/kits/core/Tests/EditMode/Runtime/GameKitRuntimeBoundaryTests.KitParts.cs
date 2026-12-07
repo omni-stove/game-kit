@@ -15,6 +15,7 @@ namespace GameKit.Runtime.Tests
             typeof(KitDataPaths),
             typeof(LoadingCurtain),
             typeof(RigBones),
+            typeof(SceneCamera),
             typeof(StandIns),
             typeof(UnityObjects),
         };
@@ -22,7 +23,7 @@ namespace GameKit.Runtime.Tests
         [Test]
         public void TheKitHelpersAreStaticClasses()
         {
-            foreach (var type in new[] { typeof(AudioClipOverrides), typeof(KitDataPaths), typeof(RigBones), typeof(StandIns), typeof(TuningAssets), typeof(UnityObjects) })
+            foreach (var type in new[] { typeof(AudioClipOverrides), typeof(KitDataPaths), typeof(RigBones), typeof(SceneCamera), typeof(StandIns), typeof(TuningAssets), typeof(UnityObjects) })
             {
                 Assert.That(type.IsAbstract && type.IsSealed, Is.True, type.Name);
             }

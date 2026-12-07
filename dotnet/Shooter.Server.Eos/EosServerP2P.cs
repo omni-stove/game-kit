@@ -5,8 +5,8 @@ using System.IO;
 using System.Runtime.InteropServices;
 using Epic.OnlineServices;
 using Epic.OnlineServices.P2P;
+using GameKit.Net;
 using Shooter.Core;
-using Shooter.Protocol;
 // P2P と Connect の名前空間を両方開くと型名がぶつかりうるので、Connect は別名で参照する
 using EosConnect = Epic.OnlineServices.Connect;
 
@@ -29,6 +29,7 @@ namespace Shooter.Server.Eos
         private EosDeviceLogin _refresh;
         private ProductUserId _localUserId;
         private bool _acceptsIncoming;
+        private string _socketName;
         private ulong _requestNotification;
         private ulong _establishedNotification;
         private ulong _closedNotification;
@@ -43,13 +44,18 @@ namespace Shooter.Server.Eos
 
         private static string DeviceModel => "shooter-server " + RuntimeInformation.RuntimeIdentifier;
 
-        private static SocketId Socket => new SocketId { SocketName = EosMatchTransport.SocketName };
+        private SocketId Socket => new SocketId { SocketName = _socketName };
 
-        public bool TryBegin(bool acceptsIncoming, out string problem)
+        public bool TryBegin(bool acceptsIncoming, string socketName, out string problem)
         {
             if (_platform != null)
             {
                 throw new InvalidOperationException("the EOS P2P is already started");
+            }
+
+            if (!EosTransportOptions.IsValidSocketName(socketName))
+            {
+                throw new ArgumentException("'" + socketName + "' is not an EOS socket name", nameof(socketName));
             }
 
             var platform = EosServerPlatform.Acquire(_credentials, _version, _log, out problem);
@@ -71,6 +77,7 @@ namespace Shooter.Server.Eos
             _p2p = p2p;
             _connect = connect;
             _acceptsIncoming = acceptsIncoming;
+            _socketName = socketName;
 
             var loggedIn = platform.LocalUserId;
             if (loggedIn != null && loggedIn.IsValid())

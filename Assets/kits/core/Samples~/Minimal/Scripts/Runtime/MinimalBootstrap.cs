@@ -1398,16 +1398,7 @@ namespace GameKit.Samples.Minimal
 
         private void EnsureCamera()
         {
-            if (_camera != null)
-            {
-                return;
-            }
-
-            _camera = Camera.main;
-            if (_camera == null)
-            {
-                _camera = new GameObject("Camera").AddComponent<Camera>();
-            }
+            _camera = SceneCamera.Ensure(_camera);
         }
 
         // 部品の欄に JSON を入れてあればそれを使い、無ければサンプルの JSON を入れる。キットの既定 (Resources/Tuning/camera-* と screen-effects) はサンプルに無いため。

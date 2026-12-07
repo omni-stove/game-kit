@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using GameKit.Core;
 using Shooter.Core;
-using Shooter.NetV2;
 
 namespace Shooter.Net.Tests
 {

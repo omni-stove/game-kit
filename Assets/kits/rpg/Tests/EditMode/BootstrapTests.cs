@@ -74,6 +74,33 @@ namespace Rpg.Tests
         }
 
         [Test]
+        public void TheStandInWalkersTakeTheirColorFromTheIdNotFromTheObjectName()
+        {
+            Begin();
+            var view = _bootstrap.View;
+            var player = view.Player;
+            var before = player.GetComponentInChildren<StandInTint>().Color;
+
+            player.name = "Renamed";
+            view.FacePlayer(view.PlayerFacing == FieldDirection.Up ? FieldDirection.Down : FieldDirection.Up);
+
+            Assert.That(player.GetComponentInChildren<StandInTint>().Color, Is.EqualTo(before), "renaming the player does not repaint it");
+
+            Assert.That(FieldView.NpcStandInId("elder"), Is.EqualTo(FieldView.NpcNamePrefix + "elder"));
+            Assert.That(
+                FieldView.WalkerStandInColor(string.Empty, FieldView.PlayerStandInId),
+                Is.EqualTo(FieldView.StandInColor(FieldView.PlayerName, 0.55f, 0.9f)),
+                "a walker without a visual id keeps the color it had when the color came from its object name");
+            Assert.That(
+                FieldView.WalkerStandInColor(null, FieldView.NpcStandInId("elder")),
+                Is.EqualTo(FieldView.StandInColor(FieldView.NpcNamePrefix + "elder", 0.55f, 0.9f)));
+            Assert.That(
+                FieldView.WalkerStandInColor("walker.hero", FieldView.PlayerStandInId),
+                Is.EqualTo(FieldView.StandInColor("walker.hero", 0.55f, 0.9f)),
+                "a visual id comes first");
+        }
+
+        [Test]
         public void HoldingADirectionWalksCellByCellBetweenTheCells()
         {
             Begin();
