@@ -335,7 +335,24 @@ namespace Shooter.Tests.EditMode
             Assert.That(effects.WreckInstance.transform.parent, Is.SameAs(_vehicle.transform));
             Assert.That(effects.WreckInstance.GetComponent<Renderer>().enabled, Is.True);
             Assert.That(look.enabled, Is.False);
-            Assert.That(effects.SmokeInstance, Is.Null, "no smoke model, no smoke");
+            Assert.That(effects.SmokeInstance, Is.Not.Null, "no smoke model, so a stand-in box smokes");
+            Assert.That(effects.SmokeInstance.name, Is.EqualTo(VehicleDamageEffects.SmokeStandInName));
+        }
+
+        [Test]
+        public void EmptyEffectPrefabsShowStandInBoxesAboveTheVehicle()
+        {
+            var effects = _vehicle.gameObject.AddComponent<VehicleDamageEffects>();
+            effects.Attach(_vehicle);
+
+            Hull.TakeDamage(800);
+
+            Assert.That(effects.SmokeInstance, Is.Not.Null);
+            Assert.That(effects.SmokeInstance.name, Is.EqualTo(VehicleDamageEffects.SmokeStandInName));
+            Assert.That(effects.FireInstance, Is.Not.Null);
+            Assert.That(effects.FireInstance.name, Is.EqualTo(VehicleDamageEffects.FireStandInName));
+            var expected = _vehicle.transform.position + (Vector3.up * VehicleDamageEffects.DefaultStandInLift);
+            Assert.That(Vector3.Distance(effects.SmokeInstance.transform.position, expected), Is.LessThan(0.001f));
         }
 
         [Test]
