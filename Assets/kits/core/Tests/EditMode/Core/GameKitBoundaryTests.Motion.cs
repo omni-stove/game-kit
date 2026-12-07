@@ -8,6 +8,9 @@ namespace GameKit.Core.Tests
             "GameKit.World",
             new[]
             {
+                typeof(AerialMover),
+                typeof(AerialMoverJson),
+                typeof(AerialMoverSpec),
                 typeof(AirJump),
                 typeof(Jump),
                 typeof(JumpBuffer),
@@ -25,6 +28,9 @@ namespace GameKit.Core.Tests
             },
             new[]
             {
+                typeof(AerialMover),
+                typeof(AerialMoverJson),
+                typeof(AerialMoverSpec),
                 typeof(AirJump),
                 typeof(Jump),
                 typeof(JumpBuffer),
