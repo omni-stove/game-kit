@@ -68,13 +68,28 @@ namespace TopDown.Core
                     nameof(layout), layout.DoorWidth, "the doors (" + layout.DoorWidth + ") must be wider than the player (" + (spec.PlayerRadius * 2f) + ")");
             }
 
-            foreach (var room in layout.Rooms)
+            // 体の半径は tuning.json と enemies.json にあり rooms.json だけでは測れないので、壁に埋まる出現位置はまとめたここで断る。
+            if (!layout.HasRoomFor(0, layout.PlayerSpawn, spec.PlayerRadius))
             {
+                throw new ArgumentOutOfRangeException(
+                    nameof(layout), layout.PlayerSpawn, "playerSpawn puts the player (radius " + spec.PlayerRadius + ") into a wall of room '" + layout.Rooms[0].Id + "'");
+            }
+
+            for (var i = 0; i < layout.Rooms.Count; i++)
+            {
+                var room = layout.Rooms[i];
                 foreach (var enemy in room.Enemies)
                 {
                     if (!enemies.Contains(enemy.Kind))
                     {
                         throw new ArgumentException("room '" + room.Id + "' places enemy kind '" + enemy.Kind + "', which is not in the enemies", nameof(layout));
+                    }
+
+                    var radius = enemies.Find(enemy.Kind).Radius;
+                    if (!layout.HasRoomFor(i, enemy.Position, radius))
+                    {
+                        throw new ArgumentOutOfRangeException(
+                            nameof(layout), enemy.Position, "room '" + room.Id + "' puts enemy kind '" + enemy.Kind + "' (radius " + radius + ") into a wall");
                     }
                 }
             }
