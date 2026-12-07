@@ -23,6 +23,9 @@ namespace Tactics.Core
         public const string UnitRadiusItem = "unitRadius";
         public const string UnitHeightItem = "unitHeight";
         public const string CameraOffsetItem = "cameraOffset";
+        public const string MoveHighlightLiftItem = "moveHighlightLift";
+        public const string AttackHighlightLiftItem = "attackHighlightLift";
+        public const string CursorLiftItem = "cursorLift";
 
         private const string _kind = "tactics rules JSON";
 
@@ -46,6 +49,9 @@ namespace Tactics.Core
             AttackRatioItem,
             DefenseRatioItem,
             DamageRoundingItem,
+            MoveHighlightLiftItem,
+            AttackHighlightLiftItem,
+            CursorLiftItem,
         };
 
         public static RulesSpec Parse(string text, string sourceName)
@@ -73,7 +79,10 @@ namespace Tactics.Core
                     healthBar,
                     fields.ReadFloat(AttackRatioItem, RulesSpec.DefaultAttackRatio),
                     fields.ReadFloat(DefenseRatioItem, RulesSpec.DefaultDefenseRatio),
-                    damageRounding));
+                    damageRounding,
+                    fields.ReadFloat(MoveHighlightLiftItem, RulesSpec.DefaultMoveHighlightLift),
+                    fields.ReadFloat(AttackHighlightLiftItem, RulesSpec.DefaultAttackHighlightLift),
+                    fields.ReadFloat(CursorLiftItem, RulesSpec.DefaultCursorLift)));
             });
         }
     }

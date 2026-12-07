@@ -1,5 +1,6 @@
 using System.IO;
 using NUnit.Framework;
+using Tactics.Editor;
 
 namespace Tactics.Tests
 {
@@ -12,6 +13,19 @@ namespace Tactics.Tests
 
             Assert.That(package, Does.Contain("\"path\": \"Samples~/Demo\""));
             Assert.That(package, Does.Contain("\"displayName\": \"Demo\""));
+        }
+
+        // README の手順が名指しするメニュー・メソッド・引数・保存先が、コードにあるかだけを見る。
+        [Test]
+        public void TheReadmeNamesTheSceneBuilderThatExists()
+        {
+            var readme = Read("README.md");
+
+            Assert.That(readme, Does.Contain("`com.omnistove.game-kit`"));
+            Assert.That(readme, Does.Contain("`" + SceneBuilder.MenuPath.Replace("/", " > ") + "`"));
+            Assert.That(readme, Does.Contain("`" + SceneBuilder.DefaultScenePath + "`"));
+            Assert.That(readme, Does.Contain(typeof(SceneBuilder).FullName + "." + nameof(SceneBuilder.Build)));
+            Assert.That(readme, Does.Contain(SceneBuilder.ScenePathArgument + " " + SceneBuilder.DefaultScenePath));
         }
 
         private static string Read(string relative)
