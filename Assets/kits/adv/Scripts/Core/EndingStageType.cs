@@ -12,7 +12,7 @@ namespace Adv.Core
         public const string ResultFlagItem = "resultFlag";
         public const string BranchesItem = "branches";
 
-        public const string IdItem = CaseJsonLists.IdItem;
+        public const string IdItem = SpecJsonReader.IdItem;
         public const string ScriptIdItem = "scriptId";
         public const string ConditionsItem = "conditions";
 
@@ -32,7 +32,7 @@ namespace Adv.Core
             }
 
             var resultFlag = SpecJsonReader.RequireText(fields, ResultFlagItem);
-            var branches = CaseJsonLists.ReadUnique(fields, BranchesItem, BranchItemNames, ReadBranch, b => b.Id, "branch");
+            var branches = SpecJsonReader.ReadUniqueList(fields, BranchesItem, BranchItemNames, ReadBranch, b => b.Id, "branch", MissingList.Required);
             return new EndingStage(resultFlag, branches);
         }
 

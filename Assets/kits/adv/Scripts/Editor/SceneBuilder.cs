@@ -1,7 +1,7 @@
 using System;
-using System.IO;
 using Adv.Core;
 using Adv.Runtime;
+using GameKit.Editor;
 using GameKit.Runtime;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -23,6 +23,9 @@ namespace Adv.Editor
         public const string BootstrapName = "Adv";
         public const string WindowName = "MessageWindow";
         public const string MainCameraTag = "MainCamera";
+
+        // ログと例外に出すシーンの種類
+        public const string Kind = "adv";
 
         [MenuItem(MenuPath)]
         public static void BuildFromMenu()
@@ -51,61 +54,38 @@ namespace Adv.Editor
         public static string ResolveScenePath(string[] args, string argument, string defaultPath)
         {
             // core は既定の保存先を確かめないが、このキットは呼ぶ側が渡した既定も組む前に断ってきたので、その約束を残す。
-            ValidateScenePath(defaultPath);
+            GameKit.Editor.ScenePathArgument.Validate(defaultPath);
             return GameKit.Editor.ScenePathArgument.Resolve(args, argument, defaultPath);
-        }
-
-        public static void ValidateScenePath(string path)
-        {
-            if (string.IsNullOrWhiteSpace(path))
-            {
-                throw new ArgumentException("the scene path must not be empty", nameof(path));
-            }
-
-            if (!path.StartsWith("Assets/", StringComparison.Ordinal)
-                || !path.EndsWith(".unity", StringComparison.Ordinal)
-                || path.Contains("//")
-                || Array.IndexOf(path.Split('/'), "..") >= 0
-                || Array.IndexOf(path.Split('/'), ".") >= 0)
-            {
-                throw new ArgumentException("the scene path must be a .unity file under Assets/ without '.', '..' or empty folders: '" + path + "'", nameof(path));
-            }
         }
 
         public static CaseContent LoadContent()
         {
-            return LoadContent(default);
+            return LoadContent(null);
         }
 
         // 空の欄はキットのファイルで埋めて読む。Play の Awake と同じ埋め方にし、組んだときに読めた事件と遊ぶ事件を食い違わせないため。
         // 事件には既定の中身が無いので、読めなければ TuningJsonException か ArgumentException のまま断り、遊べないシーンを保存しない。
-        public static CaseContent LoadContent(DataFiles data)
+        public static CaseContent LoadContent(DataFileSet data)
         {
-            return Bootstrap.LoadContent(data.WithResources());
+            return Bootstrap.LoadContent(ResourcePaths.WithKitFiles(data));
         }
 
         public static Scene BuildScene(string path)
         {
-            return BuildScene(path, default);
+            return BuildScene(path, null);
         }
 
-        // data はブートストラップの欄に入れ、Play でもそのファイルを読ませる。キットのファイルを使うなら default を渡す。
-        public static Scene BuildScene(string path, DataFiles data)
+        // data はブートストラップの欄に入れ、Play でもそのファイルを読ませる。キットのファイルを使うなら null を渡す。
+        // SceneBuilderSteps.Begin を使わないのは、事件を読めるか確かめてから保存先のフォルダを作り、開いているシーンを閉じるため。
+        public static Scene BuildScene(string path, DataFileSet data)
         {
-            ValidateScenePath(path);
-            if (EditorApplication.isPlayingOrWillChangePlaymode)
-            {
-                throw new InvalidOperationException("leave Play Mode before building the adv scene");
-            }
-
+            var folder = SceneBuilderSteps.FolderOf(path);
+            SceneBuilderSteps.RefuseInPlayMode(Kind);
             var content = LoadContent(data);
-            EnsureFolder(Path.GetDirectoryName(path)?.Replace('\\', '/'));
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            SceneBuilderSteps.EnsureFolder(folder);
+            var scene = SceneBuilderSteps.NewEmptyScene();
             PopulateScene(scene, content, data);
-            if (!EditorSceneManager.SaveScene(scene, path))
-            {
-                throw new IOException("the adv scene could not be saved to '" + path + "'");
-            }
+            SceneBuilderSteps.Save(scene, path, Kind);
 
             Debug.Log($"{Log.Tag} built '{path}'; press Play, choose with the arrow keys and Enter, save from the list opened with M");
             return scene;
@@ -113,11 +93,11 @@ namespace Adv.Editor
 
         public static Bootstrap PopulateScene(Scene scene, CaseContent content)
         {
-            return PopulateScene(scene, content, default);
+            return PopulateScene(scene, content, null);
         }
 
         // content は組む前に読めることを確かめた事件。シーンには残さず、Play で欄のファイルから読み直す。
-        public static Bootstrap PopulateScene(Scene scene, CaseContent content, DataFiles data)
+        public static Bootstrap PopulateScene(Scene scene, CaseContent content, DataFileSet data)
         {
             if (!scene.IsValid() || !scene.isLoaded)
             {
@@ -152,24 +132,6 @@ namespace Adv.Editor
             bootstrap.Wire(window, stage, camera);
             EditorSceneManager.MarkSceneDirty(scene);
             return bootstrap;
-        }
-
-        private static void EnsureFolder(string folder)
-        {
-            if (string.IsNullOrEmpty(folder) || AssetDatabase.IsValidFolder(folder))
-            {
-                return;
-            }
-
-            var slash = folder.LastIndexOf('/');
-            var parent = slash > 0 ? folder.Substring(0, slash) : null;
-            if (parent == null)
-            {
-                throw new ArgumentException("the folder must be under Assets: '" + folder + "'", nameof(folder));
-            }
-
-            EnsureFolder(parent);
-            AssetDatabase.CreateFolder(parent, folder.Substring(slash + 1));
         }
     }
 }

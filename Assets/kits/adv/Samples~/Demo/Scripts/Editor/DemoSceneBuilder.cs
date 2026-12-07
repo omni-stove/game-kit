@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Adv.Core;
 using Adv.Editor;
 using Adv.Runtime;
+using GameKit.Runtime;
 using UnityEditor;
 using UnityEditor.Compilation;
 using UnityEditor.SceneManagement;
@@ -85,23 +86,13 @@ namespace Adv.Samples.Demo.Editor
 
         // 1 つでも欠けていればキットのファイルで黙って埋めずに断る。サンプルの事件にキットの文やセーブが混ざると、
         // どちらの JSON の誤りかが分からず、キットの事件のセーブを読みにいくことにもなるため。
-        public static DataFiles LoadData()
+        public static DataFileSet LoadData()
         {
-            var data = DataFiles.FromResources(ResourcesFolder);
+            var data = ResourcePaths.DataFilesIn(ResourcesFolder);
             var missing = new List<string>();
-            foreach (var (asset, file) in new[]
+            foreach (var file in data.Names)
             {
-                (data.Characters, CaseFiles.CharactersFile),
-                (data.Places, CaseFiles.PlacesFile),
-                (data.Evidence, CaseFiles.EvidenceFile),
-                (data.Scripts, CaseFiles.ScriptsFile),
-                (data.Chapters, CaseFiles.ChaptersFile),
-                (data.InputActions, ResourcePaths.InputActionsFile),
-                (data.Strings, ResourcePaths.StringsFile),
-                (data.SaveSlots, ResourcePaths.SaveSlotsFile),
-            })
-            {
-                if (asset == null)
+                if (!data.IsSet(file))
                 {
                     missing.Add(file);
                 }

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Adv.Core;
+using Adv.Runtime;
+using GameKit.Core;
 
 namespace Adv.Tests
 {
@@ -44,14 +46,15 @@ namespace Adv.Tests
         {
             var files = new Dictionary<string, string>(StringComparer.Ordinal)
             {
-                [CaseFiles.PathIn(CaseFiles.Folder, CaseFiles.CharactersFile)] = Characters,
-                [CaseFiles.PathIn(CaseFiles.Folder, CaseFiles.PlacesFile)] = Places,
-                [CaseFiles.PathIn(CaseFiles.Folder, CaseFiles.EvidenceFile)] = Evidence,
-                [CaseFiles.PathIn(CaseFiles.Folder, CaseFiles.ScriptsFile)] = Scripts,
-                [CaseFiles.PathIn(CaseFiles.Folder, CaseFiles.ChaptersFile)] = Chapters,
+                [CaseFiles.CharactersFile] = Characters,
+                [CaseFiles.PlacesFile] = Places,
+                [CaseFiles.EvidenceFile] = Evidence,
+                [CaseFiles.ScriptsFile] = Scripts,
+                [CaseFiles.ChaptersFile] = Chapters,
             };
 
-            return CaseContentJson.Read(path => files.TryGetValue(path, out var text) ? text : null);
+            return CaseContentJson.Read(
+                file => new ContentSource(files.TryGetValue(file, out var text) ? text : null, ResourcePaths.CaseSourceName(file)));
         }
     }
 }

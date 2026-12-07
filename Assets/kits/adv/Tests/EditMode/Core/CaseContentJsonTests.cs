@@ -7,6 +7,8 @@ namespace Adv.Core.Tests
     public sealed class CaseContentJsonTests
     {
         private static readonly string[] _calmAndSurprised = { "calm", "surprised" };
+        private static readonly string[] _idAndType = { ChapterJson.IdItem, ChapterJson.TypeItem };
+        private static readonly string[] _novelOnly = { NovelStageType.NovelId };
 
         [Test]
         public void EveryFileIsReadIntoOneCase()
@@ -131,7 +133,7 @@ namespace Adv.Core.Tests
         [Test]
         public void AStageTypeAddedByTheGameReadsItsOwnItemsAndChecksItsReferences()
         {
-            var types = StageTypeSet.Default.With(new HeldStageType());
+            var types = StageTypeSets.Default.With(new HeldStageType());
             var chapters = "{\"chapters\": [{\"id\": \"ch\", \"nameKey\": \"k\", \"stages\": ["
                 + "{\"id\": \"search\", \"type\": \"held\", \"placeId\": \"cellar\"}]}]}";
 
@@ -150,7 +152,19 @@ namespace Adv.Core.Tests
         [Test]
         public void AStageTypeCannotTakeTheItemsTheChapterReads()
         {
-            Assert.Throws<ArgumentException>(() => StageTypeSet.Default.With(new ClashingStageType()));
+            var e = Assert.Throws<ArgumentException>(() => StageTypeSets.Default.With(new ClashingStageType()));
+
+            Assert.That(e.Message, Does.StartWith("the stage type 'clash' cannot have its own 'type' item"));
+            Assert.That(StageTypeSets.ReservedItems, Is.EqualTo(_idAndType));
+            Assert.That(StageTypeSets.Default.Ids, Is.EqualTo(_novelOnly));
+        }
+
+        [Test]
+        public void AMissingFileIsRefusedWithTheFolderItBelongsIn()
+        {
+            var e = Assert.Throws<TuningJsonException>(() => TestCase.Read(TestCase.Files(CaseFiles.PlacesFile, null)));
+
+            Assert.That(e.Message, Does.Contain("'Adv/places.json' was not found; an adventure needs every file under Resources/Adv"));
         }
 
         [Test]

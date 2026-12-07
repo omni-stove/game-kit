@@ -8,7 +8,7 @@ namespace Adv.Core
     {
         public const string ChaptersItem = "chapters";
 
-        public const string IdItem = CaseJsonLists.IdItem;
+        public const string IdItem = SpecJsonReader.IdItem;
         public const string NameKeyItem = "nameKey";
         public const string StagesItem = "stages";
 
@@ -26,18 +26,18 @@ namespace Adv.Core
         public static IReadOnlyList<string> StageItemNames { get; } = new[] { IdItem, TypeItem };
 
         // 段階が指す先は catalog で確かめるので、人物・場所・証拠品・スクリプトを先に読んでから渡す。
-        public static IReadOnlyList<ChapterSpec> Parse(string text, string sourceName, CaseCatalog catalog, StageTypeSet stageTypes = null)
+        public static IReadOnlyList<ChapterSpec> Parse(string text, string sourceName, CaseCatalog catalog, StoryTypeSet<IStageType> stageTypes = null)
         {
             if (catalog == null)
             {
                 throw new ArgumentNullException(nameof(catalog));
             }
 
-            var types = stageTypes ?? StageTypeSet.Default;
+            var types = stageTypes ?? StageTypeSets.Default;
             return SpecJsonReader.Read(text, sourceName, _kind, MaxDepth, ItemNames, fields =>
             {
-                var chapters = CaseJsonLists.ReadUnique(
-                    fields, ChaptersItem, ChapterItemNames, entry => ReadChapter(entry, types, catalog), c => c.Id, "chapter");
+                var chapters = SpecJsonReader.ReadUniqueList(
+                    fields, ChaptersItem, ChapterItemNames, entry => ReadChapter(entry, types, catalog), c => c.Id, "chapter", MissingList.Required);
                 if (chapters.Count == 0)
                 {
                     throw fields.Rejected(ChaptersItem, "there must be at least one chapter");
@@ -47,7 +47,7 @@ namespace Adv.Core
             });
         }
 
-        private static ChapterSpec ReadChapter(ServerDataJson.Fields entry, StageTypeSet types, CaseCatalog catalog)
+        private static ChapterSpec ReadChapter(ServerDataJson.Fields entry, StoryTypeSet<IStageType> types, CaseCatalog catalog)
         {
             var id = SpecJsonReader.RequireText(entry, IdItem);
             var nameKey = SpecJsonReader.RequireText(entry, NameKeyItem);
@@ -71,7 +71,7 @@ namespace Adv.Core
         }
 
         private static StageSpec ReadStage(
-            ServerDataJson.Fields chapter, JsonNode node, int index, List<string> anyItem, StageTypeSet types, CaseCatalog catalog)
+            ServerDataJson.Fields chapter, JsonNode node, int index, List<string> anyItem, StoryTypeSet<IStageType> types, CaseCatalog catalog)
         {
             // 種類によって書ける項目が違うので、まずどの種類の項目も通して type だけを読み、その種類の項目で読み直す。
             var head = chapter.Element(node, StagesItem, index, anyItem);
@@ -91,7 +91,7 @@ namespace Adv.Core
             });
         }
 
-        private static List<string> AllItemNames(StageTypeSet types)
+        private static List<string> AllItemNames(StoryTypeSet<IStageType> types)
         {
             var names = new List<string>(StageItemNames);
             foreach (var id in types.Ids)

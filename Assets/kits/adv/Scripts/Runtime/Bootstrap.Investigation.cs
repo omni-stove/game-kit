@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Adv.Core;
 using GameKit.Core;
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Adv.Runtime
@@ -22,7 +23,7 @@ namespace Adv.Runtime
             {
                 if (_investigationView == null)
                 {
-                    _investigationView = _investigationPrefab.Instantiate(transform, () => CreateStandIn<StandInInvestigationView>("Investigation (stand-in)"));
+                    _investigationView = StandIns.CreateOrPrefab<InvestigationView, StandInInvestigationView>(_investigationPrefab, transform, "Investigation (stand-in)");
                     _investigationView.Hide();
                 }
 
@@ -47,7 +48,7 @@ namespace Adv.Runtime
                     if (i != PointedSpot)
                     {
                         PointedSpot = i;
-                        Sounds.Play(_audio, _sounds.Cursor);
+                        _sounds.Cursor.Play(_audio);
                         _screensDirty = true;
                         ShowScreens();
                     }
@@ -114,8 +115,8 @@ namespace Adv.Runtime
                 return;
             }
 
-            PointedSpot = Wrap(PointedSpot + step, count);
-            Sounds.Play(_audio, _sounds.Cursor);
+            PointedSpot = MenuFocus.Move(PointedSpot, step, count);
+            _sounds.Cursor.Play(_audio);
         }
 
         private void ExaminePointed()
@@ -129,7 +130,7 @@ namespace Adv.Runtime
 
             // 調べたスクリプトがすぐに終わって段階まで終えても順に読めるよう、調べる前にログを出す。
             var spot = spots[PointedSpot];
-            Sounds.Play(_audio, _sounds.Choose);
+            _sounds.Choose.Play(_audio);
             Debug.Log(Log.Examined(run.Stage.Id, run.Place.PlaceId, spot.Id), this);
             run.Examine(spot.Id);
         }
@@ -142,7 +143,7 @@ namespace Adv.Runtime
                 return;
             }
 
-            Sounds.Play(_audio, _sounds.Choose);
+            _sounds.Choose.Play(_audio);
             run.MoveTo(placeId);
         }
 
@@ -154,7 +155,7 @@ namespace Adv.Runtime
                 return;
             }
 
-            Sounds.Play(_audio, _sounds.Choose);
+            _sounds.Choose.Play(_audio);
             Debug.Log(Log.Asked(run.Stage.Id, characterId, topicId), this);
             run.Ask(characterId, topicId);
         }

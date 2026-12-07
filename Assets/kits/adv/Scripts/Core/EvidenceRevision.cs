@@ -17,7 +17,7 @@ namespace Adv.Core
                 throw new ArgumentException("the revision of evidence '" + EvidenceId + "' changes neither the name nor the description", nameof(descriptionKey));
             }
 
-            Conditions = InvestigationLists.Copy(conditions, nameof(conditions));
+            Conditions = SpecLists.Copy(conditions, nameof(conditions));
         }
 
         public string EvidenceId { get; }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using Adv.Core;
 using GameKit.Core;
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Adv.Runtime
@@ -210,23 +211,23 @@ namespace Adv.Runtime
                 case MenuKind.SaveSlots:
                     if (Save(number))
                     {
-                        Sounds.Play(_audio, _sounds.Choose);
+                        _sounds.Choose.Play(_audio);
                         ToggleSystemMenu();
                     }
                     else
                     {
-                        Sounds.Play(_audio, _sounds.Wrong);
+                        _sounds.Wrong.Play(_audio);
                     }
 
                     break;
                 case MenuKind.LoadSlots:
                     if (Load(number))
                     {
-                        Sounds.Play(_audio, _sounds.Choose);
+                        _sounds.Choose.Play(_audio);
                     }
                     else
                     {
-                        Sounds.Play(_audio, _sounds.Wrong);
+                        _sounds.Wrong.Play(_audio);
                     }
 
                     break;

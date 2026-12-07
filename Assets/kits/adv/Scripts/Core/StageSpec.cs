@@ -13,7 +13,7 @@ namespace Adv.Core
 
         public string Id { get; }
 
-        // StageTypeSet に登録した段階の種類の Id
+        // StageTypeSets で作った組に登録した段階の種類の Id
         public string Type { get; }
 
         // 中身の型は段階の種類ごとに違うので、object で持ち、検査と開始のときに種類が自分の型へ戻す。

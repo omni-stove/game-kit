@@ -42,34 +42,33 @@ namespace Adv.Core.Tests
             + "]}"
             + "]}";
 
-        public static string PathOf(string file) => CaseFiles.PathIn(CaseFiles.Folder, file);
+        // キットの Runtime が誤りに添える名前と同じ形にする。
+        public static string SourceOf(string file) => CaseFiles.Folder + "/" + file + ".json";
 
-        public static string SourceOf(string file) => CaseFiles.SourceName(PathOf(file));
-
-        // 渡したファイルだけを差し替え、null を渡したファイルは見つからなかったことにする。
+        // 渡したファイルだけを差し替え、null を渡したファイルは見つからなかったことにする。キーは CaseFiles のファイル名。
         public static Dictionary<string, string> Files(string file = null, string text = null)
         {
             var files = new Dictionary<string, string>(StringComparer.Ordinal)
             {
-                [PathOf(CaseFiles.CharactersFile)] = Characters,
-                [PathOf(CaseFiles.PlacesFile)] = Places,
-                [PathOf(CaseFiles.EvidenceFile)] = Evidence,
-                [PathOf(CaseFiles.ScriptsFile)] = Scripts,
-                [PathOf(CaseFiles.ChaptersFile)] = Chapters,
+                [CaseFiles.CharactersFile] = Characters,
+                [CaseFiles.PlacesFile] = Places,
+                [CaseFiles.EvidenceFile] = Evidence,
+                [CaseFiles.ScriptsFile] = Scripts,
+                [CaseFiles.ChaptersFile] = Chapters,
             };
 
             if (file != null)
             {
-                files[PathOf(file)] = text;
+                files[file] = text;
             }
 
             return files;
         }
 
-        public static CaseContent Read(Dictionary<string, string> files = null, StageTypeSet stageTypes = null)
+        public static CaseContent Read(Dictionary<string, string> files = null, StoryTypeSet<IStageType> stageTypes = null)
         {
-            var source = files ?? Files();
-            return CaseContentJson.Read(path => source.TryGetValue(path, out var text) ? text : null, stageTypes: stageTypes);
+            var texts = files ?? Files();
+            return CaseContentJson.Read(file => new ContentSource(texts.TryGetValue(file, out var text) ? text : null, SourceOf(file)), stageTypes: stageTypes);
         }
 
         public static StoryScriptRunner Runner(CaseProgress progress)

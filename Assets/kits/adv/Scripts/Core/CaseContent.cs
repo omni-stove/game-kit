@@ -7,7 +7,7 @@ namespace Adv.Core
     // 遊び始めてから途中で止まらないよう、章の段階が指す先をすべて組み立てるときに確かめる。
     public sealed class CaseContent
     {
-        public CaseContent(CaseCatalog catalog, IReadOnlyList<ChapterSpec> chapters, StageTypeSet stageTypes = null)
+        public CaseContent(CaseCatalog catalog, IReadOnlyList<ChapterSpec> chapters, StoryTypeSet<IStageType> stageTypes = null)
         {
             Catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             if (chapters == null)
@@ -22,7 +22,7 @@ namespace Adv.Core
             }
 
             Chapters = Array.AsReadOnly(SpecLists.UniqueById(chapters, c => c.Id, nameof(chapters)));
-            StageTypes = stageTypes ?? StageTypeSet.Default;
+            StageTypes = stageTypes ?? StageTypeSets.Default;
 
             foreach (var chapter in Chapters)
             {
@@ -54,7 +54,7 @@ namespace Adv.Core
         // 書いた順に遊ぶ。章の最後の段階を終えると次の章の最初の段階へ進む。
         public IReadOnlyList<ChapterSpec> Chapters { get; }
 
-        public StageTypeSet StageTypes { get; }
+        public StoryTypeSet<IStageType> StageTypes { get; }
 
         public ChapterSpec FindChapter(string id)
         {

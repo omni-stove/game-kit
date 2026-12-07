@@ -12,11 +12,6 @@ namespace Adv.Runtime
     // 画面の文はキーで引き、進行 (Adv.Core) には表示の文と UI の型を持たせない。
     public sealed partial class Bootstrap : MonoBehaviour
     {
-        private static readonly string[] _caseFiles =
-        {
-            CaseFiles.CharactersFile, CaseFiles.PlacesFile, CaseFiles.EvidenceFile, CaseFiles.ScriptsFile, CaseFiles.ChaptersFile,
-        };
-
         [SerializeField]
         private AssetOverride<TextAsset> _characters;
 
@@ -93,7 +88,7 @@ namespace Adv.Runtime
         public event Action<CaseProgress> GameStarted;
 
         // キットが見せる段階の種類。ゲームが自分で事件を読むときも、この組を CaseContentJson.Read に渡せば Begin で遊べる。
-        public static StageTypeSet StageTypes { get; } = ConfrontationStageTypes.AddTo(StageTypeSet.Default.With(new InvestigationStageType()));
+        public static StoryTypeSet<IStageType> StageTypes { get; } = ConfrontationStageTypes.AddTo(StageTypeSets.Default.With(new InvestigationStageType()));
 
         public CaseContent Content { get; private set; }
 
@@ -142,7 +137,7 @@ namespace Adv.Runtime
             {
                 if (_choices == null)
                 {
-                    _choices = _choicePrefab.Instantiate(transform, () => CreateStandIn<StandInChoiceView>("Choices (stand-in)"));
+                    _choices = StandIns.CreateOrPrefab<ChoiceView, StandInChoiceView>(_choicePrefab, transform, "Choices (stand-in)");
                     _choices.Hide();
                 }
 
@@ -156,7 +151,7 @@ namespace Adv.Runtime
             {
                 if (_backlog == null)
                 {
-                    _backlog = _backlogPrefab.Instantiate(transform, () => CreateStandIn<StandInBacklogView>("Backlog (stand-in)"));
+                    _backlog = StandIns.CreateOrPrefab<BacklogView, StandInBacklogView>(_backlogPrefab, transform, "Backlog (stand-in)");
                     _backlog.Hide();
                 }
 
@@ -164,9 +159,16 @@ namespace Adv.Runtime
             }
         }
 
-        // 欄に入れた JSON。空の欄は Play の始めに Resources/Adv のファイルで埋める。
-        public DataFiles Data => new DataFiles(
-            _characters.Asset, _places.Asset, _evidence.Asset, _scripts.Asset, _chapters.Asset, _inputActions.Asset, _strings.Asset, _saveSlots.Asset);
+        // 欄に入れた JSON。名前は ResourcePaths.DataFileNames で、空の欄は Play の始めに Resources/Adv のファイルで埋める。
+        public DataFileSet Data => new DataFileSet(ResourcePaths.DataFileNames)
+            .Set(CaseFiles.CharactersFile, _characters.Asset)
+            .Set(CaseFiles.PlacesFile, _places.Asset)
+            .Set(CaseFiles.EvidenceFile, _evidence.Asset)
+            .Set(CaseFiles.ScriptsFile, _scripts.Asset)
+            .Set(CaseFiles.ChaptersFile, _chapters.Asset)
+            .Set(ResourcePaths.InputActionsFile, _inputActions.Asset)
+            .Set(ResourcePaths.StringsFile, _strings.Asset)
+            .Set(ResourcePaths.SaveSlotsFile, _saveSlots.Asset);
 
         public void Wire(MessageWindow window, NovelStageView stage, Camera camera)
         {
@@ -176,16 +178,17 @@ namespace Adv.Runtime
         }
 
         // シーンビルダーがキットの外の JSON を欄に入れる口。Play の Awake はここで入れたファイルを読む。
-        public void UseData(DataFiles data)
+        // data が null か、data に無い名前の欄は空にし、Resources/Adv のファイルを読ませる。
+        public void UseData(DataFileSet data)
         {
-            _characters = data.Characters;
-            _places = data.Places;
-            _evidence = data.Evidence;
-            _scripts = data.Scripts;
-            _chapters = data.Chapters;
-            _inputActions = data.InputActions;
-            _strings = data.Strings;
-            _saveSlots = data.SaveSlots;
+            _characters = FileIn(data, CaseFiles.CharactersFile);
+            _places = FileIn(data, CaseFiles.PlacesFile);
+            _evidence = FileIn(data, CaseFiles.EvidenceFile);
+            _scripts = FileIn(data, CaseFiles.ScriptsFile);
+            _chapters = FileIn(data, CaseFiles.ChaptersFile);
+            _inputActions = FileIn(data, ResourcePaths.InputActionsFile);
+            _strings = FileIn(data, ResourcePaths.StringsFile);
+            _saveSlots = FileIn(data, ResourcePaths.SaveSlotsFile);
         }
 
         // 台詞・話者・選択肢・バックログ・調査と対決の画面の文をこれで引く。渡さなければキーをそのまま見せる。
@@ -213,21 +216,19 @@ namespace Adv.Runtime
         }
 
         // 事件には既定の中身が無いので、読めなければ TuningJsonException か ArgumentException で断る。
-        public static CaseContent LoadContent(DataFiles data)
+        // data は事件の 5 つのファイルの名前を持つ組。
+        public static CaseContent LoadContent(DataFileSet data)
         {
-            return CaseContentJson.Read(
-                path =>
-                {
-                    foreach (var file in _caseFiles)
-                    {
-                        if (string.Equals(path, CaseFiles.PathIn(ResourcePaths.Folder, file), StringComparison.Ordinal))
-                        {
-                            var asset = data.Case(file);
-                            return asset != null ? asset.text : null;
-                        }
-                    }
+            if (data == null)
+            {
+                throw new ArgumentNullException(nameof(data));
+            }
 
-                    return null;
+            return CaseContentJson.Read(
+                file =>
+                {
+                    var asset = data.Get(file);
+                    return new ContentSource(asset != null ? asset.text : null, ResourcePaths.CaseSourceName(file));
                 },
                 stageTypes: StageTypes);
         }
@@ -282,7 +283,7 @@ namespace Adv.Runtime
             EnsureWindow();
             EnsureStage();
             _stage.Aim(_camera);
-            Sounds.Loop(_music, _sounds.Music);
+            _sounds.Music.Loop(_music);
         }
 
         // 前の事件を外して progress に替え、begin で最初の段階に入れる。
@@ -400,7 +401,7 @@ namespace Adv.Runtime
                     }
                     else if (Script != null && _window.Press() == MessagePress.Advance)
                     {
-                        Sounds.Play(_audio, _sounds.Advance);
+                        _sounds.Advance.Play(_audio);
                     }
 
                     break;
@@ -432,8 +433,8 @@ namespace Adv.Runtime
                 return;
             }
 
-            SelectedOption = Wrap(SelectedOption + step, Script.Options.Count);
-            Sounds.Play(_audio, _sounds.Cursor);
+            SelectedOption = MenuFocus.Move(SelectedOption, step, Script.Options.Count);
+            _sounds.Cursor.Play(_audio);
             ShowChoices();
         }
 
@@ -446,7 +447,7 @@ namespace Adv.Runtime
             // 選んだ先ですぐに次の選択肢や段階の終わりが来てもよいよう、選ぶ前に閉じてログを出す。
             Choices.Hide();
             _choicesShown = false;
-            Sounds.Play(_audio, _sounds.Choose);
+            _sounds.Choose.Play(_audio);
             Debug.Log(Log.Chose(stageId, index, option.LineKey), this);
             script.Choose(index);
         }
@@ -502,7 +503,7 @@ namespace Adv.Runtime
             }
 
             BacklogSelected = next;
-            Sounds.Play(_audio, _sounds.Cursor);
+            _sounds.Cursor.Play(_audio);
             _backlogShown = false;
             ShowBacklog();
         }
@@ -565,7 +566,7 @@ namespace Adv.Runtime
 
         private void Awake()
         {
-            var data = Data.WithResources();
+            var data = ResourcePaths.WithKitFiles(Data);
             CaseContent content;
             try
             {
@@ -578,7 +579,7 @@ namespace Adv.Runtime
                 return;
             }
 
-            var input = data.InputActions;
+            var input = data.Get(ResourcePaths.InputActionsFile);
             if (input == null)
             {
                 Debug.LogError(Log.InputMissing(ResourcePaths.InputActionsPath), this);
@@ -600,7 +601,7 @@ namespace Adv.Runtime
             // ゲームが表を渡していなければ、欄か Resources/Adv の表で引く。
             if (_text.Source == null)
             {
-                var table = LoadStrings(data.Strings);
+                var table = LoadStrings(data.Get(ResourcePaths.StringsFile));
                 if (table != null)
                 {
                     Use(new TextLookup(() => table));
@@ -609,7 +610,7 @@ namespace Adv.Runtime
 
             if (Saves == null)
             {
-                UseSaves(StorySaveSlotFiles.CreateDefault(data.SaveSlots));
+                UseSaves(StorySaveSlotFiles.CreateDefault(data.Get(ResourcePaths.SaveSlotsFile)));
             }
 
             Open(content);
@@ -725,12 +726,9 @@ namespace Adv.Runtime
             return source;
         }
 
-        private T CreateStandIn<T>(string name)
-            where T : Component
+        private static TextAsset FileIn(DataFileSet data, string name)
         {
-            var standIn = new GameObject(name);
-            standIn.transform.SetParent(transform, false);
-            return standIn.AddComponent<T>();
+            return data != null && data.Contains(name) ? data.Get(name) : null;
         }
 
         private void Subscribe(CaseProgress progress)
@@ -903,14 +901,9 @@ namespace Adv.Runtime
         private void OnEvidenceAdded(string evidenceId)
         {
             Debug.Log(Log.EvidenceAdded(evidenceId), this);
-            Sounds.Play(_audio, _sounds.Evidence);
+            _sounds.Evidence.Play(_audio);
             _stage.ShowEvidence(evidenceId);
             _screensDirty = true;
-        }
-
-        private static int Wrap(int index, int count)
-        {
-            return count <= 0 ? -1 : ((index % count) + count) % count;
         }
     }
 }

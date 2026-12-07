@@ -132,7 +132,7 @@ namespace Adv.Core.Tests
         [Test]
         public void AStageTypeAddedByTheGamePlaysInTheSameOrder()
         {
-            var types = StageTypeSet.Default.With(new HeldStageType());
+            var types = StageTypeSets.Default.With(new HeldStageType());
             var chapters = "{\"chapters\": [{\"id\": \"ch\", \"nameKey\": \"k\", \"stages\": ["
                 + "{\"id\": \"search\", \"type\": \"held\", \"placeId\": \"cellar\"},"
                 + "{\"id\": \"after\", \"type\": \"novel\", \"scriptId\": \"interlude\"}]}]}";

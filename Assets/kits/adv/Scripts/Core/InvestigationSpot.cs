@@ -14,7 +14,7 @@ namespace Adv.Core
             Area = area ?? throw new ArgumentNullException(nameof(area));
             ScriptId = SpecLists.Id(scriptId, nameof(scriptId));
             AgainScriptId = SpecGuard.ReferenceId(againScriptId);
-            Conditions = InvestigationLists.Copy(conditions, nameof(conditions));
+            Conditions = SpecLists.Copy(conditions, nameof(conditions));
         }
 
         public string Id { get; }

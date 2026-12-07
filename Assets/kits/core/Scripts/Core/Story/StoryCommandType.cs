@@ -28,12 +28,6 @@ namespace GameKit.Core
             for (var i = 0; i < names.Length; i++)
             {
                 names[i] = SpecLists.Id(itemNames[i], nameof(itemNames));
-                if (string.Equals(names[i], StoryScriptJson.TypeItem, StringComparison.Ordinal)
-                    || string.Equals(names[i], StoryScriptJson.LabelItem, StringComparison.Ordinal))
-                {
-                    throw new ArgumentException("the item '" + names[i] + "' is read by every command and cannot be one of the command's own items", nameof(itemNames));
-                }
-
                 if (Array.IndexOf(names, names[i], 0, i) >= 0)
                 {
                     throw new ArgumentException("itemNames contains '" + names[i] + "' twice", nameof(itemNames));

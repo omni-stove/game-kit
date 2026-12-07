@@ -12,7 +12,7 @@ namespace Adv.Core
             NameKey = SpecLists.Id(nameKey, nameof(nameKey));
             ScriptId = SpecLists.Id(scriptId, nameof(scriptId));
             AgainScriptId = SpecGuard.ReferenceId(againScriptId);
-            Conditions = InvestigationLists.Copy(conditions, nameof(conditions));
+            Conditions = SpecLists.Copy(conditions, nameof(conditions));
         }
 
         public string Id { get; }

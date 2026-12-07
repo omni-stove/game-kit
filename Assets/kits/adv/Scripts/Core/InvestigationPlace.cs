@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using GameKit.Core;
 
@@ -12,9 +13,9 @@ namespace Adv.Core
             IReadOnlyList<StoryFlagCondition> conditions = null)
         {
             PlaceId = SpecLists.Id(placeId, nameof(placeId));
-            Spots = InvestigationLists.Unique(spots, s => s.Id, nameof(spots));
-            People = InvestigationLists.Unique(people, p => p.CharacterId, nameof(people));
-            Conditions = InvestigationLists.Copy(conditions, nameof(conditions));
+            Spots = Array.AsReadOnly(SpecLists.UniqueById(SpecLists.Copy(spots, nameof(spots)), s => s.Id, nameof(spots)));
+            People = Array.AsReadOnly(SpecLists.UniqueById(SpecLists.Copy(people, nameof(people)), p => p.CharacterId, nameof(people)));
+            Conditions = SpecLists.Copy(conditions, nameof(conditions));
         }
 
         // places.json の場所の Id
