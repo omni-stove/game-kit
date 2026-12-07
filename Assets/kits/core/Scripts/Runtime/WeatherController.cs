@@ -22,6 +22,8 @@ namespace GameKit.Runtime
 
         public const float DefaultRainVolume = 0.6f;
 
+        public const float DefaultRainLightScale = 0.5f;
+
         [Header("ルール")]
         // 型を ScriptableObject にするのは、ジャンルのキットのルールのアセット (IWeatherRules を持つもの) を core から名指しせずに配線するため。
         [SerializeField, Tooltip("オフラインで天候と時刻の Id を読む対戦ルール (IWeatherRules を持つアセット)。オンラインではサーバーから届いたルールの Id で選び直す")]
@@ -43,8 +45,11 @@ namespace GameKit.Runtime
         [SerializeField, Tooltip("光の水平の向き (度)")]
         private float _lightYawDegrees = DefaultLightYawDegrees;
 
-        [SerializeField, Tooltip("光の色と強さを、選んだ時刻でキーフレームから引く時刻の進め役。空ならゲームが差し込んだ読み方 (TimeOfDayController.TuningSource) のもの、それも無ければ Resources/Tuning/time-of-day")]
+        [SerializeField, Tooltip("光の色と強さを、選んだ時刻でキーフレームから引く時刻の進め役。空ならゲームが差し込んだ読み方 (TimeOfDayController.TuningSource) のもの、それも無ければ Resources/Tuning/time-of-day。この光と同じ光を動かしていれば、光の向きと色は時刻に任せ、雨の暗さだけを掛ける")]
         private TimeOfDayController _timeOfDay;
+
+        [SerializeField, Range(0f, 1f), Tooltip("雨の強さ 1 で光の強さに掛ける値。雨が弱ければ 1 との間を取る")]
+        private float _rainLightScale = DefaultRainLightScale;
 
         [Header("雨")]
         [SerializeField, Tooltip("雨の ParticleSystem を持つプレハブ。カメラに付いて動く。空なら簡単な雨を作る")]
@@ -77,6 +82,7 @@ namespace GameKit.Runtime
         private SceneLook _original;
         private bool _captured;
         private Light _builtSun;
+        private TimeOfDayController _filteredTimeOfDay;
         private GameObject _rain;
         private ParticleSystem _builtRain;
         private ParticleSystem[] _rainSystems;
@@ -143,7 +149,13 @@ namespace GameKit.Runtime
             set => _timeOfDay = value;
         }
 
-        public TimeOfDaySpec LightSpec => _timeOfDay != null ? _timeOfDay.Spec : TimeOfDayController.Tuning;
+        public float RainLightScale
+        {
+            get => _rainLightScale;
+            set => _rainLightScale = Mathf.Clamp01(value);
+        }
+
+        public TimeOfDaySpec LightSpec =>_timeOfDay != null ? _timeOfDay.Spec : TimeOfDayController.Tuning;
 
         public GameObject RainPrefab
         {
@@ -258,6 +270,7 @@ namespace GameKit.Runtime
                 _captured = false;
             }
 
+            ReleaseTimeOfDay();
             _current = null;
         }
 
@@ -316,16 +329,34 @@ namespace GameKit.Runtime
         private void Show(WeatherChoice choice)
         {
             var light = LightToUse();
+            var timeOfDay = _timeOfDay != null && _timeOfDay.TargetLight == light ? _timeOfDay : null;
             if (!_captured)
             {
-                _original = SceneLook.Capture(light == _builtSun ? null : light);
+                // 時刻と同じ光の元の値は時刻の側が持つので、こちらでも持つと戻す値が二重になる。
+                _original = SceneLook.Capture(light == _builtSun || timeOfDay != null ? null : light);
                 _captured = true;
             }
 
-            var shown = LightSpec.LightAt(choice.TimeOfDayHours);
-            light.transform.rotation = Quaternion.Euler(choice.LightPitchDegrees, _lightYawDegrees, 0f);
-            light.color = ToColor(shown.Color);
-            light.intensity = shown.Intensity;
+            var scale = Mathf.Lerp(1f, _rainLightScale, choice.RainIntensity);
+            if (timeOfDay != null)
+            {
+                if (_filteredTimeOfDay != timeOfDay)
+                {
+                    ReleaseTimeOfDay();
+                }
+
+                _filteredTimeOfDay = timeOfDay;
+                timeOfDay.SetLightFilter(Color.white, scale);
+            }
+            else
+            {
+                ReleaseTimeOfDay();
+                var shown = LightSpec.LightAt(choice.TimeOfDayHours);
+                light.transform.rotation = Quaternion.Euler(choice.LightPitchDegrees, _lightYawDegrees, 0f);
+                light.color = ToColor(shown.Color);
+                light.intensity = shown.Intensity * scale;
+            }
+
             RenderSettings.sun = light;
 
             // 空の映り込みのままだと夜でも昼の明るさが残るので、時刻の色で一様に照らす。
@@ -338,6 +369,16 @@ namespace GameKit.Runtime
             RenderSettings.fogColor = ToColor(choice.FogColor);
 
             ShowRain(choice);
+        }
+
+        private void ReleaseTimeOfDay()
+        {
+            if (_filteredTimeOfDay != null)
+            {
+                _filteredTimeOfDay.ClearLightFilter();
+            }
+
+            _filteredTimeOfDay = null;
         }
 
         private Light LightToUse()
