@@ -6,6 +6,8 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class SpecGuardScalarTests
     {
+        private static readonly string[] CombatOnly = { "combat" };
+
         [TestCase(0f)]
         [TestCase(-3.5f)]
         [TestCase(float.MaxValue)]
@@ -29,8 +31,8 @@ namespace GameKit.Core.Tests
         [TestCase("  dash ", "dash")]
         public void RequiredReferenceIdTrimsLikeReferenceId(string id, string expected)
         {
-            Assert.That(SpecGuard.RequiredReferenceId(id, "id"), Is.EqualTo(expected));
-            Assert.That(SpecGuard.RequiredReferenceId(id, "id"), Is.EqualTo(SpecGuard.ReferenceId(id)));
+            Assert.That(SpecGuard.RequiredReferenceId(id, nameof(id)), Is.EqualTo(expected));
+            Assert.That(SpecGuard.RequiredReferenceId(id, nameof(id)), Is.EqualTo(SpecGuard.ReferenceId(id)));
             Assert.That(SpecGuard.IsReferenceId(id), Is.True);
         }
 
@@ -53,7 +55,7 @@ namespace GameKit.Core.Tests
             var timer = new AutosaveTimer(AutosaveSpec.Default);
             timer.Hold("  combat ");
 
-            Assert.That(timer.ActiveReasons, Is.EquivalentTo(new[] { "combat" }));
+            Assert.That(timer.ActiveReasons, Is.EquivalentTo(CombatOnly));
             Assert.That(Assert.Throws<ArgumentException>(() => timer.Hold(" ")).ParamName, Is.EqualTo("reasonId"));
             Assert.That(PlayerProfile.Empty.WithAchievement(" first ").HasAchievement("first"), Is.True);
             Assert.That(Assert.Throws<ArgumentException>(() => PlayerProfile.Empty.WithAchievement(" ")).ParamName, Is.EqualTo("id"));
