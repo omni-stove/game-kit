@@ -61,7 +61,24 @@ namespace GameKit.Samples.Minimal
         public const string PresencePlaying = MinimalPlatform.PresencePlayingKey;
         public const string PresenceEnded = MinimalPlatform.PresenceEndedKey;
         public const string LoadingHint = "minimal.loading.hint";
-        public const string CutsceneSkip = "minimal.cutscene.skip";
+        public const string StorySpeakerGuide = "minimal.story.speaker.guide";
+        public const string StoryOverview = "minimal.story.overview";
+        public const string StoryTargets = "minimal.story.targets";
+        public const string StoryFriend = "minimal.story.friend";
+        public const string StoryPlayer = "minimal.story.player";
+        public const string StoryAsk = "minimal.story.ask";
+        public const string StoryChoiceReady = "minimal.story.choice.ready";
+        public const string StoryChoiceWait = "minimal.story.choice.wait";
+        public const string StoryCalm = "minimal.story.calm";
+        public const string StoryCheer = "minimal.story.cheer";
+        public const string StoryControls = "minimal.story.controls";
+        public const string StoryOn = "minimal.story.on";
+        public const string StoryOff = "minimal.story.off";
+        public const string StorySkippingRead = "minimal.story.skipping.read";
+        public const string StorySkippingAll = "minimal.story.skipping.all";
+        public const string StoryChoose = "minimal.story.choose";
+        public const string StoryOption = "minimal.story.option";
+        public const string StoryOptionSelected = "minimal.story.option.selected";
         public const string Stats = "minimal.hud.stats";
         public const string Equipped = "minimal.hud.equipped";
         public const string EquippedNone = "minimal.equipment.none";
@@ -147,7 +164,24 @@ namespace GameKit.Samples.Minimal
             PresencePlaying,
             PresenceEnded,
             LoadingHint,
-            CutsceneSkip,
+            StorySpeakerGuide,
+            StoryOverview,
+            StoryTargets,
+            StoryFriend,
+            StoryPlayer,
+            StoryAsk,
+            StoryChoiceReady,
+            StoryChoiceWait,
+            StoryCalm,
+            StoryCheer,
+            StoryControls,
+            StoryOn,
+            StoryOff,
+            StorySkippingRead,
+            StorySkippingAll,
+            StoryChoose,
+            StoryOption,
+            StoryOptionSelected,
             Stats,
             Equipped,
             EquippedNone,
@@ -178,6 +212,20 @@ namespace GameKit.Samples.Minimal
             NoticeTravelNone,
             NoticeTravelBlocked,
         };
+
+        // 飛ばしていなければ null を返し、行を出さない。
+        public static string StorySkippingKey(MessageSkipMode skip)
+        {
+            switch (skip)
+            {
+                case MessageSkipMode.ReadOnly:
+                    return StorySkippingRead;
+                case MessageSkipMode.All:
+                    return StorySkippingAll;
+                default:
+                    return null;
+            }
+        }
 
         // 着けたか外したかは結果だけでは分からないので、呼ぶ側が今の中身を渡す。
         public static string EquipNoticeKey(EquipmentResult result, bool wearing)

@@ -74,8 +74,11 @@ namespace GameKit.Samples.Minimal
         [SerializeField, Tooltip("テレメトリの送り先の JSON。空なら Resources/" + MinimalResources.TelemetryPath + " から読む")]
         private AssetOverride<TextAsset> _telemetry;
 
-        [SerializeField, Tooltip("試合の前に流すカットの JSON。空なら Resources/" + MinimalResources.CutscenePath + " から読む")]
+        [SerializeField, Tooltip("ストーリーから呼ぶカットの一覧の JSON。空なら Resources/" + MinimalResources.CutscenePath + " から読む")]
         private AssetOverride<TextAsset> _cutsceneJson;
+
+        [SerializeField, Tooltip("試合の前に流すストーリーの JSON。空なら Resources/" + MinimalResources.OpeningStoryPath + " から読む")]
+        private AssetOverride<TextAsset> _openingStory;
 
         [SerializeField, Tooltip("的のかけらの他に持てる物と、始めに持つ物の JSON。空なら Resources/" + MinimalResources.ItemsPath + " から読む")]
         private AssetOverride<TextAsset> _items;
@@ -104,8 +107,14 @@ namespace GameKit.Samples.Minimal
         [SerializeField, Tooltip("画面効果の JSON。ScreenEffects の欄が空のときに使い、これも空なら Resources/" + MinimalResources.ScreenEffectsPath + " から読む")]
         private AssetOverride<TextAsset> _screenEffectsTuning;
 
-        [SerializeField, Tooltip("試合の前のカットを流す部品。空ならカットを流さずに試合を始める")]
+        [SerializeField, Tooltip("ストーリーのカメラの命令を流す部品。空ならストーリーを流さずに試合を始める")]
         private CutscenePlayer _cutscene;
+
+        [SerializeField, Tooltip("ストーリーの台詞を出す窓。空ならこの物に足す")]
+        private MessageWindow _messageWindow;
+
+        [SerializeField, Tooltip("ストーリーのカメラの命令を CutscenePlayer につなぐ部品。空ならこの物に足す")]
+        private StoryCutsceneDirector _storyDirector;
 
         [SerializeField, Tooltip("プレイヤーを追うカメラの部品。空ならカメラに足す")]
         private CameraRig _cameraRig;
@@ -156,6 +165,9 @@ namespace GameKit.Samples.Minimal
         private GameObject _touch;
         private bool _listeningForDevices;
         private InputActionReference _skipReference;
+        private FileSaveStorage _local;
+        private TextLookup _storyText;
+        private float _choiceAxis;
         private MinimalTravelMarkers _travelMarkers;
         private readonly List<FastTravelPoint> _found = new List<FastTravelPoint>();
         private MinimalCameraWork _cameraWork;
@@ -251,9 +263,20 @@ namespace GameKit.Samples.Minimal
 
         public CutscenePlayer Cutscene => _cutscene;
 
-        public CutsceneSpec CutsceneSpec { get; private set; }
+        public MessageWindow MessageWindow => _messageWindow;
+
+        public StoryCutsceneDirector StoryDirector => _storyDirector;
+
+        public CutsceneCatalog Cutscenes { get; private set; } = CutsceneCatalog.Empty;
+
+        // 読めなければ null で、ストーリーを流さずに試合を始める。
+        public StoryScript OpeningStory { get; private set; }
 
         public MinimalOpening Opening { get; private set; }
+
+        // ストーリーを終えた後もカットが保持したカメラを戻すまでは、CutscenePlayer がカメラを持っているとみなす。
+        public bool HoldsCamera =>
+            (Opening != null && Opening.IsPlaying) || (_cutscene != null && (_cutscene.IsPlaying || _cutscene.IsHolding));
 
         // 同意を尋ねている間と一時停止の間は、遊びを進めない。
         public bool IsHeld => (Consent != null && Consent.IsAsking) || IsPaused;
@@ -333,6 +356,24 @@ namespace GameKit.Samples.Minimal
             Wire(stage, camera, volume, sun, autoPauser, timeOfDay, cutscene);
             _cameraRig = cameraRig;
             _screenEffects = screenEffects;
+        }
+
+        public void Wire(
+            MinimalStage stage,
+            Camera camera,
+            VolumeApplier volume,
+            Light sun,
+            AutoPauser autoPauser,
+            TimeOfDayController timeOfDay,
+            CutscenePlayer cutscene,
+            CameraRig cameraRig,
+            ScreenEffects screenEffects,
+            MessageWindow messageWindow,
+            StoryCutsceneDirector storyDirector)
+        {
+            Wire(stage, camera, volume, sun, autoPauser, timeOfDay, cutscene, cameraRig, screenEffects);
+            _messageWindow = messageWindow;
+            _storyDirector = storyDirector;
         }
 
         // やり直すたびにカットを見せないよう、カットは起動して最初の試合の前にだけ流し、ここではすぐ始める。
@@ -557,6 +598,7 @@ namespace GameKit.Samples.Minimal
 
             var folder = Path.Combine(Application.persistentDataPath, SaveFolderName);
             var local = new FileSaveStorage(folder);
+            _local = local;
 
             // 同意の答えは同意を待つ同期に通さず手元へ置く。同意の前に同意の記録を送らないため。
             Consent = new MinimalConsent(
@@ -616,7 +658,8 @@ namespace GameKit.Samples.Minimal
             Colors = new MinimalColors(MinimalData.ReadPalettes(Text(_palettes, MinimalResources.PalettesPath, out var palettesName), palettesName));
             Colors.Changed += ApplyColors;
             _touchSpec = MinimalData.ReadTouchControls(Text(_touchControls, MinimalResources.TouchControlsPath, out var touchName), touchName);
-            CutsceneSpec = MinimalData.ReadCutscene(Text(_cutsceneJson, MinimalResources.CutscenePath, out var cutsceneName), cutsceneName);
+            Cutscenes = MinimalData.ReadCutscenes(Text(_cutsceneJson, MinimalResources.CutscenePath, out var cutsceneName), cutsceneName);
+            OpeningStory = MinimalData.ReadOpeningStory(Text(_openingStory, MinimalResources.OpeningStoryPath, out var storyName), storyName, Cutscenes);
 
             EnsureAutoPauser();
             EnsureTimeOfDay();
@@ -726,9 +769,9 @@ namespace GameKit.Samples.Minimal
 
             if (_skipReference != null)
             {
-                if (_cutscene != null && _cutscene.SkipAction == _skipReference)
+                if (_storyDirector != null && _storyDirector.SkipEventAction == _skipReference)
                 {
-                    _cutscene.SkipAction = null;
+                    _storyDirector.SkipEventAction = null;
                 }
 
                 Destroy(_skipReference);
@@ -781,6 +824,12 @@ namespace GameKit.Samples.Minimal
             {
                 var language = Texts.SelectNext();
                 Debug.Log($"{LogTag} language is now {GameLanguages.Code(language)}; saved to '{Texts.Store.Key}'");
+
+                // 窓は見せている台詞の文を覚えているので、引き直させて今の台詞も新しい言語で出す。
+                if (_messageWindow != null && _storyText != null)
+                {
+                    _messageWindow.Use(_storyText);
+                }
             }
 
             if (Controls.Mute.WasPressedThisFrame())
@@ -817,19 +866,25 @@ namespace GameKit.Samples.Minimal
                 return;
             }
 
-            // 同意を尋ねる文の後ろでカットが進まないよう、答え終わってから流し始める。
+            // 同意を尋ねる文の後ろでストーリーが進まないよう、答え終わってから流し始める。
             if (Opening != null && Opening.IsWaiting)
             {
                 Opening.Begin();
             }
 
-            // CameraRig と CutscenePlayer のどちらの LateUpdate が先に走っても、カットの間は CameraRig に書かせない。
-            _cameraWork?.Hold(Opening != null && Opening.IsPlaying);
+            // CameraRig と CutscenePlayer のどちらの LateUpdate が先に走っても、カメラの命令とストーリーの間は CameraRig に書かせない。
+            _cameraWork?.Hold(HoldsCamera);
 
-            // スキップの入力は CutscenePlayer が自分で読むので、ここではカットの間の遊びの入力だけを止める。
-            if (Opening != null && Opening.LocksInput)
+            // イベントスキップの入力は StoryCutsceneDirector が自分で読むので、ここでは台詞の入力を渡し、遊びの入力を止める。
+            if (Opening != null && Opening.IsPlaying)
             {
-                return;
+                Opening.Handle(ReadStoryInput());
+
+                // 最後の台詞を送った押下で跳ばないよう、ストーリーを終えたフレームも遊びの入力を読まない。
+                if (Opening.LocksInput || Opening.IsDone)
+                {
+                    return;
+                }
             }
 
             if (Controls.Rebind.WasPressedThisFrame())
@@ -1236,43 +1291,107 @@ namespace GameKit.Samples.Minimal
             }
         }
 
-        // サンプルのカットは時間を止めない (JSON の timeScaleReason が空)。試合を始める前に流すので、止める動きがまだ無いため。
+        // サンプルのカットとストーリーは時間を止めない (JSON の timeScaleReason が空)。試合を始める前に流すので、止める動きがまだ無いため。
         private void SetUpOpening()
         {
             TimeScaleArbiter.Pause = this;
-            if (CutsceneSpec != null && _cutscene == null)
+            if (OpeningStory != null && _cutscene == null)
             {
-                Debug.LogWarning($"{LogTag} no {nameof(CutscenePlayer)} is set on the bootstrap; starting the round without the cutscene (rerun the scene builder)", this);
+                Debug.LogWarning($"{LogTag} no {nameof(CutscenePlayer)} is set on the bootstrap; starting the round without the opening story (rerun the scene builder)", this);
             }
 
-            if (_cutscene != null)
+            EnsureStory();
+            StoryScriptRunner runner = null;
+            if (OpeningStory != null)
             {
-                // 入力の定義は Play の始めに JSON から作るので、シーンに置けない参照をここで作って渡す。
-                _skipReference = InputActionReference.Create(Controls.Skip);
-                _cutscene.SkipAction = _skipReference;
-                if (_cutscene.TargetCamera == null)
+                try
                 {
-                    _cutscene.TargetCamera = _camera;
+                    runner = MinimalOpening.CreateRunner(OpeningStory, Cutscenes);
+                }
+                catch (ArgumentException e)
+                {
+                    Debug.LogError($"{LogTag} the opening story '{OpeningStory.Id}' cannot run: {e.Message}; starting the round without it", this);
                 }
             }
 
-            Opening = new MinimalOpening(_cutscene, CutsceneSpec, OnOpeningEnded);
+            if (_cutscene != null && _cutscene.TargetCamera == null)
+            {
+                _cutscene.TargetCamera = _camera;
+            }
+
+            Opening = new MinimalOpening(runner, _storyDirector, _messageWindow, _cutscene, Cutscenes, _local, OnOpeningEnded);
         }
 
-        private void OnOpeningEnded(CutsceneEndReason? reason)
+        // 部品の JSON の欄が空ならサンプルの JSON を入れる。キットの既定 (Resources/Tuning/story-cutscene) はサンプルに無いため。
+        private void EnsureStory()
+        {
+            if (_messageWindow == null)
+            {
+                _messageWindow = GetComponent<MessageWindow>();
+                if (_messageWindow == null)
+                {
+                    _messageWindow = gameObject.AddComponent<MessageWindow>();
+                }
+            }
+
+            _storyText = new TextLookup(() => Texts.Table);
+            _messageWindow.Use(_storyText);
+
+            if (_storyDirector == null)
+            {
+                _storyDirector = GetComponent<StoryCutsceneDirector>();
+                if (_storyDirector == null)
+                {
+                    _storyDirector = gameObject.AddComponent<StoryCutsceneDirector>();
+                }
+            }
+
+            if (!_storyDirector.Tuning.IsSet)
+            {
+                _storyDirector.Use(MinimalData.ReadStoryCutscene(
+                    Text(default, MinimalResources.StoryCutscenePath, out var storyCutsceneName), storyCutsceneName));
+            }
+
+            // 入力の定義は Play の始めに JSON から作るので、シーンに置けない参照をここで作って渡す。Bind で読み始めるので、その前に渡す。
+            if (_storyDirector.SkipEventAction == null)
+            {
+                _skipReference = InputActionReference.Create(Controls.SkipEvent);
+                _storyDirector.SkipEventAction = _skipReference;
+            }
+        }
+
+        private MinimalStoryInput ReadStoryInput()
+        {
+            if (Controls.IsRebinding)
+            {
+                return MinimalStoryInput.None;
+            }
+
+            var y = Controls.Move.ReadValue<Vector2>().y;
+            var step = MinimalOpening.SelectionStep(_choiceAxis, y);
+            _choiceAxis = y;
+            return new MinimalStoryInput(
+                Controls.Advance.WasPressedThisFrame(),
+                Controls.AutoAdvance.WasPressedThisFrame(),
+                Controls.SkipRead.WasPressedThisFrame(),
+                Controls.SkipAll.WasPressedThisFrame(),
+                step);
+        }
+
+        private void OnOpeningEnded(bool completed)
         {
             _cameraWork?.Hold(false);
 
-            // カットの間に NewGame で始め直していれば、もう始まっているので二度は始めない。
+            // ストーリーの間に NewGame で始め直していれば、もう始まっているので二度は始めない。
             if (Game == null || Game.State != GameModeState.Waiting)
             {
                 return;
             }
 
             Debug.Log(
-                reason.HasValue
-                    ? $"{LogTag} the round starts after the cutscene '{CutsceneSpec.Id}' ({reason.Value})"
-                    : $"{LogTag} the round starts without a cutscene",
+                completed
+                    ? $"{LogTag} the round starts after the opening story '{OpeningStory.Id}'"
+                    : $"{LogTag} the round starts without the opening story",
                 this);
             Game.Start();
         }

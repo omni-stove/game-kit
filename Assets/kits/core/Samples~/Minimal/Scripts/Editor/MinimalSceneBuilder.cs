@@ -27,6 +27,7 @@ namespace GameKit.Samples.Minimal.Editor
         public const string CameraName = "Main Camera";
         public const string BootstrapName = "Minimal";
         public const string CutsceneName = "Cutscene";
+        public const string StoryName = "Story";
         public const string MainCameraTag = "MainCamera";
 
         public static readonly Vector3 LightEulerAngles = new Vector3(50f, -30f, 0f);
@@ -123,12 +124,12 @@ namespace GameKit.Samples.Minimal.Editor
                 factions != null ? AssetDatabase.GetAssetPath(factions) : MinimalResources.FactionsPath);
         }
 
-        public static CutsceneSpec LoadCutscene()
+        public static CutsceneCatalog LoadCutscenes()
         {
-            var cutscene = Resources.Load<TextAsset>(MinimalResources.CutscenePath);
-            return MinimalData.ReadCutscene(
-                cutscene != null ? cutscene.text : null,
-                cutscene != null ? AssetDatabase.GetAssetPath(cutscene) : MinimalResources.CutscenePath);
+            var cutscenes = Resources.Load<TextAsset>(MinimalResources.CutscenePath);
+            return MinimalData.ReadCutscenes(
+                cutscenes != null ? cutscenes.text : null,
+                cutscenes != null ? AssetDatabase.GetAssetPath(cutscenes) : MinimalResources.CutscenePath);
         }
 
         public static MinimalCutsceneAnchors LoadCutsceneAnchors()
@@ -149,7 +150,7 @@ namespace GameKit.Samples.Minimal.Editor
 
             EnsureFolder(Path.GetDirectoryName(path)?.Replace('\\', '/'));
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            PopulateScene(scene, LoadSpec(), LoadFactions(), LoadCutscene(), LoadCutsceneAnchors());
+            PopulateScene(scene, LoadSpec(), LoadFactions(), LoadCutscenes(), LoadCutsceneAnchors());
             if (!EditorSceneManager.SaveScene(scene, path))
             {
                 throw new IOException("the Minimal scene could not be saved to '" + path + "'");
@@ -169,9 +170,9 @@ namespace GameKit.Samples.Minimal.Editor
             return PopulateScene(scene, spec, factions, null, null);
         }
 
-        // cutscene が null でも CutscenePlayer は置き、目印だけを置かない。ブートストラップの欄に別のカットを入れても流せるようにするため。
+        // cutscenes が null でも CutscenePlayer とストーリーの部品は置き、目印だけを置かない。ブートストラップの欄に別のカットを入れても流せるようにするため。
         public static MinimalBootstrap PopulateScene(
-            Scene scene, MinimalSpec spec, FactionTable factions, CutsceneSpec cutscene, MinimalCutsceneAnchors anchors)
+            Scene scene, MinimalSpec spec, FactionTable factions, CutsceneCatalog cutscenes, MinimalCutsceneAnchors anchors)
         {
             if (!scene.IsValid() || !scene.isLoaded)
             {
@@ -226,10 +227,16 @@ namespace GameKit.Samples.Minimal.Editor
             var stage = MinimalStage.Create(spec, new MinimalLook(), friendly);
             SceneManager.MoveGameObjectToScene(stage.gameObject, scene);
 
-            var player = PlaceCutscene(cutscene, anchors ?? MinimalCutsceneAnchors.Empty, camera);
+            var player = PlaceCutscene(cutscenes, anchors ?? MinimalCutsceneAnchors.Empty, camera);
             SceneManager.MoveGameObjectToScene(player.gameObject, scene);
 
-            bootstrap.Wire(stage, camera, volume, light, autoPauser, timeOfDay, player, cameraRig, screenEffects);
+            // 窓と部品の JSON は Play の始めにブートストラップが入れる。ここで欄に入れると、JSON を差し替えるたびに組み直すことになるため。
+            var story = new GameObject(StoryName);
+            var messageWindow = story.AddComponent<MessageWindow>();
+            var storyDirector = story.AddComponent<StoryCutsceneDirector>();
+            SceneManager.MoveGameObjectToScene(story, scene);
+
+            bootstrap.Wire(stage, camera, volume, light, autoPauser, timeOfDay, player, cameraRig, screenEffects, messageWindow, storyDirector);
             EditorSceneManager.MarkSceneDirty(scene);
             return bootstrap;
         }
@@ -252,23 +259,23 @@ namespace GameKit.Samples.Minimal.Editor
 #endif
         }
 
-        private static CutscenePlayer PlaceCutscene(CutsceneSpec cutscene, MinimalCutsceneAnchors anchors, Camera camera)
+        private static CutscenePlayer PlaceCutscene(CutsceneCatalog cutscenes, MinimalCutsceneAnchors anchors, Camera camera)
         {
             var root = new GameObject(CutsceneName);
             var player = root.AddComponent<CutscenePlayer>();
             player.TargetCamera = camera;
-            if (cutscene == null)
+            if (cutscenes == null)
             {
                 return player;
             }
 
-            foreach (var id in MinimalCutsceneAnchors.IdsUsedBy(cutscene))
+            foreach (var id in MinimalCutsceneAnchors.IdsUsedBy(cutscenes))
             {
                 var anchor = anchors.Find(id);
                 if (anchor == null)
                 {
                     // 置けない目印は Play の始めに CutscenePlayer も知らせるが、組んだときに直す先を示しておく。
-                    Debug.LogWarning($"{LogTag} the cutscene '{cutscene.Id}' uses the anchor '{id}', but Resources/{MinimalResources.CutsceneAnchorsPath}.json has no position for it; not placing it");
+                    Debug.LogWarning($"{LogTag} the cutscenes use the anchor '{id}', but Resources/{MinimalResources.CutsceneAnchorsPath}.json has no position for it; not placing it");
                     continue;
                 }
 
