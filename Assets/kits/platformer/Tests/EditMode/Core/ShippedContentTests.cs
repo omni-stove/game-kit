@@ -275,9 +275,9 @@ namespace Platformer.Core.Tests
                 Source("tuning.json"), Source("abilities.json"), Source("enemies.json"), Source("behaviors.json"), Source("rooms.json"), problems);
         }
 
-        private static Source Source(string file)
+        private static ContentSource Source(string file)
         {
-            return new Source(File.ReadAllText(PathOf(file)), file);
+            return new ContentSource(File.ReadAllText(PathOf(file)), file);
         }
 
         private static void AssertSameNode(BehaviorNodeSpec actual, BehaviorNodeSpec expected, string where)

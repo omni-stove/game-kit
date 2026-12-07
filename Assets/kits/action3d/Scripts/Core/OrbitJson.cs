@@ -50,28 +50,14 @@ namespace Action3D.Core
         }
 
         // カメラの調整値の誤りで遊べなくならないよう、読めなければ既定値で続け、理由を problems に 1 行残す (呼ぶ側がログに出す)。
-        public static OrbitSpec Read(Source source, ICollection<string> problems)
+        public static OrbitSpec Read(ContentSource source, ICollection<string> problems)
         {
             if (problems == null)
             {
                 throw new System.ArgumentNullException(nameof(problems));
             }
 
-            if (!source.Found)
-            {
-                problems.Add(Log.SourceMissing(source.Name));
-                return OrbitSpec.Default;
-            }
-
-            try
-            {
-                return Parse(source.Text, source.Name);
-            }
-            catch (TuningJsonException e)
-            {
-                problems.Add(Log.SourceRejected(e.Message));
-                return OrbitSpec.Default;
-            }
+            return ContentSourceReader.ReadOr(source, Parse, OrbitSpec.Default, (problem, detail) => problems.Add(ContentJson.Describe(problem, detail)));
         }
     }
 }

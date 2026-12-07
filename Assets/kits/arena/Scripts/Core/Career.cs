@@ -116,7 +116,7 @@ namespace Arena.Core
         }
 
         // 読めなければ problems に理由を残し、FallbackTournament を使う。
-        public static Tournament ReadTournament(Source source, Content content, ICollection<string> problems)
+        public static Tournament ReadTournament(ContentSource source, Content content, ICollection<string> problems)
         {
             if (content == null)
             {
@@ -128,25 +128,15 @@ namespace Arena.Core
                 throw new ArgumentNullException(nameof(problems));
             }
 
-            if (!source.Found)
-            {
-                problems.Add(Log.SourceMissing(source.Name));
-                return FallbackTournament(content);
-            }
-
-            try
-            {
-                return TournamentJson.Parse(source.Text, source.Name, content);
-            }
-            catch (TuningJsonException e)
-            {
-                problems.Add(Log.SourceRejected(e.Message));
-                return FallbackTournament(content);
-            }
+            return ContentSourceReader.ReadOr(
+                source,
+                (text, name) => TournamentJson.Parse(text, name, content),
+                FallbackTournament(content),
+                (problem, detail) => problems.Add(ContentJson.Describe(problem, detail)));
         }
 
         // 読めなければ problems に理由を残し、FallbackOwned を使う。
-        public static OwnedParts ReadStarter(Source source, Content content, ICollection<string> problems)
+        public static OwnedParts ReadStarter(ContentSource source, Content content, ICollection<string> problems)
         {
             if (content == null)
             {
@@ -158,21 +148,11 @@ namespace Arena.Core
                 throw new ArgumentNullException(nameof(problems));
             }
 
-            if (!source.Found)
-            {
-                problems.Add(Log.SourceMissing(source.Name));
-                return FallbackOwned(content);
-            }
-
-            try
-            {
-                return OwnedPartsJson.ParseStarter(source.Text, source.Name, content.Parts);
-            }
-            catch (TuningJsonException e)
-            {
-                problems.Add(Log.SourceRejected(e.Message));
-                return FallbackOwned(content);
-            }
+            return ContentSourceReader.ReadOr(
+                source,
+                (text, name) => OwnedPartsJson.ParseStarter(text, name, content.Parts),
+                FallbackOwned(content),
+                (problem, detail) => problems.Add(ContentJson.Describe(problem, detail)));
         }
 
         // 既定の並びがゲームの JSON の機体やステージに合わなければ、2 番目 (1 機しか無ければ 1 番目) の機体と 1 番目のステージの 1 回だけにする。

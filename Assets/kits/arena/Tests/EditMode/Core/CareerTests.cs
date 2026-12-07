@@ -132,11 +132,11 @@ namespace Arena.Core.Tests
             var problems = new List<string>();
 
             var tournament = Career.ReadTournament(
-                new Source("{ \"rounds\": [ { \"robotId\": \"robot.swift\", \"stageId\": \"stage.open\", \"rewardPartId\": \"legs.glide\" } ] }", "tournament.json"),
+                new ContentSource("{ \"rounds\": [ { \"robotId\": \"robot.swift\", \"stageId\": \"stage.open\", \"rewardPartId\": \"legs.glide\" } ] }", "tournament.json"),
                 Content.Default,
                 problems);
             var starter = Career.ReadStarter(
-                new Source("{ \"parts\": [\"frame.nimble\", \"legs.spring\", \"gun.needle\", \"bomb.lob\", \"pod.drifter\"], "
+                new ContentSource("{ \"parts\": [\"frame.nimble\", \"legs.spring\", \"gun.needle\", \"bomb.lob\", \"pod.drifter\"], "
                     + "\"loadout\": { \"frame\": \"frame.nimble\", \"legs\": \"legs.spring\", \"gun\": \"gun.needle\", \"bomb\": \"bomb.lob\", \"pod\": \"pod.drifter\" } }",
                     "starter.json"),
                 Content.Default,
@@ -154,8 +154,8 @@ namespace Arena.Core.Tests
         {
             var problems = new List<string>();
 
-            var missing = Career.ReadTournament(new Source(null, "Resources/Arena/tournament.json"), Content.Default, problems);
-            var broken = Career.ReadStarter(new Source("{ not json", "starter.json"), Content.Default, problems);
+            var missing = Career.ReadTournament(new ContentSource(null, "Resources/Arena/tournament.json"), Content.Default, problems);
+            var broken = Career.ReadStarter(new ContentSource("{ not json", "starter.json"), Content.Default, problems);
 
             Assert.That(missing, Is.SameAs(Tournament.Default));
             Assert.That(broken, Is.SameAs(OwnedParts.Starter));

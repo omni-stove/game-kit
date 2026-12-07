@@ -61,11 +61,11 @@ namespace RailShooter.Core.Tests
         {
             var problems = new List<string>();
 
-            var view = ViewJson.Read(new Source(null, "Resources/RailShooter/view.json"), problems);
+            var view = ViewJson.Read(new ContentSource(null, "Resources/RailShooter/view.json"), problems);
 
             Assert.That(view, Is.SameAs(ViewSpec.Default));
             Assert.That(problems, Has.Count.EqualTo(1));
-            Assert.That(problems[0], Does.StartWith(Log.Tag).And.Contain("Resources/RailShooter/view.json"));
+            Assert.That(problems[0], Is.EqualTo("[RailShooter] no 'Resources/RailShooter/view.json' was found; using the built-in defaults"));
         }
 
         [Test]
@@ -73,7 +73,7 @@ namespace RailShooter.Core.Tests
         {
             var problems = new List<string>();
 
-            var view = ViewJson.Read(new Source("{ not json", "view.json"), problems);
+            var view = ViewJson.Read(new ContentSource("{ not json", "view.json"), problems);
 
             Assert.That(view, Is.SameAs(ViewSpec.Default));
             Assert.That(problems, Has.Count.EqualTo(1));
@@ -85,7 +85,7 @@ namespace RailShooter.Core.Tests
         {
             var problems = new List<string>();
 
-            var view = ViewJson.Read(new Source(TestFiles.Read("view.json"), "view.json"), problems);
+            var view = ViewJson.Read(new ContentSource(TestFiles.Read("view.json"), "view.json"), problems);
             var want = ViewSpec.Default;
 
             Assert.That(problems, Is.Empty);
