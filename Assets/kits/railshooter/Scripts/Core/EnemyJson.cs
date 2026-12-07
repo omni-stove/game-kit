@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Numerics;
 using GameKit.Core;
@@ -51,10 +50,8 @@ namespace RailShooter.Core
         {
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
             {
-                var enemies = SpecJsonReader.ReadList(fields, EnemiesItem, EnemyItemNames, ReadEnemy) ?? new List<EnemyKind>();
-                var bosses = SpecJsonReader.ReadList(fields, BossesItem, BossItemNames, ReadBoss) ?? new List<BossKind>();
-                RefuseRepeatedIds(fields, EnemiesItem, enemies, e => e.Id);
-                RefuseRepeatedIds(fields, BossesItem, bosses, b => b.Id);
+                var enemies = SpecJsonReader.ReadUniqueList(fields, EnemiesItem, EnemyItemNames, ReadEnemy, e => e.Id, "enemy", MissingList.Empty);
+                var bosses = SpecJsonReader.ReadUniqueList(fields, BossesItem, BossItemNames, ReadBoss, b => b.Id, "boss", MissingList.Empty);
                 return SpecJsonReader.Build(fields, ItemNames, () => new EnemyCatalog(enemies, bosses));
             });
         }
@@ -79,9 +76,7 @@ namespace RailShooter.Core
         private static BossKind ReadBoss(ServerDataJson.Fields fields)
         {
             var id = SpecJsonReader.RequireText(fields, IdItem);
-            fields.Require(PartsItem);
-            var parts = SpecJsonReader.ReadList(fields, PartsItem, PartItemNames, ReadPart);
-            RefuseRepeatedIds(fields, PartsItem, parts, p => p.Id);
+            var parts = SpecJsonReader.ReadUniqueList(fields, PartsItem, PartItemNames, ReadPart, p => p.Id, "part", MissingList.Required);
             return new BossKind(
                 id,
                 parts,
@@ -120,18 +115,6 @@ namespace RailShooter.Core
                 gun.ReadInt(DamageItem, Gun.DefaultDamage),
                 gun.ReadFloat(RadiusItem, Gun.DefaultRadius),
                 gun.ReadFloat(SecondsItem, Gun.DefaultSeconds)));
-        }
-
-        private static void RefuseRepeatedIds<T>(ServerDataJson.Fields fields, string arrayName, List<T> items, Func<T, string> idOf)
-        {
-            var ids = new HashSet<string>(StringComparer.Ordinal);
-            for (var i = 0; i < items.Count; i++)
-            {
-                if (!ids.Add(idOf(items[i])))
-                {
-                    throw fields.Rejected(fields.ElementPath(arrayName, i) + "." + IdItem, "id '" + idOf(items[i]) + "' is used more than once in " + arrayName);
-                }
-            }
         }
     }
 }
