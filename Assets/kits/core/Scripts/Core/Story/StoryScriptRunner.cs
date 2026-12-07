@@ -181,9 +181,13 @@ namespace GameKit.Core
                 }
             }
 
+            SkipReachedUntil = false;
             RunFrom(Index + 1, true, stopAt);
             return StoryRefusal.None;
         }
+
+        // 直前の SkipEvent が until の位置を実際に通ったか。位置の比較では jump で飛び越えた場合と見分けられない。
+        public bool SkipReachedUntil { get; private set; }
 
         private StoryRefusal Expect(StoryRunnerState state)
         {
@@ -260,6 +264,7 @@ namespace GameKit.Core
 
                 if (index == until)
                 {
+                    SkipReachedUntil = true;
                     skipping = false;
                 }
 
