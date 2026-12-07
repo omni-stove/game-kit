@@ -209,9 +209,11 @@ namespace GameKit.Editor
 
         private static void Replace(string temporary, string path)
         {
+            // Delete してから Move すると、その間に落ちたときや読まれたときに古いファイルも新しいファイルも無くなるので、置き換えは File.Replace に任せる。
             if (File.Exists(path))
             {
-                File.Delete(path);
+                File.Replace(temporary, path, null);
+                return;
             }
 
             File.Move(temporary, path);

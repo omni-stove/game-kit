@@ -3,6 +3,7 @@
     "rootNamespace": "GameKit.Cloth.Editor",
     "references": [
         "GameKit.Cloth",
+        "GameKit.Editor",
         "Unity.Mathematics"
     ],
     "includePlatforms": [
