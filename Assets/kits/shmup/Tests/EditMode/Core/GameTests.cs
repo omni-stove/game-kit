@@ -282,6 +282,28 @@ namespace Shmup.Core.Tests
         }
 
         [Test]
+        public void EnemiesWrittenOutOfOrderAppearInTimeOrderAndSameTimesTogether()
+        {
+            var grunt = Kind(GruntId, new PhaseSpec(health: 1000));
+            var idle = Kind(BossId, new PhaseSpec());
+            var path = new[] { new Vector2(100f, 400f), new Vector2(100f, 100f) };
+            var late = new[] { new Vector2(200f, 400f), new Vector2(200f, 100f) };
+            var game = new Game(Make(
+                new[] { Spawn(1f, GruntId, late), Spawn(0.5f, GruntId, path), Spawn(0.5f, GruntId, path) },
+                Spawn(Never, BossId, new Vector2(192f, 400f)),
+                new[] { grunt, idle }));
+
+            Run(game, InputFrame.None, 30);
+            Assert.That(game.Enemies, Has.Count.EqualTo(2), "both enemies due at half a second come out on the same step");
+            Assert.That(game.Enemies[0].Index, Is.EqualTo(0));
+            Assert.That(game.Enemies[1].Index, Is.EqualTo(1));
+
+            Run(game, InputFrame.None, 30);
+            Assert.That(game.Enemies, Has.Count.EqualTo(3));
+            Assert.That(game.Enemies[2].Position.X, Is.EqualTo(200f).Within(_tolerance), "the one written first comes last");
+        }
+
+        [Test]
         public void ShootingAnEnemyDownScoresItsPoints()
         {
             var grunt = new EnemySpec(GruntId, new[] { new PhaseSpec(health: 3) }, radius: 10f, speed: 60f, score: 250);
@@ -328,6 +350,8 @@ namespace Shmup.Core.Tests
             Assert.That(game.Boss, Is.Not.Null);
             Assert.That(game.Boss.Phase, Is.EqualTo(1));
             Assert.That(game.Boss.IsLastPhase, Is.True);
+            Assert.That(game.Boss.Health.Max, Is.EqualTo(1000), "each phase starts from its own full health");
+            Assert.That(game.Boss.Health.IsDead, Is.False);
             Assert.That(changed, Has.Count.EqualTo(1));
             Assert.That(lines, Has.Member("[Shmup] 'boss' phase 2/2 after the last one was broken"));
             Assert.That(game.EnemyBullets.Count, Is.Zero);

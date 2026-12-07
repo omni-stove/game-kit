@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using GameKit.Navigation;
 
 namespace Rts.Core
@@ -50,12 +49,12 @@ namespace Rts.Core
                 var origin = Cell.Containing(order.Target.Point);
                 var spec = game.Content.Buildings.Find(order.TypeId);
                 var walk = GroundPath.Approach(game, unit, ref state.Path, GroundPath.Beside(game, origin, spec.Width, spec.Height));
-                if (walk == WalkResult.Blocked)
+                if (walk == PathFollowStatus.Blocked)
                 {
                     return OrderStatus.Failed;
                 }
 
-                if (walk == WalkResult.Moving)
+                if (walk == PathFollowStatus.Moving)
                 {
                     return OrderStatus.Running;
                 }
@@ -83,12 +82,12 @@ namespace Rts.Core
 
             var reach = GroundPath.Approach(
                 game, unit, ref state.Path, GroundPath.Beside(game, building.Cell, building.Spec.Width, building.Spec.Height));
-            if (reach == WalkResult.Blocked)
+            if (reach == PathFollowStatus.Blocked)
             {
                 return OrderStatus.Failed;
             }
 
-            if (reach == WalkResult.Moving)
+            if (reach == PathFollowStatus.Moving)
             {
                 return OrderStatus.Running;
             }
@@ -98,7 +97,7 @@ namespace Rts.Core
 
         private sealed class State
         {
-            public List<Cell> Path;
+            public PathFollower Path;
 
             public int BuildingId { get; set; }
         }
