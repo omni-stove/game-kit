@@ -9,8 +9,8 @@ namespace GameKit.Runtime
     [DisallowMultipleComponent]
     public sealed class BotVehicleDriver : MonoBehaviour
     {
-        private const float StandInClearanceRadius = 0.4f;
-        private const float StandInClearanceHeight = 1.8f;
+        [SerializeField, Tooltip("代わりの運転手の大きさ (Create > GameKit > Bot Vehicle Driver Settings)。空なら既定値")]
+        private BotVehicleDriverSettings _settings;
 
         [SerializeField, Tooltip("運転する乗り物。空なら自分か親から探す")]
         private Vehicle _vehicle;
@@ -97,6 +97,20 @@ namespace GameKit.Runtime
         }
 
         public IVehicleRider Rider => _rider;
+
+        public BotVehicleDriverSettings Settings
+        {
+            get => _settings;
+            set => _settings = value;
+        }
+
+        public float StandInClearanceRadius => _settings != null
+            ? PositiveOr(_settings.StandInClearanceRadius, BotVehicleDriverSettings.DefaultStandInClearanceRadius)
+            : BotVehicleDriverSettings.DefaultStandInClearanceRadius;
+
+        public float StandInClearanceHeight => _settings != null
+            ? PositiveOr(_settings.StandInClearanceHeight, BotVehicleDriverSettings.DefaultStandInClearanceHeight)
+            : BotVehicleDriverSettings.DefaultStandInClearanceHeight;
 
         public bool IsStandInSeated => _standIn != null && _standIn.Seat != null;
 
@@ -389,6 +403,11 @@ namespace GameKit.Runtime
                 _reverseThrottle);
         }
 
+        private static float PositiveOr(float value, float fallback)
+        {
+            return value > 0f && !float.IsInfinity(value) ? value : fallback;
+        }
+
         // 運転席に座る人がいなくても走らせるための代わりの運転手。当たり判定を持たない子を体にして、乗り物の当たり判定を消させないようにする。
         private sealed class StandInRider : IVehicleRider
         {
@@ -420,9 +439,9 @@ namespace GameKit.Runtime
 
             public float FeetBelowRoot => 0f;
 
-            public float ClearanceRadius => StandInClearanceRadius;
+            public float ClearanceRadius => _driver != null ? _driver.StandInClearanceRadius : BotVehicleDriverSettings.DefaultStandInClearanceRadius;
 
-            public float ClearanceHeight => StandInClearanceHeight;
+            public float ClearanceHeight => _driver != null ? _driver.StandInClearanceHeight : BotVehicleDriverSettings.DefaultStandInClearanceHeight;
 
             public bool CanBoard => _driver != null && _driver.enabled && _driver.gameObject.activeInHierarchy;
 

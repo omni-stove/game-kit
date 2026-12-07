@@ -45,11 +45,54 @@ namespace GameKit.Runtime.Tests
         [Test]
         public void TheAnimatorValuesKeepTheNamesTheAction3DModelsWereMadeFor()
         {
-            Assert.That(HumanFigure.SpeedParameter, Is.EqualTo("Speed"));
-            Assert.That(HumanFigure.StrideRateParameter, Is.EqualTo("StrideRate"));
-            Assert.That(HumanFigure.GroundedParameter, Is.EqualTo("Grounded"));
+            Assert.That(HumanFigure.DefaultSpeedParameter, Is.EqualTo("Speed"));
+            Assert.That(HumanFigure.DefaultStrideRateParameter, Is.EqualTo("StrideRate"));
+            Assert.That(HumanFigure.DefaultGroundedParameter, Is.EqualTo("Grounded"));
             Assert.That(HumanFigure.DefaultSharpness, Is.EqualTo(12f));
             Assert.That(HumanFigure.DefaultHipShare, Is.EqualTo(0.6f));
+        }
+
+        [Test]
+        public void ANewFigureWritesTheDefaultAnimatorValueNames()
+        {
+            _body = new GameObject("Model");
+            var figure = _body.AddComponent<HumanFigure>();
+
+            Assert.That(figure.SpeedParameter, Is.EqualTo(HumanFigure.DefaultSpeedParameter));
+            Assert.That(figure.StrideRateParameter, Is.EqualTo(HumanFigure.DefaultStrideRateParameter));
+            Assert.That(figure.GroundedParameter, Is.EqualTo(HumanFigure.DefaultGroundedParameter));
+        }
+
+        [Test]
+        public void TheAnimatorValueNamesCanBeSwappedForAnotherController()
+        {
+            _body = new GameObject("Model");
+            var figure = _body.AddComponent<HumanFigure>();
+
+            figure.SpeedParameter = "MoveBlend";
+            figure.StrideRateParameter = "";
+            figure.GroundedParameter = "OnGround";
+
+            Assert.That(figure.SpeedParameter, Is.EqualTo("MoveBlend"));
+            Assert.That(figure.StrideRateParameter, Is.Empty);
+            Assert.That(figure.GroundedParameter, Is.EqualTo("OnGround"));
+            Assert.DoesNotThrow(() => figure.Drive(new Vector3(1f, 0f, 0f), true));
+        }
+
+        [Test]
+        public void TheAnimatorValueNamesAreSerializedSoAnAssetCanSwapThem()
+        {
+            _body = new GameObject("Model");
+            var figure = _body.AddComponent<HumanFigure>();
+            var serialized = new UnityEditor.SerializedObject(figure);
+            serialized.FindProperty("_speedParameter").stringValue = "Blend";
+            serialized.FindProperty("_strideRateParameter").stringValue = "Rate";
+            serialized.FindProperty("_groundedParameter").stringValue = "Landed";
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            Assert.That(figure.SpeedParameter, Is.EqualTo("Blend"));
+            Assert.That(figure.StrideRateParameter, Is.EqualTo("Rate"));
+            Assert.That(figure.GroundedParameter, Is.EqualTo("Landed"));
         }
 
         [Test]
