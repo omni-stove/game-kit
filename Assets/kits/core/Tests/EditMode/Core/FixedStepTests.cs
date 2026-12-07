@@ -91,5 +91,42 @@ namespace GameKit.Core.Tests
 
             Assert.Throws<ArgumentOutOfRangeException>(() => clock.Advance(seconds));
         }
+
+        [TestCase(1.0, 60, 60)]
+        [TestCase(0.5, 10, 5)]
+        [TestCase(0.51, 10, 6)]
+        [TestCase(0.01, 10, 1)]
+        public void TicksForRoundsTheSecondsUpToWholeTicks(double seconds, int stepsPerSecond, int expected)
+        {
+            Assert.That(FixedStep.TicksFor(seconds, stepsPerSecond), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void TicksForDoesNotAddATickForTheRoundingOfAFloat()
+        {
+            Assert.That(FixedStep.TicksFor(0.1f, 30), Is.EqualTo(3), "0.1f times 30 is a little over 3");
+            Assert.That(FixedStep.TicksFor(0.7f, 10), Is.EqualTo(7));
+        }
+
+        [Test]
+        public void TicksForWaitsAtLeastOneTick()
+        {
+            Assert.That(FixedStep.TicksFor(0.0, 60), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void TicksForStopsAtTheLargestCount()
+        {
+            Assert.That(FixedStep.TicksFor(1e12, 60), Is.EqualTo(int.MaxValue));
+        }
+
+        [TestCase(-0.01, 60)]
+        [TestCase(double.NaN, 60)]
+        [TestCase(double.PositiveInfinity, 60)]
+        [TestCase(1.0, 0)]
+        public void TicksForRefusesTimeOrARateItCannotCount(double seconds, int stepsPerSecond)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => FixedStep.TicksFor(seconds, stepsPerSecond));
+        }
     }
 }

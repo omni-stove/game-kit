@@ -6,6 +6,35 @@ namespace GameKit.World
     public static class WorldGeometry
     {
         private const float _parallelEpsilon = 1e-6f;
+        private const float _minHorizontalLengthSquared = 1e-8f;
+
+        // 水平面 (X と Z) に落とす。Y は高さとして捨てる。
+        public static Vector3 Flat(Vector3 value)
+        {
+            return new Vector3(value.X, 0f, value.Z);
+        }
+
+        public static float HorizontalDistance(Vector3 a, Vector3 b)
+        {
+            var dx = a.X - b.X;
+            var dz = a.Z - b.Z;
+            return (float)Math.Sqrt((dx * dx) + (dz * dz));
+        }
+
+        // 水平の長さが無い (重なっている・真上か真下を向く) か有限でなければ false を返し、向きを決めない。
+        public static bool TryHorizontalDirection(Vector3 value, out Vector3 direction)
+        {
+            var flat = Flat(value);
+            var lengthSquared = flat.LengthSquared();
+            if (!(lengthSquared >= _minHorizontalLengthSquared) || float.IsInfinity(lengthSquared))
+            {
+                direction = Vector3.Zero;
+                return false;
+            }
+
+            direction = flat / (float)Math.Sqrt(lengthSquared);
+            return true;
+        }
 
         public static float Axis(Vector3 v, int axis)
         {

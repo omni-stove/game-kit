@@ -19,6 +19,20 @@ namespace GameKit.Core
 
         public double StepSeconds => 1.0 / StepsPerSecond;
 
+        // 秒を刻みの数に切り上げる。0 秒でも 1 刻みは待たせ、同じ刻みのうちに終わったことにしない。
+        // float の秒に刻みの数を掛けた丸めの誤差で、ちょうどの秒が 1 刻み長くならないよう、わずかに引いてから切り上げる。
+        public static int TicksFor(double seconds, int stepsPerSecond)
+        {
+            if (double.IsNaN(seconds) || double.IsInfinity(seconds) || seconds < 0.0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "seconds must be a non-negative finite number");
+            }
+
+            SpecGuard.AtLeast(stepsPerSecond, 1, nameof(stepsPerSecond));
+            var ticks = Math.Ceiling((seconds * stepsPerSecond) - 1e-6);
+            return ticks >= int.MaxValue ? int.MaxValue : Math.Max(1, (int)ticks);
+        }
+
         // 上限を超えた分は捨てる。持ち越すと、重いフレームの後に刻みが溜まり続けて追いつけなくなる。
         public int Advance(double seconds)
         {

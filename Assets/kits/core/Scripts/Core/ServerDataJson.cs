@@ -94,6 +94,8 @@ namespace GameKit.Core
 
         public sealed class Fields
         {
+            public const string DefaultVector2Axes = "x, y";
+
             private static readonly char[] _nonIntegerMarks = { '.', 'e', 'E' };
 
             private readonly Dictionary<string, JsonNode> _values =
@@ -292,6 +294,88 @@ namespace GameKit.Core
                 if (node.Elements.Count != 3)
                 {
                     throw Invalid(item, node, $"must have 3 numbers (x, y, z), but has {node.Elements.Count.ToString(CultureInfo.InvariantCulture)}");
+                }
+
+                return new Vector3(
+                    ToFloat(item + "[0]", node.Elements[0]),
+                    ToFloat(item + "[1]", node.Elements[1]),
+                    ToFloat(item + "[2]", node.Elements[2]));
+            }
+
+            // 書かなければ null を返す。
+            public Vector2? ReadVector2(string name)
+            {
+                return ReadVector2(name, DefaultVector2Axes);
+            }
+
+            // axes は誤りの文に出す軸の名前 (床の上の点なら "x, z")。
+            public Vector2? ReadVector2(string name, string axes)
+            {
+                var node = Find(name);
+                return node == null ? (Vector2?)null : ToVector2(ItemPath(name), node, axes);
+            }
+
+            // 書かなければ null を返し、読む側に既定の一覧を使わせる。
+            public List<Vector2> ReadVector2List(string name)
+            {
+                return ReadVector2List(name, DefaultVector2Axes);
+            }
+
+            public List<Vector2> ReadVector2List(string name, string axes)
+            {
+                if (Find(name) == null)
+                {
+                    return null;
+                }
+
+                var nodes = Array(name);
+                var points = new List<Vector2>(nodes.Count);
+                for (var i = 0; i < nodes.Count; i++)
+                {
+                    points.Add(ToVector2(ElementPath(name, i), nodes[i], axes));
+                }
+
+                return points;
+            }
+
+            // 書かなければ null を返し、読む側に既定の一覧を使わせる。
+            public List<Vector3> ReadVector3List(string name)
+            {
+                if (Find(name) == null)
+                {
+                    return null;
+                }
+
+                var nodes = Array(name);
+                var points = new List<Vector3>(nodes.Count);
+                for (var i = 0; i < nodes.Count; i++)
+                {
+                    points.Add(ToVector3(ElementPath(name, i), nodes[i]));
+                }
+
+                return points;
+            }
+
+            public Vector2 ToVector2(string item, JsonNode node, string axes)
+            {
+                if (string.IsNullOrEmpty(axes))
+                {
+                    throw new ArgumentException("axes must not be empty", nameof(axes));
+                }
+
+                if (node.Kind != JsonNodeKind.Array || node.Elements.Count != 2)
+                {
+                    throw Invalid(item, node, "must be an array of 2 numbers (" + axes + "), but is " + node.Describe());
+                }
+
+                return new Vector2(ToFloat(item + "[0]", node.Elements[0]), ToFloat(item + "[1]", node.Elements[1]));
+            }
+
+            public Vector3 ToVector3(string item, JsonNode node)
+            {
+                if (node.Kind != JsonNodeKind.Array || node.Elements.Count != 3)
+                {
+                    throw Invalid(item, node, "must be an array of 3 numbers (x, y, z), but is " + node.Describe());
                 }
 
                 return new Vector3(

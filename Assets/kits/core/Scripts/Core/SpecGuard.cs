@@ -1,9 +1,25 @@
 using System;
+using System.Numerics;
 
 namespace GameKit.Core
 {
     public static class SpecGuard
     {
+        public static Vector3 Finite(Vector3 value, string paramName)
+        {
+            if (!IsFinite(value))
+            {
+                throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be finite");
+            }
+
+            return value;
+        }
+
+        public static bool IsFinite(Vector3 value)
+        {
+            return IsFinite(value.X) && IsFinite(value.Y) && IsFinite(value.Z);
+        }
+
         public static float NonNegativeFinite(float value, string paramName)
         {
             if (!IsNonNegativeFinite(value))
@@ -115,6 +131,11 @@ namespace GameKit.Core
         public static bool IsNonNegativeFinite(float value)
         {
             return value >= 0f && !float.IsInfinity(value);
+        }
+
+        private static bool IsFinite(float value)
+        {
+            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
 
         // Guid.TryParseExact(value, "D", ...) は大文字も通すので使わない
