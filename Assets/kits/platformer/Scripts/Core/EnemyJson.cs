@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using GameKit.Core;
 
@@ -38,22 +37,9 @@ namespace Platformer.Core
         {
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
             {
-                var kinds = SpecJsonReader.ReadList(fields, EnemiesItem, EnemyItemNames, ReadKind);
-                if (kinds == null)
-                {
-                    return EnemyCatalog.Default;
-                }
-
-                var ids = new HashSet<string>(StringComparer.Ordinal);
-                for (var i = 0; i < kinds.Count; i++)
-                {
-                    if (!ids.Add(kinds[i].Id))
-                    {
-                        throw fields.Rejected(fields.ElementPath(EnemiesItem, i) + "." + IdItem, "id '" + kinds[i].Id + "' is used by more than one enemy kind");
-                    }
-                }
-
-                return new EnemyCatalog(kinds);
+                var kinds = SpecJsonReader.ReadUniqueList(
+                    fields, EnemiesItem, IdItem, EnemyItemNames, ReadKind, kind => kind.Id, "enemy kind", MissingList.UseDefault);
+                return kinds == null ? EnemyCatalog.Default : new EnemyCatalog(kinds);
             });
         }
 

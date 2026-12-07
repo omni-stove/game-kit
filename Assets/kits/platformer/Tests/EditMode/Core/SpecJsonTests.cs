@@ -172,7 +172,25 @@ namespace Platformer.Core.Tests
             var spec = SpecJson.Read(null, "Platformer/tuning", problems);
 
             Assert.That(spec, Is.SameAs(Spec.Default));
-            Assert.That(problems, Is.EqualTo(new[] { Log.SourceMissing("Platformer/tuning") }));
+            Assert.That(problems, Has.Count.EqualTo(1));
+            Assert.That(problems[0], Is.EqualTo("[Platformer] no 'Platformer/tuning' was found; using the built-in defaults"));
+        }
+
+        [Test]
+        public void ReadNamesAnUnnamedMissingFileAsEmpty()
+        {
+            var problems = new List<string>();
+
+            SpecJson.Read(null, null, problems);
+
+            Assert.That(problems, Has.Count.EqualTo(1));
+            Assert.That(problems[0], Is.EqualTo("[Platformer] no '' was found; using the built-in defaults"));
+        }
+
+        [Test]
+        public void ReadRefusesNoProblemList()
+        {
+            Assert.Throws<System.ArgumentNullException>(() => SpecJson.Read("{}", _source, null));
         }
 
         [Test]

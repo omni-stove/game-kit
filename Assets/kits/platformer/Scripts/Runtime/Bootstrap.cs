@@ -98,11 +98,11 @@ namespace Platformer.Runtime
             TextAsset tuning, TextAsset abilities, TextAsset enemies, TextAsset behaviors, TextAsset rooms, ICollection<string> problems)
         {
             return ContentJson.Read(
-                Source(tuning, ResourcePaths.TuningPath),
-                Source(abilities, ResourcePaths.AbilitiesPath),
-                Source(enemies, ResourcePaths.EnemiesPath),
-                Source(behaviors, ResourcePaths.BehaviorsPath),
-                Source(rooms, ResourcePaths.RoomsPath),
+                KitDataPaths.Source(tuning, ResourcePaths.TuningPath),
+                KitDataPaths.Source(abilities, ResourcePaths.AbilitiesPath),
+                KitDataPaths.Source(enemies, ResourcePaths.EnemiesPath),
+                KitDataPaths.Source(behaviors, ResourcePaths.BehaviorsPath),
+                KitDataPaths.Source(rooms, ResourcePaths.RoomsPath),
                 problems);
         }
 
@@ -177,11 +177,6 @@ namespace Platformer.Runtime
             _stage?.Sync(Game);
         }
 
-        private static GameKit.Core.ContentSource Source(TextAsset asset, string resourcePath)
-        {
-            return asset != null ? new GameKit.Core.ContentSource(asset.text, asset.name) : new GameKit.Core.ContentSource(null, "Resources/" + resourcePath + ".json");
-        }
-
         private static void OnLogged(string line) => Debug.Log(line);
 
         private void Awake()
@@ -196,7 +191,7 @@ namespace Platformer.Runtime
             var input = ResolveInputActions();
             if (input == null)
             {
-                Debug.LogError(Log.NoInputActions("Resources/" + ResourcePaths.InputActionsPath + ".json"));
+                Debug.LogError(Log.NoInputActions(KitDataPaths.SourceName(ResourcePaths.InputActionsPath)));
                 enabled = false;
                 return;
             }
@@ -326,34 +321,26 @@ namespace Platformer.Runtime
             game.Ended -= OnEnded;
         }
 
-        private void Play(AssetOverride<AudioClip> clip)
-        {
-            if (_audio != null && clip.IsSet)
-            {
-                _audio.PlayOneShot(clip.Asset);
-            }
-        }
+        private void OnRoomEntered(RoomSpec room, string exitId) => _sounds.RoomEntered.Play(_audio);
 
-        private void OnRoomEntered(RoomSpec room, string exitId) => Play(_sounds.RoomEntered);
+        private void OnAbilityGained(AbilitySpec ability, PickupSpec pickup) => _sounds.AbilityGained.Play(_audio);
 
-        private void OnAbilityGained(AbilitySpec ability, PickupSpec pickup) => Play(_sounds.AbilityGained);
+        private void OnSaved(Progress progress) => _sounds.Saved.Play(_audio);
 
-        private void OnSaved(Progress progress) => Play(_sounds.Saved);
+        private void OnPlayerHurt(int damage, string sourceId) => _sounds.PlayerHurt.Play(_audio);
 
-        private void OnPlayerHurt(int damage, string sourceId) => Play(_sounds.PlayerHurt);
+        private void OnPlayerAttacked() => _sounds.Attack.Play(_audio);
 
-        private void OnPlayerAttacked() => Play(_sounds.Attack);
-
-        private void OnEnemyHurt(Enemy enemy, int damage) => Play(_sounds.EnemyHit);
+        private void OnEnemyHurt(Enemy enemy, int damage) => _sounds.EnemyHit.Play(_audio);
 
         private void OnEnemyKilled(Enemy enemy)
         {
-            Play(_sounds.EnemyDown);
+            _sounds.EnemyDown.Play(_audio);
             Debug.Log(Log.EnemyKilled(Game.Room.Id, enemy.Spec.Id, enemy.Index));
         }
 
-        private void OnEnemyShot(Enemy enemy) => Play(_sounds.EnemyShot);
+        private void OnEnemyShot(Enemy enemy) => _sounds.EnemyShot.Play(_audio);
 
-        private void OnEnded(Outcome outcome) => Play(outcome == Outcome.Won ? _sounds.Won : _sounds.Lost);
+        private void OnEnded(Outcome outcome) => (outcome == Outcome.Won ? _sounds.Won : _sounds.Lost).Play(_audio);
     }
 }

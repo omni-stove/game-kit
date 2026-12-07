@@ -158,6 +158,19 @@ namespace Platformer.Tests
                 new Object[] { missing.Tuning, missing.Abilities, missing.Enemies, missing.Behaviors, missing.Rooms, missing.InputActions },
                 Has.All.Null);
             Assert.Throws<System.ArgumentException>(() => Files.FromResources(" "));
+            Assert.Throws<System.ArgumentException>(() => Files.FromResources(null));
+            Assert.That(Files.FromResources(ResourcePaths.Folder + "\\").Rooms, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.RoomsPath)));
+        }
+
+        [Test]
+        public void AnEmptySlotIsReportedByItsKitResourcePath()
+        {
+            var problems = new List<string>();
+
+            Bootstrap.LoadContent(null, null, null, null, null, problems);
+
+            Assert.That(problems, Has.Member("[Platformer] no 'Resources/Platformer/tuning.json' was found; using the built-in defaults"));
+            Assert.That(problems, Has.Member("[Platformer] no 'Resources/Platformer/rooms.json' was found; using the built-in defaults"));
         }
 
         [Test]
