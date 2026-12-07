@@ -63,7 +63,7 @@ namespace Arena.Tests
             Assert.That(RobotsJson.Parse(robots.text, robots.name, catalog).Contains(RobotCatalog.SwiftId), Is.True);
             Assert.That(OwnedPartsJson.ParseStarter(starter.text, starter.name, catalog).Owns(PartCatalog.SturdyFrameId), Is.True);
             Assert.That(StageJson.Parse(stages.text, stages.name)[1].Id, Is.EqualTo(StageSpec.PillarsId));
-            Assert.That(ContentJson.ParseTrees(behaviors.text, behaviors.name)[1].Id, Is.EqualTo(Brain.SkirmisherId));
+            Assert.That(GameKit.Core.BehaviorTreeJson.ParseOr(behaviors.text, behaviors.name, Brain.DefaultTrees)[1].Id, Is.EqualTo(Brain.SkirmisherId));
             var tournament = Resources.Load<TextAsset>(ResourcePaths.TournamentPath);
             Assert.That(tournament, Is.Not.Null);
             Assert.That(TournamentJson.Parse(tournament.text, tournament.name, Content.Default).Rounds[0].RobotId, Is.EqualTo(RobotCatalog.BastionId));

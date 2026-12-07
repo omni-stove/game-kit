@@ -101,6 +101,18 @@ namespace GameKit.Core
             });
         }
 
+        // trees が無いか空のファイルは、空の一覧ではなく既定の木として読む。空のままだとどの木も見つからず、内容ごと既定値に戻ってしまうため。
+        public static IReadOnlyList<BehaviorTreeSpec> ParseOr(string text, string sourceName, IReadOnlyList<BehaviorTreeSpec> fallback)
+        {
+            if (fallback == null)
+            {
+                throw new ArgumentNullException(nameof(fallback));
+            }
+
+            var trees = Parse(text, sourceName);
+            return trees.Count == 0 ? fallback : trees;
+        }
+
         private static BehaviorTreeSpec ReadTree(ServerDataJson.Fields fields)
         {
             var id = SpecJsonReader.RequireText(fields, IdItem);

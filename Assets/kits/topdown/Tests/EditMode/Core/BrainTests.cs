@@ -183,10 +183,11 @@ namespace TopDown.Core.Tests
         [Test]
         public void ArgsReadFromTheBehaviorFileDriveTheEnemy()
         {
-            var trees = ContentJson.ParseTrees(
+            var trees = BehaviorTreeJson.ParseOr(
                 "{ \"trees\": [ { \"id\": \"subject\", \"root\": { \"type\": \"Sequence\", \"children\": [ "
                 + "{ \"type\": \"Action\", \"key\": \"lunge\", \"args\": { \"speed\": 4, \"seconds\": 0.75 } }, { \"type\": \"Wait\", \"seconds\": 100 } ] } } ] }",
-                "behaviors.json");
+                "behaviors.json",
+                Brain.DefaultTrees);
             var game = Started(Lone(trees[0], LoneSpec(), new Vector2(0f, 4f)));
             var start = game.Enemies[0].Spawn.Z;
 
@@ -236,6 +237,25 @@ namespace TopDown.Core.Tests
             Assert.That(message, Does.Contain("fly"));
             Assert.That(message, Does.Contain(LoneKind), "the message names the tree");
             Assert.Throws<ArgumentNullException>(() => Brain.Check(null));
+        }
+
+        [Test]
+        public void TheRefusalNamesTheTreeTheEnemyAndEveryKnownKey()
+        {
+            var tree = new BehaviorTreeSpec("t", Sequence(
+                BehaviorNodeSpec.Condition("seen", BehaviorArgs.Empty),
+                Condition(Brain.HealthBelow, Arg(Brain.FractionArg, 1.5f)),
+                Action(Brain.Chase, Arg(Brain.SpeedArg, 2f)),
+                BehaviorNodeSpec.Action("fly", BehaviorArgs.Empty)));
+
+            var message = Assert.Throws<ArgumentException>(() => Brain.Check(tree)).Message;
+
+            Assert.That(message, Does.StartWith(
+                "behavior tree 't' cannot drive a top-down enemy: "
+                + "unknown condition 'seen' (known: targetWithin, attackReady, healthBelow); "
+                + "'healthBelow' arg 'fraction' must be greater than 0 and at most 1, but is 1.5; "
+                + "'chase' has no arg 'speed' (known: stopDistance); "
+                + "unknown action 'fly' (known: chase, attack, lunge, retreat, hold)"));
         }
 
         [Test]

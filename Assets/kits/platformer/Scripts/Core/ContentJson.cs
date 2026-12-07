@@ -18,7 +18,8 @@ namespace Platformer.Core
             var spec = ContentSourceReader.ReadOr(tuning, SpecJson.Parse, Spec.Default, Log.Tag, problems);
             var abilityCatalog = ContentSourceReader.ReadOr(abilities, AbilityJson.Parse, AbilityCatalog.Default, Log.Tag, problems);
             var enemyCatalog = ContentSourceReader.ReadOr(enemies, EnemyJson.Parse, EnemyCatalog.Default, Log.Tag, problems);
-            var trees = ContentSourceReader.ReadOr(behaviors, ParseTrees, Brain.DefaultTrees, Log.Tag, problems);
+            var trees = ContentSourceReader.ReadOr(
+                behaviors, (text, name) => BehaviorTreeJson.ParseOr(text, name, Brain.DefaultTrees), Brain.DefaultTrees, Log.Tag, problems);
             var map = ContentSourceReader.ReadOr(rooms, MapJson.Parse, MapSpec.Default, Log.Tag, problems);
 
             try
@@ -30,13 +31,6 @@ namespace Platformer.Core
                 problems.Add(ContentLog.ContentRejected(Log.Tag, e.Message));
                 return Content.Default;
             }
-        }
-
-        // trees が無いか空のファイルは、空の一覧ではなく既定の木として読む。空のままだとどの敵の木も見つからず、内容ごと既定値に戻ってしまうため。
-        public static IReadOnlyList<BehaviorTreeSpec> ParseTrees(string text, string sourceName)
-        {
-            var trees = BehaviorTreeJson.Parse(text, sourceName);
-            return trees.Count == 0 ? Brain.DefaultTrees : trees;
         }
     }
 }
