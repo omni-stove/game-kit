@@ -9,6 +9,10 @@ namespace GameKit.Core.Tests
     {
         private static readonly DateTime _savedAt = new DateTime(2026, 12, 7, 9, 0, 0, DateTimeKind.Utc);
 
+        private static readonly string[] _allSlots = { "1", "2", "3" };
+
+        private static readonly string[] _savedSlots = { "2" };
+
         private static readonly StorySaveKeySet _keys = new StorySaveKeySet(
             "test.title",
             "test.newGame",
@@ -36,8 +40,8 @@ namespace GameKit.Core.Tests
             saves.Save(2, "village", "{}", _savedAt);
             var list = new StorySaveSlotList();
 
-            Assert.That(list.Read(saves, false), Is.EqualTo(new[] { "1", "2", "3" }));
-            Assert.That(list.Read(saves, true), Is.EqualTo(new[] { "2" }));
+            Assert.That(list.Read(saves, false), Is.EqualTo(_allSlots));
+            Assert.That(list.Read(saves, true), Is.EqualTo(_savedSlots));
             Assert.That(list.Slots.Count, Is.EqualTo(3), "every slot is read even when only the saved ones are rows");
         }
 
