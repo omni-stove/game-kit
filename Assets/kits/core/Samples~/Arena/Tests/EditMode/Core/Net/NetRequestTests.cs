@@ -1,6 +1,6 @@
 using System;
-using GameKit.Samples.Arena.Core.Net;
 using GameKit.Core;
+using GameKit.Samples.Arena.Core.Net;
 using NUnit.Framework;
 
 namespace GameKit.Samples.Arena.Core.Tests.Net
