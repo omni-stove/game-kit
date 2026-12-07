@@ -105,9 +105,54 @@ namespace Rpg.Core.Tests
         {
             var game = new Game(TestContent.Read());
 
-            var e = Assert.Throws<FormatException>(() => GameSaveJson.Read(game, "{ \"version\": 2, \"gold\": 5 }", "slot1.json"));
+            var e = Assert.Throws<FormatException>(() => GameSaveJson.Read(game, "{ \"version\": 3, \"gold\": 5 }", "slot1.json"));
 
             Assert.That(e.Message, Does.Contain("version"));
+            Assert.Throws<FormatException>(() => GameSaveJson.Read(game, "{ \"version\": 0, \"gold\": 5 }", "slot1.json"));
+        }
+
+        [Test]
+        public void TheFlagsAreWrittenInTheShapeOfStoryFlagsJson()
+        {
+            var content = TestContent.Read();
+            var game = Played(content);
+
+            var saved = GameSaveJson.Write(game);
+
+            Assert.That(saved, Does.Contain("\"version\": 2"));
+            Assert.That(saved, Does.Contain("\"flags\": {\"chapter\":3,\"met-the-king\":1}"));
+        }
+
+        [Test]
+        public void ASaveOfVersionOneWithFlagPairsIsStillRead()
+        {
+            var content = TestContent.Read();
+            var game = Played(content);
+            var current = GameSaveJson.Write(game);
+            var before = current
+                .Replace("\"version\": 2", "\"version\": 1")
+                .Replace(
+                    "\"flags\": {\"chapter\":3,\"met-the-king\":1}",
+                    "\"flags\": [\n    {\n      \"key\": \"chapter\",\n      \"value\": 3\n    },\n    {\n      \"key\": \"met-the-king\",\n      \"value\": 1\n    }\n  ]");
+            Assert.That(before, Does.Contain("\"key\": \"chapter\""), "the old save is built from the new one");
+
+            var loaded = new Game(content);
+            GameSaveJson.Read(loaded, before, "slot1.json");
+
+            Assert.That(loaded.Flags.Get("chapter"), Is.EqualTo(3));
+            Assert.That(loaded.Flags.Get("met-the-king"), Is.EqualTo(1));
+            Assert.That(GameSaveJson.Write(loaded), Is.EqualTo(current), "saving again writes the new shape");
+        }
+
+        [Test]
+        public void BrokenFlagsAreRejectedAtTheFlags()
+        {
+            var content = TestContent.Read();
+            var saved = GameSaveJson.Write(Played(content)).Replace("\"chapter\":3", "\"chapter\":\"3\"");
+
+            var e = Assert.Throws<FormatException>(() => GameSaveJson.Read(new Game(content), saved, "slot1.json"));
+
+            Assert.That(e.Message, Does.Contain("flags").And.Contain("chapter"));
         }
 
         [Test]
