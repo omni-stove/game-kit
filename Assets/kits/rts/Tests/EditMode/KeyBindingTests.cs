@@ -1,3 +1,4 @@
+using GameKit.Runtime;
 using NUnit.Framework;
 using Rts.Runtime;
 using UnityEngine;
@@ -19,7 +20,7 @@ namespace Rts.Tests
         [TestCase("<Keyboard>/shift", Controls.AdditiveAction)]
         public void TheKeysAreBound(string path, string action)
         {
-            var json = Resources.Load<TextAsset>(ResourcePaths.PathIn(ResourcePaths.Folder, ResourcePaths.InputActionsFile));
+            var json = Resources.Load<TextAsset>(KitDataPaths.PathIn(ResourcePaths.Folder, ResourcePaths.InputActionsFile));
             var controls = Controls.Load(json.text);
             try
             {

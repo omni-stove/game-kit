@@ -16,7 +16,7 @@ namespace Rts.Core
             NameKey = SpecGuard.NameKey(nameKey);
         }
 
-        public static Catalog<ArmorSpec> Defaults { get; } = Create(new[]
+        public static IdTable<ArmorSpec> Defaults { get; } = Create(new[]
         {
             new ArmorSpec(LightId, "rts.armor.light"),
             new ArmorSpec(HeavyId, "rts.armor.heavy"),
@@ -27,9 +27,9 @@ namespace Rts.Core
 
         public string NameKey { get; }
 
-        public static Catalog<ArmorSpec> Create(IReadOnlyList<ArmorSpec> armor)
+        public static IdTable<ArmorSpec> Create(IReadOnlyList<ArmorSpec> armor)
         {
-            return new Catalog<ArmorSpec>(armor, kind => kind.Id, CombatJson.ArmorItem);
+            return new IdTable<ArmorSpec>(armor, kind => kind.Id, CombatJson.ArmorItem, false);
         }
     }
 }

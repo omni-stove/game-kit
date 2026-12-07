@@ -256,7 +256,13 @@ namespace Rts.Core.Tests
             var one = Json.Map();
             var map = one.Substring(one.IndexOf('[') + 1, one.LastIndexOf(']') - one.IndexOf('[') - 1);
 
-            AssertRefused("{ \"maps\": [" + map + ", " + map + "] }", "maps[1].id");
+            AssertRefused("{ \"maps\": [" + map + ", " + map + "] }", "maps[1].id", "id 'small' is used by more than one map");
+        }
+
+        [Test]
+        public void AnEmptyListOfMapsIsRefused()
+        {
+            AssertRefused("{ \"maps\": [] }", "maps", "maps must list at least one map");
         }
 
         private static IReadOnlyList<MapSpec> Parse(string text)

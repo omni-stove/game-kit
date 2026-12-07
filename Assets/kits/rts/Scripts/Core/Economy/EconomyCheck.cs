@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using GameKit.Core;
 
 namespace Rts.Core
 {
@@ -8,9 +9,12 @@ namespace Rts.Core
     // EconomyJson は読んだ時点でファイルの場所を添えて断るのに使い、RtsEconomy はコードで組んだ値を同じ決まりで確かめるのに使う。
     public static class EconomyCheck
     {
-        // 合わなければ、経済の中の項目のパスと誤りを返す。合えば null。
-        public static MapCheck.Problem Find(
-            RtsEconomySpec economy, Catalog<ResourceSpec> resources, Catalog<UnitSpec> units, Catalog<BuildingSpec> buildings)
+        // 誤りの File に入れる、経済の値の呼び名。
+        public const string File = "economy";
+
+        // 合わなければ、経済の中の項目のパス (Item) と誤り (Problem) を返す。合えば null。
+        public static ContentReferenceProblem Find(
+            RtsEconomySpec economy, IdTable<ResourceSpec> resources, IdTable<UnitSpec> units, IdTable<BuildingSpec> buildings)
         {
             if (economy == null)
             {
@@ -26,7 +30,7 @@ namespace Rts.Core
                 var worker = economy.Workers[i];
                 if (!units.Contains(worker.UnitId))
                 {
-                    return new MapCheck.Problem(PathOf(EconomyJson.WorkersItem, i, EconomyJson.UnitIdItem), Unknown(worker.UnitId, units));
+                    return Problem(PathOf(EconomyJson.WorkersItem, i, EconomyJson.UnitIdItem), RtsJson.Unknown(worker.UnitId, units));
                 }
             }
 
@@ -35,7 +39,7 @@ namespace Rts.Core
                 var unit = economy.Units[i];
                 if (!units.Contains(unit.UnitId))
                 {
-                    return new MapCheck.Problem(PathOf(EconomyJson.UnitsItem, i, EconomyJson.UnitIdItem), Unknown(unit.UnitId, units));
+                    return Problem(PathOf(EconomyJson.UnitsItem, i, EconomyJson.UnitIdItem), RtsJson.Unknown(unit.UnitId, units));
                 }
 
                 var problem = CheckCost(unit.Cost, PathOf(EconomyJson.UnitsItem, i, EconomyJson.CostItem), resources)
@@ -51,7 +55,7 @@ namespace Rts.Core
                 var building = economy.Buildings[i];
                 if (!buildings.Contains(building.BuildingId))
                 {
-                    return new MapCheck.Problem(PathOf(EconomyJson.BuildingsItem, i, EconomyJson.BuildingIdItem), Unknown(building.BuildingId, buildings));
+                    return Problem(PathOf(EconomyJson.BuildingsItem, i, EconomyJson.BuildingIdItem), RtsJson.Unknown(building.BuildingId, buildings));
                 }
 
                 var problem = CheckCost(building.Cost, PathOf(EconomyJson.BuildingsItem, i, EconomyJson.CostItem), resources)
@@ -67,8 +71,7 @@ namespace Rts.Core
                 {
                     if (!economy.TryFindUnit(building.Produces[p], out _))
                     {
-                        return new MapCheck.Problem(
-                            Element(produces, p), "'" + building.Produces[p] + "' is not in the economy units, which give its cost and time");
+                        return Problem(Element(produces, p), "'" + building.Produces[p] + "' is not in the economy units, which give its cost and time");
                     }
                 }
             }
@@ -76,30 +79,35 @@ namespace Rts.Core
             return null;
         }
 
-        private static MapCheck.Problem CheckCost(IReadOnlyDictionary<string, int> cost, string path, Catalog<ResourceSpec> resources)
+        private static ContentReferenceProblem CheckCost(IReadOnlyDictionary<string, int> cost, string path, IdTable<ResourceSpec> resources)
         {
             foreach (var entry in cost)
             {
                 if (!resources.Contains(entry.Key))
                 {
-                    return new MapCheck.Problem(path + "." + entry.Key, Unknown(entry.Key, resources));
+                    return Problem(path + "." + entry.Key, RtsJson.Unknown(entry.Key, resources));
                 }
             }
 
             return null;
         }
 
-        private static MapCheck.Problem CheckIds(IReadOnlyList<string> ids, string path, Catalog<BuildingSpec> buildings)
+        private static ContentReferenceProblem CheckIds(IReadOnlyList<string> ids, string path, IdTable<BuildingSpec> buildings)
         {
             for (var i = 0; i < ids.Count; i++)
             {
                 if (!buildings.Contains(ids[i]))
                 {
-                    return new MapCheck.Problem(Element(path, i), Unknown(ids[i], buildings));
+                    return Problem(Element(path, i), RtsJson.Unknown(ids[i], buildings));
                 }
             }
 
             return null;
+        }
+
+        private static ContentReferenceProblem Problem(string path, string message)
+        {
+            return new ContentReferenceProblem(File, path, message);
         }
 
         private static string PathOf(string arrayName, int index, string item)
@@ -110,12 +118,6 @@ namespace Rts.Core
         private static string Element(string path, int index)
         {
             return path + "[" + index.ToString(CultureInfo.InvariantCulture) + "]";
-        }
-
-        private static string Unknown<T>(string id, Catalog<T> catalog)
-            where T : class
-        {
-            return "'" + id + "' is not in the " + catalog.What + " (known: " + string.Join(", ", RtsJson.IdsOf(catalog)) + ")";
         }
     }
 }

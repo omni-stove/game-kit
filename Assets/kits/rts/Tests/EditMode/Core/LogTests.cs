@@ -1,3 +1,4 @@
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace Rts.Core.Tests
@@ -8,10 +9,10 @@ namespace Rts.Core.Tests
         public void TheSourceLinesStartWithTheRtsTagAndFallBackToTheDefaults()
         {
             Assert.That(Log.Tag, Is.EqualTo("[Rts]"));
-            Assert.That(Log.SourceMissing("Rts/rules"), Is.EqualTo("[Rts] no 'Rts/rules' was found; using the built-in defaults"));
-            Assert.That(Log.SourceRejected("rules: broken"), Is.EqualTo("[Rts] rules: broken; using the built-in defaults"));
+            Assert.That(ContentLog.SourceMissing(Log.Tag, "Rts/rules"), Is.EqualTo("[Rts] no 'Rts/rules' was found; using the built-in defaults"));
+            Assert.That(ContentLog.SourceRejected(Log.Tag, "rules: broken"), Is.EqualTo("[Rts] rules: broken; using the built-in defaults"));
             Assert.That(
-                Log.ContentRejected("map 'a' starts[0].factionId: 'green' is not in the factions"),
+                ContentLog.ContentRejected(Log.Tag, "map 'a' starts[0].factionId: 'green' is not in the factions"),
                 Is.EqualTo("[Rts] the JSON files do not fit together (map 'a' starts[0].factionId: 'green' is not in the factions); using the built-in defaults for all of them"));
         }
 

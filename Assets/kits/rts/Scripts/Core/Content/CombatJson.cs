@@ -36,9 +36,9 @@ namespace Rts.Core
         public static CombatSpec Parse(
             string text,
             string sourceName,
-            Catalog<UnitSpec> units,
-            Catalog<BuildingSpec> buildings,
-            Catalog<TerrainSpec> terrain,
+            IdTable<UnitSpec> units,
+            IdTable<BuildingSpec> buildings,
+            IdTable<TerrainSpec> terrain,
             TargetPickers pickers)
         {
             if (units == null)
@@ -91,7 +91,7 @@ namespace Rts.Core
                         {
                             throw fields.Rejected(
                                 fields.ElementPath(SightBlockersItem, i),
-                                "'" + blockers[i] + "' is not in the terrain (known: " + string.Join(", ", RtsJson.IdsOf(terrain)) + ")");
+                                "'" + blockers[i] + "' is not in the terrain (known: " + string.Join(", ", terrain.Ids) + ")");
                         }
                     }
                 }
@@ -106,7 +106,7 @@ namespace Rts.Core
         }
 
         private static CombatantSpec ReadCombatant(
-            ServerDataJson.Fields fields, Func<string, bool> known, string what, Catalog<ArmorSpec> armor, TargetPickers pickers)
+            ServerDataJson.Fields fields, Func<string, bool> known, string what, IdTable<ArmorSpec> armor, TargetPickers pickers)
         {
             var id = SpecJsonReader.RequireText(fields, RtsJson.IdItem).Trim();
             if (!known(id))
@@ -118,7 +118,7 @@ namespace Rts.Core
             if (!armor.Contains(armorId))
             {
                 throw fields.Rejected(
-                    fields.ItemPath(ArmorIdItem), "'" + armorId + "' is not in the armor (known: " + string.Join(", ", RtsJson.IdsOf(armor)) + ")");
+                    fields.ItemPath(ArmorIdItem), "'" + armorId + "' is not in the armor (known: " + string.Join(", ", armor.Ids) + ")");
             }
 
             var sight = fields.ReadFloat(SightItem, CombatantSpec.DefaultSight);
@@ -127,7 +127,7 @@ namespace Rts.Core
             return new CombatantSpec(id, armorId, sight, weapon);
         }
 
-        private static WeaponSpec ReadWeapon(ServerDataJson.Fields fields, Catalog<ArmorSpec> armor, TargetPickers pickers)
+        private static WeaponSpec ReadWeapon(ServerDataJson.Fields fields, IdTable<ArmorSpec> armor, TargetPickers pickers)
         {
             var targetingId = fields.ReadString(TargetingIdItem, WeaponSpec.DefaultTargetingId).Trim();
             if (!pickers.Contains(targetingId))
@@ -145,7 +145,7 @@ namespace Rts.Core
         }
 
         // 鍵が装甲の Id なので、項目名の決まった Fields ではなく、生の鍵を 1 つずつ読む。
-        private static Dictionary<string, float> ReadMultipliers(ServerDataJson.Fields fields, Catalog<ArmorSpec> armor)
+        private static Dictionary<string, float> ReadMultipliers(ServerDataJson.Fields fields, IdTable<ArmorSpec> armor)
         {
             var node = fields.Find(MultipliersItem);
             if (node == null)
@@ -166,7 +166,7 @@ namespace Rts.Core
                 if (!armor.Contains(member.Key))
                 {
                     throw fields.Invalid(
-                        path, member.Value, "names the armor '" + member.Key + "', which is not in the armor (known: " + string.Join(", ", RtsJson.IdsOf(armor)) + ")");
+                        path, member.Value, "names the armor '" + member.Key + "', which is not in the armor (known: " + string.Join(", ", armor.Ids) + ")");
                 }
 
                 var multiplier = fields.ToFloat(path, member.Value);

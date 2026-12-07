@@ -17,9 +17,9 @@ namespace Rts.Core.Tests
             var expected = CombatSpec.Default;
 
             Assert.That(combat, Is.Not.SameAs(expected));
-            Assert.That(combat.Armor.All.Select(a => (a.Id, a.NameKey)), Is.EqualTo(expected.Armor.All.Select(a => (a.Id, a.NameKey))));
-            Assert.That(combat.Units.All.Select(Describe), Is.EqualTo(expected.Units.All.Select(Describe)));
-            Assert.That(combat.Buildings.All.Select(Describe), Is.EqualTo(expected.Buildings.All.Select(Describe)));
+            Assert.That(combat.Armor.Items.Select(a => (a.Id, a.NameKey)), Is.EqualTo(expected.Armor.Items.Select(a => (a.Id, a.NameKey))));
+            Assert.That(combat.Units.Items.Select(Describe), Is.EqualTo(expected.Units.Items.Select(Describe)));
+            Assert.That(combat.Buildings.Items.Select(Describe), Is.EqualTo(expected.Buildings.Items.Select(Describe)));
             Assert.That(combat.GuardLeash, Is.EqualTo(expected.GuardLeash));
             Assert.That(combat.SightBlockers, Is.EqualTo(expected.SightBlockers));
         }
@@ -38,8 +38,8 @@ namespace Rts.Core.Tests
                 (movement.MaxNeighbors, movement.MaxFlowFields, movement.MaxUnits, movement.DefaultFormation),
                 Is.EqualTo((expected.MaxNeighbors, expected.MaxFlowFields, expected.MaxUnits, expected.DefaultFormation)));
             Assert.That(
-                movement.Formations.All.Select(f => (f.Id, f.NameKey, f.Shape, f.Spacing, f.Width)),
-                Is.EqualTo(expected.Formations.All.Select(f => (f.Id, f.NameKey, f.Shape, f.Spacing, f.Width))));
+                movement.Formations.Items.Select(f => (f.Id, f.NameKey, f.Shape, f.Spacing, f.Width)),
+                Is.EqualTo(expected.Formations.Items.Select(f => (f.Id, f.NameKey, f.Shape, f.Spacing, f.Width))));
         }
 
         private static string Describe(CombatantSpec combatant)

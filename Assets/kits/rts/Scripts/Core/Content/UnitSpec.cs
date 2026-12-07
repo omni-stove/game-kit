@@ -38,7 +38,7 @@ namespace Rts.Core
             Radius = radius;
         }
 
-        public static Catalog<UnitSpec> Defaults { get; } = Create(new[]
+        public static IdTable<UnitSpec> Defaults { get; } = Create(new[]
         {
             new UnitSpec(WorkerId, "rts.unit.worker", "rts.unit.worker", maxHealth: 40, speed: 2.5f, radius: 0.3f),
             new UnitSpec(SoldierId, "rts.unit.soldier", "rts.unit.soldier", maxHealth: 60, speed: 2.75f, radius: 0.35f),
@@ -60,9 +60,9 @@ namespace Rts.Core
         // マスの幅を 1 とした体の半径。
         public float Radius { get; }
 
-        public static Catalog<UnitSpec> Create(IReadOnlyList<UnitSpec> units)
+        public static IdTable<UnitSpec> Create(IReadOnlyList<UnitSpec> units)
         {
-            return new Catalog<UnitSpec>(units, unit => unit.Id, UnitsJson.UnitsItem);
+            return new IdTable<UnitSpec>(units, unit => unit.Id, UnitsJson.UnitsItem, false);
         }
     }
 }

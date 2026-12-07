@@ -26,32 +26,35 @@ namespace Rts.Samples.Demo.Tests
         public void EverySampleFileIsInItsOwnResourcesFolder()
         {
             var files = DemoSceneBuilder.LoadFiles();
+            var kit = ResourcePaths.KitData();
 
-            var assets = new[] { files.Rules, files.Maps, files.View, files.Strings, files.Ai, files.Voice };
+            var assets = DemoSceneBuilder.ReplacedFiles.Select(file => files[file]).ToArray();
+            Assert.That(assets, Has.Length.EqualTo(6));
             Assert.That(assets, Has.All.Not.Null);
             Assert.That(assets, Is.Unique);
-            Assert.That(files.Maps, Is.Not.SameAs(DataFiles.Kit.Maps), "the kit files stay where they are");
-            Assert.That(files.Voice, Is.Not.SameAs(DataFiles.Kit.Voice));
+            Assert.That(files[ResourcePaths.MapsFile], Is.Not.SameAs(kit[ResourcePaths.MapsFile]), "the kit files stay where they are");
+            Assert.That(files[ResourcePaths.VoiceFile], Is.Not.SameAs(kit[ResourcePaths.VoiceFile]));
             Assert.That(DemoSceneBuilder.ResourcesFolder, Is.Not.EqualTo(ResourcePaths.Folder));
         }
 
         [Test]
         public void TheSampleFilesReadWithoutProblemsAndTheRestComeFromTheKit()
         {
-            var data = DemoSceneBuilder.LoadFiles().WithKitFiles();
+            var data = DemoSceneBuilder.LoadFiles().WithResources(ResourcePaths.Folder);
             var problems = new List<string>();
 
             var content = Bootstrap.LoadContent(data, problems);
-            var view = ViewJson.Read(Bootstrap.Source(data.View, ResourcePaths.ViewFile), problems);
-            var ai = AiJson.Read(Bootstrap.Source(data.Ai, ResourcePaths.AiFile), content, problems);
-            var voice = RtsVoiceJson.Read(Bootstrap.Source(data.Voice, ResourcePaths.VoiceFile), content, problems);
+            var view = ViewJson.Read(data.Source(ResourcePaths.ViewFile, ResourcePaths.Folder), problems);
+            var ai = AiJson.Read(data.Source(ResourcePaths.AiFile, ResourcePaths.Folder), content, problems);
+            var voice = RtsVoiceJson.Read(data.Source(ResourcePaths.VoiceFile, ResourcePaths.Folder), content, problems);
 
             Assert.That(problems, Is.Empty);
             Assert.That(content, Is.Not.SameAs(Content.Default), "the files were read, not replaced by the defaults");
             Assert.That(view, Is.Not.SameAs(ViewSpec.Default));
             Assert.That(ai, Is.Not.SameAs(AiSpec.Default));
             Assert.That(voice, Is.Not.SameAs(RtsVoiceSpec.Default));
-            Assert.That(data.Units, Is.SameAs(DataFiles.Kit.Units), "the sample does not replace the unit types");
+            Assert.That(
+                data[ResourcePaths.UnitsFile], Is.SameAs(ResourcePaths.KitData()[ResourcePaths.UnitsFile]), "the sample does not replace the unit types");
         }
 
         [Test]
@@ -80,7 +83,7 @@ namespace Rts.Samples.Demo.Tests
         public void TheSampleSquadsAreNotTheKits()
         {
             var content = DemoSceneBuilder.LoadContent();
-            var voice = RtsVoiceJson.Parse(DemoSceneBuilder.LoadFiles().Voice.text, "RtsDemo/voice", content.Units, content.Buildings);
+            var voice = RtsVoiceJson.Parse(DemoSceneBuilder.LoadFiles()[ResourcePaths.VoiceFile].text, "RtsDemo/voice", content.Units, content.Buildings);
 
             Assert.That(voice.Squads.Select(s => s.Id), Is.EqualTo(SquadIds));
             Assert.That(voice.Squads.Select(s => s.Id), Is.Not.EquivalentTo(RtsVoiceSpec.Default.Squads.Select(s => s.Id)));
@@ -96,14 +99,14 @@ namespace Rts.Samples.Demo.Tests
         {
             var files = DemoSceneBuilder.LoadFiles();
             var content = DemoSceneBuilder.LoadContent();
-            var voice = RtsVoiceJson.Parse(files.Voice.text, "RtsDemo/voice", content.Units, content.Buildings);
-            Assert.That(StringTable.TryParse(files.Strings.text, null, out var table, out var error), Is.True, error);
+            var voice = RtsVoiceJson.Parse(files[ResourcePaths.VoiceFile].text, "RtsDemo/voice", content.Units, content.Buildings);
+            Assert.That(StringTable.TryParse(files[ResourcePaths.StringsFile].text, null, out var table, out var error), Is.True, error);
 
             var keys = new List<string> { content.Maps[0].NameKey };
             keys.AddRange(content.Maps[0].Landmarks.Select(l => l.NameKey));
             keys.AddRange(voice.Squads.Select(s => s.NameKey));
-            keys.AddRange(content.Units.All.Select(u => u.NameKey));
-            keys.AddRange(content.Buildings.All.Select(b => b.NameKey));
+            keys.AddRange(content.Units.Items.Select(u => u.NameKey));
+            keys.AddRange(content.Buildings.Items.Select(b => b.NameKey));
             foreach (var key in keys)
             {
                 Assert.That(table.Contains(key), Is.True, key);
@@ -114,7 +117,7 @@ namespace Rts.Samples.Demo.Tests
         public void TheSampleVoiceTakesTheEnemyFort()
         {
             var content = DemoSceneBuilder.LoadContent();
-            var voice = RtsVoiceJson.Parse(DemoSceneBuilder.LoadFiles().Voice.text, "RtsDemo/voice", content.Units, content.Buildings);
+            var voice = RtsVoiceJson.Parse(DemoSceneBuilder.LoadFiles()[ResourcePaths.VoiceFile].text, "RtsDemo/voice", content.Units, content.Buildings);
             var match = new StandardMatch(content);
             var commander = new VoiceCommander(match.Game, FactionSpec.BlueId, voice, new GameLanguage("ja"), null, match.Battle, match.Economy);
             var soldiers = match.Game.Units.Where(u => u.FactionId == FactionSpec.BlueId && u.TypeId == UnitSpec.SoldierId).Select(u => u.Id).ToArray();
@@ -132,10 +135,10 @@ namespace Rts.Samples.Demo.Tests
         [Test]
         public void TheSampleAiAndViewAreNotTheKits()
         {
-            var data = DemoSceneBuilder.LoadFiles().WithKitFiles();
+            var data = DemoSceneBuilder.LoadFiles().WithResources(ResourcePaths.Folder);
             var problems = new List<string>();
             var content = Bootstrap.LoadContent(data, problems);
-            var ai = AiJson.Read(Bootstrap.Source(data.Ai, ResourcePaths.AiFile), content, problems);
+            var ai = AiJson.Read(data.Source(ResourcePaths.AiFile, ResourcePaths.Folder), content, problems);
             var view = DemoSceneBuilder.LoadView();
 
             Assert.That(ai.DefaultDifficulty, Is.EqualTo(AiDifficultyId).And.Not.EqualTo(AiSpec.DefaultDifficultyId));

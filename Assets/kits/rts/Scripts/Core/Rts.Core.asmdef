@@ -2,7 +2,8 @@
     "name": "Rts.Core",
     "rootNamespace": "Rts.Core",
     "references": [
-        "GameKit.Core"
+        "GameKit.Core",
+        "GameKit.World"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

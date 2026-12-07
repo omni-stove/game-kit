@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using Rts.Core;
 using Rts.Editor;
 using Rts.Runtime;
 using UnityEditor;
 using UnityEditor.Compilation;
 using UnityEditor.SceneManagement;
-using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace Rts.Samples.Demo.Editor
@@ -83,16 +83,23 @@ namespace Rts.Samples.Demo.Editor
 
         // サンプルが替えるファイル。1 つでも欠けていればキットのファイルで黙って組まれてしまうので、組む前に断る。
         // ここに無いファイル (ユニット・建物・戦闘・経済など) はキットのものをそのまま使う。
-        public static DataFiles LoadFiles()
+        public static IReadOnlyList<string> ReplacedFiles { get; } = Array.AsReadOnly(new[]
         {
-            var files = DataFiles.FromResources(ResourcesFolder);
+            ResourcePaths.RulesFile, ResourcePaths.MapsFile, ResourcePaths.ViewFile, ResourcePaths.StringsFile, ResourcePaths.AiFile, ResourcePaths.VoiceFile,
+        });
+
+        public static DataFileSet LoadFiles()
+        {
+            var files = ResourcePaths.DataIn(ResourcesFolder);
             var missing = new List<string>();
-            Check(files.Rules, ResourcePaths.RulesFile, missing);
-            Check(files.Maps, ResourcePaths.MapsFile, missing);
-            Check(files.View, ResourcePaths.ViewFile, missing);
-            Check(files.Strings, ResourcePaths.StringsFile, missing);
-            Check(files.Ai, ResourcePaths.AiFile, missing);
-            Check(files.Voice, ResourcePaths.VoiceFile, missing);
+            foreach (var file in ReplacedFiles)
+            {
+                if (!files.IsSet(file))
+                {
+                    missing.Add(file + KitDataPaths.JsonExtension);
+                }
+            }
+
             if (missing.Count > 0)
             {
                 throw new InvalidOperationException(
@@ -122,14 +129,6 @@ namespace Rts.Samples.Demo.Editor
         {
             var files = LoadFiles();
             return SceneBuilder.PopulateScene(scene, SceneBuilder.LoadContent(files), SceneBuilder.LoadView(files), files, null);
-        }
-
-        private static void Check(TextAsset asset, string file, List<string> missing)
-        {
-            if (asset == null)
-            {
-                missing.Add(file + ".json");
-            }
         }
     }
 }

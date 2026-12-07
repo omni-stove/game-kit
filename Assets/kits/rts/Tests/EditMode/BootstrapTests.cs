@@ -445,7 +445,7 @@ namespace Rts.Tests
         public void TheEnemyAiCanBeTurnedOffOrGivenADifficulty()
         {
             _bootstrap.Begin(TestMatches.NewContent(), ai: AiSpec.Default);
-            var other = AiSpec.Default.Difficulties.All[AiSpec.Default.Difficulties.All.Count - 1].Id;
+            var other = AiSpec.Default.Difficulties.Items[AiSpec.Default.Difficulties.Count - 1].Id;
 
             _bootstrap.UseEnemyAi(true, other);
             _bootstrap.NewGame();

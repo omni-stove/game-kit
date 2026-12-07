@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using GameKit.Core;
 
 namespace Rts.Core.Tests
 {
@@ -40,7 +41,7 @@ namespace Rts.Core.Tests
         }
 
         // 建物が立っているマスしか見ない。霧のテストで、本部の視界が敵を見せないようにする。
-        public static Catalog<CombatantSpec> Blind()
+        public static IdTable<CombatantSpec> Blind()
         {
             return CombatSpec.CreateBuildings(new[]
             {

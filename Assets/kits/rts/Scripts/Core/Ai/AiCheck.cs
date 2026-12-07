@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using GameKit.Core;
 
 namespace Rts.Core
 {
@@ -7,20 +8,23 @@ namespace Rts.Core
     // AiJson は読んだ時点でファイルの場所を添えて断るのに使い、EnemyAi はコードで組んだ値を同じ決まりで確かめるのに使う。
     public static class AiCheck
     {
-        // 合わなければ、AI の値の中の項目のパスと誤りを返す。合えば null。
-        public static MapCheck.Problem Find(AiSpec ai, Catalog<UnitSpec> units, Catalog<BuildingSpec> buildings)
+        // 誤りの File に入れる、AI の値の呼び名。
+        public const string File = "ai";
+
+        // 合わなければ、AI の値の中の項目のパス (Item) と誤り (Problem) を返す。合えば null。
+        public static ContentReferenceProblem Find(AiSpec ai, IdTable<UnitSpec> units, IdTable<BuildingSpec> buildings)
         {
             if (ai == null)
             {
                 throw new ArgumentNullException(nameof(ai));
             }
 
-            for (var i = 0; i < ai.Difficulties.All.Count; i++)
+            for (var i = 0; i < ai.Difficulties.Count; i++)
             {
-                var problem = Find(ai.Difficulties.All[i], units, buildings, null);
+                var problem = Find(ai.Difficulties.Items[i], units, buildings, null);
                 if (problem != null)
                 {
-                    return new MapCheck.Problem(Element(AiJson.DifficultiesItem, i) + "." + problem.Path, problem.Message);
+                    return new ContentReferenceProblem(File, Element(AiJson.DifficultiesItem, i) + "." + problem.Item, problem.Problem);
                 }
             }
 
@@ -28,8 +32,8 @@ namespace Rts.Core
         }
 
         // economy を渡すと、建てる順番と作る比の Id が経済で建てられ・作れるかも確かめる。
-        public static MapCheck.Problem Find(
-            AiDifficultySpec difficulty, Catalog<UnitSpec> units, Catalog<BuildingSpec> buildings, RtsEconomySpec economy)
+        public static ContentReferenceProblem Find(
+            AiDifficultySpec difficulty, IdTable<UnitSpec> units, IdTable<BuildingSpec> buildings, RtsEconomySpec economy)
         {
             if (difficulty == null)
             {
@@ -44,12 +48,13 @@ namespace Rts.Core
                 var id = difficulty.BuildOrder[i];
                 if (!buildings.Contains(id))
                 {
-                    return new MapCheck.Problem(Element(AiJson.BuildOrderItem, i), Unknown(id, buildings));
+                    return new ContentReferenceProblem(File, Element(AiJson.BuildOrderItem, i), RtsJson.Unknown(id, buildings));
                 }
 
                 if (economy != null && !economy.TryFindBuilding(id, out _))
                 {
-                    return new MapCheck.Problem(Element(AiJson.BuildOrderItem, i), "'" + id + "' is not in the economy buildings, so no worker can build it");
+                    return new ContentReferenceProblem(
+                        File, Element(AiJson.BuildOrderItem, i), "'" + id + "' is not in the economy buildings, so no worker can build it");
                 }
             }
 
@@ -58,19 +63,21 @@ namespace Rts.Core
                 var id = difficulty.UnitMix[i].UnitId;
                 if (!units.Contains(id))
                 {
-                    return new MapCheck.Problem(Element(AiJson.UnitMixItem, i) + "." + AiJson.UnitIdItem, Unknown(id, units));
+                    return new ContentReferenceProblem(File, Element(AiJson.UnitMixItem, i) + "." + AiJson.UnitIdItem, RtsJson.Unknown(id, units));
                 }
 
                 if (economy != null && !economy.TryFindUnit(id, out _))
                 {
-                    return new MapCheck.Problem(
-                        Element(AiJson.UnitMixItem, i) + "." + AiJson.UnitIdItem, "'" + id + "' is not in the economy units, so no building can produce it");
+                    return new ContentReferenceProblem(
+                        File,
+                        Element(AiJson.UnitMixItem, i) + "." + AiJson.UnitIdItem,
+                        "'" + id + "' is not in the economy units, so no building can produce it");
                 }
             }
 
             if (difficulty.ScoutUnitId.Length > 0 && !units.Contains(difficulty.ScoutUnitId))
             {
-                return new MapCheck.Problem(AiJson.ScoutUnitIdItem, Unknown(difficulty.ScoutUnitId, units));
+                return new ContentReferenceProblem(File, AiJson.ScoutUnitIdItem, RtsJson.Unknown(difficulty.ScoutUnitId, units));
             }
 
             return null;
@@ -79,12 +86,6 @@ namespace Rts.Core
         private static string Element(string path, int index)
         {
             return path + "[" + index.ToString(CultureInfo.InvariantCulture) + "]";
-        }
-
-        private static string Unknown<T>(string id, Catalog<T> catalog)
-            where T : class
-        {
-            return "'" + id + "' is not in the " + catalog.What + " (known: " + string.Join(", ", RtsJson.IdsOf(catalog)) + ")";
         }
     }
 }

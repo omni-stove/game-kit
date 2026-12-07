@@ -32,7 +32,7 @@ namespace Rts.Core
             IsBase = isBase;
         }
 
-        public static Catalog<BuildingSpec> Defaults { get; } = Create(new[]
+        public static IdTable<BuildingSpec> Defaults { get; } = Create(new[]
         {
             new BuildingSpec(HeadquartersId, "rts.building.headquarters", "rts.building.headquarters", maxHealth: 1500, width: 3, height: 3, isBase: true),
             new BuildingSpec(BarracksId, "rts.building.barracks", "rts.building.barracks", maxHealth: 800, width: 2, height: 2),
@@ -60,9 +60,9 @@ namespace Rts.Core
             return cell.X >= origin.X && cell.X < origin.X + Width && cell.Y >= origin.Y && cell.Y < origin.Y + Height;
         }
 
-        public static Catalog<BuildingSpec> Create(IReadOnlyList<BuildingSpec> buildings)
+        public static IdTable<BuildingSpec> Create(IReadOnlyList<BuildingSpec> buildings)
         {
-            return new Catalog<BuildingSpec>(buildings, building => building.Id, BuildingsJson.BuildingsItem);
+            return new IdTable<BuildingSpec>(buildings, building => building.Id, BuildingsJson.BuildingsItem, false);
         }
     }
 }

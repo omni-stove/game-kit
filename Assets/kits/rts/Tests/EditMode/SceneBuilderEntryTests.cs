@@ -35,18 +35,18 @@ namespace Rts.Tests
         [Test]
         public void TheKitFilesFillEveryDataSlot()
         {
-            var kit = DataFiles.Kit;
+            var kit = ResourcePaths.KitData();
 
-            Assert.That(kit.Ai, Is.Not.Null);
-            Assert.That(kit.Voice, Is.Not.Null);
-            Assert.That(kit.Strings, Is.Not.Null);
-            Assert.That(kit.Maps, Is.Not.Null);
+            foreach (var file in ResourcePaths.DataFileNames)
+            {
+                Assert.That(kit.IsSet(file), Is.True, file);
+            }
         }
 
         [Test]
         public void EveryNameTheFrontierShowsHasText()
         {
-            var strings = Resources.Load<TextAsset>(ResourcePaths.PathIn(ResourcePaths.Folder, ResourcePaths.StringsFile));
+            var strings = Resources.Load<TextAsset>(KitDataPaths.PathIn(ResourcePaths.Folder, ResourcePaths.StringsFile));
             Assert.That(StringTable.TryParse(strings.text, null, out var table, out var error), Is.True, error);
             var content = Content.Default;
             var voice = RtsVoiceSpec.Default;
@@ -54,10 +54,10 @@ namespace Rts.Tests
             var keys = new List<string>();
             keys.AddRange(content.Maps.Select(m => m.NameKey));
             keys.AddRange(content.Maps.SelectMany(m => m.Landmarks).Select(l => l.NameKey));
-            keys.AddRange(content.Factions.All.Select(f => f.NameKey));
-            keys.AddRange(content.Resources.All.Select(r => r.NameKey));
-            keys.AddRange(content.Units.All.Select(u => u.NameKey));
-            keys.AddRange(content.Buildings.All.Select(b => b.NameKey));
+            keys.AddRange(content.Factions.Items.Select(f => f.NameKey));
+            keys.AddRange(content.Resources.Items.Select(r => r.NameKey));
+            keys.AddRange(content.Units.Items.Select(u => u.NameKey));
+            keys.AddRange(content.Buildings.Items.Select(b => b.NameKey));
             keys.AddRange(voice.Squads.Select(s => s.NameKey));
             foreach (var key in keys)
             {
@@ -68,7 +68,7 @@ namespace Rts.Tests
         [Test]
         public void EveryRefusalOfAVoiceOrderHasText()
         {
-            var strings = Resources.Load<TextAsset>(ResourcePaths.PathIn(ResourcePaths.Folder, ResourcePaths.StringsFile));
+            var strings = Resources.Load<TextAsset>(KitDataPaths.PathIn(ResourcePaths.Folder, ResourcePaths.StringsFile));
             Assert.That(StringTable.TryParse(strings.text, null, out var table, out var error), Is.True, error);
 
             foreach (VoiceOrderRefusal refusal in System.Enum.GetValues(typeof(VoiceOrderRefusal)))

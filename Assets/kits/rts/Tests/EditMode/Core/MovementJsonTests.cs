@@ -73,7 +73,7 @@ namespace Rts.Core.Tests
         [Test]
         public void NoTwoPlacesOfTheDefaultFormationsAreCloserThanTheSpacing()
         {
-            foreach (var formation in FormationSpec.Defaults.All)
+            foreach (var formation in FormationSpec.Defaults.Items)
             {
                 var places = formation.Layout(20);
                 for (var i = 0; i < places.Count; i++)
