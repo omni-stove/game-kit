@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using GameKit.Core;
 
@@ -33,22 +32,9 @@ namespace Tactics.Core
         {
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
             {
-                var kinds = SpecJsonReader.ReadList(fields, UnitsItem, UnitItemNames, ReadKind);
-                if (kinds == null)
-                {
-                    return UnitCatalog.Default;
-                }
-
-                var ids = new HashSet<string>(StringComparer.Ordinal);
-                for (var i = 0; i < kinds.Count; i++)
-                {
-                    if (!ids.Add(kinds[i].Id))
-                    {
-                        throw fields.Rejected(fields.ElementPath(UnitsItem, i) + "." + IdItem, "id '" + kinds[i].Id + "' is used by more than one unit kind");
-                    }
-                }
-
-                return new UnitCatalog(kinds);
+                var kinds = SpecJsonReader.ReadUniqueList(
+                    fields, UnitsItem, IdItem, UnitItemNames, ReadKind, kind => kind.Id, "unit kind", MissingList.UseDefault);
+                return kinds == null ? UnitCatalog.Default : new UnitCatalog(kinds);
             });
         }
 

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Threading;
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace Platformer.Core.Tests
@@ -11,10 +12,7 @@ namespace Platformer.Core.Tests
         {
             var lines = new[]
             {
-                Log.SourceMissing("Platformer/tuning"),
-                Log.SourceRejected("tuning: broken"),
                 Log.Ended(Outcome.Won, 1.5),
-                Log.ContentRejected("broken"),
                 Log.RoomEntered("pit", "west"),
                 Log.AbilityGained("dash", "dash-orb"),
                 Log.Saved("pit", "pit-save"),
@@ -38,8 +36,13 @@ namespace Platformer.Core.Tests
         [Test]
         public void TheSourceLinesNameTheSourceAndFallBackToTheDefaults()
         {
-            Assert.That(Log.SourceMissing("Platformer/tuning"), Is.EqualTo("[Platformer] no 'Platformer/tuning' was found; using the built-in defaults"));
-            Assert.That(Log.SourceRejected("tuning: broken"), Is.EqualTo("[Platformer] tuning: broken; using the built-in defaults"));
+            Assert.That(Log.Tag, Is.EqualTo("[Platformer]"));
+            Assert.That(
+                ContentLog.SourceMissing(Log.Tag, "Platformer/tuning"), Is.EqualTo("[Platformer] no 'Platformer/tuning' was found; using the built-in defaults"));
+            Assert.That(ContentLog.SourceRejected(Log.Tag, "tuning: broken"), Is.EqualTo("[Platformer] tuning: broken; using the built-in defaults"));
+            Assert.That(
+                ContentLog.ContentRejected(Log.Tag, "broken"),
+                Is.EqualTo("[Platformer] the JSON files do not fit together (broken); using the built-in defaults for all of them"));
         }
 
         [Test]

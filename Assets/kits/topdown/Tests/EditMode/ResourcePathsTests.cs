@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using GameKit.Core;
 using NUnit.Framework;
 using TopDown.Core;
 using TopDown.Runtime;
@@ -44,6 +45,15 @@ namespace TopDown.Tests
         }
 
         [Test]
+        public void TheFileNamesAreTheLastPartOfEachPath()
+        {
+            var paths = _contentPaths.Append(ResourcePaths.InputActionsPath).ToArray();
+
+            Assert.That(ResourcePaths.FileNames.Select(name => ResourcePaths.Folder + "/" + name), Is.EqualTo(paths));
+            Assert.That(ResourcePaths.NewFiles().Names, Is.EqualTo(ResourcePaths.FileNames));
+        }
+
+        [Test]
         public void WithNoReferenceTheKitJsonIsReadFromResources()
         {
             var problems = new List<string>();
@@ -64,7 +74,8 @@ namespace TopDown.Tests
 
             var content = Bootstrap.LoadContent(null, null, null, null, null, problems);
 
-            Assert.That(problems, Is.EqualTo(_contentPaths.Select(p => Log.SourceMissing("Resources/" + p + ".json"))));
+            Assert.That(problems, Is.EqualTo(_contentPaths.Select(p => "[TopDown] no 'Resources/" + p + ".json' was found; using the built-in defaults")));
+            Assert.That(problems, Is.EqualTo(_contentPaths.Select(p => ContentLog.SourceMissing(Log.Tag, "Resources/" + p + ".json"))));
             Assert.That(content.Spec.MoveSpeed, Is.EqualTo(Spec.DefaultMoveSpeed));
             Assert.That(content.Layout.Rooms.Count, Is.EqualTo(LayoutSpec.DefaultRooms.Count));
         }

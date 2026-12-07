@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Numerics;
+using GameKit.Core;
 
 namespace RailShooter.Core
 {
@@ -9,7 +9,7 @@ namespace RailShooter.Core
     {
         public const string OpeningId = "opening";
 
-        private readonly Dictionary<string, RailPath> _byId = new Dictionary<string, RailPath>(StringComparer.Ordinal);
+        private readonly IdTable<RailPath> _table;
 
         public PathCatalog(IEnumerable<RailPath> paths)
         {
@@ -18,23 +18,7 @@ namespace RailShooter.Core
                 throw new ArgumentNullException(nameof(paths));
             }
 
-            var list = new List<RailPath>();
-            foreach (var path in paths)
-            {
-                if (path == null)
-                {
-                    throw new ArgumentException("paths must not contain null", nameof(paths));
-                }
-
-                if (!_byId.TryAdd(path.Id, path))
-                {
-                    throw new ArgumentException("path id '" + path.Id + "' is used by more than one path", nameof(paths));
-                }
-
-                list.Add(path);
-            }
-
-            Paths = new ReadOnlyCollection<RailPath>(list);
+            _table = new IdTable<RailPath>(new List<RailPath>(paths), path => path.Id, nameof(paths), allowEmpty: true);
         }
 
         // paths.json が見つからないか読めないときに使う。同梱の paths.json と同じ中身にし、JSON を消しても飛ぶ道筋が変わらないようにする。
@@ -54,26 +38,16 @@ namespace RailShooter.Core
                 new[] { 20f, 16f, 24f, 16f, 20f }),
         });
 
-        public IReadOnlyList<RailPath> Paths { get; }
+        public IReadOnlyList<RailPath> Paths => _table.Items;
 
         public bool Contains(string id)
         {
-            return id != null && _byId.ContainsKey(id);
+            return _table.Contains(id);
         }
 
         public RailPath Find(string id)
         {
-            if (id == null)
-            {
-                throw new ArgumentNullException(nameof(id));
-            }
-
-            if (!_byId.TryGetValue(id, out var path))
-            {
-                throw new ArgumentOutOfRangeException(nameof(id), id, "no path with this id");
-            }
-
-            return path;
+            return _table.Find(id);
         }
     }
 }

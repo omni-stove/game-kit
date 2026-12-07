@@ -7,6 +7,8 @@ namespace Tactics.Tests
     // ブートストラップは Resources.Load でこのパスを引くので、パスとファイルの名前がずれると黙って既定値で遊ぶことになる。
     public sealed class ResourcePathsTests
     {
+        private static readonly string[] _expectedFiles = { "rules", "terrain", "units", "ai", "map", "input" };
+
         [TestCase(ResourcePaths.RulesPath)]
         [TestCase(ResourcePaths.TerrainPath)]
         [TestCase(ResourcePaths.UnitsPath)]
@@ -32,63 +34,51 @@ namespace Tactics.Tests
             Assert.That(ResourcePaths.InputActionsPath, Is.EqualTo("Tactics/input"));
         }
 
-        [TestCase("MyGame", "rules", "MyGame/rules")]
-        [TestCase(" MyGame/Tactics/ ", "map", "MyGame/Tactics/map")]
-        [TestCase(@"MyGame\Tactics", "ai", "MyGame/Tactics/ai")]
-        public void PathInPutsTheFileUnderTheFolder(string folder, string file, string expected)
+        [Test]
+        public void TheDataSetNamesEveryFileTheBootstrapReads()
         {
-            Assert.That(ResourcePaths.PathIn(folder, file), Is.EqualTo(expected));
-        }
-
-        [TestCase(null, "rules")]
-        [TestCase(" ", "rules")]
-        [TestCase("MyGame", null)]
-        [TestCase("MyGame", "")]
-        public void PathInRefusesAnEmptyFolderOrFile(string folder, string file)
-        {
-            Assert.Throws<System.ArgumentException>(() => ResourcePaths.PathIn(folder, file));
+            Assert.That(ResourcePaths.Files, Is.EqualTo(_expectedFiles));
+            Assert.That(ResourcePaths.EmptyData().Names, Is.EqualTo(_expectedFiles));
         }
 
         [Test]
-        public void TheKitFilesHoldEveryShippedJson()
+        public void TheKitDataHoldsEveryShippedJson()
         {
-            var kit = DataFiles.Kit;
+            var kit = ResourcePaths.KitData;
 
-            Assert.That(kit.Rules, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.RulesPath)));
-            Assert.That(kit.Terrain, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.TerrainPath)));
-            Assert.That(kit.Units, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.UnitsPath)));
-            Assert.That(kit.Ai, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.AiPath)));
-            Assert.That(kit.Map, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.MapPath)));
-            Assert.That(kit.InputActions, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath)));
+            Assert.That(kit[ResourcePaths.RulesFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.RulesPath)));
+            Assert.That(kit[ResourcePaths.TerrainFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.TerrainPath)));
+            Assert.That(kit[ResourcePaths.UnitsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.UnitsPath)));
+            Assert.That(kit[ResourcePaths.AiFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.AiPath)));
+            Assert.That(kit[ResourcePaths.MapFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.MapPath)));
+            Assert.That(kit[ResourcePaths.InputActionsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath)));
         }
 
         [Test]
         public void AFolderWithoutTheFilesLeavesEveryFileEmpty()
         {
-            var files = DataFiles.FromResources("NoSuchTacticsFolder");
+            var files = ResourcePaths.DataIn("NoSuchTacticsFolder");
 
-            Assert.That(files.Rules, Is.Null);
-            Assert.That(files.Terrain, Is.Null);
-            Assert.That(files.Units, Is.Null);
-            Assert.That(files.Ai, Is.Null);
-            Assert.That(files.Map, Is.Null);
-            Assert.That(files.InputActions, Is.Null);
+            foreach (var name in ResourcePaths.Files)
+            {
+                Assert.That(files[name], Is.Null, name);
+            }
         }
 
         [Test]
-        public void WithKitFilesKeepsTheGivenFilesAndFillsTheRestFromTheKit()
+        public void WithResourcesKeepsTheGivenFilesAndFillsTheRestFromTheKit()
         {
             var map = new TextAsset("{}") { name = "own-map" };
             try
             {
-                var files = new DataFiles(null, null, null, null, map, null).WithKitFiles();
+                var files = ResourcePaths.EmptyData().Set(ResourcePaths.MapFile, map).WithResources(ResourcePaths.Folder);
 
-                Assert.That(files.Map, Is.SameAs(map));
-                Assert.That(files.Rules, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.RulesPath)));
-                Assert.That(files.Terrain, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.TerrainPath)));
-                Assert.That(files.Units, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.UnitsPath)));
-                Assert.That(files.Ai, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.AiPath)));
-                Assert.That(files.InputActions, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath)));
+                Assert.That(files[ResourcePaths.MapFile], Is.SameAs(map));
+                Assert.That(files[ResourcePaths.RulesFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.RulesPath)));
+                Assert.That(files[ResourcePaths.TerrainFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.TerrainPath)));
+                Assert.That(files[ResourcePaths.UnitsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.UnitsPath)));
+                Assert.That(files[ResourcePaths.AiFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.AiPath)));
+                Assert.That(files[ResourcePaths.InputActionsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath)));
             }
             finally
             {

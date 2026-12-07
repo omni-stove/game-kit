@@ -227,7 +227,7 @@ namespace RailShooter.Runtime
 
             if (Stage != null)
             {
-                Discard(Stage.gameObject);
+                UnityObjects.DestroySafely(Stage.gameObject);
             }
 
             Stage = RailStage.Create(Game, _look, View);
@@ -248,28 +248,16 @@ namespace RailShooter.Runtime
             Chase.Step(Game, seconds);
         }
 
+        // 空の欄はキットの Resources を読む。そのとき出どころの名前を Resources のファイルの名前にするのは、誤りのログで作り手が開くファイルを示すため。
         private static GameKit.Core.ContentSource Source(TextAsset asset, string resourcePath)
         {
             if (asset != null)
             {
-                return new GameKit.Core.ContentSource(asset.text, asset.name);
+                return KitDataPaths.Source(asset, resourcePath);
             }
 
             var shipped = Resources.Load<TextAsset>(resourcePath);
-            return new GameKit.Core.ContentSource(shipped != null ? shipped.text : null, "Resources/" + resourcePath + ".json");
-        }
-
-        private static void Discard(UnityEngine.Object made)
-        {
-            // EditMode のテストでは Destroy が使えないので、Play 中でないときは DestroyImmediate で消す。
-            if (Application.isPlaying)
-            {
-                Destroy(made);
-            }
-            else
-            {
-                DestroyImmediate(made);
-            }
+            return new GameKit.Core.ContentSource(shipped != null ? shipped.text : null, KitDataPaths.SourceName(resourcePath));
         }
 
         private void Awake()
@@ -449,34 +437,26 @@ namespace RailShooter.Runtime
             game.Decided -= OnDecided;
         }
 
-        private void Play(AssetOverride<AudioClip> clip)
-        {
-            if (_audio != null && clip.IsSet)
-            {
-                _audio.PlayOneShot(clip.Asset);
-            }
-        }
+        private void OnShotFired(Shot shot) => (shot.Kind == ShotKind.Homing ? _sounds.HomingShot : _sounds.Shot).Play(_audio);
 
-        private void OnShotFired(Shot shot) => Play(shot.Kind == ShotKind.Homing ? _sounds.HomingShot : _sounds.Shot);
+        private void OnTargetMarked(Target target) => _sounds.Marked.Play(_audio);
 
-        private void OnTargetMarked(Target target) => Play(_sounds.Marked);
+        private void OnEnemyShotFired(EnemyShot shot) => _sounds.EnemyShot.Play(_audio);
 
-        private void OnEnemyShotFired(EnemyShot shot) => Play(_sounds.EnemyShot);
+        private void OnEnemyShotDeflected(EnemyShot shot) => _sounds.Deflected.Play(_audio);
 
-        private void OnEnemyShotDeflected(EnemyShot shot) => Play(_sounds.Deflected);
+        private void OnPlayerHit(EnemyShot shot) => _sounds.PlayerHit.Play(_audio);
 
-        private void OnPlayerHit(EnemyShot shot) => Play(_sounds.PlayerHit);
+        private void OnEnemyDestroyed(Enemy enemy) => _sounds.EnemyDown.Play(_audio);
 
-        private void OnEnemyDestroyed(Enemy enemy) => Play(_sounds.EnemyDown);
+        private void OnChainDestroyed(Chain chain) => _sounds.Chain.Play(_audio);
 
-        private void OnChainDestroyed(Chain chain) => Play(_sounds.Chain);
+        private void OnRingPassed(RingSpec ring, int healed) => _sounds.Ring.Play(_audio);
 
-        private void OnRingPassed(RingSpec ring, int healed) => Play(_sounds.Ring);
+        private void OnBossAppeared(Boss boss) => _sounds.BossAppeared.Play(_audio);
 
-        private void OnBossAppeared(Boss boss) => Play(_sounds.BossAppeared);
+        private void OnBossPartDestroyed(BossPart part) => _sounds.BossPartDown.Play(_audio);
 
-        private void OnBossPartDestroyed(BossPart part) => Play(_sounds.BossPartDown);
-
-        private void OnDecided(Outcome outcome) => Play(outcome == Outcome.Won ? _sounds.Won : _sounds.Lost);
+        private void OnDecided(Outcome outcome) => (outcome == Outcome.Won ? _sounds.Won : _sounds.Lost).Play(_audio);
     }
 }

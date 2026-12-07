@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
+using GameKit.Editor;
 using Platformer.Core;
 using Platformer.Runtime;
 using UnityEditor;
@@ -23,6 +23,9 @@ namespace Platformer.Editor
         public const string CameraName = "Main Camera";
         public const string BootstrapName = "Platformer";
         public const string MainCameraTag = "MainCamera";
+
+        // Play 中に断るときと保存できなかったときの文に入る、シーンの種類。
+        public const string SceneKind = "platformer";
 
         // 仮の形は光で陰の付く材質なので、カメラ (-Z から +Z を向く) の手前上から斜めに当てて、箱の正面を明るく見せる。
         public static readonly Vector3 LightEulerAngles = new Vector3(30f, -30f, 0f);
@@ -56,23 +59,6 @@ namespace Platformer.Editor
             return GameKit.Editor.ScenePathArgument.Resolve(args, argument, defaultPath);
         }
 
-        public static void ValidateScenePath(string path)
-        {
-            if (string.IsNullOrWhiteSpace(path))
-            {
-                throw new ArgumentException("the scene path must not be empty", nameof(path));
-            }
-
-            if (!path.StartsWith("Assets/", StringComparison.Ordinal)
-                || !path.EndsWith(".unity", StringComparison.Ordinal)
-                || path.Contains("//")
-                || Array.IndexOf(path.Split('/'), "..") >= 0
-                || Array.IndexOf(path.Split('/'), ".") >= 0)
-            {
-                throw new ArgumentException("the scene path must be a .unity file under Assets/ without '.', '..' or empty folders: '" + path + "'", nameof(path));
-            }
-        }
-
         public static Content LoadContent()
         {
             return LoadContent(new Files());
@@ -98,24 +84,15 @@ namespace Platformer.Editor
         // ゲームの JSON をブートストラップの差し替えの欄に入れて組む。Play で同じファイルを読み直すので、カメラの位置と遊ぶ中身が揃う。
         public static Scene BuildScene(string path, Files files)
         {
-            ValidateScenePath(path);
+            GameKit.Editor.ScenePathArgument.Validate(path);
             if (files == null)
             {
                 throw new ArgumentNullException(nameof(files));
             }
 
-            if (EditorApplication.isPlayingOrWillChangePlaymode)
-            {
-                throw new InvalidOperationException("leave Play Mode before building the platformer scene");
-            }
-
-            EnsureFolder(Path.GetDirectoryName(path)?.Replace('\\', '/'));
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var scene = SceneBuilderSteps.Begin(path, SceneKind);
             PopulateScene(scene, LoadContent(files), files);
-            if (!EditorSceneManager.SaveScene(scene, path))
-            {
-                throw new IOException("the platformer scene could not be saved to '" + path + "'");
-            }
+            SceneBuilderSteps.Save(scene, path, SceneKind);
 
             Debug.Log($"{Log.Tag} built '{path}'; press Play, run with A/D or the arrow keys or the left stick, jump with Space, attack with J, dash with left Shift once gained, restart with Enter");
             return scene;
@@ -173,24 +150,6 @@ namespace Platformer.Editor
 
             EditorSceneManager.MarkSceneDirty(scene);
             return bootstrap;
-        }
-
-        private static void EnsureFolder(string folder)
-        {
-            if (string.IsNullOrEmpty(folder) || AssetDatabase.IsValidFolder(folder))
-            {
-                return;
-            }
-
-            var slash = folder.LastIndexOf('/');
-            var parent = slash > 0 ? folder.Substring(0, slash) : null;
-            if (parent == null)
-            {
-                throw new ArgumentException("the folder must be under Assets: '" + folder + "'", nameof(folder));
-            }
-
-            EnsureFolder(parent);
-            AssetDatabase.CreateFolder(parent, folder.Substring(slash + 1));
         }
     }
 }

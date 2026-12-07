@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Numerics;
+using GameKit.Core;
 
 namespace RailShooter.Core
 {
@@ -12,13 +12,23 @@ namespace RailShooter.Core
         public const string TurretId = "turret";
         public const string WardenId = "warden";
 
-        private readonly Dictionary<string, EnemyKind> _enemies = new Dictionary<string, EnemyKind>(StringComparer.Ordinal);
-        private readonly Dictionary<string, BossKind> _bosses = new Dictionary<string, BossKind>(StringComparer.Ordinal);
+        private readonly IdTable<EnemyKind> _enemies;
+        private readonly IdTable<BossKind> _bosses;
 
         public EnemyCatalog(IEnumerable<EnemyKind> enemies, IEnumerable<BossKind> bosses)
         {
-            Enemies = new ReadOnlyCollection<EnemyKind>(Index(enemies, _enemies, e => e.Id, nameof(enemies)));
-            Bosses = new ReadOnlyCollection<BossKind>(Index(bosses, _bosses, b => b.Id, nameof(bosses)));
+            if (enemies == null)
+            {
+                throw new ArgumentNullException(nameof(enemies));
+            }
+
+            if (bosses == null)
+            {
+                throw new ArgumentNullException(nameof(bosses));
+            }
+
+            _enemies = new IdTable<EnemyKind>(new List<EnemyKind>(enemies), enemy => enemy.Id, nameof(enemies), allowEmpty: true);
+            _bosses = new IdTable<BossKind>(new List<BossKind>(bosses), boss => boss.Id, nameof(bosses), allowEmpty: true);
         }
 
         // enemies.json が見つからないか読めないときに使う。同梱の enemies.json と同じ中身にし、JSON を消しても敵が変わらないようにする。
@@ -59,70 +69,28 @@ namespace RailShooter.Core
                     visualId: "warden"),
             });
 
-        public IReadOnlyList<EnemyKind> Enemies { get; }
+        public IReadOnlyList<EnemyKind> Enemies => _enemies.Items;
 
-        public IReadOnlyList<BossKind> Bosses { get; }
+        public IReadOnlyList<BossKind> Bosses => _bosses.Items;
 
         public bool ContainsEnemy(string id)
         {
-            return id != null && _enemies.ContainsKey(id);
+            return _enemies.Contains(id);
         }
 
         public bool ContainsBoss(string id)
         {
-            return id != null && _bosses.ContainsKey(id);
+            return _bosses.Contains(id);
         }
 
         public EnemyKind FindEnemy(string id)
         {
-            return Find(_enemies, id, "no enemy kind with this id");
+            return _enemies.Find(id);
         }
 
         public BossKind FindBoss(string id)
         {
-            return Find(_bosses, id, "no boss with this id");
-        }
-
-        private static List<T> Index<T>(IEnumerable<T> items, Dictionary<string, T> byId, Func<T, string> idOf, string paramName)
-            where T : class
-        {
-            if (items == null)
-            {
-                throw new ArgumentNullException(paramName);
-            }
-
-            var list = new List<T>();
-            foreach (var item in items)
-            {
-                if (item == null)
-                {
-                    throw new ArgumentException(paramName + " must not contain null", paramName);
-                }
-
-                if (!byId.TryAdd(idOf(item), item))
-                {
-                    throw new ArgumentException("id '" + idOf(item) + "' is used more than once in " + paramName, paramName);
-                }
-
-                list.Add(item);
-            }
-
-            return list;
-        }
-
-        private static T Find<T>(Dictionary<string, T> byId, string id, string problem)
-        {
-            if (id == null)
-            {
-                throw new ArgumentNullException(nameof(id));
-            }
-
-            if (!byId.TryGetValue(id, out var found))
-            {
-                throw new ArgumentOutOfRangeException(nameof(id), id, problem);
-            }
-
-            return found;
+            return _bosses.Find(id);
         }
     }
 }

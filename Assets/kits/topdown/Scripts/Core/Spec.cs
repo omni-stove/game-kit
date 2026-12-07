@@ -86,7 +86,7 @@ namespace TopDown.Core
             Dodge = new AbilitySpec(DodgeCharges, DodgeRechargeSeconds, DodgeCooldownSeconds, 0f);
             Attack = attack ?? DefaultAttack;
             TimeLimitSeconds = SpecGuard.PositiveFinite(timeLimitSeconds, nameof(timeLimitSeconds));
-            CameraOffset = Geometry.Finite(cameraOffset ?? DefaultCameraOffset, nameof(cameraOffset));
+            CameraOffset = SpecGuard.Finite(cameraOffset ?? DefaultCameraOffset, nameof(cameraOffset));
             if (!(CameraOffset.Y > 0f))
             {
                 throw new ArgumentOutOfRangeException(nameof(cameraOffset), CameraOffset, "cameraOffset must be above the player (y > 0) to look down");

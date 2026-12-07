@@ -66,6 +66,23 @@ namespace Tactics.Tests
         }
 
         [Test]
+        public void DisablingLetsGoOfTheHeldCursorAndDisposingDestroysTheActions()
+        {
+            var controls = Controls.Load(ShippedInput(), RulesSpec.Default);
+            var actions = controls.Actions;
+            controls.Repeat.Step(Right, 0f);
+            Assert.That(controls.Repeat.IsHeld, Is.True);
+
+            controls.Disable();
+            Assert.That(controls.Repeat.IsHeld, Is.False);
+
+            controls.Dispose();
+            Assert.That(actions == null, Is.True, "the parsed actions are destroyed");
+            Assert.DoesNotThrow(controls.Dispose, "disposing twice is harmless");
+            Assert.DoesNotThrow(controls.Disable);
+        }
+
+        [Test]
         public void TheShippedRulesSetTheRepeatTiming()
         {
             var rules = ShippedRules();

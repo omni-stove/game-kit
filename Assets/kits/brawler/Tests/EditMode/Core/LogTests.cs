@@ -1,3 +1,4 @@
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace Brawler.Core.Tests
@@ -8,10 +9,10 @@ namespace Brawler.Core.Tests
         public void TheSourceLinesStartWithTheBrawlerTagAndFallBackToTheDefaults()
         {
             Assert.That(Log.Tag, Is.EqualTo("[Brawler]"));
-            Assert.That(Log.SourceMissing("Brawler/rules"), Is.EqualTo("[Brawler] no 'Brawler/rules' was found; using the built-in defaults"));
-            Assert.That(Log.SourceRejected("rules: broken"), Is.EqualTo("[Brawler] rules: broken; using the built-in defaults"));
+            Assert.That(ContentLog.SourceMissing(Log.Tag, "Brawler/rules"), Is.EqualTo("[Brawler] no 'Brawler/rules' was found; using the built-in defaults"));
+            Assert.That(ContentLog.SourceRejected(Log.Tag, "rules: broken"), Is.EqualTo("[Brawler] rules: broken; using the built-in defaults"));
             Assert.That(
-                Log.ContentRejected("enemy 'a' is lost"),
+                ContentLog.ContentRejected(Log.Tag, "enemy 'a' is lost"),
                 Is.EqualTo("[Brawler] the JSON files do not fit together (enemy 'a' is lost); using the built-in defaults for all of them"));
         }
 

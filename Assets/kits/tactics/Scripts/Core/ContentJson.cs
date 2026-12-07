@@ -21,11 +21,11 @@ namespace Tactics.Core
                 throw new ArgumentNullException(nameof(problems));
             }
 
-            var rulesSpec = ReadOne(rules, RulesJson.Parse, RulesSpec.Default, problems);
-            var terrainCatalog = ReadOne(terrain, TerrainJson.Parse, TerrainCatalog.Default, problems);
-            var unitCatalog = ReadOne(units, UnitJson.Parse, UnitCatalog.Default, problems);
-            var aiCatalog = ReadOne(ai, AiJson.Parse, AiCatalog.Default, problems);
-            var mapSpec = ReadOne(map, MapJson.Parse, MapSpec.Default, problems);
+            var rulesSpec = ContentSourceReader.ReadOr(rules, RulesJson.Parse, RulesSpec.Default, Log.Tag, problems);
+            var terrainCatalog = ContentSourceReader.ReadOr(terrain, TerrainJson.Parse, TerrainCatalog.Default, Log.Tag, problems);
+            var unitCatalog = ContentSourceReader.ReadOr(units, UnitJson.Parse, UnitCatalog.Default, Log.Tag, problems);
+            var aiCatalog = ContentSourceReader.ReadOr(ai, AiJson.Parse, AiCatalog.Default, Log.Tag, problems);
+            var mapSpec = ContentSourceReader.ReadOr(map, MapJson.Parse, MapSpec.Default, Log.Tag, problems);
 
             try
             {
@@ -33,19 +33,9 @@ namespace Tactics.Core
             }
             catch (ArgumentException e)
             {
-                problems.Add(Log.ContentRejected(e.Message));
+                problems.Add(ContentLog.ContentRejected(Log.Tag, e.Message));
                 return Content.Default;
             }
-        }
-
-        private static T ReadOne<T>(ContentSource source, Func<string, string, T> parse, T fallback, ICollection<string> problems)
-        {
-            return ContentSourceReader.ReadOr(source, parse, fallback, (problem, detail) => problems.Add(Describe(problem, detail)));
-        }
-
-        internal static string Describe(ContentSourceProblem problem, string detail)
-        {
-            return problem == ContentSourceProblem.Missing ? Log.SourceMissing(detail) : Log.SourceRejected(detail);
         }
     }
 }

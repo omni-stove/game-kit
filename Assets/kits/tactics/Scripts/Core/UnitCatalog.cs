@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
+using GameKit.Core;
 
 namespace Tactics.Core
 {
@@ -11,7 +11,7 @@ namespace Tactics.Core
         public const string ArcherId = "archer";
         public const string ArmorId = "armor";
 
-        private readonly Dictionary<string, UnitSpec> _byId = new Dictionary<string, UnitSpec>(StringComparer.Ordinal);
+        private readonly IdTable<UnitSpec> _table;
 
         public static readonly UnitCatalog Default = new UnitCatalog(new[]
         {
@@ -61,6 +61,7 @@ namespace Tactics.Core
                 aiId: AiCatalog.DefensiveId),
         });
 
+        // 空の一覧も受ける。地図が置く種類が無いことは、ファイルをまたいで Content が断る。
         public UnitCatalog(IEnumerable<UnitSpec> kinds)
         {
             if (kinds == null)
@@ -68,45 +69,19 @@ namespace Tactics.Core
                 throw new ArgumentNullException(nameof(kinds));
             }
 
-            var list = new List<UnitSpec>();
-            foreach (var kind in kinds)
-            {
-                if (kind == null)
-                {
-                    throw new ArgumentException("kinds must not contain null", nameof(kinds));
-                }
-
-                if (!_byId.TryAdd(kind.Id, kind))
-                {
-                    throw new ArgumentException("unit id '" + kind.Id + "' is used by more than one kind", nameof(kinds));
-                }
-
-                list.Add(kind);
-            }
-
-            Kinds = new ReadOnlyCollection<UnitSpec>(list);
+            _table = new IdTable<UnitSpec>(new List<UnitSpec>(kinds), kind => kind.Id, "unit kinds", allowEmpty: true);
         }
 
-        public IReadOnlyList<UnitSpec> Kinds { get; }
+        public IReadOnlyList<UnitSpec> Kinds => _table.Items;
 
         public bool Contains(string id)
         {
-            return id != null && _byId.ContainsKey(id);
+            return _table.Contains(id);
         }
 
         public UnitSpec Find(string id)
         {
-            if (id == null)
-            {
-                throw new ArgumentNullException(nameof(id));
-            }
-
-            if (!_byId.TryGetValue(id, out var kind))
-            {
-                throw new ArgumentOutOfRangeException(nameof(id), id, "no unit kind with this id");
-            }
-
-            return kind;
+            return _table.Find(id);
         }
     }
 }

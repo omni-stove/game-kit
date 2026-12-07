@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using GameKit.Core;
 
@@ -127,26 +126,7 @@ namespace Platformer.Core
         // 調整値の誤りで遊べなくならないよう、読めなければ既定値で続け、理由を problems に 1 行残す (呼ぶ側がログに出す)。text が null なら見つからなかった。
         public static Spec Read(string text, string sourceName, ICollection<string> problems)
         {
-            if (problems == null)
-            {
-                throw new ArgumentNullException(nameof(problems));
-            }
-
-            if (text == null)
-            {
-                problems.Add(Log.SourceMissing(sourceName ?? string.Empty));
-                return Spec.Default;
-            }
-
-            try
-            {
-                return Parse(text, sourceName);
-            }
-            catch (TuningJsonException e)
-            {
-                problems.Add(Log.SourceRejected(e.Message));
-                return Spec.Default;
-            }
+            return ContentSourceReader.ReadOr(new ContentSource(text, sourceName), Parse, Spec.Default, Log.Tag, problems);
         }
     }
 }

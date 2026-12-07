@@ -17,9 +17,11 @@ namespace Tactics.Samples.Demo.Tests
         {
             var data = DemoSceneBuilder.LoadData();
 
-            foreach (var asset in new[] { data.Rules, data.Terrain, data.Units, data.Ai, data.Map, data.InputActions })
+            Assert.That(data.Names, Is.EqualTo(ResourcePaths.Files));
+            foreach (var name in data.Names)
             {
-                Assert.That(asset, Is.Not.Null);
+                var asset = data[name];
+                Assert.That(asset, Is.Not.Null, name);
                 Assert.That(AssetDatabase.GetAssetPath(asset), Does.Contain("/Resources/" + DemoSceneBuilder.ResourcesFolder + "/"));
                 Assert.That(AssetDatabase.GetAssetPath(asset), Does.Not.Contain("kits/tactics/Resources"), "not the kit's own file");
             }
@@ -40,21 +42,27 @@ namespace Tactics.Samples.Demo.Tests
         public void EachFileParsesOnItsOwn()
         {
             var data = DemoSceneBuilder.LoadData();
+            var rules = data[ResourcePaths.RulesFile];
+            var terrain = data[ResourcePaths.TerrainFile];
+            var units = data[ResourcePaths.UnitsFile];
+            var ai = data[ResourcePaths.AiFile];
+            var map = data[ResourcePaths.MapFile];
 
-            Assert.DoesNotThrow(() => RulesJson.Parse(data.Rules.text, data.Rules.name));
-            Assert.DoesNotThrow(() => TerrainJson.Parse(data.Terrain.text, data.Terrain.name));
-            Assert.DoesNotThrow(() => UnitJson.Parse(data.Units.text, data.Units.name));
-            Assert.DoesNotThrow(() => AiJson.Parse(data.Ai.text, data.Ai.name));
-            Assert.DoesNotThrow(() => MapJson.Parse(data.Map.text, data.Map.name));
+            Assert.DoesNotThrow(() => RulesJson.Parse(rules.text, rules.name));
+            Assert.DoesNotThrow(() => TerrainJson.Parse(terrain.text, terrain.name));
+            Assert.DoesNotThrow(() => UnitJson.Parse(units.text, units.name));
+            Assert.DoesNotThrow(() => AiJson.Parse(ai.text, ai.name));
+            Assert.DoesNotThrow(() => MapJson.Parse(map.text, map.name));
         }
 
         [Test]
         public void TheInputActionsLoad()
         {
             var data = DemoSceneBuilder.LoadData();
-            var rules = RulesJson.Parse(data.Rules.text, data.Rules.name);
+            var rulesFile = data[ResourcePaths.RulesFile];
+            var rules = RulesJson.Parse(rulesFile.text, rulesFile.name);
 
-            using (var controls = Controls.Load(data.InputActions.text, rules))
+            using (var controls = Controls.Load(data[ResourcePaths.InputActionsFile].text, rules))
             {
                 var endTurn = controls.EndTurn.bindings.Select(b => b.path).ToArray();
                 Assert.That(endTurn, Does.Contain("<Keyboard>/e"), "the kit's key still ends the turn");

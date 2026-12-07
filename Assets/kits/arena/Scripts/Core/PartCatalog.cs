@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
+using GameKit.Core;
 
 namespace Arena.Core
 {
@@ -14,7 +14,7 @@ namespace Arena.Core
         public const string LobBombId = "bomb.lob";
         public const string DrifterPodId = "pod.drifter";
 
-        private readonly Dictionary<string, PartSpec> _byId = new Dictionary<string, PartSpec>(StringComparer.Ordinal);
+        private readonly IdTable<PartSpec> _table;
 
         public static readonly PartCatalog Default = new PartCatalog(new[]
         {
@@ -66,6 +66,7 @@ namespace Arena.Core
                     burstRadius: 2.5f)),
         });
 
+        // 空の一覧を受けるのは、parts.json の空の配列を「パーツ無し」と読み、組めない機体を Content が断るため。
         public PartCatalog(IEnumerable<PartSpec> parts)
         {
             if (parts == null)
@@ -73,51 +74,24 @@ namespace Arena.Core
                 throw new ArgumentNullException(nameof(parts));
             }
 
-            var list = new List<PartSpec>();
-            foreach (var part in parts)
-            {
-                if (part == null)
-                {
-                    throw new ArgumentException("parts must not contain null", nameof(parts));
-                }
-
-                if (!_byId.TryAdd(part.Id, part))
-                {
-                    throw new ArgumentException("part id '" + part.Id + "' is used by more than one part", nameof(parts));
-                }
-
-                list.Add(part);
-            }
-
-            Parts = new ReadOnlyCollection<PartSpec>(list);
+            _table = new IdTable<PartSpec>(new List<PartSpec>(parts), part => part.Id, "parts", true);
         }
 
-        public IReadOnlyList<PartSpec> Parts { get; }
+        public IReadOnlyList<PartSpec> Parts => _table.Items;
 
         public bool Contains(string id)
         {
-            return id != null && _byId.ContainsKey(id);
+            return _table.Contains(id);
         }
 
         public bool TryFind(string id, out PartSpec part)
         {
-            part = null;
-            return id != null && _byId.TryGetValue(id, out part);
+            return _table.TryFind(id, out part);
         }
 
         public PartSpec Find(string id)
         {
-            if (id == null)
-            {
-                throw new ArgumentNullException(nameof(id));
-            }
-
-            if (!_byId.TryGetValue(id, out var part))
-            {
-                throw new ArgumentOutOfRangeException(nameof(id), id, "no part with this id");
-            }
-
-            return part;
+            return _table.Find(id);
         }
 
         public IReadOnlyList<PartSpec> InSlot(PartSlot slot)

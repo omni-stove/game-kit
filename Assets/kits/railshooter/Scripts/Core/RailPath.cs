@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Numerics;
+using GameKit.World;
 
 namespace RailShooter.Core
 {
@@ -44,7 +45,7 @@ namespace RailShooter.Core
             for (var i = 0; i < _points.Length; i++)
             {
                 var p = _points[i];
-                if (!IsFinite(p.X) || !IsFinite(p.Y) || !IsFinite(p.Z))
+                if (!WorldGeometry.IsFinite(p))
                 {
                     throw new ArgumentException("points[" + i + "] must be finite", nameof(points));
                 }
@@ -257,11 +258,6 @@ namespace RailShooter.Core
             {
                 throw new ArgumentOutOfRangeException(nameof(segment), segment, "segment must be between 0 and " + (SegmentCount - 1));
             }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

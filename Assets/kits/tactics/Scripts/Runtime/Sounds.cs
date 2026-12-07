@@ -85,17 +85,5 @@ namespace Tactics.Runtime
         public AssetOverride<AudioClip> Won => _won;
 
         public AssetOverride<AudioClip> Lost => _lost;
-
-        // 空の欄を鳴らそうとしても何もしない。呼ぶ側が欄ごとに確かめずに済むようにするため。
-        public static bool Play(AudioSource source, AssetOverride<AudioClip> clip)
-        {
-            if (source == null || !clip.IsSet)
-            {
-                return false;
-            }
-
-            source.PlayOneShot(clip.Asset);
-            return true;
-        }
     }
 }

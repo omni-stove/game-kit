@@ -64,6 +64,14 @@ namespace Tactics.Core.Tests
             Assert.That(e.SourceName, Is.EqualTo(_source));
         }
 
+        [Test]
+        public void ARepeatedIdIsNamedInTheMessage()
+        {
+            var e = Assert.Throws<TuningJsonException>(() => UnitJson.Parse("{ \"units\": [ { \"id\": \"a\" }, { \"id\": \"a\" } ] }", _source));
+
+            Assert.That(e.Message, Does.Contain("id 'a' is used by more than one unit kind"));
+        }
+
         [TestCase("{")]
         [TestCase("{ \"units\": [ { \"id\" \"a\" } ] }")]
         [TestCase("[]")]

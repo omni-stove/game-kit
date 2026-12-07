@@ -74,16 +74,17 @@ namespace RailShooter.Tests
             Assert.Throws<ArgumentException>(() => SceneBuilder.ResolveScenePath(args));
         }
 
-        [TestCase("")]
-        [TestCase("RailShooter.unity")]
-        [TestCase("/Assets/RailShooter.unity")]
-        [TestCase("Assets/RailShooter.prefab")]
-        [TestCase("Assets/../RailShooter.unity")]
-        [TestCase("Assets/./RailShooter.unity")]
-        [TestCase("Assets//RailShooter.unity")]
-        public void RefusesAScenePathOutsideAssets(string path)
+        [Test]
+        public void TheSceneKindNamesTheRailShooterInTheMessages()
         {
-            Assert.Throws<ArgumentException>(() => SceneBuilder.ValidateScenePath(path));
+            Assert.That(SceneBuilder.SceneKind, Is.EqualTo("rail shooter"));
+        }
+
+        [TestCase("RailShooter.unity")]
+        [TestCase("Assets/../RailShooter.unity")]
+        public void BuildingRefusesAScenePathOutsideAssets(string path)
+        {
+            Assert.Throws<ArgumentException>(() => SceneBuilder.BuildScene(path, new Files()));
         }
 
         [Test]

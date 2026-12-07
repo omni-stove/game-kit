@@ -81,12 +81,10 @@ namespace Tactics.Samples.Demo.Tests
             var bootstrap = DemoSceneBuilder.PopulateScene(_scene);
 
             var wired = bootstrap.Data;
-            Assert.That(wired.Rules, Is.SameAs(data.Rules));
-            Assert.That(wired.Terrain, Is.SameAs(data.Terrain));
-            Assert.That(wired.Units, Is.SameAs(data.Units));
-            Assert.That(wired.Ai, Is.SameAs(data.Ai));
-            Assert.That(wired.Map, Is.SameAs(data.Map));
-            Assert.That(wired.InputActions, Is.SameAs(data.InputActions));
+            foreach (var name in ResourcePaths.Files)
+            {
+                Assert.That(wired[name], Is.SameAs(data[name]), name);
+            }
         }
 
         [Test]
@@ -120,7 +118,7 @@ namespace Tactics.Samples.Demo.Tests
             var bootstrap = DemoSceneBuilder.PopulateScene(_scene);
             var problems = new List<string>();
 
-            var content = Bootstrap.LoadContent(bootstrap.Data.WithKitFiles(), problems);
+            var content = Bootstrap.LoadContent(bootstrap.Data.WithResources(ResourcePaths.Folder), problems);
             bootstrap.Begin(content);
 
             Assert.That(problems, Is.Empty);

@@ -1,4 +1,4 @@
-using System;
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Platformer.Runtime
@@ -22,20 +22,14 @@ namespace Platformer.Runtime
         // 見つからないファイルは空の欄のままにし、キットのファイルを読ませる。
         public static Files FromResources(string folder)
         {
-            if (string.IsNullOrWhiteSpace(folder))
-            {
-                throw new ArgumentException("the Resources folder must not be empty", nameof(folder));
-            }
-
-            var root = folder.Replace('\\', '/').TrimEnd('/') + "/";
             return new Files
             {
-                Tuning = Resources.Load<TextAsset>(root + ResourcePaths.TuningFile),
-                Abilities = Resources.Load<TextAsset>(root + ResourcePaths.AbilitiesFile),
-                Enemies = Resources.Load<TextAsset>(root + ResourcePaths.EnemiesFile),
-                Behaviors = Resources.Load<TextAsset>(root + ResourcePaths.BehaviorsFile),
-                Rooms = Resources.Load<TextAsset>(root + ResourcePaths.RoomsFile),
-                InputActions = Resources.Load<TextAsset>(root + ResourcePaths.InputActionsFile),
+                Tuning = Resources.Load<TextAsset>(KitDataPaths.PathIn(folder, ResourcePaths.TuningFile)),
+                Abilities = Resources.Load<TextAsset>(KitDataPaths.PathIn(folder, ResourcePaths.AbilitiesFile)),
+                Enemies = Resources.Load<TextAsset>(KitDataPaths.PathIn(folder, ResourcePaths.EnemiesFile)),
+                Behaviors = Resources.Load<TextAsset>(KitDataPaths.PathIn(folder, ResourcePaths.BehaviorsFile)),
+                Rooms = Resources.Load<TextAsset>(KitDataPaths.PathIn(folder, ResourcePaths.RoomsFile)),
+                InputActions = Resources.Load<TextAsset>(KitDataPaths.PathIn(folder, ResourcePaths.InputActionsFile)),
             };
         }
     }

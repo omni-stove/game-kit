@@ -81,7 +81,8 @@ namespace Brawler.Core.Tests
         {
             var e = Assert.Throws<TuningJsonException>(() => EnemyJson.Parse("{ \"enemies\": [ { \"id\": \"a\" }, { \"id\": \"a\" } ] }", _source));
 
-            Assert.That(e.Item, Is.EqualTo("enemies"));
+            Assert.That(e.Item, Is.EqualTo("enemies[1].id"));
+            Assert.That(e.Message, Does.Contain("id 'a' is used by more than one enemy"));
         }
 
         [Test]

@@ -129,6 +129,48 @@ namespace Platformer.Core.Tests
             var e = Assert.Throws<TuningJsonException>(() => AbilityJson.Parse("{ \"abilities\": [{ \"id\": \"dash\" }, { \"id\": \"dash\" }] }", "abilities.json"));
 
             Assert.That(e.Item, Is.EqualTo("abilities[1].id"));
+            Assert.That(e.Message, Does.Contain("id 'dash' is used by more than one ability"));
+        }
+
+        [Test]
+        public void ARepeatedEnemyIdIsRefused()
+        {
+            var e = Assert.Throws<TuningJsonException>(() => EnemyJson.Parse("{ \"enemies\": [{ \"id\": \"bat\" }, { \"id\": \"bat\" }] }", "enemies.json"));
+
+            Assert.That(e.Item, Is.EqualTo("enemies[1].id"));
+            Assert.That(e.Message, Does.Contain("id 'bat' is used by more than one enemy kind"));
+        }
+
+        [Test]
+        public void EmptyListsReadAsNoAbilitiesAndNoEnemies()
+        {
+            Assert.That(AbilityJson.Parse("{ \"abilities\": [] }", "abilities.json").Abilities, Is.Empty);
+            Assert.That(EnemyJson.Parse("{ \"enemies\": [] }", "enemies.json").Kinds, Is.Empty);
+            Assert.That(EnemyJson.Parse("{}", "enemies.json"), Is.SameAs(EnemyCatalog.Default));
+        }
+
+        [Test]
+        public void AnUnknownAbilityIsNotFoundButAnUnknownEnemyKindIsRefused()
+        {
+            Assert.That(AbilityCatalog.Default.Find("fly"), Is.Null);
+            Assert.That(AbilityCatalog.Default.Find(null), Is.Null);
+            Assert.That(AbilityCatalog.Default.Contains(null), Is.False);
+            Assert.That(EnemyCatalog.Default.Contains(null), Is.False);
+            Assert.Throws<ArgumentOutOfRangeException>(() => EnemyCatalog.Default.Find("ghost"));
+            Assert.Throws<ArgumentNullException>(() => EnemyCatalog.Default.Find(null));
+        }
+
+        [Test]
+        public void TheCatalogsKeepTheirOrderAndRefuseRepeatsAndNull()
+        {
+            var kinds = new EnemyCatalog(new[] { new EnemySpec("b"), new EnemySpec("a") });
+            Assert.That(kinds.Kinds[0].Id, Is.EqualTo("b"));
+            Assert.That(kinds.Kinds[1].Id, Is.EqualTo("a"));
+
+            Assert.Throws<ArgumentNullException>(() => _ = new AbilityCatalog(null));
+            Assert.Throws<ArgumentNullException>(() => _ = new EnemyCatalog(null));
+            Assert.Throws<ArgumentException>(() => _ = new AbilityCatalog(new[] { new AbilitySpec("dash"), new AbilitySpec("dash") }));
+            Assert.Throws<ArgumentException>(() => _ = new EnemyCatalog(new[] { new EnemySpec("bat"), null }));
         }
 
         [Test]

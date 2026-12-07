@@ -15,11 +15,12 @@ namespace Arena.Core
                 throw new ArgumentNullException(nameof(problems));
             }
 
-            var spec = ReadOne(tuning, SpecJson.Parse, Spec.Default, problems);
-            var partCatalog = ReadOne(parts, PartsJson.Parse, PartCatalog.Default, problems);
-            var robotCatalog = ReadOne(robots, (text, name) => RobotsJson.Parse(text, name, partCatalog), RobotCatalog.Default, problems);
-            var stageList = ReadOne(stages, StageJson.Parse, StageSpec.Defaults, problems);
-            var trees = ReadOne(behaviors, ParseTrees, Brain.DefaultTrees, problems);
+            var spec = ContentSourceReader.ReadOr(tuning, SpecJson.Parse, Spec.Default, Log.Tag, problems);
+            var partCatalog = ContentSourceReader.ReadOr(parts, PartsJson.Parse, PartCatalog.Default, Log.Tag, problems);
+            var robotCatalog = ContentSourceReader.ReadOr(
+                robots, (text, name) => RobotsJson.Parse(text, name, partCatalog), RobotCatalog.Default, Log.Tag, problems);
+            var stageList = ContentSourceReader.ReadOr(stages, StageJson.Parse, StageSpec.Defaults, Log.Tag, problems);
+            var trees = ContentSourceReader.ReadOr(behaviors, ParseTrees, Brain.DefaultTrees, Log.Tag, problems);
 
             try
             {
@@ -27,7 +28,7 @@ namespace Arena.Core
             }
             catch (ArgumentException e)
             {
-                problems.Add(Log.ContentRejected(e.Message));
+                problems.Add(ContentLog.ContentRejected(Log.Tag, e.Message));
                 return Content.Default;
             }
         }
@@ -39,14 +40,5 @@ namespace Arena.Core
             return trees.Count == 0 ? Brain.DefaultTrees : trees;
         }
 
-        private static T ReadOne<T>(ContentSource source, Func<string, string, T> parse, T fallback, ICollection<string> problems)
-        {
-            return ContentSourceReader.ReadOr(source, parse, fallback, (problem, detail) => problems.Add(Describe(problem, detail)));
-        }
-
-        internal static string Describe(ContentSourceProblem problem, string detail)
-        {
-            return problem == ContentSourceProblem.Missing ? Log.SourceMissing(detail) : Log.SourceRejected(detail);
-        }
     }
 }

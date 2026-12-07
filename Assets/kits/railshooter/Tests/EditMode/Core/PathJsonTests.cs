@@ -61,6 +61,17 @@ namespace RailShooter.Core.Tests
             Assert.That(e.SourceName, Is.EqualTo("paths.json"));
         }
 
+        [Test]
+        public void TheRefusalsNameTheRepeatedIdAndTheBadPoint()
+        {
+            var repeated = Assert.Throws<TuningJsonException>(() => Parse(
+                "{'paths':[{'id':'a','points':[[0,0,0],[0,0,1]],'speeds':[1]},{'id':'a','points':[[0,0,0],[0,0,1]],'speeds':[1]}]}"));
+            var shortPoint = Assert.Throws<TuningJsonException>(() => Parse("{'paths':[{'id':'a','points':[[0,0,0],[0,1]],'speeds':[1]}]}"));
+
+            Assert.That(repeated.Message, Does.Contain("id 'a' is used by more than one path"));
+            Assert.That(shortPoint.Message, Does.Contain("must be an array of 3 numbers (x, y, z)"));
+        }
+
         private static PathCatalog Parse(string json)
         {
             return PathJson.Parse(json.Replace('\'', '"'), "paths.json");

@@ -132,7 +132,8 @@ namespace Arena.Core
                 source,
                 (text, name) => TournamentJson.Parse(text, name, content),
                 FallbackTournament(content),
-                (problem, detail) => problems.Add(ContentJson.Describe(problem, detail)));
+                Log.Tag,
+                problems);
         }
 
         // 読めなければ problems に理由を残し、FallbackOwned を使う。
@@ -152,7 +153,8 @@ namespace Arena.Core
                 source,
                 (text, name) => OwnedPartsJson.ParseStarter(text, name, content.Parts),
                 FallbackOwned(content),
-                (problem, detail) => problems.Add(ContentJson.Describe(problem, detail)));
+                Log.Tag,
+                problems);
         }
 
         // 既定の並びがゲームの JSON の機体やステージに合わなければ、2 番目 (1 機しか無ければ 1 番目) の機体と 1 番目のステージの 1 回だけにする。
