@@ -3,7 +3,7 @@ using GameKit.World;
 
 namespace Action3D.Core
 {
-    // 別々の JSON から読んだ調整値・敵の種類・ステージを 1 つにまとめ、ファイルをまたぐ参照 (置いた敵の種類・扉と始めの位置の重なり) を
+    // 別々の JSON から読んだ調整値・敵の種類・ステージを 1 つにまとめ、ファイルをまたぐ参照 (置いた敵の種類・扉や星と始めの位置の重なり) を
     // 遊び始める前に確かめる。どれか 1 つの誤りで途中から進めなくなるのを、読んだ時点で既定値に戻して避けるため。
     public sealed class Content
     {
@@ -30,6 +30,15 @@ namespace Action3D.Core
                     if (body.Overlaps(door.Area))
                     {
                         throw new ArgumentException("stage '" + stage.Id + "' starts the player inside door '" + door.Id + "'", nameof(world));
+                    }
+                }
+
+                // 始めの位置が星に重なると、ステージに入ったその刻みで星を取ってハブへ戻され、ステージを遊べない。
+                foreach (var star in stage.Stars)
+                {
+                    if (body.Overlaps(star.Area(spec.PickupRadius)))
+                    {
+                        throw new ArgumentException("stage '" + stage.Id + "' starts the player on star '" + star.Id + "'", nameof(world));
                     }
                 }
             }

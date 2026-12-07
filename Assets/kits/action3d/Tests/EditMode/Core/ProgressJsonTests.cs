@@ -23,27 +23,65 @@ namespace Action3D.Core.Tests
             var read = ProgressJson.Read(ProgressJson.Write(progress), _slot, World);
 
             Assert.That(read.Stars, Is.EqualTo(_readBack));
-            Assert.That(read.BestCoinsOf(WorldSpec.MeadowId), Is.EqualTo(3));
-            Assert.That(read.BestCoinsOf(WorldSpec.CavernId), Is.EqualTo(0));
-            Assert.That(read.BestCoinsOf(WorldSpec.TowerId), Is.EqualTo(0));
+            Assert.That(read.BestCoins[WorldSpec.MeadowId], Is.EqualTo(3));
+            Assert.That(read.BestCoins[WorldSpec.CavernId], Is.EqualTo(0));
+            Assert.That(read.BestCoins, Does.Not.ContainKey(WorldSpec.TowerId));
             Assert.That(read.StageIds, Is.EqualTo(new[] { WorldSpec.CavernId, WorldSpec.MeadowId }));
         }
 
         [Test]
         public void AnEmptyProgressReadsBackEmpty()
         {
-            var read = ProgressJson.Read(ProgressJson.Write(Progress.Empty), _slot, World);
+            var empty = new Progress(Array.Empty<string>(), new Dictionary<string, int>());
+
+            var read = ProgressJson.Read(ProgressJson.Write(empty), _slot, World);
 
             Assert.That(read.Stars, Is.Empty);
             Assert.That(read.BestCoins, Is.Empty);
         }
 
+        [Test]
+        public void StarsAndStagesThatAreGoneAreLeftOutAndTheRestIsRead()
+        {
+            const string json = "{ \"version\": 1, \"stars\": [\"gone.star\", \"tower.star.top\"], "
+                + "\"bestCoins\": [{ \"stage\": \"gone\", \"coins\": 4 }, { \"stage\": \"tower\", \"coins\": 2 }] }";
+            var leftOut = new List<string>();
+
+            var read = ProgressJson.Read(json, _slot, World, leftOut.Add);
+
+            Assert.That(read.Stars, Is.EqualTo(new[] { "tower.star.top" }));
+            Assert.That(read.BestCoins, Is.EqualTo(new Dictionary<string, int> { { WorldSpec.TowerId, 2 } }));
+            Assert.That(leftOut, Is.EqualTo(new[]
+            {
+                "action3d save JSON 'action3d' item 'stars[0]' names the star 'gone.star', which is not in the stages",
+                "action3d save JSON 'action3d' item 'bestCoins[0].stage' names the stage 'gone', which is not in the stages",
+            }));
+        }
+
+        [Test]
+        public void ARefusedSaveTellsNothingAboutWhatWasLeftOut()
+        {
+            const string json = "{ \"version\": 1, \"stars\": [\"gone.star\"], \"bestCoins\": [{ \"stage\": \"tower\", \"coins\": -1 }] }";
+            var leftOut = new List<string>();
+
+            Assert.Throws<FormatException>(() => ProgressJson.Read(json, _slot, World, leftOut.Add));
+            Assert.That(leftOut, Is.Empty);
+        }
+
+        [Test]
+        public void StarsThatAreGoneAreLeftOutEvenWithNoOneToTell()
+        {
+            var read = ProgressJson.Read("{ \"version\": 1, \"stars\": [\"gone.star\"] }", _slot, World);
+
+            Assert.That(read.Stars, Is.Empty);
+        }
+
         [TestCase("{ \"version\": 2, \"stars\": [], \"bestCoins\": [] }", "version")]
         [TestCase("{ \"stars\": [], \"bestCoins\": [] }", "version")]
         [TestCase("{ \"version\": 1, \"bestCoins\": [] }", "stars")]
-        [TestCase("{ \"version\": 1, \"stars\": [\"nowhere\"] }", "stars[0]")]
         [TestCase("{ \"version\": 1, \"stars\": [\"tower.star.top\", \"tower.star.top\"] }", "stars[1]")]
-        [TestCase("{ \"version\": 1, \"stars\": [], \"bestCoins\": [{ \"stage\": \"nowhere\", \"coins\": 1 }] }", "bestCoins[0].stage")]
+        [TestCase("{ \"version\": 1, \"stars\": [\"gone.star\", \"gone.star\"] }", "stars[1]")]
+        [TestCase("{ \"version\": 1, \"stars\": [], \"bestCoins\": [{ \"stage\": \"gone\", \"coins\": -1 }] }", "bestCoins[0].coins")]
         [TestCase("{ \"version\": 1, \"stars\": [], \"bestCoins\": [{ \"stage\": \"hub\", \"coins\": -1 }] }", "bestCoins[0].coins")]
         [TestCase("{ \"version\": 1, \"stars\": [], \"bestCoins\": [{ \"stage\": \"hub\", \"coins\": 1 }, { \"stage\": \"hub\", \"coins\": 2 }] }", "bestCoins[1].stage")]
         [TestCase("{ \"version\": 1, \"stars\": [], \"lives\": 3 }", "lives")]

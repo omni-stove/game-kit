@@ -45,10 +45,9 @@ namespace Action3D.Core
 
         public bool Chasing { get; private set; }
 
-        // 踏まれて倒れた。
         public bool Defeated { get; private set; }
 
-        // ステージの下へ落ちて消えた。倒したとは数えない。
+        // Defeated と分けるのは、ステージの下へ落ちて消えた敵を、踏んで倒した敵と数え違えないため。
         public bool Fell { get; private set; }
 
         public bool Active => !Defeated && !Fell;
