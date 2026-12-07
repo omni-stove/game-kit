@@ -70,6 +70,14 @@ namespace GameKit.Editor
             return NewEmptyScene();
         }
 
+        public static void RequireLoaded(Scene scene)
+        {
+            if (!scene.IsValid() || !scene.isLoaded)
+            {
+                throw new ArgumentException("scene must be a valid, loaded scene", nameof(scene));
+            }
+        }
+
         public static void Save(Scene scene, string scenePath, string kind)
         {
             ScenePathArgument.Validate(scenePath);

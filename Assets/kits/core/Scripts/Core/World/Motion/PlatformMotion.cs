@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
 
 namespace GameKit.World
 {
@@ -8,20 +9,9 @@ namespace GameKit.World
     {
         public PlatformMotion(Vector3 pivot, Vector3 translation, float yawDelta)
         {
-            if (!WorldGeometry.IsFinite(pivot))
-            {
-                throw new ArgumentOutOfRangeException(nameof(pivot), pivot, "pivot must be finite");
-            }
-
-            if (!WorldGeometry.IsFinite(translation))
-            {
-                throw new ArgumentOutOfRangeException(nameof(translation), translation, "translation must be finite");
-            }
-
-            if (!WorldGeometry.IsFinite(yawDelta))
-            {
-                throw new ArgumentOutOfRangeException(nameof(yawDelta), yawDelta, "yawDelta must be finite");
-            }
+            SpecGuard.Finite(pivot, nameof(pivot));
+            SpecGuard.Finite(translation, nameof(translation));
+            SpecGuard.Finite(yawDelta, nameof(yawDelta));
 
             Pivot = pivot;
             Translation = translation;

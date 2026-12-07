@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -12,7 +13,7 @@ namespace Shooter.Core
                 throw new ArgumentNullException(nameof(round));
             }
 
-            if (!IsFinite(origin))
+            if (!WorldGeometry.IsFinite(origin))
             {
                 throw new ArgumentOutOfRangeException(nameof(origin), origin, "origin must be finite");
             }
@@ -27,13 +28,6 @@ namespace Shooter.Core
             }
 
             return new ShotPlan(round, shotIndex, Array.AsReadOnly(rounds));
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return !float.IsNaN(value.X) && !float.IsInfinity(value.X)
-                && !float.IsNaN(value.Y) && !float.IsInfinity(value.Y)
-                && !float.IsNaN(value.Z) && !float.IsInfinity(value.Z);
         }
     }
 }

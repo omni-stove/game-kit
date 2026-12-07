@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -9,8 +10,8 @@ namespace Shooter.Core
         public AircraftGroundContact(
             bool grounded, Vector3 localAcceleration, Vector3 localAngularAcceleration, float? heightAboveGround = null)
         {
-            RequireFinite(localAcceleration, nameof(localAcceleration));
-            RequireFinite(localAngularAcceleration, nameof(localAngularAcceleration));
+            SpecGuard.Finite(localAcceleration, nameof(localAcceleration));
+            SpecGuard.Finite(localAngularAcceleration, nameof(localAngularAcceleration));
             if (heightAboveGround.HasValue && !(heightAboveGround.Value >= 0f && float.IsFinite(heightAboveGround.Value)))
             {
                 throw new ArgumentOutOfRangeException(
@@ -60,14 +61,6 @@ namespace Shooter.Core
         public static bool operator !=(AircraftGroundContact left, AircraftGroundContact right)
         {
             return !left.Equals(right);
-        }
-
-        private static void RequireFinite(Vector3 value, string name)
-        {
-            if (!float.IsFinite(value.X) || !float.IsFinite(value.Y) || !float.IsFinite(value.Z))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be finite");
-            }
         }
     }
 }

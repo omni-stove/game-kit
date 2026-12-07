@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using GameKit.Editor;
 using GameKit.Navigation;
+using GameKit.Navigation.Editor;
 using GameKit.Runtime;
 using GameKit.World;
 using Shooter.Core;
@@ -12,18 +14,16 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using SceneLadder = Shooter.Runtime.Traversal.Ladder;
 using SceneWater = Shooter.Runtime.Traversal.Water;
-using NumericsQuaternion = System.Numerics.Quaternion;
-using NumericsVector3 = System.Numerics.Vector3;
 
 namespace Shooter.Editor
 {
     public static class MapCollisionExporter
     {
         public const string MenuPath = "Shooter/Net/Export Server Data";
-        public const string LogTag = "[MapCollision]";
+        public const string LogTag = WorldMapExporter.LogTag;
         public const string ScenesArgument = "-mapScenes";
         public const string OutputFolder = MapCollisionFiles.ServerDataFolder;
-        public const string FileExtension = WorldMapFile.Extension;
+        public const string FileExtension = WorldMapExporter.FileExtension;
 
         private static readonly string[] _builtInExtensions =
         {
@@ -182,9 +182,9 @@ namespace Shooter.Editor
                     var scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
                     var map = Collect(scene);
                     var path = Path.Combine(outputDirectory, MapName(scenePath) + FileExtension);
-                    WriteFile(path, map);
+                    WorldMapExporter.WriteFile(path, map);
                     written.Add(path);
-                    Debug.Log(LogTag + " wrote " + path + " from " + scenePath + " (" + Describe(map) + ")");
+                    Debug.Log(LogTag + " wrote " + path + " from " + scenePath + " (" + WorldMapExporter.Describe(map) + ")");
 
                     var navMesh = NavMeshExporter.Capture(scene);
                     var navMeshPath = Path.Combine(outputDirectory, MapName(scenePath) + NavMeshFile.Extension);
@@ -202,31 +202,31 @@ namespace Shooter.Editor
 
                     var ladders = CollectLadders(scene.GetRootGameObjects());
                     var laddersPath = Path.Combine(outputDirectory, MapName(scenePath) + NetMapLadders.Extension);
-                    WriteText(laddersPath, NetMapLadders.Write(ladders));
+                    WorldMapExporter.WriteText(laddersPath, NetMapLadders.Write(ladders));
                     written.Add(laddersPath);
                     Debug.Log(LogTag + " wrote " + laddersPath + " from " + scenePath + " (" + ladders.Ladders.Count + " ladders)");
 
                     var doors = CollectDoors(scene.GetRootGameObjects());
                     var doorsPath = Path.Combine(outputDirectory, MapName(scenePath) + NetMapDoors.Extension);
-                    WriteText(doorsPath, NetMapDoors.Write(doors));
+                    WorldMapExporter.WriteText(doorsPath, NetMapDoors.Write(doors));
                     written.Add(doorsPath);
                     Debug.Log(LogTag + " wrote " + doorsPath + " from " + scenePath + " (" + doors.Doors.Count + " doors)");
 
                     var water = CollectWater(scene.GetRootGameObjects());
                     var waterPath = Path.Combine(outputDirectory, MapName(scenePath) + NetMapWater.Extension);
-                    WriteText(waterPath, NetMapWater.Write(water));
+                    WorldMapExporter.WriteText(waterPath, NetMapWater.Write(water));
                     written.Add(waterPath);
                     Debug.Log(LogTag + " wrote " + waterPath + " from " + scenePath + " (" + water.Water.Count + " water volumes)");
 
                     var vehicles = MapVehicleExporter.Collect(scene.GetRootGameObjects());
                     var vehiclesPath = Path.Combine(outputDirectory, MapName(scenePath) + NetMapVehicles.Extension);
-                    WriteText(vehiclesPath, NetMapVehicles.Write(vehicles));
+                    WorldMapExporter.WriteText(vehiclesPath, NetMapVehicles.Write(vehicles));
                     written.Add(vehiclesPath);
                     Debug.Log(LogTag + " wrote " + vehiclesPath + " from " + scenePath + " (" + vehicles.Vehicles.Count + " vehicles)");
 
                     var pickups = MapPickupExporter.Collect(scene.GetRootGameObjects());
                     var pickupsPath = Path.Combine(outputDirectory, MapName(scenePath) + NetMapPickups.Extension);
-                    WriteText(pickupsPath, NetMapPickups.Write(pickups));
+                    WorldMapExporter.WriteText(pickupsPath, NetMapPickups.Write(pickups));
                     written.Add(pickupsPath);
                     Debug.Log(LogTag + " wrote " + pickupsPath + " from " + scenePath + " (" + pickups.Pickups.Count + " pickups, "
                         + pickups.AmmoCrates.Count + " ammo crates)");
@@ -234,7 +234,7 @@ namespace Shooter.Editor
                     foreach (var data in _sceneData)
                     {
                         var dataPath = Path.Combine(outputDirectory, MapName(scenePath) + data.Key);
-                        WriteText(dataPath, data.Value(scene.GetRootGameObjects()));
+                        WorldMapExporter.WriteText(dataPath, data.Value(scene.GetRootGameObjects()));
                         written.Add(dataPath);
                         Debug.Log(LogTag + " wrote " + dataPath + " from " + scenePath);
                     }
@@ -246,41 +246,6 @@ namespace Shooter.Editor
             }
 
             return written;
-        }
-
-        public static void WriteFile(string path, WorldMap map)
-        {
-            if (map == null)
-            {
-                throw new ArgumentNullException(nameof(map));
-            }
-
-            // 書きかけのファイルをサーバーやテストが読まないよう、隣に書いてから置き換える
-            var temporary = path + ".tmp";
-            using (var stream = File.Create(temporary))
-            {
-                WorldMapFile.Write(stream, map);
-            }
-
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-            }
-
-            File.Move(temporary, path);
-        }
-
-        public static void WriteText(string path, string text)
-        {
-            // 書きかけのファイルをサーバーやテストが読まないよう、隣に書いてから置き換える
-            var temporary = path + ".tmp";
-            File.WriteAllText(temporary, text);
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-            }
-
-            File.Move(temporary, path);
         }
 
         // スナップショットははしごをこの並びの番号で指すので、サーバーとクライアントは同じファイルを読む。
@@ -314,7 +279,7 @@ namespace Shooter.Editor
                     }
                     catch (ArgumentException e)
                     {
-                        invalid.Add(PathOf(ladder.transform) + " (" + e.Message + ")");
+                        invalid.Add(WorldMapExporter.PathOf(ladder.transform) + " (" + e.Message + ")");
                     }
                 }
             }
@@ -362,13 +327,13 @@ namespace Shooter.Editor
                 var panel = source.Panel;
                 if (panel == null)
                 {
-                    invalid.Add(PathOf(component.transform) + " (has no panel)");
+                    invalid.Add(WorldMapExporter.PathOf(component.transform) + " (has no panel)");
                     continue;
                 }
 
                 if (owners.TryGetValue(panel, out var owner))
                 {
-                    invalid.Add(PathOf(component.transform) + " (shares its panel " + PathOf(panel) + " with " + PathOf(owner.transform) + ")");
+                    invalid.Add(WorldMapExporter.PathOf(component.transform) + " (shares its panel " + WorldMapExporter.PathOf(panel) + " with " + WorldMapExporter.PathOf(owner.transform) + ")");
                     continue;
                 }
 
@@ -376,9 +341,9 @@ namespace Shooter.Editor
 
                 // 当たりの無い板はサーバーで道を塞がず、破っても外す物が無い
                 // GroupOf は入れ子の板の当たりを近い方のドアの組に入れるので、ここも近い板がこのドアの当たりだけ数える
-                if (!Array.Exists(panel.GetComponentsInChildren<Collider>(true), c => IsExported(c) && ToWorldCollider(c, 0, 0) != null && NearestPanel(c, allPanels) == panel))
+                if (!Array.Exists(panel.GetComponentsInChildren<Collider>(true), c => IsExported(c) && WorldMapExporter.ToWorldCollider(c, 0, 0) != null && NearestPanel(c, allPanels) == panel))
                 {
-                    invalid.Add(PathOf(component.transform) + " (its panel " + PathOf(panel) + " has no enabled, non-trigger collider)");
+                    invalid.Add(WorldMapExporter.PathOf(component.transform) + " (its panel " + WorldMapExporter.PathOf(panel) + " has no enabled, non-trigger collider)");
                     continue;
                 }
 
@@ -388,7 +353,7 @@ namespace Shooter.Editor
                 }
                 catch (ArgumentException e)
                 {
-                    invalid.Add(PathOf(component.transform) + " (" + e.Message + ")");
+                    invalid.Add(WorldMapExporter.PathOf(component.transform) + " (" + e.Message + ")");
                 }
             }
 
@@ -457,9 +422,13 @@ namespace Shooter.Editor
 
         private static bool IsExported(Collider collider)
         {
-            // 乗り物は動くので、サーバーは .fpsmap の形ではなく乗り物の書き出し (MapVehicleExporter) の車体で当てる
-            return collider.enabled && collider.gameObject.activeInHierarchy && !collider.isTrigger
-                && !(collider is CharacterController) && !(collider is WheelCollider) && collider.GetComponentInParent<Vehicle>(true) == null;
+            return WorldMapExporter.IsExported(collider) && IsOffVehicles(collider);
+        }
+
+        // 乗り物は動くので、サーバーは .fpsmap の形ではなく乗り物の書き出し (MapVehicleExporter) の車体で当てる
+        private static bool IsOffVehicles(Collider collider)
+        {
+            return collider.GetComponentInParent<Vehicle>(true) == null;
         }
 
         // 無効な水はプレイ中に泳げない (Water.Enabled に載らない) ので書き出さない。
@@ -492,7 +461,7 @@ namespace Shooter.Editor
                     }
                     catch (ArgumentException e)
                     {
-                        invalid.Add(PathOf(volume.transform) + " (" + e.Message + ")");
+                        invalid.Add(WorldMapExporter.PathOf(volume.transform) + " (" + e.Message + ")");
                     }
                 }
             }
@@ -504,14 +473,6 @@ namespace Shooter.Editor
             }
 
             return new NetMapWater(water);
-        }
-
-        public static WorldMap ReadFile(string path)
-        {
-            using (var stream = File.OpenRead(path))
-            {
-                return WorldMapFile.Read(stream);
-            }
         }
 
         public static IReadOnlyList<string> RemoveStaleFiles(string outputDirectory, IReadOnlyCollection<string> keep)
@@ -576,10 +537,8 @@ namespace Shooter.Editor
                 throw new ArgumentNullException(nameof(roots));
             }
 
-            sourcesById?.Clear();
+            // 番号はサーバーが同じ並びで数え直せるよう、有効・無効を問わずシーンの並び順で振る
             var structures = new Dictionary<DestructibleStructure, int>();
-            var bodies = new Dictionary<Rigidbody, int>();
-            var colliders = new List<Collider>();
             foreach (var root in roots)
             {
                 if (root == null)
@@ -587,54 +546,15 @@ namespace Shooter.Editor
                     continue;
                 }
 
-                // 番号はサーバーが同じ並びで数え直せるよう、有効・無効を問わずシーンの並び順で振る
                 foreach (var structure in root.GetComponentsInChildren<DestructibleStructure>(true))
                 {
                     structures.Add(structure, structures.Count);
                 }
-
-                foreach (var body in root.GetComponentsInChildren<Rigidbody>(true))
-                {
-                    bodies.Add(body, bodies.Count);
-                }
-
-                colliders.AddRange(root.GetComponentsInChildren<Collider>(true));
             }
 
+            var bodies = new RigidbodyColliderGroups(roots);
             var doorPanels = DoorPanels(roots);
-            var shapes = new List<WorldCollider>();
-            var unsupported = new List<string>();
-            foreach (var collider in colliders)
-            {
-                if (!IsExported(collider))
-                {
-                    continue;
-                }
-
-                var id = shapes.Count;
-                var shape = ToWorldCollider(collider, id, GroupOf(collider, doorPanels, structures, bodies));
-                if (shape == null)
-                {
-                    if (!(collider is MeshCollider) && !(collider is BoxCollider) && !(collider is SphereCollider) && !(collider is CapsuleCollider))
-                    {
-                        unsupported.Add(PathOf(collider.transform) + " (" + collider.GetType().Name + ")");
-                    }
-
-                    continue;
-                }
-
-                shapes.Add(shape);
-                sourcesById?.Add(collider);
-            }
-
-            // 書き出さないと、サーバーでだけ通り抜けられる床や壁になる
-            if (unsupported.Count > 0)
-            {
-                throw new InvalidOperationException(
-                    LogTag + " these colliders cannot be exported (use Mesh/Box/Sphere/Capsule colliders): " + string.Join(", ", unsupported));
-            }
-
-            return new WorldMap(shapes);
+            return WorldMapExporter.Collect(roots, IsOffVehicles, collider => GroupOf(collider, doorPanels, structures, bodies), sourcesById);
         }
 
         // 番号は Collect と同じく、有効・無効を問わずシーンの並び順で振る。
@@ -674,7 +594,7 @@ namespace Shooter.Editor
         // ドアの板は破ったときにサーバーが外すので、板が剛体や壊せる建物の部品の下にあってもドアの組を先にする。
         // 板の中に入れ子の板があれば、近い方のドアの組にする
         private static int GroupOf(
-            Collider collider, Dictionary<Transform, int> doorPanels, Dictionary<DestructibleStructure, int> structures, Dictionary<Rigidbody, int> bodies)
+            Collider collider, Dictionary<Transform, int> doorPanels, Dictionary<DestructibleStructure, int> structures, RigidbodyColliderGroups bodies)
         {
             for (var parent = collider.transform; parent != null && doorPanels.Count > 0; parent = parent.parent)
             {
@@ -694,146 +614,7 @@ namespace Shooter.Editor
                 }
             }
 
-            var body = collider.GetComponentInParent<Rigidbody>(true);
-            if (body != null && bodies.TryGetValue(body, out var bodyIndex))
-            {
-                return MapColliderGroups.Body(bodyIndex);
-            }
-
-            return MapColliderGroups.Static;
-        }
-
-        private static WorldCollider ToWorldCollider(Collider collider, int id, int group)
-        {
-            var transform = collider.transform;
-            var layer = collider.gameObject.layer;
-            var scale = Abs(transform.lossyScale);
-            switch (collider)
-            {
-                case BoxCollider box:
-                    var half = Vector3.Scale(Abs(box.size), scale) * 0.5f;
-                    return WorldCollider.Box(id, layer, group, transform.TransformPoint(box.center).ToNumerics(), half.ToNumerics(), NumericsQuaternion.Normalize(transform.rotation.ToNumerics()));
-                case SphereCollider sphere:
-                    var sphereRadius = Mathf.Abs(sphere.radius) * Mathf.Max(scale.x, Mathf.Max(scale.y, scale.z));
-                    if (!(sphereRadius > 0f))
-                    {
-                        return null;
-                    }
-
-                    return WorldCollider.Sphere(id, layer, group, transform.TransformPoint(sphere.center).ToNumerics(), sphereRadius);
-                case CapsuleCollider capsule:
-                    return ToCapsule(capsule, id, layer, group, scale);
-                case MeshCollider meshCollider:
-                    return ToMesh(meshCollider, id, layer, group);
-                default:
-                    return null;
-            }
-        }
-
-        private static WorldCollider ToCapsule(CapsuleCollider capsule, int id, int layer, int group, Vector3 scale)
-        {
-            var axis = Mathf.Clamp(capsule.direction, 0, 2);
-            var axisScale = scale[axis];
-            var radiusScale = Mathf.Max(scale[(axis + 1) % 3], scale[(axis + 2) % 3]);
-            var radius = Mathf.Abs(capsule.radius) * radiusScale;
-            if (!(radius > 0f))
-            {
-                return null;
-            }
-
-            var halfSegment = Mathf.Max(0f, (Mathf.Abs(capsule.height) * axisScale * 0.5f) - radius);
-            var localAxis = Vector3.zero;
-            localAxis[axis] = 1f;
-            var transform = capsule.transform;
-            var center = transform.TransformPoint(capsule.center);
-            var worldAxis = transform.rotation * localAxis;
-            return WorldCollider.Capsule(
-                id, layer, group, (center - (worldAxis * halfSegment)).ToNumerics(), (center + (worldAxis * halfSegment)).ToNumerics(), radius);
-        }
-
-        // convex の MeshCollider も元のメッシュの三角形のまま書き出す。凸なメッシュなら PhysX の凸包と同じ面になり、
-        // 凸包を作り直すと PhysX の簡略化 (面の数の上限) と食い違うため
-        private static WorldCollider ToMesh(MeshCollider meshCollider, int id, int layer, int group)
-        {
-            var mesh = meshCollider.sharedMesh;
-            if (mesh == null)
-            {
-                return null;
-            }
-
-            var matrix = meshCollider.transform.localToWorldMatrix;
-            var localVertices = mesh.vertices;
-            var vertices = new NumericsVector3[localVertices.Length];
-            for (var i = 0; i < localVertices.Length; i++)
-            {
-                vertices[i] = matrix.MultiplyPoint3x4(localVertices[i]).ToNumerics();
-            }
-
-            // 裏返しの拡大縮小では PhysX が面の向きを保つので、三角形の巡りを逆にして表を外へ向けたままにする
-            var mirrored = matrix.determinant < 0f;
-            var indices = new List<int>();
-            for (var subMesh = 0; subMesh < mesh.subMeshCount; subMesh++)
-            {
-                if (mesh.GetTopology(subMesh) != MeshTopology.Triangles)
-                {
-                    continue;
-                }
-
-                var triangles = mesh.GetTriangles(subMesh);
-                for (var i = 0; i + 2 < triangles.Length; i += 3)
-                {
-                    indices.Add(triangles[i]);
-                    indices.Add(mirrored ? triangles[i + 2] : triangles[i + 1]);
-                    indices.Add(mirrored ? triangles[i + 1] : triangles[i + 2]);
-                }
-            }
-
-            return indices.Count == 0 ? null : WorldCollider.Mesh(id, layer, group, vertices, indices);
-        }
-
-        private static string Describe(WorldMap map)
-        {
-            var statics = 0;
-            var pieces = 0;
-            var bodies = 0;
-            var doors = 0;
-            foreach (var collider in map.Colliders)
-            {
-                if (MapColliderGroups.IsPiece(collider.Group))
-                {
-                    pieces++;
-                }
-                else if (MapColliderGroups.IsDoor(collider.Group))
-                {
-                    doors++;
-                }
-                else if (MapColliderGroups.IsBody(collider.Group))
-                {
-                    bodies++;
-                }
-                else
-                {
-                    statics++;
-                }
-            }
-
-            return map.Colliders.Count + " colliders: " + statics + " static, " + pieces + " destructible pieces, " + bodies + " on rigidbodies, " + doors + " on door panels";
-        }
-
-        private static string PathOf(Transform transform)
-        {
-            var path = transform.name;
-            for (var parent = transform.parent; parent != null; parent = parent.parent)
-            {
-                path = parent.name + "/" + path;
-            }
-
-            return path;
-        }
-
-        private static Vector3 Abs(Vector3 v)
-        {
-            return new Vector3(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z));
+            return bodies.GroupOf(collider);
         }
     }
 }

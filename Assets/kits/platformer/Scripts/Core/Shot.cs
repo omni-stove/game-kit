@@ -1,4 +1,5 @@
 using System.Numerics;
+using GameKit.World;
 
 namespace Platformer.Core
 {
@@ -23,6 +24,6 @@ namespace Platformer.Core
         // 消えるまでに進める残りの長さ。
         public float Remaining { get; internal set; }
 
-        public Box Box => new Box(Center.X - (From.ShotSize / 2f), Center.Y - (From.ShotSize / 2f), From.ShotSize, From.ShotSize);
+        public Aabb2 Box => new Aabb2(Center.X - (From.ShotSize / 2f), Center.Y - (From.ShotSize / 2f), From.ShotSize, From.ShotSize);
     }
 }

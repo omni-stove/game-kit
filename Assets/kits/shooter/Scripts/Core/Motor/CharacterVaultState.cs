@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -31,7 +32,7 @@ namespace Shooter.Core
 
         public float Elapsed { get; }
 
-        public bool IsValid => IsFinite(Rise) && IsFinite(Cross) && IsFinite(Land) && IsFinite(Elapsed) && Elapsed >= 0f;
+        public bool IsValid => WorldGeometry.IsFinite(Rise) && WorldGeometry.IsFinite(Cross) && WorldGeometry.IsFinite(Land) && WorldGeometry.IsFinite(Elapsed) && Elapsed >= 0f;
 
         public static CharacterVaultState Following(VaultPath path, float elapsed)
         {
@@ -52,7 +53,7 @@ namespace Shooter.Core
 
         public static CharacterVaultState FromPoints(Vector3 rise, Vector3 cross, Vector3 land, float elapsed)
         {
-            if (!IsFinite(rise) || !IsFinite(cross) || !IsFinite(land))
+            if (!WorldGeometry.IsFinite(rise) || !WorldGeometry.IsFinite(cross) || !WorldGeometry.IsFinite(land))
             {
                 throw new ArgumentOutOfRangeException(nameof(rise), "vault points must be finite");
             }
@@ -131,16 +132,6 @@ namespace Shooter.Core
             {
                 throw new ArgumentOutOfRangeException(nameof(elapsed), elapsed, "elapsed must be finite and not negative");
             }
-        }
-
-        private static bool IsFinite(Vector3 v)
-        {
-            return IsFinite(v.X) && IsFinite(v.Y) && IsFinite(v.Z);
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

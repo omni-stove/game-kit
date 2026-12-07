@@ -1,4 +1,5 @@
 using System;
+using GameKit.World;
 
 namespace Action3D.Core
 {
@@ -23,7 +24,7 @@ namespace Action3D.Core
                 }
 
                 // 始めの位置が開いた扉に重なると、ステージに入ったその刻みでまた扉をくぐる。閉じた扉に重なると、壁にめり込んで動けなくなる。
-                var body = Aabb.FromFeet(stage.Start, spec.BodyRadius, spec.BodyHeight);
+                var body = Aabb3.FromFeet(stage.Start, spec.BodyRadius, spec.BodyHeight);
                 foreach (var door in stage.Doors)
                 {
                     if (body.Overlaps(door.Area))

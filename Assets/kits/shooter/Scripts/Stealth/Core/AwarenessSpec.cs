@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -62,17 +63,17 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(fieldOfViewDegrees), fieldOfViewDegrees, "fieldOfViewDegrees must be greater than 0 and at most 360");
             }
 
-            RequirePositive(gainPerSecond, nameof(gainPerSecond));
-            RequireNonNegative(fullGainDistance, nameof(fullGainDistance));
-            RequireFraction(farGainFactor, nameof(farGainFactor));
-            RequireFraction(peripheralGainFactor, nameof(peripheralGainFactor));
-            RequireFraction(crouchGainFactor, nameof(crouchGainFactor));
-            RequireFraction(proneGainFactor, nameof(proneGainFactor));
-            RequireFraction(stillGainFactor, nameof(stillGainFactor));
-            RequirePositive(fullMotionSpeed, nameof(fullMotionSpeed));
-            RequireNonNegative(decayDelaySeconds, nameof(decayDelaySeconds));
-            RequireNonNegative(decayPerSecond, nameof(decayPerSecond));
-            RequireNonNegative(alarmRadius, nameof(alarmRadius));
+            SpecGuard.PositiveFinite(gainPerSecond, nameof(gainPerSecond));
+            SpecGuard.NonNegativeFinite(fullGainDistance, nameof(fullGainDistance));
+            SpecGuard.Fraction(farGainFactor, nameof(farGainFactor));
+            SpecGuard.Fraction(peripheralGainFactor, nameof(peripheralGainFactor));
+            SpecGuard.Fraction(crouchGainFactor, nameof(crouchGainFactor));
+            SpecGuard.Fraction(proneGainFactor, nameof(proneGainFactor));
+            SpecGuard.Fraction(stillGainFactor, nameof(stillGainFactor));
+            SpecGuard.PositiveFinite(fullMotionSpeed, nameof(fullMotionSpeed));
+            SpecGuard.NonNegativeFinite(decayDelaySeconds, nameof(decayDelaySeconds));
+            SpecGuard.NonNegativeFinite(decayPerSecond, nameof(decayPerSecond));
+            SpecGuard.NonNegativeFinite(alarmRadius, nameof(alarmRadius));
 
             if (!(noticeThreshold > 0f) || !(noticeThreshold <= alertThreshold))
             {
@@ -91,8 +92,8 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(engagedHoldThreshold), engagedHoldThreshold, "engagedHoldThreshold must be greater than alertThreshold and at most 1");
             }
 
-            RequireFraction(gunshotGain, nameof(gunshotGain));
-            RequireFraction(footstepGain, nameof(footstepGain));
+            SpecGuard.Fraction(gunshotGain, nameof(gunshotGain));
+            SpecGuard.Fraction(footstepGain, nameof(footstepGain));
 
             // 音だけで交戦にしないので満ちた量より下に置き、聞いた敵が調べに行くよう警戒の境目以上にする。
             if (!(investigateLevel >= alertThreshold) || !(investigateLevel < AwarenessMeter.Full))
@@ -101,8 +102,8 @@ namespace Shooter.Core
             }
 
             // 姿勢の係数と違い 1 を超えてよいのは、武器を出している・ライトを点けていると気づかれやすくするのが目的のため。
-            RequireNonNegative(armedGainFactor, nameof(armedGainFactor));
-            RequireNonNegative(litGainFactor, nameof(litGainFactor));
+            SpecGuard.NonNegativeFinite(armedGainFactor, nameof(armedGainFactor));
+            SpecGuard.NonNegativeFinite(litGainFactor, nameof(litGainFactor));
 
             FieldOfViewDegrees = fieldOfViewDegrees;
             GainPerSecond = gainPerSecond;
@@ -219,30 +220,6 @@ namespace Shooter.Core
                 InvestigateLevel,
                 armedGainFactor,
                 litGainFactor);
-        }
-
-        private static void RequirePositive(float value, string name)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be positive and finite");
-            }
-        }
-
-        private static void RequireNonNegative(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must not be negative and must be finite");
-            }
-        }
-
-        private static void RequireFraction(float value, string name)
-        {
-            if (!(value >= 0f) || value > 1f)
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be between 0 and 1");
-            }
         }
     }
 }

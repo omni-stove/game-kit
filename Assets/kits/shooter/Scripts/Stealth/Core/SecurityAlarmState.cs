@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -34,7 +35,7 @@ namespace Shooter.Core
 
         public SecurityAlarmRaise Raise(Vector3 spottedAt, string cameraId)
         {
-            if (!IsFinite(spottedAt))
+            if (!WorldGeometry.IsFinite(spottedAt))
             {
                 throw new ArgumentOutOfRangeException(nameof(spottedAt), spottedAt, "spottedAt must be finite");
             }
@@ -87,7 +88,7 @@ namespace Shooter.Core
         // 半径 0 は SecurityAlarmSpec で「誰も呼ばない」としているので、同じ場所に立つ候補も選ばない。
         public static int SelectWithin(Vector3 origin, float radius, IReadOnlyList<Vector3> candidates, List<int> selected)
         {
-            if (!IsFinite(origin))
+            if (!WorldGeometry.IsFinite(origin))
             {
                 throw new ArgumentOutOfRangeException(nameof(origin), origin, "origin must be finite");
             }
@@ -112,7 +113,7 @@ namespace Shooter.Core
             for (var i = 0; i < candidates.Count; i++)
             {
                 var candidate = candidates[i];
-                if (IsFinite(candidate) && Vector3.Distance(origin, candidate) <= radius)
+                if (WorldGeometry.IsFinite(candidate) && Vector3.Distance(origin, candidate) <= radius)
                 {
                     selected.Add(i);
                 }
@@ -125,13 +126,6 @@ namespace Shooter.Core
         {
             _spottedAt = Vector3.Zero;
             _cameraId = string.Empty;
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return !float.IsNaN(value.X) && !float.IsInfinity(value.X)
-                && !float.IsNaN(value.Y) && !float.IsInfinity(value.Y)
-                && !float.IsNaN(value.Z) && !float.IsInfinity(value.Z);
         }
     }
 }

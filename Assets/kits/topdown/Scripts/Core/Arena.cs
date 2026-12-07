@@ -20,11 +20,10 @@ namespace TopDown.Core
         {
             Layout = layout ?? throw new ArgumentNullException(nameof(layout));
 
-            var floors = new List<Box>();
-            var walls = new List<Box>();
-            var doors = new List<Box>();
-            var colliders = new List<WorldCollider>();
-            var nextId = 0;
+            var floors = new List<PlacedBox>();
+            var walls = new List<PlacedBox>();
+            var doors = new List<PlacedBox>();
+            var colliders = new WorldMapBuilder(_layer);
 
             var rooms = layout.Rooms;
             var height = layout.WallHeight;
@@ -39,17 +38,17 @@ namespace TopDown.Core
                 var centerZ = (layout.RoomStart(i) + layout.RoomEnd(i)) * 0.5f;
                 var halfLength = room.Length * 0.5f;
                 var halfWidth = room.Width * 0.5f;
-                floors.Add(Add(colliders, ref nextId, StaticGroup, new Vector3(0f, -floorHalf, centerZ), new Vector3(halfWidth, floorHalf, halfLength)));
-                walls.Add(Add(colliders, ref nextId, StaticGroup, new Vector3(-halfWidth - halfThickness, halfHeight, centerZ), new Vector3(halfThickness, halfHeight, halfLength)));
-                walls.Add(Add(colliders, ref nextId, StaticGroup, new Vector3(halfWidth + halfThickness, halfHeight, centerZ), new Vector3(halfThickness, halfHeight, halfLength)));
+                floors.Add(colliders.AddBox(StaticGroup, new Vector3(0f, -floorHalf, centerZ), new Vector3(halfWidth, floorHalf, halfLength)));
+                walls.Add(colliders.AddBox(StaticGroup, new Vector3(-halfWidth - halfThickness, halfHeight, centerZ), new Vector3(halfThickness, halfHeight, halfLength)));
+                walls.Add(colliders.AddBox(StaticGroup, new Vector3(halfWidth + halfThickness, halfHeight, centerZ), new Vector3(halfThickness, halfHeight, halfLength)));
             }
 
             // 手前と奥の端の壁。角に隙間が残らないよう、横の壁の厚みの分まで伸ばす。
             var firstHalf = (rooms[0].Width * 0.5f) + thickness;
-            walls.Add(Add(colliders, ref nextId, StaticGroup, new Vector3(0f, halfHeight, layout.RoomStart(0) - halfThickness), new Vector3(firstHalf, halfHeight, halfThickness)));
+            walls.Add(colliders.AddBox(StaticGroup, new Vector3(0f, halfHeight, layout.RoomStart(0) - halfThickness), new Vector3(firstHalf, halfHeight, halfThickness)));
             var last = rooms.Count - 1;
             var lastHalf = (rooms[last].Width * 0.5f) + thickness;
-            walls.Add(Add(colliders, ref nextId, StaticGroup, new Vector3(0f, halfHeight, layout.RoomEnd(last) + halfThickness), new Vector3(lastHalf, halfHeight, halfThickness)));
+            walls.Add(colliders.AddBox(StaticGroup, new Vector3(0f, halfHeight, layout.RoomEnd(last) + halfThickness), new Vector3(lastHalf, halfHeight, halfThickness)));
 
             // 部屋の間の壁は広い方の部屋に合わせ、狭い方の部屋の横の壁より外まで塞ぐ。
             var halfDoor = layout.DoorWidth * 0.5f;
@@ -59,25 +58,25 @@ namespace TopDown.Core
                 var outer = (Math.Max(rooms[i].Width, rooms[i + 1].Width) * 0.5f) + thickness;
                 var segment = (outer - halfDoor) * 0.5f;
                 var segmentCenter = halfDoor + segment;
-                walls.Add(Add(colliders, ref nextId, StaticGroup, new Vector3(-segmentCenter, halfHeight, z), new Vector3(segment, halfHeight, halfThickness)));
-                walls.Add(Add(colliders, ref nextId, StaticGroup, new Vector3(segmentCenter, halfHeight, z), new Vector3(segment, halfHeight, halfThickness)));
-                doors.Add(Add(colliders, ref nextId, DoorGroup(i), new Vector3(0f, halfHeight, z), new Vector3(halfDoor, halfHeight, halfThickness)));
+                walls.Add(colliders.AddBox(StaticGroup, new Vector3(-segmentCenter, halfHeight, z), new Vector3(segment, halfHeight, halfThickness)));
+                walls.Add(colliders.AddBox(StaticGroup, new Vector3(segmentCenter, halfHeight, z), new Vector3(segment, halfHeight, halfThickness)));
+                doors.Add(colliders.AddBox(DoorGroup(i), new Vector3(0f, halfHeight, z), new Vector3(halfDoor, halfHeight, halfThickness)));
             }
 
-            Floors = new ReadOnlyCollection<Box>(floors);
-            Walls = new ReadOnlyCollection<Box>(walls);
-            Doors = new ReadOnlyCollection<Box>(doors);
-            Map = new WorldMap(colliders);
+            Floors = new ReadOnlyCollection<PlacedBox>(floors);
+            Walls = new ReadOnlyCollection<PlacedBox>(walls);
+            Doors = new ReadOnlyCollection<PlacedBox>(doors);
+            Map = colliders.Build();
         }
 
         public LayoutSpec Layout { get; }
 
-        public IReadOnlyList<Box> Floors { get; }
+        public IReadOnlyList<PlacedBox> Floors { get; }
 
-        public IReadOnlyList<Box> Walls { get; }
+        public IReadOnlyList<PlacedBox> Walls { get; }
 
         // 扉 i は部屋 i と i + 1 の間にあり、部屋 i を片付けると開く。部屋の数より 1 つ少ない。
-        public IReadOnlyList<Box> Doors { get; }
+        public IReadOnlyList<PlacedBox> Doors { get; }
 
         public WorldMap Map { get; }
 
@@ -89,13 +88,6 @@ namespace TopDown.Core
             }
 
             return FirstDoorGroup + doorIndex;
-        }
-
-        private static Box Add(List<WorldCollider> colliders, ref int nextId, int group, Vector3 center, Vector3 halfExtents)
-        {
-            var id = nextId++;
-            colliders.Add(WorldCollider.Box(id, _layer, group, center, halfExtents, Quaternion.Identity));
-            return new Box(id, center, halfExtents);
         }
     }
 }

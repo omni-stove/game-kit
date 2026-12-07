@@ -112,7 +112,7 @@ namespace Shooter.Core.Tests
             Assert.Throws<ArgumentException>(() => new WaterBox(new Vector3(1f, 0f, 0f), new Vector3(0f, 1f, 1f), 0.5f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new WaterBox(Vector3.Zero, Vector3.One, 1.5f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new WaterBox(Vector3.Zero, Vector3.One, float.NaN));
-            Assert.Throws<ArgumentException>(() => new WaterBox(new Vector3(float.NaN, 0f, 0f), Vector3.One, 0.5f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new WaterBox(new Vector3(float.NaN, 0f, 0f), Vector3.One, 0.5f));
         }
     }
 }

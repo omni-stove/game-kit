@@ -1,5 +1,7 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -33,7 +35,7 @@ namespace Shooter.Core
 
         public float ClampYaw(float yawDegrees)
         {
-            RequireFinite(yawDegrees, nameof(yawDegrees));
+            SpecGuard.Finite(yawDegrees, nameof(yawDegrees));
             var yaw = Wrap(yawDegrees);
             if (IsFullCircle || (yaw >= Spec.YawMinDegrees && yaw <= Spec.YawMaxDegrees))
             {
@@ -47,7 +49,7 @@ namespace Shooter.Core
 
         public float ClampPitch(float pitchDegrees)
         {
-            RequireFinite(pitchDegrees, nameof(pitchDegrees));
+            SpecGuard.Finite(pitchDegrees, nameof(pitchDegrees));
             return Math.Clamp(pitchDegrees, Spec.PitchMinDegrees, Spec.PitchMaxDegrees);
         }
 
@@ -92,7 +94,7 @@ namespace Shooter.Core
 
         public float OffsetDegrees(Vector3 localDirection)
         {
-            if (!IsFinite(localDirection) || localDirection.LengthSquared() < 1e-12f)
+            if (!WorldGeometry.IsFinite(localDirection) || localDirection.LengthSquared() < 1e-12f)
             {
                 throw new ArgumentException($"localDirection must be finite and non-zero: {localDirection}", nameof(localDirection));
             }
@@ -105,7 +107,7 @@ namespace Shooter.Core
         {
             yawDegrees = 0f;
             pitchDegrees = 0f;
-            if (!IsFinite(localDirection) || localDirection.LengthSquared() < 1e-12f)
+            if (!WorldGeometry.IsFinite(localDirection) || localDirection.LengthSquared() < 1e-12f)
             {
                 return false;
             }
@@ -136,21 +138,6 @@ namespace Shooter.Core
             {
                 throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must be a non-negative finite number");
             }
-        }
-
-        private static void RequireFinite(float value, string name)
-        {
-            if (float.IsNaN(value) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be finite");
-            }
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return !float.IsNaN(value.X) && !float.IsInfinity(value.X)
-                && !float.IsNaN(value.Y) && !float.IsInfinity(value.Y)
-                && !float.IsNaN(value.Z) && !float.IsInfinity(value.Z);
         }
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -41,15 +42,15 @@ namespace Shooter.Core
             float edgeSnapDistance = DefaultEdgeSnapDistance,
             float hangSeconds = DefaultHangSeconds)
         {
-            RequireNonNegativeFinite(minRange, nameof(minRange));
-            RequirePositiveFinite(maxRange, nameof(maxRange));
-            RequirePositiveFinite(pullSpeed, nameof(pullSpeed));
-            RequirePositiveFinite(pullAcceleration, nameof(pullAcceleration));
-            RequirePositiveFinite(arriveDistance, nameof(arriveDistance));
-            RequirePositiveFinite(maxPullSeconds, nameof(maxPullSeconds));
-            RequireNonNegativeFinite(hangHeight, nameof(hangHeight));
-            RequireNonNegativeFinite(edgeSnapDistance, nameof(edgeSnapDistance));
-            RequireNonNegativeFinite(hangSeconds, nameof(hangSeconds));
+            SpecGuard.NonNegativeFinite(minRange, nameof(minRange));
+            SpecGuard.PositiveFinite(maxRange, nameof(maxRange));
+            SpecGuard.PositiveFinite(pullSpeed, nameof(pullSpeed));
+            SpecGuard.PositiveFinite(pullAcceleration, nameof(pullAcceleration));
+            SpecGuard.PositiveFinite(arriveDistance, nameof(arriveDistance));
+            SpecGuard.PositiveFinite(maxPullSeconds, nameof(maxPullSeconds));
+            SpecGuard.NonNegativeFinite(hangHeight, nameof(hangHeight));
+            SpecGuard.NonNegativeFinite(edgeSnapDistance, nameof(edgeSnapDistance));
+            SpecGuard.NonNegativeFinite(hangSeconds, nameof(hangSeconds));
             if (minRange >= maxRange)
             {
                 throw new ArgumentOutOfRangeException(nameof(minRange), minRange, "minRange must be less than maxRange");
@@ -91,10 +92,10 @@ namespace Shooter.Core
 
         public Vector3 HangPoint(Vector3 anchor, Vector3 normal, float bodyRadius, float bodyHalfHeight)
         {
-            RequireFinite(anchor, nameof(anchor));
-            RequireFinite(normal, nameof(normal));
-            RequireNonNegativeFinite(bodyRadius, nameof(bodyRadius));
-            RequireNonNegativeFinite(bodyHalfHeight, nameof(bodyHalfHeight));
+            SpecGuard.Finite(anchor, nameof(anchor));
+            SpecGuard.Finite(normal, nameof(normal));
+            SpecGuard.NonNegativeFinite(bodyRadius, nameof(bodyRadius));
+            SpecGuard.NonNegativeFinite(bodyHalfHeight, nameof(bodyHalfHeight));
             if (normal.LengthSquared() < 1e-8f)
             {
                 throw new ArgumentException("normal must not be zero", nameof(normal));
@@ -124,35 +125,6 @@ namespace Shooter.Core
 
             var y = Vector3.Normalize(normal).Y;
             return y < FloorNormalY && y > -FloorNormalY;
-        }
-
-        private static void RequireFinite(Vector3 value, string name)
-        {
-            if (!IsFinite(value.X) || !IsFinite(value.Y) || !IsFinite(value.Z))
-            {
-                throw new ArgumentException($"{name} must be finite: {value}", name);
-            }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
-        }
-
-        private static void RequireNonNegativeFinite(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be a non-negative finite number");
-            }
-        }
-
-        private static void RequirePositiveFinite(float value, string name)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be a positive finite number");
-            }
         }
     }
 }

@@ -4,6 +4,7 @@
     "references": [
         "GameKit.Core",
         "GameKit.Navigation",
+        "GameKit.World",
         "Shooter.Core",
         "Shooter.Core.Vehicle"
     ],

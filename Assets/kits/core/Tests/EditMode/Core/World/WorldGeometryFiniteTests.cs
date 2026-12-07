@@ -34,6 +34,9 @@ namespace GameKit.Core.Tests
             typeof(PlatformRide),
             typeof(PlatformRoute),
             typeof(WorldCollider),
+            typeof(Aabb2),
+            typeof(Aabb3),
+            typeof(BodyCapsule),
             typeof(NavMeshFile),
             typeof(MessageReader),
         };

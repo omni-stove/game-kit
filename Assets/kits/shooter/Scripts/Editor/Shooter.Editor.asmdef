@@ -11,7 +11,9 @@
         "Shooter.Core.Vehicle",
         "Shooter.Runtime",
         "Unity.AI.Navigation",
-        "GameKit.Runtime"
+        "GameKit.Runtime",
+        "GameKit.Editor",
+        "GameKit.Navigation.Editor"
     ],
     "includePlatforms": [
         "Editor"

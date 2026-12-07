@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -31,7 +32,7 @@ namespace Shooter.Core
 
         public float DiveElapsed { get; }
 
-        public bool IsValid => IsFinite(DiveDirection.X) && IsFinite(DiveDirection.Y) && IsFinite(DiveElapsed) && DiveElapsed >= 0f
+        public bool IsValid => WorldGeometry.IsFinite(DiveDirection.X) && WorldGeometry.IsFinite(DiveDirection.Y) && WorldGeometry.IsFinite(DiveElapsed) && DiveElapsed >= 0f
             && (!IsDiving || DiveDirection.LengthSquared() > 0f);
 
         public bool Equals(CharacterProneState other)
@@ -66,11 +67,6 @@ namespace Shooter.Core
                 var flags = (IsActive ? 1 : 0) | (WasSprinting ? 2 : 0) | (WasCrouching ? 4 : 0) | (IsDiving ? 8 : 0);
                 return (flags * 397) ^ DiveDirection.GetHashCode() ^ DiveElapsed.GetHashCode();
             }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

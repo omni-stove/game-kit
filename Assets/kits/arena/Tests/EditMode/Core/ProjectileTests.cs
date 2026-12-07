@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 using NUnit.Framework;
 
 namespace Arena.Core.Tests
@@ -265,7 +266,7 @@ namespace Arena.Core.Tests
         {
             var shot = new Projectile(new ShotPatternSpec(ShotKind.Placed), _owner, Vector3.Zero, Vector3.UnitZ);
 
-            Assert.That(shot.TryHit(new RobotCapsule(_owner, new Vector3(0f, -1f, 0f), new Vector3(0f, 1f, 0f), 0.5f), out _), Is.False);
+            Assert.That(shot.TryHit(new BodyCapsule(_owner, new Vector3(0f, -1f, 0f), new Vector3(0f, 1f, 0f), 0.5f), out _), Is.False);
             Assert.That(shot.IsAlive, Is.True);
         }
 
@@ -300,7 +301,7 @@ namespace Arena.Core.Tests
         [Test]
         public void TheCapsuleLengthCounts()
         {
-            var body = new RobotCapsule(_enemy, new Vector3(0f, 0f, 0f), new Vector3(0f, 3f, 0f), 0.5f);
+            var body = new BodyCapsule(_enemy, new Vector3(0f, 0f, 0f), new Vector3(0f, 3f, 0f), 0.5f);
 
             var high = new Projectile(new ShotPatternSpec(ShotKind.Placed, radius: 0.2f), _owner, new Vector3(0.6f, 2.5f, 0f), Vector3.UnitZ);
             var over = new Projectile(new ShotPatternSpec(ShotKind.Placed, radius: 0.2f), _owner, new Vector3(0f, 3.8f, 0f), Vector3.UnitZ);
@@ -335,13 +336,13 @@ namespace Arena.Core.Tests
             var shot = new Projectile(spec, _owner, Vector3.Zero, Vector3.UnitZ);
             Assert.Throws<ArgumentOutOfRangeException>(() => shot.Advance(-0.1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => shot.Advance(float.NaN));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new RobotCapsule(_enemy, Vector3.Zero, Vector3.UnitY, 0f));
-            Assert.Throws<ArgumentException>(() => new RobotCapsule(_enemy, new Vector3(float.NaN, 0f, 0f), Vector3.UnitY, 0.5f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new BodyCapsule(_enemy, Vector3.Zero, Vector3.UnitY, 0f));
+            Assert.Throws<ArgumentException>(() => new BodyCapsule(_enemy, new Vector3(float.NaN, 0f, 0f), Vector3.UnitY, 0.5f));
         }
 
-        private static RobotCapsule Body(Vector3 center, float radius = 0.5f)
+        private static BodyCapsule Body(Vector3 center, float radius = 0.5f)
         {
-            return new RobotCapsule(_enemy, center - Vector3.UnitY, center + Vector3.UnitY, radius);
+            return new BodyCapsule(_enemy, center - Vector3.UnitY, center + Vector3.UnitY, radius);
         }
 
         private static void AssertNear(Vector3 actual, Vector3 expected, string message = "")

@@ -32,8 +32,8 @@ namespace Shooter.Core
 
         public CountermeasureVerdict TryDeploy(Vector3 origin, Vector3 velocity, out int flareId)
         {
-            RequireFinite(origin, nameof(origin));
-            RequireFinite(velocity, nameof(velocity));
+            SpecGuard.Finite(origin, nameof(origin));
+            SpecGuard.Finite(velocity, nameof(velocity));
             var verdict = Readiness;
             if (verdict != CountermeasureVerdict.Deployed)
             {
@@ -51,7 +51,7 @@ namespace Shooter.Core
         public void Tick(float deltaSeconds, Vector3 gravity)
         {
             SpecGuard.NonNegativeFinite(deltaSeconds, nameof(deltaSeconds));
-            RequireFinite(gravity, nameof(gravity));
+            SpecGuard.Finite(gravity, nameof(gravity));
             CooldownLeft = Math.Max(0f, CooldownLeft - deltaSeconds);
             var acceleration = gravity * Spec.GravityMultiplier;
             for (var i = _flares.Count - 1; i >= 0; i--)
@@ -119,16 +119,6 @@ namespace Shooter.Core
 
             decoyPoint = default;
             return false;
-        }
-
-        private static void RequireFinite(Vector3 value, string paramName)
-        {
-            if (float.IsNaN(value.X) || float.IsInfinity(value.X)
-                || float.IsNaN(value.Y) || float.IsInfinity(value.Y)
-                || float.IsNaN(value.Z) || float.IsInfinity(value.Z))
-            {
-                throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be finite");
-            }
         }
     }
 }

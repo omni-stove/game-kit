@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -50,7 +51,7 @@ namespace Shooter.Core
         public static float LiftRatio(AircraftAeroSpec aero, Vector3 localVelocity)
         {
             RequireAero(aero);
-            RequireFinite(localVelocity, nameof(localVelocity));
+            SpecGuard.Finite(localVelocity, nameof(localVelocity));
             var coefficient = LiftCoefficient(aero, AngleOfAttack(localVelocity));
             return coefficient / aero.MaxLiftCoefficient * (PlaneSpeedSquared(localVelocity) / (aero.LiftSpeed * aero.LiftSpeed));
         }
@@ -82,8 +83,8 @@ namespace Shooter.Core
         {
             RequireSpec(spec);
             RequireGravity(gravity);
-            RequireFinite(localVelocity, nameof(localVelocity));
-            RequireFinite(localAngularVelocity, nameof(localAngularVelocity));
+            SpecGuard.Finite(localVelocity, nameof(localVelocity));
+            SpecGuard.Finite(localAngularVelocity, nameof(localAngularVelocity));
 
             var aero = spec.Aero;
             var forwardSpeed = Math.Max(0f, localVelocity.Z);
@@ -168,14 +169,6 @@ namespace Shooter.Core
             if (!(gravity >= 0f) || float.IsInfinity(gravity))
             {
                 throw new ArgumentOutOfRangeException(nameof(gravity), gravity, "gravity must be a non-negative finite number");
-            }
-        }
-
-        private static void RequireFinite(Vector3 value, string name)
-        {
-            if (!float.IsFinite(value.X) || !float.IsFinite(value.Y) || !float.IsFinite(value.Z))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be finite");
             }
         }
     }

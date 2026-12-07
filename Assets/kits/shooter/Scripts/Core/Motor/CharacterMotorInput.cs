@@ -241,7 +241,7 @@ namespace Shooter.Core
 
         public static bool IsValid(Vector2 move, float yaw)
         {
-            return IsFinite(move.X) && IsFinite(move.Y) && IsFinite(yaw);
+            return WorldGeometry.IsFinite(move.X) && WorldGeometry.IsFinite(move.Y) && WorldGeometry.IsFinite(yaw);
         }
 
         // Unity の Vector2.ClampMagnitude と同じく、長さ 1 を超えるときだけ縮める
@@ -255,11 +255,6 @@ namespace Shooter.Core
 
             var length = MathF.Sqrt(lengthSquared);
             return new Vector2(move.X / length, move.Y / length);
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }
