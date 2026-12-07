@@ -103,13 +103,13 @@ namespace GameKit.Core
             IReadOnlyList<string> achievements,
             IReadOnlyDictionary<CosmeticKind, string> cosmetics = null)
         {
-            RequireNonNegative(xp, nameof(xp));
-            RequireNonNegative(kills, nameof(kills));
-            RequireNonNegative(deaths, nameof(deaths));
-            RequireNonNegative(matches, nameof(matches));
-            RequireNonNegative(wins, nameof(wins));
-            RequireNonNegative(assists, nameof(assists));
-            RequireNonNegative(playSeconds, nameof(playSeconds));
+            SpecGuard.NonNegative(xp, nameof(xp));
+            SpecGuard.NonNegative(kills, nameof(kills));
+            SpecGuard.NonNegative(deaths, nameof(deaths));
+            SpecGuard.NonNegative(matches, nameof(matches));
+            SpecGuard.NonNegative(wins, nameof(wins));
+            SpecGuard.NonNegative(assists, nameof(assists));
+            SpecGuard.NonNegative(playSeconds, nameof(playSeconds));
             if (wins > matches)
             {
                 throw new ArgumentOutOfRangeException(
@@ -213,7 +213,7 @@ namespace GameKit.Core
         public PlayerProfile WithCount(string stat, int count)
         {
             var id = RequireCountedStat(stat, nameof(stat));
-            RequireNonNegative(count, nameof(count));
+            SpecGuard.NonNegative(count, nameof(count));
             if (CountOf(id) == count)
             {
                 return this;
@@ -232,7 +232,7 @@ namespace GameKit.Core
 
         public PlayerProfile WithPlaySeconds(int playSeconds)
         {
-            RequireNonNegative(playSeconds, nameof(playSeconds));
+            SpecGuard.NonNegative(playSeconds, nameof(playSeconds));
             return playSeconds == PlaySeconds ? this : new PlayerProfile(this, _statIds, _statCounts, playSeconds, _achievements, _cosmetics);
         }
 
@@ -500,7 +500,7 @@ namespace GameKit.Core
             foreach (var pair in stats)
             {
                 var id = RequireCountedStat(pair.Key, nameof(stats));
-                RequireNonNegative(pair.Value, nameof(stats));
+                SpecGuard.NonNegative(pair.Value, nameof(stats));
                 if (!trimmed.TryAdd(id, pair.Value))
                 {
                     throw new ArgumentException("stats contains the id '" + id + "' twice", nameof(stats));
@@ -764,14 +764,6 @@ namespace GameKit.Core
             }
 
             return ids;
-        }
-
-        private static void RequireNonNegative(int value, string name)
-        {
-            if (value < 0)
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must not be negative");
-            }
         }
     }
 }

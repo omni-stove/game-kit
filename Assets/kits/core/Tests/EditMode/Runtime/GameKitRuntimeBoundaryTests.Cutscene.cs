@@ -9,6 +9,8 @@ namespace GameKit.Runtime.Tests
         internal static readonly Type[] CutsceneTypes =
         {
             typeof(CutsceneAnchor),
+            typeof(CutsceneAnchorSet),
+            typeof(SavedCameraPose),
             typeof(CutscenePlayer),
             typeof(CutsceneLog),
             typeof(CutsceneEndReason),

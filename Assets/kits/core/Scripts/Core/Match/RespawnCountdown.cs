@@ -1,5 +1,3 @@
-using System;
-
 namespace GameKit.Core
 {
     public sealed class RespawnCountdown
@@ -12,12 +10,7 @@ namespace GameKit.Core
 
         public RespawnCountdown(float delaySeconds)
         {
-            if (!(delaySeconds >= 0f) || float.IsInfinity(delaySeconds))
-            {
-                throw new ArgumentOutOfRangeException(nameof(delaySeconds), delaySeconds, "delaySeconds must be a finite, non-negative value");
-            }
-
-            DelaySeconds = delaySeconds;
+            DelaySeconds = SpecGuard.NonNegativeFinite(delaySeconds, nameof(delaySeconds));
         }
 
         public void Start()
@@ -34,11 +27,7 @@ namespace GameKit.Core
 
         public bool Tick(float deltaSeconds)
         {
-            if (!(deltaSeconds >= 0f) || float.IsInfinity(deltaSeconds))
-            {
-                throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must be a finite, non-negative value");
-            }
-
+            SpecGuard.NonNegativeFinite(deltaSeconds, nameof(deltaSeconds));
             if (!IsRunning)
             {
                 return false;

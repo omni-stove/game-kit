@@ -50,11 +50,7 @@ namespace GameKit.Core
         // 向かう先が無ければ (goal が null、着いた後も含む) 止まっていて当然なので、詰まりとせず Reset する。
         public StuckRecovery Tick(float deltaSeconds, Vector3 position, Vector3? goal, Vector3? pathWaypoint = null)
         {
-            if (!(deltaSeconds >= 0f) || float.IsInfinity(deltaSeconds))
-            {
-                throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must be a finite, non-negative value");
-            }
-
+            SpecGuard.NonNegativeFinite(deltaSeconds, nameof(deltaSeconds));
             if (!WorldGeometry.IsFinite(position))
             {
                 throw new ArgumentOutOfRangeException(nameof(position), position, "position must be finite");

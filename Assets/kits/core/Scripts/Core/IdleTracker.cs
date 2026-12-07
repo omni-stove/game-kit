@@ -17,18 +17,8 @@ namespace GameKit.Core
 
         public IdleTracker(float kickSeconds, float warningSeconds)
         {
-            if (!(kickSeconds > 0f) || float.IsInfinity(kickSeconds))
-            {
-                throw new ArgumentOutOfRangeException(nameof(kickSeconds), kickSeconds, "kickSeconds must be positive and finite");
-            }
-
-            if (!(warningSeconds > 0f) || float.IsInfinity(warningSeconds))
-            {
-                throw new ArgumentOutOfRangeException(nameof(warningSeconds), warningSeconds, "warningSeconds must be positive and finite");
-            }
-
-            KickSeconds = kickSeconds;
-            WarningSeconds = warningSeconds;
+            KickSeconds = SpecGuard.PositiveFinite(kickSeconds, nameof(kickSeconds));
+            WarningSeconds = SpecGuard.PositiveFinite(warningSeconds, nameof(warningSeconds));
         }
 
         public void Add(int playerId)
@@ -99,11 +89,7 @@ namespace GameKit.Core
 
         public IdleChange Advance(int playerId, float deltaSeconds)
         {
-            if (!(deltaSeconds >= 0f) || float.IsInfinity(deltaSeconds))
-            {
-                throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must be non-negative and finite");
-            }
-
+            SpecGuard.NonNegativeFinite(deltaSeconds, nameof(deltaSeconds));
             if (!_entries.TryGetValue(playerId, out var entry) || entry.Kicked || !entry.Counting)
             {
                 return IdleChange.None;

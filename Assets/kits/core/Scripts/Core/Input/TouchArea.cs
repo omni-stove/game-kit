@@ -1,6 +1,5 @@
 using System;
 using System.Numerics;
-using GameKit.World;
 
 namespace GameKit.Core
 {
@@ -30,17 +29,17 @@ namespace GameKit.Core
 
         public Vector2 CenterPixels(float width, float height)
         {
-            return new Vector2(X * ScreenSide(width, nameof(width)), Y * ScreenSide(height, nameof(height)));
+            return new Vector2(X * SpecGuard.PositiveFinite(width, nameof(width)), Y * SpecGuard.PositiveFinite(height, nameof(height)));
         }
 
         public float RadiusPixels(float width, float height)
         {
-            return Radius * Math.Min(ScreenSide(width, nameof(width)), ScreenSide(height, nameof(height)));
+            return Radius * Math.Min(SpecGuard.PositiveFinite(width, nameof(width)), SpecGuard.PositiveFinite(height, nameof(height)));
         }
 
         public bool Contains(Vector2 point, float width, float height)
         {
-            if (!IsFinite(point))
+            if (!SpecGuard.IsFinite(point))
             {
                 return false;
             }
@@ -77,16 +76,6 @@ namespace GameKit.Core
                 hash = (hash * 397) ^ Y.GetHashCode();
                 return (hash * 397) ^ Radius.GetHashCode();
             }
-        }
-
-        internal static bool IsFinite(Vector2 value)
-        {
-            return WorldGeometry.IsFinite(value.X) && WorldGeometry.IsFinite(value.Y);
-        }
-
-        private static float ScreenSide(float pixels, string paramName)
-        {
-            return SpecGuard.PositiveFinite(pixels, paramName);
         }
     }
 }

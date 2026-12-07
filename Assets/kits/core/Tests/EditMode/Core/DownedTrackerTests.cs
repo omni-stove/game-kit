@@ -128,6 +128,17 @@ namespace GameKit.Core.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => tracker.Tick(-1f));
         }
 
+        [TestCase(float.PositiveInfinity)]
+        [TestCase(float.NaN)]
+        public void TickRejectsANonFiniteDeltaAndKeepsTheBleedout(float deltaSeconds)
+        {
+            var tracker = Create(bleedoutSeconds: 5f);
+            tracker.Down(1, 2, byEnemy: true);
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => tracker.Tick(deltaSeconds));
+            Assert.That(tracker.GetBleedoutRemaining(1), Is.EqualTo(5f));
+        }
+
         [Test]
         public void ReviveCompletesWhenTheTotalReachesReviveSeconds()
         {

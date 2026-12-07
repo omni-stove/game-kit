@@ -1,5 +1,8 @@
 {
   "minDamage": 1,
+  "attackRatio": 1,
+  "defenseRatio": 1,
+  "damageRounding": "Floor",
   "counterAttack": true,
   "counterMultiplier": 1,
   "turnLimit": 0,

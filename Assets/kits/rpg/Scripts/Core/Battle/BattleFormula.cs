@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 
 namespace Rpg.Core
 {
@@ -28,7 +29,7 @@ namespace Rpg.Core
             RequireRoll(varianceRoll, nameof(varianceRoll));
             RequireRoll(criticalRoll, nameof(criticalRoll));
 
-            var raw = Math.Max(0d, ((double)attack * formula.AttackRatio) - ((double)defense * formula.DefenseRatio));
+            var raw = formula.Stat.Difference(attack, defense);
             raw = (raw * effect.Power) + effect.Flat;
             raw *= 1d + (formula.Variance * ((2d * varianceRoll) - 1d));
             raw *= Math.Max(0f, elementRate);
@@ -43,12 +44,12 @@ namespace Rpg.Core
                 raw *= formula.GuardMultiplier;
             }
 
-            var amount = ToAmount(raw);
+            var amount = formula.Stat.Round(raw);
 
             // 防御が攻撃を上回っても 0 が続いて決着しなくならないよう、下限まで上げる。効かない属性 (倍率 0) だけは 0 のままにする。
-            if (elementRate > 0f && amount < formula.MinDamage)
+            if (elementRate > 0f)
             {
-                amount = formula.MinDamage;
+                amount = formula.Stat.AtLeastMinimum(amount);
             }
 
             return new BattleHit(amount, critical);
@@ -61,13 +62,7 @@ namespace Rpg.Core
                 throw new ArgumentNullException(nameof(effect));
             }
 
-            return ToAmount((Math.Max(0d, stat) * effect.Power) + effect.Flat);
-        }
-
-        private static int ToAmount(double raw)
-        {
-            var rounded = Math.Round(raw, MidpointRounding.AwayFromZero);
-            return rounded <= 0d ? 0 : rounded >= int.MaxValue ? int.MaxValue : (int)rounded;
+            return StatDamageFormula.Round((Math.Max(0d, stat) * effect.Power) + effect.Flat, DamageRounding.Nearest);
         }
 
         private static void RequireRoll(double roll, string paramName)

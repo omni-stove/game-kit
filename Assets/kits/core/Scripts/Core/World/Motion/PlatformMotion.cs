@@ -1,6 +1,5 @@
 using System;
 using System.Numerics;
-using GameKit.Core;
 
 namespace GameKit.World
 {
@@ -9,9 +8,9 @@ namespace GameKit.World
     {
         public PlatformMotion(Vector3 pivot, Vector3 translation, float yawDelta)
         {
-            SpecGuard.Finite(pivot, nameof(pivot));
-            SpecGuard.Finite(translation, nameof(translation));
-            SpecGuard.Finite(yawDelta, nameof(yawDelta));
+            WorldGeometry.RequireFinite(pivot, nameof(pivot));
+            WorldGeometry.RequireFinite(translation, nameof(translation));
+            WorldGeometry.RequireFinite(yawDelta, nameof(yawDelta));
 
             Pivot = pivot;
             Translation = translation;

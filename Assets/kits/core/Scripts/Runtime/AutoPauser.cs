@@ -49,21 +49,8 @@ namespace GameKit.Runtime
 
         public static AutoPauseSpec ReadSpec(string text, string sourceName)
         {
-            if (text == null)
-            {
-                return AutoPauseSpec.Default;
-            }
-
-            try
-            {
-                return AutoPauseJson.Parse(text, sourceName);
-            }
-            catch (TuningJsonException e)
-            {
-                // 誤りで自動の一時停止を止めず、既定のきっかけで続けて誤りの場所をログに残す。
-                Debug.LogError($"{LogTag} {e.Message}; using the built-in defaults");
-                return AutoPauseSpec.Default;
-            }
+            // 誤りで自動の一時停止を止めず、既定のきっかけで続けて誤りの場所をログに残す。
+            return TuningAssets.ReadOr(text, sourceName, AutoPauseJson.Parse, AutoPauseSpec.Default, message => Debug.LogError($"{LogTag} {message}; using the built-in defaults"));
         }
 
         public void Use(AutoPauseSpec spec)
@@ -237,8 +224,8 @@ namespace GameKit.Runtime
 
         private AutoPauseSpec LoadSpec()
         {
-            var tuning = _tuning.Resolve(() => Resources.Load<TextAsset>(AutoPauseJson.ResourcePath));
-            return ReadSpec(tuning != null ? tuning.text : null, tuning != null ? tuning.name : AutoPauseJson.ResourcePath);
+            var source = TuningAssets.Read(_tuning.Asset, AutoPauseJson.ResourcePath);
+            return ReadSpec(source.Text, source.Name);
         }
     }
 }

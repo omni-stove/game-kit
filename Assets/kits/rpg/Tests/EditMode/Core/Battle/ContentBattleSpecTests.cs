@@ -19,7 +19,7 @@ namespace Rpg.Core.Tests
   ""start"": { ""mapId"": ""village"", ""members"": [""hero""] },
   ""battle"": {
     ""escapeChance"": 0.25,
-    ""formula"": { ""attackRatio"": 1, ""minDamage"": 2 },
+    ""formula"": { ""attackRatio"": 1, ""minDamage"": 2, ""rounding"": ""Floor"" },
     ""statuses"": [{ ""id"": ""poison"", ""damagePerTurn"": 2, ""staysAfterBattle"": true }]
   }
 }";
@@ -50,6 +50,7 @@ namespace Rpg.Core.Tests
             Assert.That(spec.EscapeChance, Is.EqualTo(0.25f));
             Assert.That(spec.Formula.AttackRatio, Is.EqualTo(1f));
             Assert.That(spec.Formula.MinDamage, Is.EqualTo(2));
+            Assert.That(spec.Formula.Rounding, Is.EqualTo(DamageRounding.Floor));
             Assert.That(spec.Formula.DefenseRatio, Is.EqualTo(BattleFormulaSpec.DefaultDefenseRatio), "an unwritten item keeps the kit default");
             var poison = spec.FindStatus("poison");
             Assert.That(poison.DamagePerTurn, Is.EqualTo(2));
@@ -64,6 +65,7 @@ namespace Rpg.Core.Tests
 
             Assert.That(spec.EscapeChance, Is.EqualTo(BattleSpec.DefaultEscapeChance));
             Assert.That(spec.Formula.AttackRatio, Is.EqualTo(BattleFormulaSpec.DefaultAttackRatio));
+            Assert.That(spec.Formula.Rounding, Is.EqualTo(BattleFormulaSpec.DefaultRounding));
             Assert.That(spec.Skills, Is.Empty);
             Assert.That(spec.Statuses, Is.Empty);
             Assert.That(spec.FindEnemy("slime"), Is.Not.Null);

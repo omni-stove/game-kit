@@ -86,10 +86,7 @@ namespace GameKit.Core
                 throw new ArgumentOutOfRangeException(nameof(scale), scale, "time scale must be greater than 0 and at most 1");
             }
 
-            if (!(seconds > 0f) || float.IsInfinity(seconds))
-            {
-                throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "seconds must be a positive finite number");
-            }
+            SpecGuard.PositiveFinite(seconds, nameof(seconds));
         }
 
         public bool Request(string reason, float scale, float seconds)
@@ -146,22 +143,9 @@ namespace GameKit.Core
             out float timeScale,
             out float fixedDeltaTime)
         {
-            if (!(realDeltaSeconds >= 0f) || float.IsInfinity(realDeltaSeconds))
-            {
-                throw new ArgumentOutOfRangeException(nameof(realDeltaSeconds), realDeltaSeconds, "delta must be a non-negative finite number");
-            }
-
-            if (!(currentTimeScale >= 0f) || float.IsInfinity(currentTimeScale))
-            {
-                throw new ArgumentOutOfRangeException(nameof(currentTimeScale), currentTimeScale, "time scale must be a non-negative finite number");
-            }
-
-            if (!(currentFixedDeltaTime > 0f) || float.IsInfinity(currentFixedDeltaTime))
-            {
-                throw new ArgumentOutOfRangeException(
-                    nameof(currentFixedDeltaTime), currentFixedDeltaTime, "fixed delta time must be a positive finite number");
-            }
-
+            SpecGuard.NonNegativeFinite(realDeltaSeconds, nameof(realDeltaSeconds));
+            SpecGuard.NonNegativeFinite(currentTimeScale, nameof(currentTimeScale));
+            SpecGuard.PositiveFinite(currentFixedDeltaTime, nameof(currentFixedDeltaTime));
             timeScale = currentTimeScale;
             fixedDeltaTime = currentFixedDeltaTime;
             IsPaused = paused;

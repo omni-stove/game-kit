@@ -27,10 +27,10 @@ namespace GameKit.Core
             IEnumerable<ProgressionUnlock> unlocks,
             IEnumerable<ProgressionKillTag> killTags = null)
         {
-            RequireNonNegative(killXp, nameof(killXp));
-            RequireNonNegative(assistXp, nameof(assistXp));
-            RequireNonNegative(matchXp, nameof(matchXp));
-            RequireNonNegative(winXp, nameof(winXp));
+            SpecGuard.NonNegative(killXp, nameof(killXp));
+            SpecGuard.NonNegative(assistXp, nameof(assistXp));
+            SpecGuard.NonNegative(matchXp, nameof(matchXp));
+            SpecGuard.NonNegative(winXp, nameof(winXp));
             if (levels == null)
             {
                 throw new ArgumentNullException(nameof(levels));
@@ -152,14 +152,6 @@ namespace GameKit.Core
                 CultureInfo.InvariantCulture,
                 "kill={0} tags={1} assist={2} match={3} win={4} levels={5} maxXp={6} unlocks={7}",
                 KillXp, string.Join(",", KillTags), AssistXp, MatchXp, WinXp, Levels.Count, Levels[Levels.Count - 1], Unlocks.Count);
-        }
-
-        private static void RequireNonNegative(int value, string name)
-        {
-            if (value < 0)
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must not be negative");
-            }
         }
     }
 }

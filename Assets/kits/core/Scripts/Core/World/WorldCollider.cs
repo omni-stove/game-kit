@@ -91,7 +91,7 @@ namespace GameKit.World
             var vertexCopy = new Vector3[vertices.Count];
             for (var i = 0; i < vertexCopy.Length; i++)
             {
-                RequireFinite(vertices[i], nameof(vertices));
+                WorldGeometry.RequireFinite(vertices[i], nameof(vertices));
                 vertexCopy[i] = vertices[i];
             }
 
@@ -113,8 +113,8 @@ namespace GameKit.World
 
         public static WorldCollider Box(int id, int layer, int group, Vector3 center, Vector3 halfExtents, Quaternion rotation)
         {
-            RequireFinite(center, nameof(center));
-            RequireFinite(halfExtents, nameof(halfExtents));
+            WorldGeometry.RequireFinite(center, nameof(center));
+            WorldGeometry.RequireFinite(halfExtents, nameof(halfExtents));
             if (halfExtents.X < 0f || halfExtents.Y < 0f || halfExtents.Z < 0f)
             {
                 throw new ArgumentOutOfRangeException(nameof(halfExtents), halfExtents, "half extents must not be negative");
@@ -133,9 +133,9 @@ namespace GameKit.World
 
         public static WorldCollider Capsule(int id, int layer, int group, Vector3 point0, Vector3 point1, float radius)
         {
-            RequireFinite(point0, nameof(point0));
-            RequireFinite(point1, nameof(point1));
-            RequirePositive(radius, nameof(radius));
+            WorldGeometry.RequireFinite(point0, nameof(point0));
+            WorldGeometry.RequireFinite(point1, nameof(point1));
+            WorldGeometry.RequirePositive(radius, nameof(radius));
             return new WorldCollider(
                 WorldShapeKind.Capsule, id, layer, group, _noVertices, _noIndices,
                 Vector3.Zero, Vector3.Zero, Quaternion.Identity, point0, point1, radius);
@@ -143,27 +143,11 @@ namespace GameKit.World
 
         public static WorldCollider Sphere(int id, int layer, int group, Vector3 center, float radius)
         {
-            RequireFinite(center, nameof(center));
-            RequirePositive(radius, nameof(radius));
+            WorldGeometry.RequireFinite(center, nameof(center));
+            WorldGeometry.RequirePositive(radius, nameof(radius));
             return new WorldCollider(
                 WorldShapeKind.Sphere, id, layer, group, _noVertices, _noIndices,
                 center, Vector3.Zero, Quaternion.Identity, Vector3.Zero, Vector3.Zero, radius);
-        }
-
-        private static void RequireFinite(Vector3 value, string name)
-        {
-            if (!WorldGeometry.IsFinite(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, "must be finite");
-            }
-        }
-
-        private static void RequirePositive(float value, string name)
-        {
-            if (!(value > 0f) || !WorldGeometry.IsFinite(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, "must be positive and finite");
-            }
         }
     }
 }

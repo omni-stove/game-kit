@@ -38,7 +38,8 @@ namespace Tactics.Core
                 throw new ArgumentNullException(nameof(defender));
             }
 
-            return Math.Max(rules.MinDamage, attacker.Attack - (defender.Defense + terrainDefense));
+            // 地形の補正は防御に足してから比率を掛ける。地形だけ比率の外に置くと、防御の比率を下げても地形の効きが変わらなくなるため。
+            return rules.DamageFormula.Damage(attacker.Attack, (double)defender.Defense + terrainDefense);
         }
 
         // 倍率を decimal に直してから切り捨てる。float の 0.7 は 0.69999998 なので、10 × 0.7 を float のまま切り捨てると 6 になるため。
