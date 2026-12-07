@@ -105,6 +105,24 @@ namespace Action3D.Core.Tests
             Assert.That(spec.GroundPoundSpeed, Is.EqualTo(Spec.DefaultGroundPoundSpeed));
         }
 
+        [Test]
+        public void OnlyTheJumpHeightWrittenKeepsTheKitsApexTime()
+        {
+            var spec = SpecJson.Parse("{ \"jumpHeight\": 4 }", _source);
+
+            Assert.That(spec.JumpHeight, Is.EqualTo(4f));
+            Assert.That(spec.JumpApexSeconds, Is.EqualTo(Spec.DefaultJumpApexSeconds));
+        }
+
+        [Test]
+        public void NoJumpWrittenUsesTheKitsDefaultJump()
+        {
+            var spec = SpecJson.Parse("{ \"runSpeed\": 5 }", _source);
+
+            Assert.That(spec.Jump.JumpHeight, Is.EqualTo(Spec.DefaultJump.JumpHeight));
+            Assert.That(spec.Jump.JumpApexSeconds, Is.EqualTo(Spec.DefaultJump.JumpApexSeconds));
+        }
+
         [TestCase("{ \"airControl\": 0 }")]
         [TestCase("{ \"airControl\": 1 }")]
         [TestCase("{ \"jumpCutFactor\": 0 }")]
@@ -132,6 +150,7 @@ namespace Action3D.Core.Tests
         [TestCase("{ \"airControl\": -0.01 }", "airControl")]
         [TestCase("{ \"jumpHeight\": 0 }", "jumpHeight")]
         [TestCase("{ \"jumpApexSeconds\": 0 }", "jumpApexSeconds")]
+        [TestCase("{ \"jumpHeight\": 1e30, \"jumpApexSeconds\": 1e-10 }", "jumpApexSeconds")]
         [TestCase("{ \"jumpCutFactor\": 1.5 }", "jumpCutFactor")]
         [TestCase("{ \"maxFallSpeed\": 0 }", "maxFallSpeed")]
         [TestCase("{ \"coyoteSeconds\": -0.01 }", "coyoteSeconds")]

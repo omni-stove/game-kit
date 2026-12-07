@@ -1,10 +1,10 @@
 using System;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Brawler.Core
 {
     // 引数名を JSON の項目名と同じにするのは、SpecJsonReader が断った引数名からどの項目の誤りかを示すため。
-    // 重力と踏み切りの速さを直に書かせず高さと時間から出すのは、調整する人が「どれだけ高く・どれだけの間で」跳ぶかで考えるため。
     public sealed class Tuning
     {
         public const int DefaultStepsPerSecond = 60;
@@ -25,6 +25,9 @@ namespace Brawler.Core
         // 止まった後の長いフレームで追いつこうとして、さらに重くなり続けるのを防ぐ上限。
         public const int DefaultMaxStepsPerFrame = 5;
 
+        // Default より先に置くのは、静的な値は書いた順に作られ、Default を作るときに要るため。
+        public static readonly JumpArc DefaultJump = new JumpArc(DefaultJumpHeight, DefaultJumpApexSeconds);
+
         public static readonly Tuning Default = new Tuning();
 
         public Tuning(
@@ -32,8 +35,7 @@ namespace Brawler.Core
             float walkSpeed = DefaultWalkSpeed,
             float depthSpeed = DefaultDepthSpeed,
             float runSpeed = DefaultRunSpeed,
-            float jumpHeight = DefaultJumpHeight,
-            float jumpApexSeconds = DefaultJumpApexSeconds,
+            JumpArc jump = null,
             float grabRange = DefaultGrabRange,
             float laneDepth = DefaultLaneDepth,
             float hitDepth = DefaultHitDepth,
@@ -49,8 +51,7 @@ namespace Brawler.Core
             WalkSpeed = SpecGuard.PositiveFinite(walkSpeed, nameof(walkSpeed));
             DepthSpeed = SpecGuard.PositiveFinite(depthSpeed, nameof(depthSpeed));
             RunSpeed = SpecGuard.PositiveFinite(runSpeed, nameof(runSpeed));
-            JumpHeight = SpecGuard.PositiveFinite(jumpHeight, nameof(jumpHeight));
-            JumpApexSeconds = SpecGuard.PositiveFinite(jumpApexSeconds, nameof(jumpApexSeconds));
+            Jump = jump ?? DefaultJump;
             GrabRange = SpecGuard.PositiveFinite(grabRange, nameof(grabRange));
             LaneDepth = SpecGuard.NonNegativeFinite(laneDepth, nameof(laneDepth));
             HitDepth = SpecGuard.NonNegativeFinite(hitDepth, nameof(hitDepth));
@@ -73,13 +74,16 @@ namespace Brawler.Core
 
         public float RunSpeed { get; }
 
-        public float JumpHeight { get; }
+        // 跳んだときの最高点の高さと、そこへ着くまでの秒数。重力と踏み切りの速さはここから決まる。
+        public JumpArc Jump { get; }
 
-        public float JumpApexSeconds { get; }
+        public float JumpHeight => Jump.JumpHeight;
 
-        public float Gravity => 2f * JumpHeight / (JumpApexSeconds * JumpApexSeconds);
+        public float JumpApexSeconds => Jump.JumpApexSeconds;
 
-        public float JumpSpeed => 2f * JumpHeight / JumpApexSeconds;
+        public float Gravity => Jump.Gravity;
+
+        public float JumpSpeed => Jump.JumpSpeed;
 
         public float GrabRange { get; }
 
@@ -107,9 +111,10 @@ namespace Brawler.Core
             return Math.Min(Math.Max(z, 0f), LaneDepth);
         }
 
+        // 0 秒を FixedStep.TicksFor に渡さないのは、0 秒でも 1 刻みになり、止めない設定ができなくなるため。
         public int FramesOf(float seconds)
         {
-            return (int)Math.Ceiling(seconds * StepsPerSecond);
+            return seconds > 0f ? FixedStep.TicksFor(seconds, StepsPerSecond) : 0;
         }
     }
 }

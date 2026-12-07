@@ -51,6 +51,35 @@ namespace Brawler.Core.Tests
         }
 
         [Test]
+        public void OnlyTheJumpHeightWrittenKeepsTheBrawlersApexTime()
+        {
+            var tuning = TuningJson.Parse("{ \"jumpHeight\": 2.5 }", _source);
+
+            Assert.That(tuning.JumpHeight, Is.EqualTo(2.5f));
+            Assert.That(tuning.JumpApexSeconds, Is.EqualTo(Tuning.DefaultJumpApexSeconds));
+        }
+
+        [TestCase("{ \"jumpHeight\": 0 }", "jumpHeight")]
+        [TestCase("{ \"jumpApexSeconds\": -0.1 }", "jumpApexSeconds")]
+        [TestCase("{ \"jumpHeight\": 1e30, \"jumpApexSeconds\": 1e-10 }", "jumpApexSeconds")]
+        public void ABadJumpNamesItsItem(string json, string item)
+        {
+            var e = Assert.Throws<TuningJsonException>(() => TuningJson.Parse(json, _source));
+
+            Assert.That(e.Item, Is.EqualTo(item));
+        }
+
+        // 秒から刻みへの丸めは core の FixedStep.TicksFor にそろえる。ちょうどの秒が浮動小数の誤差で 1 刻み長くならない。
+        [TestCase(0.05f, 3)]
+        [TestCase(0.04f, 3)]
+        [TestCase(0.001f, 1)]
+        [TestCase(0f, 0)]
+        public void SecondsAreTurnedIntoWholeFramesLikeTheCoreClock(float seconds, int expected)
+        {
+            Assert.That(Tuning.Default.FramesOf(seconds), Is.EqualTo(expected));
+        }
+
+        [Test]
         public void TheStepsLeftOutAreSixtyASecondAndAtMostFiveAFrame()
         {
             var tuning = TuningJson.Parse("{ }", _source);

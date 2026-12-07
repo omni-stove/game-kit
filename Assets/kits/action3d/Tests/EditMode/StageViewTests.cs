@@ -195,7 +195,7 @@ namespace Action3D.Tests
 
             for (var i = 0; i < 30; i++)
             {
-                game.Step(InputFrame.None, game.Spec.StepSeconds);
+                game.Step(InputFrame.None);
             }
 
             view.Sync(game, 0f);

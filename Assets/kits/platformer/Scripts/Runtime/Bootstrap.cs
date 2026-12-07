@@ -42,6 +42,11 @@ namespace Platformer.Runtime
 
         private Stage _stage;
         private AudioSource _audio;
+        // GameKit.Core を using しないのは、Platformer.Core の AbilitySpec と同じ名前の型があり、どちらか決まらなくなるため。
+        private readonly GameKit.Core.ButtonLatch _presses = new GameKit.Core.ButtonLatch();
+
+        // 止まった後の 1 フレームで刻みを溜め込みすぎないよう、1 フレームに進める刻みの数は tuning.json の maxStepsPerFrame で抑える。
+        private GameKit.Core.FixedStep _steps;
 
         public event Action<Game> GameStarted;
 
@@ -151,6 +156,7 @@ namespace Platformer.Runtime
             }
 
             Game = new Game(Content, log: OnLogged, seed: _seed);
+            ResetSteps();
             Subscribe(Game);
             if (_stage == null)
             {
@@ -174,10 +180,18 @@ namespace Platformer.Runtime
             }
 
             Game.Continue();
+            ResetSteps();
             _stage?.Sync(Game);
         }
 
         private static void OnLogged(string line) => Debug.Log(line);
+
+        // 負けている間に溜まった端数の秒と押下を、遊び直した最初の刻みに持ち込まない。
+        private void ResetSteps()
+        {
+            _steps = new GameKit.Core.FixedStep(Content.Spec.StepsPerSecond, Content.Spec.MaxStepsPerFrame);
+            _presses.Clear();
+        }
 
         private void Awake()
         {
@@ -260,7 +274,13 @@ namespace Platformer.Runtime
             }
             else
             {
-                Game.Step(Controls.Read(), Time.deltaTime);
+                var input = Controls.Read();
+                _presses.Add(input.Presses);
+                var steps = _steps.Advance(Time.deltaTime);
+                for (var i = 0; i < steps && Game.Outcome == Outcome.None; i++)
+                {
+                    Game.Step(input.WithPresses(_presses.TakePresses()));
+                }
             }
 
             _stage.Sync(Game);
