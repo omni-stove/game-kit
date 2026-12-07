@@ -124,6 +124,18 @@ namespace Shooter.Runtime
         [SerializeField, Min(0.01f), Tooltip("カバーの壁の上端を探す Ray の始点の、足元からの高さ (m)。壁を探す 2 本の Ray の高さ以上にする。これより高い壁の上端はこの高さとして扱う")]
         private float _coverTopProbeHeight = MotorSpec.DefaultCoverTopProbeHeight;
 
+        [SerializeField, Range(-1f, 0f), Tooltip("カバー中に移動入力の前後 (y) がこれ以下なら、後ろへ倒したとみなして離れるまでの時間を数える")]
+        private float _coverBackInputThreshold = MotorSpec.DefaultCoverBackInputThreshold;
+
+        [SerializeField, Range(0f, 0.99f), Tooltip("カバー中に移動入力の左右 (x) の大きさがこれを超えたときだけ、覗く向きをその側へ替える")]
+        private float _coverSideInputDeadZone = MotorSpec.DefaultCoverSideInputDeadZone;
+
+        [SerializeField, Min(0f), Tooltip("カバーの壁の上端を探す Ray を、当たった面から壁の内側へずらす距離 (m)")]
+        private float _coverTopProbeInset = MotorSpec.DefaultCoverTopProbeInset;
+
+        [SerializeField, Min(0f), Tooltip("カバーの壁の端を調べる Ray を、壁までの距離よりこれだけ長く飛ばす (m)。長いほど凹凸のある壁を続いているとみなす")]
+        private float _coverEdgeProbeSlack = MotorSpec.DefaultCoverEdgeProbeSlack;
+
         [SerializeField, Min(0f), Tooltip("はしごの上の端からつかまったときの足元の、上の足場からの深さ (m)。前からつかまれるのもこの深さより下まで")]
         private float _ladderTopEntryDepth = MotorSpec.DefaultLadderTopEntryDepth;
 
@@ -376,6 +388,30 @@ namespace Shooter.Runtime
             set => _coverTopProbeHeight = value;
         }
 
+        public float CoverBackInputThreshold
+        {
+            get => _coverBackInputThreshold;
+            set => _coverBackInputThreshold = value;
+        }
+
+        public float CoverSideInputDeadZone
+        {
+            get => _coverSideInputDeadZone;
+            set => _coverSideInputDeadZone = value;
+        }
+
+        public float CoverTopProbeInset
+        {
+            get => _coverTopProbeInset;
+            set => _coverTopProbeInset = value;
+        }
+
+        public float CoverEdgeProbeSlack
+        {
+            get => _coverEdgeProbeSlack;
+            set => _coverEdgeProbeSlack = value;
+        }
+
         public float LadderTopEntryDepth
         {
             get => _ladderTopEntryDepth;
@@ -577,7 +613,11 @@ namespace Shooter.Runtime
                 _coverMinWallHeight,
                 _coverProbeHeight,
                 _coverUpperProbeHeight,
-                _coverTopProbeHeight);
+                _coverTopProbeHeight,
+                _coverBackInputThreshold,
+                _coverSideInputDeadZone,
+                _coverTopProbeInset,
+                _coverEdgeProbeSlack);
         }
 
         public ProneSpec CreateProneSpec()
@@ -619,6 +659,10 @@ namespace Shooter.Runtime
             _coverProbeHeight = MotorSpec.DefaultCoverProbeHeight;
             _coverUpperProbeHeight = MotorSpec.DefaultCoverUpperProbeHeight;
             _coverTopProbeHeight = MotorSpec.DefaultCoverTopProbeHeight;
+            _coverBackInputThreshold = MotorSpec.DefaultCoverBackInputThreshold;
+            _coverSideInputDeadZone = MotorSpec.DefaultCoverSideInputDeadZone;
+            _coverTopProbeInset = MotorSpec.DefaultCoverTopProbeInset;
+            _coverEdgeProbeSlack = MotorSpec.DefaultCoverEdgeProbeSlack;
             _ladderTopEntryDepth = MotorSpec.DefaultLadderTopEntryDepth;
             _ladderMinApproachDot = MotorSpec.DefaultLadderMinApproachDot;
             _ladderMinApproachSpeed = MotorSpec.DefaultLadderMinApproachSpeed;

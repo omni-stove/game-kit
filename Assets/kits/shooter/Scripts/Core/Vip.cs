@@ -20,17 +20,12 @@ namespace Shooter.Core
 
         public event Action<Side> Ended;
 
-        private const long _multiplier = 48271;
-        private const long _modulus = 2147483647;
-
         private readonly ModeSession _mode;
         private readonly RoundSession _rounds;
         private readonly Func<int, int> _pickIndex;
 
         // 脱出地点にいる参加者。VIP が替わっても続きを数えられるよう、VIP に限らず受け取っておく。
         private readonly HashSet<int> _atExit = new HashSet<int>();
-
-        private long _randomState;
 
         // イベントのハンドラで Reset されたら、その後の処理を続けないために数える。
         private int _generation;
@@ -72,8 +67,7 @@ namespace Shooter.Core
         public Vip(VipSpec spec, Func<int, int> pickIndex = null)
         {
             Spec = spec ?? throw new ArgumentNullException(nameof(spec));
-            _randomState = ((Environment.TickCount & int.MaxValue) % (_modulus - 1)) + 1;
-            _pickIndex = pickIndex ?? new Func<int, int>(NextIndex);
+            _pickIndex = pickIndex ?? new Func<int, int>(new BehaviorRandom(Environment.TickCount).NextInt);
 
             // ラウンドの時間は脱出の進みと同じ間で比べる必要があり、ModeSession の時間切れでは比べられないので、このクラスで数える。
             _mode = new ModeSession(
@@ -388,13 +382,6 @@ namespace Shooter.Core
             }
 
             return ModeOutcome.Decided(_decidedWinner);
-        }
-
-        // System.Random は実装 (Mono と .NET) で列が変わりうるので使わず、Infected と同じ Lehmer の乗算合同法 (MINSTD) で選ぶ。
-        private int NextIndex(int count)
-        {
-            _randomState = _randomState * _multiplier % _modulus;
-            return (int)(_randomState % count);
         }
 
         // 時間切れは Vip が数えるので、ここでは扱わない。

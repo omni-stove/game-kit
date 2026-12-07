@@ -52,14 +52,6 @@ namespace Shooter.Core
             return Math.Min(MaxDegrees, aim + (moving * move));
         }
 
-        public static float MoveShare(WeaponSpec spec, float adsProgress, float moveFraction)
-        {
-            var moving = ConeDegrees(spec, adsProgress, moveFraction);
-            var still = ConeDegrees(spec, adsProgress, 0f);
-            var full = ConeDegrees(spec, adsProgress, 1f);
-            return full <= 0f ? 0f : Math.Clamp((moving - still) / full, 0f, 1f);
-        }
-
         // 円錐が 90° 以上は画面の外の無限遠になるので、MaxDegrees の手前で止める。
         public static float ScreenRadius(float coneDegrees, float verticalFieldOfViewDegrees, float halfHeight)
         {

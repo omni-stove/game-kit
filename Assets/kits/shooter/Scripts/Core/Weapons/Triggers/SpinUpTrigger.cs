@@ -8,7 +8,9 @@ namespace Shooter.Core
         private readonly ITriggerModel _inner;
         private readonly float _fullSpinSeconds;
         private float _spinSeconds;
-        private float _shotProgress;
+
+        // 回り切った速さで数えた、次の弾までの秒数。
+        private float _untilNextShot;
         private readonly bool _firesWhileHeld;
         private bool _held;
         private bool _preSpin;
@@ -64,6 +66,7 @@ namespace Shooter.Core
         public int Tick(float deltaSeconds)
         {
             var shots = _inner.Tick(SpecGuard.NonNegativeFinite(deltaSeconds, nameof(deltaSeconds)));
+            var wasSpunUp = SpunUp;
             var spinning = _held || _graceTick;
             _graceTick = false;
             if (spinning || _preSpin)
@@ -81,26 +84,30 @@ namespace Shooter.Core
                 ReleaseHeldInner();
 
                 // 回り始めた瞬間に 1 発目を撃つため、撃てる回転に届くまでは次の弾を撃てる状態にしておく。
-                _shotProgress = 1f;
+                _untilNextShot = 0f;
             }
-            else if (_shotProgress < 1f)
+            else if (wasSpunUp)
             {
-                var interval = MinShotSpacingSeconds;
-                _shotProgress = interval > 0f ? Math.Min(1f, _shotProgress + deltaSeconds * SpinFraction / interval) : 1f;
+                // 撃てる回転に届いた Tick は待ちを減らさない。届いたのは Tick の途中で、その後の時間を 1 発目の前に使うと 2 発目が早まる。
+                _untilNextShot -= deltaSeconds * SpinFraction;
             }
 
             if (_firesWhileHeld)
             {
-                return shots + (_held ? TryShoot() : 0);
+                shots += _held ? TryShoot() : 0;
             }
-
-            // Semi は押すたびに 1 発なので、回り切る前に押した分は回り切った Tick で撃ち、押していなければ持ち越さない。
-            shots += TryShootPending();
-            if (!spinning)
+            else
             {
-                _pending = false;
+                // Semi は押すたびに 1 発なので、回り切る前に押した分は回り切った Tick で撃ち、押していなければ持ち越さない。
+                shots += TryShootPending();
+                if (!spinning)
+                {
+                    _pending = false;
+                }
             }
 
+            // 撃たなかった間の時間を溜めると、撃ち始めに間隔より速く続けて撃ててしまう。
+            _untilNextShot = Math.Max(0f, _untilNextShot);
             return shots;
         }
 
@@ -132,15 +139,44 @@ namespace Shooter.Core
 
         private bool SpunUp => _spinSeconds >= Spec.SpinUpSeconds;
 
-        // 内側の撃ち方は押してすぐ離し、押しっぱなしで撃たせない。間隔を縮めながら撃つのはこちらが決めるため。
         private int TryShoot()
         {
-            if (!SpunUp || _shotProgress < 1f)
+            var shots = 0;
+            while (SpunUp && _untilNextShot <= 0f)
             {
-                return 0;
+                var fired = PressInner();
+                if (fired <= 0)
+                {
+                    break;
+                }
+
+                shots += fired;
+                var interval = MinShotSpacingSeconds;
+
+                // 間隔 0 では 1 回で撃てる回数が決まらず、Semi は押すたびに 1 発なので、どちらも 1 発に留めて余りも持ち越さない。
+                if (interval <= 0f || !_firesWhileHeld)
+                {
+                    _untilNextShot = Math.Max(0f, interval);
+                    break;
+                }
+
+                // 間隔いっぱいに戻すと、フレームの長さが間隔で割り切れない分だけ毎発遅れ、フレームレートが低いほど連射が遅くなる。
+                var late = -_untilNextShot;
+                _untilNextShot += interval;
+
+                // 内側も撃つはずだった時刻から数え直させる。撃った Tick から数えると、持ち越して早めた次の弾を内側の待ちが弾く。
+                if (late > 0f)
+                {
+                    shots += _inner.Tick(late);
+                }
             }
 
-            int shots;
+            return shots;
+        }
+
+        // 内側の撃ち方は押してすぐ離し、押しっぱなしで撃たせない。間隔を縮めながら撃つのはこちらが決めるため。
+        private int PressInner()
+        {
             if (_holdsInner)
             {
                 if (_innerPressed)
@@ -149,23 +185,11 @@ namespace Shooter.Core
                 }
 
                 _innerPressed = true;
-                shots = _inner.Press();
-                if (shots > 0)
-                {
-                    _shotProgress = 0f;
-                }
-
-                return shots;
+                return _inner.Press();
             }
 
-            shots = _inner.Press();
-            shots += _inner.Release();
-            if (shots > 0)
-            {
-                _shotProgress = 0f;
-            }
-
-            return shots;
+            var shots = _inner.Press();
+            return shots + _inner.Release();
         }
 
         public void Cancel()

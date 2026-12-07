@@ -28,11 +28,12 @@ namespace Shooter.Protocol.Tests
         // 45 で承認 (ConnectAcceptedMessage) にスライディング・ジップライン・Kill Confirmed の値と、拾い物に届く高さの差が増えた。
         // 47 で試合のルール (MatchRulesSync) に構えている間のダッシュ (SprintWhileAiming) が増えた。
         // 46 で装備の答え (LoadoutAnswerMessage) に断った理由のコード (LoadoutRejection) が増えた。
+        // 48 で承認 (ConnectAcceptedMessage) にカバーの入力の閾値と壁を探す Ray のずらし幅が増えた。
         // 前の版のクライアントはそれを読めないので、つなぐときに断る
         [Test]
-        public void TheProtocolVersionIs47()
+        public void TheProtocolVersionIs48()
         {
-            Assert.That(MatchProtocol.Version, Is.EqualTo(47));
+            Assert.That(MatchProtocol.Version, Is.EqualTo(48));
         }
 
         [Test]

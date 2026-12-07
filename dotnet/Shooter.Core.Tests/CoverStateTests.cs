@@ -23,9 +23,9 @@ namespace Shooter.Core.Tests
         }
 
         // 入って寄せ終わった (中の) 状態にする。
-        private static CoverState InCover(CoverProbeResult wall)
+        private static CoverState InCover(CoverProbeResult wall, MotorSpec spec = null)
         {
-            var state = new CoverState(MotorSpec.Default);
+            var state = new CoverState(spec ?? MotorSpec.Default);
             Assert.That(state.Step(true, false, _noMove, wall, 0f), Is.EqualTo(CoverTransition.Enter));
             state.Step(false, false, _noMove, wall, MotorSpec.DefaultCoverEnterSeconds);
             Assert.That(state.Phase, Is.EqualTo(CoverPhase.In));
@@ -225,6 +225,36 @@ namespace Shooter.Core.Tests
             state.Step(false, false, new Vector2(1f, -0.3f), Wall(), 1f);
 
             Assert.That(state.IsInCover, Is.True);
+        }
+
+        [Test]
+        public void TheBackInputThresholdComesFromTheSpec()
+        {
+            var spec = new MotorSpec(
+                MotorSpec.DefaultWalkSpeed, MotorSpec.DefaultSprintSpeed, MotorSpec.DefaultJumpHeight, MotorSpec.DefaultGravity,
+                MotorSpec.DefaultAirControl, MotorSpec.DefaultCrouchSpeed, coverBackInputThreshold: -0.2f);
+            var shallow = new Vector2(0f, -0.3f);
+            var state = InCover(Wall(), spec);
+
+            Assert.That(state.Step(false, false, shallow, Wall(), 0.1f), Is.EqualTo(CoverTransition.None));
+            Assert.That(state.Step(false, false, shallow, Wall(), 0.11f), Is.EqualTo(CoverTransition.Exit));
+            Assert.That(state.LastExitReason, Is.EqualTo(CoverState.ReasonBack));
+        }
+
+        [Test]
+        public void TheSideInputDeadZoneComesFromTheSpec()
+        {
+            var spec = new MotorSpec(
+                MotorSpec.DefaultWalkSpeed, MotorSpec.DefaultSprintSpeed, MotorSpec.DefaultJumpHeight, MotorSpec.DefaultGravity,
+                MotorSpec.DefaultAirControl, MotorSpec.DefaultCrouchSpeed, coverSideInputDeadZone: 0.5f);
+            var pillar = Wall(CoverHeight.High, CoverEdge.Left | CoverEdge.Right);
+            var state = InCover(pillar, spec);
+
+            state.Step(false, false, new Vector2(-0.4f, 0f), pillar, _frame);
+            Assert.That(state.PreferredSide, Is.EqualTo(1f), "0.4 is inside the 0.5 dead zone");
+
+            state.Step(false, false, new Vector2(-0.6f, 0f), pillar, _frame);
+            Assert.That(state.PreferredSide, Is.EqualTo(-1f));
         }
 
         [Test]
