@@ -8,7 +8,7 @@ namespace GameKit.Runtime
     // 色はキットごとに違うので持たず、呼ぶ側が渡す。
     public static class StandInShapes
     {
-        // 32 bit の FNV-1a の初めの値と掛ける数。
+        // 以前の adv と rpg が持っていた色と同じ色を出すため、この初めの値と掛ける数に固定している。
         public const uint IdHashOffset = 2166136261u;
         public const uint IdHashPrime = 16777619u;
 
