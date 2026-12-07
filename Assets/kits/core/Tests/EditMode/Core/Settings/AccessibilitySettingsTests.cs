@@ -316,9 +316,6 @@ namespace GameKit.Core.Tests
             Assert.That(loaded.LookSensitivity(InputDeviceKind.KeyboardMouse), Is.EqualTo(1.5f));
             Assert.That(loaded.LookSensitivity(InputDeviceKind.Gamepad), Is.EqualTo(0.8f));
             Assert.That(loaded.FieldOfView, Is.EqualTo(75f));
-            Assert.That(loaded.MasterVolume, Is.EqualTo(0.4f));
-            Assert.That(loaded.EffectsVolume, Is.Zero);
-            Assert.That(loaded.MusicVolume, Is.EqualTo(0.7f));
             Assert.That(loaded.CameraShakeIntensity, Is.EqualTo(0.3f));
             Assert.That(loaded.EffectiveCameraShakeIntensity, Is.EqualTo(0.3f));
             Assert.That(loaded.StickDeadzone, Is.EqualTo(0.2f));

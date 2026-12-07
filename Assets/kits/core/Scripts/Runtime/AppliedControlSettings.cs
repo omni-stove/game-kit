@@ -58,7 +58,6 @@ namespace GameKit.Runtime
 
             var previous = _current;
             _current = settings;
-            AudioListener.volume = settings.MasterVolume;
             ApplyGame(settings);
             if (settings.Equals(previous))
             {
@@ -99,7 +98,7 @@ namespace GameKit.Runtime
             }
             catch (Exception e)
             {
-                // 音量はもう入っているので、ゲームの演出が入らなくても Changed の購読者には知らせる。
+                // 設定はもう Current に入っているので、ゲームの演出が入らなくても Changed の購読者には知らせる。
                 Debug.LogError(ControlSettingsLog.ApplyHookThrew(e.Message));
                 Debug.LogException(e);
             }
@@ -112,7 +111,7 @@ namespace GameKit.Runtime
             Changed = null;
         }
 
-        // メニューで設定画面を開く前から、保存した音量で鳴らす。
+        // メニューで設定画面を開く前から、保存した設定で動かす。
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void LoadOnPlay()
         {

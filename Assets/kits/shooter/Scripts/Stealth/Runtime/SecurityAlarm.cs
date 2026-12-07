@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
@@ -256,7 +257,7 @@ namespace Shooter.Runtime
             }
 
             _source.clip = clip;
-            _source.volume = _volume * AppliedControlSettings.Current.EffectsVolume;
+            _source.volume = _volume * AppliedVolumeSettings.LevelFor(_source, VolumeChannel.Effects);
             _source.Play();
         }
 
