@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
-using System.IO;
 using GameKit.Core;
 using GameKit.Runtime;
 using Rpg.Core;
@@ -17,15 +15,16 @@ namespace Rpg.Runtime
         public const string ToTitleRow = "toTitle";
 
         private readonly List<string> _rowIds = new List<string>();
-
-        // セーブとロードの一覧を開いたときに読んだ中身。行を描き直すたびにファイルを読まないよう、開いたときに 1 度だけ読む。
-        private IReadOnlyList<StorySaveSlot> _slots = Array.Empty<StorySaveSlot>();
+        private readonly StorySaveSlotList _slots = new StorySaveSlotList();
+        private StorySaveSlotActions _saveActions;
         private SystemView _view;
 
         // 保存の置き場。Play の Start は FileSaveStorage を使う。null ならタイトルに続きから・ロードを出さず、セーブの命令は何もせずに続ける。
         public StorySaveSlots Saves { get; private set; }
 
         public SystemPage Page { get; private set; }
+
+        private StorySaveSlotActions SaveActions => _saveActions ??= new StorySaveSlotActions(Log.Tag, this);
 
         // 一覧の行ごとの Id。タイトルは continue・load・newGame、全滅とクリアは toTitle、セーブとロードはスロットの番号
         public IReadOnlyList<string> RowIds => _rowIds;
@@ -87,31 +86,8 @@ namespace Rpg.Runtime
         // number は 1 から Saves.SlotCount まで。書けなければ理由をログに出して false を返す。
         public bool Save(int number)
         {
-            if (Saves == null)
+            if (!SaveActions.Save(Saves, number, IsReady ? null : "no game is being played", () => (_game.MapId, GameSaveJson.Write(_game))))
             {
-                Debug.LogWarning(Log.SaveRefused(number, "no save storage is in use"), this);
-                return false;
-            }
-
-            if (!Saves.IsValidNumber(number))
-            {
-                throw new ArgumentOutOfRangeException(nameof(number), number, "number must be one of the save slots");
-            }
-
-            if (!IsReady)
-            {
-                Debug.LogWarning(Log.SaveRefused(number, "no game is being played"), this);
-                return false;
-            }
-
-            var data = GameSaveJson.Write(_game);
-            try
-            {
-                Saves.Save(number, _game.MapId, data, DateTime.UtcNow);
-            }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
-            {
-                Debug.LogError(Log.SaveRefused(number, e.Message), this);
                 return false;
             }
 
@@ -127,32 +103,8 @@ namespace Rpg.Runtime
                 throw new InvalidOperationException("Begin with the menu before loading");
             }
 
-            if (Saves == null)
+            if (!SaveActions.Load(Saves, number, slot => Bootstrap.Continue(slot.Data, Saves.SlotName(number))))
             {
-                Debug.LogWarning(Log.LoadRefused(number, "no save storage is in use"), this);
-                return false;
-            }
-
-            if (!Saves.IsValidNumber(number))
-            {
-                throw new ArgumentOutOfRangeException(nameof(number), number, "number must be one of the save slots");
-            }
-
-            var slot = Saves.Load(number);
-            if (!slot.HasSave)
-            {
-                var reason = slot.Status == StorySaveSlotStatus.Corrupt ? slot.Problem : "the slot is empty";
-                Debug.LogWarning(Log.LoadRefused(number, reason), this);
-                return false;
-            }
-
-            try
-            {
-                Bootstrap.Continue(slot.Data, Saves.SlotName(number));
-            }
-            catch (Exception e) when (e is FormatException || e is ArgumentException)
-            {
-                Debug.LogError(Log.LoadRefused(number, e.Message), this);
                 return false;
             }
 
@@ -193,7 +145,7 @@ namespace Rpg.Runtime
             switch (Page)
             {
                 case SystemPage.Title:
-                    if (AnySaved())
+                    if (StorySaveSlotList.AnySaved(Saves))
                     {
                         _rowIds.Add(ContinueRow);
                         _rowIds.Add(LoadRow);
@@ -203,15 +155,7 @@ namespace Rpg.Runtime
                     break;
                 case SystemPage.Load:
                 case SystemPage.Save:
-                    _slots = Saves != null ? Saves.LoadAll() : Array.Empty<StorySaveSlot>();
-                    foreach (var slot in _slots)
-                    {
-                        if (Page == SystemPage.Save || slot.HasSave)
-                        {
-                            _rowIds.Add(slot.Number.ToString(CultureInfo.InvariantCulture));
-                        }
-                    }
-
+                    _rowIds.AddRange(_slots.Read(Saves, Page == SystemPage.Load));
                     break;
                 case SystemPage.GameOver:
                 case SystemPage.Cleared:
@@ -276,10 +220,10 @@ namespace Rpg.Runtime
 
                     break;
                 case SystemPage.Load:
-                    Feedback(Load(SlotNumber(id)));
+                    Feedback(Load(StorySaveSlotList.NumberOf(id)));
                     break;
                 case SystemPage.Save:
-                    if (Save(SlotNumber(id)))
+                    if (Save(StorySaveSlotList.NumberOf(id)))
                     {
                         _sounds.Done.Play(_audio);
                         Close();
@@ -381,60 +325,17 @@ namespace Rpg.Runtime
                     return _text.Get(id == ContinueRow ? _keys.Continue : id == LoadRow ? _keys.Load : _keys.NewGame);
                 case SystemPage.Load:
                 case SystemPage.Save:
-                    return SlotText(SlotNumber(id));
+                    return _slots.Text(id, _text, _keys.Story, MapName);
                 default:
                     return _text.Get(_keys.ToTitle);
             }
         }
 
-        private string SlotText(int number)
+        // 名前の無いマップと内容に無いマップは、保存のマップの Id をそのまま出す。
+        private string MapName(string mapId)
         {
-            StorySaveSlot slot = null;
-            foreach (var read in _slots)
-            {
-                if (read.Number == number)
-                {
-                    slot = read;
-                    break;
-                }
-            }
-
-            if (slot == null || slot.Status == StorySaveSlotStatus.Empty)
-            {
-                return _text.Format(_keys.EmptySlot, number);
-            }
-
-            if (!slot.HasSave)
-            {
-                return _text.Format(_keys.BrokenSlot, number);
-            }
-
-            var map = slot.Header.ChapterId.Length > 0 ? Bootstrap.Content.FindMap(slot.Header.ChapterId) : null;
-            var mapName = map != null && map.NameKey.Length > 0 ? _text.Get(map.NameKey) : slot.Header.ChapterId;
-            return _text.Format(_keys.Slot, number, mapName, slot.Header.SavedAtUtc.ToLocalTime());
-        }
-
-        private bool AnySaved()
-        {
-            if (Saves == null)
-            {
-                return false;
-            }
-
-            foreach (var slot in Saves.LoadAll())
-            {
-                if (slot.HasSave)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private static int SlotNumber(string id)
-        {
-            return int.Parse(id, NumberStyles.None, CultureInfo.InvariantCulture);
+            var map = mapId.Length > 0 ? Bootstrap.Content.FindMap(mapId) : null;
+            return map != null && map.NameKey.Length > 0 ? _text.Get(map.NameKey) : null;
         }
     }
 }

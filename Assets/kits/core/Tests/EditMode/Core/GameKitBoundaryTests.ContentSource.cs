@@ -10,6 +10,7 @@ namespace GameKit.Core.Tests
                 typeof(ContentSourceProblem),
                 typeof(ContentSourceReader),
                 typeof(ContentLog),
+                typeof(KitLog),
             },
             new[]
             {
@@ -17,6 +18,7 @@ namespace GameKit.Core.Tests
                 typeof(ContentSourceProblem),
                 typeof(ContentSourceReader),
                 typeof(ContentLog),
+                typeof(KitLog),
             });
     }
 }
