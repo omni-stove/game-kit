@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using Shooter.Runtime;
 using NUnit.Framework;
@@ -101,7 +102,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(_broken[0].Effect, Is.EqualTo(AircraftDamageEffect.LeftLift));
             Assert.That(_broken[0].Position, Is.EqualTo(_leftWing.position));
             Assert.That(_broken[0].Condition, Is.EqualTo(_parts.Condition));
-            Assert.That(_vehicle.Damageable.Health.Current, Is.EqualTo(4600), "the hull still takes every shot");
+            Assert.That(VehicleCombat.Of(_vehicle).Damageable.Health.Current, Is.EqualTo(4600), "the hull still takes every shot");
         }
 
         [Test]
@@ -133,7 +134,7 @@ namespace Shooter.Tests.EditMode
         {
             ShootDown(0f, 0f, 100);
 
-            Assert.That(_vehicle.Damageable.Health.Current, Is.EqualTo(4900));
+            Assert.That(VehicleCombat.Of(_vehicle).Damageable.Health.Current, Is.EqualTo(4900));
             Assert.That(_parts.Condition, Is.EqualTo(AircraftCondition.Intact));
         }
 
@@ -143,7 +144,7 @@ namespace Shooter.Tests.EditMode
             _parts.ApplyPartDamage(AircraftDamageSpec.DefaultTailId, 1000, Vector3.zero);
             Assert.That(_parts.Condition.Control, Is.EqualTo(AircraftDamageSpec.DefaultMinControl).Within(Epsilon));
 
-            _vehicle.Damageable.ResetHealth();
+            VehicleCombat.Of(_vehicle).Damageable.ResetHealth();
 
             Assert.That(_parts.Condition, Is.EqualTo(AircraftCondition.Intact));
         }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using Shooter.Editor;
 using Shooter.Runtime;
@@ -171,7 +172,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(Vector3.Angle(gunCar.transform.forward, Vector3.right), Is.LessThan(0.1f));
             Assert.That(gunCar.Seats.Select(s => s.Role), Is.EqualTo(new[] { VehicleSeatRole.Driver, VehicleSeatRole.Passenger, VehicleSeatRole.Gunner }));
             Assert.That(gunCar.FiringOf(gunCar.Seats[2]), Is.EqualTo(VehicleSeatFiring.VehicleWeapon));
-            Assert.That(gunCar.WeaponMounts.Single().WeaponSpec.Id, Is.EqualTo(_rifle.Id));
+            Assert.That(VehicleCombat.Of(gunCar).WeaponMounts.Single().WeaponSpec.Id, Is.EqualTo(_rifle.Id));
             Assert.That(gunCar.GetComponent<SimpleCarMotor>(), Is.Not.Null);
             Assert.That(gunCar.GetComponent<VehicleMotorLink>(), Is.Not.Null);
 
@@ -901,7 +902,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(damage.Damage.IsBroken(AircraftDamageSpec.DefaultLeftWingId), Is.True);
             Assert.That(damage.Condition.LeftLift, Is.EqualTo(AircraftDamageSpec.DefaultMinLift).Within(Epsilon));
             Assert.That(damage.Condition.RightLift, Is.EqualTo(1f).Within(Epsilon));
-            Assert.That(aircraft.Damageable.Health.Current, Is.EqualTo(VehicleSpec.DefaultMaxHealth - AircraftDamageSpec.DefaultWingDurability), "the hit counts at the part multiplier of 1");
+            Assert.That(VehicleCombat.Of(aircraft).Damageable.Health.Current, Is.EqualTo(VehicleSpec.DefaultMaxHealth - AircraftDamageSpec.DefaultWingDurability), "the hit counts at the part multiplier of 1");
         }
 
         [Test]

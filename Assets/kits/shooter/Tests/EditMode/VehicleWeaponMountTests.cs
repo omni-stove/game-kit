@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using Shooter.Runtime;
 using NUnit.Framework;
@@ -60,7 +61,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void TheVehicleCollectsItsWeaponsAndTheSeatThatFiresThem()
         {
-            Assert.That(_vehicle.WeaponMounts, Is.EqualTo(new[] { _gun }));
+            Assert.That(VehicleCombat.Of(_vehicle).WeaponMounts, Is.EqualTo(new[] { _gun }));
             Assert.That(_gun.Vehicle, Is.SameAs(_vehicle));
             Assert.That(_gun.Index, Is.EqualTo(0));
             Assert.That(_gun.SeatIndex, Is.EqualTo(1));
@@ -69,8 +70,8 @@ namespace Shooter.Tests.EditMode
             Assert.That(_vehicle.WeaponMountsOf(0), Is.Empty);
             Assert.That(_vehicle.FiringOf(_gunner), Is.EqualTo(VehicleSeatFiring.VehicleWeapon));
             Assert.That(_vehicle.FiringOf(_driver), Is.EqualTo(VehicleSeatFiring.None), "the driver cannot shoot");
-            Assert.That(_vehicle.Combat.Weapons[0].YawMaxDegrees, Is.EqualTo(90f));
-            Assert.That(_vehicle.Combat.Vehicle, Is.SameAs(_vehicle.Spec));
+            Assert.That(VehicleCombat.Of(_vehicle).Spec.Weapons[0].YawMaxDegrees, Is.EqualTo(90f));
+            Assert.That(VehicleCombat.Of(_vehicle).Spec.Vehicle, Is.SameAs(_vehicle.Spec));
         }
 
         [Test]
@@ -81,12 +82,13 @@ namespace Shooter.Tests.EditMode
             var gun = new GameObject("Gun").AddComponent<VehicleWeaponMount>();
             gun.transform.SetParent(root.transform, false);
             gun.SetWeapon(TestWeapons.HandgunSpec());
-            var post = root.AddComponent<Vehicle>();
+            var post = VehicleCombat.Of(root.AddComponent<Vehicle>()).Spec;
 
-            Assert.That(post.Combat.Weapons.Count, Is.EqualTo(1));
-            Assert.That(post.Combat.Weapons[0].WeaponId, Is.EqualTo(TestWeapons.HandgunId));
-            Assert.That(post.Combat.Weapons[0].SeatIndex, Is.EqualTo(0));
-            Assert.That(post.Combat.Weapons[0].TurnSpeedDegreesPerSecond, Is.EqualTo(VehicleWeaponSpec.DefaultTurnSpeedDegreesPerSecond));
+            Assert.That(post.Weapons.Count, Is.EqualTo(1));
+            Assert.That(post.Weapons[0].WeaponId, Is.EqualTo(TestWeapons.HandgunId));
+            Assert.That(post.Weapons[0].SeatIndex, Is.EqualTo(0));
+            Assert.That(post.Weapons[0].TurnSpeedDegreesPerSecond, Is.EqualTo(VehicleWeaponSpec.DefaultTurnSpeedDegreesPerSecond));
+            Assert.That(post.WreckExplosion.Damage.MaxDamage, Is.EqualTo(VehicleWreckBlast.DefaultMaxDamage), "a vehicle without a definition blows up with the default blast");
         }
 
         [Test]
@@ -95,7 +97,8 @@ namespace Shooter.Tests.EditMode
             _vehicle.Configure(new VehicleSpec("tank-2", 700, _vehicle.Spec.Seats));
 
             Assert.That(_vehicle.VehicleId, Is.EqualTo("tank-2"));
-            Assert.That(_vehicle.Combat.Weapons[0].WeaponId, Is.EqualTo(TestWeapons.RifleId));
+            Assert.That(VehicleCombat.Of(_vehicle).Spec.Weapons[0].WeaponId, Is.EqualTo(TestWeapons.RifleId));
+            Assert.That(VehicleCombat.Of(_vehicle).Spec.Vehicle, Is.SameAs(_vehicle.Spec), "the weapons follow the new vehicle values");
             Assert.That(_vehicle.FiringOf(_gunner), Is.EqualTo(VehicleSeatFiring.VehicleWeapon));
             Assert.Throws<ArgumentException>(
                 () => _vehicle.Configure(new VehicleSpec("tank", 100, new[] { new VehicleSeatSpec(VehicleSeatRole.Driver) })),

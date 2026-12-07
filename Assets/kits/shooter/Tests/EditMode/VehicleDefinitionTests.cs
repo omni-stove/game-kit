@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using Shooter.Runtime;
 using NUnit.Framework;
@@ -364,6 +365,36 @@ namespace Shooter.Tests.EditMode
             LogAssert.Expect(LogType.Error, new Regex(@"^\[Vehicle\] 'Car' の定義を使えないので Inspector の値を使います: vehicle 'Jeep' is invalid: "));
             Assert.That(vehicle.Spec.MaxHealth, Is.EqualTo(50), "the Inspector values were overwritten by the last Configure");
             Assert.That(vehicle.Spec.Id, Is.EqualTo("jeep"));
+        }
+
+        [Test]
+        public void ADefinitionWithAnInvalidBlastStillConfiguresAndBlowsUpWithTheDefaultBlast()
+        {
+            var vehicle = NewVehicle("Car", out _);
+            var definition = Armored();
+            definition.ExplosionFullDamageRadius = 10f;
+
+            vehicle.Configure(definition);
+
+            LogAssert.Expect(LogType.Error, new Regex(@"^\[Vehicle\] 'Car' の定義の爆発を使えないので既定の爆発を使います: vehicle 'Armored' is invalid: "));
+            var blast = VehicleCombat.Of(vehicle).Spec.WreckExplosion;
+            Assert.That(vehicle.VehicleId, Is.EqualTo("armored"), "the core values of the definition still apply");
+            Assert.That(blast.Damage.MaxDamage, Is.EqualTo(VehicleWreckBlast.DefaultMaxDamage));
+            Assert.That(blast.Damage.Radius, Is.EqualTo(VehicleWreckBlast.DefaultRadius));
+        }
+
+        [Test]
+        public void ConfiguringWithADefinitionTakesItsBlastIntoTheCombatSpec()
+        {
+            var vehicle = NewVehicle("Car", out _);
+
+            vehicle.Configure(Armored());
+
+            var combat = VehicleCombat.Of(vehicle).Spec;
+            Assert.That(combat.Vehicle, Is.SameAs(vehicle.Spec));
+            Assert.That(combat.WreckExplosion.Damage.MaxDamage, Is.EqualTo(300));
+            Assert.That(combat.WreckExplosion.Damage.Radius, Is.EqualTo(10f));
+            Assert.That(combat.WreckExplosion.StructureDamageAtCenter, Is.EqualTo(80));
         }
 
         private VehicleDefinition Jeep()

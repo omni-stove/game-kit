@@ -101,13 +101,14 @@ namespace Shooter.Editor
                 throw new ArgumentNullException(nameof(vehicle));
             }
 
+            var combat = VehicleCombat.Of(vehicle);
             var weapons = new List<WeaponSpec>();
-            foreach (var mount in vehicle.WeaponMounts)
+            foreach (var mount in combat.WeaponMounts)
             {
                 weapons.Add(mount.WeaponSpec ?? throw new InvalidOperationException("weapon mount " + mount.name + " has no weapon"));
             }
 
-            return new MapVehicleArms(vehicle.Combat, weapons, Countermeasures(vehicle));
+            return new MapVehicleArms(combat.Spec, weapons, Countermeasures(vehicle));
         }
 
         // 切ってある VehicleCountermeasures はオフラインでも撒かないので、書き出さずにサーバーでも積んでいないことにする。

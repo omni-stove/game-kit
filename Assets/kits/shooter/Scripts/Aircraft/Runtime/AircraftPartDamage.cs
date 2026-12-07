@@ -1,5 +1,6 @@
 using System;
 using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -81,7 +82,7 @@ namespace Shooter.Runtime
             _vehicle = vehicle;
             _attached = vehicle;
             _attached.PartDamaged += OnPartDamaged;
-            _attachedBody = vehicle.Damageable;
+            _attachedBody = VehicleCombat.Of(vehicle).Damageable;
             _attachedBody.HealthReset += OnHealthReset;
         }
 

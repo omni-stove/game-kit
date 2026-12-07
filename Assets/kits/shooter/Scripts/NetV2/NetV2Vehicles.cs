@@ -293,7 +293,7 @@ namespace Shooter.NetV2
 
             var motor = vehicle.GetComponent<IVehicleMotor>();
             var effects = vehicle.GetComponentInChildren<VehicleDamageEffects>(true);
-            var mounts = vehicle.WeaponMounts;
+            var mounts = VehicleCombat.Of(vehicle).WeaponMounts;
             var center = LocalCenter(vehicle);
             var flares = vehicle.GetComponent<VehicleCountermeasures>();
             var cone = flares != null && flares.enabled ? flares.Pod.Spec.DecoyConeDegrees : (float?)null;

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using Shooter.Runtime;
 using NUnit.Framework;
@@ -18,6 +19,8 @@ namespace Shooter.Tests.EditMode
         private BoxCollider _lower;
         private VehicleTestRider _rider;
         private Damageable _riderBody;
+
+        private Damageable Hull => VehicleCombat.Of(_vehicle).Damageable;
 
         [SetUp]
         public void SetUp()
@@ -61,8 +64,10 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void TheVehicleGetsItsOwnDamageableAndHitboxThatReportNoKills()
         {
-            var damageable = _vehicle.Damageable;
+            var damageable = Hull;
 
+            Assert.That(_vehicle.GetComponent<VehicleCombat>(), Is.Not.Null, "the shooter installer adds the combat part to every vehicle");
+            Assert.That(_vehicle.Hull, Is.SameAs(_vehicle.GetComponent<VehicleCombat>()));
             Assert.That(damageable, Is.Not.Null);
             Assert.That(damageable, Is.SameAs(_vehicle.GetComponent<Damageable>()));
             Assert.That(damageable.ReportsKills, Is.False);
@@ -81,7 +86,7 @@ namespace Shooter.Tests.EditMode
 
             var turret = root.AddComponent<Vehicle>();
 
-            Assert.That(turret.Damageable.Health.Max, Is.EqualTo(VehicleSpec.DefaultMaxHealth));
+            Assert.That(VehicleCombat.Of(turret).Damageable.Health.Max, Is.EqualTo(VehicleSpec.DefaultMaxHealth));
         }
 
         [Test]
@@ -89,7 +94,7 @@ namespace Shooter.Tests.EditMode
         {
             var engine = _vehicle.transform.Find("Engine").GetComponent<Hitbox>();
             Assert.That(engine.DamageMultiplier, Is.EqualTo(1.5f));
-            Assert.That(engine.Owner, Is.SameAs(_vehicle.Damageable));
+            Assert.That(engine.Owner, Is.SameAs(Hull));
 
             var wheel = AddBox(_vehicle.transform, "Wheel", new Vector3(1.1f, 0.3f, 1.5f), new Vector3(0.2f, 0.6f, 0.6f));
             wheel.gameObject.AddComponent<VehiclePart>().PartId = "wheel";
@@ -108,7 +113,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(result.Hit, Is.True);
             Assert.That(result.Hitbox.Owner, Is.SameAs(_riderBody));
             Assert.That(_riderBody.Health.Current, Is.EqualTo(160));
-            Assert.That(_vehicle.Damageable.Health.Current, Is.EqualTo(1000));
+            Assert.That(Hull.Health.Current, Is.EqualTo(1000));
         }
 
         [Test]
@@ -117,9 +122,9 @@ namespace Shooter.Tests.EditMode
             LogAssert.Expect(LogType.Log, "[Vehicle] 'Car' damaged dmg=40 hp=960/1000");
             var result = Hitscan.Fire(new Vector3(-5f, 0.4f, 0f), Vector3.right, 50f, 40, DamageFalloff.None, null);
 
-            Assert.That(result.Hitbox.Owner, Is.SameAs(_vehicle.Damageable));
+            Assert.That(result.Hitbox.Owner, Is.SameAs(Hull));
             Assert.That(result.Damage, Is.EqualTo(40));
-            Assert.That(_vehicle.Damageable.Health.Current, Is.EqualTo(960));
+            Assert.That(Hull.Health.Current, Is.EqualTo(960));
             Assert.That(_riderBody.Health.Current, Is.EqualTo(200));
         }
 
@@ -129,7 +134,7 @@ namespace Shooter.Tests.EditMode
             var result = Hitscan.Fire(new Vector3(0f, 0.4f, 6f), Vector3.back, 50f, 40, DamageFalloff.None, null);
 
             Assert.That(result.Damage, Is.EqualTo(60));
-            Assert.That(_vehicle.Damageable.Health.Current, Is.EqualTo(940));
+            Assert.That(Hull.Health.Current, Is.EqualTo(940));
         }
 
         [Test]
@@ -146,7 +151,7 @@ namespace Shooter.Tests.EditMode
 
             Hitscan.Fire(new Vector3(0f, 0.4f, 6f), Vector3.back, 50f, 40, DamageFalloff.None, null);
             Hitscan.Fire(new Vector3(-5f, 0.4f, 0f), Vector3.right, 50f, 40, DamageFalloff.None, null);
-            _vehicle.Damageable.TakeDamage(100);
+            Hull.TakeDamage(100);
 
             Assert.That(parts, Is.EqualTo(new[] { "engine" }), "the hull and damage that skips the parts are not reported");
             Assert.That(amounts, Is.EqualTo(new[] { 60 }), "after the part multiplier");
@@ -167,7 +172,7 @@ namespace Shooter.Tests.EditMode
             Explosion.Detonate(new Vector3(-4f, 1f, 10f), new ExplosionSpec(new ExplosionDamage(100, 6f, 1f)), null, "grenade");
 
             Assert.That(crewBody.Health.Current, Is.EqualTo(200), "the hull is in the way");
-            Assert.That(tank.Damageable.Health.Current, Is.EqualTo(930), "2.5 m from the hull: 100 * (1 - 1.5 / 5)");
+            Assert.That(VehicleCombat.Of(tank).Damageable.Health.Current, Is.EqualTo(930), "2.5 m from the hull: 100 * (1 - 1.5 / 5)");
         }
 
         [Test]
@@ -176,8 +181,11 @@ namespace Shooter.Tests.EditMode
             var stages = new List<VehicleDamageStage>();
             var blasts = new List<GrenadeExplosion>();
             _vehicle.DamageStageChanged += (_, stage) => stages.Add(stage);
-            _vehicle.Exploded += (_, blast) => blasts.Add(blast);
-            var body = _vehicle.Damageable;
+            var combat = VehicleCombat.Of(_vehicle);
+            var destroyed = 0;
+            combat.Exploded += (_, blast) => blasts.Add(blast);
+            _vehicle.Destroyed += _ => destroyed++;
+            var body = Hull;
 
             LogAssert.Expect(LogType.Log, "[Vehicle] 'Car' damaged dmg=500 hp=500/1000");
             LogAssert.Expect(LogType.Log, "[Vehicle] 'Car' stage=Smoking hp=500/1000");
@@ -188,7 +196,8 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(_vehicle.TickDurability(1f), Is.EqualTo(25), "burns 25 a second by default");
             Assert.That(body.Health.Current, Is.EqualTo(175));
-            Assert.That(_vehicle.HasExploded, Is.False);
+            Assert.That(combat.HasExploded, Is.False);
+            Assert.That(_vehicle.IsDestroyed, Is.False);
 
             LogAssert.Expect(LogType.Log, "[Combat] target died id=car");
             LogAssert.Expect(LogType.Log, new Regex(@"^\[Vehicle\] 'Car' exploded at=\(.+\) riders=1 damaged=1 killed=0$"));
@@ -196,7 +205,9 @@ namespace Shooter.Tests.EditMode
             Assert.That(_vehicle.TickDurability(7f), Is.EqualTo(175));
 
             Assert.That(stages, Is.EqualTo(new[] { VehicleDamageStage.Smoking, VehicleDamageStage.Burning, VehicleDamageStage.Destroyed }));
-            Assert.That(_vehicle.HasExploded, Is.True);
+            Assert.That(combat.HasExploded, Is.True);
+            Assert.That(_vehicle.IsDestroyed, Is.True);
+            Assert.That(destroyed, Is.EqualTo(1));
             Assert.That(_vehicle.IsWrecked, Is.True);
             Assert.That(_vehicle.DamageStage, Is.EqualTo(VehicleDamageStage.Destroyed));
             Assert.That(blasts.Count, Is.EqualTo(1));
@@ -221,7 +232,7 @@ namespace Shooter.Tests.EditMode
             {
                 using (CombatEvents.Attribute(attacker, "rifle"))
                 {
-                    _vehicle.Damageable.TakeDamage(800);
+                    Hull.TakeDamage(800);
                 }
 
                 _vehicle.TickDurability(10f);
@@ -234,7 +245,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(kills.Count, Is.EqualTo(1), "only the rider; the vehicle is not a kill");
             Assert.That(kills[0].VictimId, Is.EqualTo(CombatEvents.OfflineId(_riderBody.gameObject)));
             Assert.That(kills[0].KillerId, Is.EqualTo(CombatEvents.OfflineId(attacker)));
-            Assert.That(kills[0].WeaponId, Is.EqualTo(Vehicle.ExplosionWeaponId));
+            Assert.That(kills[0].WeaponId, Is.EqualTo(VehicleCombat.ExplosionWeaponId));
         }
 
         [Test]
@@ -243,7 +254,7 @@ namespace Shooter.Tests.EditMode
             Assert.Throws<System.ArgumentOutOfRangeException>(() => _vehicle.TickDurability(-1f));
             Assert.Throws<System.ArgumentOutOfRangeException>(() => _vehicle.TickDurability(float.NaN));
             Assert.That(_vehicle.TickDurability(10f), Is.Zero);
-            Assert.That(_vehicle.Damageable.Health.Current, Is.EqualTo(1000));
+            Assert.That(Hull.Health.Current, Is.EqualTo(1000));
         }
 
         [Test]
@@ -251,9 +262,9 @@ namespace Shooter.Tests.EditMode
         {
             var stages = new List<VehicleDamageStage>();
             _vehicle.DamageStageChanged += (_, stage) => stages.Add(stage);
-            _vehicle.Damageable.TakeDamage(600);
+            Hull.TakeDamage(600);
 
-            _vehicle.Damageable.ResetHealth();
+            Hull.ResetHealth();
 
             Assert.That(stages, Is.EqualTo(new[] { VehicleDamageStage.Smoking, VehicleDamageStage.Intact }));
             Assert.That(_vehicle.DamageStage, Is.EqualTo(VehicleDamageStage.Intact));
@@ -270,7 +281,7 @@ namespace Shooter.Tests.EditMode
             definition.BurnDamagePerSecond = 10f;
             _vehicle.Configure(definition);
 
-            _vehicle.Damageable.TakeDamage(80);
+            Hull.TakeDamage(80);
 
             Assert.That(_vehicle.DamageStage, Is.EqualTo(VehicleDamageStage.Burning));
             Assert.That(_vehicle.TickDurability(0.5f), Is.EqualTo(5));
@@ -289,15 +300,15 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(effects.SmokeInstance, Is.Null);
 
-            _vehicle.Damageable.TakeDamage(500);
+            Hull.TakeDamage(500);
             Assert.That(effects.SmokeInstance, Is.Not.Null);
             Assert.That(effects.SmokeInstance.transform.parent, Is.SameAs(_vehicle.transform));
             Assert.That(effects.FireInstance, Is.Null);
 
-            _vehicle.Damageable.TakeDamage(300);
+            Hull.TakeDamage(300);
             Assert.That(effects.FireInstance, Is.Not.Null);
 
-            _vehicle.Damageable.TakeDamage(200);
+            Hull.TakeDamage(200);
             Assert.That(effects.FireInstance == null, Is.True, "the fire goes out in the blast");
             Assert.That(effects.SmokeInstance, Is.Not.Null, "the wreck keeps smoking");
             Assert.That(effects.IsWreckShown, Is.True);
@@ -318,19 +329,36 @@ namespace Shooter.Tests.EditMode
             look.GetComponent<Collider>().enabled = false;
             effects.Attach(_vehicle);
 
-            _vehicle.Damageable.TakeDamage(1000);
+            Hull.TakeDamage(1000);
 
             Assert.That(effects.WreckInstance, Is.Not.Null);
             Assert.That(effects.WreckInstance.transform.parent, Is.SameAs(_vehicle.transform));
             Assert.That(effects.WreckInstance.GetComponent<Renderer>().enabled, Is.True);
             Assert.That(look.enabled, Is.False);
-            Assert.That(effects.SmokeInstance, Is.Null, "no smoke model, no smoke");
+            Assert.That(effects.SmokeInstance, Is.Not.Null, "no smoke model, so a stand-in box smokes");
+            Assert.That(effects.SmokeInstance.name, Is.EqualTo(VehicleDamageEffects.SmokeStandInName));
+        }
+
+        [Test]
+        public void EmptyEffectPrefabsShowStandInBoxesAboveTheVehicle()
+        {
+            var effects = _vehicle.gameObject.AddComponent<VehicleDamageEffects>();
+            effects.Attach(_vehicle);
+
+            Hull.TakeDamage(800);
+
+            Assert.That(effects.SmokeInstance, Is.Not.Null);
+            Assert.That(effects.SmokeInstance.name, Is.EqualTo(VehicleDamageEffects.SmokeStandInName));
+            Assert.That(effects.FireInstance, Is.Not.Null);
+            Assert.That(effects.FireInstance.name, Is.EqualTo(VehicleDamageEffects.FireStandInName));
+            var expected = _vehicle.transform.position + (Vector3.up * VehicleDamageEffects.DefaultStandInLift);
+            Assert.That(Vector3.Distance(effects.SmokeInstance.transform.position, expected), Is.LessThan(0.001f));
         }
 
         [Test]
         public void TheEffectsShowTheCurrentStageWhenAttachedLateAndRejectNull()
         {
-            _vehicle.Damageable.TakeDamage(500);
+            Hull.TakeDamage(500);
             var effects = _vehicle.gameObject.AddComponent<VehicleDamageEffects>();
             effects.SmokePrefab = Track(new GameObject("SmokeTemplate"));
 

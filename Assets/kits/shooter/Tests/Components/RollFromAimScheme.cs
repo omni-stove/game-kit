@@ -1,6 +1,5 @@
 using GameKit.Core;
-using Shooter.Core;
-using Shooter.Runtime;
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Shooter.Tests.EditMode

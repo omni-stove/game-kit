@@ -45,7 +45,7 @@ namespace Shooter.Tests.EditMode
                 "jet",
                 500,
                 new[] { new VehicleSeatSpec(VehicleSeatRole.Driver), new VehicleSeatSpec(VehicleSeatRole.Passenger) }));
-            Assert.That(_vehicle.Damageable, Is.Not.Null);
+            Assert.That(VehicleCombat.Of(_vehicle).Damageable, Is.Not.Null);
 
             _countermeasures = root.AddComponent<VehicleCountermeasures>();
             _countermeasures.Configure(new CountermeasureSpec(
@@ -177,7 +177,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void TheVehicleAndItsRidersAreFoundFromTheirParts()
         {
-            Assert.That(VehicleCountermeasures.For(_vehicle.Damageable), Is.SameAs(_countermeasures));
+            Assert.That(VehicleCountermeasures.For(VehicleCombat.Of(_vehicle).Damageable), Is.SameAs(_countermeasures));
             Assert.That(VehicleCountermeasures.For(_vehicle.transform.Find("Body")), Is.SameAs(_countermeasures));
             Assert.That(VehicleCountermeasures.For(null), Is.Null);
 
@@ -185,7 +185,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(VehicleCountermeasures.For(stranger.transform), Is.Null);
 
             _countermeasures.enabled = false;
-            Assert.That(VehicleCountermeasures.For(_vehicle.Damageable), Is.Null, "a switched-off pod lures nothing");
+            Assert.That(VehicleCountermeasures.For(VehicleCombat.Of(_vehicle).Damageable), Is.Null, "a switched-off pod lures nothing");
         }
 
         [Test]

@@ -193,7 +193,7 @@ namespace Shooter.Tests.EditMode
             {
                 _publisher.Rider = rider;
                 var vehicle = CreateVehicle();
-                var shooter = CreateShooter("enemy", new Vector3(100f, 0f, 0f), vehicle.Damageable);
+                var shooter = CreateShooter("enemy", new Vector3(100f, 0f, 0f), VehicleCombat.Of(vehicle).Damageable);
                 shooter.Tick(Step);
 
                 Assert.That(_publisher.Refresh(), Is.Null, "the vehicle is not yours until you board it");
@@ -224,7 +224,7 @@ namespace Shooter.Tests.EditMode
             try
             {
                 var vehicle = CreateVehicle();
-                CreateShooter("enemy", new Vector3(100f, 0f, 0f), vehicle.Damageable).Tick(Step);
+                CreateShooter("enemy", new Vector3(100f, 0f, 0f), VehicleCombat.Of(vehicle).Damageable).Tick(Step);
                 Assert.That(vehicle.TryEnter(rider, 0, false), Is.True);
 
                 Assert.That(_publisher.Refresh().Value.Stage, Is.EqualTo(LockOnWarningStage.Tracking));

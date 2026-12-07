@@ -1,5 +1,6 @@
 using System.Linq;
 using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using Shooter.Editor;
 using Shooter.Runtime;
@@ -115,7 +116,7 @@ namespace Shooter.Tests.EditMode
                 Assert.That(vehicle.FiringOf(vehicle.Seats[0]), Is.EqualTo(VehicleSeatFiring.None));
                 Assert.That(vehicle.FiringOf(gunner), Is.EqualTo(VehicleSeatFiring.VehicleWeapon));
 
-                var mount = vehicle.WeaponMounts.Single();
+                var mount = VehicleCombat.Of(vehicle).WeaponMounts.Single();
                 Assert.That(mount.name, Is.EqualTo(CarFixtureBuilder.GunName));
                 Assert.That(mount.SeatIndex, Is.EqualTo(2));
                 Assert.That(mount.WeaponSpec.Id, Is.EqualTo(WeaponAssetBuilder.CarbineId));
@@ -139,7 +140,7 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(vehicle.VehicleId, Is.EqualTo(CarFixtureBuilder.VehicleId));
             Assert.That(vehicle.Seats.Count, Is.EqualTo(2));
-            Assert.That(vehicle.WeaponMounts, Is.Empty);
+            Assert.That(VehicleCombat.Of(vehicle).WeaponMounts, Is.Empty);
             Assert.That(CarFixtureBuilder.Spec().Weapons, Is.Empty);
             Assert.That(CarFixtureBuilder.Spec("rifle").Vehicle.Seats.Count, Is.EqualTo(3));
             Assert.That(CarFixtureBuilder.Spec("rifle").Weapons[0].WeaponId, Is.EqualTo("rifle"));

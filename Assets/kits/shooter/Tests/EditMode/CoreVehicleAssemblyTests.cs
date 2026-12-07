@@ -27,8 +27,8 @@ namespace Shooter.Tests.EditMode
             typeof(MountedGunOrder),
             typeof(MountedGunShape),
             typeof(NetMapVehicles),
+            typeof(VehicleCombatLog),
             typeof(VehicleCombatSpec),
-            typeof(VehicleLog),
             typeof(VehicleSeatFiring),
             typeof(VehicleWeaponAim),
             typeof(VehicleWeaponSpec),
@@ -42,6 +42,8 @@ namespace Shooter.Tests.EditMode
             typeof(VehicleSeating),
             typeof(VehicleSpec),
             typeof(IWaterVolumes),
+            typeof(VehicleLog),
+            typeof(VehicleWreckBlast),
         };
 
         [TestCaseSource(nameof(_vehicleTypes))]
