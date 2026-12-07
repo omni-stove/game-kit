@@ -10,6 +10,9 @@ namespace GameKit.Core.Tests
                 typeof(SpecJsonReader),
                 typeof(SpecGuard),
                 typeof(SpecLists),
+                typeof(MissingList),
+                typeof(IdTable<>),
+                typeof(ContentReferenceProblem),
                 typeof(TuningJsonException),
             },
             new[]
@@ -18,6 +21,9 @@ namespace GameKit.Core.Tests
                 typeof(SpecJsonReader),
                 typeof(SpecGuard),
                 typeof(SpecLists),
+                typeof(MissingList),
+                typeof(IdTable<>),
+                typeof(ContentReferenceProblem),
             });
     }
 }

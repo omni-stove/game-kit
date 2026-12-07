@@ -9,12 +9,14 @@ namespace GameKit.Core.Tests
                 typeof(ContentSource),
                 typeof(ContentSourceProblem),
                 typeof(ContentSourceReader),
+                typeof(ContentLog),
             },
             new[]
             {
                 typeof(ContentSource),
                 typeof(ContentSourceProblem),
                 typeof(ContentSourceReader),
+                typeof(ContentLog),
             });
     }
 }

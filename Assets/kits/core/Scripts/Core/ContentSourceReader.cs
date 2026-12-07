@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace GameKit.Core
 {
@@ -33,6 +34,35 @@ namespace GameKit.Core
             {
                 report(ContentSourceProblem.Rejected, e.Message);
                 return fallback;
+            }
+        }
+
+        // 誤りを ContentLog の行にして problems に 1 行ずつ残す (呼ぶ側がログに出す)。tag は行の頭に付ける kit の印 ([Arena] など)。
+        public static T ReadOr<T>(ContentSource source, Func<string, string, T> parse, T fallback, string tag, ICollection<string> problems)
+        {
+            if (tag == null)
+            {
+                throw new ArgumentNullException(nameof(tag));
+            }
+
+            if (problems == null)
+            {
+                throw new ArgumentNullException(nameof(problems));
+            }
+
+            return ReadOr(source, parse, fallback, (problem, detail) => problems.Add(Describe(tag, problem, detail)));
+        }
+
+        public static string Describe(string tag, ContentSourceProblem problem, string detail)
+        {
+            switch (problem)
+            {
+                case ContentSourceProblem.Missing:
+                    return ContentLog.SourceMissing(tag, detail);
+                case ContentSourceProblem.Rejected:
+                    return ContentLog.SourceRejected(tag, detail);
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(problem), problem, "problem is not a defined ContentSourceProblem");
             }
         }
     }

@@ -16,6 +16,52 @@ namespace GameKit.Core
             return id.Trim();
         }
 
+        // 書かなければ空として扱う。Id は前後の空白を落として写す。
+        public static IReadOnlyList<string> UniqueIds(IReadOnlyList<string> ids, string paramName)
+        {
+            return Ids(ids, false, paramName);
+        }
+
+        // 同じ Id を何度でも並べてよい一覧 (同じ敵を 2 体出す群れなど) は allowRepeats を true にする。
+        public static IReadOnlyList<string> Ids(IReadOnlyList<string> ids, bool allowRepeats, string paramName)
+        {
+            if (ids == null)
+            {
+                return Array.AsReadOnly(Array.Empty<string>());
+            }
+
+            var copy = new string[ids.Count];
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            for (var i = 0; i < copy.Length; i++)
+            {
+                copy[i] = Id(ids[i], paramName);
+                if (!seen.Add(copy[i]) && !allowRepeats)
+                {
+                    throw new ArgumentException(paramName + " contains the id '" + copy[i] + "' twice", paramName);
+                }
+            }
+
+            return Array.AsReadOnly(copy);
+        }
+
+        // 書かなければ空として扱う。
+        public static IReadOnlyList<T> Copy<T>(IReadOnlyList<T> items, string paramName)
+            where T : class
+        {
+            if (items == null)
+            {
+                return Array.AsReadOnly(Array.Empty<T>());
+            }
+
+            var copy = new T[items.Count];
+            for (var i = 0; i < copy.Length; i++)
+            {
+                copy[i] = items[i] ?? throw new ArgumentException(paramName + " must not contain null", paramName);
+            }
+
+            return Array.AsReadOnly(copy);
+        }
+
         public static T[] UniqueById<T>(IReadOnlyList<T> items, Func<T, string> idOf, string paramName)
             where T : class
         {

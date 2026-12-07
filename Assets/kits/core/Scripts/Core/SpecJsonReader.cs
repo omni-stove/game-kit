@@ -6,6 +6,8 @@ namespace GameKit.Core
     // 調整値の JSON の読み取りに共通する手順。各 *Json が同じ断り方 (TuningJsonException と項目のパス) をそろえるために置く。
     public static class SpecJsonReader
     {
+        public const string IdItem = "id";
+
         public static T Read<T>(string text, string sourceName, string kind, IReadOnlyList<string> itemNames, Func<ServerDataJson.Fields, T> build)
         {
             return Read(text, sourceName, kind, itemNames, source => ServerDataJson.ParseDocument(text, source, kind), build);
@@ -86,6 +88,112 @@ namespace GameKit.Core
             }
 
             return list;
+        }
+
+        // Id の重なりは 2 つ目の要素の id の場所で断る。読んだ後の型の検査に任せると、どの要素かが分からなくなるため。
+        // what は誤りの文で何が重なったかを示す名前 (path・entry of units など)。UseDefault で一覧を書かなければ null を返す。
+        public static List<T> ReadUniqueList<T>(
+            ServerDataJson.Fields fields,
+            string arrayName,
+            IReadOnlyList<string> known,
+            Func<ServerDataJson.Fields, T> read,
+            Func<T, string> idOf,
+            string what,
+            MissingList missing)
+        {
+            return ReadUniqueList(fields, arrayName, IdItem, known, read, idOf, what, missing);
+        }
+
+        public static List<T> ReadUniqueList<T>(
+            ServerDataJson.Fields fields,
+            string arrayName,
+            string idItem,
+            IReadOnlyList<string> known,
+            Func<ServerDataJson.Fields, T> read,
+            Func<T, string> idOf,
+            string what,
+            MissingList missing)
+        {
+            if (fields == null)
+            {
+                throw new ArgumentNullException(nameof(fields));
+            }
+
+            if (read == null)
+            {
+                throw new ArgumentNullException(nameof(read));
+            }
+
+            if (idOf == null)
+            {
+                throw new ArgumentNullException(nameof(idOf));
+            }
+
+            if (string.IsNullOrEmpty(idItem))
+            {
+                throw new ArgumentException("idItem must not be empty", nameof(idItem));
+            }
+
+            SpecGuard.Defined(missing, nameof(missing));
+            if (missing == MissingList.Required)
+            {
+                fields.Require(arrayName);
+            }
+
+            var list = ReadList(fields, arrayName, known, read);
+            if (list == null)
+            {
+                return missing == MissingList.UseDefault ? null : new List<T>();
+            }
+
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            for (var i = 0; i < list.Count; i++)
+            {
+                var id = idOf(list[i]);
+                if (!ids.Add(id))
+                {
+                    throw fields.Rejected(fields.ElementPath(arrayName, i) + "." + idItem, "id '" + id + "' is used by more than one " + what);
+                }
+            }
+
+            return list;
+        }
+
+        public static bool Contains(IReadOnlyList<string> names, string name)
+        {
+            if (names == null)
+            {
+                throw new ArgumentNullException(nameof(names));
+            }
+
+            foreach (var candidate in names)
+            {
+                if (string.Equals(candidate, name, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // Fields は知らない項目を断るので、項目名の組を選ぶ前に、書かれた鍵だけを生の節で確かめるときに使う。
+        public static bool HasMember(JsonNode node, string name)
+        {
+            if (node == null)
+            {
+                throw new ArgumentNullException(nameof(node));
+            }
+
+            foreach (var member in node.Members)
+            {
+                if (string.Equals(member.Key, name, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public static List<string> ReadStrings(ServerDataJson.Fields fields, string arrayName)
