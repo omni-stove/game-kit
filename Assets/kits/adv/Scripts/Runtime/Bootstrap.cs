@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using Adv.Core;
 using GameKit.Core;
 using GameKit.Runtime;
@@ -71,15 +70,14 @@ namespace Adv.Runtime
 
         private AudioSource _audio;
         private AudioSource _music;
-        private ChoiceView _choices;
+        private StoryChoicePresenter _choices;
         private BacklogView _backlog;
         private TextLookup _text = new TextLookup(null);
 
         // 見せている段階。段階の知らせを外すのに使う。
         private IStageRun _run;
 
-        // 選択肢とバックログの部品に今見せているか。毎フレーム同じ物を渡し直さず、変わったときだけ渡すため。
-        private bool _choicesShown;
+        // バックログの部品に今見せているか。毎フレーム同じ物を渡し直さず、変わったときだけ渡すため。
         private bool _backlogShown;
 
         // 調査・対決・一覧の部品に渡す物が変わったか。Tick の終わりに 1 度だけ渡し直す。
@@ -121,24 +119,29 @@ namespace Adv.Runtime
 
         public bool IsReady => Content != null && Controls != null;
 
-        public bool IsChoosing => Script != null && Script.State == StoryRunnerState.Choice;
+        public bool IsChoosing => Script != null && ChoicePresenter.IsChoosing;
 
         // Script.Options の中の番号
-        public int SelectedOption { get; private set; }
+        public int SelectedOption => ChoicePresenter.Selected;
 
         public bool IsBacklogOpen { get; private set; }
 
         // MessageWindow.Backlog の中の番号。0 が最も新しい。
         public int BacklogSelected { get; private set; }
 
-        public ChoiceView Choices
+        public ChoiceView Choices => ChoicePresenter.View;
+
+        // 窓につないだスクリプトの選択肢を見せて選ばせるつなぎ。
+        public StoryChoicePresenter ChoicePresenter
         {
             get
             {
                 if (_choices == null)
                 {
-                    _choices = StandIns.CreateOrPrefab<ChoiceView, StandInChoiceView>(_choicePrefab, transform, "Choices (stand-in)");
-                    _choices.Hide();
+                    _choices = new StoryChoicePresenter(() => StandIns.CreateOrPrefab<ChoiceView, StandInChoiceView>(_choicePrefab, transform, "Choices (stand-in)"));
+                    _choices.Use(_text);
+                    _choices.Moved += OnChoiceMoved;
+                    _choices.Choosing += OnChoosing;
                 }
 
                 return _choices;
@@ -200,9 +203,8 @@ namespace Adv.Runtime
                 _window.Use(text);
             }
 
-            _choicesShown = false;
             _backlogShown = false;
-            ShowChoices();
+            ChoicePresenter.Use(text);
             ShowBacklog();
             _screensDirty = true;
             ShowScreens();
@@ -372,15 +374,15 @@ namespace Adv.Runtime
                     Debug.Log(Log.Skip(_window.Flow.IsSkipping), this);
                     break;
                 case NovelCommand.Up:
-                    MoveChoice(-1);
+                    ChoicePresenter.Move(-1);
                     break;
                 case NovelCommand.Down:
-                    MoveChoice(1);
+                    ChoicePresenter.Move(1);
                     break;
                 case NovelCommand.Advance:
                     if (IsChoosing)
                     {
-                        Choose(SelectedOption);
+                        ChoicePresenter.Choose();
                     }
                     else if (Script != null && _window.Press() == MessagePress.Advance)
                     {
@@ -408,31 +410,16 @@ namespace Adv.Runtime
             }
         }
 
-        // 端で止めずに反対の端へ回す。選択肢が少ないので、戻るより回る方が早いため。
-        private void MoveChoice(int step)
+        private void OnChoiceMoved()
         {
-            if (!IsChoosing)
-            {
-                return;
-            }
-
-            SelectedOption = MenuFocus.Move(SelectedOption, step, Script.Options.Count);
             _sounds.Cursor.Play(_audio);
-            ShowChoices();
         }
 
-        private void Choose(int index)
+        private void OnChoosing(int index, StoryOption option)
         {
-            var script = Script;
-            var option = script.Options[index];
             var stageId = _run != null ? _run.Stage.Id : string.Empty;
-
-            // 選んだ先ですぐに次の選択肢や段階の終わりが来てもよいよう、選ぶ前に閉じてログを出す。
-            Choices.Hide();
-            _choicesShown = false;
             _sounds.Choose.Play(_audio);
             Debug.Log(Log.Chose(stageId, index, option.LineKey), this);
-            script.Choose(index);
         }
 
         private void OpenBacklog()
@@ -489,23 +476,6 @@ namespace Adv.Runtime
             _sounds.Cursor.Play(_audio);
             _backlogShown = false;
             ShowBacklog();
-        }
-
-        private void ShowChoices()
-        {
-            if (!IsChoosing)
-            {
-                if (_choicesShown && _choices != null)
-                {
-                    _choices.Hide();
-                }
-
-                _choicesShown = false;
-                return;
-            }
-
-            Choices.Show(ChoiceView.TextsOf(Script.Options, _text), SelectedOption);
-            _choicesShown = true;
         }
 
         private void ShowBacklog()
@@ -603,11 +573,8 @@ namespace Adv.Runtime
 
             // 窓を Unbind しないのは、子の窓も一緒に壊れている最中で、Unbind が窓の部品を作り直してしまうため。
             DetachRun();
-            if (Script != null)
-            {
-                Script.ChoicesShown -= OnChoicesShown;
-                Script = null;
-            }
+            _choices?.Forget();
+            Script = null;
 
             if (_window != null)
             {
@@ -721,7 +688,7 @@ namespace Adv.Runtime
         {
             ReleaseScript();
             Script = runner;
-            runner.ChoicesShown += OnChoicesShown;
+            ChoicePresenter.Attach(runner);
             _window.Bind(runner);
             _screensDirty = true;
         }
@@ -730,7 +697,6 @@ namespace Adv.Runtime
         {
             if (Script != null)
             {
-                Script.ChoicesShown -= OnChoicesShown;
                 Script = null;
 
                 // 窓より先に段階が Finished を受けて外すと、窓は自分でスキップを止めないので、ここで止める。
@@ -745,8 +711,7 @@ namespace Adv.Runtime
                 _window.Unbind();
             }
 
-            SelectedOption = 0;
-            ShowChoices();
+            ChoicePresenter.Release();
             _screensDirty = true;
         }
 
@@ -842,12 +807,6 @@ namespace Adv.Runtime
 
             ReleaseScript();
             _stage.ShowPortrait(Cast.Clear(), Cast.CharacterId, Cast.ExpressionId);
-        }
-
-        private void OnChoicesShown(IReadOnlyList<StoryOption> options)
-        {
-            SelectedOption = 0;
-            ShowChoices();
         }
 
         private void OnLineStarted(StoryLine line)

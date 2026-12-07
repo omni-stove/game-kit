@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using GameKit.Core;
 using GameKit.Runtime;
 using Rpg.Core;
@@ -84,10 +83,7 @@ namespace Rpg.Runtime
         // 壁に向かって押し続けている間、当たる音を 1 度だけ鳴らすため。
         private FieldDirection? _bumpedToward;
 
-        private ChoiceView _choices;
-
-        // 選択肢の部品に今見せているか。閉じているのに Hide を呼び直さないため。
-        private bool _choicesShown;
+        private StoryChoicePresenter _choices;
 
         // イベントの間に前のフレームで押していた向き。押し続けても選択肢を 1 つずつしか動かさないため。
         private FieldDirection? _heldInEvent;
@@ -122,19 +118,24 @@ namespace Rpg.Runtime
         public bool IsReady => Game != null && Controls != null;
 
         // イベントが選択肢を出して選ぶのを待っているか
-        public bool IsChoosing => _event != null && _event.State == StoryRunnerState.Choice;
+        public bool IsChoosing => _event != null && ChoicePresenter.IsChoosing;
 
         // イベントの選択肢 (StoryScriptRunner.Options) の中の今指している番号
-        public int SelectedOption { get; private set; }
+        public int SelectedOption => ChoicePresenter.Selected;
 
-        public ChoiceView Choices
+        public ChoiceView Choices => ChoicePresenter.View;
+
+        // イベントの選択肢を見せて選ばせるつなぎ。
+        public StoryChoicePresenter ChoicePresenter
         {
             get
             {
                 if (_choices == null)
                 {
-                    _choices = StandIns.CreateOrPrefab<ChoiceView, StandInChoiceView>(_choicePrefab, transform, "Choices (stand-in)");
-                    _choices.Hide();
+                    _choices = new StoryChoicePresenter(() => StandIns.CreateOrPrefab<ChoiceView, StandInChoiceView>(_choicePrefab, transform, "Choices (stand-in)"));
+                    _choices.Use(_text);
+                    _choices.Moved += OnChoiceMoved;
+                    _choices.Choosing += OnChoosing;
                 }
 
                 return _choices;
@@ -201,7 +202,7 @@ namespace Rpg.Runtime
                 _window.Use(text);
             }
 
-            ShowChoices();
+            ChoicePresenter.Use(text);
         }
 
         // 次にマップを並べるときから効く。
@@ -252,6 +253,11 @@ namespace Rpg.Runtime
             if (!ReferenceEquals(field.Content, content))
             {
                 throw new ArgumentException("the field content was checked against another content", nameof(field));
+            }
+
+            if (Controls != null)
+            {
+                Controls.MoveDeadZone = field.Field.MoveDeadZone;
             }
 
             EnsureAudio();
@@ -462,9 +468,9 @@ namespace Rpg.Runtime
             }
 
             // 窓を Unbind しないのは、子の窓も一緒に壊れている最中で、Unbind が窓の部品を作り直してしまうため。
+            _choices?.Forget();
             if (_event != null)
             {
-                _event.ChoicesShown -= OnChoicesShown;
                 _event.Suspended -= OnSuspended;
                 _event = null;
             }
@@ -558,7 +564,16 @@ namespace Rpg.Runtime
             var runner = Field.RunningEvent;
             if (runner.State == StoryRunnerState.Choice)
             {
-                ChoiceInput(runner, pressed, input.Confirm);
+                // 上下で選び、決定で選んだ分岐へ進める。
+                if (input.Confirm)
+                {
+                    ChoicePresenter.Choose();
+                }
+                else if (pressed == FieldDirection.Up || pressed == FieldDirection.Down)
+                {
+                    ChoicePresenter.Move(pressed == FieldDirection.Up ? -1 : 1);
+                }
+
                 return;
             }
 
@@ -573,60 +588,16 @@ namespace Rpg.Runtime
             }
         }
 
-        // 上下で選び、決定で選んだ分岐へ進める。端で止めずに反対の端へ回すのは、選択肢が少なく、戻るより回る方が早いため。
-        private void ChoiceInput(StoryScriptRunner runner, FieldDirection? pressed, bool confirm)
+        private void OnChoiceMoved()
         {
-            var count = runner.Options.Count;
-            if (count == 0)
-            {
-                return;
-            }
-
-            if (confirm)
-            {
-                Choose(runner, Mathf.Clamp(SelectedOption, 0, count - 1));
-                return;
-            }
-
-            if (pressed == FieldDirection.Up || pressed == FieldDirection.Down)
-            {
-                SelectedOption = MenuFocus.Move(SelectedOption, pressed == FieldDirection.Up ? -1 : 1, count);
-                _sounds.Cursor.Play(_audio);
-                ShowChoices();
-            }
+            _sounds.Cursor.Play(_audio);
         }
 
-        private void Choose(StoryScriptRunner runner, int index)
+        private void OnChoosing(int index, StoryOption option)
         {
-            var option = runner.Options[index];
-
-            // 選んだ先ですぐに次の選択肢やイベントの終わりが来てもよいよう、選ぶ前に閉じてログを出す。
-            HideChoices();
+            var runner = ChoicePresenter.Runner;
             _sounds.Choose.Play(_audio);
-            Debug.Log(Log.Chose(runner.Script.Id, index, option.LineKey), this);
-            runner.Choose(index);
-        }
-
-        private void ShowChoices()
-        {
-            if (!IsChoosing)
-            {
-                HideChoices();
-                return;
-            }
-
-            Choices.Show(ChoiceView.TextsOf(_event.Options, _text), SelectedOption);
-            _choicesShown = true;
-        }
-
-        private void HideChoices()
-        {
-            if (_choicesShown && _choices != null)
-            {
-                _choices.Hide();
-            }
-
-            _choicesShown = false;
+            Debug.Log(Log.Chose(runner != null ? runner.Script.Id : string.Empty, index, option.LineKey), this);
         }
 
         private void ShowMap()
@@ -761,7 +732,6 @@ namespace Rpg.Runtime
         {
             if (_event != null)
             {
-                _event.ChoicesShown -= OnChoicesShown;
                 _event.Suspended -= OnSuspended;
                 _event = null;
             }
@@ -771,9 +741,8 @@ namespace Rpg.Runtime
                 _window.Unbind();
             }
 
-            SelectedOption = 0;
             _heldInEvent = null;
-            HideChoices();
+            ChoicePresenter.Release();
         }
 
         private void OnMoved()
@@ -815,7 +784,7 @@ namespace Rpg.Runtime
         {
             ReleaseEvent();
             _event = runner;
-            runner.ChoicesShown += OnChoicesShown;
+            ChoicePresenter.Attach(runner);
             runner.Suspended += OnSuspended;
             Debug.Log(Log.EventStarted(Game.MapId, runner.Script.Id), this);
             _window.Bind(runner);
@@ -856,12 +825,6 @@ namespace Rpg.Runtime
             }
 
             ReleaseEvent();
-        }
-
-        private void OnChoicesShown(IReadOnlyList<StoryOption> options)
-        {
-            SelectedOption = 0;
-            ShowChoices();
         }
 
         private void OnChestOpened(FieldChestSpec chest)

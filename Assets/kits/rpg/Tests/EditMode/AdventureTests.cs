@@ -281,6 +281,29 @@ namespace Rpg.Tests
         }
 
         [Test]
+        public void ASaveWrittenBeforeTheFlagsMovedToCoreStillLoads()
+        {
+            StartNewGame();
+            _bootstrap.Game.Flags.Clear();
+            _bootstrap.Game.Flags.Set("old", 4);
+            Assert.That(_adventure.Save(1), Is.True);
+            const string current = "\\\"flags\\\": {\\\"old\\\":4}";
+            var file = _storage.Files["rpg-slot-1"];
+            Assert.That(file, Does.Contain(current));
+            Assert.That(file, Does.Contain("\\\"version\\\": 2"));
+            _storage.Files["rpg-slot-1"] = file
+                .Replace("\\\"version\\\": 2", "\\\"version\\\": 1")
+                .Replace(current, "\\\"flags\\\": [{\\\"key\\\": \\\"old\\\", \\\"value\\\": 4}]");
+            _bootstrap.Game.Flags.Set("old", 9);
+
+            _adventure.ShowTitle();
+            Choose(Adventure.ContinueRow);
+
+            Assert.That(_adventure.Page, Is.EqualTo(SystemPage.Closed));
+            Assert.That(_bootstrap.Game.Flags.Get("old"), Is.EqualTo(4));
+        }
+
+        [Test]
         public void ABrokenSaveIsRefusedAndTheTitleStays()
         {
             StartNewGame();

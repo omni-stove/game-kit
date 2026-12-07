@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using Adv.Core;
 using GameKit.Core;
 using GameKit.Runtime;
@@ -9,19 +8,22 @@ namespace Adv.Runtime
 {
     public sealed partial class Bootstrap
     {
-        private readonly StorySaveSlotList _slots = new StorySaveSlotList();
         private StorySaveSlotActions _saveActions;
+        private SaveMenuModel _saveMenu;
 
         // 保存の置き場。Play の Awake は FileSaveStorage を使う。null ならタイトルとセーブの一覧にセーブ・ロードを出さない。
-        public StorySaveSlots Saves { get; private set; }
+        public StorySaveSlots Saves => SaveMenu.Saves;
+
+        // タイトル・システムメニューと、そこから開いたスロットの一覧
+        public SaveMenuModel SaveMenu => _saveMenu ??= new SaveMenuModel(() => CanSave);
 
         private StorySaveSlotActions SaveActions => _saveActions ??= new StorySaveSlotActions(Log.Tag, this);
 
         // タイトルの一覧を出している。
-        public bool IsAtTitle => _menus.Count > 0 && _menus[0].Kind == MenuKind.Title;
+        public bool IsAtTitle => SaveMenu.Root == SaveMenuPage.Title;
 
         // セーブ・ロード・タイトルへ戻るの一覧か、そこから開いたスロットの一覧を出している。
-        public bool IsSystemMenuOpen => SystemFrameIndex() >= 0;
+        public bool IsSystemMenuOpen => SaveMenu.Contains(SaveMenuPage.System);
 
         // 今の進み具合を保存に書けるか。段階を移る途中や、調べた・揺さぶったときの台詞を流している間は書けない。
         public bool CanSave
@@ -40,7 +42,7 @@ namespace Adv.Runtime
         // テストやゲームが自分の置き場 (クラウドやメモリ) を使うときに渡す。
         public void UseSaves(StorySaveSlots saves)
         {
-            Saves = saves ?? throw new ArgumentNullException(nameof(saves));
+            SaveMenu.Saves = saves ?? throw new ArgumentNullException(nameof(saves));
             _screensDirty = true;
         }
 
@@ -60,7 +62,7 @@ namespace Adv.Runtime
             LeaveStage();
             CloseBacklog();
             _stage.HidePortrait();
-            _menus.Add(new MenuFrame(MenuKind.Title, MenuIdsOf(MenuKind.Title, string.Empty, -1), string.Empty, -1));
+            SaveMenu.OpenTitle();
             Debug.Log(Log.Title(), this);
             _screensDirty = true;
             ShowScreens();
@@ -133,10 +135,8 @@ namespace Adv.Runtime
                 return;
             }
 
-            var at = SystemFrameIndex();
-            if (at >= 0)
+            if (SaveMenu.CloseFrom(SaveMenuPage.System))
             {
-                _menus.RemoveRange(at, _menus.Count - at);
                 _screensDirty = true;
                 return;
             }
@@ -151,29 +151,68 @@ namespace Adv.Runtime
                 _window.Flow.StopSkipping();
             }
 
-            OpenMenu(MenuKind.System);
-        }
-
-        private int SystemFrameIndex()
-        {
-            for (var i = 0; i < _menus.Count; i++)
+            if (SaveMenu.Open(SaveMenuPage.System))
             {
-                if (_menus[i].Kind == MenuKind.System)
-                {
-                    return i;
-                }
+                _sounds.Choose.Play(_audio);
+                _screensDirty = true;
             }
-
-            return -1;
         }
 
-        private void DecideSave(MenuFrame frame)
+        private void SaveMenuCommand(NovelCommand command)
         {
-            var number = StorySaveSlotList.NumberOf(frame.Ids[frame.Selected]);
-            switch (frame.Kind)
+            switch (command)
             {
-                case MenuKind.SaveSlots:
-                    if (Save(number))
+                case NovelCommand.Up:
+                case NovelCommand.Left:
+                    SaveMenu.Move(-1);
+                    _sounds.Cursor.Play(_audio);
+                    break;
+                case NovelCommand.Down:
+                case NovelCommand.Right:
+                    SaveMenu.Move(1);
+                    _sounds.Cursor.Play(_audio);
+                    break;
+                case NovelCommand.Cancel:
+                    SaveMenu.Back();
+                    break;
+                case NovelCommand.Menu:
+                    if (IsAtTitle)
+                    {
+                        SaveMenu.BackToRoot();
+                    }
+                    else
+                    {
+                        CloseMenus();
+                    }
+
+                    break;
+                case NovelCommand.Advance:
+                    DecideSaveMenu();
+                    break;
+            }
+        }
+
+        private void DecideSaveMenu()
+        {
+            var decision = SaveMenu.Decide();
+            switch (decision.Action)
+            {
+                case SaveMenuAction.Opened:
+                    _sounds.Choose.Play(_audio);
+                    break;
+                case SaveMenuAction.Continue:
+                    (Continue() ? _sounds.Choose : _sounds.Wrong).Play(_audio);
+                    break;
+                case SaveMenuAction.NewGame:
+                    _sounds.Choose.Play(_audio);
+                    NewGame();
+                    break;
+                case SaveMenuAction.ToTitle:
+                    _sounds.Choose.Play(_audio);
+                    ShowTitle();
+                    break;
+                case SaveMenuAction.Save:
+                    if (Save(decision.SlotNumber))
                     {
                         _sounds.Choose.Play(_audio);
                         ToggleSystemMenu();
@@ -184,33 +223,39 @@ namespace Adv.Runtime
                     }
 
                     break;
-                case MenuKind.LoadSlots:
-                    if (Load(number))
-                    {
-                        _sounds.Choose.Play(_audio);
-                    }
-                    else
-                    {
-                        _sounds.Wrong.Play(_audio);
-                    }
-
+                case SaveMenuAction.Load:
+                    (Load(decision.SlotNumber) ? _sounds.Choose : _sounds.Wrong).Play(_audio);
                     break;
             }
+
+            _screensDirty = true;
         }
 
-        private IReadOnlyList<string> SlotIds(bool onlySaved)
+        private void ShowSaveMenu()
         {
-            return _slots.Read(Saves, onlySaved);
+            var ids = SaveMenu.RowIds;
+            var rows = new ListMenuRow[ids.Count];
+            for (var i = 0; i < rows.Length; i++)
+            {
+                rows[i] = new ListMenuRow(SaveMenu.RowText(i, _text, _keys.Story, ChapterName));
+            }
+
+            MenuView.Show(ListMenuState.Look(_text, SaveMenuTitleKey(), rows, SaveMenu.Selected, detailKey: string.Empty));
         }
 
-        private bool AnySaved()
+        private string SaveMenuTitleKey()
         {
-            return StorySaveSlotList.AnySaved(Saves);
-        }
-
-        private string SlotText(string id)
-        {
-            return _slots.Text(id, _text, _keys.Story, ChapterName);
+            switch (SaveMenu.Page)
+            {
+                case SaveMenuPage.Title:
+                    return _keys.Title;
+                case SaveMenuPage.SaveSlots:
+                    return _keys.Save;
+                case SaveMenuPage.LoadSlots:
+                    return _keys.Load;
+                default:
+                    return _keys.SystemMenu;
+            }
         }
 
         // 事件を終えた後の保存は章が無いので、クリアした文を出す。内容に無い章は、保存の章の Id をそのまま出す。

@@ -153,6 +153,23 @@ namespace Rpg.Core.Tests
             AssertRejected(Edited("\"chancePerStep\": 0.3", "\"chancePerStep\": -0.3"), "Rpg/field.json", "regions[0].chancePerStep");
         }
 
+        [Test]
+        public void TheMoveDeadZoneIsReadOrDefaulted()
+        {
+            var unset = FieldTestContent.Read(TestContent.Read());
+            var set = FieldTestContent.With(TestContent.Read(), FieldFile.Field, Edited("\"regions\": [", "\"moveDeadZone\": 0.25, \"regions\": ["));
+
+            Assert.That(unset.Field.MoveDeadZone, Is.EqualTo(FieldSpec.DefaultMoveDeadZone));
+            Assert.That(set.Field.MoveDeadZone, Is.EqualTo(0.25f));
+        }
+
+        [TestCase("1")]
+        [TestCase("-0.1")]
+        public void AMoveDeadZoneOutsideZeroToOneIsRejected(string value)
+        {
+            AssertRejected(Edited("\"regions\": [", "\"moveDeadZone\": " + value + ", \"regions\": ["), "Rpg/field.json", "moveDeadZone");
+        }
+
         private static string Edited(string from, string to)
         {
             Assert.That(FieldTestContent.FieldText, Does.Contain(from), "the test field should contain the text to replace");
