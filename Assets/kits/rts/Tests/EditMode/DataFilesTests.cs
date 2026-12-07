@@ -12,15 +12,11 @@ namespace Rts.Tests
         [Test]
         public void TheKitFilesAreFoundInResourcesRts()
         {
-            var kit = DataFiles.Kit;
+            var kit = ResourcePaths.KitData();
 
-            foreach (var file in new[]
+            foreach (var file in ResourcePaths.DataFileNames)
             {
-                kit.Rules, kit.Factions, kit.Terrain, kit.Resources, kit.Units, kit.Buildings, kit.Maps,
-                kit.Movement, kit.Combat, kit.Economy, kit.View, kit.InputActions, kit.Strings, kit.Ai, kit.Voice,
-            })
-            {
-                Assert.That(file, Is.Not.Null);
+                Assert.That(kit[file], Is.Not.Null, file);
             }
         }
 
@@ -30,10 +26,10 @@ namespace Rts.Tests
             var own = new TextAsset("{}") { name = "own-view" };
             try
             {
-                var data = new DataFiles(view: own).WithKitFiles();
+                var data = ResourcePaths.NewData().Set(ResourcePaths.ViewFile, own).WithResources(ResourcePaths.Folder);
 
-                Assert.That(data.View, Is.SameAs(own));
-                Assert.That(data.Maps, Is.SameAs(DataFiles.Kit.Maps));
+                Assert.That(data[ResourcePaths.ViewFile], Is.SameAs(own));
+                Assert.That(data[ResourcePaths.MapsFile], Is.SameAs(ResourcePaths.KitData()[ResourcePaths.MapsFile]));
             }
             finally
             {
@@ -45,15 +41,15 @@ namespace Rts.Tests
         public void TheShippedFilesLoadWithoutProblems()
         {
             var problems = new List<string>();
-            var data = DataFiles.Kit;
+            var data = ResourcePaths.KitData();
 
             var content = Bootstrap.LoadContent(data, problems);
-            StandardMatch.ReadMovement(Bootstrap.Source(data.Movement, ResourcePaths.MovementFile), problems);
-            StandardMatch.ReadCombat(Bootstrap.Source(data.Combat, ResourcePaths.CombatFile), content, problems);
-            EconomyJson.Read(Bootstrap.Source(data.Economy, ResourcePaths.EconomyFile), content, problems);
-            ViewJson.Read(Bootstrap.Source(data.View, ResourcePaths.ViewFile), problems);
-            var ai = AiJson.Read(Bootstrap.Source(data.Ai, ResourcePaths.AiFile), content, problems);
-            var voice = RtsVoiceJson.Read(Bootstrap.Source(data.Voice, ResourcePaths.VoiceFile), content, problems);
+            StandardMatch.ReadMovement(data.Source(ResourcePaths.MovementFile, ResourcePaths.Folder), problems);
+            StandardMatch.ReadCombat(data.Source(ResourcePaths.CombatFile, ResourcePaths.Folder), content, problems);
+            EconomyJson.Read(data.Source(ResourcePaths.EconomyFile, ResourcePaths.Folder), content, problems);
+            ViewJson.Read(data.Source(ResourcePaths.ViewFile, ResourcePaths.Folder), problems);
+            var ai = AiJson.Read(data.Source(ResourcePaths.AiFile, ResourcePaths.Folder), content, problems);
+            var voice = RtsVoiceJson.Read(data.Source(ResourcePaths.VoiceFile, ResourcePaths.Folder), content, problems);
 
             Assert.That(problems, Is.Empty);
             Assert.That(content.Maps.Select(m => m.Id), Is.EqualTo(new[] { MapSpec.DefaultId, MapSpec.FrontierId }));
@@ -68,14 +64,15 @@ namespace Rts.Tests
             var ownVoice = new TextAsset("{}") { name = "own-voice" };
             try
             {
-                var data = new DataFiles(ai: ownAi, voice: ownVoice).WithKitFiles();
-                var kit = new DataFiles().WithKitFiles();
+                var data = ResourcePaths.NewData().Set(ResourcePaths.AiFile, ownAi).Set(ResourcePaths.VoiceFile, ownVoice).WithResources(ResourcePaths.Folder);
+                var kit = ResourcePaths.NewData().WithResources(ResourcePaths.Folder);
+                var shipped = ResourcePaths.KitData();
 
-                Assert.That(data.Ai, Is.SameAs(ownAi));
-                Assert.That(data.Voice, Is.SameAs(ownVoice));
-                Assert.That(kit.Ai, Is.SameAs(DataFiles.Kit.Ai));
-                Assert.That(kit.Voice, Is.SameAs(DataFiles.Kit.Voice));
-                Assert.That(kit.Strings, Is.SameAs(DataFiles.Kit.Strings));
+                Assert.That(data[ResourcePaths.AiFile], Is.SameAs(ownAi));
+                Assert.That(data[ResourcePaths.VoiceFile], Is.SameAs(ownVoice));
+                Assert.That(kit[ResourcePaths.AiFile], Is.SameAs(shipped[ResourcePaths.AiFile]));
+                Assert.That(kit[ResourcePaths.VoiceFile], Is.SameAs(shipped[ResourcePaths.VoiceFile]));
+                Assert.That(kit[ResourcePaths.StringsFile], Is.SameAs(shipped[ResourcePaths.StringsFile]));
             }
             finally
             {
@@ -87,8 +84,32 @@ namespace Rts.Tests
         [Test]
         public void AMissingFileIsNamedByItsResourcesPath()
         {
-            Assert.That(Bootstrap.Source(null, ResourcePaths.ViewFile).Name, Is.EqualTo("Resources/Rts/view.json"));
-            Assert.That(Bootstrap.Source(null, ResourcePaths.ViewFile).Found, Is.False);
+            var source = ResourcePaths.NewData().Source(ResourcePaths.ViewFile, ResourcePaths.Folder);
+
+            Assert.That(source.Name, Is.EqualTo("Resources/Rts/view.json"));
+            Assert.That(source.Found, Is.False);
+        }
+
+        [Test]
+        public void TheBootstrapKeepsTheFilesItIsGiven()
+        {
+            var own = new TextAsset("{}") { name = "own-rules" };
+            var host = new GameObject("Rts");
+            try
+            {
+                var bootstrap = host.AddComponent<Bootstrap>();
+
+                bootstrap.UseData(ResourcePaths.NewData().Set(ResourcePaths.RulesFile, own));
+
+                Assert.That(bootstrap.Data.Names, Is.EqualTo(ResourcePaths.DataFileNames));
+                Assert.That(bootstrap.Data[ResourcePaths.RulesFile], Is.SameAs(own));
+                Assert.That(bootstrap.Data[ResourcePaths.MapsFile], Is.Null);
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
+                Object.DestroyImmediate(own);
+            }
         }
     }
 }

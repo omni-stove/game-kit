@@ -28,7 +28,7 @@ namespace Rts.Core
             int maxFlowFields = DefaultMaxFlowFields,
             int maxUnits = DefaultMaxUnits,
             string defaultFormationId = DefaultFormationId,
-            Catalog<FormationSpec> formations = null)
+            IdTable<FormationSpec> formations = null)
         {
             ArriveDistance = SpecGuard.PositiveFinite(arriveDistance, nameof(arriveDistance));
             SettleDistance = SpecGuard.NonNegativeFinite(settleDistance, nameof(settleDistance));
@@ -49,7 +49,7 @@ namespace Rts.Core
             if (!Formations.Contains(DefaultFormation))
             {
                 throw new ArgumentException(
-                    nameof(defaultFormationId) + " '" + DefaultFormation + "' is not in the formations (known: " + string.Join(", ", RtsJson.IdsOf(Formations)) + ")",
+                    nameof(defaultFormationId) + " '" + DefaultFormation + "' is not in the formations (known: " + string.Join(", ", Formations.Ids) + ")",
                     nameof(defaultFormationId));
             }
         }
@@ -85,6 +85,6 @@ namespace Rts.Core
         // 命令に隊形を書かなかったときの隊形の Id。
         public string DefaultFormation { get; }
 
-        public Catalog<FormationSpec> Formations { get; }
+        public IdTable<FormationSpec> Formations { get; }
     }
 }

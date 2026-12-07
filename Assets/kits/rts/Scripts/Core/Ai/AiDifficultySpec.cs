@@ -110,9 +110,9 @@ namespace Rts.Core
         // 兵を集める場所の、拠点の縁からマップの中央へ向けたマスの数。
         public float RallyDistance { get; }
 
-        public static Catalog<AiDifficultySpec> Create(IReadOnlyList<AiDifficultySpec> difficulties)
+        public static IdTable<AiDifficultySpec> Create(IReadOnlyList<AiDifficultySpec> difficulties)
         {
-            return new Catalog<AiDifficultySpec>(difficulties, difficulty => difficulty.Id, AiJson.DifficultiesItem);
+            return new IdTable<AiDifficultySpec>(difficulties, difficulty => difficulty.Id, AiJson.DifficultiesItem, false);
         }
     }
 }

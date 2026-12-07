@@ -74,7 +74,7 @@ namespace Rts.Core
         // 刻みの数に直す。0 にすると同じ刻みに撃ち続けるので、少なくとも 1 刻み空ける。
         public int CooldownTicks(int ticksPerSecond)
         {
-            return Math.Max(1, (int)Math.Ceiling((Cooldown * (double)ticksPerSecond) - 1e-6));
+            return FixedStep.TicksFor(Cooldown, ticksPerSecond);
         }
     }
 }

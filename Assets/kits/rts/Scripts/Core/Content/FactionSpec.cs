@@ -15,7 +15,7 @@ namespace Rts.Core
             VisualId = SpecGuard.ReferenceId(visualId);
         }
 
-        public static Catalog<FactionSpec> Defaults { get; } = Create(new[]
+        public static IdTable<FactionSpec> Defaults { get; } = Create(new[]
         {
             new FactionSpec(BlueId, "rts.faction.blue", "rts.faction.blue"),
             new FactionSpec(RedId, "rts.faction.red", "rts.faction.red"),
@@ -28,9 +28,9 @@ namespace Rts.Core
         // 旗や色を差し替えられるよう、見た目は Runtime がこの Id で引く。空なら Runtime が形を作る。
         public string VisualId { get; }
 
-        public static Catalog<FactionSpec> Create(IReadOnlyList<FactionSpec> factions)
+        public static IdTable<FactionSpec> Create(IReadOnlyList<FactionSpec> factions)
         {
-            return new Catalog<FactionSpec>(factions, faction => faction.Id, FactionsJson.FactionsItem);
+            return new IdTable<FactionSpec>(factions, faction => faction.Id, FactionsJson.FactionsItem, false);
         }
     }
 }

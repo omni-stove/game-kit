@@ -13,7 +13,7 @@ namespace Rts.Core
 
         private static readonly string[] _hardBuildOrder = { BuildingSpec.BarracksId, BuildingSpec.BarracksId };
 
-        public AiSpec(string defaultDifficultyId = DefaultDifficultyId, Catalog<AiDifficultySpec> difficulties = null)
+        public AiSpec(string defaultDifficultyId = DefaultDifficultyId, IdTable<AiDifficultySpec> difficulties = null)
         {
             Difficulties = difficulties ?? DefaultDifficulties;
             DefaultDifficulty = SpecLists.Id(defaultDifficultyId, nameof(defaultDifficultyId));
@@ -21,12 +21,12 @@ namespace Rts.Core
             {
                 throw new ArgumentException(
                     nameof(defaultDifficultyId) + " '" + DefaultDifficulty + "' is not in the difficulties (known: "
-                    + string.Join(", ", RtsJson.IdsOf(Difficulties)) + ")",
+                    + string.Join(", ", Difficulties.Ids) + ")",
                     nameof(defaultDifficultyId));
             }
         }
 
-        public static Catalog<AiDifficultySpec> DefaultDifficulties { get; } = AiDifficultySpec.Create(new[]
+        public static IdTable<AiDifficultySpec> DefaultDifficulties { get; } = AiDifficultySpec.Create(new[]
         {
             new AiDifficultySpec(
                 EasyId,
@@ -55,7 +55,7 @@ namespace Rts.Core
 
         public string DefaultDifficulty { get; }
 
-        public Catalog<AiDifficultySpec> Difficulties { get; }
+        public IdTable<AiDifficultySpec> Difficulties { get; }
 
         // null なら既定の難しさ。
         public AiDifficultySpec Find(string difficultyId = null)

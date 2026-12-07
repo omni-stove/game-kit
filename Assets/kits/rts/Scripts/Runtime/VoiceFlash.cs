@@ -149,11 +149,11 @@ namespace Rts.Runtime
         {
             foreach (var flashed in _flashed)
             {
-                Destroy(flashed.Ring);
+                UnityObjects.DestroySafely(flashed.Ring);
             }
 
             _flashed.Clear();
-            Destroy(_mark);
+            UnityObjects.DestroySafely(_mark);
             _mark = null;
             _target = null;
             _seconds = 0f;
@@ -163,7 +163,7 @@ namespace Rts.Runtime
         public void Dispose()
         {
             Clear();
-            Destroy(_root);
+            UnityObjects.DestroySafely(_root);
             _root = null;
         }
 
@@ -225,24 +225,6 @@ namespace Rts.Runtime
             return _cells;
         }
 
-        // EditMode のテストでは Destroy が使えないので、Play 中でないときは DestroyImmediate で消す。
-        private static void Destroy(GameObject target)
-        {
-            if (target == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                Object.Destroy(target);
-            }
-            else
-            {
-                Object.DestroyImmediate(target);
-            }
-        }
-
         private void Overlay(Minimap minimap, Game game)
         {
             var texture = minimap.Texture;
@@ -275,7 +257,7 @@ namespace Rts.Runtime
                 return;
             }
 
-            Destroy(_root);
+            UnityObjects.DestroySafely(_root);
             _root = new GameObject(RootName);
             _root.transform.SetParent(stage.transform, false);
         }

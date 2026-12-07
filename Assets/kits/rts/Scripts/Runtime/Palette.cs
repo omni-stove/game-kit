@@ -43,7 +43,7 @@ namespace Rts.Runtime
         public static Color Terrain(Content content, string terrainId)
         {
             _ = content ?? throw new ArgumentNullException(nameof(content));
-            return TerrainColors[IndexOf(content.Terrain.All, terrainId, t => t.Id, "terrain") % TerrainColors.Count];
+            return TerrainColors[IndexOf(content.Terrain.Items, terrainId, t => t.Id, "terrain") % TerrainColors.Count];
         }
 
         // 試合に出ている陣営の何番目かで決める。

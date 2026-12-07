@@ -30,17 +30,22 @@ namespace Rts.Core
                 throw new ArgumentNullException(nameof(problems));
             }
 
-            var factionCatalog = ReadOne(factions, FactionsJson.Parse, FactionSpec.Defaults, problems);
-            var terrainCatalog = ReadOne(terrain, TerrainJson.Parse, TerrainSpec.Defaults, problems);
-            var resourceCatalog = ReadOne(resources, ResourcesJson.Parse, ResourceSpec.Defaults, problems);
-            var unitCatalog = ReadOne(units, UnitsJson.Parse, UnitSpec.Defaults, problems);
-            var buildingCatalog = ReadOne(buildings, BuildingsJson.Parse, BuildingSpec.Defaults, problems);
-            var rulesSpec = ReadOne(
-                rules, (text, name) => RulesJson.Parse(text, name, resourceCatalog, unitCatalog, buildingCatalog, defeatKinds), RulesSpec.Default, problems);
-            var mapList = ReadOne(
+            var factionCatalog = ContentSourceReader.ReadOr(factions, FactionsJson.Parse, FactionSpec.Defaults, Log.Tag, problems);
+            var terrainCatalog = ContentSourceReader.ReadOr(terrain, TerrainJson.Parse, TerrainSpec.Defaults, Log.Tag, problems);
+            var resourceCatalog = ContentSourceReader.ReadOr(resources, ResourcesJson.Parse, ResourceSpec.Defaults, Log.Tag, problems);
+            var unitCatalog = ContentSourceReader.ReadOr(units, UnitsJson.Parse, UnitSpec.Defaults, Log.Tag, problems);
+            var buildingCatalog = ContentSourceReader.ReadOr(buildings, BuildingsJson.Parse, BuildingSpec.Defaults, Log.Tag, problems);
+            var rulesSpec = ContentSourceReader.ReadOr(
+                rules,
+                (text, name) => RulesJson.Parse(text, name, resourceCatalog, unitCatalog, buildingCatalog, defeatKinds),
+                RulesSpec.Default,
+                Log.Tag,
+                problems);
+            var mapList = ContentSourceReader.ReadOr(
                 maps,
                 (text, name) => MapsJson.Parse(text, name, terrainCatalog, factionCatalog, resourceCatalog, unitCatalog, buildingCatalog),
                 MapsJson.Defaults,
+                Log.Tag,
                 problems);
 
             try
@@ -49,19 +54,9 @@ namespace Rts.Core
             }
             catch (ArgumentException e)
             {
-                problems.Add(Log.ContentRejected(e.Message));
+                problems.Add(ContentLog.ContentRejected(Log.Tag, e.Message));
                 return Content.Default;
             }
-        }
-
-        private static T ReadOne<T>(ContentSource source, Func<string, string, T> parse, T fallback, ICollection<string> problems)
-        {
-            return ContentSourceReader.ReadOr(source, parse, fallback, (problem, detail) => problems.Add(Describe(problem, detail)));
-        }
-
-        internal static string Describe(ContentSourceProblem problem, string detail)
-        {
-            return problem == ContentSourceProblem.Missing ? Log.SourceMissing(detail) : Log.SourceRejected(detail);
         }
     }
 }

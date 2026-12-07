@@ -1,4 +1,5 @@
 using System;
+using GameKit.Runtime;
 using NUnit.Framework;
 using Rts.Runtime;
 using UnityEngine;
@@ -10,7 +11,7 @@ namespace Rts.Tests
         [Test]
         public void TheShippedInputHasEveryAction()
         {
-            var json = Resources.Load<TextAsset>(ResourcePaths.PathIn(ResourcePaths.Folder, ResourcePaths.InputActionsFile));
+            var json = Resources.Load<TextAsset>(KitDataPaths.PathIn(ResourcePaths.Folder, ResourcePaths.InputActionsFile));
             Assert.That(json, Is.Not.Null);
 
             var controls = Controls.Load(json.text);

@@ -21,7 +21,7 @@ namespace Rts.Core
             Buildable = buildable;
         }
 
-        public static Catalog<TerrainSpec> Defaults { get; } = Create(new[]
+        public static IdTable<TerrainSpec> Defaults { get; } = Create(new[]
         {
             new TerrainSpec(GroundId, "rts.terrain.ground", "rts.terrain.ground"),
             new TerrainSpec(RockId, "rts.terrain.rock", "rts.terrain.rock", passable: false, buildable: false),
@@ -38,9 +38,9 @@ namespace Rts.Core
 
         public bool Buildable { get; }
 
-        public static Catalog<TerrainSpec> Create(IReadOnlyList<TerrainSpec> terrain)
+        public static IdTable<TerrainSpec> Create(IReadOnlyList<TerrainSpec> terrain)
         {
-            return new Catalog<TerrainSpec>(terrain, kind => kind.Id, TerrainJson.TerrainItem);
+            return new IdTable<TerrainSpec>(terrain, kind => kind.Id, TerrainJson.TerrainItem, false);
         }
     }
 }

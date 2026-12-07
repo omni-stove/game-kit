@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 
 namespace Rts.Core
 {
@@ -7,7 +8,7 @@ namespace Rts.Core
     {
         private readonly TerrainSpec[] _cells;
 
-        public TerrainGrid(MapSpec map, Catalog<TerrainSpec> terrain)
+        public TerrainGrid(MapSpec map, IdTable<TerrainSpec> terrain)
         {
             if (map == null)
             {

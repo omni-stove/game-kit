@@ -14,9 +14,9 @@ namespace Rts.Core
         private readonly HashSet<string> _sightBlockers = new HashSet<string>(StringComparer.Ordinal);
 
         public CombatSpec(
-            Catalog<ArmorSpec> armor = null,
-            Catalog<CombatantSpec> units = null,
-            Catalog<CombatantSpec> buildings = null,
+            IdTable<ArmorSpec> armor = null,
+            IdTable<CombatantSpec> units = null,
+            IdTable<CombatantSpec> buildings = null,
             float guardLeash = DefaultGuardLeash,
             IReadOnlyList<string> sightBlockers = null)
         {
@@ -38,10 +38,10 @@ namespace Rts.Core
             }
 
             SightBlockers = blockers.AsReadOnly();
-            Unlisted = new CombatantSpec("unlisted", Armor.All[0].Id);
+            Unlisted = new CombatantSpec("unlisted", Armor.Items[0].Id);
         }
 
-        public static Catalog<CombatantSpec> DefaultUnits { get; } = CreateUnits(new[]
+        public static IdTable<CombatantSpec> DefaultUnits { get; } = CreateUnits(new[]
         {
             new CombatantSpec(
                 UnitSpec.WorkerId,
@@ -80,7 +80,7 @@ namespace Rts.Core
                     multipliers: new Dictionary<string, float>(StringComparer.Ordinal) { { ArmorSpec.StructureId, 1.5f } })),
         });
 
-        public static Catalog<CombatantSpec> DefaultBuildings { get; } = CreateBuildings(new[]
+        public static IdTable<CombatantSpec> DefaultBuildings { get; } = CreateBuildings(new[]
         {
             new CombatantSpec(BuildingSpec.HeadquartersId, ArmorSpec.StructureId, sight: 7f),
             new CombatantSpec(BuildingSpec.BarracksId, ArmorSpec.StructureId, sight: 5f),
@@ -88,11 +88,11 @@ namespace Rts.Core
 
         public static CombatSpec Default { get; } = new CombatSpec();
 
-        public Catalog<ArmorSpec> Armor { get; }
+        public IdTable<ArmorSpec> Armor { get; }
 
-        public Catalog<CombatantSpec> Units { get; }
+        public IdTable<CombatantSpec> Units { get; }
 
-        public Catalog<CombatantSpec> Buildings { get; }
+        public IdTable<CombatantSpec> Buildings { get; }
 
         // その場を守るユニットが、守る場所から射程の外へ追いかけてよいマスの数。0 なら動かずに撃つだけ。
         public float GuardLeash { get; }
@@ -103,14 +103,14 @@ namespace Rts.Core
         // units・buildings に書かなかった種類の値。
         public CombatantSpec Unlisted { get; }
 
-        public static Catalog<CombatantSpec> CreateUnits(IReadOnlyList<CombatantSpec> units)
+        public static IdTable<CombatantSpec> CreateUnits(IReadOnlyList<CombatantSpec> units)
         {
-            return new Catalog<CombatantSpec>(units, unit => unit.Id, CombatJson.UnitsItem);
+            return new IdTable<CombatantSpec>(units, unit => unit.Id, CombatJson.UnitsItem, false);
         }
 
-        public static Catalog<CombatantSpec> CreateBuildings(IReadOnlyList<CombatantSpec> buildings)
+        public static IdTable<CombatantSpec> CreateBuildings(IReadOnlyList<CombatantSpec> buildings)
         {
-            return new Catalog<CombatantSpec>(buildings, building => building.Id, CombatJson.BuildingsItem);
+            return new IdTable<CombatantSpec>(buildings, building => building.Id, CombatJson.BuildingsItem, false);
         }
 
         public CombatantSpec ForUnit(string typeId)
@@ -128,15 +128,15 @@ namespace Rts.Core
             return terrainId != null && _sightBlockers.Contains(terrainId);
         }
 
-        private void Check(Catalog<CombatantSpec> combatants, string paramName)
+        private void Check(IdTable<CombatantSpec> combatants, string paramName)
         {
-            foreach (var combatant in combatants.All)
+            foreach (var combatant in combatants.Items)
             {
                 if (!Armor.Contains(combatant.ArmorId))
                 {
                     throw new ArgumentException(
                         paramName + " '" + combatant.Id + "' wears the armor '" + combatant.ArmorId + "', which is not in the armor (known: "
-                        + string.Join(", ", RtsJson.IdsOf(Armor)) + ")",
+                        + string.Join(", ", Armor.Ids) + ")",
                         paramName);
                 }
 
@@ -151,7 +151,7 @@ namespace Rts.Core
                     {
                         throw new ArgumentException(
                             paramName + " '" + combatant.Id + "' has a multiplier for the armor '" + armorId + "', which is not in the armor (known: "
-                            + string.Join(", ", RtsJson.IdsOf(Armor)) + ")",
+                            + string.Join(", ", Armor.Ids) + ")",
                             paramName);
                     }
                 }

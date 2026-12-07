@@ -13,7 +13,7 @@ namespace Rts.Core
 
         public static IReadOnlyList<string> ResourceItemNames { get; } = new[] { RtsJson.IdItem, RtsJson.NameKeyItem, RtsJson.VisualIdItem };
 
-        public static Catalog<ResourceSpec> Parse(string text, string sourceName)
+        public static IdTable<ResourceSpec> Parse(string text, string sourceName)
         {
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields => RtsJson.ReadCatalog(
                 fields, ResourcesItem, ResourceItemNames, Read, resource => resource.Id, ResourceSpec.Create, ResourceSpec.Defaults));

@@ -44,32 +44,32 @@ namespace Rts.Core.Tests
             var factions = FactionsJson.Parse(Text("factions"), "factions.json");
             Assert.That(factions, Is.Not.SameAs(FactionSpec.Defaults));
             Assert.That(
-                factions.All.Select(f => (f.Id, f.NameKey, f.VisualId)),
-                Is.EqualTo(FactionSpec.Defaults.All.Select(f => (f.Id, f.NameKey, f.VisualId))));
+                factions.Items.Select(f => (f.Id, f.NameKey, f.VisualId)),
+                Is.EqualTo(FactionSpec.Defaults.Items.Select(f => (f.Id, f.NameKey, f.VisualId))));
 
             var resources = ResourcesJson.Parse(Text("resources"), "resources.json");
             Assert.That(resources, Is.Not.SameAs(ResourceSpec.Defaults));
             Assert.That(
-                resources.All.Select(r => (r.Id, r.NameKey, r.VisualId)),
-                Is.EqualTo(ResourceSpec.Defaults.All.Select(r => (r.Id, r.NameKey, r.VisualId))));
+                resources.Items.Select(r => (r.Id, r.NameKey, r.VisualId)),
+                Is.EqualTo(ResourceSpec.Defaults.Items.Select(r => (r.Id, r.NameKey, r.VisualId))));
 
             var terrain = TerrainJson.Parse(Text("terrain"), "terrain.json");
             Assert.That(terrain, Is.Not.SameAs(TerrainSpec.Defaults));
             Assert.That(
-                terrain.All.Select(t => (t.Id, t.NameKey, t.VisualId, t.Passable, t.Buildable)),
-                Is.EqualTo(TerrainSpec.Defaults.All.Select(t => (t.Id, t.NameKey, t.VisualId, t.Passable, t.Buildable))));
+                terrain.Items.Select(t => (t.Id, t.NameKey, t.VisualId, t.Passable, t.Buildable)),
+                Is.EqualTo(TerrainSpec.Defaults.Items.Select(t => (t.Id, t.NameKey, t.VisualId, t.Passable, t.Buildable))));
 
             var units = UnitsJson.Parse(Text("units"), "units.json");
             Assert.That(units, Is.Not.SameAs(UnitSpec.Defaults));
             Assert.That(
-                units.All.Select(u => (u.Id, u.NameKey, u.VisualId, u.MaxHealth, u.Speed, u.Radius)),
-                Is.EqualTo(UnitSpec.Defaults.All.Select(u => (u.Id, u.NameKey, u.VisualId, u.MaxHealth, u.Speed, u.Radius))));
+                units.Items.Select(u => (u.Id, u.NameKey, u.VisualId, u.MaxHealth, u.Speed, u.Radius)),
+                Is.EqualTo(UnitSpec.Defaults.Items.Select(u => (u.Id, u.NameKey, u.VisualId, u.MaxHealth, u.Speed, u.Radius))));
 
             var buildings = BuildingsJson.Parse(Text("buildings"), "buildings.json");
             Assert.That(buildings, Is.Not.SameAs(BuildingSpec.Defaults));
             Assert.That(
-                buildings.All.Select(b => (b.Id, b.NameKey, b.VisualId, b.MaxHealth, b.Width, b.Height, b.IsBase)),
-                Is.EqualTo(BuildingSpec.Defaults.All.Select(b => (b.Id, b.NameKey, b.VisualId, b.MaxHealth, b.Width, b.Height, b.IsBase))));
+                buildings.Items.Select(b => (b.Id, b.NameKey, b.VisualId, b.MaxHealth, b.Width, b.Height, b.IsBase)),
+                Is.EqualTo(BuildingSpec.Defaults.Items.Select(b => (b.Id, b.NameKey, b.VisualId, b.MaxHealth, b.Width, b.Height, b.IsBase))));
         }
 
         [Test]

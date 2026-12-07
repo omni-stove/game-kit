@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using GameKit.Core;
 
 namespace Rts.Core
 {
@@ -12,11 +13,11 @@ namespace Rts.Core
 
         public Content(
             RulesSpec rules,
-            Catalog<FactionSpec> factions,
-            Catalog<TerrainSpec> terrain,
-            Catalog<ResourceSpec> resources,
-            Catalog<UnitSpec> units,
-            Catalog<BuildingSpec> buildings,
+            IdTable<FactionSpec> factions,
+            IdTable<TerrainSpec> terrain,
+            IdTable<ResourceSpec> resources,
+            IdTable<UnitSpec> units,
+            IdTable<BuildingSpec> buildings,
             IReadOnlyList<MapSpec> maps)
         {
             Rules = rules ?? throw new ArgumentNullException(nameof(rules));
@@ -71,7 +72,7 @@ namespace Rts.Core
                 var problem = MapCheck.Find(map, terrain, factions, resources, units, buildings);
                 if (problem != null)
                 {
-                    throw new ArgumentException("map '" + map.Id + "' " + problem.Path + ": " + problem.Message, nameof(maps));
+                    throw new ArgumentException("map '" + map.Id + "' " + problem.Item + ": " + problem.Problem, nameof(maps));
                 }
 
                 list.Add(map);
@@ -91,15 +92,15 @@ namespace Rts.Core
 
         public RulesSpec Rules { get; }
 
-        public Catalog<FactionSpec> Factions { get; }
+        public IdTable<FactionSpec> Factions { get; }
 
-        public Catalog<TerrainSpec> Terrain { get; }
+        public IdTable<TerrainSpec> Terrain { get; }
 
-        public Catalog<ResourceSpec> Resources { get; }
+        public IdTable<ResourceSpec> Resources { get; }
 
-        public Catalog<UnitSpec> Units { get; }
+        public IdTable<UnitSpec> Units { get; }
 
-        public Catalog<BuildingSpec> Buildings { get; }
+        public IdTable<BuildingSpec> Buildings { get; }
 
         public IReadOnlyList<MapSpec> Maps { get; }
 

@@ -21,7 +21,7 @@ namespace Rts.Core
             RtsJson.IdItem, RtsJson.NameKeyItem, RtsJson.VisualIdItem, MaxHealthItem, WidthItem, HeightItem, BaseItem,
         };
 
-        public static Catalog<BuildingSpec> Parse(string text, string sourceName)
+        public static IdTable<BuildingSpec> Parse(string text, string sourceName)
         {
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields => RtsJson.ReadCatalog(
                 fields, BuildingsItem, BuildingItemNames, Read, building => building.Id, BuildingSpec.Create, BuildingSpec.Defaults));
