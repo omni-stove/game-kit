@@ -67,7 +67,7 @@ namespace Rts.Core
 
         // 読めなければ既定値に戻す。調整値の誤りで遊べなくならないよう止めずに続け、誤りは problems に残す。
         // 既定値が内容に合わなくても既定値を返すのは、合わない Id を EnemyAi を作るときに断らせ、AI を使わないゲームを止めないため。
-        public static AiSpec Read(Source source, Content content, ICollection<string> problems)
+        public static AiSpec Read(ContentSource source, Content content, ICollection<string> problems)
         {
             _ = content ?? throw new ArgumentNullException(nameof(content));
             _ = problems ?? throw new ArgumentNullException(nameof(problems));

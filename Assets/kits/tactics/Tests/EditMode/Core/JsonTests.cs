@@ -330,11 +330,11 @@ namespace Tactics.Core.Tests
             var problems = new List<string>();
 
             var content = ContentJson.Read(
-                new Source("{ \"minDamage\": 3 }", "rules.json"),
-                new Source(null, "terrain.json"),
-                new Source("{ \"units\": \"none\" }", "units.json"),
-                new Source("{}", "ai.json"),
-                new Source("{}", "map.json"),
+                new ContentSource("{ \"minDamage\": 3 }", "rules.json"),
+                new ContentSource(null, "terrain.json"),
+                new ContentSource("{ \"units\": \"none\" }", "units.json"),
+                new ContentSource("{}", "ai.json"),
+                new ContentSource("{}", "map.json"),
                 problems);
 
             Assert.That(content.Rules.MinDamage, Is.EqualTo(3), "a good file is used even when another is not");
@@ -342,8 +342,8 @@ namespace Tactics.Core.Tests
             Assert.That(content.Units, Is.SameAs(UnitCatalog.Default));
             Assert.That(content.Ai, Is.SameAs(AiCatalog.Default));
             Assert.That(problems, Has.Count.EqualTo(2));
-            Assert.That(problems[0], Does.StartWith(Log.Tag).And.Contain("terrain.json"));
-            Assert.That(problems[1], Does.StartWith(Log.Tag).And.Contain("units.json").And.Contain("'units'"));
+            Assert.That(problems[0], Is.EqualTo("[Tactics] no 'terrain.json' was found; using the built-in defaults"));
+            Assert.That(problems[1], Does.StartWith("[Tactics] ").And.Contain("units.json").And.Contain("'units'").And.EndWith("; using the built-in defaults"));
         }
 
         [Test]
@@ -352,11 +352,11 @@ namespace Tactics.Core.Tests
             var problems = new List<string>();
 
             var content = ContentJson.Read(
-                new Source("{}", "rules.json"),
-                new Source("{}", "terrain.json"),
-                new Source("{}", "units.json"),
-                new Source("{}", "ai.json"),
-                new Source("{ \"rows\": [\"...\", \".?.\"], \"legend\": { \".\": \"plain\" } }", "map.json"),
+                new ContentSource("{}", "rules.json"),
+                new ContentSource("{}", "terrain.json"),
+                new ContentSource("{}", "units.json"),
+                new ContentSource("{}", "ai.json"),
+                new ContentSource("{ \"rows\": [\"...\", \".?.\"], \"legend\": { \".\": \"plain\" } }", "map.json"),
                 problems);
 
             Assert.That(content.Map, Is.SameAs(MapSpec.Default));
@@ -370,11 +370,11 @@ namespace Tactics.Core.Tests
             var problems = new List<string>();
 
             var content = ContentJson.Read(
-                new Source("{}", "rules.json"),
-                new Source("{}", "terrain.json"),
-                new Source("{ \"units\": [ { \"id\": \"orphan\", \"aiId\": \"nobody\" } ] }", "units.json"),
-                new Source("{}", "ai.json"),
-                new Source("{}", "map.json"),
+                new ContentSource("{}", "rules.json"),
+                new ContentSource("{}", "terrain.json"),
+                new ContentSource("{ \"units\": [ { \"id\": \"orphan\", \"aiId\": \"nobody\" } ] }", "units.json"),
+                new ContentSource("{}", "ai.json"),
+                new ContentSource("{}", "map.json"),
                 problems);
 
             Assert.That(content, Is.SameAs(Content.Default));

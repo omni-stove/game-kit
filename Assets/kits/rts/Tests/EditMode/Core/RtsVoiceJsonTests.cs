@@ -126,8 +126,8 @@ namespace Rts.Core.Tests
         {
             var problems = new List<string>();
 
-            var missing = RtsVoiceJson.Read(new Source(null, "Rts/voice"), Content.Default, problems);
-            var broken = RtsVoiceJson.Read(new Source("{ 'maxCount': 0 }".Replace('\'', '"'), "Rts/voice"), Content.Default, problems);
+            var missing = RtsVoiceJson.Read(new ContentSource(null, "Rts/voice"), Content.Default, problems);
+            var broken = RtsVoiceJson.Read(new ContentSource("{ 'maxCount': 0 }".Replace('\'', '"'), "Rts/voice"), Content.Default, problems);
 
             Assert.That(missing, Is.SameAs(RtsVoiceSpec.Default));
             Assert.That(broken, Is.SameAs(RtsVoiceSpec.Default));

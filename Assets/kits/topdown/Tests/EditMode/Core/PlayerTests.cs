@@ -171,11 +171,11 @@ namespace TopDown.Core.Tests
         private static Content Read(string tuning, string rooms, List<string> problems)
         {
             return ContentJson.Read(
-                new Source(tuning, "tuning.json"),
-                new Source("{}", "stamina.json"),
-                new Source("{}", "enemies.json"),
-                new Source("{}", "behaviors.json"),
-                new Source(rooms, "rooms.json"),
+                new ContentSource(tuning, "tuning.json"),
+                new ContentSource("{}", "stamina.json"),
+                new ContentSource("{}", "enemies.json"),
+                new ContentSource("{}", "behaviors.json"),
+                new ContentSource(rooms, "rooms.json"),
                 problems);
         }
     }

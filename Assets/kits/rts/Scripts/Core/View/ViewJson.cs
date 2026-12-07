@@ -55,7 +55,7 @@ namespace Rts.Core
         }
 
         // 読めなければ既定値に戻す。調整値の誤りで遊べなくならないよう止めずに続け、誤りは problems に残す。
-        public static ViewSpec Read(Source source, ICollection<string> problems)
+        public static ViewSpec Read(ContentSource source, ICollection<string> problems)
         {
             _ = problems ?? throw new ArgumentNullException(nameof(problems));
             if (!source.Found)

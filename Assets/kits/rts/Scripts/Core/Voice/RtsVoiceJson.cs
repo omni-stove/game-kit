@@ -83,7 +83,7 @@ namespace Rts.Core
         }
 
         // 読めなければ声の命令の無い既定値に戻す。声が使えなくても、マウスでは遊べるよう止めずに続け、誤りは problems に残す。
-        public static RtsVoiceSpec Read(Source source, Content content, ICollection<string> problems)
+        public static RtsVoiceSpec Read(ContentSource source, Content content, ICollection<string> problems)
         {
             _ = content ?? throw new ArgumentNullException(nameof(content));
             _ = problems ?? throw new ArgumentNullException(nameof(problems));

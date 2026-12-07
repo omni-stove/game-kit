@@ -54,10 +54,10 @@ namespace Rts.Core.Tests
             var problems = new List<string>();
             var content = Skirmish.NewContent();
 
-            Assert.That(StandardMatch.ReadMovement(new Source(null, "Rts/movement"), problems), Is.SameAs(MovementSpec.Default));
-            Assert.That(StandardMatch.ReadMovement(new Source("{ ", "Rts/movement"), problems), Is.SameAs(MovementSpec.Default));
-            Assert.That(StandardMatch.ReadCombat(new Source(null, "Rts/combat"), content, problems), Is.SameAs(CombatSpec.Default));
-            Assert.That(StandardMatch.ReadCombat(new Source(Json.Of("{ 'guardLeash': -1 }"), "Rts/combat"), content, problems), Is.SameAs(CombatSpec.Default));
+            Assert.That(StandardMatch.ReadMovement(new ContentSource(null, "Rts/movement"), problems), Is.SameAs(MovementSpec.Default));
+            Assert.That(StandardMatch.ReadMovement(new ContentSource("{ ", "Rts/movement"), problems), Is.SameAs(MovementSpec.Default));
+            Assert.That(StandardMatch.ReadCombat(new ContentSource(null, "Rts/combat"), content, problems), Is.SameAs(CombatSpec.Default));
+            Assert.That(StandardMatch.ReadCombat(new ContentSource(Json.Of("{ 'guardLeash': -1 }"), "Rts/combat"), content, problems), Is.SameAs(CombatSpec.Default));
             Assert.That(problems, Has.Count.EqualTo(4));
         }
 
@@ -67,8 +67,8 @@ namespace Rts.Core.Tests
             var problems = new List<string>();
             var content = Skirmish.NewContent();
 
-            var movement = StandardMatch.ReadMovement(new Source(Json.Of("{ 'arriveDistance': 0.3 }"), "Rts/movement"), problems);
-            var combat = StandardMatch.ReadCombat(new Source(Json.Of("{ 'guardLeash': 1 }"), "Rts/combat"), content, problems);
+            var movement = StandardMatch.ReadMovement(new ContentSource(Json.Of("{ 'arriveDistance': 0.3 }"), "Rts/movement"), problems);
+            var combat = StandardMatch.ReadCombat(new ContentSource(Json.Of("{ 'guardLeash': 1 }"), "Rts/combat"), content, problems);
 
             Assert.That(problems, Is.Empty);
             Assert.That(movement.ArriveDistance, Is.EqualTo(0.3f));

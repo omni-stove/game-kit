@@ -94,17 +94,17 @@ namespace Rpg.Runtime
         }
 
         // ContentJson.Read に渡す読み口。空の欄は書いていないファイルとして、その分の既定を読ませる。
-        public Source Source(ContentFile file)
+        public GameKit.Core.ContentSource Source(ContentFile file)
         {
             return SourceOf(Get(file), ContentFiles.ResourcePathOf(file));
         }
 
-        public Source Source(FieldFile file)
+        public GameKit.Core.ContentSource Source(FieldFile file)
         {
             return SourceOf(Get(file), FieldFiles.ResourcePathOf(file));
         }
 
-        public Source MenuSource()
+        public GameKit.Core.ContentSource MenuSource()
         {
             return SourceOf(Menu, MenuJson.ResourcePath);
         }
@@ -120,9 +120,9 @@ namespace Rpg.Runtime
             return asset != null ? asset : fallback;
         }
 
-        private static Source SourceOf(TextAsset asset, string resourcePath)
+        private static GameKit.Core.ContentSource SourceOf(TextAsset asset, string resourcePath)
         {
-            return asset != null ? new Source(asset.text, asset.name) : new Source(null, "Resources/" + resourcePath + ".json");
+            return asset != null ? new GameKit.Core.ContentSource(asset.text, asset.name) : new GameKit.Core.ContentSource(null, "Resources/" + resourcePath + ".json");
         }
 
         private static void Defined<T>(T file)

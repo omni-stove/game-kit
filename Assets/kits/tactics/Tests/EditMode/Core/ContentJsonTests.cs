@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace Tactics.Core.Tests
@@ -66,22 +67,22 @@ namespace Tactics.Core.Tests
             var problems = new List<string>();
 
             var content = ContentJson.Read(
-                new Source(null, "rules.json"),
-                new Source(null, "terrain.json"),
-                new Source(null, "units.json"),
-                new Source(null, "ai.json"),
-                new Source(null, "map.json"),
+                new ContentSource(null, "rules.json"),
+                new ContentSource(null, "terrain.json"),
+                new ContentSource(null, "units.json"),
+                new ContentSource(null, "ai.json"),
+                new ContentSource(null, "map.json"),
                 problems);
 
             Assert.That(content.Rules, Is.SameAs(RulesSpec.Default));
             Assert.That(content.Map, Is.SameAs(MapSpec.Default));
             Assert.That(problems, Is.EqualTo(new[]
             {
-                Log.SourceMissing("rules.json"),
-                Log.SourceMissing("terrain.json"),
-                Log.SourceMissing("units.json"),
-                Log.SourceMissing("ai.json"),
-                Log.SourceMissing("map.json"),
+                "[Tactics] no 'rules.json' was found; using the built-in defaults",
+                "[Tactics] no 'terrain.json' was found; using the built-in defaults",
+                "[Tactics] no 'units.json' was found; using the built-in defaults",
+                "[Tactics] no 'ai.json' was found; using the built-in defaults",
+                "[Tactics] no 'map.json' was found; using the built-in defaults",
             }));
         }
 
@@ -95,7 +96,7 @@ namespace Tactics.Core.Tests
             Assert.That(content.Rules, Is.SameAs(RulesSpec.Default));
             Assert.That(content.Units.Contains("knight"), Is.True, "the units file still counts");
             Assert.That(problems, Has.Count.EqualTo(1));
-            Assert.That(problems[0], Does.StartWith(Log.Tag).And.Contain("rules.json"));
+            Assert.That(problems[0], Does.StartWith("[Tactics] ").And.Contain("rules.json").And.EndWith("; using the built-in defaults"));
         }
 
         [Test]
@@ -147,11 +148,11 @@ namespace Tactics.Core.Tests
         private static Content Read(string rules, string terrain, string units, string ai, string map, ICollection<string> problems)
         {
             return ContentJson.Read(
-                new Source(rules, "rules.json"),
-                new Source(terrain, "terrain.json"),
-                new Source(units, "units.json"),
-                new Source(ai, "ai.json"),
-                new Source(map, "map.json"),
+                new ContentSource(rules, "rules.json"),
+                new ContentSource(terrain, "terrain.json"),
+                new ContentSource(units, "units.json"),
+                new ContentSource(ai, "ai.json"),
+                new ContentSource(map, "map.json"),
                 problems);
         }
     }

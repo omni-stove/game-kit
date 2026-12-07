@@ -57,9 +57,9 @@ namespace Rpg.Core.Tests
             Assert.That(GameSaveJson.Write(loaded), Is.EqualTo(saved));
         }
 
-        private static Source Source(ContentFile file)
+        private static ContentSource Source(ContentFile file)
         {
-            return new Source(File.ReadAllText(PathOf(file)), ContentFiles.ResourcePathOf(file) + ".json");
+            return new ContentSource(File.ReadAllText(PathOf(file)), ContentFiles.ResourcePathOf(file) + ".json");
         }
 
         // Unity はプロジェクトのルートで、dotnet は bin の下で走らせるので、両方から上へ探す。

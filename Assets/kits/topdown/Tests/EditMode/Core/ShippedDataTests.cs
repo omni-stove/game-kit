@@ -136,9 +136,9 @@ namespace TopDown.Core.Tests
                 Source("tuning.json"), Source("stamina.json"), Source("enemies.json"), Source("behaviors.json"), Source("rooms.json"), problems);
         }
 
-        private static Source Source(string file)
+        private static ContentSource Source(string file)
         {
-            return new Source(File.ReadAllText(PathOf(file)), file);
+            return new ContentSource(File.ReadAllText(PathOf(file)), file);
         }
 
         private static void AssertSameAttack(AttackSpec actual, AttackSpec expected, string owner)

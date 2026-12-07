@@ -10,13 +10,13 @@ namespace Rts.Core
     public static class ContentJson
     {
         public static Content Read(
-            Source rules,
-            Source factions,
-            Source terrain,
-            Source resources,
-            Source units,
-            Source buildings,
-            Source maps,
+            ContentSource rules,
+            ContentSource factions,
+            ContentSource terrain,
+            ContentSource resources,
+            ContentSource units,
+            ContentSource buildings,
+            ContentSource maps,
             DefeatKinds defeatKinds,
             ICollection<string> problems)
         {
@@ -54,23 +54,14 @@ namespace Rts.Core
             }
         }
 
-        private static T ReadOne<T>(Source source, Func<string, string, T> parse, T fallback, ICollection<string> problems)
+        private static T ReadOne<T>(ContentSource source, Func<string, string, T> parse, T fallback, ICollection<string> problems)
         {
-            if (!source.Found)
-            {
-                problems.Add(Log.SourceMissing(source.Name));
-                return fallback;
-            }
+            return ContentSourceReader.ReadOr(source, parse, fallback, (problem, detail) => problems.Add(Describe(problem, detail)));
+        }
 
-            try
-            {
-                return parse(source.Text, source.Name);
-            }
-            catch (TuningJsonException e)
-            {
-                problems.Add(Log.SourceRejected(e.Message));
-                return fallback;
-            }
+        internal static string Describe(ContentSourceProblem problem, string detail)
+        {
+            return problem == ContentSourceProblem.Missing ? Log.SourceMissing(detail) : Log.SourceRejected(detail);
         }
     }
 }

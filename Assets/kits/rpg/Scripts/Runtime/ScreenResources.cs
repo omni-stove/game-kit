@@ -26,10 +26,10 @@ namespace Rpg.Runtime
             return Resources.Load<TextAsset>(InputPath);
         }
 
-        private static Source Load(string path)
+        private static GameKit.Core.ContentSource Load(string path)
         {
             var asset = Resources.Load<TextAsset>(path);
-            return new Source(asset != null ? asset.text : null, path + ".json");
+            return new GameKit.Core.ContentSource(asset != null ? asset.text : null, path + ".json");
         }
     }
 }

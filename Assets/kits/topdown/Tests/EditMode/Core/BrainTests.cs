@@ -326,11 +326,11 @@ namespace TopDown.Core.Tests
         private static Content Read(string behaviors, List<string> problems)
         {
             return ContentJson.Read(
-                new Source("{}", "tuning.json"),
-                new Source("{}", "stamina.json"),
-                new Source("{}", "enemies.json"),
-                new Source(behaviors, "behaviors.json"),
-                new Source("{}", "rooms.json"),
+                new ContentSource("{}", "tuning.json"),
+                new ContentSource("{}", "stamina.json"),
+                new ContentSource("{}", "enemies.json"),
+                new ContentSource(behaviors, "behaviors.json"),
+                new ContentSource("{}", "rooms.json"),
                 problems);
         }
 

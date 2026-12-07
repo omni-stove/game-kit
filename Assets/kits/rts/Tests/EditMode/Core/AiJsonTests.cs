@@ -102,17 +102,17 @@ namespace Rts.Core.Tests
         {
             var problems = new List<string>();
 
-            Assert.That(AiJson.Read(new Source(null, "Rts/ai"), Content.Default, problems), Is.SameAs(AiSpec.Default));
+            Assert.That(AiJson.Read(new ContentSource(null, "Rts/ai"), Content.Default, problems), Is.SameAs(AiSpec.Default));
             Assert.That(problems, Has.Count.EqualTo(1));
             Assert.That(problems[0], Does.Contain("Rts/ai"));
 
             problems.Clear();
-            Assert.That(AiJson.Read(new Source(Json.Of("{ 'difficulties': [ { 'id': 'x', 'attackArmySize': -1 } ] }"), "Rts/ai"), Content.Default, problems), Is.SameAs(AiSpec.Default));
+            Assert.That(AiJson.Read(new ContentSource(Json.Of("{ 'difficulties': [ { 'id': 'x', 'attackArmySize': -1 } ] }"), "Rts/ai"), Content.Default, problems), Is.SameAs(AiSpec.Default));
             Assert.That(problems, Has.Count.EqualTo(1));
             Assert.That(problems[0], Does.Contain("attackArmySize"));
 
             problems.Clear();
-            Assert.That(AiJson.Read(new Source(Shipped(), "Rts/ai"), Content.Default, problems), Is.Not.SameAs(AiSpec.Default));
+            Assert.That(AiJson.Read(new ContentSource(Shipped(), "Rts/ai"), Content.Default, problems), Is.Not.SameAs(AiSpec.Default));
             Assert.That(problems, Is.Empty);
         }
 
