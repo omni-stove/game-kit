@@ -267,7 +267,7 @@ namespace RailShooter.Tests
             Assert.That(_bootstrap.Game.IsRolling, Is.False);
 
             Assert.That(_bootstrap.Frame(InputFrame.None, 1f / _bootstrap.View.StepsPerSecond), Is.EqualTo(1));
-            Assert.That(_bootstrap.Game.IsRolling, Is.True,"the press is carried to the next step");
+            Assert.That(_bootstrap.Game.IsRolling, Is.True, "the press is carried to the next step");
         }
 
         [Test]
