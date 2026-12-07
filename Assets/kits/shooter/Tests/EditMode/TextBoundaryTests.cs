@@ -42,8 +42,6 @@ namespace Shooter.Tests.EditMode
             "Shooter.Progression",
             "Shooter.Campaign.Core",
             "Shooter.Campaign",
-            "Shooter.Aircraft.Core",
-            "Shooter.Aircraft",
             "Shooter.Stealth.Core",
             "Shooter.Stealth",
         };

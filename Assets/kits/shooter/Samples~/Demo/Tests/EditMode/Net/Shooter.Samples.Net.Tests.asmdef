@@ -10,8 +10,6 @@
         "Shooter.Core.Extraction",
         "Shooter.Core.Presentation",
         "Shooter.Core.Vehicle",
-        "Shooter.Aircraft.Core",
-        "Shooter.Aircraft",
         "Shooter.Campaign.Core",
         "Shooter.Campaign",
         "Shooter.Stealth.Core",
