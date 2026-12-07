@@ -172,7 +172,8 @@ namespace Platformer.Core.Tests
             var spec = SpecJson.Read(null, "Platformer/tuning", problems);
 
             Assert.That(spec, Is.SameAs(Spec.Default));
-            Assert.That(problems, Is.EqualTo(new[] { "[Platformer] no 'Platformer/tuning' was found; using the built-in defaults" }));
+            Assert.That(problems, Has.Count.EqualTo(1));
+            Assert.That(problems[0], Is.EqualTo("[Platformer] no 'Platformer/tuning' was found; using the built-in defaults"));
         }
 
         [Test]
@@ -182,7 +183,8 @@ namespace Platformer.Core.Tests
 
             SpecJson.Read(null, null, problems);
 
-            Assert.That(problems, Is.EqualTo(new[] { "[Platformer] no '' was found; using the built-in defaults" }));
+            Assert.That(problems, Has.Count.EqualTo(1));
+            Assert.That(problems[0], Is.EqualTo("[Platformer] no '' was found; using the built-in defaults"));
         }
 
         [Test]
