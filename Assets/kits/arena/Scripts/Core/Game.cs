@@ -223,6 +223,11 @@ namespace Arena.Core
                 if (fighter.Robot.Health.IsDead && !fighter.IsReported)
                 {
                     fighter.IsReported = true;
+                    foreach (var emitter in fighter.Emitters)
+                    {
+                        emitter.Cancel();
+                    }
+
                     _session.ReportDeath(fighter.Robot.Id);
                 }
             }
@@ -441,7 +446,7 @@ namespace Arena.Core
             {
                 var wasAlive = !target.Robot.Health.IsDead;
                 target.Robot.Health.TakeDamage(hit.Damage);
-                if (down == DownHit.KnockedDown)
+                if (down == DownHit.KnockedDown || target.Robot.Health.IsDead)
                 {
                     // 転んだ機体は撃てないので、まだ出していない弾を起き上がった後に出さない。
                     foreach (var emitter in target.Emitters)

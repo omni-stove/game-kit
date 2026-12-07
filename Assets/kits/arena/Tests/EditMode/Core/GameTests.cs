@@ -423,9 +423,9 @@ namespace Arena.Core.Tests
             Assert.Throws<ArgumentException>(() => game.Step(new[] { InputFrame.None }, _step));
             Assert.Throws<ArgumentException>(() => game.Step(new InputFrame[3], _step));
             Assert.Throws<InvalidOperationException>(() => game.Start());
-            Assert.Throws<ArgumentNullException>(() => new HealthShareWin(null, new Health[0]));
-            Assert.Throws<ArgumentNullException>(() => new HealthShareWin(new Side[0], null));
-            Assert.Throws<ArgumentException>(() => new HealthShareWin(new[] { Side.Alpha }, new Health[0]));
+            Assert.Throws<ArgumentNullException>(() => new HealthShareWin(null, Array.Empty<Health>()));
+            Assert.Throws<ArgumentNullException>(() => new HealthShareWin(Array.Empty<Side>(), null));
+            Assert.Throws<ArgumentException>(() => new HealthShareWin(new[] { Side.Alpha }, Array.Empty<Health>()));
             Assert.Throws<ArgumentException>(() => new HealthShareWin(new[] { Side.Alpha }, new Health[] { null }));
         }
 
