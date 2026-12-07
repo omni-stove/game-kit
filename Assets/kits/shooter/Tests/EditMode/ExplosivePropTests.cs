@@ -270,10 +270,10 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
-        public void TheIdFallsBackToTheObjectName()
+        public void TheIdDoesNotFallBackToTheObjectName()
         {
             var barrel = CreateProp("Barrel", Vector3.zero, ExplosivePropSpec.Default);
-            Assert.That(barrel.Id, Is.EqualTo("Barrel"));
+            Assert.That(barrel.Id, Is.Empty);
 
             barrel.Id = "Custom";
             Assert.That(barrel.Id, Is.EqualTo("Custom"));

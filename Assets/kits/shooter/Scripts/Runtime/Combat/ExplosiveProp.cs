@@ -16,8 +16,8 @@ namespace Shooter.Runtime
         // StructureDamage は被害の出どころを渡さないので、置き物の爆発が被害を配っている最中かどうかで連鎖を見分ける。
         private static int _blastDepth;
 
-        [SerializeField, Tooltip("ログの識別子。空なら GameObject の名前")]
-        private string _id;
+        [SerializeField, Tooltip("ログの識別子。空にはできない")]
+        private string _id = string.Empty;
 
         [SerializeField, Tooltip("この置き物の値のアセット。配線すると下の耐久・ダメージ・半径・連鎖・燃え方の代わりにこれを読む。空なら下の値を使う")]
         private ExplosivePropDefinition _definition;
@@ -57,8 +57,8 @@ namespace Shooter.Runtime
 
         public string Id
         {
-            get => string.IsNullOrEmpty(_id) ? name : _id;
-            set => _id = value;
+            get => RequiredId.Of(_id);
+            set => _id = value ?? string.Empty;
         }
 
         public ExplosivePropDefinition Definition => _definition;
@@ -80,6 +80,12 @@ namespace Shooter.Runtime
         private void Awake()
         {
             TryEnsureCharge();
+        }
+
+        // 置く側が AddComponent の直後に Id を渡せるよう、Awake でなく Start で見る。
+        private void Start()
+        {
+            RequiredId.Report(_id, LogTag, "explosive prop", this);
         }
 
         private void Update()

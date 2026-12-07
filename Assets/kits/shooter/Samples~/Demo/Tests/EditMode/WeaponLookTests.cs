@@ -77,6 +77,25 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheMagazinePartIsTheMagazineSocket()
+        {
+            var root = new GameObject("Carbine");
+            try
+            {
+                AllLooks()["Carbine556"].Build(root.transform, (paint, color) => null, castShadows: false);
+
+                var magazine = new Shooter.Runtime.WeaponSockets(root.transform).Magazine;
+                Assert.That(magazine, Is.Not.Null, "the magazine part carries the socket mark");
+                Assert.That(magazine.name, Is.EqualTo(WeaponLook.MagazineName));
+                Assert.That(magazine.GetComponent<MeshFilter>().sharedMesh, Is.Not.Null, "the arms move the part itself");
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
         public void TheMeleeWeaponsGetABarAClubAndABladeFromTheirSwings()
         {
             var looks = Looks();

@@ -222,6 +222,27 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void AnAbilityWithoutAnIdIsRejectedInsteadOfUsingTheAssetName()
+        {
+            var unnamed = ScriptableObject.CreateInstance<NullAbilityDefinition>();
+            try
+            {
+                unnamed.name = "AssetName";
+                Assert.That(unnamed.Id, Is.Empty, "the asset name does not stand in for the id");
+
+                var e = Assert.Throws<AbilityDefinitionException>(() => unnamed.ToSpec());
+                Assert.That(e.Message, Is.EqualTo(RequiredId.Missing(AbilityDefinition.LogTag, "ability", "AssetName")));
+
+                unnamed.Id = "  dash  ";
+                Assert.That(unnamed.ToSpec().Id, Is.EqualTo("dash"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(unnamed);
+            }
+        }
+
+        [Test]
         public void EquippingAHeldSlotChecksItsArguments()
         {
             var slot = new AbilitySlot(_null.ToSpec());

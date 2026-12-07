@@ -16,6 +16,7 @@ namespace Shooter.Runtime
         private ShotAttribution? _lastAttribution;
         private bool _exploded;
         private bool _burnTicking;
+        private bool _namesDamageable;
 
         public event Action<Vehicle, VehicleDamageStage> DamageStageChanged;
 
@@ -91,6 +92,13 @@ namespace Shooter.Runtime
                 _damageable = gameObject.AddComponent<Damageable>();
                 _damageable.MaxHealth = Mathf.Max(1, _maxHealth);
                 _damageable.ResetHealth();
+            }
+
+            // 乗り物の Damageable は乗り物が足すかシーンに Id なしで置かれるので、空のまま読み込み時のエラーにせず乗り物の Id で埋める。
+            if (_damageable.Id.Length == 0)
+            {
+                _namesDamageable = true;
+                _damageable.Id = _definition != null ? _definition.Id : _vehicleId;
             }
 
             // 乗り物が壊れるのは人が倒れるのと違うので、キルフィードと得点に載せない。

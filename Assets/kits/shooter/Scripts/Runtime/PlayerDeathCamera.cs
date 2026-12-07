@@ -28,8 +28,11 @@ namespace Shooter.Runtime
         [SerializeField, Min(0f), Tooltip("自由カメラ (Free) を倒し切ったときの速さ (m/s)")]
         private float _freeSpeed = DeathCamFraming.DefaultFreeSpeed;
 
-        [SerializeField, Min(_minKillCamSeconds), Tooltip("キルカム (KillCam) で再生する、倒される直前の長さ (秒)")]
+        [SerializeField, Min(0f), Tooltip("キルカム (KillCam) で再生する、倒される直前の長さ (秒)。下の最短より短ければ最短にする")]
         private float _killCamSeconds = KillCamBuffer.DefaultSeconds;
+
+        [SerializeField, Min(0.01f), Tooltip("キルカム (KillCam) で再生する長さの最短 (秒)")]
+        private float _minKillCamSeconds = DefaultMinKillCamSeconds;
 
         [SerializeField, Min(0.01f), Tooltip("キルカム (KillCam) の再生の速さ (1 で記録どおり、0.5 で半分の速さ)")]
         private float _killCamSpeed = 1f;
@@ -51,7 +54,7 @@ namespace Shooter.Runtime
         // 後から出てきた相手を拾うため、キルカムの姿勢をためる相手をこの間隔で場から探し直す。
         public const float KillCamScanSeconds = 1f;
 
-        private const float _minKillCamSeconds = 0.1f;
+        public const float DefaultMinKillCamSeconds = 0.1f;
 
         private readonly DeathCamSwitch _switch = new DeathCamSwitch();
 
@@ -150,13 +153,28 @@ namespace Shooter.Runtime
         // 変えるとためておく長さが変わるので、それまでにためた姿勢は捨てる。
         public float KillCamSeconds
         {
-            get => _killCamSeconds;
+            get => Mathf.Max(MinKillCamSeconds, _killCamSeconds);
             set
             {
-                var seconds = float.IsNaN(value) || float.IsInfinity(value) ? KillCamBuffer.DefaultSeconds : Mathf.Max(_minKillCamSeconds, value);
+                var seconds = float.IsNaN(value) || float.IsInfinity(value) ? KillCamBuffer.DefaultSeconds : Mathf.Max(MinKillCamSeconds, value);
                 if (seconds != _killCamSeconds)
                 {
                     _killCamSeconds = seconds;
+                    ClearKillCamSubjects();
+                }
+            }
+        }
+
+        // 変えると今の長さが最短を下回ることがあるので、ためた姿勢は捨てて新しい長さでため直す。
+        public float MinKillCamSeconds
+        {
+            get => FiniteOr(Mathf.Max(0.01f, _minKillCamSeconds), DefaultMinKillCamSeconds);
+            set
+            {
+                var seconds = FiniteOr(Mathf.Max(0.01f, value), DefaultMinKillCamSeconds);
+                if (seconds != _minKillCamSeconds)
+                {
+                    _minKillCamSeconds = seconds;
                     ClearKillCamSubjects();
                 }
             }
@@ -326,7 +344,7 @@ namespace Shooter.Runtime
                 }
             }
 
-            _killCamSubjects.Add(new KillCamSubject(target, new KillCamBuffer(_killCamSeconds)));
+            _killCamSubjects.Add(new KillCamSubject(target, new KillCamBuffer(KillCamSeconds)));
         }
 
         // 倒した者は撃った者 (照準のルートなど体の子のこともある) なので、同じものが無ければ親子の関係でも探す

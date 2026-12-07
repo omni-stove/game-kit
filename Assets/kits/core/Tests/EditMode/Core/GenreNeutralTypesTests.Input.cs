@@ -16,6 +16,10 @@ namespace GameKit.Core.Tests
             typeof(GamepadSwap),
             typeof(GamepadSwapPair),
             typeof(DirectionalKeys),
+            typeof(KeySharingRule),
+            typeof(KeySharingSpec),
+            typeof(KeySharingJson),
+            typeof(KeySharingLog),
         };
     }
 }

@@ -41,7 +41,7 @@ namespace Shooter.Runtime
         [SerializeField, Min(0.01f), Tooltip("抜け殻が消えるまでの秒数")]
         private float _lifetime = DefaultLifetime;
 
-        [SerializeField, Tooltip("ログに出す識別子。空なら GameObject の名前")]
+        [SerializeField, Tooltip("ログに出す識別子。空なら Bind した Damageable の Id")]
         private string _id = string.Empty;
 
         [SerializeField, Tooltip("ラグドールの対応表。空なら Resources の Presentation/RagdollCatalog を読む")]
@@ -102,8 +102,14 @@ namespace Shooter.Runtime
 
         public string Id
         {
-            get => string.IsNullOrEmpty(_id) ? name : _id;
+            get => RequiredId.Of(_id);
             set => _id = value ?? string.Empty;
+        }
+
+        // Attach の直後に Bind で Id を受け取れるよう、Awake でなく Start で見る。
+        private void Start()
+        {
+            RequiredId.Report(_id, LogTag, "death body", this);
         }
 
         public RagdollCatalog RagdollCatalog
@@ -220,7 +226,7 @@ namespace Shooter.Runtime
             Mode = mode;
             Unbind();
             _target = target;
-            if (string.IsNullOrEmpty(_id))
+            if (string.IsNullOrWhiteSpace(_id))
             {
                 _id = target.Id;
             }
