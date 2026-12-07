@@ -4,13 +4,21 @@
       "id": "6b1f3c2a-8d4e-4a7b-9c1d-2e5f8a0b3c4d",
       "nameKey": "rpg.item.potion.name",
       "descriptionKey": "rpg.item.potion.description",
-      "price": 10
+      "price": 10,
+      "battle": { "target": "OneAlly", "kind": "Heal", "power": 0, "flat": 20 }
     },
     {
       "id": "a3d2e1f0-5b6c-4d7e-8f9a-0b1c2d3e4f5a",
       "nameKey": "rpg.item.ether.name",
       "descriptionKey": "rpg.item.ether.description",
       "price": 30
+    },
+    {
+      "id": "b7c8d9e0-6f1a-4b2c-9d3e-4f5a6b7c8d9e",
+      "nameKey": "rpg.item.antidote.name",
+      "descriptionKey": "rpg.item.antidote.description",
+      "price": 8,
+      "battle": { "target": "OneAlly", "kind": "Cure", "statusId": "poison" }
     }
   ]
 }

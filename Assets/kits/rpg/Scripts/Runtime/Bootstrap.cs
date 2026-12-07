@@ -531,10 +531,21 @@ namespace Rpg.Runtime
             var facing = Field.Facing;
             var x = Field.X + FieldDirections.Dx(facing);
             var y = Field.Y + FieldDirections.Dy(facing);
-            if (Field.Check() == FieldActionResult.NoRoom && map != null)
+            var result = Field.Check();
+            if (map == null)
             {
-                var chest = map.ChestAt(x, y);
-                Debug.Log(Log.ChestNoRoom(map.Id, chest != null ? chest.Id : string.Empty), this);
+                return;
+            }
+
+            var chest = map.ChestAt(x, y);
+            var chestId = chest != null ? chest.Id : string.Empty;
+            if (result == FieldActionResult.NoRoom)
+            {
+                Debug.Log(Log.ChestNoRoom(map.Id, chestId), this);
+            }
+            else if (result == FieldActionResult.WalletFull)
+            {
+                Debug.Log(Log.ChestWalletFull(map.Id, chestId), this);
             }
         }
 

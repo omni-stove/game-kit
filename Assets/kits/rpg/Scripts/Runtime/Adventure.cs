@@ -335,7 +335,7 @@ namespace Rpg.Runtime
             Detach();
             _game = game;
             _field = Bootstrap.Field;
-            BattleMode = new BattleMode(BattleSpec.Default, _seed);
+            BattleMode = new BattleMode(game.Content.BattleSpec, _seed);
             MenuMode = new MenuMode(game, MenuSpec);
             game.Modes.Register(BattleMode);
             game.Modes.Register(MenuMode);

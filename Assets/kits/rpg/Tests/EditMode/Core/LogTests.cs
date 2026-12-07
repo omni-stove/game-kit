@@ -52,6 +52,7 @@ namespace Rpg.Core.Tests
                 Log.Chose("elder-talk", 1, "elder.no"),
                 Log.ChestOpened("village", "chest", 5),
                 Log.ChestNoRoom("village", "chest"),
+                Log.ChestWalletFull("village", "chest"),
             };
 
             foreach (var line in lines)
