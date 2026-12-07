@@ -106,9 +106,22 @@ namespace GameKit.Runtime.Tests
             var applied = ControlSettings.Default.With(ControlValue.UiScale, 130);
             AppliedControlSettings.Apply(applied);
 
-            AppliedControlSettings.Configure(new AppliedControlSettingsOptions(_optionsBefore.Game, _optionsBefore.Apply));
+            AppliedControlSettings.Configure(new AppliedControlSettingsOptions(_optionsBefore.Game, _optionsBefore.Apply, _optionsBefore.Defaults));
 
             Assert.That(AppliedControlSettings.Current, Is.SameAs(applied));
+        }
+
+        // 保存された値はプレイヤーごとに違うので、データから読んだ範囲で読み直したことを確かめる。
+        [Test]
+        public void ConfiguringOtherDataDefaultsReadsTheSavedSettingsAgainWithThem()
+        {
+            var defaults = ControlSettings.DefaultsFromJson("{\"uiScale\":{\"min\":90,\"max\":130,\"default\":110}}", out _);
+            AppliedControlSettings.Apply(ControlSettings.Default);
+
+            AppliedControlSettings.Configure(new AppliedControlSettingsOptions(_optionsBefore.Game, _optionsBefore.Apply, defaults));
+
+            Assert.That(AppliedControlSettings.Options.Defaults, Is.SameAs(defaults));
+            Assert.That(AppliedControlSettings.Current.Range(ControlValue.UiScale), Is.EqualTo(new ControlValueRange(90, 130, 110)));
         }
 
         [Test]
@@ -129,6 +142,7 @@ namespace GameKit.Runtime.Tests
             Assert.Throws<ArgumentNullException>(() => AppliedControlSettings.Configure(null));
             Assert.That(AppliedControlSettingsOptions.Default.Game, Is.Null);
             Assert.That(AppliedControlSettingsOptions.Default.Apply, Is.Null);
+            Assert.That(AppliedControlSettingsOptions.Default.Defaults, Is.Null);
         }
     }
 }

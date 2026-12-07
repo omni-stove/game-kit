@@ -57,6 +57,9 @@ namespace GameKit.Core
         private const string _standardPaletteName = "standard";
         private const string _redGreenPaletteName = "redGreen";
         private const string _blueYellowPaletteName = "blueYellow";
+        private const string _rangeMinKey = "min";
+        private const string _rangeMaxKey = "max";
+        private const string _rangeDefaultKey = "default";
 
         private static readonly ControlValue[] _values =
         {
@@ -84,7 +87,7 @@ namespace GameKit.Core
         };
 
         // ControlValue に入れないのは、ジャイロの感度は On/Off などと GyroFields にまとめて持ち、設定画面でもジャイロの無い機器では一緒に触れなくするため。
-        // Default が GyroFields.Default で読むので、Default より前に置く。
+        // Default が組み込みの範囲の表から読むので、Default より前に置く。
         public static ControlValueRange GyroSensitivityRange { get; } = new ControlValueRange(10, 500, 100);
 
         // 古い形式に無い値を、欠けた値として警告しないために、その値を書き始めた形式のバージョンを持つ。
@@ -119,18 +122,11 @@ namespace GameKit.Core
             new RootKey(AccessibilityKey, AccessibilityVersion),
         };
 
-        public static ControlSettings Default { get; } = new ControlSettings(
-            DefaultValues(),
-            false,
-            ColorPalette.Standard,
-            false,
-            false,
-            true,
-            AutoRegion,
-            false,
-            GyroFields.Default,
-            AccessibilitySettings.Default,
-            null);
+        private static readonly RangeTable _builtInRanges = new RangeTable(_ranges, GyroSensitivityRange);
+
+        public static ControlSettings Default { get; } = DefaultsWith(_builtInRanges);
+
+        private readonly RangeTable _limits;
 
         private readonly int[] _amounts;
 
@@ -155,6 +151,7 @@ namespace GameKit.Core
         private readonly IGameControlSettings _game;
 
         private ControlSettings(
+            RangeTable limits,
             int[] amounts,
             bool showNetStats,
             ColorPalette palette,
@@ -167,6 +164,7 @@ namespace GameKit.Core
             AccessibilitySettings accessibility,
             IGameControlSettings game)
         {
+            _limits = limits;
             _accessibility = accessibility;
             _amounts = amounts;
             _showNetStats = showNetStats;
@@ -188,6 +186,14 @@ namespace GameKit.Core
         }
 
         public static bool IsValidRegion(string region) => ServerRegion.IsValid(region);
+
+        // データの範囲を静的な RangeOf に入れず設定ごとに持つのは、範囲を変えたデータが、同じプロセスで別のキーやデータから読む設定に移らないようにするため。
+        public ControlValueRange Range(ControlValue value)
+        {
+            return _limits.Values[ValueIndex(value)];
+        }
+
+        public ControlValueRange GyroRange => _limits.Gyro;
 
         public int Get(ControlValue value)
         {
@@ -265,7 +271,7 @@ namespace GameKit.Core
         public ControlSettings With(ControlValue value, int amount)
         {
             var index = ValueIndex(value);
-            var range = _ranges[index];
+            var range = _limits.Values[index];
             if (!range.Contains(amount))
             {
                 throw new ArgumentOutOfRangeException(
@@ -282,7 +288,7 @@ namespace GameKit.Core
             var amounts = (int[])_amounts.Clone();
             amounts[index] = amount;
             return new ControlSettings(
-                amounts, _showNetStats, _palette, _showSubtitles, _invertLookY, _rumbleEnabled,
+                _limits, amounts, _showNetStats, _palette, _showSubtitles, _invertLookY, _rumbleEnabled,
                 _quickMatchRegion, _telemetryConsent, _gyro, _accessibility, _game);
         }
 
@@ -291,7 +297,7 @@ namespace GameKit.Core
             return show == _showNetStats
                 ? this
                 : new ControlSettings(
-                    _amounts, show, _palette, _showSubtitles, _invertLookY, _rumbleEnabled,
+                    _limits, _amounts, show, _palette, _showSubtitles, _invertLookY, _rumbleEnabled,
                     _quickMatchRegion, _telemetryConsent, _gyro, _accessibility, _game);
         }
 
@@ -301,7 +307,7 @@ namespace GameKit.Core
             return palette == _palette
                 ? this
                 : new ControlSettings(
-                    _amounts, _showNetStats, palette, _showSubtitles, _invertLookY, _rumbleEnabled,
+                    _limits, _amounts, _showNetStats, palette, _showSubtitles, _invertLookY, _rumbleEnabled,
                     _quickMatchRegion, _telemetryConsent, _gyro, _accessibility, _game);
         }
 
@@ -310,7 +316,7 @@ namespace GameKit.Core
             return show == _showSubtitles
                 ? this
                 : new ControlSettings(
-                    _amounts, _showNetStats, _palette, show, _invertLookY, _rumbleEnabled,
+                    _limits, _amounts, _showNetStats, _palette, show, _invertLookY, _rumbleEnabled,
                     _quickMatchRegion, _telemetryConsent, _gyro, _accessibility, _game);
         }
 
@@ -319,7 +325,7 @@ namespace GameKit.Core
             return invert == _invertLookY
                 ? this
                 : new ControlSettings(
-                    _amounts, _showNetStats, _palette, _showSubtitles, invert, _rumbleEnabled,
+                    _limits, _amounts, _showNetStats, _palette, _showSubtitles, invert, _rumbleEnabled,
                     _quickMatchRegion, _telemetryConsent, _gyro, _accessibility, _game);
         }
 
@@ -333,7 +339,7 @@ namespace GameKit.Core
             return enabled == _rumbleEnabled
                 ? this
                 : new ControlSettings(
-                    _amounts, _showNetStats, _palette, _showSubtitles, _invertLookY, enabled,
+                    _limits, _amounts, _showNetStats, _palette, _showSubtitles, _invertLookY, enabled,
                     _quickMatchRegion, _telemetryConsent, _gyro, _accessibility, _game);
         }
 
@@ -364,7 +370,7 @@ namespace GameKit.Core
             return region == _quickMatchRegion
                 ? this
                 : new ControlSettings(
-                    _amounts, _showNetStats, _palette, _showSubtitles, _invertLookY, _rumbleEnabled,
+                    _limits, _amounts, _showNetStats, _palette, _showSubtitles, _invertLookY, _rumbleEnabled,
                     region, _telemetryConsent, _gyro, _accessibility, _game);
         }
 
@@ -373,7 +379,7 @@ namespace GameKit.Core
             return consent == _telemetryConsent
                 ? this
                 : new ControlSettings(
-                    _amounts, _showNetStats, _palette, _showSubtitles, _invertLookY, _rumbleEnabled,
+                    _limits, _amounts, _showNetStats, _palette, _showSubtitles, _invertLookY, _rumbleEnabled,
                     _quickMatchRegion, consent, _gyro, _accessibility, _game);
         }
 
@@ -384,12 +390,13 @@ namespace GameKit.Core
 
         public ControlSettings WithGyroSensitivity(int percent)
         {
-            if (!GyroSensitivityRange.Contains(percent))
+            var range = _limits.Gyro;
+            if (!range.Contains(percent))
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(percent),
                     percent,
-                    $"{_gyroSensitivityKey} must be between {Format(GyroSensitivityRange.Min)} and {Format(GyroSensitivityRange.Max)}");
+                    $"{_gyroSensitivityKey} must be between {Format(range.Min)} and {Format(range.Max)}");
             }
 
             return WithGyro(new GyroFields(_gyro.Enabled, percent, _gyro.InvertY));
@@ -405,7 +412,7 @@ namespace GameKit.Core
             return Equals(game, _game)
                 ? this
                 : new ControlSettings(
-                    _amounts, _showNetStats, _palette, _showSubtitles, _invertLookY, _rumbleEnabled,
+                    _limits, _amounts, _showNetStats, _palette, _showSubtitles, _invertLookY, _rumbleEnabled,
                     _quickMatchRegion, _telemetryConsent, _gyro, _accessibility, game);
         }
 
@@ -419,7 +426,7 @@ namespace GameKit.Core
             return accessibility.Equals(_accessibility)
                 ? this
                 : new ControlSettings(
-                    _amounts, _showNetStats, _palette, _showSubtitles, _invertLookY, _rumbleEnabled,
+                    _limits, _amounts, _showNetStats, _palette, _showSubtitles, _invertLookY, _rumbleEnabled,
                     _quickMatchRegion, _telemetryConsent, _gyro, accessibility, _game);
         }
 
@@ -428,7 +435,7 @@ namespace GameKit.Core
             return gyro.Equals(_gyro)
                 ? this
                 : new ControlSettings(
-                    _amounts, _showNetStats, _palette, _showSubtitles, _invertLookY, _rumbleEnabled,
+                    _limits, _amounts, _showNetStats, _palette, _showSubtitles, _invertLookY, _rumbleEnabled,
                     _quickMatchRegion, _telemetryConsent, gyro, _accessibility, _game);
         }
 
@@ -485,14 +492,29 @@ namespace GameKit.Core
 
         public static ControlSettings FromJson(string json, IGameControlSettingsFormat game, out IReadOnlyList<string> problems)
         {
+            return FromJson(json, Default, game, out problems);
+        }
+
+        // 欠けた値や読めない値は、保存した後でゲームが変えた既定値で埋めるよう、呼ぶ側の既定値 (DefaultsFromJson でデータから読んだもの) で埋め、その範囲で確かめる。
+        public static ControlSettings FromJson(
+            string json,
+            ControlSettings defaults,
+            IGameControlSettingsFormat game,
+            out IReadOnlyList<string> problems)
+        {
             if (json == null)
             {
                 throw new ArgumentNullException(nameof(json));
             }
 
+            if (defaults == null)
+            {
+                throw new ArgumentNullException(nameof(defaults));
+            }
+
             var found = new List<string>();
             problems = new ReadOnlyCollection<string>(found);
-            var fallback = DefaultFor(game);
+            var fallback = DefaultFor(defaults, game);
 
             object parsed;
             try
@@ -533,36 +555,86 @@ namespace GameKit.Core
                 string.Empty,
                 found);
 
-            var amounts = (int[])Default._amounts.Clone();
-            ReadValues(root, version, amounts, found);
+            var amounts = (int[])fallback._amounts.Clone();
+            ReadValues(root, version, fallback._limits, amounts, found);
 
             var showNetStats = version >= 3
-                ? ControlSettingsJson.ReadFlag(root, _showNetStatsKey, string.Empty, Default._showNetStats, found)
-                : Default._showNetStats;
-            var palette = version >= 4 ? ReadPalette(root, found) : Default._palette;
+                ? ControlSettingsJson.ReadFlag(root, _showNetStatsKey, string.Empty, fallback._showNetStats, found)
+                : fallback._showNetStats;
+            var palette = version >= 4 ? ReadPalette(root, fallback._palette, found) : fallback._palette;
             var showSubtitles = version >= 5
-                ? ControlSettingsJson.ReadFlag(root, _showSubtitlesKey, string.Empty, Default._showSubtitles, found)
-                : Default._showSubtitles;
+                ? ControlSettingsJson.ReadFlag(root, _showSubtitlesKey, string.Empty, fallback._showSubtitles, found)
+                : fallback._showSubtitles;
             var hasGamepadFeel = version >= 10;
             var invertLookY = hasGamepadFeel
-                ? ControlSettingsJson.ReadFlag(root, _invertLookYKey, string.Empty, Default._invertLookY, found)
-                : Default._invertLookY;
+                ? ControlSettingsJson.ReadFlag(root, _invertLookYKey, string.Empty, fallback._invertLookY, found)
+                : fallback._invertLookY;
             var rumbleEnabled = hasGamepadFeel
-                ? ControlSettingsJson.ReadFlag(root, _rumbleKey, string.Empty, Default._rumbleEnabled, found)
-                : Default._rumbleEnabled;
+                ? ControlSettingsJson.ReadFlag(root, _rumbleKey, string.Empty, fallback._rumbleEnabled, found)
+                : fallback._rumbleEnabled;
             var hasOnline = version >= 11;
-            var region = hasOnline ? ReadRegion(root, found) : Default._quickMatchRegion;
+            var region = hasOnline ? ReadRegion(root, fallback._quickMatchRegion, found) : fallback._quickMatchRegion;
             var telemetryConsent = hasOnline
-                ? ControlSettingsJson.ReadFlag(root, _telemetryConsentKey, string.Empty, Default._telemetryConsent, found)
-                : Default._telemetryConsent;
-            var gyro = version >= 12 ? ReadGyro(root, found) : Default._gyro;
-            var accessibility = version >= AccessibilityVersion ? ReadAccessibility(root, version, found) : Default._accessibility;
-            var gameSettings = game != null ? ReadGame(root, version, game, found) : null;
+                ? ControlSettingsJson.ReadFlag(root, _telemetryConsentKey, string.Empty, fallback._telemetryConsent, found)
+                : fallback._telemetryConsent;
+            var gyro = version >= 12 ? ReadGyro(root, fallback._limits.Gyro, fallback._gyro, found) : fallback._gyro;
+            var accessibility = version >= AccessibilityVersion
+                ? ReadAccessibility(root, version, fallback._accessibility, found)
+                : fallback._accessibility;
+            var gameSettings = game != null ? ReadGame(root, version, game, fallback._game, found) : null;
             return new ControlSettings(
-                amounts, showNetStats, palette, showSubtitles, invertLookY, rumbleEnabled,
+                fallback._limits, amounts, showNetStats, palette, showSubtitles, invertLookY, rumbleEnabled,
                 region, telemetryConsent, gyro, accessibility, gameSettings);
         }
 
+        // ゲームのデータ (チューニングの JSON など) から、範囲と既定値を変えた既定の設定を作る。
+        // 形は {"fieldOfView":{"min":60,"max":90,"default":75}, ...} で、鍵は保存と同じ名前、ジャイロの感度は "gyroSensitivity"。
+        // 書かなかった値や読めない値は組み込みの範囲のままにする。
+        public static ControlSettings DefaultsFromJson(string json, out IReadOnlyList<string> problems)
+        {
+            if (json == null)
+            {
+                throw new ArgumentNullException(nameof(json));
+            }
+
+            var found = new List<string>();
+            problems = new ReadOnlyCollection<string>(found);
+
+            object parsed;
+            try
+            {
+                parsed = SaveJson.Parse(json);
+            }
+            catch (FormatException e)
+            {
+                found.Add("not valid JSON: " + e.Message);
+                return Default;
+            }
+
+            if (!(parsed is Dictionary<string, object> root))
+            {
+                found.Add("the root must be an object");
+                return Default;
+            }
+
+            ControlSettingsJson.ReportUnknownKeys(
+                root,
+                key => key == _gyroSensitivityKey || Array.Exists(_values, value => KeyOf(value) == key),
+                string.Empty,
+                found);
+
+            var ranges = new ControlValueRange[_ranges.Length];
+            foreach (var value in _values)
+            {
+                var index = ValueIndex(value);
+                ranges[index] = ReadRange(root, KeyOf(value), _ranges[index], found);
+            }
+
+            var gyro = ReadRange(root, _gyroSensitivityKey, GyroSensitivityRange, found);
+            return DefaultsWith(new RangeTable(ranges, gyro));
+        }
+
+        // 範囲は比べない。範囲はプレイヤーが選ぶ値でなくデータの決まりで、同じ値なら同じ設定として変更を知らせないため。
         public bool Equals(ControlSettings other)
         {
             if (other is null)
@@ -620,9 +692,97 @@ namespace GameKit.Core
             return ToJson();
         }
 
-        private static ControlSettings DefaultFor(IGameControlSettingsFormat game)
+        // ゲームの形式を渡さないときは Game を読まないので、既定値が Game を持っていても null にそろえる。
+        private static ControlSettings DefaultFor(ControlSettings defaults, IGameControlSettingsFormat game)
         {
-            return game == null ? Default : Default.WithGame(game.Defaults);
+            if (game == null)
+            {
+                return defaults.WithGame(null);
+            }
+
+            return defaults._game == null ? defaults.WithGame(game.Defaults) : defaults;
+        }
+
+        private static ControlSettings DefaultsWith(RangeTable limits)
+        {
+            return new ControlSettings(
+                limits,
+                DefaultValues(limits),
+                false,
+                ColorPalette.Standard,
+                false,
+                false,
+                true,
+                AutoRegion,
+                false,
+                // 傾けただけで視点が動くと驚くので、初期は切っておく。
+                new GyroFields(false, limits.Gyro.Default, false),
+                AccessibilitySettings.Default,
+                null);
+        }
+
+        private static ControlValueRange ReadRange(
+            Dictionary<string, object> root,
+            string key,
+            ControlValueRange builtIn,
+            List<string> problems)
+        {
+            if (!root.TryGetValue(key, out var raw))
+            {
+                return builtIn;
+            }
+
+            if (!(raw is Dictionary<string, object> fields))
+            {
+                problems.Add($"'{key}' must be an object but was {ControlSettingsJson.Describe(raw)}");
+                return builtIn;
+            }
+
+            ControlSettingsJson.ReportUnknownKeys(
+                fields,
+                name => name == _rangeMinKey || name == _rangeMaxKey || name == _rangeDefaultKey,
+                key + ".",
+                problems);
+            if (!TryReadBound(fields, key, _rangeMinKey, builtIn.Min, problems, out var min)
+                || !TryReadBound(fields, key, _rangeMaxKey, builtIn.Max, problems, out var max)
+                || !TryReadBound(fields, key, _rangeDefaultKey, builtIn.Default, problems, out var defaultValue))
+            {
+                return builtIn;
+            }
+
+            if (min > max || defaultValue < min || defaultValue > max)
+            {
+                problems.Add(
+                    $"'{key}' needs {_rangeMinKey} <= {_rangeDefaultKey} <= {_rangeMaxKey} but was {Format(min)}, {Format(defaultValue)}, {Format(max)}; using {Format(builtIn.Min)}, {Format(builtIn.Default)}, {Format(builtIn.Max)}");
+                return builtIn;
+            }
+
+            return new ControlValueRange(min, max, defaultValue);
+        }
+
+        // 欠けた端は組み込みの値のままにし、既定値だけを変えるデータを短く書けるようにする。
+        private static bool TryReadBound(
+            Dictionary<string, object> fields,
+            string key,
+            string bound,
+            int builtIn,
+            List<string> problems,
+            out int value)
+        {
+            value = builtIn;
+            if (!fields.TryGetValue(bound, out var raw))
+            {
+                return true;
+            }
+
+            if (!(raw is long number) || number < int.MinValue || number > int.MaxValue)
+            {
+                problems.Add($"'{key}.{bound}' must be an integer but was {ControlSettingsJson.Describe(raw)}; using the built-in range");
+                return false;
+            }
+
+            value = (int)number;
+            return true;
         }
 
         private static bool IsRootKey(string key, int version)
@@ -642,46 +802,51 @@ namespace GameKit.Core
             Dictionary<string, object> root,
             int version,
             IGameControlSettingsFormat game,
+            IGameControlSettings fallback,
             List<string> problems)
         {
             if (version < GameSectionVersion)
             {
-                return game.Read(root, version, string.Empty, problems) ?? game.Defaults;
+                return game.Read(root, version, string.Empty, problems) ?? fallback;
             }
 
             if (!root.TryGetValue(GameKey, out var raw))
             {
                 problems.Add($"missing '{GameKey}'");
-                return game.Defaults;
+                return fallback;
             }
 
             if (!(raw is Dictionary<string, object> fields))
             {
                 problems.Add($"'{GameKey}' must be an object but was {ControlSettingsJson.Describe(raw)}");
-                return game.Defaults;
+                return fallback;
             }
 
-            return game.Read(fields, version, GameKey + ".", problems) ?? game.Defaults;
+            return game.Read(fields, version, GameKey + ".", problems) ?? fallback;
         }
 
-        private static AccessibilitySettings ReadAccessibility(Dictionary<string, object> root, int version, List<string> problems)
+        private static AccessibilitySettings ReadAccessibility(
+            Dictionary<string, object> root,
+            int version,
+            AccessibilitySettings fallback,
+            List<string> problems)
         {
             if (!root.TryGetValue(AccessibilityKey, out var raw))
             {
                 problems.Add($"missing '{AccessibilityKey}'");
-                return Default._accessibility;
+                return fallback;
             }
 
             if (!(raw is Dictionary<string, object> fields))
             {
                 problems.Add($"'{AccessibilityKey}' must be an object but was {ControlSettingsJson.Describe(raw)}");
-                return Default._accessibility;
+                return fallback;
             }
 
             return AccessibilitySettings.Read(fields, version, AccessibilityKey + ".", problems);
         }
 
-        private static void ReadValues(Dictionary<string, object> root, int version, int[] amounts, List<string> problems)
+        private static void ReadValues(Dictionary<string, object> root, int version, RangeTable limits, int[] amounts, List<string> problems)
         {
             foreach (var value in _values)
             {
@@ -691,52 +856,51 @@ namespace GameKit.Core
                     continue;
                 }
 
-                amounts[index] = ControlSettingsJson.ReadAmount(root, KeyOf(value), string.Empty, _ranges[index], amounts[index], problems);
+                amounts[index] = ControlSettingsJson.ReadAmount(root, KeyOf(value), string.Empty, limits.Values[index], amounts[index], problems);
             }
         }
 
-        private static ColorPalette ReadPalette(Dictionary<string, object> root, List<string> problems)
+        private static ColorPalette ReadPalette(Dictionary<string, object> root, ColorPalette fallback, List<string> problems)
         {
             if (!root.TryGetValue(_paletteKey, out var raw))
             {
                 problems.Add($"missing '{_paletteKey}'");
-                return Default._palette;
+                return fallback;
             }
 
             if (!(raw is string name) || !TryParsePalette(name, out var palette))
             {
                 problems.Add(
                     $"'{_paletteKey}' must be \"{_standardPaletteName}\", \"{_redGreenPaletteName}\" or \"{_blueYellowPaletteName}\" but was {ControlSettingsJson.Describe(raw)}");
-                return Default._palette;
+                return fallback;
             }
 
             return palette;
         }
 
-        private static string ReadRegion(Dictionary<string, object> root, List<string> problems)
+        private static string ReadRegion(Dictionary<string, object> root, string fallback, List<string> problems)
         {
             if (!root.TryGetValue(_quickMatchRegionKey, out var raw))
             {
                 problems.Add($"missing '{_quickMatchRegionKey}'");
-                return Default._quickMatchRegion;
+                return fallback;
             }
 
             if (!(raw is string region) || !IsValidRegion(region))
             {
                 problems.Add(
                     $"'{_quickMatchRegionKey}' must be a region name ({RegionRule()}) but was {ControlSettingsJson.Describe(raw)}");
-                return Default._quickMatchRegion;
+                return fallback;
             }
 
             return region;
         }
 
-        private static GyroFields ReadGyro(Dictionary<string, object> root, List<string> problems)
+        private static GyroFields ReadGyro(Dictionary<string, object> root, ControlValueRange range, GyroFields fallback, List<string> problems)
         {
-            var fallback = Default._gyro;
             var enabled = ControlSettingsJson.ReadFlag(root, _gyroKey, string.Empty, fallback.Enabled, problems);
             var sensitivity = ControlSettingsJson.ReadAmount(
-                root, _gyroSensitivityKey, string.Empty, GyroSensitivityRange, fallback.SensitivityPercent, problems);
+                root, _gyroSensitivityKey, string.Empty, range, fallback.SensitivityPercent, problems);
             var invertY = ControlSettingsJson.ReadFlag(root, _invertGyroYKey, string.Empty, fallback.InvertY, problems);
             return new GyroFields(enabled, sensitivity, invertY);
         }
@@ -751,12 +915,12 @@ namespace GameKit.Core
             return Get(value) / 100f;
         }
 
-        private static int[] DefaultValues()
+        private static int[] DefaultValues(RangeTable limits)
         {
-            var amounts = new int[_ranges.Length];
-            for (var i = 0; i < _ranges.Length; i++)
+            var amounts = new int[limits.Values.Length];
+            for (var i = 0; i < amounts.Length; i++)
             {
-                amounts[i] = _ranges[i].Default;
+                amounts[i] = limits.Values[i].Default;
             }
 
             return amounts;
@@ -837,6 +1001,20 @@ namespace GameKit.Core
             return ControlSettingsJson.Format(number);
         }
 
+        // 構築子の引数を範囲の数だけ増やさないよう、まとめて持つ。
+        private sealed class RangeTable
+        {
+            public RangeTable(ControlValueRange[] values, ControlValueRange gyro)
+            {
+                Values = values;
+                Gyro = gyro;
+            }
+
+            public ControlValueRange[] Values { get; }
+
+            public ControlValueRange Gyro { get; }
+        }
+
         private readonly struct RootKey
         {
             public RootKey(string name, int since, int until = int.MaxValue)
@@ -856,11 +1034,6 @@ namespace GameKit.Core
         // 構築子の引数をジャイロの欄の数だけ増やさないよう、まとめて持つ。
         private readonly struct GyroFields : IEquatable<GyroFields>
         {
-            // 傾けただけで視点が動くと驚くので、初期は切っておく。
-            // static readonly のフィールドにすると、Mono がこの型の静的初期化を ControlSettings の静的初期化より先に走らせ、
-            // まだ入っていない GyroSensitivityRange (感度 0) で作ってしまうので、読むたびに作る。
-            public static GyroFields Default => new GyroFields(false, GyroSensitivityRange.Default, false);
-
             public GyroFields(bool enabled, int sensitivityPercent, bool invertY)
             {
                 Enabled = enabled;
