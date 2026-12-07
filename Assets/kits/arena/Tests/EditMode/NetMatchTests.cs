@@ -8,6 +8,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
+using Tournament = Arena.Core.Tournament;
 
 namespace Arena.Tests
 {

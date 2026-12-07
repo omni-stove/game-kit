@@ -6,6 +6,11 @@ using GameKit.Core;
 using GameKit.Net;
 using GameKit.Runtime;
 using UnityEngine;
+using Tournament = Arena.Core.Tournament;
+using TournamentJson = Arena.Core.TournamentJson;
+using TournamentProgress = Arena.Core.TournamentProgress;
+using TournamentResult = Arena.Core.TournamentResult;
+using TournamentRound = Arena.Core.TournamentRound;
 
 namespace Arena.Runtime
 {
