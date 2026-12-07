@@ -63,7 +63,7 @@ namespace Rpg.Runtime
         // マスの上を 4 方向にしか歩けないので、斜めの傾きは大きいほうの軸に寄せる。同じ大きさなら横を採る。
         public static FieldDirection? DirectionOf(Vector2 move, float deadZone)
         {
-            if (float.IsNaN(move.x) || float.IsNaN(move.y) || move.sqrMagnitude < deadZone * deadZone)
+            if (float.IsNaN(move.x) || float.IsNaN(move.y) || move.sqrMagnitude <= 0f || move.sqrMagnitude < deadZone * deadZone)
             {
                 return null;
             }
