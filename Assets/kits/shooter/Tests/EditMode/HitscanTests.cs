@@ -264,17 +264,6 @@ namespace Shooter.Tests.EditMode
             Assert.Throws<ArgumentOutOfRangeException>(() => EnemySenses.Perceive(Vector3.zero, _eye, null, 0f, null));
         }
 
-        [Test]
-        public void VectorConversionsRoundTrip()
-        {
-            var unity = new Vector3(1.5f, -2f, 3.25f);
-
-            var numerics = unity.ToNumerics();
-
-            Assert.That(numerics, Is.EqualTo(new System.Numerics.Vector3(1.5f, -2f, 3.25f)));
-            Assert.That(numerics.ToUnity(), Is.EqualTo(unity));
-        }
-
         private Damageable CreateTarget(string id, Vector3 position, HitZone zone)
         {
             var target = GameObject.CreatePrimitive(PrimitiveType.Capsule);

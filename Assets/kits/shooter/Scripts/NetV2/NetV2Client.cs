@@ -733,8 +733,7 @@ namespace Shooter.NetV2
                 _match.TrySampleRemote,
                 _world.Collision,
                 _client.Motor.Stance,
-                // 拡張メソッドで呼ばないのは、Shooter.Runtime と GameKit.Runtime の両方に同じ VectorConversions があり、どちらか決まらないため。
-                (eye, point) => EnemySenses.IsVisionBlocked(GameKit.Runtime.VectorConversions.ToUnity(eye), GameKit.Runtime.VectorConversions.ToUnity(point)));
+                (eye, point) => EnemySenses.IsVisionBlocked(eye.ToUnity(), point.ToUnity()));
         }
 
         // 持っている武器と付けた物はサーバーのスナップショットと在庫で決まるので、オフラインの WeaponController の代わりにそれを渡す。迷彩は ViewmodelPresenter が着けている見た目から引く。
