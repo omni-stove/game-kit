@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Numerics;
+using GameKit.Core;
 using GameKit.Net;
 using Shooter.Core;
 using Shooter.Protocol;
@@ -76,9 +77,10 @@ namespace Shooter.Server
         {
             _cars.Clear();
             var vehicles = map.Vehicles.Vehicles;
+            var arms = map.Vehicles.Arms;
             for (var i = 0; i < vehicles.Count; i++)
             {
-                _cars.Add(new Car(i, vehicles[i]));
+                _cars.Add(new Car(i, vehicles[i], arms[i]));
             }
         }
 
@@ -130,7 +132,7 @@ namespace Shooter.Server
             var recorded = (int)Math.Min(tick, int.MaxValue);
             foreach (var car in _cars)
             {
-                car.History.Record(recorded, car.Position, car.Rotation);
+                car.History.Record(recorded, new VehiclePose(car.Position, car.Rotation));
             }
         }
 
@@ -257,6 +259,11 @@ namespace Shooter.Server
         public MapVehicle MapOf(int vehicle)
         {
             return _cars[vehicle].Map;
+        }
+
+        public MapVehicleArms ArmsOf(int vehicle)
+        {
+            return _cars[vehicle].Arms;
         }
 
         public string NameOf(int vehicle)
@@ -508,7 +515,7 @@ namespace Shooter.Server
             {
                 var local = candidates.Count > 0 ? candidates[i] : FallbackExit(map.Seats[riding.Index].Sit);
                 var feet = MapVehicle.ToWorld(local, car.Position, car.Rotation);
-                var candidate = MapVehicle.RiderOrigin(feet, geometry, false);
+                var candidate = geometry.RiderOrigin(feet, false);
                 if (i == 0)
                 {
                     first = candidate;
@@ -541,7 +548,7 @@ namespace Shooter.Server
             var car = riding.Car;
             var crouched = car.Map.Spec.Seats[riding.Index].CrouchesRider;
             var feet = car.Map.SeatFeet(riding.Index, car.Position, car.Rotation);
-            _movement.Ride(playerId, MapVehicle.RiderOrigin(feet, _bodies.Geometry, crouched), car.Velocity, crouched);
+            _movement.Ride(playerId, _bodies.Geometry.RiderOrigin(feet, crouched), car.Velocity, crouched);
         }
 
         private bool CanRide(int playerId)
@@ -610,10 +617,11 @@ namespace Shooter.Server
 
         private sealed class Car
         {
-            public Car(int index, MapVehicle map)
+            public Car(int index, MapVehicle map, MapVehicleArms arms)
             {
                 Index = index;
                 Map = map;
+                Arms = arms;
                 Name = VehicleLog.NetName(map.Spec.Id, index);
                 Occupants = new int[map.Seats.Count];
                 Drive = new VehicleDriveCheck(map.Drive);
@@ -624,6 +632,8 @@ namespace Shooter.Server
 
             public MapVehicle Map { get; }
 
+            public MapVehicleArms Arms { get; }
+
             public string Name { get; }
 
             public int[] Occupants { get; }
@@ -632,7 +642,7 @@ namespace Shooter.Server
 
             public VehicleDriveCheck Drive { get; }
 
-            public VehiclePoseHistory History { get; } = new VehiclePoseHistory(GameKit.Core.LagCompensator<bool>.DefaultMaxRewindTicks + 2);
+            public TickHistory<VehiclePose> History { get; } = VehiclePose.History(LagCompensator<bool>.DefaultMaxRewindTicks + 2);
 
             public Vector3 Position { get; set; }
 
@@ -670,7 +680,7 @@ namespace Shooter.Server
                 Exploded = false;
                 LastAttacker = null;
                 Parts = VehiclePartDamageSync.None;
-                Flares = Map.Countermeasures == null ? null : new CountermeasurePod(Map.Countermeasures.Spec);
+                Flares = Arms.Countermeasures == null ? null : new CountermeasurePod(Arms.Countermeasures.Spec);
                 SyncFlares();
                 LastSequence = -1;
                 Durability = new VehicleDurability(Map.Spec.Durability);

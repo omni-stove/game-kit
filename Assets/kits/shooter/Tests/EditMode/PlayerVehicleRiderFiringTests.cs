@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using GameKit.Core;
 using Shooter.Core;
 using Shooter.Editor;
 using Shooter.Runtime;
@@ -70,16 +71,17 @@ namespace Shooter.Tests.EditMode
             _gun.SetWeapon(TestWeapons.HandgunSpec());
 
             _vehicle = root.AddComponent<Vehicle>();
-            _vehicle.Configure(new VehicleSpec(
-                "car",
-                500,
-                new[]
-                {
-                    new VehicleSeatSpec(VehicleSeatRole.Driver),
-                    new VehicleSeatSpec(
-                        VehicleSeatRole.Passenger, VehicleSeatPose.Seated, VehicleCameraView.Seat, PassengerArcDegrees, PassengerSpreadMultiplier),
-                    new VehicleSeatSpec(VehicleSeatRole.Gunner, VehicleSeatPose.Standing),
-                },
+            _vehicle.Configure(new VehicleCombatSpec(
+                new VehicleSpec(
+                    "car",
+                    500,
+                    new[]
+                    {
+                        new VehicleSeatSpec(VehicleSeatRole.Driver),
+                        new VehicleSeatSpec(
+                            VehicleSeatRole.Passenger, VehicleSeatPose.Seated, VehicleCameraView.Seat, PassengerArcDegrees, PassengerSpreadMultiplier),
+                        new VehicleSeatSpec(VehicleSeatRole.Gunner, VehicleSeatPose.Standing),
+                    }),
                 new[] { new VehicleWeaponSpec(TestWeapons.HandgunId, 2) }));
             Physics.SyncTransforms();
         }

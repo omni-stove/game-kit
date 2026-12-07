@@ -291,7 +291,7 @@ namespace Shooter.Server.Tests
         public void ABotThatSurvivesTheGunBeingWreckedKeepsItsRemountWait()
         {
             // 既定の爆発は乗っている Bot を倒し、生き残る場合を確かめられない
-            var harmless = new VehicleDurabilitySpec(explosion: new ExplosionSpec(new ExplosionDamage(0, 1f)));
+            var harmless = new ExplosionSpec(new ExplosionDamage(0, 1f));
             Start("{\"mountedGun\": {\"remountDelaySeconds\": 30}}", 2, Turret(harmless));
             Join(1);
             Tick();
@@ -353,51 +353,49 @@ namespace Shooter.Server.Tests
             return agent;
         }
 
-        private static MapVehicle Turret(VehicleDurabilitySpec durability = null)
+        private static WeaponSpec Gun()
         {
-            var gun = new WeaponSpec(_gunId, "weapon.mounted", WeaponCategory.AssaultRifle, FireMode.Auto, _magazine, 0, 0.1f, 2f, 5, 100f, DamageFalloff.None);
+            return new WeaponSpec(_gunId, "weapon.mounted", WeaponCategory.AssaultRifle, FireMode.Auto, _magazine, 0, 0.1f, 2f, 5, 100f, DamageFalloff.None);
+        }
+
+        private static NetMapVehicles Turret(ExplosionSpec wreckExplosion = null)
+        {
             var spec = new VehicleSpec(
                 "turret",
                 500,
-                new[] { new VehicleSeatSpec(VehicleSeatRole.Gunner, VehicleSeatPose.Standing) },
-                new[] { new VehicleWeaponSpec(_gunId, 0, -60f, 60f, -20f, 30f, 180f) },
-                durability: durability);
-            return new MapVehicle(
+                new[] { new VehicleSeatSpec(VehicleSeatRole.Gunner, VehicleSeatPose.Standing) });
+            var turret = new MapVehicle(
                 spec,
                 _gunPosition,
                 Quaternion.Identity,
-                new[] { new MapVehicleSeat(new Vector3(0f, 0f, -0.6f), 0f, new[] { _enterLocal }, new[] { _exitLocal }) },
-                null,
-                null,
-                new[] { gun });
+                new[] { new MapVehicleSeat(new Vector3(0f, 0f, -0.6f), 0f, new[] { _enterLocal }, new[] { _exitLocal }) });
+            var combat = new VehicleCombatSpec(spec, new[] { new VehicleWeaponSpec(_gunId, 0, -60f, 60f, -20f, 30f, 180f) }, wreckExplosion);
+            return new NetMapVehicles(new[] { turret }, new[] { new MapVehicleArms(combat, new[] { Gun() }) });
         }
 
-        private static MapVehicle Jeep()
+        private static NetMapVehicles Jeep()
         {
             var spec = new VehicleSpec(
                 "jeep",
                 500,
-                new[] { new VehicleSeatSpec(VehicleSeatRole.Driver), new VehicleSeatSpec(VehicleSeatRole.Gunner) },
-                new[] { new VehicleWeaponSpec(_gunId, 1) });
-            var gun = new WeaponSpec(_gunId, "weapon.mounted", WeaponCategory.AssaultRifle, FireMode.Auto, _magazine, 0, 0.1f, 2f, 5, 100f, DamageFalloff.None);
-            return new MapVehicle(
+                new[] { new VehicleSeatSpec(VehicleSeatRole.Driver), new VehicleSeatSpec(VehicleSeatRole.Gunner) });
+            var jeep = new MapVehicle(
                 spec,
                 _gunPosition,
                 Quaternion.Identity,
-                new[] { new MapVehicleSeat(new Vector3(-0.5f, 0.5f, 0f)), new MapVehicleSeat(new Vector3(0f, 1f, -1f)) },
-                null,
-                null,
-                new[] { gun });
+                new[] { new MapVehicleSeat(new Vector3(-0.5f, 0.5f, 0f)), new MapVehicleSeat(new Vector3(0f, 1f, -1f)) });
+            var combat = new VehicleCombatSpec(spec, new[] { new VehicleWeaponSpec(_gunId, 1) });
+            return new NetMapVehicles(new[] { jeep }, new[] { new MapVehicleArms(combat, new[] { Gun() }) });
         }
 
-        private void Start(string botsJson, int bots, MapVehicle vehicle = null)
+        private void Start(string botsJson, int bots, NetMapVehicles vehicles = null)
         {
             var actions = ActionRules.Default.WithDowned(Downed.Off);
             var rules = GameRules.Default.WithActions(actions).WithSpawnProtectionSeconds(0f).WithIdleKickSeconds(0f).WithRegenPerSecond(0f);
             var spec = TuningJson.ParseBots(botsJson, "bots.json");
             var data = new ServerRulesData("TeamDeathmatch", TestRules.File(rules), PingSpec.Default, "memory", null, bots: spec);
             var points = BotTestMaps.Points(new Vector3(-10f, 1.1f, -10f), new Vector3(10f, 1.1f, 10f));
-            var map = BotTestMaps.Flat(points, vehicles: new NetMapVehicles(new[] { vehicle ?? Turret() }));
+            var map = BotTestMaps.Flat(points, vehicles: vehicles ?? Turret());
             _match = new ServerMatch(NetMatchSettings.DefaultRestartDelaySeconds, _log, new ServerEventWriter(true, _json, _log), () => _time);
             var options = new NetLaunchOptions(
                 NetLaunchMode.Server, NetLaunchOptions.AnyAddress, NetLaunchOptions.DefaultPort, NetTransportKind.Udp, null, null, null, bots, 0, 0, 0, 0);

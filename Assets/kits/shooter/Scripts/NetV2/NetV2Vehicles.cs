@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using GameKit.Core;
 using GameKit.Net;
 using GameKit.Runtime;
 using Shooter.Core;
@@ -144,7 +145,7 @@ namespace Shooter.NetV2
 
             crouched = seats[seat.Seat].Spec.CrouchesRider;
             var feet = seats[seat.Seat].SitPosition.ToNumerics();
-            origin = MapVehicle.RiderOrigin(feet, _geometry, crouched).ToUnity();
+            origin = _geometry.RiderOrigin(feet, crouched).ToUnity();
             return true;
         }
 

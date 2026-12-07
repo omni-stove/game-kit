@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.Core;
 using Shooter.Core;
 using Shooter.Protocol;
 
@@ -116,10 +117,12 @@ namespace Shooter.Server
                     continue;
                 }
 
-                if (!car.History.TrySample(tick, out var position, out var rotation))
+                var position = car.Position;
+                var rotation = car.Rotation;
+                if (car.History.TrySampleClamped(tick, out var pose))
                 {
-                    position = car.Position;
-                    rotation = car.Rotation;
+                    position = pose.Position;
+                    rotation = pose.Rotation;
                 }
 
                 if (!car.Map.RaycastHull(position, rotation, origin, unit, distance, out var hit, out var hitNormal, out var box) || hit > distance)
@@ -145,11 +148,11 @@ namespace Shooter.Server
                 return VehicleSeatFiring.OwnWeapon;
             }
 
-            var spec = _cars[vehicle].Map.Spec;
-            var firing = spec.FiringOf(seat);
+            var combat = _cars[vehicle].Arms.Combat;
+            var firing = combat.FiringOf(seat);
             if (firing == VehicleSeatFiring.VehicleWeapon)
             {
-                weapon = spec.WeaponsOfSeat(seat)[0];
+                weapon = combat.WeaponsOfSeat(seat)[0];
             }
 
             return firing;
@@ -180,7 +183,7 @@ namespace Shooter.Server
         {
             var car = _cars[vehicle];
             var local = Vector3.Transform(direction, Quaternion.Inverse(car.Rotation));
-            return new VehicleWeaponAim(car.Map.Spec.Weapons[weapon]).CanReach(local);
+            return new VehicleWeaponAim(car.Arms.Combat.Weapons[weapon]).CanReach(local);
         }
 
         private void Damage(Car car, int amount, int? attackerId, bool report)
@@ -231,14 +234,14 @@ namespace Shooter.Server
 
             var attacker = car.LastAttacker.HasValue && _match.TryGetPlayer(car.LastAttacker.Value, out _) ? car.LastAttacker : null;
             var center = car.Map.Center(car.Position, car.Rotation);
-            var explosion = car.Map.Spec.Durability.Explosion;
+            var explosion = car.Arms.Combat.WreckExplosion;
             var exploding = _exploding;
             _exploding = car.Index;
             (int Damaged, int Killed) counts;
             try
             {
                 counts = Combat != null
-                    ? Combat.Explode(center, explosion, attacker ?? PlayerIds.None, VehicleSpec.ExplosionWeaponId)
+                    ? Combat.Explode(center, explosion, attacker ?? PlayerIds.None, VehicleCombatSpec.ExplosionWeaponId)
                     : (Damaged: 0, Killed: 0);
             }
             finally

@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 using Shooter.Core;
 using Shooter.Runtime;
 using UnityEditor;
@@ -145,9 +146,9 @@ namespace Shooter.Editor
 
         public static string HorseDefinitionPath => AssetRoots.OutputPath("Vehicles/" + HorseName + ".asset");
 
-        public static VehicleSpec Spec(string gunnerWeaponId = null)
+        public static VehicleCombatSpec Spec(string gunnerWeaponId = null)
         {
-            return new VehicleSpec(
+            var vehicle = new VehicleSpec(
                 DefaultName,
                 VehicleSpec.DefaultMaxHealth,
                 new[]
@@ -155,7 +156,9 @@ namespace Shooter.Editor
                     new VehicleSeatSpec(VehicleSeatRole.Driver, VehicleSeatPose.Seated, VehicleCameraView.Chase),
                     new VehicleSeatSpec(VehicleSeatRole.Passenger, VehicleSeatPose.Seated, VehicleCameraView.Seat, PassengerArcDegrees),
                     new VehicleSeatSpec(VehicleSeatRole.Gunner, VehicleSeatPose.Standing, VehicleCameraView.Chase),
-                },
+                });
+            return new VehicleCombatSpec(
+                vehicle,
                 gunnerWeaponId != null
                     ? new[]
                     {
@@ -297,7 +300,6 @@ namespace Shooter.Editor
                 id ?? spec.Id,
                 spec.MaxHealth,
                 spec.Seats,
-                spec.Weapons,
                 spec.Parts,
                 spec.EnterRange,
                 spec.ChaseDistance,

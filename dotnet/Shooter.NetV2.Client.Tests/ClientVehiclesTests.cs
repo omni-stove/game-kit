@@ -49,6 +49,33 @@ namespace Shooter.NetV2.Tests
         }
 
         [Test]
+        public void AWreckPutBackAtTheSameIndexDoesNotSlideFromTheWreck()
+        {
+            var vehicles = new ClientVehicles(_playerId);
+            vehicles.Apply(Snapshot(10, new Vector3(0f, 0f, 30f), VehicleDamageStage.Destroyed));
+            vehicles.Apply(Snapshot(12, new Vector3(0f, 0f, 30f), VehicleDamageStage.Destroyed));
+
+            vehicles.Apply(Snapshot(14, Vector3.Zero));
+
+            Assert.That(vehicles.TrySample(0, 13f, out var position, out _), Is.True);
+            Assert.That(position, Is.EqualTo(Vector3.Zero), "the wreck's poses are dropped");
+            vehicles.Apply(Snapshot(16, new Vector3(0f, 0f, 4f)));
+            Assert.That(vehicles.TrySample(0, 15f, out position, out _), Is.True);
+            Assert.That(position.Z, Is.EqualTo(2f).Within(1e-5f), "the new vehicle is interpolated as usual");
+        }
+
+        [Test]
+        public void AVehicleThatIsWreckedKeepsItsPosesUpToTheWreck()
+        {
+            var vehicles = new ClientVehicles(_playerId);
+            vehicles.Apply(Snapshot(10, Vector3.Zero));
+            vehicles.Apply(Snapshot(12, new Vector3(0f, 0f, 4f), VehicleDamageStage.Destroyed));
+
+            Assert.That(vehicles.TrySample(0, 11f, out var position, out _), Is.True);
+            Assert.That(position.Z, Is.EqualTo(2f).Within(1e-5f));
+        }
+
+        [Test]
         public void TheStageIsToldOnFirstSightAndWhenItChanges()
         {
             var vehicles = new ClientVehicles(_playerId);

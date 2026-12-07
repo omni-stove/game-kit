@@ -77,7 +77,7 @@ namespace Shooter.Server.Tests
             Assert.That(_vehicles.TryGetSeat(1, out var vehicle, out var seat), Is.True);
             Assert.That((vehicle, seat), Is.EqualTo((0, 0)));
             Assert.That(_movement.IsRiding(1), Is.True);
-            var expected = MapVehicle.RiderOrigin(_jeepPosition + new Vector3(-0.5f, 0.5f, 0.3f), _context.Bodies.Geometry, crouched: true);
+            var expected = _context.Bodies.Geometry.RiderOrigin(_jeepPosition + new Vector3(-0.5f, 0.5f, 0.3f), crouched: true);
             Assert.That(Vector3.Distance(Body(1).Position, expected), Is.LessThan(1e-4f));
             Assert.That(Body(1).Stance, Is.EqualTo(PlayerStance.Crouching), "a seated rider is as tall as a crouching one");
             Assert.That(_log.ToString(), Does.Contain("[Vehicle] 'jeep#0' board rider=1 seat=0 role=Driver"));
@@ -140,7 +140,7 @@ namespace Shooter.Server.Tests
 
             Assert.That(_vehicles.Handle(1, VehicleAction.Leave, 0, VehicleRequestMessage.AnySeat), Is.True, _log.ToString());
 
-            var expected = MapVehicle.RiderOrigin(_jeepPosition + _driverExit, _context.Bodies.Geometry, crouched: false);
+            var expected = _context.Bodies.Geometry.RiderOrigin(_jeepPosition + _driverExit, crouched: false);
             Assert.That(Vector3.Distance(Body(1).Position, expected), Is.LessThan(1e-4f));
             Assert.That(_movement.IsRiding(1), Is.False);
             Assert.That(_vehicles.TryGetSeat(1, out _, out _), Is.False);
@@ -192,7 +192,7 @@ namespace Shooter.Server.Tests
             Assert.That(position, Is.EqualTo(_jeepPosition + new Vector3(0f, 0f, 2f)));
             Assert.That(Quaternion.Dot(rotation, turned), Is.EqualTo(1f).Within(1e-5f));
             var seatFeet = MapVehicle.ToWorld(new Vector3(-0.5f, 0.5f, 0.3f), position, rotation);
-            var expected = MapVehicle.RiderOrigin(seatFeet, _context.Bodies.Geometry, crouched: true);
+            var expected = _context.Bodies.Geometry.RiderOrigin(seatFeet, crouched: true);
             Assert.That(Vector3.Distance(Body(1).Position, expected), Is.LessThan(1e-4f));
             Assert.That(Corrections(1), Has.Count.EqualTo(1), "only the hand-over");
         }
@@ -379,9 +379,9 @@ namespace Shooter.Server.Tests
             var kill = Lines().Single(line => line.Contains("\"type\":\"kill\"", StringComparison.Ordinal));
             Assert.That(kill, Does.Contain("\"killerId\":\"2\"").And.Contain("\"victimId\":\"1\""));
             var killed = _transport.Read<KilledMessage>(1, m => new KilledMessage { WeaponId = m.WeaponId }).Single();
-            Assert.That(killed.WeaponId, Is.EqualTo(VehicleSpec.ExplosionWeaponId));
+            Assert.That(killed.WeaponId, Is.EqualTo(VehicleCombatSpec.ExplosionWeaponId));
             var explosion = _transport.Read<ExplosionMessage>(2, m => new ExplosionMessage { WeaponId = m.WeaponId, HasThrower = m.HasThrower }).Single();
-            Assert.That(explosion.WeaponId, Is.EqualTo(VehicleSpec.ExplosionWeaponId));
+            Assert.That(explosion.WeaponId, Is.EqualTo(VehicleCombatSpec.ExplosionWeaponId));
             Assert.That(Snapshot(2).Vehicles[0].Stage, Is.EqualTo(VehicleDamageStage.Destroyed));
 
             // 残骸はまだ弾を止めるが、もう傷まず、乗れない
@@ -580,7 +580,7 @@ namespace Shooter.Server.Tests
             }
 
             var points = new NetMapPoints(new[] { new SpawnPoint(_alphaSpawn, Team.Alpha), new SpawnPoint(_bravoSpawn, Team.Bravo) }, Array.Empty<ControlPointArea>());
-            var vehicles = new NetMapVehicles(new[] { Jeep(maxHealth) });
+            var vehicles = Jeep(maxHealth);
             var map = new ServerMapData("NetTest", new WorldMap(colliders), TestMaps.NavMesh(), "memory", points, vehicles: vehicles);
             var actions = ActionRules.Default.WithDowned(Downed.Off);
             var rules = GameRules.Default.WithActions(actions).WithSpawnProtectionSeconds(0f).WithIdleKickSeconds(0f).WithRegenPerSecond(0f);
@@ -610,7 +610,7 @@ namespace Shooter.Server.Tests
             Step(0.2f);
         }
 
-        private static MapVehicle Jeep(int maxHealth)
+        private static NetMapVehicles Jeep(int maxHealth)
         {
             var gun = new WeaponSpec(_gunId, "weapon.mounted", WeaponCategory.AssaultRifle, FireMode.Auto, 100, 0, 0.1f, 2f, 30, 100f, DamageFalloff.None);
             var spec = new VehicleSpec(
@@ -622,9 +622,8 @@ namespace Shooter.Server.Tests
                     new VehicleSeatSpec(VehicleSeatRole.Passenger, ownWeaponArcDegrees: 180f),
                     new VehicleSeatSpec(VehicleSeatRole.Gunner, VehicleSeatPose.Standing),
                 },
-                new[] { new VehicleWeaponSpec(_gunId, 2, pitchMinDegrees: -45f) },
                 new[] { new VehiclePartSpec("engine", 2f) });
-            return new MapVehicle(
+            var jeep = new MapVehicle(
                 spec,
                 _jeepPosition,
                 Quaternion.Identity,
@@ -639,8 +638,9 @@ namespace Shooter.Server.Tests
                     new MapVehicleHullBox(new Vector3(0f, 0.5f, 0f), new Vector3(1f, 0.3f, 2f), Quaternion.Identity),
                     new MapVehicleHullBox(new Vector3(0f, 1f, 1.5f), new Vector3(0.5f, 0.2f, 0.5f), Quaternion.Identity, "engine"),
                 },
-                new[] { new Vector3(3f, 0f, 0f) },
-                new[] { gun });
+                new[] { new Vector3(3f, 0f, 0f) });
+            var combat = new VehicleCombatSpec(spec, new[] { new VehicleWeaponSpec(_gunId, 2, pitchMinDegrees: -45f) });
+            return new NetMapVehicles(new[] { jeep }, new[] { new MapVehicleArms(combat, new[] { gun }) });
         }
 
         // MatchServer と同じく、試合に加えてからモジュールに接続を知らせる
@@ -660,7 +660,7 @@ namespace Shooter.Server.Tests
         // 乗り物から見た位置 local の地面に立たせる
         private void StandAt(int id, Vector3 local)
         {
-            Teleport(id, MapVehicle.RiderOrigin(_jeepPosition + local, _context.Bodies.Geometry, crouched: false));
+            Teleport(id, _context.Bodies.Geometry.RiderOrigin(_jeepPosition + local, crouched: false));
         }
 
         private void Teleport(int id, Vector3 origin)

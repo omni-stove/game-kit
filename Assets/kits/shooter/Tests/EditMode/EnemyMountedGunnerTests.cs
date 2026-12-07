@@ -44,10 +44,8 @@ namespace Shooter.Tests.EditMode
             mount.transform.localPosition = _gunLocal;
             mount.SetWeapon(TestWeapons.RifleSpec());
             var vehicle = root.AddComponent<Vehicle>();
-            vehicle.Configure(new VehicleSpec(
-                "post",
-                300,
-                new[] { new VehicleSeatSpec(VehicleSeatRole.Gunner) },
+            vehicle.Configure(new VehicleCombatSpec(
+                new VehicleSpec("post", 300, new[] { new VehicleSeatSpec(VehicleSeatRole.Gunner) }),
                 new[] { new VehicleWeaponSpec(TestWeapons.RifleId, 0, -60f, 60f, -10f, 25f, 120f) }));
             _gun = root.AddComponent<MountedGun>();
             Assert.That(_gun.TryInitialize(), Is.True);

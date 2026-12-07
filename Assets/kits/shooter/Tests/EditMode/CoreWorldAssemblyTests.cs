@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Reflection;
+using GameKit.Core;
 using GameKit.World;
 using NUnit.Framework;
 using Shooter.Core;
@@ -47,7 +48,7 @@ namespace Shooter.Tests.EditMode
                 Assert.That(type.Namespace, Is.EqualTo("GameKit.World"), type.Name);
             }
 
-            Assert.That(typeof(MapVehicle).Assembly.GetName().Name, Is.EqualTo("Shooter.Core.Vehicle"));
+            Assert.That(typeof(MapVehicle).Assembly.GetName().Name, Is.EqualTo("GameKit.Core"));
         }
 
         [Test]

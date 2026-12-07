@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
 using Shooter.Core;
 using Shooter.Protocol;
 
@@ -14,7 +15,7 @@ namespace Shooter.Server
         // サーバーは乗り物の部品 (IVehicleMotor) を知らないので、動き方を持つかは運転席の有無 (MountedGunShape の運転席の確かめ) だけで見る
         public bool IsMountedGun(int vehicle)
         {
-            return vehicle >= 0 && vehicle < _cars.Count && MountedGunShape.Problem(_cars[vehicle].Map.Spec, false) == null;
+            return vehicle >= 0 && vehicle < _cars.Count && MountedGunShape.Problem(_cars[vehicle].Arms.Combat, false) == null;
         }
 
         // 乗る位置 (座席の最初の乗る点。無ければ座る位置)。オフラインの MountedGun.BoardPoint と同じ
@@ -72,9 +73,9 @@ namespace Shooter.Server
             }
 
             var car = riding.Car;
-            var spec = car.Map.Spec;
-            var weapon = spec.WeaponsOfSeat(riding.Index)[0];
-            gun = new ServerMannedGun(car.Index, weapon, spec.Weapons[weapon], car.Rotation, SeatEye(car));
+            var combat = car.Arms.Combat;
+            var weapon = combat.WeaponsOfSeat(riding.Index)[0];
+            gun = new ServerMannedGun(car.Index, weapon, combat.Weapons[weapon], car.Rotation, SeatEye(car));
             return true;
         }
 
@@ -110,15 +111,15 @@ namespace Shooter.Server
             var crouched = car.Map.Spec.Seats[MountedGunSeat].CrouchesRider;
             var feet = car.Map.SeatFeet(MountedGunSeat, car.Position, car.Rotation);
             var shape = _bodies.Geometry.Shape(crouched);
-            return MapVehicle.RiderOrigin(feet, _bodies.Geometry, crouched) + new Vector3(0f, shape.EyeY, 0f);
+            return _bodies.Geometry.RiderOrigin(feet, crouched) + new Vector3(0f, shape.EyeY, 0f);
         }
 
         private static bool CanAim(Car car, Vector3 eye, Vector3 target)
         {
-            var spec = car.Map.Spec;
-            var weapon = spec.WeaponsOfSeat(MountedGunSeat)[0];
+            var combat = car.Arms.Combat;
+            var weapon = combat.WeaponsOfSeat(MountedGunSeat)[0];
             var local = Vector3.Transform(target - eye, Quaternion.Inverse(car.Rotation));
-            return new VehicleWeaponAim(spec.Weapons[weapon]).CanReach(local);
+            return new VehicleWeaponAim(combat.Weapons[weapon]).CanReach(local);
         }
     }
 

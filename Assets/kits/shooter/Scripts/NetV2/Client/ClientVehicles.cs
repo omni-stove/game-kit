@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Shooter.Core;
+using GameKit.Core;
 using Shooter.Protocol;
 
 namespace Shooter.NetV2
@@ -55,9 +55,15 @@ namespace Shooter.NetV2
                     _tracks.Add(row.Index, track);
                 }
 
-                if (track.History.Count == 0 || snapshot.Tick > track.History.NewestTick)
+                // 壊れた乗り物が壊れていない姿で届いたら、同じ番号で置き直されたので、残骸の位置から滑って見えないよう補間の記録を捨てる。
+                if (!isNew && track.Stage == VehicleDamageStage.Destroyed && row.Stage != VehicleDamageStage.Destroyed)
                 {
-                    track.History.Record(snapshot.Tick, row.Position, row.Rotation);
+                    track.History.Clear();
+                }
+
+                if (!track.History.TryGetRange(out _, out var newestTick) || snapshot.Tick > newestTick)
+                {
+                    track.History.Record(snapshot.Tick, new VehiclePose(row.Position, row.Rotation));
                 }
 
                 track.Velocity = row.Velocity;
@@ -104,11 +110,19 @@ namespace Shooter.NetV2
             }
         }
 
+        // 範囲の外は端の姿にするのは、まだ届いていない tick の表示も知っている一番近い姿で描くため。
         public bool TrySample(int vehicle, double renderTick, out Vector3 position, out Quaternion rotation)
         {
+            if (_tracks.TryGetValue(vehicle, out var track) && track.History.TrySampleClamped(renderTick, out var pose))
+            {
+                position = pose.Position;
+                rotation = pose.Rotation;
+                return true;
+            }
+
             position = default;
             rotation = Quaternion.Identity;
-            return _tracks.TryGetValue(vehicle, out var track) && track.History.TrySample(renderTick, out position, out rotation);
+            return false;
         }
 
         public bool TryGetState(int vehicle, out int health, out VehicleDamageStage stage)
@@ -140,14 +154,16 @@ namespace Shooter.NetV2
         public bool TryGetLatest(int vehicle, out Vector3 position, out Quaternion rotation, out Vector3 velocity)
         {
             velocity = default;
-            if (!_tracks.TryGetValue(vehicle, out var track)
-                || !track.History.TrySample(track.History.NewestTick, out position, out rotation))
+            if (!_tracks.TryGetValue(vehicle, out var track) || track.History.Count == 0)
             {
                 position = default;
                 rotation = Quaternion.Identity;
                 return false;
             }
 
+            var latest = track.History.ValueAt(track.History.Count - 1);
+            position = latest.Position;
+            rotation = latest.Rotation;
             velocity = track.Velocity;
             return true;
         }
@@ -207,7 +223,7 @@ namespace Shooter.NetV2
 
         private sealed class Track
         {
-            public VehiclePoseHistory History { get; } = new VehiclePoseHistory();
+            public TickHistory<VehiclePose> History { get; } = VehiclePose.History();
 
             public Vector3 Velocity { get; set; }
 

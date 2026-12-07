@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using NUnit.Framework;
 
 namespace Shooter.Core.Tests
@@ -110,6 +111,21 @@ namespace Shooter.Core.Tests
 
             Assert.That(bottom, Is.EqualTo(geometry.Crouched.CenterY).Within(_tolerance));
             Assert.That(top, Is.EqualTo(geometry.Crouched.CenterY).Within(_tolerance));
+        }
+
+        [Test]
+        public void TheRiderOriginPutsTheFeetOnTheSeat()
+        {
+            var geometry = new StanceGeometry(2f, 0f, 0.6f, 1.2f, 0.5f);
+            var feet = new Vector3(1f, 2f, 3f);
+
+            var crouched = geometry.RiderOrigin(feet, crouched: true);
+            var standing = geometry.RiderOrigin(feet, crouched: false);
+
+            Assert.That(crouched.Y + geometry.Shape(true).BottomY, Is.EqualTo(2f).Within(_tolerance));
+            Assert.That(crouched.X, Is.EqualTo(1f));
+            Assert.That(crouched.Z, Is.EqualTo(3f));
+            Assert.That(standing.Y, Is.EqualTo(3f).Within(_tolerance), "standing feet are 1 below the center");
         }
 
         [TestCase(0f, 0f, 0.6f, 1.2f, 0.5f)]

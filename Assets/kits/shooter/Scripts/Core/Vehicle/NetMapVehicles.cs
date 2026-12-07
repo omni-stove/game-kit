@@ -110,25 +110,45 @@ namespace Shooter.Core
             EjectDirectionItem,
         };
 
-        public NetMapVehicles(IReadOnlyList<MapVehicle> vehicles)
+        // arms は vehicles と同じ並びで、null なら武器もフレアも持たない。
+        public NetMapVehicles(IReadOnlyList<MapVehicle> vehicles, IReadOnlyList<MapVehicleArms> arms = null)
         {
             if (vehicles == null)
             {
                 throw new ArgumentNullException(nameof(vehicles));
             }
 
-            var copy = new List<MapVehicle>(vehicles.Count);
-            foreach (var vehicle in vehicles)
+            if (arms != null && arms.Count != vehicles.Count)
             {
-                copy.Add(vehicle ?? throw new ArgumentException("vehicles must not contain null", nameof(vehicles)));
+                throw new ArgumentException(
+                    "there are " + vehicles.Count + " vehicles but " + arms.Count + " arms", nameof(arms));
+            }
+
+            var copy = new List<MapVehicle>(vehicles.Count);
+            var armsCopy = new List<MapVehicleArms>(vehicles.Count);
+            for (var i = 0; i < vehicles.Count; i++)
+            {
+                var vehicle = vehicles[i] ?? throw new ArgumentException("vehicles must not contain null", nameof(vehicles));
+                var armed = arms == null ? MapVehicleArms.None(vehicle.Spec) : arms[i] ?? throw new ArgumentException("arms must not contain null", nameof(arms));
+                if (!ReferenceEquals(armed.Combat.Vehicle, vehicle.Spec))
+                {
+                    throw new ArgumentException("arms[" + i + "] is for another vehicle spec than vehicles[" + i + "]", nameof(arms));
+                }
+
+                copy.Add(vehicle);
+                armsCopy.Add(armed);
             }
 
             Vehicles = copy.AsReadOnly();
+            Arms = armsCopy.AsReadOnly();
         }
 
         public static NetMapVehicles None { get; } = new NetMapVehicles(Array.Empty<MapVehicle>());
 
         public IReadOnlyList<MapVehicle> Vehicles { get; }
+
+        // 並びは Vehicles と同じ。
+        public IReadOnlyList<MapVehicleArms> Arms { get; }
 
         public static NetMapVehicles Parse(string text, string sourceName)
         {
@@ -137,13 +157,15 @@ namespace Shooter.Core
             var top = new ServerDataJson.Fields(source, _kind, root, string.Empty, _topItems);
 
             var vehicles = new List<MapVehicle>();
+            var arms = new List<MapVehicleArms>();
             var nodes = top.Array(VehiclesItem);
             for (var i = 0; i < nodes.Count; i++)
             {
-                vehicles.Add(ReadVehicle(top.Element(nodes[i], VehiclesItem, i, _vehicleItems)));
+                vehicles.Add(ReadVehicle(top.Element(nodes[i], VehiclesItem, i, _vehicleItems), out var armed));
+                arms.Add(armed);
             }
 
-            return new NetMapVehicles(vehicles);
+            return new NetMapVehicles(vehicles, arms);
         }
 
         public static string Write(NetMapVehicles vehicles)
@@ -155,16 +177,16 @@ namespace Shooter.Core
 
             var writer = new JsonWriter();
             writer.BeginArray(VehiclesItem);
-            foreach (var vehicle in vehicles.Vehicles)
+            for (var i = 0; i < vehicles.Vehicles.Count; i++)
             {
-                WriteVehicle(writer, vehicle);
+                WriteVehicle(writer, vehicles.Vehicles[i], vehicles.Arms[i]);
             }
 
             writer.EndArray();
             return writer.Finish();
         }
 
-        private static MapVehicle ReadVehicle(ServerDataJson.Fields fields)
+        private static MapVehicle ReadVehicle(ServerDataJson.Fields fields, out MapVehicleArms arms)
         {
             var seatSpecs = new List<VehicleSeatSpec>();
             var seats = new List<MapVehicleSeat>();
@@ -225,17 +247,20 @@ namespace Shooter.Core
                     box.ReadString(PartItem, null))));
             }
 
-            var durability = ReadDurability(fields.Object(DurabilityItem, _durabilityItems));
+            var durabilityFields = fields.Object(DurabilityItem, _durabilityItems);
+            var durability = ReadDurability(durabilityFields);
+            var explosion = ReadExplosion(durabilityFields);
             var drive = ReadDrive(fields.Object(DriveItem, _driveItems));
             var countermeasures = ReadCountermeasures(fields.Object(CountermeasuresItem, _countermeasureItems));
             var spec = Guard(fields, () => new VehicleSpec(
                 fields.ToText(fields.ItemPath(IdItem), fields.Require(IdItem)),
                 fields.ReadInt(MaxHealthItem, VehicleSpec.DefaultMaxHealth),
                 seatSpecs,
-                weaponSpecs,
                 parts,
                 fields.ReadFloat(EnterRangeItem, VehicleSpec.DefaultEnterRange),
                 durability: durability));
+            var combat = Guard(fields, () => new VehicleCombatSpec(spec, weaponSpecs, explosion));
+            arms = Guard(fields, () => new MapVehicleArms(combat, weapons, countermeasures));
             return Guard(fields, () => new MapVehicle(
                 spec,
                 fields.ReadVector3(PositionItem),
@@ -243,9 +268,7 @@ namespace Shooter.Core
                 seats,
                 hull,
                 ReadPoints(fields, ExitsItem),
-                weapons,
-                drive,
-                countermeasures));
+                drive));
         }
 
         // 項目が無い乗り物はフレアを積んでいない。Unity の乗り物も VehicleCountermeasures を付けたものだけが撒くため。
@@ -278,13 +301,23 @@ namespace Shooter.Core
             return Guard(fields, () => new VehicleDurabilitySpec(
                 fields.ReadFloat(SmokeHealthFractionItem, VehicleDurabilitySpec.DefaultSmokeHealthFraction),
                 fields.ReadFloat(BurnHealthFractionItem, VehicleDurabilitySpec.DefaultBurnHealthFraction),
-                fields.ReadFloat(BurnDamagePerSecondItem, VehicleDurabilitySpec.DefaultBurnDamagePerSecond),
-                new ExplosionSpec(
-                    new ExplosionDamage(
-                        fields.ReadInt(ExplosionMaxDamageItem, VehicleDurabilitySpec.DefaultExplosionMaxDamage),
-                        fields.ReadFloat(ExplosionRadiusItem, VehicleDurabilitySpec.DefaultExplosionRadius),
-                        fields.ReadFloat(ExplosionFullDamageRadiusItem, VehicleDurabilitySpec.DefaultExplosionFullDamageRadius)),
-                    fields.ReadInt(ExplosionStructureDamageItem, VehicleDurabilitySpec.DefaultExplosionStructureDamage))));
+                fields.ReadFloat(BurnDamagePerSecondItem, VehicleDurabilitySpec.DefaultBurnDamagePerSecond)));
+        }
+
+        // 壊れたときの爆発は乗り物の撃ち合いの値 (VehicleCombatSpec) が持つが、ファイルでは前の版と同じく耐久の項目に置く。
+        private static ExplosionSpec ReadExplosion(ServerDataJson.Fields fields)
+        {
+            if (fields == null)
+            {
+                return VehicleCombatSpec.DefaultWreckExplosion();
+            }
+
+            return Guard(fields, () => new ExplosionSpec(
+                new ExplosionDamage(
+                    fields.ReadInt(ExplosionMaxDamageItem, VehicleCombatSpec.DefaultExplosionMaxDamage),
+                    fields.ReadFloat(ExplosionRadiusItem, VehicleCombatSpec.DefaultExplosionRadius),
+                    fields.ReadFloat(ExplosionFullDamageRadiusItem, VehicleCombatSpec.DefaultExplosionFullDamageRadius)),
+                fields.ReadInt(ExplosionStructureDamageItem, VehicleCombatSpec.DefaultExplosionStructureDamage)));
         }
 
         private static VehicleDriveSpec ReadDrive(ServerDataJson.Fields fields)
@@ -356,9 +389,10 @@ namespace Shooter.Core
             return values;
         }
 
-        private static void WriteVehicle(JsonWriter writer, MapVehicle vehicle)
+        private static void WriteVehicle(JsonWriter writer, MapVehicle vehicle, MapVehicleArms arms)
         {
             var spec = vehicle.Spec;
+            var combat = arms.Combat;
             writer.BeginElement();
             writer.String(IdItem, spec.Id);
             writer.Vector3(PositionItem, vehicle.Position);
@@ -395,9 +429,9 @@ namespace Shooter.Core
             WritePoints(writer, ExitsItem, vehicle.ExitPoints);
 
             writer.BeginArray(WeaponsItem);
-            for (var i = 0; i < spec.Weapons.Count; i++)
+            for (var i = 0; i < combat.Weapons.Count; i++)
             {
-                var mount = spec.Weapons[i];
+                var mount = combat.Weapons[i];
                 writer.BeginElement();
                 writer.Int(SeatItem, mount.SeatIndex);
                 writer.Float(YawMinDegreesItem, mount.YawMinDegrees);
@@ -406,7 +440,7 @@ namespace Shooter.Core
                 writer.Float(PitchMaxDegreesItem, mount.PitchMaxDegrees);
                 writer.Float(TurnSpeedDegreesPerSecondItem, mount.TurnSpeedDegreesPerSecond);
                 writer.BeginObject(WeaponItem);
-                WeaponSpecJson.Write(writer, vehicle.Weapons[i]);
+                WeaponSpecJson.Write(writer, arms.Weapons[i]);
                 writer.EndObject();
                 writer.EndObject();
             }
@@ -442,7 +476,7 @@ namespace Shooter.Core
             writer.EndArray();
 
             var durability = spec.Durability;
-            var explosion = durability.Explosion;
+            var explosion = combat.WreckExplosion;
             writer.BeginObject(DurabilityItem);
             writer.Float(SmokeHealthFractionItem, durability.SmokeHealthFraction);
             writer.Float(BurnHealthFractionItem, durability.BurnHealthFraction);
@@ -458,7 +492,7 @@ namespace Shooter.Core
             writer.Float(CorrectionDistanceItem, vehicle.Drive.CorrectionDistance);
             writer.Float(BurstSecondsItem, vehicle.Drive.BurstSeconds);
             writer.EndObject();
-            WriteCountermeasures(writer, vehicle.Countermeasures);
+            WriteCountermeasures(writer, arms.Countermeasures);
             writer.EndObject();
         }
 
