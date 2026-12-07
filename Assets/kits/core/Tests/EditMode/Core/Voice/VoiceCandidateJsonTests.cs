@@ -58,6 +58,16 @@ namespace GameKit.Core.Tests
             Assert.That(e.Item, Is.EqualTo(item));
         }
 
+        [Test]
+        public void ReadWithIdRefusesABlankCustomIdItemAtThatItem()
+        {
+            var e = Assert.Throws<TuningJsonException>(() => SpecJsonReader.Read(
+                @"{""key"": "" "", ""reading"": ""Gate""}", "candidate.json", _kind, new[] { "key", "reading", "aliases" },
+                fields => VoiceCandidateJson.ReadWithId(fields, "key")));
+
+            Assert.That(e.Item, Is.EqualTo("key"));
+        }
+
         private static VoiceCandidate ReadGiven(string json, string id)
         {
             return SpecJsonReader.Read(json, "candidate.json", _kind, VoiceCandidateJson.ItemNames, fields => VoiceCandidateJson.Read(fields, id));

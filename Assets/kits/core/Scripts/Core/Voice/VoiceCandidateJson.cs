@@ -45,7 +45,12 @@ namespace GameKit.Core
             var id = SpecJsonReader.RequireText(entry, idItem);
             var reading = SpecJsonReader.RequireText(entry, ReadingItem);
             var aliases = SpecJsonReader.ReadStrings(entry, AliasesItem);
-            return SpecJsonReader.Build(entry, new[] { idItem, ReadingItem, AliasesItem }, () => new VoiceCandidate(id, reading, aliases));
+            return SpecJsonReader.Build(entry, new[] { idItem, ReadingItem, AliasesItem }, () =>
+            {
+                // VoiceCandidate は ParamName "id" で断るので、idItem が別名でも項目の場所で断れるよう先に idItem の名で確かめる。
+                SpecLists.Id(id, idItem);
+                return new VoiceCandidate(id, reading, aliases);
+            });
         }
     }
 }
