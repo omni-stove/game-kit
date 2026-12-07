@@ -9,6 +9,8 @@ namespace GameKit.Core.Tests
     {
         private const string _source = "jump.json";
 
+        private static readonly string[] _arcItems = { "jumpHeight", "jumpApexSeconds" };
+
         private static readonly string[] _gameItems = { "runSpeed", JumpArcJson.JumpHeightItem, JumpArcJson.JumpApexSecondsItem };
 
         [Test]
@@ -34,7 +36,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void TheItemNamesAreTheArcArguments()
         {
-            Assert.That(JumpArcJson.ItemNames, Is.EqualTo(new[] { "jumpHeight", "jumpApexSeconds" }));
+            Assert.That(JumpArcJson.ItemNames, Is.EqualTo(_arcItems));
         }
 
         [Test]

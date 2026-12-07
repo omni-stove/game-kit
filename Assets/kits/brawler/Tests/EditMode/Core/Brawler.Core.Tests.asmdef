@@ -3,6 +3,7 @@
     "rootNamespace": "Brawler.Core.Tests",
     "references": [
         "GameKit.Core",
+        "GameKit.World",
         "Brawler.Core",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
