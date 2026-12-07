@@ -8,6 +8,8 @@ namespace GameKit.Core.Tests
         {
             typeof(CutsceneSpec),
             typeof(CutsceneJson),
+            typeof(CutsceneCatalog),
+            typeof(CutsceneCatalogJson),
             typeof(CutscenePlayback),
             typeof(CutsceneSubtitle),
             typeof(CutsceneAnchorPose),

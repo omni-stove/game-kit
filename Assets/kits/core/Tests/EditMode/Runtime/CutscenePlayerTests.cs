@@ -441,6 +441,255 @@ namespace GameKit.Runtime.Tests
                 Is.EqualTo("[Cutscene] skip refused id=intro at=0.5 because=unskippableSeconds=1"));
         }
 
+        [Test]
+        public void FastForwardEndsEvenAnUnskippableCutscene()
+        {
+            _player.Play(TwoShots(skippable: false));
+            _player.Tick(0.5f);
+
+            Assert.That(_player.Skip(), Is.False);
+            Assert.That(_player.FastForward(), Is.True);
+
+            Assert.That(_player.IsPlaying, Is.False);
+            Assert.That(_finished, Is.EqualTo(new[] { CutsceneEndReason.FastForwarded }));
+            Assert.That(TimeScaleArbiter.Requests, Is.Empty);
+            AssertCamera(_cameraPosition, _cameraRotation, _cameraFov);
+            Assert.That(_player.FastForward(), Is.False);
+        }
+
+        [Test]
+        public void FastForwardSendsNoMoreSubtitles()
+        {
+            var keys = new List<string>();
+            Action<SoundCueSource> onCue = cue => keys.Add(cue.KindId);
+            SubtitleFeed.CuePlayed += onCue;
+            try
+            {
+                _player.Play(TwoShots(subtitles: new[] { new CutsceneSubtitle("line.a", 0f), new CutsceneSubtitle("line.late", 2.5f) }));
+                _player.FastForward();
+
+                Assert.That(keys, Is.EqualTo(new[] { "line.a" }));
+            }
+            finally
+            {
+                SubtitleFeed.CuePlayed -= onCue;
+            }
+        }
+
+        [Test]
+        public void FastForwardWithoutACutsceneDoesNothing()
+        {
+            Assert.That(_player.FastForward(), Is.False);
+            Assert.That(_finished, Is.Empty);
+        }
+
+        [Test]
+        public void ARangePlaysOnlyItsShotsAndAsksTimeForThem()
+        {
+            Assert.That(_player.Play(TwoShots(), new CutscenePlayOptions(fromShotId: "second")), Is.True);
+
+            Assert.That(_player.Playback.CurrentShotId, Is.EqualTo("second"));
+            AssertCamera(_anchorBPosition, _anchorBRotation, 70f);
+            Assert.That(TimeScaleArbiter.Requests[0].RemainingSeconds, Is.EqualTo(2.5f).Within(_tolerance));
+
+            _player.Tick(1.5f);
+            Assert.That(_player.IsPlaying, Is.True);
+
+            _player.Tick(0.5f);
+            Assert.That(_player.IsPlaying, Is.False);
+            Assert.That(_finished, Is.EqualTo(new[] { CutsceneEndReason.Completed }));
+            AssertCamera(_cameraPosition, _cameraRotation, _cameraFov);
+        }
+
+        [Test]
+        public void AnUnknownShotIsRefusedWithoutStarting()
+        {
+            Assert.Throws<ArgumentException>(() => _player.Play(TwoShots(), new CutscenePlayOptions(toShotId: "missing")));
+            Assert.Throws<ArgumentNullException>(() => _player.Play(TwoShots(), null));
+
+            Assert.That(_player.IsPlaying, Is.False);
+            Assert.That(_started, Is.Empty);
+            Assert.That(TimeScaleArbiter.Requests, Is.Empty);
+            Assert.That(_player.Play(TwoShots()), Is.True);
+        }
+
+        [Test]
+        public void BlendFromCameraStartsFromWhereTheCameraIs()
+        {
+            var spec = new CutsceneSpec(
+                "intro",
+                new[] { new CameraShot("in", "a", 2f, fov: 60f, blend: new CameraBlend(CameraBlendKind.Linear, 1f)) });
+
+            _player.Play(spec, new CutscenePlayOptions(blendFromCamera: true));
+            AssertCamera(_cameraPosition, _cameraRotation, _cameraFov);
+
+            _player.Tick(0.5f);
+            AssertCamera(Vector3.Lerp(_cameraPosition, _anchorAPosition, 0.5f), Quaternion.Slerp(_cameraRotation, Quaternion.identity, 0.5f), 55f);
+
+            _player.Tick(0.5f);
+            AssertCamera(_anchorAPosition, Quaternion.identity, 60f);
+        }
+
+        [Test]
+        public void HoldKeepsTheLastPoseUntilReleased()
+        {
+            _player.Play(TwoShots(), new CutscenePlayOptions(hold: true));
+            _player.Tick(3f);
+
+            Assert.That(_player.IsPlaying, Is.False);
+            Assert.That(_player.IsHolding, Is.True);
+            Assert.That(_finished, Is.EqualTo(new[] { CutsceneEndReason.Completed }));
+            Assert.That(TimeScaleArbiter.Requests, Is.Empty);
+            AssertCamera(_anchorBPosition, _anchorBRotation, 70f);
+
+            Assert.That(_player.Release(), Is.True);
+            Assert.That(_player.IsHolding, Is.False);
+            AssertCamera(_cameraPosition, _cameraRotation, _cameraFov);
+            Assert.That(_player.Release(), Is.False);
+        }
+
+        [Test]
+        public void AHeldCutsceneSkippedOrFastForwardedStopsAtItsLastPose()
+        {
+            _player.Play(TwoShots(), new CutscenePlayOptions(hold: true));
+            _player.Tick(1f);
+            _player.Skip();
+            AssertCamera(_anchorBPosition, _anchorBRotation, 70f);
+
+            _player.Play(TwoShots(skippable: false), new CutscenePlayOptions(toShotId: "first", hold: true));
+            _player.FastForward();
+            AssertCamera(_anchorAPosition, Quaternion.identity, 40f);
+
+            Assert.That(_finished, Is.EqualTo(new[] { CutsceneEndReason.Skipped, CutsceneEndReason.FastForwarded }));
+            Assert.That(_player.IsHolding, Is.True);
+        }
+
+        [Test]
+        public void PlayingOnFromAHoldStillGoesBackToThePoseBeforeTheHold()
+        {
+            _player.Play(TwoShots(), new CutscenePlayOptions(toShotId: "first", hold: true));
+            _player.Tick(1f);
+            AssertCamera(_anchorAPosition, Quaternion.identity, 40f);
+
+            _player.Play(TwoShots(), new CutscenePlayOptions(fromShotId: "second", hold: true));
+            Assert.That(_player.IsHolding, Is.True);
+            _player.Tick(2f);
+            AssertCamera(_anchorBPosition, _anchorBRotation, 70f);
+
+            // 保持をやめて流すと、終わりに最初の保持の前の姿勢へ戻る。
+            _player.Play(TwoShots(), new CutscenePlayOptions(fromShotId: "second"));
+            _player.Tick(2f);
+
+            Assert.That(_player.IsHolding, Is.False);
+            AssertCamera(_cameraPosition, _cameraRotation, _cameraFov);
+        }
+
+        [Test]
+        public void ReleaseIsRefusedWhileACutsceneIsPlaying()
+        {
+            LogAssert.Expect(LogType.Warning, "[Cutscene] release refused because id=intro is still playing");
+            _player.Play(TwoShots(), new CutscenePlayOptions(hold: true));
+
+            Assert.That(_player.Release(), Is.False);
+            Assert.That(_player.IsPlaying, Is.True);
+        }
+
+        [Test]
+        public void HoldAtPutsTheCameraAtTheEndOfTheShot()
+        {
+            Assert.That(_player.HoldAt(TwoShots(), "second"), Is.True);
+
+            Assert.That(_player.IsHolding, Is.True);
+            Assert.That(_player.IsPlaying, Is.False);
+            Assert.That(_started, Is.Empty);
+            Assert.That(_finished, Is.Empty);
+            Assert.That(TimeScaleArbiter.Requests, Is.Empty);
+            AssertCamera(_anchorBPosition, _anchorBRotation, 70f);
+
+            Assert.That(_player.HoldAt(TwoShots(), "first"), Is.True);
+            AssertCamera(_anchorAPosition, Quaternion.identity, 40f);
+
+            Assert.That(_player.Release(), Is.True);
+            AssertCamera(_cameraPosition, _cameraRotation, _cameraFov);
+        }
+
+        [Test]
+        public void PlayingOnFromHoldAtGoesBackToThePoseBeforeIt()
+        {
+            _player.HoldAt(TwoShots(), "first");
+            _player.Play(TwoShots(), new CutscenePlayOptions(fromShotId: "second"));
+            _player.Tick(2f);
+
+            Assert.That(_player.IsHolding, Is.False);
+            AssertCamera(_cameraPosition, _cameraRotation, _cameraFov);
+        }
+
+        [Test]
+        public void HoldAtWithoutItsAnchorLeavesTheCameraAlone()
+        {
+            LogAssert.Expect(LogType.Warning, "[Cutscene] no CutsceneAnchor with id 'gone' for id=intro; the camera holds its last pose");
+            LogAssert.Expect(LogType.Warning, "[Cutscene] could not hold at the end of shot=lost id=intro; the camera stays where it is");
+            var spec = new CutsceneSpec("intro", new[] { new CameraShot("lost", "gone", 1f) });
+
+            Assert.That(_player.HoldAt(spec, "lost"), Is.False);
+
+            Assert.That(_player.IsHolding, Is.False);
+            AssertCamera(_cameraPosition, _cameraRotation, _cameraFov);
+        }
+
+        [Test]
+        public void HoldAtIsRefusedWhileACutsceneIsPlaying()
+        {
+            LogAssert.Expect(LogType.Warning, "[Cutscene] refused id=intro because id=intro is still playing");
+            _player.Play(TwoShots());
+
+            Assert.That(_player.HoldAt(TwoShots(), "second"), Is.False);
+            Assert.That(_player.IsHolding, Is.False);
+        }
+
+        [Test]
+        public void HoldAtRejectsAnUnknownShot()
+        {
+            Assert.Throws<ArgumentNullException>(() => _player.HoldAt(null, "first"));
+            Assert.Throws<ArgumentNullException>(() => _player.HoldAt(TwoShots(), null));
+            Assert.Throws<ArgumentException>(() => _player.HoldAt(TwoShots(), "missing"));
+            Assert.That(_player.IsHolding, Is.False);
+        }
+
+        [Test]
+        public void ReleasingADestroyedHeldCameraOnlyEndsTheHold()
+        {
+            LogAssert.Expect(LogType.Warning, "[Cutscene] the held camera was destroyed; there is no pose to put back");
+            _player.HoldAt(TwoShots(), "first");
+            Object.DestroyImmediate(_camera.gameObject);
+
+            Assert.That(_player.Release(), Is.True);
+            Assert.That(_player.IsHolding, Is.False);
+        }
+
+        [Test]
+        public void TheLogTellsTheRangeAndTheHold()
+        {
+            var spec = TwoShots();
+            var range = new CutscenePlayback(spec, _player.TryGetAnchorPose, fromShotId: "second");
+
+            Assert.That(
+                CutsceneLog.Started(range, "Main", true, true, true),
+                Is.EqualTo("[Cutscene] started id=intro shots=1 seconds=2 shot=second camera='Main' motionScale=1 stopsTime=true range=second..second blendFromCamera=true hold=true"));
+            Assert.That(
+                CutsceneLog.Started(new CutscenePlayback(spec, _player.TryGetAnchorPose), "Main", true, false, false),
+                Is.EqualTo(CutsceneLog.Started(spec, "Main", 1f, true)));
+            Assert.That(
+                CutsceneLog.Finished(spec, CutsceneEndReason.FastForwarded, 0.5f),
+                Is.EqualTo("[Cutscene] finished id=intro reason=FastForwarded at=0.5"));
+            Assert.That(
+                CutsceneLog.Holding(spec, "second", "Main"),
+                Is.EqualTo("[Cutscene] holding camera='Main' at the end of shot=second id=intro"));
+            Assert.That(
+                CutsceneLog.Released("Main"),
+                Is.EqualTo("[Cutscene] released camera='Main' to its pose before the hold"));
+        }
+
         private static CutsceneSpec TwoShots(
             bool skippable = CutsceneSpec.DefaultSkippable,
             string timeScaleReason = CutsceneSpec.DefaultTimeScaleReason,
