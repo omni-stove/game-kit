@@ -3,6 +3,9 @@
     "rootNamespace": "GameKit.Editor.Tests",
     "references": [
         "GameKit.Editor",
+        "GameKit.Core",
+        "GameKit.World",
+        "GameKit.Runtime",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

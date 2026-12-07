@@ -3,7 +3,7 @@ using UnityEditor;
 using UnityEditor.Compilation;
 using UnityEngine;
 
-namespace Shooter.Editor
+namespace GameKit.Editor
 {
     // Unity の既定 (Recompile And Continue Playing) では、Play 中に読み直すと保存できない private の値 (判定役や購読) だけが空に戻り、
     // 結び付いたはずの部品が毎フレーム例外を出す。部品ごとに直すときりがないので、Play の間は読み直しを止めて、Play を止めてから読み直す。

@@ -5,15 +5,37 @@ using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
-namespace Shooter.Editor
+namespace GameKit.Editor
 {
     // 取り込みのたびに当てるので、同じ項目をインスペクターで変えても上書きされる。
     public sealed class HumanoidModelImport : AssetPostprocessor
     {
-        private static readonly Lazy<HashSet<string>> KitLoopedClips = new Lazy<HashSet<string>>(() => new HashSet<string>(
-            CharacterRigClips.All().Where(c => c.Loop).Select(c => c.Name), StringComparer.OrdinalIgnoreCase));
+        private static readonly Lazy<HashSet<string>> KitLoopedClips = new Lazy<HashSet<string>>(
+            () => CollectLoopedClips(ExtensionPoints.CreateAll<IHumanoidLoopedClips>(_ => 0)));
 
         public static IReadOnlyCollection<string> LoopedClips => KitLoopedClips.Value;
+
+        public static HashSet<string> CollectLoopedClips(IEnumerable<IHumanoidLoopedClips> sources)
+        {
+            if (sources == null)
+            {
+                throw new ArgumentNullException(nameof(sources));
+            }
+
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var source in sources)
+            {
+                foreach (var name in source?.LoopedClipNames ?? Array.Empty<string>())
+                {
+                    if (!string.IsNullOrEmpty(name))
+                    {
+                        names.Add(name);
+                    }
+                }
+            }
+
+            return names;
+        }
 
         // 設定の形を変えたら上げて、取り込み直させる。
         public override uint GetVersion() => 1;
@@ -35,9 +57,19 @@ namespace Shooter.Editor
 
         public static bool Loops(HumanoidModelFolder folder, string assetPath)
         {
+            return Loops(folder, assetPath, LoopedClips);
+        }
+
+        public static bool Loops(HumanoidModelFolder folder, string assetPath, IEnumerable<string> loopedClips)
+        {
+            if (folder == null)
+            {
+                return false;
+            }
+
             var name = Path.GetFileNameWithoutExtension(assetPath);
-            return folder != null && (LoopedClips.Contains(name)
-                || (folder.ExtraLoopedClips ?? Array.Empty<string>()).Any(c => string.Equals(c, name, StringComparison.OrdinalIgnoreCase)));
+            return (loopedClips ?? Array.Empty<string>()).Concat(folder.ExtraLoopedClips ?? Array.Empty<string>())
+                .Any(c => string.Equals(c, name, StringComparison.OrdinalIgnoreCase));
         }
 
         public static bool IsNormalMap(HumanoidModelFolder folder, string assetPath) =>

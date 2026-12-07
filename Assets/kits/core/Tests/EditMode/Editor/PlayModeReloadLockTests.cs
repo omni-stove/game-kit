@@ -1,8 +1,7 @@
 using NUnit.Framework;
-using Shooter.Editor;
 using UnityEditor;
 
-namespace Shooter.Tests.EditMode
+namespace GameKit.Editor.Tests
 {
     public sealed class PlayModeReloadLockTests
     {
