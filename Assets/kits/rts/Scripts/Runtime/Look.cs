@@ -59,6 +59,9 @@ namespace Rts.Runtime
         [SerializeField]
         private AssetOverride<Material> _material;
 
+        [SerializeField]
+        private LookColors _colors = new LookColors();
+
         public Look()
         {
         }
@@ -79,7 +82,8 @@ namespace Rts.Runtime
             GameObject label = null,
             GameObject placement = null,
             GameObject healthBar = null,
-            Material material = null)
+            Material material = null,
+            LookColors colors = null)
         {
             _tile = tile;
             _tiles = new List<LookEntry<GameObject>>(tiles ?? Array.Empty<LookEntry<GameObject>>());
@@ -97,6 +101,7 @@ namespace Rts.Runtime
             _placement = placement;
             _healthBar = healthBar;
             _material = material;
+            _colors = colors ?? new LookColors();
         }
 
         // 地形ごとの差し替え (Tiles) に visualId が無い地形に使う。
@@ -137,6 +142,8 @@ namespace Rts.Runtime
         public AssetOverride<GameObject> HealthBar => _healthBar;
 
         public AssetOverride<Material> Material => _material;
+
+        public LookColors Colors => _colors ?? LookColors.Default;
 
         public GameObject TilePrefab(string visualId) => LookEntries.Find(_tiles, visualId) ?? _tile.Asset;
 

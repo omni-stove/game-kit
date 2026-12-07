@@ -61,6 +61,8 @@ namespace Rts.Runtime
         private readonly List<string> _labelKeys = new List<string>();
 
         private Look _look;
+        private LookColors _colors;
+        private TeamPalette _teams;
         private Material _material;
         private HealthBarSpec _bar;
         private MapFrame _frame;
@@ -94,6 +96,8 @@ namespace Rts.Runtime
             var root = new GameObject(StageName);
             var stage = root.AddComponent<BattleStage>();
             stage._look = look;
+            stage._colors = look.Colors;
+            stage._teams = Palette.Teams;
             stage._material = look.Material.Asset;
             stage._bar = healthBar ?? ViewSpec.DefaultHealthBar;
             var game = match.Game;
@@ -114,12 +118,12 @@ namespace Rts.Runtime
                     var index = (y * map.Width) + x;
                     var cell = new Cell(x, y);
                     var terrain = game.Grid.At(cell);
-                    var color = Palette.Terrain(game.Content, terrain.Id);
+                    var color = stage._colors.Terrain(game.Content, terrain.Id);
                     stage._tileColors[index] = color;
                     stage._tiles[index] = stage.Plate(
                         TileNamePrefix + Name(x, y), root.transform, look.TilePrefab(terrain.VisualId), cell, TileThickness, -TileThickness * 0.5f, color, out stage._tileTints[index]);
                     stage._fog[index] = stage.Plate(
-                        FogNamePrefix + Name(x, y), root.transform, look.Fog.Asset, cell, FogHeight, FogHeight * 0.5f, Palette.FogColor, out _).gameObject;
+                        FogNamePrefix + Name(x, y), root.transform, look.Fog.Asset, cell, FogHeight, FogHeight * 0.5f, stage._colors.Fog, out _).gameObject;
                     if (look.Explored.IsSet)
                     {
                         var explored = Instantiate(look.Explored.Asset, root.transform, false);
@@ -151,6 +155,15 @@ namespace Rts.Runtime
             _ = selected ?? throw new ArgumentNullException(nameof(selected));
             alpha = Mathf.Clamp01(alpha);
             var game = match.Game;
+
+            // 試合の途中で設定の色の組を替えても、仮の形を作り直さずに陣営の色だけを塗り替えるため、前に使った組と比べる。
+            var teams = Palette.Teams;
+            if (!ReferenceEquals(teams, _teams))
+            {
+                _teams = teams;
+                Recolor(game);
+            }
+
             SyncFog(match, factionId);
             SyncUnits(match, factionId, alpha, previous);
             SyncBuildings(match, factionId);
@@ -158,7 +171,6 @@ namespace Rts.Runtime
             SyncRings(game, selected);
         }
 
-        // 文言の表を替えたときに、目印の名札を引き直す。
         public void Relabel(TextLookup text)
         {
             _ = text ?? throw new ArgumentNullException(nameof(text));
@@ -171,7 +183,6 @@ namespace Rts.Runtime
             }
         }
 
-        // 名札をカメラへ向ける。
         public void FaceLabels(Camera camera)
         {
             if (camera == null)
@@ -204,7 +215,7 @@ namespace Rts.Runtime
                 }
                 else
                 {
-                    var shape = StandInShapes.Box(ShapeName, _placementBody, Vector3.one, Palette.PlacementColor, _material);
+                    var shape = StandInShapes.Box(ShapeName, _placementBody, Vector3.one, _colors.Placement, _material);
                     shape.transform.localPosition = new Vector3(0f, 0.5f, 0f);
                     _placementTint = shape.GetComponent<StandInTint>();
                 }
@@ -216,7 +227,7 @@ namespace Rts.Runtime
             _placementBody.localScale = new Vector3(building.Width, height, building.Height);
             if (_placementTint != null)
             {
-                _placementTint.Color = placeable ? Palette.PlacementColor : Palette.BlockedPlacementColor;
+                _placementTint.Color = placeable ? _colors.Placement : _colors.BlockedPlacement;
             }
 
             _placement.gameObject.SetActive(true);
@@ -316,7 +327,7 @@ namespace Rts.Runtime
                     if (_tileTints[index] != null)
                     {
                         _tileTints[index].Color = visibility == CrowdVisibility.Seen && _explored[index] == null
-                            ? Palette.Shade(_tileColors[index], Palette.ExploredShade)
+                            ? _colors.Explored(_tileColors[index])
                             : _tileColors[index];
                     }
                 }
@@ -335,7 +346,7 @@ namespace Rts.Runtime
 
                 if (!_units.TryKeep(unit.Id, out var piece))
                 {
-                    piece = Actor(UnitNamePrefix + Name(unit.Id), _look.UnitPrefab(unit.Spec.VisualId), unit.Spec.Radius, Palette.Faction(game, unit.FactionId));
+                    piece = Actor(UnitNamePrefix + Name(unit.Id), _look.UnitPrefab(unit.Spec.VisualId), unit.Spec.Radius, game, unit.FactionId);
                     _units.Add(unit.Id, piece);
                 }
 
@@ -391,7 +402,7 @@ namespace Rts.Runtime
                     }
                     else
                     {
-                        var shape = StandInShapes.Box(ShapeName, piece.Root, new Vector3(SiteSize, SiteHeight, SiteSize), Palette.SiteColor, _material);
+                        var shape = StandInShapes.Box(ShapeName, piece.Root, new Vector3(SiteSize, SiteHeight, SiteSize), _colors.Site, _material);
                         shape.transform.localPosition = new Vector3(0f, SiteHeight * 0.5f, 0f);
                     }
 
@@ -460,39 +471,59 @@ namespace Rts.Runtime
             }
         }
 
-        private Piece Actor(string name, GameObject prefab, float radius, Color color)
+        // 差し替えたプレハブは高さをデータに持たないので、描く物の囲みの上端を体の高さとする。描く物が無ければ仮の形の高さ。
+        private static float TopOf(Transform root, GameObject shape, float fallback)
         {
-            var piece = new Piece(new GameObject(name).transform);
+            var top = float.NegativeInfinity;
+            foreach (var renderer in shape.GetComponentsInChildren<Renderer>(true))
+            {
+                var max = renderer.bounds.max;
+                top = Mathf.Max(top, root.InverseTransformPoint(new Vector3(root.position.x, max.y, root.position.z)).y);
+            }
+
+            return float.IsNegativeInfinity(top) ? fallback : Mathf.Max(0f, top);
+        }
+
+        private Piece Actor(string name, GameObject prefab, float radius, Game game, string factionId)
+        {
+            var piece = new Piece(new GameObject(name).transform) { FactionId = factionId };
             piece.Root.SetParent(transform, false);
             piece.Body = piece.Root;
+            var top = UnitHeight;
             if (prefab != null)
             {
-                Instantiate(prefab, piece.Root, false).name = ShapeName;
+                var shape = Instantiate(prefab, piece.Root, false);
+                shape.name = ShapeName;
                 piece.Prefab = true;
+                top = TopOf(piece.Root, shape, UnitHeight);
             }
             else
             {
-                var shape = StandInShapes.Capsule(ShapeName, piece.Root, radius, UnitHeight, color, _material);
+                var shape = StandInShapes.Capsule(ShapeName, piece.Root, radius, UnitHeight, Palette.Faction(_teams, game, factionId), _material);
                 shape.transform.localPosition = new Vector3(0f, UnitHeight * 0.5f, 0f);
+                piece.Tint = shape.GetComponent<StandInTint>();
             }
 
-            piece.Bar = Bar(piece.Root, UnitHeight);
+            piece.Bar = Bar(piece.Root, top);
             return piece;
         }
 
         private Piece Structure(Game game, Building building)
         {
             var spec = building.Spec;
-            var piece = new Piece(new GameObject(BuildingNamePrefix + Name(building.Id)).transform);
+            var piece = new Piece(new GameObject(BuildingNamePrefix + Name(building.Id)).transform) { FactionId = building.FactionId };
             piece.Root.SetParent(transform, false);
             piece.Root.localPosition = _frame.ToWorld(building.Center);
             piece.Body = new GameObject(BodyName).transform;
             piece.Body.SetParent(piece.Root, false);
+            var top = BuildingHeight;
             var prefab = _look.BuildingPrefab(spec.VisualId);
             if (prefab != null)
             {
-                Instantiate(prefab, piece.Body, false).name = ShapeName;
+                var shape = Instantiate(prefab, piece.Body, false);
+                shape.name = ShapeName;
                 piece.Prefab = true;
+                top = TopOf(piece.Root, shape, BuildingHeight);
             }
             else
             {
@@ -500,19 +531,41 @@ namespace Rts.Runtime
                     ShapeName,
                     piece.Body,
                     new Vector3(spec.Width * BuildingInset, BuildingHeight, spec.Height * BuildingInset),
-                    Palette.Faction(game, building.FactionId),
+                    Palette.Faction(_teams, game, building.FactionId),
                     _material);
                 shape.transform.localPosition = new Vector3(0f, BuildingHeight * 0.5f, 0f);
+                piece.Tint = shape.GetComponent<StandInTint>();
             }
 
-            piece.Bar = Bar(piece.Root, BuildingHeight);
+            piece.Bar = Bar(piece.Root, top);
             return piece;
+        }
+
+        private void Recolor(Game game)
+        {
+            foreach (var piece in _units.Views)
+            {
+                Recolor(game, piece);
+            }
+
+            foreach (var piece in _buildings.Views)
+            {
+                Recolor(game, piece);
+            }
+        }
+
+        private void Recolor(Game game, Piece piece)
+        {
+            if (piece.Tint != null)
+            {
+                piece.Tint.Color = Palette.Faction(_teams, game, piece.FactionId);
+            }
         }
 
         // 満タンの間は隠し、減ったときだけ見せる。
         private Transform Bar(Transform parent, float top)
         {
-            var bar = HealthBars.Create(parent, top, _bar, _look.HealthBar.Asset, Palette.BarColor, _material);
+            var bar = HealthBars.Create(parent, top, _bar, _look.HealthBar.Asset, _colors.HealthBar, _material);
             bar.gameObject.SetActive(false);
             return bar;
         }
@@ -527,7 +580,7 @@ namespace Rts.Runtime
             }
 
             var root = new GameObject(name);
-            StandInShapes.Box(ShapeName, root.transform, new Vector3(1f, RingThickness, 1f), Palette.RingColor, _material);
+            StandInShapes.Box(ShapeName, root.transform, new Vector3(1f, RingThickness, 1f), _colors.Selection, _material);
             return root;
         }
 
@@ -561,7 +614,7 @@ namespace Rts.Runtime
             }
             else
             {
-                var pole = StandInShapes.Box(ShapeName, root, new Vector3(LandmarkWidth, LandmarkHeight, LandmarkWidth), Palette.LandmarkColor, _material);
+                var pole = StandInShapes.Box(ShapeName, root, new Vector3(LandmarkWidth, LandmarkHeight, LandmarkWidth), _colors.Landmark, _material);
                 pole.transform.localPosition = new Vector3(0f, LandmarkHeight * 0.5f, 0f);
             }
 
@@ -582,7 +635,7 @@ namespace Rts.Runtime
                 text.alignment = TextAlignment.Center;
                 text.characterSize = LabelCharacterSize;
                 text.fontSize = LabelFontSize;
-                text.color = Palette.LandmarkColor;
+                text.color = _colors.Landmark;
                 var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
                 if (font != null)
                 {
@@ -624,6 +677,11 @@ namespace Rts.Runtime
             public Transform Bar { get; set; }
 
             public bool Prefab { get; set; }
+
+            public string FactionId { get; set; }
+
+            // 仮の形の色。差し替えたプレハブなら null。
+            public StandInTint Tint { get; set; }
 
             public static GameObject ObjectOf(Piece piece)
             {
