@@ -959,21 +959,7 @@ namespace GameKit.Samples.Arena.Runtime
 
         private void EnsureCamera()
         {
-            if (_camera != null)
-            {
-                return;
-            }
-
-            _camera = Camera.main;
-            if (_camera == null)
-            {
-                _camera = new GameObject("Camera").AddComponent<Camera>();
-            }
-
-            if (_camera.GetComponent<AudioListener>() == null)
-            {
-                _camera.gameObject.AddComponent<AudioListener>();
-            }
+            _camera = SceneCamera.Ensure(_camera, withListener: true);
         }
 
         private void Subscribe(Game game)

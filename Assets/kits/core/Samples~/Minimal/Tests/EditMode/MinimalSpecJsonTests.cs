@@ -64,7 +64,8 @@ namespace GameKit.Samples.Minimal.Tests
                 restartSceneId: "minimal.again",
                 targetCodexIds: new[] { "minimal.target.a", "minimal.target.b" },
                 hitCameraPunch: 2.25f,
-                hitScreenPulseId: "minimal.flash");
+                hitScreenPulseId: "minimal.flash",
+                noticeSeconds: 2.75f);
 
             AssertSame(MinimalSpecJson.Parse(MinimalSpecJson.Write(spec), "written"), spec);
         }
@@ -97,7 +98,7 @@ namespace GameKit.Samples.Minimal.Tests
                 + "   { \"statId\": \"minimal.jumpSpeed\", \"sourceId\": \"spring\", \"kind\": \"Multiply\", \"value\": 1.5, \"durationSeconds\": 2 }"
                 + " ],"
                 + " \"hitStopStrengthId\": \"medium\", \"breakHitStopStrengthId\": \"light\", \"restartSceneId\": \"minimal.again\","
-                + " \"hitCameraPunch\": 3, \"hitScreenPulseId\": \"explosion\" }",
+                + " \"hitCameraPunch\": 3, \"hitScreenPulseId\": \"explosion\", \"noticeSeconds\": 4 }",
                 "new items");
 
             Assert.That(spec.AttackMaxCharges, Is.EqualTo(4));
@@ -119,6 +120,8 @@ namespace GameKit.Samples.Minimal.Tests
             Assert.That(spec.RestartSceneId, Is.EqualTo("minimal.again"));
             Assert.That(spec.HitCameraPunch, Is.EqualTo(3f));
             Assert.That(spec.HitScreenPulseId, Is.EqualTo(ScreenEffectSpec.ExplosionId));
+            Assert.That(spec.NoticeSeconds, Is.EqualTo(4f));
+            Assert.That(MinimalHud.NoticeSeconds(spec), Is.EqualTo(4f), "the HUD keeps a notice for the configured time");
             Assert.That(spec.Stats.Find(MinimalStats.MoveSpeedId).BaseValue, Is.EqualTo(MinimalSpec.DefaultMoveSpeed));
             Assert.That(spec.Stats.Find(MinimalStats.JumpSpeedId).BaseValue, Is.EqualTo(MinimalSpec.DefaultJumpSpeed));
         }
@@ -138,6 +141,8 @@ namespace GameKit.Samples.Minimal.Tests
             Assert.That(spec.RestartSceneId, Is.EqualTo(MinimalSpec.DefaultRestartSceneId));
             Assert.That(spec.HitCameraPunch, Is.EqualTo(MinimalSpec.DefaultHitCameraPunch));
             Assert.That(spec.HitScreenPulseId, Is.EqualTo(ScreenEffectSpec.HitId));
+            Assert.That(spec.NoticeSeconds, Is.EqualTo(MinimalSpec.DefaultNoticeSeconds));
+            Assert.That(MinimalHud.NoticeSeconds(null), Is.EqualTo(MinimalSpec.DefaultNoticeSeconds), "a notice before the tuning is read uses the default");
         }
 
         [Test]
@@ -186,6 +191,7 @@ namespace GameKit.Samples.Minimal.Tests
         [TestCase("{ \"restartSceneId\": \"\" }", "restartSceneId")]
         [TestCase("{ \"hitCameraPunch\": -1 }", "hitCameraPunch")]
         [TestCase("{ \"hitScreenPulseId\": \"\" }", "hitScreenPulseId")]
+        [TestCase("{ \"noticeSeconds\": 0 }", "noticeSeconds")]
         [TestCase("{ \"targetCodexIds\": [\"minimal.target.a\"] }", "targetCodexIds")]
         [TestCase("{ \"targetCodexIds\": [\"a\", \"b\", \" \", \"d\", \"e\"] }", "targetCodexIds")]
         [TestCase("{ \"targetCodexIds\": [\"a\", 2, \"c\", \"d\", \"e\"] }", "targetCodexIds[1]")]
@@ -248,6 +254,7 @@ namespace GameKit.Samples.Minimal.Tests
             Assert.That(actual.RestartSceneId, Is.EqualTo(expected.RestartSceneId));
             Assert.That(actual.HitCameraPunch, Is.EqualTo(expected.HitCameraPunch));
             Assert.That(actual.HitScreenPulseId, Is.EqualTo(expected.HitScreenPulseId));
+            Assert.That(actual.NoticeSeconds, Is.EqualTo(expected.NoticeSeconds));
 
             Assert.That(actual.PlayerRadius, Is.EqualTo(expected.PlayerRadius));
             Assert.That(actual.PlayerHeight, Is.EqualTo(expected.PlayerHeight));

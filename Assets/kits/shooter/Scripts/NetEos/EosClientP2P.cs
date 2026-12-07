@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using Epic.OnlineServices;
 using Epic.OnlineServices.P2P;
+using GameKit.Net;
 using Shooter.Core;
-using Shooter.Protocol;
 using UnityEngine;
 
 namespace Shooter.NetEos
@@ -21,6 +21,7 @@ namespace Shooter.NetEos
         private ProductUserId _localUserId;
         private bool _started;
         private bool _acceptsIncoming;
+        private string _socketName;
         private ulong _requestNotification;
         private ulong _establishedNotification;
         private ulong _closedNotification;
@@ -30,15 +31,20 @@ namespace Shooter.NetEos
             _credentials = credentials ?? throw new ArgumentNullException(nameof(credentials));
         }
 
-        private static SocketId Socket => new SocketId { SocketName = EosMatchTransport.SocketName };
+        private SocketId Socket => new SocketId { SocketName = _socketName };
 
         private bool CanCall => _started && EosPlatform.Current != null && _p2p != null && _localUserId != null;
 
-        public bool TryBegin(bool acceptsIncoming, out string problem)
+        public bool TryBegin(bool acceptsIncoming, string socketName, out string problem)
         {
             if (_started)
             {
                 throw new InvalidOperationException("the EOS P2P is already started");
+            }
+
+            if (!EosTransportOptions.IsValidSocketName(socketName))
+            {
+                throw new ArgumentException("'" + socketName + "' is not an EOS socket name", nameof(socketName));
             }
 
             // SDK の関数 (ProductUserId.FromString を含む) はプラットフォームの初期化後に呼ぶ
@@ -59,6 +65,7 @@ namespace Shooter.NetEos
             _started = true;
             _p2p = p2p;
             _acceptsIncoming = acceptsIncoming;
+            _socketName = socketName;
 
             var loggedIn = EosPlatform.LocalUserId;
             if (loggedIn != null)

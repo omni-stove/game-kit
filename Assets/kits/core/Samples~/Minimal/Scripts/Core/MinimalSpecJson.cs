@@ -42,6 +42,7 @@ namespace GameKit.Samples.Minimal
         public const string TargetCodexIdsItem = "targetCodexIds";
         public const string HitCameraPunchItem = "hitCameraPunch";
         public const string HitScreenPulseIdItem = "hitScreenPulseId";
+        public const string NoticeSecondsItem = "noticeSeconds";
 
         public const string StatIdItem = "statId";
         public const string SourceIdItem = "sourceId";
@@ -89,6 +90,7 @@ namespace GameKit.Samples.Minimal
             TargetCodexIdsItem,
             HitCameraPunchItem,
             HitScreenPulseIdItem,
+            NoticeSecondsItem,
         };
 
         // 項目名は StatModifier の引数名にそろえ、値の検査で断られた項目を ParamName から示せるようにする。
@@ -148,7 +150,8 @@ namespace GameKit.Samples.Minimal
                 fields.ReadString(RestartSceneIdItem, MinimalSpec.DefaultRestartSceneId),
                 codexIds,
                 fields.ReadFloat(HitCameraPunchItem, MinimalSpec.DefaultHitCameraPunch),
-                fields.ReadString(HitScreenPulseIdItem, MinimalSpec.DefaultHitScreenPulseId)));
+                fields.ReadString(HitScreenPulseIdItem, MinimalSpec.DefaultHitScreenPulseId),
+                fields.ReadFloat(NoticeSecondsItem, MinimalSpec.DefaultNoticeSeconds)));
         }
 
         // 種類と値は補正ごとに意味が違うので既定を混ぜず書かせ、時間だけは書かなければ外れない補正と読む。
@@ -263,6 +266,7 @@ namespace GameKit.Samples.Minimal
             writer.StringArray(TargetCodexIdsItem, spec.TargetCodexIds);
             writer.Float(HitCameraPunchItem, spec.HitCameraPunch);
             writer.String(HitScreenPulseIdItem, spec.HitScreenPulseId);
+            writer.Float(NoticeSecondsItem, spec.NoticeSeconds);
             return writer.Finish();
         }
     }

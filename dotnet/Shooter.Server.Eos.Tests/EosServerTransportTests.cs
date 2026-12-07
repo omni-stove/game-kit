@@ -1,9 +1,9 @@
 using System;
 using System.IO;
+using GameKit.Net;
 using NUnit.Framework;
 using Shooter.Core;
 using Shooter.EosSdk;
-using Shooter.Protocol;
 
 namespace Shooter.Server.Eos.Tests
 {

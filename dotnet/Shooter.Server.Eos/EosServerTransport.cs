@@ -38,7 +38,7 @@ namespace Shooter.Server.Eos
             }
 
 #if EOS_SDK
-            transport = new EosMatchTransport(new EosServerP2P(credentials, version, log), new EosTransportOptions(), log.WriteLine);
+            transport = new EosMatchTransport(new EosServerP2P(credentials, version, log), MatchProtocol.EosOptions(), log.WriteLine);
             error = null;
             return true;
 #else
