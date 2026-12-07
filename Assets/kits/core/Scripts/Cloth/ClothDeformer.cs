@@ -67,6 +67,9 @@ namespace GameKit.Cloth
 
         private BlendShape[] _blendShapes = Array.Empty<BlendShape>();
         private float[] _appliedBlendWeights = Array.Empty<float>();
+        private Vector3[] _workVertices;
+        private Vector3[] _workNormals;
+        private Vector4[] _workTangents;
         private Vector3[] _restVertices;
         private Vector3[] _restNormals;
         private Vector4[] _restTangents;
@@ -265,6 +268,12 @@ namespace GameKit.Cloth
             _parts.Clear();
             if (_sourceHidden && _source != null)
             {
+                // 次の SyncRenderer の前に止めても、書かれた false を取りこぼさないため。
+                if (!_source.forceRenderingOff)
+                {
+                    _sourceForcedOff = false;
+                }
+
                 _source.forceRenderingOff = _sourceForcedOff;
             }
 
@@ -279,6 +288,9 @@ namespace GameKit.Cloth
             _bindposes = null;
             _blendShapes = Array.Empty<BlendShape>();
             _appliedBlendWeights = Array.Empty<float>();
+            _workVertices = null;
+            _workNormals = null;
+            _workTangents = null;
             _restVertices = null;
             _restNormals = null;
             _restTangents = null;
@@ -691,8 +703,14 @@ namespace GameKit.Cloth
             _restVertices = source.vertices;
             _restNormals = _hasNormals ? source.normals : null;
             _restTangents = _hasTangents ? source.tangents : null;
+            _workVertices = new Vector3[vertexCount];
+            _workNormals = _hasNormals ? new Vector3[vertexCount] : null;
+            _workTangents = _hasTangents ? new Vector4[vertexCount] : null;
             _blendShapes = new BlendShape[shapeCount];
             _appliedBlendWeights = new float[shapeCount];
+            var denseVertices = new Vector3[vertexCount];
+            var denseNormals = new Vector3[vertexCount];
+            var denseTangents = new Vector3[vertexCount];
             for (var shape = 0; shape < shapeCount; shape++)
             {
                 var frameCount = source.GetBlendShapeFrameCount(shape);
@@ -700,10 +718,39 @@ namespace GameKit.Cloth
                 for (var frame = 0; frame < frameCount; frame++)
                 {
                     blend.Weights[frame] = source.GetBlendShapeFrameWeight(shape, frame);
-                    blend.Vertices[frame] = new Vector3[vertexCount];
-                    blend.Normals[frame] = new Vector3[vertexCount];
-                    blend.Tangents[frame] = new Vector3[vertexCount];
-                    source.GetBlendShapeFrameVertices(shape, frame, blend.Vertices[frame], blend.Normals[frame], blend.Tangents[frame]);
+                    source.GetBlendShapeFrameVertices(shape, frame, denseVertices, denseNormals, denseTangents);
+                    var count = 0;
+                    for (var v = 0; v < vertexCount; v++)
+                    {
+                        if (denseVertices[v] != Vector3.zero || denseNormals[v] != Vector3.zero || denseTangents[v] != Vector3.zero)
+                        {
+                            count++;
+                        }
+                    }
+
+                    var indices = new int[count];
+                    var vertices = new Vector3[count];
+                    var normals = new Vector3[count];
+                    var tangents = new Vector3[count];
+                    var at = 0;
+                    for (var v = 0; v < vertexCount; v++)
+                    {
+                        if (denseVertices[v] == Vector3.zero && denseNormals[v] == Vector3.zero && denseTangents[v] == Vector3.zero)
+                        {
+                            continue;
+                        }
+
+                        indices[at] = v;
+                        vertices[at] = denseVertices[v];
+                        normals[at] = denseNormals[v];
+                        tangents[at] = denseTangents[v];
+                        at++;
+                    }
+
+                    blend.Indices[frame] = indices;
+                    blend.Vertices[frame] = vertices;
+                    blend.Normals[frame] = normals;
+                    blend.Tangents[frame] = tangents;
                 }
 
                 _blendShapes[shape] = blend;
@@ -734,9 +781,20 @@ namespace GameKit.Cloth
                 return;
             }
 
-            var vertices = (Vector3[])_restVertices.Clone();
-            var normals = _hasNormals ? (Vector3[])_restNormals.Clone() : null;
-            var tangents = _hasTangents ? (Vector4[])_restTangents.Clone() : null;
+            var vertices = _workVertices;
+            var normals = _hasNormals ? _workNormals : null;
+            var tangents = _hasTangents ? _workTangents : null;
+            Array.Copy(_restVertices, vertices, vertices.Length);
+            if (normals != null)
+            {
+                Array.Copy(_restNormals, normals, normals.Length);
+            }
+
+            if (tangents != null)
+            {
+                Array.Copy(_restTangents, tangents, tangents.Length);
+            }
+
             for (var shape = 0; shape < _blendShapes.Length; shape++)
             {
                 var weight = _appliedBlendWeights[shape];
@@ -1057,12 +1115,16 @@ namespace GameKit.Cloth
             public BlendShape(int frameCount)
             {
                 Weights = new float[frameCount];
+                Indices = new int[frameCount][];
                 Vertices = new Vector3[frameCount][];
                 Normals = new Vector3[frameCount][];
                 Tangents = new Vector3[frameCount][];
             }
 
             public float[] Weights { get; }
+
+            // 差分が 0 でない頂点だけを持つので、Indices と Vertices・Normals・Tangents は同じ並びの添字で対応する。
+            public int[][] Indices { get; }
 
             public Vector3[][] Vertices { get; }
 
@@ -1104,27 +1166,22 @@ namespace GameKit.Cloth
                     return;
                 }
 
+                var indices = Indices[frame];
                 var deltaVertices = Vertices[frame];
-                for (var v = 0; v < vertices.Length; v++)
+                var deltaNormals = Normals[frame];
+                var deltaTangents = Tangents[frame];
+                for (var i = 0; i < indices.Length; i++)
                 {
-                    vertices[v] += deltaVertices[v] * amount;
-                }
-
-                if (normals != null)
-                {
-                    var deltaNormals = Normals[frame];
-                    for (var v = 0; v < normals.Length; v++)
+                    var v = indices[i];
+                    vertices[v] += deltaVertices[i] * amount;
+                    if (normals != null)
                     {
-                        normals[v] += deltaNormals[v] * amount;
+                        normals[v] += deltaNormals[i] * amount;
                     }
-                }
 
-                if (tangents != null)
-                {
-                    var deltaTangents = Tangents[frame];
-                    for (var v = 0; v < tangents.Length; v++)
+                    if (tangents != null)
                     {
-                        var delta = deltaTangents[v] * amount;
+                        var delta = deltaTangents[i] * amount;
                         tangents[v] += new Vector4(delta.x, delta.y, delta.z, 0f);
                     }
                 }

@@ -325,6 +325,19 @@ namespace GameKit.Cloth.Tests
         }
 
         [Test]
+        public void StoppingRightAfterShowingTheSkinnedMeshLeavesItShown()
+        {
+            var deformer = Deformer(CookedSkirt());
+            _rig.Renderer.forceRenderingOff = true;
+            Assert.That(deformer.Activate(), Is.True);
+
+            _rig.Renderer.forceRenderingOff = false;
+            deformer.Deactivate();
+
+            Assert.That(_rig.Renderer.forceRenderingOff, Is.False);
+        }
+
+        [Test]
         public void TheDefaultIsTheAsyncGpuSolver()
         {
             Assert.That(ClothDeformer.DefaultSolverKind, Is.EqualTo(ClothSolverKind.GpuAsync));
