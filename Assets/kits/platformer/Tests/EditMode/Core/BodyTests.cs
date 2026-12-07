@@ -72,6 +72,22 @@ namespace Platformer.Core.Tests
         }
 
         [Test]
+        public void LeaveGroundDropsOnlyTheFloorContact()
+        {
+            var grid = Grids.From(
+                "..#",
+                "..#",
+                "###");
+            var body = new Body(new Aabb2(1f, 1.2f, 0.5f, 0.5f)) { Velocity = new Vector2(5f, -1f) };
+            body.Move(grid, 1f, -1f);
+            Assert.That(body.Contacts, Is.EqualTo(BoxContacts.Below | BoxContacts.Right));
+
+            body.LeaveGround();
+
+            Assert.That(body.Contacts, Is.EqualTo(BoxContacts.Right));
+        }
+
+        [Test]
         public void PlaceSetsTheFeetAndStopsTheBody()
         {
             var grid = Grids.From(
