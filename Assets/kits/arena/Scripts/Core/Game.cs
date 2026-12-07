@@ -376,8 +376,8 @@ namespace Arena.Core
 
             var owner = FighterOf(projectile.OwnerId);
 
-            // 誘導は撃った側がロックしている敵へだけ曲がる。
-            var target = owner.Robot.TargetId;
+            // 撃った機体のロックが外れた刻みは目標を渡さない。弾が自分で近くの機体を選ぶと、ロックを切って逃げても追われ続けるため。
+            var target = ShotKinds.Steers(projectile.Kind) ? owner.Robot.TargetId : null;
             var homing = target.HasValue && IsRobotId(target.Value) ? Capsule(RobotOf(target.Value)) : (BodyCapsule?)null;
             projectile.Advance(deltaSeconds, homing);
 
@@ -538,7 +538,7 @@ namespace Arena.Core
                 Spec = spec;
                 Robot = robot;
                 Side = side;
-                Down = new DownMeter(tuning.Down, robot.Stats.DownResistance);
+                Down = new DownMeter(tuning.Down, robot.DownResistance);
                 Emitters = new ShotEmitter[_shooters.Length];
                 for (var i = 0; i < _shooters.Length; i++)
                 {

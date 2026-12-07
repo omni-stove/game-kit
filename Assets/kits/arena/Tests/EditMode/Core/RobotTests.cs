@@ -43,6 +43,53 @@ namespace Arena.Core.Tests
         }
 
         [Test]
+        public void TheStatsAreHandedToTheMotionThroughAStatSheet()
+        {
+            var body = new BodyStats(maxHealth: 450, weight: 2f, downResistance: 1.5f, walkSpeed: 6f, jumpCount: 3, jumpPower: 12f, airDashSpeed: 20f, airDashCount: 2, landingLagSeconds: 0.25f);
+            var spec = new Spec(gravity: 30f, airDashSeconds: 0.25f);
+
+            var robot = Make(body, spec);
+
+            Assert.That(robot.Motion.Spec, Is.SameAs(spec.Mover));
+            Assert.That(robot.Motion.Stats, Is.SameAs(robot.Sheet));
+            Assert.That(robot.Sheet.Value(RobotStats.MaxHealthStat), Is.EqualTo(450f));
+            Assert.That(robot.Sheet.Value(RobotStats.WeightStat), Is.EqualTo(2f));
+            Assert.That(robot.Sheet.Value(RobotStats.DownResistanceStat), Is.EqualTo(1.5f));
+            Assert.That(robot.Sheet.Value(spec.Mover.WalkSpeedStat), Is.EqualTo(6f));
+            Assert.That(robot.Sheet.Value(spec.Mover.JumpCountStat), Is.EqualTo(3f));
+            Assert.That(robot.Sheet.Value(spec.Mover.JumpPowerStat), Is.EqualTo(12f));
+            Assert.That(robot.Sheet.Value(spec.Mover.AirDashSpeedStat), Is.EqualTo(20f));
+            Assert.That(robot.Sheet.Value(spec.Mover.AirDashCountStat), Is.EqualTo(2f));
+            Assert.That(robot.Sheet.Value(spec.Mover.LandingLagSecondsStat), Is.EqualTo(0.25f));
+            Assert.That(robot.DownResistance, Is.EqualTo(1.5f));
+            Assert.That(robot.LockOn, Is.SameAs(robot.Motion.LockOn));
+        }
+
+        [Test]
+        public void AModifierOnTheSheetChangesTheNextStep()
+        {
+            var robot = Make(new BodyStats(walkSpeed: 8f), facing: new Vector3(1f, 0f, 0f));
+
+            robot.Sheet.Apply(new StatModifier(robot.Spec.Mover.WalkSpeedStat, "boost", StatModifierKind.Multiply, 2f));
+            robot.Step(Move(0f, 1f), _step, _nobody);
+
+            Assert.That(robot.Position.X, Is.EqualTo(2f).Within(_near), "16 per second for 1/8 second");
+        }
+
+        [Test]
+        public void ADeadRobotIgnoresItsInput()
+        {
+            var robot = Make(BodyStats.Default, facing: new Vector3(1f, 0f, 0f));
+            robot.Health.TakeDamage(robot.Health.Max);
+
+            robot.Step(Move(0f, 1f), _step, _nobody);
+            robot.Step(Jump(), _step, _nobody);
+
+            Assert.That(robot.Position.X, Is.EqualTo(0f).Within(_near));
+            Assert.That(robot.JumpsLeft, Is.EqualTo(BodyStats.Default.JumpCount));
+        }
+
+        [Test]
         public void ARobotWithNoFacingFacesForward()
         {
             var robot = Make(BodyStats.Default, facing: new Vector3(0f, 1f, 0f));

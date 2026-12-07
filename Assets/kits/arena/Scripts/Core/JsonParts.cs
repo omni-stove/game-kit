@@ -3,7 +3,8 @@ using GameKit.Core;
 
 namespace Arena.Core
 {
-    // tuning と parts の JSON が共に使う欄の読み方。core にロックオンと撃ち方を JSON から読む型が無いので、ここで持つ。
+    // tuning と parts の JSON が共に使う欄の読み方。撃ち方は core の ShotPatternJson で読む。
+    // ロックオンを core の AerialMoverJson で読まないのは、tuning.json がロックオンを aerialMover の囲みの外の lockOn に書くため。
     public static class JsonParts
     {
         public const string LockOnSecondsItem = "lockOnSeconds";
@@ -20,20 +21,6 @@ namespace Arena.Core
         public const string AirDashCountItem = "airDashCount";
         public const string LandingLagSecondsItem = "landingLagSeconds";
 
-        public const string KindItem = "kind";
-        public const string CountItem = "count";
-        public const string SpreadItem = "spread";
-        public const string SpeedItem = "speed";
-        public const string TurnRateItem = "turnRate";
-        public const string GravityItem = "gravity";
-        public const string DelayItem = "delay";
-        public const string LifetimeItem = "lifetime";
-        public const string DamageItem = "damage";
-        public const string DownPowerItem = "downPower";
-        public const string CooldownItem = "cooldown";
-        public const string RadiusItem = "radius";
-        public const string BurstRadiusItem = "burstRadius";
-
         public static IReadOnlyList<string> LockOnItemNames { get; } = new[] { LockOnSecondsItem, ConeDegreesItem, RangeItem };
 
         public static IReadOnlyList<string> FrameStatItemNames { get; } = new[] { MaxHealthItem, WeightItem, DownResistanceItem };
@@ -46,11 +33,6 @@ namespace Arena.Core
         public static IReadOnlyList<string> StatItemNames { get; } = new[]
         {
             MaxHealthItem, WeightItem, DownResistanceItem, WalkSpeedItem, JumpCountItem, JumpPowerItem, AirDashSpeedItem, AirDashCountItem, LandingLagSecondsItem,
-        };
-
-        public static IReadOnlyList<string> ShotItemNames { get; } = new[]
-        {
-            KindItem, CountItem, SpreadItem, SpeedItem, TurnRateItem, GravityItem, DelayItem, LifetimeItem, DamageItem, DownPowerItem, CooldownItem, RadiusItem, BurstRadiusItem,
         };
 
         // 書かなかった項目は fallback の値を使う。円錐の角度だけを変えるのに、全部を書き写さずに済むようにするため。
@@ -109,33 +91,6 @@ namespace Arena.Core
             var landingLag = fields.ReadFloat(LandingLagSecondsItem, 0f);
             return SpecJsonReader.Build(fields, known, () => new StatModifiers(
                 maxHealth, weight, downResistance, walkSpeed, jumpCount, jumpPower, airDashSpeed, airDashCount, landingLag));
-        }
-
-        // kind は書かせる。書き忘れた撃ち方を既定の種類で黙って飛ばさないため。
-        public static ShotPatternSpec ReadShot(ServerDataJson.Fields parent, string name)
-        {
-            var fields = parent.Object(name, ShotItemNames);
-            if (fields == null)
-            {
-                return null;
-            }
-
-            var kindPath = fields.ItemPath(KindItem);
-            var kind = ShotKinds.FromName(fields.ToName(kindPath, fields.Require(KindItem), ShotKinds.Names));
-            var count = fields.ReadInt(CountItem, ShotPatternSpec.DefaultCount);
-            var spread = fields.ReadFloat(SpreadItem, ShotPatternSpec.DefaultSpread);
-            var speed = fields.ReadFloat(SpeedItem, ShotPatternSpec.DefaultSpeed);
-            var turnRate = fields.ReadFloat(TurnRateItem, ShotPatternSpec.DefaultTurnRate);
-            var gravity = fields.ReadFloat(GravityItem, ShotPatternSpec.DefaultGravity);
-            var delay = fields.ReadFloat(DelayItem, ShotPatternSpec.DefaultDelay);
-            var lifetime = fields.ReadFloat(LifetimeItem, ShotPatternSpec.DefaultLifetime);
-            var damage = fields.ReadInt(DamageItem, ShotPatternSpec.DefaultDamage);
-            var downPower = fields.ReadFloat(DownPowerItem, ShotPatternSpec.DefaultDownPower);
-            var cooldown = fields.ReadFloat(CooldownItem, ShotPatternSpec.DefaultCooldown);
-            var radius = fields.ReadFloat(RadiusItem, ShotPatternSpec.DefaultRadius);
-            var burstRadius = fields.ReadFloat(BurstRadiusItem, ShotPatternSpec.DefaultBurstRadius);
-            return SpecJsonReader.Build(fields, ShotItemNames, () => new ShotPatternSpec(
-                kind, count, spread, speed, turnRate, gravity, delay, lifetime, damage, downPower, cooldown, radius, burstRadius));
         }
     }
 }
