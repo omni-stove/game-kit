@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Action3D.Core
 {
@@ -268,7 +269,7 @@ namespace Action3D.Core
         {
             _generation++;
             Current = stage;
-            var closed = new List<Aabb>();
+            var closed = new List<Aabb3>();
             foreach (var door in stage.Doors)
             {
                 if (!IsOpen(door))

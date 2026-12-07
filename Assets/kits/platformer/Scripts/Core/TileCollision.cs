@@ -1,4 +1,5 @@
 using System;
+using GameKit.World;
 
 namespace Platformer.Core
 {
@@ -9,36 +10,43 @@ namespace Platformer.Core
         // 境目ちょうどに接している面を「重なり」と取り違えないための幅。マスの大きさに対する割合。
         private const float _edgeFraction = 1e-4f;
 
-        public static Box Move(TileGrid grid, Box box, float dx, float dy, out Contact contacts)
+        public static Aabb2 Move(TileGrid grid, Aabb2 box, float dx, float dy, out BoxContacts contacts)
+        {
+            return Move(grid, box, dx, dy, out contacts, out _);
+        }
+
+        // とげは当たった面の向きとは別に返す。とげはこの kit のマスの種類で、core の BoxContacts は面の向きだけを持つため。
+        public static Aabb2 Move(TileGrid grid, Aabb2 box, float dx, float dy, out BoxContacts contacts, out bool spike)
         {
             if (grid == null)
             {
                 throw new ArgumentNullException(nameof(grid));
             }
 
-            if (float.IsNaN(dx) || float.IsInfinity(dx))
+            if (!WorldGeometry.IsFinite(dx))
             {
                 throw new ArgumentOutOfRangeException(nameof(dx), dx, "dx must be finite");
             }
 
-            if (float.IsNaN(dy) || float.IsInfinity(dy))
+            if (!WorldGeometry.IsFinite(dy))
             {
                 throw new ArgumentOutOfRangeException(nameof(dy), dy, "dy must be finite");
             }
 
-            contacts = Contact.None;
-            box = MoveX(grid, box, dx, ref contacts);
-            return MoveY(grid, box, dy, ref contacts);
+            contacts = BoxContacts.None;
+            spike = false;
+            box = MoveX(grid, box, dx, ref contacts, ref spike);
+            return MoveY(grid, box, dy, ref contacts, ref spike);
         }
 
         // 動かさずに、その向きへ動かしたら当たるかを見る。壁ずりや壁ジャンプで壁に接しているかを知るのに使う。
-        public static Contact Probe(TileGrid grid, Box box, float dx, float dy)
+        public static BoxContacts Probe(TileGrid grid, Aabb2 box, float dx, float dy)
         {
             Move(grid, box, dx, dy, out var contacts);
             return contacts;
         }
 
-        private static Box MoveX(TileGrid grid, Box box, float dx, ref Contact contacts)
+        private static Aabb2 MoveX(TileGrid grid, Aabb2 box, float dx, ref BoxContacts contacts, ref bool spike)
         {
             if (dx == 0f)
             {
@@ -58,7 +66,8 @@ namespace Platformer.Core
                     var hit = InColumn(grid, column, rowLow, rowHigh);
                     if (hit != Tile.Empty)
                     {
-                        contacts |= Contact.WallRight | SpikeOf(hit);
+                        contacts |= BoxContacts.Right;
+                        spike |= hit == Tile.Spike;
                         return box.At((column * grid.TileSize) - box.Width, box.Bottom);
                     }
                 }
@@ -72,7 +81,8 @@ namespace Platformer.Core
                     var hit = InColumn(grid, column, rowLow, rowHigh);
                     if (hit != Tile.Empty)
                     {
-                        contacts |= Contact.WallLeft | SpikeOf(hit);
+                        contacts |= BoxContacts.Left;
+                        spike |= hit == Tile.Spike;
                         return box.At((column + 1) * grid.TileSize, box.Bottom);
                     }
                 }
@@ -81,7 +91,7 @@ namespace Platformer.Core
             return box.Moved(dx, 0f);
         }
 
-        private static Box MoveY(TileGrid grid, Box box, float dy, ref Contact contacts)
+        private static Aabb2 MoveY(TileGrid grid, Aabb2 box, float dy, ref BoxContacts contacts, ref bool spike)
         {
             if (dy == 0f)
             {
@@ -100,7 +110,8 @@ namespace Platformer.Core
                     var hit = InRow(grid, row, columnLow, columnHigh, false);
                     if (hit != Tile.Empty)
                     {
-                        contacts |= Contact.Ceiling | SpikeOf(hit);
+                        contacts |= BoxContacts.Above;
+                        spike |= hit == Tile.Spike;
                         return box.At(box.Left, (row * grid.TileSize) - box.Height);
                     }
                 }
@@ -115,7 +126,8 @@ namespace Platformer.Core
                     var hit = InRow(grid, row, columnLow, columnHigh, true);
                     if (hit != Tile.Empty)
                     {
-                        contacts |= Contact.Ground | SpikeOf(hit);
+                        contacts |= BoxContacts.Below;
+                        spike |= hit == Tile.Spike;
                         return box.At(box.Left, (row + 1) * grid.TileSize);
                     }
                 }
@@ -160,11 +172,6 @@ namespace Platformer.Core
             }
 
             return found;
-        }
-
-        private static Contact SpikeOf(Tile hit)
-        {
-            return hit == Tile.Spike ? Contact.Spike : Contact.None;
         }
     }
 }

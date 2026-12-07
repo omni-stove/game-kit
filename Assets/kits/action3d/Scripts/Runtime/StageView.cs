@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Action3D.Core;
 using GameKit.Runtime;
+using GameKit.World;
 using UnityEngine;
 
 namespace Action3D.Runtime
@@ -355,7 +356,7 @@ namespace Action3D.Runtime
             return true;
         }
 
-        private static void Stretch(Transform piece, Aabb box)
+        private static void Stretch(Transform piece, Aabb3 box)
         {
             piece.localPosition = box.Center.ToUnity();
             piece.localRotation = Quaternion.identity;
@@ -386,7 +387,7 @@ namespace Action3D.Runtime
             return piece;
         }
 
-        private static Transform Pad(string name, Transform root, GameObject prefab, Aabb area, Material material, out StandInTint tint)
+        private static Transform Pad(string name, Transform root, GameObject prefab, Aabb3 area, Material material, out StandInTint tint)
         {
             var piece = Piece(name, root);
             if (prefab != null)

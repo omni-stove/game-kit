@@ -26,7 +26,7 @@ namespace Platformer.Core
         {
             Spec = spec ?? throw new ArgumentNullException(nameof(spec));
             Abilities = abilities ?? throw new ArgumentNullException(nameof(abilities));
-            Body = new Body(Box.FromFeet(feet, spec.BodyWidth, spec.BodyHeight));
+            Body = new Body(Aabb2.FromFeet(feet, spec.BodyWidth, spec.BodyHeight));
         }
 
         public Spec Spec { get; }
@@ -36,9 +36,9 @@ namespace Platformer.Core
 
         public Body Body { get; }
 
-        public bool Grounded => Body.Touches(Contact.Ground);
+        public bool Grounded => Body.Touches(BoxContacts.Below);
 
-        public bool TouchedSpike => Body.Touches(Contact.Spike);
+        public bool TouchedSpike => Body.TouchedSpike;
 
         public bool WallSliding { get; private set; }
 
@@ -181,7 +181,7 @@ namespace Platformer.Core
             Body.Velocity = velocity;
             Body.Move(grid, velocity.X * dt, dy);
 
-            if (Body.Touches(Contact.Ceiling))
+            if (Body.Touches(BoxContacts.Above))
             {
                 _rising = false;
             }
@@ -263,8 +263,8 @@ namespace Platformer.Core
         private int WallSide(TileGrid grid)
         {
             var probe = grid.TileSize * _probeFraction;
-            var left = (TileCollision.Probe(grid, Body.Box, -probe, 0f) & Contact.WallLeft) != 0;
-            var right = (TileCollision.Probe(grid, Body.Box, probe, 0f) & Contact.WallRight) != 0;
+            var left = (TileCollision.Probe(grid, Body.Box, -probe, 0f) & BoxContacts.Left) != 0;
+            var right = (TileCollision.Probe(grid, Body.Box, probe, 0f) & BoxContacts.Right) != 0;
             if (left && right)
             {
                 return Facing;
