@@ -30,7 +30,8 @@ namespace Tactics.Core.Tests
                 "{ \"minDamage\": 2, \"counterAttack\": false, \"counterMultiplier\": 1.5, \"turnLimit\": 9, \"autoEndTurn\": false, \"enemyStepSeconds\": 1.25,"
                 + " \"unitMoveSpeed\": 3, \"cursorRepeatDelaySeconds\": 0.5, \"cursorRepeatIntervalSeconds\": 0.25, \"cellSize\": 2, \"cellThickness\": 0.5,"
                 + " \"unitRadius\": 0.75, \"unitHeight\": 1.75, \"cameraOffset\": [2, 14, -10],"
-                + " \"attackRatio\": 1.5, \"defenseRatio\": 0.5, \"damageRounding\": \"Ceiling\" }",
+                + " \"attackRatio\": 1.5, \"defenseRatio\": 0.5, \"damageRounding\": \"Ceiling\","
+                + " \"moveHighlightLift\": 0.1, \"attackHighlightLift\": 0.2, \"cursorLift\": 0.3 }",
                 _source);
 
             Assert.That(rules.MinDamage, Is.EqualTo(2));
@@ -51,6 +52,9 @@ namespace Tactics.Core.Tests
             Assert.That(rules.UnitRadius, Is.EqualTo(0.75f));
             Assert.That(rules.UnitHeight, Is.EqualTo(1.75f));
             Assert.That(rules.CameraOffset, Is.EqualTo(new Vector3(2f, 14f, -10f)));
+            Assert.That(rules.MoveHighlightLift, Is.EqualTo(0.1f));
+            Assert.That(rules.AttackHighlightLift, Is.EqualTo(0.2f));
+            Assert.That(rules.CursorLift, Is.EqualTo(0.3f));
         }
 
         [Test]
@@ -58,7 +62,7 @@ namespace Tactics.Core.Tests
         {
             var rules = RulesJson.Parse(
                 "{ \"minDamage\": 0, \"counterMultiplier\": 0, \"turnLimit\": 0, \"enemyStepSeconds\": 0, \"cursorRepeatDelaySeconds\": 0, \"cameraOffset\": [0, 0.01, 0],"
-                + " \"attackRatio\": 0, \"defenseRatio\": 0 }",
+                + " \"attackRatio\": 0, \"defenseRatio\": 0, \"moveHighlightLift\": 0, \"attackHighlightLift\": 0, \"cursorLift\": 0 }",
                 _source);
 
             Assert.That(rules.MinDamage, Is.EqualTo(0));
@@ -69,6 +73,9 @@ namespace Tactics.Core.Tests
             Assert.That(rules.EnemyStepSeconds, Is.EqualTo(0f));
             Assert.That(rules.CursorRepeatDelaySeconds, Is.EqualTo(0f));
             Assert.That(rules.CameraOffset.Y, Is.EqualTo(0.01f));
+            Assert.That(rules.MoveHighlightLift, Is.EqualTo(0f));
+            Assert.That(rules.AttackHighlightLift, Is.EqualTo(0f));
+            Assert.That(rules.CursorLift, Is.EqualTo(0f));
         }
 
         [Test]
@@ -103,6 +110,9 @@ namespace Tactics.Core.Tests
         [TestCase("{ \"unitRadius\": 0, \"unitHeight\": 1 }", "unitRadius")]
         [TestCase("{ \"unitRadius\": 0.3, \"unitHeight\": 0.59 }", "unitHeight")]
         [TestCase("{ \"cameraOffset\": [0, 0, -8] }", "cameraOffset")]
+        [TestCase("{ \"moveHighlightLift\": -0.01 }", "moveHighlightLift")]
+        [TestCase("{ \"attackHighlightLift\": -0.01 }", "attackHighlightLift")]
+        [TestCase("{ \"cursorLift\": -0.01 }", "cursorLift")]
         public void AValueJustPastItsLimitIsRefusedAtItsItem(string json, string item)
         {
             var e = Assert.Throws<TuningJsonException>(() => RulesJson.Parse(json, _source));

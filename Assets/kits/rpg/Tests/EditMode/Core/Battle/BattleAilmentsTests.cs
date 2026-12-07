@@ -144,6 +144,28 @@ namespace Rpg.Core.Tests
         }
 
         [Test]
+        public void AMemberTakenOutOfThePartyComesBackWithoutThePoison()
+        {
+            var content = Read();
+            var game = new Game(content);
+            game.Ailments.Of(_hero).Afflict(content.BattleSpec.FindStatus(_poison).Effect, null, null);
+            var cured = new List<string>();
+            game.Ailments.Cured += cured.Add;
+
+            Assert.That(game.Party.Remove(_hero), Is.EqualTo(PartyChange.Done));
+            Assert.That(game.Ailments.HasAny(_hero), Is.False);
+            Assert.That(game.Party.TryAdd(_hero), Is.EqualTo(PartyChange.Done));
+
+            Assert.That(game.Ailments.Has(_hero, _poison), Is.False);
+            Assert.That(cured, Is.Empty, "leaving the party is not a cure");
+            var saved = GameSaveJson.Write(game);
+            var loaded = new Game(content);
+            GameSaveJson.Read(loaded, saved, "slot1.json");
+            Assert.That(loaded.Ailments.HasAny(_hero), Is.False);
+            Assert.That(GameSaveJson.Write(loaded), Is.EqualTo(saved));
+        }
+
+        [Test]
         public void ReadingASaveClearsTheAilmentsItDoesNotHold()
         {
             var content = Read();

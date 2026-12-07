@@ -238,6 +238,32 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void AVehicleCarriedOnTopIsLeftOutOfTheRoofAndOfTheRidersIgnoredCollisions()
+        {
+            var cargo = new GameObject("Cargo");
+            cargo.transform.SetParent(_vehicle.transform, false);
+            cargo.transform.localPosition = new Vector3(0f, 1.2f, 0f);
+            var cargoBody = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            cargoBody.transform.SetParent(cargo.transform, false);
+            cargoBody.transform.localPosition = new Vector3(0f, 1f, 0f);
+            cargoBody.transform.localScale = new Vector3(1f, 2f, 1f);
+            CreateSeat(cargo.transform, "CargoSeat", Vector3.zero);
+            cargo.AddComponent<Vehicle>();
+            Block(_leftExit);
+            Block(_rightExit);
+            Block(_rearExit);
+            var rider = NewRider("Rider", Vector3.zero);
+            var riderCollider = rider.RiderRoot.gameObject.AddComponent<CapsuleCollider>();
+            _vehicle.TryEnter(rider, 0);
+
+            Assert.That(Physics.GetIgnoreCollision(riderCollider, _vehicle.transform.Find("Body").GetComponent<Collider>()), Is.True);
+            Assert.That(Physics.GetIgnoreCollision(riderCollider, cargoBody.GetComponent<Collider>()), Is.False, "the carried vehicle still bumps the rider");
+
+            Assert.That(_vehicle.ForceExit(rider, VehicleLeaveReason.Forced), Is.True);
+            Assert.That(rider.LastFeet.y, Is.EqualTo(1.2f).Within(0.1f), "set on this vehicle's roof, not on the carried one");
+        }
+
+        [Test]
         public void AVehicleSunkIntoTheGroundStillLetsTheRiderOutOnTopOfIt()
         {
             // サスペンションで沈んだ車のように、降りる位置 (原点の高さ) より地面が 0.2m 上にある。

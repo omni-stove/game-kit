@@ -135,6 +135,51 @@ namespace TopDown.Tests
             Assert.Throws<InvalidOperationException>(() => _stage.Place(other));
         }
 
+        [Test]
+        public void AStageBuiltForOtherHealthBarSizesDoesNotFit()
+        {
+            _stage = ArenaStage.Create(new Game(Content.Default), null);
+            var content = new Content(
+                new Spec(healthBar: new GameKit.Core.HealthBarSpec(width: 1.5f)),
+                Uses.DefaultStamina,
+                EnemyCatalog.Default,
+                Brain.DefaultTrees,
+                LayoutSpec.Default);
+            var other = new Game(content);
+
+            Assert.That(_stage.Fits(other), Is.False);
+            Assert.That(_stage.Fits(other, null), Is.False);
+            Assert.Throws<InvalidOperationException>(() => _stage.Place(other));
+        }
+
+        [Test]
+        public void AStageFitsOnlyTheLookItWasBuiltWith()
+        {
+            _prefab = new GameObject("CustomPlayer");
+            var game = new Game(Content.Default);
+            _stage = ArenaStage.Create(game, null);
+
+            Assert.That(_stage.Fits(game, null), Is.True);
+            Assert.That(_stage.Fits(game, new Look()), Is.True, "an empty look is the same as none");
+            Assert.That(_stage.Fits(game, new Look(player: _prefab)), Is.False, "a player prefab was put in after the stage was built");
+            Assert.That(_stage.Fits(game), Is.True, "the rooms and bodies still fit, so Place keeps working");
+            Assert.Throws<ArgumentNullException>(() => _stage.Fits(null, null));
+        }
+
+        [Test]
+        public void AStageBuiltWithAPrefabFitsThatLookButNotAnother()
+        {
+            _prefab = new GameObject("CustomStalker");
+            var look = new Look(enemies: new[] { new LookEntry<GameObject>("enemy.stalker", _prefab) });
+            var game = new Game(Content.Default);
+            _stage = ArenaStage.Create(game, look);
+
+            Assert.That(_stage.Fits(game, look), Is.True);
+            Assert.That(_stage.Fits(game, new Look(enemies: new[] { new LookEntry<GameObject>("enemy.stalker", _prefab) })), Is.True, "the same prefab in a new look");
+            Assert.That(_stage.Fits(game, null), Is.False, "the prefab was taken out");
+            Assert.That(_stage.Fits(game, new Look(enemy: _prefab)), Is.False, "the grunts would use the default enemy prefab too");
+        }
+
         [TestCase(0.5f, EnemySpec.DefaultHeight, "enemy.grunt", TestName = "Radius")]
         [TestCase(EnemySpec.DefaultRadius, 1.9f, "enemy.grunt", TestName = "Height")]
         [TestCase(EnemySpec.DefaultRadius, EnemySpec.DefaultHeight, "enemy.other", TestName = "VisualId")]

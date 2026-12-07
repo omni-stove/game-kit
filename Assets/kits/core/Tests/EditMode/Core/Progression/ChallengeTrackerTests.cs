@@ -44,6 +44,7 @@ namespace GameKit.Core.Tests
         private static readonly string[] _allThreeCompleted = { "daily-kills", "weekly-wins", "autumn-matches" };
         private static readonly string[] _winterIds = { "daily-kills", "weekly-wins", "winter-assists" };
         private static readonly string[] _dailyAndWeeklyIds = { "daily-kills", "weekly-wins" };
+        private static readonly string[] _firstKillOfTheDay = { "daily-kills 1/10 daily:2026-11-29" };
 
         // 2026-11-29 は日曜日で、autumn の最後の週。
         private static readonly DateTime _sunday = new DateTime(2026, 11, 29, 12, 0, 0, DateTimeKind.Utc);
@@ -87,7 +88,7 @@ namespace GameKit.Core.Tests
             var state = _tracker.Refresh(ChallengeState.Empty, start, _sunday);
             var played = new PlayerProfile(80, 43, 3, 10, 5, 6);
 
-            var update = _tracker.Record(state, played, _sunday.AddHours(1));
+            var update = _tracker.Record(state, start, played, _sunday.AddHours(1));
 
             Assert.That(update.Completed.Select(c => c.Id), Is.EqualTo(_dailyKillsOnly));
             Assert.That(update.Award.Xp, Is.EqualTo(120));
@@ -98,7 +99,7 @@ namespace GameKit.Core.Tests
             Assert.That(update.State.Find("daily-kills", "daily:2026-11-29").Completed, Is.True);
             Assert.That(update.State.Find("weekly-wins", "weekly:2026-11-23").Completed, Is.False);
 
-            var again = _tracker.Record(update.State, new PlayerProfile(200, 50, 3, 10, 5, 6), _sunday.AddHours(2));
+            var again = _tracker.Record(update.State, update.Profile, new PlayerProfile(200, 50, 3, 10, 5, 6), _sunday.AddHours(2));
             Assert.That(again.Completed, Is.Empty, "a completed challenge does not pay twice");
             Assert.That(again.Award.Xp, Is.EqualTo(0));
             Assert.That(again.Profile.Xp, Is.EqualTo(200));
@@ -109,9 +110,10 @@ namespace GameKit.Core.Tests
         [Test]
         public void ChallengesCompletedTogetherAddUpInTheirOrder()
         {
-            var state = _tracker.Refresh(ChallengeState.Empty, new PlayerProfile(0, 0, 0, 0, 0), _sunday);
+            var start = new PlayerProfile(0, 0, 0, 0, 0);
+            var state = _tracker.Refresh(ChallengeState.Empty, start, _sunday);
 
-            var update = _tracker.Record(state, new PlayerProfile(0, 3, 0, 5, 2), _sunday);
+            var update = _tracker.Record(state, start, new PlayerProfile(0, 3, 0, 5, 2), _sunday);
 
             Assert.That(update.Completed.Select(c => c.Id), Is.EqualTo(_allThreeCompleted));
             Assert.That(update.Award.Xp, Is.EqualTo(570));
@@ -122,8 +124,9 @@ namespace GameKit.Core.Tests
         [Test]
         public void TheNextDayReplacesTheDailyAndTheNextWeekReplacesTheWeekly()
         {
-            var state = _tracker.Refresh(ChallengeState.Empty, new PlayerProfile(0, 40, 3, 9, 4, 6), _sunday.AddHours(-12));
-            var completed = _tracker.Record(state, new PlayerProfile(0, 43, 3, 9, 5, 6), _sunday).State;
+            var start = new PlayerProfile(0, 40, 3, 9, 4, 6);
+            var state = _tracker.Refresh(ChallengeState.Empty, start, _sunday.AddHours(-12));
+            var completed = _tracker.Record(state, start, new PlayerProfile(0, 43, 3, 9, 5, 6), _sunday).State;
 
             var monday = _tracker.Refresh(completed, new PlayerProfile(120, 43, 3, 9, 5, 6), ChallengeScheduleTests.Utc(2026, 11, 30));
 
@@ -143,6 +146,30 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void TheFirstKillAfterTheDayTurnsCountsForTheNewDay()
+        {
+            var tracker = new ChallengeTracker(
+                new ChallengeSpec(
+                    new[] { ChallengeScheduleTests.Daily("daily-kills", PlayerStat.Kills, 10, 120) },
+                    1,
+                    0,
+                    0,
+                    DayOfWeek.Monday,
+                    Array.Empty<ChallengeSeason>()),
+                new ProgressionLedger(_progression));
+            var yesterday = new PlayerProfile(0, 40, 3, 9, 4, 6);
+            var saturday = tracker.Refresh(ChallengeState.Empty, yesterday, _sunday.AddDays(-1));
+            var justAfterMidnight = ChallengeScheduleTests.Utc(2026, 11, 29).AddSeconds(1);
+
+            var update = tracker.Record(saturday, yesterday, new PlayerProfile(0, 41, 3, 9, 4, 6), justAfterMidnight);
+
+            Assert.That(update.State.Find("daily-kills", "daily:2026-11-29").Baseline, Is.EqualTo(40));
+            Assert.That(
+                tracker.Progress(update.State, update.Profile, justAfterMidnight).Select(p => p.ToString()),
+                Is.EqualTo(_firstKillOfTheDay));
+        }
+
+        [Test]
         public void TheSeasonChallengesSwitchWithTheSeason()
         {
             var autumnState = _tracker.Refresh(ChallengeState.Empty, new PlayerProfile(0, 0, 0, 2, 0, 1), _sunday);
@@ -152,7 +179,8 @@ namespace GameKit.Core.Tests
             var stillAutumn = _tracker.Progress(autumnState, new PlayerProfile(0, 0, 0, 4, 0, 1), _sunday.AddHours(1));
             Assert.That(stillAutumn.Single(p => p.Id == "autumn-matches").Current, Is.EqualTo(2));
 
-            var winterUpdate = _tracker.Record(autumnState, new PlayerProfile(0, 0, 0, 9, 0, 3), lastSecond.AddSeconds(1));
+            var openedWinter = new PlayerProfile(0, 0, 0, 9, 0, 3);
+            var winterUpdate = _tracker.Record(autumnState, openedWinter, openedWinter, lastSecond.AddSeconds(1));
 
             Assert.That(winterUpdate.State.Entries.Select(e => e.Id), Is.EqualTo(_winterIds));
             Assert.That(winterUpdate.State.Find("autumn-matches", "season:autumn"), Is.Null, "the old season is dropped");
@@ -210,7 +238,8 @@ namespace GameKit.Core.Tests
             Assert.Throws<ArgumentNullException>(() => new ChallengeTracker(null, new ProgressionLedger(_progression)));
             Assert.Throws<ArgumentNullException>(() => new ChallengeTracker(_spec, null));
             Assert.Throws<ArgumentNullException>(() => _tracker.Refresh(null, PlayerProfile.Empty, _sunday));
-            Assert.Throws<ArgumentNullException>(() => _tracker.Record(ChallengeState.Empty, null, _sunday));
+            Assert.Throws<ArgumentNullException>(() => _tracker.Record(ChallengeState.Empty, null, PlayerProfile.Empty, _sunday));
+            Assert.Throws<ArgumentNullException>(() => _tracker.Record(ChallengeState.Empty, PlayerProfile.Empty, null, _sunday));
         }
     }
 }

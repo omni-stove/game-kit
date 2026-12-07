@@ -219,7 +219,7 @@ namespace Shooter.Core.Tests
             var second = spec.CreateCadence();
 
             Assert.That(second, Is.Not.SameAs(first));
-            Assert.That(second.Progress, Is.EqualTo(FootstepCadence.FirstStepProgress));
+            Assert.That(second.Progress, Is.EqualTo(FootstepCadenceSpec.DefaultFirstStepProgress));
             Assert.That(second.Spec, Is.SameAs(spec.Cadence), "every cadence reads the same configured spec");
         }
 

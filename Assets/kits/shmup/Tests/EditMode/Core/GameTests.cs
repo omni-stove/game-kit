@@ -129,6 +129,7 @@ namespace Shmup.Core.Tests
             Assert.That(game.Player.Bombs, Is.EqualTo(Spec.DefaultBombs - 1));
             Assert.That(game.Player.IsBombing, Is.True);
             Assert.That(game.Player.IsInvincible, Is.True);
+            Assert.That(game.Player.HitInvulnerability.IsActive, Is.False, "a bomb is not a hit");
             Assert.That(lines[lines.Count - 1], Is.EqualTo("[Shmup] bomb; 2 bombs left"));
             Assert.That(bombs, Is.EqualTo(1));
 
@@ -173,6 +174,46 @@ namespace Shmup.Core.Tests
 
             Run(game, InputFrame.None, 60);
             Assert.That(game.Player.Lives, Is.EqualTo(Spec.DefaultLives - 1), "no second hit while invincible");
+        }
+
+        [Test]
+        public void ThePlayerBlinksAfterAHitButNotWhileBombing()
+        {
+            var game = Empty();
+            game.Step(Bomb);
+            var hidden = 0;
+            while (game.Player.IsBombing)
+            {
+                hidden += game.Player.IsShown ? 0 : 1;
+                game.Step(InputFrame.None);
+            }
+
+            Assert.That(hidden, Is.Zero, "a bomb without a hit does not blink");
+
+            var hit = BossOnly(Kind(BossId, new PhaseSpec(health: 1000)), _start);
+            hit.Step(InputFrame.None);
+            Assert.That(hit.Player.HitInvulnerability.IsActive, Is.True);
+            var shown = 0;
+            hidden = 0;
+
+            // ボスに重なったまま無敵が切れると次の被弾になるので、切れる前の刻みまでを数える。
+            for (var i = 0; i < (Spec.DefaultHitInvincibleSeconds * Spec.DefaultStepsPerSecond) - 2; i++)
+            {
+                if (hit.Player.IsShown)
+                {
+                    shown++;
+                }
+                else
+                {
+                    hidden++;
+                }
+
+                hit.Step(InputFrame.None);
+            }
+
+            Assert.That(hidden, Is.GreaterThan(0), "the player blinks after a hit");
+            Assert.That(shown, Is.GreaterThan(0));
+            Assert.That(hit.Player.Lives, Is.EqualTo(Spec.DefaultLives - 1));
         }
 
         [Test]

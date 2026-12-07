@@ -15,6 +15,9 @@ namespace GameKit.Core
         public const float DefaultRightingMaxSpeed = 2f;
         public const float DefaultRightingLift = 1f;
 
+        // これより遅ければ、進む向きと逆のアクセルをブレーキでなく切り返しとして扱う。止まり切るまで待つと、ほぼ止まった車が動き出せないため。
+        public const float DefaultDirectionChangeSpeed = 0.5f;
+
         public const float MaxSteerAngleLimit = 89f;
         public const float FlipAngleLimit = 180f;
 
@@ -28,7 +31,8 @@ namespace GameKit.Core
             float maxReverseSpeed = DefaultMaxReverseSpeed,
             float flipAngle = DefaultFlipAngle,
             float rightingMaxSpeed = DefaultRightingMaxSpeed,
-            float rightingLift = DefaultRightingLift)
+            float rightingLift = DefaultRightingLift,
+            float directionChangeSpeed = DefaultDirectionChangeSpeed)
         {
             SpecGuard.PositiveFinite(mass, nameof(mass));
             SpecGuard.NonNegativeFinite(motorTorque, nameof(motorTorque));
@@ -48,6 +52,7 @@ namespace GameKit.Core
 
             SpecGuard.NonNegativeFinite(rightingMaxSpeed, nameof(rightingMaxSpeed));
             SpecGuard.NonNegativeFinite(rightingLift, nameof(rightingLift));
+            SpecGuard.NonNegativeFinite(directionChangeSpeed, nameof(directionChangeSpeed));
 
             Mass = mass;
             MotorTorque = motorTorque;
@@ -59,6 +64,7 @@ namespace GameKit.Core
             FlipAngle = flipAngle;
             RightingMaxSpeed = rightingMaxSpeed;
             RightingLift = rightingLift;
+            DirectionChangeSpeed = directionChangeSpeed;
         }
 
         public static CarSpec Default => new CarSpec();
@@ -82,5 +88,7 @@ namespace GameKit.Core
         public float RightingMaxSpeed { get; }
 
         public float RightingLift { get; }
+
+        public float DirectionChangeSpeed { get; }
     }
 }

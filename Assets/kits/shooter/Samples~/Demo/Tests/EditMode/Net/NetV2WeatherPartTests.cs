@@ -87,7 +87,7 @@ namespace Shooter.Net.Tests
             Assert.That(_scene.Current.HasValue, Is.True);
             Assert.That(_scene.Current.Value.Weather.Id, Is.EqualTo(WeatherSpec.StormNightId));
             Assert.That(_scene.Current.Value.TimeOfDay.Id, Is.EqualTo(WeatherSpec.StormNightId));
-            Assert.That(_scene.Current.Value.IsNight, Is.True);
+            Assert.That(_scene.Current.Value.IsNightIn(_scene.LightSpec), Is.True);
             Assert.That(_scene.RainObject.activeSelf, Is.True);
             Assert.That(_part.WeatherId, Is.EqualTo(WeatherSpec.StormNightId));
             Assert.That(_part.TimeOfDayId, Is.EqualTo(WeatherSpec.StormNightId));

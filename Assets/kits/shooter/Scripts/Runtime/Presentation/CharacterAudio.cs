@@ -224,7 +224,7 @@ namespace Shooter.Runtime
             }
 
             var walkSpeed = _motion.WalkSpeed;
-            return walkSpeed > 0f && FootstepCadence.IsSprintingBySpeed(horizontalSpeed, walkSpeed);
+            return walkSpeed > 0f && _cadence.IsSprintingBySpeed(horizontalSpeed, walkSpeed);
         }
 
         private void Play(FootstepCue cue)

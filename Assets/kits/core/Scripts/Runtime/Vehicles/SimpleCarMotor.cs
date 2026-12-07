@@ -39,6 +39,9 @@ namespace GameKit.Runtime
         [SerializeField, Min(0f), Tooltip("起こすときに持ち上げる高さ (m)")]
         private float _rightingLift = CarSpec.DefaultRightingLift;
 
+        [SerializeField, Min(0f), Tooltip("この速さ (m/s) より遅ければ、進む向きと逆のアクセルをブレーキでなく切り返しとして扱う")]
+        private float _directionChangeSpeed = CarSpec.DefaultDirectionChangeSpeed;
+
         [SerializeField]
         private CarWheel[] _wheels = Array.Empty<CarWheel>();
 
@@ -99,6 +102,7 @@ namespace GameKit.Runtime
             _flipAngle = spec.FlipAngle;
             _rightingMaxSpeed = spec.RightingMaxSpeed;
             _rightingLift = spec.RightingLift;
+            _directionChangeSpeed = spec.DirectionChangeSpeed;
             Body.mass = spec.Mass;
         }
 
@@ -228,7 +232,8 @@ namespace GameKit.Runtime
                 _maxReverseSpeed,
                 _flipAngle,
                 _rightingMaxSpeed,
-                _rightingLift);
+                _rightingLift,
+                _directionChangeSpeed);
         }
     }
 }

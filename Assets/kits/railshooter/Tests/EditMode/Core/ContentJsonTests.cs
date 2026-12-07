@@ -71,6 +71,8 @@ namespace RailShooter.Core.Tests
         [TestCase("{\"stages\":[{\"id\":\"run\",\"pathId\":\"valley\"}]}", "path 'valley'")]
         [TestCase("{\"stages\":[{\"id\":\"run\",\"pathId\":\"canyon\",\"spawns\":[{\"at\":10,\"enemyId\":\"wasp\"}]}]}", "enemy 'wasp'")]
         [TestCase("{\"stages\":[{\"id\":\"run\",\"pathId\":\"canyon\",\"bossId\":\"tower\"}]}", "boss 'tower'")]
+        [TestCase("{\"stages\":[{\"id\":\"run\",\"pathId\":\"canyon\",\"spawns\":[{\"at\":150,\"enemyId\":\"drone\"}]}]}", "past the end of path 'canyon'")]
+        [TestCase("{\"stages\":[{\"id\":\"run\",\"pathId\":\"canyon\",\"rings\":[{\"at\":150}]}]}", "a ring at 150, past the end of path 'canyon'")]
         public void AStageThatNamesSomethingMissingFallsBackForAllFiles(string stages, string named)
         {
             var problems = new List<string>();
@@ -80,6 +82,18 @@ namespace RailShooter.Core.Tests
             Assert.That(content, Is.SameAs(Content.Default));
             Assert.That(problems, Has.Count.EqualTo(1));
             Assert.That(problems[0], Does.StartWith("[RailShooter] the JSON files do not fit together (").And.Contain(named));
+        }
+
+        [Test]
+        public void SpawnsAndRingsUpToTheEndOfThePathAreKept()
+        {
+            var problems = new List<string>();
+            var stages = "{\"stages\":[{\"id\":\"run\",\"pathId\":\"canyon\",\"spawns\":[{\"at\":99.5,\"enemyId\":\"drone\"}],\"rings\":[{\"at\":99.5}]}]}";
+
+            var content = Read("{}", _paths, _enemies, stages, problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(content.Stages.Find("run").Rings[0].At, Is.EqualTo(99.5f));
         }
 
         [Test]

@@ -23,6 +23,12 @@
   },
   "timeLimitSeconds": 600,
   "cameraOffset": [0, 14, -7],
+  "healthBar": {
+    "width": 1,
+    "height": 0.12,
+    "depth": 0.15,
+    "gap": 0.35
+  },
   "scorePerRoom": 1,
   "stepsPerSecond": 60,
   "maxStepsPerFrame": 6

@@ -1,6 +1,6 @@
 using System;
 using System.Numerics;
-using GameKit.World;
+using GameKit.Core;
 
 namespace Shmup.Core
 {
@@ -11,12 +11,12 @@ namespace Shmup.Core
 
         public PlayArea(Vector2 min, Vector2 max, float margin = DefaultMargin)
         {
-            if (!IsFinite(min) || !IsFinite(max) || !(min.X < max.X && min.Y < max.Y))
+            if (!SpecGuard.IsFinite(min) || !SpecGuard.IsFinite(max) || !(min.X < max.X && min.Y < max.Y))
             {
                 throw new ArgumentException("min must be finite and below and left of max", nameof(max));
             }
 
-            if (!(margin >= 0f) || float.IsInfinity(margin))
+            if (!SpecGuard.IsNonNegativeFinite(margin))
             {
                 throw new ArgumentOutOfRangeException(nameof(margin), margin, "margin must be a non-negative finite number");
             }
@@ -36,11 +36,6 @@ namespace Shmup.Core
         {
             var reach = radius + Margin;
             return x + reach >= Min.X && x - reach <= Max.X && y + reach >= Min.Y && y - reach <= Max.Y;
-        }
-
-        private static bool IsFinite(Vector2 v)
-        {
-            return WorldGeometry.IsFinite(v.X) && WorldGeometry.IsFinite(v.Y);
         }
     }
 }

@@ -63,7 +63,6 @@ namespace Brawler.Runtime
 
         public event Action<Game> GameStarted;
 
-        // Game が出した出来事。ゲームの UI や演出はこれを聞く。
         public event Action<GameEvent> GameEventRaised;
 
         public Content Content { get; private set; }
@@ -80,7 +79,6 @@ namespace Brawler.Runtime
 
         public Camera Camera => _camera;
 
-        // 自機を追ってカメラを置く。Awake でカメラに付ける。
         public CameraRig Rig => _rig;
 
         public ScreenEffects ScreenEffects => _screenEffects;
@@ -93,7 +91,6 @@ namespace Brawler.Runtime
 
         public bool IsReady => Game != null && Controls != null && _stage != null;
 
-        // 差し替えの欄に入っている JSON。空の欄は null で、Play ではキットの Resources/Brawler のファイルを読む。
         public DataFileSet Files => ResourcePaths.NewFiles()
             .Set(ResourcePaths.TuningFile, _tuning.Asset)
             .Set(ResourcePaths.MovesFile, _moves.Asset)
@@ -133,17 +130,6 @@ namespace Brawler.Runtime
         public void UseStage(string stageId)
         {
             _stageId = stageId;
-        }
-
-        // シーンの組み立てと Play で同じ読み方をするよう、読む元を差し替えの参照か Resources から決めるところまでをここに置く。
-        public static Content LoadContent(TextAsset tuning, TextAsset moves, TextAsset enemies, TextAsset stages, ICollection<string> problems)
-        {
-            return ContentJson.Read(
-                KitDataPaths.Source(tuning, ResourcePaths.TuningPath),
-                KitDataPaths.Source(moves, ResourcePaths.MovesPath),
-                KitDataPaths.Source(enemies, ResourcePaths.EnemiesPath),
-                KitDataPaths.Source(stages, ResourcePaths.StagesPath),
-                problems);
         }
 
         public static Content LoadContentFromResources(ICollection<string> problems)
@@ -317,7 +303,15 @@ namespace Brawler.Runtime
             }
 
             EnsureCamera();
-            NewGame();
+        }
+
+        // Awake で始めると、同じシーンの他の部品が Awake や OnEnable で GameStarted を聞く前に出てしまうので、最初のゲームは Start で始める。
+        private void Start()
+        {
+            if (Game == null)
+            {
+                NewGame();
+            }
         }
 
         private void OnEnable()

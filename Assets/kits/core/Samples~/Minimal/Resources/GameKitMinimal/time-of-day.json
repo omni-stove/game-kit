@@ -3,13 +3,13 @@
   "startHours": 7,
   "paused": false,
   "keyframes": [
-    { "hours": 0, "color": [0.55, 0.65, 0.9], "intensity": 0.35, "pitchDegrees": 60, "yawDegrees": 180 },
-    { "hours": 5, "color": [0.4, 0.45, 0.7], "intensity": 0.3, "pitchDegrees": 10, "yawDegrees": 260 },
+    { "hours": 0, "color": [0.55, 0.65, 0.9], "intensity": 0.35, "pitchDegrees": 60, "yawDegrees": 180, "night": true },
+    { "hours": 5, "color": [0.4, 0.45, 0.7], "intensity": 0.3, "pitchDegrees": 10, "yawDegrees": 260, "night": true },
     { "hours": 6, "color": [1, 0.6, 0.35], "intensity": 0.5, "pitchDegrees": 5, "yawDegrees": 90 },
     { "hours": 9, "color": [1, 0.9, 0.75], "intensity": 0.9, "pitchDegrees": 40, "yawDegrees": 130 },
     { "hours": 12, "color": [1, 0.97, 0.9], "intensity": 1.1, "pitchDegrees": 70, "yawDegrees": 180 },
     { "hours": 15, "color": [1, 0.9, 0.75], "intensity": 0.9, "pitchDegrees": 40, "yawDegrees": 230 },
     { "hours": 18, "color": [1, 0.55, 0.3], "intensity": 0.5, "pitchDegrees": 5, "yawDegrees": 270 },
-    { "hours": 19, "color": [0.4, 0.45, 0.7], "intensity": 0.3, "pitchDegrees": 10, "yawDegrees": 100 }
+    { "hours": 19, "color": [0.4, 0.45, 0.7], "intensity": 0.3, "pitchDegrees": 10, "yawDegrees": 100, "night": true }
   ]
 }

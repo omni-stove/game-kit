@@ -207,7 +207,7 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(target.FootstepNoiseRadius, Is.EqualTo(20f));
             Assert.That(target.Cadence, Is.Not.SameAs(before));
-            Assert.That(target.Cadence.Progress, Is.EqualTo(FootstepCadence.FirstStepProgress));
+            Assert.That(target.Cadence.Progress, Is.EqualTo(FootstepCadenceSpec.DefaultFirstStepProgress));
             Assert.Throws<System.ArgumentNullException>(() => target.ApplyNoise(null));
         }
 

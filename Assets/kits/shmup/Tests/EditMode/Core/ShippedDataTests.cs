@@ -49,6 +49,7 @@ namespace Shmup.Core.Tests
             Assert.That(spec.Bombs, Is.EqualTo(expected.Bombs));
             Assert.That(spec.BombSeconds, Is.EqualTo(expected.BombSeconds));
             Assert.That(spec.HitInvincibleSeconds, Is.EqualTo(expected.HitInvincibleSeconds));
+            Assert.That(spec.BlinkSeconds, Is.EqualTo(expected.BlinkSeconds));
             Assert.That(spec.GrazeScore, Is.EqualTo(expected.GrazeScore));
             Assert.That(spec.PhaseClearsBullets, Is.EqualTo(expected.PhaseClearsBullets));
             AssertSameShot(spec.Shot, expected.Shot, "shot");

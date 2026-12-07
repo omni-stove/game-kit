@@ -185,7 +185,12 @@ namespace GameKit.World
                 _from = _to;
                 _to = from;
                 _travelled = Math.Max(0f, length - _travelled);
-                _direction = -_direction;
+
+                // Loop は端で向きを返さないので、反転を残すと以後ずっと逆回りになる。向きを保てば戻った点から同じ区間をもう一度試す
+                if (Spec.Kind != PlatformRouteKind.Loop)
+                {
+                    _direction = -_direction;
+                }
             }
             else
             {

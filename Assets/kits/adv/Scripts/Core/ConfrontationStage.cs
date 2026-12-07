@@ -10,9 +10,18 @@ namespace Adv.Core
 
         public const int DefaultPenalty = 1;
 
-        public ConfrontationStage(string damageFlag, IReadOnlyList<ConfrontationPart> parts, int gaugeMax = DefaultGaugeMax, int penalty = DefaultPenalty)
+        // retryFlag を書かない対決に名前を付ける。作り手が既にある JSON に書き足さなくても、やり直しを保存に載せられるようにするため。
+        public const string DefaultRetryFlagSuffix = ".retries";
+
+        public ConfrontationStage(string damageFlag, IReadOnlyList<ConfrontationPart> parts, int gaugeMax = DefaultGaugeMax, int penalty = DefaultPenalty, string retryFlag = null)
         {
             DamageFlag = SpecLists.Id(damageFlag, nameof(damageFlag));
+            RetryFlag = string.IsNullOrEmpty(retryFlag) ? DamageFlag + DefaultRetryFlagSuffix : SpecLists.Id(retryFlag, nameof(retryFlag));
+            if (string.Equals(RetryFlag, DamageFlag, StringComparison.Ordinal))
+            {
+                throw new ArgumentException("retryFlag must differ from damageFlag '" + DamageFlag + "'", nameof(retryFlag));
+            }
+
             if (parts == null)
             {
                 throw new ArgumentNullException(nameof(parts));
@@ -29,8 +38,12 @@ namespace Adv.Core
             Penalty = SpecGuard.AtLeast(penalty, 1, nameof(penalty));
         }
 
-        // ゲージの減った量を持つフラグ。段階の位置とは別に事件のフラグとして保存に載せ、結末の条件にも使えるようにする。
+        // 段階に入ってから減ったゲージの合計を持つフラグ。やり直しでも戻さないのは、ゲームオーバーになったことを結末の条件に残すため。
+        // 段階の位置とは別に事件のフラグとして保存に載せる。
         public string DamageFlag { get; }
+
+        // やり直した回数を持つフラグ。今のゲージは DamageFlag からやり直すまでに使い切った分を引いて求め、保存から戻しても同じゲージになるようにする。
+        public string RetryFlag { get; }
 
         // 書いた順に進める。
         public IReadOnlyList<ConfrontationPart> Parts { get; }

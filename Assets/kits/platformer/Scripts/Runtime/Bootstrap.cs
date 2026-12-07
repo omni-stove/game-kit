@@ -243,6 +243,11 @@ namespace Platformer.Runtime
             }
 
             EnsureCamera();
+        }
+
+        // Awake で始めないのは、Awake の順は決まっておらず、ほかの部品が Awake で GameStarted に付く前に最初の GameStarted を出しうるため。
+        private void Start()
+        {
             NewGame();
         }
 
@@ -412,11 +417,7 @@ namespace Platformer.Runtime
 
         private void OnEnemyHurt(Enemy enemy, int damage) => _sounds.EnemyHit.Play(_audio);
 
-        private void OnEnemyKilled(Enemy enemy)
-        {
-            _sounds.EnemyDown.Play(_audio);
-            Debug.Log(Log.EnemyKilled(Game.Room.Id, enemy.Spec.Id, enemy.Index));
-        }
+        private void OnEnemyKilled(Enemy enemy) => _sounds.EnemyDown.Play(_audio);
 
         private void OnEnemyShot(Enemy enemy) => _sounds.EnemyShot.Play(_audio);
 

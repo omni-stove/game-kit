@@ -4,10 +4,6 @@ namespace GameKit.Core
 {
     public readonly struct WeatherChoice : IEquatable<WeatherChoice>
     {
-        public const float HorizonHours = 6f;
-
-        public const float DegreesPerHour = 360f / WeatherPreset.HoursPerDay;
-
         public WeatherChoice(WeatherPreset weather, WeatherPreset timeOfDay, bool weatherFromRules, bool timeOfDayFromRules)
         {
             Weather = weather ?? throw new ArgumentNullException(nameof(weather));
@@ -37,9 +33,16 @@ namespace GameKit.Core
 
         public float WindStrength => Weather.WindStrength;
 
-        public bool IsNight => !IsSunUp(TimeOfDayHours);
+        // 日の出と日の入りの時刻は時刻の進め役と同じキーフレームから取り、色と向きと夜の判定を食い違わせない。
+        public bool IsNightIn(TimeOfDaySpec timeOfDay)
+        {
+            return Required(timeOfDay).IsNightAt(TimeOfDayHours);
+        }
 
-        public float LightPitchDegrees => LightPitch(TimeOfDayHours);
+        public TimeOfDayLight LightIn(TimeOfDaySpec timeOfDay)
+        {
+            return Required(timeOfDay).LightAt(TimeOfDayHours);
+        }
 
         // ルールの Id が一覧に無ければ試合は止めずにマップの既定へ、それも無ければ一覧の既定へ下がる。
         // 時刻を書かなければ天候の組の時刻を使うので、天候の Id だけでも 1 つの空になる。
@@ -65,26 +68,6 @@ namespace GameKit.Core
         public static bool operator !=(WeatherChoice left, WeatherChoice right)
         {
             return !left.Equals(right);
-        }
-
-        public static bool IsSunUp(float hours)
-        {
-            var pitch = SunPitch(hours);
-            return pitch > 0f && pitch < 180f;
-        }
-
-        public static float SunPitch(float hours)
-        {
-            var pitch = (hours - HorizonHours) * DegreesPerHour;
-            pitch %= 360f;
-            return pitch < 0f ? pitch + 360f : pitch;
-        }
-
-        // 地平の下から照らすと地面の裏しか明るくならないので、夜は太陽と反対側にある月の向きで照らす。
-        public static float LightPitch(float hours)
-        {
-            var pitch = SunPitch(hours);
-            return pitch <= 180f ? pitch : pitch - 180f;
         }
 
         public static bool IsUnset(string id)
@@ -113,6 +96,11 @@ namespace GameKit.Core
                 hash = (hash * 397) ^ (TimeOfDay == null ? 0 : TimeOfDay.GetHashCode());
                 return (hash * 397) ^ ((WeatherFromRules ? 1 : 0) | (TimeOfDayFromRules ? 2 : 0));
             }
+        }
+
+        private static TimeOfDaySpec Required(TimeOfDaySpec timeOfDay)
+        {
+            return timeOfDay ?? throw new ArgumentNullException(nameof(timeOfDay));
         }
 
         private static string Trimmed(string id)

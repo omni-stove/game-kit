@@ -8,10 +8,12 @@ namespace Rpg.Core
     {
         private readonly Content _content;
         private readonly List<PartyMember> _members = new List<PartyMember>();
+        private readonly PartyAilments _ailments;
 
-        internal Party(Content content)
+        internal Party(Content content, PartyAilments ailments)
         {
             _content = content;
+            _ailments = ailments;
             Members = _members.AsReadOnly();
         }
 
@@ -57,6 +59,7 @@ namespace Rpg.Core
             return PartyChange.Done;
         }
 
+        // 保存には仲間にいる者の状態異常しか書かないので、外した者の分もここで消し、読み込み直した後と同じにする。
         public PartyChange Remove(string memberId)
         {
             var member = Find(memberId);
@@ -66,6 +69,7 @@ namespace Rpg.Core
             }
 
             _members.Remove(member);
+            _ailments.Forget(member.Id);
             Changed?.Invoke();
             return PartyChange.Done;
         }

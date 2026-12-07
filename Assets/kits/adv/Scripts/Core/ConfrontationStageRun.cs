@@ -53,15 +53,20 @@ namespace Adv.Core
 
         public int PartIndex { get; private set; }
 
-        // 部分の番号 + 1 を保存に書く。ゲージの減りは Data.DamageFlag のフラグとして事件の保存に載る。
+        // 部分の番号 + 1 を保存に書く。ゲージの減りとやり直した回数は Data.DamageFlag と Data.RetryFlag のフラグとして事件の保存に載る。
         public int Position => PartIndex + 1;
 
         public ConfrontationPart Part => Data.Parts[PartIndex];
 
         public int GaugeMax => Data.GaugeMax;
 
-        // 作り手が保存の後で最大値を下げても、0 と最大値の間に収める。
-        public int Damage => Math.Min(Data.GaugeMax, Math.Max(0, _progress.Flags.Get(Data.DamageFlag)));
+        public int Retries => Math.Max(0, _progress.Flags.Get(Data.RetryFlag));
+
+        // 今の回で減った量。作り手が保存の後で最大値を変えても、0 と最大値の間に収める。
+        public int Damage => Math.Min(Data.GaugeMax, Math.Max(0, _progress.Flags.Get(Data.DamageFlag) - Spent));
+
+        // やり直すまでの回で使い切ったゲージの合計
+        private int Spent => Retries * Data.GaugeMax;
 
         public int Gauge => Data.GaugeMax - Damage;
 
@@ -115,6 +120,7 @@ namespace Adv.Core
             if (_fresh)
             {
                 _progress.Flags.Set(Data.DamageFlag, StoryFlags.DefaultValue);
+                _progress.Flags.Set(Data.RetryFlag, StoryFlags.DefaultValue);
             }
 
             EnterPart();
@@ -234,7 +240,7 @@ namespace Adv.Core
             return ConfrontationRefusal.None;
         }
 
-        // ゲージを満たして最初の部分に戻す。揺さぶりで立てたフラグと手に入れた証拠品は戻さない。
+        // ゲージを満たして最初の部分に戻す。揺さぶりで立てたフラグ、手に入れた証拠品と Data.DamageFlag は戻さない。
         public ConfrontationRefusal Retry()
         {
             if (!IsPlaying)
@@ -247,7 +253,9 @@ namespace Adv.Core
                 return ConfrontationRefusal.NotOver;
             }
 
-            _progress.Flags.Set(Data.DamageFlag, StoryFlags.DefaultValue);
+            // 尽きた回の減りを DamageFlag に残したまま、使い切った分として数え直してゲージを満たす。
+            _progress.Flags.Set(Data.DamageFlag, Spent + Data.GaugeMax);
+            _progress.Flags.Set(Data.RetryFlag, Retries + 1);
             IsOver = false;
             PartIndex = 0;
             EnterPart();
@@ -321,7 +329,7 @@ namespace Adv.Core
         {
             var part = Part;
             var damage = Math.Min(Data.GaugeMax, Damage + Data.PenaltyOf(part));
-            _progress.Flags.Set(Data.DamageFlag, damage);
+            _progress.Flags.Set(Data.DamageFlag, Spent + damage);
             Missed?.Invoke(part);
             if (!IsPlaying)
             {

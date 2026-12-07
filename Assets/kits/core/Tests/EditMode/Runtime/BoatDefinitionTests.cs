@@ -45,6 +45,7 @@ namespace GameKit.Runtime.Tests
             Assert.That(spec.TurnRate, Is.EqualTo(BoatSpec.DefaultTurnRate));
             Assert.That(spec.TurnSpeed, Is.EqualTo(BoatSpec.DefaultTurnSpeed));
             Assert.That(spec.TurnResponsiveness, Is.EqualTo(BoatSpec.DefaultTurnResponsiveness));
+            Assert.That(spec.DirectionChangeSpeed, Is.EqualTo(BoatSpec.DefaultDirectionChangeSpeed));
         }
 
         [Test]
@@ -65,7 +66,8 @@ namespace GameKit.Runtime.Tests
                 maxReverseSpeed: 3f,
                 turnRate: 40f,
                 turnSpeed: 5f,
-                turnResponsiveness: 1.5f);
+                turnResponsiveness: 1.5f,
+                directionChangeSpeed: 1.25f);
             var definition = NewDefinition("Patrol");
 
             definition.CopyFrom(source);
@@ -86,7 +88,18 @@ namespace GameKit.Runtime.Tests
             Assert.That(spec.TurnRate, Is.EqualTo(40f));
             Assert.That(spec.TurnSpeed, Is.EqualTo(5f));
             Assert.That(spec.TurnResponsiveness, Is.EqualTo(1.5f));
+            Assert.That(spec.DirectionChangeSpeed, Is.EqualTo(1.25f));
             Assert.Throws<ArgumentNullException>(() => definition.CopyFrom(null));
+        }
+
+        [Test]
+        public void TheDirectionChangeSpeedSetOnTheAssetReachesTheSpec()
+        {
+            var definition = NewDefinition("Skiff");
+
+            definition.DirectionChangeSpeed = 2f;
+
+            Assert.That(definition.ToSpec().DirectionChangeSpeed, Is.EqualTo(2f));
         }
 
         [Test]

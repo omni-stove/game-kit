@@ -94,19 +94,6 @@ namespace TopDown.Runtime
             _inputActions = files[ResourcePaths.InputActionsFile];
         }
 
-        // シーンの組み立てと Play で同じ読み方をするよう、読む元を差し替えの参照か Resources から決めるところまでをここに置く。
-        public static Content LoadContent(
-            TextAsset tuning, TextAsset stamina, TextAsset enemies, TextAsset behaviors, TextAsset rooms, ICollection<string> problems)
-        {
-            return ContentJson.Read(
-                KitDataPaths.Source(tuning, ResourcePaths.TuningPath),
-                KitDataPaths.Source(stamina, ResourcePaths.StaminaPath),
-                KitDataPaths.Source(enemies, ResourcePaths.EnemiesPath),
-                KitDataPaths.Source(behaviors, ResourcePaths.BehaviorsPath),
-                KitDataPaths.Source(rooms, ResourcePaths.RoomsPath),
-                problems);
-        }
-
         public static Content LoadContentFromResources(ICollection<string> problems)
         {
             return LoadContent(ResourcePaths.NewFiles(), problems);
@@ -169,6 +156,16 @@ namespace TopDown.Runtime
             Controls = controls;
             _audio = KitStartup.EnsureAudio(gameObject);
             _camera = KitStartup.EnsureCamera(_camera);
+        }
+
+        // Awake で始めると、ほかの部品が自分の Awake や OnEnable で GameStarted を受け取る前に最初の知らせが出てしまうので、Start まで待つ。
+        private void Start()
+        {
+            if (Controls == null)
+            {
+                return;
+            }
+
             NewGame();
         }
 
@@ -225,15 +222,17 @@ namespace TopDown.Runtime
 
         private void EnsureStage()
         {
-            if (_stage != null && _stage.Fits(Game))
+            if (_stage != null && _stage.Fits(Game, _look))
             {
                 return;
             }
 
-            // 部屋や敵の数がシーンを組んだときと違えば、組み直さなくても遊べるよう Play の間だけ作り直す。
+            // 部屋や敵の数、体や体力バーの寸法、差し替えの見た目がシーンを組んだときと違えば、組み直さなくても遊べるよう Play の間だけ作り直す。
             if (_stage != null)
             {
-                Debug.LogWarning($"{Log.Tag} the stage in the scene does not match the rooms; rebuilding it for this play (rerun the scene builder to keep it)");
+                Debug.LogWarning(_stage.Fits(Game)
+                    ? $"{Log.Tag} the stage in the scene was built with another look; rebuilding it with the look on '{name}' for this play"
+                    : $"{Log.Tag} the stage in the scene does not match the JSON files; rebuilding it for this play (rerun the scene builder to keep it)");
                 Destroy(_stage.gameObject);
             }
 

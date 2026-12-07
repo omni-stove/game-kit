@@ -24,13 +24,13 @@ namespace Adv.Tests
 
         public const string Scripts = "{\"scripts\": ["
             + "{\"id\": \"opening\", \"commands\": ["
-            + "  {\"type\": \"line\", \"speakerKey\": \"character.detective\", \"lineKey\": \"line.1\", \"expressionId\": \"calm\"},"
+            + "  {\"type\": \"line\", \"speakerKey\": \"character.detective\", \"speakerId\": \"detective\", \"lineKey\": \"line.1\", \"expressionId\": \"calm\"},"
             + "  {\"type\": \"give\", \"itemId\": \"knife\"},"
-            + "  {\"type\": \"line\", \"speakerKey\": \"character.witness\", \"lineKey\": \"line.2\"},"
+            + "  {\"type\": \"line\", \"speakerKey\": \"character.witness\", \"speakerId\": \"witness\", \"lineKey\": \"line.2\"},"
             + "  {\"type\": \"choice\", \"options\": [{\"lineKey\": \"option.press\", \"to\": \"press\"}, {\"lineKey\": \"option.leave\", \"to\": \"leave\"}]},"
-            + "  {\"label\": \"press\", \"type\": \"line\", \"speakerKey\": \"character.detective\", \"lineKey\": \"line.press\", \"expressionId\": \"surprised\"},"
+            + "  {\"label\": \"press\", \"type\": \"line\", \"speakerKey\": \"character.detective\", \"speakerId\": \"detective\", \"lineKey\": \"line.press\", \"expressionId\": \"surprised\"},"
             + "  {\"type\": \"end\"},"
-            + "  {\"label\": \"leave\", \"type\": \"line\", \"speakerKey\": \"character.narrator\", \"lineKey\": \"line.leave\"}"
+            + "  {\"label\": \"leave\", \"type\": \"line\", \"speakerKey\": \"character.narrator\", \"speakerId\": \"narrator\", \"lineKey\": \"line.leave\"}"
             + "]},"
             + "{\"id\": \"closing\", \"commands\": [{\"type\": \"line\", \"lineKey\": \"line.closing\"}]}"
             + "]}";

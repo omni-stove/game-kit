@@ -315,9 +315,17 @@ namespace GameKit.Runtime
             segmenter.Push(_captured);
         }
 
+        // 無効の間の Submit が作った取り消しの印を上書きすると、そのとき走っていた区切りを止められなくなるので、先に取り消して放す。
+        internal void RenewCancellation()
+        {
+            _cancel?.Cancel();
+            _cancel?.Dispose();
+            _cancel = new CancellationTokenSource();
+        }
+
         private void OnEnable()
         {
-            _cancel = new CancellationTokenSource();
+            RenewCancellation();
             VoiceCommandSettingsStore.Saved += OnSettingsSaved;
             _ = Settings;
             _ = Segmenter;

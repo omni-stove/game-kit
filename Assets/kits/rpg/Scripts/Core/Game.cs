@@ -11,10 +11,10 @@ namespace Rpg.Core
         public Game(Content content)
         {
             Content = content ?? throw new ArgumentNullException(nameof(content));
-            Party = new Party(content);
+            Ailments = new PartyAilments();
+            Party = new Party(content, Ailments);
             Inventory = new Inventory(content.ItemCatalog);
             Flags = new StoryFlags();
-            Ailments = new PartyAilments();
             _modes = new ModeSwitcher<ModeKind, Game>(this, ModeKind.Field, ModeRules.CanSwitch);
 
             var start = content.Rules.Start;

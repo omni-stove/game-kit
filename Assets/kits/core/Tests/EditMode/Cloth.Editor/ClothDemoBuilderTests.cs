@@ -168,6 +168,9 @@ namespace GameKit.Cloth.Editor.Tests
         {
             Assert.That(ClothDemoBuilder.SkirtMeshPath("Assets/Demo/Skirt.unity"), Is.EqualTo("Assets/Demo/ClothDemoSkirt.asset"));
             Assert.That(ClothDemoBuilder.SettingPath("Assets/Demo/Skirt.unity"), Is.EqualTo("Assets/Demo/ClothDemoSkirt_skirt.asset"));
+            Assert.Throws<ArgumentException>(() => ClothDemoBuilder.SkirtMeshPath("Packages/Demo/Skirt.unity"));
+            Assert.Throws<ArgumentException>(() => ClothDemoBuilder.SettingPath("Assets/Demo/../Skirt.unity"));
+            Assert.Throws<ArgumentException>(() => ClothDemoBuilder.BuildScene("Assets/Demo/Skirt.asset"));
         }
 
         [Test]

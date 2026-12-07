@@ -42,21 +42,9 @@ namespace Platformer.Core
 
         public bool Dashing => _dashStepsLeft > 0;
 
-        // 1 なら右、-1 なら左を向いている。
         public int Facing { get; private set; } = 1;
 
         public int AirJumpsLeft => AirJump.Left(_airJumpsUsed, Spec.AirJumps);
-
-        // 1 フレームぶんの入力で steps 回刻みを進める。押し始めは最初の刻みにだけ渡す。
-        // 刻みが 0 のフレームの押し始めはここで預からない。刻みを数える呼び手が core の ButtonLatch で次の刻みへ持ち越す。
-        public void Advance(InputFrame input, TileGrid grid, int steps)
-        {
-            SpecGuard.NonNegative(steps, nameof(steps));
-            for (var i = 0; i < steps; i++)
-            {
-                Step(i == 0 ? input : input.WithPresses(0), grid);
-            }
-        }
 
         public void Place(Vector2 feet)
         {

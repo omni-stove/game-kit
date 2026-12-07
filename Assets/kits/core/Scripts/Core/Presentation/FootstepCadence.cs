@@ -5,24 +5,7 @@ namespace GameKit.Core.Surfaces
     // 位置の差から動きを測るので、自分で動かすキャラ・NavMesh で動く敵・ネットワークで補間して表示する他人のどれにも同じ規則で使える。
     public sealed class FootstepCadence
     {
-        // これより遅い動きは補間の揺れとみなし、歩いていることにしない。
-        public const float StillSpeed = 0.1f;
-
-        // 高所からの落下 (約 45 m/s) が 0.1 秒の引っかかりで動く距離より大きくしてある。
-        // 速さ (距離 ÷ フレームの秒数) で判定しないのは、ネット対戦の自分のキャラが tick (1/60 秒) ぶんの移動を 1 フレームでまとめて行い、
-        // フレームレートが高いほど計算上の速さが大きくなるため。
-        public const float TeleportDistance = 5f;
-
-        // 0 から始めず途中から始めるのは、歩き出してすぐ最初の足音が鳴るようにするため。
-        public const float FirstStepProgress = 0.5f;
-
-        // ネット対戦の自分のキャラは tick ごとにしか動かず、tick の進まないフレームは動きが 0 になるので、1 フレーム止まっただけでは戻さない。
-        public const float StopSeconds = 0.15f;
-
-        // 補間の揺れで歩きの速さを少し超えてもダッシュにしないための余裕。
-        public const float SprintSpeedRatio = 1.1f;
-
-        private float _progress = FirstStepProgress;
+        private float _progress;
 
         // 生成直後の最初の接地は空中から降りたのか分からないので、着地にしないよう null から始める。
         private bool? _wasGrounded;
@@ -38,6 +21,7 @@ namespace GameKit.Core.Surfaces
         public FootstepCadence(FootstepCadenceSpec spec)
         {
             Spec = spec ?? throw new ArgumentNullException(nameof(spec));
+            _progress = spec.FirstStepProgress;
         }
 
         public FootstepCadenceSpec Spec { get; }
@@ -68,7 +52,7 @@ namespace GameKit.Core.Surfaces
         public float IntervalFor(float horizontalSpeed, bool crouching, bool sprinting)
         {
             RequireNonNegativeFinite(horizontalSpeed, nameof(horizontalSpeed));
-            if (horizontalSpeed < StillSpeed)
+            if (horizontalSpeed < Spec.StillSpeed)
             {
                 return float.PositiveInfinity;
             }
@@ -92,11 +76,11 @@ namespace GameKit.Core.Surfaces
             return Spec.MinLandingVolume + ((1f - Spec.MinLandingVolume) * Math.Min(t, 1f));
         }
 
-        public static bool IsSprintingBySpeed(float horizontalSpeed, float walkSpeed)
+        public bool IsSprintingBySpeed(float horizontalSpeed, float walkSpeed)
         {
             RequireNonNegativeFinite(horizontalSpeed, nameof(horizontalSpeed));
             SpecGuard.PositiveFinite(walkSpeed, nameof(walkSpeed));
-            return horizontalSpeed > walkSpeed * SprintSpeedRatio;
+            return horizontalSpeed > walkSpeed * Spec.SprintSpeedRatio;
         }
 
         public FootstepCue Advance(float horizontalDistance, float verticalDistance, float deltaSeconds, bool grounded, bool crouching, bool sprinting)
@@ -114,7 +98,7 @@ namespace GameKit.Core.Surfaces
             }
 
             var distance = Math.Sqrt((horizontalDistance * (double)horizontalDistance) + (verticalDistance * (double)verticalDistance));
-            if (distance > TeleportDistance)
+            if (distance > Spec.TeleportDistance)
             {
                 Reset();
                 _wasGrounded = grounded;
@@ -156,12 +140,12 @@ namespace GameKit.Core.Surfaces
                 }
             }
 
-            if (horizontalDistance / deltaSeconds < StillSpeed)
+            if (horizontalDistance / deltaSeconds < Spec.StillSpeed)
             {
                 _stillSeconds += deltaSeconds;
-                if (_stillSeconds >= StopSeconds)
+                if (_stillSeconds >= Spec.StopSeconds)
                 {
-                    _progress = FirstStepProgress;
+                    _progress = Spec.FirstStepProgress;
                 }
 
                 return FootstepCue.None;
@@ -181,7 +165,7 @@ namespace GameKit.Core.Surfaces
 
         public void Reset()
         {
-            _progress = FirstStepProgress;
+            _progress = Spec.FirstStepProgress;
             _wasGrounded = null;
             _airFallSpeed = 0f;
             _stillSeconds = 0f;

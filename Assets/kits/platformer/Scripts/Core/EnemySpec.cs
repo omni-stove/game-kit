@@ -33,7 +33,7 @@ namespace Platformer.Core
             float shotRange = DefaultShotRange,
             float shotSize = DefaultShotSize)
         {
-            Id = ExitSpec.Required(id, nameof(id));
+            Id = SpecGuard.RequiredReferenceId(id, nameof(id));
 
             // 動きを書かなければ種類と同じ Id の木を使う。種類ごとに木を 1 本書く素直な形を、書き足しなしで通すため。
             var behavior = SpecGuard.ReferenceId(behaviorId);
@@ -66,24 +66,18 @@ namespace Platformer.Core
 
         public float Height { get; }
 
-        // 歩く・追う速さ。0 なら動かない。
         public float MoveSpeed { get; }
 
-        // 触れた自機が受けるダメージ。0 なら触れても何も起きない。
         public int ContactDamage { get; }
 
-        // 撃つ弾の速さ。撃つかどうかは動きの木 (shoot) が決める。
         public float ShotSpeed { get; }
 
         public int ShotDamage { get; }
 
-        // 撃ってから次に撃てるまでの秒数。
         public float ShotCooldownSeconds { get; }
 
-        // 弾が消えるまでに進む長さ。
         public float ShotRange { get; }
 
-        // 弾の当たりの四角の 1 辺。
         public float ShotSize { get; }
     }
 }

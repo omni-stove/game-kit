@@ -22,7 +22,7 @@ namespace GameKit.Core.Tests
             Assert.That(choice.WindStrength, Is.EqualTo(1f));
             Assert.That(choice.TimeOfDayHours, Is.EqualTo(23f));
             Assert.That(choice.FogColor, Is.EqualTo(new PaletteColor(0.12f, 0.11f, 0.13f)));
-            Assert.That(choice.IsNight, Is.True);
+            Assert.That(choice.IsNightIn(TimeOfDaySpec.Default), Is.True);
         }
 
         [Test]
@@ -36,7 +36,7 @@ namespace GameKit.Core.Tests
             Assert.That(choice.TimeOfDayHours, Is.EqualTo(12f), "the hour comes from the time of day");
             Assert.That(choice.AmbientColor, Is.EqualTo(new PaletteColor(0.5f, 0.5f, 0.52f)), "the colours come from the time of day");
             Assert.That(choice.FogColor, Is.EqualTo(new PaletteColor(0.7f, 0.72f, 0.75f)));
-            Assert.That(choice.IsNight, Is.False);
+            Assert.That(choice.IsNightIn(TimeOfDaySpec.Default), Is.False);
         }
 
         [Test]
@@ -116,8 +116,8 @@ namespace GameKit.Core.Tests
             Assert.That(choice.TimeOfDayHours, Is.Zero);
             Assert.That(choice.AmbientColor, Is.EqualTo(new PaletteColor(0.01f, 0.02f, 0.03f)));
             Assert.That(choice.FogColor, Is.EqualTo(new PaletteColor(0.04f, 0.05f, 0.06f)));
-            Assert.That(choice.IsNight, Is.True);
-            Assert.That(choice.LightPitchDegrees, Is.EqualTo(90f), "at midnight the moon is straight up");
+            Assert.That(choice.IsNightIn(TimeOfDaySpec.Default), Is.True);
+            Assert.That(choice.LightIn(TimeOfDaySpec.Default), Is.EqualTo(TimeOfDaySpec.Default.Keyframes[0].Light), "midnight is lit by the 0:00 keyframe");
         }
 
         [Test]
@@ -126,41 +126,47 @@ namespace GameKit.Core.Tests
             Assert.Throws<ArgumentNullException>(() => WeatherChoice.Choose(null, "rain", "night"));
         }
 
-        [TestCase(6f, 0f)]
-        [TestCase(9f, 45f)]
-        [TestCase(12f, 90f)]
-        [TestCase(18f, 180f)]
-        [TestCase(18.5f, 187.5f)]
-        [TestCase(23f, 255f)]
-        [TestCase(0f, 270f)]
-        [TestCase(3f, 315f)]
-        public void TheSunCrossesTheSkyFromSixToEighteen(float hours, float pitch)
+        [Test]
+        public void TheTimeOfDaySpecIsRequired()
         {
-            Assert.That(WeatherChoice.SunPitch(hours), Is.EqualTo(pitch).Within(1e-4f));
+            var choice = WeatherChoice.Choose(_spec, null, null);
+
+            Assert.Throws<ArgumentNullException>(() => choice.IsNightIn(null));
+            Assert.Throws<ArgumentNullException>(() => choice.LightIn(null));
         }
 
-        [TestCase(6f, 0f)]
-        [TestCase(12f, 90f)]
-        [TestCase(18f, 180f)]
-        [TestCase(18.5f, 7.5f)]
-        [TestCase(23f, 75f)]
-        [TestCase(0f, 90f)]
-        [TestCase(3f, 135f)]
-        public void AtNightTheLightComesFromTheMoonAboveTheHorizon(float hours, float pitch)
+        [Test]
+        public void WithADawnAtHalfPastFourTheFiveOClockLightComesFromTheEast()
         {
-            Assert.That(WeatherChoice.LightPitch(hours), Is.EqualTo(pitch).Within(1e-4f));
+            var timeOfDay = new TimeOfDaySpec(keyframes: new[]
+            {
+                new TimeOfDayKeyframe(0f, new PaletteColor(0.5f, 0.6f, 0.9f), 0.2f, 60f, 180f, night: true),
+                new TimeOfDayKeyframe(4.5f, new PaletteColor(1f, 0.6f, 0.35f), 0.4f, 5f, 90f),
+                new TimeOfDayKeyframe(5.5f, new PaletteColor(1f, 0.8f, 0.6f), 0.6f, 15f, 90f),
+                new TimeOfDayKeyframe(12f, new PaletteColor(1f, 1f, 1f), 1f, 70f, 180f),
+                new TimeOfDayKeyframe(19f, new PaletteColor(0.4f, 0.45f, 0.7f), 0.05f, 10f, 100f, night: true),
+            });
+            var fiveAm = new WeatherPreset("five-am", null, 5f, 0f, 0f, 0f, new PaletteColor(0.3f, 0.3f, 0.3f), new PaletteColor(0.5f, 0.5f, 0.5f));
+            var choice = WeatherChoice.Choose(new WeatherSpec(new[] { fiveAm }, "five-am"), null, null);
+
+            var light = choice.LightIn(timeOfDay);
+
+            Assert.That(choice.IsNightIn(timeOfDay), Is.False, "the day starts at the 4:30 keyframe, not at a fixed 6:00");
+            Assert.That(light.YawDegrees, Is.EqualTo(90f).Within(1e-4f), "both keyframes around 5:00 face east");
+            Assert.That(light.PitchDegrees, Is.EqualTo(10f).Within(1e-4f), "halfway from 5 to 15 degrees");
+            Assert.That(light.Color, Is.EqualTo(timeOfDay.LightAt(5f).Color), "the colour and the direction come from the same keyframes");
         }
 
-        [TestCase(5.9f, false)]
+        [TestCase(0f, true)]
+        [TestCase(5.9f, true)]
         [TestCase(6f, false)]
-        [TestCase(6.1f, true)]
-        [TestCase(12f, true)]
-        [TestCase(17.9f, true)]
-        [TestCase(18f, false)]
-        [TestCase(23f, false)]
-        public void TheSunIsUpBetweenSixAndEighteen(float hours, bool up)
+        [TestCase(12f, false)]
+        [TestCase(18.5f, false)]
+        [TestCase(19f, true)]
+        [TestCase(23f, true)]
+        public void TheNightFollowsTheLastKeyframeOfTheDefaultDay(float hours, bool night)
         {
-            Assert.That(WeatherChoice.IsSunUp(hours), Is.EqualTo(up));
+            Assert.That(TimeOfDaySpec.Default.IsNightAt(hours), Is.EqualTo(night));
         }
 
         [Test]

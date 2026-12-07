@@ -14,6 +14,7 @@ namespace Rpg.Runtime
         public const float DefaultCellSize = 1f;
         public const float DefaultViewHeight = 9f;
         public const float DefaultWalkSeconds = 0.2f;
+        public const float DefaultCameraDistance = 10f;
 
         [SerializeField]
         private List<LookEntry<Sprite>> _tiles = new List<LookEntry<Sprite>>();
@@ -39,6 +40,9 @@ namespace Rpg.Runtime
         [SerializeField, Tooltip("1 マス歩くのにかける秒。歩き終えるまで次の一歩を受けない")]
         private float _walkSeconds = DefaultWalkSeconds;
 
+        [SerializeField, Tooltip("マップの手前に置くカメラの、プレイヤーからの距離 (ワールドの単位)")]
+        private float _cameraDistance = DefaultCameraDistance;
+
         public Look()
         {
         }
@@ -51,7 +55,8 @@ namespace Rpg.Runtime
             Material material = null,
             float cellSize = DefaultCellSize,
             float viewHeight = DefaultViewHeight,
-            float walkSeconds = DefaultWalkSeconds)
+            float walkSeconds = DefaultWalkSeconds,
+            float cameraDistance = DefaultCameraDistance)
         {
             _tiles = new List<LookEntry<Sprite>>(tiles ?? Array.Empty<LookEntry<Sprite>>());
             _walkers = new List<WalkerLookEntry>(walkers ?? Array.Empty<WalkerLookEntry>());
@@ -61,6 +66,7 @@ namespace Rpg.Runtime
             _cellSize = cellSize;
             _viewHeight = viewHeight;
             _walkSeconds = walkSeconds;
+            _cameraDistance = cameraDistance;
         }
 
         public IReadOnlyList<LookEntry<Sprite>> Tiles => _tiles;
@@ -79,6 +85,8 @@ namespace Rpg.Runtime
         public float ViewHeight => Positive(_viewHeight, DefaultViewHeight);
 
         public float WalkSeconds => NonNegative(_walkSeconds);
+
+        public float CameraDistance => Positive(_cameraDistance, DefaultCameraDistance);
 
         // 空なら仮の形を作る。
         public Sprite TileSprite(string visualId) => LookEntries.Find(_tiles, visualId);
