@@ -28,7 +28,7 @@ namespace GameKit.Core.Tests
             Assert.That(vocabulary.IsAction("walk"), Is.True);
             Assert.That(vocabulary.IsAction("Walk"), Is.False);
             Assert.That(vocabulary.IsAction(null), Is.False);
-            Assert.That(vocabulary.ConditionOf("hurt").ArgNames, Is.EqualTo(Lines("fraction"));
+            Assert.That(vocabulary.ConditionOf("hurt").ArgNames, Is.EqualTo(Lines("fraction")));
             Assert.That(vocabulary.ActionOf("walk").ArgNames, Is.EqualTo(_walkArgs));
             Assert.That(vocabulary.ActionOf("near"), Is.Null);
             Assert.That(vocabulary.ConditionOf(null), Is.Null);
@@ -67,7 +67,7 @@ namespace GameKit.Core.Tests
         {
             var problems = Guard().ProblemsOf(Tree(BehaviorNodes.Condition("seen")));
 
-            Assert.That(problems, Is.EqualTo(Lines("unknown condition 'seen' (known: near, hurt)"));
+            Assert.That(problems, Is.EqualTo(Lines("unknown condition 'seen' (known: near, hurt)")));
         }
 
         [Test]
@@ -75,7 +75,7 @@ namespace GameKit.Core.Tests
         {
             var problems = Guard().ProblemsOf(Tree(BehaviorNodes.Action("fly")));
 
-            Assert.That(problems, Is.EqualTo(Lines("unknown action 'fly' (known: walk, aim, idle)"));
+            Assert.That(problems, Is.EqualTo(Lines("unknown action 'fly' (known: walk, aim, idle)")));
         }
 
         [Test]
@@ -83,7 +83,7 @@ namespace GameKit.Core.Tests
         {
             var problems = Guard().ProblemsOf(Tree(BehaviorNodes.Action("near")));
 
-            Assert.That(problems, Is.EqualTo(Lines("unknown action 'near' (known: walk, aim, idle)"));
+            Assert.That(problems, Is.EqualTo(Lines("unknown action 'near' (known: walk, aim, idle)")));
         }
 
         [Test]
@@ -92,8 +92,8 @@ namespace GameKit.Core.Tests
             var withArgs = Guard().ProblemsOf(Tree(BehaviorNodes.Action("walk", BehaviorNodes.Arg("range", 1f))));
             var withoutArgs = Guard().ProblemsOf(Tree(BehaviorNodes.Action("idle", BehaviorNodes.Arg("range", 1f))));
 
-            Assert.That(withArgs, Is.EqualTo(Lines("'walk' has no arg 'range' (known: speed, margin)"));
-            Assert.That(withoutArgs, Is.EqualTo(Lines("'idle' has no arg 'range'"));
+            Assert.That(withArgs, Is.EqualTo(Lines("'walk' has no arg 'range' (known: speed, margin)")));
+            Assert.That(withoutArgs, Is.EqualTo(Lines("'idle' has no arg 'range'")));
         }
 
         [TestCase("distance", 0f, "'near' arg 'distance' must be positive, but is 0")]
@@ -133,7 +133,7 @@ namespace GameKit.Core.Tests
             var negative = Guard().ProblemsOf(Tree(BehaviorNodes.Action("walk", BehaviorNodes.Arg("margin", -0.1f))));
 
             Assert.That(zero, Is.Empty);
-            Assert.That(negative, Is.EqualTo(Lines("'walk' arg 'margin' must be 0 or more, but is -0.1"));
+            Assert.That(negative, Is.EqualTo(Lines("'walk' arg 'margin' must be 0 or more, but is -0.1")));
         }
 
         [Test]
@@ -145,8 +145,8 @@ namespace GameKit.Core.Tests
                 new KeyValuePair<string, BlackboardValue>("distance", BlackboardValue.FromBool(true)),
             }))));
 
-            Assert.That(text, Is.EqualTo(Lines("'near' arg 'distance' must be a number, but is \"far\""));
-            Assert.That(flag, Is.EqualTo(Lines("'near' arg 'distance' must be a number, but is true"));
+            Assert.That(text, Is.EqualTo(Lines("'near' arg 'distance' must be a number, but is \"far\"")));
+            Assert.That(flag, Is.EqualTo(Lines("'near' arg 'distance' must be a number, but is true")));
         }
 
         [Test]
@@ -156,8 +156,8 @@ namespace GameKit.Core.Tests
             var number = Guard().ProblemsOf(Tree(BehaviorNodes.Action("aim", BehaviorNodes.Arg("hand", 1f))));
             var cased = Guard().ProblemsOf(Tree(BehaviorNodes.Action("aim", BehaviorNodes.Arg("hand", "Left"))));
 
-            Assert.That(unknown, Is.EqualTo(Lines("'aim' arg 'hand' must be one of left, right, but is \"both\""));
-            Assert.That(number, Is.EqualTo(Lines("'aim' arg 'hand' must be one of left, right, but is 1"));
+            Assert.That(unknown, Is.EqualTo(Lines("'aim' arg 'hand' must be one of left, right, but is \"both\"")));
+            Assert.That(number, Is.EqualTo(Lines("'aim' arg 'hand' must be one of left, right, but is 1")));
             Assert.That(cased, Has.Count.EqualTo(1));
         }
 

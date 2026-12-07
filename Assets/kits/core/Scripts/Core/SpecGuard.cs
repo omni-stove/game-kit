@@ -33,7 +33,8 @@ namespace GameKit.Core
 
         public static bool IsFinite(Vector2 value)
         {
-            return IsFinite(value.X) && IsFinite(value.Y);
+            return !float.IsNaN(value.X) && !float.IsInfinity(value.X)
+                && !float.IsNaN(value.Y) && !float.IsInfinity(value.Y);
         }
 
         public static float NonNegativeFinite(float value, string paramName)
