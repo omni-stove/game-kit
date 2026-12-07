@@ -33,6 +33,7 @@ namespace GameKit.Core.Tests
             Assert.That(spec.FlipAngle, Is.EqualTo(60f));
             Assert.That(spec.RightingMaxSpeed, Is.EqualTo(2f));
             Assert.That(spec.RightingLift, Is.EqualTo(1f));
+            Assert.That(spec.DirectionChangeSpeed, Is.EqualTo(0.5f));
         }
 
         [Test]
@@ -49,6 +50,9 @@ namespace GameKit.Core.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => new CarSpec(flipAngle: 180f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new CarSpec(rightingMaxSpeed: -1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new CarSpec(rightingLift: -1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new CarSpec(directionChangeSpeed: -1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new CarSpec(directionChangeSpeed: float.NaN));
+            Assert.DoesNotThrow(() => new CarSpec(directionChangeSpeed: 0f));
         }
 
         [Test]
@@ -80,6 +84,23 @@ namespace GameKit.Core.Tests
             Assert.That(backWhileForward.BrakeTorque, Is.EqualTo(1500f));
             Assert.That(forwardWhileBack.MotorTorque, Is.EqualTo(0f));
             Assert.That(forwardWhileBack.BrakeTorque, Is.EqualTo(3000f));
+        }
+
+        [Test]
+        public void TheDirectionChangeSpeedFromTheSpecSetsWhenThrottleTurnsAround()
+        {
+            var spec = new CarSpec(motorTorque: 2000f, brakeTorque: 3000f, maxReverseSpeed: 5f, directionChangeSpeed: 3f);
+
+            var slow = CarDrive.Compute(spec, new VehicleMotorInput(-0.5f, 0f, 0f, 0f), 2f);
+            var fast = CarDrive.Compute(spec, new VehicleMotorInput(-0.5f, 0f, 0f, 0f), 4f);
+            var slowBack = CarDrive.Compute(spec, new VehicleMotorInput(1f, 0f, 0f, 0f), -2f);
+
+            Assert.That(slow.MotorTorque, Is.EqualTo(-1000f), "below the configured speed the car backs up");
+            Assert.That(slow.BrakeTorque, Is.EqualTo(0f));
+            Assert.That(fast.MotorTorque, Is.EqualTo(0f));
+            Assert.That(fast.BrakeTorque, Is.EqualTo(1500f));
+            Assert.That(slowBack.MotorTorque, Is.EqualTo(2000f));
+            Assert.That(CarDrive.Compute(_spec, new VehicleMotorInput(-0.5f, 0f, 0f, 0f), 2f).BrakeTorque, Is.EqualTo(1500f), "the default still brakes at the same speed");
         }
 
         [Test]

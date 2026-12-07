@@ -164,6 +164,47 @@ namespace Platformer.Core.Tests
         }
 
         [Test]
+        public void ContinuingTellsItsReceiversOnceTheNewHealthIsInPlace()
+        {
+            var game = new Game(TestContent.With(SpikeMap(), new Spec(playerMaxHealth: 1)));
+            var lost = game.Health;
+            TestContent.Frame(game, InputFrame.None);
+            Assert.That(game.Outcome, Is.EqualTo(Outcome.Lost));
+            var seen = new List<Health>();
+            var changes = 0;
+            game.Continued += () =>
+            {
+                seen.Add(game.Health);
+                game.Health.Changed += () => changes++;
+            };
+
+            game.Continue();
+
+            Assert.That(seen, Has.Count.EqualTo(1));
+            Assert.That(seen[0], Is.SameAs(game.Health));
+            Assert.That(seen[0], Is.Not.SameAs(lost));
+            Assert.That(seen[0].Current, Is.EqualTo(1));
+
+            TestContent.Frame(game, InputFrame.None);
+
+            Assert.That(changes, Is.EqualTo(1), "the receiver attached in Continued hears the new health");
+            Assert.That(game.Outcome, Is.EqualTo(Outcome.Lost));
+        }
+
+        [Test]
+        public void ContinuingFromASaveAlsoTellsItsReceivers()
+        {
+            var game = new Game(TestContent.With(SaveMap()));
+            TestContent.Drive(game, "never", g => _runRight);
+            var continued = 0;
+            game.Continued += () => continued++;
+
+            Assert.That(game.Continue(), Is.True);
+
+            Assert.That(continued, Is.EqualTo(1));
+        }
+
+        [Test]
         public void ABrokenSaveIsReportedAndStartsOver()
         {
             var storage = new MemoryStorage();
@@ -317,7 +358,8 @@ namespace Platformer.Core.Tests
             var dummy = new EnemySpec("dummy", EnemyCatalog.WalkerId, maxHealth: 2, moveSpeed: 0f, contactDamage: 0);
             var enemies = new EnemyCatalog(new[] { dummy });
             var room = TestContent.Arena("a", new[] { new RoomEnemySpec("dummy", new Spot(6, 1)) });
-            var game = new Game(TestContent.With(TestContent.Map("a", new Spot(5, 1), TestContent.GoalId, room, TestContent.ClosedGoal()), enemies: enemies));
+            var lines = new List<string>();
+            var game = new Game(TestContent.With(TestContent.Map("a", new Spot(5, 1), TestContent.GoalId, room, TestContent.ClosedGoal()), enemies: enemies), log: lines.Add);
             var killed = new List<Enemy>();
             game.EnemyKilled += killed.Add;
             var attack = new InputFrame(0f, false, false, false, true);
@@ -337,6 +379,7 @@ namespace Platformer.Core.Tests
 
             Assert.That(enemy.IsDead, Is.True);
             Assert.That(killed, Is.EqualTo(new[] { enemy }));
+            Assert.That(lines, Does.Contain("[Platformer] defeated 'dummy' #0 in room 'a'"));
         }
 
         [Test]
@@ -429,6 +472,39 @@ namespace Platformer.Core.Tests
             {
                 Assert.That(shot.Center.X, Is.GreaterThanOrEqualTo(9f), "no shot gets past the wall at column 8");
             }
+        }
+
+        // 遅い弾を先に並べ、速い弾が先に当たるようにする。弾は後ろから進めるので、当たった後に先の弾が残る。
+        [Test]
+        public void AShotThatHitsThePlayerLetsTheOtherShotsFlyOnInTheSameStep()
+        {
+            var slow = new EnemySpec("slow", EnemyCatalog.ShooterId, moveSpeed: 0f, contactDamage: 0, shotSpeed: 1f, shotCooldownSeconds: 100f);
+            var fast = new EnemySpec("fast", EnemyCatalog.ShooterId, moveSpeed: 0f, contactDamage: 0, shotSpeed: 20f, shotCooldownSeconds: 100f);
+            var room = TestContent.Arena("a", new[] { new RoomEnemySpec("slow", new Spot(17, 1)), new RoomEnemySpec("fast", new Spot(12, 1)) });
+            var game = new Game(TestContent.With(
+                TestContent.Map("a", new Spot(9, 1), TestContent.GoalId, room, TestContent.ClosedGoal()), enemies: new EnemyCatalog(new[] { slow, fast })));
+            var hurts = new List<string>();
+            game.PlayerHurt += (damage, source) => hurts.Add(source);
+            var before = new Dictionary<Shot, Vector2>();
+
+            for (var i = 0; i < 300 && hurts.Count == 0; i++)
+            {
+                before.Clear();
+                foreach (var shot in game.Shots)
+                {
+                    before[shot] = shot.Center;
+                }
+
+                TestContent.Frame(game, InputFrame.None);
+            }
+
+            Assert.That(hurts, Is.EqualTo(TestContent.Of("fast")));
+            Assert.That(game.Outcome, Is.EqualTo(Outcome.None));
+            Assert.That(game.Shots, Has.Count.EqualTo(1));
+            var flying = game.Shots[0];
+            Assert.That(flying.From.Id, Is.EqualTo("slow"));
+            Assert.That(before, Does.ContainKey(flying));
+            Assert.That(flying.Center.X, Is.LessThan(before[flying].X), "the slow shot moved on in the step the fast one hit");
         }
 
         [Test]

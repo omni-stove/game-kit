@@ -1,8 +1,10 @@
 using System;
 using System.IO;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using GameKit.Core;
 using NUnit.Framework;
 using UnityEngine;
@@ -102,6 +104,40 @@ namespace GameKit.Runtime.Tests
             _ = _recognizer.IsAvailable;
 
             Assert.Throws<InvalidOperationException>(() => _recognizer.Use(WhisperSpec.Default));
+        }
+
+        [Test]
+        public void IsModelLoadedDoesNotWaitForATranscription()
+        {
+            UseFolder();
+            _ = _recognizer.IsAvailable;
+
+            // 書き起こしは _gate を持ったまま続くので、別のスレッドで同じロックを持って書き起こし中を作る。
+            var gate = typeof(WhisperSpeechRecognizer).GetField("_gate", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(_recognizer);
+            using var held = new ManualResetEventSlim();
+            using var release = new ManualResetEventSlim();
+            var holder = new Thread(() =>
+            {
+                lock (gate)
+                {
+                    held.Set();
+                    release.Wait();
+                }
+            });
+            holder.Start();
+            try
+            {
+                held.Wait();
+                var read = Task.Run(() => _recognizer.IsModelLoaded);
+
+                Assert.That(read.Wait(TimeSpan.FromSeconds(5)), Is.True);
+                Assert.That(read.Result, Is.False);
+            }
+            finally
+            {
+                release.Set();
+                holder.Join();
+            }
         }
 
         [Test]

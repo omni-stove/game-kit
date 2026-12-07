@@ -48,6 +48,10 @@ namespace Tactics.Runtime
         // そろった後の Commander の状態を見て出すため。
         private bool _showDirty;
 
+        // Game は移動と攻撃を 1 度の呼び出しで決めるので、歩きを見せている間に届いた攻撃・撃破・フェーズの音と記録を
+        // 歩き終えてから順に出す。体力バーと撃破の消え方も、そのときの Sync まで待たせる。
+        private readonly Queue<Action> _afterWalk = new Queue<Action>();
+
         public event Action<Game> GameStarted;
 
         public Content Content { get; private set; }
@@ -169,6 +173,7 @@ namespace Tactics.Runtime
                 Unsubscribe(Game, Commander);
             }
 
+            _afterWalk.Clear();
             Game = new Game(Content, new UtilityAi());
 
             // 自分より先に Commander を Game のイベントにつなぐ。フェーズの始まりで Commander が Browse に戻ってから、こちらが出し直すため。
@@ -210,7 +215,7 @@ namespace Tactics.Runtime
                 }
 
                 _stage.Animate(deltaSeconds);
-                _stage.Sync(Game);
+                ShowWhenWalked();
                 return;
             }
 
@@ -229,11 +234,37 @@ namespace Tactics.Runtime
                     break;
             }
 
-            _stage.Sync(Game);
+            ShowWhenWalked();
             if (_showDirty)
             {
                 ShowCommander();
             }
+        }
+
+        private void ShowWhenWalked()
+        {
+            if (_stage.IsAnimating)
+            {
+                return;
+            }
+
+            while (_afterWalk.Count > 0)
+            {
+                _afterWalk.Dequeue()();
+            }
+
+            _stage.Sync(Game);
+        }
+
+        private void ShowAfterWalk(Action show)
+        {
+            if (_stage.IsAnimating)
+            {
+                _afterWalk.Enqueue(show);
+                return;
+            }
+
+            show();
         }
 
         private void Command(Command command)
@@ -357,15 +388,15 @@ namespace Tactics.Runtime
 
         private void EnsureStage()
         {
-            if (_stage != null && _stage.Fits(Game))
+            if (_stage != null && _stage.Fits(Game, _look))
             {
                 return;
             }
 
-            // 盤やユニットの数がシーンを組んだときと違えば、組み直さなくても遊べるよう Play の間だけ作り直す。
+            // 盤やユニットの数、差し替えの見た目がシーンを組んだときと違えば、組み直さなくても遊べるよう Play の間だけ作り直す。
             if (_stage != null)
             {
-                Debug.LogWarning($"{Log.Tag} the stage in the scene does not match the map; rebuilding it for this play (rerun the scene builder to keep it)");
+                Debug.LogWarning($"{Log.Tag} the stage in the scene does not match the map or the look; rebuilding it for this play (rerun the scene builder to keep it)");
                 UnityObjects.DestroySafely(_stage.gameObject);
             }
 
@@ -439,37 +470,56 @@ namespace Tactics.Runtime
                 _enemyWait = Content.Rules.EnemyStepSeconds;
             }
 
-            _sounds.TurnStarted.Play(_audio);
-            Debug.Log(Log.TurnStarted(turn, phase == Phase.Player ? Faction.Player : Faction.Enemy));
+            var team = phase == Phase.Player ? Faction.Player : Faction.Enemy;
+            ShowAfterWalk(() =>
+            {
+                _sounds.TurnStarted.Play(_audio);
+                Debug.Log(Log.TurnStarted(turn, team));
+            });
         }
 
         private void OnUnitMoved(Unit unit, IReadOnlyList<Cell> path)
         {
+            // 前の歩きに待たせた攻撃は、次の歩きより前に見せ終える。
+            _stage.StopAnimating();
+            ShowWhenWalked();
             _stage.Walk(unit, path);
             _sounds.Move.Play(_audio);
         }
 
         private void OnUnitAttacked(Strike strike)
         {
-            _sounds.Attack.Play(_audio);
-            if (strike.Damage > 0)
+            ShowAfterWalk(() =>
             {
-                _sounds.Hit.Play(_audio);
-            }
+                _sounds.Attack.Play(_audio);
+                if (strike.Damage > 0)
+                {
+                    _sounds.Hit.Play(_audio);
+                }
+            });
         }
 
         private void OnUnitKilled(Unit unit)
         {
-            _sounds.Killed.Play(_audio);
-            Debug.Log(Log.UnitDefeated(Game.Turn, unit.Team, unit.Kind.Id, unit.Cell));
+            var turn = Game.Turn;
+            var cell = unit.Cell;
+            ShowAfterWalk(() =>
+            {
+                _sounds.Killed.Play(_audio);
+                Debug.Log(Log.UnitDefeated(turn, unit.Team, unit.Kind.Id, cell));
+            });
         }
 
         private void OnEnded(Outcome outcome)
         {
             _showDirty = true;
-            (outcome == Outcome.Won ? _sounds.Won : _sounds.Lost).Play(_audio);
-            var winner = outcome == Outcome.Won ? Faction.Player : Faction.Enemy;
-            Debug.Log(Log.Ended(Game.Turn, winner, outcome == Outcome.TurnLimit));
+            var turn = Game.Turn;
+            ShowAfterWalk(() =>
+            {
+                (outcome == Outcome.Won ? _sounds.Won : _sounds.Lost).Play(_audio);
+                var winner = outcome == Outcome.Won ? Faction.Player : Faction.Enemy;
+                Debug.Log(Log.Ended(turn, winner, outcome == Outcome.TurnLimit));
+            });
         }
 
         private void OnCursorMoved(Cell cell)

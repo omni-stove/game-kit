@@ -66,6 +66,10 @@ namespace TopDown.Runtime
         [SerializeField]
         private string _shape;
 
+        // 差し替えのプレハブとマテリアルは作るときに複製して使い、後から入れ替えても組んだ見た目は変わらないので、組んだときの参照を控えて Fits で比べる。
+        [SerializeField]
+        private List<UnityEngine.Object> _looks = new List<UnityEngine.Object>();
+
         public IReadOnlyList<Transform> Floors => _floors;
 
         public IReadOnlyList<Transform> Walls => _walls;
@@ -121,6 +125,7 @@ namespace TopDown.Runtime
             }
 
             stage._shape = ShapeOf(game);
+            stage._looks = LooksOf(game, look);
             stage.Place(game);
             return stage;
         }
@@ -128,20 +133,65 @@ namespace TopDown.Runtime
         private static string ShapeOf(Game game)
         {
             var spec = game.Content.Spec;
+            var bar = spec.HealthBar;
             var text = new System.Text.StringBuilder();
-            text.Append(spec.PlayerRadius.ToString("R", System.Globalization.CultureInfo.InvariantCulture)).Append('/')
-                .Append(spec.PlayerHeight.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+            text.Append(Number(spec.PlayerRadius)).Append('/').Append(Number(spec.PlayerHeight));
+            text.Append('|').Append(Number(bar.Width)).Append('/').Append(Number(bar.Height)).Append('/').Append(Number(bar.Depth))
+                .Append('/').Append(Number(bar.Gap));
             foreach (var enemy in game.Enemies)
             {
                 var kind = enemy.Spec;
-                text.Append('|').Append(kind.Radius.ToString("R", System.Globalization.CultureInfo.InvariantCulture)).Append('/')
-                    .Append(kind.Height.ToString("R", System.Globalization.CultureInfo.InvariantCulture)).Append('/').Append(kind.VisualId);
+                text.Append('|').Append(Number(kind.Radius)).Append('/').Append(Number(kind.Height)).Append('/').Append(kind.VisualId);
             }
 
             return text.ToString();
         }
 
-        // 床・壁・扉の数と、敵の数と並びの種類、体の形が合えば使える。箱の大きさと位置は Place で毎回 JSON から決め直す。
+        private static string Number(float value)
+        {
+            return value.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        private static List<UnityEngine.Object> LooksOf(Game game, Look look)
+        {
+            look ??= new Look();
+            var looks = new List<UnityEngine.Object>
+            {
+                look.Floor.Asset, look.Wall.Asset, look.Door.Asset, look.Player.Asset, look.HealthBar.Asset, look.Material.Asset,
+            };
+            foreach (var enemy in game.Enemies)
+            {
+                looks.Add(look.EnemyPrefab(enemy.Spec.VisualId));
+            }
+
+            return looks;
+        }
+
+        public bool Fits(Game game, Look look)
+        {
+            if (!Fits(game))
+            {
+                return false;
+            }
+
+            var looks = LooksOf(game, look);
+            if (_looks == null || _looks.Count != looks.Count)
+            {
+                return false;
+            }
+
+            for (var i = 0; i < looks.Count; i++)
+            {
+                if (_looks[i] != looks[i])
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // 床・壁・扉の数と、敵の数と並びの種類、体の形と体力バーの寸法が合えば使える。箱の大きさと位置は Place で毎回 JSON から決め直す。
         public bool Fits(Game game)
         {
             if (game == null)

@@ -193,6 +193,33 @@ namespace Tactics.Tests
         }
 
         [Test]
+        public void AStageBuiltWithAnotherLookDoesNotFit()
+        {
+            _prefab = new GameObject("CustomForest");
+            _stage = BoardStage.Create(Game(), new Look());
+            var game = Game();
+
+            Assert.That(_stage.Fits(game, new Look()), Is.True);
+            Assert.That(_stage.Fits(game, null), Is.True, "no look is the empty look");
+            Assert.That(
+                _stage.Fits(game, new Look(tiles: new[] { new LookEntry<GameObject>("terrain.unused", _prefab) })), Is.True,
+                "an entry for a visual the board does not use changes nothing");
+            Assert.That(_stage.Fits(game, new Look(tiles: new[] { new LookEntry<GameObject>(ForestVisual, _prefab) })), Is.False, "a forest tile was set");
+            Assert.That(_stage.Fits(game, new Look(tile: _prefab)), Is.False, "a default tile was set");
+            Assert.That(_stage.Fits(game, new Look(units: new[] { new LookEntry<GameObject>(FighterVisual, _prefab) })), Is.False, "a unit was set");
+            Assert.That(_stage.Fits(game, new Look(moveHighlight: _prefab)), Is.False);
+            Assert.That(_stage.Fits(game, new Look(attackHighlight: _prefab)), Is.False);
+            Assert.That(_stage.Fits(game, new Look(cursor: _prefab)), Is.False);
+            Assert.That(_stage.Fits(game, new Look(healthBar: _prefab)), Is.False);
+            Assert.That(_stage.Fits(Game(null, new[] { ".....", ".f#..", "....." }), new Look()), Is.False, "the board still has to fit");
+
+            Object.DestroyImmediate(_stage.gameObject);
+            _stage = BoardStage.Create(Game(), new Look(tile: _prefab));
+            Assert.That(_stage.Fits(game, new Look(tile: _prefab)), Is.True);
+            Assert.That(_stage.Fits(game, new Look()), Is.False, "the swapped-in tile was taken out");
+        }
+
+        [Test]
         public void ShowRangePutsOnePlateOnEveryCellAndHidesTheRest()
         {
             var game = Started();
@@ -205,11 +232,11 @@ namespace Tactics.Tests
             Assert.That(Shown(_stage.MoveHighlights), Is.EqualTo(stops.Count));
             for (var i = 0; i < stops.Count; i++)
             {
-                AssertNear(_stage.MoveHighlights[i].localPosition, _stage.CellPosition(stops[i]) + new Vector3(0f, BoardStage.MoveLift, 0f), stops[i].ToString());
+                AssertNear(_stage.MoveHighlights[i].localPosition, _stage.CellPosition(stops[i]) + new Vector3(0f, game.Rules.MoveHighlightLift, 0f), stops[i].ToString());
             }
 
             Assert.That(Shown(_stage.AttackHighlights), Is.EqualTo(1));
-            AssertNear(_stage.AttackHighlights[0].localPosition, _stage.CellPosition(new Cell(3, 2)) + new Vector3(0f, BoardStage.AttackLift, 0f), "attack");
+            AssertNear(_stage.AttackHighlights[0].localPosition, _stage.CellPosition(new Cell(3, 2)) + new Vector3(0f, game.Rules.AttackHighlightLift, 0f), "attack");
             Assert.That(
                 _stage.AttackHighlights[0].Find(BoardStage.BodyName).GetComponent<StandInTint>().Color, Is.EqualTo(BoardStage.AttackColor));
             Assert.That(
@@ -225,7 +252,7 @@ namespace Tactics.Tests
 
             Assert.Throws<ArgumentOutOfRangeException>(
                 () => _stage.ShowRange(Highlight.Attack, new[] { new Cell(0, 0), new Cell(4, 0) }));
-            AssertNear(_stage.AttackHighlights[0].localPosition, _stage.CellPosition(new Cell(3, 2)) + new Vector3(0f, BoardStage.AttackLift, 0f), "nothing changed");
+            AssertNear(_stage.AttackHighlights[0].localPosition, _stage.CellPosition(new Cell(3, 2)) + new Vector3(0f, game.Rules.AttackHighlightLift, 0f), "nothing changed");
             Assert.Throws<ArgumentNullException>(() => _stage.ShowRange(Highlight.Move, null));
 
             _stage.Place(game);
@@ -241,7 +268,7 @@ namespace Tactics.Tests
             _stage.ShowCursor(new Cell(2, 1));
 
             Assert.That(_stage.Cursor.gameObject.activeSelf, Is.True);
-            AssertNear(_stage.Cursor.localPosition, _stage.CellPosition(new Cell(2, 1)) + new Vector3(0f, BoardStage.CursorLift, 0f), "cursor");
+            AssertNear(_stage.Cursor.localPosition, _stage.CellPosition(new Cell(2, 1)) + new Vector3(0f, RulesSpec.DefaultCursorLift, 0f), "cursor");
             Assert.Throws<ArgumentOutOfRangeException>(() => _stage.ShowCursor(new Cell(-1, 0)));
 
             _stage.HideCursor();

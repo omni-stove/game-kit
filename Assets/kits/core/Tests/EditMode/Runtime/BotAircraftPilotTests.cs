@@ -161,6 +161,58 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void APlayerSeatedAfterThePilotIsPutOutFliesWithTheirOwnInput()
+        {
+            var previous = new MarkedScheme();
+            _link.ControlScheme = previous;
+            _pilot.SetWaypoints(Point("A", 1000f, 0f));
+            _pilot.Tick(0.02f);
+            Assert.That(_pilot.IsFlying, Is.True);
+
+            Assert.That(_vehicle.ForceExit(_pilot, VehicleLeaveReason.Forced), Is.True);
+            var player = Track(new GameObject("Player")).AddComponent<TestVehicleRider>();
+            Assert.That(_vehicle.TryEnter(player, 0, false), Is.True);
+            _vehicle.Seats[0].SubmitInput(player, VehicleSeatInput.Idle, 0.02f);
+
+            Assert.That(_link.ControlScheme, Is.SameAs(previous));
+            Assert.That(_motor.Input, Is.EqualTo(MarkedScheme.Output));
+
+            _pilot.Tick(0.02f);
+            _vehicle.Seats[0].SubmitInput(player, VehicleSeatInput.Idle, 0.02f);
+
+            Assert.That(_vehicle.Seats[0].Occupant, Is.SameAs(player));
+            Assert.That(_pilot.IsFlying, Is.False, "the pilot does not take the controls of a seat it is not in");
+            Assert.That(_motor.Input, Is.EqualTo(MarkedScheme.Output));
+        }
+
+        [Test]
+        public void InputForASeatThePilotIsNotInGoesToTheVehiclesOwnScheme()
+        {
+            var previous = new MarkedScheme();
+            _link.ControlScheme = previous;
+            var player = Track(new GameObject("Player")).AddComponent<TestVehicleRider>();
+            Assert.That(_vehicle.TryEnter(player, 0, false), Is.True);
+
+            var output = ((IVehicleControlScheme)_pilot).ToMotorInput(_vehicle.Seats[0], VehicleSeatInput.Idle, 0.02f);
+
+            Assert.That(output, Is.EqualTo(MarkedScheme.Output));
+            Assert.That(_pilot.LastInput, Is.EqualTo(VehicleMotorInput.Idle));
+        }
+
+        [Test]
+        public void AStoppedPilotIsNotPickedAsTheControlScheme()
+        {
+            _pilot.SetWaypoints(Point("A", 1000f, 0f));
+            _pilot.Tick(0.02f);
+            _pilot.enabled = false;
+
+            _pilot.Release();
+
+            Assert.That(_link.ControlScheme, Is.Null);
+            Assert.That(VehicleControlSchemes.For(_vehicle.gameObject), Is.Not.InstanceOf<IBotPilot>());
+        }
+
+        [Test]
         public void AnotherRiderInTheDriverSeatIsFlownForInsteadOfSittingThere()
         {
             var rider = Track(new GameObject("Bot")).AddComponent<TestVehicleRider>();
@@ -401,6 +453,13 @@ namespace GameKit.Runtime.Tests
         private sealed class FixedScheme : IVehicleControlScheme
         {
             public VehicleMotorInput ToMotorInput(VehicleSeat seat, VehicleSeatInput input, float deltaSeconds) => VehicleMotorInput.Idle;
+        }
+
+        private sealed class MarkedScheme : IVehicleControlScheme
+        {
+            public static readonly VehicleMotorInput Output = new VehicleMotorInput(0.25f, -0.5f, 0.75f, 1f);
+
+            public VehicleMotorInput ToMotorInput(VehicleSeat seat, VehicleSeatInput input, float deltaSeconds) => Output;
         }
     }
 }

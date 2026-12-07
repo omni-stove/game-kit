@@ -1,5 +1,7 @@
 using System;
 using NUnit.Framework;
+using Unity.Collections;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace GameKit.Cloth.Tests
@@ -55,7 +57,63 @@ namespace GameKit.Cloth.Tests
             Assert.That(constraints.Bend.Length, Is.EqualTo(176));
             foreach (var c in constraints.Bend)
             {
-                Assert.That(c.RestAngle, Is.EqualTo(Mathf.PI).Within(_tolerance));
+                Assert.That(c.RestAngle, Is.EqualTo(0f).Within(_tolerance));
+            }
+        }
+
+        [Test]
+        public void AFlatCookedPlaneStaysFlatUnderTheSolver()
+        {
+            var welded = WeldPlane();
+            var constraints = ClothConstraintBuilder.Build(welded, new bool[welded.ParticleCount]);
+            var positions = new Vector3[welded.ParticleCount];
+            var targets = new float3[welded.ParticleCount];
+            for (var i = 0; i < positions.Length; i++)
+            {
+                positions[i] = welded.Positions[i];
+                targets[i] = positions[i];
+            }
+
+            var pins = new float[positions.Length];
+            for (var i = 0; i < pins.Length; i++)
+            {
+                pins[i] = 1f;
+            }
+
+            var cooked = new ClothCookedData(
+                "flat",
+                positions.Length,
+                positions,
+                new BoneWeight[positions.Length],
+                pins,
+                constraints.Stretch,
+                constraints.Bend,
+                Array.Empty<int>(),
+                Array.Empty<ClothVertexBinding>());
+            var motion = new ClothMotionSpec
+            {
+                ShapeCompliance = 1e6f,
+                MaxDistance = 100f,
+                Damping = 0f,
+                BendCompliance = 0f,
+            };
+
+            using var solver = new ClothCpuSolver(null, false) { Gravity = float3.zero };
+            solver.Initialize(cooked, motion);
+            using (var t = new NativeArray<float3>(targets, Allocator.TempJob))
+            using (var colliders = new NativeArray<ClothColliderShape>(0, Allocator.TempJob))
+            {
+                for (var frame = 0; frame < 30; frame++)
+                {
+                    solver.Step(1f / 60f, t, colliders);
+                }
+            }
+
+            using var moved = new NativeArray<float3>(positions.Length, Allocator.TempJob);
+            Assert.That(solver.TryCopyPositions(moved), Is.True);
+            for (var i = 0; i < positions.Length; i++)
+            {
+                Assert.That(math.distance(moved[i], targets[i]), Is.LessThan(1e-4f), $"particle {i}");
             }
         }
 
@@ -79,15 +137,18 @@ namespace GameKit.Cloth.Tests
         }
 
         [Test]
-        public void TheBendAngleIsPiWhenFlatAndSmallerWhenFoldedTowardTheFrontOfTheFirstTriangle()
+        public void TheBendAngleIsTheSolversAngle()
         {
             var a = Vector3.zero;
             var b = Vector3.right;
             var c = Vector3.up;
 
-            Assert.That(ClothConstraintBuilder.DihedralAngle(a, b, c, new Vector3(0.5f, -1f, 0f)), Is.EqualTo(Mathf.PI).Within(_tolerance));
+            Assert.That(ClothConstraintBuilder.DihedralAngle(a, b, c, new Vector3(0.5f, -1f, 0f)), Is.EqualTo(0f).Within(_tolerance));
             Assert.That(ClothConstraintBuilder.DihedralAngle(a, b, c, new Vector3(0.5f, 0f, 1f)), Is.EqualTo(Mathf.PI * 0.5f).Within(_tolerance));
-            Assert.That(ClothConstraintBuilder.DihedralAngle(a, b, c, new Vector3(0.5f, 0f, -1f)), Is.EqualTo(Mathf.PI * 1.5f).Within(_tolerance));
+            Assert.That(ClothConstraintBuilder.DihedralAngle(a, b, c, new Vector3(0.5f, 0f, -1f)), Is.EqualTo(-Mathf.PI * 0.5f).Within(_tolerance));
+
+            var d = new Vector3(0.6f, -0.3f, 0.8f);
+            Assert.That(ClothConstraintBuilder.DihedralAngle(a, b, c, d), Is.EqualTo(ClothDihedral.Angle(a, b, c, d)).Within(_tolerance));
         }
 
         [Test]
@@ -126,17 +187,22 @@ namespace GameKit.Cloth.Tests
 
         private static ClothConstraintSet BuildPlane(Func<int, bool> isFixed)
         {
+            var welded = WeldPlane();
+            var flags = new bool[welded.ParticleCount];
+            for (var i = 0; i < flags.Length; i++)
+            {
+                flags[i] = isFixed(i);
+            }
+
+            return ClothConstraintBuilder.Build(welded, flags);
+        }
+
+        private static ClothParticleMesh WeldPlane()
+        {
             var mesh = ClothTestMeshes.CreatePlane();
             try
             {
-                var welded = ClothWeld.Weld(mesh.vertices, mesh.triangles, ClothPart.DefaultWeldDistance).Mesh;
-                var flags = new bool[welded.ParticleCount];
-                for (var i = 0; i < flags.Length; i++)
-                {
-                    flags[i] = isFixed(i);
-                }
-
-                return ClothConstraintBuilder.Build(welded, flags);
+                return ClothWeld.Weld(mesh.vertices, mesh.triangles, ClothPart.DefaultWeldDistance).Mesh;
             }
             finally
             {

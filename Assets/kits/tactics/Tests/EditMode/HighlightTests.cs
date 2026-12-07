@@ -87,8 +87,23 @@ namespace Tactics.Tests
             var attack = _stage.AttackHighlights[0];
             Assert.That(move.localScale, Is.EqualTo(new Vector3(2.5f, 1f, 2.5f)));
             Assert.That(attack.localScale, Is.EqualTo(new Vector3(2.5f, 1f, 2.5f)));
-            AssertNear(move.localPosition, new Vector3(2.5f, BoardStage.MoveLift, -1.25f));
+            AssertNear(move.localPosition, new Vector3(2.5f, RulesSpec.DefaultMoveHighlightLift, -1.25f));
             Assert.That(attack.localPosition.y, Is.GreaterThan(move.localPosition.y), "the attack plate shows above the move plate on the same cell");
+        }
+
+        [Test]
+        public void ThePlatesAndTheCursorAreLiftedByTheRules()
+        {
+            var rules = new RulesSpec(moveHighlightLift: 0.2f, attackHighlightLift: 0.1f, cursorLift: 0.3f);
+            _stage = BoardStage.Create(TestGames.Game(rules), null);
+
+            _stage.ShowRange(Highlight.Move, new[] { new Cell(1, 0) });
+            _stage.ShowRange(Highlight.Attack, new[] { new Cell(1, 0) });
+            _stage.ShowCursor(new Cell(1, 0));
+
+            Assert.That(_stage.MoveHighlights[0].localPosition.y, Is.EqualTo(0.2f).Within(1e-5f));
+            Assert.That(_stage.AttackHighlights[0].localPosition.y, Is.EqualTo(0.1f).Within(1e-5f));
+            Assert.That(_stage.Cursor.localPosition.y, Is.EqualTo(0.3f).Within(1e-5f));
         }
 
         [Test]

@@ -28,11 +28,6 @@ namespace Tactics.Runtime
         public const float CursorEdge = 0.08f;
         public const float CursorHeight = 0.04f;
 
-        // 移動と攻撃の板が同じマスに重なったとき、攻撃の板を上に見せる。カーソルはその上に出す。
-        public const float MoveLift = 0.01f;
-        public const float AttackLift = 0.03f;
-        public const float CursorLift = 0.05f;
-
         // 仮の形 (StandInShapes) の色。差し替えたプレハブには付けない。
         // 地形の色は terrain の並びの順に割り当て、並びが色の数より長ければ初めから繰り返す。
         public static readonly IReadOnlyList<Color> TerrainColors = Array.AsReadOnly(new[]
@@ -111,6 +106,15 @@ namespace Tactics.Runtime
 
         [SerializeField]
         private float _moveSpeed = RulesSpec.DefaultUnitMoveSpeed;
+
+        [SerializeField]
+        private float _moveLift = RulesSpec.DefaultMoveHighlightLift;
+
+        [SerializeField]
+        private float _attackLift = RulesSpec.DefaultAttackHighlightLift;
+
+        [SerializeField]
+        private float _cursorLift = RulesSpec.DefaultCursorLift;
 
         // 歩きは遊んでいる間だけの状態なので、シーンには書き出さない。
         private int _walker;
@@ -277,6 +281,42 @@ namespace Tactics.Runtime
             return true;
         }
 
+        // 差し替えのプレハブとマテリアルは作るときに一度だけ複製するので、Place では替えられない。
+        // シーンを組んだ後に Inspector で Look を変えたときも作り直せるよう、この盤に使う差し替えが look と同じかも見る。
+        public bool Fits(Game game, Look look)
+        {
+            if (!Fits(game))
+            {
+                return false;
+            }
+
+            look ??= new Look();
+            var built = _look ?? new Look();
+            if (!built.MoveHighlight.Equals(look.MoveHighlight) || !built.AttackHighlight.Equals(look.AttackHighlight)
+                || !built.Cursor.Equals(look.Cursor) || !built.HealthBar.Equals(look.HealthBar) || !built.Material.Equals(look.Material))
+            {
+                return false;
+            }
+
+            foreach (var visual in _tileVisuals)
+            {
+                if (!SamePrefab(built.TilePrefab(visual), look.TilePrefab(visual)))
+                {
+                    return false;
+                }
+            }
+
+            foreach (var visual in _unitVisuals)
+            {
+                if (!SamePrefab(built.UnitPrefab(visual), look.UnitPrefab(visual)))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
         public void Place(Game game)
         {
             if (!Fits(game))
@@ -291,6 +331,9 @@ namespace Tactics.Runtime
             _cellSize = rules.CellSize;
             _cellThickness = rules.CellThickness;
             _moveSpeed = rules.UnitMoveSpeed;
+            _moveLift = rules.MoveHighlightLift;
+            _attackLift = rules.AttackHighlightLift;
+            _cursorLift = rules.CursorLift;
 
             var board = game.Board;
             for (var y = 0; y < board.Height; y++)
@@ -400,14 +443,14 @@ namespace Tactics.Runtime
                     pool = _moveHighlights;
                     prefab = look.MoveHighlight.Asset;
                     color = MoveColor;
-                    lift = MoveLift;
+                    lift = _moveLift;
                     prefix = MoveHighlightNamePrefix;
                     break;
                 case Highlight.Attack:
                     pool = _attackHighlights;
                     prefab = look.AttackHighlight.Asset;
                     color = AttackColor;
-                    lift = AttackLift;
+                    lift = _attackLift;
                     prefix = AttackHighlightNamePrefix;
                     break;
                 default:
@@ -457,7 +500,7 @@ namespace Tactics.Runtime
         public void ShowCursor(Cell cell)
         {
             CheckCell(cell, nameof(cell));
-            PlaceOnCell(_cursor, cell, CursorLift);
+            PlaceOnCell(_cursor, cell, _cursorLift);
             _cursor.gameObject.SetActive(true);
         }
 
@@ -637,6 +680,12 @@ namespace Tactics.Runtime
         {
             var rules = game.Rules;
             return rules.UnitRadius.ToString("R", CultureInfo.InvariantCulture) + "/" + rules.UnitHeight.ToString("R", CultureInfo.InvariantCulture);
+        }
+
+        // 破棄されたプレハブも空とみなすため、Unity の == null でそろえてから比べる。
+        private static bool SamePrefab(GameObject a, GameObject b)
+        {
+            return ReferenceEquals(a != null ? a : null, b != null ? b : null);
         }
 
         private static string Text(int value)

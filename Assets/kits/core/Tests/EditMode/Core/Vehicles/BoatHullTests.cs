@@ -35,6 +35,7 @@ namespace GameKit.Core.Tests
             Assert.That(spec.TurnRate, Is.EqualTo(50f));
             Assert.That(spec.TurnSpeed, Is.EqualTo(3f));
             Assert.That(spec.TurnResponsiveness, Is.EqualTo(2f));
+            Assert.That(spec.DirectionChangeSpeed, Is.EqualTo(0.5f));
         }
 
         [Test]
@@ -56,6 +57,8 @@ namespace GameKit.Core.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => new BoatSpec(turnRate: -1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new BoatSpec(turnSpeed: 0f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new BoatSpec(turnResponsiveness: -1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new BoatSpec(directionChangeSpeed: -1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new BoatSpec(directionChangeSpeed: float.NaN));
             Assert.DoesNotThrow(() => new BoatSpec(hullHeight: 1f, draft: 1f));
             Assert.DoesNotThrow(() => new BoatSpec(hullBottom: 0.25f));
         }
@@ -179,6 +182,22 @@ namespace GameKit.Core.Tests
             Assert.That(left.AngularAcceleration.Y, Is.EqualTo(-expected).Within(1e-4f));
             Assert.That(reverse.AngularAcceleration.Y, Is.EqualTo(-expected).Within(1e-4f), "backing up with the rudder right swings the bow left");
             Assert.That(drifting.AngularAcceleration.Y, Is.EqualTo(0f), "at rest without throttle the rudder bites no water");
+        }
+
+        [Test]
+        public void TheDirectionChangeSpeedFromTheSpecSetsWhenTheRudderSwitchesToReverse()
+        {
+            var standard = BoatSpec.Default;
+            var lazy = new BoatSpec(directionChangeSpeed: 2f);
+            var expected = standard.TurnRate * (float)(Math.PI / 180.0) * standard.TurnResponsiveness;
+            var backingWhileCreeping = new VehicleMotorInput(-1f, 1f);
+            var creeping = Level(_restHeight, new Vector3(0f, 0f, 1f));
+
+            var turnedByDefault = BoatHull.Compute(standard, backingWhileCreeping, creeping, _sea, _gravity);
+            var turnedByData = BoatHull.Compute(lazy, backingWhileCreeping, creeping, _sea, _gravity);
+
+            Assert.That(turnedByDefault.AngularAcceleration.Y, Is.EqualTo(expected).Within(1e-4f), "past the default speed the rudder still steers forward");
+            Assert.That(turnedByData.AngularAcceleration.Y, Is.EqualTo(-expected).Within(1e-4f), "below the configured speed the rudder steers as reversing");
         }
 
         [Test]

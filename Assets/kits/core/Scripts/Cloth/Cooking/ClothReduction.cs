@@ -34,6 +34,16 @@ namespace GameKit.Cloth
 
         public float MinNormalDot { get; }
 
+        public static ClothReduction For(ClothPart part)
+        {
+            if (part == null)
+            {
+                throw new ArgumentNullException(nameof(part));
+            }
+
+            return new ClothReduction(part.ReductionBoundaryWeight, part.ReductionMinNormalDot);
+        }
+
         public static int TargetCount(int particleCount, float ratio)
         {
             if (particleCount < 0)
@@ -50,11 +60,25 @@ namespace GameKit.Cloth
             return Mathf.Clamp(target, Mathf.Min(MinParticleCount, particleCount), particleCount);
         }
 
-        public ClothParticleMesh Reduce(ClothParticleMesh welded, ClothPart part)
+        public ClothParticleMesh Reduce(ClothParticleMesh welded, IReadOnlyList<float> weldedPins, ClothPart part)
+        {
+            CheckInput(welded, weldedPins, part);
+            var target = TargetCount(welded.ParticleCount, part.ReductionRatio);
+            var collapser = new Collapser(welded, FixedParticles(weldedPins), BoundaryWeight, MinNormalDot);
+            collapser.Run(target);
+            return collapser.Build();
+        }
+
+        internal static void CheckInput(ClothParticleMesh welded, IReadOnlyList<float> weldedPins, ClothPart part)
         {
             if (welded == null)
             {
                 throw new ArgumentNullException(nameof(welded));
+            }
+
+            if (weldedPins == null)
+            {
+                throw new ArgumentNullException(nameof(weldedPins));
             }
 
             if (part == null)
@@ -62,26 +86,18 @@ namespace GameKit.Cloth
                 throw new ArgumentNullException(nameof(part));
             }
 
-            var target = TargetCount(welded.ParticleCount, part.ReductionRatio);
-            var collapser = new Collapser(welded, FixedParticles(welded, part), BoundaryWeight, MinNormalDot);
-            collapser.Run(target);
-            return collapser.Build();
+            if (weldedPins.Count != welded.ParticleCount)
+            {
+                throw new ArgumentException($"{weldedPins.Count} pin weights for {welded.ParticleCount} particles", nameof(weldedPins));
+            }
         }
 
-        // Cooker と同じく、揺らさない頂点と Pin 0 の頂点を固定と読む。
-        // IClothReducer は溶接後の粒子しか受け取らないので、粒子の代表の頂点で決める。
-        private static bool[] FixedParticles(ClothParticleMesh welded, ClothPart part)
+        private static bool[] FixedParticles(IReadOnlyList<float> weldedPins)
         {
-            var isFixed = new bool[welded.ParticleCount];
+            var isFixed = new bool[weldedPins.Count];
             for (var i = 0; i < isFixed.Length; i++)
             {
-                var vertex = welded.Sources[i];
-                if (vertex == ClothParticleMesh.NewParticle)
-                {
-                    continue;
-                }
-
-                isFixed[i] = part.SimulationWeightAt(vertex) <= ClothPart.FixedWeight || part.PinWeightAt(vertex) <= ClothPart.FixedWeight;
+                isFixed[i] = weldedPins[i] <= ClothPart.FixedWeight;
             }
 
             return isFixed;

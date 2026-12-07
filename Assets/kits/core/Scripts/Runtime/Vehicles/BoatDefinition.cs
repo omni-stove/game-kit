@@ -52,6 +52,9 @@ namespace GameKit.Runtime
         [SerializeField, Min(0f), Tooltip("曲がる速さを舵の目標へ寄せる速さ (1/s)")]
         private float _turnResponsiveness = BoatSpec.DefaultTurnResponsiveness;
 
+        [SerializeField, Min(0f), Tooltip("この速さ (m/s) より遅ければ、後ろへのスロットルで舵を後退向きに切り替える")]
+        private float _directionChangeSpeed = BoatSpec.DefaultDirectionChangeSpeed;
+
         public float Mass
         {
             get => _mass;
@@ -142,6 +145,12 @@ namespace GameKit.Runtime
             set => _turnResponsiveness = value;
         }
 
+        public float DirectionChangeSpeed
+        {
+            get => _directionChangeSpeed;
+            set => _directionChangeSpeed = value;
+        }
+
         public BoatSpec ToSpec()
         {
             try
@@ -161,7 +170,8 @@ namespace GameKit.Runtime
                     _maxReverseSpeed,
                     _turnRate,
                     _turnSpeed,
-                    _turnResponsiveness);
+                    _turnResponsiveness,
+                    _directionChangeSpeed);
             }
             catch (ArgumentException e)
             {
@@ -193,6 +203,7 @@ namespace GameKit.Runtime
             _turnRate = spec.TurnRate;
             _turnSpeed = spec.TurnSpeed;
             _turnResponsiveness = spec.TurnResponsiveness;
+            _directionChangeSpeed = spec.DirectionChangeSpeed;
         }
     }
 }

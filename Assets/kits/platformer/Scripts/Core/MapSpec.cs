@@ -59,7 +59,7 @@ namespace Platformer.Core
 
             Rooms = new ReadOnlyCollection<RoomSpec>(list);
 
-            StartRoom = ExitSpec.Required(startRoom, nameof(startRoom));
+            StartRoom = SpecGuard.RequiredReferenceId(startRoom, nameof(startRoom));
             var first = Find(StartRoom) ?? throw new ArgumentException("the start room '" + StartRoom + "' is not in the rooms", nameof(startRoom));
             if (start.Column >= first.Columns || start.Row >= first.Rows)
             {
@@ -73,7 +73,7 @@ namespace Platformer.Core
 
             Start = start;
 
-            Goal = ExitSpec.Required(goal, nameof(goal));
+            Goal = SpecGuard.RequiredReferenceId(goal, nameof(goal));
             if (Find(Goal) == null)
             {
                 throw new ArgumentException("the goal room '" + Goal + "' is not in the rooms", nameof(goal));

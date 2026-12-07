@@ -222,13 +222,27 @@ namespace GameKit.Runtime
             var result = new List<Renderer>();
             foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
             {
-                if (renderer.enabled && !IsUnder(renderer.transform, _smoke) && !IsUnder(renderer.transform, _fire) && !IsUnder(renderer.transform, _wreck))
+                if (renderer.enabled && !IsUnder(renderer.transform, _smoke) && !IsUnder(renderer.transform, _fire) && !IsUnder(renderer.transform, _wreck) && !IsUnderNestedVehicle(renderer.transform, root))
                 {
                     result.Add(renderer);
                 }
             }
 
             return result;
+        }
+
+        // 荷台に載せた別の乗り物は、その乗り物の段階で見た目が変わる。
+        private static bool IsUnderNestedVehicle(Transform child, Transform root)
+        {
+            for (var current = child; current != null && current != root; current = current.parent)
+            {
+                if (current.GetComponent<Vehicle>() != null)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static bool IsUnder(Transform child, GameObject instance)

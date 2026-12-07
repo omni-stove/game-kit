@@ -45,7 +45,7 @@ namespace Shmup.Core
 
             Kind = SpecGuard.Defined(kind, nameof(kind));
             Count = SpecGuard.AtLeast(count, 1, nameof(count));
-            Angle = Finite(angle, nameof(angle));
+            Angle = SpecGuard.Finite(angle, nameof(angle));
             Spread = SpecGuard.NonNegativeFinite(spread, nameof(spread));
             if (Spread > 360f)
             {
@@ -58,15 +58,15 @@ namespace Shmup.Core
                 throw new ArgumentException("spread is only for Aimed and Fan; " + Kind + " splits the full circle", nameof(spread));
             }
 
-            Spin = Finite(spin, nameof(spin));
+            Spin = SpecGuard.Finite(spin, nameof(spin));
             if (Spin != 0f && Kind != PatternKind.Spiral)
             {
                 throw new ArgumentException("spin is only for Spiral", nameof(spin));
             }
 
             Speed = SpecGuard.NonNegativeFinite(speed, nameof(speed));
-            Acceleration = Finite(acceleration, nameof(acceleration));
-            AngularVelocity = Finite(angularVelocity, nameof(angularVelocity));
+            Acceleration = SpecGuard.Finite(acceleration, nameof(acceleration));
+            AngularVelocity = SpecGuard.Finite(angularVelocity, nameof(angularVelocity));
             Radius = SpecGuard.NonNegativeFinite(radius, nameof(radius));
             Interval = SpecGuard.NonNegativeFinite(interval, nameof(interval));
             Repeat = SpecGuard.AtLeast(repeat, 1, nameof(repeat));
@@ -139,15 +139,5 @@ namespace Shmup.Core
         public string VisualId { get; }
 
         public IReadOnlyList<PatternStep> Steps { get; }
-
-        private static float Finite(float value, string paramName)
-        {
-            if (float.IsNaN(value) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be a finite number");
-            }
-
-            return value;
-        }
     }
 }

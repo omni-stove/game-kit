@@ -32,7 +32,7 @@ namespace Adv.Core
             return Tag + " the case is finished";
         }
 
-        // index は見せた選択肢の中の番号 (0 から)
+        // index は見せた選択肢の中で数える。条件で隠れた選択肢まで数えると、画面に出た並びとログが食い違うため。
         public static string Chose(string stageId, int index, string lineKey)
         {
             return Tag + " stage '" + stageId + "' chose option " + index.ToString(CultureInfo.InvariantCulture) + " '" + lineKey + "'";

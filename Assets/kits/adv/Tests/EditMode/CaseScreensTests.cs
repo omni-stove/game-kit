@@ -105,6 +105,37 @@ namespace Adv.Tests
         }
 
         [Test]
+        public void PressingASpotExaminesThatSpot()
+        {
+            _bootstrap.Begin(TestTrial.Read());
+            Assert.That(_bootstrap.PointedSpot, Is.Zero);
+
+            _bootstrap.TickPressAt(0.6f, 0.6f, 0f);
+
+            Assert.That(_bootstrap.PointedSpot, Is.EqualTo(1));
+            Assert.That(_bootstrap.Script, Is.Not.Null);
+            Assert.That(_bootstrap.Script.Line.LineKey, Is.EqualTo("line.crate"), "the pressed crate is examined, not the shelf pointed before");
+
+            var line = _bootstrap.Script.Index;
+            _bootstrap.TickPressAt(0.45f, 0.45f, 0f);
+            _bootstrap.TickPressAt(0.45f, 0.45f, 0f);
+            Assert.That(_bootstrap.Script == null || _bootstrap.Script.Index != line, Is.True, "a press during a script sends the line on wherever it lands");
+        }
+
+        [Test]
+        public void PressingBetweenTheSpotsExaminesNothing()
+        {
+            _bootstrap.Begin(TestTrial.Read());
+
+            _bootstrap.TickPressAt(0.45f, 0.45f, 0f);
+
+            Assert.That(_bootstrap.Script, Is.Null);
+            Assert.That(_bootstrap.PointedSpot, Is.Zero);
+            Assert.That(_bootstrap.Investigation.TimesExamined("shelf"), Is.Zero, "the pointed shelf is not examined");
+            Assert.That(_bootstrap.Investigation.TimesExamined("crate"), Is.Zero);
+        }
+
+        [Test]
         public void TheMenuMovesBetweenPlacesAndAsksAboutATopic()
         {
             _bootstrap.Begin(TestTrial.Read());

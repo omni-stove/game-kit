@@ -53,6 +53,8 @@ namespace Shooter.Tests.EditMode
                 Assert.That(read.Contested, Is.EqualTo(expected.Contested), kind + " contested");
                 Assert.That(read.Safe, Is.EqualTo(expected.Safe), kind + " safe");
                 Assert.That(read.UsesMarks, Is.EqualTo(expected.UsesMarks), kind + " usesMarks");
+                Assert.That(read.FriendlyMark, Is.EqualTo(expected.FriendlyMark), kind + " friendlyMark");
+                Assert.That(read.EnemyMark, Is.EqualTo(expected.EnemyMark), kind + " enemyMark");
             }
         }
 

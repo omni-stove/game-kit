@@ -87,7 +87,8 @@ namespace Adv.Editor
             PopulateScene(scene, content, data);
             SceneBuilderSteps.Save(scene, path, Kind);
 
-            Debug.Log($"{Log.Tag} built '{path}'; press Play, choose with the arrow keys and Enter, save from the list opened with M");
+            // 操作のキーは input.json のデータが決め、差し替えられるので、ここには書かない。
+            Debug.Log($"{Log.Tag} built '{path}'; press Play to start");
             return scene;
         }
 

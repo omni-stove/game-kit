@@ -84,9 +84,6 @@ namespace GameKit.Core
 
         public const int SteerAxis = CarDrive.SteerAxis;
 
-        // これより遅ければ、後ろへのスロットルで舵を後退向きに切り替える。止まり切るまで待つと、ほぼ止まった船が後ろへ曲がり出せないため。
-        public const float DirectionChangeSpeed = CarDrive.DirectionChangeSpeed;
-
         private const float _degreesToRadians = (float)(Math.PI / 180.0);
 
         public static BoatHullCommand Compute(BoatSpec spec, VehicleMotorInput input, BoatHullState state, IWaterVolumes water, float gravity)
@@ -151,7 +148,7 @@ namespace GameKit.Core
             force += spec.Mass * ((heading * thrust) - (drag * wetFraction));
 
             var control = Math.Min(1f, Math.Max(Math.Abs(forwardSpeed) / spec.TurnSpeed, Math.Abs(throttle))) * propellerImmersion;
-            var reversing = forwardSpeed < -DirectionChangeSpeed || (forwardSpeed <= DirectionChangeSpeed && throttle < 0f);
+            var reversing = forwardSpeed < -spec.DirectionChangeSpeed || (forwardSpeed <= spec.DirectionChangeSpeed && throttle < 0f);
             var targetYawRate = input[SteerAxis] * spec.TurnRate * _degreesToRadians * control * (reversing ? -1f : 1f);
             var yawAcceleration = (targetYawRate - state.AngularVelocity.Y) * spec.TurnResponsiveness * wetFraction;
             return new BoatHullCommand(force, torque, new Vector3(0f, yawAcceleration, 0f), wetFraction, propellerImmersion, thrust);

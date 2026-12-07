@@ -1,9 +1,12 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace GameKit.Runtime
 {
     public static class VehicleControlSchemes
     {
+        private static readonly List<IVehicleControlScheme> _candidates = new List<IVehicleControlScheme>();
+
         // 毎回引き直すのは、ゲームが当て方の部品を後から付け替えても、結び直さずに次の入力から効くようにするため。
         public static IVehicleControlScheme For(GameObject vehicle)
         {
@@ -22,7 +25,24 @@ namespace GameKit.Runtime
                 }
             }
 
-            return vehicle.TryGetComponent<IVehicleControlScheme>(out var scheme) ? scheme : CarControlScheme.Instance;
+            vehicle.GetComponents(_candidates);
+            try
+            {
+                for (var i = 0; i < _candidates.Count; i++)
+                {
+                    // Bot の当て方を飛ばすのは、Bot が操縦席に座って VehicleMotorLink に結んでいる間だけ効かせ、止めたり降ろしたりした後に座った人の入力を Bot の舵で潰さないため。
+                    if (!(_candidates[i] is IBotPilot))
+                    {
+                        return _candidates[i];
+                    }
+                }
+
+                return CarControlScheme.Instance;
+            }
+            finally
+            {
+                _candidates.Clear();
+            }
         }
     }
 }

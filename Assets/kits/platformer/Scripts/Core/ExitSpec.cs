@@ -9,12 +9,12 @@ namespace Platformer.Core
     {
         public ExitSpec(string id, ExitSide side, int start, int length, string to, string toExit)
         {
-            Id = Required(id, nameof(id));
+            Id = SpecGuard.RequiredReferenceId(id, nameof(id));
             Side = SpecGuard.Defined(side, nameof(side));
             Start = SpecGuard.NonNegative(start, nameof(start));
             Length = SpecGuard.AtLeast(length, 1, nameof(length));
-            To = Required(to, nameof(to));
-            ToExit = Required(toExit, nameof(toExit));
+            To = SpecGuard.RequiredReferenceId(to, nameof(to));
+            ToExit = SpecGuard.RequiredReferenceId(toExit, nameof(toExit));
         }
 
         public string Id { get; }
@@ -25,10 +25,8 @@ namespace Platformer.Core
 
         public int Length { get; }
 
-        // つながる部屋の Id。
         public string To { get; }
 
-        // つながる部屋の中の、出てくる出口の Id。
         public string ToExit { get; }
 
         public int End => Start + Length;
@@ -56,17 +54,6 @@ namespace Platformer.Core
         public bool Spans(float along)
         {
             return along >= Start && along < End;
-        }
-
-        internal static string Required(string id, string paramName)
-        {
-            var trimmed = SpecGuard.ReferenceId(id);
-            if (trimmed.Length == 0)
-            {
-                throw new ArgumentException(paramName + " must not be empty", paramName);
-            }
-
-            return trimmed;
         }
     }
 }
