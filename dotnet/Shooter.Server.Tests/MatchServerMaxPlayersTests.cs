@@ -63,7 +63,7 @@ namespace Shooter.Server.Tests
 
             Assert.That(third.Accepted, Is.Null);
             Assert.That(third.DisconnectReason, Is.EqualTo("shooter:rejected:server-full"));
-            Assert.That(DisconnectNotice.Classify(third.DisconnectReason, false, "0.2.0").Detail, Is.EqualTo(DisconnectNotice.ServerFullDetail));
+            Assert.That(DisconnectNotice.Classify(third.DisconnectReason, false, "0.2.0", Shooter.Protocol.MatchProtocol.DisconnectReasons).Detail, Is.EqualTo(DisconnectNotice.ServerFullDetail));
             Assert.That(_log.ToString(), Does.Contain("[Net] rejected client 3: the match is full (2/2 players)"));
             Assert.That(_server.Match.HumanCount, Is.EqualTo(2));
         }
@@ -94,7 +94,7 @@ namespace Shooter.Server.Tests
             Pump(() => first.Disconnected);
 
             Assert.That(again.Accepted, Is.Not.Null, again.DisconnectReason);
-            Assert.That(first.DisconnectReason, Is.EqualTo(DisconnectNotice.RejectedReason(MatchServer.ReconnectedDetail)));
+            Assert.That(first.DisconnectReason, Is.EqualTo(Shooter.Protocol.MatchProtocol.DisconnectReasons.Rejected(MatchServer.ReconnectedDetail)));
             Assert.That(_server.Match.HumanCount, Is.EqualTo(2));
         }
 
@@ -109,7 +109,7 @@ namespace Shooter.Server.Tests
                 Join("device" + i.ToString(CultureInfo.InvariantCulture));
             }
 
-            Assert.That(Request("device9").DisconnectReason, Is.EqualTo(DisconnectNotice.RejectedReason(DisconnectNotice.ServerFullDetail)));
+            Assert.That(Request("device9").DisconnectReason, Is.EqualTo(Shooter.Protocol.MatchProtocol.DisconnectReasons.Rejected(DisconnectNotice.ServerFullDetail)));
         }
 
         [Test]

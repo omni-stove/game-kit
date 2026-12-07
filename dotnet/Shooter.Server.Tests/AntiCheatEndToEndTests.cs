@@ -141,7 +141,7 @@ namespace Shooter.Server.Tests
                 return _first.ServerDisconnectingReason != null || _first.Disconnected;
             });
 
-            var rejected = DisconnectNotice.RejectedReason(AntiCheatSettings.RejectedDetail);
+            var rejected = Shooter.Protocol.MatchProtocol.DisconnectReasons.Rejected(AntiCheatSettings.RejectedDetail);
             Assert.That(_first.ServerDisconnectingReason ?? _first.DisconnectReason, Is.EqualTo(rejected));
             var log = _log.ToString();
             Assert.That(log, Does.Contain(

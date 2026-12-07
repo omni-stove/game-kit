@@ -721,7 +721,9 @@ namespace Shooter.Tests.EditMode
                 _screen.Bind(_root);
 
                 _screen.ShowReturnReason(MenuReturnReason.Disconnected(
-                    DisconnectNotice.Classify(DisconnectNotice.VersionMismatchReason("0.2.0"), false, "0.1.0"), 5));
+                    DisconnectNotice.Classify(
+                        Shooter.Protocol.MatchProtocol.DisconnectReasons.VersionMismatch("0.2.0"), false, "0.1.0",
+                        Shooter.Protocol.MatchProtocol.DisconnectReasons), 5));
                 Assert.That(_screen.Notice, Is.EqualTo("版が違います (サーバー 0.2.0 / このゲーム 0.1.0)。サーバーと同じ版のゲームでつないでください。"));
 
                 _screen.ShowReturnReason(MenuReturnReason.OnlineFailed(7, "[QuickMatch] no lobby was found"));
@@ -746,7 +748,10 @@ namespace Shooter.Tests.EditMode
                 _screen.Bind(_root);
 
                 _screen.ShowReturnReason(
-                    MenuReturnReason.Disconnected(DisconnectNotice.Classify(DisconnectNotice.ServerStoppedReason, true, "0.1.0"), 0));
+                    MenuReturnReason.Disconnected(
+                        DisconnectNotice.Classify(
+                            Shooter.Protocol.MatchProtocol.DisconnectReasons.ServerStopped, true, "0.1.0",
+                            Shooter.Protocol.MatchProtocol.DisconnectReasons), 0));
                 Assert.That(_screen.Notice, Is.EqualTo("サーバーが止まりました。"));
 
                 Localizer.Apply(GameLanguage.English);
