@@ -242,7 +242,7 @@ namespace GameKit.Core
                 }
 
                 var self = _view.Self;
-                var reach = ShotReach.Of(weapon.Shot, self.MuzzleHeight) * args.GetFloat(FractionArg, DefaultRangeFraction);
+                var reach = ShotReach.Of(weapon.Shot, Math.Max(0f, self.AimPoint.Y - _view.FloorY)) * args.GetFloat(FractionArg, DefaultRangeFraction);
                 return Vector3.Distance(self.AimPoint, focus.AimPoint) <= reach;
             });
             handlers.AddCondition(Incoming, (context, args) =>

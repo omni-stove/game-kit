@@ -12,6 +12,9 @@ namespace GameKit.Core
 
         LockOnSelf Self { get; }
 
+        // 自機の下の床の世界 Y。跳んで足が浮いても、弾が床へ落ちるまでの高さをここから測る。
+        float FloorY { get; }
+
         // 狙える敵だけを並べる。倒れた敵や味方を入れると、そこへ寄って撃とうとしてしまう。
         IReadOnlyList<LockOnFoe> Foes { get; }
 

@@ -243,7 +243,7 @@ namespace GameKit.Core.Tests
         [TestCase(15f, true)]
         public void TheReachFollowsTheMuzzleHeightAboveTheFloorNotTheWorldY(float y, bool airborne)
         {
-            var view = new FakeLockOnView(new Vector3(0f, y, 0f)) { IsAirborne = airborne };
+            var view = new FakeLockOnView(new Vector3(0f, y, 0f)) { IsAirborne = airborne, FloorY = y };
             view.SetWeapon(LockOnBrain.BombSlotId, FakeLockOnView.Bomb);
             var reach = ShotReach.Of(FakeLockOnView.Bomb, FakeLockOnView.AimHeight);
             view.FoeList.Add(new LockOnFoe(_nearId, new Vector3(0f, y + FakeLockOnView.AimHeight, reach - 1f)));
@@ -260,6 +260,30 @@ namespace GameKit.Core.Tests
             var intent = brain.Think(_treeStep);
 
             Assert.That(intent.Move, Is.EqualTo(Vector3.Zero), "inside its reach it holds");
+        }
+
+        [Test]
+        public void InTheAirTheReachIsMeasuredFromTheFloorSoAFarFoeIsInRange()
+        {
+            var view = new FakeLockOnView(new Vector3(0f, 3f, 0f)) { IsAirborne = true, FloorY = 0f };
+            view.SetWeapon(LockOnBrain.BombSlotId, FakeLockOnView.Bomb);
+            var groundReach = ShotReach.Of(FakeLockOnView.Bomb, FakeLockOnView.AimHeight);
+            var airReach = ShotReach.Of(FakeLockOnView.Bomb, 3f + FakeLockOnView.AimHeight);
+            Assert.That(airReach, Is.GreaterThan(groundReach + 2f));
+            view.FoeList.Add(new LockOnFoe(_nearId, new Vector3(0f, 3f + FakeLockOnView.AimHeight, airReach - 1f)));
+            var brain = new LockOnBrain(view, Tree(BehaviorNodeSpec.Selector(new[]
+            {
+                BehaviorNodeSpec.Sequence(new[]
+                {
+                    BehaviorNodeSpec.Condition(LockOnBrain.InRange, Args(Text(LockOnBrain.SlotArg, LockOnBrain.BombSlotId))),
+                    BehaviorNodeSpec.Action(LockOnBrain.Hold),
+                }),
+                BehaviorNodeSpec.Action(LockOnBrain.Approach),
+            })), 1);
+
+            var intent = brain.Think(_treeStep);
+
+            Assert.That(intent.Move, Is.EqualTo(Vector3.Zero), "in the air the foe is within its reach");
         }
 
         [Test]

@@ -38,6 +38,8 @@ namespace GameKit.Core.Tests
 
         public float HalfDepth { get; }
 
+        public float FloorY { get; set; }
+
         public bool IsAirborne { get; set; }
 
         public int JumpsLeft { get; set; }
