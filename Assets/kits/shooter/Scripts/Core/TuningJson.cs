@@ -244,7 +244,7 @@ namespace Shooter.Core
             return Translated(() =>
             {
                 var root = ServerDataJson.ParseDocument(text, source, _grenadeKind);
-                if (root.Kind == JsonNodeKind.Object && !HasMember(root, GrenadeTypesItem) && !HasMember(root, CarriedItem))
+                if (root.Kind == JsonNodeKind.Object && !SpecJsonReader.HasMember(root, GrenadeTypesItem) && !SpecJsonReader.HasMember(root, CarriedItem))
                 {
                     return GrenadeCatalog.Of(ReadGrenade(new ServerDataJson.Fields(source, _grenadeKind, root, string.Empty, GrenadeItemNames)));
                 }
@@ -544,7 +544,7 @@ namespace Shooter.Core
             }
             catch (ArgumentException e)
             {
-                var item = e.ParamName != null && Contains(GrenadeItemNames, e.ParamName) ? fields.ItemPath(e.ParamName) : null;
+                var item = e.ParamName != null && SpecJsonReader.Contains(GrenadeItemNames, e.ParamName) ? fields.ItemPath(e.ParamName) : null;
                 throw fields.Rejected(item ?? (fields.Path.Length == 0 ? null : fields.Path), e.Message, e);
             }
         }
@@ -553,32 +553,6 @@ namespace Shooter.Core
         private static T Translated<T>(Func<T> read)
         {
             return ServerDataJson.Rethrown(read, e => new TuningJsonException(e.SourceName, e.Item, e.Message, e.InnerException ?? e));
-        }
-
-        private static bool HasMember(JsonNode node, string name)
-        {
-            foreach (var member in node.Members)
-            {
-                if (string.Equals(member.Key, name, StringComparison.Ordinal))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private static bool Contains(IReadOnlyList<string> names, string name)
-        {
-            foreach (var candidate in names)
-            {
-                if (string.Equals(candidate, name, StringComparison.Ordinal))
-                {
-                    return true;
-                }
-            }
-
-            return false;
         }
 
         // KnockbackForce の引数名 (speed など) は種類を持たないので、どの種類の項目かをここで添える。

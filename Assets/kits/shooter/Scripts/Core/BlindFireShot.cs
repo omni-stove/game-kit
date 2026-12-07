@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -47,12 +48,12 @@ namespace Shooter.Core
             Vector3 eye,
             out Vector3 origin)
         {
-            if (!IsFinite(normal))
+            if (!WorldGeometry.IsFinite(normal))
             {
                 throw new ArgumentOutOfRangeException(nameof(normal), normal, "normal must be finite");
             }
 
-            if (!IsFinite(coverTopY))
+            if (!WorldGeometry.IsFinite(coverTopY))
             {
                 throw new ArgumentOutOfRangeException(nameof(coverTopY), coverTopY, "coverTopY must be finite");
             }
@@ -62,7 +63,7 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(bodyRadius), bodyRadius, "bodyRadius must be finite and not negative");
             }
 
-            if (!IsFinite(eye))
+            if (!WorldGeometry.IsFinite(eye))
             {
                 throw new ArgumentOutOfRangeException(nameof(eye), eye, "eye must be finite");
             }
@@ -103,7 +104,7 @@ namespace Shooter.Core
                 throw new ArgumentNullException(nameof(random));
             }
 
-            if (!IsFinite(direction) || direction.Length() < _minLength)
+            if (!WorldGeometry.IsFinite(direction) || direction.Length() < _minLength)
             {
                 throw new ArgumentOutOfRangeException(nameof(direction), direction, "direction must be finite and not zero");
             }
@@ -136,7 +137,7 @@ namespace Shooter.Core
         // 武器のばらつきとは別の系列を使い、同じ種でも別の向きにする。
         public static Vector3 Spread(Vector3 direction, float halfAngleDegrees, int playerId, int shotIndex)
         {
-            if (!IsFinite(direction) || direction.Length() < _minLength)
+            if (!WorldGeometry.IsFinite(direction) || direction.Length() < _minLength)
             {
                 throw new ArgumentOutOfRangeException(nameof(direction), direction, "direction must be finite and not zero");
             }
@@ -162,16 +163,6 @@ namespace Shooter.Core
             var helper = Math.Abs(forward.Y) < 0.9f ? Vector3.UnitY : Vector3.UnitX;
             u = Vector3.Normalize(Vector3.Cross(helper, forward));
             v = Vector3.Cross(forward, u);
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return IsFinite(value.X) && IsFinite(value.Y) && IsFinite(value.Z);
         }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -47,10 +48,10 @@ namespace Shooter.Core
             float maxCrosshairSpread = DefaultMaxCrosshairSpread,
             float maxVignetteAlpha = DefaultMaxVignetteAlpha)
         {
-            RequirePositive(nearMissRadius, nameof(nearMissRadius));
-            RequirePositive(buildPerNearMiss, nameof(buildPerNearMiss));
-            RequireNonNegative(decayDelaySeconds, nameof(decayDelaySeconds));
-            RequirePositive(decayPerSecond, nameof(decayPerSecond));
+            SpecGuard.PositiveFinite(nearMissRadius, nameof(nearMissRadius));
+            SpecGuard.PositiveFinite(buildPerNearMiss, nameof(buildPerNearMiss));
+            SpecGuard.NonNegativeFinite(decayDelaySeconds, nameof(decayDelaySeconds));
+            SpecGuard.PositiveFinite(decayPerSecond, nameof(decayPerSecond));
 
             if (!(suppressedLevel > 0f) || suppressedLevel > 1f)
             {
@@ -62,9 +63,9 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(releasedLevel), releasedLevel, "releasedLevel must be at least 0 and below suppressedLevel");
             }
 
-            RequireNonNegative(maxSpreadDegrees, nameof(maxSpreadDegrees));
-            RequireFraction(maxCrosshairSpread, nameof(maxCrosshairSpread));
-            RequireFraction(maxVignetteAlpha, nameof(maxVignetteAlpha));
+            SpecGuard.NonNegativeFinite(maxSpreadDegrees, nameof(maxSpreadDegrees));
+            SpecGuard.Fraction(maxCrosshairSpread, nameof(maxCrosshairSpread));
+            SpecGuard.Fraction(maxVignetteAlpha, nameof(maxVignetteAlpha));
 
             NearMissRadius = nearMissRadius;
             BuildPerNearMiss = buildPerNearMiss;
@@ -75,30 +76,6 @@ namespace Shooter.Core
             MaxSpreadDegrees = maxSpreadDegrees;
             MaxCrosshairSpread = maxCrosshairSpread;
             MaxVignetteAlpha = maxVignetteAlpha;
-        }
-
-        private static void RequirePositive(float value, string name)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be positive and finite");
-            }
-        }
-
-        private static void RequireNonNegative(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be non-negative and finite");
-            }
-        }
-
-        private static void RequireFraction(float value, string name)
-        {
-            if (!(value >= 0f) || value > 1f)
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be between 0 and 1");
-            }
         }
     }
 }

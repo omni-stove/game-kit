@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -97,7 +98,7 @@ namespace Shooter.Core
 
         public void Open(Vector2 horizontalVelocity)
         {
-            if (!IsFinite(horizontalVelocity.X) || !IsFinite(horizontalVelocity.Y))
+            if (!WorldGeometry.IsFinite(horizontalVelocity.X) || !WorldGeometry.IsFinite(horizontalVelocity.Y))
             {
                 throw new ArgumentOutOfRangeException(nameof(horizontalVelocity), horizontalVelocity, "horizontalVelocity must be finite");
             }
@@ -107,12 +108,12 @@ namespace Shooter.Core
 
         public Vector3 Step(Vector2 moveInput, float yawRadians, float deltaSeconds)
         {
-            if (!IsFinite(moveInput.X) || !IsFinite(moveInput.Y))
+            if (!WorldGeometry.IsFinite(moveInput.X) || !WorldGeometry.IsFinite(moveInput.Y))
             {
                 throw new ArgumentOutOfRangeException(nameof(moveInput), moveInput, "moveInput must be finite");
             }
 
-            if (!IsFinite(yawRadians))
+            if (!WorldGeometry.IsFinite(yawRadians))
             {
                 throw new ArgumentOutOfRangeException(nameof(yawRadians), yawRadians, "yawRadians must be finite");
             }
@@ -135,7 +136,7 @@ namespace Shooter.Core
         // Open で戻さないのは、上限で縮め直すと丸めで値が変わり、予測とサーバーで同じ状態から同じ答えにならないため。
         public void Restore(Vector2 horizontalVelocity)
         {
-            if (!IsFinite(horizontalVelocity.X) || !IsFinite(horizontalVelocity.Y))
+            if (!WorldGeometry.IsFinite(horizontalVelocity.X) || !WorldGeometry.IsFinite(horizontalVelocity.Y))
             {
                 throw new ArgumentOutOfRangeException(nameof(horizontalVelocity), horizontalVelocity, "horizontalVelocity must be finite");
             }
@@ -152,11 +153,6 @@ namespace Shooter.Core
         {
             var length = value.Length();
             return length > max && length > 0f ? value * (max / length) : value;
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

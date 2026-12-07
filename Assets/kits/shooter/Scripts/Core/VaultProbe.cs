@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -33,7 +34,7 @@ namespace Shooter.Core
         public static VaultProbeResult Evaluate(
             VaultObstacleSample sample, Vector3 facing, MotorSpec spec, float bodyRadius, Func<VaultPath, bool> isPathClear)
         {
-            if (!IsFinite(facing))
+            if (!WorldGeometry.IsFinite(facing))
             {
                 throw new ArgumentOutOfRangeException(nameof(facing), facing, "facing must be finite");
             }
@@ -80,7 +81,7 @@ namespace Shooter.Core
         public static VaultPath PlanPath(Vector3 direction, float distance, float topHeight, float depth, float bodyRadius, float speed)
         {
             var into = CoverProbe.Horizontal(direction);
-            if (!IsFinite(direction) || into == Vector3.Zero)
+            if (!WorldGeometry.IsFinite(direction) || into == Vector3.Zero)
             {
                 throw new ArgumentException("direction must be finite and have a horizontal component", nameof(direction));
             }
@@ -129,7 +130,7 @@ namespace Shooter.Core
 
         public static bool IsWall(Vector3 normal)
         {
-            if (!IsFinite(normal))
+            if (!WorldGeometry.IsFinite(normal))
             {
                 return false;
             }
@@ -188,7 +189,7 @@ namespace Shooter.Core
             }
 
             var forward = CoverProbe.Horizontal(into);
-            if (!IsFinite(into) || forward == Vector3.Zero)
+            if (!WorldGeometry.IsFinite(into) || forward == Vector3.Zero)
             {
                 throw new ArgumentException("into must be finite and have a horizontal component", nameof(into));
             }
@@ -247,7 +248,7 @@ namespace Shooter.Core
 
         private static void ValidateSample(VaultObstacleSample sample)
         {
-            if (!IsFinite(sample.Distance) || !IsFinite(sample.TopHeight) || !IsFinite(sample.Normal) || float.IsNaN(sample.Depth))
+            if (!WorldGeometry.IsFinite(sample.Distance) || !WorldGeometry.IsFinite(sample.TopHeight) || !WorldGeometry.IsFinite(sample.Normal) || float.IsNaN(sample.Depth))
             {
                 throw new ArgumentOutOfRangeException(nameof(sample), "sample must be finite (Depth may be positive infinity)");
             }
@@ -307,16 +308,6 @@ namespace Shooter.Core
             {
                 throw new ArgumentOutOfRangeException(name, value, $"{name} must be finite and not negative");
             }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return IsFinite(value.X) && IsFinite(value.Y) && IsFinite(value.Z);
         }
     }
 }

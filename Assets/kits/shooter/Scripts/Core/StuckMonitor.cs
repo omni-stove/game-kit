@@ -1,5 +1,7 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -29,9 +31,9 @@ namespace Shooter.Core
 
         public StuckMonitor(float stuckSeconds, float progressDistance, float goalChangeDistance)
         {
-            RequirePositive(stuckSeconds, nameof(stuckSeconds));
-            RequirePositive(progressDistance, nameof(progressDistance));
-            RequirePositive(goalChangeDistance, nameof(goalChangeDistance));
+            SpecGuard.PositiveFinite(stuckSeconds, nameof(stuckSeconds));
+            SpecGuard.PositiveFinite(progressDistance, nameof(progressDistance));
+            SpecGuard.PositiveFinite(goalChangeDistance, nameof(goalChangeDistance));
 
             StuckSeconds = stuckSeconds;
             ProgressDistance = progressDistance;
@@ -54,17 +56,17 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must be a finite, non-negative value");
             }
 
-            if (!IsFinite(position))
+            if (!WorldGeometry.IsFinite(position))
             {
                 throw new ArgumentOutOfRangeException(nameof(position), position, "position must be finite");
             }
 
-            if (goal.HasValue && !IsFinite(goal.Value))
+            if (goal.HasValue && !WorldGeometry.IsFinite(goal.Value))
             {
                 throw new ArgumentOutOfRangeException(nameof(goal), goal, "goal must be finite");
             }
 
-            if (pathWaypoint.HasValue && !IsFinite(pathWaypoint.Value))
+            if (pathWaypoint.HasValue && !WorldGeometry.IsFinite(pathWaypoint.Value))
             {
                 throw new ArgumentOutOfRangeException(nameof(pathWaypoint), pathWaypoint, "pathWaypoint must be finite");
             }
@@ -123,13 +125,6 @@ namespace Shooter.Core
             return Stage;
         }
 
-        public static bool IsFinite(Vector3 value)
-        {
-            return !float.IsNaN(value.X) && !float.IsInfinity(value.X)
-                && !float.IsNaN(value.Y) && !float.IsInfinity(value.Y)
-                && !float.IsNaN(value.Z) && !float.IsInfinity(value.Z);
-        }
-
         // 経路が壁を回り込むなら、最初の区間は目的地の直線方向から外れるので、経路が分かるときはその向きで測る。
         // 目的地までの残り距離では測らない。逃げる目標を追う間は、普通に歩けていても残り距離は延び続ける。
         private bool MadeProgress(Vector3 position, Vector3 goal, Vector3? pathWaypoint)
@@ -177,14 +172,6 @@ namespace Shooter.Core
             _tracking = true;
             StalledSeconds = 0f;
             TotalStalledSeconds = 0f;
-        }
-
-        private static void RequirePositive(float value, string name)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, $"{name} must be a finite, positive value");
-            }
         }
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -53,9 +54,9 @@ namespace Shooter.Core
                     return false;
                 }
 
-                if (!IsFinite(Normal.X) || !IsFinite(Normal.Y) || !IsFinite(Normal.Z)
-                    || !IsFinite(PeekOffset) || !IsFinite(PreferredSide)
-                    || !IsFinite(EnterElapsed) || !IsFinite(BackElapsed)
+                if (!WorldGeometry.IsFinite(Normal.X) || !WorldGeometry.IsFinite(Normal.Y) || !WorldGeometry.IsFinite(Normal.Z)
+                    || !WorldGeometry.IsFinite(PeekOffset) || !WorldGeometry.IsFinite(PreferredSide)
+                    || !WorldGeometry.IsFinite(EnterElapsed) || !WorldGeometry.IsFinite(BackElapsed)
                     || EnterElapsed < 0f || BackElapsed < 0f)
                 {
                     return false;
@@ -94,11 +95,6 @@ namespace Shooter.Core
         public static bool operator !=(CoverSnapshot left, CoverSnapshot right)
         {
             return !left.Equals(right);
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

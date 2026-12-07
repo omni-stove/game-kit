@@ -1,5 +1,6 @@
 using System;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -331,7 +332,7 @@ namespace Shooter.Core
         // 狙う向きは毎フレーム変わりイベントが無いので、Bind せず HUD が毎フレーム呼ぶ。
         public void SetAimBlock(System.Numerics.Vector2? viewport)
         {
-            if (viewport.HasValue && !IsFinite(viewport.Value.X, viewport.Value.Y))
+            if (viewport.HasValue && !(WorldGeometry.IsFinite(viewport.Value.X) && WorldGeometry.IsFinite(viewport.Value.Y)))
             {
                 throw new ArgumentOutOfRangeException(nameof(viewport), viewport, "viewport must be finite");
             }
@@ -354,11 +355,6 @@ namespace Shooter.Core
             IsAimBlocked = blocked;
             AimBlockPoint = viewport;
             Changed?.Invoke(HudField.AimBlock);
-        }
-
-        private static bool IsFinite(float x, float y)
-        {
-            return !float.IsNaN(x) && !float.IsInfinity(x) && !float.IsNaN(y) && !float.IsInfinity(y);
         }
 
         // 進みは時間で変わりイベントが無いので、HUD が毎フレーム呼ぶ。

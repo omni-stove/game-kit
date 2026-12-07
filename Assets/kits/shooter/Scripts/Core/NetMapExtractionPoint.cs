@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -13,7 +14,7 @@ namespace Shooter.Core
                 throw new ArgumentException("id must not be empty", nameof(id));
             }
 
-            if (!NetMapLootContainer.IsFinite(center))
+            if (!WorldGeometry.IsFinite(center))
             {
                 throw new ArgumentOutOfRangeException(nameof(center), center, "center must be finite");
             }

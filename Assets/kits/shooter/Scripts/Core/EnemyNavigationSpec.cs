@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -40,12 +41,12 @@ namespace Shooter.Core
             float warpLookAhead = DefaultWarpLookAhead,
             float offMeshRetryInterval = DefaultOffMeshRetryInterval)
         {
-            RequireNonNegative(repathDistance, nameof(repathDistance));
-            RequirePositive(stuckSeconds, nameof(stuckSeconds));
-            RequirePositive(stuckProgressDistance, nameof(stuckProgressDistance));
-            RequirePositive(stuckGoalChangeDistance, nameof(stuckGoalChangeDistance));
-            RequirePositive(sidestepRadius, nameof(sidestepRadius));
-            RequireNonNegative(sidestepMinDistance, nameof(sidestepMinDistance));
+            SpecGuard.NonNegativeFinite(repathDistance, nameof(repathDistance));
+            SpecGuard.PositiveFinite(stuckSeconds, nameof(stuckSeconds));
+            SpecGuard.PositiveFinite(stuckProgressDistance, nameof(stuckProgressDistance));
+            SpecGuard.PositiveFinite(stuckGoalChangeDistance, nameof(stuckGoalChangeDistance));
+            SpecGuard.PositiveFinite(sidestepRadius, nameof(sidestepRadius));
+            SpecGuard.NonNegativeFinite(sidestepMinDistance, nameof(sidestepMinDistance));
             if (sidestepMinDistance > sidestepRadius)
             {
                 throw new ArgumentOutOfRangeException(
@@ -57,9 +58,9 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(sidestepAttempts), sidestepAttempts, "sidestepAttempts must be at least 1");
             }
 
-            RequirePositive(sidestepSeconds, nameof(sidestepSeconds));
-            RequireNonNegative(warpLookAhead, nameof(warpLookAhead));
-            RequirePositive(offMeshRetryInterval, nameof(offMeshRetryInterval));
+            SpecGuard.PositiveFinite(sidestepSeconds, nameof(sidestepSeconds));
+            SpecGuard.NonNegativeFinite(warpLookAhead, nameof(warpLookAhead));
+            SpecGuard.PositiveFinite(offMeshRetryInterval, nameof(offMeshRetryInterval));
 
             RepathDistance = repathDistance;
             StuckSeconds = stuckSeconds;
@@ -92,21 +93,5 @@ namespace Shooter.Core
         public float WarpLookAhead { get; }
 
         public float OffMeshRetryInterval { get; }
-
-        private static void RequirePositive(float value, string name)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be positive and finite");
-            }
-        }
-
-        private static void RequireNonNegative(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be non-negative and finite");
-            }
-        }
     }
 }

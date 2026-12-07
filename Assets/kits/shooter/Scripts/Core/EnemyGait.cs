@@ -28,22 +28,14 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(walkSpeed), walkSpeed, "walkSpeed must be a non-negative finite number");
             }
 
-            RequirePositive(sprintRatio, nameof(sprintRatio));
-            RequirePositive(crouchRatio, nameof(crouchRatio));
+            SpecGuard.PositiveFinite(sprintRatio, nameof(sprintRatio));
+            SpecGuard.PositiveFinite(crouchRatio, nameof(crouchRatio));
             if (crouching)
             {
                 return walkSpeed * crouchRatio;
             }
 
             return sprinting ? walkSpeed * sprintRatio : walkSpeed;
-        }
-
-        private static void RequirePositive(float value, string name)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be positive and finite");
-            }
         }
     }
 }

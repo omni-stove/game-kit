@@ -1,4 +1,5 @@
 using GameKit.Runtime;
+using GameKit.World;
 using Shooter.Core;
 using UnityEngine;
 using UnityEngine.AI;
@@ -118,7 +119,7 @@ namespace Shooter.Runtime
         private bool RecoverNonFinitePosition()
         {
             var position = transform.position;
-            if (StuckMonitor.IsFinite(position.ToNumerics()))
+            if (WorldGeometry.IsFinite(position.ToNumerics()))
             {
                 _lastFinitePosition = position;
                 return true;
@@ -129,7 +130,7 @@ namespace Shooter.Runtime
             _destination = null;
             _detour = null;
             _stuck.Reset();
-            return StuckMonitor.IsFinite(transform.position.ToNumerics());
+            return WorldGeometry.IsFinite(transform.position.ToNumerics());
         }
 
         private void WatchProgress(float deltaSeconds)

@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -249,15 +250,15 @@ namespace Shooter.Core
                     nameof(fireToleranceDegrees), fireToleranceDegrees, "fireToleranceDegrees must be between 0 and " + MaxFireToleranceDegrees);
             }
 
-            RequirePositive(arrivalDistance, nameof(arrivalDistance));
-            RequirePositive(sprintRatio, nameof(sprintRatio));
-            RequirePositive(crouchRatio, nameof(crouchRatio));
+            SpecGuard.PositiveFinite(arrivalDistance, nameof(arrivalDistance));
+            SpecGuard.PositiveFinite(sprintRatio, nameof(sprintRatio));
+            SpecGuard.PositiveFinite(crouchRatio, nameof(crouchRatio));
             if (!(recoilControl >= 0f) || recoilControl > 1f)
             {
                 throw new ArgumentOutOfRangeException(nameof(recoilControl), recoilControl, "recoilControl must be between 0 and 1");
             }
 
-            RequirePositive(targetSearchSeconds, nameof(targetSearchSeconds));
+            SpecGuard.PositiveFinite(targetSearchSeconds, nameof(targetSearchSeconds));
 
             SightRange = sightRange;
             AttackRange = attackRange;
@@ -328,14 +329,6 @@ namespace Shooter.Core
             if (!(value >= 0f) || value > MaxSpreadDegrees)
             {
                 throw new ArgumentOutOfRangeException(name, value, name + " must be between 0 and " + MaxSpreadDegrees);
-            }
-        }
-
-        private static void RequirePositive(float value, string name)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be positive and finite");
             }
         }
 

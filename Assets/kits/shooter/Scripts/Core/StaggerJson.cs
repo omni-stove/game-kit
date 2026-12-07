@@ -100,24 +100,11 @@ namespace Shooter.Core
             catch (ArgumentException e)
             {
                 // StaggerSpec は引数名を ParamName に入れて投げ、引数名は項目名と同じなので、そのまま項目の場所にできる。
-                var item = e.ParamName != null && Contains(withMultipliers ? PlayerItemNames : EnemyItemNames, e.ParamName)
+                var item = e.ParamName != null && SpecJsonReader.Contains(withMultipliers ? PlayerItemNames : EnemyItemNames, e.ParamName)
                     ? fields.ItemPath(e.ParamName)
                     : fields.Path;
                 throw fields.Rejected(item, e.Message, e);
             }
-        }
-
-        private static bool Contains(IReadOnlyList<string> names, string name)
-        {
-            foreach (var candidate in names)
-            {
-                if (string.Equals(candidate, name, StringComparison.Ordinal))
-                {
-                    return true;
-                }
-            }
-
-            return false;
         }
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -20,7 +21,7 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(index), index, "index must not be negative");
             }
 
-            if (!IsFinite(center))
+            if (!WorldGeometry.IsFinite(center))
             {
                 throw new ArgumentOutOfRangeException(nameof(center), center, "center must be finite");
             }
@@ -43,7 +44,7 @@ namespace Shooter.Core
 
         public bool Contains(Vector3 position)
         {
-            if (!IsFinite(position))
+            if (!WorldGeometry.IsFinite(position))
             {
                 return false;
             }
@@ -57,13 +58,6 @@ namespace Shooter.Core
             var dx = position.X - Center.X;
             var dz = position.Z - Center.Z;
             return (dx * dx) + (dz * dz);
-        }
-
-        private static bool IsFinite(Vector3 v)
-        {
-            return !float.IsNaN(v.X) && !float.IsInfinity(v.X)
-                && !float.IsNaN(v.Y) && !float.IsInfinity(v.Y)
-                && !float.IsNaN(v.Z) && !float.IsInfinity(v.Z);
         }
     }
 }

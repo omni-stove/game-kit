@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -58,7 +59,7 @@ namespace Shooter.Core
 
         public float Pitch(float startPitch, float elapsed)
         {
-            var start = IsFinite(startPitch) ? startPitch : 0f;
+            var start = WorldGeometry.IsFinite(startPitch) ? startPitch : 0f;
             return start + ((PitchDegrees - start) * TurnProgress(elapsed));
         }
 
@@ -89,7 +90,7 @@ namespace Shooter.Core
 
         private static float RequireFiniteNonNegative(float value, string name)
         {
-            if (!IsFinite(value) || value < 0f)
+            if (!WorldGeometry.IsFinite(value) || value < 0f)
             {
                 throw new ArgumentOutOfRangeException(name, value, name + " must be finite and not negative");
             }
@@ -99,17 +100,12 @@ namespace Shooter.Core
 
         private static float RequireAngle(float value, string name)
         {
-            if (!IsFinite(value) || Math.Abs(value) > MaxDegrees)
+            if (!WorldGeometry.IsFinite(value) || Math.Abs(value) > MaxDegrees)
             {
                 throw new ArgumentOutOfRangeException(name, value, name + " must be within ±" + MaxDegrees + " degrees");
             }
 
             return value;
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

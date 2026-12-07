@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -128,7 +129,7 @@ namespace Shooter.Core
         // 真上・真下から押されて水平の向きが無いときは、上向きの割合があれば真上へ飛ばす。床へめり込む向きには飛ばさない。
         public bool TryGetVelocity(string kind, Vector3 direction, float strength, float weight, out Vector3 velocity)
         {
-            if (!IsFinite(direction))
+            if (!WorldGeometry.IsFinite(direction))
             {
                 throw new ArgumentException($"direction must be finite: {direction}", nameof(direction));
             }
@@ -148,7 +149,7 @@ namespace Shooter.Core
                 return false;
             }
 
-            var flat = new Vector3(direction.X, 0f, direction.Z);
+            var flat = WorldGeometry.Flat(direction);
             Vector3 heading;
             if (flat.LengthSquared() > 1e-8f)
             {
@@ -166,16 +167,6 @@ namespace Shooter.Core
 
             velocity = heading * speed;
             return true;
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return IsFinite(value.X) && IsFinite(value.Y) && IsFinite(value.Z);
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
 
         private static void RequireNonNegativeFinite(float value, string name)

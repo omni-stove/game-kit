@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -9,7 +10,7 @@ namespace Shooter.Core
     {
         public NetMapZoneCircle(Vector3 center, float radius)
         {
-            if (!NetMapLootContainer.IsFinite(center))
+            if (!WorldGeometry.IsFinite(center))
             {
                 throw new ArgumentOutOfRangeException(nameof(center), center, "center must be finite");
             }
