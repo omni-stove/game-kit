@@ -8,7 +8,9 @@
     "danger": [1, 0.15, 0.1],
     "contested": [1, 0.82, 0.31],
     "safe": [0.2, 0.8, 0.3],
-    "usesMarks": false
+    "usesMarks": false,
+    "friendlyMark": "◆",
+    "enemyMark": "▲"
   },
   "redGreen": {
     "friendly": "#56B4E9",
@@ -19,7 +21,9 @@
     "danger": "#D55E00",
     "contested": "#CC79A7",
     "safe": "#0072B2",
-    "usesMarks": true
+    "usesMarks": true,
+    "friendlyMark": "◆",
+    "enemyMark": "▲"
   },
   "blueYellow": {
     "friendly": "#28C8B4",
@@ -30,6 +34,8 @@
     "danger": "#DC1E1E",
     "contested": "#FF9696",
     "safe": "#008C5A",
-    "usesMarks": true
+    "usesMarks": true,
+    "friendlyMark": "◆",
+    "enemyMark": "▲"
   }
 }

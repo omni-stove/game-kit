@@ -214,8 +214,8 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(_view.TryGetPlate(5, out var friend), Is.True);
             Assert.That(_view.TryGetPlate(6, out var foe), Is.True);
-            Assert.That(friend.Text, Is.EqualTo(TeamPalette.FriendlyMark + " Raven"));
-            Assert.That(foe.Text, Is.EqualTo(TeamPalette.EnemyMark + " Crow"));
+            Assert.That(friend.Text, Is.EqualTo(TeamPalette.RedGreen.FriendlyMark + " Raven"));
+            Assert.That(foe.Text, Is.EqualTo(TeamPalette.RedGreen.EnemyMark + " Crow"));
             Assert.That(friend.Color, Is.EqualTo(TeamColors.ToColor(TeamPalette.RedGreen.Friendly)));
             Assert.That(foe.Color, Is.EqualTo(TeamColors.ToColor(TeamPalette.RedGreen.Enemy)));
         }
