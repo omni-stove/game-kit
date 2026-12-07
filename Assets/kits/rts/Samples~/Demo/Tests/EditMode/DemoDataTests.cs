@@ -139,7 +139,7 @@ namespace Rts.Samples.Demo.Tests
             var view = DemoSceneBuilder.LoadView();
 
             Assert.That(ai.DefaultDifficulty, Is.EqualTo(AiDifficultyId).And.Not.EqualTo(AiSpec.DefaultDifficultyId));
-            Assert.That(ai.Find().UnitMix.Select(m => m.UnitId), Does.Contain(UnitSpec.RiderId));
+            Assert.That(ai.Find().UnitMix.Select(m => m.UnitId), Is.EquivalentTo(new[] { UnitSpec.WorkerId, UnitSpec.SoldierId }));
             Assert.That(view.StartDistance, Is.EqualTo(StartDistance).And.Not.EqualTo(ViewSpec.Default.StartDistance));
             Assert.That(view.Pitch, Is.EqualTo(Pitch).And.Not.EqualTo(ViewSpec.Default.Pitch));
             Assert.DoesNotThrow(() => new StandardMatch(content, ai: ai.Find(), aiFactionIds: new[] { FactionSpec.RedId }));
