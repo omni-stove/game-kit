@@ -24,8 +24,8 @@ namespace GameKit.Core
         public const string RequiredItem = "required";
         public const string FormsItem = "forms";
         public const string CandidatesItem = "candidates";
-        public const string ReadingItem = "reading";
-        public const string AliasesItem = "aliases";
+        public const string ReadingItem = VoiceCandidateJson.ReadingItem;
+        public const string AliasesItem = VoiceCandidateJson.AliasesItem;
 
         public const string IntentItem = "intent";
         public const string ConfidenceItem = "confidence";
@@ -48,7 +48,7 @@ namespace GameKit.Core
 
         public static IReadOnlyList<string> RequestValuesItemNames { get; } = new[] { IdItem, CandidatesItem };
 
-        public static IReadOnlyList<string> RequestCandidateItemNames { get; } = new[] { IdItem, ReadingItem, AliasesItem };
+        public static IReadOnlyList<string> RequestCandidateItemNames { get; } = VoiceCandidateJson.ItemNamesWithId;
 
         public static IReadOnlyList<string> ResponseItemNames { get; } = new[] { IntentItem, SlotsItem, ConfidenceItem, RefusalItem, SlotItem };
 
@@ -448,17 +448,10 @@ namespace GameKit.Core
         private static KeyValuePair<string, IReadOnlyList<VoiceCandidate>> ReadRequestValues(ServerDataJson.Fields entry)
         {
             var id = SpecLists.Id(SpecJsonReader.RequireText(entry, IdItem), IdItem);
-            var list = SpecJsonReader.ReadList(entry, CandidatesItem, RequestCandidateItemNames, ReadRequestCandidate);
+            var list = SpecJsonReader.ReadList(entry, CandidatesItem, RequestCandidateItemNames, candidate => VoiceCandidateJson.ReadWithId(candidate, IdItem));
             var checkedList = SpecLists.UniqueById(
                 (IReadOnlyList<VoiceCandidate>)list ?? Array.Empty<VoiceCandidate>(), candidate => candidate.Id, CandidatesItem);
             return new KeyValuePair<string, IReadOnlyList<VoiceCandidate>>(id, checkedList);
-        }
-
-        private static VoiceCandidate ReadRequestCandidate(ServerDataJson.Fields entry)
-        {
-            var id = SpecJsonReader.RequireText(entry, IdItem);
-            var reading = SpecJsonReader.RequireText(entry, ReadingItem);
-            return new VoiceCandidate(id, reading, SpecJsonReader.ReadStrings(entry, AliasesItem));
         }
 
         // Enum.TryParse は数字の文字列も通すので、名前だけを受ける。

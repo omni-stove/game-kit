@@ -234,11 +234,11 @@ namespace Rts.Runtime
                 problems);
         }
 
-        public static Source Source(TextAsset asset, string file)
+        public static ContentSource Source(TextAsset asset, string file)
         {
             return asset != null
-                ? new Source(asset.text, asset.name)
-                : new Source(null, "Resources/" + ResourcePaths.PathIn(ResourcePaths.Folder, file) + ".json");
+                ? new ContentSource(asset.text, asset.name)
+                : new ContentSource(null, "Resources/" + ResourcePaths.PathIn(ResourcePaths.Folder, file) + ".json");
         }
 
         // Awake を通さずに内容を渡して始める。EditMode では Awake が呼ばれないので、テストはここから始める。

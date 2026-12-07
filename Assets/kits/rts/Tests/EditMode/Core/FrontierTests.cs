@@ -15,6 +15,8 @@ namespace Rts.Core.Tests
 
         private static readonly string[] _unitTypes = { UnitSpec.WorkerId, UnitSpec.SoldierId, UnitSpec.ArcherId, UnitSpec.RiderId };
 
+        private static readonly string[] _factionWithoutStart = { "green" };
+
         [Test]
         public void TheFrontierIsAOneOnOneWithNamedPlacesTwoResourcesAndFourUnitTypes()
         {
@@ -165,7 +167,7 @@ namespace Rts.Core.Tests
             Assert.That(new StandardMatch(Content.Default, mapId: MapSpec.FrontierId).Ais, Is.Empty);
             Assert.That(new StandardMatch(Content.Default, mapId: MapSpec.FrontierId, aiFactionIds: new[] { FactionSpec.RedId }).Ais, Is.Empty);
             Assert.Throws<ArgumentException>(
-                () => new StandardMatch(Content.Default, mapId: MapSpec.FrontierId, ai: AiSpec.Default.Find(), aiFactionIds: new[] { "green" }));
+                () => new StandardMatch(Content.Default, mapId: MapSpec.FrontierId, ai: AiSpec.Default.Find(), aiFactionIds: _factionWithoutStart));
         }
 
         [Test]

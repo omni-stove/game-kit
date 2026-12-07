@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using GameKit.Runtime;
 using TopDown.Core;
 using TopDown.Runtime;
 using UnityEditor;
@@ -157,8 +158,8 @@ namespace TopDown.Editor
 
             var camera = new GameObject(CameraName).AddComponent<Camera>();
             camera.gameObject.tag = MainCameraTag;
-            var spawn = ArenaStage.ToUnity(game.Player.Position);
-            camera.transform.position = spawn + ArenaStage.ToUnity(content.Spec.CameraOffset);
+            var spawn = game.Player.Position.ToUnity();
+            camera.transform.position = spawn + content.Spec.CameraOffset.ToUnity();
             camera.transform.LookAt(spawn + (Vector3.up * (content.Spec.PlayerHeight * 0.5f)), Vector3.up);
             SceneManager.MoveGameObjectToScene(camera.gameObject, scene);
 

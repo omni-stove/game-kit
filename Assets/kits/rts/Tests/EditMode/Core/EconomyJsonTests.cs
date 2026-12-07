@@ -92,17 +92,17 @@ namespace Rts.Core.Tests
         {
             var problems = new List<string>();
 
-            Assert.That(EconomyJson.Read(new Source(null, "Rts/economy"), Content.Default, problems), Is.SameAs(RtsEconomySpec.Default));
+            Assert.That(EconomyJson.Read(new ContentSource(null, "Rts/economy"), Content.Default, problems), Is.SameAs(RtsEconomySpec.Default));
             Assert.That(problems, Has.Count.EqualTo(1));
             Assert.That(problems[0], Does.Contain("Rts/economy"));
 
             problems.Clear();
-            Assert.That(EconomyJson.Read(new Source(Json.Of("{ 'carry': 1 }"), "Rts/economy"), Content.Default, problems), Is.SameAs(RtsEconomySpec.Default));
+            Assert.That(EconomyJson.Read(new ContentSource(Json.Of("{ 'carry': 1 }"), "Rts/economy"), Content.Default, problems), Is.SameAs(RtsEconomySpec.Default));
             Assert.That(problems, Has.Count.EqualTo(1));
             Assert.That(problems[0], Does.Contain("carry"));
 
             problems.Clear();
-            Assert.That(EconomyJson.Read(new Source(Shipped(), "Rts/economy"), Content.Default, problems), Is.Not.SameAs(RtsEconomySpec.Default));
+            Assert.That(EconomyJson.Read(new ContentSource(Shipped(), "Rts/economy"), Content.Default, problems), Is.Not.SameAs(RtsEconomySpec.Default));
             Assert.That(problems, Is.Empty);
         }
 

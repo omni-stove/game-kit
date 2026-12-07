@@ -25,7 +25,7 @@ namespace GameKit.Samples.Minimal
 
             // 体の真ん中を追い、カメラは足元からオフセットの所に置く。シーンを組んだときのカメラと同じ見え方にするため。
             _focusLift = new NumericsVector3(0f, spec.PlayerHeight * 0.5f, 0f);
-            Rig.Offset = MinimalStage.ToUnity(spec.CameraOffset - _focusLift);
+            Rig.Offset = (spec.CameraOffset - _focusLift).ToUnity();
         }
 
         public CameraRig Rig { get; }

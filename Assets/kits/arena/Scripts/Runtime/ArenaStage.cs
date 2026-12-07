@@ -140,11 +140,6 @@ namespace Arena.Runtime
             return stage;
         }
 
-        // core に UnityEngine と System.Numerics の Vector3 を変える型が無いので、topdown の ArenaStage と同じものをここで持つ。
-        public static Vector3 ToUnity(System.Numerics.Vector3 v) => new Vector3(v.X, v.Y, v.Z);
-
-        public static System.Numerics.Vector3 ToNumerics(Vector3 v) => new System.Numerics.Vector3(v.x, v.y, v.z);
-
         public static Color ColorOf(int robotId) => robotId == Game.FirstId ? FirstColor : SecondColor;
 
         // 壁と障害物の数と、機体の形と id が合えば使える。箱の大きさと位置は Place で毎回 JSON から決め直す。
@@ -288,8 +283,8 @@ namespace Arena.Runtime
         {
             var piece = _shots[index];
             piece.gameObject.SetActive(true);
-            piece.localPosition = ToUnity(position);
-            var direction = ToUnity(facing);
+            piece.localPosition = position.ToUnity();
+            var direction = facing.ToUnity();
             piece.localRotation = direction.sqrMagnitude > 0f ? Quaternion.LookRotation(direction, Vector3.up) : Quaternion.identity;
             piece.localScale = Vector3.one * (radius * 2f);
             if (_shotTints[index] != null)
@@ -332,15 +327,15 @@ namespace Arena.Runtime
 
         private static void PlaceBlock(Transform piece, StageBox box)
         {
-            piece.localPosition = ToUnity(box.Center);
+            piece.localPosition = box.Center.ToUnity();
             piece.localRotation = Quaternion.identity;
-            piece.localScale = ToUnity(box.Size);
+            piece.localScale = box.Size.ToUnity();
             piece.gameObject.SetActive(true);
         }
 
         private static void PlaceActor(Transform piece, System.Numerics.Vector3 feet, System.Numerics.Vector3 facing)
         {
-            piece.localPosition = ToUnity(feet);
+            piece.localPosition = feet.ToUnity();
             var forward = new Vector3(facing.X, 0f, facing.Z);
             if (forward.sqrMagnitude > 0f)
             {

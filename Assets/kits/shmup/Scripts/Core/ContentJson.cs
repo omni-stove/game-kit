@@ -8,7 +8,7 @@ namespace Shmup.Core
     // 調整値の誤りで遊べなくならないよう止めずに続け、誤りの場所は problems に 1 行ずつ残す (呼ぶ側がログに出す)。
     public static class ContentJson
     {
-        public static Content Read(Source tuning, Source patterns, Source enemies, Source stage, ICollection<string> problems)
+        public static Content Read(ContentSource tuning, ContentSource patterns, ContentSource enemies, ContentSource stage, ICollection<string> problems)
         {
             if (problems == null)
             {
@@ -31,23 +31,14 @@ namespace Shmup.Core
             }
         }
 
-        private static T ReadOne<T>(Source source, Func<string, string, T> parse, T fallback, ICollection<string> problems)
+        private static T ReadOne<T>(ContentSource source, Func<string, string, T> parse, T fallback, ICollection<string> problems)
         {
-            if (!source.Found)
-            {
-                problems.Add(Log.SourceMissing(source.Name));
-                return fallback;
-            }
+            return ContentSourceReader.ReadOr(source, parse, fallback, (problem, detail) => problems.Add(Describe(problem, detail)));
+        }
 
-            try
-            {
-                return parse(source.Text, source.Name);
-            }
-            catch (TuningJsonException e)
-            {
-                problems.Add(Log.SourceRejected(e.Message));
-                return fallback;
-            }
+        internal static string Describe(ContentSourceProblem problem, string detail)
+        {
+            return problem == ContentSourceProblem.Missing ? Log.SourceMissing(detail) : Log.SourceRejected(detail);
         }
     }
 }

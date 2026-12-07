@@ -15,13 +15,13 @@ namespace Tactics.Runtime
         private AssetOverride<GameObject> _tile;
 
         [SerializeField]
-        private List<LookEntry> _tiles = new List<LookEntry>();
+        private List<LookEntry<GameObject>> _tiles = new List<LookEntry<GameObject>>();
 
         [SerializeField]
         private AssetOverride<GameObject> _unit;
 
         [SerializeField]
-        private List<LookEntry> _units = new List<LookEntry>();
+        private List<LookEntry<GameObject>> _units = new List<LookEntry<GameObject>>();
 
         [SerializeField]
         private AssetOverride<GameObject> _moveHighlight;
@@ -44,9 +44,9 @@ namespace Tactics.Runtime
 
         public Look(
             GameObject tile = null,
-            IEnumerable<LookEntry> tiles = null,
+            IEnumerable<LookEntry<GameObject>> tiles = null,
             GameObject unit = null,
-            IEnumerable<LookEntry> units = null,
+            IEnumerable<LookEntry<GameObject>> units = null,
             GameObject moveHighlight = null,
             GameObject attackHighlight = null,
             GameObject cursor = null,
@@ -54,9 +54,9 @@ namespace Tactics.Runtime
             Material material = null)
         {
             _tile = tile;
-            _tiles = new List<LookEntry>(tiles ?? Array.Empty<LookEntry>());
+            _tiles = new List<LookEntry<GameObject>>(tiles ?? Array.Empty<LookEntry<GameObject>>());
             _unit = unit;
-            _units = new List<LookEntry>(units ?? Array.Empty<LookEntry>());
+            _units = new List<LookEntry<GameObject>>(units ?? Array.Empty<LookEntry<GameObject>>());
             _moveHighlight = moveHighlight;
             _attackHighlight = attackHighlight;
             _cursor = cursor;
@@ -67,12 +67,12 @@ namespace Tactics.Runtime
         // 地形ごとの差し替え (Tiles) に visualId が無い地形に使う。
         public AssetOverride<GameObject> Tile => _tile;
 
-        public IReadOnlyList<LookEntry> Tiles => _tiles;
+        public IReadOnlyList<LookEntry<GameObject>> Tiles => _tiles;
 
         // 種類ごとの差し替え (Units) に visualId が無い種類に使う。
         public AssetOverride<GameObject> Unit => _unit;
 
-        public IReadOnlyList<LookEntry> Units => _units;
+        public IReadOnlyList<LookEntry<GameObject>> Units => _units;
 
         public AssetOverride<GameObject> MoveHighlight => _moveHighlight;
 
@@ -85,24 +85,8 @@ namespace Tactics.Runtime
 
         public AssetOverride<Material> Material => _material;
 
-        public GameObject TilePrefab(string visualId) => Find(_tiles, visualId, _tile);
+        public GameObject TilePrefab(string visualId) => LookEntries.Find(_tiles, visualId) ?? _tile.Asset;
 
-        public GameObject UnitPrefab(string visualId) => Find(_units, visualId, _unit);
-
-        private static GameObject Find(List<LookEntry> entries, string visualId, AssetOverride<GameObject> fallback)
-        {
-            if (!string.IsNullOrEmpty(visualId) && entries != null)
-            {
-                foreach (var entry in entries)
-                {
-                    if (entry != null && entry.Prefab.IsSet && string.Equals(entry.VisualId, visualId, StringComparison.Ordinal))
-                    {
-                        return entry.Prefab.Asset;
-                    }
-                }
-            }
-
-            return fallback.Asset;
-        }
+        public GameObject UnitPrefab(string visualId) => LookEntries.Find(_units, visualId) ?? _unit.Asset;
     }
 }

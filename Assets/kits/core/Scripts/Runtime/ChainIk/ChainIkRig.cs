@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using GameKit.Core;
 using UnityEngine;
-using NQuaternion = System.Numerics.Quaternion;
 using NVector3 = System.Numerics.Vector3;
 
 namespace GameKit.Runtime
@@ -113,10 +112,10 @@ namespace GameKit.Runtime
                 _joints.Clear();
                 foreach (var bone in _bones)
                 {
-                    _joints.Add(ToNumerics(bone.position));
+                    _joints.Add(bone.position.ToNumerics());
                 }
 
-                result = ChainIk.Solve(_joints, ToNumerics(target), pole.HasValue ? ToNumerics(pole.Value) : (NVector3?)null, _spec);
+                result = ChainIk.Solve(_joints, target.ToNumerics(), pole.HasValue ? pole.Value.ToNumerics() : (NVector3?)null, _spec);
             }
             catch (ArgumentException e)
             {
@@ -129,7 +128,7 @@ namespace GameKit.Runtime
             // 付け根から順に回す。Rotations[i] は親の骨を回したあとの向きに掛ける差分なので、この順でないと先端がずれる。
             for (var i = 0; i < result.Rotations.Count; i++)
             {
-                var turn = ToUnity(result.Rotations[i]);
+                var turn = result.Rotations[i].ToUnity();
                 // 目標を先端から寄せるのでなく回転を恒等から寄せるので、pole で曲げた向きも重みに合わせて戻る。
                 if (_weight < 1f)
                 {
@@ -267,16 +266,6 @@ namespace GameKit.Runtime
             {
                 throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be finite");
             }
-        }
-
-        private static NVector3 ToNumerics(Vector3 value)
-        {
-            return new NVector3(value.x, value.y, value.z);
-        }
-
-        private static Quaternion ToUnity(NQuaternion value)
-        {
-            return new Quaternion(value.X, value.Y, value.Z, value.W);
         }
     }
 }

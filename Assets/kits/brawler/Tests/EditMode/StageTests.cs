@@ -108,7 +108,7 @@ namespace Brawler.Tests
             var grunt = Prefab("CustomGrunt");
             var look = new Look(
                 enemy: shared,
-                enemies: new[] { null, new LookEntry("brute", null), new LookEntry("grunt", grunt) });
+                enemies: new[] { null, new LookEntry<GameObject>("brute", null), new LookEntry<GameObject>("grunt", grunt) });
 
             Assert.That(look.EnemyPrefab("grunt"), Is.SameAs(grunt));
             Assert.That(look.EnemyPrefab("brute"), Is.SameAs(shared), "an entry with no prefab does not hide the shared one");
@@ -129,7 +129,7 @@ namespace Brawler.Tests
         {
             var shared = Prefab("SharedItem");
             var food = Prefab("CustomFood");
-            var look = new Look(item: shared, items: new[] { new LookEntry("food", food) });
+            var look = new Look(item: shared, items: new[] { new LookEntry<GameObject>("food", food) });
 
             Assert.That(look.ItemPrefab("food"), Is.SameAs(food));
             Assert.That(look.ItemPrefab("coin"), Is.SameAs(shared));

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace Shmup.Core.Tests
@@ -31,7 +32,7 @@ namespace Shmup.Core.Tests
             var problems = new List<string>();
 
             var content = ContentJson.Read(
-                new Source(null, "Shmup/tuning"), Src(_patterns, "patterns.json"), Src(_enemies, "enemies.json"), Src(_stage, "stage.json"), problems);
+                new ContentSource(null, "Shmup/tuning"), Src(_patterns, "patterns.json"), Src(_enemies, "enemies.json"), Src(_stage, "stage.json"), problems);
 
             Assert.That(problems, Has.Count.EqualTo(1));
             Assert.That(problems[0], Is.EqualTo("[Shmup] no 'Shmup/tuning' was found; using the built-in defaults"));
@@ -83,9 +84,9 @@ namespace Shmup.Core.Tests
             return ContentJson.Read(Src(tuning, "tuning.json"), Src(patterns, "patterns.json"), Src(enemies, "enemies.json"), Src(stage, "stage.json"), problems);
         }
 
-        private static Source Src(string json, string name)
+        private static ContentSource Src(string json, string name)
         {
-            return new Source(json.Replace('\'', '"'), name);
+            return new ContentSource(json.Replace('\'', '"'), name);
         }
     }
 }

@@ -139,11 +139,11 @@ namespace GameKit.Samples.Minimal.Tests
             Assert.That(stage.Fits(spec), Is.True);
             Assert.That(stage.Floor.name, Is.EqualTo(MinimalStage.FloorName));
             Assert.That(stage.Player.name, Is.EqualTo(MinimalStage.PlayerName));
-            Assert.That(stage.Player.localPosition, Is.EqualTo(MinimalStage.ToUnity(spec.PlayerSpawn)));
+            Assert.That(stage.Player.localPosition, Is.EqualTo(spec.PlayerSpawn.ToUnity()));
             for (var i = 0; i < spec.TargetPositions.Count; i++)
             {
                 Assert.That(stage.Targets[i].name, Is.EqualTo(MinimalStage.TargetNamePrefix + i));
-                Assert.That(stage.Targets[i].localPosition, Is.EqualTo(MinimalStage.ToUnity(spec.TargetPositions[i])));
+                Assert.That(stage.Targets[i].localPosition, Is.EqualTo(spec.TargetPositions[i].ToUnity()));
                 Assert.That(stage.Targets[i].gameObject.activeSelf, Is.True);
             }
         }
@@ -157,7 +157,7 @@ namespace GameKit.Samples.Minimal.Tests
 
             var floor = Body(stage.Floor);
             Assert.That(floor.GetComponent<MeshFilter>().sharedMesh, Is.SameAs(Resources.GetBuiltinResource<Mesh>(StandInShapes.CubeMesh)));
-            Assert.That(floor.localScale, Is.EqualTo(MinimalStage.ToUnity(spec.FloorHalfExtents * 2f)));
+            Assert.That(floor.localScale, Is.EqualTo((spec.FloorHalfExtents * 2f).ToUnity()));
             Assert.That(floor.localPosition, Is.EqualTo(new Vector3(0f, -spec.FloorHalfExtents.Y, 0f)), "the floor top is at 0");
             Assert.That(floor.GetComponent<StandInTint>().Color, Is.EqualTo(MinimalStage.FloorColor));
 
@@ -167,7 +167,7 @@ namespace GameKit.Samples.Minimal.Tests
             Assert.That(player.localPosition, Is.EqualTo(new Vector3(0f, spec.PlayerHeight / 2f, 0f)), "the capsule stands on its feet");
 
             var target = Body(stage.Targets[0]);
-            Assert.That(target.localScale, Is.EqualTo(MinimalStage.ToUnity(spec.TargetHalfExtents * 2f)));
+            Assert.That(target.localScale, Is.EqualTo((spec.TargetHalfExtents * 2f).ToUnity()));
             Assert.That(target.localPosition, Is.EqualTo(new Vector3(0f, spec.TargetHalfExtents.Y, 0f)));
             Assert.That(target.GetComponent<StandInTint>().Color, Is.EqualTo(MinimalStage.TargetColor));
         }

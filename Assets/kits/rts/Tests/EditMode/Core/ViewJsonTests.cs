@@ -58,8 +58,8 @@ namespace Rts.Core.Tests
         {
             var problems = new List<string>();
 
-            Assert.That(ViewJson.Read(new Source(null, _source), problems), Is.SameAs(ViewSpec.Default));
-            Assert.That(ViewJson.Read(new Source(Json.Of("{ 'pitch': 120 }"), _source), problems), Is.SameAs(ViewSpec.Default));
+            Assert.That(ViewJson.Read(new ContentSource(null, _source), problems), Is.SameAs(ViewSpec.Default));
+            Assert.That(ViewJson.Read(new ContentSource(Json.Of("{ 'pitch': 120 }"), _source), problems), Is.SameAs(ViewSpec.Default));
             Assert.That(problems, Has.Count.EqualTo(2));
             Assert.That(problems[0], Does.StartWith(Log.Tag));
         }

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using GameKit.Net;
+using GameKit.Runtime;
 using NUnit.Framework;
 using Shooter.Core;
 using Shooter.NetV2;

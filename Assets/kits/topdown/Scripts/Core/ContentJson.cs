@@ -9,11 +9,11 @@ namespace TopDown.Core
     public static class ContentJson
     {
         public static Content Read(
-            Source tuning,
-            Source stamina,
-            Source enemies,
-            Source behaviors,
-            Source rooms,
+            ContentSource tuning,
+            ContentSource stamina,
+            ContentSource enemies,
+            ContentSource behaviors,
+            ContentSource rooms,
             ICollection<string> problems)
         {
             if (problems == null)
@@ -46,23 +46,14 @@ namespace TopDown.Core
             return trees.Count == 0 ? Brain.DefaultTrees : trees;
         }
 
-        private static T ReadOne<T>(Source source, Func<string, string, T> parse, T fallback, ICollection<string> problems)
+        private static T ReadOne<T>(ContentSource source, Func<string, string, T> parse, T fallback, ICollection<string> problems)
         {
-            if (!source.Found)
-            {
-                problems.Add(Log.SourceMissing(source.Name));
-                return fallback;
-            }
+            return ContentSourceReader.ReadOr(source, parse, fallback, (problem, detail) => problems.Add(Describe(problem, detail)));
+        }
 
-            try
-            {
-                return parse(source.Text, source.Name);
-            }
-            catch (TuningJsonException e)
-            {
-                problems.Add(Log.SourceRejected(e.Message));
-                return fallback;
-            }
+        internal static string Describe(ContentSourceProblem problem, string detail)
+        {
+            return problem == ContentSourceProblem.Missing ? Log.SourceMissing(detail) : Log.SourceRejected(detail);
         }
     }
 }

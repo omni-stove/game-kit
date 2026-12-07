@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using GameKit.Runtime;
 using NUnit.Framework;
 using Platformer.Core;
 using Platformer.Runtime;
@@ -61,8 +62,8 @@ namespace Platformer.Tests
             var walker = Make("Walker");
             var look = new Look(entries: new[]
             {
-                new LookEntry("enemy.walker", null),
-                new LookEntry("enemy.walker", walker),
+                new LookEntry<GameObject>("enemy.walker", null),
+                new LookEntry<GameObject>("enemy.walker", walker),
                 null,
             });
 

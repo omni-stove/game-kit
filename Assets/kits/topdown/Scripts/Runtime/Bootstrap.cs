@@ -160,9 +160,9 @@ namespace TopDown.Runtime
             GameStarted?.Invoke(Game);
         }
 
-        private static Source Source(TextAsset asset, string resourcePath)
+        private static ContentSource Source(TextAsset asset, string resourcePath)
         {
-            return asset != null ? new Source(asset.text, asset.name) : new Source(null, "Resources/" + resourcePath + ".json");
+            return asset != null ? new ContentSource(asset.text, asset.name) : new ContentSource(null, "Resources/" + resourcePath + ".json");
         }
 
         private void Awake()
@@ -250,9 +250,9 @@ namespace TopDown.Runtime
                 return;
             }
 
-            var player = ArenaStage.ToUnity(Game.Player.Position);
+            var player = Game.Player.Position.ToUnity();
             var focus = player + (Vector3.up * (Content.Spec.PlayerHeight * 0.5f));
-            _camera.transform.position = player + ArenaStage.ToUnity(Content.Spec.CameraOffset);
+            _camera.transform.position = player + Content.Spec.CameraOffset.ToUnity();
             _camera.transform.LookAt(focus, Vector3.up);
         }
 

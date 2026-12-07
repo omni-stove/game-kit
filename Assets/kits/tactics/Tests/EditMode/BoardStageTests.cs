@@ -130,8 +130,8 @@ namespace Tactics.Tests
         {
             _prefab = new GameObject("CustomForest");
             var look = new Look(
-                tiles: new[] { new LookEntry(ForestVisual, _prefab) },
-                units: new[] { new LookEntry(FighterVisual, _prefab) });
+                tiles: new[] { new LookEntry<GameObject>(ForestVisual, _prefab) },
+                units: new[] { new LookEntry<GameObject>(FighterVisual, _prefab) });
 
             _stage = BoardStage.Create(Game(), look);
 

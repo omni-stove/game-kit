@@ -41,7 +41,7 @@ namespace RailShooter.Runtime
         private string _stageId = StageCatalog.OpeningId;
 
         private AudioSource _audio;
-        private FixedStep _step;
+        private GameKit.Core.FixedStep _step;
         private UnityEngine.Vector2 _pendingMouseAim;
 
         public event Action<Game> GameStarted;
@@ -195,7 +195,7 @@ namespace RailShooter.Runtime
 
             Content = ReadContent(problems);
             View = ReadView(problems);
-            _step = new FixedStep(View);
+            _step = new GameKit.Core.FixedStep(View.StepsPerSecond, View.MaxStepsPerFrame);
             var stage = PickStage(Content, _stageId, problems);
             if (stage == null)
             {
@@ -243,7 +243,7 @@ namespace RailShooter.Runtime
                 throw new InvalidOperationException("no game has started");
             }
 
-            var seconds = _step != null ? _step.StepSeconds : 1f / ViewSpec.DefaultStepsPerSecond;
+            var seconds = _step != null ? (float)_step.StepSeconds : 1f / ViewSpec.DefaultStepsPerSecond;
             Game.Step(input, seconds);
             Chase.Step(Game, seconds);
         }
@@ -378,7 +378,7 @@ namespace RailShooter.Runtime
                 Tick(input);
             }
 
-            Stage.Sync(Game, CameraRotation(), steps * _step.StepSeconds);
+            Stage.Sync(Game, CameraRotation(), steps * (float)_step.StepSeconds);
         }
 
         private void LateUpdate()
@@ -402,7 +402,7 @@ namespace RailShooter.Runtime
             }
 
             var pose = Chase.Pose(Game);
-            _camera.transform.SetPositionAndRotation(RailStage.ToUnity(pose.Position), RailStage.Rotation(pose));
+            _camera.transform.SetPositionAndRotation(pose.Position.ToUnity(), RailStage.Rotation(pose));
         }
 
         private void EnsureCamera()

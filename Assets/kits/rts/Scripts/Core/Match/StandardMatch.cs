@@ -87,7 +87,7 @@ namespace Rts.Core
             return false;
         }
 
-        public static MovementSpec ReadMovement(Source source, ICollection<string> problems)
+        public static MovementSpec ReadMovement(ContentSource source, ICollection<string> problems)
         {
             _ = problems ?? throw new ArgumentNullException(nameof(problems));
             if (!source.Found)
@@ -107,7 +107,7 @@ namespace Rts.Core
             }
         }
 
-        public static CombatSpec ReadCombat(Source source, Content content, ICollection<string> problems)
+        public static CombatSpec ReadCombat(ContentSource source, Content content, ICollection<string> problems)
         {
             _ = content ?? throw new ArgumentNullException(nameof(content));
             _ = problems ?? throw new ArgumentNullException(nameof(problems));

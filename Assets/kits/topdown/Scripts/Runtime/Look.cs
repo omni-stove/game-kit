@@ -26,7 +26,7 @@ namespace TopDown.Runtime
         private AssetOverride<GameObject> _enemy;
 
         [SerializeField]
-        private List<LookEntry> _enemies = new List<LookEntry>();
+        private List<LookEntry<GameObject>> _enemies = new List<LookEntry<GameObject>>();
 
         [SerializeField]
         private AssetOverride<GameObject> _healthBar;
@@ -44,7 +44,7 @@ namespace TopDown.Runtime
             GameObject door = null,
             GameObject player = null,
             GameObject enemy = null,
-            IEnumerable<LookEntry> enemies = null,
+            IEnumerable<LookEntry<GameObject>> enemies = null,
             GameObject healthBar = null,
             Material material = null)
         {
@@ -53,7 +53,7 @@ namespace TopDown.Runtime
             _door = door;
             _player = player;
             _enemy = enemy;
-            _enemies = new List<LookEntry>(enemies ?? Array.Empty<LookEntry>());
+            _enemies = new List<LookEntry<GameObject>>(enemies ?? Array.Empty<LookEntry<GameObject>>());
             _healthBar = healthBar;
             _material = material;
         }
@@ -69,7 +69,7 @@ namespace TopDown.Runtime
         // 種類ごとの差し替え (Enemies) に visualId が無い敵に使う。
         public AssetOverride<GameObject> Enemy => _enemy;
 
-        public IReadOnlyList<LookEntry> Enemies => _enemies;
+        public IReadOnlyList<LookEntry<GameObject>> Enemies => _enemies;
 
         // 横 (x) の 1 を体力の満タンとして、残りの割合だけ x を縮める。
         public AssetOverride<GameObject> HealthBar => _healthBar;
@@ -78,18 +78,7 @@ namespace TopDown.Runtime
 
         public GameObject EnemyPrefab(string visualId)
         {
-            if (!string.IsNullOrEmpty(visualId) && _enemies != null)
-            {
-                foreach (var entry in _enemies)
-                {
-                    if (entry != null && entry.Prefab.IsSet && string.Equals(entry.VisualId, visualId, StringComparison.Ordinal))
-                    {
-                        return entry.Prefab.Asset;
-                    }
-                }
-            }
-
-            return _enemy.Asset;
+            return LookEntries.Find(_enemies, visualId) ?? _enemy.Asset;
         }
     }
 }

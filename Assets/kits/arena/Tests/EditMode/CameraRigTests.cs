@@ -1,5 +1,6 @@
 using System;
 using Arena.Core;
+using GameKit.Runtime;
 using NUnit.Framework;
 using UnityEngine;
 using CameraRig = Arena.Runtime.CameraRig;
@@ -122,9 +123,9 @@ namespace Arena.Tests
             var content = Content.Default;
             var tight = new Content(new Spec(cameraFitMargin: 0.3f), content.Parts, content.Robots, content.Stages, content.Behaviors);
             var game = new Game(tight, RobotCatalog.BastionId, RobotCatalog.SwiftId, StageSpec.OpenId);
-            var own = Arena.Runtime.ArenaStage.ToUnity(game.First.Position);
-            var other = Arena.Runtime.ArenaStage.ToUnity(game.Second.Position);
-            var facing = Arena.Runtime.ArenaStage.ToUnity(game.First.Facing);
+            var own = game.First.Position.ToUnity();
+            var other = game.Second.Position.ToUnity();
+            var facing = game.First.Facing.ToUnity();
 
             var pose = CameraRig.Frame(game, Game.FirstId, Fov, Aspect);
             var expected = CameraRig.Frame(own, facing, other, tight.Spec.RobotHeight, tight.Spec.CameraDistance, tight.Spec.CameraHeight, 0.3f, Fov, Aspect,

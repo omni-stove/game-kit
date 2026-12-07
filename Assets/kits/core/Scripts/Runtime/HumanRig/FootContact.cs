@@ -112,12 +112,12 @@ namespace GameKit.Runtime
             _lastRotation = _space != null ? _space.rotation * _rotation : _rotation;
             var foot = _foot.rotation;
             var solved = TwoBoneIk.Solve(
-                ToNumerics(_upper.position), ToNumerics(_lower.position), ToNumerics(_foot.position),
-                ToNumerics(_upper.position + knee), ToNumerics(_lastPosition));
+                _upper.position.ToNumerics(), _lower.position.ToNumerics(), _foot.position.ToNumerics(),
+                (_upper.position + knee).ToNumerics(), _lastPosition.ToNumerics());
 
             // 腿を回すと脛も動くので、両方を解いた向きを先に求めてから混ぜる。
-            var root = ToUnity(solved.RootRotation);
-            var lower = Quaternion.Slerp(_lower.rotation, ToUnity(solved.MidRotation) * root * _lower.rotation, Weight);
+            var root = solved.RootRotation.ToUnity();
+            var lower = Quaternion.Slerp(_lower.rotation, solved.MidRotation.ToUnity() * root * _lower.rotation, Weight);
             _turns.Turn(_upper, Quaternion.Slerp(Quaternion.identity, root, Weight));
             _turns.Turn(_lower, lower * Quaternion.Inverse(_lower.rotation));
             _turns.Turn(_foot, Quaternion.Slerp(foot, _lastRotation, Weight) * Quaternion.Inverse(_foot.rotation));
@@ -168,16 +168,6 @@ namespace GameKit.Runtime
             {
                 _footRest = (rest.TryGetValue(bone.name, out var rotation) ? rotation : bone.localRotation) * _footRest;
             }
-        }
-
-        private static System.Numerics.Vector3 ToNumerics(Vector3 v)
-        {
-            return new System.Numerics.Vector3(v.x, v.y, v.z);
-        }
-
-        private static Quaternion ToUnity(System.Numerics.Quaternion q)
-        {
-            return new Quaternion(q.X, q.Y, q.Z, q.W);
         }
     }
 }

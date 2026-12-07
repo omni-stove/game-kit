@@ -57,7 +57,7 @@ namespace Rpg.Core
         }
 
         // 見つからないファイルは書いていないものとし、誰でも何でも付けられ、使える道具も店も宿も無い内容にする。
-        public static MenuSpec Read(Content content, Source source)
+        public static MenuSpec Read(Content content, ContentSource source)
         {
             if (content == null)
             {

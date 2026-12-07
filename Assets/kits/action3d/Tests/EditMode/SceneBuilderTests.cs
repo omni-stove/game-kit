@@ -4,6 +4,7 @@ using System.Linq;
 using Action3D.Core;
 using Action3D.Editor;
 using Action3D.Runtime;
+using GameKit.Runtime;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -129,11 +130,11 @@ namespace Action3D.Tests
             var bootstrap = SceneBuilder.PopulateScene(_scene, content);
 
             var camera = bootstrap.Camera.transform;
-            var start = StageView.ToUnity(content.World.Hub.Start);
+            var start = content.World.Hub.Start.ToUnity();
             var toPlayer = start - camera.position;
             Assert.That(camera.position.y, Is.GreaterThan(start.y), "the camera looks down at the player");
             Assert.That(Vector3.Dot(toPlayer, camera.forward), Is.GreaterThan(0f), "the player is in front of the camera");
-            Assert.That(Vector3.Dot(camera.forward, StageView.ToUnity(Player.Direction(0f))), Is.GreaterThan(0f), "the camera faces the way the player faces");
+            Assert.That(Vector3.Dot(camera.forward, Player.Direction(0f).ToUnity()), Is.GreaterThan(0f), "the camera faces the way the player faces");
         }
 
         [Test]
@@ -149,7 +150,7 @@ namespace Action3D.Tests
 
                 var bootstrap = SceneBuilder.PopulateScene(_scene, content, orbit, files);
 
-                var focus = StageView.ToUnity(new Orbit(orbit).Focus(content.World.Hub.Start));
+                var focus = new Orbit(orbit).Focus(content.World.Hub.Start).ToUnity();
                 Assert.That(orbit.Distance, Is.EqualTo(12f));
                 Assert.That(Vector3.Distance(bootstrap.Camera.transform.position, focus), Is.EqualTo(12f).Within(1e-3f), "nothing stands between the focus and the camera");
                 Assert.That(Vector3.Distance(focus, new Vector3(10f, focus.y, 20f)), Is.LessThan(1e-3f), "the focus is over the hub start of the given stages");

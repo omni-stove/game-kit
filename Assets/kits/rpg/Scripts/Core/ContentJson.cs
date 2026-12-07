@@ -9,7 +9,7 @@ namespace Rpg.Core
     // 見つからないファイルは書いていないものとし、その分の既定 (ステータスとレベル曲線と決まりはキットの既定、他は無し) を使う。
     public static class ContentJson
     {
-        public static Content Read(Func<ContentFile, Source> load)
+        public static Content Read(Func<ContentFile, ContentSource> load)
         {
             if (load == null)
             {

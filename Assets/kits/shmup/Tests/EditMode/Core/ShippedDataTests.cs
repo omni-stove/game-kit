@@ -202,9 +202,9 @@ namespace Shmup.Core.Tests
             return ContentJson.Read(Source("tuning.json"), Source("patterns.json"), Source("enemies.json"), Source("stage.json"), problems);
         }
 
-        private static Source Source(string file)
+        private static ContentSource Source(string file)
         {
-            return new Source(File.ReadAllText(PathOf(file)), file);
+            return new ContentSource(File.ReadAllText(PathOf(file)), file);
         }
 
         private static JsonNode Member(JsonNode node, string name)

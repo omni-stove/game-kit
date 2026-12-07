@@ -9,11 +9,11 @@ namespace Tactics.Core
     public static class ContentJson
     {
         public static Content Read(
-            Source rules,
-            Source terrain,
-            Source units,
-            Source ai,
-            Source map,
+            ContentSource rules,
+            ContentSource terrain,
+            ContentSource units,
+            ContentSource ai,
+            ContentSource map,
             ICollection<string> problems)
         {
             if (problems == null)
@@ -38,23 +38,14 @@ namespace Tactics.Core
             }
         }
 
-        private static T ReadOne<T>(Source source, Func<string, string, T> parse, T fallback, ICollection<string> problems)
+        private static T ReadOne<T>(ContentSource source, Func<string, string, T> parse, T fallback, ICollection<string> problems)
         {
-            if (!source.Found)
-            {
-                problems.Add(Log.SourceMissing(source.Name));
-                return fallback;
-            }
+            return ContentSourceReader.ReadOr(source, parse, fallback, (problem, detail) => problems.Add(Describe(problem, detail)));
+        }
 
-            try
-            {
-                return parse(source.Text, source.Name);
-            }
-            catch (TuningJsonException e)
-            {
-                problems.Add(Log.SourceRejected(e.Message));
-                return fallback;
-            }
+        internal static string Describe(ContentSourceProblem problem, string detail)
+        {
+            return problem == ContentSourceProblem.Missing ? Log.SourceMissing(detail) : Log.SourceRejected(detail);
         }
     }
 }

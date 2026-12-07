@@ -27,7 +27,7 @@ namespace RailShooter.Runtime
         private AssetOverride<GameObject> _bossPart;
 
         [SerializeField]
-        private List<LookEntry> _entries = new List<LookEntry>();
+        private List<LookEntry<GameObject>> _entries = new List<LookEntry<GameObject>>();
 
         [SerializeField]
         private AssetOverride<GameObject> _shot;
@@ -57,7 +57,7 @@ namespace RailShooter.Runtime
             GameObject lockMark = null,
             GameObject enemy = null,
             GameObject bossPart = null,
-            IEnumerable<LookEntry> entries = null,
+            IEnumerable<LookEntry<GameObject>> entries = null,
             GameObject shot = null,
             GameObject homingShot = null,
             GameObject enemyShot = null,
@@ -70,7 +70,7 @@ namespace RailShooter.Runtime
             _lockMark = lockMark;
             _enemy = enemy;
             _bossPart = bossPart;
-            _entries = new List<LookEntry>(entries ?? Array.Empty<LookEntry>());
+            _entries = new List<LookEntry<GameObject>>(entries ?? Array.Empty<LookEntry<GameObject>>());
             _shot = shot;
             _homingShot = homingShot;
             _enemyShot = enemyShot;
@@ -93,7 +93,7 @@ namespace RailShooter.Runtime
         public AssetOverride<GameObject> BossPart => _bossPart;
 
         // 敵とボスの部位の visualId ごとの差し替え。
-        public IReadOnlyList<LookEntry> Entries => _entries;
+        public IReadOnlyList<LookEntry<GameObject>> Entries => _entries;
 
         public AssetOverride<GameObject> Shot => _shot;
 
@@ -111,35 +111,17 @@ namespace RailShooter.Runtime
 
         public GameObject EnemyPrefab(string visualId)
         {
-            return Entry(visualId) ?? _enemy.Asset;
+            return LookEntries.Find(_entries, visualId) ?? _enemy.Asset;
         }
 
         public GameObject BossPartPrefab(string visualId)
         {
-            return Entry(visualId) ?? _bossPart.Asset;
+            return LookEntries.Find(_entries, visualId) ?? _bossPart.Asset;
         }
 
         public GameObject HomingShotPrefab()
         {
             return _homingShot.IsSet ? _homingShot.Asset : _shot.Asset;
-        }
-
-        private GameObject Entry(string visualId)
-        {
-            if (string.IsNullOrEmpty(visualId) || _entries == null)
-            {
-                return null;
-            }
-
-            foreach (var entry in _entries)
-            {
-                if (entry != null && entry.Prefab.IsSet && string.Equals(entry.VisualId, visualId, StringComparison.Ordinal))
-                {
-                    return entry.Prefab.Asset;
-                }
-            }
-
-            return null;
         }
     }
 }

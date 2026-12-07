@@ -1,6 +1,7 @@
 using System;
 using Arena.Core;
 using Arena.Core.Net;
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Arena.Runtime
@@ -107,9 +108,9 @@ namespace Arena.Runtime
             var other = own == game.First ? game.Second : game.First;
             var spec = game.Content.Spec;
             return Frame(
-                ArenaStage.ToUnity(own.Position),
-                ArenaStage.ToUnity(own.Facing),
-                ArenaStage.ToUnity(other.Position),
+                own.Position.ToUnity(),
+                own.Facing.ToUnity(),
+                other.Position.ToUnity(),
                 spec.RobotHeight,
                 spec.CameraDistance,
                 spec.CameraHeight,
@@ -141,9 +142,9 @@ namespace Arena.Runtime
 
             var spec = game.Content.Spec;
             return Frame(
-                ArenaStage.ToUnity(own.Position),
-                ArenaStage.ToUnity(own.Facing),
-                ArenaStage.ToUnity(other.Position),
+                own.Position.ToUnity(),
+                own.Facing.ToUnity(),
+                other.Position.ToUnity(),
                 spec.RobotHeight,
                 spec.CameraDistance,
                 spec.CameraHeight,

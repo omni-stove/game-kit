@@ -15,25 +15,25 @@ namespace Rts.Runtime
         private AssetOverride<GameObject> _tile;
 
         [SerializeField]
-        private List<LookEntry> _tiles = new List<LookEntry>();
+        private List<LookEntry<GameObject>> _tiles = new List<LookEntry<GameObject>>();
 
         [SerializeField]
         private AssetOverride<GameObject> _unit;
 
         [SerializeField]
-        private List<LookEntry> _units = new List<LookEntry>();
+        private List<LookEntry<GameObject>> _units = new List<LookEntry<GameObject>>();
 
         [SerializeField]
         private AssetOverride<GameObject> _building;
 
         [SerializeField]
-        private List<LookEntry> _buildings = new List<LookEntry>();
+        private List<LookEntry<GameObject>> _buildings = new List<LookEntry<GameObject>>();
 
         [SerializeField]
         private AssetOverride<GameObject> _site;
 
         [SerializeField]
-        private List<LookEntry> _sites = new List<LookEntry>();
+        private List<LookEntry<GameObject>> _sites = new List<LookEntry<GameObject>>();
 
         [SerializeField]
         private AssetOverride<GameObject> _selectionRing;
@@ -65,13 +65,13 @@ namespace Rts.Runtime
 
         public Look(
             GameObject tile = null,
-            IEnumerable<LookEntry> tiles = null,
+            IEnumerable<LookEntry<GameObject>> tiles = null,
             GameObject unit = null,
-            IEnumerable<LookEntry> units = null,
+            IEnumerable<LookEntry<GameObject>> units = null,
             GameObject building = null,
-            IEnumerable<LookEntry> buildings = null,
+            IEnumerable<LookEntry<GameObject>> buildings = null,
             GameObject site = null,
-            IEnumerable<LookEntry> sites = null,
+            IEnumerable<LookEntry<GameObject>> sites = null,
             GameObject selectionRing = null,
             GameObject fog = null,
             GameObject explored = null,
@@ -82,13 +82,13 @@ namespace Rts.Runtime
             Material material = null)
         {
             _tile = tile;
-            _tiles = new List<LookEntry>(tiles ?? Array.Empty<LookEntry>());
+            _tiles = new List<LookEntry<GameObject>>(tiles ?? Array.Empty<LookEntry<GameObject>>());
             _unit = unit;
-            _units = new List<LookEntry>(units ?? Array.Empty<LookEntry>());
+            _units = new List<LookEntry<GameObject>>(units ?? Array.Empty<LookEntry<GameObject>>());
             _building = building;
-            _buildings = new List<LookEntry>(buildings ?? Array.Empty<LookEntry>());
+            _buildings = new List<LookEntry<GameObject>>(buildings ?? Array.Empty<LookEntry<GameObject>>());
             _site = site;
-            _sites = new List<LookEntry>(sites ?? Array.Empty<LookEntry>());
+            _sites = new List<LookEntry<GameObject>>(sites ?? Array.Empty<LookEntry<GameObject>>());
             _selectionRing = selectionRing;
             _fog = fog;
             _explored = explored;
@@ -102,20 +102,20 @@ namespace Rts.Runtime
         // 地形ごとの差し替え (Tiles) に visualId が無い地形に使う。
         public AssetOverride<GameObject> Tile => _tile;
 
-        public IReadOnlyList<LookEntry> Tiles => _tiles;
+        public IReadOnlyList<LookEntry<GameObject>> Tiles => _tiles;
 
         public AssetOverride<GameObject> Unit => _unit;
 
-        public IReadOnlyList<LookEntry> Units => _units;
+        public IReadOnlyList<LookEntry<GameObject>> Units => _units;
 
         public AssetOverride<GameObject> Building => _building;
 
-        public IReadOnlyList<LookEntry> Buildings => _buildings;
+        public IReadOnlyList<LookEntry<GameObject>> Buildings => _buildings;
 
         // 資源の種類 (resources の visualId) ごとに引く。
         public AssetOverride<GameObject> Site => _site;
 
-        public IReadOnlyList<LookEntry> Sites => _sites;
+        public IReadOnlyList<LookEntry<GameObject>> Sites => _sites;
 
         public AssetOverride<GameObject> SelectionRing => _selectionRing;
 
@@ -138,28 +138,12 @@ namespace Rts.Runtime
 
         public AssetOverride<Material> Material => _material;
 
-        public GameObject TilePrefab(string visualId) => Find(_tiles, visualId, _tile);
+        public GameObject TilePrefab(string visualId) => LookEntries.Find(_tiles, visualId) ?? _tile.Asset;
 
-        public GameObject UnitPrefab(string visualId) => Find(_units, visualId, _unit);
+        public GameObject UnitPrefab(string visualId) => LookEntries.Find(_units, visualId) ?? _unit.Asset;
 
-        public GameObject BuildingPrefab(string visualId) => Find(_buildings, visualId, _building);
+        public GameObject BuildingPrefab(string visualId) => LookEntries.Find(_buildings, visualId) ?? _building.Asset;
 
-        public GameObject SitePrefab(string visualId) => Find(_sites, visualId, _site);
-
-        private static GameObject Find(List<LookEntry> entries, string visualId, AssetOverride<GameObject> fallback)
-        {
-            if (!string.IsNullOrEmpty(visualId) && entries != null)
-            {
-                foreach (var entry in entries)
-                {
-                    if (entry != null && entry.Prefab.IsSet && string.Equals(entry.VisualId, visualId, StringComparison.Ordinal))
-                    {
-                        return entry.Prefab.Asset;
-                    }
-                }
-            }
-
-            return fallback.Asset;
-        }
+        public GameObject SitePrefab(string visualId) => LookEntries.Find(_sites, visualId) ?? _site.Asset;
     }
 }

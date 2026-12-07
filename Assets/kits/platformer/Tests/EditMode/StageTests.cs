@@ -60,9 +60,9 @@ namespace Platformer.Tests
                 savePoint: Prefab("CustomSavePoint"),
                 entries: new[]
                 {
-                    new LookEntry("enemy.walker", Prefab("CustomWalker")),
-                    new LookEntry("ability.dash", Prefab("CustomDashOrb")),
-                    new LookEntry("room.entry", Prefab("CustomEntryBackdrop")),
+                    new LookEntry<GameObject>("enemy.walker", Prefab("CustomWalker")),
+                    new LookEntry<GameObject>("ability.dash", Prefab("CustomDashOrb")),
+                    new LookEntry<GameObject>("room.entry", Prefab("CustomEntryBackdrop")),
                 });
             var game = new Game(Content.Default);
 
@@ -77,7 +77,7 @@ namespace Platformer.Tests
         [Test]
         public void AnEntryForAnotherVisualIdLeavesAStandIn()
         {
-            var look = new Look(entries: new[] { new LookEntry("enemy.chaser", Prefab("CustomChaser")), new LookEntry("enemy.walker", null) });
+            var look = new Look(entries: new[] { new LookEntry<GameObject>("enemy.chaser", Prefab("CustomChaser")), new LookEntry<GameObject>("enemy.walker", null) });
             var game = new Game(Content.Default);
 
             var stage = Create(game, look);
