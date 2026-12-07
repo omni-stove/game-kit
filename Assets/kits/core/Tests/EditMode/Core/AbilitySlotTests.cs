@@ -149,6 +149,32 @@ namespace GameKit.Core.Tests
             Assert.That(slot.Tick(100f), Is.EqualTo(AbilitySlotStep.None));
             Assert.That(slot.Charges, Is.Zero);
             Assert.That(float.IsPositiveInfinity(slot.SecondsUntilReady), Is.True);
+            Assert.That(float.IsPositiveInfinity(slot.RechargeRemaining), Is.True);
+            Assert.That(slot.RechargeElapsed, Is.Zero, "nothing counts toward a charge that never comes back");
+        }
+
+        [Test]
+        public void WithoutWindupTheSlotCountsLikeCooldownCharges()
+        {
+            var slot = new AbilitySlot(new AbilitySpec(2, 2f, 0.5f, 0f));
+            var cooldown = new CooldownCharges(new CooldownSpec("dash", 2, 2f, 0.5f));
+
+            foreach (var delta in new[] { 0f, 0.25f, 0.5f, 1f, 0.25f, 3f })
+            {
+                var started = slot.TryStart();
+                slot.End();
+
+                Assert.That(started, Is.EqualTo(cooldown.TryUse() == CooldownBlock.None));
+
+                var recharged = (slot.Tick(delta) & AbilitySlotStep.Recharged) != 0;
+
+                Assert.That(recharged, Is.EqualTo(cooldown.Tick(delta) > 0));
+                Assert.That(slot.Charges, Is.EqualTo(cooldown.Charges));
+                Assert.That(slot.CooldownRemaining, Is.EqualTo(cooldown.CooldownRemaining));
+                Assert.That(slot.RechargeElapsed, Is.EqualTo(cooldown.ChargeElapsed));
+                Assert.That(slot.RechargeRemaining, Is.EqualTo(cooldown.ChargeRemaining));
+                Assert.That(slot.SecondsUntilReady, Is.EqualTo(cooldown.SecondsUntilReady));
+            }
         }
 
         [Test]

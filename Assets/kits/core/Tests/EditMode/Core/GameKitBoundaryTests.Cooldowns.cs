@@ -10,12 +10,14 @@ namespace GameKit.Core.Tests
                 typeof(CooldownBlock),
                 typeof(CooldownCharges),
                 typeof(CooldownJson),
+                typeof(Countdown),
             },
             new[]
             {
                 typeof(CooldownSpec),
                 typeof(CooldownCharges),
                 typeof(CooldownJson),
+                typeof(Countdown),
             });
     }
 }

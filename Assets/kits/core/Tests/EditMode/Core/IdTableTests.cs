@@ -110,6 +110,25 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void TheGivenParamNameNamesTheList()
+        {
+            var twice = Assert.Throws<ArgumentException>(
+                () => new IdTable<Kind>(new[] { _worker, new Kind("worker") }, k => k.Id, "units", true, "roster"));
+            var withNull = Assert.Throws<ArgumentException>(() => new IdTable<Kind>(new[] { _worker, null }, k => k.Id, "units", true, "roster"));
+            var withoutId = Assert.Throws<ArgumentException>(() => new IdTable<Kind>(new[] { new Kind(null) }, k => k.Id, "units", true, "roster"));
+            var empty = Assert.Throws<ArgumentException>(() => new IdTable<Kind>(Array.Empty<Kind>(), k => k.Id, "units", false, "roster"));
+
+            Assert.That(twice.ParamName, Is.EqualTo("roster"));
+            Assert.That(twice.Message, Does.StartWith("roster contains the id 'worker' twice"));
+            Assert.That(withNull.ParamName, Is.EqualTo("roster"));
+            Assert.That(withNull.Message, Does.StartWith("roster must not contain null"));
+            Assert.That(withoutId.Message, Does.StartWith("roster has an entry without an id"));
+            Assert.That(empty.ParamName, Is.EqualTo("roster"));
+            Assert.That(empty.Message, Does.StartWith("units must list at least one entry"));
+            Assert.Throws<ArgumentException>(() => new IdTable<Kind>(new[] { _worker }, k => k.Id, "units", true, " "));
+        }
+
+        [Test]
         public void MissingArgumentsAreRefused()
         {
             Assert.Throws<ArgumentNullException>(() => new IdTable<Kind>(null, k => k.Id, "units", true));

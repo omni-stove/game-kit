@@ -133,14 +133,14 @@ namespace GameKit.Core.Tests
             var error = Assert.Throws<TuningJsonException>(
                 () => ProgressionJson.Parse("{\"unlocks\": [{\"id\": \"a\", \"level\": 2}, {\"id\": \"a\", \"level\": 3}]}", "progression.json"));
 
-            Assert.That(error.Message, Does.StartWith("progression JSON 'progression.json' item 'unlocks' is invalid: duplicate unlock id 'a'"));
+            Assert.That(error.Message, Does.StartWith("progression JSON 'progression.json' item 'unlocks' is invalid: unlocks contains the id 'a' twice"));
             Assert.That(error.InnerException, Is.InstanceOf<ArgumentException>());
 
             var tag = Assert.Throws<TuningJsonException>(
                 () => ProgressionJson.Parse(
                     "{\"killTags\": [{\"tag\": \"headshot\", \"xp\": 5}, {\"tag\": \"headshot\", \"xp\": 6}]}", "progression.json"));
 
-            Assert.That(tag.Message, Does.StartWith("progression JSON 'progression.json' item 'killTags' is invalid: duplicate kill tag 'headshot'"));
+            Assert.That(tag.Message, Does.StartWith("progression JSON 'progression.json' item 'killTags' is invalid: killTags contains the id 'headshot' twice"));
         }
 
         [Test]

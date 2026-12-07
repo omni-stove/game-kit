@@ -137,6 +137,23 @@ namespace GameKit.Core
             return string.IsNullOrWhiteSpace(id) ? string.Empty : id.Trim();
         }
 
+        // 書かなくてよい参照と書かねばならない Id で、空白だけの Id の扱いと前後の空白の落とし方を同じにする。
+        public static string RequiredReferenceId(string id, string paramName)
+        {
+            var trimmed = ReferenceId(id);
+            if (trimmed.Length == 0)
+            {
+                throw new ArgumentException(paramName + " must not be empty", paramName);
+            }
+
+            return trimmed;
+        }
+
+        public static bool IsReferenceId(string id)
+        {
+            return ReferenceId(id).Length > 0;
+        }
+
         public static string NameKey(string nameKey)
         {
             return string.IsNullOrWhiteSpace(nameKey) ? string.Empty : nameKey.Trim();

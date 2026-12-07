@@ -12,10 +12,12 @@ namespace GameKit.Core.Tests
                 typeof(BvhWorldCollision),
                 typeof(WorldGeometry),
                 typeof(CapsuleMover),
+                typeof(MinHeap),
             },
             new[]
             {
                 typeof(WorldGeometry),
+                typeof(MinHeap),
             });
     }
 }

@@ -1,10 +1,12 @@
+using System;
 using System.Collections.Generic;
 
-namespace GameKit.Navigation
+namespace GameKit.World
 {
-    internal sealed class MinHeap
+    // 経路探索 (GameKit.Navigation) と流れ場 (GameKit.Core) の両方が使うので、どちらも参照する GameKit.World に置く。
+    public sealed class MinHeap
     {
-        private readonly List<(float Key, int Value)> _items = new List<(float Key, int Value)>();
+        private readonly List<(float Key, int Value)> _items;
         private readonly bool _tieByValue;
 
         public MinHeap()
@@ -13,11 +15,26 @@ namespace GameKit.Navigation
         }
 
         // 格子の探索は同じキーのマスを小さい番号から取り出させ、同じ費用の経路が 2 つあるときに毎回同じ方を選ぶ。
-        // メッシュの探索は値で並べない。並べ方を変えると、これまでの経路が変わるため。
+        // メッシュの探索と流れ場は値で並べない。並べ方を変えると、これまでの経路や流れの向きが変わるため。
         public MinHeap(bool tieByValue)
+            : this(tieByValue, 0)
         {
-            _tieByValue = tieByValue;
         }
+
+        public MinHeap(bool tieByValue, int capacity)
+        {
+            if (capacity < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(capacity), capacity, "capacity must not be negative");
+            }
+
+            _tieByValue = tieByValue;
+            _items = new List<(float Key, int Value)>(capacity);
+        }
+
+        public bool TieByValue => _tieByValue;
+
+        public int Count => _items.Count;
 
         public void Clear()
         {

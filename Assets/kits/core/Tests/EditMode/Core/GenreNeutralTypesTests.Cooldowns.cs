@@ -10,6 +10,7 @@ namespace GameKit.Core.Tests
             typeof(CooldownBlock),
             typeof(CooldownCharges),
             typeof(CooldownJson),
+            typeof(Countdown),
         };
     }
 }

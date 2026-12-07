@@ -159,6 +159,51 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void RefundGivesBackOneChargeAndClearsTheWait()
+        {
+            var cooldown = new CooldownCharges(new CooldownSpec("dash", 2, 4f, 0.5f));
+            cooldown.TryUse();
+            cooldown.Tick(1f);
+
+            cooldown.Refund();
+
+            Assert.That(cooldown.Charges, Is.EqualTo(2));
+            Assert.That(cooldown.CooldownRemaining, Is.EqualTo(0f));
+            Assert.That(cooldown.ChargeElapsed, Is.EqualTo(0f), "full again, so nothing is charging");
+            Assert.That(cooldown.CanUse, Is.True);
+
+            cooldown.Refund();
+
+            Assert.That(cooldown.Charges, Is.EqualTo(2), "a refund does not go past the max");
+        }
+
+        [Test]
+        public void ARefundThatLeavesItShortKeepsTheChargeTime()
+        {
+            var cooldown = new CooldownCharges(new CooldownSpec("bomb", 3, 2f, 1f));
+            cooldown.TryUse();
+            cooldown.Tick(1f);
+            cooldown.TryUse();
+            cooldown.Tick(0.5f);
+
+            cooldown.Refund();
+
+            Assert.That(cooldown.Charges, Is.EqualTo(2));
+            Assert.That(cooldown.CooldownRemaining, Is.EqualTo(0f));
+            Assert.That(cooldown.ChargeElapsed, Is.EqualTo(1.5f));
+        }
+
+        [Test]
+        public void ASpecAlwaysRecharges()
+        {
+            var cooldown = new CooldownCharges(new CooldownSpec("dash", 1, 2f));
+
+            Assert.That(cooldown.Recharges, Is.True);
+            Assert.That(cooldown.MaxCharges, Is.EqualTo(1));
+            Assert.That(cooldown.Spec.Id, Is.EqualTo("dash"));
+        }
+
+        [Test]
         public void BadArgumentsAreRefused()
         {
             var cooldown = new CooldownCharges(new CooldownSpec("dash"));

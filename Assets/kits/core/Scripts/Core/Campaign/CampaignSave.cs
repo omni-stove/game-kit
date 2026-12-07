@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text;
 
@@ -179,28 +178,14 @@ namespace GameKit.Core
                 throw new ArgumentNullException(nameof(objectives));
             }
 
-            var list = new List<ObjectiveProgress>();
-            var ids = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var objective in objectives)
-            {
-                if (objective == null)
-                {
-                    throw new ArgumentException("objectives must not contain null", nameof(objectives));
-                }
-
-                if (!ids.Add(objective.Id))
-                {
-                    throw new ArgumentException($"duplicate objective id '{objective.Id}'", nameof(objectives));
-                }
-
-                list.Add(objective);
-            }
+            var table = new IdTable<ObjectiveProgress>(
+                new List<ObjectiveProgress>(objectives), objective => objective.Id, "objectives", true, nameof(objectives));
 
             Version = CampaignSave.CurrentVersion;
             MissionId = missionId;
             CheckpointId = checkpointId ?? string.Empty;
             Health = health;
-            Objectives = new ReadOnlyCollection<ObjectiveProgress>(list);
+            Objectives = table.Items;
             Part = part ?? throw new ArgumentNullException(nameof(part));
         }
 
