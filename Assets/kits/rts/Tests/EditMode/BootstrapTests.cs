@@ -36,12 +36,7 @@ namespace Rts.Tests
         [TearDown]
         public void TearDown()
         {
-            if (_bootstrap.Stage != null)
-            {
-                Object.DestroyImmediate(_bootstrap.Stage.gameObject);
-            }
-
-            _bootstrap.Minimap?.Dispose();
+            _bootstrap.End();
             Object.DestroyImmediate(_host);
             _camera.targetTexture = null;
             Object.DestroyImmediate(_camera.gameObject);
@@ -99,6 +94,63 @@ namespace Rts.Tests
 
             Assert.That(seenInStepped, Is.GreaterThan(0));
             Assert.That(leftAfterStep, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void EventsFromOutsideATickAreReadAtTheNextStep()
+        {
+            Begin();
+            var game = _bootstrap.Game;
+            var soldier = UnitOf(TestMatches.RedSoldier);
+            game.Damage(soldier.Id, soldier.Health);
+            var destroyed = game.Events[game.Events.Count - 1];
+            Assert.That(destroyed.Kind, Is.EqualTo(MatchEventKind.UnitDestroyed));
+            Assert.That(destroyed.Tick, Is.EqualTo(0), "it happened before the first tick");
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Log, RtsMatchLog.Describe(destroyed));
+
+            StepOnce();
+        }
+
+        [Test]
+        public void OnlyDestructionsThePlayerCouldSeeAreHeard()
+        {
+            Begin();
+            var heard = new List<int>();
+            var unheard = new List<int>();
+            _bootstrap.Stepped += match =>
+            {
+                foreach (var e in match.Game.Events)
+                {
+                    if (e.Kind == MatchEventKind.UnitDestroyed)
+                    {
+                        (_bootstrap.HearsDestruction(e) ? heard : unheard).Add(e.EntityId);
+                    }
+                }
+            };
+            var game = _bootstrap.Game;
+
+            // 赤の兵は青の兵から見え、赤の作業員は霧の中にいる。
+            game.Damage(TestMatches.RedSoldier, UnitOf(TestMatches.RedSoldier).Health);
+            game.Damage(TestMatches.RedWorker, UnitOf(TestMatches.RedWorker).Health);
+            game.Damage(TestMatches.BlueWorkerA, UnitOf(TestMatches.BlueWorkerA).Health);
+            StepOnce();
+
+            Assert.That(heard, Is.EqualTo(new[] { TestMatches.RedSoldier, TestMatches.BlueWorkerA }));
+            Assert.That(unheard, Is.EqualTo(new[] { TestMatches.RedWorker }));
+        }
+
+        [Test]
+        public void EndRemovesTheStageAndTheMinimap()
+        {
+            Begin();
+            var stage = _bootstrap.Stage;
+
+            _bootstrap.End();
+
+            Assert.That(stage == null, Is.True);
+            Assert.That(_bootstrap.Stage, Is.Null);
+            Assert.That(_bootstrap.Minimap, Is.Null);
+            Assert.That(_bootstrap.Match, Is.Null);
         }
 
         [Test]

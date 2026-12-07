@@ -639,7 +639,7 @@ namespace Shooter.Server.Eos.Tests
 
             var attributes = ByKey(_backend.CreatedAttributes);
             Assert.That(attributes.ContainsKey(ServerLobby.PrivateKey), Is.False);
-            Assert.That(attributes.ContainsKey(ServerLobby.JoinCodeKey), Is.False);
+            Assert.That(attributes.ContainsKey(ServerLobby.JoinCodeHashKey), Is.False);
         }
 
         [Test]
@@ -662,7 +662,7 @@ namespace Shooter.Server.Eos.Tests
             var attributes = ByKey(_backend.CreatedAttributes);
             Assert.That(attributes[ServerLobby.PrivateKey].IsText, Is.False);
             Assert.That(attributes[ServerLobby.PrivateKey].Number, Is.EqualTo(1));
-            Assert.That(attributes[ServerLobby.JoinCodeKey].Text, Is.EqualTo("FRIENDS"));
+            Assert.That(attributes[ServerLobby.JoinCodeHashKey].Text, Is.EqualTo(JoinCode.Hash("FRIENDS")));
         }
 
         [Test]
@@ -686,7 +686,7 @@ namespace Shooter.Server.Eos.Tests
             Assert.That(_backend.Creates, Is.EqualTo(2));
             var attributes = ByKey(_backend.CreatedAttributes);
             Assert.That(attributes[ServerLobby.PrivateKey].Number, Is.EqualTo(1));
-            Assert.That(attributes[ServerLobby.JoinCodeKey].Text, Is.EqualTo("ABC234"));
+            Assert.That(attributes[ServerLobby.JoinCodeHashKey].Text, Is.EqualTo(JoinCode.Hash("ABC234")));
         }
 
         [Test]

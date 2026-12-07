@@ -10,6 +10,8 @@ namespace Action3D.Core.Tests
         private static readonly PickupSpec _second = TestWorld.Star("a.2", 5f, 5f);
         private static readonly PickupSpec _coin = new PickupSpec("a.coin", new Vector3(-10f, 1f, -10f));
 
+        private static readonly string[] _remainingStars = { "a.1" };
+
         private static Content World()
         {
             return TestWorld.With(
@@ -77,17 +79,73 @@ namespace Action3D.Core.Tests
         }
 
         [Test]
+        public void ASaveNamingStarsThatAreGoneKeepsTheRemainingStarsAndCoins()
+        {
+            var storage = new MemoryStorage();
+            storage.Slots[Game.DefaultSaveSlot] = "{ \"version\": 1, \"stars\": [\"gone.star\", \"a.1\"], "
+                + "\"bestCoins\": [{ \"stage\": \"gone\", \"coins\": 5 }, { \"stage\": \"a\", \"coins\": 3 }] }";
+            var lines = new List<string>();
+
+            var game = new Game(World(), storage, log: lines.Add);
+
+            Assert.That(game.StarCount, Is.EqualTo(1));
+            Assert.That(game.IsStarTaken("a.1"), Is.True);
+            Assert.That(game.BestCoins("a"), Is.EqualTo(3));
+            Assert.That(game.BestCoins("gone"), Is.EqualTo(0));
+            Assert.That(game.LastSave.Stars, Is.EqualTo(_remainingStars));
+            Assert.That(lines[0], Is.EqualTo("[Action3D] action3d save JSON 'action3d' item 'stars[0]' names the star 'gone.star', which is not in the stages; reading the rest of the save without it"));
+            Assert.That(lines[1], Does.Contain("'bestCoins[0].stage'").And.Contain("'gone'"));
+
+            // 次に取った星で、残った星と新しい星だけのセーブに書き直す。
+            TestWorld.FetchStar(game, 0, _second);
+            Assert.That(storage.Slots[Game.DefaultSaveSlot], Does.Contain("\"stars\": [\"a.1\", \"a.2\"]").And.Not.Contain("gone"));
+        }
+
+        [Test]
         public void ABrokenSaveIsReportedAndStartsWithNoStars()
         {
             var storage = new MemoryStorage();
-            storage.Slots[Game.DefaultSaveSlot] = "{ \"version\": 1, \"stars\": [\"nowhere\"], \"bestCoins\": [] }";
+            storage.Slots[Game.DefaultSaveSlot] = "{ \"version\": 1, \"stars\": [\"a.1\", \"a.1\"], \"bestCoins\": [] }";
             var lines = new List<string>();
 
             var game = new Game(World(), storage, log: lines.Add);
 
             Assert.That(game.StarCount, Is.EqualTo(0));
             Assert.That(game.LastSave, Is.Null);
-            Assert.That(lines[0], Does.StartWith("[Action3D] ").And.Contain("stars[0]").And.Contain("nowhere").And.EndWith("; starting with no stars"));
+            Assert.That(lines[0], Does.StartWith("[Action3D] ").And.Contain("stars[1]").And.EndWith("; starting with no stars"));
+        }
+
+        [TestCase("{ \"version\": ")]
+        [TestCase("{ \"version\": 2, \"stars\": [], \"bestCoins\": [] }")]
+        public void ABrokenSaveIsNotWrittenOverWhenAStarIsTaken(string broken)
+        {
+            var storage = new MemoryStorage();
+            storage.Slots[Game.DefaultSaveSlot] = broken;
+            var lines = new List<string>();
+            var game = new Game(World(), storage, log: lines.Add);
+            var saves = new List<Progress>();
+            game.Saved += saves.Add;
+
+            TakeCoinThenStar(game, _first);
+
+            Assert.That(storage.Slots[Game.DefaultSaveSlot], Is.EqualTo(broken));
+            Assert.That(game.IsStarTaken("a.1"), Is.True);
+            Assert.That(game.Current.Id, Is.EqualTo(TestWorld.HubId));
+            Assert.That(saves, Is.Empty);
+            Assert.That(game.LastSave, Is.Null);
+            Assert.That(lines, Does.Contain("[Action3D] the save 'action3d' could not be read, so it is left as it is; playing on with 1 stars, but they are not kept"));
+        }
+
+        [Test]
+        public void AnEmptySlotIsWrittenWhenAStarIsTaken()
+        {
+            var storage = new MemoryStorage();
+            var game = new Game(World(), storage);
+
+            Assert.That(storage.Slots, Is.Empty);
+            TakeCoinThenStar(game, _first);
+
+            Assert.That(storage.Slots, Does.ContainKey(Game.DefaultSaveSlot));
         }
 
         [Test]
@@ -103,6 +161,22 @@ namespace Action3D.Core.Tests
         }
 
         [Test]
+        public void ASaveThatCannotBeReadIsNotWrittenOverEvenAfterTheStorageRecovers()
+        {
+            var storage = new MemoryStorage { FailReads = true };
+            storage.Slots[Game.DefaultSaveSlot] = "kept";
+            var game = new Game(World(), storage);
+            storage.FailReads = false;
+
+            TakeCoinThenStar(game, _first);
+            game.Restart();
+            TestWorld.FetchStar(game, 0, _second);
+
+            Assert.That(storage.Slots[Game.DefaultSaveSlot], Is.EqualTo("kept"));
+            Assert.That(game.StarCount, Is.EqualTo(2));
+        }
+
+        [Test]
         public void ASaveThatCannotBeWrittenIsLoggedAndPlayGoesOn()
         {
             var storage = new MemoryStorage { FailWrites = true };
@@ -115,6 +189,25 @@ namespace Action3D.Core.Tests
             Assert.That(game.LastSave, Is.Null);
             Assert.That(game.Current.Id, Is.EqualTo(TestWorld.HubId));
             Assert.That(lines, Does.Contain("[Action3D] could not write the save (the disk is full); playing on, but the stars taken since the last save are not kept"));
+        }
+
+        [Test]
+        public void StarsThatCouldNotBeWrittenAreKeptThroughARestart()
+        {
+            var storage = new MemoryStorage { FailWrites = true };
+            var game = new Game(World(), storage);
+
+            TakeCoinThenStar(game, _first);
+            game.Restart();
+
+            Assert.That(game.IsStarTaken("a.1"), Is.True);
+            Assert.That(game.BestCoins("a"), Is.EqualTo(1));
+            Assert.That(game.Lives, Is.EqualTo(Spec.Default.Lives));
+
+            // 置き場が直れば、次に取った星で書けなかった星も書く。
+            storage.FailWrites = false;
+            TestWorld.FetchStar(game, 0, _second);
+            Assert.That(storage.Slots[Game.DefaultSaveSlot], Does.Contain("\"stars\": [\"a.1\", \"a.2\"]"));
         }
     }
 }

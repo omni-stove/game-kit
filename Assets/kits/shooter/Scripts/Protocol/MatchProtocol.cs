@@ -16,6 +16,12 @@ namespace Shooter.Protocol
         // それだと既存のサーバーとクライアントのソケット名が変わり、互いにつながらなくなるため。
         public const string EosSocketName = "shooter";
 
+        // Game Kit の既定 (DisconnectReasons.DefaultPrefix) にしないのは、それだと既存のサーバーとクライアントの切断理由が変わり、
+        // 互いに送った理由を分けられなくなるため。
+        public const string DisconnectReasonPrefix = "shooter:";
+
+        public static readonly DisconnectReasons DisconnectReasons = new DisconnectReasons(DisconnectReasonPrefix);
+
         public const int MaxReasonBytes = 128;
 
         public const int MaxContentIdBytes = 64;
@@ -30,7 +36,7 @@ namespace Shooter.Protocol
             return new UdpTransportOptions
             {
                 ConnectionKey = ConnectionKey,
-                ProtocolMismatchReason = DisconnectNotice.ProtocolMismatchReason,
+                ProtocolMismatchReason = DisconnectReasons.ProtocolMismatch,
             };
         }
 

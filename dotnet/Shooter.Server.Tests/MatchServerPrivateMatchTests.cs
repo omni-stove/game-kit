@@ -68,7 +68,7 @@ namespace Shooter.Server.Tests
             var client = Request("device1", "");
 
             Assert.That(client.Accepted, Is.Null);
-            Assert.That(client.DisconnectReason, Is.EqualTo(DisconnectNotice.RejectedReason(DisconnectNotice.JoinCodeMismatchDetail)));
+            Assert.That(client.DisconnectReason, Is.EqualTo(Shooter.Protocol.MatchProtocol.DisconnectReasons.Rejected(DisconnectNotice.JoinCodeMismatchDetail)));
             Assert.That(_log.ToString(), Does.Contain("[Net] rejected client 1: no join code for the private match"));
             Assert.That(_server.Match.HumanCount, Is.Zero);
         }
@@ -80,7 +80,7 @@ namespace Shooter.Server.Tests
 
             var client = Request("device1", "GUESS1");
 
-            Assert.That(client.DisconnectReason, Is.EqualTo(DisconnectNotice.RejectedReason(DisconnectNotice.JoinCodeMismatchDetail)));
+            Assert.That(client.DisconnectReason, Is.EqualTo(Shooter.Protocol.MatchProtocol.DisconnectReasons.Rejected(DisconnectNotice.JoinCodeMismatchDetail)));
             Assert.That(_log.ToString(), Does.Contain("[Net] rejected client 1: wrong join code for the private match"));
             Assert.That(_log.ToString(), Does.Not.Contain("GUESS1"));
         }
@@ -92,7 +92,7 @@ namespace Shooter.Server.Tests
 
             var client = Request("device1", "has/slash");
 
-            Assert.That(client.DisconnectReason, Is.EqualTo(DisconnectNotice.RejectedReason(DisconnectNotice.JoinCodeMismatchDetail)));
+            Assert.That(client.DisconnectReason, Is.EqualTo(Shooter.Protocol.MatchProtocol.DisconnectReasons.Rejected(DisconnectNotice.JoinCodeMismatchDetail)));
             Assert.That(_log.ToString(), Does.Contain("[Net] rejected client 1: no join code for the private match"));
         }
 
@@ -117,7 +117,7 @@ namespace Shooter.Server.Tests
             client.SendRequest("0.1.0", "device1", MatchProtocol.Version, "", "FRIENDS");
             Pump(() => client.Disconnected || client.Accepted != null);
 
-            Assert.That(client.DisconnectReason, Is.EqualTo(DisconnectNotice.VersionMismatchReason("0.2.0")));
+            Assert.That(client.DisconnectReason, Is.EqualTo(Shooter.Protocol.MatchProtocol.DisconnectReasons.VersionMismatch("0.2.0")));
         }
 
         private static ServerRulesData Private(string joinCode)

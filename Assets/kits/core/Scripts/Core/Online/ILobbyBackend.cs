@@ -16,6 +16,10 @@ namespace GameKit.Core
 
         void SearchLobbies(string bucketId, int maxResults, Action<IReadOnlyList<LobbyInfo>, string> done);
 
+        // バケットの先頭の maxResults 件だけを手元で絞ると、それより後ろのロビーは見つからないので、一致させる属性をサービスの検索に渡す。
+        void SearchLobbies(
+            string bucketId, int maxResults, IReadOnlyList<LobbyAttribute> equalTo, Action<IReadOnlyList<LobbyInfo>, string> done);
+
         void CreateMemberLobby(
             string bucketId, int maxMembers, IReadOnlyList<LobbyAttribute> attributes, Action<LobbyInfo, string> done);
 

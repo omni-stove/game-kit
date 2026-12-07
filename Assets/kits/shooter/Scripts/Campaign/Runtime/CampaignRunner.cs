@@ -65,11 +65,14 @@ namespace Shooter.Runtime
 
         // シーンを読み直すと CheckpointTrigger は未通過に戻るので、通ったチェックポイントの Id は読み直しをまたいで覚えておく。
         // ミッションごとに分けるのは、チェックポイントの Id がシーン内でしか一意でなく、別のミッションと同じ Id を持てるため。
-        private static readonly Dictionary<string, HashSet<string>> _passedCheckpointIdsByMission =
-            new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        // 集合でなく通った順の一覧にするのは、前の世代のセーブから戻ったときに、その世代より後に通った分だけを外すため。
+        private static readonly Dictionary<string, List<string>> _passedCheckpointIdsByMission =
+            new Dictionary<string, List<string>>(StringComparer.Ordinal);
 
         private bool _reloadPending;
         private float _reloadRemaining;
+        private bool _reloadsActiveScene;
+        private readonly List<Behaviour> _stoppedControls = new List<Behaviour>();
 
         private readonly CampaignNotice _notice = new CampaignNotice();
         private HudDensity? _publishedDensity;
@@ -125,6 +128,10 @@ namespace Shooter.Runtime
             get => _sceneReloader;
             set => _sceneReloader = value;
         }
+
+        // 読み直す前に、読み直せるかを確かめる口。null なら、今のシーンを読み直すとき (SceneReloader を差し替えていないとき) だけ
+        // Build Settings とシーンの表に入っているかを確かめる。
+        public Func<bool> SceneReloadCheck { get; set; }
 
         public MissionRunner Runner
         {
@@ -357,6 +364,7 @@ namespace Shooter.Runtime
                 return false;
             }
 
+            var reloadsActiveScene = _sceneReloader == null;
             try
             {
                 Begin(runner, world.PlayerDamageable, world.Weapon, storage, _sceneReloader ?? ReloadActiveScene, rules);
@@ -367,6 +375,7 @@ namespace Shooter.Runtime
                 return false;
             }
 
+            _reloadsActiveScene = reloadsActiveScene;
             return true;
         }
 
@@ -587,6 +596,8 @@ namespace Shooter.Runtime
             _lastCheckpointId = string.Empty;
             _reloadPending = false;
             _reloadRemaining = 0f;
+            _reloadsActiveScene = false;
+            _stoppedControls.Clear();
             _worldState.Clear();
             _playTime = new PlayTimeClock();
             _autosave = autosave != null ? new AutosaveTimer(autosave) : null;
@@ -654,7 +665,7 @@ namespace Shooter.Runtime
             }
 
             _lastCheckpointId = checkpointId;
-            PassedCheckpointIds().Add(checkpointId);
+            MarkPassed(checkpointId);
             CampaignLaunchSelection.MarkSaved();
 
             // セーブにグレネードの数を持たせないのは、チェックポイントで満タンに戻すので、再開したときの数 (満タン) と食い違わないため。
@@ -695,8 +706,47 @@ namespace Shooter.Runtime
             _reloadPending = false;
             _reloadRemaining = 0f;
             _notice.Clear();
+            if (!CanReloadScene())
+            {
+                ResumePlayerControl();
+                return;
+            }
+
             Debug.Log($"{LogTag} reloading scene", this);
             _sceneReloader();
+        }
+
+        // 読み直せないまま止めた操作を残すと遊べなくなるので、エラーを出して操作を戻す。
+        private bool CanReloadScene()
+        {
+            string reason = null;
+            if (SceneReloadCheck != null)
+            {
+                if (!SceneReloadCheck())
+                {
+                    reason = "読み直しの確認が通りませんでした";
+                }
+            }
+            else if (_reloadsActiveScene)
+            {
+                var scene = SceneManager.GetActiveScene();
+                if (scene.buildIndex < 0)
+                {
+                    reason = $"シーン '{scene.path}' が Build Settings にありません";
+                }
+                else if (SceneTable.IdOfPath(Scenes.Table, scene.path) == null)
+                {
+                    reason = $"シーン '{scene.path}' がシーンの表にありません";
+                }
+            }
+
+            if (reason == null)
+            {
+                return true;
+            }
+
+            Debug.LogError($"{LogTag} {reason}。再読み込みできないため、操作を戻します。", this);
+            return false;
         }
 
         public void Stop()
@@ -1064,6 +1114,12 @@ namespace Shooter.Runtime
                 return false;
             }
 
+            var fromBackup = IsFromBackupGeneration(text);
+            if (fromBackup)
+            {
+                ForgetCheckpointsPassedAfter(save.CheckpointId);
+            }
+
             MovePlayerTo(save.CheckpointId);
             _player.RestoreHealth(save.Health);
             _weapon.RestoreLoadout(save.Part.Weapons, save.Part.EquippedWeaponId, save.Part.Attachments);
@@ -1073,7 +1129,7 @@ namespace Shooter.Runtime
                 _worldState.Set(entry.SceneId, entry.ObjectId, entry.State);
             }
 
-            RestorePlayTime(text);
+            RestorePlayTime(fromBackup);
 
             Debug.Log(
                 $"{LogTag} restored mission={_missionId} checkpoint={save.CheckpointId} health={_player.Health.Current} equipped={_weapon.Weapon.Spec.Id} ammo={FormatAmmo(_weapon.SnapshotAmmo())} state={_mission.State}",
@@ -1092,10 +1148,10 @@ namespace Shooter.Runtime
         }
 
         // 一覧情報が読めなくても本体から続けられるので、遊んだ時間だけ 0 から数え直す。
-        private void RestorePlayTime(string bodyText)
+        private void RestorePlayTime(bool fromBackup)
         {
             // 一覧情報は本体の印を持たないので、本体が前の世代から戻ったときは別の時点の値になる。そのときは当てずに 0 から数え直す。
-            if (!_saves.Inner.TryRead(_saveSlot, out var currentBody) || !string.Equals(currentBody, bodyText, StringComparison.Ordinal))
+            if (fromBackup)
             {
                 Debug.LogWarning($"{LogTag} the save body came from a backup generation; counting the play time from 0", this);
                 return;
@@ -1126,15 +1182,43 @@ namespace Shooter.Runtime
             return string.Join(",", parts);
         }
 
-        private HashSet<string> PassedCheckpointIds()
+        private bool IsFromBackupGeneration(string bodyText)
+        {
+            return !_saves.Inner.TryRead(_saveSlot, out var currentBody) || !string.Equals(currentBody, bodyText, StringComparison.Ordinal);
+        }
+
+        private List<string> PassedCheckpointIds()
         {
             if (!_passedCheckpointIdsByMission.TryGetValue(_missionId, out var ids))
             {
-                ids = new HashSet<string>(StringComparer.Ordinal);
+                ids = new List<string>();
                 _passedCheckpointIdsByMission.Add(_missionId, ids);
             }
 
             return ids;
+        }
+
+        private void MarkPassed(string checkpointId)
+        {
+            var ids = PassedCheckpointIds();
+            if (!ids.Contains(checkpointId))
+            {
+                ids.Add(checkpointId);
+            }
+        }
+
+        // 戻った世代のチェックポイントを覚えていなければ、どこまで通ったかが分からないので、戻った世代のチェックポイントだけを残す。
+        private void ForgetCheckpointsPassedAfter(string checkpointId)
+        {
+            var ids = PassedCheckpointIds();
+            var index = string.IsNullOrEmpty(checkpointId) ? -1 : ids.IndexOf(checkpointId);
+            if (index < 0)
+            {
+                ids.Clear();
+                return;
+            }
+
+            ids.RemoveRange(index + 1, ids.Count - index - 1);
         }
 
         private void MovePlayerTo(string checkpointId)
@@ -1152,9 +1236,8 @@ namespace Shooter.Runtime
             }
 
             checkpoint.MarkReached();
-            var passedIds = PassedCheckpointIds();
-            passedIds.Add(checkpointId);
-            foreach (var passedId in passedIds)
+            MarkPassed(checkpointId);
+            foreach (var passedId in PassedCheckpointIds())
             {
                 CheckpointTrigger.Find(passedId)?.MarkReached();
             }
@@ -1192,27 +1275,39 @@ namespace Shooter.Runtime
                 this);
         }
 
-        // 読み直しで作り直されるので戻す処理は要らない。
         // FirstPersonLook は止めるとカーソルのロックが外れるので、視点だけは動かせるままにする (DominationRunner と同じ)。
         private void StopPlayerControl()
         {
+            _stoppedControls.Clear();
+
             // 武器を先に止める。止めると Reload アクションが無効に戻ることがあるので、他の入力より前にする。
-            if (_weapon != null)
+            StopControl(_weapon);
+            StopControl(_player.GetComponent<PlayerController>());
+            StopControl(_player.GetComponent<GrenadeThrower>());
+        }
+
+        private void StopControl(Behaviour control)
+        {
+            if (control != null && control.enabled)
             {
-                _weapon.enabled = false;
+                control.enabled = false;
+                _stoppedControls.Add(control);
+            }
+        }
+
+        // 止めた物だけを戻すのは、死ぬ前から切れていた操作を勝手に有効にしないため。止めたのと逆の順に戻す。
+        private void ResumePlayerControl()
+        {
+            for (var i = _stoppedControls.Count - 1; i >= 0; i--)
+            {
+                var control = _stoppedControls[i];
+                if (control != null)
+                {
+                    control.enabled = true;
+                }
             }
 
-            var mover = _player.GetComponent<PlayerController>();
-            if (mover != null)
-            {
-                mover.enabled = false;
-            }
-
-            var grenades = _player.GetComponent<GrenadeThrower>();
-            if (grenades != null)
-            {
-                grenades.enabled = false;
-            }
+            _stoppedControls.Clear();
         }
 
         private GameBootstrap ResolveBootstrap()

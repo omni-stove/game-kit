@@ -53,7 +53,9 @@ namespace Shooter.Tests.EditMode
             Assert.That(refusal, Is.EqualTo(LocalizedText.Literal("no lobby")), "the menu turns the typed refusal into text");
 
             starter.Refusal = MenuReturnReason.Disconnected(
-                DisconnectNotice.Classify(DisconnectNotice.RejectedReason(DisconnectNotice.ServerDrainingDetail), false, "0.1.0"), 5);
+                DisconnectNotice.Classify(
+                    Shooter.Protocol.MatchProtocol.DisconnectReasons.Rejected(DisconnectNotice.ServerDrainingDetail), false, "0.1.0",
+                    Shooter.Protocol.MatchProtocol.DisconnectReasons), 5);
             LogAssert.Expect(LogType.Log, new Regex(Regex.Escape(MenuNavigator.LogTag + " QuickMatch refused (return=Disconnected exit=5 kind=Rejected")));
             Assert.That(MenuNavigator.Go(MenuDestination.QuickMatch, out refusal), Is.False);
             Assert.That(refusal, Is.EqualTo(DisconnectNoticeText.ServerDrainingMessage));
@@ -236,7 +238,8 @@ namespace Shooter.Tests.EditMode
             MenuNavigator.Go(MenuDestination.Tutorial);
             _host.Switched.Clear();
             Time.timeScale = 0f;
-            var reason = MenuReturnReason.Disconnected(DisconnectNotice.Classify(DisconnectNotice.ServerStoppedReason, true, "0.1.0"), 0);
+            var reasons = Shooter.Protocol.MatchProtocol.DisconnectReasons;
+            var reason = MenuReturnReason.Disconnected(DisconnectNotice.Classify(reasons.ServerStopped, true, "0.1.0", reasons), 0);
             var calls = new List<int>();
             void Handler() => calls.Add(_host.Switched.Count);
             MenuNavigator.ReturningToMenu += Handler;

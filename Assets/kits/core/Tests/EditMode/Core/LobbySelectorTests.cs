@@ -430,6 +430,22 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void JoinCodeDoesNotMatchALobbyThatCarriesTheRawCode()
+        {
+            var attributes = new List<LobbyAttribute>
+            {
+                LobbyAttribute.OfText(ServerLobby.ServerKey, "203.0.113.4:7777"),
+                LobbyAttribute.OfText(ServerLobby.VersionKey, _version),
+                LobbyAttribute.OfNumber(ServerLobby.PlayersKey, 0),
+                LobbyAttribute.OfNumber(ServerLobby.PrivateKey, 1),
+                LobbyAttribute.OfText(ServerLobby.JoinCodeHashKey, "ABC234"),
+            };
+            var lobbies = new List<LobbyInfo> { new LobbyInfo("raw", "server-raw", 8, Ids("server-raw"), attributes) };
+
+            Assert.That(LobbySelector.PickByJoinCode(lobbies, "ABC234", _version, 1, out _), Is.EqualTo(JoinCodeOutcome.NotFound));
+        }
+
+        [Test]
         public void JoinCodeReportsAFullServer()
         {
             var lobbies = new List<LobbyInfo> { CodeServer("mine", "ABC234", 8) };
@@ -485,7 +501,7 @@ namespace GameKit.Core.Tests
                 LobbyAttribute.OfText(ServerLobby.VersionKey, _version),
                 LobbyAttribute.OfNumber(ServerLobby.PlayersKey, 0),
                 LobbyAttribute.OfNumber(ServerLobby.PrivateKey, 1),
-                LobbyAttribute.OfText(ServerLobby.JoinCodeKey, "ABC234"),
+                ServerLobby.JoinCodeHashAttribute("ABC234"),
             };
             var lobbies = new List<LobbyInfo> { new LobbyInfo("broken", "server-broken", 8, Ids("server-broken"), attributes) };
 

@@ -70,8 +70,8 @@ namespace Shooter.Server.Tests
             second.Send(new VoteKickRequestMessage { TargetPlayerId = thirdId, InFavor = true });
             Pump(() => third.Disconnected);
 
-            Assert.That(third.DisconnectReason, Is.EqualTo(DisconnectNotice.VoteKickedReason));
-            Assert.That(DisconnectNotice.Classify(third.DisconnectReason, true, "0.2.0").Kind, Is.EqualTo(DisconnectKind.VoteKicked));
+            Assert.That(third.DisconnectReason, Is.EqualTo(Shooter.Protocol.MatchProtocol.DisconnectReasons.VoteKicked));
+            Assert.That(DisconnectNotice.Classify(third.DisconnectReason, true, "0.2.0", Shooter.Protocol.MatchProtocol.DisconnectReasons).Kind, Is.EqualTo(DisconnectKind.VoteKicked));
             Assert.That(first.Disconnected, Is.False);
             Assert.That(second.Disconnected, Is.False);
             Assert.That(_server.Match.HumanCount, Is.EqualTo(2));
@@ -82,7 +82,7 @@ namespace Shooter.Server.Tests
             var refused = Request("third");
 
             Assert.That(refused.Accepted, Is.Null);
-            Assert.That(refused.DisconnectReason, Is.EqualTo(DisconnectNotice.VoteKickedReason));
+            Assert.That(refused.DisconnectReason, Is.EqualTo(Shooter.Protocol.MatchProtocol.DisconnectReasons.VoteKicked));
             Assert.That(_log.ToString(), Does.Contain(VoteKickLog.RefusedRejoin(_server.Match.MatchId)));
             Assert.That(Request("fourth").Accepted, Is.Not.Null, "others can still join");
 

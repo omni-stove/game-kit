@@ -102,8 +102,7 @@ namespace Action3D.Editor
             PopulateScene(scene, LoadContent(files), LoadOrbit(files), files, saveSlot);
             GameKit.Editor.SceneBuilderSteps.Save(scene, path, SceneKind);
 
-            Debug.Log($"{Log.Tag} built '{path}'; press Play, run with WASD or the left stick, turn the camera with the mouse or the arrow keys, "
-                + "jump with Space, ground pound with left Shift or the left mouse button, walk into an open door to enter a stage, restart with Enter");
+            Debug.Log($"{Log.Tag} built '{path}'; press Play, walk into an open door to enter a stage");
             return scene;
         }
 

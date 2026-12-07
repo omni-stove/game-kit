@@ -45,6 +45,13 @@ namespace Shooter.Net.Tests
             _search = done;
         }
 
+        public void SearchLobbies(
+            string bucketId, int maxResults, IReadOnlyList<LobbyAttribute> equalTo, Action<IReadOnlyList<LobbyInfo>, string> done)
+        {
+            Searches++;
+            _search = done;
+        }
+
         public void CreateMemberLobby(
             string bucketId, int maxMembers, IReadOnlyList<LobbyAttribute> attributes, Action<LobbyInfo, string> done)
         {

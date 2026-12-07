@@ -40,7 +40,8 @@
     "disableHoldSeconds": 1.5,
     "disabledSeconds": 30,
     "maxHealth": 50,
-    "disableRadius": 2.5
+    "disableRadius": 2.5,
+    "searchIntervalSeconds": 0.25
   },
   "alarm": {
     "durationSeconds": 20,

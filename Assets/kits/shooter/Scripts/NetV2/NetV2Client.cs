@@ -781,7 +781,8 @@ namespace Shooter.NetV2
             var wasConnected = _client.State == MatchClientState.Connected;
             _client.Leave();
             HandleDisconnected(DisconnectNotice.Classify(
-                DisconnectNotice.RejectedReason(AntiCheatSettings.RejectedDetail), wasConnected, _client.ClientVersion));
+                MatchProtocol.DisconnectReasons.Rejected(AntiCheatSettings.RejectedDetail), wasConnected, _client.ClientVersion,
+                MatchProtocol.DisconnectReasons));
         }
 
         private void HandleDisconnected(DisconnectNotice notice)

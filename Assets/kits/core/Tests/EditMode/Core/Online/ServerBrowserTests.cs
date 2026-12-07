@@ -586,6 +586,12 @@ namespace GameKit.Core.Tests
                 _search = done;
             }
 
+            public void SearchLobbies(
+                string bucketId, int maxResults, IReadOnlyList<LobbyAttribute> equalTo, Action<IReadOnlyList<LobbyInfo>, string> done)
+            {
+                throw new NotSupportedException("the server browser lists the whole bucket");
+            }
+
             public void CreateMemberLobby(
                 string bucketId, int maxMembers, IReadOnlyList<LobbyAttribute> attributes, Action<LobbyInfo, string> done)
             {

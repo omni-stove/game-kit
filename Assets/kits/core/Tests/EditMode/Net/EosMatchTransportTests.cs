@@ -190,7 +190,7 @@ namespace GameKit.Net.Tests
         public void ServerDisconnectDeliversItsDataThenItsReason()
         {
             var (server, client, serverSide, clientSide) = ConnectPair();
-            var reason = DisconnectNotice.RejectedReason("version-mismatch");
+            var reason = DisconnectReasons.Default.Rejected("version-mismatch");
 
             server.Send(serverSide, TransportChannel.Reliable, new ArraySegment<byte>(new byte[] { 5 }));
             server.Disconnect(serverSide, reason);
@@ -230,13 +230,13 @@ namespace GameKit.Net.Tests
         {
             var (server, client, _, clientSide) = ConnectPair();
 
-            server.Shutdown(DisconnectNotice.ServerStoppedReason);
+            server.Shutdown(DisconnectReasons.Default.ServerStopped);
 
             Assert.That(server.IsActive, Is.False);
             var ended = Next(client);
             Assert.That(ended.Kind, Is.EqualTo(TransportEventKind.Disconnected));
             Assert.That(ended.Connection, Is.EqualTo(clientSide));
-            Assert.That(ended.Reason, Is.EqualTo(DisconnectNotice.ServerStoppedReason));
+            Assert.That(ended.Reason, Is.EqualTo(DisconnectReasons.Default.ServerStopped));
             Assert.That(server.TryReceive(out _), Is.False);
         }
 

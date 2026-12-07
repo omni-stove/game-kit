@@ -15,7 +15,7 @@ namespace GameKit.Core
 
         public const string PrivateKey = "private";
 
-        public const string JoinCodeKey = "join_code";
+        public const string JoinCodeHashKey = "join_code_hash";
 
         public const string SkillAverageKey = "skill_average";
 
@@ -112,9 +112,10 @@ namespace GameKit.Core
             {
                 // コードが無くても非公開の印は付け、誰も入れないサーバーを Quick Match が選ばないようにする
                 attributes.Add(LobbyAttribute.OfNumber(PrivateKey, 1));
-                if (JoinCode.TryNormalize(match.JoinCode, out var code))
+                var hash = JoinCode.Hash(match.JoinCode);
+                if (hash != null)
                 {
-                    attributes.Add(LobbyAttribute.OfText(JoinCodeKey, code));
+                    attributes.Add(LobbyAttribute.OfText(JoinCodeHashKey, hash));
                 }
             }
 
@@ -134,6 +135,18 @@ namespace GameKit.Core
             }
 
             return attributes;
+        }
+
+        // 検索の一致条件に使うので、Attributes が載せる値と同じものを作る。
+        public static LobbyAttribute JoinCodeHashAttribute(string code)
+        {
+            var hash = JoinCode.Hash(code);
+            if (hash == null)
+            {
+                throw new ArgumentException("not a join code", nameof(code));
+            }
+
+            return LobbyAttribute.OfText(JoinCodeHashKey, hash);
         }
 
         // 地図は投票や回しで試合ごとに替わるので、地域と違って作った後も書き直す (ServerLobbyRegistrar.SetMap)。
