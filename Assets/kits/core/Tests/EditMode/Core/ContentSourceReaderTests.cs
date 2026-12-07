@@ -7,7 +7,7 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class ContentSourceReaderTests
     {
-        private const int Fallback = -1;
+        private const int _fallback = -1;
 
         private readonly List<(ContentSourceProblem Problem, string Detail)> _reports = new List<(ContentSourceProblem, string)>();
 
@@ -29,10 +29,10 @@ namespace GameKit.Core.Tests
                     parsed = true;
                     return 1;
                 },
-                Fallback,
+                _fallback,
                 Report);
 
-            Assert.That(value, Is.EqualTo(Fallback));
+            Assert.That(value, Is.EqualTo(_fallback));
             Assert.That(parsed, Is.False);
             Assert.That(_reports.Count, Is.EqualTo(1));
             Assert.That(_reports[0].Problem, Is.EqualTo(ContentSourceProblem.Missing));
@@ -45,10 +45,10 @@ namespace GameKit.Core.Tests
             var value = ContentSourceReader.ReadOr<int>(
                 new ContentSource("{ not json", "tuning.json"),
                 (text, name) => throw new TuningJsonException(name, "speed", "tuning.json item 'speed' is not a number"),
-                Fallback,
+                _fallback,
                 Report);
 
-            Assert.That(value, Is.EqualTo(Fallback));
+            Assert.That(value, Is.EqualTo(_fallback));
             Assert.That(_reports.Count, Is.EqualTo(1));
             Assert.That(_reports[0].Problem, Is.EqualTo(ContentSourceProblem.Rejected));
             Assert.That(_reports[0].Detail, Is.EqualTo("tuning.json item 'speed' is not a number"));
@@ -68,7 +68,7 @@ namespace GameKit.Core.Tests
                     seenName = name;
                     return 4;
                 },
-                Fallback,
+                _fallback,
                 Report);
 
             Assert.That(value, Is.EqualTo(4));
@@ -83,7 +83,7 @@ namespace GameKit.Core.Tests
             Assert.Throws<InvalidOperationException>(() => ContentSourceReader.ReadOr<int>(
                 new ContentSource("{}", "tuning.json"),
                 (text, name) => throw new InvalidOperationException("bug"),
-                Fallback,
+                _fallback,
                 Report));
             Assert.That(_reports, Is.Empty);
         }
@@ -91,8 +91,8 @@ namespace GameKit.Core.Tests
         [Test]
         public void NullParseOrReportIsRefused()
         {
-            Assert.Throws<ArgumentNullException>(() => ContentSourceReader.ReadOr(new ContentSource("{}", "a"), null, Fallback, Report));
-            Assert.Throws<ArgumentNullException>(() => ContentSourceReader.ReadOr(new ContentSource("{}", "a"), (text, name) => 1, Fallback, null));
+            Assert.Throws<ArgumentNullException>(() => ContentSourceReader.ReadOr(new ContentSource("{}", "a"), null, _fallback, Report));
+            Assert.Throws<ArgumentNullException>(() => ContentSourceReader.ReadOr(new ContentSource("{}", "a"), (text, name) => 1, _fallback, null));
         }
 
         private void Report(ContentSourceProblem problem, string detail)

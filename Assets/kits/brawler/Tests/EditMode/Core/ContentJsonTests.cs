@@ -7,9 +7,9 @@ namespace Brawler.Core.Tests
 {
     public sealed class ContentJsonTests
     {
-        private static readonly ContentSource_tuning = new ContentSource("{}", "tuning.json");
-        private static readonly ContentSource_moves = new ContentSource("{}", "moves.json");
-        private static readonly ContentSource_stages = new ContentSource("{}", "stages.json");
+        private static readonly ContentSource _tuning = new ContentSource("{}", "tuning.json");
+        private static readonly ContentSource _moves = new ContentSource("{}", "moves.json");
+        private static readonly ContentSource _stages = new ContentSource("{}", "stages.json");
 
         [Test]
         public void FilesThatFitTogetherAreReadAsWritten()
