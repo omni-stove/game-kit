@@ -155,7 +155,7 @@ namespace GameKit.Runtime
             set => _rainLightScale = Mathf.Clamp01(value);
         }
 
-        public TimeOfDaySpec LightSpec =>_timeOfDay != null ? _timeOfDay.Spec : TimeOfDayController.Tuning;
+        public TimeOfDaySpec LightSpec => _timeOfDay != null ? _timeOfDay.Spec : TimeOfDayController.Tuning;
 
         public GameObject RainPrefab
         {
