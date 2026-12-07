@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using GameKit.Net;
+using GameKit.Runtime;
 using Shooter.Core;
 using Shooter.Protocol;
 using Shooter.Runtime;

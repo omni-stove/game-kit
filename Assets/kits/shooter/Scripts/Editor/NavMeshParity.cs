@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using GameKit.Navigation;
+using GameKit.Runtime;
 using Shooter.Core;
 using Shooter.Runtime;
 using UnityEngine;

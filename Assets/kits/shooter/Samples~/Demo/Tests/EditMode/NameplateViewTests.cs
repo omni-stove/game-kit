@@ -308,10 +308,9 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void WhileTheKitPublishesContactsTheViewNamesThemFromTheSignalledRoster()
         {
-            // 拡張メソッドで呼ばないのは、Shooter.Runtime と GameKit.Runtime の両方に同じ VectorConversions があり、どちらか決まらないため。
             var contacts = new FakeContacts(
-                new NameplateContact(5, GameKit.Runtime.VectorConversions.ToNumerics(_eye + Vector3.forward * 10f), TeamRelation.Friendly, true, false),
-                new NameplateContact(6, GameKit.Runtime.VectorConversions.ToNumerics(_eye + Vector3.forward * 12f), TeamRelation.Enemy, true, false));
+                new NameplateContact(5, (_eye + Vector3.forward * 10f).ToNumerics(), TeamRelation.Friendly, true, false),
+                new NameplateContact(6, (_eye + Vector3.forward * 12f).ToNumerics(), TeamRelation.Enemy, true, false));
             GameSignals.Participants.Publish(new FakeParticipants(
                 new Participant(5, "Raven", Team.Alpha, false), new Participant(6, "Crow", Team.Bravo, false)));
             GameSignals.Nameplates.Publish(contacts);
@@ -321,7 +320,7 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(_view.Targets, Is.InstanceOf<SignalNameplateTargets>());
             Assert.That(((SignalNameplateTargets)_view.Targets).Contacts, Is.SameAs(contacts));
-            Assert.That(contacts.Eyes, Is.EqualTo(new[] { GameKit.Runtime.VectorConversions.ToNumerics(_eye) }), "contacts are gathered from the viewer's eye");
+            Assert.That(contacts.Eyes, Is.EqualTo(new[] { _eye.ToNumerics() }), "contacts are gathered from the viewer's eye");
             Assert.That(_view.TryGetPlate(5, out var plate), Is.True);
             Assert.That(plate.Text, Is.EqualTo("Raven"), "the online name comes from GameSignals.Participants");
             Assert.That(_view.TryGetPlate(6, out _), Is.False, "an enemy out of sight is not named, the same as offline");
@@ -335,7 +334,7 @@ namespace Shooter.Tests.EditMode
             var ally = Spawn("Ally", 0, new Vector3(0f, 0f, 10f));
             GameSignals.Participants.Publish(new FakeParticipants(new Participant(online, "Raven", Team.Alpha, false)));
             var contacts = new FakeContacts(
-                new NameplateContact(online, GameKit.Runtime.VectorConversions.ToNumerics(_eye + Vector3.forward * 10f), TeamRelation.Friendly, true, false));
+                new NameplateContact(online, (_eye + Vector3.forward * 10f).ToNumerics(), TeamRelation.Friendly, true, false));
             GameSignals.Nameplates.Publish(contacts);
             _view.Refresh();
             Assert.That(_view.TryGetPlate(online, out _), Is.True);

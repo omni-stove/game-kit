@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using GameKit.Navigation;
+using GameKit.Runtime;
 using Shooter.Runtime;
 using Shooter.Runtime.Traversal;
 using Unity.AI.Navigation;
