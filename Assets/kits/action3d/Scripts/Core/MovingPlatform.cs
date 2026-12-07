@@ -77,7 +77,7 @@ namespace Action3D.Core
 
         public Vector3 Center { get; private set; }
 
-        public Aabb Box => Aabb.FromCenter(Center, Size);
+        public Aabb3 Box => Aabb3.FromCenter(Center, Size);
 
         // 最後の Step で動いた量。乗っている体をこれだけ運ぶ。
         public Vector3 LastDelta { get; private set; }

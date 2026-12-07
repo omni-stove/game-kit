@@ -1,13 +1,12 @@
 using System;
 using System.Numerics;
-using GameKit.World;
 
-namespace Arena.Core
+namespace GameKit.World
 {
-    // 弾の当たりを見る機体の形。Bottom と Top は両端の半球の中心。
-    public readonly struct RobotCapsule
+    // 弾の当たりを見る体の形。Bottom と Top は両端の半球の中心。Id は体の持ち主を指す。
+    public readonly struct BodyCapsule
     {
-        public RobotCapsule(int id, Vector3 bottom, Vector3 top, float radius)
+        public BodyCapsule(int id, Vector3 bottom, Vector3 top, float radius)
         {
             if (!WorldGeometry.IsFinite(bottom))
             {

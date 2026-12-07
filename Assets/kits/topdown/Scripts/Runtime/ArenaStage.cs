@@ -259,7 +259,7 @@ namespace TopDown.Runtime
             return true;
         }
 
-        private static void PlaceBlocks(List<Transform> pieces, IReadOnlyList<Box> boxes)
+        private static void PlaceBlocks(List<Transform> pieces, IReadOnlyList<GameKit.World.PlacedBox> boxes)
         {
             for (var i = 0; i < pieces.Count; i++)
             {

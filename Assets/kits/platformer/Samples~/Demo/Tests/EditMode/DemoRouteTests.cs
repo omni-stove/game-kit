@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.World;
 using NUnit.Framework;
 using Platformer.Core;
 using Platformer.Samples.Demo.Editor;
@@ -118,7 +119,7 @@ namespace Platformer.Samples.Demo.Tests
                 var press = false;
                 if (phase == 0)
                 {
-                    if (player.Grounded && player.Body.Touches(Contact.WallRight))
+                    if (player.Grounded && player.Body.Touches(BoxContacts.Right))
                     {
                         press = true;
                         phase = 1;
@@ -133,7 +134,7 @@ namespace Platformer.Samples.Demo.Tests
                         phase = 2;
                     }
                 }
-                else if (player.Body.Touches(toward > 0 ? Contact.WallRight : Contact.WallLeft))
+                else if (player.Body.Touches(toward > 0 ? BoxContacts.Right : BoxContacts.Left))
                 {
                     press = true;
                     toward = -toward;

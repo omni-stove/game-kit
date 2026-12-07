@@ -134,7 +134,7 @@ namespace Arena.Core
             throw new ArgumentOutOfRangeException(nameof(slot), slot, "only gun, bomb and pod shoot");
         }
 
-        public RobotCapsule CapsuleOf(int robotId) => Capsule(FighterOf(robotId).Robot);
+        public BodyCapsule CapsuleOf(int robotId) => Capsule(FighterOf(robotId).Robot);
 
         public void Start()
         {
@@ -217,7 +217,7 @@ namespace Arena.Core
             var owner = FighterOf(projectile.OwnerId).Robot;
             var opponent = OpponentOf(projectile.OwnerId);
             var body = Capsule(opponent.Robot);
-            projectile.Advance(deltaSeconds, owner.TargetId == opponent.Robot.Id ? body : (RobotCapsule?)null);
+            projectile.Advance(deltaSeconds, owner.TargetId == opponent.Robot.Id ? body : (BodyCapsule?)null);
 
             var blocked = TryBlock(projectile, out var wallDistance);
             var landed = false;
@@ -283,11 +283,11 @@ namespace Arena.Core
             ShotLanded?.Invoke(hit, down);
         }
 
-        private static RobotCapsule Capsule(Robot robot)
+        private static BodyCapsule Capsule(Robot robot)
         {
             var radius = robot.Spec.RobotRadius;
             var foot = robot.Position;
-            return new RobotCapsule(
+            return new BodyCapsule(
                 robot.Id,
                 foot + new Vector3(0f, radius, 0f),
                 foot + new Vector3(0f, robot.Spec.RobotHeight - radius, 0f),

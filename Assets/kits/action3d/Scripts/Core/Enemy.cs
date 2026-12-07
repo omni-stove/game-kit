@@ -27,7 +27,7 @@ namespace Action3D.Core
                 throw new ArgumentException("enemy '" + placement.Id + "' is a '" + placement.Kind + "', not a '" + kind.Id + "'", nameof(kind));
             }
 
-            Box = Aabb.FromFeet(placement.At, kind.Radius, kind.Height);
+            Box = Aabb3.FromFeet(placement.At, kind.Radius, kind.Height);
         }
 
         public PlacedEnemySpec Placement { get; }
@@ -36,7 +36,7 @@ namespace Action3D.Core
 
         public string Id => Placement.Id;
 
-        public Aabb Box { get; private set; }
+        public Aabb3 Box { get; private set; }
 
         public Vector3 Feet => Box.Feet;
 
@@ -117,13 +117,13 @@ namespace Action3D.Core
             var dy = (_verticalSpeed + next) / 2f * dt;
             _verticalSpeed = next;
             Box = StageCollision.Move(stage, Box, new Vector3(move.X, dy, move.Z), null, out var contacts, out _);
-            _grounded = (contacts & Contact.Ground) != 0;
+            _grounded = (contacts & BoxContacts.Below) != 0;
             if (_grounded && _verticalSpeed < 0f)
             {
                 _verticalSpeed = 0f;
             }
 
-            if (!Chasing && move != Vector3.Zero && (contacts & Contact.Wall) != 0)
+            if (!Chasing && move != Vector3.Zero && (contacts & BoxContacts.Sides) != 0)
             {
                 NextPoint();
             }

@@ -9,12 +9,12 @@ namespace Action3D.Core
     // 自機が当たる箱・動く足場・チェックポイントと、落ちたら始め直す高さ。坂は持たず、当たりはすべて回らない箱にする。
     public sealed class Stage
     {
-        private readonly Aabb[] _blocks;
+        private readonly Aabb3[] _blocks;
         private readonly MovingPlatform[] _platforms;
         private readonly Checkpoint[] _checkpoints;
 
         public Stage(
-            IReadOnlyList<Aabb> blocks, IReadOnlyList<MovingPlatform> platforms, IReadOnlyList<Checkpoint> checkpoints, Vector3 start, float fallLimit)
+            IReadOnlyList<Aabb3> blocks, IReadOnlyList<MovingPlatform> platforms, IReadOnlyList<Checkpoint> checkpoints, Vector3 start, float fallLimit)
         {
             if (!WorldGeometry.IsFinite(start))
             {
@@ -63,7 +63,7 @@ namespace Action3D.Core
             FallLimit = fallLimit;
         }
 
-        public IReadOnlyList<Aabb> Blocks => _blocks;
+        public IReadOnlyList<Aabb3> Blocks => _blocks;
 
         public IReadOnlyList<MovingPlatform> Platforms => _platforms;
 

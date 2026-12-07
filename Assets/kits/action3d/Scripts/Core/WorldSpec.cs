@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Action3D.Core
 {
@@ -168,9 +169,9 @@ namespace Action3D.Core
             return new WorldSpec(HubId, new[] { hub, meadow, cavern, tower });
         }
 
-        private static Aabb Box(float minX, float minY, float minZ, float maxX, float maxY, float maxZ)
+        private static Aabb3 Box(float minX, float minY, float minZ, float maxX, float maxY, float maxZ)
         {
-            return new Aabb(new Vector3(minX, minY, minZ), new Vector3(maxX, maxY, maxZ));
+            return new Aabb3(new Vector3(minX, minY, minZ), new Vector3(maxX, maxY, maxZ));
         }
     }
 }
