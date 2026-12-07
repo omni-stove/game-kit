@@ -10,10 +10,10 @@ using System.Threading;
 using GameKit.Core;
 using GameKit.Navigation;
 using GameKit.Net;
+using GameKit.Net.Tests;
 using NUnit.Framework;
 using Shooter.Core;
 using Shooter.Protocol;
-using Shooter.Protocol.Tests;
 using Shooter.Server;
 
 namespace Shooter.NetV2.Tests
@@ -322,7 +322,7 @@ namespace Shooter.NetV2.Tests
 
         private static EosMatchTransport EosClient(FakeEosNetwork network, string userId)
         {
-            return new EosMatchTransport(network.Join(userId), new EosTransportOptions(), _ => { });
+            return new EosMatchTransport(network.Join(userId), MatchProtocol.EosOptions(), _ => { });
         }
 
         private string PlayerLeftLine()
@@ -360,7 +360,7 @@ namespace Shooter.NetV2.Tests
                 args.Add("json");
                 createEos = (EosCredentials credentials, string version, TextWriter log, out IMatchTransport transport, out string error) =>
                 {
-                    transport = new EosMatchTransport(eos.Join(_eosServerId), new EosTransportOptions(), log.WriteLine);
+                    transport = new EosMatchTransport(eos.Join(_eosServerId), MatchProtocol.EosOptions(), log.WriteLine);
                     error = null;
                     return true;
                 };

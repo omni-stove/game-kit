@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Epic.OnlineServices;
 using Epic.OnlineServices.Lobby;
-using Shooter.NetV2;
+using GameKit.Core;
 // RTC・RTC Audio と Lobby の名前空間を両方開くと型名がぶつかりうるので、RTC と RTC Audio は別名で参照する
 using EosRtc = Epic.OnlineServices.RTC;
 using EosRtcAudio = Epic.OnlineServices.RTCAudio;

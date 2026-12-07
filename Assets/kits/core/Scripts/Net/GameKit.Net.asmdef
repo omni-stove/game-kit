@@ -2,6 +2,7 @@
     "name": "GameKit.Net",
     "rootNamespace": "GameKit.Net",
     "references": [
+        "GameKit.Core",
         "GameKit.World"
     ],
     "includePlatforms": [],
