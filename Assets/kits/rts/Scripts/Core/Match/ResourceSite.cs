@@ -1,3 +1,5 @@
+using GameKit.Navigation;
+
 namespace Rts.Core
 {
     public sealed class ResourceSite

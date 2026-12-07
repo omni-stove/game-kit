@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using GameKit.Navigation;
 using GameKit.Runtime;
 using NUnit.Framework;
 using Tactics.Core;

@@ -1,4 +1,5 @@
 using System;
+using GameKit.Navigation;
 using NUnit.Framework;
 
 namespace Tactics.Core.Tests

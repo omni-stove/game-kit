@@ -1,4 +1,4 @@
-namespace Tactics.Core
+namespace GameKit.Navigation
 {
     // 移動範囲の 1 マス。そこへ着くまでの移動コストと、経路で 1 つ前のマス (出発のマスなら自分) を持つ。
     public readonly struct PathStep

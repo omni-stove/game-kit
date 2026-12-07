@@ -2,7 +2,8 @@
     "name": "Rpg.Core",
     "rootNamespace": "Rpg.Core",
     "references": [
-        "GameKit.Core"
+        "GameKit.Core",
+        "GameKit.Navigation"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

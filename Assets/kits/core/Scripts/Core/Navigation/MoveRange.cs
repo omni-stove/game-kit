@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 
-namespace Tactics.Core
+namespace GameKit.Navigation
 {
     // 1 体の移動範囲。Steps には味方のマスのような「通れるが止まれない」マスも入れ、止まれるマスは Stops に分ける。
     // 通り抜けたマスを Steps から外すと、その先のマスの経路が辿れなくなるため。

@@ -1,3 +1,4 @@
+using GameKit.Navigation;
 using NUnit.Framework;
 using Rts.Core;
 using Rts.Runtime;

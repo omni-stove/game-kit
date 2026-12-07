@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.Navigation;
 
 namespace Rts.Core.Tests
 {

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using GameKit.Core;
+using GameKit.Navigation;
 using GameKit.Runtime;
 using NUnit.Framework;
 using Rts.Core;

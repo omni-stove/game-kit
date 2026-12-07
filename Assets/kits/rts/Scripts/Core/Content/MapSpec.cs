@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using GameKit.Core;
+using GameKit.Navigation;
 
 namespace Rts.Core
 {
@@ -172,7 +173,8 @@ namespace Rts.Core
                 new LandmarkSpec("enemy_base", new Cell(26, 10), "てきのほんきょ", new[] { "敵の本拠", "敵陣", "敵の基地" }, "rts.landmark.enemy_base"),
             }));
 
-        private readonly string[] _terrain;
+        private const string _terrainIdName = "terrain id";
+
         private readonly Dictionary<string, LandmarkSpec> _landmarks = new Dictionary<string, LandmarkSpec>(StringComparer.Ordinal);
 
         public MapSpec(
@@ -187,63 +189,11 @@ namespace Rts.Core
             Id = SpecLists.Id(id, nameof(id));
             NameKey = SpecGuard.NameKey(nameKey);
 
-            var legendCopy = new Dictionary<char, string>();
-            foreach (var entry in legend ?? DefaultLegend)
-            {
-                var terrainId = SpecGuard.ReferenceId(entry.Value);
-                if (terrainId.Length == 0)
-                {
-                    throw new ArgumentException("legend '" + entry.Key + "' must name a terrain id", LegendPath(entry.Key));
-                }
-
-                legendCopy.Add(entry.Key, terrainId);
-            }
-
-            Legend = new ReadOnlyDictionary<char, string>(legendCopy);
-
-            var rowList = new List<string>();
-            foreach (var row in rows ?? DefaultRows)
-            {
-                rowList.Add(row ?? throw new ArgumentException("rows must not contain null", ElementPath(MapsJson.RowsItem, rowList.Count)));
-            }
-
-            if (rowList.Count == 0)
-            {
-                throw new ArgumentException("rows must list at least one row", MapsJson.RowsItem);
-            }
-
-            Width = rowList[0].Length;
-            Height = rowList.Count;
-            if (Width == 0)
-            {
-                throw new ArgumentException("rows[0] must not be empty", ElementPath(MapsJson.RowsItem, 0));
-            }
-
-            _terrain = new string[Width * Height];
-            for (var y = 0; y < Height; y++)
-            {
-                var row = rowList[y];
-                if (row.Length != Width)
-                {
-                    throw new ArgumentException(
-                        "rows[" + Text(y) + "] is " + Text(row.Length) + " cells wide, but rows[0] is " + Text(Width) + "; every row must be as wide",
-                        ElementPath(MapsJson.RowsItem, y));
-                }
-
-                for (var x = 0; x < Width; x++)
-                {
-                    if (!legendCopy.TryGetValue(row[x], out var terrainId))
-                    {
-                        throw new ArgumentException(
-                            "rows[" + Text(y) + "] has '" + row[x] + "' at x " + Text(x) + ", which is not in the legend (" + string.Join(", ", legendCopy.Keys) + ")",
-                            ElementPath(MapsJson.RowsItem, y));
-                    }
-
-                    _terrain[(y * Width) + x] = terrainId;
-                }
-            }
-
-            Rows = rowList.AsReadOnly();
+            Legend = new ReadOnlyDictionary<char, string>(GridRows.ReadIdLegend(legend ?? DefaultLegend, MapsJson.LegendItem, _terrainIdName));
+            Terrain = GridRows.Read(rows ?? DefaultRows, Legend, MapsJson.RowsItem);
+            Width = Terrain.Width;
+            Height = Terrain.Height;
+            Rows = Terrain.Rows;
 
             var siteList = new List<SiteSpec>();
             foreach (var site in sites ?? DefaultSites)
@@ -344,6 +294,9 @@ namespace Rts.Core
 
         public int Height { get; }
 
+        // マスごとの地形 Id。
+        public CellGrid<string> Terrain { get; }
+
         public IReadOnlyList<SiteSpec> Sites { get; }
 
         public IReadOnlyList<StartSpec> Starts { get; }
@@ -352,17 +305,17 @@ namespace Rts.Core
 
         public static string ElementPath(string arrayName, int index)
         {
-            return arrayName + "[" + Text(index) + "]";
+            return GridRows.ElementPath(arrayName, index);
         }
 
         public static string LegendPath(char symbol)
         {
-            return MapsJson.LegendItem + "." + symbol;
+            return GridRows.LegendPath(MapsJson.LegendItem, symbol);
         }
 
         public bool Contains(Cell cell)
         {
-            return cell.X >= 0 && cell.X < Width && cell.Y >= 0 && cell.Y < Height;
+            return Terrain.Contains(cell);
         }
 
         public string TerrainIdAt(Cell cell)
@@ -372,7 +325,7 @@ namespace Rts.Core
                 throw new ArgumentOutOfRangeException(nameof(cell), cell, "the cell is outside the map");
             }
 
-            return _terrain[(cell.Y * Width) + cell.X];
+            return Terrain.At(cell);
         }
 
         public bool TryFindLandmark(string landmarkId, out LandmarkSpec landmark)

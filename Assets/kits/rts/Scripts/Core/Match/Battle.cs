@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using GameKit.Core;
+using GameKit.Navigation;
 using GameKit.World;
 
 namespace Rts.Core
@@ -479,7 +480,7 @@ namespace Rts.Core
             {
                 for (var x = 0; x < grid.Width; x++)
                 {
-                    _crowd.SetPassable(x, y, grid.IsPassable(new Cell(x, y)) && !_covered[(y * grid.Width) + x]);
+                    _crowd.SetPassable(x, y, grid.Is(new Cell(x, y), terrain => terrain.Passable) && !_covered[(y * grid.Width) + x]);
                 }
             }
         }

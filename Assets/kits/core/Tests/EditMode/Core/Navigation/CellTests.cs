@@ -1,7 +1,9 @@
 using System.Collections.Generic;
+using System.Numerics;
+using GameKit.Navigation;
 using NUnit.Framework;
 
-namespace Tactics.Core.Tests
+namespace GameKit.Core.Tests
 {
     public sealed class CellTests
     {
@@ -26,6 +28,28 @@ namespace Tactics.Core.Tests
         public void TheDistanceCountsOnlyStraightSteps(int ax, int ay, int bx, int by, int expected)
         {
             Assert.That(new Cell(ax, ay).DistanceTo(new Cell(bx, by)), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void TheCenterIsHalfACellInFromTheCorner()
+        {
+            Assert.That(new Cell(3, 4).Center, Is.EqualTo(new Vector2(3.5f, 4.5f)));
+        }
+
+        [TestCase(0f, 0f, 0, 0)]
+        [TestCase(3.99f, 4.01f, 3, 4)]
+        [TestCase(-0.25f, 1f, -1, 1)]
+        public void ContainingFloorsThePosition(float x, float y, int expectedX, int expectedY)
+        {
+            Assert.That(Cell.Containing(new Vector2(x, y)), Is.EqualTo(new Cell(expectedX, expectedY)));
+        }
+
+        [Test]
+        public void ACellContainsItsOwnCenter()
+        {
+            var cell = new Cell(-2, 7);
+
+            Assert.That(Cell.Containing(cell.Center), Is.EqualTo(cell));
         }
     }
 }

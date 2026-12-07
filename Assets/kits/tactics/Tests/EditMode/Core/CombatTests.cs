@@ -1,3 +1,4 @@
+using GameKit.Navigation;
 using NUnit.Framework;
 using static Tactics.Core.Tests.TestContent;
 

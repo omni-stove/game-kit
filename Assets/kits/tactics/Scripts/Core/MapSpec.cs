@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
+using GameKit.Navigation;
 
 namespace Tactics.Core
 {
@@ -50,75 +51,20 @@ namespace Tactics.Core
 
         public static readonly MapSpec Default = new MapSpec();
 
-        private readonly string[] _terrain;
+        private const string _terrainIdName = "terrain id";
+
+        private readonly CellGrid<string> _terrain;
 
         public MapSpec(
             IEnumerable<string> rows = null,
             IReadOnlyDictionary<char, string> legend = null,
             IEnumerable<Placement> units = null)
         {
-            var legendCopy = new Dictionary<char, string>();
-            foreach (var entry in legend ?? DefaultLegend)
-            {
-                var id = entry.Value == null ? string.Empty : entry.Value.Trim();
-                if (id.Length == 0)
-                {
-                    throw new ArgumentException("legend '" + entry.Key + "' must name a terrain id", LegendPath(entry.Key));
-                }
-
-                legendCopy.Add(entry.Key, id);
-            }
-
-            Legend = new ReadOnlyDictionary<char, string>(legendCopy);
-
-            var rowList = new List<string>();
-            foreach (var row in rows ?? DefaultRows)
-            {
-                if (row == null)
-                {
-                    throw new ArgumentException("rows must not contain null", ElementPath(nameof(rows), rowList.Count));
-                }
-
-                rowList.Add(row);
-            }
-
-            if (rowList.Count == 0)
-            {
-                throw new ArgumentException("rows must list at least one row", nameof(rows));
-            }
-
-            Width = rowList[0].Length;
-            Height = rowList.Count;
-            if (Width == 0)
-            {
-                throw new ArgumentException("rows[0] must not be empty", ElementPath(nameof(rows), 0));
-            }
-
-            _terrain = new string[Width * Height];
-            for (var y = 0; y < Height; y++)
-            {
-                var row = rowList[y];
-                if (row.Length != Width)
-                {
-                    throw new ArgumentException(
-                        "rows[" + Text(y) + "] is " + Text(row.Length) + " cells wide, but rows[0] is " + Text(Width) + "; every row must be as wide",
-                        ElementPath(nameof(rows), y));
-                }
-
-                for (var x = 0; x < Width; x++)
-                {
-                    if (!legendCopy.TryGetValue(row[x], out var terrainId))
-                    {
-                        throw new ArgumentException(
-                            "rows[" + Text(y) + "] has '" + row[x] + "' at x " + Text(x) + ", which is not in the legend (" + string.Join(", ", legendCopy.Keys) + ")",
-                            ElementPath(nameof(rows), y));
-                    }
-
-                    _terrain[(y * Width) + x] = terrainId;
-                }
-            }
-
-            Rows = new ReadOnlyCollection<string>(rowList);
+            Legend = new ReadOnlyDictionary<char, string>(GridRows.ReadIdLegend(legend ?? DefaultLegend, MapJson.LegendItem, _terrainIdName));
+            _terrain = GridRows.Read(rows ?? DefaultRows, Legend, nameof(rows));
+            Width = _terrain.Width;
+            Height = _terrain.Height;
+            Rows = _terrain.Rows;
 
             var placements = new List<Placement>();
             var taken = new HashSet<Cell>();
@@ -161,7 +107,7 @@ namespace Tactics.Core
 
         public bool Contains(Cell cell)
         {
-            return cell.X >= 0 && cell.X < Width && cell.Y >= 0 && cell.Y < Height;
+            return _terrain.Contains(cell);
         }
 
         public string TerrainIdAt(Cell cell)
@@ -171,17 +117,17 @@ namespace Tactics.Core
                 throw new ArgumentOutOfRangeException(nameof(cell), cell, "the cell is outside the board");
             }
 
-            return _terrain[(cell.Y * Width) + cell.X];
+            return _terrain.At(cell);
         }
 
         public static string ElementPath(string arrayName, int index)
         {
-            return arrayName + "[" + Text(index) + "]";
+            return GridRows.ElementPath(arrayName, index);
         }
 
         public static string LegendPath(char symbol)
         {
-            return MapJson.LegendItem + "." + symbol;
+            return GridRows.LegendPath(MapJson.LegendItem, symbol);
         }
 
         private static string Text(int value)

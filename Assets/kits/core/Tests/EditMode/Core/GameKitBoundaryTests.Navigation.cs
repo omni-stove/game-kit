@@ -13,6 +13,14 @@ namespace GameKit.Core.Tests
                 typeof(NavPath),
                 typeof(MeshNavigation),
                 typeof(NavMeshFile),
+                typeof(Cell),
+                typeof(CellGrid<>),
+                typeof(GridRows),
+                typeof(GridRowsProblem),
+                typeof(CellReach),
+                typeof(MoveRange),
+                typeof(PathStep),
+                typeof(CellRoute),
             },
             Array.Empty<Type>());
     }
