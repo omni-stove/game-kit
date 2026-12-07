@@ -87,7 +87,7 @@ namespace Arena.Core
             return id;
         }
 
-        private static IReadOnlyList<string> IdsOf(IEnumerable<string> ids, string name)
+        private static ReadOnlyCollection<string> IdsOf(IEnumerable<string> ids, string name)
         {
             if (ids == null)
             {

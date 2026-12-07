@@ -326,7 +326,7 @@ namespace Arena.Core
             }
         }
 
-        private void Move(Fighter fighter, InputFrame input, IReadOnlyList<LockOnCandidate> candidates, float deltaSeconds)
+        private static void Move(Fighter fighter, InputFrame input, IReadOnlyList<LockOnCandidate> candidates, float deltaSeconds)
         {
             fighter.Robot.Step(fighter.Down.IsDowned ? InputFrame.None : input, deltaSeconds, candidates);
             fighter.Down.Tick(deltaSeconds);
@@ -404,7 +404,7 @@ namespace Arena.Core
             var nearest = float.MaxValue;
             foreach (var fighter in _fighters)
             {
-                if (ReferenceEquals(fighter, owner) || (fighter.Side == owner.Side && FriendlyFire == FriendlyFire.Off))
+                if (ReferenceEquals(fighter, owner) || fighter.Robot.Health.IsDead || (fighter.Side == owner.Side && FriendlyFire == FriendlyFire.Off))
                 {
                     continue;
                 }
