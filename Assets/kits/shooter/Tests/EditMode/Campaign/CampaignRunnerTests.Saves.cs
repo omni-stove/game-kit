@@ -242,6 +242,7 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(CampaignSaveFiles.IsUsableMissionId("Mission-backup2"), Is.False);
             Assert.That(CampaignSaveFiles.IsUsableMissionId("Mission-backup"), Is.True);
+            Assert.That(CampaignSaveFiles.IsUsableMissionId("-backup1"), Is.False);
             Assert.Throws<ArgumentException>(() => scene.Begin(_storage, () => _reloads++));
         }
 
