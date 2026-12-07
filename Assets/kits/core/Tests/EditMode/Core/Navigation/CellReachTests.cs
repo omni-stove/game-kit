@@ -108,6 +108,16 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void ACellCostingIntMaxValueIsOutOfReach()
+        {
+            // (1, 0) に入ったあと (2, 0) の int.MaxValue を足すと溢れる。
+            var range = CellReach.Find(3, 1, new Cell(0, 0), 5, _ => true, cell => cell == new Cell(2, 0) ? int.MaxValue : 1, _ => true);
+
+            Assert.That(range.Stops, Is.EqualTo(new[] { new Cell(0, 0), new Cell(1, 0) }));
+            Assert.That(range.Steps.ContainsKey(new Cell(2, 0)), Is.False);
+        }
+
+        [Test]
         public void RejectsBadArguments()
         {
             Func<Cell, bool> yes = _ => true;

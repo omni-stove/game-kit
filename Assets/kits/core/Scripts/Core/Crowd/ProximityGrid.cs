@@ -73,7 +73,8 @@ namespace GameKit.Core
             return Query(center, radius, results, (int?)excludeId);
         }
 
-        // 半径の内のユニットを results の長さまで詰め、詰めた数を返す。results は呼ぶ側が持ち回り、問い合わせごとに配列を作らない。
+        // 半径の内のユニットから近い順に results の長さまでを詰め、詰めた数を返す。詰める順は距離順とは限らない。
+        // results は呼ぶ側が持ち回り、問い合わせごとに配列を作らない。
         private int Query(Vector3 center, float radius, ProximityHit[] results, int? excludeId)
         {
             MinimapContact.RequireFinite(center, nameof(center));
@@ -94,6 +95,7 @@ namespace GameKit.Core
             var lastRow = RowOf(center.Z + radius);
             var radiusSquared = radius * radius;
             var found = 0;
+            var farthest = 0;
             for (var row = firstRow; row <= lastRow; row++)
             {
                 for (var column = firstColumn; column <= lastColumn; column++)
@@ -114,16 +116,46 @@ namespace GameKit.Core
                             continue;
                         }
 
-                        results[found++] = new ProximityHit(_ids[slot], position, distanceSquared);
-                        if (found == results.Length)
+                        var hit = new ProximityHit(_ids[slot], position, distanceSquared);
+                        if (found < results.Length)
                         {
-                            return found;
+                            results[found] = hit;
+                            if (distanceSquared > results[farthest].DistanceSquared)
+                            {
+                                farthest = found;
+                            }
+
+                            found++;
+                            continue;
                         }
+
+                        // 格子の走査順で満杯になった後も、より近い相手が後のマスに居れば取りこぼさないよう、いちばん遠い相手と入れ替える。
+                        if (distanceSquared >= results[farthest].DistanceSquared)
+                        {
+                            continue;
+                        }
+
+                        results[farthest] = hit;
+                        farthest = FarthestOf(results);
                     }
                 }
             }
 
             return found;
+        }
+
+        private static int FarthestOf(ProximityHit[] results)
+        {
+            var farthest = 0;
+            for (var i = 1; i < results.Length; i++)
+            {
+                if (results[i].DistanceSquared > results[farthest].DistanceSquared)
+                {
+                    farthest = i;
+                }
+            }
+
+            return farthest;
         }
 
         // 格子の外のユニットは端のマスに入れ、外へ押し出されたユニットも近くの検索から漏らさない。
