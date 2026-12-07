@@ -1,5 +1,6 @@
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Platformer.Core
 {
@@ -11,7 +12,7 @@ namespace Platformer.Core
             Index = index;
             Spec = spec;
             Spawn = feet;
-            Body = new Body(Box.FromFeet(feet, spec.Width, spec.Height));
+            Body = new Body(Aabb2.FromFeet(feet, spec.Width, spec.Height));
             Health = new Health(spec.MaxHealth);
         }
 

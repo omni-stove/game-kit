@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 using NUnit.Framework;
 
 namespace Action3D.Core.Tests
@@ -287,7 +288,7 @@ namespace Action3D.Core.Tests
             for (var i = 0; i < 60 && !touched; i++)
             {
                 player.Step(Hold, stage);
-                touched = (player.Contacts & Contact.Ceiling) != 0;
+                touched = (player.Contacts & BoxContacts.Above) != 0;
             }
 
             Assert.That(touched, Is.True);

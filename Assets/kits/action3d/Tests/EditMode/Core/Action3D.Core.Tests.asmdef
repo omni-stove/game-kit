@@ -3,6 +3,7 @@
     "rootNamespace": "Action3D.Core.Tests",
     "references": [
         "GameKit.Core",
+        "GameKit.World",
         "Action3D.Core",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

@@ -1,5 +1,6 @@
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Platformer.Core
 {
@@ -21,9 +22,9 @@ namespace Platformer.Core
             return new Vector2((Column + 0.5f) * tileSize, Row * tileSize);
         }
 
-        public Box Cell(float tileSize)
+        public Aabb2 Cell(float tileSize)
         {
-            return new Box(Column * tileSize, Row * tileSize, tileSize, tileSize);
+            return new Aabb2(Column * tileSize, Row * tileSize, tileSize, tileSize);
         }
 
         public override string ToString()

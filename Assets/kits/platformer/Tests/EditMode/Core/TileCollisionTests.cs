@@ -1,4 +1,5 @@
 using System;
+using GameKit.World;
 using NUnit.Framework;
 
 namespace Platformer.Core.Tests
@@ -15,10 +16,10 @@ namespace Platformer.Core.Tests
                 "....",
                 "####");
 
-            var box = TileCollision.Move(grid, new Box(1f, 1.5f, 0.5f, 0.5f), 0f, -1f, out var contacts);
+            var box = TileCollision.Move(grid, new Aabb2(1f, 1.5f, 0.5f, 0.5f), 0f, -1f, out var contacts);
 
             Assert.That(box.Bottom, Is.EqualTo(1f).Within(_tolerance));
-            Assert.That(contacts, Is.EqualTo(Contact.Ground));
+            Assert.That(contacts, Is.EqualTo(BoxContacts.Below));
         }
 
         [Test]
@@ -29,10 +30,10 @@ namespace Platformer.Core.Tests
                 "....",
                 "####");
 
-            var box = TileCollision.Move(grid, new Box(1f, 2f, 0.5f, 0.5f), 0f, -0.5f, out var contacts);
+            var box = TileCollision.Move(grid, new Aabb2(1f, 2f, 0.5f, 0.5f), 0f, -0.5f, out var contacts);
 
             Assert.That(box.Bottom, Is.EqualTo(1.5f).Within(_tolerance));
-            Assert.That(contacts, Is.EqualTo(Contact.None));
+            Assert.That(contacts, Is.EqualTo(BoxContacts.None));
         }
 
         [Test]
@@ -42,10 +43,10 @@ namespace Platformer.Core.Tests
                 "...#",
                 "####");
 
-            var box = TileCollision.Move(grid, new Box(0.2f, 1f, 0.5f, 0.5f), 4f, 0f, out var contacts);
+            var box = TileCollision.Move(grid, new Aabb2(0.2f, 1f, 0.5f, 0.5f), 4f, 0f, out var contacts);
 
             Assert.That(box.Right, Is.EqualTo(3f).Within(_tolerance));
-            Assert.That(contacts, Is.EqualTo(Contact.WallRight));
+            Assert.That(contacts, Is.EqualTo(BoxContacts.Right));
         }
 
         [Test]
@@ -55,10 +56,10 @@ namespace Platformer.Core.Tests
                 "#...",
                 "####");
 
-            var box = TileCollision.Move(grid, new Box(3f, 1f, 0.5f, 0.5f), -4f, 0f, out var contacts);
+            var box = TileCollision.Move(grid, new Aabb2(3f, 1f, 0.5f, 0.5f), -4f, 0f, out var contacts);
 
             Assert.That(box.Left, Is.EqualTo(1f).Within(_tolerance));
-            Assert.That(contacts, Is.EqualTo(Contact.WallLeft));
+            Assert.That(contacts, Is.EqualTo(BoxContacts.Left));
         }
 
         [Test]
@@ -70,10 +71,10 @@ namespace Platformer.Core.Tests
                 "....",
                 "####");
 
-            var box = TileCollision.Move(grid, new Box(1f, 1f, 0.5f, 1f), 0f, 3f, out var contacts);
+            var box = TileCollision.Move(grid, new Aabb2(1f, 1f, 0.5f, 1f), 0f, 3f, out var contacts);
 
             Assert.That(box.Top, Is.EqualTo(3f).Within(_tolerance));
-            Assert.That(contacts, Is.EqualTo(Contact.Ceiling));
+            Assert.That(contacts, Is.EqualTo(BoxContacts.Above));
         }
 
         [Test]
@@ -83,10 +84,10 @@ namespace Platformer.Core.Tests
                 "....",
                 "####");
 
-            var box = TileCollision.Move(grid, new Box(0f, 1f, 0.5f, 0.5f), 2f, 0f, out var contacts);
+            var box = TileCollision.Move(grid, new Aabb2(0f, 1f, 0.5f, 0.5f), 2f, 0f, out var contacts);
 
             Assert.That(box.Left, Is.EqualTo(2f).Within(_tolerance));
-            Assert.That(contacts, Is.EqualTo(Contact.None));
+            Assert.That(contacts, Is.EqualTo(BoxContacts.None));
         }
 
         [Test]
@@ -96,10 +97,10 @@ namespace Platformer.Core.Tests
                 "#...",
                 "####");
 
-            var box = TileCollision.Move(grid, new Box(1f, 1f, 0.5f, 0.5f), 1f, 0f, out var contacts);
+            var box = TileCollision.Move(grid, new Aabb2(1f, 1f, 0.5f, 0.5f), 1f, 0f, out var contacts);
 
             Assert.That(box.Left, Is.EqualTo(2f).Within(_tolerance));
-            Assert.That(contacts, Is.EqualTo(Contact.None));
+            Assert.That(contacts, Is.EqualTo(BoxContacts.None));
         }
 
         [Test]
@@ -108,10 +109,10 @@ namespace Platformer.Core.Tests
             var grid = new TileGrid(3, 40);
             grid.Fill(0, 0, 3, 1, Tile.Solid);
 
-            var box = TileCollision.Move(grid, new Box(1f, 35f, 0.5f, 1f), 0f, -60f, out var contacts);
+            var box = TileCollision.Move(grid, new Aabb2(1f, 35f, 0.5f, 1f), 0f, -60f, out var contacts);
 
             Assert.That(box.Bottom, Is.EqualTo(1f).Within(_tolerance));
-            Assert.That(contacts, Is.EqualTo(Contact.Ground));
+            Assert.That(contacts, Is.EqualTo(BoxContacts.Below));
         }
 
         [Test]
@@ -121,10 +122,10 @@ namespace Platformer.Core.Tests
                 "....#....",
                 "#########");
 
-            var box = TileCollision.Move(grid, new Box(0f, 1f, 0.5f, 0.5f), 20f, 0f, out var contacts);
+            var box = TileCollision.Move(grid, new Aabb2(0f, 1f, 0.5f, 0.5f), 20f, 0f, out var contacts);
 
             Assert.That(box.Right, Is.EqualTo(4f).Within(_tolerance));
-            Assert.That(contacts, Is.EqualTo(Contact.WallRight));
+            Assert.That(contacts, Is.EqualTo(BoxContacts.Right));
         }
 
         [Test]
@@ -135,11 +136,11 @@ namespace Platformer.Core.Tests
                 "...#",
                 "####");
 
-            var box = TileCollision.Move(grid, new Box(1.5f, 1.5f, 0.5f, 0.5f), 2f, -1f, out var contacts);
+            var box = TileCollision.Move(grid, new Aabb2(1.5f, 1.5f, 0.5f, 0.5f), 2f, -1f, out var contacts);
 
             Assert.That(box.Right, Is.EqualTo(3f).Within(_tolerance));
             Assert.That(box.Bottom, Is.EqualTo(1f).Within(_tolerance));
-            Assert.That(contacts, Is.EqualTo(Contact.WallRight | Contact.Ground));
+            Assert.That(contacts, Is.EqualTo(BoxContacts.Right | BoxContacts.Below));
         }
 
         [Test]
@@ -151,10 +152,10 @@ namespace Platformer.Core.Tests
                 ".--.",
                 "....");
 
-            var box = TileCollision.Move(grid, new Box(1.2f, 3f, 0.5f, 0.5f), 0f, -2f, out var contacts);
+            var box = TileCollision.Move(grid, new Aabb2(1.2f, 3f, 0.5f, 0.5f), 0f, -2f, out var contacts);
 
             Assert.That(box.Bottom, Is.EqualTo(2f).Within(_tolerance));
-            Assert.That(contacts, Is.EqualTo(Contact.Ground));
+            Assert.That(contacts, Is.EqualTo(BoxContacts.Below));
         }
 
         [Test]
@@ -166,10 +167,10 @@ namespace Platformer.Core.Tests
                 ".--.",
                 "....");
 
-            var box = TileCollision.Move(grid, new Box(1.2f, 0f, 0.5f, 0.5f), 0f, 3f, out var contacts);
+            var box = TileCollision.Move(grid, new Aabb2(1.2f, 0f, 0.5f, 0.5f), 0f, 3f, out var contacts);
 
             Assert.That(box.Bottom, Is.EqualTo(3f).Within(_tolerance));
-            Assert.That(contacts, Is.EqualTo(Contact.None));
+            Assert.That(contacts, Is.EqualTo(BoxContacts.None));
         }
 
         [Test]
@@ -180,10 +181,10 @@ namespace Platformer.Core.Tests
                 "-...",
                 "####");
 
-            var box = TileCollision.Move(grid, new Box(2f, 1f, 0.5f, 1.5f), -2f, 0f, out var contacts);
+            var box = TileCollision.Move(grid, new Aabb2(2f, 1f, 0.5f, 1.5f), -2f, 0f, out var contacts);
 
             Assert.That(box.Left, Is.EqualTo(0f).Within(_tolerance));
-            Assert.That(contacts, Is.EqualTo(Contact.None));
+            Assert.That(contacts, Is.EqualTo(BoxContacts.None));
         }
 
         [Test]
@@ -195,10 +196,10 @@ namespace Platformer.Core.Tests
                 "....",
                 "####");
 
-            var box = TileCollision.Move(grid, new Box(1.2f, 2.5f, 0.5f, 0.5f), 0f, -2f, out var contacts);
+            var box = TileCollision.Move(grid, new Aabb2(1.2f, 2.5f, 0.5f, 0.5f), 0f, -2f, out var contacts);
 
             Assert.That(box.Bottom, Is.EqualTo(1f).Within(_tolerance));
-            Assert.That(contacts, Is.EqualTo(Contact.Ground));
+            Assert.That(contacts, Is.EqualTo(BoxContacts.Below));
         }
 
         [Test]
@@ -209,10 +210,11 @@ namespace Platformer.Core.Tests
                 ".^..",
                 "####");
 
-            var box = TileCollision.Move(grid, new Box(1.2f, 3f, 0.5f, 0.5f), 0f, -2f, out var contacts);
+            var box = TileCollision.Move(grid, new Aabb2(1.2f, 3f, 0.5f, 0.5f), 0f, -2f, out var contacts, out var spike);
 
             Assert.That(box.Bottom, Is.EqualTo(2f).Within(_tolerance));
-            Assert.That(contacts, Is.EqualTo(Contact.Ground | Contact.Spike));
+            Assert.That(contacts, Is.EqualTo(BoxContacts.Below));
+            Assert.That(spike, Is.True);
         }
 
         [Test]
@@ -222,9 +224,10 @@ namespace Platformer.Core.Tests
                 "..^.",
                 "####");
 
-            TileCollision.Move(grid, new Box(0f, 1f, 0.5f, 0.5f), 3f, 0f, out var contacts);
+            TileCollision.Move(grid, new Aabb2(0f, 1f, 0.5f, 0.5f), 3f, 0f, out var contacts, out var spike);
 
-            Assert.That(contacts, Is.EqualTo(Contact.WallRight | Contact.Spike));
+            Assert.That(contacts, Is.EqualTo(BoxContacts.Right));
+            Assert.That(spike, Is.True);
         }
 
         [Test]
@@ -235,9 +238,23 @@ namespace Platformer.Core.Tests
                 "#^..",
                 "####");
 
-            TileCollision.Move(grid, new Box(0.5f, 3f, 1f, 0.5f), 0f, -2f, out var contacts);
+            TileCollision.Move(grid, new Aabb2(0.5f, 3f, 1f, 0.5f), 0f, -2f, out var contacts, out var spike);
 
-            Assert.That(contacts, Is.EqualTo(Contact.Ground | Contact.Spike));
+            Assert.That(contacts, Is.EqualTo(BoxContacts.Below));
+            Assert.That(spike, Is.True);
+        }
+
+        [Test]
+        public void StoppingOnPlainTilesReportsNoSpikes()
+        {
+            var grid = Grids.From(
+                "...#",
+                "####");
+
+            TileCollision.Move(grid, new Aabb2(0f, 1.5f, 0.5f, 0.5f), 4f, -1f, out var contacts, out var spike);
+
+            Assert.That(contacts, Is.EqualTo(BoxContacts.Right | BoxContacts.Below));
+            Assert.That(spike, Is.False);
         }
 
         [Test]
@@ -245,10 +262,10 @@ namespace Platformer.Core.Tests
         {
             var grid = Grids.From("##");
 
-            var box = TileCollision.Move(grid, new Box(3f, 0.5f, 0.5f, 0.5f), 0f, -5f, out var contacts);
+            var box = TileCollision.Move(grid, new Aabb2(3f, 0.5f, 0.5f, 0.5f), 0f, -5f, out var contacts);
 
             Assert.That(box.Bottom, Is.EqualTo(-4.5f).Within(_tolerance));
-            Assert.That(contacts, Is.EqualTo(Contact.None));
+            Assert.That(contacts, Is.EqualTo(BoxContacts.None));
         }
 
         [Test]
@@ -257,10 +274,10 @@ namespace Platformer.Core.Tests
             var grid = new TileGrid(4, 4, 0.5f);
             grid.Fill(0, 0, 4, 1, Tile.Solid);
 
-            var box = TileCollision.Move(grid, new Box(0.6f, 1.5f, 0.3f, 0.3f), 0f, -2f, out var contacts);
+            var box = TileCollision.Move(grid, new Aabb2(0.6f, 1.5f, 0.3f, 0.3f), 0f, -2f, out var contacts);
 
             Assert.That(box.Bottom, Is.EqualTo(0.5f).Within(_tolerance));
-            Assert.That(contacts, Is.EqualTo(Contact.Ground));
+            Assert.That(contacts, Is.EqualTo(BoxContacts.Below));
         }
 
         [Test]
@@ -269,18 +286,18 @@ namespace Platformer.Core.Tests
             var grid = Grids.From(
                 "..#",
                 "###");
-            var box = new Box(1.5f, 1f, 0.5f, 0.5f);
+            var box = new Aabb2(1.5f, 1f, 0.5f, 0.5f);
 
-            Assert.That(TileCollision.Probe(grid, box, 0.01f, 0f), Is.EqualTo(Contact.WallRight));
-            Assert.That(TileCollision.Probe(grid, box, -0.01f, 0f), Is.EqualTo(Contact.None));
-            Assert.That(TileCollision.Probe(grid, box, 0f, -0.01f), Is.EqualTo(Contact.Ground));
+            Assert.That(TileCollision.Probe(grid, box, 0.01f, 0f), Is.EqualTo(BoxContacts.Right));
+            Assert.That(TileCollision.Probe(grid, box, -0.01f, 0f), Is.EqualTo(BoxContacts.None));
+            Assert.That(TileCollision.Probe(grid, box, 0f, -0.01f), Is.EqualTo(BoxContacts.Below));
         }
 
         [Test]
         public void AMoveThatIsNotFiniteIsRefused()
         {
             var grid = Grids.From("##");
-            var box = new Box(0f, 1f, 0.5f, 0.5f);
+            var box = new Aabb2(0f, 1f, 0.5f, 0.5f);
 
             Assert.Throws<ArgumentOutOfRangeException>(() => TileCollision.Move(grid, box, float.NaN, 0f, out _));
             Assert.Throws<ArgumentOutOfRangeException>(() => TileCollision.Move(grid, box, 0f, float.NegativeInfinity, out _));

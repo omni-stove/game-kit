@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Platformer.Core
 {
@@ -114,7 +115,7 @@ namespace Platformer.Core
         public bool IsAttacking => _attackLeft > 0f;
 
         // 振っている間の近接攻撃の当たり。振っていなければ null。
-        public Box? AttackBox
+        public Aabb2? AttackBox
         {
             get
             {
@@ -125,7 +126,7 @@ namespace Platformer.Core
 
                 var body = Player.Body.Box;
                 var left = Player.Facing > 0 ? body.Right : body.Left - Spec.AttackReach;
-                return new Box(left, body.Center.Y - (Spec.AttackHeight / 2f), Spec.AttackReach, Spec.AttackHeight);
+                return new Aabb2(left, body.Center.Y - (Spec.AttackHeight / 2f), Spec.AttackReach, Spec.AttackHeight);
             }
         }
 
@@ -608,7 +609,7 @@ namespace Platformer.Core
             enemy.Brain.Advance(dt);
 
             var vx = enemy.Facing * enemy.Speed;
-            if (vx != 0f && enemy.Body.Touches(Contact.Ground) && !GroundAhead(enemy, vx * dt))
+            if (vx != 0f && enemy.Body.Touches(BoxContacts.Below) && !GroundAhead(enemy, vx * dt))
             {
                 if (enemy.Patrolling)
                 {
@@ -625,7 +626,7 @@ namespace Platformer.Core
             var dy = (vy + next) / 2f * dt;
             enemy.Body.Velocity = new Vector2(vx, next);
             enemy.Body.Move(Grid, vx * dt, dy);
-            if (enemy.Patrolling && vx != 0f && enemy.Body.Touches(vx > 0f ? Contact.WallRight : Contact.WallLeft))
+            if (enemy.Patrolling && vx != 0f && enemy.Body.Touches(vx > 0f ? BoxContacts.Right : BoxContacts.Left))
             {
                 enemy.Facing = -enemy.Facing;
             }

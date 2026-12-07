@@ -19,7 +19,7 @@ namespace Arena.Core
         {
             Spec = spec ?? throw new ArgumentNullException(nameof(spec));
 
-            var colliders = new List<WorldCollider>();
+            var colliders = new WorldMapBuilder(Layer);
             var halfWidth = spec.Width * 0.5f;
             var halfDepth = spec.Depth * 0.5f;
             var thickness = spec.WallThickness;
@@ -48,7 +48,7 @@ namespace Arena.Core
 
             Walls = new ReadOnlyCollection<StageBox>(walls);
             Obstacles = new ReadOnlyCollection<StageBox>(obstacles);
-            Map = new WorldMap(colliders);
+            Map = colliders.Build();
         }
 
         public StageSpec Spec { get; }
@@ -73,9 +73,9 @@ namespace Arena.Core
             return new Vector3(spawn.X, lift, spawn.Y);
         }
 
-        private static StageBox Add(List<WorldCollider> colliders, StageBox box)
+        private static StageBox Add(WorldMapBuilder colliders, StageBox box)
         {
-            colliders.Add(WorldCollider.Box(colliders.Count, Layer, WorldCollider.StaticGroup, box.Center, box.HalfExtents, Quaternion.Identity));
+            colliders.AddBox(WorldCollider.StaticGroup, box.Center, box.HalfExtents);
             return box;
         }
     }

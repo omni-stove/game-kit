@@ -37,13 +37,13 @@ namespace Action3D.Core
                 throw new ArgumentOutOfRangeException(nameof(facing), facing, "facing must be finite");
             }
 
-            Box = Aabb.FromFeet(feet, spec.BodyRadius, spec.BodyHeight);
+            Box = Aabb3.FromFeet(feet, spec.BodyRadius, spec.BodyHeight);
             Facing = NormalizeAngle(facing);
         }
 
         public Spec Spec { get; }
 
-        public Aabb Box { get; private set; }
+        public Aabb3 Box { get; private set; }
 
         public Vector3 Feet => Box.Feet;
 
@@ -60,9 +60,9 @@ namespace Action3D.Core
         public Vector3 Velocity => (FacingDirection * Speed) + new Vector3(0f, VerticalSpeed, 0f);
 
         // 最後に動かしたときに触れた面。
-        public Contact Contacts { get; private set; }
+        public BoxContacts Contacts { get; private set; }
 
-        public bool Grounded => (Contacts & Contact.Ground) != 0;
+        public bool Grounded => (Contacts & BoxContacts.Below) != 0;
 
         // 乗っている動く足場。足場の上に立っていなければ null。
         public MovingPlatform Platform { get; private set; }
@@ -113,10 +113,10 @@ namespace Action3D.Core
                 throw new ArgumentOutOfRangeException(nameof(feet), feet, "feet must be finite");
             }
 
-            Box = Aabb.FromFeet(feet, Spec.BodyRadius, Spec.BodyHeight);
+            Box = Aabb3.FromFeet(feet, Spec.BodyRadius, Spec.BodyHeight);
             Speed = 0f;
             VerticalSpeed = 0f;
-            Contacts = Contact.None;
+            Contacts = BoxContacts.None;
             Platform = null;
             _airJumpsUsed = 0;
             Pounding = false;
@@ -256,7 +256,7 @@ namespace Action3D.Core
                 VerticalSpeed = 0f;
             }
 
-            if ((contacts & Contact.Ceiling) != 0 && VerticalSpeed > 0f)
+            if ((contacts & BoxContacts.Above) != 0 && VerticalSpeed > 0f)
             {
                 VerticalSpeed = 0f;
                 _rising = false;
@@ -331,7 +331,7 @@ namespace Action3D.Core
             _rising = false;
             _coyote = 0f;
             _jumpBuffer = 0f;
-            Contacts = Contact.None;
+            Contacts = BoxContacts.None;
             Platform = null;
         }
 
