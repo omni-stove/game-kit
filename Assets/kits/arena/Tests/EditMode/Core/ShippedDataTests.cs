@@ -25,7 +25,7 @@ namespace Arena.Core.Tests
             Assert.That(spec.DownedSeconds, Is.EqualTo(expected.DownedSeconds));
             Assert.That(spec.GetUpInvulnerableSeconds, Is.EqualTo(expected.GetUpInvulnerableSeconds));
             Assert.That(spec.TimeLimitSeconds, Is.EqualTo(expected.TimeLimitSeconds));
-            AssertSameBody(spec.BaseStats, expected.BaseStats, "baseStats");
+            AssertSameStats(spec.BaseStats, expected.BaseStats);
             Assert.That(spec.RobotRadius, Is.EqualTo(expected.RobotRadius));
             Assert.That(spec.RobotHeight, Is.EqualTo(expected.RobotHeight));
             Assert.That(spec.AirDashSeconds, Is.EqualTo(expected.AirDashSeconds));
@@ -36,29 +36,46 @@ namespace Arena.Core.Tests
         [Test]
         public void TheShippedPartsMatchTheDefaults()
         {
-            var catalog = PartsJson.Parse(File.ReadAllText(PathOf("parts.json")), "parts.json");
-            var expected = PartCatalog.Default;
+            var armory = ReadArmory();
+            var expected = Armory.Default;
 
-            Assert.That(catalog, Is.Not.SameAs(expected), "the file was read, not replaced by the defaults");
-            Assert.That(catalog.Parts, Has.Count.EqualTo(expected.Parts.Count));
-            for (var i = 0; i < expected.Parts.Count; i++)
+            Assert.That(armory, Is.Not.SameAs(expected), "the file was read, not replaced by the defaults");
+            Assert.That(armory.Equipment.SourcePrefix, Is.EqualTo(expected.Equipment.SourcePrefix));
+            Assert.That(armory.FireSlots, Is.EqualTo(expected.FireSlots));
+            Assert.That(armory.Slots, Has.Count.EqualTo(expected.Slots.Count));
+            for (var i = 0; i < expected.Slots.Count; i++)
             {
-                var part = catalog.Parts[i];
-                var want = expected.Parts[i];
-                Assert.That(part.Slot, Is.EqualTo(want.Slot), want.Id);
-                Assert.That(part.Id, Is.EqualTo(want.Id));
-                Assert.That(part.NameKey, Is.EqualTo(want.NameKey), want.Id);
-                Assert.That(part.VisualId, Is.EqualTo(want.VisualId), want.Id);
-                AssertSameModifiers(part.Modifiers, want.Modifiers, want.Id);
-                AssertSameShot(part.Shot, want.Shot, want.Id);
+                Assert.That(armory.Slots[i].Id, Is.EqualTo(expected.Slots[i].Id));
+                Assert.That(armory.Slots[i].NameKey, Is.EqualTo(expected.Slots[i].NameKey), expected.Slots[i].Id);
+            }
+
+            Assert.That(armory.Equipment.Items, Has.Count.EqualTo(expected.Equipment.Items.Count));
+            for (var i = 0; i < expected.Equipment.Items.Count; i++)
+            {
+                var part = armory.Equipment.Items[i];
+                var want = expected.Equipment.Items[i];
+                var id = want.ItemId;
+                Assert.That(part.ItemId, Is.EqualTo(id));
+                Assert.That(part.Slots, Is.EqualTo(want.Slots), id);
+                Assert.That(armory.FindItem(id).NameKey, Is.EqualTo(expected.FindItem(id).NameKey), id);
+                Assert.That(armory.FindItem(id).IconId, Is.EqualTo(expected.FindItem(id).IconId), id);
+                Assert.That(part.Modifiers, Has.Count.EqualTo(want.Modifiers.Count), id);
+                for (var j = 0; j < want.Modifiers.Count; j++)
+                {
+                    Assert.That(part.Modifiers[j].StatId, Is.EqualTo(want.Modifiers[j].StatId), id);
+                    Assert.That(part.Modifiers[j].Kind, Is.EqualTo(want.Modifiers[j].Kind), id);
+                    Assert.That(part.Modifiers[j].Value, Is.EqualTo(want.Modifiers[j].Value), id);
+                }
+
+                AssertSameShot(armory.ShotOf(id), expected.ShotOf(id), id);
             }
         }
 
         [Test]
         public void TheShippedRobotsMatchTheDefaultsAndCanBeBuilt()
         {
-            var parts = PartsJson.Parse(File.ReadAllText(PathOf("parts.json")), "parts.json");
-            var catalog = RobotsJson.Parse(File.ReadAllText(PathOf("robots.json")), "robots.json", parts);
+            var armory = ReadArmory();
+            var catalog = RobotsJson.Parse(File.ReadAllText(PathOf("robots.json")), "robots.json", armory);
             var expected = RobotCatalog.Default;
 
             Assert.That(catalog.Robots, Has.Count.EqualTo(expected.Robots.Count));
@@ -68,43 +85,35 @@ namespace Arena.Core.Tests
                 var want = expected.Robots[i];
                 Assert.That(robot.Id, Is.EqualTo(want.Id));
                 Assert.That(robot.NameKey, Is.EqualTo(want.NameKey), want.Id);
-                foreach (var slot in PartSlots.All)
-                {
-                    Assert.That(robot.Loadout.IdOf(slot), Is.EqualTo(want.Loadout.IdOf(slot)), want.Id + " " + slot);
-                }
-
-                Assert.DoesNotThrow(() => RobotStatsComposer.Compose(robot.Loadout, parts), want.Id);
+                AssertSameEquipped(robot.Equipped, want.Equipped, want.Id);
+                Assert.DoesNotThrow(() => new RobotBuild(armory, ArenaStats.DefaultBaseStats, robot.Equipped), want.Id);
             }
         }
 
         [Test]
         public void TheShippedStarterMatchesTheDefaultsAndCanBeBuilt()
         {
-            var parts = PartsJson.Parse(File.ReadAllText(PathOf("parts.json")), "parts.json");
-            var starter = OwnedPartsJson.ParseStarter(File.ReadAllText(PathOf("starter.json")), "starter.json", parts);
-            var expected = OwnedParts.Starter;
+            var armory = ReadArmory();
+            var starter = HoldingsJson.ParseStarter(File.ReadAllText(PathOf("starter.json")), "starter.json", armory);
+            var expected = Holdings.Starter;
 
-            Assert.That(starter.PartIds, Is.EqualTo(expected.PartIds));
-            foreach (var slot in PartSlots.All)
-            {
-                Assert.That(starter.Loadout.IdOf(slot), Is.EqualTo(expected.Loadout.IdOf(slot)), slot.ToString());
-            }
-
-            Assert.DoesNotThrow(() => RobotStatsComposer.Compose(starter.Loadout, parts));
-            Assert.That(starter.Owns(PartCatalog.GlideLegsId), Is.False, "a part is left to obtain, so the screen shows a part the player cannot pick");
+            Assert.That(starter.Carried, Is.EqualTo(expected.Carried));
+            AssertSameEquipped(starter.Equipped, expected.Equipped, "starter");
+            Assert.DoesNotThrow(() => new RobotBuild(armory, ArenaStats.DefaultBaseStats, starter.Equipped));
+            Assert.That(starter.Owns(Armory.GlideLegsId), Is.False, "a part is left to obtain, so the screen shows a part the player cannot pick");
         }
 
         [Test]
         public void TheShippedDataHoldsTwoFramesAndLegsAndOneOfEachShooterAndTwoRobots()
         {
-            var parts = PartsJson.Parse(File.ReadAllText(PathOf("parts.json")), "parts.json");
-            var robots = RobotsJson.Parse(File.ReadAllText(PathOf("robots.json")), "robots.json", parts);
+            var armory = ReadArmory();
+            var robots = RobotsJson.Parse(File.ReadAllText(PathOf("robots.json")), "robots.json", armory);
 
-            Assert.That(parts.InSlot(PartSlot.Frame), Has.Count.EqualTo(2));
-            Assert.That(parts.InSlot(PartSlot.Legs), Has.Count.EqualTo(2));
-            Assert.That(parts.InSlot(PartSlot.Gun), Has.Count.EqualTo(1));
-            Assert.That(parts.InSlot(PartSlot.Bomb), Has.Count.EqualTo(1));
-            Assert.That(parts.InSlot(PartSlot.Pod), Has.Count.EqualTo(1));
+            Assert.That(armory.ItemsFor(Armory.FrameSlotId), Has.Count.EqualTo(2));
+            Assert.That(armory.ItemsFor(Armory.LegsSlotId), Has.Count.EqualTo(2));
+            Assert.That(armory.ItemsFor(Armory.GunSlotId), Has.Count.EqualTo(1));
+            Assert.That(armory.ItemsFor(Armory.BombSlotId), Has.Count.EqualTo(1));
+            Assert.That(armory.ItemsFor(Armory.PodSlotId), Has.Count.EqualTo(1));
             Assert.That(robots.Robots, Has.Count.EqualTo(2));
         }
 
@@ -244,8 +253,7 @@ namespace Arena.Core.Tests
         [Test]
         public void TheShippedRobotsPickTheDefaultTrees()
         {
-            var parts = PartsJson.Parse(File.ReadAllText(PathOf("parts.json")), "parts.json");
-            var catalog = RobotsJson.Parse(File.ReadAllText(PathOf("robots.json")), "robots.json", parts);
+            var catalog = RobotsJson.Parse(File.ReadAllText(PathOf("robots.json")), "robots.json", ReadArmory());
 
             for (var i = 0; i < RobotCatalog.Default.Robots.Count; i++)
             {
@@ -302,30 +310,33 @@ namespace Arena.Core.Tests
             return new ContentSource(File.ReadAllText(PathOf(file)), file);
         }
 
-        private static void AssertSameBody(BodyStats actual, BodyStats expected, string owner)
+        private static Armory ReadArmory()
         {
-            Assert.That(actual.MaxHealth, Is.EqualTo(expected.MaxHealth), owner);
-            Assert.That(actual.Weight, Is.EqualTo(expected.Weight), owner);
-            Assert.That(actual.DownResistance, Is.EqualTo(expected.DownResistance), owner);
-            Assert.That(actual.WalkSpeed, Is.EqualTo(expected.WalkSpeed), owner);
-            Assert.That(actual.JumpCount, Is.EqualTo(expected.JumpCount), owner);
-            Assert.That(actual.JumpPower, Is.EqualTo(expected.JumpPower), owner);
-            Assert.That(actual.AirDashSpeed, Is.EqualTo(expected.AirDashSpeed), owner);
-            Assert.That(actual.AirDashCount, Is.EqualTo(expected.AirDashCount), owner);
-            Assert.That(actual.LandingLagSeconds, Is.EqualTo(expected.LandingLagSeconds), owner);
+            return ArmoryJson.Parse(File.ReadAllText(PathOf("parts.json")), "parts.json");
         }
 
-        private static void AssertSameModifiers(StatModifiers actual, StatModifiers expected, string owner)
+        private static void AssertSameStats(StatSheetSpec actual, StatSheetSpec expected)
         {
-            Assert.That(actual.MaxHealth, Is.EqualTo(expected.MaxHealth), owner);
-            Assert.That(actual.Weight, Is.EqualTo(expected.Weight), owner);
-            Assert.That(actual.DownResistance, Is.EqualTo(expected.DownResistance), owner);
-            Assert.That(actual.WalkSpeed, Is.EqualTo(expected.WalkSpeed), owner);
-            Assert.That(actual.JumpCount, Is.EqualTo(expected.JumpCount), owner);
-            Assert.That(actual.JumpPower, Is.EqualTo(expected.JumpPower), owner);
-            Assert.That(actual.AirDashSpeed, Is.EqualTo(expected.AirDashSpeed), owner);
-            Assert.That(actual.AirDashCount, Is.EqualTo(expected.AirDashCount), owner);
-            Assert.That(actual.LandingLagSeconds, Is.EqualTo(expected.LandingLagSeconds), owner);
+            Assert.That(actual.Order, Is.EqualTo(expected.Order));
+            Assert.That(actual.Stats, Has.Count.EqualTo(expected.Stats.Count));
+            for (var i = 0; i < expected.Stats.Count; i++)
+            {
+                var want = expected.Stats[i];
+                Assert.That(actual.Stats[i].Id, Is.EqualTo(want.Id));
+                Assert.That(actual.Stats[i].BaseValue, Is.EqualTo(want.BaseValue), want.Id);
+                Assert.That(actual.Stats[i].Min, Is.EqualTo(want.Min), want.Id);
+                Assert.That(actual.Stats[i].Max, Is.EqualTo(want.Max), want.Id);
+            }
+        }
+
+        private static void AssertSameEquipped(System.Collections.Generic.IReadOnlyList<EquippedItem> actual, System.Collections.Generic.IReadOnlyList<EquippedItem> expected, string owner)
+        {
+            Assert.That(actual, Has.Count.EqualTo(expected.Count), owner);
+            for (var i = 0; i < expected.Count; i++)
+            {
+                Assert.That(actual[i].SlotId, Is.EqualTo(expected[i].SlotId), owner);
+                Assert.That(actual[i].ItemId, Is.EqualTo(expected[i].ItemId), owner);
+            }
         }
 
         private static void AssertSameShot(ShotPatternSpec actual, ShotPatternSpec expected, string owner)

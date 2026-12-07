@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace GameKit.Core
@@ -23,12 +24,26 @@ namespace GameKit.Core
 
         public static StatSheetSpec Parse(string text, string sourceName)
         {
-            return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
+            return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, ReadFields);
+        }
+
+        // 書かなければ fallback を返す。ジャンルの調整値の JSON が、基礎のステータスを自分のファイルの 1 項目として持てるようにするため。
+        public static StatSheetSpec Read(ServerDataJson.Fields parent, string name, StatSheetSpec fallback)
+        {
+            if (parent == null)
             {
-                var order = fields.ReadEnumArray(OrderItem, StatSheetSpec.DefaultOrder);
-                var stats = SpecJsonReader.ReadList(fields, StatsItem, StatItemNames, ReadStat);
-                return SpecJsonReader.Build(fields, ItemNames, () => new StatSheetSpec(order, stats));
-            });
+                throw new ArgumentNullException(nameof(parent));
+            }
+
+            var fields = parent.Object(name, ItemNames);
+            return fields == null ? fallback : ReadFields(fields);
+        }
+
+        private static StatSheetSpec ReadFields(ServerDataJson.Fields fields)
+        {
+            var order = fields.ReadEnumArray(OrderItem, StatSheetSpec.DefaultOrder);
+            var stats = SpecJsonReader.ReadList(fields, StatsItem, StatItemNames, ReadStat);
+            return SpecJsonReader.Build(fields, ItemNames, () => new StatSheetSpec(order, stats));
         }
 
         private static StatSpec ReadStat(ServerDataJson.Fields entry)

@@ -10,6 +10,7 @@ namespace GameKit.Core.Tests
 
         private static readonly string[] _expectedItemNames = { "order", "stats" };
         private static readonly string[] _expectedStatItemNames = { "id", "baseValue", "min", "max" };
+        private static readonly string[] _outerItemNames = { "baseStats" };
 
         [Test]
         public void ReadsEveryItem()
@@ -103,11 +104,39 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void ASheetInsideAnotherFileIsReadFromItsItem()
+        {
+            var fallback = new StatSheetSpec(stats: new[] { new StatSpec("hp", 1f) });
+
+            var written = ReadInside("{\"baseStats\": {\"stats\": [{\"id\": \"hp\", \"baseValue\": 40, \"min\": 1}]}}", fallback);
+            var leftOut = ReadInside("{}", fallback);
+
+            Assert.That(written.Find("hp").BaseValue, Is.EqualTo(40f));
+            Assert.That(written.Find("hp").Min, Is.EqualTo(1f));
+            Assert.That(leftOut, Is.SameAs(fallback));
+        }
+
+        [Test]
+        public void ABadValueInsideAnotherFileNamesItsPath()
+        {
+            var e = Assert.Throws<TuningJsonException>(
+                () => ReadInside("{\"baseStats\": {\"stats\": [{\"id\": \"hp\", \"baseValue\": 50, \"max\": 10}]}}", StatSheetSpec.Default));
+
+            Assert.That(e.Item, Is.EqualTo("baseStats.stats[0].baseValue"));
+            Assert.Throws<ArgumentNullException>(() => StatSheetJson.Read(null, "baseStats", StatSheetSpec.Default));
+        }
+
+        [Test]
         public void TextThatIsNotAnObjectIsRefused()
         {
             Assert.Throws<TuningJsonException>(() => StatSheetJson.Parse("{", _source));
             Assert.Throws<TuningJsonException>(() => StatSheetJson.Parse("[]", _source));
             Assert.Throws<ArgumentNullException>(() => StatSheetJson.Parse(null, _source));
+        }
+
+        private static StatSheetSpec ReadInside(string json, StatSheetSpec fallback)
+        {
+            return SpecJsonReader.Read(json, _source, "tuning JSON", _outerItemNames, fields => StatSheetJson.Read(fields, "baseStats", fallback));
         }
 
         private static TuningJsonException Reject(string json)

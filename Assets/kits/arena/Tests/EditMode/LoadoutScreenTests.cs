@@ -33,16 +33,16 @@ namespace Arena.Tests
         }
 
         [Test]
-        public void TheScreenShowsTheEditorAlreadyPublishedWithNamesFromTheTextTable()
+        public void TheScreenShowsTheCareerAlreadyPublishedWithNamesFromTheTextTable()
         {
-            ArenaSignals.Loadout.Publish(new LoadoutEditor(OwnedParts.Starter, PartCatalog.Default));
+            ArenaSignals.Loadout.Publish(NewCareer());
             _screen.Use(Strings());
 
             _screen.Attach();
 
             Assert.That(_screen.IsVisible, Is.True);
-            Assert.That(_screen.Rows, Has.Count.EqualTo(PartSlots.All.Count));
-            Assert.That(_screen.Rows[0].Slot, Is.EqualTo(PartSlot.Frame));
+            Assert.That(_screen.Rows, Has.Count.EqualTo(Armory.Default.Slots.Count));
+            Assert.That(_screen.Rows[0].SlotId, Is.EqualTo(Armory.FrameSlotId));
             Assert.That(_screen.Rows[0].SlotText, Is.EqualTo("Frame"));
             Assert.That(_screen.Rows[0].PartText, Is.EqualTo("Sturdy frame"));
             Assert.That(_screen.Rows[0].Selected, Is.True);
@@ -50,6 +50,7 @@ namespace Arena.Tests
             Assert.That(_screen.Rows[0].ChoiceCount, Is.EqualTo(2));
             Assert.That(_screen.Rows[1].Selected, Is.False);
             Assert.That(_screen.Rows[1].ChoiceCount, Is.EqualTo(1));
+            Assert.That(_screen.SelectedSlotId, Is.EqualTo(Armory.FrameSlotId));
         }
 
         [Test]
@@ -57,82 +58,136 @@ namespace Arena.Tests
         {
             _screen.Attach();
 
-            ArenaSignals.Loadout.Publish(new LoadoutEditor(OwnedParts.Starter, PartCatalog.Default));
+            ArenaSignals.Loadout.Publish(NewCareer());
 
             Assert.That(_screen.Rows[1].SlotText, Is.EqualTo(LoadoutScreen.DefaultSlotKeyPrefix + "legs"));
             Assert.That(_screen.Rows[1].PartText, Is.EqualTo("arena.part.legs.spring"));
         }
 
         [Test]
-        public void ChangesGoOutThroughTheSignalAndComeBackToTheRows()
+        public void TheRowsFollowTheSlotsOfThePartsTable()
         {
-            var heard = new List<LoadoutEditor>();
+            const string chipId = "3c9a8e51-2b7d-4f06-a1e4-7d5b0c2f9a61";
+            var armory = new Armory(
+                new[] { new ItemSpec(chipId, "arena.part.chip") },
+                new EquipmentSpec(Armory.DefaultSourcePrefix, new[] { new EquipmentSlotSpec("chip"), new EquipmentSlotSpec(Armory.GunSlotId) }, new[] { new EquipmentItemSpec(chipId, new[] { "chip" }) }),
+                new[] { Armory.GunSlotId });
+            var robot = new RobotSpec("robot.only", "arena.robot.only", new[] { new EquippedItem("chip", chipId) });
+            var content = new Content(Spec.Default, armory, new RobotCatalog(new[] { robot }), StageSpec.Defaults, new[] { new BehaviorTreeSpec(LockOnBrain.BrawlerId, BehaviorNodeSpec.Action(LockOnBrain.Hold)) });
+            var career = new Career(content, Career.FallbackTournament(content), Career.FallbackOwned(content));
+            _screen.SlotKeyPrefix = "game.slot.";
+            _screen.Attach();
+
+            ArenaSignals.Loadout.Publish(career);
+
+            Assert.That(_screen.Rows, Has.Count.EqualTo(2));
+            Assert.That(_screen.Rows[0].SlotText, Is.EqualTo("game.slot.chip"), "a slot without a nameKey is named by the prefix and its id");
+            Assert.That(_screen.Rows[0].PartText, Is.EqualTo("arena.part.chip"));
+            Assert.That(_screen.Rows[1].SlotId, Is.EqualTo(Armory.GunSlotId));
+            Assert.That(_screen.Rows[1].PartText, Is.Empty, "an empty slot");
+            Assert.That(_screen.Rows[1].ChoiceCount, Is.Zero);
+        }
+
+        [Test]
+        public void ChoosingChangesOnlyTheDraftUntilItIsConfirmed()
+        {
+            var heard = new List<Career>();
             ArenaSignals.Loadout.Changed += heard.Add;
-            var editor = new LoadoutEditor(OwnedParts.Starter, PartCatalog.Default);
-            ArenaSignals.Loadout.Publish(editor);
+            var career = NewCareer();
+            ArenaSignals.Loadout.Publish(career);
             _screen.Use(Strings());
             _screen.Attach();
 
             Assert.That(_screen.Cycle(1), Is.True);
 
-            Assert.That(heard, Has.Count.EqualTo(2));
-            Assert.That(heard[1], Is.SameAs(editor));
+            Assert.That(heard, Has.Count.EqualTo(1), "a choice does not go out through the signal");
+            Assert.That(_screen.Draft.ItemIn(Armory.FrameSlotId), Is.EqualTo(Armory.NimbleFrameId));
+            Assert.That(career.Equipment.ItemIn(Armory.FrameSlotId), Is.EqualTo(Armory.SturdyFrameId), "the career keeps its parts until the choice is confirmed");
+            Assert.That(_screen.HasChanges, Is.True);
             Assert.That(_screen.Rows[0].PartText, Is.EqualTo("Nimble frame"));
             Assert.That(_screen.Rows[0].Changed, Is.True);
 
             _screen.MoveSlot(1);
             Assert.That(_screen.Rows[1].Selected, Is.True);
+            Assert.That(_screen.SelectedSlotId, Is.EqualTo(Armory.LegsSlotId));
             Assert.That(_screen.Cycle(1), Is.False, "legs not owned cannot be put on");
-            Assert.That(heard, Has.Count.EqualTo(3));
+
+            _screen.MoveSlot(-2);
+            Assert.That(_screen.SelectedSlotId, Is.EqualTo(Armory.PodSlotId), "past the first slot it comes round to the last");
 
             _screen.Revert();
             Assert.That(_screen.Rows[0].PartText, Is.EqualTo("Sturdy frame"));
+            Assert.That(_screen.HasChanges, Is.False);
         }
 
         [Test]
-        public void ConfirmingPublishesTheStatsAndSavesTheOwnedParts()
+        public void PublishingTheSameCareerAgainKeepsTheDraft()
+        {
+            var career = NewCareer();
+            ArenaSignals.Loadout.Publish(career);
+            _screen.Attach();
+            _screen.Cycle(1);
+
+            ArenaSignals.Loadout.Publish(career);
+
+            Assert.That(_screen.HasChanges, Is.True);
+            ArenaSignals.Loadout.Publish(NewCareer());
+            Assert.That(_screen.HasChanges, Is.False, "another career starts from its own parts");
+        }
+
+        [Test]
+        public void ConfirmingEquipsTheCareerPublishesTheBuildAndSavesTheHoldings()
         {
             var storage = new MemoryStorage();
-            var saves = OwnedPartsJson.OpenSaves(storage, BackupSaveSpec.Default, PartCatalog.Default, _ => { });
-            ArenaSignals.Loadout.Publish(new LoadoutEditor(OwnedParts.Starter, PartCatalog.Default));
+            var saves = HoldingsJson.OpenSaves(storage, BackupSaveSpec.Default, Armory.Default, _ => { });
+            var career = NewCareer();
+            ArenaSignals.Loadout.Publish(career);
             _screen.Use(null, saves);
             _screen.Attach();
             _screen.Cycle(1);
 
             Assert.That(_screen.Confirm(), Is.True);
 
-            Assert.That(ArenaSignals.LocalRobot.Value, Is.SameAs(_screen.Editor.Stats));
+            Assert.That(career.Equipment.ItemIn(Armory.FrameSlotId), Is.EqualTo(Armory.NimbleFrameId));
+            Assert.That(career.Stats.Value(ArenaStats.MaxHealth), Is.EqualTo(500f));
+            Assert.That(ArenaSignals.LocalRobot.Value.MaxHealth, Is.EqualTo(500));
+            Assert.That(ArenaSignals.LocalRobot.Value.Equipped, Is.EqualTo(career.Equipment.Equipped));
             Assert.That(_screen.Rows[0].Changed, Is.False);
-            Assert.That(OwnedPartsJson.TryLoad(saves, PartCatalog.Default, out var loaded), Is.True);
-            Assert.That(loaded.Loadout.Frame, Is.EqualTo(PartCatalog.NimbleFrameId));
-            Assert.That(loaded.PartIds, Is.EqualTo(OwnedParts.Starter.PartIds));
+            Assert.That(HoldingsJson.TryLoad(saves, Armory.Default, out var loaded), Is.True);
+            Assert.That(loaded.ItemIn(Armory.FrameSlotId), Is.EqualTo(Armory.NimbleFrameId));
+            Assert.That(loaded.Carried, Is.EqualTo(new[] { Armory.SturdyFrameId }));
         }
 
         [Test]
-        public void ALoadoutThatCannotBeBuiltIsNotConfirmed()
+        public void ACareerInARoundIsNotConfirmed()
         {
-            ArenaSignals.Loadout.Publish(new LoadoutEditor(OwnedParts.Starter, PartCatalog.Default, new BodyStats(maxHealth: 100)));
+            var career = NewCareer();
+            career.StartRound(RobotCatalog.BastionId);
+            ArenaSignals.Loadout.Publish(career);
             _screen.Attach();
             _screen.Cycle(1);
 
+            Assert.That(_screen.CanConfirm, Is.False);
             Assert.That(_screen.Confirm(), Is.False);
             Assert.That(ArenaSignals.LocalRobot.HasValue, Is.False);
+            Assert.That(career.Equipment.ItemIn(Armory.FrameSlotId), Is.EqualTo(Armory.SturdyFrameId));
         }
 
         [Test]
-        public void AFailedSaveIsLoggedAndTheLoadoutIsStillConfirmed()
+        public void AFailedSaveIsLoggedAndTheChoiceIsStillConfirmed()
         {
             var saves = new SaveBundle(new FailingStorage(), BackupSaveSpec.Default, _ => true, _ => { });
-            ArenaSignals.Loadout.Publish(new LoadoutEditor(OwnedParts.Starter, PartCatalog.Default));
+            var career = NewCareer();
+            ArenaSignals.Loadout.Publish(career);
             _screen.Use(null, saves);
             _screen.Attach();
             _screen.Cycle(1);
-            LogAssert.Expect(LogType.Error, Log.SaveFailed(OwnedPartsJson.DefaultSlot, "disk full"));
+            LogAssert.Expect(LogType.Error, Log.SaveFailed(HoldingsJson.DefaultSlot, "disk full"));
             LogAssert.Expect(LogType.Exception, new Regex("IOException: disk full"));
 
             Assert.That(_screen.Confirm(), Is.True);
 
-            Assert.That(_screen.Editor.Owned.Loadout.Frame, Is.EqualTo(PartCatalog.NimbleFrameId));
+            Assert.That(career.Owned.ItemIn(Armory.FrameSlotId), Is.EqualTo(Armory.NimbleFrameId));
             Assert.That(ArenaSignals.LocalRobot.HasValue, Is.True);
         }
 
@@ -140,22 +195,30 @@ namespace Arena.Tests
         public void ClearingTheSignalHidesTheScreenAndDetachingStopsListening()
         {
             _screen.Attach();
-            ArenaSignals.Loadout.Publish(new LoadoutEditor(OwnedParts.Starter, PartCatalog.Default));
+            ArenaSignals.Loadout.Publish(NewCareer());
 
             ArenaSignals.Loadout.Clear();
             Assert.That(_screen.IsVisible, Is.False);
             Assert.That(_screen.Rows, Is.Empty);
+            Assert.That(_screen.Draft, Is.Null);
+            Assert.That(_screen.SelectedSlotId, Is.Null);
 
             _screen.Detach();
-            ArenaSignals.Loadout.Publish(new LoadoutEditor(OwnedParts.Starter, PartCatalog.Default));
+            ArenaSignals.Loadout.Publish(NewCareer());
             Assert.That(_screen.IsVisible, Is.False);
             Assert.That(_screen.Confirm(), Is.False);
+            Assert.That(_screen.Cycle(1), Is.False);
         }
 
         [Test]
         public void TheSaveSlotIsRequired()
         {
             Assert.Throws<ArgumentNullException>(() => _screen.Use(null, null, null));
+        }
+
+        private static Career NewCareer()
+        {
+            return new Career(Content.Default, Tournament.Default, Holdings.Starter);
         }
 
         private static StringTable Strings()

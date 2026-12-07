@@ -22,7 +22,7 @@ namespace Arena.Tests
 
                 var frame = controls.Read();
                 Assert.That(frame.Move, Is.EqualTo(System.Numerics.Vector2.Zero), "nothing is pressed while the map is off");
-                Assert.That(frame.Jump || frame.Dash || frame.FireGun || frame.FireBomb || frame.FirePod, Is.False);
+                Assert.That(frame.Jump || frame.Dash || frame.FiresAny, Is.False);
             }
         }
 

@@ -8,10 +8,12 @@ namespace Arena.Runtime
 {
     // ArenaSignals.Loadout を購読する仮の組み替え画面。ゲームが自分の画面を作るまでの代わりで、同じ signal を購読すれば差し替えられる。
     // uGUI にしないのは、Canvas も EventSystem も無い空のシーンに置くだけで読めるようにするため。
-    // スロットやパーツの名前は文の表から nameKey で引き、表が無ければキーをそのまま見せる。どのキーが足りないか画面で分かるようにするため。
+    // 選んだパーツは Draft にだけ置き、決めたときに Career.Equip で所持へ入れる。途中の組を所持に入れないのは、組み替えをやめても保存してある組と試合に出す組が変わらないようにするため。
+    // 枠やパーツの名前は文の表から nameKey で引き、表が無ければキーをそのまま見せる。どのキーが足りないか画面で分かるようにするため。
     [DisallowMultipleComponent]
     public sealed class LoadoutScreen : MonoBehaviour
     {
+        // parts.json の枠に nameKey が無いとき、この前置きと枠の id で引く。
         public const string DefaultSlotKeyPrefix = "arena.slot.";
 
         public const float WidthFraction = 0.5f;
@@ -44,16 +46,29 @@ namespace Arena.Runtime
         private readonly List<Row> _rows = new List<Row>();
         private ITextSource _text;
         private SaveBundle _saves;
-        private string _saveSlot = OwnedPartsJson.DefaultSlot;
-        private LoadoutEditor _editor;
+        private string _saveSlot = HoldingsJson.DefaultSlot;
+        private Career _career;
+        private Holdings _draft;
+        private int _selected;
         private bool _attached;
         private GUIStyle _style;
 
-        public LoadoutEditor Editor => _editor;
+        public Career Career => _career;
 
-        public bool IsVisible => _editor != null;
+        // 決める前の組。画面を出していなければ null。
+        public Holdings Draft => _draft;
+
+        public bool IsVisible => _career != null;
 
         public IReadOnlyList<Row> Rows => _rows;
+
+        // 選んでいる枠の id。画面を出していなければ null。
+        public string SelectedSlotId => _career == null ? null : SlotsOf(_career)[_selected].Id;
+
+        public bool HasChanges => _career != null && !_draft.SameAs(_career.Owned);
+
+        // 試合の途中の Career は所持を替えられないので決められない。
+        public bool CanConfirm => _career != null && !_career.IsPlaying;
 
         public string SlotKeyPrefix
         {
@@ -61,8 +76,8 @@ namespace Arena.Runtime
             set => _slotKeyPrefix = value ?? string.Empty;
         }
 
-        // saves を渡すと、決めるたびに所持を書く。渡さなければ書かず、保存はゲームが OwnedPartsJson.Save で行う。
-        public void Use(ITextSource text, SaveBundle saves = null, string saveSlot = OwnedPartsJson.DefaultSlot)
+        // saves を渡すと、決めるたびに所持を書く。渡さなければ書かず、保存はゲームが HoldingsJson.Save で行う。
+        public void Use(ITextSource text, SaveBundle saves = null, string saveSlot = HoldingsJson.DefaultSlot)
         {
             _text = text;
             _saves = saves;
@@ -94,58 +109,77 @@ namespace Arena.Runtime
             _attached = false;
         }
 
-        public void Show(LoadoutEditor editor)
+        // 別の Career を受けたら、その所持から組み直す。同じ Career を出し直されたときは、選んでいる途中の組を残す。
+        public void Show(Career career)
         {
-            _editor = editor;
+            // 同じ Career でも、下書きを作った後に報酬などで所持が増減していたら作り直す。古い下書きを決めると増えたパーツが所持から消えるため。
+            if (!ReferenceEquals(career, _career) || !SameParts(_draft, career?.Owned))
+            {
+                _career = career;
+                _draft = career?.Owned;
+                _selected = 0;
+            }
+
             Refresh();
         }
 
+        // 端で反対の端へ回るのは、枠が少なく、行き止まりで向きを替えさせるより速く届くため。
         public void MoveSlot(int step)
         {
-            if (_editor == null)
+            if (_career == null)
             {
                 return;
             }
 
-            _editor.MoveSlot(step);
-            Publish();
+            _selected = MenuFocus.Move(_selected, step, SlotsOf(_career).Count);
+            Refresh();
         }
 
+        // 選んだ枠で選べるパーツを表の並びで回す。替わらなかったら (選べるのが 1 つ以下なら) false。
         public bool Cycle(int step)
         {
-            if (_editor == null || !_editor.Cycle(step))
+            if (_career == null)
             {
                 return false;
             }
 
-            Publish();
+            var next = _draft.Cycle(_career.Content.Armory, SelectedSlotId, step);
+            if (ReferenceEquals(next, _draft))
+            {
+                return false;
+            }
+
+            _draft = next;
+            Refresh();
             return true;
         }
 
-        // 組めない組では何もしない。決めた能力は LocalRobot に出し、試合の側が組み替えの画面を知らずに受け取れるようにする。
+        // 決められなければ何もしない。決めた組は LocalRobot に出し、試合の側が組み替えの画面を知らずに受け取れるようにする。
         public bool Confirm()
         {
-            if (_editor == null || !_editor.CanConfirm)
+            if (!CanConfirm)
             {
                 return false;
             }
 
-            var stats = _editor.Confirm();
-            Save(_editor.Owned);
-            ArenaSignals.LocalRobot.Publish(stats);
-            Publish();
+            var career = _career;
+            career.Equip(_draft);
+            _draft = career.Owned;
+            Save(_draft);
+            Refresh();
+            ArenaSignals.LocalRobot.Publish(career.PlayerBuild);
             return true;
         }
 
         public void Revert()
         {
-            if (_editor == null)
+            if (_career == null)
             {
                 return;
             }
 
-            _editor.Revert();
-            Publish();
+            _draft = _career.Owned;
+            Refresh();
         }
 
         private void OnEnable()
@@ -158,13 +192,45 @@ namespace Arena.Runtime
             Detach();
         }
 
-        private void Publish()
+        // どの枠に着けているかは問わず、持っているパーツの集合が同じか。
+        private static bool SameParts(Holdings draft, Holdings owned)
         {
-            ArenaSignals.Loadout.Publish(_editor);
+            if (draft == null || owned == null)
+            {
+                return draft == owned;
+            }
+
+            if (draft.Carried.Count + draft.Equipped.Count != owned.Carried.Count + owned.Equipped.Count)
+            {
+                return false;
+            }
+
+            foreach (var id in draft.Carried)
+            {
+                if (!owned.Owns(id))
+                {
+                    return false;
+                }
+            }
+
+            foreach (var entry in draft.Equipped)
+            {
+                if (!owned.Owns(entry.ItemId))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static IReadOnlyList<EquipmentSlotSpec> SlotsOf(Career career)
+        {
+            return career.Content.Armory.Slots;
         }
 
         // 書けなくても決めた組は手元に残るので、組み替えを止めずにログで知らせる。保存先の例外の型は実装ごとに違うので絞らない。
-        private void Save(OwnedParts owned)
+        private void Save(Holdings owned)
         {
             if (_saves == null)
             {
@@ -173,7 +239,7 @@ namespace Arena.Runtime
 
             try
             {
-                OwnedPartsJson.Save(_saves, owned, _saveSlot);
+                HoldingsJson.Save(_saves, owned, _saveSlot);
             }
             catch (Exception e)
             {
@@ -185,27 +251,32 @@ namespace Arena.Runtime
         private void Refresh()
         {
             _rows.Clear();
-            if (_editor == null)
+            if (_career == null)
             {
                 return;
             }
 
-            foreach (var slot in PartSlots.All)
+            var armory = _career.Content.Armory;
+            var owned = _career.Owned;
+            var slots = SlotsOf(_career);
+            for (var i = 0; i < slots.Count; i++)
             {
-                var id = _editor.Draft.IdOf(slot);
-                var partText = id;
-                if (_editor.Catalog.TryFind(id, out var part) && part.NameKey.Length > 0)
+                var slot = slots[i];
+                var id = _draft.ItemIn(slot.Id);
+                var partText = id ?? string.Empty;
+                var part = armory.FindItem(id);
+                if (part != null && part.NameKey.Length > 0)
                 {
                     partText = TextOf(part.NameKey);
                 }
 
                 _rows.Add(new Row(
-                    slot,
-                    TextOf(_slotKeyPrefix + PartSlots.NameOf(slot)),
+                    slot.Id,
+                    TextOf(slot.NameKey.Length > 0 ? slot.NameKey : _slotKeyPrefix + slot.Id),
                     partText,
-                    slot == _editor.SelectedSlot,
-                    !string.Equals(id, _editor.Owned.Loadout.IdOf(slot), StringComparison.Ordinal),
-                    _editor.ChoicesIn(slot).Count));
+                    i == _selected,
+                    !string.Equals(id, owned.ItemIn(slot.Id), StringComparison.Ordinal),
+                    _draft.ChoicesIn(armory, slot.Id).Count));
             }
         }
 
@@ -216,7 +287,7 @@ namespace Arena.Runtime
 
         private void OnGUI()
         {
-            if (_editor == null)
+            if (_career == null)
             {
                 return;
             }
@@ -289,9 +360,9 @@ namespace Arena.Runtime
 
         public sealed class Row
         {
-            public Row(PartSlot slot, string slotText, string partText, bool selected, bool changed, int choiceCount)
+            public Row(string slotId, string slotText, string partText, bool selected, bool changed, int choiceCount)
             {
-                Slot = slot;
+                SlotId = slotId;
                 SlotText = slotText;
                 PartText = partText;
                 Selected = selected;
@@ -299,10 +370,11 @@ namespace Arena.Runtime
                 ChoiceCount = choiceCount;
             }
 
-            public PartSlot Slot { get; }
+            public string SlotId { get; }
 
             public string SlotText { get; }
 
+            // 空の枠は空の文字列。
             public string PartText { get; }
 
             public bool Selected { get; }

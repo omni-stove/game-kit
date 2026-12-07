@@ -9,8 +9,6 @@ namespace Arena.Core
     // Game の 1 機から見た試合を、core の LockOnBrain が読む見え方に直す。
     public sealed class GameLockOnView : ILockOnView
     {
-        private static readonly PartSlot[] _weaponSlots = { PartSlot.Gun, PartSlot.Bomb, PartSlot.Pod };
-
         private readonly Game _game;
         private readonly Robot _robot;
         private readonly List<LockOnFoe> _foes = new List<LockOnFoe>();
@@ -30,8 +28,8 @@ namespace Arena.Core
             Obstacles = Array.AsReadOnly(obstacles);
         }
 
-        // 撃てる枠の名前。先頭が、木に slot を書かない節の枠になる。
-        public static IReadOnlyList<string> WeaponSlotIds { get; } = Array.AsReadOnly(Array.ConvertAll<PartSlot, string>(_weaponSlots, PartSlots.NameOf));
+        // 撃てる枠の id。parts.json の fireSlots の並びで、先頭が、木に slot を書かない節の枠になる。
+        public IReadOnlyList<string> WeaponSlotIds => _game.Content.Armory.FireSlots;
 
         public int RobotId => _robot.Id;
 
@@ -94,21 +92,6 @@ namespace Arena.Core
 
         public IReadOnlyList<Aabb3> Obstacles { get; }
 
-        public static bool TryGetSlot(string slotId, out PartSlot slot)
-        {
-            for (var i = 0; i < _weaponSlots.Length; i++)
-            {
-                if (string.Equals(WeaponSlotIds[i], slotId, StringComparison.Ordinal))
-                {
-                    slot = _weaponSlots[i];
-                    return true;
-                }
-            }
-
-            slot = default;
-            return false;
-        }
-
         public bool Raycast(Vector3 origin, Vector3 direction, float maxDistance)
         {
             return _game.World.Raycast(origin, direction, maxDistance, Stage.LayerMask, out _);
@@ -145,13 +128,16 @@ namespace Arena.Core
 
         public bool TryGetWeapon(string slotId, out LockOnWeapon weapon)
         {
-            if (!TryGetSlot(slotId, out var slot))
+            // 撃つ枠でない枠と、パーツを着けていない撃つ枠は、撃てる物が無いとして返す。
+            var index = _game.Content.Armory.FireIndexOf(slotId);
+            var emitter = index < 0 ? null : _game.EmitterAt(_robot.Id, index);
+            if (emitter == null)
             {
                 weapon = default;
                 return false;
             }
 
-            weapon = new LockOnWeapon(_robot.Stats.ShotOf(slot), _game.EmitterOf(_robot.Id, slot).IsReady);
+            weapon = new LockOnWeapon(_robot.Build.ShotAt(index), emitter.IsReady);
             return true;
         }
     }

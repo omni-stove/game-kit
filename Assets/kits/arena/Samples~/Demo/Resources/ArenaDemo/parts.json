@@ -1,38 +1,65 @@
 {
-  "parts": [
+  "sourcePrefix": "part:",
+  "slots": [
+    { "id": "frame", "nameKey": "arena.slot.frame" },
+    { "id": "legs", "nameKey": "arena.slot.legs" },
+    { "id": "gun", "nameKey": "arena.slot.gun" },
+    { "id": "bomb", "nameKey": "arena.slot.bomb" },
+    { "id": "pod", "nameKey": "arena.slot.pod" }
+  ],
+  "fireSlots": ["gun", "bomb", "pod"],
+  "items": [
     {
-      "slot": "frame",
-      "id": "frame.sturdy",
+      "id": "6f1d2a10-9c3e-4b7a-8e21-0a5c7d3b9e01",
       "nameKey": "arena.part.frame.sturdy",
-      "visualId": "part.frame.sturdy",
-      "modifiers": { "maxHealth": 200, "weight": 0.4, "downResistance": 0.5 }
+      "iconId": "part.frame.sturdy",
+      "slots": ["frame"],
+      "modifiers": [
+        { "statId": "maxHealth", "kind": "Flat", "value": 200 },
+        { "statId": "weight", "kind": "Flat", "value": 0.4 },
+        { "statId": "downResistance", "kind": "Flat", "value": 0.5 }
+      ]
     },
     {
-      "slot": "frame",
-      "id": "frame.nimble",
+      "id": "6f1d2a10-9c3e-4b7a-8e21-0a5c7d3b9e02",
       "nameKey": "arena.part.frame.nimble",
-      "visualId": "part.frame.nimble",
-      "modifiers": { "maxHealth": -100, "weight": -0.25, "downResistance": -0.25 }
+      "iconId": "part.frame.nimble",
+      "slots": ["frame"],
+      "modifiers": [
+        { "statId": "maxHealth", "kind": "Flat", "value": -100 },
+        { "statId": "weight", "kind": "Flat", "value": -0.25 },
+        { "statId": "downResistance", "kind": "Flat", "value": -0.25 }
+      ]
     },
     {
-      "slot": "legs",
-      "id": "legs.spring",
+      "id": "6f1d2a10-9c3e-4b7a-8e21-0a5c7d3b9e03",
       "nameKey": "arena.part.legs.spring",
-      "visualId": "part.legs.spring",
-      "modifiers": { "walkSpeed": -1, "jumpCount": 1, "jumpPower": 2, "landingLagSeconds": 0.1 }
+      "iconId": "part.legs.spring",
+      "slots": ["legs"],
+      "modifiers": [
+        { "statId": "walkSpeed", "kind": "Flat", "value": -1 },
+        { "statId": "jumpCount", "kind": "Flat", "value": 1 },
+        { "statId": "jumpPower", "kind": "Flat", "value": 2 },
+        { "statId": "landingLagSeconds", "kind": "Flat", "value": 0.1 }
+      ]
     },
     {
-      "slot": "legs",
-      "id": "legs.glide",
+      "id": "6f1d2a10-9c3e-4b7a-8e21-0a5c7d3b9e04",
       "nameKey": "arena.part.legs.glide",
-      "visualId": "part.legs.glide",
-      "modifiers": { "walkSpeed": 1, "jumpPower": -2, "airDashSpeed": 4, "airDashCount": 1 }
+      "iconId": "part.legs.glide",
+      "slots": ["legs"],
+      "modifiers": [
+        { "statId": "walkSpeed", "kind": "Flat", "value": 1 },
+        { "statId": "jumpPower", "kind": "Flat", "value": -2 },
+        { "statId": "airDashSpeed", "kind": "Flat", "value": 4 },
+        { "statId": "airDashCount", "kind": "Flat", "value": 1 }
+      ]
     },
     {
-      "slot": "gun",
-      "id": "gun.needle",
+      "id": "6f1d2a10-9c3e-4b7a-8e21-0a5c7d3b9e05",
       "nameKey": "arena.part.gun.needle",
-      "visualId": "part.gun.needle",
+      "iconId": "part.gun.needle",
+      "slots": ["gun"],
       "shot": {
         "kind": "straight",
         "count": 3,
@@ -50,10 +77,10 @@
       }
     },
     {
-      "slot": "gun",
-      "id": "gun.seeker",
+      "id": "6f1d2a10-9c3e-4b7a-8e21-0a5c7d3b9e08",
       "nameKey": "arena.part.gun.seeker",
-      "visualId": "part.gun.seeker",
+      "iconId": "part.gun.seeker",
+      "slots": ["gun"],
       "shot": {
         "kind": "homing",
         "count": 1,
@@ -71,10 +98,10 @@
       }
     },
     {
-      "slot": "bomb",
-      "id": "bomb.lob",
+      "id": "6f1d2a10-9c3e-4b7a-8e21-0a5c7d3b9e06",
       "nameKey": "arena.part.bomb.lob",
-      "visualId": "part.bomb.lob",
+      "iconId": "part.bomb.lob",
+      "slots": ["bomb"],
       "shot": {
         "kind": "arc",
         "count": 1,
@@ -92,10 +119,10 @@
       }
     },
     {
-      "slot": "pod",
-      "id": "pod.drifter",
+      "id": "6f1d2a10-9c3e-4b7a-8e21-0a5c7d3b9e07",
       "nameKey": "arena.part.pod.drifter",
-      "visualId": "part.pod.drifter",
+      "iconId": "part.pod.drifter",
+      "slots": ["pod"],
       "shot": {
         "kind": "pod",
         "count": 2,

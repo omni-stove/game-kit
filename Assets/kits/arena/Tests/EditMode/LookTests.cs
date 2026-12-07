@@ -195,7 +195,7 @@ namespace Arena.Tests
         // 既定のボムは delay が 0 なので、1 刻み引くだけで 1 機目の弾が 1 発出る。
         internal static void Fire(Game game)
         {
-            game.Step(new InputFrame(System.Numerics.Vector2.Zero, false, false, false, true, false), InputFrame.None, 0.02f);
+            game.Step(new InputFrame(System.Numerics.Vector2.Zero, false, false, Arena.Core.InputFrame.FireBit(1)), InputFrame.None, 0.02f);
             Assert.That(game.Projectiles, Is.Not.Empty, "the default bomb fires on the step its trigger is pulled");
         }
 

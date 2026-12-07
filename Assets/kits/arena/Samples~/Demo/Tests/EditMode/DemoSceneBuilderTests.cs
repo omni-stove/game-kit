@@ -76,7 +76,7 @@ namespace Arena.Samples.Demo.Tests
             }
 
             Assert.That(bootstrap.ResolveInputActions(), Is.SameAs(files[ResourcePaths.InputActionsFile]));
-            Assert.That(bootstrap.PartsSlot, Is.EqualTo(DemoSceneBuilder.PartsSlot).And.Not.EqualTo(OwnedPartsJson.DefaultSlot));
+            Assert.That(bootstrap.PartsSlot, Is.EqualTo(DemoSceneBuilder.PartsSlot).And.Not.EqualTo(HoldingsJson.DefaultSlot));
             Assert.That(bootstrap.ProgressSlot, Is.EqualTo(DemoSceneBuilder.ProgressSlot).And.Not.EqualTo(TournamentJson.DefaultSlot));
             Assert.That(_scene.GetRootGameObjects(), Has.Some.Matches<GameObject>(root => root.GetComponent<LoadoutScreen>() != null));
         }
@@ -91,7 +91,7 @@ namespace Arena.Samples.Demo.Tests
 
             Assert.That(problems, Is.Empty);
             Assert.That(career.Tournament.Rounds, Has.Count.EqualTo(DemoDataTests.RoundRobotIds.Length));
-            Assert.That(career.Content.Parts.Contains(DemoDataTests.SeekerGunId), Is.True);
+            Assert.That(career.Content.Armory.Contains(DemoDataTests.SeekerGunId), Is.True);
             Assert.That(bootstrap.Stage.Fits(career.StartRound(bootstrap.FirstRobotId)), Is.True, "the stage is built for the first round");
         }
     }

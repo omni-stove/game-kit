@@ -9,28 +9,26 @@ namespace Arena.Core
     // 1 機分の動き・体力・ロックオンを InputFrame から進める。相手の機体の思考も同じ InputFrame で動かすので、プレイヤーかどうかで分けない。
     public sealed class Robot
     {
-        public Robot(int id, RobotStats stats, Spec spec, IWorldCollision world, Vector3 position, Vector3 facing, CapsuleMoverSpec mover = null)
+        public Robot(int id, RobotBuild build, Spec spec, IWorldCollision world, Vector3 position, Vector3 facing, CapsuleMoverSpec mover = null)
         {
-            Stats = stats ?? throw new ArgumentNullException(nameof(stats));
+            Build = build ?? throw new ArgumentNullException(nameof(build));
             Spec = spec ?? throw new ArgumentNullException(nameof(spec));
             if (world == null)
             {
                 throw new ArgumentNullException(nameof(world));
             }
 
-            Sheet = stats.ToSheet(spec.Mover);
+            Sheet = build.CreateSheet();
             Motion = new AerialMover(id, Sheet, spec.Mover, world, position, facing, mover);
-
-            // Sheet の float を通さず整数のまま渡すのは、大きな体力が float の桁に丸められないようにするため。
-            Health = new Health(stats.MaxHealth);
+            Health = new Health(ArenaStats.HealthOf(Sheet.Value(ArenaStats.MaxHealth)));
         }
 
         public int Id => Motion.Id;
 
-        // 組んだパーツの能力と撃ち方。動きは Sheet から読む。
-        public RobotStats Stats { get; }
+        // 組んだパーツと撃ち方。能力は Sheet から読む。
+        public RobotBuild Build { get; }
 
-        // Motion が刻みごとに読む能力。
+        // 基の値にパーツの補正を乗せた、この機体だけの能力。Motion が刻みごとに読む。
         public StatSheet Sheet { get; }
 
         public Spec Spec { get; }
@@ -43,7 +41,7 @@ namespace Arena.Core
 
         public LockOnAcquisition LockOn => Motion.LockOn;
 
-        public float DownResistance => Sheet.Value(RobotStats.DownResistanceStat);
+        public float DownResistance => Sheet.Value(ArenaStats.DownResistance);
 
         public Vector3 Position => Motion.Position;
 

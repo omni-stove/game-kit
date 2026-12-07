@@ -10,77 +10,53 @@ namespace Arena.Core
 
         public const string IdItem = "id";
         public const string NameKeyItem = "nameKey";
-        public const string LoadoutItem = "loadout";
+        public const string EquippedListItem = HoldingsJson.EquippedListItem;
         public const string BehaviorIdItem = "behaviorId";
 
         private const string _kind = "arena robots JSON";
 
         public static IReadOnlyList<string> ItemNames { get; } = new[] { RobotsItem };
 
-        public static IReadOnlyList<string> RobotItemNames { get; } = new[] { IdItem, NameKeyItem, LoadoutItem, BehaviorIdItem };
-
-        // 項目名をスロットの綴りと同じにするのは、組めないスロットを LoadoutException の Slot から項目のパスへ戻すため。
-        public static IReadOnlyList<string> LoadoutItemNames => PartSlots.Names;
+        public static IReadOnlyList<string> RobotItemNames { get; } = new[] { IdItem, NameKeyItem, EquippedListItem, BehaviorIdItem };
 
         // robots を書かなければ既定の機体を使う。空の配列は「機体無し」と読む。
-        // 機体のパーツは parts から引けるかをここで確かめ、組めない機体を試合の途中でなく読み込みで断る。
-        public static RobotCatalog Parse(string text, string sourceName, PartCatalog parts)
+        // 機体の組は {slotId, itemId} の一覧で書き、parts から組めるかをここで確かめて、組めない機体を試合の途中でなく読み込みで断る。
+        public static RobotCatalog Parse(string text, string sourceName, Armory armory)
         {
-            if (parts == null)
+            if (armory == null)
             {
-                throw new ArgumentNullException(nameof(parts));
+                throw new ArgumentNullException(nameof(armory));
             }
 
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
             {
                 var robots = SpecJsonReader.ReadUniqueList(
-                    fields, RobotsItem, IdItem, RobotItemNames, ReadRobot, robot => robot.Id, "robot", MissingList.UseDefault);
-                var written = robots != null;
-                if (!written)
+                    fields, RobotsItem, IdItem, RobotItemNames, entry => ReadRobot(entry, armory), robot => robot.Id, "robot", MissingList.UseDefault);
+                if (robots != null)
                 {
-                    robots = new List<RobotSpec>(RobotCatalog.Default.Robots);
+                    return new RobotCatalog(robots);
                 }
 
-                for (var i = 0; i < robots.Count; i++)
+                foreach (var robot in RobotCatalog.Default.Robots)
                 {
-                    var robot = robots[i];
-                    var element = fields.ElementPath(RobotsItem, i);
-                    foreach (var slot in PartSlots.All)
+                    var problem = armory.ProblemOf(robot.Equipped, out _);
+                    if (problem != null)
                     {
-                        try
-                        {
-                            RobotStatsComposer.Resolve(robot.Loadout, parts, slot);
-                        }
-                        catch (LoadoutException e)
-                        {
-                            // 書いていない既定の機体を項目のパスで示すと、ファイルに無い場所を探させるので、robots を書くよう促す。
-                            throw written
-                                ? fields.Rejected(element + "." + LoadoutItem + "." + PartSlots.NameOf(slot), e.Message, e)
-                                : fields.Rejected(null, "the built-in robot '" + robot.Id + "' cannot be built from these parts (" + e.Message + "); write " + RobotsItem, e);
-                        }
+                        // 書いていない既定の機体を項目のパスで示すと、ファイルに無い場所を探させるので、robots を書くよう促す。
+                        throw fields.Rejected(null, "the built-in robot '" + robot.Id + "' cannot be built from these parts (" + problem + "); write " + RobotsItem);
                     }
                 }
 
-                return new RobotCatalog(robots);
+                return RobotCatalog.Default;
             });
         }
 
-        private static RobotSpec ReadRobot(ServerDataJson.Fields fields)
+        private static RobotSpec ReadRobot(ServerDataJson.Fields fields, Armory armory)
         {
             var id = SpecJsonReader.RequireText(fields, IdItem);
-            var loadoutFields = fields.Object(LoadoutItem, LoadoutItemNames);
-            if (loadoutFields == null)
-            {
-                throw fields.Rejected(fields.ItemPath(LoadoutItem), "a robot needs a loadout");
-            }
-
-            var loadout = new Loadout(
-                loadoutFields.ReadString(PartSlots.NameOf(PartSlot.Frame), null),
-                loadoutFields.ReadString(PartSlots.NameOf(PartSlot.Legs), null),
-                loadoutFields.ReadString(PartSlots.NameOf(PartSlot.Gun), null),
-                loadoutFields.ReadString(PartSlots.NameOf(PartSlot.Bomb), null),
-                loadoutFields.ReadString(PartSlots.NameOf(PartSlot.Pod), null));
-            return new RobotSpec(id, fields.ReadString(NameKeyItem, null), loadout, fields.ReadString(BehaviorIdItem, null));
+            fields.Require(EquippedListItem);
+            var equipped = HoldingsJson.ReadEquipped(fields, EquippedListItem, armory);
+            return new RobotSpec(id, fields.ReadString(NameKeyItem, null), equipped, fields.ReadString(BehaviorIdItem, null));
         }
     }
 }

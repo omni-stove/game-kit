@@ -16,7 +16,7 @@ namespace Arena.Core
 
         public static readonly Tournament Default = new Tournament(new[]
         {
-            new TournamentRound(RobotCatalog.BastionId, StageSpec.OpenId, PartCatalog.GlideLegsId),
+            new TournamentRound(RobotCatalog.BastionId, StageSpec.OpenId, Armory.GlideLegsId),
             new TournamentRound(RobotCatalog.SwiftId, StageSpec.PillarsId),
             new TournamentRound(_twoOnTwoOpponents, StageSpec.CrossfireId, allies: _twoOnTwoAllies),
         });
@@ -106,7 +106,7 @@ namespace Arena.Core
                 return problem;
             }
 
-            if (round.HasReward && !content.Parts.Contains(round.RewardPartId))
+            if (round.HasReward && !content.Armory.Contains(round.RewardPartId))
             {
                 item = TournamentJson.RewardPartIdItem;
                 return "no part with id '" + round.RewardPartId + "'";

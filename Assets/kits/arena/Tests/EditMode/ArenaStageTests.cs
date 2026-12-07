@@ -151,7 +151,7 @@ namespace Arena.Tests
             _stage = ArenaStage.Create(LookTests.Duel(StageSpec.OpenId), null);
             var swapped = new Game(Content.Default, RobotCatalog.SwiftId, RobotCatalog.BastionId, StageSpec.OpenId);
             var wider = new Game(
-                new Content(new Spec(robotRadius: 0.6f), PartCatalog.Default, RobotCatalog.Default, StageSpec.Defaults),
+                new Content(new Spec(robotRadius: 0.6f), Armory.Default, RobotCatalog.Default, StageSpec.Defaults),
                 RobotCatalog.BastionId,
                 RobotCatalog.SwiftId,
                 StageSpec.OpenId);

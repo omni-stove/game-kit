@@ -6,8 +6,8 @@ namespace Arena.Core
     // 試合に出る 1 機。robotId は見た目・名前・思考の木を引く robots.json の id。
     public sealed class Entrant
     {
-        // stats は robots.json の組でなく持ち主が組んだパーツで出すときの能力。null なら robots.json の組の能力。
-        public Entrant(string robotId, Team team, RobotStats stats = null)
+        // build は robots.json の組でなく持ち主が組んだパーツで出すときの組。null なら robots.json の組。
+        public Entrant(string robotId, Team team, RobotBuild build = null)
         {
             RobotId = robotId ?? throw new ArgumentNullException(nameof(robotId));
             if (!Enum.IsDefined(typeof(Team), team))
@@ -16,7 +16,7 @@ namespace Arena.Core
             }
 
             Team = team;
-            Stats = stats;
+            Build = build;
         }
 
         public string RobotId { get; }
@@ -25,6 +25,6 @@ namespace Arena.Core
 
         public Side Side => Side.FromTeam(Team);
 
-        public RobotStats Stats { get; }
+        public RobotBuild Build { get; }
     }
 }

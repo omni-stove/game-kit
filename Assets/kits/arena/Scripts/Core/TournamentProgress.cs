@@ -26,7 +26,7 @@ namespace Arena.Core
         // 優勝したあとは戦う回が無いので null。
         public TournamentRound Current => IsChampion ? null : Tournament.Rounds[Cleared];
 
-        public TournamentResult Win(OwnedParts owned)
+        public TournamentResult Win(Holdings owned)
         {
             if (owned == null)
             {
@@ -36,12 +36,12 @@ namespace Arena.Core
             var round = RequireCurrent();
             var next = new TournamentProgress(Tournament, Cleared + 1);
             var isNew = round.HasReward && !owned.Owns(round.RewardPartId);
-            var after = round.HasReward ? owned.WithPart(round.RewardPartId) : owned;
+            var after = round.HasReward ? owned.WithItem(round.RewardPartId) : owned;
             return new TournamentResult(
                 next.IsChampion ? TournamentOutcome.Champion : TournamentOutcome.Advanced, next, after, round.RewardPartId, isNew);
         }
 
-        public TournamentResult Lose(OwnedParts owned)
+        public TournamentResult Lose(Holdings owned)
         {
             if (owned == null)
             {

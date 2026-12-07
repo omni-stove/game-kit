@@ -57,7 +57,7 @@ namespace Arena.Runtime
 
         // 同じプロジェクトの別のゲーム (キットと Demo など) が、パーツの一覧の違う所持を同じスロットに書き合わないよう、スロット名を分けられるようにする。
         [SerializeField]
-        private string _partsSlot = OwnedPartsJson.DefaultSlot;
+        private string _partsSlot = HoldingsJson.DefaultSlot;
 
         [SerializeField]
         private string _progressSlot = TournamentJson.DefaultSlot;
@@ -94,7 +94,6 @@ namespace Arena.Runtime
         private ISaveStorage _storage;
         private SaveBundle _partsSaves;
         private SaveBundle _progressSaves;
-        private LoadoutEditor _editor;
         private NetMatch _net;
         private MatchView _keptView;
         private int _keptRobotId;
@@ -118,9 +117,6 @@ namespace Arena.Runtime
         public Career Career { get; private set; }
 
         public ArenaPhase Phase { get; private set; } = ArenaPhase.Loadout;
-
-        // 組み替えの間だけある。
-        public LoadoutEditor Editor => _editor;
 
         public Game Game { get; private set; }
 
@@ -307,7 +303,7 @@ namespace Arena.Runtime
             return Career.ReadTournament(Read(_tournament, ResourcePaths.TournamentPath), content, problems);
         }
 
-        public OwnedParts ReadStarter(Content content, ICollection<string> problems)
+        public Holdings ReadStarter(Content content, ICollection<string> problems)
         {
             return Career.ReadStarter(Read(_starter, ResourcePaths.StarterPath), content, problems);
         }
@@ -351,13 +347,13 @@ namespace Arena.Runtime
                 return new Career(content, tournament, owned, progress);
             }
 
-            _partsSaves = OwnedPartsJson.OpenSaves(storage, BackupSaveSpec.Default, content.Parts, LogSave);
+            _partsSaves = HoldingsJson.OpenSaves(storage, BackupSaveSpec.Default, content.Armory, LogSave);
             _progressSaves = TournamentJson.OpenSaves(storage, BackupSaveSpec.Default, tournament, LogSave);
 
             // 保存先の例外の型は実装ごとに違うので絞らない。読めなくても最初から遊べるようにし、理由を残す。
             try
             {
-                if (OwnedPartsJson.TryLoad(_partsSaves, content.Parts, out var saved, _partsSlot))
+                if (HoldingsJson.TryLoad(_partsSaves, content.Armory, out var saved, _partsSlot))
                 {
                     owned = saved;
                 }
@@ -413,26 +409,23 @@ namespace Arena.Runtime
 
             _keptView = null;
             _returnPending = false;
-            _editor = Career.OpenLoadout();
             Phase = ArenaPhase.Loadout;
             ArenaSignals.LocalRobot.Clear();
-            ArenaSignals.Loadout.Publish(_editor);
+            ArenaSignals.Loadout.Publish(Career);
         }
 
-        // 組み替えで決めた組で、勝ち抜き戦の次の相手と試合を始める。組み替え画面が決めた能力を ArenaSignals.LocalRobot に出すと呼ばれる。
-        // 決めずに替えたパーツは使わない。
+        // Career の今の所持の組で、勝ち抜き戦の次の相手と試合を始める。組み替え画面が Career.Equip で決めた組を ArenaSignals.LocalRobot に出すと呼ばれる。
+        // 決めずに替えたパーツは Career に入っていないので使わない。
         public void StartMatch()
         {
             RequireCareer();
-            if (Phase != ArenaPhase.Loadout || _editor == null)
+            if (Phase != ArenaPhase.Loadout)
             {
                 throw new InvalidOperationException("a match starts from the loadout; call ShowLoadout first");
             }
 
-            Career.Equip(_editor.Owned);
             SaveOwned();
-            ArenaSignals.Loadout.ClearIfCurrent(_editor);
-            _editor = null;
+            ArenaSignals.Loadout.ClearIfCurrent(Career);
 
             if (Game != null)
             {
@@ -449,7 +442,7 @@ namespace Arena.Runtime
             Phase = ArenaPhase.Match;
             if (!ArenaSignals.LocalRobot.HasValue)
             {
-                ArenaSignals.LocalRobot.Publish(Game.RobotOf(Career.PlayerRobotId).Stats);
+                ArenaSignals.LocalRobot.Publish(Game.RobotOf(Career.PlayerRobotId).Build);
             }
 
             Subscribe(Game);
@@ -470,15 +463,13 @@ namespace Arena.Runtime
             }
 
             RequireCareer();
-            if (Phase != ArenaPhase.Loadout || _editor == null)
+            if (Phase != ArenaPhase.Loadout)
             {
                 throw new InvalidOperationException("an online match starts from the loadout; call ShowLoadout first");
             }
 
-            Career.Equip(_editor.Owned);
             SaveOwned();
-            ArenaSignals.Loadout.ClearIfCurrent(_editor);
-            _editor = null;
+            ArenaSignals.Loadout.ClearIfCurrent(Career);
 
             var problems = new List<string>();
             var robotId = PickRobot(Content, _firstRobotId, 0, problems);
@@ -491,7 +482,7 @@ namespace Arena.Runtime
             NetMatch net;
             try
             {
-                net = NetMatch.Open(request, Content, robotId, Career.Owned.Loadout, stageId, new NetSettings(_netTickRate, _netDelayTicks), transport);
+                net = NetMatch.Open(request, Content, robotId, Career.Equipment.Equipped, stageId, new NetSettings(_netTickRate, _netDelayTicks), transport);
             }
             catch (Exception e) when (e is InvalidOperationException || e is ArgumentException || e is System.Net.Sockets.SocketException)
             {
@@ -645,7 +636,11 @@ namespace Arena.Runtime
                 _listening = false;
             }
 
-            ArenaSignals.Loadout.ClearIfCurrent(_editor);
+            if (Career != null)
+            {
+                ArenaSignals.Loadout.ClearIfCurrent(Career);
+            }
+
             Controls?.Dispose();
             Controls = null;
         }
@@ -802,9 +797,9 @@ namespace Arena.Runtime
             _rig.Snap();
         }
 
-        private void OnLocalRobot(RobotStats stats)
+        private void OnLocalRobot(RobotBuild build)
         {
-            if (stats == null || Phase != ArenaPhase.Loadout || _editor == null)
+            if (build == null || Phase != ArenaPhase.Loadout || Career == null)
             {
                 return;
             }
@@ -830,7 +825,7 @@ namespace Arena.Runtime
             _returnPending = false;
             if (!ArenaSignals.LocalRobot.HasValue)
             {
-                ArenaSignals.LocalRobot.Publish(game.RobotOf(LocalRobotId).Stats);
+                ArenaSignals.LocalRobot.Publish(game.RobotOf(LocalRobotId).Build);
             }
 
             Subscribe(game);
@@ -885,7 +880,7 @@ namespace Arena.Runtime
 
             try
             {
-                OwnedPartsJson.Save(_partsSaves, Career.Owned, _partsSlot);
+                HoldingsJson.Save(_partsSaves, Career.Owned, _partsSlot);
             }
             catch (Exception e)
             {
@@ -912,12 +907,10 @@ namespace Arena.Runtime
             }
         }
 
-        // Game は弾を出したことをイベントで知らせず、出したその刻みで消えた弾は一覧にも残らないので、銃・ボム・子機の出した回数の合計の増えで見る。
+        // Game は弾を出したことをイベントで知らせず、出したその刻みで消えた弾は一覧にも残らないので、撃つ枠の出した回数の合計の増えで見る。
         private int ReleasesOf(int robotId)
         {
-            return Game.EmitterOf(robotId, PartSlot.Gun).ReleaseCount
-                + Game.EmitterOf(robotId, PartSlot.Bomb).ReleaseCount
-                + Game.EmitterOf(robotId, PartSlot.Pod).ReleaseCount;
+            return Game.ReleaseCountOf(robotId);
         }
 
         private void EnsureStage()

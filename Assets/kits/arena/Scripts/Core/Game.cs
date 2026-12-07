@@ -15,7 +15,6 @@ namespace Arena.Core
         // CapsuleMover は床の少し上から下へ動かしたときに床を見つけるので、出る位置を床からわずかに浮かせる。
         public const float SpawnLift = 0.05f;
 
-        private static readonly PartSlot[] _shooters = { PartSlot.Gun, PartSlot.Bomb, PartSlot.Pod };
         private static readonly Predicate<Projectile> _gone = p => !p.IsAlive;
 
         private readonly BvhWorldCollision _world;
@@ -30,15 +29,15 @@ namespace Arena.Core
         {
         }
 
-        // firstStats は 1 機目を robots.json の組でなく持ち主が組んだパーツで出すときの能力。null なら robots.json の組の能力。
-        public Game(Content content, string firstRobotId, string secondRobotId, string stageId, RobotStats firstStats)
-            : this(content, firstRobotId, secondRobotId, stageId, firstStats, null)
+        // firstBuild は 1 機目を robots.json の組でなく持ち主が組んだパーツで出すときの組。null なら robots.json の組。
+        public Game(Content content, string firstRobotId, string secondRobotId, string stageId, RobotBuild firstBuild)
+            : this(content, firstRobotId, secondRobotId, stageId, firstBuild, null)
         {
         }
 
-        // secondStats も同じく、2 機目を対戦の相手が組んだパーツで出すときの能力。null なら robots.json の組の能力。
-        public Game(Content content, string firstRobotId, string secondRobotId, string stageId, RobotStats firstStats, RobotStats secondStats)
-            : this(content, Duel(firstRobotId, secondRobotId, firstStats, secondStats), stageId)
+        // secondBuild も同じく、2 機目を対戦の相手が組んだパーツで出すときの組。null なら robots.json の組。
+        public Game(Content content, string firstRobotId, string secondRobotId, string stageId, RobotBuild firstBuild, RobotBuild secondBuild)
+            : this(content, Duel(firstRobotId, secondRobotId, firstBuild, secondBuild), stageId)
         {
         }
 
@@ -57,7 +56,7 @@ namespace Arena.Core
             {
                 var entrant = list[i];
                 var facing = FacingOf(i, list, spawns);
-                var robot = new Robot(i, entrant.Stats ?? content.StatsOf(entrant.RobotId), content.Spec, _world, spawns[i], facing);
+                var robot = new Robot(i, entrant.Build ?? content.BuildOf(entrant.RobotId), content.Spec, _world, spawns[i], facing);
                 _fighters[i] = new Fighter(content.Robots.Find(entrant.RobotId), robot, entrant.Side, content.Spec);
                 robots[i] = robot;
             }
@@ -136,18 +135,43 @@ namespace Arena.Core
 
         public DownMeter DownOf(int robotId) => FighterOf(robotId).Down;
 
-        public ShotEmitter EmitterOf(int robotId, PartSlot slot)
+        // 撃つ枠の数。InputFrame の撃つボタンの番号と EmitterAt の番号はこの数より小さい。
+        public int FireSlotCount => Content.Armory.FireSlots.Count;
+
+        // 撃つ枠の id で引く。枠が空なら null。撃つ枠でない id は ArgumentOutOfRangeException で断る。
+        public ShotEmitter EmitterOf(int robotId, string slotId)
         {
-            var fighter = FighterOf(robotId);
-            for (var i = 0; i < _shooters.Length; i++)
+            var index = Content.Armory.FireIndexOf(slotId);
+            if (index < 0)
             {
-                if (_shooters[i] == slot)
-                {
-                    return fighter.Emitters[i];
-                }
+                throw new ArgumentOutOfRangeException(nameof(slotId), slotId, "is not a firing slot");
             }
 
-            throw new ArgumentOutOfRangeException(nameof(slot), slot, "only gun, bomb and pod shoot");
+            return FighterOf(robotId).Emitters[index];
+        }
+
+        // 撃つ枠の並びの番号で引く。枠が空なら null。
+        public ShotEmitter EmitterAt(int robotId, int fireIndex)
+        {
+            var emitters = FighterOf(robotId).Emitters;
+            if (fireIndex < 0 || fireIndex >= emitters.Length)
+            {
+                throw new ArgumentOutOfRangeException(nameof(fireIndex), fireIndex, "no firing slot with this index");
+            }
+
+            return emitters[fireIndex];
+        }
+
+        // 撃てる枠の弾を出した回数の合計。Game は弾を出したことをイベントで知らせないので、音などは前後の差で見る。
+        public int ReleaseCountOf(int robotId)
+        {
+            var count = 0;
+            foreach (var emitter in FighterOf(robotId).Emitters)
+            {
+                count += emitter?.ReleaseCount ?? 0;
+            }
+
+            return count;
         }
 
         public BodyCapsule CapsuleOf(int robotId) => Capsule(FighterOf(robotId).Robot);
@@ -223,10 +247,7 @@ namespace Arena.Core
                 if (fighter.Robot.Health.IsDead && !fighter.IsReported)
                 {
                     fighter.IsReported = true;
-                    foreach (var emitter in fighter.Emitters)
-                    {
-                        emitter.Cancel();
-                    }
+                    fighter.CancelShots();
 
                     _session.ReportDeath(fighter.Robot.Id);
                 }
@@ -235,7 +256,7 @@ namespace Arena.Core
             _session.Tick(deltaSeconds);
         }
 
-        private static Entrant[] Duel(string firstRobotId, string secondRobotId, RobotStats firstStats, RobotStats secondStats)
+        private static Entrant[] Duel(string firstRobotId, string secondRobotId, RobotBuild firstBuild, RobotBuild secondBuild)
         {
             if (firstRobotId == null)
             {
@@ -247,7 +268,7 @@ namespace Arena.Core
                 throw new ArgumentNullException(nameof(secondRobotId));
             }
 
-            return new[] { new Entrant(firstRobotId, Team.Alpha, firstStats), new Entrant(secondRobotId, Team.Bravo, secondStats) };
+            return new[] { new Entrant(firstRobotId, Team.Alpha, firstBuild), new Entrant(secondRobotId, Team.Bravo, secondBuild) };
         }
 
         // 機体の id は無い機体を ArgumentOutOfRangeException で断る。ステージより先に確かめるのは、どの引数の誤りかを先に示すため。
@@ -267,6 +288,12 @@ namespace Arena.Core
                 if (!content.Robots.Contains(entrant.RobotId))
                 {
                     throw new ArgumentOutOfRangeException(nameof(entrants), entrant.RobotId, "no robot with this id");
+                }
+
+                // 撃つボタンの番号は試合のパーツの表の撃つ枠で決まるので、別の表で組んだ組は番号が合わない。
+                if (entrant.Build != null && !ReferenceEquals(entrant.Build.Armory, content.Armory))
+                {
+                    throw new ArgumentException("entrant " + i + " was built from other parts than the content's", nameof(entrants));
                 }
 
                 if (entrant.Team == Team.Alpha)
@@ -343,9 +370,9 @@ namespace Arena.Core
             var canShoot = !fighter.Down.IsDowned && !robot.Health.IsDead;
             var muzzle = robot.AimPoint;
             var aim = AimOf(robot);
-            for (var i = 0; i < _shooters.Length; i++)
+            for (var i = 0; i < fighter.Emitters.Length; i++)
             {
-                fighter.Emitters[i].Tick(deltaSeconds, canShoot && input.Fires(_shooters[i]), muzzle, aim, _projectiles);
+                fighter.Emitters[i]?.Tick(deltaSeconds, canShoot && input.Fires(i), muzzle, aim, _projectiles);
             }
         }
 
@@ -449,10 +476,7 @@ namespace Arena.Core
                 if (down == DownHit.KnockedDown || target.Robot.Health.IsDead)
                 {
                     // 転んだ機体は撃てないので、まだ出していない弾を起き上がった後に出さない。
-                    foreach (var emitter in target.Emitters)
-                    {
-                        emitter.Cancel();
-                    }
+                    target.CancelShots();
                 }
 
                 if (wasAlive && target.Robot.Health.IsDead && !target.IsReported)
@@ -539,10 +563,13 @@ namespace Arena.Core
                 Robot = robot;
                 Side = side;
                 Down = new DownMeter(tuning.Down, robot.DownResistance);
-                Emitters = new ShotEmitter[_shooters.Length];
-                for (var i = 0; i < _shooters.Length; i++)
+
+                // 撃つ枠の並びに合わせ、空の枠は null のままにする。撃つボタンの番号をそのまま添字に使うため。
+                Emitters = new ShotEmitter[robot.Build.FireSlotCount];
+                for (var i = 0; i < Emitters.Length; i++)
                 {
-                    Emitters[i] = new ShotEmitter(robot.Stats.ShotOf(_shooters[i]), robot.Id);
+                    var shot = robot.Build.ShotAt(i);
+                    Emitters[i] = shot == null ? null : new ShotEmitter(shot, robot.Id);
                 }
             }
 
@@ -555,6 +582,14 @@ namespace Arena.Core
             public DownMeter Down { get; }
 
             public ShotEmitter[] Emitters { get; }
+
+            public void CancelShots()
+            {
+                foreach (var emitter in Emitters)
+                {
+                    emitter?.Cancel();
+                }
+            }
 
             // 倒れたことを ModeSession に知らせ終えたか。Health は倒れた後に Heal で戻らないので、一度知らせたら戻さない。
             public bool IsReported { get; set; }

@@ -9,6 +9,12 @@ namespace Arena.Core.Tests
     {
         private const string _source = "tuning.json";
 
+        // 機体が読む 8 つのステータスを書いた baseStats。{0} に足すステータスを差し込む。
+        private const string _requiredStats =
+            "{ \"id\": \"maxHealth\", \"baseValue\": 500, \"min\": 1 }, { \"id\": \"downResistance\", \"baseValue\": 1.5, \"min\": 0.1 }, "
+            + "{ \"id\": \"walkSpeed\", \"baseValue\": 6 }, { \"id\": \"jumpCount\", \"baseValue\": 3 }, { \"id\": \"jumpPower\", \"baseValue\": 12 }, "
+            + "{ \"id\": \"airDashSpeed\", \"baseValue\": 20 }, { \"id\": \"airDashCount\", \"baseValue\": 2 }, { \"id\": \"landingLagSeconds\", \"baseValue\": 0.2 }";
+
         [Test]
         public void EveryItemWrittenIsRead()
         {
@@ -16,8 +22,7 @@ namespace Arena.Core.Tests
                 "{ \"gravity\": 30, \"lockOn\": { \"lockOnSeconds\": 0.5, \"coneDegrees\": 45, \"range\": 50 }, "
                 + "\"cameraDistance\": 9, \"cameraHeight\": 4, \"downMax\": 120, \"downDecayPerSecond\": 10, \"downedSeconds\": 2, "
                 + "\"getUpInvulnerableSeconds\": 0.5, \"timeLimitSeconds\": 90, "
-                + "\"baseStats\": { \"maxHealth\": 500, \"weight\": 2, \"downResistance\": 1.5, \"walkSpeed\": 6, \"jumpCount\": 3, "
-                + "\"jumpPower\": 12, \"airDashSpeed\": 20, \"airDashCount\": 2, \"landingLagSeconds\": 0.2 }, "
+                + "\"baseStats\": { \"stats\": [ " + _requiredStats + ", { \"id\": \"weight\", \"baseValue\": 2 } ] }, "
                 + "\"robotRadius\": 0.75, \"robotHeight\": 2.5, \"airDashSeconds\": 0.25, \"cameraFitMargin\": 0.6, \"friendlyFire\": \"Reflect\" }",
                 _source);
 
@@ -32,15 +37,16 @@ namespace Arena.Core.Tests
             Assert.That(spec.DownedSeconds, Is.EqualTo(2f));
             Assert.That(spec.GetUpInvulnerableSeconds, Is.EqualTo(0.5f));
             Assert.That(spec.TimeLimitSeconds, Is.EqualTo(90f));
-            Assert.That(spec.BaseStats.MaxHealth, Is.EqualTo(500));
-            Assert.That(spec.BaseStats.Weight, Is.EqualTo(2f));
-            Assert.That(spec.BaseStats.DownResistance, Is.EqualTo(1.5f));
-            Assert.That(spec.BaseStats.WalkSpeed, Is.EqualTo(6f));
-            Assert.That(spec.BaseStats.JumpCount, Is.EqualTo(3));
-            Assert.That(spec.BaseStats.JumpPower, Is.EqualTo(12f));
-            Assert.That(spec.BaseStats.AirDashSpeed, Is.EqualTo(20f));
-            Assert.That(spec.BaseStats.AirDashCount, Is.EqualTo(2));
-            Assert.That(spec.BaseStats.LandingLagSeconds, Is.EqualTo(0.2f));
+            Assert.That(BaseValue(spec, ArenaStats.MaxHealth), Is.EqualTo(500f));
+            Assert.That(spec.BaseStats.Find(ArenaStats.MaxHealth).Min, Is.EqualTo(1f));
+            Assert.That(BaseValue(spec, ArenaStats.Weight), Is.EqualTo(2f));
+            Assert.That(BaseValue(spec, ArenaStats.DownResistance), Is.EqualTo(1.5f));
+            Assert.That(BaseValue(spec, ArenaStats.WalkSpeed), Is.EqualTo(6f));
+            Assert.That(BaseValue(spec, ArenaStats.JumpCount), Is.EqualTo(3f));
+            Assert.That(BaseValue(spec, ArenaStats.JumpPower), Is.EqualTo(12f));
+            Assert.That(BaseValue(spec, ArenaStats.AirDashSpeed), Is.EqualTo(20f));
+            Assert.That(BaseValue(spec, ArenaStats.AirDashCount), Is.EqualTo(2f));
+            Assert.That(BaseValue(spec, ArenaStats.LandingLagSeconds), Is.EqualTo(0.2f));
             Assert.That(spec.RobotRadius, Is.EqualTo(0.75f));
             Assert.That(spec.RobotHeight, Is.EqualTo(2.5f));
             Assert.That(spec.AirDashSeconds, Is.EqualTo(0.25f));
@@ -62,7 +68,7 @@ namespace Arena.Core.Tests
             Assert.That(spec.DownedSeconds, Is.EqualTo(Spec.DefaultDownedSeconds));
             Assert.That(spec.GetUpInvulnerableSeconds, Is.EqualTo(Spec.DefaultGetUpInvulnerableSeconds));
             Assert.That(spec.TimeLimitSeconds, Is.EqualTo(Spec.DefaultTimeLimitSeconds));
-            Assert.That(spec.BaseStats, Is.SameAs(BodyStats.Default));
+            Assert.That(spec.BaseStats, Is.SameAs(ArenaStats.DefaultBaseStats));
             Assert.That(spec.RobotRadius, Is.EqualTo(Spec.DefaultRobotRadius));
             Assert.That(spec.RobotHeight, Is.EqualTo(Spec.DefaultRobotHeight));
             Assert.That(spec.AirDashSeconds, Is.EqualTo(Spec.DefaultAirDashSeconds));
@@ -140,13 +146,28 @@ namespace Arena.Core.Tests
         }
 
         [Test]
-        public void BaseStatsWrittenInPartKeepTheDefaultForTheRest()
+        public void TheDefaultBaseStatsHoldEveryStatTheRobotReads()
         {
-            var spec = SpecJson.Parse("{ \"baseStats\": { \"jumpCount\": 0 } }", _source);
+            Assert.That(ArenaStats.ProblemOf(ArenaStats.DefaultBaseStats), Is.Null);
+            Assert.That(BaseValue(Spec.Default, ArenaStats.MaxHealth), Is.EqualTo(600f));
+            Assert.That(BaseValue(Spec.Default, ArenaStats.Weight), Is.EqualTo(1f));
+            Assert.That(BaseValue(Spec.Default, ArenaStats.DownResistance), Is.EqualTo(1f));
+            Assert.That(BaseValue(Spec.Default, ArenaStats.WalkSpeed), Is.EqualTo(8f));
+            Assert.That(BaseValue(Spec.Default, ArenaStats.JumpCount), Is.EqualTo(2f));
+            Assert.That(BaseValue(Spec.Default, ArenaStats.JumpPower), Is.EqualTo(10f));
+            Assert.That(BaseValue(Spec.Default, ArenaStats.AirDashSpeed), Is.EqualTo(16f));
+            Assert.That(BaseValue(Spec.Default, ArenaStats.AirDashCount), Is.EqualTo(1f));
+            Assert.That(BaseValue(Spec.Default, ArenaStats.LandingLagSeconds), Is.EqualTo(0.3f));
+            Assert.That(Spec.Default.Mover.WalkSpeedStat, Is.EqualTo(ArenaStats.WalkSpeed), "the motion reads the robot's sheet with the same ids");
+        }
 
-            Assert.That(spec.BaseStats.JumpCount, Is.Zero);
-            Assert.That(spec.BaseStats.MaxHealth, Is.EqualTo(BodyStats.DefaultMaxHealth));
-            Assert.That(spec.BaseStats.WalkSpeed, Is.EqualTo(BodyStats.DefaultWalkSpeed));
+        [Test]
+        public void BaseStatsMayAddAStatForThePartsToChange()
+        {
+            var spec = SpecJson.Parse("{ \"baseStats\": { \"stats\": [ " + _requiredStats + ", { \"id\": \"luck\", \"baseValue\": 3 } ] } }", _source);
+
+            Assert.That(BaseValue(spec, "luck"), Is.EqualTo(3f));
+            Assert.That(spec.BaseStats.Find(ArenaStats.Weight), Is.Null, "the weight is not read by the robot, so it may be left out");
         }
 
         [Test]
@@ -168,7 +189,7 @@ namespace Arena.Core.Tests
         [TestCase("{ \"downedSeconds\": 0 }")]
         [TestCase("{ \"getUpInvulnerableSeconds\": 0 }")]
         [TestCase("{ \"lockOn\": { \"lockOnSeconds\": 0, \"coneDegrees\": 90 } }")]
-        [TestCase("{ \"baseStats\": { \"maxHealth\": 1, \"walkSpeed\": 0, \"jumpCount\": 0, \"airDashCount\": 0, \"landingLagSeconds\": 0 } }")]
+        [TestCase("{ \"baseStats\": { \"stats\": [ " + _requiredStats + " ] } }")]
         [TestCase("{ \"robotRadius\": 1, \"robotHeight\": 2 }")]
         [TestCase("{ \"airDashSeconds\": 0 }")]
         [TestCase("{ \"cameraFitMargin\": 1 }")]
@@ -189,11 +210,9 @@ namespace Arena.Core.Tests
         [TestCase("{ \"lockOn\": { \"coneDegrees\": 0 } }", "lockOn.coneDegrees")]
         [TestCase("{ \"lockOn\": { \"coneDegrees\": 90.5 } }", "lockOn.coneDegrees")]
         [TestCase("{ \"lockOn\": { \"range\": 0 } }", "lockOn.range")]
-        [TestCase("{ \"baseStats\": { \"maxHealth\": 0 } }", "baseStats.maxHealth")]
-        [TestCase("{ \"baseStats\": { \"weight\": 0 } }", "baseStats.weight")]
-        [TestCase("{ \"baseStats\": { \"downResistance\": 0 } }", "baseStats.downResistance")]
-        [TestCase("{ \"baseStats\": { \"jumpCount\": -1 } }", "baseStats.jumpCount")]
-        [TestCase("{ \"baseStats\": { \"landingLagSeconds\": -0.1 } }", "baseStats.landingLagSeconds")]
+        [TestCase("{ \"baseStats\": { \"stats\": [ { \"id\": \"walkSpeed\", \"baseValue\": 6 } ] } }", "baseStats")]
+        [TestCase("{ \"baseStats\": { \"stats\": [ " + _requiredStats + ", { \"id\": \"maxHealth\" } ] } }", "baseStats.stats")]
+        [TestCase("{ \"baseStats\": { \"stats\": [ { \"id\": \"luck\", \"baseValue\": 5, \"max\": 1 } ] } }", "baseStats.stats[0].baseValue")]
         [TestCase("{ \"robotRadius\": 0 }", "robotRadius")]
         [TestCase("{ \"robotHeight\": 0 }", "robotHeight")]
         [TestCase("{ \"robotRadius\": 1, \"robotHeight\": 1.99 }", "robotHeight")]
@@ -212,8 +231,8 @@ namespace Arena.Core.Tests
         [TestCase("{ \"gravity\": null }", "gravity")]
         [TestCase("{ \"lockOn\": 1 }", "lockOn")]
         [TestCase("{ \"lockOn\": { \"seconds\": 1 } }", "lockOn.seconds")]
-        [TestCase("{ \"baseStats\": { \"jumpCount\": 1.5 } }", "baseStats.jumpCount")]
-        [TestCase("{ \"baseStats\": { \"speed\": 1 } }", "baseStats.speed")]
+        [TestCase("{ \"baseStats\": { \"maxHealth\": 500 } }", "baseStats.maxHealth")]
+        [TestCase("{ \"baseStats\": { \"stats\": [ { \"id\": \"maxHealth\", \"baseValue\": \"500\" } ] } }", "baseStats.stats[0].baseValue")]
         [TestCase("{ \"moveSpeed\": 1 }", "moveSpeed")]
         [TestCase("{ \"friendlyFire\": \"Sometimes\" }", "friendlyFire")]
         [TestCase("{ \"gravity\": 25 ", null)]
@@ -224,6 +243,11 @@ namespace Arena.Core.Tests
 
             Assert.That(e.Item, Is.EqualTo(item));
             Assert.That(e.SourceName, Is.EqualTo(_source));
+        }
+
+        private static float BaseValue(Spec spec, string statId)
+        {
+            return spec.BaseStats.Require(statId).BaseValue;
         }
     }
 }

@@ -254,7 +254,7 @@ namespace Arena.Core.Tests.Net
         {
             var game = new Game(Content.Default, RobotCatalog.BastionId, RobotCatalog.SwiftId, StageSpec.OpenId);
             game.Start();
-            var fire = new InputFrame(Vector2.Zero, false, false, true, false, false);
+            var fire = new InputFrame(Vector2.Zero, false, false, InputFrame.FireBit(0));
             // 銃は引き金から 0.1 秒遅れて出るので、出た後の刻みまで進める。
             for (var i = 0; i < 4; i++)
             {
@@ -288,7 +288,7 @@ namespace Arena.Core.Tests.Net
                 },
                 StageSpec.CrossfireId);
             game.Start();
-            var fire = new InputFrame(Vector2.Zero, false, false, true, false, false);
+            var fire = new InputFrame(Vector2.Zero, false, false, InputFrame.FireBit(0));
             for (var i = 0; i < 4; i++)
             {
                 game.Step(new[] { InputFrame.None, InputFrame.None, InputFrame.None, fire }, 1f / 30f);
@@ -313,7 +313,7 @@ namespace Arena.Core.Tests.Net
         [Test]
         public void AShotKeepsItsIdWhileItFliesAndTheIdIsForgottenWhenItIsGone()
         {
-            var spec = Content.Default.Parts.Find(PartCatalog.NeedleGunId).Shot;
+            var spec = Content.Default.Armory.ShotOf(Armory.NeedleGunId);
             var first = new Projectile(spec, NetSeats.HostRobotId, Vector3.Zero, Vector3.UnitZ);
             var second = new Projectile(spec, NetSeats.HostRobotId, Vector3.Zero, Vector3.UnitZ);
             var ids = new ShotIds();
