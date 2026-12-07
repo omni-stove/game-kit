@@ -37,6 +37,12 @@ namespace Platformer.Core
             TouchedSpike = false;
         }
 
+        // 次に動かすまで、足場に乗っていないものとして扱う。
+        public void LeaveGround()
+        {
+            Contacts &= ~BoxContacts.Below;
+        }
+
         // 速さではなく道のりで受けるのは、重力の下の動きを刻みの中で正しく積むため (速さ × 刻みでは最高点がずれる)。
         public void Move(TileGrid grid, float dx, float dy)
         {

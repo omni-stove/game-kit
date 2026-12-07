@@ -103,6 +103,10 @@ namespace Platformer.Core
 
             var lockFor = SpecGuard.NonNegativeFinite(lockSeconds, nameof(lockSeconds));
             Body.Velocity = velocity;
+
+            // 接地とコヨーテタイムを残すと、次の刻みの地上ジャンプがのけぞりの縦の速さを上書きする。
+            Body.LeaveGround();
+            _coyote = 0f;
             _dashStepsLeft = 0;
             _rising = false;
             _jumpBuffer = 0f;
