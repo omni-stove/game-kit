@@ -17,6 +17,7 @@ namespace Action3D.Core
 
         private float _coyote;
         private float _jumpBuffer;
+        private int _airJumpsUsed;
         private float _lock;
         private int _poundHangLeft;
         private bool _rising;
@@ -38,7 +39,6 @@ namespace Action3D.Core
 
             Box = Aabb.FromFeet(feet, spec.BodyRadius, spec.BodyHeight);
             Facing = NormalizeAngle(facing);
-            AirJumpsLeft = spec.AirJumps;
         }
 
         public Spec Spec { get; }
@@ -67,7 +67,7 @@ namespace Action3D.Core
         // 乗っている動く足場。足場の上に立っていなければ null。
         public MovingPlatform Platform { get; private set; }
 
-        public int AirJumpsLeft { get; private set; }
+        public int AirJumpsLeft => AirJump.Left(_airJumpsUsed, Spec.AirJumps);
 
         public bool Pounding { get; private set; }
 
@@ -118,7 +118,7 @@ namespace Action3D.Core
             VerticalSpeed = 0f;
             Contacts = Contact.None;
             Platform = null;
-            AirJumpsLeft = Spec.AirJumps;
+            _airJumpsUsed = 0;
             Pounding = false;
             _coyote = 0f;
             _jumpBuffer = 0f;
@@ -168,7 +168,7 @@ namespace Action3D.Core
         public void Bounce(float verticalSpeed)
         {
             VerticalSpeed = SpecGuard.NonNegativeFinite(verticalSpeed, nameof(verticalSpeed));
-            AirJumpsLeft = Spec.AirJumps;
+            _airJumpsUsed = 0;
             LeaveGround();
         }
 
@@ -189,7 +189,7 @@ namespace Action3D.Core
             }
 
             var grounded = Grounded;
-            var wantsJump = input.JumpPressed || _jumpBuffer > 0f;
+            var wantsJump = JumpBuffer.Wants(input.JumpPressed, _jumpBuffer);
             var jumped = false;
 
             if (input.PoundPressed && !grounded && !Pounding)
@@ -276,27 +276,15 @@ namespace Action3D.Core
                 }
 
                 Platform = ground;
-                _coyote = Spec.CoyoteSeconds;
-                AirJumpsLeft = Spec.AirJumps;
+                _airJumpsUsed = 0;
             }
             else
             {
                 Platform = null;
-                _coyote = Math.Max(_coyote - dt, 0f);
             }
 
-            if (jumped)
-            {
-                _jumpBuffer = 0f;
-            }
-            else if (input.JumpPressed)
-            {
-                _jumpBuffer = Spec.JumpBufferSeconds;
-            }
-            else
-            {
-                _jumpBuffer = Math.Max(_jumpBuffer - dt, 0f);
-            }
+            _coyote = JumpGrace.Tick(_coyote, Grounded, Spec.CoyoteSeconds, dt);
+            _jumpBuffer = JumpBuffer.Step(_jumpBuffer, input.JumpPressed, jumped, Spec.JumpBufferSeconds, dt);
 
             _lock = Math.Max(_lock - dt, 0f);
 
@@ -377,7 +365,7 @@ namespace Action3D.Core
 
         private bool TryJump(bool grounded, Stage stage, ref PlayerEvent events)
         {
-            if (grounded || _coyote > 0f)
+            if (JumpGrace.CanGroundJump(grounded, _coyote))
             {
                 VerticalSpeed = Spec.JumpSpeed;
                 _coyote = 0f;
@@ -388,25 +376,27 @@ namespace Action3D.Core
 
             if (TouchingWall(stage, out var away))
             {
-                Facing = NormalizeAngle(YawOf(away));
-                Speed = Spec.WallJumpSpeed;
-                VerticalSpeed = Spec.WallJumpVerticalSpeed;
+                // 今の速さを渡さないのは、水平の動きを向きと速さだけで持つので、壁に沿った勢いを残すと蹴った向きが壁から離れる向きでなくなるため
+                var kicked = WallKick.Velocity(Vector3.Zero, away, Spec.WallJumpVerticalSpeed, Spec.WallJumpSpeed);
+                var horizontal = WorldGeometry.Flat(kicked);
+                Facing = NormalizeAngle(YawOf(horizontal));
+                Speed = horizontal.Length();
+                VerticalSpeed = kicked.Y;
                 _lock = Spec.WallJumpLockSeconds;
                 _rising = true;
                 events |= PlayerEvent.WallJumped;
                 return true;
             }
 
-            if (AirJumpsLeft > 0)
+            _airJumpsUsed = AirJump.TryUse(_airJumpsUsed, Spec.AirJumps, out var airJumped);
+            if (airJumped)
             {
                 VerticalSpeed = Spec.DoubleJumpSpeed;
-                AirJumpsLeft--;
                 _rising = true;
                 events |= PlayerEvent.DoubleJumped;
-                return true;
             }
 
-            return false;
+            return airJumped;
         }
 
         // 前後左右のどれかに壁があれば、壁から離れる向きを返す。いくつも触れていれば、向いている向きに最も逆らう壁を取る。
