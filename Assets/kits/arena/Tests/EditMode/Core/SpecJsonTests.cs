@@ -107,6 +107,20 @@ namespace Arena.Core.Tests
             Assert.That(spec.BaseStats.WalkSpeed, Is.EqualTo(BodyStats.DefaultWalkSpeed));
         }
 
+        [Test]
+        public void TheHealthBarSizeIsReadAndKeepsTheDefaultForTheRest()
+        {
+            var spec = SpecJson.Parse("{ \"healthBar\": { \"width\": 1.5, \"gap\": 0.6 } }", _source);
+
+            Assert.That(spec.HealthBar.Width, Is.EqualTo(1.5f));
+            Assert.That(spec.HealthBar.Gap, Is.EqualTo(0.6f));
+            Assert.That(spec.HealthBar.Height, Is.EqualTo(0.12f));
+            Assert.That(spec.HealthBar.Depth, Is.EqualTo(0.15f));
+            Assert.That(SpecJson.Parse("{}", _source).HealthBar, Is.SameAs(Spec.DefaultHealthBar));
+            Assert.That(Spec.Default.HealthBar, Is.SameAs(HealthBarSpec.Default));
+            Assert.That(Assert.Throws<TuningJsonException>(() => SpecJson.Parse("{ \"healthBar\": { \"depth\": 0 } }", _source)).Item, Is.EqualTo("healthBar.depth"));
+        }
+
         [TestCase("{ \"cameraHeight\": 0 }")]
         [TestCase("{ \"downDecayPerSecond\": 0 }")]
         [TestCase("{ \"downedSeconds\": 0 }")]

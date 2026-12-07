@@ -7,7 +7,7 @@ namespace Action3D.Runtime
 {
     // 箱・動く足場・扉の差し替えは中心を原点にした 1 x 1 x 1 の箱として作り、当たりの箱の大きさに合わせて伸ばす。
     // 自機と敵は足元を、星とコインは取る箱の中心を、チェックポイントは触れる箱の底の真ん中を原点にし、伸ばさない。
-    // どれも空なら GameKit.Runtime の StandInShapes と StarShape で仮の形を作る。
+    // どれも空なら GameKit.Runtime の StandInShapes で仮の形を作る。
     [Serializable]
     public sealed class Look
     {

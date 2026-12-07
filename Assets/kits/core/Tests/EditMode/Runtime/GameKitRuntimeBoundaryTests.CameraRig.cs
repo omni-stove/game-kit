@@ -10,6 +10,7 @@ namespace GameKit.Runtime.Tests
         internal static readonly Type[] CameraRigTypes =
         {
             typeof(CameraRig),
+            typeof(PairFraming),
         };
 
         [Test]

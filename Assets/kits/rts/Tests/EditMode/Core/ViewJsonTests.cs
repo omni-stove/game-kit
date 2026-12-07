@@ -40,6 +40,20 @@ namespace Rts.Core.Tests
             Assert.That(view.RotateSpeed, Is.EqualTo(ViewSpec.DefaultRotateSpeed));
         }
 
+        [Test]
+        public void TheHealthBarSizeIsReadAndKeepsTheRtsDefaultForTheRest()
+        {
+            var view = ViewJson.Parse(Json.Of("{ 'healthBar': { 'gap': 0.5 } }"), _source);
+
+            Assert.That(view.HealthBar.Gap, Is.EqualTo(0.5f));
+            Assert.That(view.HealthBar.Width, Is.EqualTo(0.8f));
+            Assert.That(view.HealthBar.Height, Is.EqualTo(0.08f));
+            Assert.That(view.HealthBar.Depth, Is.EqualTo(0.1f));
+            Assert.That(ViewJson.Parse("{}", _source).HealthBar, Is.SameAs(ViewSpec.DefaultHealthBar));
+            Assert.That(ViewSpec.Default.HealthBar.Gap, Is.EqualTo(0.25f));
+        }
+
+        [TestCase("{ 'healthBar': { 'width': 0 } }", "healthBar.width")]
         [TestCase("{ 'minDistance': 30, 'maxDistance': 10, 'startDistance': 20 }", "maxDistance")]
         [TestCase("{ 'startDistance': 100 }", "startDistance")]
         [TestCase("{ 'pitch': 0 }", "pitch")]

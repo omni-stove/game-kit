@@ -39,6 +39,7 @@ namespace Tactics.Core
             UnitRadiusItem,
             UnitHeightItem,
             CameraOffsetItem,
+            HealthBarJson.Item,
         };
 
         public static RulesSpec Parse(string text, string sourceName)
@@ -46,6 +47,7 @@ namespace Tactics.Core
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
             {
                 var cameraOffset = fields.Find(CameraOffsetItem) == null ? (Vector3?)null : fields.ReadVector3(CameraOffsetItem);
+                var healthBar = HealthBarJson.Read(fields, RulesSpec.DefaultHealthBar);
                 return SpecJsonReader.Build(fields, ItemNames, () => new RulesSpec(
                     fields.ReadInt(MinDamageItem, RulesSpec.DefaultMinDamage),
                     fields.ReadBool(CounterAttackItem, RulesSpec.DefaultCounterAttack),
@@ -60,7 +62,8 @@ namespace Tactics.Core
                     fields.ReadFloat(CellThicknessItem, RulesSpec.DefaultCellThickness),
                     fields.ReadFloat(UnitRadiusItem, RulesSpec.DefaultUnitRadius),
                     fields.ReadFloat(UnitHeightItem, RulesSpec.DefaultUnitHeight),
-                    cameraOffset));
+                    cameraOffset,
+                    healthBar));
             });
         }
     }

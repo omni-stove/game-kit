@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Brawler.Core;
+using GameKit.Core;
 using GameKit.Runtime;
 using UnityEngine;
 
@@ -19,7 +20,7 @@ namespace Brawler.Runtime
         public const string PropNamePrefix = "Prop";
         public const string PickupNamePrefix = "Pickup";
         public const string BodyName = "Body";
-        public const string BarName = "Bar";
+        public const string BarName = HealthBars.BarName;
         public const string FacingName = "Facing";
 
         public const float GroundThickness = 0.1f;
@@ -29,10 +30,6 @@ namespace Brawler.Runtime
         public const float BackdropThickness = 0.2f;
         public const float PropSize = 0.8f;
         public const float PickupSize = 0.35f;
-        public const float BarWidth = 1f;
-        public const float BarHeight = 0.1f;
-        public const float BarDepth = 0.1f;
-        public const float BarGap = 0.3f;
 
         // 倒れている間は寝かせ、浮いている間は半分だけ傾けて、吹き飛んだことが絵が無くても分かるようにする。
         public const float DownTilt = 90f;
@@ -50,7 +47,7 @@ namespace Brawler.Runtime
         public static readonly Color RecoverColor = new Color(0.6f, 0.75f, 0.8f);
         public static readonly Color PropColor = new Color(0.6f, 0.42f, 0.22f);
         public static readonly Color ItemColor = new Color(0.35f, 0.9f, 0.45f);
-        public static readonly Color BarColor = new Color(0.3f, 0.95f, 0.4f);
+        public static readonly Color BarColor = HealthBars.StandInColor;
         public static readonly Color FacingColor = new Color(1f, 1f, 1f);
 
         private readonly List<Actor> _enemies = new List<Actor>();
@@ -60,6 +57,7 @@ namespace Brawler.Runtime
         private Material _material;
         private float _radius;
         private float _height;
+        private HealthBarSpec _bar;
         private Actor _player;
 
         public Transform Ground { get; private set; }
@@ -74,7 +72,8 @@ namespace Brawler.Runtime
 
         public int EnemyCount => _enemies.Count;
 
-        public static Stage Create(Game game, Look look)
+        // healthBar は view の JSON から読んだ体力バーの寸法。null なら ViewSpec の既定を使う。
+        public static Stage Create(Game game, Look look, HealthBarSpec healthBar = null)
         {
             if (game == null)
             {
@@ -84,6 +83,7 @@ namespace Brawler.Runtime
             var root = new GameObject(StageName);
             var stage = root.AddComponent<Stage>();
             stage._look = look ?? new Look();
+            stage._bar = healthBar ?? ViewSpec.DefaultHealthBar;
             stage._material = stage._look.Material.Asset;
             var tuning = game.Content.Tuning;
             stage._radius = tuning.BodyWidth / 2f;
@@ -217,12 +217,11 @@ namespace Brawler.Runtime
         {
             actor.Piece.localPosition = new Vector3(fighter.X, fighter.Y, fighter.Z);
             actor.Piece.localRotation = Pose(fighter.State, fighter.Facing);
-            var fraction = fighter.MaxHealth > 0 ? Mathf.Clamp01((float)fighter.Health / fighter.MaxHealth) : 0f;
-            actor.Bar.localScale = new Vector3(fraction, 1f, 1f);
+            HealthBars.Show(actor.Bar, fighter.Health, fighter.MaxHealth);
 
             // 体が振り向いても倒れても、残りの長さを同じ向きで読めるよう、世界の向きにそろえる。
             actor.Bar.rotation = Quaternion.identity;
-            actor.Bar.position = actor.Piece.position + new Vector3(0f, _height + BarGap, 0f);
+            actor.Bar.position = actor.Piece.position + new Vector3(0f, HealthBars.Height(_height, _bar), 0f);
             actor.Bar.gameObject.SetActive(!fighter.IsDefeated);
             if (actor.Tint != null)
             {
@@ -283,17 +282,7 @@ namespace Brawler.Runtime
                 nose.transform.localPosition = new Vector3(_radius, _height * 0.8f, 0f);
             }
 
-            var bar = new GameObject(BarName).transform;
-            bar.SetParent(piece, false);
-            if (_look.HealthBar.IsSet)
-            {
-                Instantiate(_look.HealthBar.Asset, bar, false).name = BodyName;
-            }
-            else
-            {
-                StandInShapes.Box(BodyName, bar, new Vector3(BarWidth, BarHeight, BarDepth), BarColor, _material);
-            }
-
+            var bar = HealthBars.Create(piece, _height, _bar, _look.HealthBar.Asset, BarColor, _material);
             return new Actor(piece, bar, tint);
         }
 

@@ -33,6 +33,8 @@ namespace TopDown.Core
         public static readonly AttackSpec DefaultAttack = new AttackSpec(
             DefaultAttackRange, DefaultAttackArcDegrees, DefaultAttackDamage, DefaultAttackWindupSeconds, DefaultAttackCooldownSeconds);
 
+        public static readonly HealthBarSpec DefaultHealthBar = HealthBarSpec.Default;
+
         public static readonly Spec Default = new Spec();
 
         public Spec(
@@ -54,7 +56,8 @@ namespace TopDown.Core
             AttackSpec attack = null,
             float timeLimitSeconds = DefaultTimeLimitSeconds,
             Vector3? cameraOffset = null,
-            int scorePerRoom = DefaultScorePerRoom)
+            int scorePerRoom = DefaultScorePerRoom,
+            HealthBarSpec healthBar = null)
         {
             PlayerRadius = SpecGuard.PositiveFinite(playerRadius, nameof(playerRadius));
             PlayerHeight = SpecGuard.PositiveFinite(playerHeight, nameof(playerHeight));
@@ -93,6 +96,7 @@ namespace TopDown.Core
             }
 
             ScorePerRoom = SpecGuard.AtLeast(scorePerRoom, 1, nameof(scorePerRoom));
+            HealthBar = healthBar ?? DefaultHealthBar;
         }
 
         public float PlayerRadius { get; }
@@ -132,6 +136,9 @@ namespace TopDown.Core
 
         // 部屋を 1 つ片付けたときに入る点。部屋の数に掛けた点で勝つ。
         public int ScorePerRoom { get; }
+
+        // 自機と敵の頭の上に浮かべる仮の体力バーの寸法と、頭との隙間。
+        public HealthBarSpec HealthBar { get; }
 
         public float DodgeSpeed => DodgeDistance / DodgeSeconds;
     }

@@ -108,7 +108,7 @@ namespace Shmup.Tests
             var batch = Batch(new Look());
 
             Assert.That(batch.IsStandIn("bullet.round"), Is.True);
-            Assert.That(batch.MeshOf("bullet.round"), Is.SameAs(Shapes.Circle()));
+            Assert.That(batch.MeshOf("bullet.round"), Is.SameAs(StandInShapes.Circle()));
             Assert.That(batch.MaterialOf("bullet.round").enableInstancing, Is.True);
         }
 

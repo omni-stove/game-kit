@@ -20,12 +20,7 @@ namespace Tactics.Runtime
         public const string AttackHighlightNamePrefix = "Attack";
         public const string CursorName = "Cursor";
         public const string BodyName = "Body";
-        public const string BarName = "Bar";
-
-        public const float BarWidth = 0.8f;
-        public const float BarHeight = 0.08f;
-        public const float BarDepth = 0.1f;
-        public const float BarGap = 0.2f;
+        public const string BarName = HealthBars.BarName;
 
         // ハイライトとカーソルは 1 x 1 の板の割合で書き、根をマスの大きさに伸ばす。
         public const float HighlightInset = 0.9f;
@@ -56,7 +51,7 @@ namespace Tactics.Runtime
         public static readonly Color PlayerActedColor = new Color(0.35f, 0.42f, 0.55f);
         public static readonly Color EnemyColor = new Color(0.9f, 0.28f, 0.22f);
         public static readonly Color EnemyActedColor = new Color(0.55f, 0.36f, 0.34f);
-        public static readonly Color BarColor = new Color(0.3f, 0.95f, 0.4f);
+        public static readonly Color BarColor = HealthBars.StandInColor;
         public static readonly Color MoveColor = new Color(0.3f, 0.6f, 1f);
         public static readonly Color AttackColor = new Color(1f, 0.35f, 0.3f);
         public static readonly Color CursorColor = new Color(1f, 0.9f, 0.3f);
@@ -175,7 +170,7 @@ namespace Tactics.Runtime
                     rules.UnitRadius, rules.UnitHeight, TeamColor(unit.Team, false), material, out var tint);
                 stage._units.Add(piece);
                 stage._unitTints.Add(tint);
-                stage._unitBars.Add(Bar(piece, look.HealthBar.Asset, rules.UnitHeight, material));
+                stage._unitBars.Add(HealthBars.Create(piece, rules.UnitHeight, rules.HealthBar, look.HealthBar.Asset, BarColor, material));
                 stage._unitVisuals.Add(unit.Kind.VisualId);
             }
 
@@ -664,8 +659,7 @@ namespace Tactics.Runtime
 
         private static void ScaleBar(Transform bar, Health health)
         {
-            var fraction = health.Max > 0 ? (float)health.Current / health.Max : 0f;
-            bar.localScale = new Vector3(Mathf.Clamp01(fraction), 1f, 1f);
+            HealthBars.Show(bar, health.Current, health.Max);
 
             // 体の向きに合わせて回ると、上から見たときに長さで残りを読めなくなるので、世界の向きにそろえる。
             bar.rotation = Quaternion.identity;
@@ -703,23 +697,6 @@ namespace Tactics.Runtime
             body.transform.localPosition = new Vector3(0f, height * 0.5f, 0f);
             tint = body.GetComponent<StandInTint>();
             return piece;
-        }
-
-        private static Transform Bar(Transform actor, GameObject prefab, float height, Material material)
-        {
-            var bar = new GameObject(BarName).transform;
-            bar.SetParent(actor, false);
-            bar.localPosition = new Vector3(0f, height + BarGap, 0f);
-            if (prefab != null)
-            {
-                UnityEngine.Object.Instantiate(prefab, bar, false).name = BodyName;
-            }
-            else
-            {
-                StandInShapes.Box(BodyName, bar, new Vector3(BarWidth, BarHeight, BarDepth), BarColor, material);
-            }
-
-            return bar;
         }
 
         private static Transform Plate(string name, Transform root, GameObject prefab, Color color, Material material)

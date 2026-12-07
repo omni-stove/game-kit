@@ -10,6 +10,20 @@ namespace Tactics.Core.Tests
         private const string _source = "rules.json";
 
         [Test]
+        public void TheHealthBarSizeIsReadAndKeepsTheTacticsDefaultForTheRest()
+        {
+            var rules = RulesJson.Parse("{ \"healthBar\": { \"width\": 0.6 } }", _source);
+
+            Assert.That(rules.HealthBar.Width, Is.EqualTo(0.6f));
+            Assert.That(rules.HealthBar.Height, Is.EqualTo(0.08f));
+            Assert.That(rules.HealthBar.Depth, Is.EqualTo(0.1f));
+            Assert.That(rules.HealthBar.Gap, Is.EqualTo(0.2f));
+            Assert.That(RulesJson.Parse("{}", _source).HealthBar, Is.SameAs(RulesSpec.DefaultHealthBar));
+            Assert.That(RulesSpec.Default.HealthBar, Is.SameAs(RulesSpec.DefaultHealthBar));
+            Assert.That(Assert.Throws<TuningJsonException>(() => RulesJson.Parse("{ \"healthBar\": { \"height\": 0 } }", _source)).Item, Is.EqualTo("healthBar.height"));
+        }
+
+        [Test]
         public void EveryItemTheFileWritesReplacesItsDefault()
         {
             var rules = RulesJson.Parse(

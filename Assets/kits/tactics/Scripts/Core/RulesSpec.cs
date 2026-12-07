@@ -24,6 +24,9 @@ namespace Tactics.Core
 
         public static readonly Vector3 DefaultCameraOffset = new Vector3(0f, 11f, -8f);
 
+        // マス 1 つの幅に収まるよう、core の既定より短く低くする。
+        public static readonly HealthBarSpec DefaultHealthBar = new HealthBarSpec(width: 0.8f, height: 0.08f, depth: 0.1f, gap: 0.2f);
+
         public static readonly RulesSpec Default = new RulesSpec();
 
         public RulesSpec(
@@ -40,7 +43,8 @@ namespace Tactics.Core
             float cellThickness = DefaultCellThickness,
             float unitRadius = DefaultUnitRadius,
             float unitHeight = DefaultUnitHeight,
-            Vector3? cameraOffset = null)
+            Vector3? cameraOffset = null,
+            HealthBarSpec healthBar = null)
         {
             MinDamage = SpecGuard.NonNegative(minDamage, nameof(minDamage));
             CounterAttack = counterAttack;
@@ -81,6 +85,8 @@ namespace Tactics.Core
             {
                 throw new ArgumentOutOfRangeException(nameof(cameraOffset), CameraOffset, "cameraOffset must be above the board (y > 0) to look down");
             }
+
+            HealthBar = healthBar ?? DefaultHealthBar;
         }
 
         public int MinDamage { get; }
@@ -110,6 +116,9 @@ namespace Tactics.Core
         public float UnitHeight { get; }
 
         public Vector3 CameraOffset { get; }
+
+        // ユニットの頭の上に浮かべる仮の体力バーの寸法と、頭との隙間。
+        public HealthBarSpec HealthBar { get; }
 
         public bool HasTurnLimit => TurnLimit > 0;
     }

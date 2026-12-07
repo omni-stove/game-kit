@@ -18,6 +18,8 @@ namespace GameKit.Core.Tests
             typeof(MenuFocus),
             typeof(SoundCue),
             typeof(SoundCueDirection),
+            typeof(HealthBarSpec),
+            typeof(HealthBarJson),
         };
     }
 }

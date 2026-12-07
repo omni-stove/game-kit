@@ -20,13 +20,8 @@ namespace Arena.Runtime
         public const string ShotsName = "Shots";
         public const string ShotNamePrefix = "Shot";
         public const string BodyName = "Body";
-        public const string BarName = "Bar";
+        public const string BarName = HealthBars.BarName;
         public const string FacingName = "Facing";
-
-        public const float BarWidth = 1f;
-        public const float BarHeight = 0.12f;
-        public const float BarDepth = 0.15f;
-        public const float BarGap = 0.35f;
 
         // 仮の形 (StandInShapes) の色。差し替えたプレハブには付けない。
         public static readonly Color FloorColor = new Color(0.42f, 0.45f, 0.5f);
@@ -39,7 +34,7 @@ namespace Arena.Runtime
         public static readonly Color FirstShotColor = new Color(0.5f, 0.85f, 1f);
         public static readonly Color SecondShotColor = new Color(1f, 0.6f, 0.35f);
         public static readonly Color BurstColor = new Color(1f, 0.95f, 0.5f);
-        public static readonly Color BarColor = new Color(0.3f, 0.95f, 0.4f);
+        public static readonly Color BarColor = HealthBars.StandInColor;
         public static readonly Color FacingColor = new Color(1f, 1f, 1f);
 
         [SerializeField]
@@ -128,7 +123,7 @@ namespace Arena.Runtime
                     out var tint);
                 stage._robots.Add(piece);
                 stage._robotTints.Add(tint);
-                stage._bars.Add(Bar(piece, look.HealthBar.Asset, spec.RobotHeight, material));
+                stage._bars.Add(HealthBars.Create(piece, spec.RobotHeight, spec.HealthBar, look.HealthBar.Asset, BarColor, material));
             }
 
             stage._shotRoot = new GameObject(ShotsName).transform;
@@ -345,7 +340,7 @@ namespace Arena.Runtime
 
         private static void ScaleBar(Transform bar, float fraction, Camera viewer)
         {
-            bar.localScale = new Vector3(Mathf.Clamp01(fraction), 1f, 1f);
+            HealthBars.Show(bar, fraction);
 
             // 機体の向きに合わせて回ると、横から見たときに長さで残りを読めなくなるので、カメラの水平の向きにそろえる。
             // 試合を映すカメラは MainCamera タグを持つとは限らないので、渡されたカメラを先に使う。
@@ -408,23 +403,6 @@ namespace Arena.Runtime
             var body = StandInShapes.Capsule(BodyName, piece, 0.5f, 1f, FirstShotColor, material);
             tint = body.GetComponent<StandInTint>();
             return piece;
-        }
-
-        private static Transform Bar(Transform actor, GameObject prefab, float height, Material material)
-        {
-            var bar = new GameObject(BarName).transform;
-            bar.SetParent(actor, false);
-            bar.localPosition = new Vector3(0f, height + BarGap, 0f);
-            if (prefab != null)
-            {
-                UnityEngine.Object.Instantiate(prefab, bar, false).name = BodyName;
-            }
-            else
-            {
-                StandInShapes.Box(BodyName, bar, new Vector3(BarWidth, BarHeight, BarDepth), BarColor, material);
-            }
-
-            return bar;
         }
     }
 }

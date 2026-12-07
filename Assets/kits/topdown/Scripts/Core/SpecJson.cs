@@ -51,6 +51,7 @@ namespace TopDown.Core
             TimeLimitSecondsItem,
             CameraOffsetItem,
             ScorePerRoomItem,
+            HealthBarJson.Item,
         };
 
         public static Spec Parse(string text, string sourceName)
@@ -58,6 +59,7 @@ namespace TopDown.Core
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
             {
                 var attack = JsonParts.ReadAttack(fields, AttackItem, Spec.DefaultAttack);
+                var healthBar = HealthBarJson.Read(fields, Spec.DefaultHealthBar);
                 return SpecJsonReader.Build(fields, ItemNames, () => new Spec(
                     fields.ReadFloat(PlayerRadiusItem, Spec.DefaultPlayerRadius),
                     fields.ReadFloat(PlayerHeightItem, Spec.DefaultPlayerHeight),
@@ -77,7 +79,8 @@ namespace TopDown.Core
                     attack,
                     fields.ReadFloat(TimeLimitSecondsItem, Spec.DefaultTimeLimitSeconds),
                     OptionalVector(fields, CameraOffsetItem),
-                    fields.ReadInt(ScorePerRoomItem, Spec.DefaultScorePerRoom)));
+                    fields.ReadInt(ScorePerRoomItem, Spec.DefaultScorePerRoom),
+                    healthBar));
             });
         }
 

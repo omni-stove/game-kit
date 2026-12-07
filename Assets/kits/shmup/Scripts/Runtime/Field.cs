@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using Shmup.Core;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -101,14 +102,14 @@ namespace Shmup.Runtime
             field._look = look;
             field._spec = spec;
 
-            field._background = Piece(BackgroundName, root.transform, look.Field.Asset, Shapes.Quad(), Vector3.one, BackgroundColor, material);
+            field._background = Piece(BackgroundName, root.transform, look.Field.Asset, StandInShapes.Quad(), Vector3.one, BackgroundColor, material);
             field._background.localPosition = new Vector3(spec.FieldWidth / 2f, spec.FieldHeight / 2f, BackgroundDepth);
             field._background.Find(BodyName).localScale = Scaled(look.Field.Asset, new Vector3(spec.FieldWidth, spec.FieldHeight, 1f));
 
-            field._bomb = Piece(BombName, root.transform, look.Prefab(spec.BombVisualId), Shapes.Circle(), Vector3.one, BombColor, material);
-            field._player = Piece(PlayerName, root.transform, look.Prefab(spec.PlayerVisualId), Shapes.Triangle(), Vector3.one * (spec.PlayerEdge * 2f), PlayerColor, material);
+            field._bomb = Piece(BombName, root.transform, look.Prefab(spec.BombVisualId), StandInShapes.Circle(), Vector3.one, BombColor, material);
+            field._player = Piece(PlayerName, root.transform, look.Prefab(spec.PlayerVisualId), StandInShapes.Triangle(), Vector3.one * (spec.PlayerEdge * 2f), PlayerColor, material);
             field._playerBody = field._player.Find(BodyName);
-            field._hitbox = Piece(HitboxName, root.transform, look.Prefab(spec.HitboxVisualId), Shapes.Circle(), Vector3.one * (spec.HitRadius * 2f), HitboxColor, material);
+            field._hitbox = Piece(HitboxName, root.transform, look.Prefab(spec.HitboxVisualId), StandInShapes.Circle(), Vector3.one * (spec.HitRadius * 2f), HitboxColor, material);
 
             field._shots = new BulletBatch(look, ShotColor, ShotDepth);
             field._enemyBullets = new BulletBatch(look, EnemyBulletColor, EnemyBulletDepth);
@@ -218,7 +219,7 @@ namespace Shmup.Runtime
                         EnemyNamePrefix + enemy.Index,
                         transform,
                         _look.Prefab(enemy.Spec.VisualId),
-                        Shapes.Circle(),
+                        StandInShapes.Circle(),
                         Vector3.one * (enemy.Spec.Radius * 2f),
                         enemy.IsBoss ? BossColor : EnemyColor,
                         _look.Material.Asset);
@@ -267,7 +268,7 @@ namespace Shmup.Runtime
             }
             else
             {
-                body = Shapes.Create(BodyName, root, standIn, color, material);
+                body = StandInShapes.Flat(BodyName, root, standIn, color, material);
             }
 
             body.transform.localScale = Scaled(prefab, size);

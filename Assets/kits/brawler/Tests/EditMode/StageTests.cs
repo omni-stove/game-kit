@@ -75,6 +75,32 @@ namespace Brawler.Tests
         }
 
         [Test]
+        public void TheStandInBarTakesItsSizeAndGapFromTheView()
+        {
+            var game = Fought();
+            var size = new HealthBarSpec(width: 2f, height: 0.2f, depth: 0.3f, gap: 1f);
+
+            _stage = Stage.Create(game, new Look(), size);
+            _stage.Sync(game);
+
+            var bar = _stage.Player.Find(Stage.BarName);
+            Assert.That(bar.Find(Stage.BodyName).localScale, Is.EqualTo(new Vector3(2f, 0.2f, 0.3f)));
+            Assert.That(bar.position.y - _stage.Player.position.y, Is.EqualTo(game.Content.Tuning.BodyHeight + 1f).Within(1e-4f));
+        }
+
+        [Test]
+        public void WithoutASizeTheBarKeepsTheBrawlerDefault()
+        {
+            var game = Fought();
+
+            _stage = Stage.Create(game, new Look());
+
+            var body = _stage.Player.Find(Stage.BarName).Find(Stage.BodyName);
+            var size = ViewSpec.DefaultHealthBar;
+            Assert.That(body.localScale, Is.EqualTo(new Vector3(size.Width, size.Height, size.Depth)));
+        }
+
+        [Test]
         public void EverySetPrefabIsUsedInsteadOfTheStandInShape()
         {
             var ground = Prefab("CustomGround");
