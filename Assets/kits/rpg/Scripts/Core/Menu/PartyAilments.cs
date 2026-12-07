@@ -4,7 +4,7 @@ using GameKit.Core;
 
 namespace Rpg.Core
 {
-    // 仲間ごとの状態異常を core の StatusEffects で持つ。戦闘でかかった状態異常をメニューの道具や宿で治せるよう、戦闘とメニューで同じものを渡して使う。
+    // 仲間ごとの状態異常を core の StatusEffects で持つ。戦闘でかかった状態異常をメニューの道具や宿で治せるよう、Game が 1 つ持ち、戦闘とメニューで同じものを使う。
     public sealed class PartyAilments
     {
         private readonly Dictionary<string, StatusEffects> _byMember = new Dictionary<string, StatusEffects>(StringComparer.Ordinal);
@@ -23,9 +23,20 @@ namespace Rpg.Core
             return effects;
         }
 
+        public IReadOnlyList<ActiveStatusEffect> ActiveOf(string memberId)
+        {
+            return memberId != null && _byMember.TryGetValue(memberId, out var effects) ? effects.Active : Array.Empty<ActiveStatusEffect>();
+        }
+
         public bool Has(string memberId, string kindId)
         {
             return memberId != null && _byMember.TryGetValue(memberId, out var effects) && effects.Has(kindId);
+        }
+
+        // かかっていなければ 0 を返す。
+        public int RemainingTurns(string memberId, string kindId)
+        {
+            return Has(memberId, kindId) ? BattleStatusSpec.TurnsOf(_byMember[memberId].RemainingSeconds(kindId)) : 0;
         }
 
         public bool HasAny(string memberId)
@@ -55,6 +66,12 @@ namespace Rpg.Core
             effects.Clear();
             Cured?.Invoke(memberId);
             return count;
+        }
+
+        // 戦闘の終わりや読み込みで入れ替えるときは治したのではないので、Cured を知らせない。
+        internal void Clear()
+        {
+            _byMember.Clear();
         }
     }
 }

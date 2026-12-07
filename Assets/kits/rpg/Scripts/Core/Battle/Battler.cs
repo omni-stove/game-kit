@@ -4,7 +4,7 @@ using GameKit.Core;
 
 namespace Rpg.Core
 {
-    // 仲間の HP と MP は PartyMember に書き、戦闘の後もそのまま残す。敵の分と状態異常は戦闘の中だけで持つ。
+    // 仲間の HP と MP は PartyMember に書き、戦闘の後もそのまま残す。敵の分と状態異常は戦闘の中だけで持ち、戦闘の後も残る状態異常は Battle が Game.Ailments と写し合う。
     public sealed class Battler
     {
         private readonly BattleSpec _spec;
@@ -135,9 +135,19 @@ namespace Rpg.Core
 
         internal void Afflict(BattleStatusSpec status)
         {
+            Afflict(status, status.Effect);
+        }
+
+        internal void Afflict(BattleStatusSpec status, StatusEffectSpec effect)
+        {
             // 同じ状態異常が両方の時機に残ると 1 ターンに 2 度効くので、付け直す前にもう片方から外す。
             Other(status.Phase).Remove(status.Id);
-            EffectsAt(status.Phase).Afflict(status.Effect, null, null);
+            EffectsAt(status.Phase).Afflict(effect, null, null);
+        }
+
+        internal float RemainingSeconds(string statusId)
+        {
+            return Math.Max(_startEffects.RemainingSeconds(statusId), _endEffects.RemainingSeconds(statusId));
         }
 
         internal bool Cure(string statusId)

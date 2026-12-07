@@ -10,5 +10,29 @@
     "members": ["hero", "mage"],
     "money": 100,
     "items": [{ "itemId": "6b1f3c2a-8d4e-4a7b-9c1d-2e5f8a0b3c4d", "count": 3 }]
+  },
+  "battle": {
+    "escapeChance": 0.5,
+    "formula": {
+      "attackStatId": "attack",
+      "defenseStatId": "defense",
+      "attackRatio": 0.5,
+      "defenseRatio": 0.25,
+      "variance": 0.1,
+      "criticalChance": 0.05,
+      "criticalMultiplier": 1.5,
+      "guardMultiplier": 0.5,
+      "minDamage": 1
+    },
+    "statuses": [
+      {
+        "id": "poison",
+        "nameKey": "rpg.status.poison.name",
+        "turns": 5,
+        "phase": "TurnEnd",
+        "damagePerTurn": 2,
+        "staysAfterBattle": true
+      }
+    ]
   }
 }

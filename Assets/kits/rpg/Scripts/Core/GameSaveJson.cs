@@ -28,6 +28,10 @@ namespace Rpg.Core
         public const string HpItem = "hp";
         public const string MpItem = "mp";
         public const string EquipmentItem = "equipment";
+        public const string AilmentsItem = "ailments";
+
+        public const string StatusIdItem = "statusId";
+        public const string TurnsItem = "turns";
 
         public const string KeyItem = "key";
         public const string ValueItem = "value";
@@ -40,7 +44,9 @@ namespace Rpg.Core
 
         public static IReadOnlyList<string> LocationItemNames { get; } = new[] { MapIdItem, XItem, YItem };
 
-        public static IReadOnlyList<string> MemberItemNames { get; } = new[] { MemberIdItem, ExperienceItem, HpItem, MpItem, EquipmentItem };
+        public static IReadOnlyList<string> MemberItemNames { get; } = new[] { MemberIdItem, ExperienceItem, HpItem, MpItem, EquipmentItem, AilmentsItem };
+
+        public static IReadOnlyList<string> AilmentItemNames { get; } = new[] { StatusIdItem, TurnsItem };
 
         public static IReadOnlyList<string> FlagItemNames { get; } = new[] { KeyItem, ValueItem };
 
@@ -77,6 +83,16 @@ namespace Rpg.Core
                     writer.BeginElement();
                     writer.String(ContentJsonParts.SlotIdItem, equipped.SlotId);
                     writer.String(ContentJsonParts.ItemIdItem, equipped.ItemId);
+                    writer.EndObject();
+                }
+
+                writer.EndArray();
+                writer.BeginArray(AilmentsItem);
+                foreach (var effect in game.Ailments.ActiveOf(member.Id))
+                {
+                    writer.BeginElement();
+                    writer.String(StatusIdItem, effect.KindId);
+                    writer.Int(TurnsItem, BattleStatusSpec.TurnsOf(effect.RemainingSeconds));
                     writer.EndObject();
                 }
 
@@ -148,11 +164,12 @@ namespace Rpg.Core
                 var x = location.ToInt(location.ItemPath(XItem), location.Require(XItem));
                 var y = location.ToInt(location.ItemPath(YItem), location.Require(YItem));
 
-                var members = ReadParty(root, content);
+                var ailments = new List<KeyValuePair<string, StatusEffectSpec>>();
+                var members = ReadParty(root, content, ailments);
                 var stacks = ReadInventory(root, content);
                 var flags = ReadFlags(root);
 
-                game.Restore(money, mapId, x, y, members, stacks, flags);
+                game.Restore(money, mapId, x, y, members, stacks, flags, ailments);
             }
             catch (ServerDataJsonException e)
             {
@@ -180,7 +197,7 @@ namespace Rpg.Core
             }
         }
 
-        private static List<PartyMember> ReadParty(ServerDataJson.Fields root, Content content)
+        private static List<PartyMember> ReadParty(ServerDataJson.Fields root, Content content, List<KeyValuePair<string, StatusEffectSpec>> ailments)
         {
             root.Require(PartyItem);
             var nodes = root.Array(PartyItem);
@@ -222,9 +239,45 @@ namespace Rpg.Core
 
                 member.RestorePoints(hp, mp);
                 members.Add(member);
+                ReadAilments(entry, content, memberId, ailments);
             }
 
             return members;
+        }
+
+        // 状態異常を足す前の保存には ailments が無いので、書いていなければ何もかかっていないものとして読む。
+        private static void ReadAilments(ServerDataJson.Fields member, Content content, string memberId, List<KeyValuePair<string, StatusEffectSpec>> ailments)
+        {
+            if (member.Find(AilmentsItem) == null)
+            {
+                return;
+            }
+
+            var nodes = member.Array(AilmentsItem);
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            for (var i = 0; i < nodes.Count; i++)
+            {
+                var entry = member.Element(nodes[i], AilmentsItem, i, AilmentItemNames);
+                var statusId = SpecJsonReader.RequireText(entry, StatusIdItem);
+                var status = content.BattleSpec.FindStatus(statusId);
+                if (status == null)
+                {
+                    throw entry.Rejected(entry.ItemPath(StatusIdItem), "the status '" + statusId + "' is not in the battle statuses of the rules");
+                }
+
+                if (!ids.Add(statusId))
+                {
+                    throw entry.Rejected(entry.ItemPath(StatusIdItem), "the status '" + statusId + "' is listed twice");
+                }
+
+                var turns = ReadCount(entry, TurnsItem);
+                if (turns < 1)
+                {
+                    throw entry.Rejected(entry.ItemPath(TurnsItem), "must be at least 1");
+                }
+
+                ailments.Add(new KeyValuePair<string, StatusEffectSpec>(memberId, status.EffectFor(turns)));
+            }
         }
 
         private static List<InventoryEntry> ReadInventory(ServerDataJson.Fields root, Content content)

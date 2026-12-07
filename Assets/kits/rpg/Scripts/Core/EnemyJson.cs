@@ -20,7 +20,7 @@ namespace Rpg.Core
         public static IReadOnlyList<string> EnemyItemNames { get; } = new[]
         {
             ContentJsonParts.IdItem, ContentJsonParts.NameKeyItem, ContentJsonParts.DescriptionKeyItem, ContentJsonParts.VisualIdItem,
-            StatsItem, SkillIdsItem, ExperienceItem, MoneyItem,
+            StatsItem, SkillIdsItem, ExperienceItem, MoneyItem, BattleJson.ActionsItem, BattleJson.DropsItem, BattleJson.ElementRatesItem,
         };
 
         public static IReadOnlyList<EnemySpec> Parse(string text, string sourceName)
@@ -31,15 +31,19 @@ namespace Rpg.Core
 
         private static EnemySpec ReadEnemy(ServerDataJson.Fields entry)
         {
+            var id = SpecJsonReader.RequireText(entry, ContentJsonParts.IdItem);
             return new EnemySpec(
-                SpecJsonReader.RequireText(entry, ContentJsonParts.IdItem),
+                id,
                 entry.ReadString(ContentJsonParts.NameKeyItem, null),
                 entry.ReadString(ContentJsonParts.DescriptionKeyItem, null),
                 entry.ReadString(ContentJsonParts.VisualIdItem, null),
                 ContentJsonParts.ReadStats(entry, StatsItem),
                 SpecJsonReader.ReadStrings(entry, SkillIdsItem),
                 entry.ReadInt(ExperienceItem, EnemySpec.DefaultExperience),
-                entry.ReadInt(MoneyItem, EnemySpec.DefaultMoney));
+                entry.ReadInt(MoneyItem, EnemySpec.DefaultMoney),
+                BattleJson.ReadActions(entry),
+                BattleJson.ReadDrops(entry, id),
+                BattleJson.ReadElementRates(entry));
         }
     }
 }

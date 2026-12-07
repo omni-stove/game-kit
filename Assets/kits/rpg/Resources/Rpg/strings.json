@@ -58,11 +58,17 @@
     "rpg.skill.fire.description": "小さな炎で焼く。",
     "rpg.skill.heal.name": "ヒール",
     "rpg.skill.heal.description": "傷を少し癒やす。",
+    "rpg.skill.venom-bite.name": "毒の牙",
+    "rpg.skill.venom-bite.description": "かみついて毒を流しこむ。",
 
     "rpg.item.potion.name": "薬草",
     "rpg.item.potion.description": "HP を 20 回復する。",
     "rpg.item.ether.name": "魔法の水",
     "rpg.item.ether.description": "MP を 10 回復する。",
+    "rpg.item.antidote.name": "毒消し草",
+    "rpg.item.antidote.description": "毒を治す。",
+
+    "rpg.status.poison.name": "毒",
 
     "rpg.slot.weapon.name": "武器",
     "rpg.slot.body.name": "体",

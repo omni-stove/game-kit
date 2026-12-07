@@ -132,6 +132,11 @@ namespace Rpg.Core
             return Tag + " chest '" + chestId + "' on map '" + mapId + "' stays closed: the inventory has no room for its items";
         }
 
+        public static string ChestWalletFull(string mapId, string chestId)
+        {
+            return Tag + " chest '" + chestId + "' on map '" + mapId + "' stays closed: its money would go above the max money";
+        }
+
         public static string Title()
         {
             return Tag + " title shown";

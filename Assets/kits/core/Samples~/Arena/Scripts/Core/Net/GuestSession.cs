@@ -17,6 +17,7 @@ namespace GameKit.Samples.Arena.Core.Net
         private readonly MessageTable _incoming = new MessageTable(new IMessage[] { new MatchStartMessage(), new SnapshotMessage(), new MatchEndedMessage() });
         private readonly MessageWriter _writer = new MessageWriter();
         private readonly SnapshotHistory<ArenaSnapshot> _history = new SnapshotHistory<ArenaSnapshot>();
+        private readonly RemoteTrack<Frame> _track = new RemoteTrack<Frame>(Frame.Between, SnapshotHistory<ArenaSnapshot>.DefaultCapacity);
         private readonly GuestInputMessage _inputMessage = new GuestInputMessage();
         private readonly ButtonLatch _buttons = new ButtonLatch();
         private Vector2 _move;
@@ -170,7 +171,12 @@ namespace GameKit.Samples.Arena.Core.Net
                 case SnapshotMessage snapshot:
                     if (Game != null)
                     {
-                        _history.Add(snapshot.Snapshot);
+                        // Add が返すのはそれまでで最も新しいものだけなので、遅れて届いた古い tick は補間に使わない。
+                        var kept = _history.Add(snapshot.Snapshot);
+                        if (kept != null)
+                        {
+                            _track.Record(kept.Tick, Frame.At(kept));
+                        }
                     }
 
                     break;
@@ -225,50 +231,22 @@ namespace GameKit.Samples.Arena.Core.Net
             }
 
             _clock.Advance(deltaSeconds, newest);
-            var render = _clock.RenderTick;
-            var oldest = Math.Max(0, newest - _history.Capacity + 1);
-            var floor = (int)Math.Max(oldest - 1, Math.Min(newest, Math.Floor(render)));
-
-            ArenaSnapshot from = null;
-            var fromTick = SnapshotHistory<ArenaSnapshot>.NoTick;
-            for (var tick = floor; tick >= oldest; tick--)
+            if (!_track.TrySample(_clock.RenderTick, out var frame))
             {
-                if (_history.TryGet(tick, out from))
-                {
-                    fromTick = tick;
-                    break;
-                }
-            }
-
-            ArenaSnapshot to = null;
-            var toTick = SnapshotHistory<ArenaSnapshot>.NoTick;
-            for (var tick = Math.Max(fromTick + 1, oldest); tick <= newest; tick++)
-            {
-                if (_history.TryGet(tick, out to))
-                {
-                    toTick = tick;
-                    break;
-                }
-            }
-
-            // 表示の時刻より前のものが残っていなければ、残っている最も古いものをそのまま出す。
-            if (from == null)
-            {
-                if (to != null)
-                {
-                    View.Blend(to, to, 0f);
-                }
-
                 return;
             }
 
-            if (to == null)
+            // 記録が指すスナップショットは SnapshotHistory が tick の剰余の位置で使い回すので、別の tick に替わっていたら使わない。
+            var from = frame.From.Tick == frame.FromTick ? frame.From : null;
+            var to = frame.To.Tick == frame.ToTick ? frame.To : null;
+            if (from != null)
             {
-                View.Blend(from, from, 0f);
-                return;
+                View.Blend(from, to ?? from, to != null ? frame.T : 0f);
             }
-
-            View.Blend(from, to, (float)((render - fromTick) / (toTick - fromTick)));
+            else if (to != null)
+            {
+                View.Blend(to, to, 0f);
+            }
         }
 
         private void Send(IMessage message, TransportChannel channel)
@@ -303,6 +281,39 @@ namespace GameKit.Samples.Arena.Core.Net
             if (_disposed)
             {
                 throw new ObjectDisposedException(nameof(GuestSession));
+            }
+        }
+
+        // 間の様子を毎フレーム新しいスナップショットとして作らず、MatchView.Blend に渡す 2 つと割合だけを持つ。
+        private readonly struct Frame
+        {
+            private Frame(ArenaSnapshot from, int fromTick, ArenaSnapshot to, int toTick, float t)
+            {
+                From = from;
+                FromTick = fromTick;
+                To = to;
+                ToTick = toTick;
+                T = t;
+            }
+
+            public ArenaSnapshot From { get; }
+
+            public int FromTick { get; }
+
+            public ArenaSnapshot To { get; }
+
+            public int ToTick { get; }
+
+            public float T { get; }
+
+            public static Frame At(ArenaSnapshot snapshot)
+            {
+                return new Frame(snapshot, snapshot.Tick, snapshot, snapshot.Tick, 0f);
+            }
+
+            public static Frame Between(Frame before, Frame after, float t)
+            {
+                return new Frame(before.From, before.FromTick, after.From, after.FromTick, t);
             }
         }
     }
