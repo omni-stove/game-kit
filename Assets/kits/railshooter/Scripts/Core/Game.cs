@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.World;
 
 namespace RailShooter.Core
 {
@@ -402,8 +403,7 @@ namespace RailShooter.Core
         private void FireNormal(Vector3 origin, Vector3 aim)
         {
             var direction = Vector3.Normalize(aim - origin);
-            var shot = new Shot(
-                ShotKind.Normal, origin, direction * Spec.ShotSpeed, Spec.ShotRadius, Spec.ShotDamage, Spec.ShotRange / Spec.ShotSpeed, null);
+            var shot = new Shot(origin, direction * Spec.ShotSpeed, Spec.ShotRadius, Spec.ShotDamage, Spec.ShotRange / Spec.ShotSpeed);
             _shots.Add(shot);
             Score.Fired();
             ShotFired?.Invoke(shot);
@@ -463,8 +463,7 @@ namespace RailShooter.Core
                 target.IsMarked = false;
                 var toTarget = target.Position - origin;
                 var direction = toTarget.LengthSquared() > 0f ? Vector3.Normalize(toTarget) : Pose.Forward;
-                var shot = new Shot(
-                    ShotKind.Homing, origin, direction * Spec.HomingSpeed, Spec.HomingRadius, Spec.HomingDamage, Spec.HomingSeconds, target)
+                var shot = new Shot(Spec.HomingShot, origin, direction, target)
                 {
                     Volley = volley,
                 };
@@ -481,18 +480,22 @@ namespace RailShooter.Core
             for (var i = _shots.Count - 1; i >= 0; i--)
             {
                 var shot = _shots[i];
-                var seeking = shot.Kind == ShotKind.Homing && shot.Target.IsAlive && _targets.Contains(shot.Target);
-                if (seeking)
+                var projectile = shot.Projectile;
+                var seeking = projectile != null && shot.Target.IsAlive && _targets.Contains(shot.Target);
+                Vector3 from;
+                Vector3 to;
+                if (projectile != null)
                 {
-                    var toTarget = shot.Target.Position - shot.Position;
-                    if (toTarget.LengthSquared() > 0f)
-                    {
-                        shot.Velocity = Vector3.Normalize(toTarget) * Spec.HomingSpeed;
-                    }
+                    // 狙う敵が倒れたか場を去った歩に目標を渡さないのは、その向きのまま直進させるため。
+                    projectile.Advance(seconds, seeking ? SteerTo(shot.Target) : (BodyCapsule?)null);
+                    from = projectile.PreviousPosition;
+                    to = projectile.Position;
                 }
-
-                var from = shot.Position;
-                var to = from + (shot.Velocity * seconds);
+                else
+                {
+                    from = shot.Position;
+                    to = from + (shot.Velocity * seconds);
+                }
 
                 // 追尾弾は狙う敵がいる間はその敵にだけ当てる。途中の敵に当たると、印をつけた敵へまとめて撃った弾が届かなくなるため。
                 var hit = seeking
@@ -500,6 +503,7 @@ namespace RailShooter.Core
                     : FirstHit(from, to, shot.Radius);
                 if (hit != null)
                 {
+                    projectile?.Expire();
                     _shots.RemoveAt(i);
                     Score.Hit();
                     var killed = Hurt(hit, shot.Damage);
@@ -507,14 +511,30 @@ namespace RailShooter.Core
                     continue;
                 }
 
-                shot.Position = to;
-                shot.SecondsLeft -= seconds;
-                if (shot.SecondsLeft <= 0f)
+                bool spent;
+                if (projectile != null)
+                {
+                    spent = !projectile.IsAlive;
+                }
+                else
+                {
+                    shot.Position = to;
+                    shot.SecondsLeft -= seconds;
+                    spent = shot.SecondsLeft <= 0f;
+                }
+
+                if (spent)
                 {
                     _shots.RemoveAt(i);
                     Spend(shot, false);
                 }
             }
+        }
+
+        // 半径を 0 より大きく寄せるのは、半径 0 の的を BodyCapsule が断るため。当たりは Sweep で見るので、この半径は向き直りに使われない。
+        private static BodyCapsule SteerTo(Target target)
+        {
+            return new BodyCapsule(target.Id, target.Position, target.Position, Math.Max(target.Radius, float.Epsilon));
         }
 
         // 追尾弾が当たるか尽きたら放ちの組から外し、組の最後の弾ならまとめて落とした数を決める。

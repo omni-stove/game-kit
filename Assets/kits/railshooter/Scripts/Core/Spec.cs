@@ -96,8 +96,18 @@ namespace RailShooter.Core
             LockOnRange = SpecGuard.PositiveFinite(lockOnRange, nameof(lockOnRange));
             HomingSpeed = SpecGuard.PositiveFinite(homingSpeed, nameof(homingSpeed));
             HomingDamage = SpecGuard.AtLeast(homingDamage, 1, nameof(homingDamage));
-            HomingRadius = SpecGuard.NonNegativeFinite(homingRadius, nameof(homingRadius));
+            // 0 を断るのは、追尾弾を飛ばす core の ShotPatternSpec が当たりの半径に 0 より大きい値を求めるため。
+            HomingRadius = SpecGuard.PositiveFinite(homingRadius, nameof(homingRadius));
             HomingSeconds = SpecGuard.PositiveFinite(homingSeconds, nameof(homingSeconds));
+
+            // 誘導の曲がりを無限大にするのは、毎歩狙う敵へまっすぐ向き直る今の追尾弾の動きを変えないため。
+            HomingShot = new ShotPatternSpec(
+                GameKit.Core.ShotKind.Homing,
+                speed: HomingSpeed,
+                turnRate: float.PositiveInfinity,
+                lifetime: HomingSeconds,
+                damage: HomingDamage,
+                radius: HomingRadius);
             RollSeconds = SpecGuard.PositiveFinite(rollSeconds, nameof(rollSeconds));
             RollCooldownSeconds = SpecGuard.NonNegativeFinite(rollCooldownSeconds, nameof(rollCooldownSeconds));
             GaugeMax = SpecGuard.PositiveFinite(gaugeMax, nameof(gaugeMax));
@@ -169,6 +179,8 @@ namespace RailShooter.Core
         public float HomingRadius { get; }
 
         public float HomingSeconds { get; }
+
+        public ShotPatternSpec HomingShot { get; }
 
         public float RollSeconds { get; }
 
