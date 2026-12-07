@@ -1,0 +1,23 @@
+{
+  "defaultDifficultyId": "raiders",
+  "difficulties": [
+    {
+      "id": "raiders",
+      "nameKey": "rts.demo.ai.raiders",
+      "reactionSeconds": 2,
+      "buildOrder": [],
+      "unitMix": [
+        { "unitId": "worker", "weight": 1 },
+        { "unitId": "soldier", "weight": 1 }
+      ],
+      "scoutUnitId": "rider",
+      "scoutSeconds": 45,
+      "attackArmySize": 5,
+      "attackIntervalSeconds": 120,
+      "attackTarget": "base",
+      "retreatHealth": 0.3,
+      "defendRadius": 8,
+      "rallyDistance": 4
+    }
+  ]
+}

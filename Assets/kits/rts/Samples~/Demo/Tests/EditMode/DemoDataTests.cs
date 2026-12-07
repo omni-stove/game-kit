@@ -1,0 +1,148 @@
+using System.Collections.Generic;
+using System.Linq;
+using GameKit.Core;
+using NUnit.Framework;
+using Rts.Core;
+using Rts.Runtime;
+using Rts.Samples.Demo.Editor;
+using UnityEngine;
+
+namespace Rts.Samples.Demo.Tests
+{
+    // サンプルの JSON が読めて、キットの既定とは別の戦場として読まれることを確かめる。どれかが読めずに既定へ戻ると、
+    // キットのままの戦場が動いても気付けないため。
+    public sealed class DemoDataTests
+    {
+        public const string MapId = "fords";
+        public const string EnemyFort = "enemy_fort";
+        public const string AiDifficultyId = "raiders";
+        public const float StartDistance = 22f;
+        public const float Pitch = 60f;
+
+        public static readonly string[] LandmarkIds = { "west_ford", "east_ford", "lighthouse", "north_grove", "quarry", "our_fort", EnemyFort };
+        public static readonly string[] SquadIds = { "hawk", "wolf", "bear", "fox" };
+
+        [Test]
+        public void EverySampleFileIsInItsOwnResourcesFolder()
+        {
+            var files = DemoSceneBuilder.LoadFiles();
+
+            var assets = new[] { files.Rules, files.Maps, files.View, files.Strings, files.Ai, files.Voice };
+            Assert.That(assets, Has.All.Not.Null);
+            Assert.That(assets, Is.Unique);
+            Assert.That(files.Maps, Is.Not.SameAs(DataFiles.Kit.Maps), "the kit files stay where they are");
+            Assert.That(files.Voice, Is.Not.SameAs(DataFiles.Kit.Voice));
+            Assert.That(DemoSceneBuilder.ResourcesFolder, Is.Not.EqualTo(ResourcePaths.Folder));
+        }
+
+        [Test]
+        public void TheSampleFilesReadWithoutProblemsAndTheRestComeFromTheKit()
+        {
+            var data = DemoSceneBuilder.LoadFiles().WithKitFiles();
+            var problems = new List<string>();
+
+            var content = Bootstrap.LoadContent(data, problems);
+            var view = ViewJson.Read(Bootstrap.Source(data.View, ResourcePaths.ViewFile), problems);
+            var ai = AiJson.Read(Bootstrap.Source(data.Ai, ResourcePaths.AiFile), content, problems);
+            var voice = RtsVoiceJson.Read(Bootstrap.Source(data.Voice, ResourcePaths.VoiceFile), content, problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(content, Is.Not.SameAs(Content.Default), "the files were read, not replaced by the defaults");
+            Assert.That(view, Is.Not.SameAs(ViewSpec.Default));
+            Assert.That(ai, Is.Not.SameAs(AiSpec.Default));
+            Assert.That(voice, Is.Not.SameAs(RtsVoiceSpec.Default));
+            Assert.That(data.Units, Is.SameAs(DataFiles.Kit.Units), "the sample does not replace the unit types");
+        }
+
+        [Test]
+        public void TheSampleMapIsNotTheKits()
+        {
+            var content = DemoSceneBuilder.LoadContent();
+
+            Assert.That(content.Maps.Select(m => m.Id), Is.EqualTo(new[] { MapId }));
+            Assert.That(content.HasMap(MapSpec.DefaultId), Is.False);
+            Assert.That(content.HasMap(MapSpec.FrontierId), Is.False);
+            var map = content.Maps[0];
+            Assert.That(map.Landmarks.Select(l => l.Id), Is.EqualTo(LandmarkIds));
+            foreach (var kitLandmark in MapSpec.Frontier.Landmarks)
+            {
+                Assert.That(map.TryFindLandmark(kitLandmark.Id, out _), Is.False, kitLandmark.Id);
+            }
+
+            Assert.That(map.Sites.Select(s => s.ResourceId).Distinct(), Is.EquivalentTo(new[] { ResourceSpec.OreId, ResourceSpec.WoodId }));
+            Assert.That(
+                map.Starts[0].Units.Select(u => u.TypeId).Distinct(),
+                Is.EquivalentTo(new[] { UnitSpec.WorkerId, UnitSpec.SoldierId, UnitSpec.ArcherId, UnitSpec.RiderId }));
+            Assert.That(content.Rules.StartingStock[ResourceSpec.WoodId], Is.EqualTo(100));
+        }
+
+        [Test]
+        public void TheSampleSquadsAreNotTheKits()
+        {
+            var content = DemoSceneBuilder.LoadContent();
+            var voice = RtsVoiceJson.Parse(DemoSceneBuilder.LoadFiles().Voice.text, "RtsDemo/voice", content.Units, content.Buildings);
+
+            Assert.That(voice.Squads.Select(s => s.Id), Is.EqualTo(SquadIds));
+            Assert.That(voice.Squads.Select(s => s.Id), Is.Not.EquivalentTo(RtsVoiceSpec.Default.Squads.Select(s => s.Id)));
+            foreach (var language in voice.Languages)
+            {
+                Assert.That(language.Grammar.Intents.Select(i => i.Id), Is.EquivalentTo(VoiceSlots.Intents), language.Language.Code);
+                Assert.That(language.Squads.Select(c => c.Id), Is.EqualTo(SquadIds), language.Language.Code);
+            }
+        }
+
+        [Test]
+        public void EveryNameKeyHasText()
+        {
+            var files = DemoSceneBuilder.LoadFiles();
+            var content = DemoSceneBuilder.LoadContent();
+            var voice = RtsVoiceJson.Parse(files.Voice.text, "RtsDemo/voice", content.Units, content.Buildings);
+            Assert.That(StringTable.TryParse(files.Strings.text, null, out var table, out var error), Is.True, error);
+
+            var keys = new List<string> { content.Maps[0].NameKey };
+            keys.AddRange(content.Maps[0].Landmarks.Select(l => l.NameKey));
+            keys.AddRange(voice.Squads.Select(s => s.NameKey));
+            keys.AddRange(content.Units.All.Select(u => u.NameKey));
+            keys.AddRange(content.Buildings.All.Select(b => b.NameKey));
+            foreach (var key in keys)
+            {
+                Assert.That(table.Contains(key), Is.True, key);
+            }
+        }
+
+        [Test]
+        public void TheSampleVoiceTakesTheEnemyFort()
+        {
+            var content = DemoSceneBuilder.LoadContent();
+            var voice = RtsVoiceJson.Parse(DemoSceneBuilder.LoadFiles().Voice.text, "RtsDemo/voice", content.Units, content.Buildings);
+            var match = new StandardMatch(content);
+            var commander = new VoiceCommander(match.Game, FactionSpec.BlueId, voice, new GameLanguage("ja"), null, match.Battle, match.Economy);
+            var soldiers = match.Game.Units.Where(u => u.FactionId == FactionSpec.BlueId && u.TypeId == UnitSpec.SoldierId).Select(u => u.Id).ToArray();
+            commander.Squads.Assign("wolf", soldiers);
+
+            var result = commander.Hear("狼隊、敵の砦を攻めろ");
+
+            Assert.That(result.IsAccepted, Is.True);
+            Assert.That(result.SquadId, Is.EqualTo("wolf"));
+            Assert.That(result.Commands[0].Order.KindId, Is.EqualTo(BattleOrders.AttackMoveId));
+            content.Maps[0].TryFindLandmark(EnemyFort, out var fort);
+            Assert.That(Cell.Containing(result.Commands[0].Order.Target.Point), Is.EqualTo(fort.Cell));
+        }
+
+        [Test]
+        public void TheSampleAiAndViewAreNotTheKits()
+        {
+            var data = DemoSceneBuilder.LoadFiles().WithKitFiles();
+            var problems = new List<string>();
+            var content = Bootstrap.LoadContent(data, problems);
+            var ai = AiJson.Read(Bootstrap.Source(data.Ai, ResourcePaths.AiFile), content, problems);
+            var view = DemoSceneBuilder.LoadView();
+
+            Assert.That(ai.DefaultDifficulty, Is.EqualTo(AiDifficultyId).And.Not.EqualTo(AiSpec.DefaultDifficultyId));
+            Assert.That(ai.Find().UnitMix.Select(m => m.UnitId), Is.EquivalentTo(new[] { UnitSpec.WorkerId, UnitSpec.SoldierId }));
+            Assert.That(view.StartDistance, Is.EqualTo(StartDistance).And.Not.EqualTo(ViewSpec.Default.StartDistance));
+            Assert.That(view.Pitch, Is.EqualTo(Pitch).And.Not.EqualTo(ViewSpec.Default.Pitch));
+            Assert.DoesNotThrow(() => new StandardMatch(content, ai: ai.Find(), aiFactionIds: new[] { FactionSpec.RedId }));
+        }
+    }
+}

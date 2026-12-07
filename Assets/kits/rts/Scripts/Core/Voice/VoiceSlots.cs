@@ -14,6 +14,9 @@ namespace Rts.Core
         public const string RetreatIntent = "retreat";
         public const string ProduceIntent = "produce";
 
+        // 班の作業員を、言った目印 (無ければ班の居る所) にいちばん近い、見たことのある資源の置き場へ採りに行かせる。
+        public const string GatherIntent = "gather";
+
         // 枠の値の種類。班・目印か対象・建物・ユニット・数。
         public const string Squad = "squad";
         public const string Target = "target";
@@ -33,7 +36,7 @@ namespace Rts.Core
 
         public static readonly IReadOnlyList<string> Intents = Array.AsReadOnly(new[]
         {
-            MoveIntent, AttackIntent, PatrolIntent, HoldIntent, StopIntent, RetreatIntent, ProduceIntent,
+            MoveIntent, AttackIntent, PatrolIntent, HoldIntent, StopIntent, RetreatIntent, ProduceIntent, GatherIntent,
         });
 
         public static readonly IReadOnlyList<string> Values = Array.AsReadOnly(new[] { Squad, Target, Building, Unit, Count });

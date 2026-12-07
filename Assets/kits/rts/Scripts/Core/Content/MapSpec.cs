@@ -81,6 +81,97 @@ namespace Rts.Core
 
         public static readonly MapSpec Default = new MapSpec(DefaultId, "rts.map.crossing");
 
+        // 1 対 1 の戦場。川を北と南の橋で渡り、両陣営が本部・兵舎・作業員と 3 種類の兵で始め、鉱石と木材を採る。
+        // 先頭の crossing は試合の Id の並びを決める既定のマップなので、この戦場は 2 つ目に置き、シーンビルダーが Id で選ぶ。
+        public const string FrontierId = "frontier";
+
+        public static readonly MapSpec Frontier = new MapSpec(
+            FrontierId,
+            "rts.map.frontier",
+            Array.AsReadOnly(new[]
+            {
+                "...............~~...............",
+                "...............~~...............",
+                "......##.......~~...............",
+                "......##........................",
+                "................................",
+                "...............~~...............",
+                "...............~~...............",
+                "...............~~...............",
+                "...............~~...............",
+                "...............~~...............",
+                "...............~~...............",
+                "...............~~...............",
+                "...............~~...............",
+                "...............~~...............",
+                "...............~~...............",
+                "................................",
+                "........................##......",
+                "...............~~.......##......",
+                "...............~~...............",
+                "...............~~...............",
+            }),
+            DefaultLegend,
+            Array.AsReadOnly(new[]
+            {
+                new SiteSpec(ResourceSpec.OreId, new Cell(1, 5), 1500),
+                new SiteSpec(ResourceSpec.WoodId, new Cell(7, 14), 1000),
+                new SiteSpec(ResourceSpec.WoodId, new Cell(8, 15), 1000),
+                new SiteSpec(ResourceSpec.OreId, new Cell(30, 14), 1500),
+                new SiteSpec(ResourceSpec.WoodId, new Cell(24, 5), 1000),
+                new SiteSpec(ResourceSpec.WoodId, new Cell(23, 4), 1000),
+                new SiteSpec(ResourceSpec.OreId, new Cell(12, 10), 800),
+                new SiteSpec(ResourceSpec.OreId, new Cell(19, 9), 800),
+            }),
+            Array.AsReadOnly(new[]
+            {
+                new StartSpec(
+                    FactionSpec.BlueId,
+                    new[]
+                    {
+                        new PlacementSpec(BuildingSpec.HeadquartersId, new Cell(2, 8)),
+                        new PlacementSpec(BuildingSpec.BarracksId, new Cell(6, 6)),
+                    },
+                    new[]
+                    {
+                        new PlacementSpec(UnitSpec.WorkerId, new Cell(6, 9)),
+                        new PlacementSpec(UnitSpec.WorkerId, new Cell(6, 10)),
+                        new PlacementSpec(UnitSpec.WorkerId, new Cell(7, 9)),
+                        new PlacementSpec(UnitSpec.SoldierId, new Cell(9, 8)),
+                        new PlacementSpec(UnitSpec.SoldierId, new Cell(9, 9)),
+                        new PlacementSpec(UnitSpec.ArcherId, new Cell(9, 10)),
+                        new PlacementSpec(UnitSpec.RiderId, new Cell(10, 9)),
+                    }),
+                new StartSpec(
+                    FactionSpec.RedId,
+                    new[]
+                    {
+                        new PlacementSpec(BuildingSpec.HeadquartersId, new Cell(27, 9)),
+                        new PlacementSpec(BuildingSpec.BarracksId, new Cell(24, 12)),
+                    },
+                    new[]
+                    {
+                        new PlacementSpec(UnitSpec.WorkerId, new Cell(25, 10)),
+                        new PlacementSpec(UnitSpec.WorkerId, new Cell(25, 9)),
+                        new PlacementSpec(UnitSpec.WorkerId, new Cell(24, 10)),
+                        new PlacementSpec(UnitSpec.SoldierId, new Cell(22, 11)),
+                        new PlacementSpec(UnitSpec.SoldierId, new Cell(22, 10)),
+                        new PlacementSpec(UnitSpec.ArcherId, new Cell(22, 9)),
+                        new PlacementSpec(UnitSpec.RiderId, new Cell(21, 10)),
+                    }),
+            }),
+            Array.AsReadOnly(new[]
+            {
+                new LandmarkSpec("north_bridge", new Cell(15, 3), "きたのはし", new[] { "北の橋", "北橋" }, "rts.landmark.north_bridge"),
+                new LandmarkSpec("south_bridge", new Cell(16, 16), "みなみのはし", new[] { "南の橋", "南橋" }, "rts.landmark.south_bridge"),
+                new LandmarkSpec("east_hill", new Cell(23, 16), "ひがしのおか", new[] { "東の丘" }, "rts.landmark.east_hill"),
+                new LandmarkSpec("west_woods", new Cell(6, 15), "にしのもり", new[] { "西の森" }, "rts.landmark.west_woods"),
+                new LandmarkSpec("west_mine", new Cell(2, 5), "にしのこうざん", new[] { "西の鉱山" }, "rts.landmark.west_mine"),
+                new LandmarkSpec("center_mine", new Cell(12, 11), "ちゅうおうのこうざん", new[] { "中央の鉱山", "真ん中の鉱山" }, "rts.landmark.center_mine"),
+                new LandmarkSpec("home_base", new Cell(5, 12), "みかたのほんきょ", new[] { "味方の本拠", "本陣", "自陣" }, "rts.landmark.home_base"),
+                new LandmarkSpec("enemy_base", new Cell(26, 10), "てきのほんきょ", new[] { "敵の本拠", "敵陣", "敵の基地" }, "rts.landmark.enemy_base"),
+            }));
+
         private readonly string[] _terrain;
         private readonly Dictionary<string, LandmarkSpec> _landmarks = new Dictionary<string, LandmarkSpec>(StringComparer.Ordinal);
 

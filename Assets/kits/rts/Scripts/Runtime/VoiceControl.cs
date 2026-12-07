@@ -55,6 +55,9 @@ namespace Rts.Runtime
         [SerializeField, Tooltip("返事の字幕 (SpeechFeed) を声の欄に出すか。ゲームが自分の字幕で出すなら外す")]
         private bool _showSubtitles = true;
 
+        [SerializeField, Tooltip("作ったユニットを、同じ種類のユニットのいる班 (いなければ空の班) に入れるか。入れないと、作ったユニットは声では全軍でしか動かせない")]
+        private bool _enlistProduced = true;
+
         private RtsVoiceSpec _spec;
         private Content _specContent;
         private GameLanguage? _language;
@@ -376,8 +379,39 @@ namespace Rts.Runtime
             }
 
             Commander.Update();
+            if (_enlistProduced)
+            {
+                Enlist(match);
+            }
+
             SayReplies();
             _candidatesStale = true;
+        }
+
+        // その刻みに作った自分のユニットを班に入れる。Stepped は刻みごとに呼ばれるので、その刻みの知らせだけを読む。
+        private void Enlist(StandardMatch match)
+        {
+            var game = match.Game;
+
+            // 同じ刻みの Ctrl+数字 の組み直しを、足す前に班へ写す。後だと _seen が新しい組で上書きされ、写されない。
+            Groups.Sync(game);
+
+            // 班の組に覚えさせるために選び直すので、その間の選択の知らせで「さっきの班」を変えない。
+            _filling = true;
+            try
+            {
+                foreach (var e in match.Economy.Events)
+                {
+                    if (e.Kind == EconomyEventKind.Produced && e.Tick == game.Tick && e.FactionId == _bootstrap.PlayerFactionId)
+                    {
+                        Groups.Enlist(game, e.EntityId);
+                    }
+                }
+            }
+            finally
+            {
+                _filling = false;
+            }
         }
 
         private void OnProcessed(VoiceCommandResult result)
@@ -550,7 +584,9 @@ namespace Rts.Runtime
                 return _spec;
             }
 
-            var asset = _voice.Resolve(() => Resources.Load<TextAsset>(ResourcePaths.PathIn(ResourcePaths.Folder, RtsVoiceJson.ResourceName)));
+            var asset = _voice.Resolve(() => _bootstrap.Data.Voice != null
+                ? _bootstrap.Data.Voice
+                : Resources.Load<TextAsset>(ResourcePaths.PathIn(ResourcePaths.Folder, RtsVoiceJson.ResourceName)));
             _spec = ReadSpec(asset, content);
             _specContent = content;
             return _spec;

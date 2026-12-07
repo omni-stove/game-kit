@@ -326,6 +326,45 @@ namespace Rts.Tests
             Assert.That(_voice.Hear("ブラボー、北の橋へ行け"), Is.Null);
         }
 
+        [Test]
+        public void AProducedUnitJoinsTheSquadOfItsTypeAndItsDigit()
+        {
+            var game = _bootstrap.Game;
+            Assert.That(
+                _bootstrap.Match.Economy.Produce(game, FactionSpec.BlueId, TestMatches.BlueBaseId, UnitSpec.WorkerId),
+                Is.EqualTo(EconomyRefusal.None));
+            var before = game.Units.Count;
+            _bootstrap.Selection.SelectBuilding(TestMatches.BlueBaseId);
+
+            for (var i = 0; i < 2000 && game.Units.Count == before; i++)
+            {
+                _bootstrap.Tick(Idle(), game.TickSeconds);
+            }
+
+            Assert.That(game.Units.Count, Is.EqualTo(before + 1), "the worker was made");
+            var made = game.Units[game.Units.Count - 1].Id;
+            var alpha = new[] { TestMatches.BlueWorkerA, TestMatches.BlueWorkerB, made };
+            Assert.That(_voice.Commander.Squads.IdsOf(RtsVoiceSpec.AlphaId), Is.EqualTo(alpha));
+            Assert.That(_bootstrap.Selection.GroupOf(1), Is.EqualTo(alpha));
+            Assert.That(_bootstrap.Selection.BuildingId, Is.EqualTo(TestMatches.BlueBaseId), "what the player had selected stays selected");
+            Assert.That(_bootstrap.Selection.Units, Is.Empty);
+            Assert.That(_voice.Commander.LastSquadId, Is.Null, "joining a squad is not choosing it");
+        }
+
+        [Test]
+        public void AUnitOfANewTypeTakesTheFirstEmptySquad()
+        {
+            var game = _bootstrap.Game;
+            var rider = game.SpawnUnit(UnitSpec.RiderId, FactionSpec.BlueId, new System.Numerics.Vector2(5.5f, 5.5f));
+            var red = game.SpawnUnit(UnitSpec.SoldierId, FactionSpec.RedId, new System.Numerics.Vector2(12.5f, 5.5f));
+
+            Assert.That(_voice.Groups.Enlist(game, rider.Id), Is.EqualTo(RtsVoiceSpec.CharlieId));
+            Assert.That(_bootstrap.Selection.GroupOf(3), Is.EqualTo(new[] { rider.Id }));
+            Assert.That(_voice.Groups.Enlist(game, rider.Id), Is.Null, "a unit already in a squad stays where it is");
+            Assert.That(_voice.Groups.Enlist(game, red.Id), Is.Null, "the enemy's units are not the player's squads");
+            Assert.That(_bootstrap.Selection.IsEmpty, Is.True);
+        }
+
         private static RtsVoiceSpec ShippedSpec()
         {
             var asset = Resources.Load<TextAsset>(ResourcePaths.PathIn(ResourcePaths.Folder, RtsVoiceJson.ResourceName));

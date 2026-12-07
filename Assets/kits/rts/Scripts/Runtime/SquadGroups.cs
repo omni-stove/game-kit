@@ -80,6 +80,77 @@ namespace Rts.Runtime
             return filled;
         }
 
+        // 作ったユニットを、同じ種類の生きているユニットがいる並びの最初の班に足し、いなければ並びの最初の空の班に入れる。
+        // 同じ数字の組にも足す。どの班にも入らない、すでに班にいる、陣営のユニットでなければ null を返す。
+        public string Enlist(Game game, int unitId)
+        {
+            _ = game ?? throw new ArgumentNullException(nameof(game));
+            if (!game.TryFindUnit(unitId, out var unit) || !unit.Alive || unit.FactionId != Squads.FactionId || Squads.SquadOf(unitId) != null)
+            {
+                return null;
+            }
+
+            SquadSpec chosen = null;
+            SquadSpec empty = null;
+            foreach (var spec in Squads.Specs)
+            {
+                var members = Squads.UnitsOf(game, spec.Id);
+                if (members.Count == 0)
+                {
+                    empty ??= spec;
+                    continue;
+                }
+
+                foreach (var member in members)
+                {
+                    if (member.TypeId == unit.TypeId)
+                    {
+                        chosen = spec;
+                        break;
+                    }
+                }
+
+                if (chosen != null)
+                {
+                    break;
+                }
+            }
+
+            chosen ??= empty;
+            if (chosen == null)
+            {
+                return null;
+            }
+
+            Squads.Add(chosen.Id, new[] { unitId });
+
+            var group = new List<int>(Selection.GroupOf(chosen.Number));
+            if (!group.Contains(unitId))
+            {
+                group.Add(unitId);
+            }
+
+            var selected = new List<int>(Selection.Units);
+            var selectedBuilding = Selection.BuildingId;
+            Selection.SelectUnits(group, false);
+            Selection.Assign(chosen.Number);
+            _seen[chosen.Number] = group.ToArray();
+            if (selectedBuilding != 0)
+            {
+                Selection.SelectBuilding(selectedBuilding);
+            }
+            else if (selected.Count > 0)
+            {
+                Selection.SelectUnits(selected, false);
+            }
+            else
+            {
+                Selection.Clear();
+            }
+
+            return chosen.Id;
+        }
+
         // Ctrl+数字で組み直した組を、同じ数字の班に写す。写した班があれば true。
         public bool Sync(Game game)
         {

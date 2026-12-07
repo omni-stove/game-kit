@@ -63,6 +63,91 @@
         { "id": "north_rocks", "nameKey": "rts.landmark.north_rocks", "cell": [9, 4], "reading": "きたのいわば", "aliases": ["北の岩場", "きたのいわ"] },
         { "id": "south_rocks", "nameKey": "rts.landmark.south_rocks", "cell": [14, 10], "reading": "みなみのいわば", "aliases": ["南の岩場", "みなみのいわ"] }
       ]
+    },
+    {
+      "id": "frontier",
+      "nameKey": "rts.map.frontier",
+      "rows": [
+        "...............~~...............",
+        "...............~~...............",
+        "......##.......~~...............",
+        "......##........................",
+        "................................",
+        "...............~~...............",
+        "...............~~...............",
+        "...............~~...............",
+        "...............~~...............",
+        "...............~~...............",
+        "...............~~...............",
+        "...............~~...............",
+        "...............~~...............",
+        "...............~~...............",
+        "...............~~...............",
+        "................................",
+        "........................##......",
+        "...............~~.......##......",
+        "...............~~...............",
+        "...............~~..............."
+      ],
+      "legend": {
+        ".": "ground",
+        "#": "rock",
+        "~": "water"
+      },
+      "sites": [
+        { "resourceId": "ore", "cell": [1, 5], "amount": 1500 },
+        { "resourceId": "wood", "cell": [7, 14], "amount": 1000 },
+        { "resourceId": "wood", "cell": [8, 15], "amount": 1000 },
+        { "resourceId": "ore", "cell": [30, 14], "amount": 1500 },
+        { "resourceId": "wood", "cell": [24, 5], "amount": 1000 },
+        { "resourceId": "wood", "cell": [23, 4], "amount": 1000 },
+        { "resourceId": "ore", "cell": [12, 10], "amount": 800 },
+        { "resourceId": "ore", "cell": [19, 9], "amount": 800 }
+      ],
+      "starts": [
+        {
+          "factionId": "blue",
+          "buildings": [
+            { "buildingId": "headquarters", "cell": [2, 8] },
+            { "buildingId": "barracks", "cell": [6, 6] }
+          ],
+          "units": [
+            { "unitId": "worker", "cell": [6, 9] },
+            { "unitId": "worker", "cell": [6, 10] },
+            { "unitId": "worker", "cell": [7, 9] },
+            { "unitId": "soldier", "cell": [9, 8] },
+            { "unitId": "soldier", "cell": [9, 9] },
+            { "unitId": "archer", "cell": [9, 10] },
+            { "unitId": "rider", "cell": [10, 9] }
+          ]
+        },
+        {
+          "factionId": "red",
+          "buildings": [
+            { "buildingId": "headquarters", "cell": [27, 9] },
+            { "buildingId": "barracks", "cell": [24, 12] }
+          ],
+          "units": [
+            { "unitId": "worker", "cell": [25, 10] },
+            { "unitId": "worker", "cell": [25, 9] },
+            { "unitId": "worker", "cell": [24, 10] },
+            { "unitId": "soldier", "cell": [22, 11] },
+            { "unitId": "soldier", "cell": [22, 10] },
+            { "unitId": "archer", "cell": [22, 9] },
+            { "unitId": "rider", "cell": [21, 10] }
+          ]
+        }
+      ],
+      "landmarks": [
+        { "id": "north_bridge", "nameKey": "rts.landmark.north_bridge", "cell": [15, 3], "reading": "きたのはし", "aliases": ["北の橋", "北橋"] },
+        { "id": "south_bridge", "nameKey": "rts.landmark.south_bridge", "cell": [16, 16], "reading": "みなみのはし", "aliases": ["南の橋", "南橋"] },
+        { "id": "east_hill", "nameKey": "rts.landmark.east_hill", "cell": [23, 16], "reading": "ひがしのおか", "aliases": ["東の丘"] },
+        { "id": "west_woods", "nameKey": "rts.landmark.west_woods", "cell": [6, 15], "reading": "にしのもり", "aliases": ["西の森"] },
+        { "id": "west_mine", "nameKey": "rts.landmark.west_mine", "cell": [2, 5], "reading": "にしのこうざん", "aliases": ["西の鉱山"] },
+        { "id": "center_mine", "nameKey": "rts.landmark.center_mine", "cell": [12, 11], "reading": "ちゅうおうのこうざん", "aliases": ["中央の鉱山", "真ん中の鉱山"] },
+        { "id": "home_base", "nameKey": "rts.landmark.home_base", "cell": [5, 12], "reading": "みかたのほんきょ", "aliases": ["味方の本拠", "本陣", "自陣"] },
+        { "id": "enemy_base", "nameKey": "rts.landmark.enemy_base", "cell": [26, 10], "reading": "てきのほんきょ", "aliases": ["敵の本拠", "敵陣", "敵の基地"] }
+      ]
     }
   ]
 }

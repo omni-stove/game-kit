@@ -16,6 +16,18 @@
       "armorId": "heavy",
       "sight": 6,
       "weapon": { "range": 4, "cooldown": 1, "damage": 8, "targetingId": "nearest", "multipliers": { "heavy": 0.75, "structure": 0.5 } }
+    },
+    {
+      "id": "archer",
+      "armorId": "light",
+      "sight": 7,
+      "weapon": { "range": 6, "cooldown": 1.5, "damage": 7, "targetingId": "nearest", "multipliers": { "light": 1.5, "structure": 0.25 } }
+    },
+    {
+      "id": "rider",
+      "armorId": "heavy",
+      "sight": 6,
+      "weapon": { "range": 0.75, "cooldown": 1, "damage": 12, "targetingId": "nearest", "multipliers": { "structure": 1.5 } }
     }
   ],
   "buildings": [

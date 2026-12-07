@@ -8,6 +8,8 @@ namespace Rts.Core
     {
         public const string WorkerId = "worker";
         public const string SoldierId = "soldier";
+        public const string ArcherId = "archer";
+        public const string RiderId = "rider";
 
         public const int DefaultMaxHealth = 50;
         public const float DefaultSpeed = 2.5f;
@@ -40,6 +42,8 @@ namespace Rts.Core
         {
             new UnitSpec(WorkerId, "rts.unit.worker", "rts.unit.worker", maxHealth: 40, speed: 2.5f, radius: 0.3f),
             new UnitSpec(SoldierId, "rts.unit.soldier", "rts.unit.soldier", maxHealth: 60, speed: 2.75f, radius: 0.35f),
+            new UnitSpec(ArcherId, "rts.unit.archer", "rts.unit.archer", maxHealth: 45, speed: 2.5f, radius: 0.3f),
+            new UnitSpec(RiderId, "rts.unit.rider", "rts.unit.rider", maxHealth: 90, speed: 4f, radius: 0.4f),
         });
 
         public string Id { get; }

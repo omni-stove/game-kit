@@ -52,6 +52,12 @@ namespace Rts.Runtime
         [SerializeField]
         private AssetOverride<TextAsset> _strings;
 
+        [SerializeField]
+        private AssetOverride<TextAsset> _ai;
+
+        [SerializeField, Tooltip("声の命令の班・言い回し・読み。VoiceControl が自分の欄に何も入れていなければこれを読む")]
+        private AssetOverride<TextAsset> _voice;
+
         [SerializeField, Tooltip("遊ぶマップの Id。空なら maps の最初のマップ")]
         private string _mapId;
 
@@ -60,6 +66,12 @@ namespace Rts.Runtime
 
         [SerializeField, Tooltip("マウスで動かす陣営の Id。空ならマップの最初の starts の陣営")]
         private string _playerFactionId;
+
+        [SerializeField, Tooltip("人が動かさない陣営を敵の AI に動かさせるか")]
+        private bool _enemyAi = true;
+
+        [SerializeField, Tooltip("敵の AI の難しさの Id。空なら ai の defaultDifficultyId")]
+        private string _aiDifficultyId;
 
         [SerializeField]
         private Look _look = new Look();
@@ -105,6 +117,9 @@ namespace Rts.Runtime
 
         public ViewSpec View { get; private set; }
 
+        // 敵の AI の難しさの一覧。null なら AI を付けない。
+        public AiSpec Ai { get; private set; }
+
         public StandardMatch Match { get; private set; }
 
         public Game Game => Match?.Game;
@@ -143,10 +158,18 @@ namespace Rts.Runtime
 
         public bool IsReady => Match != null && Controls != null;
 
+        public string MapId => _mapId ?? string.Empty;
+
+        public int Seed => _seed;
+
+        public bool UsesEnemyAi => _enemyAi;
+
+        public string AiDifficultyId => _aiDifficultyId ?? string.Empty;
+
         // 欄に入れた JSON。空の欄は Play の始めにキットの Resources/Rts のファイルで埋める。
         public DataFiles Data => new DataFiles(
             _rules.Asset, _factions.Asset, _terrain.Asset, _resources.Asset, _units.Asset, _buildings.Asset, _maps.Asset,
-            _movement.Asset, _combat.Asset, _economy.Asset, _view.Asset, _inputActions.Asset, _strings.Asset);
+            _movement.Asset, _combat.Asset, _economy.Asset, _view.Asset, _inputActions.Asset, _strings.Asset, _ai.Asset, _voice.Asset);
 
         // シーンビルダーがキットの外の JSON を欄に入れる口。Play の Awake はここで入れたファイルを読む。
         public void UseData(DataFiles data)
@@ -164,6 +187,8 @@ namespace Rts.Runtime
             _view = data.View;
             _inputActions = data.InputActions;
             _strings = data.Strings;
+            _ai = data.Ai;
+            _voice = data.Voice;
         }
 
         public void Wire(Camera camera, Look look = null, Sounds sounds = null)
@@ -178,6 +203,13 @@ namespace Rts.Runtime
             _mapId = mapId;
             _seed = seed;
             _playerFactionId = playerFactionId;
+        }
+
+        // 人が動かさない陣営を AI に動かさせるかと、その難しさ。次の NewGame から効く。
+        public void UseEnemyAi(bool enabled, string difficultyId = null)
+        {
+            _enemyAi = enabled;
+            _aiDifficultyId = difficultyId;
         }
 
         // 目印の名前を引く表。ゲームが渡さなければ、欄か Resources/Rts の strings を読む。
@@ -210,13 +242,16 @@ namespace Rts.Runtime
         }
 
         // Awake を通さずに内容を渡して始める。EditMode では Awake が呼ばれないので、テストはここから始める。
-        public void Begin(Content content, MovementSpec movement = null, CombatSpec combat = null, RtsEconomySpec economy = null, ViewSpec view = null)
+        // ai を渡さなければ敵の AI を付けない。
+        public void Begin(
+            Content content, MovementSpec movement = null, CombatSpec combat = null, RtsEconomySpec economy = null, ViewSpec view = null, AiSpec ai = null)
         {
             Content = content ?? throw new ArgumentNullException(nameof(content));
             Movement = movement ?? MovementSpec.Default;
             Combat = combat ?? CombatSpec.Default;
             EconomySpec = economy ?? RtsEconomySpec.Default;
             View = view ?? ViewSpec.Default;
+            Ai = ai;
             EnsureAudio();
             EnsureCamera();
             NewGame();
@@ -237,8 +272,9 @@ namespace Rts.Runtime
                 mapId = null;
             }
 
-            Match = new StandardMatch(Content, Movement, Combat, EconomySpec, mapId, _seed);
-            PlayerFactionId = ChoosePlayer(Match.Game, _playerFactionId);
+            var map = mapId == null ? Content.Maps[0] : Content.FindMap(mapId);
+            PlayerFactionId = ChoosePlayer(map, _playerFactionId);
+            Match = NewMatch(mapId, map);
             Selection = new Selection();
             _previous.Clear();
             _carry = 0f;
@@ -385,22 +421,62 @@ namespace Rts.Runtime
             return ids;
         }
 
-        private static string ChoosePlayer(Game game, string wanted)
+        private static string ChoosePlayer(MapSpec map, string wanted)
         {
             if (!string.IsNullOrWhiteSpace(wanted))
             {
-                foreach (var faction in game.Factions)
+                foreach (var start in map.Starts)
                 {
-                    if (faction.Id == wanted.Trim())
+                    if (start.FactionId == wanted.Trim())
                     {
-                        return faction.Id;
+                        return start.FactionId;
                     }
                 }
 
-                Debug.LogError($"{Log.Tag} the faction '{wanted}' is not on the map '{game.Map.Id}'; playing the first start");
+                Debug.LogError($"{Log.Tag} the faction '{wanted}' is not on the map '{map.Id}'; playing the first start");
             }
 
-            return game.Map.Starts[0].FactionId;
+            return map.Starts[0].FactionId;
+        }
+
+        // 人の陣営より先に決めないと、AI を付ける陣営が決まらない。AI が内容に合わなければ、止めずに AI の無い試合にする。
+        private StandardMatch NewMatch(string mapId, MapSpec map)
+        {
+            var difficulty = ChooseDifficulty();
+            if (difficulty == null)
+            {
+                return new StandardMatch(Content, Movement, Combat, EconomySpec, mapId, _seed);
+            }
+
+            var others = StandardMatch.OtherStarts(map, PlayerFactionId);
+            try
+            {
+                var match = new StandardMatch(Content, Movement, Combat, EconomySpec, mapId, _seed, difficulty, others);
+                Debug.Log($"{Log.Tag} enemy ai '{difficulty.Id}' plays {string.Join(", ", others)}");
+                return match;
+            }
+            catch (ArgumentException e)
+            {
+                Debug.LogError($"{Log.Tag} the enemy ai '{difficulty.Id}' cannot play this content ({e.Message}); the other factions stand still");
+                return new StandardMatch(Content, Movement, Combat, EconomySpec, mapId, _seed);
+            }
+        }
+
+        private AiDifficultySpec ChooseDifficulty()
+        {
+            if (!_enemyAi || Ai == null)
+            {
+                return null;
+            }
+
+            var wanted = string.IsNullOrWhiteSpace(_aiDifficultyId) ? null : _aiDifficultyId.Trim();
+            if (wanted != null && !Ai.Difficulties.Contains(wanted))
+            {
+                Debug.LogError($"{Log.Tag} no ai difficulty '{wanted}' is in the ai; playing '{Ai.DefaultDifficulty}'");
+                wanted = null;
+            }
+
+            return Ai.Find(wanted);
         }
 
         // 置く建物の真ん中がカーソルの下に来るよう、左上のマスを決める。
@@ -1010,6 +1086,7 @@ namespace Rts.Runtime
             var combat = StandardMatch.ReadCombat(Source(data.Combat, ResourcePaths.CombatFile), content, problems);
             var economy = EconomyJson.Read(Source(data.Economy, ResourcePaths.EconomyFile), content, problems);
             var view = ViewJson.Read(Source(data.View, ResourcePaths.ViewFile), problems);
+            var ai = AiJson.Read(Source(data.Ai, ResourcePaths.AiFile), content, problems);
             foreach (var problem in problems)
             {
                 Debug.LogError(problem);
@@ -1046,7 +1123,7 @@ namespace Rts.Runtime
                 return;
             }
 
-            Begin(content, movement, combat, economy, view);
+            Begin(content, movement, combat, economy, view, ai);
         }
 
         private void OnEnable()

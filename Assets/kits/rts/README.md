@@ -4,16 +4,16 @@
 
 ## 導入
 
-`Packages/manifest.json` の `dependencies` に足す。`#` の後ろはタグか SHA にする。
+1. `Packages/manifest.json` の `dependencies` に足す。`#` の後ろはタグか SHA にする。
 
-```json
-"com.omnistove.game-kit.rts": "https://github.com/omni-stove/game-kit.git?path=/Assets/kits/rts#v0.1.0"
-```
+   ```json
+   "com.omnistove.game-kit.rts": "https://github.com/omni-stove/game-kit.git?path=/Assets/kits/rts#v0.1.0"
+   ```
 
-## 声で遊ぶ
+2. 声で命令するなら、Game Kit の README の「導入」の 3. で whisper.cpp とモデルを入れる。入れなくても、マウスだけで遊べる。
+3. `Tools > Game Kit > Rts > Build Scene` を選ぶ。`Assets/Rts/Scenes/Rts.unity` ができる。コマンドラインからは `-batchmode -quit -executeMethod Rts.Editor.SceneBuilder.Build -rtsScenePath Assets/Rts/Scenes/Rts.unity` で作る。
+4. 作ったシーンを開いて Play する。左クリックで選び、右クリックで動かす。V を押している間に話し、離すと命令になる。
 
-1. 空のシーンの GameObject に `Rts.Runtime.Bootstrap`、`Rts.Runtime.VoiceControl`、認識器を付ける。認識器は `WhisperSpeechRecognizer` か、試すだけなら `FixedSpeechRecognizer` にする。声の欄の見た目を替えるときは、`VoiceView` を継いだ部品を持つ Prefab を `VoiceControl` の欄に入れる。
-2. `FixedSpeechRecognizer` の文に「ブラボー、橋へ行け」を入れる。
-3. Play する。画面の上に押して話すキーの案内が出る。
-4. V を押している間 話し、離す。聞き取った文と命令の行が出て、兵が橋へ向かう。
-5. 声の欄の文言は `rts.voice.hud.` から始まるキーで、ゲームの文言データに置く。
+## 配る
+
+- 声の命令を使うなら、Game Kit の README の「配る」に従う。

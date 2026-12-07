@@ -29,7 +29,9 @@
         { "id": "stop", "forms": ["止まれ", "停止", "待て"] },
         { "id": "retreat", "forms": ["退け", "退却", "撤退", "下がれ", "戻れ", "帰れ", "を戻せ", "を下げろ", "を退かせろ", "を撤退させろ", "を帰らせろ"] },
         { "id": "make", "forms": ["作れ", "作って", "生産", "生産しろ", "訓練しろ"] },
-        { "id": "counter", "forms": ["体", "人", "機", "名", "つ"] }
+        { "id": "counter", "forms": ["体", "人", "機", "名", "つ"] },
+        { "id": "gather", "forms": ["で採れ", "で採掘しろ", "で集めろ", "で働け", "へ採りに行け", "に採りに行け"] },
+        { "id": "gatherHere", "forms": ["資源を集めろ", "資源を採れ", "採掘しろ", "採集しろ", "働け"] }
       ],
       "intents": [
         {
@@ -73,6 +75,11 @@
             "{unit}を{count}<counter><make>",
             "{unit}を<make>"
           ]
+        },
+        {
+          "id": "gather",
+          "slots": [ { "id": "squad" }, { "id": "target", "required": false } ],
+          "patterns": ["{squad}、{target}<gather>", "{squad}、<gatherHere>"]
         }
       ],
       "squads": [
@@ -83,7 +90,9 @@
       ],
       "units": [
         { "id": "worker", "reading": "さぎょういん", "aliases": ["作業員", "ワーカー"] },
-        { "id": "soldier", "reading": "へいし", "aliases": ["兵士", "歩兵"] }
+        { "id": "soldier", "reading": "へいし", "aliases": ["兵士", "歩兵"] },
+        { "id": "archer", "reading": "きゅうへい", "aliases": ["弓兵", "アーチャー"] },
+        { "id": "rider", "reading": "きへい", "aliases": ["騎兵", "ライダー"] }
       ],
       "buildings": [
         { "id": "headquarters", "reading": "ほんぶ", "aliases": ["本部", "司令部"] },
@@ -112,7 +121,9 @@
         { "id": "retreat", "forms": ["retreat", "fall back", "pull back", "withdraw", "return to base"] },
         { "id": "sendBack", "forms": ["bring back", "pull back", "call back", "withdraw"] },
         { "id": "make", "forms": ["make", "build", "train", "produce", "queue"] },
-        { "id": "at", "forms": ["at", "at the", "from", "from the", "in", "in the"] }
+        { "id": "at", "forms": ["at", "at the", "from", "from the", "in", "in the"] },
+        { "id": "gather", "forms": ["gather at", "gather at the", "gather from", "gather from the", "mine at", "mine at the", "harvest at", "harvest at the"] },
+        { "id": "gatherHere", "forms": ["gather resources", "get to work", "go to work", "harvest"] }
       ],
       "intents": [
         {
@@ -154,6 +165,11 @@
             "<make> {count} {unit}",
             "<make> {unit}"
           ]
+        },
+        {
+          "id": "gather",
+          "slots": [ { "id": "squad" }, { "id": "target", "required": false } ],
+          "patterns": ["{squad}, <gather> {target}", "{squad}, <gatherHere>"]
         }
       ],
       "squads": [
@@ -164,7 +180,9 @@
       ],
       "units": [
         { "id": "worker", "reading": "worker", "aliases": ["workers", "a worker"] },
-        { "id": "soldier", "reading": "soldier", "aliases": ["soldiers", "a soldier", "troops"] }
+        { "id": "soldier", "reading": "soldier", "aliases": ["soldiers", "a soldier", "troops"] },
+        { "id": "archer", "reading": "archer", "aliases": ["archers", "an archer", "bowmen"] },
+        { "id": "rider", "reading": "rider", "aliases": ["riders", "a rider", "cavalry"] }
       ],
       "buildings": [
         { "id": "headquarters", "reading": "headquarters", "aliases": ["hq", "base"] },
@@ -173,7 +191,15 @@
       "landmarks": [
         { "id": "bridge", "reading": "bridge", "aliases": [] },
         { "id": "north_rocks", "reading": "north rocks", "aliases": ["northern rocks"] },
-        { "id": "south_rocks", "reading": "south rocks", "aliases": ["southern rocks"] }
+        { "id": "south_rocks", "reading": "south rocks", "aliases": ["southern rocks"] },
+        { "id": "north_bridge", "reading": "north bridge", "aliases": ["northern bridge"] },
+        { "id": "south_bridge", "reading": "south bridge", "aliases": ["southern bridge"] },
+        { "id": "east_hill", "reading": "east hill", "aliases": ["eastern hill"] },
+        { "id": "west_woods", "reading": "west woods", "aliases": ["western woods"] },
+        { "id": "west_mine", "reading": "west mine", "aliases": ["western mine"] },
+        { "id": "center_mine", "reading": "center mine", "aliases": ["central mine", "middle mine"] },
+        { "id": "home_base", "reading": "our base", "aliases": ["home base"] },
+        { "id": "enemy_base", "reading": "enemy base", "aliases": ["enemy camp", "their base"] }
       ],
       "allSquads": { "reading": "all units", "aliases": ["everyone", "all forces", "all squads"] },
       "lastSquad": { "reading": "last squad", "aliases": ["the last squad", "that squad", "them"] },

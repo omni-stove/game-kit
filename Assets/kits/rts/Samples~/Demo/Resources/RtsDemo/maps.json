@@ -1,0 +1,86 @@
+{
+  "maps": [
+    {
+      "id": "fords",
+      "nameKey": "rts.demo.map.fords",
+      "rows": [
+        "............................",
+        "............................",
+        "............................",
+        "............##..............",
+        "............................",
+        "............................",
+        "............................",
+        "............................",
+        "~~~~~..~~~~~~~~~~~~~~..~~~~~",
+        "~~~~~..~~~~~~~~~~~~~~..~~~~~",
+        "............................",
+        "............................",
+        "............................",
+        "............................",
+        "..............##............",
+        "............................",
+        "............................",
+        "............................"
+      ],
+      "legend": {
+        ".": "ground",
+        "#": "rock",
+        "~": "water"
+      },
+      "sites": [
+        { "resourceId": "ore", "cell": [1, 1], "amount": 1200 },
+        { "resourceId": "wood", "cell": [1, 6], "amount": 900 },
+        { "resourceId": "wood", "cell": [2, 7], "amount": 900 },
+        { "resourceId": "ore", "cell": [26, 16], "amount": 1200 },
+        { "resourceId": "wood", "cell": [26, 11], "amount": 900 },
+        { "resourceId": "wood", "cell": [25, 10], "amount": 900 },
+        { "resourceId": "ore", "cell": [14, 6], "amount": 900 },
+        { "resourceId": "ore", "cell": [13, 11], "amount": 900 }
+      ],
+      "starts": [
+        {
+          "factionId": "blue",
+          "buildings": [
+            { "buildingId": "headquarters", "cell": [3, 2] },
+            { "buildingId": "barracks", "cell": [8, 2] }
+          ],
+          "units": [
+            { "unitId": "worker", "cell": [3, 6] },
+            { "unitId": "worker", "cell": [4, 6] },
+            { "unitId": "worker", "cell": [5, 6] },
+            { "unitId": "soldier", "cell": [8, 5] },
+            { "unitId": "soldier", "cell": [9, 5] },
+            { "unitId": "archer", "cell": [10, 5] },
+            { "unitId": "rider", "cell": [11, 5] }
+          ]
+        },
+        {
+          "factionId": "red",
+          "buildings": [
+            { "buildingId": "headquarters", "cell": [22, 13] },
+            { "buildingId": "barracks", "cell": [18, 14] }
+          ],
+          "units": [
+            { "unitId": "worker", "cell": [24, 11] },
+            { "unitId": "worker", "cell": [23, 11] },
+            { "unitId": "worker", "cell": [22, 11] },
+            { "unitId": "soldier", "cell": [19, 12] },
+            { "unitId": "soldier", "cell": [18, 12] },
+            { "unitId": "archer", "cell": [17, 12] },
+            { "unitId": "rider", "cell": [16, 12] }
+          ]
+        }
+      ],
+      "landmarks": [
+        { "id": "west_ford", "nameKey": "rts.demo.landmark.west_ford", "cell": [5, 8], "reading": "にしのあさせ", "aliases": ["西の浅瀬"] },
+        { "id": "east_ford", "nameKey": "rts.demo.landmark.east_ford", "cell": [22, 9], "reading": "ひがしのあさせ", "aliases": ["東の浅瀬"] },
+        { "id": "lighthouse", "nameKey": "rts.demo.landmark.lighthouse", "cell": [14, 3], "reading": "とうだい", "aliases": ["灯台"] },
+        { "id": "north_grove", "nameKey": "rts.demo.landmark.north_grove", "cell": [3, 7], "reading": "きたのはやし", "aliases": ["北の林"] },
+        { "id": "quarry", "nameKey": "rts.demo.landmark.quarry", "cell": [14, 7], "reading": "いしきりば", "aliases": ["石切り場", "石切場"] },
+        { "id": "our_fort", "nameKey": "rts.demo.landmark.our_fort", "cell": [4, 5], "reading": "われらのとりで", "aliases": ["我らの砦", "味方の砦"] },
+        { "id": "enemy_fort", "nameKey": "rts.demo.landmark.enemy_fort", "cell": [21, 12], "reading": "てきのとりで", "aliases": ["敵の砦", "敵陣"] }
+      ]
+    }
+  ]
+}

@@ -15,7 +15,7 @@ namespace Rts.Core.Tests
         private static readonly string[] _soldierAtHeadquarters = { "rts.unit.soldier", "rts.building.headquarters" };
         private static readonly string[] _workerName = { "rts.unit.worker" };
         private static readonly string[] _twoWorkers = { UnitSpec.WorkerId, UnitSpec.WorkerId };
-        private static readonly string[] _unitKinds = { UnitSpec.WorkerId, UnitSpec.SoldierId };
+        private static readonly string[] _unitKinds = { UnitSpec.WorkerId, UnitSpec.SoldierId, UnitSpec.ArcherId, UnitSpec.RiderId };
         private static readonly string[] _squadCandidates =
         {
             RtsVoiceSpec.AlphaId, RtsVoiceSpec.BravoId, RtsVoiceSpec.CharlieId, RtsVoiceSpec.DeltaId, VoiceSlots.AllId, VoiceSlots.LastId,

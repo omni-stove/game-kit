@@ -7,7 +7,9 @@
   ],
   "units": [
     { "unitId": "worker", "cost": { "ore": 50 }, "seconds": 10, "population": 1, "requires": [] },
-    { "unitId": "soldier", "cost": { "ore": 100 }, "seconds": 15, "population": 1, "requires": [] }
+    { "unitId": "soldier", "cost": { "ore": 100 }, "seconds": 15, "population": 1, "requires": [] },
+    { "unitId": "archer", "cost": { "ore": 75, "wood": 50 }, "seconds": 15, "population": 1, "requires": [] },
+    { "unitId": "rider", "cost": { "ore": 125, "wood": 75 }, "seconds": 20, "population": 1, "requires": [] }
   ],
   "buildings": [
     {
@@ -25,7 +27,7 @@
       "cost": { "ore": 150 },
       "seconds": 30,
       "queueLength": 5,
-      "produces": ["soldier"],
+      "produces": ["soldier", "archer", "rider"],
       "population": 0,
       "dropOff": false,
       "requires": ["headquarters"]
