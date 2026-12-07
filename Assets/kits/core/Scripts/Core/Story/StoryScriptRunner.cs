@@ -160,20 +160,50 @@ namespace GameKit.Core
             return StoryRefusal.None;
         }
 
+        // 飛ばしても選ぶ分岐は決まらないので、選択肢では止まり、選択肢の最中には断る。
+        // until に着いたら飛ばすのをやめてその命令から今までどおり走らせ、止まる状態を新しく増やさない。
+        public StoryRefusal SkipEvent(string until = null)
+        {
+            var refusal = Expect(State == StoryRunnerState.Line || State == StoryRunnerState.Waiting || State == StoryRunnerState.Suspended);
+            if (refusal != StoryRefusal.None)
+            {
+                return refusal;
+            }
+
+            var label = SpecGuard.ReferenceId(until);
+            var stopAt = -1;
+            if (label.Length > 0)
+            {
+                stopAt = Script.IndexOf(label);
+                if (stopAt < 0)
+                {
+                    throw new ArgumentException("script '" + Script.Id + "' has no label '" + label + "'", nameof(until));
+                }
+            }
+
+            RunFrom(Index + 1, true, stopAt);
+            return StoryRefusal.None;
+        }
+
         private StoryRefusal Expect(StoryRunnerState state)
+        {
+            return Expect(State == state);
+        }
+
+        private StoryRefusal Expect(bool expected)
         {
             if (_running)
             {
                 throw new InvalidOperationException("script '" + Script.Id + "' is running a command; a command must return a step instead of moving the runner");
             }
 
-            return State == state ? StoryRefusal.None
+            return expected ? StoryRefusal.None
                 : State == StoryRunnerState.NotStarted ? StoryRefusal.NotStarted
                 : State == StoryRunnerState.Finished ? StoryRefusal.Finished
                 : StoryRefusal.WrongState;
         }
 
-        private void RunFrom(int index)
+        private void RunFrom(int index, bool skipping = false, int until = -1)
         {
             if (_running)
             {
@@ -186,7 +216,7 @@ namespace GameKit.Core
             _running = true;
             try
             {
-                RunUntilStop(index);
+                RunUntilStop(index, skipping, until);
             }
             finally
             {
@@ -211,7 +241,7 @@ namespace GameKit.Core
             }
         }
 
-        private void RunUntilStop(int index)
+        private void RunUntilStop(int index, bool skipping, int until)
         {
             for (var count = 0; ; count++)
             {
@@ -228,6 +258,11 @@ namespace GameKit.Core
                         + " commands without stopping; a jump probably loops without a line, choice or wait");
                 }
 
+                if (index == until)
+                {
+                    skipping = false;
+                }
+
                 Index = index;
                 var command = Script.Commands[index];
                 var step = Commands.Find(command.Type).Run(command, this);
@@ -240,6 +275,12 @@ namespace GameKit.Core
                         index = Target(step.Label);
                         break;
                     case StoryStepKind.Line:
+                        if (skipping)
+                        {
+                            index++;
+                            break;
+                        }
+
                         Line = step.Line;
                         State = StoryRunnerState.Line;
                         return;
@@ -256,7 +297,7 @@ namespace GameKit.Core
                         State = StoryRunnerState.Choice;
                         return;
                     case StoryStepKind.Wait:
-                        if (step.Seconds <= 0f)
+                        if (step.Seconds <= 0f || skipping)
                         {
                             index++;
                             break;
