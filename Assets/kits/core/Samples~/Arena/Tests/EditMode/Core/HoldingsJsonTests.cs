@@ -14,6 +14,8 @@ namespace GameKit.Samples.Arena.Core.Tests
         private const string _sturdy = "6f1d2a10-9c3e-4b7a-8e21-0a5c7d3b9e01";
         private const string _needle = "6f1d2a10-9c3e-4b7a-8e21-0a5c7d3b9e05";
         private const string _unknown = "00000000-0000-4000-8000-000000000000";
+        private const string _noneEquipped = "{ \"version\": 1, \"equipped\": [] }";
+        private const string _nimbleFrame = "{ \"version\": 1, \"equipped\": [ { \"slotId\": \"frame\", \"itemId\": \"" + _nimble + "\" } ] }";
 
         [Test]
         public void WrittenAndReadBackTheHoldingsAreTheSame()
@@ -25,9 +27,43 @@ namespace GameKit.Samples.Arena.Core.Tests
 
             Assert.That(read.SameAs(owned), Is.True);
             Assert.That(read.Carried, Is.EqualTo(owned.Carried));
-            Assert.That(text, Does.Contain("\"version\": 2"));
-            Assert.That(text, Does.Contain("\"slotId\": \"frame\""));
+            Assert.That(text, Does.Contain("\"version\": 3"));
+            Assert.That(text, Does.Contain("\"equipment\": " + EquipmentSave.ToJson(owned.Equipped)));
             Assert.That(HoldingsJson.CanRead(text, Armory.Default), Is.True);
+        }
+
+        [Test]
+        public void TheEquippedPartsAreSavedAsTheCoreEquipmentSave()
+        {
+            var owned = Holdings.Starter.Equip(Armory.FrameSlotId, Armory.NimbleFrameId);
+            var root = ServerDataJson.ParseDocument(HoldingsJson.Write(owned), _saveSource, "test");
+            var equipment = root.Members.Find(m => m.Key == HoldingsJson.EquipmentItem).Value;
+            Assert.That(equipment, Is.Not.Null);
+
+            var equipped = EquipmentSave.FromJson(JsonWriter.NodeText(equipment), out var problem);
+
+            Assert.That(problem, Is.Null);
+            Assert.That(equipped, Has.Count.EqualTo(owned.Equipped.Count));
+            for (var i = 0; i < owned.Equipped.Count; i++)
+            {
+                Assert.That(equipped[i].SlotId, Is.EqualTo(owned.Equipped[i].SlotId));
+                Assert.That(equipped[i].ItemId, Is.EqualTo(owned.Equipped[i].ItemId));
+            }
+        }
+
+        [Test]
+        public void ASaveOfTheSecondVersionIsStillReadAndWrittenBackInTheCurrentOne()
+        {
+            var old = "{ \"version\": 2, \"items\": [\"" + _sturdy + "\"], \"equipped\": [ { \"slotId\": \"frame\", \"itemId\": \"" + _nimble + "\" } ] }";
+
+            var read = HoldingsJson.Read(old, _saveSource, Armory.Default);
+
+            Assert.That(read.Carried, Is.EqualTo(new[] { _sturdy }));
+            Assert.That(read.ItemIn(Armory.FrameSlotId), Is.EqualTo(_nimble));
+            Assert.That(HoldingsJson.CanRead(old, Armory.Default), Is.True);
+            var again = HoldingsJson.Read(HoldingsJson.Write(read), _saveSource, Armory.Default);
+            Assert.That(again.SameAs(read), Is.True);
+            Assert.That(HoldingsJson.Write(read), Does.Contain("\"version\": 3"));
         }
 
         [Test]
@@ -58,6 +94,21 @@ namespace GameKit.Samples.Arena.Core.Tests
             Assert.That(HoldingsJson.CanRead(old, Armory.Default), Is.False);
         }
 
+        [TestCase("{ \"items\": [], \"equipment\": " + _noneEquipped + " }", "version")]
+        [TestCase("{ \"version\": 4, \"items\": [], \"equipment\": " + _noneEquipped + " }", "version")]
+        [TestCase("{ \"version\": 3, \"equipment\": " + _noneEquipped + " }", "items")]
+        [TestCase("{ \"version\": 3, \"items\": [] }", "equipment")]
+        [TestCase("{ \"version\": 3, \"items\": [], \"equipped\": [] }", "equipped")]
+        [TestCase("{ \"version\": 3, \"items\": [], \"equipment\": [] }", "equipment")]
+        [TestCase("{ \"version\": 3, \"items\": [], \"equipment\": { \"version\": 2, \"equipped\": [] } }", "equipment")]
+        [TestCase("{ \"version\": 3, \"items\": [], \"equipment\": { \"version\": 1, \"equipped\": [], \"money\": 1 } }", "equipment.money")]
+        [TestCase("{ \"version\": 3, \"items\": [], \"equipment\": { \"version\": 1, \"equipped\": [ { \"slotId\": \"frame\" } ] } }", "equipment")]
+        [TestCase("{ \"version\": 3, \"items\": [\"" + _unknown + "\"], \"equipment\": " + _noneEquipped + " }", "items[0]")]
+        [TestCase("{ \"version\": 3, \"items\": [\"" + _nimble + "\"], \"equipment\": " + _nimbleFrame + " }", "items")]
+        [TestCase(
+            "{ \"version\": 3, \"items\": [], \"equipment\": { \"version\": 1, \"equipped\": [ { \"slotId\": \"legs\", \"itemId\": \"" + _nimble + "\" } ] } }",
+            "equipment.equipped[0]")]
+        [TestCase("{ \"version\": 3, \"items\": [], \"equipment\": " + _noneEquipped + ", \"money\": 1 }", "money")]
         [TestCase("{ \"items\": [], \"equipped\": [] }", "version")]
         [TestCase("{ \"version\": 2, \"equipped\": [] }", "items")]
         [TestCase("{ \"version\": 2, \"items\": [] }", "equipped")]
@@ -151,8 +202,6 @@ namespace GameKit.Samples.Arena.Core.Tests
             var saves = HoldingsJson.OpenSaves(new MemoryStorage(), BackupSaveSpec.Default, Armory.Default, _ => { });
 
             Assert.Throws<ArgumentNullException>(() => HoldingsJson.Write(null));
-            Assert.Throws<ArgumentNullException>(() => HoldingsJson.WriteEquipped(null, "equipped", Holdings.Starter.Equipped));
-            Assert.Throws<ArgumentNullException>(() => HoldingsJson.WriteEquipped(new JsonWriter(), "equipped", null));
             Assert.Throws<ArgumentNullException>(() => HoldingsJson.Read(null, _saveSource, Armory.Default));
             Assert.Throws<ArgumentNullException>(() => HoldingsJson.Read("{}", _saveSource, null));
             Assert.Throws<ArgumentNullException>(() => HoldingsJson.ParseStarter("{}", _starterSource, null));

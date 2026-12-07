@@ -4,19 +4,23 @@ using GameKit.Core;
 
 namespace GameKit.Samples.Arena.Core
 {
-    // セーブと最初の所持 (starter.json) は同じ項目で書く。枠に着けたパーツは core の EquipmentSave と同じ形 ({slotId, itemId} の一覧) で書く。
-    // セーブは版を持ち、読めなければ FormatException で断る。最初の所持は調整値として読み、書かなかった項目は Holdings.Starter を使い、
+    // セーブは版を持ち、枠に着けたパーツを core の EquipmentSave の文書のまま equipment に入れる。読めなければ FormatException で断る。
+    // 最初の所持 (starter.json) は調整値として読み、枠に着けたパーツを {slotId, itemId} の一覧で書かせる。書かなかった項目は Holdings.Starter を使い、
     // 誤りは TuningJsonException で場所付きで断る。
     public static class HoldingsJson
     {
         // 1 は枠を名前で固定していた頃の形 (parts と loadout) で、パーツの id も今の表と違うので読まない。
-        public const int CurrentVersion = 2;
+        public const int CurrentVersion = 3;
+
+        // 枠に着けたパーツを equipped に直に並べていた頃の形。手元に残るセーブから所持を戻せるよう読む。次に書くときは今の形になる。
+        public const int EquippedListVersion = 2;
 
         // 本体のスロット名は '.' を使えない (SaveSlotInfoSlots.IsValidBodySlot) ので '-' でつなぐ。
         public const string DefaultSlot = "arena-parts";
 
         public const string VersionItem = "version";
         public const string ItemsItem = "items";
+        public const string EquipmentItem = "equipment";
         public const string EquippedListItem = EquipmentSave.EquippedListItem;
         public const string SlotIdItem = EquipmentSave.SlotIdItem;
         public const string ItemIdItem = EquipmentSave.ItemIdItem;
@@ -24,7 +28,11 @@ namespace GameKit.Samples.Arena.Core
         private const string _saveKind = "arena owned parts save JSON";
         private const string _starterKind = "arena starter JSON";
 
-        public static IReadOnlyList<string> ItemNames { get; } = new[] { VersionItem, ItemsItem, EquippedListItem };
+        public static IReadOnlyList<string> ItemNames { get; } = new[] { VersionItem, ItemsItem, EquipmentItem };
+
+        public static IReadOnlyList<string> EquippedListItemNames { get; } = new[] { VersionItem, ItemsItem, EquippedListItem };
+
+        public static IReadOnlyList<string> EquipmentItemNames { get; } = new[] { EquipmentSave.VersionItem, EquipmentSave.EquippedListItem };
 
         public static IReadOnlyList<string> StarterItemNames { get; } = new[] { ItemsItem, EquippedListItem };
 
@@ -40,33 +48,8 @@ namespace GameKit.Samples.Arena.Core
             var writer = new JsonWriter();
             writer.Int(VersionItem, CurrentVersion);
             writer.StringArray(ItemsItem, owned.Carried);
-            WriteEquipped(writer, EquippedListItem, owned.Equipped);
+            writer.Embed(EquipmentItem, EquipmentSave.ToJson(owned.Equipped));
             return writer.Finish();
-        }
-
-        // {slotId, itemId} の一覧を書く。robots.json の機体の組も同じ形で読む。
-        public static void WriteEquipped(JsonWriter writer, string name, IReadOnlyList<EquippedItem> equipped)
-        {
-            if (writer == null)
-            {
-                throw new ArgumentNullException(nameof(writer));
-            }
-
-            if (equipped == null)
-            {
-                throw new ArgumentNullException(nameof(equipped));
-            }
-
-            writer.BeginArray(name);
-            foreach (var entry in equipped)
-            {
-                writer.BeginElement();
-                writer.String(SlotIdItem, entry.SlotId);
-                writer.String(ItemIdItem, entry.ItemId);
-                writer.EndObject();
-            }
-
-            writer.EndArray();
         }
 
         // 一覧に無いパーツ・枠に合わないパーツ・同じパーツを 2 つ持つ所持は、項目の場所を付けた FormatException で断る。
@@ -86,9 +69,17 @@ namespace GameKit.Samples.Arena.Core
             try
             {
                 var node = ServerDataJson.ParseDocument(text, source, _saveKind);
-                CheckVersion(node, source);
+                if (CheckVersion(node, source) == EquippedListVersion)
+                {
+                    var listed = new ServerDataJson.Fields(source, _saveKind, node, string.Empty, EquippedListItemNames);
+                    listed.Require(ItemsItem);
+                    listed.Require(EquippedListItem);
+                    return Create(listed, ReadItems(listed, armory), ReadEquipped(listed, EquippedListItem, armory), EquippedListItem);
+                }
+
                 var root = new ServerDataJson.Fields(source, _saveKind, node, string.Empty, ItemNames);
-                return ReadHoldings(root, armory, null);
+                root.Require(ItemsItem);
+                return Create(root, ReadItems(root, armory), ReadEquipment(root, armory), EquipmentItem);
             }
             catch (ServerDataJsonException e)
             {
@@ -121,7 +112,7 @@ namespace GameKit.Samples.Arena.Core
                 throw new ArgumentNullException(nameof(armory));
             }
 
-            return SpecJsonReader.Read(text, sourceName, _starterKind, StarterItemNames, fields => ReadHoldings(fields, armory, Holdings.Starter));
+            return SpecJsonReader.Read(text, sourceName, _starterKind, StarterItemNames, fields => ReadStarter(fields, armory, Holdings.Starter));
         }
 
         // 読める本体の判定に今のパーツの表を使い、表から消えたパーツを持つセーブは壊れたものとして前の世代から戻させる。
@@ -205,8 +196,41 @@ namespace GameKit.Samples.Arena.Core
             return new EquippedItem(slotId, itemId);
         }
 
+        // 中身の誤りは core の EquipmentSave の言葉で断り、パーツの表に合うかはそのあとで要素の場所を付けて断る。
+        private static List<EquippedItem> ReadEquipment(ServerDataJson.Fields root, Armory armory)
+        {
+            var node = root.Require(EquipmentItem);
+            var equipment = root.Object(EquipmentItem, EquipmentItemNames);
+            var entries = EquipmentSave.FromJson(JsonWriter.NodeText(node), out var problem);
+            if (entries == null)
+            {
+                throw root.Rejected(equipment.Path, problem);
+            }
+
+            var equipped = new List<EquippedItem>(entries);
+            var unfit = armory.ProblemOf(equipped, out var index);
+            if (unfit != null)
+            {
+                throw root.Rejected(equipment.ElementPath(EquippedListItem, index), unfit);
+            }
+
+            return equipped;
+        }
+
+        private static Holdings Create(ServerDataJson.Fields root, List<string> items, List<EquippedItem> equipped, string equippedItem)
+        {
+            try
+            {
+                return new Holdings(items, equipped);
+            }
+            catch (ArgumentException e)
+            {
+                throw root.Rejected(e.ParamName == nameof(items) ? root.ItemPath(ItemsItem) : root.ItemPath(equippedItem), e.Message, e);
+            }
+        }
+
         // 版の違うセーブは項目の名前も違いうるので、知らない項目として断る前に版を確かめる。
-        private static void CheckVersion(JsonNode node, string source)
+        private static int CheckVersion(JsonNode node, string source)
         {
             var known = new List<string>();
             if (node.Kind == JsonNodeKind.Object)
@@ -219,21 +243,17 @@ namespace GameKit.Samples.Arena.Core
 
             var fields = new ServerDataJson.Fields(source, _saveKind, node, string.Empty, known);
             var version = fields.ToInt(VersionItem, fields.Require(VersionItem));
-            if (version != CurrentVersion)
+            if (version != CurrentVersion && version != EquippedListVersion)
             {
-                throw fields.Rejected(VersionItem, "is " + version + ", but only version " + CurrentVersion + " can be read");
+                throw fields.Rejected(
+                    VersionItem, "is " + version + ", but only version " + CurrentVersion + " (or " + EquippedListVersion + ") can be read");
             }
+
+            return version;
         }
 
-        // fallback が null なら (セーブ) どちらの項目も書かせる。
-        private static Holdings ReadHoldings(ServerDataJson.Fields root, Armory armory, Holdings fallback)
+        private static Holdings ReadStarter(ServerDataJson.Fields root, Armory armory, Holdings fallback)
         {
-            if (fallback == null)
-            {
-                root.Require(ItemsItem);
-                root.Require(EquippedListItem);
-            }
-
             var items = ReadItems(root, armory);
             var equipped = ReadEquipped(root, EquippedListItem, armory);
             if (items == null || equipped == null)
@@ -250,14 +270,7 @@ namespace GameKit.Samples.Arena.Core
                 equipped ??= new List<EquippedItem>(fallback.Equipped);
             }
 
-            try
-            {
-                return new Holdings(items, equipped);
-            }
-            catch (ArgumentException e)
-            {
-                throw root.Rejected(e.ParamName == nameof(items) ? root.ItemPath(ItemsItem) : root.ItemPath(EquippedListItem), e.Message, e);
-            }
+            return Create(root, items, equipped, EquippedListItem);
         }
 
         private static List<string> ReadItems(ServerDataJson.Fields root, Armory armory)

@@ -154,6 +154,30 @@ namespace GameKit.Samples.Minimal.Tests
         }
 
         [Test]
+        public void TheMapIsHeldByTheCoreControlsWhichAreEnabledAndDisposedWithIt()
+        {
+            _controls = MinimalControls.Load(SampleJson(), _key);
+            var kit = _controls.Kit;
+
+            Assert.That(kit.MapName, Is.EqualTo(MinimalControls.MapName));
+            Assert.That(kit.ActionNames, Is.EqualTo(MinimalControls.ActionNames));
+            Assert.That(kit.Actions, Is.SameAs(_controls.Actions));
+            Assert.That(kit[MinimalControls.AttackAction], Is.SameAs(_controls.Attack));
+
+            _controls.Enable();
+            Assert.That(kit.IsEnabled, Is.True);
+            _controls.Disable();
+            Assert.That(kit.IsEnabled, Is.False);
+
+            var actions = _controls.Actions;
+            _controls.Dispose();
+            Assert.That(kit.IsDisposed, Is.True);
+            Assert.That(actions == null, Is.True, "the parsed actions are destroyed with the controls");
+            _controls.Enable();
+            Assert.That(kit.IsEnabled, Is.False);
+        }
+
+        [Test]
         public void RefusesActionsItCannotUse()
         {
             Assert.Throws<FormatException>(() => MinimalControls.Parse("not json"));

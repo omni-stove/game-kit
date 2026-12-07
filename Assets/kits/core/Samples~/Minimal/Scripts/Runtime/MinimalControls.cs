@@ -4,11 +4,10 @@ using GameKit.Core;
 using GameKit.Runtime;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using Object = UnityEngine.Object;
 
 namespace GameKit.Samples.Minimal
 {
-    // プロジェクト全体の Input Actions を使わないのは、core だけを入れたプロジェクトでは中身がゲームごとに違い、サンプルの動きを決められないため。
+    // map を探す・確かめる・有効にする・片付けるは KitControls に任せ、ここはキーの割り当ての保存と付け替えだけを持つ。
     public sealed class MinimalControls : IDisposable
     {
         // シューターの割り当て (Shooter.InputBindingOverrides) と別のキーにし、同じプロジェクトでも互いの上書きを読まないようにする。
@@ -69,25 +68,21 @@ namespace GameKit.Samples.Minimal
             SkipAllAction,
         };
 
-        private readonly InputActionMap _map;
+        private readonly KitControls _controls;
         private InputActionRebindingExtensions.RebindingOperation _rebinding;
         private Action<bool> _rebindDone;
         private bool _disposed;
 
+        // actions はこれが持ち、Dispose で消す。
         public MinimalControls(InputActionAsset actions, InputBindingOverridesStore store)
         {
-            Actions = actions != null ? actions : throw new ArgumentNullException(nameof(actions));
-            Store = store ?? throw new ArgumentNullException(nameof(store));
-            _map = actions.FindActionMap(MapName, false)
-                ?? throw new ArgumentException("the input actions have no map '" + MapName + "'", nameof(actions));
-            foreach (var name in ActionNames)
+            if (actions == null)
             {
-                if (_map.FindAction(name, false) == null)
-                {
-                    throw new ArgumentException("the map '" + MapName + "' has no action '" + name + "'", nameof(actions));
-                }
+                throw new ArgumentNullException(nameof(actions));
             }
 
+            Store = store ?? throw new ArgumentNullException(nameof(store));
+            _controls = new KitControls(actions, MapName, ActionNames);
             if (KeyboardBindingIndex(Attack) < 0)
             {
                 throw new ArgumentException("'" + AttackAction + "' has no binding in the '" + KeyboardGroup + "' group to rebind", nameof(actions));
@@ -96,52 +91,54 @@ namespace GameKit.Samples.Minimal
 
         public event Action BindingsChanged;
 
-        public InputActionAsset Actions { get; }
+        public InputActionAsset Actions => _controls.Actions;
+
+        public KitControls Kit => _controls;
 
         public InputBindingOverridesStore Store { get; }
 
-        public InputAction Move => _map.FindAction(MoveAction, true);
+        public InputAction Move => _controls[MoveAction];
 
-        public InputAction Jump => _map.FindAction(JumpAction, true);
+        public InputAction Jump => _controls[JumpAction];
 
-        public InputAction Attack => _map.FindAction(AttackAction, true);
+        public InputAction Attack => _controls[AttackAction];
 
-        public InputAction Restart => _map.FindAction(RestartAction, true);
+        public InputAction Restart => _controls[RestartAction];
 
-        public InputAction Language => _map.FindAction(LanguageAction, true);
+        public InputAction Language => _controls[LanguageAction];
 
-        public InputAction Rebind => _map.FindAction(RebindAction, true);
+        public InputAction Rebind => _controls[RebindAction];
 
-        public InputAction ResetBindings => _map.FindAction(ResetBindingsAction, true);
+        public InputAction ResetBindings => _controls[ResetBindingsAction];
 
-        public InputAction Mute => _map.FindAction(MuteAction, true);
+        public InputAction Mute => _controls[MuteAction];
 
-        public InputAction Accept => _map.FindAction(AcceptAction, true);
+        public InputAction Accept => _controls[AcceptAction];
 
-        public InputAction Decline => _map.FindAction(DeclineAction, true);
+        public InputAction Decline => _controls[DeclineAction];
 
-        public InputAction Resume => _map.FindAction(ResumeAction, true);
+        public InputAction Resume => _controls[ResumeAction];
 
-        public InputAction ColorVision => _map.FindAction(ColorVisionAction, true);
+        public InputAction ColorVision => _controls[ColorVisionAction];
 
         // ブートストラップでは読まず、StoryCutsceneDirector に渡して読ませる。カメラを早送りしてから飛ばす順を部品に任せるため。
-        public InputAction SkipEvent => _map.FindAction(SkipEventAction, true);
+        public InputAction SkipEvent => _controls[SkipEventAction];
 
-        public InputAction Advance => _map.FindAction(AdvanceAction, true);
+        public InputAction Advance => _controls[AdvanceAction];
 
-        public InputAction AutoAdvance => _map.FindAction(AutoAdvanceAction, true);
+        public InputAction AutoAdvance => _controls[AutoAdvanceAction];
 
-        public InputAction SkipRead => _map.FindAction(SkipReadAction, true);
+        public InputAction SkipRead => _controls[SkipReadAction];
 
-        public InputAction SkipAll => _map.FindAction(SkipAllAction, true);
+        public InputAction SkipAll => _controls[SkipAllAction];
 
-        public InputAction Equip => _map.FindAction(EquipAction, true);
+        public InputAction Equip => _controls[EquipAction];
 
-        public InputAction Craft => _map.FindAction(CraftAction, true);
+        public InputAction Craft => _controls[CraftAction];
 
-        public InputAction Destination => _map.FindAction(DestinationAction, true);
+        public InputAction Destination => _controls[DestinationAction];
 
-        public InputAction Travel => _map.FindAction(TravelAction, true);
+        public InputAction Travel => _controls[TravelAction];
 
         public bool IsRebinding => _rebinding != null;
 
@@ -161,7 +158,7 @@ namespace GameKit.Samples.Minimal
             }
             catch
             {
-                Destroy(actions);
+                UnityObjects.DestroySafely(actions);
                 throw;
             }
         }
@@ -170,14 +167,14 @@ namespace GameKit.Samples.Minimal
         {
             if (!_disposed)
             {
-                _map.Enable();
+                _controls.Enable();
             }
         }
 
         public void Disable()
         {
             CancelRebind();
-            _map.Disable();
+            _controls.Disable();
         }
 
         public MinimalInput Read()
@@ -296,7 +293,7 @@ namespace GameKit.Samples.Minimal
 
             Disable();
             _disposed = true;
-            Destroy(Actions);
+            _controls.Dispose();
         }
 
         private void FinishRebind(bool changed)
@@ -304,7 +301,7 @@ namespace GameKit.Samples.Minimal
             var operation = _rebinding;
             _rebinding = null;
             operation?.Dispose();
-            if (!_disposed && _map.enabled)
+            if (!_disposed && _controls.IsEnabled)
             {
                 Attack.Enable();
             }
@@ -319,24 +316,6 @@ namespace GameKit.Samples.Minimal
             var done = _rebindDone;
             _rebindDone = null;
             done?.Invoke(changed);
-        }
-
-        private static void Destroy(Object asset)
-        {
-            if (asset == null)
-            {
-                return;
-            }
-
-            // EditMode のテストでは Destroy が使えないので、Play 中でないときは DestroyImmediate で消す。
-            if (Application.isPlaying)
-            {
-                Object.Destroy(asset);
-            }
-            else
-            {
-                Object.DestroyImmediate(asset);
-            }
         }
     }
 }

@@ -10,8 +10,6 @@ namespace GameKit.Samples.Minimal
     [RequireComponent(typeof(MinimalBootstrap))]
     public sealed class MinimalHud : MonoBehaviour
     {
-        public const float NoticeSeconds = 1.5f;
-
         private const float _margin = 12f;
         private const float _width = 520f;
         private const float _choiceWidth = 360f;
@@ -553,7 +551,13 @@ namespace GameKit.Samples.Minimal
         {
             _noticeKey = key;
             _noticeNameKey = nameKey;
-            _noticeUntil = Time.time + NoticeSeconds;
+            _noticeUntil = Time.time + NoticeSeconds(_bootstrap.Spec);
+        }
+
+        // 調整値を読む前に知らせが来ても出せるよう、無ければ既定の秒数にする。
+        public static float NoticeSeconds(MinimalSpec spec)
+        {
+            return spec != null ? spec.NoticeSeconds : MinimalSpec.DefaultNoticeSeconds;
         }
     }
 }

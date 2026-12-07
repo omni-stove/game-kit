@@ -594,7 +594,7 @@ namespace Tactics.Runtime
                         piece.localRotation = Quaternion.LookRotation(forward, Vector3.up);
                     }
 
-                    KeepBarLevel(piece);
+                    KeepBarLevel(_walker);
                     return;
                 }
 
@@ -604,9 +604,14 @@ namespace Tactics.Runtime
             piece.localPosition = CellPosition(path[path.Count - 1]);
         }
 
-        private void KeepBarLevel(Transform piece)
+        public Transform BarOf(int unitIndex)
         {
-            var bar = piece.Find(BarName);
+            return unitIndex >= 0 && unitIndex < _unitBars.Count ? _unitBars[unitIndex] : null;
+        }
+
+        private void KeepBarLevel(int unitIndex)
+        {
+            var bar = BarOf(unitIndex);
             if (bar != null)
             {
                 bar.rotation = Quaternion.identity;
