@@ -122,7 +122,7 @@ namespace GameKit.Core
             }
         }
 
-        // 撃った体と、弾ける前の pod には当てない。
+        // 銃口は撃った体の中にあり、撃った刻みに自分へ当たってしまうため。弾ける前の pod は、寄る途中の相手に触れただけで消えないようにするため。
         public bool TryHit(BodyCapsule body, out ShotHit hit)
         {
             hit = default;

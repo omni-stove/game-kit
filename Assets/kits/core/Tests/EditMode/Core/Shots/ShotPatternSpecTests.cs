@@ -92,7 +92,7 @@ namespace GameKit.Core.Tests
             Assert.That(ShotKinds.Steers(ShotKind.Placed), Is.False);
         }
 
-        private static string ParamOf(TestDelegate create)
+        private static string ParamOf(Action create)
         {
             return Assert.Throws<ArgumentOutOfRangeException>(create).ParamName;
         }
