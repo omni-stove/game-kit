@@ -1,30 +1,28 @@
 using System;
-using GameKit.Core;
 
-namespace Arena.Core
+namespace GameKit.Core
 {
-    // 1 機のダウン値と転倒・起き上がり。体力は持たないので、ダメージは呼ぶ側が別に引く。
+    // 1 体のダウン値と転倒・起き上がり。体力は持たないので、ダメージは呼ぶ側が別に引く。
     public sealed class DownMeter
     {
-        private readonly Spec _spec;
+        private readonly DownMeterSpec _spec;
 
-        public DownMeter(Spec spec, float downResistance)
+        public DownMeter(DownMeterSpec spec, float downResistance = 1f)
         {
             _spec = spec ?? throw new ArgumentNullException(nameof(spec));
             DownResistance = SpecGuard.PositiveFinite(downResistance, nameof(downResistance));
         }
 
+        public DownMeterSpec Spec => _spec;
+
         public float DownResistance { get; }
 
-        // ためたダウン値。0 から Spec.DownMax の手前までを動く。
         public float Value { get; private set; }
 
-        // ゲージに出すための、Value を Spec.DownMax で割った値。
         public float Ratio => Value / _spec.DownMax;
 
         public DownState State { get; private set; } = DownState.Standing;
 
-        // Downed と GettingUp の残りの秒数。Standing では 0。
         public float StateSecondsLeft { get; private set; }
 
         public bool IsDowned => State == DownState.Downed;
@@ -60,10 +58,7 @@ namespace Arena.Core
 
         public void Tick(float deltaSeconds)
         {
-            if (float.IsNaN(deltaSeconds) || deltaSeconds < 0f || float.IsInfinity(deltaSeconds))
-            {
-                throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must be zero or more and finite");
-            }
+            SpecGuard.NonNegativeFinite(deltaSeconds, nameof(deltaSeconds));
 
             var left = deltaSeconds;
 
@@ -72,7 +67,7 @@ namespace Arena.Core
             {
                 if (State == DownState.Standing)
                 {
-                    Value = Math.Max(0f, Value - _spec.DownDecayPerSecond * left);
+                    Value = Math.Max(0f, Value - _spec.DecayPerSecond * left);
                     return;
                 }
 
@@ -94,7 +89,6 @@ namespace Arena.Core
             }
         }
 
-        // ラウンドの始めなどで、立った状態の 0 に戻す。
         public void Reset()
         {
             Value = 0f;

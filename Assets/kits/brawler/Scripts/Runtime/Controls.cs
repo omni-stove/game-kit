@@ -62,7 +62,7 @@ namespace Brawler.Runtime
             _controls.Disable();
         }
 
-        // 押し始めは毎フレーム渡し、固定の刻みが進まないフレームの押し始めは InputFrame.Latch で次の刻みへ持ち越す。
+        // 押し始めは毎フレーム渡し、固定の刻みが進まないフレームの押し始めは Bootstrap が core の ButtonLatch で次の刻みへ持ち越す。
         // 走りを HeldInput で見るのは、macOS で Shift を押すと押しっぱなしのボタンが離されたことになり、走りが切れるため。
         public InputFrame Read()
         {

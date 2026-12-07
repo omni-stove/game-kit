@@ -320,7 +320,7 @@ namespace Arena.Core
             {
                 Spec = spec;
                 Robot = robot;
-                Down = new DownMeter(tuning, robot.Stats.DownResistance);
+                Down = new DownMeter(tuning.Down, robot.Stats.DownResistance);
                 Emitters = new ShotEmitter[_shooters.Length];
                 for (var i = 0; i < _shooters.Length; i++)
                 {

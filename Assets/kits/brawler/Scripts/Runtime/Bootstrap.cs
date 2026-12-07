@@ -55,6 +55,7 @@ namespace Brawler.Runtime
         private readonly List<BrawlEvent> _brawlEvents = new List<BrawlEvent>();
         private readonly HashSet<string> _reportedStrengths = new HashSet<string>(StringComparer.Ordinal);
         private FixedStep _steps;
+        private readonly ButtonLatch _presses = new ButtonLatch();
         private InputFrame _input;
         private Stage _stage;
         private AudioSource _audio;
@@ -255,6 +256,7 @@ namespace Brawler.Runtime
             Game = new Game(Content, stage.Id, HitStop, _slowMotion, false);
             _steps = new FixedStep(Content.Tuning.StepsPerSecond, Content.Tuning.MaxStepsPerFrame);
             _input = InputFrame.None;
+            _presses.Clear();
             if (_stage != null)
             {
                 Destroy(_stage.gameObject);
@@ -354,14 +356,14 @@ namespace Brawler.Runtime
                 return;
             }
 
-            _input = _input.Latch(Controls.Read());
+            _input = Controls.Read();
+            _presses.Add(_input.Presses);
             var steps = _steps.Advance(Time.deltaTime);
             for (var i = 0; i < steps && !Game.IsOver; i++)
             {
                 _events.Clear();
                 _brawlEvents.Clear();
-                Game.Step(_input, _events, _brawlEvents);
-                _input = _input.Consumed();
+                Game.Step(_input.WithPresses(_presses.TakePresses()), _events, _brawlEvents);
                 Report();
             }
 

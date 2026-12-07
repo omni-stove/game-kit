@@ -179,17 +179,18 @@ namespace Arena.Core.Tests.Net
         [Test]
         public void TheLatchKeepsAPressUntilItIsTaken()
         {
-            var latch = new InputLatch();
-            latch.Add(new InputFrame(new Vector2(1f, 0f), true, false, false, false, false));
-            latch.Add(new InputFrame(new Vector2(0f, 1f), false, false, false, false, false));
+            var latch = new ButtonLatch();
+            latch.Add(InputBits.Of(new InputFrame(new Vector2(1f, 0f), true, false, false, false, false)));
+            latch.Add(InputBits.Of(new InputFrame(new Vector2(0f, 1f), false, false, true, false, false)));
 
-            var first = latch.Take();
-            var second = latch.Take();
+            var first = InputBits.Frame(new Vector2(0f, 1f), latch.Take());
+            var second = InputBits.Frame(new Vector2(0f, 1f), latch.Take());
 
-            Assert.That(first.Jump, Is.True);
+            Assert.That(first.Jump, Is.True, "a jump pressed and let go before the send is kept");
+            Assert.That(first.FireGun, Is.True);
             Assert.That(first.Move, Is.EqualTo(new Vector2(0f, 1f)));
-            Assert.That(second.Jump, Is.False);
-            Assert.That(second.Move, Is.EqualTo(new Vector2(0f, 1f)));
+            Assert.That(second.Jump, Is.False, "the jump is gone once it was taken");
+            Assert.That(second.FireGun, Is.True, "the gun still held is kept until the next input arrives");
         }
     }
 }

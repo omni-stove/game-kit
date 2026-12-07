@@ -142,7 +142,7 @@ namespace Arena.Runtime
         // 対戦の間 (部屋を立ててから組み替えへ戻るまで) だけある。
         public NetMatch Net => _net;
 
-        // 入れておくと、組み替えで組を決めたときに勝ち抜き戦でなくこの対戦を始める。起動の引数 -arenaHost か -arenaJoin から入る。
+        // 入れておくと、組み替えで組を決めたときに勝ち抜き戦でなくこの対戦を始める。起動の引数 -mode server か -mode client から入る。
         public NetRequest OnlineRequest { get; set; }
 
         // 手元の機体。対戦に入った側では 2 機目になる。

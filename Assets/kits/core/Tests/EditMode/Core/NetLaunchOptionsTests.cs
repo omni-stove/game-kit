@@ -428,5 +428,42 @@ namespace GameKit.Core.Tests
             Assert.That(NetLaunchOptions.IsProductUserId(""), Is.False);
             Assert.That(NetLaunchOptions.IsProductUserId("g123456789abcdef0123456789abcdef"), Is.False);
         }
+
+        [Test]
+        public void AGivenDefaultPortIsUsedWithoutThePortFlag()
+        {
+            var ok = NetLaunchOptions.TryParse(Args("-mode server"), NetLaunchMode.Client, 7790, out var options, out var error);
+
+            Assert.That(ok, Is.True, error);
+            Assert.That(options.Mode, Is.EqualTo(NetLaunchMode.Server));
+            Assert.That(options.Port, Is.EqualTo((ushort)7790));
+        }
+
+        [Test]
+        public void ThePortFlagWinsOverTheGivenDefaultPort()
+        {
+            var ok = NetLaunchOptions.TryParse(Args("-mode client -address 192.168.0.4 -port 8001"), NetLaunchMode.Client, 7790, out var options, out var error);
+
+            Assert.That(ok, Is.True, error);
+            Assert.That(options.Address, Is.EqualTo("192.168.0.4"));
+            Assert.That(options.Port, Is.EqualTo((ushort)8001));
+        }
+
+        [Test]
+        public void ABadPortIsStillRefusedWithAGivenDefaultPort()
+        {
+            var ok = NetLaunchOptions.TryParse(Args("-mode server -port 0"), NetLaunchMode.Client, 7790, out var options, out var error);
+
+            Assert.That(ok, Is.False);
+            Assert.That(options, Is.Null);
+            Assert.That(error, Is.EqualTo("-port must be an integer between 1 and 65535 (got '0')"));
+        }
+
+        [Test]
+        public void AZeroDefaultPortIsRefused()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => NetLaunchOptions.TryParse(Args("-mode server"), NetLaunchMode.Client, 0, out _, out _));
+        }
     }
 }

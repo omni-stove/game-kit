@@ -11,6 +11,7 @@ namespace Tactics.Tests
     {
         private static readonly Vector2 Right = new Vector2(1f, 0f);
         private static readonly Vector2 Up = new Vector2(0f, 1f);
+        private static readonly Vector2 Left = new Vector2(-1f, 0f);
 
         [Test]
         public void TheKitInputActionsHaveEveryAction()
@@ -70,7 +71,7 @@ namespace Tactics.Tests
         {
             var controls = Controls.Load(ShippedInput(), RulesSpec.Default);
             var actions = controls.Actions;
-            controls.Repeat.Step(Right, 0f);
+            Controls.StepCursor(controls.Repeat, Right, 0f);
             Assert.That(controls.Repeat.IsHeld, Is.True);
 
             controls.Disable();
@@ -100,16 +101,16 @@ namespace Tactics.Tests
         {
             const float frame = 0.001f;
             var rules = ShippedRules();
-            var repeat = new CursorRepeat(rules);
+            var repeat = Controls.RepeatFor(rules);
 
-            Assert.That(repeat.Step(Right, frame).HasValue, Is.True, "the first tilt moves at once");
+            Assert.That(Controls.StepCursor(repeat, Right, frame).HasValue, Is.True, "the first tilt moves at once");
 
             var elapsed = 0.0;
             var moves = new List<double>();
             while (moves.Count < 3 && elapsed < 10.0)
             {
                 elapsed += frame;
-                if (repeat.Step(Right, frame).HasValue)
+                if (Controls.StepCursor(repeat, Right, frame).HasValue)
                 {
                     moves.Add(elapsed);
                 }
@@ -122,56 +123,72 @@ namespace Tactics.Tests
         }
 
         [Test]
+        public void TheTimingIsReadFromTheRulesNotTheDefaults()
+        {
+            var rules = Rules(0.75f, 0.5f);
+            Assert.That(rules.CursorRepeatDelaySeconds, Is.Not.EqualTo(RulesSpec.DefaultCursorRepeatDelaySeconds));
+            Assert.That(rules.CursorRepeatIntervalSeconds, Is.Not.EqualTo(RulesSpec.DefaultCursorRepeatIntervalSeconds));
+
+            var repeat = Controls.RepeatFor(rules);
+
+            Assert.That(repeat.DelaySeconds, Is.EqualTo(0.75f));
+            Assert.That(repeat.IntervalSeconds, Is.EqualTo(0.5f));
+            Assert.That(Controls.StepCursor(repeat, Left, 0f), Is.EqualTo(Command.Move(-1, 0)), "the first tilt moves at once");
+            Assert.That(Controls.StepCursor(repeat, Left, RulesSpec.DefaultCursorRepeatDelaySeconds), Is.Null, "the default delay has passed, but not the configured one");
+            Assert.That(Controls.StepCursor(repeat, Left, 0.25f), Is.Null, "0.6 s held");
+            Assert.That(Controls.StepCursor(repeat, Left, 0.25f), Is.EqualTo(Command.Move(-1, 0)), "0.85 s held: past the configured delay");
+        }
+
+        [Test]
+        public void TheTimingWrittenInRulesJsonReachesTheRepeat()
+        {
+            var rules = RulesJson.Parse(
+                "{ \"" + RulesJson.CursorRepeatDelaySecondsItem + "\": 0.75, \"" + RulesJson.CursorRepeatIntervalSecondsItem + "\": 0.5 }",
+                "rules.json");
+
+            using (var controls = Controls.Load(ShippedInput(), rules))
+            {
+                Assert.That(controls.Repeat.DelaySeconds, Is.EqualTo(0.75f));
+                Assert.That(controls.Repeat.IntervalSeconds, Is.EqualTo(0.5f));
+            }
+        }
+
+        [Test]
+        public void TheDefaultRulesUseTheCoreRepeatDefaults()
+        {
+            var repeat = Controls.RepeatFor(RulesSpec.Default);
+
+            Assert.That(repeat.DelaySeconds, Is.EqualTo(GameKit.Core.HeldRepeat.DefaultDelaySeconds));
+            Assert.That(repeat.IntervalSeconds, Is.EqualTo(GameKit.Core.HeldRepeat.DefaultIntervalSeconds));
+        }
+
+        [Test]
         public void RepeatsAfterTheDelayThenEveryInterval()
         {
-            var repeat = new CursorRepeat(Rules(0.5f, 0.25f));
+            var repeat = Controls.RepeatFor(Rules(0.5f, 0.25f));
 
-            Assert.That(repeat.Step(Right, 0f), Is.EqualTo(Command.Move(1, 0)));
-            Assert.That(repeat.Step(Right, 0.25f), Is.Null, "0.25 s held");
-            Assert.That(repeat.Step(Right, 0.125f), Is.Null, "0.375 s held");
-            Assert.That(repeat.Step(Right, 0.125f), Is.EqualTo(Command.Move(1, 0)), "0.5 s held: the delay has passed");
-            Assert.That(repeat.Step(Right, 0.125f), Is.Null, "0.625 s held");
-            Assert.That(repeat.Step(Right, 0.125f), Is.EqualTo(Command.Move(1, 0)), "0.75 s held: one interval later");
-            Assert.That(repeat.Step(Right, 0.25f), Is.EqualTo(Command.Move(1, 0)), "1 s held: another interval later");
-        }
-
-        [Test]
-        public void ALongerDelayPushesTheFirstRepeatBack()
-        {
-            var shortDelay = new CursorRepeat(Rules(0.25f, 0.125f));
-            var longDelay = new CursorRepeat(Rules(0.5f, 0.125f));
-            shortDelay.Step(Right, 0f);
-            longDelay.Step(Right, 0f);
-
-            Assert.That(shortDelay.Step(Right, 0.25f).HasValue, Is.True);
-            Assert.That(longDelay.Step(Right, 0.25f).HasValue, Is.False);
-            Assert.That(longDelay.Step(Right, 0.25f).HasValue, Is.True);
-        }
-
-        [Test]
-        public void ALongFrameMovesOnlyOneCellAndDropsTheBacklog()
-        {
-            var repeat = new CursorRepeat(Rules(0.5f, 0.25f));
-            repeat.Step(Right, 0f);
-
-            Assert.That(repeat.Step(Right, 2f).HasValue, Is.True, "a 2 s frame moves one cell, not five");
-            Assert.That(repeat.Step(Right, 0.125f).HasValue, Is.False, "the skipped repeats are not paid back");
-            Assert.That(repeat.Step(Right, 0.125f).HasValue, Is.True, "one interval after the long frame");
+            Assert.That(Controls.StepCursor(repeat, Right, 0f), Is.EqualTo(Command.Move(1, 0)));
+            Assert.That(Controls.StepCursor(repeat, Right, 0.25f), Is.Null, "0.25 s held");
+            Assert.That(Controls.StepCursor(repeat, Right, 0.125f), Is.Null, "0.375 s held");
+            Assert.That(Controls.StepCursor(repeat, Right, 0.125f), Is.EqualTo(Command.Move(1, 0)), "0.5 s held: the delay has passed");
+            Assert.That(Controls.StepCursor(repeat, Right, 0.125f), Is.Null, "0.625 s held");
+            Assert.That(Controls.StepCursor(repeat, Right, 0.125f), Is.EqualTo(Command.Move(1, 0)), "0.75 s held: one interval later");
+            Assert.That(Controls.StepCursor(repeat, Right, 0.25f), Is.EqualTo(Command.Move(1, 0)), "1 s held: another interval later");
         }
 
         [Test]
         public void ReleasingOrTurningStartsAgain()
         {
-            var repeat = new CursorRepeat(Rules(0.5f, 0.25f));
-            repeat.Step(Right, 0f);
-            repeat.Step(Right, 0.25f);
+            var repeat = Controls.RepeatFor(Rules(0.5f, 0.25f));
+            Controls.StepCursor(repeat, Right, 0f);
+            Controls.StepCursor(repeat, Right, 0.25f);
 
-            Assert.That(repeat.Step(Up, 0f), Is.EqualTo(Command.Move(0, -1)), "a new direction moves at once");
-            Assert.That(repeat.Step(Up, 0.25f), Is.Null, "and waits the whole delay again");
+            Assert.That(Controls.StepCursor(repeat, Up, 0f), Is.EqualTo(Command.Move(0, -1)), "a new direction moves at once");
+            Assert.That(Controls.StepCursor(repeat, Up, 0.25f), Is.Null, "and waits the whole delay again");
 
-            Assert.That(repeat.Step(Vector2.zero, 0.25f), Is.Null);
+            Assert.That(Controls.StepCursor(repeat, Vector2.zero, 0.25f), Is.Null);
             Assert.That(repeat.IsHeld, Is.False);
-            Assert.That(repeat.Step(Up, 0f), Is.EqualTo(Command.Move(0, -1)), "tilting again after letting go moves at once");
+            Assert.That(Controls.StepCursor(repeat, Up, 0f), Is.EqualTo(Command.Move(0, -1)), "tilting again after letting go moves at once");
         }
 
         [TestCase(1f, 0f, 1, 0)]
@@ -184,29 +201,30 @@ namespace Tactics.Tests
         [TestCase(-0.7071f, 0.7071f, -1, 0)]
         public void ADiagonalSnapsToTheStrongerAxis(float x, float y, int dx, int dy)
         {
-            var repeat = new CursorRepeat(RulesSpec.Default);
+            var repeat = Controls.RepeatFor(RulesSpec.Default);
 
-            Assert.That(repeat.Step(new Vector2(x, y), 0f), Is.EqualTo(Command.Move(dx, dy)));
+            Assert.That(Controls.StepCursor(repeat, new Vector2(x, y), 0f), Is.EqualTo(Command.Move(dx, dy)));
         }
 
         [Test]
         public void NoTiltMovesNothing()
         {
-            var repeat = new CursorRepeat(RulesSpec.Default);
+            var repeat = Controls.RepeatFor(RulesSpec.Default);
 
-            Assert.That(repeat.Step(Vector2.zero, 1f), Is.Null);
-            Assert.That(repeat.Step(new Vector2(float.NaN, 0f), 1f), Is.Null);
+            Assert.That(Controls.StepCursor(repeat, Vector2.zero, 1f), Is.Null);
+            Assert.That(Controls.StepCursor(repeat, new Vector2(float.NaN, 0f), 1f), Is.Null);
         }
 
         [Test]
         public void RefusesABadFrameTime()
         {
-            var repeat = new CursorRepeat(RulesSpec.Default);
+            var repeat = Controls.RepeatFor(RulesSpec.Default);
 
-            Assert.Throws<ArgumentOutOfRangeException>(() => repeat.Step(Right, -0.1f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => repeat.Step(Right, float.NaN));
-            Assert.Throws<ArgumentOutOfRangeException>(() => repeat.Step(Right, float.PositiveInfinity));
-            Assert.Throws<ArgumentNullException>(() => new CursorRepeat(null));
+            Assert.Throws<ArgumentOutOfRangeException>(() => Controls.StepCursor(repeat, Right, -0.1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => Controls.StepCursor(repeat, Right, float.NaN));
+            Assert.Throws<ArgumentOutOfRangeException>(() => Controls.StepCursor(repeat, Right, float.PositiveInfinity));
+            Assert.Throws<ArgumentNullException>(() => Controls.RepeatFor(null));
+            Assert.Throws<ArgumentNullException>(() => Controls.StepCursor(null, Right, 0f));
         }
 
         private static void AssertBound(Controls controls, string action, params string[] paths)
