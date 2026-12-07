@@ -11,12 +11,12 @@ namespace GameKit.Core.Tests
         private static readonly string[] _expectedItemNames = { "standard", "redGreen", "blueYellow" };
 
         private static readonly string[] _expectedPaletteItemNames =
-            { "friendly", "enemy", "neutral", "highlight", "objective", "danger", "contested", "safe", "usesMarks", "colorVision" };
+            { "friendly", "enemy", "neutral", "highlight", "objective", "danger", "contested", "safe", "usesMarks", "sides", "colorVision" };
 
         private static readonly string[] _expectedColorVisionItemNames = { "protan", "deutan", "tritan" };
 
         private static readonly string[] _expectedVisionPaletteItemNames =
-            { "friendly", "enemy", "neutral", "highlight", "objective", "danger", "contested", "safe", "usesMarks" };
+            { "friendly", "enemy", "neutral", "highlight", "objective", "danger", "contested", "safe", "usesMarks", "sides" };
 
         [Test]
         public void TheItemNamesAndThePathAreFixed()
@@ -49,6 +49,36 @@ namespace GameKit.Core.Tests
             Assert.That(redGreen.Contested, Is.EqualTo(new PaletteColor(1f, 0f, 1f)));
             Assert.That(redGreen.Safe, Is.EqualTo(PaletteColor.FromBytes(0, 160, 160)));
             Assert.That(redGreen.UsesMarks, Is.False);
+        }
+
+        [Test]
+        public void ReadsTheSideColorsInOrder()
+        {
+            var palettes = TeamPaletteJson.Parse("{\"standard\": {\"sides\": [\"#FF0000\", [0, 0, 1], \"#00ff00\"]}}", _source);
+            var standard = palettes[0];
+
+            Assert.That(standard.Sides, Is.EqualTo(new[] { new PaletteColor(1f, 0f, 0f), new PaletteColor(0f, 0f, 1f), new PaletteColor(0f, 1f, 0f) }));
+            Assert.That(standard.SideColor(3), Is.EqualTo(new PaletteColor(1f, 0f, 0f)));
+            Assert.That(palettes[1].Sides, Is.EqualTo(TeamPalette.RedGreen.Sides));
+        }
+
+        [Test]
+        public void LeftOutSidesKeepTheDefaultSidesOfThePalette()
+        {
+            var standard = TeamPaletteJson.Parse("{\"standard\": {\"enemy\": \"#00FF00\"}}", _source)[0];
+
+            Assert.That(standard.Sides, Is.EqualTo(TeamPalette.Standard.Sides));
+        }
+
+        [TestCase("{\"standard\": {\"sides\": []}}", "standard.sides")]
+        [TestCase("{\"standard\": {\"sides\": \"#FF0000\"}}", "standard.sides")]
+        [TestCase("{\"standard\": {\"sides\": [\"#FF0000\", \"red\"]}}", "standard.sides[1]")]
+        [TestCase("{\"standard\": {\"sides\": [[1, 0]]}}", "standard.sides[0]")]
+        public void RejectsSidesThatAreNotAListOfColors(string json, string item)
+        {
+            var e = Assert.Throws<TuningJsonException>(() => TeamPaletteJson.Parse(json, _source));
+
+            Assert.That(e.Item, Is.EqualTo(item));
         }
 
         [Test]

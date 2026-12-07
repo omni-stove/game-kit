@@ -2,10 +2,10 @@ using System;
 using UnityEngine;
 using MapPoint = System.Numerics.Vector2;
 
-namespace Rts.Runtime
+namespace GameKit.Runtime
 {
     // マップの座標 (マスの幅を 1 とし、Y が rows の下へ増える) とワールドの座標の行き来。
-    // rows の 1 行目を奥 (+z) にするのは、JSON の見た目と、回していないカメラから見た地図の向きをそろえるため。
+    // rows の 1 行目を奥 (+z) にするのは、地図のデータの見た目と、回していないカメラから見た地図の向きをそろえるため。
     public readonly struct MapFrame
     {
         public MapFrame(int width, int height)

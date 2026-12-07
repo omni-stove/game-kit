@@ -33,6 +33,8 @@ namespace GameKit.Core
 
         public const string UsesMarksItem = "usesMarks";
 
+        public const string SidesItem = "sides";
+
         public const string ColorVisionItem = "colorVision";
 
         // 保存 (ControlSettingsJson) と同じ名前にし、設定ファイルと palettes.json で同じモードを同じ語で書けるようにする。
@@ -64,6 +66,7 @@ namespace GameKit.Core
             ContestedItem,
             SafeItem,
             UsesMarksItem,
+            SidesItem,
             ColorVisionItem,
         };
 
@@ -87,6 +90,7 @@ namespace GameKit.Core
             ContestedItem,
             SafeItem,
             UsesMarksItem,
+            SidesItem,
         };
 
         private static readonly ColorVisionMode[] _visionModes =
@@ -166,18 +170,46 @@ namespace GameKit.Core
                 ReadColor(fields, DangerItem, fallback.Danger),
                 ReadColor(fields, ContestedItem, fallback.Contested),
                 ReadColor(fields, SafeItem, fallback.Safe),
-                fields.ReadBool(UsesMarksItem, fallback.UsesMarks));
+                fields.ReadBool(UsesMarksItem, fallback.UsesMarks),
+                ReadSides(fields, fallback.Sides));
         }
 
-        private static PaletteColor ReadColor(ServerDataJson.Fields fields, string name, PaletteColor fallback)
+        private static IReadOnlyList<PaletteColor> ReadSides(ServerDataJson.Fields fields, IReadOnlyList<PaletteColor> fallback)
         {
-            var node = fields.Find(name);
+            var node = fields.Find(SidesItem);
             if (node == null)
             {
                 return fallback;
             }
 
-            var item = fields.ItemPath(name);
+            var item = fields.ItemPath(SidesItem);
+            if (node.Kind != JsonNodeKind.Array)
+            {
+                throw fields.Invalid(item, node, $"must be an array of colors ({_colorForms}), but is {node.Describe()}");
+            }
+
+            if (node.Elements.Count == 0)
+            {
+                throw fields.Invalid(item, node, "must have at least one color");
+            }
+
+            var sides = new PaletteColor[node.Elements.Count];
+            for (var i = 0; i < sides.Length; i++)
+            {
+                sides[i] = ToColor(fields, item + "[" + i.ToString(CultureInfo.InvariantCulture) + "]", node.Elements[i]);
+            }
+
+            return sides;
+        }
+
+        private static PaletteColor ReadColor(ServerDataJson.Fields fields, string name, PaletteColor fallback)
+        {
+            var node = fields.Find(name);
+            return node == null ? fallback : ToColor(fields, fields.ItemPath(name), node);
+        }
+
+        private static PaletteColor ToColor(ServerDataJson.Fields fields, string item, JsonNode node)
+        {
             switch (node.Kind)
             {
                 case JsonNodeKind.String:

@@ -33,6 +33,11 @@ namespace GameKit.Runtime
             return new System.Numerics.Vector2(value.x, value.y);
         }
 
+        public static UnityEngine.Color ToUnity(this GameKit.Core.PaletteColor value)
+        {
+            return new UnityEngine.Color(value.R, value.G, value.B, 1f);
+        }
+
         // yaw はラジアンで、Y 軸まわりの向き。GameKit.Core は Unity の度を使わずラジアンで持つので、ここで度に直す。
         public static UnityEngine.Quaternion YawRotation(float yaw)
         {
