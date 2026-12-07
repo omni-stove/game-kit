@@ -1,0 +1,111 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace GameKit.Runtime.Tests
+{
+    public sealed class LookEntriesTests
+    {
+        private readonly List<Object> _made = new List<Object>();
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var made in _made)
+            {
+                if (made != null)
+                {
+                    Object.DestroyImmediate(made);
+                }
+            }
+
+            _made.Clear();
+        }
+
+        [Test]
+        public void AnEntryIsFoundByItsExactId()
+        {
+            var walker = Make("Walker");
+            var entries = new[] { new LookEntry<GameObject>("enemy.walker", walker) };
+
+            Assert.That(LookEntries.Find(entries, "enemy.walker"), Is.SameAs(walker));
+            Assert.That(LookEntries.Find(entries, "ENEMY.WALKER"), Is.Null, "ids are matched exactly");
+            Assert.That(LookEntries.Find(entries, "enemy.walker "), Is.Null);
+        }
+
+        [Test]
+        public void AnEmptyOrMissingIdFindsNothing()
+        {
+            var walker = Make("Walker");
+            var entries = new[] { new LookEntry<GameObject>("enemy.walker", walker), new LookEntry<GameObject>(string.Empty, walker) };
+
+            Assert.That(LookEntries.Find(entries, string.Empty), Is.Null, "an empty id matches no entry, even one with an empty id");
+            Assert.That(LookEntries.Find(entries, null), Is.Null);
+            Assert.That(LookEntries.Find(entries, "enemy.chaser"), Is.Null);
+        }
+
+        [Test]
+        public void NoListOrAnEmptyListFindsNothing()
+        {
+            Assert.That(LookEntries.Find<GameObject>(null, "enemy.walker"), Is.Null);
+            Assert.That(LookEntries.Find(new List<LookEntry<GameObject>>(), "enemy.walker"), Is.Null);
+        }
+
+        [Test]
+        public void ARowWithAnEmptyAssetOrNoRowIsSkippedSoALaterRowIsUsed()
+        {
+            var walker = Make("Walker");
+            var entries = new List<LookEntry<GameObject>>
+            {
+                new LookEntry<GameObject>("enemy.walker", null),
+                null,
+                new LookEntry<GameObject>("enemy.walker", walker),
+                new LookEntry<GameObject>("enemy.chaser", null),
+            };
+
+            Assert.That(LookEntries.Find(entries, "enemy.walker"), Is.SameAs(walker));
+            Assert.That(LookEntries.Find(entries, "enemy.chaser"), Is.Null, "a row with no asset is a stand-in");
+        }
+
+        [Test]
+        public void TheFirstRowWithTheIdWins()
+        {
+            var first = Make("First");
+            var second = Make("Second");
+            var entries = new[] { new LookEntry<GameObject>("enemy.walker", first), new LookEntry<GameObject>("enemy.walker", second) };
+
+            Assert.That(LookEntries.Find(entries, "enemy.walker"), Is.SameAs(first));
+        }
+
+        [Test]
+        public void ADestroyedAssetCountsAsEmptyAndReadsAsARealNull()
+        {
+            var gone = new GameObject("Gone");
+            var entries = new[] { new LookEntry<GameObject>("enemy.walker", gone) };
+            Object.DestroyImmediate(gone);
+
+            Assert.That(ReferenceEquals(LookEntries.Find(entries, "enemy.walker"), null), Is.True, "so a caller's ?? falls back to the shared asset");
+        }
+
+        [Test]
+        public void AnyAssetTypeCanBeLookedUp()
+        {
+            var texture = new Texture2D(2, 2);
+            _made.Add(texture);
+            var sprite = Sprite.Create(texture, new Rect(0f, 0f, 2f, 2f), new Vector2(0.5f, 0.5f));
+            _made.Add(sprite);
+            var entries = new[] { new LookEntry<Sprite>("wall", sprite) };
+
+            Assert.That(LookEntries.Find(entries, "wall"), Is.SameAs(sprite));
+            Assert.That(LookEntries.Find(entries, "floor"), Is.Null);
+        }
+
+        private GameObject Make(string name)
+        {
+            var made = new GameObject(name);
+            _made.Add(made);
+            return made;
+        }
+    }
+}

@@ -15,7 +15,7 @@ namespace Action3D.Runtime
         private AssetOverride<GameObject> _block;
 
         [SerializeField]
-        private List<LookEntry> _stageBlocks = new List<LookEntry>();
+        private List<LookEntry<GameObject>> _stageBlocks = new List<LookEntry<GameObject>>();
 
         [SerializeField]
         private AssetOverride<GameObject> _platform;
@@ -39,7 +39,7 @@ namespace Action3D.Runtime
         private AssetOverride<GameObject> _enemy;
 
         [SerializeField]
-        private List<LookEntry> _enemies = new List<LookEntry>();
+        private List<LookEntry<GameObject>> _enemies = new List<LookEntry<GameObject>>();
 
         [SerializeField]
         private AssetOverride<Material> _material;
@@ -50,7 +50,7 @@ namespace Action3D.Runtime
 
         public Look(
             GameObject block = null,
-            IEnumerable<LookEntry> stageBlocks = null,
+            IEnumerable<LookEntry<GameObject>> stageBlocks = null,
             GameObject platform = null,
             GameObject door = null,
             GameObject checkpoint = null,
@@ -58,11 +58,11 @@ namespace Action3D.Runtime
             GameObject coin = null,
             GameObject player = null,
             GameObject enemy = null,
-            IEnumerable<LookEntry> enemies = null,
+            IEnumerable<LookEntry<GameObject>> enemies = null,
             Material material = null)
         {
             _block = block;
-            _stageBlocks = new List<LookEntry>(stageBlocks ?? Array.Empty<LookEntry>());
+            _stageBlocks = new List<LookEntry<GameObject>>(stageBlocks ?? Array.Empty<LookEntry<GameObject>>());
             _platform = platform;
             _door = door;
             _checkpoint = checkpoint;
@@ -70,14 +70,14 @@ namespace Action3D.Runtime
             _coin = coin;
             _player = player;
             _enemy = enemy;
-            _enemies = new List<LookEntry>(enemies ?? Array.Empty<LookEntry>());
+            _enemies = new List<LookEntry<GameObject>>(enemies ?? Array.Empty<LookEntry<GameObject>>());
             _material = material;
         }
 
         // ステージごとの差し替え (StageBlocks) に visualId が無いステージの箱に使う。
         public AssetOverride<GameObject> Block => _block;
 
-        public IReadOnlyList<LookEntry> StageBlocks => _stageBlocks;
+        public IReadOnlyList<LookEntry<GameObject>> StageBlocks => _stageBlocks;
 
         public AssetOverride<GameObject> Platform => _platform;
 
@@ -95,34 +95,18 @@ namespace Action3D.Runtime
         // 種類ごとの差し替え (Enemies) に visualId が無い敵に使う。
         public AssetOverride<GameObject> Enemy => _enemy;
 
-        public IReadOnlyList<LookEntry> Enemies => _enemies;
+        public IReadOnlyList<LookEntry<GameObject>> Enemies => _enemies;
 
         public AssetOverride<Material> Material => _material;
 
         public GameObject BlockPrefab(string stageVisualId)
         {
-            return Pick(_stageBlocks, stageVisualId, _block);
+            return LookEntries.Find(_stageBlocks, stageVisualId) ?? _block.Asset;
         }
 
         public GameObject EnemyPrefab(string visualId)
         {
-            return Pick(_enemies, visualId, _enemy);
-        }
-
-        private static GameObject Pick(List<LookEntry> entries, string visualId, AssetOverride<GameObject> shared)
-        {
-            if (!string.IsNullOrEmpty(visualId) && entries != null)
-            {
-                foreach (var entry in entries)
-                {
-                    if (entry != null && entry.Prefab.IsSet && string.Equals(entry.VisualId, visualId, StringComparison.Ordinal))
-                    {
-                        return entry.Prefab.Asset;
-                    }
-                }
-            }
-
-            return shared.Asset;
+            return LookEntries.Find(_enemies, visualId) ?? _enemy.Asset;
         }
     }
 }

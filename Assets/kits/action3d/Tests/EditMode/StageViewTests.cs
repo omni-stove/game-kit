@@ -122,9 +122,9 @@ namespace Action3D.Tests
             var spiny = Prefab("CustomSpiny");
             var look = new Look(
                 block: sharedBlock,
-                stageBlocks: new[] { null, new LookEntry("stage.other", Prefab("OtherBlock")), new LookEntry(ViewWorld.StageVisualId, testBlock) },
+                stageBlocks: new[] { null, new LookEntry<GameObject>("stage.other", Prefab("OtherBlock")), new LookEntry<GameObject>(ViewWorld.StageVisualId, testBlock) },
                 enemy: sharedEnemy,
-                enemies: new[] { new LookEntry(ViewWorld.WalkerVisualId, null), new LookEntry(ViewWorld.SpinyVisualId, spiny) });
+                enemies: new[] { new LookEntry<GameObject>(ViewWorld.WalkerVisualId, null), new LookEntry<GameObject>(ViewWorld.SpinyVisualId, spiny) });
 
             Assert.That(look.BlockPrefab(ViewWorld.StageVisualId), Is.SameAs(testBlock));
             Assert.That(look.BlockPrefab("stage.unknown"), Is.SameAs(sharedBlock));

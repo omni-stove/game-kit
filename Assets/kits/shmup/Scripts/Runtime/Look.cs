@@ -12,7 +12,7 @@ namespace Shmup.Runtime
     public sealed class Look
     {
         [SerializeField]
-        private List<LookEntry> _entries = new List<LookEntry>();
+        private List<LookEntry<GameObject>> _entries = new List<LookEntry<GameObject>>();
 
         [SerializeField, Tooltip("遊ぶ範囲の背景。中心を原点にした 1 x 1 の板として作り、範囲の大きさに伸ばす")]
         private AssetOverride<GameObject> _field;
@@ -24,36 +24,20 @@ namespace Shmup.Runtime
         {
         }
 
-        public Look(IEnumerable<LookEntry> entries = null, GameObject field = null, Material material = null)
+        public Look(IEnumerable<LookEntry<GameObject>> entries = null, GameObject field = null, Material material = null)
         {
-            _entries = new List<LookEntry>(entries ?? Array.Empty<LookEntry>());
+            _entries = new List<LookEntry<GameObject>>(entries ?? Array.Empty<LookEntry<GameObject>>());
             _field = field;
             _material = material;
         }
 
-        public IReadOnlyList<LookEntry> Entries => _entries ?? (IReadOnlyList<LookEntry>)Array.Empty<LookEntry>();
+        public IReadOnlyList<LookEntry<GameObject>> Entries => _entries ?? (IReadOnlyList<LookEntry<GameObject>>)Array.Empty<LookEntry<GameObject>>();
 
         public AssetOverride<GameObject> Field => _field;
 
         public AssetOverride<Material> Material => _material;
 
         // 入っていない Id や、プレハブの欄が空の行は null を返し、呼ぶ側に仮の形を作らせる。
-        public GameObject Prefab(string visualId)
-        {
-            if (string.IsNullOrEmpty(visualId) || _entries == null)
-            {
-                return null;
-            }
-
-            foreach (var entry in _entries)
-            {
-                if (entry != null && entry.Prefab.IsSet && string.Equals(entry.VisualId, visualId, StringComparison.Ordinal))
-                {
-                    return entry.Prefab.Asset;
-                }
-            }
-
-            return null;
-        }
+        public GameObject Prefab(string visualId) => LookEntries.Find(_entries, visualId);
     }
 }

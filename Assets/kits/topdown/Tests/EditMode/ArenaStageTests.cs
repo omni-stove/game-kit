@@ -62,7 +62,7 @@ namespace TopDown.Tests
         public void ASwappedInEnemyPrefabIsPickedByItsVisualId()
         {
             _prefab = new GameObject("CustomStalker");
-            var look = new Look(enemies: new[] { new LookEntry("enemy.stalker", _prefab) });
+            var look = new Look(enemies: new[] { new LookEntry<GameObject>("enemy.stalker", _prefab) });
             var game = new Game(Content.Default);
 
             _stage = ArenaStage.Create(game, look);

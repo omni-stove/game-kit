@@ -127,8 +127,8 @@ namespace TopDown.Tests
                 enemies: new[]
                 {
                     null,
-                    new LookEntry("enemy.grunt", null),
-                    new LookEntry("enemy.stalker", stalker),
+                    new LookEntry<GameObject>("enemy.grunt", null),
+                    new LookEntry<GameObject>("enemy.stalker", stalker),
                 });
 
             Assert.That(look.EnemyPrefab("enemy.stalker"), Is.SameAs(stalker));
@@ -154,11 +154,11 @@ namespace TopDown.Tests
         [Test]
         public void AnEmptyEntryHasNoVisualIdAndNoPrefab()
         {
-            foreach (var entry in new[] { new LookEntry(), new LookEntry(null, null) })
+            foreach (var entry in new[] { new LookEntry<GameObject>(), new LookEntry<GameObject>(null, null) })
             {
-                Assert.That(entry.VisualId, Is.EqualTo(string.Empty));
-                Assert.That(entry.Prefab.IsSet, Is.False);
-                Assert.That(entry.Prefab.Asset, Is.Null);
+                Assert.That(entry.Id, Is.EqualTo(string.Empty));
+                Assert.That(entry.Asset.IsSet, Is.False);
+                Assert.That(entry.Asset.Asset, Is.Null);
             }
         }
 
@@ -167,11 +167,11 @@ namespace TopDown.Tests
         {
             var prefab = Prefab("CustomGrunt");
 
-            var entry = new LookEntry("enemy.grunt", prefab);
+            var entry = new LookEntry<GameObject>("enemy.grunt", prefab);
 
-            Assert.That(entry.VisualId, Is.EqualTo("enemy.grunt"));
-            Assert.That(entry.Prefab.IsSet, Is.True);
-            Assert.That(entry.Prefab.Asset, Is.SameAs(prefab));
+            Assert.That(entry.Id, Is.EqualTo("enemy.grunt"));
+            Assert.That(entry.Asset.IsSet, Is.True);
+            Assert.That(entry.Asset.Asset, Is.SameAs(prefab));
         }
 
         private GameObject Prefab(string name)

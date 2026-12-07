@@ -24,7 +24,7 @@ namespace Arena.Runtime
         private AssetOverride<GameObject> _robot;
 
         [SerializeField]
-        private List<LookEntry> _robots = new List<LookEntry>();
+        private List<LookEntry<GameObject>> _robots = new List<LookEntry<GameObject>>();
 
         [SerializeField]
         private AssetOverride<GameObject> _shot;
@@ -44,7 +44,7 @@ namespace Arena.Runtime
             GameObject wall = null,
             GameObject obstacle = null,
             GameObject robot = null,
-            IEnumerable<LookEntry> robots = null,
+            IEnumerable<LookEntry<GameObject>> robots = null,
             GameObject shot = null,
             GameObject healthBar = null,
             Material material = null)
@@ -53,7 +53,7 @@ namespace Arena.Runtime
             _wall = wall;
             _obstacle = obstacle;
             _robot = robot;
-            _robots = new List<LookEntry>(robots ?? Array.Empty<LookEntry>());
+            _robots = new List<LookEntry<GameObject>>(robots ?? Array.Empty<LookEntry<GameObject>>());
             _shot = shot;
             _healthBar = healthBar;
             _material = material;
@@ -68,7 +68,7 @@ namespace Arena.Runtime
         // 機体ごとの差し替え (Robots) に id が無い機体に使う。
         public AssetOverride<GameObject> Robot => _robot;
 
-        public IReadOnlyList<LookEntry> Robots => _robots;
+        public IReadOnlyList<LookEntry<GameObject>> Robots => _robots;
 
         public AssetOverride<GameObject> Shot => _shot;
 
@@ -79,18 +79,7 @@ namespace Arena.Runtime
 
         public GameObject RobotPrefab(string robotId)
         {
-            if (!string.IsNullOrEmpty(robotId) && _robots != null)
-            {
-                foreach (var entry in _robots)
-                {
-                    if (entry != null && entry.Prefab.IsSet && string.Equals(entry.RobotId, robotId, StringComparison.Ordinal))
-                    {
-                        return entry.Prefab.Asset;
-                    }
-                }
-            }
-
-            return _robot.Asset;
+            return LookEntries.Find(_robots, robotId) ?? _robot.Asset;
         }
     }
 }
