@@ -4,7 +4,7 @@ namespace Rpg.Core
 {
     // 戦闘の外でパーティを整えるモード。Game.Modes に差し込み、メニューが開いている間だけ装備・道具・店・宿の操作を受ける。
     // 戦闘の途中で装備や所持品を変えられないよう、開いていないときの操作は NotOpen で断る。
-    public sealed partial class MenuMode : IMode
+    public sealed partial class MenuMode : GameKit.Core.IMode<ModeKind, Game>
     {
         private ShopSpec _pendingShop;
         private InnSpec _pendingInn;

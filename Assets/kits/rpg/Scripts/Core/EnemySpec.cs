@@ -23,7 +23,7 @@ namespace Rpg.Core
             NameKey = SpecGuard.NameKey(nameKey);
             DescriptionKey = SpecGuard.NameKey(descriptionKey);
             VisualId = SpecGuard.ReferenceId(visualId);
-            Stats = ContentGuard.Stats(stats, nameof(stats));
+            Stats = StatValues.Listed(stats, nameof(stats));
             SkillIds = SpecLists.Ids(skillIds, false, nameof(skillIds));
             Experience = SpecGuard.NonNegative(experience, nameof(experience));
             Money = SpecGuard.NonNegative(money, nameof(money));
@@ -47,7 +47,7 @@ namespace Rpg.Core
 
         public StatValue FindStat(string statId)
         {
-            return ContentGuard.FindStat(Stats, statId);
+            return StatValues.Find(Stats, statId);
         }
     }
 }

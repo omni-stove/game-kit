@@ -6,7 +6,7 @@ namespace Rpg.Core
 {
     // フィールドのモード。位置とマップは進行 (Game) のものをそのまま使い、向きは進行のフラグに入れるので、進行の保存がそのまま載せる。
     // 出会いの乱数は種を受け取り、同じ種・同じ歩き方なら同じ歩数で出会うようにする。
-    public sealed class Field : IMode
+    public sealed class Field : IMode<ModeKind, Game>
     {
         private readonly List<FieldNpc> _npcs = new List<FieldNpc>();
         private readonly BehaviorRandom _random;

@@ -3,7 +3,7 @@ using System;
 namespace Rpg.Core
 {
     // 戦闘ごとの種は最初に渡した種から引き、同じ種で始めたゲームなら何度戦っても同じ流れになるようにする。
-    public sealed class BattleMode : IMode
+    public sealed class BattleMode : GameKit.Core.IMode<ModeKind, Game>
     {
         private readonly Random _seeds;
 
