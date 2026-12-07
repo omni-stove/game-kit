@@ -760,5 +760,6 @@ namespace Shooter.Runtime
         private static float SafeDivide(float value, float divisor)
         {
             return Mathf.Abs(divisor) > 1e-6f ? value / divisor : value;
-        }    }
+        }
+    }
 }

@@ -282,5 +282,6 @@ namespace Shooter.Runtime
         private MountedGunEnemyBehavior EnsureBehavior()
         {
             return _behavior ??= new MountedGunEnemyBehavior(Spec);
-        }    }
+        }
+    }
 }

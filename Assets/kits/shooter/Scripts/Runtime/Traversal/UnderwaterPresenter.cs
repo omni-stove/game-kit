@@ -370,5 +370,6 @@ namespace Shooter.Runtime.Traversal
                 UnityObjects.DestroySafely(_placeholder);
                 _placeholder = null;
             }
-        }    }
+        }
+    }
 }

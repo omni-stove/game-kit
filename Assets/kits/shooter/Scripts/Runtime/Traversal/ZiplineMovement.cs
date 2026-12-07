@@ -518,5 +518,6 @@ namespace Shooter.Runtime.Traversal
             }
 
             _enabledInteract = false;
-        }    }
+        }
+    }
 }

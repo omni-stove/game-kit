@@ -320,5 +320,6 @@ namespace Shooter.Runtime
         {
             StopFollowingSettings();
             DestroyMaterials();
-        }    }
+        }
+    }
 }

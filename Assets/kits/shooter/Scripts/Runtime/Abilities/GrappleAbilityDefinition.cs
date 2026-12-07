@@ -177,5 +177,6 @@ namespace Shooter.Runtime
             }
 
             return new GrappleAbility(spec, surfaces);
-        }    }
+        }
+    }
 }

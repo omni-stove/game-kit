@@ -297,5 +297,6 @@ namespace Shooter.Runtime
             rod.transform.localPosition = new Vector3(0f, 0f, -RodLength / 2f);
             rod.transform.localScale = new Vector3(RodThickness, RodLength / 2f, RodThickness);
             return root;
-        }    }
+        }
+    }
 }

@@ -281,5 +281,6 @@ namespace Shooter.Runtime
             }
 
             _visuals.Clear();
-        }    }
+        }
+    }
 }

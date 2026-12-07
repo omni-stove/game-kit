@@ -877,5 +877,6 @@ namespace Shooter.Runtime
             light.intensity = 1f;
             light.shadows = LightShadows.Soft;
             return lightObject;
-        }    }
+        }
+    }
 }

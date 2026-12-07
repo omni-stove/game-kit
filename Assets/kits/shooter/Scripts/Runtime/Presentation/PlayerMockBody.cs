@@ -785,7 +785,8 @@ namespace Shooter.Runtime
         {
             part.localPosition = pose.Position;
             part.localRotation = pose.Rotation;
-        }    }
+        }
+    }
 
     [Serializable]
     public sealed class PlayerMockBodyPrefabs

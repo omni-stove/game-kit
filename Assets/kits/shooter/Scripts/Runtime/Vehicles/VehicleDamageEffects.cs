@@ -203,5 +203,6 @@ namespace Shooter.Runtime
         private static bool IsUnder(Transform child, GameObject instance)
         {
             return instance != null && child.IsChildOf(instance.transform);
-        }    }
+        }
+    }
 }

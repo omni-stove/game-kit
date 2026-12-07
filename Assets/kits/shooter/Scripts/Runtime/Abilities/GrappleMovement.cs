@@ -176,5 +176,6 @@ namespace Shooter.Runtime
             _phase = Phase.Idle;
             Ended = reason;
             ReleaseVelocity = velocity;
-        }    }
+        }
+    }
 }

@@ -256,5 +256,6 @@ namespace Shooter.Runtime
         private static MockPartPose Blend(MockPartPose from, MockPartPose to, float t)
         {
             return new MockPartPose(Vector3.Lerp(from.Position, to.Position, t), Quaternion.Slerp(from.Rotation, to.Rotation, t));
-        }    }
+        }
+    }
 }

@@ -492,5 +492,6 @@ namespace Shooter.Runtime
             }
 
             return collider.GetComponentInParent<Damageable>();
-        }    }
+        }
+    }
 }

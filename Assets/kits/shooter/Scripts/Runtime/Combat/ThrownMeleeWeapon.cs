@@ -249,5 +249,6 @@ namespace Shooter.Runtime
             placeholder.transform.SetParent(parent, false);
             var thickness = radius * PlaceholderThicknessPerRadius;
             placeholder.transform.localScale = new Vector3(thickness, thickness, radius * PlaceholderLengthPerRadius);
-        }    }
+        }
+    }
 }

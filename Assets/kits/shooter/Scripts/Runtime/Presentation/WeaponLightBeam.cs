@@ -163,5 +163,6 @@ namespace Shooter.Runtime
 
             _visual = null;
             _builtLight = null;
-        }    }
+        }
+    }
 }

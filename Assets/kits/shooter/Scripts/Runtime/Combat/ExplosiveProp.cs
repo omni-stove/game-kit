@@ -354,7 +354,8 @@ namespace Shooter.Runtime
                 _structureDamageAtCenter,
                 _chainDelaySeconds,
                 _burnSeconds);
-        }    }
+        }
+    }
 
     public readonly struct ExplosivePropExplosion
     {

@@ -622,5 +622,6 @@ namespace Shooter.Runtime
             }
 
             _cullingChanged = null;
-        }    }
+        }
+    }
 }

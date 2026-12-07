@@ -249,5 +249,6 @@ namespace Shooter.Runtime
             var preview = _preview.gameObject;
             _preview = null;
             UnityObjects.DestroySafely(preview);
-        }    }
+        }
+    }
 }

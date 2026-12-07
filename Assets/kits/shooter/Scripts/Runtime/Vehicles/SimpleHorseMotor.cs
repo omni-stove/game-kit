@@ -246,5 +246,6 @@ namespace Shooter.Runtime
         private HorseSpec BuildSpec()
         {
             return _definition != null ? _definition.ToSpec() : HorseSpec.Default;
-        }    }
+        }
+    }
 }

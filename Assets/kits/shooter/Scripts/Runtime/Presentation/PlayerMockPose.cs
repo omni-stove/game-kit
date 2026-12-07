@@ -392,5 +392,6 @@ namespace Shooter.Runtime
         private static Vector3 ScaleHeight(Vector3 position, float scale)
         {
             return new Vector3(position.x, position.y * scale, position.z);
-        }    }
+        }
+    }
 }

@@ -436,5 +436,6 @@ namespace Shooter.Runtime
             {
                 throw new InvalidOperationException($"{LogTag} ParachuteMovement on '{name}' is not initialized");
             }
-        }    }
+        }
+    }
 }

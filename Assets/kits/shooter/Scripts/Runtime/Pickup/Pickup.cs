@@ -386,5 +386,6 @@ namespace Shooter.Runtime
 
                 return false;
             }
-        }    }
+        }
+    }
 }

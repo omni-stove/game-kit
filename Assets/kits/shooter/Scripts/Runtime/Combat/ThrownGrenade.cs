@@ -378,7 +378,8 @@ namespace Shooter.Runtime
             }
 
             return material;
-        }    }
+        }
+    }
 
     public readonly struct GrenadeExplosion
     {

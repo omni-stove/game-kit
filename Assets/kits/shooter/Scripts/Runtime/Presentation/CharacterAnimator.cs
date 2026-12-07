@@ -1212,5 +1212,6 @@ namespace Shooter.Runtime
             {
                 SetLayer(root.GetChild(i), layer);
             }
-        }    }
+        }
+    }
 }
