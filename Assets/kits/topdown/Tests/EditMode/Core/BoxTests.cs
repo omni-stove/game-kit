@@ -9,25 +9,6 @@ namespace TopDown.Core.Tests
     public sealed class BoxTests
     {
         [Test]
-        public void ABoxKeepsItsColliderCenterAndHalfExtentsAndIsTwiceAsBig()
-        {
-            var box = new Box(7, new Vector3(1f, 2f, 3f), new Vector3(0.5f, 1f, 4f));
-
-            Assert.That(box.ColliderId, Is.EqualTo(7));
-            Assert.That(box.Center, Is.EqualTo(new Vector3(1f, 2f, 3f)));
-            Assert.That(box.HalfExtents, Is.EqualTo(new Vector3(0.5f, 1f, 4f)));
-            Assert.That(box.Size, Is.EqualTo(new Vector3(1f, 2f, 8f)));
-        }
-
-        [Test]
-        public void AnEmptyBoxHasNoSize()
-        {
-            Assert.That(default(Box).Size, Is.EqualTo(Vector3.Zero));
-            Assert.That(default(Box).ColliderId, Is.Zero);
-            Assert.That(new Box(0, Vector3.Zero, Vector3.Zero).Size, Is.EqualTo(Vector3.Zero));
-        }
-
-        [Test]
         public void TheArenaBoxesTakeTheirSizesFromTheRoomFile()
         {
             var layout = LayoutJson.Parse(

@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -12,10 +13,10 @@ namespace Shooter.Core
 
         public AircraftCondition(float leftLift = 1f, float rightLift = 1f, float control = 1f, float thrust = 1f)
         {
-            RequireFraction(leftLift, nameof(leftLift));
-            RequireFraction(rightLift, nameof(rightLift));
-            RequireFraction(control, nameof(control));
-            RequireFraction(thrust, nameof(thrust));
+            SpecGuard.Fraction(leftLift, nameof(leftLift));
+            SpecGuard.Fraction(rightLift, nameof(rightLift));
+            SpecGuard.Fraction(control, nameof(control));
+            SpecGuard.Fraction(thrust, nameof(thrust));
             _leftLiftLoss = 1f - leftLift;
             _rightLiftLoss = 1f - rightLift;
             _controlLoss = 1f - control;
@@ -60,14 +61,6 @@ namespace Shooter.Core
         public static bool operator !=(AircraftCondition left, AircraftCondition right)
         {
             return !left.Equals(right);
-        }
-
-        private static void RequireFraction(float value, string name)
-        {
-            if (!(value >= 0f && value <= 1f))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be between 0 and 1");
-            }
         }
     }
 }

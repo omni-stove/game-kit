@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -58,9 +59,9 @@ namespace Shooter.Core
         // 振れた側へ傾けないと、銃が平行移動するだけで腕の振りにつられて見えない。
         public float BobRollLeftDegrees => -_bob.Side * _settings.BobRollDegrees * _bob.Weight * SwayScale;
 
-        private float SwayScale => Lerp(1f, _settings.AdsSwayScale, _ads);
+        private float SwayScale => 1f + ((_settings.AdsSwayScale - 1f) * _ads);
 
-        private float KickScale => Lerp(1f, _settings.AdsKickScale, _ads);
+        private float KickScale => 1f + ((_settings.AdsKickScale - 1f) * _ads);
 
         public void Tick(
             float deltaSeconds,
@@ -79,9 +80,9 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(horizontalSpeed), horizontalSpeed, "horizontalSpeed must be a non-negative finite number");
             }
 
-            RequireFinite(yawRightDegreesPerSecond, nameof(yawRightDegreesPerSecond));
-            RequireFinite(pitchUpDegreesPerSecond, nameof(pitchUpDegreesPerSecond));
-            RequireFinite(adsProgress, nameof(adsProgress));
+            SpecGuard.Finite(yawRightDegreesPerSecond, nameof(yawRightDegreesPerSecond));
+            SpecGuard.Finite(pitchUpDegreesPerSecond, nameof(pitchUpDegreesPerSecond));
+            SpecGuard.Finite(adsProgress, nameof(adsProgress));
 
             _ads = Math.Clamp(adsProgress, 0f, 1f);
             if (deltaSeconds == 0f)
@@ -124,19 +125,6 @@ namespace Shooter.Core
         {
             var next = target + ((current - target) * MathF.Exp(-sharpness * deltaSeconds));
             return MathF.Abs(next - target) < RestEpsilon ? target : next;
-        }
-
-        private static float Lerp(float a, float b, float t)
-        {
-            return a + ((b - a) * t);
-        }
-
-        private static void RequireFinite(float value, string name)
-        {
-            if (float.IsNaN(value) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, $"{name} must be finite");
-            }
         }
     }
 }

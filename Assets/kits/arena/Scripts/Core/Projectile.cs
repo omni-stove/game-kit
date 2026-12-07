@@ -56,7 +56,7 @@ namespace Arena.Core
         public float HitRadius => IsBurst ? Spec.BurstRadius : Spec.Radius;
 
         // target はロックオンしている相手。誘導と子機はこの中心へ曲がり、子機はこの機体に寄ると弾ける。
-        public void Advance(float deltaSeconds, RobotCapsule? target = null)
+        public void Advance(float deltaSeconds, BodyCapsule? target = null)
         {
             if (!(deltaSeconds >= 0f) || float.IsInfinity(deltaSeconds))
             {
@@ -126,7 +126,7 @@ namespace Arena.Core
         }
 
         // 当たったら弾は消える。撃った機体と、弾ける前の子機は当たらない。
-        public bool TryHit(RobotCapsule body, out ShotHit hit)
+        public bool TryHit(BodyCapsule body, out ShotHit hit)
         {
             hit = default;
             if (!(IsAlive || _hasLastSegment) || body.Id == OwnerId || (Kind == ShotKind.Pod && !IsBurst))

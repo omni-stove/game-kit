@@ -1,0 +1,35 @@
+{
+    "name": "GameKit.Navigation.Editor.Tests",
+    "rootNamespace": "GameKit.Navigation.Editor.Tests",
+    "references": [
+        "GameKit.Navigation",
+        "GameKit.Navigation.Editor",
+        "GameKit.Editor",
+        "GameKit.Runtime",
+        "Unity.AI.Navigation",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS",
+        "GAMEKIT_AI_NAVIGATION"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.ai.navigation",
+            "expression": "",
+            "define": "GAMEKIT_AI_NAVIGATION"
+        }
+    ],
+    "noEngineReferences": false
+}

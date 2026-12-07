@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -8,8 +9,8 @@ namespace Shooter.Core
     {
         public WaterBox(Vector3 min, Vector3 max, float surfaceY)
         {
-            RequireFinite(min, nameof(min));
-            RequireFinite(max, nameof(max));
+            SpecGuard.Finite(min, nameof(min));
+            SpecGuard.Finite(max, nameof(max));
             if (min.X > max.X || min.Y > max.Y || min.Z > max.Z)
             {
                 throw new ArgumentException($"min {min} must not exceed max {max} on any axis", nameof(min));
@@ -64,19 +65,6 @@ namespace Shooter.Core
             {
                 return (((Min.GetHashCode() * 397) ^ Max.GetHashCode()) * 397) ^ SurfaceY.GetHashCode();
             }
-        }
-
-        private static void RequireFinite(Vector3 value, string name)
-        {
-            if (!IsFinite(value.X) || !IsFinite(value.Y) || !IsFinite(value.Z))
-            {
-                throw new ArgumentException($"{name} {value} must be finite", name);
-            }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

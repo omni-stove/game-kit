@@ -1,0 +1,29 @@
+{
+    "name": "GameKit.Navigation.Editor",
+    "rootNamespace": "GameKit.Navigation.Editor",
+    "references": [
+        "GameKit.Navigation",
+        "GameKit.Runtime",
+        "GameKit.Editor",
+        "Unity.AI.Navigation"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "GAMEKIT_AI_NAVIGATION"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.ai.navigation",
+            "expression": "",
+            "define": "GAMEKIT_AI_NAVIGATION"
+        }
+    ],
+    "noEngineReferences": false
+}

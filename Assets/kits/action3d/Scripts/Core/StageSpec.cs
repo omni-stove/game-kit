@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Action3D.Core
 {
@@ -16,7 +17,7 @@ namespace Action3D.Core
             string id,
             Vector3 start,
             float fallLimit = DefaultFallLimit,
-            IReadOnlyList<Aabb> blocks = null,
+            IReadOnlyList<Aabb3> blocks = null,
             IReadOnlyList<PlatformSpec> platforms = null,
             IReadOnlyList<Checkpoint> checkpoints = null,
             IReadOnlyList<PickupSpec> stars = null,
@@ -54,7 +55,7 @@ namespace Action3D.Core
 
         public float FallLimit { get; }
 
-        public IReadOnlyList<Aabb> Blocks { get; }
+        public IReadOnlyList<Aabb3> Blocks { get; }
 
         public IReadOnlyList<PlatformSpec> Platforms { get; }
 
@@ -69,9 +70,9 @@ namespace Action3D.Core
         public IReadOnlyList<DoorSpec> Doors { get; }
 
         // 当たりの Stage を新しく作る。closed には閉じている扉の箱を渡し、壁として足す。
-        public Stage CreateStage(IEnumerable<Aabb> closed)
+        public Stage CreateStage(IEnumerable<Aabb3> closed)
         {
-            var blocks = new List<Aabb>(Blocks);
+            var blocks = new List<Aabb3>(Blocks);
             if (closed != null)
             {
                 blocks.AddRange(closed);
@@ -120,9 +121,9 @@ namespace Action3D.Core
             return null;
         }
 
-        private static ReadOnlyCollection<Aabb> Copy(IReadOnlyList<Aabb> items)
+        private static ReadOnlyCollection<Aabb3> Copy(IReadOnlyList<Aabb3> items)
         {
-            return new ReadOnlyCollection<Aabb>(items == null ? new List<Aabb>() : new List<Aabb>(items));
+            return new ReadOnlyCollection<Aabb3>(items == null ? new List<Aabb3>() : new List<Aabb3>(items));
         }
 
         private static ReadOnlyCollection<T> CopyUnique<T>(IReadOnlyList<T> items, Func<T, string> idOf, string paramName)

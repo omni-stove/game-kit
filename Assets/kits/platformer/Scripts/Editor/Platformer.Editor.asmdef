@@ -5,6 +5,7 @@
         "GameKit.Core",
         "GameKit.Editor",
         "GameKit.Runtime",
+        "GameKit.World",
         "Platformer.Core",
         "Platformer.Runtime"
     ],

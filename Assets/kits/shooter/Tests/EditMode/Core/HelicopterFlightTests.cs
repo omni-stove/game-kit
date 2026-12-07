@@ -305,7 +305,7 @@ namespace Shooter.Core.Tests
             Assert.Throws<ArgumentNullException>(() => HelicopterFlight.Compute(null, VehicleMotorInput.Idle, 1f, _north, _up, Vector3.Zero, Vector3.Zero, _gravity));
             Assert.Throws<ArgumentOutOfRangeException>(() => HelicopterFlight.Compute(_spec, VehicleMotorInput.Idle, 1.1f, _north, _up, Vector3.Zero, Vector3.Zero, _gravity));
             Assert.Throws<ArgumentOutOfRangeException>(() => HelicopterFlight.Compute(_spec, VehicleMotorInput.Idle, 1f, _north, _up, Vector3.Zero, Vector3.Zero, -1f));
-            Assert.Throws<ArgumentException>(() => HelicopterFlight.Compute(_spec, VehicleMotorInput.Idle, 1f, _north, _up, new Vector3(float.NaN, 0f, 0f), Vector3.Zero, _gravity));
+            Assert.Throws<ArgumentOutOfRangeException>(() => HelicopterFlight.Compute(_spec, VehicleMotorInput.Idle, 1f, _north, _up, new Vector3(float.NaN, 0f, 0f), Vector3.Zero, _gravity));
             Assert.Throws<ArgumentOutOfRangeException>(() => HelicopterFlight.Compute(_spec, VehicleMotorInput.Idle, 1f, _north, _up, Vector3.Zero, Vector3.Zero, _gravity, float.NaN));
         }
 

@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -36,9 +37,9 @@ namespace Shooter.Core
         // 引き寄せる向きに乗っている勢いはそのまま使う。向かう先の逆へ走っていても、0 から速め直すだけで逆向きには引かない。
         public void Start(Vector3 position, Vector3 velocity, Vector3 target)
         {
-            RequireFinite(position, nameof(position));
-            RequireFinite(velocity, nameof(velocity));
-            RequireFinite(target, nameof(target));
+            SpecGuard.Finite(position, nameof(position));
+            SpecGuard.Finite(velocity, nameof(velocity));
+            SpecGuard.Finite(target, nameof(target));
 
             var offset = target - position;
             var distance = offset.Length();
@@ -55,8 +56,8 @@ namespace Shooter.Core
         // 着いた Tick は止まる位置までちょうど動かし、速度を 0 にする (縁で止まる)。
         public Vector3 Step(Vector3 position, Vector3 target, float deltaSeconds)
         {
-            RequireFinite(position, nameof(position));
-            RequireFinite(target, nameof(target));
+            SpecGuard.Finite(position, nameof(position));
+            SpecGuard.Finite(target, nameof(target));
             if (!(deltaSeconds >= 0f) || float.IsInfinity(deltaSeconds))
             {
                 throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must be a non-negative finite number");
@@ -134,16 +135,6 @@ namespace Shooter.Core
             Ended = reason;
             Speed = 0f;
             Velocity = Vector3.Zero;
-        }
-
-        private static void RequireFinite(Vector3 value, string name)
-        {
-            if (float.IsNaN(value.X) || float.IsInfinity(value.X)
-                || float.IsNaN(value.Y) || float.IsInfinity(value.Y)
-                || float.IsNaN(value.Z) || float.IsInfinity(value.Z))
-            {
-                throw new ArgumentException($"{name} must be finite: {value}", name);
-            }
         }
     }
 }

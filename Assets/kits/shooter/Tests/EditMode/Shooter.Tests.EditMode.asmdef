@@ -24,7 +24,9 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "GameKit.Runtime",
-        "GameKit.Cloth"
+        "GameKit.Cloth",
+        "GameKit.Editor",
+        "GameKit.Navigation.Editor"
     ],
     "includePlatforms": [
         "Editor"

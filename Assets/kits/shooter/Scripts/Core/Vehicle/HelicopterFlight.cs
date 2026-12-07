@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -62,10 +63,10 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(rotor), rotor, "rotor must be between 0 and 1");
             }
 
-            RequireFinite(forward, nameof(forward));
-            RequireFinite(up, nameof(up));
-            RequireFinite(velocity, nameof(velocity));
-            RequireFinite(angularVelocity, nameof(angularVelocity));
+            SpecGuard.Finite(forward, nameof(forward));
+            SpecGuard.Finite(up, nameof(up));
+            SpecGuard.Finite(velocity, nameof(velocity));
+            SpecGuard.Finite(angularVelocity, nameof(angularVelocity));
             if (!(gravity >= 0f) || float.IsInfinity(gravity))
             {
                 throw new ArgumentOutOfRangeException(nameof(gravity), gravity, "gravity must be a non-negative finite number");
@@ -167,7 +168,7 @@ namespace Shooter.Core
                 throw new ArgumentNullException(nameof(spec));
             }
 
-            RequireFinite(up, nameof(up));
+            SpecGuard.Finite(up, nameof(up));
             var length = up.Length();
             if (!(length > 0f))
             {
@@ -201,9 +202,9 @@ namespace Shooter.Core
                 throw new ArgumentNullException(nameof(spec));
             }
 
-            RequireFinite(forward, nameof(forward));
-            RequireFinite(up, nameof(up));
-            RequireFinite(aim, nameof(aim));
+            SpecGuard.Finite(forward, nameof(forward));
+            SpecGuard.Finite(up, nameof(up));
+            SpecGuard.Finite(aim, nameof(aim));
             var flatAim = new Vector3(aim.X, 0f, aim.Z);
             if (!(flatAim.Length() > _minHeadingLength))
             {
@@ -225,19 +226,6 @@ namespace Shooter.Core
         private static float Clamp(float value, float min, float max)
         {
             return value < min ? min : value > max ? max : value;
-        }
-
-        private static void RequireFinite(Vector3 value, string name)
-        {
-            if (!IsFinite(value.X) || !IsFinite(value.Y) || !IsFinite(value.Z))
-            {
-                throw new ArgumentException($"{name} must be finite: {value}", name);
-            }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

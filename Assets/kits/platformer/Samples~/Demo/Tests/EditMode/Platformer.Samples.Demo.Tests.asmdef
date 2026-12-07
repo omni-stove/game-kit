@@ -4,6 +4,7 @@
     "references": [
         "GameKit.Core",
         "GameKit.Runtime",
+        "GameKit.World",
         "Platformer.Core",
         "Platformer.Runtime",
         "Platformer.Editor",

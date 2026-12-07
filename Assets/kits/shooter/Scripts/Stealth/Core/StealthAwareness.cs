@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -72,7 +73,7 @@ namespace Shooter.Core
 
             // 真上や真下を向いた正面は水平の向きを持たないので、前の向きを使い続ける。
             var flat = new Vector3(forward.X, 0f, forward.Z);
-            if (IsFinite(flat) && flat.LengthSquared() > 1e-8f)
+            if (WorldGeometry.IsFinite(flat) && flat.LengthSquared() > 1e-8f)
             {
                 _forward = Vector3.Normalize(flat);
             }
@@ -102,7 +103,7 @@ namespace Shooter.Core
         // 今の量が InvestigateLevel を超えていても下げずに場所だけを置き直す (Meter.Raise と同じ)。
         public bool Investigate(Vector3 position)
         {
-            if (!IsFinite(position))
+            if (!WorldGeometry.IsFinite(position))
             {
                 throw new ArgumentOutOfRangeException(nameof(position), position, "position must be finite");
             }
@@ -210,7 +211,7 @@ namespace Shooter.Core
             var self = perception.Self;
             var target = perception.Target.Value;
             var distance = Vector3.Distance(self, target);
-            if (!IsFinite(distance))
+            if (!WorldGeometry.IsFinite(distance))
             {
                 return AwarenessSighting.None;
             }
@@ -345,16 +346,6 @@ namespace Shooter.Core
             var previous = _published;
             _published = stage;
             StageChanged?.Invoke(previous, stage);
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return IsFinite(value.X) && IsFinite(value.Y) && IsFinite(value.Z);
         }
     }
 }
