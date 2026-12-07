@@ -192,7 +192,12 @@ namespace Arena.Core.Tests
             {
                 game.Start();
                 var gun = new InputFrame(Vector2.Zero, false, false, true, false, false);
-                game.Step(new[] { InputFrame.None, InputFrame.None, gun }, _step);
+                // 銃には撃つまでの間があるので、弾が出るまで数刻み待つ。
+                for (var i = 0; i < 12 && game.Projectiles.Count == 0; i++)
+                {
+                    game.Step(new[] { InputFrame.None, InputFrame.None, gun }, _step);
+                }
+
                 Assert.That(game.Projectiles, Is.Not.Empty, "the third robot fired");
             }
 
