@@ -359,6 +359,28 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void SkippingAnEventKeepsSkippingWhenAJumpPassesTheLabel()
+        {
+            var runner = Bind(
+                Shot("room", "wide", "after"),
+                Line("line.a"),
+                new StoryCommand(StoryCommands.JumpId, new StoryJump("later")),
+                Line("line.x", "after"),
+                Line("line.y"),
+                Shot("room", "close", label: "later"),
+                Line("line.b"),
+                Choice("choice.go"));
+            runner.Start();
+            _player.Tick(2f);
+            Assert.That(runner.Line.LineKey, Is.EqualTo("line.a"));
+
+            Assert.That(_director.SkipEvent(), Is.True);
+
+            Assert.That(runner.State, Is.EqualTo(StoryRunnerState.Choice));
+            Assert.That(runner.Index, Is.EqualTo(7));
+        }
+
+        [Test]
         public void SkippingAnEventToACameraCommandPlaysIt()
         {
             var runner = Bind(
@@ -627,9 +649,9 @@ namespace GameKit.Runtime.Tests
             return new StoryCommand(StoryCutsceneCommands.CutsceneId, new StoryCutscene(cutsceneId, skipTo), label);
         }
 
-        private static StoryCommand Shot(string cutsceneId, string shotId, string skipTo = null)
+        private static StoryCommand Shot(string cutsceneId, string shotId, string skipTo = null, string label = null)
         {
-            return new StoryCommand(StoryCutsceneCommands.ShotId, new StoryShot(cutsceneId, shotId, skipTo));
+            return new StoryCommand(StoryCutsceneCommands.ShotId, new StoryShot(cutsceneId, shotId, skipTo), label);
         }
 
         private static StoryCommand Line(string lineKey, string label = null)
