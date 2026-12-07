@@ -135,7 +135,9 @@ namespace GameKit.Core
 
             if (entry.ReviverId != reviverId)
             {
-                if (entry.ReviveTouched)
+                // 押し続けている人の ReviverId は Tick が残すので、空いているときだけ替える
+                // (前の刻みから押している人より先に別の人が呼ばれても、進みを横取りさせないため)。
+                if (entry.ReviverId.HasValue)
                 {
                     return ReviveStep.Rejected;
                 }
