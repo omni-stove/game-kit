@@ -108,7 +108,7 @@ namespace Platformer.Core.Tests
         [Test]
         public void EmptyTreesReadAsTheDefaultTrees()
         {
-            Assert.That(ContentJson.ParseTrees("{ \"trees\": [] }", "behaviors.json"), Is.SameAs(Brain.DefaultTrees));
+            Assert.That(BehaviorTreeJson.ParseOr("{ \"trees\": [] }", "behaviors.json", Brain.DefaultTrees), Is.SameAs(Brain.DefaultTrees));
         }
 
         [Test]

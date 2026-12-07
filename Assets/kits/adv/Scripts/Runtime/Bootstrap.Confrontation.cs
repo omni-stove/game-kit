@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Adv.Core;
+using GameKit.Core;
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Adv.Runtime
@@ -58,7 +60,7 @@ namespace Adv.Runtime
             {
                 if (_confrontationView == null)
                 {
-                    _confrontationView = _confrontationPrefab.Instantiate(transform, () => CreateStandIn<StandInConfrontationView>("Confrontation (stand-in)"));
+                    _confrontationView = StandIns.CreateOrPrefab<ConfrontationView, StandInConfrontationView>(_confrontationPrefab, transform, "Confrontation (stand-in)");
                     _confrontationView.Hide();
                 }
 
@@ -105,7 +107,7 @@ namespace Adv.Runtime
             {
                 if (command == NovelCommand.Advance && run.Retry() == ConfrontationRefusal.None)
                 {
-                    Sounds.Play(_audio, _sounds.Choose);
+                    _sounds.Choose.Play(_audio);
                     Debug.Log(Log.Retried(run.Stage.Id), this);
                 }
 
@@ -157,13 +159,13 @@ namespace Adv.Runtime
             {
                 case NovelCommand.Up:
                 case NovelCommand.Left:
-                    SelectedRow = Wrap(SelectedRow - 1, rows);
-                    Sounds.Play(_audio, _sounds.Cursor);
+                    SelectedRow = MenuFocus.Move(SelectedRow, -1, rows);
+                    _sounds.Cursor.Play(_audio);
                     break;
                 case NovelCommand.Down:
                 case NovelCommand.Right:
-                    SelectedRow = Wrap(SelectedRow + 1, rows);
-                    Sounds.Play(_audio, _sounds.Cursor);
+                    SelectedRow = MenuFocus.Move(SelectedRow, 1, rows);
+                    _sounds.Cursor.Play(_audio);
                     break;
                 case NovelCommand.Advance:
                     if (SelectedRow < _deduction.Length)
@@ -188,8 +190,8 @@ namespace Adv.Runtime
                 return;
             }
 
-            _statementId = statements[Wrap(StatementIndex + step, statements.Count)].Id;
-            Sounds.Play(_audio, _sounds.Advance);
+            _statementId = statements[MenuFocus.Move(StatementIndex, step, statements.Count)].Id;
+            _sounds.Advance.Play(_audio);
         }
 
         private void Shake()
@@ -231,7 +233,7 @@ namespace Adv.Runtime
                 {
                     // 埋めていない空欄があれば、答えを出さずにその空欄を指す。
                     SelectedRow = Array.IndexOf(_deduction, choice);
-                    Sounds.Play(_audio, _sounds.Cursor);
+                    _sounds.Cursor.Play(_audio);
                     return;
                 }
             }
@@ -265,14 +267,14 @@ namespace Adv.Runtime
         private void OnPartCleared(ConfrontationPart part)
         {
             LogVerdict(part, true);
-            Sounds.Play(_audio, _sounds.Correct);
+            _sounds.Correct.Play(_audio);
             _screensDirty = true;
         }
 
         private void OnMissed(ConfrontationPart part)
         {
             LogVerdict(part, false);
-            Sounds.Play(_audio, _sounds.Wrong);
+            _sounds.Wrong.Play(_audio);
             _screensDirty = true;
         }
 

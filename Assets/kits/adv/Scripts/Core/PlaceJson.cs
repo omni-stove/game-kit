@@ -7,7 +7,7 @@ namespace Adv.Core
     {
         public const string PlacesItem = "places";
 
-        public const string IdItem = CaseJsonLists.IdItem;
+        public const string IdItem = SpecJsonReader.IdItem;
         public const string NameKeyItem = "nameKey";
         public const string DescriptionKeyItem = "descriptionKey";
 
@@ -20,7 +20,7 @@ namespace Adv.Core
         public static IReadOnlyList<PlaceSpec> Parse(string text, string sourceName)
         {
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
-                CaseJsonLists.ReadUnique(fields, PlacesItem, PlaceItemNames, ReadPlace, p => p.Id, "place"));
+                SpecJsonReader.ReadUniqueList(fields, PlacesItem, PlaceItemNames, ReadPlace, p => p.Id, "place", MissingList.Required));
         }
 
         private static PlaceSpec ReadPlace(ServerDataJson.Fields fields)

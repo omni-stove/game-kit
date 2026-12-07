@@ -4,6 +4,9 @@ using GameKit.Core;
 
 namespace TopDown.Core
 {
+    // 外の using System と並べると Action が System.Action と取り違えられるので、名前空間の内側で読む。
+    using static GameKit.Core.BehaviorNodes;
+
     // 敵のビヘイビアツリーが使える条件と行動のキー。木そのもの (どの順にどれを使うか) は behaviors.json に置き、ここには既定の木だけを持つ。
     public static class Brain
     {
@@ -27,21 +30,26 @@ namespace TopDown.Core
         public const float DefaultHealthFraction = 0.5f;
         public const float DefaultDashSeconds = 0.4f;
 
-        public static IReadOnlyList<string> ConditionKeys { get; } = new[] { TargetWithin, AttackReady, HealthBelow };
+        public static BehaviorVocabulary Vocabulary { get; } = new BehaviorVocabulary(
+            "a top-down enemy",
+            new[]
+            {
+                new BehaviorKeySpec(TargetWithin, BehaviorArgRule.Positive(DistanceArg)),
+                new BehaviorKeySpec(AttackReady),
+                new BehaviorKeySpec(HealthBelow, BehaviorArgRule.Fraction(FractionArg)),
+            },
+            new[]
+            {
+                new BehaviorKeySpec(Chase, BehaviorArgRule.Positive(StopDistanceArg)),
+                new BehaviorKeySpec(Attack),
+                new BehaviorKeySpec(Lunge, BehaviorArgRule.Positive(SpeedArg), BehaviorArgRule.Positive(SecondsArg)),
+                new BehaviorKeySpec(Retreat, BehaviorArgRule.Positive(SpeedArg), BehaviorArgRule.Positive(SecondsArg)),
+                new BehaviorKeySpec(Hold),
+            });
 
-        public static IReadOnlyList<string> ActionKeys { get; } = new[] { Chase, Attack, Lunge, Retreat, Hold };
+        public static IReadOnlyList<string> ConditionKeys => Vocabulary.ConditionKeys;
 
-        private static readonly Dictionary<string, IReadOnlyList<string>> _argsOf = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
-        {
-            { TargetWithin, new[] { DistanceArg } },
-            { AttackReady, Array.Empty<string>() },
-            { HealthBelow, new[] { FractionArg } },
-            { Chase, new[] { StopDistanceArg } },
-            { Attack, Array.Empty<string>() },
-            { Lunge, new[] { SpeedArg, SecondsArg } },
-            { Retreat, new[] { SpeedArg, SecondsArg } },
-            { Hold, Array.Empty<string>() },
-        };
+        public static IReadOnlyList<string> ActionKeys => Vocabulary.ActionKeys;
 
         public static IReadOnlyList<BehaviorTreeSpec> DefaultTrees { get; } = Array.AsReadOnly(new[]
         {
@@ -71,26 +79,11 @@ namespace TopDown.Core
                 Sequence(Action(Hold), BehaviorNodeSpec.Wait(0.3f)))),
         });
 
-        public static bool IsCondition(string key) => Contains(ConditionKeys, key);
+        public static bool IsCondition(string key) => Vocabulary.IsCondition(key);
 
-        public static bool IsAction(string key) => Contains(ActionKeys, key);
+        public static bool IsAction(string key) => Vocabulary.IsAction(key);
 
-        // 木を作る前に、知らないキー・知らない引数・使えない値をまとめて断る。BehaviorTree は動かして初めて引数の型の誤りに気付くので、
-        // 調整値を読んだところで既定値に戻せるようにする。
-        public static void Check(BehaviorTreeSpec tree)
-        {
-            if (tree == null)
-            {
-                throw new ArgumentNullException(nameof(tree));
-            }
-
-            var problems = new List<string>();
-            CheckNode(tree.Root, problems);
-            if (problems.Count > 0)
-            {
-                throw new ArgumentException("behavior tree '" + tree.Id + "' cannot drive a top-down enemy: " + string.Join("; ", problems), nameof(tree));
-            }
-        }
+        public static void Check(BehaviorTreeSpec tree) => Vocabulary.Check(tree);
 
         public static BehaviorHandlers Handlers(Game game, Enemy enemy)
         {
@@ -198,97 +191,6 @@ namespace TopDown.Core
                     dashing = false;
                     enemy.StopDash();
                 });
-        }
-
-        private static void CheckNode(BehaviorNodeSpec node, List<string> problems)
-        {
-            if (node.Kind == BehaviorNodeKind.Condition && !IsCondition(node.Key))
-            {
-                problems.Add("unknown condition '" + node.Key + "' (known: " + string.Join(", ", ConditionKeys) + ")");
-            }
-            else if (node.Kind == BehaviorNodeKind.Action && !IsAction(node.Key))
-            {
-                problems.Add("unknown action '" + node.Key + "' (known: " + string.Join(", ", ActionKeys) + ")");
-            }
-            else if (node.Kind == BehaviorNodeKind.Condition || node.Kind == BehaviorNodeKind.Action)
-            {
-                CheckArgs(node.Key, node.Args, problems);
-            }
-
-            foreach (var child in node.Children)
-            {
-                CheckNode(child, problems);
-            }
-        }
-
-        private static void CheckArgs(string key, BehaviorArgs args, List<string> problems)
-        {
-            var known = _argsOf[key];
-            foreach (var name in args.Keys)
-            {
-                if (!Contains(known, name))
-                {
-                    problems.Add("'" + key + "' has no arg '" + name + "'" + (known.Count == 0 ? string.Empty : " (known: " + string.Join(", ", known) + ")"));
-                    continue;
-                }
-
-                if (!args.TryGet(name, out var value))
-                {
-                    continue;
-                }
-
-                if (value.Kind != BlackboardValueKind.Int && value.Kind != BlackboardValueKind.Float)
-                {
-                    problems.Add("'" + key + "' arg '" + name + "' must be a number, but is " + value);
-                    continue;
-                }
-
-                var number = value.AsFloat();
-                var fraction = string.Equals(name, FractionArg, StringComparison.Ordinal);
-                var valid = fraction ? number > 0f && number <= 1f : number > 0f && !float.IsInfinity(number);
-                if (!valid)
-                {
-                    problems.Add("'" + key + "' arg '" + name + "' must be " + (fraction ? "greater than 0 and at most 1" : "positive") + ", but is " + value);
-                }
-            }
-        }
-
-        private static bool Contains(IReadOnlyList<string> keys, string key)
-        {
-            foreach (var known in keys)
-            {
-                if (string.Equals(known, key, StringComparison.Ordinal))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private static KeyValuePair<string, BlackboardValue> Arg(string name, float value)
-        {
-            return new KeyValuePair<string, BlackboardValue>(name, BlackboardValue.FromFloat(value));
-        }
-
-        private static BehaviorNodeSpec Condition(string key, params KeyValuePair<string, BlackboardValue>[] args)
-        {
-            return BehaviorNodeSpec.Condition(key, new BehaviorArgs(args));
-        }
-
-        private static BehaviorNodeSpec Action(string key, params KeyValuePair<string, BlackboardValue>[] args)
-        {
-            return BehaviorNodeSpec.Action(key, new BehaviorArgs(args));
-        }
-
-        private static BehaviorNodeSpec Sequence(params BehaviorNodeSpec[] children)
-        {
-            return BehaviorNodeSpec.Sequence(children);
-        }
-
-        private static BehaviorNodeSpec Selector(params BehaviorNodeSpec[] children)
-        {
-            return BehaviorNodeSpec.Selector(children);
         }
     }
 }

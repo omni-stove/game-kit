@@ -2,7 +2,6 @@ using System;
 using Adv.Core;
 using GameKit.Runtime;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
 namespace Adv.Runtime
 {
@@ -156,7 +155,7 @@ namespace Adv.Runtime
                 throw new ArgumentException("the evidence id must not be empty", nameof(evidenceId));
             }
 
-            Discard(EvidenceIcon);
+            UnityObjects.DestroySafely(EvidenceIcon);
             EvidenceId = evidenceId;
             _evidenceRemaining = _look.EvidenceShowSeconds;
             var size = _look.EvidenceIconSize;
@@ -180,7 +179,7 @@ namespace Adv.Runtime
 
         public void HideEvidence()
         {
-            Discard(EvidenceIcon);
+            UnityObjects.DestroySafely(EvidenceIcon);
             EvidenceIcon = null;
             EvidenceId = string.Empty;
             _evidenceRemaining = 0f;
@@ -227,7 +226,7 @@ namespace Adv.Runtime
 
         private void BuildBackground()
         {
-            Discard(Background);
+            UnityObjects.DestroySafely(Background);
             Background = null;
             var id = PlaceId;
             if (id.Length == 0)
@@ -258,7 +257,7 @@ namespace Adv.Runtime
                 throw new ArgumentException("the character id must not be empty", nameof(characterId));
             }
 
-            Discard(Portrait);
+            UnityObjects.DestroySafely(Portrait);
             CharacterId = characterId;
             ExpressionId = expressionId ?? string.Empty;
             var height = _look.PortraitHeight;
@@ -316,7 +315,7 @@ namespace Adv.Runtime
 
         private void RemovePortrait()
         {
-            Discard(Portrait);
+            UnityObjects.DestroySafely(Portrait);
             Portrait = null;
             CharacterId = string.Empty;
             ExpressionId = string.Empty;
@@ -354,24 +353,6 @@ namespace Adv.Runtime
             }
 
             return hash;
-        }
-
-        private static void Discard(Object made)
-        {
-            if (made == null)
-            {
-                return;
-            }
-
-            // EditMode のテストでは Destroy が使えないので、Play 中でないときは DestroyImmediate で消す。
-            if (Application.isPlaying)
-            {
-                Destroy(made);
-            }
-            else
-            {
-                DestroyImmediate(made);
-            }
         }
     }
 }

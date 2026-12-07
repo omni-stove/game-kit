@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Reflection;
+using GameKit.Runtime;
 using Shooter.Runtime;
 using NUnit.Framework;
 
@@ -8,9 +9,7 @@ namespace Shooter.Tests.EditMode
 {
     public sealed class TelemetryInteractionAssemblyTests
     {
-        [TestCase(typeof(TelemetryHost))]
-        [TestCase(typeof(ClientTelemetry))]
-        [TestCase(typeof(MatchSummaryReporter))]
+        [TestCase(typeof(ShooterTelemetry))]
         public void TelemetryTypesLiveInTheTelemetryAssembly(Type type)
         {
             Assert.That(type.Assembly.GetName().Name, Is.EqualTo("Shooter.Telemetry"));
@@ -26,18 +25,30 @@ namespace Shooter.Tests.EditMode
             Assert.That(type.Namespace, Is.EqualTo("Shooter.Runtime"));
         }
 
-        [TestCase("CrashCapture")]
-        [TestCase("GyroLook")]
-        [TestCase("GyroLookLog")]
-        [TestCase("CoopInteractable")]
-        [TestCase("CoopInteractableDefinition")]
-        public void TheTypesMovedToTheCoreKitAreGoneFromTheShooterKit(string typeName)
+        [TestCase("Shooter.Runtime.CrashCapture")]
+        [TestCase("Shooter.Runtime.GyroLook")]
+        [TestCase("Shooter.Runtime.GyroLookLog")]
+        [TestCase("Shooter.Runtime.CoopInteractable")]
+        [TestCase("Shooter.Runtime.CoopInteractableDefinition")]
+        [TestCase("Shooter.Runtime.TelemetryHost")]
+        [TestCase("Shooter.Runtime.ClientTelemetry")]
+        [TestCase("Shooter.Runtime.MatchSummaryReporter")]
+        [TestCase("Shooter.Runtime.StickDeadzoneApplier")]
+        [TestCase("Shooter.Runtime.StickDeadzoneLog")]
+        [TestCase("Shooter.Runtime.InputKeyLabels")]
+        [TestCase("Shooter.Runtime.MovingPlatform")]
+        [TestCase("Shooter.Runtime.MovingPlatformSettings")]
+        [TestCase("Shooter.Runtime.MovingPlatformLog")]
+        [TestCase("Shooter.Runtime.PlatformCallZone")]
+        [TestCase("Shooter.Runtime.IRideablePlatform")]
+        [TestCase("Shooter.Core.PlatformMotion")]
+        public void TheTypesMovedToTheCoreKitAreGoneFromTheShooterKit(string fullName)
         {
             foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
             {
                 if (assembly.GetName().Name.StartsWith("Shooter.", StringComparison.Ordinal))
                 {
-                    Assert.That(assembly.GetType("Shooter.Runtime." + typeName, false), Is.Null, $"{assembly.GetName().Name} still has {typeName}");
+                    Assert.That(assembly.GetType(fullName, false), Is.Null, $"{assembly.GetName().Name} still has {fullName}");
                 }
             }
         }
@@ -47,7 +58,7 @@ namespace Shooter.Tests.EditMode
         {
             var crashes = typeof(ClientTelemetry).GetProperty(nameof(ClientTelemetry.Crashes)).PropertyType;
 
-            Assert.That(crashes, Is.EqualTo(typeof(GameKit.Runtime.CrashCapture)));
+            Assert.That(crashes, Is.EqualTo(typeof(CrashCapture)));
         }
 
         [Test]
@@ -55,8 +66,8 @@ namespace Shooter.Tests.EditMode
         {
             var interactable = typeof(CoopDoor).GetProperty(nameof(CoopDoor.Interactable)).PropertyType;
 
-            Assert.That(interactable, Is.EqualTo(typeof(GameKit.Runtime.GroupHoldInteractable)));
-            Assert.That(typeof(GameKit.Runtime.IGroupHoldPresserResolver).IsAssignableFrom(typeof(PlayerGroupHoldPresser)), Is.True);
+            Assert.That(interactable, Is.EqualTo(typeof(GroupHoldInteractable)));
+            Assert.That(typeof(IGroupHoldPresserResolver).IsAssignableFrom(typeof(PlayerGroupHoldPresser)), Is.True);
         }
 
         [TestCase("Shooter.Telemetry")]
@@ -66,7 +77,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(ReferencedNames(typeof(GameBootstrap).Assembly), Has.No.Member(split));
         }
 
-        [TestCase(typeof(TelemetryHost))]
+        [TestCase(typeof(ShooterTelemetry))]
         [TestCase(typeof(CoopDoor))]
         public void TheSplitAssemblyBuildsOnCoreAndRuntime(Type type)
         {
@@ -86,7 +97,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void TheTelemetryHostStillInstallsOnLoad()
         {
-            var install = typeof(TelemetryHost).GetMethod("InstallOnLoad", BindingFlags.Static | BindingFlags.NonPublic);
+            var install = typeof(ShooterTelemetry).GetMethod("InstallOnLoad", BindingFlags.Static | BindingFlags.NonPublic);
 
             Assert.That(install, Is.Not.Null);
             Assert.That(install.IsDefined(typeof(UnityEngine.RuntimeInitializeOnLoadMethodAttribute), false), Is.True);

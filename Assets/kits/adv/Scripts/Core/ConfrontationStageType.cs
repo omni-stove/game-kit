@@ -14,7 +14,7 @@ namespace Adv.Core
         public const string PenaltyItem = "penalty";
         public const string PartsItem = "parts";
 
-        public const string IdItem = CaseJsonLists.IdItem;
+        public const string IdItem = SpecJsonReader.IdItem;
         public const string TestimonyItem = "testimony";
         public const string DeductionItem = "deduction";
         public const string ClearScriptIdItem = "clearScriptId";
@@ -76,7 +76,7 @@ namespace Adv.Core
             var damageFlag = SpecJsonReader.RequireText(fields, DamageFlagItem);
             var gaugeMax = fields.ReadInt(GaugeMaxItem, ConfrontationStage.DefaultGaugeMax);
             var penalty = fields.ReadInt(PenaltyItem, ConfrontationStage.DefaultPenalty);
-            var parts = CaseJsonLists.ReadUnique(fields, PartsItem, PartItemNames, ReadPart, p => p.Id, "part");
+            var parts = SpecJsonReader.ReadUniqueList(fields, PartsItem, PartItemNames, ReadPart, p => p.Id, "part", MissingList.Required);
             return new ConfrontationStage(damageFlag, parts, gaugeMax, penalty);
         }
 
@@ -182,7 +182,7 @@ namespace Adv.Core
 
         private static TestimonySpec ReadTestimony(ServerDataJson.Fields fields)
         {
-            var statements = CaseJsonLists.ReadUnique(fields, StatementsItem, StatementItemNames, ReadStatement, s => s.Id, "statement");
+            var statements = SpecJsonReader.ReadUniqueList(fields, StatementsItem, StatementItemNames, ReadStatement, s => s.Id, "statement", MissingList.Required);
             fields.Require(AnswerItem);
             var answer = fields.Object(AnswerItem, AnswerItemNames);
             var statementId = SpecJsonReader.RequireText(answer, StatementIdItem);
@@ -202,7 +202,7 @@ namespace Adv.Core
 
         private static DeductionSpec ReadDeduction(ServerDataJson.Fields fields)
         {
-            var blanks = CaseJsonLists.ReadUnique(fields, BlanksItem, BlankItemNames, ReadBlank, b => b.Id, "blank");
+            var blanks = SpecJsonReader.ReadUniqueList(fields, BlanksItem, BlankItemNames, ReadBlank, b => b.Id, "blank", MissingList.Required);
             return new DeductionSpec(blanks);
         }
 

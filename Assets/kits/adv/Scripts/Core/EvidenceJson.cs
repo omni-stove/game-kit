@@ -7,7 +7,7 @@ namespace Adv.Core
     {
         public const string EvidenceItem = "evidence";
 
-        public const string IdItem = CaseJsonLists.IdItem;
+        public const string IdItem = SpecJsonReader.IdItem;
         public const string NameKeyItem = "nameKey";
         public const string DescriptionKeyItem = "descriptionKey";
 
@@ -20,7 +20,7 @@ namespace Adv.Core
         public static IReadOnlyList<EvidenceSpec> Parse(string text, string sourceName)
         {
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
-                CaseJsonLists.ReadUnique(fields, EvidenceItem, EvidenceItemNames, ReadEvidence, e => e.Id, "piece of evidence"));
+                SpecJsonReader.ReadUniqueList(fields, EvidenceItem, EvidenceItemNames, ReadEvidence, e => e.Id, "piece of evidence", MissingList.Required));
         }
 
         private static EvidenceSpec ReadEvidence(ServerDataJson.Fields fields)

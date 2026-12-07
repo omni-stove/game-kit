@@ -8,6 +8,10 @@ namespace Adv.Core
     // 章の段階が指す先 (人物・場所・証拠品・スクリプト) をまとめる。章より先に読み、段階の種類がこれで参照を確かめる。
     public sealed class CaseCatalog
     {
+        private readonly IdTable<CharacterSpec> _characters;
+        private readonly IdTable<PlaceSpec> _places;
+        private readonly IdTable<EvidenceSpec> _evidence;
+
         public CaseCatalog(
             IReadOnlyList<CharacterSpec> characters,
             IReadOnlyList<PlaceSpec> places,
@@ -16,9 +20,9 @@ namespace Adv.Core
             StoryCommandSet commands = null,
             StoryFlagRules rules = null)
         {
-            Characters = Array.AsReadOnly(SpecLists.UniqueById(characters ?? throw new ArgumentNullException(nameof(characters)), c => c.Id, nameof(characters)));
-            Places = Array.AsReadOnly(SpecLists.UniqueById(places ?? throw new ArgumentNullException(nameof(places)), p => p.Id, nameof(places)));
-            Evidence = Array.AsReadOnly(SpecLists.UniqueById(evidence ?? throw new ArgumentNullException(nameof(evidence)), e => e.Id, nameof(evidence)));
+            _characters = new IdTable<CharacterSpec>(characters ?? throw new ArgumentNullException(nameof(characters)), c => c.Id, nameof(characters), true);
+            _places = new IdTable<PlaceSpec>(places ?? throw new ArgumentNullException(nameof(places)), p => p.Id, nameof(places), true);
+            _evidence = new IdTable<EvidenceSpec>(evidence ?? throw new ArgumentNullException(nameof(evidence)), e => e.Id, nameof(evidence), true);
             Scripts = scripts ?? throw new ArgumentNullException(nameof(scripts));
             Commands = commands ?? StoryCommandSet.Default;
             Rules = rules ?? StoryFlagRules.Default;
@@ -37,11 +41,11 @@ namespace Adv.Core
             }
         }
 
-        public IReadOnlyList<CharacterSpec> Characters { get; }
+        public IReadOnlyList<CharacterSpec> Characters => _characters.Items;
 
-        public IReadOnlyList<PlaceSpec> Places { get; }
+        public IReadOnlyList<PlaceSpec> Places => _places.Items;
 
-        public IReadOnlyList<EvidenceSpec> Evidence { get; }
+        public IReadOnlyList<EvidenceSpec> Evidence => _evidence.Items;
 
         public StoryScriptSpec Scripts { get; }
 
@@ -50,24 +54,25 @@ namespace Adv.Core
 
         public StoryFlagRules Rules { get; }
 
+        // 無ければ null
         public CharacterSpec FindCharacter(string id)
         {
-            return SpecLists.FindById(Characters, c => c.Id, id);
+            return _characters.TryFind(id, out var character) ? character : null;
         }
 
         public PlaceSpec FindPlace(string id)
         {
-            return SpecLists.FindById(Places, p => p.Id, id);
+            return _places.TryFind(id, out var place) ? place : null;
         }
 
         public EvidenceSpec FindEvidence(string id)
         {
-            return SpecLists.FindById(Evidence, e => e.Id, id);
+            return _evidence.TryFind(id, out var piece) ? piece : null;
         }
 
         public bool HasEvidence(string id)
         {
-            return FindEvidence(id) != null;
+            return _evidence.Contains(id);
         }
 
         // 授受の命令の持ち物はこのキットでは証拠品なので、知らない Id を渡す命令を探す。

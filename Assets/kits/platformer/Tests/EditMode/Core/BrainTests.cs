@@ -48,6 +48,36 @@ namespace Platformer.Core.Tests
             Assert.That(e.Message, Does.Contain("unknown action 'fly'"));
         }
 
+        [Test]
+        public void TheRefusalNamesTheTreeTheEnemyAndEveryKnownKey()
+        {
+            var root = BehaviorNodeSpec.Sequence(new[]
+            {
+                BehaviorNodeSpec.Condition("seesPlayer"),
+                BehaviorNodeSpec.Action(Brain.Patrol, Args("height", 2f)),
+                BehaviorNodeSpec.Action("fly"),
+            });
+
+            var e = Assert.Throws<ArgumentException>(() => Brain.Check(new BehaviorTreeSpec("t", root)));
+
+            Assert.That(e.Message, Does.StartWith(
+                "behavior tree 't' cannot drive a platformer enemy: "
+                + "unknown condition 'seesPlayer' (known: targetWithin, shotReady); "
+                + "'patrol' has no arg 'height' (known: speed); "
+                + "unknown action 'fly' (known: patrol, chase, shoot, hold)"));
+        }
+
+        [Test]
+        public void TheKeysTellConditionsFromActions()
+        {
+            Assert.That(Brain.IsCondition(Brain.ShotReady), Is.True);
+            Assert.That(Brain.IsCondition(Brain.Patrol), Is.False);
+            Assert.That(Brain.IsAction(Brain.Shoot), Is.True);
+            Assert.That(Brain.IsAction(Brain.TargetWithin), Is.False);
+            Assert.That(Brain.ConditionKeys, Is.EqualTo(Brain.Vocabulary.ConditionKeys));
+            Assert.That(Brain.ActionKeys, Has.Count.EqualTo(4));
+        }
+
         [TestCase(0f)]
         [TestCase(-1f)]
         public void ANonPositiveNumberIsRefused(float distance)

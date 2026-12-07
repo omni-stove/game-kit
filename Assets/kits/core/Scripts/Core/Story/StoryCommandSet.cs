@@ -5,56 +5,41 @@ namespace GameKit.Core
 {
     public sealed class StoryCommandSet
     {
-        private readonly Dictionary<string, IStoryCommandType> _types;
+        public const string What = "command type";
+
+        // StoryScriptJson が命令ごとに読む項目。命令の種類が同じ名前の項目を持つと、どちらが読むのか決まらないため断る。
+        public static readonly IReadOnlyList<string> ReservedItems = Array.AsReadOnly(new[] { StoryScriptJson.TypeItem, StoryScriptJson.LabelItem });
+
+        private readonly StoryTypeSet<IStoryCommandType> _types;
 
         public static StoryCommandSet Default { get; } = new StoryCommandSet(StoryCommands.Builtins());
 
         public StoryCommandSet(IReadOnlyList<IStoryCommandType> types)
+            : this(Create(types))
         {
-            if (types == null)
-            {
-                throw new ArgumentNullException(nameof(types));
-            }
-
-            _types = new Dictionary<string, IStoryCommandType>(StringComparer.Ordinal);
-            foreach (var type in types)
-            {
-                var checkedType = CheckType(type, nameof(types));
-                if (_types.ContainsKey(checkedType.Id))
-                {
-                    throw new ArgumentException("types contains the id '" + checkedType.Id + "' twice", nameof(types));
-                }
-
-                _types.Add(checkedType.Id, checkedType);
-            }
-
-            Ids = SortedIds(_types.Keys);
         }
 
-        private StoryCommandSet(Dictionary<string, IStoryCommandType> types)
+        private StoryCommandSet(StoryTypeSet<IStoryCommandType> types)
         {
             _types = types;
-            Ids = SortedIds(types.Keys);
         }
 
-        public IReadOnlyList<string> Ids { get; }
+        public IReadOnlyList<string> Ids => _types.Ids;
 
         // 同じ Id を渡すと置き換える。既定の命令の意味をゲームが変えられるようにするため。
         public StoryCommandSet With(IStoryCommandType type)
         {
-            var checkedType = CheckType(type, nameof(type));
-            var types = new Dictionary<string, IStoryCommandType>(_types, StringComparer.Ordinal) { [checkedType.Id] = checkedType };
-            return new StoryCommandSet(types);
+            return new StoryCommandSet(_types.With(type));
         }
 
         public bool Has(string id)
         {
-            return id != null && _types.ContainsKey(id);
+            return _types.Has(id);
         }
 
         public IStoryCommandType Find(string id)
         {
-            return id != null && _types.TryGetValue(id, out var type) ? type : null;
+            return _types.Find(id);
         }
 
         // hasItems が null なら、アイテムの命令を断らない。読み込みの時点ではアイテムを渡すかがまだ分からないため。
@@ -74,36 +59,9 @@ namespace GameKit.Core
             }
         }
 
-        private static IStoryCommandType CheckType(IStoryCommandType type, string paramName)
+        private static StoryTypeSet<IStoryCommandType> Create(IReadOnlyList<IStoryCommandType> types)
         {
-            if (type == null)
-            {
-                throw new ArgumentNullException(paramName);
-            }
-
-            SpecLists.Id(type.Id, paramName);
-            if (type.ItemNames == null)
-            {
-                throw new ArgumentException("the command type '" + type.Id + "' has no item names", paramName);
-            }
-
-            foreach (var name in type.ItemNames)
-            {
-                if (string.Equals(name, StoryScriptJson.TypeItem, StringComparison.Ordinal)
-                    || string.Equals(name, StoryScriptJson.LabelItem, StringComparison.Ordinal))
-                {
-                    throw new ArgumentException("the command type '" + type.Id + "' cannot have its own '" + name + "' item", paramName);
-                }
-            }
-
-            return type;
-        }
-
-        private static System.Collections.ObjectModel.ReadOnlyCollection<string> SortedIds(IEnumerable<string> ids)
-        {
-            var list = new List<string>(ids);
-            list.Sort(StringComparer.Ordinal);
-            return list.AsReadOnly();
+            return new StoryTypeSet<IStoryCommandType>(types, t => t.Id, t => t.ItemNames, What, ReservedItems);
         }
     }
 }

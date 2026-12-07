@@ -15,14 +15,21 @@ namespace Adv.Samples.Demo.Tests
     {
         private static readonly Regex _keyItems = new Regex("\"(?:nameKey|descriptionKey|lineKey|speakerKey|promptKey|textKey)\"\\s*:\\s*\"([^\"]+)\"");
 
+        private static readonly string[] _caseFiles =
+        {
+            CaseFiles.CharactersFile, CaseFiles.PlacesFile, CaseFiles.EvidenceFile, CaseFiles.ScriptsFile, CaseFiles.ChaptersFile,
+        };
+
         [Test]
         public void EveryFileIsInTheSampleResourcesFolder()
         {
             var data = DemoSceneBuilder.LoadData();
 
-            foreach (var asset in new[] { data.Characters, data.Places, data.Evidence, data.Scripts, data.Chapters, data.InputActions, data.Strings, data.SaveSlots })
+            Assert.That(data.Names, Is.EqualTo(ResourcePaths.DataFileNames));
+            foreach (var name in data.Names)
             {
-                Assert.That(asset, Is.Not.Null);
+                var asset = data[name];
+                Assert.That(asset, Is.Not.Null, name);
                 Assert.That(AssetDatabase.GetAssetPath(asset), Does.Contain("/Resources/" + DemoSceneBuilder.ResourcesFolder + "/"));
                 Assert.That(AssetDatabase.GetAssetPath(asset), Does.Not.Contain("kits/adv/Resources"), "not the kit's own file");
             }
@@ -46,13 +53,13 @@ namespace Adv.Samples.Demo.Tests
         public void TheStringsHoldEveryKeyTheCaseAndTheScreensName()
         {
             var data = DemoSceneBuilder.LoadData();
-            var table = Bootstrap.LoadStrings(data.Strings);
+            var table = Bootstrap.LoadStrings(data[ResourcePaths.StringsFile]);
             Assert.That(table, Is.Not.Null);
 
             var keys = new HashSet<string>();
-            foreach (var file in new[] { data.Characters, data.Places, data.Evidence, data.Scripts, data.Chapters })
+            foreach (var file in _caseFiles)
             {
-                foreach (Match match in _keyItems.Matches(file.text))
+                foreach (Match match in _keyItems.Matches(data[file].text))
                 {
                     keys.Add(match.Groups[1].Value);
                 }
@@ -73,7 +80,8 @@ namespace Adv.Samples.Demo.Tests
         {
             var data = DemoSceneBuilder.LoadData();
 
-            var spec = StorySaveSlotJson.Parse(data.SaveSlots.text, data.SaveSlots.name);
+            var saveSlots = data[ResourcePaths.SaveSlotsFile];
+            var spec = StorySaveSlotJson.Parse(saveSlots.text, saveSlots.name);
 
             Assert.That(spec.SlotCount, Is.EqualTo(5));
             Assert.That(spec.SlotPrefix, Is.EqualTo("adv-demo-slot-"));
@@ -84,7 +92,7 @@ namespace Adv.Samples.Demo.Tests
         {
             var data = DemoSceneBuilder.LoadData();
 
-            using (var controls = Controls.Load(data.InputActions.text))
+            using (var controls = Controls.Load(data[ResourcePaths.InputActionsFile].text))
             {
                 var system = controls.Find(Controls.SystemAction).bindings.Select(b => b.path).ToArray();
                 Assert.That(system, Does.Contain("<Keyboard>/m"), "the kit's key still opens the list");

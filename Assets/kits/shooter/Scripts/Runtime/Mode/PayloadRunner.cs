@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using GameKit.Core;
 using Shooter.Core;
 using UnityEngine;
+using MovingPlatform = GameKit.Runtime.MovingPlatform;
 
 namespace Shooter.Runtime
 {

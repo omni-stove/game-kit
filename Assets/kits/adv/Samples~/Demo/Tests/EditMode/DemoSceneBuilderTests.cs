@@ -82,14 +82,10 @@ namespace Adv.Samples.Demo.Tests
             var bootstrap = DemoSceneBuilder.PopulateScene(_scene);
 
             var wired = bootstrap.Data;
-            Assert.That(wired.Characters, Is.SameAs(data.Characters));
-            Assert.That(wired.Places, Is.SameAs(data.Places));
-            Assert.That(wired.Evidence, Is.SameAs(data.Evidence));
-            Assert.That(wired.Scripts, Is.SameAs(data.Scripts));
-            Assert.That(wired.Chapters, Is.SameAs(data.Chapters));
-            Assert.That(wired.InputActions, Is.SameAs(data.InputActions));
-            Assert.That(wired.Strings, Is.SameAs(data.Strings));
-            Assert.That(wired.SaveSlots, Is.SameAs(data.SaveSlots));
+            foreach (var name in ResourcePaths.DataFileNames)
+            {
+                Assert.That(wired[name], Is.SameAs(data[name]), name);
+            }
         }
 
         // Awake は EditMode で呼ばれないので、Awake と同じ埋め方で欄から読み、Tick に操作を渡して Play と同じ手順でサンプルの事件を最後まで遊ぶ。
@@ -97,10 +93,11 @@ namespace Adv.Samples.Demo.Tests
         public void PlayGoesThroughTheSampleCaseToTheEnd()
         {
             var bootstrap = DemoSceneBuilder.PopulateScene(_scene);
-            var data = bootstrap.Data.WithResources();
-            var table = Bootstrap.LoadStrings(data.Strings);
+            var data = ResourcePaths.WithKitFiles(bootstrap.Data);
+            var table = Bootstrap.LoadStrings(data[ResourcePaths.StringsFile]);
             bootstrap.Use(new TextLookup(() => table));
-            bootstrap.UseSaves(new StorySaveSlots(new MemoryStorage(), StorySaveSlotJson.Parse(data.SaveSlots.text, data.SaveSlots.name)));
+            var saveSlots = data[ResourcePaths.SaveSlotsFile];
+            bootstrap.UseSaves(new StorySaveSlots(new MemoryStorage(), StorySaveSlotJson.Parse(saveSlots.text, saveSlots.name)));
             bootstrap.Open(Bootstrap.LoadContent(data));
 
             var menu = (StandInMenuView)bootstrap.MenuView;

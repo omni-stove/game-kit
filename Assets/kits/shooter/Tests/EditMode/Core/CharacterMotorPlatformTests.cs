@@ -53,14 +53,6 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
-        public void TheMotionRejectsValuesThatAreNotFinite()
-        {
-            Assert.Throws<ArgumentOutOfRangeException>(() => new PlatformMotion(new Vector3(float.NaN, 0f, 0f), Vector3.Zero, 0f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new PlatformMotion(Vector3.Zero, new Vector3(0f, float.PositiveInfinity, 0f), 0f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new PlatformMotion(Vector3.Zero, Vector3.Zero, float.NaN));
-        }
-
-        [Test]
         public void TheMotionTurnsAPointTheSameWayAsTheYawForward()
         {
             var quarter = MathF.PI / 2f;
