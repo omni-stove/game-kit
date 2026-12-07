@@ -40,11 +40,6 @@ namespace TopDown.Runtime
 
         public InputAction Restart => _controls[RestartAction];
 
-        public static InputActionAsset Parse(string json)
-        {
-            return InputActionsJson.Parse(json);
-        }
-
         public static Controls Load(string json)
         {
             return new Controls(KitControls.Load(json, MapName, ActionNames));

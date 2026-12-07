@@ -23,7 +23,7 @@ namespace RailShooter.Core.Tests
         {
             var view = Parse(
                 "{'stepsPerSecond':50,'maxStepsPerFrame':4,'cameraDistance':14,'cameraHeight':3,'cameraLookAhead':40,'cameraFollow':0.25," +
-                "'cameraTiltDegrees':30,'cameraTiltSeconds':0.5,'guideSpacing':20,'guideDrop':5}");
+                "'cameraTiltDegrees':30,'cameraTiltSeconds':0.5,'guideSpacing':20,'guideDrop':5,'lockMarkMargin':1.5,'aimSize':2,'rollTurns':2}");
 
             Assert.That(view.StepsPerSecond, Is.EqualTo(50));
             Assert.That(view.MaxStepsPerFrame, Is.EqualTo(4));
@@ -35,6 +35,20 @@ namespace RailShooter.Core.Tests
             Assert.That(view.CameraTiltSeconds, Is.EqualTo(0.5f));
             Assert.That(view.GuideSpacing, Is.EqualTo(20f));
             Assert.That(view.GuideDrop, Is.EqualTo(5f));
+            Assert.That(view.LockMarkMargin, Is.EqualTo(1.5f));
+            Assert.That(view.AimSize, Is.EqualTo(2f));
+            Assert.That(view.RollTurns, Is.EqualTo(2f));
+        }
+
+        [Test]
+        public void TheMarkAimAndRollDefaultsKeepTheOldLook()
+        {
+            var view = Parse("{}");
+
+            Assert.That(view.LockMarkMargin, Is.EqualTo(1.3f));
+            Assert.That(view.AimSize, Is.EqualTo(1.6f));
+            Assert.That(view.RollTurns, Is.EqualTo(1f));
+            Assert.That(Parse("{'rollTurns':0}").RollTurns, Is.EqualTo(0f), "a roll may leave the ship unturned");
         }
 
         [TestCase("{'stepsPerSecond':0}", "stepsPerSecond")]
@@ -48,6 +62,9 @@ namespace RailShooter.Core.Tests
         [TestCase("{'guideSpacing':0}", "guideSpacing")]
         [TestCase("{'guideDrop':-1}", "guideDrop")]
         [TestCase("{'mouseAimSensitivity':-0.1}", "mouseAimSensitivity")]
+        [TestCase("{'lockMarkMargin':0}", "lockMarkMargin")]
+        [TestCase("{'aimSize':0}", "aimSize")]
+        [TestCase("{'rollTurns':-1}", "rollTurns")]
         [TestCase("{'cameraFov':60}", "cameraFov")]
         public void AWrongItemIsRefusedWithItsPath(string json, string item)
         {
@@ -102,6 +119,9 @@ namespace RailShooter.Core.Tests
             Assert.That(view.GuideSpacing, Is.EqualTo(want.GuideSpacing));
             Assert.That(view.GuideDrop, Is.EqualTo(want.GuideDrop));
             Assert.That(view.MouseAimSensitivity, Is.EqualTo(want.MouseAimSensitivity).Within(1e-6f));
+            Assert.That(view.LockMarkMargin, Is.EqualTo(want.LockMarkMargin));
+            Assert.That(view.AimSize, Is.EqualTo(want.AimSize));
+            Assert.That(view.RollTurns, Is.EqualTo(want.RollTurns));
         }
 
         [Test]

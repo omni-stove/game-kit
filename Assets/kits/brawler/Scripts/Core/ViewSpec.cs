@@ -18,6 +18,12 @@ namespace Brawler.Core
         public const float DefaultFarClip = 200f;
         public const float DefaultDownTilt = 90f;
         public const float DefaultLaunchedTilt = 45f;
+        public const float DefaultGroundThickness = 0.1f;
+        public const float DefaultGroundFront = 1.5f;
+        public const float DefaultBackdropGap = 0.5f;
+        public const float DefaultBackdropHeight = 4f;
+        public const float DefaultPropSize = 0.8f;
+        public const float DefaultPickupSize = 0.35f;
 
         public const float MaxFieldOfView = 170f;
 
@@ -37,11 +43,17 @@ namespace Brawler.Core
             float nearClip = DefaultNearClip,
             float farClip = DefaultFarClip,
             float downTilt = DefaultDownTilt,
-            float launchedTilt = DefaultLaunchedTilt)
+            float launchedTilt = DefaultLaunchedTilt,
+            float groundThickness = DefaultGroundThickness,
+            float groundFront = DefaultGroundFront,
+            float backdropGap = DefaultBackdropGap,
+            float backdropHeight = DefaultBackdropHeight,
+            float propSize = DefaultPropSize,
+            float pickupSize = DefaultPickupSize)
         {
-            CameraHeight = SpawnSpec.Finite(cameraHeight, nameof(cameraHeight));
+            CameraHeight = SpecGuard.Finite(cameraHeight, nameof(cameraHeight));
             CameraDistance = SpecGuard.PositiveFinite(cameraDistance, nameof(cameraDistance));
-            LookHeight = SpawnSpec.Finite(lookHeight, nameof(lookHeight));
+            LookHeight = SpecGuard.Finite(lookHeight, nameof(lookHeight));
             if (!(fieldOfView > 0f && fieldOfView <= MaxFieldOfView))
             {
                 throw new ArgumentOutOfRangeException(nameof(fieldOfView), fieldOfView, nameof(fieldOfView) + " must be greater than 0 and at most 170");
@@ -61,8 +73,13 @@ namespace Brawler.Core
 
             DownTilt = SpecGuard.Finite(downTilt, nameof(downTilt));
             LaunchedTilt = SpecGuard.Finite(launchedTilt, nameof(launchedTilt));
+            GroundThickness = SpecGuard.PositiveFinite(groundThickness, nameof(groundThickness));
+            GroundFront = SpecGuard.NonNegativeFinite(groundFront, nameof(groundFront));
+            BackdropGap = SpecGuard.NonNegativeFinite(backdropGap, nameof(backdropGap));
+            BackdropHeight = SpecGuard.PositiveFinite(backdropHeight, nameof(backdropHeight));
+            PropSize = SpecGuard.PositiveFinite(propSize, nameof(propSize));
+            PickupSize = SpecGuard.PositiveFinite(pickupSize, nameof(pickupSize));
 
-            // 追うのは core の CameraRig。1 秒あたりに寄る割合を、残りが半分になるまでの秒に直して渡す。
             // 先読みを付けないのは、区画の端で止まるカメラが先読みで区画の外を映さないようにするため。遅れの上限を付けないのは、区画を抜けた後に次の区画へ流す動きを途中で引き寄せないため。
             CameraFollow = new CameraFollowSpec(
                 halfLifeSeconds: FollowSharpness > 0f ? (float)(Math.Log(2.0) / FollowSharpness) : 0f,
@@ -71,43 +88,45 @@ namespace Brawler.Core
                 maxLagDistance: float.MaxValue);
         }
 
-        // 道の奥行きの真ん中の高さ 0 から測った、カメラの高さ。
         public float CameraHeight { get; }
 
-        // 道の奥行きの真ん中から手前へ、カメラを離す長さ。
         public float CameraDistance { get; }
 
-        // カメラが向く先の高さ。体の真ん中あたりにすると、跳んだ者も足元も映る。
         public float LookHeight { get; }
 
-        // 縦の視野角 (度)。
         public float FieldOfView { get; }
 
-        // 1 秒あたりに追う先へ寄る割合。0 なら追う先へすぐ移る。
         public float FollowSharpness { get; }
 
-        // FollowSharpness から作った、core の CameraRig に渡す追従の値。
         public CameraFollowSpec CameraFollow { get; }
 
-        // カメラが描く手前と奥の長さ。
         public float NearClip { get; }
 
         public float FarClip { get; }
 
-        // 倒れている間に寝かせる角度と、浮いている間に傾ける角度 (度)。吹き飛んだことが絵が無くても分かるようにする。
+        // 倒れたことと吹き飛んだことを、差し替えの絵が無い仮の形でも分かるよう、体を傾ける角度を持つ。
         public float DownTilt { get; }
 
         public float LaunchedTilt { get; }
 
-        // 当てたときと必殺を出したときに送る画面効果の pulse の Id。空なら送らない。
         public string HitPulse { get; }
 
         public string SpecialPulse { get; }
 
-        // 体の頭の上に浮かべる仮の体力バーの寸法と、頭との隙間。
         public HealthBarSpec HealthBar { get; }
 
-        // 道の奥行きの真ん中で、画面の端から端までが横にどれだけの長さを映すかの半分。
+        public float GroundThickness { get; }
+
+        public float GroundFront { get; }
+
+        public float BackdropGap { get; }
+
+        public float BackdropHeight { get; }
+
+        public float PropSize { get; }
+
+        public float PickupSize { get; }
+
         public float HalfWidth(float aspect)
         {
             var rise = CameraHeight - LookHeight;

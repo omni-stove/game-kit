@@ -129,8 +129,7 @@ namespace GameKit.Runtime
             _hull.ClearParts();
             foreach (var part in GetComponentsInChildren<VehiclePart>(true))
             {
-                // 入れ子の乗り物 (荷台に載せた別の乗り物など) の部位は、その乗り物の値で決まる。
-                if (part.GetComponentInParent<Vehicle>(true) != this)
+                if (!Owns(part))
                 {
                     continue;
                 }

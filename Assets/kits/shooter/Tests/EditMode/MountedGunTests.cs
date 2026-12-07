@@ -132,6 +132,42 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void AGunWhoseMountCannotBuildItsSpecIsNotReadyUntilItIsFixed()
+        {
+            var root = Track(new GameObject("BrokenPost"));
+            new GameObject("Seat").AddComponent<VehicleSeat>().transform.SetParent(root.transform, false);
+            var gun = new GameObject("Gun").AddComponent<VehicleWeaponMount>();
+            gun.transform.SetParent(root.transform, false);
+            var serialized = new UnityEditor.SerializedObject(gun);
+            serialized.FindProperty("_yawMinDegrees").floatValue = 30f;
+            serialized.FindProperty("_yawMaxDegrees").floatValue = -30f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            gun.SetWeapon(HeatGun());
+            root.AddComponent<Vehicle>();
+            var mounted = root.AddComponent<MountedGun>();
+
+            LogAssert.Expect(
+                LogType.Error,
+                new Regex(Regex.Escape("[MountedGun] 'BrokenPost' is not a mounted gun reason=invalid_spec detail=") + ".*yaw range"));
+            Assert.That(mounted.TryInitialize(), Is.False);
+
+            Assert.That(mounted.Problem, Is.EqualTo(MountedGunLog.ReasonInvalidSpec));
+            Assert.That(mounted.IsReady, Is.False);
+            Assert.That(mounted.Shield, Is.Null);
+            Assert.That(MountedGun.Active, Has.No.Member(mounted));
+
+            serialized.Update();
+            serialized.FindProperty("_yawMinDegrees").floatValue = -60f;
+            serialized.FindProperty("_yawMaxDegrees").floatValue = 60f;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            gun.SetWeapon(HeatGun());
+
+            Assert.That(mounted.TryInitialize(), Is.True, "a fixed mount can be initialized again");
+            Assert.That(mounted.Problem, Is.Null);
+            Assert.That(MountedGun.Active, Does.Contain(mounted));
+        }
+
+        [Test]
         public void AFreeGunIsListedUntilSomeoneSitsInIt()
         {
             _mounted.TryInitialize();

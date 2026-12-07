@@ -352,9 +352,69 @@ namespace GameKit.Cloth.Tests
             }
         }
 
+        [Test]
+        public void AWeldedParticleTakesThePinClosestToFixedOfItsVertices()
+        {
+            var mesh = Track(ClothTestMeshes.CreateSkirt());
+            var part = new ClothPart("skirt");
+            var pins = SkirtRowWeights(_ => ClothPart.FreeWeight);
+            var seam = ClothTestMeshes.VertexIndex(0, ClothTestMeshes.DefaultSkirtSegments, ClothTestMeshes.DefaultSkirtSegments);
+            pins[seam] = 0.25f;
+            pins[ClothTestMeshes.VertexIndex(1, 1, ClothTestMeshes.DefaultSkirtSegments)] = 0.75f;
+            part.SetPinWeights(pins);
+            var simulation = SkirtRowWeights(_ => ClothPart.FreeWeight);
+            simulation[ClothTestMeshes.VertexIndex(2, ClothTestMeshes.DefaultSkirtSegments, ClothTestMeshes.DefaultSkirtSegments)] = 0f;
+            part.SetSimulationWeights(simulation);
+            var weld = ClothWeld.Weld(mesh.vertices, mesh.triangles, part.WeldDistance);
+
+            var weldedPins = ClothCooker.WeldedPins(weld, part);
+
+            Assert.That(weldedPins.Length, Is.EqualTo(weld.Mesh.ParticleCount));
+            Assert.That(weldedPins[weld.VertexToParticle[ClothTestMeshes.VertexIndex(0, 0, ClothTestMeshes.DefaultSkirtSegments)]], Is.EqualTo(0.25f));
+            Assert.That(weldedPins[weld.VertexToParticle[ClothTestMeshes.VertexIndex(1, 1, ClothTestMeshes.DefaultSkirtSegments)]], Is.EqualTo(0.75f));
+            Assert.That(
+                weldedPins[weld.VertexToParticle[ClothTestMeshes.VertexIndex(2, 0, ClothTestMeshes.DefaultSkirtSegments)]],
+                Is.EqualTo(ClothPart.FixedWeight));
+            Assert.That(weldedPins[weld.VertexToParticle[ClothTestMeshes.VertexIndex(3, 0, ClothTestMeshes.DefaultSkirtSegments)]], Is.EqualTo(ClothPart.FreeWeight));
+        }
+
+        [Test]
+        public void TheReducerGetsThePinsOfTheWeldedParticles()
+        {
+            var mesh = Track(ClothTestMeshes.CreateSkirt());
+            var part = new ClothPart("skirt");
+            var pins = SkirtRowWeights(_ => ClothPart.FreeWeight);
+            var seam = ClothTestMeshes.VertexIndex(0, ClothTestMeshes.DefaultSkirtSegments, ClothTestMeshes.DefaultSkirtSegments);
+            pins[seam] = ClothPart.FixedWeight;
+            part.SetPinWeights(pins);
+            var reducer = new PinRecordingReducer();
+
+            ClothCooker.CookPart(mesh, part, reducer);
+
+            var weld = ClothWeld.Weld(mesh.vertices, mesh.triangles, part.WeldDistance);
+            Assert.That(reducer.Pins, Is.EqualTo(ClothCooker.WeldedPins(weld, part)));
+            Assert.That(reducer.Pins[weld.VertexToParticle[seam]], Is.EqualTo(ClothPart.FixedWeight));
+        }
+
+        private sealed class PinRecordingReducer : IClothReducer
+        {
+            public float[] Pins { get; private set; }
+
+            public ClothParticleMesh Reduce(ClothParticleMesh welded, IReadOnlyList<float> weldedPins, ClothPart part)
+            {
+                Pins = new float[weldedPins.Count];
+                for (var i = 0; i < Pins.Length; i++)
+                {
+                    Pins[i] = weldedPins[i];
+                }
+
+                return ClothNoReducer.Instance.Reduce(welded, weldedPins, part);
+            }
+        }
+
         private sealed class CornerReducer : IClothReducer
         {
-            public ClothParticleMesh Reduce(ClothParticleMesh welded, ClothPart part)
+            public ClothParticleMesh Reduce(ClothParticleMesh welded, IReadOnlyList<float> weldedPins, ClothPart part)
             {
                 var positions = new[] { welded.Positions[0], welded.Positions[2], welded.Positions[6], welded.Positions[8], welded.Positions[4] };
                 return new ClothParticleMesh(
@@ -366,7 +426,7 @@ namespace GameKit.Cloth.Tests
 
         private sealed class LeftEdgeSplitReducer : IClothReducer
         {
-            public ClothParticleMesh Reduce(ClothParticleMesh welded, ClothPart part)
+            public ClothParticleMesh Reduce(ClothParticleMesh welded, IReadOnlyList<float> weldedPins, ClothPart part)
             {
                 var positions = new[]
                 {
@@ -385,7 +445,7 @@ namespace GameKit.Cloth.Tests
 
         private sealed class DuplicatingReducer : IClothReducer
         {
-            public ClothParticleMesh Reduce(ClothParticleMesh welded, ClothPart part)
+            public ClothParticleMesh Reduce(ClothParticleMesh welded, IReadOnlyList<float> weldedPins, ClothPart part)
             {
                 return new ClothParticleMesh(welded.Positions, welded.Triangles, new[] { 0, 0, 2, 3 });
             }

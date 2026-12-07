@@ -222,6 +222,29 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void AReversedLoopReturnsAndThenGoesTheOriginalWayAgain()
+        {
+            var route = new PlatformRoute(_triangle, Spec(PlatformRouteKind.Loop, speed: 4f, wait: 0f));
+            route.Step(0.5f);
+            route.Step(0.25f);
+
+            route.Reverse();
+
+            Assert.That(route.Position.X, Is.EqualTo(2f).Within(_tolerance));
+            Assert.That(route.From, Is.EqualTo(1));
+            Assert.That(route.To, Is.EqualTo(0));
+
+            route.Step(0.5f);
+            Assert.That(route.Position, Is.EqualTo(Vector3.Zero));
+
+            route.Step(0.25f);
+            Assert.That(route.From, Is.EqualTo(0));
+            Assert.That(route.To, Is.EqualTo(1), "it tries the same leg again instead of looping backwards");
+            Assert.That(route.Position.X, Is.EqualTo(1f).Within(_tolerance));
+            Assert.That(route.Position.Z, Is.EqualTo(0f).Within(_tolerance));
+        }
+
+        [Test]
         public void ReversingAtAStopFlipsTheSpinAndWaits()
         {
             var route = new PlatformRoute(new[] { Vector3.Zero }, new MovingPlatformSpec(PlatformRouteKind.PingPong, 0f, 1f, 90f, false));

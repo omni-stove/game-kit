@@ -8,7 +8,7 @@ namespace GameKit.Cloth
     {
         public static void Cook(ClothSetting setting)
         {
-            CookAll(setting, part => ReducerFor(part.Reduction));
+            CookAll(setting, ReducerFor);
         }
 
         public static void Cook(ClothSetting setting, IClothReducer reducer)
@@ -21,18 +21,23 @@ namespace GameKit.Cloth
             CookAll(setting, _ => reducer);
         }
 
-        public static IClothReducer ReducerFor(ClothReductionKind kind)
+        public static IClothReducer ReducerFor(ClothPart part)
         {
-            switch (kind)
+            if (part == null)
+            {
+                throw new ArgumentNullException(nameof(part));
+            }
+
+            switch (part.Reduction)
             {
                 case ClothReductionKind.None:
                     return ClothNoReducer.Instance;
                 case ClothReductionKind.Reduction:
-                    return ClothReduction.Instance;
+                    return ClothReduction.For(part);
                 case ClothReductionKind.Remesh:
-                    return ClothRemesh.Instance;
+                    return ClothRemesh.For(part);
                 default:
-                    throw new ArgumentOutOfRangeException(nameof(kind), kind, "is not a reduction kind");
+                    throw new ArgumentOutOfRangeException(nameof(part), part.Reduction, "is not a reduction kind");
             }
         }
 
@@ -104,26 +109,8 @@ namespace GameKit.Cloth
                     $"cloth part '{part.Id}' has no triangle left after welding vertices within {part.WeldDistance}");
             }
 
-            var weldedPin = new float[welded.ParticleCount];
-            for (var i = 0; i < weldedPin.Length; i++)
-            {
-                weldedPin[i] = ClothPart.FreeWeight;
-            }
-
-            // 継ぎ目の片側だけ固定に塗られても裂けないよう、まとめた頂点のうち最も固定に近い値を取る。
-            for (var vertex = 0; vertex < weld.VertexCount; vertex++)
-            {
-                var particle = weld.VertexToParticle[vertex];
-                if (particle == ClothWeldResult.Unused)
-                {
-                    continue;
-                }
-
-                var pin = part.SimulationWeightAt(vertex) <= ClothPart.FixedWeight ? ClothPart.FixedWeight : part.PinWeightAt(vertex);
-                weldedPin[particle] = Mathf.Min(weldedPin[particle], pin);
-            }
-
-            var reduced = reducer.Reduce(welded, part)
+            var weldedPin = WeldedPins(weld, part);
+            var reduced = reducer.Reduce(welded, weldedPin, part)
                 ?? throw new InvalidOperationException($"the reducer for cloth part '{part.Id}' returned nothing");
             var weldedToReduced = MapSources(reduced, welded.ParticleCount, part.Id);
 
@@ -191,6 +178,40 @@ namespace GameKit.Cloth
                 boundVertices.ToArray(),
                 bindings.ToArray(),
                 particleTriangles);
+        }
+
+        public static float[] WeldedPins(ClothWeldResult weld, ClothPart part)
+        {
+            if (weld == null)
+            {
+                throw new ArgumentNullException(nameof(weld));
+            }
+
+            if (part == null)
+            {
+                throw new ArgumentNullException(nameof(part));
+            }
+
+            var weldedPin = new float[weld.Mesh.ParticleCount];
+            for (var i = 0; i < weldedPin.Length; i++)
+            {
+                weldedPin[i] = ClothPart.FreeWeight;
+            }
+
+            // 継ぎ目の片側だけ固定に塗られても裂けないよう、まとめた頂点のうち最も固定に近い値を取る。
+            for (var vertex = 0; vertex < weld.VertexCount; vertex++)
+            {
+                var particle = weld.VertexToParticle[vertex];
+                if (particle == ClothWeldResult.Unused)
+                {
+                    continue;
+                }
+
+                var pin = part.SimulationWeightAt(vertex) <= ClothPart.FixedWeight ? ClothPart.FixedWeight : part.PinWeightAt(vertex);
+                weldedPin[particle] = Mathf.Min(weldedPin[particle], pin);
+            }
+
+            return weldedPin;
         }
 
         private static List<int> SimulatedTriangles(ClothSourceMesh source, ClothPart part)

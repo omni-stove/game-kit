@@ -40,6 +40,24 @@ namespace GameKit.Cloth
         [SerializeField, Range(0.01f, 1f), Tooltip("減らした後に残す粒子の、元の頂点数に対する比率")]
         private float _reductionRatio = DefaultReductionRatio;
 
+        [SerializeField, Min(0f), Tooltip("リダクションで開いた縁と Pin の境目の形を保つ重み。大きいほど縁や境目に沿った粒子が残る")]
+        private float _reductionBoundaryWeight = ClothReduction.DefaultBoundaryWeight;
+
+        [SerializeField, Range(-1f, 1f), Tooltip("リダクションで、縮めた後の面の法線と元の法線の内積がこれより小さくなる辺は縮めない")]
+        private float _reductionMinNormalDot = ClothReduction.DefaultMinNormalDot;
+
+        [SerializeField, Range(0f, 1f), Tooltip("リメッシュで動かしてよい粒子の Pin の重みの下限。これより小さい粒子は元の位置に残す")]
+        private float _remeshMinFreePin = ClothRemesh.DefaultMinFreePin;
+
+        [SerializeField, Min(0f), Tooltip("リメッシュで縁の粒子を縮める時に、元の縁の線から離れてよい距離。目指す辺の長さに対する倍率")]
+        private float _remeshBoundaryTolerance = ClothRemesh.DefaultBoundaryTolerance;
+
+        [SerializeField, Range(-1f, 1f), Tooltip("リメッシュで、動かした後の面の法線と元の法線の内積がこれより小さくなる操作はしない")]
+        private float _remeshMinNormalDot = ClothRemesh.DefaultMinNormalDot;
+
+        [SerializeField, Range(-1f, 1f), Tooltip("リメッシュで、辺を挟む 2 枚の面の法線の内積がこれ以上の辺だけ反転する。折り目の形を保つ")]
+        private float _remeshFlipNormalDot = ClothRemesh.DefaultFlipNormalDot;
+
         [SerializeField, Min(0.01f), Tooltip("リメッシュで目指す辺の長さ。リダクション後の揺れる領域の平均の辺の長さに対する倍率で、1 より大きいほど粒子が減る")]
         private float _remeshEdgeScale = DefaultRemeshEdgeScale;
 
@@ -112,6 +130,66 @@ namespace GameKit.Cloth
 
                 _reductionRatio = value;
             }
+        }
+
+        public float ReductionBoundaryWeight
+        {
+            get => _reductionBoundaryWeight;
+            set
+            {
+                if (!(value >= 0f) || float.IsInfinity(value))
+                {
+                    throw new ArgumentOutOfRangeException(nameof(ReductionBoundaryWeight), value, "must be finite and not negative");
+                }
+
+                _reductionBoundaryWeight = value;
+            }
+        }
+
+        public float ReductionMinNormalDot
+        {
+            get => _reductionMinNormalDot;
+            set => _reductionMinNormalDot = CheckNormalDot(value, nameof(ReductionMinNormalDot));
+        }
+
+        public float RemeshMinFreePin
+        {
+            get => _remeshMinFreePin;
+            set
+            {
+                if (!(value >= FixedWeight && value <= FreeWeight))
+                {
+                    throw new ArgumentOutOfRangeException(nameof(RemeshMinFreePin), value, "must be between 0 and 1");
+                }
+
+                _remeshMinFreePin = value;
+            }
+        }
+
+        public float RemeshBoundaryTolerance
+        {
+            get => _remeshBoundaryTolerance;
+            set
+            {
+                if (!(value >= 0f) || float.IsInfinity(value))
+                {
+                    throw new ArgumentOutOfRangeException(nameof(RemeshBoundaryTolerance), value, "must be finite and not negative");
+                }
+
+                _remeshBoundaryTolerance = value;
+            }
+        }
+
+        public float RemeshMinNormalDot
+        {
+            get => _remeshMinNormalDot;
+            set => _remeshMinNormalDot = CheckNormalDot(value, nameof(RemeshMinNormalDot));
+        }
+
+        public float RemeshFlipNormalDot
+        {
+            get => _remeshFlipNormalDot;
+            set => _remeshFlipNormalDot = CheckNormalDot(value, nameof(RemeshFlipNormalDot));
         }
 
         public float RemeshEdgeScale
@@ -208,6 +286,12 @@ namespace GameKit.Cloth
             Id = _id;
             Reduction = _reduction;
             ReductionRatio = _reductionRatio;
+            ReductionBoundaryWeight = _reductionBoundaryWeight;
+            ReductionMinNormalDot = _reductionMinNormalDot;
+            RemeshMinFreePin = _remeshMinFreePin;
+            RemeshBoundaryTolerance = _remeshBoundaryTolerance;
+            RemeshMinNormalDot = _remeshMinNormalDot;
+            RemeshFlipNormalDot = _remeshFlipNormalDot;
             RemeshEdgeScale = _remeshEdgeScale;
             RemeshIterations = _remeshIterations;
             WeldDistance = _weldDistance;
@@ -215,6 +299,16 @@ namespace GameKit.Cloth
             Collision.Validate();
             CheckWeights(_simulationWeights, vertexCount, nameof(SimulationWeights));
             CheckWeights(_pinWeights, vertexCount, nameof(PinWeights));
+        }
+
+        private static float CheckNormalDot(float value, string name)
+        {
+            if (!(value >= -1f && value <= 1f))
+            {
+                throw new ArgumentOutOfRangeException(name, value, "must be between -1 and 1");
+            }
+
+            return value;
         }
 
         private static float WeightAt(float[] weights, int vertex, float fallback)

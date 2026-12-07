@@ -16,6 +16,8 @@ namespace Brawler.Core
         private bool[] _frozen = Array.Empty<bool>();
         private int[] _grabTargets = Array.Empty<int>();
         private float[] _grabDistances = Array.Empty<float>();
+        private bool[] _grabbing = Array.Empty<bool>();
+        private int[] _takenBy = Array.Empty<int>();
 
         public Brawl(Tuning tuning, MoveCatalog moves, HitStop hitStop, SlowMotion slowMotion, bool networkSession)
         {
@@ -106,6 +108,19 @@ namespace Brawler.Core
                 _frozen = new bool[_fighters.Count];
             }
 
+            // 技の終わりを Tick で見ると、硬直が 0 の技は最後の持続のフレームの当たりを見る前に終わってしまうので、次のフレームの頭で終える。
+            // つかみを決める前に終えるのは、硬直が明けたフレームに押したつかみと、技を終えたばかりの相手へのつかみを落とさないため。
+            for (var i = 0; i < _fighters.Count; i++)
+            {
+                var fighter = _fighters[i];
+                if (fighter.HitStopFrames <= 0 && fighter.State == FighterState.Attacking && fighter.MoveFrame >= fighter.Move.TotalFrames)
+                {
+                    Release(i, fighter);
+                    fighter.EndMove();
+                    fighter.State = fighter.IsAirborne ? FighterState.Jumping : FighterState.Idle;
+                }
+            }
+
             PlanGrabs(inputs);
 
             for (var i = 0; i < _fighters.Count; i++)
@@ -155,10 +170,12 @@ namespace Brawler.Core
             {
                 _grabTargets = new int[_fighters.Count];
                 _grabDistances = new float[_fighters.Count];
+                _grabbing = new bool[_fighters.Count];
+                _takenBy = new int[_fighters.Count];
             }
 
             var special = Moves.Special;
-            var grabbing = new bool[_fighters.Count];
+            var grabbing = _grabbing;
             for (var i = 0; i < _fighters.Count; i++)
             {
                 _grabTargets[i] = Fighter.NoOne;
@@ -168,7 +185,7 @@ namespace Brawler.Core
                 grabbing[i] = input.Grab && grounded && fighter.HitStopFrames <= 0 && !(input.Special && fighter.Health > special.HealthCost);
             }
 
-            var taken = new int[_fighters.Count];
+            var taken = _takenBy;
             for (var j = 0; j < taken.Length; j++)
             {
                 taken[j] = Fighter.NoOne;
@@ -253,14 +270,6 @@ namespace Brawler.Core
 
         private void Control(int index, Fighter fighter, InputFrame input, ICollection<BrawlEvent> events)
         {
-            // 技の終わりを Tick で見ると、硬直が 0 の技は最後の持続のフレームの当たりを見る前に終わってしまうので、次のフレームの頭で終える。
-            if (fighter.State == FighterState.Attacking && fighter.MoveFrame >= fighter.Move.TotalFrames)
-            {
-                Release(index, fighter);
-                fighter.EndMove();
-                fighter.State = fighter.IsAirborne ? FighterState.Jumping : FighterState.Idle;
-            }
-
             switch (fighter.State)
             {
                 case FighterState.Idle:

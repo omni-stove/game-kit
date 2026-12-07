@@ -11,12 +11,15 @@ namespace GameKit.Core.Tests
         private static readonly string[] _expectedItemNames = { "standard", "redGreen", "blueYellow" };
 
         private static readonly string[] _expectedPaletteItemNames =
-            { "friendly", "enemy", "neutral", "highlight", "objective", "danger", "contested", "safe", "usesMarks", "sides", "colorVision" };
+        {
+            "friendly", "enemy", "neutral", "highlight", "objective", "danger", "contested", "safe", "usesMarks", "friendlyMark", "enemyMark", "sides",
+            "colorVision",
+        };
 
         private static readonly string[] _expectedColorVisionItemNames = { "protan", "deutan", "tritan" };
 
         private static readonly string[] _expectedVisionPaletteItemNames =
-            { "friendly", "enemy", "neutral", "highlight", "objective", "danger", "contested", "safe", "usesMarks", "sides" };
+            { "friendly", "enemy", "neutral", "highlight", "objective", "danger", "contested", "safe", "usesMarks", "friendlyMark", "enemyMark", "sides" };
 
         [Test]
         public void TheItemNamesAndThePathAreFixed()
@@ -201,6 +204,56 @@ namespace GameKit.Core.Tests
 
             Assert.That(e.Item, Is.EqualTo("standard.usesMarks"));
             Assert.That(e.Message, Does.Contain("must be true or false"));
+        }
+
+        [Test]
+        public void TheMarksInTheDataAreShownOnTheNameplate()
+        {
+            var palettes = TeamPaletteJson.Parse("{\"redGreen\": {\"friendlyMark\": \"●\", \"enemyMark\": \"✕\"}}", _source);
+            var redGreen = palettes[1];
+
+            Assert.That(redGreen.FriendlyMark, Is.EqualTo("●"));
+            Assert.That(redGreen.EnemyMark, Is.EqualTo("✕"));
+            Assert.That(redGreen.NameplateText(TeamRelation.Friendly, "P2"), Is.EqualTo("● P2"));
+            Assert.That(redGreen.NameplateText(TeamRelation.Enemy, "P3"), Is.EqualTo("✕ P3"));
+            Assert.That(redGreen.NameplateText(TeamRelation.Neutral, "P4"), Is.EqualTo("P4"));
+            Assert.That(palettes[2].NameplateText(TeamRelation.Enemy, "P3"), Is.EqualTo("▲ P3"), "a palette left out keeps the default marks");
+        }
+
+        [Test]
+        public void ALeftOutMarkKeepsTheDefaultAndAModeFallsBackToTheNormalMarks()
+        {
+            var palettes = TeamPaletteJson.Parse(
+                "{\"standard\": {\"enemyMark\": \"■\", \"colorVision\": {"
+                + "\"protan\": {\"usesMarks\": true},"
+                + "\"deutan\": {\"usesMarks\": true, \"friendlyMark\": \"○\"}}}}",
+                _source);
+            var standard = palettes[0];
+
+            Assert.That(standard.FriendlyMark, Is.EqualTo("◆"));
+            Assert.That(standard.EnemyMark, Is.EqualTo("■"));
+            Assert.That(standard.NameplateText(TeamRelation.Enemy, "P3"), Is.EqualTo("P3"), "the standard palette still shows no marks");
+            Assert.That(standard.ForVision(ColorVisionMode.Protan).NameplateText(TeamRelation.Enemy, "P3"), Is.EqualTo("■ P3"));
+            Assert.That(standard.ForVision(ColorVisionMode.Deutan).NameplateText(TeamRelation.Friendly, "P2"), Is.EqualTo("○ P2"));
+            Assert.That(standard.ForVision(ColorVisionMode.Deutan).EnemyMark, Is.EqualTo("■"));
+        }
+
+        [Test]
+        public void AMarkThatIsNotTextIsEmptyOrTheSameForBothTeamsIsRejected()
+        {
+            var number = Assert.Throws<TuningJsonException>(() => TeamPaletteJson.Parse("{\"redGreen\": {\"friendlyMark\": 1}}", _source));
+            var empty = Assert.Throws<TuningJsonException>(() => TeamPaletteJson.Parse("{\"redGreen\": {\"enemyMark\": \"\"}}", _source));
+            var same = Assert.Throws<TuningJsonException>(() => TeamPaletteJson.Parse("{\"redGreen\": {\"enemyMark\": \"◆\"}}", _source));
+            var sameInMode = Assert.Throws<TuningJsonException>(() => TeamPaletteJson.Parse(
+                "{\"standard\": {\"colorVision\": {\"tritan\": {\"friendlyMark\": \"▲\"}}}}", _source));
+
+            Assert.That(number.Item, Is.EqualTo("redGreen.friendlyMark"));
+            Assert.That(number.Message, Does.Contain("must be a string"));
+            Assert.That(empty.Item, Is.EqualTo("redGreen.enemyMark"));
+            Assert.That(empty.Message, Does.Contain("redGreen.usesMarks"));
+            Assert.That(same.Item, Is.EqualTo("redGreen.enemyMark"));
+            Assert.That(same.Message, Does.Contain("'redGreen.friendlyMark'"), "the default friendly mark counts too");
+            Assert.That(sameInMode.Item, Is.EqualTo("standard.colorVision.tritan.enemyMark"));
         }
 
         [Test]

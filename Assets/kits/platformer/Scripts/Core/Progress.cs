@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using GameKit.Core;
 
 namespace Platformer.Core
 {
@@ -9,8 +10,8 @@ namespace Platformer.Core
     {
         public Progress(string room, string savePoint, IEnumerable<string> abilities, IEnumerable<string> taken)
         {
-            Room = ExitSpec.Required(room, nameof(room));
-            SavePoint = ExitSpec.Required(savePoint, nameof(savePoint));
+            Room = SpecGuard.RequiredReferenceId(room, nameof(room));
+            SavePoint = SpecGuard.RequiredReferenceId(savePoint, nameof(savePoint));
             Abilities = Sorted(abilities, nameof(abilities));
             Taken = Sorted(taken, nameof(taken));
         }
@@ -35,7 +36,7 @@ namespace Platformer.Core
             var set = new SortedSet<string>(StringComparer.Ordinal);
             foreach (var id in ids)
             {
-                set.Add(ExitSpec.Required(id, paramName));
+                set.Add(SpecGuard.RequiredReferenceId(id, paramName));
             }
 
             return new ReadOnlyCollection<string>(new List<string>(set));

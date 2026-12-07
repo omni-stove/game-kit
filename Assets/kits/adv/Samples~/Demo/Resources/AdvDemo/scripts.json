@@ -4,8 +4,8 @@
             "id": "intro",
             "commands": [
                 { "type": "line", "lineKey": "line.intro.1" },
-                { "type": "line", "speakerKey": "character.librarian", "lineKey": "line.intro.2", "expressionId": "troubled" },
-                { "type": "line", "speakerKey": "character.reporter", "lineKey": "line.intro.3", "expressionId": "keen" }
+                { "type": "line", "speakerKey": "character.librarian", "speakerId": "librarian", "lineKey": "line.intro.2", "expressionId": "troubled" },
+                { "type": "line", "speakerKey": "character.reporter", "speakerId": "reporter", "lineKey": "line.intro.3", "expressionId": "keen" }
             ]
         },
         {
@@ -44,74 +44,74 @@
         {
             "id": "talk.librarian.atlas",
             "commands": [
-                { "type": "line", "speakerKey": "character.librarian", "lineKey": "line.talk.librarian.atlas", "expressionId": "troubled" }
+                { "type": "line", "speakerKey": "character.librarian", "speakerId": "librarian", "lineKey": "line.talk.librarian.atlas", "expressionId": "troubled" }
             ]
         },
         {
             "id": "talk.librarian.key",
             "commands": [
-                { "type": "line", "speakerKey": "character.librarian", "lineKey": "line.talk.librarian.key", "expressionId": "calm" },
+                { "type": "line", "speakerKey": "character.librarian", "speakerId": "librarian", "lineKey": "line.talk.librarian.key", "expressionId": "calm" },
                 { "type": "set", "changes": [{ "flag": "heard.archive" }] }
             ]
         },
         {
             "id": "talk.student.yesterday",
             "commands": [
-                { "type": "line", "speakerKey": "character.student", "lineKey": "line.talk.student.yesterday", "expressionId": "calm" }
+                { "type": "line", "speakerKey": "character.student", "speakerId": "student", "lineKey": "line.talk.student.yesterday", "expressionId": "calm" }
             ]
         },
         {
             "id": "shake.desk",
             "commands": [
-                { "type": "line", "speakerKey": "character.reporter", "lineKey": "line.shake.desk.1", "expressionId": "keen" },
-                { "type": "line", "speakerKey": "character.student", "lineKey": "line.shake.desk.2", "expressionId": "flustered" },
+                { "type": "line", "speakerKey": "character.reporter", "speakerId": "reporter", "lineKey": "line.shake.desk.1", "expressionId": "keen" },
+                { "type": "line", "speakerKey": "character.student", "speakerId": "student", "lineKey": "line.shake.desk.2", "expressionId": "flustered" },
                 { "type": "set", "changes": [{ "flag": "pressed.desk" }] }
             ]
         },
         {
             "id": "shake.never",
             "commands": [
-                { "type": "line", "speakerKey": "character.reporter", "lineKey": "line.shake.never", "expressionId": "calm" }
+                { "type": "line", "speakerKey": "character.reporter", "speakerId": "reporter", "lineKey": "line.shake.never", "expressionId": "calm" }
             ]
         },
         {
             "id": "shake.busy",
             "commands": [
-                { "type": "line", "speakerKey": "character.reporter", "lineKey": "line.shake.busy", "expressionId": "keen" }
+                { "type": "line", "speakerKey": "character.reporter", "speakerId": "reporter", "lineKey": "line.shake.busy", "expressionId": "keen" }
             ]
         },
         {
             "id": "trial.miss",
             "commands": [
-                { "type": "line", "speakerKey": "character.reporter", "lineKey": "line.trial.miss", "expressionId": "startled" }
+                { "type": "line", "speakerKey": "character.reporter", "speakerId": "reporter", "lineKey": "line.trial.miss", "expressionId": "startled" }
             ]
         },
         {
             "id": "trial.clear",
             "commands": [
-                { "type": "line", "speakerKey": "character.reporter", "lineKey": "line.trial.clear.1", "expressionId": "keen" },
-                { "type": "line", "speakerKey": "character.student", "lineKey": "line.trial.clear.2", "expressionId": "flustered" }
+                { "type": "line", "speakerKey": "character.reporter", "speakerId": "reporter", "lineKey": "line.trial.clear.1", "expressionId": "keen" },
+                { "type": "line", "speakerKey": "character.student", "speakerId": "student", "lineKey": "line.trial.clear.2", "expressionId": "flustered" }
             ]
         },
         {
             "id": "deduce.clear",
             "commands": [
-                { "type": "line", "speakerKey": "character.reporter", "lineKey": "line.deduce.clear.1", "expressionId": "keen" },
-                { "type": "line", "speakerKey": "character.student", "lineKey": "line.deduce.clear.2", "expressionId": "sorry" }
+                { "type": "line", "speakerKey": "character.reporter", "speakerId": "reporter", "lineKey": "line.deduce.clear.1", "expressionId": "keen" },
+                { "type": "line", "speakerKey": "character.student", "speakerId": "student", "lineKey": "line.deduce.clear.2", "expressionId": "sorry" }
             ]
         },
         {
             "id": "ending.perfect",
             "commands": [
-                { "type": "line", "speakerKey": "character.librarian", "lineKey": "line.ending.perfect.1", "expressionId": "calm" },
-                { "type": "line", "speakerKey": "character.reporter", "lineKey": "line.ending.perfect.2", "expressionId": "calm" },
+                { "type": "line", "speakerKey": "character.librarian", "speakerId": "librarian", "lineKey": "line.ending.perfect.1", "expressionId": "calm" },
+                { "type": "line", "speakerKey": "character.reporter", "speakerId": "reporter", "lineKey": "line.ending.perfect.2", "expressionId": "calm" },
                 { "type": "line", "lineKey": "line.ending.end" }
             ]
         },
         {
             "id": "ending.plain",
             "commands": [
-                { "type": "line", "speakerKey": "character.librarian", "lineKey": "line.ending.plain.1", "expressionId": "calm" },
+                { "type": "line", "speakerKey": "character.librarian", "speakerId": "librarian", "lineKey": "line.ending.plain.1", "expressionId": "calm" },
                 { "type": "line", "lineKey": "line.ending.end" }
             ]
         }

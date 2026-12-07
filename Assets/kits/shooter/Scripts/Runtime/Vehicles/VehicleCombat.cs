@@ -31,6 +31,8 @@ namespace Shooter.Runtime
         private GrenadeExplosion _blast;
         private bool _exploded;
         private bool _namesDamageable;
+        private bool _deferWeaponsChanged;
+        private bool _weaponsChangedPending;
 
         public event Action<int> Damaged;
 
@@ -39,6 +41,8 @@ namespace Shooter.Runtime
         public event Action Restored;
 
         public event Action<Vehicle, GrenadeExplosion> Exploded;
+
+        public event Action<VehicleCombat> WeaponsChanged;
 
         public Vehicle Vehicle => _vehicle != null ? _vehicle : (_vehicle = GetComponent<Vehicle>());
 
@@ -52,6 +56,8 @@ namespace Shooter.Runtime
         }
 
         public bool HasExploded => _exploded;
+
+        public string Problem { get; private set; }
 
         public IReadOnlyList<VehicleWeaponMount> WeaponMounts
         {
@@ -70,7 +76,7 @@ namespace Shooter.Runtime
                 var vehicle = Vehicle;
                 var spec = vehicle.Spec;
                 EnsureMounts();
-                if (_combat != null && ReferenceEquals(_combat.Vehicle, spec))
+                if (_combat != null && ReferenceEquals(_combat.Vehicle, spec) && HoldsMountSpecs(_combat))
                 {
                     return _combat;
                 }
@@ -103,18 +109,24 @@ namespace Shooter.Runtime
             return combat != null ? combat : VehicleCombatInstaller.Add(vehicle);
         }
 
-        // Vehicle の Awake から足されたときに走る。武器の無い取り付け口は撃てないので、乗り物ごと止めて置き間違いを知らせる。
         private void Awake()
         {
-            foreach (var mount in WeaponMounts)
+            TryValidate();
+        }
+
+        // 乗るときまで Spec を組むのを待たないのは、座席に着いた後で取り付け口の値の誤りが例外になり、半分乗った状態が残るため。
+        // 誤りがあれば乗り物ごと止め、乗り込む先として見つからないようにする。
+        public bool TryValidate()
+        {
+            Problem = FindProblem(out var context);
+            if (Problem == null)
             {
-                if (!mount.HasWeapon)
-                {
-                    Debug.LogError($"{LogTag} '{Vehicle.name}' の武器 '{mount.name}' に WeaponDefinition がありません。", mount);
-                    Vehicle.enabled = false;
-                    return;
-                }
+                return true;
             }
+
+            Debug.LogError($"{LogTag} {Problem}", context);
+            Vehicle.enabled = false;
+            return false;
         }
 
         public void Configure(VehicleCombatSpec combat)
@@ -168,12 +180,28 @@ namespace Shooter.Runtime
                 }
             }
 
-            for (var i = 0; i < _mounts.Length; i++)
+            // 武器を 1 つずつ替える途中で知らせないのは、受け手が座席の数と武器の座席の合わない途中の値を読んで例外にならないようにするため。
+            _weaponsChangedPending = false;
+            _deferWeaponsChanged = true;
+            try
             {
-                _mounts[i].ApplySpec(combat.Weapons[i], resolved[i]);
+                for (var i = 0; i < _mounts.Length; i++)
+                {
+                    _mounts[i].ApplySpec(combat.Weapons[i], resolved[i]);
+                }
+
+                Apply(combat);
+            }
+            finally
+            {
+                _deferWeaponsChanged = false;
             }
 
-            Apply(combat);
+            if (_weaponsChangedPending)
+            {
+                _weaponsChangedPending = false;
+                WeaponsChanged?.Invoke(this);
+            }
         }
 
         public IReadOnlyList<VehicleWeaponMount> WeaponMountsOf(int seatIndex)
@@ -250,7 +278,7 @@ namespace Shooter.Runtime
             vehicle.SeatsRefreshed += OnSeatsRefreshed;
             vehicle.Destroyed += OnVehicleDestroyed;
             vehicle.DefinitionApplied += OnDefinitionApplied;
-            CollectMounts();
+            EnsureMounts();
         }
 
         void IVehicleHull.Unbind(Vehicle vehicle)
@@ -421,7 +449,6 @@ namespace Shooter.Runtime
             }
         }
 
-        // 入れ子の乗り物 (荷台に載せた別の乗り物など) の武器は、その乗り物のもの。
         private void CollectMounts()
         {
             var vehicle = Vehicle;
@@ -429,6 +456,7 @@ namespace Shooter.Runtime
             {
                 if (old != null)
                 {
+                    old.WeaponChanged -= OnMountWeaponChanged;
                     old.Detach();
                     vehicle.RemoveInputSink(old);
                 }
@@ -437,6 +465,7 @@ namespace Shooter.Runtime
             var mounts = new List<VehicleWeaponMount>();
             foreach (var mount in vehicle.GetComponentsInChildren<VehicleWeaponMount>(true))
             {
+                // 子の武器を全部は取らない。入れ子の乗り物 (荷台に載せた別の乗り物など) の武器は、その乗り物の座席から撃つため。
                 if (mount.GetComponentInParent<Vehicle>(true) == vehicle)
                 {
                     mounts.Add(mount);
@@ -447,11 +476,73 @@ namespace Shooter.Runtime
             for (var i = 0; i < _mounts.Length; i++)
             {
                 _mounts[i].AttachTo(vehicle, i);
+                _mounts[i].WeaponChanged += OnMountWeaponChanged;
                 vehicle.AddInputSink(_mounts[i]);
             }
 
             _mountsCollected = true;
             _combat = null;
+        }
+
+        // 武器を替えた取り付け口は値 (VehicleWeaponMount.Spec) を作り直すので、組んだ Spec が今の値を持っているかを参照で見る。
+        private bool HoldsMountSpecs(VehicleCombatSpec combat)
+        {
+            if (combat.Weapons.Count != _mounts.Length)
+            {
+                return false;
+            }
+
+            for (var i = 0; i < _mounts.Length; i++)
+            {
+                if (_mounts[i] != null && !ReferenceEquals(combat.Weapons[i], _mounts[i].Spec))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private void OnMountWeaponChanged(VehicleWeaponMount mount)
+        {
+            if (_deferWeaponsChanged)
+            {
+                _weaponsChangedPending = true;
+                return;
+            }
+
+            WeaponsChanged?.Invoke(this);
+        }
+
+        private string FindProblem(out UnityEngine.Object context)
+        {
+            context = this;
+            var vehicle = Vehicle;
+
+            // 座席の無い乗り物は Vehicle が自分で止めて知らせるので、ここで重ねて出さない。
+            if (vehicle.Seats.Count == 0)
+            {
+                return null;
+            }
+
+            foreach (var mount in WeaponMounts)
+            {
+                if (!mount.HasWeapon)
+                {
+                    context = mount;
+                    return $"'{vehicle.name}' の武器 '{mount.name}' に WeaponDefinition がありません。";
+                }
+            }
+
+            try
+            {
+                _ = Spec;
+                return null;
+            }
+            catch (ArgumentException e)
+            {
+                return $"'{vehicle.name}' の武器の取り付け口の値を使えないので、乗れないようにします: {e.Message}";
+            }
         }
 
         private VehicleWeaponSpec[] WeaponSpecs()
@@ -489,7 +580,7 @@ namespace Shooter.Runtime
             CollectMounts();
         }
 
-        // 定義を当て直したら、前の爆発を使い回さず次に Spec を読むときに定義から組み直す。
+        // 当て直したのが同じ定義でも元の定義を覚えたままにしないのは、定義の値を書き換えてから当て直したときに、前の爆発が残らないようにするため。
         private void OnDefinitionApplied(Vehicle vehicle)
         {
             _explosionSource = null;

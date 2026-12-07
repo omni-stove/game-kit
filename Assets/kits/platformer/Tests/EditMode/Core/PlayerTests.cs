@@ -484,13 +484,15 @@ namespace Platformer.Core.Tests
         }
 
         [Test]
-        public void AdvanceGivesThePressToTheFirstStepOnly()
+        public void AJumpPressedOnceAndThenHeldUsesOneAirJump()
         {
             var spec = new Spec(airJumps: 3);
             var grid = Grids.Floor(10, 40);
             var player = new Player(spec, new AbilitySet(_doubleJumpOnly), new Vector2(5f, 30f));
 
-            player.Advance(Press, grid, 3);
+            player.Step(Press, grid);
+            player.Step(Press.WithPresses(0), grid);
+            player.Step(Press.WithPresses(0), grid);
 
             Assert.That(player.AirJumpsLeft, Is.EqualTo(2));
         }
@@ -503,9 +505,8 @@ namespace Platformer.Core.Tests
             var latch = new ButtonLatch();
 
             latch.Add(Press.Presses);
-            player.Advance(Press, grid, 0);
             latch.Add(Hold.Presses);
-            player.Advance(Hold.WithPresses(latch.TakePresses()), grid, 1);
+            player.Step(Hold.WithPresses(latch.TakePresses()), grid);
 
             Assert.That(player.Grounded, Is.False);
             Assert.That(player.Body.Velocity.Y, Is.GreaterThan(0f));
@@ -519,25 +520,10 @@ namespace Platformer.Core.Tests
             var latch = new ButtonLatch();
 
             latch.Add(DashInput(1f).Presses);
-            player.Advance(DashInput(1f), grid, 0);
             latch.Add(Run(1f).Presses);
-            player.Advance(Run(1f).WithPresses(latch.TakePresses()), grid, 1);
+            player.Step(Run(1f).WithPresses(latch.TakePresses()), grid);
 
             Assert.That(player.Dashing, Is.True);
-        }
-
-        [Test]
-        public void NoStepMovesNothingAndANegativeStepCountIsRefused()
-        {
-            var grid = Grids.Floor(10, 20);
-            var player = Standing(grid, 5f);
-            var feet = player.Body.Feet;
-
-            player.Advance(Press, grid, 0);
-
-            Assert.That(player.Body.Feet, Is.EqualTo(feet));
-            Assert.That(player.Grounded, Is.True);
-            Assert.Throws<ArgumentOutOfRangeException>(() => player.Advance(InputFrame.None, grid, -1));
         }
 
         [Test]

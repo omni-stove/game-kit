@@ -71,11 +71,9 @@ namespace GameKit.Samples.Minimal
             _storage.Write(ChallengesSlot, State.ToJson());
         }
 
-        // 数を足す前に期間を改めるのは、その日最初の出来事を、数え始め (前の数) に含めてしまわないようにするため。
         private ChallengeUpdate Record(DateTime utcNow, Func<PlayerProfile, PlayerProfile> change)
         {
-            var refreshed = Tracker.Refresh(State, Profile, utcNow);
-            var update = Tracker.Record(refreshed, change(Profile), utcNow);
+            var update = Tracker.Record(State, Profile, change(Profile), utcNow);
             Profile = update.Profile;
             State = update.State;
             return update;

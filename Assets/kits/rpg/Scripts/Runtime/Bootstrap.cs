@@ -217,6 +217,12 @@ namespace Rpg.Runtime
                     _view.Aim(_camera);
                 }
             }
+
+            if (_rig != null)
+            {
+                _rig.Offset = new Vector3(0f, 0f, -_look.CameraDistance);
+                _rig.Snap();
+            }
         }
 
         public void Use(Sounds sounds)
@@ -674,7 +680,7 @@ namespace Rpg.Runtime
                 _rig = _camera.gameObject.AddComponent<CameraRig>();
             }
 
-            _rig.Offset = new Vector3(0f, 0f, -FieldView.CameraDistance);
+            _rig.Offset = new Vector3(0f, 0f, -_look.CameraDistance);
             _rig.Follow(PlayerFocus, Still);
         }
 
@@ -771,7 +777,18 @@ namespace Rpg.Runtime
             Debug.Log(Log.ModeChanged(from, to), this);
             if (to != ModeKind.Battle)
             {
+                // 止めずに一時停止にしたのは、戦闘を終えたときにマップの曲を止めたところから続けるため。
+                if (from == ModeKind.Battle && _music != null)
+                {
+                    _music.UnPause();
+                }
+
                 return;
+            }
+
+            if (_music != null)
+            {
+                _music.Pause();
             }
 
             var troopId = Game.Encounter != null ? Game.Encounter.Id : string.Empty;

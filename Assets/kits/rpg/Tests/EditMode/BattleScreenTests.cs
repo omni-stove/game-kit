@@ -152,6 +152,58 @@ namespace Rpg.Tests
         }
 
         [Test]
+        public void TheBarsShowThePointsAsOfTheEventShown()
+        {
+            _screen.Begin(_game, _mode);
+            _game.StartBattle("slimes");
+            var slime = _screen.Battle.Find(ScreenTestContent.Slime);
+            var slimeBefore = slime.Hp;
+            var heroBefore = _game.Party.Find(ScreenTestContent.Hero).Hp;
+            _screen.Tick(ScreenCommand.Confirm, 0f);
+
+            _screen.Tick(ScreenCommand.Confirm, 0f);
+
+            var view = (StandInBattleView)_screen.View;
+            Assert.That(_screen.Message, Is.EqualTo(ScreenKeys.DefaultEventPrefix + "attacked"));
+            Assert.That(slime.Hp, Is.LessThan(slimeBefore), "the whole round has already run");
+            Assert.That(view.Current.Enemies.Single().Hp, Is.EqualTo(slimeBefore));
+            Assert.That(view.Current.Enemies.Single().IsDown, Is.False);
+            Assert.That(view.Current.Party.Single().Hp, Is.EqualTo(heroBefore));
+
+            _screen.Tick(ScreenCommand.Confirm, 0f);
+
+            Assert.That(_screen.Message, Is.EqualTo(ScreenKeys.DefaultEventPrefix + "damaged"));
+            Assert.That(view.Current.Enemies.Single().Hp, Is.EqualTo(slimeBefore - view.Current.Popups.Single().Amount));
+
+            _screen.Tick(null, 100f);
+
+            Assert.That(_screen.Phase, Is.EqualTo(BattlePhase.Command));
+            Assert.That(view.Current.Enemies.Single().Hp, Is.EqualTo(slime.Hp));
+            Assert.That(view.Current.Party.Single().Hp, Is.EqualTo(_game.Party.Find(ScreenTestContent.Hero).Hp));
+        }
+
+        [TestCase(1, 0.1125f)]
+        [TestCase(2, 0f)]
+        public void TheShakeSwingsAsManyTimesAsTheLookSays(int shakeCount, float expectedX)
+        {
+            var screen = NewScreen(new BattleLook(stepSeconds: 1f, shakeDistance: 0.15f, shakeCount: shakeCount));
+            screen.Begin(_game, _mode);
+            _game.StartBattle("slimes");
+
+            screen.Stage.Shake(ScreenTestContent.Slime);
+            screen.Stage.Animate(0.25f);
+
+            Assert.That(screen.Stage.FigureOf(ScreenTestContent.Slime).localPosition.x, Is.EqualTo(expectedX).Within(1e-4f));
+        }
+
+        [Test]
+        public void ANegativeShakeCountIsReadAsNoShake()
+        {
+            Assert.That(new BattleLook().ShakeCount, Is.EqualTo(BattleLook.DefaultShakeCount));
+            Assert.That(new BattleLook(shakeCount: -2).ShakeCount, Is.EqualTo(0));
+        }
+
+        [Test]
         public void CancelGoesBackToTheCommandsAndToThePreviousMember()
         {
             _game.Party.TryAdd(ScreenTestContent.Mage);

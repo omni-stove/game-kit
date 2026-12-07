@@ -29,6 +29,16 @@ namespace Platformer.Tests
         [TearDown]
         public void TearDown()
         {
+            if (_bootstrap != null)
+            {
+                if (_bootstrap.Stage != null)
+                {
+                    Object.DestroyImmediate(_bootstrap.Stage.gameObject);
+                }
+
+                _bootstrap.Controls?.Dispose();
+            }
+
             foreach (var made in _made)
             {
                 if (made != null)
@@ -252,6 +262,58 @@ namespace Platformer.Tests
             Assert.That(_bootstrap.Game, Is.Null);
             Assert.That(_bootstrap.Stage, Is.Null);
             Assert.Throws<System.InvalidOperationException>(() => _bootstrap.NewGame());
+        }
+
+        [Test]
+        public void TheFirstGameStartsInStartSoAReceiverAddedAfterAwakeHearsIt()
+        {
+            WireCamera();
+            var started = new List<Game>();
+
+            Call("Awake");
+            Assert.That(_bootstrap.Game, Is.Null);
+            _bootstrap.GameStarted += started.Add;
+            Call("Start");
+
+            Assert.That(_bootstrap.IsReady, Is.True);
+            Assert.That(started, Is.EqualTo(new[] { _bootstrap.Game }));
+        }
+
+        [Test]
+        public void AHealthReceiverReattachedOnContinuedKeepsHearingAfterARestart()
+        {
+            WireCamera();
+            var changes = 0;
+            void Attach(GameKit.Core.Health health) => health.Changed += () => changes++;
+            _bootstrap.GameStarted += game =>
+            {
+                Attach(game.Health);
+                game.Continued += () => Attach(game.Health);
+            };
+            Call("Awake");
+            Call("Start");
+            var before = _bootstrap.Game.Health;
+
+            _bootstrap.Restart();
+
+            Assert.That(_bootstrap.Game.Health, Is.Not.SameAs(before));
+            _bootstrap.Game.Health.TakeDamage(1);
+            Assert.That(changes, Is.EqualTo(1));
+        }
+
+        private void WireCamera()
+        {
+            var camera = new GameObject("TestCamera").AddComponent<Camera>();
+            _made.Add(camera.gameObject);
+            _bootstrap.Wire(camera);
+        }
+
+        // Edit Mode では Awake と Start が走らないので、Play と同じ順に呼ぶ。
+        private void Call(string message)
+        {
+            typeof(Bootstrap)
+                .GetMethod(message, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(_bootstrap, null);
         }
 
         private TextAsset Text(string name, string text)

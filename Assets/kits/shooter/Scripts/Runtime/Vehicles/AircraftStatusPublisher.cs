@@ -14,7 +14,7 @@ namespace Shooter.Runtime
         private AircraftDefinition _warningSource;
         private AircraftWarningSpec _warning;
 
-        // テストや、LocalPlayer を出さない画面が差し込む。null なら GameSignals.LocalPlayer のプレイヤーに付いたものを使う。
+        // GameSignals.LocalPlayer から辿るだけにしないのは、LocalPlayer を出さない画面やテストでも、乗り手を渡せば計器を出せるようにするため。
         public PlayerVehicleRider Rider { get; set; }
 
         public AircraftStatus? Published => _published;

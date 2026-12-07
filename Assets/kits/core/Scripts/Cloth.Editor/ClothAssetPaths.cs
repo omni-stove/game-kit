@@ -58,23 +58,6 @@ namespace GameKit.Cloth.Editor
             return name + AssetExtension;
         }
 
-        public static void EnsureFolder(string folder)
-        {
-            if (string.IsNullOrEmpty(folder) || AssetDatabase.IsValidFolder(folder))
-            {
-                return;
-            }
-
-            var slash = folder.LastIndexOf('/');
-            if (slash <= 0)
-            {
-                throw new ArgumentException($"the folder must be under {AssetsRoot}: '{folder}'", nameof(folder));
-            }
-
-            var parent = folder.Substring(0, slash);
-            EnsureFolder(parent);
-            AssetDatabase.CreateFolder(parent, folder.Substring(slash + 1));
-        }
 
         private static bool IsUnderAssets(string path)
         {

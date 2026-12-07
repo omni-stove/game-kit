@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
 
 namespace Shmup.Core
 {
@@ -14,6 +15,7 @@ namespace Shmup.Core
             Position = spec.PlayerStart;
             Lives = spec.Lives;
             Bombs = spec.Bombs;
+            HitInvulnerability = new HitInvulnerability(spec.BlinkSeconds);
         }
 
         public Spec Spec { get; }
@@ -26,13 +28,16 @@ namespace Shmup.Core
 
         public bool Focused { get; internal set; }
 
-        public float InvincibleSeconds { get; internal set; }
+        // 被弾の後の無敵だけを持つ。ボムの無敵は IsBombing で別に出し、見た目を点滅させるのを被弾の後だけにするため。
+        public HitInvulnerability HitInvulnerability { get; }
 
         public float BombSeconds { get; internal set; }
 
         public bool IsBombing => BombSeconds > 0f;
 
-        public bool IsInvincible => AlwaysInvincible || InvincibleSeconds > 0f;
+        public bool IsInvincible => AlwaysInvincible || HitInvulnerability.IsActive || IsBombing;
+
+        public bool IsShown => AlwaysInvincible || HitInvulnerability.IsShown;
 
         // 練習やデバッグのために被弾しなくする。
         public bool AlwaysInvincible { get; set; }
@@ -69,7 +74,7 @@ namespace Shmup.Core
 
         internal void Tick(float stepSeconds)
         {
-            InvincibleSeconds = Math.Max(0f, InvincibleSeconds - stepSeconds);
+            HitInvulnerability.Tick(stepSeconds);
             BombSeconds = Math.Max(0f, BombSeconds - stepSeconds);
         }
     }

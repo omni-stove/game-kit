@@ -135,9 +135,9 @@ namespace GameKit.Cloth.Tests
         [Test]
         public void TheRemeshedSkirtIsAnOrientedSurfaceWithTwoClosedRims()
         {
-            var welded = WeldedSkirt();
+            var weld = WeldedSkirt();
 
-            var remeshed = ClothRemesh.Instance.Reduce(welded, new ClothPart("skirt"));
+            var remeshed = Reduce(ClothRemesh.Instance, weld, new ClothPart("skirt"));
 
             var directed = new HashSet<(int, int)>();
             var triangles = remeshed.Triangles;
@@ -184,10 +184,11 @@ namespace GameKit.Cloth.Tests
         [Test]
         public void MovedAndNewParticlesAreMarkedAsNew()
         {
-            var welded = WeldedSkirt();
+            var weld = WeldedSkirt();
+            var welded = weld.Mesh;
             var part = PinnedTopPart(ClothReductionKind.Remesh);
 
-            var remeshed = ClothRemesh.Instance.Reduce(welded, part);
+            var remeshed = Reduce(ClothRemesh.Instance, weld, part);
 
             var newCount = 0;
             for (var i = 0; i < remeshed.ParticleCount; i++)
@@ -208,12 +209,12 @@ namespace GameKit.Cloth.Tests
         [Test]
         public void ALongerTargetEdgeLeavesFewerParticles()
         {
-            var welded = WeldedSkirt();
+            var weld = WeldedSkirt();
             var part = PinnedTopPart(ClothReductionKind.Remesh);
 
-            var standard = ClothRemesh.Instance.Reduce(welded, part);
+            var standard = Reduce(ClothRemesh.Instance, weld, part);
             part.RemeshEdgeScale = 2.5f;
-            var coarse = ClothRemesh.Instance.Reduce(welded, part);
+            var coarse = Reduce(ClothRemesh.Instance, weld, part);
 
             Assert.That(coarse.ParticleCount, Is.LessThan(standard.ParticleCount));
         }
@@ -221,13 +222,13 @@ namespace GameKit.Cloth.Tests
         [Test]
         public void TheIterationCountIsReadFromThePart()
         {
-            var welded = WeldedSkirt();
+            var weld = WeldedSkirt();
             var part = PinnedTopPart(ClothReductionKind.Remesh);
 
             part.RemeshIterations = 1;
-            var once = ClothRemesh.Instance.Reduce(welded, part);
+            var once = Reduce(ClothRemesh.Instance, weld, part);
             part.RemeshIterations = ClothPart.DefaultRemeshIterations;
-            var standard = ClothRemesh.Instance.Reduce(welded, part);
+            var standard = Reduce(ClothRemesh.Instance, weld, part);
 
             Assert.That(once.Positions, Is.Not.EqualTo(standard.Positions));
         }
@@ -235,11 +236,11 @@ namespace GameKit.Cloth.Tests
         [Test]
         public void RemeshingTheSameInputTwiceGivesTheSameOutput()
         {
-            var welded = WeldedSkirt();
+            var weld = WeldedSkirt();
             var part = PinnedTopPart(ClothReductionKind.Remesh);
 
-            var first = ClothRemesh.Instance.Reduce(welded, part);
-            var second = ClothRemesh.Instance.Reduce(welded, part);
+            var first = Reduce(ClothRemesh.Instance, weld, part);
+            var second = Reduce(ClothRemesh.Instance, weld, part);
 
             Assert.That(second.Sources, Is.EqualTo(first.Sources));
             Assert.That(second.Positions, Is.EqualTo(first.Positions));
@@ -247,14 +248,14 @@ namespace GameKit.Cloth.Tests
         }
 
         [Test]
-        public void AFullyPinnedPartKeepsTheReduction()
+        public void AFullyPinnedPartKeepsTheReductionMadeWithTheSettingsOfThePart()
         {
-            var welded = WeldedSkirt();
-            var part = new ClothPart("skirt");
+            var weld = WeldedSkirt();
+            var part = new ClothPart("skirt") { ReductionBoundaryWeight = 0f, ReductionMinNormalDot = -1f };
             part.SetPinWeights(RingWeights(_ => ClothPart.FixedWeight));
 
-            var remeshed = ClothRemesh.Instance.Reduce(welded, part);
-            var reduced = ClothReduction.Instance.Reduce(welded, part);
+            var remeshed = Reduce(ClothRemesh.Instance, weld, part);
+            var reduced = Reduce(new ClothReduction(0f, -1f), weld, part);
 
             Assert.That(remeshed.Sources, Is.EqualTo(reduced.Sources));
             Assert.That(remeshed.Triangles, Is.EqualTo(reduced.Triangles));
@@ -263,12 +264,13 @@ namespace GameKit.Cloth.Tests
         [Test]
         public void ParticlesPinnedBelowTheFreeThresholdAreKeptInPlace()
         {
-            var welded = WeldedSkirt();
+            var weld = WeldedSkirt();
+            var welded = weld.Mesh;
             var part = new ClothPart("skirt");
             part.SetPinWeights(RingWeights(ring => ring <= 1 ? 0.25f : ClothPart.FreeWeight));
 
-            var remeshed = ClothRemesh.Instance.Reduce(welded, part);
-            var reduced = ClothReduction.Instance.Reduce(welded, part);
+            var remeshed = Reduce(ClothRemesh.Instance, weld, part);
+            var reduced = Reduce(ClothReduction.Instance, weld, part);
 
             var kept = new HashSet<int>(remeshed.Sources);
             var pinnedCount = 0;
@@ -304,8 +306,93 @@ namespace GameKit.Cloth.Tests
                 () => new ClothRemesh(ClothRemesh.DefaultMinFreePin, ClothRemesh.DefaultBoundaryTolerance, 1.5f));
             Assert.Throws<ArgumentOutOfRangeException>(
                 () => new ClothRemesh(ClothRemesh.DefaultMinFreePin, ClothRemesh.DefaultBoundaryTolerance, ClothRemesh.DefaultMinNormalDot, -1.5f));
-            Assert.Throws<ArgumentNullException>(() => ClothRemesh.Instance.Reduce(null, part));
-            Assert.Throws<ArgumentNullException>(() => ClothRemesh.Instance.Reduce(WeldedSkirt(), null));
+            var weld = WeldedSkirt();
+            var pins = ClothCooker.WeldedPins(weld, part);
+            Assert.Throws<ArgumentNullException>(() => ClothRemesh.Instance.Reduce(null, pins, part));
+            Assert.Throws<ArgumentNullException>(() => ClothRemesh.Instance.Reduce(weld.Mesh, null, part));
+            Assert.Throws<ArgumentNullException>(() => ClothRemesh.Instance.Reduce(weld.Mesh, pins, null));
+            Assert.Throws<ArgumentException>(() => ClothRemesh.Instance.Reduce(weld.Mesh, new float[1], part));
+            Assert.Throws<ArgumentNullException>(() => ClothRemesh.For(null));
+            Assert.Throws<ArgumentOutOfRangeException>(() => part.RemeshMinFreePin = -0.1f);
+            Assert.Throws<ArgumentOutOfRangeException>(() => part.RemeshMinFreePin = 1.1f);
+            Assert.Throws<ArgumentOutOfRangeException>(() => part.RemeshBoundaryTolerance = -1f);
+            Assert.Throws<ArgumentOutOfRangeException>(() => part.RemeshBoundaryTolerance = float.PositiveInfinity);
+            Assert.Throws<ArgumentOutOfRangeException>(() => part.RemeshMinNormalDot = 1.5f);
+            Assert.Throws<ArgumentOutOfRangeException>(() => part.RemeshFlipNormalDot = -1.5f);
+            Assert.That(part.RemeshMinFreePin, Is.EqualTo(ClothRemesh.DefaultMinFreePin));
+            Assert.That(part.RemeshBoundaryTolerance, Is.EqualTo(ClothRemesh.DefaultBoundaryTolerance));
+            Assert.That(part.RemeshMinNormalDot, Is.EqualTo(ClothRemesh.DefaultMinNormalDot));
+            Assert.That(part.RemeshFlipNormalDot, Is.EqualTo(ClothRemesh.DefaultFlipNormalDot));
+        }
+
+        [Test]
+        public void TheCookerMakesTheRemeshWithTheSettingsOfThePart()
+        {
+            var part = new ClothPart("skirt")
+            {
+                Reduction = ClothReductionKind.Remesh,
+                RemeshMinFreePin = 0.75f,
+                RemeshBoundaryTolerance = 0.3f,
+                RemeshMinNormalDot = 0.1f,
+                RemeshFlipNormalDot = 0.8f,
+            };
+
+            var remesh = (ClothRemesh)ClothCooker.ReducerFor(part);
+
+            Assert.That(remesh.MinFreePin, Is.EqualTo(0.75f));
+            Assert.That(remesh.BoundaryTolerance, Is.EqualTo(0.3f));
+            Assert.That(remesh.MinNormalDot, Is.EqualTo(0.1f));
+            Assert.That(remesh.FlipNormalDot, Is.EqualTo(0.8f));
+        }
+
+        [Test]
+        public void TheFreeThresholdIsReadFromThePart()
+        {
+            var weld = WeldedSkirt();
+            var part = new ClothPart("skirt");
+            part.SetPinWeights(RingWeights(ring => ring <= 1 ? 0.25f : ClothPart.FreeWeight));
+            part.RemeshMinFreePin = 0.1f;
+
+            var remeshed = Reduce(ClothRemesh.For(part), weld, part);
+            var reduced = Reduce(ClothReduction.Instance, weld, part);
+
+            var kept = new HashSet<int>(remeshed.Sources);
+            var moved = 0;
+            foreach (var source in reduced.Sources)
+            {
+                if (weld.Mesh.Sources[source] / (_segments + 1) <= 1 && !kept.Contains(source))
+                {
+                    moved++;
+                }
+            }
+
+            Assert.That(moved, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void AParticlePinnedOnlyOnTheFarSideOfTheSeamStaysWhereItWas()
+        {
+            var part = new ClothPart("skirt") { Reduction = ClothReductionKind.Remesh };
+            var pins = RingWeights(_ => ClothPart.FreeWeight);
+            var seam = ClothTestMeshes.VertexIndex(0, _segments, _segments);
+            pins[seam] = ClothPart.FixedWeight;
+            part.SetPinWeights(pins);
+            var setting = Setting(part);
+
+            ClothCooker.Cook(setting);
+
+            var cooked = setting.FindCooked("skirt");
+            foreach (var vertex in new[] { seam, ClothTestMeshes.VertexIndex(0, 0, _segments) })
+            {
+                var binding = cooked.VertexBindings[IndexOf(cooked.BoundVertices, vertex)];
+                Assert.That(binding.ParticleB, Is.EqualTo(binding.ParticleA), $"vertex {vertex}");
+                Assert.That(binding.ParticleC, Is.EqualTo(binding.ParticleA), $"vertex {vertex}");
+                Assert.That(cooked.ParticlePinWeights[binding.ParticleA], Is.EqualTo(ClothPart.FixedWeight), $"vertex {vertex}");
+                Assert.That(
+                    Vector3.Distance(cooked.ParticlePositions[binding.ParticleA], setting.Mesh.vertices[vertex]),
+                    Is.LessThanOrEqualTo(_tolerance),
+                    $"vertex {vertex}");
+            }
         }
 
         private static ClothPart PinnedTopPart(ClothReductionKind kind)
@@ -324,10 +411,15 @@ namespace GameKit.Cloth.Tests
             return setting;
         }
 
-        private ClothParticleMesh WeldedSkirt()
+        private ClothWeldResult WeldedSkirt()
         {
             var mesh = Track(ClothTestMeshes.CreateSkirt(_segments, _rings));
-            return ClothWeld.Weld(mesh.vertices, mesh.triangles, ClothPart.DefaultWeldDistance).Mesh;
+            return ClothWeld.Weld(mesh.vertices, mesh.triangles, ClothPart.DefaultWeldDistance);
+        }
+
+        private static ClothParticleMesh Reduce(IClothReducer reducer, ClothWeldResult weld, ClothPart part)
+        {
+            return reducer.Reduce(weld.Mesh, ClothCooker.WeldedPins(weld, part), part);
         }
 
         private T Track<T>(T created) where T : UnityEngine.Object

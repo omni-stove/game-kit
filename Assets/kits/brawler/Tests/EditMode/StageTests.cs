@@ -235,6 +235,24 @@ namespace Brawler.Tests
         }
 
         [Test]
+        public void TheGroundBackdropAndPropSizesComeFromTheView()
+        {
+            var game = Fought();
+            var view = new ViewSpec(groundThickness: 0.4f, groundFront: 2f, backdropGap: 1f, backdropHeight: 6f, propSize: 1.5f);
+
+            _stage = Stage.Create(game, new Look(), view);
+
+            var lane = game.Content.Tuning.LaneDepth;
+            Assert.That(_stage.Ground.localScale.y, Is.EqualTo(0.4f));
+            Assert.That(_stage.Ground.localScale.z, Is.EqualTo(lane + 2f + 1f).Within(1e-4f));
+            Assert.That(_stage.Ground.localPosition.y, Is.EqualTo(-0.2f).Within(1e-4f));
+            Assert.That(_stage.Backdrop.localScale.y, Is.EqualTo(6f));
+            Assert.That(_stage.Backdrop.localPosition.y, Is.EqualTo(3f));
+            Assert.That(_stage.Backdrop.localPosition.z, Is.EqualTo(lane + 1f + (Stage.BackdropThickness / 2f)).Within(1e-4f));
+            Assert.That(_stage.Props[0].Find(Stage.BodyName).localScale, Is.EqualTo(new Vector3(1.5f, 1.5f, 1.5f)));
+        }
+
+        [Test]
         public void TheStandInColorTellsTheState()
         {
             Assert.That(Stage.Tint(FighterState.Idle, Stage.PlayerColor), Is.EqualTo(Stage.PlayerColor));

@@ -242,6 +242,38 @@ namespace TopDown.Tests
         }
 
         [Test]
+        public void TheFirstGameStartsInStartSoListenersAddedInAwakeHearIt()
+        {
+            var camera = new GameObject("TopDownBootstrapTestCamera").AddComponent<Camera>();
+            _made.Add(camera.gameObject);
+            _bootstrap.Wire(null, camera);
+            var started = new List<Game>();
+            _bootstrap.GameStarted += started.Add;
+
+            try
+            {
+                Call("Awake");
+
+                Assert.That(_bootstrap.Controls, Is.Not.Null);
+                Assert.That(_bootstrap.Game, Is.Null, "Awake only reads the files");
+                Assert.That(started, Is.Empty);
+
+                Call("Start");
+                _stage = _bootstrap.Stage;
+
+                Assert.That(_bootstrap.Game, Is.Not.Null);
+                Assert.That(started, Is.EqualTo(new[] { _bootstrap.Game }));
+                Assert.That(_bootstrap.Game.State, Is.EqualTo(GameKit.Core.GameModeState.Playing));
+                Assert.That(_stage, Is.Not.Null);
+                Assert.That(_stage.Fits(_bootstrap.Game, _bootstrap.Look), Is.True);
+            }
+            finally
+            {
+                Call("OnDestroy");
+            }
+        }
+
+        [Test]
         public void AClipSetOnTheBootstrapIsKeptForItsCueOnly()
         {
             var clip = AudioClip.Create("CustomSwing", 1, 1, 44100, false);
@@ -258,6 +290,13 @@ namespace TopDown.Tests
             var asset = new TextAsset(text) { name = name };
             _made.Add(asset);
             return asset;
+        }
+
+        // Edit Mode では Unity が Awake と Start を呼ばないので、Play と同じ順に手で呼ぶ。
+        private void Call(string method)
+        {
+            typeof(Bootstrap).GetMethod(method, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(_bootstrap, null);
         }
 
         private void Set(string field, Object asset)

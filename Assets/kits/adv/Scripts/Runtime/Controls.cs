@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using GameKit.Runtime;
+using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace Adv.Runtime
@@ -95,6 +96,19 @@ namespace Adv.Runtime
             }
 
             return null;
+        }
+
+        // 送りをマウスやタッチで押したなら、押した所を画面のピクセルで返す。どのボタンで送るかは input.json が決めるので、機器の種類だけで見分ける。
+        public bool AdvancedByPointer(out Vector2 position)
+        {
+            if (Find(AdvanceAction).activeControl?.device is Pointer pointer)
+            {
+                position = pointer.position.ReadValue();
+                return true;
+            }
+
+            position = default;
+            return false;
         }
 
         public void Dispose()

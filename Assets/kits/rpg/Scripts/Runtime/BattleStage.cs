@@ -159,7 +159,7 @@ namespace Rpg.Runtime
                 {
                     figure.ShakeLeft = Mathf.Max(0f, figure.ShakeLeft - deltaSeconds);
                     var t = step > 0f ? 1f - (figure.ShakeLeft / step) : 1f;
-                    offset.x += Mathf.Sin(t * Mathf.PI * 6f) * (1f - t) * _look.ShakeDistance;
+                    offset.x += Mathf.Sin(t * Mathf.PI * 2f * _look.ShakeCount) * (1f - t) * _look.ShakeDistance;
                 }
 
                 figure.Root.localPosition = figure.Home + offset;
