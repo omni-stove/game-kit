@@ -39,8 +39,8 @@ namespace GameKit.Core
             int maxNeighbors = DefaultMaxNeighbors)
         {
             CellSize = SpecGuard.PositiveFinite(cellSize, nameof(cellSize));
-            OriginX = Finite(originX, nameof(originX));
-            OriginZ = Finite(originZ, nameof(originZ));
+            OriginX = SpecGuard.Finite(originX, nameof(originX));
+            OriginZ = SpecGuard.Finite(originZ, nameof(originZ));
             Columns = SpecGuard.AtLeast(columns, 1, nameof(columns));
             Rows = SpecGuard.AtLeast(rows, 1, nameof(rows));
             if ((long)columns * rows > MaxCells)
@@ -111,16 +111,6 @@ namespace GameKit.Core
         {
             var count = Math.Ceiling(extent / neighborCellSize);
             return count < 1 ? 1 : count > int.MaxValue ? int.MaxValue : (int)count;
-        }
-
-        private static float Finite(float value, string paramName)
-        {
-            if (float.IsNaN(value) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be finite");
-            }
-
-            return value;
         }
     }
 }

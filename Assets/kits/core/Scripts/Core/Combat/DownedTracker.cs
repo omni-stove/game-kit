@@ -23,19 +23,9 @@ namespace GameKit.Core
                 throw new ArgumentOutOfRangeException(nameof(downedHealth), downedHealth, "downedHealth must be positive");
             }
 
-            if (!(bleedoutSeconds > 0f) || float.IsInfinity(bleedoutSeconds))
-            {
-                throw new ArgumentOutOfRangeException(nameof(bleedoutSeconds), bleedoutSeconds, "bleedoutSeconds must be positive and finite");
-            }
-
-            if (!(reviveSeconds > 0f) || float.IsInfinity(reviveSeconds))
-            {
-                throw new ArgumentOutOfRangeException(nameof(reviveSeconds), reviveSeconds, "reviveSeconds must be positive and finite");
-            }
-
             DownedHealth = downedHealth;
-            BleedoutSeconds = bleedoutSeconds;
-            ReviveSeconds = reviveSeconds;
+            BleedoutSeconds = SpecGuard.PositiveFinite(bleedoutSeconds, nameof(bleedoutSeconds));
+            ReviveSeconds = SpecGuard.PositiveFinite(reviveSeconds, nameof(reviveSeconds));
         }
 
         public static int HealthFor(int maxHealth, float fraction)
@@ -123,11 +113,7 @@ namespace GameKit.Core
 
         public ReviveStep AddReviveProgress(int targetId, int reviverId, float deltaSeconds)
         {
-            if (!(deltaSeconds >= 0f) || float.IsInfinity(deltaSeconds))
-            {
-                throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must not be negative and must be finite");
-            }
-
+            SpecGuard.NonNegativeFinite(deltaSeconds, nameof(deltaSeconds));
             if (!_entries.TryGetValue(targetId, out var entry))
             {
                 return ReviveStep.Rejected;
@@ -135,7 +121,9 @@ namespace GameKit.Core
 
             if (entry.ReviverId != reviverId)
             {
-                if (entry.ReviveTouched)
+                // 押し続けている人の ReviverId は Tick が残すので、空いているときだけ替える
+                // (前の刻みから押している人より先に別の人が呼ばれても、進みを横取りさせないため)。
+                if (entry.ReviverId.HasValue)
                 {
                     return ReviveStep.Rejected;
                 }
@@ -152,11 +140,7 @@ namespace GameKit.Core
         // 前の Tick から蘇生を進めなかった人の累計を 0 に戻し、押すのをやめたら最初からにする。
         public IReadOnlyList<int> Tick(float deltaSeconds)
         {
-            if (!(deltaSeconds >= 0f))
-            {
-                throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must not be negative");
-            }
-
+            SpecGuard.NonNegativeFinite(deltaSeconds, nameof(deltaSeconds));
             List<int> bledOut = null;
             foreach (var pair in _entries)
             {

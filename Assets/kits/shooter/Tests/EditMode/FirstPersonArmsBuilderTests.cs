@@ -44,9 +44,11 @@ namespace Shooter.Tests.EditMode
             var renderers = prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             Assert.That(renderers.Select(r => r.name), Is.EquivalentTo(new[]
             {
-                FirstPersonArmsSettings.DefaultRightRendererName,
-                FirstPersonArmsSettings.DefaultLeftRendererName,
+                FirstPersonArmsBuilder.DefaultRightArmName,
+                FirstPersonArmsBuilder.DefaultLeftArmName,
             }));
+            Assert.That(FirstPersonArmSide.Find(prefab.transform, true).name, Is.EqualTo(FirstPersonArmsBuilder.DefaultRightArmName), "the right arm is marked");
+            Assert.That(FirstPersonArmSide.Find(prefab.transform, false).name, Is.EqualTo(FirstPersonArmsBuilder.DefaultLeftArmName), "the left arm is marked");
             foreach (var renderer in renderers)
             {
                 Assert.That(renderer.sharedMesh.triangles, Is.Not.Empty, renderer.name);
@@ -63,8 +65,8 @@ namespace Shooter.Tests.EditMode
         {
             var prefab = FirstPersonArmsBuilder.Build(CreateSkinnedHuman(), _folder + "/Arms.prefab", _folder + "/Meshes");
 
-            var right = prefab.transform.Find(FirstPersonArmsSettings.DefaultRightRendererName).GetComponent<SkinnedMeshRenderer>().sharedMesh;
-            var left = prefab.transform.Find(FirstPersonArmsSettings.DefaultLeftRendererName).GetComponent<SkinnedMeshRenderer>().sharedMesh;
+            var right = ((SkinnedMeshRenderer)FirstPersonArmSide.Find(prefab.transform, true)).sharedMesh;
+            var left = ((SkinnedMeshRenderer)FirstPersonArmSide.Find(prefab.transform, false)).sharedMesh;
 
             // 肩は x = ±0.18、肘は ±0.46 にあり、切り口は肘から肩への向きにその 1.5 倍だけ伸びる。
             Assert.That(right.bounds.min.x, Is.LessThan(0.18f - 0.3f));

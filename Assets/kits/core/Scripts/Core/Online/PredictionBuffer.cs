@@ -10,16 +10,13 @@ namespace GameKit.Core
         // 巻き戻して同じ入力を流し直すので、simulate は同じ引数なら同じ結果を返すものを渡す。
         private readonly Func<TState, TInput, TState> _simulate;
         private readonly Func<TState, TState, float> _measureError;
-        private readonly int[] _ticks;
-        private readonly TInput[] _inputs;
-        private readonly TState[] _states;
-        private int _start;
+        private readonly TickHistory<Step> _history;
 
         public float Tolerance { get; }
 
-        public int Capacity => _ticks.Length;
+        public int Capacity => _history.Capacity;
 
-        public int Count { get; private set; }
+        public int Count => _history.Count;
 
         public int CurrentTick { get; private set; }
 
@@ -41,23 +38,13 @@ namespace GameKit.Core
                 throw new ArgumentOutOfRangeException(nameof(tolerance), tolerance, "tolerance must be finite and not negative");
             }
 
-            if (capacity <= 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(capacity), capacity, "capacity must be positive");
-            }
-
             Tolerance = tolerance;
-            _ticks = new int[capacity];
-            _inputs = new TInput[capacity];
-            _states = new TState[capacity];
+            _history = new TickHistory<Step>(capacity, SameTickRule.Overwrite);
         }
 
         public void Reset(int tick, TState state)
         {
-            Array.Clear(_inputs, 0, _inputs.Length);
-            Array.Clear(_states, 0, _states.Length);
-            _start = 0;
-            Count = 0;
+            _history.Clear();
             CurrentTick = tick;
             LastConfirmedTick = tick;
             Current = state;
@@ -71,22 +58,7 @@ namespace GameKit.Core
             }
 
             var state = _simulate(Current, input);
-
-            int index;
-            if (Count < Capacity)
-            {
-                index = IndexOf(Count);
-                Count++;
-            }
-            else
-            {
-                index = _start;
-                _start = (_start + 1) % Capacity;
-            }
-
-            _ticks[index] = tick;
-            _inputs[index] = input;
-            _states[index] = state;
+            _history.Record(tick, new Step(input, state));
             CurrentTick = tick;
             Current = state;
             return state;
@@ -94,41 +66,34 @@ namespace GameKit.Core
 
         public bool TryGet(int tick, out TInput input, out TState state)
         {
-            var logical = FindLogical(tick);
-            if (logical < 0)
+            if (!_history.TryFind(tick, out var index))
             {
                 input = default;
                 state = default;
                 return false;
             }
 
-            var index = IndexOf(logical);
-            input = _inputs[index];
-            state = _states[index];
+            var step = _history.ValueAt(index);
+            input = step.Input;
+            state = step.State;
             return true;
         }
 
         public ReconcileResult Reconcile(int tick, TState authoritative)
         {
-            if (tick <= LastConfirmedTick)
+            if (tick <= LastConfirmedTick || !_history.TryFind(tick, out var index))
             {
                 return new ReconcileResult(ReconcileOutcome.Ignored, tick, 0f, 0);
             }
 
-            var logical = FindLogical(tick);
-            if (logical < 0)
-            {
-                return new ReconcileResult(ReconcileOutcome.Ignored, tick, 0f, 0);
-            }
-
-            var error = _measureError(_states[IndexOf(logical)], authoritative);
+            var error = _measureError(_history.ValueAt(index).State, authoritative);
             if (float.IsNaN(error) || error < 0f)
             {
                 throw new InvalidOperationException("measureError must return zero or a positive value");
             }
 
             // tick までの記録はもう巻き戻しに使わない
-            Discard(logical + 1);
+            _history.DropOldest(index + 1);
             LastConfirmedTick = tick;
 
             if (error <= Tolerance)
@@ -137,65 +102,28 @@ namespace GameKit.Core
             }
 
             var state = authoritative;
-            for (var i = 0; i < Count; i++)
+            for (var i = 0; i < _history.Count; i++)
             {
-                var index = IndexOf(i);
-                state = _simulate(state, _inputs[index]);
-                _states[index] = state;
+                var input = _history.ValueAt(i).Input;
+                state = _simulate(state, input);
+                _history.ReplaceAt(i, new Step(input, state));
             }
 
             Current = state;
-            return new ReconcileResult(ReconcileOutcome.Corrected, tick, error, Count);
+            return new ReconcileResult(ReconcileOutcome.Corrected, tick, error, _history.Count);
         }
 
-        private int FindLogical(int tick)
+        private readonly struct Step
         {
-            if (Count == 0 || tick < _ticks[IndexOf(0)] || tick > _ticks[IndexOf(Count - 1)])
+            public Step(TInput input, TState state)
             {
-                return -1;
+                Input = input;
+                State = state;
             }
 
-            // tick は記録順に増えるので二分探索できる
-            var lo = 0;
-            var hi = Count - 1;
-            while (lo <= hi)
-            {
-                var mid = (lo + hi) / 2;
-                var midTick = _ticks[IndexOf(mid)];
-                if (midTick == tick)
-                {
-                    return mid;
-                }
+            public TInput Input { get; }
 
-                if (midTick < tick)
-                {
-                    lo = mid + 1;
-                }
-                else
-                {
-                    hi = mid - 1;
-                }
-            }
-
-            return -1;
-        }
-
-        private void Discard(int count)
-        {
-            for (var i = 0; i < count; i++)
-            {
-                var index = IndexOf(i);
-                _inputs[index] = default;
-                _states[index] = default;
-            }
-
-            _start = IndexOf(count);
-            Count -= count;
-        }
-
-        private int IndexOf(int logical)
-        {
-            return (_start + logical) % Capacity;
+            public TState State { get; }
         }
     }
 }

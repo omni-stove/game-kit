@@ -239,6 +239,26 @@ namespace Shooter.Tests.EditMode
             deathCam.Step(DeathCamera.KillCam, false, false);
         }
 
+        [Test]
+        public void TheShortestKillCamComesFromTheSettings()
+        {
+            var deathCam = Player(out _);
+            var killer = Killer();
+            deathCam.Mode = DeathCamera.KillCam;
+            Assert.That(deathCam.MinKillCamSeconds, Is.EqualTo(PlayerDeathCamera.DefaultMinKillCamSeconds));
+
+            deathCam.MinKillCamSeconds = 1.5f;
+            deathCam.KillCamSeconds = 1f;
+            Assert.That(deathCam.KillCamSeconds, Is.EqualTo(1.5f), "a length below the configured shortest is raised to it");
+
+            deathCam.Step(DeathCamera.KillCam, true, false);
+            RecordWalk(deathCam, killer, 20);
+            Die(deathCam, killer);
+
+            LogAssert.Expect(LogType.Log, "[KillCam] replaying Killer for 1.5s at 1.00x on Player");
+            deathCam.Step(DeathCamera.KillCam, false, false);
+        }
+
         private static void RecordWalk(PlayerDeathCamera deathCam, GameObject killer, int steps)
         {
             for (var i = 0; i <= steps; i++)

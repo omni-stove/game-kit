@@ -84,6 +84,32 @@ namespace GameKit.Samples.Arena.Tests
         }
 
         [Test]
+        public void ARoomThatCannotBeOpenedFromTheChosenBuildLeadsBackToTheLoadoutOnTheNextUpdate()
+        {
+            LogAssert.Expect(LogType.Error, new Regex("could not be opened"));
+            _bootstrap.OnlineRequest = NetRequest.Host(Port);
+            _bootstrap.OnlineTransport = () => new PipeTransport { FailListen = true };
+            var heard = new List<RobotBuild>();
+            ArenaSignals.LocalRobot.Changed += heard.Add;
+            var build = new RobotBuild(Armory.Default, ArenaStats.DefaultBaseStats, _loadout);
+
+            ArenaSignals.LocalRobot.Publish(build);
+
+            Assert.That(heard, Is.EqualTo(new[] { build }), "the build is not cleared while it is being told");
+            Assert.That(_bootstrap.Net, Is.Null);
+            Assert.That(ArenaSignals.Loadout.HasValue, Is.False);
+
+            // Edit Mode では Update が走らないので、直に呼ぶ。
+            typeof(Bootstrap).GetMethod("Update", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(_bootstrap, null);
+
+            Assert.That(heard, Is.EqualTo(new[] { build, null }), "the old build never comes after the clear");
+            Assert.That(_bootstrap.Phase, Is.EqualTo(ArenaPhase.Loadout));
+            Assert.That(ArenaSignals.LocalRobot.HasValue, Is.False);
+            Assert.That(ArenaSignals.Loadout.Value, Is.SameAs(_bootstrap.Career));
+        }
+
+        [Test]
         public void TheHostPlaysTheFirstRobotAndBothSidesSeeTheSameWinner()
         {
             var hostTransport = new PipeTransport();

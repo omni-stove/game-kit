@@ -33,7 +33,28 @@ namespace Shooter.Tests.EditMode
         {
             Assert.That(_damageable.Health.Max, Is.EqualTo(Damageable.DefaultMaxHealth));
             Assert.That(_damageable.Health.Current, Is.EqualTo(Damageable.DefaultMaxHealth));
-            Assert.That(_damageable.Id, Is.EqualTo("Target"), "falls back to the GameObject name");
+            Assert.That(_damageable.Id, Is.Empty, "an empty id does not fall back to the GameObject name");
+        }
+
+        [Test]
+        public void TheIdIsTrimmedAndCanBeSet()
+        {
+            _damageable.Id = "  dummy  ";
+            Assert.That(_damageable.Id, Is.EqualTo("dummy"));
+
+            _damageable.Id = null;
+            Assert.That(_damageable.Id, Is.Empty);
+        }
+
+        [Test]
+        public void AMissingIdIsReportedWithTheObjectName()
+        {
+            LogAssert.Expect(LogType.Error, RequiredId.Missing(Damageable.LogTag, "damageable", "Target"));
+            Assert.That(RequiredId.Report(_damageable.Id, Damageable.LogTag, "damageable", _damageable), Is.False);
+
+            _damageable.Initialize("dummy", 10);
+            Assert.That(RequiredId.Report(_damageable.Id, Damageable.LogTag, "damageable", _damageable), Is.True);
+            LogAssert.NoUnexpectedReceived();
         }
 
         [Test]

@@ -76,7 +76,7 @@ namespace RailShooter.Runtime
             return Finite(Aim.ReadValue<Vector2>());
         }
 
-        // ボタンは押しているかどうかだけを渡す。押した・離した瞬間は Game が前の歩と比べて決める。
+        // 押した・離した瞬間は毎フレーム渡し、固定の刻みが進まないフレームの分は Bootstrap が core の ButtonLatch で次の刻みへ持ち越す。
         public InputFrame Read()
         {
             return new InputFrame(
@@ -85,7 +85,10 @@ namespace RailShooter.Runtime
                 Shot.IsPressed(),
                 Roll.IsPressed(),
                 Boost.IsPressed(),
-                Brake.IsPressed());
+                Brake.IsPressed(),
+                (Shot.WasPressedThisFrame() ? InputFrame.ShotPress : 0)
+                | (Shot.WasReleasedThisFrame() ? InputFrame.ShotRelease : 0)
+                | (Roll.WasPressedThisFrame() ? InputFrame.RollPress : 0));
         }
 
         public void Dispose()

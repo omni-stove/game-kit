@@ -254,6 +254,23 @@ namespace RailShooter.Tests
         }
 
         [Test]
+        public void ARollPressedAndLetGoOnAFrameWithNoStepRollsOnTheNextStep()
+        {
+            Set("_paths", Text("custom-paths", CustomPaths));
+            Set("_stages", Text("custom-stages", CustomStages));
+            _bootstrap.UseStage("quick");
+            Assert.That(_bootstrap.Prepare(new List<string>()), Is.True);
+            _bootstrap.NewGame();
+            var tapped = new InputFrame(System.Numerics.Vector2.Zero, System.Numerics.Vector2.Zero, false, false, false, false, InputFrame.RollPress);
+
+            Assert.That(_bootstrap.Frame(tapped, 0f), Is.EqualTo(0));
+            Assert.That(_bootstrap.Game.Roll.IsActive, Is.False);
+
+            Assert.That(_bootstrap.Frame(InputFrame.None, 1f / _bootstrap.View.StepsPerSecond), Is.EqualTo(1));
+            Assert.That(_bootstrap.Game.Roll.IsActive, Is.True, "the press is carried to the next step");
+        }
+
+        [Test]
         public void ANewGameReplacesTheOldGameAndItsStage()
         {
             Assert.That(_bootstrap.Prepare(new List<string>()), Is.True);

@@ -8,10 +8,10 @@ namespace Shooter.Runtime
     [DisallowMultipleComponent]
     public sealed class BossWeakPoint : MonoBehaviour
     {
-        [SerializeField, Tooltip("段階 (BossPhaseEntry) が出す弱点を指す名前。空なら GameObject の名前")]
+        [SerializeField, Tooltip("段階 (BossPhaseEntry) が出す弱点を指す Id。空にはできない")]
         private string _id = string.Empty;
 
-        public string Id => string.IsNullOrEmpty(_id) ? name : _id;
+        public string Id => RequiredId.Of(_id);
 
         public bool IsExposed => gameObject.activeSelf;
 

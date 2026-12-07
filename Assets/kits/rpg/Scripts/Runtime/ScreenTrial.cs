@@ -73,7 +73,7 @@ namespace Rpg.Runtime
 
             Release();
             Game = new Game(content);
-            BattleMode = new BattleMode(battle ?? BattleSpec.Default, _seed);
+            BattleMode = new BattleMode(battle ?? content.BattleSpec, _seed);
             MenuMode = new MenuMode(Game, menu);
             Game.Modes.Register(BattleMode);
             Game.Modes.Register(MenuMode);

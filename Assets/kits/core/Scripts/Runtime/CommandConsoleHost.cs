@@ -40,21 +40,9 @@ namespace GameKit.Runtime
 
         public static CommandConsoleSpec ReadSpec(string text, string sourceName)
         {
-            if (text == null)
-            {
-                return CommandConsoleSpec.Default;
-            }
-
-            try
-            {
-                return CommandConsoleJson.Parse(text, sourceName);
-            }
-            catch (TuningJsonException e)
-            {
-                // 誤りでゲームを止めず、コマンド無しで続けて誤りの場所をログに残す。
-                Debug.LogError($"{LogTag} {e.Message}; using the built-in defaults");
-                return CommandConsoleSpec.Default;
-            }
+            // 誤りでゲームを止めず、コマンド無しで続けて誤りの場所をログに残す。
+            return TuningAssets.ReadOr(
+                text, sourceName, CommandConsoleJson.Parse, CommandConsoleSpec.Default, message => Debug.LogError($"{LogTag} {message}; using the built-in defaults"));
         }
 
         // 差し替えても、登録した処理とオンラインかどうかは引き継ぐ。チートを使った印は新しいコンソールでは消える。
@@ -219,8 +207,8 @@ namespace GameKit.Runtime
 
         private CommandConsoleSpec LoadSpec()
         {
-            var tuning = _tuning.Resolve(() => Resources.Load<TextAsset>(CommandConsoleJson.ResourcePath));
-            return ReadSpec(tuning != null ? tuning.text : null, tuning != null ? tuning.name : CommandConsoleJson.ResourcePath);
+            var source = TuningAssets.Read(_tuning.Asset, CommandConsoleJson.ResourcePath);
+            return ReadSpec(source.Text, source.Name);
         }
     }
 }

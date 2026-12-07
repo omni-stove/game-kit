@@ -244,6 +244,76 @@ namespace RailShooter.Core.Tests
         }
 
         [Test]
+        public void ACarriedRollPressRollsThoughTheButtonIsUpByTheStep()
+        {
+            var game = NewGame(Spec.Default);
+
+            game.Step(InputFrame.None.WithPresses(InputFrame.RollPress), _step);
+
+            Assert.That(game.Roll.IsActive, Is.True, "the roll was pressed and let go between two steps");
+        }
+
+        [Test]
+        public void ACarriedShotTapFiresThoughTheButtonIsUpByTheStep()
+        {
+            var game = NewGame(Spec.Default);
+            var fired = new List<Shot>();
+            game.ShotFired += fired.Add;
+
+            game.Step(InputFrame.None.WithPresses(InputFrame.ShotPress | InputFrame.ShotRelease), _step);
+            game.Step(InputFrame.None, _step);
+
+            Assert.That(fired.ConvertAll(s => s.Kind), Is.EqualTo(new[] { ShotKind.Normal }));
+        }
+
+        [Test]
+        public void LettingGoAndPressingAgainBetweenStepsFiresAtTheMarks()
+        {
+            var game = NewGame(_noDelay);
+            var target = game.AddTarget(new Vector3(0f, 0f, 20f), 0.5f, 10);
+            var homing = new List<Shot>();
+            game.ShotFired += shot =>
+            {
+                if (shot.Kind == ShotKind.Homing)
+                {
+                    homing.Add(shot);
+                }
+            };
+
+            game.Step(_shot, _step);
+            Assert.That(game.Marked, Is.EqualTo(new[] { target }));
+
+            game.Step(_shot.WithPresses(InputFrame.ShotRelease | InputFrame.ShotPress), _step);
+
+            Assert.That(homing.ConvertAll(s => s.Target), Is.EqualTo(new[] { target }), "the marks of the first hold are fired when it is let go");
+        }
+
+        [Test]
+        public void AHeldButtonWithNoPressesStillReadsAsOnePress()
+        {
+            var game = NewGame(Spec.Default);
+
+            game.Step(_roll, _step);
+            Assert.That(game.Roll.IsActive, Is.True, "a frame built from held buttons alone still starts the roll");
+        }
+
+        [Test]
+        public void PressesKeepOnlyTheirOwnBitsAndSurviveTheAim()
+        {
+            var frame = new InputFrame(new Vector2(1f, 0f), new Vector2(0f, 1f), true, false, false, false, InputFrame.ShotPress | 64);
+
+            Assert.That(frame.Presses, Is.EqualTo(InputFrame.ShotPress));
+            Assert.That(frame.ShotPressed && !frame.ShotReleased && !frame.RollPressed, Is.True);
+
+            var aimless = frame.WithAim(Vector2.Zero);
+
+            Assert.That(aimless.Aim, Is.EqualTo(Vector2.Zero));
+            Assert.That(aimless.Presses, Is.EqualTo(InputFrame.ShotPress));
+            Assert.That(aimless.Move, Is.EqualTo(new Vector2(1f, 0f)));
+            Assert.That(aimless.Shot, Is.True);
+        }
+
+        [Test]
         public void AHomingShotFollowsAMovingTarget()
         {
             var game = NewGame(_noDelay);

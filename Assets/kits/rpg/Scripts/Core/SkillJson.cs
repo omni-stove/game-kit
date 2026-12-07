@@ -16,7 +16,7 @@ namespace Rpg.Core
         // 項目名はコンストラクターの引数名にそろえ、値の検査で断られた項目を ParamName から示せるようにする。
         public static IReadOnlyList<string> SkillItemNames { get; } = new[]
         {
-            ContentJsonParts.IdItem, ContentJsonParts.NameKeyItem, ContentJsonParts.DescriptionKeyItem, ContentJsonParts.IconIdItem, MpCostItem,
+            ContentJsonParts.IdItem, ContentJsonParts.NameKeyItem, ContentJsonParts.DescriptionKeyItem, ContentJsonParts.IconIdItem, MpCostItem, BattleJson.BattleItem,
         };
 
         public static IReadOnlyList<SkillSpec> Parse(string text, string sourceName)
@@ -32,7 +32,8 @@ namespace Rpg.Core
                 entry.ReadString(ContentJsonParts.NameKeyItem, null),
                 entry.ReadString(ContentJsonParts.DescriptionKeyItem, null),
                 entry.ReadString(ContentJsonParts.IconIdItem, null),
-                entry.ReadInt(MpCostItem, SkillSpec.DefaultMpCost));
+                entry.ReadInt(MpCostItem, SkillSpec.DefaultMpCost),
+                BattleJson.ReadEffect(entry, BattleJson.BattleItem));
         }
     }
 }

@@ -26,6 +26,7 @@ namespace Shooter.Editor
         public const string KillTargetsId = "kill_targets";
         public const string ExtractId = "extract";
         public const int TargetCount = 3;
+        public const string TargetIdPrefix = "mission-target-";
 
         public const string BootstrapObjectName = "GameBootstrap";
         public const string RunnerObjectName = "MissionRunner";
@@ -213,7 +214,9 @@ namespace Shooter.Editor
             var offset = (index - (TargetCount - 1) / 2f) * TargetSpacing;
             target.transform.localPosition = new Vector3(offset, 1f, 0f);
             target.transform.localRotation = Quaternion.identity;
-            return target.AddComponent<Damageable>();
+            var damageable = target.AddComponent<Damageable>();
+            damageable.Initialize(TargetIdPrefix + (index + 1), Damageable.DefaultMaxHealth);
+            return damageable;
         }
 
         private static GameObject Track(List<GameObject> created, GameObject gameObject)

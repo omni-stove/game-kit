@@ -37,6 +37,8 @@ namespace Rpg.Core
                 throw new ArgumentException("the party has no member who can fight", nameof(game));
             }
 
+            TakeAilments();
+
             for (var i = 0; i < troop.EnemyIds.Count; i++)
             {
                 var enemy = game.Content.FindEnemy(troop.EnemyIds[i]) ?? throw new ArgumentException("the troop uses the enemy '" + troop.EnemyIds[i] + "', which is not in the enemies", nameof(troop));
@@ -764,9 +766,57 @@ namespace Rpg.Core
             Finish(BattleOutcome.Won);
         }
 
+        // 戦闘の外でかかったままの状態異常を、残りのターンのまま戦闘へ持ち込む。この戦闘の決まりに無い状態異常は Game.Ailments に残して触らない。
+        private void TakeAilments()
+        {
+            foreach (var battler in _party)
+            {
+                if (battler.IsDown)
+                {
+                    continue;
+                }
+
+                foreach (var effect in Game.Ailments.ActiveOf(battler.Member.Id))
+                {
+                    var status = Spec.FindStatus(effect.KindId);
+                    if (status != null)
+                    {
+                        battler.Afflict(status, status.EffectFor(BattleStatusSpec.TurnsOf(effect.RemainingSeconds)));
+                    }
+                }
+            }
+        }
+
+        // 戦闘の中で治った・切れた・倒れて外れた状態異常を Game.Ailments からも外し、戦闘の後も残るものだけを残りのターンのまま写す。
+        private void LeaveAilments()
+        {
+            var ailments = Game.Ailments;
+            foreach (var battler in _party)
+            {
+                var memberId = battler.Member.Id;
+                foreach (var status in Spec.Statuses)
+                {
+                    if (ailments.Has(memberId, status.Id))
+                    {
+                        ailments.Of(memberId).Remove(status.Id);
+                    }
+                }
+
+                foreach (var id in battler.StatusIds)
+                {
+                    var status = Spec.FindStatus(id);
+                    if (status != null && status.StaysAfterBattle)
+                    {
+                        ailments.Of(memberId).Afflict(status.EffectFor(BattleStatusSpec.TurnsOf(battler.RemainingSeconds(id))), null, null);
+                    }
+                }
+            }
+        }
+
         private void Finish(BattleOutcome outcome)
         {
             Outcome = outcome;
+            LeaveAilments();
             foreach (var battler in _battlers)
             {
                 battler.Guarding = false;

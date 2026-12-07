@@ -97,6 +97,8 @@ namespace GameKit.Core.Tests
             typeof(ServerBrowserLog),
             typeof(IServerPinger),
             typeof(QuickMatchSearch),
+            typeof(TickHistory<>),
+            typeof(SameTickRule),
         };
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Runtime;
 using NUnit.Framework;
 using UnityEngine;

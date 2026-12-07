@@ -288,8 +288,8 @@ namespace Shooter.Runtime
             var seconds = Time.unscaledDeltaTime;
             var zoom = (Pressed(_zoomIn) ? 1 : 0) - (Pressed(_zoomOut) ? 1 : 0);
             var roll = (Held(_rollLeft) ? 1f : 0f) - (Held(_rollRight) ? 1f : 0f);
-            var lookOwner = _session.Target != null ? _session.Target.GetComponent<FirstPersonLook>() : null;
-            var lookDegrees = lookOwner != null ? lookOwner.ReadLookDegrees(_look, seconds) : Vector2.zero;
+            // 複製した Look を持ち主の感度で読む。複製が無い (入力の無い) ときに持ち主自身の Look を読まないよう、null では呼ばない
+            var lookDegrees = _look != null ? _session.Rig.ReadLookDegrees(_look, seconds) : Vector2.zero;
             var move = _move != null ? _move.ReadValue<Vector2>() : Vector2.zero;
 
             Advance(move, lookDegrees, zoom, roll, Pressed(_resetLens), seconds);

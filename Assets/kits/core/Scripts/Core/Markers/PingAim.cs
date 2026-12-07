@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using GameKit.World;
 
 namespace GameKit.Core
 {
@@ -27,19 +26,15 @@ namespace GameKit.Core
                 throw new ArgumentNullException(nameof(candidates));
             }
 
-            if (!IsFinite(origin))
+            SpecGuard.Finite(origin, nameof(origin));
+            if (SpecGuard.Finite(direction, nameof(direction)).LengthSquared() < 1e-12f)
             {
-                throw new ArgumentOutOfRangeException(nameof(origin), origin, "origin must be finite");
+                throw new ArgumentOutOfRangeException(nameof(direction), direction, "direction must not be zero");
             }
 
-            if (!IsFinite(direction) || direction.LengthSquared() < 1e-12f)
+            if (surfacePoint.HasValue)
             {
-                throw new ArgumentOutOfRangeException(nameof(direction), direction, "direction must be finite and not zero");
-            }
-
-            if (surfacePoint.HasValue && !IsFinite(surfacePoint.Value))
-            {
-                throw new ArgumentOutOfRangeException(nameof(surfacePoint), surfacePoint, "surfacePoint must be finite");
+                SpecGuard.Finite(surfacePoint.Value, nameof(surfacePoint));
             }
 
             if (surfaceCandidate < -1 || surfaceCandidate >= candidates.Count)
@@ -51,7 +46,7 @@ namespace GameKit.Core
             if (surfaceCandidate >= 0)
             {
                 var hit = candidates[surfaceCandidate];
-                if (hit.IsAlive && IsFinite(hit.Position) && Vector3.Distance(origin, hit.Position) <= spec.MaxDistance)
+                if (hit.IsAlive && SpecGuard.IsFinite(hit.Position) && Vector3.Distance(origin, hit.Position) <= spec.MaxDistance)
                 {
                     return PingHit.Enemy(surfaceCandidate, hit.Position);
                 }
@@ -65,7 +60,7 @@ namespace GameKit.Core
             for (var i = 0; i < candidates.Count; i++)
             {
                 var candidate = candidates[i];
-                if (!candidate.IsAlive || !candidate.IsVisible || !IsFinite(candidate.Position))
+                if (!candidate.IsAlive || !candidate.IsVisible || !SpecGuard.IsFinite(candidate.Position))
                 {
                     continue;
                 }
@@ -102,11 +97,6 @@ namespace GameKit.Core
             }
 
             return PingHit.None;
-        }
-
-        public static bool IsFinite(Vector3 v)
-        {
-            return WorldGeometry.IsFinite(v);
         }
     }
 }

@@ -46,6 +46,8 @@ namespace TopDown.Core.Tests
             Assert.That(spec.TimeLimitSeconds, Is.EqualTo(expected.TimeLimitSeconds));
             Assert.That(spec.CameraOffset, Is.EqualTo(expected.CameraOffset));
             Assert.That(spec.ScorePerRoom, Is.EqualTo(expected.ScorePerRoom));
+            Assert.That(spec.StepsPerSecond, Is.EqualTo(expected.StepsPerSecond));
+            Assert.That(spec.MaxStepsPerFrame, Is.EqualTo(expected.MaxStepsPerFrame));
         }
 
         [Test]

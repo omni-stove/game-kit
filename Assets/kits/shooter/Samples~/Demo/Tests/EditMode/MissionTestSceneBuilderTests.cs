@@ -97,8 +97,10 @@ namespace Shooter.Tests.EditMode
             Assert.That(layout.KillTargets.ObjectiveId, Is.EqualTo(MissionTestSceneBuilder.KillTargetsId));
             Assert.That(layout.KillTargets.Runner, Is.SameAs(layout.Runner));
             Assert.That(layout.Targets.Count, Is.EqualTo(MissionTestSceneBuilder.TargetCount));
-            foreach (var target in layout.Targets)
+            for (var i = 0; i < layout.Targets.Count; i++)
             {
+                var target = layout.Targets[i];
+                Assert.That(target.Id, Is.EqualTo(MissionTestSceneBuilder.TargetIdPrefix + (i + 1)), "each target carries its own id");
                 Assert.That(target.transform.parent, Is.SameAs(layout.KillTargets.transform));
                 Assert.That(target.GetComponent<Collider>().isTrigger, Is.False, "targets must be solid to be shot");
             }

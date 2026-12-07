@@ -74,7 +74,7 @@ namespace Shooter.Runtime
             _gunGameSession = session;
             _tierWeapons.Clear();
             _tierWeapons.AddRange(definition.Tiers);
-            _meleeWeapon = definition.MeleeWeapons.Count > 0 ? definition.MeleeWeapons[0] : null;
+            _meleeWeapon = definition.EquippedMeleeWeapon;
             return session;
         }
 
@@ -211,7 +211,7 @@ namespace Shooter.Runtime
             }
         }
 
-        // 近接に並びの最初の近接の武器を持たせるのは、持っている段の武器の Id のままだと、近接で倒しても段の武器で倒したことになり、相手を戻せないため。
+        // 近接に並びの近接の武器 (EquippedMeleeIndex で選んだもの) を持たせるのは、持っている段の武器の Id のままだと、近接で倒しても段の武器で倒したことになり、相手を戻せないため。
         private void EquipMelee(SideMember member)
         {
             if (_meleeWeapon == null)

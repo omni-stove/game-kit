@@ -369,7 +369,9 @@ namespace Shooter.Tests.EditMode
         {
             var host = Track(new GameObject(name));
             host.transform.SetParent(parent, false);
-            return host.AddComponent<Damageable>();
+            var target = host.AddComponent<Damageable>();
+            target.Id = name;
+            return target;
         }
 
         private T Track<T>(T created)

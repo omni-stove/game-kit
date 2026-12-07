@@ -19,27 +19,15 @@ namespace GameKit.Runtime
 
         public static SaveThumbnailSpec ReadSpec(string text, string sourceName)
         {
-            if (text == null)
-            {
-                return SaveThumbnailSpec.Default;
-            }
-
-            try
-            {
-                return SaveThumbnailJson.Parse(text, sourceName);
-            }
-            catch (TuningJsonException e)
-            {
-                // 大きさの誤りでセーブを止めず、既定の大きさで続けて誤りの場所をログに残す。
-                Debug.LogError($"{LogTag} {e.Message}; using the built-in defaults");
-                return SaveThumbnailSpec.Default;
-            }
+            // 大きさの誤りでセーブを止めず、既定の大きさで続けて誤りの場所をログに残す。
+            return TuningAssets.ReadOr(
+                text, sourceName, SaveThumbnailJson.Parse, SaveThumbnailSpec.Default, message => Debug.LogError($"{LogTag} {message}; using the built-in defaults"));
         }
 
         public static SaveThumbnailSpec LoadSpec(TextAsset tuning = null)
         {
-            var asset = tuning != null ? tuning : Resources.Load<TextAsset>(SaveThumbnailJson.ResourcePath);
-            return ReadSpec(asset != null ? asset.text : null, asset != null ? asset.name : SaveThumbnailJson.ResourcePath);
+            var source = TuningAssets.Read(tuning, SaveThumbnailJson.ResourcePath);
+            return ReadSpec(source.Text, source.Name);
         }
 
         // ScreenCapture は描き終えた後でないと画面を読めないので、フレームの終わりまで待ってから撮る。MonoBehaviour.StartCoroutine で回す。

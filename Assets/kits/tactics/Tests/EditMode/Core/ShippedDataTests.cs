@@ -27,6 +27,9 @@ namespace Tactics.Core.Tests
             var expected = RulesSpec.Default;
 
             Assert.That(rules.MinDamage, Is.EqualTo(expected.MinDamage));
+            Assert.That(rules.AttackRatio, Is.EqualTo(expected.AttackRatio));
+            Assert.That(rules.DefenseRatio, Is.EqualTo(expected.DefenseRatio));
+            Assert.That(rules.DamageRounding, Is.EqualTo(expected.DamageRounding));
             Assert.That(rules.CounterAttack, Is.EqualTo(expected.CounterAttack));
             Assert.That(rules.CounterMultiplier, Is.EqualTo(expected.CounterMultiplier));
             Assert.That(rules.TurnLimit, Is.EqualTo(expected.TurnLimit));

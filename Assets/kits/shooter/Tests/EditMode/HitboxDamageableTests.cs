@@ -19,6 +19,7 @@ namespace Shooter.Tests.EditMode
         {
             _root = new GameObject("Dummy");
             _damageable = _root.AddComponent<Damageable>();
+            _damageable.Id = "Dummy";
         }
 
         [TearDown]

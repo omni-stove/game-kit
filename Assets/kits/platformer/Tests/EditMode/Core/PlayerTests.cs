@@ -572,6 +572,33 @@ namespace Platformer.Core.Tests
         }
 
         [Test]
+        public void AGroundJumpRightAfterAKnockDoesNotOverrideIt()
+        {
+            var grid = Grids.Floor(40, 6);
+            var player = Standing(grid, 20f);
+
+            player.Knock(new Vector2(-6f, 5f), 0.1f);
+
+            Assert.That(player.Grounded, Is.False);
+
+            player.Step(Press, grid);
+
+            Assert.That(player.Body.Velocity.Y, Is.EqualTo(5f - (_spec.Gravity * Dt)).Within(_tolerance));
+        }
+
+        [Test]
+        public void AKnockUsesUpTheCoyoteTime()
+        {
+            var grid = Ledge();
+            var player = WalkedOffTheLedge(grid);
+
+            player.Knock(new Vector2(-6f, 2f), 0.1f);
+            player.Step(Press, grid);
+
+            Assert.That(player.Body.Velocity.Y, Is.EqualTo(2f - (_spec.Gravity * Dt)).Within(_tolerance));
+        }
+
+        [Test]
         public void KnockRefusesAnEndlessPushOrANegativeLock()
         {
             var player = Floating(5f, 5f);

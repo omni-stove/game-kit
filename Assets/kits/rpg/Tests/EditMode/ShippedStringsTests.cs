@@ -81,6 +81,11 @@ namespace Rpg.Tests
                 yield return troop.NameKey;
             }
 
+            foreach (var status in content.BattleSpec.Statuses)
+            {
+                yield return status.NameKey;
+            }
+
             var keys = new ScreenKeys();
             foreach (var stat in content.Stats.Stats)
             {

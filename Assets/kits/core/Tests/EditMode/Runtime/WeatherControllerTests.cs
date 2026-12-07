@@ -98,7 +98,7 @@ namespace GameKit.Runtime.Tests
             Assert.That(_controller.Current, Is.EqualTo(choice));
             Assert.That(Quaternion.Angle(_sun.transform.rotation, Quaternion.Euler(75f, WeatherController.DefaultLightYawDegrees, 0f)), Is.LessThan(_angleTolerance),
                 "23:00 is lit by the moon 75 degrees up");
-            Assert.That(_sun.intensity, Is.EqualTo(0.13f).Within(_intensityTolerance), "4/5 of the way from the 19:00 keyframe (0.05) to the 0:00 one (0.15)");
+            Assert.That(_sun.intensity, Is.EqualTo(0.065f).Within(_intensityTolerance), "4/5 of the way from the 19:00 keyframe (0.05) to the 0:00 one (0.15), halved by full rain");
             Assert.That(_sun.color, Is.EqualTo(Expected(TimeOfDaySpec.Default.LightAt(23f).Color)));
             Assert.That(RenderSettings.sun, Is.SameAs(_sun));
             Assert.That(RenderSettings.fog, Is.True);
@@ -159,21 +159,68 @@ namespace GameKit.Runtime.Tests
 
             Assert.That(_controller.LightSpec, Is.SameAs(timeOfDay.Spec));
             Assert.That(_sun.color, Is.EqualTo(new Color(0.2f, 0.4f, 0.6f)));
-            Assert.That(_sun.intensity, Is.EqualTo(0.8f));
+            Assert.That(_sun.intensity, Is.EqualTo(0.4f).Within(_intensityTolerance), "full rain halves the light");
         }
 
         [Test]
-        public void SwitchingTheWeatherKeepsTheTimeOfDayLight()
+        public void SwitchingTheWeatherKeepsTheTimeOfDayLightAndDimsItForTheRain()
         {
+            _controller.RainLightScale = 0.25f;
             _controller.Select(WeatherSpec.ClearNoonId, WeatherSpec.ClearNoonId);
             var color = _sun.color;
             var intensity = _sun.intensity;
+            var rotation = _sun.transform.rotation;
 
             _controller.Select(WeatherSpec.StormNightId, WeatherSpec.ClearNoonId);
 
-            Assert.That(_sun.color, Is.EqualTo(color), "the rain does not change the sun of the same hour");
-            Assert.That(_sun.intensity, Is.EqualTo(intensity));
+            Assert.That(_sun.color, Is.EqualTo(color), "the rain does not change the colour of the same hour");
+            Assert.That(Quaternion.Angle(_sun.transform.rotation, rotation), Is.LessThan(_angleTolerance));
+            Assert.That(_sun.intensity, Is.EqualTo(intensity * 0.25f).Within(_intensityTolerance));
             Assert.That(RenderSettings.fogColor, Is.EqualTo(new Color(0.7f, 0.72f, 0.75f)));
+        }
+
+        [Test]
+        public void ALightSharedWithTheTimeOfDayFollowsTheHourAndIsDimmedByTheRain()
+        {
+            var timeOfDay = SharedTimeOfDay();
+
+            _controller.Select(WeatherSpec.StormNightId, null);
+
+            AssertSun(new Color(0.2f, 0.4f, 0.6f), 0.4f, 30f, 10f, "the time of day's hour is shown, not the weather's 23:00");
+            Assert.That(timeOfDay.LightIntensityScale, Is.EqualTo(0.5f));
+
+            timeOfDay.Advance(60f);
+
+            AssertSun(new Color(0.4f, 0.4f, 0.4f), 0.5f, 45f, 55f, "the rain stays on the light as the hour moves");
+
+            _controller.Select(WeatherSpec.ClearNoonId, null);
+            timeOfDay.Advance(0f);
+
+            AssertSun(new Color(0.4f, 0.4f, 0.4f), 1f, 45f, 55f, "a dry sky leaves the hour's light as it is");
+            Assert.That(RenderSettings.sun, Is.SameAs(_sun));
+        }
+
+        [Test]
+        public void ALightSharedWithTheTimeOfDayIsPutBackInEitherOrder()
+        {
+            var timeOfDay = SharedTimeOfDay();
+            _controller.Select(WeatherSpec.StormNightId, null);
+            timeOfDay.Advance(60f);
+
+            _controller.RestoreScene();
+            timeOfDay.RestoreLight();
+
+            AssertSunIsTheScenes();
+            Assert.That(timeOfDay.LightIntensityScale, Is.EqualTo(1f), "restoring the weather takes its rain off the time of day");
+
+            timeOfDay.SetHours(0f);
+            _controller.Select(WeatherSpec.StormNightId, null);
+            timeOfDay.Advance(30f);
+
+            timeOfDay.RestoreLight();
+            _controller.RestoreScene();
+
+            AssertSunIsTheScenes();
         }
 
         [Test]
@@ -463,6 +510,37 @@ namespace GameKit.Runtime.Tests
             var controller = go.AddComponent<WeatherController>();
             controller.Sun = _sun;
             return controller;
+        }
+
+        // 0 時と 12 時のキーフレームの間を 1 日 240 秒で進むので、60 秒で 6 時のちょうど中間になる。
+        private TimeOfDayController SharedTimeOfDay()
+        {
+            var keyframes = new[]
+            {
+                new TimeOfDayKeyframe(0f, new PaletteColor(0.2f, 0.4f, 0.6f), 0.8f, 30f, 10f),
+                new TimeOfDayKeyframe(12f, new PaletteColor(0.6f, 0.4f, 0.2f), 1.2f, 60f, 100f),
+            };
+            var timeOfDay = Track(new GameObject("WeatherControllerTests.SharedTimeOfDay")).AddComponent<TimeOfDayController>();
+            timeOfDay.ApplySpec(new TimeOfDaySpec(dayLengthSeconds: 240f, startHours: 0f, keyframes: keyframes));
+            timeOfDay.TargetLight = _sun;
+            _controller.TimeOfDay = timeOfDay;
+            return timeOfDay;
+        }
+
+        private void AssertSun(Color color, float intensity, float pitch, float yaw, string message)
+        {
+            Assert.That(_sun.color.r, Is.EqualTo(color.r).Within(_intensityTolerance), message);
+            Assert.That(_sun.color.g, Is.EqualTo(color.g).Within(_intensityTolerance), message);
+            Assert.That(_sun.color.b, Is.EqualTo(color.b).Within(_intensityTolerance), message);
+            Assert.That(_sun.intensity, Is.EqualTo(intensity).Within(_intensityTolerance), message);
+            Assert.That(Quaternion.Angle(_sun.transform.rotation, Quaternion.Euler(pitch, yaw, 0f)), Is.LessThan(_angleTolerance), message);
+        }
+
+        private void AssertSunIsTheScenes()
+        {
+            Assert.That(_sun.color, Is.EqualTo(Color.red));
+            Assert.That(_sun.intensity, Is.EqualTo(0.7f));
+            Assert.That(Quaternion.Angle(_sun.transform.rotation, Quaternion.identity), Is.LessThan(_angleTolerance));
         }
 
         private static WeatherPreset Drizzle()

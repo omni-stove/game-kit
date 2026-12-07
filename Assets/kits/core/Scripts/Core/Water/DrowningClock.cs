@@ -35,11 +35,7 @@ namespace GameKit.Core
 
         public int Tick(bool submerged, float seconds)
         {
-            if (!(seconds >= 0f) || float.IsInfinity(seconds))
-            {
-                throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "seconds must be finite and not negative");
-            }
-
+            SpecGuard.NonNegativeFinite(seconds, nameof(seconds));
             if (!submerged)
             {
                 Reset();

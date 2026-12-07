@@ -27,17 +27,14 @@ namespace GameKit.Runtime
         [SerializeField, Range(DefaultTimeScale, 1f), Tooltip("カットの Spec が時間を止めるときに TimeScaleArbiter へ求める速さ")]
         private float _timeScale = DefaultTimeScale;
 
-        private readonly HashSet<string> _reportedMissingAnchors = new HashSet<string>(StringComparer.Ordinal);
-        private readonly List<CutsceneAnchor> _duplicateAnchors = new List<CutsceneAnchor>();
+        private readonly CutsceneAnchorSet _anchors = new CutsceneAnchorSet();
 
         private AccessibilitySettings _accessibility = AccessibilitySettings.Default;
         private CutscenePlayback _playback;
-        private Dictionary<string, CutsceneAnchor> _anchors;
         private Camera _target;
         private bool _cameraLost;
-        private Vector3 _savedLocalPosition;
-        private Quaternion _savedLocalRotation;
-        private float _savedFov;
+        private SavedCameraPose _saved;
+        private Action<string> _reportMissingAnchor;
         private bool _requestedTimeScale;
         private InputAction _skipInput;
         private bool _enabledSkipInput;
@@ -125,16 +122,18 @@ namespace GameKit.Runtime
                 return false;
             }
 
-            _anchors = CollectAnchors();
-            var startPose = options.BlendFromCamera ? PoseOf(target) : (CameraPose?)null;
+            // 同じ書き間違いでも、カットを流すたびに知らせ直す。
+            _anchors.ForgetReported();
+            _anchors.Collect();
+            var startPose = options.BlendFromCamera ? SavedCameraPose.Read(target) : (CameraPose?)null;
             CutscenePlayback playback;
             try
             {
-                playback = new CutscenePlayback(spec, LookUpAnchor, MotionScale(), options.FromShotId, options.ToShotId, startPose);
+                playback = new CutscenePlayback(spec, _anchors.LookUp, MotionScale(), options.FromShotId, options.ToShotId, startPose);
             }
             catch
             {
-                _anchors = null;
+                _anchors.Clear();
                 throw;
             }
 
@@ -144,11 +143,10 @@ namespace GameKit.Runtime
             _holdAfterEnd = options.Hold;
             if (!_holding)
             {
-                SaveCameraPose(target);
+                _saved = SavedCameraPose.Save(target);
             }
 
             _shotIndex = playback.ShotIndex;
-            _reportedMissingAnchors.Clear();
 
             RequestTimeScale(spec, playback.DurationSeconds);
             EnableSkipInput(spec);
@@ -221,7 +219,7 @@ namespace GameKit.Runtime
                 return true;
             }
 
-            RestoreCameraPose(camera);
+            _saved.Restore(camera);
             Debug.Log(CutsceneLog.Released(camera.name), this);
             return true;
         }
@@ -259,14 +257,15 @@ namespace GameKit.Runtime
             var missing = new HashSet<string>(StringComparer.Ordinal);
             CameraPose pose;
             bool found;
-            _anchors = CollectAnchors();
+            _anchors.ForgetReported();
+            _anchors.Collect();
             try
             {
-                found = CutscenePlayback.TryShotEndPose(spec, shotId, LookUpAnchor, out pose, MotionScale(), missing);
+                found = CutscenePlayback.TryShotEndPose(spec, shotId, _anchors.LookUp, out pose, MotionScale(), missing);
             }
             finally
             {
-                _anchors = null;
+                _anchors.Clear();
             }
 
             foreach (var anchorId in missing)
@@ -282,12 +281,12 @@ namespace GameKit.Runtime
 
             if (!_holding)
             {
-                SaveCameraPose(target);
+                _saved = SavedCameraPose.Save(target);
             }
 
             _holding = true;
             _heldCamera = target;
-            WritePose(target, pose);
+            SavedCameraPose.Write(target, pose);
             Debug.Log(CutsceneLog.Holding(spec, shotId, target.name), this);
             return true;
         }
@@ -305,7 +304,7 @@ namespace GameKit.Runtime
 
         public bool TryGetAnchorPose(string anchorId, out CutsceneAnchorPose pose)
         {
-            if (_anchors == null)
+            if (!_anchors.IsCollected)
             {
                 var anchor = CutsceneAnchor.Find(anchorId);
                 if (anchor != null)
@@ -318,7 +317,7 @@ namespace GameKit.Runtime
                 return false;
             }
 
-            return LookUpAnchor(anchorId, out pose);
+            return _anchors.TryGetPose(anchorId, out pose);
         }
 
         private void Update()
@@ -384,7 +383,7 @@ namespace GameKit.Runtime
             // 受け手が Finished の中で次のカットを Play できるよう、先に片付ける。
             _playback = null;
             _target = null;
-            _anchors = null;
+            _anchors.Clear();
             _holdAfterEnd = false;
 
             CancelTimeScale(spec);
@@ -400,7 +399,7 @@ namespace GameKit.Runtime
                 _heldCamera = null;
                 if (target != null)
                 {
-                    RestoreCameraPose(target);
+                    _saved.Restore(target);
                 }
             }
 
@@ -474,41 +473,6 @@ namespace GameKit.Runtime
             return _accessibility.ReduceMotion ? _accessibility.ReducedMotionScale : 1f;
         }
 
-        private void SaveCameraPose(Camera target)
-        {
-            var targetTransform = target.transform;
-            _savedLocalPosition = targetTransform.localPosition;
-            _savedLocalRotation = targetTransform.localRotation;
-            _savedFov = target.fieldOfView;
-        }
-
-        private void RestoreCameraPose(Camera target)
-        {
-            var targetTransform = target.transform;
-            targetTransform.localPosition = _savedLocalPosition;
-            targetTransform.localRotation = _savedLocalRotation;
-            target.fieldOfView = _savedFov;
-        }
-
-        private static CameraPose PoseOf(Camera camera)
-        {
-            var t = camera.transform;
-            var position = t.position;
-            var rotation = t.rotation;
-            return new CameraPose(
-                new System.Numerics.Vector3(position.x, position.y, position.z),
-                new System.Numerics.Quaternion(rotation.x, rotation.y, rotation.z, rotation.w),
-                camera.fieldOfView);
-        }
-
-        private static void WritePose(Camera camera, CameraPose pose)
-        {
-            camera.transform.SetPositionAndRotation(
-                new Vector3(pose.Position.X, pose.Position.Y, pose.Position.Z),
-                new Quaternion(pose.Rotation.X, pose.Rotation.Y, pose.Rotation.Z, pose.Rotation.W));
-            camera.fieldOfView = pose.Fov;
-        }
-
         private void ApplyPose()
         {
             if (_target == null)
@@ -528,54 +492,18 @@ namespace GameKit.Runtime
                 return;
             }
 
-            WritePose(_target, _playback.Current);
+            SavedCameraPose.Write(_target, _playback.Current);
         }
 
         private void ReportMissingAnchors()
         {
-            var missing = _playback.MissingAnchorIds;
-            if (missing.Count == _reportedMissingAnchors.Count)
-            {
-                return;
-            }
-
-            foreach (var anchorId in missing)
-            {
-                if (_reportedMissingAnchors.Add(anchorId))
-                {
-                    Debug.LogWarning(CutsceneLog.MissingAnchor(_playback.Spec, anchorId), this);
-                }
-            }
+            // 毎フレーム呼ぶので、デリゲートを作り直さないよう 1 つを持ち続ける。
+            _anchors.ReportMissing(_playback.MissingAnchorIds, _reportMissingAnchor ??= ReportMissingAnchor);
         }
 
-        private Dictionary<string, CutsceneAnchor> CollectAnchors()
+        private void ReportMissingAnchor(string anchorId)
         {
-            _duplicateAnchors.Clear();
-            var anchors = CutsceneAnchor.CollectById(_duplicateAnchors);
-            foreach (var duplicate in _duplicateAnchors)
-            {
-                Debug.LogWarning(CutsceneLog.DuplicateAnchor(duplicate.AnchorId, anchors[duplicate.AnchorId].name, duplicate.name), duplicate);
-            }
-
-            _duplicateAnchors.Clear();
-            return anchors;
-        }
-
-        private bool LookUpAnchor(string anchorId, out CutsceneAnchorPose pose)
-        {
-            // 再生中に壊されたり隠されたりした目印は、引けなかったものとして前の姿勢で止める。
-            if (_anchors != null
-                && anchorId != null
-                && _anchors.TryGetValue(anchorId, out var anchor)
-                && anchor != null
-                && anchor.gameObject.activeInHierarchy)
-            {
-                pose = anchor.Pose;
-                return true;
-            }
-
-            pose = default;
-            return false;
+            Debug.LogWarning(CutsceneLog.MissingAnchor(_playback.Spec, anchorId), this);
         }
 
         private void RequestTimeScale(CutsceneSpec spec, float seconds)

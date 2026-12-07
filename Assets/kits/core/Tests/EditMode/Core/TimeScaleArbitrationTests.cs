@@ -109,12 +109,29 @@ namespace GameKit.Core.Tests
             arbitration.Request("a", 0.5f, 1f);
 
             arbitration.Step(0f, false, 0.8f, 0.01f, null, out var timeScale, out var fixedDeltaTime);
-            Assert.That(timeScale, Is.EqualTo(0.5f));
+            Assert.That(timeScale, Is.EqualTo(0.4f).Within(Within));
             Assert.That(fixedDeltaTime, Is.EqualTo(0.005f).Within(Within));
 
             Assert.That(arbitration.Step(1f, false, timeScale, fixedDeltaTime, null, out timeScale, out fixedDeltaTime), Is.True);
             Assert.That(timeScale, Is.EqualTo(0.8f));
             Assert.That(fixedDeltaTime, Is.EqualTo(0.01f));
+        }
+
+        [Test]
+        public void TheRequestedScaleMultipliesTheBaseTimeScale()
+        {
+            var arbitration = new TimeScaleArbitration();
+            arbitration.Request("a", 0.8f, 1f);
+
+            Assert.That(arbitration.Step(0f, false, 0.5f, BaseFixed, null, out var timeScale, out var fixedDeltaTime), Is.True);
+            Assert.That(timeScale, Is.EqualTo(0.4f).Within(Within));
+            Assert.That(fixedDeltaTime, Is.EqualTo(BaseFixed * 0.8f).Within(Within));
+
+            Assert.That(arbitration.Step(0.5f, false, timeScale, fixedDeltaTime, null, out timeScale, out fixedDeltaTime), Is.False, "already written");
+
+            Assert.That(arbitration.Step(0.5f, false, timeScale, fixedDeltaTime, null, out timeScale, out fixedDeltaTime), Is.True);
+            Assert.That(timeScale, Is.EqualTo(0.5f));
+            Assert.That(fixedDeltaTime, Is.EqualTo(BaseFixed));
         }
 
         [Test]

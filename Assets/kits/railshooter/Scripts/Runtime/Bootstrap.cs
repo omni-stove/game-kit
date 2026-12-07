@@ -43,6 +43,7 @@ namespace RailShooter.Runtime
         private AudioSource _audio;
         private GameKit.Core.FixedStep _step;
         private UnityEngine.Vector2 _pendingMouseAim;
+        private readonly GameKit.Core.ButtonLatch _presses = new GameKit.Core.ButtonLatch();
 
         public event Action<Game> GameStarted;
 
@@ -224,6 +225,7 @@ namespace RailShooter.Runtime
             Chase = new Chase(View, Game.Spec);
             Chase.Snap(Game);
             _step?.Reset();
+            _presses.Clear();
 
             if (Stage != null)
             {
@@ -350,10 +352,24 @@ namespace RailShooter.Runtime
             {
                 var raw = Controls.ReadAimRaw();
                 _pendingMouseAim += new UnityEngine.Vector2(raw.X, raw.Y);
-                input = new InputFrame(input.Move, System.Numerics.Vector2.Zero, input.Shot, input.Roll, input.Boost, input.Brake);
+                input = input.WithAim(System.Numerics.Vector2.Zero);
             }
 
-            var steps = _step.Advance(Time.deltaTime);
+            var steps = Frame(input, Time.deltaTime);
+            Stage.Sync(Game, CameraRotation(), steps * (float)_step.StepSeconds);
+        }
+
+        // 1 フレームの入力で固定の刻みの数だけ進め、進めた刻みの数を返す。
+        // 押した・離した瞬間を ButtonLatch に預けるのは、刻みが 0 回のフレームに押して離したボタンを次の刻みで使うため。
+        public int Frame(InputFrame input, float deltaTime)
+        {
+            if (Game == null || _step == null)
+            {
+                throw new InvalidOperationException("no game has started");
+            }
+
+            _presses.Add(input.Presses);
+            var steps = _step.Advance(deltaTime);
             if (steps > 0 && _pendingMouseAim != UnityEngine.Vector2.zero)
             {
                 var amount = _pendingMouseAim * (1f / ViewSpec.DefaultStepsPerSecond);
@@ -363,10 +379,10 @@ namespace RailShooter.Runtime
 
             for (var i = 0; i < steps && !Game.IsOver; i++)
             {
-                Tick(input);
+                Tick(input.WithPresses(_presses.TakePresses()));
             }
 
-            Stage.Sync(Game, CameraRotation(), steps * (float)_step.StepSeconds);
+            return steps;
         }
 
         private void LateUpdate()

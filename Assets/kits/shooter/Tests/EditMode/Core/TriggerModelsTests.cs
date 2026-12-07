@@ -25,6 +25,62 @@ namespace Shooter.Core.Tests
             Assert.That(trigger.Tick(1f), Is.EqualTo(0));
         }
 
+        [TestCase(0.05f, 1f / 30f, 20)]
+        [TestCase(0.05f, 1f / 60f, 20)]
+        [TestCase(0.08f, 1f / 60f, 12)]
+        [TestCase(0.08f, 1f / 30f, 12)]
+        public void AutoFiresAsManyShotsASecondAtAnyFrameRate(float interval, float frameSeconds, int expected)
+        {
+            var trigger = new AutoTrigger(interval);
+            Assert.That(trigger.Press(), Is.EqualTo(1));
+
+            // 押した弾を数えず 1 フレーム後から 1 秒数えるのは、数える範囲の両端が弾を撃つ時刻と重ならないようにするため。
+            var shots = 0;
+            var frames = (int)Math.Round(1f / frameSeconds) + 1;
+            for (var i = 0; i < frames; i++)
+            {
+                shots += trigger.Tick(frameSeconds);
+            }
+
+            Assert.That(shots, Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void AutoFiresEveryIntervalThatPassedInOneTick()
+        {
+            var trigger = new AutoTrigger(0.05f);
+
+            Assert.That(trigger.Press(), Is.EqualTo(1));
+            Assert.That(trigger.Tick(0.125f), Is.EqualTo(2));
+            Assert.That(trigger.Tick(0.02f), Is.EqualTo(0));
+            Assert.That(trigger.Tick(0.02f), Is.EqualTo(1));
+            Assert.That(trigger.Tick(0.03f), Is.EqualTo(0));
+            Assert.That(trigger.Tick(0.01f), Is.EqualTo(1), "the 0.015 s left over from the last shot brings this one forward");
+        }
+
+        [Test]
+        public void AutoDoesNotSaveUpShotsWhileReleased()
+        {
+            var trigger = new AutoTrigger(0.05f);
+
+            Assert.That(trigger.Press(), Is.EqualTo(1));
+            Assert.That(trigger.Release(), Is.EqualTo(0));
+            Assert.That(trigger.Tick(1f), Is.EqualTo(0));
+            Assert.That(trigger.Press(), Is.EqualTo(1));
+            Assert.That(trigger.Tick(0.04f), Is.EqualTo(0));
+            Assert.That(trigger.Tick(0.02f), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void AutoWithNoIntervalFiresOncePerTick()
+        {
+            var trigger = new AutoTrigger(0f);
+
+            Assert.That(trigger.Press(), Is.EqualTo(1));
+            Assert.That(trigger.Tick(1f), Is.EqualTo(1));
+            Assert.That(trigger.Tick(0f), Is.EqualTo(1));
+        }
+
         [Test]
         public void SemiFiresOnlyOnPressOutsideTheInterval()
         {
@@ -283,6 +339,55 @@ namespace Shooter.Core.Tests
             Assert.That(weapon.TryFire(), Is.False);
             weapon.Tick(0.125f);
             Assert.That(weapon.TryFire(), Is.True);
+        }
+
+        [TestCase(0.05f, 1f / 30f, 20)]
+        [TestCase(0.08f, 1f / 60f, 12)]
+        public void TheWeaponLetsAsManyShotsASecondThroughAtAnyFrameRate(float interval, float frameSeconds, int expected)
+        {
+            var weapon = new Weapon(Spec(new TriggerSpec(FireMode.Auto, interval)));
+            Assert.That(weapon.TryFire(), Is.True);
+
+            // 撃った弾を数えず 1 フレーム後から 1 秒数えるのは、数える範囲の両端が弾を撃つ時刻と重ならないようにするため。
+            var shots = 0;
+            var frames = (int)Math.Round(1f / frameSeconds) + 1;
+            for (var i = 0; i < frames; i++)
+            {
+                weapon.Tick(frameSeconds);
+                while (weapon.TryFire())
+                {
+                    shots++;
+                }
+            }
+
+            Assert.That(shots, Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void TheWeaponLetsEveryIntervalThatPassedInOneTickThrough()
+        {
+            var weapon = new Weapon(Spec(new TriggerSpec(FireMode.Auto, 0.05f)));
+
+            Assert.That(weapon.TryFire(), Is.True);
+            weapon.Tick(0.125f);
+            Assert.That(weapon.TryFire(), Is.True);
+            Assert.That(weapon.TryFire(), Is.True);
+            Assert.That(weapon.TryFire(), Is.False);
+        }
+
+        [Test]
+        public void TheWeaponDoesNotSaveUpShotsWhileNotFiring()
+        {
+            var weapon = new Weapon(Spec(new TriggerSpec(FireMode.Auto, 0.05f)));
+
+            weapon.Tick(1f);
+            Assert.That(weapon.TryFire(), Is.True);
+            Assert.That(weapon.TryFire(), Is.False);
+
+            weapon.Tick(0.06f);
+            weapon.Tick(1f);
+            Assert.That(weapon.TryFire(), Is.True);
+            Assert.That(weapon.TryFire(), Is.False, "the time after it became ready without a shot is not saved");
         }
 
         [Test]

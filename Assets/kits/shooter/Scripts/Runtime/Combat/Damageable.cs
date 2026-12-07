@@ -11,7 +11,7 @@ namespace Shooter.Runtime
         public const string LogTag = "[Combat]";
         public const int DefaultMaxHealth = 100;
 
-        [SerializeField, Tooltip("ログに出す識別子。空なら GameObject の名前")]
+        [SerializeField, Tooltip("ログに出す識別子。空にはできない")]
         private string _id = string.Empty;
 
         [SerializeField, Min(1), Tooltip("最大体力。開始時と ResetHealth 時は満タン")]
@@ -47,7 +47,11 @@ namespace Shooter.Runtime
         // 引数の文字列は壊れた部位の Id。
         public event Action<Damageable, string> PartBroken;
 
-        public string Id => string.IsNullOrEmpty(_id) ? name : _id;
+        public string Id
+        {
+            get => RequiredId.Of(_id);
+            set => _id = value ?? string.Empty;
+        }
 
         // Awake が走らない Edit Mode でも使えるよう、初めて触れたときにも作る。
         public Health Health
@@ -254,6 +258,12 @@ namespace Shooter.Runtime
         private void Awake()
         {
             _ = Health;
+        }
+
+        // Awake でなく Start で見るのは、実行時に足す側 (GameBootstrap・SecurityCamera など) が AddComponent の直後や自分の Awake で Id を渡すため。
+        private void Start()
+        {
+            RequiredId.Report(_id, LogTag, "damageable", this);
         }
 
         public void Initialize(string id, int maxHealth)

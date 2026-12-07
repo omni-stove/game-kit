@@ -98,21 +98,8 @@ namespace GameKit.Runtime
 
         public static StoryCutsceneSpec ReadSpec(string text, string sourceName)
         {
-            if (text == null)
-            {
-                return StoryCutsceneSpec.Default;
-            }
-
-            try
-            {
-                return StoryCutsceneJson.Parse(text, sourceName);
-            }
-            catch (TuningJsonException e)
-            {
-                // 誤りで物語を止めず、既定の扱いで続けて誤りの場所をログに残す。
-                Debug.LogError(StoryCutsceneLog.BadTuning(e.Message));
-                return StoryCutsceneSpec.Default;
-            }
+            // 誤りで物語を止めず、既定の扱いで続けて誤りの場所をログに残す。
+            return TuningAssets.ReadOr(text, sourceName, StoryCutsceneJson.Parse, StoryCutsceneSpec.Default, message => Debug.LogError(StoryCutsceneLog.BadTuning(message)));
         }
 
         public void Use(StoryCutsceneSpec spec)
@@ -712,21 +699,12 @@ namespace GameKit.Runtime
             }
 
             var extra = realDeltaSeconds - scaledDeltaSeconds;
-            if (!(extra > 0f))
+            if (!(extra > 0f) || float.IsInfinity(extra))
             {
                 return;
             }
 
-            var flow = _window.Flow;
-            if (runner.State == StoryRunnerState.Waiting)
-            {
-                runner.Tick(flow.IsSkipping ? runner.WaitRemaining : extra);
-            }
-
-            if (runner.State == StoryRunnerState.Line && flow.Tick(extra) && runner.State == StoryRunnerState.Line)
-            {
-                runner.Advance();
-            }
+            _window.Tick(extra);
         }
 
         private void EnableSkipInput()
@@ -767,8 +745,8 @@ namespace GameKit.Runtime
 
         private StoryCutsceneSpec LoadSpec()
         {
-            var tuning = _tuning.Resolve(() => Resources.Load<TextAsset>(StoryCutsceneJson.ResourcePath));
-            return ReadSpec(tuning != null ? tuning.text : null, tuning != null ? tuning.name : StoryCutsceneJson.ResourcePath);
+            var source = TuningAssets.Read(_tuning.Asset, StoryCutsceneJson.ResourcePath);
+            return ReadSpec(source.Text, source.Name);
         }
     }
 }

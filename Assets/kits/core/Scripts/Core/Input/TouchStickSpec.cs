@@ -41,7 +41,7 @@ namespace GameKit.Core
         public Vector2 Output(Vector2 offsetPixels, float radiusPixels)
         {
             SpecGuard.PositiveFinite(radiusPixels, nameof(radiusPixels));
-            if (!TouchArea.IsFinite(offsetPixels))
+            if (!SpecGuard.IsFinite(offsetPixels))
             {
                 return Vector2.Zero;
             }
@@ -81,7 +81,7 @@ namespace GameKit.Core
         public static Vector2 KnobOffset(Vector2 offsetPixels, float radiusPixels)
         {
             SpecGuard.PositiveFinite(radiusPixels, nameof(radiusPixels));
-            if (!TouchArea.IsFinite(offsetPixels))
+            if (!SpecGuard.IsFinite(offsetPixels))
             {
                 return Vector2.Zero;
             }

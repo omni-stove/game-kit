@@ -18,27 +18,19 @@ namespace GameKit.Runtime
         // 読めない表で起動を止めず、絵を出さないだけにするため、例外を投げずに既定の空の表を返す。
         public static ButtonGlyphSpec LoadSpec(TextAsset fromContent)
         {
-            return LoadSpec(fromContent, Resources.Load<TextAsset>);
+            return ReadSpec(TuningAssets.Read(fromContent, ButtonGlyphJson.ResourcePath));
         }
 
         // Resources を読まずに確かめられるよう、読み方を差し替えられる形も出す。
         public static ButtonGlyphSpec LoadSpec(TextAsset fromContent, Func<string, TextAsset> fromResources)
         {
-            var asset = CatalogLoader.Load(() => fromContent, ButtonGlyphJson.ResourcePath, fromResources);
-            if (asset == null)
-            {
-                return ButtonGlyphSpec.Default;
-            }
+            return ReadSpec(TuningAssets.Read(fromContent, ButtonGlyphJson.ResourcePath, fromResources));
+        }
 
-            try
-            {
-                return ButtonGlyphJson.Parse(asset.text, asset.name);
-            }
-            catch (TuningJsonException e)
-            {
-                Debug.LogWarning(ButtonGlyphLog.Unreadable(asset.name, e.Message));
-                return ButtonGlyphSpec.Default;
-            }
+        private static ButtonGlyphSpec ReadSpec(ContentSource source)
+        {
+            return TuningAssets.ReadOr(
+                source.Text, source.Name, ButtonGlyphJson.Parse, ButtonGlyphSpec.Default, message => Debug.LogWarning(ButtonGlyphLog.Unreadable(source.Name, message)));
         }
 
         public ButtonGlyphResult Resolve(InputActionAsset actions, string actionId, InputDeviceKind device)

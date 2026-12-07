@@ -26,8 +26,8 @@ namespace GameKit.Core
         {
             CellSize = SpecGuard.PositiveFinite(cellSize, nameof(cellSize));
             RevealRadius = SpecGuard.NonNegativeFinite(revealRadius, nameof(revealRadius));
-            OriginX = Finite(originX, nameof(originX));
-            OriginZ = Finite(originZ, nameof(originZ));
+            OriginX = SpecGuard.Finite(originX, nameof(originX));
+            OriginZ = SpecGuard.Finite(originZ, nameof(originZ));
             Columns = SpecGuard.AtLeast(columns, 1, nameof(columns));
             Rows = SpecGuard.AtLeast(rows, 1, nameof(rows));
             if ((long)columns * rows > MaxCells)
@@ -55,16 +55,6 @@ namespace GameKit.Core
         {
             return FormattableString.Invariant(
                 $"cell={CellSize:0.##} radius={RevealRadius:0.##} origin=({OriginX:0.##}, {OriginZ:0.##}) grid={Columns}x{Rows}");
-        }
-
-        private static float Finite(float value, string paramName)
-        {
-            if (float.IsNaN(value) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be finite");
-            }
-
-            return value;
         }
     }
 }
