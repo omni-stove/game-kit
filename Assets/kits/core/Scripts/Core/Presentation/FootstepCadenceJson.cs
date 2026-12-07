@@ -13,6 +13,11 @@ namespace GameKit.Core.Surfaces
         public const string MinLandingFallSpeedItem = "minLandingFallSpeed";
         public const string HardLandingFallSpeedItem = "hardLandingFallSpeed";
         public const string MinLandingVolumeItem = "minLandingVolume";
+        public const string StillSpeedItem = "stillSpeed";
+        public const string TeleportDistanceItem = "teleportDistance";
+        public const string FirstStepProgressItem = "firstStepProgress";
+        public const string StopSecondsItem = "stopSeconds";
+        public const string SprintSpeedRatioItem = "sprintSpeedRatio";
 
         private const string _kind = "footstep cadence JSON";
 
@@ -27,6 +32,11 @@ namespace GameKit.Core.Surfaces
             MinLandingFallSpeedItem,
             HardLandingFallSpeedItem,
             MinLandingVolumeItem,
+            StillSpeedItem,
+            TeleportDistanceItem,
+            FirstStepProgressItem,
+            StopSecondsItem,
+            SprintSpeedRatioItem,
         };
 
         public static FootstepCadenceSpec Parse(string text, string sourceName)
@@ -40,7 +50,12 @@ namespace GameKit.Core.Surfaces
                 fields.ReadFloat(CrouchVolumeItem, FootstepCadenceSpec.DefaultCrouchVolume),
                 fields.ReadFloat(MinLandingFallSpeedItem, FootstepCadenceSpec.DefaultMinLandingFallSpeed),
                 fields.ReadFloat(HardLandingFallSpeedItem, FootstepCadenceSpec.DefaultHardLandingFallSpeed),
-                fields.ReadFloat(MinLandingVolumeItem, FootstepCadenceSpec.DefaultMinLandingVolume))));
+                fields.ReadFloat(MinLandingVolumeItem, FootstepCadenceSpec.DefaultMinLandingVolume),
+                fields.ReadFloat(StillSpeedItem, FootstepCadenceSpec.DefaultStillSpeed),
+                fields.ReadFloat(TeleportDistanceItem, FootstepCadenceSpec.DefaultTeleportDistance),
+                fields.ReadFloat(FirstStepProgressItem, FootstepCadenceSpec.DefaultFirstStepProgress),
+                fields.ReadFloat(StopSecondsItem, FootstepCadenceSpec.DefaultStopSeconds),
+                fields.ReadFloat(SprintSpeedRatioItem, FootstepCadenceSpec.DefaultSprintSpeedRatio))));
         }
     }
 }
