@@ -294,7 +294,7 @@ namespace Rts.Runtime
             Mode = PointerMode.Select;
             PlacingBuildingId = null;
 
-            Stage = BattleStage.Create(Match, _look, _text);
+            Stage = BattleStage.Create(Match, _look, _text, View.HealthBar);
             Minimap = new GridMinimap(Match.Game.Map.Width, Match.Game.Map.Height);
             MinimapPaint.Repaint(Minimap, Match, PlayerFactionId);
             CameraRig = new OverheadCamera(View.Camera, Stage.Frame, StartFocus());

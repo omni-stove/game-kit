@@ -74,7 +74,9 @@ namespace Tactics.Tests
         [Test]
         public void WithNothingSetTheStageBuildsEveryPieceInCode()
         {
-            _stage = BoardStage.Create(TestGames.Game(), new Look());
+            var game = TestGames.Game();
+            _stage = BoardStage.Create(game, new Look());
+            var barSize = game.Rules.HealthBar;
 
             foreach (var tile in _stage.Tiles)
             {
@@ -89,7 +91,8 @@ namespace Tactics.Tests
             {
                 Assert.That(unit.Find(BoardStage.BodyName).GetComponent<MeshFilter>().sharedMesh, Is.SameAs(Resources.GetBuiltinResource<Mesh>(StandInShapes.CapsuleMesh)));
                 var bar = unit.Find(BoardStage.BarName).Find(BoardStage.BodyName);
-                Assert.That(bar.localScale, Is.EqualTo(new Vector3(BoardStage.BarWidth, BoardStage.BarHeight, BoardStage.BarDepth)));
+                Assert.That(bar.localScale, Is.EqualTo(new Vector3(barSize.Width, barSize.Height, barSize.Depth)));
+                Assert.That(bar.parent.localPosition.y, Is.EqualTo(game.Rules.UnitHeight + barSize.Gap).Within(1e-5f));
                 Assert.That(bar.GetComponent<StandInTint>().Color, Is.EqualTo(BoardStage.BarColor));
             }
 

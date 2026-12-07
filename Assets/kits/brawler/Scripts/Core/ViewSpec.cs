@@ -17,6 +17,8 @@ namespace Brawler.Core
 
         public const float MaxFieldOfView = 170f;
 
+        public static readonly HealthBarSpec DefaultHealthBar = new HealthBarSpec(width: 1f, height: 0.1f, depth: 0.1f, gap: 0.3f);
+
         public static readonly ViewSpec Default = new ViewSpec();
 
         public ViewSpec(
@@ -26,7 +28,8 @@ namespace Brawler.Core
             float fieldOfView = DefaultFieldOfView,
             float followSharpness = DefaultFollowSharpness,
             string hitPulse = DefaultHitPulse,
-            string specialPulse = DefaultSpecialPulse)
+            string specialPulse = DefaultSpecialPulse,
+            HealthBarSpec healthBar = null)
         {
             CameraHeight = SpawnSpec.Finite(cameraHeight, nameof(cameraHeight));
             CameraDistance = SpecGuard.PositiveFinite(cameraDistance, nameof(cameraDistance));
@@ -40,6 +43,7 @@ namespace Brawler.Core
             FollowSharpness = SpecGuard.NonNegativeFinite(followSharpness, nameof(followSharpness));
             HitPulse = SpecGuard.ReferenceId(hitPulse);
             SpecialPulse = SpecGuard.ReferenceId(specialPulse);
+            HealthBar = healthBar ?? DefaultHealthBar;
         }
 
         // 道の奥行きの真ん中の高さ 0 から測った、カメラの高さ。
@@ -62,6 +66,9 @@ namespace Brawler.Core
 
         public string SpecialPulse { get; }
 
+        // 体の頭の上に浮かべる仮の体力バーの寸法と、頭との隙間。
+        public HealthBarSpec HealthBar { get; }
+
         // 道の奥行きの真ん中で、画面の端から端までが横にどれだけの長さを映すかの半分。
         public float HalfWidth(float aspect)
         {
@@ -69,17 +76,6 @@ namespace Brawler.Core
             var reach = (float)Math.Sqrt((rise * rise) + (CameraDistance * CameraDistance));
             var halfHeight = reach * (float)Math.Tan(FieldOfView * Math.PI / 360.0);
             return halfHeight * (aspect > 0f && !float.IsInfinity(aspect) ? aspect : 1f);
-        }
-
-        // 映す範囲の真ん中の X。区画 (left から right) が映す幅より狭ければ区画の真ん中に止め、広ければ focus を追って区画の端で止める。
-        public static float CenterX(float focus, float left, float right, float halfWidth)
-        {
-            if (right - left <= halfWidth * 2f)
-            {
-                return (left + right) / 2f;
-            }
-
-            return Math.Min(Math.Max(focus, left + halfWidth), right - halfWidth);
         }
 
         // 刻みの長さによらず同じ速さで寄るよう、指数で寄せる。

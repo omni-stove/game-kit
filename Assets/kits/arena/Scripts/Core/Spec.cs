@@ -24,6 +24,8 @@ namespace Arena.Core
 
         public static readonly LockOnSettings DefaultLockOn = new LockOnSettings(DefaultLockOnSeconds, DefaultLockOnConeDegrees, DefaultLockOnRange);
 
+        public static readonly HealthBarSpec DefaultHealthBar = HealthBarSpec.Default;
+
         public static readonly Spec Default = new Spec();
 
         public Spec(
@@ -40,7 +42,8 @@ namespace Arena.Core
             float robotRadius = DefaultRobotRadius,
             float robotHeight = DefaultRobotHeight,
             float airDashSeconds = DefaultAirDashSeconds,
-            float cameraFitMargin = DefaultCameraFitMargin)
+            float cameraFitMargin = DefaultCameraFitMargin,
+            HealthBarSpec healthBar = null)
         {
             Gravity = SpecGuard.PositiveFinite(gravity, nameof(gravity));
             LockOn = lockOn ?? DefaultLockOn;
@@ -68,6 +71,8 @@ namespace Arena.Core
             {
                 throw new ArgumentOutOfRangeException(nameof(cameraFitMargin), cameraFitMargin, "cameraFitMargin must be at most 1");
             }
+
+            HealthBar = healthBar ?? DefaultHealthBar;
         }
 
         public float Gravity { get; }
@@ -107,5 +112,8 @@ namespace Arena.Core
 
         // 2 機を画面に収めるとき、画面の端から内側に残す割合。1 なら端ちょうどまで入れる。
         public float CameraFitMargin { get; }
+
+        // 機体の頭の上に浮かべる仮の体力バーの寸法と、頭との隙間。
+        public HealthBarSpec HealthBar { get; }
     }
 }

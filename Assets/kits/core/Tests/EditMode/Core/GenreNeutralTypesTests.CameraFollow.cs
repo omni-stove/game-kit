@@ -10,6 +10,7 @@ namespace GameKit.Core.Tests
             typeof(CameraFollowJson),
             typeof(CameraFollowModel),
             typeof(CameraFollowSample),
+            typeof(CameraBounds),
         };
     }
 }

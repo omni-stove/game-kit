@@ -1,14 +1,13 @@
 using System.Linq;
 using GameKit.Core;
-using GameKit.Runtime;
 using GameKit.World;
 using UnityEngine;
 
-namespace Action3D.Runtime
+namespace GameKit.Runtime
 {
-    // 差し替えた自機のモデルが人型の Animator を持つときに付け、走る速さと向きで足を運び、段差の高さの変わり目で腰を沿わせる。
+    // 差し替えたモデルが人型の Animator を持つときに付け、ゲームが渡す速さと接地で足を運び、段差の高さの変わり目で腰を沿わせる。
     // shooter の CharacterStride・CharacterStepSmoothing は shooter の CharacterAnimator に結び付いていて使えないので、
-    // その下にある core の StridePose・StepHeightTracker・HumanLegs・BoneTurns で同じことをする。
+    // その下にある StridePose・StepHeightTracker・HumanLegs・BoneTurns で同じことをする。
     [DisallowMultipleComponent]
     public sealed class HumanFigure : MonoBehaviour
     {

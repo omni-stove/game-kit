@@ -38,6 +38,7 @@ namespace Arena.Core
             RobotHeightItem,
             AirDashSecondsItem,
             CameraFitMarginItem,
+            HealthBarJson.Item,
         };
 
         public static Spec Parse(string text, string sourceName)
@@ -46,6 +47,7 @@ namespace Arena.Core
             {
                 var lockOn = JsonParts.ReadLockOn(fields, LockOnItem, Spec.DefaultLockOn);
                 var baseStats = JsonParts.ReadBodyStats(fields, BaseStatsItem, BodyStats.Default);
+                var healthBar = HealthBarJson.Read(fields, Spec.DefaultHealthBar);
                 return SpecJsonReader.Build(fields, ItemNames, () => new Spec(
                     fields.ReadFloat(GravityItem, Spec.DefaultGravity),
                     lockOn,
@@ -60,7 +62,8 @@ namespace Arena.Core
                     fields.ReadFloat(RobotRadiusItem, Spec.DefaultRobotRadius),
                     fields.ReadFloat(RobotHeightItem, Spec.DefaultRobotHeight),
                     fields.ReadFloat(AirDashSecondsItem, Spec.DefaultAirDashSeconds),
-                    fields.ReadFloat(CameraFitMarginItem, Spec.DefaultCameraFitMargin)));
+                    fields.ReadFloat(CameraFitMarginItem, Spec.DefaultCameraFitMargin),
+                    healthBar));
             });
         }
     }

@@ -32,7 +32,7 @@ namespace Action3D.Runtime
         // 体力を失った後の無敵の間に、見た目を点けたり消したりする間隔の秒。
         public const float BlinkSeconds = 0.1f;
 
-        // 仮の形 (StandInShapes・StarShape) の色。差し替えたプレハブには付けない。
+        // 仮の形 (StandInShapes) の色。差し替えたプレハブには付けない。
         public static readonly Color BlockColor = new Color(0.45f, 0.5f, 0.42f);
         public static readonly Color PlatformColor = new Color(0.35f, 0.55f, 0.75f);
         public static readonly Color ClosedDoorColor = new Color(0.35f, 0.3f, 0.3f);
@@ -153,7 +153,7 @@ namespace Action3D.Runtime
                 view._stars.Add(piece);
                 view._starTints.Add(look.Star.IsSet
                     ? Swap(look.Star.Asset, piece)
-                    : StarShape.Create(BodyName, piece, spec.PickupRadius, StarColor, material).GetComponent<StandInTint>());
+                    : StandInShapes.Star(BodyName, piece, spec.PickupRadius, StarColor, material).GetComponent<StandInTint>());
             }
 
             for (var i = 0; i < stage.Coins.Count; i++)

@@ -16,13 +16,8 @@ namespace TopDown.Runtime
         public const string PlayerName = "Player";
         public const string EnemyNamePrefix = "Enemy";
         public const string BodyName = "Body";
-        public const string BarName = "Bar";
+        public const string BarName = HealthBars.BarName;
         public const string FacingName = "Facing";
-
-        public const float BarWidth = 1f;
-        public const float BarHeight = 0.12f;
-        public const float BarDepth = 0.15f;
-        public const float BarGap = 0.35f;
 
         // 仮の形 (StandInShapes) の色。差し替えたプレハブには付けない。
         public static readonly Color FloorColor = new Color(0.42f, 0.45f, 0.5f);
@@ -33,7 +28,7 @@ namespace TopDown.Runtime
         public static readonly Color EnemyColor = new Color(0.85f, 0.3f, 0.25f);
         public static readonly Color WindupColor = new Color(1f, 0.85f, 0.3f);
         public static readonly Color AfflictedColor = new Color(0.55f, 0.85f, 0.35f);
-        public static readonly Color BarColor = new Color(0.3f, 0.95f, 0.4f);
+        public static readonly Color BarColor = HealthBars.StandInColor;
         public static readonly Color FacingColor = new Color(1f, 1f, 1f);
 
         [SerializeField]
@@ -112,7 +107,7 @@ namespace TopDown.Runtime
             var spec = game.Content.Spec;
             stage._player = Actor(
                 PlayerName, root.transform, look.Player.Asset, spec.PlayerRadius, spec.PlayerHeight, PlayerColor, material, out stage._playerTint);
-            stage._playerBar = Bar(stage._player, look.HealthBar.Asset, spec.PlayerHeight, material);
+            stage._playerBar = HealthBars.Create(stage._player, spec.PlayerHeight, spec.HealthBar, look.HealthBar.Asset, BarColor, material);
 
             foreach (var enemy in game.Enemies)
             {
@@ -121,7 +116,7 @@ namespace TopDown.Runtime
                     EnemyNamePrefix + enemy.Index, root.transform, look.EnemyPrefab(kind.VisualId), kind.Radius, kind.Height, EnemyColor, material, out var tint);
                 stage._enemies.Add(piece);
                 stage._enemyTints.Add(tint);
-                stage._enemyBars.Add(Bar(piece, look.HealthBar.Asset, kind.Height, material));
+                stage._enemyBars.Add(HealthBars.Create(piece, kind.Height, spec.HealthBar, look.HealthBar.Asset, BarColor, material));
                 stage._enemyKinds.Add(kind.Id);
             }
 
@@ -282,8 +277,7 @@ namespace TopDown.Runtime
 
         private static void ScaleBar(Transform bar, GameKit.Core.Health health)
         {
-            var fraction = health.Max > 0 ? (float)health.Current / health.Max : 0f;
-            bar.localScale = new Vector3(Mathf.Clamp01(fraction), 1f, 1f);
+            HealthBars.Show(bar, health.Current, health.Max);
 
             // 体の向きに合わせて回ると、上から見たときに長さで残りを読めなくなるので、世界の向きにそろえる。
             bar.rotation = Quaternion.identity;
@@ -326,23 +320,6 @@ namespace TopDown.Runtime
             var nose = StandInShapes.Box(FacingName, piece, new Vector3(radius * 0.5f, radius * 0.5f, radius * 0.6f), FacingColor, material);
             nose.transform.localPosition = new Vector3(0f, height * 0.75f, radius);
             return piece;
-        }
-
-        private static Transform Bar(Transform actor, GameObject prefab, float height, Material material)
-        {
-            var bar = new GameObject(BarName).transform;
-            bar.SetParent(actor, false);
-            bar.localPosition = new Vector3(0f, height + BarGap, 0f);
-            if (prefab != null)
-            {
-                UnityEngine.Object.Instantiate(prefab, bar, false).name = BodyName;
-            }
-            else
-            {
-                StandInShapes.Box(BodyName, bar, new Vector3(BarWidth, BarHeight, BarDepth), BarColor, material);
-            }
-
-            return bar;
         }
     }
 }
