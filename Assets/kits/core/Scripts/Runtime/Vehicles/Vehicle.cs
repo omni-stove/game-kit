@@ -1063,7 +1063,7 @@ namespace GameKit.Runtime
             bounds = default;
             foreach (var collider in GetComponentsInChildren<Collider>())
             {
-                if (collider.isTrigger || !collider.enabled)
+                if (collider.isTrigger || !collider.enabled || !Owns(collider))
                 {
                     continue;
                 }
@@ -1108,7 +1108,15 @@ namespace GameKit.Runtime
         private void IgnoreCollisions(IVehicleRider rider)
         {
             var riderColliders = rider.RiderRoot.GetComponentsInChildren<Collider>(true);
-            var vehicleColliders = GetComponentsInChildren<Collider>(true);
+            var vehicleColliders = new List<Collider>();
+            foreach (var collider in GetComponentsInChildren<Collider>(true))
+            {
+                if (Owns(collider))
+                {
+                    vehicleColliders.Add(collider);
+                }
+            }
+
             foreach (var riderCollider in riderColliders)
             {
                 foreach (var vehicleCollider in vehicleColliders)
@@ -1117,7 +1125,13 @@ namespace GameKit.Runtime
                 }
             }
 
-            _ignored[rider] = new IgnoredCollisions(riderColliders, vehicleColliders);
+            _ignored[rider] = new IgnoredCollisions(riderColliders, vehicleColliders.ToArray());
+        }
+
+        // 入れ子の乗り物 (荷台に載せた別の乗り物など) の部品は、その乗り物のもの。
+        private bool Owns(Component component)
+        {
+            return component.GetComponentInParent<Vehicle>(true) == this;
         }
 
         // Collider を無効にすると IgnoreCollision の設定が消える。乗り手が CharacterController を切って置き直した後に呼び直す。
@@ -1210,8 +1224,7 @@ namespace GameKit.Runtime
             var seats = new List<VehicleSeat>();
             foreach (var seat in GetComponentsInChildren<VehicleSeat>(true))
             {
-                // 入れ子の乗り物 (荷台に載せた別の乗り物など) の座席は、その乗り物のもの。
-                if (seat.GetComponentInParent<Vehicle>(true) == this)
+                if (Owns(seat))
                 {
                     seats.Add(seat);
                 }

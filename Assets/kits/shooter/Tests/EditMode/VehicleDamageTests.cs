@@ -340,6 +340,31 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheWreckLeavesTheLookOfAVehicleCarriedOnTheBedAlone()
+        {
+            var effects = _vehicle.gameObject.AddComponent<VehicleDamageEffects>();
+            var look = Track(GameObject.CreatePrimitive(PrimitiveType.Cube)).GetComponent<Renderer>();
+            look.transform.SetParent(_vehicle.transform, false);
+            look.GetComponent<Collider>().enabled = false;
+            var cargo = new GameObject("Cargo");
+            cargo.transform.SetParent(_vehicle.transform, false);
+            cargo.transform.localPosition = new Vector3(0f, 2f, 0f);
+            var cargoLook = GameObject.CreatePrimitive(PrimitiveType.Cube).GetComponent<Renderer>();
+            cargoLook.transform.SetParent(cargo.transform, false);
+            cargoLook.GetComponent<Collider>().enabled = false;
+            new GameObject("CargoSeat").AddComponent<VehicleSeat>().transform.SetParent(cargo.transform, false);
+            cargo.AddComponent<Vehicle>();
+            effects.Attach(_vehicle);
+
+            Hull.TakeDamage(1000);
+
+            Assert.That(effects.IsWreckShown, Is.True);
+            Assert.That(look.HasPropertyBlock(), Is.True);
+            Assert.That(cargoLook.HasPropertyBlock(), Is.False, "the carried vehicle is not wrecked");
+            Assert.That(cargoLook.enabled, Is.True);
+        }
+
+        [Test]
         public void EmptyEffectPrefabsShowStandInBoxesAboveTheVehicle()
         {
             var effects = _vehicle.gameObject.AddComponent<VehicleDamageEffects>();
