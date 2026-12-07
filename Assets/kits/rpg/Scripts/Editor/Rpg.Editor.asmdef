@@ -3,6 +3,7 @@
     "rootNamespace": "Rpg.Editor",
     "references": [
         "GameKit.Core",
+        "GameKit.Editor",
         "GameKit.Runtime",
         "Rpg.Core",
         "Rpg.Runtime"

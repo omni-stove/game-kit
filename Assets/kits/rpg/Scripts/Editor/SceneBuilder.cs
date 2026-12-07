@@ -52,50 +52,12 @@ namespace Rpg.Editor
             return ResolveScenePath(args, ScenePathArgument, DefaultScenePath);
         }
 
-        // core に保存先の引数を読んで Assets の外を断る型が無いので、adv の Adv.Editor.SceneBuilder と同じものをここで持つ。
-        // ゲームやサンプルのビルダーが自分の引数名と保存先で同じ読み方をするための口でもある。
+        // ゲームやサンプルのビルダーが自分の引数名と保存先で同じ読み方をするための口。
         public static string ResolveScenePath(string[] args, string argument, string defaultPath)
         {
-            if (string.IsNullOrWhiteSpace(argument) || !argument.StartsWith("-", StringComparison.Ordinal))
-            {
-                throw new ArgumentException("the scene path argument must start with '-': '" + argument + "'", nameof(argument));
-            }
-
+            // core は既定の保存先を確かめないが、このキットは呼ぶ側が渡した既定も組む前に断ってきたので、その約束を残す。
             ValidateScenePath(defaultPath);
-            if (args == null)
-            {
-                return defaultPath;
-            }
-
-            string path = null;
-            for (var i = 0; i < args.Length; i++)
-            {
-                if (args[i] != argument)
-                {
-                    continue;
-                }
-
-                if (path != null)
-                {
-                    throw new ArgumentException(argument + " is given more than once", nameof(args));
-                }
-
-                if (i + 1 >= args.Length || string.IsNullOrWhiteSpace(args[i + 1]) || args[i + 1].StartsWith("-", StringComparison.Ordinal))
-                {
-                    throw new ArgumentException(argument + " needs a scene path after it", nameof(args));
-                }
-
-                path = args[i + 1].Replace('\\', '/');
-                i++;
-            }
-
-            if (path == null)
-            {
-                return defaultPath;
-            }
-
-            ValidateScenePath(path);
-            return path;
+            return GameKit.Editor.ScenePathArgument.Resolve(args, argument, defaultPath);
         }
 
         public static void ValidateScenePath(string path)

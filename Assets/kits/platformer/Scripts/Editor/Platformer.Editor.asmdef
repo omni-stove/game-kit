@@ -3,6 +3,7 @@
     "rootNamespace": "Platformer.Editor",
     "references": [
         "GameKit.Core",
+        "GameKit.Editor",
         "GameKit.Runtime",
         "Platformer.Core",
         "Platformer.Runtime"

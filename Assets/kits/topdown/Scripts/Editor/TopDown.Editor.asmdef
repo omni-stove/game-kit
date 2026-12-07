@@ -3,6 +3,7 @@
     "rootNamespace": "TopDown.Editor",
     "references": [
         "GameKit.Core",
+        "GameKit.Editor",
         "GameKit.World",
         "GameKit.Runtime",
         "TopDown.Core",

@@ -3,6 +3,7 @@
     "rootNamespace": "Arena.Editor",
     "references": [
         "GameKit.Core",
+        "GameKit.Editor",
         "GameKit.World",
         "GameKit.Runtime",
         "Arena.Core",

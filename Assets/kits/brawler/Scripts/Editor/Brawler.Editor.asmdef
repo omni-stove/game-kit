@@ -3,6 +3,7 @@
     "rootNamespace": "Brawler.Editor",
     "references": [
         "GameKit.Core",
+        "GameKit.Editor",
         "GameKit.Runtime",
         "Brawler.Core",
         "Brawler.Runtime"

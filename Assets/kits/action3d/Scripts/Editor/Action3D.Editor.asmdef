@@ -3,6 +3,7 @@
     "rootNamespace": "Action3D.Editor",
     "references": [
         "GameKit.Core",
+        "GameKit.Editor",
         "GameKit.Runtime",
         "Action3D.Core",
         "Action3D.Runtime"

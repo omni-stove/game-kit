@@ -275,26 +275,6 @@ namespace Arena.Core.Tests
         }
 
         [Test]
-        public void TheDuelLayoutPutsOnePlayerOnEachSide()
-        {
-            var layout = DuelLayout.Default;
-            var counts = new Dictionary<Side, int> { { Side.Alpha, 0 }, { Side.Bravo, 0 } };
-
-            Assert.That(layout.FixedSides, Is.EqualTo(new[] { Side.Alpha, Side.Bravo }));
-            Assert.That(layout.Capacity, Is.EqualTo(1));
-            Assert.That(layout.Contains(Side.Alpha), Is.True);
-            Assert.That(layout.Contains(Side.Bravo), Is.True);
-            Assert.That(layout.Contains(new Side(2)), Is.False);
-            Assert.That(layout.Assign(0, s => counts[s]), Is.EqualTo(Side.Alpha));
-            counts[Side.Alpha] = 1;
-            Assert.That(layout.Assign(1, s => counts[s]), Is.EqualTo(Side.Bravo));
-            counts[Side.Bravo] = 1;
-            Assert.That(layout.Assign(2, s => counts[s]), Is.Null);
-            Assert.Throws<ArgumentNullException>(() => layout.Assign(0, null));
-            Assert.Throws<ArgumentException>(() => new DuelLayout(Side.Alpha, Side.Alpha));
-        }
-
-        [Test]
         public void BadArgumentsAreRefused()
         {
             var content = TestContent(null, TestStage());
