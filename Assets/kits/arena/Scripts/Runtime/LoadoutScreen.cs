@@ -112,7 +112,8 @@ namespace Arena.Runtime
         // 別の Career を受けたら、その所持から組み直す。同じ Career を出し直されたときは、選んでいる途中の組を残す。
         public void Show(Career career)
         {
-            if (!ReferenceEquals(career, _career))
+            // 同じ Career でも、下書きを作った後に報酬などで所持が増減していたら作り直す。古い下書きを決めると増えたパーツが所持から消えるため。
+            if (!ReferenceEquals(career, _career) || !SameParts(_draft, career?.Owned))
             {
                 _career = career;
                 _draft = career?.Owned;
@@ -189,6 +190,38 @@ namespace Arena.Runtime
         private void OnDisable()
         {
             Detach();
+        }
+
+        // どの枠に着けているかは問わず、持っているパーツの集合が同じか。
+        private static bool SameParts(Holdings draft, Holdings owned)
+        {
+            if (draft == null || owned == null)
+            {
+                return draft == owned;
+            }
+
+            if (draft.Carried.Count + draft.Equipped.Count != owned.Carried.Count + owned.Equipped.Count)
+            {
+                return false;
+            }
+
+            foreach (var id in draft.Carried)
+            {
+                if (!owned.Owns(id))
+                {
+                    return false;
+                }
+            }
+
+            foreach (var entry in draft.Equipped)
+            {
+                if (!owned.Owns(entry.ItemId))
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private static IReadOnlyList<EquipmentSlotSpec> SlotsOf(Career career)

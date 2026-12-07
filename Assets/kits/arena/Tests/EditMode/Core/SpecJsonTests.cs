@@ -158,7 +158,7 @@ namespace Arena.Core.Tests
             Assert.That(BaseValue(Spec.Default, ArenaStats.AirDashSpeed), Is.EqualTo(16f));
             Assert.That(BaseValue(Spec.Default, ArenaStats.AirDashCount), Is.EqualTo(1f));
             Assert.That(BaseValue(Spec.Default, ArenaStats.LandingLagSeconds), Is.EqualTo(0.3f));
-            Assert.That(ArenaStats.WalkSpeed, Is.EqualTo(Spec.Default.Mover.WalkSpeedStat), "the motion reads the robot's sheet with the same ids");
+            Assert.That(Spec.Default.Mover.WalkSpeedStat, Is.EqualTo(ArenaStats.WalkSpeed), "the motion reads the robot's sheet with the same ids");
         }
 
         [Test]
