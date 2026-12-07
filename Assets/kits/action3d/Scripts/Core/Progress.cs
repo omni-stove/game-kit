@@ -8,8 +8,6 @@ namespace Action3D.Core
     // セーブに残す進み具合。取った星の Id と、ステージごとに 1 回で取ったコインの最高数。
     public sealed class Progress
     {
-        public static readonly Progress Empty = new Progress(Array.Empty<string>(), new Dictionary<string, int>());
-
         public Progress(IEnumerable<string> stars, IReadOnlyDictionary<string, int> bestCoins)
         {
             if (stars == null)
@@ -46,10 +44,5 @@ namespace Action3D.Core
 
         // BestCoins を書いたステージの Id を、書く順に並べたもの。
         public IReadOnlyList<string> StageIds { get; }
-
-        public int BestCoinsOf(string stageId)
-        {
-            return stageId != null && BestCoins.TryGetValue(stageId, out var coins) ? coins : 0;
-        }
     }
 }

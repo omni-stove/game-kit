@@ -26,6 +26,15 @@ namespace Shooter.Tests.EditMode
         public void RaiseWithoutListenersDoesNothing()
         {
             Assert.DoesNotThrow(() => SecurityAlarmBus.Raise(Vector3.one, "cam-a"));
+            LogAssert.NoUnexpectedReceived();
+
+            var heard = new List<(Vector3, string)>();
+            SecurityAlarmBus.Raised += (at, id) => heard.Add((at, id));
+            Assert.That(heard, Is.Empty, "an alarm nobody heard is not kept for a later listener");
+
+            SecurityAlarmBus.Raise(Vector3.zero, "cam-b");
+            Assert.That(heard, Has.Count.EqualTo(1));
+            Assert.That(heard[0].Item2, Is.EqualTo("cam-b"), "only the alarm raised after listening is heard");
         }
 
         [Test]

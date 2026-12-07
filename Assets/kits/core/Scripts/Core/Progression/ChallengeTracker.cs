@@ -60,10 +60,16 @@ namespace GameKit.Core
             return Array.AsReadOnly(progress);
         }
 
+        // 足した後の数だけでは、期間が変わった直後の出来事が数え始めに含まれてしまうので、足す前の数で期間を改めてから足した後の数を照らす。
         // 達成した順を課題の並びにそろえるのは、同時に達成したものの並びを保存のたびに変えないため。
-        public ChallengeUpdate Record(ChallengeState state, PlayerProfile profile, DateTime utcNow)
+        public ChallengeUpdate Record(ChallengeState state, PlayerProfile before, PlayerProfile profile, DateTime utcNow)
         {
-            var refreshed = Refresh(state, profile, utcNow);
+            if (profile == null)
+            {
+                throw new ArgumentNullException(nameof(profile));
+            }
+
+            var refreshed = Refresh(state, before, utcNow);
             var active = Schedule.Active(utcNow);
             var entries = new ChallengeEntry[active.Count];
             var completed = new List<ChallengeDefinition>();

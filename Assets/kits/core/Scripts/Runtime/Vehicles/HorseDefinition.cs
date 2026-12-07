@@ -10,7 +10,7 @@ namespace GameKit.Runtime
         [SerializeField, Min(0.01f), Tooltip("馬の質量 (kg)。Rigidbody に入れる")]
         private float _mass = HorseSpec.DefaultMass;
 
-        [SerializeField, Min(0.01f), Tooltip("スロットルを半分まで入れたときの Walk の最高速度 (m/s)")]
+        [SerializeField, Min(0.01f), Tooltip("スロットルを Walk の入れ具合まで入れたときの Walk の最高速度 (m/s)")]
         private float _walkSpeed = HorseSpec.DefaultWalkSpeed;
 
         [SerializeField, Min(0.01f), Tooltip("スロットルを入れ切ったときの Trot の最高速度 (m/s)。Walk 以上にする")]
@@ -48,6 +48,12 @@ namespace GameKit.Runtime
 
         [SerializeField, Min(0.01f), Tooltip("この速さ (m/s) 以上で Canter とみなす。Trot の境目より上、Canter の最高速度以下にする")]
         private float _canterThreshold = HorseSpec.DefaultCanterThreshold;
+
+        [SerializeField, Range(0.01f, 0.99f), Tooltip("Walk の最高速度になるスロットルの入れ具合。これより奥は Trot の最高速度へ寄せる")]
+        private float _walkThrottle = HorseSpec.DefaultWalkThrottle;
+
+        [SerializeField, Min(0f), Tooltip("この速さ (m/s) より速く逆へ進んでいる間は、逆向きの入力で止まるだけにする")]
+        private float _directionChangeSpeed = HorseSpec.DefaultDirectionChangeSpeed;
 
         public float Mass
         {
@@ -133,6 +139,18 @@ namespace GameKit.Runtime
             set => _canterThreshold = value;
         }
 
+        public float WalkThrottle
+        {
+            get => _walkThrottle;
+            set => _walkThrottle = value;
+        }
+
+        public float DirectionChangeSpeed
+        {
+            get => _directionChangeSpeed;
+            set => _directionChangeSpeed = value;
+        }
+
         public HorseSpec ToSpec()
         {
             try
@@ -151,7 +169,9 @@ namespace GameKit.Runtime
                     _maxSlopeAngle,
                     _walkThreshold,
                     _trotThreshold,
-                    _canterThreshold);
+                    _canterThreshold,
+                    _walkThrottle,
+                    _directionChangeSpeed);
             }
             catch (ArgumentException e)
             {
@@ -182,6 +202,8 @@ namespace GameKit.Runtime
             _walkThreshold = spec.WalkThreshold;
             _trotThreshold = spec.TrotThreshold;
             _canterThreshold = spec.CanterThreshold;
+            _walkThrottle = spec.WalkThrottle;
+            _directionChangeSpeed = spec.DirectionChangeSpeed;
         }
     }
 }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
+using SceneBuilderSteps = GameKit.Editor.SceneBuilderSteps;
 
 namespace GameKit.Cloth.Editor
 {
@@ -89,7 +90,7 @@ namespace GameKit.Cloth.Editor
                 var existing = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(outPath);
                 if (existing == null)
                 {
-                    ClothAssetPaths.EnsureFolder(Path.GetDirectoryName(outPath)?.Replace('\\', '/'));
+                    SceneBuilderSteps.EnsureFolder(Path.GetDirectoryName(outPath)?.Replace('\\', '/'));
                     setting.name = Path.GetFileNameWithoutExtension(outPath);
                     AssetDatabase.CreateAsset(setting, outPath);
                     AssetDatabase.SaveAssets();

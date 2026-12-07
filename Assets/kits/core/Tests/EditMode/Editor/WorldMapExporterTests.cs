@@ -206,6 +206,31 @@ namespace GameKit.Editor.Tests
         }
 
         [Test]
+        public void WritesFilesThatDoNotExistYet()
+        {
+            var directory = Path.Combine(Path.GetTempPath(), "WorldMapExporterTests-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(directory);
+            try
+            {
+                var map = WorldMapExporter.Collect(new[] { _root });
+                var path = Path.Combine(directory, "Arena" + WorldMapExporter.FileExtension);
+                var text = Path.Combine(directory, "Arena.notes.json");
+
+                WorldMapExporter.WriteFile(path, map);
+                WorldMapExporter.WriteText(text, "{}");
+
+                Assert.That(Bytes(WorldMapExporter.ReadFile(path)), Is.EqualTo(Bytes(map)));
+                Assert.That(File.ReadAllText(text), Is.EqualTo("{}"));
+                Assert.That(File.Exists(path + ".tmp"), Is.False);
+                Assert.That(File.Exists(text + ".tmp"), Is.False);
+            }
+            finally
+            {
+                Directory.Delete(directory, true);
+            }
+        }
+
+        [Test]
         public void DescribesTheGroupsOfTheMap()
         {
             var map = new WorldMap(new[]

@@ -1,10 +1,12 @@
 using System;
-using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
+using SceneBuilderSteps = GameKit.Editor.SceneBuilderSteps;
+// ClothDemoBuilder.ScenePathArgument という定数と名前がぶつかるので、別名で呼ぶ。
+using ScenePaths = GameKit.Editor.ScenePathArgument;
 
 namespace GameKit.Cloth.Editor
 {
@@ -14,6 +16,7 @@ namespace GameKit.Cloth.Editor
         public const string MenuPath = "Tools/Game Kit/Cloth Demo/Build Scene";
         public const string ScenePathArgument = "-clothDemoScenePath";
         public const string DefaultScenePath = "Assets/GameKitClothDemo/ClothDemo.unity";
+        public const string SceneKind = "cloth demo";
         public const string SkirtMeshName = "ClothDemoSkirt";
         public const string MeshExtension = ".asset";
         public const string LogTag = ClothDeformer.LogTag;
@@ -74,61 +77,30 @@ namespace GameKit.Cloth.Editor
 
         public static string ResolveScenePath(string[] args)
         {
-            var path = ClothCommandLine.ReadPath(args, ScenePathArgument, false);
-            if (path == null)
-            {
-                return DefaultScenePath;
-            }
-
-            ValidateScenePath(path);
-            return path;
-        }
-
-        public static void ValidateScenePath(string path)
-        {
-            if (string.IsNullOrWhiteSpace(path))
-            {
-                throw new ArgumentException("the scene path must not be empty", nameof(path));
-            }
-
-            if (!path.StartsWith(ClothAssetPaths.AssetsRoot + "/", StringComparison.Ordinal)
-                || !path.EndsWith(".unity", StringComparison.Ordinal)
-                || path.Contains("//")
-                || Array.IndexOf(path.Split('/'), "..") >= 0
-                || Array.IndexOf(path.Split('/'), ".") >= 0)
-            {
-                throw new ArgumentException("the scene path must be a .unity file under Assets/ without '.', '..' or empty folders: '" + path + "'", nameof(path));
-            }
+            return ScenePaths.Resolve(args, ScenePathArgument, DefaultScenePath);
         }
 
         // スカートのメッシュと設定はシーンの隣に置き、組み直しても既にあるものは Inspector や設定エディタで変えた値ごと使い続ける。
         public static string SkirtMeshPath(string scenePath)
         {
-            return FolderOf(scenePath) + "/" + SkirtMeshName + MeshExtension;
+            return SceneBuilderSteps.FolderOf(scenePath) + "/" + SkirtMeshName + MeshExtension;
         }
 
         public static string SettingPath(string scenePath)
         {
-            return FolderOf(scenePath) + "/" + ClothAssetPaths.FileNameFor(SkirtMeshName, ClothPresetDefaults.SkirtId);
+            return SceneBuilderSteps.FolderOf(scenePath) + "/" + ClothAssetPaths.FileNameFor(SkirtMeshName, ClothPresetDefaults.SkirtId);
         }
 
         public static Scene BuildScene(string path)
         {
-            ValidateScenePath(path);
-            if (EditorApplication.isPlayingOrWillChangePlaymode)
-            {
-                throw new InvalidOperationException("leave Play Mode before building the cloth demo scene");
-            }
-
-            ClothAssetPaths.EnsureFolder(FolderOf(path));
+            var folder = SceneBuilderSteps.FolderOf(path);
+            SceneBuilderSteps.RefuseInPlayMode(SceneKind);
+            SceneBuilderSteps.EnsureFolder(folder);
             var mesh = LoadOrCreateSkirtMesh(SkirtMeshPath(path));
             var setting = LoadOrCreateSetting(SettingPath(path), mesh);
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var scene = SceneBuilderSteps.NewEmptyScene();
             PopulateScene(scene, mesh, setting);
-            if (!EditorSceneManager.SaveScene(scene, path))
-            {
-                throw new IOException("the cloth demo scene could not be saved to '" + path + "'");
-            }
+            SceneBuilderSteps.Save(scene, path, SceneKind);
 
             Debug.Log($"{LogTag} built '{path}'; press Play to watch the right skirt sway and the Console for the solver and particle count");
             return scene;
@@ -377,13 +349,6 @@ namespace GameKit.Cloth.Editor
             }
 
             return true;
-        }
-
-        private static string FolderOf(string scenePath)
-        {
-            ValidateScenePath(scenePath);
-            var slash = scenePath.LastIndexOf('/');
-            return scenePath.Substring(0, slash);
         }
 
         private static int Triangle(int[] triangles, int t, int a, int b, int c)

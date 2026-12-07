@@ -25,6 +25,8 @@ namespace GameKit.Core.Tests
             Assert.That(spec.WalkThreshold, Is.EqualTo(0.2f));
             Assert.That(spec.TrotThreshold, Is.EqualTo(2.5f));
             Assert.That(spec.CanterThreshold, Is.EqualTo(6f));
+            Assert.That(spec.WalkThrottle, Is.EqualTo(0.5f));
+            Assert.That(spec.DirectionChangeSpeed, Is.EqualTo(0.5f));
         }
 
         [Test]
@@ -44,7 +46,9 @@ namespace GameKit.Core.Tests
                 maxSlopeAngle: 35f,
                 walkThreshold: 0.3f,
                 trotThreshold: 3f,
-                canterThreshold: 7f);
+                canterThreshold: 7f,
+                walkThrottle: 0.6f,
+                directionChangeSpeed: 1f);
 
             Assert.That(spec.Mass, Is.EqualTo(450f));
             Assert.That(spec.WalkSpeed, Is.EqualTo(2f));
@@ -60,6 +64,8 @@ namespace GameKit.Core.Tests
             Assert.That(spec.WalkThreshold, Is.EqualTo(0.3f));
             Assert.That(spec.TrotThreshold, Is.EqualTo(3f));
             Assert.That(spec.CanterThreshold, Is.EqualTo(7f));
+            Assert.That(spec.WalkThrottle, Is.EqualTo(0.6f));
+            Assert.That(spec.DirectionChangeSpeed, Is.EqualTo(1f));
         }
 
         [Test]
@@ -76,6 +82,9 @@ namespace GameKit.Core.Tests
             Assert.DoesNotThrow(() => new HorseSpec(walkThreshold: 1.8f));
             Assert.DoesNotThrow(() => new HorseSpec(trotThreshold: 4.5f));
             Assert.DoesNotThrow(() => new HorseSpec(canterThreshold: 9f));
+            Assert.DoesNotThrow(() => new HorseSpec(walkThrottle: 0.01f));
+            Assert.DoesNotThrow(() => new HorseSpec(walkThrottle: 0.99f));
+            Assert.DoesNotThrow(() => new HorseSpec(directionChangeSpeed: 0f));
         }
 
         [Test]
@@ -126,6 +135,13 @@ namespace GameKit.Core.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => new HorseSpec(jumpSpeed: -1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new HorseSpec(maxSlopeAngle: 0f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new HorseSpec(maxSlopeAngle: 90f));
+            var walkThrottle = Assert.Throws<ArgumentOutOfRangeException>(() => new HorseSpec(walkThrottle: 0f));
+            Assert.That(walkThrottle.ParamName, Is.EqualTo("walkThrottle"));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new HorseSpec(walkThrottle: 1f), "a full throttle would never reach the trot top speed");
+            Assert.Throws<ArgumentOutOfRangeException>(() => new HorseSpec(walkThrottle: float.NaN));
+            var turnaround = Assert.Throws<ArgumentOutOfRangeException>(() => new HorseSpec(directionChangeSpeed: -0.1f));
+            Assert.That(turnaround.ParamName, Is.EqualTo("directionChangeSpeed"));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new HorseSpec(directionChangeSpeed: float.PositiveInfinity));
         }
 
         [Test]

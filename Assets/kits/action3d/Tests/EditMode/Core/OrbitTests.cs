@@ -24,6 +24,25 @@ namespace Action3D.Core.Tests
             return new Aabb3(new Vector3(minX, minY, minZ), new Vector3(maxX, maxY, maxZ));
         }
 
+        [TestCase(0f, 0f)]
+        [TestCase(180f, 180f)]
+        [TestCase(-180f, 180f)]
+        [TestCase(190f, -170f)]
+        [TestCase(-190f, 170f)]
+        [TestCase(720f, 0f)]
+        [TestCase(-450f, -90f)]
+        public void TheCameraYawIsWrappedLikeThePlayerFacing(float yaw, float wrapped)
+        {
+            var orbit = new Orbit(OrbitSpec.Default);
+            var player = new Player(Spec.Default, Vector3.Zero, yaw);
+
+            orbit.Reset(yaw);
+
+            Assert.That(Player.NormalizeAngle(yaw), Is.EqualTo(wrapped).Within(_tolerance));
+            Assert.That(orbit.Yaw, Is.EqualTo(wrapped).Within(_tolerance));
+            Assert.That(player.Facing, Is.EqualTo(wrapped).Within(_tolerance));
+        }
+
         [Test]
         public void ANewOrbitLooksAlongPlusZFromTheStartPitch()
         {

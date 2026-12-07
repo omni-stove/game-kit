@@ -72,6 +72,27 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void AnAgentNotYetWiredToItsNavMeshAgentUsesTheConfiguredFallbackSize()
+        {
+            var host = new GameObject("Unwired");
+            _created.Add(host);
+            var agent = host.AddComponent<EnemyAgent>();
+            IVehicleRider rider = agent;
+
+            Assert.That(rider.ClearanceRadius, Is.EqualTo(EnemyAgent.DefaultFallbackClearanceRadius));
+            Assert.That(rider.ClearanceHeight, Is.EqualTo(EnemyAgent.DefaultFallbackClearanceHeight));
+            Assert.That(EnemyAgent.DefaultFallbackClearanceRadius, Is.EqualTo(0.5f));
+            Assert.That(EnemyAgent.DefaultFallbackClearanceHeight, Is.EqualTo(2f));
+
+            agent.FallbackClearanceRadius = 0.4f;
+            agent.FallbackClearanceHeight = 1.7f;
+
+            Assert.That(rider.ClearanceRadius, Is.EqualTo(0.4f));
+            Assert.That(rider.ClearanceHeight, Is.EqualTo(1.7f));
+            Assert.Catch<System.ArgumentException>(() => agent.FallbackClearanceRadius = -1f);
+        }
+
+        [Test]
         public void AnUninitializedAgentCannotBoard()
         {
             LogAssert.Expect(LogType.Log, "[Vehicle] 'Jeep' board refused rider=enemy-1 reason=rider_unavailable");

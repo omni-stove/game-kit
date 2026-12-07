@@ -45,34 +45,28 @@ namespace Action3D.Core
 
         public Vector3 Feet => Box.Feet;
 
-        // 向いている水平の向き。上から見て +Z から時計回りの度で、-180 より大きく 180 以下に収める。
         public float Facing { get; private set; }
 
         public Vector3 FacingDirection => Direction(Facing);
 
-        // 向いている向きへの水平の速さ。負にはならない。
         public float Speed { get; private set; }
 
         public float VerticalSpeed { get; private set; }
 
         public Vector3 Velocity => (FacingDirection * Speed) + new Vector3(0f, VerticalSpeed, 0f);
 
-        // 最後に動かしたときに触れた面。
         public BoxContacts Contacts { get; private set; }
 
         public bool Grounded => (Contacts & BoxContacts.Below) != 0;
 
-        // 乗っている動く足場。足場の上に立っていなければ null。
         public MovingPlatform Platform { get; private set; }
 
         public int AirJumpsLeft => AirJump.Left(_airJumpsUsed, Spec.AirJumps);
 
         public bool Pounding { get; private set; }
 
-        // 最後に触れたチェックポイント。まだ触れていなければ null で、落ちたらステージの始めから。
         public Checkpoint LastCheckpoint { get; private set; }
 
-        // 最後の Step で起きたこと。
         public PlayerEvent Events { get; private set; }
 
         // 1 フレームぶんの入力で、ステージの足場と体を steps 回刻み進める。押し始めは最初の刻みにだけ渡す。返すのは全部の刻みで起きたこと。
@@ -298,6 +292,22 @@ namespace Action3D.Core
             return (float)(Math.Atan2(direction.X, direction.Z) * (180.0 / Math.PI));
         }
 
+        // 自機の向きとカメラの向き (Orbit.Yaw) を同じ範囲に収め、InputFrame.CameraYaw へそのまま渡せるようにするため、角度を直すのはここ 1 か所にする。
+        public static float NormalizeAngle(float degrees)
+        {
+            var wrapped = degrees % 360f;
+            if (wrapped > 180f)
+            {
+                wrapped -= 360f;
+            }
+            else if (wrapped <= -180f)
+            {
+                wrapped += 360f;
+            }
+
+            return wrapped;
+        }
+
         // 次の刻みで地上のジャンプや足場の運びが効くと、はじかれた・跳ねた勢いが消されるので、空中にいることにする。
         private void LeaveGround()
         {
@@ -422,21 +432,6 @@ namespace Action3D.Core
             }
 
             return current + (Math.Sign(delta) * maxDelta);
-        }
-
-        private static float NormalizeAngle(float degrees)
-        {
-            var wrapped = degrees % 360f;
-            if (wrapped > 180f)
-            {
-                wrapped -= 360f;
-            }
-            else if (wrapped <= -180f)
-            {
-                wrapped += 360f;
-            }
-
-            return wrapped;
         }
     }
 }

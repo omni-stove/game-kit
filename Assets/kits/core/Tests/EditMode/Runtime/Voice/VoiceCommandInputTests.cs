@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using System.Threading;
 using GameKit.Core;
 using NUnit.Framework;
 using UnityEngine;
@@ -246,6 +247,59 @@ namespace GameKit.Runtime.Tests
 
             hold.SetResult(SpeechRecognition.Recognized("アルファ、北の橋へ", GameLanguage.Japanese));
 
+            Assert.That(_commands.Count, Is.EqualTo(1));
+            Assert.That(_input.IsBusy, Is.False);
+        }
+
+        [Test]
+        public void EnablingCancelsTheUtteranceSubmittedWhileDisabled()
+        {
+            var hold = new AwaitableCompletionSource<SpeechRecognition>();
+            var tokens = new List<CancellationToken>();
+            _input.Recognizer = new StubRecognizer
+            {
+                Answer = (_, __, token) =>
+                {
+                    tokens.Add(token);
+                    return hold.Awaitable;
+                },
+            };
+
+            // Edit Mode では OnEnable が走らないので、ここでの Submit は無効の間の Submit と同じく自前の取り消しの印を作る。
+            _input.Submit(VoiceRuntimeTestGrammar.Utterance());
+            _input.RenewCancellation();
+
+            Assert.That(tokens.Count, Is.EqualTo(1));
+            Assert.That(tokens[0].IsCancellationRequested, Is.True);
+
+            hold.SetResult(SpeechRecognition.Recognized("アルファ、北の橋へ", GameLanguage.Japanese));
+
+            Assert.That(_commands, Is.Empty);
+            Assert.That(_results, Is.Empty);
+            Assert.That(_input.IsBusy, Is.False);
+        }
+
+        [Test]
+        public void AnUtteranceAfterEnablingRunsWithTheNewCancellation()
+        {
+            var hold = new AwaitableCompletionSource<SpeechRecognition>();
+            var tokens = new List<CancellationToken>();
+            _input.Recognizer = new StubRecognizer
+            {
+                Answer = (_, asked, token) =>
+                {
+                    tokens.Add(token);
+                    return tokens.Count == 1 ? hold.Awaitable : Done.With(SpeechRecognition.Recognized("アルファ、北の橋へ", asked));
+                },
+            };
+
+            _input.Submit(VoiceRuntimeTestGrammar.Utterance());
+            _input.RenewCancellation();
+            _input.Submit(VoiceRuntimeTestGrammar.Utterance());
+            hold.SetResult(SpeechRecognition.Recognized("アルファ、北の橋へ", GameLanguage.Japanese));
+
+            Assert.That(tokens.Count, Is.EqualTo(2));
+            Assert.That(tokens[1].IsCancellationRequested, Is.False);
             Assert.That(_commands.Count, Is.EqualTo(1));
             Assert.That(_input.IsBusy, Is.False);
         }

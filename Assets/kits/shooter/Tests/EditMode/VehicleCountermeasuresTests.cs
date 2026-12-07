@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using GameKit.Core;
 using GameKit.Runtime;
@@ -172,6 +173,22 @@ namespace Shooter.Tests.EditMode
             _countermeasures.Tick(0.5f);
 
             Assert.That(Vector3.Distance(_countermeasures.Visuals[0].transform.position, start + new Vector3(0f, 0f, -5f)), Is.LessThan(1e-4f));
+        }
+
+        [Test]
+        public void DisablingThePodRemovesTheFlaresFromTheSky()
+        {
+            _countermeasures.TryDeploy();
+            var flare = _countermeasures.Visuals[0];
+
+            // Edit Mode では enabled を切っても OnDisable が走らないので、Unity が呼ぶのと同じ口を直に呼ぶ。
+            typeof(VehicleCountermeasures)
+                .GetMethod("OnDisable", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(_countermeasures, null);
+
+            Assert.That(flare == null, Is.True);
+            Assert.That(_countermeasures.Visuals, Is.Empty);
+            Assert.That(_countermeasures.IsBound, Is.False);
         }
 
         [Test]

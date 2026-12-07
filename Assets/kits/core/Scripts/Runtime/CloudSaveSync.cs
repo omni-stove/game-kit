@@ -40,7 +40,6 @@ namespace GameKit.Runtime
         private readonly List<string> _clearedBySwitch = new List<string>();
         private readonly List<string> _queue = new List<string>();
         private readonly HashSet<string> _tooLong = new HashSet<string>(StringComparer.Ordinal);
-        private readonly HashSet<string> _unreadable = new HashSet<string>(StringComparer.Ordinal);
         private Operation _inFlight;
         private string _account;
         private bool _listPending;
@@ -291,7 +290,6 @@ namespace GameKit.Runtime
             _retryAt = 0d;
             _account = null;
             _listPending = false;
-            _unreadable.Clear();
             if (account == null)
             {
                 Debug.Log(CloudSaveLog.SignedOut());
@@ -626,8 +624,7 @@ namespace GameKit.Runtime
                 catch (FormatException e)
                 {
                     // 新しい版のゲームが書いたものかもしれないので、上書きも取り込みもせずに手元だけで続ける。
-                    // 読めなかったスロットは覚えておき、後の保存でも古い版の中身でクラウドを上書きしない。
-                    _unreadable.Add(slot);
+                    // 保存のたびに書く前にここで読み直すので、読めない間はクラウドを古い版の中身で上書きしない。
                     Debug.LogWarning(CloudSaveLog.CloudRejected(slot, e.Message));
                     Complete(operation);
                     return;
@@ -640,13 +637,10 @@ namespace GameKit.Runtime
             var action = CloudSaveMerge.Decide(local, cloud);
             if (action != CloudSaveAction.None && cloud != null && !cloud.Deleted && CanRead != null && !CanRead(slot, cloud.Text))
             {
-                _unreadable.Add(slot);
                 Debug.LogWarning(CloudSaveLog.CloudRejected(slot, "the saved content cannot be read by this version"));
                 Complete(operation);
                 return;
             }
-
-            _unreadable.Remove(slot);
 
             switch (action)
             {

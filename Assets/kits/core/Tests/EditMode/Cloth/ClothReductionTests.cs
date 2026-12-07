@@ -107,9 +107,10 @@ namespace GameKit.Cloth.Tests
         [Test]
         public void KeptParticlesStayWhereTheyWereAndPointAtTheirWeldedParticle()
         {
-            var welded = WeldedSkirt();
+            var weld = WeldedSkirt();
+            var welded = weld.Mesh;
 
-            var reduced = ClothReduction.Instance.Reduce(welded, new ClothPart("skirt"));
+            var reduced = Reduce(ClothReduction.Instance, weld, new ClothPart("skirt"));
 
             Assert.That(reduced.ParticleCount, Is.EqualTo(291));
             var previous = -1;
@@ -128,9 +129,10 @@ namespace GameKit.Cloth.Tests
         [Test]
         public void ARatioOfOneKeepsEveryParticle()
         {
-            var welded = WeldedSkirt();
+            var weld = WeldedSkirt();
+            var welded = weld.Mesh;
 
-            var reduced = ClothReduction.Instance.Reduce(welded, new ClothPart("skirt") { ReductionRatio = 1f });
+            var reduced = Reduce(ClothReduction.Instance, weld, new ClothPart("skirt") { ReductionRatio = 1f });
 
             Assert.That(reduced.ParticleCount, Is.EqualTo(welded.ParticleCount));
             Assert.That(reduced.Triangles, Is.EqualTo(welded.Triangles));
@@ -139,11 +141,11 @@ namespace GameKit.Cloth.Tests
         [Test]
         public void ReducingTheSameInputTwiceGivesTheSameOutput()
         {
-            var welded = WeldedSkirt();
+            var weld = WeldedSkirt();
             var part = new ClothPart("skirt");
 
-            var first = ClothReduction.Instance.Reduce(welded, part);
-            var second = ClothReduction.Instance.Reduce(welded, part);
+            var first = Reduce(ClothReduction.Instance, weld, part);
+            var second = Reduce(ClothReduction.Instance, weld, part);
 
             Assert.That(second.Sources, Is.EqualTo(first.Sources));
             Assert.That(second.Triangles, Is.EqualTo(first.Triangles));
@@ -165,10 +167,58 @@ namespace GameKit.Cloth.Tests
         [Test]
         public void TheCookerPicksTheReducerByTheKindOfThePart()
         {
-            Assert.That(ClothCooker.ReducerFor(ClothReductionKind.None), Is.SameAs(ClothNoReducer.Instance));
-            Assert.That(ClothCooker.ReducerFor(ClothReductionKind.Reduction), Is.SameAs(ClothReduction.Instance));
-            Assert.That(ClothCooker.ReducerFor(ClothReductionKind.Remesh), Is.SameAs(ClothRemesh.Instance));
-            Assert.Throws<ArgumentOutOfRangeException>(() => ClothCooker.ReducerFor((ClothReductionKind)99));
+            Assert.That(ClothCooker.ReducerFor(new ClothPart("skirt")), Is.SameAs(ClothNoReducer.Instance));
+            Assert.That(ClothCooker.ReducerFor(new ClothPart("skirt") { Reduction = ClothReductionKind.Reduction }), Is.TypeOf<ClothReduction>());
+            Assert.That(ClothCooker.ReducerFor(new ClothPart("skirt") { Reduction = ClothReductionKind.Remesh }), Is.TypeOf<ClothRemesh>());
+            Assert.Throws<ArgumentNullException>(() => ClothCooker.ReducerFor(null));
+        }
+
+        [Test]
+        public void TheCookerMakesTheReducerWithTheSettingsOfThePart()
+        {
+            var part = new ClothPart("skirt")
+            {
+                Reduction = ClothReductionKind.Reduction,
+                ReductionBoundaryWeight = 5f,
+                ReductionMinNormalDot = -0.5f,
+            };
+
+            var reducer = (ClothReduction)ClothCooker.ReducerFor(part);
+
+            Assert.That(reducer.BoundaryWeight, Is.EqualTo(5f));
+            Assert.That(reducer.MinNormalDot, Is.EqualTo(-0.5f));
+        }
+
+        [Test]
+        public void AParticlePinnedOnlyOnTheFarSideOfTheSeamIsKept()
+        {
+            var part = new ClothPart("skirt") { Reduction = ClothReductionKind.Reduction, ReductionRatio = 0.1f };
+            var pins = RingWeights(_ => ClothPart.FreeWeight);
+            var seam = ClothTestMeshes.VertexIndex(0, _segments, _segments);
+            pins[seam] = ClothPart.FixedWeight;
+            part.SetPinWeights(pins);
+            var setting = Setting(part);
+
+            ClothCooker.Cook(setting);
+
+            var cooked = setting.FindCooked("skirt");
+            AssertKeptFixedAtItsVertex(cooked, setting.Mesh.vertices, seam);
+            AssertKeptFixedAtItsVertex(cooked, setting.Mesh.vertices, ClothTestMeshes.VertexIndex(0, 0, _segments));
+        }
+
+        [Test]
+        public void AParticleLeftOutOfTheSimulationOnlyOnTheFarSideOfTheSeamIsKept()
+        {
+            var part = new ClothPart("skirt") { Reduction = ClothReductionKind.Reduction, ReductionRatio = 0.1f };
+            var simulation = RingWeights(_ => ClothPart.FreeWeight);
+            var seam = ClothTestMeshes.VertexIndex(0, _segments, _segments);
+            simulation[seam] = 0f;
+            part.SetSimulationWeights(simulation);
+            var setting = Setting(part);
+
+            ClothCooker.Cook(setting);
+
+            AssertKeptFixedAtItsVertex(setting.FindCooked("skirt"), setting.Mesh.vertices, seam);
         }
 
         [Test]
@@ -187,8 +237,20 @@ namespace GameKit.Cloth.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => new ClothReduction(-1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new ClothReduction(float.PositiveInfinity));
             Assert.Throws<ArgumentOutOfRangeException>(() => new ClothReduction(ClothReduction.DefaultBoundaryWeight, 1.5f));
-            Assert.Throws<ArgumentNullException>(() => ClothReduction.Instance.Reduce(null, new ClothPart("skirt")));
-            Assert.Throws<ArgumentNullException>(() => ClothReduction.Instance.Reduce(WeldedSkirt(), null));
+            var part = new ClothPart("skirt");
+            var weld = WeldedSkirt();
+            var pins = ClothCooker.WeldedPins(weld, part);
+            Assert.Throws<ArgumentNullException>(() => ClothReduction.Instance.Reduce(null, pins, part));
+            Assert.Throws<ArgumentNullException>(() => ClothReduction.Instance.Reduce(weld.Mesh, null, part));
+            Assert.Throws<ArgumentNullException>(() => ClothReduction.Instance.Reduce(weld.Mesh, pins, null));
+            Assert.Throws<ArgumentException>(() => ClothReduction.Instance.Reduce(weld.Mesh, new float[1], part));
+            Assert.Throws<ArgumentNullException>(() => ClothReduction.For(null));
+            Assert.Throws<ArgumentOutOfRangeException>(() => part.ReductionBoundaryWeight = -1f);
+            Assert.Throws<ArgumentOutOfRangeException>(() => part.ReductionBoundaryWeight = float.PositiveInfinity);
+            Assert.Throws<ArgumentOutOfRangeException>(() => part.ReductionMinNormalDot = 1.5f);
+            Assert.Throws<ArgumentOutOfRangeException>(() => part.ReductionMinNormalDot = float.NaN);
+            Assert.That(part.ReductionBoundaryWeight, Is.EqualTo(ClothReduction.DefaultBoundaryWeight));
+            Assert.That(part.ReductionMinNormalDot, Is.EqualTo(ClothReduction.DefaultMinNormalDot));
         }
 
         private ClothSetting Setting(ClothPart part)
@@ -200,10 +262,24 @@ namespace GameKit.Cloth.Tests
             return setting;
         }
 
-        private ClothParticleMesh WeldedSkirt()
+        private ClothWeldResult WeldedSkirt()
         {
             var mesh = Track(ClothTestMeshes.CreateSkirt(_segments, _rings));
-            return ClothWeld.Weld(mesh.vertices, mesh.triangles, ClothPart.DefaultWeldDistance).Mesh;
+            return ClothWeld.Weld(mesh.vertices, mesh.triangles, ClothPart.DefaultWeldDistance);
+        }
+
+        private static ClothParticleMesh Reduce(IClothReducer reducer, ClothWeldResult weld, ClothPart part)
+        {
+            return reducer.Reduce(weld.Mesh, ClothCooker.WeldedPins(weld, part), part);
+        }
+
+        private static void AssertKeptFixedAtItsVertex(ClothCookedData cooked, Vector3[] vertices, int vertex)
+        {
+            var binding = cooked.VertexBindings[IndexOf(cooked.BoundVertices, vertex)];
+            Assert.That(binding.ParticleB, Is.EqualTo(binding.ParticleA), $"vertex {vertex}");
+            Assert.That(binding.ParticleC, Is.EqualTo(binding.ParticleA), $"vertex {vertex}");
+            Assert.That(cooked.ParticlePinWeights[binding.ParticleA], Is.EqualTo(ClothPart.FixedWeight), $"vertex {vertex}");
+            Assert.That(Vector3.Distance(cooked.ParticlePositions[binding.ParticleA], vertices[vertex]), Is.LessThanOrEqualTo(_tolerance), $"vertex {vertex}");
         }
 
         private T Track<T>(T created) where T : UnityEngine.Object
