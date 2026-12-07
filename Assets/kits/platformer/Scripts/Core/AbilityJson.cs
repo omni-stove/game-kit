@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using GameKit.Core;
 
@@ -23,25 +22,19 @@ namespace Platformer.Core
         {
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
             {
-                var abilities = SpecJsonReader.ReadList(fields, AbilitiesItem, AbilityItemNames, entry => new AbilitySpec(
-                    SpecJsonReader.RequireText(entry, IdItem),
-                    entry.ReadString(NameKeyItem, null),
-                    entry.ReadString(VisualIdItem, null)));
-                if (abilities == null)
-                {
-                    return AbilityCatalog.Default;
-                }
-
-                var ids = new HashSet<string>(StringComparer.Ordinal);
-                for (var i = 0; i < abilities.Count; i++)
-                {
-                    if (!ids.Add(abilities[i].Id))
-                    {
-                        throw fields.Rejected(fields.ElementPath(AbilitiesItem, i) + "." + IdItem, "id '" + abilities[i].Id + "' is used by more than one ability");
-                    }
-                }
-
-                return new AbilityCatalog(abilities);
+                var abilities = SpecJsonReader.ReadUniqueList(
+                    fields,
+                    AbilitiesItem,
+                    IdItem,
+                    AbilityItemNames,
+                    entry => new AbilitySpec(
+                        SpecJsonReader.RequireText(entry, IdItem),
+                        entry.ReadString(NameKeyItem, null),
+                        entry.ReadString(VisualIdItem, null)),
+                    ability => ability.Id,
+                    "ability",
+                    MissingList.UseDefault);
+                return abilities == null ? AbilityCatalog.Default : new AbilityCatalog(abilities);
             });
         }
     }

@@ -14,29 +14,19 @@ namespace Brawler.Core
                 throw new ArgumentNullException(nameof(problems));
             }
 
-            var readTuning = ReadOne(tuning, TuningJson.Parse, Tuning.Default, problems);
-            var readMoves = ReadOne(moves, MoveJson.Parse, MoveCatalog.Default, problems);
-            var readEnemies = ReadOne(enemies, EnemyJson.Parse, EnemyCatalog.Default, problems);
-            var readStages = ReadOne(stages, StageJson.Parse, StageCatalog.Default, problems);
+            var readTuning = ContentSourceReader.ReadOr(tuning, TuningJson.Parse, Tuning.Default, Log.Tag, problems);
+            var readMoves = ContentSourceReader.ReadOr(moves, MoveJson.Parse, MoveCatalog.Default, Log.Tag, problems);
+            var readEnemies = ContentSourceReader.ReadOr(enemies, EnemyJson.Parse, EnemyCatalog.Default, Log.Tag, problems);
+            var readStages = ContentSourceReader.ReadOr(stages, StageJson.Parse, StageCatalog.Default, Log.Tag, problems);
             try
             {
                 return new Content(readTuning, readMoves, readEnemies, readStages);
             }
             catch (ArgumentException e)
             {
-                problems.Add(Log.ContentRejected(e.Message));
+                problems.Add(ContentLog.ContentRejected(Log.Tag, e.Message));
                 return Content.Default;
             }
-        }
-
-        internal static T ReadOne<T>(ContentSource source, Func<string, string, T> parse, T fallback, ICollection<string> problems)
-        {
-            return ContentSourceReader.ReadOr(source, parse, fallback, (problem, detail) => problems.Add(Describe(problem, detail)));
-        }
-
-        internal static string Describe(ContentSourceProblem problem, string detail)
-        {
-            return problem == ContentSourceProblem.Missing ? Log.SourceMissing(detail) : Log.SourceRejected(detail);
         }
     }
 }

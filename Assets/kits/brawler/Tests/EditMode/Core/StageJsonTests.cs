@@ -127,6 +127,39 @@ namespace Brawler.Core.Tests
         }
 
         [Test]
+        public void TheSameIdTwiceIsRefusedAtTheSecondId()
+        {
+            var stage = "{ \"id\": \"s\", \"sections\": [ " + _bossSection + " ] }";
+
+            Assert.That(
+                Assert.Throws<TuningJsonException>(() => StageJson.Parse("{ \"stages\": [ " + stage + ", " + stage + " ] }", _source)).Item,
+                Is.EqualTo("stages[1].id"));
+            Assert.That(
+                Assert.Throws<TuningJsonException>(() => StageJson.Parse(
+                    "{ \"stages\": [ { \"id\": \"s\", \"sections\": [ { \"id\": \"end\", \"right\": 10, \"waves\": [] }, " + _bossSection + " ] } ] }", _source)).Item,
+                Is.EqualTo("stages[0].sections[1].id"));
+            Assert.That(
+                Assert.Throws<TuningJsonException>(() => StageJson.Parse("{ \"items\": [ { \"id\": \"meat\" }, { \"id\": \"meat\" } ] }", _source)).Item,
+                Is.EqualTo("items[1].id"));
+        }
+
+        [Test]
+        public void NoStagesIsRefusedAtTheStages()
+        {
+            var e = Assert.Throws<TuningJsonException>(() => StageJson.Parse("{ \"stages\": [] }", _source));
+
+            Assert.That(e.Item, Is.EqualTo("stages"));
+        }
+
+        [Test]
+        public void AStageWithoutSectionsIsRefused()
+        {
+            var e = Assert.Throws<TuningJsonException>(() => StageJson.Parse("{ \"stages\": [ { \"id\": \"s\" } ] }", _source));
+
+            Assert.That(e.Item, Is.EqualTo("stages[0].sections"));
+        }
+
+        [Test]
         public void AWaveWithoutEnemiesIsRefused()
         {
             var e = Assert.Throws<TuningJsonException>(() => StageJson.Parse(

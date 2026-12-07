@@ -448,16 +448,7 @@ namespace Platformer.Runtime
 
             // Destroy はフレームの終わりまで残すので、組み直した部屋と重ねて見せないよう先に隠す。
             piece.gameObject.SetActive(false);
-
-            // EditMode のテストでは Destroy が使えないので、Play 中でないときは DestroyImmediate で消す。
-            if (Application.isPlaying)
-            {
-                Destroy(piece.gameObject);
-            }
-            else
-            {
-                DestroyImmediate(piece.gameObject);
-            }
+            UnityObjects.DestroySafely(piece.gameObject);
         }
     }
 }

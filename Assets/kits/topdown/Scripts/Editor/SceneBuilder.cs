@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
+using GameKit.Editor;
 using GameKit.Runtime;
 using TopDown.Core;
 using TopDown.Runtime;
@@ -24,6 +24,9 @@ namespace TopDown.Editor
         public const string CameraName = "Main Camera";
         public const string BootstrapName = "TopDown";
         public const string MainCameraTag = "MainCamera";
+
+        // SceneBuilderSteps がログと例外に出すシーンの種類。
+        public const string SceneKind = "top-down";
 
         public static readonly Vector3 LightEulerAngles = new Vector3(60f, -30f, 0f);
 
@@ -56,29 +59,12 @@ namespace TopDown.Editor
             return GameKit.Editor.ScenePathArgument.Resolve(args, argument, defaultPath);
         }
 
-        public static void ValidateScenePath(string path)
-        {
-            if (string.IsNullOrWhiteSpace(path))
-            {
-                throw new ArgumentException("the scene path must not be empty", nameof(path));
-            }
-
-            if (!path.StartsWith("Assets/", StringComparison.Ordinal)
-                || !path.EndsWith(".unity", StringComparison.Ordinal)
-                || path.Contains("//")
-                || Array.IndexOf(path.Split('/'), "..") >= 0
-                || Array.IndexOf(path.Split('/'), ".") >= 0)
-            {
-                throw new ArgumentException("the scene path must be a .unity file under Assets/ without '.', '..' or empty folders: '" + path + "'", nameof(path));
-            }
-        }
-
         public static Content LoadContent()
         {
-            return LoadContent(new Files());
+            return LoadContent(ResourcePaths.NewFiles());
         }
 
-        public static Content LoadContent(Files files)
+        public static Content LoadContent(DataFileSet files)
         {
             var problems = new List<string>();
             var content = Bootstrap.LoadContent(files, problems);
@@ -92,46 +78,29 @@ namespace TopDown.Editor
 
         public static Scene BuildScene(string path)
         {
-            return BuildScene(path, new Files());
+            return BuildScene(path, ResourcePaths.NewFiles());
         }
 
         // ゲームの JSON をブートストラップの差し替えの欄に入れて組む。Play で同じファイルを読み直すので、シーンの見た目と遊ぶ中身が揃う。
-        public static Scene BuildScene(string path, Files files)
+        public static Scene BuildScene(string path, DataFileSet files)
         {
-            ValidateScenePath(path);
-            if (files == null)
-            {
-                throw new ArgumentNullException(nameof(files));
-            }
-
-            if (EditorApplication.isPlayingOrWillChangePlaymode)
-            {
-                throw new InvalidOperationException("leave Play Mode before building the top-down scene");
-            }
-
-            EnsureFolder(Path.GetDirectoryName(path)?.Replace('\\', '/'));
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            GameKit.Editor.ScenePathArgument.Validate(path);
+            ResourcePaths.RequireKitFiles(files, nameof(files));
+            var scene = SceneBuilderSteps.Begin(path, SceneKind);
             PopulateScene(scene, LoadContent(files), files);
-            if (!EditorSceneManager.SaveScene(scene, path))
-            {
-                throw new IOException("the top-down scene could not be saved to '" + path + "'");
-            }
-
+            SceneBuilderSteps.Save(scene, path, SceneKind);
             Debug.Log($"{Log.Tag} built '{path}'; press Play, move with WASD or the left stick, dodge with Space, attack with J or the left mouse button");
             return scene;
         }
 
         public static Bootstrap PopulateScene(Scene scene, Content content)
         {
-            return PopulateScene(scene, content, new Files());
+            return PopulateScene(scene, content, ResourcePaths.NewFiles());
         }
 
-        public static Bootstrap PopulateScene(Scene scene, Content content, Files files)
+        public static Bootstrap PopulateScene(Scene scene, Content content, DataFileSet files)
         {
-            if (files == null)
-            {
-                throw new ArgumentNullException(nameof(files));
-            }
+            ResourcePaths.RequireKitFiles(files, nameof(files));
 
             if (!scene.IsValid() || !scene.isLoaded)
             {
@@ -174,24 +143,6 @@ namespace TopDown.Editor
             bootstrap.Wire(stage, camera);
             EditorSceneManager.MarkSceneDirty(scene);
             return bootstrap;
-        }
-
-        private static void EnsureFolder(string folder)
-        {
-            if (string.IsNullOrEmpty(folder) || AssetDatabase.IsValidFolder(folder))
-            {
-                return;
-            }
-
-            var slash = folder.LastIndexOf('/');
-            var parent = slash > 0 ? folder.Substring(0, slash) : null;
-            if (parent == null)
-            {
-                throw new ArgumentException("the folder must be under Assets: '" + folder + "'", nameof(folder));
-            }
-
-            EnsureFolder(parent);
-            AssetDatabase.CreateFolder(parent, folder.Substring(slash + 1));
         }
     }
 }

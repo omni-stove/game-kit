@@ -1,82 +1,65 @@
 using System;
 using System.Collections.Generic;
 using Brawler.Core;
+using GameKit.Runtime;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using Object = UnityEngine.Object;
 
 namespace Brawler.Runtime
 {
     // プロジェクト全体の Input Actions を使わないのは、キットを入れたプロジェクトごとに中身が違い、キットの動きを決められないため。
     public sealed class Controls : IDisposable
     {
-        public static IReadOnlyList<string> ActionNames => InputActions.All;
-
-        private readonly InputActionMap _map;
-        private bool _disposed;
+        private readonly KitControls _controls;
 
         public Controls(InputActionAsset actions)
+            : this(new KitControls(actions, InputActions.MapName, InputActions.All))
         {
-            Actions = actions != null ? actions : throw new ArgumentNullException(nameof(actions));
-            _map = actions.FindActionMap(InputActions.MapName, false)
-                ?? throw new ArgumentException("the input actions have no map '" + InputActions.MapName + "'", nameof(actions));
-            foreach (var name in ActionNames)
-            {
-                if (_map.FindAction(name, false) == null)
-                {
-                    throw new ArgumentException("the map '" + InputActions.MapName + "' has no action '" + name + "'", nameof(actions));
-                }
-            }
         }
 
-        public InputActionAsset Actions { get; }
+        private Controls(KitControls controls)
+        {
+            _controls = controls;
+        }
 
-        public InputAction Move => _map.FindAction(InputActions.Move, true);
+        public static IReadOnlyList<string> ActionNames => InputActions.All;
 
-        public InputAction Attack => _map.FindAction(InputActions.Attack, true);
+        public InputActionAsset Actions => _controls.Actions;
 
-        public InputAction Jump => _map.FindAction(InputActions.Jump, true);
+        public InputAction Move => _controls[InputActions.Move];
 
-        public InputAction Special => _map.FindAction(InputActions.Special, true);
+        public InputAction Attack => _controls[InputActions.Attack];
 
-        public InputAction Grab => _map.FindAction(InputActions.Grab, true);
+        public InputAction Jump => _controls[InputActions.Jump];
 
-        public InputAction Run => _map.FindAction(InputActions.Run, true);
+        public InputAction Special => _controls[InputActions.Special];
 
-        public InputAction Restart => _map.FindAction(InputActions.Restart, true);
+        public InputAction Grab => _controls[InputActions.Grab];
 
-        public bool IsEnabled => !_disposed && _map.enabled;
+        public InputAction Run => _controls[InputActions.Run];
+
+        public InputAction Restart => _controls[InputActions.Restart];
+
+        public bool IsEnabled => _controls.IsEnabled;
 
         public static InputActionAsset Parse(string json)
         {
-            return GameKit.Runtime.InputActionsJson.Parse(json);
+            return InputActionsJson.Parse(json);
         }
 
         public static Controls Load(string json)
         {
-            var actions = Parse(json);
-            try
-            {
-                return new Controls(actions);
-            }
-            catch
-            {
-                Destroy(actions);
-                throw;
-            }
+            return new Controls(KitControls.Load(json, InputActions.MapName, InputActions.All));
         }
 
         public void Enable()
         {
-            if (!_disposed)
-            {
-                _map.Enable();
-            }
+            _controls.Enable();
         }
 
         public void Disable()
         {
-            _map.Disable();
+            _controls.Disable();
         }
 
         // 押し始めは毎フレーム渡し、固定の刻みが進まないフレームの押し始めは InputFrame.Latch で次の刻みへ持ち越す。
@@ -87,7 +70,7 @@ namespace Brawler.Runtime
             return new InputFrame(
                 move.x,
                 move.y,
-                GameKit.Runtime.HeldInput.IsHeld(Run),
+                HeldInput.IsHeld(Run),
                 Jump.WasPressedThisFrame(),
                 Attack.WasPressedThisFrame(),
                 Grab.WasPressedThisFrame(),
@@ -96,32 +79,7 @@ namespace Brawler.Runtime
 
         public void Dispose()
         {
-            if (_disposed)
-            {
-                return;
-            }
-
-            Disable();
-            _disposed = true;
-            Destroy(Actions);
-        }
-
-        private static void Destroy(Object asset)
-        {
-            if (asset == null)
-            {
-                return;
-            }
-
-            // EditMode のテストでは Destroy が使えないので、Play 中でないときは DestroyImmediate で消す。
-            if (Application.isPlaying)
-            {
-                Object.Destroy(asset);
-            }
-            else
-            {
-                Object.DestroyImmediate(asset);
-            }
+            _controls.Dispose();
         }
     }
 }

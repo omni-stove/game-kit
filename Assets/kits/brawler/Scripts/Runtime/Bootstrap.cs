@@ -54,7 +54,7 @@ namespace Brawler.Runtime
         private readonly List<GameEvent> _events = new List<GameEvent>();
         private readonly List<BrawlEvent> _brawlEvents = new List<BrawlEvent>();
         private readonly HashSet<string> _reportedStrengths = new HashSet<string>(StringComparer.Ordinal);
-        private FixedSteps _steps;
+        private FixedStep _steps;
         private InputFrame _input;
         private Stage _stage;
         private AudioSource _audio;
@@ -130,10 +130,10 @@ namespace Brawler.Runtime
         public static Content LoadContent(TextAsset tuning, TextAsset moves, TextAsset enemies, TextAsset stages, ICollection<string> problems)
         {
             return ContentJson.Read(
-                Source(tuning, ResourcePaths.TuningPath),
-                Source(moves, ResourcePaths.MovesPath),
-                Source(enemies, ResourcePaths.EnemiesPath),
-                Source(stages, ResourcePaths.StagesPath),
+                KitDataPaths.Source(tuning, ResourcePaths.TuningPath),
+                KitDataPaths.Source(moves, ResourcePaths.MovesPath),
+                KitDataPaths.Source(enemies, ResourcePaths.EnemiesPath),
+                KitDataPaths.Source(stages, ResourcePaths.StagesPath),
                 problems);
         }
 
@@ -164,7 +164,7 @@ namespace Brawler.Runtime
                 throw new ArgumentNullException(nameof(files));
             }
 
-            var source = Source(Resolve(files.View, ResourcePaths.ViewPath), ResourcePaths.ViewPath);
+            var source = KitDataPaths.Source(Resolve(files.View, ResourcePaths.ViewPath), ResourcePaths.ViewPath);
             return ViewJson.Read(source.Text, source.Name, problems);
         }
 
@@ -198,7 +198,7 @@ namespace Brawler.Runtime
             }
             catch (TuningJsonException e)
             {
-                problems.Add(Log.SourceRejected(e.Message));
+                problems.Add(ContentLog.SourceRejected(Log.Tag, e.Message));
                 return HitStopSpec.Default;
             }
         }
@@ -253,7 +253,7 @@ namespace Brawler.Runtime
 
             RestoreTime();
             Game = new Game(Content, stage.Id, HitStop, _slowMotion, false);
-            _steps = new FixedSteps(Content.Tuning.StepSeconds, Content.Tuning.MaxStepsPerFrame);
+            _steps = new FixedStep(Content.Tuning.StepsPerSecond, Content.Tuning.MaxStepsPerFrame);
             _input = InputFrame.None;
             if (_stage != null)
             {
@@ -271,11 +271,6 @@ namespace Brawler.Runtime
             return new AssetOverride<TextAsset>(asset).Resolve(() => Resources.Load<TextAsset>(resourcePath));
         }
 
-        private static ContentSource Source(TextAsset asset, string resourcePath)
-        {
-            return asset != null ? new ContentSource(asset.text, asset.name) : new ContentSource(null, "Resources/" + resourcePath + ".json");
-        }
-
         private void Awake()
         {
             var problems = new List<string>();
@@ -290,7 +285,7 @@ namespace Brawler.Runtime
             var input = ResolveInputActions();
             if (input == null)
             {
-                Debug.LogError(Log.NoInputActions("Resources/" + ResourcePaths.InputActionsPath + ".json"), this);
+                Debug.LogError(Log.NoInputActions(KitDataPaths.SourceName(ResourcePaths.InputActionsPath)), this);
                 enabled = false;
                 return;
             }
@@ -360,7 +355,7 @@ namespace Brawler.Runtime
             }
 
             _input = _input.Latch(Controls.Read());
-            var steps = _steps.Take(Time.deltaTime);
+            var steps = _steps.Advance(Time.deltaTime);
             for (var i = 0; i < steps && !Game.IsOver; i++)
             {
                 _events.Clear();
@@ -526,10 +521,7 @@ namespace Brawler.Runtime
 
         private void Play(AssetOverride<AudioClip> clip)
         {
-            if (_audio != null && clip.IsSet)
-            {
-                _audio.PlayOneShot(clip.Asset);
-            }
+            clip.Play(_audio);
         }
     }
 }

@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
+using GameKit.Core;
 
 namespace Platformer.Core
 {
@@ -10,8 +10,9 @@ namespace Platformer.Core
         public const string DoubleJumpId = AbilitySet.DoubleJump;
         public const string WallJumpId = AbilitySet.WallJump;
 
-        private readonly Dictionary<string, AbilitySpec> _byId = new Dictionary<string, AbilitySpec>(StringComparer.Ordinal);
+        private readonly IdTable<AbilitySpec> _table;
 
+        // 空を許すのは、JSON の空の配列を「能力無し」と読み、取得物を置かないマップだけで遊べるようにするため。
         public AbilityCatalog(IEnumerable<AbilitySpec> abilities)
         {
             if (abilities == null)
@@ -19,23 +20,7 @@ namespace Platformer.Core
                 throw new ArgumentNullException(nameof(abilities));
             }
 
-            var list = new List<AbilitySpec>();
-            foreach (var ability in abilities)
-            {
-                if (ability == null)
-                {
-                    throw new ArgumentException("abilities must not contain null", nameof(abilities));
-                }
-
-                if (!_byId.TryAdd(ability.Id, ability))
-                {
-                    throw new ArgumentException("ability id '" + ability.Id + "' is used by more than one ability", nameof(abilities));
-                }
-
-                list.Add(ability);
-            }
-
-            Abilities = new ReadOnlyCollection<AbilitySpec>(list);
+            _table = new IdTable<AbilitySpec>(new List<AbilitySpec>(abilities), ability => ability.Id, "abilities", true);
         }
 
         public static AbilityCatalog Default { get; } = new AbilityCatalog(new[]
@@ -45,16 +30,17 @@ namespace Platformer.Core
             new AbilitySpec(WallJumpId, "platformer.ability.wall-jump", "ability.wall-jump"),
         });
 
-        public IReadOnlyList<AbilitySpec> Abilities { get; }
+        public IReadOnlyList<AbilitySpec> Abilities => _table.Items;
 
         public bool Contains(string id)
         {
-            return id != null && _byId.ContainsKey(id);
+            return _table.Contains(id);
         }
 
+        // IdTable.Find のように投げないのは、見た目を選ぶ所が一覧に無い能力を null で受けて仮の形にするため。
         public AbilitySpec Find(string id)
         {
-            return id != null && _byId.TryGetValue(id, out var ability) ? ability : null;
+            return _table.TryFind(id, out var ability) ? ability : null;
         }
     }
 }

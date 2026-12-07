@@ -33,6 +33,33 @@ namespace TopDown.Tests
         }
 
         [Test]
+        public void AMapWithoutAKitActionIsRefusedByItsName()
+        {
+            const string json = "{ \"name\": \"NoRestart\", \"maps\": [ { \"name\": \"TopDown\", \"actions\": [ "
+                + "{ \"name\": \"Move\", \"type\": \"Value\", \"expectedControlType\": \"Vector2\" }, "
+                + "{ \"name\": \"Dodge\", \"type\": \"Button\" }, { \"name\": \"Attack\", \"type\": \"Button\" } ], \"bindings\": [] } ] }";
+
+            var refused = Assert.Throws<ArgumentException>(() => Controls.Load(json));
+
+            Assert.That(refused.Message, Does.Contain("the map '" + Controls.MapName + "' has no action '" + Controls.RestartAction + "'"));
+        }
+
+        [Test]
+        public void DisposedControlsCanBeDisposedAndSwitchedAgain()
+        {
+            var controls = Controls.Load(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath).text);
+            var actions = controls.Actions;
+            controls.Enable();
+
+            controls.Dispose();
+
+            Assert.That(actions == null, Is.True, "the parsed input actions are destroyed");
+            Assert.DoesNotThrow(controls.Enable);
+            Assert.DoesNotThrow(controls.Disable);
+            Assert.DoesNotThrow(controls.Dispose);
+        }
+
+        [Test]
         public void EveryKitJsonIsInResources()
         {
             foreach (var path in new[]
