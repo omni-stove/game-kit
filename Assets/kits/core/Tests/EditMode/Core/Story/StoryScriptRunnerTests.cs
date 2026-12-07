@@ -357,6 +357,37 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void SkipReachedUntilIsTrueOnlyWhenTheSkipPassedTheUntilPosition()
+        {
+            var script = new StoryScript("until", new[]
+            {
+                new StoryCommand(StoryCommands.LineId, new StoryLine("line.a")),
+                new StoryCommand(StoryCommands.JumpId, new StoryJump("far")),
+                new StoryCommand(StoryCommands.LineId, new StoryLine("line.b"), "mid"),
+                new StoryCommand(StoryCommands.LineId, new StoryLine("line.c")),
+                new StoryCommand(StoryCommands.ChoiceId, new StoryChoice(new[] { new StoryOption("choice.go") }), "far"),
+            });
+            var runner = new StoryScriptRunner(script, new StoryFlags());
+            runner.Start();
+            Assert.That(runner.SkipReachedUntil, Is.False);
+
+            runner.SkipEvent();
+            Assert.That(runner.SkipReachedUntil, Is.False);
+
+            runner.Start();
+            runner.SkipEvent("mid");
+            Assert.That(runner.SkipReachedUntil, Is.False);
+
+            runner.Start();
+            runner.SkipEvent("far");
+            Assert.That(runner.SkipReachedUntil, Is.True);
+
+            runner.Start();
+            runner.SkipEvent();
+            Assert.That(runner.SkipReachedUntil, Is.False);
+        }
+
+        [Test]
         public void SkippingFromAWaitStopsAtASuspendingCommandAndSkippingAgainGoesOnFromTheNextCommand()
         {
             var intro = new CutsceneSpec("intro", new[] { new CameraShot("wide", "cam.a", 1f) });
