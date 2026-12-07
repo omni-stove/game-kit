@@ -90,11 +90,13 @@ namespace GameKit.Navigation
                         throw new InvalidOperationException("the cost to enter " + next + " is negative");
                     }
 
-                    var cost = currentCost + step;
-                    if (cost > budget)
+                    // currentCost + step と足してから比べないのは、大きな step で int が溢れて負になり、範囲に入ってしまうため。
+                    if (step > budget - currentCost)
                     {
                         continue;
                     }
+
+                    var cost = currentCost + step;
 
                     // 同じコストでは置き換えない。先に取り出したマスを 1 つ前のマスに残し、経路を決まったものにするため。
                     if (steps.TryGetValue(next, out var known) && cost >= known.Cost)
