@@ -7,10 +7,12 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class SpecListsTests
     {
-        private static readonly string[] s_repeatedFarm = { "farm", "farm " };
-        private static readonly string[] s_farmThenBlank = { "farm", " " };
-        private static readonly string[] s_slimeTwice = { "slime", "slime" };
-        private static readonly string[] s_onlyA = { "a" };
+        private static readonly string[] _repeatedFarm = { "farm", "farm " };
+        private static readonly string[] _farmThenBlank = { "farm", " " };
+        private static readonly string[] _slimeTwice = { "slime", "slime" };
+        private static readonly string[] _onlyA = { "a" };
+        private static readonly string[] _paddedBarracksAndFarm = { " barracks", "farm " };
+        private static readonly string[] _barracksAndFarm = { "barracks", "farm" };
 
         [Test]
         public void UniqueIdsReadsNoListAsEmpty()
@@ -24,15 +26,15 @@ namespace GameKit.Core.Tests
         [Test]
         public void UniqueIdsTrimsEachIdAndKeepsTheOrder()
         {
-            var ids = SpecLists.UniqueIds(new[] { " barracks", "farm " }, "requires");
+            var ids = SpecLists.UniqueIds(_paddedBarracksAndFarm, "requires");
 
-            Assert.That(ids, Is.EqualTo(new[] { "barracks", "farm" }));
+            Assert.That(ids, Is.EqualTo(_barracksAndFarm));
         }
 
         [Test]
         public void UniqueIdsRejectsTheSameIdTwiceAfterTrimming()
         {
-            var e = Assert.Throws<ArgumentException>(() => SpecLists.UniqueIds(s_repeatedFarm, "requires"));
+            var e = Assert.Throws<ArgumentException>(() => SpecLists.UniqueIds(_repeatedFarm, "requires"));
 
             Assert.That(e.ParamName, Is.EqualTo("requires"));
             Assert.That(e.Message, Does.StartWith("requires contains the id 'farm' twice"));
@@ -41,7 +43,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void UniqueIdsRejectsAnEmptyId()
         {
-            var e = Assert.Throws<ArgumentException>(() => SpecLists.UniqueIds(s_farmThenBlank, "requires"));
+            var e = Assert.Throws<ArgumentException>(() => SpecLists.UniqueIds(_farmThenBlank, "requires"));
 
             Assert.That(e.ParamName, Is.EqualTo("requires"));
             Assert.That(e.Message, Does.StartWith("requires must not be empty"));
@@ -52,7 +54,7 @@ namespace GameKit.Core.Tests
         {
             var source = new[] { "slime", " slime" };
 
-            Assert.That(SpecLists.Ids(source, true, "enemies"), Is.EqualTo(s_slimeTwice));
+            Assert.That(SpecLists.Ids(source, true, "enemies"), Is.EqualTo(_slimeTwice));
             Assert.Throws<ArgumentException>(() => SpecLists.Ids(source, false, "enemies"));
         }
 
@@ -65,7 +67,7 @@ namespace GameKit.Core.Tests
             source[0] = "b";
             source.Add("c");
 
-            Assert.That(ids, Is.EqualTo(s_onlyA));
+            Assert.That(ids, Is.EqualTo(_onlyA));
         }
 
         [Test]
