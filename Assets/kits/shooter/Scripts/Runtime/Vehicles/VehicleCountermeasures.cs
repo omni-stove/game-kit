@@ -189,7 +189,7 @@ namespace Shooter.Runtime
 
             foreach (var id in _gone)
             {
-                DestroySafely(_visuals[id]);
+                UnityObjects.DestroySafely(_visuals[id]);
                 _visuals.Remove(id);
             }
         }
@@ -277,28 +277,10 @@ namespace Shooter.Runtime
         {
             foreach (var visual in _visuals.Values)
             {
-                DestroySafely(visual);
+                UnityObjects.DestroySafely(visual);
             }
 
             _visuals.Clear();
-        }
-
-        // 再生していない EditMode のテストでも消せるよう、Destroy が使えないときは即座に消す。
-        private static void DestroySafely(Object target)
-        {
-            if (target == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
-            }
         }
     }
 }

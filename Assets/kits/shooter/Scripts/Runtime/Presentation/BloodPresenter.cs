@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using GameKit.Core;
+using GameKit.Runtime;
 using GameKit.Runtime.Surfaces;
 using Shooter.Core;
 using UnityEngine;
@@ -471,7 +472,7 @@ namespace Shooter.Runtime
             if (_poolRoot != null)
             {
                 // 部品はすべてこの下にあるので、親ごと消せば残らない。
-                DestroyForMode(_poolRoot.gameObject);
+                UnityObjects.DestroySafely(_poolRoot.gameObject);
             }
 
             _poolRoot = null;
@@ -481,19 +482,7 @@ namespace Shooter.Runtime
         {
             if (effect.Root != null)
             {
-                DestroyForMode(effect.Root);
-            }
-        }
-
-        private static void DestroyForMode(GameObject target)
-        {
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
+                UnityObjects.DestroySafely(effect.Root);
             }
         }
 

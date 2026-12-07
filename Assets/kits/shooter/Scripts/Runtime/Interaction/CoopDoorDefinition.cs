@@ -1,4 +1,6 @@
 using System;
+using GameKit.Runtime;
+using GameKit.World;
 using UnityEngine;
 
 namespace Shooter.Runtime
@@ -33,15 +35,10 @@ namespace Shooter.Runtime
                     $"coop door definition '{SourceName}' open seconds {_openSeconds} must not be negative and must be finite");
             }
 
-            if (!IsFinite(_openOffset.x) || !IsFinite(_openOffset.y) || !IsFinite(_openOffset.z))
+            if (!WorldGeometry.IsFinite(_openOffset.ToNumerics()))
             {
                 throw new InvalidOperationException($"coop door definition '{SourceName}' open offset {_openOffset} must be finite");
             }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
 
         private string SourceName => string.IsNullOrEmpty(name) ? "(unnamed coop door definition)" : name;

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using GameKit.Core;
 using GameKit.Runtime;
+using GameKit.World;
 using Shooter.Core;
 using UnityEngine;
 using UnityEngine.AI;
@@ -858,7 +859,7 @@ namespace Shooter.Runtime
             }
 
             var destination = _errand.Value;
-            return HorizontalDistance(GroundPosition, destination) > _arrivalDistance
+            return WorldGeometry.HorizontalDistance(GroundPosition.ToNumerics(), destination.ToNumerics()) > _arrivalDistance
                 ? destination.ToNumerics()
                 : GroundPosition.ToNumerics();
         }
@@ -888,7 +889,7 @@ namespace Shooter.Runtime
                 }
             }
 
-            return HorizontalDistance(GroundPosition, stand) > _arrivalDistance ? stand.ToNumerics() : (System.Numerics.Vector3?)null;
+            return WorldGeometry.HorizontalDistance(GroundPosition.ToNumerics(), stand.ToNumerics()) > _arrivalDistance ? stand.ToNumerics() : (System.Numerics.Vector3?)null;
         }
 
         private void SetCrouching(bool crouching)

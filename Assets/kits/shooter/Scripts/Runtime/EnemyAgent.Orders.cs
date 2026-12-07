@@ -1,6 +1,7 @@
 using System;
 using GameKit.Core;
 using GameKit.Runtime;
+using GameKit.World;
 using Shooter.Core;
 using UnityEngine;
 using UnityEngine.AI;
@@ -209,7 +210,7 @@ namespace Shooter.Runtime
                 return;
             }
 
-            if (HorizontalDistance(GroundPosition, _order.Destination.ToUnity()) <= _arrivalDistance)
+            if (WorldGeometry.HorizontalDistance(GroundPosition.ToNumerics(), _order.Destination) <= _arrivalDistance)
             {
                 _orderArrived = true;
                 Debug.Log(SquadOrderLog.Arrived(Id, _order.Destination), this);

@@ -246,7 +246,7 @@ namespace Shooter.Runtime
 
         public void HideCharge()
         {
-            DestroySafely(_charge);
+            UnityObjects.DestroySafely(_charge);
             _charge = null;
         }
 
@@ -266,7 +266,7 @@ namespace Shooter.Runtime
                 return;
             }
 
-            DestroySafely(_debris);
+            UnityObjects.DestroySafely(_debris);
             _pieces.Clear();
             _debrisElapsed = 0f;
             if (_debrisPrefab != null)
@@ -335,7 +335,7 @@ namespace Shooter.Runtime
             _debrisElapsed += dt;
             if (_debrisElapsed >= _debrisSeconds)
             {
-                DestroySafely(_debris);
+                UnityObjects.DestroySafely(_debris);
                 _debris = null;
                 _pieces.Clear();
                 return;
@@ -471,23 +471,6 @@ namespace Shooter.Runtime
                 Mathf.Max(0.01f, _panelSize.x),
                 Mathf.Max(0.01f, _panelSize.y),
                 Mathf.Max(0.01f, _panelSize.z));
-        }
-
-        private static void DestroySafely(UnityEngine.Object target)
-        {
-            if (target == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
-            }
         }
 
         private sealed class Piece

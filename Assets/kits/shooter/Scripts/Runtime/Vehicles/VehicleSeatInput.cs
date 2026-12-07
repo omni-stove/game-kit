@@ -1,4 +1,6 @@
 using System;
+using GameKit.Runtime;
+using GameKit.World;
 using UnityEngine;
 
 namespace Shooter.Runtime
@@ -28,12 +30,12 @@ namespace Shooter.Runtime
                 throw new ArgumentOutOfRangeException(nameof(vertical), vertical, "vertical must be between -1 and 1");
             }
 
-            if (!IsFinite(aimOrigin))
+            if (!WorldGeometry.IsFinite(aimOrigin.ToNumerics()))
             {
                 throw new ArgumentException($"aimOrigin must be finite: {aimOrigin}", nameof(aimOrigin));
             }
 
-            if (!IsFinite(aimDirection))
+            if (!WorldGeometry.IsFinite(aimDirection.ToNumerics()))
             {
                 throw new ArgumentException($"aimDirection must be finite: {aimDirection}", nameof(aimDirection));
             }
@@ -69,12 +71,5 @@ namespace Shooter.Runtime
         public bool CountermeasurePressed { get; }
 
         public bool HasAim => AimDirection != Vector3.zero;
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return !float.IsNaN(value.x) && !float.IsInfinity(value.x)
-                && !float.IsNaN(value.y) && !float.IsInfinity(value.y)
-                && !float.IsNaN(value.z) && !float.IsInfinity(value.z);
-        }
     }
 }

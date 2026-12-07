@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 using Shooter.Core;
 using UnityEngine;
 
@@ -79,13 +80,13 @@ namespace Shooter.Runtime
         public float GroundProbeHeight
         {
             get => _groundProbeHeight;
-            set => _groundProbeHeight = RequireNonNegative(value, nameof(value));
+            set => _groundProbeHeight = SpecGuard.NonNegativeFinite(value, nameof(value));
         }
 
         public float GroundDistance
         {
             get => _groundDistance;
-            set => _groundDistance = RequireNonNegative(value, nameof(value));
+            set => _groundDistance = SpecGuard.NonNegativeFinite(value, nameof(value));
         }
 
         private void Awake()
@@ -245,16 +246,6 @@ namespace Shooter.Runtime
         private HorseSpec BuildSpec()
         {
             return _definition != null ? _definition.ToSpec() : HorseSpec.Default;
-        }
-
-        private static float RequireNonNegative(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be a non-negative finite number");
-            }
-
-            return value;
         }
     }
 }

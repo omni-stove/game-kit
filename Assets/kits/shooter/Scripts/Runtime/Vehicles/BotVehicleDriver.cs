@@ -130,7 +130,7 @@ namespace Shooter.Runtime
             Release();
             if (_standIn != null && _standIn.Root != null)
             {
-                DestroyForMode(_standIn.Root.gameObject);
+                UnityObjects.DestroySafely(_standIn.Root.gameObject);
             }
         }
 
@@ -388,18 +388,6 @@ namespace Shooter.Runtime
                 _stuckSeconds,
                 _reverseSeconds,
                 _reverseThrottle);
-        }
-
-        private static void DestroyForMode(GameObject target)
-        {
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
-            }
         }
 
         // 運転席に座る人がいなくても走らせるための代わりの運転手。当たり判定を持たない子を体にして、乗り物の当たり判定を消させないようにする。

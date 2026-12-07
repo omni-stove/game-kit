@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -132,14 +133,7 @@ namespace Shooter.Runtime
 
             var old = model;
             _renderers.RemoveAll(r => r == null || r.transform.IsChildOf(old));
-            if (Application.isPlaying)
-            {
-                UnityEngine.Object.Destroy(old.gameObject);
-            }
-            else
-            {
-                UnityEngine.Object.DestroyImmediate(old.gameObject);
-            }
+            UnityObjects.DestroySafely(old.gameObject);
 
             model = null;
         }

@@ -128,14 +128,7 @@ namespace Shooter.Runtime
             // 名前で見分けると、プレハブから作った光線が残る。
             if (_ownsBeam && _aimBeam != null)
             {
-                if (Application.isPlaying)
-                {
-                    Destroy(_aimBeam.gameObject);
-                }
-                else
-                {
-                    DestroyImmediate(_aimBeam.gameObject);
-                }
+                UnityObjects.DestroySafely(_aimBeam.gameObject);
             }
         }
 

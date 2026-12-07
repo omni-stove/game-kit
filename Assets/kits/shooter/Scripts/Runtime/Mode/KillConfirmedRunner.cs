@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -376,18 +377,9 @@ namespace Shooter.Runtime
 
         private static void DestroyPickup(Pickup pickup)
         {
-            if (pickup == null)
+            if (pickup != null)
             {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                Destroy(pickup.gameObject);
-            }
-            else
-            {
-                DestroyImmediate(pickup.gameObject);
+                UnityObjects.DestroySafely(pickup.gameObject);
             }
         }
 

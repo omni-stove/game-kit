@@ -140,7 +140,7 @@ namespace Shooter.Runtime
         private void OnDestroy()
         {
             RemoveModel();
-            DestroySafely(_ownedSettings);
+            UnityObjects.DestroySafely(_ownedSettings);
         }
 
         // 同じ骨を LateUpdate で先に回す部品があるので、それより前に戻す。
@@ -328,7 +328,7 @@ namespace Shooter.Runtime
         {
             if (_model != null)
             {
-                DestroySafely(_model.gameObject);
+                UnityObjects.DestroySafely(_model.gameObject);
             }
 
             _model = null;
@@ -622,23 +622,6 @@ namespace Shooter.Runtime
             }
 
             _cullingChanged = null;
-        }
-
-        private static void DestroySafely(UnityEngine.Object target)
-        {
-            if (target == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
-            }
         }
     }
 }

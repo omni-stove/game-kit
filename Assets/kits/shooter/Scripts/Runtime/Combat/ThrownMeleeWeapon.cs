@@ -126,7 +126,7 @@ namespace Shooter.Runtime
             }
             catch
             {
-                DestroySafely(go);
+                UnityObjects.DestroySafely(go);
                 throw;
             }
         }
@@ -235,7 +235,7 @@ namespace Shooter.Runtime
             var contents = PickupContents.ForDroppedWeapon(_held.Definition, _held.Ammo, attachments: _held.Attachments);
             _pickup = Pickup.Create(contents, transform.position, _collectMode, visualPrefab: _visualPrefab);
             Debug.Log(MeleeLog.ThrowLanded(_throwerId, WeaponId), _pickup);
-            DestroySafely(gameObject);
+            UnityObjects.DestroySafely(gameObject);
             return _pickup;
         }
 
@@ -249,18 +249,6 @@ namespace Shooter.Runtime
             placeholder.transform.SetParent(parent, false);
             var thickness = radius * PlaceholderThicknessPerRadius;
             placeholder.transform.localScale = new Vector3(thickness, thickness, radius * PlaceholderLengthPerRadius);
-        }
-
-        private static void DestroySafely(GameObject go)
-        {
-            if (Application.isPlaying)
-            {
-                Destroy(go);
-            }
-            else
-            {
-                DestroyImmediate(go);
-            }
         }
     }
 }

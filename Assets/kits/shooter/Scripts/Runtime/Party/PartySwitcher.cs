@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -562,15 +563,7 @@ namespace Shooter.Runtime
                 return;
             }
 
-            if (Application.isPlaying)
-            {
-                Destroy(_visual);
-            }
-            else
-            {
-                DestroyImmediate(_visual);
-            }
-
+            UnityObjects.DestroySafely(_visual);
             _visual = null;
         }
 
