@@ -7,6 +7,9 @@ namespace GameKit.Core.Tests
 {
     public sealed class CellRouteTests
     {
+        private static readonly string[] _wallAcross = { ".#.", ".#.", ".#." };
+        private static readonly string[] _oneRow = { "..." };
+
         [Test]
         public void AnOpenDiagonalIsTakenInOneStep()
         {
@@ -37,13 +40,13 @@ namespace GameKit.Core.Tests
         [Test]
         public void AWallAcrossTheGridLeavesNoWay()
         {
-            Assert.That(Find(new[] { ".#.", ".#.", ".#." }, new Cell(0, 0), new Cell(2, 0)), Is.Null);
+            Assert.That(Find(_wallAcross, new Cell(0, 0), new Cell(2, 0)), Is.Null);
         }
 
         [Test]
         public void StartingOnTheGoalNeedsNoStep()
         {
-            var path = Find(new[] { "..." }, new Cell(1, 0), new Cell(1, 0));
+            var path = Find(_oneRow, new Cell(1, 0), new Cell(1, 0));
 
             Assert.That(path, Is.Empty);
         }
@@ -51,7 +54,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void AStartOffTheGridHasNoWay()
         {
-            Assert.That(Find(new[] { "..." }, new Cell(-1, 0), new Cell(1, 0)), Is.Null);
+            Assert.That(Find(_oneRow, new Cell(-1, 0), new Cell(1, 0)), Is.Null);
         }
 
         [Test]

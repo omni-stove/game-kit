@@ -8,6 +8,9 @@ namespace GameKit.Core.Tests
     public sealed class GridRowsTests
     {
         private static readonly string[] _oneRow = { "a" };
+        private static readonly string[] _okAndUnknown = { "ab", "ac" };
+        private static readonly string[] _unevenRows = { "abab", "ab" };
+        private static readonly string[] _okRow = { "ab" };
         private static readonly IReadOnlyDictionary<char, int> _legend = new Dictionary<char, int> { { 'a', 1 }, { 'b', 2 } };
 
         [Test]
@@ -66,7 +69,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void TryReadDescribesTheProblemWithoutText()
         {
-            var read = GridRows.TryRead(new[] { "ab", "ac" }, _legend, out var grid, out var problem);
+            var read = GridRows.TryRead(_okAndUnknown, _legend, out var grid, out var problem);
 
             Assert.That(read, Is.False);
             Assert.That(grid, Is.Null);
@@ -81,7 +84,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void TryReadGivesTheWidthsOfAnUnevenRow()
         {
-            GridRows.TryRead(new[] { "abab", "ab" }, _legend, out _, out var problem);
+            GridRows.TryRead(_unevenRows, _legend, out _, out var problem);
 
             Assert.That(problem.Kind, Is.EqualTo(GridRowsProblemKind.UnevenRow));
             Assert.That(problem.Row, Is.EqualTo(1));
@@ -110,7 +113,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void TryReadSucceedsWithNoProblem()
         {
-            var read = GridRows.TryRead(new[] { "ab" }, _legend, out var grid, out var problem);
+            var read = GridRows.TryRead(_okRow, _legend, out var grid, out var problem);
 
             Assert.That(read, Is.True);
             Assert.That(grid.Width, Is.EqualTo(2));
