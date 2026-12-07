@@ -114,6 +114,14 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void APrefixWhoseSlotsLookLikeBackupGenerationsIsRefused()
+        {
+            Assert.Throws<ArgumentException>(() => new StorySaveSlotSpec(30, "save-backup"));
+            Assert.Throws<ArgumentException>(() => new StorySaveSlotSpec(9, "save-backup1"));
+            Assert.That(new StorySaveSlotSpec(30, "save-backup-").SlotPrefix, Is.EqualTo("save-backup-"));
+        }
+
+        [Test]
         public void TheLatestSaveIsTheNewestOne()
         {
             var slots = new StorySaveSlots(new Storage(), new StorySaveSlotSpec(4));
