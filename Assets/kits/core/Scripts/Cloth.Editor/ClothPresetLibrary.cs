@@ -4,6 +4,7 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.Compilation;
 using UnityEngine;
+using SceneBuilderSteps = GameKit.Editor.SceneBuilderSteps;
 
 namespace GameKit.Cloth.Editor
 {
@@ -138,7 +139,7 @@ namespace GameKit.Cloth.Editor
                     continue;
                 }
 
-                ClothAssetPaths.EnsureFolder(folder);
+                SceneBuilderSteps.EnsureFolder(folder);
                 var path = folder + "/" + id + ClothAssetPaths.AssetExtension;
                 if (AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(path) != null)
                 {
