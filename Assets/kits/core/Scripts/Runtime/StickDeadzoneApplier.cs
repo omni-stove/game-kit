@@ -70,9 +70,26 @@ namespace GameKit.Runtime
             }
 
             var min = deadzone > 0f ? deadzone : ZeroDeadzone;
+            var processors = SplitProcessors(baseProcessors);
+            float? max = null;
+            foreach (var processor in processors)
+            {
+                if (max == null && IsDeadzoneProcessor(processor))
+                {
+                    max = MaxOf(processor);
+                }
+            }
+
             var builder = new StringBuilder();
-            builder.Append(ProcessorName).Append("(min=").Append(min.ToString("0.####", CultureInfo.InvariantCulture)).Append(')');
-            foreach (var processor in SplitProcessors(baseProcessors))
+            builder.Append(ProcessorName).Append("(min=").Append(min.ToString("0.####", CultureInfo.InvariantCulture));
+            // min 以下の max は外側の範囲が無くなり入力を正しく伸ばせないので、Input System の既定の max に任せる。
+            if (max is float kept && kept > min)
+            {
+                builder.Append(",max=").Append(kept.ToString("0.####", CultureInfo.InvariantCulture));
+            }
+
+            builder.Append(')');
+            foreach (var processor in processors)
             {
                 if (IsDeadzoneProcessor(processor))
                 {
@@ -303,6 +320,33 @@ namespace GameKit.Runtime
             var open = processor.IndexOf('(');
             var name = (open >= 0 ? processor.Substring(0, open) : processor).Trim();
             return string.Equals(name, ProcessorName, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static float? MaxOf(string processor)
+        {
+            var open = processor.IndexOf('(');
+            if (open < 0)
+            {
+                return null;
+            }
+
+            var close = processor.LastIndexOf(')');
+            var arguments = close > open ? processor.Substring(open + 1, close - open - 1) : processor.Substring(open + 1);
+            foreach (var argument in arguments.Split(','))
+            {
+                var equals = argument.IndexOf('=');
+                if (equals < 0 || !string.Equals(argument.Substring(0, equals).Trim(), "max", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                if (float.TryParse(argument.Substring(equals + 1).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && !float.IsNaN(value) && !float.IsInfinity(value))
+                {
+                    return value;
+                }
+            }
+
+            return null;
         }
 
         // processor の引数にもカンマが入る (例: stickDeadzone(min=0.1,max=0.9)) ので、括弧の外のカンマだけで分ける。

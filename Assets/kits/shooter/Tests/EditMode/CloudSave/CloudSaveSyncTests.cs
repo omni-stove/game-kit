@@ -452,6 +452,27 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void ACloudFileThisVersionCannotReadIsNotOverwrittenByLaterSaves()
+        {
+            var local = new MemorySaveStorage();
+            var backend = new FakeCloudSaveBackend { SignedInAccount = Account };
+            const string newer = "{\"version\":2,\"slot\":\"profile\",\"savedAt\":1,\"deleted\":false,\"text\":\"x\"}";
+            backend.Files[ProfileFile] = newer;
+            var sync = Create(local, backend);
+            LogAssert.Expect(LogType.Warning, CloudSaveLog.CloudRejected(ProfileSlot, "unsupported cloud save version (expected 1)"));
+            Drain(sync);
+            backend.Calls.Clear();
+
+            sync.Write(ProfileSlot, NewProfile);
+            LogAssert.Expect(LogType.Warning, CloudSaveLog.CloudRejected(ProfileSlot, "unsupported cloud save version (expected 1)"));
+            Drain(sync);
+
+            Assert.That(backend.Calls, Does.Contain("read " + ProfileFile), "the later save reads the cloud again before writing");
+            Assert.That(backend.Files[ProfileFile], Is.EqualTo(newer));
+            Assert.That(local.Text(ProfileSlot), Is.EqualTo(NewProfile));
+        }
+
+        [Test]
         public void ACloudSaveWhoseContentThisVersionCannotReadIsLeftUntouched()
         {
             var local = new MemorySaveStorage();
