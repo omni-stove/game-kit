@@ -170,11 +170,25 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void AnotherReviverCannotTakeOverOneWhoKeepsReviving()
+        {
+            var tracker = Create(reviveSeconds: 3f);
+            tracker.Down(1, 2, byEnemy: true);
+            Assert.That(tracker.AddReviveProgress(1, 7, 1f), Is.EqualTo(ReviveStep.Progressed));
+            tracker.Tick(1f);
+
+            Assert.That(tracker.AddReviveProgress(1, 3, 1f), Is.EqualTo(ReviveStep.Rejected));
+            Assert.That(tracker.AddReviveProgress(1, 7, 1f), Is.EqualTo(ReviveStep.Progressed));
+            Assert.That(tracker.GetReviveProgress(1), Is.EqualTo(2f / 3f).Within(1e-6f));
+        }
+
+        [Test]
         public void ChangingReviverAcrossTicksStartsOver()
         {
             var tracker = Create(reviveSeconds: 3f);
             tracker.Down(1, 2, byEnemy: true);
             tracker.AddReviveProgress(1, 3, 2f);
+            tracker.Tick(0f);
             tracker.Tick(0f);
 
             Assert.That(tracker.AddReviveProgress(1, 5, 1f), Is.EqualTo(ReviveStep.Progressed));

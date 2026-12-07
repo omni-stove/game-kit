@@ -7,14 +7,15 @@ namespace GameKit.Core
     {
         private readonly List<Participant> _participants = new List<Participant>();
         private readonly List<Entry> _upcoming = new List<Entry>();
-        private readonly Random _random;
+        // System.Random を使わないのは、種から出る並びが .NET の実装ごとに同じだと約束されていないため。
+        private ulong _random;
         private int _joined;
         private bool _inRound;
 
         public TurnOrder(TurnOrderSpec spec, int seed)
         {
             Spec = spec ?? throw new ArgumentNullException(nameof(spec));
-            _random = new Random(seed);
+            _random = (uint)seed;
         }
 
         public TurnOrderSpec Spec { get; }
@@ -156,8 +157,8 @@ namespace GameKit.Core
                 return new Entry(participant, speed, participant.Order);
             }
 
-            var roll = Spec.RandomSpread > 0f ? _random.NextDouble() * Spec.RandomSpread : 0d;
-            return new Entry(participant, speed + roll, _random.Next());
+            var roll = Spec.RandomSpread > 0f ? HashRandom.Unit(HashRandom.Next(ref _random)) * Spec.RandomSpread : 0d;
+            return new Entry(participant, speed + roll, (int)(HashRandom.Next(ref _random) >> 33));
         }
 
         private static int Compare(Entry a, Entry b)
