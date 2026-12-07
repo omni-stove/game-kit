@@ -20,7 +20,7 @@ namespace Arena.Core
                 throw new ArgumentNullException(nameof(owned));
             }
 
-            tournament.Check(content);
+            ArenaTournament.Check(tournament, content);
             CheckFits(owned, nameof(owned));
             Inventory = new Inventory(content.Armory.Items);
             Stats = new StatSheet(content.Spec.BaseStats);
@@ -108,7 +108,32 @@ namespace Arena.Core
         // 手元の機体は参加の一覧の 1 番目に入るので、この id になる。
         public const int PlayerRobotId = 0;
 
-        public static Side PlayerSide => Side.FromTeam(TournamentRound.PlayerTeam);
+        public static Side PlayerSide => Side.FromTeam(ArenaTournament.PlayerTeam);
+
+        // 枠に着けていないパーツ (Inventory) か、枠に着けたパーツ (Equipment) にあれば持っている。
+        // 枠に着けたパーツは Inventory から出ているので、Inventory だけで決めると、着けている報酬をもう一度新しく手に入れたことになる。
+        public bool Owns(string itemId)
+        {
+            if (itemId == null)
+            {
+                return false;
+            }
+
+            if (Inventory.CountOf(itemId) > 0)
+            {
+                return true;
+            }
+
+            foreach (var entry in Equipment.Equipped)
+            {
+                if (string.Equals(entry.ItemId, itemId, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
 
         // playerRobotId は見た目と名前を引く robots.json の id で、組はその機体の組でなく今の枠のパーツから作る。
         // 回の味方 (allies) は手元の機体と同じ陣営に、相手 (opponents) は向かいの陣営に出る。手元の機体のほかはゲームが AI で動かす。
@@ -130,13 +155,13 @@ namespace Arena.Core
                 throw new ArgumentNullException(nameof(playerRobotId));
             }
 
-            var game = new Game(Content, round.EntrantsWith(playerRobotId, PlayerBuild), round.StageId);
+            var game = new Game(Content, ArenaTournament.EntrantsOf(round, playerRobotId, PlayerBuild), round.StageId);
             _playing = round;
             return game;
         }
 
-        // winner は Game.Ended の値で、引き分けなら null。手元の機体の陣営 (PlayerSide) が勝てば報酬を枠に着けていないパーツへ足して次の回へ進む。
-        // 手元の機体が倒れても、味方が残って勝てば勝ちに数える。
+        // winner は Game.Ended の値で、引き分けなら null。手元の機体の陣営 (PlayerSide) が勝てば報酬を品として Inventory へ足して次の回へ進む。
+        // 手元の機体が倒れても、味方が残って勝てば勝ちに数える。すでに持っている報酬は足さない。
         public TournamentResult Finish(Side? winner)
         {
             if (!IsPlaying)
@@ -144,12 +169,24 @@ namespace Arena.Core
                 throw new InvalidOperationException("no round is being played");
             }
 
-            var owned = Owned;
-            var won = winner.HasValue && winner.Value == PlayerSide;
-            var result = won ? Progress.Win(owned) : Progress.Lose(owned);
-            if (result.RewardIsNew)
+            TournamentResult result;
+            if (!winner.HasValue)
             {
-                Put(result.Owned);
+                result = Progress.Draw();
+            }
+            else if (winner.Value == PlayerSide)
+            {
+                result = Progress.Win(Owns);
+            }
+            else
+            {
+                result = Progress.Lose();
+            }
+
+            // 足せないまま進むと、その報酬を二度と手に入れられないので、進み具合を変える前に断る。
+            if (result.RewardIsNew && Inventory.Add(result.RewardItemId, 1) < 1)
+            {
+                throw new InvalidOperationException("the inventory has no room for the reward '" + result.RewardItemId + "'");
             }
 
             Progress = result.Progress;
@@ -178,7 +215,7 @@ namespace Arena.Core
 
             return ContentSourceReader.ReadOr(
                 source,
-                (text, name) => TournamentJson.Parse(text, name, content),
+                (text, name) => ArenaTournamentJson.Parse(text, name, content),
                 FallbackTournament(content),
                 Log.Tag,
                 problems);
@@ -214,16 +251,17 @@ namespace Arena.Core
                 throw new ArgumentNullException(nameof(content));
             }
 
-            foreach (var round in Tournament.Default.Rounds)
+            foreach (var round in ArenaTournament.Default.Rounds)
             {
-                if (Tournament.ProblemOf(round, content, out _) != null)
+                if (ArenaTournament.ProblemOf(round, content, false, out _) != null)
                 {
                     var robots = content.Robots.Robots;
-                    return new Tournament(new[] { new TournamentRound(robots[Math.Min(1, robots.Count - 1)].Id, content.Stages[0].Id) });
+                    var opponent = new[] { robots[Math.Min(1, robots.Count - 1)].Id };
+                    return new Tournament(new[] { new TournamentRound(opponent, null, content.Stages[0].Id) });
                 }
             }
 
-            return Tournament.Default;
+            return ArenaTournament.Default;
         }
 
         // 既定の所持がゲームのパーツの表で組めなければ、1 番目の機体の組のパーツだけを着けて持たせる。機体の組は Content が組めると確かめてある。

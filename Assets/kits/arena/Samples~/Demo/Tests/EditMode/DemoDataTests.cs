@@ -88,10 +88,10 @@ namespace Arena.Samples.Demo.Tests
             var tournamentFile = files[ResourcePaths.TournamentFile];
             var starterFile = files[ResourcePaths.StarterFile];
 
-            var tournament = TournamentJson.Parse(tournamentFile.text, tournamentFile.name, content);
+            var tournament = ArenaTournamentJson.Parse(tournamentFile.text, tournamentFile.name, content);
 
-            Assert.That(tournament.Rounds.Select(r => r.Opponents[0]), Is.EqualTo(RoundRobotIds));
-            Assert.That(tournament.Rounds[1].RewardPartId, Is.EqualTo(SeekerGunId));
+            Assert.That(tournament.Rounds.Select(r => r.OpponentIds[0]), Is.EqualTo(RoundRobotIds));
+            Assert.That(tournament.Rounds[1].RewardItemId, Is.EqualTo(SeekerGunId));
             Assert.That(HoldingsJson.ParseStarter(starterFile.text, starterFile.name, content.Armory).Owns(SeekerGunId), Is.False,
                 "the new part is won, not owned from the start");
         }
@@ -103,11 +103,11 @@ namespace Arena.Samples.Demo.Tests
             var content = DemoSceneBuilder.LoadContent();
             var tournamentFile = files[ResourcePaths.TournamentFile];
 
-            var round = TournamentJson.Parse(tournamentFile.text, tournamentFile.name, content).Rounds[RoundRobotIds.Length - 1];
-            var game = new Game(content, round.EntrantsWith(RobotCatalog.BastionId, null), round.StageId);
+            var round = ArenaTournamentJson.Parse(tournamentFile.text, tournamentFile.name, content).Rounds[RoundRobotIds.Length - 1];
+            var game = new Game(content, ArenaTournament.EntrantsOf(round, RobotCatalog.BastionId, null), round.StageId);
 
-            Assert.That(round.Opponents, Is.EqualTo(new[] { HunterId, RobotCatalog.BastionId }));
-            Assert.That(round.Allies, Is.EqualTo(new[] { RobotCatalog.SwiftId }));
+            Assert.That(round.OpponentIds, Is.EqualTo(new[] { HunterId, RobotCatalog.BastionId }));
+            Assert.That(round.AllyIds, Is.EqualTo(new[] { RobotCatalog.SwiftId }));
             Assert.That(round.StageId, Is.EqualTo(StageSpec.CrossfireId));
             Assert.That(game.Robots, Has.Count.EqualTo(4));
             Assert.That(game.SideOf(1), Is.EqualTo(Career.PlayerSide), "the ally fights beside the player");

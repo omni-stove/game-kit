@@ -37,7 +37,7 @@ namespace Arena.Tests
             ArenaSignals.LocalRobot.Changed += heard.Add;
             var build = Content.Default.BuildOf(RobotCatalog.BastionId);
             ArenaSignals.LocalRobot.Publish(build);
-            ArenaSignals.Loadout.Publish(new Career(Content.Default, Tournament.Default, Holdings.Starter));
+            ArenaSignals.Loadout.Publish(new Career(Content.Default, ArenaTournament.Default, Holdings.Starter));
             created.Publish("value");
 
             ArenaSignals.ResetAll();

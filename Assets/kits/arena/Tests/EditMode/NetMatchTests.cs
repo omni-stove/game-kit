@@ -8,7 +8,6 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
-using Tournament = Arena.Core.Tournament;
 
 namespace Arena.Tests
 {
@@ -28,7 +27,7 @@ namespace Arena.Tests
         {
             ArenaSignals.ResetAll();
             _bootstrap = new GameObject("ArenaNetMatchTest").AddComponent<Bootstrap>();
-            _bootstrap.Open(Content.Default, new Career(Content.Default, Tournament.Default, Holdings.Starter));
+            _bootstrap.Open(Content.Default, new Career(Content.Default, ArenaTournament.Default, Holdings.Starter));
         }
 
         [TearDown]

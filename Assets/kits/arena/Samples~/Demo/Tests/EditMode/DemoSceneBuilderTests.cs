@@ -77,7 +77,7 @@ namespace Arena.Samples.Demo.Tests
 
             Assert.That(bootstrap.ResolveInputActions(), Is.SameAs(files[ResourcePaths.InputActionsFile]));
             Assert.That(bootstrap.PartsSlot, Is.EqualTo(DemoSceneBuilder.PartsSlot).And.Not.EqualTo(HoldingsJson.DefaultSlot));
-            Assert.That(bootstrap.ProgressSlot, Is.EqualTo(DemoSceneBuilder.ProgressSlot).And.Not.EqualTo(TournamentJson.DefaultSlot));
+            Assert.That(bootstrap.ProgressSlot, Is.EqualTo(DemoSceneBuilder.ProgressSlot).And.Not.EqualTo(ArenaTournamentJson.DefaultSlot));
             Assert.That(_scene.GetRootGameObjects(), Has.Some.Matches<GameObject>(root => root.GetComponent<LoadoutScreen>() != null));
         }
 
