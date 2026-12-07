@@ -194,7 +194,9 @@ namespace GameKit.Core
 
             _log(JoinCodeLog.LoggedIn(userId));
             _step = Step.Searching;
-            _backend.SearchLobbies(BucketId, LobbyLaunchOptions.MaxSearchResults, Once<IReadOnlyList<LobbyInfo>>(HandleSearched));
+            _backend.SearchLobbies(
+                BucketId, LobbyLaunchOptions.MaxSearchResults, new[] { ServerLobby.JoinCodeHashAttribute(_code) },
+                Once<IReadOnlyList<LobbyInfo>>(HandleSearched));
         }
 
         private void HandleSearched(IReadOnlyList<LobbyInfo> lobbies, string error)

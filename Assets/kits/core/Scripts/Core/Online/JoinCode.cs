@@ -1,5 +1,7 @@
 using System;
+using System.Globalization;
 using System.Security.Cryptography;
+using System.Text;
 
 namespace GameKit.Core
 {
@@ -78,6 +80,30 @@ namespace GameKit.Core
 
             code = normalized;
             return true;
+        }
+
+        // ロビーの属性はバケットを検索した誰でも読めるので、コードそのものではなくこの値を載せて探す。
+        // 書き方の揺れで別の値にならないよう、TryNormalize した後のコードから作る。
+        public static string Hash(string text)
+        {
+            if (!TryNormalize(text, out var code))
+            {
+                return null;
+            }
+
+            byte[] digest;
+            using (var sha = SHA256.Create())
+            {
+                digest = sha.ComputeHash(Encoding.UTF8.GetBytes(code));
+            }
+
+            var hex = new StringBuilder(digest.Length * 2);
+            foreach (var b in digest)
+            {
+                hex.Append(b.ToString("x2", CultureInfo.InvariantCulture));
+            }
+
+            return hex.ToString();
         }
 
         public static bool Matches(string expected, string entered)

@@ -125,13 +125,13 @@ namespace GameKit.Core.Tests
                 new[]
                 {
                     LobbyAttribute.OfNumber(ServerLobby.PrivateKey, 1),
-                    LobbyAttribute.OfText(ServerLobby.JoinCodeKey, "AB12cd"),
+                    LobbyAttribute.OfText(ServerLobby.JoinCodeHashKey, "hash-1"),
                     LobbyAttribute.OfNumber(ServerLobby.SkillAverageKey, 1450),
                     LobbyAttribute.OfNumber(ServerLobby.VoiceEnabledKey, 1),
                 });
 
             Assert.That(lobby.IsPrivate, Is.True);
-            Assert.That(lobby.JoinCode, Is.EqualTo("AB12cd"));
+            Assert.That(lobby.JoinCodeHash, Is.EqualTo("hash-1"));
             Assert.That(lobby.SkillAverage, Is.EqualTo(1450));
             Assert.That(lobby.VoiceEnabled, Is.True);
         }
@@ -142,7 +142,7 @@ namespace GameKit.Core.Tests
             var lobby = Lobby("203.0.113.10:7777");
 
             Assert.That(lobby.IsPrivate, Is.False);
-            Assert.That(lobby.JoinCode, Is.Null);
+            Assert.That(lobby.JoinCodeHash, Is.Null);
             Assert.That(lobby.SkillAverage, Is.Null);
             Assert.That(lobby.VoiceEnabled, Is.False);
         }
@@ -158,13 +158,13 @@ namespace GameKit.Core.Tests
                 new[]
                 {
                     LobbyAttribute.OfText(ServerLobby.PrivateKey, "1"),
-                    LobbyAttribute.OfNumber(ServerLobby.JoinCodeKey, 1234),
+                    LobbyAttribute.OfNumber(ServerLobby.JoinCodeHashKey, 1234),
                     LobbyAttribute.OfNumber(ServerLobby.SkillAverageKey, (long)int.MaxValue + 1),
                     LobbyAttribute.OfNumber(ServerLobby.VoiceEnabledKey, 0),
                 });
 
             Assert.That(lobby.IsPrivate, Is.False);
-            Assert.That(lobby.JoinCode, Is.Null);
+            Assert.That(lobby.JoinCodeHash, Is.Null);
             Assert.That(lobby.SkillAverage, Is.Null);
             Assert.That(lobby.VoiceEnabled, Is.False);
         }
@@ -178,7 +178,7 @@ namespace GameKit.Core.Tests
 
                 Assert.That(attributes.Count, Is.EqualTo(5));
                 Assert.That(attributes.ContainsKey(ServerLobby.PrivateKey), Is.False);
-                Assert.That(attributes.ContainsKey(ServerLobby.JoinCodeKey), Is.False);
+                Assert.That(attributes.ContainsKey(ServerLobby.JoinCodeHashKey), Is.False);
                 Assert.That(attributes.ContainsKey(ServerLobby.SkillAverageKey), Is.False);
             }
 
@@ -186,7 +186,7 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
-        public void APrivateServerLobbyPublishesThePrivateFlagAndTheNormalizedCode()
+        public void APrivateServerLobbyPublishesThePrivateFlagAndTheHashOfTheNormalizedCode()
         {
             var match = new LobbySettings(privateMatch: true, joinCode: "room_42");
             var attributes = ByKey(ServerLobby.Attributes("203.0.113.10:7777", "0.3.0", 2, match));
@@ -196,20 +196,42 @@ namespace GameKit.Core.Tests
             Assert.That(attributes["players"].Number, Is.EqualTo(2));
             Assert.That(attributes["private"].IsText, Is.False);
             Assert.That(attributes["private"].Number, Is.EqualTo(1));
-            Assert.That(attributes["join_code"].IsText, Is.True);
-            Assert.That(attributes["join_code"].Text, Is.EqualTo("ROOM_42"));
+            Assert.That(attributes.ContainsKey("join_code"), Is.False);
+            Assert.That(attributes["join_code_hash"].IsText, Is.True);
+            Assert.That(attributes["join_code_hash"].Text, Is.EqualTo(JoinCode.Hash("ROOM_42")));
+            foreach (var attribute in attributes.Values)
+            {
+                Assert.That(attribute.IsText ? attribute.Text : "", Does.Not.Contain("ROOM_42").IgnoreCase, attribute.Key);
+            }
         }
 
         [Test]
-        public void ALobbyMadeFromPrivateAttributesReadsBackAsPrivateWithTheCode()
+        public void ALobbyMadeFromPrivateAttributesReadsBackAsPrivateWithTheCodeHash()
         {
             var match = new LobbySettings(privateMatch: true, joinCode: "abc234");
             var lobby = new LobbyInfo(
                 "lobby-1", _ownerId, ServerLobby.MaxMembers(8), new[] { _ownerId }, ServerLobby.Attributes("203.0.113.10:7777", "0.3.0", 0, match));
 
             Assert.That(lobby.IsPrivate, Is.True);
-            Assert.That(lobby.JoinCode, Is.EqualTo("ABC234"));
-            Assert.That(JoinCode.Matches(lobby.JoinCode, "abc 234"), Is.True);
+            Assert.That(lobby.JoinCodeHash, Is.EqualTo(JoinCode.Hash("abc 234")));
+            Assert.That(lobby.JoinCodeHash, Is.EqualTo(ServerLobby.JoinCodeHashAttribute("ABC234").Text));
+        }
+
+        [Test]
+        public void TheCodeHashIsTheLowercaseHexSha256OfTheNormalizedCode()
+        {
+            // Unity compiles this file against .NET Standard 2.1, which has neither SHA256.HashData nor Convert.ToHexStringLower.
+#pragma warning disable CA1850, CA1872
+            using var sha = System.Security.Cryptography.SHA256.Create();
+            var digest = sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes("ROOM_42"));
+            var expected = BitConverter.ToString(digest).Replace("-", "").ToLowerInvariant();
+#pragma warning restore CA1850, CA1872
+            Assert.That(JoinCode.Hash(" room_42 "), Is.EqualTo(expected));
+            Assert.That(JoinCode.Hash("ROOM_42"), Has.Length.EqualTo(64));
+            Assert.That(JoinCode.Hash("ROOM_42"), Is.Not.EqualTo(JoinCode.Hash("ROOM_43")));
+            Assert.That(JoinCode.Hash(null), Is.Null);
+            Assert.That(JoinCode.Hash("ab c!"), Is.Null);
+            Assert.Throws<ArgumentException>(() => ServerLobby.JoinCodeHashAttribute("   "));
         }
 
         [Test]
@@ -219,7 +241,7 @@ namespace GameKit.Core.Tests
 
             Assert.That(attributes.Count, Is.EqualTo(6));
             Assert.That(attributes["private"].Number, Is.EqualTo(1));
-            Assert.That(attributes.ContainsKey(ServerLobby.JoinCodeKey), Is.False);
+            Assert.That(attributes.ContainsKey(ServerLobby.JoinCodeHashKey), Is.False);
         }
 
         [Test]
