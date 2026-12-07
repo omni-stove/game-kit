@@ -17,6 +17,7 @@ namespace GameKit.Core
         public const string IntensityItem = "intensity";
         public const string PitchDegreesItem = "pitchDegrees";
         public const string YawDegreesItem = "yawDegrees";
+        public const string NightItem = "night";
 
         private const string _kind = "time of day JSON";
 
@@ -35,6 +36,7 @@ namespace GameKit.Core
             IntensityItem,
             PitchDegreesItem,
             YawDegreesItem,
+            NightItem,
         };
 
         public static TimeOfDaySpec Parse(string text, string sourceName)
@@ -49,7 +51,7 @@ namespace GameKit.Core
             });
         }
 
-        // キーフレームの項目は一緒に決めて初めて 1 つの光になるので、既定値で埋めずにすべて書かせる。
+        // 光の項目は一緒に決めて初めて 1 つの光になるので、既定値で埋めずにすべて書かせる。夜かどうかは光でないので、書かなければ昼とする。
         private static TimeOfDayKeyframe ReadKeyframe(ServerDataJson.Fields entry)
         {
             var hours = RequireFloat(entry, HoursItem);
@@ -57,7 +59,8 @@ namespace GameKit.Core
             var intensity = RequireFloat(entry, IntensityItem);
             var pitch = RequireFloat(entry, PitchDegreesItem);
             var yaw = RequireFloat(entry, YawDegreesItem);
-            return new TimeOfDayKeyframe(hours, color, intensity, pitch, yaw);
+            var night = entry.ReadBool(NightItem, false);
+            return new TimeOfDayKeyframe(hours, color, intensity, pitch, yaw, night);
         }
 
         private static float RequireFloat(ServerDataJson.Fields entry, string name)
