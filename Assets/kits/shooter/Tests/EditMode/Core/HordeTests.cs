@@ -212,6 +212,17 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
+        public void EveryJoinerBecomesADefender()
+        {
+            var horde = new Horde(Schedule(1), Spec(true));
+
+            Assert.That(horde.Session.Join(0), Is.EqualTo(Side.Alpha));
+            Assert.That(horde.Session.Join(1), Is.EqualTo(Side.Alpha));
+            Assert.That(horde.Session.Join(2), Is.EqualTo(Side.Alpha));
+            Assert.That(horde.Session.NextSide, Is.EqualTo((Side?)Side.Alpha), "there is no limit on defenders");
+        }
+
+        [Test]
         public void TheSpecRejectsBadValues()
         {
             Assert.Throws<ArgumentException>(() => new HordeSpec(Side.Alpha, Side.Alpha));
@@ -226,9 +237,9 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
-        public void ASingleTeamPutsEveryoneOnOneSide()
+        public void ASoloLayoutWithNoCapacityPutsEveryoneOnOneSide()
         {
-            var layout = new SingleTeam(new Side(3));
+            var layout = new SoloLayout(new Side(3), null);
 
             Assert.That(layout.FixedSides, Is.EqualTo(new List<Side> { new Side(3) }));
             Assert.That(layout.Assign(0, _ => 0), Is.EqualTo((Side?)new Side(3)));

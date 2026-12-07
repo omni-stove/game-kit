@@ -12,6 +12,17 @@ namespace TopDown.Core.Tests
         private const float _frame = 1f / 60f;
 
         [Test]
+        public void TheGamePutsThePlayerAloneOnItsSide()
+        {
+            var game = new Game(Content.Default);
+            game.Start();
+
+            Assert.That(Game.PlayerSide, Is.EqualTo(Side.Alpha));
+            Assert.That(game.Score, Is.Zero, "the player's side starts with no points");
+            Assert.That(game.State, Is.EqualTo(GameModeState.Playing));
+        }
+
+        [Test]
         public void ThePlayerWalksOnTheFloorAtTheTunedSpeed()
         {
             var game = Started(Make(new[] { new RoomSpec("long", RoomWidth, 30f, new[] { At(DummyKind, 6f, 12f) }) }, new[] { Dummy() }));

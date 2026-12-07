@@ -1,10 +1,9 @@
 using System;
 using System.Collections.Generic;
-using GameKit.Core;
 
-namespace Arena.Core
+namespace GameKit.Core
 {
-    // core に 1 人ずつ 2 つの陣営に分ける分け方が無いので、ここで持つ。入った順に first、second の陣営へ入れる。
+    // 入った順ではなく空いている陣営で決めるのは、抜けた人の後に入った人が空いた側へ入れるようにするため。
     public sealed class DuelLayout : ITeamLayout
     {
         private readonly Side[] _sides;
