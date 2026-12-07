@@ -256,6 +256,94 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void FollowGroupPullsBackUntilOwnAndThreeTargetsAreInsideTheMargin()
+        {
+            var own = new NumericsVector3(0f, 0f, -4f);
+            var targets = new[] { new NumericsVector3(-20f, 0f, 6f), new NumericsVector3(20f, 0f, 6f), new NumericsVector3(0f, 0f, 14f) };
+            _camera.aspect = 16f / 9f;
+            LogAssert.Expect(LogType.Warning, "[CameraRig] no tuning JSON in the field or at Resources/Tuning/camera-framing; using the built-in defaults");
+            LogAssert.Expect(LogType.Log, "[CameraRig] tuning framing=built-in defaults");
+            LogAssert.Expect(LogType.Log, "[CameraRig] framing own at (0, 0, -4) with 3 targets camera='RigCamera'");
+
+            _rig.FollowGroup(() => own, () => targets);
+            Assert.That(_rig.FollowsGroup, Is.True);
+            Assert.That(_rig.HasTarget, Is.True);
+            _rig.Tick(0.02f);
+
+            var model = new CameraFramingModel(CameraFramingSpec.Default);
+            var expected = model.Frame(own, NumericsVector3.UnitZ, targets, _cameraFov, _camera.aspect);
+            AssertVector(_camera.transform.position, expected.Position.ToUnity());
+            Assert.That(Quaternion.Angle(_camera.transform.rotation, expected.Rotation.ToUnity()), Is.LessThan(0.01f));
+            Assert.That(_camera.fieldOfView, Is.EqualTo(_cameraFov).Within(_tolerance));
+            Assert.That(own.Z - _camera.transform.position.z, Is.GreaterThan(CameraFramingSpec.DefaultDistance), "pulled further than the given distance");
+            Assert.That(_rig.FramingSpec.FitMargin, Is.EqualTo(CameraFramingSpec.DefaultFitMargin));
+            Assert.That(_rig.FramingSource, Is.EqualTo(CameraRig.DefaultsSource));
+
+            var pose = new CameraPose(_camera.transform.position.ToNumerics(), _camera.transform.rotation.ToNumerics(), _camera.fieldOfView);
+            var up = new NumericsVector3(0f, CameraFramingSpec.DefaultTargetHeight, 0f);
+            Assert.That(model.Sees(pose, own, _camera.aspect), Is.True, "own feet");
+            Assert.That(model.Sees(pose, own + up, _camera.aspect), Is.True, "own head");
+            for (var i = 0; i < targets.Length; i++)
+            {
+                Assert.That(model.Sees(pose, targets[i], _camera.aspect), Is.True, "target " + i + " feet");
+                Assert.That(model.Sees(pose, targets[i] + up, _camera.aspect), Is.True, "target " + i + " head");
+            }
+        }
+
+        [Test]
+        public void FollowGroupReadsTheFramingJsonAndKeepsTheCameraInsideTheArea()
+        {
+            var own = new NumericsVector3(0f, 0f, -12f);
+            var targets = new[] { new NumericsVector3(0f, 0f, 12f) };
+            LogAssert.Expect(LogType.Log, "[CameraRig] tuning framing='WideFraming'");
+
+            _rig.FramingTuning = Json("WideFraming", "{\"distance\": 4, \"height\": 2, \"targetHeight\": 1}");
+            _rig.FollowGroup(() => own, () => targets, null, 10f, 14f);
+            _rig.Tick(0.02f);
+
+            Assert.That(_rig.FramingSource, Is.EqualTo("'WideFraming'"));
+            Assert.That(_rig.FramingSpec.Distance, Is.EqualTo(4f));
+            var expected = new CameraFramingModel(_rig.FramingSpec).Frame(own, NumericsVector3.UnitZ, targets, _cameraFov, _camera.aspect, 10f, 14f);
+            AssertVector(_camera.transform.position, expected.Position.ToUnity());
+            Assert.That(_camera.transform.position.z, Is.GreaterThanOrEqualTo(-14f - _tolerance));
+        }
+
+        [Test]
+        public void FollowGroupLeavesTheCameraWhileATargetIsNotFiniteAndFollowGoesBackToOnePoint()
+        {
+            var targets = new[] { new NumericsVector3(0f, 0f, 12f) };
+            _rig.FollowGroup(() => NumericsVector3.Zero, () => targets);
+            _rig.Tick(0.02f);
+            var placed = _camera.transform.position;
+
+            targets[0] = new NumericsVector3(float.NaN, 0f, 0f);
+            _rig.Tick(0.02f);
+            AssertVector(_camera.transform.position, placed);
+
+            _rig.Follow(_target);
+            Assert.That(_rig.FollowsGroup, Is.False);
+            _rig.Tick(0.02f);
+            AssertVector(_camera.transform.position, _targetStart + _offset);
+
+            _rig.FollowGroup(() => NumericsVector3.Zero, () => null);
+            _rig.Unfollow();
+            Assert.That(_rig.FollowsGroup, Is.False);
+            Assert.That(_rig.HasTarget, Is.False);
+        }
+
+        [Test]
+        public void FollowGroupRefusesWhatItCannotFrame()
+        {
+            Assert.Throws<System.ArgumentNullException>(() => _rig.FollowGroup(null, () => new NumericsVector3[0]));
+            Assert.Throws<System.ArgumentNullException>(() => _rig.FollowGroup(() => NumericsVector3.Zero, null));
+            Assert.Throws<System.ArgumentOutOfRangeException>(
+                () => _rig.FollowGroup(() => NumericsVector3.Zero, () => new NumericsVector3[0], null, -1f));
+            Assert.Throws<System.ArgumentOutOfRangeException>(
+                () => _rig.FollowGroup(() => NumericsVector3.Zero, () => new NumericsVector3[0], null, 10f, float.NaN));
+            Assert.That(_rig.FollowsGroup, Is.False);
+        }
+
+        [Test]
         public void LogLinesKeepTheirShape()
         {
             Assert.That(CameraRig.LogTag, Is.EqualTo("[CameraRig]"));
@@ -269,6 +357,10 @@ namespace GameKit.Runtime.Tests
                 CameraRigLog.Acquired(new Vector3(1.5f, -2f, 0.125f), "Main"),
                 Is.EqualTo("[CameraRig] following target at (1.5, -2, 0.125) camera='Main'"));
             Assert.That(CameraRigLog.Snapped(new Vector3(1f, 2f, 3f)), Is.EqualTo("[CameraRig] snapped to (1, 2, 3)"));
+            Assert.That(CameraRigLog.FramingTuning("'Wide'"), Is.EqualTo("[CameraRig] tuning framing='Wide'"));
+            Assert.That(
+                CameraRigLog.GroupAcquired(new Vector3(0f, 0f, -4f), 3, "Main"),
+                Is.EqualTo("[CameraRig] framing own at (0, 0, -4) with 3 targets camera='Main'"));
             Assert.That(
                 CameraRigLog.Punched(new Vector3(0f, 1f, 0f), 0.25f),
                 Is.EqualTo("[CameraRig] punch direction=(0, 1, 0) strength=0.25"));
