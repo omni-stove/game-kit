@@ -25,13 +25,14 @@ namespace GameKit.Core.Tests
             Assert.That(types, Is.Unique);
         }
 
-        [TestCase(typeof(PingAim), "IsFinite")]
+        [TestCase(typeof(SpecGuard), "IsFinite")]
         [TestCase(typeof(MinimapContact), "RequireFinite")]
         [TestCase(typeof(MinimapContact), "NormalizeHeading")]
         [TestCase(typeof(MinimapContact), "DescribePose")]
         public void MarkerHelperIsPublicForGenreKits(Type type, string method)
         {
-            var found = type.GetMethod(method, BindingFlags.Public | BindingFlags.Static);
+            // IsFinite は引数の型ごとの overload があり、GetMethod(name) では曖昧になるので名前で絞る。
+            var found = type.GetMethods(BindingFlags.Public | BindingFlags.Static).FirstOrDefault(candidate => candidate.Name == method);
 
             Assert.That(found, Is.Not.Null);
         }
