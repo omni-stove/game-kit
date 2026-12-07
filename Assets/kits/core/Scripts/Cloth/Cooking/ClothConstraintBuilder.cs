@@ -110,10 +110,8 @@ namespace GameKit.Cloth
                 return false;
             }
 
-            var sine = Vector3.Dot(Vector3.Cross(first, second), edge) / Mathf.Sqrt(edgeSqr);
-            var cosine = Vector3.Dot(first, second);
-            angle = Mathf.PI + Mathf.Atan2(sine, cosine);
-            return true;
+            // 解く側が飛ばす縮んだ三角形の拘束を残さないよう、角は解く側と同じ式で、その判定も含めて求める。
+            return ClothDihedral.TryGradients(a, b, c, d, out angle, out _, out _, out _, out _);
         }
 
         private static Edge[] CollectEdges(IReadOnlyList<int> triangles)
