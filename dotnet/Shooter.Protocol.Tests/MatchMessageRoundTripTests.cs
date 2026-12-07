@@ -485,7 +485,7 @@ namespace Shooter.Protocol.Tests
             var bytes = writer.AsSegment().ToArray();
 
             // 歩く速さ (移動の値の先頭) を負にする。最後の 4 バイトは落ちる高さ、その前に移動の値が並ぶ (19 + 6 個、持ち物の値、6 + 3 + 1 + 6 個)
-            var walkSpeed = bytes.Length - _knockbackBytes - 4 - _traversalBytes - ((23 + 6 + 6 + 3 + 1 + 6) * 4) - _carryLoadBytes;
+            var walkSpeed = bytes.Length - _knockbackBytes - 4 - _traversalBytes - ((19 + 6 + 6 + 3 + 1 + 6) * 4) - _carryLoadBytes;
             System.BitConverter.TryWriteBytes(new System.Span<byte>(bytes, walkSpeed, 4), -1f);
 
             Assert.Throws<MessageReadException>(() => MatchMessages.CreateClientTable().Read(new System.ArraySegment<byte>(bytes)));
