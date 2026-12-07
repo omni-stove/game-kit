@@ -82,6 +82,18 @@ namespace Shooter.NetV2.Tests
         }
 
         [Test]
+        public void AMapChangedWithoutAVoteAfterTheNextMatchStartedIsTakenOnTheNextSnapshot()
+        {
+            _change.TryTakeChange(GameModeState.Ended, out _);
+            Assert.That(_change.TryTakeChange(GameModeState.Waiting, out _), Is.False, "a snapshot of the new match can come before the changed map");
+
+            _change.Decide("NetTest");
+
+            Assert.That(_change.TryTakeChange(GameModeState.Waiting, out var map), Is.True);
+            Assert.That(map, Is.EqualTo("NetTest"));
+        }
+
+        [Test]
         public void EnteringTheNewMapForgetsTheOldStateAndMakesItCurrent()
         {
             _change.TryTakeChange(GameModeState.Ended, out _);

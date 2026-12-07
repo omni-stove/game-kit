@@ -296,7 +296,7 @@ namespace Shooter.NetV2
 
         private void Send(Vector2 move, float climb, float yaw, bool recall, TransportChannel channel)
         {
-            _sequence = _sequence == int.MaxValue ? 0 : _sequence + 1;
+            _sequence = ClientSequence.Next(_sequence);
             _control.Deployable = DroneId.Value;
             _control.Sequence = _sequence;
             _control.Move = move;

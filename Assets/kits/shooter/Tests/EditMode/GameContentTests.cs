@@ -729,6 +729,7 @@ namespace Shooter.Tests.EditMode
                 (() => content.SoundCueSubtitlesTuning, v => content.SoundCueSubtitlesTuning = v),
                 (() => content.PartyTuning, v => content.PartyTuning = v),
                 (() => content.LobbySearchTuning, v => content.LobbySearchTuning = v),
+                (() => content.NetClientTuning, v => content.NetClientTuning = v),
                 (() => content.TutorialTuning, v => content.TutorialTuning = v),
                 (() => content.DamageTypesTuning, v => content.DamageTypesTuning = v),
             };

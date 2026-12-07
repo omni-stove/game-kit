@@ -486,6 +486,9 @@ namespace Shooter.NetV2
                 Loadout = replay ? null : _loadout,
                 Replay = replay,
                 ReplayFreeSpeed = () => KitTuning.Replay.FreeSpeed,
+                KillCamSpeed = KitTuning.Replay.KillCamSpeed,
+                ChatCapacity = KitTuning.NetClient.ChatCapacity,
+                NetStatsIntervalSeconds = KitTuning.NetClient.NetStatsIntervalSeconds,
                 LootVisuals = LootVisuals,
                 PickupVisuals = PickupVisuals,
                 LeaderMarkerVisual = LeaderMarkerVisual,
@@ -985,5 +988,11 @@ namespace Shooter.NetV2
         void Apply(SnapshotMessage snapshot);
 
         void Tick(float deltaSeconds);
+    }
+
+    // INetV2ClientPart に足さず別にするのは、マップに物を置かない部品まで書き換えずに済ませるため。
+    public interface INetV2MapPart
+    {
+        void LeaveMap();
     }
 }

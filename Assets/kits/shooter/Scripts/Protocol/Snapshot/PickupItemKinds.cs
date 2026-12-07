@@ -72,7 +72,6 @@ namespace Shooter.Protocol
             return TryGetPickupKind(itemKind, out _);
         }
 
-        // 拾い物か弾薬箱。どちらも拾う要求 (PickupRequestMessage) で使う
         public static bool IsCollectable(ObjectiveItemKind itemKind)
         {
             return itemKind == ObjectiveItemKind.AmmoCrate || IsPickup(itemKind);

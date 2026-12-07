@@ -35,7 +35,7 @@ namespace Shooter.Runtime
         private float _minKillCamSeconds = DefaultMinKillCamSeconds;
 
         [SerializeField, Min(0.01f), Tooltip("キルカム (KillCam) の再生の速さ (1 で記録どおり、0.5 で半分の速さ)")]
-        private float _killCamSpeed = 1f;
+        private float _killCamSpeed = ReplaySpec.DefaultKillCamSpeed;
 
         [SerializeField, Min(0f), Tooltip("倒れた主観 (Fallen) で倒れ切るまでの秒数")]
         private float _fallSeconds = FallenView.DefaultSeconds;

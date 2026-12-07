@@ -77,7 +77,12 @@ namespace Shooter.Server.Tests
                 ServerEventLog.MapChanged(_time, ended, _firstMap, _thirdMap),
             }));
 
-            var decided = States(2).Last();
+            var states = States(2);
+            var changed = states.Last();
+            Assert.That(changed.CandidateCount, Is.Zero, "the map changed is sent after the vote, without the candidates");
+            Assert.That(changed.ChangedMapId, Is.EqualTo(_thirdMap));
+            var decided = states[states.Count - 2];
+            Assert.That(decided.ChangedMapId, Is.Empty);
             Assert.That(decided.CandidateCount, Is.EqualTo(2));
             Assert.That(decided.MapId(1), Is.EqualTo(_thirdMap));
             Assert.That(decided.Votes(1), Is.EqualTo(2));
@@ -144,6 +149,29 @@ namespace Shooter.Server.Tests
             Assert.That(_match.HoldsMapVote, Is.False);
             Assert.That(_match.Map.Name, Is.EqualTo(_firstMap));
             Assert.That(States(1), Is.Empty);
+        }
+
+        [Test]
+        public void AMapRequestedWithoutAVoteIsSentWhenItChanges()
+        {
+            Start(restartDelaySeconds: 1f, mapVoteSeconds: 0f, _firstMap, _secondMap);
+            Join(1);
+            Join(2);
+            EndTheMatch();
+            Assert.That(_match.RequestNextMap(_secondMap), Is.True);
+            Advance(0.5f);
+            Assert.That(States(1), Is.Empty, "nothing is sent before the map changes");
+
+            Advance(0.6f);
+
+            Assert.That(_match.Map.Name, Is.EqualTo(_secondMap));
+            foreach (var id in new[] { 1, 2 })
+            {
+                var changed = States(id).Single();
+                Assert.That(changed.ChangedMapId, Is.EqualTo(_secondMap));
+                Assert.That(changed.CandidateCount, Is.Zero);
+                Assert.That(changed.ChosenIndex, Is.EqualTo(MapVoteStateMessage.NotChosen));
+            }
         }
 
         [Test]
@@ -416,6 +444,7 @@ namespace Shooter.Server.Tests
 
             copy.RemainingSeconds = message.RemainingSeconds;
             copy.ChosenIndex = message.ChosenIndex;
+            copy.ChangedMapId = message.ChangedMapId;
             return copy;
         }
 

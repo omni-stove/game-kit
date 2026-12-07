@@ -73,13 +73,13 @@ namespace Shooter.NetV2
         // 受け入れられた能力の選択を出す側。null なら枠はロードアウトの能力のまま
         internal NetV2LoadoutChooser Loadout { get; set; }
 
-        public float KillCamSpeed { get; set; } = 1f;
+        // NetV2Client は設定 (KitTuning.Replay、オフラインの PlayerDeathCamera と同じ値) から入れる
+        public float KillCamSpeed { get; set; } = ReplaySpec.DefaultKillCamSpeed;
 
-        // チャット欄に残す行の数。超えると古い行から消える
-        public int ChatCapacity { get; set; } = ClientChat.DefaultCapacity;
+        // NetV2Client は設定 (KitTuning.NetClient) から入れる
+        public int ChatCapacity { get; set; } = NetClientSpec.DefaultChatCapacity;
 
-        // 回線の値 (GameSignals.NetStats) を出し直す間隔 (秒)
-        public float NetStatsIntervalSeconds { get; set; } = NetV2NetStatsPart.DefaultIntervalSeconds;
+        public float NetStatsIntervalSeconds { get; set; } = NetClientSpec.DefaultNetStatsIntervalSeconds;
 
         // ファイルから再生する (ReplayTransport) か。再生では通報を送る相手がいないので通報の口を出さず、見方の部品を足す
         public bool Replay { get; set; }
