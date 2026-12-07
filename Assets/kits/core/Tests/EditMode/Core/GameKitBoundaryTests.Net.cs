@@ -23,6 +23,7 @@ namespace GameKit.Core.Tests
                 typeof(Same),
                 typeof(EnumRange<>),
                 typeof(InterpolationClock),
+                typeof(InterpolationClockSettings),
                 typeof(RemoteTrack<>),
                 typeof(MessageTable),
                 typeof(MessageIdRange),
@@ -35,6 +36,7 @@ namespace GameKit.Core.Tests
             new[]
             {
                 typeof(InterpolationClock),
+                typeof(InterpolationClockSettings),
                 typeof(RemoteTrack<>),
                 typeof(MessageTable),
                 typeof(MessageIdRange),
