@@ -13,7 +13,7 @@ namespace Shmup.Core.Tests
             Assert.That(Spec.Default.StepsPerSecond, Is.EqualTo(60));
             Assert.That(Spec.Default.MaxStepsPerFrame, Is.EqualTo(5));
             Assert.That(Spec.Default.StepSeconds, Is.EqualTo(1f / 60f));
-            Assert.That(BulletPool.DefaultStepSeconds, Is.EqualTo(Spec.Default.StepSeconds));
+            Assert.That(Spec.Default.StepSeconds, Is.EqualTo(BulletPool.DefaultStepSeconds));
         }
 
         [Test]
