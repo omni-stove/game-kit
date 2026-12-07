@@ -117,6 +117,7 @@ namespace Shooter.Core
             var t = Math.Min(1f, Math.Max(0f, Math.Abs(turnDegrees) / SharpCornerAngle));
             return CruiseSpeed + ((CornerSpeed - CruiseSpeed) * t);
         }
+
         private static void RequireAngle(float value, string name)
         {
             if (!(value > 0f && value <= MaxAngle))
