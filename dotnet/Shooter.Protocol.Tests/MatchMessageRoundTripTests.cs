@@ -22,8 +22,8 @@ namespace Shooter.Protocol.Tests
         private const int _slideZiplineBytes = (6 * 4) + (4 * 4);
 
         // 伏せの値の後ろに並ぶリーン 3 個・空中で跳べる回数 (4 バイト)・二段目の速さ・ジャンプの猶予・カバーへ走る速さ・カバーできる壁の高さの下限・
-        // カバーの壁を探す Ray の高さ 3 個・水泳 3 個・壁走りの入切 (1 バイト)・壁走り 4 個・パラシュート 4 個・パルクールの値・スライディングとジップラインの値
-        private const int _traversalBytes = (3 * 4) + 4 + 4 + 4 + 4 + 4 + (3 * 4) + (3 * 4) + 1 + (4 * 4) + (4 * 4) + _parkourBytes + _slideZiplineBytes;
+        // カバーの壁を探す Ray の高さ 3 個・カバーの後ろ入力の閾値と左右の遊び・上端の Ray のずらし幅・端の Ray の余り・水泳 3 個・壁走りの入切 (1 バイト)・壁走り 4 個・パラシュート 4 個・パルクールの値・スライディングとジップラインの値
+        private const int _traversalBytes = (3 * 4) + 4 + 4 + 4 + 4 + 4 + (3 * 4) + (4 * 4) + (3 * 4) + 1 + (4 * 4) + (4 * 4) + _parkourBytes + _slideZiplineBytes;
 
         private readonly MessageTable _server = MatchMessages.CreateServerTable();
         private readonly MessageTable _client = MatchMessages.CreateClientTable();
