@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using GameKit.Core;
 using GameKit.Core.Surfaces;
+using GameKit.Runtime;
 using GameKit.Runtime.Surfaces;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -258,22 +259,7 @@ namespace Shooter.Runtime
                 return;
             }
 
-            _pool.Clear(decal =>
-            {
-                if (decal.Root == null)
-                {
-                    return;
-                }
-
-                if (Application.isPlaying)
-                {
-                    Destroy(decal.Root);
-                }
-                else
-                {
-                    DestroyImmediate(decal.Root);
-                }
-            });
+            _pool.Clear(decal => UnityObjects.DestroySafely(decal.Root));
             _pool = null;
         }
 

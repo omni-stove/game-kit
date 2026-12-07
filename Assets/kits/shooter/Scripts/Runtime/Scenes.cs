@@ -27,7 +27,7 @@ namespace Shooter.Runtime
             set => _table = value;
         }
 
-        // ゲームが作ったロード画面。空なら SceneTransitionRunner の欄の画面、それも無ければ SceneCurtain を使う。
+        // ゲームが作ったロード画面。空なら SceneTransitionRunner の欄の画面、それも無ければ LoadingCurtain を使う。
         public static ILoadingScreen Screen
         {
             get => _screen;
@@ -132,15 +132,15 @@ namespace Shooter.Runtime
         // 画面は切り替えの間も残るよう、常駐する SceneTransitionRunner の子に置く。
         private static ILoadingScreen EnsureCurtain(SceneTransitionRunner runner)
         {
-            var curtain = runner.GetComponentInChildren<SceneCurtain>(true);
+            var curtain = runner.GetComponentInChildren<LoadingCurtain>(true);
             if (curtain != null)
             {
                 return curtain;
             }
 
-            var go = new GameObject(SceneCurtain.ObjectName);
+            var go = new GameObject(LoadingCurtain.ObjectName);
             go.transform.SetParent(runner.transform, false);
-            return go.AddComponent<SceneCurtain>();
+            return go.AddComponent<LoadingCurtain>();
         }
 
         // 破棄されたロード画面は Unity の == null でしか分からないので、ここで null にそろえる。

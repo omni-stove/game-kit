@@ -1,6 +1,7 @@
 using System;
 using GameKit.Core;
 using GameKit.Runtime;
+using GameKit.World;
 using Shooter.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -647,8 +648,8 @@ namespace Shooter.Runtime
 
         private static Vector3 Flatten(Vector3 v)
         {
-            v.y = 0f;
-            return v.sqrMagnitude < 1e-12f ? Vector3.zero : v.normalized;
+            WorldGeometry.TryHorizontalDirection(v.ToNumerics(), out var direction);
+            return direction.ToUnity();
         }
     }
 }

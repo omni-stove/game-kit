@@ -1,5 +1,6 @@
 using System;
 using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -88,7 +89,7 @@ namespace Shooter.Runtime
             }
             catch
             {
-                DestroySafely(root);
+                UnityObjects.DestroySafely(root);
                 throw;
             }
         }
@@ -262,28 +263,11 @@ namespace Shooter.Runtime
                     part.AddComponent<SphereCollider>().radius = 0.5f;
                     break;
                 default:
-                    DestroySafely(part);
+                    UnityObjects.DestroySafely(part);
                     throw new ArgumentOutOfRangeException(nameof(shape), shape, "only Capsule and Sphere parts are supported");
             }
 
             return part;
-        }
-
-        private static void DestroySafely(UnityEngine.Object target)
-        {
-            if (target == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
-            }
         }
     }
 }

@@ -54,23 +54,6 @@ namespace Shooter.Runtime
             return cache;
         }
 
-        internal static void DestroyOwned(Object owned)
-        {
-            if (owned == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                Object.Destroy(owned);
-            }
-            else
-            {
-                Object.DestroyImmediate(owned);
-            }
-        }
-
         private static void Attach<T>(ViewmodelPresenter presenter, bool enabled)
             where T : Component
         {

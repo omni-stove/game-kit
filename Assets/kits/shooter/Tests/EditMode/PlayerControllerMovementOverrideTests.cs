@@ -242,8 +242,10 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void AStepRejectsNonFiniteValues()
         {
-            Assert.Throws<ArgumentException>(() => MovementOverrideStep.Move(new Vector3(float.NaN, 0f, 0f), Vector3.zero));
-            Assert.Throws<ArgumentException>(() => MovementOverrideStep.Move(Vector3.zero, new Vector3(0f, float.PositiveInfinity, 0f)));
+            Assert.Throws<ArgumentOutOfRangeException>(() => MovementOverrideStep.Move(new Vector3(float.NaN, 0f, 0f), Vector3.zero));
+            Assert.Throws<ArgumentOutOfRangeException>(() => MovementOverrideStep.Move(Vector3.zero, new Vector3(0f, float.PositiveInfinity, 0f)));
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => new MovementOverrideStep(Vector3.zero, Vector3.zero, position: new Vector3(0f, 0f, float.NegativeInfinity)));
             Assert.Throws<ArgumentException>(() => new MovementOverrideStep(Vector3.zero, Vector3.zero, yawDegrees: float.NaN));
             Assert.Throws<ArgumentNullException>(() => _player.RegisterMovementOverride(null));
             Assert.Throws<ArgumentNullException>(() => _player.UnregisterMovementOverride(null));

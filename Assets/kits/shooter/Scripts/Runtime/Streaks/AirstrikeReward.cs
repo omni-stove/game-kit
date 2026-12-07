@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using GameKit.Runtime;
+using GameKit.World;
 using Shooter.Core;
 using UnityEngine;
 
@@ -23,7 +24,7 @@ namespace Shooter.Runtime
         // targeting を渡すと、探し始めを使った人の高さにし、探す幅を max(viewHeight, dropHeight) にする。空なら選んだ高さから dropHeight で探す。
         public Vector3 Call(Vector3 target, float headingDegrees, StreakAirstrikeSpec spec, string weaponId, System.Random random, StreakTargetingSpec targeting = null)
         {
-            if (!IsFinite(target))
+            if (!WorldGeometry.IsFinite(target.ToNumerics()))
             {
                 throw new ArgumentOutOfRangeException(nameof(target), target, "target must be finite");
             }
@@ -112,13 +113,6 @@ namespace Shooter.Runtime
             }
 
             return point;
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return !float.IsNaN(value.x) && !float.IsInfinity(value.x)
-                && !float.IsNaN(value.y) && !float.IsInfinity(value.y)
-                && !float.IsNaN(value.z) && !float.IsInfinity(value.z);
         }
 
         private readonly struct Strike

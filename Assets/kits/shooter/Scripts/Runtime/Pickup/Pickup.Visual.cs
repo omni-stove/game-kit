@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -112,7 +113,7 @@ namespace Shooter.Runtime
                 return;
             }
 
-            DestroySafely(_lookTarget.gameObject);
+            UnityObjects.DestroySafely(_lookTarget.gameObject);
             _lookTarget = null;
         }
 

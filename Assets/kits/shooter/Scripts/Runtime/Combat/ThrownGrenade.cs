@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -141,7 +142,7 @@ namespace Shooter.Runtime
             }
             catch
             {
-                DestroySafely(go);
+                UnityObjects.DestroySafely(go);
                 throw;
             }
         }
@@ -324,7 +325,7 @@ namespace Shooter.Runtime
             }
             finally
             {
-                DestroySafely(gameObject);
+                UnityObjects.DestroySafely(gameObject);
             }
 
             return result;
@@ -377,23 +378,6 @@ namespace Shooter.Runtime
             }
 
             return material;
-        }
-
-        private static void DestroySafely(UnityEngine.Object target)
-        {
-            if (target == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
-            }
         }
     }
 
