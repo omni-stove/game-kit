@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Arena.Core;
 using Arena.Runtime;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using DataFileSet = GameKit.Runtime.DataFileSet;
+using SceneBuilderSteps = GameKit.Editor.SceneBuilderSteps;
 
 namespace Arena.Editor
 {
@@ -15,6 +16,9 @@ namespace Arena.Editor
     {
         public const string MenuPath = "Tools/Game Kit/Arena/Build Scene";
         public const string ScenePathArgument = "-arenaScenePath";
+
+        // ログと例外に出すシーンの種類。
+        public const string SceneKind = "arena";
 
         // キットは Packages の下に入ると書き込めないので、既定の保存先はキットの外の Assets に置く。
         public const string DefaultScenePath = "Assets/Arena/Scenes/Arena.unity";
@@ -56,29 +60,12 @@ namespace Arena.Editor
             return GameKit.Editor.ScenePathArgument.Resolve(args, argument, defaultPath);
         }
 
-        public static void ValidateScenePath(string path)
-        {
-            if (string.IsNullOrWhiteSpace(path))
-            {
-                throw new ArgumentException("the scene path must not be empty", nameof(path));
-            }
-
-            if (!path.StartsWith("Assets/", StringComparison.Ordinal)
-                || !path.EndsWith(".unity", StringComparison.Ordinal)
-                || path.Contains("//")
-                || Array.IndexOf(path.Split('/'), "..") >= 0
-                || Array.IndexOf(path.Split('/'), ".") >= 0)
-            {
-                throw new ArgumentException("the scene path must be a .unity file under Assets/ without '.', '..' or empty folders: '" + path + "'", nameof(path));
-            }
-        }
-
         public static Content LoadContent()
         {
-            return LoadContent(new Files());
+            return LoadContent(ResourcePaths.NewFiles());
         }
 
-        public static Content LoadContent(Files files)
+        public static Content LoadContent(DataFileSet files)
         {
             var problems = new List<string>();
             var content = Bootstrap.LoadContent(files, problems);
@@ -92,36 +79,28 @@ namespace Arena.Editor
 
         public static Scene BuildScene(string path)
         {
-            return BuildScene(path, new Files());
+            return BuildScene(path, ResourcePaths.NewFiles());
         }
 
         // ゲームの JSON をブートストラップの差し替えの欄に入れて組む。Play で同じファイルを読み直すので、シーンの見た目と遊ぶ中身が揃う。
-        public static Scene BuildScene(string path, Files files)
+        public static Scene BuildScene(string path, DataFileSet files)
         {
             return BuildScene(path, files, null);
         }
 
         // configure はステージを置く前に、組んだブートストラップの設定 (セーブのスロットなど) を替えるために呼ぶ。null なら替えない。
-        public static Scene BuildScene(string path, Files files, Action<Bootstrap> configure)
+        public static Scene BuildScene(string path, DataFileSet files, Action<Bootstrap> configure)
         {
-            ValidateScenePath(path);
+            // Begin より前に確かめるのは、誤った引数でフォルダを作ったり開いているシーンを閉じたりしないため。
+            GameKit.Editor.ScenePathArgument.Validate(path);
             if (files == null)
             {
                 throw new ArgumentNullException(nameof(files));
             }
 
-            if (EditorApplication.isPlayingOrWillChangePlaymode)
-            {
-                throw new InvalidOperationException("leave Play Mode before building the arena scene");
-            }
-
-            EnsureFolder(Path.GetDirectoryName(path)?.Replace('\\', '/'));
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var scene = SceneBuilderSteps.Begin(path, SceneKind);
             PopulateScene(scene, LoadContent(files), files, configure);
-            if (!EditorSceneManager.SaveScene(scene, path))
-            {
-                throw new IOException("the arena scene could not be saved to '" + path + "'");
-            }
+            SceneBuilderSteps.Save(scene, path, SceneKind);
 
             Debug.Log($"{Log.Tag} built '{path}'; press Play, pick the parts with the arrow keys and press Enter to fight the next opponent, "
                 + "move with WASD or the left stick, jump with Space, air dash with Shift, shoot the gun, bomb and pod with J, K and L, "
@@ -131,15 +110,15 @@ namespace Arena.Editor
 
         public static Bootstrap PopulateScene(Scene scene, Content content)
         {
-            return PopulateScene(scene, content, new Files());
+            return PopulateScene(scene, content, ResourcePaths.NewFiles());
         }
 
-        public static Bootstrap PopulateScene(Scene scene, Content content, Files files)
+        public static Bootstrap PopulateScene(Scene scene, Content content, DataFileSet files)
         {
             return PopulateScene(scene, content, files, null);
         }
 
-        public static Bootstrap PopulateScene(Scene scene, Content content, Files files, Action<Bootstrap> configure)
+        public static Bootstrap PopulateScene(Scene scene, Content content, DataFileSet files, Action<Bootstrap> configure)
         {
             if (files == null)
             {
@@ -202,24 +181,6 @@ namespace Arena.Editor
             bootstrap.Wire(stage, camera);
             EditorSceneManager.MarkSceneDirty(scene);
             return bootstrap;
-        }
-
-        private static void EnsureFolder(string folder)
-        {
-            if (string.IsNullOrEmpty(folder) || AssetDatabase.IsValidFolder(folder))
-            {
-                return;
-            }
-
-            var slash = folder.LastIndexOf('/');
-            var parent = slash > 0 ? folder.Substring(0, slash) : null;
-            if (parent == null)
-            {
-                throw new ArgumentException("the folder must be under Assets: '" + folder + "'", nameof(folder));
-            }
-
-            EnsureFolder(parent);
-            AssetDatabase.CreateFolder(parent, folder.Substring(slash + 1));
         }
     }
 }

@@ -1,13 +1,12 @@
 using System;
 using System.Collections.Generic;
 using Arena.Core;
+using GameKit.Runtime;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using Object = UnityEngine.Object;
 
 namespace Arena.Runtime
 {
-    // プロジェクト全体の Input Actions を使わないのは、キットを入れたプロジェクトごとに中身が違い、キットの動きを決められないため。
     public sealed class Controls : IDisposable
     {
         public const string MapName = "Arena";
@@ -24,69 +23,52 @@ namespace Arena.Runtime
             MoveAction, JumpAction, DashAction, GunAction, BombAction, PodAction, RestartAction,
         };
 
-        private readonly InputActionMap _map;
-        private bool _disposed;
+        private readonly KitControls _controls;
 
         public Controls(InputActionAsset actions)
+            : this(new KitControls(actions, MapName, ActionNames))
         {
-            Actions = actions != null ? actions : throw new ArgumentNullException(nameof(actions));
-            _map = actions.FindActionMap(MapName, false)
-                ?? throw new ArgumentException("the input actions have no map '" + MapName + "'", nameof(actions));
-            foreach (var name in ActionNames)
-            {
-                if (_map.FindAction(name, false) == null)
-                {
-                    throw new ArgumentException("the map '" + MapName + "' has no action '" + name + "'", nameof(actions));
-                }
-            }
         }
 
-        public InputActionAsset Actions { get; }
+        private Controls(KitControls controls)
+        {
+            _controls = controls;
+        }
 
-        public InputAction Move => _map.FindAction(MoveAction, true);
+        public InputActionAsset Actions => _controls.Actions;
 
-        public InputAction Jump => _map.FindAction(JumpAction, true);
+        public InputAction Move => _controls[MoveAction];
 
-        public InputAction Dash => _map.FindAction(DashAction, true);
+        public InputAction Jump => _controls[JumpAction];
 
-        public InputAction Gun => _map.FindAction(GunAction, true);
+        public InputAction Dash => _controls[DashAction];
 
-        public InputAction Bomb => _map.FindAction(BombAction, true);
+        public InputAction Gun => _controls[GunAction];
 
-        public InputAction Pod => _map.FindAction(PodAction, true);
+        public InputAction Bomb => _controls[BombAction];
 
-        public InputAction Restart => _map.FindAction(RestartAction, true);
+        public InputAction Pod => _controls[PodAction];
+
+        public InputAction Restart => _controls[RestartAction];
 
         public static InputActionAsset Parse(string json)
         {
-            return GameKit.Runtime.InputActionsJson.Parse(json);
+            return InputActionsJson.Parse(json);
         }
 
         public static Controls Load(string json)
         {
-            var actions = Parse(json);
-            try
-            {
-                return new Controls(actions);
-            }
-            catch
-            {
-                Destroy(actions);
-                throw;
-            }
+            return new Controls(KitControls.Load(json, MapName, ActionNames));
         }
 
         public void Enable()
         {
-            if (!_disposed)
-            {
-                _map.Enable();
-            }
+            _controls.Enable();
         }
 
         public void Disable()
         {
-            _map.Disable();
+            _controls.Disable();
         }
 
         // 跳ぶ・ダッシュを押した瞬間でなく押している間で渡すのは、押した刻みの見分けを Robot が持ち、相手の思考と同じ渡し方にするため。
@@ -105,32 +87,7 @@ namespace Arena.Runtime
 
         public void Dispose()
         {
-            if (_disposed)
-            {
-                return;
-            }
-
-            Disable();
-            _disposed = true;
-            Destroy(Actions);
-        }
-
-        private static void Destroy(Object asset)
-        {
-            if (asset == null)
-            {
-                return;
-            }
-
-            // EditMode のテストでは Destroy が使えないので、Play 中でないときは DestroyImmediate で消す。
-            if (Application.isPlaying)
-            {
-                Object.Destroy(asset);
-            }
-            else
-            {
-                Object.DestroyImmediate(asset);
-            }
+            _controls.Dispose();
         }
     }
 }

@@ -8,16 +8,6 @@ namespace Arena.Core
     {
         public const string Tag = "[Arena]";
 
-        public static string SourceMissing(string name)
-        {
-            return Tag + " no '" + name + "' was found; using the built-in defaults";
-        }
-
-        public static string SourceRejected(string message)
-        {
-            return Tag + " " + message + "; using the built-in defaults";
-        }
-
         public static string SaveFailed(string slot, string message)
         {
             return Tag + " the owned parts could not be saved to '" + slot + "': " + message + "; the loadout is kept until the game ends";
@@ -40,11 +30,6 @@ namespace Arena.Core
             var line = Tag + " tournament " + outcome + ": " + cleared.ToString(CultureInfo.InvariantCulture) + "/"
                 + rounds.ToString(CultureInfo.InvariantCulture) + " rounds won";
             return string.IsNullOrEmpty(rewardPartId) ? line : line + ", got '" + rewardPartId + "'";
-        }
-
-        public static string ContentRejected(string message)
-        {
-            return Tag + " the JSON files do not fit together (" + message + "); using the built-in defaults for all of them";
         }
 
         // 選んだ機体やステージの id が読んだ JSON に無く、別のものに替えて遊ぶとき。

@@ -1,6 +1,4 @@
-using System;
 using System.Collections.Generic;
-using System.Numerics;
 using GameKit.Core;
 
 namespace Arena.Core
@@ -21,6 +19,9 @@ namespace Arena.Core
         public const string CenterItem = "center";
         public const string SizeItem = "size";
 
+        // 出る位置は床の上の点なので、誤りの文には y でなく z と示す。
+        public const string SpawnAxes = "x, z";
+
         private const string _kind = "arena stages JSON";
 
         public static IReadOnlyList<string> ItemNames { get; } = new[] { StagesItem };
@@ -37,7 +38,8 @@ namespace Arena.Core
         {
             return SpecJsonReader.Read<IReadOnlyList<StageSpec>>(text, sourceName, _kind, ItemNames, fields =>
             {
-                var stages = SpecJsonReader.ReadList(fields, StagesItem, StageItemNames, ReadStage);
+                var stages = SpecJsonReader.ReadUniqueList(
+                    fields, StagesItem, IdItem, StageItemNames, ReadStage, stage => stage.Id, "stage", MissingList.UseDefault);
                 if (stages == null)
                 {
                     return StageSpec.Defaults;
@@ -46,15 +48,6 @@ namespace Arena.Core
                 if (stages.Count == 0)
                 {
                     throw fields.Rejected(fields.ItemPath(StagesItem), "a match needs at least one stage; leave " + StagesItem + " out to use the built-in stages");
-                }
-
-                var ids = new HashSet<string>(StringComparer.Ordinal);
-                for (var i = 0; i < stages.Count; i++)
-                {
-                    if (!ids.Add(stages[i].Id))
-                    {
-                        throw fields.Rejected(fields.ElementPath(StagesItem, i) + "." + IdItem, "id '" + stages[i].Id + "' is used by more than one stage");
-                    }
                 }
 
                 return stages;
@@ -67,7 +60,7 @@ namespace Arena.Core
             fields.Require(WidthItem);
             fields.Require(DepthItem);
             fields.Require(SpawnsItem);
-            var spawns = ReadSpawns(fields);
+            var spawns = fields.ReadVector2List(SpawnsItem, SpawnAxes);
             var obstacles = SpecJsonReader.ReadList(fields, ObstaclesItem, ObstacleItemNames, ReadObstacle);
             return new StageSpec(
                 id,
@@ -78,25 +71,6 @@ namespace Arena.Core
                 obstacles,
                 fields.ReadFloat(WallHeightItem, StageSpec.DefaultWallHeight),
                 fields.ReadFloat(WallThicknessItem, StageSpec.DefaultWallThickness));
-        }
-
-        private static List<Vector2> ReadSpawns(ServerDataJson.Fields fields)
-        {
-            var nodes = fields.Array(SpawnsItem);
-            var spawns = new List<Vector2>(nodes.Count);
-            for (var i = 0; i < nodes.Count; i++)
-            {
-                var item = fields.ElementPath(SpawnsItem, i);
-                var node = nodes[i];
-                if (node.Kind != JsonNodeKind.Array || node.Elements.Count != 2)
-                {
-                    throw fields.Invalid(item, node, "must be an array of 2 numbers (x, z), but is " + node.Describe());
-                }
-
-                spawns.Add(new Vector2(fields.ToFloat(item + "[0]", node.Elements[0]), fields.ToFloat(item + "[1]", node.Elements[1])));
-            }
-
-            return spawns;
         }
 
         private static StageBox ReadObstacle(ServerDataJson.Fields fields)

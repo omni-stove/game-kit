@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 
 namespace Arena.Core
 {
@@ -66,7 +67,7 @@ namespace Arena.Core
         {
             var count = PartSlots.All.Count;
             var index = IndexOfSlot(SelectedSlot);
-            SelectedSlot = PartSlots.All[Wrap(index + step, count)];
+            SelectedSlot = PartSlots.All[MenuFocus.Move(index, step, count)];
         }
 
         // 持っていない・一覧に無い・別のスロットのパーツは選ばず false を返す。
@@ -106,7 +107,7 @@ namespace Arena.Core
                 }
             }
 
-            var next = index < 0 ? (step >= 0 ? 0 : choices.Count - 1) : Wrap(index + step, choices.Count);
+            var next = MenuFocus.Move(index, step, choices.Count);
             var id = choices[next].Id;
             if (string.Equals(id, current, StringComparison.Ordinal))
             {
@@ -166,12 +167,6 @@ namespace Arena.Core
             }
 
             throw new ArgumentOutOfRangeException(nameof(slot), slot, "is not a defined PartSlot");
-        }
-
-        private static int Wrap(int index, int count)
-        {
-            var wrapped = index % count;
-            return wrapped < 0 ? wrapped + count : wrapped;
         }
     }
 }

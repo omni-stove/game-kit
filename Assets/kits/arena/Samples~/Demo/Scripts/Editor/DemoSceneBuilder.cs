@@ -6,8 +6,9 @@ using Arena.Runtime;
 using UnityEditor;
 using UnityEditor.Compilation;
 using UnityEditor.SceneManagement;
-using UnityEngine;
 using UnityEngine.SceneManagement;
+using DataFileSet = GameKit.Runtime.DataFileSet;
+using KitDataPaths = GameKit.Runtime.KitDataPaths;
 
 namespace Arena.Samples.Demo.Editor
 {
@@ -86,18 +87,18 @@ namespace Arena.Samples.Demo.Editor
         }
 
         // 1 つでも欠けていればキットのファイルで黙って組まれてしまうので、組む前に断る。
-        public static Files LoadFiles()
+        public static DataFileSet LoadFiles()
         {
-            var files = Files.FromResources(ResourcesFolder);
+            var files = ResourcePaths.FilesIn(ResourcesFolder);
             var missing = new List<string>();
-            Check(files.Tuning, ResourcePaths.TuningFile, missing);
-            Check(files.Parts, ResourcePaths.PartsFile, missing);
-            Check(files.Robots, ResourcePaths.RobotsFile, missing);
-            Check(files.Stages, ResourcePaths.StagesFile, missing);
-            Check(files.Behaviors, ResourcePaths.BehaviorsFile, missing);
-            Check(files.Starter, ResourcePaths.StarterFile, missing);
-            Check(files.Tournament, ResourcePaths.TournamentFile, missing);
-            Check(files.InputActions, ResourcePaths.InputActionsFile, missing);
+            foreach (var name in files.Names)
+            {
+                if (!files.IsSet(name))
+                {
+                    missing.Add(name + KitDataPaths.JsonExtension);
+                }
+            }
+
             if (missing.Count > 0)
             {
                 throw new InvalidOperationException(
@@ -131,14 +132,6 @@ namespace Arena.Samples.Demo.Editor
             }
 
             bootstrap.UseSaveSlots(PartsSlot, ProgressSlot);
-        }
-
-        private static void Check(TextAsset asset, string file, List<string> missing)
-        {
-            if (asset == null)
-            {
-                missing.Add(file + ".json");
-            }
         }
     }
 }
