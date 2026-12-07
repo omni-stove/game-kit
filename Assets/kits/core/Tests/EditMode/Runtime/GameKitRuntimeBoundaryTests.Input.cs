@@ -18,6 +18,9 @@ namespace GameKit.Runtime.Tests
             typeof(TouchControlsLoader),
             typeof(TouchControlsLog),
             typeof(TouchShapes),
+            typeof(PlayerBindings),
+            typeof(PlayerBindingsOptions),
+            typeof(KeySharing),
         };
     }
 }

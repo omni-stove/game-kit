@@ -13,6 +13,11 @@ namespace GameKit.Runtime.Tests
             typeof(IPhotoCapture),
             typeof(ScreenshotPhotoCapture),
             typeof(SaveThumbnailCapture),
+            typeof(PhotoModeCamera),
+            typeof(DeathCamView),
+            typeof(ICameraBorrowRig),
+            typeof(StandInCameraRig),
+            typeof(CameraWallCheck),
         };
 
         [Test]

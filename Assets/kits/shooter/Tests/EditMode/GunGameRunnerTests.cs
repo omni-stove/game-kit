@@ -150,6 +150,41 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheLadderChoosesWhichMeleeWeaponEveryoneHolds()
+        {
+            const string macheteId = "7a1c9e30-2f4b-4d8a-b6e5-19c3d0f84a27";
+            var machete = Weapon(
+                "Machete",
+                new WeaponSpec(macheteId, "Machete", WeaponCategory.Handgun, FireMode.Semi, 1, 0, 0.5f, 0.1f, 100, 2f, DamageFalloff.None));
+            _ladder.SetMeleeWeapons(new[] { _knife, machete });
+            _ladder.EquippedMeleeIndex = 1;
+            var player = Member("Player", 0);
+            var bot = Member("Bot-1", 1);
+            var melee = player.gameObject.AddComponent<MeleeController>();
+
+            Begin(player, bot);
+
+            Assert.That(_ladder.EquippedMeleeWeapon, Is.SameAs(machete));
+            Assert.That(melee.MeleeWeapon, Is.SameAs(machete));
+            Assert.That(melee.StrikeWeaponId, Is.EqualTo(macheteId));
+            Assert.That(_runner.GunGame.Ladder.IsMelee(KnifeId), Is.True, "every melee weapon still demotes");
+        }
+
+        [Test]
+        public void AMeleeIndexOutsideTheMeleeWeaponsIsRejected()
+        {
+            _ladder.EquippedMeleeIndex = 1;
+
+            Assert.That(_ladder.EquippedMeleeWeapon, Is.Null);
+            Assert.Throws<WeaponDefinitionException>(() => _ladder.ToLadder());
+            Assert.Throws<InvalidOperationException>(() => _runner.CreateGunGameSession());
+
+            _ladder.SetMeleeWeapons(null);
+            Assert.That(_ladder.EquippedMeleeWeapon, Is.Null, "without melee weapons nothing is held");
+            Assert.DoesNotThrow(() => _ladder.ToLadder());
+        }
+
+        [Test]
         public void AKillWithTheLastWeaponWinsAndLogsTheWinner()
         {
             var player = Member("Player", 0);

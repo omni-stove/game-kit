@@ -1536,7 +1536,7 @@ namespace Shooter.Runtime
             if (_bindings != null)
             {
                 var seen = new HashSet<string>(StringComparer.Ordinal);
-                foreach (var slot in PlayerBindings.Slots)
+                foreach (var slot in _bindings.RebindSlots)
                 {
                     if (seen.Add(slot.ActionName + "/" + slot.Part))
                     {
@@ -1616,9 +1616,9 @@ namespace Shooter.Runtime
             }
         }
 
-        private static bool IsListed(RebindSlot slot)
+        private bool IsListed(RebindSlot slot)
         {
-            foreach (var listed in PlayerBindings.Slots)
+            foreach (var listed in _bindings.RebindSlots)
             {
                 if (listed.Equals(slot))
                 {

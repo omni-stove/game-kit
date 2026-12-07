@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using GameKit.Core;
+using GameKit.Runtime;
 using NUnit.Framework;
 using Shooter.Core;
 using Shooter.Runtime;
@@ -487,7 +488,7 @@ namespace Shooter.Tests.EditMode
             var uninitialized = bare.AddComponent<SecurityCamera>();
             Assert.Throws<System.InvalidOperationException>(() => uninitialized.Tick(Step, false));
             Assert.Throws<System.ArgumentNullException>(() => uninitialized.Initialize(CameraId, null, null));
-            Assert.That(uninitialized.Id, Is.EqualTo("Bare"), "an empty id falls back to the object name");
+            Assert.That(uninitialized.Id, Is.Empty, "an empty id does not fall back to the object name");
         }
     }
 }
