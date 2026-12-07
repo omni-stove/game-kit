@@ -592,7 +592,16 @@ namespace Adv.Runtime
                 return;
             }
 
-            Tick(Controls.Read(), Time.deltaTime);
+            var command = Controls.Read();
+            if (command == NovelCommand.Advance && _camera != null && Controls.AdvancedByPointer(out var pixel))
+            {
+                // 背景はカメラの映す範囲いっぱいに広がるので、カメラの割合を背景の割合として渡す。割合は左上が原点。
+                var viewport = _camera.ScreenToViewportPoint(pixel);
+                TickPressAt(viewport.x, 1f - viewport.y, Time.deltaTime);
+                return;
+            }
+
+            Tick(command, Time.deltaTime);
         }
 
         private void EnsureWindow()
@@ -816,7 +825,7 @@ namespace Adv.Runtime
                 return;
             }
 
-            var speaker = Cast.FindSpeaker(line.SpeakerKey);
+            var speaker = Cast.FindSpeaker(line.SpeakerId);
             if (speaker != null && speaker.ExpressionIds.Count > 0 && line.ExpressionId.Length > 0 && !speaker.HasExpression(line.ExpressionId))
             {
                 Debug.LogWarning(Log.UnknownExpression(speaker.Id, line.ExpressionId), this);

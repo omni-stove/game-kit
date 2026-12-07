@@ -100,8 +100,8 @@ namespace Adv.Runtime
             {
                 save = CaseSaveJson.FromJson(slot.Data);
 
-                // 前の事件を外す前に、知らせを誰にも渡さない進み具合で戻せるかを確かめる。合わない保存で遊んでいる事件を失わないため。
-                new CaseProgress(Content).Restore(save.State);
+                // 前の事件を外す前に確かめる。合わない保存で遊んでいる事件を失わないため。
+                new CaseProgress(Content).Check(save.State);
             });
             if (!loaded)
             {

@@ -39,6 +39,13 @@ namespace Adv.Core
                     "script '" + Scripts.Scripts[scriptIndex].Id + "' command " + commandIndex.ToString(CultureInfo.InvariantCulture) + " gives or takes the unknown evidence '" + evidenceId + "'",
                     nameof(scripts));
             }
+
+            if (TryFindUnknownSpeaker(Scripts, id => _characters.Contains(id), out scriptIndex, out commandIndex, out var speakerId))
+            {
+                throw new ArgumentException(
+                    "script '" + Scripts.Scripts[scriptIndex].Id + "' command " + commandIndex.ToString(CultureInfo.InvariantCulture) + " is spoken by the unknown character '" + speakerId + "'",
+                    nameof(scripts));
+            }
         }
 
         public IReadOnlyList<CharacterSpec> Characters => _characters.Items;
@@ -108,6 +115,41 @@ namespace Adv.Core
             scriptIndex = -1;
             commandIndex = -1;
             evidenceId = null;
+            return false;
+        }
+
+        // 話者の Id を書き違えると立ち絵が黙って出なくなるので、人物に無い Id を書いた台詞を探す。
+        public static bool TryFindUnknownSpeaker(
+            StoryScriptSpec scripts, Func<string, bool> isKnown, out int scriptIndex, out int commandIndex, out string speakerId)
+        {
+            if (scripts == null)
+            {
+                throw new ArgumentNullException(nameof(scripts));
+            }
+
+            if (isKnown == null)
+            {
+                throw new ArgumentNullException(nameof(isKnown));
+            }
+
+            for (var s = 0; s < scripts.Scripts.Count; s++)
+            {
+                var commands = scripts.Scripts[s].Commands;
+                for (var c = 0; c < commands.Count; c++)
+                {
+                    if (commands[c].Data is StoryLine line && line.SpeakerId.Length > 0 && !isKnown(line.SpeakerId))
+                    {
+                        scriptIndex = s;
+                        commandIndex = c;
+                        speakerId = line.SpeakerId;
+                        return true;
+                    }
+                }
+            }
+
+            scriptIndex = -1;
+            commandIndex = -1;
+            speakerId = null;
             return false;
         }
     }

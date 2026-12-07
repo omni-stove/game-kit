@@ -4,15 +4,15 @@
             "id": "opening",
             "commands": [
                 { "type": "line", "lineKey": "line.opening.1" },
-                { "type": "line", "speakerKey": "character.owner", "lineKey": "line.opening.2", "expressionId": "worried" },
-                { "type": "line", "speakerKey": "character.detective", "lineKey": "line.opening.3", "expressionId": "calm" },
+                { "type": "line", "speakerKey": "character.owner", "speakerId": "owner", "lineKey": "line.opening.2", "expressionId": "worried" },
+                { "type": "line", "speakerKey": "character.detective", "speakerId": "detective", "lineKey": "line.opening.3", "expressionId": "calm" },
                 { "type": "choice", "options": [
                     { "lineKey": "option.opening.accept", "to": "accept" },
                     { "lineKey": "option.opening.fee", "to": "fee" }
                 ] },
-                { "label": "fee", "type": "line", "speakerKey": "character.detective", "lineKey": "line.opening.fee", "expressionId": "sharp" },
-                { "label": "accept", "type": "line", "speakerKey": "character.owner", "lineKey": "line.opening.accept", "expressionId": "relieved" },
-                { "type": "line", "speakerKey": "character.detective", "lineKey": "line.opening.4", "expressionId": "calm" }
+                { "label": "fee", "type": "line", "speakerKey": "character.detective", "speakerId": "detective", "lineKey": "line.opening.fee", "expressionId": "sharp" },
+                { "label": "accept", "type": "line", "speakerKey": "character.owner", "speakerId": "owner", "lineKey": "line.opening.accept", "expressionId": "relieved" },
+                { "type": "line", "speakerKey": "character.detective", "speakerId": "detective", "lineKey": "line.opening.4", "expressionId": "calm" }
             ]
         },
         {
@@ -39,7 +39,7 @@
             "commands": [
                 { "type": "line", "lineKey": "line.examine.apron" },
                 { "type": "give", "itemId": "receipt" },
-                { "type": "line", "speakerKey": "character.detective", "lineKey": "line.examine.apron.2", "expressionId": "sharp" }
+                { "type": "line", "speakerKey": "character.detective", "speakerId": "detective", "lineKey": "line.examine.apron.2", "expressionId": "sharp" }
             ]
         },
         {
@@ -57,84 +57,84 @@
         {
             "id": "talk.owner.watch",
             "commands": [
-                { "type": "line", "speakerKey": "character.owner", "lineKey": "line.talk.owner.watch", "expressionId": "worried" }
+                { "type": "line", "speakerKey": "character.owner", "speakerId": "owner", "lineKey": "line.talk.owner.watch", "expressionId": "worried" }
             ]
         },
         {
             "id": "talk.owner.clerk",
             "commands": [
-                { "type": "line", "speakerKey": "character.owner", "lineKey": "line.talk.owner.clerk.1", "expressionId": "worried" },
-                { "type": "line", "speakerKey": "character.owner", "lineKey": "line.talk.owner.clerk.2", "expressionId": "worried" },
+                { "type": "line", "speakerKey": "character.owner", "speakerId": "owner", "lineKey": "line.talk.owner.clerk.1", "expressionId": "worried" },
+                { "type": "line", "speakerKey": "character.owner", "speakerId": "owner", "lineKey": "line.talk.owner.clerk.2", "expressionId": "worried" },
                 { "type": "set", "changes": [{ "flag": "heard.storeroom" }] }
             ]
         },
         {
             "id": "talk.clerk.night",
             "commands": [
-                { "type": "line", "speakerKey": "character.clerk", "lineKey": "line.talk.clerk.night", "expressionId": "calm" }
+                { "type": "line", "speakerKey": "character.clerk", "speakerId": "clerk", "lineKey": "line.talk.clerk.night", "expressionId": "calm" }
             ]
         },
         {
             "id": "gather",
             "commands": [
-                { "type": "line", "speakerKey": "character.detective", "lineKey": "line.gather.1", "expressionId": "sharp" },
-                { "type": "line", "speakerKey": "character.clerk", "lineKey": "line.gather.2", "expressionId": "calm" }
+                { "type": "line", "speakerKey": "character.detective", "speakerId": "detective", "lineKey": "line.gather.1", "expressionId": "sharp" },
+                { "type": "line", "speakerKey": "character.clerk", "speakerId": "clerk", "lineKey": "line.gather.2", "expressionId": "calm" }
             ]
         },
         {
             "id": "shake.close",
             "commands": [
-                { "type": "line", "speakerKey": "character.detective", "lineKey": "line.shake.close.1", "expressionId": "calm" },
-                { "type": "line", "speakerKey": "character.clerk", "lineKey": "line.shake.close.2", "expressionId": "calm" }
+                { "type": "line", "speakerKey": "character.detective", "speakerId": "detective", "lineKey": "line.shake.close.1", "expressionId": "calm" },
+                { "type": "line", "speakerKey": "character.clerk", "speakerId": "clerk", "lineKey": "line.shake.close.2", "expressionId": "calm" }
             ]
         },
         {
             "id": "shake.open",
             "commands": [
-                { "type": "line", "speakerKey": "character.detective", "lineKey": "line.shake.open.1", "expressionId": "sharp" },
-                { "type": "line", "speakerKey": "character.clerk", "lineKey": "line.shake.open.2", "expressionId": "nervous" },
+                { "type": "line", "speakerKey": "character.detective", "speakerId": "detective", "lineKey": "line.shake.open.1", "expressionId": "sharp" },
+                { "type": "line", "speakerKey": "character.clerk", "speakerId": "clerk", "lineKey": "line.shake.open.2", "expressionId": "nervous" },
                 { "type": "set", "changes": [{ "flag": "pressed.open" }] }
             ]
         },
         {
             "id": "shake.key",
             "commands": [
-                { "type": "line", "speakerKey": "character.detective", "lineKey": "line.shake.key", "expressionId": "sharp" }
+                { "type": "line", "speakerKey": "character.detective", "speakerId": "detective", "lineKey": "line.shake.key", "expressionId": "sharp" }
             ]
         },
         {
             "id": "trial.miss",
             "commands": [
-                { "type": "line", "speakerKey": "character.detective", "lineKey": "line.trial.miss", "expressionId": "surprised" }
+                { "type": "line", "speakerKey": "character.detective", "speakerId": "detective", "lineKey": "line.trial.miss", "expressionId": "surprised" }
             ]
         },
         {
             "id": "trial.clear",
             "commands": [
-                { "type": "line", "speakerKey": "character.detective", "lineKey": "line.trial.clear.1", "expressionId": "sharp" },
-                { "type": "line", "speakerKey": "character.clerk", "lineKey": "line.trial.clear.2", "expressionId": "nervous" }
+                { "type": "line", "speakerKey": "character.detective", "speakerId": "detective", "lineKey": "line.trial.clear.1", "expressionId": "sharp" },
+                { "type": "line", "speakerKey": "character.clerk", "speakerId": "clerk", "lineKey": "line.trial.clear.2", "expressionId": "nervous" }
             ]
         },
         {
             "id": "deduce.clear",
             "commands": [
-                { "type": "line", "speakerKey": "character.detective", "lineKey": "line.deduce.clear.1", "expressionId": "sharp" },
-                { "type": "line", "speakerKey": "character.clerk", "lineKey": "line.deduce.clear.2", "expressionId": "broken" }
+                { "type": "line", "speakerKey": "character.detective", "speakerId": "detective", "lineKey": "line.deduce.clear.1", "expressionId": "sharp" },
+                { "type": "line", "speakerKey": "character.clerk", "speakerId": "clerk", "lineKey": "line.deduce.clear.2", "expressionId": "broken" }
             ]
         },
         {
             "id": "ending.perfect",
             "commands": [
-                { "type": "line", "speakerKey": "character.owner", "lineKey": "line.ending.perfect.1", "expressionId": "relieved" },
-                { "type": "line", "speakerKey": "character.detective", "lineKey": "line.ending.perfect.2", "expressionId": "calm" },
+                { "type": "line", "speakerKey": "character.owner", "speakerId": "owner", "lineKey": "line.ending.perfect.1", "expressionId": "relieved" },
+                { "type": "line", "speakerKey": "character.detective", "speakerId": "detective", "lineKey": "line.ending.perfect.2", "expressionId": "calm" },
                 { "type": "line", "lineKey": "line.ending.end" }
             ]
         },
         {
             "id": "ending.plain",
             "commands": [
-                { "type": "line", "speakerKey": "character.owner", "lineKey": "line.ending.plain.1", "expressionId": "relieved" },
-                { "type": "line", "speakerKey": "character.detective", "lineKey": "line.ending.plain.2", "expressionId": "calm" },
+                { "type": "line", "speakerKey": "character.owner", "speakerId": "owner", "lineKey": "line.ending.plain.1", "expressionId": "relieved" },
+                { "type": "line", "speakerKey": "character.detective", "speakerId": "detective", "lineKey": "line.ending.plain.2", "expressionId": "calm" },
                 { "type": "line", "lineKey": "line.ending.end" }
             ]
         }

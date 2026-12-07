@@ -60,6 +60,14 @@ namespace Adv.Runtime
             return false;
         }
 
+        // マウスやタッチで送りを押したフレームに、Tick の代わりに呼ぶ口。x と y は PointAt と同じ割合。
+        // 調べる所を選べる間は押した所を指して調べ、どの所でもない所を押したら、指していた所も調べない。ほかの間は送りと同じ。
+        public void TickPressAt(float x, float y, float deltaSeconds)
+        {
+            var choosingSpot = Investigation != null && Script == null && !IsMenuOpen && !IsBacklogOpen;
+            Tick(!choosingSpot || PointAt(x, y) ? NovelCommand.Advance : (NovelCommand?)null, deltaSeconds);
+        }
+
         private void AttachInvestigation(InvestigationRun run)
         {
             Investigation = run;
