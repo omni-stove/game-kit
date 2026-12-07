@@ -111,7 +111,7 @@ namespace Shooter.Editor
                 var unityHit = Physics.Raycast(
                     probe.Origin, probe.Direction, out var expected, probe.MaxDistance, layerMask, QueryTriggerInteraction.Ignore);
                 var worldHit = world.Raycast(
-                    probe.Origin.ToNumerics(), probe.Direction.ToNumerics(),probe.MaxDistance, layerMask, out var actual);
+                    probe.Origin.ToNumerics(), probe.Direction.ToNumerics(), probe.MaxDistance, layerMask, out var actual);
                 if (!unityHit && !worldHit)
                 {
                     continue;

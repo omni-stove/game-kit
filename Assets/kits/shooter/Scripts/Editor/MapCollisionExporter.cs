@@ -384,7 +384,7 @@ namespace Shooter.Editor
 
                 try
                 {
-                    doors.Add(new MapDoor(source.PanelCenter.ToNumerics(), source.PanelFacing.ToNumerics(), source.PanelSize.ToNumerics(),MapColliderGroups.Door(i)));
+                    doors.Add(new MapDoor(source.PanelCenter.ToNumerics(), source.PanelFacing.ToNumerics(), source.PanelSize.ToNumerics(), MapColliderGroups.Door(i)));
                 }
                 catch (ArgumentException e)
                 {
@@ -661,7 +661,7 @@ namespace Shooter.Editor
                     if (fortification != null && fortification.enabled && fortification.gameObject.activeInHierarchy)
                     {
                         fortifications.Add(new MapFortification(
-                            layouts.Count, fortification.transform.position.ToNumerics(),fortification.StartsBuilt, fortification.name));
+                            layouts.Count, fortification.transform.position.ToNumerics(), fortification.StartsBuilt, fortification.name));
                     }
 
                     layouts.Add(structure.Integrity.Layout);

@@ -432,7 +432,7 @@ namespace Shooter.NetV2
         // 置いた物の位置は足元なので、オフラインの視点 (胴の中心) と同じ高さへ上げる
         private Vector3 EyeOf(System.Numerics.Vector3 position)
         {
-            return position.ToUnity() +(Vector3.up * _eyeHeight);
+            return position.ToUnity() + (Vector3.up * _eyeHeight);
         }
 
         private void HideView()
