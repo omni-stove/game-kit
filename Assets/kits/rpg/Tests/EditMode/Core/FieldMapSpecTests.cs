@@ -7,10 +7,17 @@ namespace Rpg.Core.Tests
     {
         private static readonly FieldTileSpec[] _legend = { new FieldTileSpec("#", false), new FieldTileSpec(".") };
 
+        private static readonly string[] _cave = { "#..", "..#" };
+        private static readonly string[] _emptyRow = { "" };
+        private static readonly string[] _nullRow = { null };
+        private static readonly string[] _narrowSecondRow = { "#.", "#" };
+        private static readonly string[] _nullSecondRow = { "#.", null };
+        private static readonly string[] _unknownSymbol = { "#.", "#?" };
+
         [Test]
         public void ReadsTheRowsThroughTheLegend()
         {
-            var map = new FieldMapSpec("cave", new[] { "#..", "..#" }, _legend);
+            var map = new FieldMapSpec("cave", _cave, _legend);
 
             Assert.That(map.Width, Is.EqualTo(3));
             Assert.That(map.Height, Is.EqualTo(2));
@@ -18,7 +25,7 @@ namespace Rpg.Core.Tests
             Assert.That(map.TileAt(1, 0).Passable, Is.True);
             Assert.That(map.TileAt(2, 1).Symbol, Is.EqualTo('#'));
             Assert.That(map.TileAt(3, 0), Is.Null);
-            Assert.That(map.Rows, Is.EqualTo(new[] { "#..", "..#" }));
+            Assert.That(map.Rows, Is.EqualTo(_cave));
         }
 
         [Test]
@@ -31,21 +38,21 @@ namespace Rpg.Core.Tests
         [Test]
         public void RejectsAnEmptyFirstRow()
         {
-            AssertRejected(new[] { "" }, "rows must not have an empty row");
-            AssertRejected(new string[] { null }, "rows must not have an empty row");
+            AssertRejected(_emptyRow, "rows must not have an empty row");
+            AssertRejected(_nullRow, "rows must not have an empty row");
         }
 
         [Test]
         public void RejectsARowOfAnotherWidth()
         {
-            AssertRejected(new[] { "#.", "#" }, "rows row 1 has 1 characters, but the first row has 2");
-            AssertRejected(new[] { "#.", null }, "rows row 1 has 0 characters, but the first row has 2");
+            AssertRejected(_narrowSecondRow, "rows row 1 has 1 characters, but the first row has 2");
+            AssertRejected(_nullSecondRow, "rows row 1 has 0 characters, but the first row has 2");
         }
 
         [Test]
         public void RejectsASymbolMissingFromTheLegend()
         {
-            AssertRejected(new[] { "#.", "#?" }, "rows row 1 column 1 uses the symbol '?', which is not in the legend");
+            AssertRejected(_unknownSymbol, "rows row 1 column 1 uses the symbol '?', which is not in the legend");
         }
 
         private static void AssertRejected(string[] rows, string message)

@@ -7,6 +7,7 @@ namespace GameKit.Core.Tests
 {
     public sealed class GridRowsTests
     {
+        private static readonly string[] _oneRow = { "a" };
         private static readonly IReadOnlyDictionary<char, int> _legend = new Dictionary<char, int> { { 'a', 1 }, { 'b', 2 } };
 
         [Test]
@@ -120,7 +121,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void RejectsANullLegend()
         {
-            Assert.Throws<ArgumentNullException>(() => GridRows.Read<int>(new[] { "a" }, null, "rows"));
+            Assert.Throws<ArgumentNullException>(() => GridRows.Read<int>(_oneRow, null, "rows"));
         }
 
         [Test]
