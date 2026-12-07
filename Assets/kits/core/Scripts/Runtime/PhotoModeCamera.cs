@@ -3,7 +3,7 @@ using System.Globalization;
 using GameKit.Core;
 using UnityEngine;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     // カメラの借り方・戻し方・壁で止める動かし方は死亡カメラの自由カメラと同じなので、DeathCamView を共有して二重に持たない
     public sealed class PhotoModeCamera
@@ -31,7 +31,7 @@ namespace Shooter.Runtime
             _spec = spec ?? throw new ArgumentNullException(nameof(spec));
 
             // ポーズ画面が止めている共有の Move・Next・Previous を DeathCamView が有効にすると、ポーズを閉じて戻したものを
-            // 抜けるときに止め直してしまう。入力は PhotoModeView が複製したアクションから渡す
+            // 抜けるときに止め直してしまう。入力は呼ぶ側が複製したアクションから Advance に渡す
             _view = new DeathCamView(target, "give the photo mode a player that has a camera under its body", false);
             _view.Preempted += HandlePreempted;
         }
@@ -43,6 +43,8 @@ namespace Shooter.Runtime
         public bool IsActive => _active;
 
         public Camera Camera => _active ? _view.Camera : null;
+
+        public ICameraBorrowRig Rig => _view.Rig;
 
         public Vector3 Center => _center;
 
@@ -63,7 +65,7 @@ namespace Shooter.Runtime
                 return false;
             }
 
-            var eye = PlayerDeathCamera.EyeOf(_target.gameObject);
+            var eye = _view.OwnerEye;
             if (!_view.TryBegin(eye, _target.transform.eulerAngles.y))
             {
                 Debug.LogWarning(LogTag + " " + _target.name + "'s camera is in use (the death camera); try again after it ends", _target);
@@ -80,7 +82,7 @@ namespace Shooter.Runtime
             _active = true;
             _center = eye;
 
-            // DeathCamView.Begin で覗き込みが止まり、視野角が腰だめに戻ってから覚える
+            // 借りた時点で持ち主の覗き込みが止まり、視野角が腰だめに戻ってから覚える
             _savedFieldOfView = camera.fieldOfView;
             _fieldOfView = _spec.ClampFieldOfView(_savedFieldOfView);
             _roll = 0f;
@@ -152,7 +154,7 @@ namespace Shooter.Runtime
             }
         }
 
-        // オンラインでは倒されても時間が進んでいて、死亡カメラ (NetDeathCamera) が同じカメラを借りに来る
+        // オンラインでは倒されても時間が進んでいて、死亡カメラが同じカメラを借りに来る
         private void HandlePreempted()
         {
             if (!_active)

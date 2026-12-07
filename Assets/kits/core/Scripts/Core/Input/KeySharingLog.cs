@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     public static class KeySharingLog
     {

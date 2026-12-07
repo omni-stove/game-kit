@@ -2,7 +2,7 @@ using System;
 using System.Numerics;
 using GameKit.World;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     public sealed class FallenView
     {

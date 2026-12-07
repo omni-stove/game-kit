@@ -1,18 +1,14 @@
 using System;
 using System.Collections.Generic;
 using GameKit.Core;
-using Shooter.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using InputKeyLabels = GameKit.Runtime.InputKeyLabels;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     public sealed class PlayerBindings : IDisposable
     {
         public const string LogTag = "[Input]";
-
-        public const string MapName = "Player";
 
         public const string KeyboardMouseGroup = InputKeyLabels.KeyboardMouseGroup;
 
@@ -40,11 +36,10 @@ namespace Shooter.Runtime
         // スティックの方向は少し倒れているだけでも拾い、メニューを動かすつもりの入力が割り当てになりやすい。
         private static readonly string[] _gamepadExcluded = { "<Gamepad>/leftStick", "<Gamepad>/rightStick" };
 
-        // 文字入力・通話・開発用の表示と、覗き込みの左右は、ゲームパッドの割り当てを持たせずキーボードの行だけを出す。_slots より先に初期化する。
-        // ほかのアクションはボタンが空いていなくても空のゲームパッドの割り当てを持ち、プレイヤーや GamepadLayout がボタンを入れられる。
-        private static readonly string[] _keyboardOnlyActions = { "NetStats", "LeanLeft", "LeanRight", "Chat", "TeamChat", "PushToTalk" };
+        private static readonly RebindSlot[] _noSlots = Array.Empty<RebindSlot>();
 
-        private static readonly RebindSlot[] _slots = BuildSlots();
+        // ゲームの組み立てが Configure で渡す。ドメインの再読み込みを切っていても、組み立てが入れ直すまで同じ値でよいので Play の開始では戻さない。
+        private static PlayerBindingsOptions _options = PlayerBindingsOptions.Default;
 
         // ドメインの再読み込みを切っているので、Play の開始時に ResetOnPlay で戻す。
         private static int _capturing;
@@ -53,6 +48,7 @@ namespace Shooter.Runtime
         private readonly InputActionAsset _asset;
         private readonly InputActionMap _map;
         private readonly KeySharingSpec _sharing;
+        private readonly IReadOnlyList<RebindSlot> _slots;
 
         private InputActionRebindingExtensions.RebindingOperation _operation;
         private RebindSlot _rebindingSlot;
@@ -62,15 +58,25 @@ namespace Shooter.Runtime
         private bool _reenableAfterRebind;
 
         public PlayerBindings(InputActionAsset asset)
-            : this(asset, KitTuning.KeySharing)
+            : this(asset, _options, KeySharing.Spec)
         {
         }
 
         public PlayerBindings(InputActionAsset asset, KeySharingSpec sharing)
+            : this(asset, _options, sharing)
+        {
+        }
+
+        public PlayerBindings(InputActionAsset asset, PlayerBindingsOptions options, KeySharingSpec sharing)
         {
             if (asset == null)
             {
                 throw new ArgumentNullException(nameof(asset));
+            }
+
+            if (options == null)
+            {
+                throw new ArgumentNullException(nameof(options));
             }
 
             if (sharing == null)
@@ -78,18 +84,24 @@ namespace Shooter.Runtime
                 throw new ArgumentNullException(nameof(sharing));
             }
 
-            var map = asset.FindActionMap(MapName);
+            var map = asset.FindActionMap(options.MapName);
             if (map == null)
             {
-                throw new ArgumentException($"Input Actions '{asset.name}' has no '{MapName}' action map", nameof(asset));
+                throw new ArgumentException($"Input Actions '{asset.name}' has no '{options.MapName}' action map", nameof(asset));
             }
 
             _asset = asset;
             _map = map;
             _sharing = sharing;
+            _slots = options.Slots ?? SlotsOf(map);
         }
 
-        public static IReadOnlyList<RebindSlot> Slots => _slots;
+        public static PlayerBindingsOptions Options => _options;
+
+        public static string MapName => _options.MapName;
+
+        // ゲームが並べた割り当て。並べていなければ空で、そのときはアクションマップから組んだ RebindSlots を使う。
+        public static IReadOnlyList<RebindSlot> Slots => _options.Slots ?? _noSlots;
 
         // 待ち終えた直後 (同じかその次のフレーム) も true にするのは、取り消しに押した Esc / Start でポーズ画面や設定画面まで閉じないようにするため。
         public static bool IsCapturingInput =>
@@ -101,6 +113,9 @@ namespace Shooter.Runtime
         public InputActionMap Map => _map;
 
         public KeySharingSpec Sharing => _sharing;
+
+        // 設定画面に行として並べる割り当て。
+        public IReadOnlyList<RebindSlot> RebindSlots => _slots;
 
         public bool IsRebinding => _operation != null;
 
@@ -122,9 +137,70 @@ namespace Shooter.Runtime
             }
         }
 
+        public static void Configure(PlayerBindingsOptions options)
+        {
+            _options = options ?? throw new ArgumentNullException(nameof(options));
+        }
+
         public static string GroupOf(InputDeviceKind device)
         {
             return InputKeyLabels.GroupOf(device);
+        }
+
+        // キーボード・マウスは合成の部品 (Move の up など) ごとに 1 行、ほかは 1 つ目の割り当てを 1 行にする。
+        public static IReadOnlyList<RebindSlot> SlotsOf(InputActionMap map)
+        {
+            if (map == null)
+            {
+                throw new ArgumentNullException(nameof(map));
+            }
+
+            var slots = new List<RebindSlot>();
+            foreach (var action in map.actions)
+            {
+                foreach (var device in new[] { InputDeviceKind.KeyboardMouse, InputDeviceKind.Gamepad })
+                {
+                    var mask = InputBinding.MaskByGroup(GroupOf(device));
+                    var bindings = action.bindings;
+                    var addedButton = false;
+                    for (var i = 0; i < bindings.Count; i++)
+                    {
+                        var binding = bindings[i];
+                        if (binding.isComposite || !mask.Matches(binding))
+                        {
+                            continue;
+                        }
+
+                        RebindSlot slot;
+                        if (binding.isPartOfComposite)
+                        {
+                            if (device != InputDeviceKind.KeyboardMouse || string.IsNullOrEmpty(binding.name))
+                            {
+                                continue;
+                            }
+
+                            slot = new RebindSlot(action.name, device, binding.name);
+                        }
+                        else
+                        {
+                            if (addedButton)
+                            {
+                                continue;
+                            }
+
+                            addedButton = true;
+                            slot = new RebindSlot(action.name, device);
+                        }
+
+                        if (!slots.Contains(slot))
+                        {
+                            slots.Add(slot);
+                        }
+                    }
+                }
+            }
+
+            return slots.AsReadOnly();
         }
 
         public int BindingIndexOf(RebindSlot slot)
@@ -239,7 +315,7 @@ namespace Shooter.Runtime
             _map.RemoveAllBindingOverrides();
         }
 
-        // Move / Look のスティックも含め、ゲームパッドの割り当てを持つすべてのアクションへ書く。返すのは変えた割り当ての数。
+        // スティックも含め、ゲームパッドの割り当てを持つすべてのアクションへ書く。返すのは変えた割り当ての数。
         public int ApplyGamepadLayout(GamepadLayout layout, GamepadSwap swap)
         {
             if (layout == null)
@@ -518,33 +594,6 @@ namespace Shooter.Runtime
             }
 
             return -1;
-        }
-
-        private static RebindSlot[] BuildSlots()
-        {
-            var slots = new List<RebindSlot>();
-            foreach (var part in new[] { "up", "down", "left", "right" })
-            {
-                slots.Add(new RebindSlot("Move", InputDeviceKind.KeyboardMouse, part));
-            }
-
-            var buttons = new[]
-            {
-                "Jump", "Sprint", "Crouch", "Prone", "Attack", "Aim", "Reload", "SwitchAmmoType", "CycleMagnification", "HoldBreath", "Melee", "Interact", "Next", "Previous", "Cover", "SwapShoulder",
-                "Dodge", "Grenade", "SwitchGrenade", "Ability1", "Ability2", "Ping", "SquadCommand", "Scoreboard", "NetStats", "Inventory", "UseStreak", "SwitchStreak",
-                "LeanLeft", "LeanRight", "Chat", "TeamChat", "PushToTalk", "Emote", "Countermeasure", "Holster", "WeaponLight",
-            };
-
-            foreach (var action in buttons)
-            {
-                slots.Add(new RebindSlot(action, InputDeviceKind.KeyboardMouse));
-                if (Array.IndexOf(_keyboardOnlyActions, action) < 0)
-                {
-                    slots.Add(new RebindSlot(action, InputDeviceKind.Gamepad));
-                }
-            }
-
-            return slots.ToArray();
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

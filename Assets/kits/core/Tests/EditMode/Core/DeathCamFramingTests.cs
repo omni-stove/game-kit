@@ -1,12 +1,19 @@
 using System;
 using System.Numerics;
-using GameKit.Core;
 using NUnit.Framework;
 
-namespace Shooter.Core.Tests
+namespace GameKit.Core.Tests
 {
+    // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class DeathCamFramingTests
     {
+        [Test]
+        public void ReplayFreeSpeedDefaultMatchesTheDeathCamera()
+        {
+            Assert.That(DeathCamFraming.DefaultFreeSpeed, Is.EqualTo(6f));
+            Assert.That(ReplaySpec.DefaultFreeSpeed, Is.EqualTo(DeathCamFraming.DefaultFreeSpeed));
+        }
+
         [TestCase(0f, 0f, 10f, 0f)]
         [TestCase(10f, 0f, 0f, 90f)]
         [TestCase(0f, 0f, -10f, 180f)]

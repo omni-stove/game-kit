@@ -1,10 +1,9 @@
 using System;
-using Shooter.Core;
-using Shooter.Runtime;
+using GameKit.Core;
 using NUnit.Framework;
 using UnityEngine.InputSystem;
 
-namespace Shooter.Tests.EditMode
+namespace GameKit.Runtime.Tests
 {
     // 押下の頃合いは機器の入力イベントを流さないと作れないので、押した操作 (control) を直に渡して譲るかどうかを試す。
     public sealed class KeySharingTests
@@ -47,7 +46,7 @@ namespace Shooter.Tests.EditMode
         {
             Assert.That(KeySharing.Yields(_melee, _keyboard.vKey), Is.False, "nothing to interact with, so the key swings");
 
-            KeySharing.Claim(InputActionPaths.Interact, _source);
+            KeySharing.Claim("Player/Interact", _source);
             Assert.That(KeySharing.Yields(_melee, _keyboard.vKey), Is.True);
 
             KeySharing.Release("Interact", _source);
@@ -113,14 +112,45 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
-        public void ResetDropsClaimsAndTheSpecSetByCode()
+        public void ResetDropsClaimsAndTheSpecSetByCodeButKeepsTheConfiguredSource()
         {
-            KeySharing.Claim("Interact", _source);
+            var configured = new KeySharingSpec(new[] { new KeySharingRule(new[] { "Melee", "Ping" }, "Ping") });
+            var setByCode = KeySharing.Spec;
+            var previous = KeySharing.Source;
+            try
+            {
+                KeySharing.Configure(() => configured);
+                Assert.That(KeySharing.Spec, Is.SameAs(setByCode), "a spec set by code wins over the configured source");
 
-            KeySharing.Reset();
+                KeySharing.Claim("Interact", _source);
+                KeySharing.Reset();
 
-            Assert.That(KeySharing.IsClaimed("Interact"), Is.False);
-            Assert.That(KeySharing.Spec, Is.SameAs(KitTuning.KeySharing));
+                Assert.That(KeySharing.IsClaimed("Interact"), Is.False);
+                Assert.That(KeySharing.Spec, Is.SameAs(configured));
+            }
+            finally
+            {
+                KeySharing.Configure(previous);
+            }
+        }
+
+        [Test]
+        public void WithoutAConfiguredSourceNothingIsShared()
+        {
+            var previous = KeySharing.Source;
+            try
+            {
+                KeySharing.Reset();
+                KeySharing.Configure(null);
+
+                Assert.That(KeySharing.Spec, Is.SameAs(KeySharingSpec.Default));
+                KeySharing.Claim("Interact", _source);
+                Assert.That(KeySharing.Yields(_melee, _keyboard.vKey), Is.False);
+            }
+            finally
+            {
+                KeySharing.Configure(previous);
+            }
         }
     }
 }

@@ -2,29 +2,34 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using GameKit.Core;
-using GameKit.Runtime;
-using Shooter.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
+    // 倒れた後の死亡カメラ・観戦・リプレイ・フォトモードが持ち主のカメラを借りて置く。持ち主の視点の部品は ICameraBorrowRig を通して止める。
     public sealed class DeathCamView
     {
         public const string LogTag = "[DeathCam]";
 
-        // 同じカメラを二つの持ち主 (死亡カメラとフォトモード) が続けて借りると、後の方が先の方の置いた位置と止めた ViewRig を
+        public const string MoveActionName = "Move";
+        public const string LookActionName = "Look";
+        public const string NextActionName = "Next";
+        public const string PreviousActionName = "Previous";
+
+        // 同じカメラを二つの持ち主 (死亡カメラとフォトモード) が続けて借りると、後の方が先の方の置いた位置と止めた部品を
         // 「元」として覚えてしまい戻せなくなる。カメラごとに今の借り手を覚え、後から借りる方が先の方を戻させる。
         // ドメインの再読み込みを切っているので、Play の開始時に ResetOnPlay で空にする
         private static readonly Dictionary<Camera, DeathCamView> _borrowers = new Dictionary<Camera, DeathCamView>();
+
+        // ゲームの組み立てが ConfigureRig で渡す。組み立てが入れ直すまで同じでよいので Play の開始では戻さない。
+        private static Func<Component, ICameraBorrowRig> _rigFactory;
 
         private readonly Component _owner;
         private readonly string _missingCameraHint;
         private readonly bool _readsInput;
 
-        private ViewRig _rig;
-        private FirstPersonLook _look;
-        private AimDownSights _ads;
+        private ICameraBorrowRig _rig;
 
         // 映している間だけ使う。倒れた時点の目と体の向き、戻すための元の状態
         private Camera _camera;
@@ -33,10 +38,6 @@ namespace Shooter.Runtime
         private float _deathPitch;
         private Vector3 _savedCameraLocalPosition;
         private Quaternion _savedCameraLocalRotation;
-        private ViewMode _savedMode;
-        private bool _rigWasEnabled;
-        private bool _adsWasEnabled;
-        private bool _lookWasSuspended;
         private bool _engaged;
 
         private readonly LookAngles _freeAngles = new LookAngles();
@@ -51,10 +52,13 @@ namespace Shooter.Runtime
         [NonSerialized]
         private InputAction _moveAction;
         [NonSerialized]
+        private InputAction _lookAction;
+        [NonSerialized]
         private InputAction _nextAction;
         [NonSerialized]
         private InputAction _previousAction;
         private bool _enabledMoveAction;
+        private bool _enabledLookAction;
         private bool _enabledNextAction;
         private bool _enabledPreviousAction;
 
@@ -67,20 +71,27 @@ namespace Shooter.Runtime
         // ポーズを閉じて戻したものを Restore で止め直してしまう持ち主 (フォトモード) のため
         public DeathCamView(Component owner, string missingCameraHint, bool readsInput)
         {
-            _owner = owner;
+            _owner = owner != null ? owner : throw new ArgumentNullException(nameof(owner));
             _missingCameraHint = missingCameraHint ?? string.Empty;
             _readsInput = readsInput;
-            Resolve();
+            _rig = CreateRig(owner);
         }
+
+        public event Action Preempted;
+
+        public Component Owner => _owner;
+
+        public ICameraBorrowRig Rig => _rig;
 
         public bool IsEngaged => _engaged;
 
-        // 伏せの狭め (FirstPersonLook.PitchLimit) は生きている間の姿勢の制限なので、伏せたまま倒れても狭めず欄の限界を使う。
-        public float PitchLimit => _look != null ? _look.MaxPitch : LookAngles.DefaultMaxPitch;
+        public float PitchLimit => _rig.MaxPitch;
 
         public Camera Camera => _camera;
 
         public Vector3 DeathEye => _deathEye;
+
+        public Vector3 OwnerEye => _rig.EyePosition;
 
         public bool IsFreeCamera => _engaged && _freeActive;
 
@@ -94,11 +105,32 @@ namespace Shooter.Runtime
 
         public Vector3 FreeLimitCenter => _freeLimitCenter;
 
+        public static Func<Component, ICameraBorrowRig> RigFactory => _rigFactory;
+
+        // 持ち主の視点の部品はゲームごとに違うので、ゲームの組み立てが持ち主から ICameraBorrowRig を作る関数を渡す。
+        // null を渡すと、持ち主に付いた ICameraBorrowRig を使い、無ければ StandInCameraRig にする。
+        public static void ConfigureRig(Func<Component, ICameraBorrowRig> factory)
+        {
+            _rigFactory = factory;
+        }
+
+        public static bool IsBorrowed(Camera camera)
+        {
+            return camera != null && _borrowers.TryGetValue(camera, out var borrower) && borrower._engaged;
+        }
+
+        public static string FormatPosition(Vector3 position)
+        {
+            return "(" + position.x.ToString("F1", CultureInfo.InvariantCulture)
+                + ", " + position.y.ToString("F1", CultureInfo.InvariantCulture)
+                + ", " + position.z.ToString("F1", CultureInfo.InvariantCulture) + ")";
+        }
+
         public void LimitFree(Vector3 center, float radius)
         {
             if (!(radius >= 0f) || float.IsInfinity(radius))
             {
-                throw new System.ArgumentOutOfRangeException(nameof(radius), radius, "radius must be finite and not negative");
+                throw new ArgumentOutOfRangeException(nameof(radius), radius, "radius must be finite and not negative");
             }
 
             _freeLimitCenter = center;
@@ -110,13 +142,6 @@ namespace Shooter.Runtime
             _freeLimitRadius = null;
         }
 
-        public event Action Preempted;
-
-        public static bool IsBorrowed(Camera camera)
-        {
-            return camera != null && _borrowers.TryGetValue(camera, out var borrower) && borrower._engaged;
-        }
-
         // 死亡カメラは倒れたら必ず映すので先の借り手を戻させて借りるが、フォトモードのような後回しでよい持ち主は、
         // 先に借りている方を邪魔しないようこちらで借りるのをやめる
         public bool TryBegin(Vector3 deathEye, float fallbackYaw)
@@ -126,8 +151,7 @@ namespace Shooter.Runtime
                 return true;
             }
 
-            Resolve();
-            var camera = FindCamera();
+            var camera = _rig.Camera;
             if (camera != null && _borrowers.TryGetValue(camera, out var other) && other != this && other._engaged)
             {
                 Debug.Log(LogTag + " " + _owner.name + "'s camera is already in use by " + other._owner.name + "; not borrowing it", _owner);
@@ -138,44 +162,12 @@ namespace Shooter.Runtime
             return true;
         }
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetOnPlay()
-        {
-            _borrowers.Clear();
-        }
-
-        private Camera FindCamera()
-        {
-            return _rig != null && _rig.Camera != null ? _rig.Camera : FirstPersonLook.FindChildCamera(_owner.transform);
-        }
-
-        private void Preempt()
-        {
-            Debug.Log(LogTag + " another view took over " + _owner.name + "'s camera", _owner);
-            if (Preempted != null)
-            {
-                foreach (var handler in Preempted.GetInvocationList())
-                {
-                    try
-                    {
-                        ((Action)handler)();
-                    }
-                    catch (Exception e)
-                    {
-                        Debug.LogException(e, _owner);
-                    }
-                }
-            }
-
-            Restore(true);
-        }
-
         public void Begin(Vector3 deathEye, float fallbackYaw)
         {
             Begin(deathEye, fallbackYaw, false);
         }
 
-        // keepFirstPerson で ViewRig を一人称のままにできるのは、倒れた主観 (FrameFallen) で床の近くに下ろしたカメラを三人称の位置へ動かさず、自分の目のまま倒すため。
+        // keepFirstPerson で一人称のままにできるのは、倒れた主観 (FrameFallen) で床の近くに下ろしたカメラを三人称の位置へ動かさず、自分の目のまま倒すため。
         public void Begin(Vector3 deathEye, float fallbackYaw, bool keepFirstPerson)
         {
             if (_engaged)
@@ -183,20 +175,19 @@ namespace Shooter.Runtime
                 return;
             }
 
-            Resolve();
             _engaged = true;
             _deathEye = deathEye;
             _fallbackYaw = fallbackYaw;
             _freeActive = false;
 
-            _camera = FindCamera();
+            _camera = _rig.Camera;
             if (_camera == null)
             {
                 Debug.LogWarning(LogTag + " " + _owner.name + " has no camera; " + _missingCameraHint, _owner);
             }
             else
             {
-                // 先の借り手を戻させてから、元の位置と ViewRig の状態を覚える
+                // 先の借り手を戻させてから、元の位置と部品の状態を覚える
                 if (_borrowers.TryGetValue(_camera, out var previous) && previous != this && previous._engaged)
                 {
                     previous.Preempt();
@@ -208,30 +199,7 @@ namespace Shooter.Runtime
             }
 
             _deathPitch = _camera != null ? Mathf.DeltaAngle(0f, _camera.transform.eulerAngles.x) : 0f;
-
-            if (_rig != null)
-            {
-                // カメラはこちらが置くので、ViewRig の LateUpdate に目からのオフセットへ戻させない
-                _rigWasEnabled = _rig.enabled;
-                _savedMode = _rig.Mode;
-                _rig.enabled = false;
-                _rig.Mode = keepFirstPerson ? ViewMode.FirstPerson : ViewMode.ThirdPerson;
-                _rig.ApplyBodyVisibility(true);
-            }
-
-            if (_ads != null)
-            {
-                _adsWasEnabled = _ads.enabled;
-                _ads.enabled = false;
-            }
-
-            if (_look != null)
-            {
-                // 無効にするとカーソルのロックが外れてしまうので、入力だけ止める
-                _lookWasSuspended = _look.InputSuspended;
-                _look.InputSuspended = true;
-            }
-
+            _rig.Suspend(keepFirstPerson);
             AcquireActions();
         }
 
@@ -249,27 +217,7 @@ namespace Shooter.Runtime
                 _camera.transform.localRotation = _savedCameraLocalRotation;
             }
 
-            if (_rig != null)
-            {
-                _rig.Mode = _savedMode;
-                _rig.enabled = _rigWasEnabled && reenableView;
-                _rig.ApplyBodyVisibility(_rig.enabled);
-                if (_rig.enabled && _rig.IsInitialized)
-                {
-                    _rig.UpdateCameraPosition();
-                }
-            }
-
-            if (_ads != null)
-            {
-                _ads.enabled = _adsWasEnabled && reenableView;
-            }
-
-            if (_look != null)
-            {
-                _look.InputSuspended = _lookWasSuspended;
-            }
-
+            _rig.Resume(reenableView);
             ReleaseActions();
 
             // 消えたカメラも Unity の == では null になるので、参照で比べて表から外す
@@ -295,7 +243,7 @@ namespace Shooter.Runtime
             var look = target ?? _deathEye;
             var offset = DeathCamFraming.BoomOffset(
                 _deathEye.ToNumerics(), look.ToNumerics(), _fallbackYaw, height, backDistance).ToUnity();
-            var position = _rig != null ? _rig.ResolveBoomPosition(_deathEye, offset) : _deathEye + offset;
+            var position = _rig.ResolveBoomPosition(_deathEye, offset, null);
             DeathCamFraming.LookAt(
                 position.ToNumerics(), look.ToNumerics(), _fallbackYaw, PitchLimit, out var yaw, out var pitch);
             _camera.transform.SetPositionAndRotation(position, Quaternion.Euler(pitch, yaw, 0f));
@@ -315,7 +263,7 @@ namespace Shooter.Runtime
 
             _freeActive = false;
             var eye = fallen.Eye(_deathEye.ToNumerics(), groundY, elapsed).ToUnity();
-            var position = _rig != null ? _rig.ResolveBoomPosition(_deathEye, eye - _deathEye) : eye;
+            var position = _rig.ResolveBoomPosition(_deathEye, eye - _deathEye, null);
             var rotation = Quaternion.Euler(fallen.Pitch(_deathPitch, elapsed), _fallbackYaw, fallen.Roll(elapsed));
             _camera.transform.SetPositionAndRotation(position, rotation);
         }
@@ -328,9 +276,8 @@ namespace Shooter.Runtime
             }
 
             _freeActive = false;
-            var shoulderOffset = _rig != null ? _rig.ThirdPersonOffset : ViewRig.DefaultThirdPersonOffset;
-            var desired = DeathCamFraming.ShoulderPosition(allyEye.ToNumerics(), allyYaw, shoulderOffset.ToNumerics()).ToUnity();
-            var position = _rig != null ? _rig.ResolveBoomPosition(allyEye, desired - allyEye, allyRoot) : desired;
+            var desired = DeathCamFraming.ShoulderPosition(allyEye.ToNumerics(), allyYaw, _rig.ShoulderOffset.ToNumerics()).ToUnity();
+            var position = _rig.ResolveBoomPosition(allyEye, desired - allyEye, allyRoot);
             _camera.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, allyYaw, 0f));
         }
 
@@ -371,7 +318,7 @@ namespace Shooter.Runtime
                 delta = ClampToFreeLimit(_freePosition + delta) - _freePosition;
             }
 
-            _freePosition = _rig != null ? _rig.ResolveFreeMove(_freePosition, delta) : _freePosition + delta;
+            _freePosition = _rig.ResolveFreeMove(_freePosition, delta);
             if (_freeLimitRadius.HasValue)
             {
                 // 壁に沿って滑った分や、範囲の外から始めた分で出ないよう、置く前にもう一度収める
@@ -379,11 +326,6 @@ namespace Shooter.Runtime
             }
 
             _camera.transform.SetPositionAndRotation(_freePosition, Quaternion.Euler(_freeAngles.Pitch, _freeAngles.Yaw, _freeRoll));
-        }
-
-        private Vector3 ClampToFreeLimit(Vector3 position)
-        {
-            return PhotoModeSpec.ClampWithin(position.ToNumerics(), _freeLimitCenter.ToNumerics(), _freeLimitRadius.Value).ToUnity();
         }
 
         public int ReadSpectateStep()
@@ -409,38 +351,50 @@ namespace Shooter.Runtime
 
         public Vector2 ReadLookDegrees(float deltaSeconds)
         {
-            return _look != null ? _look.ReadLookDegrees(deltaSeconds) : Vector2.zero;
+            return _rig.ReadLookDegrees(_lookAction, deltaSeconds);
         }
 
-        public static string FormatPosition(Vector3 position)
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetOnPlay()
         {
-            return "(" + position.x.ToString("F1", CultureInfo.InvariantCulture)
-                + ", " + position.y.ToString("F1", CultureInfo.InvariantCulture)
-                + ", " + position.z.ToString("F1", CultureInfo.InvariantCulture) + ")";
+            _borrowers.Clear();
         }
 
-        // 持ち主の Awake より前 (Edit Mode のテストや、AddComponent の直後) に作られても、借りる時点で部品を拾い直す
-        private void Resolve()
+        private static ICameraBorrowRig CreateRig(Component owner)
         {
-            if (_owner == null)
+            var rig = _rigFactory?.Invoke(owner);
+            if (rig != null)
             {
-                return;
+                return rig;
             }
 
-            if (_rig == null)
+            return owner.TryGetComponent<ICameraBorrowRig>(out var attached) ? attached : new StandInCameraRig(owner);
+        }
+
+        private Vector3 ClampToFreeLimit(Vector3 position)
+        {
+            return PhotoModeSpec.ClampWithin(position.ToNumerics(), _freeLimitCenter.ToNumerics(), _freeLimitRadius.Value).ToUnity();
+        }
+
+        private void Preempt()
+        {
+            Debug.Log(LogTag + " another view took over " + _owner.name + "'s camera", _owner);
+            if (Preempted != null)
             {
-                _rig = _owner.GetComponent<ViewRig>();
+                foreach (var handler in Preempted.GetInvocationList())
+                {
+                    try
+                    {
+                        ((Action)handler)();
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.LogException(e, _owner);
+                    }
+                }
             }
 
-            if (_look == null)
-            {
-                _look = _owner.GetComponent<FirstPersonLook>();
-            }
-
-            if (_ads == null)
-            {
-                _ads = _owner.GetComponent<AimDownSights>();
-            }
+            Restore(true);
         }
 
         private void AcquireActions()
@@ -458,9 +412,11 @@ namespace Shooter.Runtime
                 return;
             }
 
-            _moveAction = AcquireAction(actions, InputActionPaths.Move, ref _enabledMoveAction);
-            _nextAction = AcquireAction(actions, InputActionPaths.Next, ref _enabledNextAction);
-            _previousAction = AcquireAction(actions, InputActionPaths.Previous, ref _enabledPreviousAction);
+            var map = PlayerBindings.MapName;
+            _moveAction = AcquireAction(actions, map + "/" + MoveActionName, ref _enabledMoveAction);
+            _lookAction = AcquireAction(actions, map + "/" + LookActionName, ref _enabledLookAction);
+            _nextAction = AcquireAction(actions, map + "/" + NextActionName, ref _enabledNextAction);
+            _previousAction = AcquireAction(actions, map + "/" + PreviousActionName, ref _enabledPreviousAction);
         }
 
         private InputAction AcquireAction(InputActionAsset actions, string path, ref bool enabledHere)
@@ -484,6 +440,7 @@ namespace Shooter.Runtime
         private void ReleaseActions()
         {
             ReleaseAction(ref _moveAction, ref _enabledMoveAction);
+            ReleaseAction(ref _lookAction, ref _enabledLookAction);
             ReleaseAction(ref _nextAction, ref _enabledNextAction);
             ReleaseAction(ref _previousAction, ref _enabledPreviousAction);
         }

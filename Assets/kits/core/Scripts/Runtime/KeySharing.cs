@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
-using Shooter.Core;
+using GameKit.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     // Input System は同じキーに付いた二つのアクションを両方動かすので、key-sharing.json の prefer の側が「今この押下を使う」と名乗っている間、もう一方の押下を読む側に譲らせる。
     public static class KeySharing
@@ -14,13 +14,24 @@ namespace Shooter.Runtime
         private static readonly Dictionary<string, int> _releasedFrame = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         private static KeySharingSpec _spec;
 
+        // ゲームの組み立て (Configure) が渡す読み込み先。Reset はテストが差した Spec だけを戻し、この読み込み先は残す。
+        private static Func<KeySharingSpec> _source;
+
         // 譲った押下は離すまで譲り続ける。押している間に箱が開くなどして prefer の側が名乗りをやめても、そこから振り始めないようにするため。
         private static readonly HashSet<InputAction> _yieldedUntilRelease = new HashSet<InputAction>();
 
         public static KeySharingSpec Spec
         {
-            get => _spec ?? KitTuning.KeySharing;
+            get => _spec ?? _source?.Invoke() ?? KeySharingSpec.Default;
             set => _spec = value;
+        }
+
+        public static Func<KeySharingSpec> Source => _source;
+
+        // ゲームの調整値 (key-sharing.json など) から引く。毎回呼ぶので、読み込みの結果を覚えておく関数を渡す。
+        public static void Configure(Func<KeySharingSpec> source)
+        {
+            _source = source;
         }
 
         public static string ActionNameOf(string actionOrPath)
@@ -62,7 +73,7 @@ namespace Shooter.Runtime
             var name = ActionNameOf(action);
             if (_claims.TryGetValue(name, out var sources) && sources.Remove(source))
             {
-                // Interact の押下は Input System の更新の中で使われ、Pickup などがその場で Claim を外す。その後に読む近接やリロードがまだ譲れるよう、外したフレームの間は名乗りを残す。
+                // Interact の押下は Input System の更新の中で使われ、拾う側がその場で Claim を外す。その後に読む側がまだ譲れるよう、外したフレームの間は名乗りを残す。
                 _releasedFrame[name] = Time.frameCount;
             }
         }
