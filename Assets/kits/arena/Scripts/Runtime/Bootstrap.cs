@@ -57,7 +57,7 @@ namespace Arena.Runtime
         [SerializeField]
         private string _progressSlot = TournamentJson.DefaultSlot;
 
-        [SerializeField, Tooltip("対戦の部屋を立てる・入るポート。起動の引数 -arenaPort で替えられる")]
+        [SerializeField, Tooltip("対戦の部屋を立てる・入るポート。起動の引数 -port で替えられる")]
         private int _netPort = NetSettings.DefaultPort;
 
         [SerializeField, Tooltip("部屋を立てた側が 1 秒に送る試合の様子の数")]

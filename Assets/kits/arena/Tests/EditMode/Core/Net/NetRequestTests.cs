@@ -25,7 +25,7 @@ namespace Arena.Core.Tests.Net
         }
 
         [Test]
-        public void AServerOpensThe_configuredPortOnEveryAddressUnlessToldOtherwise()
+        public void AServerOpensTheConfiguredPortOnEveryAddressUnlessToldOtherwise()
         {
             var plain = Read("Arena", NetLaunchOptions.ModeFlag, "server");
             var ported = Read(NetLaunchOptions.PortFlag, "8000", NetLaunchOptions.ModeFlag, "server");
