@@ -64,6 +64,26 @@ namespace RailShooter.Core
             }
         }
 
+        // 道筋の終わりより先の at は着く前に道筋が終わり、出ない敵や輪になるため、始める前に断る。
+        internal void CheckAgainst(RailPath path, string paramName)
+        {
+            foreach (var spawn in Spawns)
+            {
+                if (spawn.At > path.Length)
+                {
+                    throw new ArgumentException("stage '" + Id + "' spawns '" + spawn.EnemyId + "' at " + spawn.At + ", past the end of path '" + path.Id + "' (" + path.Length + ")", paramName);
+                }
+            }
+
+            foreach (var ring in Rings)
+            {
+                if (ring.At > path.Length)
+                {
+                    throw new ArgumentException("stage '" + Id + "' places a ring at " + ring.At + ", past the end of path '" + path.Id + "' (" + path.Length + ")", paramName);
+                }
+            }
+        }
+
         private static ReadOnlyCollection<T> SortedByAt<T>(IEnumerable<T> items, Func<T, float> atOf, string paramName)
             where T : class
         {

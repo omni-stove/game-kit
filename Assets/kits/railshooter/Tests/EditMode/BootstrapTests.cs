@@ -302,6 +302,50 @@ namespace RailShooter.Tests
         }
 
         [Test]
+        public void AUsedStageIdIsTrimmed()
+        {
+            Set("_paths", Text("custom-paths", CustomPaths));
+            Set("_stages", Text("custom-stages", CustomStages));
+
+            _bootstrap.UseStage("  quick ");
+
+            Assert.That(_bootstrap.StageId, Is.EqualTo("quick"));
+            var problems = new List<string>();
+            Assert.That(_bootstrap.Prepare(problems), Is.True);
+            Assert.That(problems, Is.Empty, "the trimmed id is found");
+            _bootstrap.NewGame();
+            Assert.That(_bootstrap.Game.Stage.Id, Is.EqualTo("quick"));
+        }
+
+        [Test]
+        public void AStageIdUsedAfterPreparingThatIsNotInTheJsonFliesTheFirstStageAndSaysSo()
+        {
+            Assert.That(_bootstrap.Prepare(new List<string>()), Is.True);
+            _bootstrap.UseStage(" nowhere ");
+            LogAssert.Expect(LogType.Error, new Regex(Regex.Escape(Log.Tag) + " no stage 'nowhere' in stages.json"));
+
+            _bootstrap.NewGame();
+
+            Assert.That(_bootstrap.Game.Stage.Id, Is.EqualTo(_bootstrap.Content.Stages.Stages[0].Id));
+            Assert.That(_bootstrap.StageId, Is.EqualTo(_bootstrap.Content.Stages.Stages[0].Id));
+            Assert.That(_bootstrap.Stage, Is.Not.Null);
+        }
+
+        [Test]
+        public void DestroyingTheBootstrapDestroysTheStageItMade()
+        {
+            Assert.That(_bootstrap.Prepare(new List<string>()), Is.True);
+            _bootstrap.NewGame();
+            var stage = _bootstrap.Stage;
+
+            // Edit Mode では Awake を通っていない物の OnDestroy が呼ばれないので、Play で Unity が呼ぶのと同じ口を直に呼ぶ。
+            typeof(Bootstrap).GetMethod("OnDestroy", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(_bootstrap, null);
+
+            Assert.That(stage == null, Is.True, "the stage left at the scene root was destroyed");
+            Assert.That(_bootstrap.Stage, Is.Null);
+        }
+
+        [Test]
         public void NewGameAndTickNeedThePreparedContent()
         {
             Assert.Throws<System.InvalidOperationException>(() => _bootstrap.NewGame());
