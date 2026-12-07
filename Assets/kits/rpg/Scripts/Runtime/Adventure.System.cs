@@ -14,7 +14,6 @@ namespace Rpg.Runtime
         public const string NewGameRow = SaveMenuModel.NewGameRow;
         public const string ToTitleRow = SaveMenuModel.ToTitleRow;
 
-        // 仮の画面の置き場所と大きさ
         public const float SystemTopFraction = 0.15f;
         public const int SystemDrawDepth = -10;
         public const int SystemTitleFontSize = 28;
@@ -25,28 +24,23 @@ namespace Rpg.Runtime
         private StorySaveSlotActions _saveActions;
         private ListMenuView _view;
 
-        // 終わりの一覧を開いたのが全滅かクリアか
         private SystemPage _ending = SystemPage.GameOver;
 
-        // 保存の置き場。Play の Start は FileSaveStorage を使う。null ならタイトルに続きから・ロードを出さず、セーブの命令は何もせずに続ける。
+        // null を許すのは、保存の置き場を持たないゲームでもタイトルとセーブの命令で止まらずに進めるため。
         public StorySaveSlots Saves => _systemMenu.Saves;
 
-        // タイトル・ロードとセーブのスロット・全滅とクリアの一覧
         public SaveMenuModel SystemMenu => _systemMenu;
 
         public SystemPage Page => PageOf(_systemMenu.Page);
 
         private StorySaveSlotActions SaveActions => _saveActions ??= new StorySaveSlotActions(Log.Tag, this);
 
-        // 一覧の行ごとの Id。タイトルは continue・load・newGame、全滅とクリアは toTitle、セーブとロードはスロットの番号
         public IReadOnlyList<string> RowIds => _systemMenu.RowIds;
 
         public int Selected => _systemMenu.IsOpen ? _systemMenu.Selected : 0;
 
-        // 見出しの下に添える文のキー。空なら出さない。
         public string MessageKey { get; private set; } = string.Empty;
 
-        // タイトル・セーブとロードの一覧・全滅・クリアの画面
         public ListMenuView View
         {
             get
@@ -66,7 +60,6 @@ namespace Rpg.Runtime
             }
         }
 
-        // テストやゲームが自分の置き場 (クラウドやメモリ) を使うときに渡す。
         public void UseSaves(StorySaveSlots saves)
         {
             _systemMenu.Saves = saves ?? throw new ArgumentNullException(nameof(saves));
@@ -78,7 +71,6 @@ namespace Rpg.Runtime
             }
         }
 
-        // 遊んでいるゲームの上にタイトルを出す。はじめからか続きからを選ぶまで、フィールドは動かない。
         public void ShowTitle()
         {
             if (!IsReady)
@@ -103,7 +95,6 @@ namespace Rpg.Runtime
             Debug.Log(Log.NewGame(_game.MapId), this);
         }
 
-        // number は 1 から Saves.SlotCount まで。書けなければ理由をログに出して false を返す。
         public bool Save(int number)
         {
             if (!SaveActions.Save(Saves, number, IsReady ? null : "no game is being played", () => (_game.MapId, GameSaveJson.Write(_game))))
@@ -115,7 +106,6 @@ namespace Rpg.Runtime
             return true;
         }
 
-        // 保存から続ける。読めないか今の内容に合わなければ理由をログに出して false を返し、遊んでいるゲームを変えない。
         public bool Load(int number)
         {
             if (!IsReady)
@@ -133,7 +123,6 @@ namespace Rpg.Runtime
             return true;
         }
 
-        // 最も新しい保存から続ける。保存が無いか読めなければ false を返す。
         public bool Continue()
         {
             var latest = Saves?.Latest();
@@ -344,7 +333,7 @@ namespace Rpg.Runtime
             }
         }
 
-        // 名前の無いマップと内容に無いマップは、保存のマップの Id をそのまま出す。
+        // 名前の無いマップと内容に無いマップで空欄にせず保存のマップの Id を出すのは、どこで保存したかをスロットの間で見分けられるようにするため。
         private string MapName(string mapId)
         {
             var map = mapId.Length > 0 ? Bootstrap.Content.FindMap(mapId) : null;

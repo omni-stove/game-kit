@@ -223,6 +223,7 @@ namespace Rpg.Runtime
             }
 
             ClearChoosing();
+            HoldPoints();
             var events = Battle.RunRound();
             Phase = BattlePhase.Playing;
             _playback.Enqueue(events);

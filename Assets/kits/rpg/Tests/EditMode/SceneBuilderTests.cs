@@ -37,6 +37,7 @@ namespace Rpg.Tests
         {
             Assert.That(SceneBuilder.MenuPath, Is.EqualTo("Tools/Game Kit/Rpg/Build Scene"));
             Assert.That(SceneBuilder.ScenePathArgument, Is.EqualTo("-rpgScenePath"));
+            Assert.That(SceneBuilder.DefaultScenePath, Is.EqualTo("Assets/Rpg/Scenes/Rpg.unity"));
             Assert.That(typeof(SceneBuilder).GetMethod(nameof(SceneBuilder.Build), Type.EmptyTypes), Is.Not.Null, "-executeMethod Rpg.Editor.SceneBuilder.Build");
             Assert.That(ScreenTrialBuilder.MenuPath, Does.StartWith("Tools/Game Kit/Rpg/"), "both builders sit under the same menu");
         }
