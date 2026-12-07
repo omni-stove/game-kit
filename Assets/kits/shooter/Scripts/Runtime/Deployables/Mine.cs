@@ -165,7 +165,7 @@ namespace Shooter.Runtime
                     _source.spatialBlend = 1f;
                 }
 
-                _source.PlayOneShot(_armedSound, _armedVolume * AppliedControlSettings.Current.EffectsVolume);
+                _source.PlayOneShot(_armedSound, _armedVolume * AppliedVolumeSettings.LevelFor(_source, VolumeChannel.Effects));
             }
 
             Debug.Log(MineLog.Armed(_deployable.OwnerId, _deployable.KindId, _deployable.Serial), this);

@@ -9,7 +9,7 @@ namespace Shooter.NetV2
     // MatchClient のある Shooter.NetV2.Client は Shooter.Runtime に依存しないので、回線の値を GameSignals に出すのはこの部品が受け持つ。
     public sealed class NetV2NetStatsPart : INetV2ClientPart
     {
-        public const float DefaultIntervalSeconds = 1f;
+        public const float DefaultIntervalSeconds = Shooter.Core.NetClientSpec.DefaultNetStatsIntervalSeconds;
 
         private readonly MatchClient _client;
         private readonly float _intervalSeconds;

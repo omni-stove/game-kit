@@ -35,7 +35,7 @@ namespace Shooter.Protocol
         public const ushort BuyRequest = 34;
         public const ushort InteractRequest = 35;
 
-        // 36-38 は Id だけを先に決めてある (MatchMessages.ReservedIds)。読む型を足すまでは、届いても断る
+        // 36-38 は読む型より先に Id だけを押さえた番号。表 (MessageTable) は型のある Id を予約より先に引くので、型を足した後も予約 (MatchMessages.ReservedIds) から外さずに済む
         public const ushort EmoteRequest = 36;
         public const ushort PickupRequest = 37;
         public const ushort DroneControl = 38;

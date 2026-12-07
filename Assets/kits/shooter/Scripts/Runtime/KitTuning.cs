@@ -63,6 +63,7 @@ namespace Shooter.Runtime
         public const string SoundCueSubtitlesResourcePath = SoundCueSubtitleJson.ResourcePath;
         public const string PartyResourcePath = PartyJson.ResourcePath;
         public const string LobbySearchResourcePath = LobbySearchJson.ResourcePath;
+        public const string NetClientResourcePath = NetClientJson.ResourcePath;
         public const string SceneTransitionResourcePath = SceneTransitionJson.ResourcePath;
         public const string DamageTypesResourcePath = DamageTypeJson.ResourcePath;
 
@@ -148,6 +149,9 @@ namespace Shooter.Runtime
 
         public static LobbySearchSpec LobbySearch =>
             Load(c => c.LobbySearchTuning, LobbySearchResourcePath, LobbySearchJson.Parse, LobbySearchSpec.Default);
+
+        public static NetClientSpec NetClient =>
+            Load(c => c.NetClientTuning, NetClientResourcePath, NetClientJson.Parse, NetClientSpec.Default);
 
         // 表のパスは置き場に合わせる前のものなので、シーンを開くときは Scenes.Table を使う。
         public static SceneTransitionSpec SceneTransition =>

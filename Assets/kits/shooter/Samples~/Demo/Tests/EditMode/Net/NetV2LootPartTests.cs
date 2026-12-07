@@ -193,6 +193,42 @@ namespace Shooter.Net.Tests
         }
 
         [Test]
+        public void AnExtractionPointWhoseViewWasDestroyedIsBuiltAgain()
+        {
+            var snapshot = new SnapshotMessage();
+            AddItem(snapshot, 6, ObjectiveItemKind.ExtractionPoint, new System.Numerics.Vector3(10f, 0f, 2f), false, 4f);
+            _part.Apply(snapshot);
+            Object.DestroyImmediate(_part.ViewOf(6));
+
+            _part.Apply(snapshot);
+
+            var root = _part.ViewOf(6);
+            Assert.That(root != null, Is.True, "the scene that held the view was unloaded");
+            Assert.That(root.GetComponent<ExtractionZone>().Radius, Is.EqualTo(4f));
+            Assert.That(_part.ViewCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void LeavingTheMapEmptiesTheViewsAndTheNextMapBuildsThemAgain()
+        {
+            var snapshot = new SnapshotMessage();
+            AddItem(snapshot, 6, ObjectiveItemKind.ExtractionPoint, new System.Numerics.Vector3(10f, 0f, 2f), true, 4f);
+            _part.Apply(snapshot);
+            var before = _part.ViewOf(6);
+
+            _part.LeaveMap();
+
+            Assert.That(before == null, Is.True);
+            Assert.That(_part.ViewCount, Is.Zero);
+            Assert.That(_part.ViewOf(6), Is.Null);
+
+            _part.Apply(snapshot);
+
+            Assert.That(_part.ViewOf(6) != null, Is.True);
+            Assert.That(_part.ViewOf(6).GetComponent<ExtractionZone>().IsOpen, Is.True);
+        }
+
+        [Test]
         public void DisposingRemovesTheViews()
         {
             ApplyOneBox(opened: false);

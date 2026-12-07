@@ -212,8 +212,8 @@ namespace Shooter.Core.Tests
             Assert.That(
                 ShooterControlSettings.DefaultControlSettings.ToJson(),
                 Is.EqualTo(Json(
-                    "{'version':17,'mouseSensitivity':100,'gamepadSensitivity':100,'fieldOfView':60,'masterVolume':100,'effectsVolume':100," +
-                    "'cameraShake':100,'stickDeadzone':125,'rumbleStrength':100,'uiScale':100,'musicVolume':100," +
+                    "{'version':17,'mouseSensitivity':100,'gamepadSensitivity':100,'fieldOfView':60," +
+                    "'cameraShake':100,'stickDeadzone':125,'rumbleStrength':100,'uiScale':100," +
                     "'invertLookY':false,'rumble':true,'gyro':false,'gyroSensitivity':100,'invertGyroY':false," +
                     "'showNetStats':false,'colorPalette':'standard','showSubtitles':false,'quickMatchRegion':'auto','telemetryConsent':false," +
                     "'accessibility':{'subtitleSize':100,'subtitleBackground':60,'textScale':100,'reducedMotionScale':25," +
@@ -262,9 +262,6 @@ namespace Shooter.Core.Tests
             Assert.That(loaded.Get(ControlValue.MouseSensitivity), Is.EqualTo(150));
             Assert.That(loaded.Get(ControlValue.GamepadSensitivity), Is.EqualTo(80));
             Assert.That(loaded.FieldOfView, Is.EqualTo(75f));
-            Assert.That(loaded.Get(ControlValue.MasterVolume), Is.EqualTo(40));
-            Assert.That(loaded.Get(ControlValue.EffectsVolume), Is.EqualTo(90));
-            Assert.That(loaded.Get(ControlValue.MusicVolume), Is.EqualTo(70));
             Assert.That(loaded.Get(ControlValue.CameraShakeIntensity), Is.EqualTo(30));
             Assert.That(loaded.InvertLookY, Is.True);
             Assert.That(loaded.Get(ControlValue.StickDeadzone), Is.EqualTo(200));

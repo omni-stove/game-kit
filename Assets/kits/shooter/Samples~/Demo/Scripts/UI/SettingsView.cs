@@ -125,6 +125,9 @@ namespace Shooter.Runtime
         private static readonly InputDeviceKind[] _devices = { InputDeviceKind.KeyboardMouse, InputDeviceKind.Gamepad };
         private static readonly HoldAction[] _actions = { HoldAction.Sprint, HoldAction.Crouch, HoldAction.Aim };
 
+        // ボイスの音量は VoiceSettings のスライダーが受け持つので、ここには並べない。
+        private static readonly VolumeChannel[] _volumeChannels = { VolumeChannel.Master, VolumeChannel.Effects, VolumeChannel.Music };
+
         private readonly ControlSettingsStore _store;
         private readonly InputBindingOverridesStore _bindingStore;
         private readonly InputActionAsset _actionAsset;
@@ -134,6 +137,8 @@ namespace Shooter.Runtime
         private readonly Dictionary<ControlValue, Label> _valueLabels = new Dictionary<ControlValue, Label>();
         private readonly Dictionary<ShooterControlValue, SliderInt> _shooterSliders = new Dictionary<ShooterControlValue, SliderInt>();
         private readonly Dictionary<ShooterControlValue, Label> _shooterValueLabels = new Dictionary<ShooterControlValue, Label>();
+        private readonly Dictionary<VolumeChannel, SliderInt> _volumeSliders = new Dictionary<VolumeChannel, SliderInt>();
+        private readonly Dictionary<VolumeChannel, Label> _volumeValueLabels = new Dictionary<VolumeChannel, Label>();
         private readonly Dictionary<string, Button> _modeButtons = new Dictionary<string, Button>(StringComparer.Ordinal);
         private readonly Dictionary<AccessibilityValue, SliderInt> _accessibilitySliders = new Dictionary<AccessibilityValue, SliderInt>();
         private readonly Dictionary<AccessibilityValue, Label> _accessibilityValueLabels = new Dictionary<AccessibilityValue, Label>();
@@ -179,6 +184,10 @@ namespace Shooter.Runtime
         private readonly VoiceSettingsStore _voiceStore;
         private VoiceSettings _voiceEditing;
         private VoiceSettings _voiceSaved;
+        private readonly VolumeSettingsStore _volumeStore;
+        private readonly IVolumeSettingsSink _volumeSink;
+        private VolumeSettings _volumeEditing;
+        private VolumeSettings _volumeSaved;
         private readonly GraphicsSettingsStore _graphicsStore;
         private readonly IGraphicsSettingsSink _graphicsSink;
         private readonly IReadOnlyList<ScreenResolution> _resolutionsGiven;
@@ -220,7 +229,9 @@ namespace Shooter.Runtime
             IReadOnlyList<int> frameRateChoices = null,
             GamepadLayoutSpec gamepadLayouts = null,
             IReadOnlyList<string> holdActions = null,
-            IReadOnlyList<int> renderScaleChoices = null)
+            IReadOnlyList<int> renderScaleChoices = null,
+            VolumeSettingsStore volumeStore = null,
+            IVolumeSettingsSink volumeSink = null)
         {
             var actionsOffered = new List<string>();
             foreach (var action in holdActions ?? HoldActionKeys.All)
@@ -257,6 +268,8 @@ namespace Shooter.Runtime
             _sink = sink ?? AppliedControlSettings.Sink;
             _languageStore = languageStore ?? new LanguagePreferenceStore(texts: Localizer.Loader);
             _voiceStore = voiceStore ?? new VoiceSettingsStore();
+            _volumeStore = volumeStore ?? new VolumeSettingsStore();
+            _volumeSink = volumeSink ?? AppliedVolumeSettings.Sink;
             _regionsGiven = offered?.AsReadOnly();
             _gyroAvailable = gyroAvailable ?? HasGyroDevice;
             _graphicsStore = graphicsStore ?? new GraphicsSettingsStore(KitTuning.Graphics.Defaults);
@@ -277,6 +290,10 @@ namespace Shooter.Runtime
         public VoiceSettingsStore VoiceStore => _voiceStore;
 
         public VoiceSettings Voice => _voiceEditing;
+
+        public VolumeSettingsStore VolumeStore => _volumeStore;
+
+        public VolumeSettings Volume => _volumeEditing;
 
         public GraphicsSettingsStore GraphicsStore => _graphicsStore;
 
@@ -317,7 +334,11 @@ namespace Shooter.Runtime
 
         public bool HasUnsavedChanges =>
             _editing != null
-            && (!_editing.Equals(_saved) || _bindingsDirty || !_voiceEditing.Equals(_voiceSaved) || !_graphicsEditing.Equals(_graphicsSaved));
+            && (!_editing.Equals(_saved)
+                || _bindingsDirty
+                || !_voiceEditing.Equals(_voiceSaved)
+                || !_volumeEditing.Equals(_volumeSaved)
+                || !_graphicsEditing.Equals(_graphicsSaved));
 
         public static string RebindButtonName(RebindSlot slot)
         {
@@ -354,6 +375,16 @@ namespace Shooter.Runtime
         public static string ValueLabelName(ControlValue value)
         {
             return SliderName(value) + "-value";
+        }
+
+        public static string SliderName(VolumeChannel channel)
+        {
+            return "settings-" + Slug(channel);
+        }
+
+        public static string ValueLabelName(VolumeChannel channel)
+        {
+            return SliderName(channel) + "-value";
         }
 
         public static string SliderName(ShooterControlValue value)
@@ -419,6 +450,11 @@ namespace Shooter.Runtime
         public static string FormatValue(ShooterControlValue value, int amount)
         {
             return amount.ToString(CultureInfo.InvariantCulture) + "%";
+        }
+
+        public static string FormatVolume(int percent)
+        {
+            return percent.ToString(CultureInfo.InvariantCulture) + "%";
         }
 
         public static string FormatGyroSensitivity(int percent)
@@ -721,6 +757,8 @@ namespace Shooter.Runtime
             _saved = _editing;
             _voiceEditing = _voiceStore.Load();
             _voiceSaved = _voiceEditing;
+            _volumeEditing = _volumeSink.Current;
+            _volumeSaved = _volumeEditing;
             _graphicsEditing = _graphicsSink.Current;
             _graphicsSaved = _graphicsEditing;
             _bindings = CreateBindings();
@@ -768,6 +806,8 @@ namespace Shooter.Runtime
             _saved = null;
             _voiceEditing = null;
             _voiceSaved = null;
+            _volumeEditing = null;
+            _volumeSaved = null;
             _graphicsEditing = null;
             _graphicsSaved = null;
             _bindings?.Dispose();
@@ -793,6 +833,8 @@ namespace Shooter.Runtime
             _valueLabels.Clear();
             _shooterSliders.Clear();
             _shooterValueLabels.Clear();
+            _volumeSliders.Clear();
+            _volumeValueLabels.Clear();
             _modeButtons.Clear();
             _accessibilitySliders.Clear();
             _accessibilityValueLabels.Clear();
@@ -904,6 +946,22 @@ namespace Shooter.Runtime
                 }
             }
 
+            if (!_volumeEditing.Equals(_volumeSaved))
+            {
+                try
+                {
+                    _volumeStore.Save(_volumeEditing);
+                    _volumeSaved = _volumeEditing;
+                    Debug.Log($"{LogTag} saved the volume settings {_volumeEditing.ToJson()}");
+                }
+                catch (Exception e)
+                {
+                    Debug.LogError($"{LogTag} could not save the volume settings to '{_volumeStore.Key}': {e.Message}");
+                    Debug.LogException(e);
+                    failed = true;
+                }
+            }
+
             if (!_graphicsEditing.Equals(_graphicsSaved))
             {
                 try
@@ -943,6 +1001,12 @@ namespace Shooter.Runtime
         {
             EnsureOpen();
             Edit(_editing.With(value, amount));
+        }
+
+        public void SetVolume(VolumeChannel channel, int percent)
+        {
+            EnsureOpen();
+            EditVolume(_volumeEditing.WithVolume(channel, percent));
         }
 
         public void SetValue(ShooterControlValue value, int amount)
@@ -1141,6 +1205,7 @@ namespace Shooter.Runtime
         {
             EnsureOpen();
             EditVoice(VoiceSettings.Default);
+            EditVolume(_volumeStore.Defaults);
             EditGraphics(_graphicsStore.Defaults);
             Edit(_store.Defaults);
         }
@@ -1430,6 +1495,18 @@ namespace Shooter.Runtime
             RefreshVoice();
         }
 
+        private void EditVolume(VolumeSettings settings)
+        {
+            if (settings.Equals(_volumeEditing))
+            {
+                return;
+            }
+
+            _volumeEditing = settings;
+            _volumeSink.Apply(settings);
+            RefreshVolume();
+        }
+
         // 画質や fps は見て決めるものなので、ControlSettings と同じく押したらすぐ効かせ、保存だけを閉じるときにまとめる。
         private void EditGraphics(GraphicsSettings settings)
         {
@@ -1471,6 +1548,11 @@ namespace Shooter.Runtime
             foreach (var value in ShooterControlSettings.Values)
             {
                 BindSlider(root, value);
+            }
+
+            foreach (var channel in _volumeChannels)
+            {
+                BindSlider(root, channel);
             }
 
             foreach (var device in _devices)
@@ -1650,6 +1732,16 @@ namespace Shooter.Runtime
             _accessibilityValueLabels[value] = Require<Label>(root, ValueLabelName(value));
         }
 
+        private void BindSlider(VisualElement root, VolumeChannel channel)
+        {
+            var range = VolumeSettings.VolumeRange;
+            var slider = Require<SliderInt>(root, SliderName(channel));
+            SetRange(slider, range.Min, range.Max);
+            slider.RegisterValueChangedCallback(evt => SetVolume(channel, range.Clamp(evt.newValue)));
+            _volumeSliders[channel] = slider;
+            _volumeValueLabels[channel] = Require<Label>(root, ValueLabelName(channel));
+        }
+
         private void BindSlider(VisualElement root, ShooterControlValue value)
         {
             var range = ShooterControlSettings.RangeOf(value);
@@ -1787,6 +1879,21 @@ namespace Shooter.Runtime
             }
         }
 
+        private void RefreshVolume()
+        {
+            if (_volumeEditing == null)
+            {
+                return;
+            }
+
+            foreach (var pair in _volumeSliders)
+            {
+                var percent = _volumeEditing.VolumePercent(pair.Key);
+                pair.Value.SetValueWithoutNotify(percent);
+                _volumeValueLabels[pair.Key].text = FormatVolume(percent);
+            }
+        }
+
         private void BindGraphics(VisualElement root)
         {
             _graphicsResolutionButton = BindButton(
@@ -1912,6 +2019,7 @@ namespace Shooter.Runtime
             }
 
             RefreshVoice();
+            RefreshVolume();
             RefreshGraphics();
 
             if (_languageButton != null)
@@ -2134,10 +2242,6 @@ namespace Shooter.Runtime
                     return "gamepad-sensitivity";
                 case ControlValue.FieldOfView:
                     return "field-of-view";
-                case ControlValue.MasterVolume:
-                    return "master-volume";
-                case ControlValue.EffectsVolume:
-                    return "effects-volume";
                 case ControlValue.CameraShakeIntensity:
                     return "camera-shake";
                 case ControlValue.StickDeadzone:
@@ -2146,10 +2250,26 @@ namespace Shooter.Runtime
                     return "rumble-strength";
                 case ControlValue.UiScale:
                     return "ui-scale";
-                case ControlValue.MusicVolume:
-                    return "music-volume";
                 default:
                     throw new ArgumentOutOfRangeException(nameof(value), value, "unknown control value");
+            }
+        }
+
+        private static string Slug(VolumeChannel channel)
+        {
+            switch (channel)
+            {
+                case VolumeChannel.Master:
+                    return "master-volume";
+                case VolumeChannel.Effects:
+                    return "effects-volume";
+                case VolumeChannel.Music:
+                    return "music-volume";
+                // "voice-volume" はボイスチャットの音量 (VoiceSettings) のスライダーが使っているので、同じ名前を返さない。
+                case VolumeChannel.Voice:
+                    throw new ArgumentOutOfRangeException(nameof(channel), channel, "the settings view does not offer this volume");
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(channel), channel, "unknown volume channel");
             }
         }
 
