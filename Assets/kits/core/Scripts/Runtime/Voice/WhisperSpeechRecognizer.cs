@@ -33,7 +33,8 @@ namespace GameKit.Runtime
         private int[] _languageIds;
         // Awaitable は 1 度しか待てないので、認識のたびと OnDestroy で待つモデルの読み込みは Task で持つ。
         private Task<IntPtr> _loading;
-        private IntPtr _context;
+        // 書き起こしは _gate を持ったまま長く続くので、IsModelLoaded がロックを待たずに読めるよう volatile にする。
+        private volatile IntPtr _context;
         private IntPtr _abortFlag;
         private volatile string _failure;
         private volatile bool _destroyed;
@@ -64,16 +65,7 @@ namespace GameKit.Runtime
 
         public string ModelPath { get; private set; }
 
-        public bool IsModelLoaded
-        {
-            get
-            {
-                lock (_gate)
-                {
-                    return _context != IntPtr.Zero;
-                }
-            }
-        }
+        public bool IsModelLoaded => _context != IntPtr.Zero;
 
         public static WhisperSpec ReadSpec(string text, string sourceName)
         {
@@ -311,6 +303,15 @@ namespace GameKit.Runtime
         {
             lock (_gate)
             {
+                // _destroyed を見た後で戻すと、その間に OnDestroy が立てた中断を消してしまう。
+                lock (_abortGate)
+                {
+                    if (_abortFlag != IntPtr.Zero)
+                    {
+                        Marshal.WriteInt32(_abortFlag, 0);
+                    }
+                }
+
                 var context = _context;
                 if (_destroyed || context == IntPtr.Zero)
                 {
@@ -333,11 +334,6 @@ namespace GameKit.Runtime
 
                 var language = new GameLanguage(code);
                 int status;
-                lock (_abortGate)
-                {
-                    Marshal.WriteInt32(_abortFlag, 0);
-                }
-
                 using (cancellationToken.Register(Abort))
                 {
                     status = request.Native.Transcribe(context, request.Samples, code, request.Threads, request.Spec.PromptFor(language), _abortFlag);
