@@ -329,7 +329,7 @@ namespace GameKit.Core
         }
 
         // 並びを渡さない組でも、2 つの陣営は敵味方の色で見分けられるようにする。
-        private static IReadOnlyList<PaletteColor> SidesOf(IReadOnlyList<PaletteColor> sides, PaletteColor friendly, PaletteColor enemy)
+        private static ReadOnlyCollection<PaletteColor> SidesOf(IReadOnlyList<PaletteColor> sides, PaletteColor friendly, PaletteColor enemy)
         {
             if (sides == null)
             {
