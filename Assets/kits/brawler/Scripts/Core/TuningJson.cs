@@ -62,7 +62,7 @@ namespace Brawler.Core
                     fields.ReadInt(MaxHealthItem, Tuning.DefaultMaxHealth),
                     fields.ReadInt(DownFramesItem, Tuning.DefaultDownFrames),
                     fields.ReadInt(GetUpFramesItem, Tuning.DefaultGetUpFrames),
-                    fields.ReadInt(MaxStepsPerFrameItem, FixedSteps.DefaultMaxStepsPerFrame))));
+                    fields.ReadInt(MaxStepsPerFrameItem, Tuning.DefaultMaxStepsPerFrame))));
         }
 
         // 調整値の誤りで遊べなくならないよう、読めなければ既定値で続け、理由を problems に 1 行残す (呼ぶ側がログに出す)。text が null なら見つからなかった。
@@ -73,7 +73,7 @@ namespace Brawler.Core
                 throw new ArgumentNullException(nameof(problems));
             }
 
-            return ContentJson.ReadOne(new ContentSource(text, sourceName), Parse, Tuning.Default, problems);
+            return ContentSourceReader.ReadOr(new ContentSource(text, sourceName), Parse, Tuning.Default, Log.Tag, problems);
         }
     }
 }

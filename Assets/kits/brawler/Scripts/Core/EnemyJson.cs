@@ -38,7 +38,7 @@ namespace Brawler.Core
         {
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
             {
-                var enemies = SpecJsonReader.ReadList(fields, EnemiesItem, EnemyItemNames, ReadEnemy);
+                var enemies = SpecJsonReader.ReadUniqueList(fields, EnemiesItem, EnemyItemNames, ReadEnemy, e => e.Id, "enemy", MissingList.UseDefault);
                 return SpecJsonReader.Build(fields, ItemNames, () => new EnemyCatalog(
                     enemies ?? (IReadOnlyList<EnemySpec>)EnemyCatalog.Default.Enemies,
                     fields.ReadInt(AttackersItem, EnemyCatalog.DefaultAttackers),
@@ -56,7 +56,7 @@ namespace Brawler.Core
                 throw new ArgumentNullException(nameof(problems));
             }
 
-            return ContentJson.ReadOne(new ContentSource(text, sourceName), Parse, EnemyCatalog.Default, problems);
+            return ContentSourceReader.ReadOr(new ContentSource(text, sourceName), Parse, EnemyCatalog.Default, Log.Tag, problems);
         }
 
         private static EnemySpec ReadEnemy(ServerDataJson.Fields entry)

@@ -91,9 +91,11 @@ namespace Brawler.Tests
         [TestCase("Assets/../Brawler.unity")]
         [TestCase("Assets/./Brawler.unity")]
         [TestCase("Assets//Brawler.unity")]
-        public void RefusesAScenePathOutsideAssets(string path)
+        public void RefusesToBuildAtAScenePathOutsideAssets(string path)
         {
-            Assert.Throws<ArgumentException>(() => SceneBuilder.ValidateScenePath(path));
+            // 保存先は組み始める前に確かめるので、開いているシーンを閉じずに断る。
+            Assert.Throws<ArgumentException>(() => SceneBuilder.BuildScene(path, new Files()));
+            Assert.That(_scene.isLoaded, Is.True);
         }
 
         [Test]

@@ -28,9 +28,9 @@ namespace Brawler.Core
             string hitPulse = DefaultHitPulse,
             string specialPulse = DefaultSpecialPulse)
         {
-            CameraHeight = Finite(cameraHeight, nameof(cameraHeight));
+            CameraHeight = SpawnSpec.Finite(cameraHeight, nameof(cameraHeight));
             CameraDistance = SpecGuard.PositiveFinite(cameraDistance, nameof(cameraDistance));
-            LookHeight = Finite(lookHeight, nameof(lookHeight));
+            LookHeight = SpawnSpec.Finite(lookHeight, nameof(lookHeight));
             if (!(fieldOfView > 0f && fieldOfView <= MaxFieldOfView))
             {
                 throw new ArgumentOutOfRangeException(nameof(fieldOfView), fieldOfView, nameof(fieldOfView) + " must be greater than 0 and at most 170");
@@ -92,16 +92,6 @@ namespace Brawler.Core
 
             var t = 1f - (float)Math.Exp(-FollowSharpness * deltaSeconds);
             return current + ((target - current) * t);
-        }
-
-        private static float Finite(float value, string paramName)
-        {
-            if (float.IsNaN(value) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be finite");
-            }
-
-            return value;
         }
     }
 }

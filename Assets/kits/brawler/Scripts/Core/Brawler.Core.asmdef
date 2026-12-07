@@ -2,7 +2,8 @@
     "name": "Brawler.Core",
     "rootNamespace": "Brawler.Core",
     "references": [
-        "GameKit.Core"
+        "GameKit.Core",
+        "GameKit.World"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
