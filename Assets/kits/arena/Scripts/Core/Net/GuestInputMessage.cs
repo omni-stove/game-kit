@@ -7,7 +7,8 @@ namespace Arena.Core.Net
     {
         public ushort Id => ArenaMessageIds.GuestInput;
 
-        public byte Version => 1;
+        // 2 からボタンを撃つ枠の番号ごとのビットで、2 バイトで送る。
+        public byte Version => 2;
 
         public int Sequence { get; set; }
 
@@ -21,7 +22,7 @@ namespace Arena.Core.Net
             writer.WriteInt32(Sequence);
             writer.WriteInt32(AckTick);
             writer.WriteVector2(Input.Move);
-            writer.WriteByte(InputBits.Of(Input));
+            writer.WriteUInt16((ushort)InputBits.Of(Input));
         }
 
         public void Read(MessageReader reader)
@@ -29,7 +30,12 @@ namespace Arena.Core.Net
             Sequence = reader.ReadInt32AtLeast(0, "input sequence");
             AckTick = reader.ReadInt32AtLeast(SnapshotHistory<ArenaSnapshot>.NoTick, "acknowledged tick");
             var move = reader.ReadFiniteVector2("move");
-            var bits = reader.ReadByteBelow(InputBits.Limit, "input buttons");
+            var bits = reader.ReadUInt16();
+            if (bits >= InputBits.Limit)
+            {
+                throw new MessageReadException("input buttons must be below " + InputBits.Limit + " (got " + bits + ")");
+            }
+
             Input = InputBits.Frame(move, bits);
         }
     }

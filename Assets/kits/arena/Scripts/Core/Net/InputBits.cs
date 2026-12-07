@@ -2,38 +2,28 @@ using System.Numerics;
 
 namespace Arena.Core.Net
 {
-    // InputFrame のボタンを 1 バイトに詰める。
+    // InputFrame のボタンを 1 つの数に詰める。下の 2 ビットが跳ぶ・ダッシュで、その上に撃つボタンを撃つ枠の並びの番号の順に置く。
     public static class InputBits
     {
-        public const byte Jump = 1;
-        public const byte Dash = 2;
-        public const byte Gun = 4;
-        public const byte Bomb = 8;
-        public const byte Pod = 16;
+        public const int Jump = 1;
+        public const int Dash = 2;
+
+        public const int FireShift = 2;
 
         // 読むときに断る境目。これ以上のビットは使っていない。
-        public const int Limit = 32;
+        public const int Limit = 1 << (FireShift + InputFrame.MaxFireSlots);
 
-        public static byte Of(InputFrame input)
+        public static int Of(InputFrame input)
         {
-            var bits = 0;
+            var bits = input.Fire << FireShift;
             bits |= input.Jump ? Jump : 0;
             bits |= input.Dash ? Dash : 0;
-            bits |= input.FireGun ? Gun : 0;
-            bits |= input.FireBomb ? Bomb : 0;
-            bits |= input.FirePod ? Pod : 0;
-            return (byte)bits;
+            return bits;
         }
 
         public static InputFrame Frame(Vector2 move, int bits)
         {
-            return new InputFrame(
-                move,
-                (bits & Jump) != 0,
-                (bits & Dash) != 0,
-                (bits & Gun) != 0,
-                (bits & Bomb) != 0,
-                (bits & Pod) != 0);
+            return new InputFrame(move, (bits & Jump) != 0, (bits & Dash) != 0, bits >> FireShift);
         }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Arena.Core;
 using Arena.Core.Net;
 using GameKit.Core;
@@ -73,9 +74,15 @@ namespace Arena.Runtime
             }
         }
 
-        // transport を渡さなければ UdpMatchTransport を作る。開けなければ transport を閉じてから例外を返す。
+        // loadout は手元の機体の枠の id とパーツの id の組。transport を渡さなければ UdpMatchTransport を作る。開けなければ transport を閉じてから例外を返す。
         public static NetMatch Open(
-            NetRequest request, Content content, string robotId, Loadout loadout, string stageId, NetSettings settings, IMatchTransport transport = null)
+            NetRequest request,
+            Content content,
+            string robotId,
+            IReadOnlyList<EquippedItem> loadout,
+            string stageId,
+            NetSettings settings,
+            IMatchTransport transport = null)
         {
             if (request == null)
             {

@@ -142,7 +142,7 @@ namespace Arena.Core
             }
         }
 
-        // 所持 (OwnedPartsJson.OpenSaves) と別の SaveBundle にするのは、SaveBundle が本体を 1 つの判定でしか確かめられず、
+        // 所持 (HoldingsJson.OpenSaves) と別の SaveBundle にするのは、SaveBundle が本体を 1 つの判定でしか確かめられず、
         // 所持の判定では進み具合の本体を壊れたものとして扱ってしまうため。回を減らした並びでは、超えて進んだセーブを前の世代から戻させる。
         public static SaveBundle OpenSaves(ISaveStorage storage, BackupSaveSpec spec, Tournament tournament, Action<string> log)
         {
@@ -168,7 +168,7 @@ namespace Arena.Core
         // 所持を先に書くのは、2 つ目の書き込みの前に止まっても、報酬を持ったまま同じ回をもう一度戦うだけで済ませるため。
         // 逆の順だと、進んだのに報酬を持っていないセーブが残り、その報酬を二度と手に入れられなくなる。
         public static void SaveResult(
-            SaveBundle partsSaves, SaveBundle progressSaves, TournamentResult result, string partsSlot = OwnedPartsJson.DefaultSlot, string progressSlot = DefaultSlot)
+            SaveBundle partsSaves, SaveBundle progressSaves, TournamentResult result, string partsSlot = HoldingsJson.DefaultSlot, string progressSlot = DefaultSlot)
         {
             if (partsSaves == null)
             {
@@ -185,7 +185,7 @@ namespace Arena.Core
                 throw new ArgumentNullException(nameof(result));
             }
 
-            OwnedPartsJson.Save(partsSaves, result.Owned, partsSlot);
+            HoldingsJson.Save(partsSaves, result.Owned, partsSlot);
             Save(progressSaves, result.Progress, progressSlot);
         }
 

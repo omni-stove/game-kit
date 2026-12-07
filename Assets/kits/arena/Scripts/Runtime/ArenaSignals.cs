@@ -11,11 +11,11 @@ namespace Arena.Runtime
         // ResetAll で一覧ごと空にしないのは、作った側が静的な欄に持ち続け、ドメインの再読み込みを切った Play では作り直されないため。
         private static readonly List<Action> _createdResets = new List<Action>();
 
-        // 手元の機体の組んだ能力。機体を組んだら出し、試合を抜けたら空に戻す。
-        public static GameSignal<RobotStats> LocalRobot { get; } = new GameSignal<RobotStats>(nameof(LocalRobot));
+        // 手元の機体の組。組み替えで組を決めたら出し、試合を抜けたら空に戻す。
+        public static GameSignal<RobotBuild> LocalRobot { get; } = new GameSignal<RobotBuild>(nameof(LocalRobot));
 
-        // 組み替え画面の状態。LoadoutEditor は中身が変わる参照なので、変えるたびに同じものを出し直す。画面を閉じたら空に戻す。
-        public static GameSignal<LoadoutEditor> Loadout { get; } = new GameSignal<LoadoutEditor>(nameof(Loadout));
+        // 組み替える所持を持つ Career。組み替えの間だけ出し、試合を始めたら空に戻す。決めた所持は Career.Equip で入れ、LocalRobot に組を出す。
+        public static GameSignal<Career> Loadout { get; } = new GameSignal<Career>(nameof(Loadout));
 
         // キットが型を知らない signal (ゲームが足す画面の値など) も、ここの signal と一緒に ResetAll で空へ戻すため。
         public static GameSignal<T> Create<T>(string name)

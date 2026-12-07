@@ -6,11 +6,12 @@ namespace Arena.Core
 {
     // 1 人で勝ち抜き戦を遊ぶときの、所持パーツ・進み具合・いま戦っている回。組み替えから決着までの流れを Unity に依存させないのは、
     // 報酬が所持に入り次の回へ進むところまでを、dotnet のテストで機器無しに確かめるため。
+    // 所持は core の Inventory (枠に着けていないパーツ) と Equipment (枠に着けたパーツ) で持ち、Equipment が補正を手元の機体の StatSheet に乗せる。
     public sealed class Career
     {
         private TournamentRound _playing;
 
-        public Career(Content content, Tournament tournament, OwnedParts owned, TournamentProgress progress = null)
+        public Career(Content content, Tournament tournament, Holdings owned, TournamentProgress progress = null)
         {
             Content = content ?? throw new ArgumentNullException(nameof(content));
             Tournament = tournament ?? throw new ArgumentNullException(nameof(tournament));
@@ -21,7 +22,10 @@ namespace Arena.Core
 
             tournament.Check(content);
             CheckFits(owned, nameof(owned));
-            Owned = owned;
+            Inventory = new Inventory(content.Armory.Items);
+            Stats = new StatSheet(content.Spec.BaseStats);
+            Equipment = new Equipment(content.Armory.Equipment, Stats, Inventory);
+            Put(owned);
 
             progress ??= new TournamentProgress(tournament);
 
@@ -38,7 +42,40 @@ namespace Arena.Core
 
         public Tournament Tournament { get; }
 
-        public OwnedParts Owned { get; private set; }
+        // 枠に着けていないパーツ。
+        public Inventory Inventory { get; }
+
+        // 枠に着けたパーツ。
+        public Equipment Equipment { get; }
+
+        // 基の値に枠のパーツの補正を乗せた、手元の機体の能力。試合の機体は PlayerBuild から自分の StatSheet を作るので、試合の中の変化はここに来ない。
+        public StatSheet Stats { get; }
+
+        // 今の所持の写し。保存と組み替えの途中の組はこの形で扱う。
+        public Holdings Owned
+        {
+            get
+            {
+                var carried = new List<string>();
+                foreach (var stack in Inventory.Stacks)
+                {
+                    // 同じパーツは 1 つしか持たない規則なので、Inventory を直に触って重ねた分は 1 つに数える。
+                    if (!carried.Contains(stack.ItemId) && Equipment.Spec.FindItem(stack.ItemId) != null)
+                    {
+                        carried.Add(stack.ItemId);
+                    }
+                }
+
+                var equipped = new List<EquippedItem>();
+                foreach (var entry in Equipment.Equipped)
+                {
+                    carried.Remove(entry.ItemId);
+                    equipped.Add(entry);
+                }
+
+                return new Holdings(carried, equipped);
+            }
+        }
 
         public TournamentProgress Progress { get; private set; }
 
@@ -48,17 +85,11 @@ namespace Arena.Core
         // StartRound から Finish か Abandon までの間。
         public bool IsPlaying => _playing != null;
 
-        // 今の所持の組に tuning の baseStats を足した、手元の機体の能力。
-        public RobotStats PlayerStats => RobotStatsComposer.Compose(Owned.Loadout, Content.Parts, Content.Spec.BaseStats);
-
-        // 試合の後にもう一度開けば、勝って足された報酬も選べる。
-        public LoadoutEditor OpenLoadout()
-        {
-            return new LoadoutEditor(Owned, Content.Parts, Content.Spec.BaseStats);
-        }
+        // 今の枠のパーツの組。
+        public RobotBuild PlayerBuild => Content.Build(Equipment.Equipped);
 
         // 組み替えで決めた所持に替える。試合の途中に替えると、決着で足す報酬がどちらの所持に入るか決まらないので断る。
-        public void Equip(OwnedParts owned)
+        public void Equip(Holdings owned)
         {
             if (owned == null)
             {
@@ -71,7 +102,7 @@ namespace Arena.Core
             }
 
             CheckFits(owned, nameof(owned));
-            Owned = owned;
+            Put(owned);
         }
 
         // 手元の機体は参加の一覧の 1 番目に入るので、この id になる。
@@ -79,7 +110,7 @@ namespace Arena.Core
 
         public static Side PlayerSide => Side.FromTeam(TournamentRound.PlayerTeam);
 
-        // playerRobotId は見た目と名前を引く robots.json の id で、能力はその機体の組でなく Owned の組から作る。
+        // playerRobotId は見た目と名前を引く robots.json の id で、組はその機体の組でなく今の枠のパーツから作る。
         // 回の味方 (allies) は手元の機体と同じ陣営に、相手 (opponents) は向かいの陣営に出る。手元の機体のほかはゲームが AI で動かす。
         public Game StartRound(string playerRobotId)
         {
@@ -99,12 +130,12 @@ namespace Arena.Core
                 throw new ArgumentNullException(nameof(playerRobotId));
             }
 
-            var game = new Game(Content, round.EntrantsWith(playerRobotId, PlayerStats), round.StageId);
+            var game = new Game(Content, round.EntrantsWith(playerRobotId, PlayerBuild), round.StageId);
             _playing = round;
             return game;
         }
 
-        // winner は Game.Ended の値で、引き分けなら null。手元の機体の陣営 (PlayerSide) が勝てば報酬を足して次の回へ進む。
+        // winner は Game.Ended の値で、引き分けなら null。手元の機体の陣営 (PlayerSide) が勝てば報酬を枠に着けていないパーツへ足して次の回へ進む。
         // 手元の機体が倒れても、味方が残って勝てば勝ちに数える。
         public TournamentResult Finish(Side? winner)
         {
@@ -113,9 +144,14 @@ namespace Arena.Core
                 throw new InvalidOperationException("no round is being played");
             }
 
+            var owned = Owned;
             var won = winner.HasValue && winner.Value == PlayerSide;
-            var result = won ? Progress.Win(Owned) : Progress.Lose(Owned);
-            Owned = result.Owned;
+            var result = won ? Progress.Win(owned) : Progress.Lose(owned);
+            if (result.RewardIsNew)
+            {
+                Put(result.Owned);
+            }
+
             Progress = result.Progress;
             _playing = null;
             return result;
@@ -149,7 +185,7 @@ namespace Arena.Core
         }
 
         // 読めなければ problems に理由を残し、FallbackOwned を使う。
-        public static OwnedParts ReadStarter(ContentSource source, Content content, ICollection<string> problems)
+        public static Holdings ReadStarter(ContentSource source, Content content, ICollection<string> problems)
         {
             if (content == null)
             {
@@ -163,7 +199,7 @@ namespace Arena.Core
 
             return ContentSourceReader.ReadOr(
                 source,
-                (text, name) => OwnedPartsJson.ParseStarter(text, name, content.Parts),
+                (text, name) => HoldingsJson.ParseStarter(text, name, content.Armory),
                 FallbackOwned(content),
                 Log.Tag,
                 problems);
@@ -190,61 +226,74 @@ namespace Arena.Core
             return Tournament.Default;
         }
 
-        // 既定の所持がゲームのパーツの一覧で組めなければ、1 番目の機体の組のパーツだけを持たせる。機体の組は Content が組めると確かめてある。
-        public static OwnedParts FallbackOwned(Content content)
+        // 既定の所持がゲームのパーツの表で組めなければ、1 番目の機体の組のパーツだけを着けて持たせる。機体の組は Content が組めると確かめてある。
+        public static Holdings FallbackOwned(Content content)
         {
             if (content == null)
             {
                 throw new ArgumentNullException(nameof(content));
             }
 
-            if (Fits(OwnedParts.Starter, content))
+            if (Fits(Holdings.Starter, content))
             {
-                return OwnedParts.Starter;
+                return Holdings.Starter;
             }
 
-            var loadout = content.Robots.Robots[0].Loadout;
-            var ids = new List<string>();
-            foreach (var slot in PartSlots.All)
+            // 機体の組は同じパーツを 2 つの枠に着けてもよいが、所持は同じパーツを 1 つしか持たないので、2 つ目からは空の枠にする。
+            var equipped = new List<EquippedItem>();
+            var used = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var entry in content.Robots.Robots[0].Equipped)
             {
-                var id = loadout.IdOf(slot);
-                if (!ids.Contains(id))
+                if (used.Add(entry.ItemId))
                 {
-                    ids.Add(id);
+                    equipped.Add(entry);
                 }
             }
 
-            return new OwnedParts(ids, loadout);
+            return new Holdings(null, equipped);
         }
 
-        private static bool Fits(OwnedParts owned, Content content)
+        private static bool Fits(Holdings owned, Content content)
         {
-            foreach (var id in owned.PartIds)
+            return ProblemOf(owned, content) == null;
+        }
+
+        private static string ProblemOf(Holdings owned, Content content)
+        {
+            foreach (var id in owned.Carried)
             {
-                if (!content.Parts.Contains(id))
+                if (!content.Armory.Contains(id))
                 {
-                    return false;
+                    return "no part with id '" + id + "'";
                 }
             }
 
-            try
+            return content.Armory.ProblemOf(owned.Equipped, out _);
+        }
+
+        // パーツの表に無い id を持つ所持は、書いたセーブが読み直せなくなるので、組めない組と一緒に断る。
+        private void CheckFits(Holdings owned, string name)
+        {
+            var problem = ProblemOf(owned, Content);
+            if (problem != null)
             {
-                RobotStatsComposer.Compose(owned.Loadout, content.Parts, content.Spec.BaseStats);
-                return true;
-            }
-            catch (LoadoutException)
-            {
-                return false;
+                throw new ArgumentException("the owned parts do not fit the parts table: " + problem, name);
             }
         }
 
-        // パーツの一覧に無い id を持つ所持は、書いたセーブが読み直せなくなるので、組めない組と一緒に断る。
-        private void CheckFits(OwnedParts owned, string name)
+        // 枠のパーツは Restore で所持品を通さずに置く。着けていないパーツは先に所持品へ入れ直してあるため。
+        private void Put(Holdings owned)
         {
-            if (!Fits(owned, Content))
+            Inventory.Clear();
+            foreach (var id in owned.Carried)
             {
-                throw new ArgumentException("the owned parts do not fit the part catalog or cannot be built", name);
+                if (Inventory.Add(id, 1) < 1)
+                {
+                    throw new ArgumentException("the inventory has no room for part '" + id + "'", nameof(owned));
+                }
             }
+
+            Equipment.Restore(owned.Equipped);
         }
     }
 }

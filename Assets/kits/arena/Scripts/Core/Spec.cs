@@ -40,7 +40,7 @@ namespace Arena.Core
             float downedSeconds = DefaultDownedSeconds,
             float getUpInvulnerableSeconds = DefaultGetUpInvulnerableSeconds,
             float timeLimitSeconds = DefaultTimeLimitSeconds,
-            BodyStats baseStats = null,
+            StatSheetSpec baseStats = null,
             float robotRadius = DefaultRobotRadius,
             float robotHeight = DefaultRobotHeight,
             float airDashSeconds = DefaultAirDashSeconds,
@@ -58,7 +58,12 @@ namespace Arena.Core
             GetUpInvulnerableSeconds = SpecGuard.NonNegativeFinite(getUpInvulnerableSeconds, nameof(getUpInvulnerableSeconds));
             Down = new DownMeterSpec(DownMax, DownDecayPerSecond, DownedSeconds, GetUpInvulnerableSeconds);
             TimeLimitSeconds = SpecGuard.PositiveFinite(timeLimitSeconds, nameof(timeLimitSeconds));
-            BaseStats = baseStats ?? BodyStats.Default;
+            BaseStats = baseStats ?? ArenaStats.DefaultBaseStats;
+            var statsProblem = ArenaStats.ProblemOf(BaseStats);
+            if (statsProblem != null)
+            {
+                throw new ArgumentException(statsProblem, nameof(baseStats));
+            }
             RobotRadius = SpecGuard.PositiveFinite(robotRadius, nameof(robotRadius));
             RobotHeight = SpecGuard.PositiveFinite(robotHeight, nameof(robotHeight));
 
@@ -111,8 +116,8 @@ namespace Arena.Core
 
         public float TimeLimitSeconds { get; }
 
-        // パーツの補正を足す前の機体の能力。
-        public BodyStats BaseStats { get; }
+        // パーツの補正を乗せる前の機体の能力。どの枠のパーツの補正も、ここにあるステータスを変えられる。
+        public StatSheetSpec BaseStats { get; }
 
         // 機体の当たりのカプセル。足元を Position とする。
         public float RobotRadius { get; }

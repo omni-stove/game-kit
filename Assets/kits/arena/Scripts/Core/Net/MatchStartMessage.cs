@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using GameKit.Core;
 using GameKit.Net;
 
 namespace Arena.Core.Net
@@ -9,13 +12,15 @@ namespace Arena.Core.Net
 
         public ushort Id => ArenaMessageIds.MatchStart;
 
-        public byte Version => 1;
+        // 2 から組を枠の id とパーツの id の組で送る。
+        public byte Version => 2;
 
         public string StageId { get; set; } = string.Empty;
 
         public string HostRobotId { get; set; } = string.Empty;
 
-        public Loadout HostLoadout { get; set; } = new Loadout();
+        // 部屋を立てた側の枠の id とパーツの id の組。
+        public IReadOnlyList<EquippedItem> HostLoadout { get; set; } = Array.Empty<EquippedItem>();
 
         // 部屋を立てた側が 1 秒に送るスナップショットの数。入った側は補間と入力を送る速さにも使う。
         public int TickRate { get; set; }
@@ -24,7 +29,7 @@ namespace Arena.Core.Net
         {
             if (TickRate < 1 || TickRate > MaxTickRate)
             {
-                throw new System.InvalidOperationException("the tick rate must be 1-" + MaxTickRate + " (got " + TickRate + ")");
+                throw new InvalidOperationException("the tick rate must be 1-" + MaxTickRate + " (got " + TickRate + ")");
             }
 
             writer.WriteString(StageId ?? string.Empty, LoadoutWire.MaxIdBytes);

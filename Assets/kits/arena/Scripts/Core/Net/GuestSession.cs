@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using GameKit.Core;
 using GameKit.Net;
@@ -11,8 +12,7 @@ namespace Arena.Core.Net
         private readonly IMatchTransport _transport;
         private readonly Content _content;
         private readonly string _robotId;
-        private readonly Loadout _loadout;
-        private readonly RobotStats _stats;
+        private readonly RobotBuild _build;
         private readonly NetSettings _settings;
         private readonly MessageTable _incoming = new MessageTable(new IMessage[] { new MatchStartMessage(), new SnapshotMessage(), new MatchEndedMessage() });
         private readonly MessageWriter _writer = new MessageWriter();
@@ -27,18 +27,18 @@ namespace Arena.Core.Net
         private bool _closed;
         private bool _disposed;
 
-        public GuestSession(IMatchTransport transport, Content content, string robotId, Loadout loadout, NetSettings settings = null)
+        // loadout は手元の機体の枠の id とパーツの id の組。
+        public GuestSession(IMatchTransport transport, Content content, string robotId, IReadOnlyList<EquippedItem> loadout, NetSettings settings = null)
         {
             _transport = transport ?? throw new ArgumentNullException(nameof(transport));
             _content = content ?? throw new ArgumentNullException(nameof(content));
-            if (RemoteLoadout.Check(content, robotId, loadout, out var stats, out var detail) != null)
+            if (RemoteLoadout.Check(content, robotId, loadout, out var build, out var detail) != null)
             {
                 throw new ArgumentException("the guest's own robot cannot be built: " + detail, nameof(loadout));
             }
 
             _robotId = robotId;
-            _loadout = loadout;
-            _stats = stats;
+            _build = build;
             _settings = settings ?? NetSettings.Default;
         }
 
@@ -125,7 +125,7 @@ namespace Arena.Core.Net
                 {
                     case TransportEventKind.Connected:
                         _host = e.Connection;
-                        Send(new GuestHelloMessage { RobotId = _robotId, Loadout = _loadout }, TransportChannel.Reliable);
+                        Send(new GuestHelloMessage { RobotId = _robotId, Loadout = _build.Equipped }, TransportChannel.Reliable);
                         break;
                     case TransportEventKind.Disconnected:
                         // つなぐ側の接続は 1 つだけなので、つながる前に諦めた知らせもここで受ける。
@@ -188,7 +188,7 @@ namespace Arena.Core.Net
 
         private void Begin(MatchStartMessage start)
         {
-            var reason = RemoteLoadout.Check(_content, start.HostRobotId, start.HostLoadout, out var hostStats, out var detail);
+            var reason = RemoteLoadout.Check(_content, start.HostRobotId, start.HostLoadout, out var hostBuild, out var detail);
             if (reason == null && !_content.HasStage(start.StageId))
             {
                 reason = NetReasons.UnknownStage;
@@ -201,7 +201,7 @@ namespace Arena.Core.Net
                 return;
             }
 
-            Game = new Game(_content, NetSeats.Entrants(start.HostRobotId, hostStats, _robotId, _stats), start.StageId);
+            Game = new Game(_content, NetSeats.Entrants(start.HostRobotId, hostBuild, _robotId, _build), start.StageId);
             _clock = new InterpolationClock(start.TickRate, _settings.DelayTicks);
             _sendClock = 0f;
             Started?.Invoke(Game);

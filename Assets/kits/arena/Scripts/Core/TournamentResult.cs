@@ -9,7 +9,7 @@ namespace Arena.Core
         public const string RetryKey = "arena.tournament.retry";
         public const string ChampionKey = "arena.tournament.champion";
 
-        public TournamentResult(TournamentOutcome outcome, TournamentProgress progress, OwnedParts owned, string rewardPartId, bool rewardIsNew)
+        public TournamentResult(TournamentOutcome outcome, TournamentProgress progress, Holdings owned, string rewardPartId, bool rewardIsNew)
         {
             Outcome = outcome;
             Progress = progress ?? throw new ArgumentNullException(nameof(progress));
@@ -23,8 +23,8 @@ namespace Arena.Core
         // 次に戦う回まで進んだ (負けたなら同じ回のままの) 進み具合。
         public TournamentProgress Progress { get; }
 
-        // 報酬を足した所持。報酬が無ければ渡した所持のまま。
-        public OwnedParts Owned { get; }
+        // 報酬を枠に着けていないパーツへ足した所持。報酬が無ければ渡した所持のまま。
+        public Holdings Owned { get; }
 
         // 勝って手に入れた回の報酬。負けたときと報酬の無い回では空。
         public string RewardPartId { get; }

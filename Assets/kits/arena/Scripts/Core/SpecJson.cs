@@ -21,7 +21,13 @@ namespace Arena.Core
         public const string CameraFitMarginItem = "cameraFitMargin";
         public const string FriendlyFireItem = "friendlyFire";
 
+        public const string LockOnSecondsItem = "lockOnSeconds";
+        public const string ConeDegreesItem = "coneDegrees";
+        public const string RangeItem = "range";
+
         private const string _kind = "arena tuning JSON";
+
+        public static IReadOnlyList<string> LockOnItemNames { get; } = new[] { LockOnSecondsItem, ConeDegreesItem, RangeItem };
 
         public static IReadOnlyList<string> ItemNames { get; } = new[]
         {
@@ -47,8 +53,8 @@ namespace Arena.Core
         {
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
             {
-                var lockOn = JsonParts.ReadLockOn(fields, LockOnItem, Spec.DefaultLockOn);
-                var baseStats = JsonParts.ReadBodyStats(fields, BaseStatsItem, BodyStats.Default);
+                var lockOn = ReadLockOn(fields, LockOnItem, Spec.DefaultLockOn);
+                var baseStats = StatSheetJson.Read(fields, BaseStatsItem, ArenaStats.DefaultBaseStats);
                 var healthBar = HealthBarJson.Read(fields, Spec.DefaultHealthBar);
                 return SpecJsonReader.Build(fields, ItemNames, () => new Spec(
                     fields.ReadFloat(GravityItem, Spec.DefaultGravity),
@@ -68,6 +74,22 @@ namespace Arena.Core
                     healthBar,
                     fields.ReadEnum(FriendlyFireItem, Spec.DefaultFriendlyFire)));
             });
+        }
+
+        // 書かなかった項目は fallback の値を使う。円錐の角度だけを変えるのに、全部を書き写さずに済むようにするため。
+        // core の AerialMoverJson で読まないのは、tuning.json がロックオンを aerialMover の囲みの外の lockOn に書くため。
+        private static LockOnSettings ReadLockOn(ServerDataJson.Fields parent, string name, LockOnSettings fallback)
+        {
+            var fields = parent.Object(name, LockOnItemNames);
+            if (fields == null)
+            {
+                return fallback;
+            }
+
+            var seconds = fields.ReadFloat(LockOnSecondsItem, fallback.LockOnSeconds);
+            var cone = fields.ReadFloat(ConeDegreesItem, fallback.ConeDegrees);
+            var range = fields.ReadFloat(RangeItem, fallback.Range);
+            return SpecJsonReader.Build(fields, LockOnItemNames, () => new LockOnSettings(seconds, cone, range));
         }
     }
 }

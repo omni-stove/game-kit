@@ -59,10 +59,10 @@ namespace Arena.Core
         // 手元の機体を含めた、Alpha の機体の数。
         public int PlayerTeamSize => Allies.Count + 1;
 
-        // 手元の機体を 1 番目に、味方、相手の順に並べた参加の一覧。手元の機体の能力は playerStats で、ほかは robots.json の組で出す。
-        public IReadOnlyList<Entrant> EntrantsWith(string playerRobotId, RobotStats playerStats)
+        // 手元の機体を 1 番目に、味方、相手の順に並べた参加の一覧。手元の機体は playerBuild の組で、ほかは robots.json の組で出す。
+        public IReadOnlyList<Entrant> EntrantsWith(string playerRobotId, RobotBuild playerBuild)
         {
-            var entrants = new List<Entrant>(PlayerTeamSize + Opponents.Count) { new Entrant(playerRobotId, PlayerTeam, playerStats) };
+            var entrants = new List<Entrant>(PlayerTeamSize + Opponents.Count) { new Entrant(playerRobotId, PlayerTeam, playerBuild) };
             foreach (var ally in Allies)
             {
                 entrants.Add(new Entrant(ally, PlayerTeam));

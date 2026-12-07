@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using GameKit.Core;
 
 namespace Arena.Core.Net
 {
@@ -6,14 +8,14 @@ namespace Arena.Core.Net
     public static class RemoteLoadout
     {
         // 組めれば null を返し、組めなければ NetReasons の理由を返す。detail はログに出す説明。
-        public static string Check(Content content, string robotId, Loadout loadout, out RobotStats stats, out string detail)
+        public static string Check(Content content, string robotId, IReadOnlyList<EquippedItem> equipped, out RobotBuild build, out string detail)
         {
             if (content == null)
             {
                 throw new ArgumentNullException(nameof(content));
             }
 
-            stats = null;
+            build = null;
             detail = string.Empty;
             if (string.IsNullOrEmpty(robotId) || !content.Robots.Contains(robotId))
             {
@@ -21,22 +23,21 @@ namespace Arena.Core.Net
                 return NetReasons.UnknownRobot;
             }
 
-            if (loadout == null)
+            if (equipped == null)
             {
                 detail = "no loadout";
                 return NetReasons.UnknownPart;
             }
 
-            try
+            var problem = content.Armory.ProblemOf(equipped, out _);
+            if (problem != null)
             {
-                stats = RobotStatsComposer.Compose(loadout, content.Parts, content.Spec.BaseStats);
-                return null;
-            }
-            catch (LoadoutException e)
-            {
-                detail = e.Message;
+                detail = problem;
                 return NetReasons.UnknownPart;
             }
+
+            build = content.Build(equipped);
+            return null;
         }
     }
 }

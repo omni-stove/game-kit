@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using GameKit.Core;
 using GameKit.Net;
 
 namespace Arena.Core.Net
@@ -7,12 +10,14 @@ namespace Arena.Core.Net
     {
         public ushort Id => ArenaMessageIds.GuestHello;
 
-        public byte Version => 1;
+        // 2 から組を枠の id とパーツの id の組で送る。
+        public byte Version => 2;
 
         // 見た目と名前を引く robots.json の id。
         public string RobotId { get; set; } = string.Empty;
 
-        public Loadout Loadout { get; set; } = new Loadout();
+        // 枠の id とパーツの id の組。
+        public IReadOnlyList<EquippedItem> Loadout { get; set; } = Array.Empty<EquippedItem>();
 
         public void Write(MessageWriter writer)
         {

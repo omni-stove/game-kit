@@ -18,8 +18,7 @@ namespace Arena.Tests
         private const float Dt = 1f / 60f;
         private const ushort Port = 7790;
 
-        private static readonly Loadout _loadout = new Loadout(
-            PartCatalog.SturdyFrameId, PartCatalog.SpringLegsId, PartCatalog.NeedleGunId, PartCatalog.LobBombId, PartCatalog.DrifterPodId);
+        private static readonly IReadOnlyList<EquippedItem> _loadout = Holdings.Starter.Equipped;
 
         private Bootstrap _bootstrap;
         private readonly List<System.IDisposable> _sessions = new List<System.IDisposable>();
@@ -29,7 +28,7 @@ namespace Arena.Tests
         {
             ArenaSignals.ResetAll();
             _bootstrap = new GameObject("ArenaNetMatchTest").AddComponent<Bootstrap>();
-            _bootstrap.Open(Content.Default, new Career(Content.Default, Tournament.Default, OwnedParts.Starter));
+            _bootstrap.Open(Content.Default, new Career(Content.Default, Tournament.Default, Holdings.Starter));
         }
 
         [TearDown]
@@ -63,14 +62,14 @@ namespace Arena.Tests
             Assert.That(_bootstrap.Net.IsHost, Is.True);
             Assert.That(_bootstrap.LocalRobotId, Is.EqualTo(NetSeats.HostRobotId));
             Assert.That(transport.IsActive, Is.True);
-            Assert.That(_bootstrap.Editor, Is.Null);
+            Assert.That(ArenaSignals.Loadout.HasValue, Is.False, "the loadout screen closes while waiting");
 
             _bootstrap.ShowLoadout();
 
             Assert.That(_bootstrap.Phase, Is.EqualTo(ArenaPhase.Loadout));
             Assert.That(_bootstrap.Net, Is.Null);
             Assert.That(transport.IsDisposed, Is.True);
-            Assert.That(_bootstrap.Editor, Is.Not.Null);
+            Assert.That(ArenaSignals.Loadout.Value, Is.SameAs(_bootstrap.Career));
         }
 
         [Test]
@@ -82,7 +81,7 @@ namespace Arena.Tests
 
             Assert.That(_bootstrap.Phase, Is.EqualTo(ArenaPhase.Loadout));
             Assert.That(_bootstrap.Net, Is.Null);
-            Assert.That(_bootstrap.Editor, Is.Not.Null);
+            Assert.That(ArenaSignals.Loadout.Value, Is.SameAs(_bootstrap.Career));
         }
 
         [Test]

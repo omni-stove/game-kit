@@ -16,12 +16,26 @@ namespace Arena.Core
             new RobotSpec(
                 BastionId,
                 "arena.robot.bastion",
-                new Loadout(PartCatalog.SturdyFrameId, PartCatalog.SpringLegsId, PartCatalog.NeedleGunId, PartCatalog.LobBombId, PartCatalog.DrifterPodId),
+                new[]
+                {
+                    new EquippedItem(Armory.FrameSlotId, Armory.SturdyFrameId),
+                    new EquippedItem(Armory.LegsSlotId, Armory.SpringLegsId),
+                    new EquippedItem(Armory.GunSlotId, Armory.NeedleGunId),
+                    new EquippedItem(Armory.BombSlotId, Armory.LobBombId),
+                    new EquippedItem(Armory.PodSlotId, Armory.DrifterPodId),
+                },
                 LockOnBrain.BrawlerId),
             new RobotSpec(
                 SwiftId,
                 "arena.robot.swift",
-                new Loadout(PartCatalog.NimbleFrameId, PartCatalog.GlideLegsId, PartCatalog.NeedleGunId, PartCatalog.LobBombId, PartCatalog.DrifterPodId),
+                new[]
+                {
+                    new EquippedItem(Armory.FrameSlotId, Armory.NimbleFrameId),
+                    new EquippedItem(Armory.LegsSlotId, Armory.GlideLegsId),
+                    new EquippedItem(Armory.GunSlotId, Armory.NeedleGunId),
+                    new EquippedItem(Armory.BombSlotId, Armory.LobBombId),
+                    new EquippedItem(Armory.PodSlotId, Armory.DrifterPodId),
+                },
                 LockOnBrain.SkirmisherId),
         });
 

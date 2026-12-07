@@ -1,17 +1,12 @@
 {
-  "parts": [
-    "frame.sturdy",
-    "frame.nimble",
-    "legs.spring",
-    "gun.needle",
-    "bomb.lob",
-    "pod.drifter"
+  "items": [
+    "6f1d2a10-9c3e-4b7a-8e21-0a5c7d3b9e02"
   ],
-  "loadout": {
-    "frame": "frame.sturdy",
-    "legs": "legs.spring",
-    "gun": "gun.needle",
-    "bomb": "bomb.lob",
-    "pod": "pod.drifter"
-  }
+  "equipped": [
+    { "slotId": "frame", "itemId": "6f1d2a10-9c3e-4b7a-8e21-0a5c7d3b9e01" },
+    { "slotId": "legs", "itemId": "6f1d2a10-9c3e-4b7a-8e21-0a5c7d3b9e03" },
+    { "slotId": "gun", "itemId": "6f1d2a10-9c3e-4b7a-8e21-0a5c7d3b9e05" },
+    { "slotId": "bomb", "itemId": "6f1d2a10-9c3e-4b7a-8e21-0a5c7d3b9e06" },
+    { "slotId": "pod", "itemId": "6f1d2a10-9c3e-4b7a-8e21-0a5c7d3b9e07" }
+  ]
 }

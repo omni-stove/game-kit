@@ -15,14 +15,22 @@ namespace Arena.Core.Tests.Net
         private const float _dt = 1f / 60f;
         private const ushort _port = 7790;
 
-        private static readonly Loadout _loadout = new Loadout(
-            PartCatalog.SturdyFrameId, PartCatalog.SpringLegsId, PartCatalog.NeedleGunId, PartCatalog.LobBombId, PartCatalog.DrifterPodId);
+        private const string _nowhere = "00000000-0000-4000-8000-000000000000";
 
-        private static readonly Loadout _nimble = _loadout.With(PartSlot.Frame, PartCatalog.NimbleFrameId).With(PartSlot.Legs, PartCatalog.GlideLegsId);
+        private static readonly EquippedItem[] _loadout =
+        {
+            new EquippedItem(Armory.FrameSlotId, Armory.SturdyFrameId),
+            new EquippedItem(Armory.LegsSlotId, Armory.SpringLegsId),
+            new EquippedItem(Armory.GunSlotId, Armory.NeedleGunId),
+            new EquippedItem(Armory.BombSlotId, Armory.LobBombId),
+            new EquippedItem(Armory.PodSlotId, Armory.DrifterPodId),
+        };
+
+        private static readonly EquippedItem[] _nimble = With(With(_loadout, Armory.FrameSlotId, Armory.NimbleFrameId), Armory.LegsSlotId, Armory.GlideLegsId);
 
         private static readonly NetSettings _settings = new NetSettings(30, 2f);
 
-        private static readonly InputFrame _forward = new InputFrame(new Vector2(0f, 1f), false, false, false, false, false);
+        private static readonly InputFrame _forward = new InputFrame(new Vector2(0f, 1f), false, false);
 
         [Test]
         public void BothSidesStartTheSameMatchWithEachOthersParts()
@@ -44,12 +52,15 @@ namespace Arena.Core.Tests.Net
             Assert.That(host.SideOf(NetSeats.HostRobotId), Is.EqualTo(Side.Alpha));
             Assert.That(guest.SideOf(NetSeats.GuestRobotId), Is.EqualTo(Side.Bravo));
 
-            var guestStats = RobotStatsComposer.Compose(_nimble, Content.Default.Parts, Content.Default.Spec.BaseStats);
-            var hostStats = RobotStatsComposer.Compose(_loadout, Content.Default.Parts, Content.Default.Spec.BaseStats);
-            Assert.That(host.RobotOf(NetSeats.GuestRobotId).Stats.MaxHealth, Is.EqualTo(guestStats.MaxHealth));
-            Assert.That(host.RobotOf(NetSeats.GuestRobotId).Stats.WalkSpeed, Is.EqualTo(guestStats.WalkSpeed));
-            Assert.That(guest.RobotOf(NetSeats.HostRobotId).Stats.MaxHealth, Is.EqualTo(hostStats.MaxHealth));
-            Assert.That(guest.RobotOf(NetSeats.GuestRobotId).Stats.MaxHealth, Is.EqualTo(guestStats.MaxHealth));
+            var guestBuild = Content.Default.Build(_nimble);
+            var hostBuild = Content.Default.Build(_loadout);
+            Assert.That(host.RobotOf(NetSeats.GuestRobotId).Health.Max, Is.EqualTo(guestBuild.MaxHealth));
+            Assert.That(host.RobotOf(NetSeats.GuestRobotId).Sheet.Value(ArenaStats.WalkSpeed), Is.EqualTo(guestBuild.Value(ArenaStats.WalkSpeed)));
+            Assert.That(host.RobotOf(NetSeats.GuestRobotId).Build.Equipped, Is.EqualTo(_nimble), "the host rebuilt the parts the guest sent");
+            Assert.That(guest.RobotOf(NetSeats.HostRobotId).Health.Max, Is.EqualTo(hostBuild.MaxHealth));
+            Assert.That(guest.RobotOf(NetSeats.HostRobotId).Build.Equipped, Is.EqualTo(_loadout));
+            Assert.That(guest.RobotOf(NetSeats.GuestRobotId).Health.Max, Is.EqualTo(guestBuild.MaxHealth));
+            Assert.That(guestBuild.MaxHealth, Is.Not.EqualTo(hostBuild.MaxHealth), "the two frames differ, so a swapped build would show");
             Assert.That(host.State, Is.EqualTo(GameModeState.Playing));
             Assert.That(guest.State, Is.EqualTo(GameModeState.Waiting), "the guest never steps its own copy");
         }
@@ -157,7 +168,7 @@ namespace Arena.Core.Tests.Net
             var stranger = Raw(hostTransport);
             host.Update(InputFrame.None, _dt);
 
-            stranger.SendMessage(new GuestHelloMessage { RobotId = RobotCatalog.SwiftId, Loadout = _loadout.With(PartSlot.Gun, "gun.nowhere") });
+            stranger.SendMessage(new GuestHelloMessage { RobotId = RobotCatalog.SwiftId, Loadout = With(_loadout, Armory.GunSlotId, _nowhere) });
             host.Update(InputFrame.None, _dt);
 
             Assert.That(rejected.Select(r => r.Key), Is.EqualTo(new[] { NetReasons.UnknownPart }));
@@ -182,9 +193,30 @@ namespace Arena.Core.Tests.Net
         {
             AssertHostRejects(new GuestHelloMessage { RobotId = "robot.nowhere", Loadout = _loadout }, NetReasons.UnknownRobot);
             AssertHostRejects(
-                new GuestHelloMessage { RobotId = RobotCatalog.SwiftId, Loadout = _loadout.With(PartSlot.Frame, PartCatalog.NeedleGunId) },
+                new GuestHelloMessage { RobotId = RobotCatalog.SwiftId, Loadout = With(_loadout, Armory.FrameSlotId, Armory.NeedleGunId) },
                 NetReasons.UnknownPart);
-            AssertHostRejects(new GuestHelloMessage { RobotId = RobotCatalog.SwiftId, Loadout = _loadout.With(PartSlot.Pod, null) }, NetReasons.UnknownPart);
+            AssertHostRejects(
+                new GuestHelloMessage { RobotId = RobotCatalog.SwiftId, Loadout = new[] { new EquippedItem("arm", Armory.NeedleGunId) } },
+                NetReasons.UnknownPart);
+            AssertHostRejects(
+                new GuestHelloMessage { RobotId = RobotCatalog.SwiftId, Loadout = new[] { _loadout[2], _loadout[2] } },
+                NetReasons.UnknownPart);
+        }
+
+        [Test]
+        public void AGuestWithAnEmptySlotIsLetIn()
+        {
+            using var host = HostOnly(out var hostTransport, out var rejected);
+            var stranger = Raw(hostTransport);
+            host.Update(InputFrame.None, _dt);
+
+            stranger.SendMessage(new GuestHelloMessage { RobotId = RobotCatalog.SwiftId, Loadout = With(_loadout, Armory.PodSlotId, null) });
+            host.Update(InputFrame.None, _dt);
+
+            Assert.That(rejected, Is.Empty);
+            Assert.That(host.Game, Is.Not.Null);
+            Assert.That(host.Game.RobotOf(NetSeats.GuestRobotId).Build.ItemIn(Armory.PodSlotId), Is.Null);
+            Assert.That(host.Game.EmitterOf(NetSeats.GuestRobotId, Armory.PodSlotId), Is.Null, "the empty pod slot does not shoot");
         }
 
         [Test]
@@ -225,7 +257,7 @@ namespace Arena.Core.Tests.Net
         public void TheGuestTurnsAwayAnUnknownHostPartOrRobot()
         {
             AssertGuestRejects(
-                new MatchStartMessage { StageId = StageSpec.OpenId, HostRobotId = RobotCatalog.BastionId, HostLoadout = _loadout.With(PartSlot.Bomb, "bomb.nowhere"), TickRate = 30 },
+                new MatchStartMessage { StageId = StageSpec.OpenId, HostRobotId = RobotCatalog.BastionId, HostLoadout = With(_loadout, Armory.BombSlotId, _nowhere), TickRate = 30 },
                 NetReasons.UnknownPart);
             AssertGuestRejects(
                 new MatchStartMessage { StageId = StageSpec.OpenId, HostRobotId = "robot.nowhere", HostLoadout = _loadout, TickRate = 30 },
@@ -263,9 +295,28 @@ namespace Arena.Core.Tests.Net
         [Test]
         public void ASideCannotOpenWithARobotItCannotBuild()
         {
-            Assert.Throws<ArgumentException>(() => new HostSession(new LoopbackTransport(), Content.Default, RobotCatalog.BastionId, _loadout.With(PartSlot.Gun, "gun.nowhere"), StageSpec.OpenId));
+            Assert.Throws<ArgumentException>(() => new HostSession(new LoopbackTransport(), Content.Default, RobotCatalog.BastionId, With(_loadout, Armory.GunSlotId, _nowhere), StageSpec.OpenId));
             Assert.Throws<ArgumentException>(() => new HostSession(new LoopbackTransport(), Content.Default, RobotCatalog.BastionId, _loadout, "stage.nowhere"));
             Assert.Throws<ArgumentException>(() => new GuestSession(new LoopbackTransport(), Content.Default, "robot.nowhere", _loadout));
+        }
+
+        // slotId の枠を itemId に替えた組。itemId が null なら枠を空ける。
+        private static EquippedItem[] With(EquippedItem[] equipped, string slotId, string itemId)
+        {
+            var list = new List<EquippedItem>();
+            foreach (var entry in equipped)
+            {
+                if (!string.Equals(entry.SlotId, slotId, StringComparison.Ordinal))
+                {
+                    list.Add(entry);
+                }
+                else if (itemId != null)
+                {
+                    list.Add(new EquippedItem(slotId, itemId));
+                }
+            }
+
+            return list.ToArray();
         }
 
         private static void AssertHostRejects(GuestHelloMessage hello, string reason)

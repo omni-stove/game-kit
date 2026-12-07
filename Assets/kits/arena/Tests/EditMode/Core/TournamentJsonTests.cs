@@ -24,7 +24,7 @@ namespace Arena.Core.Tests
 
         private static readonly Tournament _two = new Tournament(new[]
         {
-            new TournamentRound(RobotCatalog.BastionId, StageSpec.OpenId, PartCatalog.GlideLegsId),
+            new TournamentRound(RobotCatalog.BastionId, StageSpec.OpenId, Armory.GlideLegsId),
             new TournamentRound(RobotCatalog.SwiftId, StageSpec.PillarsId),
         });
 
@@ -32,7 +32,7 @@ namespace Arena.Core.Tests
         public void EveryItemOfARoundIsRead()
         {
             var tournament = TournamentJson.Parse(
-                "{ \"rounds\": [ { \"robotId\": \"robot.swift\", \"stageId\": \"stage.pillars\", \"rewardPartId\": \"legs.glide\" }, " + _bastionRound + " ] }",
+                "{ \"rounds\": [ { \"robotId\": \"robot.swift\", \"stageId\": \"stage.pillars\", \"rewardPartId\": \"" + Armory.GlideLegsId + "\" }, " + _bastionRound + " ] }",
                 _source,
                 Content.Default);
 
@@ -40,7 +40,7 @@ namespace Arena.Core.Tests
             Assert.That(tournament.Rounds[0].Opponents, Is.EqualTo(_swift), "robotId still reads as a single opponent");
             Assert.That(tournament.Rounds[0].Allies, Is.Empty);
             Assert.That(tournament.Rounds[0].StageId, Is.EqualTo(StageSpec.PillarsId));
-            Assert.That(tournament.Rounds[0].RewardPartId, Is.EqualTo(PartCatalog.GlideLegsId));
+            Assert.That(tournament.Rounds[0].RewardPartId, Is.EqualTo(Armory.GlideLegsId));
             Assert.That(tournament.Rounds[1].Opponents, Is.EqualTo(_bastion));
             Assert.That(tournament.Rounds[1].HasReward, Is.False);
         }
@@ -71,7 +71,7 @@ namespace Arena.Core.Tests
         public void TheBuiltInTournamentNeedsTheBuiltInRobotsStagesAndParts()
         {
             var content = new Content(
-                Spec.Default, PartCatalog.Default, RobotCatalog.Default, new[] { new StageSpec("stage.other", null, 40f, 40f, new[] { new Vector2(0f, -12f), new Vector2(0f, 12f) }) });
+                Spec.Default, Armory.Default, RobotCatalog.Default, new[] { new StageSpec("stage.other", null, 40f, 40f, new[] { new Vector2(0f, -12f), new Vector2(0f, 12f) }) });
 
             var e = Assert.Throws<TuningJsonException>(() => TournamentJson.Parse("{}", _source, content));
 
@@ -186,14 +186,14 @@ namespace Arena.Core.Tests
         public void TheWonRewardAndTheProgressAreSavedAndLoadedTogether()
         {
             var storage = new MemoryStorage();
-            var partsSaves = OwnedPartsJson.OpenSaves(storage, BackupSaveSpec.Default, PartCatalog.Default, _ => { });
+            var partsSaves = HoldingsJson.OpenSaves(storage, BackupSaveSpec.Default, Armory.Default, _ => { });
             var progressSaves = TournamentJson.OpenSaves(storage, BackupSaveSpec.Default, _two, _ => { });
-            var result = new TournamentProgress(_two).Win(OwnedParts.Starter);
+            var result = new TournamentProgress(_two).Win(Holdings.Starter);
 
             TournamentJson.SaveResult(partsSaves, progressSaves, result);
 
-            Assert.That(OwnedPartsJson.TryLoad(partsSaves, PartCatalog.Default, out var owned), Is.True);
-            Assert.That(owned.Owns(PartCatalog.GlideLegsId), Is.True);
+            Assert.That(HoldingsJson.TryLoad(partsSaves, Armory.Default, out var owned), Is.True);
+            Assert.That(owned.Owns(Armory.GlideLegsId), Is.True);
             Assert.That(TournamentJson.TryLoad(progressSaves, _two, out var progress), Is.True);
             Assert.That(progress.Cleared, Is.EqualTo(1));
             Assert.That(progress.Current.Opponents[0], Is.EqualTo(RobotCatalog.SwiftId));
@@ -203,14 +203,14 @@ namespace Arena.Core.Tests
         public void AStopBeforeTheProgressIsWrittenKeepsTheRewardAndRetriesTheRound()
         {
             var storage = new MemoryStorage();
-            var partsSaves = OwnedPartsJson.OpenSaves(storage, BackupSaveSpec.Default, PartCatalog.Default, _ => { });
+            var partsSaves = HoldingsJson.OpenSaves(storage, BackupSaveSpec.Default, Armory.Default, _ => { });
             var progressSaves = TournamentJson.OpenSaves(new FailingStorage(storage), BackupSaveSpec.Default, _two, _ => { });
-            var result = new TournamentProgress(_two).Win(OwnedParts.Starter);
+            var result = new TournamentProgress(_two).Win(Holdings.Starter);
 
             Assert.Throws<InvalidOperationException>(() => TournamentJson.SaveResult(partsSaves, progressSaves, result));
 
-            Assert.That(OwnedPartsJson.TryLoad(partsSaves, PartCatalog.Default, out var owned), Is.True);
-            Assert.That(owned.Owns(PartCatalog.GlideLegsId), Is.True);
+            Assert.That(HoldingsJson.TryLoad(partsSaves, Armory.Default, out var owned), Is.True);
+            Assert.That(owned.Owns(Armory.GlideLegsId), Is.True);
             Assert.That(TournamentJson.TryLoad(TournamentJson.OpenSaves(storage, BackupSaveSpec.Default, _two, _ => { }), _two, out _), Is.False);
         }
 
@@ -245,7 +245,7 @@ namespace Arena.Core.Tests
         public void MissingArgumentsAreRefused()
         {
             var saves = TournamentJson.OpenSaves(new MemoryStorage(), BackupSaveSpec.Default, _two, _ => { });
-            var result = new TournamentProgress(_two).Win(OwnedParts.Starter);
+            var result = new TournamentProgress(_two).Win(Holdings.Starter);
 
             Assert.Throws<ArgumentNullException>(() => TournamentJson.Parse("{}", _source, null));
             Assert.Throws<ArgumentNullException>(() => TournamentJson.Write(null));

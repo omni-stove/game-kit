@@ -12,10 +12,14 @@ namespace Arena.Core.Tests
     {
         private const float _step = 1f / 60f;
         private const string _stageId = "stage.test";
+        private const string _cannonSlotId = "cannon";
+        private const string _cannonId = "0b7e4c2a-5d1f-4e8a-9c36-2f8a1d0e7b51";
 
         // 定数配列を直接渡すと CA1861 になるので、欄に置く
         private static readonly Team[] _oneOnTwo = { Team.Alpha, Team.Bravo, Team.Bravo };
         private static readonly string[] _weaponSlotIds = { "gun", "bomb", "pod" };
+        private static readonly string[] _withCannon = { "gun", "bomb", "pod", _cannonSlotId };
+        private static readonly string[] _cannonSlot = { _cannonSlotId };
         private static readonly int[] _bothBravos = { 1, 2 };
         private static readonly int[] _theAlpha = { 0 };
         private static readonly int[] _theLastBravo = { 2 };
@@ -25,16 +29,48 @@ namespace Arena.Core.Tests
         {
             foreach (var tree in LockOnBrain.DefaultTrees)
             {
-                Assert.DoesNotThrow(() => Brain.Check(tree), tree.Id);
+                Assert.DoesNotThrow(() => Check(tree), tree.Id);
             }
         }
 
         [Test]
         public void TheTreesAreCheckedWithTheCoreVocabularyOverTheShootingSlots()
         {
-            Assert.That(GameLockOnView.WeaponSlotIds, Is.EqualTo(_weaponSlotIds), "the slots are spelled as in parts.json");
-            Assert.That(Brain.Vocabulary.ConditionKeys, Is.EqualTo(LockOnBrain.DefaultVocabulary.ConditionKeys));
-            Assert.That(Brain.Vocabulary.ActionKeys, Is.EqualTo(LockOnBrain.DefaultVocabulary.ActionKeys));
+            var game = new Game(Content.Default, RobotCatalog.BastionId, RobotCatalog.SwiftId, StageSpec.OpenId);
+
+            Assert.That(Content.Default.Armory.FireSlots, Is.EqualTo(_weaponSlotIds), "the slots are spelled as in parts.json");
+            Assert.That(new GameLockOnView(game, DuelSeats.FirstId).WeaponSlotIds, Is.EqualTo(_weaponSlotIds));
+            Assert.That(Content.Default.Vocabulary.ConditionKeys, Is.EqualTo(LockOnBrain.DefaultVocabulary.ConditionKeys));
+            Assert.That(Content.Default.Vocabulary.ActionKeys, Is.EqualTo(LockOnBrain.DefaultVocabulary.ActionKeys));
+        }
+
+        [Test]
+        public void AFiringSlotAddedInTheDataCanBeNamedByATreeAndPressesItsButton()
+        {
+            var armory = TestArmory.With(null, new[] { new EquipmentSlotSpec(_cannonSlotId) }, new[] { Cannon() }, _withCannon);
+            var tree = new BehaviorTreeSpec(LockOnBrain.BrawlerId, BehaviorNodeSpec.Action(LockOnBrain.Fire, Args(Text(LockOnBrain.SlotArg, _cannonSlotId))));
+            var stage = TestStage();
+            var robots = new RobotCatalog(new[]
+            {
+                new RobotSpec(RobotCatalog.BastionId, "robot.bastion", new[] { new EquippedItem(_cannonSlotId, _cannonId) }, LockOnBrain.BrawlerId),
+                new RobotSpec(RobotCatalog.SwiftId, "robot.swift", Array.Empty<EquippedItem>(), LockOnBrain.SkirmisherId),
+            });
+
+            Assert.Throws<ArgumentException>(() => Check(tree), "the default parts have no cannon slot");
+            var content = new Content(Spec.Default, armory, robots, new[] { stage }, new[] { tree, new BehaviorTreeSpec(LockOnBrain.SkirmisherId, BehaviorNodeSpec.Action(LockOnBrain.Hold)) });
+            var game = new Game(content, RobotCatalog.BastionId, RobotCatalog.SwiftId, stage.Id);
+            game.Start();
+            var brain = new Brain(game, DuelSeats.FirstId, 1);
+
+            var pressed = InputFrame.None;
+            for (var i = 0; i < 60 && !pressed.FiresAny; i++)
+            {
+                pressed = brain.Think(_step);
+                game.Step(pressed, InputFrame.None, _step);
+            }
+
+            Assert.That(pressed.Fire, Is.EqualTo(InputFrame.FireBit(3)), "the cannon is the fourth firing slot");
+            Assert.That(game.ReleaseCountOf(DuelSeats.FirstId), Is.GreaterThan(0));
         }
 
         [Test]
@@ -65,7 +101,7 @@ namespace Arena.Core.Tests
                 BehaviorNodeSpec.Action("fly"),
             });
 
-            var e = Assert.Throws<ArgumentException>(() => Brain.Check(new BehaviorTreeSpec("t", root)));
+            var e = Assert.Throws<ArgumentException>(() => Check(new BehaviorTreeSpec("t", root)));
 
             Assert.That(e.Message, Does.Contain("unknown condition 'seesPlayer'"));
             Assert.That(e.Message, Does.Contain("'strafe' has no arg 'height'"));
@@ -84,7 +120,7 @@ namespace Arena.Core.Tests
                 BehaviorNodeSpec.Action("fly"),
             });
 
-            var e = Assert.Throws<ArgumentException>(() => Brain.Check(new BehaviorTreeSpec("t", root)));
+            var e = Assert.Throws<ArgumentException>(() => Check(new BehaviorTreeSpec("t", root)));
 
             Assert.That(e.Message, Does.StartWith(
                 "behavior tree 't' cannot drive " + LockOnBrain.Subject + ": "
@@ -102,7 +138,7 @@ namespace Arena.Core.Tests
         {
             var root = BehaviorNodeSpec.Action(LockOnBrain.Fire, Args(Text(LockOnBrain.SlotArg, slot)));
 
-            var e = Assert.Throws<ArgumentException>(() => Brain.Check(new BehaviorTreeSpec("t", root)));
+            var e = Assert.Throws<ArgumentException>(() => Check(new BehaviorTreeSpec("t", root)));
 
             Assert.That(e.Message, Does.Contain("must be one of gun, bomb, pod"));
         }
@@ -112,7 +148,7 @@ namespace Arena.Core.Tests
         {
             var root = BehaviorNodeSpec.Condition(LockOnBrain.InRange, Args(Number(LockOnBrain.SlotArg, 1f)));
 
-            Assert.Throws<ArgumentException>(() => Brain.Check(new BehaviorTreeSpec("t", root)));
+            Assert.Throws<ArgumentException>(() => Check(new BehaviorTreeSpec("t", root)));
         }
 
         [TestCase(LockOnBrain.InRange, LockOnBrain.FractionArg, 0f)]
@@ -123,7 +159,7 @@ namespace Arena.Core.Tests
         {
             var root = BehaviorNodeSpec.Condition(key, Args(Number(arg, value)));
 
-            var e = Assert.Throws<ArgumentException>(() => Brain.Check(new BehaviorTreeSpec("t", root)));
+            var e = Assert.Throws<ArgumentException>(() => Check(new BehaviorTreeSpec("t", root)));
 
             Assert.That(e.Message, Does.Contain("must be positive"));
         }
@@ -134,8 +170,8 @@ namespace Arena.Core.Tests
             var zero = BehaviorNodeSpec.Action(LockOnBrain.Cover, Args(Number(LockOnBrain.MarginArg, 0f)));
             var negative = BehaviorNodeSpec.Condition(LockOnBrain.Incoming, Args(Number(LockOnBrain.MarginArg, -1f)));
 
-            Assert.DoesNotThrow(() => Brain.Check(new BehaviorTreeSpec("t", zero)));
-            var e = Assert.Throws<ArgumentException>(() => Brain.Check(new BehaviorTreeSpec("t", negative)));
+            Assert.DoesNotThrow(() => Check(new BehaviorTreeSpec("t", zero)));
+            var e = Assert.Throws<ArgumentException>(() => Check(new BehaviorTreeSpec("t", negative)));
             Assert.That(e.Message, Does.Contain("must be 0 or more"));
         }
 
@@ -191,7 +227,7 @@ namespace Arena.Core.Tests
             foreach (var game in new[] { off, on })
             {
                 game.Start();
-                var gun = new InputFrame(Vector2.Zero, false, false, true, false, false);
+                var gun = new InputFrame(Vector2.Zero, false, false, InputFrame.FireBit(0));
                 // 銃には撃つまでの間があるので、弾が出るまで数刻み待つ。
                 for (var i = 0; i < 12 && game.Projectiles.Count == 0; i++)
                 {
@@ -215,10 +251,10 @@ namespace Arena.Core.Tests
             var view = new GameLockOnView(game, DuelSeats.FirstId);
 
             Assert.That(view.TryGetWeapon("gun", out var gun), Is.True);
-            Assert.That(gun.Shot, Is.SameAs(game.First().Stats.Gun));
+            Assert.That(gun.Shot, Is.SameAs(game.First().Build.ShotIn(Armory.GunSlotId)));
             Assert.That(gun.IsReady, Is.True);
             Assert.That(view.TryGetWeapon("pod", out var pod), Is.True);
-            Assert.That(pod.Shot, Is.SameAs(game.First().Stats.Pod));
+            Assert.That(pod.Shot, Is.SameAs(game.First().Build.ShotIn(Armory.PodSlotId)));
             Assert.That(view.TryGetWeapon("frame", out _), Is.False, "the frame does not shoot");
             Assert.That(view.TryGetWeapon(null, out _), Is.False);
 
@@ -253,7 +289,7 @@ namespace Arena.Core.Tests
             }
 
             // 斜めの 1 機を 1 機目へ歩かせ、ロックした正面の 1 機より近づける。
-            var walk = new InputFrame(new Vector2(0f, 1f), false, false, false, false, false);
+            var walk = new InputFrame(new Vector2(0f, 1f), false, false);
             for (var i = 0; i < 30; i++)
             {
                 game.Step(new[] { InputFrame.None, InputFrame.None, walk }, _step);
@@ -312,7 +348,7 @@ namespace Arena.Core.Tests
             var right = new Vector3(facing.Z, 0f, -facing.X);
             var world = (right * frame.Move.X) + (facing * frame.Move.Y);
             Assert.That(Vector3.Distance(world, toward), Is.LessThan(1e-4f));
-            Assert.That(frame.Jump || frame.Dash || frame.FireGun || frame.FireBomb || frame.FirePod, Is.False);
+            Assert.That(frame.Jump || frame.Dash || frame.FiresAny, Is.False);
         }
 
         [Test]
@@ -331,7 +367,7 @@ namespace Arena.Core.Tests
             });
             var game = Started(stage, root);
             var brain = new Brain(game, DuelSeats.FirstId, 1);
-            var reach = ShotReach.Of(game.First().Stats.Gun, game.First().Mover.Center.Y);
+            var reach = ShotReach.Of(game.First().Build.ShotIn(Armory.GunSlotId), game.First().Mover.Center.Y);
             Assert.That(Distance(game), Is.GreaterThan(reach));
 
             Run(game, brain, null, 1f);
@@ -369,12 +405,10 @@ namespace Arena.Core.Tests
             for (var i = 0; i < 60 && !pressed; i++)
             {
                 var frame = brain.Think(_step);
-                pressed = frame.FireGun || frame.FireBomb || frame.FirePod;
+                pressed = frame.FiresAny;
                 if (pressed)
                 {
-                    Assert.That(frame.FireGun, Is.EqualTo(slot == "gun"));
-                    Assert.That(frame.FireBomb, Is.EqualTo(slot == "bomb"));
-                    Assert.That(frame.FirePod, Is.EqualTo(slot == "pod"));
+                    Assert.That(frame.Fire, Is.EqualTo(InputFrame.FireBit(Content.Default.Armory.FireIndexOf(slot))));
                 }
 
                 game.Step(frame, InputFrame.None, _step);
@@ -393,8 +427,8 @@ namespace Arena.Core.Tests
             for (var i = 0; i < 180; i++)
             {
                 var frame = brain.Think(_step);
-                Assert.That(frame.FireBomb || frame.FirePod, Is.False);
-                if (frame.FireGun)
+                Assert.That(frame.Fires(1) || frame.Fires(2), Is.False);
+                if (frame.Fires(0))
                 {
                     Assert.That(game.First().TargetId, Is.EqualTo(DuelSeats.SecondId), "it only fires at a locked opponent");
                     fired.Add(i * _step);
@@ -403,7 +437,7 @@ namespace Arena.Core.Tests
                 game.Step(frame, InputFrame.None, _step);
             }
 
-            var cooldown = game.First().Stats.Gun.Cooldown;
+            var cooldown = game.First().Build.ShotIn(Armory.GunSlotId).Cooldown;
             Assert.That(fired, Has.Count.GreaterThanOrEqualTo(2));
             Assert.That(fired[0], Is.GreaterThanOrEqualTo(game.Content.Spec.LockOn.LockOnSeconds - 0.02f));
             for (var i = 1; i < fired.Count; i++)
@@ -417,7 +451,7 @@ namespace Arena.Core.Tests
         {
             var game = Started(TestStage(), Evader());
             var brain = new Brain(game, DuelSeats.FirstId, 1);
-            var gun = new InputFrame(Vector2.Zero, false, false, true, false, false);
+            var gun = new InputFrame(Vector2.Zero, false, false, InputFrame.FireBit(0));
             var highest = 0f;
 
             for (var i = 0; i < 60; i++)
@@ -443,7 +477,7 @@ namespace Arena.Core.Tests
             }
 
             Assert.That(highest, Is.LessThan(0.2f));
-            Assert.That(game.First().JumpsLeft, Is.EqualTo(game.First().Stats.JumpCount));
+            Assert.That(game.First().JumpsLeft, Is.EqualTo((int)game.First().Sheet.Value(ArenaStats.JumpCount)));
         }
 
         [Test]
@@ -622,7 +656,7 @@ namespace Arena.Core.Tests
                 new BehaviorTreeSpec(LockOnBrain.BrawlerId, root),
                 new BehaviorTreeSpec(LockOnBrain.SkirmisherId, BehaviorNodeSpec.Action(LockOnBrain.Hold)),
             };
-            var content = new Content(Spec.Default, PartCatalog.Default, RobotCatalog.Default, new[] { stage }, trees);
+            var content = new Content(Spec.Default, Armory.Default, RobotCatalog.Default, new[] { stage }, trees);
             var game = new Game(content, RobotCatalog.BastionId, RobotCatalog.SwiftId, stage.Id);
             game.Start();
             return game;
@@ -643,7 +677,7 @@ namespace Arena.Core.Tests
                 new BehaviorTreeSpec(LockOnBrain.BrawlerId, root),
                 new BehaviorTreeSpec(LockOnBrain.SkirmisherId, BehaviorNodeSpec.Action(LockOnBrain.Hold)),
             };
-            var content = new Content(tuning, PartCatalog.Default, RobotCatalog.Default, new[] { stage }, trees);
+            var content = new Content(tuning, Armory.Default, RobotCatalog.Default, new[] { stage }, trees);
             return new Game(
                 content,
                 new[]
@@ -659,6 +693,19 @@ namespace Arena.Core.Tests
         private static StageSpec TestStage(params StageBox[] obstacles)
         {
             return new StageSpec(_stageId, null, 20f, 20f, new[] { new Vector2(0f, -5f), new Vector2(0f, 5f) }, obstacles);
+        }
+
+        private static void Check(BehaviorTreeSpec tree)
+        {
+            Content.Default.Vocabulary.Check(tree);
+        }
+
+        private static TestArmory.Part Cannon()
+        {
+            var shot = new ShotPatternSpec(ShotKind.Straight);
+            return new TestArmory.Part(
+                new ItemSpec(_cannonId, "part.cannon", parts: new IItemPart[] { new ShotPatternPart(shot) }),
+                new EquipmentItemSpec(_cannonId, _cannonSlot));
         }
 
         private static BehaviorArgs Args(params KeyValuePair<string, BlackboardValue>[] values)

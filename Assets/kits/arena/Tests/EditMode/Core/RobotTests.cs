@@ -24,7 +24,7 @@ namespace Arena.Core.Tests
         public void ARobotTakesItsBodyAndHealthFromTheStatsAndSpec()
         {
             var spec = new Spec(robotRadius: 0.75f, robotHeight: 2.5f);
-            var body = new BodyStats(maxHealth: 450, jumpCount: 3, airDashCount: 2);
+            var body = Body(maxHealth: 450, jumpCount: 3, airDashCount: 2);
 
             var robot = Make(body, spec, id: 7, facing: new Vector3(0f, 5f, -2f));
 
@@ -45,16 +45,16 @@ namespace Arena.Core.Tests
         [Test]
         public void TheStatsAreHandedToTheMotionThroughAStatSheet()
         {
-            var body = new BodyStats(maxHealth: 450, weight: 2f, downResistance: 1.5f, walkSpeed: 6f, jumpCount: 3, jumpPower: 12f, airDashSpeed: 20f, airDashCount: 2, landingLagSeconds: 0.25f);
+            var body = Body(maxHealth: 450, weight: 2f, downResistance: 1.5f, walkSpeed: 6f, jumpCount: 3, jumpPower: 12f, airDashSpeed: 20f, airDashCount: 2, landingLagSeconds: 0.25f);
             var spec = new Spec(gravity: 30f, airDashSeconds: 0.25f);
 
             var robot = Make(body, spec);
 
             Assert.That(robot.Motion.Spec, Is.SameAs(spec.Mover));
             Assert.That(robot.Motion.Stats, Is.SameAs(robot.Sheet));
-            Assert.That(robot.Sheet.Value(RobotStats.MaxHealthStat), Is.EqualTo(450f));
-            Assert.That(robot.Sheet.Value(RobotStats.WeightStat), Is.EqualTo(2f));
-            Assert.That(robot.Sheet.Value(RobotStats.DownResistanceStat), Is.EqualTo(1.5f));
+            Assert.That(robot.Sheet.Value(ArenaStats.MaxHealth), Is.EqualTo(450f));
+            Assert.That(robot.Sheet.Value(ArenaStats.Weight), Is.EqualTo(2f));
+            Assert.That(robot.Sheet.Value(ArenaStats.DownResistance), Is.EqualTo(1.5f));
             Assert.That(robot.Sheet.Value(spec.Mover.WalkSpeedStat), Is.EqualTo(6f));
             Assert.That(robot.Sheet.Value(spec.Mover.JumpCountStat), Is.EqualTo(3f));
             Assert.That(robot.Sheet.Value(spec.Mover.JumpPowerStat), Is.EqualTo(12f));
@@ -66,9 +66,35 @@ namespace Arena.Core.Tests
         }
 
         [Test]
+        public void ThePartsInTheBuildChangeTheRobotsSheet()
+        {
+            var build = new RobotBuild(Armory.Default, ArenaStats.DefaultBaseStats, new[] { new EquippedItem(Armory.LegsSlotId, Armory.GlideLegsId) });
+
+            var robot = new Robot(0, build, Spec.Default, Floor(), new Vector3(0f, _lift, 0f), _forward);
+
+            Assert.That(robot.Build, Is.SameAs(build));
+            Assert.That(robot.Sheet.Value(ArenaStats.WalkSpeed), Is.EqualTo(ArenaStats.DefaultWalkSpeed + 1f), "the glide legs add 1 to the walk speed");
+            Assert.That(robot.Sheet.Value(ArenaStats.AirDashCount), Is.EqualTo(ArenaStats.DefaultAirDashCount + 1f));
+            Assert.That(robot.AirDashesLeft, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void TwoRobotsOfOneBuildDoNotShareASheet()
+        {
+            var build = Build(ArenaStats.DefaultBaseStats);
+            var first = new Robot(0, build, Spec.Default, Floor(), new Vector3(0f, _lift, 0f), _forward);
+            var second = new Robot(1, build, Spec.Default, Floor(), new Vector3(0f, _lift, 0f), _forward);
+
+            first.Sheet.Apply(new StatModifier(ArenaStats.WalkSpeed, "boost", StatModifierKind.Multiply, 2f));
+
+            Assert.That(first.Sheet, Is.Not.SameAs(second.Sheet));
+            Assert.That(second.Sheet.Value(ArenaStats.WalkSpeed), Is.EqualTo(ArenaStats.DefaultWalkSpeed));
+        }
+
+        [Test]
         public void AModifierOnTheSheetChangesTheNextStep()
         {
-            var robot = Make(new BodyStats(walkSpeed: 8f), facing: new Vector3(1f, 0f, 0f));
+            var robot = Make(Body(walkSpeed: 8f), facing: new Vector3(1f, 0f, 0f));
 
             robot.Sheet.Apply(new StatModifier(robot.Spec.Mover.WalkSpeedStat, "boost", StatModifierKind.Multiply, 2f));
             robot.Step(Move(0f, 1f), _step, _nobody);
@@ -79,20 +105,20 @@ namespace Arena.Core.Tests
         [Test]
         public void ADeadRobotIgnoresItsInput()
         {
-            var robot = Make(BodyStats.Default, facing: new Vector3(1f, 0f, 0f));
+            var robot = Make(ArenaStats.DefaultBaseStats, facing: new Vector3(1f, 0f, 0f));
             robot.Health.TakeDamage(robot.Health.Max);
 
             robot.Step(Move(0f, 1f), _step, _nobody);
             robot.Step(Jump(), _step, _nobody);
 
             Assert.That(robot.Position.X, Is.EqualTo(0f).Within(_near));
-            Assert.That(robot.JumpsLeft, Is.EqualTo(BodyStats.Default.JumpCount));
+            Assert.That(robot.JumpsLeft, Is.EqualTo((int)ArenaStats.DefaultJumpCount));
         }
 
         [Test]
         public void ARobotWithNoFacingFacesForward()
         {
-            var robot = Make(BodyStats.Default, facing: new Vector3(0f, 1f, 0f));
+            var robot = Make(ArenaStats.DefaultBaseStats, facing: new Vector3(0f, 1f, 0f));
 
             Assert.That(robot.Facing, Is.EqualTo(_forward));
         }
@@ -100,7 +126,7 @@ namespace Arena.Core.Tests
         [Test]
         public void ARobotStandingStillStaysOnTheFloorWithoutLandingLag()
         {
-            var robot = Make(BodyStats.Default);
+            var robot = Make(ArenaStats.DefaultBaseStats);
 
             for (var i = 0; i < 8; i++)
             {
@@ -116,7 +142,7 @@ namespace Arena.Core.Tests
         [Test]
         public void AVeryShortStepKeepsTheRobotGroundedWithoutLandingLagOrAGroundDash()
         {
-            var robot = Make(BodyStats.Default);
+            var robot = Make(ArenaStats.DefaultBaseStats);
 
             for (var i = 0; i < 4; i++)
             {
@@ -128,13 +154,13 @@ namespace Arena.Core.Tests
             Assert.That(robot.IsGrounded, Is.True);
             Assert.That(robot.IsInLandingLag, Is.False);
             Assert.That(robot.IsAirDashing, Is.False);
-            Assert.That(robot.AirDashesLeft, Is.EqualTo(BodyStats.Default.AirDashCount));
+            Assert.That(robot.AirDashesLeft, Is.EqualTo((int)ArenaStats.DefaultAirDashCount));
         }
 
         [Test]
         public void AZeroSecondStepKeepsTheRobotGroundedWithoutLandingLagOrAGroundDash()
         {
-            var robot = Make(BodyStats.Default);
+            var robot = Make(ArenaStats.DefaultBaseStats);
             robot.Step(InputFrame.None, _step, _nobody);
 
             robot.Step(InputFrame.None, 0f, _nobody);
@@ -143,13 +169,13 @@ namespace Arena.Core.Tests
             Assert.That(robot.IsGrounded, Is.True);
             Assert.That(robot.IsInLandingLag, Is.False);
             Assert.That(robot.IsAirDashing, Is.False);
-            Assert.That(robot.AirDashesLeft, Is.EqualTo(BodyStats.Default.AirDashCount));
+            Assert.That(robot.AirDashesLeft, Is.EqualTo((int)ArenaStats.DefaultAirDashCount));
         }
 
         [Test]
         public void TheStickMovesTheRobotAlongItsFacingAtTheWalkSpeed()
         {
-            var robot = Make(new BodyStats(walkSpeed: 8f), facing: new Vector3(1f, 0f, 0f));
+            var robot = Make(Body(walkSpeed: 8f), facing: new Vector3(1f, 0f, 0f));
 
             robot.Step(Move(0f, 1f), _step, _nobody);
 
@@ -165,7 +191,7 @@ namespace Arena.Core.Tests
         [Test]
         public void TheRobotJumpsAsManyTimesAsTheStatsSayAndNoMore()
         {
-            var robot = Make(new BodyStats(jumpCount: 2, jumpPower: 10f));
+            var robot = Make(Body(jumpCount: 2, jumpPower: 10f));
 
             robot.Step(Jump(), _step, _nobody);
 
@@ -189,7 +215,7 @@ namespace Arena.Core.Tests
         [Test]
         public void HoldingJumpUsesOneJump()
         {
-            var robot = Make(new BodyStats(jumpCount: 2));
+            var robot = Make(Body(jumpCount: 2));
 
             robot.Step(Jump(), _step, _nobody);
             robot.Step(Jump(), _step, _nobody);
@@ -201,7 +227,7 @@ namespace Arena.Core.Tests
         [Test]
         public void ARobotWithNoJumpsStaysOnTheFloor()
         {
-            var robot = Make(new BodyStats(jumpCount: 0));
+            var robot = Make(Body(jumpCount: 0));
 
             robot.Step(Jump(), _step, _nobody);
 
@@ -214,7 +240,7 @@ namespace Arena.Core.Tests
         public void TheAirDashTakesItsSpeedAndCountFromTheStatsAndLastsTheSpecSeconds()
         {
             var spec = new Spec(airDashSeconds: 0.25f);
-            var robot = Make(new BodyStats(airDashSpeed: 16f, airDashCount: 1), spec);
+            var robot = Make(Body(airDashSpeed: 16f, airDashCount: 1), spec);
             robot.Step(Jump(), _step, _nobody);
             var x = robot.Position.X;
             var y = robot.Position.Y;
@@ -242,7 +268,7 @@ namespace Arena.Core.Tests
         [Test]
         public void AnAirDashWithoutTheStickGoesAlongTheFacing()
         {
-            var robot = Make(BodyStats.Default, facing: new Vector3(-1f, 0f, 0f));
+            var robot = Make(ArenaStats.DefaultBaseStats, facing: new Vector3(-1f, 0f, 0f));
             robot.Step(Jump(), _step, _nobody);
 
             robot.Step(Dash(0f, 0f), _step, _nobody);
@@ -253,7 +279,7 @@ namespace Arena.Core.Tests
         [Test]
         public void TheAirDashDoesNothingOnTheFloor()
         {
-            var robot = Make(new BodyStats(airDashCount: 1));
+            var robot = Make(Body(airDashCount: 1));
 
             robot.Step(Dash(0f, 1f), _step, _nobody);
 
@@ -264,7 +290,7 @@ namespace Arena.Core.Tests
         [Test]
         public void LandingGivesBackTheJumpsAndDashesAndLocksTheRobotForTheLandingLag()
         {
-            var robot = Make(new BodyStats(jumpCount: 2, airDashCount: 1, landingLagSeconds: 0.25f));
+            var robot = Make(Body(jumpCount: 2, airDashCount: 1, landingLagSeconds: 0.25f));
             robot.Step(Jump(), _step, _nobody);
             robot.Step(Dash(0f, 0f), _step, _nobody);
             Assert.That(robot.JumpsLeft, Is.EqualTo(1));
@@ -278,7 +304,7 @@ namespace Arena.Core.Tests
             Assert.That(robot.IsInLandingLag, Is.True);
             var landed = robot.Position;
 
-            robot.Step(new InputFrame(new Vector2(0f, 1f), true, false, false, false, false), _step, _nobody);
+            robot.Step(new InputFrame(new Vector2(0f, 1f), true, false), _step, _nobody);
 
             Assert.That(robot.IsGrounded, Is.True, "no jump during the landing lag");
             Assert.That(robot.JumpsLeft, Is.EqualTo(2));
@@ -300,7 +326,7 @@ namespace Arena.Core.Tests
         [Test]
         public void ARobotWithNoLandingLagMovesTheStepAfterLanding()
         {
-            var robot = Make(new BodyStats(landingLagSeconds: 0f));
+            var robot = Make(Body(landingLagSeconds: 0f));
             robot.Step(Jump(), _step, _nobody);
             FallToTheFloor(robot);
             var z = robot.Position.Z;
@@ -308,13 +334,13 @@ namespace Arena.Core.Tests
             robot.Step(Move(0f, 1f), _step, _nobody);
 
             Assert.That(robot.IsInLandingLag, Is.False);
-            Assert.That(robot.Position.Z, Is.EqualTo(z + (BodyStats.DefaultWalkSpeed * _step)).Within(_near));
+            Assert.That(robot.Position.Z, Is.EqualTo(z + (ArenaStats.DefaultWalkSpeed * _step)).Within(_near));
         }
 
         [Test]
         public void TheRobotTurnsToTheTargetOnceTheLockOnHolds()
         {
-            var robot = Make(BodyStats.Default);
+            var robot = Make(ArenaStats.DefaultBaseStats);
             var target = new[] { new LockOnCandidate(5, new Vector3(3f, 1f, 10f)) };
 
             robot.Step(InputFrame.None, _step, target);
@@ -332,7 +358,7 @@ namespace Arena.Core.Tests
         [Test]
         public void TheRobotKeepsFacingTheTargetAsItMoves()
         {
-            var robot = Make(BodyStats.Default);
+            var robot = Make(ArenaStats.DefaultBaseStats);
             var near = new[] { new LockOnCandidate(5, new Vector3(3f, 1f, 10f)) };
             robot.Step(InputFrame.None, _step, near);
             robot.Step(InputFrame.None, _step, near);
@@ -351,7 +377,7 @@ namespace Arena.Core.Tests
         [Test]
         public void TheRobotLocksOnToTheOneClosestToItsFacing()
         {
-            var robot = Make(BodyStats.Default);
+            var robot = Make(ArenaStats.DefaultBaseStats);
             var candidates = new[]
             {
                 new LockOnCandidate(1, new Vector3(6f, 1f, 10f)),
@@ -369,8 +395,8 @@ namespace Arena.Core.Tests
         [Test]
         public void TheRobotNeverLocksOnToItself()
         {
-            var robot = Make(BodyStats.Default, id: 4);
-            var other = Make(BodyStats.Default, id: 9, at: new Vector3(2f, 0f, 12f));
+            var robot = Make(ArenaStats.DefaultBaseStats, id: 4);
+            var other = Make(ArenaStats.DefaultBaseStats, id: 9, at: new Vector3(2f, 0f, 12f));
             var candidates = new[] { robot.AsCandidate(), other.AsCandidate() };
 
             robot.Step(InputFrame.None, _step, candidates);
@@ -382,7 +408,7 @@ namespace Arena.Core.Tests
         [Test]
         public void ACandidateIsAimedAtTheMiddleOfTheRobot()
         {
-            var robot = Make(BodyStats.Default, new Spec(robotHeight: 3f), id: 6, at: new Vector3(1f, 0f, 2f));
+            var robot = Make(ArenaStats.DefaultBaseStats, new Spec(robotHeight: 3f), id: 6, at: new Vector3(1f, 0f, 2f));
 
             var candidate = robot.AsCandidate();
 
@@ -393,7 +419,7 @@ namespace Arena.Core.Tests
         [Test]
         public void ADeadRobotDoesNotMove()
         {
-            var robot = Make(BodyStats.Default);
+            var robot = Make(ArenaStats.DefaultBaseStats);
             robot.Health.TakeDamage(robot.Health.Max);
 
             robot.Step(Move(0f, 1f), _step, _nobody);
@@ -407,27 +433,52 @@ namespace Arena.Core.Tests
         public void BadArgumentsAreRefused()
         {
             var world = Floor();
-            var stats = Stats(BodyStats.Default);
+            var build = Build(ArenaStats.DefaultBaseStats);
             Assert.Throws<ArgumentNullException>(() => new Robot(0, null, Spec.Default, world, Vector3.Zero, _forward));
-            Assert.Throws<ArgumentNullException>(() => new Robot(0, stats, null, world, Vector3.Zero, _forward));
-            Assert.Throws<ArgumentNullException>(() => new Robot(0, stats, Spec.Default, null, Vector3.Zero, _forward));
+            Assert.Throws<ArgumentNullException>(() => new Robot(0, build, null, world, Vector3.Zero, _forward));
+            Assert.Throws<ArgumentNullException>(() => new Robot(0, build, Spec.Default, null, Vector3.Zero, _forward));
 
-            var robot = Make(BodyStats.Default);
+            var robot = Make(ArenaStats.DefaultBaseStats);
             Assert.Throws<ArgumentOutOfRangeException>(() => robot.Step(InputFrame.None, -_step, _nobody));
             Assert.Throws<ArgumentOutOfRangeException>(() => robot.Step(InputFrame.None, float.NaN, _nobody));
             Assert.Throws<ArgumentNullException>(() => robot.Step(InputFrame.None, _step, null));
         }
 
-        private static Robot Make(BodyStats body, Spec spec = null, int id = 0, Vector3? at = null, Vector3? facing = null)
+        private static Robot Make(StatSheetSpec body, Spec spec = null, int id = 0, Vector3? at = null, Vector3? facing = null)
         {
             var position = (at ?? Vector3.Zero) + new Vector3(0f, _lift, 0f);
-            return new Robot(id, Stats(body), spec ?? Spec.Default, Floor(), position, facing ?? _forward);
+            return new Robot(id, Build(body), spec ?? Spec.Default, Floor(), position, facing ?? _forward);
         }
 
-        private static RobotStats Stats(BodyStats body)
+        // 枠を空けた組にするのは、能力を基の値だけで決め、パーツの補正を数えずに期待値を書くため。
+        private static RobotBuild Build(StatSheetSpec body)
         {
-            var shot = new ShotPatternSpec(ShotKind.Straight);
-            return new RobotStats(body, shot, shot, shot);
+            return new RobotBuild(Armory.Default, body, Array.Empty<EquippedItem>());
+        }
+
+        private static StatSheetSpec Body(
+            float maxHealth = ArenaStats.DefaultMaxHealth,
+            float weight = ArenaStats.DefaultWeight,
+            float downResistance = ArenaStats.DefaultDownResistance,
+            float walkSpeed = ArenaStats.DefaultWalkSpeed,
+            float jumpCount = ArenaStats.DefaultJumpCount,
+            float jumpPower = ArenaStats.DefaultJumpPower,
+            float airDashSpeed = ArenaStats.DefaultAirDashSpeed,
+            float airDashCount = ArenaStats.DefaultAirDashCount,
+            float landingLagSeconds = ArenaStats.DefaultLandingLagSeconds)
+        {
+            return new StatSheetSpec(stats: new[]
+            {
+                new StatSpec(ArenaStats.MaxHealth, maxHealth, ArenaStats.MinMaxHealth),
+                new StatSpec(ArenaStats.Weight, weight, 0f),
+                new StatSpec(ArenaStats.DownResistance, downResistance, ArenaStats.DefaultMinDownResistance),
+                new StatSpec(ArenaStats.WalkSpeed, walkSpeed, 0f),
+                new StatSpec(ArenaStats.JumpCount, jumpCount, 0f),
+                new StatSpec(ArenaStats.JumpPower, jumpPower, 0f),
+                new StatSpec(ArenaStats.AirDashSpeed, airDashSpeed, 0f),
+                new StatSpec(ArenaStats.AirDashCount, airDashCount, 0f),
+                new StatSpec(ArenaStats.LandingLagSeconds, landingLagSeconds, 0f),
+            });
         }
 
         private static BvhWorldCollision Floor()
@@ -449,17 +500,17 @@ namespace Arena.Core.Tests
 
         private static InputFrame Move(float x, float y)
         {
-            return new InputFrame(new Vector2(x, y), false, false, false, false, false);
+            return new InputFrame(new Vector2(x, y), false, false);
         }
 
         private static InputFrame Jump()
         {
-            return new InputFrame(Vector2.Zero, true, false, false, false, false);
+            return new InputFrame(Vector2.Zero, true, false);
         }
 
         private static InputFrame Dash(float x, float y)
         {
-            return new InputFrame(new Vector2(x, y), false, true, false, false, false);
+            return new InputFrame(new Vector2(x, y), false, true);
         }
 
         private static void AssertDirection(Vector3 actual, Vector3 expected)

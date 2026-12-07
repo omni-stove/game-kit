@@ -7,28 +7,39 @@ using GameKit.Core;
 
 namespace Arena.Core
 {
-    // 別々の JSON から読んだ調整値・パーツ・機体・ステージ・思考の木を 1 つにまとめ、ファイルをまたぐ合わせ (機体のパーツと tuning の baseStats、
-    // ステージの出る位置と機体の大きさ、機体の behaviorId と木) を遊び始める前に確かめる。どれか 1 つの誤りで試合の途中に止まるのを、読んだ時点で避けるため。
+    // 別々の JSON から読んだ調整値・パーツ・機体・ステージ・思考の木を 1 つにまとめ、ファイルをまたぐ合わせ (パーツの補正と tuning の baseStats、
+    // 機体の組とパーツ、ステージの出る位置と機体の大きさ、機体の behaviorId と木、木の撃つ枠とパーツの撃つ枠) を遊び始める前に確かめる。
+    // どれか 1 つの誤りで試合の途中に止まるのを、読んだ時点で避けるため。
     public sealed class Content
     {
-        private readonly Dictionary<string, RobotStats> _stats = new Dictionary<string, RobotStats>(StringComparer.Ordinal);
+        private readonly Dictionary<string, RobotBuild> _builds = new Dictionary<string, RobotBuild>(StringComparer.Ordinal);
         private readonly Dictionary<string, StageSpec> _stages = new Dictionary<string, StageSpec>(StringComparer.Ordinal);
 
         private readonly Dictionary<string, BehaviorTreeSpec> _behaviors = new Dictionary<string, BehaviorTreeSpec>(StringComparer.Ordinal);
 
-        public Content(Spec spec, PartCatalog parts, RobotCatalog robots, IReadOnlyList<StageSpec> stages)
-            : this(spec, parts, robots, stages, LockOnBrain.DefaultTrees)
+        public Content(Spec spec, Armory armory, RobotCatalog robots, IReadOnlyList<StageSpec> stages)
+            : this(spec, armory, robots, stages, LockOnBrain.DefaultTrees)
         {
         }
 
-        public Content(Spec spec, PartCatalog parts, RobotCatalog robots, IReadOnlyList<StageSpec> stages, IReadOnlyList<BehaviorTreeSpec> behaviors)
+        public Content(Spec spec, Armory armory, RobotCatalog robots, IReadOnlyList<StageSpec> stages, IReadOnlyList<BehaviorTreeSpec> behaviors)
         {
             Spec = spec ?? throw new ArgumentNullException(nameof(spec));
-            Parts = parts ?? throw new ArgumentNullException(nameof(parts));
+            Armory = armory ?? throw new ArgumentNullException(nameof(armory));
             Robots = robots ?? throw new ArgumentNullException(nameof(robots));
             if (stages == null)
             {
                 throw new ArgumentNullException(nameof(stages));
+            }
+
+            // どの機体も着けていないパーツの補正も、組み替えで着けたときに止まらないよう、ここで基の値と照らす。
+            try
+            {
+                _ = new Equipment(armory.Equipment, new StatSheet(spec.BaseStats), new Inventory(armory.Items));
+            }
+            catch (ArgumentException e)
+            {
+                throw new ArgumentException("the parts do not fit the base stats: " + e.Message, nameof(armory), e);
             }
 
             if (robots.Robots.Count == 0)
@@ -40,13 +51,15 @@ namespace Arena.Core
             {
                 try
                 {
-                    _stats.Add(robot.Id, RobotStatsComposer.Compose(robot.Loadout, parts, spec.BaseStats));
+                    _builds.Add(robot.Id, new RobotBuild(armory, spec.BaseStats, robot.Equipped));
                 }
-                catch (LoadoutException e)
+                catch (ArgumentException e)
                 {
                     throw new ArgumentException("robot '" + robot.Id + "' cannot be built: " + e.Message, nameof(robots), e);
                 }
             }
+
+            Vocabulary = LockOnBrain.VocabularyOf(armory.FireSlots);
 
             if (stages.Count == 0)
             {
@@ -91,7 +104,7 @@ namespace Arena.Core
                     throw new ArgumentException("behavior tree id '" + tree.Id + "' is used by more than one tree", nameof(behaviors));
                 }
 
-                Brain.Vocabulary.Check(tree);
+                Vocabulary.Check(tree);
                 trees.Add(tree);
             }
 
@@ -107,11 +120,14 @@ namespace Arena.Core
             Behaviors = ReferenceEquals(behaviors, LockOnBrain.DefaultTrees) ? behaviors : new ReadOnlyCollection<BehaviorTreeSpec>(trees);
         }
 
-        public static Content Default { get; } = new Content(Spec.Default, PartCatalog.Default, RobotCatalog.Default, StageSpec.Defaults, LockOnBrain.DefaultTrees);
+        public static Content Default { get; } = new Content(Spec.Default, Armory.Default, RobotCatalog.Default, StageSpec.Defaults, LockOnBrain.DefaultTrees);
 
         public Spec Spec { get; }
 
-        public PartCatalog Parts { get; }
+        public Armory Armory { get; }
+
+        // behaviors.json の木を確かめる語彙。木の slot はパーツの撃つ枠の id で書く。
+        public BehaviorVocabulary Vocabulary { get; }
 
         public RobotCatalog Robots { get; }
 
@@ -151,20 +167,26 @@ namespace Arena.Core
             return stage;
         }
 
-        // tuning の baseStats にパーツの補正を足した能力。
-        public RobotStats StatsOf(string robotId)
+        // robots.json の組の、tuning の baseStats にパーツの補正を乗せた能力。
+        public RobotBuild BuildOf(string robotId)
         {
             if (robotId == null)
             {
                 throw new ArgumentNullException(nameof(robotId));
             }
 
-            if (!_stats.TryGetValue(robotId, out var stats))
+            if (!_builds.TryGetValue(robotId, out var build))
             {
                 throw new ArgumentOutOfRangeException(nameof(robotId), robotId, "no robot with this id");
             }
 
-            return stats;
+            return build;
+        }
+
+        // 持ち主が組んだ組の能力。組めない組は ArgumentException で断る。
+        public RobotBuild Build(IReadOnlyList<EquippedItem> equipped)
+        {
+            return new RobotBuild(Armory, Spec.BaseStats, equipped);
         }
 
         // 壁や障害物に埋まって出ると、CapsuleMover が押し出せずに動けなくなる。

@@ -16,16 +16,16 @@ namespace Arena.Core
             }
 
             var spec = ContentSourceReader.ReadOr(tuning, SpecJson.Parse, Spec.Default, Log.Tag, problems);
-            var partCatalog = ContentSourceReader.ReadOr(parts, PartsJson.Parse, PartCatalog.Default, Log.Tag, problems);
+            var armory = ContentSourceReader.ReadOr(parts, ArmoryJson.Parse, Armory.Default, Log.Tag, problems);
             var robotCatalog = ContentSourceReader.ReadOr(
-                robots, (text, name) => RobotsJson.Parse(text, name, partCatalog), RobotCatalog.Default, Log.Tag, problems);
+                robots, (text, name) => RobotsJson.Parse(text, name, armory), RobotCatalog.Default, Log.Tag, problems);
             var stageList = ContentSourceReader.ReadOr(stages, StageJson.Parse, StageSpec.Defaults, Log.Tag, problems);
             var trees = ContentSourceReader.ReadOr(
                 behaviors, (text, name) => BehaviorTreeJson.ParseOr(text, name, LockOnBrain.DefaultTrees), LockOnBrain.DefaultTrees, Log.Tag, problems);
 
             try
             {
-                return new Content(spec, partCatalog, robotCatalog, stageList, trees);
+                return new Content(spec, armory, robotCatalog, stageList, trees);
             }
             catch (ArgumentException e)
             {

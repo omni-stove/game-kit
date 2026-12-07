@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using GameKit.Core;
 using GameKit.Net;
@@ -12,8 +13,7 @@ namespace Arena.Core.Net
         private readonly IMatchTransport _transport;
         private readonly Content _content;
         private readonly string _robotId;
-        private readonly Loadout _loadout;
-        private readonly RobotStats _stats;
+        private readonly RobotBuild _build;
         private readonly string _stageId;
         private readonly NetSettings _settings;
         private readonly MessageTable _incoming = new MessageTable(new IMessage[] { new GuestHelloMessage(), new GuestInputMessage() });
@@ -31,11 +31,12 @@ namespace Arena.Core.Net
         private bool _endSent;
         private bool _disposed;
 
-        public HostSession(IMatchTransport transport, Content content, string robotId, Loadout loadout, string stageId, NetSettings settings = null)
+        // loadout は手元の機体の枠の id とパーツの id の組。
+        public HostSession(IMatchTransport transport, Content content, string robotId, IReadOnlyList<EquippedItem> loadout, string stageId, NetSettings settings = null)
         {
             _transport = transport ?? throw new ArgumentNullException(nameof(transport));
             _content = content ?? throw new ArgumentNullException(nameof(content));
-            if (RemoteLoadout.Check(content, robotId, loadout, out var stats, out var detail) != null)
+            if (RemoteLoadout.Check(content, robotId, loadout, out var build, out var detail) != null)
             {
                 throw new ArgumentException("the host's own robot cannot be built: " + detail, nameof(loadout));
             }
@@ -46,8 +47,7 @@ namespace Arena.Core.Net
             }
 
             _robotId = robotId;
-            _loadout = loadout;
-            _stats = stats;
+            _build = build;
             _stageId = stageId;
             _settings = settings ?? NetSettings.Default;
         }
@@ -221,20 +221,20 @@ namespace Arena.Core.Net
 
         private void Begin(GuestHelloMessage hello)
         {
-            var reason = RemoteLoadout.Check(_content, hello.RobotId, hello.Loadout, out var guestStats, out var detail);
+            var reason = RemoteLoadout.Check(_content, hello.RobotId, hello.Loadout, out var guestBuild, out var detail);
             if (reason != null)
             {
                 Reject(reason, detail);
                 return;
             }
 
-            Game = new Game(_content, NetSeats.Entrants(_robotId, _stats, hello.RobotId, guestStats), _stageId);
+            Game = new Game(_content, NetSeats.Entrants(_robotId, _build, hello.RobotId, guestBuild), _stageId);
             Send(
                 new MatchStartMessage
                 {
                     StageId = _stageId,
                     HostRobotId = _robotId,
-                    HostLoadout = _loadout,
+                    HostLoadout = _build.Equipped,
                     TickRate = _settings.TickRate,
                 },
                 TransportChannel.Reliable);

@@ -23,9 +23,9 @@ namespace Arena.Tests
         [Test]
         public void TheLocalRobotIsACoreSignalThatStartsEmpty()
         {
-            Assert.That(ArenaSignals.LocalRobot, Is.InstanceOf<GameSignal<RobotStats>>());
+            Assert.That(ArenaSignals.LocalRobot, Is.InstanceOf<GameSignal<RobotBuild>>());
             Assert.That(ArenaSignals.LocalRobot.HasValue, Is.False);
-            Assert.That(ArenaSignals.Loadout, Is.InstanceOf<GameSignal<LoadoutEditor>>());
+            Assert.That(ArenaSignals.Loadout, Is.InstanceOf<GameSignal<Career>>());
             Assert.That(ArenaSignals.Loadout.HasValue, Is.False);
         }
 
@@ -33,15 +33,15 @@ namespace Arena.Tests
         public void ResetAllEmptiesTheSignalsAndDropsTheSubscribers()
         {
             var created = ArenaSignals.Create<string>("ArenaTest");
-            var heard = new List<RobotStats>();
+            var heard = new List<RobotBuild>();
             ArenaSignals.LocalRobot.Changed += heard.Add;
-            var stats = RobotStatsComposer.Compose(RobotCatalog.Default.Find(RobotCatalog.BastionId).Loadout, PartCatalog.Default);
-            ArenaSignals.LocalRobot.Publish(stats);
-            ArenaSignals.Loadout.Publish(new LoadoutEditor(OwnedParts.Starter, PartCatalog.Default));
+            var build = Content.Default.BuildOf(RobotCatalog.BastionId);
+            ArenaSignals.LocalRobot.Publish(build);
+            ArenaSignals.Loadout.Publish(new Career(Content.Default, Tournament.Default, Holdings.Starter));
             created.Publish("value");
 
             ArenaSignals.ResetAll();
-            ArenaSignals.LocalRobot.Publish(stats);
+            ArenaSignals.LocalRobot.Publish(build);
 
             Assert.That(heard, Has.Count.EqualTo(1));
             Assert.That(created.HasValue, Is.False);

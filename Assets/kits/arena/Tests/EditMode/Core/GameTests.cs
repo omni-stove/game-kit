@@ -19,7 +19,10 @@ namespace Arena.Core.Tests
 
         private static readonly Team[] _twoOnTwo = { Team.Alpha, Team.Alpha, Team.Bravo, Team.Bravo };
 
-        private static readonly InputFrame _gun = new InputFrame(Vector2.Zero, false, false, true, false, false);
+        // 既定のパーツの表では、撃つ枠の先頭 (撃つボタン 0) が銃。
+        private static readonly int _gunButton = InputFrame.FireBit(0);
+
+        private static readonly InputFrame _gun = new InputFrame(Vector2.Zero, false, false, _gunButton);
 
         [Test]
         public void TheRobotsStartOnTheirSpawnsFacingEachOther()
@@ -55,7 +58,7 @@ namespace Arena.Core.Tests
 
             Assert.That(game.State, Is.EqualTo(GameModeState.Waiting));
             Assert.That(game.Projectiles, Is.Empty);
-            Assert.That(game.EmitterOf(DuelSeats.FirstId, PartSlot.Gun).IsReady, Is.True);
+            Assert.That(game.EmitterOf(DuelSeats.FirstId, Armory.GunSlotId).IsReady, Is.True);
             Assert.That(game.RemainingSeconds, Is.EqualTo(Spec.DefaultTimeLimitSeconds));
         }
 
@@ -116,7 +119,7 @@ namespace Arena.Core.Tests
             Run(game, InputFrame.None, InputFrame.None, 1f);
             var position = game.First().Position;
 
-            game.Step(new InputFrame(new Vector2(0f, 1f), false, false, true, false, false), InputFrame.None, _step);
+            game.Step(new InputFrame(new Vector2(0f, 1f), false, false, _gunButton), InputFrame.None, _step);
 
             Assert.That(game.State, Is.EqualTo(GameModeState.Ended));
             Assert.That(game.First().Position, Is.EqualTo(position));
@@ -370,13 +373,11 @@ namespace Arena.Core.Tests
         public void AHomingShotTurnsOnlyWhileItsShooterHoldsTheLock(float lockOnRange, bool locked)
         {
             var homing = new ShotPatternSpec(ShotKind.Homing, speed: 10f, turnRate: 360f, lifetime: 2f, cooldown: 5f);
-            var entrants = new[]
-            {
-                new Entrant(RobotCatalog.BastionId, Team.Alpha, new RobotStats(BodyStats.Default, homing, homing, homing)),
-                new Entrant(RobotCatalog.SwiftId, Team.Bravo),
-            };
-            var game = Started(new Spec(lockOn: new LockOnSettings(0f, 60f, lockOnRange)), null, entrants);
-            var sidestep = new InputFrame(new Vector2(1f, 0f), false, false, false, false, false);
+            var content = new Content(
+                new Spec(lockOn: new LockOnSettings(0f, 60f, lockOnRange)), TestArmory.WithGun(homing), RobotCatalog.Default, new[] { TestStage() });
+            var game = new Game(content, RobotCatalog.BastionId, RobotCatalog.SwiftId, _stageId);
+            game.Start();
+            var sidestep = new InputFrame(new Vector2(1f, 0f), false, false);
 
             game.Step(_gun, sidestep, _step);
             var shot = OnlyShotOf(game, DuelSeats.FirstId);
@@ -414,14 +415,44 @@ namespace Arena.Core.Tests
             Assert.That(game.DownOf(DuelSeats.SecondId).IsDowned, Is.True);
             var x = game.Second().Position.X;
 
-            var moveAndShoot = new InputFrame(new Vector2(1f, 0f), false, false, true, false, false);
+            var moveAndShoot = new InputFrame(new Vector2(1f, 0f), false, false, _gunButton);
             Run(game, InputFrame.None, moveAndShoot, 0.5f);
 
             Assert.That(game.DownOf(DuelSeats.SecondId).IsDowned, Is.True);
             Assert.That(game.Second().Position.X, Is.EqualTo(x).Within(1e-4f));
-            Assert.That(game.EmitterOf(DuelSeats.SecondId, PartSlot.Gun).IsReady, Is.True, "the trigger was not taken while down");
+            Assert.That(game.EmitterOf(DuelSeats.SecondId, Armory.GunSlotId).IsReady, Is.True, "the trigger was not taken while down");
             Assert.That(game.Projectiles, Has.None.Matches<Projectile>(p => p.OwnerId == DuelSeats.SecondId));
             Assert.That(game.First().Health.Current, Is.EqualTo(game.First().Health.Max));
+        }
+
+        [Test]
+        public void AnEmptyFiringSlotDoesNotShoot()
+        {
+            var content = TestContent(null, TestStage());
+            var unarmed = content.Build(new[] { new EquippedItem(Armory.FrameSlotId, Armory.SturdyFrameId) });
+            var game = new Game(content, RobotCatalog.BastionId, RobotCatalog.SwiftId, _stageId, unarmed);
+            game.Start();
+
+            Run(game, new InputFrame(Vector2.Zero, false, false, InputFrame.AllFire), InputFrame.None, 0.5f);
+
+            Assert.That(game.FireSlotCount, Is.EqualTo(3));
+            Assert.That(game.EmitterOf(DuelSeats.FirstId, Armory.GunSlotId), Is.Null);
+            Assert.That(game.EmitterAt(DuelSeats.FirstId, 2), Is.Null);
+            Assert.That(game.ReleaseCountOf(DuelSeats.FirstId), Is.EqualTo(0));
+            Assert.That(game.Projectiles, Is.Empty);
+            Assert.That(game.First().Health.Max, Is.EqualTo(800), "the frame still adds its health");
+        }
+
+        [Test]
+        public void TheFireButtonFiresTheSlotWithItsNumber()
+        {
+            var game = Started();
+
+            game.Step(new InputFrame(Vector2.Zero, false, false, InputFrame.FireBit(1)), InputFrame.None, _step);
+
+            Assert.That(game.EmitterOf(DuelSeats.FirstId, Armory.BombSlotId).ReleaseCount, Is.EqualTo(1), "button 1 is the second firing slot, the bomb");
+            Assert.That(game.EmitterOf(DuelSeats.FirstId, Armory.GunSlotId).ReleaseCount, Is.EqualTo(0));
+            Assert.That(game.ReleaseCountOf(DuelSeats.FirstId), Is.EqualTo(1));
         }
 
         [TestCase(StageSpec.OpenId)]
@@ -449,7 +480,9 @@ namespace Arena.Core.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => game.Step(InputFrame.None, InputFrame.None, -_step));
             Assert.Throws<ArgumentOutOfRangeException>(() => game.Step(InputFrame.None, InputFrame.None, float.NaN));
             Assert.Throws<ArgumentOutOfRangeException>(() => game.DownOf(2));
-            Assert.Throws<ArgumentOutOfRangeException>(() => game.EmitterOf(DuelSeats.FirstId, PartSlot.Frame));
+            Assert.Throws<ArgumentOutOfRangeException>(() => game.EmitterOf(DuelSeats.FirstId, Armory.FrameSlotId));
+            Assert.Throws<ArgumentOutOfRangeException>(() => game.EmitterAt(DuelSeats.FirstId, game.FireSlotCount));
+            Assert.Throws<ArgumentOutOfRangeException>(() => game.EmitterAt(DuelSeats.FirstId, -1));
             Assert.Throws<ArgumentOutOfRangeException>(() => game.SideOf(-1));
             Assert.Throws<ArgumentOutOfRangeException>(() => game.SideOf(2));
             Assert.Throws<ArgumentOutOfRangeException>(() => game.FocusOf(2));
@@ -481,6 +514,9 @@ namespace Arena.Core.Tests
             var tooFew = Assert.Throws<ArgumentException>(() => new Game(content, twoBravo, _stageId));
             Assert.That(tooFew.Message, Does.Contain("Bravo"));
             Assert.Throws<ArgumentOutOfRangeException>(() => new Game(content, new[] { new Entrant("robot.none", Team.Alpha), twoBravo[1] }, _stageId));
+            var otherParts = new Content(Spec.Default, TestArmory.WithGun(new ShotPatternSpec(ShotKind.Straight)), RobotCatalog.Default, new[] { TestStage() });
+            var foreign = new Entrant(RobotCatalog.BastionId, Team.Alpha, otherParts.BuildOf(RobotCatalog.BastionId));
+            Assert.Throws<ArgumentException>(() => new Game(content, new[] { foreign, twoBravo[1] }, _stageId), "the fire buttons follow the content's parts");
             Assert.Throws<ArgumentNullException>(() => new Entrant(null, Team.Alpha));
             Assert.Throws<ArgumentOutOfRangeException>(() => new Entrant(RobotCatalog.BastionId, (Team)7));
         }
@@ -494,9 +530,9 @@ namespace Arena.Core.Tests
             for (var i = 0; i < 480 && game.State == GameModeState.Playing; i++)
             {
                 var first = new InputFrame(
-                    new Vector2(((i / 16) % 3) - 1, 1 - ((i / 24) % 3)), i % 40 == 0, i % 40 == 6, i % 3 == 0, i % 50 < 2, i % 90 < 2);
+                    new Vector2(((i / 16) % 3) - 1, 1 - ((i / 24) % 3)), i % 40 == 0, i % 40 == 6, Buttons(i % 3 == 0, i % 50 < 2, i % 90 < 2));
                 var second = new InputFrame(
-                    new Vector2(1 - ((i / 20) % 3), ((i / 12) % 3) - 1), i % 33 == 0, i % 33 == 4, i % 4 == 1, i % 45 < 2, i % 70 < 2);
+                    new Vector2(1 - ((i / 20) % 3), ((i / 12) % 3) - 1), i % 33 == 0, i % 33 == 4, Buttons(i % 4 == 1, i % 45 < 2, i % 70 < 2));
                 game.Step(first, second, _step);
 
                 foreach (var robot in game.Robots)
@@ -518,6 +554,12 @@ namespace Arena.Core.Tests
             }
 
             return trace;
+        }
+
+        // 既定の撃つ枠の並び (銃・ボム・子機) で押したボタン。
+        private static int Buttons(bool gun, bool bomb, bool pod)
+        {
+            return (gun ? InputFrame.FireBit(0) : 0) | (bomb ? InputFrame.FireBit(1) : 0) | (pod ? InputFrame.FireBit(2) : 0);
         }
 
         private static Projectile OnlyShotOf(Game game, int ownerId)
@@ -595,7 +637,7 @@ namespace Arena.Core.Tests
 
         private static Content TestContent(Spec spec, StageSpec stage)
         {
-            return new Content(spec ?? Spec.Default, PartCatalog.Default, RobotCatalog.Default, new[] { stage });
+            return new Content(spec ?? Spec.Default, Armory.Default, RobotCatalog.Default, new[] { stage });
         }
 
         // 10 離して向かい合わせる。

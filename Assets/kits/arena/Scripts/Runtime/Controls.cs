@@ -23,6 +23,9 @@ namespace Arena.Runtime
             MoveAction, JumpAction, DashAction, GunAction, BombAction, PodAction, RestartAction,
         };
 
+        // 撃つボタンの並び。n 番目のボタンが parts.json の撃つ枠 (fireSlots) の n 番目の枠を撃つ。
+        public static readonly IReadOnlyList<string> FireActionNames = new[] { GunAction, BombAction, PodAction };
+
         private readonly KitControls _controls;
 
         public Controls(InputActionAsset actions)
@@ -76,13 +79,16 @@ namespace Arena.Runtime
         public InputFrame Read()
         {
             var move = Move.ReadValue<Vector2>();
-            return new InputFrame(
-                new System.Numerics.Vector2(move.x, move.y),
-                Jump.IsPressed(),
-                Dash.IsPressed(),
-                Gun.IsPressed(),
-                Bomb.IsPressed(),
-                Pod.IsPressed());
+            var fire = 0;
+            for (var i = 0; i < FireActionNames.Count; i++)
+            {
+                if (_controls[FireActionNames[i]].IsPressed())
+                {
+                    fire |= InputFrame.FireBit(i);
+                }
+            }
+
+            return new InputFrame(new System.Numerics.Vector2(move.x, move.y), Jump.IsPressed(), Dash.IsPressed(), fire);
         }
 
         public void Dispose()

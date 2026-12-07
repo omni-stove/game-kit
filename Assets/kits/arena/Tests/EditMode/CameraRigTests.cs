@@ -69,7 +69,7 @@ namespace Arena.Tests
         public void AGameIsFramedWithTheFitMarginInItsTuning()
         {
             var content = Content.Default;
-            var tight = new Content(new Spec(cameraFitMargin: 0.3f), content.Parts, content.Robots, content.Stages, content.Behaviors);
+            var tight = new Content(new Spec(cameraFitMargin: 0.3f), content.Armory, content.Robots, content.Stages, content.Behaviors);
             var game = new Game(tight, RobotCatalog.BastionId, RobotCatalog.SwiftId, StageSpec.OpenId);
             var targets = new[] { game.Second().Position };
 

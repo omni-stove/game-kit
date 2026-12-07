@@ -27,9 +27,9 @@ namespace Arena.Core.Tests
 
         private static readonly Tournament _three = new Tournament(new[]
         {
-            new TournamentRound(RobotCatalog.BastionId, StageSpec.OpenId, PartCatalog.GlideLegsId),
+            new TournamentRound(RobotCatalog.BastionId, StageSpec.OpenId, Armory.GlideLegsId),
             new TournamentRound(RobotCatalog.SwiftId, StageSpec.PillarsId),
-            new TournamentRound(RobotCatalog.SwiftId, StageSpec.OpenId, PartCatalog.NimbleFrameId),
+            new TournamentRound(RobotCatalog.SwiftId, StageSpec.OpenId, Armory.NimbleFrameId),
         });
 
         [Test]
@@ -45,7 +45,7 @@ namespace Arena.Core.Tests
         [Test]
         public void AWinMovesOnToTheNextOpponent()
         {
-            var result = new TournamentProgress(_three).Win(OwnedParts.Starter);
+            var result = new TournamentProgress(_three).Win(Holdings.Starter);
 
             Assert.That(result.Outcome, Is.EqualTo(TournamentOutcome.Advanced));
             Assert.That(result.MessageKey, Is.EqualTo(TournamentResult.AdvancedKey));
@@ -57,21 +57,22 @@ namespace Arena.Core.Tests
         [Test]
         public void TheRewardOfTheWonRoundIsAddedToTheOwnedParts()
         {
-            Assert.That(OwnedParts.Starter.Owns(PartCatalog.GlideLegsId), Is.False);
+            Assert.That(Holdings.Starter.Owns(Armory.GlideLegsId), Is.False);
 
-            var result = new TournamentProgress(_three).Win(OwnedParts.Starter);
+            var result = new TournamentProgress(_three).Win(Holdings.Starter);
 
-            Assert.That(result.RewardPartId, Is.EqualTo(PartCatalog.GlideLegsId));
+            Assert.That(result.RewardPartId, Is.EqualTo(Armory.GlideLegsId));
             Assert.That(result.RewardIsNew, Is.True);
-            Assert.That(result.Owned.Owns(PartCatalog.GlideLegsId), Is.True);
-            Assert.That(result.Owned.PartIds, Has.Count.EqualTo(OwnedParts.Starter.PartIds.Count + 1));
-            Assert.That(result.Owned.Loadout, Is.SameAs(OwnedParts.Starter.Loadout), "a reward is owned, not put into the loadout");
+            Assert.That(result.Owned.Owns(Armory.GlideLegsId), Is.True);
+            Assert.That(result.Owned.Carried, Has.Count.EqualTo(Holdings.Starter.Carried.Count + 1));
+            Assert.That(result.Owned.Carried[result.Owned.Carried.Count - 1], Is.EqualTo(Armory.GlideLegsId));
+            Assert.That(result.Owned.Equipped, Is.EqualTo(Holdings.Starter.Equipped), "a reward is carried, not put into a slot");
         }
 
         [Test]
         public void ARoundWithoutARewardKeepsTheOwnedParts()
         {
-            var owned = OwnedParts.Starter;
+            var owned = Holdings.Starter;
 
             var result = new TournamentProgress(_three, 1).Win(owned);
 
@@ -83,11 +84,11 @@ namespace Arena.Core.Tests
         [Test]
         public void ARewardAlreadyOwnedIsNotNew()
         {
-            var owned = OwnedParts.Starter;
+            var owned = Holdings.Starter;
 
             var result = new TournamentProgress(_three, 2).Win(owned);
 
-            Assert.That(result.RewardPartId, Is.EqualTo(PartCatalog.NimbleFrameId));
+            Assert.That(result.RewardPartId, Is.EqualTo(Armory.NimbleFrameId));
             Assert.That(result.RewardIsNew, Is.False);
             Assert.That(result.Owned, Is.SameAs(owned));
         }
@@ -96,7 +97,7 @@ namespace Arena.Core.Tests
         public void ALossRetriesTheSameRoundWithoutAReward()
         {
             var progress = new TournamentProgress(_three, 1);
-            var owned = OwnedParts.Starter;
+            var owned = Holdings.Starter;
 
             var result = progress.Lose(owned);
 
@@ -111,9 +112,9 @@ namespace Arena.Core.Tests
         [Test]
         public void ALossOnTheFirstRoundDoesNotGiveItsReward()
         {
-            var result = new TournamentProgress(_three).Lose(OwnedParts.Starter);
+            var result = new TournamentProgress(_three).Lose(Holdings.Starter);
 
-            Assert.That(result.Owned.Owns(PartCatalog.GlideLegsId), Is.False);
+            Assert.That(result.Owned.Owns(Armory.GlideLegsId), Is.False);
             Assert.That(result.Progress.Cleared, Is.EqualTo(0));
         }
 
@@ -121,7 +122,7 @@ namespace Arena.Core.Tests
         public void WinningEveryRoundIsTheChampionship()
         {
             var progress = new TournamentProgress(_three);
-            var owned = OwnedParts.Starter;
+            var owned = Holdings.Starter;
             var outcomes = new TournamentOutcome[3];
 
             for (var i = 0; i < 3; i++)
@@ -136,14 +137,14 @@ namespace Arena.Core.Tests
             Assert.That(progress.IsChampion, Is.True);
             Assert.That(progress.Cleared, Is.EqualTo(3));
             Assert.That(progress.Current, Is.Null);
-            Assert.That(owned.Owns(PartCatalog.GlideLegsId), Is.True);
+            Assert.That(owned.Owns(Armory.GlideLegsId), Is.True);
         }
 
         [Test]
         public void LosingThenWinningStillReachesTheChampionship()
         {
             var progress = new TournamentProgress(_three);
-            var owned = OwnedParts.Starter;
+            var owned = Holdings.Starter;
 
             progress = progress.Win(owned).Progress;
             progress = progress.Lose(owned).Progress;
@@ -162,8 +163,8 @@ namespace Arena.Core.Tests
         {
             var champion = new TournamentProgress(_three, 3);
 
-            Assert.Throws<InvalidOperationException>(() => champion.Win(OwnedParts.Starter));
-            Assert.Throws<InvalidOperationException>(() => champion.Lose(OwnedParts.Starter));
+            Assert.Throws<InvalidOperationException>(() => champion.Win(Holdings.Starter));
+            Assert.Throws<InvalidOperationException>(() => champion.Lose(Holdings.Starter));
         }
 
         [Test]
@@ -171,8 +172,8 @@ namespace Arena.Core.Tests
         {
             Assert.DoesNotThrow(() => Tournament.Default.Check(Content.Default));
             Assert.That(Tournament.Default.Rounds, Has.Count.EqualTo(3));
-            Assert.That(Tournament.Default.Rounds[0].RewardPartId, Is.EqualTo(PartCatalog.GlideLegsId));
-            Assert.That(OwnedParts.Starter.Owns(Tournament.Default.Rounds[0].RewardPartId), Is.False);
+            Assert.That(Tournament.Default.Rounds[0].RewardPartId, Is.EqualTo(Armory.GlideLegsId));
+            Assert.That(Holdings.Starter.Owns(Tournament.Default.Rounds[0].RewardPartId), Is.False);
 
             var twoOnTwo = Tournament.Default.Rounds[2];
             Assert.That(twoOnTwo.Opponents, Has.Count.EqualTo(2));
@@ -183,18 +184,18 @@ namespace Arena.Core.Tests
         [Test]
         public void ARoundPutsThePlayerFirstThenTheAlliesThenTheOpponents()
         {
-            var stats = Content.Default.StatsOf(RobotCatalog.SwiftId);
+            var build = Content.Default.BuildOf(RobotCatalog.SwiftId);
             var round = new TournamentRound(_bastionAndSwift, StageSpec.CrossfireId, allies: _swift);
 
-            var entrants = round.EntrantsWith(RobotCatalog.BastionId, stats);
+            var entrants = round.EntrantsWith(RobotCatalog.BastionId, build);
 
             Assert.That(entrants, Has.Count.EqualTo(4));
             Assert.That(entrants[0].RobotId, Is.EqualTo(RobotCatalog.BastionId));
             Assert.That(entrants[0].Team, Is.EqualTo(Team.Alpha));
-            Assert.That(entrants[0].Stats, Is.SameAs(stats), "the player brings the owned loadout");
+            Assert.That(entrants[0].Build, Is.SameAs(build), "the player brings the owned parts");
             Assert.That(entrants[1].RobotId, Is.EqualTo(RobotCatalog.SwiftId));
             Assert.That(entrants[1].Team, Is.EqualTo(Team.Alpha));
-            Assert.That(entrants[1].Stats, Is.Null, "an ally uses its robots.json loadout");
+            Assert.That(entrants[1].Build, Is.Null, "an ally uses its robots.json parts");
             Assert.That(entrants[2].Team, Is.EqualTo(Team.Bravo));
             Assert.That(entrants[3].Team, Is.EqualTo(Team.Bravo));
             Assert.That(entrants[3].RobotId, Is.EqualTo(RobotCatalog.SwiftId));

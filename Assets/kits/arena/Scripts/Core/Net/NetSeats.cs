@@ -12,9 +12,9 @@ namespace Arena.Core.Net
         public const Team HostTeam = Team.Alpha;
         public const Team GuestTeam = Team.Bravo;
 
-        public static IReadOnlyList<Entrant> Entrants(string hostRobotId, RobotStats hostStats, string guestRobotId, RobotStats guestStats)
+        public static IReadOnlyList<Entrant> Entrants(string hostRobotId, RobotBuild hostBuild, string guestRobotId, RobotBuild guestBuild)
         {
-            return new[] { new Entrant(hostRobotId, HostTeam, hostStats), new Entrant(guestRobotId, GuestTeam, guestStats) };
+            return new[] { new Entrant(hostRobotId, HostTeam, hostBuild), new Entrant(guestRobotId, GuestTeam, guestBuild) };
         }
     }
 }

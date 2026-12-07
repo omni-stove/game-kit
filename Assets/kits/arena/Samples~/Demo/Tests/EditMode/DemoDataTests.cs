@@ -12,7 +12,7 @@ namespace Arena.Samples.Demo.Tests
     // キットのままのゲームが動いても気付けないため。
     public sealed class DemoDataTests
     {
-        public const string SeekerGunId = "gun.seeker";
+        public const string SeekerGunId = "6f1d2a10-9c3e-4b7a-8e21-0a5c7d3b9e08";
         public const string HunterId = "robot.hunter";
 
         public static readonly string[] RoundRobotIds = { RobotCatalog.BastionId, HunterId, RobotCatalog.SwiftId, HunterId };
@@ -55,14 +55,14 @@ namespace Arena.Samples.Demo.Tests
         [Test]
         public void TheSampleHasOneMorePartThanTheKit()
         {
-            var parts = DemoSceneBuilder.LoadContent().Parts;
-            var kit = Bootstrap.LoadContentFromResources(new List<string>()).Parts;
+            var parts = DemoSceneBuilder.LoadContent().Armory;
+            var kit = Bootstrap.LoadContentFromResources(new List<string>()).Armory;
 
-            Assert.That(parts.Parts.Count, Is.EqualTo(kit.Parts.Count + 1));
+            Assert.That(parts.Items.Items.Count, Is.EqualTo(kit.Items.Items.Count + 1));
+            Assert.That(parts.Slots.Count, Is.EqualTo(kit.Slots.Count), "the new part goes in a slot the kit already has");
             Assert.That(kit.Contains(SeekerGunId), Is.False);
-            var seeker = parts.Find(SeekerGunId);
-            Assert.That(seeker.Slot, Is.EqualTo(PartSlot.Gun));
-            Assert.That(seeker.Shot.Kind, Is.EqualTo(GameKit.Core.ShotKind.Homing));
+            Assert.That(parts.ItemsFor(Armory.GunSlotId), Does.Contain(SeekerGunId));
+            Assert.That(parts.ShotOf(SeekerGunId).Kind, Is.EqualTo(GameKit.Core.ShotKind.Homing));
         }
 
         [Test]
@@ -73,7 +73,10 @@ namespace Arena.Samples.Demo.Tests
 
             Assert.That(robots.Robots.Count, Is.EqualTo(kit.Robots.Count + 1));
             Assert.That(kit.Contains(HunterId), Is.False);
-            Assert.That(robots.Find(HunterId).Loadout.Gun, Is.EqualTo(SeekerGunId));
+            Assert.That(
+                robots.Find(HunterId).Equipped.Any(entry => entry.SlotId == Armory.GunSlotId && entry.ItemId == SeekerGunId),
+                Is.True,
+                "the hunter fires the seeker gun");
         }
 
         [Test]
@@ -89,7 +92,7 @@ namespace Arena.Samples.Demo.Tests
 
             Assert.That(tournament.Rounds.Select(r => r.Opponents[0]), Is.EqualTo(RoundRobotIds));
             Assert.That(tournament.Rounds[1].RewardPartId, Is.EqualTo(SeekerGunId));
-            Assert.That(OwnedPartsJson.ParseStarter(starterFile.text, starterFile.name, content.Parts).Owns(SeekerGunId), Is.False,
+            Assert.That(HoldingsJson.ParseStarter(starterFile.text, starterFile.name, content.Armory).Owns(SeekerGunId), Is.False,
                 "the new part is won, not owned from the start");
         }
 
