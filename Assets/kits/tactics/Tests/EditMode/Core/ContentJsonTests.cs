@@ -139,6 +139,9 @@ namespace Tactics.Core.Tests
             Assert.That(content, Is.SameAs(Content.Default));
             Assert.That(problems, Has.Count.EqualTo(1));
             Assert.That(problems[0], Does.Contain(UnitCatalog.SwordsmanId));
+            Assert.That(
+                problems[0],
+                Does.StartWith("[Tactics] the JSON files do not fit together (").And.EndWith("); using the built-in defaults for all of them"));
         }
 
         [Test]

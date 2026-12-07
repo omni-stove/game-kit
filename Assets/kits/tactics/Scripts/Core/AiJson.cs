@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using GameKit.Core;
 
@@ -29,22 +28,9 @@ namespace Tactics.Core
         {
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
             {
-                var profiles = SpecJsonReader.ReadList(fields, ProfilesItem, ProfileItemNames, ReadProfile);
-                if (profiles == null)
-                {
-                    return AiCatalog.Default;
-                }
-
-                var ids = new HashSet<string>(StringComparer.Ordinal);
-                for (var i = 0; i < profiles.Count; i++)
-                {
-                    if (!ids.Add(profiles[i].Id))
-                    {
-                        throw fields.Rejected(fields.ElementPath(ProfilesItem, i) + "." + IdItem, "id '" + profiles[i].Id + "' is used by more than one ai profile");
-                    }
-                }
-
-                return new AiCatalog(profiles);
+                var profiles = SpecJsonReader.ReadUniqueList(
+                    fields, ProfilesItem, IdItem, ProfileItemNames, ReadProfile, profile => profile.Id, "ai profile", MissingList.UseDefault);
+                return profiles == null ? AiCatalog.Default : new AiCatalog(profiles);
             });
         }
 

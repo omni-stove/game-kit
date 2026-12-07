@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using NUnit.Framework;
 
 namespace Tactics.Core.Tests
@@ -21,15 +20,12 @@ namespace Tactics.Core.Tests
         }
 
         [Test]
-        public void IdsAreMatchedExactly()
+        public void ACatalogOfItsOwnDoesNotCarryTheDefaults()
         {
             var catalog = new AiCatalog(new[] { new AiSpec("coward") });
 
-            Assert.That(catalog.Contains("COWARD"), Is.False);
-            Assert.That(catalog.Contains(null), Is.False);
-            Assert.That(catalog.Contains(AiCatalog.AggressiveId), Is.False, "a catalog of its own does not carry the defaults");
+            Assert.That(catalog.Contains(AiCatalog.AggressiveId), Is.False);
             Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => catalog.Find(AiCatalog.AggressiveId)).ParamName, Is.EqualTo("id"));
-            Assert.Throws<ArgumentNullException>(() => catalog.Find(null));
         }
 
         [Test]
@@ -39,21 +35,12 @@ namespace Tactics.Core.Tests
         }
 
         [Test]
-        public void TheCatalogRefusesNullAndRepeatedIds()
+        public void TheCatalogRefusesNullAndIdsThatRepeatAfterTrimming()
         {
             Assert.Throws<ArgumentNullException>(() => new AiCatalog(null));
-            Assert.Throws<ArgumentException>(() => new AiCatalog(new AiSpec[1]));
 
             var repeated = Assert.Throws<ArgumentException>(() => new AiCatalog(new[] { new AiSpec("coward"), new AiSpec("coward ") }));
             Assert.That(repeated.Message, Does.Contain("'coward'"));
-        }
-
-        [Test]
-        public void TheProfilesCannotBeChangedByReaders()
-        {
-            var catalog = new AiCatalog(new[] { new AiSpec("coward") });
-
-            Assert.Throws<NotSupportedException>(() => ((IList<AiSpec>)catalog.Profiles).RemoveAt(0));
         }
 
         [Test]

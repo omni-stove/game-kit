@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using Tactics.Core;
 using Tactics.Editor;
 using Tactics.Runtime;
@@ -85,38 +86,16 @@ namespace Tactics.Samples.Demo.Editor
 
         // 1 つでも欠けていればキットのファイルで黙って埋めずに断る。サンプルの盤とキットのユニットが混ざると、
         // どちらの JSON の誤りかが分からなくなるため。
-        public static DataFiles LoadData()
+        public static DataFileSet LoadData()
         {
-            var data = DataFiles.FromResources(ResourcesFolder);
+            var data = ResourcePaths.DataIn(ResourcesFolder);
             var missing = new List<string>();
-            if (data.Rules == null)
+            foreach (var name in data.Names)
             {
-                missing.Add(ResourcePaths.RulesFile);
-            }
-
-            if (data.Terrain == null)
-            {
-                missing.Add(ResourcePaths.TerrainFile);
-            }
-
-            if (data.Units == null)
-            {
-                missing.Add(ResourcePaths.UnitsFile);
-            }
-
-            if (data.Ai == null)
-            {
-                missing.Add(ResourcePaths.AiFile);
-            }
-
-            if (data.Map == null)
-            {
-                missing.Add(ResourcePaths.MapFile);
-            }
-
-            if (data.InputActions == null)
-            {
-                missing.Add(ResourcePaths.InputActionsFile);
+                if (!data.IsSet(name))
+                {
+                    missing.Add(name);
+                }
             }
 
             if (missing.Count > 0)

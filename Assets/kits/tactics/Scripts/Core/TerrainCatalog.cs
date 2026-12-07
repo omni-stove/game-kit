@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
+using GameKit.Core;
 
 namespace Tactics.Core
 {
@@ -12,7 +12,7 @@ namespace Tactics.Core
         public const string WaterId = "water";
         public const string WallId = "wall";
 
-        private readonly Dictionary<string, TerrainSpec> _byId = new Dictionary<string, TerrainSpec>(StringComparer.Ordinal);
+        private readonly IdTable<TerrainSpec> _table;
 
         public static readonly TerrainCatalog Default = new TerrainCatalog(new[]
         {
@@ -23,6 +23,7 @@ namespace Tactics.Core
             new TerrainSpec(WallId, moveCost: 1, passable: false, defense: 0, visualId: "terrain.wall"),
         });
 
+        // 空の一覧も受ける。地図が使う地形が無いことは、ファイルをまたいで Content が断る。
         public TerrainCatalog(IEnumerable<TerrainSpec> terrain)
         {
             if (terrain == null)
@@ -30,45 +31,19 @@ namespace Tactics.Core
                 throw new ArgumentNullException(nameof(terrain));
             }
 
-            var list = new List<TerrainSpec>();
-            foreach (var kind in terrain)
-            {
-                if (kind == null)
-                {
-                    throw new ArgumentException("terrain must not contain null", nameof(terrain));
-                }
-
-                if (!_byId.TryAdd(kind.Id, kind))
-                {
-                    throw new ArgumentException("terrain id '" + kind.Id + "' is used by more than one kind", nameof(terrain));
-                }
-
-                list.Add(kind);
-            }
-
-            Terrain = new ReadOnlyCollection<TerrainSpec>(list);
+            _table = new IdTable<TerrainSpec>(new List<TerrainSpec>(terrain), kind => kind.Id, "terrain", allowEmpty: true);
         }
 
-        public IReadOnlyList<TerrainSpec> Terrain { get; }
+        public IReadOnlyList<TerrainSpec> Terrain => _table.Items;
 
         public bool Contains(string id)
         {
-            return id != null && _byId.ContainsKey(id);
+            return _table.Contains(id);
         }
 
         public TerrainSpec Find(string id)
         {
-            if (id == null)
-            {
-                throw new ArgumentNullException(nameof(id));
-            }
-
-            if (!_byId.TryGetValue(id, out var kind))
-            {
-                throw new ArgumentOutOfRangeException(nameof(id), id, "no terrain with this id");
-            }
-
-            return kind;
+            return _table.Find(id);
         }
     }
 }

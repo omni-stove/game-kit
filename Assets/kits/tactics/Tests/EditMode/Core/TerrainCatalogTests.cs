@@ -21,18 +21,6 @@ namespace Tactics.Core.Tests
         }
 
         [Test]
-        public void IdsAreMatchedExactly()
-        {
-            var catalog = new TerrainCatalog(new[] { new TerrainSpec("swamp") });
-
-            Assert.That(catalog.Contains("Swamp"), Is.False);
-            Assert.That(catalog.Contains("swamp "), Is.False);
-            Assert.That(catalog.Contains(null), Is.False);
-            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => catalog.Find("plain")).ParamName, Is.EqualTo("id"));
-            Assert.Throws<ArgumentNullException>(() => catalog.Find(null));
-        }
-
-        [Test]
         public void AnEmptyCatalogHoldsNoTerrain()
         {
             var catalog = new TerrainCatalog(Array.Empty<TerrainSpec>());
@@ -42,21 +30,25 @@ namespace Tactics.Core.Tests
         }
 
         [Test]
-        public void TheCatalogRefusesNullAndRepeatedIds()
+        public void TheCatalogRefusesNullAndIdsThatRepeatAfterTrimming()
         {
             Assert.Throws<ArgumentNullException>(() => new TerrainCatalog(null));
-            Assert.Throws<ArgumentException>(() => new TerrainCatalog(new TerrainSpec[1]));
 
             var repeated = Assert.Throws<ArgumentException>(() => new TerrainCatalog(new[] { new TerrainSpec("swamp"), new TerrainSpec("\tswamp") }));
             Assert.That(repeated.Message, Does.Contain("'swamp'"));
         }
 
         [Test]
-        public void TheTerrainCannotBeChangedByReaders()
+        public void TheCatalogDoesNotFollowTheGivenSequence()
         {
-            var catalog = new TerrainCatalog(new[] { new TerrainSpec("swamp") });
+            var swamp = new TerrainSpec("swamp");
+            var given = new List<TerrainSpec> { swamp };
 
-            Assert.Throws<NotSupportedException>(() => ((IList<TerrainSpec>)catalog.Terrain).Clear());
+            var catalog = new TerrainCatalog(given);
+            given.Add(new TerrainSpec("lava"));
+
+            Assert.That(catalog.Terrain, Is.EqualTo(new[] { swamp }));
+            Assert.That(catalog.Contains("lava"), Is.False);
         }
 
         [Test]

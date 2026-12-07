@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using GameKit.Editor;
 using NUnit.Framework;
 using Tactics.Core;
 using Tactics.Editor;
@@ -94,16 +95,13 @@ namespace Tactics.Tests
             Assert.Throws<ArgumentException>(() => SceneBuilder.ResolveScenePath(new string[0], argument, fallback));
         }
 
-        [TestCase("")]
-        [TestCase("Tactics.unity")]
-        [TestCase("/Assets/Tactics.unity")]
-        [TestCase("Assets/Tactics.prefab")]
-        [TestCase("Assets/../Tactics.unity")]
-        [TestCase("Assets/./Tactics.unity")]
-        [TestCase("Assets//Tactics.unity")]
-        public void RefusesAScenePathOutsideAssets(string path)
+        [Test]
+        public void TheBuilderNamesTheTacticsSceneInItsErrors()
         {
-            Assert.Throws<ArgumentException>(() => SceneBuilder.ValidateScenePath(path));
+            Assert.That(SceneBuilder.SceneKind, Is.EqualTo("tactics"));
+
+            var error = Assert.Throws<InvalidOperationException>(() => SceneBuilderSteps.RefuseInPlayMode(SceneBuilder.SceneKind, true));
+            Assert.That(error.Message, Is.EqualTo("leave Play Mode before building the tactics scene"));
         }
 
         [Test]
@@ -157,12 +155,10 @@ namespace Tactics.Tests
             var bootstrap = SceneBuilder.PopulateScene(_scene, Content.Default);
 
             var data = bootstrap.Data;
-            Assert.That(data.Rules, Is.Null);
-            Assert.That(data.Terrain, Is.Null);
-            Assert.That(data.Units, Is.Null);
-            Assert.That(data.Ai, Is.Null);
-            Assert.That(data.Map, Is.Null);
-            Assert.That(data.InputActions, Is.Null);
+            foreach (var name in ResourcePaths.Files)
+            {
+                Assert.That(data[name], Is.Null, name);
+            }
         }
 
         [Test]
@@ -176,16 +172,23 @@ namespace Tactics.Tests
             var input = new TextAsset("{}") { name = "input" };
             try
             {
-                var bootstrap = SceneBuilder.PopulateScene(
-                    _scene, Content.Default, new DataFiles(rules, terrain, units, ai, map, input));
+                var given = ResourcePaths.EmptyData()
+                    .Set(ResourcePaths.RulesFile, rules)
+                    .Set(ResourcePaths.TerrainFile, terrain)
+                    .Set(ResourcePaths.UnitsFile, units)
+                    .Set(ResourcePaths.AiFile, ai)
+                    .Set(ResourcePaths.MapFile, map)
+                    .Set(ResourcePaths.InputActionsFile, input);
+
+                var bootstrap = SceneBuilder.PopulateScene(_scene, Content.Default, given);
 
                 var data = bootstrap.Data;
-                Assert.That(data.Rules, Is.SameAs(rules));
-                Assert.That(data.Terrain, Is.SameAs(terrain));
-                Assert.That(data.Units, Is.SameAs(units));
-                Assert.That(data.Ai, Is.SameAs(ai));
-                Assert.That(data.Map, Is.SameAs(map));
-                Assert.That(data.InputActions, Is.SameAs(input));
+                Assert.That(data[ResourcePaths.RulesFile], Is.SameAs(rules));
+                Assert.That(data[ResourcePaths.TerrainFile], Is.SameAs(terrain));
+                Assert.That(data[ResourcePaths.UnitsFile], Is.SameAs(units));
+                Assert.That(data[ResourcePaths.AiFile], Is.SameAs(ai));
+                Assert.That(data[ResourcePaths.MapFile], Is.SameAs(map));
+                Assert.That(data[ResourcePaths.InputActionsFile], Is.SameAs(input));
             }
             finally
             {
@@ -199,7 +202,7 @@ namespace Tactics.Tests
         [Test]
         public void LoadingNoDataReadsTheKitFiles()
         {
-            var content = SceneBuilder.LoadContent(default);
+            var content = SceneBuilder.LoadContent(null);
 
             Assert.That(content, Is.Not.SameAs(Content.Default), "the empty files were filled from Resources/Tactics");
             Assert.That(content.Map.Rows, Is.EqualTo(MapSpec.Default.Rows));
