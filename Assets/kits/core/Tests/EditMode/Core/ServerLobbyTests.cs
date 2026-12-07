@@ -220,13 +220,8 @@ namespace GameKit.Core.Tests
         [Test]
         public void TheCodeHashIsTheLowercaseHexSha256OfTheNormalizedCode()
         {
-            byte[] digest;
-            using (var sha = System.Security.Cryptography.SHA256.Create())
-            {
-                digest = sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes("ROOM_42"));
-            }
-
-            var expected = BitConverter.ToString(digest).Replace("-", "").ToLowerInvariant();
+            var digest = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("ROOM_42"));
+            var expected = Convert.ToHexStringLower(digest);
             Assert.That(JoinCode.Hash(" room_42 "), Is.EqualTo(expected));
             Assert.That(JoinCode.Hash("ROOM_42"), Has.Length.EqualTo(64));
             Assert.That(JoinCode.Hash("ROOM_42"), Is.Not.EqualTo(JoinCode.Hash("ROOM_43")));
