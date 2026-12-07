@@ -13,7 +13,7 @@ namespace GameKit.Core.Tests
         [TestCase(65535)]
         public void AStackFromOneToTheLimitIsKept(int maxStack)
         {
-            Assert.That(ItemSpec.CheckMaxStack(maxStack, "maxStack"), Is.EqualTo(maxStack));
+            Assert.That(ItemSpec.CheckMaxStack(maxStack, nameof(maxStack)), Is.EqualTo(maxStack));
             Assert.That(new ItemSpec(_id, maxStack: maxStack).MaxStack, Is.EqualTo(maxStack));
         }
 
