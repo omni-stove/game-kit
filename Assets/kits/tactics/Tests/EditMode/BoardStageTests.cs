@@ -306,6 +306,24 @@ namespace Tactics.Tests
         }
 
         [Test]
+        public void TheBarBuiltWithAUnitStaysLevelWhileItWalksEvenIfItIsRenamed()
+        {
+            var game = Started(new RulesSpec(unitMoveSpeed: 2f, autoEndTurn: false));
+            _stage = BoardStage.Create(game, null);
+            var bar = _stage.BarOf(0);
+            Assert.That(bar, Is.SameAs(_stage.Units[0].Find(BoardStage.BarName)), "the stage keeps the bar it built");
+            bar.name = "RenamedBar";
+
+            _stage.Walk(game.Units[0], new[] { new Cell(0, 0), new Cell(1, 0), new Cell(2, 0) });
+            Assert.That(_stage.Animate(0.5f), Is.True);
+
+            Assert.That(Quaternion.Angle(_stage.Units[0].rotation, Quaternion.identity), Is.GreaterThan(1f), "the unit turns to its path");
+            Assert.That(Quaternion.Angle(bar.rotation, Quaternion.identity), Is.LessThan(Tolerance), "the bar is found by the reference, not by its name");
+            Assert.That(_stage.BarOf(-1), Is.Null);
+            Assert.That(_stage.BarOf(_stage.Units.Count), Is.Null);
+        }
+
+        [Test]
         public void SyncShowsHealthActedUnitsAndHidesTheDefeated()
         {
             var game = Started(new RulesSpec(autoEndTurn: false));
