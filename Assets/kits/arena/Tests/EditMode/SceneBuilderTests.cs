@@ -9,7 +9,7 @@ using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using CameraRig = Arena.Runtime.CameraRig;
+using CameraRig = GameKit.Runtime.CameraRig;
 
 namespace Arena.Tests
 {
@@ -141,9 +141,13 @@ namespace Arena.Tests
             Assert.That(stage.Robots[1].localPosition, Is.EqualTo(game.Second().Position.ToUnity()));
 
             var camera = roots[1].GetComponent<Camera>();
-            var pose = CameraRig.Frame(game, Career.PlayerRobotId, camera.fieldOfView, CameraRig.DefaultAspect);
+            var pose = MatchFraming.Frame(game, Career.PlayerRobotId, camera.fieldOfView, MatchFraming.DefaultAspect);
             Assert.That(Vector3.Distance(camera.transform.position, pose.position), Is.LessThan(1e-4f), "the camera starts behind the first robot");
             Assert.That(camera.transform.position.y, Is.GreaterThan(0f), "the camera looks down on the floor");
+            var rig = camera.GetComponent<CameraRig>();
+            Assert.That(rig, Is.Not.Null, "the core rig moves the camera in Play");
+            Assert.That(rig.TargetCamera, Is.SameAs(camera));
+            Assert.That(rig.HasTarget, Is.False, "it starts following once a match starts");
         }
 
         [Test]

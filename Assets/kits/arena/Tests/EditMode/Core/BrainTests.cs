@@ -7,6 +7,7 @@ using NUnit.Framework;
 namespace Arena.Core.Tests
 {
     // Unity の EditMode テストと dotnet/Arena.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
+    // 条件と行動の中身そのものは core の LockOnBrainTests が確かめる。ここでは behaviors.json の検査と、Game を見せて InputFrame に直すところを確かめる。
     public sealed class BrainTests
     {
         private const float _step = 1f / 60f;
@@ -14,26 +15,38 @@ namespace Arena.Core.Tests
 
         // 定数配列を直接渡すと CA1861 になるので、欄に置く
         private static readonly Team[] _oneOnTwo = { Team.Alpha, Team.Bravo, Team.Bravo };
+        private static readonly string[] _weaponSlotIds = { "gun", "bomb", "pod" };
+        private static readonly int[] _bothBravos = { 1, 2 };
+        private static readonly int[] _theAlpha = { 0 };
+        private static readonly int[] _theLastBravo = { 2 };
 
         [Test]
         public void TheDefaultTreesPassTheCheck()
         {
-            foreach (var tree in Brain.DefaultTrees)
+            foreach (var tree in LockOnBrain.DefaultTrees)
             {
                 Assert.DoesNotThrow(() => Brain.Check(tree), tree.Id);
             }
         }
 
         [Test]
+        public void TheTreesAreCheckedWithTheCoreVocabularyOverTheShootingSlots()
+        {
+            Assert.That(GameLockOnView.WeaponSlotIds, Is.EqualTo(_weaponSlotIds), "the slots are spelled as in parts.json");
+            Assert.That(Brain.Vocabulary.ConditionKeys, Is.EqualTo(LockOnBrain.DefaultVocabulary.ConditionKeys));
+            Assert.That(Brain.Vocabulary.ActionKeys, Is.EqualTo(LockOnBrain.DefaultVocabulary.ActionKeys));
+        }
+
+        [Test]
         public void EveryDefaultRobotHasADefaultTree()
         {
             var ids = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var tree in Brain.DefaultTrees)
+            foreach (var tree in LockOnBrain.DefaultTrees)
             {
                 ids.Add(tree.Id);
             }
 
-            Assert.That(ids, Does.Contain(Brain.DefaultTreeId));
+            Assert.That(ids, Does.Contain(LockOnBrain.DefaultTreeId));
             foreach (var robot in RobotCatalog.Default.Robots)
             {
                 Assert.That(ids, Does.Contain(robot.BehaviorId), robot.Id);
@@ -48,7 +61,7 @@ namespace Arena.Core.Tests
             var root = BehaviorNodeSpec.Sequence(new[]
             {
                 BehaviorNodeSpec.Condition("seesPlayer"),
-                BehaviorNodeSpec.Action(Brain.Strafe, Args(Number("height", 2f))),
+                BehaviorNodeSpec.Action(LockOnBrain.Strafe, Args(Number("height", 2f))),
                 BehaviorNodeSpec.Action("fly"),
             });
 
@@ -60,21 +73,21 @@ namespace Arena.Core.Tests
         }
 
         [Test]
-        public void TheRefusalNamesTheTreeTheRobotAndEveryKnownKey()
+        public void TheRefusalNamesTheTreeAndEveryKnownKey()
         {
             var root = BehaviorNodeSpec.Sequence(new[]
             {
                 BehaviorNodeSpec.Condition("seesPlayer"),
-                BehaviorNodeSpec.Action(Brain.Fire, Args(Text(Brain.SlotArg, "frame"))),
-                BehaviorNodeSpec.Action(Brain.Cover, Args(Number(Brain.MarginArg, -1f))),
-                BehaviorNodeSpec.Action(Brain.Evade, Args(Number("height", 2f))),
+                BehaviorNodeSpec.Action(LockOnBrain.Fire, Args(Text(LockOnBrain.SlotArg, "frame"))),
+                BehaviorNodeSpec.Action(LockOnBrain.Cover, Args(Number(LockOnBrain.MarginArg, -1f))),
+                BehaviorNodeSpec.Action(LockOnBrain.Evade, Args(Number("height", 2f))),
                 BehaviorNodeSpec.Action("fly"),
             });
 
             var e = Assert.Throws<ArgumentException>(() => Brain.Check(new BehaviorTreeSpec("t", root)));
 
             Assert.That(e.Message, Does.StartWith(
-                "behavior tree 't' cannot drive an arena robot: "
+                "behavior tree 't' cannot drive " + LockOnBrain.Subject + ": "
                 + "unknown condition 'seesPlayer' (known: inRange, incoming, inSight); "
                 + "'fire' arg 'slot' must be one of gun, bomb, pod, but is \"frame\"; "
                 + "'cover' arg 'margin' must be 0 or more, but is -1; "
@@ -87,7 +100,7 @@ namespace Arena.Core.Tests
         [TestCase("")]
         public void ASlotThatDoesNotShootIsRefused(string slot)
         {
-            var root = BehaviorNodeSpec.Action(Brain.Fire, Args(Text(Brain.SlotArg, slot)));
+            var root = BehaviorNodeSpec.Action(LockOnBrain.Fire, Args(Text(LockOnBrain.SlotArg, slot)));
 
             var e = Assert.Throws<ArgumentException>(() => Brain.Check(new BehaviorTreeSpec("t", root)));
 
@@ -97,15 +110,15 @@ namespace Arena.Core.Tests
         [Test]
         public void ASlotWrittenAsANumberIsRefused()
         {
-            var root = BehaviorNodeSpec.Condition(Brain.InRange, Args(Number(Brain.SlotArg, 1f)));
+            var root = BehaviorNodeSpec.Condition(LockOnBrain.InRange, Args(Number(LockOnBrain.SlotArg, 1f)));
 
             Assert.Throws<ArgumentException>(() => Brain.Check(new BehaviorTreeSpec("t", root)));
         }
 
-        [TestCase(Brain.InRange, Brain.FractionArg, 0f)]
-        [TestCase(Brain.InRange, Brain.FractionArg, -0.5f)]
-        [TestCase(Brain.Incoming, Brain.SecondsArg, 0f)]
-        [TestCase(Brain.Incoming, Brain.SecondsArg, float.PositiveInfinity)]
+        [TestCase(LockOnBrain.InRange, LockOnBrain.FractionArg, 0f)]
+        [TestCase(LockOnBrain.InRange, LockOnBrain.FractionArg, -0.5f)]
+        [TestCase(LockOnBrain.Incoming, LockOnBrain.SecondsArg, 0f)]
+        [TestCase(LockOnBrain.Incoming, LockOnBrain.SecondsArg, float.PositiveInfinity)]
         public void ANonPositiveNumberIsRefused(string key, string arg, float value)
         {
             var root = BehaviorNodeSpec.Condition(key, Args(Number(arg, value)));
@@ -118,8 +131,8 @@ namespace Arena.Core.Tests
         [Test]
         public void AMarginMayBeZeroButNotNegative()
         {
-            var zero = BehaviorNodeSpec.Action(Brain.Cover, Args(Number(Brain.MarginArg, 0f)));
-            var negative = BehaviorNodeSpec.Condition(Brain.Incoming, Args(Number(Brain.MarginArg, -1f)));
+            var zero = BehaviorNodeSpec.Action(LockOnBrain.Cover, Args(Number(LockOnBrain.MarginArg, 0f)));
+            var negative = BehaviorNodeSpec.Condition(LockOnBrain.Incoming, Args(Number(LockOnBrain.MarginArg, -1f)));
 
             Assert.DoesNotThrow(() => Brain.Check(new BehaviorTreeSpec("t", zero)));
             var e = Assert.Throws<ArgumentException>(() => Brain.Check(new BehaviorTreeSpec("t", negative)));
@@ -133,36 +146,94 @@ namespace Arena.Core.Tests
 
             Assert.Throws<ArgumentNullException>(() => new Brain(null, DuelSeats.FirstId, 1));
             Assert.Throws<ArgumentOutOfRangeException>(() => new Brain(game, 5, 1));
-            Assert.That(new Brain(game, DuelSeats.SecondId, 1).Tree.Spec.Id, Is.EqualTo(Brain.SkirmisherId), "each robot thinks with the tree its behaviorId names");
-            Assert.That(new Brain(game, DuelSeats.FirstId, 1).Tree.Spec.Id, Is.EqualTo(Brain.BrawlerId));
+            Assert.Throws<ArgumentNullException>(() => new GameLockOnView(null, DuelSeats.FirstId));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new GameLockOnView(game, 5));
+            Assert.That(new Brain(game, DuelSeats.SecondId, 1).Tree.Spec.Id, Is.EqualTo(LockOnBrain.SkirmisherId), "each robot thinks with the tree its behaviorId names");
+            Assert.That(new Brain(game, DuelSeats.FirstId, 1).Tree.Spec.Id, Is.EqualTo(LockOnBrain.BrawlerId));
+            Assert.That(new Brain(game, DuelSeats.SecondId, 1).View.RobotId, Is.EqualTo(DuelSeats.SecondId));
+        }
+
+        [Test]
+        public void TheViewShowsTheRobotAndOnlyTheEnemiesStillStanding()
+        {
+            var game = OneOnTwo(BehaviorNodeSpec.Action(LockOnBrain.Hold), Spec.Default);
+            var view = new GameLockOnView(game, 0);
+            var ally = new GameLockOnView(game, 1);
+
+            Assert.That(view.IsInPlay, Is.False, "before the match starts");
+            game.Start();
+            Assert.That(view.IsInPlay, Is.True);
+
+            var self = view.Self;
+            var robot = game.RobotOf(0);
+            Assert.That(self.Id, Is.EqualTo(0));
+            Assert.That(self.Position, Is.EqualTo(robot.Position));
+            Assert.That(self.AimPoint, Is.EqualTo(robot.AimPoint));
+            Assert.That(self.Body.Radius, Is.EqualTo(game.CapsuleOf(0).Radius));
+            Assert.That(self.JumpsLeft, Is.EqualTo(robot.JumpsLeft));
+            Assert.That(self.IsDowned, Is.False);
+            Assert.That(self.TargetId, Is.Null, "nothing is locked yet");
+            Assert.That(view.FloorY, Is.EqualTo(0f), "the top of the floor");
+
+            Assert.That(Ids(view.Foes), Is.EqualTo(_bothBravos));
+            Assert.That(Ids(ally.Foes), Is.EqualTo(_theAlpha), "an ally is never a foe");
+
+            game.RobotOf(1).Health.TakeDamage(game.RobotOf(1).Health.Max);
+            Assert.That(Ids(view.Foes), Is.EqualTo(_theLastBravo), "a fallen enemy is no longer a foe");
+            Assert.That(new GameLockOnView(game, 1).IsInPlay, Is.False, "a fallen robot is out of play");
+        }
+
+        [Test]
+        public void TheViewHidesItsOwnShotsAndTheShotsOfAlliesThatPassThrough()
+        {
+            var off = OneOnTwo(BehaviorNodeSpec.Action(LockOnBrain.Hold), Spec.Default);
+            var on = OneOnTwo(BehaviorNodeSpec.Action(LockOnBrain.Hold), new Spec(friendlyFire: FriendlyFire.On));
+            foreach (var game in new[] { off, on })
+            {
+                game.Start();
+                var gun = new InputFrame(Vector2.Zero, false, false, true, false, false);
+                game.Step(new[] { InputFrame.None, InputFrame.None, gun }, _step);
+                Assert.That(game.Projectiles, Is.Not.Empty, "the third robot fired");
+            }
+
+            Assert.That(new GameLockOnView(off, 2).Projectiles, Is.Empty, "its own shot");
+            Assert.That(new GameLockOnView(off, 1).Projectiles, Is.Empty, "an ally's shot passes through");
+            Assert.That(new GameLockOnView(off, 0).Projectiles, Has.Count.EqualTo(off.Projectiles.Count), "an enemy's shot");
+            Assert.That(new GameLockOnView(on, 1).Projectiles, Has.Count.EqualTo(on.Projectiles.Count), "an ally's shot hits with friendly fire on");
+            Assert.That(new GameLockOnView(on, 2).Projectiles, Is.Empty);
+        }
+
+        [Test]
+        public void TheViewNamesTheShootingSlotsAndWhereTheRobotCanStand()
+        {
+            var game = Started(TestStage(new StageBox(new Vector3(4f, 2f, 0f), new Vector3(2f, 4f, 2f))), BehaviorNodeSpec.Action(LockOnBrain.Hold));
+            var view = new GameLockOnView(game, DuelSeats.FirstId);
+
+            Assert.That(view.TryGetWeapon("gun", out var gun), Is.True);
+            Assert.That(gun.Shot, Is.SameAs(game.First().Stats.Gun));
+            Assert.That(gun.IsReady, Is.True);
+            Assert.That(view.TryGetWeapon("pod", out var pod), Is.True);
+            Assert.That(pod.Shot, Is.SameAs(game.First().Stats.Pod));
+            Assert.That(view.TryGetWeapon("frame", out _), Is.False, "the frame does not shoot");
+            Assert.That(view.TryGetWeapon(null, out _), Is.False);
+
+            Assert.That(view.Obstacles, Has.Count.EqualTo(1));
+            Assert.That(view.Obstacles[0].Min, Is.EqualTo(new Vector3(3f, 0f, -1f)));
+            Assert.That(view.Obstacles[0].Max, Is.EqualTo(new Vector3(5f, 4f, 1f)));
+            Assert.That(view.CanStand(new Vector3(0f, 0f, 0f)), Is.True);
+            Assert.That(view.CanStand(new Vector3(4f, 0f, 0f)), Is.False, "inside the obstacle");
+            Assert.That(view.CanStand(new Vector3(2.6f, 0f, 0f)), Is.False, "the body would reach into the obstacle");
+            Assert.That(view.CanStand(new Vector3(9.8f, 0f, 0f)), Is.False, "the body would reach into the wall");
+            Assert.That(view.CanStand(new Vector3(float.NaN, 0f, 0f)), Is.False);
+
+            Assert.That(view.Raycast(new Vector3(0f, 1f, 0f), Vector3.UnitX, 10f), Is.True, "the obstacle stops the ray");
+            Assert.That(view.Raycast(new Vector3(0f, 1f, 0f), -Vector3.UnitX, 5f), Is.False);
         }
 
         [Test]
         public void ItTakesOnTheLockedEnemyOrElseTheNearestOneStillStanding()
         {
-            // 1 機目 (Alpha) の向かいに Bravo を 2 機置く。正面の 1 機が近く、斜めの 1 機は遠い。
-            var stage = new StageSpec(
-                _stageId,
-                null,
-                30f,
-                30f,
-                new[] { new Vector2(0f, -5f), new Vector2(0f, 5f), new Vector2(8f, 5f) },
-                spawnTeams: _oneOnTwo);
-            var trees = new[]
-            {
-                new BehaviorTreeSpec(Brain.BrawlerId, BehaviorNodeSpec.Action(Brain.Hold)),
-                new BehaviorTreeSpec(Brain.SkirmisherId, BehaviorNodeSpec.Action(Brain.Hold)),
-            };
-            var content = new Content(Spec.Default, PartCatalog.Default, RobotCatalog.Default, new[] { stage }, trees);
-            var game = new Game(
-                content,
-                new[]
-                {
-                    new Entrant(RobotCatalog.BastionId, Team.Alpha),
-                    new Entrant(RobotCatalog.SwiftId, Team.Bravo),
-                    new Entrant(RobotCatalog.SwiftId, Team.Bravo),
-                },
-                _stageId);
+            var game = OneOnTwo(BehaviorNodeSpec.Action(LockOnBrain.Hold), Spec.Default);
             game.Start();
             var brain = new Brain(game, 0, 1);
             var bravo = new Brain(game, 1, 2);
@@ -198,6 +269,9 @@ namespace Arena.Core.Tests
 
             Assert.That(first.TargetId, Is.EqualTo(2), "the lock moves off the fallen enemy");
             Assert.That(brain.Opponent.Id, Is.EqualTo(2));
+
+            game.RobotOf(2).Health.TakeDamage(game.RobotOf(2).Health.Max);
+            Assert.That(brain.Opponent, Is.Null, "no enemy is left standing");
         }
 
         [Test]
@@ -215,6 +289,28 @@ namespace Arena.Core.Tests
         }
 
         [Test]
+        public void TheIntendedDirectionIsTurnedIntoAStickRelativeToTheFacing()
+        {
+            // 横向きに置いても、相手へ寄る向きをスティックの前に直す。
+            var stage = new StageSpec(_stageId, null, 20f, 20f, new[] { new Vector2(-5f, 0f), new Vector2(5f, 0f) });
+            var game = Started(stage, BehaviorNodeSpec.Action(LockOnBrain.Approach));
+            var brain = new Brain(game, DuelSeats.FirstId, 1);
+            var facing = game.First().Facing;
+            var toward = Vector3.Normalize(new Vector3(10f, 0f, 0f));
+
+            var frame = InputFrame.None;
+            for (var i = 0; i < 30 && frame.Move == Vector2.Zero; i++)
+            {
+                frame = brain.Think(_step);
+            }
+
+            var right = new Vector3(facing.Z, 0f, -facing.X);
+            var world = (right * frame.Move.X) + (facing * frame.Move.Y);
+            Assert.That(Vector3.Distance(world, toward), Is.LessThan(1e-4f));
+            Assert.That(frame.Jump || frame.Dash || frame.FireGun || frame.FireBomb || frame.FirePod, Is.False);
+        }
+
+        [Test]
         public void OutOfRangeItWalksStraightTowardTheOpponentAndStopsOnceItCanReach()
         {
             // 70 離すと、機体の銃の届く距離 (60.2) の外から始まる。
@@ -223,10 +319,10 @@ namespace Arena.Core.Tests
             {
                 BehaviorNodeSpec.Sequence(new[]
                 {
-                    BehaviorNodeSpec.Condition(Brain.InRange, Args(Text(Brain.SlotArg, "gun"))),
-                    BehaviorNodeSpec.Action(Brain.Hold),
+                    BehaviorNodeSpec.Condition(LockOnBrain.InRange, Args(Text(LockOnBrain.SlotArg, "gun"))),
+                    BehaviorNodeSpec.Action(LockOnBrain.Hold),
                 }),
-                BehaviorNodeSpec.Action(Brain.Approach),
+                BehaviorNodeSpec.Action(LockOnBrain.Approach),
             });
             var game = Started(stage, root);
             var brain = new Brain(game, DuelSeats.FirstId, 1);
@@ -256,10 +352,36 @@ namespace Arena.Core.Tests
             Assert.That(Distance(game), Is.LessThan(start - 4f));
         }
 
+        [TestCase("gun")]
+        [TestCase("bomb")]
+        [TestCase("pod")]
+        public void ItPressesOnlyTheFireOfTheSlotTheTreeNames(string slot)
+        {
+            var game = Started(TestStage(), BehaviorNodeSpec.Action(LockOnBrain.Fire, Args(Text(LockOnBrain.SlotArg, slot))));
+            var brain = new Brain(game, DuelSeats.FirstId, 1);
+            var pressed = false;
+
+            for (var i = 0; i < 60 && !pressed; i++)
+            {
+                var frame = brain.Think(_step);
+                pressed = frame.FireGun || frame.FireBomb || frame.FirePod;
+                if (pressed)
+                {
+                    Assert.That(frame.FireGun, Is.EqualTo(slot == "gun"));
+                    Assert.That(frame.FireBomb, Is.EqualTo(slot == "bomb"));
+                    Assert.That(frame.FirePod, Is.EqualTo(slot == "pod"));
+                }
+
+                game.Step(frame, InputFrame.None, _step);
+            }
+
+            Assert.That(pressed, Is.True, "it fired once locked");
+        }
+
         [Test]
         public void ItFiresOnlyOnceLockedAndOnlyAsOftenAsTheGunIsReady()
         {
-            var game = Started(TestStage(), BehaviorNodeSpec.Action(Brain.Fire, Args(Text(Brain.SlotArg, "gun"))));
+            var game = Started(TestStage(), BehaviorNodeSpec.Action(LockOnBrain.Fire, Args(Text(LockOnBrain.SlotArg, "gun"))));
             var brain = new Brain(game, DuelSeats.FirstId, 1);
             var fired = new List<float>();
 
@@ -462,17 +584,28 @@ namespace Arena.Core.Tests
             return !game.World.Raycast(from, Vector3.Normalize(offset), offset.Length(), Stage.LayerMask, out _);
         }
 
+        private static List<int> Ids(IReadOnlyList<LockOnFoe> foes)
+        {
+            var ids = new List<int>();
+            foreach (var foe in foes)
+            {
+                ids.Add(foe.Id);
+            }
+
+            return ids;
+        }
+
         private static BehaviorNodeSpec Evader()
         {
-            return BehaviorNodeSpec.Sequence(new[] { BehaviorNodeSpec.Condition(Brain.Incoming), BehaviorNodeSpec.Action(Brain.Evade) });
+            return BehaviorNodeSpec.Sequence(new[] { BehaviorNodeSpec.Condition(LockOnBrain.Incoming), BehaviorNodeSpec.Action(LockOnBrain.Evade) });
         }
 
         private static BehaviorNodeSpec Coverer()
         {
             return BehaviorNodeSpec.Selector(new[]
             {
-                BehaviorNodeSpec.Action(Brain.Cover, Args(Number(Brain.MarginArg, 0.75f))),
-                BehaviorNodeSpec.Action(Brain.Approach),
+                BehaviorNodeSpec.Action(LockOnBrain.Cover, Args(Number(LockOnBrain.MarginArg, 0.75f))),
+                BehaviorNodeSpec.Action(LockOnBrain.Approach),
             });
         }
 
@@ -481,13 +614,40 @@ namespace Arena.Core.Tests
         {
             var trees = new[]
             {
-                new BehaviorTreeSpec(Brain.BrawlerId, root),
-                new BehaviorTreeSpec(Brain.SkirmisherId, BehaviorNodeSpec.Action(Brain.Hold)),
+                new BehaviorTreeSpec(LockOnBrain.BrawlerId, root),
+                new BehaviorTreeSpec(LockOnBrain.SkirmisherId, BehaviorNodeSpec.Action(LockOnBrain.Hold)),
             };
             var content = new Content(Spec.Default, PartCatalog.Default, RobotCatalog.Default, new[] { stage }, trees);
             var game = new Game(content, RobotCatalog.BastionId, RobotCatalog.SwiftId, stage.Id);
             game.Start();
             return game;
+        }
+
+        // 1 機目 (Alpha) の向かいに Bravo を 2 機置く。正面の 1 機が近く、斜めの 1 機は遠い。始めるのは呼ぶ側。
+        private static Game OneOnTwo(BehaviorNodeSpec root, Spec tuning)
+        {
+            var stage = new StageSpec(
+                _stageId,
+                null,
+                30f,
+                30f,
+                new[] { new Vector2(0f, -5f), new Vector2(0f, 5f), new Vector2(8f, 5f) },
+                spawnTeams: _oneOnTwo);
+            var trees = new[]
+            {
+                new BehaviorTreeSpec(LockOnBrain.BrawlerId, root),
+                new BehaviorTreeSpec(LockOnBrain.SkirmisherId, BehaviorNodeSpec.Action(LockOnBrain.Hold)),
+            };
+            var content = new Content(tuning, PartCatalog.Default, RobotCatalog.Default, new[] { stage }, trees);
+            return new Game(
+                content,
+                new[]
+                {
+                    new Entrant(RobotCatalog.BastionId, Team.Alpha),
+                    new Entrant(RobotCatalog.SwiftId, Team.Bravo),
+                    new Entrant(RobotCatalog.SwiftId, Team.Bravo),
+                },
+                _stageId);
         }
 
         // 10 離して向かい合わせる。

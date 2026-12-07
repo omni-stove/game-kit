@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using CameraRig = GameKit.Runtime.CameraRig;
 using DataFileSet = GameKit.Runtime.DataFileSet;
 using SceneBuilderSteps = GameKit.Editor.SceneBuilderSteps;
 
@@ -148,6 +149,9 @@ namespace Arena.Editor
             var camera = new GameObject(CameraName).AddComponent<Camera>();
             camera.gameObject.tag = MainCameraTag;
             camera.gameObject.AddComponent<AudioListener>();
+
+            // 追従と手触りの JSON を欄で差し替えられるよう、シーンに置いておく。引きの値は Play で tuning から渡す。
+            camera.gameObject.AddComponent<CameraRig>().TargetCamera = camera;
             SceneManager.MoveGameObjectToScene(camera.gameObject, scene);
 
             var host = new GameObject(BootstrapName);
@@ -171,7 +175,7 @@ namespace Arena.Editor
             }
 
             // 新しいカメラは画面の大きさを知らず縦横比が決まらないので、よくある横長の比で置き、Play では実際の比で置き直す。
-            var pose = CameraRig.Frame(game, Career.PlayerRobotId, camera.fieldOfView, CameraRig.DefaultAspect);
+            var pose = MatchFraming.Frame(game, Career.PlayerRobotId, camera.fieldOfView, MatchFraming.DefaultAspect);
             camera.transform.SetPositionAndRotation(pose.position, pose.rotation);
 
             var stage = ArenaStage.Create(game, bootstrap.Look);

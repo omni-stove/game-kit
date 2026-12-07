@@ -16,6 +16,8 @@ namespace GameKit.Runtime
 
         public const string DefaultsSource = "built-in defaults";
 
+        public const string GivenSource = "given in code";
+
         public static readonly Vector3 DefaultOffset = new Vector3(0f, 3f, -6f);
 
         [SerializeField, Tooltip("追従の半減時間・デッドゾーン・先読み・遅れの上限の JSON。空なら Resources/" + CameraFollowJson.ResourcePath + " から読み、それも無ければ既定の値で動かす")]
@@ -260,6 +262,20 @@ namespace GameKit.Runtime
             _groupFacing = ownFacing;
             _areaHalfWidth = areaHalfWidth;
             _areaHalfDepth = areaHalfDepth;
+        }
+
+        // 引きの値を、欄の JSON や Resources でなくゲームの調整 data から渡す。ゲームが自分の data の書き方を変えずに、同じ値でこのカメラを動かせるようにするため。
+        // 次の Tick から効き、FramingTuning を入れ直すまで欄の JSON も Resources も読まない。
+        public void UseFraming(CameraFramingSpec spec)
+        {
+            if (spec == null)
+            {
+                throw new ArgumentNullException(nameof(spec));
+            }
+
+            _framing = new CameraFramingModel(spec);
+            _framingSource = GivenSource;
+            Debug.Log(CameraRigLog.FramingTuning(_framingSource), this);
         }
 
         public void Follow(Transform target)

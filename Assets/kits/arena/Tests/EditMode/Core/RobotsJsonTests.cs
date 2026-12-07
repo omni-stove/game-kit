@@ -22,7 +22,7 @@ namespace Arena.Core.Tests
             var robot = catalog.Find("robot.a");
             Assert.That(catalog.Robots, Has.Count.EqualTo(1));
             Assert.That(robot.NameKey, Is.EqualTo("key.robot.a"));
-            Assert.That(robot.BehaviorId, Is.EqualTo(Brain.SkirmisherId));
+            Assert.That(robot.BehaviorId, Is.EqualTo(LockOnBrain.SkirmisherId));
             Assert.That(robot.Loadout.Frame, Is.EqualTo(PartCatalog.NimbleFrameId));
             Assert.That(robot.Loadout.Legs, Is.EqualTo(PartCatalog.SpringLegsId));
             Assert.That(robot.Loadout.Gun, Is.EqualTo(PartCatalog.NeedleGunId));
@@ -36,8 +36,8 @@ namespace Arena.Core.Tests
         {
             var catalog = RobotsJson.Parse("{ \"robots\": [ { \"id\": \"robot.a\", " + _fullLoadout + ", \"behaviorId\": \"  \" } ] }", _source, PartCatalog.Default);
 
-            Assert.That(catalog.Find("robot.a").BehaviorId, Is.EqualTo(Brain.DefaultTreeId));
-            Assert.That(RobotsJson.Parse("{}", _source, PartCatalog.Default).Find(RobotCatalog.SwiftId).BehaviorId, Is.EqualTo(Brain.SkirmisherId));
+            Assert.That(catalog.Find("robot.a").BehaviorId, Is.EqualTo(LockOnBrain.DefaultTreeId));
+            Assert.That(RobotsJson.Parse("{}", _source, PartCatalog.Default).Find(RobotCatalog.SwiftId).BehaviorId, Is.EqualTo(LockOnBrain.SkirmisherId));
         }
 
         [Test]

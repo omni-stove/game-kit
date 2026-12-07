@@ -86,6 +86,7 @@ namespace Arena.Runtime
         [SerializeField]
         private Camera _camera;
 
+        private CameraRig _rig;
         private IOpponentDriver _opponent;
         private BrainOpponent _brain;
         private InputFrame[] _inputs;
@@ -128,6 +129,9 @@ namespace Arena.Runtime
         public ArenaStage Stage => _stage;
 
         public Camera Camera => _camera;
+
+        // 試合を始めるまで無い。試合が始まると、Camera に置いたものか、無ければ足したものを使う。
+        public CameraRig Rig => _rig;
 
         public Look Look => _look;
 
@@ -452,6 +456,7 @@ namespace Arena.Runtime
             EnsureStage();
             _stage.Place(Game);
             Game.Start();
+            FrameMatch();
             GameStarted?.Invoke(Game);
         }
 
@@ -759,26 +764,42 @@ namespace Arena.Runtime
             }
         }
 
-        private void LateUpdate()
+        // 入った側の Game は進まないので、届いた様子を返す。決着の後に切れたなら、最後に届いた様子を残す。それ以外は null で、Game から引かせる。
+        private MatchView CameraView()
         {
-            if (!IsReady || _camera == null)
-            {
-                return;
-            }
-
             if (_net != null && !_net.IsHost && _net.Game != null && ReferenceEquals(_net.Game, Game))
             {
-                CameraRig.Follow(_camera, Game, _net.View, _net.LocalRobotId);
-                return;
+                return _net.View;
             }
 
-            if (_net == null && _keptView != null && Phase == ArenaPhase.Result)
+            return _net == null && _keptView != null && Phase == ArenaPhase.Result ? _keptView : null;
+        }
+
+        private int CameraRobotId()
+        {
+            return _net == null && _keptView != null && Phase == ArenaPhase.Result ? _keptRobotId : LocalRobotId;
+        }
+
+        // 回ごとにステージの広さが替わるので、試合を始めるたびに収め直す。
+        private void FrameMatch()
+        {
+            if (_camera == null || Game == null)
             {
-                CameraRig.Follow(_camera, Game, _keptView, _keptRobotId);
                 return;
             }
 
-            CameraRig.Follow(_camera, Game, LocalRobotId);
+            if (_rig == null || _rig.gameObject != _camera.gameObject)
+            {
+                _rig = _camera.GetComponent<CameraRig>();
+                if (_rig == null)
+                {
+                    _rig = _camera.gameObject.AddComponent<CameraRig>();
+                }
+            }
+
+            _rig.TargetCamera = _camera;
+            MatchFraming.Follow(_rig, Game, CameraView, CameraRobotId);
+            _rig.Snap();
         }
 
         private void OnLocalRobot(RobotStats stats)
@@ -815,6 +836,7 @@ namespace Arena.Runtime
             Subscribe(game);
             EnsureStage();
             _stage.Place(game);
+            FrameMatch();
             GameStarted?.Invoke(game);
         }
 

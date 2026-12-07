@@ -316,6 +316,44 @@ namespace Arena.Tests
         }
 
         [Test]
+        public void EachMatchIsFramedByTheCoreRigWithTheTuningOfTheContent()
+        {
+            var camera = new GameObject("ArenaCameraTest").AddComponent<Camera>();
+            _made.Add(camera.gameObject);
+            _bootstrap.Wire(null, camera);
+            var content = Content.Default;
+            var tight = new Content(new Spec(cameraFitMargin: 0.3f), content.Parts, content.Robots, content.Stages, content.Behaviors);
+            var tournament = Tournament.Default;
+            _bootstrap.Open(tight, new Career(tight, tournament, OwnedParts.Starter, new TournamentProgress(tournament, tournament.Rounds.Count - 1)));
+            Assert.That(_bootstrap.Rig, Is.Null, "no rig before a match");
+
+            _bootstrap.StartMatch();
+
+            var rig = _bootstrap.Rig;
+            Assert.That(rig, Is.Not.Null);
+            Assert.That(rig.gameObject, Is.SameAs(camera.gameObject));
+            Assert.That(rig.FollowsGroup, Is.True);
+            Assert.That(rig.FramingSource, Is.EqualTo(GameKit.Runtime.CameraRig.GivenSource), "the framing comes from tuning.json, not from the rig's own JSON");
+            Assert.That(rig.FramingSpec.FitMargin, Is.EqualTo(0.3f));
+            Assert.That(rig.FramingSpec.Distance, Is.EqualTo(tight.Spec.CameraDistance));
+            Assert.That(rig.FramingSpec.TargetHeight, Is.EqualTo(tight.Spec.RobotHeight));
+
+            var game = _bootstrap.Game;
+            var pose = MatchFraming.Frame(game, _bootstrap.LocalRobotId, camera.fieldOfView, camera.aspect);
+            Assert.That(Vector3.Distance(camera.transform.position, pose.position), Is.LessThan(1e-3f), "placed at once when the match starts");
+            Assert.That(Quaternion.Angle(camera.transform.rotation, pose.rotation), Is.LessThan(0.01f));
+
+            Defeat(game, 2, 3);
+            _bootstrap.ShowLoadout();
+            _bootstrap.StartMatch();
+
+            Assert.That(_bootstrap.Rig, Is.SameAs(rig), "the same rig frames the next match");
+            Assert.That(camera.GetComponents<GameKit.Runtime.CameraRig>(), Has.Length.EqualTo(1));
+            pose = MatchFraming.Frame(_bootstrap.Game, _bootstrap.LocalRobotId, camera.fieldOfView, camera.aspect);
+            Assert.That(Vector3.Distance(camera.transform.position, pose.position), Is.LessThan(1e-3f), "the next match is framed on its own stage");
+        }
+
+        [Test]
         public void AMatchStartsOnlyFromTheLoadout()
         {
             Assert.Throws<InvalidOperationException>(() => _bootstrap.StartMatch(), "nothing is open");
