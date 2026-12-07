@@ -49,11 +49,13 @@ namespace Shooter.Core
             }
 
             var far = sightRange - spec.FullGainDistance;
-            var distanceT = far > 0f ? Clamp01((sighting.Distance - spec.FullGainDistance) / far) : 0f;
-            var distance = Lerp(1f, spec.FarGainFactor, distanceT);
+            var distanceT = far > 0f ? Math.Clamp((sighting.Distance - spec.FullGainDistance) / far, 0f, 1f) : 0f;
+            var distance = 1f + ((spec.FarGainFactor - 1f) * distanceT);
 
-            var angle = Lerp(1f, spec.PeripheralGainFactor, Clamp01(sighting.AngleDegrees / (spec.FieldOfViewDegrees / 2f)));
-            var motion = Lerp(spec.StillGainFactor, 1f, Clamp01(sighting.Speed / spec.FullMotionSpeed));
+            var angleT = Math.Clamp(sighting.AngleDegrees / (spec.FieldOfViewDegrees / 2f), 0f, 1f);
+            var angle = 1f + ((spec.PeripheralGainFactor - 1f) * angleT);
+            var motionT = Math.Clamp(sighting.Speed / spec.FullMotionSpeed, 0f, 1f);
+            var motion = spec.StillGainFactor + ((1f - spec.StillGainFactor) * motionT);
 
             return spec.GainPerSecond * distance * angle * spec.PostureFactor(sighting.Posture) * spec.ArmedFactor(sighting.IsArmed)
                 * spec.LitFactor(sighting.IsLit) * sighting.LightFactor * motion;
@@ -153,7 +155,7 @@ namespace Shooter.Core
 
         private void SetLevel(float level)
         {
-            Level = Clamp01(level);
+            Level = Math.Clamp(level, 0f, 1f);
             var next = StageFor(Spec, Level, Stage);
             if (next == Stage)
             {
@@ -163,16 +165,6 @@ namespace Shooter.Core
             var previous = Stage;
             Stage = next;
             StageChanged?.Invoke(previous, next);
-        }
-
-        private static float Clamp01(float value)
-        {
-            return value < 0f ? 0f : (value > 1f ? 1f : value);
-        }
-
-        private static float Lerp(float a, float b, float t)
-        {
-            return a + ((b - a) * t);
         }
     }
 }

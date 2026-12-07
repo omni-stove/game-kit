@@ -1,5 +1,7 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -33,21 +35,22 @@ namespace Shooter.Core
         public float AirborneSeconds { get; }
 
         public bool IsValid => IsSliding
-            ? IsFinite(Direction.X) && IsFinite(Direction.Y) && Direction.LengthSquared() > 0f
-                && IsNonNegative(Speed) && IsNonNegative(Elapsed) && IsNonNegative(Distance) && IsNonNegative(AirborneSeconds)
+            ? WorldGeometry.IsFinite(Direction.X) && WorldGeometry.IsFinite(Direction.Y) && Direction.LengthSquared() > 0f
+                && SpecGuard.IsNonNegativeFinite(Speed) && SpecGuard.IsNonNegativeFinite(Elapsed)
+                && SpecGuard.IsNonNegativeFinite(Distance) && SpecGuard.IsNonNegativeFinite(AirborneSeconds)
             : Direction == Vector2.Zero && Speed == 0f && Elapsed == 0f && Distance == 0f && AirborneSeconds == 0f;
 
         public static CharacterSlideState Sliding(Vector2 direction, float speed, float elapsed, float distance, float airborneSeconds)
         {
-            if (!IsFinite(direction.X) || !IsFinite(direction.Y) || !(direction.LengthSquared() > 0f))
+            if (!WorldGeometry.IsFinite(direction.X) || !WorldGeometry.IsFinite(direction.Y) || !(direction.LengthSquared() > 0f))
             {
                 throw new ArgumentException($"direction must be finite and not zero: {direction}", nameof(direction));
             }
 
-            RequireNonNegative(speed, nameof(speed));
-            RequireNonNegative(elapsed, nameof(elapsed));
-            RequireNonNegative(distance, nameof(distance));
-            RequireNonNegative(airborneSeconds, nameof(airborneSeconds));
+            SpecGuard.NonNegativeFinite(speed, nameof(speed));
+            SpecGuard.NonNegativeFinite(elapsed, nameof(elapsed));
+            SpecGuard.NonNegativeFinite(distance, nameof(distance));
+            SpecGuard.NonNegativeFinite(airborneSeconds, nameof(airborneSeconds));
             return new CharacterSlideState(Vector2.Normalize(direction), speed, elapsed, distance, airborneSeconds);
         }
 
@@ -83,24 +86,6 @@ namespace Shooter.Core
                 return ((IsSliding ? 1 : 0) * 397) ^ Direction.GetHashCode() ^ (Speed.GetHashCode() << 1) ^ (Elapsed.GetHashCode() << 2)
                     ^ (Distance.GetHashCode() << 3) ^ (AirborneSeconds.GetHashCode() << 4);
             }
-        }
-
-        private static void RequireNonNegative(float value, string name)
-        {
-            if (!IsNonNegative(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, $"{name} must be finite and not negative");
-            }
-        }
-
-        private static bool IsNonNegative(float value)
-        {
-            return value >= 0f && !float.IsInfinity(value);
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

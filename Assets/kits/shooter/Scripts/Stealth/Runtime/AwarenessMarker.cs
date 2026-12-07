@@ -1,4 +1,5 @@
 using GameKit.Core;
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Shooter.Runtime
@@ -27,7 +28,7 @@ namespace Shooter.Runtime
             go.name = ObjectNamePrefix + ownerName;
 
             // 弾と移動を遮らないように当たり判定を外す。
-            DestroySafely(go.GetComponent<Collider>());
+            UnityObjects.DestroySafely(go.GetComponent<Collider>());
 
             var marker = go.AddComponent<AwarenessMarker>();
             marker._renderer = go.GetComponent<Renderer>();
@@ -81,36 +82,19 @@ namespace Shooter.Runtime
         {
             if (_material != null)
             {
-                DestroySafely(_material);
+                UnityObjects.DestroySafely(_material);
                 _material = null;
             }
 
-            DestroySafely(gameObject);
+            UnityObjects.DestroySafely(gameObject);
         }
 
         private void OnDestroy()
         {
             if (_material != null)
             {
-                DestroySafely(_material);
+                UnityObjects.DestroySafely(_material);
                 _material = null;
-            }
-        }
-
-        private static void DestroySafely(Object target)
-        {
-            if (target == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
             }
         }
     }

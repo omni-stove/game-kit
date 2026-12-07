@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -36,8 +37,8 @@ namespace Shooter.Core
         public bool IsValid => Snapshot.IsValid
             && (int)Edges >= 0
             && Edges <= (CoverEdge.Left | CoverEdge.Right)
-            && IsFinite(TopY)
-            && IsFinite(AppliedPeek);
+            && WorldGeometry.IsFinite(TopY)
+            && WorldGeometry.IsFinite(AppliedPeek);
 
         public bool Equals(CharacterCoverState other)
         {
@@ -68,11 +69,6 @@ namespace Shooter.Core
             {
                 return (Snapshot.GetHashCode() * 397) ^ TopY.GetHashCode() ^ ((int)Edges << 4) ^ AppliedPeek.GetHashCode();
             }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

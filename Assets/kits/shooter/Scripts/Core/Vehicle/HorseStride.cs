@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -20,7 +21,7 @@ namespace Shooter.Core
         public static float TargetSpeed(HorseSpec spec, VehicleMotorInput input, float forwardSpeed)
         {
             RequireSpec(spec);
-            RequireFinite(forwardSpeed, nameof(forwardSpeed));
+            SpecGuard.Finite(forwardSpeed, nameof(forwardSpeed));
 
             var throttle = input[ThrottleAxis];
             if (throttle > 0f)
@@ -32,10 +33,10 @@ namespace Shooter.Core
 
                 var stride = throttle <= WalkThrottle
                     ? spec.WalkSpeed * (throttle / WalkThrottle)
-                    : Lerp(spec.WalkSpeed, spec.TrotSpeed, (throttle - WalkThrottle) / (1f - WalkThrottle));
+                    : spec.WalkSpeed + ((spec.TrotSpeed - spec.WalkSpeed) * ((throttle - WalkThrottle) / (1f - WalkThrottle)));
                 // 負の Gallop を捨てるのは、軸が -1 から 1 まで取れても、Canter より遅くする向きは無いため。
                 var gallop = Math.Max(0f, input[GallopAxis]);
-                return Lerp(stride, spec.CanterSpeed, gallop);
+                return stride + ((spec.CanterSpeed - stride) * gallop);
             }
 
             if (throttle < 0f)
@@ -54,8 +55,8 @@ namespace Shooter.Core
         public static float Step(HorseSpec spec, float currentSpeed, float targetSpeed, float deltaTime)
         {
             RequireSpec(spec);
-            RequireFinite(currentSpeed, nameof(currentSpeed));
-            RequireFinite(targetSpeed, nameof(targetSpeed));
+            SpecGuard.Finite(currentSpeed, nameof(currentSpeed));
+            SpecGuard.Finite(targetSpeed, nameof(targetSpeed));
             if (!(deltaTime >= 0f) || float.IsInfinity(deltaTime))
             {
                 throw new ArgumentOutOfRangeException(nameof(deltaTime), deltaTime, "deltaTime must be a non-negative finite number");
@@ -75,16 +76,16 @@ namespace Shooter.Core
         public static float TurnRate(HorseSpec spec, float forwardSpeed)
         {
             RequireSpec(spec);
-            RequireFinite(forwardSpeed, nameof(forwardSpeed));
+            SpecGuard.Finite(forwardSpeed, nameof(forwardSpeed));
 
             var pace = Math.Min(1f, Math.Abs(forwardSpeed) / spec.CanterSpeed);
-            return spec.TurnRate * Lerp(1f, spec.CanterTurnScale, pace);
+            return spec.TurnRate * (1f + ((spec.CanterTurnScale - 1f) * pace));
         }
 
         public static HorseGait GaitOf(HorseSpec spec, float forwardSpeed)
         {
             RequireSpec(spec);
-            RequireFinite(forwardSpeed, nameof(forwardSpeed));
+            SpecGuard.Finite(forwardSpeed, nameof(forwardSpeed));
 
             // 向きを捨てるのは、後ずさりも脚の運びは Walk と同じで、歩き方の段階は速さの大きさだけで決まるため。
             var speed = Math.Abs(forwardSpeed);
@@ -99,11 +100,6 @@ namespace Shooter.Core
             }
 
             return speed >= spec.WalkThreshold ? HorseGait.Walk : HorseGait.Idle;
-        }
-
-        private static float Lerp(float from, float to, float t)
-        {
-            return from + ((to - from) * t);
         }
 
         private static float MoveTowards(float current, float target, float maxDelta)
@@ -121,14 +117,6 @@ namespace Shooter.Core
             if (spec == null)
             {
                 throw new ArgumentNullException(nameof(spec));
-            }
-        }
-
-        private static void RequireFinite(float value, string name)
-        {
-            if (float.IsNaN(value) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be finite");
             }
         }
     }

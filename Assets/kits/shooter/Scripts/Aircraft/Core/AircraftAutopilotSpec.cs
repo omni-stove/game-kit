@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -44,21 +45,21 @@ namespace Shooter.Core
             float groundLookAheadSeconds = DefaultGroundLookAheadSeconds,
             float arrivalRadius = DefaultArrivalRadius)
         {
-            RequirePositive(cruiseSpeed, nameof(cruiseSpeed));
+            SpecGuard.PositiveFinite(cruiseSpeed, nameof(cruiseSpeed));
             if (!(cruiseThrottle >= 0f && cruiseThrottle <= 1f))
             {
                 throw new ArgumentOutOfRangeException(nameof(cruiseThrottle), cruiseThrottle, "cruiseThrottle must be between 0 and 1");
             }
 
-            RequireNonNegative(speedGain, nameof(speedGain));
+            SpecGuard.NonNegativeFinite(speedGain, nameof(speedGain));
             RequireAngle(maxBankAngle, nameof(maxBankAngle));
-            RequireNonNegative(headingGain, nameof(headingGain));
-            RequireNonNegative(rollGain, nameof(rollGain));
-            RequireNonNegative(yawGain, nameof(yawGain));
+            SpecGuard.NonNegativeFinite(headingGain, nameof(headingGain));
+            SpecGuard.NonNegativeFinite(rollGain, nameof(rollGain));
+            SpecGuard.NonNegativeFinite(yawGain, nameof(yawGain));
             RequireAngle(maxClimbAngle, nameof(maxClimbAngle));
-            RequireNonNegative(altitudeGain, nameof(altitudeGain));
-            RequireNonNegative(pitchGain, nameof(pitchGain));
-            RequirePositive(maxLoadFactor, nameof(maxLoadFactor));
+            SpecGuard.NonNegativeFinite(altitudeGain, nameof(altitudeGain));
+            SpecGuard.NonNegativeFinite(pitchGain, nameof(pitchGain));
+            SpecGuard.PositiveFinite(maxLoadFactor, nameof(maxLoadFactor));
             RequireMargin(loadFactorMargin, maxLoadFactor, nameof(loadFactorMargin));
             if (!(criticalAngleOfAttack > 0f && criticalAngleOfAttack <= 180f))
             {
@@ -67,9 +68,9 @@ namespace Shooter.Core
             }
 
             RequireMargin(angleOfAttackMargin, criticalAngleOfAttack, nameof(angleOfAttackMargin));
-            RequireNonNegative(minGroundClearance, nameof(minGroundClearance));
-            RequireNonNegative(groundLookAheadSeconds, nameof(groundLookAheadSeconds));
-            RequirePositive(arrivalRadius, nameof(arrivalRadius));
+            SpecGuard.NonNegativeFinite(minGroundClearance, nameof(minGroundClearance));
+            SpecGuard.NonNegativeFinite(groundLookAheadSeconds, nameof(groundLookAheadSeconds));
+            SpecGuard.PositiveFinite(arrivalRadius, nameof(arrivalRadius));
 
             CruiseSpeed = cruiseSpeed;
             CruiseThrottle = cruiseThrottle;
@@ -129,22 +130,6 @@ namespace Shooter.Core
 
         // 高さを除いた距離で測るのは、決めた高さを保って飛ぶ機体が、地面に置いた点の真上を通っても着いたことにするため。
         public float ArrivalRadius { get; }
-
-        private static void RequirePositive(float value, string name)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be positive and finite");
-            }
-        }
-
-        private static void RequireNonNegative(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be a non-negative finite number");
-            }
-        }
 
         private static void RequireAngle(float value, string name)
         {

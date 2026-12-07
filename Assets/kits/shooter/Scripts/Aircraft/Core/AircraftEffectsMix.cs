@@ -58,7 +58,8 @@ namespace Shooter.Core
                 throw new ArgumentNullException(nameof(spec));
             }
 
-            return Lerp(spec.MinEnginePitch, spec.MaxEnginePitch, level);
+            var t = float.IsNaN(level) ? 0f : Math.Clamp(level, 0f, 1f);
+            return spec.MinEnginePitch + ((spec.MaxEnginePitch - spec.MinEnginePitch) * t);
         }
 
         public static float EngineVolume(AircraftEffectsSpec spec, float level)
@@ -68,7 +69,8 @@ namespace Shooter.Core
                 throw new ArgumentNullException(nameof(spec));
             }
 
-            return Lerp(spec.MinEngineVolume, spec.MaxEngineVolume, level);
+            var t = float.IsNaN(level) ? 0f : Math.Clamp(level, 0f, 1f);
+            return spec.MinEngineVolume + ((spec.MaxEngineVolume - spec.MinEngineVolume) * t);
         }
 
         // 負の G も数えるのは、押し下げる急な機動でも翼の上で空気が冷えて筋が出るため。地上では曲がる力が車輪から来るので出さない。
@@ -80,12 +82,6 @@ namespace Shooter.Core
             }
 
             return !state.Grounded && Math.Abs(state.LoadFactor) > spec.VaporLoadFactor;
-        }
-
-        private static float Lerp(float from, float to, float t)
-        {
-            var clamped = float.IsNaN(t) ? 0f : Math.Clamp(t, 0f, 1f);
-            return from + ((to - from) * clamped);
         }
     }
 }

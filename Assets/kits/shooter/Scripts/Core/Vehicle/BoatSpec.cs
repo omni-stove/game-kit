@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -41,31 +42,31 @@ namespace Shooter.Core
             float turnSpeed = DefaultTurnSpeed,
             float turnResponsiveness = DefaultTurnResponsiveness)
         {
-            RequirePositive(mass, nameof(mass));
-            RequirePositive(length, nameof(length));
-            RequirePositive(width, nameof(width));
+            SpecGuard.PositiveFinite(mass, nameof(mass));
+            SpecGuard.PositiveFinite(length, nameof(length));
+            SpecGuard.PositiveFinite(width, nameof(width));
             if (float.IsNaN(hullBottom) || float.IsInfinity(hullBottom))
             {
                 throw new ArgumentOutOfRangeException(nameof(hullBottom), hullBottom, "hullBottom must be finite");
             }
 
-            RequirePositive(hullHeight, nameof(hullHeight));
-            RequirePositive(draft, nameof(draft));
+            SpecGuard.PositiveFinite(hullHeight, nameof(hullHeight));
+            SpecGuard.PositiveFinite(draft, nameof(draft));
             // 喫水が船体より深いと、沈み切っても重さを支えられず、浮かずに沈み続けるため。
             if (draft > hullHeight)
             {
                 throw new ArgumentOutOfRangeException(nameof(draft), draft, $"draft must not exceed hullHeight {hullHeight}");
             }
 
-            RequireNonNegative(heaveDamping, nameof(heaveDamping));
-            RequireNonNegative(forwardDrag, nameof(forwardDrag));
-            RequireNonNegative(sideDrag, nameof(sideDrag));
-            RequireNonNegative(thrust, nameof(thrust));
-            RequireNonNegative(maxForwardSpeed, nameof(maxForwardSpeed));
-            RequireNonNegative(maxReverseSpeed, nameof(maxReverseSpeed));
-            RequireNonNegative(turnRate, nameof(turnRate));
-            RequirePositive(turnSpeed, nameof(turnSpeed));
-            RequireNonNegative(turnResponsiveness, nameof(turnResponsiveness));
+            SpecGuard.NonNegativeFinite(heaveDamping, nameof(heaveDamping));
+            SpecGuard.NonNegativeFinite(forwardDrag, nameof(forwardDrag));
+            SpecGuard.NonNegativeFinite(sideDrag, nameof(sideDrag));
+            SpecGuard.NonNegativeFinite(thrust, nameof(thrust));
+            SpecGuard.NonNegativeFinite(maxForwardSpeed, nameof(maxForwardSpeed));
+            SpecGuard.NonNegativeFinite(maxReverseSpeed, nameof(maxReverseSpeed));
+            SpecGuard.NonNegativeFinite(turnRate, nameof(turnRate));
+            SpecGuard.PositiveFinite(turnSpeed, nameof(turnSpeed));
+            SpecGuard.NonNegativeFinite(turnResponsiveness, nameof(turnResponsiveness));
 
             Mass = mass;
             Length = length;
@@ -129,22 +130,6 @@ namespace Shooter.Core
                 case 2: return new Vector3(-halfWidth, HullBottom, -halfLength);
                 case 3: return new Vector3(halfWidth, HullBottom, -halfLength);
                 default: throw new ArgumentOutOfRangeException(nameof(index), index, $"index must be between 0 and {HullPointCount - 1}");
-            }
-        }
-
-        private static void RequirePositive(float value, string name)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be positive and finite");
-            }
-        }
-
-        private static void RequireNonNegative(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be a non-negative finite number");
             }
         }
     }

@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -86,17 +87,12 @@ namespace Shooter.Core
 
         public Vector3 InheritedVelocity(Vector3 vehicleVelocity)
         {
-            if (!IsFinite(vehicleVelocity.X) || !IsFinite(vehicleVelocity.Y) || !IsFinite(vehicleVelocity.Z))
+            if (!WorldGeometry.IsFinite(vehicleVelocity))
             {
                 throw new ArgumentOutOfRangeException(nameof(vehicleVelocity), vehicleVelocity, "vehicleVelocity must be finite");
             }
 
             return vehicleVelocity * InheritedSpeedFraction;
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

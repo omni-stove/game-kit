@@ -119,14 +119,7 @@ namespace Shooter.Runtime
                     }
 
                     oldPart.SetParent(null, false);
-                    if (Application.isPlaying)
-                    {
-                        Destroy(oldPart.gameObject);
-                    }
-                    else
-                    {
-                        DestroyImmediate(oldPart.gameObject);
-                    }
+                    UnityObjects.DestroySafely(oldPart.gameObject);
                 }
 
                 _visual = null;

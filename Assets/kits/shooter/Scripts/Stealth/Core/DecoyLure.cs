@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -12,7 +13,7 @@ namespace Shooter.Core
         public static int SelectSeen(Vector3 self, Vector3? target, bool targetSeen, IReadOnlyList<DecoyOption> decoys)
         {
             var index = Nearest(self, decoys, true);
-            if (index < 0 || !targetSeen || !target.HasValue || !IsFinite(target.Value))
+            if (index < 0 || !targetSeen || !target.HasValue || !WorldGeometry.IsFinite(target.Value))
             {
                 return index;
             }
@@ -76,7 +77,7 @@ namespace Shooter.Core
             for (var i = 0; i < decoys.Count; i++)
             {
                 var decoy = decoys[i];
-                if (!decoy.IsHostile || !decoy.IsAlive || !(seen ? decoy.IsSeen : decoy.IsHeard) || !IsFinite(decoy.Position))
+                if (!decoy.IsHostile || !decoy.IsAlive || !(seen ? decoy.IsSeen : decoy.IsHeard) || !WorldGeometry.IsFinite(decoy.Position))
                 {
                     continue;
                 }
@@ -90,13 +91,6 @@ namespace Shooter.Core
             }
 
             return best;
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return !float.IsNaN(value.X) && !float.IsInfinity(value.X)
-                && !float.IsNaN(value.Y) && !float.IsInfinity(value.Y)
-                && !float.IsNaN(value.Z) && !float.IsInfinity(value.Z);
         }
     }
 }
