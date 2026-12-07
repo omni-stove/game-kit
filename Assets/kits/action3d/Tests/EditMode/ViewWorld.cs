@@ -1,4 +1,5 @@
 using Action3D.Core;
+using GameKit.World;
 using UnityEngine;
 using Vector3 = System.Numerics.Vector3;
 
@@ -12,10 +13,10 @@ namespace Action3D.Tests
         public const string WalkerVisualId = "enemy.walker";
         public const string SpinyVisualId = "enemy.spiny";
 
-        public static readonly Aabb Floor = new Aabb(new Vector3(-20f, -1f, -20f), new Vector3(20f, 0f, 20f));
-        public static readonly Aabb Crate = new Aabb(new Vector3(4f, 0f, 4f), new Vector3(6f, 2f, 6f));
-        public static readonly Aabb DoorArea = new Aabb(new Vector3(-1f, 0f, 15f), new Vector3(1f, 3f, 16f));
-        public static readonly Aabb CheckpointArea = new Aabb(new Vector3(-2f, 0f, 8f), new Vector3(2f, 3f, 9f));
+        public static readonly Aabb3 Floor = new Aabb3(new Vector3(-20f, -1f, -20f), new Vector3(20f, 0f, 20f));
+        public static readonly Aabb3 Crate = new Aabb3(new Vector3(4f, 0f, 4f), new Vector3(6f, 2f, 6f));
+        public static readonly Aabb3 DoorArea = new Aabb3(new Vector3(-1f, 0f, 15f), new Vector3(1f, 3f, 16f));
+        public static readonly Aabb3 CheckpointArea = new Aabb3(new Vector3(-2f, 0f, 8f), new Vector3(2f, 3f, 9f));
         public static readonly Vector3 LiftStart = new Vector3(-6f, 1f, 6f);
         public static readonly Vector3 LiftSize = new Vector3(2f, 0.5f, 2f);
         public static readonly PickupSpec FirstStar = new PickupSpec("star.1", new Vector3(10f, 1f, 10f));

@@ -2,7 +2,8 @@
     "name": "Platformer.Core",
     "rootNamespace": "Platformer.Core",
     "references": [
-        "GameKit.Core"
+        "GameKit.Core",
+        "GameKit.World"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

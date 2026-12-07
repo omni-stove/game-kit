@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -33,10 +34,10 @@ namespace Shooter.Core
                     nameof(highSpeedSteerAngle), highSpeedSteerAngle, "highSpeedSteerAngle must be between 0 and maxSteerAngle");
             }
 
-            RequirePositive(steerFadeSpeed, nameof(steerFadeSpeed));
-            RequireNonNegative(brakeTorque, nameof(brakeTorque));
-            RequireNonNegative(idleBrakeTorque, nameof(idleBrakeTorque));
-            RequirePositive(heightProbeDistance, nameof(heightProbeDistance));
+            SpecGuard.PositiveFinite(steerFadeSpeed, nameof(steerFadeSpeed));
+            SpecGuard.NonNegativeFinite(brakeTorque, nameof(brakeTorque));
+            SpecGuard.NonNegativeFinite(idleBrakeTorque, nameof(idleBrakeTorque));
+            SpecGuard.PositiveFinite(heightProbeDistance, nameof(heightProbeDistance));
 
             MaxSteerAngle = maxSteerAngle;
             HighSpeedSteerAngle = highSpeedSteerAngle;
@@ -59,21 +60,5 @@ namespace Shooter.Core
         public float IdleBrakeTorque { get; }
 
         public float HeightProbeDistance { get; }
-
-        private static void RequirePositive(float value, string name)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be positive and finite");
-            }
-        }
-
-        private static void RequireNonNegative(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be a non-negative finite number");
-            }
-        }
     }
 }

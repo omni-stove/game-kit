@@ -35,9 +35,9 @@ namespace Shooter.Core
         {
             _projectile = projectile ?? throw new ArgumentNullException(nameof(projectile));
             _world = world ?? throw new ArgumentNullException(nameof(world));
-            RequireFinite(origin, nameof(origin));
-            RequireFinite(direction, nameof(direction));
-            RequireFinite(gravity, nameof(gravity));
+            SpecGuard.Finite(origin, nameof(origin));
+            SpecGuard.Finite(direction, nameof(direction));
+            SpecGuard.Finite(gravity, nameof(gravity));
             var length = direction.Length();
             if (length < _minChord)
             {
@@ -160,19 +160,6 @@ namespace Shooter.Core
         {
             State = state;
             return new BallisticStep(state, from, Position, true, hit);
-        }
-
-        private static void RequireFinite(Vector3 value, string paramName)
-        {
-            if (!IsFinite(value.X) || !IsFinite(value.Y) || !IsFinite(value.Z))
-            {
-                throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be finite");
-            }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

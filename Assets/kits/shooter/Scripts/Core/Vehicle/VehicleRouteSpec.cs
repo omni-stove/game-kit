@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -35,23 +36,23 @@ namespace Shooter.Core
             float reverseSeconds = DefaultReverseSeconds,
             float reverseThrottle = DefaultReverseThrottle)
         {
-            RequirePositive(lookAheadDistance, nameof(lookAheadDistance));
-            RequireNonNegative(lookAheadSeconds, nameof(lookAheadSeconds));
-            RequirePositive(arriveRadius, nameof(arriveRadius));
+            SpecGuard.PositiveFinite(lookAheadDistance, nameof(lookAheadDistance));
+            SpecGuard.NonNegativeFinite(lookAheadSeconds, nameof(lookAheadSeconds));
+            SpecGuard.PositiveFinite(arriveRadius, nameof(arriveRadius));
             RequireAngle(fullSteerAngle, nameof(fullSteerAngle));
-            RequirePositive(cruiseSpeed, nameof(cruiseSpeed));
-            RequireNonNegative(cornerSpeed, nameof(cornerSpeed));
+            SpecGuard.PositiveFinite(cruiseSpeed, nameof(cruiseSpeed));
+            SpecGuard.NonNegativeFinite(cornerSpeed, nameof(cornerSpeed));
             if (cornerSpeed > cruiseSpeed)
             {
                 throw new ArgumentOutOfRangeException(nameof(cornerSpeed), cornerSpeed, "cornerSpeed must not exceed cruiseSpeed");
             }
 
             RequireAngle(sharpCornerAngle, nameof(sharpCornerAngle));
-            RequirePositive(deceleration, nameof(deceleration));
-            RequirePositive(speedBand, nameof(speedBand));
-            RequireNonNegative(stuckSpeed, nameof(stuckSpeed));
-            RequirePositive(stuckSeconds, nameof(stuckSeconds));
-            RequirePositive(reverseSeconds, nameof(reverseSeconds));
+            SpecGuard.PositiveFinite(deceleration, nameof(deceleration));
+            SpecGuard.PositiveFinite(speedBand, nameof(speedBand));
+            SpecGuard.NonNegativeFinite(stuckSpeed, nameof(stuckSpeed));
+            SpecGuard.PositiveFinite(stuckSeconds, nameof(stuckSeconds));
+            SpecGuard.PositiveFinite(reverseSeconds, nameof(reverseSeconds));
             if (!(reverseThrottle > 0f && reverseThrottle <= 1f))
             {
                 throw new ArgumentOutOfRangeException(nameof(reverseThrottle), reverseThrottle, "reverseThrottle must be greater than 0 and at most 1");
@@ -115,22 +116,6 @@ namespace Shooter.Core
         {
             var t = Math.Min(1f, Math.Max(0f, Math.Abs(turnDegrees) / SharpCornerAngle));
             return CruiseSpeed + ((CornerSpeed - CruiseSpeed) * t);
-        }
-
-        private static void RequirePositive(float value, string name)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be positive and finite");
-            }
-        }
-
-        private static void RequireNonNegative(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be a non-negative finite number");
-            }
         }
 
         private static void RequireAngle(float value, string name)

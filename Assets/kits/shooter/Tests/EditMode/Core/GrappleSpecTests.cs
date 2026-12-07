@@ -99,7 +99,7 @@ namespace Shooter.Core.Tests
             var spec = GrappleSpec.Default;
 
             Assert.Throws<ArgumentException>(() => spec.HangPoint(Vector3.Zero, Vector3.Zero, _radius, _halfHeight));
-            Assert.Throws<ArgumentException>(() => spec.HangPoint(new Vector3(float.NaN, 0f, 0f), Vector3.UnitY, _radius, _halfHeight));
+            Assert.Throws<ArgumentOutOfRangeException>(() => spec.HangPoint(new Vector3(float.NaN, 0f, 0f), Vector3.UnitY, _radius, _halfHeight));
             Assert.Throws<ArgumentOutOfRangeException>(() => spec.HangPoint(Vector3.Zero, Vector3.UnitY, -1f, _halfHeight));
         }
 

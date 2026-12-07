@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 using NUnit.Framework;
 
 namespace Action3D.Core.Tests
@@ -13,14 +14,14 @@ namespace Action3D.Core.Tests
         // 真後ろを水平に見る。焦点からカメラへの向きは -Z になる。
         private static readonly OrbitSpec _level = new OrbitSpec(startPitch: 0f);
 
-        private static Stage StageWith(params Aabb[] blocks)
+        private static Stage StageWith(params Aabb3[] blocks)
         {
             return new Stage(blocks, null, null, Vector3.Zero, -20f);
         }
 
-        private static Aabb Box(float minX, float minY, float minZ, float maxX, float maxY, float maxZ)
+        private static Aabb3 Box(float minX, float minY, float minZ, float maxX, float maxY, float maxZ)
         {
-            return new Aabb(new Vector3(minX, minY, minZ), new Vector3(maxX, maxY, maxZ));
+            return new Aabb3(new Vector3(minX, minY, minZ), new Vector3(maxX, maxY, maxZ));
         }
 
         [Test]

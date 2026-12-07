@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Action3D.Core
 {
@@ -103,9 +104,9 @@ namespace Action3D.Core
                 fields.ReadString(VisualIdItem, null));
         }
 
-        private static Aabb ReadBox(ServerDataJson.Fields fields)
+        private static Aabb3 ReadBox(ServerDataJson.Fields fields)
         {
-            return new Aabb(fields.ReadVector3(MinItem), fields.ReadVector3(MaxItem));
+            return new Aabb3(fields.ReadVector3(MinItem), fields.ReadVector3(MaxItem));
         }
 
         private static PickupSpec ReadPickup(ServerDataJson.Fields fields)

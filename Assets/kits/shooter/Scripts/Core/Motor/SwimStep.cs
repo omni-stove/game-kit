@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -118,12 +119,12 @@ namespace Shooter.Core
                     nameof(carrySpeedMultiplier), carrySpeedMultiplier, "carrySpeedMultiplier must be finite and not negative");
             }
 
-            if (!IsFinite(move.X) || !IsFinite(move.Y) || !IsFinite(yaw))
+            if (!WorldGeometry.IsFinite(move.X) || !WorldGeometry.IsFinite(move.Y) || !WorldGeometry.IsFinite(yaw))
             {
                 throw new ArgumentOutOfRangeException(nameof(move), move, "move and yaw must be finite");
             }
 
-            if (!IsFinite(verticalSpeed) || !IsFinite(gapToFloat))
+            if (!WorldGeometry.IsFinite(verticalSpeed) || !WorldGeometry.IsFinite(gapToFloat))
             {
                 throw new ArgumentOutOfRangeException(nameof(verticalSpeed), verticalSpeed, "verticalSpeed and gapToFloat must be finite");
             }
@@ -171,11 +172,6 @@ namespace Shooter.Core
         private static float MoveTowards(float current, float target, float maxDelta)
         {
             return Math.Abs(target - current) <= maxDelta ? target : current + (Math.Sign(target - current) * maxDelta);
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
 
         public static bool IsInWater(IWaterVolumes water, Vector3 feet)

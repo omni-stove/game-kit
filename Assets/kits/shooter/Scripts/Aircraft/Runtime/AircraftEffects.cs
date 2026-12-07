@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -480,12 +481,12 @@ namespace Shooter.Runtime
         {
             for (var i = _vaporInstances.Count - 1; i >= 0; i--)
             {
-                DestroySafely(_vaporInstances[i]);
+                UnityObjects.DestroySafely(_vaporInstances[i]);
             }
 
             for (var i = _createdAnchors.Count - 1; i >= 0; i--)
             {
-                DestroySafely(_createdAnchors[i]);
+                UnityObjects.DestroySafely(_createdAnchors[i]);
             }
 
             _vaporInstances.Clear();
@@ -505,23 +506,6 @@ namespace Shooter.Runtime
 
             var motorDefinition = _motor != null ? _motor.Definition : null;
             return motorDefinition != null ? motorDefinition.ToEffectsSpec() : AircraftEffectsSpec.Default;
-        }
-
-        private static void DestroySafely(GameObject target)
-        {
-            if (target == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
-            }
         }
     }
 }

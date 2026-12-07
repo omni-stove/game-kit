@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -9,9 +10,9 @@ namespace Shooter.Core
         public AwarenessSighting(
             bool hasLineOfSight, float distance, float angleDegrees, AwarenessPosture posture, float lightFactor, float speed, bool isArmed = true, bool isLit = false)
         {
-            RequireNonNegative(distance, nameof(distance));
-            RequireNonNegative(angleDegrees, nameof(angleDegrees));
-            RequireNonNegative(speed, nameof(speed));
+            SpecGuard.NonNegativeFinite(distance, nameof(distance));
+            SpecGuard.NonNegativeFinite(angleDegrees, nameof(angleDegrees));
+            SpecGuard.NonNegativeFinite(speed, nameof(speed));
             if (angleDegrees > 180f)
             {
                 throw new ArgumentOutOfRangeException(nameof(angleDegrees), angleDegrees, "angleDegrees must be at most 180");
@@ -56,13 +57,5 @@ namespace Shooter.Core
 
         // 既定を消灯にするのは、ライトを持たない相手 (bot・囮) を今までどおりの速さでためるため。
         public bool IsLit { get; }
-
-        private static void RequireNonNegative(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must not be negative and must be finite");
-            }
-        }
     }
 }

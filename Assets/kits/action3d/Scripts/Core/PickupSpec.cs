@@ -23,9 +23,9 @@ namespace Action3D.Core
 
         public Vector3 At { get; }
 
-        public Aabb Area(float radius)
+        public Aabb3 Area(float radius)
         {
-            return Aabb.FromCenter(At, new Vector3(radius * 2f));
+            return Aabb3.FromCenter(At, new Vector3(radius * 2f));
         }
     }
 }

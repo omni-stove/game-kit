@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -37,10 +38,10 @@ namespace Shooter.Core
             float trotThreshold = DefaultTrotThreshold,
             float canterThreshold = DefaultCanterThreshold)
         {
-            RequirePositive(mass, nameof(mass));
-            RequirePositive(walkSpeed, nameof(walkSpeed));
-            RequirePositive(trotSpeed, nameof(trotSpeed));
-            RequirePositive(canterSpeed, nameof(canterSpeed));
+            SpecGuard.PositiveFinite(mass, nameof(mass));
+            SpecGuard.PositiveFinite(walkSpeed, nameof(walkSpeed));
+            SpecGuard.PositiveFinite(trotSpeed, nameof(trotSpeed));
+            SpecGuard.PositiveFinite(canterSpeed, nameof(canterSpeed));
             // 段階が上がるほど速くないと、スロットルを強めたり Gallop を押したりして遅くなるため。
             if (trotSpeed < walkSpeed)
             {
@@ -52,27 +53,27 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(canterSpeed), canterSpeed, $"canterSpeed must not be less than trotSpeed {trotSpeed}");
             }
 
-            RequireNonNegative(reverseSpeed, nameof(reverseSpeed));
+            SpecGuard.NonNegativeFinite(reverseSpeed, nameof(reverseSpeed));
             if (reverseSpeed > walkSpeed)
             {
                 throw new ArgumentOutOfRangeException(nameof(reverseSpeed), reverseSpeed, $"reverseSpeed must not exceed walkSpeed {walkSpeed}");
             }
 
-            RequirePositive(acceleration, nameof(acceleration));
-            RequirePositive(deceleration, nameof(deceleration));
-            RequireNonNegative(turnRate, nameof(turnRate));
+            SpecGuard.PositiveFinite(acceleration, nameof(acceleration));
+            SpecGuard.PositiveFinite(deceleration, nameof(deceleration));
+            SpecGuard.NonNegativeFinite(turnRate, nameof(turnRate));
             if (!(canterTurnScale >= 0f && canterTurnScale <= 1f))
             {
                 throw new ArgumentOutOfRangeException(nameof(canterTurnScale), canterTurnScale, "canterTurnScale must be between 0 and 1");
             }
 
-            RequireNonNegative(jumpSpeed, nameof(jumpSpeed));
+            SpecGuard.NonNegativeFinite(jumpSpeed, nameof(jumpSpeed));
             if (!(maxSlopeAngle > 0f && maxSlopeAngle < MaxSlopeAngleLimit))
             {
                 throw new ArgumentOutOfRangeException(nameof(maxSlopeAngle), maxSlopeAngle, "maxSlopeAngle must be greater than 0 and less than 90");
             }
 
-            RequirePositive(walkThreshold, nameof(walkThreshold));
+            SpecGuard.PositiveFinite(walkThreshold, nameof(walkThreshold));
             if (!(trotThreshold > walkThreshold) || float.IsInfinity(trotThreshold))
             {
                 throw new ArgumentOutOfRangeException(nameof(trotThreshold), trotThreshold, $"trotThreshold must be finite and greater than walkThreshold {walkThreshold}");
@@ -144,21 +145,5 @@ namespace Shooter.Core
         public float TrotThreshold { get; }
 
         public float CanterThreshold { get; }
-
-        private static void RequirePositive(float value, string name)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be positive and finite");
-            }
-        }
-
-        private static void RequireNonNegative(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be a non-negative finite number");
-            }
-        }
     }
 }

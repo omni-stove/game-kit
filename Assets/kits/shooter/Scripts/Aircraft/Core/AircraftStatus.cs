@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -15,11 +16,11 @@ namespace Shooter.Core
             bool stallWarning,
             bool grounded)
         {
-            RequireFinite(speed, nameof(speed));
-            RequireFinite(altitude, nameof(altitude));
-            RequireFinite(throttle, nameof(throttle));
-            RequireFinite(angleOfAttackDegrees, nameof(angleOfAttackDegrees));
-            RequireFinite(loadFactor, nameof(loadFactor));
+            SpecGuard.Finite(speed, nameof(speed));
+            SpecGuard.Finite(altitude, nameof(altitude));
+            SpecGuard.Finite(throttle, nameof(throttle));
+            SpecGuard.Finite(angleOfAttackDegrees, nameof(angleOfAttackDegrees));
+            SpecGuard.Finite(loadFactor, nameof(loadFactor));
             if (speed < 0f)
             {
                 throw new ArgumentOutOfRangeException(nameof(speed), speed, "speed must not be negative");
@@ -92,14 +93,6 @@ namespace Shooter.Core
         public static bool operator !=(AircraftStatus left, AircraftStatus right)
         {
             return !left.Equals(right);
-        }
-
-        private static void RequireFinite(float value, string name)
-        {
-            if (!float.IsFinite(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be finite");
-            }
         }
     }
 }

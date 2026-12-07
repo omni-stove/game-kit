@@ -120,16 +120,18 @@ namespace Shooter.Core
             var light = Swing;
             var heavy = HeavySwing;
             var t = chargeFraction;
-            var swingSeconds = Lerp(light.SwingSeconds, heavy.SwingSeconds, t);
-            var impactSeconds = Math.Min(Lerp(light.ImpactSeconds, heavy.ImpactSeconds, t), swingSeconds);
+            var swingSeconds = light.SwingSeconds + ((heavy.SwingSeconds - light.SwingSeconds) * t);
+            var impactSeconds = Math.Min(light.ImpactSeconds + ((heavy.ImpactSeconds - light.ImpactSeconds) * t), swingSeconds);
+            float lightDamage = light.Damage;
+            float heavyDamage = heavy.Damage;
             return new MeleeSpec(
-                (int)Math.Round(Lerp(light.Damage, heavy.Damage, t), MidpointRounding.AwayFromZero),
-                Lerp(light.Reach, heavy.Reach, t),
-                Lerp(light.ArcDegrees, heavy.ArcDegrees, t),
+                (int)Math.Round(lightDamage + ((heavyDamage - lightDamage) * t), MidpointRounding.AwayFromZero),
+                light.Reach + ((heavy.Reach - light.Reach) * t),
+                light.ArcDegrees + ((heavy.ArcDegrees - light.ArcDegrees) * t),
                 swingSeconds,
-                Lerp(light.CooldownSeconds, heavy.CooldownSeconds, t),
+                light.CooldownSeconds + ((heavy.CooldownSeconds - light.CooldownSeconds) * t),
                 impactSeconds,
-                Lerp(light.LungeDistance, heavy.LungeDistance, t),
+                light.LungeDistance + ((heavy.LungeDistance - light.LungeDistance) * t),
                 path: FitPath(MeleePath.Lerp(light.Path, heavy.Path, t), swingSeconds - impactSeconds),
                 motion: t < 0.5f ? light.Motion : heavy.Motion);
         }
@@ -143,11 +145,6 @@ namespace Shooter.Core
             }
 
             return new MeleePath(path.Style, path.FromDegrees, path.ToDegrees, path.WidthDegrees, Math.Max(0f, availableSeconds), path.MaxTargets);
-        }
-
-        private static float Lerp(float from, float to, float t)
-        {
-            return from + ((to - from) * t);
         }
     }
 }

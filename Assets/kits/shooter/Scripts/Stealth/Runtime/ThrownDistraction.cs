@@ -86,7 +86,7 @@ namespace Shooter.Runtime
             }
             catch
             {
-                DestroySafely(go);
+                UnityObjects.DestroySafely(go);
                 throw;
             }
         }
@@ -150,7 +150,7 @@ namespace Shooter.Runtime
             }
 
             _armed = false;
-            DestroySafely(gameObject);
+            UnityObjects.DestroySafely(gameObject);
             return true;
         }
 
@@ -210,23 +210,6 @@ namespace Shooter.Runtime
 
             AudioSource.PlayClipAtPoint(_landingSound, point);
             SubtitleFeed.Raise(SoundCueKinds.Clatter, point, _spec.NoiseRadius);
-        }
-
-        private static void DestroySafely(UnityEngine.Object target)
-        {
-            if (target == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
-            }
         }
     }
 }

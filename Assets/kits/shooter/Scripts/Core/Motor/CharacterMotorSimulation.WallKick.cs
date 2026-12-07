@@ -1,4 +1,5 @@
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -28,7 +29,7 @@ namespace Shooter.Core
                 return false;
             }
 
-            velocity = WallKickStep.Fly(result.Velocity, _motor.Spec.Gravity, TickSeconds, out var displacement);
+            velocity = WallKick.Fly(result.Velocity, _motor.Spec.Gravity, TickSeconds, out var displacement);
             _motor.JumpWith(velocity);
             Body.Move(displacement);
             return true;

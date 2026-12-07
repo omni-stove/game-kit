@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 using NUnit.Framework;
 
 namespace Action3D.Core.Tests
@@ -91,7 +92,7 @@ namespace Action3D.Core.Tests
         public void ABodyOnASidewaysPlatformMovesAsFarAsThePlatform()
         {
             var platform = Sideways();
-            var stage = Stages.Of(Array.Empty<Aabb>(), new[] { platform });
+            var stage = Stages.Of(Array.Empty<Aabb3>(), new[] { platform });
             var player = PlayerRunTests.Standing(Spec.Default, stage, Vector3.Zero);
             Assert.That(player.Platform, Is.SameAs(platform));
             var platformFrom = platform.Center;
@@ -119,7 +120,7 @@ namespace Action3D.Core.Tests
         public void ABodyOnALiftRisesAndSinksWithIt()
         {
             var platform = Lift();
-            var stage = Stages.Of(Array.Empty<Aabb>(), new[] { platform });
+            var stage = Stages.Of(Array.Empty<Aabb3>(), new[] { platform });
             var player = PlayerRunTests.Standing(Spec.Default, stage, Vector3.Zero);
 
             for (var i = 0; i < 180; i++)
@@ -137,7 +138,7 @@ namespace Action3D.Core.Tests
         public void JumpingOffAPlatformStopsTheCarrying()
         {
             var platform = Sideways();
-            var stage = Stages.Of(Array.Empty<Aabb>(), new[] { platform });
+            var stage = Stages.Of(Array.Empty<Aabb3>(), new[] { platform });
             var player = PlayerRunTests.Standing(Spec.Default, stage, Vector3.Zero);
 
             player.Advance(new InputFrame(Vector2.Zero, 0f, true, true), stage, 1);
@@ -155,7 +156,7 @@ namespace Action3D.Core.Tests
         public void ABodyLandingOnAPlatformRidesIt()
         {
             var platform = Sideways();
-            var stage = Stages.Of(Array.Empty<Aabb>(), new Vector3(0f, 3f, 0f), new[] { platform });
+            var stage = Stages.Of(Array.Empty<Aabb3>(), new Vector3(0f, 3f, 0f), new[] { platform });
             var player = new Player(Spec.Default, new Vector3(0f, 3f, 0f));
 
             for (var i = 0; i < 120 && !player.Grounded; i++)

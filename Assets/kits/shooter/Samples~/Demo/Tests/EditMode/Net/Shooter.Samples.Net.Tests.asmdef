@@ -33,7 +33,9 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "GameKit.Net",
-        "GameKit.Runtime"
+        "GameKit.Runtime",
+        "GameKit.Editor",
+        "GameKit.Navigation.Editor"
     ],
     "includePlatforms": [
         "Editor"

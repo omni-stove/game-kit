@@ -1,4 +1,4 @@
-using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -31,13 +31,13 @@ namespace Shooter.Core
             float bodyRadius = DefaultBodyRadius,
             float mass = DefaultMass)
         {
-            RequirePositiveFinite(throwSpeed, nameof(throwSpeed));
-            RequireNonNegativeFinite(throwLiftSpeed, nameof(throwLiftSpeed));
-            RequirePositiveFinite(noiseRadius, nameof(noiseRadius));
-            RequirePositiveFinite(maxFlightSeconds, nameof(maxFlightSeconds));
-            RequireNonNegativeFinite(lingerSeconds, nameof(lingerSeconds));
-            RequirePositiveFinite(bodyRadius, nameof(bodyRadius));
-            RequirePositiveFinite(mass, nameof(mass));
+            SpecGuard.PositiveFinite(throwSpeed, nameof(throwSpeed));
+            SpecGuard.NonNegativeFinite(throwLiftSpeed, nameof(throwLiftSpeed));
+            SpecGuard.PositiveFinite(noiseRadius, nameof(noiseRadius));
+            SpecGuard.PositiveFinite(maxFlightSeconds, nameof(maxFlightSeconds));
+            SpecGuard.NonNegativeFinite(lingerSeconds, nameof(lingerSeconds));
+            SpecGuard.PositiveFinite(bodyRadius, nameof(bodyRadius));
+            SpecGuard.PositiveFinite(mass, nameof(mass));
 
             ThrowSpeed = throwSpeed;
             ThrowLiftSpeed = throwLiftSpeed;
@@ -55,21 +55,5 @@ namespace Shooter.Core
         public float LingerSeconds { get; }
         public float BodyRadius { get; }
         public float Mass { get; }
-
-        private static void RequirePositiveFinite(float value, string name)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be positive and finite");
-            }
-        }
-
-        private static void RequireNonNegativeFinite(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must not be negative and must be finite");
-            }
-        }
     }
 }

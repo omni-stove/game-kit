@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 using NUnit.Framework;
 
 namespace Action3D.Core.Tests
@@ -8,7 +9,7 @@ namespace Action3D.Core.Tests
     {
         private const float _tolerance = 1e-5f;
 
-        private static readonly Aabb _body = Stages.Box(-0.5f, 1f, -0.5f, 0.5f, 2f, 0.5f);
+        private static readonly Aabb3 _body = Stages.Box(-0.5f, 1f, -0.5f, 0.5f, 2f, 0.5f);
 
         [Test]
         public void FallingOntoABlockStopsOnItsTop()
@@ -18,7 +19,7 @@ namespace Action3D.Core.Tests
             var moved = StageCollision.Move(stage, _body, new Vector3(0f, -3f, 0f), null, out var contacts, out var ground);
 
             Assert.That(moved.Min.Y, Is.EqualTo(0f));
-            Assert.That(contacts, Is.EqualTo(Contact.Ground));
+            Assert.That(contacts, Is.EqualTo(BoxContacts.Below));
             Assert.That(ground, Is.Null);
         }
 
@@ -30,7 +31,7 @@ namespace Action3D.Core.Tests
             var moved = StageCollision.Move(stage, _body, new Vector3(0f, 2f, 0f), null, out var contacts, out _);
 
             Assert.That(moved.Max.Y, Is.EqualTo(3f));
-            Assert.That(contacts, Is.EqualTo(Contact.Ceiling));
+            Assert.That(contacts, Is.EqualTo(BoxContacts.Above));
         }
 
         [Test]
@@ -42,7 +43,36 @@ namespace Action3D.Core.Tests
 
             Assert.That(moved.Max.X, Is.EqualTo(1f));
             Assert.That(moved.Min.Z, Is.EqualTo(0.5f).Within(_tolerance));
-            Assert.That(contacts, Is.EqualTo(Contact.Wall));
+            Assert.That(contacts, Is.EqualTo(BoxContacts.Right));
+        }
+
+        [Test]
+        public void TheWallContactNamesTheSideThatWasHit()
+        {
+            var stage = Stages.Of(new[]
+            {
+                Stages.Box(-2f, 0f, -5f, -1f, 5f, 5f),
+                Stages.Box(-5f, 0f, 1f, 5f, 5f, 2f),
+            });
+
+            StageCollision.Move(stage, _body, new Vector3(-2f, 0f, 0f), null, out var left, out _);
+            StageCollision.Move(stage, _body, new Vector3(0f, 0f, 2f), null, out var front, out _);
+            StageCollision.Move(stage, _body, new Vector3(-2f, 0f, 2f), null, out var corner, out _);
+
+            Assert.That(left, Is.EqualTo(BoxContacts.Left));
+            Assert.That(front, Is.EqualTo(BoxContacts.Front));
+            Assert.That(corner, Is.EqualTo(BoxContacts.Left | BoxContacts.Front));
+        }
+
+        [Test]
+        public void BackingIntoAWallReportsTheBackSide()
+        {
+            var stage = Stages.Of(new[] { Stages.Box(-5f, 0f, -2f, 5f, 5f, -1f) });
+
+            var moved = StageCollision.Move(stage, _body, new Vector3(0f, 0f, -2f), null, out var contacts, out _);
+
+            Assert.That(moved.Min.Z, Is.EqualTo(-1f));
+            Assert.That(contacts, Is.EqualTo(BoxContacts.Back));
         }
 
         [Test]
@@ -55,7 +85,7 @@ namespace Action3D.Core.Tests
             var moved = StageCollision.Move(stage, standing, new Vector3(1f, -0.01f, 0f), null, out var contacts, out _);
 
             Assert.That(moved.Min.X, Is.EqualTo(0.5f).Within(_tolerance));
-            Assert.That(contacts, Is.EqualTo(Contact.Ground));
+            Assert.That(contacts, Is.EqualTo(BoxContacts.Below));
         }
 
         [Test]
@@ -67,7 +97,7 @@ namespace Action3D.Core.Tests
             var moved = StageCollision.Move(stage, sunk, new Vector3(0f, -0.01f, 0f), null, out var contacts, out _);
 
             Assert.That(moved.Min.Y, Is.EqualTo(0f).Within(_tolerance));
-            Assert.That(contacts, Is.EqualTo(Contact.Ground));
+            Assert.That(contacts, Is.EqualTo(BoxContacts.Below));
         }
 
         [Test]
@@ -78,7 +108,7 @@ namespace Action3D.Core.Tests
 
             StageCollision.Move(stage, _body, new Vector3(0f, -3f, 0f), null, out var contacts, out var ground);
 
-            Assert.That(contacts, Is.EqualTo(Contact.Ground));
+            Assert.That(contacts, Is.EqualTo(BoxContacts.Below));
             Assert.That(ground, Is.SameAs(platform));
 
             StageCollision.Move(stage, _body, new Vector3(0f, -3f, 0f), platform, out _, out var withoutPlatform);
@@ -95,23 +125,6 @@ namespace Action3D.Core.Tests
             Assert.That(StageCollision.Blocked(stage, _body, 0, -0.01f, null), Is.False);
             Assert.That(StageCollision.Blocked(stage, _body, 2, 0.01f, null), Is.False);
             Assert.Throws<ArgumentOutOfRangeException>(() => StageCollision.Blocked(stage, _body, 3, 0.01f, null));
-        }
-
-        [Test]
-        public void AnAabbMustHaveSizeOnEveryAxis()
-        {
-            Assert.Throws<ArgumentOutOfRangeException>(() => _ = Stages.Box(0f, 0f, 0f, 1f, 0f, 1f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => _ = Stages.Box(float.NaN, 0f, 0f, 1f, 1f, 1f));
-        }
-
-        [Test]
-        public void TouchingFacesDoNotOverlap()
-        {
-            var a = Stages.Box(0f, 0f, 0f, 1f, 1f, 1f);
-
-            Assert.That(a.Overlaps(Stages.Box(1f, 0f, 0f, 2f, 1f, 1f)), Is.False);
-            Assert.That(a.Overlaps(Stages.Box(0.5f, 0.5f, 0.5f, 2f, 2f, 2f)), Is.True);
-            Assert.That(Aabb.FromFeet(new Vector3(1f, 2f, 3f), 0.5f, 2f).Center, Is.EqualTo(new Vector3(1f, 3f, 3f)));
         }
     }
 }

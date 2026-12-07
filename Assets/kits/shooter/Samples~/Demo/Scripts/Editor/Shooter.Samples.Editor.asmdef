@@ -30,7 +30,8 @@
         "Unity.RenderPipelines.Universal.Editor",
         "GameKit.Net",
         "GameKit.Cloth",
-        "GameKit.Runtime"
+        "GameKit.Runtime",
+        "GameKit.Editor"
     ],
     "includePlatforms": [
         "Editor"
