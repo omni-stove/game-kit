@@ -1,15 +1,14 @@
 using System;
-using GameKit.Core;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     public sealed class LeaderStandingWin : IWinCondition
     {
-        private readonly GuardianRespawn _respawn;
+        private readonly ISideLeaders _leaders;
 
-        public LeaderStandingWin(GuardianRespawn respawn)
+        public LeaderStandingWin(ISideLeaders leaders)
         {
-            _respawn = respawn ?? throw new ArgumentNullException(nameof(respawn));
+            _leaders = leaders ?? throw new ArgumentNullException(nameof(leaders));
         }
 
         public double? ScoreLimit => null;
@@ -23,11 +22,12 @@ namespace Shooter.Core
                 throw new ArgumentNullException(nameof(session));
             }
 
+            var sides = _leaders.LeaderSides;
             var standingCount = 0;
             Side standing = default;
-            foreach (var side in _respawn.LeaderSides)
+            foreach (var side in sides)
             {
-                if (!_respawn.HasLeaderFallen(side))
+                if (!_leaders.HasLeaderFallen(side))
                 {
                     standingCount++;
                     standing = side;
@@ -35,7 +35,7 @@ namespace Shooter.Core
             }
 
             // リーダーが 1 陣営にしかいない (相手が空だった) ときに勝ちと決めないよう、両陣営にリーダーがいたときだけ比べる。
-            return standingCount == 1 && _respawn.LeaderSides.Count > 1 ? ModeOutcome.Win(standing) : ModeOutcome.Undecided;
+            return standingCount == 1 && sides.Count > 1 ? ModeOutcome.Win(standing) : ModeOutcome.Undecided;
         }
     }
 }
