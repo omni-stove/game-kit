@@ -1,10 +1,10 @@
 using System;
 using System.Numerics;
-using GameKit.Core;
 using NUnit.Framework;
 
-namespace Shooter.Core.Tests
+namespace GameKit.Core.Tests
 {
+    // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class StanceHistoryTests
     {
         // float は 2^24 より上の奇数も小数部も表せないので、そこを越えた奇数の tick で確かめる。
@@ -13,14 +13,14 @@ namespace Shooter.Core.Tests
         [Test]
         public void RejectsNonPositiveCapacity()
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => new StanceHistory(0));
-            Assert.That(new StanceHistory().Capacity, Is.EqualTo(HitboxHistory.DefaultCapacity));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new StanceHistory<bool>(0));
+            Assert.That(new StanceHistory<bool>().Capacity, Is.EqualTo(HitboxHistory.DefaultCapacity));
         }
 
         [Test]
         public void SamplesTheNewestRecordAtOrBeforeTheTick()
         {
-            var history = new StanceHistory();
+            var history = new StanceHistory<bool>();
             history.Record(10, false);
             history.Record(12, true);
             history.Record(15, false);
@@ -38,9 +38,24 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
+        public void KeepsAnyStanceTypeAsItWasRecorded()
+        {
+            var history = new StanceHistory<string>();
+            history.Record(1, "stand");
+            history.Record(3, "prone");
+
+            Assert.That(history.TrySample(2d, out var at2), Is.True);
+            Assert.That(at2, Is.EqualTo("stand"));
+            Assert.That(history.TrySample(3d, out var at3), Is.True);
+            Assert.That(at3, Is.EqualTo("prone"));
+            Assert.That(history.TrySample(0d, out var before), Is.False);
+            Assert.That(before, Is.Null);
+        }
+
+        [Test]
         public void OutOfRangeOrNaNIsNotSampled()
         {
-            var history = new StanceHistory();
+            var history = new StanceHistory<bool>();
             Assert.That(history.TrySample(0f, out _), Is.False);
 
             history.Record(10, true);
@@ -54,7 +69,7 @@ namespace Shooter.Core.Tests
         [Test]
         public void SameTickOverwritesAndOlderTickThrows()
         {
-            var history = new StanceHistory();
+            var history = new StanceHistory<bool>();
             history.Record(10, false);
             history.Record(10, true);
 
@@ -67,7 +82,7 @@ namespace Shooter.Core.Tests
         [Test]
         public void OverwritesTheOldestWhenFull()
         {
-            var history = new StanceHistory(3);
+            var history = new StanceHistory<bool>(3);
             for (var tick = 1; tick <= 5; tick++)
             {
                 history.Record(tick, tick % 2 == 0);
@@ -84,7 +99,7 @@ namespace Shooter.Core.Tests
         [Test]
         public void HoldsTheStanceOfTheTickBeforePastTheFloatRange()
         {
-            var history = new StanceHistory();
+            var history = new StanceHistory<bool>();
             history.Record(_lateTick, false);
             history.Record(_lateTick + 1, true);
 
@@ -98,18 +113,18 @@ namespace Shooter.Core.Tests
         [Test]
         public void TheCompensatorKeepsTheDefaultsOfTheCore()
         {
-            var compensator = StanceHistory.NewCompensator();
+            var compensator = StanceHistory.NewCompensator<bool>();
 
             Assert.That(compensator.HistoryCapacity, Is.EqualTo(64));
             Assert.That(compensator.MaxRewindTicks, Is.EqualTo(12));
-            Assert.That(StanceHistory.NewCompensator(8, 3).HistoryCapacity, Is.EqualTo(8));
-            Assert.That(StanceHistory.NewCompensator(8, 3).MaxRewindTicks, Is.EqualTo(3));
+            Assert.That(StanceHistory.NewCompensator<bool>(8, 3).HistoryCapacity, Is.EqualTo(8));
+            Assert.That(StanceHistory.NewCompensator<bool>(8, 3).MaxRewindTicks, Is.EqualTo(3));
         }
 
         [Test]
-        public void TheCompensatorRewindsCrouchingWithoutInterpolating()
+        public void TheCompensatorRewindsTheStanceWithoutInterpolating()
         {
-            var compensator = StanceHistory.NewCompensator();
+            var compensator = StanceHistory.NewCompensator<bool>();
             compensator.Record(10, 1, Vector3.Zero, false);
             compensator.Record(11, 1, Vector3.UnitX, true);
 
@@ -119,9 +134,9 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
-        public void TheCompensatorGivesEachPlayerTheirOwnStanceHistory()
+        public void TheCompensatorGivesEachEntityItsOwnStanceHistory()
         {
-            var compensator = StanceHistory.NewCompensator(historyCapacity: 2);
+            var compensator = StanceHistory.NewCompensator<bool>(historyCapacity: 2);
             compensator.Record(1, 1, Vector3.Zero, true);
             compensator.Record(2, 2, Vector3.Zero, false);
             compensator.Record(3, 2, Vector3.Zero, true);

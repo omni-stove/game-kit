@@ -1,8 +1,9 @@
 using System;
 using NUnit.Framework;
 
-namespace Shooter.Core.Tests
+namespace GameKit.Core.Tests
 {
+    // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class HorizontalSpeedMeterTests
     {
         private const float _tick = 1f / 60f;

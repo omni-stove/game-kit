@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using GameKit.Core;
 using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
@@ -24,9 +25,19 @@ namespace Shooter.Runtime
         // 同じ攻撃元から続けて撃たれたときに弧を重ねず 1 本で出し直すための距離 (m)。動く相手の数発も 1 本にまとめる。
         private const float _sameSourceDistance = 1f;
 
+        [SerializeField, Min(0.01f)]
+        private float _seconds = DamageDirection.DefaultSeconds;
+
         private readonly List<Indicator> _indicators = new List<Indicator>();
 
         public override string ElementName => UxmlName;
+
+        // 0 以下や有限でない値は既定の秒数に戻す。弧が出た瞬間に消えたり、いつまでも残ったりしないように。
+        public float Seconds
+        {
+            get => _seconds > 0f && !float.IsInfinity(_seconds) ? _seconds : DamageDirection.DefaultSeconds;
+            set => _seconds = value;
+        }
 
         // 未設定なら Camera.main を基準にするのは、オフラインの PlayerCamera もオンラインの ViewCamera も MainCamera だから。
         public Transform Viewer { get; set; }
@@ -75,7 +86,7 @@ namespace Shooter.Runtime
             {
                 var indicator = _indicators[i];
                 indicator.Elapsed += step;
-                if (indicator.Elapsed >= DamageDirection.DefaultSeconds)
+                if (indicator.Elapsed >= Seconds)
                 {
                     RemoveArc(indicator);
                     _indicators.RemoveAt(i);
@@ -105,7 +116,7 @@ namespace Shooter.Runtime
 
         public float OpacityAt(int index)
         {
-            return DamageDirection.Opacity(_indicators[index].Elapsed, DamageDirection.DefaultSeconds);
+            return DamageDirection.Opacity(_indicators[index].Elapsed, Seconds);
         }
 
         protected override void OnBound(VisualElement element)
@@ -204,7 +215,7 @@ namespace Shooter.Runtime
 
                 arc.style.display = DisplayStyle.Flex;
                 arc.style.rotate = new Rotate(new Angle(degrees, AngleUnit.Degree));
-                arc.style.opacity = DamageDirection.Opacity(indicator.Elapsed, DamageDirection.DefaultSeconds);
+                arc.style.opacity = DamageDirection.Opacity(indicator.Elapsed, Seconds);
             }
         }
 

@@ -8,6 +8,10 @@ namespace GameKit.Core.Tests
         {
             typeof(HudFormat),
             typeof(HudNoticeKinds),
+            typeof(DamageDirection),
+            typeof(DamageFeedback),
+            typeof(DamageFeedbackSettings),
+            typeof(LowHealthChange),
         };
     }
 }

@@ -333,7 +333,7 @@ namespace Shooter.Tests.EditMode
             recoil.Kick(RecoilSpec(20f, 0f, 0f), 1, 0);
             _look.ApplyRecoil();
 
-            Assert.That(Mathf.DeltaAngle(0f, _pivot.localEulerAngles.x), Is.EqualTo(-Shooter.Core.LookAngles.DefaultMaxPitch).Within(1e-3f));
+            Assert.That(Mathf.DeltaAngle(0f, _pivot.localEulerAngles.x), Is.EqualTo(-GameKit.Core.LookAngles.DefaultMaxPitch).Within(1e-3f));
             Assert.That(_look.AppliedRecoilPitchUp, Is.EqualTo(5f).Within(1e-3f));
         }
 

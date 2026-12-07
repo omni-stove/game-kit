@@ -756,6 +756,61 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void PoseSourceMeasuresWithTheConfiguredWindowAndCap()
+        {
+            var body = CreateNetworkBody(out var source, out var animator);
+            try
+            {
+                animator.SpeedWindowSeconds = 0.2f;
+                animator.MaxMeasuredSpeed = 6f;
+                animator.TryBind();
+                animator.Refresh(0f);
+
+                Assert.That(animator.SpeedWindowSeconds, Is.EqualTo(0.2f));
+                Assert.That(animator.MaxMeasuredSpeed, Is.EqualTo(6f));
+
+                // 0.1 秒では窓が埋まらないので、まだ測らない。
+                body.transform.position += new Vector3(0.5f, 0f, 0f);
+                animator.Refresh(0.1f);
+                Assert.That(animator.MeasuredSpeed, Is.EqualTo(0f));
+
+                // 0.2 秒で 1m は 5 m/s
+                body.transform.position += new Vector3(0.5f, 0f, 0f);
+                animator.Refresh(0.1f);
+                Assert.That(source.LastSpeed, Is.EqualTo(5f).Within(1e-3f));
+
+                // 0.2 秒で 1.4m は 7 m/s だが、上限の 6 m/s で止める。
+                body.transform.position += new Vector3(0.7f, 0f, 0f);
+                animator.Refresh(0.1f);
+                body.transform.position += new Vector3(0.7f, 0f, 0f);
+                animator.Refresh(0.1f);
+                Assert.That(animator.MeasuredSpeed, Is.EqualTo(6f).Within(1e-3f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(body);
+            }
+        }
+
+        [Test]
+        public void AnUnusableSpeedWindowOrCapFallsBackToTheDefaults()
+        {
+            var body = CreateNetworkBody(out _, out var animator);
+            try
+            {
+                animator.SpeedWindowSeconds = 0f;
+                animator.MaxMeasuredSpeed = float.NaN;
+
+                Assert.That(animator.SpeedWindowSeconds, Is.EqualTo(HorizontalSpeedMeter.DefaultWindowSeconds));
+                Assert.That(animator.MaxMeasuredSpeed, Is.EqualTo(HorizontalSpeedMeter.DefaultMaxSpeed));
+            }
+            finally
+            {
+                Object.DestroyImmediate(body);
+            }
+        }
+
+        [Test]
         public void PoseSourceStateDrivesTheParameters()
         {
             var body = CreateNetworkBody(out var source, out var animator);

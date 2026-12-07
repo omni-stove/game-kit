@@ -12,6 +12,12 @@ namespace GameKit.Core.Tests
             typeof(HostileCandidate),
             typeof(HostileSelector),
             typeof(IPerceptionContributor),
+            typeof(AwarenessMeter),
+            typeof(AwarenessPosture),
+            typeof(AwarenessSighting),
+            typeof(AwarenessSpec),
+            typeof(StuckMonitor),
+            typeof(StuckRecovery),
         };
     }
 }

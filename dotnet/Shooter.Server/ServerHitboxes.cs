@@ -38,7 +38,7 @@ namespace Shooter.Server
             _motor = motor ?? MotorSpec.Default;
             _bodies = bodies ?? throw new ArgumentNullException(nameof(bodies));
             _world = world ?? throw new ArgumentNullException(nameof(world));
-            _lag = lag ?? StanceHistory.NewCompensator();
+            _lag = lag ?? StanceHistory.NewCompensator<bool>();
         }
 
         public int MaxRewindTicks => _lag.MaxRewindTicks;

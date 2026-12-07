@@ -1,9 +1,8 @@
 using System;
 using System.Numerics;
-using GameKit.Core;
 using GameKit.World;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     // 詰まる前は、最後に進めた地点から ProgressDistance 動けば進めたとみなす (追う目標が逃げていても誤って詰まりとしないため)。
     // 立て直しを始めた後は、基準点から経路の進む向き (分からなければ目的地の方向) へ ProgressDistance 以上動いたときだけ立ち直ったとみなす。

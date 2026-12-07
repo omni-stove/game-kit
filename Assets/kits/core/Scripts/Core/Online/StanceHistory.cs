@@ -1,21 +1,24 @@
 using System;
-using GameKit.Core;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
-    // 位置 (HitboxHistory) と違って補間しない。しゃがみはある tick で切り替わるもので、
-    // 途中の高さのカプセルはサーバーにもクライアントにも存在しないため。
-    public sealed class StanceHistory : IStanceHistory<bool>
+    // 生成の入口を総称でない型に置くのは、総称型の static メンバーは呼ぶ側が型引数を毎回書くことになるため。
+    public static class StanceHistory
     {
-        public static LagCompensator<bool> NewCompensator(
+        public static LagCompensator<TStance> NewCompensator<TStance>(
             int historyCapacity = HitboxHistory.DefaultCapacity,
-            int maxRewindTicks = LagCompensator<bool>.DefaultMaxRewindTicks)
+            int maxRewindTicks = LagCompensator<TStance>.DefaultMaxRewindTicks)
         {
-            return new LagCompensator<bool>(capacity => new StanceHistory(capacity), historyCapacity, maxRewindTicks);
+            return new LagCompensator<TStance>(capacity => new StanceHistory<TStance>(capacity), historyCapacity, maxRewindTicks);
         }
+    }
 
+    // 位置 (HitboxHistory) と違って補間しない。姿勢はある tick で切り替わるもので、
+    // 途中の姿勢 (半分しゃがんだカプセルなど) はサーバーにもクライアントにも存在しないため。
+    public sealed class StanceHistory<TStance> : IStanceHistory<TStance>
+    {
         private readonly int[] _ticks;
-        private readonly bool[] _crouched;
+        private readonly TStance[] _stances;
         private int _start;
 
         public int Capacity => _ticks.Length;
@@ -30,10 +33,10 @@ namespace Shooter.Core
             }
 
             _ticks = new int[capacity];
-            _crouched = new bool[capacity];
+            _stances = new TStance[capacity];
         }
 
-        public void Record(int tick, bool crouched)
+        public void Record(int tick, TStance stance)
         {
             if (Count > 0)
             {
@@ -45,7 +48,7 @@ namespace Shooter.Core
 
                 if (tick == _ticks[newest])
                 {
-                    _crouched[newest] = crouched;
+                    _stances[newest] = stance;
                     return;
                 }
             }
@@ -63,12 +66,12 @@ namespace Shooter.Core
             }
 
             _ticks[index] = tick;
-            _crouched[index] = crouched;
+            _stances[index] = stance;
         }
 
-        public bool TrySample(double tick, out bool crouched)
+        public bool TrySample(double tick, out TStance stance)
         {
-            crouched = false;
+            stance = default;
             if (Count == 0 || double.IsNaN(tick))
             {
                 return false;
@@ -94,7 +97,7 @@ namespace Shooter.Core
                 }
             }
 
-            crouched = _crouched[IndexOf(lo)];
+            stance = _stances[IndexOf(lo)];
             return true;
         }
 

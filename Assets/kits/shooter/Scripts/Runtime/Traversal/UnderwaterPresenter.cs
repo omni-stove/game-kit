@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
@@ -72,7 +73,7 @@ namespace Shooter.Runtime.Traversal
                 _swim = value ?? throw new ArgumentNullException(nameof(value));
                 if (_clock != null)
                 {
-                    _clock.Tuning = _swim;
+                    _clock.Tuning = _swim.Breath;
                 }
             }
         }
@@ -130,7 +131,7 @@ namespace Shooter.Runtime.Traversal
 
         public bool IsMuffled => _muffle != null && _muffle.enabled && IsEyeUnderwater;
 
-        private DrowningClock Clock => _clock ??= new DrowningClock(Swim);
+        private DrowningClock Clock => _clock ??= new DrowningClock(Swim.Breath);
 
         public static Texture2D CreatePlaceholder()
         {

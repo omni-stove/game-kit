@@ -1,8 +1,7 @@
 using System;
-using GameKit.Core;
 using GameKit.World;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     public enum LowHealthChange
     {

@@ -57,6 +57,12 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("足の IK の設定と姿勢ごとの重み。空なら入口 (GameContent) のもの、それも無ければ Resources の Presentation/CharacterFootPlacementSettings、それも無ければ既定のリグの骨と既定値で当てる")]
         private CharacterFootPlacementSettings _footPlacement;
 
+        [SerializeField, Min(0.001f), Tooltip("ネットの向こうのキャラの速さを測る窓 (秒)。この間に動いた距離から速さを出す。0 以下なら既定値")]
+        private float _speedWindowSeconds = HorizontalSpeedMeter.DefaultWindowSeconds;
+
+        [SerializeField, Min(0.001f), Tooltip("ネットの向こうのキャラの速さの上限 (m/s)。窓の間にこれより速く動いたら瞬間移動とみなして速さを 0 にする。0 以下なら既定値")]
+        private float _maxMeasuredSpeed = HorizontalSpeedMeter.DefaultMaxSpeed;
+
         private bool _warnedInvalidCoverTops;
 
         private CharacterFootPlacementSettings _footSettings;
@@ -84,7 +90,7 @@ namespace Shooter.Runtime
         private ICharacterMotorStateSource _motorSource;
         private MotorSpec _fallbackMotorSpec;
         private bool _warnedInvalidMotor;
-        private readonly HorizontalSpeedMeter _speedMeter = new HorizontalSpeedMeter();
+        private HorizontalSpeedMeter _speedMeter;
         private ViewRig _view;
         private Quaternion _rigTilt = Quaternion.identity;
         private bool _snapRigTilt;
@@ -207,7 +213,37 @@ namespace Shooter.Runtime
 
         public bool OwnsRig => _rig != null && _ownsRig;
 
-        public float MeasuredSpeed => _speedMeter.Speed;
+        public float MeasuredSpeed => SpeedMeter.Speed;
+
+        public float SpeedWindowSeconds
+        {
+            get => SpeedMeter.WindowSeconds;
+            set
+            {
+                _speedWindowSeconds = value;
+                _speedMeter = null;
+            }
+        }
+
+        public float MaxMeasuredSpeed
+        {
+            get => SpeedMeter.MaxSpeed;
+            set
+            {
+                _maxMeasuredSpeed = value;
+                _speedMeter = null;
+            }
+        }
+
+        // 使えない値で例外にせず既定値で測るのは、インスペクターの書き間違いで見た目の歩きが止まらないようにするため。
+        private HorizontalSpeedMeter SpeedMeter => _speedMeter ??= new HorizontalSpeedMeter(
+            UsableOr(_speedWindowSeconds, HorizontalSpeedMeter.DefaultWindowSeconds),
+            UsableOr(_maxMeasuredSpeed, HorizontalSpeedMeter.DefaultMaxSpeed));
+
+        private static float UsableOr(float value, float fallback)
+        {
+            return value > 0f && !float.IsInfinity(value) ? value : fallback;
+        }
 
         public Animator Animator => _animator;
 
@@ -327,7 +363,8 @@ namespace Shooter.Runtime
                 _motorSource = motorSource;
             }
 
-            _speedMeter.Reset();
+            // 測りかけの窓を捨てるのと一緒に、インスペクターで変えた窓と上限もここで読み直す。
+            _speedMeter = null;
 
             if (_mover != null)
             {
@@ -484,7 +521,7 @@ namespace Shooter.Runtime
             if (_source == CharacterAnimatorSource.Network)
             {
                 var position = transform.position;
-                _speedMeter.Sample(position.x, position.z, deltaSeconds);
+                SpeedMeter.Sample(position.x, position.z, deltaSeconds);
             }
 
             EnsurePose();
@@ -523,7 +560,7 @@ namespace Shooter.Runtime
                     input = ReadEnemy();
                     break;
                 case CharacterAnimatorSource.Network:
-                    input = _network.ReadPose(_speedMeter.Speed);
+                    input = _network.ReadPose(SpeedMeter.Speed);
                     break;
                 default:
                     throw new InvalidOperationException($"CharacterAnimator '{name}' has no state source; call TryBind first");

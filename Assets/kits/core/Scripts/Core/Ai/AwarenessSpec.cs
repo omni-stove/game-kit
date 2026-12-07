@@ -1,7 +1,6 @@
 using System;
-using GameKit.Core;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     public sealed class AwarenessSpec
     {
@@ -147,22 +146,6 @@ namespace Shooter.Core
         public float InvestigateLevel { get; }
         public float ArmedGainFactor { get; }
         public float LitGainFactor { get; }
-
-        // 爆発やリロードの音で上げないのは、爆発は当たれば撃たれたのと同じく交戦になり、リロードは銃声の後にしか鳴らないため。
-        public float HearingGain(string kind)
-        {
-            if (SoundCueKinds.Is(kind, SoundCueKinds.Gunshot))
-            {
-                return GunshotGain;
-            }
-
-            if (SoundCueKinds.Is(kind, SoundCueKinds.Footstep))
-            {
-                return FootstepGain;
-            }
-
-            return 0f;
-        }
 
         public float PostureFactor(AwarenessPosture posture)
         {
