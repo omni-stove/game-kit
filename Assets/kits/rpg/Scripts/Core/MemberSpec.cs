@@ -24,7 +24,7 @@ namespace Rpg.Core
             DescriptionKey = SpecGuard.NameKey(descriptionKey);
             VisualId = SpecGuard.ReferenceId(visualId);
             Level = SpecGuard.AtLeast(level, 1, nameof(level));
-            Stats = ContentGuard.Stats(stats, nameof(stats));
+            Stats = StatValues.Listed(stats, nameof(stats));
             SkillIds = SpecLists.Ids(skillIds, false, nameof(skillIds));
             Equipment = SpecLists.Copy(equipment, nameof(equipment));
             var slots = new HashSet<string>(StringComparer.Ordinal);
@@ -55,7 +55,7 @@ namespace Rpg.Core
 
         public StatValue FindStat(string statId)
         {
-            return ContentGuard.FindStat(Stats, statId);
+            return StatValues.Find(Stats, statId);
         }
     }
 }

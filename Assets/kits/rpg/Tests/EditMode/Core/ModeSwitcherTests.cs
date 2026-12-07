@@ -173,10 +173,10 @@ namespace Rpg.Core.Tests
         [TestCase(ModeKind.Field, ModeKind.Field, false)]
         public void CanSwitchFollowsTheFieldHub(ModeKind from, ModeKind to, bool expected)
         {
-            Assert.That(ModeSwitcher.CanSwitch(from, to), Is.EqualTo(expected));
+            Assert.That(ModeRules.CanSwitch(from, to), Is.EqualTo(expected));
         }
 
-        private sealed class RecordingMode : IMode
+        private sealed class RecordingMode : GameKit.Core.IMode<ModeKind, Game>
         {
             private readonly List<string> _log;
             private readonly string _tag;

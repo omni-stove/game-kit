@@ -6,13 +6,15 @@ namespace Rpg.Core
 {
     public sealed class Game
     {
+        private readonly ModeSwitcher<ModeKind, Game> _modes;
+
         public Game(Content content)
         {
             Content = content ?? throw new ArgumentNullException(nameof(content));
             Party = new Party(content);
             Inventory = new Inventory(content.ItemCatalog);
             Flags = new StoryFlags();
-            Modes = new ModeSwitcher(this);
+            _modes = new ModeSwitcher<ModeKind, Game>(this, ModeKind.Field, ModeRules.CanSwitch);
 
             var start = content.Rules.Start;
             foreach (var memberId in start.Members)
@@ -46,7 +48,8 @@ namespace Rpg.Core
 
         public StoryFlags Flags { get; }
 
-        public ModeSwitcher Modes { get; }
+        // 切り替えは戦う相手の出し入れと一緒に行うので、外には差し込みと今のモードだけを見せる。
+        public IModeRegistry<ModeKind, Game> Modes => _modes;
 
         public int Money { get; private set; }
 
@@ -131,7 +134,7 @@ namespace Rpg.Core
                 return ModeSwitchResult.NotAllowed;
             }
 
-            return Modes.Switch(ModeKind.Battle, null, () => Encounter = troop);
+            return Result(_modes.Switch(ModeKind.Battle, null, () => Encounter = troop));
         }
 
         public ModeSwitchResult EndBattle()
@@ -141,7 +144,7 @@ namespace Rpg.Core
 
         public ModeSwitchResult OpenMenu()
         {
-            return Modes.Switch(ModeKind.Menu);
+            return Result(_modes.Switch(ModeKind.Menu));
         }
 
         public ModeSwitchResult CloseMenu()
@@ -151,14 +154,15 @@ namespace Rpg.Core
 
         public void Tick(float deltaSeconds)
         {
-            Modes.Tick(deltaSeconds);
+            _modes.Tick(deltaSeconds);
         }
 
         // 保存から読み直した値に入れ替える。値は GameSaveJson が確かめ終えてから渡すので、途中で失敗して半端な状態にならない。
         internal void Restore(
             int money, string mapId, int x, int y, IReadOnlyList<PartyMember> members, IReadOnlyList<InventoryEntry> stacks, IReadOnlyDictionary<string, int> flags)
         {
-            Modes.ResetToField(() => Encounter = null, () =>
+            // 読み込みは戦闘やメニューの途中でも起こるので、決まった道筋を通らずにフィールドへ戻す。
+            _modes.Reset(ModeKind.Field, () => Encounter = null, () =>
             {
                 Party.Replace(members);
                 Inventory.Replace(stacks);
@@ -179,12 +183,27 @@ namespace Rpg.Core
 
         private ModeSwitchResult Leave(ModeKind kind)
         {
-            if (Modes.Current != kind)
+            if (_modes.Current != kind)
             {
                 return ModeSwitchResult.NotAllowed;
             }
 
-            return Modes.Switch(ModeKind.Field, () => Encounter = null);
+            return Result(_modes.Switch(ModeKind.Field, () => Encounter = null));
+        }
+
+        private static ModeSwitchResult Result(ModeSwitchOutcome outcome)
+        {
+            switch (outcome)
+            {
+                case ModeSwitchOutcome.Switched:
+                    return ModeSwitchResult.Switched;
+                case ModeSwitchOutcome.AlreadyThere:
+                    return ModeSwitchResult.AlreadyThere;
+                case ModeSwitchOutcome.Busy:
+                    return ModeSwitchResult.Busy;
+                default:
+                    return ModeSwitchResult.NotAllowed;
+            }
         }
     }
 }

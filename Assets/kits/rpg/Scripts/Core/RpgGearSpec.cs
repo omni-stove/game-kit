@@ -25,7 +25,7 @@ namespace Rpg.Core
             DescriptionKey = SpecGuard.NameKey(descriptionKey);
             IconId = SpecGuard.ReferenceId(iconId);
             Price = SpecGuard.NonNegative(price, nameof(price));
-            MaxStack = ItemLimits.MaxStack(maxStack, nameof(maxStack));
+            MaxStack = ItemSpec.CheckMaxStack(maxStack, nameof(maxStack));
 
             // 同じステータスを同じ種類で 2 度変える誤りは GearItemSpec が断るので、ここで作って引数名を付けたまま断らせる。
             Gear = new GearItemSpec(Id, Kind, modifiers);

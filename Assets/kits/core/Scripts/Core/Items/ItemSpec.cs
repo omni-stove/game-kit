@@ -32,7 +32,7 @@ namespace GameKit.Core
             Id = SpecGuard.LowercaseUuid(id, nameof(id));
             NameKey = SpecGuard.NameKey(nameKey);
             IconId = SpecGuard.ReferenceId(iconId);
-            MaxStack = Between(maxStack, 1, MaxStackLimit, nameof(maxStack));
+            MaxStack = CheckMaxStack(maxStack, nameof(maxStack));
             MaxCarried = SpecGuard.NonNegative(maxCarried, nameof(maxCarried));
             Weight = SpecGuard.NonNegativeFinite(weight, nameof(weight));
             Width = Between(width, 1, MaxSize, nameof(width));
@@ -105,6 +105,12 @@ namespace GameKit.Core
             where T : class, IItemPart
         {
             return TryGetPart<T>(out var part) ? part : null;
+        }
+
+        // ジャンルの道具の Spec は ItemSpec を後で作るので、そのときに断ると道具の一覧のどの項目かを示せない。先に同じ検査を項目名付きで通せるようにする。
+        public static int CheckMaxStack(int maxStack, string paramName)
+        {
+            return Between(maxStack, 1, MaxStackLimit, paramName);
         }
 
         public int WidthWhen(bool rotated) => rotated ? Height : Width;

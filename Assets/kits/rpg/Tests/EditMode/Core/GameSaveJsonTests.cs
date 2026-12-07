@@ -188,7 +188,7 @@ namespace Rpg.Core.Tests
             return game;
         }
 
-        private sealed class MapRecordingMode : IMode
+        private sealed class MapRecordingMode : GameKit.Core.IMode<ModeKind, Game>
         {
             public MapRecordingMode(ModeKind kind)
             {
