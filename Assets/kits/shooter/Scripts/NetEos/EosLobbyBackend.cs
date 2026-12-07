@@ -110,6 +110,17 @@ namespace Shooter.NetEos
 
         public void SearchLobbies(string bucketId, int maxResults, Action<IReadOnlyList<LobbyInfo>, string> done)
         {
+            SearchLobbies(bucketId, maxResults, Array.Empty<GameKit.Core.LobbyAttribute>(), done);
+        }
+
+        public void SearchLobbies(
+            string bucketId, int maxResults, IReadOnlyList<GameKit.Core.LobbyAttribute> equalTo, Action<IReadOnlyList<LobbyInfo>, string> done)
+        {
+            if (equalTo == null)
+            {
+                throw new ArgumentNullException(nameof(equalTo));
+            }
+
             if (done == null)
             {
                 throw new ArgumentNullException(nameof(done));
@@ -144,6 +155,28 @@ namespace Shooter.NetEos
                 search.Release();
                 done(null, "setting the EOS lobby search bucket failed: " + result);
                 return;
+            }
+
+            foreach (var attribute in equalTo)
+            {
+                var equalOptions = new LobbySearchSetParameterOptions
+                {
+                    Parameter = new AttributeData
+                    {
+                        Key = attribute.Key,
+                        Value = attribute.IsText
+                            ? new AttributeDataValue { AsUtf8 = attribute.Text }
+                            : new AttributeDataValue { AsInt64 = attribute.Number },
+                    },
+                    ComparisonOp = ComparisonOp.Equal,
+                };
+                result = search.SetParameter(ref equalOptions);
+                if (result != Result.Success)
+                {
+                    search.Release();
+                    done(null, "setting the EOS lobby search parameter " + attribute.Key + " failed: " + result);
+                    return;
+                }
             }
 
             var findOptions = new LobbySearchFindOptions { LocalUserId = _localUserId };

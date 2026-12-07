@@ -892,6 +892,12 @@ namespace GameKit.Core.Tests
                 Later(() => done(null, LobbyBackendErrors.NotSupported));
             }
 
+            public void SearchLobbies(
+                string bucketId, int maxResults, IReadOnlyList<LobbyAttribute> equalTo, Action<IReadOnlyList<LobbyInfo>, string> done)
+            {
+                Later(() => done(null, LobbyBackendErrors.NotSupported));
+            }
+
             public void CreateMemberLobby(
                 string bucketId, int maxMembers, IReadOnlyList<LobbyAttribute> attributes, Action<LobbyInfo, string> done)
             {

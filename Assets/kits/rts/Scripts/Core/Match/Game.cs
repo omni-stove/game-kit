@@ -103,6 +103,13 @@ namespace Rts.Core
         // 次の刻みの頭で、前の刻みのイベントだけを外す。刻みの外で起きたことを、読まれる前に消さないため。
         public IReadOnlyList<MatchEvent> Events => _events;
 
+        // 最後に前の刻みのイベントを外した刻み。Advance で進めた 2 刻み目以降は外さないので、ここは変わらない。
+        // 自分のイベントを持つ仕組み (RtsEconomy など) が、Events と同じ刻みで前の刻みの分を外すために読む。
+        public int EventsClearedTick { get; private set; }
+
+        // 刻みを進めている途中か。刻みの外で起きたイベントを、次の刻みの頭で外さずに残すために、仕組みが読む。
+        public bool Stepping => _stepping;
+
         // 次の刻みの頭で入れる。刻みの途中で出しても、その刻みの結果は変わらない。
         public void Issue(Command command)
         {
@@ -179,6 +186,11 @@ namespace Rts.Core
                 }
 
                 Tick++;
+                if (clearPrevious)
+                {
+                    EventsClearedTick = Tick;
+                }
+
                 ApplyCommands();
                 StepOrders();
                 foreach (var system in Setup.Systems)

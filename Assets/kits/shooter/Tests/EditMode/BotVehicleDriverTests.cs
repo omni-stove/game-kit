@@ -215,6 +215,77 @@ namespace Shooter.Tests.EditMode
             Assert.Throws<System.ArgumentOutOfRangeException>(() => _driver.Drive(float.NaN));
         }
 
+        [Test]
+        public void WithoutSettingsTheStandInHasTheDefaultSize()
+        {
+            _driver.SetRoute(Route(false, new Vector3(0f, 0f, 30f)));
+            _driver.Drive(0.02f);
+
+            var standIn = _vehicle.Seats[0].Occupant;
+            Assert.That(_driver.Settings, Is.Null);
+            Assert.That(standIn.ClearanceRadius, Is.EqualTo(BotVehicleDriverSettings.DefaultStandInClearanceRadius));
+            Assert.That(standIn.ClearanceHeight, Is.EqualTo(BotVehicleDriverSettings.DefaultStandInClearanceHeight));
+            Assert.That(BotVehicleDriverSettings.DefaultStandInClearanceRadius, Is.EqualTo(0.4f));
+            Assert.That(BotVehicleDriverSettings.DefaultStandInClearanceHeight, Is.EqualTo(1.8f));
+        }
+
+        [Test]
+        public void TheStandInSizeIsReadFromTheSettings()
+        {
+            var settings = ScriptableObject.CreateInstance<BotVehicleDriverSettings>();
+            _created.Add(settings);
+            settings.StandInClearanceRadius = 0.6f;
+            settings.StandInClearanceHeight = 2.2f;
+            _driver.Settings = settings;
+            _driver.SetRoute(Route(false, new Vector3(0f, 0f, 30f)));
+
+            _driver.Drive(0.02f);
+
+            var standIn = _vehicle.Seats[0].Occupant;
+            Assert.That(_driver.Settings, Is.SameAs(settings));
+            Assert.That(standIn.ClearanceRadius, Is.EqualTo(0.6f));
+            Assert.That(standIn.ClearanceHeight, Is.EqualTo(2.2f));
+            Assert.That(_driver.StandInClearanceRadius, Is.EqualTo(0.6f));
+            Assert.That(_driver.StandInClearanceHeight, Is.EqualTo(2.2f));
+        }
+
+        [Test]
+        public void TheSettingsRejectAStandInSizeThatIsNotPositive()
+        {
+            var settings = ScriptableObject.CreateInstance<BotVehicleDriverSettings>();
+            _created.Add(settings);
+
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => settings.StandInClearanceRadius = 0f);
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => settings.StandInClearanceHeight = float.NaN);
+            Assert.That(settings.StandInClearanceRadius, Is.EqualTo(BotVehicleDriverSettings.DefaultStandInClearanceRadius));
+            Assert.That(settings.StandInClearanceHeight, Is.EqualTo(BotVehicleDriverSettings.DefaultStandInClearanceHeight));
+        }
+
+        [Test]
+        public void ABrokenStandInSizeInTheAssetFallsBackToTheDefault()
+        {
+            var settings = ScriptableObject.CreateInstance<BotVehicleDriverSettings>();
+            _created.Add(settings);
+            var serialized = new UnityEditor.SerializedObject(settings);
+            serialized.FindProperty("_standInClearanceRadius").floatValue = -1f;
+            serialized.FindProperty("_standInClearanceHeight").floatValue = float.PositiveInfinity;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            _driver.Settings = settings;
+
+            Assert.That(_driver.StandInClearanceRadius, Is.EqualTo(BotVehicleDriverSettings.DefaultStandInClearanceRadius));
+            Assert.That(_driver.StandInClearanceHeight, Is.EqualTo(BotVehicleDriverSettings.DefaultStandInClearanceHeight));
+        }
+
+        [Test]
+        public void TheSettingsAssetHasAMenu()
+        {
+            var menu = System.Reflection.CustomAttributeExtensions.GetCustomAttribute<CreateAssetMenuAttribute>(typeof(BotVehicleDriverSettings));
+
+            Assert.That(menu, Is.Not.Null);
+            Assert.That(menu.menuName, Is.EqualTo("GameKit/Bot Vehicle Driver Settings"));
+        }
+
         private VehicleRoute Route(bool loop, params Vector3[] positions)
         {
             var route = new GameObject("Route").AddComponent<VehicleRoute>();

@@ -318,11 +318,13 @@ namespace Shooter.Server.Tests
 
             var attributes = _backend.CreatedAttributes;
             Assert.That(attributes, Has.Some.Matches<LobbyAttribute>(a => a.Key == ServerLobby.PrivateKey && a.Number == 1));
-            Assert.That(attributes, Has.Some.Matches<LobbyAttribute>(a => a.Key == ServerLobby.JoinCodeKey && a.Text == "FRIENDS"));
+            Assert.That(
+                attributes, Has.Some.Matches<LobbyAttribute>(a => a.Key == ServerLobby.JoinCodeHashKey && a.Text == JoinCode.Hash("FRIENDS")));
+            Assert.That(attributes, Has.None.Matches<LobbyAttribute>(a => a.IsText && a.Text.Contains("FRIENDS")));
 
             var lobby = new LobbyInfo("l1", _server, _backend.CreatedMaxMembers, new[] { _server }, attributes);
             Assert.That(lobby.IsPrivate, Is.True);
-            Assert.That(lobby.JoinCode, Is.EqualTo("FRIENDS"));
+            Assert.That(lobby.JoinCodeHash, Is.EqualTo(JoinCode.Hash("FRIENDS")));
             Assert.That(LobbySelector.ServerRejection(lobby, "0.3.0"), Is.EqualTo("private"));
             Assert.That(LobbySelector.PickServer(new[] { lobby }, "0.3.0"), Is.Null);
         }
@@ -335,7 +337,7 @@ namespace Shooter.Server.Tests
             _backend.CompleteLogin(_server);
 
             Assert.That(_backend.CreatedAttributes, Has.None.Matches<LobbyAttribute>(a => a.Key == ServerLobby.PrivateKey));
-            Assert.That(_backend.CreatedAttributes, Has.None.Matches<LobbyAttribute>(a => a.Key == ServerLobby.JoinCodeKey));
+            Assert.That(_backend.CreatedAttributes, Has.None.Matches<LobbyAttribute>(a => a.Key == ServerLobby.JoinCodeHashKey));
         }
 
         [Test]

@@ -628,12 +628,12 @@ namespace Shooter.Protocol.Tests
         public void ConnectRejectedAndServerDisconnectingCarryTheNoticeReason()
         {
             var rejected = ToClient<ConnectRejectedMessage>(
-                new ConnectRejectedMessage { Reason = DisconnectNotice.VersionMismatchReason("1.2.3") });
+                new ConnectRejectedMessage { Reason = MatchProtocol.DisconnectReasons.VersionMismatch("1.2.3") });
             var stopping = ToClient<ServerDisconnectingMessage>(
-                new ServerDisconnectingMessage { Reason = DisconnectNotice.ServerStoppedReason });
+                new ServerDisconnectingMessage { Reason = MatchProtocol.DisconnectReasons.ServerStopped });
 
-            Assert.That(rejected.Reason, Is.EqualTo(DisconnectNotice.VersionMismatchReason("1.2.3")));
-            Assert.That(stopping.Reason, Is.EqualTo(DisconnectNotice.ServerStoppedReason));
+            Assert.That(rejected.Reason, Is.EqualTo(MatchProtocol.DisconnectReasons.VersionMismatch("1.2.3")));
+            Assert.That(stopping.Reason, Is.EqualTo(MatchProtocol.DisconnectReasons.ServerStopped));
         }
 
         [Test]

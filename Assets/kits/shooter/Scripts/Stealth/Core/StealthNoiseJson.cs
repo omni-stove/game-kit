@@ -31,6 +31,7 @@ namespace Shooter.Core
         public const string DisabledSecondsItem = "disabledSeconds";
         public const string MaxHealthItem = "maxHealth";
         public const string DisableRadiusItem = "disableRadius";
+        public const string SearchIntervalSecondsItem = "searchIntervalSeconds";
 
         public const string DurationSecondsItem = "durationSeconds";
         public const string RadiusItem = "radius";
@@ -88,6 +89,7 @@ namespace Shooter.Core
             DisabledSecondsItem,
             MaxHealthItem,
             DisableRadiusItem,
+            SearchIntervalSecondsItem,
         };
 
         // 視野を入れないのは、カメラの視野 (securityCamera.fieldOfViewDegrees) をそのまま気づきの視野にするため。
@@ -195,6 +197,7 @@ namespace Shooter.Core
             var disabledSeconds = camera.ReadFloat(DisabledSecondsItem, defaults.DisabledSeconds);
             var maxHealth = camera.ReadInt(MaxHealthItem, defaults.MaxHealth);
             var disableRadius = camera.ReadFloat(DisableRadiusItem, defaults.DisableRadius);
+            var searchIntervalSeconds = camera.ReadFloat(SearchIntervalSecondsItem, defaults.SearchIntervalSeconds);
             var awarenessFields = camera.Object(AwarenessItem, CameraAwarenessItemNames);
 
             AwarenessSpec awareness;
@@ -228,7 +231,8 @@ namespace Shooter.Core
                     disableHoldSeconds,
                     disabledSeconds,
                     maxHealth,
-                    disableRadius);
+                    disableRadius,
+                    searchIntervalSeconds);
             }
             catch (ArgumentException e)
             {

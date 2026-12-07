@@ -59,6 +59,7 @@ namespace Shooter.Runtime
             }
 
             var previous = Current;
+            var previousIgnoresSaves = IgnoresSaves;
             Select(launch);
             try
             {
@@ -67,6 +68,7 @@ namespace Shooter.Runtime
             catch
             {
                 Current = previous;
+                IgnoresSaves = previousIgnoresSaves;
                 throw;
             }
 

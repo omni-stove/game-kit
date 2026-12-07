@@ -581,7 +581,7 @@ namespace Shooter.Server.Tests
 
             Advance(5f);
             Assert.That(_control.Kicks.Select(k => k.Connection.Value), Is.EqualTo(new ulong[] { 2 }));
-            Assert.That(_control.Kicks[0].Reason, Is.EqualTo(DisconnectNotice.IdleKickedReason));
+            Assert.That(_control.Kicks[0].Reason, Is.EqualTo(Shooter.Protocol.MatchProtocol.DisconnectReasons.IdleKicked));
 
             Advance(15.5f);
 
@@ -626,7 +626,7 @@ namespace Shooter.Server.Tests
             AdvanceKeeping(30f, 2, 3);
 
             Assert.That(_control.Kicks.Select(k => k.Connection.Value), Is.EqualTo(new ulong[] { 1 }));
-            Assert.That(_control.Kicks[0].Reason, Is.EqualTo(DisconnectNotice.IdleKickedReason));
+            Assert.That(_control.Kicks[0].Reason, Is.EqualTo(Shooter.Protocol.MatchProtocol.DisconnectReasons.IdleKicked));
             Assert.That(_log.ToString(), Does.Contain("[Match] idle kick player=1 client=1 after=40s"));
         }
 

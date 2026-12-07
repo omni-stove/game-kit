@@ -140,14 +140,15 @@ namespace Rts.Tests
 
             _voice.Tick(0f);
 
-            Assert.That(MinimapPixel(_bridge), Is.EqualTo((Color32)VoiceFlash.FlashColor));
+            Assert.That(MinimapPixel(_bridge), Is.EqualTo((Color32)LookColors.DefaultVoiceFlash));
+            Assert.That(_voice.Flash.Color, Is.EqualTo(_bootstrap.Look.Colors.VoiceFlash));
 
             _voice.Tick(VoiceControl.DefaultFlashSeconds + 0.1f);
 
             Assert.That(_voice.Flash.IsActive, Is.False);
             Assert.That(_voice.Flash.Mark, Is.Null);
             Assert.That(piece.Find(VoiceFlash.RingNamePrefix + TestMatches.BlueSoldier), Is.Null);
-            Assert.That(MinimapPixel(_bridge), Is.EqualTo((Color32)Palette.LandmarkColor));
+            Assert.That(MinimapPixel(_bridge), Is.EqualTo((Color32)LookColors.DefaultLandmark));
         }
 
         [Test]

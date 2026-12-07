@@ -26,7 +26,9 @@ namespace Action3D.Core
         private readonly Dictionary<string, int> _bestCoins = new Dictionary<string, int>(StringComparer.Ordinal);
         private readonly HashSet<string> _coinsTaken = new HashSet<string>(StringComparer.Ordinal);
         private readonly List<Enemy> _enemies = new List<Enemy>();
-        private string _memorySave;
+
+        // 読めなかったセーブの上に書かないのは、読めないのが置き場の一時の失敗でも中身の誤りでも、書き潰すと元のセーブを取り戻せなくなるため。
+        private bool _saveUnreadable;
 
         // ステージに入るたびに増やす。イベントの受け手が Restart を呼んだり、星や扉でステージが替わったりしたら、その刻みの残りを打ち切るのに使う。
         private int _generation;
@@ -41,6 +43,7 @@ namespace Action3D.Core
             Enemies = new ReadOnlyCollection<Enemy>(_enemies);
             Player = new Player(content.Spec, content.World.Hub.Start);
             Invulnerability = new HitInvulnerability(content.Spec.BlinkSeconds);
+            Load();
             Begin();
         }
 
@@ -79,7 +82,6 @@ namespace Action3D.Core
 
         public WorldSpec World => Content.World;
 
-        // 今いるステージの定義。
         public StageSpec Current { get; private set; }
 
         // 今いるステージの当たり。ステージに入るたびに作り直す。
@@ -92,7 +94,6 @@ namespace Action3D.Core
 
         public int Lives { get; private set; }
 
-        // 今のステージに入ってから取ったコインの数。
         public int Coins { get; private set; }
 
         public IReadOnlyList<Enemy> Enemies { get; }
@@ -103,7 +104,6 @@ namespace Action3D.Core
 
         public int StarCount => _stars.Count;
 
-        // 最後に読めたか書けたセーブ。まだ無ければ null。
         public Progress LastSave { get; private set; }
 
         // 体力を失った後の無敵の残りと、その間の点滅の位相。
@@ -118,7 +118,6 @@ namespace Action3D.Core
             return starId != null && _stars.Contains(starId);
         }
 
-        // 今のステージに入ってから取ったコインか。
         public bool IsCoinTaken(string coinId)
         {
             return coinId != null && _coinsTaken.Contains(coinId);
@@ -134,7 +133,6 @@ namespace Action3D.Core
             return door.IsOpenWith(_stars.Count);
         }
 
-        // そのステージで星を取ったときに持っていたコインの最高数。
         public int BestCoins(string stageId)
         {
             return stageId != null && _bestCoins.TryGetValue(stageId, out var coins) ? coins : 0;
@@ -151,10 +149,31 @@ namespace Action3D.Core
             StepOnce(input);
         }
 
-        // 残機を戻し、セーブを読み直してハブから遊び直す。負けた後に続けるときに呼ぶ。
+        // 残機を戻してハブから遊び直す。負けた後に続けるときに呼ぶ。
+        // セーブを読み直さないのは、置き場に書けなかった星や、読めなかったセーブの上で取った星はこの Game の中にしか無く、読み直すと消えるため。
         public void Restart()
         {
             Begin();
+        }
+
+        private void Load()
+        {
+            var progress = ReadSave(out _saveUnreadable);
+            LastSave = progress;
+            if (progress == null)
+            {
+                return;
+            }
+
+            foreach (var star in progress.Stars)
+            {
+                _stars.Add(star);
+            }
+
+            foreach (var pair in progress.BestCoins)
+            {
+                _bestCoins[pair.Key] = pair.Value;
+            }
         }
 
         private void Begin()
@@ -163,24 +182,6 @@ namespace Action3D.Core
             ElapsedSeconds = 0.0;
             Lives = Spec.Lives;
             Health = new Health(Spec.MaxHealth);
-            _stars.Clear();
-            _bestCoins.Clear();
-
-            var progress = ReadSave();
-            LastSave = progress;
-            if (progress != null)
-            {
-                foreach (var star in progress.Stars)
-                {
-                    _stars.Add(star);
-                }
-
-                foreach (var pair in progress.BestCoins)
-                {
-                    _bestCoins[pair.Key] = pair.Value;
-                }
-            }
-
             Enter(World.Hub, null);
         }
 
@@ -471,15 +472,15 @@ namespace Action3D.Core
 
         private void Save()
         {
-            var progress = new Progress(_stars, _bestCoins);
-            var text = ProgressJson.Write(progress);
-            if (_storage == null)
+            if (_saveUnreadable)
             {
-                _memorySave = text;
+                Write(Log.SaveNotWritten(_slot, _stars.Count));
+                return;
             }
-            else if (!SaveText.Write(_storage, _slot, text, reason => Write(Log.SaveFailed(reason))))
+
+            var progress = new Progress(_stars, _bestCoins);
+            if (_storage != null && !SaveText.Write(_storage, _slot, ProgressJson.Write(progress), reason => Write(Log.SaveFailed(reason))))
             {
-                // 書けなくても遊びは止めない。取った星はこの Game の中には残る。
                 return;
             }
 
@@ -488,29 +489,27 @@ namespace Action3D.Core
             Saved?.Invoke(progress);
         }
 
-        private Progress ReadSave()
+        // 置き場に何も無いときと読めなかったときはどちらも null を返すので、読めなかったことは unreadable で分ける。
+        private Progress ReadSave(out bool unreadable)
         {
-            void Rejected(string reason) => Write(Log.SaveRejected(reason));
-            Progress Parse(string text) => ProgressJson.Read(text, _slot, World);
-            if (_storage != null)
-            {
-                return SaveText.Read(_storage, _slot, Parse, Rejected);
-            }
-
-            if (_memorySave == null)
+            unreadable = false;
+            if (_storage == null)
             {
                 return null;
             }
 
-            try
-            {
-                return Parse(_memorySave);
-            }
-            catch (FormatException e)
-            {
-                Rejected(e.Message);
-                return null;
-            }
+            var failed = false;
+            var progress = SaveText.Read(
+                _storage,
+                _slot,
+                text => ProgressJson.Read(text, _slot, World, reason => Write(Log.SaveLeftOut(reason))),
+                reason =>
+                {
+                    failed = true;
+                    Write(Log.SaveRejected(reason));
+                });
+            unreadable = failed;
+            return progress;
         }
 
         private void End(Outcome outcome)

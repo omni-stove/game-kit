@@ -235,7 +235,7 @@ namespace Shooter.NetV2
             }
 
             var reason = !string.IsNullOrEmpty(_serverReason) ? _serverReason : transportReason;
-            Notice = DisconnectNotice.Classify(reason, wasConnected, ClientVersion);
+            Notice = DisconnectNotice.Classify(reason, wasConnected, ClientVersion, MatchProtocol.DisconnectReasons);
             Disconnected?.Invoke(Notice);
         }
 

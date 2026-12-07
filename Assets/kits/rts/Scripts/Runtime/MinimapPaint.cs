@@ -10,18 +10,21 @@ namespace Rts.Runtime
     // core のミニマップ (GridMinimap) を試合の様子で塗る。地形の色に、霧・陣営の色のユニットと建物・資源・目印を重ねる。
     public static class MinimapPaint
     {
-        public static void Repaint(GridMinimap minimap, StandardMatch match, string factionId)
+        // colors が null なら既定の色 (LookColors.Default) で塗る。
+        public static void Repaint(GridMinimap minimap, StandardMatch match, string factionId, LookColors colors = null)
         {
             _ = minimap ?? throw new ArgumentNullException(nameof(minimap));
-            Paint(minimap.Pixels, match, factionId);
+            Paint(minimap.Pixels, match, factionId, colors);
             minimap.Apply();
         }
 
         // 画素の並びは GridMinimapLayout.PixelIndex と同じ。
-        public static void Paint(Color32[] pixels, StandardMatch match, string factionId)
+        public static void Paint(Color32[] pixels, StandardMatch match, string factionId, LookColors colors = null)
         {
             _ = pixels ?? throw new ArgumentNullException(nameof(pixels));
             _ = match ?? throw new ArgumentNullException(nameof(match));
+            colors ??= LookColors.Default;
+            var teams = Palette.Teams;
             var game = match.Game;
             var width = game.Map.Width;
             var height = game.Map.Height;
@@ -36,10 +39,10 @@ namespace Rts.Runtime
                 {
                     var cell = new Cell(x, y);
                     var visibility = match.Battle.VisibilityAt(factionId, cell);
-                    var color = Palette.Terrain(game.Content, game.Grid.At(cell).Id);
+                    var color = colors.Terrain(game.Content, game.Grid.At(cell).Id);
                     pixels[PixelIndex(width, height, cell)] = visibility == CrowdVisibility.Unseen
-                        ? (Color32)Palette.FogColor
-                        : (Color32)(visibility == CrowdVisibility.Seen ? Palette.Shade(color, Palette.ExploredShade) : color);
+                        ? (Color32)colors.Fog
+                        : (Color32)(visibility == CrowdVisibility.Seen ? colors.Explored(color) : color);
                 }
             }
 
@@ -47,7 +50,7 @@ namespace Rts.Runtime
             {
                 if (!site.Depleted && match.Battle.VisibilityAt(factionId, site.Cell) != CrowdVisibility.Unseen)
                 {
-                    pixels[PixelIndex(width, height, site.Cell)] = Palette.SiteColor;
+                    pixels[PixelIndex(width, height, site.Cell)] = colors.Site;
                 }
             }
 
@@ -58,7 +61,7 @@ namespace Rts.Runtime
                     continue;
                 }
 
-                Color32 color = Palette.Faction(game, building.FactionId);
+                Color32 color = Palette.Faction(teams, game, building.FactionId);
                 for (var y = building.Cell.Y; y < building.Cell.Y + building.Spec.Height; y++)
                 {
                     for (var x = building.Cell.X; x < building.Cell.X + building.Spec.Width; x++)
@@ -77,13 +80,13 @@ namespace Rts.Runtime
                 var cell = Cell.Containing(unit.Position);
                 if (unit.Alive && game.Grid.Contains(cell) && Sees(match, factionId, unit.FactionId, unit.Id))
                 {
-                    pixels[PixelIndex(width, height, cell)] = Palette.Faction(game, unit.FactionId);
+                    pixels[PixelIndex(width, height, cell)] = Palette.Faction(teams, game, unit.FactionId);
                 }
             }
 
             foreach (var landmark in game.Map.Landmarks)
             {
-                pixels[PixelIndex(width, height, landmark.Cell)] = Palette.LandmarkColor;
+                pixels[PixelIndex(width, height, landmark.Cell)] = colors.Landmark;
             }
         }
 

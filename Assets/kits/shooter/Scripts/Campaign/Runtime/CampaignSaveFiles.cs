@@ -59,9 +59,12 @@ namespace Shooter.Runtime
         }
 
         // "-backup<N>" で終わる Id は、別のミッションのセーブの世代と同じスロット名になるので使えない。
+        // Id が "-backup1" のように始まると本体が "campaign-" と読まれて IsBodySlot を通るが、Core はこの名前を本体に使えないので、Core の判定も合わせる。
         public static bool IsUsableMissionId(string missionId)
         {
-            return CampaignLaunch.IsValidMissionId(missionId) && IsBodySlot(CampaignSaveSlots.For(missionId));
+            return CampaignLaunch.IsValidMissionId(missionId)
+                && IsBodySlot(CampaignSaveSlots.For(missionId))
+                && SaveSlotInfoSlots.IsValidBodySlot(CampaignSaveSlots.For(missionId));
         }
 
         public static BackupSaveSpec ReadBackupSpec(string text, string sourceName)

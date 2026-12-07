@@ -568,6 +568,12 @@ namespace GameKit.Core.Tests
                 _search = done;
             }
 
+            public void SearchLobbies(
+                string bucketId, int maxResults, IReadOnlyList<LobbyAttribute> equalTo, Action<IReadOnlyList<LobbyInfo>, string> done)
+            {
+                throw new NotSupportedException("Quick Match searches the whole bucket");
+            }
+
             public void CreateMemberLobby(
                 string bucketId, int maxMembers, IReadOnlyList<LobbyAttribute> attributes, Action<LobbyInfo, string> done)
             {

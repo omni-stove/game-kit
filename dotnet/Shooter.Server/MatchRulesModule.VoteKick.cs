@@ -174,7 +174,7 @@ namespace Shooter.Server
 
             var barred = _match.BarUntilNextMatch(target.RejoinKey);
             _log.WriteLine(VoteKickLog.Kicked(target.PlayerId, barred));
-            _context.Control.Kick(target.Connection, DisconnectNotice.VoteKickedReason, VoteKickLog.KickedLogText(result));
+            _context.Control.Kick(target.Connection, MatchProtocol.DisconnectReasons.VoteKicked, VoteKickLog.KickedLogText(result));
         }
 
         // 断った要求を送り続けるクライアントでログを埋めないよう、チャット・マップの投票と同じく間引く

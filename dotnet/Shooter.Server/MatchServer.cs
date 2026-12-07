@@ -242,7 +242,7 @@ namespace Shooter.Server
                 }
             }
 
-            _disconnecting.Reason = DisconnectNotice.ServerStoppedReason;
+            _disconnecting.Reason = MatchProtocol.DisconnectReasons.ServerStopped;
             foreach (var player in players)
             {
                 Messenger.Send(player.Connection, TransportChannel.Reliable, _disconnecting);
@@ -263,7 +263,7 @@ namespace Shooter.Server
             }
             finally
             {
-                _transport.Shutdown(DisconnectNotice.ServerStoppedReason);
+                _transport.Shutdown(MatchProtocol.DisconnectReasons.ServerStopped);
                 _log.WriteLine("[Net] server stopping; told " + Count(players.Count) + " client(s) and disconnected them");
             }
         }
@@ -333,11 +333,11 @@ namespace Shooter.Server
             {
                 if (pending)
                 {
-                    Reject(connection, DisconnectNotice.RejectedReason(ConnectionApproval.InvalidPayloadDetail), "unreadable connection request (" + e.Message + ")");
+                    Reject(connection, MatchProtocol.DisconnectReasons.Rejected(ConnectionApproval.InvalidPayloadDetail), "unreadable connection request (" + e.Message + ")");
                 }
                 else
                 {
-                    Drop(connection, DisconnectNotice.RejectedReason(ConnectionApproval.InvalidPayloadDetail), "unreadable message (" + e.Message + ")");
+                    Drop(connection, MatchProtocol.DisconnectReasons.Rejected(ConnectionApproval.InvalidPayloadDetail), "unreadable message (" + e.Message + ")");
                 }
 
                 return;
@@ -353,7 +353,7 @@ namespace Shooter.Server
                 {
                     Reject(
                         connection,
-                        DisconnectNotice.RejectedReason(ConnectionApproval.InvalidPayloadDetail),
+                        MatchProtocol.DisconnectReasons.Rejected(ConnectionApproval.InvalidPayloadDetail),
                         "sent message " + message.Id.ToString(CultureInfo.InvariantCulture) + " before its connection request");
                 }
 
@@ -373,7 +373,9 @@ namespace Shooter.Server
         {
             // Netcode の承認データと同じ形にして Core の判定に渡し、版の違い・読めない・drain 中の断り方と文を今のサーバーとそろえる
             var payload = Encoding.UTF8.GetBytes(request.ClientVersion + ConnectionPayload.Separator + request.RejoinKey + JoinCodeField(request));
-            var verdict = ConnectionApproval.Judge(_launch.ServerVersion, payload, _drain.IsDraining, (_rules?.Settings ?? NetMatchSettings.Default).Lobby);
+            var verdict = ConnectionApproval.Judge(
+                _launch.ServerVersion, payload, _drain.IsDraining, (_rules?.Settings ?? NetMatchSettings.Default).Lobby,
+                MatchProtocol.DisconnectReasons);
             if (!verdict.Approved)
             {
                 Reject(connection, verdict.RejectReason, verdict.LogText);
@@ -384,7 +386,7 @@ namespace Shooter.Server
             {
                 Reject(
                     connection,
-                    DisconnectNotice.ProtocolMismatchReason,
+                    MatchProtocol.DisconnectReasons.ProtocolMismatch,
                     "protocol version mismatch (client " + request.ProtocolVersion.ToString(CultureInfo.InvariantCulture)
                         + ", server " + MatchProtocol.Version.ToString(CultureInfo.InvariantCulture) + ")");
                 return;
@@ -392,7 +394,7 @@ namespace Shooter.Server
 
             if (!ServerMatch.TryGetPlayerId(connection, out var playerId))
             {
-                Reject(connection, DisconnectNotice.RejectedReason(DisconnectNotice.ServerFullDetail), "connection id does not fit a player id");
+                Reject(connection, MatchProtocol.DisconnectReasons.Rejected(DisconnectNotice.ServerFullDetail), "connection id does not fit a player id");
                 return;
             }
 
@@ -402,7 +404,7 @@ namespace Shooter.Server
             // 名乗っただけの ProductUserId は名乗らなければ逃れられ、他人の Id を名乗れば他人を締め出せるので、通信路が確かめた Id だけで比べる
             if (_bans != null && _bans.TryFind(productUserId, RemoteAddress(connection), out var ban))
             {
-                Reject(connection, DisconnectNotice.RejectedReason(DisconnectNotice.BannedDetail), ServerAdminLog.Refused(ban));
+                Reject(connection, MatchProtocol.DisconnectReasons.Rejected(DisconnectNotice.BannedDetail), ServerAdminLog.Refused(ban));
                 return;
             }
 
@@ -415,7 +417,7 @@ namespace Shooter.Server
             // 投票で外された人には外されたときと同じ理由で断り、クライアントが「投票で外された」と出せるようにする
             if (Match.IsBarred(rejoinKey))
             {
-                Reject(connection, DisconnectNotice.VoteKickedReason, VoteKickLog.RefusedRejoin(Match.MatchId));
+                Reject(connection, MatchProtocol.DisconnectReasons.VoteKicked, VoteKickLog.RefusedRejoin(Match.MatchId));
                 return;
             }
 
@@ -425,7 +427,7 @@ namespace Shooter.Server
             {
                 Reject(
                     connection,
-                    DisconnectNotice.RejectedReason(DisconnectNotice.ServerFullDetail),
+                    MatchProtocol.DisconnectReasons.Rejected(DisconnectNotice.ServerFullDetail),
                     "the match is full (" + Count(Match.HumanCount) + "/" + Count(maxPlayers) + " players)");
                 return;
             }
@@ -434,7 +436,7 @@ namespace Shooter.Server
             {
                 Drop(
                     previous,
-                    DisconnectNotice.RejectedReason(ReconnectedDetail),
+                    MatchProtocol.DisconnectReasons.Rejected(ReconnectedDetail),
                     "it reconnected as client " + connection.Value.ToString(CultureInfo.InvariantCulture));
             }
 
@@ -630,7 +632,7 @@ namespace Shooter.Server
             {
                 Reject(
                     connection,
-                    DisconnectNotice.RejectedReason(ConnectionApproval.InvalidPayloadDetail),
+                    MatchProtocol.DisconnectReasons.Rejected(ConnectionApproval.InvalidPayloadDetail),
                     "no connection request within " + Seconds((int)Math.Ceiling(ApprovalTimeoutSeconds)));
             }
         }
