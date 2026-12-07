@@ -12,7 +12,7 @@ namespace GameKit.Core.Tests
         private static readonly int[] _ascending50 = { 10, 20, 30, 40, 50 };
         private static readonly int[] _tieOrder = { 8, 3, 7, 9 };
         private static readonly int[] _heapOrder = { 9, 7, 3 };
-        private static readonly int[] _zeroToNine ={ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+        private static readonly int[] _zeroToNine = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
 
         [Test]
         public void PopsTheSmallestKeyFirst()

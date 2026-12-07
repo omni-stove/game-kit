@@ -6,7 +6,7 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class SpecGuardScalarTests
     {
-        private static readonly string[] _combatOnly ={ "combat" };
+        private static readonly string[] _combatOnly = { "combat" };
 
         [TestCase(0f)]
         [TestCase(-3.5f)]
