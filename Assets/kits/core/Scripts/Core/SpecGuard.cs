@@ -33,7 +33,7 @@ namespace GameKit.Core
 
         public static bool IsFinite(Vector2 value)
         {
-            return IsFinite(value.X) && IsFinite(value.Y);
+            return WorldGeometry.IsFinite(value.X) && WorldGeometry.IsFinite(value.Y);
         }
 
         public static float NonNegativeFinite(float value, string paramName)
