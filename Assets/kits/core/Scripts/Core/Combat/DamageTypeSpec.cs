@@ -56,7 +56,7 @@ namespace GameKit.Core
 
         public DamageRounding Rounding { get; }
 
-        // 元のダメージが 0 のときは引き上げない。効かない属性の攻撃まで傷を負わせないため。
+        // 攻撃の元の量が 0 のときは引き上げない。量 0 の攻撃は当たっていないものとして扱うため。
         public int MinimumDamage { get; }
 
         public bool ReductionFirst { get; }
