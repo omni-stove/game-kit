@@ -9,6 +9,8 @@ namespace GameKit.Core.Tests
         private static readonly string[] _allValuesIds = { "place", "squad" };
         private static readonly string[] _patternSlotIds = { "squad", "place" };
         private static readonly string[] _placeOnly = { "place" };
+        private static readonly string[] _knownIntents = { "move", "stop" };
+        private static readonly string[] _knownValues = { "squad", "place" };
 
         [Test]
         public void TheGrammarReadsTheLanguageIntentsWordsAndThresholds()
@@ -84,9 +86,55 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void KnownListsAcceptAGrammarThatUsesOnlyKnownIntentsAndValues()
+        {
+            const string json = @"{""language"": ""ja"", ""intents"": [{""id"": "" stop "", ""slots"": [{""id"": ""who"", ""values"": ""squad""}], ""patterns"": [""{who}止まれ""]}]}";
+
+            var grammar = ReadKnowing(json);
+
+            Assert.That(grammar.FindIntent("stop").FindSlot("who").ValuesId, Is.EqualTo("squad"));
+        }
+
+        [TestCase(
+            @"{""language"": ""ja"", ""intents"": [{""id"": ""dance"", ""patterns"": [""踊れ""]}]}",
+            "intents[0].id",
+            "the intent 'dance' is not a known voice command (known: move, stop)")]
+        [TestCase(
+            @"{""language"": ""ja"", ""intents"": [{""id"": ""stop"", ""slots"": [{""id"": ""mood""}], ""patterns"": [""{mood}止まれ""]}]}",
+            "intents[0].slots[0].id",
+            "the slot takes 'mood', which the game does not fill (known: squad, place)")]
+        [TestCase(
+            @"{""language"": ""ja"", ""intents"": [{""id"": ""stop"", ""slots"": [{""id"": ""who"", ""values"": ""mood""}], ""patterns"": [""{who}止まれ""]}]}",
+            "intents[0].slots[0].values",
+            "the slot takes 'mood', which the game does not fill (known: squad, place)")]
+        public void KnownListsRefuseAnUnknownIntentOrValuesAtTheItemAndListTheKnownOnes(string json, string item, string reason)
+        {
+            var e = Assert.Throws<TuningJsonException>(() => ReadKnowing(json));
+
+            Assert.That(e.Item, Is.EqualTo(item));
+            Assert.That(e.Message, Does.Contain(reason));
+        }
+
+        [Test]
+        public void WithoutKnownListsAnyIntentAndValuesAreRead()
+        {
+            const string json = @"{""language"": ""ja"", ""intents"": [{""id"": ""dance"", ""slots"": [{""id"": ""mood""}], ""patterns"": [""{mood}踊れ""]}]}";
+
+            var grammar = VoiceGrammarJson.Parse(json, "voice-grammar.json");
+
+            Assert.That(grammar.FindIntent("dance").FindSlot("mood").ValuesId, Is.EqualTo("mood"));
+        }
+
+        [Test]
         public void TheResourcePathIsPerLanguage()
         {
             Assert.That(VoiceGrammarJson.ResourcePath(GameLanguage.English), Is.EqualTo("Voice/en/grammar"));
+        }
+
+        private static VoiceGrammar ReadKnowing(string json)
+        {
+            return SpecJsonReader.Read(
+                json, "voice-grammar.json", "voice grammar JSON", VoiceGrammarJson.ItemNames, fields => VoiceGrammarJson.Read(fields, _knownIntents, _knownValues));
         }
     }
 }
