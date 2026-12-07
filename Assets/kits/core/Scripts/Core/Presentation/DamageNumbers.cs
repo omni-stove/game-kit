@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.World;
 
 namespace GameKit.Core
 {
@@ -16,17 +17,17 @@ namespace GameKit.Core
 
         public DamageNumberSettings(float lifetimeSeconds, float riseDistance, float fadeFraction, int maxCount)
         {
-            if (!IsFinite(lifetimeSeconds) || lifetimeSeconds <= 0f)
+            if (!WorldGeometry.IsFinite(lifetimeSeconds) || lifetimeSeconds <= 0f)
             {
                 throw new ArgumentOutOfRangeException(nameof(lifetimeSeconds), lifetimeSeconds, "must be a finite number > 0");
             }
 
-            if (!IsFinite(riseDistance) || riseDistance < 0f)
+            if (!WorldGeometry.IsFinite(riseDistance) || riseDistance < 0f)
             {
                 throw new ArgumentOutOfRangeException(nameof(riseDistance), riseDistance, "must be a finite number >= 0");
             }
 
-            if (!IsFinite(fadeFraction) || fadeFraction < 0f || fadeFraction > 1f)
+            if (!WorldGeometry.IsFinite(fadeFraction) || fadeFraction < 0f || fadeFraction > 1f)
             {
                 throw new ArgumentOutOfRangeException(nameof(fadeFraction), fadeFraction, "must be in [0, 1]");
             }
@@ -49,11 +50,6 @@ namespace GameKit.Core
         public float FadeFraction { get; }
 
         public int MaxCount { get; }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
-        }
     }
 
     public readonly struct DamageNumber

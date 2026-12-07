@@ -9,6 +9,10 @@
     <PackageReference Include="LiteNetLib" Version="2.1.5" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Unity 側の GameKit.World は GameKit.Core の .csproj に含めてビルドしている -->
+    <ProjectReference Include="../GameKit.Core/GameKit.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <Compile Include="../../Assets/kits/core/Scripts/Net/**/*.cs" />
   </ItemGroup>
 </Project>

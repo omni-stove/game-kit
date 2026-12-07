@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.World;
 
 namespace GameKit.Navigation
 {
@@ -288,7 +289,7 @@ namespace GameKit.Navigation
         {
             triangle = -1;
             point = position;
-            if (!(maxDistance > 0f) || !NavMeshFile.IsFinite(position))
+            if (!(maxDistance > 0f) || !WorldGeometry.IsFinite(position))
             {
                 return false;
             }

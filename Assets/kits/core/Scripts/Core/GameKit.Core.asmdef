@@ -1,7 +1,9 @@
 {
     "name": "GameKit.Core",
     "rootNamespace": "GameKit.Core",
-    "references": [],
+    "references": [
+        "GameKit.World"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

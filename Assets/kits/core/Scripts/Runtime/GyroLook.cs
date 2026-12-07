@@ -1,5 +1,6 @@
 using System;
 using GameKit.Core;
+using GameKit.World;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using InputGyroscope = UnityEngine.InputSystem.Gyroscope;
@@ -64,7 +65,7 @@ namespace GameKit.Runtime
             }
 
             var angularVelocity = _reader(device);
-            if (!IsFinite(angularVelocity))
+            if (!WorldGeometry.IsFinite(angularVelocity.ToNumerics()))
             {
                 return Vector2.zero;
             }
@@ -138,13 +139,6 @@ namespace GameKit.Runtime
         private static Vector3 ReadAngularVelocity(InputGyroscope device)
         {
             return device.angularVelocity.ReadValue();
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return !float.IsNaN(value.x) && !float.IsInfinity(value.x)
-                && !float.IsNaN(value.y) && !float.IsInfinity(value.y)
-                && !float.IsNaN(value.z) && !float.IsInfinity(value.z);
         }
     }
 }

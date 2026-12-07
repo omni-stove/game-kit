@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.World;
 using UnityEngine;
 
 namespace GameKit.Cloth
@@ -81,7 +82,7 @@ namespace GameKit.Cloth
                 }
 
                 var position = positions[vertex];
-                if (!IsFinite(position))
+                if (!WorldGeometry.IsFinite(position.x) || !WorldGeometry.IsFinite(position.y) || !WorldGeometry.IsFinite(position.z))
                 {
                     throw new ArgumentException($"vertex {vertex} is at {position}", nameof(positions));
                 }
@@ -190,13 +191,6 @@ namespace GameKit.Cloth
             }
 
             return (a, b, c);
-        }
-
-        private static bool IsFinite(Vector3 v)
-        {
-            return !float.IsNaN(v.x) && !float.IsInfinity(v.x)
-                && !float.IsNaN(v.y) && !float.IsInfinity(v.y)
-                && !float.IsNaN(v.z) && !float.IsInfinity(v.z);
         }
     }
 }
