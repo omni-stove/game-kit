@@ -4,6 +4,7 @@
     "references": [
         "GameKit.Core",
         "GameKit.Editor",
+        "GameKit.Navigation",
         "GameKit.World",
         "GameKit.Runtime",
         "Tactics.Core",

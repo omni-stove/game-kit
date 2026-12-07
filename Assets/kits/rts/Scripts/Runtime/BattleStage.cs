@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using GameKit.Core;
 using GameKit.Runtime;
+using GameKit.Navigation;
 using Rts.Core;
 using UnityEngine;
 using MapPoint = System.Numerics.Vector2;

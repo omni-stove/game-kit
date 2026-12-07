@@ -1,5 +1,6 @@
 using System;
 using GameKit.Core;
+using GameKit.Navigation;
 using Rts.Core;
 using UnityEngine;
 using MapPoint = System.Numerics.Vector2;

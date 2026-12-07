@@ -1,4 +1,5 @@
 using System;
+using GameKit.Navigation;
 using Rts.Core;
 
 namespace Rts.Tests

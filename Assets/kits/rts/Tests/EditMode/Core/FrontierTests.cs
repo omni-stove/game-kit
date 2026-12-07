@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using GameKit.Core;
+using GameKit.Navigation;
 using NUnit.Framework;
 
 namespace Rts.Core.Tests

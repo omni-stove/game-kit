@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using GameKit.Core;
+using GameKit.Navigation;
 
 namespace Rpg.Core
 {
@@ -10,7 +11,7 @@ namespace Rpg.Core
     // 1 つのマスに置ける物は 1 つだけにする。重ねると、調べたときや踏んだときにどれが働くかを書き手が読み取れないため。
     public sealed class FieldMapSpec
     {
-        private readonly int[] _cells;
+        private readonly CellGrid<int> _cells;
         private readonly Dictionary<long, object> _placed = new Dictionary<long, object>();
 
         public FieldMapSpec(
@@ -36,10 +37,10 @@ namespace Rpg.Core
                 symbols.Add(Legend[i].Symbol, i);
             }
 
-            _cells = ReadRows(rows, symbols, out var width, out var height);
-            Width = width;
-            Height = height;
-            Rows = Array.AsReadOnly(Copy(rows));
+            _cells = ReadRows(rows, symbols);
+            Width = _cells.Width;
+            Height = _cells.Height;
+            Rows = _cells.Rows;
 
             Npcs = Unique(npcs, n => n.Id, nameof(npcs));
             Things = Unique(things, t => t.Id, nameof(things));
@@ -101,7 +102,7 @@ namespace Rpg.Core
         // マップの外なら null
         public FieldTileSpec TileAt(int x, int y)
         {
-            return Contains(x, y) ? Legend[_cells[(y * Width) + x]] : null;
+            return Contains(x, y) ? Legend[_cells.At(new Cell(x, y))] : null;
         }
 
         public FieldThingSpec ThingAt(int x, int y) => At<FieldThingSpec>(x, y);
@@ -131,58 +132,47 @@ namespace Rpg.Core
             return ((long)y << 32) | (uint)x;
         }
 
-        private static string[] Copy(IReadOnlyList<string> rows)
+        // 断るときの文面を GridRows のものにしないのは、rpg の書き手が見慣れた文面と引数名 (rows) を変えないため。
+        private static CellGrid<int> ReadRows(IReadOnlyList<string> rows, Dictionary<char, int> symbols)
         {
-            var copy = new string[rows.Count];
-            for (var i = 0; i < copy.Length; i++)
+            if (GridRows.TryRead(rows, symbols, out var grid, out var problem))
             {
-                copy[i] = rows[i];
+                return grid;
             }
 
-            return copy;
+            throw new ArgumentException(RowsMessage(problem), nameof(rows));
         }
 
-        private static int[] ReadRows(IReadOnlyList<string> rows, Dictionary<char, int> symbols, out int width, out int height)
+        private static string RowsMessage(GridRowsProblem problem)
         {
-            if (rows == null || rows.Count == 0)
+            switch (problem.Kind)
             {
-                throw new ArgumentException(nameof(rows) + " must have at least one row", nameof(rows));
+                case GridRowsProblemKind.NoRows:
+                    return "rows must have at least one row";
+                case GridRowsProblemKind.EmptyRow:
+                    return "rows must not have an empty row";
+                case GridRowsProblemKind.NullRow when problem.Row == 0 || problem.Width == 0:
+                    return "rows must not have an empty row";
+                case GridRowsProblemKind.NullRow:
+                    return RowWidthMessage(problem.Row, 0, problem.Width);
+                case GridRowsProblemKind.UnevenRow:
+                    return RowWidthMessage(problem.Row, problem.RowWidth, problem.Width);
+                case GridRowsProblemKind.UnknownSymbol:
+                    return "rows row " + Text(problem.Row) + " column " + Text(problem.Column)
+                        + " uses the symbol '" + problem.Symbol + "', which is not in the legend";
+                default:
+                    return problem.Message("rows");
             }
+        }
 
-            height = rows.Count;
-            width = rows[0]?.Length ?? 0;
-            if (width == 0)
-            {
-                throw new ArgumentException(nameof(rows) + " must not have an empty row", nameof(rows));
-            }
+        private static string RowWidthMessage(int row, int rowWidth, int width)
+        {
+            return "rows row " + Text(row) + " has " + Text(rowWidth) + " characters, but the first row has " + Text(width);
+        }
 
-            var cells = new int[width * height];
-            for (var y = 0; y < height; y++)
-            {
-                var row = rows[y];
-                if (row == null || row.Length != width)
-                {
-                    throw new ArgumentException(
-                        nameof(rows) + " row " + y.ToString(CultureInfo.InvariantCulture) + " has " + (row?.Length ?? 0).ToString(CultureInfo.InvariantCulture)
-                        + " characters, but the first row has " + width.ToString(CultureInfo.InvariantCulture),
-                        nameof(rows));
-                }
-
-                for (var x = 0; x < width; x++)
-                {
-                    if (!symbols.TryGetValue(row[x], out var index))
-                    {
-                        throw new ArgumentException(
-                            nameof(rows) + " row " + y.ToString(CultureInfo.InvariantCulture) + " column " + x.ToString(CultureInfo.InvariantCulture)
-                            + " uses the symbol '" + row[x] + "', which is not in the legend",
-                            nameof(rows));
-                    }
-
-                    cells[(y * width) + x] = index;
-                }
-            }
-
-            return cells;
+        private static string Text(int value)
+        {
+            return value.ToString(CultureInfo.InvariantCulture);
         }
 
         private static System.Collections.ObjectModel.ReadOnlyCollection<T> Unique<T>(IReadOnlyList<T> list, Func<T, string> idOf, string paramName)

@@ -3,6 +3,7 @@
     "rootNamespace": "Rts.Samples.Demo.Editor",
     "references": [
         "GameKit.Core",
+        "GameKit.Navigation",
         "GameKit.Runtime",
         "Rts.Core",
         "Rts.Runtime",

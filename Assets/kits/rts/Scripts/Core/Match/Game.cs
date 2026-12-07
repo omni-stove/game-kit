@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.Navigation;
 
 namespace Rts.Core
 {
@@ -31,7 +32,7 @@ namespace Rts.Core
             Content = content ?? throw new ArgumentNullException(nameof(content));
             Setup = setup ?? throw new ArgumentNullException(nameof(setup));
             Map = setup.MapId == null ? content.Maps[0] : content.FindMap(setup.MapId);
-            Grid = new TerrainGrid(Map, content.Terrain);
+            Grid = Map.Terrain.Select((terrainId, _) => content.Terrain.Find(terrainId));
             Random = new BehaviorRandom(setup.Seed);
 
             foreach (var spec in content.Rules.Defeat)
@@ -74,7 +75,8 @@ namespace Rts.Core
 
         public MapSpec Map { get; }
 
-        public TerrainGrid Grid { get; }
+        // マップの地形をマスごとの種類に引いたもの。試合の間は変わらない。
+        public CellGrid<TerrainSpec> Grid { get; }
 
         // 命令の種類や仕組みが使う乱数。System.Random は実行環境で並びが変わりうるので使わない。
         public BehaviorRandom Random { get; }
@@ -241,7 +243,7 @@ namespace Rts.Core
         // 地形が通れて、建物が占めていないマス。
         public bool IsOpen(Cell cell)
         {
-            return Grid.IsPassable(cell) && BuildingAt(cell) == null;
+            return Grid.Is(cell, terrain => terrain.Passable) && BuildingAt(cell) == null;
         }
 
         public bool CanPlace(string buildingId, Cell origin)
@@ -252,7 +254,7 @@ namespace Rts.Core
                 for (var x = origin.X; x < origin.X + spec.Width; x++)
                 {
                     var cell = new Cell(x, y);
-                    if (!Grid.IsBuildable(cell) || BuildingAt(cell) != null)
+                    if (!Grid.Is(cell, terrain => terrain.Buildable) || BuildingAt(cell) != null)
                     {
                         return false;
                     }

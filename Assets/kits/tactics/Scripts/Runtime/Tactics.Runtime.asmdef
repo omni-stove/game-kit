@@ -3,6 +3,7 @@
     "rootNamespace": "Tactics.Runtime",
     "references": [
         "GameKit.Core",
+        "GameKit.Navigation",
         "GameKit.World",
         "GameKit.Runtime",
         "Tactics.Core",

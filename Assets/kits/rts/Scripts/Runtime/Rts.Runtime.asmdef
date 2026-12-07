@@ -3,6 +3,7 @@
     "rootNamespace": "Rts.Runtime",
     "references": [
         "GameKit.Core",
+        "GameKit.Navigation",
         "GameKit.Runtime",
         "Rts.Core",
         "Unity.InputSystem"

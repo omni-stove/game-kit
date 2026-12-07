@@ -1,9 +1,10 @@
 using System;
 using System.Globalization;
+using System.Numerics;
 
-namespace Tactics.Core
+namespace GameKit.Navigation
 {
-    // 盤のマス。X は行の中の何文字目、Y は地図の rows の何行目 (どちらも 0 始まり) で、JSON に書く位置と同じ数にそろえる。
+    // 格子の 1 マス。X は行の中の何文字目、Y は rows の何行目 (どちらも 0 始まり) で、JSON に書く位置と同じ数にそろえる。
     public readonly struct Cell : IEquatable<Cell>
     {
         public Cell(int x, int y)
@@ -16,6 +17,9 @@ namespace Tactics.Core
 
         public int Y { get; }
 
+        // 連続の座標はマスの幅を 1 として持つので、マスの中心を (x + 0.5, y + 0.5) とする。
+        public Vector2 Center => new Vector2(X + 0.5f, Y + 0.5f);
+
         public static bool operator ==(Cell left, Cell right)
         {
             return left.Equals(right);
@@ -26,7 +30,12 @@ namespace Tactics.Core
             return !left.Equals(right);
         }
 
-        // 射程も移動の 1 歩も縦横だけで数えるので、斜めを 1 と数える距離は持たない。
+        public static Cell Containing(Vector2 position)
+        {
+            return new Cell((int)Math.Floor(position.X), (int)Math.Floor(position.Y));
+        }
+
+        // 縦横の歩数 (マンハッタン距離)。斜めを 1 と数える距離が要る盤は、呼び手が数える。
         public int DistanceTo(Cell other)
         {
             return Math.Abs(X - other.X) + Math.Abs(Y - other.Y);

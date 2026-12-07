@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using GameKit.Navigation;
 
 namespace Rts.Core
 {

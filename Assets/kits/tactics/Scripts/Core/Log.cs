@@ -1,4 +1,5 @@
 using System.Globalization;
+using GameKit.Navigation;
 
 namespace Tactics.Core
 {
