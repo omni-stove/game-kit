@@ -391,11 +391,13 @@ namespace GameKit.Core.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => new CampaignSave<TestSavePart>("m", "", 0, none, part));
             Assert.Throws<ArgumentNullException>(() => new CampaignSave<TestSavePart>("m", "", 1, null, part));
             Assert.Throws<ArgumentException>(() => new CampaignSave<TestSavePart>("m", "", 1, new ObjectiveProgress[] { null }, part));
-            Assert.Throws<ArgumentException>(() => new CampaignSave<TestSavePart>("m", "", 1, new[]
+            var twice = Assert.Throws<ArgumentException>(() => new CampaignSave<TestSavePart>("m", "", 1, new[]
             {
                 new ObjectiveProgress("a", ObjectiveState.Active, 0),
                 new ObjectiveProgress("a", ObjectiveState.Active, 0),
             }, part));
+            Assert.That(twice.ParamName, Is.EqualTo("objectives"));
+            Assert.That(twice.Message, Does.StartWith("objectives contains the id 'a' twice"));
             Assert.Throws<ArgumentNullException>(() => new CampaignSave<TestSavePart>("m", "", 1, none, null));
         }
 

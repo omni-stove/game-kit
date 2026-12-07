@@ -18,6 +18,8 @@ namespace GameKit.Core
         public static readonly ProgressionSpec Default = new ProgressionSpec(
             DefaultKillXp, DefaultAssistXp, DefaultMatchXp, DefaultWinXp, _defaultLevels, Array.Empty<ProgressionUnlock>());
 
+        private readonly IdTable<ProgressionKillTag> _killTags;
+
         public ProgressionSpec(
             int killXp,
             int assistXp,
@@ -64,20 +66,10 @@ namespace GameKit.Core
                 }
             }
 
-            var unlockList = new List<ProgressionUnlock>();
-            var ids = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var unlock in unlocks)
+            var unlockTable = new IdTable<ProgressionUnlock>(
+                new List<ProgressionUnlock>(unlocks), unlock => unlock.Id, "unlocks", true, nameof(unlocks));
+            foreach (var unlock in unlockTable.Items)
             {
-                if (unlock == null)
-                {
-                    throw new ArgumentException("unlocks must not contain null", nameof(unlocks));
-                }
-
-                if (!ids.Add(unlock.Id))
-                {
-                    throw new ArgumentException($"duplicate unlock id '{unlock.Id}'", nameof(unlocks));
-                }
-
                 if (unlock.Level > levelList.Count)
                 {
                     throw new ArgumentException(
@@ -85,40 +77,23 @@ namespace GameKit.Core
                         + $"but the levels end at {levelList.Count.ToString(CultureInfo.InvariantCulture)}",
                         nameof(unlocks));
                 }
-
-                unlockList.Add(unlock);
             }
 
-            var tagList = new List<ProgressionKillTag>();
-            var tags = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var tag in killTags ?? Array.Empty<ProgressionKillTag>())
-            {
-                if (tag == null)
-                {
-                    throw new ArgumentException("killTags must not contain null", nameof(killTags));
-                }
-
-                if (!tags.Add(tag.Tag))
-                {
-                    throw new ArgumentException($"duplicate kill tag '{tag.Tag}'", nameof(killTags));
-                }
-
-                tagList.Add(tag);
-            }
+            _killTags = new IdTable<ProgressionKillTag>(
+                new List<ProgressionKillTag>(killTags ?? Array.Empty<ProgressionKillTag>()), tag => tag.Tag, "killTags", true, nameof(killTags));
 
             KillXp = killXp;
             AssistXp = assistXp;
             MatchXp = matchXp;
             WinXp = winXp;
             Levels = new ReadOnlyCollection<int>(levelList);
-            Unlocks = new ReadOnlyCollection<ProgressionUnlock>(unlockList);
-            KillTags = new ReadOnlyCollection<ProgressionKillTag>(tagList);
+            Unlocks = unlockTable.Items;
         }
 
         public int KillXp { get; }
 
         // キルに付いたタグごとに KillXp へ足す分。並びは書いた順。
-        public IReadOnlyList<ProgressionKillTag> KillTags { get; }
+        public IReadOnlyList<ProgressionKillTag> KillTags => _killTags.Items;
 
         public int AssistXp { get; }
 
@@ -135,15 +110,7 @@ namespace GameKit.Core
         // 書いていないタグは 0。
         public int XpOfKillTag(string tag)
         {
-            foreach (var killTag in KillTags)
-            {
-                if (killTag.Is(tag))
-                {
-                    return killTag.Xp;
-                }
-            }
-
-            return 0;
+            return _killTags.TryFind(tag, out var killTag) ? killTag.Xp : 0;
         }
 
         public override string ToString()

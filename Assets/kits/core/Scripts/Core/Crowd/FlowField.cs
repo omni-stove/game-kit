@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace GameKit.Core
 {
@@ -14,7 +15,7 @@ namespace GameKit.Core
 
         private readonly float[] _distance;
         private readonly byte[] _direction;
-        private readonly CrowdHeap _heap;
+        private readonly MinHeap _heap;
         private int _builtVersion;
 
         public FlowField(CrowdGrid grid)
@@ -22,7 +23,7 @@ namespace GameKit.Core
             Grid = grid ?? throw new ArgumentNullException(nameof(grid));
             _distance = new float[grid.Spec.CellCount];
             _direction = new byte[grid.Spec.CellCount];
-            _heap = new CrowdHeap(grid.Spec.CellCount);
+            _heap = new MinHeap(false, grid.Spec.CellCount);
             GoalColumn = -1;
             GoalRow = -1;
         }
@@ -121,10 +122,9 @@ namespace GameKit.Core
             var columns = Grid.Columns;
             _distance[goal] = 0f;
             _heap.Clear();
-            _heap.Push(goal, 0f);
-            while (_heap.Count > 0)
+            _heap.Push(0f, goal);
+            while (_heap.TryPop(out var distance, out var cell))
             {
-                var cell = _heap.Pop(out var distance);
                 if (distance > _distance[cell])
                 {
                     continue;
@@ -149,7 +149,7 @@ namespace GameKit.Core
                     {
                         _distance[next] = candidate;
                         _direction[next] = (byte)((step + 4) & 7);
-                        _heap.Push(next, candidate);
+                        _heap.Push(candidate, next);
                     }
                 }
             }

@@ -8,12 +8,7 @@ namespace GameKit.Core
     {
         public static string Id(string id, string paramName)
         {
-            if (string.IsNullOrWhiteSpace(id))
-            {
-                throw new ArgumentException(paramName + " must not be empty", paramName);
-            }
-
-            return id.Trim();
+            return SpecGuard.RequiredReferenceId(id, paramName);
         }
 
         // 書かなければ空として扱う。Id は前後の空白を落として写す。

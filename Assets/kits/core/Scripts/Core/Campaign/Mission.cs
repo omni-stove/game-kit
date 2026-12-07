@@ -16,7 +16,7 @@ namespace GameKit.Core
 
     public sealed class Mission
     {
-        private readonly Dictionary<string, Objective> _byId;
+        private readonly IdTable<Objective> _byId;
         private readonly Dictionary<string, ObjectiveState> _states;
         private readonly Dictionary<string, int> _counts;
         private readonly List<Objective> _topologicalOrder;
@@ -39,23 +39,12 @@ namespace GameKit.Core
                 throw new ArgumentNullException(nameof(objectives));
             }
 
-            var list = new List<Objective>();
-            _byId = new Dictionary<string, Objective>(StringComparer.Ordinal);
+            // 必須の目標が無いことを空の一覧と同じ文で断るため、空はここでは通す。
+            _byId = new IdTable<Objective>(new List<Objective>(objectives), objective => objective.Id, "objectives", true, nameof(objectives));
+            var list = new List<Objective>(_byId.Items);
             var hasRequired = false;
-            foreach (var objective in objectives)
+            foreach (var objective in list)
             {
-                if (objective == null)
-                {
-                    throw new ArgumentException("objectives must not contain null", nameof(objectives));
-                }
-
-                if (_byId.ContainsKey(objective.Id))
-                {
-                    throw new ArgumentException($"duplicate objective id '{objective.Id}'", nameof(objectives));
-                }
-
-                _byId.Add(objective.Id, objective);
-                list.Add(objective);
                 hasRequired |= !objective.Optional;
             }
 
@@ -68,7 +57,7 @@ namespace GameKit.Core
             {
                 foreach (var prerequisite in objective.Prerequisites)
                 {
-                    if (!_byId.ContainsKey(prerequisite))
+                    if (!_byId.Contains(prerequisite))
                     {
                         throw new ArgumentException(
                             $"objective '{objective.Id}' depends on unknown objective '{prerequisite}'", nameof(objectives));
@@ -92,7 +81,7 @@ namespace GameKit.Core
 
         public bool HasObjective(string id)
         {
-            return id != null && _byId.ContainsKey(id);
+            return _byId.Contains(id);
         }
 
         public ObjectiveState GetState(string id)
@@ -207,22 +196,13 @@ namespace GameKit.Core
                 throw new ArgumentNullException(nameof(progress));
             }
 
-            var saved = new Dictionary<string, ObjectiveProgress>(StringComparer.Ordinal);
-            foreach (var entry in progress)
+            var saved = new IdTable<ObjectiveProgress>(
+                new List<ObjectiveProgress>(progress), entry => entry.Id, "progress", true, nameof(progress));
+            foreach (var entry in saved.Items)
             {
-                if (entry == null)
-                {
-                    throw new ArgumentException("progress must not contain null", nameof(progress));
-                }
-
-                if (!_byId.TryGetValue(entry.Id, out var objective))
+                if (!_byId.TryFind(entry.Id, out var objective))
                 {
                     throw new ArgumentException($"unknown objective id '{entry.Id}'", nameof(progress));
-                }
-
-                if (!saved.TryAdd(entry.Id, entry))
-                {
-                    throw new ArgumentException($"duplicate objective id '{entry.Id}'", nameof(progress));
                 }
 
                 if (entry.State == ObjectiveState.Completed ? entry.Count != objective.RequiredCount : entry.Count >= objective.RequiredCount)
@@ -235,7 +215,7 @@ namespace GameKit.Core
 
             foreach (var objective in Objectives)
             {
-                if (!saved.ContainsKey(objective.Id))
+                if (!saved.Contains(objective.Id))
                 {
                     throw new ArgumentException($"missing objective id '{objective.Id}'", nameof(progress));
                 }
@@ -247,7 +227,7 @@ namespace GameKit.Core
             var allRequiredCompleted = true;
             foreach (var objective in Objectives)
             {
-                var state = saved[objective.Id].State;
+                var state = saved.Find(objective.Id).State;
                 finished |= !objective.Optional && state == ObjectiveState.Failed;
                 allRequiredCompleted &= objective.Optional || state == ObjectiveState.Completed;
             }
@@ -259,7 +239,7 @@ namespace GameKit.Core
             // 前提が先に並ぶ順に見るので、前提の状態は決まっている。
             foreach (var objective in _topologicalOrder)
             {
-                var entry = saved[objective.Id];
+                var entry = saved.Find(objective.Id);
                 var prerequisitesCompleted = true;
                 var prerequisiteFailed = false;
                 foreach (var prerequisite in objective.Prerequisites)
@@ -305,7 +285,7 @@ namespace GameKit.Core
             foreach (var objective in Objectives)
             {
                 _states[objective.Id] = states[objective.Id];
-                _counts[objective.Id] = saved[objective.Id].Count;
+                _counts[objective.Id] = saved.Find(objective.Id).Count;
             }
 
             if (requiredFailed)
@@ -329,7 +309,7 @@ namespace GameKit.Core
                 throw new ArgumentNullException(nameof(id));
             }
 
-            if (!_byId.TryGetValue(id, out var objective))
+            if (!_byId.TryFind(id, out var objective))
             {
                 throw new ArgumentException($"unknown objective id '{id}'", nameof(id));
             }

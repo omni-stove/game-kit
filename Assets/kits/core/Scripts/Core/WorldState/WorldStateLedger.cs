@@ -203,9 +203,10 @@ namespace GameKit.Core
 
         public static bool IsValidId(string id)
         {
-            return !string.IsNullOrWhiteSpace(id);
+            return SpecGuard.IsReferenceId(id);
         }
 
+        // 記録の鍵は書かれた綴りのまま持つので、SpecGuard.RequiredReferenceId のように前後の空白を落とした値には置き換えない。
         internal static void RequireId(string id, string name)
         {
             if (id == null)
@@ -213,10 +214,7 @@ namespace GameKit.Core
                 throw new ArgumentNullException(name);
             }
 
-            if (!IsValidId(id))
-            {
-                throw new ArgumentException($"{name} must not be empty", name);
-            }
+            SpecGuard.RequiredReferenceId(id, name);
         }
 
         internal static void RequireState(string state, string name)

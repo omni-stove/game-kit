@@ -34,12 +34,12 @@ namespace GameKit.Core
 
         public void Hold(string reasonId)
         {
-            _activeReasons.Add(RequireId(reasonId));
+            _activeReasons.Add(SpecGuard.RequiredReferenceId(reasonId, nameof(reasonId)));
         }
 
         public void Release(string reasonId)
         {
-            _activeReasons.Remove(RequireId(reasonId));
+            _activeReasons.Remove(SpecGuard.RequiredReferenceId(reasonId, nameof(reasonId)));
         }
 
         public void SetHeld(string reasonId, bool held)
@@ -129,16 +129,6 @@ namespace GameKit.Core
             }
 
             return string.Empty;
-        }
-
-        private static string RequireId(string reasonId)
-        {
-            if (string.IsNullOrWhiteSpace(reasonId))
-            {
-                throw new ArgumentException("reasonId must not be empty", nameof(reasonId));
-            }
-
-            return reasonId.Trim();
         }
     }
 }

@@ -12,6 +12,12 @@ namespace GameKit.Core
 
         // what は誤りの文で「どの一覧か」を示す名前 (units・patterns など)。
         public IdTable(IReadOnlyList<T> items, Func<T, string> idOf, string what, bool allowEmpty)
+            : this(items, idOf, what, allowEmpty, nameof(items))
+        {
+        }
+
+        // 一覧を受け取った型の引数名で断ると、JSON の読み込みなどが誤りをどの項目かに結び付けられる。paramName はその名前。
+        public IdTable(IReadOnlyList<T> items, Func<T, string> idOf, string what, bool allowEmpty, string paramName)
         {
             if (items == null)
             {
@@ -24,14 +30,19 @@ namespace GameKit.Core
                 throw new ArgumentException("what must not be empty", nameof(what));
             }
 
+            if (string.IsNullOrWhiteSpace(paramName))
+            {
+                throw new ArgumentException("paramName must not be empty", nameof(paramName));
+            }
+
             What = what;
             if (items.Count == 0 && !allowEmpty)
             {
-                throw new ArgumentException(what + " must list at least one entry", nameof(items));
+                throw new ArgumentException(what + " must list at least one entry", paramName);
             }
 
             var copy = SpecLists.UniqueById(
-                items, item => idOf(item) ?? throw new ArgumentException(nameof(items) + " has an entry without an id", nameof(items)), nameof(items));
+                items, item => idOf(item) ?? throw new ArgumentException(paramName + " has an entry without an id", paramName), paramName);
             var ids = new string[copy.Length];
             for (var i = 0; i < copy.Length; i++)
             {

@@ -4,38 +4,29 @@ namespace GameKit.Core
 {
     public sealed class AbilitySlot
     {
+        private readonly CooldownCharges _charges;
+
         public AbilitySlot(AbilitySpec spec)
         {
             Spec = spec ?? throw new ArgumentNullException(nameof(spec));
-            Charges = spec.MaxCharges;
+            _charges = new CooldownCharges(null, spec.MaxCharges, spec.RechargeSeconds, spec.CooldownSeconds);
         }
 
         public AbilitySpec Spec { get; }
 
         public event Action Changed;
 
-        public int Charges { get; private set; }
+        public int Charges => _charges.Charges;
 
         public AbilityPhase Phase { get; private set; }
 
-        public float CooldownRemaining { get; private set; }
+        public float CooldownRemaining => _charges.CooldownRemaining;
 
         public float WindupRemaining { get; private set; }
 
-        public float RechargeElapsed { get; private set; }
+        public float RechargeElapsed => _charges.ChargeElapsed;
 
-        public float RechargeRemaining
-        {
-            get
-            {
-                if (Charges >= Spec.MaxCharges)
-                {
-                    return 0f;
-                }
-
-                return Spec.Recharges ? Math.Max(0f, Spec.RechargeSeconds - RechargeElapsed) : float.PositiveInfinity;
-            }
-        }
+        public float RechargeRemaining => _charges.ChargeRemaining;
 
         public bool IsRunning => Phase != AbilityPhase.Idle;
 
@@ -48,30 +39,21 @@ namespace GameKit.Core
                     return AbilityUseBlock.Running;
                 }
 
-                if (CooldownRemaining > 0f)
+                switch (_charges.Block)
                 {
-                    return AbilityUseBlock.Cooldown;
+                    case CooldownBlock.Cooldown:
+                        return AbilityUseBlock.Cooldown;
+                    case CooldownBlock.NoCharges:
+                        return AbilityUseBlock.NoCharges;
+                    default:
+                        return AbilityUseBlock.None;
                 }
-
-                return Charges <= 0 ? AbilityUseBlock.NoCharges : AbilityUseBlock.None;
             }
         }
 
         public bool CanStart => Block == AbilityUseBlock.None;
 
-        public float SecondsUntilReady
-        {
-            get
-            {
-                var wait = CooldownRemaining;
-                if (Charges <= 0)
-                {
-                    wait = Math.Max(wait, RechargeRemaining);
-                }
-
-                return wait;
-            }
-        }
+        public float SecondsUntilReady => _charges.SecondsUntilReady;
 
         public bool TryStart()
         {
@@ -81,8 +63,7 @@ namespace GameKit.Core
             }
 
             var before = Snapshot();
-            Charges--;
-            CooldownRemaining = Spec.CooldownSeconds;
+            _charges.TryUse();
             if (Spec.WindupSeconds > 0f)
             {
                 Phase = AbilityPhase.WindingUp;
@@ -103,7 +84,6 @@ namespace GameKit.Core
             SpecGuard.NonNegativeFinite(deltaSeconds, nameof(deltaSeconds));
             var before = Snapshot();
             var step = AbilitySlotStep.None;
-            CooldownRemaining = Math.Max(0f, CooldownRemaining - deltaSeconds);
 
             if (Phase == AbilityPhase.WindingUp)
             {
@@ -116,20 +96,9 @@ namespace GameKit.Core
                 }
             }
 
-            if (Charges < Spec.MaxCharges && Spec.Recharges)
+            if (_charges.Tick(deltaSeconds) > 0)
             {
-                RechargeElapsed += deltaSeconds;
-                while (RechargeElapsed >= Spec.RechargeSeconds && Charges < Spec.MaxCharges)
-                {
-                    RechargeElapsed -= Spec.RechargeSeconds;
-                    Charges++;
-                    step |= AbilitySlotStep.Recharged;
-                }
-            }
-
-            if (Charges >= Spec.MaxCharges)
-            {
-                RechargeElapsed = 0f;
+                step |= AbilitySlotStep.Recharged;
             }
 
             NotifyIfChanged(before);
@@ -154,24 +123,16 @@ namespace GameKit.Core
         public void Refund()
         {
             var before = Snapshot();
-            Charges = Math.Min(Spec.MaxCharges, Charges + 1);
-            CooldownRemaining = 0f;
-            if (Charges >= Spec.MaxCharges)
-            {
-                RechargeElapsed = 0f;
-            }
-
+            _charges.Refund();
             NotifyIfChanged(before);
         }
 
         public void Reset()
         {
             var before = Snapshot();
-            Charges = Spec.MaxCharges;
+            _charges.Reset();
             Phase = AbilityPhase.Idle;
-            CooldownRemaining = 0f;
             WindupRemaining = 0f;
-            RechargeElapsed = 0f;
             NotifyIfChanged(before);
         }
 
