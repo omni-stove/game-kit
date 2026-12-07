@@ -535,6 +535,38 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void TheArriveArgSetsHowNearTheCoverSpotCountsAsThere()
+        {
+            // 陰の位置は ItGoesBehindAnObstacleOutOfTheFoesSight と同じ。そこから 1 だけ外へ離れた所に立たせる。
+            var away = Vector2.Normalize(new Vector2(4f, -5f));
+            var spot = new Vector2(4f, 0f) + (away * (Math.Abs(away.X) + Math.Abs(away.Y) + 0.5f + 0.75f));
+            var at = spot + away;
+
+            LockOnBrain BrainAt(FakeLockOnView view, BehaviorArgs args)
+            {
+                view.ObstacleList.Add(Aabb3.FromCenter(new Vector3(4f, 2f, 0f), new Vector3(2f, 4f, 2f)));
+                view.FoeList.Add(new LockOnFoe(_nearId, new Vector3(0f, FakeLockOnView.AimHeight, 5f)));
+                return new LockOnBrain(view, Tree(BehaviorNodeSpec.Action(LockOnBrain.Cover, args)), 1);
+            }
+
+            var near = new FakeLockOnView(new Vector3(at.X, 0f, at.Y), 10f, 10f);
+            var far = new FakeLockOnView(new Vector3(at.X, 0f, at.Y), 10f, 10f);
+            var byDefault = BrainAt(near, Args(Number(LockOnBrain.MarginArg, 0.75f)));
+            var wide = BrainAt(far, Args(Number(LockOnBrain.MarginArg, 0.75f), Number(LockOnBrain.ArriveArg, 1.5f)));
+
+            Assert.That(byDefault.Think(_treeStep).Move.Length(), Is.EqualTo(1f).Within(1e-5f), "1 is beyond the default 0.3, so it keeps going");
+            Assert.That(wide.Think(_treeStep).Move, Is.EqualTo(Vector3.Zero), "1 is within the configured 1.5, so it stops");
+        }
+
+        [Test]
+        public void ANonPositiveArriveArgIsRefused()
+        {
+            var tree = Tree(BehaviorNodeSpec.Action(LockOnBrain.Cover, Args(Number(LockOnBrain.ArriveArg, 0f))));
+
+            Assert.Throws<ArgumentException>(() => LockOnBrain.DefaultVocabulary.Check(tree));
+        }
+
+        [Test]
         public void WithNoObstacleToHideBehindItDoesTheNextThing()
         {
             var view = new FakeLockOnView(new Vector3(0f, 0f, -5f), 10f, 10f);
