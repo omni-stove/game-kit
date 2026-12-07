@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
 using GameKit.Net;
+using GameKit.World;
 using Shooter.Core;
 
 namespace Shooter.Protocol
@@ -46,7 +47,7 @@ namespace Shooter.Protocol
                     throw new ArgumentException("flare id must not be negative", nameof(flares));
                 }
 
-                if (!IsFinite(flare.Position))
+                if (!WorldGeometry.IsFinite(flare.Position))
                 {
                     throw new ArgumentException("flare position must be finite", nameof(flares));
                 }
@@ -144,13 +145,6 @@ namespace Shooter.Protocol
             }
 
             return new VehicleFlareSync(ids, positions);
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return !float.IsNaN(value.X) && !float.IsInfinity(value.X)
-                && !float.IsNaN(value.Y) && !float.IsInfinity(value.Y)
-                && !float.IsNaN(value.Z) && !float.IsInfinity(value.Z);
         }
 
         private void Check(int index)

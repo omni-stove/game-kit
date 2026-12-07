@@ -132,7 +132,7 @@ namespace Shooter.NetV2
 
         private void HandleDamageTaken(DamageTakenMessage damage)
         {
-            Vector3? source = damage.HasSource ? NetV2Math.ToUnity(damage.SourcePosition) : (Vector3?)null;
+            Vector3? source = damage.HasSource ? damage.SourcePosition.ToUnity() : (Vector3?)null;
             Debug.Log(CombatLogTag + " DamageTaken amount=" + damage.Amount.ToString(CultureInfo.InvariantCulture)
                 + " source=" + (source.HasValue ? source.Value.ToString("F2", CultureInfo.InvariantCulture) : "none"), this);
             CombatEvents.RaiseDamageTaken(source, Math.Max(0, damage.Amount));
@@ -148,7 +148,7 @@ namespace Shooter.NetV2
 
         private void HandleExplosion(ExplosionMessage explosion)
         {
-            var center = NetV2Math.ToUnity(explosion.Center);
+            var center = explosion.Center.ToUnity();
             Debug.Log(CombatLogTag + " Explosion weapon=" + explosion.WeaponId + " at=" + center.ToString("F2", CultureInfo.InvariantCulture)
                 + " thrower=" + (explosion.HasThrower ? explosion.ThrowerId.ToString(CultureInfo.InvariantCulture) : "none"), this);
             ThrownGrenade.PlayExplosionEffects(center);
@@ -201,8 +201,8 @@ namespace Shooter.NetV2
         private void DrawBeam(BeamView beam)
         {
             var shooter = ShooterObject(beam.ShooterId);
-            var from = NetV2Math.ToUnity(beam.Start);
-            var to = NetV2Math.ToUnity(beam.End);
+            var from = beam.Start.ToUnity();
+            var to = beam.End.ToUnity();
 
             // 目の位置から線を出すと一人称では線が画面の中心に潰れて見えないので、オフラインの BeamDelivery と同じく銃口から出す
             var presentation = WeaponPresentation.FindFor(shooter);
@@ -226,8 +226,8 @@ namespace Shooter.NetV2
         private void DrawSpray(SprayView spray)
         {
             var shooter = ShooterObject(spray.ShooterId);
-            var from = NetV2Math.ToUnity(spray.Start);
-            var toward = NetV2Math.ToUnity(spray.End) - from;
+            var from = spray.Start.ToUnity();
+            var toward = spray.End.ToUnity() - from;
             var length = toward.magnitude;
             if (length < 1e-4f)
             {
@@ -283,8 +283,8 @@ namespace Shooter.NetV2
             for (var i = 0; i < shot.SegmentCount; i++)
             {
                 ref var segment = ref shot.Segment(i);
-                var origin = NetV2Math.ToUnity(segment.Origin);
-                var direction = NetV2Math.ToUnity(segment.Direction);
+                var origin = segment.Origin.ToUnity();
+                var direction = segment.Direction.ToUnity();
 
                 // 2 区間目以降は、前の着弾から続く弾 (跳弾・貫通) も同じ射撃の別のペレットも、銃声やマズルフラッシュを出し直さない。
                 if (i > 0)
@@ -300,7 +300,7 @@ namespace Shooter.NetV2
                 {
                     HitZone? zone = segment.ImpactIsCharacter && segment.HasImpactZone ? segment.ImpactZone : (HitZone?)null;
                     CombatEvents.RaiseImpact(new ImpactInfo(
-                        NetV2Math.ToUnity(segment.ImpactPoint), NetV2Math.ToUnity(segment.ImpactNormal), null,
+                        segment.ImpactPoint.ToUnity(), segment.ImpactNormal.ToUnity(), null,
                         segment.ImpactMaterialId ?? "", segment.ImpactIsCharacter, zone));
                 }
             }
@@ -423,7 +423,7 @@ namespace Shooter.NetV2
                     _grenadeViews[id] = view;
                 }
 
-                view.transform.SetPositionAndRotation(NetV2Math.ToUnity(position), NetV2Math.ToUnity(rotation));
+                view.transform.SetPositionAndRotation(position.ToUnity(), rotation.ToUnity());
             }
         }
 
@@ -492,7 +492,7 @@ namespace Shooter.NetV2
         private void ShowArea(AreaEffectState state)
         {
             EndArea(state);
-            var zone = AreaEffectZone.Show(state.KindId, NetV2Math.ToUnity(state.Center), state.Radius, state.RemainingSeconds);
+            var zone = AreaEffectZone.Show(state.KindId, state.Center.ToUnity(), state.Radius, state.RemainingSeconds);
             _areaZones[state.AreaId] = zone;
         }
 

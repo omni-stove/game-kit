@@ -155,7 +155,7 @@ namespace Shooter.NetV2
             }
 
             var root = new GameObject(ObjectName);
-            root.transform.SetPositionAndRotation(position, NetV2Math.YawRotation(yaw));
+            root.transform.SetPositionAndRotation(position, VectorConversions.YawRotation(yaw));
             var eye = new GameObject(_eyeName).transform;
             eye.SetParent(root.transform, false);
             eye.localPosition = new Vector3(0f, geometry.Standing.EyeY, 0f);
@@ -231,7 +231,7 @@ namespace Shooter.NetV2
         // 本体は yaw で回っているので、ずらす向きは本体の右 (ローカルの x) になる。
         public void Show(CharacterMotorState state)
         {
-            transform.position = NetV2Math.ToUnity(state.Position);
+            transform.position = state.Position.ToUnity();
             var eyeY = _geometry.Shape(state.Stance).EyeY;
             var side = state.Lean.IsValid ? state.Lean.Amount * _motor.LeanSideOffset : 0f;
             var eye = new Vector3(side, eyeY, 0f);
@@ -248,13 +248,13 @@ namespace Shooter.NetV2
             move = paused || _move == null ? Vector2.zero : Vector2.ClampMagnitude(_move.ReadValue<Vector2>(), 1f);
             var jump = Take(ref _jumpLatched) && !paused;
             var sprintPressed = Take(ref _sprintLatched);
-            var canSprintInDirection = _motor.SprintDirection.AllowsSprint(NetV2Math.ToNumerics(move));
+            var canSprintInDirection = _motor.SprintDirection.AllowsSprint(move.ToNumerics());
             var sprint = !paused && _sprintAim.Update(
                 SprintWhileAiming,
                 IsAiming && !HoldsMelee,
                 CanRun && !HoldsMelee && canSprintInDirection,
                 _controlSettings.Shooter().Get(_device, HoldAction.Sprint),
-                NetV2Math.ToNumerics(move),
+                move.ToNumerics(),
                 HeldInput.IsHeld(_sprint),
                 sprintPressed) && canSprintInDirection;
             var crouchPressed = Take(ref _crouchLatched);
@@ -335,7 +335,7 @@ namespace Shooter.NetV2
                 return;
             }
 
-            transform.rotation = NetV2Math.YawRotation(yaw);
+            transform.rotation = VectorConversions.YawRotation(yaw);
         }
 
         public bool TakeReload() => Take(ref _reloadLatched);
@@ -367,7 +367,7 @@ namespace Shooter.NetV2
 
         public void ShowSeated(Vector3 origin, bool crouched)
         {
-            Show(new CharacterMotorState(NetV2Math.ToNumerics(origin), System.Numerics.Vector3.Zero, true, crouched));
+            Show(new CharacterMotorState(origin.ToNumerics(), System.Numerics.Vector3.Zero, true, crouched));
         }
 
         public void ReleaseSprint(string reason)

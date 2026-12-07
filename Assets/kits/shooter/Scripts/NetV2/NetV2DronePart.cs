@@ -432,7 +432,7 @@ namespace Shooter.NetV2
         // 置いた物の位置は足元なので、オフラインの視点 (胴の中心) と同じ高さへ上げる
         private Vector3 EyeOf(System.Numerics.Vector3 position)
         {
-            return NetV2Math.ToUnity(position) + (Vector3.up * _eyeHeight);
+            return position.ToUnity() + (Vector3.up * _eyeHeight);
         }
 
         private void HideView()
@@ -452,14 +452,7 @@ namespace Shooter.NetV2
 
             var view = _camera.gameObject;
             _camera = null;
-            if (Application.isPlaying)
-            {
-                UnityEngine.Object.Destroy(view);
-            }
-            else
-            {
-                UnityEngine.Object.DestroyImmediate(view);
-            }
+            UnityObjects.DestroySafely(view);
         }
 
         // 毎フレーム購読側を起こさないよう、値が変わったときだけ出す

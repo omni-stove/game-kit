@@ -253,8 +253,8 @@ namespace Shooter.Protocol
 
             if ((fields & MatchFields.ObjectiveProgress) != 0)
             {
-                RequireFraction(PlantFraction, "plant fraction");
-                RequireFraction(DefuseFraction, "defuse fraction");
+                SpecGuard.Fraction(PlantFraction, "plant fraction");
+                SpecGuard.Fraction(DefuseFraction, "defuse fraction");
                 if (HasDefuser && DefuserId < 0)
                 {
                     throw new System.InvalidOperationException("the defuser id must not be negative");
@@ -267,7 +267,7 @@ namespace Shooter.Protocol
 
             if ((fields & MatchFields.Payload) != 0)
             {
-                RequireFraction(PayloadProgress, "payload progress");
+                SpecGuard.Fraction(PayloadProgress, "payload progress");
                 if (PayloadCheckpointsPassed < 0 || PayloadPushers < 0)
                 {
                     throw new System.InvalidOperationException("the payload checkpoints and pushers must not be negative");
@@ -280,10 +280,10 @@ namespace Shooter.Protocol
 
             if ((fields & MatchFields.BattleRoyale) != 0)
             {
-                RequireFinite(ZoneCenter, "zone center");
-                RequireFinite(NextZoneCenter, "next zone center");
-                RequireRadius(ZoneRadius, "zone radius");
-                RequireRadius(NextZoneRadius, "next zone radius");
+                SpecGuard.Finite(ZoneCenter, "zone center");
+                SpecGuard.Finite(NextZoneCenter, "next zone center");
+                SpecGuard.NonNegativeFinite(ZoneRadius, "zone radius");
+                SpecGuard.NonNegativeFinite(NextZoneRadius, "next zone radius");
                 if (ZonePhase < 0 || ZonePhaseRemainingSeconds < 0 || SquadsRemaining < 0)
                 {
                     throw new System.InvalidOperationException(
@@ -297,30 +297,6 @@ namespace Shooter.Protocol
                 writer.WriteInt32(ZonePhase);
                 writer.WriteInt32(ZonePhaseRemainingSeconds);
                 writer.WriteInt32(SquadsRemaining);
-            }
-        }
-
-        private static void RequireFinite(Vector2 value, string what)
-        {
-            if (float.IsNaN(value.X) || float.IsInfinity(value.X) || float.IsNaN(value.Y) || float.IsInfinity(value.Y))
-            {
-                throw new System.InvalidOperationException(what + " must be finite");
-            }
-        }
-
-        private static void RequireRadius(float value, string what)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new System.InvalidOperationException(what + " must be finite and not negative");
-            }
-        }
-
-        private static void RequireFraction(float value, string what)
-        {
-            if (!(value >= 0f && value <= 1f))
-            {
-                throw new System.InvalidOperationException(what + " must be within 0 to 1");
             }
         }
 

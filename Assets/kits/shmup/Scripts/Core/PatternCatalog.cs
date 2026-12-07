@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
+using GameKit.Core;
 
 namespace Shmup.Core
 {
@@ -12,7 +12,7 @@ namespace Shmup.Core
         public const string SpiralId = "spiral";
         public const string OpeningId = "opening";
 
-        private readonly Dictionary<string, Pattern> _byId = new Dictionary<string, Pattern>(StringComparer.Ordinal);
+        private readonly IdTable<Pattern> _table;
 
         public PatternCatalog(IEnumerable<Pattern> patterns)
         {
@@ -21,27 +21,11 @@ namespace Shmup.Core
                 throw new ArgumentNullException(nameof(patterns));
             }
 
-            var list = new List<Pattern>();
-            foreach (var pattern in patterns)
-            {
-                if (pattern == null)
-                {
-                    throw new ArgumentException("patterns must not contain null", nameof(patterns));
-                }
-
-                if (!_byId.TryAdd(pattern.Id, pattern))
-                {
-                    throw new ArgumentException("pattern id '" + pattern.Id + "' is used by more than one pattern", nameof(patterns));
-                }
-
-                list.Add(pattern);
-            }
-
-            Patterns = new ReadOnlyCollection<Pattern>(list);
+            _table = new IdTable<Pattern>(new List<Pattern>(patterns), pattern => pattern.Id, nameof(patterns), true);
 
             // 再生の途中で引けない Id や、自分を含み続けて終わらない合成に出会わないよう、作る時点で断る。
             var done = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var pattern in list)
+            foreach (var pattern in _table.Items)
             {
                 var problem = StepProblem(pattern, new List<string>(), done);
                 if (problem != null)
@@ -66,26 +50,16 @@ namespace Shmup.Core
                 steps: new[] { new PatternStep(RingId, 0f), new PatternStep(AimedId, 0.5f), new PatternStep(FanId, 1f) }),
         });
 
-        public IReadOnlyList<Pattern> Patterns { get; }
+        public IReadOnlyList<Pattern> Patterns => _table.Items;
 
         public bool Contains(string id)
         {
-            return id != null && _byId.ContainsKey(id);
+            return _table.Contains(id);
         }
 
         public Pattern Find(string id)
         {
-            if (id == null)
-            {
-                throw new ArgumentNullException(nameof(id));
-            }
-
-            if (!_byId.TryGetValue(id, out var pattern))
-            {
-                throw new ArgumentOutOfRangeException(nameof(id), id, "no pattern with this id");
-            }
-
-            return pattern;
+            return _table.Find(id);
         }
 
         private string StepProblem(Pattern pattern, List<string> path, HashSet<string> done)
@@ -104,7 +78,7 @@ namespace Shmup.Core
             path.Add(pattern.Id);
             foreach (var step in pattern.Steps)
             {
-                if (!_byId.TryGetValue(step.PatternId, out var child))
+                if (!_table.TryFind(step.PatternId, out var child))
                 {
                     return "pattern '" + pattern.Id + "' has a step with unknown patternId '" + step.PatternId + "'";
                 }

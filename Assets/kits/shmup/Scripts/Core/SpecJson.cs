@@ -7,6 +7,8 @@ namespace Shmup.Core
     {
         public const string ResourcePath = "Shmup/tuning";
 
+        public const string StepsPerSecondItem = "stepsPerSecond";
+        public const string MaxStepsPerFrameItem = "maxStepsPerFrame";
         public const string FieldWidthItem = "fieldWidth";
         public const string FieldHeightItem = "fieldHeight";
         public const string FieldMarginItem = "fieldMargin";
@@ -35,6 +37,8 @@ namespace Shmup.Core
 
         public static IReadOnlyList<string> ItemNames { get; } = new[]
         {
+            StepsPerSecondItem,
+            MaxStepsPerFrameItem,
             FieldWidthItem,
             FieldHeightItem,
             FieldMarginItem,
@@ -66,8 +70,10 @@ namespace Shmup.Core
             {
                 var shot = JsonParts.ReadShot(fields, ShotItem, ShotSpec.DefaultWide);
                 var focusShot = JsonParts.ReadShot(fields, FocusShotItem, ShotSpec.DefaultFocused);
-                var playerStart = JsonParts.ReadPoint(fields, PlayerStartItem);
+                var playerStart = fields.ReadVector2(PlayerStartItem);
                 return SpecJsonReader.Build(fields, ItemNames, () => new Spec(
+                    fields.ReadInt(StepsPerSecondItem, Spec.DefaultStepsPerSecond),
+                    fields.ReadInt(MaxStepsPerFrameItem, Spec.DefaultMaxStepsPerFrame),
                     fields.ReadFloat(FieldWidthItem, Spec.DefaultFieldWidth),
                     fields.ReadFloat(FieldHeightItem, Spec.DefaultFieldHeight),
                     fields.ReadFloat(FieldMarginItem, Spec.DefaultFieldMargin),

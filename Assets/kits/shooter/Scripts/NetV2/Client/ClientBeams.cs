@@ -133,7 +133,7 @@ namespace Shooter.NetV2
         public void Update(Vector3 eye, Vector3 direction)
         {
             var round = _localRound;
-            if (!IsAttached || round == null || !IsFinite(eye) || !IsFinite(direction) || direction.LengthSquared() < 1e-12f)
+            if (!IsAttached || round == null || !WorldGeometry.IsFinite(eye) || !WorldGeometry.IsFinite(direction) || direction.LengthSquared() < 1e-12f)
             {
                 return;
             }
@@ -163,13 +163,6 @@ namespace Shooter.NetV2
         private static float TickSecondsOf(RoundSpec round)
         {
             return round?.Beam != null ? round.Beam.TickSeconds : BeamView.DefaultHoldSeconds;
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return !float.IsNaN(value.X) && !float.IsInfinity(value.X)
-                && !float.IsNaN(value.Y) && !float.IsInfinity(value.Y)
-                && !float.IsNaN(value.Z) && !float.IsInfinity(value.Z);
         }
     }
 

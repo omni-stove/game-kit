@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using GameKit.Core;
+using GameKit.World;
 using UnityEngine;
 
 namespace GameKit.Runtime
@@ -83,7 +84,8 @@ namespace GameKit.Runtime
         // 骨の軸は書き出したツールで違う (Blender の骨は Y が先へ伸びるなど) ので、モデルごとに合わせる。
         public void SetFaceAxes(Vector3 forward, Vector3 up)
         {
-            if (!IsFinite(forward) || forward.sqrMagnitude < 1e-12f || !IsFinite(up) || Vector3.Cross(up, forward).sqrMagnitude < 1e-12f)
+            if (!WorldGeometry.IsFinite(forward.ToNumerics()) || forward.sqrMagnitude < 1e-12f
+                || !WorldGeometry.IsFinite(up.ToNumerics()) || Vector3.Cross(up, forward).sqrMagnitude < 1e-12f)
             {
                 throw new ArgumentException("face axes must be finite, non-zero and not parallel");
             }
@@ -255,13 +257,6 @@ namespace GameKit.Runtime
                 source = DefaultsSource;
                 return FacePartsSpec.Default;
             }
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return !float.IsNaN(value.x) && !float.IsInfinity(value.x)
-                && !float.IsNaN(value.y) && !float.IsInfinity(value.y)
-                && !float.IsNaN(value.z) && !float.IsInfinity(value.z);
         }
     }
 

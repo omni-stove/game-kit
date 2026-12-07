@@ -175,7 +175,9 @@ namespace Shooter.Protocol.Tests
             sent.Match.PlantFraction = plant;
             sent.Match.DefuseFraction = defuse;
 
-            Assert.Throws<InvalidOperationException>(() => new MessageWriter().WriteMessage(sent));
+            var e = Assert.Throws<ArgumentOutOfRangeException>(() => new MessageWriter().WriteMessage(sent));
+
+            Assert.That(e.Message, Does.Contain("fraction must be between 0 and 1"));
         }
 
         [Test]

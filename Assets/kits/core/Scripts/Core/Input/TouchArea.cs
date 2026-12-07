@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace GameKit.Core
 {
@@ -80,7 +81,7 @@ namespace GameKit.Core
 
         internal static bool IsFinite(Vector2 value)
         {
-            return !float.IsNaN(value.X) && !float.IsInfinity(value.X) && !float.IsNaN(value.Y) && !float.IsInfinity(value.Y);
+            return WorldGeometry.IsFinite(value.X) && WorldGeometry.IsFinite(value.Y);
         }
 
         private static float ScreenSide(float pixels, string paramName)

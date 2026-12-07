@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using GameKit.Core;
 using GameKit.Net;
+using GameKit.Runtime;
 using Shooter.Protocol;
 using Shooter.Runtime;
 using UnityEngine;
@@ -129,7 +130,7 @@ namespace Shooter.NetV2
             _status = null;
             if (_root != null)
             {
-                DestroySafely(_root.gameObject);
+                UnityObjects.DestroySafely(_root.gameObject);
                 _root = null;
             }
         }
@@ -246,18 +247,6 @@ namespace Shooter.NetV2
 
             var body = client.RemoteObject(playerId);
             return body != null ? body.GetComponent<NetV2RemotePlayer>() : null;
-        }
-
-        private static void DestroySafely(UnityEngine.Object target)
-        {
-            if (Application.isPlaying)
-            {
-                UnityEngine.Object.Destroy(target);
-            }
-            else
-            {
-                UnityEngine.Object.DestroyImmediate(target);
-            }
         }
     }
 }

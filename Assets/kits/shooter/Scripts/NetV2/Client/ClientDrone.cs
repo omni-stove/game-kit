@@ -177,7 +177,7 @@ namespace Shooter.NetV2
         // 入力が変わったときと、動かしている間は ResendSeconds ごとに送る。止まっていて向きも変わらなければ送らない
         public bool Steer(Vector2 move, float climb, float yaw, float deltaSeconds)
         {
-            if (!IsFinite(move) || !float.IsFinite(climb) || !float.IsFinite(yaw))
+            if (!SpecGuard.IsFinite(move) || !float.IsFinite(climb) || !float.IsFinite(yaw))
             {
                 throw new ArgumentException("drone input must be finite");
             }
@@ -310,11 +310,6 @@ namespace Shooter.NetV2
             _sentYaw = yaw;
             _sentMoving = move != Vector2.Zero || climb != 0f;
             _unconfirmed = channel == TransportChannel.Unreliable;
-        }
-
-        private static bool IsFinite(Vector2 value)
-        {
-            return float.IsFinite(value.X) && float.IsFinite(value.Y);
         }
 
         private static Func<int> FixedTickRate(int tickRate)

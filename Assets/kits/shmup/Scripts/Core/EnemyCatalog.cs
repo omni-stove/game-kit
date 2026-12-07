@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
+using GameKit.Core;
 
 namespace Shmup.Core
 {
@@ -10,7 +10,7 @@ namespace Shmup.Core
         public const string TurretId = "turret";
         public const string CoreId = "core";
 
-        private readonly Dictionary<string, EnemySpec> _byId = new Dictionary<string, EnemySpec>(StringComparer.Ordinal);
+        private readonly IdTable<EnemySpec> _table;
 
         public EnemyCatalog(IEnumerable<EnemySpec> kinds)
         {
@@ -19,23 +19,7 @@ namespace Shmup.Core
                 throw new ArgumentNullException(nameof(kinds));
             }
 
-            var list = new List<EnemySpec>();
-            foreach (var kind in kinds)
-            {
-                if (kind == null)
-                {
-                    throw new ArgumentException("kinds must not contain null", nameof(kinds));
-                }
-
-                if (!_byId.TryAdd(kind.Id, kind))
-                {
-                    throw new ArgumentException("enemy id '" + kind.Id + "' is used by more than one kind", nameof(kinds));
-                }
-
-                list.Add(kind);
-            }
-
-            Kinds = new ReadOnlyCollection<EnemySpec>(list);
+            _table = new IdTable<EnemySpec>(new List<EnemySpec>(kinds), kind => kind.Id, "enemy kinds", true);
         }
 
         public static EnemyCatalog Default { get; } = new EnemyCatalog(new[]
@@ -71,26 +55,16 @@ namespace Shmup.Core
                 score: 5000),
         });
 
-        public IReadOnlyList<EnemySpec> Kinds { get; }
+        public IReadOnlyList<EnemySpec> Kinds => _table.Items;
 
         public bool Contains(string id)
         {
-            return id != null && _byId.ContainsKey(id);
+            return _table.Contains(id);
         }
 
         public EnemySpec Find(string id)
         {
-            if (id == null)
-            {
-                throw new ArgumentNullException(nameof(id));
-            }
-
-            if (!_byId.TryGetValue(id, out var kind))
-            {
-                throw new ArgumentOutOfRangeException(nameof(id), id, "no enemy kind with this id");
-            }
-
-            return kind;
+            return _table.Find(id);
         }
     }
 }

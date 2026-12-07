@@ -3,6 +3,7 @@
     "rootNamespace": "GameKit.Runtime",
     "references": [
         "GameKit.Core",
+        "GameKit.World",
         "Unity.InputSystem"
     ],
     "includePlatforms": [],

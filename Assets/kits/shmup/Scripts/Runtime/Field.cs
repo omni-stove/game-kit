@@ -282,19 +282,9 @@ namespace Shmup.Runtime
 
         private static void Remove(Transform view)
         {
-            if (view == null)
+            if (view != null)
             {
-                return;
-            }
-
-            // EditMode のテストでは Destroy が使えないので、Play 中でないときは DestroyImmediate で消す。
-            if (Application.isPlaying)
-            {
-                Destroy(view.gameObject);
-            }
-            else
-            {
-                DestroyImmediate(view.gameObject);
+                GameKit.Runtime.UnityObjects.DestroySafely(view.gameObject);
             }
         }
     }
