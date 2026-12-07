@@ -33,7 +33,6 @@ namespace GameKit.Core
 
         public float Gap { get; }
 
-        // 最大が 0 以下なら割らずに空とするのは、体力の無いものに割った無限や NaN のバーを出さないため。
         public static float Fraction(int current, int max)
         {
             return max > 0 ? Fraction((float)current / max) : 0f;
