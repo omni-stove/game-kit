@@ -17,12 +17,16 @@ namespace Shooter.Tests.EditMode
     // 本物の設定を壊さないよう、保存先はテストごとの別のキーにする。
     public sealed class SettingsViewTests
     {
+        private static readonly VolumeChannel[] _volumeChannels = { VolumeChannel.Master, VolumeChannel.Effects, VolumeChannel.Music };
+
         private ControlSettings _appliedBefore;
+        private VolumeSettings _appliedVolumeBefore;
         private float _volumeBefore;
         private GameLanguage _languageBefore;
         private ControlSettingsStore _store;
         private LanguagePreferenceStore _languageStore;
         private VoiceSettingsStore _voiceStore;
+        private VolumeSettingsStore _volumeStore;
         private GraphicsSettingsStore _graphicsStore;
         private SettingsView _view;
         private VisualElement _container;
@@ -31,14 +35,17 @@ namespace Shooter.Tests.EditMode
         public void SetUp()
         {
             _appliedBefore = AppliedControlSettings.Current;
+            _appliedVolumeBefore = AppliedVolumeSettings.Current;
             _volumeBefore = AudioListener.volume;
             _languageBefore = Localizer.Language;
             AppliedControlSettings.Apply(ShooterControlSettings.DefaultControlSettings);
+            AppliedVolumeSettings.Apply(VolumeSettings.Default);
             Localizer.Apply(GameLanguage.Japanese);
             var suffix = Guid.NewGuid().ToString("N");
             _store = ControlSettingsInstaller.CreateStore("Shooter.Tests.SettingsView." + suffix);
             _languageStore = new LanguagePreferenceStore("Shooter.Tests.SettingsView.Language." + suffix, _store.Key, GameLanguage.Japanese);
             _voiceStore = new VoiceSettingsStore("Shooter.Tests.SettingsView.Voice." + suffix);
+            _volumeStore = new VolumeSettingsStore("Shooter.Tests.SettingsView.Volume." + suffix, VolumeSettings.Default);
 
             // エディターの画質や fps を変えないよう、グラフィック設定は記録するだけの受け手に渡す。
             _graphicsStore = new GraphicsSettingsStore("Shooter.Tests.SettingsView.Graphics." + suffix, GraphicsSettings.Default);
@@ -47,7 +54,8 @@ namespace Shooter.Tests.EditMode
                 languageStore: _languageStore,
                 voiceStore: _voiceStore,
                 graphicsStore: _graphicsStore,
-                graphicsSink: new RecordingGraphicsSink(GraphicsSettings.Default));
+                graphicsSink: new RecordingGraphicsSink(GraphicsSettings.Default),
+                volumeStore: _volumeStore);
             _container = new VisualElement();
         }
 
@@ -58,9 +66,11 @@ namespace Shooter.Tests.EditMode
             PlayerPrefs.DeleteKey(_store.Key);
             PlayerPrefs.DeleteKey(_languageStore.Key);
             PlayerPrefs.DeleteKey(_voiceStore.Key);
+            PlayerPrefs.DeleteKey(_volumeStore.Key);
             PlayerPrefs.DeleteKey(_graphicsStore.Key);
             PlayerPrefs.Save();
             AppliedControlSettings.Apply(_appliedBefore);
+            AppliedVolumeSettings.Apply(_appliedVolumeBefore);
             Localizer.Apply(_languageBefore);
             AudioListener.volume = _volumeBefore;
         }
@@ -99,6 +109,12 @@ namespace Shooter.Tests.EditMode
             {
                 Assert.That(root.Q<SliderInt>(SettingsView.SliderName(value)), Is.Not.Null, value.ToString());
                 Assert.That(root.Q<Label>(SettingsView.ValueLabelName(value)), Is.Not.Null, value.ToString());
+            }
+
+            foreach (var channel in _volumeChannels)
+            {
+                Assert.That(root.Q<SliderInt>(SettingsView.SliderName(channel)), Is.Not.Null, channel.ToString());
+                Assert.That(root.Q<Label>(SettingsView.ValueLabelName(channel)), Is.Not.Null, channel.ToString());
             }
 
             foreach (var value in AccessibilitySettings.Values)
@@ -332,13 +348,40 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
-        public void MasterVolumeGoesToTheAudioListener()
+        public void TheMasterVolumeGoesToTheVolumeSettingsInEffect()
         {
             _view.Open(_container);
 
-            _view.SetValue(ControlValue.MasterVolume, 25);
+            _view.SetVolume(VolumeChannel.Master, 25);
 
-            Assert.That(AudioListener.volume, Is.EqualTo(0.25f).Within(1e-6f));
+            Assert.That(AppliedVolumeSettings.Current.VolumePercent(VolumeChannel.Master), Is.EqualTo(25));
+            Assert.That(_view.Volume.VolumePercent(VolumeChannel.Master), Is.EqualTo(25));
+            Assert.That(_container.Q<SliderInt>(SettingsView.SliderName(VolumeChannel.Master)).value, Is.EqualTo(25));
+            Assert.That(_container.Q<Label>(SettingsView.ValueLabelName(VolumeChannel.Master)).text, Is.EqualTo("25%"));
+            Assert.That(AppliedControlSettings.Current, Is.EqualTo(ShooterControlSettings.DefaultControlSettings), "the control settings hold no volume");
+        }
+
+        // 全体の音量は VolumeSettings だけが持つので、後から感度を変えても 30% のまま残る。
+        [Test]
+        public void ChangingTheSensitivityAfterTheMasterVolumeKeepsTheMasterVolume()
+        {
+            var host = new GameObject("SettingsViewTests.VolumeApplier");
+            try
+            {
+                var applier = host.AddComponent<VolumeApplier>();
+                _view.Open(_container);
+                _view.SetVolume(VolumeChannel.Master, 30);
+                applier.Apply(AppliedVolumeSettings.Current);
+
+                _view.SetValue(ControlValue.MouseSensitivity, 250);
+
+                Assert.That(AudioListener.volume, Is.EqualTo(0.3f).Within(1e-6f));
+                Assert.That(AppliedVolumeSettings.Current.VolumePercent(VolumeChannel.Master), Is.EqualTo(30));
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
+            }
         }
 
         [Test]
@@ -370,13 +413,16 @@ namespace Shooter.Tests.EditMode
         public void ResetToDefaultsRestoresEverything()
         {
             _view.Open(_container);
-            _view.SetValue(ControlValue.EffectsVolume, 10);
+            _view.SetVolume(VolumeChannel.Effects, 10);
+            _view.SetValue(ControlValue.CameraShakeIntensity, 10);
             _view.SetMode(InputDeviceKind.Gamepad, HoldAction.Aim, HoldMode.Toggle);
 
             _view.ResetToDefaults();
 
             Assert.That(AppliedControlSettings.Current, Is.EqualTo(ShooterControlSettings.DefaultControlSettings));
-            Assert.That(_container.Q<SliderInt>(SettingsView.SliderName(ControlValue.EffectsVolume)).value, Is.EqualTo(100));
+            Assert.That(AppliedVolumeSettings.Current, Is.EqualTo(VolumeSettings.Default));
+            Assert.That(_container.Q<SliderInt>(SettingsView.SliderName(VolumeChannel.Effects)).value, Is.EqualTo(100));
+            Assert.That(_container.Q<SliderInt>(SettingsView.SliderName(ControlValue.CameraShakeIntensity)).value, Is.EqualTo(100));
             Assert.That(_view.HasUnsavedChanges, Is.False, "back to what was in effect when it opened");
         }
 
@@ -648,14 +694,15 @@ namespace Shooter.Tests.EditMode
                 _container.Q<Button>(SettingsView.ModeButtonName(InputDeviceKind.KeyboardMouse, HoldAction.Sprint)).text,
                 Is.EqualTo(SettingsView.ToggleText));
 
-            _view.SetValue(ControlValue.MusicVolume, 40);
+            _view.SetValue(ControlValue.UiScale, 120);
             _view.Close();
 
             var saved = PlayerPrefs.GetString(_store.Key);
             Assert.That(saved, Does.StartWith("{\"version\":17,"));
+            Assert.That(saved, Does.Not.Contain("Volume"), "the old volumes are dropped; VolumeSettings keeps the volume");
             var reloaded = _store.Load();
             Assert.That(reloaded.Get(ControlValue.MouseSensitivity), Is.EqualTo(180));
-            Assert.That(reloaded.Get(ControlValue.MusicVolume), Is.EqualTo(40));
+            Assert.That(reloaded.Get(ControlValue.UiScale), Is.EqualTo(120));
             Assert.That(reloaded.Shooter().Get(ShooterControlValue.AdsSensitivity), Is.EqualTo(70));
             Assert.That(reloaded.Shooter().AimAssist, Is.False);
             Assert.That(reloaded.Shooter().Get(InputDeviceKind.KeyboardMouse, HoldAction.Sprint), Is.EqualTo(HoldMode.Toggle));
@@ -1080,8 +1127,8 @@ namespace Shooter.Tests.EditMode
             _view.Open(_container);
 
             var order = _view.Root.Query<VisualElement>().ToList();
-            var slider = _container.Q<SliderInt>(SettingsView.SliderName(ControlValue.MusicVolume));
-            var effects = _container.Q<SliderInt>(SettingsView.SliderName(ControlValue.EffectsVolume));
+            var slider = _container.Q<SliderInt>(SettingsView.SliderName(VolumeChannel.Music));
+            var effects = _container.Q<SliderInt>(SettingsView.SliderName(VolumeChannel.Effects));
             var sections = _view.Root.Query<Label>(className: "settings__section").ToList();
             var viewAndSound = sections.Single(label => label.text == Localizer.Get("settings.section.viewAndSound"));
             var next = sections[sections.IndexOf(viewAndSound) + 1];
@@ -1091,40 +1138,41 @@ namespace Shooter.Tests.EditMode
             Assert.That(slider.lowValue, Is.EqualTo(0));
             Assert.That(slider.highValue, Is.EqualTo(100));
             Assert.That(slider.value, Is.EqualTo(100));
-            Assert.That(_container.Q<Label>(SettingsView.ValueLabelName(ControlValue.MusicVolume)).text, Is.EqualTo("100%"));
+            Assert.That(_container.Q<Label>(SettingsView.ValueLabelName(VolumeChannel.Music)).text, Is.EqualTo("100%"));
 
             LogAssert.Expect(LogType.Log, Localizer.LogTag + " language is now en");
             _view.SetLanguage(GameLanguage.English);
 
-            Assert.That(CaptionOf(_view.Root.Q<SliderInt>(SettingsView.SliderName(ControlValue.MusicVolume))), Is.EqualTo("Music volume"));
+            Assert.That(CaptionOf(_view.Root.Q<SliderInt>(SettingsView.SliderName(VolumeChannel.Music))), Is.EqualTo("Music volume"));
             LogAssert.NoUnexpectedReceived();
         }
 
         [Test]
         public void ChangingTheMusicVolumeTakesEffectAtOnceAndIsSavedOnClose()
         {
-            var received = new List<ControlSettings>();
-            AppliedControlSettings.Changed += received.Add;
+            var received = new List<VolumeSettings>();
+            AppliedVolumeSettings.Changed += received.Add;
             try
             {
                 _view.Open(_container);
 
-                _view.SetValue(ControlValue.MusicVolume, 30);
+                _view.SetVolume(VolumeChannel.Music, 30);
 
-                Assert.That(AppliedControlSettings.Current.MusicVolume, Is.EqualTo(0.3f).Within(1e-6f));
-                Assert.That(AppliedControlSettings.Current.EffectsVolume, Is.EqualTo(1f), "the effects volume is a separate slider");
+                Assert.That(AppliedVolumeSettings.Current.MusicVolume, Is.EqualTo(0.3f).Within(1e-6f));
+                Assert.That(AppliedVolumeSettings.Current.EffectsVolume, Is.EqualTo(1f), "the effects volume is a separate slider");
                 Assert.That(received, Has.Count.EqualTo(1));
-                Assert.That(received[0].Get(ControlValue.MusicVolume), Is.EqualTo(30));
-                Assert.That(_container.Q<Label>(SettingsView.ValueLabelName(ControlValue.MusicVolume)).text, Is.EqualTo("30%"));
-                Assert.That(PlayerPrefs.HasKey(_store.Key), Is.False);
+                Assert.That(received[0].VolumePercent(VolumeChannel.Music), Is.EqualTo(30));
+                Assert.That(_container.Q<Label>(SettingsView.ValueLabelName(VolumeChannel.Music)).text, Is.EqualTo("30%"));
+                Assert.That(PlayerPrefs.HasKey(_volumeStore.Key), Is.False);
 
                 Assert.That(_view.Close(), Is.True);
 
-                Assert.That(ControlSettingsInstaller.CreateStore(_store.Key).Load().Get(ControlValue.MusicVolume), Is.EqualTo(30));
+                Assert.That(_volumeStore.Load().VolumePercent(VolumeChannel.Music), Is.EqualTo(30));
+                Assert.That(PlayerPrefs.HasKey(_store.Key), Is.False, "the control settings did not change");
             }
             finally
             {
-                AppliedControlSettings.Changed -= received.Add;
+                AppliedVolumeSettings.Changed -= received.Add;
             }
         }
 
@@ -1194,14 +1242,16 @@ namespace Shooter.Tests.EditMode
         public void ValuesAndModesAreLabelledForThePlayer()
         {
             Assert.That(SettingsView.FormatValue(ControlValue.FieldOfView, 75), Is.EqualTo("75°"));
-            Assert.That(SettingsView.FormatValue(ControlValue.MasterVolume, 40), Is.EqualTo("40%"));
+            Assert.That(SettingsView.FormatVolume(40), Is.EqualTo("40%"));
             Assert.That(SettingsView.FormatValue(ControlValue.StickDeadzone, 125), Is.EqualTo("12.5%"));
             Assert.That(SettingsView.FormatValue(ControlValue.StickDeadzone, 80), Is.EqualTo("8%"));
             Assert.That(SettingsView.FormatValue(ControlValue.StickDeadzone, 0), Is.EqualTo("0%"));
             Assert.That(SettingsView.FormatValue(ControlValue.StickDeadzone, 500), Is.EqualTo("50%"));
             Assert.That(SettingsView.FormatValue(ControlValue.RumbleStrength, 70), Is.EqualTo("70%"));
             Assert.That(SettingsView.FormatValue(ControlValue.UiScale, 150), Is.EqualTo("150%"));
-            Assert.That(SettingsView.FormatValue(ControlValue.MusicVolume, 0), Is.EqualTo("0%"));
+            Assert.That(SettingsView.FormatVolume(0), Is.EqualTo("0%"));
+            Assert.That(SettingsView.SliderName(VolumeChannel.Music), Is.EqualTo("settings-music-volume"));
+            Assert.Throws<ArgumentOutOfRangeException>(() => SettingsView.SliderName(VolumeChannel.Voice));
             Assert.That(SettingsView.FormatValue(AccessibilityValue.SubtitleSize, 175), Is.EqualTo("175%"));
             Assert.That(SettingsView.FormatValue(AccessibilityValue.SubtitleBackgroundOpacity, 0), Is.EqualTo("0%"));
             Assert.That(SettingsView.FormatValue(AccessibilityValue.TextScale, 200), Is.EqualTo("200%"));
@@ -1338,11 +1388,11 @@ namespace Shooter.Tests.EditMode
         {
             _view.Open(_container);
             _view.SetLanguage(GameLanguage.English);
-            _view.SetValue(ControlValue.MasterVolume, 20);
+            _view.SetVolume(VolumeChannel.Master, 20);
 
             _view.ResetToDefaults();
 
-            Assert.That(AppliedControlSettings.Current, Is.EqualTo(ShooterControlSettings.DefaultControlSettings));
+            Assert.That(AppliedVolumeSettings.Current, Is.EqualTo(VolumeSettings.Default));
             Assert.That(Localizer.Language, Is.EqualTo(GameLanguage.English));
             Assert.That(_container.Q<Label>(SettingsView.TitleName).text, Is.EqualTo("Settings"));
         }
@@ -1377,8 +1427,8 @@ namespace Shooter.Tests.EditMode
             {
                 LogAssert.Expect(LogType.Error, new Regex(@"^\[Settings\] .*boom"));
                 LogAssert.Expect(LogType.Exception, new Regex("boom"));
-                AppliedControlSettings.Apply(ShooterControlSettings.DefaultControlSettings.With(ControlValue.MasterVolume, 50));
-                AppliedControlSettings.Apply(ShooterControlSettings.DefaultControlSettings.With(ControlValue.MasterVolume, 50));
+                AppliedControlSettings.Apply(ShooterControlSettings.DefaultControlSettings.With(ControlValue.FieldOfView, 75));
+                AppliedControlSettings.Apply(ShooterControlSettings.DefaultControlSettings.With(ControlValue.FieldOfView, 75));
 
                 Assert.That(calls, Is.EqualTo(1), "the same settings again are not a change");
                 Assert.Throws<ArgumentNullException>(() => AppliedControlSettings.Apply(null));
@@ -1433,14 +1483,14 @@ namespace Shooter.Tests.EditMode
                 screen.Bind(layout.CloneTree());
                 screen.InstallSettingsView(_view);
                 screen.OpenSettings();
-                _view.SetValue(ControlValue.EffectsVolume, 35);
+                _view.SetVolume(VolumeChannel.Effects, 35);
 
                 _view.RequestBack();
 
                 Assert.That(screen.IsSettingsOpen, Is.False);
                 Assert.That(_view.IsOpen, Is.False);
                 Assert.That(screen.FocusIndex, Is.EqualTo(new List<string>(MainMenuScreen.ButtonNames).IndexOf(MainMenuScreen.SettingsButtonName)));
-                Assert.That(_store.Load().Get(ControlValue.EffectsVolume), Is.EqualTo(35));
+                Assert.That(_volumeStore.Load().VolumePercent(VolumeChannel.Effects), Is.EqualTo(35));
             }
             finally
             {
@@ -1475,10 +1525,10 @@ namespace Shooter.Tests.EditMode
                 Assert.That(settings.Slot.Q<SliderInt>(SettingsView.SliderName(ControlValue.StickDeadzone)), Is.Not.Null);
                 Assert.That(settings.Slot.Q<Button>(SettingsView.RumbleButtonName), Is.Not.Null);
                 Assert.That(settings.Slot.Q<SliderInt>(SettingsView.SliderName(ControlValue.RumbleStrength)), Is.Not.Null);
-                Assert.That(settings.Slot.Q<SliderInt>(SettingsView.SliderName(ControlValue.MusicVolume)), Is.Not.Null);
+                Assert.That(settings.Slot.Q<SliderInt>(SettingsView.SliderName(VolumeChannel.Music)), Is.Not.Null);
 
                 _view.SetValue(ControlValue.MouseSensitivity, 40);
-                _view.SetValue(ControlValue.MusicVolume, 55);
+                _view.SetVolume(VolumeChannel.Music, 55);
                 settings.CloseSettings();
 
                 Assert.That(settings.IsSettingsOpen, Is.False);
@@ -1486,7 +1536,7 @@ namespace Shooter.Tests.EditMode
                 Assert.That(settings.Panel.style.display.value, Is.EqualTo(DisplayStyle.Flex));
                 Assert.That(pause.IsOpen, Is.True, "going back keeps the game paused");
                 Assert.That(_store.Load().Get(ControlValue.MouseSensitivity), Is.EqualTo(40));
-                Assert.That(_store.Load().Get(ControlValue.MusicVolume), Is.EqualTo(55), "the pause menu saves the music volume too");
+                Assert.That(_volumeStore.Load().VolumePercent(VolumeChannel.Music), Is.EqualTo(55), "the pause menu saves the music volume too");
             }
             finally
             {

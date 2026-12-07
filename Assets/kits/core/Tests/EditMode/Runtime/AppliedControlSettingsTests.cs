@@ -31,12 +31,15 @@ namespace GameKit.Runtime.Tests
             AudioListener.volume = _volumeBefore;
         }
 
+        // 全体の音量は VolumeSettings だけが持ち、感度などを変えても VolumeApplier が入れた音量を上書きしない。
         [Test]
-        public void TheMasterVolumeGoesToTheAudioListener()
+        public void ChangingTheSensitivityLeavesTheMasterVolumeAlone()
         {
-            AppliedControlSettings.Apply(ControlSettings.Default.With(ControlValue.MasterVolume, 40));
+            AudioListener.volume = 0.3f;
 
-            Assert.That(AudioListener.volume, Is.EqualTo(0.4f).Within(1e-6f));
+            AppliedControlSettings.Apply(ControlSettings.Default.With(ControlValue.MouseSensitivity, 250));
+
+            Assert.That(AudioListener.volume, Is.EqualTo(0.3f).Within(1e-6f));
         }
 
         [Test]
@@ -76,10 +79,11 @@ namespace GameKit.Runtime.Tests
                 LogAssert.Expect(LogType.Error, new Regex(@"^\[Settings\] the game's settings hook threw: boom"));
                 LogAssert.Expect(LogType.Exception, new Regex("boom"));
 
-                AppliedControlSettings.Apply(ControlSettings.Default.With(ControlValue.MasterVolume, 70));
+                var settings = ControlSettings.Default.With(ControlValue.FieldOfView, 70);
+                AppliedControlSettings.Apply(settings);
 
                 Assert.That(changed, Has.Count.EqualTo(1));
-                Assert.That(AudioListener.volume, Is.EqualTo(0.7f).Within(1e-6f));
+                Assert.That(AppliedControlSettings.Current, Is.SameAs(settings));
             }
             finally
             {

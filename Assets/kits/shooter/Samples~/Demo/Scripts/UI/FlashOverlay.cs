@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using GameKit.Core;
 using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
@@ -222,7 +223,7 @@ namespace Shooter.Runtime
             }
 
             _ringingSource.clip = clip;
-            _ringingSource.volume = catalog.RingingVolume * AppliedControlSettings.Current.EffectsVolume;
+            _ringingSource.volume = catalog.RingingVolume * AppliedVolumeSettings.LevelFor(_ringingSource, VolumeChannel.Effects);
             _ringingSource.Play();
         }
 

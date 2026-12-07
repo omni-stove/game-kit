@@ -21,6 +21,7 @@ namespace GameKit.Core
         public const int ColorVisionVersion = 17;
 
         // 6・7 は画面の言語 (language) も持つが、言語は game 側が自分で保存するので読み飛ばす。
+        // 音量 (masterVolume・effectsVolume・musicVolume) も読み飛ばす。音量は VolumeSettings だけが持ち、二つの設定が同じ出力を上書きし合わないようにするため。
         public const int OldestReadableVersion = 1;
 
         public const string GameKey = "game";
@@ -62,13 +63,10 @@ namespace GameKit.Core
             ControlValue.MouseSensitivity,
             ControlValue.GamepadSensitivity,
             ControlValue.FieldOfView,
-            ControlValue.MasterVolume,
-            ControlValue.EffectsVolume,
             ControlValue.CameraShakeIntensity,
             ControlValue.StickDeadzone,
             ControlValue.RumbleStrength,
             ControlValue.UiScale,
-            ControlValue.MusicVolume,
         };
 
         private static readonly ControlValueRange[] _ranges =
@@ -78,14 +76,11 @@ namespace GameKit.Core
             // 縦の視野角。60 は Unity のカメラの既定値で、今までの見え方を初期値にする。90 を超えると周りが大きく歪む。
             new ControlValueRange(60, 90, 60),
             new ControlValueRange(0, 100, 100),
-            new ControlValueRange(0, 100, 100),
-            new ControlValueRange(0, 100, 100),
             // 0.125 を整数で持てるよう ‰ にする。0.125 は Input System のスティックの既定のデッドゾーンで、今までの効き方を初期値にする。
             new ControlValueRange(0, 500, 125),
             new ControlValueRange(0, 100, 100),
             // 80 未満では HUD の小さな文字が読めず、150 を超えると参照解像度の画面に枠が収まらない。
             new ControlValueRange(80, 150, 100),
-            new ControlValueRange(0, 100, 100),
         };
 
         // ControlValue に入れないのは、ジャイロの感度は On/Off などと GyroFields にまとめて持ち、設定画面でもジャイロの無い機器では一緒に触れなくするため。
@@ -93,7 +88,7 @@ namespace GameKit.Core
         public static ControlValueRange GyroSensitivityRange { get; } = new ControlValueRange(10, 500, 100);
 
         // 古い形式に無い値を、欠けた値として警告しないために、その値を書き始めた形式のバージョンを持つ。
-        private static readonly int[] _valueSinceVersions = { 2, 2, 2, 2, 2, 7, 10, 10, 13, 14 };
+        private static readonly int[] _valueSinceVersions = { 2, 2, 2, 7, 10, 10, 13 };
 
         // 根のキーと、そのキーを書いていた版の範囲。古い版の根に、その版に無いキーがあれば知らないキーとして知らせる。
         private static readonly RootKey[] _rootKeys =
@@ -216,12 +211,6 @@ namespace GameKit.Core
         }
 
         public float FieldOfView => Get(ControlValue.FieldOfView);
-
-        public float MasterVolume => Percent(ControlValue.MasterVolume);
-
-        public float EffectsVolume => Percent(ControlValue.EffectsVolume);
-
-        public float MusicVolume => Percent(ControlValue.MusicVolume);
 
         public bool ShowNetStats => _showNetStats;
 
@@ -356,11 +345,6 @@ namespace GameKit.Core
         public ControlSettings WithUiScale(int percent)
         {
             return With(ControlValue.UiScale, percent);
-        }
-
-        public ControlSettings WithMusicVolume(int percent)
-        {
-            return With(ControlValue.MusicVolume, percent);
         }
 
         public ControlSettings WithQuickMatchRegion(string region)
@@ -800,10 +784,6 @@ namespace GameKit.Core
                     return _gamepadSensitivityKey;
                 case ControlValue.FieldOfView:
                     return _fieldOfViewKey;
-                case ControlValue.MasterVolume:
-                    return _masterVolumeKey;
-                case ControlValue.EffectsVolume:
-                    return _effectsVolumeKey;
                 case ControlValue.CameraShakeIntensity:
                     return _cameraShakeKey;
                 case ControlValue.StickDeadzone:
@@ -812,8 +792,6 @@ namespace GameKit.Core
                     return _rumbleStrengthKey;
                 case ControlValue.UiScale:
                     return _uiScaleKey;
-                case ControlValue.MusicVolume:
-                    return _musicVolumeKey;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(value), value, "unknown control value");
             }

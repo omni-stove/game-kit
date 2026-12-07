@@ -105,7 +105,7 @@ namespace Shooter.Tests.EditMode
             try
             {
                 Localizer.Apply(GameLanguage.Japanese);
-                AppliedControlSettings.Apply(_appliedBefore.With(ControlValue.MasterVolume, 30));
+                AppliedControlSettings.Apply(_appliedBefore.With(ControlValue.FieldOfView, 75));
                 Localizer.Apply(GameLanguage.English);
                 Localizer.Apply(GameLanguage.English);
                 Localizer.Apply(GameLanguage.Japanese);
