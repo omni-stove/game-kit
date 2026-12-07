@@ -8,7 +8,7 @@ using NumericsVector3 = System.Numerics.Vector3;
 
 namespace GameKit.Runtime
 {
-    // 追従と手触りの計算は CameraFollowModel と CameraFeelModel が持ち、ここは目標を読んで Camera に書くことだけを受け持つ。
+    // 追従と手触りと引きの計算は CameraFollowModel・CameraFeelModel・CameraFramingModel が持ち、ここは目標を読んで Camera に書くことだけを受け持つ。
     [DisallowMultipleComponent]
     public sealed class CameraRig : MonoBehaviour
     {
@@ -24,6 +24,9 @@ namespace GameKit.Runtime
         [SerializeField, Tooltip("速さで変わる FOV・傾き・パンチ・歩きの揺れの JSON。空なら Resources/" + CameraFeelJson.ResourcePath + " から読み、それも無ければ既定の値で動かす")]
         private AssetOverride<TextAsset> _feelTuning;
 
+        [SerializeField, Tooltip("自分と対象をまとめて収める距離・高さ・画面の端の余白・引く段の JSON。空なら Resources/" + CameraFramingJson.ResourcePath + " から読み、それも無ければ既定の値で動かす")]
+        private AssetOverride<TextAsset> _framingTuning;
+
         [SerializeField, Tooltip("追従の焦点からカメラを置く位置までのずれ (ワールドの向き)")]
         private Vector3 _offset = DefaultOffset;
 
@@ -36,8 +39,16 @@ namespace GameKit.Runtime
         private string _followSource;
         private string _feelSource;
         private bool _warnedMissingTuning;
+        private CameraFramingModel _framing;
+        private string _framingSource;
+        private bool _warnedMissingFramingTuning;
 
         private Func<NumericsVector3> _target;
+        private Func<IReadOnlyList<NumericsVector3>> _groupTargets;
+        private Func<NumericsVector3> _groupFacing;
+        private float _areaHalfWidth = float.PositiveInfinity;
+        private float _areaHalfDepth = float.PositiveInfinity;
+        private bool _groupPlaced;
         private Func<CameraFeelInput> _feelInput;
         private Transform _followedTransform;
         private bool _followsTransform;
@@ -76,7 +87,21 @@ namespace GameKit.Runtime
             }
         }
 
+        public CameraFramingSpec FramingSpec => Framer.Spec;
+
+        // 引きの data は FollowGroup で初めて要るときに読むので、FollowSource・FeelSource とは別に読む。
+        public string FramingSource
+        {
+            get
+            {
+                LoadFraming();
+                return _framingSource;
+            }
+        }
+
         public bool HasTarget => _target != null;
+
+        public bool FollowsGroup => _groupTargets != null;
 
         public bool IsSuspended => _suspended;
 
@@ -103,6 +128,17 @@ namespace GameKit.Runtime
                 _feelTuning = value;
                 _feel = null;
                 _feelSource = null;
+            }
+        }
+
+        public TextAsset FramingTuning
+        {
+            get => _framingTuning.Asset;
+            set
+            {
+                _framingTuning = value;
+                _framing = null;
+                _framingSource = null;
             }
         }
 
@@ -168,6 +204,15 @@ namespace GameKit.Runtime
             }
         }
 
+        private CameraFramingModel Framer
+        {
+            get
+            {
+                LoadFraming();
+                return _framing;
+            }
+        }
+
         // feelInput が null なら、目標の動きから速さと横の速さだけを求める。歩きの位相が分からないので、接地していないものとして揺らさない。
         public void Follow(Func<NumericsVector3> target, Func<CameraFeelInput> feelInput = null)
         {
@@ -175,7 +220,46 @@ namespace GameKit.Runtime
             _feelInput = feelInput;
             _followedTransform = null;
             _followsTransform = false;
+            ClearGroup();
             Restart();
+        }
+
+        // own と targets の足元を毎フレーム読み、自分の後ろから自分と対象の全部が画面の端の余白の内側に入るまで引いて置く。
+        // 追従の遅れと先読みは使わず、FOV・傾き・パンチの手触りは own の動きから足す。1 点を追う作りに戻すには Follow を呼ぶ。
+        // ownFacing は自分と対象の真ん中が重なったときの後ろを決める向きで、null ならカメラの今の向きを使う。
+        // areaHalfWidth・areaHalfDepth は原点を真ん中にした床の半分の広さで、カメラをその内側に留める。
+        public void FollowGroup(
+            Func<NumericsVector3> own,
+            Func<IReadOnlyList<NumericsVector3>> targets,
+            Func<NumericsVector3> ownFacing = null,
+            float areaHalfWidth = float.PositiveInfinity,
+            float areaHalfDepth = float.PositiveInfinity)
+        {
+            if (own == null)
+            {
+                throw new ArgumentNullException(nameof(own));
+            }
+
+            if (targets == null)
+            {
+                throw new ArgumentNullException(nameof(targets));
+            }
+
+            if (!(areaHalfWidth >= 0f))
+            {
+                throw new ArgumentOutOfRangeException(nameof(areaHalfWidth), areaHalfWidth, nameof(areaHalfWidth) + " must be 0 or more");
+            }
+
+            if (!(areaHalfDepth >= 0f))
+            {
+                throw new ArgumentOutOfRangeException(nameof(areaHalfDepth), areaHalfDepth, nameof(areaHalfDepth) + " must be 0 or more");
+            }
+
+            Follow(own);
+            _groupTargets = targets;
+            _groupFacing = ownFacing;
+            _areaHalfWidth = areaHalfWidth;
+            _areaHalfDepth = areaHalfDepth;
         }
 
         public void Follow(Transform target)
@@ -196,6 +280,7 @@ namespace GameKit.Runtime
             _feelInput = null;
             _followedTransform = null;
             _followsTransform = false;
+            ClearGroup();
             Restart();
         }
 
@@ -229,7 +314,18 @@ namespace GameKit.Runtime
 
             if (!_suspended)
             {
-                Apply(Follower.Focus, _lastFeel);
+                if (_groupTargets == null)
+                {
+                    Apply(Follower.Focus, _lastFeel);
+                }
+                else
+                {
+                    var camera = BindCamera();
+                    if (camera != null && TryFrameGroup(target, camera, out var framed, out _))
+                    {
+                        Write(camera, framed.Position.ToUnity(), framed.Rotation.ToUnity(), _lastFeel);
+                    }
+                }
             }
 
             return true;
@@ -301,6 +397,25 @@ namespace GameKit.Runtime
             _hasLastTarget = true;
 
             var motionScale = MotionScale();
+            if (_groupTargets != null)
+            {
+                if (!TryFrameGroup(target, camera, out var framed, out var targetCount))
+                {
+                    return;
+                }
+
+                var groupFeel = Feeler.Tick(dt, ReadFeelInput(), motionScale);
+                _lastFeel = groupFeel;
+                if (!_groupPlaced)
+                {
+                    _groupPlaced = true;
+                    Debug.Log(CameraRigLog.GroupAcquired(target.ToUnity(), targetCount, camera.name), this);
+                }
+
+                Write(camera, framed.Position.ToUnity(), framed.Rotation.ToUnity(), groupFeel);
+                return;
+            }
+
             var focus = follow.Step(target, _targetVelocity, dt, motionScale);
             var feel = Feeler.Tick(dt, ReadFeelInput(), motionScale);
             _lastFeel = feel;
@@ -320,6 +435,39 @@ namespace GameKit.Runtime
             _lastFeel = CameraFeelSample.Zero;
             _hasLastTarget = false;
             _targetVelocity = NumericsVector3.Zero;
+            _groupPlaced = false;
+        }
+
+        private void ClearGroup()
+        {
+            _groupTargets = null;
+            _groupFacing = null;
+            _areaHalfWidth = float.PositiveInfinity;
+            _areaHalfDepth = float.PositiveInfinity;
+        }
+
+        // 対象の一覧が無いか、どれかの点が有限でないフレームは、カメラを前の置き場所のまま残す。
+        private bool TryFrameGroup(NumericsVector3 own, Camera camera, out CameraPose pose, out int targetCount)
+        {
+            pose = default;
+            var targets = _groupTargets();
+            targetCount = targets?.Count ?? 0;
+            if (targets == null)
+            {
+                return false;
+            }
+
+            for (var i = 0; i < targets.Count; i++)
+            {
+                if (!WorldGeometry.IsFinite(targets[i]))
+                {
+                    return false;
+                }
+            }
+
+            var facing = _groupFacing != null ? _groupFacing() : (_lookRotation * Vector3.forward).ToNumerics();
+            pose = Framer.Frame(own, facing, targets, _baseFov, camera.aspect, _areaHalfWidth, _areaHalfDepth);
+            return true;
         }
 
         private bool TargetLost()
@@ -387,11 +535,13 @@ namespace GameKit.Runtime
             var toFocus = focusPoint - basePosition;
 
             // ずれが 0 だと向く先が決まらないので、前の向きのまま置く。
-            if (toFocus.sqrMagnitude > 1e-8f)
-            {
-                _lookRotation = Quaternion.LookRotation(toFocus, Vector3.up);
-            }
+            var lookRotation = toFocus.sqrMagnitude > 1e-8f ? Quaternion.LookRotation(toFocus, Vector3.up) : _lookRotation;
+            Write(camera, basePosition, lookRotation, feel);
+        }
 
+        private void Write(Camera camera, Vector3 basePosition, Quaternion lookRotation, CameraFeelSample feel)
+        {
+            _lookRotation = lookRotation;
             var rotationOffset = feel.RotationOffset.ToUnity();
             var rotation = _lookRotation
                 * Quaternion.Euler(rotationOffset)
@@ -429,6 +579,26 @@ namespace GameKit.Runtime
             }
 
             Debug.Log(CameraRigLog.Tuning(_followSource, _feelSource), this);
+        }
+
+        // 1 点を追うだけのゲームに引きの data が無いという警告を出さないよう、LoadModels とは別に、要るときだけ読む。
+        private void LoadFraming()
+        {
+            if (_framing != null)
+            {
+                return;
+            }
+
+            var missing = new List<string>();
+            var spec = ReadSpec(_framingTuning, CameraFramingJson.ResourcePath, CameraFramingJson.Parse, CameraFramingSpec.Default, missing, out _framingSource);
+            _framing = new CameraFramingModel(spec);
+            if (missing.Count > 0 && !_warnedMissingFramingTuning)
+            {
+                _warnedMissingFramingTuning = true;
+                Debug.LogWarning(CameraRigLog.MissingTuning(missing), this);
+            }
+
+            Debug.Log(CameraRigLog.FramingTuning(_framingSource), this);
         }
 
         private T ReadSpec<T>(
@@ -482,6 +652,11 @@ namespace GameKit.Runtime
             return Tag + " tuning follow=" + followSource + " feel=" + feelSource;
         }
 
+        public static string FramingTuning(string framingSource)
+        {
+            return Tag + " tuning framing=" + framingSource;
+        }
+
         public static string MissingTuning(IReadOnlyList<string> resourcePaths)
         {
             return Tag + " no tuning JSON in the field or at Resources/" + string.Join(", Resources/", resourcePaths) + "; using the built-in defaults";
@@ -495,6 +670,12 @@ namespace GameKit.Runtime
         public static string Acquired(Vector3 target, string cameraName)
         {
             return Tag + " following target at " + Vector(target) + " camera='" + cameraName + "'";
+        }
+
+        public static string GroupAcquired(Vector3 own, int targetCount, string cameraName)
+        {
+            return Tag + " framing own at " + Vector(own) + " with " + targetCount.ToString(CultureInfo.InvariantCulture)
+                + " targets camera='" + cameraName + "'";
         }
 
         public static string Snapped(Vector3 target)

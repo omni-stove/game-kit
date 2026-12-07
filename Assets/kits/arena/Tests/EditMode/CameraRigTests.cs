@@ -7,7 +7,7 @@ using CameraRig = Arena.Runtime.CameraRig;
 
 namespace Arena.Tests
 {
-    // 2 機を収める枠取りそのものは core の PairFramingTests が確かめる。ここでは Game と tuning からの引き方を確かめる。
+    // 2 機を収める枠取りそのものは core の CameraFramingModelTests が確かめる。ここでは Game と tuning からの引き方を確かめる。
     public sealed class CameraRigTests
     {
         private const float Fov = 60f;
