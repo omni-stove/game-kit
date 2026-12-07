@@ -9,6 +9,7 @@ namespace GameKit.Core.Tests
 
         private static readonly string[] _gateAliases = { "North Gate" };
         private static readonly string[] _gateForms = { "gate", "northgate" };
+        private static readonly string[] _keyedItems = { "key", "reading", "aliases" };
 
         [Test]
         public void ReadTakesTheIdFromTheCallerAndTheReadingAndAliasesFromTheEntry()
@@ -62,7 +63,7 @@ namespace GameKit.Core.Tests
         public void ReadWithIdRefusesABlankCustomIdItemAtThatItem()
         {
             var e = Assert.Throws<TuningJsonException>(() => SpecJsonReader.Read(
-                @"{""key"": "" "", ""reading"": ""Gate""}", "candidate.json", _kind, new[] { "key", "reading", "aliases" },
+                @"{""key"": "" "", ""reading"": ""Gate""}", "candidate.json", _kind, _keyedItems,
                 fields => VoiceCandidateJson.ReadWithId(fields, "key")));
 
             Assert.That(e.Item, Is.EqualTo("key"));
