@@ -14,7 +14,8 @@ namespace GameKit.Samples.Minimal
 
         private const float _margin = 12f;
         private const float _width = 520f;
-        private const float _subtitleHeight = 40f;
+        private const float _choiceWidth = 360f;
+        private const float _choiceHeight = 36f;
 
         private MinimalBootstrap _bootstrap;
         private string _noticeKey;
@@ -53,12 +54,25 @@ namespace GameKit.Samples.Minimal
                     + "\n\n" + LanguageLine(bootstrap, table);
             }
 
-            // カットの間は試合がまだ始まっていないので、体力や残り時間を出さず、飛ばし方だけを出す。字幕は OnGUI が下に出す。
+            // ストーリーの間は試合がまだ始まっていないので、体力や残り時間を出さず、台詞の進め方だけを出す。台詞は MessageWindow が、選択肢は OnGUI が出す。
             var opening = bootstrap.Opening;
             if (opening != null && opening.IsPlaying)
             {
-                var skip = SkipLine(table, opening.CanSkip, hints.Display(controls.Skip, table));
-                return bootstrap.IsPaused ? PauseLines(table, bootstrap.PauseCause, hints.Display(controls.Resume, table)) + "\n\n" + skip : skip;
+                var story = StoryLines(
+                    table,
+                    opening.Window.Auto,
+                    opening.Window.Skip,
+                    hints.Display(controls.Advance, table),
+                    hints.Display(controls.AutoAdvance, table),
+                    hints.Display(controls.SkipRead, table),
+                    hints.Display(controls.SkipAll, table),
+                    hints.Display(controls.SkipEvent, table));
+                if (opening.IsChoosing)
+                {
+                    story += "\n" + table.Format(MinimalTextKeys.StoryChoose, hints.Display(controls.Move, table), hints.Display(controls.Advance, table));
+                }
+
+                return bootstrap.IsPaused ? PauseLines(table, bootstrap.PauseCause, hints.Display(controls.Resume, table)) + "\n\n" + story : story;
             }
 
             var record = bootstrap.Record;
@@ -371,25 +385,45 @@ namespace GameKit.Samples.Minimal
             return table.Format(MinimalTextKeys.Presence, MinimalPlatform.Describe(presence, table));
         }
 
-        // 頭の飛ばせない間に飛ばし方を出すと、押しても飛ばないので、飛ばせるようになってから出す。
-        public static string SkipLine(StringTable table, bool canSkip, string skipHint)
+        public static string StoryLines(
+            StringTable table, bool auto, MessageSkipMode skip, string advanceHint, string autoHint, string skipReadHint, string skipAllHint, string skipEventHint)
         {
             if (table == null)
             {
                 throw new ArgumentNullException(nameof(table));
             }
 
-            return canSkip ? table.Format(MinimalTextKeys.CutsceneSkip, skipHint) : string.Empty;
+            var text = table.Format(
+                MinimalTextKeys.StoryControls,
+                advanceHint,
+                autoHint,
+                table.Get(auto ? MinimalTextKeys.StoryOn : MinimalTextKeys.StoryOff),
+                skipReadHint,
+                skipAllHint,
+                skipEventHint);
+            var skipping = MinimalTextKeys.StorySkippingKey(skip);
+            return skipping != null ? text + "\n" + table.Get(skipping) : text;
         }
 
-        public static string SubtitleLine(StringTable table, MinimalOpening opening)
+        public static IReadOnlyList<string> ChoiceLines(StringTable table, IReadOnlyList<StoryOption> options, int selected)
         {
             if (table == null)
             {
                 throw new ArgumentNullException(nameof(table));
             }
 
-            return opening != null && opening.IsPlaying && opening.SubtitleKey != null ? table.Get(opening.SubtitleKey) : string.Empty;
+            if (options == null)
+            {
+                throw new ArgumentNullException(nameof(options));
+            }
+
+            var lines = new string[options.Count];
+            for (var i = 0; i < options.Count; i++)
+            {
+                lines[i] = table.Format(i == selected ? MinimalTextKeys.StoryOptionSelected : MinimalTextKeys.StoryOption, table.Get(options[i].LineKey));
+            }
+
+            return lines;
         }
 
         public static string PauseLines(StringTable table, AutoPauseCause? cause, string resumeHint)
@@ -466,11 +500,31 @@ namespace GameKit.Samples.Minimal
             GUILayout.Label(text);
             GUILayout.EndArea();
 
-            var subtitle = _bootstrap.Texts != null ? SubtitleLine(_bootstrap.Texts.Table, _bootstrap.Opening) : string.Empty;
-            if (subtitle.Length > 0)
+            DrawChoices();
+        }
+
+        // 送り待ちの窓 (MessageWindow) は下に出るので、選択肢は画面の真ん中に出し、問いの台詞を読みながら選べるようにする。
+        // 上下と決定のほかにタッチやマウスでも選べるよう、文字でなくボタンで出す。
+        private void DrawChoices()
+        {
+            var opening = _bootstrap.Opening;
+            if (opening == null || !opening.IsChoosing || _bootstrap.Texts == null || _bootstrap.IsHeld)
             {
-                var width = Mathf.Min(_width, Screen.width - (_margin * 2f));
-                GUI.Box(new Rect((Screen.width - width) * 0.5f, Screen.height - _subtitleHeight - _margin, width, _subtitleHeight), subtitle);
+                return;
+            }
+
+            var lines = ChoiceLines(_bootstrap.Texts.Table, opening.Options, opening.Selected);
+            var width = Mathf.Min(_choiceWidth, Screen.width - (_margin * 2f));
+            var height = (_choiceHeight + _margin) * lines.Count;
+            var top = (Screen.height - height) * 0.5f;
+            for (var i = 0; i < lines.Count; i++)
+            {
+                var rect = new Rect((Screen.width - width) * 0.5f, top + ((_choiceHeight + _margin) * i), width, _choiceHeight);
+                if (GUI.Button(rect, lines[i]))
+                {
+                    opening.Choose(i);
+                    return;
+                }
             }
         }
 

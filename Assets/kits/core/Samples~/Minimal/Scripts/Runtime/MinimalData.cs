@@ -113,24 +113,65 @@ namespace GameKit.Samples.Minimal
             return Read(text, sourceName, MinimalResources.TelemetryPath, TelemetryJson.Parse, TelemetrySpec.Default);
         }
 
-        // カットには既定の中身が無いので、読めなければ null を返し、カットを流さずに試合を始めさせる。
-        public static CutsceneSpec ReadCutscene(string text, string sourceName)
+        // カットには既定の中身が無いので、読めなければ空の一覧を返す。ストーリーはそのカットを呼べずに読めなくなり、試合をすぐ始める。
+        public static CutsceneCatalog ReadCutscenes(string text, string sourceName)
         {
             if (text == null)
             {
-                Debug.LogError($"{LogTag} no data at Resources/{MinimalResources.CutscenePath}.json; starting the round without a cutscene");
-                return null;
+                Debug.LogError($"{LogTag} no data at Resources/{MinimalResources.CutscenePath}.json; starting the round without the opening story");
+                return CutsceneCatalog.Empty;
             }
 
             try
             {
-                return CutsceneJson.Parse(text, sourceName ?? MinimalResources.CutscenePath);
+                return CutsceneCatalogJson.Parse(text, sourceName ?? MinimalResources.CutscenePath);
             }
             catch (TuningJsonException e)
             {
-                Debug.LogError($"{LogTag} {e.Message}; starting the round without a cutscene");
+                Debug.LogError($"{LogTag} {e.Message}; starting the round without the opening story");
+                return CutsceneCatalog.Empty;
+            }
+        }
+
+        // ストーリーにも既定の中身が無いので、読めなければ null を返し、ストーリーを流さずに試合を始めさせる。
+        public static StoryScript ReadOpeningStory(string text, string sourceName, CutsceneCatalog cutscenes)
+        {
+            if (cutscenes == null)
+            {
+                throw new ArgumentNullException(nameof(cutscenes));
+            }
+
+            if (text == null)
+            {
+                Debug.LogError($"{LogTag} no data at Resources/{MinimalResources.OpeningStoryPath}.json; starting the round without the opening story");
                 return null;
             }
+
+            var source = sourceName ?? MinimalResources.OpeningStoryPath;
+            StoryScriptSpec spec;
+            try
+            {
+                spec = StoryScriptJson.Parse(text, source, MinimalOpening.Commands(cutscenes));
+            }
+            catch (Exception e) when (e is TuningJsonException || e is ArgumentException)
+            {
+                Debug.LogError($"{LogTag} {e.Message}; starting the round without the opening story");
+                return null;
+            }
+
+            var script = spec.Find(MinimalOpening.ScriptId);
+            if (script == null)
+            {
+                Debug.LogError($"{LogTag} '{source}' has no script '{MinimalOpening.ScriptId}'; starting the round without the opening story");
+            }
+
+            return script;
+        }
+
+        // 読めないときもキットの既定 (時間を止める) にせず、サンプルの JSON と同じく止めない扱いにする。試合の前に流すので止める動きがまだ無いため。
+        public static StoryCutsceneSpec ReadStoryCutscene(string text, string sourceName)
+        {
+            return Read(text, sourceName, MinimalResources.StoryCutscenePath, StoryCutsceneJson.Parse, MinimalOpening.DefaultStoryCutscene);
         }
 
         public static MinimalCutsceneAnchors ReadCutsceneAnchors(string text, string sourceName)
