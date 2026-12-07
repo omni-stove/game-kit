@@ -28,7 +28,7 @@ namespace Shooter.NetEos
         private EosConnect.ConnectInterface _connect;
         private ProductUserId _localUserId;
         private EosDeviceLogin _login;
-        private IEosLogin _refresh;
+        private SingleFlight<ProductUserId>.Waiter _refresh;
         private ulong _authExpirationNotification;
         private ulong _loginStatusNotification;
         private ulong _memberUpdateNotification;
@@ -334,7 +334,8 @@ namespace Shooter.NetEos
             _matchLobbies.Clear();
             _login?.Cancel();
             _login = null;
-            _refresh?.Cancel();
+            // アカウントの側も同じ入り直しを待っているかもしれないので、止めずに待つのをやめるだけにする
+            _refresh?.Leave();
             _refresh = null;
 
             if (PlatformAlive)
@@ -421,20 +422,31 @@ namespace Shooter.NetEos
                 return;
             }
 
-            // Epic アカウントで入ったユーザーを Device ID で入り直すと別のユーザーになるので、入れた手段で入り直す。
-            _refresh = EosPlatform.CreateRefresh(_connect, _localUserId, _displayName, SystemInfo.deviceModel);
-            _refresh.Begin((userId, error) =>
-            {
-                _refresh = null;
-                if (error != null)
+            var finished = false;
+            SingleFlight<ProductUserId>.Waiter refresh = null;
+            refresh = EosPlatform.RefreshLogin(
+                _connect, _localUserId, _displayName, SystemInfo.deviceModel,
+                (userId, error) =>
                 {
-                    // 期限が切れればログインの状態の通知が来て、LoggedOut からやり直しになる
-                    Debug.LogWarning("[Lobby] refreshing the EOS login failed: " + error);
-                    return;
-                }
+                    finished = true;
+                    if (ReferenceEquals(_refresh, refresh))
+                    {
+                        _refresh = null;
+                    }
 
-                Debug.Log("[Lobby] refreshed the EOS login user=" + userId);
-            });
+                    if (error != null)
+                    {
+                        // 期限が切れればログインの状態の通知が来て、LoggedOut からやり直しになる
+                        Debug.LogWarning("[Lobby] refreshing the EOS login failed: " + error);
+                        return;
+                    }
+
+                    Debug.Log("[Lobby] refreshed the EOS login user=" + userId);
+                });
+            if (!finished)
+            {
+                _refresh = refresh;
+            }
         }
 
         private void HandleLoginStatusChanged(ref EosConnect.LoginStatusChangedCallbackInfo info)
@@ -449,7 +461,7 @@ namespace Shooter.NetEos
             _localUserId = null;
             _matchLobbies.Clear();
             _members.Forget();
-            _refresh?.Cancel();
+            EosPlatform.CancelRefresh();
             _refresh = null;
             LoggedOut?.Invoke(reason);
         }
