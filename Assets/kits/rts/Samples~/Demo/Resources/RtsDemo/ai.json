@@ -8,9 +8,7 @@
       "buildOrder": [],
       "unitMix": [
         { "unitId": "worker", "weight": 1 },
-        { "unitId": "soldier", "weight": 1 },
-        { "unitId": "archer", "weight": 1 },
-        { "unitId": "rider", "weight": 1 }
+        { "unitId": "soldier", "weight": 1 }
       ],
       "scoutUnitId": "rider",
       "scoutSeconds": 45,
