@@ -189,8 +189,46 @@ namespace Platformer.Tests
             Assert.That(stage.Attack.localScale.x, Is.EqualTo(game.Spec.AttackReach));
         }
 
-        // a の右の出口から b へ出られる 2 部屋と、たどり着けないゴールの c。a には 3 種類のマスと、始まりの所に取得物を置く。
+        [Test]
+        public void ThePlayerBlinksWhileInvulnerableAtTheIntervalTheTuningGives()
+        {
+            var game = new Game(TwoRooms(new Spec(blinkSeconds: 0.5f)));
+            var stage = Create(game, new Look());
+
+            Assert.That(stage.PlayerBody.gameObject.activeSelf, Is.True);
+
+            game.Invulnerability.Start(1.4f);
+            stage.Sync(game);
+            Assert.That(stage.PlayerBody.gameObject.activeSelf, Is.True, "the first half second of 1.4 left is shown");
+
+            game.Invulnerability.Start(0.9f);
+            stage.Sync(game);
+            Assert.That(stage.PlayerBody.gameObject.activeSelf, Is.False, "the next half second is hidden");
+
+            game.Invulnerability.Clear();
+            stage.Sync(game);
+            Assert.That(stage.PlayerBody.gameObject.activeSelf, Is.True);
+        }
+
+        [Test]
+        public void ThePlayerBodyIsTheSwappedInModel()
+        {
+            var player = Prefab("CustomPlayer");
+            var game = new Game(TwoRooms());
+
+            var stage = Create(game, new Look(player: player));
+
+            Assert.That(stage.PlayerBody.parent, Is.SameAs(stage.Player));
+            Assert.That(stage.PlayerBody.Find(MarkerName), Is.Not.Null);
+        }
+
         private static Content TwoRooms()
+        {
+            return TwoRooms(Spec.Default);
+        }
+
+        // a の右の出口から b へ出られる 2 部屋と、たどり着けないゴールの c。a には 3 種類のマスと、始まりの所に取得物を置く。
+        private static Content TwoRooms(Spec spec)
         {
             var a = new RoomSpec(
                 "a",
@@ -217,7 +255,7 @@ namespace Platformer.Tests
                 exits: new[] { new ExitSpec("west", ExitSide.Left, 1, 2, "a", "east") });
             var c = new RoomSpec("c", new[] { "###", "#.#", "###" });
             var map = new MapSpec(new[] { a, b, c }, "a", new Spot(1, 1), "c");
-            return new Content(Spec.Default, AbilityCatalog.Default, EnemyCatalog.Default, Brain.DefaultTrees, map);
+            return new Content(spec, AbilityCatalog.Default, EnemyCatalog.Default, Brain.DefaultTrees, map);
         }
 
         private static int FilledTiles(TileGrid grid)

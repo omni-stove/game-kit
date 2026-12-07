@@ -13,6 +13,10 @@ namespace Brawler.Core
         public const string FollowSharpnessItem = "followSharpness";
         public const string HitPulseItem = "hitPulse";
         public const string SpecialPulseItem = "specialPulse";
+        public const string NearClipItem = "nearClip";
+        public const string FarClipItem = "farClip";
+        public const string DownTiltItem = "downTilt";
+        public const string LaunchedTiltItem = "launchedTilt";
 
         private const string _kind = "brawler view JSON";
 
@@ -26,6 +30,10 @@ namespace Brawler.Core
             HitPulseItem,
             SpecialPulseItem,
             HealthBarJson.Item,
+            NearClipItem,
+            FarClipItem,
+            DownTiltItem,
+            LaunchedTiltItem,
         };
 
         public static ViewSpec Parse(string text, string sourceName)
@@ -41,7 +49,11 @@ namespace Brawler.Core
                     fields.ReadFloat(FollowSharpnessItem, ViewSpec.DefaultFollowSharpness),
                     fields.ReadString(HitPulseItem, ViewSpec.DefaultHitPulse),
                     fields.ReadString(SpecialPulseItem, ViewSpec.DefaultSpecialPulse),
-                    healthBar));
+                    healthBar,
+                    fields.ReadFloat(NearClipItem, ViewSpec.DefaultNearClip),
+                    fields.ReadFloat(FarClipItem, ViewSpec.DefaultFarClip),
+                    fields.ReadFloat(DownTiltItem, ViewSpec.DefaultDownTilt),
+                    fields.ReadFloat(LaunchedTiltItem, ViewSpec.DefaultLaunchedTilt)));
             });
         }
 

@@ -1,9 +1,11 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using Platformer.Core;
 using Platformer.Runtime;
 using UnityEditor;
 using UnityEngine;
+using DataFileSet = GameKit.Runtime.DataFileSet;
 using Object = UnityEngine.Object;
 
 namespace Platformer.Tests
@@ -103,7 +105,8 @@ namespace Platformer.Tests
         {
             var files = _bootstrap.Files;
 
-            Assert.That(new Object[] { files.Tuning, files.Abilities, files.Enemies, files.Behaviors, files.Rooms, files.InputActions }, Has.All.Null);
+            Assert.That(files.Names, Is.EqualTo(ResourcePaths.DataFiles));
+            Assert.That(files.Names.Select(name => files[name]), Has.All.Null);
         }
 
         [Test]
@@ -113,12 +116,15 @@ namespace Platformer.Tests
             var abilities = Text("used-abilities", CustomAbilities);
             var input = Text("used-input", Resources.Load<TextAsset>(ResourcePaths.InputActionsPath).text);
 
-            _bootstrap.Use(new Files { Tuning = tuning, Abilities = abilities, InputActions = input });
+            _bootstrap.Use(ResourcePaths.NewFiles()
+                .Set(ResourcePaths.TuningFile, tuning)
+                .Set(ResourcePaths.AbilitiesFile, abilities)
+                .Set(ResourcePaths.InputActionsFile, input));
 
             var serialized = new SerializedObject(_bootstrap);
             Assert.That(serialized.FindProperty("_abilities._asset").objectReferenceValue, Is.SameAs(abilities), "the slot is saved with the scene");
-            Assert.That(_bootstrap.Files.Tuning, Is.SameAs(tuning));
-            Assert.That(_bootstrap.Files.Rooms, Is.Null);
+            Assert.That(_bootstrap.Files[ResourcePaths.TuningFile], Is.SameAs(tuning));
+            Assert.That(_bootstrap.Files[ResourcePaths.RoomsFile], Is.Null);
             Assert.That(_bootstrap.ResolveInputActions(), Is.SameAs(input));
             var problems = new List<string>();
             var content = _bootstrap.ReadContent(problems);
@@ -132,9 +138,9 @@ namespace Platformer.Tests
         {
             Set("_tuning", Text("custom-tuning", "{ \"runSpeed\": 5 }"));
 
-            _bootstrap.Use(new Files());
+            _bootstrap.Use(ResourcePaths.NewFiles());
 
-            Assert.That(_bootstrap.Files.Tuning, Is.Null);
+            Assert.That(_bootstrap.Files[ResourcePaths.TuningFile], Is.Null);
             Assert.That(
                 _bootstrap.ReadContent(new List<string>()).Spec.RunSpeed,
                 Is.EqualTo(Bootstrap.LoadContentFromResources(new List<string>()).Spec.RunSpeed));
@@ -142,24 +148,33 @@ namespace Platformer.Tests
         }
 
         [Test]
+        public void ASetMissingAKitFileNameIsRefusedWithoutChangingTheSlots()
+        {
+            var tuning = Text("kept-tuning", "{ \"runSpeed\": 5 }");
+            Set("_tuning", tuning);
+            var fewer = new DataFileSet(new[] { ResourcePaths.TuningFile, ResourcePaths.RoomsFile }).Set(ResourcePaths.TuningFile, Text("other", "{}"));
+
+            Assert.Throws<System.ArgumentException>(() => _bootstrap.Use(fewer));
+            Assert.That(_bootstrap.Files[ResourcePaths.TuningFile], Is.SameAs(tuning));
+        }
+
+        [Test]
         public void FilesFromAResourcesFolderAreFoundByTheKitFileNames()
         {
-            var files = Files.FromResources(ResourcePaths.Folder + "/");
+            var files = ResourcePaths.FilesIn(ResourcePaths.Folder + "/");
 
-            Assert.That(files.Tuning, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.TuningPath)));
-            Assert.That(files.Abilities, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.AbilitiesPath)));
-            Assert.That(files.Enemies, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.EnemiesPath)));
-            Assert.That(files.Behaviors, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.BehaviorsPath)));
-            Assert.That(files.Rooms, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.RoomsPath)));
-            Assert.That(files.InputActions, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath)));
+            Assert.That(files[ResourcePaths.TuningFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.TuningPath)));
+            Assert.That(files[ResourcePaths.AbilitiesFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.AbilitiesPath)));
+            Assert.That(files[ResourcePaths.EnemiesFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.EnemiesPath)));
+            Assert.That(files[ResourcePaths.BehaviorsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.BehaviorsPath)));
+            Assert.That(files[ResourcePaths.RoomsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.RoomsPath)));
+            Assert.That(files[ResourcePaths.InputActionsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath)));
 
-            var missing = Files.FromResources("PlatformerNoSuchFolder");
-            Assert.That(
-                new Object[] { missing.Tuning, missing.Abilities, missing.Enemies, missing.Behaviors, missing.Rooms, missing.InputActions },
-                Has.All.Null);
-            Assert.Throws<System.ArgumentException>(() => Files.FromResources(" "));
-            Assert.Throws<System.ArgumentException>(() => Files.FromResources(null));
-            Assert.That(Files.FromResources(ResourcePaths.Folder + "\\").Rooms, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.RoomsPath)));
+            var missing = ResourcePaths.FilesIn("PlatformerNoSuchFolder");
+            Assert.That(missing.Names.Select(name => missing[name]), Has.All.Null);
+            Assert.Throws<System.ArgumentException>(() => ResourcePaths.FilesIn(" "));
+            Assert.Throws<System.ArgumentException>(() => ResourcePaths.FilesIn(null));
+            Assert.That(ResourcePaths.FilesIn(ResourcePaths.Folder + "\\")[ResourcePaths.RoomsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.RoomsPath)));
         }
 
         [Test]

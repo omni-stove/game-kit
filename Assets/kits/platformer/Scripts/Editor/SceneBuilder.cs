@@ -7,6 +7,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using DataFileSet = GameKit.Runtime.DataFileSet;
 
 namespace Platformer.Editor
 {
@@ -61,10 +62,10 @@ namespace Platformer.Editor
 
         public static Content LoadContent()
         {
-            return LoadContent(new Files());
+            return LoadContent(ResourcePaths.NewFiles());
         }
 
-        public static Content LoadContent(Files files)
+        public static Content LoadContent(DataFileSet files)
         {
             var problems = new List<string>();
             var content = Bootstrap.LoadContent(files, problems);
@@ -78,11 +79,11 @@ namespace Platformer.Editor
 
         public static Scene BuildScene(string path)
         {
-            return BuildScene(path, new Files());
+            return BuildScene(path, ResourcePaths.NewFiles());
         }
 
         // ゲームの JSON をブートストラップの差し替えの欄に入れて組む。Play で同じファイルを読み直すので、カメラの位置と遊ぶ中身が揃う。
-        public static Scene BuildScene(string path, Files files)
+        public static Scene BuildScene(string path, DataFileSet files)
         {
             GameKit.Editor.ScenePathArgument.Validate(path);
             if (files == null)
@@ -100,11 +101,11 @@ namespace Platformer.Editor
 
         public static Bootstrap PopulateScene(Scene scene, Content content)
         {
-            return PopulateScene(scene, content, new Files());
+            return PopulateScene(scene, content, ResourcePaths.NewFiles());
         }
 
         // 部屋 (Stage) をシーンに置かないのは、ブートストラップが Play の度に読み直した内容から作り直し、置いたものを拾う欄を持たないため。
-        public static Bootstrap PopulateScene(Scene scene, Content content, Files files)
+        public static Bootstrap PopulateScene(Scene scene, Content content, DataFileSet files)
         {
             if (files == null)
             {
@@ -139,7 +140,8 @@ namespace Platformer.Editor
             // 始まりの部屋に自機を置いた仮の進行で、Play の最初のフレームと同じ所を映しておく。セーブは保存先を渡さずこの進行の中にだけ残る。
             var game = new Game(content);
             var focus = game.Player.Body.Box.Center;
-            SideCamera.Frame(camera, new Vector2(focus.X, focus.Y), new Vector2(game.Grid.Width, game.Grid.Height), content.Spec.CameraHeight);
+            SideCamera.Frame(
+                camera, new Vector2(focus.X, focus.Y), new Vector2(game.Grid.Width, game.Grid.Height), content.Spec.CameraHeight, content.Spec.CameraDistance);
             SceneManager.MoveGameObjectToScene(camera.gameObject, scene);
 
             var host = new GameObject(BootstrapName);

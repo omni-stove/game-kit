@@ -111,16 +111,61 @@ namespace Brawler.Core.Tests
         }
 
         [Test]
-        public void FollowingClosesTheGapAtTheSameRateWhateverTheStep()
+        public void TheFollowSharpnessBecomesTheRigsHalfLifeWithoutLookahead()
         {
-            var view = new ViewSpec(followSharpness: 2f);
-            var once = view.Follow(0f, 10f, 0.5f);
-            var twice = view.Follow(view.Follow(0f, 10f, 0.25f), 10f, 0.25f);
+            var follow = new ViewSpec(followSharpness: 2f).CameraFollow;
 
-            Assert.That(once, Is.EqualTo(twice).Within(1e-4f));
-            Assert.That(once, Is.GreaterThan(0f).And.LessThan(10f));
-            Assert.That(view.Follow(3f, 10f, 0f), Is.EqualTo(3f), "no time, no move");
-            Assert.That(new ViewSpec(followSharpness: 0f).Follow(0f, 10f, 0.01f), Is.EqualTo(10f), "zero sharpness snaps");
+            // 1 秒に 2 の割合で寄るなら、残りが半分になるのは ln 2 / 2 秒。
+            Assert.That(follow.HalfLifeSeconds, Is.EqualTo(0.34657f).Within(1e-4f));
+            Assert.That(follow.LookaheadSeconds, Is.EqualTo(0f));
+            Assert.That(follow.LookaheadMaxDistance, Is.EqualTo(0f));
+            Assert.That(follow.DeadZoneX, Is.EqualTo(0f));
+            Assert.That(new ViewSpec(followSharpness: 0f).CameraFollow.HalfLifeSeconds, Is.EqualTo(0f), "zero sharpness snaps");
+        }
+
+        [Test]
+        public void TheFollowingSpringHalvesTheGapInItsHalfLife()
+        {
+            var follow = new CameraFollowModel(new ViewSpec(followSharpness: 2f).CameraFollow);
+            var goal = new System.Numerics.Vector3(10f, 0f, 0f);
+            follow.Snap(System.Numerics.Vector3.Zero);
+
+            var steps = 0;
+            var halfLife = follow.Spec.HalfLifeSeconds;
+            var dt = halfLife / 50f;
+            System.Numerics.Vector3 focus = default;
+            for (; steps < 50; steps++)
+            {
+                focus = follow.Step(goal, System.Numerics.Vector3.Zero, dt, 1f);
+            }
+
+            Assert.That(focus.X, Is.EqualTo(5f).Within(0.05f));
+            Assert.That(focus.Y, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void TheClipsAndTiltsWrittenAreRead()
+        {
+            var view = ViewJson.Parse("{ \"nearClip\": 0.3, \"farClip\": 80, \"downTilt\": 80, \"launchedTilt\": 30 }", _source);
+
+            Assert.That(view.NearClip, Is.EqualTo(0.3f));
+            Assert.That(view.FarClip, Is.EqualTo(80f));
+            Assert.That(view.DownTilt, Is.EqualTo(80f));
+            Assert.That(view.LaunchedTilt, Is.EqualTo(30f));
+
+            var defaults = ViewJson.Parse("{}", _source);
+            Assert.That(defaults.NearClip, Is.EqualTo(ViewSpec.DefaultNearClip));
+            Assert.That(defaults.FarClip, Is.EqualTo(ViewSpec.DefaultFarClip));
+            Assert.That(defaults.DownTilt, Is.EqualTo(ViewSpec.DefaultDownTilt));
+            Assert.That(defaults.LaunchedTilt, Is.EqualTo(ViewSpec.DefaultLaunchedTilt));
+        }
+
+        [TestCase("{ \"nearClip\": 0 }", "nearClip")]
+        [TestCase("{ \"farClip\": -1 }", "farClip")]
+        [TestCase("{ \"nearClip\": 5, \"farClip\": 5 }", "farClip")]
+        public void AClipThatCannotWorkIsRefusedAtItsItem(string json, string item)
+        {
+            Assert.That(Assert.Throws<TuningJsonException>(() => ViewJson.Parse(json, _source)).Item, Is.EqualTo(item));
         }
     }
 }

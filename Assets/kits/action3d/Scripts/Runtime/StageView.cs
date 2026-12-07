@@ -26,12 +26,6 @@ namespace Action3D.Runtime
         // チェックポイントの仮の形は、触れる箱の底に敷く薄い板にする。箱の高さのまま立てると先が見えなくなる。
         public const float CheckpointPadHeight = 0.05f;
 
-        // 星とコインを回して、置いた物だと見分けやすくする。
-        public const float PickupSpinDegreesPerSecond = 90f;
-
-        // 体力を失った後の無敵の間に、見た目を点けたり消したりする間隔の秒。
-        public const float BlinkSeconds = 0.1f;
-
         // 仮の形 (StandInShapes) の色。差し替えたプレハブには付けない。
         public static readonly Color BlockColor = new Color(0.45f, 0.5f, 0.42f);
         public static readonly Color PlatformColor = new Color(0.35f, 0.55f, 0.75f);
@@ -175,14 +169,14 @@ namespace Action3D.Runtime
             {
                 var kind = enemy.Kind;
                 view._enemies.Add(Actor(
-                    EnemyNamePrefix + view._enemies.Count, root.transform, look.EnemyPrefab(kind.VisualId), kind.Radius, kind.Height, EnemyColor, material, out var tint));
+                    EnemyNamePrefix + view._enemies.Count, root.transform, look.EnemyPrefab(kind.VisualId), kind.Radius, kind.Height, EnemyColor, material, out var tint, out _));
                 view._enemyTints.Add(tint);
             }
 
-            view._player = Actor(PlayerName, root.transform, look.Player.Asset, spec.BodyRadius, spec.BodyHeight, PlayerColor, material, out view._playerTint);
+            view._player = Actor(PlayerName, root.transform, look.Player.Asset, spec.BodyRadius, spec.BodyHeight, PlayerColor, material, out view._playerTint, out var body);
             if (look.Player.IsSet)
             {
-                view._figure = HumanFigure.AttachIfHuman(view._player.Find(BodyName).gameObject);
+                view._figure = HumanFigure.AttachIfHuman(body);
             }
 
             view.Place(game);
@@ -278,7 +272,7 @@ namespace Action3D.Runtime
                     : CheckpointColor);
             }
 
-            var spin = Yaw(time * PickupSpinDegreesPerSecond);
+            var spin = Yaw(time * game.Spec.PickupSpinDegreesPerSecond);
             for (var i = 0; i < _stars.Count; i++)
             {
                 _stars[i].localRotation = spin;
@@ -308,8 +302,7 @@ namespace Action3D.Runtime
             var player = game.Player;
             _player.localPosition = player.Feet.ToUnity();
             _player.localRotation = Yaw(player.Facing);
-            var visible = !game.IsInvulnerable || ((int)(game.InvulnerableSeconds / BlinkSeconds) % 2) == 0;
-            SetVisible(_player, visible);
+            SetVisible(_player, game.Invulnerability.IsShown);
             if (_playerTint != null)
             {
                 _playerTint.Color = player.Pounding ? PoundColor : PlayerColor;
@@ -373,7 +366,13 @@ namespace Action3D.Runtime
         // 差し替えたプレハブの複製には色を付けないので、色の部品は無い。
         private static StandInTint Swap(GameObject prefab, Transform piece)
         {
-            UnityEngine.Object.Instantiate(prefab, piece, false).name = BodyName;
+            return Swap(prefab, piece, out _);
+        }
+
+        private static StandInTint Swap(GameObject prefab, Transform piece, out GameObject body)
+        {
+            body = UnityEngine.Object.Instantiate(prefab, piece, false);
+            body.name = BodyName;
             return null;
         }
 
@@ -403,16 +402,18 @@ namespace Action3D.Runtime
             return piece;
         }
 
-        private static Transform Actor(string name, Transform root, GameObject prefab, float radius, float height, Color color, Material material, out StandInTint tint)
+        // body は作った体の GameObject。名前で探し直さないのは、名前を変えたときに黙って見つからなくなるため。
+        private static Transform Actor(
+            string name, Transform root, GameObject prefab, float radius, float height, Color color, Material material, out StandInTint tint, out GameObject body)
         {
             var piece = Piece(name, root);
             if (prefab != null)
             {
-                tint = Swap(prefab, piece);
+                tint = Swap(prefab, piece, out body);
                 return piece;
             }
 
-            var body = StandInShapes.Capsule(BodyName, piece, radius, height, color, material);
+            body = StandInShapes.Capsule(BodyName, piece, radius, height, color, material);
             body.transform.localPosition = new Vector3(0f, height * 0.5f, 0f);
             tint = body.GetComponent<StandInTint>();
 

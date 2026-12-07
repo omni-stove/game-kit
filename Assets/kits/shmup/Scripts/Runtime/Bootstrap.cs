@@ -58,14 +58,12 @@ namespace Shmup.Runtime
         public bool IsReady => Game != null && Controls != null && _field != null;
 
         // 差し替えの欄に入っている JSON。空の欄は null で、Play ではキットの Resources/Shmup のファイルを読む。
-        public Files Files => new Files
-        {
-            Tuning = _tuning.Asset,
-            Patterns = _patterns.Asset,
-            Enemies = _enemies.Asset,
-            Stage = _stage.Asset,
-            InputActions = _inputActions.Asset,
-        };
+        public DataFileSet Files => ResourcePaths.NewFiles()
+            .Set(ResourcePaths.TuningFile, _tuning.Asset)
+            .Set(ResourcePaths.PatternsFile, _patterns.Asset)
+            .Set(ResourcePaths.EnemiesFile, _enemies.Asset)
+            .Set(ResourcePaths.StageFile, _stage.Asset)
+            .Set(ResourcePaths.InputActionsFile, _inputActions.Asset);
 
         public void Wire(Camera camera)
         {
@@ -73,18 +71,25 @@ namespace Shmup.Runtime
         }
 
         // 読むのは Awake の 1 度だけなので、シーンを組むときに入れる。Play の途中で入れても次に Play するまで使われない。
-        public void Use(Files files)
+        // files は ResourcePaths.DataFiles の名前をすべて持つ組 (ResourcePaths.NewFiles か FilesIn で作る)。
+        public void Use(DataFileSet files)
         {
             if (files == null)
             {
                 throw new ArgumentNullException(nameof(files));
             }
 
-            _tuning = files.Tuning;
-            _patterns = files.Patterns;
-            _enemies = files.Enemies;
-            _stage = files.Stage;
-            _inputActions = files.InputActions;
+            // 1 つでも名前が欠けていれば、どの欄も替えずに断る。
+            foreach (var name in ResourcePaths.DataFiles)
+            {
+                _ = files[name];
+            }
+
+            _tuning = files[ResourcePaths.TuningFile];
+            _patterns = files[ResourcePaths.PatternsFile];
+            _enemies = files[ResourcePaths.EnemiesFile];
+            _stage = files[ResourcePaths.StageFile];
+            _inputActions = files[ResourcePaths.InputActionsFile];
         }
 
         // シーンの組み立てと Play で同じ読み方をするよう、読む元を差し替えの参照か Resources から決めるところまでをここに置く。
@@ -100,21 +105,23 @@ namespace Shmup.Runtime
 
         public static Content LoadContentFromResources(ICollection<string> problems)
         {
-            return LoadContent(new Files(), problems);
+            return LoadContent(ResourcePaths.NewFiles(), problems);
         }
 
-        public static Content LoadContent(Files files, ICollection<string> problems)
+        // 空の欄はキットの Resources/Shmup のファイルで埋めて読む。
+        public static Content LoadContent(DataFileSet files, ICollection<string> problems)
         {
             if (files == null)
             {
                 throw new ArgumentNullException(nameof(files));
             }
 
-            return LoadContent(
-                new AssetOverride<TextAsset>(files.Tuning).Resolve(() => Resources.Load<TextAsset>(ResourcePaths.TuningPath)),
-                new AssetOverride<TextAsset>(files.Patterns).Resolve(() => Resources.Load<TextAsset>(ResourcePaths.PatternsPath)),
-                new AssetOverride<TextAsset>(files.Enemies).Resolve(() => Resources.Load<TextAsset>(ResourcePaths.EnemiesPath)),
-                new AssetOverride<TextAsset>(files.Stage).Resolve(() => Resources.Load<TextAsset>(ResourcePaths.StagePath)),
+            var resolved = files.WithResources(ResourcePaths.Folder);
+            return ContentJson.Read(
+                resolved.Source(ResourcePaths.TuningFile, ResourcePaths.Folder),
+                resolved.Source(ResourcePaths.PatternsFile, ResourcePaths.Folder),
+                resolved.Source(ResourcePaths.EnemiesFile, ResourcePaths.Folder),
+                resolved.Source(ResourcePaths.StageFile, ResourcePaths.Folder),
                 problems);
         }
 

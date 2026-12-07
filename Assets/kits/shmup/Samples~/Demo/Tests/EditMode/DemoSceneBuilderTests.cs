@@ -70,12 +70,12 @@ namespace Shmup.Samples.Demo.Tests
 
             var bootstrap = DemoSceneBuilder.PopulateScene(_scene);
 
-            Assert.That(bootstrap.Files.Tuning, Is.SameAs(files.Tuning));
-            Assert.That(bootstrap.Files.Patterns, Is.SameAs(files.Patterns));
-            Assert.That(bootstrap.Files.Enemies, Is.SameAs(files.Enemies));
-            Assert.That(bootstrap.Files.Stage, Is.SameAs(files.Stage));
-            Assert.That(bootstrap.Files.InputActions, Is.SameAs(files.InputActions));
-            Assert.That(bootstrap.ResolveInputActions(), Is.SameAs(files.InputActions));
+            foreach (var name in ResourcePaths.DataFiles)
+            {
+                Assert.That(bootstrap.Files[name], Is.SameAs(files[name]), name);
+            }
+
+            Assert.That(bootstrap.ResolveInputActions(), Is.SameAs(files[ResourcePaths.InputActionsFile]));
         }
 
         [Test]

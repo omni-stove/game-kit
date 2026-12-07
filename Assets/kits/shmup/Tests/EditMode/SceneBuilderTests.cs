@@ -138,7 +138,7 @@ namespace Shmup.Tests
             var stage = new TextAsset(OneSpawn) { name = "one-spawn" };
             try
             {
-                var content = SceneBuilder.LoadContent(new Files { Stage = stage });
+                var content = SceneBuilder.LoadContent(ResourcePaths.NewFiles().Set(ResourcePaths.StageFile, stage));
 
                 Assert.That(content.Stage.Spawns.Count, Is.EqualTo(1));
                 Assert.That(content.Spec.MoveSpeed, Is.EqualTo(SceneBuilder.LoadContent().Spec.MoveSpeed), "the tuning still comes from the kit");
@@ -156,13 +156,15 @@ namespace Shmup.Tests
             var input = new TextAsset(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath).text) { name = "game-input" };
             try
             {
-                var files = new Files { Stage = stage, InputActions = input };
+                var files = ResourcePaths.NewFiles()
+                    .Set(ResourcePaths.StageFile, stage)
+                    .Set(ResourcePaths.InputActionsFile, input);
 
                 var bootstrap = SceneBuilder.PopulateScene(_scene, SceneBuilder.LoadContent(files), files);
 
-                Assert.That(bootstrap.Files.Stage, Is.SameAs(stage));
-                Assert.That(bootstrap.Files.InputActions, Is.SameAs(input));
-                Assert.That(bootstrap.Files.Tuning, Is.Null, "an empty slot reads the kit file in Play");
+                Assert.That(bootstrap.Files[ResourcePaths.StageFile], Is.SameAs(stage));
+                Assert.That(bootstrap.Files[ResourcePaths.InputActionsFile], Is.SameAs(input));
+                Assert.That(bootstrap.Files[ResourcePaths.TuningFile], Is.Null, "an empty slot reads the kit file in Play");
                 Assert.That(bootstrap.ResolveInputActions(), Is.SameAs(input));
                 Assert.That(bootstrap.ReadContent(new List<string>()).Stage.Spawns.Count, Is.EqualTo(1));
             }

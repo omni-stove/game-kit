@@ -1,9 +1,11 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using Shmup.Core;
 using Shmup.Runtime;
 using UnityEditor;
 using UnityEngine;
+using DataFileSet = GameKit.Runtime.DataFileSet;
 using Object = UnityEngine.Object;
 
 namespace Shmup.Tests
@@ -103,7 +105,8 @@ namespace Shmup.Tests
         {
             var files = _bootstrap.Files;
 
-            Assert.That(new Object[] { files.Tuning, files.Patterns, files.Enemies, files.Stage, files.InputActions }, Has.All.Null);
+            Assert.That(files.Names, Is.EqualTo(ResourcePaths.DataFiles));
+            Assert.That(files.Names.Select(name => files[name]), Has.All.Null);
         }
 
         [Test]
@@ -113,12 +116,15 @@ namespace Shmup.Tests
             var stage = Text("used-stage", CustomStage);
             var input = Text("used-input", Resources.Load<TextAsset>(ResourcePaths.InputActionsPath).text);
 
-            _bootstrap.Use(new Files { Tuning = tuning, Stage = stage, InputActions = input });
+            _bootstrap.Use(ResourcePaths.NewFiles()
+                .Set(ResourcePaths.TuningFile, tuning)
+                .Set(ResourcePaths.StageFile, stage)
+                .Set(ResourcePaths.InputActionsFile, input));
 
             var serialized = new SerializedObject(_bootstrap);
             Assert.That(serialized.FindProperty("_stage._asset").objectReferenceValue, Is.SameAs(stage), "the slot is saved with the scene");
-            Assert.That(_bootstrap.Files.Tuning, Is.SameAs(tuning));
-            Assert.That(_bootstrap.Files.Patterns, Is.Null);
+            Assert.That(_bootstrap.Files[ResourcePaths.TuningFile], Is.SameAs(tuning));
+            Assert.That(_bootstrap.Files[ResourcePaths.PatternsFile], Is.Null);
             Assert.That(_bootstrap.ResolveInputActions(), Is.SameAs(input));
             var problems = new List<string>();
             var content = _bootstrap.ReadContent(problems);
@@ -132,27 +138,38 @@ namespace Shmup.Tests
         {
             Set("_tuning", Text("custom-tuning", "{ \"lives\": 7 }"));
 
-            _bootstrap.Use(new Files());
+            _bootstrap.Use(ResourcePaths.NewFiles());
 
-            Assert.That(_bootstrap.Files.Tuning, Is.Null);
+            Assert.That(_bootstrap.Files[ResourcePaths.TuningFile], Is.Null);
             Assert.That(_bootstrap.ReadContent(new List<string>()).Spec.Lives, Is.EqualTo(Bootstrap.LoadContentFromResources(new List<string>()).Spec.Lives));
             Assert.Throws<System.ArgumentNullException>(() => _bootstrap.Use(null));
         }
 
         [Test]
+        public void ASetMissingAKitFileNameIsRefusedWithoutChangingTheSlots()
+        {
+            var tuning = Text("kept-tuning", "{ \"lives\": 7 }");
+            Set("_tuning", tuning);
+            var fewer = new DataFileSet(new[] { ResourcePaths.TuningFile, ResourcePaths.StageFile }).Set(ResourcePaths.TuningFile, Text("other", "{}"));
+
+            Assert.Throws<System.ArgumentException>(() => _bootstrap.Use(fewer));
+            Assert.That(_bootstrap.Files[ResourcePaths.TuningFile], Is.SameAs(tuning));
+        }
+
+        [Test]
         public void FilesFromAResourcesFolderAreFoundByTheKitFileNames()
         {
-            var files = Files.FromResources(ResourcePaths.Folder + "/");
+            var files = ResourcePaths.FilesIn(ResourcePaths.Folder + "/");
 
-            Assert.That(files.Tuning, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.TuningPath)));
-            Assert.That(files.Patterns, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.PatternsPath)));
-            Assert.That(files.Enemies, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.EnemiesPath)));
-            Assert.That(files.Stage, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.StagePath)));
-            Assert.That(files.InputActions, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath)));
+            Assert.That(files[ResourcePaths.TuningFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.TuningPath)));
+            Assert.That(files[ResourcePaths.PatternsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.PatternsPath)));
+            Assert.That(files[ResourcePaths.EnemiesFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.EnemiesPath)));
+            Assert.That(files[ResourcePaths.StageFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.StagePath)));
+            Assert.That(files[ResourcePaths.InputActionsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath)));
 
-            var missing = Files.FromResources("ShmupNoSuchFolder");
-            Assert.That(new Object[] { missing.Tuning, missing.Patterns, missing.Enemies, missing.Stage, missing.InputActions }, Has.All.Null);
-            Assert.Throws<System.ArgumentException>(() => Files.FromResources(" "));
+            var missing = ResourcePaths.FilesIn("ShmupNoSuchFolder");
+            Assert.That(missing.Names.Select(name => missing[name]), Has.All.Null);
+            Assert.Throws<System.ArgumentException>(() => ResourcePaths.FilesIn(" "));
         }
 
         [Test]

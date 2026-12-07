@@ -61,10 +61,10 @@ namespace RailShooter.Editor
 
         public static Content LoadContent()
         {
-            return LoadContent(new Files());
+            return LoadContent(ResourcePaths.NewFiles());
         }
 
-        public static Content LoadContent(Files files)
+        public static Content LoadContent(DataFileSet files)
         {
             var problems = new List<string>();
             var content = Bootstrap.LoadContent(files, problems);
@@ -72,7 +72,7 @@ namespace RailShooter.Editor
             return content;
         }
 
-        public static ViewSpec LoadView(Files files)
+        public static ViewSpec LoadView(DataFileSet files)
         {
             var problems = new List<string>();
             var view = Bootstrap.LoadView(files, problems);
@@ -82,17 +82,17 @@ namespace RailShooter.Editor
 
         public static Scene BuildScene(string path)
         {
-            return BuildScene(path, new Files());
+            return BuildScene(path, ResourcePaths.NewFiles());
         }
 
-        public static Scene BuildScene(string path, Files files)
+        public static Scene BuildScene(string path, DataFileSet files)
         {
             return BuildScene(path, files, StageCatalog.OpeningId);
         }
 
         // ゲームの JSON をブートストラップの差し替えの欄に入れて組む。Play で同じファイルを読み直すので、カメラの置き場所と遊ぶ中身が揃う。
         // ステージの id も受けるのは、ゲームの stages.json にキットの既定のステージが無いと、組むときと Play の度に無いと断られるため。
-        public static Scene BuildScene(string path, Files files, string stageId)
+        public static Scene BuildScene(string path, DataFileSet files, string stageId)
         {
             GameKit.Editor.ScenePathArgument.Validate(path);
             if (files == null)
@@ -116,16 +116,16 @@ namespace RailShooter.Editor
 
         public static Bootstrap PopulateScene(Scene scene, Content content)
         {
-            return PopulateScene(scene, content, ViewSpec.Default, new Files());
+            return PopulateScene(scene, content, ViewSpec.Default, ResourcePaths.NewFiles());
         }
 
-        public static Bootstrap PopulateScene(Scene scene, Content content, ViewSpec view, Files files)
+        public static Bootstrap PopulateScene(Scene scene, Content content, ViewSpec view, DataFileSet files)
         {
             return PopulateScene(scene, content, view, files, StageCatalog.OpeningId);
         }
 
         // 道筋の見た目 (Stage) をシーンに置かないのは、ブートストラップが Play の度に読み直した内容から作り直し、置いたものを拾う欄を持たないため。
-        public static Bootstrap PopulateScene(Scene scene, Content content, ViewSpec view, Files files, string stageId)
+        public static Bootstrap PopulateScene(Scene scene, Content content, ViewSpec view, DataFileSet files, string stageId)
         {
             if (files == null)
             {

@@ -25,11 +25,12 @@ namespace Brawler.Samples.Demo.Tests
         {
             var files = DemoSceneBuilder.LoadFiles();
 
-            var assets = new[] { files.Tuning, files.Moves, files.Enemies, files.Stages, files.View, files.InputActions };
+            var assets = ResourcePaths.DataFiles.Select(name => files[name]).ToArray();
+            Assert.That(assets, Has.Length.EqualTo(6));
             Assert.That(assets, Has.All.Not.Null);
             Assert.That(assets, Is.Unique);
-            Assert.That(files.Stages, Is.Not.SameAs(Resources.Load<TextAsset>(ResourcePaths.StagesPath)), "the kit files stay where they are");
-            Assert.That(files.Moves, Is.Not.SameAs(Resources.Load<TextAsset>(ResourcePaths.MovesPath)));
+            Assert.That(files[ResourcePaths.StagesFile], Is.Not.SameAs(Resources.Load<TextAsset>(ResourcePaths.StagesPath)), "the kit files stay where they are");
+            Assert.That(files[ResourcePaths.MovesFile], Is.Not.SameAs(Resources.Load<TextAsset>(ResourcePaths.MovesPath)));
             Assert.That(DemoSceneBuilder.ResourcesFolder, Is.Not.EqualTo(ResourcePaths.Folder));
         }
 

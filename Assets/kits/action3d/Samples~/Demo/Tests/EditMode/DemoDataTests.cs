@@ -24,10 +24,11 @@ namespace Action3D.Samples.Demo.Tests
         {
             var files = DemoSceneBuilder.LoadFiles();
 
-            var assets = new[] { files.Tuning, files.Enemies, files.Stages, files.Camera, files.InputActions };
+            var assets = ResourcePaths.DataFiles.Select(name => files[name]).ToArray();
+            Assert.That(assets, Has.Length.EqualTo(5));
             Assert.That(assets, Has.All.Not.Null);
             Assert.That(assets, Is.Unique);
-            Assert.That(files.Stages, Is.Not.SameAs(Resources.Load<TextAsset>(ResourcePaths.StagesPath)), "the kit files stay where they are");
+            Assert.That(files[ResourcePaths.StagesFile], Is.Not.SameAs(Resources.Load<TextAsset>(ResourcePaths.StagesPath)), "the kit files stay where they are");
             Assert.That(DemoSceneBuilder.ResourcesFolder, Is.Not.EqualTo(ResourcePaths.Folder));
         }
 

@@ -50,6 +50,8 @@ namespace Platformer.Core.Tests
             Assert.That(spec.AttackCooldownSeconds, Is.EqualTo(expected.AttackCooldownSeconds));
             Assert.That(spec.SpikeDamage, Is.EqualTo(expected.SpikeDamage));
             Assert.That(spec.CameraHeight, Is.EqualTo(expected.CameraHeight));
+            Assert.That(spec.CameraDistance, Is.EqualTo(expected.CameraDistance));
+            Assert.That(spec.BlinkSeconds, Is.EqualTo(expected.BlinkSeconds));
         }
 
         // 期待値を tuning.json のジャンプの高さから出すので、ファイルの高さを変えてもこのテストは書き直さずに通る。

@@ -70,15 +70,13 @@ namespace RailShooter.Runtime
         public bool IsReady => Game != null && Controls != null;
 
         // 差し替えの欄に入っている JSON。空の欄は null で、Play ではキットの Resources/RailShooter のファイルを読む。
-        public Files Files => new Files
-        {
-            Tuning = _tuning.Asset,
-            Paths = _paths.Asset,
-            Enemies = _enemies.Asset,
-            Stages = _stages.Asset,
-            View = _view.Asset,
-            InputActions = _inputActions.Asset,
-        };
+        public DataFileSet Files => ResourcePaths.NewFiles()
+            .Set(ResourcePaths.TuningFile, _tuning.Asset)
+            .Set(ResourcePaths.PathsFile, _paths.Asset)
+            .Set(ResourcePaths.EnemiesFile, _enemies.Asset)
+            .Set(ResourcePaths.StagesFile, _stages.Asset)
+            .Set(ResourcePaths.ViewFile, _view.Asset)
+            .Set(ResourcePaths.InputActionsFile, _inputActions.Asset);
 
         public void Wire(Camera camera)
         {
@@ -86,19 +84,26 @@ namespace RailShooter.Runtime
         }
 
         // 読むのは Awake の 1 度だけなので、シーンを組むときに入れる。Play の途中で入れても次に Play するまで使われない。
-        public void Use(Files files)
+        // files は ResourcePaths.DataFiles の名前をすべて持つ組 (ResourcePaths.NewFiles か FilesIn で作る)。
+        public void Use(DataFileSet files)
         {
             if (files == null)
             {
                 throw new ArgumentNullException(nameof(files));
             }
 
-            _tuning = files.Tuning;
-            _paths = files.Paths;
-            _enemies = files.Enemies;
-            _stages = files.Stages;
-            _view = files.View;
-            _inputActions = files.InputActions;
+            // 1 つでも名前が欠けていれば、どの欄も替えずに断る。
+            foreach (var name in ResourcePaths.DataFiles)
+            {
+                _ = files[name];
+            }
+
+            _tuning = files[ResourcePaths.TuningFile];
+            _paths = files[ResourcePaths.PathsFile];
+            _enemies = files[ResourcePaths.EnemiesFile];
+            _stages = files[ResourcePaths.StagesFile];
+            _view = files[ResourcePaths.ViewFile];
+            _inputActions = files[ResourcePaths.InputActionsFile];
         }
 
         public void UseStage(string stageId)
@@ -107,7 +112,7 @@ namespace RailShooter.Runtime
         }
 
         // シーンの組み立てと Play で同じ読み方をするよう、読む元を差し替えの参照か Resources から決めるところまでをここに置く。
-        public static Content LoadContent(Files files, ICollection<string> problems)
+        public static Content LoadContent(DataFileSet files, ICollection<string> problems)
         {
             if (files == null)
             {
@@ -115,26 +120,26 @@ namespace RailShooter.Runtime
             }
 
             return ContentJson.Read(
-                Source(files.Tuning, ResourcePaths.TuningPath),
-                Source(files.Paths, ResourcePaths.PathsPath),
-                Source(files.Enemies, ResourcePaths.EnemiesPath),
-                Source(files.Stages, ResourcePaths.StagesPath),
+                Source(files, ResourcePaths.TuningFile),
+                Source(files, ResourcePaths.PathsFile),
+                Source(files, ResourcePaths.EnemiesFile),
+                Source(files, ResourcePaths.StagesFile),
                 problems);
         }
 
-        public static ViewSpec LoadView(Files files, ICollection<string> problems)
+        public static ViewSpec LoadView(DataFileSet files, ICollection<string> problems)
         {
             if (files == null)
             {
                 throw new ArgumentNullException(nameof(files));
             }
 
-            return ViewJson.Read(Source(files.View, ResourcePaths.ViewPath), problems);
+            return ViewJson.Read(Source(files, ResourcePaths.ViewFile), problems);
         }
 
         public static Content LoadContentFromResources(ICollection<string> problems)
         {
-            return LoadContent(new Files(), problems);
+            return LoadContent(ResourcePaths.NewFiles(), problems);
         }
 
         // Awake の外でも同じ読み方を確かめられるよう、差し替えの参照を先に見て空なら Resources を読むところを分ける。
@@ -250,9 +255,11 @@ namespace RailShooter.Runtime
             Chase.Step(Game, seconds);
         }
 
-        // 空の欄はキットの Resources を読む。そのとき出どころの名前を Resources のファイルの名前にするのは、誤りのログで作り手が開くファイルを示すため。
-        private static GameKit.Core.ContentSource Source(TextAsset asset, string resourcePath)
+        // 空の欄はキットの Resources を読む。DataFileSet.WithResources で埋めないのは、出どころの名前を Resources のファイルの名前にして、誤りのログで作り手が開くファイルを示すため。
+        private static GameKit.Core.ContentSource Source(DataFileSet files, string file)
         {
+            var asset = files[file];
+            var resourcePath = KitDataPaths.PathIn(ResourcePaths.Folder, file);
             if (asset != null)
             {
                 return KitDataPaths.Source(asset, resourcePath);

@@ -39,9 +39,6 @@ namespace Platformer.Runtime
         public const float SavePointWidth = 0.4f;
         public const float SavePointHeight = 1.2f;
 
-        // 被弾後の無敵の間、自機をこの間隔で点滅させる。
-        public const float BlinkSeconds = 0.1f;
-
         // 仮の形 (StandInShapes) の色。差し替えたプレハブには付けない。
         public static readonly Color BackdropColor = new Color(0.12f, 0.13f, 0.18f);
         public static readonly Color SolidColor = new Color(0.4f, 0.42f, 0.48f);
@@ -177,9 +174,8 @@ namespace Platformer.Runtime
             _shots.Clear();
             var spec = game.Spec;
             var material = _look.Material.Asset;
-            _player = Actor(PlayerName, transform, _look.Player.Asset, spec.BodyWidth, spec.BodyHeight, PlayerColor, material, out _playerTint);
-            _playerBody = _player.Find(BodyName);
-            _attack = Piece(AttackName, transform, _look.Attack.Asset, new Vector3(1f, 1f, BackdropThickness), AttackColor, material, out _);
+            _player = Actor(PlayerName, transform, _look.Player.Asset, spec.BodyWidth, spec.BodyHeight, PlayerColor, material, out _playerTint, out _playerBody);
+            _attack = Piece(AttackName, transform, _look.Attack.Asset, new Vector3(1f, 1f, BackdropThickness), AttackColor, material, out _, out _);
             _attack.gameObject.SetActive(false);
         }
 
@@ -202,7 +198,7 @@ namespace Platformer.Runtime
             _roomRoot = new GameObject(RoomName).transform;
             _roomRoot.SetParent(transform, false);
 
-            _backdrop = Piece(BackdropName, _roomRoot, _look.Prefab(room.VisualId), new Vector3(1f, 1f, BackdropThickness), BackdropColor, material, out _);
+            _backdrop = Piece(BackdropName, _roomRoot, _look.Prefab(room.VisualId), new Vector3(1f, 1f, BackdropThickness), BackdropColor, material, out _, out _);
             _backdrop.localPosition = new Vector3(grid.Width / 2f, grid.Height / 2f, BackdropDepth);
             _backdrop.localScale = new Vector3(grid.Width, grid.Height, 1f);
 
@@ -227,11 +223,11 @@ namespace Platformer.Runtime
             {
                 var pickup = room.Pickups[i];
                 var prefab = _look.Prefab(game.Content.Abilities.Find(pickup.Ability)?.VisualId);
-                var piece = Piece(PickupNamePrefix + i, _roomRoot, prefab, Vector3.one * PickupSize, PickupColor, material, out _);
+                var piece = Piece(PickupNamePrefix + i, _roomRoot, prefab, Vector3.one * PickupSize, PickupColor, material, out _, out var body);
                 if (prefab == null)
                 {
                     // 箱のままだと床のマスと見分けにくいので、ひし形に立てる。
-                    piece.Find(BodyName).localRotation = Quaternion.Euler(0f, 0f, 45f);
+                    body.localRotation = Quaternion.Euler(0f, 0f, 45f);
                 }
 
                 var cell = pickup.At.Cell(size);
@@ -253,9 +249,9 @@ namespace Platformer.Runtime
             foreach (var enemy in game.Enemies)
             {
                 var kind = enemy.Spec;
-                var piece = Actor(EnemyNamePrefix + enemy.Index, _roomRoot, _look.Prefab(kind.VisualId), kind.Width, kind.Height, EnemyColor, material, out _);
+                var piece = Actor(EnemyNamePrefix + enemy.Index, _roomRoot, _look.Prefab(kind.VisualId), kind.Width, kind.Height, EnemyColor, material, out _, out var body);
                 _enemies.Add(piece);
-                _enemyBodies.Add(piece.Find(BodyName));
+                _enemyBodies.Add(body);
                 _boundEnemies.Add(enemy);
             }
         }
@@ -264,10 +260,9 @@ namespace Platformer.Runtime
         {
             var player = game.Player;
             PlaceActor(_player, player.Body.Feet, player.Facing);
-            var blinking = game.IsInvulnerable && ((int)(game.ElapsedSeconds / BlinkSeconds) % 2) == 1;
             if (_playerBody != null)
             {
-                _playerBody.gameObject.SetActive(!blinking);
+                _playerBody.gameObject.SetActive(game.Invulnerability.IsShown);
             }
 
             if (_playerTint != null)
@@ -332,7 +327,7 @@ namespace Platformer.Runtime
             var shots = game.Shots;
             while (_shots.Count < shots.Count)
             {
-                _shots.Add(Piece(ShotNamePrefix + _shots.Count, transform, _look.Shot.Asset, Vector3.one, ShotColor, _look.Material.Asset, out _));
+                _shots.Add(Piece(ShotNamePrefix + _shots.Count, transform, _look.Shot.Asset, Vector3.one, ShotColor, _look.Material.Asset, out _, out _));
             }
 
             for (var i = 0; i < _shots.Count; i++)
@@ -353,18 +348,18 @@ namespace Platformer.Runtime
             switch (tile)
             {
                 case Tile.Platform:
-                    var platform = Piece(name, _roomRoot, prefab, new Vector3(1f, PlatformThickness, 1f), PlatformColor, material, out _);
+                    var platform = Piece(name, _roomRoot, prefab, new Vector3(1f, PlatformThickness, 1f), PlatformColor, material, out _, out var body);
                     if (prefab == null)
                     {
                         // すり抜け床は上から乗るので、仮の形はマスの上の辺にそろえる。
-                        platform.Find(BodyName).localPosition = new Vector3(0f, (1f - PlatformThickness) / 2f, 0f);
+                        body.localPosition = new Vector3(0f, (1f - PlatformThickness) / 2f, 0f);
                     }
 
                     return platform;
                 case Tile.Spike:
-                    return Piece(name, _roomRoot, prefab, Vector3.one * SpikeSize, SpikeColor, material, out _);
+                    return Piece(name, _roomRoot, prefab, Vector3.one * SpikeSize, SpikeColor, material, out _, out _);
                 default:
-                    return Piece(name, _roomRoot, prefab, Vector3.one, SolidColor, material, out _);
+                    return Piece(name, _roomRoot, prefab, Vector3.one, SolidColor, material, out _, out _);
             }
         }
 
@@ -381,20 +376,30 @@ namespace Platformer.Runtime
         }
 
         // 中心を原点にした 1 x 1 x 1 の差し替えか、standIn の大きさの仮の箱を Body として持つ根。大きさと位置は根で決める。
-        private static Transform Piece(string name, Transform parent, GameObject prefab, Vector3 standIn, Color color, Material material, out StandInTint tint)
+        // body は作った Body。名前で探し直さないのは、名前を変えたときに黙って見つからなくなるため。
+        private static Transform Piece(
+            string name, Transform parent, GameObject prefab, Vector3 standIn, Color color, Material material, out StandInTint tint, out Transform body)
         {
             var root = new GameObject(name).transform;
             root.SetParent(parent, false);
             if (prefab != null)
             {
-                Object.Instantiate(prefab, root, false).name = BodyName;
+                body = Swap(prefab, root);
                 tint = null;
                 return root;
             }
 
-            var body = StandInShapes.Box(BodyName, root, standIn, color, material);
-            tint = body.GetComponent<StandInTint>();
+            var shape = StandInShapes.Box(BodyName, root, standIn, color, material);
+            body = shape.transform;
+            tint = shape.GetComponent<StandInTint>();
             return root;
+        }
+
+        private static Transform Swap(GameObject prefab, Transform root)
+        {
+            var body = Object.Instantiate(prefab, root, false);
+            body.name = BodyName;
+            return body.transform;
         }
 
         // 足元を原点にした差し替えか、width x height の仮の箱を Body として持つ根。
@@ -404,7 +409,7 @@ namespace Platformer.Runtime
             root.SetParent(parent, false);
             if (prefab != null)
             {
-                Object.Instantiate(prefab, root, false).name = BodyName;
+                Swap(prefab, root);
                 tint = null;
                 return root;
             }
@@ -416,18 +421,19 @@ namespace Platformer.Runtime
         }
 
         // 点滅で Body ごと隠せるよう、仮の形は体と向きの印を Body の下にまとめる。
-        private static Transform Actor(string name, Transform parent, GameObject prefab, float width, float height, Color color, Material material, out StandInTint tint)
+        private static Transform Actor(
+            string name, Transform parent, GameObject prefab, float width, float height, Color color, Material material, out StandInTint tint, out Transform body)
         {
             var root = new GameObject(name).transform;
             root.SetParent(parent, false);
             if (prefab != null)
             {
-                Object.Instantiate(prefab, root, false).name = BodyName;
+                body = Swap(prefab, root);
                 tint = null;
                 return root;
             }
 
-            var body = new GameObject(BodyName).transform;
+            body = new GameObject(BodyName).transform;
             body.SetParent(root, false);
             var shape = StandInShapes.Box(ShapeName, body, new Vector3(width, height, ActorThickness), color, material);
             shape.transform.localPosition = new Vector3(0f, height / 2f, 0f);

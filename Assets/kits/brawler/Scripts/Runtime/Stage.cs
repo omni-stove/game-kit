@@ -31,10 +31,6 @@ namespace Brawler.Runtime
         public const float PropSize = 0.8f;
         public const float PickupSize = 0.35f;
 
-        // 倒れている間は寝かせ、浮いている間は半分だけ傾けて、吹き飛んだことが絵が無くても分かるようにする。
-        public const float DownTilt = 90f;
-        public const float LaunchedTilt = 45f;
-
         // 仮の形 (StandInShapes) の色。差し替えたプレハブには付けない。
         public static readonly Color GroundColor = new Color(0.38f, 0.36f, 0.34f);
         public static readonly Color BackdropColor = new Color(0.24f, 0.26f, 0.32f);
@@ -57,7 +53,7 @@ namespace Brawler.Runtime
         private Material _material;
         private float _radius;
         private float _height;
-        private HealthBarSpec _bar;
+        private ViewSpec _view;
         private Actor _player;
 
         public Transform Ground { get; private set; }
@@ -72,8 +68,11 @@ namespace Brawler.Runtime
 
         public int EnemyCount => _enemies.Count;
 
-        // healthBar は view の JSON から読んだ体力バーの寸法。null なら ViewSpec の既定を使う。
-        public static Stage Create(Game game, Look look, HealthBarSpec healthBar = null)
+        // 体力バーの寸法と、倒れたり浮いたりしたときの傾きを読む見え方。
+        public ViewSpec View => _view;
+
+        // view は view の JSON から読んだ見え方。null なら ViewSpec の既定を使う。
+        public static Stage Create(Game game, Look look, ViewSpec view = null)
         {
             if (game == null)
             {
@@ -83,7 +82,7 @@ namespace Brawler.Runtime
             var root = new GameObject(StageName);
             var stage = root.AddComponent<Stage>();
             stage._look = look ?? new Look();
-            stage._bar = healthBar ?? ViewSpec.DefaultHealthBar;
+            stage._view = view ?? ViewSpec.Default;
             stage._material = stage._look.Material.Asset;
             var tuning = game.Content.Tuning;
             stage._radius = tuning.BodyWidth / 2f;
@@ -174,17 +173,22 @@ namespace Brawler.Runtime
         }
 
         // 倒れるときは当てられた側 (向きの反対) へ頭を倒すので、向きに合わせて Z 軸まわりの向きを変える。
-        public static Quaternion Pose(FighterState state, int facing)
+        public static Quaternion Pose(FighterState state, int facing, ViewSpec view)
         {
+            if (view == null)
+            {
+                throw new ArgumentNullException(nameof(view));
+            }
+
             float tilt;
             switch (state)
             {
                 case FighterState.Down:
                 case FighterState.Defeated:
-                    tilt = DownTilt;
+                    tilt = view.DownTilt;
                     break;
                 case FighterState.Launched:
-                    tilt = LaunchedTilt;
+                    tilt = view.LaunchedTilt;
                     break;
                 default:
                     tilt = 0f;
@@ -216,12 +220,12 @@ namespace Brawler.Runtime
         private void Pose(Actor actor, Fighter fighter, Color rest)
         {
             actor.Piece.localPosition = new Vector3(fighter.X, fighter.Y, fighter.Z);
-            actor.Piece.localRotation = Pose(fighter.State, fighter.Facing);
+            actor.Piece.localRotation = Pose(fighter.State, fighter.Facing, _view);
             HealthBars.Show(actor.Bar, fighter.Health, fighter.MaxHealth);
 
             // 体が振り向いても倒れても、残りの長さを同じ向きで読めるよう、世界の向きにそろえる。
             actor.Bar.rotation = Quaternion.identity;
-            actor.Bar.position = actor.Piece.position + new Vector3(0f, HealthBars.Height(_height, _bar), 0f);
+            actor.Bar.position = actor.Piece.position + new Vector3(0f, HealthBars.Height(_height, _view.HealthBar), 0f);
             actor.Bar.gameObject.SetActive(!fighter.IsDefeated);
             if (actor.Tint != null)
             {
@@ -282,7 +286,7 @@ namespace Brawler.Runtime
                 nose.transform.localPosition = new Vector3(_radius, _height * 0.8f, 0f);
             }
 
-            var bar = HealthBars.Create(piece, _height, _bar, _look.HealthBar.Asset, BarColor, _material);
+            var bar = HealthBars.Create(piece, _height, _view.HealthBar, _look.HealthBar.Asset, BarColor, _material);
             return new Actor(piece, bar, tint);
         }
 

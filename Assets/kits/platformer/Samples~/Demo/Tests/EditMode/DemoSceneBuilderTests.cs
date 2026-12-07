@@ -70,13 +70,13 @@ namespace Platformer.Samples.Demo.Tests
 
             var bootstrap = DemoSceneBuilder.PopulateScene(_scene);
 
-            Assert.That(bootstrap.Files.Tuning, Is.SameAs(files.Tuning));
-            Assert.That(bootstrap.Files.Abilities, Is.SameAs(files.Abilities));
-            Assert.That(bootstrap.Files.Enemies, Is.SameAs(files.Enemies));
-            Assert.That(bootstrap.Files.Behaviors, Is.SameAs(files.Behaviors));
-            Assert.That(bootstrap.Files.Rooms, Is.SameAs(files.Rooms));
-            Assert.That(bootstrap.Files.InputActions, Is.SameAs(files.InputActions));
-            Assert.That(bootstrap.ResolveInputActions(), Is.SameAs(files.InputActions));
+            foreach (var name in ResourcePaths.DataFiles)
+            {
+                Assert.That(files[name], Is.Not.Null, name);
+                Assert.That(bootstrap.Files[name], Is.SameAs(files[name]), name);
+            }
+
+            Assert.That(bootstrap.ResolveInputActions(), Is.SameAs(files[ResourcePaths.InputActionsFile]));
         }
 
         [Test]
@@ -109,7 +109,7 @@ namespace Platformer.Samples.Demo.Tests
             var aspect = camera.aspect > 0f ? camera.aspect : 1f;
             var view = new Vector2(content.Spec.CameraHeight * aspect, content.Spec.CameraHeight);
             var center = SideCamera.Center(new Vector2(focus.X, focus.Y), new Vector2(game.Grid.Width, game.Grid.Height), view);
-            Assert.That(camera.transform.position, Is.EqualTo(new Vector3(center.x, center.y, -SideCamera.Distance)));
+            Assert.That(camera.transform.position, Is.EqualTo(new Vector3(center.x, center.y, -content.Spec.CameraDistance)));
         }
     }
 }

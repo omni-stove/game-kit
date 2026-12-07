@@ -14,6 +14,10 @@ namespace Brawler.Core
         public const float DefaultFollowSharpness = 6f;
         public const string DefaultHitPulse = ScreenEffectSpec.HitId;
         public const string DefaultSpecialPulse = ScreenEffectSpec.SpecialId;
+        public const float DefaultNearClip = 0.1f;
+        public const float DefaultFarClip = 200f;
+        public const float DefaultDownTilt = 90f;
+        public const float DefaultLaunchedTilt = 45f;
 
         public const float MaxFieldOfView = 170f;
 
@@ -29,7 +33,11 @@ namespace Brawler.Core
             float followSharpness = DefaultFollowSharpness,
             string hitPulse = DefaultHitPulse,
             string specialPulse = DefaultSpecialPulse,
-            HealthBarSpec healthBar = null)
+            HealthBarSpec healthBar = null,
+            float nearClip = DefaultNearClip,
+            float farClip = DefaultFarClip,
+            float downTilt = DefaultDownTilt,
+            float launchedTilt = DefaultLaunchedTilt)
         {
             CameraHeight = SpawnSpec.Finite(cameraHeight, nameof(cameraHeight));
             CameraDistance = SpecGuard.PositiveFinite(cameraDistance, nameof(cameraDistance));
@@ -44,6 +52,23 @@ namespace Brawler.Core
             HitPulse = SpecGuard.ReferenceId(hitPulse);
             SpecialPulse = SpecGuard.ReferenceId(specialPulse);
             HealthBar = healthBar ?? DefaultHealthBar;
+            NearClip = SpecGuard.PositiveFinite(nearClip, nameof(nearClip));
+            FarClip = SpecGuard.PositiveFinite(farClip, nameof(farClip));
+            if (!(FarClip > NearClip))
+            {
+                throw new ArgumentOutOfRangeException(nameof(farClip), farClip, nameof(farClip) + " must be farther than nearClip");
+            }
+
+            DownTilt = SpecGuard.Finite(downTilt, nameof(downTilt));
+            LaunchedTilt = SpecGuard.Finite(launchedTilt, nameof(launchedTilt));
+
+            // 追うのは core の CameraRig。1 秒あたりに寄る割合を、残りが半分になるまでの秒に直して渡す。
+            // 先読みを付けないのは、区画の端で止まるカメラが先読みで区画の外を映さないようにするため。遅れの上限を付けないのは、区画を抜けた後に次の区画へ流す動きを途中で引き寄せないため。
+            CameraFollow = new CameraFollowSpec(
+                halfLifeSeconds: FollowSharpness > 0f ? (float)(Math.Log(2.0) / FollowSharpness) : 0f,
+                lookaheadSeconds: 0f,
+                lookaheadMaxDistance: 0f,
+                maxLagDistance: float.MaxValue);
         }
 
         // 道の奥行きの真ん中の高さ 0 から測った、カメラの高さ。
@@ -61,6 +86,19 @@ namespace Brawler.Core
         // 1 秒あたりに追う先へ寄る割合。0 なら追う先へすぐ移る。
         public float FollowSharpness { get; }
 
+        // FollowSharpness から作った、core の CameraRig に渡す追従の値。
+        public CameraFollowSpec CameraFollow { get; }
+
+        // カメラが描く手前と奥の長さ。
+        public float NearClip { get; }
+
+        public float FarClip { get; }
+
+        // 倒れている間に寝かせる角度と、浮いている間に傾ける角度 (度)。吹き飛んだことが絵が無くても分かるようにする。
+        public float DownTilt { get; }
+
+        public float LaunchedTilt { get; }
+
         // 当てたときと必殺を出したときに送る画面効果の pulse の Id。空なら送らない。
         public string HitPulse { get; }
 
@@ -76,18 +114,6 @@ namespace Brawler.Core
             var reach = (float)Math.Sqrt((rise * rise) + (CameraDistance * CameraDistance));
             var halfHeight = reach * (float)Math.Tan(FieldOfView * Math.PI / 360.0);
             return halfHeight * (aspect > 0f && !float.IsInfinity(aspect) ? aspect : 1f);
-        }
-
-        // 刻みの長さによらず同じ速さで寄るよう、指数で寄せる。
-        public float Follow(float current, float target, float deltaSeconds)
-        {
-            if (FollowSharpness <= 0f || !(deltaSeconds > 0f))
-            {
-                return FollowSharpness <= 0f ? target : current;
-            }
-
-            var t = 1f - (float)Math.Exp(-FollowSharpness * deltaSeconds);
-            return current + ((target - current) * t);
         }
     }
 }

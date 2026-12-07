@@ -549,7 +549,7 @@ namespace Brawler.Core
             }
 
             var move = attacker.Move;
-            var box = Box.OfMove(attacker, move);
+            var box = move.HitBox(attacker);
             for (var j = 0; j < _fighters.Count; j++)
             {
                 var target = _fighters[j];
@@ -558,7 +558,7 @@ namespace Brawler.Core
                     continue;
                 }
 
-                if (Tuning.WithinHitDepth(attacker.Z, target.Z) && box.Overlaps(Box.OfBody(target, Tuning)))
+                if (Tuning.WithinHitDepth(attacker.Z, target.Z) && box.Overlaps(Tuning.BodyBox(target.X, target.Y)))
                 {
                     _pending.Add(new PendingHit(index, j, move));
                 }

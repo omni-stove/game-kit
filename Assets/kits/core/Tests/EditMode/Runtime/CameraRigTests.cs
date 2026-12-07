@@ -331,6 +331,27 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void AFollowGivenInCodeIsUsedInsteadOfTheJsonUntilTheJsonIsSetAgain()
+        {
+            var given = new CameraFollowSpec(halfLifeSeconds: 0f, lookaheadSeconds: 0f);
+            LogAssert.Expect(LogType.Log, "[CameraRig] tuning follow=given in code");
+
+            _rig.UseFollow(given);
+            _rig.Follow(_target);
+            _rig.Tick(0.02f);
+            _target.position = new Vector3(5f, 2f, 3f);
+            _rig.Tick(0.1f);
+
+            Assert.That(_rig.FollowSource, Is.EqualTo(CameraRig.GivenSource));
+            Assert.That(_rig.FollowSpec, Is.SameAs(given));
+            AssertVector(_camera.transform.position, new Vector3(5f, 2f, -2f));
+
+            _rig.FollowTuning = Json("SlowFollow", "{\"halfLifeSeconds\": 1}");
+            Assert.That(_rig.FollowSpec.HalfLifeSeconds, Is.EqualTo(1f), "setting the JSON again reads the JSON");
+            Assert.Throws<System.ArgumentNullException>(() => _rig.UseFollow(null));
+        }
+
+        [Test]
         public void FollowGroupWithOneOtherThatFitsSitsAtTheGivenDistanceAndHeightBehindTheOwnBody()
         {
             var own = new NumericsVector3(0f, 0f, -12f);

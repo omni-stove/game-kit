@@ -278,6 +278,22 @@ namespace GameKit.Runtime
             Debug.Log(CameraRigLog.FramingTuning(_framingSource), this);
         }
 
+        // 追従の値を、欄の JSON や Resources でなくゲームの調整 data から渡す。UseFraming と同じく、ゲームが自分の data の書き方を変えずにこのカメラを動かせるようにするため。
+        // 次の Tick から効き、焦点は今の目標へ置き直す。FollowTuning を入れ直すまで欄の JSON も Resources も読まない。
+        public void UseFollow(CameraFollowSpec spec)
+        {
+            if (spec == null)
+            {
+                throw new ArgumentNullException(nameof(spec));
+            }
+
+            _follow = new CameraFollowModel(spec);
+            _followSource = GivenSource;
+            _hasLastTarget = false;
+            _targetVelocity = NumericsVector3.Zero;
+            Debug.Log(CameraRigLog.FollowTuning(_followSource), this);
+        }
+
         public void Follow(Transform target)
         {
             if (target == null)
@@ -653,6 +669,11 @@ namespace GameKit.Runtime
         public static string FramingTuning(string framingSource)
         {
             return Tag + " tuning framing=" + framingSource;
+        }
+
+        public static string FollowTuning(string followSource)
+        {
+            return Tag + " tuning follow=" + followSource;
         }
 
         public static string MissingTuning(IReadOnlyList<string> resourcePaths)

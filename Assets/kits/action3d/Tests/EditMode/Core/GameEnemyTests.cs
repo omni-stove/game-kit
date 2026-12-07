@@ -66,6 +66,8 @@ namespace Action3D.Core.Tests
             Assert.That(game.Health.Current, Is.EqualTo(Spec.Default.MaxHealth - 1));
             Assert.That(enemy.Defeated, Is.False);
             Assert.That(game.IsInvulnerable, Is.True);
+            Assert.That(game.Invulnerability.BlinkSeconds, Is.EqualTo(Spec.Default.BlinkSeconds));
+            Assert.That(game.InvulnerableSeconds, Is.EqualTo(game.Invulnerability.RemainingSeconds).And.GreaterThan(0f));
             Assert.That(game.Player.Velocity.Z, Is.LessThan(0f), "knocked back away from the enemy");
             Assert.That(game.Player.VerticalSpeed, Is.GreaterThan(0f));
             Assert.That(lines, Does.Contain("[Action3D] hurt by 'dummy' for 1 (2 left)"));

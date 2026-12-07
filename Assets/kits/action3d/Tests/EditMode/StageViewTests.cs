@@ -243,8 +243,40 @@ namespace Action3D.Tests
 
             view.Sync(game, 1f);
 
-            Assert.That(Quaternion.Angle(view.Stars[0].localRotation, StageView.Yaw(StageView.PickupSpinDegreesPerSecond)), Is.LessThan(0.01f));
-            Assert.That(Quaternion.Angle(view.Coins[0].localRotation, StageView.Yaw(StageView.PickupSpinDegreesPerSecond)), Is.LessThan(0.01f));
+            Assert.That(Quaternion.Angle(view.Stars[0].localRotation, StageView.Yaw(Spec.DefaultPickupSpinDegreesPerSecond)), Is.LessThan(0.01f));
+            Assert.That(Quaternion.Angle(view.Coins[0].localRotation, StageView.Yaw(Spec.DefaultPickupSpinDegreesPerSecond)), Is.LessThan(0.01f));
+        }
+
+        [Test]
+        public void ThePickupsSpinAtTheSpeedTheTuningGives()
+        {
+            var game = new Game(ViewWorld.Content(new Spec(pickupSpinDegreesPerSecond: 30f)));
+            var view = Create(game, new Look());
+
+            view.Sync(game, 2f);
+
+            Assert.That(Quaternion.Angle(view.Stars[0].localRotation, StageView.Yaw(60f)), Is.LessThan(0.01f));
+            Assert.That(Quaternion.Angle(view.Coins[0].localRotation, StageView.Yaw(60f)), Is.LessThan(0.01f));
+        }
+
+        [Test]
+        public void ThePlayerBlinksWhileInvulnerableAtTheIntervalTheTuningGives()
+        {
+            var game = new Game(ViewWorld.Content(new Spec(blinkSeconds: 0.5f)));
+            var view = Create(game, new Look());
+            var renderers = view.Player.GetComponentsInChildren<Renderer>(true);
+
+            game.Invulnerability.Start(1.4f);
+            view.Sync(game, 0f);
+            Assert.That(renderers, Has.All.Property(nameof(Renderer.enabled)).True, "the first half second of 1.4 left is shown");
+
+            game.Invulnerability.Start(0.9f);
+            view.Sync(game, 0f);
+            Assert.That(renderers, Has.All.Property(nameof(Renderer.enabled)).False, "the next half second is hidden");
+
+            game.Invulnerability.Clear();
+            view.Sync(game, 0f);
+            Assert.That(renderers, Has.All.Property(nameof(Renderer.enabled)).True, "the player is shown again once it can be hurt");
         }
 
         [Test]

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.IO;
 using System.Numerics;
 using GameKit.Core;
 using GameKit.World;
@@ -37,7 +36,6 @@ namespace Platformer.Core
         private string _touchingSave;
         private float _attackLeft;
         private float _attackCooldown;
-        private float _invulnerable;
 
         // Continue のたびに増やす。イベントの受け手が Continue を呼んで部屋を作り直したら、その刻みの残りを打ち切るのに使う。
         private int _generation;
@@ -51,6 +49,7 @@ namespace Platformer.Core
             _log = log;
             _seed = seed;
             Health = new Health(content.Spec.PlayerMaxHealth);
+            Invulnerability = new HitInvulnerability(content.Spec.BlinkSeconds);
             Enemies = new ReadOnlyCollection<Enemy>(_enemies);
             Shots = new ReadOnlyCollection<Shot>(_shots);
 
@@ -105,9 +104,12 @@ namespace Platformer.Core
         // 最後に書けたセーブ。まだ無ければ null。
         public Progress LastSave { get; private set; }
 
-        public bool IsInvulnerable => _invulnerable > 0f;
+        // 被弾後の無敵の残りと、その間の点滅の位相。
+        public HitInvulnerability Invulnerability { get; }
 
-        public float InvulnerableSeconds => _invulnerable;
+        public bool IsInvulnerable => Invulnerability.IsActive;
+
+        public float InvulnerableSeconds => Invulnerability.RemainingSeconds;
 
         public bool IsAttacking => _attackLeft > 0f;
 
@@ -172,7 +174,7 @@ namespace Platformer.Core
             _generation++;
             Outcome = Outcome.None;
             Health = new Health(Spec.PlayerMaxHealth);
-            _invulnerable = 0f;
+            Invulnerability.Clear();
             _attackLeft = 0f;
             _attackCooldown = 0f;
             Player.Abilities.Clear();
@@ -238,7 +240,7 @@ namespace Platformer.Core
             var dt = Spec.StepSeconds;
             var generation = _generation;
             ElapsedSeconds += dt;
-            _invulnerable = Math.Max(_invulnerable - dt, 0f);
+            Invulnerability.Tick(dt);
             _attackCooldown = Math.Max(_attackCooldown - dt, 0f);
             if (input.Attack && _attackCooldown <= 0f)
             {
@@ -464,23 +466,10 @@ namespace Platformer.Core
             {
                 _memorySave = text;
             }
-            else
+            else if (!SaveText.Write(_storage, _slot, text, reason => Write(Log.SaveFailed(reason))))
             {
                 // 書けなくても遊びは止めない。負けたときは前に書けたセーブへ戻る。
-                try
-                {
-                    _storage.Write(_slot, text);
-                }
-                catch (IOException e)
-                {
-                    Write(Log.SaveFailed(e.Message));
-                    return;
-                }
-                catch (UnauthorizedAccessException e)
-                {
-                    Write(Log.SaveFailed(e.Message));
-                    return;
-                }
+                return;
             }
 
             LastSave = progress;
@@ -490,44 +479,25 @@ namespace Platformer.Core
 
         private Progress ReadSave()
         {
-            string text;
-            if (_storage == null)
+            void Rejected(string reason) => Write(Log.SaveRejected(reason));
+            Progress Parse(string text) => ProgressJson.Read(text, _slot, Content);
+            if (_storage != null)
             {
-                text = _memorySave;
-            }
-            else
-            {
-                try
-                {
-                    if (!_storage.TryRead(_slot, out text))
-                    {
-                        text = null;
-                    }
-                }
-                catch (IOException e)
-                {
-                    Write(Log.SaveRejected("the save '" + _slot + "' could not be read: " + e.Message));
-                    return null;
-                }
-                catch (UnauthorizedAccessException e)
-                {
-                    Write(Log.SaveRejected("the save '" + _slot + "' could not be read: " + e.Message));
-                    return null;
-                }
+                return SaveText.Read(_storage, _slot, Parse, Rejected);
             }
 
-            if (text == null)
+            if (_memorySave == null)
             {
                 return null;
             }
 
             try
             {
-                return ProgressJson.Read(text, _slot, Content);
+                return Parse(_memorySave);
             }
             catch (FormatException e)
             {
-                Write(Log.SaveRejected(e.Message));
+                Rejected(e.Message);
                 return null;
             }
         }
@@ -666,13 +636,13 @@ namespace Platformer.Core
 
         private void Hurt(int damage, string sourceId, int away)
         {
-            if (damage <= 0 || _invulnerable > 0f || Outcome != Outcome.None)
+            if (damage <= 0 || Invulnerability.IsActive || Outcome != Outcome.None)
             {
                 return;
             }
 
             Health.TakeDamage(damage);
-            _invulnerable = Spec.InvulnerableSeconds;
+            Invulnerability.Start(Spec.InvulnerableSeconds);
             Player.Knock(new Vector2(away * Spec.KnockbackSpeed, Spec.KnockbackVerticalSpeed), Spec.KnockbackSeconds);
             Write(Log.Hurt(sourceId, damage, Health.Current));
             PlayerHurt?.Invoke(damage, sourceId);

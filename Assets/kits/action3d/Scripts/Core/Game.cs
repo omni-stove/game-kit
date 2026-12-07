@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.IO;
 using System.Numerics;
 using GameKit.Core;
 using GameKit.World;
@@ -28,7 +27,6 @@ namespace Action3D.Core
         private readonly HashSet<string> _coinsTaken = new HashSet<string>(StringComparer.Ordinal);
         private readonly List<Enemy> _enemies = new List<Enemy>();
         private string _memorySave;
-        private float _invulnerable;
 
         // ステージに入るたびに増やす。イベントの受け手が Restart を呼んだり、星や扉でステージが替わったりしたら、その刻みの残りを打ち切るのに使う。
         private int _generation;
@@ -42,6 +40,7 @@ namespace Action3D.Core
             _log = log;
             Enemies = new ReadOnlyCollection<Enemy>(_enemies);
             Player = new Player(content.Spec, content.World.Hub.Start);
+            Invulnerability = new HitInvulnerability(content.Spec.BlinkSeconds);
             Begin();
         }
 
@@ -107,9 +106,12 @@ namespace Action3D.Core
         // 最後に読めたか書けたセーブ。まだ無ければ null。
         public Progress LastSave { get; private set; }
 
-        public bool IsInvulnerable => _invulnerable > 0f;
+        // 体力を失った後の無敵の残りと、その間の点滅の位相。
+        public HitInvulnerability Invulnerability { get; }
 
-        public float InvulnerableSeconds => _invulnerable;
+        public bool IsInvulnerable => Invulnerability.IsActive;
+
+        public float InvulnerableSeconds => Invulnerability.RemainingSeconds;
 
         public bool IsStarTaken(string starId)
         {
@@ -186,7 +188,7 @@ namespace Action3D.Core
         {
             var generation = _generation;
             ElapsedSeconds += Spec.StepSeconds;
-            _invulnerable = Math.Max(_invulnerable - Spec.StepSeconds, 0f);
+            Invulnerability.Tick(Spec.StepSeconds);
 
             var before = Player.Feet;
             var events = Player.Advance(input, Stage, 1);
@@ -263,7 +265,7 @@ namespace Action3D.Core
             Health.Heal(Health.Max);
             Coins = 0;
             _coinsTaken.Clear();
-            _invulnerable = 0f;
+            Invulnerability.Clear();
             _enemies.Clear();
             foreach (var placed in stage.Enemies)
             {
@@ -415,14 +417,14 @@ namespace Action3D.Core
 
         private void Hurt(int damage, string sourceId, Vector3? from, bool ignoreInvulnerable)
         {
-            if (damage <= 0 || Outcome != Outcome.None || (!ignoreInvulnerable && _invulnerable > 0f))
+            if (damage <= 0 || Outcome != Outcome.None || (!ignoreInvulnerable && Invulnerability.IsActive))
             {
                 return;
             }
 
             var generation = _generation;
             Health.TakeDamage(damage);
-            _invulnerable = Spec.InvulnerableSeconds;
+            Invulnerability.Start(Spec.InvulnerableSeconds);
             if (from.HasValue)
             {
                 var offset = Player.Box.Center - from.Value;
@@ -475,23 +477,10 @@ namespace Action3D.Core
             {
                 _memorySave = text;
             }
-            else
+            else if (!SaveText.Write(_storage, _slot, text, reason => Write(Log.SaveFailed(reason))))
             {
                 // 書けなくても遊びは止めない。取った星はこの Game の中には残る。
-                try
-                {
-                    _storage.Write(_slot, text);
-                }
-                catch (IOException e)
-                {
-                    Write(Log.SaveFailed(e.Message));
-                    return;
-                }
-                catch (UnauthorizedAccessException e)
-                {
-                    Write(Log.SaveFailed(e.Message));
-                    return;
-                }
+                return;
             }
 
             LastSave = progress;
@@ -501,44 +490,25 @@ namespace Action3D.Core
 
         private Progress ReadSave()
         {
-            string text;
-            if (_storage == null)
+            void Rejected(string reason) => Write(Log.SaveRejected(reason));
+            Progress Parse(string text) => ProgressJson.Read(text, _slot, World);
+            if (_storage != null)
             {
-                text = _memorySave;
-            }
-            else
-            {
-                try
-                {
-                    if (!_storage.TryRead(_slot, out text))
-                    {
-                        text = null;
-                    }
-                }
-                catch (IOException e)
-                {
-                    Write(Log.SaveRejected("the save '" + _slot + "' could not be read: " + e.Message));
-                    return null;
-                }
-                catch (UnauthorizedAccessException e)
-                {
-                    Write(Log.SaveRejected("the save '" + _slot + "' could not be read: " + e.Message));
-                    return null;
-                }
+                return SaveText.Read(_storage, _slot, Parse, Rejected);
             }
 
-            if (text == null)
+            if (_memorySave == null)
             {
                 return null;
             }
 
             try
             {
-                return ProgressJson.Read(text, _slot, World);
+                return Parse(_memorySave);
             }
             catch (FormatException e)
             {
-                Write(Log.SaveRejected(e.Message));
+                Rejected(e.Message);
                 return null;
             }
         }

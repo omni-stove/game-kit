@@ -39,6 +39,8 @@ namespace Action3D.Core
         public const string KnockbackSecondsItem = "knockbackSeconds";
         public const string StompBounceHeightItem = "stompBounceHeight";
         public const string FallDamageItem = "fallDamage";
+        public const string BlinkSecondsItem = "blinkSeconds";
+        public const string PickupSpinDegreesPerSecondItem = "pickupSpinDegreesPerSecond";
 
         private const string _kind = "action3d tuning JSON";
 
@@ -76,6 +78,8 @@ namespace Action3D.Core
             KnockbackSecondsItem,
             StompBounceHeightItem,
             FallDamageItem,
+            BlinkSecondsItem,
+            PickupSpinDegreesPerSecondItem,
         };
 
         public static Spec Parse(string text, string sourceName)
@@ -112,7 +116,9 @@ namespace Action3D.Core
                     fields.ReadFloat(KnockbackHeightItem, Spec.DefaultKnockbackHeight),
                     fields.ReadFloat(KnockbackSecondsItem, Spec.DefaultKnockbackSeconds),
                     fields.ReadFloat(StompBounceHeightItem, Spec.DefaultStompBounceHeight),
-                    fields.ReadInt(FallDamageItem, Spec.DefaultFallDamage))));
+                    fields.ReadInt(FallDamageItem, Spec.DefaultFallDamage),
+                    fields.ReadFloat(BlinkSecondsItem, Spec.DefaultBlinkSeconds),
+                    fields.ReadFloat(PickupSpinDegreesPerSecondItem, Spec.DefaultPickupSpinDegreesPerSecond))));
         }
 
         // 調整値の誤りで遊べなくならないよう、読めなければ既定値で続け、理由を problems に 1 行残す (呼ぶ側がログに出す)。text が null なら見つからなかった。
