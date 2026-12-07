@@ -33,23 +33,18 @@ namespace Arena.Core
 
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
             {
-                var robots = SpecJsonReader.ReadList(fields, RobotsItem, RobotItemNames, ReadRobot);
+                var robots = SpecJsonReader.ReadUniqueList(
+                    fields, RobotsItem, IdItem, RobotItemNames, ReadRobot, robot => robot.Id, "robot", MissingList.UseDefault);
                 var written = robots != null;
                 if (!written)
                 {
                     robots = new List<RobotSpec>(RobotCatalog.Default.Robots);
                 }
 
-                var ids = new HashSet<string>(StringComparer.Ordinal);
                 for (var i = 0; i < robots.Count; i++)
                 {
                     var robot = robots[i];
                     var element = fields.ElementPath(RobotsItem, i);
-                    if (!ids.Add(robot.Id))
-                    {
-                        throw fields.Rejected(element + "." + IdItem, "id '" + robot.Id + "' is used by more than one robot");
-                    }
-
                     foreach (var slot in PartSlots.All)
                     {
                         try

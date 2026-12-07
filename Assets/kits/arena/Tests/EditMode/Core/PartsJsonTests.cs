@@ -147,6 +147,30 @@ namespace Arena.Core.Tests
             Assert.That(e.SourceName, Is.EqualTo(_source));
         }
 
+        [Test]
+        public void APartIdUsedTwiceIsNamedAsAPart()
+        {
+            var e = Assert.Throws<TuningJsonException>(
+                () => PartsJson.Parse("{ \"parts\": [ { \"slot\": \"frame\", \"id\": \"a\" }, { \"slot\": \"legs\", \"id\": \"a\" } ] }", _source));
+
+            Assert.That(e.Message, Does.Contain("id 'a' is used by more than one part"));
+        }
+
+        [Test]
+        public void TheCatalogKeepsTheOrderAndRefusesNullsAndRepeatedIds()
+        {
+            var frame = new PartSpec(PartSlot.Frame, "frame.a");
+            var legs = new PartSpec(PartSlot.Legs, "legs.a");
+
+            Assert.That(new PartCatalog(new[] { legs, frame }).Parts, Is.EqualTo(new[] { legs, frame }));
+            Assert.That(new PartCatalog(Array.Empty<PartSpec>()).Parts, Is.Empty);
+            Assert.That(new PartCatalog(new[] { frame }).TryFind(null, out var none), Is.False);
+            Assert.That(none, Is.Null);
+            Assert.Throws<ArgumentNullException>(() => new PartCatalog(null));
+            Assert.Throws<ArgumentException>(() => new PartCatalog(new[] { frame, null }));
+            Assert.Throws<ArgumentException>(() => new PartCatalog(new[] { frame, new PartSpec(PartSlot.Legs, "frame.a") }));
+        }
+
         [TestCase("{ \"parts\": [ { \"slot\": \"gun\", \"id\": \"a\", \"shot\": { \"kind\": \"placed\", \"speed\": 0, \"damage\": 0, \"spread\": 360 } } ] }")]
         [TestCase("{ \"parts\": [ { \"slot\": \"pod\", \"id\": \"a\", \"shot\": { \"kind\": \"pod\", \"speed\": 0 } } ] }")]
         [TestCase("{ \"parts\": [ { \"slot\": \"frame\", \"id\": \"a\", \"modifiers\": {} } ] }")]

@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
+using GameKit.Core;
 
 namespace Arena.Core
 {
@@ -9,7 +9,7 @@ namespace Arena.Core
         public const string BastionId = "robot.bastion";
         public const string SwiftId = "robot.swift";
 
-        private readonly Dictionary<string, RobotSpec> _byId = new Dictionary<string, RobotSpec>(StringComparer.Ordinal);
+        private readonly IdTable<RobotSpec> _table;
 
         public static readonly RobotCatalog Default = new RobotCatalog(new[]
         {
@@ -25,6 +25,7 @@ namespace Arena.Core
                 Brain.SkirmisherId),
         });
 
+        // 空の一覧を受けるのは、robots.json の空の配列を「機体無し」と読み、試合を始められないことを Content が断るため。
         public RobotCatalog(IEnumerable<RobotSpec> robots)
         {
             if (robots == null)
@@ -32,45 +33,19 @@ namespace Arena.Core
                 throw new ArgumentNullException(nameof(robots));
             }
 
-            var list = new List<RobotSpec>();
-            foreach (var robot in robots)
-            {
-                if (robot == null)
-                {
-                    throw new ArgumentException("robots must not contain null", nameof(robots));
-                }
-
-                if (!_byId.TryAdd(robot.Id, robot))
-                {
-                    throw new ArgumentException("robot id '" + robot.Id + "' is used by more than one robot", nameof(robots));
-                }
-
-                list.Add(robot);
-            }
-
-            Robots = new ReadOnlyCollection<RobotSpec>(list);
+            _table = new IdTable<RobotSpec>(new List<RobotSpec>(robots), robot => robot.Id, "robots", true);
         }
 
-        public IReadOnlyList<RobotSpec> Robots { get; }
+        public IReadOnlyList<RobotSpec> Robots => _table.Items;
 
         public bool Contains(string id)
         {
-            return id != null && _byId.ContainsKey(id);
+            return _table.Contains(id);
         }
 
         public RobotSpec Find(string id)
         {
-            if (id == null)
-            {
-                throw new ArgumentNullException(nameof(id));
-            }
-
-            if (!_byId.TryGetValue(id, out var robot))
-            {
-                throw new ArgumentOutOfRangeException(nameof(id), id, "no robot with this id");
-            }
-
-            return robot;
+            return _table.Find(id);
         }
     }
 }

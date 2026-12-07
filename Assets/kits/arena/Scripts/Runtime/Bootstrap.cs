@@ -158,17 +158,15 @@ namespace Arena.Runtime
         public bool IsReady => Game != null && Controls != null;
 
         // 差し替えの欄に入っている JSON。空の欄は null で、Play ではキットの Resources/Arena のファイルを読む。
-        public Files Files => new Files
-        {
-            Tuning = _tuning.Asset,
-            Parts = _parts.Asset,
-            Robots = _robots.Asset,
-            Stages = _stages.Asset,
-            Behaviors = _behaviors.Asset,
-            Starter = _starter.Asset,
-            Tournament = _tournament.Asset,
-            InputActions = _inputActions.Asset,
-        };
+        public DataFileSet Files => ResourcePaths.NewFiles()
+            .Set(ResourcePaths.TuningFile, _tuning.Asset)
+            .Set(ResourcePaths.PartsFile, _parts.Asset)
+            .Set(ResourcePaths.RobotsFile, _robots.Asset)
+            .Set(ResourcePaths.StagesFile, _stages.Asset)
+            .Set(ResourcePaths.BehaviorsFile, _behaviors.Asset)
+            .Set(ResourcePaths.StarterFile, _starter.Asset)
+            .Set(ResourcePaths.TournamentFile, _tournament.Asset)
+            .Set(ResourcePaths.InputActionsFile, _inputActions.Asset);
 
         public void Wire(ArenaStage stage, Camera camera)
         {
@@ -177,21 +175,28 @@ namespace Arena.Runtime
         }
 
         // 読むのは Awake の 1 度だけなので、シーンを組むときに入れる。Play の途中で入れても次に Play するまで使われない。
-        public void Use(Files files)
+        // files は ResourcePaths.DataFiles の名前をすべて持つ組 (ResourcePaths.NewFiles か FilesIn で作る)。
+        public void Use(DataFileSet files)
         {
             if (files == null)
             {
                 throw new ArgumentNullException(nameof(files));
             }
 
-            _tuning = files.Tuning;
-            _parts = files.Parts;
-            _robots = files.Robots;
-            _stages = files.Stages;
-            _behaviors = files.Behaviors;
-            _starter = files.Starter;
-            _tournament = files.Tournament;
-            _inputActions = files.InputActions;
+            // 1 つでも名前が欠けていれば、どの欄も替えずに断る。
+            foreach (var name in ResourcePaths.DataFiles)
+            {
+                _ = files[name];
+            }
+
+            _tuning = files[ResourcePaths.TuningFile];
+            _parts = files[ResourcePaths.PartsFile];
+            _robots = files[ResourcePaths.RobotsFile];
+            _stages = files[ResourcePaths.StagesFile];
+            _behaviors = files[ResourcePaths.BehaviorsFile];
+            _starter = files[ResourcePaths.StarterFile];
+            _tournament = files[ResourcePaths.TournamentFile];
+            _inputActions = files[ResourcePaths.InputActionsFile];
         }
 
         // 所持と進み具合を書く置き場。Awake より前に入れなければ、Play では FileSaveStorage を使う。
@@ -226,32 +231,34 @@ namespace Arena.Runtime
         public static Content LoadContent(TextAsset tuning, TextAsset parts, TextAsset robots, TextAsset stages, TextAsset behaviors, ICollection<string> problems)
         {
             return ContentJson.Read(
-                Source(tuning, ResourcePaths.TuningPath),
-                Source(parts, ResourcePaths.PartsPath),
-                Source(robots, ResourcePaths.RobotsPath),
-                Source(stages, ResourcePaths.StagesPath),
-                Source(behaviors, ResourcePaths.BehaviorsPath),
+                KitDataPaths.Source(tuning, ResourcePaths.TuningPath),
+                KitDataPaths.Source(parts, ResourcePaths.PartsPath),
+                KitDataPaths.Source(robots, ResourcePaths.RobotsPath),
+                KitDataPaths.Source(stages, ResourcePaths.StagesPath),
+                KitDataPaths.Source(behaviors, ResourcePaths.BehaviorsPath),
                 problems);
         }
 
         public static Content LoadContentFromResources(ICollection<string> problems)
         {
-            return LoadContent(new Files(), problems);
+            return LoadContent(ResourcePaths.NewFiles(), problems);
         }
 
-        public static Content LoadContent(Files files, ICollection<string> problems)
+        // 空の欄はキットの Resources/Arena のファイルで埋めて読む。
+        public static Content LoadContent(DataFileSet files, ICollection<string> problems)
         {
             if (files == null)
             {
                 throw new ArgumentNullException(nameof(files));
             }
 
-            return LoadContent(
-                Resolve(files.Tuning, ResourcePaths.TuningPath),
-                Resolve(files.Parts, ResourcePaths.PartsPath),
-                Resolve(files.Robots, ResourcePaths.RobotsPath),
-                Resolve(files.Stages, ResourcePaths.StagesPath),
-                Resolve(files.Behaviors, ResourcePaths.BehaviorsPath),
+            var resolved = files.WithResources(ResourcePaths.Folder);
+            return ContentJson.Read(
+                resolved.Source(ResourcePaths.TuningFile, ResourcePaths.Folder),
+                resolved.Source(ResourcePaths.PartsFile, ResourcePaths.Folder),
+                resolved.Source(ResourcePaths.RobotsFile, ResourcePaths.Folder),
+                resolved.Source(ResourcePaths.StagesFile, ResourcePaths.Folder),
+                resolved.Source(ResourcePaths.BehaviorsFile, ResourcePaths.Folder),
                 problems);
         }
 
@@ -287,12 +294,12 @@ namespace Arena.Runtime
 
         public Tournament ReadTournament(Content content, ICollection<string> problems)
         {
-            return Career.ReadTournament(Source(Resolve(_tournament.Asset, ResourcePaths.TournamentPath), ResourcePaths.TournamentPath), content, problems);
+            return Career.ReadTournament(Read(_tournament, ResourcePaths.TournamentPath), content, problems);
         }
 
         public OwnedParts ReadStarter(Content content, ICollection<string> problems)
         {
-            return Career.ReadStarter(Source(Resolve(_starter.Asset, ResourcePaths.StarterPath), ResourcePaths.StarterPath), content, problems);
+            return Career.ReadStarter(Read(_starter, ResourcePaths.StarterPath), content, problems);
         }
 
         public TextAsset ResolveInputActions()
@@ -531,14 +538,9 @@ namespace Arena.Runtime
             return fallback;
         }
 
-        private static TextAsset Resolve(TextAsset asset, string resourcePath)
+        private static ContentSource Read(AssetOverride<TextAsset> slot, string resourcePath)
         {
-            return new AssetOverride<TextAsset>(asset).Resolve(() => Resources.Load<TextAsset>(resourcePath));
-        }
-
-        private static ContentSource Source(TextAsset asset, string resourcePath)
-        {
-            return asset != null ? new ContentSource(asset.text, asset.name) : new ContentSource(null, "Resources/" + resourcePath + ".json");
+            return KitDataPaths.Source(slot.Resolve(() => Resources.Load<TextAsset>(resourcePath)), resourcePath);
         }
 
         private static void LogSave(string message)
@@ -695,7 +697,7 @@ namespace Arena.Runtime
             Game.Step(first, second, deltaSeconds);
             if (ReleasesOf(Game.FirstId) > released)
             {
-                Play(_sounds.Fire);
+                _sounds.Fire.Play(_audio);
             }
 
             _stage.Sync(Game, _camera);
@@ -724,7 +726,7 @@ namespace Arena.Runtime
             {
                 if (ReleasesOf(net.LocalRobotId) > released)
                 {
-                    Play(_sounds.Fire);
+                    _sounds.Fire.Play(_audio);
                 }
 
                 _stage.Sync(Game, _camera);
@@ -796,7 +798,7 @@ namespace Arena.Runtime
 
         private void OnNetEnded(Side? winner)
         {
-            Play(!winner.HasValue ? _sounds.Draw : winner.Value == Game.SideOf(LocalRobotId) ? _sounds.Won : _sounds.Lost);
+            (!winner.HasValue ? _sounds.Draw : winner.Value == Game.SideOf(LocalRobotId) ? _sounds.Won : _sounds.Lost).Play(_audio);
             Debug.Log(Log.Ended(winner, _net != null ? _net.ElapsedSeconds : 0d));
             Phase = ArenaPhase.Result;
             OnlineDecided?.Invoke(winner);
@@ -884,14 +886,7 @@ namespace Arena.Runtime
             // 勝ち抜き戦は回ごとにステージと相手が替わるので、シーンに組んだ最初の回と違えばその回の見た目を作り直す。
             if (_stage != null)
             {
-                if (Application.isPlaying)
-                {
-                    Destroy(_stage.gameObject);
-                }
-                else
-                {
-                    DestroyImmediate(_stage.gameObject);
-                }
+                UnityObjects.DestroySafely(_stage.gameObject);
             }
 
             _stage = ArenaStage.Create(Game, _look);
@@ -935,14 +930,6 @@ namespace Arena.Runtime
             game.Ended -= OnEnded;
         }
 
-        private void Play(AssetOverride<AudioClip> clip)
-        {
-            if (_audio != null && clip.IsSet)
-            {
-                _audio.PlayOneShot(clip.Asset);
-            }
-        }
-
         private void OnShotLanded(ShotHit hit, DownHit down)
         {
             if (down == DownHit.Missed)
@@ -952,23 +939,23 @@ namespace Arena.Runtime
 
             if (down == DownHit.KnockedDown)
             {
-                Play(_sounds.KnockedDown);
+                _sounds.KnockedDown.Play(_audio);
             }
             else if (hit.OwnerId == LocalRobotId)
             {
-                Play(_sounds.Hit);
+                _sounds.Hit.Play(_audio);
             }
             else if (hit.TargetId == LocalRobotId)
             {
-                Play(_sounds.Hurt);
+                _sounds.Hurt.Play(_audio);
             }
         }
 
-        private void OnShotBlocked(Projectile projectile) => Play(_sounds.Blocked);
+        private void OnShotBlocked(Projectile projectile) => _sounds.Blocked.Play(_audio);
 
         private void OnEnded(Side? winner)
         {
-            Play(!winner.HasValue ? _sounds.Draw : winner.Value == Game.SideOf(Game.FirstId) ? _sounds.Won : _sounds.Lost);
+            (!winner.HasValue ? _sounds.Draw : winner.Value == Game.SideOf(Game.FirstId) ? _sounds.Won : _sounds.Lost).Play(_audio);
             Debug.Log(Log.Ended(winner, Game.ElapsedSeconds));
 
             var result = Career.Finish(winner);

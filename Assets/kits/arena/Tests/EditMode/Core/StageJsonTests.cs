@@ -109,6 +109,17 @@ namespace Arena.Core.Tests
             var e = Assert.Throws<TuningJsonException>(() => StageJson.Parse("{ \"stages\": [ " + stage + ", " + stage + " ] }", _source));
 
             Assert.That(e.Item, Is.EqualTo("stages[1].id"));
+            Assert.That(e.Message, Does.Contain("id 'a' is used by more than one stage"));
+        }
+
+        [Test]
+        public void ASpawnThatIsNotAPointOnTheFloorNamesTheXAndZAxes()
+        {
+            var e = Assert.Throws<TuningJsonException>(
+                () => StageJson.Parse("{ \"stages\": [ { \"id\": \"a\", \"width\": 10, \"depth\": 10, \"spawns\": [[0, -4], [0, 4, 1]] } ] }", _source));
+
+            Assert.That(e.Item, Is.EqualTo("stages[0].spawns[1]"));
+            Assert.That(e.Message, Does.Contain("must be an array of 2 numbers (x, z)"));
         }
 
         [Test]

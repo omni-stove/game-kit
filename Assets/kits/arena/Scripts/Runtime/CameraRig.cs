@@ -17,8 +17,6 @@ namespace Arena.Runtime
 
         public const float DefaultAspect = 16f / 9f;
 
-        private const float _minDirectionLength = 1e-4f;
-
         // own は手元の機体、other は相手の足元。ownFacing は 2 機が重なって後ろが決まらないときに使う。
         public static Pose Frame(
             Vector3 own,
@@ -58,10 +56,10 @@ namespace Arena.Runtime
                 aspect = DefaultAspect;
             }
 
-            var back = Flat(own - other);
+            var back = Heading(own - other);
             if (back.sqrMagnitude == 0f)
             {
-                back = -Flat(ownFacing);
+                back = -Heading(ownFacing);
             }
 
             if (back.sqrMagnitude == 0f)
@@ -184,10 +182,10 @@ namespace Arena.Runtime
             return local.z > 0f && Mathf.Abs(local.x) <= local.z * tanX && Mathf.Abs(local.y) <= local.z * tanY;
         }
 
-        private static Vector3 Flat(Vector3 v)
+        // 向きを決められないときに 0 を返すのは、呼ぶ側が次の候補 (機体の向き・既定の後ろ) へ順に回せるようにするため。
+        private static Vector3 Heading(Vector3 offset)
         {
-            var flat = new Vector3(v.x, 0f, v.z);
-            return flat.magnitude > _minDirectionLength ? flat.normalized : Vector3.zero;
+            return GameKit.World.WorldGeometry.TryHorizontalDirection(offset.ToNumerics(), out var direction) ? direction.ToUnity() : Vector3.zero;
         }
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Arena.Core;
 using Arena.Runtime;
 using NUnit.Framework;
@@ -120,9 +121,8 @@ namespace Arena.Tests
         {
             var files = _bootstrap.Files;
 
-            Assert.That(
-                new Object[] { files.Tuning, files.Parts, files.Robots, files.Stages, files.Behaviors, files.Starter, files.Tournament, files.InputActions },
-                Has.All.Null);
+            Assert.That(files.Names, Is.EqualTo(ResourcePaths.DataFiles));
+            Assert.That(ResourcePaths.DataFiles.Select(name => files[name]), Has.All.Null);
             Assert.That(_bootstrap.FirstRobotId, Is.EqualTo(RobotCatalog.BastionId));
             Assert.That(_bootstrap.Opponent, Is.InstanceOf<BrainOpponent>(), "a brain drives the opponent by default");
             Assert.That(((BrainOpponent)_bootstrap.Opponent).Seed, Is.EqualTo(_bootstrap.OpponentSeed));
@@ -374,12 +374,12 @@ namespace Arena.Tests
             var stages = Text("used-stages", OneStage);
             var input = Text("used-input", Resources.Load<TextAsset>(ResourcePaths.InputActionsPath).text);
 
-            _bootstrap.Use(new Files { Stages = stages, InputActions = input });
+            _bootstrap.Use(ResourcePaths.NewFiles().Set(ResourcePaths.StagesFile, stages).Set(ResourcePaths.InputActionsFile, input));
 
             var serialized = new SerializedObject(_bootstrap);
             Assert.That(serialized.FindProperty("_stages._asset").objectReferenceValue, Is.SameAs(stages), "the slot is saved with the scene");
-            Assert.That(_bootstrap.Files.Stages, Is.SameAs(stages));
-            Assert.That(_bootstrap.Files.Tuning, Is.Null);
+            Assert.That(_bootstrap.Files[ResourcePaths.StagesFile], Is.SameAs(stages));
+            Assert.That(_bootstrap.Files[ResourcePaths.TuningFile], Is.Null);
             Assert.That(_bootstrap.ResolveInputActions(), Is.SameAs(input));
             var problems = new List<string>();
             var content = _bootstrap.ReadContent(problems);
@@ -393,10 +393,10 @@ namespace Arena.Tests
             var tournament = Text("used-tournament", "{ \"rounds\": [ { \"robotId\": \"robot.swift\", \"stageId\": \"stage.pillars\" } ] }");
             var starter = Text("used-starter", "{ \"parts\": [\"frame.sturdy\", \"legs.spring\", \"legs.glide\", \"gun.needle\", \"bomb.lob\", \"pod.drifter\"] }");
 
-            _bootstrap.Use(new Files { Tournament = tournament, Starter = starter });
+            _bootstrap.Use(ResourcePaths.NewFiles().Set(ResourcePaths.TournamentFile, tournament).Set(ResourcePaths.StarterFile, starter));
 
-            Assert.That(_bootstrap.Files.Tournament, Is.SameAs(tournament));
-            Assert.That(_bootstrap.Files.Starter, Is.SameAs(starter));
+            Assert.That(_bootstrap.Files[ResourcePaths.TournamentFile], Is.SameAs(tournament));
+            Assert.That(_bootstrap.Files[ResourcePaths.StarterFile], Is.SameAs(starter));
             var problems = new List<string>();
             var career = _bootstrap.LoadCareer(_bootstrap.ReadContent(problems), null, problems);
             Assert.That(problems, Is.Empty);
@@ -411,32 +411,56 @@ namespace Arena.Tests
         {
             Set("_tuning", Text("custom-tuning", "{ \"cameraDistance\": 11 }"));
 
-            _bootstrap.Use(new Files());
+            _bootstrap.Use(ResourcePaths.NewFiles());
 
-            Assert.That(_bootstrap.Files.Tuning, Is.Null);
+            Assert.That(_bootstrap.Files[ResourcePaths.TuningFile], Is.Null);
             Assert.That(_bootstrap.ReadContent(new List<string>()).Spec.CameraDistance, Is.EqualTo(Spec.DefaultCameraDistance));
             Assert.Throws<ArgumentNullException>(() => _bootstrap.Use(null));
         }
 
         [Test]
+        public void FilesWithoutEveryKitNameAreRefusedAndChangeNoSlot()
+        {
+            var tuning = Text("kept-tuning", "{ \"cameraDistance\": 11 }");
+            Set("_tuning", tuning);
+            var stages = Text("refused-stages", OneStage);
+            var fewer = new GameKit.Runtime.DataFileSet(new[] { ResourcePaths.TuningFile, ResourcePaths.StagesFile }).Set(ResourcePaths.StagesFile, stages);
+
+            Assert.Throws<ArgumentException>(() => _bootstrap.Use(fewer));
+
+            Assert.That(_bootstrap.Files[ResourcePaths.TuningFile], Is.SameAs(tuning));
+            Assert.That(_bootstrap.Files[ResourcePaths.StagesFile], Is.Null);
+        }
+
+        [Test]
         public void FilesFromAResourcesFolderAreFoundByTheKitFileNames()
         {
-            var files = Files.FromResources(ResourcePaths.Folder + "/");
+            var files = ResourcePaths.FilesIn(ResourcePaths.Folder + "/");
 
-            Assert.That(files.Tuning, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.TuningPath)));
-            Assert.That(files.Parts, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.PartsPath)));
-            Assert.That(files.Robots, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.RobotsPath)));
-            Assert.That(files.Stages, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.StagesPath)));
-            Assert.That(files.Behaviors, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.BehaviorsPath)));
-            Assert.That(files.Starter, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.StarterPath)));
-            Assert.That(files.Tournament, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.TournamentPath)));
-            Assert.That(files.InputActions, Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath)));
+            Assert.That(files[ResourcePaths.TuningFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.TuningPath)));
+            Assert.That(files[ResourcePaths.PartsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.PartsPath)));
+            Assert.That(files[ResourcePaths.RobotsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.RobotsPath)));
+            Assert.That(files[ResourcePaths.StagesFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.StagesPath)));
+            Assert.That(files[ResourcePaths.BehaviorsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.BehaviorsPath)));
+            Assert.That(files[ResourcePaths.StarterFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.StarterPath)));
+            Assert.That(files[ResourcePaths.TournamentFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.TournamentPath)));
+            Assert.That(files[ResourcePaths.InputActionsFile], Is.SameAs(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath)));
 
-            var missing = Files.FromResources("ArenaNoSuchFolder");
-            Assert.That(
-                new Object[] { missing.Tuning, missing.Parts, missing.Robots, missing.Stages, missing.Behaviors, missing.Starter, missing.Tournament, missing.InputActions },
-                Has.All.Null);
-            Assert.Throws<ArgumentException>(() => Files.FromResources(" "));
+            var missing = ResourcePaths.FilesIn("ArenaNoSuchFolder");
+            Assert.That(ResourcePaths.DataFiles.Select(name => missing[name]), Has.All.Null);
+            Assert.Throws<ArgumentException>(() => ResourcePaths.FilesIn(" "));
+        }
+
+        [Test]
+        public void LoadingFilesWithEmptySlotsReadsTheKitResourcesForThem()
+        {
+            Set("_tuning", Text("custom-tuning", "{ \"cameraDistance\": 11 }"));
+            var problems = new List<string>();
+
+            var content = Bootstrap.LoadContent(ResourcePaths.FilesIn("ArenaNoSuchFolder").Set(ResourcePaths.TuningFile, _bootstrap.Files[ResourcePaths.TuningFile]), problems);
+
+            Assert.That(problems, Is.Empty, "the empty slots are filled from Resources/Arena");
+            Assert.That(content.Spec.CameraDistance, Is.EqualTo(11f));
         }
 
         [Test]

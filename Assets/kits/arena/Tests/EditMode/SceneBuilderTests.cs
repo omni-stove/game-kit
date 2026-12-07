@@ -48,6 +48,7 @@ namespace Arena.Tests
             Assert.That(SceneBuilder.ResolveScenePath(null), Is.EqualTo(SceneBuilder.DefaultScenePath));
             Assert.That(typeof(SceneBuilder).FullName, Is.EqualTo("Arena.Editor.SceneBuilder"), "-executeMethod names this type");
             Assert.That(typeof(SceneBuilder).GetMethod(nameof(SceneBuilder.Build), Type.EmptyTypes), Is.Not.Null);
+            Assert.That(SceneBuilder.SceneKind, Is.EqualTo("arena"), "the errors name the arena scene as before");
         }
 
         [Test]
@@ -82,7 +83,12 @@ namespace Arena.Tests
         [TestCase("Assets//Arena.unity")]
         public void RefusesAScenePathOutsideAssets(string path)
         {
-            Assert.Throws<ArgumentException>(() => SceneBuilder.ValidateScenePath(path));
+            var open = SceneManager.sceneCount;
+
+            Assert.Throws<ArgumentException>(() => SceneBuilder.BuildScene(path));
+            Assert.Throws<ArgumentException>(() => SceneBuilder.BuildScene(path, null), "the path is checked before the files");
+            Assert.That(SceneManager.sceneCount, Is.EqualTo(open), "no scene is opened for a bad path");
+            Assert.That(_scene.IsValid(), Is.True);
         }
 
         [Test]
@@ -147,13 +153,13 @@ namespace Arena.Tests
             var input = new TextAsset(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath).text) { name = "game-input" };
             try
             {
-                var files = new Files { Stages = stages, InputActions = input };
+                var files = ResourcePaths.NewFiles().Set(ResourcePaths.StagesFile, stages).Set(ResourcePaths.InputActionsFile, input);
 
                 var bootstrap = SceneBuilder.PopulateScene(_scene, SceneBuilder.LoadContent(files), files);
 
-                Assert.That(bootstrap.Files.Stages, Is.SameAs(stages));
-                Assert.That(bootstrap.Files.InputActions, Is.SameAs(input));
-                Assert.That(bootstrap.Files.Tuning, Is.Null, "an empty slot reads the kit file in Play");
+                Assert.That(bootstrap.Files[ResourcePaths.StagesFile], Is.SameAs(stages));
+                Assert.That(bootstrap.Files[ResourcePaths.InputActionsFile], Is.SameAs(input));
+                Assert.That(bootstrap.Files[ResourcePaths.TuningFile], Is.Null, "an empty slot reads the kit file in Play");
                 Assert.That(bootstrap.ResolveInputActions(), Is.SameAs(input));
                 Assert.That(bootstrap.ReadContent(new List<string>()).Stages[0].Id, Is.EqualTo("stage.small"));
                 Assert.That(bootstrap.Stage.Obstacles, Has.Count.EqualTo(1), "the stage is built from the given stages, the missing kit stage falls back");

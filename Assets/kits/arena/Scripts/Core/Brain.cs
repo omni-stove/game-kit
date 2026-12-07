@@ -359,8 +359,8 @@ namespace Arena.Core
         {
             if (threat != null)
             {
-                var away = Flat(_robot.Position - threat.Position);
-                var path = Flat(threat.Velocity);
+                var away = Heading(_robot.Position - threat.Position);
+                var path = Heading(threat.Velocity);
                 if (path != Vector3.Zero)
                 {
                     var side = new Vector3(path.Z, 0f, -path.X);
@@ -397,7 +397,7 @@ namespace Arena.Core
             var radius = _game.Content.Spec.RobotRadius;
             var aimHeight = _robot.Mover.Center.Y;
             var opponent = Opponent.Position;
-            var here = new Vector3(_robot.Position.X, 0f, _robot.Position.Z);
+            var here = WorldGeometry.Flat(_robot.Position);
             var nearest = float.MaxValue;
             foreach (var obstacle in stage.Obstacles)
             {
@@ -406,7 +406,7 @@ namespace Arena.Core
                     continue;
                 }
 
-                var away = Flat(obstacle.Center - opponent);
+                var away = Heading(obstacle.Center - opponent);
                 if (away == Vector3.Zero)
                 {
                     continue;
@@ -414,7 +414,7 @@ namespace Arena.Core
 
                 var half = obstacle.HalfExtents;
                 var depth = (Math.Abs(away.X) * half.X) + (Math.Abs(away.Z) * half.Z);
-                var spot = new Vector3(obstacle.Center.X, 0f, obstacle.Center.Z) + (away * (depth + radius + margin));
+                var spot = WorldGeometry.Flat(obstacle.Center) + (away * (depth + radius + margin));
                 if (!Fits(stage, spot, radius))
                 {
                     continue;
@@ -457,15 +457,15 @@ namespace Arena.Core
             switch (_steer)
             {
                 case Steer.Approach:
-                    return Flat(Opponent.Position - _robot.Position);
+                    return Heading(Opponent.Position - _robot.Position);
                 case Steer.Retreat:
-                    return Flat(_robot.Position - Opponent.Position);
+                    return Heading(_robot.Position - Opponent.Position);
                 case Steer.Strafe:
                     return StrafeDirection();
                 case Steer.Point:
                     var offset = _steerPoint - _robot.Position;
                     offset.Y = 0f;
-                    return offset.LengthSquared() <= ArriveDistance * ArriveDistance ? Vector3.Zero : Flat(offset);
+                    return offset.LengthSquared() <= ArriveDistance * ArriveDistance ? Vector3.Zero : Heading(offset);
                 case Steer.Direction:
                     return _steerDirection;
                 default:
@@ -475,7 +475,7 @@ namespace Arena.Core
 
         private Vector3 StrafeDirection()
         {
-            var toward = Flat(Opponent.Position - _robot.Position);
+            var toward = Heading(Opponent.Position - _robot.Position);
             return new Vector3(toward.Z, 0f, -toward.X) * _strafeSide;
         }
 
@@ -487,15 +487,10 @@ namespace Arena.Core
             return new Vector2(Vector3.Dot(world, right), Vector3.Dot(world, facing));
         }
 
-        private static Vector3 Flat(Vector3 direction)
+        // 向きを決められない (重なっている・有限でない) ときに false でなく 0 を返すのは、呼ぶ側がそのまま止まる向きとして使えるようにするため。
+        private static Vector3 Heading(Vector3 offset)
         {
-            var length = MathF.Sqrt((direction.X * direction.X) + (direction.Z * direction.Z));
-            if (!(length > _minDirectionLength) || float.IsInfinity(length))
-            {
-                return Vector3.Zero;
-            }
-
-            return new Vector3(direction.X / length, 0f, direction.Z / length);
+            return WorldGeometry.TryHorizontalDirection(offset, out var direction) ? direction : Vector3.Zero;
         }
 
         private static PartSlot SlotOf(BehaviorArgs args)

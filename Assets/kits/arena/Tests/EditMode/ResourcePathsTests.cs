@@ -1,5 +1,7 @@
+using System.Linq;
 using Arena.Core;
 using Arena.Runtime;
+using GameKit.Runtime;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -22,6 +24,20 @@ namespace Arena.Tests
                 Assert.That(path, Does.StartWith(ResourcePaths.Folder + "/"));
                 Assert.That(path, Does.Not.EndWith(".json"), "Resources.Load takes the path without its extension");
             }
+        }
+
+        [Test]
+        public void TheDataFilesNameEveryPathOnce()
+        {
+            var expected = new[]
+            {
+                ResourcePaths.TuningPath, ResourcePaths.PartsPath, ResourcePaths.RobotsPath, ResourcePaths.StagesPath, ResourcePaths.BehaviorsPath,
+                ResourcePaths.StarterPath, ResourcePaths.TournamentPath, ResourcePaths.InputActionsPath,
+            };
+
+            Assert.That(ResourcePaths.DataFiles.Select(name => KitDataPaths.PathIn(ResourcePaths.Folder, name)), Is.EqualTo(expected));
+            Assert.That(ResourcePaths.NewFiles().Names, Is.EqualTo(ResourcePaths.DataFiles));
+            Assert.That(ResourcePaths.DataFiles.Select(name => ResourcePaths.NewFiles().IsSet(name)), Has.All.False);
         }
 
         [Test]
