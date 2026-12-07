@@ -12,10 +12,9 @@ namespace GameKit.Runtime
     [DisallowMultipleComponent]
     public sealed class HumanFigure : MonoBehaviour
     {
-        // 差し替えたモデルの Animator Controller に、この名前の値があれば書く。無ければ書かない。
-        public const string SpeedParameter = "Speed";
-        public const string StrideRateParameter = "StrideRate";
-        public const string GroundedParameter = "Grounded";
+        public const string DefaultSpeedParameter = "Speed";
+        public const string DefaultStrideRateParameter = "StrideRate";
+        public const string DefaultGroundedParameter = "Grounded";
 
         public const float DefaultSharpness = 12f;
         public const float DefaultHipShare = 0.6f;
@@ -25,10 +24,6 @@ namespace GameKit.Runtime
 
         public const string LogTag = "[HumanFigure]";
 
-        private static readonly int _speedHash = Animator.StringToHash(SpeedParameter);
-        private static readonly int _rateHash = Animator.StringToHash(StrideRateParameter);
-        private static readonly int _groundedHash = Animator.StringToHash(GroundedParameter);
-
         [SerializeField, Min(0.01f), Tooltip("速さと足の向きを実際へ寄せる速さ (1/秒)。大きいほど速い")]
         private float _sharpness = DefaultSharpness;
 
@@ -37,6 +32,15 @@ namespace GameKit.Runtime
 
         [SerializeField]
         private Animator _animator;
+
+        [SerializeField, Tooltip("歩く速さの混ぜ具合 (止まる 0・歩く 1・走る 2・速く走る 3) を渡す float の引数名。Animator Controller に無いか空なら渡さない")]
+        private string _speedParameter = DefaultSpeedParameter;
+
+        [SerializeField, Tooltip("足を運ぶ再生の速さの倍率 (後ずさりは負) を渡す float の引数名。Animator Controller に無いか空なら渡さない")]
+        private string _strideRateParameter = DefaultStrideRateParameter;
+
+        [SerializeField, Tooltip("地面に着いているかを渡す bool の引数名。Animator Controller に無いか空なら渡さない")]
+        private string _groundedParameter = DefaultGroundedParameter;
 
         [SerializeField, Tooltip("歩幅・段差の追い方・止まっているとみなす速さ。空ならキットの既定値")]
         private HumanFigureSettings _settings;
@@ -54,6 +58,10 @@ namespace GameKit.Runtime
         private bool _hasSpeed;
         private bool _hasRate;
         private bool _hasGrounded;
+        private bool _parametersChecked;
+        private int _speedHash;
+        private int _rateHash;
+        private int _groundedHash;
         private Vector3 _velocity;
         private Vector3 _smoothed;
         private bool _grounded;
@@ -61,6 +69,36 @@ namespace GameKit.Runtime
         private float _legDegrees;
 
         public Animator Animator => _animator;
+
+        public string SpeedParameter
+        {
+            get => _speedParameter;
+            set
+            {
+                _speedParameter = value;
+                _parametersChecked = false;
+            }
+        }
+
+        public string StrideRateParameter
+        {
+            get => _strideRateParameter;
+            set
+            {
+                _strideRateParameter = value;
+                _parametersChecked = false;
+            }
+        }
+
+        public string GroundedParameter
+        {
+            get => _groundedParameter;
+            set
+            {
+                _groundedParameter = value;
+                _parametersChecked = false;
+            }
+        }
 
         public float LegDegrees => _legDegrees;
 
@@ -215,6 +253,7 @@ namespace GameKit.Runtime
             _resolved = false;
             _warned = false;
             _tracker = null;
+            _parametersChecked = false;
         }
 
         private void EnsureResolved()
@@ -267,13 +306,34 @@ namespace GameKit.Runtime
                 _bound = _animator;
                 _legs = HumanLegs.Bind(_animator);
                 _waist = HumanTorso.AboveLegs(_animator).FirstOrDefault();
+                _parametersChecked = false;
+            }
+
+            // 引数名を変えただけで Bind し直すと、回していた骨と追っていた段差の高さを捨ててしまうので、引数だけ探し直す。
+            if (!_parametersChecked)
+            {
+                _parametersChecked = true;
                 var parameters = _animator.parameters;
-                _hasSpeed = parameters.Any(p => p.nameHash == _speedHash && p.type == AnimatorControllerParameterType.Float);
-                _hasRate = parameters.Any(p => p.nameHash == _rateHash && p.type == AnimatorControllerParameterType.Float);
-                _hasGrounded = parameters.Any(p => p.nameHash == _groundedHash && p.type == AnimatorControllerParameterType.Bool);
+                _hasSpeed = Find(parameters, _speedParameter, AnimatorControllerParameterType.Float, out _speedHash);
+                _hasRate = Find(parameters, _strideRateParameter, AnimatorControllerParameterType.Float, out _rateHash);
+                _hasGrounded = Find(parameters, _groundedParameter, AnimatorControllerParameterType.Bool, out _groundedHash);
             }
 
             return _legs != null;
+        }
+
+        // 差し替えたモデルの Animator Controller に、この名前とこの型の値があるときだけ書く。無い値に書くと毎フレーム警告が出るため。
+        private static bool Find(AnimatorControllerParameter[] parameters, string parameterName, AnimatorControllerParameterType type, out int hash)
+        {
+            hash = 0;
+            if (string.IsNullOrEmpty(parameterName))
+            {
+                return false;
+            }
+
+            var target = Animator.StringToHash(parameterName);
+            hash = target;
+            return parameters.Any(p => p.nameHash == target && p.type == type);
         }
     }
 }
