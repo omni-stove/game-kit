@@ -691,6 +691,25 @@ namespace Shooter.Tests.EditMode
             return camera;
         }
 
+        [Test]
+        public void ARiderWithoutABodyUsesTheConfiguredFallbackSize()
+        {
+            var rider = Track(new GameObject("Unbound")).AddComponent<PlayerVehicleRider>();
+
+            Assert.That(rider.ClearanceRadius, Is.EqualTo(PlayerVehicleRider.DefaultFallbackClearanceRadius));
+            Assert.That(rider.ClearanceHeight, Is.EqualTo(PlayerVehicleRider.DefaultFallbackClearanceHeight));
+            Assert.That(PlayerVehicleRider.DefaultFallbackClearanceRadius, Is.EqualTo(0.5f));
+            Assert.That(PlayerVehicleRider.DefaultFallbackClearanceHeight, Is.EqualTo(2f));
+
+            rider.FallbackClearanceRadius = 0.3f;
+            rider.FallbackClearanceHeight = 1.6f;
+
+            Assert.That(rider.ClearanceRadius, Is.EqualTo(0.3f));
+            Assert.That(rider.ClearanceHeight, Is.EqualTo(1.6f));
+            Assert.Catch<System.ArgumentException>(() => rider.FallbackClearanceRadius = 0f);
+            Assert.Catch<System.ArgumentException>(() => rider.FallbackClearanceHeight = float.PositiveInfinity);
+        }
+
         private VehicleSeat CreateSeat(Transform parent, string name, Vector3 localPosition)
         {
             var seat = new GameObject(name).AddComponent<VehicleSeat>();

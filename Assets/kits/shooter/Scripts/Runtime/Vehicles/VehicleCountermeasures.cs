@@ -8,7 +8,7 @@ using Object = UnityEngine.Object;
 
 namespace Shooter.Runtime
 {
-    // 撒く数・間隔・効き目は CountermeasurePod に任せ、ここは座席の入力を受けて撒く・見た目を動かす・捕捉する側に見つけてもらうことだけを持つ。
+    // 撒く数・間隔・効き目をここに持たず CountermeasurePod に置くのは、Unity の無いサーバーでも同じ規則で撒いて捕捉を外せるようにするため。
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Vehicle))]
     public sealed class VehicleCountermeasures : MonoBehaviour, IVehicleInputSink
@@ -69,9 +69,11 @@ namespace Shooter.Runtime
             Bind();
         }
 
+        // 止まっている間は Update でフレアを動かさず消しもしないので、見た目だけが空に残らないよう消す。
         private void OnDisable()
         {
             Unbind();
+            ClearVisuals();
         }
 
         private void OnDestroy()
