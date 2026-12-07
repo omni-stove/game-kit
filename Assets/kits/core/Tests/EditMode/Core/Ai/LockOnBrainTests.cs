@@ -17,6 +17,7 @@ namespace GameKit.Core.Tests
         private const int _nearId = 2;
         private const int _farId = 3;
 
+        private static readonly string[] _conditionKeys = { "inRange", "incoming", "inSight" };
         private static readonly string[] _actionKeys = { "approach", "retreat", "strafe", "cover", "evade", "fire", "hold" };
         private static readonly string[] _defaultSlotIds = { "gun", "bomb", "pod" };
         private static readonly string[] _laserMissile = { "laser", "missile" };
@@ -52,7 +53,7 @@ namespace GameKit.Core.Tests
         {
             var vocabulary = LockOnBrain.DefaultVocabulary;
 
-            Assert.That(vocabulary.ConditionKeys, Is.EqualTo(new[] { "inRange", "incoming", "inSight" }));
+            Assert.That(vocabulary.ConditionKeys, Is.EqualTo(_conditionKeys));
             Assert.That(vocabulary.ActionKeys, Is.EqualTo(_actionKeys));
             Assert.That(LockOnBrain.DefaultWeaponSlotIds, Is.EqualTo(_defaultSlotIds));
         }
@@ -236,6 +237,29 @@ namespace GameKit.Core.Tests
             Run(view, brain, 5f);
 
             Assert.That(DistanceTo(view, 0), Is.InRange(reach - 1f, reach), "it stopped just inside its reach");
+        }
+
+        [TestCase(-20f, false)]
+        [TestCase(15f, true)]
+        public void TheReachFollowsTheMuzzleHeightAboveTheFloorNotTheWorldY(float y, bool airborne)
+        {
+            var view = new FakeLockOnView(new Vector3(0f, y, 0f)) { IsAirborne = airborne };
+            view.SetWeapon(LockOnBrain.BombSlotId, FakeLockOnView.Bomb);
+            var reach = ShotReach.Of(FakeLockOnView.Bomb, FakeLockOnView.AimHeight);
+            view.FoeList.Add(new LockOnFoe(_nearId, new Vector3(0f, y + FakeLockOnView.AimHeight, reach - 1f)));
+            var brain = new LockOnBrain(view, Tree(BehaviorNodeSpec.Selector(new[]
+            {
+                BehaviorNodeSpec.Sequence(new[]
+                {
+                    BehaviorNodeSpec.Condition(LockOnBrain.InRange, Args(Text(LockOnBrain.SlotArg, LockOnBrain.BombSlotId))),
+                    BehaviorNodeSpec.Action(LockOnBrain.Hold),
+                }),
+                BehaviorNodeSpec.Action(LockOnBrain.Approach),
+            })), 1);
+
+            var intent = brain.Think(_treeStep);
+
+            Assert.That(intent.Move, Is.EqualTo(Vector3.Zero), "inside its reach it holds");
         }
 
         [Test]
