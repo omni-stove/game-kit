@@ -1,27 +1,29 @@
+using System;
 using System.Numerics;
+using GameKit.Core;
 
 namespace RailShooter.Core
 {
-    // 敵の弾。まっすぐ飛び、秒数が尽きたら消える。
+    // 敵の弾。core の Projectile でまっすぐ飛び (速さ 0 ならその場に置かれ)、秒数が尽きたら消える。
     public sealed class EnemyShot
     {
-        internal EnemyShot(Vector3 position, Vector3 velocity, float radius, int damage, float seconds)
+        internal EnemyShot(Projectile projectile, float radius)
         {
-            Position = position;
-            Velocity = velocity;
+            Projectile = projectile ?? throw new ArgumentNullException(nameof(projectile));
             Radius = radius;
-            Damage = damage;
-            SecondsLeft = seconds;
         }
 
-        public Vector3 Position { get; internal set; }
+        public Vector3 Position => Projectile.Position;
 
-        public Vector3 Velocity { get; }
+        public Vector3 Velocity => Projectile.Velocity;
 
+        // Projectile の半径を返さないのは、core が断る 0 の半径を寄せる前の、データに書いた大きさで見せるため。
         public float Radius { get; }
 
-        public int Damage { get; }
+        public int Damage => Projectile.Spec.Damage;
 
-        public float SecondsLeft { get; internal set; }
+        public float SecondsLeft => Projectile.Spec.Lifetime - Projectile.Age;
+
+        public Projectile Projectile { get; }
     }
 }

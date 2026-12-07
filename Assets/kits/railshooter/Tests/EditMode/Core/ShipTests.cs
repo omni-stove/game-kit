@@ -112,23 +112,27 @@ namespace RailShooter.Core.Tests
         {
             var ship = new Ship(new Spec(health: 3));
 
-            Assert.That(ship.Damage(2), Is.EqualTo(1));
+            Assert.That(ship.Health.Max, Is.EqualTo(3));
+            ship.Health.TakeDamage(2);
+            Assert.That(ship.Health.Current, Is.EqualTo(1));
             Assert.That(ship.IsDown, Is.False);
-            Assert.That(ship.Damage(5), Is.EqualTo(0));
+            ship.Health.TakeDamage(5);
+            Assert.That(ship.Health.Current, Is.EqualTo(0));
             Assert.That(ship.IsDown, Is.True);
-            Assert.Throws<ArgumentOutOfRangeException>(() => ship.Damage(-1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => ship.Health.TakeDamage(-1));
         }
 
         [Test]
         public void HealingStopsAtTheStartingHealth()
         {
             var ship = new Ship(new Spec(health: 10));
-            ship.Damage(4);
+            ship.Health.TakeDamage(4);
 
             Assert.That(ship.Heal(3), Is.EqualTo(3));
-            Assert.That(ship.Health, Is.EqualTo(9));
+            Assert.That(ship.Health.Current, Is.EqualTo(9));
             Assert.That(ship.Heal(3), Is.EqualTo(1), "only what fits under the starting health comes back");
-            Assert.That(ship.Health, Is.EqualTo(10));
+            Assert.That(ship.Health.Current, Is.EqualTo(10));
+            Assert.That(ship.Heal(3), Is.EqualTo(0));
             Assert.Throws<ArgumentOutOfRangeException>(() => ship.Heal(-1));
         }
     }

@@ -1,3 +1,4 @@
+using System;
 using GameKit.Core;
 
 namespace RailShooter.Core
@@ -24,6 +25,9 @@ namespace RailShooter.Core
             Damage = SpecGuard.AtLeast(damage, 1, nameof(damage));
             Radius = SpecGuard.NonNegativeFinite(radius, nameof(radius));
             Seconds = SpecGuard.PositiveFinite(seconds, nameof(seconds));
+
+            // 半径を 0 より大きく寄せるのは、core の ShotPatternSpec が 0 の半径を断るため。自機との当たりは Radius で見る。
+            Pattern = new ShotPatternSpec(ShotKind.Straight, speed: Speed, lifetime: Seconds, damage: Damage, radius: Math.Max(Radius, float.Epsilon));
         }
 
         public float Interval { get; }
@@ -35,5 +39,7 @@ namespace RailShooter.Core
         public float Radius { get; }
 
         public float Seconds { get; }
+
+        public ShotPatternSpec Pattern { get; }
     }
 }

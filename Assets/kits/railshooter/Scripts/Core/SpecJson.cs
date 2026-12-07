@@ -34,6 +34,7 @@ namespace RailShooter.Core
         public const string GaugeMaxItem = "gaugeMax";
         public const string GaugeDrainPerSecondItem = "gaugeDrainPerSecond";
         public const string GaugeRefillPerSecondItem = "gaugeRefillPerSecond";
+        public const string GaugeRecoverItem = "gaugeRecover";
         public const string BoostScaleItem = "boostScale";
         public const string BrakeScaleItem = "brakeScale";
         public const string RingRadiusItem = "ringRadius";
@@ -72,6 +73,7 @@ namespace RailShooter.Core
             GaugeMaxItem,
             GaugeDrainPerSecondItem,
             GaugeRefillPerSecondItem,
+            GaugeRecoverItem,
             BoostScaleItem,
             BrakeScaleItem,
             RingRadiusItem,
@@ -110,6 +112,7 @@ namespace RailShooter.Core
                 fields.ReadFloat(GaugeMaxItem, Spec.DefaultGaugeMax),
                 fields.ReadFloat(GaugeDrainPerSecondItem, Spec.DefaultGaugeDrainPerSecond),
                 fields.ReadFloat(GaugeRefillPerSecondItem, Spec.DefaultGaugeRefillPerSecond),
+                fields.ReadFloat(GaugeRecoverItem, Spec.DefaultGaugeRecover),
                 fields.ReadFloat(BoostScaleItem, Spec.DefaultBoostScale),
                 fields.ReadFloat(BrakeScaleItem, Spec.DefaultBrakeScale),
                 fields.ReadFloat(RingRadiusItem, Spec.DefaultRingRadius),

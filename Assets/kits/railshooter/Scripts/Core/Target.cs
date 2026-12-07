@@ -1,5 +1,7 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
+using GameKit.World;
 
 namespace RailShooter.Core
 {
@@ -13,15 +15,10 @@ namespace RailShooter.Core
                 throw new ArgumentOutOfRangeException(nameof(radius), radius, "radius must be a non-negative finite number");
             }
 
-            if (health < 1)
-            {
-                throw new ArgumentOutOfRangeException(nameof(health), health, "health must be at least 1");
-            }
-
             Id = id;
             Position = position;
             Radius = radius;
-            Health = health;
+            Health = new Health(health);
         }
 
         public int Id { get; }
@@ -30,20 +27,18 @@ namespace RailShooter.Core
 
         public float Radius { get; }
 
-        public int Health { get; private set; }
+        public Health Health { get; }
 
-        public bool IsAlive => Health > 0;
+        public bool IsAlive => !Health.IsDead;
 
         public bool IsMarked { get; internal set; }
+
+        // 半径を 0 より大きく寄せるのは、半径 0 の的を BodyCapsule が断るため。寄せた分は当たりの距離の 2 乗で消える。
+        internal BodyCapsule Body => new BodyCapsule(Id, Position, Position, Math.Max(Radius, float.Epsilon));
 
         public void MoveTo(Vector3 position)
         {
             Position = position;
-        }
-
-        internal void Damage(int amount)
-        {
-            Health = Math.Max(0, Health - amount);
         }
     }
 }

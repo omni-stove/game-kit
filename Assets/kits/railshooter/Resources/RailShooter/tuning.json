@@ -26,6 +26,7 @@
   "gaugeMax": 1,
   "gaugeDrainPerSecond": 0.5,
   "gaugeRefillPerSecond": 0.25,
+  "gaugeRecover": 0.25,
   "boostScale": 2,
   "brakeScale": 0.5,
   "ringRadius": 3,

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using GameKit.Core;
 
 namespace RailShooter.Core
 {
@@ -71,25 +72,14 @@ namespace RailShooter.Core
                 throw new ArgumentNullException(paramName);
             }
 
-            var indexed = new List<(int Index, T Item)>();
-            foreach (var item in items)
+            // null を StableOrder に任せず先に断るのは、どの項目の誤りかを paramName で示すため。
+            var written = new List<T>(items);
+            if (written.Contains(null))
             {
-                if (item == null)
-                {
-                    throw new ArgumentException(paramName + " must not contain null", paramName);
-                }
-
-                indexed.Add((indexed.Count, item));
+                throw new ArgumentException(paramName + " must not contain null", paramName);
             }
 
-            // List.Sort は同じ値の並びを保たないので、書いた順を第 2 の鍵にする。
-            indexed.Sort((a, b) =>
-            {
-                var byAt = atOf(a.Item).CompareTo(atOf(b.Item));
-                return byAt != 0 ? byAt : a.Index.CompareTo(b.Index);
-            });
-
-            return new ReadOnlyCollection<T>(indexed.ConvertAll(x => x.Item));
+            return new ReadOnlyCollection<T>(StableOrder.By(written, item => atOf(item)));
         }
     }
 }
