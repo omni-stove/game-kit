@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Platformer.Core
 {
@@ -12,6 +13,7 @@ namespace Platformer.Core
 
         private float _coyote;
         private float _jumpBuffer;
+        private int _airJumpsUsed;
         private float _wallLock;
         private int _dashStepsLeft;
         private float _dashCooldown;
@@ -25,7 +27,6 @@ namespace Platformer.Core
             Spec = spec ?? throw new ArgumentNullException(nameof(spec));
             Abilities = abilities ?? throw new ArgumentNullException(nameof(abilities));
             Body = new Body(Box.FromFeet(feet, spec.BodyWidth, spec.BodyHeight));
-            AirJumpsLeft = spec.AirJumps;
         }
 
         public Spec Spec { get; }
@@ -46,7 +47,7 @@ namespace Platformer.Core
         // 1 なら右、-1 なら左を向いている。
         public int Facing { get; private set; } = 1;
 
-        public int AirJumpsLeft { get; private set; }
+        public int AirJumpsLeft => AirJump.Left(_airJumpsUsed, Spec.AirJumps);
 
         // 1 フレームぶんの入力で steps 回刻みを進める。押し始めは最初の刻みにだけ渡す。
         public void Advance(InputFrame input, TileGrid grid, int steps)
@@ -81,7 +82,7 @@ namespace Platformer.Core
             _carriedJump = false;
             _carriedDash = false;
             WallSliding = false;
-            AirJumpsLeft = Spec.AirJumps;
+            _airJumpsUsed = 0;
         }
 
         // Place と違って速さと空中の状態を残す。部屋をまたいだ後も、走った勢い・跳んだ勢い・ダッシュのまま隣の部屋で続けるため。
@@ -120,7 +121,7 @@ namespace Platformer.Core
             var grounded = Grounded;
             var wall = WallSide(grid);
             var velocity = Body.Velocity;
-            var wantsJump = input.JumpPressed || _jumpBuffer > 0f;
+            var wantsJump = JumpBuffer.Wants(input.JumpPressed, _jumpBuffer);
             var jumped = false;
 
             if (input.Dash && !Dashing && _dashReady && _dashCooldown <= 0f && Abilities.Has(AbilitySet.Dash))
@@ -185,30 +186,15 @@ namespace Platformer.Core
                 _rising = false;
             }
 
+            _coyote = JumpGrace.Tick(_coyote, Grounded, Spec.CoyoteSeconds, dt);
             if (Grounded)
             {
-                _coyote = Spec.CoyoteSeconds;
-                AirJumpsLeft = Spec.AirJumps;
+                _airJumpsUsed = 0;
                 _dashReady = true;
                 WallSliding = false;
             }
-            else
-            {
-                _coyote = Math.Max(_coyote - dt, 0f);
-            }
 
-            if (jumped)
-            {
-                _jumpBuffer = 0f;
-            }
-            else if (input.JumpPressed)
-            {
-                _jumpBuffer = Spec.JumpBufferSeconds;
-            }
-            else
-            {
-                _jumpBuffer = Math.Max(_jumpBuffer - dt, 0f);
-            }
+            _jumpBuffer = JumpBuffer.Step(_jumpBuffer, input.JumpPressed, jumped, Spec.JumpBufferSeconds, dt);
 
             _wallLock = Math.Max(_wallLock - dt, 0f);
             _dashCooldown = Math.Max(_dashCooldown - dt, 0f);
@@ -239,7 +225,7 @@ namespace Platformer.Core
 
         private bool TryJump(ref Vector2 velocity, bool grounded, int wall)
         {
-            if (grounded || _coyote > 0f)
+            if (JumpGrace.CanGroundJump(grounded, _coyote))
             {
                 velocity.Y = Spec.JumpSpeed;
                 _coyote = 0f;
@@ -249,22 +235,28 @@ namespace Platformer.Core
 
             if (wall != 0 && Abilities.Has(AbilitySet.WallJump))
             {
-                velocity = new Vector2(-wall * Spec.WallJumpSpeed, Spec.WallJumpVerticalSpeed);
+                var kicked = WallKick.Velocity(
+                    new Vector3(velocity.X, velocity.Y, 0f), new Vector3(-wall, 0f, 0f), Spec.WallJumpVerticalSpeed, Spec.WallJumpSpeed);
+                velocity = new Vector2(kicked.X, kicked.Y);
                 Facing = -wall;
                 _wallLock = Spec.WallJumpLockSeconds;
                 _rising = true;
                 return true;
             }
 
-            if (AirJumpsLeft > 0 && Abilities.Has(AbilitySet.DoubleJump))
+            if (!Abilities.Has(AbilitySet.DoubleJump))
             {
-                velocity.Y = Spec.DoubleJumpSpeed;
-                AirJumpsLeft--;
-                _rising = true;
-                return true;
+                return false;
             }
 
-            return false;
+            _airJumpsUsed = AirJump.TryUse(_airJumpsUsed, Spec.AirJumps, out var airJumped);
+            if (airJumped)
+            {
+                velocity.Y = Spec.DoubleJumpSpeed;
+                _rising = true;
+            }
+
+            return airJumped;
         }
 
         // 左に壁があれば -1、右なら 1、どちらにも無ければ 0。両側にあれば向いている側を取る。
