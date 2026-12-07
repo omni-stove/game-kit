@@ -621,41 +621,23 @@ namespace GameKit.Runtime
             AssetOverride<TextAsset> field, string resourcePath, Func<string, string, T> parse, T fallback, List<string> missing, out string source)
             where T : class
         {
-            string text;
-            string sourceName;
-            if (field.IsSet)
+            var content = TuningAssets.Read(field.Asset, resourcePath);
+            var read = field.IsSet ? "'" + content.Name + "'" : "Resources/" + resourcePath;
+            var spec = ContentSourceReader.ReadOr(content, parse, fallback, (problem, detail) =>
             {
-                text = field.Asset.text;
-                sourceName = field.Asset.name;
-                source = "'" + sourceName + "'";
-            }
-            else
-            {
-                var asset = Resources.Load<TextAsset>(resourcePath);
-                if (asset == null)
+                read = DefaultsSource;
+                if (problem == ContentSourceProblem.Rejected)
+                {
+                    // 誤りでカメラを止めず、既定の値で続けて誤りの場所をログに残す。
+                    Debug.LogError(CameraRigLog.TuningRejected(detail), this);
+                }
+                else
                 {
                     missing.Add(resourcePath);
-                    source = DefaultsSource;
-                    return fallback;
                 }
-
-                text = asset.text;
-                Resources.UnloadAsset(asset);
-                sourceName = "Resources/" + resourcePath + ".json";
-                source = "Resources/" + resourcePath;
-            }
-
-            try
-            {
-                return parse(text, sourceName);
-            }
-            catch (TuningJsonException e)
-            {
-                // 誤りでカメラを止めず、既定の値で続けて誤りの場所をログに残す。
-                Debug.LogError(CameraRigLog.TuningRejected(e.Message), this);
-                source = DefaultsSource;
-                return fallback;
-            }
+            });
+            source = read;
+            return spec;
         }
     }
 

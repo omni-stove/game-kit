@@ -144,20 +144,7 @@ namespace GameKit.Runtime
                 throw new ArgumentNullException(nameof(fallback));
             }
 
-            if (text == null)
-            {
-                return fallback;
-            }
-
-            try
-            {
-                return TimeOfDayJson.Parse(text, sourceName);
-            }
-            catch (TuningJsonException e)
-            {
-                Debug.LogError(TimeOfDayLog.TuningRejected(e.Message));
-                return fallback;
-            }
+            return TuningAssets.ReadOr(text, sourceName, TimeOfDayJson.Parse, fallback, message => Debug.LogError(TimeOfDayLog.TuningRejected(message)));
         }
 
         public static void ReloadTuning()
@@ -197,15 +184,8 @@ namespace GameKit.Runtime
 
         private static TimeOfDaySpec LoadFromResources()
         {
-            var asset = Resources.Load<TextAsset>(TimeOfDayJson.ResourcePath);
-            if (asset == null)
-            {
-                return TimeOfDaySpec.Default;
-            }
-
-            var text = asset.text;
-            Resources.UnloadAsset(asset);
-            return Read(text, "Resources/" + TimeOfDayJson.ResourcePath + ".json", TimeOfDaySpec.Default);
+            var source = TuningAssets.Read(null, TimeOfDayJson.ResourcePath);
+            return Read(source.Text, source.Name, TimeOfDaySpec.Default);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

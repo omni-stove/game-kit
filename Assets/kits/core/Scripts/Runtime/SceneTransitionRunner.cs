@@ -88,22 +88,19 @@ namespace GameKit.Runtime
 
         public static SceneTransitionSpec ReadSpec(string text, string sourceName)
         {
-            if (text == null)
+            // 誤りで切り替えの全部を止めず、既定の長さで続けて誤りの場所をログに残す。既定の表は空なので、どの Id も失敗として返る。
+            // ほかの部品と違い、無いことも知らせる。表が無いとどの Id へも切り替えられないため。
+            return ContentSourceReader.ReadOr(new ContentSource(text, sourceName), SceneTransitionJson.Parse, SceneTransitionSpec.Default, (problem, detail) =>
             {
-                Debug.LogError($"{LogTag} no scene transition data at Resources/{SceneTransitionJson.ResourcePath}.json; no scene id can be switched to");
-                return SceneTransitionSpec.Default;
-            }
-
-            try
-            {
-                return SceneTransitionJson.Parse(text, sourceName);
-            }
-            catch (TuningJsonException e)
-            {
-                // 誤りで切り替えの全部を止めず、既定の長さで続けて誤りの場所をログに残す。既定の表は空なので、どの Id も失敗として返る。
-                Debug.LogError($"{LogTag} {e.Message}; using the built-in defaults");
-                return SceneTransitionSpec.Default;
-            }
+                if (problem == ContentSourceProblem.Missing)
+                {
+                    Debug.LogError($"{LogTag} no scene transition data at Resources/{SceneTransitionJson.ResourcePath}.json; no scene id can be switched to");
+                }
+                else
+                {
+                    Debug.LogError($"{LogTag} {detail}; using the built-in defaults");
+                }
+            });
         }
 
         public static float ProgressOf(float operationProgress, bool isDone)
@@ -213,8 +210,8 @@ namespace GameKit.Runtime
 
         private SceneTransitionSpec LoadSpec()
         {
-            var tuning = _tuning.Resolve(() => Resources.Load<TextAsset>(SceneTransitionJson.ResourcePath));
-            return ReadSpec(tuning != null ? tuning.text : null, tuning != null ? tuning.name : SceneTransitionJson.ResourcePath);
+            var source = TuningAssets.Read(_tuning.Asset, SceneTransitionJson.ResourcePath);
+            return ReadSpec(source.Text, source.Name);
         }
 
         private void OnEnded(SceneTransition transition)

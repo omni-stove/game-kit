@@ -331,6 +331,24 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void FollowGroupWithOneOtherThatFitsSitsAtTheGivenDistanceAndHeightBehindTheOwnBody()
+        {
+            var own = new NumericsVector3(0f, 0f, -12f);
+            var targets = new[] { new NumericsVector3(0f, 0f, 12f) };
+            _camera.aspect = 16f / 9f;
+            _camera.fieldOfView = 60f;
+            _rig.BaseFov = 60f;
+
+            _rig.UseFraming(new CameraFramingSpec(distance: 7f, height: 3f, fitMargin: 0.8f, targetHeight: 2f));
+            _rig.FollowGroup(() => own, () => targets);
+            _rig.Tick(0.02f);
+
+            AssertVector(_camera.transform.position, new Vector3(0f, 3f, -19f));
+            var focus = new Vector3(0f, 1f, 0f);
+            Assert.That(Vector3.Angle(_camera.transform.forward, focus - _camera.transform.position), Is.LessThan(0.01f), "looks at the middle of the two");
+        }
+
+        [Test]
         public void FollowGroupLeavesTheCameraWhileATargetIsNotFiniteAndFollowGoesBackToOnePoint()
         {
             var targets = new[] { new NumericsVector3(0f, 0f, 12f) };

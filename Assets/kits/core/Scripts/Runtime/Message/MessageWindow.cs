@@ -86,21 +86,8 @@ namespace GameKit.Runtime
 
         public static MessageSpec ReadSpec(string text, string sourceName)
         {
-            if (text == null)
-            {
-                return MessageSpec.Default;
-            }
-
-            try
-            {
-                return MessageJson.Parse(text, sourceName);
-            }
-            catch (TuningJsonException e)
-            {
-                // 誤りで物語を止めず、既定の速さで続けて誤りの場所をログに残す。
-                Debug.LogError($"{LogTag} {e.Message}; using the built-in defaults");
-                return MessageSpec.Default;
-            }
+            // 誤りで物語を止めず、既定の速さで続けて誤りの場所をログに残す。
+            return TuningAssets.ReadOr(text, sourceName, MessageJson.Parse, MessageSpec.Default, message => Debug.LogError($"{LogTag} {message}; using the built-in defaults"));
         }
 
         // 既読とバックログをシーンをまたいで持ち続けるときは、ゲームが持つ MessageFlow を渡す。
@@ -180,27 +167,36 @@ namespace GameKit.Runtime
             return press;
         }
 
-        private void Update()
+        // 文字送り・オート・スキップ・演出の待ちを seconds だけ進める。Update は deltaTime で呼び、
+        // ストーリーが遅くした時間の分を StoryCutsceneDirector が実時間で足すときにも、同じ送り方になるようここを呼ぶ。
+        public void Tick(float seconds)
         {
-            if (_runner == null)
+            SpecGuard.NonNegativeFinite(seconds, nameof(seconds));
+            var runner = _runner;
+            if (runner == null)
             {
                 return;
             }
 
-            // 一時停止で Time.timeScale を 0 にしたら文字送りもオートも止まるよう、deltaTime で進める。
-            var seconds = Time.deltaTime;
-            if (_runner.State == StoryRunnerState.Waiting)
+            if (runner.State == StoryRunnerState.Waiting)
             {
                 // スキップ中は演出の待ちも飛ばす。
-                _runner.Tick(Flow.IsSkipping ? _runner.WaitRemaining : seconds);
+                runner.Tick(Flow.IsSkipping ? runner.WaitRemaining : seconds);
             }
 
-            if (Flow.Tick(seconds))
+            // 台詞でないとき (待ち・選択肢・カメラの命令) に MessageFlow を進めると、オートやスキップが送り先の無いまま台詞を手放すので、台詞の間だけ進める。
+            if (runner.State == StoryRunnerState.Line && Flow.Tick(seconds))
             {
                 AdvanceRunner();
             }
 
             Refresh();
+        }
+
+        private void Update()
+        {
+            // 一時停止で Time.timeScale を 0 にしたら文字送りもオートも止まるよう、deltaTime で進める。
+            Tick(Time.deltaTime);
         }
 
         private void OnDestroy()
@@ -342,8 +338,8 @@ namespace GameKit.Runtime
 
         private MessageSpec LoadSpec()
         {
-            var tuning = _tuning.Resolve(() => Resources.Load<TextAsset>(MessageJson.ResourcePath));
-            return ReadSpec(tuning != null ? tuning.text : null, tuning != null ? tuning.name : MessageJson.ResourcePath);
+            var source = TuningAssets.Read(_tuning.Asset, MessageJson.ResourcePath);
+            return ReadSpec(source.Text, source.Name);
         }
     }
 }

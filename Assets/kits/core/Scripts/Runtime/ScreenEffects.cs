@@ -53,21 +53,9 @@ namespace GameKit.Runtime
 
         public static ScreenEffectSpec ReadSpec(string text, string sourceName)
         {
-            if (text == null)
-            {
-                return ScreenEffectSpec.Default;
-            }
-
-            try
-            {
-                return ScreenEffectJson.Parse(text, sourceName);
-            }
-            catch (TuningJsonException e)
-            {
-                // 誤りで画面効果を止めず、既定値で続けて誤りの場所をログに残す。
-                Debug.LogError($"{LogTag} {e.Message}; using the built-in defaults");
-                return ScreenEffectSpec.Default;
-            }
+            // 誤りで画面効果を止めず、既定値で続けて誤りの場所をログに残す。
+            return TuningAssets.ReadOr(
+                text, sourceName, ScreenEffectJson.Parse, ScreenEffectSpec.Default, message => Debug.LogError($"{LogTag} {message}; using the built-in defaults"));
         }
 
         // 差し替えても、ゲームが SetLevel で入れた続く効果は残す。pulse は前の Spec の強さなので捨てる。
@@ -191,8 +179,8 @@ namespace GameKit.Runtime
 
         private ScreenEffectSpec LoadSpec()
         {
-            var tuning = _tuning.Resolve(() => Resources.Load<TextAsset>(ScreenEffectJson.ResourcePath));
-            return ReadSpec(tuning != null ? tuning.text : null, tuning != null ? tuning.name : ScreenEffectJson.ResourcePath);
+            var source = TuningAssets.Read(_tuning.Asset, ScreenEffectJson.ResourcePath);
+            return ReadSpec(source.Text, source.Name);
         }
     }
 }
