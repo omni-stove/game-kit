@@ -1,5 +1,6 @@
 {
   "facingFlag": "rpg.field.facing",
+  "moveDeadZone": 0.5,
   "regions": [
     {
       "id": "meadow-grass",

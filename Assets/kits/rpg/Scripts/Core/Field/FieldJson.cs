@@ -7,6 +7,7 @@ namespace Rpg.Core
     public static class FieldJson
     {
         public const string FacingFlagItem = "facingFlag";
+        public const string MoveDeadZoneItem = "moveDeadZone";
         public const string RegionsItem = "regions";
         public const string MapsItem = "maps";
 
@@ -45,7 +46,7 @@ namespace Rpg.Core
 
         private const string _kind = "rpg field JSON";
 
-        public static IReadOnlyList<string> ItemNames { get; } = new[] { FacingFlagItem, RegionsItem, MapsItem };
+        public static IReadOnlyList<string> ItemNames { get; } = new[] { FacingFlagItem, MoveDeadZoneItem, RegionsItem, MapsItem };
 
         // 項目名はコンストラクターの引数名にそろえ、値の検査で断られた項目を ParamName から示せるようにする。
         public static IReadOnlyList<string> RegionItemNames { get; } = new[]
@@ -87,11 +88,12 @@ namespace Rpg.Core
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
             {
                 var facingFlag = fields.ReadString(FacingFlagItem, FieldSpec.DefaultFacingFlag);
+                var moveDeadZone = fields.ReadFloat(MoveDeadZoneItem, FieldSpec.DefaultMoveDeadZone);
                 var regions = SpecJsonReader.ReadUniqueList(fields, RegionsItem, RegionItemNames, ReadRegion, r => r.Id, "region", MissingList.Empty);
                 var maps = SpecJsonReader.ReadUniqueList(fields, MapsItem, MapItemNames, ReadMap, m => m.Id, "map", MissingList.Empty);
                 try
                 {
-                    return new FieldSpec(facingFlag, regions, maps);
+                    return new FieldSpec(facingFlag, regions, maps, moveDeadZone);
                 }
                 catch (ContentReferenceProblem e)
                 {

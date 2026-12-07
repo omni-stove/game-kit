@@ -10,12 +10,23 @@ namespace Rpg.Core
     public sealed class FieldSpec
     {
         public const string DefaultFacingFlag = "rpg.field.facing";
+        public const float DefaultMoveDeadZone = 0.5f;
 
         public static FieldSpec Empty { get; } = new FieldSpec();
 
-        public FieldSpec(string facingFlag = DefaultFacingFlag, IReadOnlyList<FieldRegionSpec> regions = null, IReadOnlyList<FieldMapSpec> maps = null)
+        public FieldSpec(
+            string facingFlag = DefaultFacingFlag,
+            IReadOnlyList<FieldRegionSpec> regions = null,
+            IReadOnlyList<FieldMapSpec> maps = null,
+            float moveDeadZone = DefaultMoveDeadZone)
         {
             FacingFlag = SpecLists.Id(facingFlag, nameof(facingFlag));
+            MoveDeadZone = SpecGuard.Fraction(moveDeadZone, nameof(moveDeadZone));
+            if (MoveDeadZone >= 1f)
+            {
+                throw new ArgumentOutOfRangeException(nameof(moveDeadZone), moveDeadZone, "moveDeadZone must be below 1, or a full tilt of the stick never walks");
+            }
+
             Regions = Array.AsReadOnly(SpecLists.UniqueById(regions ?? Array.Empty<FieldRegionSpec>(), r => r.Id, nameof(regions)));
             Maps = Array.AsReadOnly(SpecLists.UniqueById(maps ?? Array.Empty<FieldMapSpec>(), m => m.Id, nameof(maps)));
 
@@ -25,6 +36,9 @@ namespace Rpg.Core
         }
 
         public string FacingFlag { get; }
+
+        // スティックを少し倒しただけで歩き出さないよう、この長さ未満の傾きは押していないとみなす。0 以上 1 未満
+        public float MoveDeadZone { get; }
 
         public IReadOnlyList<FieldRegionSpec> Regions { get; }
 

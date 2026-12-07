@@ -10,7 +10,10 @@ namespace Rpg.Core
     // 壊れた保存や今の内容に無い Id は、項目の場所を付けた FormatException で断り、読み込む前の状態を変えない。
     public static class GameSaveJson
     {
-        public const int CurrentVersion = 1;
+        // 2 から flags を core の StoryFlagsJson の形 (キーを名前にしたオブジェクト) で書く。1 の保存はキーと値の組の配列で書いていたが、そのまま読める。
+        public const int CurrentVersion = 2;
+
+        public const int OldestVersion = 1;
 
         public const string VersionItem = "version";
         public const string MoneyItem = "money";
@@ -33,9 +36,6 @@ namespace Rpg.Core
         public const string StatusIdItem = "statusId";
         public const string TurnsItem = "turns";
 
-        public const string KeyItem = "key";
-        public const string ValueItem = "value";
-
         private const string _kind = "rpg save JSON";
 
         private static readonly char[] _nonIntegerMarks = { '.', 'e', 'E' };
@@ -47,8 +47,6 @@ namespace Rpg.Core
         public static IReadOnlyList<string> MemberItemNames { get; } = new[] { MemberIdItem, ExperienceItem, HpItem, MpItem, EquipmentItem, AilmentsItem };
 
         public static IReadOnlyList<string> AilmentItemNames { get; } = new[] { StatusIdItem, TurnsItem };
-
-        public static IReadOnlyList<string> FlagItemNames { get; } = new[] { KeyItem, ValueItem };
 
         public static string Write(Game game)
         {
@@ -114,16 +112,7 @@ namespace Rpg.Core
 
             writer.EndArray();
 
-            writer.BeginArray(FlagsItem);
-            foreach (var key in game.Flags.Keys)
-            {
-                writer.BeginElement();
-                writer.String(KeyItem, key);
-                writer.Int(ValueItem, game.Flags.Get(key));
-                writer.EndObject();
-            }
-
-            writer.EndArray();
+            writer.Embed(FlagsItem, StoryFlagsJson.ToJson(game.Flags));
             return writer.Finish();
         }
 
@@ -191,9 +180,9 @@ namespace Rpg.Core
 
             var fields = new ServerDataJson.Fields(source, _kind, node, string.Empty, known);
             var version = fields.ToInt(VersionItem, fields.Require(VersionItem));
-            if (version != CurrentVersion)
+            if (version < OldestVersion || version > CurrentVersion)
             {
-                throw fields.Rejected(VersionItem, "is " + version + ", but only version " + CurrentVersion + " can be read");
+                throw fields.Rejected(VersionItem, "is " + version + ", but only versions " + OldestVersion + " to " + CurrentVersion + " can be read");
             }
         }
 
@@ -315,28 +304,15 @@ namespace Rpg.Core
 
         private static Dictionary<string, int> ReadFlags(ServerDataJson.Fields root)
         {
-            root.Require(FlagsItem);
-            var nodes = root.Array(FlagsItem);
-            var flags = new Dictionary<string, int>(StringComparer.Ordinal);
-            for (var i = 0; i < nodes.Count; i++)
+            var node = root.Require(FlagsItem);
+            try
             {
-                var entry = root.Element(nodes[i], FlagsItem, i, FlagItemNames);
-                var key = SpecJsonReader.RequireText(entry, KeyItem);
-                if (string.IsNullOrWhiteSpace(key))
-                {
-                    throw entry.Rejected(entry.ItemPath(KeyItem), "must not be empty");
-                }
-
-                key = key.Trim();
-                if (flags.ContainsKey(key))
-                {
-                    throw entry.Rejected(entry.ItemPath(KeyItem), "the flag '" + key + "' is listed twice");
-                }
-
-                flags.Add(key, entry.ToInt(entry.ItemPath(ValueItem), entry.Require(ValueItem)));
+                return StoryFlagsJson.FromNode(node);
             }
-
-            return flags;
+            catch (FormatException e)
+            {
+                throw root.Invalid(root.ItemPath(FlagsItem), node, e.Message, e);
+            }
         }
 
         private static int ReadCount(ServerDataJson.Fields fields, string name)

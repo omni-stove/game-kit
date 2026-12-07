@@ -9,10 +9,10 @@ namespace Rpg.Runtime
 {
     public sealed partial class Adventure
     {
-        public const string ContinueRow = "continue";
-        public const string LoadRow = "load";
-        public const string NewGameRow = "newGame";
-        public const string ToTitleRow = "toTitle";
+        public const string ContinueRow = SaveMenuModel.ContinueRow;
+        public const string LoadRow = SaveMenuModel.LoadRow;
+        public const string NewGameRow = SaveMenuModel.NewGameRow;
+        public const string ToTitleRow = SaveMenuModel.ToTitleRow;
 
         // 仮の画面の置き場所と大きさ
         public const float SystemTopFraction = 0.15f;
@@ -20,22 +20,28 @@ namespace Rpg.Runtime
         public const int SystemTitleFontSize = 28;
         public const float SystemTitleHeightPixels = 46f;
 
-        private readonly List<string> _rowIds = new List<string>();
-        private readonly StorySaveSlotList _slots = new StorySaveSlotList();
+        // フィールドの中からはセーブのイベントがスロットの一覧を直に開くので、システムメニューは使わない。
+        private readonly SaveMenuModel _systemMenu = new SaveMenuModel();
         private StorySaveSlotActions _saveActions;
         private ListMenuView _view;
 
-        // 保存の置き場。Play の Start は FileSaveStorage を使う。null ならタイトルに続きから・ロードを出さず、セーブの命令は何もせずに続ける。
-        public StorySaveSlots Saves { get; private set; }
+        // 終わりの一覧を開いたのが全滅かクリアか
+        private SystemPage _ending = SystemPage.GameOver;
 
-        public SystemPage Page { get; private set; }
+        // 保存の置き場。Play の Start は FileSaveStorage を使う。null ならタイトルに続きから・ロードを出さず、セーブの命令は何もせずに続ける。
+        public StorySaveSlots Saves => _systemMenu.Saves;
+
+        // タイトル・ロードとセーブのスロット・全滅とクリアの一覧
+        public SaveMenuModel SystemMenu => _systemMenu;
+
+        public SystemPage Page => PageOf(_systemMenu.Page);
 
         private StorySaveSlotActions SaveActions => _saveActions ??= new StorySaveSlotActions(Log.Tag, this);
 
         // 一覧の行ごとの Id。タイトルは continue・load・newGame、全滅とクリアは toTitle、セーブとロードはスロットの番号
-        public IReadOnlyList<string> RowIds => _rowIds;
+        public IReadOnlyList<string> RowIds => _systemMenu.RowIds;
 
-        public int Selected { get; private set; }
+        public int Selected => _systemMenu.IsOpen ? _systemMenu.Selected : 0;
 
         // 見出しの下に添える文のキー。空なら出さない。
         public string MessageKey { get; private set; } = string.Empty;
@@ -63,10 +69,12 @@ namespace Rpg.Runtime
         // テストやゲームが自分の置き場 (クラウドやメモリ) を使うときに渡す。
         public void UseSaves(StorySaveSlots saves)
         {
-            Saves = saves ?? throw new ArgumentNullException(nameof(saves));
+            _systemMenu.Saves = saves ?? throw new ArgumentNullException(nameof(saves));
             if (Page == SystemPage.Title)
             {
-                Open(SystemPage.Title);
+                MessageKey = string.Empty;
+                _systemMenu.Refresh();
+                ShowSystem();
             }
         }
 
@@ -132,48 +140,36 @@ namespace Rpg.Runtime
             return latest != null && Load(latest.Number);
         }
 
+        // ロードの一覧はタイトルの上にだけ SaveMenuModel.Decide が開くので、ここでは開かない。
         private void Open(SystemPage page)
         {
-            var selected = page == Page ? Selected : 0;
-            Page = page;
+            switch (page)
+            {
+                case SystemPage.Title:
+                    _systemMenu.OpenTitle();
+                    break;
+                case SystemPage.Save:
+                    _systemMenu.Close();
+                    _systemMenu.Open(SaveMenuPage.SaveSlots);
+                    break;
+                case SystemPage.GameOver:
+                case SystemPage.Cleared:
+                    _ending = page;
+                    _systemMenu.OpenEnding();
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(page), page, "only the title, the save slots and the endings are opened directly");
+            }
+
             MessageKey = page == SystemPage.GameOver ? _keys.GameOverMessage : page == SystemPage.Cleared ? _keys.ClearedMessage : string.Empty;
-            BuildRows();
-            Selected = Mathf.Clamp(selected, 0, Math.Max(0, _rowIds.Count - 1));
             ShowSystem();
         }
 
         private void Close()
         {
-            Page = SystemPage.Closed;
-            Selected = 0;
+            _systemMenu.Close();
             MessageKey = string.Empty;
-            _rowIds.Clear();
             ShowSystem();
-        }
-
-        private void BuildRows()
-        {
-            _rowIds.Clear();
-            switch (Page)
-            {
-                case SystemPage.Title:
-                    if (StorySaveSlotList.AnySaved(Saves))
-                    {
-                        _rowIds.Add(ContinueRow);
-                        _rowIds.Add(LoadRow);
-                    }
-
-                    _rowIds.Add(NewGameRow);
-                    break;
-                case SystemPage.Load:
-                case SystemPage.Save:
-                    _rowIds.AddRange(_slots.Read(Saves, Page == SystemPage.Load));
-                    break;
-                case SystemPage.GameOver:
-                case SystemPage.Cleared:
-                    _rowIds.Add(ToTitleRow);
-                    break;
-            }
         }
 
         private void SystemCommand(ScreenCommand? command)
@@ -187,9 +183,9 @@ namespace Rpg.Runtime
             {
                 case ScreenCommand.Up:
                 case ScreenCommand.Down:
-                    if (_rowIds.Count > 1)
+                    if (RowIds.Count > 1)
                     {
-                        Selected = MenuFocus.Move(Selected, command.Value == ScreenCommand.Up ? -1 : 1, _rowIds.Count);
+                        _systemMenu.Move(command.Value == ScreenCommand.Up ? -1 : 1);
                         _sounds.Cursor.Play(_audio);
                         ShowSystem();
                     }
@@ -206,36 +202,26 @@ namespace Rpg.Runtime
 
         private void Decide()
         {
-            if (Selected < 0 || Selected >= _rowIds.Count)
+            var decision = _systemMenu.Decide();
+            switch (decision.Action)
             {
-                return;
-            }
-
-            var id = _rowIds[Selected];
-            switch (Page)
-            {
-                case SystemPage.Title:
-                    if (id == ContinueRow)
-                    {
-                        Feedback(Continue());
-                    }
-                    else if (id == LoadRow)
-                    {
-                        _sounds.Confirm.Play(_audio);
-                        Open(SystemPage.Load);
-                    }
-                    else
-                    {
-                        _sounds.Confirm.Play(_audio);
-                        NewGame();
-                    }
-
+                case SaveMenuAction.Continue:
+                    Feedback(Continue());
                     break;
-                case SystemPage.Load:
-                    Feedback(Load(StorySaveSlotList.NumberOf(id)));
+                case SaveMenuAction.Opened:
+                    _sounds.Confirm.Play(_audio);
+                    MessageKey = string.Empty;
+                    ShowSystem();
                     break;
-                case SystemPage.Save:
-                    if (Save(StorySaveSlotList.NumberOf(id)))
+                case SaveMenuAction.NewGame:
+                    _sounds.Confirm.Play(_audio);
+                    NewGame();
+                    break;
+                case SaveMenuAction.Load:
+                    Feedback(Load(decision.SlotNumber));
+                    break;
+                case SaveMenuAction.Save:
+                    if (Save(decision.SlotNumber))
                     {
                         _sounds.Done.Play(_audio);
                         Close();
@@ -247,8 +233,7 @@ namespace Rpg.Runtime
                     }
 
                     break;
-                case SystemPage.GameOver:
-                case SystemPage.Cleared:
+                case SaveMenuAction.ToTitle:
                     _sounds.Confirm.Play(_audio);
                     ShowTitle();
                     break;
@@ -258,13 +243,14 @@ namespace Rpg.Runtime
         // セーブを選ばずに閉じたら、イベントは記録せずに続ける。タイトル・全滅・クリアは戻る先が無いので閉じない。
         private void Back()
         {
-            switch (Page)
+            switch (_systemMenu.Back())
             {
-                case SystemPage.Load:
+                case SaveMenuPage.LoadSlots:
                     _sounds.Cancel.Play(_audio);
-                    Open(SystemPage.Title);
+                    MessageKey = string.Empty;
+                    ShowSystem();
                     break;
-                case SystemPage.Save:
+                case SaveMenuPage.SaveSlots:
                     _sounds.Cancel.Play(_audio);
                     Close();
                     EndSaveCommand();
@@ -293,7 +279,7 @@ namespace Rpg.Runtime
 
         private void ShowSystem()
         {
-            if (Page == SystemPage.Closed)
+            if (!_systemMenu.IsOpen)
             {
                 if (_view != null)
                 {
@@ -303,13 +289,31 @@ namespace Rpg.Runtime
                 return;
             }
 
-            var rows = new ListMenuRow[_rowIds.Count];
+            var rows = new ListMenuRow[RowIds.Count];
+            var keys = _keys.Story;
             for (var i = 0; i < rows.Length; i++)
             {
-                rows[i] = new ListMenuRow(RowText(_rowIds[i]));
+                rows[i] = new ListMenuRow(_systemMenu.RowText(i, _text, keys, MapName));
             }
 
             View.Show(ListMenuState.Look(_text, TitleKey(), rows, Selected, MessageKey));
+        }
+
+        private SystemPage PageOf(SaveMenuPage? page)
+        {
+            switch (page)
+            {
+                case SaveMenuPage.Title:
+                    return SystemPage.Title;
+                case SaveMenuPage.LoadSlots:
+                    return SystemPage.Load;
+                case SaveMenuPage.SaveSlots:
+                    return SystemPage.Save;
+                case SaveMenuPage.Ending:
+                    return _ending;
+                default:
+                    return SystemPage.Closed;
+            }
         }
 
         // フィールド・戦闘・メニューの画面を止めて覆うので、後ろを暗くし、それらより手前に描いて、見出しを大きく出す。
@@ -337,20 +341,6 @@ namespace Rpg.Runtime
                     return _keys.Cleared;
                 default:
                     return _keys.Title;
-            }
-        }
-
-        private string RowText(string id)
-        {
-            switch (Page)
-            {
-                case SystemPage.Title:
-                    return _text.Get(id == ContinueRow ? _keys.Continue : id == LoadRow ? _keys.Load : _keys.NewGame);
-                case SystemPage.Load:
-                case SystemPage.Save:
-                    return _slots.Text(id, _text, _keys.Story, MapName);
-                default:
-                    return _text.Get(_keys.ToTitle);
             }
         }
 
