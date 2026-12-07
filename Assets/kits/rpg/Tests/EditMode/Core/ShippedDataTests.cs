@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using GameKit.Core;
 using NUnit.Framework;
 
@@ -42,6 +43,38 @@ namespace Rpg.Core.Tests
             Assert.That(rules.MpStatId, Is.EqualTo(RulesSpec.DefaultMpStatId));
             Assert.That(rules.MaxPartySize, Is.EqualTo(RulesSpec.DefaultMaxPartySize));
             Assert.That(rules.MaxMoney, Is.EqualTo(RulesSpec.DefaultMaxMoney));
+        }
+
+        [Test]
+        public void TheShippedContentBuildsABattleSpecWithFireAndHeal()
+        {
+            var spec = ContentJson.Read(Source).BattleSpec;
+
+            Assert.That(spec.FindSkill("fire"), Is.Not.Null);
+            Assert.That(spec.FindSkill("fire").Effect.ElementId, Is.EqualTo("fire"));
+            Assert.That(spec.FindSkill("heal"), Is.Not.Null);
+            Assert.That(spec.FindSkill("heal").Effect.Kind, Is.EqualTo(BattleEffectKind.Heal));
+            Assert.That(spec.Items, Is.Not.Empty);
+            Assert.That(spec.FindStatus("poison").StaysAfterBattle, Is.True);
+            Assert.That(spec.EscapeChance, Is.EqualTo(0.5f));
+        }
+
+        [Test]
+        public void TheShippedMageBurnsASlimeWithFire()
+        {
+            var content = ContentJson.Read(Source);
+            var game = new Game(content);
+            var battle = new Battle(game, content.FindTroop("slimes"), content.BattleSpec, 1);
+
+            Assert.That(battle.Choose("hero", BattleChoice.Guard()), Is.EqualTo(BattleChoiceResult.Accepted));
+            Assert.That(battle.Choose("mage", BattleChoice.Skill("fire", "slime#1")), Is.EqualTo(BattleChoiceResult.Accepted));
+            battle.RunRound();
+
+            var hit = battle.Events.FirstOrDefault(e => e.Kind == BattleEventKind.Damaged && e.ActorId == "mage");
+            Assert.That(hit, Is.Not.Null);
+            Assert.That(hit.TargetId, Is.EqualTo("slime#1"));
+            Assert.That(hit.Id, Is.EqualTo("fire"));
+            Assert.That(hit.Amount, Is.GreaterThan(0));
         }
 
         [Test]

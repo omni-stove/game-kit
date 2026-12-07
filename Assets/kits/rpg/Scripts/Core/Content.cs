@@ -39,9 +39,12 @@ namespace Rpg.Core
             CheckTroops();
             CheckMaps();
             CheckRules();
+            CheckBattle();
 
             ItemCatalog = BuildItemCatalog();
             GearSpec = BuildGearSpec();
+            CheckDrops();
+            BattleSpec = BuildBattleSpec();
         }
 
         public static Content Default { get; } = new Content(
@@ -79,6 +82,9 @@ namespace Rpg.Core
         public ItemCatalog ItemCatalog { get; }
 
         public GearSpec GearSpec { get; }
+
+        // skills・items の battle、enemies の行動・落とし物・属性、members の属性、rules の battle から組んだ戦闘の決まり。
+        public BattleSpec BattleSpec { get; }
 
         public MemberSpec FindMember(string id) => SpecLists.FindById(Members, m => m.Id, id);
 
@@ -291,6 +297,117 @@ namespace Rpg.Core
                         "uses the item '" + itemId + "', which is in neither the items nor the gear items");
                 }
             }
+        }
+
+        // BattleSpec を組むときに断られると、どのファイルのどの項目かが分からないので、ここで項目の場所を付けて断る。
+        // 式と行動順のステータスは戦わない内容では使わないので、ここでは見ずに戦闘を始めるときの BattleSpec.Check に任せる。
+        private void CheckBattle()
+        {
+            CheckEffect(ContentFile.Rules, BattleJson.BattleItem + "." + BattleJson.AttackItem, Rules.Battle.Attack);
+
+            for (var i = 0; i < Skills.Count; i++)
+            {
+                CheckEffect(ContentFile.Skills, At(SkillJson.SkillsItem, i) + "." + BattleJson.BattleItem, Skills[i].Battle);
+            }
+
+            for (var i = 0; i < Items.Count; i++)
+            {
+                CheckEffect(ContentFile.Items, At(RpgItemJson.ItemsItem, i) + "." + BattleJson.BattleItem, Items[i].Battle);
+            }
+
+            for (var i = 0; i < Enemies.Count; i++)
+            {
+                var actions = Enemies[i].Actions;
+                for (var j = 0; j < actions.Count; j++)
+                {
+                    var skillId = actions[j].SkillId;
+                    if (actions[j].Command == BattleCommand.Skill && FindSkill(skillId)?.Battle == null)
+                    {
+                        throw Problem(
+                            ContentFile.Enemies,
+                            At(At(EnemyJson.EnemiesItem, i) + "." + BattleJson.ActionsItem, j) + "." + BattleJson.SkillIdItem,
+                            "uses the skill '" + skillId + "', which is not in the skills or has no battle effect");
+                    }
+                }
+            }
+        }
+
+        private void CheckEffect(ContentFile file, string at, BattleEffectSpec effect)
+        {
+            if (effect == null)
+            {
+                return;
+            }
+
+            if (effect.StatId.Length > 0)
+            {
+                CheckStat(file, at + "." + BattleJson.StatIdItem, effect.StatId, string.Empty);
+            }
+
+            if (effect.StatusId.Length > 0 && Rules.Battle.FindStatus(effect.StatusId) == null)
+            {
+                throw Problem(file, at + "." + BattleJson.StatusIdItem, "uses the status '" + effect.StatusId + "', which is not in the battle statuses of the rules");
+            }
+        }
+
+        private void CheckDrops()
+        {
+            for (var i = 0; i < Enemies.Count; i++)
+            {
+                var drops = Enemies[i].Drops;
+                if (drops == null)
+                {
+                    continue;
+                }
+
+                for (var j = 0; j < drops.Entries.Count; j++)
+                {
+                    var itemId = drops.Entries[j].ItemId;
+                    if (!ItemCatalog.TryFind(itemId, out _))
+                    {
+                        throw Problem(
+                            ContentFile.Enemies,
+                            At(At(EnemyJson.EnemiesItem, i) + "." + BattleJson.DropsItem + "." + BattleJson.EntriesItem, j) + "." + ContentJsonParts.ItemIdItem,
+                            "uses the item '" + itemId + "', which is in neither the items nor the gear items");
+                    }
+                }
+            }
+        }
+
+        private BattleSpec BuildBattleSpec()
+        {
+            var battle = Rules.Battle;
+            var skills = new List<BattleUseSpec>();
+            foreach (var skill in Skills)
+            {
+                if (skill.Battle != null)
+                {
+                    skills.Add(new BattleUseSpec(skill.Id, skill.Battle));
+                }
+            }
+
+            var items = new List<BattleUseSpec>();
+            foreach (var item in Items)
+            {
+                if (item.Battle != null)
+                {
+                    items.Add(new BattleUseSpec(item.Id, item.Battle));
+                }
+            }
+
+            var enemies = new List<BattleEnemySpec>(Enemies.Count);
+            foreach (var enemy in Enemies)
+            {
+                enemies.Add(new BattleEnemySpec(enemy.Id, enemy.Actions, enemy.Drops, enemy.ElementRates));
+            }
+
+            var members = new List<BattleMemberSpec>(Members.Count);
+            foreach (var member in Members)
+            {
+                members.Add(new BattleMemberSpec(member.Id, member.ElementRates));
+            }
+
+            return new BattleSpec(battle.Formula, battle.EscapeChance, battle.TurnOrder, battle.Attack, battle.Statuses, skills, items, enemies, members);
         }
 
         private void CheckStat(ContentFile file, string at, string statId, string suffix = null)

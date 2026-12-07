@@ -130,6 +130,31 @@ namespace GameKit.Samples.Arena.Core.Tests.Net
         }
 
         [Test]
+        public void TheGuestSeesAMovingRobotMoveBetweenSnapshots()
+        {
+            using var pair = new Pair();
+            pair.Run(10);
+            pair.Run(20, guest: _forward);
+
+            // 30Hz のスナップショットを 60fps で出すので、補間しなければ動くのは 2 フレームに 1 度になる。
+            var moved = 0;
+            Assert.That(pair.Guest.View.TryGetRobot(NetSeats.GuestRobotId, out var previous), Is.True);
+            for (var frame = 0; frame < 40; frame++)
+            {
+                pair.Run(1, guest: _forward);
+                Assert.That(pair.Guest.View.TryGetRobot(NetSeats.GuestRobotId, out var pose), Is.True);
+                if (Vector3.Distance(pose.Position, previous.Position) > 1e-5f)
+                {
+                    moved++;
+                }
+
+                previous = pose;
+            }
+
+            Assert.That(moved, Is.GreaterThan(30));
+        }
+
+        [Test]
         public void BothSidesAgreeOnTheWinner()
         {
             using var pair = new Pair();

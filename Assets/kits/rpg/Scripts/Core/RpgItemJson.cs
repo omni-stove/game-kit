@@ -18,7 +18,7 @@ namespace Rpg.Core
         public static IReadOnlyList<string> EntryItemNames { get; } = new[]
         {
             ContentJsonParts.IdItem, ContentJsonParts.NameKeyItem, ContentJsonParts.DescriptionKeyItem, ContentJsonParts.IconIdItem,
-            PriceItem, MaxStackItem,
+            PriceItem, MaxStackItem, BattleJson.BattleItem,
         };
 
         public static IReadOnlyList<RpgItemSpec> Parse(string text, string sourceName)
@@ -35,7 +35,8 @@ namespace Rpg.Core
                 entry.ReadString(ContentJsonParts.DescriptionKeyItem, null),
                 entry.ReadString(ContentJsonParts.IconIdItem, null),
                 entry.ReadInt(PriceItem, RpgItemSpec.DefaultPrice),
-                entry.ReadInt(MaxStackItem, RpgItemSpec.DefaultMaxStack));
+                entry.ReadInt(MaxStackItem, RpgItemSpec.DefaultMaxStack),
+                BattleJson.ReadEffect(entry, BattleJson.BattleItem));
         }
     }
 }
