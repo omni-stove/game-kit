@@ -680,7 +680,6 @@ namespace Rts.Runtime
 
             public string FactionId { get; set; }
 
-            // 仮の形の色。差し替えたプレハブなら null。
             public StandInTint Tint { get; set; }
 
             public static GameObject ObjectOf(Piece piece)
