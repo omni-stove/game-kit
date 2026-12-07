@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using GameKit.Core;
 
 namespace Rpg.Core.Tests
 {
@@ -112,7 +113,7 @@ namespace Rpg.Core.Tests
 
         public static Content Read(Dictionary<ContentFile, string> files)
         {
-            return ContentJson.Read(file => new Source(
+            return ContentJson.Read(file => new ContentSource(
                 files.TryGetValue(file, out var text) ? text : null,
                 ContentFiles.ResourcePathOf(file) + ".json"));
         }

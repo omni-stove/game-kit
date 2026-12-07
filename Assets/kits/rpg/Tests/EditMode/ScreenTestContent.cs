@@ -118,12 +118,12 @@ namespace Rpg.Tests
 
         public static Content Read()
         {
-            return ContentJson.Read(file => new Source(TextOf(file), ContentFiles.ResourcePathOf(file) + ".json"));
+            return ContentJson.Read(file => new ContentSource(TextOf(file), ContentFiles.ResourcePathOf(file) + ".json"));
         }
 
         public static MenuSpec ReadMenu(Content content)
         {
-            return MenuJson.Read(content, new Source(Menu, MenuJson.ResourcePath + ".json"));
+            return MenuJson.Read(content, new ContentSource(Menu, MenuJson.ResourcePath + ".json"));
         }
 
         // ばらつきと会心を 0 にし、ダメージを式どおりの数にする。dance は戦闘での効き目を書かないスキル

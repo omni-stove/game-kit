@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace Rpg.Core.Tests
@@ -10,7 +11,7 @@ namespace Rpg.Core.Tests
         [Test]
         public void TheShippedFieldReadsAgainstTheShippedContent()
         {
-            var content = ContentJson.Read(ContentSource);
+            var content = ContentJson.Read(ContentFileSource);
             var field = FieldContentJson.Read(content, FieldSource);
 
             Assert.That(field.Field.Maps, Has.Count.EqualTo(content.Maps.Count));
@@ -23,7 +24,7 @@ namespace Rpg.Core.Tests
         [Test]
         public void ANewShippedGameStartsOnAFreeCell()
         {
-            var content = ContentJson.Read(ContentSource);
+            var content = ContentJson.Read(ContentFileSource);
             var game = new Game(content);
             var field = new Field(game, FieldContentJson.Read(content, FieldSource), 0);
             game.Modes.Register(field);
@@ -37,9 +38,9 @@ namespace Rpg.Core.Tests
         [Test]
         public void TheShopsAndInnsTheShippedEventsOpenAreInTheShippedMenu()
         {
-            var content = ContentJson.Read(ContentSource);
+            var content = ContentJson.Read(ContentFileSource);
             var field = FieldContentJson.Read(content, FieldSource);
-            var menu = MenuJson.Read(content, new Source(File.ReadAllText(PathOf(MenuJson.FileName)), MenuJson.ResourcePath + ".json"));
+            var menu = MenuJson.Read(content, new ContentSource(File.ReadAllText(PathOf(MenuJson.FileName)), MenuJson.ResourcePath + ".json"));
 
             Assert.DoesNotThrow(() => FieldContentJson.CheckFacilities(field, menu, FieldFiles.ResourcePathOf(FieldFile.Scripts) + ".json"));
         }
@@ -48,7 +49,7 @@ namespace Rpg.Core.Tests
         [Test]
         public void TheShopTheInnAndTheBossCanBeReachedFromTheStart()
         {
-            var content = ContentJson.Read(ContentSource);
+            var content = ContentJson.Read(ContentFileSource);
             var field = FieldContentJson.Read(content, FieldSource);
             var reached = Reachable(field.Field, content.Rules.Start.MapId, content.Rules.Start.X, content.Rules.Start.Y);
 
@@ -141,14 +142,14 @@ namespace Rpg.Core.Tests
             return mapId + ":" + x + "," + y;
         }
 
-        private static Source ContentSource(ContentFile file)
+        private static ContentSource ContentFileSource(ContentFile file)
         {
-            return new Source(File.ReadAllText(PathOf(ContentFiles.NameOf(file))), ContentFiles.ResourcePathOf(file) + ".json");
+            return new ContentSource(File.ReadAllText(PathOf(ContentFiles.NameOf(file))), ContentFiles.ResourcePathOf(file) + ".json");
         }
 
-        private static Source FieldSource(FieldFile file)
+        private static ContentSource FieldSource(FieldFile file)
         {
-            return new Source(File.ReadAllText(PathOf(FieldFiles.NameOf(file))), FieldFiles.ResourcePathOf(file) + ".json");
+            return new ContentSource(File.ReadAllText(PathOf(FieldFiles.NameOf(file))), FieldFiles.ResourcePathOf(file) + ".json");
         }
 
         // Unity はプロジェクトのルートで、dotnet は bin の下で走らせるので、両方から上へ探す。

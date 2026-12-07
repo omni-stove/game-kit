@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace TopDown.Core.Tests
@@ -71,11 +72,11 @@ namespace TopDown.Core.Tests
             var problems = new List<string>();
 
             var content = ContentJson.Read(
-                new Source("{}", "tuning.json"),
-                new Source("{}", "stamina.json"),
-                new Source("{}", "enemies.json"),
-                new Source("{}", "behaviors.json"),
-                new Source("{ \"wallThickness\": 0 }", "rooms.json"),
+                new ContentSource("{}", "tuning.json"),
+                new ContentSource("{}", "stamina.json"),
+                new ContentSource("{}", "enemies.json"),
+                new ContentSource("{}", "behaviors.json"),
+                new ContentSource("{ \"wallThickness\": 0 }", "rooms.json"),
                 problems);
             var arena = new Game(content).Arena;
 

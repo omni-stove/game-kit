@@ -169,11 +169,11 @@ namespace TopDown.Core.Tests
             var problems = new List<string>();
 
             var content = ContentJson.Read(
-                new Source("{ \"moveSpeed\": 9 }", "tuning.json"),
-                new Source(null, "stamina.json"),
-                new Source("{ \"enemies\": \"none\" }", "enemies.json"),
-                new Source("{}", "behaviors.json"),
-                new Source("{}", "rooms.json"),
+                new ContentSource("{ \"moveSpeed\": 9 }", "tuning.json"),
+                new ContentSource(null, "stamina.json"),
+                new ContentSource("{ \"enemies\": \"none\" }", "enemies.json"),
+                new ContentSource("{}", "behaviors.json"),
+                new ContentSource("{}", "rooms.json"),
                 problems);
 
             Assert.That(content.Spec.MoveSpeed, Is.EqualTo(9f), "a good file is used even when another is not");
@@ -181,8 +181,8 @@ namespace TopDown.Core.Tests
             Assert.That(content.Enemies, Is.SameAs(EnemyCatalog.Default));
             Assert.That(content.Behaviors, Is.EqualTo(Brain.DefaultTrees), "a file with no trees falls back to the default trees");
             Assert.That(problems, Has.Count.EqualTo(2));
-            Assert.That(problems[0], Does.Contain("stamina.json"));
-            Assert.That(problems[1], Does.Contain("enemies.json"));
+            Assert.That(problems[0], Is.EqualTo("[TopDown] no 'stamina.json' was found; using the built-in defaults"));
+            Assert.That(problems[1], Does.StartWith("[TopDown] ").And.Contain("enemies.json").And.EndWith("; using the built-in defaults"));
         }
 
         [Test]
@@ -191,11 +191,11 @@ namespace TopDown.Core.Tests
             var problems = new List<string>();
 
             var content = ContentJson.Read(
-                new Source("{}", "tuning.json"),
-                new Source("{}", "stamina.json"),
-                new Source("{ \"enemies\": [ { \"id\": \"orphan\" } ] }", "enemies.json"),
-                new Source("{}", "behaviors.json"),
-                new Source("{}", "rooms.json"),
+                new ContentSource("{}", "tuning.json"),
+                new ContentSource("{}", "stamina.json"),
+                new ContentSource("{ \"enemies\": [ { \"id\": \"orphan\" } ] }", "enemies.json"),
+                new ContentSource("{}", "behaviors.json"),
+                new ContentSource("{}", "rooms.json"),
                 problems);
 
             Assert.That(content, Is.SameAs(Content.Default));

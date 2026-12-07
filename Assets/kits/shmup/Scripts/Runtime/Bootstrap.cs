@@ -163,9 +163,9 @@ namespace Shmup.Runtime
             GameStarted?.Invoke(Game);
         }
 
-        private static Source Source(TextAsset asset, string resourcePath)
+        private static GameKit.Core.ContentSource Source(TextAsset asset, string resourcePath)
         {
-            return asset != null ? new Source(asset.text, asset.name) : new Source(null, "Resources/" + resourcePath + ".json");
+            return asset != null ? new GameKit.Core.ContentSource(asset.text, asset.name) : new GameKit.Core.ContentSource(null, "Resources/" + resourcePath + ".json");
         }
 
         private void Awake()

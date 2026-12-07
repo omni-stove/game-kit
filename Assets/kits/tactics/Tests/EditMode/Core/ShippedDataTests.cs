@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace Tactics.Core.Tests
@@ -123,9 +124,9 @@ namespace Tactics.Core.Tests
             }
         }
 
-        private static Source Source(string file)
+        private static ContentSource Source(string file)
         {
-            return new Source(File.ReadAllText(PathOf(file)), file);
+            return new ContentSource(File.ReadAllText(PathOf(file)), file);
         }
 
         // Unity はプロジェクトのルートで、dotnet は bin の下で走らせるので、両方から上へ探す。

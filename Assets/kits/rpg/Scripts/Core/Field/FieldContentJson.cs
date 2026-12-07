@@ -9,7 +9,7 @@ namespace Rpg.Core
     public static class FieldContentJson
     {
         public static FieldContent Read(
-            Content content, Func<FieldFile, Source> load, StoryCommandSet commands = null, StoryFlagRules flagRules = null)
+            Content content, Func<FieldFile, ContentSource> load, StoryCommandSet commands = null, StoryFlagRules flagRules = null)
         {
             if (content == null)
             {

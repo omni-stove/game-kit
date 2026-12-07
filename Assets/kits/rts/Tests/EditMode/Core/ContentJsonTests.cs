@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace Rts.Core.Tests
@@ -53,7 +54,7 @@ namespace Rts.Core.Tests
             var problems = new List<string>();
 
             var content = ContentJson.Read(
-                new Source(null, "Rts/rules"), Found("factions", "{}"), Found("terrain", "{}"), Found("resources", "{}"), Found("units", "{}"),
+                new ContentSource(null, "Rts/rules"), Found("factions", "{}"), Found("terrain", "{}"), Found("resources", "{}"), Found("units", "{}"),
                 Found("buildings", "{}"), Found("maps", "{}"), DefeatKinds.Standard(), problems);
 
             Assert.That(problems, Has.Count.EqualTo(1));
@@ -188,9 +189,9 @@ namespace Rts.Core.Tests
                 problems);
         }
 
-        private static Source Found(string file, string text)
+        private static ContentSource Found(string file, string text)
         {
-            return new Source(text, "Rts/" + file);
+            return new ContentSource(text, "Rts/" + file);
         }
     }
 }

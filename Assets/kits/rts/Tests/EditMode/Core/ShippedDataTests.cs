@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace Rts.Core.Tests
@@ -101,9 +102,9 @@ namespace Rts.Core.Tests
                 + " | " + string.Join(" ", start.Units.Select(p => p.TypeId + p.Cell));
         }
 
-        private static Source Shipped(string file)
+        private static ContentSource Shipped(string file)
         {
-            return new Source(Text(file), "Rts/" + file);
+            return new ContentSource(Text(file), "Rts/" + file);
         }
 
         private static string Text(string file)

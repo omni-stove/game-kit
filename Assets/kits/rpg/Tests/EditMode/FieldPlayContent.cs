@@ -169,7 +169,7 @@ namespace Rpg.Tests
                 { ContentFile.Troops, Troops },
                 { ContentFile.Rules, Rules },
             };
-            return ContentJson.Read(file => new Source(
+            return ContentJson.Read(file => new GameKit.Core.ContentSource(
                 files.TryGetValue(file, out var text) ? text : null,
                 ContentFiles.ResourcePathOf(file) + ".json"));
         }
@@ -181,7 +181,7 @@ namespace Rpg.Tests
                 { FieldFile.Field, FieldText },
                 { FieldFile.Scripts, ScriptsText },
             };
-            return FieldContentJson.Read(content, file => new Source(
+            return FieldContentJson.Read(content, file => new GameKit.Core.ContentSource(
                 files.TryGetValue(file, out var text) ? text : null,
                 FieldFiles.ResourcePathOf(file) + ".json"));
         }

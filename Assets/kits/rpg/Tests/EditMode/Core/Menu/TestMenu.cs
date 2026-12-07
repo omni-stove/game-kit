@@ -54,7 +54,7 @@ namespace Rpg.Core.Tests
 
         public static MenuSpec ReadSpec(Content content, string text)
         {
-            return MenuJson.Read(content, new Source(text, MenuJson.ResourcePath + ".json"));
+            return MenuJson.Read(content, new GameKit.Core.ContentSource(text, MenuJson.ResourcePath + ".json"));
         }
 
         public static MenuMode Start()

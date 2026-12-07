@@ -74,7 +74,7 @@ namespace Rts.Core
         }
 
         // 読めなければ既定値に戻し、既定値も内容に合わなければ何もしない経済に戻す。調整値の誤りで遊べなくならないよう止めずに続け、誤りは problems に残す。
-        public static RtsEconomySpec Read(Source source, Content content, ICollection<string> problems)
+        public static RtsEconomySpec Read(ContentSource source, Content content, ICollection<string> problems)
         {
             _ = content ?? throw new ArgumentNullException(nameof(content));
             _ = problems ?? throw new ArgumentNullException(nameof(problems));
