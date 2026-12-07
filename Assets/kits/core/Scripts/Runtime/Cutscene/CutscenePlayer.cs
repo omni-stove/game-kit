@@ -42,6 +42,9 @@ namespace GameKit.Runtime
         private InputAction _skipInput;
         private bool _enabledSkipInput;
         private int _shotIndex;
+        private bool _holdAfterEnd;
+        private bool _holding;
+        private Camera _heldCamera;
 
         public event Action<CutsceneSpec> Started;
 
@@ -49,13 +52,16 @@ namespace GameKit.Runtime
 
         public bool IsPlaying => _playback != null;
 
+        // カメラを保持を始める前の姿勢にまだ戻していない間 true。保持から続けて流している間も true のまま。
+        public bool IsHolding => _holding;
+
         public CutscenePlayback Playback => _playback;
 
         public CutsceneSpec CurrentSpec => _playback?.Spec;
 
         public bool CanSkip => _playback != null && _playback.CanSkip;
 
-        // 再生中に替えても、今のカットは始めたときのカメラのまま撮る (元の姿勢を戻す先がずれないようにするため)。
+        // 再生中や保持中に替えても、今のカットと保持は始めたときのカメラのまま撮る (元の姿勢を戻す先がずれないようにするため)。
         public Camera TargetCamera
         {
             get => _camera;
@@ -91,26 +97,28 @@ namespace GameKit.Runtime
 
         public bool Play(CutsceneSpec spec)
         {
+            return Play(spec, CutscenePlayOptions.Default);
+        }
+
+        // 範囲に無いショットの Id は ArgumentException で断る。
+        public bool Play(CutsceneSpec spec, CutscenePlayOptions options)
+        {
             if (spec == null)
             {
                 throw new ArgumentNullException(nameof(spec));
             }
 
-            // 無効の最中 (OnDisable の Finished) や非アクティブでは Update が来ず、始めたカットが終わらないため断る。
-            // isActiveAndEnabled は Edit Mode で OnEnable が走らないため常に false になる。
-            if (!enabled || !gameObject.activeInHierarchy)
+            if (options == null)
             {
-                Debug.LogWarning(CutsceneLog.PlayerInactive(spec), this);
+                throw new ArgumentNullException(nameof(options));
+            }
+
+            if (!CanStart(spec))
+            {
                 return false;
             }
 
-            if (IsPlaying)
-            {
-                Debug.LogWarning(CutsceneLog.AlreadyPlaying(_playback.Spec, spec), this);
-                return false;
-            }
-
-            var target = _camera != null ? _camera : Camera.main;
+            var target = ResolveCamera();
             if (target == null)
             {
                 Debug.LogError(CutsceneLog.NoCamera(spec), this);
@@ -118,22 +126,33 @@ namespace GameKit.Runtime
             }
 
             _anchors = CollectAnchors();
-            var motionScale = _accessibility.ReduceMotion ? _accessibility.ReducedMotionScale : 1f;
-            var playback = new CutscenePlayback(spec, LookUpAnchor, motionScale);
+            var startPose = options.BlendFromCamera ? PoseOf(target) : (CameraPose?)null;
+            CutscenePlayback playback;
+            try
+            {
+                playback = new CutscenePlayback(spec, LookUpAnchor, MotionScale(), options.FromShotId, options.ToShotId, startPose);
+            }
+            catch
+            {
+                _anchors = null;
+                throw;
+            }
 
             _playback = playback;
             _target = target;
             _cameraLost = false;
-            var targetTransform = target.transform;
-            _savedLocalPosition = targetTransform.localPosition;
-            _savedLocalRotation = targetTransform.localRotation;
-            _savedFov = target.fieldOfView;
+            _holdAfterEnd = options.Hold;
+            if (!_holding)
+            {
+                SaveCameraPose(target);
+            }
+
             _shotIndex = playback.ShotIndex;
             _reportedMissingAnchors.Clear();
 
-            RequestTimeScale(spec);
+            RequestTimeScale(spec, playback.DurationSeconds);
             EnableSkipInput(spec);
-            Debug.Log(CutsceneLog.Started(spec, target.name, motionScale, _requestedTimeScale), this);
+            Debug.Log(CutsceneLog.Started(playback, target.name, _requestedTimeScale, options.BlendFromCamera, options.Hold), this);
             ReportMissingAnchors();
             ApplyPose();
             Raise(Started, spec);
@@ -160,7 +179,116 @@ namespace GameKit.Runtime
                 return false;
             }
 
+            // 保持するときは終わりの姿勢で止めるので、戻す前でも終わりの姿勢を書いておく。
+            ShowEndPose();
             End(CutsceneEndReason.Skipped);
+            return true;
+        }
+
+        // ゲームの都合で今のカットをその場で終わりの姿勢にして終える。Skippable やスキップできない秒数を見ず、残りの字幕は出さない。
+        public bool FastForward()
+        {
+            if (_playback == null || !_playback.FastForward())
+            {
+                return false;
+            }
+
+            ShowEndPose();
+            End(CutsceneEndReason.FastForwarded);
+            return true;
+        }
+
+        // 保持していたカメラを、最初に保持を始める前の姿勢に戻す。再生中は、戻した直後にカットが書き直すので断る。
+        public bool Release()
+        {
+            if (_playback != null)
+            {
+                Debug.LogWarning(CutsceneLog.ReleaseRefused(_playback.Spec), this);
+                return false;
+            }
+
+            if (!_holding)
+            {
+                return false;
+            }
+
+            var camera = _heldCamera;
+            _holding = false;
+            _heldCamera = null;
+            if (camera == null)
+            {
+                Debug.LogWarning(CutsceneLog.HeldCameraLost(), this);
+                return true;
+            }
+
+            RestoreCameraPose(camera);
+            Debug.Log(CutsceneLog.Released(camera.name), this);
+            return true;
+        }
+
+        // セーブから戻ったときなどに、流さずにそのショットの終わりの姿勢へカメラを置いて保持する。目印を引けなければカメラを動かさず false を返す。
+        public bool HoldAt(CutsceneSpec spec, string shotId)
+        {
+            if (spec == null)
+            {
+                throw new ArgumentNullException(nameof(spec));
+            }
+
+            if (shotId == null)
+            {
+                throw new ArgumentNullException(nameof(shotId));
+            }
+
+            if (spec.FindShot(shotId) == null)
+            {
+                throw new ArgumentException("no shot '" + shotId + "' in " + spec.Id, nameof(shotId));
+            }
+
+            if (!CanStart(spec))
+            {
+                return false;
+            }
+
+            var target = ResolveCamera();
+            if (target == null)
+            {
+                Debug.LogError(CutsceneLog.NoCamera(spec), this);
+                return false;
+            }
+
+            var missing = new HashSet<string>(StringComparer.Ordinal);
+            CameraPose pose;
+            bool found;
+            _anchors = CollectAnchors();
+            try
+            {
+                found = CutscenePlayback.TryShotEndPose(spec, shotId, LookUpAnchor, out pose, MotionScale(), missing);
+            }
+            finally
+            {
+                _anchors = null;
+            }
+
+            foreach (var anchorId in missing)
+            {
+                Debug.LogWarning(CutsceneLog.MissingAnchor(spec, anchorId), this);
+            }
+
+            if (!found)
+            {
+                Debug.LogWarning(CutsceneLog.HoldFailed(spec, shotId), this);
+                return false;
+            }
+
+            if (!_holding)
+            {
+                SaveCameraPose(target);
+            }
+
+            _holding = true;
+            _heldCamera = target;
+            WritePose(target, pose);
+            Debug.Log(CutsceneLog.Holding(spec, shotId, target.name), this);
             return true;
         }
 
@@ -212,28 +340,24 @@ namespace GameKit.Runtime
 
         private void OnDisable()
         {
-            if (_playback == null)
+            // 無効になった後は Update が来ず、止めた時間とカメラが戻らないままになるので、ここで終わらせ、保持も解く。
+            if (_playback != null)
             {
-                return;
+                Debug.LogWarning(CutsceneLog.Disabled(_playback.Spec), this);
+                End(CutsceneEndReason.Skipped, false);
             }
 
-            // 無効になった後は Update が来ず、止めた時間とカメラが戻らないままになるので、ここで終わらせる。
-            Debug.LogWarning(CutsceneLog.Disabled(_playback.Spec), this);
-            End(CutsceneEndReason.Skipped);
+            if (_holding && _playback == null)
+            {
+                Release();
+            }
         }
 
         private void Step(float deltaSeconds)
         {
             var playback = _playback;
             playback.Advance(deltaSeconds);
-
-            if (playback.ShotIndex != _shotIndex)
-            {
-                var from = playback.Spec.Shots[_shotIndex].Id;
-                _shotIndex = playback.ShotIndex;
-                Debug.Log(CutsceneLog.ShotChanged(playback.Spec, from, playback.CurrentShotId, playback.ElapsedSeconds), this);
-            }
-
+            NoteShotChange(playback);
             ReportMissingAnchors();
             ApplyPose();
 
@@ -250,29 +374,139 @@ namespace GameKit.Runtime
             }
         }
 
-        private void End(CutsceneEndReason reason)
+        private void End(CutsceneEndReason reason, bool allowHold = true)
         {
             var playback = _playback;
             var target = _target;
             var spec = playback.Spec;
+            var holds = allowHold && _holdAfterEnd && target != null;
 
             // 受け手が Finished の中で次のカットを Play できるよう、先に片付ける。
             _playback = null;
             _target = null;
             _anchors = null;
+            _holdAfterEnd = false;
 
             CancelTimeScale(spec);
             DisableSkipInput();
-            if (target != null)
+            if (holds)
             {
-                var targetTransform = target.transform;
-                targetTransform.localPosition = _savedLocalPosition;
-                targetTransform.localRotation = _savedLocalRotation;
-                target.fieldOfView = _savedFov;
+                _holding = true;
+                _heldCamera = target;
+            }
+            else
+            {
+                _holding = false;
+                _heldCamera = null;
+                if (target != null)
+                {
+                    RestoreCameraPose(target);
+                }
             }
 
             Debug.Log(CutsceneLog.Finished(spec, reason, playback.ElapsedSeconds), this);
+            if (holds)
+            {
+                Debug.Log(CutsceneLog.Holding(spec, playback.CurrentShotId, target.name), this);
+            }
+
             Raise(Finished, spec, reason);
+        }
+
+        private void ShowEndPose()
+        {
+            NoteShotChange(_playback);
+            ReportMissingAnchors();
+            ApplyPose();
+        }
+
+        private void NoteShotChange(CutscenePlayback playback)
+        {
+            if (playback.ShotIndex == _shotIndex)
+            {
+                return;
+            }
+
+            var from = playback.Spec.Shots[_shotIndex].Id;
+            _shotIndex = playback.ShotIndex;
+            Debug.Log(CutsceneLog.ShotChanged(playback.Spec, from, playback.CurrentShotId, playback.ElapsedSeconds), this);
+        }
+
+        // 無効の最中 (OnDisable の Finished) や非アクティブでは Update が来ず、始めたカットが終わらず、保持も OnDisable で解けないため断る。
+        // isActiveAndEnabled は Edit Mode で OnEnable が走らないため常に false になる。
+        private bool CanStart(CutsceneSpec spec)
+        {
+            if (!enabled || !gameObject.activeInHierarchy)
+            {
+                Debug.LogWarning(CutsceneLog.PlayerInactive(spec), this);
+                return false;
+            }
+
+            if (IsPlaying)
+            {
+                Debug.LogWarning(CutsceneLog.AlreadyPlaying(_playback.Spec, spec), this);
+                return false;
+            }
+
+            return true;
+        }
+
+        private Camera ResolveCamera()
+        {
+            if (_holding)
+            {
+                if (_heldCamera != null)
+                {
+                    return _heldCamera;
+                }
+
+                // 保持していたカメラが壊されたら戻す先も無いので、保持を解いて撮るカメラを選び直す。
+                Debug.LogWarning(CutsceneLog.HeldCameraLost(), this);
+                _holding = false;
+                _heldCamera = null;
+            }
+
+            return _camera != null ? _camera : Camera.main;
+        }
+
+        private float MotionScale()
+        {
+            return _accessibility.ReduceMotion ? _accessibility.ReducedMotionScale : 1f;
+        }
+
+        private void SaveCameraPose(Camera target)
+        {
+            var targetTransform = target.transform;
+            _savedLocalPosition = targetTransform.localPosition;
+            _savedLocalRotation = targetTransform.localRotation;
+            _savedFov = target.fieldOfView;
+        }
+
+        private void RestoreCameraPose(Camera target)
+        {
+            var targetTransform = target.transform;
+            targetTransform.localPosition = _savedLocalPosition;
+            targetTransform.localRotation = _savedLocalRotation;
+            target.fieldOfView = _savedFov;
+        }
+
+        private static CameraPose PoseOf(Camera camera)
+        {
+            var t = camera.transform;
+            var position = t.position;
+            var rotation = t.rotation;
+            return new CameraPose(
+                new System.Numerics.Vector3(position.x, position.y, position.z),
+                new System.Numerics.Quaternion(rotation.x, rotation.y, rotation.z, rotation.w),
+                camera.fieldOfView);
+        }
+
+        private static void WritePose(Camera camera, CameraPose pose)
+        {
+            camera.transform.SetPositionAndRotation(
+                new Vector3(pose.Position.X, pose.Position.Y, pose.Position.Z),
+                new Quaternion(pose.Rotation.X, pose.Rotation.Y, pose.Rotation.Z, pose.Rotation.W));
+            camera.fieldOfView = pose.Fov;
         }
 
         private void ApplyPose()
@@ -294,11 +528,7 @@ namespace GameKit.Runtime
                 return;
             }
 
-            var pose = _playback.Current;
-            _target.transform.SetPositionAndRotation(
-                new Vector3(pose.Position.X, pose.Position.Y, pose.Position.Z),
-                new Quaternion(pose.Rotation.X, pose.Rotation.Y, pose.Rotation.Z, pose.Rotation.W));
-            _target.fieldOfView = pose.Fov;
+            WritePose(_target, _playback.Current);
         }
 
         private void ReportMissingAnchors()
@@ -348,7 +578,7 @@ namespace GameKit.Runtime
             return false;
         }
 
-        private void RequestTimeScale(CutsceneSpec spec)
+        private void RequestTimeScale(CutsceneSpec spec, float seconds)
         {
             _requestedTimeScale = false;
             if (!spec.StopsTime)
@@ -357,7 +587,7 @@ namespace GameKit.Runtime
             }
 
             var scale = _timeScale >= DefaultTimeScale && _timeScale <= TimeScaleArbitration.NormalScale ? _timeScale : DefaultTimeScale;
-            var refusal = TimeScaleArbiter.Request(spec.TimeScaleReason, scale, spec.TotalSeconds + _timeScaleMarginSeconds);
+            var refusal = TimeScaleArbiter.Request(spec.TimeScaleReason, scale, seconds + _timeScaleMarginSeconds);
             if (refusal == TimeScaleRefusal.None)
             {
                 _requestedTimeScale = true;

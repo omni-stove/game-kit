@@ -12,6 +12,11 @@ namespace GameKit.Core.Tests
         private static readonly string[] _lineA = { "line.a" };
         private static readonly string[] _lineB = { "line.b" };
         private static readonly string[] _goneIds = { "gone" };
+        private static readonly string[] _at05 = { "at.0.5" };
+        private static readonly string[] _at1 = { "at.1" };
+        private static readonly string[] _at25 = { "at.2.5" };
+        private static readonly string[] _at3 = { "at.3" };
+        private static readonly string[] _at4 = { "at.4" };
 
         // sin 45° = cos 45°
         private const float _half = 0.70710678f;
@@ -317,6 +322,294 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void TheWholeCutsceneIsTheDefaultRange()
+        {
+            var playback = Play(ThreeShots());
+
+            Assert.That(playback.FirstShotIndex, Is.EqualTo(0));
+            Assert.That(playback.LastShotIndex, Is.EqualTo(2));
+            Assert.That(playback.StartSeconds, Is.EqualTo(0f));
+            Assert.That(playback.DurationSeconds, Is.EqualTo(4f));
+        }
+
+        [Test]
+        public void ARangePlaysOnlyItsShots()
+        {
+            var playback = new CutscenePlayback(ThreeShots(), Lookup, fromShotId: "second", toShotId: "second");
+
+            Assert.That(playback.FirstShotIndex, Is.EqualTo(1));
+            Assert.That(playback.LastShotIndex, Is.EqualTo(1));
+            Assert.That(playback.StartSeconds, Is.EqualTo(1f));
+            Assert.That(playback.DurationSeconds, Is.EqualTo(2f));
+            Assert.That(playback.ElapsedSeconds, Is.EqualTo(0f));
+            Assert.That(playback.ShotIndex, Is.EqualTo(1));
+            Assert.That(playback.CurrentShotId, Is.EqualTo("second"));
+            AssertPosition(new Vector3(10f, 0f, 0f), playback.Current);
+            Assert.That(playback.Current.Fov, Is.EqualTo(70f));
+
+            playback.Advance(1.5f);
+            Assert.That(playback.IsFinished, Is.False);
+            Assert.That(playback.CurrentShotId, Is.EqualTo("second"));
+
+            playback.Advance(1f);
+            Assert.That(playback.IsFinished, Is.True);
+            Assert.That(playback.ElapsedSeconds, Is.EqualTo(2f));
+            Assert.That(playback.CurrentShotId, Is.EqualTo("second"));
+            AssertPosition(new Vector3(10f, 0f, 0f), playback.Current);
+        }
+
+        [Test]
+        public void ARangeLeftOpenRunsToTheEndOrFromTheStart()
+        {
+            var tail = new CutscenePlayback(ThreeShots(), Lookup, fromShotId: "second");
+            Assert.That(tail.LastShotIndex, Is.EqualTo(2));
+            Assert.That(tail.DurationSeconds, Is.EqualTo(3f));
+            tail.Advance(2f);
+            Assert.That(tail.CurrentShotId, Is.EqualTo("third"));
+
+            var head = new CutscenePlayback(ThreeShots(), Lookup, toShotId: "second");
+            Assert.That(head.FirstShotIndex, Is.EqualTo(0));
+            Assert.That(head.DurationSeconds, Is.EqualTo(3f));
+            head.Advance(5f);
+            Assert.That(head.IsFinished, Is.True);
+            Assert.That(head.CurrentShotId, Is.EqualTo("second"));
+        }
+
+        [Test]
+        public void TheFirstShotOfARangeDoesNotBlendFromTheShotBeforeIt()
+        {
+            var spec = Spec(
+                new CameraShot("first", "a", 1f),
+                new CameraShot("second", "b", 2f, blend: new CameraBlend(CameraBlendKind.Linear, 1f), shakeTrauma: 0.6f));
+
+            var playback = new CutscenePlayback(spec, Lookup, fromShotId: "second");
+
+            Assert.That(playback.IsBlending, Is.False);
+            AssertPosition(new Vector3(10f, 0f, 0f), playback.Current);
+            Assert.That(playback.ShakeTrauma, Is.EqualTo(0.6f).Within(_tolerance));
+        }
+
+        [Test]
+        public void ARangeSendsOnlyTheSubtitlesOfItsShots()
+        {
+            // 境目ちょうどの字幕は後ろのショットのもの。カットの終わりちょうどの字幕は最後のショットのもの。
+            var spec = new CutsceneSpec(
+                "test",
+                ThreeShots().Shots,
+                unskippableSeconds: 0f,
+                subtitles: new[]
+                {
+                    new CutsceneSubtitle("at.0.5", 0.5f),
+                    new CutsceneSubtitle("at.1", 1f),
+                    new CutsceneSubtitle("at.2.5", 2.5f),
+                    new CutsceneSubtitle("at.3", 3f),
+                    new CutsceneSubtitle("at.4", 4f),
+                });
+
+            var middle = new CutscenePlayback(spec, Lookup, fromShotId: "second", toShotId: "second");
+            middle.Advance(0f);
+            Assert.That(KeysOf(middle.DueSubtitles), Is.EqualTo(_at1));
+            middle.Advance(1f);
+            Assert.That(middle.DueSubtitles, Is.Empty);
+            middle.Advance(0.5f);
+            Assert.That(KeysOf(middle.DueSubtitles), Is.EqualTo(_at25));
+            middle.Advance(5f);
+            Assert.That(middle.IsFinished, Is.True);
+            Assert.That(middle.DueSubtitles, Is.Empty);
+
+            var last = new CutscenePlayback(spec, Lookup, fromShotId: "third");
+            last.Advance(0f);
+            Assert.That(KeysOf(last.DueSubtitles), Is.EqualTo(_at3));
+            last.Advance(1f);
+            Assert.That(KeysOf(last.DueSubtitles), Is.EqualTo(_at4));
+
+            var first = new CutscenePlayback(spec, Lookup, toShotId: "first");
+            first.Advance(1f);
+            Assert.That(KeysOf(first.DueSubtitles), Is.EqualTo(_at05));
+            Assert.That(first.IsFinished, Is.True);
+        }
+
+        [Test]
+        public void ABadRangeIsRefused()
+        {
+            var spec = ThreeShots();
+
+            var unknownFrom = Assert.Throws<ArgumentException>(() => new CutscenePlayback(spec, Lookup, fromShotId: "missing"));
+            Assert.That(unknownFrom.ParamName, Is.EqualTo("fromShotId"));
+
+            var unknownTo = Assert.Throws<ArgumentException>(() => new CutscenePlayback(spec, Lookup, toShotId: "Second"));
+            Assert.That(unknownTo.ParamName, Is.EqualTo("toShotId"));
+
+            var reversed = Assert.Throws<ArgumentException>(() => new CutscenePlayback(spec, Lookup, fromShotId: "third", toShotId: "first"));
+            Assert.That(reversed.ParamName, Is.EqualTo("toShotId"));
+        }
+
+        [Test]
+        public void AStartPoseBlendsIntoTheFirstShotWithItsBlend()
+        {
+            var spec = Spec(new CameraShot("only", "b", 2f, blend: new CameraBlend(CameraBlendKind.Linear, 1f), shakeTrauma: 0.8f));
+            var start = new CameraPose(new Vector3(0f, 0f, -10f), Quaternion.Identity, 30f);
+
+            var playback = new CutscenePlayback(spec, Lookup, startPose: start);
+
+            Assert.That(playback.HasPose, Is.True);
+            Assert.That(playback.IsBlending, Is.True);
+            AssertPosition(new Vector3(0f, 0f, -10f), playback.Current);
+            Assert.That(playback.Current.Fov, Is.EqualTo(30f).Within(_tolerance));
+            Assert.That(playback.ShakeTrauma, Is.EqualTo(0f).Within(_tolerance));
+
+            playback.Advance(0.5f);
+            AssertPosition(new Vector3(5f, 0f, -5f), playback.Current);
+            Assert.That(playback.Current.Fov, Is.EqualTo(45f).Within(_tolerance));
+            Assert.That(playback.ShakeTrauma, Is.EqualTo(0.4f).Within(_tolerance));
+
+            playback.Advance(0.5f);
+            Assert.That(playback.IsBlending, Is.False);
+            AssertPosition(new Vector3(10f, 0f, 0f), playback.Current);
+            Assert.That(playback.Current.Fov, Is.EqualTo(60f).Within(_tolerance));
+            Assert.That(playback.ShakeTrauma, Is.EqualTo(0.8f).Within(_tolerance));
+        }
+
+        [Test]
+        public void AStartPoseBlendsIntoTheFirstShotOfARange()
+        {
+            var spec = Spec(
+                new CameraShot("first", "a", 1f),
+                new CameraShot("second", "b", 2f, blend: new CameraBlend(CameraBlendKind.Linear, 1f)));
+            var start = new CameraPose(new Vector3(0f, 0f, -10f), Quaternion.Identity, 60f);
+
+            var playback = new CutscenePlayback(spec, Lookup, fromShotId: "second", startPose: start);
+            playback.Advance(0.5f);
+
+            AssertPosition(new Vector3(5f, 0f, -5f), playback.Current);
+        }
+
+        [Test]
+        public void AStartPoseIsCutAwayFromWhenTheShotCuts()
+        {
+            var start = new CameraPose(new Vector3(0f, 0f, -10f), Quaternion.Identity, 30f);
+
+            var playback = new CutscenePlayback(Spec(new CameraShot("only", "b", 2f, fov: 70f)), Lookup, startPose: start);
+
+            Assert.That(playback.IsBlending, Is.False);
+            AssertPosition(new Vector3(10f, 0f, 0f), playback.Current);
+            Assert.That(playback.Current.Fov, Is.EqualTo(70f));
+        }
+
+        [Test]
+        public void AStartPoseIsHeldWhileTheFirstAnchorIsMissing()
+        {
+            var start = new CameraPose(new Vector3(0f, 0f, -10f), Quaternion.Identity, 30f);
+            var spec = Spec(new CameraShot("only", "gone", 2f, blend: new CameraBlend(CameraBlendKind.Linear, 1f)));
+
+            var playback = new CutscenePlayback(spec, Lookup, startPose: start);
+            playback.Advance(0.5f);
+
+            Assert.That(playback.HasPose, Is.True);
+            AssertPosition(new Vector3(0f, 0f, -10f), playback.Current);
+            Assert.That(playback.MissingAnchorIds, Is.EquivalentTo(_goneIds));
+        }
+
+        [Test]
+        public void FastForwardEndsAtTheLastPoseEvenWhenSkipIsRefused()
+        {
+            var spec = new CutsceneSpec(
+                "test",
+                ThreeShots().Shots,
+                skippable: false,
+                unskippableSeconds: 4f,
+                subtitles: new[] { new CutsceneSubtitle("line.a", 0f), new CutsceneSubtitle("line.b", 3f) });
+            var playback = Play(spec);
+            playback.Advance(0f);
+            Assert.That(KeysOf(playback.DueSubtitles), Is.EqualTo(_lineA));
+
+            Assert.That(playback.Skip(), Is.False);
+            Assert.That(playback.FastForward(), Is.True);
+
+            Assert.That(playback.IsFinished, Is.True);
+            Assert.That(playback.WasSkipped, Is.False);
+            Assert.That(playback.WasFastForwarded, Is.True);
+            Assert.That(playback.ElapsedSeconds, Is.EqualTo(4f));
+            Assert.That(playback.CurrentShotId, Is.EqualTo("third"));
+            AssertPosition(new Vector3(0f, 0f, 10f), playback.Current);
+            Assert.That(playback.DueSubtitles, Is.Empty);
+
+            playback.Advance(1f);
+            Assert.That(playback.DueSubtitles, Is.Empty);
+            Assert.That(playback.FastForward(), Is.False);
+        }
+
+        [Test]
+        public void FastForwardStopsAtTheEndOfTheRange()
+        {
+            var playback = new CutscenePlayback(ThreeShots(), Lookup, toShotId: "second");
+
+            Assert.That(playback.FastForward(), Is.True);
+
+            Assert.That(playback.ElapsedSeconds, Is.EqualTo(3f));
+            Assert.That(playback.CurrentShotId, Is.EqualTo("second"));
+            AssertPosition(new Vector3(10f, 0f, 0f), playback.Current);
+        }
+
+        [Test]
+        public void ASkippedPlaybackIsNotFastForwarded()
+        {
+            var playback = Play(ThreeShots());
+
+            Assert.That(playback.Skip(), Is.True);
+
+            Assert.That(playback.WasSkipped, Is.True);
+            Assert.That(playback.WasFastForwarded, Is.False);
+            Assert.That(playback.FastForward(), Is.False);
+        }
+
+        [Test]
+        public void TheShotEndPoseIsWhereThatShotStops()
+        {
+            var spec = Spec(
+                new CameraShot("first", "b", 1f),
+                new CameraShot("push", "a", 2f, motion: new CameraShotMotion(CameraShotMotionKind.Dolly, 4f), blend: new CameraBlend(CameraBlendKind.Linear, 1f), fov: 35f),
+                new CameraShot("after", "t", 1f));
+
+            Assert.That(CutscenePlayback.TryShotEndPose(spec, "push", Lookup, out var pose), Is.True);
+            AssertPosition(new Vector3(0f, 0f, 4f), pose);
+            AssertForward(Vector3.UnitZ, pose);
+            Assert.That(pose.Fov, Is.EqualTo(35f));
+
+            Assert.That(CutscenePlayback.TryShotEndPose(spec, "push", Lookup, out var reduced, 0.5f), Is.True);
+            AssertPosition(new Vector3(0f, 0f, 2f), reduced);
+
+            // 再生してそのショットで終えたときの姿勢と同じ。
+            var played = new CutscenePlayback(spec, Lookup, toShotId: "push");
+            played.Advance(3f);
+            AssertPosition(pose.Position, played.Current);
+        }
+
+        [Test]
+        public void TheShotEndPoseIsNotFoundWithoutItsAnchor()
+        {
+            var spec = Spec(new CameraShot("first", "a", 1f), new CameraShot("lost", "gone", 1f));
+            var missing = new HashSet<string>(StringComparer.Ordinal);
+
+            Assert.That(CutscenePlayback.TryShotEndPose(spec, "lost", Lookup, out _, missingAnchorIds: missing), Is.False);
+            Assert.That(missing, Is.EquivalentTo(_goneIds));
+        }
+
+        [Test]
+        public void TheShotEndPoseRefusesBadArguments()
+        {
+            var spec = ThreeShots();
+
+            Assert.Throws<ArgumentNullException>(() => CutscenePlayback.TryShotEndPose(null, "first", Lookup, out _));
+            Assert.Throws<ArgumentNullException>(() => CutscenePlayback.TryShotEndPose(spec, null, Lookup, out _));
+            Assert.Throws<ArgumentNullException>(() => CutscenePlayback.TryShotEndPose(spec, "first", null, out _));
+            Assert.Throws<ArgumentOutOfRangeException>(() => CutscenePlayback.TryShotEndPose(spec, "first", Lookup, out _, 2f));
+
+            var unknown = Assert.Throws<ArgumentException>(() => CutscenePlayback.TryShotEndPose(spec, "missing", Lookup, out _));
+            Assert.That(unknown.ParamName, Is.EqualTo("shotId"));
+        }
+
+        [Test]
         public void LookRotationPutsForwardOnTheGivenDirection()
         {
             AssertForward(Vector3.UnitZ, new CameraPose(Vector3.Zero, CutscenePlayback.LookRotation(new Vector3(0f, 0f, 5f)), 60f));
@@ -340,6 +633,14 @@ namespace GameKit.Core.Tests
         private static CutsceneSpec Spec(params CameraShot[] shots)
         {
             return new CutsceneSpec("test", shots, unskippableSeconds: 0f);
+        }
+
+        private static CutsceneSpec ThreeShots()
+        {
+            return Spec(
+                new CameraShot("first", "a", 1f, fov: 40f),
+                new CameraShot("second", "b", 2f, fov: 70f),
+                new CameraShot("third", "t", 1f));
         }
 
         private static CutscenePlayback Play(CutsceneSpec spec, float motionScale = 1f)
