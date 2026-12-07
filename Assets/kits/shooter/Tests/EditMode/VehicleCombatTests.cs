@@ -137,6 +137,46 @@ namespace Shooter.Tests.EditMode
                 "the weapons must match the mounts");
         }
 
+        [Test]
+        public void ConfiguringTheDefinitionAgainBringsBackTheDefinitionsBlast()
+        {
+            var vehicle = NewVehicle("Car");
+            var definition = NewDefinition();
+            var seats = new[] { new VehicleSeatSpec(VehicleSeatRole.Driver) };
+            var blast = new ExplosionSpec(new ExplosionDamage(90, 6f, 1f), 40);
+            vehicle.Configure(definition);
+            vehicle.Configure(new VehicleCombatSpec(new VehicleSpec("car", 300, seats), null, blast));
+            Assert.That(VehicleCombat.Of(vehicle).Spec.WreckExplosion, Is.SameAs(blast));
+
+            vehicle.Configure(vehicle.Definition);
+
+            Assert.That(VehicleCombat.Of(vehicle).Spec.WreckExplosion, Is.Not.SameAs(blast));
+            Assert.That(VehicleCombat.Of(vehicle).Spec.WreckExplosion.Damage.MaxDamage, Is.EqualTo(definition.ExplosionMaxDamage));
+        }
+
+        [Test]
+        public void ConfiguringAChangedDefinitionAgainReadsTheNewBlast()
+        {
+            var vehicle = NewVehicle("Car");
+            var definition = NewDefinition();
+            vehicle.Configure(definition);
+            Assert.That(VehicleCombat.Of(vehicle).Spec.WreckExplosion.Damage.MaxDamage, Is.EqualTo(definition.ExplosionMaxDamage));
+
+            definition.ExplosionMaxDamage = 300;
+            vehicle.Configure(definition);
+
+            Assert.That(VehicleCombat.Of(vehicle).Spec.WreckExplosion.Damage.MaxDamage, Is.EqualTo(300));
+        }
+
+        private VehicleDefinition NewDefinition()
+        {
+            var definition = ScriptableObject.CreateInstance<VehicleDefinition>();
+            _created.Add(definition);
+            definition.Id = "car";
+            definition.MaxHealth = 100;
+            return definition;
+        }
+
         private Vehicle NewVehicle(string name)
         {
             var root = new GameObject(name);
