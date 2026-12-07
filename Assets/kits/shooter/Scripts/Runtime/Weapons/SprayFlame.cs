@@ -1,4 +1,5 @@
 using System;
+using GameKit.Runtime;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
@@ -147,7 +148,7 @@ namespace Shooter.Runtime
         {
             if (_visual != null)
             {
-                DestroyVisual(_visual);
+                UnityObjects.DestroySafely(_visual);
             }
         }
 
@@ -155,7 +156,7 @@ namespace Shooter.Runtime
         {
             if (_visual != null)
             {
-                DestroyVisual(_visual);
+                UnityObjects.DestroySafely(_visual);
             }
 
             _resolved = true;
@@ -275,19 +276,6 @@ namespace Shooter.Runtime
             }
 
             return _unownedHost;
-        }
-
-        // 試験は Play せずに火炎を作るので、Play 中でなければ Destroy が使えない。
-        private static void DestroyVisual(Object visual)
-        {
-            if (Application.isPlaying)
-            {
-                Destroy(visual);
-            }
-            else
-            {
-                DestroyImmediate(visual);
-            }
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

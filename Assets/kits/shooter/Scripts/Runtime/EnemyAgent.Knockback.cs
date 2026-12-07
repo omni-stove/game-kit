@@ -1,5 +1,6 @@
 using System;
 using GameKit.Runtime;
+using GameKit.World;
 using Shooter.Core;
 using UnityEngine;
 using UnityEngine.AI;
@@ -217,7 +218,7 @@ namespace Shooter.Runtime
 
             _lastFinitePosition = transform.position;
 
-            var snapped = HorizontalDistance(ground, to) > KnockbackSnapHorizontalTolerance
+            var snapped = WorldGeometry.HorizontalDistance(ground.ToNumerics(), to.ToNumerics()) > KnockbackSnapHorizontalTolerance
                 || Mathf.Abs(ground.y - to.y) > KnockbackSnapVerticalTolerance;
             Debug.Log(
                 snapped

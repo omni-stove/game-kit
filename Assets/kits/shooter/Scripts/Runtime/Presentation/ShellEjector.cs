@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -365,14 +366,7 @@ namespace Shooter.Runtime
             if (_poolRoot != null)
             {
                 // 部品はすべてこの下にあるので、親ごと消せば残らない。
-                if (Application.isPlaying)
-                {
-                    Destroy(_poolRoot.gameObject);
-                }
-                else
-                {
-                    DestroyImmediate(_poolRoot.gameObject);
-                }
+                UnityObjects.DestroySafely(_poolRoot.gameObject);
             }
 
             _poolRoot = null;

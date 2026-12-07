@@ -248,7 +248,7 @@ namespace Shooter.Runtime
         {
             foreach (var material in materials)
             {
-                DestroySafely(material);
+                UnityObjects.DestroySafely(material);
             }
 
             materials.Clear();
@@ -355,23 +355,5 @@ namespace Shooter.Runtime
         private static float SafeDivide(float value, float divisor)
         {
             return Mathf.Abs(divisor) > 1e-6f ? value / divisor : value;
-        }
-
-        private static void DestroySafely(UnityEngine.Object target)
-        {
-            if (target == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
-            }
-        }
-    }
+        }    }
 }

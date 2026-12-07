@@ -1,3 +1,4 @@
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -129,14 +130,7 @@ namespace Shooter.Runtime
                 return;
             }
 
-            if (Application.isPlaying)
-            {
-                Destroy(_placeholder);
-            }
-            else
-            {
-                DestroyImmediate(_placeholder);
-            }
+            UnityObjects.DestroySafely(_placeholder);
 
             _placeholder = null;
         }

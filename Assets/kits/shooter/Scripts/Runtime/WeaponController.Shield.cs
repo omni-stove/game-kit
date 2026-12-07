@@ -124,14 +124,7 @@ namespace Shooter.Runtime
             // Destroy はフレームの終わりまで待つので、同じフレームの後の弾を止めないよう先に切る。
             var plate = held.gameObject;
             plate.SetActive(false);
-            if (Application.isPlaying)
-            {
-                Destroy(plate);
-            }
-            else
-            {
-                DestroyImmediate(plate);
-            }
+            UnityObjects.DestroySafely(plate);
         }
 
         // 持ち主が何で動くか (PlayerController・NavMeshAgent・CharacterController) によらず、サーバーと同じく tick ごとの位置の差から速さを出す。

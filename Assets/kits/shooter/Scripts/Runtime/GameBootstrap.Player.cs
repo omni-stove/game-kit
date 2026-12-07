@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -83,7 +84,7 @@ namespace Shooter.Runtime
             }
             catch
             {
-                DestroySafely(player);
+                UnityObjects.DestroySafely(player);
                 throw;
             }
 
@@ -132,7 +133,7 @@ namespace Shooter.Runtime
             player.transform.SetPositionAndRotation(SpawnPosition(tuning.Height), Quaternion.identity);
 
             // CharacterController 自体がカプセルのコライダーなので、プリミティブ付属のコライダーは二重になる。
-            DestroySafely(player.GetComponent<CapsuleCollider>());
+            UnityObjects.DestroySafely(player.GetComponent<CapsuleCollider>());
 
             controller = player.AddComponent<CharacterController>();
             controller.height = tuning.Height;

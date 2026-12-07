@@ -1,4 +1,7 @@
 using System;
+using GameKit.Core;
+using GameKit.Runtime;
+using GameKit.World;
 using UnityEngine;
 
 namespace Shooter.Runtime
@@ -12,14 +15,14 @@ namespace Shooter.Runtime
             float? yawDegrees = null,
             bool? crouched = null)
         {
-            RequireFinite(displacement, nameof(displacement));
-            RequireFinite(velocity, nameof(velocity));
+            SpecGuard.Finite(displacement.ToNumerics(), nameof(displacement));
+            SpecGuard.Finite(velocity.ToNumerics(), nameof(velocity));
             if (position.HasValue)
             {
-                RequireFinite(position.Value, nameof(position));
+                SpecGuard.Finite(position.Value.ToNumerics(), nameof(position));
             }
 
-            if (yawDegrees.HasValue && !IsFinite(yawDegrees.Value))
+            if (yawDegrees.HasValue && !WorldGeometry.IsFinite(yawDegrees.Value))
             {
                 throw new ArgumentException("yawDegrees must be finite", nameof(yawDegrees));
             }
@@ -44,19 +47,6 @@ namespace Shooter.Runtime
         public static MovementOverrideStep Move(Vector3 displacement, Vector3 velocity)
         {
             return new MovementOverrideStep(displacement, velocity);
-        }
-
-        private static void RequireFinite(Vector3 value, string paramName)
-        {
-            if (!IsFinite(value.x) || !IsFinite(value.y) || !IsFinite(value.z))
-            {
-                throw new ArgumentException($"{paramName} must be finite: {value}", paramName);
-            }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

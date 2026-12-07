@@ -1,4 +1,5 @@
 using System;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -96,8 +97,8 @@ namespace Shooter.Runtime
                 _presentation.WeaponModel = null;
             }
 
-            DestroySafely(_root != null ? _root.gameObject : null);
-            DestroySafely(_material);
+            UnityObjects.DestroySafely(_root != null ? _root.gameObject : null);
+            UnityObjects.DestroySafely(_material);
         }
 
         private void LateUpdate()
@@ -255,23 +256,5 @@ namespace Shooter.Runtime
         private static MockPartPose Blend(MockPartPose from, MockPartPose to, float t)
         {
             return new MockPartPose(Vector3.Lerp(from.Position, to.Position, t), Quaternion.Slerp(from.Rotation, to.Rotation, t));
-        }
-
-        private static void DestroySafely(UnityEngine.Object target)
-        {
-            if (target == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
-            }
-        }
-    }
+        }    }
 }

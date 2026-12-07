@@ -282,7 +282,7 @@ namespace Shooter.Runtime
         private void Despawn()
         {
             _flight = null;
-            DestroySafely(gameObject);
+            UnityObjects.DestroySafely(gameObject);
         }
 
         // 見た目の参照が空のときだけ使う。円柱の軸 (Y) を飛ぶ向き (Z) に寝かせた細い棒にする。
@@ -291,25 +291,11 @@ namespace Shooter.Runtime
             var root = new GameObject();
             var rod = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             rod.name = RodName;
-            DestroySafely(rod.GetComponent<Collider>());
+            UnityObjects.DestroySafely(rod.GetComponent<Collider>());
             rod.transform.SetParent(root.transform, false);
             rod.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             rod.transform.localPosition = new Vector3(0f, 0f, -RodLength / 2f);
             rod.transform.localScale = new Vector3(RodThickness, RodLength / 2f, RodThickness);
             return root;
-        }
-
-        // 再生していない EditMode のテストでも弾を消せるよう、Destroy が使えないときは即座に消す。
-        private static void DestroySafely(Object target)
-        {
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
-            }
-        }
-    }
+        }    }
 }

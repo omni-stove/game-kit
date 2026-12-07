@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using GameKit.Runtime;
+using GameKit.World;
 using UnityEngine;
 
 namespace Shooter.Runtime
@@ -107,7 +108,7 @@ namespace Shooter.Runtime
                 }
 
                 var offset = entry.LeftHandBodyOffset;
-                if (!IsFinite(offset.x) || !IsFinite(offset.y) || !IsFinite(offset.z))
+                if (!WorldGeometry.IsFinite(offset.ToNumerics()))
                 {
                     problems.Add($"{label} left-hand body offset is not finite");
                 }
@@ -117,11 +118,6 @@ namespace Shooter.Runtime
             {
                 throw new PresentationCatalogException($"weapon extras catalog '{source}': {string.Join("; ", problems)}");
             }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

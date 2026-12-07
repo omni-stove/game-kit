@@ -495,10 +495,10 @@ namespace Shooter.Runtime
         public void Dismantle()
         {
             UnsubscribeWeapon();
-            DestroySafely(_bodyRoot != null ? _bodyRoot.gameObject : null);
-            DestroySafely(_viewModelRoot != null ? _viewModelRoot.gameObject : null);
-            DestroySafely(_bodyMaterial);
-            DestroySafely(_gunMaterial);
+            UnityObjects.DestroySafely(_bodyRoot != null ? _bodyRoot.gameObject : null);
+            UnityObjects.DestroySafely(_viewModelRoot != null ? _viewModelRoot.gameObject : null);
+            UnityObjects.DestroySafely(_bodyMaterial);
+            UnityObjects.DestroySafely(_gunMaterial);
             _bodyRoot = null;
             _torso = null;
             _head = null;
@@ -785,25 +785,7 @@ namespace Shooter.Runtime
         {
             part.localPosition = pose.Position;
             part.localRotation = pose.Rotation;
-        }
-
-        private static void DestroySafely(UnityEngine.Object target)
-        {
-            if (target == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
-            }
-        }
-    }
+        }    }
 
     [Serializable]
     public sealed class PlayerMockBodyPrefabs

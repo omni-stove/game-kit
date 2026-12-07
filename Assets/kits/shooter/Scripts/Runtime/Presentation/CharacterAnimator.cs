@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using GameKit.Core;
+using GameKit.Runtime;
+using GameKit.World;
 using Shooter.Core;
 using UnityEngine;
 using UnityEngine.AI;
@@ -414,7 +416,7 @@ namespace Shooter.Runtime
             }
             catch
             {
-                DestroySafely(instance);
+                UnityObjects.DestroySafely(instance);
                 _rig = null;
                 _ownsRig = false;
                 _animator = null;
@@ -580,7 +582,7 @@ namespace Shooter.Runtime
             DetachFootPlacement();
             if (_rig != null && _ownsRig)
             {
-                DestroySafely(_rig.gameObject);
+                UnityObjects.DestroySafely(_rig.gameObject);
             }
 
             _rig = null;
@@ -718,8 +720,8 @@ namespace Shooter.Runtime
 
         private static float HorizontalSpeed(Vector3 velocity)
         {
-            var speed = new Vector2(velocity.x, velocity.z).magnitude;
-            return speed >= 0f && !float.IsInfinity(speed) ? speed : 0f;
+            var speed = WorldGeometry.Flat(velocity.ToNumerics()).Length();
+            return WorldGeometry.IsFinite(speed) ? speed : 0f;
         }
 
         public float FeetLocalY()
@@ -883,7 +885,7 @@ namespace Shooter.Runtime
             // 自分で持ったリグはリグごと消えるので、置いてあったリグに足したものだけを外す。
             if (_footRig != null && _ownsFootRig && !_ownsRig)
             {
-                DestroySafely(_footRig);
+                UnityObjects.DestroySafely(_footRig);
             }
 
             _footRig = null;
@@ -892,9 +894,9 @@ namespace Shooter.Runtime
             _footPose = CharacterFootPose.Stand;
             _footTargetWeight = 0f;
             _visualHeightOffset = 0f;
-            DestroySafely(_ownedFootSettings);
+            UnityObjects.DestroySafely(_ownedFootSettings);
             _ownedFootSettings = null;
-            DestroySafely(_ownedFootPlacement);
+            UnityObjects.DestroySafely(_ownedFootPlacement);
             _ownedFootPlacement = null;
         }
 
@@ -1210,23 +1212,5 @@ namespace Shooter.Runtime
             {
                 SetLayer(root.GetChild(i), layer);
             }
-        }
-
-        private static void DestroySafely(UnityEngine.Object target)
-        {
-            if (target == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
-            }
-        }
-    }
+        }    }
 }

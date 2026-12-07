@@ -102,7 +102,7 @@ namespace Shooter.Runtime
 
             if (_destroyOnCollect)
             {
-                DestroySafely(gameObject);
+                UnityObjects.DestroySafely(gameObject);
             }
             else
             {

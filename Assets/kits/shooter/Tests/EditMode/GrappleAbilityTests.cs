@@ -175,6 +175,16 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void MovementRejectsNonFiniteTargets()
+        {
+            var movement = new GrappleMovement(GrappleSpec.Default);
+
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => movement.Arm(new Vector3(float.NaN, 0f, 0f), Vector3.back));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => movement.Arm(Vector3.zero, new Vector3(0f, float.PositiveInfinity, 0f)));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => movement.Target = new Vector3(0f, 0f, float.NegativeInfinity));
+        }
+
+        [Test]
         public void AimingNearTheTopSnapsTheAnchorToTheEdge()
         {
             var ability = (GrappleAbility)_definition.CreateAbility();

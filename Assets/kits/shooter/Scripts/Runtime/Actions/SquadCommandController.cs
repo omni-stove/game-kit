@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using GameKit.Core;
 using GameKit.Runtime;
+using GameKit.World;
 using Shooter.Core;
 using UnityEngine;
 
@@ -154,7 +155,7 @@ namespace Shooter.Runtime
         public bool TryOrderAlong(Vector3 origin, Vector3 direction, out int recipients)
         {
             recipients = 0;
-            if (!IsFinite(origin) || !IsFinite(direction) || direction.sqrMagnitude < 1e-12f)
+            if (!WorldGeometry.IsFinite(origin.ToNumerics()) || !WorldGeometry.IsFinite(direction.ToNumerics()) || direction.sqrMagnitude < 1e-12f)
             {
                 throw new ArgumentException($"the aim must be finite and point somewhere (origin={origin}, direction={direction})");
             }
@@ -491,13 +492,5 @@ namespace Shooter.Runtime
             }
 
             return collider.GetComponentInParent<Damageable>();
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return !float.IsNaN(value.x) && !float.IsInfinity(value.x)
-                && !float.IsNaN(value.y) && !float.IsInfinity(value.y)
-                && !float.IsNaN(value.z) && !float.IsInfinity(value.z);
-        }
-    }
+        }    }
 }

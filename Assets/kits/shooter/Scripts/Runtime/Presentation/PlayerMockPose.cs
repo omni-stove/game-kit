@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
@@ -155,7 +156,7 @@ namespace Shooter.Runtime
 
         public static void Torso(float stanceScale, out Vector3 position, out Vector3 scale)
         {
-            RequirePositiveFinite(stanceScale, nameof(stanceScale));
+            SpecGuard.PositiveFinite(stanceScale, nameof(stanceScale));
             var height = TorsoHeight * stanceScale;
             position = new Vector3(0f, (TorsoBottom * stanceScale) + (height / 2f), 0f);
             scale = new Vector3(TorsoWidth, height / 2f, TorsoDepth);
@@ -163,7 +164,7 @@ namespace Shooter.Runtime
 
         public static Vector3 Head(float stanceScale)
         {
-            RequirePositiveFinite(stanceScale, nameof(stanceScale));
+            SpecGuard.PositiveFinite(stanceScale, nameof(stanceScale));
             return new Vector3(0f, ((TorsoBottom + TorsoHeight) * stanceScale) + (HeadDiameter / 2f), 0f);
         }
 
@@ -306,7 +307,7 @@ namespace Shooter.Runtime
         // オンラインのほかの人の体 (NetV2RemotePlayer) が使う。覗き込みとリロードはスナップショットの姿勢に載らないので、腰だめの構えをしまう度合いだけ下げる。
         public static MockPartPose HeldBodyGun(float lowering, float stanceScale)
         {
-            RequirePositiveFinite(stanceScale, nameof(stanceScale));
+            SpecGuard.PositiveFinite(stanceScale, nameof(stanceScale));
             var held = new MockPartPose(ScaleHeight(BodyHipGunPosition, stanceScale), Quaternion.identity);
             return Lowered(held, new MockPartPose(ScaleHeight(BodyLoweredGunPosition, stanceScale), Quaternion.Euler(BodyLoweredGunEuler)), lowering);
         }
@@ -364,14 +365,14 @@ namespace Shooter.Runtime
 
         public static float RecoverKick(float kick, float deltaSeconds)
         {
-            RequireDelta(deltaSeconds);
+            SpecGuard.NonNegativeFinite(deltaSeconds, nameof(deltaSeconds));
             return Mathf.Clamp01(kick - (deltaSeconds / KickRecoverSeconds));
         }
 
         // フレームの長さが変わっても同じ速さで寄るよう、割合は指数で決める。
         public static float BlendFactor(float deltaSeconds)
         {
-            RequireDelta(deltaSeconds);
+            SpecGuard.NonNegativeFinite(deltaSeconds, nameof(deltaSeconds));
             return 1f - Mathf.Exp(-BlendRate * deltaSeconds);
         }
 
@@ -391,22 +392,5 @@ namespace Shooter.Runtime
         private static Vector3 ScaleHeight(Vector3 position, float scale)
         {
             return new Vector3(position.x, position.y * scale, position.z);
-        }
-
-        private static void RequireDelta(float deltaSeconds)
-        {
-            if (!(deltaSeconds >= 0f) || float.IsInfinity(deltaSeconds))
-            {
-                throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must be a non-negative finite number");
-            }
-        }
-
-        private static void RequirePositiveFinite(float value, string paramName)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(paramName, value, "must be positive and finite");
-            }
-        }
-    }
+        }    }
 }

@@ -1,4 +1,5 @@
 using System;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -131,7 +132,7 @@ namespace Shooter.Runtime
 
         public void Remove()
         {
-            DestroySafely(gameObject);
+            UnityObjects.DestroySafely(gameObject);
         }
 
         public static Light BuildSpot(Transform parent, WeaponLightSpec spec)
@@ -157,23 +158,10 @@ namespace Shooter.Runtime
             {
                 // Play 中の Destroy はフレームの終わりまで残るので、差し替えた光と二重に照らさないよう先に消す。
                 _visual.SetActive(false);
-                DestroySafely(_visual);
+                UnityObjects.DestroySafely(_visual);
             }
 
             _visual = null;
             _builtLight = null;
-        }
-
-        private static void DestroySafely(UnityEngine.Object target)
-        {
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
-            }
-        }
-    }
+        }    }
 }

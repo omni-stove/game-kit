@@ -415,13 +415,13 @@ namespace Shooter.Runtime
         {
             if (_camera != null)
             {
-                DestroyForMode(_camera.gameObject);
+                UnityObjects.DestroySafely(_camera.gameObject);
                 _camera = null;
             }
 
             if (_marker != null)
             {
-                DestroyForMode(_marker);
+                UnityObjects.DestroySafely(_marker);
                 _marker = null;
                 _markerLine = null;
             }
@@ -515,18 +515,6 @@ namespace Shooter.Runtime
 
             _codeLineMaterial = new Material(shader) { name = "StreakTargetingLine", hideFlags = HideFlags.DontSave };
             return _codeLineMaterial;
-        }
-
-        private static void DestroyForMode(GameObject target)
-        {
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
-            }
         }
 
         private static bool Pressed(InputAction action)

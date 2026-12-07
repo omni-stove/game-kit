@@ -133,7 +133,7 @@ namespace Shooter.Runtime
             {
                 go = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 go.name = markerName;
-                DestroySafely(go.GetComponent<Collider>());
+                UnityObjects.DestroySafely(go.GetComponent<Collider>());
                 go.transform.localScale = Vector3.one * size;
             }
 
@@ -216,7 +216,7 @@ namespace Shooter.Runtime
         {
             foreach (var material in _materials)
             {
-                DestroySafely(material);
+                UnityObjects.DestroySafely(material);
             }
 
             _materials.Clear();
@@ -301,7 +301,7 @@ namespace Shooter.Runtime
         {
             StopFollowingSettings();
             DestroyMaterials();
-            DestroySafely(gameObject);
+            UnityObjects.DestroySafely(gameObject);
         }
 
         private void LateUpdate()
@@ -320,23 +320,5 @@ namespace Shooter.Runtime
         {
             StopFollowingSettings();
             DestroyMaterials();
-        }
-
-        private static void DestroySafely(UnityEngine.Object target)
-        {
-            if (target == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
-            }
-        }
-    }
+        }    }
 }

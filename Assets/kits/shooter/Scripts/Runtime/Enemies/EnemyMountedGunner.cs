@@ -1,6 +1,7 @@
 using System;
 using GameKit.Core;
 using GameKit.Runtime;
+using GameKit.World;
 using Shooter.Core;
 using UnityEngine;
 
@@ -150,7 +151,7 @@ namespace Shooter.Runtime
                     continue;
                 }
 
-                var distance = HorizontalDistance(self, gun.BoardPoint);
+                var distance = WorldGeometry.HorizontalDistance(self.ToNumerics(), gun.BoardPoint.ToNumerics());
                 if (distance < bestDistance)
                 {
                     best = gun;
@@ -173,7 +174,7 @@ namespace Shooter.Runtime
             var seeking = _behavior.IsSeeking && _candidate != null;
             if (seeking && !_wasSeeking)
             {
-                Debug.Log(MountedGunLog.Seek(Id, _candidate.name, HorizontalDistance(_agent.GroundPosition, _candidate.BoardPoint)), this);
+                Debug.Log(MountedGunLog.Seek(Id, _candidate.name, WorldGeometry.HorizontalDistance(_agent.GroundPosition.ToNumerics(), _candidate.BoardPoint.ToNumerics())), this);
             }
 
             _wasSeeking = seeking;
@@ -281,13 +282,5 @@ namespace Shooter.Runtime
         private MountedGunEnemyBehavior EnsureBehavior()
         {
             return _behavior ??= new MountedGunEnemyBehavior(Spec);
-        }
-
-        private static float HorizontalDistance(Vector3 a, Vector3 b)
-        {
-            a.y = 0f;
-            b.y = 0f;
-            return Vector3.Distance(a, b);
-        }
-    }
+        }    }
 }

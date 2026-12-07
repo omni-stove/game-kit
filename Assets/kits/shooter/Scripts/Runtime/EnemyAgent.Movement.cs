@@ -1,4 +1,5 @@
 using GameKit.Runtime;
+using GameKit.World;
 using Shooter.Core;
 using UnityEngine;
 using UnityEngine.AI;
@@ -62,7 +63,7 @@ namespace Shooter.Runtime
 
             if (_detour.HasValue)
             {
-                if (Time.time < _detourEndsAt && HorizontalDistance(GroundPosition, _detour.Value) > _arrivalDistance)
+                if (Time.time < _detourEndsAt && WorldGeometry.HorizontalDistance(GroundPosition.ToNumerics(), _detour.Value.ToNumerics()) > _arrivalDistance)
                 {
                     return;
                 }
@@ -136,7 +137,7 @@ namespace Shooter.Runtime
         {
             // 寄り道中も元の目的地に近づけたかで測る。寄り道先で測ると、寄り道しただけで立ち直ったことになる。
             var ground = GroundPosition;
-            var heading = _goal.HasValue && HorizontalDistance(ground, _goal.Value) > _arrivalDistance
+            var heading = _goal.HasValue && WorldGeometry.HorizontalDistance(ground.ToNumerics(), _goal.Value.ToNumerics()) > _arrivalDistance
                 ? _goal
                 : null;
             // 経路の角の取得は毎回ヒープを確保するので、経路の向きを使う立て直し中だけ計算する。
@@ -188,7 +189,7 @@ namespace Shooter.Runtime
             var ground = GroundPosition;
             foreach (var corner in corners)
             {
-                if (HorizontalDistance(ground, corner) >= _navigation.StuckProgressDistance)
+                if (WorldGeometry.HorizontalDistance(ground.ToNumerics(), corner.ToNumerics()) >= _navigation.StuckProgressDistance)
                 {
                     return corner;
                 }
@@ -224,7 +225,7 @@ namespace Shooter.Runtime
                 var offset = UnityEngine.Random.insideUnitCircle * navigation.SidestepRadius;
                 var candidate = ground + new Vector3(offset.x, 0f, offset.y);
                 if (!NavMesh.SamplePosition(candidate, out var hit, navigation.SidestepRadius, NavMesh.AllAreas)
-                    || HorizontalDistance(ground, hit.position) < navigation.SidestepMinDistance
+                    || WorldGeometry.HorizontalDistance(ground.ToNumerics(), hit.position.ToNumerics()) < navigation.SidestepMinDistance
                     || (goal.HasValue && MovesTowardGoal(ground, hit.position, goal.Value, navigation.StuckProgressDistance))
                     || !_agent.CalculatePath(hit.position, path)
                     || path.status != NavMeshPathStatus.PathComplete)
@@ -262,7 +263,7 @@ namespace Shooter.Runtime
             {
                 foreach (var corner in _agent.path.corners)
                 {
-                    if (HorizontalDistance(ground, corner) > _navigation.WarpLookAhead)
+                    if (WorldGeometry.HorizontalDistance(ground.ToNumerics(), corner.ToNumerics()) > _navigation.WarpLookAhead)
                     {
                         to = corner;
                         break;
@@ -290,13 +291,6 @@ namespace Shooter.Runtime
             // 詰まった地点で測った基準のままだと、目的地から遠い出現地点へ戻した後は普通に歩けていても立て直しが走り続ける。
             _stuck.Reset();
             Debug.Log($"{LogTag} id={Id} warped from={ground.ToString("F1")} to={to.Value.ToString("F1")}", this);
-        }
-
-        private static float HorizontalDistance(Vector3 a, Vector3 b)
-        {
-            var delta = a - b;
-            delta.y = 0f;
-            return delta.magnitude;
         }
 
         internal void Face(System.Numerics.Vector3? lookAt, float deltaSeconds)

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using GameKit.Core;
+using GameKit.Runtime;
+using GameKit.World;
 using Shooter.Core;
 using UnityEngine;
 
@@ -331,25 +333,25 @@ namespace Shooter.Runtime
         public float MinBoomLength
         {
             get => _minBoomLength;
-            set => _minBoomLength = ValidateNonNegativeFinite(value, nameof(value));
+            set => _minBoomLength = SpecGuard.NonNegativeFinite(value, nameof(value));
         }
 
         public float BoomReturnSeconds
         {
             get => _boomReturnSeconds;
-            set => _boomReturnSeconds = ValidateNonNegativeFinite(value, nameof(value));
+            set => _boomReturnSeconds = SpecGuard.NonNegativeFinite(value, nameof(value));
         }
 
         public float BoomSnapDistance
         {
             get => _boomSnapDistance;
-            set => _boomSnapDistance = ValidateNonNegativeFinite(value, nameof(value));
+            set => _boomSnapDistance = SpecGuard.NonNegativeFinite(value, nameof(value));
         }
 
         public float AimHoldMinDistance
         {
             get => _aimHoldMinDistance;
-            set => _aimHoldMinDistance = ValidateNonNegativeFinite(value, nameof(value));
+            set => _aimHoldMinDistance = SpecGuard.NonNegativeFinite(value, nameof(value));
         }
 
         public float AdsTransitionSeconds
@@ -374,13 +376,13 @@ namespace Shooter.Runtime
         public float PlayerHeight
         {
             get => _playerHeight;
-            set => _playerHeight = ValidatePositiveFinite(value, nameof(value));
+            set => _playerHeight = SpecGuard.PositiveFinite(value, nameof(value));
         }
 
         public float PlayerRadius
         {
             get => _playerRadius;
-            set => _playerRadius = ValidatePositiveFinite(value, nameof(value));
+            set => _playerRadius = SpecGuard.PositiveFinite(value, nameof(value));
         }
 
         public Vector3 EyeOffset
@@ -398,7 +400,7 @@ namespace Shooter.Runtime
         public float TargetDummyDistance
         {
             get => _targetDummyDistance;
-            set => _targetDummyDistance = ValidateNonNegativeFinite(value, nameof(value));
+            set => _targetDummyDistance = SpecGuard.NonNegativeFinite(value, nameof(value));
         }
 
         public int TargetDummyMaxHealth
@@ -410,7 +412,7 @@ namespace Shooter.Runtime
         public float TargetDummyRespawnDelay
         {
             get => _targetDummyRespawnDelay;
-            set => _targetDummyRespawnDelay = ValidateNonNegativeFinite(value, nameof(value));
+            set => _targetDummyRespawnDelay = SpecGuard.NonNegativeFinite(value, nameof(value));
         }
 
         private void Awake()
@@ -477,10 +479,10 @@ namespace Shooter.Runtime
             {
                 _hudWeapon?.Dispose();
                 _hudWeapon = null;
-                DestroySafely(targets);
-                DestroySafely(light);
-                DestroySafely(player);
-                DestroySafely(floor);
+                UnityObjects.DestroySafely(targets);
+                UnityObjects.DestroySafely(light);
+                UnityObjects.DestroySafely(player);
+                UnityObjects.DestroySafely(floor);
                 throw;
             }
 
@@ -675,16 +677,16 @@ namespace Shooter.Runtime
         private PlayerTuning ResolvePlayerTuning(GameRules configuredRules)
         {
             var inspectorMaxHealth = ValidatePlayerMaxHealth(_playerMaxHealth, nameof(PlayerMaxHealth));
-            var height = ValidatePositiveFinite(_playerHeight, nameof(PlayerHeight));
-            var radius = ValidatePositiveFinite(_playerRadius, nameof(PlayerRadius));
+            var height = SpecGuard.PositiveFinite(_playerHeight, nameof(PlayerHeight));
+            var radius = SpecGuard.PositiveFinite(_playerRadius, nameof(PlayerRadius));
             ValidatePlayerBody(height, radius);
             return new PlayerTuning(
                 configuredRules != null ? configuredRules.PlayerMaxHealth : inspectorMaxHealth,
                 ValidateThirdPersonOffset(_thirdPersonOffset, nameof(ThirdPersonOffset)),
-                ValidateNonNegativeFinite(_minBoomLength, nameof(MinBoomLength)),
-                ValidateNonNegativeFinite(_boomReturnSeconds, nameof(BoomReturnSeconds)),
-                ValidateNonNegativeFinite(_boomSnapDistance, nameof(BoomSnapDistance)),
-                ValidateNonNegativeFinite(_aimHoldMinDistance, nameof(AimHoldMinDistance)),
+                SpecGuard.NonNegativeFinite(_minBoomLength, nameof(MinBoomLength)),
+                SpecGuard.NonNegativeFinite(_boomReturnSeconds, nameof(BoomReturnSeconds)),
+                SpecGuard.NonNegativeFinite(_boomSnapDistance, nameof(BoomSnapDistance)),
+                SpecGuard.NonNegativeFinite(_aimHoldMinDistance, nameof(AimHoldMinDistance)),
                 AdsZoom.ValidateTransitionSeconds(_adsTransitionSeconds, nameof(AdsTransitionSeconds)),
                 _motorSettings,
                 ResolveTraversal(),
@@ -697,9 +699,9 @@ namespace Shooter.Runtime
         {
             return new TargetDummyLayout(
                 ValidateTargetDummyCount(_targetDummyCount, nameof(TargetDummyCount)),
-                ValidateNonNegativeFinite(_targetDummyDistance, nameof(TargetDummyDistance)),
+                SpecGuard.NonNegativeFinite(_targetDummyDistance, nameof(TargetDummyDistance)),
                 ValidateTargetDummyMaxHealth(_targetDummyMaxHealth, nameof(TargetDummyMaxHealth)),
-                ValidateNonNegativeFinite(_targetDummyRespawnDelay, nameof(TargetDummyRespawnDelay)));
+                SpecGuard.NonNegativeFinite(_targetDummyRespawnDelay, nameof(TargetDummyRespawnDelay)));
         }
 
         private static void ValidatePlayerBody(float height, float radius)
@@ -744,19 +746,9 @@ namespace Shooter.Runtime
             return value;
         }
 
-        private static float ValidatePositiveFinite(float value, string paramName)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be a positive finite number");
-            }
-
-            return value;
-        }
-
         private static Vector3 ValidateFinite(Vector3 value, string paramName, string what)
         {
-            if (!IsFinite(value.x) || !IsFinite(value.y) || !IsFinite(value.z))
+            if (!WorldGeometry.IsFinite(value.ToNumerics()))
             {
                 throw new ArgumentOutOfRangeException(paramName, value, what + " must be finite");
             }
@@ -787,27 +779,12 @@ namespace Shooter.Runtime
 
         private static Vector3 ValidateThirdPersonOffset(Vector3 value, string paramName)
         {
-            if (!IsFinite(value.x) || !IsFinite(value.y) || !IsFinite(value.z))
+            if (!WorldGeometry.IsFinite(value.ToNumerics()))
             {
                 throw new ArgumentOutOfRangeException(paramName, value, "the third-person camera offset must be finite");
             }
 
             return value;
-        }
-
-        private static float ValidateNonNegativeFinite(float value, string paramName)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be a non-negative finite number");
-            }
-
-            return value;
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
 
         private void NotifyBuilt(BootstrapWorld world)
@@ -900,23 +877,5 @@ namespace Shooter.Runtime
             light.intensity = 1f;
             light.shadows = LightShadows.Soft;
             return lightObject;
-        }
-
-        private static void DestroySafely(UnityEngine.Object target)
-        {
-            if (target == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
-            }
-        }
-    }
+        }    }
 }

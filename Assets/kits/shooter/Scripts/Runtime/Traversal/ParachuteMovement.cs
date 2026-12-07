@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using GameKit.Runtime;
+using GameKit.World;
 using Shooter.Core;
 using UnityEngine;
 
@@ -294,7 +295,7 @@ namespace Shooter.Runtime
         public ParachuteOpenVerdict DeployForBailOut(Vector3 inheritedVelocity, Transform vehicleRoot)
         {
             RequireInitialized();
-            if (!IsFinite(inheritedVelocity.x) || !IsFinite(inheritedVelocity.y) || !IsFinite(inheritedVelocity.z))
+            if (!WorldGeometry.IsFinite(inheritedVelocity.ToNumerics()))
             {
                 throw new ArgumentOutOfRangeException(nameof(inheritedVelocity), inheritedVelocity, "inheritedVelocity must be finite");
             }
@@ -316,7 +317,7 @@ namespace Shooter.Runtime
         public ParachuteOpenVerdict TryOpenAt(Vector3 position)
         {
             RequireInitialized();
-            if (!IsFinite(position.x) || !IsFinite(position.y) || !IsFinite(position.z))
+            if (!WorldGeometry.IsFinite(position.ToNumerics()))
             {
                 throw new ArgumentOutOfRangeException(nameof(position), position, "position must be finite");
             }
@@ -435,11 +436,5 @@ namespace Shooter.Runtime
             {
                 throw new InvalidOperationException($"{LogTag} ParachuteMovement on '{name}' is not initialized");
             }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
-        }
-    }
+        }    }
 }

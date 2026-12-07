@@ -178,14 +178,7 @@ namespace Shooter.Runtime
                 return;
             }
 
-            if (Application.isPlaying)
-            {
-                Destroy(_ownedSettings);
-            }
-            else
-            {
-                DestroyImmediate(_ownedSettings);
-            }
+            UnityObjects.DestroySafely(_ownedSettings);
         }
 
         // Update で戻すと、上に重ねた CharacterWeaponHold が戻すより先になり、動きが書かれないフレームで曲げた分が残る。

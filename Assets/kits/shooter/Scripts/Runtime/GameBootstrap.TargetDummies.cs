@@ -1,4 +1,7 @@
 using System.Collections.Generic;
+using GameKit.Core;
+using GameKit.Runtime;
+using GameKit.World;
 using Shooter.Core;
 using UnityEngine;
 
@@ -20,7 +23,7 @@ namespace Shooter.Runtime
         public static Vector3[] TargetDummyPositions(Vector3 playerFeet, Quaternion playerRotation, int count, float distance)
         {
             ValidateTargetDummyCount(count, nameof(count));
-            ValidateNonNegativeFinite(distance, nameof(distance));
+            SpecGuard.NonNegativeFinite(distance, nameof(distance));
             var forward = HorizontalForward(playerRotation);
             var right = Vector3.Cross(Vector3.up, forward);
 
@@ -33,11 +36,13 @@ namespace Shooter.Runtime
 
             return positions;
         }
+
         private static Vector3 HorizontalForward(Quaternion rotation)
         {
             // 水平に取るのは、プレイヤーが傾いていても標的が宙に浮いたり埋まったりしないようにするため。
-            var forward = Vector3.ProjectOnPlane(rotation * Vector3.forward, Vector3.up);
-            return forward.sqrMagnitude > 1e-6f ? forward.normalized : Vector3.forward;
+            return WorldGeometry.TryHorizontalDirection((rotation * Vector3.forward).ToNumerics(), out var forward)
+                ? forward.ToUnity()
+                : Vector3.forward;
         }
 
         private static GameObject CreateTargetDummies(
@@ -61,7 +66,7 @@ namespace Shooter.Runtime
             }
             catch
             {
-                DestroySafely(root);
+                UnityObjects.DestroySafely(root);
                 throw;
             }
 

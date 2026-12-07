@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -452,14 +453,7 @@ namespace Shooter.Runtime
 
             var view = _camera.gameObject;
             _camera = null;
-            if (Application.isPlaying)
-            {
-                Destroy(view);
-            }
-            else
-            {
-                DestroyImmediate(view);
-            }
+            UnityObjects.DestroySafely(view);
         }
 
         // 毎フレーム購読側を起こさないよう、値が変わったときだけ出す。

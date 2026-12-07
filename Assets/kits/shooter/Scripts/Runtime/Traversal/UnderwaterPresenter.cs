@@ -361,27 +361,14 @@ namespace Shooter.Runtime.Traversal
         {
             if (_muffle != null && _muffleAdded)
             {
-                DestroyOwned(_muffle);
+                UnityObjects.DestroySafely(_muffle);
                 _muffle = null;
             }
 
             if (_placeholder != null)
             {
-                DestroyOwned(_placeholder);
+                UnityObjects.DestroySafely(_placeholder);
                 _placeholder = null;
             }
-        }
-
-        private static void DestroyOwned(UnityEngine.Object target)
-        {
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
-            }
-        }
-    }
+        }    }
 }
