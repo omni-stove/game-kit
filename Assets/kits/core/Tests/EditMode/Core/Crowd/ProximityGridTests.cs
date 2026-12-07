@@ -9,6 +9,7 @@ namespace GameKit.Core.Tests
     public sealed class ProximityGridTests
     {
         private static readonly int[] _firstTwoIds = { 1, 2 };
+        private static readonly int[] _closeIds = { 3, 4 };
 
         [Test]
         public void OnlyUnitsWithinTheRadiusAreReturned()
@@ -66,6 +67,23 @@ namespace GameKit.Core.Tests
 
             Assert.That(grid.Query(new Vector3(10f, 0f, 10f), 2f, results), Is.EqualTo(1));
             Assert.That(grid.Query(new Vector3(10f, 0f, 10f), 2f, Array.Empty<ProximityHit>()), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void AFullBufferKeepsTheClosestUnits()
+        {
+            var grid = new ProximityGrid();
+            // 1 と 2 は先に走査する手前の行のマスに置き、近い 3 と 4 を後の行のマスに置く。
+            grid.Add(1, new Vector3(10f, 0f, 8.5f));
+            grid.Add(2, new Vector3(10.5f, 0f, 8.5f));
+            grid.Add(3, new Vector3(10.2f, 0f, 10f));
+            grid.Add(4, new Vector3(10f, 0f, 10.5f));
+            var results = new ProximityHit[2];
+
+            var count = grid.Query(new Vector3(10f, 0f, 10f), 2f, results);
+
+            Assert.That(count, Is.EqualTo(2));
+            Assert.That(results.Select(hit => hit.Id).OrderBy(id => id).ToArray(), Is.EqualTo(_closeIds));
         }
 
         [Test]
