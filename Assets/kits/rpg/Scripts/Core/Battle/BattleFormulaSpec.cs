@@ -2,7 +2,6 @@ using GameKit.Core;
 
 namespace Rpg.Core
 {
-    // ダメージは (攻撃 × attackRatio − 防御 × defenseRatio) × 威力 + flat を元に、ばらつき・属性・会心・防御の倍率を掛ける。
     public sealed class BattleFormulaSpec
     {
         public const string DefaultAttackStatId = DefaultStats.Attack;
@@ -43,7 +42,6 @@ namespace Rpg.Core
 
         public string DefenseStatId { get; }
 
-        // 攻撃と防御の差・丸め方・下限。ばらつきなどの倍率は差に掛けてから丸める。
         public StatDamageFormula Stat { get; }
 
         public float AttackRatio => Stat.AttackRatio;

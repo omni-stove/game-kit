@@ -45,7 +45,7 @@ namespace Platformer.Core
         {
             Content = content ?? throw new ArgumentNullException(nameof(content));
             _storage = storage;
-            _slot = ExitSpec.Required(saveSlot, nameof(saveSlot));
+            _slot = SpecGuard.RequiredReferenceId(saveSlot, nameof(saveSlot));
             _log = log;
             _seed = seed;
             Health = new Health(content.Spec.PlayerMaxHealth);
@@ -78,6 +78,8 @@ namespace Platformer.Core
 
         public event Action<Outcome> Ended;
 
+        public event Action Continued;
+
         public Content Content { get; }
 
         public Spec Spec => Content.Spec;
@@ -90,7 +92,7 @@ namespace Platformer.Core
 
         public Player Player { get; }
 
-        // Continue で作り直すので、受け手は Continue の後に付け直す。
+        // Continue で作り直すので、受け手は Continued で付け直す。
         public Health Health { get; private set; }
 
         public IReadOnlyList<Enemy> Enemies { get; }
@@ -101,10 +103,8 @@ namespace Platformer.Core
 
         public double ElapsedSeconds { get; private set; }
 
-        // 最後に書けたセーブ。まだ無ければ null。
         public Progress LastSave { get; private set; }
 
-        // 被弾後の無敵の残りと、その間の点滅の位相。
         public HitInvulnerability Invulnerability { get; }
 
         public bool IsInvulnerable => Invulnerability.IsActive;
@@ -113,7 +113,6 @@ namespace Platformer.Core
 
         public bool IsAttacking => _attackLeft > 0f;
 
-        // 振っている間の近接攻撃の当たり。振っていなければ null。
         public Aabb2? AttackBox
         {
             get
@@ -144,7 +143,6 @@ namespace Platformer.Core
             return Vector2.Distance(enemy.Body.Box.Center, Player.Body.Box.Center);
         }
 
-        // 自機が右なら 1、左なら -1、真上か真下なら 0。
         public int DirectionToPlayer(Enemy enemy)
         {
             if (enemy == null)
@@ -187,6 +185,7 @@ namespace Platformer.Core
                 var start = Map.Find(Map.StartRoom);
                 Write(Log.StartedOver(start.Id));
                 Enter(start, Map.Start.Feet(tileSize), null, false);
+                Continued?.Invoke();
                 return false;
             }
 
@@ -205,6 +204,7 @@ namespace Platformer.Core
             var point = room.FindSavePoint(progress.SavePoint);
             Write(Log.Continued(room.Id, point.Id));
             Enter(room, point.At.Feet(tileSize), null, false);
+            Continued?.Invoke();
             return true;
         }
 
@@ -287,7 +287,7 @@ namespace Platformer.Core
                 }
             }
 
-            StepShots(dt);
+            StepShots(dt, generation);
         }
 
         private bool Running(int generation)
@@ -527,6 +527,7 @@ namespace Platformer.Core
                 {
                     enemy.Brain.Reset();
                     enemy.Halt();
+                    Write(Log.EnemyKilled(Room.Id, enemy.Spec.Id, enemy.Index));
                     EnemyKilled?.Invoke(enemy);
                 }
 
@@ -592,7 +593,7 @@ namespace Platformer.Core
             return Grid[Grid.IndexOf(x), Grid.IndexOf(box.Bottom - probe)] != Tile.Empty;
         }
 
-        private void StepShots(float dt)
+        private void StepShots(float dt, int generation)
         {
             for (var i = _shots.Count - 1; i >= 0; i--)
             {
@@ -611,8 +612,11 @@ namespace Platformer.Core
                     _shots.RemoveAt(i);
                     Hurt(shot.From.ShotDamage, shot.From.Id, shot.Velocity.X >= 0f ? 1 : -1);
 
-                    // 被弾の受け手が Continue を呼ぶと弾の一覧が作り直されるので、この刻みの残りの弾は次の刻みで動かす。
-                    return;
+                    // 被弾の受け手が Continue を呼ぶと弾の一覧が作り直されるので、そのときは作り直した一覧を古い添え字で進めない。
+                    if (!Running(generation))
+                    {
+                        return;
+                    }
                 }
             }
         }

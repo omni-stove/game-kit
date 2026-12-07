@@ -8,10 +8,10 @@ namespace Brawler.Runtime
     [Serializable]
     public sealed class Sounds
     {
-        [SerializeField]
+        [SerializeField, Tooltip("自機が敵に当てたときに鳴らす")]
         private AssetOverride<AudioClip> _hit;
 
-        [SerializeField]
+        [SerializeField, Tooltip("敵が自機に当てたときに鳴らす")]
         private AssetOverride<AudioClip> _playerHurt;
 
         [SerializeField]
@@ -81,10 +81,8 @@ namespace Brawler.Runtime
             _lost = lost;
         }
 
-        // 自機が敵に当てたとき。
         public AssetOverride<AudioClip> Hit => _hit;
 
-        // 敵が自機に当てたとき。
         public AssetOverride<AudioClip> PlayerHurt => _playerHurt;
 
         public AssetOverride<AudioClip> Grab => _grab;

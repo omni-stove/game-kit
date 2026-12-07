@@ -59,11 +59,12 @@ namespace Rpg.Tests
         [Test]
         public void SizesAndSecondsThatCannotBeUsedFallBack()
         {
-            var look = new Look(cellSize: 0f, viewHeight: float.NaN, walkSeconds: -1f);
+            var look = new Look(cellSize: 0f, viewHeight: float.NaN, walkSeconds: -1f, cameraDistance: -3f);
 
             Assert.That(look.CellSize, Is.EqualTo(Look.DefaultCellSize));
             Assert.That(look.ViewHeight, Is.EqualTo(Look.DefaultViewHeight));
             Assert.That(look.WalkSeconds, Is.Zero);
+            Assert.That(look.CameraDistance, Is.EqualTo(Look.DefaultCameraDistance));
         }
 
         [Test]

@@ -9,8 +9,8 @@ namespace Brawler.Core
 
         public PropSpec(float x, float z, int health = DefaultHealth, string drop = null)
         {
-            X = SpawnSpec.Finite(x, nameof(x));
-            Z = SpawnSpec.Finite(z, nameof(z));
+            X = SpecGuard.Finite(x, nameof(x));
+            Z = SpecGuard.Finite(z, nameof(z));
             Health = SpecGuard.AtLeast(health, 1, nameof(health));
             Drop = SpecGuard.ReferenceId(drop);
         }

@@ -175,6 +175,38 @@ namespace RailShooter.Tests
         }
 
         [Test]
+        public void TheBossBodyTakesTheEntryForTheBossVisualIdWhenTheBossAppears()
+        {
+            var look = new Look(
+                bossPart: Prefab("SharedPart"),
+                entries: new[] { new LookEntry<GameObject>(EnemyCatalog.WardenId, Prefab("Warden")) });
+            Assert.That(look.BossPrefab(EnemyCatalog.WardenId).name, Is.EqualTo("Warden"));
+            Assert.That(new Look(bossPart: Prefab("OnlyPart")).BossPrefab(EnemyCatalog.WardenId), Is.Null, "the shared part prefab is not a body");
+
+            var game = TestGames.BossAtOnce();
+            _stage = RailStage.Create(game, look, ViewSpec.Default);
+            Assert.That(_stage.BossBody, Is.Null, "no body before the boss appears");
+
+            TestGames.Run(game, InputFrame.None, 1.2f);
+            _stage.Sync(game, Quaternion.identity, TestGames.Step);
+
+            Assert.That(game.Boss, Is.Not.Null);
+            Assert.That(game.Boss.Kind.VisualId, Is.EqualTo(EnemyCatalog.WardenId));
+            Assert.That(_stage.BossBody, Is.Not.Null);
+            Assert.That(_stage.BossBody.name, Is.EqualTo(RailStage.BossName));
+            AssertSwappedIn(_stage.BossBody.Find(RailStage.BodyName), "Warden");
+            Assert.That(Vector3.Distance(_stage.BossBody.localPosition, game.Boss.Center.ToUnity()), Is.LessThan(1e-4f));
+            foreach (var part in game.Boss.Parts)
+            {
+                AssertSwappedIn(_stage.PieceFor(part.Target).Find(RailStage.BodyName), "SharedPart");
+            }
+
+            var body = _stage.BossBody;
+            _stage.Sync(game, Quaternion.identity, TestGames.Step);
+            Assert.That(_stage.BossBody, Is.SameAs(body), "the body is made once");
+        }
+
+        [Test]
         public void WithAnEmptyLookBossPartsAreStandInBoxes()
         {
             var game = TestGames.BossAtOnce();
