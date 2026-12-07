@@ -75,9 +75,9 @@ namespace Rts.Core
 
         public static readonly IReadOnlyList<LandmarkSpec> DefaultLandmarks = Array.AsReadOnly(new[]
         {
-            new LandmarkSpec("bridge", new Cell(11, 7), "はし", new[] { "橋", "ブリッジ" }, "rts.landmark.bridge"),
-            new LandmarkSpec("north_rocks", new Cell(9, 4), "きたのいわば", new[] { "北の岩場", "きたのいわ" }, "rts.landmark.north_rocks"),
-            new LandmarkSpec("south_rocks", new Cell(14, 10), "みなみのいわば", new[] { "南の岩場", "みなみのいわ" }, "rts.landmark.south_rocks"),
+            new LandmarkSpec("bridge", new Cell(11, 7), nameKey: "rts.landmark.bridge"),
+            new LandmarkSpec("north_rocks", new Cell(9, 4), nameKey: "rts.landmark.north_rocks"),
+            new LandmarkSpec("south_rocks", new Cell(14, 10), nameKey: "rts.landmark.south_rocks"),
         });
 
         public static readonly MapSpec Default = new MapSpec(DefaultId, "rts.map.crossing");
@@ -163,14 +163,14 @@ namespace Rts.Core
             }),
             Array.AsReadOnly(new[]
             {
-                new LandmarkSpec("north_bridge", new Cell(15, 3), "きたのはし", new[] { "北の橋", "北橋" }, "rts.landmark.north_bridge"),
-                new LandmarkSpec("south_bridge", new Cell(16, 16), "みなみのはし", new[] { "南の橋", "南橋" }, "rts.landmark.south_bridge"),
-                new LandmarkSpec("east_hill", new Cell(23, 16), "ひがしのおか", new[] { "東の丘" }, "rts.landmark.east_hill"),
-                new LandmarkSpec("west_woods", new Cell(6, 15), "にしのもり", new[] { "西の森" }, "rts.landmark.west_woods"),
-                new LandmarkSpec("west_mine", new Cell(2, 5), "にしのこうざん", new[] { "西の鉱山" }, "rts.landmark.west_mine"),
-                new LandmarkSpec("center_mine", new Cell(12, 11), "ちゅうおうのこうざん", new[] { "中央の鉱山", "真ん中の鉱山" }, "rts.landmark.center_mine"),
-                new LandmarkSpec("home_base", new Cell(5, 12), "みかたのほんきょ", new[] { "味方の本拠", "本陣", "自陣" }, "rts.landmark.home_base"),
-                new LandmarkSpec("enemy_base", new Cell(26, 10), "てきのほんきょ", new[] { "敵の本拠", "敵陣", "敵の基地" }, "rts.landmark.enemy_base"),
+                new LandmarkSpec("north_bridge", new Cell(15, 3), nameKey: "rts.landmark.north_bridge"),
+                new LandmarkSpec("south_bridge", new Cell(16, 16), nameKey: "rts.landmark.south_bridge"),
+                new LandmarkSpec("east_hill", new Cell(23, 16), nameKey: "rts.landmark.east_hill"),
+                new LandmarkSpec("west_woods", new Cell(6, 15), nameKey: "rts.landmark.west_woods"),
+                new LandmarkSpec("west_mine", new Cell(2, 5), nameKey: "rts.landmark.west_mine"),
+                new LandmarkSpec("center_mine", new Cell(12, 11), nameKey: "rts.landmark.center_mine"),
+                new LandmarkSpec("home_base", new Cell(5, 12), nameKey: "rts.landmark.home_base"),
+                new LandmarkSpec("enemy_base", new Cell(26, 10), nameKey: "rts.landmark.enemy_base"),
             }));
 
         private const string _terrainIdName = "terrain id";
@@ -265,7 +265,7 @@ namespace Rts.Core
                 CheckInside(landmark.Cell, path + "." + RtsJson.CellItem);
 
                 // 同じ言い方で 2 つの目印を呼べると、声の命令がどちらを指すか決まらない。
-                foreach (var form in landmark.Voice.Forms)
+                foreach (var form in landmark.Voice?.Forms ?? Array.Empty<string>())
                 {
                     if (forms.TryGetValue(form, out var other))
                     {

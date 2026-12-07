@@ -12,9 +12,6 @@ namespace Rts.Core
     // MatchSetup の systems で Battle と RtsEconomy の後に入れる。1 つの試合の 1 つの陣営にだけ使う。
     public sealed class EnemyAi : IMatchSystem
     {
-        // 兵がすでにこの距離の内へ向かっていれば、命令を出し直さない。考えるたびに組の並びを作り直させないため。
-        private const float _sameSpot = 3f;
-
         private readonly SortedDictionary<int, KnownBuilding> _known = new SortedDictionary<int, KnownBuilding>();
         private readonly Dictionary<int, int> _lastHealth = new Dictionary<int, int>();
         private readonly HashSet<int> _attackers = new HashSet<int>();
@@ -119,13 +116,14 @@ namespace Rts.Core
             return value < min ? min : value > max ? max : value;
         }
 
-        private static bool Heading(Unit unit, string kindId, Vector2 point)
+        // 兵がすでに point の近くへ向かっていれば、命令を出し直さない。考えるたびに組の並びを作り直させないため。
+        private bool Heading(Unit unit, string kindId, Vector2 point)
         {
             var order = unit.CurrentOrder;
             return order != null
                 && order.KindId == kindId
                 && order.Target.Kind == OrderTargetKind.Point
-                && Vector2.Distance(order.Target.Point, point) <= _sameSpot;
+                && Vector2.Distance(order.Target.Point, point) <= Difficulty.SameSpotDistance;
         }
 
         private void Bind(Game game)
@@ -895,7 +893,7 @@ namespace Rts.Core
             _group.Clear();
             foreach (var unit in army)
             {
-                if (!_attackers.Contains(unit.Id) && unit.CurrentOrder == null && Vector2.Distance(unit.Position, Rally) > _sameSpot)
+                if (!_attackers.Contains(unit.Id) && unit.CurrentOrder == null && Vector2.Distance(unit.Position, Rally) > Difficulty.SameSpotDistance)
                 {
                     _group.Add(unit);
                 }

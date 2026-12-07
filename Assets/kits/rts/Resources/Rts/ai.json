@@ -17,7 +17,8 @@
       "attackTarget": "base",
       "retreatHealth": 0.5,
       "defendRadius": 8,
-      "rallyDistance": 4
+      "rallyDistance": 4,
+      "sameSpotDistance": 3
     },
     {
       "id": "normal",
@@ -35,7 +36,8 @@
       "attackTarget": "base",
       "retreatHealth": 0.25,
       "defendRadius": 8,
-      "rallyDistance": 4
+      "rallyDistance": 4,
+      "sameSpotDistance": 3
     },
     {
       "id": "hard",
@@ -53,7 +55,8 @@
       "attackTarget": "base",
       "retreatHealth": 0.1,
       "defendRadius": 10,
-      "rallyDistance": 4
+      "rallyDistance": 4,
+      "sameSpotDistance": 3
     }
   ]
 }

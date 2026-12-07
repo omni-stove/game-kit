@@ -16,6 +16,7 @@ namespace RailShooter.Core
         public const string CameraTiltSecondsItem = "cameraTiltSeconds";
         public const string GuideSpacingItem = "guideSpacing";
         public const string GuideDropItem = "guideDrop";
+        public const string MouseAimSensitivityItem = "mouseAimSensitivity";
 
         private const string _kind = "railshooter view JSON";
 
@@ -31,6 +32,7 @@ namespace RailShooter.Core
             CameraTiltSecondsItem,
             GuideSpacingItem,
             GuideDropItem,
+            MouseAimSensitivityItem,
         };
 
         public static ViewSpec Parse(string text, string sourceName)
@@ -45,7 +47,8 @@ namespace RailShooter.Core
                 fields.ReadFloat(CameraTiltDegreesItem, ViewSpec.DefaultCameraTiltDegrees),
                 fields.ReadFloat(CameraTiltSecondsItem, ViewSpec.DefaultCameraTiltSeconds),
                 fields.ReadFloat(GuideSpacingItem, ViewSpec.DefaultGuideSpacing),
-                fields.ReadFloat(GuideDropItem, ViewSpec.DefaultGuideDrop))));
+                fields.ReadFloat(GuideDropItem, ViewSpec.DefaultGuideDrop),
+                fields.ReadFloat(MouseAimSensitivityItem, ViewSpec.DefaultMouseAimSensitivity))));
         }
 
         // 見つからないか読めなければ既定値で続け、その旨を problems に 1 行残す。画面の値の誤りで遊べなくならないようにするため。
