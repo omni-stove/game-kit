@@ -404,7 +404,12 @@ namespace Rpg.Core
                 return FieldActionResult.ChestAlreadyOpened;
             }
 
-            // 一部だけ入れて開けたことにすると残りを取り戻せないので、全部が入るときだけ開ける。
+            // 一部だけ入れて開けたことにすると残りを取り戻せないので、お金も道具も全部が入るときだけ開ける。
+            if ((long)Game.Money + chest.Money > Game.Content.Rules.MaxMoney)
+            {
+                return FieldActionResult.WalletFull;
+            }
+
             if (chest.Items.Count > 0 && !Game.Inventory.TryExchange(Array.Empty<ItemCount>(), chest.Items))
             {
                 return FieldActionResult.NoRoom;

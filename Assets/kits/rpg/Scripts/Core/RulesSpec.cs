@@ -18,13 +18,15 @@ namespace Rpg.Core
             string mpStatId = DefaultMpStatId,
             int maxPartySize = DefaultMaxPartySize,
             int maxMoney = DefaultMaxMoney,
-            StartSpec start = null)
+            StartSpec start = null,
+            BattleRulesSpec battle = null)
         {
             HpStatId = SpecLists.Id(hpStatId, nameof(hpStatId));
             MpStatId = SpecLists.Id(mpStatId, nameof(mpStatId));
             MaxPartySize = SpecGuard.AtLeast(maxPartySize, 1, nameof(maxPartySize));
             MaxMoney = SpecGuard.NonNegative(maxMoney, nameof(maxMoney));
             Start = start ?? StartSpec.Default;
+            Battle = battle ?? BattleRulesSpec.Default;
 
             if (Start.Members.Count > MaxPartySize)
             {
@@ -47,5 +49,7 @@ namespace Rpg.Core
         public int MaxMoney { get; }
 
         public StartSpec Start { get; }
+
+        public BattleRulesSpec Battle { get; }
     }
 }

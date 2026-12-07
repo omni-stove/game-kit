@@ -2,7 +2,7 @@ using GameKit.Core;
 
 namespace Rpg.Core
 {
-    // 所持品は core の Inventory で持つので、Id は core の ItemSpec と同じく小文字の UUID にする。
+    // 所持品は core の Inventory で持つので、Id は core の ItemSpec と同じく小文字の UUID にする。battle が null の道具は戦闘で使えない。
     public sealed class RpgItemSpec
     {
         public const int DefaultPrice = 0;
@@ -14,7 +14,8 @@ namespace Rpg.Core
             string descriptionKey = null,
             string iconId = null,
             int price = DefaultPrice,
-            int maxStack = DefaultMaxStack)
+            int maxStack = DefaultMaxStack,
+            BattleEffectSpec battle = null)
         {
             Id = SpecGuard.LowercaseUuid(id, nameof(id));
             NameKey = SpecGuard.NameKey(nameKey);
@@ -22,6 +23,7 @@ namespace Rpg.Core
             IconId = SpecGuard.ReferenceId(iconId);
             Price = SpecGuard.NonNegative(price, nameof(price));
             MaxStack = ItemSpec.CheckMaxStack(maxStack, nameof(maxStack));
+            Battle = battle;
         }
 
         public string Id { get; }
@@ -35,6 +37,8 @@ namespace Rpg.Core
         public int Price { get; }
 
         public int MaxStack { get; }
+
+        public BattleEffectSpec Battle { get; }
 
         public ItemSpec ToItemSpec()
         {

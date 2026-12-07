@@ -9,11 +9,10 @@ namespace Rpg.Core
         private ShopSpec _pendingShop;
         private InnSpec _pendingInn;
 
-        public MenuMode(Game game, MenuSpec spec, PartyAilments ailments = null)
+        public MenuMode(Game game, MenuSpec spec)
         {
             Game = game ?? throw new ArgumentNullException(nameof(game));
             Spec = spec ?? throw new ArgumentNullException(nameof(spec));
-            Ailments = ailments ?? new PartyAilments();
         }
 
         public event Action FacilityChanged;
@@ -24,7 +23,7 @@ namespace Rpg.Core
 
         public MenuSpec Spec { get; }
 
-        public PartyAilments Ailments { get; }
+        public PartyAilments Ailments => Game.Ailments;
 
         public ShopSpec Shop { get; private set; }
 

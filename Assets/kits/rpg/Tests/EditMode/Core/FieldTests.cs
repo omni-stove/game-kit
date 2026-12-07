@@ -120,6 +120,29 @@ namespace Rpg.Core.Tests
         }
 
         [Test]
+        public void AChestWhoseMoneyWouldGoAboveTheMaxStaysClosed()
+        {
+            var field = FieldTestContent.NewField(out var game);
+            var opened = new List<string>();
+            field.ChestOpened += chest => opened.Add(chest.Id);
+            game.AddMoney(948);
+            field.Move(FieldDirection.Left);
+            field.Move(FieldDirection.Up);
+            field.Move(FieldDirection.Up);
+
+            Assert.That(field.Check(), Is.EqualTo(FieldActionResult.WalletFull));
+            Assert.That(game.Money, Is.EqualTo(998));
+            Assert.That(game.Inventory.CountOf(TestContent.Potion), Is.EqualTo(2), "the items stay in the chest too");
+            Assert.That(field.IsOpened(field.Map.FindChest("chest")), Is.False);
+            Assert.That(opened, Is.Empty);
+
+            game.TrySpendMoney(3);
+
+            Assert.That(field.Check(), Is.EqualTo(FieldActionResult.ChestOpened));
+            Assert.That(game.Money, Is.EqualTo(1000));
+        }
+
+        [Test]
         public void AnOpenedChestStaysOpenAfterSavingAndLoading()
         {
             var field = FieldTestContent.NewField(out var game);

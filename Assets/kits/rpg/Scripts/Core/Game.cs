@@ -14,6 +14,7 @@ namespace Rpg.Core
             Party = new Party(content);
             Inventory = new Inventory(content.ItemCatalog);
             Flags = new StoryFlags();
+            Ailments = new PartyAilments();
             _modes = new ModeSwitcher<ModeKind, Game>(this, ModeKind.Field, ModeRules.CanSwitch);
 
             var start = content.Rules.Start;
@@ -47,6 +48,9 @@ namespace Rpg.Core
         public Inventory Inventory { get; }
 
         public StoryFlags Flags { get; }
+
+        // 戦闘の後も残る状態異常。戦闘の中では Battler が持ち、戦闘の始めと終わりにここと写し合う。
+        public PartyAilments Ailments { get; }
 
         // 切り替えは戦う相手の出し入れと一緒に行うので、外には差し込みと今のモードだけを見せる。
         public IModeRegistry<ModeKind, Game> Modes => _modes;
@@ -159,7 +163,14 @@ namespace Rpg.Core
 
         // 保存から読み直した値に入れ替える。値は GameSaveJson が確かめ終えてから渡すので、途中で失敗して半端な状態にならない。
         internal void Restore(
-            int money, string mapId, int x, int y, IReadOnlyList<PartyMember> members, IReadOnlyList<InventoryEntry> stacks, IReadOnlyDictionary<string, int> flags)
+            int money,
+            string mapId,
+            int x,
+            int y,
+            IReadOnlyList<PartyMember> members,
+            IReadOnlyList<InventoryEntry> stacks,
+            IReadOnlyDictionary<string, int> flags,
+            IReadOnlyList<KeyValuePair<string, StatusEffectSpec>> ailments)
         {
             // 読み込みは戦闘やメニューの途中でも起こるので、決まった道筋を通らずにフィールドへ戻す。
             _modes.Reset(ModeKind.Field, () => Encounter = null, () =>
@@ -170,6 +181,12 @@ namespace Rpg.Core
                 foreach (var pair in flags)
                 {
                     Flags.Set(pair.Key, pair.Value);
+                }
+
+                Ailments.Clear();
+                foreach (var pair in ailments)
+                {
+                    Ailments.Of(pair.Key).Afflict(pair.Value, null, null);
                 }
 
                 Money = money;
