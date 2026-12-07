@@ -1,3 +1,5 @@
+using GameKit.Core;
+
 namespace Platformer.Core
 {
     // 取ると能力が増える取得物。Id はマップ全体で 1 つにし、取ったかどうかをセーブに Id で残す。
@@ -5,8 +7,8 @@ namespace Platformer.Core
     {
         public PickupSpec(string id, string ability, Spot at)
         {
-            Id = ExitSpec.Required(id, nameof(id));
-            Ability = ExitSpec.Required(ability, nameof(ability));
+            Id = SpecGuard.RequiredReferenceId(id, nameof(id));
+            Ability = SpecGuard.RequiredReferenceId(ability, nameof(ability));
             At = at;
         }
 

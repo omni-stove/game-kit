@@ -1,3 +1,5 @@
+using GameKit.Core;
+
 namespace Platformer.Core
 {
     // 触れるとセーブする所。Id は部屋の中で 1 つにし、負けたときに戻る位置をセーブに部屋と Id で残す。
@@ -5,7 +7,7 @@ namespace Platformer.Core
     {
         public SavePointSpec(string id, Spot at)
         {
-            Id = ExitSpec.Required(id, nameof(id));
+            Id = SpecGuard.RequiredReferenceId(id, nameof(id));
             At = at;
         }
 
