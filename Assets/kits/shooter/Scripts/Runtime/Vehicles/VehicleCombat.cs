@@ -249,6 +249,7 @@ namespace Shooter.Runtime
             _damageable.HealthReset += OnHealthReset;
             vehicle.SeatsRefreshed += OnSeatsRefreshed;
             vehicle.Destroyed += OnVehicleDestroyed;
+            vehicle.DefinitionApplied += OnDefinitionApplied;
             CollectMounts();
         }
 
@@ -258,6 +259,7 @@ namespace Shooter.Runtime
             {
                 vehicle.SeatsRefreshed -= OnSeatsRefreshed;
                 vehicle.Destroyed -= OnVehicleDestroyed;
+                vehicle.DefinitionApplied -= OnDefinitionApplied;
             }
 
             _bound = null;
@@ -485,6 +487,13 @@ namespace Shooter.Runtime
         private void OnSeatsRefreshed(Vehicle vehicle)
         {
             CollectMounts();
+        }
+
+        // 定義を当て直したら、前の爆発を使い回さず次に Spec を読むときに定義から組み直す。
+        private void OnDefinitionApplied(Vehicle vehicle)
+        {
+            _explosionSource = null;
+            _combat = null;
         }
 
         private void OnVehicleDestroyed(Vehicle vehicle)

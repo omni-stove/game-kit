@@ -89,6 +89,9 @@ namespace GameKit.Runtime
         // RefreshSeats で座席を集め直したとき。座席の番号で結んだジャンルの部品 (座席の武器など) が結び直す。
         public event Action<Vehicle> SeatsRefreshed;
 
+        // Configure(VehicleDefinition) で定義を当て直したとき。定義から組む値 (壊れたときの爆発など) を持つ部品が組み直す。
+        public event Action<Vehicle> DefinitionApplied;
+
         public static IReadOnlyList<Vehicle> Active
         {
             get
@@ -228,6 +231,7 @@ namespace GameKit.Runtime
             var spec = definition.ToSpec(SeatSpecs());
             _definition = definition;
             Configure(spec);
+            DefinitionApplied?.Invoke(this);
         }
 
         public void RequireSeatCount(VehicleSpec spec, string paramName)
