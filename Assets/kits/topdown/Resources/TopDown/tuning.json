@@ -23,5 +23,7 @@
   },
   "timeLimitSeconds": 600,
   "cameraOffset": [0, 14, -7],
-  "scorePerRoom": 1
+  "scorePerRoom": 1,
+  "stepsPerSecond": 60,
+  "maxStepsPerFrame": 6
 }

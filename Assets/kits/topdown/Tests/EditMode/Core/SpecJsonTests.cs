@@ -32,7 +32,7 @@ namespace TopDown.Core.Tests
                 + "\"slopeLimitDegrees\": 30, \"stepOffset\": 0.2, \"skinWidth\": 0.03, "
                 + "\"dodgeDistance\": 6, \"dodgeSeconds\": 0.5, \"dodgeCharges\": 3, \"dodgeRechargeSeconds\": 2, \"dodgeCooldownSeconds\": 0.1, \"dodgeInvulnerable\": false, "
                 + "\"attack\": { \"range\": 2.5, \"arcDegrees\": 180, \"damage\": 20, \"windupSeconds\": 0.3, \"cooldownSeconds\": 0.9 }, "
-                + "\"timeLimitSeconds\": 120, \"cameraOffset\": [1, 10, -4], \"scorePerRoom\": 2 }",
+                + "\"timeLimitSeconds\": 120, \"cameraOffset\": [1, 10, -4], \"scorePerRoom\": 2, \"stepsPerSecond\": 50, \"maxStepsPerFrame\": 3 }",
                 _source);
 
             Assert.That(spec.PlayerRadius, Is.EqualTo(0.5f));
@@ -62,6 +62,9 @@ namespace TopDown.Core.Tests
             Assert.That(spec.TimeLimitSeconds, Is.EqualTo(120f));
             Assert.That(spec.CameraOffset, Is.EqualTo(new Vector3(1f, 10f, -4f)));
             Assert.That(spec.ScorePerRoom, Is.EqualTo(2));
+            Assert.That(spec.StepsPerSecond, Is.EqualTo(50));
+            Assert.That(spec.StepSeconds, Is.EqualTo(0.02f));
+            Assert.That(spec.MaxStepsPerFrame, Is.EqualTo(3));
         }
 
         [Test]
@@ -84,6 +87,8 @@ namespace TopDown.Core.Tests
             Assert.That(spec.DodgeInvulnerable, Is.EqualTo(Spec.DefaultDodgeInvulnerable));
             Assert.That(spec.TimeLimitSeconds, Is.EqualTo(Spec.DefaultTimeLimitSeconds));
             Assert.That(spec.ScorePerRoom, Is.EqualTo(Spec.DefaultScorePerRoom));
+            Assert.That(spec.StepsPerSecond, Is.EqualTo(Spec.DefaultStepsPerSecond));
+            Assert.That(spec.MaxStepsPerFrame, Is.EqualTo(Spec.DefaultMaxStepsPerFrame));
         }
 
         [Test]
@@ -113,6 +118,7 @@ namespace TopDown.Core.Tests
         [TestCase("{ \"attack\": { \"arcDegrees\": 360, \"windupSeconds\": 0, \"damage\": 1 } }")]
         [TestCase("{ \"cameraOffset\": [0, 0.01, 0] }")]
         [TestCase("{ \"scorePerRoom\": 1 }")]
+        [TestCase("{ \"stepsPerSecond\": 1, \"maxStepsPerFrame\": 1 }")]
         public void TheEdgesAreAccepted(string json)
         {
             Assert.DoesNotThrow(() => SpecJson.Parse(json, _source));
@@ -138,6 +144,8 @@ namespace TopDown.Core.Tests
         [TestCase("{ \"attack\": { \"windupSeconds\": -0.1 } }", "attack.windupSeconds")]
         [TestCase("{ \"timeLimitSeconds\": 0 }", "timeLimitSeconds")]
         [TestCase("{ \"cameraOffset\": [0, 0, -7] }", "cameraOffset")]
+        [TestCase("{ \"stepsPerSecond\": 0 }", "stepsPerSecond")]
+        [TestCase("{ \"maxStepsPerFrame\": 0 }", "maxStepsPerFrame")]
         public void ValuesJustPastTheEdgesNameTheirItem(string json, string item)
         {
             var e = Assert.Throws<TuningJsonException>(() => SpecJson.Parse(json, _source));
