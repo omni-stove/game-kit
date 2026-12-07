@@ -9,8 +9,8 @@
     <ProjectReference Include="../Shooter.Server/Shooter.Server.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- EOS の通信路で .NET のサーバーとつなぐのに、Shooter.Protocol.Tests の偽の EOS のネットワークを使う -->
-    <Compile Include="../Shooter.Protocol.Tests/FakeEosNetwork.cs" Link="FakeEosNetwork.cs" />
+    <!-- EOS の通信路で .NET のサーバーとつなぐのに、core の Net のテスト (GameKit.Net.Tests) の偽の EOS のネットワークを使う -->
+    <Compile Include="../../Assets/kits/core/Tests/EditMode/Net/FakeEosNetwork.cs" Link="FakeEosNetwork.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.11.1" />

@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using Epic.OnlineServices;
 using Epic.OnlineServices.Leaderboards;
 using Epic.OnlineServices.Platform;
+using GameKit.Core;
 using Shooter.Core;
-using Shooter.NetV2;
 using UnityEngine;
 // SDK の名前空間に同名の型が増えても、こちらを指すようにする
-using LeaderboardEntry = Shooter.NetV2.LeaderboardEntry;
+using LeaderboardEntry = GameKit.Core.LeaderboardEntry;
 using SdkLeaderboardRecord = Epic.OnlineServices.Leaderboards.LeaderboardRecord;
 
 namespace Shooter.NetEos

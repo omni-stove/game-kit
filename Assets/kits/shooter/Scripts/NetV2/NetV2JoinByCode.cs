@@ -68,7 +68,7 @@ namespace Shooter.NetV2
             }
 
             Retire();
-            var search = new JoinCodeSearch(backend, _version, KitTuning.LobbySearch, _log) { JoinsMatchLobby = true, Lobby = KitTuning.ServerLobby };
+            var search = new JoinCodeSearch(backend, _version, KitTuning.ServerLobby, KitTuning.LobbySearch, _log) { JoinsMatchLobby = true };
             _search = search;
             search.Begin(_now, code, Math.Max(1, _partySize()), result => Finish(search, result, done));
         }
