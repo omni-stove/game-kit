@@ -48,7 +48,7 @@ namespace Brawler.Core
                 throw new ArgumentNullException(nameof(problems));
             }
 
-            return ContentJson.ReadOne(new ContentSource(text, sourceName), Parse, ViewSpec.Default, problems);
+            return ContentSourceReader.ReadOr(new ContentSource(text, sourceName), Parse, ViewSpec.Default, Log.Tag, problems);
         }
     }
 }

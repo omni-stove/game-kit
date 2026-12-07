@@ -22,6 +22,9 @@ namespace Brawler.Core
         public const int DefaultDownFrames = 48;
         public const int DefaultGetUpFrames = 30;
 
+        // 止まった後の長いフレームで追いつこうとして、さらに重くなり続けるのを防ぐ上限。
+        public const int DefaultMaxStepsPerFrame = 5;
+
         public static readonly Tuning Default = new Tuning();
 
         public Tuning(
@@ -39,7 +42,7 @@ namespace Brawler.Core
             int maxHealth = DefaultMaxHealth,
             int downFrames = DefaultDownFrames,
             int getUpFrames = DefaultGetUpFrames,
-            int maxStepsPerFrame = FixedSteps.DefaultMaxStepsPerFrame)
+            int maxStepsPerFrame = DefaultMaxStepsPerFrame)
         {
             MaxStepsPerFrame = SpecGuard.AtLeast(maxStepsPerFrame, 1, nameof(maxStepsPerFrame));
             StepsPerSecond = SpecGuard.AtLeast(stepsPerSecond, 1, nameof(stepsPerSecond));

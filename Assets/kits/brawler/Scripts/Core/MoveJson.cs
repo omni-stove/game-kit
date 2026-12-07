@@ -68,7 +68,7 @@ namespace Brawler.Core
         {
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
             {
-                var moves = SpecJsonReader.ReadList(fields, MovesItem, MoveItemNames, ReadMove);
+                var moves = SpecJsonReader.ReadUniqueList(fields, MovesItem, MoveItemNames, ReadMove, m => m.Id, "move", MissingList.UseDefault);
                 var starters = fields.Object(StartersItem, StarterItemNames);
                 if (moves == null && starters == null)
                 {
@@ -100,7 +100,7 @@ namespace Brawler.Core
                 throw new ArgumentNullException(nameof(problems));
             }
 
-            return ContentJson.ReadOne(new ContentSource(text, sourceName), Parse, MoveCatalog.Default, problems);
+            return ContentSourceReader.ReadOr(new ContentSource(text, sourceName), Parse, MoveCatalog.Default, Log.Tag, problems);
         }
 
         private static MoveSpec ReadMove(ServerDataJson.Fields entry)

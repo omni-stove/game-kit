@@ -12,7 +12,7 @@ namespace Brawler.Core
         public const float DefaultSeparationRadius = 1f;
         public const float DefaultSeparationStrength = 1f;
 
-        private readonly EnemySpec[] _enemies;
+        private readonly IdTable<EnemySpec> _enemies;
 
         public EnemyCatalog(
             IReadOnlyList<EnemySpec> enemies,
@@ -26,7 +26,8 @@ namespace Brawler.Core
                 throw new ArgumentNullException(nameof(enemies));
             }
 
-            _enemies = SpecLists.UniqueById(enemies, e => e.Id, nameof(enemies));
+            // 空でも断らないのは、波が出す敵が無ければ Content が、どの波のどの敵が無いかを示して断るため。
+            _enemies = new IdTable<EnemySpec>(enemies, e => e.Id, nameof(enemies), true);
             Attackers = SpecGuard.AtLeast(attackers, 1, nameof(attackers));
             WaitDistance = SpecGuard.PositiveFinite(waitDistance, nameof(waitDistance));
             SeparationRadius = SpecGuard.NonNegativeFinite(separationRadius, nameof(separationRadius));
@@ -40,7 +41,7 @@ namespace Brawler.Core
             new EnemySpec("boss", 200, "dashAttack", 0.5f, false, 5000, 75, "brawler.enemy.boss"),
         });
 
-        public IReadOnlyList<EnemySpec> Enemies => _enemies;
+        public IReadOnlyList<EnemySpec> Enemies => _enemies.Items;
 
         public int Attackers { get; }
 
@@ -52,7 +53,7 @@ namespace Brawler.Core
 
         public EnemySpec Find(string id)
         {
-            return SpecLists.FindById(_enemies, e => e.Id, id);
+            return _enemies.TryFind(id, out var enemy) ? enemy : null;
         }
     }
 }

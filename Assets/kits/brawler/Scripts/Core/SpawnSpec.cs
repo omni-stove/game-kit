@@ -1,5 +1,6 @@
 using System;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Brawler.Core
 {
@@ -25,7 +26,7 @@ namespace Brawler.Core
 
         internal static float Finite(float value, string paramName)
         {
-            if (float.IsNaN(value) || float.IsInfinity(value))
+            if (!WorldGeometry.IsFinite(value))
             {
                 throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be finite");
             }

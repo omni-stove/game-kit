@@ -10,8 +10,8 @@ namespace Brawler.Core
     {
         public const int DefaultLives = 2;
 
-        private readonly StageSpec[] _stages;
-        private readonly ItemSpec[] _items;
+        private readonly IdTable<StageSpec> _stages;
+        private readonly IdTable<ItemSpec> _items;
 
         public StageCatalog(IReadOnlyList<StageSpec> stages, IReadOnlyList<ItemSpec> items, int lives = DefaultLives)
         {
@@ -25,16 +25,17 @@ namespace Brawler.Core
                 throw new ArgumentNullException(nameof(items));
             }
 
+            // IdTable に空を断らせないのは、その断りの引数名が items になり、JSON の stages でなく items の誤りと示してしまうため。
             if (stages.Count == 0)
             {
                 throw new ArgumentException("there must be at least one stage", nameof(stages));
             }
 
-            _stages = SpecLists.UniqueById(stages, s => s.Id, nameof(stages));
-            _items = SpecLists.UniqueById(items, i => i.Id, nameof(items));
+            _stages = new IdTable<StageSpec>(stages, s => s.Id, nameof(stages), true);
+            _items = new IdTable<ItemSpec>(items, i => i.Id, nameof(items), true);
             Lives = SpecGuard.NonNegative(lives, nameof(lives));
 
-            foreach (var stage in _stages)
+            foreach (var stage in _stages.Items)
             {
                 foreach (var section in stage.Sections)
                 {
@@ -91,20 +92,20 @@ namespace Brawler.Core
                 new ItemSpec("coin", score: 500, nameKey: "brawler.item.coin"),
             });
 
-        public IReadOnlyList<StageSpec> Stages => _stages;
+        public IReadOnlyList<StageSpec> Stages => _stages.Items;
 
-        public IReadOnlyList<ItemSpec> Items => _items;
+        public IReadOnlyList<ItemSpec> Items => _items.Items;
 
         public int Lives { get; }
 
         public StageSpec Find(string id)
         {
-            return SpecLists.FindById(_stages, s => s.Id, id);
+            return _stages.TryFind(id, out var stage) ? stage : null;
         }
 
         public ItemSpec Item(string id)
         {
-            return SpecLists.FindById(_items, i => i.Id, id);
+            return _items.TryFind(id, out var item) ? item : null;
         }
     }
 }
