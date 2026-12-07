@@ -393,6 +393,9 @@ namespace Rts.Runtime
         {
             var game = match.Game;
 
+            // 同じ刻みの Ctrl+数字 の組み直しを、足す前に班へ写す。後だと _seen が新しい組で上書きされ、写されない。
+            Groups.Sync(game);
+
             // 班の組に覚えさせるために選び直すので、その間の選択の知らせで「さっきの班」を変えない。
             _filling = true;
             try
