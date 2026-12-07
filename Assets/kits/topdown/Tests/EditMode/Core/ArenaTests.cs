@@ -90,5 +90,20 @@ namespace TopDown.Core.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => new RoomSpec("a", 4f, 4f, new[] { At(DummyKind, 2f, 0f) }), "an enemy on the edge");
             Assert.Throws<ArgumentException>(() => new RoomEnemy(" ", Vector2.Zero));
         }
+
+        [Test]
+        public void ABodyHasRoomOnlyWhereItStaysClearOfHalfTheWallThickness()
+        {
+            var layout = new LayoutSpec(new[] { Room("a"), Room("b") }, Spawn);
+            const float radius = 0.45f;
+
+            Assert.That(layout.HasRoomFor(0, new Vector2(6.29f, 0f), radius), Is.True);
+            Assert.That(layout.HasRoomFor(0, new Vector2(-6.29f, 6.29f), radius), Is.True);
+            Assert.That(layout.HasRoomFor(0, new Vector2(6.31f, 0f), radius), Is.False, "against a side wall");
+            Assert.That(layout.HasRoomFor(1, new Vector2(0f, -6.31f), radius), Is.False, "against the wall shared with the room before");
+            Assert.That(layout.HasRoomFor(0, new Vector2(6.8f, 0f), 0f), Is.False, "half the wall thickness is kept even for a point");
+            Assert.Throws<ArgumentOutOfRangeException>(() => layout.HasRoomFor(2, Vector2.Zero, radius));
+            Assert.Throws<ArgumentOutOfRangeException>(() => layout.HasRoomFor(0, Vector2.Zero, -1f));
+        }
     }
 }

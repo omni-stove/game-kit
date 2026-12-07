@@ -149,6 +149,38 @@ namespace Action3D.Core.Tests
         }
 
         [Test]
+        public void AStartOnAStarIsRefused()
+        {
+            var world = new WorldSpec(TestWorld.HubId, new[]
+            {
+                TestWorld.Hub(new DoorSpec("door.a", "a", 0, TestWorld.DoorArea(0))),
+                TestWorld.Level("a", new[] { _first, TestWorld.Star("a.start", 0f, 0f) }),
+            });
+
+            Assert.That(
+                () => new Content(Spec.Default, TestWorld.Enemies(), world),
+                Throws.ArgumentException.With.Message.Contains("stage 'a' starts the player on star 'a.start'"));
+        }
+
+        [Test]
+        public void AStarJustOutOfReachOfTheStartIsAllowed()
+        {
+            // 体の半径 0.4 と取る箱の半径 0.5 を足した 0.9 より遠ければ重ならない。
+            var near = TestWorld.Star("a.near", 0f, 1f);
+            var world = new WorldSpec(TestWorld.HubId, new[]
+            {
+                TestWorld.Hub(new DoorSpec("door.a", "a", 0, TestWorld.DoorArea(0))),
+                TestWorld.Level("a", new[] { near }),
+            });
+
+            var game = new Game(new Content(Spec.Default, TestWorld.Enemies(), world));
+            TestWorld.PlaceAndStep(game, TestWorld.InsideDoor(0));
+
+            Assert.That(game.Current.Id, Is.EqualTo("a"));
+            Assert.That(game.IsStarTaken("a.near"), Is.False);
+        }
+
+        [Test]
         public void TheSameStarIdInTwoStagesIsRefused()
         {
             Assert.That(

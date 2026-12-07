@@ -18,6 +18,18 @@ namespace Action3D.Tests
         }
 
         [Test]
+        public void TheReadmeNamesTheMenuTheEntryAndTheScenePathThatExist()
+        {
+            var readme = Read("README.md");
+
+            Assert.That(readme, Does.Contain("`" + SceneBuilder.MenuPath.Replace("/", " > ") + "`"));
+            Assert.That(readme, Does.Contain("-executeMethod " + typeof(SceneBuilder).FullName + "." + nameof(SceneBuilder.Build) + " "));
+            Assert.That(readme, Does.Contain(SceneBuilder.ScenePathArgument + " " + SceneBuilder.DefaultScenePath));
+            Assert.That(readme, Does.Contain("`" + SceneBuilder.DefaultScenePath + "`"));
+            Assert.That(readme, Does.Contain("`com.omnistove.game-kit`"));
+        }
+
+        [Test]
         public void TheKitFilesExist()
         {
             foreach (var path in new[] { ResourcePaths.TuningPath, ResourcePaths.EnemiesPath, ResourcePaths.StagesPath, ResourcePaths.CameraPath, ResourcePaths.InputActionsPath })

@@ -467,6 +467,35 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void ThePassedMarksAreShownOnTheNameplateAndKeptForColorVision()
+        {
+            var c = TeamPalette.RedGreen;
+            var palette = new TeamPalette(
+                c.Kind, c.Friendly, c.Enemy, c.Neutral, c.Highlight, c.Objective, c.Danger, c.Contested, c.Safe, true, null, "●", "✕");
+            var withVision = palette.WithVision(ColorVisionMode.Protan, Recolored(palette, new PaletteColor(0f, 1f, 0f)));
+
+            Assert.That(palette.MarkOf(TeamRelation.Friendly), Is.EqualTo("●"));
+            Assert.That(palette.NameplateText(TeamRelation.Enemy, "P3"), Is.EqualTo("✕ P3"));
+            Assert.That(withVision.EnemyMark, Is.EqualTo("✕"), "adding colors for a mode keeps the palette's own marks");
+        }
+
+        [Test]
+        public void LeftOutMarksAreTheDefaultsAndEmptyOrSameMarksAreRejected()
+        {
+            var c = TeamPalette.RedGreen;
+            var palette = new TeamPalette(c.Kind, c.Friendly, c.Enemy, c.Neutral, c.Highlight, c.Objective, c.Danger, c.Contested, c.Safe, true);
+
+            Assert.That(palette.FriendlyMark, Is.EqualTo(TeamPalette.DefaultFriendlyMark));
+            Assert.That(palette.EnemyMark, Is.EqualTo(TeamPalette.DefaultEnemyMark));
+            var empty = Assert.Throws<ArgumentException>(() => new TeamPalette(
+                c.Kind, c.Friendly, c.Enemy, c.Neutral, c.Highlight, c.Objective, c.Danger, c.Contested, c.Safe, true, null, string.Empty, "✕"));
+            var same = Assert.Throws<ArgumentException>(() => new TeamPalette(
+                c.Kind, c.Friendly, c.Enemy, c.Neutral, c.Highlight, c.Objective, c.Danger, c.Contested, c.Safe, true, null, "●", "●"));
+            Assert.That(empty.ParamName, Is.EqualTo("friendlyMark"));
+            Assert.That(same.ParamName, Is.EqualTo("enemyMark"));
+        }
+
+        [Test]
         public void PaletteColorRejectsComponentsOutsideZeroToOne()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new PaletteColor(-0.1f, 0f, 0f));

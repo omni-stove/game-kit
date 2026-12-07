@@ -223,10 +223,11 @@ namespace GameKit.Runtime
             var vehicle = Vehicle;
             if (vehicle == null || vehicle.IsWrecked)
             {
+                ReleaseControls();
                 return;
             }
 
-            if (!TakeControls())
+            if (!FindLink())
             {
                 return;
             }
@@ -240,11 +241,13 @@ namespace GameKit.Runtime
 
             var rider = Rider;
             var seat = rider.Seat;
-            if (seat == null || seat.Vehicle != vehicle || seat.Role != VehicleSeatRole.Driver)
+            if (!IsFlownSeat(seat, rider))
             {
+                ReleaseControls();
                 return;
             }
 
+            TakeControls();
             AdvanceWaypoint();
             seat.SubmitInput(rider, VehicleSeatInput.Idle, deltaSeconds);
         }
@@ -253,17 +256,19 @@ namespace GameKit.Runtime
         public void Release()
         {
             LeaveOwnSeat();
-            if (_link != null && ReferenceEquals(_link.ControlScheme, this))
-            {
-                _link.ControlScheme = _previousScheme;
-            }
-
-            _previousScheme = null;
+            ReleaseControls();
             _wantsSeat = !IsAssigned(_rider);
         }
 
         public VehicleMotorInput ToMotorInput(VehicleSeat seat, VehicleSeatInput input, float deltaSeconds)
         {
+            // 次の Tick を待たずに座っている人の入力を通すのは、Bot が降ろされたのと同じステップで座った人の入力を、Bot の舵で潰さないため。
+            if (!IsFlownSeat(seat, Rider))
+            {
+                ReleaseControls();
+                return VehicleControlSchemes.For(gameObject).ToMotorInput(seat, input, deltaSeconds);
+            }
+
             _lastInput = Steer();
             return _lastInput;
         }
@@ -282,9 +287,13 @@ namespace GameKit.Runtime
         void IVehicleRider.OnLeft(VehicleSeat seat, VehicleLeaveReason reason, Vector3 feetPosition, Quaternion rotation)
         {
             _seat = null;
+            if (!IsAssigned(_rider))
+            {
+                ReleaseControls();
+            }
         }
 
-        private bool TakeControls()
+        private bool FindLink()
         {
             if (_link == null)
             {
@@ -302,13 +311,34 @@ namespace GameKit.Runtime
                 return false;
             }
 
+            return true;
+        }
+
+        private bool IsFlownSeat(VehicleSeat seat, IVehicleRider rider)
+        {
+            return seat != null
+                && seat.Vehicle == Vehicle
+                && seat.Role == VehicleSeatRole.Driver
+                && ReferenceEquals(seat.Occupant, rider);
+        }
+
+        private void TakeControls()
+        {
             if (!ReferenceEquals(_link.ControlScheme, this))
             {
                 _previousScheme = _link.ControlScheme;
                 _link.ControlScheme = this;
             }
+        }
 
-            return true;
+        private void ReleaseControls()
+        {
+            if (_link != null && ReferenceEquals(_link.ControlScheme, this))
+            {
+                _link.ControlScheme = _previousScheme;
+            }
+
+            _previousScheme = null;
         }
 
         private void BoardOwnSeat(Vehicle vehicle)

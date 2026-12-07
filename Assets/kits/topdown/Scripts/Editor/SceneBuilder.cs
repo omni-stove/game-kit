@@ -89,7 +89,8 @@ namespace TopDown.Editor
             var scene = SceneBuilderSteps.Begin(path, SceneKind);
             PopulateScene(scene, LoadContent(files), files);
             SceneBuilderSteps.Save(scene, path, SceneKind);
-            Debug.Log($"{Log.Tag} built '{path}'; press Play, move with WASD or the left stick, dodge with Space, attack with J or the left mouse button");
+            // 操作のキーは input.json が決めるので、ここには書かない。
+            Debug.Log($"{Log.Tag} built '{path}'; press Play to try it");
             return scene;
         }
 

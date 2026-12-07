@@ -44,6 +44,32 @@ namespace GameKit.Core.Tests
             Assert.Throws<ArgumentException>(() => SaveSlotInfoSlots.For(bodySlot));
         }
 
+        [TestCase("save-backup1")]
+        [TestCase("save-backup16")]
+        [TestCase("campaign-m1-backup3")]
+        [TestCase("a-backup-backup2")]
+        public void RefusesBodySlotsNamedLikeABackupGeneration(string bodySlot)
+        {
+            Assert.That(SaveSlotInfoSlots.IsValidBodySlot(bodySlot), Is.False);
+            Assert.Throws<ArgumentException>(() => SaveSlotInfoSlots.For(bodySlot));
+            Assert.Throws<ArgumentException>(() => SaveSlotInfoSlots.RequireBodySlot(bodySlot));
+            Assert.That(SaveSlotInfoSlots.IsInfoSlot(bodySlot + SaveSlotInfoSlots.Suffix), Is.False);
+        }
+
+        // 世代の番号にならない名前は、どの本体の世代とも重ならないので本体に使える。
+        [TestCase("save-backup")]
+        [TestCase("save-backup0")]
+        [TestCase("save-backup01")]
+        [TestCase("save-backup17")]
+        [TestCase("save-backup1a")]
+        [TestCase("save-backup-1")]
+        [TestCase("-backup1")]
+        public void AcceptsBodySlotsThatNoGenerationIsNamed(string bodySlot)
+        {
+            Assert.That(SaveSlotInfoSlots.IsValidBodySlot(bodySlot), Is.True);
+            Assert.That(SaveSlotInfoSlots.For(bodySlot), Is.EqualTo(bodySlot + ".info"));
+        }
+
         [Test]
         public void RefusesNullAndTooLongBodySlots()
         {

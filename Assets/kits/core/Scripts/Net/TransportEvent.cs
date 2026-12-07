@@ -46,7 +46,7 @@ namespace GameKit.Net
         public static TransportEvent Data(ConnectionId connection, TransportChannel channel, ArraySegment<byte> payload)
         {
             ThrowIfNone(connection);
-            if (!Enum.IsDefined(typeof(TransportChannel), channel))
+            if ((uint)channel >= (uint)EnumRange<TransportChannel>.Count)
             {
                 throw new ArgumentOutOfRangeException(nameof(channel), channel, "unknown channel");
             }

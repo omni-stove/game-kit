@@ -57,20 +57,21 @@ namespace GameKit.Cloth
         // 折り目の辺を反転すると布の形が変わるので、辺を挟む 2 枚の法線の内積がこれ以上の所だけ反転する。
         public float FlipNormalDot { get; }
 
-        public ClothParticleMesh Reduce(ClothParticleMesh welded, ClothPart part)
+        public static ClothRemesh For(ClothPart part)
         {
-            if (welded == null)
-            {
-                throw new ArgumentNullException(nameof(welded));
-            }
-
             if (part == null)
             {
                 throw new ArgumentNullException(nameof(part));
             }
 
-            var reduced = ClothReduction.Instance.Reduce(welded, part);
-            var remesher = new Remesher(reduced, PinnedParticles(reduced, welded, part), this);
+            return new ClothRemesh(part.RemeshMinFreePin, part.RemeshBoundaryTolerance, part.RemeshMinNormalDot, part.RemeshFlipNormalDot);
+        }
+
+        public ClothParticleMesh Reduce(ClothParticleMesh welded, IReadOnlyList<float> weldedPins, ClothPart part)
+        {
+            ClothReduction.CheckInput(welded, weldedPins, part);
+            var reduced = ClothReduction.For(part).Reduce(welded, weldedPins, part);
+            var remesher = new Remesher(reduced, PinnedParticles(reduced, welded, weldedPins), this);
             if (!remesher.TrySetTarget(part.RemeshEdgeScale, welded))
             {
                 return reduced;
@@ -84,8 +85,7 @@ namespace GameKit.Cloth
             return remesher.Build();
         }
 
-        // ClothReduction と同じく、粒子の代表の頂点の重みで決める。
-        private bool[] PinnedParticles(ClothParticleMesh reduced, ClothParticleMesh welded, ClothPart part)
+        private bool[] PinnedParticles(ClothParticleMesh reduced, ClothParticleMesh welded, IReadOnlyList<float> weldedPins)
         {
             var pinned = new bool[reduced.ParticleCount];
             for (var i = 0; i < pinned.Length; i++)
@@ -101,16 +101,8 @@ namespace GameKit.Cloth
                     throw new InvalidOperationException($"the reduction made particle {i} keep particle {particle} of {welded.ParticleCount}");
                 }
 
-                var vertex = welded.Sources[particle];
-                if (vertex == ClothParticleMesh.NewParticle)
-                {
-                    continue;
-                }
-
-                var pin = part.PinWeightAt(vertex);
-                pinned[i] = part.SimulationWeightAt(vertex) <= ClothPart.FixedWeight
-                    || pin <= ClothPart.FixedWeight
-                    || pin < MinFreePin;
+                var pin = weldedPins[particle];
+                pinned[i] = pin <= ClothPart.FixedWeight || pin < MinFreePin;
             }
 
             return pinned;

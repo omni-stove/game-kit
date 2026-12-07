@@ -11,6 +11,7 @@ namespace GameKit.Runtime.Tests
             typeof(BailOutSettings),
             typeof(BoatDefinition),
             typeof(BotVehicleDriver),
+            typeof(BotVehicleDriverSettings),
             typeof(CarControlScheme),
             typeof(CarWheel),
             typeof(HelicopterControlScheme),
@@ -61,6 +62,7 @@ namespace GameKit.Runtime.Tests
             Assert.That(typeof(IVehicleInstaller).IsInterface, Is.True);
             Assert.That(typeof(IVehicleImpactTarget).IsInterface, Is.True);
             Assert.That(typeof(ScriptableObject).IsAssignableFrom(typeof(VehicleDefinition)), Is.True);
+            Assert.That(typeof(ScriptableObject).IsAssignableFrom(typeof(BotVehicleDriverSettings)), Is.True);
         }
     }
 }

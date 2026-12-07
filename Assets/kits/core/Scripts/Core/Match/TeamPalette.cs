@@ -8,9 +8,9 @@ namespace GameKit.Core
     // 色だけに頼らないよう MarkOf で味方と敵に違う形の印を付ける。
     public sealed class TeamPalette
     {
-        public const string FriendlyMark = "◆";
+        public const string DefaultFriendlyMark = "◆";
 
-        public const string EnemyMark = "▲";
+        public const string DefaultEnemyMark = "▲";
 
         private static readonly PaletteColor _neutral = new PaletteColor(0.85f, 0.85f, 0.85f);
 
@@ -101,11 +101,31 @@ namespace GameKit.Core
             PaletteColor contested,
             PaletteColor safe,
             bool usesMarks,
-            IReadOnlyList<PaletteColor> sides = null)
+            IReadOnlyList<PaletteColor> sides = null,
+            string friendlyMark = null,
+            string enemyMark = null)
         {
             if (!Enum.IsDefined(typeof(ColorPalette), kind))
             {
                 throw new ArgumentOutOfRangeException(nameof(kind), kind, "unknown color palette");
+            }
+
+            friendlyMark = friendlyMark ?? DefaultFriendlyMark;
+            enemyMark = enemyMark ?? DefaultEnemyMark;
+            if (friendlyMark.Length == 0)
+            {
+                throw new ArgumentException("the friendly mark must not be empty; turn the marks off with usesMarks instead", nameof(friendlyMark));
+            }
+
+            if (enemyMark.Length == 0)
+            {
+                throw new ArgumentException("the enemy mark must not be empty; turn the marks off with usesMarks instead", nameof(enemyMark));
+            }
+
+            // 同じ印では、色だけに頼らず形で敵味方を分けるという印の役目が果たせない。
+            if (friendlyMark == enemyMark)
+            {
+                throw new ArgumentException($"the enemy mark \"{enemyMark}\" is the same as the friendly mark", nameof(enemyMark));
             }
 
             Kind = kind;
@@ -118,6 +138,8 @@ namespace GameKit.Core
             Contested = contested;
             Safe = safe;
             UsesMarks = usesMarks;
+            FriendlyMark = friendlyMark;
+            EnemyMark = enemyMark;
             Sides = SidesOf(sides, friendly, enemy);
             _visions = new TeamPalette[VisionSlots];
         }
@@ -134,6 +156,8 @@ namespace GameKit.Core
             Contested = colors.Contested;
             Safe = colors.Safe;
             UsesMarks = colors.UsesMarks;
+            FriendlyMark = colors.FriendlyMark;
+            EnemyMark = colors.EnemyMark;
             Sides = colors.Sides;
             _visions = visions;
         }
@@ -166,6 +190,10 @@ namespace GameKit.Core
         public PaletteColor Safe { get; }
 
         public bool UsesMarks { get; }
+
+        public string FriendlyMark { get; }
+
+        public string EnemyMark { get; }
 
         // 3 つ以上の陣営が並ぶ試合 (RTS など) で、陣営の並びの順に使う色。陣営が色より多ければ初めから繰り返す。
         public IReadOnlyList<PaletteColor> Sides { get; }

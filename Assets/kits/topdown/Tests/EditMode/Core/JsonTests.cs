@@ -164,6 +164,45 @@ namespace TopDown.Core.Tests
         }
 
         [Test]
+        public void TheContentRefusesBodiesThatWouldStartInAWall()
+        {
+            var inside = new LayoutSpec(new[] { TestContent.Room("a", TestContent.At(EnemyCatalog.GruntId, 6.29f, 0f)) }, new Vector2(0f, -6.34f));
+            Assert.DoesNotThrow(() => new Content(Spec.Default, Uses.DefaultStamina, EnemyCatalog.Default, Brain.DefaultTrees, inside));
+
+            var enemy = Assert.Throws<System.ArgumentOutOfRangeException>(() => new Content(
+                Spec.Default,
+                Uses.DefaultStamina,
+                EnemyCatalog.Default,
+                Brain.DefaultTrees,
+                new LayoutSpec(new[] { TestContent.Room("a"), TestContent.Room("b", TestContent.At(EnemyCatalog.StalkerId, 0f, -6.45f)) })));
+            Assert.That(enemy.Message, Does.Contain("'b'").And.Contain("'stalker'"));
+
+            var player = Assert.Throws<System.ArgumentOutOfRangeException>(() => new Content(
+                Spec.Default, Uses.DefaultStamina, EnemyCatalog.Default, Brain.DefaultTrees, new LayoutSpec(new[] { TestContent.Room("a") }, new Vector2(6.4f, 0f))));
+            Assert.That(player.Message, Does.Contain("playerSpawn"));
+        }
+
+        [Test]
+        public void AnEnemyAgainstAWallInTheRoomFileIsReportedAndEverythingFallsBack()
+        {
+            var problems = new List<string>();
+
+            var content = ContentJson.Read(
+                new ContentSource("{}", "tuning.json"),
+                new ContentSource("{}", "stamina.json"),
+                new ContentSource("{}", "enemies.json"),
+                new ContentSource("{}", "behaviors.json"),
+                new ContentSource(
+                    "{ \"rooms\": [ { \"id\": \"entry\", \"width\": 14, \"length\": 14, \"enemies\": [ { \"kind\": \"grunt\", \"position\": [6.8, 0] } ] } ] }",
+                    "rooms.json"),
+                problems);
+
+            Assert.That(content, Is.SameAs(Content.Default));
+            Assert.That(problems, Has.Count.EqualTo(1));
+            Assert.That(problems[0], Does.StartWith("[TopDown] ").And.Contain("'entry'").And.Contain("'grunt'"));
+        }
+
+        [Test]
         public void ReadingFallsBackFileByFileAndSaysWhy()
         {
             var problems = new List<string>();

@@ -98,14 +98,6 @@ namespace Action3D.Core
             }
         }
 
-        public void Reset()
-        {
-            foreach (var platform in _platforms)
-            {
-                platform.Reset();
-            }
-        }
-
         private static T[] Copy<T>(IReadOnlyList<T> items, string paramName)
         {
             if (items == null)

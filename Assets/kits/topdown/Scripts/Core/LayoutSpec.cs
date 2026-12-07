@@ -142,6 +142,14 @@ namespace TopDown.Core
 
         public Vector2 PlayerSpawnWorld => ToWorld(0, PlayerSpawn);
 
+        // 部屋の間の壁は境目に厚みの半分ずつ食い込むので、横の壁も同じだけ空けて、どの壁にも同じ余白で測る。
+        public bool HasRoomFor(int roomIndex, Vector2 local, float radius)
+        {
+            var room = Rooms[CheckIndex(roomIndex)];
+            var margin = (WallThickness * 0.5f) + SpecGuard.NonNegativeFinite(radius, nameof(radius));
+            return Math.Abs(local.X) < (room.Width * 0.5f) - margin && Math.Abs(local.Y) < (room.Length * 0.5f) - margin;
+        }
+
         // 部屋の境目ちょうどは奥の部屋とみなす。扉をくぐった瞬間に奥の部屋の敵を起こすため。
         public int RoomAt(float z)
         {

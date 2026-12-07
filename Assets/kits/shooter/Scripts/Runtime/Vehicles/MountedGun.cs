@@ -114,11 +114,29 @@ namespace Shooter.Runtime
                 return _problem == null;
             }
 
-            _initialized = true;
             // 座席が無い乗り物は Spec を作れず例外になるので、形の確かめより先に見る。
-            _problem = Vehicle.Seats.Count == 0
-                ? MountedGunLog.ReasonSeatCount
-                : MountedGunShape.Problem(VehicleCombat.Of(Vehicle).Spec, GetComponent<IVehicleMotor>() != null);
+            if (Vehicle.Seats.Count == 0)
+            {
+                _problem = MountedGunLog.ReasonSeatCount;
+                Debug.LogError(MountedGunLog.Invalid(name, _problem), this);
+                return false;
+            }
+
+            VehicleCombatSpec combat;
+            try
+            {
+                combat = VehicleCombat.Of(Vehicle).Spec;
+            }
+            catch (Exception e) when (e is ArgumentException || e is InvalidOperationException)
+            {
+                // 済んだことにしないのは、取り付け口の値を直してから TryInitialize し直せば使えるようにするため。
+                _problem = MountedGunLog.ReasonInvalidSpec;
+                Debug.LogError(MountedGunLog.Invalid(name, _problem, e.Message), this);
+                return false;
+            }
+
+            _initialized = true;
+            _problem = MountedGunShape.Problem(combat, GetComponent<IVehicleMotor>() != null);
             if (_problem != null)
             {
                 Debug.LogError(MountedGunLog.Invalid(name, _problem), this);

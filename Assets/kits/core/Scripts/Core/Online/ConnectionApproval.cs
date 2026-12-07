@@ -19,9 +19,20 @@ namespace GameKit.Core
 
         public static ConnectionVerdict Judge(string serverVersion, byte[] payload, bool draining, LobbySettings match)
         {
+            return Judge(serverVersion, payload, draining, match, DisconnectReasons.Default);
+        }
+
+        public static ConnectionVerdict Judge(
+            string serverVersion, byte[] payload, bool draining, LobbySettings match, DisconnectReasons reasons)
+        {
             if (match == null)
             {
                 throw new ArgumentNullException(nameof(match));
+            }
+
+            if (reasons == null)
+            {
+                throw new ArgumentNullException(nameof(reasons));
             }
 
             if (!ConnectionPayload.IsNormalizedVersion(serverVersion))
@@ -34,7 +45,7 @@ namespace GameKit.Core
             {
                 var drainingClientVersion = ConnectionPayload.TryDecode(payload, out var decoded, out _) ? decoded : null;
                 return new ConnectionVerdict(
-                    false, drainingClientVersion, null, DisconnectNotice.RejectedReason(DisconnectNotice.ServerDrainingDetail),
+                    false, drainingClientVersion, null, reasons.Rejected(DisconnectNotice.ServerDrainingDetail),
                     "the server is draining before it stops");
             }
 
@@ -42,14 +53,14 @@ namespace GameKit.Core
             {
                 var length = payload == null ? 0 : payload.Length;
                 return new ConnectionVerdict(
-                    false, null, null, DisconnectNotice.RejectedReason(InvalidPayloadDetail),
+                    false, null, null, reasons.Rejected(InvalidPayloadDetail),
                     "unreadable connection payload (" + length + " bytes; expected <version>/<rejoin key>)");
             }
 
             if (!string.Equals(clientVersion, serverVersion, StringComparison.Ordinal))
             {
                 return new ConnectionVerdict(
-                    false, clientVersion, null, DisconnectNotice.VersionMismatchReason(serverVersion),
+                    false, clientVersion, null, reasons.VersionMismatch(serverVersion),
                     "version mismatch (client " + clientVersion + ", server " + serverVersion + ")");
             }
 
@@ -57,7 +68,7 @@ namespace GameKit.Core
             if (match.PrivateMatch && !JoinCode.Matches(match.JoinCode, extras.JoinCode))
             {
                 return new ConnectionVerdict(
-                    false, clientVersion, null, DisconnectNotice.RejectedReason(DisconnectNotice.JoinCodeMismatchDetail),
+                    false, clientVersion, null, reasons.Rejected(DisconnectNotice.JoinCodeMismatchDetail),
                     match.JoinCode == null
                         ? "the private match has no join code to let anyone in"
                         : extras.JoinCode == null ? "no join code for the private match" : "wrong join code for the private match");

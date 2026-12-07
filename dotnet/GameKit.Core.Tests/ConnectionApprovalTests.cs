@@ -30,7 +30,7 @@ namespace GameKit.Core.Tests
             Assert.That(verdict.Approved, Is.False);
             Assert.That(verdict.ClientVersion, Is.EqualTo(clientVersion));
             Assert.That(verdict.RejoinKey, Is.Null);
-            Assert.That(verdict.RejectReason, Is.EqualTo("shooter:version-mismatch:0.2.0"));
+            Assert.That(verdict.RejectReason, Is.EqualTo("game-kit:version-mismatch:0.2.0"));
             Assert.That(verdict.LogText, Does.Contain(clientVersion).And.Contain("0.2.0"));
         }
 
@@ -51,7 +51,7 @@ namespace GameKit.Core.Tests
 
                 Assert.That(verdict.Approved, Is.False);
                 Assert.That(verdict.ClientVersion, Is.Null);
-                Assert.That(verdict.RejectReason, Is.EqualTo("shooter:rejected:" + ConnectionApproval.InvalidPayloadDetail));
+                Assert.That(verdict.RejectReason, Is.EqualTo("game-kit:rejected:" + ConnectionApproval.InvalidPayloadDetail));
                 Assert.That(verdict.LogText, Does.Contain("unreadable"));
             }
         }
@@ -65,7 +65,7 @@ namespace GameKit.Core.Tests
 
                 Assert.That(verdict.Approved, Is.False);
                 Assert.That(verdict.RejoinKey, Is.Null);
-                Assert.That(verdict.RejectReason, Is.EqualTo("shooter:rejected:server-draining"));
+                Assert.That(verdict.RejectReason, Is.EqualTo("game-kit:rejected:server-draining"));
                 Assert.That(verdict.LogText, Does.Contain("draining"));
             }
         }
@@ -99,8 +99,12 @@ namespace GameKit.Core.Tests
             var mismatch = ConnectionApproval.Judge("0.2.0", ConnectionPayload.Encode("0.1.0", Key));
             var unreadable = ConnectionApproval.Judge("0.2.0", null);
 
-            Assert.That(DisconnectNotice.Classify(mismatch.RejectReason, false, "0.1.0").Kind, Is.EqualTo(DisconnectKind.VersionMismatch));
-            Assert.That(DisconnectNotice.Classify(unreadable.RejectReason, false, "0.1.0").Kind, Is.EqualTo(DisconnectKind.Rejected));
+            Assert.That(
+                DisconnectNotice.Classify(mismatch.RejectReason, false, "0.1.0", DisconnectReasons.Default).Kind,
+                Is.EqualTo(DisconnectKind.VersionMismatch));
+            Assert.That(
+                DisconnectNotice.Classify(unreadable.RejectReason, false, "0.1.0", DisconnectReasons.Default).Kind,
+                Is.EqualTo(DisconnectKind.Rejected));
         }
 
         private static readonly LobbySettings _private = new LobbySettings(privateMatch: true, joinCode: "abc234");
@@ -132,7 +136,7 @@ namespace GameKit.Core.Tests
             Assert.That(verdict.Approved, Is.False);
             Assert.That(verdict.ClientVersion, Is.EqualTo("0.2.0"));
             Assert.That(verdict.RejoinKey, Is.Null);
-            Assert.That(verdict.RejectReason, Is.EqualTo("shooter:rejected:join-code-mismatch"));
+            Assert.That(verdict.RejectReason, Is.EqualTo("game-kit:rejected:join-code-mismatch"));
             Assert.That(verdict.LogText, Is.EqualTo("wrong join code for the private match"));
         }
 
@@ -144,7 +148,7 @@ namespace GameKit.Core.Tests
                 var verdict = ConnectionApproval.Judge("0.2.0", payload, false, _private);
 
                 Assert.That(verdict.Approved, Is.False);
-                Assert.That(verdict.RejectReason, Is.EqualTo("shooter:rejected:join-code-mismatch"));
+                Assert.That(verdict.RejectReason, Is.EqualTo("game-kit:rejected:join-code-mismatch"));
                 Assert.That(verdict.LogText, Is.EqualTo("no join code for the private match"));
             }
         }
@@ -155,7 +159,7 @@ namespace GameKit.Core.Tests
             var verdict = ConnectionApproval.Judge("0.2.0", WithCode("0.2.0", "ABC234"), false, new LobbySettings(privateMatch: true));
 
             Assert.That(verdict.Approved, Is.False);
-            Assert.That(verdict.RejectReason, Is.EqualTo("shooter:rejected:join-code-mismatch"));
+            Assert.That(verdict.RejectReason, Is.EqualTo("game-kit:rejected:join-code-mismatch"));
             Assert.That(verdict.LogText, Is.EqualTo("the private match has no join code to let anyone in"));
         }
 
@@ -178,25 +182,45 @@ namespace GameKit.Core.Tests
             var draining = ConnectionApproval.Judge("0.2.0", WithCode("0.2.0", "ABC234"), true, _private);
             var unreadable = ConnectionApproval.Judge("0.2.0", null, false, _private);
 
-            Assert.That(mismatch.RejectReason, Is.EqualTo("shooter:version-mismatch:0.2.0"));
-            Assert.That(draining.RejectReason, Is.EqualTo("shooter:rejected:server-draining"));
-            Assert.That(unreadable.RejectReason, Is.EqualTo("shooter:rejected:" + ConnectionApproval.InvalidPayloadDetail));
+            Assert.That(mismatch.RejectReason, Is.EqualTo("game-kit:version-mismatch:0.2.0"));
+            Assert.That(draining.RejectReason, Is.EqualTo("game-kit:rejected:server-draining"));
+            Assert.That(unreadable.RejectReason, Is.EqualTo("game-kit:rejected:" + ConnectionApproval.InvalidPayloadDetail));
         }
 
         [Test]
         public void TheJoinCodeRejectionIsClassifiedOnTheClient()
         {
             var verdict = ConnectionApproval.Judge("0.2.0", WithCode("0.2.0", "XYZ789"), false, _private);
-            var notice = DisconnectNotice.Classify(verdict.RejectReason, false, "0.2.0");
+            var notice = DisconnectNotice.Classify(verdict.RejectReason, false, "0.2.0", DisconnectReasons.Default);
 
             Assert.That(notice.Kind, Is.EqualTo(DisconnectKind.Rejected));
             Assert.That(notice.Detail, Is.EqualTo(DisconnectNotice.JoinCodeMismatchDetail));
         }
 
         [Test]
+        public void RejectionsUseTheReasonsTheGameGives()
+        {
+            var racing = new DisconnectReasons("racing:");
+
+            var mismatch = ConnectionApproval.Judge("0.2.0", WithCode("0.1.0", "XYZ789"), false, _private, racing);
+            var draining = ConnectionApproval.Judge("0.2.0", WithCode("0.2.0", "ABC234"), true, _private, racing);
+            var unreadable = ConnectionApproval.Judge("0.2.0", null, false, _private, racing);
+            var wrongCode = ConnectionApproval.Judge("0.2.0", WithCode("0.2.0", "XYZ789"), false, _private, racing);
+
+            Assert.That(mismatch.RejectReason, Is.EqualTo("racing:version-mismatch:0.2.0"));
+            Assert.That(draining.RejectReason, Is.EqualTo("racing:rejected:server-draining"));
+            Assert.That(unreadable.RejectReason, Is.EqualTo("racing:rejected:" + ConnectionApproval.InvalidPayloadDetail));
+            Assert.That(wrongCode.RejectReason, Is.EqualTo("racing:rejected:join-code-mismatch"));
+            Assert.That(
+                DisconnectNotice.Classify(wrongCode.RejectReason, false, "0.2.0", racing).Detail,
+                Is.EqualTo(DisconnectNotice.JoinCodeMismatchDetail));
+        }
+
+        [Test]
         public void RequiresTheMatchSettings()
         {
             Assert.Throws<ArgumentNullException>(() => ConnectionApproval.Judge("0.2.0", null, false, null));
+            Assert.Throws<ArgumentNullException>(() => ConnectionApproval.Judge("0.2.0", null, false, LobbySettings.Default, null));
         }
 
         [Test]

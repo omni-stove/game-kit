@@ -179,6 +179,32 @@ namespace Shooter.Tests.EditMode
             Assert.That(model.WeaponSpec.Id, Is.EqualTo(TestWeapons.RifleId));
         }
 
+        [Test]
+        public void ChangingTheSeatsGunWhileRidingMovesTheHudToTheNewGun()
+        {
+            var model = new HudModel();
+            using var binding = new HudWeaponBinding(model, _weapon, _rider);
+            LogAssert.Expect(LogType.Log, "[Vehicle] 'Car' firing rider=Player seat=2 with=VehicleWeapon");
+            Assert.That(_vehicle.TryEnter(_rider, 2, requireInRange: false), Is.True);
+            var handgun = _rider.SeatWeapon;
+            var changes = new List<Weapon>();
+            _rider.SeatWeaponChanged += changes.Add;
+
+            _gun.SetWeapon(TestWeapons.LauncherSpec());
+
+            Assert.That(_rider.SeatWeapon, Is.Not.SameAs(handgun));
+            Assert.That(_rider.SeatWeapon, Is.SameAs(_gun.Weapon));
+            Assert.That(changes, Is.EqualTo(new[] { _gun.Weapon }));
+            Assert.That(binding.Current, Is.SameAs(_gun.Weapon));
+            Assert.That(model.WeaponSpec.Id, Is.EqualTo(TestWeapons.LauncherId));
+
+            _vehicle.ForceExit(_rider, VehicleLeaveReason.Forced);
+            _gun.SetWeapon(TestWeapons.HandgunSpec());
+
+            Assert.That(changes, Is.EqualTo(new[] { changes[0], null }), "after leaving, a change to the gun is not passed on");
+            Assert.That(model.WeaponSpec.Id, Is.EqualTo(TestWeapons.RifleId));
+        }
+
         private void CreateSeat(Transform parent, string name, Vector3 localPosition)
         {
             var seat = new GameObject(name).AddComponent<VehicleSeat>();

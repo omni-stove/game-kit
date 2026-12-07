@@ -238,17 +238,7 @@ namespace GameKit.Core
 
         private static void RequireBodySlot(string bodySlot)
         {
-            if (bodySlot == null)
-            {
-                throw new ArgumentNullException(nameof(bodySlot));
-            }
-
-            if (!SaveSlotInfoSlots.IsValidBodySlot(bodySlot))
-            {
-                throw new ArgumentException(
-                    $"slot '{bodySlot}' must be 1-{SaveSlotInfoSlots.MaxBodySlotLength} characters of letters, digits, '_' or '-'",
-                    nameof(bodySlot));
-            }
+            SaveSlotInfoSlots.RequireBodySlot(bodySlot);
         }
     }
 }

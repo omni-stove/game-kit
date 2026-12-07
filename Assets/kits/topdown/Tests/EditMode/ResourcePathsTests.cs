@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using GameKit.Core;
+using GameKit.Runtime;
 using NUnit.Framework;
 using TopDown.Core;
 using TopDown.Runtime;
@@ -72,7 +73,13 @@ namespace TopDown.Tests
         {
             var problems = new List<string>();
 
-            var content = Bootstrap.LoadContent(null, null, null, null, null, problems);
+            var content = ContentJson.Read(
+                KitDataPaths.Source(null, ResourcePaths.TuningPath),
+                KitDataPaths.Source(null, ResourcePaths.StaminaPath),
+                KitDataPaths.Source(null, ResourcePaths.EnemiesPath),
+                KitDataPaths.Source(null, ResourcePaths.BehaviorsPath),
+                KitDataPaths.Source(null, ResourcePaths.RoomsPath),
+                problems);
 
             Assert.That(problems, Is.EqualTo(_contentPaths.Select(p => "[TopDown] no 'Resources/" + p + ".json' was found; using the built-in defaults")));
             Assert.That(problems, Is.EqualTo(_contentPaths.Select(p => ContentLog.SourceMissing(Log.Tag, "Resources/" + p + ".json"))));
@@ -86,11 +93,11 @@ namespace TopDown.Tests
             _tuning = new TextAsset("{ \"moveSpeed\": 9.5 }") { name = "custom-tuning" };
             var problems = new List<string>();
 
-            var content = Bootstrap.LoadContent(_tuning, null, null, null, null, problems);
+            var content = Bootstrap.LoadContent(ResourcePaths.NewFiles().Set(ResourcePaths.TuningFile, _tuning), problems);
 
             Assert.That(content.Spec.MoveSpeed, Is.EqualTo(9.5f));
-            Assert.That(problems, Has.None.Contains(ResourcePaths.TuningPath));
-            Assert.That(problems, Has.Count.EqualTo(_contentPaths.Length - 1), "the other files are still looked for under Resources");
+            Assert.That(problems, Is.Empty, "the other files are still read from Resources");
+            Assert.That(content.Layout.Rooms[0].Id, Is.EqualTo("entry"));
         }
     }
 }

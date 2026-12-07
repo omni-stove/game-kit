@@ -14,9 +14,16 @@ namespace Shooter.Core
 
         public const string ReasonHasMotor = "has_motor";
 
+        public const string ReasonInvalidSpec = "invalid_spec";
+
         public static string Invalid(string gun, string reason)
         {
             return $"{Tag} '{gun}' is not a mounted gun reason={reason}";
+        }
+
+        public static string Invalid(string gun, string reason, string detail)
+        {
+            return $"{Invalid(gun, reason)} detail={detail}";
         }
 
         public static string ShieldFallback(string gun, string problem)

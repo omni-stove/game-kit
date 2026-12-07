@@ -12,11 +12,6 @@ namespace GameKit.Core
 
         public const int JumpAxis = 3;
 
-        public const float WalkThrottle = 0.5f;
-
-        // これより速く逆へ進んでいる間は、逆向きの入力を止まる指示として扱う。前へ駆けている馬がその場で後ずさりを始めないため。
-        public const float DirectionChangeSpeed = 0.5f;
-
         public static float TargetSpeed(HorseSpec spec, VehicleMotorInput input, float forwardSpeed)
         {
             RequireSpec(spec);
@@ -25,14 +20,15 @@ namespace GameKit.Core
             var throttle = input[ThrottleAxis];
             if (throttle > 0f)
             {
-                if (forwardSpeed < -DirectionChangeSpeed)
+                if (forwardSpeed < -spec.DirectionChangeSpeed)
                 {
                     return 0f;
                 }
 
-                var stride = throttle <= WalkThrottle
-                    ? spec.WalkSpeed * (throttle / WalkThrottle)
-                    : spec.WalkSpeed + ((spec.TrotSpeed - spec.WalkSpeed) * ((throttle - WalkThrottle) / (1f - WalkThrottle)));
+                var walk = spec.WalkThrottle;
+                var stride = throttle <= walk
+                    ? spec.WalkSpeed * (throttle / walk)
+                    : spec.WalkSpeed + ((spec.TrotSpeed - spec.WalkSpeed) * ((throttle - walk) / (1f - walk)));
                 // 負の Gallop を捨てるのは、軸が -1 から 1 まで取れても、Canter より遅くする向きは無いため。
                 var gallop = Math.Max(0f, input[GallopAxis]);
                 return stride + ((spec.CanterSpeed - stride) * gallop);
@@ -40,7 +36,7 @@ namespace GameKit.Core
 
             if (throttle < 0f)
             {
-                if (forwardSpeed > DirectionChangeSpeed)
+                if (forwardSpeed > spec.DirectionChangeSpeed)
                 {
                     return 0f;
                 }

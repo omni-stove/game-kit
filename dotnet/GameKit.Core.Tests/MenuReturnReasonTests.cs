@@ -8,7 +8,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void ADisconnectKeepsTheNoticeAndTheExitCode()
         {
-            var notice = DisconnectNotice.Classify(DisconnectNotice.ServerStoppedReason, true, "0.1.0");
+            var notice = DisconnectNotice.Classify(DisconnectReasons.Default.ServerStopped, true, "0.1.0", DisconnectReasons.Default);
 
             var reason = MenuReturnReason.Disconnected(notice, 0);
 
@@ -17,7 +17,7 @@ namespace GameKit.Core.Tests
             Assert.That(reason.ExitCode, Is.EqualTo(0));
             Assert.That(reason.Detail, Is.Empty);
             Assert.That(reason.Describe(), Is.EqualTo(
-                "return=Disconnected exit=0 kind=ServerStopped connected=True reason=\"shooter:server-stopped\""));
+                "return=Disconnected exit=0 kind=ServerStopped connected=True reason=\"game-kit:server-stopped\""));
             Assert.Throws<ArgumentNullException>(() => MenuReturnReason.Disconnected(null, 0));
         }
 

@@ -51,6 +51,8 @@ namespace Shooter.Runtime
 
         public event Action<VehicleWeaponMount> Fired;
 
+        public event Action<VehicleWeaponMount> WeaponChanged;
+
         public Vehicle Vehicle { get; private set; }
 
         public int Index { get; private set; } = -1;
@@ -106,6 +108,7 @@ namespace Shooter.Runtime
             _overheated = false;
             _spec = null;
             _aim = null;
+            WeaponChanged?.Invoke(this);
         }
 
         public void SetWeapon(WeaponDefinition definition)
@@ -116,6 +119,7 @@ namespace Shooter.Runtime
             _overheated = false;
             _spec = null;
             _aim = null;
+            WeaponChanged?.Invoke(this);
         }
 
         public void SetMuzzle(Transform muzzle)
@@ -157,7 +161,8 @@ namespace Shooter.Runtime
                 throw new ArgumentException($"weapon '{weapon.Id}' does not match the spec's '{spec.WeaponId}'", nameof(weapon));
             }
 
-            if (!ReferenceEquals(weapon, _weaponSpec))
+            var changed = !ReferenceEquals(weapon, _weaponSpec);
+            if (changed)
             {
                 _weaponSpec = weapon;
                 _armed = null;
@@ -165,6 +170,10 @@ namespace Shooter.Runtime
             }
 
             Apply(spec);
+            if (changed)
+            {
+                WeaponChanged?.Invoke(this);
+            }
         }
 
         public void OnSeatInput(VehicleSeat seat, VehicleSeatInput input, float deltaSeconds)

@@ -115,7 +115,7 @@ namespace Action3D.Runtime
             _storage = storage ?? throw new ArgumentNullException(nameof(storage));
         }
 
-        // 別のステージを遊ぶゲームが同じ名前のセーブを読むと、知らない星として断ったうえで自分の星で書き潰すので、シーンを組むときにゲームごとの名前を入れる。
+        // 別のステージを遊ぶゲームが同じ名前のセーブを読むと、知らない星を読み飛ばしたうえで自分の星で書き潰すので、シーンを組むときにゲームごとの名前を入れる。
         public void UseSaveSlot(string slot)
         {
             if (string.IsNullOrWhiteSpace(slot))
@@ -188,7 +188,7 @@ namespace Action3D.Runtime
             return Resolve(_inputActions.Asset, ResourcePaths.InputActionsPath);
         }
 
-        // 負けた後や、ゲームが UI から始め直すときに呼ぶ。セーブを読み直し、ハブから遊び直す。
+        // 負けた後や、ゲームが UI から始め直すときに呼ぶ。取った星を残したまま、ハブから遊び直す。
         public void NewGame()
         {
             if (Content == null)
@@ -201,7 +201,7 @@ namespace Action3D.Runtime
             _presses.Clear();
             if (Game != null)
             {
-                // 置き場が無いと星は Game の中にしか無いので、Game を作り直さず Restart で残す。StageEntered から ShowStage が走る。
+                // 置き場が無いときや書けなかったときの星は Game の中にしか無いので、Game を作り直さず Restart で残す。StageEntered から ShowStage が走る。
                 Game.Restart();
                 GameStarted?.Invoke(Game);
                 return;
@@ -258,6 +258,16 @@ namespace Action3D.Runtime
 
             Orbit = new Orbit(OrbitSpec);
             EnsureCamera();
+        }
+
+        // Awake で始めないのは、ほかの部品が自分の Awake で GameStarted に付く前に出してしまい、最初の Game を受け取れないため。
+        private void Start()
+        {
+            if (Controls == null || Game != null)
+            {
+                return;
+            }
+
             NewGame();
         }
 
