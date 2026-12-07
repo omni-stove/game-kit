@@ -179,6 +179,36 @@ namespace Shooter.Net.Tests
         }
 
         [Test]
+        public void AnItemWhoseViewWasDestroyedIsBuiltAgain()
+        {
+            ApplyOne(ObjectiveItemKind.HealthPickup, opened: false);
+            Object.DestroyImmediate(_part.ViewOf(5));
+
+            ApplyOne(ObjectiveItemKind.HealthPickup, opened: false);
+
+            Assert.That(_part.ViewOf(5) != null, Is.True, "the scene that held the view was unloaded");
+            Assert.That(_part.ViewOf(5).name, Does.Contain("HealthPickup"));
+            Assert.That(_part.ViewCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void LeavingTheMapEmptiesTheViewsAndTheNextMapBuildsThemAgain()
+        {
+            ApplyOne(ObjectiveItemKind.AmmoCrate, opened: false);
+            var before = _part.ViewOf(5);
+
+            _part.LeaveMap();
+
+            Assert.That(before == null, Is.True);
+            Assert.That(_part.ViewCount, Is.Zero);
+
+            ApplyOne(ObjectiveItemKind.AmmoCrate, opened: false);
+
+            Assert.That(_part.ViewOf(5) != null, Is.True);
+            Assert.That(_part.ViewOf(5).transform.Find(AmmoCrate.VisualName), Is.Not.Null);
+        }
+
+        [Test]
         public void DisposingRemovesTheViews()
         {
             ApplyOne(ObjectiveItemKind.HealthPickup, opened: false);

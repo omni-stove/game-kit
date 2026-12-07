@@ -88,13 +88,14 @@ namespace Shooter.Tests.EditMode
             PlayerPrefs.SetString(_store.Key, _versionFourteen);
             var loaded = _store.Load();
 
-            _store.Save(loaded.WithMusicVolume(50));
+            _store.Save(loaded.WithUiScale(90));
 
             var saved = PlayerPrefs.GetString(_store.Key);
             Assert.That(saved, Does.StartWith("{\"version\":17,"));
             Assert.That(saved, Does.Contain("\"game\":{\"keyboardMouse\":{\"sprint\":\"toggle\""));
             Assert.That(saved, Does.Contain("\"adsSensitivity\":60,\"viewmodelMotion\":100,\"showBlood\":true,\"aimAssist\":false"));
-            Assert.That(_store.Load(), Is.EqualTo(loaded.WithMusicVolume(50)));
+            Assert.That(saved, Does.Not.Contain("Volume"), "the volumes are kept only by VolumeSettings");
+            Assert.That(_store.Load(), Is.EqualTo(loaded.WithUiScale(90)));
             LogAssert.NoUnexpectedReceived();
         }
 

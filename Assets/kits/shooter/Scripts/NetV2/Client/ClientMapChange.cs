@@ -5,6 +5,7 @@ namespace Shooter.NetV2
 {
     // 決まった時点でなく次の試合が始まってから替えるのは、サーバーが当たり判定と出現地点を替えるのが次の試合の始まり (ServerMatch.ChangeMapForNextMatch) で、
     // 試合の合間はまだ前のマップで動いているため。次の試合の始まりは、スナップショットの試合の状態が Ended から抜けたことで知る。
+    // 投票をせずに替えたマップはサーバーが替えた後 (次の試合が始まった後) に届くので、Decide した後の最初のスナップショットで替える。
     public sealed class ClientMapChange
     {
         public string CurrentMap { get; private set; } = string.Empty;

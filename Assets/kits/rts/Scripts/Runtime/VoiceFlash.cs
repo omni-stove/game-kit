@@ -22,12 +22,11 @@ namespace Rts.Runtime
         public const float RingPadding = 0.3f;
         public const float MarkSize = 1.4f;
 
-        public static readonly Color FlashColor = new Color(1f, 0.95f, 0.35f);
-
         private readonly List<Flashed> _flashed = new List<Flashed>();
         private readonly List<Cell> _cells = new List<Cell>();
         private readonly GameObject _prefab;
         private readonly Material _material;
+        private readonly LookColors _colors;
 
         private GameObject _root;
         private GameObject _mark;
@@ -36,12 +35,15 @@ namespace Rts.Runtime
         private float _blinkSeconds;
         private float _elapsed;
 
-        // prefab は横 (x・z) を 1 にした輪。空なら仮の板を作る。
-        public VoiceFlash(GameObject prefab = null, Material material = null)
+        // prefab は横 (x・z) を 1 にした輪。空なら仮の板を作る。colors は点滅とミニマップの色で、null なら既定の色。
+        public VoiceFlash(GameObject prefab = null, Material material = null, LookColors colors = null)
         {
             _prefab = prefab;
             _material = material;
+            _colors = colors ?? LookColors.Default;
         }
+
+        public Color Color => _colors.VoiceFlash;
 
         public bool IsActive => _seconds > 0f && _elapsed < _seconds;
 
@@ -130,10 +132,10 @@ namespace Rts.Runtime
             Show(lit);
             if (minimap?.Texture != null && match != null)
             {
-                MinimapPaint.Paint(minimap.Pixels, match, factionId);
+                MinimapPaint.Paint(minimap.Pixels, match, factionId, _colors);
                 if (lit)
                 {
-                    Paint(minimap.Pixels, minimap.Frame.Width, minimap.Frame.Height, Cells(match.Game), FlashColor);
+                    Paint(minimap.Pixels, minimap.Frame.Width, minimap.Frame.Height, Cells(match.Game), _colors.VoiceFlash);
                 }
 
                 minimap.Apply();
@@ -268,7 +270,7 @@ namespace Rts.Runtime
 
             ring = new GameObject(name);
             ring.transform.SetParent(parent, false);
-            StandInShapes.Box(ShapeName, ring.transform, new Vector3(1f, RingThickness, 1f), FlashColor, _material);
+            StandInShapes.Box(ShapeName, ring.transform, new Vector3(1f, RingThickness, 1f), _colors.VoiceFlash, _material);
             return ring;
         }
 

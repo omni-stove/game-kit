@@ -41,8 +41,8 @@ namespace GameKit.Core.Tests
         // 定数配列を直接渡すと CA1861 になるので、欄に置く
         private static readonly string[] _commonControlValues =
         {
-            "MouseSensitivity", "GamepadSensitivity", "FieldOfView", "MasterVolume", "EffectsVolume",
-            "CameraShakeIntensity", "StickDeadzone", "RumbleStrength", "UiScale", "MusicVolume",
+            "MouseSensitivity", "GamepadSensitivity", "FieldOfView",
+            "CameraShakeIntensity", "StickDeadzone", "RumbleStrength", "UiScale",
         };
 
         [Test]

@@ -88,6 +88,7 @@ namespace Rts.Runtime
 
         private readonly Dictionary<int, MapPoint> _previous = new Dictionary<int, MapPoint>();
         private readonly List<int> _scratch = new List<int>();
+        private readonly HashSet<int> _seen = new HashSet<int>();
 
         private TextLookup _text = new TextLookup(null);
         private AudioSource _audio;
@@ -271,6 +272,16 @@ namespace Rts.Runtime
             NewGame();
         }
 
+        // 試合を降ろし、BattleStage.Create が作った盤とミニマップを消す。OnDestroy もここを通る。
+        // EditMode では OnDestroy が呼ばれないので、テストはここで終える。
+        public void End()
+        {
+            DestroyView();
+            Match = null;
+            _seen.Clear();
+            _previous.Clear();
+        }
+
         public void NewGame()
         {
             if (Content == null)
@@ -290,6 +301,7 @@ namespace Rts.Runtime
             PlayerFactionId = ChoosePlayer(map, _playerFactionId);
             Match = NewMatch(mapId, map);
             Selection = new Selection();
+            RememberSeen();
             _previous.Clear();
             _carry = 0f;
             _dragging = false;
@@ -300,7 +312,7 @@ namespace Rts.Runtime
 
             Stage = BattleStage.Create(Match, _look, _text, View.HealthBar);
             Minimap = new GridMinimap(Match.Game.Map.Width, Match.Game.Map.Height);
-            MinimapPaint.Repaint(Minimap, Match, PlayerFactionId);
+            MinimapPaint.Repaint(Minimap, Match, PlayerFactionId, _look.Colors);
             CameraRig = new OverheadCamera(View.Camera, Stage.Frame, StartFocus());
             Render(1f);
 
@@ -374,7 +386,6 @@ namespace Rts.Runtime
             Stage?.HidePlacement();
         }
 
-        // 選んでいる建物の生産の列に unitId を足す。
         public EconomyRefusal Produce(string unitId)
         {
             if (Match == null)
@@ -433,6 +444,12 @@ namespace Rts.Runtime
             }
 
             return ids;
+        }
+
+        // 撃破の音を鳴らすか。倒れた物はもう CanSee で引けないので、前の刻みの終わりに人の陣営から見えていたかで決める。霧の中の AI どうしの戦いを聞かせないため。
+        public bool HearsDestruction(MatchEvent e)
+        {
+            return e.FactionId == PlayerFactionId || _seen.Contains(e.EntityId);
         }
 
         private static string ChoosePlayer(MapSpec map, string wanted)
@@ -791,7 +808,6 @@ namespace Rts.Runtime
             }
         }
 
-        // 画面に映っている、自分の陣営の同じ種類のユニットを全部選ぶ。
         private void SelectSameType(string typeId)
         {
             _scratch.Clear();
@@ -951,22 +967,19 @@ namespace Rts.Runtime
 
             if (steps > 0)
             {
-                MinimapPaint.Repaint(Minimap, Match, PlayerFactionId);
+                MinimapPaint.Repaint(Minimap, Match, PlayerFactionId, _look.Colors);
             }
 
             return game.Ended ? 1f : _carry / tick;
         }
 
+        // 刻みを 1 つずつ進めて読むので、Events には前の刻みの後に刻みの外で起きたものと、この刻みのものだけが残っている。
+        // 刻みで絞らないのは、刻みの外で起きたもの (Damage を直に呼んだときなど) は前の刻みの番号を持ち、絞ると読み落とすため。
         private void Report()
         {
             var game = Match.Game;
             foreach (var e in game.Events)
             {
-                if (e.Tick != game.Tick)
-                {
-                    continue;
-                }
-
                 var line = RtsMatchLog.Describe(e);
                 if (line != null)
                 {
@@ -975,10 +988,10 @@ namespace Rts.Runtime
 
                 switch (e.Kind)
                 {
-                    case MatchEventKind.UnitDestroyed:
+                    case MatchEventKind.UnitDestroyed when HearsDestruction(e):
                         _sounds.UnitDestroyed.Play(_audio);
                         break;
-                    case MatchEventKind.BuildingDestroyed:
+                    case MatchEventKind.BuildingDestroyed when HearsDestruction(e):
                         _sounds.BuildingDestroyed.Play(_audio);
                         break;
                     case MatchEventKind.BuildingPlaced when e.FactionId == PlayerFactionId:
@@ -996,11 +1009,6 @@ namespace Rts.Runtime
 
             foreach (var e in Match.Economy.Events)
             {
-                if (e.Tick != game.Tick)
-                {
-                    continue;
-                }
-
                 var line = RtsMatchLog.Describe(e);
                 if (line != null)
                 {
@@ -1033,6 +1041,28 @@ namespace Rts.Runtime
 
             Stepped?.Invoke(Match);
             Match.Battle.ClearShots();
+            RememberSeen();
+        }
+
+        private void RememberSeen()
+        {
+            _seen.Clear();
+            var game = Match.Game;
+            foreach (var unit in game.Units)
+            {
+                if (unit.Alive && Match.CanSee(PlayerFactionId, unit.Id))
+                {
+                    _seen.Add(unit.Id);
+                }
+            }
+
+            foreach (var building in game.Buildings)
+            {
+                if (building.Alive && Match.CanSee(PlayerFactionId, building.Id))
+                {
+                    _seen.Add(building.Id);
+                }
+            }
         }
 
         private void Render(float alpha)
@@ -1131,8 +1161,7 @@ namespace Rts.Runtime
         {
             Controls?.Dispose();
             Controls = null;
-            Minimap?.Dispose();
-            Minimap = null;
+            End();
         }
 
         private void Update()
@@ -1165,7 +1194,7 @@ namespace Rts.Runtime
                     Rect.MinMaxRect(Mathf.Min(_dragStart.x, _pointer.x), Mathf.Min(_dragStart.y, _pointer.y), Mathf.Max(_dragStart.x, _pointer.x), Mathf.Max(_dragStart.y, _pointer.y)),
                     screen.y);
                 var color = GUI.color;
-                GUI.color = Palette.RingColor;
+                GUI.color = _look.Colors.Selection;
                 var white = Texture2D.whiteTexture;
                 GUI.DrawTexture(new Rect(box.xMin, box.yMin, box.width, 1f), white);
                 GUI.DrawTexture(new Rect(box.xMin, box.yMax - 1f, box.width, 1f), white);

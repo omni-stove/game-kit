@@ -115,6 +115,11 @@ namespace Shooter.NetV2
             _wasReloading = false;
             _loadout.Bind(null);
             DestroyViews();
+            foreach (var part in _parts)
+            {
+                (part as INetV2MapPart)?.LeaveMap();
+            }
+
             _local = null;
             _presentation = null;
             _dryFire = null;

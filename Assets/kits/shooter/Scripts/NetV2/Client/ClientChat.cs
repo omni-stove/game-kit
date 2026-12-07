@@ -11,7 +11,7 @@ namespace Shooter.NetV2
     // 届ける相手を絞るのと文の長さ・間隔を確かめるのはサーバーの ChatGate なので、ここでは送れない文 (空・プロトコルに収まらない) だけを止める。
     public sealed class ClientChat
     {
-        public const int DefaultCapacity = 50;
+        public const int DefaultCapacity = Shooter.Core.NetClientSpec.DefaultChatCapacity;
 
         private readonly Func<IMessage, bool> _send;
         private readonly Action<string> _log;

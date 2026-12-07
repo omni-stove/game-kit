@@ -1,4 +1,5 @@
 {
   "freeSpeed": 6,
-  "maxReplays": 20
+  "maxReplays": 20,
+  "killCamSpeed": 1
 }

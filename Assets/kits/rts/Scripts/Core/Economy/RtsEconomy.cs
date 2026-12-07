@@ -23,6 +23,7 @@ namespace Rts.Core
 
         private Game _game;
         private int _eventsTick = -1;
+        private int _lastStepEvents;
 
         public RtsEconomy(Content content, RtsEconomySpec spec = null)
         {
@@ -39,7 +40,8 @@ namespace Rts.Core
 
         public RtsEconomySpec Spec { get; }
 
-        // 最後に経済が動いた刻みのイベント。Game が前の刻みのイベントを外した刻みで、同じように外す。
+        // Game.Events と同じく、最後に進めた刻み (Advance で何刻みも進めたならそのすべて) のイベントと、その後に刻みの外で起きたイベント。
+        // 次に Game が前の刻みのイベントを外す刻みで、前の刻みの分だけを外す。読まれる前に消さないため。
         public IReadOnlyList<EconomyEvent> Events => _events;
 
         public OrderKinds RegisterOrders(OrderKinds kinds)
@@ -743,16 +745,28 @@ namespace Rts.Core
         {
             Rotate(game);
             _events.Add(new EconomyEvent(kind, game.Tick, entityId, sourceId, factionId, typeId, amount));
+            if (game.Stepping)
+            {
+                _lastStepEvents = _events.Count;
+            }
         }
 
-        // 刻みが変わった最初の接触で前の刻みのイベントを外す。同じ刻みに出たものは Advance でも残す。
+        // 刻みが変わった最初の接触で、Game が前の刻みのイベントを外した刻みなら、前の刻みの終わりまでに出たものを外す。
+        // 刻みの終わりを経済は知らないので、刻みの中で最後に出したところまでを前の刻みの分とみなし、その後に刻みの外で出たものは残す。
         private void Rotate(Game game)
         {
-            if (game.Tick != _eventsTick)
+            if (game.Tick == _eventsTick)
             {
-                _events.Clear();
-                _eventsTick = game.Tick;
+                return;
             }
+
+            _eventsTick = game.Tick;
+            if (game.EventsClearedTick == game.Tick)
+            {
+                _events.RemoveRange(0, _lastStepEvents);
+            }
+
+            _lastStepEvents = _events.Count;
         }
 
         private sealed class Construction

@@ -186,7 +186,7 @@ namespace Shooter.NetV2
             message.Position = position;
             message.Rotation = rotation;
             message.Velocity = velocity;
-            _sequence = _sequence == int.MaxValue ? 0 : _sequence + 1;
+            _sequence = ClientSequence.Next(_sequence);
             return true;
         }
 

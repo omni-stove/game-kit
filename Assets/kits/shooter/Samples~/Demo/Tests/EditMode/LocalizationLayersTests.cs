@@ -18,7 +18,7 @@ namespace Shooter.Tests.EditMode
             "{\"version\":7,\"keyboardMouse\":{\"sprint\":\"hold\",\"crouch\":\"hold\",\"aim\":\"hold\"},"
             + "\"gamepad\":{\"sprint\":\"toggle\",\"crouch\":\"toggle\",\"aim\":\"hold\"},"
             + "\"mouseSensitivity\":100,\"gamepadSensitivity\":100,\"adsSensitivity\":100,\"fieldOfView\":60,"
-            + "\"masterVolume\":30,\"effectsVolume\":100,\"cameraShake\":100,\"viewmodelMotion\":100,\"showBlood\":true,"
+            + "\"masterVolume\":30,\"effectsVolume\":100,\"cameraShake\":40,\"viewmodelMotion\":100,\"showBlood\":true,"
             + "\"showNetStats\":false,\"colorPalette\":\"standard\",\"showSubtitles\":false,\"language\":\"ja\"}";
 
         private GameLanguage _languageBefore;
@@ -181,13 +181,13 @@ namespace Shooter.Tests.EditMode
             Assert.That(_store.Load(), Is.EqualTo(GameLanguage.Japanese));
 
             var settings = ControlSettingsInstaller.CreateStore(_legacyKey);
-            settings.Save(ShooterControlSettings.DefaultControlSettings.With(ControlValue.MasterVolume, 30));
+            settings.Save(ShooterControlSettings.DefaultControlSettings.With(ControlValue.CameraShakeIntensity, 40));
             _store.Save(GameLanguage.English);
 
             Assert.That(_store.HasSaved, Is.True);
             Assert.That(PlayerPrefs.GetString(_store.Key), Is.EqualTo("en"));
             Assert.That(_store.Load(), Is.EqualTo(GameLanguage.English));
-            Assert.That(settings.Load(), Is.EqualTo(ShooterControlSettings.DefaultControlSettings.With(ControlValue.MasterVolume, 30)));
+            Assert.That(settings.Load(), Is.EqualTo(ShooterControlSettings.DefaultControlSettings.With(ControlValue.CameraShakeIntensity, 40)));
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -211,7 +211,7 @@ namespace Shooter.Tests.EditMode
             var settings = ControlSettingsInstaller.CreateStore(_legacyKey);
 
             Assert.That(store.Load(), Is.EqualTo(GameLanguage.Japanese));
-            Assert.That(settings.Load(), Is.EqualTo(ShooterControlSettings.DefaultControlSettings.With(ControlValue.MasterVolume, 30)));
+            Assert.That(settings.Load(), Is.EqualTo(ShooterControlSettings.DefaultControlSettings.With(ControlValue.CameraShakeIntensity, 40)));
 
             settings.Save(settings.Load());
             Assert.That(PlayerPrefs.GetString(_legacyKey), Does.Not.Contain("language"));

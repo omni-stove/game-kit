@@ -11,6 +11,7 @@
   "progressStep": 0.02,
   "approachCells": 3,
   "slotSearchRadius": 8,
+  "directRange": 12,
   "defaultFormationId": "cluster",
   "formations": [
     { "id": "line", "nameKey": "rts.formation.line", "shape": "line", "spacing": 1, "width": 8 },

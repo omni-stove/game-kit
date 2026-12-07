@@ -81,7 +81,7 @@ namespace Shooter.NetV2
                 log);
             services._serverBrowser = new NetV2ServerBrowser(
                 () => factory.CreateLobbyBackend(credentials),
-                new NetV2ServerPinger(),
+                new GameKit.Runtime.IcmpServerPinger(),
                 version,
                 () => services._party != null ? services._party.MatchPlayers : 1,
                 NetV2Client.ConnectToServer,

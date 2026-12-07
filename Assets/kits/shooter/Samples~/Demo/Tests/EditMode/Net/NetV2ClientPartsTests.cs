@@ -501,6 +501,18 @@ namespace Shooter.Net.Tests
         }
 
         [Test]
+        public void TheContextStartsFromTheTuningDefaults()
+        {
+            var context = Context(null);
+
+            Assert.That(context.KillCamSpeed, Is.EqualTo(GameKit.Core.ReplaySpec.DefaultKillCamSpeed));
+            Assert.That(context.ChatCapacity, Is.EqualTo(Shooter.Core.NetClientSpec.DefaultChatCapacity));
+            Assert.That(context.NetStatsIntervalSeconds, Is.EqualTo(Shooter.Core.NetClientSpec.DefaultNetStatsIntervalSeconds));
+            Assert.That(ClientChat.DefaultCapacity, Is.EqualTo(Shooter.Core.NetClientSpec.DefaultChatCapacity));
+            Assert.That(NetV2NetStatsPart.DefaultIntervalSeconds, Is.EqualTo(Shooter.Core.NetClientSpec.DefaultNetStatsIntervalSeconds));
+        }
+
+        [Test]
         public void AStreakActivationIsTakenByTheStreakPart()
         {
             _parts = NetV2ClientParts.Create(Context(null));
