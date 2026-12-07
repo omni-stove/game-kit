@@ -94,5 +94,6 @@ namespace Shooter.Core
                 return ((int)Move * 397) ^ Elapsed.GetHashCode() ^ (WallNormal.GetHashCode() * 31) ^ (LedgePoint.GetHashCode() * 17)
                     ^ FallSpeedScale.GetHashCode();
             }
-        }    }
+        }
+    }
 }

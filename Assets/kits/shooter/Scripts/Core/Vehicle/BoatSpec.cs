@@ -131,5 +131,6 @@ namespace Shooter.Core
                 case 3: return new Vector3(halfWidth, HullBottom, -halfLength);
                 default: throw new ArgumentOutOfRangeException(nameof(index), index, $"index must be between 0 and {HullPointCount - 1}");
             }
-        }    }
+        }
+    }
 }

@@ -67,5 +67,6 @@ namespace Shooter.Core
         public static float JumpSpeed(float gravity, float jumpHeight)
         {
             return MathF.Sqrt(Math.Max(0f, 2f * gravity * jumpHeight));
-        }    }
+        }
+    }
 }

@@ -144,5 +144,6 @@ namespace Shooter.Core
 
         public float TrotThreshold { get; }
 
-        public float CanterThreshold { get; }    }
+        public float CanterThreshold { get; }
+    }
 }

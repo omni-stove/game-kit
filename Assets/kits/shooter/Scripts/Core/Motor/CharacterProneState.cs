@@ -67,5 +67,6 @@ namespace Shooter.Core
                 var flags = (IsActive ? 1 : 0) | (WasSprinting ? 2 : 0) | (WasCrouching ? 4 : 0) | (IsDiving ? 8 : 0);
                 return (flags * 397) ^ DiveDirection.GetHashCode() ^ DiveElapsed.GetHashCode();
             }
-        }    }
+        }
+    }
 }

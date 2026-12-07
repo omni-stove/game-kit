@@ -59,5 +59,6 @@ namespace Shooter.Core
             {
                 return ((IsOpen ? 1 : 0) * 397) ^ HorizontalVelocity.GetHashCode();
             }
-        }    }
+        }
+    }
 }

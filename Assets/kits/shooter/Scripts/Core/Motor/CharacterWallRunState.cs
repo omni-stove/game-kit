@@ -82,5 +82,6 @@ namespace Shooter.Core
             {
                 return ((int)Side * 397) ^ Elapsed.GetHashCode() ^ Normal.GetHashCode() ^ (LastWall.GetHashCode() * 31);
             }
-        }    }
+        }
+    }
 }

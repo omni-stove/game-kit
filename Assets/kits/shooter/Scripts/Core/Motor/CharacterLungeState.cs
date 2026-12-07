@@ -97,5 +97,6 @@ namespace Shooter.Core
             {
                 return (Velocity.GetHashCode() * 397) ^ SecondsLeft.GetHashCode();
             }
-        }    }
+        }
+    }
 }

@@ -82,5 +82,6 @@ namespace Shooter.Core
 
         public float RightingMaxSpeed { get; }
 
-        public float RightingLift { get; }    }
+        public float RightingLift { get; }
+    }
 }

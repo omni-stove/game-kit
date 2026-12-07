@@ -73,5 +73,6 @@ namespace Shooter.Core
             {
                 return ((IsFlying ? 1 : 0) * 397) ^ Velocity.GetHashCode() ^ ElapsedSeconds.GetHashCode();
             }
-        }    }
+        }
+    }
 }

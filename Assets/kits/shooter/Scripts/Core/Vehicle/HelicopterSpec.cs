@@ -125,5 +125,6 @@ namespace Shooter.Core
 
         public float YawAimAngle { get; }
 
-        public float SpoolSeconds { get; }    }
+        public float SpoolSeconds { get; }
+    }
 }

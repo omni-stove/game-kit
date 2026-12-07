@@ -65,5 +65,6 @@ namespace Shooter.Core
             {
                 return (((Min.GetHashCode() * 397) ^ Max.GetHashCode()) * 397) ^ SurfaceY.GetHashCode();
             }
-        }    }
+        }
+    }
 }

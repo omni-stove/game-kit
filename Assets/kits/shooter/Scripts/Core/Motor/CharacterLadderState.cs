@@ -109,5 +109,6 @@ namespace Shooter.Core
                 return (_slot * 397) ^ ((int)Entry << 4) ^ Height.GetHashCode() ^ (IsInputLatched ? 8 : 0)
                     ^ (LatchedDownSign << 6) ^ RegrabRemaining.GetHashCode();
             }
-        }    }
+        }
+    }
 }

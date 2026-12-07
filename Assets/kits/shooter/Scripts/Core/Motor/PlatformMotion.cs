@@ -87,5 +87,6 @@ namespace Shooter.Core
         public override int GetHashCode()
         {
             return HashCode.Combine(Pivot, Translation, YawDelta);
-        }    }
+        }
+    }
 }

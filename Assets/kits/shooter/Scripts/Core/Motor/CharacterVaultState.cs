@@ -132,5 +132,6 @@ namespace Shooter.Core
             {
                 throw new ArgumentOutOfRangeException(nameof(elapsed), elapsed, "elapsed must be finite and not negative");
             }
-        }    }
+        }
+    }
 }

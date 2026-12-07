@@ -69,5 +69,6 @@ namespace Shooter.Core
             {
                 return (Snapshot.GetHashCode() * 397) ^ TopY.GetHashCode() ^ ((int)Edges << 4) ^ AppliedPeek.GetHashCode();
             }
-        }    }
+        }
+    }
 }

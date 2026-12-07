@@ -255,5 +255,6 @@ namespace Shooter.Core
 
             var length = MathF.Sqrt(lengthSquared);
             return new Vector2(move.X / length, move.Y / length);
-        }    }
+        }
+    }
 }
