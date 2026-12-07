@@ -26,10 +26,17 @@ namespace GameKit.Core
                 }
             }
 
-            return true;
+            // 世代の名前 (BackupSaveStorage.GenerationSlot) と同じ形の本体は、別の本体の世代を上書きし、その本体を消すと世代として消される。
+            return !BackupSaveStorage.TryParseGenerationSlot(bodySlot, out _, out _);
         }
 
         public static string For(string bodySlot)
+        {
+            RequireBodySlot(bodySlot);
+            return bodySlot + Suffix;
+        }
+
+        public static void RequireBodySlot(string bodySlot)
         {
             if (bodySlot == null)
             {
@@ -39,11 +46,10 @@ namespace GameKit.Core
             if (!IsValidBodySlot(bodySlot))
             {
                 throw new ArgumentException(
-                    $"slot '{bodySlot}' must be 1-{MaxBodySlotLength} characters of letters, digits, '_' or '-'",
+                    $"slot '{bodySlot}' must be 1-{MaxBodySlotLength} characters of letters, digits, '_' or '-'"
+                    + $" and must not end with '{BackupSaveStorage.GenerationSeparator}<N>' (1-{BackupSaveSpec.MaxGenerations}), the name of a backup generation",
                     nameof(bodySlot));
             }
-
-            return bodySlot + Suffix;
         }
 
         public static bool IsInfoSlot(string slot)
