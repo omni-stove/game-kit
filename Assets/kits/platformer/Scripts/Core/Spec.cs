@@ -1,10 +1,9 @@
-using System;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Platformer.Core
 {
     // 引数名を JSON の項目名と同じにするのは、SpecJsonReader が断った引数名からどの項目の誤りかを示すため。
-    // 重力と踏み切りの速さを直に書かせず高さと時間から出すのは、調整する人が「どれだけ高く・どれだけの間で」跳ぶかで考えるため。
     public sealed class Spec
     {
         public const int DefaultStepsPerSecond = 60;
@@ -43,6 +42,9 @@ namespace Platformer.Core
         public const int DefaultSpikeDamage = 1;
         public const float DefaultCameraHeight = 12f;
 
+        // Default より先に置くのは、静的な値は書いた順に作られ、Default を作るときに要るため。
+        public static readonly JumpArc DefaultJump = new JumpArc(DefaultJumpHeight, DefaultJumpApexSeconds);
+
         public static readonly Spec Default = new Spec();
 
         public Spec(
@@ -54,8 +56,7 @@ namespace Platformer.Core
             float groundAcceleration = DefaultGroundAcceleration,
             float groundDeceleration = DefaultGroundDeceleration,
             float airControl = DefaultAirControl,
-            float jumpHeight = DefaultJumpHeight,
-            float jumpApexSeconds = DefaultJumpApexSeconds,
+            JumpArc jump = null,
             float jumpCutFactor = DefaultJumpCutFactor,
             float maxFallSpeed = DefaultMaxFallSpeed,
             float coyoteSeconds = DefaultCoyoteSeconds,
@@ -90,8 +91,7 @@ namespace Platformer.Core
             GroundAcceleration = SpecGuard.PositiveFinite(groundAcceleration, nameof(groundAcceleration));
             GroundDeceleration = SpecGuard.PositiveFinite(groundDeceleration, nameof(groundDeceleration));
             AirControl = SpecGuard.Fraction(airControl, nameof(airControl));
-            JumpHeight = SpecGuard.PositiveFinite(jumpHeight, nameof(jumpHeight));
-            JumpApexSeconds = SpecGuard.PositiveFinite(jumpApexSeconds, nameof(jumpApexSeconds));
+            Jump = jump ?? DefaultJump;
             JumpCutFactor = SpecGuard.Fraction(jumpCutFactor, nameof(jumpCutFactor));
             MaxFallSpeed = SpecGuard.PositiveFinite(maxFallSpeed, nameof(maxFallSpeed));
             CoyoteSeconds = SpecGuard.NonNegativeFinite(coyoteSeconds, nameof(coyoteSeconds));
@@ -118,21 +118,9 @@ namespace Platformer.Core
             SpikeDamage = SpecGuard.NonNegative(spikeDamage, nameof(spikeDamage));
             CameraHeight = SpecGuard.PositiveFinite(cameraHeight, nameof(cameraHeight));
 
-            Gravity = 2f * JumpHeight / (JumpApexSeconds * JumpApexSeconds);
-            if (float.IsInfinity(Gravity))
-            {
-                throw new ArgumentOutOfRangeException(nameof(jumpApexSeconds), jumpApexSeconds, "jumpApexSeconds is too short for jumpHeight");
-            }
-
-            JumpSpeed = 2f * JumpHeight / JumpApexSeconds;
-            WallJumpVerticalSpeed = (float)Math.Sqrt(2.0 * Gravity * WallJumpHeight);
-            DoubleJumpSpeed = (float)Math.Sqrt(2.0 * Gravity * DoubleJumpHeight);
-            KnockbackVerticalSpeed = (float)Math.Sqrt(2.0 * Gravity * KnockbackHeight);
-            if (float.IsInfinity(JumpSpeed) || float.IsInfinity(WallJumpVerticalSpeed) || float.IsInfinity(DoubleJumpSpeed)
-                || float.IsInfinity(KnockbackVerticalSpeed))
-            {
-                throw new ArgumentOutOfRangeException(nameof(jumpHeight), jumpHeight, "jumpHeight is too large");
-            }
+            WallJumpVerticalSpeed = Jump.SpeedFor(WallJumpHeight, nameof(wallJumpHeight));
+            DoubleJumpSpeed = Jump.SpeedFor(DoubleJumpHeight, nameof(doubleJumpHeight));
+            KnockbackVerticalSpeed = Jump.SpeedFor(KnockbackHeight, nameof(knockbackHeight));
         }
 
         // 1 秒に進める固定の刻みの数。描画の間隔によらず同じ入力で同じ動きにするため、動きはこの刻みでだけ進める。
@@ -154,11 +142,12 @@ namespace Platformer.Core
         // 空中で加速・減速が地上の何割効くか。0 なら跳んだ後は向きを変えられない。
         public float AirControl { get; }
 
-        // ジャンプを押し続けたときの最高点の、足場からの高さ。
-        public float JumpHeight { get; }
+        // ジャンプを押し続けたときの最高点の高さと、そこへ着くまでの秒数。重力と踏み切りの速さはここから決まる。
+        public JumpArc Jump { get; }
 
-        // 踏み切ってから最高点に着くまでの秒数。
-        public float JumpApexSeconds { get; }
+        public float JumpHeight => Jump.JumpHeight;
+
+        public float JumpApexSeconds => Jump.JumpApexSeconds;
 
         // 上がっている間にジャンプを離したとき、上向きの速さに掛ける割合。小さいほど低く止まる。
         public float JumpCutFactor { get; }
@@ -230,11 +219,11 @@ namespace Platformer.Core
         public float StepSeconds => 1f / StepsPerSecond;
 
         // ダッシュが続く刻みの数。秒から刻みを引いていくと、浮動小数の誤差で刻みが 1 つ増えたり減ったりするので、刻みの数で数える。
-        public int DashSteps => Math.Max(1, (int)Math.Ceiling((DashSeconds * (double)StepsPerSecond) - 1e-3));
+        public int DashSteps => FixedStep.TicksFor(DashSeconds, StepsPerSecond);
 
-        public float Gravity { get; }
+        public float Gravity => Jump.Gravity;
 
-        public float JumpSpeed { get; }
+        public float JumpSpeed => Jump.JumpSpeed;
 
         public float WallJumpVerticalSpeed { get; }
 

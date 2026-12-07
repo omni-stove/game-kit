@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Platformer.Core
 {
@@ -13,8 +14,8 @@ namespace Platformer.Core
         public const string GroundAccelerationItem = "groundAcceleration";
         public const string GroundDecelerationItem = "groundDeceleration";
         public const string AirControlItem = "airControl";
-        public const string JumpHeightItem = "jumpHeight";
-        public const string JumpApexSecondsItem = "jumpApexSeconds";
+        public const string JumpHeightItem = JumpArcJson.JumpHeightItem;
+        public const string JumpApexSecondsItem = JumpArcJson.JumpApexSecondsItem;
         public const string JumpCutFactorItem = "jumpCutFactor";
         public const string MaxFallSpeedItem = "maxFallSpeed";
         public const string CoyoteSecondsItem = "coyoteSeconds";
@@ -94,8 +95,7 @@ namespace Platformer.Core
                     fields.ReadFloat(GroundAccelerationItem, Spec.DefaultGroundAcceleration),
                     fields.ReadFloat(GroundDecelerationItem, Spec.DefaultGroundDeceleration),
                     fields.ReadFloat(AirControlItem, Spec.DefaultAirControl),
-                    fields.ReadFloat(JumpHeightItem, Spec.DefaultJumpHeight),
-                    fields.ReadFloat(JumpApexSecondsItem, Spec.DefaultJumpApexSeconds),
+                    JumpArcJson.Read(fields, Spec.DefaultJump),
                     fields.ReadFloat(JumpCutFactorItem, Spec.DefaultJumpCutFactor),
                     fields.ReadFloat(MaxFallSpeedItem, Spec.DefaultMaxFallSpeed),
                     fields.ReadFloat(CoyoteSecondsItem, Spec.DefaultCoyoteSeconds),

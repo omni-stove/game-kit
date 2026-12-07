@@ -16,15 +16,16 @@ namespace TopDown.Core.Tests
         }
 
         [Test]
-        public void FiniteReturnsFiniteFloorPointsAndNamesTheParamOfOthers()
+        public void AFloorPointMustBeFiniteAndTheRefusalNamesIt()
         {
-            Assert.That(Geometry.Finite(new Vector2(-float.MaxValue, 2f), "spawn"), Is.EqualTo(new Vector2(-float.MaxValue, 2f)));
+            Assert.That(new RoomEnemy("grunt", new Vector2(-float.MaxValue, 2f)).Position, Is.EqualTo(new Vector2(-float.MaxValue, 2f)));
 
-            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => Geometry.Finite(new Vector2(float.NaN, 0f), "spawn")).ParamName, Is.EqualTo("spawn"));
-            Assert.That(Assert.Throws<ArgumentOutOfRangeException>(() => Geometry.Finite(new Vector2(0f, float.PositiveInfinity), "spawn")).ParamName, Is.EqualTo("spawn"));
             Assert.That(
-                Assert.Throws<ArgumentOutOfRangeException>(() => Geometry.Finite(new Vector2(float.NegativeInfinity, 0f), "spawn")).Message,
-                Does.StartWith("spawn must be finite"));
+                Assert.Throws<ArgumentOutOfRangeException>(() => new RoomEnemy("grunt", new Vector2(float.NaN, 0f))).ParamName,
+                Is.EqualTo("position"));
+            Assert.That(
+                Assert.Throws<ArgumentOutOfRangeException>(() => new RoomEnemy("grunt", new Vector2(0f, float.PositiveInfinity))).Message,
+                Does.StartWith("position must be finite"));
         }
 
         // float に収まらない数は、無限大に読む環境と読めないと断る環境がある。どちらでもその項目 (か、その要素) の誤りになればよい。

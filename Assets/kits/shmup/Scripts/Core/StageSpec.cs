@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Numerics;
+using GameKit.Core;
 
 namespace Shmup.Core
 {
@@ -37,20 +38,8 @@ namespace Shmup.Core
                 list.Add(spawn);
             }
 
-            // Game は先頭から時刻の来た敵を出すので、書いた順ではなく時刻の順に並べておく。同じ時刻は書いた順を保つ。
-            var ordered = new List<SpawnSpec>(list.Count);
-            foreach (var spawn in list)
-            {
-                var at = ordered.Count;
-                while (at > 0 && ordered[at - 1].At > spawn.At)
-                {
-                    at--;
-                }
-
-                ordered.Insert(at, spawn);
-            }
-
-            Spawns = new ReadOnlyCollection<SpawnSpec>(ordered);
+            // 表示やテストが出る順に見られるよう、書いた順ではなく時刻の順に並べておく。同じ時刻は書いた順を保つ。
+            Spawns = new ReadOnlyCollection<SpawnSpec>(StableOrder.By(list, spawn => spawn.At));
         }
 
         public static StageSpec Default { get; } = new StageSpec(

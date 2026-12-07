@@ -55,7 +55,7 @@ namespace Platformer.Samples.Demo.Tests
                     return;
                 }
 
-                game.Step(decide(game), game.Spec.StepSeconds);
+                game.Step(decide(game));
                 Quiet(game);
             }
 

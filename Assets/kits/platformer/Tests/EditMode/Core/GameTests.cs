@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace Platformer.Core.Tests
@@ -355,11 +356,27 @@ namespace Platformer.Core.Tests
         {
             var game = new Game(TestContent.With(TestContent.Map("a", new Spot(5, 1), TestContent.GoalId, TestContent.Arena("a"), TestContent.ClosedGoal())));
 
-            game.Step(new InputFrame(0f, false, false, false, true), 0f);
+            var clock = new FixedStep(game.Spec.StepsPerSecond, game.Spec.MaxStepsPerFrame);
+            var presses = new ButtonLatch();
+
+            TestContent.Frame(game, clock, presses, new InputFrame(0f, false, false, false, true), 0.0);
             Assert.That(game.IsAttacking, Is.False);
-            TestContent.Frame(game, InputFrame.None);
+            TestContent.Frame(game, clock, presses, InputFrame.None, game.Spec.StepSeconds);
 
             Assert.That(game.IsAttacking, Is.True);
+        }
+
+        [Test]
+        public void ALongFrameSwingsTheAttackOnce()
+        {
+            var game = new Game(TestContent.With(TestContent.Map("a", new Spot(5, 1), TestContent.GoalId, TestContent.Arena("a"), TestContent.ClosedGoal())));
+            var swings = 0;
+            game.PlayerAttacked += () => swings++;
+            var clock = new FixedStep(game.Spec.StepsPerSecond, game.Spec.MaxStepsPerFrame);
+
+            TestContent.Frame(game, clock, new ButtonLatch(), new InputFrame(0f, false, false, false, true), game.Spec.StepSeconds * game.Spec.MaxStepsPerFrame);
+
+            Assert.That(swings, Is.EqualTo(1));
         }
 
         [Test]
@@ -523,16 +540,6 @@ namespace Platformer.Core.Tests
 
             Assert.That(game.Enemies, Has.Count.EqualTo(1));
             Assert.That(game.Enemies[0].IsDead, Is.False);
-        }
-
-        [Test]
-        public void TheStepIsRefusedForANegativeOrEndlessTime()
-        {
-            var game = new Game(Content.Default);
-
-            Assert.Throws<ArgumentOutOfRangeException>(() => game.Step(InputFrame.None, -1f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => game.Step(InputFrame.None, float.NaN));
-            Assert.Throws<ArgumentOutOfRangeException>(() => game.Step(InputFrame.None, float.PositiveInfinity));
         }
 
         [Test]

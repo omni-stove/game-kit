@@ -1,3 +1,4 @@
+using System;
 using System.Numerics;
 using GameKit.Core;
 using GameKit.World;
@@ -9,15 +10,21 @@ namespace TopDown.Core
     {
         public const int ActorId = 0;
 
-        internal Player(Spec spec, StaminaSpec stamina, IWorldCollision world, Vector3 spawn)
+        // 状態異常の刻みは hurt に渡すのは、無敵の間は受けない・当たった知らせを出すといった規則を Game の 1 か所に置くため。
+        internal Player(Spec spec, StaminaSpec stamina, IWorldCollision world, Vector3 spawn, Action<int> hurt)
         {
+            if (hurt == null)
+            {
+                throw new ArgumentNullException(nameof(hurt));
+            }
+
             Spec = spec;
             Mover = new CapsuleMover(world, spec.Mover, spec.PlayerRadius, spec.PlayerHeight, new Vector3(0f, spec.PlayerHeight * 0.5f, 0f));
             Mover.Place(spawn, CapsuleContacts.None);
             Facing = new Vector3(0f, 0f, 1f);
             Health = new Health(spec.PlayerMaxHealth);
             Stamina = new StaminaMeter(stamina);
-            StatusEffects = new StatusEffects();
+            StatusEffects = new StatusEffectHealth(Health, tick => hurt(tick.Damage));
             Dodge = new AbilitySlot(spec.Dodge);
             Attack = new AbilitySlot(spec.Attack.Ability);
         }
@@ -30,7 +37,7 @@ namespace TopDown.Core
 
         public StaminaMeter Stamina { get; }
 
-        public StatusEffects StatusEffects { get; }
+        public StatusEffectHealth StatusEffects { get; }
 
         public AbilitySlot Dodge { get; }
 
@@ -48,9 +55,7 @@ namespace TopDown.Core
 
         public bool IsInvulnerable => IsDodging && Spec.DodgeInvulnerable;
 
-        public Vector3 DodgeDirection { get; internal set; }
-
-        internal float DodgeRemaining { get; set; }
+        internal DashMotion DodgeMotion { get; } = new DashMotion();
 
         internal float VerticalSpeed { get; set; }
     }

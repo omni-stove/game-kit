@@ -4,6 +4,7 @@
     "references": [
         "GameKit.Core",
         "GameKit.Runtime",
+        "GameKit.World",
         "Brawler.Core",
         "Brawler.Runtime",
         "Brawler.Editor",

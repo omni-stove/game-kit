@@ -29,14 +29,12 @@ namespace Platformer.Core
         private readonly string _slot;
         private readonly Action<string> _log;
         private readonly int _seed;
-        private readonly FixedStep _clock;
         private readonly HashSet<string> _taken = new HashSet<string>(StringComparer.Ordinal);
         private readonly List<Enemy> _enemies = new List<Enemy>();
         private readonly List<Shot> _shots = new List<Shot>();
         private readonly HashSet<int> _struck = new HashSet<int>();
         private string _memorySave;
         private string _touchingSave;
-        private bool _carriedAttack;
         private float _attackLeft;
         private float _attackCooldown;
         private float _invulnerable;
@@ -52,7 +50,6 @@ namespace Platformer.Core
             _slot = ExitSpec.Required(saveSlot, nameof(saveSlot));
             _log = log;
             _seed = seed;
-            _clock = new FixedStep(content.Spec.StepsPerSecond, content.Spec.MaxStepsPerFrame);
             Health = new Health(content.Spec.PlayerMaxHealth);
             Enemies = new ReadOnlyCollection<Enemy>(_enemies);
             Shots = new ReadOnlyCollection<Shot>(_shots);
@@ -157,39 +154,15 @@ namespace Platformer.Core
             return Math.Abs(dx) < Grid.TileSize * _probeFraction ? 0 : Math.Sign(dx);
         }
 
-        // 1 フレームぶんの入力と、そのフレームの秒で進める。動きは Spec の固定の刻みでだけ進め、押し始めは最初の刻みにだけ渡す。
-        public void Step(InputFrame input, float deltaSeconds)
+        // Spec の固定の刻みを 1 つ進める。描画のフレームを刻みの数に直すのと、刻みが進まなかったフレームの押し始めを預けるのは呼び手が core の FixedStep と ButtonLatch で受け持つ。
+        public void Step(InputFrame input)
         {
-            if (!(deltaSeconds >= 0f) || float.IsInfinity(deltaSeconds))
-            {
-                throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must be finite and not negative");
-            }
-
             if (Outcome != Outcome.None)
             {
                 return;
             }
 
-            _carriedAttack |= input.Attack;
-            var steps = _clock.Advance(deltaSeconds);
-            if (steps == 0)
-            {
-                // 刻みが進まないフレームの押し始めは Player が次の刻みへ持ち越す。
-                Player.Advance(input, Grid, 0);
-                return;
-            }
-
-            var generation = _generation;
-            for (var i = 0; i < steps && Outcome == Outcome.None && generation == _generation; i++)
-            {
-                var attack = i == 0 && _carriedAttack;
-                if (i == 0)
-                {
-                    _carriedAttack = false;
-                }
-
-                StepOnce(i == 0 ? input : input.HeldOnly(), attack);
-            }
+            StepOnce(input);
         }
 
         // セーブした部屋のセーブ地点に、セーブした能力と取った取得物で戻る。セーブが無いか読めなければ始めから遊び直し、false を返す。
@@ -202,8 +175,6 @@ namespace Platformer.Core
             _invulnerable = 0f;
             _attackLeft = 0f;
             _attackCooldown = 0f;
-            _carriedAttack = false;
-            _clock.Reset();
             Player.Abilities.Clear();
             _taken.Clear();
 
@@ -262,14 +233,14 @@ namespace Platformer.Core
             return true;
         }
 
-        private void StepOnce(InputFrame input, bool attack)
+        private void StepOnce(InputFrame input)
         {
             var dt = Spec.StepSeconds;
             var generation = _generation;
             ElapsedSeconds += dt;
             _invulnerable = Math.Max(_invulnerable - dt, 0f);
             _attackCooldown = Math.Max(_attackCooldown - dt, 0f);
-            if (attack && _attackCooldown <= 0f)
+            if (input.Attack && _attackCooldown <= 0f)
             {
                 _attackLeft = Spec.AttackSeconds;
                 _attackCooldown = Spec.AttackCooldownSeconds;
@@ -277,7 +248,7 @@ namespace Platformer.Core
                 PlayerAttacked?.Invoke();
             }
 
-            Player.Advance(input, Grid, 1);
+            Player.Step(input, Grid);
             if (CrossEdge() || !Running(generation))
             {
                 return;
@@ -620,11 +591,8 @@ namespace Platformer.Core
             }
 
             var vy = enemy.Body.Velocity.Y;
-            var next = Math.Max(vy - (Spec.Gravity * dt), -Spec.MaxFallSpeed);
-
-            // Player と同じく、刻みの始めと終わりの速さの平均で落とす。
-            var dy = (vy + next) / 2f * dt;
-            enemy.Body.Velocity = new Vector2(vx, next);
+            var dy = VerticalStep.Advance(ref vy, Spec.Gravity, Spec.MaxFallSpeed, dt);
+            enemy.Body.Velocity = new Vector2(vx, vy);
             enemy.Body.Move(Grid, vx * dt, dy);
             if (enemy.Patrolling && vx != 0f && enemy.Body.Touches(vx > 0f ? BoxContacts.Right : BoxContacts.Left))
             {
