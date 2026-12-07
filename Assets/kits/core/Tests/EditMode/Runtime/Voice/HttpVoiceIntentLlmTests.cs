@@ -1,7 +1,6 @@
 using System;
 using System.Text.RegularExpressions;
 using System.Threading;
-using System.Threading.Tasks;
 using GameKit.Core;
 using NUnit.Framework;
 using UnityEngine;
@@ -94,7 +93,7 @@ namespace GameKit.Runtime.Tests
             var grammar = VoiceRuntimeTestGrammar.Grammar();
             var llm = new StubLlm
             {
-                Answer = (text, _, __) => Task.FromResult(VoiceMatch.Refused(VoiceMatchSource.Llm, VoiceRefusal.LlmTimeout, VoiceText.Normalize(text))),
+                Answer = (text, _, __) => Done.With(VoiceMatch.Refused(VoiceMatchSource.Llm, VoiceRefusal.LlmTimeout, VoiceText.Normalize(text))),
             };
             var pipeline = new VoiceCommandPipeline(language => language == grammar.Language ? grammar : null)
             {
@@ -104,11 +103,10 @@ namespace GameKit.Runtime.Tests
             };
             LogAssert.Expect(LogType.Log, new Regex(@"^\[Voice\] llm refused LlmTimeout text='[^']+' in \d+ms$"));
 
-            var task = pipeline.RunAsync(VoiceRuntimeTestGrammar.Utterance(), GameLanguage.Japanese, CancellationToken.None);
+            var result = Done.Result(pipeline.RunAsync(VoiceRuntimeTestGrammar.Utterance(), GameLanguage.Japanese, CancellationToken.None));
 
-            Assert.That(task.IsCompleted, Is.True);
-            Assert.That(task.Result.Outcome, Is.EqualTo(VoiceCommandOutcome.Refused));
-            Assert.That(task.Result.Match.Refusal, Is.EqualTo(VoiceRefusal.LlmTimeout));
+            Assert.That(result.Outcome, Is.EqualTo(VoiceCommandOutcome.Refused));
+            Assert.That(result.Match.Refusal, Is.EqualTo(VoiceRefusal.LlmTimeout));
         }
 
         [Test]

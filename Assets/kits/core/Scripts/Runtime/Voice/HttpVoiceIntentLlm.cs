@@ -1,7 +1,6 @@
 using System;
 using System.Net.Http;
 using System.Threading;
-using System.Threading.Tasks;
 using GameKit.Core;
 using UnityEngine;
 
@@ -21,7 +20,7 @@ namespace GameKit.Runtime
 
         public bool IsAvailable => _client.IsEnabled;
 
-        public async Task<VoiceMatch> ResolveAsync(string text, VoiceGrammar grammar, VoiceCandidates candidates, CancellationToken cancellationToken)
+        public async Awaitable<VoiceMatch> ResolveAsync(string text, VoiceGrammar grammar, VoiceCandidates candidates, CancellationToken cancellationToken)
         {
             var result = await _client.ResolveAsync(text, grammar, candidates, cancellationToken);
             if (result.Failure != null)

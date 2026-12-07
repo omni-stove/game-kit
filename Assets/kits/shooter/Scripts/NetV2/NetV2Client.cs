@@ -880,14 +880,21 @@ namespace Shooter.NetV2
             }
 
             // 別の切り替えが動いていると断られる。消えると、開き切ったマップに接続もクライアントも無いまま残るので、終わるまで残って戻り直す
-            StartCoroutine(RetryReturnToMenu(menu, reason));
+            RetryReturnToMenu(menu, reason).LogExceptionsAndForget();
         }
 
-        private System.Collections.IEnumerator RetryReturnToMenu(IMenuNavigator menu, MenuReturnReason reason)
+        private async Awaitable RetryReturnToMenu(IMenuNavigator menu, MenuReturnReason reason)
         {
-            while (Scenes.IsSwitching)
+            try
             {
-                yield return null;
+                while (Scenes.IsSwitching)
+                {
+                    await Awaitable.NextFrameAsync(destroyCancellationToken);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                return;
             }
 
             menu.ReturnToMenu(reason);

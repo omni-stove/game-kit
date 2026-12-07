@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
-using System.Threading.Tasks;
 using GameKit.Core;
+using NUnit.Framework;
+using UnityEngine;
 
 namespace GameKit.Runtime.Tests
 {
@@ -41,14 +42,32 @@ namespace GameKit.Runtime.Tests
         }
     }
 
-    // 呼んだその場で終わる Task を返し、テストが待たずに結果を見られるようにする。
+    internal static class Done
+    {
+        // Awaitable には終わった値から作る口が無いので、完了元で値を入れて終わった Awaitable を作る。
+        public static Awaitable<T> With<T>(T value)
+        {
+            var source = new AwaitableCompletionSource<T>();
+            source.SetResult(value);
+            return source.Awaitable;
+        }
+
+        // 終わった Awaitable の結果を 1 度だけ読む。Awaitable は読むとプールに戻るので、2 度読まない。
+        public static T Result<T>(Awaitable<T> awaitable)
+        {
+            Assert.That(awaitable.GetAwaiter().IsCompleted, Is.True);
+            return awaitable.GetAwaiter().GetResult();
+        }
+    }
+
+    // 呼んだその場で終わる Awaitable を返し、テストが待たずに結果を見られるようにする。
     internal sealed class StubRecognizer : ISpeechRecognizer
     {
         public bool IsAvailable { get; set; } = true;
 
         public string UnavailableReason { get; set; }
 
-        public Func<VoiceUtterance, GameLanguage, CancellationToken, Task<SpeechRecognition>> Answer { get; set; }
+        public Func<VoiceUtterance, GameLanguage, CancellationToken, Awaitable<SpeechRecognition>> Answer { get; set; }
 
         public List<GameLanguage> Languages { get; } = new List<GameLanguage>();
 
@@ -56,11 +75,11 @@ namespace GameKit.Runtime.Tests
         {
             return new StubRecognizer
             {
-                Answer = (_, asked, __) => Task.FromResult(SpeechRecognition.Recognized(text, language ?? asked)),
+                Answer = (_, asked, __) => Done.With(SpeechRecognition.Recognized(text, language ?? asked)),
             };
         }
 
-        public Task<SpeechRecognition> RecognizeAsync(VoiceUtterance utterance, GameLanguage language, CancellationToken cancellationToken)
+        public Awaitable<SpeechRecognition> RecognizeAsync(VoiceUtterance utterance, GameLanguage language, CancellationToken cancellationToken)
         {
             Languages.Add(language);
             return Answer(utterance, language, cancellationToken);
@@ -75,9 +94,9 @@ namespace GameKit.Runtime.Tests
 
         public string LastText { get; private set; }
 
-        public Func<string, VoiceGrammar, VoiceCandidates, Task<VoiceMatch>> Answer { get; set; }
+        public Func<string, VoiceGrammar, VoiceCandidates, Awaitable<VoiceMatch>> Answer { get; set; }
 
-        public Task<VoiceMatch> ResolveAsync(string text, VoiceGrammar grammar, VoiceCandidates candidates, CancellationToken cancellationToken)
+        public Awaitable<VoiceMatch> ResolveAsync(string text, VoiceGrammar grammar, VoiceCandidates candidates, CancellationToken cancellationToken)
         {
             Calls++;
             LastText = text;

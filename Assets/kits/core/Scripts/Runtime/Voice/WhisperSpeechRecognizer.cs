@@ -31,6 +31,7 @@ namespace GameKit.Runtime
         private WhisperSpec _spec;
         private WhisperNative _native;
         private int[] _languageIds;
+        // Awaitable は 1 度しか待てないので、認識のたびと OnDestroy で待つモデルの読み込みは Task で持つ。
         private Task<IntPtr> _loading;
         private IntPtr _context;
         private IntPtr _abortFlag;
@@ -133,7 +134,7 @@ namespace GameKit.Runtime
             _spec = spec;
         }
 
-        public async Task<SpeechRecognition> RecognizeAsync(VoiceUtterance utterance, GameLanguage language, CancellationToken cancellationToken)
+        public async Awaitable<SpeechRecognition> RecognizeAsync(VoiceUtterance utterance, GameLanguage language, CancellationToken cancellationToken)
         {
             if (utterance == null)
             {
@@ -173,7 +174,8 @@ namespace GameKit.Runtime
             };
             await _loading.ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
-            return await Task.Run(() => Transcribe(request, cancellationToken), cancellationToken).ConfigureAwait(false);
+            await Awaitable.BackgroundThreadAsync();
+            return Transcribe(request, cancellationToken);
         }
 
         private void Awake()

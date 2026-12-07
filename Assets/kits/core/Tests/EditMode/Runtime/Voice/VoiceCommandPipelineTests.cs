@@ -1,8 +1,8 @@
 using System;
 using System.Threading;
-using System.Threading.Tasks;
 using GameKit.Core;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace GameKit.Runtime.Tests
 {
@@ -21,9 +21,7 @@ namespace GameKit.Runtime.Tests
 
         private static VoiceCommandResult Run(VoiceCommandPipeline pipeline, GameLanguage? language = null, CancellationToken token = default)
         {
-            var task = pipeline.RunAsync(VoiceRuntimeTestGrammar.Utterance(), language ?? GameLanguage.Japanese, token);
-            Assert.That(task.IsCompleted, Is.True);
-            return task.Result;
+            return Done.Result(pipeline.RunAsync(VoiceRuntimeTestGrammar.Utterance(), language ?? GameLanguage.Japanese, token));
         }
 
         [Test]
@@ -53,7 +51,7 @@ namespace GameKit.Runtime.Tests
         {
             var llm = new StubLlm
             {
-                Answer = (text, grammar, candidates) => Task.FromResult(
+                Answer = (text, grammar, candidates) => Done.With(
                     VoiceLlmJson.ReadResponse("{\"intent\":\"move\",\"slots\":{\"squad\":\"alpha\",\"place\":\"north-bridge\"}}", text, grammar, candidates)),
             };
 
@@ -83,7 +81,7 @@ namespace GameKit.Runtime.Tests
         {
             var llm = new StubLlm
             {
-                Answer = (text, grammar, candidates) => Task.FromResult(
+                Answer = (text, grammar, candidates) => Done.With(
                     VoiceMatch.Refused(VoiceMatchSource.Llm, VoiceRefusal.InvalidResponse, text)),
             };
 
@@ -144,7 +142,7 @@ namespace GameKit.Runtime.Tests
         [Test]
         public void AFailedOrThrowingRecognizerIsAFailure()
         {
-            var failing = new StubRecognizer { Answer = (_, __, ___) => Task.FromResult(SpeechRecognition.Failed("decode error")) };
+            var failing = new StubRecognizer { Answer = (_, __, ___) => Done.With(SpeechRecognition.Failed("decode error")) };
             var throwing = new StubRecognizer { Answer = (_, __, ___) => throw new InvalidOperationException("crashed") };
 
             var failed = Run(Pipeline(failing));
@@ -198,7 +196,7 @@ namespace GameKit.Runtime.Tests
                 {
                     cancel.Cancel();
                     token.ThrowIfCancellationRequested();
-                    return Task.FromResult(SpeechRecognition.Recognized("アルファ、北の橋へ", language));
+                    return Done.With(SpeechRecognition.Recognized("アルファ、北の橋へ", language));
                 },
             };
 
@@ -206,6 +204,21 @@ namespace GameKit.Runtime.Tests
 
             Assert.That(result.Outcome, Is.EqualTo(VoiceCommandOutcome.Cancelled));
             Assert.That(result.Match, Is.Null);
+        }
+
+        [Test]
+        public void ARecognizerThatFinishesLaterIsAwaited()
+        {
+            var hold = new AwaitableCompletionSource<SpeechRecognition>();
+            var pipeline = Pipeline(new StubRecognizer { Answer = (_, __, ___) => hold.Awaitable });
+
+            var run = pipeline.RunAsync(VoiceRuntimeTestGrammar.Utterance(), GameLanguage.Japanese, CancellationToken.None);
+
+            Assert.That(run.GetAwaiter().IsCompleted, Is.False);
+            hold.SetResult(SpeechRecognition.Recognized("アルファ、北の橋へ", GameLanguage.Japanese));
+            var result = Done.Result(run);
+            Assert.That(result.Outcome, Is.EqualTo(VoiceCommandOutcome.Accepted));
+            Assert.That(result.Match.ValueOf("place"), Is.EqualTo("north-bridge"));
         }
 
         [Test]
@@ -218,10 +231,8 @@ namespace GameKit.Runtime.Tests
             var noUtterance = pipeline.RunAsync(null, GameLanguage.Japanese, CancellationToken.None);
             var noLanguage = pipeline.RunAsync(VoiceRuntimeTestGrammar.Utterance(), default, CancellationToken.None);
 
-            Assert.That(noUtterance.IsFaulted, Is.True);
-            Assert.That(noUtterance.Exception.InnerException, Is.TypeOf<ArgumentNullException>());
-            Assert.That(noLanguage.IsFaulted, Is.True);
-            Assert.That(noLanguage.Exception.InnerException, Is.TypeOf<ArgumentException>());
+            Assert.Throws<ArgumentNullException>(() => Done.Result(noUtterance));
+            Assert.Throws<ArgumentException>(() => Done.Result(noLanguage));
         }
     }
 }

@@ -1,5 +1,5 @@
 using System;
-using System.Collections;
+using System.Threading;
 using GameKit.Core;
 using UnityEngine;
 
@@ -30,29 +30,21 @@ namespace GameKit.Runtime
             return ReadSpec(source.Text, source.Name);
         }
 
-        // ScreenCapture は描き終えた後でないと画面を読めないので、フレームの終わりまで待ってから撮る。MonoBehaviour.StartCoroutine で回す。
-        public IEnumerator Capture(Action<byte[]> captured)
+        // ScreenCapture は描き終えた後でないと画面を読めないので、フレームの終わりまで待ってから撮る。メインスレッドから呼ぶ。
+        // 撮れなかったときは空のバイト列を返す。取り消されたときだけ OperationCanceledException を投げる。
+        public async Awaitable<byte[]> CaptureAsync(CancellationToken cancellationToken = default)
         {
-            if (captured == null)
-            {
-                throw new ArgumentNullException(nameof(captured));
-            }
-
-            yield return new WaitForEndOfFrame();
-
-            byte[] png;
+            await Awaitable.EndOfFrameAsync(cancellationToken);
             try
             {
-                png = CaptureAfterRendering();
+                return CaptureAfterRendering();
             }
             catch (Exception e) when (!(e is OutOfMemoryException))
             {
-                // 撮れなくてもセーブは続けられるよう、サムネイル無しとして渡す。投げると待っている側に何も返らない。
+                // 撮れなくてもセーブは続けられるよう、サムネイル無しとして返す。
                 Debug.LogError($"{LogTag} failed to capture the screen; saving without a thumbnail: {e.Message}");
-                png = Array.Empty<byte>();
+                return Array.Empty<byte>();
             }
-
-            captured(png);
         }
 
         public byte[] CaptureAfterRendering()
