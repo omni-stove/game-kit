@@ -25,6 +25,8 @@ namespace GameKit.Runtime
         private Quaternion _originalRotation;
         private Color _originalColor;
         private float _originalIntensity;
+        private Color _tint = Color.white;
+        private float _intensityScale = 1f;
 
         // 日付が繰り上がるたびに、繰り上がった後の日付で呼ぶ。1 回の進みで何日も越えたら日ごとに呼ぶ。
         public event Action<int> DayPassed;
@@ -52,6 +54,10 @@ namespace GameKit.Runtime
         }
 
         public TimeOfDayLight? Current => _current;
+
+        public Color LightTint => _tint;
+
+        public float LightIntensityScale => _intensityScale;
 
         public TextAsset TimeOfDayTuning
         {
@@ -106,6 +112,29 @@ namespace GameKit.Runtime
             }
 
             return passed;
+        }
+
+        // 同じ光を天候も変えたいときは、光に書かずにここへ掛ける分を渡す。光に書くのも元の値を持つのも時刻の側だけにして、毎フレームの書き合いと戻す値の食い違いを無くすため。
+        public void SetLightFilter(Color tint, float intensityScale)
+        {
+            if (float.IsNaN(intensityScale) || float.IsInfinity(intensityScale) || intensityScale < 0f)
+            {
+                throw new ArgumentOutOfRangeException(nameof(intensityScale), intensityScale, nameof(intensityScale) + " must be a non-negative finite number");
+            }
+
+            _tint = tint;
+            _intensityScale = intensityScale;
+
+            // 戻した後に掛け直しで書くと、戻した光をまた変えてしまう。
+            if (_changedLight != null)
+            {
+                ShowLight();
+            }
+        }
+
+        public void ClearLightFilter()
+        {
+            SetLightFilter(Color.white, 1f);
         }
 
         public static TimeOfDaySpec Read(string text, string sourceName, TimeOfDaySpec fallback)
@@ -203,8 +232,8 @@ namespace GameKit.Runtime
             var shown = Spec.LightAt(Clock.Hours);
             _current = shown;
             _light.transform.rotation = Quaternion.Euler(shown.PitchDegrees, shown.YawDegrees, 0f);
-            _light.color = new Color(shown.Color.R, shown.Color.G, shown.Color.B);
-            _light.intensity = shown.Intensity;
+            _light.color = new Color(shown.Color.R, shown.Color.G, shown.Color.B) * _tint;
+            _light.intensity = shown.Intensity * _intensityScale;
         }
     }
 }
