@@ -8,6 +8,8 @@ namespace Shmup.Core
     // 引数名を JSON の項目名と同じにするのは、SpecJsonReader が断った引数名からどの項目の誤りかを示すため。
     public sealed class Spec
     {
+        public const int DefaultStepsPerSecond = 60;
+        public const int DefaultMaxStepsPerFrame = 5;
         public const float DefaultFieldWidth = 384f;
         public const float DefaultFieldHeight = 448f;
         public const float DefaultFieldMargin = 16f;
@@ -32,6 +34,8 @@ namespace Shmup.Core
         public static readonly Vector2 DefaultPlayerStart = new Vector2(DefaultFieldWidth / 2f, 48f);
 
         public Spec(
+            int stepsPerSecond = DefaultStepsPerSecond,
+            int maxStepsPerFrame = DefaultMaxStepsPerFrame,
             float fieldWidth = DefaultFieldWidth,
             float fieldHeight = DefaultFieldHeight,
             float fieldMargin = DefaultFieldMargin,
@@ -56,6 +60,8 @@ namespace Shmup.Core
             string hitboxVisualId = DefaultHitboxVisualId,
             string bombVisualId = DefaultBombVisualId)
         {
+            StepsPerSecond = SpecGuard.AtLeast(stepsPerSecond, 1, nameof(stepsPerSecond));
+            MaxStepsPerFrame = SpecGuard.AtLeast(maxStepsPerFrame, 1, nameof(maxStepsPerFrame));
             FieldWidth = SpecGuard.PositiveFinite(fieldWidth, nameof(fieldWidth));
             FieldHeight = SpecGuard.PositiveFinite(fieldHeight, nameof(fieldHeight));
             FieldMargin = SpecGuard.NonNegativeFinite(fieldMargin, nameof(fieldMargin));
@@ -105,6 +111,12 @@ namespace Shmup.Core
 
         public static Spec Default { get; } = new Spec();
 
+        // 弾も弾幕もこの刻みで進める。弾幕の形がフレームの速さで変わらないようにするため。
+        public int StepsPerSecond { get; }
+
+        // 止まったフレームの後に刻みを溜め込んで追いつけなくならないよう、1 フレームに回す刻みの数を切る。
+        public int MaxStepsPerFrame { get; }
+
         public float FieldWidth { get; }
 
         public float FieldHeight { get; }
@@ -151,6 +163,8 @@ namespace Shmup.Core
         public string HitboxVisualId { get; }
 
         public string BombVisualId { get; }
+
+        public float StepSeconds => 1f / StepsPerSecond;
 
         public PlayArea Area => new PlayArea(Vector2.Zero, new Vector2(FieldWidth, FieldHeight), FieldMargin);
     }

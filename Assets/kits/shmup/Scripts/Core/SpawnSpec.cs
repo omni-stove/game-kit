@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Shmup.Core
 {
@@ -27,7 +28,7 @@ namespace Shmup.Core
             var points = new List<Vector2>();
             foreach (var point in path)
             {
-                if (!IsFinite(point.X) || !IsFinite(point.Y))
+                if (!WorldGeometry.IsFinite(point.X) || !WorldGeometry.IsFinite(point.Y))
                 {
                     throw new ArgumentException("path points must be finite numbers", nameof(path));
                 }
@@ -48,10 +49,5 @@ namespace Shmup.Core
         public string EnemyId { get; }
 
         public IReadOnlyList<Vector2> Path { get; }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
-        }
     }
 }

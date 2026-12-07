@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Threading;
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace Shmup.Core.Tests
@@ -11,9 +12,9 @@ namespace Shmup.Core.Tests
         {
             var lines = new[]
             {
-                Log.SourceMissing("Shmup/tuning"),
-                Log.SourceRejected("tuning: broken"),
-                Log.ContentRejected("enemy 'x' is missing"),
+                ContentLog.SourceMissing(Log.Tag, "Shmup/tuning"),
+                ContentLog.SourceRejected(Log.Tag, "tuning: broken"),
+                ContentLog.ContentRejected(Log.Tag, "enemy 'x' is missing"),
                 Log.Started(8, "core"),
                 Log.BulletsDropped(3, 2048),
                 Log.PlayerHit(2),
@@ -34,10 +35,10 @@ namespace Shmup.Core.Tests
         [Test]
         public void TheSourceLinesNameTheSourceAndFallBackToTheDefaults()
         {
-            Assert.That(Log.SourceMissing("Shmup/tuning"), Is.EqualTo("[Shmup] no 'Shmup/tuning' was found; using the built-in defaults"));
-            Assert.That(Log.SourceRejected("tuning: broken"), Is.EqualTo("[Shmup] tuning: broken; using the built-in defaults"));
+            Assert.That(ContentLog.SourceMissing(Log.Tag, "Shmup/tuning"), Is.EqualTo("[Shmup] no 'Shmup/tuning' was found; using the built-in defaults"));
+            Assert.That(ContentLog.SourceRejected(Log.Tag, "tuning: broken"), Is.EqualTo("[Shmup] tuning: broken; using the built-in defaults"));
             Assert.That(
-                Log.ContentRejected("enemy 'x' is missing"),
+                ContentLog.ContentRejected(Log.Tag, "enemy 'x' is missing"),
                 Is.EqualTo("[Shmup] the JSON files do not fit together (enemy 'x' is missing); using the built-in defaults for all of them"));
         }
 

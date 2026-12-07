@@ -35,7 +35,7 @@ namespace Shmup.Runtime
         private Camera _camera;
 
         private Field _field;
-        private FixedClock _clock;
+        private GameKit.Core.FixedStep _clock;
         private AudioSource _audio;
         private bool _bombPressed;
 
@@ -91,10 +91,10 @@ namespace Shmup.Runtime
         public static Content LoadContent(TextAsset tuning, TextAsset patterns, TextAsset enemies, TextAsset stage, ICollection<string> problems)
         {
             return ContentJson.Read(
-                Source(tuning, ResourcePaths.TuningPath),
-                Source(patterns, ResourcePaths.PatternsPath),
-                Source(enemies, ResourcePaths.EnemiesPath),
-                Source(stage, ResourcePaths.StagePath),
+                KitDataPaths.Source(tuning, ResourcePaths.TuningPath),
+                KitDataPaths.Source(patterns, ResourcePaths.PatternsPath),
+                KitDataPaths.Source(enemies, ResourcePaths.EnemiesPath),
+                KitDataPaths.Source(stage, ResourcePaths.StagePath),
                 problems);
         }
 
@@ -143,7 +143,7 @@ namespace Shmup.Runtime
 
             Game = new Game(Content);
             Subscribe(Game);
-            _clock = new FixedClock(Game.StepSeconds);
+            _clock = new GameKit.Core.FixedStep(Content.Spec.StepsPerSecond, Content.Spec.MaxStepsPerFrame);
             _bombPressed = false;
             if (_field != null && _field.Fits(Game))
             {
@@ -161,11 +161,6 @@ namespace Shmup.Runtime
 
             Debug.Log(Log.Started(Content.Stage.Spawns.Count, Content.Stage.Boss.EnemyId));
             GameStarted?.Invoke(Game);
-        }
-
-        private static GameKit.Core.ContentSource Source(TextAsset asset, string resourcePath)
-        {
-            return asset != null ? new GameKit.Core.ContentSource(asset.text, asset.name) : new GameKit.Core.ContentSource(null, "Resources/" + resourcePath + ".json");
         }
 
         private void Awake()
@@ -308,35 +303,27 @@ namespace Shmup.Runtime
             game.Ended -= OnEnded;
         }
 
-        private void Play(AssetOverride<AudioClip> clip)
-        {
-            if (_audio != null && clip.IsSet)
-            {
-                _audio.PlayOneShot(clip.Asset);
-            }
-        }
-
         private static void OnLogged(string line) => Debug.Log(line);
 
-        private void OnPlayerHit(Player player) => Play(_sounds.PlayerHit);
+        private void OnPlayerHit(Player player) => _sounds.PlayerHit.Play(_audio);
 
-        private void OnBombed(Player player) => Play(_sounds.Bomb);
+        private void OnBombed(Player player) => _sounds.Bomb.Play(_audio);
 
         private void OnEnemyAppeared(Enemy enemy)
         {
             if (enemy.IsBoss)
             {
-                Play(_sounds.BossAppeared);
+                _sounds.BossAppeared.Play(_audio);
             }
         }
 
-        private void OnEnemyKilled(Enemy enemy) => Play(_sounds.EnemyDown);
+        private void OnEnemyKilled(Enemy enemy) => _sounds.EnemyDown.Play(_audio);
 
-        private void OnPhaseChanged(Enemy enemy) => Play(_sounds.PhaseChanged);
+        private void OnPhaseChanged(Enemy enemy) => _sounds.PhaseChanged.Play(_audio);
 
         private void OnEnded(Outcome outcome)
         {
-            Play(outcome == Outcome.Won ? _sounds.Won : _sounds.Lost);
+            (outcome == Outcome.Won ? _sounds.Won : _sounds.Lost).Play(_audio);
             if (Game.EnemyBullets.Dropped > 0)
             {
                 Debug.LogWarning(Log.BulletsDropped(Game.EnemyBullets.Dropped, Game.EnemyBullets.Capacity));
