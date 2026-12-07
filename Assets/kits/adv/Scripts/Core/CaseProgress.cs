@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using GameKit.Core;
 
 namespace Adv.Core
@@ -38,6 +39,7 @@ namespace Adv.Core
         // 始める前と終えた後は null
         public ChapterSpec Chapter { get; private set; }
 
+        // 遊んでいる間は章の中の番号で次の段階へ進めるが、保存には Stage.Id を書く。作り手が段階を書き足しても前の保存を読めるようにするため。
         public int StageIndex { get; private set; }
 
         public StageSpec Stage => Chapter == null ? null : Chapter.Stages[StageIndex];
@@ -145,28 +147,7 @@ namespace Adv.Core
         // 終えた事件を戻しても Finished は知らせない。終えた演出を出し直さないため。
         public void Restore(CaseState state)
         {
-            if (state == null)
-            {
-                throw new ArgumentNullException(nameof(state));
-            }
-
-            var evidence = Evidence.Checked(state.EvidenceIds, nameof(state));
-            ChapterSpec chapter = null;
-            var index = 0;
-            IStageRun run = null;
-            if (!state.IsFinished)
-            {
-                chapter = Content.FindChapter(state.ChapterId)
-                    ?? throw new ArgumentException("the saved chapter '" + state.ChapterId + "' is not one of the chapters", nameof(state));
-                index = chapter.IndexOf(state.StageId);
-                if (index < 0)
-                {
-                    throw new ArgumentException("the saved stage '" + state.StageId + "' is not in chapter '" + chapter.Id + "'", nameof(state));
-                }
-
-                run = Begin(chapter, index, state.Position);
-            }
-
+            var (evidence, chapter, index, run) = Prepare(state);
             Leave();
             Flags.Clear();
             foreach (var pair in state.Flags)
@@ -184,6 +165,37 @@ namespace Adv.Core
             }
 
             Enter(chapter, index, run);
+        }
+
+        // Restore と同じ確かめだけをし、合わなければ ArgumentException で断る。段階を始めず、進み具合も知らせも変えない。
+        public void Check(CaseState state)
+        {
+            Prepare(state);
+        }
+
+        // 段階の型の Begin は段階を作るだけで始めないので、確かめにも使える。
+        private (List<string> Evidence, ChapterSpec Chapter, int Index, IStageRun Run) Prepare(CaseState state)
+        {
+            if (state == null)
+            {
+                throw new ArgumentNullException(nameof(state));
+            }
+
+            var evidence = Evidence.Checked(state.EvidenceIds, nameof(state));
+            if (state.IsFinished)
+            {
+                return (evidence, null, 0, null);
+            }
+
+            var chapter = Content.FindChapter(state.ChapterId)
+                ?? throw new ArgumentException("the saved chapter '" + state.ChapterId + "' is not one of the chapters", nameof(state));
+            var index = chapter.IndexOf(state.StageId);
+            if (index < 0)
+            {
+                throw new ArgumentException("the saved stage '" + state.StageId + "' is not in chapter '" + chapter.Id + "'", nameof(state));
+            }
+
+            return (evidence, chapter, index, Begin(chapter, index, state.Position));
         }
 
         private IStageRun Begin(ChapterSpec chapter, int index, int position)

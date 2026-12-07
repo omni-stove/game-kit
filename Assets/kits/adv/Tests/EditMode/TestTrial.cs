@@ -29,7 +29,7 @@ namespace Adv.Tests
             + "{\"id\": \"shelf\", \"commands\": [{\"type\": \"line\", \"lineKey\": \"line.shelf\"}, {\"type\": \"give\", \"itemId\": \"knife\"}]},"
             + "{\"id\": \"crate\", \"commands\": [{\"type\": \"line\", \"lineKey\": \"line.crate\"}, {\"type\": \"give\", \"itemId\": \"letter\"}]},"
             + "{\"id\": \"crate.again\", \"commands\": [{\"type\": \"line\", \"lineKey\": \"line.crate.again\"}]},"
-            + "{\"id\": \"alibi\", \"commands\": [{\"type\": \"line\", \"speakerKey\": \"character.witness\", \"lineKey\": \"line.alibi\"}]},"
+            + "{\"id\": \"alibi\", \"commands\": [{\"type\": \"line\", \"speakerKey\": \"character.witness\", \"speakerId\": \"witness\", \"lineKey\": \"line.alibi\"}]},"
             + "{\"id\": \"shake.home\", \"commands\": ["
             + "  {\"type\": \"line\", \"lineKey\": \"line.shake.home\"},"
             + "  {\"type\": \"set\", \"changes\": [{\"flag\": \"pressedHome\"}]}"

@@ -113,10 +113,59 @@ namespace Adv.Core.Tests
 
             Assert.That(run.IsOver, Is.False);
             Assert.That(run.Gauge, Is.EqualTo(3));
-            Assert.That(progress.Flags.IsSet("trial.damage"), Is.False);
+            Assert.That(run.Damage, Is.EqualTo(0));
+            Assert.That(run.Retries, Is.EqualTo(1));
+            Assert.That(progress.Flags.Get("trial.damage"), Is.EqualTo(3), "the emptied gauge stays in the damage flag");
+            Assert.That(progress.Flags.Get("trial.damage.retries"), Is.EqualTo(1));
             Assert.That(run.PartIndex, Is.EqualTo(0));
             Assert.That(parts, Is.EqualTo(_alibi));
             Assert.That(progress.Current, Is.SameAs(run));
+        }
+
+        [Test]
+        public void ARetriedGaugeEmptiesAgainAndIsSavedWithTheRetries()
+        {
+            var content = ConfrontationCase.Read();
+            var progress = new CaseProgress(content);
+            progress.Restore(new CaseState("ch1", "trial", 1, new Dictionary<string, int> { ["trial.damage"] = 3 }, _knife));
+            var run = ConfrontationCase.Run(progress);
+            run.Retry();
+
+            run.Present("time", "knife");
+            run.Script.Advance();
+
+            Assert.That(run.Gauge, Is.EqualTo(2));
+            Assert.That(progress.Flags.Get("trial.damage"), Is.EqualTo(4));
+
+            var second = new CaseProgress(content);
+            second.Restore(CaseStateJson.FromJson(CaseStateJson.ToJson(progress.Save())));
+            var restored = ConfrontationCase.Run(second);
+
+            Assert.That(restored.Gauge, Is.EqualTo(2));
+            Assert.That(restored.Retries, Is.EqualTo(1));
+
+            restored.Present("time", "knife");
+            restored.Script.Advance();
+            restored.Present("time", "knife");
+
+            Assert.That(restored.IsOver, Is.True);
+            Assert.That(second.Flags.Get("trial.damage"), Is.EqualTo(6));
+            Assert.That(restored.Retry(), Is.EqualTo(ConfrontationRefusal.None));
+            Assert.That(restored.Gauge, Is.EqualTo(3));
+            Assert.That(second.Flags.Get("trial.damage.retries"), Is.EqualTo(2));
+        }
+
+        [Test]
+        public void ANewVisitOfTheStageForgetsTheRetries()
+        {
+            var progress = ConfrontationCase.Started();
+            progress.Flags.Set("trial.damage", 3);
+            progress.Flags.Set("trial.damage.retries", 1);
+            progress.Start();
+
+            Assert.That(ConfrontationCase.Run(progress).Gauge, Is.EqualTo(3));
+            Assert.That(progress.Flags.IsSet("trial.damage"), Is.False);
+            Assert.That(progress.Flags.IsSet("trial.damage.retries"), Is.False);
         }
 
         [Test]
@@ -231,6 +280,7 @@ namespace Adv.Core.Tests
             Assert.Throws<ArgumentException>(() => new ConfrontationPart("p", testimony, new DeductionSpec(new[] { blank })));
             Assert.Throws<ArgumentException>(() => new ConfrontationStage("flag", Array.Empty<ConfrontationPart>()));
             Assert.Throws<ArgumentOutOfRangeException>(() => new ConfrontationStage("flag", new[] { new ConfrontationPart("p", testimony) }, 0));
+            Assert.Throws<ArgumentException>(() => new ConfrontationStage("flag", new[] { new ConfrontationPart("p", testimony) }, retryFlag: "flag"));
             Assert.Throws<ArgumentException>(() => new DeductionBlank("b", new[] { new DeductionCandidate(DeductionCandidateKind.Text, "t") }));
             Assert.Throws<ArgumentException>(() => new DeductionBlank(
                 "b", new[] { new DeductionCandidate(DeductionCandidateKind.Text, "t", true), new DeductionCandidate(DeductionCandidateKind.Text, "u", true) }));
@@ -239,6 +289,8 @@ namespace Adv.Core.Tests
 
             var stage = new ConfrontationStage("flag", new[] { new ConfrontationPart("p", testimony), new ConfrontationPart("q", testimony, penalty: 3) });
             Assert.That(stage.GaugeMax, Is.EqualTo(ConfrontationStage.DefaultGaugeMax));
+            Assert.That(stage.RetryFlag, Is.EqualTo("flag.retries"));
+            Assert.That(new ConfrontationStage("flag", stage.Parts, retryFlag: "tries").RetryFlag, Is.EqualTo("tries"));
             Assert.That(stage.PenaltyOf(stage.Parts[0]), Is.EqualTo(ConfrontationStage.DefaultPenalty));
             Assert.That(stage.PenaltyOf(stage.Parts[1]), Is.EqualTo(3));
         }

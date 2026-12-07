@@ -15,6 +15,7 @@ namespace Adv.Core.Tests
 
             Assert.That(stages[0].Type, Is.EqualTo(ConfrontationStageType.ConfrontationId));
             Assert.That(trial.DamageFlag, Is.EqualTo("trial.damage"));
+            Assert.That(trial.RetryFlag, Is.EqualTo("trial.damage" + ConfrontationStage.DefaultRetryFlagSuffix));
             Assert.That(trial.GaugeMax, Is.EqualTo(3));
             Assert.That(trial.Parts, Has.Count.EqualTo(2));
 
@@ -54,6 +55,16 @@ namespace Adv.Core.Tests
             Assert.That(data.Penalty, Is.EqualTo(ConfrontationStage.DefaultPenalty));
         }
 
+        [Test]
+        public void TheRetryFlagIsReadWhenWritten()
+        {
+            var trial = ConfrontationCase.Trial.Replace("\"damageFlag\": \"trial.damage\",", "\"damageFlag\": \"trial.damage\", \"retryFlag\": \"trial.tries\",", StringComparison.Ordinal);
+
+            var data = (ConfrontationStage)ConfrontationCase.Read(Chapters(trial, ConfrontationCase.Ending)).Chapters[0].Stages[0].Data;
+
+            Assert.That(data.RetryFlag, Is.EqualTo("trial.tries"));
+        }
+
         [TestCase("\"shake.time\"", "\"shake.none\"", "chapters[0].stages[0].parts")]
         [TestCase("\"missScriptId\": \"miss\"", "\"missScriptId\": \"none\"", "chapters[0].stages[0].parts")]
         [TestCase("\"statementId\": \"cellar\", \"evidenceId\": \"knife\"", "\"statementId\": \"cellar\", \"evidenceId\": \"gun\"", "chapters[0].stages[0].parts")]
@@ -62,6 +73,7 @@ namespace Adv.Core.Tests
         [TestCase("\"conditions\": [{\"flag\": \"pressedAlibi\"}]", "\"conditions\": [{\"flag\": \"pressedAlibi\", \"comparison\": \"near\"}]",
             "chapters[0].stages[0].parts")]
         [TestCase("\"gaugeMax\": 3", "\"gaugeMax\": 0", "chapters[0].stages[0].gaugeMax")]
+        [TestCase("\"damageFlag\": \"trial.damage\",", "\"damageFlag\": \"trial.damage\", \"retryFlag\": \"trial.damage\",", "chapters[0].stages[0].retryFlag")]
         [TestCase("\"answer\": {\"statementId\": \"cellar\"", "\"answer\": {\"statementId\": \"nowhere\"",
             "chapters[0].stages[0].parts[0].testimony.answer.statementId")]
         [TestCase("{\"characterId\": \"detective\"}", "{\"characterId\": \"detective\", \"textKey\": \"k\"}",
