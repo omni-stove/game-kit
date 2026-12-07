@@ -24,7 +24,7 @@ namespace Rpg.Core
             Target = SpecGuard.Defined(target, nameof(target));
             Hp = SpecGuard.NonNegative(hp, nameof(hp));
             Mp = SpecGuard.NonNegative(mp, nameof(mp));
-            Cures = ContentGuard.Ids(cures, false, nameof(cures));
+            Cures = SpecLists.Ids(cures, false, nameof(cures));
             Revives = revives;
 
             // 何も効かない道具は使っても減るだけなので、書き忘れとして断る。

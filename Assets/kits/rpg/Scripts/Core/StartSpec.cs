@@ -24,7 +24,7 @@ namespace Rpg.Core
             MapId = SpecGuard.ReferenceId(mapId);
             X = x;
             Y = y;
-            Members = ContentGuard.Ids(members, false, nameof(members));
+            Members = SpecLists.Ids(members, false, nameof(members));
             Money = SpecGuard.NonNegative(money, nameof(money));
             var copy = new ItemCount[items?.Count ?? 0];
             for (var i = 0; i < copy.Length; i++)

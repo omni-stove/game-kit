@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using GameKit.Runtime;
 using Rpg.Core;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
 namespace Rpg.Runtime
 {
@@ -162,7 +161,7 @@ namespace Rpg.Runtime
             _npcs.Clear();
             _player = null;
             MapId = string.Empty;
-            Discard(_map);
+            UnityObjects.DestroySafely(_map);
             _map = null;
         }
 
@@ -214,7 +213,7 @@ namespace Rpg.Runtime
 
             if (_chests.TryGetValue(chest.Id, out var old))
             {
-                Discard(old);
+                UnityObjects.DestroySafely(old);
             }
 
             var name = "Chest " + chest.Id + (opened ? " (opened)" : string.Empty);
@@ -267,24 +266,6 @@ namespace Rpg.Runtime
             }
 
             return hash;
-        }
-
-        private static void Discard(Object made)
-        {
-            if (made == null)
-            {
-                return;
-            }
-
-            // EditMode のテストでは Destroy が使えないので、Play 中でないときは DestroyImmediate で消す。
-            if (Application.isPlaying)
-            {
-                Destroy(made);
-            }
-            else
-            {
-                DestroyImmediate(made);
-            }
         }
 
         // Sprite の横幅を width に合わせる。
@@ -427,7 +408,7 @@ namespace Rpg.Runtime
 
             private void Build()
             {
-                Discard(_body);
+                UnityObjects.DestroySafely(_body);
                 var look = _view._look;
                 var size = look.CellSize;
                 var sprite = look.WalkerSprite(_visualId, Facing);

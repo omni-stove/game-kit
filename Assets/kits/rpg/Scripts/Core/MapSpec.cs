@@ -11,7 +11,7 @@ namespace Rpg.Core
             Id = SpecLists.Id(id, nameof(id));
             NameKey = SpecGuard.NameKey(nameKey);
             VisualId = SpecGuard.ReferenceId(visualId);
-            TroopIds = ContentGuard.Ids(troopIds, false, nameof(troopIds));
+            TroopIds = SpecLists.Ids(troopIds, false, nameof(troopIds));
         }
 
         public string Id { get; }

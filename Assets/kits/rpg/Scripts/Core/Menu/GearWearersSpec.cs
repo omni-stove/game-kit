@@ -10,7 +10,7 @@ namespace Rpg.Core
         public GearWearersSpec(string itemId, IReadOnlyList<string> memberIds)
         {
             ItemId = SpecGuard.LowercaseUuid(itemId, nameof(itemId));
-            MemberIds = ContentGuard.Ids(memberIds, false, nameof(memberIds));
+            MemberIds = SpecLists.Ids(memberIds, false, nameof(memberIds));
             if (MemberIds.Count == 0)
             {
                 throw new ArgumentException(nameof(memberIds) + " must name at least one member; a gear item nobody can wear cannot be used", nameof(memberIds));

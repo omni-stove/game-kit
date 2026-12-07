@@ -11,10 +11,10 @@ namespace GameKit.Runtime
         where T : Object
     {
         // ジャンル kit ごとにあった LookEntry の欄の名前で、シーンや Prefab に保存した値を読み続けるため。
-        [SerializeField, FormerlySerializedAs("_visualId"), FormerlySerializedAs("_robotId")]
+        [SerializeField, FormerlySerializedAs("_visualId"), FormerlySerializedAs("_robotId"), FormerlySerializedAs("_enemyId")]
         private string _id;
 
-        [SerializeField, FormerlySerializedAs("_prefab"), FormerlySerializedAs("_sprite")]
+        [SerializeField, FormerlySerializedAs("_prefab"), FormerlySerializedAs("_sprite"), FormerlySerializedAs("_clip")]
         private AssetOverride<T> _asset;
 
         public LookEntry()

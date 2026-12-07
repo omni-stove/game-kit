@@ -109,11 +109,11 @@ namespace Rpg.Samples.Demo.Tests
                 Assert.That(wired.Get(file), Is.SameAs(data.Get(file)), file.ToString());
             }
 
-            Assert.That(wired.InputActions, Is.SameAs(data.InputActions));
-            Assert.That(adventure.Data.ScreenInput, Is.SameAs(data.ScreenInput));
-            Assert.That(adventure.Data.Menu, Is.SameAs(data.Menu));
-            Assert.That(adventure.Data.Strings, Is.SameAs(data.Strings));
-            Assert.That(adventure.Data.SaveSlots, Is.SameAs(data.SaveSlots));
+            Assert.That(wired[DataFiles.InputActionsFile], Is.SameAs(data[DataFiles.InputActionsFile]));
+            foreach (var name in new[] { DataFiles.ScreenInputFile, DataFiles.MenuFile, DataFiles.StringsFile, DataFiles.SaveSlotsFile })
+            {
+                Assert.That(adventure.Data[name], Is.SameAs(data[name]), name);
+            }
         }
 
         // Awake と Start は EditMode で呼ばれないので、Start と同じく欄から読んで Begin で始め、Tick に操作を渡して Play と同じ手順で冒険を最後まで遊ぶ。
@@ -234,10 +234,11 @@ namespace Rpg.Samples.Demo.Tests
             var content = Bootstrap.LoadContent(data);
             var field = Bootstrap.LoadField(content, data);
             _bootstrap.Begin(content, field);
-            _adventure.UseSaves(new StorySaveSlots(_storage, StorySaveSlotFiles.ReadSpec(more.SaveSlots.text, more.SaveSlots.name)));
-            data.Menu = more.Menu;
+            var saveSlots = more[DataFiles.SaveSlotsFile];
+            _adventure.UseSaves(new StorySaveSlots(_storage, StorySaveSlotFiles.ReadSpec(saveSlots.text, saveSlots.name)));
+            data.Set(DataFiles.MenuFile, more[DataFiles.MenuFile]);
             _adventure.Begin(Adventure.LoadMenu(content, field, data));
-            var table = Adventure.LoadStrings(more.Strings);
+            var table = Adventure.LoadStrings(more[DataFiles.StringsFile]);
             Assert.That(table, Is.Not.Null);
             _adventure.Use(new TextLookup(() => table));
         }

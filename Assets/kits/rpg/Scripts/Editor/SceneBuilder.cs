@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using GameKit.Runtime;
 using Rpg.Core;
 using Rpg.Runtime;
@@ -26,6 +25,7 @@ namespace Rpg.Editor
         public const string BattleName = "BattleScreen";
         public const string MenuName = "MenuScreen";
         public const string MainCameraTag = "MainCamera";
+        public const string SceneKind = "rpg";
 
         public static readonly Vector3 LightEulerAngles = new Vector3(50f, -30f, 0f);
 
@@ -56,30 +56,13 @@ namespace Rpg.Editor
         public static string ResolveScenePath(string[] args, string argument, string defaultPath)
         {
             // core は既定の保存先を確かめないが、このキットは呼ぶ側が渡した既定も組む前に断ってきたので、その約束を残す。
-            ValidateScenePath(defaultPath);
+            GameKit.Editor.ScenePathArgument.Validate(defaultPath);
             return GameKit.Editor.ScenePathArgument.Resolve(args, argument, defaultPath);
-        }
-
-        public static void ValidateScenePath(string path)
-        {
-            if (string.IsNullOrWhiteSpace(path))
-            {
-                throw new ArgumentException("the scene path must not be empty", nameof(path));
-            }
-
-            if (!path.StartsWith("Assets/", StringComparison.Ordinal)
-                || !path.EndsWith(".unity", StringComparison.Ordinal)
-                || path.Contains("//")
-                || Array.IndexOf(path.Split('/'), "..") >= 0
-                || Array.IndexOf(path.Split('/'), ".") >= 0)
-            {
-                throw new ArgumentException("the scene path must be a .unity file under Assets/ without '.', '..' or empty folders: '" + path + "'", nameof(path));
-            }
         }
 
         // 空の欄はキットのファイルで埋めて読む。Play と同じ埋め方にし、組んだときに読めた冒険と遊ぶ冒険を食い違わせないため。
         // 読めなければ TuningJsonException か ArgumentException のまま断り、遊べないシーンを保存しない。
-        public static MenuSpec CheckData(DataFiles data)
+        public static MenuSpec CheckData(DataFileSet data)
         {
             if (data == null)
             {
@@ -94,27 +77,20 @@ namespace Rpg.Editor
 
         public static Scene BuildScene(string path)
         {
-            return BuildScene(path, new DataFiles());
+            return BuildScene(path, DataFiles.Create());
         }
 
-        // data はブートストラップと冒険の欄に入れ、Play でもそのファイルを読ませる。キットのファイルを使うなら空の DataFiles を渡す。
-        public static Scene BuildScene(string path, DataFiles data)
+        // data はブートストラップと冒険の欄に入れ、Play でもそのファイルを読ませる。キットのファイルを使うなら DataFiles.Create() の空の組を渡す。
+        // SceneBuilderSteps.Begin でまとめて始めないのは、遊べない JSON で保存先のフォルダを作ったり開いているシーンを閉じたりしないよう、フォルダを作る前に JSON を確かめるため。
+        public static Scene BuildScene(string path, DataFileSet data)
         {
-            ValidateScenePath(path);
-            if (EditorApplication.isPlayingOrWillChangePlaymode)
-            {
-                throw new InvalidOperationException("leave Play Mode before building the rpg scene");
-            }
-
+            var folder = GameKit.Editor.SceneBuilderSteps.FolderOf(path);
+            GameKit.Editor.SceneBuilderSteps.RefuseInPlayMode(SceneKind);
             CheckData(data);
-            EnsureFolder(Path.GetDirectoryName(path)?.Replace('\\', '/'));
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            GameKit.Editor.SceneBuilderSteps.EnsureFolder(folder);
+            var scene = GameKit.Editor.SceneBuilderSteps.NewEmptyScene();
             PopulateScene(scene, data);
-            if (!EditorSceneManager.SaveScene(scene, path))
-            {
-                throw new IOException("the rpg scene could not be saved to '" + path + "'");
-            }
-
+            GameKit.Editor.SceneBuilderSteps.Save(scene, path, SceneKind);
             Debug.Log(
                 Log.Tag + " built '" + path + "'; press Play, choose with the arrow keys and Enter, walk with WASD or the arrow keys, "
                 + "talk with Enter, Space or E and open the menu with Esc");
@@ -123,10 +99,10 @@ namespace Rpg.Editor
 
         public static Adventure PopulateScene(Scene scene)
         {
-            return PopulateScene(scene, new DataFiles());
+            return PopulateScene(scene, DataFiles.Create());
         }
 
-        public static Adventure PopulateScene(Scene scene, DataFiles data)
+        public static Adventure PopulateScene(Scene scene, DataFileSet data)
         {
             if (!scene.IsValid() || !scene.isLoaded)
             {
@@ -174,24 +150,6 @@ namespace Rpg.Editor
 
             EditorSceneManager.MarkSceneDirty(scene);
             return adventure;
-        }
-
-        private static void EnsureFolder(string folder)
-        {
-            if (string.IsNullOrEmpty(folder) || AssetDatabase.IsValidFolder(folder))
-            {
-                return;
-            }
-
-            var slash = folder.LastIndexOf('/');
-            var parent = slash > 0 ? folder.Substring(0, slash) : null;
-            if (parent == null)
-            {
-                throw new ArgumentException("the folder must be under Assets: '" + folder + "'", nameof(folder));
-            }
-
-            EnsureFolder(parent);
-            AssetDatabase.CreateFolder(parent, folder.Substring(slash + 1));
         }
     }
 }

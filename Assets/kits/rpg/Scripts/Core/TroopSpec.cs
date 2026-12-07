@@ -10,7 +10,7 @@ namespace Rpg.Core
         public TroopSpec(string id, IReadOnlyList<string> enemyIds, string nameKey = null)
         {
             Id = SpecLists.Id(id, nameof(id));
-            EnemyIds = ContentGuard.Ids(enemyIds, true, nameof(enemyIds));
+            EnemyIds = SpecLists.Ids(enemyIds, true, nameof(enemyIds));
 
             // 敵のいない戦闘は始めた時点で終わってしまうので、読み込みで断る。
             if (EnemyIds.Count == 0)

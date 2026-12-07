@@ -22,7 +22,7 @@ namespace Rpg.Core
         public static IReadOnlyList<MapSpec> Parse(string text, string sourceName)
         {
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
-                ContentJsonParts.ReadEntries(fields, MapsItem, MapItemNames, ReadMap, m => m.Id, "map"));
+                SpecJsonReader.ReadUniqueList(fields, MapsItem, MapItemNames, ReadMap, m => m.Id, "map", MissingList.Empty));
         }
 
         private static MapSpec ReadMap(ServerDataJson.Fields entry)

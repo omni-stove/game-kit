@@ -22,7 +22,7 @@ namespace Rpg.Core
         public static IReadOnlyList<SkillSpec> Parse(string text, string sourceName)
         {
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
-                ContentJsonParts.ReadEntries(fields, SkillsItem, SkillItemNames, ReadSkill, s => s.Id, "skill"));
+                SpecJsonReader.ReadUniqueList(fields, SkillsItem, SkillItemNames, ReadSkill, s => s.Id, "skill", MissingList.Empty));
         }
 
         private static SkillSpec ReadSkill(ServerDataJson.Fields entry)

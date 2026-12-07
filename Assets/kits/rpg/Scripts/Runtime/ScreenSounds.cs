@@ -100,44 +100,6 @@ namespace Rpg.Runtime
 
         public AssetOverride<AudioClip> BattleMusic => _battleMusic;
 
-        // 空の欄を鳴らそうとしても何もしない。呼ぶ側が欄ごとに確かめずに済むようにするため。
-        public static bool Play(AudioSource source, AssetOverride<AudioClip> clip)
-        {
-            if (source == null || !clip.IsSet)
-            {
-                return false;
-            }
-
-            source.PlayOneShot(clip.Asset);
-            return true;
-        }
-
-        // 同じ曲を流している最中なら頭から鳴らし直さない。
-        public static bool Loop(AudioSource source, AssetOverride<AudioClip> clip)
-        {
-            if (source == null)
-            {
-                return false;
-            }
-
-            if (!clip.IsSet)
-            {
-                source.Stop();
-                source.clip = null;
-                return false;
-            }
-
-            if (source.clip == clip.Asset && source.isPlaying)
-            {
-                return true;
-            }
-
-            source.clip = clip.Asset;
-            source.loop = true;
-            source.Play();
-            return true;
-        }
-
         public static AudioSource NewSource(GameObject owner)
         {
             var source = owner.AddComponent<AudioSource>();

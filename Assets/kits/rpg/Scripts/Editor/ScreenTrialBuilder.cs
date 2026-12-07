@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using Rpg.Core;
 using Rpg.Runtime;
 using UnityEditor;
@@ -23,6 +22,8 @@ namespace Rpg.Editor
         public const string TrialName = "ScreenTrial";
         public const string MainCameraTag = "MainCamera";
 
+        public const string SceneKind = "screen trial";
+
         public static readonly Vector3 LightEulerAngles = new Vector3(50f, -30f, 0f);
 
         [MenuItem(MenuPath)]
@@ -45,20 +46,9 @@ namespace Rpg.Editor
 
         public static Scene BuildScene(string path)
         {
-            ValidateScenePath(path);
-            if (EditorApplication.isPlayingOrWillChangePlaymode)
-            {
-                throw new InvalidOperationException("leave Play Mode before building the screen trial scene");
-            }
-
-            EnsureFolder(Path.GetDirectoryName(path)?.Replace('\\', '/'));
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var scene = GameKit.Editor.SceneBuilderSteps.Begin(path, SceneKind);
             PopulateScene(scene);
-            if (!EditorSceneManager.SaveScene(scene, path))
-            {
-                throw new IOException("the screen trial scene could not be saved to '" + path + "'");
-            }
-
+            GameKit.Editor.SceneBuilderSteps.Save(scene, path, SceneKind);
             Debug.Log(Log.Tag + " built '" + path + "'; press Play, move with the arrow keys, WASD or the d-pad, confirm with Enter, Space or Z and go back with Esc or X");
             return scene;
         }
@@ -90,41 +80,6 @@ namespace Rpg.Editor
             SceneManager.MoveGameObjectToScene(host, scene);
             EditorSceneManager.MarkSceneDirty(scene);
             return trial;
-        }
-
-        public static void ValidateScenePath(string path)
-        {
-            if (string.IsNullOrWhiteSpace(path))
-            {
-                throw new ArgumentException("the scene path must not be empty", nameof(path));
-            }
-
-            if (!path.StartsWith("Assets/", StringComparison.Ordinal)
-                || !path.EndsWith(".unity", StringComparison.Ordinal)
-                || path.Contains("//")
-                || Array.IndexOf(path.Split('/'), "..") >= 0
-                || Array.IndexOf(path.Split('/'), ".") >= 0)
-            {
-                throw new ArgumentException("the scene path must be a .unity file under Assets/ without '.', '..' or empty folders: '" + path + "'", nameof(path));
-            }
-        }
-
-        private static void EnsureFolder(string folder)
-        {
-            if (string.IsNullOrEmpty(folder) || AssetDatabase.IsValidFolder(folder))
-            {
-                return;
-            }
-
-            var slash = folder.LastIndexOf('/');
-            var parent = slash > 0 ? folder.Substring(0, slash) : null;
-            if (parent == null)
-            {
-                throw new ArgumentException("the folder must be under Assets: '" + folder + "'", nameof(folder));
-            }
-
-            EnsureFolder(parent);
-            AssetDatabase.CreateFolder(parent, folder.Substring(slash + 1));
         }
     }
 }

@@ -20,10 +20,5 @@ namespace Rpg.Core
                     throw new ArgumentOutOfRangeException(nameof(file), file, "unknown field file");
             }
         }
-
-        public static string ResourcePathOf(FieldFile file)
-        {
-            return ContentFiles.Folder + "/" + NameOf(file);
-        }
     }
 }

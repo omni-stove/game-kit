@@ -12,7 +12,7 @@ namespace Rpg.Core
         public ShopSpec(string id, IReadOnlyList<string> stock, string nameKey = null, float sellRate = DefaultSellRate)
         {
             Id = SpecLists.Id(id, nameof(id));
-            Stock = ContentGuard.Ids(stock, false, nameof(stock));
+            Stock = SpecLists.Ids(stock, false, nameof(stock));
             NameKey = SpecGuard.NameKey(nameKey);
             SellRate = SpecGuard.Fraction(sellRate, nameof(sellRate));
         }

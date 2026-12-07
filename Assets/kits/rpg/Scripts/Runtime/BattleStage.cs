@@ -78,7 +78,7 @@ namespace Rpg.Runtime
             {
                 if (figure.Root != null)
                 {
-                    Discard(figure.Root.gameObject);
+                    UnityObjects.DestroySafely(figure.Root.gameObject);
                 }
             }
 
@@ -219,19 +219,6 @@ namespace Rpg.Runtime
             var box = StandInShapes.Box("Body", pivot, new Vector3(height * 0.8f, height, height * 0.3f), _look.StandInColor, material);
             box.transform.localPosition = new Vector3(0f, height / 2f, 0f);
             return pivot;
-        }
-
-        private static void Discard(GameObject target)
-        {
-            // EditMode のテストでは Destroy が使えないので、Play 中でないときは DestroyImmediate で消す。
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
-            }
         }
 
         private sealed class Figure

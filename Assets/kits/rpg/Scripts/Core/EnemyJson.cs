@@ -26,7 +26,7 @@ namespace Rpg.Core
         public static IReadOnlyList<EnemySpec> Parse(string text, string sourceName)
         {
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
-                ContentJsonParts.ReadEntries(fields, EnemiesItem, EnemyItemNames, ReadEnemy, e => e.Id, "enemy"));
+                SpecJsonReader.ReadUniqueList(fields, EnemiesItem, EnemyItemNames, ReadEnemy, e => e.Id, "enemy", MissingList.Empty));
         }
 
         private static EnemySpec ReadEnemy(ServerDataJson.Fields entry)

@@ -19,7 +19,7 @@ namespace Rpg.Core
         public static IReadOnlyList<TroopSpec> Parse(string text, string sourceName)
         {
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
-                ContentJsonParts.ReadEntries(fields, TroopsItem, TroopItemNames, ReadTroop, t => t.Id, "troop"));
+                SpecJsonReader.ReadUniqueList(fields, TroopsItem, TroopItemNames, ReadTroop, t => t.Id, "troop", MissingList.Empty));
         }
 
         private static TroopSpec ReadTroop(ServerDataJson.Fields entry)

@@ -1,12 +1,11 @@
 using System;
 using System.Collections.Generic;
-using Rpg.Core;
+using GameKit.Runtime;
 using Rpg.Editor;
 using Rpg.Runtime;
 using UnityEditor;
 using UnityEditor.Compilation;
 using UnityEditor.SceneManagement;
-using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace Rpg.Samples.Demo.Editor
@@ -86,25 +85,18 @@ namespace Rpg.Samples.Demo.Editor
 
         // 1 つでも欠けていればキットのファイルで黙って埋めずに断る。サンプルの冒険にキットの文や地図が混ざると、
         // どちらの JSON の誤りかが分からず、キットの冒険のセーブを読みにいくことにもなるため。
-        public static DataFiles LoadData()
+        public static DataFileSet LoadData()
         {
             var data = DataFiles.FromResources(ResourcesFolder);
             var missing = new List<string>();
-            foreach (var file in ContentFiles.All)
+            foreach (var name in data.Names)
             {
-                Require(data.Get(file), ContentFiles.NameOf(file), missing);
+                if (!data.IsSet(name))
+                {
+                    missing.Add(name);
+                }
             }
 
-            foreach (var file in FieldFiles.All)
-            {
-                Require(data.Get(file), FieldFiles.NameOf(file), missing);
-            }
-
-            Require(data.InputActions, ResourcePaths.InputActionsFile, missing);
-            Require(data.ScreenInput, ResourcePaths.ScreenInputFile, missing);
-            Require(data.Menu, ResourcePaths.MenuFile, missing);
-            Require(data.Strings, ResourcePaths.StringsFile, missing);
-            Require(data.SaveSlots, ResourcePaths.SaveSlotsFile, missing);
             if (missing.Count > 0)
             {
                 throw new InvalidOperationException(
@@ -122,14 +114,6 @@ namespace Rpg.Samples.Demo.Editor
         public static Adventure PopulateScene(Scene scene)
         {
             return SceneBuilder.PopulateScene(scene, LoadData());
-        }
-
-        private static void Require(TextAsset asset, string file, List<string> missing)
-        {
-            if (asset == null)
-            {
-                missing.Add(file);
-            }
         }
     }
 }

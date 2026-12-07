@@ -8,17 +8,17 @@ namespace Rpg.Runtime
     {
         public const string InputFile = "screen-input";
 
-        public const string InputPath = ContentFiles.Folder + "/" + InputFile;
+        public static string InputPath => DataFiles.ResourcePathOf(InputFile);
 
         // 読めなければ TuningJsonException か ArgumentException で断る。見つからないファイルは書いていないものとする。
         public static Content LoadContent()
         {
-            return ContentJson.Read(file => Load(ContentFiles.ResourcePathOf(file)));
+            return ContentJson.Read(file => Load(DataFiles.ResourcePathOf(file)));
         }
 
         public static MenuSpec LoadMenu(Content content)
         {
-            return MenuJson.Read(content, Load(MenuJson.ResourcePath));
+            return MenuJson.Read(content, Load(DataFiles.ResourcePathOf(DataFiles.MenuFile)));
         }
 
         public static TextAsset LoadInput()
