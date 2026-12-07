@@ -15,5 +15,8 @@
   "cellThickness": 0.2,
   "unitRadius": 0.3,
   "unitHeight": 0.9,
-  "cameraOffset": [0, 11, -8]
+  "cameraOffset": [0, 11, -8],
+  "moveHighlightLift": 0.01,
+  "attackHighlightLift": 0.03,
+  "cursorLift": 0.05
 }

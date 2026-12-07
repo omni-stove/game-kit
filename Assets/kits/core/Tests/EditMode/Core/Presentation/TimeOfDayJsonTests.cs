@@ -12,11 +12,11 @@ namespace GameKit.Core.Tests
             "{\"hours\": 6.5, \"color\": [1, 0.6, 0.25], \"intensity\": 0.4, \"pitchDegrees\": 5, \"yawDegrees\": 90}";
 
         private const string _dusk =
-            "{\"hours\": 19, \"color\": [0.2, 0.3, 0.8], \"intensity\": 0.1, \"pitchDegrees\": 12, \"yawDegrees\": 270}";
+            "{\"hours\": 19, \"color\": [0.2, 0.3, 0.8], \"intensity\": 0.1, \"pitchDegrees\": 12, \"yawDegrees\": 270, \"night\": true}";
 
         private static readonly string[] _expectedItemNames = { "dayLengthSeconds", "startHours", "paused", "keyframes" };
 
-        private static readonly string[] _expectedKeyframeItemNames = { "hours", "color", "intensity", "pitchDegrees", "yawDegrees" };
+        private static readonly string[] _expectedKeyframeItemNames = { "hours", "color", "intensity", "pitchDegrees", "yawDegrees", "night" };
 
         [Test]
         public void ReadsEveryItem()
@@ -34,12 +34,14 @@ namespace GameKit.Core.Tests
             Assert.That(dawn.Light.Intensity, Is.EqualTo(0.4f));
             Assert.That(dawn.Light.PitchDegrees, Is.EqualTo(5f));
             Assert.That(dawn.Light.YawDegrees, Is.EqualTo(90f));
+            Assert.That(dawn.Night, Is.False, "a keyframe without night is day");
             var dusk = spec.Keyframes[1];
             Assert.That(dusk.Hours, Is.EqualTo(19f));
             Assert.That(dusk.Light.Color, Is.EqualTo(new PaletteColor(0.2f, 0.3f, 0.8f)));
             Assert.That(dusk.Light.Intensity, Is.EqualTo(0.1f));
             Assert.That(dusk.Light.PitchDegrees, Is.EqualTo(12f));
             Assert.That(dusk.Light.YawDegrees, Is.EqualTo(270f));
+            Assert.That(dusk.Night, Is.True);
         }
 
         [Test]
@@ -77,6 +79,7 @@ namespace GameKit.Core.Tests
             var textColor = Reject("{\"keyframes\": [" + _dawn.Replace("[1, 0.6, 0.25]", "\"#ff9940\"", StringComparison.Ordinal) + "]}");
             var intensity = Reject("{\"keyframes\": [" + _dawn.Replace("0.4", "-1", StringComparison.Ordinal) + "]}");
             var pitch = Reject("{\"keyframes\": [" + _dawn.Replace("\"pitchDegrees\": 5", "\"pitchDegrees\": 91", StringComparison.Ordinal) + "]}");
+            var night = Reject("{\"keyframes\": [" + _dusk.Replace("\"night\": true", "\"night\": 1", StringComparison.Ordinal) + "]}");
             var missing = Reject("{\"keyframes\": [{\"hours\": 1, \"color\": [1, 1, 1], \"intensity\": 1, \"pitchDegrees\": 45}]}");
 
             Assert.That(dayLength.Item, Is.EqualTo("dayLengthSeconds"));
@@ -93,7 +96,8 @@ namespace GameKit.Core.Tests
             Assert.That(textColor.Item, Is.EqualTo("keyframes[0].color"));
             Assert.That(intensity.Item, Is.EqualTo("keyframes[0].intensity"));
             Assert.That(pitch.Item, Is.EqualTo("keyframes[0].pitchDegrees"));
-            Assert.That(missing.Item, Is.EqualTo("keyframes[0].yawDegrees"), "every keyframe value is required");
+            Assert.That(night.Item, Is.EqualTo("keyframes[0].night"));
+            Assert.That(missing.Item, Is.EqualTo("keyframes[0].yawDegrees"), "every light value is required");
         }
 
         private static TuningJsonException Reject(string json)

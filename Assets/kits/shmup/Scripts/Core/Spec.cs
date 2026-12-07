@@ -25,6 +25,7 @@ namespace Shmup.Core
         public const int DefaultBombs = 3;
         public const float DefaultBombSeconds = 2f;
         public const float DefaultHitInvincibleSeconds = 2f;
+        public const float DefaultBlinkSeconds = HitInvulnerability.DefaultBlinkSeconds;
         public const int DefaultGrazeScore = 10;
         public const bool DefaultPhaseClearsBullets = true;
         public const string DefaultPlayerVisualId = "player.ship";
@@ -58,7 +59,8 @@ namespace Shmup.Core
             ShotSpec focusShot = null,
             string playerVisualId = DefaultPlayerVisualId,
             string hitboxVisualId = DefaultHitboxVisualId,
-            string bombVisualId = DefaultBombVisualId)
+            string bombVisualId = DefaultBombVisualId,
+            float blinkSeconds = DefaultBlinkSeconds)
         {
             StepsPerSecond = SpecGuard.AtLeast(stepsPerSecond, 1, nameof(stepsPerSecond));
             MaxStepsPerFrame = SpecGuard.AtLeast(maxStepsPerFrame, 1, nameof(maxStepsPerFrame));
@@ -74,7 +76,8 @@ namespace Shmup.Core
                 throw new ArgumentOutOfRangeException(nameof(playerEdge), playerEdge, "playerEdge must leave room to move inside the field");
             }
 
-            var start = playerStart ?? new Vector2(FieldWidth / 2f, Math.Min(DefaultPlayerStart.Y, FieldHeight / 2f));
+            // 既定の高さを playerEdge より下にしないのは、playerEdge だけを大きくしたときに自機の動ける範囲の外から始めないようにするため。
+            var start = playerStart ?? new Vector2(FieldWidth / 2f, Math.Max(PlayerEdge, Math.Min(DefaultPlayerStart.Y, FieldHeight / 2f)));
             if (!(start.X >= PlayerEdge && start.X <= FieldWidth - PlayerEdge && start.Y >= PlayerEdge && start.Y <= FieldHeight - PlayerEdge))
             {
                 throw new ArgumentOutOfRangeException(nameof(playerStart), start, "playerStart must be inside the field, playerEdge away from its sides");
@@ -100,6 +103,7 @@ namespace Shmup.Core
             Bombs = SpecGuard.NonNegative(bombs, nameof(bombs));
             BombSeconds = SpecGuard.NonNegativeFinite(bombSeconds, nameof(bombSeconds));
             HitInvincibleSeconds = SpecGuard.NonNegativeFinite(hitInvincibleSeconds, nameof(hitInvincibleSeconds));
+            BlinkSeconds = SpecGuard.PositiveFinite(blinkSeconds, nameof(blinkSeconds));
             GrazeScore = SpecGuard.NonNegative(grazeScore, nameof(grazeScore));
             PhaseClearsBullets = phaseClearsBullets;
             Shot = shot ?? ShotSpec.DefaultWide;
@@ -149,6 +153,9 @@ namespace Shmup.Core
         public float BombSeconds { get; }
 
         public float HitInvincibleSeconds { get; }
+
+        // 被弾の後の無敵の間、自機を点けている間と消している間のそれぞれの秒。
+        public float BlinkSeconds { get; }
 
         public int GrazeScore { get; }
 

@@ -160,9 +160,38 @@ namespace Brawler.Core.Tests
             Assert.That(defaults.LaunchedTilt, Is.EqualTo(ViewSpec.DefaultLaunchedTilt));
         }
 
+        [Test]
+        public void TheStageSizesWrittenAreRead()
+        {
+            var view = ViewJson.Parse(
+                "{ \"groundThickness\": 0.3, \"groundFront\": 2, \"backdropGap\": 0, \"backdropHeight\": 7, \"propSize\": 1.2, \"pickupSize\": 0.5 }",
+                _source);
+
+            Assert.That(view.GroundThickness, Is.EqualTo(0.3f));
+            Assert.That(view.GroundFront, Is.EqualTo(2f));
+            Assert.That(view.BackdropGap, Is.EqualTo(0f));
+            Assert.That(view.BackdropHeight, Is.EqualTo(7f));
+            Assert.That(view.PropSize, Is.EqualTo(1.2f));
+            Assert.That(view.PickupSize, Is.EqualTo(0.5f));
+
+            var defaults = ViewJson.Parse("{}", _source);
+            Assert.That(defaults.GroundThickness, Is.EqualTo(ViewSpec.DefaultGroundThickness));
+            Assert.That(defaults.GroundFront, Is.EqualTo(ViewSpec.DefaultGroundFront));
+            Assert.That(defaults.BackdropGap, Is.EqualTo(ViewSpec.DefaultBackdropGap));
+            Assert.That(defaults.BackdropHeight, Is.EqualTo(ViewSpec.DefaultBackdropHeight));
+            Assert.That(defaults.PropSize, Is.EqualTo(ViewSpec.DefaultPropSize));
+            Assert.That(defaults.PickupSize, Is.EqualTo(ViewSpec.DefaultPickupSize));
+        }
+
         [TestCase("{ \"nearClip\": 0 }", "nearClip")]
         [TestCase("{ \"farClip\": -1 }", "farClip")]
         [TestCase("{ \"nearClip\": 5, \"farClip\": 5 }", "farClip")]
+        [TestCase("{ \"groundThickness\": 0 }", "groundThickness")]
+        [TestCase("{ \"groundFront\": -1 }", "groundFront")]
+        [TestCase("{ \"backdropGap\": -0.5 }", "backdropGap")]
+        [TestCase("{ \"backdropHeight\": 0 }", "backdropHeight")]
+        [TestCase("{ \"propSize\": 0 }", "propSize")]
+        [TestCase("{ \"pickupSize\": -1 }", "pickupSize")]
         public void AClipThatCannotWorkIsRefusedAtItsItem(string json, string item)
         {
             Assert.That(Assert.Throws<TuningJsonException>(() => ViewJson.Parse(json, _source)).Item, Is.EqualTo(item));

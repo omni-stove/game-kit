@@ -17,6 +17,12 @@ namespace Brawler.Core
         public const string FarClipItem = "farClip";
         public const string DownTiltItem = "downTilt";
         public const string LaunchedTiltItem = "launchedTilt";
+        public const string GroundThicknessItem = "groundThickness";
+        public const string GroundFrontItem = "groundFront";
+        public const string BackdropGapItem = "backdropGap";
+        public const string BackdropHeightItem = "backdropHeight";
+        public const string PropSizeItem = "propSize";
+        public const string PickupSizeItem = "pickupSize";
 
         private const string _kind = "brawler view JSON";
 
@@ -34,6 +40,12 @@ namespace Brawler.Core
             FarClipItem,
             DownTiltItem,
             LaunchedTiltItem,
+            GroundThicknessItem,
+            GroundFrontItem,
+            BackdropGapItem,
+            BackdropHeightItem,
+            PropSizeItem,
+            PickupSizeItem,
         };
 
         public static ViewSpec Parse(string text, string sourceName)
@@ -53,7 +65,13 @@ namespace Brawler.Core
                     fields.ReadFloat(NearClipItem, ViewSpec.DefaultNearClip),
                     fields.ReadFloat(FarClipItem, ViewSpec.DefaultFarClip),
                     fields.ReadFloat(DownTiltItem, ViewSpec.DefaultDownTilt),
-                    fields.ReadFloat(LaunchedTiltItem, ViewSpec.DefaultLaunchedTilt)));
+                    fields.ReadFloat(LaunchedTiltItem, ViewSpec.DefaultLaunchedTilt),
+                    fields.ReadFloat(GroundThicknessItem, ViewSpec.DefaultGroundThickness),
+                    fields.ReadFloat(GroundFrontItem, ViewSpec.DefaultGroundFront),
+                    fields.ReadFloat(BackdropGapItem, ViewSpec.DefaultBackdropGap),
+                    fields.ReadFloat(BackdropHeightItem, ViewSpec.DefaultBackdropHeight),
+                    fields.ReadFloat(PropSizeItem, ViewSpec.DefaultPropSize),
+                    fields.ReadFloat(PickupSizeItem, ViewSpec.DefaultPickupSize)));
             });
         }
 

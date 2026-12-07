@@ -9,5 +9,8 @@
   "cameraTiltSeconds": 0.25,
   "guideSpacing": 12,
   "guideDrop": 8,
-  "mouseAimSensitivity": 0.0166667
+  "mouseAimSensitivity": 0.0166667,
+  "lockMarkMargin": 1.3,
+  "aimSize": 1.6,
+  "rollTurns": 1
 }

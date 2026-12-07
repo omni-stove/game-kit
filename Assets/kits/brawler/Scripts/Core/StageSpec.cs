@@ -35,9 +35,9 @@ namespace Brawler.Core
             }
 
             _sections = SpecLists.UniqueById(sections, s => s.Id, nameof(sections));
-            Left = SpawnSpec.Finite(left, nameof(left));
-            PlayerX = SpawnSpec.Finite(playerX, nameof(playerX));
-            PlayerZ = SpawnSpec.Finite(playerZ, nameof(playerZ));
+            Left = SpecGuard.Finite(left, nameof(left));
+            PlayerX = SpecGuard.Finite(playerX, nameof(playerX));
+            PlayerZ = SpecGuard.Finite(playerZ, nameof(playerZ));
             NameKey = SpecGuard.NameKey(nameKey);
 
             var edge = Left;

@@ -37,7 +37,6 @@ namespace Adv.Core
         }
 
         // 台詞の話者が立ち絵を持つ人物なら、その人物を出す。地の文と、立ち絵を持たない話者の台詞では今の立ち絵を残す。
-        // 話者は StoryLine に人物の Id が無いので、スクリプトに書く speakerKey と同じ nameKey を持つ人物で引く。
         public NovelCastChange Show(StoryLine line)
         {
             if (line == null)
@@ -45,7 +44,7 @@ namespace Adv.Core
                 throw new ArgumentNullException(nameof(line));
             }
 
-            var speaker = FindSpeaker(line.SpeakerKey);
+            var speaker = FindSpeaker(line.SpeakerId);
             if (speaker == null || speaker.ExpressionIds.Count == 0)
             {
                 return NovelCastChange.None;
@@ -77,23 +76,10 @@ namespace Adv.Core
             return NovelCastChange.Exited;
         }
 
-        // 地の文 (空のキー) と人物でない話者は null
-        public CharacterSpec FindSpeaker(string speakerKey)
+        // 人物を指さない台詞 (空の Id) と、人物に無い Id は null
+        public CharacterSpec FindSpeaker(string speakerId)
         {
-            if (string.IsNullOrEmpty(speakerKey))
-            {
-                return null;
-            }
-
-            foreach (var character in Catalog.Characters)
-            {
-                if (string.Equals(character.NameKey, speakerKey, StringComparison.Ordinal))
-                {
-                    return character;
-                }
-            }
-
-            return null;
+            return string.IsNullOrEmpty(speakerId) ? null : Catalog.FindCharacter(speakerId);
         }
 
         // 台詞が表情を書かないか、人物の持たない表情を書いたときは、出ている表情を残し、初めて出るなら最初の表情にする。

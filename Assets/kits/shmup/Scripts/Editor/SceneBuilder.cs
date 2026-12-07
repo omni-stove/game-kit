@@ -87,7 +87,7 @@ namespace Shmup.Editor
             var scene = GameKit.Editor.SceneBuilderSteps.Begin(path, SceneKind);
             PopulateScene(scene, LoadContent(files), files);
             GameKit.Editor.SceneBuilderSteps.Save(scene, path, SceneKind);
-            Debug.Log($"{Log.Tag} built '{path}'; press Play, move with the arrow keys or the left stick, shoot with Z, focus with left Shift, bomb with X, restart with R");
+            Debug.Log($"{Log.Tag} built '{path}'; press Play");
             return scene;
         }
 

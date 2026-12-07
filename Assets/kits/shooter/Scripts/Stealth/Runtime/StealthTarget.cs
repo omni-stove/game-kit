@@ -172,7 +172,7 @@ namespace Shooter.Runtime
             if (!_motion.TryGetSprinting(out var sprinting))
             {
                 var walkSpeed = _motion.WalkSpeed;
-                sprinting = walkSpeed > 0f && FootstepCadence.IsSprintingBySpeed(horizontal / deltaSeconds, walkSpeed);
+                sprinting = walkSpeed > 0f && _cadence.IsSprintingBySpeed(horizontal / deltaSeconds, walkSpeed);
             }
 
             var quiet = Posture != AwarenessPosture.Standing;

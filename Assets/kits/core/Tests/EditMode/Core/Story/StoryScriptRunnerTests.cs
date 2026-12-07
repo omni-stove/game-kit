@@ -9,7 +9,7 @@ namespace GameKit.Core.Tests
     public sealed class StoryScriptRunnerTests
     {
         internal const string Text = "{\"scripts\": [{\"id\": \"cellar\", \"commands\": ["
-            + "{\"type\": \"line\", \"speakerKey\": \"speaker.detective\", \"lineKey\": \"line.cellar.enter\", \"expressionId\": \"calm\"},"
+            + "{\"type\": \"line\", \"speakerKey\": \"speaker.detective\", \"speakerId\": \"detective\", \"lineKey\": \"line.cellar.enter\", \"expressionId\": \"calm\"},"
             + "{\"type\": \"choice\", \"options\": ["
             + "  {\"lineKey\": \"choice.ask\", \"to\": \"ask\"},"
             + "  {\"lineKey\": \"choice.accuse\", \"to\": \"accuse\", \"conditions\": [{\"flag\": \"foundKnife\", \"comparison\": \"atLeast\", \"value\": 1}]}"
@@ -68,6 +68,8 @@ namespace GameKit.Core.Tests
             Assert.That(runner.Line.SpeakerKey, Is.EqualTo("speaker.detective"));
             Assert.That(runner.Line.LineKey, Is.EqualTo("line.cellar.enter"));
             Assert.That(runner.Line.ExpressionId, Is.EqualTo("calm"));
+            Assert.That(runner.Line.SpeakerId, Is.EqualTo("detective"));
+            Assert.That(((StoryLine)Cellar().Commands[5].Data).SpeakerId, Is.Empty, "a line may name no speaker");
             Assert.That(shown, Is.EqualTo(new List<string> { "line.cellar.enter" }));
         }
 

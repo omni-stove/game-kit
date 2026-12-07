@@ -55,6 +55,7 @@ namespace Adv.Core
 
         public string StageId { get; }
 
+        // 段階の中の位置を、段階の型が決めた意味の 1 つの数で持つ。型ごとに欄を足さず、ゲームが足した段階の型も同じ保存の形に載せるため。
         public int Position { get; }
 
         // 既定値 (0) のフラグは持たない。

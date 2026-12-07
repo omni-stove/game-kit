@@ -28,6 +28,7 @@ namespace GameKit.Core
         public const string FractionArg = "fraction";
         public const string SecondsArg = "seconds";
         public const string MarginArg = "margin";
+        public const string ArriveArg = "arrive";
 
         public const string BrawlerId = "brawler";
         public const string SkirmisherId = "skirmisher";
@@ -46,7 +47,7 @@ namespace GameKit.Core
         public const float DefaultCoverMargin = 0.75f;
 
         // 陰の位置にこれより近ければ着いたとみなして止まる。止めないと、位置の前後で行き来して震える。
-        public const float ArriveDistance = 0.3f;
+        public const float DefaultArriveDistance = 0.3f;
 
         private const float _minDirectionLength = 1e-5f;
 
@@ -55,6 +56,7 @@ namespace GameKit.Core
 
         private Steer _steer;
         private Vector3 _steerPoint;
+        private float _arriveDistance = DefaultArriveDistance;
         private Vector3 _steerDirection;
         private int _strafeSide = 1;
         private long _strafeUntilTick = -1;
@@ -151,7 +153,7 @@ namespace GameKit.Core
                     new BehaviorKeySpec(Approach),
                     new BehaviorKeySpec(Retreat),
                     new BehaviorKeySpec(Strafe, BehaviorArgRule.Positive(SecondsArg)),
-                    new BehaviorKeySpec(Cover, BehaviorArgRule.AtLeastZero(MarginArg)),
+                    new BehaviorKeySpec(Cover, BehaviorArgRule.AtLeastZero(MarginArg), BehaviorArgRule.Positive(ArriveArg)),
                     new BehaviorKeySpec(Evade),
                     new BehaviorKeySpec(Fire, slot),
                     new BehaviorKeySpec(Hold),
@@ -275,6 +277,7 @@ namespace GameKit.Core
                 }
 
                 _steerPoint = point;
+                _arriveDistance = args.GetFloat(ArriveArg, DefaultArriveDistance);
                 return Go(Steer.Point);
             });
             handlers.AddAction(Evade, (context, args) => TryEvade(context));
@@ -523,7 +526,7 @@ namespace GameKit.Core
                 case Steer.Point:
                     var offset = _steerPoint - _view.Self.Position;
                     offset.Y = 0f;
-                    return offset.LengthSquared() <= ArriveDistance * ArriveDistance ? Vector3.Zero : Heading(offset);
+                    return offset.LengthSquared() <= _arriveDistance * _arriveDistance ? Vector3.Zero : Heading(offset);
                 case Steer.Direction:
                     return _steerDirection;
                 default:

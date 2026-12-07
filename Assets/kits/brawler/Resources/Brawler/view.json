@@ -9,5 +9,11 @@
   "nearClip": 0.1,
   "farClip": 200,
   "downTilt": 90,
-  "launchedTilt": 45
+  "launchedTilt": 45,
+  "groundThickness": 0.1,
+  "groundFront": 1.5,
+  "backdropGap": 0.5,
+  "backdropHeight": 4,
+  "propSize": 0.8,
+  "pickupSize": 0.35
 }

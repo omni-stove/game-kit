@@ -16,6 +16,7 @@ namespace GameKit.Core
         public const string EndId = "end";
 
         public const string SpeakerKeyItem = "speakerKey";
+        public const string SpeakerIdItem = "speakerId";
         public const string LineKeyItem = "lineKey";
         public const string ExpressionIdItem = "expressionId";
         public const string OptionsItem = "options";
@@ -27,7 +28,7 @@ namespace GameKit.Core
         public const string CountItem = "count";
         public const string OtherwiseItem = "otherwise";
 
-        public static IReadOnlyList<string> LineItemNames { get; } = new[] { SpeakerKeyItem, LineKeyItem, ExpressionIdItem };
+        public static IReadOnlyList<string> LineItemNames { get; } = new[] { SpeakerKeyItem, SpeakerIdItem, LineKeyItem, ExpressionIdItem };
 
         public static IReadOnlyList<string> ChoiceItemNames { get; } = new[] { OptionsItem };
 
@@ -96,7 +97,8 @@ namespace GameKit.Core
             var lineKey = SpecJsonReader.RequireText(fields, LineKeyItem);
             var speakerKey = fields.ReadString(SpeakerKeyItem, null);
             var expressionId = fields.ReadString(ExpressionIdItem, null);
-            return SpecJsonReader.Build(fields, LineItemNames, () => new StoryLine(lineKey, speakerKey, expressionId));
+            var speakerId = fields.ReadString(SpeakerIdItem, null);
+            return SpecJsonReader.Build(fields, LineItemNames, () => new StoryLine(lineKey, speakerKey, expressionId, speakerId));
         }
 
         private static StoryChoice ReadChoice(ServerDataJson.Fields fields, StoryFlagRules rules)

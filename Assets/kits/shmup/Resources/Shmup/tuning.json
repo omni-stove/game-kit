@@ -17,6 +17,7 @@
   "bombs": 3,
   "bombSeconds": 2,
   "hitInvincibleSeconds": 2,
+  "blinkSeconds": 0.1,
   "grazeScore": 10,
   "phaseClearsBullets": true,
   "shot": {

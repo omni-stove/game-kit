@@ -4,8 +4,8 @@ using GameKit.Core;
 
 namespace Rpg.Core
 {
-    // フィールドのモード。位置とマップは進行 (Game) のものをそのまま使い、向きは進行のフラグに入れるので、進行の保存がそのまま載せる。
-    // 出会いの乱数は種を受け取り、同じ種・同じ歩き方なら同じ歩数で出会うようにする。
+    // 向きをここで持たずに進行のフラグへ入れるのは、進行の保存にそのまま載せるため。
+    // 出会いの乱数を種から作るのは、同じ種・同じ歩き方なら同じ歩数で出会うようにするため。
     public sealed class Field : IMode<ModeKind, Game>
     {
         private readonly List<FieldNpc> _npcs = new List<FieldNpc>();
@@ -33,7 +33,6 @@ namespace Rpg.Core
 
         public event Action Turned;
 
-        // 歩いたときも、向きだけ変えたときも知らせる。
         public event Action<FieldNpc> NpcChanged;
 
         // 走らせる前に知らせるので、受け手は最初の台詞より先に Runner の知らせを購読できる。
@@ -51,7 +50,6 @@ namespace Rpg.Core
 
         public int Seed => _random.Seed;
 
-        // 今のマップに地形が無ければ null
         public FieldMapSpec Map => Content.Field.FindMap(Game.MapId);
 
         public int X => Game.X;
@@ -69,10 +67,8 @@ namespace Rpg.Core
 
         public IReadOnlyList<FieldNpc> Npcs { get; }
 
-        // 流れていなければ null
         public StoryScriptRunner RunningEvent { get; private set; }
 
-        // 前に出会ってから、出会いのある地域のマスを歩いた数。
         public int StepsSinceEncounter { get; private set; }
 
         public FieldNpc FindNpc(string id)
@@ -81,7 +77,6 @@ namespace Rpg.Core
             return SpecLists.FindById(_npcs, n => n.Id, id);
         }
 
-        // 今のマップの宝箱だけを見る。別のマップの宝箱は FieldMapSpec.FlagOf のフラグで確かめる。
         public bool IsOpened(FieldChestSpec chest)
         {
             if (chest == null)
@@ -93,7 +88,6 @@ namespace Rpg.Core
             return map != null && ReferenceEquals(map.FindChest(chest.Id), chest) && Game.Flags.IsSet(map.FlagOf(chest));
         }
 
-        // 進めなくても向きは変える。
         public FieldActionResult Move(FieldDirection direction)
         {
             SpecGuard.Defined(direction, nameof(direction));
@@ -129,7 +123,6 @@ namespace Rpg.Core
             return TryEncounter(map.TileAt(x, y)) ? FieldActionResult.Encounter : FieldActionResult.Moved;
         }
 
-        // 向いている先のマスを調べる。NPC は話しかけた側へ振り向く。
         public FieldActionResult Check()
         {
             if (!TryGetReady(out var map, out var refusal))
@@ -304,7 +297,6 @@ namespace Rpg.Core
             }
         }
 
-        // 読み込みやイベントでマップが変わったら、NPC を置いた場所から始め直す。
         private void SyncMap()
         {
             var mapId = Game.MapId;

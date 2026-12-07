@@ -106,6 +106,10 @@ namespace Adv.Core.Tests
             "{\"scripts\": [{\"id\": \"opening\", \"commands\": [{\"type\": \"line\", \"lineKey\": \"l\"}, {\"type\": \"give\", \"itemId\": \"gun\"}]},"
             + " {\"id\": \"interlude\", \"commands\": []}, {\"id\": \"epilogue\", \"commands\": []}]}",
             "scripts[0].commands[1].itemId")]
+        [TestCase(CaseFiles.ScriptsFile,
+            "{\"scripts\": [{\"id\": \"opening\", \"commands\": [{\"type\": \"line\", \"lineKey\": \"l\"}, {\"type\": \"line\", \"speakerId\": \"stranger\", \"lineKey\": \"m\"}]},"
+            + " {\"id\": \"interlude\", \"commands\": []}, {\"id\": \"epilogue\", \"commands\": []}]}",
+            "scripts[0].commands[1].speakerId")]
         public void AReferenceToAnUnknownIdIsRefusedWhereItIsWritten(string file, string json, string item)
         {
             var e = Assert.Throws<TuningJsonException>(() => TestCase.Read(TestCase.Files(file, json)));
