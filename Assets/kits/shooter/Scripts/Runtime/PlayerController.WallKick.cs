@@ -34,7 +34,7 @@ namespace Shooter.Runtime
                     return;
             }
 
-            var velocity = WallKickStep.Fly(result.Velocity, _motor.Spec.Gravity, deltaSeconds, out var flight);
+            var velocity = WallKick.Fly(result.Velocity, _motor.Spec.Gravity, deltaSeconds, out var flight);
             _motor.JumpWith(velocity);
             displacement = flight.ToUnity();
             overridden = true;

@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -37,6 +38,7 @@ namespace Shooter.Core
 
     // 壁を呼び手が CharacterWallSensor で調べて渡すのは、WallRunStep と同じく世界を引かない計算にして、壁の有無ごとの決まりを世界を組まずに確かめるため。
     // 位置の移動を返さず速度だけを返すのは、蹴った後は空中のふつうの動き (重力と空中の操作) に任せ、跳んだ高さを地上のジャンプと同じ積分で決めるため。
+    // 蹴った速さと蹴った tick の動きは core の WallKick に置き、ここには壁走り・ぶら下がりとの兼ね合いと同じ壁の蹴り直しの決まりだけを持つ。
     public static class WallKickStep
     {
         public static WallKickResult Step(
@@ -92,33 +94,11 @@ namespace Shooter.Core
                 KickVelocity(velocity, wall.Normal, tuning));
         }
 
-        // 蹴った tick の動きを、予測・サーバー (CharacterMotorSimulation) とオフライン (PlayerController) で同じ式にするため Core に置く。
-        // 空中の操作を掛けないのは、オフラインと予測で運ぶ重さの倍率の受け取り方が違い、蹴った tick だけでも食い違わせないため。
-        public static Vector3 Fly(Vector3 velocity, float gravity, float tickSeconds, out Vector3 displacement)
-        {
-            if (!(gravity >= 0f) || float.IsInfinity(gravity))
-            {
-                throw new ArgumentOutOfRangeException(nameof(gravity), gravity, "gravity must be finite and not negative");
-            }
-
-            if (!(tickSeconds > 0f) || float.IsInfinity(tickSeconds))
-            {
-                throw new ArgumentOutOfRangeException(nameof(tickSeconds), tickSeconds, "tickSeconds must be positive and finite");
-            }
-
-            var verticalEnd = velocity.Y - (gravity * tickSeconds);
-            displacement = new Vector3(
-                velocity.X * tickSeconds, (velocity.Y + verticalEnd) * 0.5f * tickSeconds, velocity.Z * tickSeconds);
-            return new Vector3(velocity.X, verticalEnd, velocity.Z);
-        }
-
         public static CharacterParkourState Land(CharacterParkourState parkour)
         {
             return parkour.Move == ParkourMove.WallKick ? CharacterParkourState.None : parkour;
         }
 
-        // 壁に沿った勢いを捨てないのは、斜めに走り込んだ向きへそのまま跳び移れるようにするため。
-        // 落ちる速さと壁へ向かう速さは捨てるのは、落ちながら蹴っても調整値どおりの高さと離れ方にするため。
         public static Vector3 KickVelocity(Vector3 velocity, Vector3 normal, WallKickTuning tuning)
         {
             if (tuning == null)
@@ -126,8 +106,7 @@ namespace Shooter.Core
                 throw new ArgumentNullException(nameof(tuning));
             }
 
-            var horizontal = WallRunStep.AlongWall(velocity, normal) + (normal * tuning.AwaySpeed);
-            return new Vector3(horizontal.X, tuning.UpSpeed, horizontal.Z);
+            return WallKick.Velocity(velocity, normal, tuning.UpSpeed, tuning.AwaySpeed);
         }
     }
 }
