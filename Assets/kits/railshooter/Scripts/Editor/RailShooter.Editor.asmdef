@@ -3,6 +3,7 @@
     "rootNamespace": "RailShooter.Editor",
     "references": [
         "GameKit.Core",
+        "GameKit.Editor",
         "GameKit.Runtime",
         "RailShooter.Core",
         "RailShooter.Runtime"

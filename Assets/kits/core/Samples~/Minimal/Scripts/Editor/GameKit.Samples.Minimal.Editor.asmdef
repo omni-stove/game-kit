@@ -3,6 +3,7 @@
     "rootNamespace": "GameKit.Samples.Minimal.Editor",
     "references": [
         "GameKit.Core",
+        "GameKit.Editor",
         "GameKit.World",
         "GameKit.Runtime",
         "GameKit.Samples.Minimal.Core",

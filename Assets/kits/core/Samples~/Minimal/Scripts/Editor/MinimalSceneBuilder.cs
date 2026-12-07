@@ -86,42 +86,10 @@ namespace GameKit.Samples.Minimal.Editor
             return folder.StartsWith("Assets/", StringComparison.Ordinal) ? folder : null;
         }
 
+        // 既定の保存先を渡さず引数が無いときだけ求めるのは、サンプルの asmdef が Assets の外にあっても保存先を渡せば組めるようにするため。
         public static string ResolveScenePath(string[] args)
         {
-            if (args == null)
-            {
-                return DefaultScenePath;
-            }
-
-            string path = null;
-            for (var i = 0; i < args.Length; i++)
-            {
-                if (args[i] != ScenePathArgument)
-                {
-                    continue;
-                }
-
-                if (path != null)
-                {
-                    throw new ArgumentException(ScenePathArgument + " is given more than once", nameof(args));
-                }
-
-                if (i + 1 >= args.Length || string.IsNullOrWhiteSpace(args[i + 1]) || args[i + 1].StartsWith("-", StringComparison.Ordinal))
-                {
-                    throw new ArgumentException(ScenePathArgument + " needs a scene path after it", nameof(args));
-                }
-
-                path = args[i + 1].Replace('\\', '/');
-                i++;
-            }
-
-            if (path == null)
-            {
-                return DefaultScenePath;
-            }
-
-            ValidateScenePath(path);
-            return path;
+            return GameKit.Editor.ScenePathArgument.Resolve(args, ScenePathArgument, null) ?? DefaultScenePath;
         }
 
         public static void ValidateScenePath(string path)
