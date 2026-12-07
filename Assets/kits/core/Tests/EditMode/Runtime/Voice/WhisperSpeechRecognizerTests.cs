@@ -88,12 +88,11 @@ namespace GameKit.Runtime.Tests
             Assume.That(Supported, Is.True);
             UseFolder();
 
-            var task = _recognizer.RecognizeAsync(VoiceRuntimeTestGrammar.Utterance(), GameLanguage.Japanese, CancellationToken.None);
+            var result = Done.Result(_recognizer.RecognizeAsync(VoiceRuntimeTestGrammar.Utterance(), GameLanguage.Japanese, CancellationToken.None));
 
-            Assert.That(task.IsCompleted, Is.True);
-            Assert.That(task.Result.Succeeded, Is.False);
-            Assert.That(task.Result.Failure, Is.EqualTo(_recognizer.UnavailableReason));
-            Assert.That(task.Result.Language, Is.EqualTo(GameLanguage.Japanese));
+            Assert.That(result.Succeeded, Is.False);
+            Assert.That(result.Failure, Is.EqualTo(_recognizer.UnavailableReason));
+            Assert.That(result.Language, Is.EqualTo(GameLanguage.Japanese));
         }
 
         [Test]
@@ -110,8 +109,7 @@ namespace GameKit.Runtime.Tests
         {
             Assert.Throws<ArgumentNullException>(() => _recognizer.Use(null));
             var noUtterance = _recognizer.RecognizeAsync(null, GameLanguage.Japanese, CancellationToken.None);
-            Assert.That(noUtterance.IsFaulted, Is.True);
-            Assert.That(noUtterance.Exception.InnerException, Is.TypeOf<ArgumentNullException>());
+            Assert.Throws<ArgumentNullException>(() => Done.Result(noUtterance));
         }
 
         [Test]

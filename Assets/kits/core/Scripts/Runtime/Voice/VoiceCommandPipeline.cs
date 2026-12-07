@@ -1,14 +1,15 @@
 using System;
 using System.Diagnostics;
 using System.Threading;
-using System.Threading.Tasks;
 using GameKit.Core;
+using UnityEngine;
 using Debug = UnityEngine.Debug;
 
 namespace GameKit.Runtime
 {
     // 区切り 1 つを、認識 → 文法の照合 → (決まらなければ) LLM の順に命令にする。各段の結果と時間を [Voice] のログに出す。
     // マイクにも MonoBehaviour にも触らないので、決めた認識器と LLM を渡してテストできる。
+    // 認識器と LLM はどのスレッドで終えてもよいので、待った後はメインスレッドに戻ってから続ける。
     public sealed class VoiceCommandPipeline
     {
         private readonly Func<GameLanguage, VoiceGrammar> _grammars;
@@ -31,7 +32,7 @@ namespace GameKit.Runtime
             set => _candidates = value ?? throw new ArgumentNullException(nameof(value));
         }
 
-        public async Task<VoiceCommandResult> RunAsync(VoiceUtterance utterance, GameLanguage language, CancellationToken cancellationToken)
+        public async Awaitable<VoiceCommandResult> RunAsync(VoiceUtterance utterance, GameLanguage language, CancellationToken cancellationToken)
         {
             if (utterance == null)
             {
@@ -53,15 +54,15 @@ namespace GameKit.Runtime
             }
 
             var clock = Stopwatch.StartNew();
-            SpeechRecognition recognition;
+            SpeechRecognition recognition = null;
+            var cancelled = false;
             try
             {
                 recognition = await recognizer.RecognizeAsync(utterance, language, cancellationToken);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
-                trace.RecognizeSeconds = clock.Elapsed.TotalSeconds;
-                return trace.Finish(VoiceCommandOutcome.Cancelled);
+                cancelled = true;
             }
             catch (Exception e)
             {
@@ -70,7 +71,8 @@ namespace GameKit.Runtime
             }
 
             trace.RecognizeSeconds = clock.Elapsed.TotalSeconds;
-            if (cancellationToken.IsCancellationRequested)
+            await Awaitable.MainThreadAsync();
+            if (cancelled || cancellationToken.IsCancellationRequested)
             {
                 return trace.Finish(VoiceCommandOutcome.Cancelled);
             }
@@ -136,8 +138,7 @@ namespace GameKit.Runtime
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
-                trace.LlmSeconds = clock.Elapsed.TotalSeconds;
-                return trace.Finish(VoiceCommandOutcome.Cancelled);
+                cancelled = true;
             }
             catch (Exception e)
             {
@@ -145,7 +146,8 @@ namespace GameKit.Runtime
             }
 
             trace.LlmSeconds = clock.Elapsed.TotalSeconds;
-            if (cancellationToken.IsCancellationRequested)
+            await Awaitable.MainThreadAsync();
+            if (cancelled || cancellationToken.IsCancellationRequested)
             {
                 trace.LlmMatch = null;
                 return trace.Finish(VoiceCommandOutcome.Cancelled);

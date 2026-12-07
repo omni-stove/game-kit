@@ -1,6 +1,6 @@
 using System.Threading;
-using System.Threading.Tasks;
 using GameKit.Core;
+using UnityEngine;
 
 namespace GameKit.Runtime
 {
@@ -12,6 +12,7 @@ namespace GameKit.Runtime
         bool IsAvailable { get; }
 
         // 待ちきれない・失敗したときも例外にせず、断った VoiceMatch (Source は Llm) を返す。取り消されたときだけ OperationCanceledException を投げてよい。
-        Task<VoiceMatch> ResolveAsync(string text, VoiceGrammar grammar, VoiceCandidates candidates, CancellationToken cancellationToken);
+        // どのスレッドで終えてもよく、返す Awaitable は 1 度だけ待たれる。
+        Awaitable<VoiceMatch> ResolveAsync(string text, VoiceGrammar grammar, VoiceCandidates candidates, CancellationToken cancellationToken);
     }
 }

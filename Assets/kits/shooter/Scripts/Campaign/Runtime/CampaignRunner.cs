@@ -855,15 +855,27 @@ namespace Shooter.Runtime
             }
 
             _thumbnails ??= new SaveThumbnailCapture(SaveThumbnailCapture.LoadSpec());
-            StartCoroutine(_thumbnails.Capture(png =>
-            {
-                if (serial != _infoSerial || !IsStarted || png.Length == 0)
-                {
-                    return;
-                }
+            WriteThumbnail(info, serial).LogExceptionsAndForget();
+        }
 
-                TryWriteInfo(new SaveSlotInfo(info.SavedAtUtc, info.PlayTimeSeconds, info.LocationKey, png));
-            }));
+        private async Awaitable WriteThumbnail(SaveSlotInfo info, int serial)
+        {
+            byte[] png;
+            try
+            {
+                png = await _thumbnails.CaptureAsync(destroyCancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            if (serial != _infoSerial || !IsStarted || png.Length == 0)
+            {
+                return;
+            }
+
+            TryWriteInfo(new SaveSlotInfo(info.SavedAtUtc, info.PlayTimeSeconds, info.LocationKey, png));
         }
 
         private bool TryWriteInfo(SaveSlotInfo info)

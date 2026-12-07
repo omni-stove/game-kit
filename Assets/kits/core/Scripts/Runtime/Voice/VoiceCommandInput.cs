@@ -1,8 +1,6 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Threading;
-using System.Threading.Tasks;
 using GameKit.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -406,7 +404,7 @@ namespace GameKit.Runtime
             if (!Application.HasUserAuthorization(UserAuthorization.Microphone) && !_askedPermission)
             {
                 _askedPermission = true;
-                StartCoroutine(AskPermission());
+                AskPermission().LogExceptionsAndForget();
             }
 
             if (_microphone.Open(device, out var notFound))
@@ -423,9 +421,17 @@ namespace GameKit.Runtime
             Debug.LogWarning(VoiceCommandLog.MicrophoneUnavailable(device, _microphone.Failure), this);
         }
 
-        private IEnumerator AskPermission()
+        private async Awaitable AskPermission()
         {
-            yield return Application.RequestUserAuthorization(UserAuthorization.Microphone);
+            try
+            {
+                await Awaitable.FromAsyncOperation(Application.RequestUserAuthorization(UserAuthorization.Microphone), destroyCancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
             if (isActiveAndEnabled && Application.HasUserAuthorization(UserAuthorization.Microphone))
             {
                 OpenMicrophone();
@@ -457,10 +463,10 @@ namespace GameKit.Runtime
                 return;
             }
 
-            _ = DrainAsync();
+            DrainAsync().LogExceptionsAndForget();
         }
 
-        private async Task DrainAsync()
+        private async Awaitable DrainAsync()
         {
             _running = true;
             _cancel ??= new CancellationTokenSource();

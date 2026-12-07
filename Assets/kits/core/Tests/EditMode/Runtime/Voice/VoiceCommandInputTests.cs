@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
-using System.Threading.Tasks;
 using GameKit.Core;
 using NUnit.Framework;
 using UnityEngine;
@@ -128,7 +127,7 @@ namespace GameKit.Runtime.Tests
             _recognizer.Use("さっきの部隊を橋の向こうへ回して");
             _input.Llm = new StubLlm
             {
-                Answer = (text, grammar, candidates) => Task.FromResult(
+                Answer = (text, grammar, candidates) => Done.With(
                     VoiceLlmJson.ReadResponse("{\"intent\":\"move\",\"slots\":{\"squad\":\"alpha\",\"place\":\"north-bridge\"}}", text, grammar, candidates)),
             };
 
@@ -172,8 +171,8 @@ namespace GameKit.Runtime.Tests
         [Test]
         public void UtterancesBeyondMaxQueuedDropTheOldestWaitingOne()
         {
-            var hold = new TaskCompletionSource<SpeechRecognition>();
-            _input.Recognizer = new StubRecognizer { Answer = (_, __, ___) => hold.Task };
+            var hold = new AwaitableCompletionSource<SpeechRecognition>();
+            _input.Recognizer = new StubRecognizer { Answer = (_, __, ___) => hold.Awaitable };
             LogAssert.Expect(LogType.Warning, new Regex(@"^\[Voice\] dropped a waiting 1\.00s utterance; more than maxQueued 2 were waiting$"));
 
             // 1 つ目は認識中で列から出ているので、待つのは後の 3 つで、最も古い 1 つを捨てる。
@@ -206,8 +205,8 @@ namespace GameKit.Runtime.Tests
         [Test]
         public void ListeningFollowsTheKeyAndThenTheRecognizer()
         {
-            var hold = new TaskCompletionSource<SpeechRecognition>();
-            _input.Recognizer = new StubRecognizer { Answer = (_, __, ___) => hold.Task };
+            var hold = new AwaitableCompletionSource<SpeechRecognition>();
+            _input.Recognizer = new StubRecognizer { Answer = (_, __, ___) => hold.Awaitable };
 
             Assert.That(_input.Listening, Is.EqualTo(VoiceListening.Idle));
 
@@ -225,14 +224,30 @@ namespace GameKit.Runtime.Tests
         [Test]
         public void SpeakingAgainWhileRecognizingShowsListening()
         {
-            var hold = new TaskCompletionSource<SpeechRecognition>();
-            _input.Recognizer = new StubRecognizer { Answer = (_, __, ___) => hold.Task };
+            var hold = new AwaitableCompletionSource<SpeechRecognition>();
+            _input.Recognizer = new StubRecognizer { Answer = (_, __, ___) => hold.Awaitable };
             _input.Submit(VoiceRuntimeTestGrammar.Utterance());
 
             _input.Step(0.1f, true);
 
             Assert.That(_input.IsBusy, Is.True);
             Assert.That(_input.Listening, Is.EqualTo(VoiceListening.Listening));
+        }
+
+        [Test]
+        public void ACommandRecognizedLaterIsIssuedWhenTheRecognizerFinishes()
+        {
+            var hold = new AwaitableCompletionSource<SpeechRecognition>();
+            _input.Recognizer = new StubRecognizer { Answer = (_, __, ___) => hold.Awaitable };
+            _input.Submit(VoiceRuntimeTestGrammar.Utterance());
+
+            Assert.That(_input.IsBusy, Is.True);
+            Assert.That(_commands, Is.Empty);
+
+            hold.SetResult(SpeechRecognition.Recognized("アルファ、北の橋へ", GameLanguage.Japanese));
+
+            Assert.That(_commands.Count, Is.EqualTo(1));
+            Assert.That(_input.IsBusy, Is.False);
         }
 
         [Test]

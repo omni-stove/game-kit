@@ -1,5 +1,6 @@
 using System;
 using System.Text.RegularExpressions;
+using System.Threading;
 using GameKit.Core;
 using NUnit.Framework;
 using UnityEngine;
@@ -123,6 +124,18 @@ namespace GameKit.Runtime.Tests
             Assert.That(spec.Width, Is.EqualTo(160));
             Assert.That(spec.Height, Is.EqualTo(90));
             Assert.That(new SaveThumbnailCapture(spec).Spec, Is.SameAs(spec));
+        }
+
+        [Test]
+        public void ACancelledCaptureTakesNoPicture()
+        {
+            using var cancel = new CancellationTokenSource();
+            cancel.Cancel();
+
+            var capture = new SaveThumbnailCapture().CaptureAsync(cancel.Token);
+
+            Assert.That(capture.GetAwaiter().IsCompleted, Is.True);
+            Assert.Catch<OperationCanceledException>(() => capture.GetAwaiter().GetResult());
         }
 
         [Test]

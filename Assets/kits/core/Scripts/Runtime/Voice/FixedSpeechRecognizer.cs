@@ -57,7 +57,7 @@ namespace GameKit.Runtime
             _unavailableReason = reason ?? string.Empty;
         }
 
-        public async Task<SpeechRecognition> RecognizeAsync(VoiceUtterance utterance, GameLanguage language, CancellationToken cancellationToken)
+        public async Awaitable<SpeechRecognition> RecognizeAsync(VoiceUtterance utterance, GameLanguage language, CancellationToken cancellationToken)
         {
             if (utterance == null)
             {
@@ -85,6 +85,7 @@ namespace GameKit.Runtime
 
             if (_delaySeconds > 0f && !float.IsInfinity(_delaySeconds))
             {
+                // Awaitable.WaitForSecondsAsync はゲームの時間で数えて止めた間は進まないので、声の入力と同じ実時間で待つ。
                 await Task.Delay(TimeSpan.FromSeconds(_delaySeconds), cancellationToken);
             }
 

@@ -27,9 +27,7 @@ namespace GameKit.Runtime.Tests
 
         private SpeechRecognition Recognize(GameLanguage language)
         {
-            var task = _recognizer.RecognizeAsync(VoiceRuntimeTestGrammar.Utterance(), language, CancellationToken.None);
-            Assert.That(task.IsCompleted, Is.True);
-            return task.Result;
+            return Done.Result(_recognizer.RecognizeAsync(VoiceRuntimeTestGrammar.Utterance(), language, CancellationToken.None));
         }
 
         [Test]
@@ -83,8 +81,7 @@ namespace GameKit.Runtime.Tests
             Assert.Throws<ArgumentException>(() => _recognizer.UseLanguage("日本語"));
             Assert.Throws<ArgumentOutOfRangeException>(() => _recognizer.UseDelay(-1f));
             var noUtterance = _recognizer.RecognizeAsync(null, GameLanguage.Japanese, CancellationToken.None);
-            Assert.That(noUtterance.IsFaulted, Is.True);
-            Assert.That(noUtterance.Exception.InnerException, Is.TypeOf<ArgumentNullException>());
+            Assert.Throws<ArgumentNullException>(() => Done.Result(noUtterance));
         }
     }
 }
