@@ -17,6 +17,9 @@ namespace GameKit.Cloth
         [SerializeField, Tooltip("揺らさない骨。その子孫も揺らさない")]
         private Transform[] _excludedBones = Array.Empty<Transform>();
 
+        [SerializeField, Tooltip("ClothCollider を探すキャラクターの根。空の欄は親の Animator、無ければ一番上の親から探す")]
+        private Transform _characterRoot;
+
         private readonly List<BoneSpringChain> _chains = new List<BoneSpringChain>();
         private readonly List<ClothCollider> _colliders = new List<ClothCollider>();
         private readonly List<ClothColliderShape> _shapes = new List<ClothColliderShape>();
@@ -40,6 +43,19 @@ namespace GameKit.Cloth
             {
                 _setting = value;
                 Invalidate();
+            }
+        }
+
+        public Transform CharacterRoot
+        {
+            get => _characterRoot;
+            set
+            {
+                _characterRoot = value;
+                if (IsInitialized)
+                {
+                    RefreshColliders();
+                }
             }
         }
 
@@ -120,8 +136,7 @@ namespace GameKit.Cloth
         // コライダーは初期化のときに一度だけ探すので、あとから足した ClothCollider を当てるにはこれを呼ぶ。
         public void RefreshColliders()
         {
-            _colliders.Clear();
-            _colliders.AddRange(FindObjectsByType<ClothCollider>(FindObjectsInactive.Include));
+            ClothCollider.CollectUnder(_characterRoot != null ? _characterRoot : ClothCollider.CharacterRootOf(transform), _colliders);
             _shapes.Clear();
         }
 

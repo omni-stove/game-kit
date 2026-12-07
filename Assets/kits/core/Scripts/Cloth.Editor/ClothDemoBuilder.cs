@@ -270,8 +270,8 @@ namespace GameKit.Cloth.Editor
             SceneManager.MoveGameObjectToScene(stats, scene);
 
             // 左は同じ骨の動きで布を付けずに描き、右の裾の遅れと見比べられるようにする。
-            Character(scene, PlainName, PlainPosition, mesh, false);
-            var renderer = Character(scene, ClothName, ClothPosition, mesh, true);
+            Character(scene, PlainName, PlainPosition, mesh);
+            var renderer = Character(scene, ClothName, ClothPosition, mesh);
             var deformer = renderer.gameObject.AddComponent<ClothDeformer>();
             deformer.Setting = setting;
 
@@ -279,7 +279,7 @@ namespace GameKit.Cloth.Editor
             return deformer;
         }
 
-        private static SkinnedMeshRenderer Character(Scene scene, string name, Vector3 position, Mesh mesh, bool withLegColliders)
+        private static SkinnedMeshRenderer Character(Scene scene, string name, Vector3 position, Mesh mesh)
         {
             var root = new GameObject(name);
             root.transform.position = position;
@@ -287,8 +287,8 @@ namespace GameKit.Cloth.Editor
 
             var hips = Empty(HipsName, root.transform, new Vector3(0f, WaistHeight, 0f));
             hips.gameObject.AddComponent<ClothDemoSway>();
-            Leg(hips, LeftLegName, -LegSpacing, LeftLegColliderId, withLegColliders);
-            Leg(hips, RightLegName, LegSpacing, RightLegColliderId, withLegColliders);
+            Leg(hips, LeftLegName, -LegSpacing, LeftLegColliderId);
+            Leg(hips, RightLegName, LegSpacing, RightLegColliderId);
 
             // メッシュの空間を Hips に重ね、bindpose が単位行列のまま骨に合うようにする。
             var skirt = Empty(SkirtName, root.transform, new Vector3(0f, WaistHeight, 0f));
@@ -301,19 +301,15 @@ namespace GameKit.Cloth.Editor
             return renderer;
         }
 
-        // 布は ClothCollider をシーン全体から Id で探すので、左にも付けると右の布が左の脚まで当たりに数える。左には見た目だけを置く。
-        private static void Leg(Transform hips, string name, float x, string colliderId, bool withCollider)
+        private static void Leg(Transform hips, string name, float x, string colliderId)
         {
             var leg = Empty(name, hips, new Vector3(x, -(LegTopDepth + (LegLength * 0.5f)), 0f));
-            if (withCollider)
-            {
-                var collider = leg.gameObject.AddComponent<ClothCollider>();
-                collider.Id = colliderId;
-                collider.Kind = ClothColliderKind.Capsule;
-                collider.Axis = ClothColliderAxis.Y;
-                collider.Radius = LegRadius;
-                collider.Length = LegLength;
-            }
+            var collider = leg.gameObject.AddComponent<ClothCollider>();
+            collider.Id = colliderId;
+            collider.Kind = ClothColliderKind.Capsule;
+            collider.Axis = ClothColliderAxis.Y;
+            collider.Radius = LegRadius;
+            collider.Length = LegLength;
 
             var visual = Primitive(PrimitiveType.Capsule, VisualName, leg);
             visual.transform.localScale = new Vector3(LegRadius * 2f, (LegLength + (LegRadius * 2f)) * 0.5f, LegRadius * 2f);
