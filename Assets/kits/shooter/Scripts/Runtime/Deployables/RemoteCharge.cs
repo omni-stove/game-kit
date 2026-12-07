@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
@@ -113,7 +114,7 @@ namespace Shooter.Runtime
                 var source = gameObject.AddComponent<AudioSource>();
                 source.playOnAwake = false;
                 source.spatialBlend = 1f;
-                source.PlayOneShot(attachedSound, attachedVolume * AppliedControlSettings.Current.EffectsVolume);
+                source.PlayOneShot(attachedSound, attachedVolume * AppliedVolumeSettings.LevelFor(source, VolumeChannel.Effects));
             }
         }
 

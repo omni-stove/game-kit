@@ -277,14 +277,14 @@ namespace Shooter.Runtime
             }
 
             var source = _oneShotSource != null ? _oneShotSource : (_oneShotSource = CreateSource(loop: false));
-            source.PlayOneShot(clip, catalog.BreathVolume * AppliedControlSettings.Current.EffectsVolume);
+            source.PlayOneShot(clip, catalog.BreathVolume * AppliedVolumeSettings.LevelFor(source, VolumeChannel.Effects));
         }
 
         // 設定の効果音の音量を鳴らしている途中で変えても追うよう、鳴らすたびと Tick で読み直す。
         private float HeartbeatVolume()
         {
             var catalog = Catalog;
-            return catalog != null ? catalog.HeartbeatVolume * AppliedControlSettings.Current.EffectsVolume : 0f;
+            return catalog != null ? catalog.HeartbeatVolume * AppliedVolumeSettings.LevelFor(_heartbeatSource, VolumeChannel.Effects) : 0f;
         }
 
         private AudioSource CreateSource(bool loop)

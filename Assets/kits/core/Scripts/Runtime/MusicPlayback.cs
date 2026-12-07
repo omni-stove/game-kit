@@ -74,7 +74,7 @@ namespace GameKit.Runtime
             }
 
             _attached = true;
-            AppliedControlSettings.Changed += OnSettingsChanged;
+            AppliedVolumeSettings.Changed += OnVolumeChanged;
         }
 
         public void Detach()
@@ -85,7 +85,7 @@ namespace GameKit.Runtime
             }
 
             _attached = false;
-            AppliedControlSettings.Changed -= OnSettingsChanged;
+            AppliedVolumeSettings.Changed -= OnVolumeChanged;
         }
 
         public void Play(MusicCue cue)
@@ -132,8 +132,8 @@ namespace GameKit.Runtime
         public void ApplyVolume()
         {
             var catalog = Catalog;
-            var volume = catalog != null ? catalog.Volume * AppliedControlSettings.Current.MusicVolume * _level : 0f;
-            EnsureSource().volume = volume;
+            var source = EnsureSource();
+            source.volume = catalog != null ? catalog.Volume * AppliedVolumeSettings.LevelFor(source, VolumeChannel.Music) * _level : 0f;
         }
 
         private static MusicCatalog LoadFromResources()
@@ -161,7 +161,7 @@ namespace GameKit.Runtime
             Tick(Time.unscaledDeltaTime);
         }
 
-        private void OnSettingsChanged(ControlSettings settings)
+        private void OnVolumeChanged(VolumeSettings settings)
         {
             ApplyVolume();
         }

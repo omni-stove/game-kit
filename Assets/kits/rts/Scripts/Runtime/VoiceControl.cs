@@ -103,7 +103,8 @@ namespace Rts.Runtime
             }
         }
 
-        public VoiceFlash Flash => _flash ??= new VoiceFlash(_flashRing.Asset, _bootstrap != null ? _bootstrap.Look.Material.Asset : null);
+        public VoiceFlash Flash => _flash ??= new VoiceFlash(
+            _flashRing.Asset, _bootstrap != null ? _bootstrap.Look.Material.Asset : null, _bootstrap != null ? _bootstrap.Look.Colors : null);
 
         public static RtsVoiceSpec ReadSpec(TextAsset asset, Content content)
         {

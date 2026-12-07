@@ -16,10 +16,6 @@ namespace Rts.Core
         // UnitSpec が体の半径を半マスまでに抑えるので、近さの格子を引く半径にこれを足せば、縁が届く相手を漏らさない。
         private const float _maxBodyRadius = 0.5f;
 
-        // この距離より遠い目的地は、まっすぐ行けるかを調べずに流れ場をたどる。調べる手間を抑えるため。
-        // 近くでも流れ場だけをたどらないのは、流れ場が組の全員を目的地の 1 マスへ寄せ、並んで進む組を 1 列に詰めてしまうため。
-        private const float _directRange = 12f;
-
         private const float _sampleStep = 0.25f;
 
         // 斜めより先に上下左右のマスから押し出す。角のマスから先に押すと、壁に沿って滑らずに引っかかるため。
@@ -697,7 +693,7 @@ namespace Rts.Core
 
             Vector2 heading;
             Stride stride;
-            if (distance <= _directRange && ClearLine(position, goal, unit.Spec.Radius))
+            if (distance <= Movement.DirectRange && ClearLine(position, goal, unit.Spec.Radius))
             {
                 heading = offset / distance;
                 stride = Stride.Direct;

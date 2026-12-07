@@ -57,5 +57,7 @@ resources-only telemetry.json
 # パーティとロビー検索はクライアントだけで使うので、サーバーは読まない。
 resources-only lobby-search.json
 resources-only party.json
+# net-client.json: チャット欄の行数と回線の値の間隔は、オンラインのクライアントの表示だけが読む。
+resources-only net-client.json
 # damage-types.json: 属性と耐性はオフラインの Damageable だけが当て、サーバーの被弾の計算は読まない。
 resources-only damage-types.json

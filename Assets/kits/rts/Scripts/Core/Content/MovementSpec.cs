@@ -19,6 +19,7 @@ namespace Rts.Core
         public const float DefaultProgressStep = 0.02f;
         public const int DefaultApproachCells = 3;
         public const int DefaultSlotSearchRadius = 8;
+        public const float DefaultDirectRange = 12f;
 
         public MovementSpec(
             float arriveDistance = DefaultArriveDistance,
@@ -34,7 +35,8 @@ namespace Rts.Core
             IdTable<FormationSpec> formations = null,
             float progressStep = DefaultProgressStep,
             int approachCells = DefaultApproachCells,
-            int slotSearchRadius = DefaultSlotSearchRadius)
+            int slotSearchRadius = DefaultSlotSearchRadius,
+            float directRange = DefaultDirectRange)
         {
             ArriveDistance = SpecGuard.PositiveFinite(arriveDistance, nameof(arriveDistance));
             SettleDistance = SpecGuard.NonNegativeFinite(settleDistance, nameof(settleDistance));
@@ -53,6 +55,7 @@ namespace Rts.Core
             ProgressStep = SpecGuard.NonNegativeFinite(progressStep, nameof(progressStep));
             ApproachCells = SpecGuard.AtLeast(approachCells, 1, nameof(approachCells));
             SlotSearchRadius = SpecGuard.AtLeast(slotSearchRadius, 0, nameof(slotSearchRadius));
+            DirectRange = SpecGuard.NonNegativeFinite(directRange, nameof(directRange));
             Formations = formations ?? FormationSpec.Defaults;
             DefaultFormation = SpecLists.Id(defaultFormationId, nameof(defaultFormationId));
             if (!Formations.Contains(DefaultFormation))
@@ -100,6 +103,10 @@ namespace Rts.Core
 
         // 隊形の場所が塞がっていたとき、代わりに置くマスを探す、その場所から縦横のマスの数。
         public int SlotSearchRadius { get; }
+
+        // 目的地までこのマスの数より近ければ、まっすぐ行けるかを調べ、行けるならまっすぐ向かう。遠ければ調べずに流れ場をたどる。
+        // 流れ場は組の全員を目的地の 1 マスへ寄せるので、大きいほど組が並んだまま進む距離が延び、まっすぐ行けるかを調べる手間が増える。0 なら常に流れ場をたどる。
+        public float DirectRange { get; }
 
         // 命令に隊形を書かなかったときの隊形の Id。
         public string DefaultFormation { get; }

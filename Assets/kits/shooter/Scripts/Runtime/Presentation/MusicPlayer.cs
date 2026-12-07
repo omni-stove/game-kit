@@ -69,6 +69,9 @@ namespace Shooter.Runtime
                 DontDestroyOnLoad(go);
             }
 
+            // 全体の音量をかける VolumeApplier は、シーンをまたいで 1 つだけあればよいので、常駐するこの物に一緒に置く。
+            // 音を鳴らさない専用サーバーではこの物を作らないので、音量も読まない。
+            go.AddComponent<VolumeApplier>();
             var player = go.AddComponent<MusicPlayer>();
             _instance = player;
             // Edit Mode では OnEnable が呼ばれないので、入口から聞き始める。Play では OnEnable と重なっても Attach が二度目を無視する。

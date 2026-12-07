@@ -199,6 +199,24 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void TheIdHashIsThe32BitFnv1aTheKitsUsedBefore()
+        {
+            Assert.That(StandInShapes.IdHash(string.Empty), Is.EqualTo(0x811c9dc5u));
+            Assert.That(StandInShapes.IdHash(null), Is.EqualTo(0x811c9dc5u), "a missing id hashes like an empty one");
+            Assert.That(StandInShapes.IdHash("a"), Is.EqualTo(0xe40c292cu));
+            Assert.That(StandInShapes.IdHash("foobar"), Is.EqualTo(0xbf9cf968u));
+        }
+
+        [Test]
+        public void AnIdAlwaysGetsTheSameHueFromItsHash()
+        {
+            Assert.That(StandInShapes.IdColor("a", 0.5f, 0.8f), Is.EqualTo(Color.HSVToRGB(340f / 360f, 0.5f, 0.8f)));
+            Assert.That(StandInShapes.IdColor("foobar", 0.5f, 0.8f), Is.EqualTo(Color.HSVToRGB(160f / 360f, 0.5f, 0.8f)));
+            Assert.That(StandInShapes.IdColor(string.Empty, 1f, 1f), Is.EqualTo(Color.HSVToRGB(61f / 360f, 1f, 1f)));
+            Assert.That(StandInShapes.IdColor("cellar", 0.3f, 0.5f), Is.EqualTo(StandInShapes.IdColor("cellar", 0.3f, 0.5f)));
+        }
+
+        [Test]
         public void TheFallbackMaterialIsSharedAndNotSaved()
         {
             var first = StandInShapes.FallbackMaterial();

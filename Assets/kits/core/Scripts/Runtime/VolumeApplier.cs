@@ -99,6 +99,37 @@ namespace GameKit.Runtime
                 throw new ArgumentNullException(nameof(settings));
             }
 
+            Push(settings);
+
+            // 音源ごとに分類の音量を掛ける側 (AppliedVolumeSettings.LevelFor) も、ここで入れた値で鳴らす。
+            AppliedVolumeSettings.Apply(settings);
+        }
+
+        public VolumeSettings ApplySaved(VolumeSettingsStore store)
+        {
+            if (store == null)
+            {
+                throw new ArgumentNullException(nameof(store));
+            }
+
+            var settings = store.Load();
+            Apply(settings);
+            return settings;
+        }
+
+        private void OnEnable()
+        {
+            AppliedVolumeSettings.Changed += Push;
+            Push(AppliedVolumeSettings.Current);
+        }
+
+        private void OnDisable()
+        {
+            AppliedVolumeSettings.Changed -= Push;
+        }
+
+        private void Push(VolumeSettings settings)
+        {
             Current = settings;
             var mixer = Mixer;
             if (mixer == null)
@@ -125,18 +156,6 @@ namespace GameKit.Runtime
                     Debug.LogWarning(VolumeSettingsLog.ParameterNotExposed(mixer.name, parameter, channel), this);
                 }
             }
-        }
-
-        public VolumeSettings ApplySaved(VolumeSettingsStore store)
-        {
-            if (store == null)
-            {
-                throw new ArgumentNullException(nameof(store));
-            }
-
-            var settings = store.Load();
-            Apply(settings);
-            return settings;
         }
     }
 }

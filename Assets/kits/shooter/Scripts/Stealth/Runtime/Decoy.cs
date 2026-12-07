@@ -126,7 +126,7 @@ namespace Shooter.Runtime
                     _source.maxDistance = Mathf.Max(_spec.CallRadius, _source.minDistance);
                 }
 
-                _source.PlayOneShot(_callSound, _callVolume * AppliedControlSettings.Current.EffectsVolume);
+                _source.PlayOneShot(_callSound, _callVolume * AppliedVolumeSettings.LevelFor(_source, VolumeChannel.Effects));
             }
 
             Debug.Log(DecoyLog.Called(_deployable.OwnerId, _deployable.KindId, _deployable.Serial, Damageable.GroundPoint.ToNumerics()), this);

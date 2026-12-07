@@ -11,6 +11,8 @@ namespace GameKit.Runtime.Tests
             typeof(VolumeSettingsStore),
             typeof(VolumeSettingsLog),
             typeof(VolumeApplier),
+            typeof(IVolumeSettingsSink),
+            typeof(AppliedVolumeSettings),
         };
 
         [Test]

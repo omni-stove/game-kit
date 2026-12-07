@@ -46,32 +46,26 @@ namespace Shooter.Protocol
 
         public int ObjectiveRemainingSeconds { get; set; }
 
-        // 始まる前は 0
         public int RoundNumber { get; set; }
 
-        // ラウンド制でない目的では 0
         public int RoundsToWin { get; set; }
 
         public bool HasLastRound { get; set; }
 
         public RoundEndReason LastRoundEnd { get; set; }
 
-        // 前のラウンドが引き分けなら false
         public bool HasLastRoundWinner { get; set; }
 
         public Team LastRoundWinner { get; set; }
 
-        // 0〜1
         public float PlantFraction { get; set; }
 
         public bool HasDefuser { get; set; }
 
         public int DefuserId { get; set; }
 
-        // 0〜1
         public float DefuseFraction { get; set; }
 
-        // 0〜1
         public float PayloadProgress { get; set; }
 
         public int PayloadCheckpointsPassed { get; set; }
@@ -87,7 +81,6 @@ namespace Shooter.Protocol
 
         public float NextZoneRadius { get; set; }
 
-        // 始まる前は 0
         public int ZonePhase { get; set; }
 
         // 端数の秒で送らないのは、段階の間ずっと毎 tick 差分に載ってしまうため (RemainingSeconds と同じ)
