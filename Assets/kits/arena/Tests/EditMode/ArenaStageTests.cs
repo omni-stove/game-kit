@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Arena.Core;
 using Arena.Runtime;
+using GameKit.Core;
 using GameKit.Runtime;
 using NUnit.Framework;
 using UnityEngine;
@@ -46,8 +47,8 @@ namespace Arena.Tests
                 Spec.DefaultRobotRadius / StandInShapes.BuiltinCapsuleRadius)));
             Assert.That(body.localPosition, Is.EqualTo(new Vector3(0f, Spec.DefaultRobotHeight / 2f, 0f)), "the capsule stands on its feet");
             Assert.That(_stage.Robots[0].Find(ArenaStage.FacingName).GetComponent<StandInTint>().Color, Is.EqualTo(ArenaStage.FacingColor));
-            Assert.That(_stage.Robots[0].localPosition, Is.EqualTo(game.First.Position.ToUnity()));
-            Assert.That(_stage.Robots[1].localPosition, Is.EqualTo(game.Second.Position.ToUnity()));
+            Assert.That(_stage.Robots[0].localPosition, Is.EqualTo(game.First().Position.ToUnity()));
+            Assert.That(_stage.Robots[1].localPosition, Is.EqualTo(game.Second().Position.ToUnity()));
             Assert.That(_stage.Shots, Is.Empty, "no shot flies before the match starts");
             Assert.That(_stage.GetComponentsInChildren<Collider>(), Is.Empty, "the collisions live in GameKit.World");
         }
@@ -120,13 +121,13 @@ namespace Arena.Tests
             game.Start();
             _stage = ArenaStage.Create(game, null);
 
-            game.Second.Health.TakeDamage(game.Second.Health.Max / 2);
-            game.DownOf(Game.SecondId).Hit(Spec.DefaultDownMax * 10f);
+            game.Second().Health.TakeDamage(game.Second().Health.Max / 2);
+            game.DownOf(DuelSeats.SecondId).Hit(Spec.DefaultDownMax * 10f);
             _stage.Sync(game);
 
             var bar = _stage.Robots[1].Find(ArenaStage.BarName);
-            Assert.That(bar.localScale.x, Is.EqualTo((float)game.Second.Health.Current / game.Second.Health.Max).Within(1e-5f));
-            Assert.That(game.DownOf(Game.SecondId).IsDowned, Is.True);
+            Assert.That(bar.localScale.x, Is.EqualTo((float)game.Second().Health.Current / game.Second().Health.Max).Within(1e-5f));
+            Assert.That(game.DownOf(DuelSeats.SecondId).IsDowned, Is.True);
             Assert.That(_stage.Robots[1].Find(ArenaStage.BodyName).GetComponent<StandInTint>().Color, Is.EqualTo(ArenaStage.DownedColor));
             Assert.That(_stage.Robots[0].Find(ArenaStage.BodyName).GetComponent<StandInTint>().Color, Is.EqualTo(ArenaStage.FirstColor));
         }
@@ -161,11 +162,45 @@ namespace Arena.Tests
         }
 
         [Test]
-        public void EachRobotHasItsOwnColor()
+        public void EachTeamHasItsOwnColor()
         {
-            Assert.That(ArenaStage.ColorOf(Game.FirstId), Is.EqualTo(ArenaStage.FirstColor));
-            Assert.That(ArenaStage.ColorOf(Game.SecondId), Is.EqualTo(ArenaStage.SecondColor));
+            Assert.That(ArenaStage.ColorOf(Side.Alpha), Is.EqualTo(ArenaStage.FirstColor));
+            Assert.That(ArenaStage.ColorOf(Side.Bravo), Is.EqualTo(ArenaStage.SecondColor));
+            Assert.That(ArenaStage.ShotColorOf(Side.Alpha), Is.EqualTo(ArenaStage.FirstShotColor));
+            Assert.That(ArenaStage.ShotColorOf(Side.Bravo), Is.EqualTo(ArenaStage.SecondShotColor));
         }
+
+        [Test]
+        public void ATwoOnTwoGetsARobotForEachEntrantTintedByItsTeam()
+        {
+            var game = TwoOnTwo();
+
+            _stage = ArenaStage.Create(game, null);
+
+            Assert.That(_stage.Robots, Has.Count.EqualTo(4));
+            for (var i = 0; i < game.Robots.Count; i++)
+            {
+                Assert.That(_stage.Robots[i].localPosition, Is.EqualTo(game.Robots[i].Position.ToUnity()), i.ToString());
+                Assert.That(
+                    _stage.Robots[i].Find(ArenaStage.BodyName).GetComponent<StandInTint>().Color,
+                    Is.EqualTo(ArenaStage.ColorOf(game.SideOf(i))),
+                    "the ally shares the player's color");
+            }
+
+            Assert.That(_stage.Fits(LookTests.Duel(StageSpec.CrossfireId)), Is.False, "a duel has fewer robots");
+            Assert.That(_stage.Fits(TwoOnTwo()), Is.True);
+        }
+
+        private static Game TwoOnTwo() => new Game(
+            Content.Default,
+            new[]
+            {
+                new Entrant(RobotCatalog.BastionId, Team.Alpha),
+                new Entrant(RobotCatalog.SwiftId, Team.Alpha),
+                new Entrant(RobotCatalog.BastionId, Team.Bravo),
+                new Entrant(RobotCatalog.SwiftId, Team.Bravo),
+            },
+            StageSpec.CrossfireId);
 
         private static void AssertBlocks(IReadOnlyList<Transform> pieces, IReadOnlyList<StageBox> boxes, Color color)
         {

@@ -17,7 +17,7 @@ namespace Arena.Core.Tests
                 + "\"getUpInvulnerableSeconds\": 0.5, \"timeLimitSeconds\": 90, "
                 + "\"baseStats\": { \"maxHealth\": 500, \"weight\": 2, \"downResistance\": 1.5, \"walkSpeed\": 6, \"jumpCount\": 3, "
                 + "\"jumpPower\": 12, \"airDashSpeed\": 20, \"airDashCount\": 2, \"landingLagSeconds\": 0.2 }, "
-                + "\"robotRadius\": 0.75, \"robotHeight\": 2.5, \"airDashSeconds\": 0.25, \"cameraFitMargin\": 0.6 }",
+                + "\"robotRadius\": 0.75, \"robotHeight\": 2.5, \"airDashSeconds\": 0.25, \"cameraFitMargin\": 0.6, \"friendlyFire\": \"Reflect\" }",
                 _source);
 
             Assert.That(spec.Gravity, Is.EqualTo(30f));
@@ -44,6 +44,7 @@ namespace Arena.Core.Tests
             Assert.That(spec.RobotHeight, Is.EqualTo(2.5f));
             Assert.That(spec.AirDashSeconds, Is.EqualTo(0.25f));
             Assert.That(spec.CameraFitMargin, Is.EqualTo(0.6f));
+            Assert.That(spec.FriendlyFire, Is.EqualTo(FriendlyFire.Reflect));
         }
 
         [Test]
@@ -65,6 +66,7 @@ namespace Arena.Core.Tests
             Assert.That(spec.RobotHeight, Is.EqualTo(Spec.DefaultRobotHeight));
             Assert.That(spec.AirDashSeconds, Is.EqualTo(Spec.DefaultAirDashSeconds));
             Assert.That(spec.CameraFitMargin, Is.EqualTo(Spec.DefaultCameraFitMargin));
+            Assert.That(spec.FriendlyFire, Is.EqualTo(Spec.DefaultFriendlyFire));
         }
 
         [Test]
@@ -85,6 +87,7 @@ namespace Arena.Core.Tests
             Assert.That(Spec.Default.RobotHeight, Is.EqualTo(2f));
             Assert.That(Spec.Default.AirDashSeconds, Is.EqualTo(0.4f));
             Assert.That(Spec.Default.CameraFitMargin, Is.EqualTo(0.8f));
+            Assert.That(Spec.Default.FriendlyFire, Is.EqualTo(FriendlyFire.Off));
         }
 
         [Test]
@@ -173,6 +176,7 @@ namespace Arena.Core.Tests
         [TestCase("{ \"baseStats\": { \"jumpCount\": 1.5 } }", "baseStats.jumpCount")]
         [TestCase("{ \"baseStats\": { \"speed\": 1 } }", "baseStats.speed")]
         [TestCase("{ \"moveSpeed\": 1 }", "moveSpeed")]
+        [TestCase("{ \"friendlyFire\": \"Sometimes\" }", "friendlyFire")]
         [TestCase("{ \"gravity\": 25 ", null)]
         [TestCase("[ 25 ]", null)]
         public void JsonThatDoesNotFitNamesTheItem(string json, string item)

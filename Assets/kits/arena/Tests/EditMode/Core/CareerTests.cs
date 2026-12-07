@@ -22,11 +22,13 @@ namespace Arena.Core.Tests
 
             Assert.That(career.IsPlaying, Is.True);
             Assert.That(career.Progress.Cleared, Is.Zero);
-            Assert.That(game.RobotSpecOf(Game.FirstId).Id, Is.EqualTo(RobotCatalog.BastionId));
-            Assert.That(game.RobotSpecOf(Game.SecondId).Id, Is.EqualTo(Tournament.Default.Rounds[0].RobotId));
+            Assert.That(game.Robots, Has.Count.EqualTo(2), "the first round is one on one");
+            Assert.That(game.RobotSpecOf(Career.PlayerRobotId).Id, Is.EqualTo(RobotCatalog.BastionId));
+            Assert.That(game.RobotSpecOf(DuelSeats.SecondId).Id, Is.EqualTo(Tournament.Default.Rounds[0].Opponents[0]));
+            Assert.That(game.SideOf(Career.PlayerRobotId), Is.EqualTo(Career.PlayerSide));
             Assert.That(game.Stage.Spec.Id, Is.EqualTo(Tournament.Default.Rounds[0].StageId));
-            Assert.That(game.First.Health.Max, Is.EqualTo(500), "the owned nimble frame, not the sturdy frame of the bastion");
-            Assert.That(game.Second.Health.Max, Is.EqualTo(800), "the opponent uses its robots.json loadout");
+            Assert.That(game.First().Health.Max, Is.EqualTo(500), "the owned nimble frame, not the sturdy frame of the bastion");
+            Assert.That(game.Second().Health.Max, Is.EqualTo(800), "the opponent uses its robots.json loadout");
             Assert.That(career.PlayerStats.MaxHealth, Is.EqualTo(500));
         }
 
@@ -36,7 +38,7 @@ namespace Arena.Core.Tests
             var career = new Career(Content.Default, Tournament.Default, OwnedParts.Starter);
             var game = Started(career);
 
-            Defeat(game, Game.SecondId);
+            Defeat(game, DuelSeats.SecondId);
             var result = career.Finish(game.Winner);
 
             Assert.That(result.Outcome, Is.EqualTo(TournamentOutcome.Advanced));
@@ -47,7 +49,7 @@ namespace Arena.Core.Tests
 
             var next = career.StartRound(RobotCatalog.BastionId);
 
-            Assert.That(next.RobotSpecOf(Game.SecondId).Id, Is.EqualTo(RobotCatalog.SwiftId));
+            Assert.That(next.RobotSpecOf(DuelSeats.SecondId).Id, Is.EqualTo(RobotCatalog.SwiftId));
             Assert.That(next.Stage.Spec.Id, Is.EqualTo(StageSpec.PillarsId));
         }
 
@@ -56,7 +58,7 @@ namespace Arena.Core.Tests
         {
             var career = new Career(Content.Default, Tournament.Default, OwnedParts.Starter);
             var lost = Started(career);
-            Defeat(lost, Game.FirstId);
+            Defeat(lost, Career.PlayerRobotId);
 
             Assert.That(career.Finish(lost.Winner).Outcome, Is.EqualTo(TournamentOutcome.Retry));
             Assert.Throws<InvalidOperationException>(() => career.Finish(null), "the round is already finished");
@@ -84,6 +86,31 @@ namespace Arena.Core.Tests
             career.StartRound(RobotCatalog.BastionId);
 
             Assert.That(career.Progress.Cleared, Is.Zero);
+        }
+
+        [Test]
+        public void ATwoOnTwoRoundIsWonByThePlayerTeamEvenAfterThePlayerFalls()
+        {
+            var tournament = Tournament.Default;
+            var last = tournament.Rounds.Count - 1;
+            var career = new Career(Content.Default, tournament, OwnedParts.Starter, new TournamentProgress(tournament, last));
+
+            var game = Started(career);
+
+            Assert.That(game.Robots, Has.Count.EqualTo(4));
+            Assert.That(game.SideOf(Career.PlayerRobotId), Is.EqualTo(Side.Alpha));
+            Assert.That(game.SideOf(1), Is.EqualTo(Side.Alpha), "the ally comes right after the player");
+            Assert.That(game.RobotSpecOf(1).Id, Is.EqualTo(tournament.Rounds[last].Allies[0]));
+            Assert.That(game.SideOf(2), Is.EqualTo(Side.Bravo));
+            Assert.That(game.SideOf(3), Is.EqualTo(Side.Bravo));
+
+            Fell(game, Career.PlayerRobotId);
+            Assert.That(game.State, Is.EqualTo(GameModeState.Playing), "the ally still stands");
+            Fell(game, 2);
+            Fell(game, 3);
+
+            Assert.That(game.Winner, Is.EqualTo(Side.Alpha));
+            Assert.That(career.Finish(game.Winner).Outcome, Is.EqualTo(TournamentOutcome.Champion));
         }
 
         [Test]
@@ -183,7 +210,8 @@ namespace Arena.Core.Tests
             var owned = Career.FallbackOwned(content);
 
             Assert.That(tournament.Rounds, Has.Count.EqualTo(1));
-            Assert.That(tournament.Rounds[0].RobotId, Is.EqualTo("robot.only"));
+            Assert.That(tournament.Rounds[0].Opponents, Has.Count.EqualTo(1));
+            Assert.That(tournament.Rounds[0].Opponents[0], Is.EqualTo("robot.only"));
             Assert.That(tournament.Rounds[0].StageId, Is.EqualTo(StageSpec.Defaults[0].Id));
             Assert.That(tournament.Rounds[0].HasReward, Is.False);
             Assert.That(owned.PartIds, Is.EqualTo(new[]
@@ -206,8 +234,15 @@ namespace Arena.Core.Tests
         {
             var health = game.RobotOf(robotId).Health;
             health.TakeDamage(health.Max);
-            game.Step(InputFrame.None, InputFrame.None, _step);
+            game.Step(new InputFrame[game.Robots.Count], _step);
             Assert.That(game.State, Is.EqualTo(GameModeState.Ended));
+        }
+
+        private static void Fell(Game game, int robotId)
+        {
+            var health = game.RobotOf(robotId).Health;
+            health.TakeDamage(health.Max);
+            game.Step(new InputFrame[game.Robots.Count], _step);
         }
     }
 }

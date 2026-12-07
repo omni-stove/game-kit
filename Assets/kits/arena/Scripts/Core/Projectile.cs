@@ -128,6 +128,19 @@ namespace Arena.Core
         // 当たったら弾は消える。撃った機体と、弾ける前の子機は当たらない。
         public bool TryHit(BodyCapsule body, out ShotHit hit)
         {
+            if (!Peek(body, out hit))
+            {
+                return false;
+            }
+
+            IsAlive = false;
+            _hasLastSegment = false;
+            return true;
+        }
+
+        // TryHit と同じ当たりを、弾を消さずに見る。何機もの中からいちばん手前で当たる機体を選ぶため。
+        public bool Peek(BodyCapsule body, out ShotHit hit)
+        {
             hit = default;
             if (!(IsAlive || _hasLastSegment) || body.Id == OwnerId || (Kind == ShotKind.Pod && !IsBurst))
             {
@@ -154,8 +167,6 @@ namespace Arena.Core
                 }
             }
 
-            IsAlive = false;
-            _hasLastSegment = false;
             hit = new ShotHit(body.Id, OwnerId, Spec.Damage, Spec.DownPower, onPath);
             return true;
         }

@@ -137,11 +137,11 @@ namespace Arena.Tests
             Assert.That(stage.Fits(game), Is.True);
             Assert.That(stage.Fits(new Career(content, Tournament.Default, OwnedParts.Starter).StartRound(bootstrap.FirstRobotId)), Is.True,
                 "the first match of a new save fits the stage in the scene");
-            Assert.That(stage.Robots[0].localPosition, Is.EqualTo(game.First.Position.ToUnity()));
-            Assert.That(stage.Robots[1].localPosition, Is.EqualTo(game.Second.Position.ToUnity()));
+            Assert.That(stage.Robots[0].localPosition, Is.EqualTo(game.First().Position.ToUnity()));
+            Assert.That(stage.Robots[1].localPosition, Is.EqualTo(game.Second().Position.ToUnity()));
 
             var camera = roots[1].GetComponent<Camera>();
-            var pose = CameraRig.Frame(game, Game.FirstId, camera.fieldOfView, CameraRig.DefaultAspect);
+            var pose = CameraRig.Frame(game, Career.PlayerRobotId, camera.fieldOfView, CameraRig.DefaultAspect);
             Assert.That(Vector3.Distance(camera.transform.position, pose.position), Is.LessThan(1e-4f), "the camera starts behind the first robot");
             Assert.That(camera.transform.position.y, Is.GreaterThan(0f), "the camera looks down on the floor");
         }

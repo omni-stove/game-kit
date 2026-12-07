@@ -9,7 +9,7 @@ namespace Arena.Core
     // 外の using System と並べると Action が System.Action と取り違えられるので、名前空間の内側で読む。
     using static GameKit.Core.BehaviorNodes;
 
-    // 機体 1 体の思考。木は Game の状態を見て「どう動くか」「跳ぶか・空中ダッシュするか」「どれを撃つか」を決め、Think がそれを毎フレームの InputFrame に直す。
+    // 機体 1 体の思考。相手は決まった 1 機でなく、ロックしている敵か、いちばん近い生きている敵をその都度選ぶ。木は Game の状態を見て「どう動くか」「跳ぶか・空中ダッシュするか」「どれを撃つか」を決め、Think がそれを毎フレームの InputFrame に直す。
     // 木そのもの (どの順にどれを使うか) は behaviors.json に置き、ここには使える条件と行動のキーと既定の木だけを持つ。
     // 動く向きは木の刻みで決めず、決めた動き方から毎フレーム今の位置で出し直す。木は既定で 10 回/秒しか回らず、刻みの間に古い向きへ進んでしまうため。
     public sealed class Brain
@@ -72,7 +72,6 @@ namespace Arena.Core
 
         private readonly Game _game;
         private readonly Robot _robot;
-        private readonly int _opponentId;
         private readonly bool[] _fire = new bool[_shooters.Length];
 
         private Steer _steer;
@@ -92,7 +91,6 @@ namespace Arena.Core
         {
             _game = game ?? throw new ArgumentNullException(nameof(game));
             _robot = game.RobotOf(robotId);
-            _opponentId = Game.OpponentIdOf(robotId);
             Tree = new BehaviorTree(game.Content.BehaviorOf(game.RobotSpecOf(robotId).Id), Handlers(), seed);
         }
 
@@ -136,7 +134,8 @@ namespace Arena.Core
 
         public int RobotId => _robot.Id;
 
-        private Robot Opponent => _game.RobotOf(_opponentId);
+        // 相手にする敵。ロックしている生きた敵か、いちばん近い生きている敵。選び方を Game.FocusOf にそろえ、カメラと同じ相手を見る。
+        public Robot Opponent => _game.FocusOf(_robot.Id);
 
         public static bool IsCondition(string key) => Vocabulary.IsCondition(key);
 
@@ -230,7 +229,7 @@ namespace Arena.Core
             {
                 var slot = SlotOf(args);
                 // ロックしていない間は機体の向きへ撃つので、相手から外れた向きに弾を使わないよう待つ。
-                if (_game.DownOf(_robot.Id).IsDowned || _robot.TargetId != _opponentId || !_game.EmitterOf(_robot.Id, slot).IsReady)
+                if (_game.DownOf(_robot.Id).IsDowned || _robot.TargetId != Opponent.Id || !_game.EmitterOf(_robot.Id, slot).IsReady)
                 {
                     return BehaviorStatus.Failure;
                 }
@@ -288,7 +287,8 @@ namespace Arena.Core
             return Go(Steer.Direction);
         }
 
-        // seconds 秒のうちに機体の当たりへ入りそうな相手の弾のうち、いちばん早く来るもの。無ければ null。
+        // seconds 秒のうちに機体の当たりへ入りそうな弾のうち、いちばん早く来るもの。無ければ null。
+        // 味方の弾は FriendlyFire が Off なら抜けていくので避けない。
         private Projectile FindThreat(float seconds, float margin)
         {
             var body = _game.CapsuleOf(_robot.Id);
@@ -296,7 +296,8 @@ namespace Arena.Core
             var soonest = float.MaxValue;
             foreach (var projectile in _game.Projectiles)
             {
-                if (projectile.OwnerId == _robot.Id || !projectile.IsAlive || projectile.IsBurst)
+                if (projectile.OwnerId == _robot.Id || !projectile.IsAlive || projectile.IsBurst
+                    || (_game.FriendlyFire == FriendlyFire.Off && !_game.AreEnemies(projectile.OwnerId, _robot.Id)))
                 {
                     continue;
                 }

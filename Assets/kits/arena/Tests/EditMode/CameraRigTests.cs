@@ -16,9 +16,9 @@ namespace Arena.Tests
         [Test]
         public void RefusesWhatItCannotFrame()
         {
-            Assert.Throws<ArgumentNullException>(() => CameraRig.Frame(null, Game.FirstId, Fov, Aspect));
+            Assert.Throws<ArgumentNullException>(() => CameraRig.Frame(null, DuelSeats.FirstId, Fov, Aspect));
             Assert.Throws<ArgumentOutOfRangeException>(() => CameraRig.Frame(LookTests.Duel(StageSpec.OpenId), 7, Fov, Aspect));
-            Assert.Throws<ArgumentNullException>(() => CameraRig.Follow(null, LookTests.Duel(StageSpec.OpenId), Game.FirstId));
+            Assert.Throws<ArgumentNullException>(() => CameraRig.Follow(null, LookTests.Duel(StageSpec.OpenId), DuelSeats.FirstId));
             Assert.That(CameraRig.DefaultAspect, Is.EqualTo(PairFraming.DefaultAspect));
         }
 
@@ -28,11 +28,11 @@ namespace Arena.Tests
             var game = LookTests.Duel(StageSpec.OpenId);
             var spec = game.Content.Spec;
 
-            var first = CameraRig.Frame(game, Game.FirstId, Fov, Aspect);
-            var second = CameraRig.Frame(game, Game.SecondId, Fov, Aspect);
+            var first = CameraRig.Frame(game, DuelSeats.FirstId, Fov, Aspect);
+            var second = CameraRig.Frame(game, DuelSeats.SecondId, Fov, Aspect);
 
-            var own = new Vector3(game.First.Position.X, game.First.Position.Y, game.First.Position.Z);
-            var other = new Vector3(game.Second.Position.X, game.Second.Position.Y, game.Second.Position.Z);
+            var own = game.First().Position.ToUnity();
+            var other = game.Second().Position.ToUnity();
             Assert.That(Vector3.Distance(own, first.position), Is.LessThan(Vector3.Distance(other, first.position)), "behind the first robot");
             Assert.That(Vector3.Distance(other, second.position), Is.LessThan(Vector3.Distance(own, second.position)), "behind the second robot");
             Assert.That(first.position.y - own.y, Is.EqualTo(spec.CameraHeight).Within(1e-3f));
@@ -49,14 +49,33 @@ namespace Arena.Tests
             var content = Content.Default;
             var tight = new Content(new Spec(cameraFitMargin: 0.3f), content.Parts, content.Robots, content.Stages, content.Behaviors);
             var game = new Game(tight, RobotCatalog.BastionId, RobotCatalog.SwiftId, StageSpec.OpenId);
-            var own = game.First.Position.ToUnity();
-            var other = game.Second.Position.ToUnity();
-            var facing = game.First.Facing.ToUnity();
+            var own = game.First().Position.ToUnity();
+            var other = game.Second().Position.ToUnity();
+            var facing = game.First().Facing.ToUnity();
 
-            var pose = CameraRig.Frame(game, Game.FirstId, Fov, Aspect);
+            var pose = CameraRig.Frame(game, DuelSeats.FirstId, Fov, Aspect);
             var expected = PairFraming.Frame(own, facing, other, tight.Spec.RobotHeight, tight.Spec.CameraDistance, tight.Spec.CameraHeight, 0.3f, Fov, Aspect,
                 game.Stage.Spec.Width * 0.5f, game.Stage.Spec.Depth * 0.5f);
 
+            Assert.That(Vector3.Distance(pose.position, expected.position), Is.LessThan(1e-4f));
+        }
+
+        [Test]
+        public void InATwoOnTwoTheRobotIsFramedWithTheEnemyItTakesOn()
+        {
+            var game = new Game(
+                Content.Default,
+                Tournament.Default.Rounds[2].EntrantsWith(RobotCatalog.BastionId, null),
+                StageSpec.CrossfireId);
+            var spec = game.Content.Spec;
+            var own = game.RobotOf(Career.PlayerRobotId);
+            var focus = game.FocusOf(Career.PlayerRobotId);
+
+            var pose = CameraRig.Frame(game, Career.PlayerRobotId, Fov, Aspect);
+            var expected = PairFraming.Frame(own.Position.ToUnity(), own.Facing.ToUnity(), focus.Position.ToUnity(), spec.RobotHeight, spec.CameraDistance,
+                spec.CameraHeight, spec.CameraFitMargin, Fov, Aspect, game.Stage.Spec.Width * 0.5f, game.Stage.Spec.Depth * 0.5f);
+
+            Assert.That(game.AreEnemies(Career.PlayerRobotId, focus.Id), Is.True, "the ally is never the one framed");
             Assert.That(Vector3.Distance(pose.position, expected.position), Is.LessThan(1e-4f));
         }
 
@@ -67,9 +86,9 @@ namespace Arena.Tests
             var camera = new GameObject("CameraRigTest").AddComponent<Camera>();
             try
             {
-                CameraRig.Follow(camera, game, Game.FirstId);
+                CameraRig.Follow(camera, game, DuelSeats.FirstId);
 
-                var pose = CameraRig.Frame(game, Game.FirstId, camera.fieldOfView, camera.aspect);
+                var pose = CameraRig.Frame(game, DuelSeats.FirstId, camera.fieldOfView, camera.aspect);
                 Assert.That(Vector3.Distance(camera.transform.position, pose.position), Is.LessThan(1e-4f));
                 Assert.That(Quaternion.Angle(camera.transform.rotation, pose.rotation), Is.LessThan(0.01f));
             }

@@ -4,12 +4,13 @@ using GameKit.Net;
 
 namespace Arena.Core.Net
 {
-    // Side の値をそのまま送らず 1 機目・2 機目で送るのは、両方の画面で同じ側を勝ちにするのに、陣営の列挙の並びに頼らないため。
+    // Side の値をそのまま送らず陣営 (Alpha・Bravo) の番号で送るのは、両方の画面で同じ陣営を勝ちにするのに、Side の id の振り方に頼らないため。
+    // 部屋を立てた側は Alpha、入った側は Bravo なので、送る値は以前の 1 機目・2 機目と同じになる。
     public static class WinnerWire
     {
         public const byte None = 0;
-        public const byte First = 1;
-        public const byte Second = 2;
+        public const byte Alpha = 1;
+        public const byte Bravo = 2;
 
         public static byte Of(Side? winner)
         {
@@ -18,17 +19,12 @@ namespace Arena.Core.Net
                 return None;
             }
 
-            if (winner.Value == Game.SideOf(Game.FirstId))
+            if (!winner.Value.TryGetTeam(out var team))
             {
-                return First;
+                throw new ArgumentOutOfRangeException(nameof(winner), winner, "the side is neither Alpha nor Bravo");
             }
 
-            if (winner.Value == Game.SideOf(Game.SecondId))
-            {
-                return Second;
-            }
-
-            throw new ArgumentOutOfRangeException(nameof(winner), winner, "the side is in neither seat of a duel");
+            return team == Team.Alpha ? Alpha : Bravo;
         }
 
         public static Side? Read(MessageReader reader)
@@ -38,7 +34,7 @@ namespace Arena.Core.Net
                 throw new ArgumentNullException(nameof(reader));
             }
 
-            return SideOf(reader.ReadByteBelow(Second + 1, "winner"));
+            return SideOf(reader.ReadByteBelow(Bravo + 1, "winner"));
         }
 
         public static Side? SideOf(byte value)
@@ -47,10 +43,10 @@ namespace Arena.Core.Net
             {
                 case None:
                     return null;
-                case First:
-                    return Game.SideOf(Game.FirstId);
-                case Second:
-                    return Game.SideOf(Game.SecondId);
+                case Alpha:
+                    return Side.Alpha;
+                case Bravo:
+                    return Side.Bravo;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(value), value, "the winner must be 0-2");
             }

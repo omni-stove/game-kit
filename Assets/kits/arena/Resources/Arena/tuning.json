@@ -26,5 +26,6 @@
   "robotRadius": 0.5,
   "robotHeight": 2,
   "airDashSeconds": 0.4,
-  "cameraFitMargin": 0.8
+  "cameraFitMargin": 0.8,
+  "friendlyFire": "Off"
 }

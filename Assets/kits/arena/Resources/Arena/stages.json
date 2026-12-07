@@ -25,6 +25,21 @@
         { "center": [-10, 3, 4], "size": [2, 6, 2] },
         { "center": [10, 3, 4], "size": [2, 6, 2] }
       ]
+    },
+    {
+      "id": "stage.crossfire",
+      "nameKey": "arena.stage.crossfire",
+      "width": 40,
+      "depth": 40,
+      "wallHeight": 8,
+      "wallThickness": 1,
+      "spawns": [[-5, -12], [5, -12], [-5, 12], [5, 12]],
+      "spawnTeams": ["Alpha", "Alpha", "Bravo", "Bravo"],
+      "obstacles": [
+        { "center": [0, 2, 0], "size": [8, 4, 2] },
+        { "center": [-12, 3, 0], "size": [2, 6, 2] },
+        { "center": [12, 3, 0], "size": [2, 6, 2] }
+      ]
     }
   ]
 }

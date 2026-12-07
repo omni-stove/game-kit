@@ -8,6 +8,11 @@
     {
       "robotId": "robot.swift",
       "stageId": "stage.pillars"
+    },
+    {
+      "opponents": ["robot.bastion", "robot.swift"],
+      "allies": ["robot.swift"],
+      "stageId": "stage.crossfire"
     }
   ]
 }

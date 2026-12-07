@@ -15,6 +15,13 @@ namespace Arena.Core.Tests
 
         private const string _bastionRound = "{ \"robotId\": \"robot.bastion\", \"stageId\": \"stage.open\" }";
 
+        // 定数配列を直接渡すと CA1861 になるので、欄に置く
+        private static readonly string[] _swift = { RobotCatalog.SwiftId };
+
+        private static readonly string[] _bastion = { RobotCatalog.BastionId };
+
+        private static readonly string[] _bastionAndSwift = { RobotCatalog.BastionId, RobotCatalog.SwiftId };
+
         private static readonly Tournament _two = new Tournament(new[]
         {
             new TournamentRound(RobotCatalog.BastionId, StageSpec.OpenId, PartCatalog.GlideLegsId),
@@ -30,11 +37,28 @@ namespace Arena.Core.Tests
                 Content.Default);
 
             Assert.That(tournament.Rounds, Has.Count.EqualTo(2));
-            Assert.That(tournament.Rounds[0].RobotId, Is.EqualTo(RobotCatalog.SwiftId));
+            Assert.That(tournament.Rounds[0].Opponents, Is.EqualTo(_swift), "robotId still reads as a single opponent");
+            Assert.That(tournament.Rounds[0].Allies, Is.Empty);
             Assert.That(tournament.Rounds[0].StageId, Is.EqualTo(StageSpec.PillarsId));
             Assert.That(tournament.Rounds[0].RewardPartId, Is.EqualTo(PartCatalog.GlideLegsId));
-            Assert.That(tournament.Rounds[1].RobotId, Is.EqualTo(RobotCatalog.BastionId));
+            Assert.That(tournament.Rounds[1].Opponents, Is.EqualTo(_bastion));
             Assert.That(tournament.Rounds[1].HasReward, Is.False);
+        }
+
+        [Test]
+        public void ARoundReadsItsOpponentsAndAllies()
+        {
+            var tournament = TournamentJson.Parse(
+                "{ \"rounds\": [ { \"opponents\": [\"robot.bastion\", \"robot.swift\"], \"allies\": [\"robot.swift\"], \"stageId\": \"stage.crossfire\" }, "
+                    + "{ \"robotId\": \"robot.swift\", \"allies\": [\"robot.bastion\"], \"stageId\": \"stage.crossfire\" } ] }",
+                _source,
+                Content.Default);
+
+            Assert.That(tournament.Rounds[0].Opponents, Is.EqualTo(_bastionAndSwift));
+            Assert.That(tournament.Rounds[0].Allies, Is.EqualTo(_swift));
+            Assert.That(tournament.Rounds[0].PlayerTeamSize, Is.EqualTo(2));
+            Assert.That(tournament.Rounds[1].Opponents, Is.EqualTo(_swift));
+            Assert.That(tournament.Rounds[1].Allies, Is.EqualTo(_bastion), "robotId takes allies too");
         }
 
         [Test]
@@ -67,6 +91,15 @@ namespace Arena.Core.Tests
         [TestCase("{ \"rounds\": [ { \"robotId\": \"robot.bastion\", \"stageId\": \"stage.none\" } ] }", "rounds[0].stageId")]
         [TestCase("{ \"rounds\": [ { \"robotId\": \"robot.bastion\", \"stageId\": \"stage.open\", \"rewardPartId\": \"legs.none\" } ] }", "rounds[0].rewardPartId")]
         [TestCase("{ \"rounds\": [ { \"robotId\": \"robot.bastion\", \"stageId\": \"stage.open\", \"reward\": \"legs.glide\" } ] }", "rounds[0].reward")]
+        [TestCase("{ \"rounds\": [ { \"robotId\": \"robot.bastion\", \"opponents\": [\"robot.swift\"], \"stageId\": \"stage.open\" } ] }", "rounds[0].opponents")]
+        [TestCase("{ \"rounds\": [ { \"opponents\": [], \"stageId\": \"stage.open\" } ] }", "rounds[0].opponents")]
+        [TestCase("{ \"rounds\": [ { \"opponents\": [\"robot.bastion\", \" \"], \"stageId\": \"stage.crossfire\" } ] }", "rounds[0].opponents")]
+        [TestCase("{ \"rounds\": [ { \"opponents\": [\"robot.bastion\", 1], \"stageId\": \"stage.crossfire\" } ] }", "rounds[0].opponents[1]")]
+        [TestCase("{ \"rounds\": [ { \"opponents\": [\"robot.bastion\", \"robot.none\"], \"stageId\": \"stage.crossfire\" } ] }", "rounds[0].opponents[1]")]
+        [TestCase("{ \"rounds\": [ { \"robotId\": \"robot.bastion\", \"allies\": [\"robot.none\"], \"stageId\": \"stage.crossfire\" } ] }", "rounds[0].allies[0]")]
+        [TestCase("{ \"rounds\": [ { \"robotId\": \"robot.bastion\", \"allies\": \"robot.swift\", \"stageId\": \"stage.crossfire\" } ] }", "rounds[0].allies")]
+        [TestCase("{ \"rounds\": [ { \"opponents\": [\"robot.bastion\", \"robot.swift\"], \"stageId\": \"stage.open\" } ] }", "rounds[0].stageId")]
+        [TestCase("{ \"rounds\": [ { \"robotId\": \"robot.bastion\", \"allies\": [\"robot.swift\"], \"stageId\": \"stage.open\" } ] }", "rounds[0].stageId")]
         public void RoundsThatDoNotFitNameTheItem(string json, string item)
         {
             var e = Assert.Throws<TuningJsonException>(() => TournamentJson.Parse(json, _source, Content.Default));
@@ -163,7 +196,7 @@ namespace Arena.Core.Tests
             Assert.That(owned.Owns(PartCatalog.GlideLegsId), Is.True);
             Assert.That(TournamentJson.TryLoad(progressSaves, _two, out var progress), Is.True);
             Assert.That(progress.Cleared, Is.EqualTo(1));
-            Assert.That(progress.Current.RobotId, Is.EqualTo(RobotCatalog.SwiftId));
+            Assert.That(progress.Current.Opponents[0], Is.EqualTo(RobotCatalog.SwiftId));
         }
 
         [Test]

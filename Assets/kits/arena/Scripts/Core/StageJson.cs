@@ -14,6 +14,7 @@ namespace Arena.Core
         public const string WallHeightItem = "wallHeight";
         public const string WallThicknessItem = "wallThickness";
         public const string SpawnsItem = "spawns";
+        public const string SpawnTeamsItem = "spawnTeams";
         public const string ObstaclesItem = "obstacles";
 
         public const string CenterItem = "center";
@@ -28,7 +29,7 @@ namespace Arena.Core
 
         public static IReadOnlyList<string> StageItemNames { get; } = new[]
         {
-            IdItem, NameKeyItem, WidthItem, DepthItem, WallHeightItem, WallThicknessItem, SpawnsItem, ObstaclesItem,
+            IdItem, NameKeyItem, WidthItem, DepthItem, WallHeightItem, WallThicknessItem, SpawnsItem, SpawnTeamsItem, ObstaclesItem,
         };
 
         public static IReadOnlyList<string> ObstacleItemNames { get; } = new[] { CenterItem, SizeItem };
@@ -61,6 +62,7 @@ namespace Arena.Core
             fields.Require(DepthItem);
             fields.Require(SpawnsItem);
             var spawns = fields.ReadVector2List(SpawnsItem, SpawnAxes);
+            var spawnTeams = fields.ReadEnumArray<Team>(SpawnTeamsItem, null);
             var obstacles = SpecJsonReader.ReadList(fields, ObstaclesItem, ObstacleItemNames, ReadObstacle);
             return new StageSpec(
                 id,
@@ -70,7 +72,8 @@ namespace Arena.Core
                 spawns,
                 obstacles,
                 fields.ReadFloat(WallHeightItem, StageSpec.DefaultWallHeight),
-                fields.ReadFloat(WallThicknessItem, StageSpec.DefaultWallThickness));
+                fields.ReadFloat(WallThicknessItem, StageSpec.DefaultWallThickness),
+                spawnTeams);
         }
 
         private static StageBox ReadObstacle(ServerDataJson.Fields fields)

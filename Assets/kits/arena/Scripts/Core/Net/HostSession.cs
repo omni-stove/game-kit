@@ -5,7 +5,7 @@ using GameKit.Net;
 
 namespace Arena.Core.Net
 {
-    // 部屋を立てた側。Game を進める正本をここだけに置き、入った側の入力を 2 機目に渡して、機体と弾の様子をスナップショットで送る。
+    // 部屋を立てた側。Game を進める正本をここだけに置き、入った側の入力を NetSeats.GuestRobotId の機体に渡して、機体と弾の様子をスナップショットで送る。
     // Unity に依存させないのは、通信路を差し替えて dotnet のテストで 2 つの側を機器無しにつなぐため。
     public sealed class HostSession : IDisposable
     {
@@ -23,6 +23,7 @@ namespace Arena.Core.Net
         private readonly MatchEndedMessage _endedMessage = new MatchEndedMessage();
         private readonly ShotIds _shotIds = new ShotIds();
         private readonly ButtonLatch _guestButtons = new ButtonLatch();
+        private readonly InputFrame[] _inputs = new InputFrame[2];
         private Vector2 _guestMove;
         private ConnectionId _guest;
         private int _lastSequence = -1;
@@ -97,7 +98,9 @@ namespace Arena.Core.Net
 
             if (Game.State == GameModeState.Playing)
             {
-                Game.Step(hostInput, InputBits.Frame(_guestMove, _guestButtons.Take()), deltaSeconds);
+                _inputs[NetSeats.HostRobotId] = hostInput;
+                _inputs[NetSeats.GuestRobotId] = InputBits.Frame(_guestMove, _guestButtons.Take());
+                Game.Step(_inputs, deltaSeconds);
             }
 
             if (Game.State == GameModeState.Ended)
@@ -225,7 +228,7 @@ namespace Arena.Core.Net
                 return;
             }
 
-            Game = new Game(_content, _robotId, hello.RobotId, _stageId, _stats, guestStats);
+            Game = new Game(_content, NetSeats.Entrants(_robotId, _stats, hello.RobotId, guestStats), _stageId);
             Send(
                 new MatchStartMessage
                 {
