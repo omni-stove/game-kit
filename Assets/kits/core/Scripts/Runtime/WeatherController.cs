@@ -14,7 +14,7 @@ namespace GameKit.Runtime
 
         public const string RainName = "WeatherRain";
 
-        public const float DefaultLightYawDegrees = 30f;
+        public const float DefaultWindYawDegrees = 30f;
 
         public const float DefaultMaxRainPerSecond = 4000f;
 
@@ -42,16 +42,16 @@ namespace GameKit.Runtime
         [SerializeField, Tooltip("太陽 (夜は月) として向きと色を変える平行光源。空なら RenderSettings.sun、それも無ければ作る")]
         private Light _sun;
 
-        [SerializeField, Tooltip("光の水平の向き (度)")]
-        private float _lightYawDegrees = DefaultLightYawDegrees;
-
-        [SerializeField, Tooltip("光の色と強さを、選んだ時刻でキーフレームから引く時刻の進め役。空ならゲームが差し込んだ読み方 (TimeOfDayController.TuningSource) のもの、それも無ければ Resources/Tuning/time-of-day。この光と同じ光を動かしていれば、光の向きと色は時刻に任せ、雨の暗さだけを掛ける")]
+        [SerializeField, Tooltip("光の色と強さと向きを、選んだ時刻でキーフレームから引く時刻の進め役。空ならゲームが差し込んだ読み方 (TimeOfDayController.TuningSource) のもの、それも無ければ Resources/Tuning/time-of-day。この光と同じ光を動かしていれば、光の向きと色は時刻に任せ、雨の暗さだけを掛ける")]
         private TimeOfDayController _timeOfDay;
 
         [SerializeField, Range(0f, 1f), Tooltip("雨の強さ 1 で光の強さに掛ける値。雨が弱ければ 1 との間を取る")]
         private float _rainLightScale = DefaultRainLightScale;
 
         [Header("雨")]
+        [SerializeField, Tooltip("風で雨を傾ける水平の向き (度)")]
+        private float _windYawDegrees = DefaultWindYawDegrees;
+
         [SerializeField, Tooltip("雨の ParticleSystem を持つプレハブ。カメラに付いて動く。空なら簡単な雨を作る")]
         private GameObject _rainPrefab;
 
@@ -331,8 +331,8 @@ namespace GameKit.Runtime
             else
             {
                 ReleaseTimeOfDay();
-                var shown = LightSpec.LightAt(choice.TimeOfDayHours);
-                light.transform.rotation = Quaternion.Euler(choice.LightPitchDegrees, _lightYawDegrees, 0f);
+                var shown = choice.LightIn(LightSpec);
+                light.transform.rotation = Quaternion.Euler(shown.PitchDegrees, shown.YawDegrees, 0f);
                 light.color = ToColor(shown.Color);
                 light.intensity = shown.Intensity * scale;
             }
@@ -412,7 +412,7 @@ namespace GameKit.Runtime
             }
 
             _rain.SetActive(true);
-            _rain.transform.rotation = Quaternion.Euler(0f, _lightYawDegrees, choice.WindStrength * _maxWindTiltDegrees);
+            _rain.transform.rotation = Quaternion.Euler(0f, _windYawDegrees, choice.WindStrength * _maxWindTiltDegrees);
             for (var i = 0; i < _rainSystems.Length; i++)
             {
                 var emission = _rainSystems[i].emission;

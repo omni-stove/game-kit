@@ -96,8 +96,8 @@ namespace GameKit.Runtime.Tests
             Assert.That(choice.Weather.Id, Is.EqualTo(WeatherSpec.StormNightId));
             Assert.That(choice.TimeOfDay.Id, Is.EqualTo(WeatherSpec.StormNightId));
             Assert.That(_controller.Current, Is.EqualTo(choice));
-            Assert.That(Quaternion.Angle(_sun.transform.rotation, Quaternion.Euler(75f, WeatherController.DefaultLightYawDegrees, 0f)), Is.LessThan(_angleTolerance),
-                "23:00 is lit by the moon 75 degrees up");
+            Assert.That(Quaternion.Angle(_sun.transform.rotation, Quaternion.Euler(50f, 164f, 0f)), Is.LessThan(_angleTolerance),
+                "23:00 is 4/5 of the way from the 19:00 keyframe (10, 100) to the 0:00 one (60, 180)");
             Assert.That(_sun.intensity, Is.EqualTo(0.065f).Within(_intensityTolerance), "4/5 of the way from the 19:00 keyframe (0.05) to the 0:00 one (0.15), halved by full rain");
             Assert.That(_sun.color, Is.EqualTo(Expected(TimeOfDaySpec.Default.LightAt(23f).Color)));
             Assert.That(RenderSettings.sun, Is.SameAs(_sun));
@@ -113,7 +113,7 @@ namespace GameKit.Runtime.Tests
             Assert.That(rain, Is.Not.Null, "with no prefab wired a rain is built");
             Assert.That(rain.emission.rateOverTimeMultiplier, Is.EqualTo(WeatherController.DefaultMaxRainPerSecond));
             Assert.That(
-                Quaternion.Angle(_controller.RainObject.transform.rotation, Quaternion.Euler(0f, WeatherController.DefaultLightYawDegrees, WeatherController.DefaultMaxWindTiltDegrees)),
+                Quaternion.Angle(_controller.RainObject.transform.rotation, Quaternion.Euler(0f, WeatherController.DefaultWindYawDegrees, WeatherController.DefaultMaxWindTiltDegrees)),
                 Is.LessThan(_angleTolerance),
                 "full wind tilts the rain fully");
         }
@@ -124,7 +124,7 @@ namespace GameKit.Runtime.Tests
             var choice = _controller.SelectFromRules();
 
             Assert.That(choice.Weather.Id, Is.EqualTo(WeatherSpec.ClearNoonId));
-            Assert.That(Quaternion.Angle(_sun.transform.rotation, Quaternion.Euler(90f, WeatherController.DefaultLightYawDegrees, 0f)), Is.LessThan(_angleTolerance));
+            Assert.That(Quaternion.Angle(_sun.transform.rotation, Quaternion.Euler(70f, 180f, 0f)), Is.LessThan(_angleTolerance), "the 12:00 keyframe's direction");
             Assert.That(_sun.intensity, Is.EqualTo(1.1f).Within(_intensityTolerance), "the 12:00 keyframe of the time of day");
             Assert.That(_sun.color, Is.EqualTo(new Color(1f, 0.97f, 0.9f)));
             Assert.That(RenderSettings.fog, Is.False);
@@ -160,6 +160,30 @@ namespace GameKit.Runtime.Tests
             Assert.That(_controller.LightSpec, Is.SameAs(timeOfDay.Spec));
             Assert.That(_sun.color, Is.EqualTo(new Color(0.2f, 0.4f, 0.6f)));
             Assert.That(_sun.intensity, Is.EqualTo(0.4f).Within(_intensityTolerance), "full rain halves the light");
+            Assert.That(Quaternion.Angle(_sun.transform.rotation, Quaternion.Euler(30f, 0f, 0f)), Is.LessThan(_angleTolerance));
+        }
+
+        [Test]
+        public void AnEarlierDawnInTheDataLightsTheMorningFromTheEast()
+        {
+            var keyframes = new[]
+            {
+                new TimeOfDayKeyframe(0f, new PaletteColor(0.5f, 0.6f, 0.9f), 0.2f, 60f, 180f, night: true),
+                new TimeOfDayKeyframe(4.5f, new PaletteColor(1f, 0.6f, 0.35f), 0.4f, 5f, 90f),
+                new TimeOfDayKeyframe(12f, new PaletteColor(1f, 1f, 1f), 1f, 70f, 180f),
+                new TimeOfDayKeyframe(19f, new PaletteColor(0.4f, 0.45f, 0.7f), 0.05f, 10f, 100f, night: true),
+            };
+            TimeOfDayController.TuningSource = () => new TimeOfDaySpec(keyframes: keyframes);
+            var fiveAm = new WeatherPreset("five-am", null, 5f, 0f, 0f, 0f, new PaletteColor(0.3f, 0.3f, 0.3f), new PaletteColor(0.5f, 0.5f, 0.5f));
+            _controller.ApplySpec(new WeatherSpec(new[] { fiveAm }, "five-am"));
+
+            var choice = _controller.Select("five-am", null);
+
+            var light = choice.LightIn(_controller.LightSpec);
+            Assert.That(choice.IsNightIn(_controller.LightSpec), Is.False, "the day starts at the 4:30 keyframe");
+            Assert.That(light.YawDegrees, Is.EqualTo(90f + (90f * 0.5f / 7.5f)).Within(1e-3f), "half an hour into the 4:30 to 12:00 turn from east to south");
+            Assert.That(Quaternion.Angle(_sun.transform.rotation, Quaternion.Euler(light.PitchDegrees, light.YawDegrees, 0f)), Is.LessThan(_angleTolerance));
+            Assert.That(_sun.color, Is.EqualTo(Expected(light.Color)), "the colour and the direction come from the same keyframes");
         }
 
         [Test]
