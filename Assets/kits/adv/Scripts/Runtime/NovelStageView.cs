@@ -162,7 +162,7 @@ namespace Adv.Runtime
             var sprite = _look.EvidenceSprite(evidenceId);
             EvidenceIcon = sprite != null
                 ? SpriteShape(EvidenceIconName, sprite, 2)
-                : StandInShapes.Box(EvidenceIconName, transform, new Vector3(size, size, StandInThickness), StandInColor(evidenceId, 0.6f, 0.95f), ShapeMaterial());
+                : StandInShapes.Box(EvidenceIconName, transform, new Vector3(size, size, StandInThickness), StandInShapes.IdColor(evidenceId, 0.6f, 0.95f), ShapeMaterial());
             if (sprite != null)
             {
                 var bounds = sprite.bounds.size;
@@ -218,12 +218,6 @@ namespace Adv.Runtime
             }
         }
 
-        // 同じ Id には毎回同じ色を付け、場所や人物が替わったことが仮の形でも分かるようにする。
-        public static Color StandInColor(string id, float saturation, float value)
-        {
-            return Color.HSVToRGB((StandInHash(id) % 360u) / 360f, saturation, value);
-        }
-
         private void BuildBackground()
         {
             UnityObjects.DestroySafely(Background);
@@ -239,7 +233,7 @@ namespace Adv.Runtime
             var sprite = _look.BackgroundSprite(id);
             Background = sprite != null
                 ? SpriteShape(BackgroundName, sprite, 0)
-                : StandInShapes.Box(BackgroundName, transform, new Vector3(width, height, StandInThickness), StandInColor(id, 0.25f, 0.55f), ShapeMaterial());
+                : StandInShapes.Box(BackgroundName, transform, new Vector3(width, height, StandInThickness), StandInShapes.IdColor(id, 0.25f, 0.55f), ShapeMaterial());
             Background.transform.localPosition = new Vector3(0f, 0f, BackgroundDepth);
             if (sprite != null)
             {
@@ -271,7 +265,7 @@ namespace Adv.Runtime
             else
             {
                 // 仮の形は表情の Id で明るさを変え、表情が替わったことを見分けられるようにする。
-                var color = StandInColor(CharacterId, 0.5f, 0.6f + Shade(ExpressionId));
+                var color = StandInShapes.IdColor(CharacterId, 0.5f, 0.6f + Shade(ExpressionId));
                 var holder = new GameObject(PortraitName);
                 holder.transform.SetParent(transform, false);
                 var body = StandInShapes.Capsule(
@@ -340,19 +334,7 @@ namespace Adv.Runtime
         // 0 から 0.3 まで、表情ごとに決まった明るさの足し分
         private static float Shade(string expressionId)
         {
-            return string.IsNullOrEmpty(expressionId) ? 0f : (StandInHash(expressionId) % 4u) * 0.1f;
-        }
-
-        // string.GetHashCode を使わないのは、実行ごとに値が変わる実装があり、Play のたびに色が替わるため。
-        private static uint StandInHash(string id)
-        {
-            var hash = 2166136261u;
-            foreach (var c in id ?? string.Empty)
-            {
-                hash = (hash ^ c) * 16777619u;
-            }
-
-            return hash;
+            return string.IsNullOrEmpty(expressionId) ? 0f : (StandInShapes.IdHash(expressionId) % 4u) * 0.1f;
         }
     }
 }

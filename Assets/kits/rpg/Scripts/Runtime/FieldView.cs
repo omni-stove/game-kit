@@ -228,7 +228,7 @@ namespace Rpg.Runtime
                     name + StandInSuffix,
                     _map.transform,
                     new Vector3(size * StandInChestWidth, size * StandInChestHeight * (opened ? 0.5f : 1f), StandInThickness),
-                    StandInColor(IdOr(chest.VisualId, "chest"), 0.6f, opened ? 0.35f : 0.8f),
+                    StandInShapes.IdColor(IdOr(chest.VisualId, "chest"), 0.6f, opened ? 0.35f : 0.8f),
                     ShapeMaterial());
             shape.transform.localPosition = CellPosition(chest.X, chest.Y, ThingDepth);
             _chests[chest.Id] = shape;
@@ -249,33 +249,15 @@ namespace Rpg.Runtime
             }
         }
 
-        // 同じ Id には毎回同じ色を付け、地形や人が替わったことが仮の形でも分かるようにする。
-        public static Color StandInColor(string id, float saturation, float value)
-        {
-            return Color.HSVToRGB((StandInHash(id) % 360u) / 360f, saturation, value);
-        }
-
         // 見た目の Id を書いていない NPC の仮の形の色の種。前の版は GameObject の名前を種にしていたので、同じ文字にして色を変えない。
         public static string NpcStandInId(string npcId) => NpcNamePrefix + npcId;
 
         // 仲間や NPC の仮の形に付ける色。visualId を書いていれば見た目で、無ければ standInId で決める。
-        public static Color WalkerStandInColor(string visualId, string standInId) => StandInColor(IdOr(visualId, standInId), 0.55f, 0.9f);
+        public static Color WalkerStandInColor(string visualId, string standInId) => StandInShapes.IdColor(IdOr(visualId, standInId), 0.55f, 0.9f);
 
         private static long Key(int x, int y) => ((long)y << 32) | (uint)x;
 
         private static string IdOr(string visualId, string fallback) => string.IsNullOrEmpty(visualId) ? fallback : visualId;
-
-        // string.GetHashCode を使わないのは、実行ごとに値が変わる実装があり、Play のたびに色が替わるため。
-        private static uint StandInHash(string id)
-        {
-            var hash = 2166136261u;
-            foreach (var c in id ?? string.Empty)
-            {
-                hash = (hash ^ c) * 16777619u;
-            }
-
-            return hash;
-        }
 
         // Sprite の横幅を width に合わせる。
         private static GameObject SpriteShape(string name, Transform parent, Sprite sprite, int order, float width)
@@ -303,7 +285,7 @@ namespace Rpg.Runtime
                     name + StandInSuffix,
                     _map.transform,
                     new Vector3(size, size, StandInThickness),
-                    StandInColor(IdOr(tile.VisualId, tile.Symbol.ToString()), 0.35f, tile.Passable ? 0.8f : 0.3f),
+                    StandInShapes.IdColor(IdOr(tile.VisualId, tile.Symbol.ToString()), 0.35f, tile.Passable ? 0.8f : 0.3f),
                     ShapeMaterial());
             shape.transform.localPosition = CellPosition(x, y, TileDepth);
             return shape;
@@ -320,7 +302,7 @@ namespace Rpg.Runtime
                     name + StandInSuffix,
                     _map.transform,
                     new Vector3(size * StandInThingSize, size * StandInThingSize, StandInThickness),
-                    StandInColor(IdOr(thing.VisualId, thing.Id), 0.5f, 0.9f),
+                    StandInShapes.IdColor(IdOr(thing.VisualId, thing.Id), 0.5f, 0.9f),
                     ShapeMaterial());
             shape.transform.localPosition = CellPosition(thing.X, thing.Y, ThingDepth);
             return shape;
