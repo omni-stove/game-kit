@@ -8,6 +8,28 @@ namespace GameKit.Runtime
     // 色はキットごとに違うので持たず、呼ぶ側が渡す。
     public static class StandInShapes
     {
+        // 32 bit の FNV-1a の初めの値と掛ける数。
+        public const uint IdHashOffset = 2166136261u;
+        public const uint IdHashPrime = 16777619u;
+
+        // 同じ Id には毎回同じ色相を付け、場所や人物が替わったことが仮の形でも分かるようにする。
+        public static Color IdColor(string id, float saturation, float value)
+        {
+            return Color.HSVToRGB((IdHash(id) % 360u) / 360f, saturation, value);
+        }
+
+        // string.GetHashCode を使わないのは、実行ごとに値が変わる実装があり、Play のたびに色が替わるため。
+        public static uint IdHash(string id)
+        {
+            var hash = IdHashOffset;
+            foreach (var c in id ?? string.Empty)
+            {
+                hash = (hash ^ c) * IdHashPrime;
+            }
+
+            return hash;
+        }
+
         public const string LogTag = "[StandIn]";
 
         public const string CubeMesh = "Cube.fbx";

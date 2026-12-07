@@ -122,8 +122,8 @@ namespace Adv.Tests
             Assert.That(view.Background.transform.localScale.x, Is.EqualTo(20f).Within(Tolerance), "the stand-in fills the width of the view");
             Assert.That(view.Background.transform.localScale.y, Is.EqualTo(10f).Within(Tolerance));
             Assert.That(view.Portrait.GetComponentInChildren<StandInTint>(), Is.Not.Null);
-            Assert.That(NovelStageView.StandInColor("cellar", 0.3f, 0.5f), Is.EqualTo(NovelStageView.StandInColor("cellar", 0.3f, 0.5f)));
-            Assert.That(NovelStageView.StandInColor("cellar", 0.3f, 0.5f), Is.Not.EqualTo(NovelStageView.StandInColor("hall", 0.3f, 0.5f)));
+            Assert.That(view.Background.GetComponent<StandInTint>().Color, Is.EqualTo(StandInShapes.IdColor("cellar", 0.25f, 0.55f)));
+            Assert.That(StandInShapes.IdColor("cellar", 0.3f, 0.5f), Is.Not.EqualTo(StandInShapes.IdColor("hall", 0.3f, 0.5f)));
         }
 
         [Test]
