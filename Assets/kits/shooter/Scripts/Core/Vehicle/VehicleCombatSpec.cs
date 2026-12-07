@@ -9,10 +9,10 @@ namespace Shooter.Core
     {
         public const string ExplosionWeaponId = "vehicle";
 
-        public const int DefaultExplosionMaxDamage = 150;
-        public const float DefaultExplosionRadius = 8f;
-        public const float DefaultExplosionFullDamageRadius = 2f;
-        public const int DefaultExplosionStructureDamage = 150;
+        public const int DefaultExplosionMaxDamage = VehicleWreckBlast.DefaultMaxDamage;
+        public const float DefaultExplosionRadius = VehicleWreckBlast.DefaultRadius;
+        public const float DefaultExplosionFullDamageRadius = VehicleWreckBlast.DefaultFullDamageRadius;
+        public const int DefaultExplosionStructureDamage = VehicleWreckBlast.DefaultStructureDamage;
 
         private readonly VehicleWeaponSpec[] _weapons;
 

@@ -35,6 +35,7 @@ namespace GameKit.Core.Tests
             typeof(VehicleDurabilitySpec),
             typeof(VehicleImpactSpec),
             typeof(VehicleLeaveReason),
+            typeof(VehicleLog),
             typeof(VehicleMotorInput),
             typeof(VehicleMoveRejection),
             typeof(VehiclePartSpec),
@@ -51,6 +52,7 @@ namespace GameKit.Core.Tests
             typeof(VehicleSeating),
             typeof(VehicleSpec),
             typeof(VehicleSpeedFieldOfViewSpec),
+            typeof(VehicleWreckBlast),
         };
 
         [Test]

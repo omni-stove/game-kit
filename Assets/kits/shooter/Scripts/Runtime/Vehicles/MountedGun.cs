@@ -43,7 +43,14 @@ namespace Shooter.Runtime
 
         public VehicleSeat Seat => Vehicle.Seats.Count > 0 ? Vehicle.Seats[0] : null;
 
-        public VehicleWeaponMount Mount => Vehicle.WeaponMounts.Count > 0 ? Vehicle.WeaponMounts[0] : null;
+        public VehicleWeaponMount Mount
+        {
+            get
+            {
+                var mounts = VehicleCombat.Of(Vehicle).WeaponMounts;
+                return mounts.Count > 0 ? mounts[0] : null;
+            }
+        }
 
         public BulletShield Shield => _shield;
 
@@ -111,7 +118,7 @@ namespace Shooter.Runtime
             // 座席が無い乗り物は Spec を作れず例外になるので、形の確かめより先に見る。
             _problem = Vehicle.Seats.Count == 0
                 ? MountedGunLog.ReasonSeatCount
-                : MountedGunShape.Problem(Vehicle.Combat, GetComponent<IVehicleMotor>() != null);
+                : MountedGunShape.Problem(VehicleCombat.Of(Vehicle).Spec,GetComponent<IVehicleMotor>() != null);
             if (_problem != null)
             {
                 Debug.LogError(MountedGunLog.Invalid(name, _problem), this);

@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Shooter.Runtime
 {
     [DisallowMultipleComponent]
-    public sealed class Damageable : MonoBehaviour
+    public sealed partial class Damageable : MonoBehaviour
     {
         public const string LogTag = "[Combat]";
         public const int DefaultMaxHealth = 100;

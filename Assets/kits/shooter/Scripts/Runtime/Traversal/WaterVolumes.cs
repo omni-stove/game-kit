@@ -26,6 +26,21 @@ namespace Shooter.Runtime.Traversal
 
         public IReadOnlyList<WaterBox> Boxes => _boxes;
 
+        // core の船 (SimpleBoatMotor) が既定で読む水を、この kit の Water にする。
+        [UnityEngine.RuntimeInitializeOnLoadMethod(UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void UseSceneWaterAtStartup()
+        {
+            GameKit.Runtime.SceneWaterVolumes.Current = Scene;
+        }
+
+#if UNITY_EDITOR
+        [UnityEditor.InitializeOnLoadMethod]
+        private static void UseSceneWaterInEditor()
+        {
+            GameKit.Runtime.SceneWaterVolumes.Current = Scene;
+        }
+#endif
+
         public static WaterVolumes FromScene()
         {
             var boxes = new List<WaterBox>();

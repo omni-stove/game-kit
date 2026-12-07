@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using GameKit.Core;
 using GameKit.Editor;
+using GameKit.Runtime;
 using GameKit.Runtime.Surfaces;
 using Shooter.Core;
 using Shooter.Editor;
@@ -148,10 +149,11 @@ namespace Shooter.Tests.EditMode
             Assert.That(vehicle.FiringOf(vehicle.Seats[0]), Is.EqualTo(VehicleSeatFiring.None));
             Assert.That(vehicle.FiringOf(vehicle.Seats[1]), Is.EqualTo(VehicleSeatFiring.OwnWeapon));
             Assert.That(vehicle.FiringOf(vehicle.Seats[2]), Is.EqualTo(VehicleSeatFiring.VehicleWeapon));
-            Assert.That(vehicle.WeaponMounts.Count, Is.EqualTo(1));
-            Assert.That(vehicle.WeaponMounts[0].name, Is.EqualTo(VehicleFixtureBuilder.GunName));
-            Assert.That(vehicle.WeaponMounts[0].Spec.PitchMaxDegrees, Is.EqualTo(VehicleFixtureBuilder.GunPitchMaxDegrees));
-            Assert.That(vehicle.WeaponMounts[0].Muzzle.name, Is.EqualTo(VehicleFixtureBuilder.MuzzleName));
+            var mounts = VehicleCombat.Of(vehicle).WeaponMounts;
+            Assert.That(mounts.Count, Is.EqualTo(1));
+            Assert.That(mounts[0].name, Is.EqualTo(VehicleFixtureBuilder.GunName));
+            Assert.That(mounts[0].Spec.PitchMaxDegrees, Is.EqualTo(VehicleFixtureBuilder.GunPitchMaxDegrees));
+            Assert.That(mounts[0].Muzzle.name, Is.EqualTo(VehicleFixtureBuilder.MuzzleName));
             Assert.That(Find(TpsRangeSceneBuilder.VehicleExitBlockerName).GetComponent<BoxCollider>(), Is.Not.Null);
 
             var rider = new GameObject("Rider").AddComponent<VehicleTestRider>();

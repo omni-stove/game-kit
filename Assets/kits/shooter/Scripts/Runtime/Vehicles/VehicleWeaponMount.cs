@@ -283,8 +283,8 @@ namespace Shooter.Runtime
             var seat = Spec.SeatIndex;
             Debug.Log(
                 _overheated
-                    ? VehicleLog.Overheated(vehicle, seat, weapon.Spec.Id, ammo.Heat.OverheatRemainingSeconds)
-                    : VehicleLog.Cooled(vehicle, seat, weapon.Spec.Id),
+                    ? VehicleCombatLog.Overheated(vehicle, seat, weapon.Spec.Id, ammo.Heat.OverheatRemainingSeconds)
+                    : VehicleCombatLog.Cooled(vehicle, seat, weapon.Spec.Id),
                 this);
         }
 
@@ -340,7 +340,7 @@ namespace Shooter.Runtime
             }
 
             Debug.Log(
-                VehicleLog.WeaponFired(
+                VehicleCombatLog.WeaponFired(
                     Vehicle.name,
                     rider != null ? rider.RiderName : "-",
                     Spec.SeatIndex,

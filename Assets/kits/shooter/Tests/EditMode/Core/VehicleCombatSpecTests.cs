@@ -115,24 +115,53 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
+        public void TheDefaultBlastIsTheCoreWreckBlast()
+        {
+            Assert.That(VehicleCombatSpec.DefaultExplosionMaxDamage, Is.EqualTo(VehicleWreckBlast.DefaultMaxDamage));
+            Assert.That(VehicleCombatSpec.DefaultExplosionRadius, Is.EqualTo(VehicleWreckBlast.DefaultRadius));
+            Assert.That(VehicleCombatSpec.DefaultExplosionFullDamageRadius, Is.EqualTo(VehicleWreckBlast.DefaultFullDamageRadius));
+            Assert.That(VehicleCombatSpec.DefaultExplosionStructureDamage, Is.EqualTo(VehicleWreckBlast.DefaultStructureDamage));
+        }
+
+        [Test]
         public void WeaponLogsCarryTheTag()
         {
+            Assert.That(VehicleCombatLog.Tag, Is.EqualTo(VehicleLog.Tag));
             Assert.That(
-                VehicleLog.Firing("Jeep", "Player", 1, VehicleSeatFiring.OwnWeapon),
+                VehicleCombatLog.Firing("Jeep", "Player", 1, VehicleSeatFiring.OwnWeapon),
                 Is.EqualTo("[Vehicle] 'Jeep' firing rider=Player seat=1 with=OwnWeapon"));
             Assert.That(
-                VehicleLog.WeaponFired("Jeep", "Player", 2, "mg", -12.54f, 3f, "Dummy", 25, 99),
+                VehicleCombatLog.WeaponFired("Jeep", "Player", 2, "mg", -12.54f, 3f, "Dummy", 25, 99),
                 Is.EqualTo("[Vehicle] 'Jeep' fire rider=Player seat=2 weapon=mg yaw=-12.5 pitch=3.0 hit=Dummy dmg=25 ammo=99"));
             Assert.That(
-                VehicleLog.WeaponFired("Jeep", "Player", 2, "mg", 0f, 0f, null, 0, 0),
+                VehicleCombatLog.WeaponFired("Jeep", "Player", 2, "mg", 0f, 0f, null, 0, 0),
                 Is.EqualTo("[Vehicle] 'Jeep' fire rider=Player seat=2 weapon=mg yaw=0.0 pitch=0.0 hit=- dmg=0 ammo=0"));
             Assert.That(
-                VehicleLog.WeaponFired("Post", "Player", 0, "mg", 0f, 0f, null, 0, 1, 0.3f),
+                VehicleCombatLog.WeaponFired("Post", "Player", 0, "mg", 0f, 0f, null, 0, 1, 0.3f),
                 Is.EqualTo("[Vehicle] 'Post' fire rider=Player seat=0 weapon=mg yaw=0.0 pitch=0.0 hit=- dmg=0 ammo=1 heat=0.30"));
             Assert.That(
-                VehicleLog.Overheated("Post", 0, "mg", 1.5f),
+                VehicleCombatLog.Overheated("Post", 0, "mg", 1.5f),
                 Is.EqualTo("[Vehicle] 'Post' overheated seat=0 weapon=mg lock=1.50"));
-            Assert.That(VehicleLog.Cooled("Post", 0, "mg"), Is.EqualTo("[Vehicle] 'Post' cooled seat=0 weapon=mg"));
+            Assert.That(VehicleCombatLog.Cooled("Post", 0, "mg"), Is.EqualTo("[Vehicle] 'Post' cooled seat=0 weapon=mg"));
+            Assert.That(
+                VehicleCombatLog.BailOut("Jet", "Player", 41.26f, ParachuteOpenVerdict.Open),
+                Is.EqualTo("[Vehicle] 'Jet' bail out rider=Player speed=41.3 parachute=Open"));
+            Assert.That(VehicleCombatLog.BailOut("Jet", "Player", 0f, null), Is.EqualTo("[Vehicle] 'Jet' bail out rider=Player speed=0.0 parachute=-"));
+        }
+
+        [Test]
+        public void PartDamageIsScaledWithTheCalculatorsRounding()
+        {
+            Assert.That(DamageCalculator.Scale(40, 1f), Is.EqualTo(40));
+            Assert.That(DamageCalculator.Scale(40, 1.5f), Is.EqualTo(60));
+            Assert.That(DamageCalculator.Scale(5, 0.5f), Is.EqualTo(3), "2.5 rounds away from zero");
+            Assert.That(DamageCalculator.Scale(1, 0.1f), Is.EqualTo(1), "a hit always does at least 1");
+            Assert.That(DamageCalculator.Scale(40, 0f), Is.Zero, "a 0 multiplier makes the part immune");
+            Assert.That(DamageCalculator.Scale(0, 2f), Is.Zero);
+            Assert.That(DamageCalculator.Scale(int.MaxValue, 2f), Is.EqualTo(int.MaxValue));
+            Assert.Throws<ArgumentOutOfRangeException>(() => DamageCalculator.Scale(-1, 1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => DamageCalculator.Scale(1, -1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => DamageCalculator.Scale(1, float.NaN));
         }
     }
 }

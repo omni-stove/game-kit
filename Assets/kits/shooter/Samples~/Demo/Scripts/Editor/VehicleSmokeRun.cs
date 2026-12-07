@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using Shooter.Runtime;
 using UnityEditor;
@@ -806,7 +807,7 @@ namespace Shooter.Editor
 
                 case Step.DestroyCar:
                     Aim(mountedGun, car.transform.TransformPoint(CarFixtureBuilder.BodyCenter));
-                    if (!car.HasExploded || !car.IsWrecked)
+                    if (!VehicleCombat.Of(car).HasExploded || !car.IsWrecked)
                     {
                         return null;
                     }

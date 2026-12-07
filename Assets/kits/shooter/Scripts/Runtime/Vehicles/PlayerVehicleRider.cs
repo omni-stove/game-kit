@@ -681,7 +681,7 @@ namespace Shooter.Runtime
                 verdict = parachute.DeployForBailOut(inherited, vehicle != null ? vehicle.transform : null);
             }
 
-            Debug.Log(VehicleLog.BailOut(vehicle != null ? vehicle.name : "-", RiderName, inherited.magnitude, verdict), this);
+            Debug.Log(VehicleCombatLog.BailOut(vehicle != null ? vehicle.name : "-", RiderName, inherited.magnitude, verdict), this);
         }
 
         void IMovementOverride.Begin(PlayerController mover)
@@ -767,7 +767,7 @@ namespace Shooter.Runtime
                 _seatWeapon = mounts.Count > 0 ? mounts[0].Weapon : null;
             }
 
-            Debug.Log(VehicleLog.Firing(seat.Vehicle != null ? seat.Vehicle.name : "-", RiderName, seat.Index, _firing), this);
+            Debug.Log(VehicleCombatLog.Firing(seat.Vehicle != null ? seat.Vehicle.name : "-", RiderName, seat.Index, _firing), this);
             GameSignals.SeatFiring.Publish(_firing);
             if (_seatWeapon != null)
             {
