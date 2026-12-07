@@ -7,7 +7,7 @@ namespace Shmup.Core
     // 弾の番号は消えた弾の穴を末尾の弾で埋めるので、Step・Collide・Clear をまたいで同じ弾を指し続けない。
     public sealed class BulletPool
     {
-        public const float DefaultStepSeconds = 1f / 60f;
+        public const float DefaultStepSeconds = 1f / Spec.DefaultStepsPerSecond;
 
         private const float _degreesToRadians = MathF.PI / 180f;
 

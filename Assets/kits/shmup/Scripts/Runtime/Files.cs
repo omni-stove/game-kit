@@ -1,4 +1,4 @@
-using System;
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Shmup.Runtime
@@ -20,19 +20,13 @@ namespace Shmup.Runtime
         // 見つからないファイルは空の欄のままにし、キットのファイルを読ませる。
         public static Files FromResources(string folder)
         {
-            if (string.IsNullOrWhiteSpace(folder))
-            {
-                throw new ArgumentException("the Resources folder must not be empty", nameof(folder));
-            }
-
-            var root = folder.Replace('\\', '/').TrimEnd('/') + "/";
             return new Files
             {
-                Tuning = Resources.Load<TextAsset>(root + ResourcePaths.TuningFile),
-                Patterns = Resources.Load<TextAsset>(root + ResourcePaths.PatternsFile),
-                Enemies = Resources.Load<TextAsset>(root + ResourcePaths.EnemiesFile),
-                Stage = Resources.Load<TextAsset>(root + ResourcePaths.StageFile),
-                InputActions = Resources.Load<TextAsset>(root + ResourcePaths.InputActionsFile),
+                Tuning = Resources.Load<TextAsset>(KitDataPaths.PathIn(folder, ResourcePaths.TuningFile)),
+                Patterns = Resources.Load<TextAsset>(KitDataPaths.PathIn(folder, ResourcePaths.PatternsFile)),
+                Enemies = Resources.Load<TextAsset>(KitDataPaths.PathIn(folder, ResourcePaths.EnemiesFile)),
+                Stage = Resources.Load<TextAsset>(KitDataPaths.PathIn(folder, ResourcePaths.StageFile)),
+                InputActions = Resources.Load<TextAsset>(KitDataPaths.PathIn(folder, ResourcePaths.InputActionsFile)),
             };
         }
     }

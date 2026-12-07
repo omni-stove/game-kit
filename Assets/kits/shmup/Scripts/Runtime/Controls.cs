@@ -4,45 +4,39 @@ using GameKit.Runtime;
 using Shmup.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using Object = UnityEngine.Object;
 
 namespace Shmup.Runtime
 {
-    // プロジェクト全体の Input Actions を使わないのは、キットを入れたプロジェクトごとに中身が違い、キットの動きを決められないため。
+    // map を探す・確かめる・有効にする・片付けるは KitControls に任せ、ここは操作の名前と InputFrame への読み替えだけを持つ。
     public sealed class Controls : IDisposable
     {
         public static IReadOnlyList<string> ActionNames => InputActions.All;
 
-        private readonly InputActionMap _map;
-        private bool _disposed;
+        private readonly KitControls _controls;
 
         public Controls(InputActionAsset actions)
+            : this(new KitControls(actions, InputActions.MapName, ActionNames))
         {
-            Actions = actions != null ? actions : throw new ArgumentNullException(nameof(actions));
-            _map = actions.FindActionMap(InputActions.MapName, false)
-                ?? throw new ArgumentException("the input actions have no map '" + InputActions.MapName + "'", nameof(actions));
-            foreach (var name in ActionNames)
-            {
-                if (_map.FindAction(name, false) == null)
-                {
-                    throw new ArgumentException("the map '" + InputActions.MapName + "' has no action '" + name + "'", nameof(actions));
-                }
-            }
         }
 
-        public InputActionAsset Actions { get; }
+        private Controls(KitControls controls)
+        {
+            _controls = controls;
+        }
 
-        public InputAction Move => _map.FindAction(InputActions.Move, true);
+        public InputActionAsset Actions => _controls.Actions;
 
-        public InputAction Focus => _map.FindAction(InputActions.Focus, true);
+        public InputAction Move => _controls[InputActions.Move];
 
-        public InputAction Shot => _map.FindAction(InputActions.Shot, true);
+        public InputAction Focus => _controls[InputActions.Focus];
 
-        public InputAction Bomb => _map.FindAction(InputActions.Bomb, true);
+        public InputAction Shot => _controls[InputActions.Shot];
 
-        public InputAction Restart => _map.FindAction(InputActions.Restart, true);
+        public InputAction Bomb => _controls[InputActions.Bomb];
 
-        public bool IsEnabled => !_disposed && _map.enabled;
+        public InputAction Restart => _controls[InputActions.Restart];
+
+        public bool IsEnabled => _controls.IsEnabled;
 
         public static InputActionAsset Parse(string json)
         {
@@ -51,29 +45,17 @@ namespace Shmup.Runtime
 
         public static Controls Load(string json)
         {
-            var actions = Parse(json);
-            try
-            {
-                return new Controls(actions);
-            }
-            catch
-            {
-                Destroy(actions);
-                throw;
-            }
+            return new Controls(KitControls.Load(json, InputActions.MapName, ActionNames));
         }
 
         public void Enable()
         {
-            if (!_disposed)
-            {
-                _map.Enable();
-            }
+            _controls.Enable();
         }
 
         public void Disable()
         {
-            _map.Disable();
+            _controls.Disable();
         }
 
         public InputFrame Read()
@@ -91,32 +73,7 @@ namespace Shmup.Runtime
 
         public void Dispose()
         {
-            if (_disposed)
-            {
-                return;
-            }
-
-            Disable();
-            _disposed = true;
-            Destroy(Actions);
-        }
-
-        private static void Destroy(Object asset)
-        {
-            if (asset == null)
-            {
-                return;
-            }
-
-            // EditMode のテストでは Destroy が使えないので、Play 中でないときは DestroyImmediate で消す。
-            if (Application.isPlaying)
-            {
-                Object.Destroy(asset);
-            }
-            else
-            {
-                Object.DestroyImmediate(asset);
-            }
+            _controls.Dispose();
         }
     }
 }
