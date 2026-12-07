@@ -16,16 +16,13 @@ namespace Action3D.Core
 
         public OrbitSpec Spec { get; }
 
-        // カメラの水平の向き。InputFrame.CameraYaw と同じく、上から見て +Z から時計回りの度で、-180 より大きく 180 以下に収める。
+        // 自機の向きと同じ測り方にするのは、移動の入力をカメラから見た向きで InputFrame.CameraYaw へそのまま渡すため。
         public float Yaw { get; private set; }
 
-        // 上下の角度。正で上から見下ろす。
         public float Pitch { get; private set; }
 
-        // カメラの前の水平の向き (Y は 0)。
         public Vector3 Forward => Player.Direction(Yaw);
 
-        // 焦点からカメラへの長さ 1 の向き。
         public Vector3 Back
         {
             get
@@ -40,7 +37,7 @@ namespace Action3D.Core
         // 向きを yaw に、上下を始めの角度に戻す。ステージに入ったときに、自機の向きの後ろから見るのに使う。
         public void Reset(float yaw)
         {
-            Yaw = float.IsNaN(yaw) || float.IsInfinity(yaw) ? 0f : Normalize(yaw);
+            Yaw = float.IsNaN(yaw) || float.IsInfinity(yaw) ? 0f : Player.NormalizeAngle(yaw);
             Pitch = Spec.StartPitch;
         }
 
@@ -62,7 +59,7 @@ namespace Action3D.Core
 
             // 上へ倒すと見上げる。見上げるにはカメラを下げる (見下ろす角度を減らす)。
             var pitchSign = Spec.InvertPitch ? 1f : -1f;
-            Yaw = Normalize(Yaw + turn.X);
+            Yaw = Player.NormalizeAngle(Yaw + turn.X);
             Pitch = Math.Max(Spec.MinPitch, Math.Min(Spec.MaxPitch, Pitch + (pitchSign * turn.Y)));
         }
 
@@ -108,10 +105,10 @@ namespace Action3D.Core
             var exit = float.PositiveInfinity;
             for (var axis = 0; axis < 3; axis++)
             {
-                var o = Component(origin, axis);
-                var d = Component(direction, axis);
-                var min = Component(box.Min, axis);
-                var max = Component(box.Max, axis);
+                var o = WorldGeometry.Axis(origin, axis);
+                var d = WorldGeometry.Axis(direction, axis);
+                var min = WorldGeometry.Axis(box.Min, axis);
+                var max = WorldGeometry.Axis(box.Max, axis);
                 if (Math.Abs(d) < 1e-8f)
                 {
                     if (o <= min || o >= max)
@@ -143,29 +140,9 @@ namespace Action3D.Core
             return Cast(focus, back, box, out var hit) && hit < nearest ? hit : nearest;
         }
 
-        private static float Component(Vector3 v, int axis)
-        {
-            return axis == 0 ? v.X : axis == 1 ? v.Y : v.Z;
-        }
-
         private static bool Finite(Vector2 v)
         {
             return !(float.IsNaN(v.X) || float.IsInfinity(v.X) || float.IsNaN(v.Y) || float.IsInfinity(v.Y));
-        }
-
-        private static float Normalize(float degrees)
-        {
-            var wrapped = degrees % 360f;
-            if (wrapped > 180f)
-            {
-                wrapped -= 360f;
-            }
-            else if (wrapped <= -180f)
-            {
-                wrapped += 360f;
-            }
-
-            return wrapped;
         }
     }
 }

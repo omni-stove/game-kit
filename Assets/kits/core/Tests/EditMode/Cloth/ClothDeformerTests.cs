@@ -194,6 +194,150 @@ namespace GameKit.Cloth.Tests
         }
 
         [Test]
+        public void AColliderWithTheSameIdOnAnotherCharacterIsIgnored()
+        {
+            var deformer = Deformer(CookedSkirt(LegId));
+            var other = OtherCharacter();
+            var otherLeg = Leg(LegId, other);
+
+            Assert.That(deformer.Activate(), Is.True);
+            Run(deformer, 20);
+
+            Assert.That(CountInside(deformer, otherLeg), Is.GreaterThan(0));
+            Assert.That(_warnings, Has.Count.EqualTo(1));
+            Assert.That(_warnings[0], Does.Contain(LegId));
+        }
+
+        [Test]
+        public void TheCharacterRootSetByHandIsWhereTheCollidersAreFound()
+        {
+            var deformer = Deformer(CookedSkirt(LegId));
+            var other = OtherCharacter();
+            var otherLeg = Leg(LegId, other);
+            deformer.CharacterRoot = other.Root.transform;
+
+            Assert.That(deformer.Activate(), Is.True);
+            Run(deformer, 20);
+
+            Assert.That(CountInside(deformer, otherLeg), Is.EqualTo(0));
+            Assert.That(_warnings, Is.Empty);
+        }
+
+        [Test]
+        public void TheParentAnimatorIsTheCharacterRootWhenNoneIsSet()
+        {
+            var group = Track(new GameObject("Characters"));
+            var character = new GameObject("Character");
+            character.transform.SetParent(group.transform, false);
+            character.AddComponent<Animator>();
+            var child = new GameObject("Child");
+            child.transform.SetParent(character.transform, false);
+
+            Assert.That(ClothCollider.CharacterRootOf(child.transform), Is.SameAs(character.transform));
+            Assert.That(ClothCollider.CharacterRootOf(group.transform), Is.SameAs(group.transform));
+        }
+
+        [Test]
+        public void TheBlendShapeWeightsOfTheSkinnedMeshMoveTheVerticesOutsideTheCloth()
+        {
+            var mesh = ClothTestMeshes.CreateSkirt();
+            var lift = new Vector3[mesh.vertexCount];
+            var higherLift = new Vector3[mesh.vertexCount];
+            for (var vertex = 0; vertex < lift.Length; vertex++)
+            {
+                lift[vertex] = new Vector3(0f, 0.1f, 0f);
+                higherLift[vertex] = new Vector3(0f, 0.3f, 0f);
+            }
+
+            mesh.AddBlendShapeFrame("lift", 50f, lift, null, null);
+            mesh.AddBlendShapeFrame("lift", 100f, higherLift, null, null);
+            _rig = ClothTestMeshes.CreateRig(mesh);
+            var setting = Track(ScriptableObject.CreateInstance<ClothSetting>());
+            setting.Mesh = mesh;
+            var front = HalfSkirt("front", mesh, true);
+            front.Collision.SelfCollision = false;
+            setting.SetParts(new[] { front });
+            ClothCooker.Cook(setting);
+            var deformer = Deformer(setting);
+            Assert.That(deformer.Activate(), Is.True);
+            // 後ろ半分の裾の頂点は揺らす三角形に入らず、骨とブレンドシェイプだけで動く。
+            var back = ClothTestMeshes.VertexIndex(Rings, Segments * 3 / 4, Segments);
+            var rest = mesh.vertices[back];
+
+            deformer.Advance(Frame);
+            Assert.That(Vector3.Distance(deformer.DeformedMesh.vertices[back], rest), Is.LessThan(Tolerance));
+
+            // 最初のフレームまでは 0 から伸ばし、その先は 2 つのフレームの間を取る。
+            var expected = new[] { (25f, 0.05f), (50f, 0.1f), (75f, 0.2f), (100f, 0.3f), (0f, 0f) };
+            foreach (var (weight, height) in expected)
+            {
+                _rig.Renderer.SetBlendShapeWeight(0, weight);
+                deformer.Advance(Frame);
+                var moved = deformer.DeformedMesh.vertices[back];
+                Assert.That(Vector3.Distance(moved, rest + new Vector3(0f, height, 0f)), Is.LessThan(Tolerance), $"weight {weight}");
+            }
+        }
+
+        [Test]
+        public void HidingTheClothWhileItMovesIsKeptAfterDeactivating()
+        {
+            var deformer = Deformer(CookedSkirt());
+            Assert.That(deformer.Activate(), Is.True);
+            deformer.Advance(Frame);
+            Assert.That(deformer.ForceRenderingOff, Is.False);
+            Assert.That(deformer.ClothRenderer.forceRenderingOff, Is.False);
+
+            deformer.ForceRenderingOff = true;
+
+            Assert.That(deformer.ForceRenderingOff, Is.True);
+            Assert.That(deformer.ClothRenderer.forceRenderingOff, Is.True);
+            Assert.That(_rig.Renderer.forceRenderingOff, Is.True);
+            deformer.Advance(Frame);
+            Assert.That(deformer.ClothRenderer.forceRenderingOff, Is.True);
+
+            deformer.Deactivate();
+
+            Assert.That(_rig.Renderer.forceRenderingOff, Is.True);
+            Assert.That(deformer.ForceRenderingOff, Is.True);
+            deformer.ForceRenderingOff = false;
+            Assert.That(_rig.Renderer.forceRenderingOff, Is.False);
+        }
+
+        [Test]
+        public void ShowingTheSkinnedMeshWhileTheClothMovesShowsTheCloth()
+        {
+            var deformer = Deformer(CookedSkirt());
+            _rig.Renderer.forceRenderingOff = true;
+            Assert.That(deformer.Activate(), Is.True);
+            deformer.Advance(Frame);
+            Assert.That(deformer.ClothRenderer.forceRenderingOff, Is.True);
+
+            _rig.Renderer.forceRenderingOff = false;
+            deformer.Advance(Frame);
+
+            Assert.That(deformer.ClothRenderer.forceRenderingOff, Is.False);
+            Assert.That(deformer.ForceRenderingOff, Is.False);
+            Assert.That(_rig.Renderer.forceRenderingOff, Is.True);
+
+            deformer.Deactivate();
+
+            Assert.That(_rig.Renderer.forceRenderingOff, Is.False);
+        }
+
+        [Test]
+        public void StoppingRightAfterShowingTheSkinnedMeshLeavesItShown()
+        {
+            var deformer = Deformer(CookedSkirt());
+            _rig.Renderer.forceRenderingOff = true;
+            Assert.That(deformer.Activate(), Is.True);
+
+            _rig.Renderer.forceRenderingOff = false;
+            deformer.Deactivate();
+
+            Assert.That(_rig.Renderer.forceRenderingOff, Is.False);
+        }
+
+        [Test]
         public void TheDefaultIsTheAsyncGpuSolver()
         {
             Assert.That(ClothDeformer.DefaultSolverKind, Is.EqualTo(ClothSolverKind.GpuAsync));
@@ -463,7 +607,36 @@ namespace GameKit.Cloth.Tests
 
         private ClothCollider Leg(string id)
         {
-            var collider = _rig.Bones[1].gameObject.AddComponent<ClothCollider>();
+            return Leg(id, _rig);
+        }
+
+        // 同じプレハブを 2 体並べた場合と同じく、同じ骨と同じ Id を持つキャラクターを同じ位置に置く。
+        private ClothTestRig OtherCharacter()
+        {
+            var other = ClothTestMeshes.CreateRig(ClothTestMeshes.CreateSkirt());
+            Track(other.Root);
+            Track(other.Mesh);
+            return other;
+        }
+
+        private static int CountInside(ClothDeformer deformer, ClothCollider collider)
+        {
+            var center = collider.GetWorldShape().Start;
+            var inside = 0;
+            foreach (var vertex in deformer.DeformedMesh.vertices)
+            {
+                if (Vector3.Distance(vertex, center) < collider.Radius)
+                {
+                    inside++;
+                }
+            }
+
+            return inside;
+        }
+
+        private static ClothCollider Leg(string id, ClothTestRig rig)
+        {
+            var collider = rig.Bones[1].gameObject.AddComponent<ClothCollider>();
             collider.Id = id;
             collider.Radius = 0.1f;
             collider.Center = new Vector3(0f, 0f, 0.32f);

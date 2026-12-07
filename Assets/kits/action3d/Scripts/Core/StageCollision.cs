@@ -150,7 +150,8 @@ namespace Action3D.Core
                     continue;
                 }
 
-                if (!(Get(box.Min, other) < Get(solid.Max, other) - Skin && Get(solid.Min, other) + Skin < Get(box.Max, other)))
+                if (!(WorldGeometry.Axis(box.Min, other) < WorldGeometry.Axis(solid.Max, other) - Skin
+                    && WorldGeometry.Axis(solid.Min, other) + Skin < WorldGeometry.Axis(box.Max, other)))
                 {
                     return false;
                 }
@@ -162,12 +163,9 @@ namespace Action3D.Core
         // 動く向きに、箱が solid に触れるまでの道のり (向き付き)。少しめり込んでいれば、押し戻す向きの小さな値になる。
         private static float Gap(Aabb3 box, Aabb3 solid, int axis, float direction)
         {
-            return direction > 0f ? Get(solid.Min, axis) - Get(box.Max, axis) : Get(solid.Max, axis) - Get(box.Min, axis);
-        }
-
-        private static float Get(Vector3 v, int axis)
-        {
-            return axis == 0 ? v.X : axis == 1 ? v.Y : v.Z;
+            return direction > 0f
+                ? WorldGeometry.Axis(solid.Min, axis) - WorldGeometry.Axis(box.Max, axis)
+                : WorldGeometry.Axis(solid.Max, axis) - WorldGeometry.Axis(box.Min, axis);
         }
     }
 }

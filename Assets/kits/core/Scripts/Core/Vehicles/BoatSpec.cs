@@ -22,6 +22,9 @@ namespace GameKit.Core
         public const float DefaultTurnSpeed = 3f;
         public const float DefaultTurnResponsiveness = 2f;
 
+        // これより遅ければ、後ろへのスロットルで舵を後退向きに切り替える。止まり切るまで待つと、ほぼ止まった船が後ろへ曲がり出せないため。
+        public const float DefaultDirectionChangeSpeed = 0.5f;
+
         public const int HullPointCount = 4;
 
         public BoatSpec(
@@ -39,7 +42,8 @@ namespace GameKit.Core
             float maxReverseSpeed = DefaultMaxReverseSpeed,
             float turnRate = DefaultTurnRate,
             float turnSpeed = DefaultTurnSpeed,
-            float turnResponsiveness = DefaultTurnResponsiveness)
+            float turnResponsiveness = DefaultTurnResponsiveness,
+            float directionChangeSpeed = DefaultDirectionChangeSpeed)
         {
             SpecGuard.PositiveFinite(mass, nameof(mass));
             SpecGuard.PositiveFinite(length, nameof(length));
@@ -66,6 +70,7 @@ namespace GameKit.Core
             SpecGuard.NonNegativeFinite(turnRate, nameof(turnRate));
             SpecGuard.PositiveFinite(turnSpeed, nameof(turnSpeed));
             SpecGuard.NonNegativeFinite(turnResponsiveness, nameof(turnResponsiveness));
+            SpecGuard.NonNegativeFinite(directionChangeSpeed, nameof(directionChangeSpeed));
 
             Mass = mass;
             Length = length;
@@ -82,6 +87,7 @@ namespace GameKit.Core
             TurnRate = turnRate;
             TurnSpeed = turnSpeed;
             TurnResponsiveness = turnResponsiveness;
+            DirectionChangeSpeed = directionChangeSpeed;
         }
 
         public static BoatSpec Default => new BoatSpec();
@@ -115,6 +121,8 @@ namespace GameKit.Core
         public float TurnSpeed { get; }
 
         public float TurnResponsiveness { get; }
+
+        public float DirectionChangeSpeed { get; }
 
         public Vector3 Propeller => new Vector3(0f, HullBottom, -Length / 2f);
 

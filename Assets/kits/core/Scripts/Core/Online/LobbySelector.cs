@@ -157,9 +157,10 @@ namespace GameKit.Core
             var full = false;
             var otherVersion = false;
             var broken = false;
+            var hash = JoinCode.Hash(code);
             foreach (var lobby in lobbies)
             {
-                if (lobby == null || !JoinCode.Matches(lobby.JoinCode, code))
+                if (lobby == null || hash == null || !string.Equals(lobby.JoinCodeHash, hash, StringComparison.Ordinal))
                 {
                     continue;
                 }

@@ -62,6 +62,17 @@ namespace Action3D.Core
             return Tag + " " + message + "; starting with no stars";
         }
 
+        public static string SaveLeftOut(string message)
+        {
+            return Tag + " " + message + "; reading the rest of the save without it";
+        }
+
+        public static string SaveNotWritten(string slot, int stars)
+        {
+            return Tag + " the save '" + slot + "' could not be read, so it is left as it is; playing on with " + Count(stars)
+                + " stars, but they are not kept";
+        }
+
         public static string Ended(Outcome outcome, double elapsedSeconds)
         {
             return Tag + " " + outcome + " in " + elapsedSeconds.ToString("0.00", CultureInfo.InvariantCulture) + "s";

@@ -119,7 +119,7 @@ namespace Shooter.Server.Tests
             Send(2, new VoteKickRequestMessage { TargetPlayerId = 4, InFavor = true });
             Step(_tickSeconds);
 
-            Assert.That(_control.Kicks, Is.EqualTo(new[] { (new ConnectionId(4), DisconnectNotice.VoteKickedReason) }));
+            Assert.That(_control.Kicks, Is.EqualTo(new[] { (new ConnectionId(4), Shooter.Protocol.MatchProtocol.DisconnectReasons.VoteKicked) }));
             Assert.That(VoteKickStates(4).Last().Outcome, Is.EqualTo(VoteKickOutcome.Passed), "the target hears the result before being cut");
             Assert.That(_match.TryGetPlayer(new ConnectionId(4), out _), Is.False);
             Assert.That(_match.IsBarred("device4"), Is.True, "the server refuses the account until the next match");
@@ -172,7 +172,7 @@ namespace Shooter.Server.Tests
 
             Step(5f);
 
-            Assert.That(_control.Kicks.Skip(1), Is.EqualTo(new[] { (new ConnectionId(3), DisconnectNotice.IdleKickedReason) }));
+            Assert.That(_control.Kicks.Skip(1), Is.EqualTo(new[] { (new ConnectionId(3), Shooter.Protocol.MatchProtocol.DisconnectReasons.IdleKicked) }));
             Assert.That(_match.TryGetPlayer(new ConnectionId(3), out _), Is.False);
             Assert.That(_match.IsBarred("device3"), Is.False, "an idle kick does not bar the rejoin");
             Assert.That(IdleWarnings(1), Is.Empty, "the players who keep moving are never warned");

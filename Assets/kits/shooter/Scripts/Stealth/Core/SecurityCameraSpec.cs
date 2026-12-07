@@ -28,6 +28,9 @@ namespace Shooter.Core
         // 天井近くに付けたカメラの真下に立てば届く距離。目 (レンズ) からプレイヤーの体の中心までで測る。
         public const float DefaultDisableRadius = 2.5f;
 
+        // 見る相手の候補を集めるのにシーンの StealthTarget をすべて見るので、毎フレームではなくこの間隔で集め直す。
+        public const float DefaultSearchIntervalSeconds = 0.25f;
+
         public static SecurityCameraSpec Default { get; } = new SecurityCameraSpec();
 
         // 気づきの視野を別に持たないのは、AwarenessMeter が視野の内外を Awareness.FieldOfViewDegrees で決めるので、2 つの値が食い違うとカメラの見える範囲が 1 つに決まらないため。
@@ -41,7 +44,8 @@ namespace Shooter.Core
             float disableHoldSeconds = DefaultDisableHoldSeconds,
             float disabledSeconds = DefaultDisabledSeconds,
             int maxHealth = DefaultMaxHealth,
-            float disableRadius = DefaultDisableRadius)
+            float disableRadius = DefaultDisableRadius,
+            float searchIntervalSeconds = DefaultSearchIntervalSeconds)
         {
             if (!(sweepDegrees >= 0f) || sweepDegrees > 360f)
             {
@@ -67,6 +71,7 @@ namespace Shooter.Core
             SpecGuard.PositiveFinite(disabledSeconds, nameof(disabledSeconds));
             SpecGuard.AtLeast(maxHealth, 1, nameof(maxHealth));
             SpecGuard.PositiveFinite(disableRadius, nameof(disableRadius));
+            SpecGuard.PositiveFinite(searchIntervalSeconds, nameof(searchIntervalSeconds));
 
             SweepDegrees = sweepDegrees;
             SweepDegreesPerSecond = sweepDegreesPerSecond;
@@ -78,6 +83,7 @@ namespace Shooter.Core
             DisabledSeconds = disabledSeconds;
             MaxHealth = maxHealth;
             DisableRadius = disableRadius;
+            SearchIntervalSeconds = searchIntervalSeconds;
         }
 
         public float SweepDegrees { get; }
@@ -90,5 +96,6 @@ namespace Shooter.Core
         public float DisabledSeconds { get; }
         public int MaxHealth { get; }
         public float DisableRadius { get; }
+        public float SearchIntervalSeconds { get; }
     }
 }

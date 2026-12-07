@@ -176,6 +176,25 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void AFailedLaunchKeepsIgnoringSaves()
+        {
+            var catalog = NewCatalog(Entry("Campaign01"));
+            CampaignLaunchSelection.IgnoreSaves();
+
+            LogAssert.Expect(LogType.Log, new Regex(@"^\[Campaign\] selected launch mission=Campaign01 difficulty=hard$"));
+            Assert.Throws<InvalidOperationException>(
+                () => CampaignLaunchSelection.Launch(
+                    catalog, "Campaign01", CampaignDifficulty.Hard, _ => throw new InvalidOperationException("load failed")));
+
+            Assert.That(CampaignLaunchSelection.IgnoresSaves, Is.True, "the play that stays does not start reading the save");
+            Assert.That(CampaignLaunchSelection.Current, Is.Null);
+
+            LogAssert.Expect(LogType.Log, new Regex(@"^\[Campaign\] selected launch mission=Campaign01 difficulty=hard$"));
+            CampaignLaunchSelection.Launch(catalog, "Campaign01", CampaignDifficulty.Hard, _ => { });
+            Assert.That(CampaignLaunchSelection.IgnoresSaves, Is.False, "a launch that loads reads the save");
+        }
+
+        [Test]
         public void LaunchingASceneOutsideBuildSettingsIsRefused()
         {
             const string notBuilt = "Assets/__not_in_build_settings__/NotBuilt.unity";

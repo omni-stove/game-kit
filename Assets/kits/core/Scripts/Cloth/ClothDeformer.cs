@@ -27,6 +27,9 @@ namespace GameKit.Cloth
         [SerializeField, Tooltip("GPU で解くときの Compute Shader。空の欄は Resources の既定を使う")]
         private ClothGpuShaders _gpuShaders = new ClothGpuShaders();
 
+        [SerializeField, Tooltip("ClothCollider を探すキャラクターの根。空の欄は親の Animator、無ければ一番上の親から探す")]
+        private Transform _characterRoot;
+
         private readonly HashSet<string> _warnings = new HashSet<string>(StringComparer.Ordinal);
         private readonly List<Material> _materials = new List<Material>();
         private readonly List<PartRuntime> _parts = new List<PartRuntime>();
@@ -61,6 +64,15 @@ namespace GameKit.Cloth
         private NativeArray<float3> _groupSums;
         private NativeArray<float3> _contactRestPositions;
         private NativeArray<float3> _contactPositions;
+
+        private BlendShape[] _blendShapes = Array.Empty<BlendShape>();
+        private float[] _appliedBlendWeights = Array.Empty<float>();
+        private Vector3[] _workVertices;
+        private Vector3[] _workNormals;
+        private Vector4[] _workTangents;
+        private Vector3[] _restVertices;
+        private Vector3[] _restNormals;
+        private Vector4[] _restTangents;
 
         public ClothSetting Setting
         {
@@ -102,6 +114,34 @@ namespace GameKit.Cloth
                 if (IsSimulating || (Application.isPlaying && isActiveAndEnabled))
                 {
                     Activate();
+                }
+            }
+        }
+
+        public Transform CharacterRoot
+        {
+            get => _characterRoot;
+            set
+            {
+                _characterRoot = value;
+                RefreshColliders();
+            }
+        }
+
+        // 揺らしている間は元の Renderer を forceRenderingOff で隠すので、元の Renderer の値では隠したいかを書けない。隠すときはここに書く。
+        public bool ForceRenderingOff
+        {
+            get => IsSimulating ? _sourceForcedOff : GetComponent<SkinnedMeshRenderer>().forceRenderingOff;
+            set
+            {
+                if (IsSimulating)
+                {
+                    _sourceForcedOff = value;
+                    SyncRenderer();
+                }
+                else
+                {
+                    GetComponent<SkinnedMeshRenderer>().forceRenderingOff = value;
                 }
             }
         }
@@ -228,6 +268,12 @@ namespace GameKit.Cloth
             _parts.Clear();
             if (_sourceHidden && _source != null)
             {
+                // 次の SyncRenderer の前に止めても、書かれた false を取りこぼさないため。
+                if (!_source.forceRenderingOff)
+                {
+                    _sourceForcedOff = false;
+                }
+
                 _source.forceRenderingOff = _sourceForcedOff;
             }
 
@@ -240,6 +286,14 @@ namespace GameKit.Cloth
             _mesh = null;
             _bones = null;
             _bindposes = null;
+            _blendShapes = Array.Empty<BlendShape>();
+            _appliedBlendWeights = Array.Empty<float>();
+            _workVertices = null;
+            _workNormals = null;
+            _workTangents = null;
+            _restVertices = null;
+            _restNormals = null;
+            _restTangents = null;
             DisposeIfCreated(ref _worldSkin);
             DisposeIfCreated(ref _localSkin);
             DisposeIfCreated(ref _weightStarts);
@@ -259,7 +313,7 @@ namespace GameKit.Cloth
             DisposeIfCreated(ref _contactPositions);
         }
 
-        // ClothCollider はシーンに後から置かれることもあるので、置いた側から呼び直せるようにする。
+        // ClothCollider はキャラクターに後から付けられることもあるので、付けた側から呼び直せるようにする。
         public void RefreshColliders()
         {
             if (!IsSimulating)
@@ -267,7 +321,8 @@ namespace GameKit.Cloth
                 return;
             }
 
-            var found = Object.FindObjectsByType<ClothCollider>(FindObjectsInactive.Include);
+            var found = new List<ClothCollider>();
+            ClothCollider.CollectUnder(_characterRoot != null ? _characterRoot : ClothCollider.CharacterRootOf(transform), found);
             foreach (var part in _parts)
             {
                 part.Colliders.Clear();
@@ -285,7 +340,7 @@ namespace GameKit.Cloth
 
                     if (!matched)
                     {
-                        WarnOnce($"'{name}' part '{part.Part.Id}' uses collider '{id}' but no ClothCollider has that id");
+                        WarnOnce($"'{name}' part '{part.Part.Id}' uses collider '{id}' but no ClothCollider in its character has that id");
                     }
                 }
 
@@ -311,6 +366,7 @@ namespace GameKit.Cloth
                 return;
             }
 
+            ApplyBlendShapes();
             float4x4 localToWorld = transform.localToWorldMatrix;
             var canStep = math.abs(math.determinant(localToWorld)) > float.Epsilon;
             if (ActiveSolverKind == ClothSolverKind.Cpu)
@@ -549,6 +605,7 @@ namespace GameKit.Cloth
             // GPU の部位は作るときにこのメッシュの頂点バッファを掴むので、部位より先に作る。
             _mesh = Instantiate(source);
             _mesh.hideFlags = HideFlags.HideAndDontSave;
+            // MeshRenderer はブレンドシェイプを描かないので、写しからは外し、元の Renderer の重みを骨で動かす前の形に CPU で足す。
             _mesh.ClearBlendShapes();
             _mesh.MarkDynamic();
 
@@ -569,6 +626,7 @@ namespace GameKit.Cloth
             _positions = new NativeArray<float3>(vertexCount, Allocator.Persistent);
             _normals = new NativeArray<float3>(_hasNormals ? vertexCount : 0, Allocator.Persistent);
             _tangents = new NativeArray<float4>(_hasTangents ? vertexCount : 0, Allocator.Persistent);
+            ReadBlendShapes(source);
 
             var normalGroups = new int[vertexCount];
             for (var i = 0; i < normalGroups.Length; i++)
@@ -631,6 +689,149 @@ namespace GameKit.Cloth
             _source.forceRenderingOff = true;
             _sourceHidden = true;
             SyncRenderer();
+        }
+
+        private void ReadBlendShapes(Mesh source)
+        {
+            var shapeCount = source.blendShapeCount;
+            if (shapeCount == 0)
+            {
+                return;
+            }
+
+            var vertexCount = source.vertexCount;
+            _restVertices = source.vertices;
+            _restNormals = _hasNormals ? source.normals : null;
+            _restTangents = _hasTangents ? source.tangents : null;
+            _workVertices = new Vector3[vertexCount];
+            _workNormals = _hasNormals ? new Vector3[vertexCount] : null;
+            _workTangents = _hasTangents ? new Vector4[vertexCount] : null;
+            _blendShapes = new BlendShape[shapeCount];
+            _appliedBlendWeights = new float[shapeCount];
+            var denseVertices = new Vector3[vertexCount];
+            var denseNormals = new Vector3[vertexCount];
+            var denseTangents = new Vector3[vertexCount];
+            for (var shape = 0; shape < shapeCount; shape++)
+            {
+                var frameCount = source.GetBlendShapeFrameCount(shape);
+                var blend = new BlendShape(frameCount);
+                for (var frame = 0; frame < frameCount; frame++)
+                {
+                    blend.Weights[frame] = source.GetBlendShapeFrameWeight(shape, frame);
+                    source.GetBlendShapeFrameVertices(shape, frame, denseVertices, denseNormals, denseTangents);
+                    var count = 0;
+                    for (var v = 0; v < vertexCount; v++)
+                    {
+                        if (denseVertices[v] != Vector3.zero || denseNormals[v] != Vector3.zero || denseTangents[v] != Vector3.zero)
+                        {
+                            count++;
+                        }
+                    }
+
+                    var indices = new int[count];
+                    var vertices = new Vector3[count];
+                    var normals = new Vector3[count];
+                    var tangents = new Vector3[count];
+                    var at = 0;
+                    for (var v = 0; v < vertexCount; v++)
+                    {
+                        if (denseVertices[v] == Vector3.zero && denseNormals[v] == Vector3.zero && denseTangents[v] == Vector3.zero)
+                        {
+                            continue;
+                        }
+
+                        indices[at] = v;
+                        vertices[at] = denseVertices[v];
+                        normals[at] = denseNormals[v];
+                        tangents[at] = denseTangents[v];
+                        at++;
+                    }
+
+                    blend.Indices[frame] = indices;
+                    blend.Vertices[frame] = vertices;
+                    blend.Normals[frame] = normals;
+                    blend.Tangents[frame] = tangents;
+                }
+
+                _blendShapes[shape] = blend;
+            }
+        }
+
+        // 重みが変わらない間は前の形を使い回し、表情を動かしていないキャラクターに毎フレーム頂点を足し直させない。
+        private void ApplyBlendShapes()
+        {
+            if (_blendShapes.Length == 0)
+            {
+                return;
+            }
+
+            var changed = false;
+            for (var shape = 0; shape < _blendShapes.Length; shape++)
+            {
+                var weight = _source.GetBlendShapeWeight(shape);
+                if (weight != _appliedBlendWeights[shape])
+                {
+                    _appliedBlendWeights[shape] = weight;
+                    changed = true;
+                }
+            }
+
+            if (!changed)
+            {
+                return;
+            }
+
+            var vertices = _workVertices;
+            var normals = _hasNormals ? _workNormals : null;
+            var tangents = _hasTangents ? _workTangents : null;
+            Array.Copy(_restVertices, vertices, vertices.Length);
+            if (normals != null)
+            {
+                Array.Copy(_restNormals, normals, normals.Length);
+            }
+
+            if (tangents != null)
+            {
+                Array.Copy(_restTangents, tangents, tangents.Length);
+            }
+
+            for (var shape = 0; shape < _blendShapes.Length; shape++)
+            {
+                var weight = _appliedBlendWeights[shape];
+                if (weight == 0f)
+                {
+                    continue;
+                }
+
+                var blend = _blendShapes[shape];
+                blend.Blend(weight, out var lower, out var lowerAmount, out var upper, out var upperAmount);
+                blend.AddFrame(lower, lowerAmount, vertices, normals, tangents);
+                if (upper >= 0)
+                {
+                    blend.AddFrame(upper, upperAmount, vertices, normals, tangents);
+                }
+            }
+
+            for (var v = 0; v < vertices.Length; v++)
+            {
+                _bindPositions[v] = vertices[v];
+            }
+
+            if (_hasNormals)
+            {
+                for (var v = 0; v < normals.Length; v++)
+                {
+                    _bindNormals[v] = normals[v];
+                }
+            }
+
+            if (_hasTangents)
+            {
+                for (var v = 0; v < tangents.Length; v++)
+                {
+                    _bindTangents[v] = tangents[v];
+                }
+            }
         }
 
         // 部位ごとに別のソルバーで解くので、自己衝突を解く部位の粒子を 1 つの配列に並べ、各部位にはほかの部位の三角形だけを渡す。
@@ -763,6 +964,14 @@ namespace GameKit.Cloth
             _source.GetSharedMaterials(_materials);
             target.SetSharedMaterials(_materials);
             target.enabled = _source.enabled;
+            // 隠している間に元の Renderer へ false を書かれたら、見せたいと受け取って隠し直す。true は隠している値と見分けられないので ForceRenderingOff で受ける。
+            if (!_source.forceRenderingOff)
+            {
+                _sourceForcedOff = false;
+                _source.forceRenderingOff = true;
+            }
+
+            target.forceRenderingOff = _sourceForcedOff;
             target.shadowCastingMode = _source.shadowCastingMode;
             target.receiveShadows = _source.receiveShadows;
             target.lightProbeUsage = _source.lightProbeUsage;
@@ -899,6 +1108,84 @@ namespace GameKit.Cloth
             }
 
             array = default;
+        }
+
+        private sealed class BlendShape
+        {
+            public BlendShape(int frameCount)
+            {
+                Weights = new float[frameCount];
+                Indices = new int[frameCount][];
+                Vertices = new Vector3[frameCount][];
+                Normals = new Vector3[frameCount][];
+                Tangents = new Vector3[frameCount][];
+            }
+
+            public float[] Weights { get; }
+
+            // 差分が 0 でない頂点だけを持つので、Indices と Vertices・Normals・Tangents は同じ並びの添字で対応する。
+            public int[][] Indices { get; }
+
+            public Vector3[][] Vertices { get; }
+
+            public Vector3[][] Normals { get; }
+
+            public Vector3[][] Tangents { get; }
+
+            // SkinnedMeshRenderer と同じく、最初のフレームまでは 0 から伸ばし、その先は前後のフレームの間を取る。
+            public void Blend(float weight, out int lower, out float lowerAmount, out int upper, out float upperAmount)
+            {
+                var last = Weights.Length - 1;
+                if (last == 0 || weight <= Weights[0])
+                {
+                    lower = 0;
+                    lowerAmount = Weights[0] != 0f ? weight / Weights[0] : 0f;
+                    upper = -1;
+                    upperAmount = 0f;
+                    return;
+                }
+
+                var frame = 0;
+                while (frame < last - 1 && weight > Weights[frame + 1])
+                {
+                    frame++;
+                }
+
+                var span = Weights[frame + 1] - Weights[frame];
+                var t = span > 0f ? (weight - Weights[frame]) / span : 1f;
+                lower = frame;
+                lowerAmount = 1f - t;
+                upper = frame + 1;
+                upperAmount = t;
+            }
+
+            public void AddFrame(int frame, float amount, Vector3[] vertices, Vector3[] normals, Vector4[] tangents)
+            {
+                if (amount == 0f)
+                {
+                    return;
+                }
+
+                var indices = Indices[frame];
+                var deltaVertices = Vertices[frame];
+                var deltaNormals = Normals[frame];
+                var deltaTangents = Tangents[frame];
+                for (var i = 0; i < indices.Length; i++)
+                {
+                    var v = indices[i];
+                    vertices[v] += deltaVertices[i] * amount;
+                    if (normals != null)
+                    {
+                        normals[v] += deltaNormals[i] * amount;
+                    }
+
+                    if (tangents != null)
+                    {
+                        var delta = deltaTangents[i] * amount;
+                        tangents[v] += new Vector4(delta.x, delta.y, delta.z, 0f);
+                    }
+                }
+            }
         }
 
         private sealed class PartRuntime : IDisposable

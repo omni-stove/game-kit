@@ -32,8 +32,13 @@ namespace GameKit.Runtime.Tests
         [TestCase(null, 0.001f, "stickDeadzone(min=0.001)")]
         [TestCase(null, 0f, "stickDeadzone(min=0.0001)")]
         [TestCase("invertVector2", 0.3f, "stickDeadzone(min=0.3),invertVector2")]
-        [TestCase("invertVector2, stickDeadzone(min=0.1,max=0.9) ,scaleVector2(x=2,y=3)", 0.3f, "stickDeadzone(min=0.3),invertVector2,scaleVector2(x=2,y=3)")]
+        [TestCase("invertVector2, stickDeadzone(min=0.1,max=0.9) ,scaleVector2(x=2,y=3)", 0.3f, "stickDeadzone(min=0.3,max=0.9),invertVector2,scaleVector2(x=2,y=3)")]
         [TestCase("StickDeadzone", 0.4f, "stickDeadzone(min=0.4)")]
+        [TestCase("stickDeadzone(max=0.85)", 0f, "stickDeadzone(min=0.0001,max=0.85)")]
+        [TestCase("stickDeadzone( MAX = 0.8 , min=0.2)", 0.25f, "stickDeadzone(min=0.25,max=0.8)")]
+        [TestCase("stickDeadzone(min=0.1,max=0.9)", 0.9f, "stickDeadzone(min=0.9)")]
+        [TestCase("stickDeadzone(min=0.1,max=0)", 0.2f, "stickDeadzone(min=0.2)")]
+        [TestCase("stickDeadzone(min=0.1,max=abc)", 0.2f, "stickDeadzone(min=0.2)")]
         public void ProcessorsPutTheDeadzoneFirstAndReplaceAnEarlierOne(string baseProcessors, float deadzone, string expected)
         {
             Assert.That(StickDeadzoneApplier.ProcessorsFor(baseProcessors, deadzone), Is.EqualTo(expected));

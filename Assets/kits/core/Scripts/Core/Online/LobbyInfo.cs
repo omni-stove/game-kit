@@ -104,7 +104,7 @@ namespace GameKit.Core
 
         public bool IsPrivate => TryGetNumber(ServerLobby.PrivateKey, out var value) && value != 0;
 
-        public string JoinCode => TryGetText(ServerLobby.JoinCodeKey, out var value) ? value : null;
+        public string JoinCodeHash => TryGetText(ServerLobby.JoinCodeHashKey, out var value) ? value : null;
 
         public int? SkillAverage =>
             TryGetNumber(ServerLobby.SkillAverageKey, out var value) && value >= int.MinValue && value <= int.MaxValue

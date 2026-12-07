@@ -99,6 +99,21 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void AsksTheLobbyServiceOnlyForServersWithTheCodeHash()
+        {
+            Begin(" abc234 ");
+            _backend.CompleteLogin(_self);
+
+            Assert.That(_backend.SearchedEqualTo, Has.Count.EqualTo(1));
+            var filter = _backend.SearchedEqualTo[0];
+            Assert.That(filter.Key, Is.EqualTo(ServerLobby.JoinCodeHashKey));
+            Assert.That(filter.IsText, Is.True);
+            Assert.That(filter.Text, Is.EqualTo(JoinCode.Hash(_code)));
+            Assert.That(filter.Text, Does.Not.Contain(_code));
+            Assert.That(_backend.SearchedMax, Is.EqualTo(LobbyLaunchOptions.MaxSearchResults));
+        }
+
+        [Test]
         public void TheFoundCodeGoesIntoTheConnectionPayloadNextToThePartyAndSkill()
         {
             Begin("abc234");
@@ -510,11 +525,20 @@ namespace GameKit.Core.Tests
                 _login = done;
             }
 
+            public IReadOnlyList<LobbyAttribute> SearchedEqualTo { get; private set; }
+
             public void SearchLobbies(string bucketId, int maxResults, Action<IReadOnlyList<LobbyInfo>, string> done)
+            {
+                SearchLobbies(bucketId, maxResults, Array.Empty<LobbyAttribute>(), done);
+            }
+
+            public void SearchLobbies(
+                string bucketId, int maxResults, IReadOnlyList<LobbyAttribute> equalTo, Action<IReadOnlyList<LobbyInfo>, string> done)
             {
                 Searches++;
                 SearchedBucket = bucketId;
                 SearchedMax = maxResults;
+                SearchedEqualTo = equalTo;
                 _search = done;
             }
 

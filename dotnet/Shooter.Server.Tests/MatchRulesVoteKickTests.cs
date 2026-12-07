@@ -62,7 +62,7 @@ namespace Shooter.Server.Tests
 
             Assert.That(_module.ServerVoteKickBallot(2, 3, true), Is.EqualTo(VoteKickBallot.Cast));
 
-            Assert.That(_control.Kicks, Is.EqualTo(new[] { (new ConnectionId(3), DisconnectNotice.VoteKickedReason) }));
+            Assert.That(_control.Kicks, Is.EqualTo(new[] { (new ConnectionId(3), Shooter.Protocol.MatchProtocol.DisconnectReasons.VoteKicked) }));
             var decided = States(3).Last();
             Assert.That(decided.Outcome, Is.EqualTo(VoteKickOutcome.Passed), "the target learns the result before being cut");
             Assert.That(decided.YesVotes, Is.EqualTo(2));

@@ -19,7 +19,9 @@ namespace GameKit.Core
             }
 
             // 最も大きい番号を付けても、どの OS のファイル名にも通る名前になるかで確かめる。
-            if (!SaveSlotInfoSlots.IsValidBodySlot(slotPrefix + SlotCount.ToString(CultureInfo.InvariantCulture)))
+            // 1 番も確かめるのは、"-backup" で終わる接頭辞が小さい番号でだけ世代の名前と重なるため。
+            if (!SaveSlotInfoSlots.IsValidBodySlot(slotPrefix + "1")
+                || !SaveSlotInfoSlots.IsValidBodySlot(slotPrefix + SlotCount.ToString(CultureInfo.InvariantCulture)))
             {
                 throw new ArgumentException(
                     "slotPrefix must be letters, digits, '_' or '-' and short enough to add the slot number: '" + slotPrefix + "'", nameof(slotPrefix));

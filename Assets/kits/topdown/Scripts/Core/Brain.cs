@@ -29,6 +29,8 @@ namespace TopDown.Core
         public const float DefaultTargetDistance = 12f;
         public const float DefaultHealthFraction = 0.5f;
         public const float DefaultDashSeconds = 0.4f;
+        public const float DefaultStopRangeFraction = 0.8f;
+        public const float DefaultDashSpeedMultiplier = 2f;
 
         public static BehaviorVocabulary Vocabulary { get; } = new BehaviorVocabulary(
             "a top-down enemy",
@@ -106,7 +108,7 @@ namespace TopDown.Core
 
             handlers.AddAction(Chase, (context, args) =>
             {
-                if (game.DistanceToPlayer(enemy) <= args.GetFloat(StopDistanceArg, enemy.Spec.Attack.Range * 0.8f))
+                if (game.DistanceToPlayer(enemy) <= args.GetFloat(StopDistanceArg, enemy.Spec.Attack.Range * DefaultStopRangeFraction))
                 {
                     enemy.Halt();
                 }
@@ -168,7 +170,7 @@ namespace TopDown.Core
                     if (!dashing)
                     {
                         var offset = game.Player.Position - enemy.Position;
-                        var speed = args.GetFloat(SpeedArg, enemy.Spec.MoveSpeed * 2f);
+                        var speed = args.GetFloat(SpeedArg, enemy.Spec.MoveSpeed * DefaultDashSpeedMultiplier);
                         var seconds = args.GetFloat(SecondsArg, DefaultDashSeconds);
                         if (enemy.IsAttacking || !enemy.BeginDash(toward ? offset : -offset, speed, seconds))
                         {

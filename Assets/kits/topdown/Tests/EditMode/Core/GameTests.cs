@@ -209,7 +209,7 @@ namespace TopDown.Core.Tests
         [Test]
         public void ASwingMissesTheEnemyBehind()
         {
-            var game = Started(Make(new[] { Room("only", At(DummyKind, 0f, -6.5f)) }, new[] { Dummy(30) }));
+            var game = Started(Make(new[] { Room("only", At(DummyKind, 0f, -6f)) }, new[] { Dummy(30) }));
 
             game.Step(new InputFrame(System.Numerics.Vector2.Zero, false, true), _frame);
             Run(game, InputFrame.None, 0.2f);

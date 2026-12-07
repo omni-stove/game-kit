@@ -247,6 +247,23 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void ABodyNamedLikeABackupGenerationIsRefusedAndLeavesTheOtherSaveAlone()
+        {
+            var bundle = Create();
+            bundle.Write("save", "body-1", new WorldStateLedger());
+            bundle.Write("save", "body-2", new WorldStateLedger());
+            var before = new Dictionary<string, string>(_inner.Slots);
+
+            Assert.That(_inner.Slots["save-backup1"], Is.EqualTo("body-1"));
+            Assert.Throws<ArgumentException>(() => bundle.Write("save-backup1", "body-3", new WorldStateLedger()));
+            Assert.Throws<ArgumentException>(() => bundle.TryRead("save-backup1", out _, out _));
+            Assert.Throws<ArgumentException>(() => bundle.Delete("save-backup1"));
+            Assert.Throws<ArgumentException>(() => SaveBundle.WorldStateSlot("save-backup1"));
+            Assert.That(SaveBundle.TryGetBodySlotOfWorldState("save-backup1.world", out _), Is.False);
+            Assert.That(_inner.Slots, Is.EqualTo(before));
+        }
+
+        [Test]
         public void OnlyALedgerCountsAsAReadableWorldState()
         {
             Assert.That(SaveBundle.IsReadableWorldState("{\"version\":1,\"entries\":[]}"), Is.True);

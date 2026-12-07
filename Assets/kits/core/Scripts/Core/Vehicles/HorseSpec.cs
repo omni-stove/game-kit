@@ -18,6 +18,10 @@ namespace GameKit.Core
         public const float DefaultWalkThreshold = 0.2f;
         public const float DefaultTrotThreshold = 2.5f;
         public const float DefaultCanterThreshold = 6f;
+        public const float DefaultWalkThrottle = 0.5f;
+
+        // これより速く逆へ進んでいる間は、逆向きの入力を止まる指示として扱う。前へ駆けている馬がその場で後ずさりを始めないため。
+        public const float DefaultDirectionChangeSpeed = 0.5f;
 
         public const float MaxSlopeAngleLimit = 90f;
 
@@ -35,7 +39,9 @@ namespace GameKit.Core
             float maxSlopeAngle = DefaultMaxSlopeAngle,
             float walkThreshold = DefaultWalkThreshold,
             float trotThreshold = DefaultTrotThreshold,
-            float canterThreshold = DefaultCanterThreshold)
+            float canterThreshold = DefaultCanterThreshold,
+            float walkThrottle = DefaultWalkThrottle,
+            float directionChangeSpeed = DefaultDirectionChangeSpeed)
         {
             SpecGuard.PositiveFinite(mass, nameof(mass));
             SpecGuard.PositiveFinite(walkSpeed, nameof(walkSpeed));
@@ -99,6 +105,14 @@ namespace GameKit.Core
                 throw new ArgumentOutOfRangeException(nameof(canterThreshold), canterThreshold, $"canterThreshold must not exceed canterSpeed {canterSpeed}");
             }
 
+            // 1 を除くのは、スロットルを入れ切っても Walk の最高速度で止まり、Trot の最高速度へ届かなくなるため。
+            if (!(walkThrottle > 0f && walkThrottle < 1f))
+            {
+                throw new ArgumentOutOfRangeException(nameof(walkThrottle), walkThrottle, "walkThrottle must be greater than 0 and less than 1");
+            }
+
+            SpecGuard.NonNegativeFinite(directionChangeSpeed, nameof(directionChangeSpeed));
+
             Mass = mass;
             WalkSpeed = walkSpeed;
             TrotSpeed = trotSpeed;
@@ -113,6 +127,8 @@ namespace GameKit.Core
             WalkThreshold = walkThreshold;
             TrotThreshold = trotThreshold;
             CanterThreshold = canterThreshold;
+            WalkThrottle = walkThrottle;
+            DirectionChangeSpeed = directionChangeSpeed;
         }
 
         public static HorseSpec Default => new HorseSpec();
@@ -144,5 +160,9 @@ namespace GameKit.Core
         public float TrotThreshold { get; }
 
         public float CanterThreshold { get; }
+
+        public float WalkThrottle { get; }
+
+        public float DirectionChangeSpeed { get; }
     }
 }

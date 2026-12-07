@@ -20,9 +20,6 @@ namespace GameKit.Core
 
     public static class CarDrive
     {
-        // これより遅ければ、進む向きと逆のアクセルをブレーキでなく切り返しとして扱う。止まり切るまで待つと、ほぼ止まった車が動き出せないため。
-        public const float DirectionChangeSpeed = 0.5f;
-
         public const int ThrottleAxis = 0;
 
         public const int SteerAxis = 1;
@@ -50,7 +47,8 @@ namespace GameKit.Core
             var throttle = input[ThrottleAxis];
             if (throttle != 0f)
             {
-                var opposing = (throttle > 0f && forwardSpeed < -DirectionChangeSpeed) || (throttle < 0f && forwardSpeed > DirectionChangeSpeed);
+                var turnaround = spec.DirectionChangeSpeed;
+                var opposing = (throttle > 0f && forwardSpeed < -turnaround) || (throttle < 0f && forwardSpeed > turnaround);
                 if (opposing)
                 {
                     brake = Math.Max(brake, Math.Abs(throttle) * spec.BrakeTorque);

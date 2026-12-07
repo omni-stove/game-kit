@@ -69,16 +69,17 @@ namespace GameKit.Cloth.Editor.Tests
         }
 
         [Test]
-        public void OnlyTheClothSkirtHasLegCollidersAndItsPartUsesThem()
+        public void BothSkirtsHaveTheSameLegCollidersAndTheClothPartUsesThem()
         {
             _deformer = ClothDemoBuilder.PopulateScene(_scene, _mesh, _setting);
             var roots = _scene.GetRootGameObjects();
             var plain = roots.Single(root => root.name == ClothDemoBuilder.PlainName);
             var cloth = roots.Single(root => root.name == ClothDemoBuilder.ClothName);
 
-            Assert.That(plain.GetComponentsInChildren<ClothCollider>(true), Is.Empty);
+            var plainIds = plain.GetComponentsInChildren<ClothCollider>(true).Select(collider => collider.Id).OrderBy(id => id, StringComparer.Ordinal);
             var ids = cloth.GetComponentsInChildren<ClothCollider>(true).Select(collider => collider.Id).OrderBy(id => id, StringComparer.Ordinal);
             Assert.That(ids, Is.EqualTo(new[] { ClothDemoBuilder.LeftLegColliderId, ClothDemoBuilder.RightLegColliderId }));
+            Assert.That(plainIds, Is.EqualTo(ids));
             Assert.That(_setting.Parts, Has.Count.EqualTo(1));
             Assert.That(_setting.Parts[0].Collision.ColliderIds, Is.EquivalentTo(ids));
         }
@@ -168,6 +169,9 @@ namespace GameKit.Cloth.Editor.Tests
         {
             Assert.That(ClothDemoBuilder.SkirtMeshPath("Assets/Demo/Skirt.unity"), Is.EqualTo("Assets/Demo/ClothDemoSkirt.asset"));
             Assert.That(ClothDemoBuilder.SettingPath("Assets/Demo/Skirt.unity"), Is.EqualTo("Assets/Demo/ClothDemoSkirt_skirt.asset"));
+            Assert.Throws<ArgumentException>(() => ClothDemoBuilder.SkirtMeshPath("Packages/Demo/Skirt.unity"));
+            Assert.Throws<ArgumentException>(() => ClothDemoBuilder.SettingPath("Assets/Demo/../Skirt.unity"));
+            Assert.Throws<ArgumentException>(() => ClothDemoBuilder.BuildScene("Assets/Demo/Skirt.asset"));
         }
 
         [Test]

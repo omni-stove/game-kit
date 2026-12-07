@@ -45,6 +45,11 @@ namespace TopDown.Core.Tests
             AssertSameAttack(spec.Attack, expected.Attack, "player");
             Assert.That(spec.TimeLimitSeconds, Is.EqualTo(expected.TimeLimitSeconds));
             Assert.That(spec.CameraOffset, Is.EqualTo(expected.CameraOffset));
+            Assert.That(spec.HealthBar, Is.Not.SameAs(expected.HealthBar), "tuning.json writes the health bar out");
+            Assert.That(spec.HealthBar.Width, Is.EqualTo(expected.HealthBar.Width));
+            Assert.That(spec.HealthBar.Height, Is.EqualTo(expected.HealthBar.Height));
+            Assert.That(spec.HealthBar.Depth, Is.EqualTo(expected.HealthBar.Depth));
+            Assert.That(spec.HealthBar.Gap, Is.EqualTo(expected.HealthBar.Gap));
             Assert.That(spec.ScorePerRoom, Is.EqualTo(expected.ScorePerRoom));
             Assert.That(spec.StepsPerSecond, Is.EqualTo(expected.StepsPerSecond));
             Assert.That(spec.MaxStepsPerFrame, Is.EqualTo(expected.MaxStepsPerFrame));

@@ -259,7 +259,7 @@ namespace Shooter.Server
         private void Remove(ulong peerId, string reason)
         {
             _context.Log.WriteLine(_tag + "removing peer id=" + Id(peerId) + ": " + reason);
-            _context.Control.Kick(new ConnectionId(peerId), DisconnectNotice.RejectedReason(AntiCheatSettings.RejectedDetail), "anti-cheat: " + reason);
+            _context.Control.Kick(new ConnectionId(peerId), MatchProtocol.DisconnectReasons.Rejected(AntiCheatSettings.RejectedDetail), "anti-cheat: " + reason);
 
             // 切断がモジュールに伝わるのは今の tick の後なので、ここで忘れて登録を外す
             Forget(peerId);

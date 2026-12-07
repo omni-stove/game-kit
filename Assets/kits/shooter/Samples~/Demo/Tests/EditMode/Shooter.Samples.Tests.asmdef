@@ -15,6 +15,7 @@
         "Shooter.Core.Vehicle",
         "Shooter.Campaign.Core",
         "Shooter.Stealth.Core",
+        "Shooter.Protocol",
         "Shooter.Runtime",
         "Shooter.Interaction",
         "Shooter.Services",
