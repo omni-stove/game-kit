@@ -470,7 +470,7 @@ namespace Shooter.Protocol.Tests
 
             // ジャンプの猶予はカバーへ走る速さ・カバーできる壁の高さの下限・カバーの壁を探す Ray の高さ 3 個・水泳 3 個の前で、後ろに壁走りの入切 (1 バイト) と 4 個、
             // パラシュート 4 個、パルクールの値、落ちる高さ、吹き飛ばしの値が続く
-            var jumpGrace = bytes.Length - _knockbackBytes - 4 - _slideZiplineBytes - _parkourBytes - (4 * 4) - (4 * 4) - 1 - (3 * 4) - (3 * 4) - 4 - 4 - 4;
+            var jumpGrace = bytes.Length - _knockbackBytes - 4 - _slideZiplineBytes - _parkourBytes - (4 * 4) - (4 * 4) - 1 - (3 * 4) - (3 * 4) - 4 - 4 - 4 - (4 * 4);
             Assert.That(System.BitConverter.ToSingle(bytes, jumpGrace), Is.EqualTo(0.12f), "the offset points at the jump grace");
             System.BitConverter.TryWriteBytes(new System.Span<byte>(bytes, jumpGrace, 4), -0.1f);
 
@@ -485,7 +485,7 @@ namespace Shooter.Protocol.Tests
             var bytes = writer.AsSegment().ToArray();
 
             // 歩く速さ (移動の値の先頭) を負にする。最後の 4 バイトは落ちる高さ、その前に移動の値が並ぶ (19 + 6 個、持ち物の値、6 + 3 + 1 + 6 個)
-            var walkSpeed = bytes.Length - _knockbackBytes - 4 - _traversalBytes - ((19 + 6 + 6 + 3 + 1 + 6) * 4) - _carryLoadBytes;
+            var walkSpeed = bytes.Length - _knockbackBytes - 4 - _traversalBytes - ((23 + 6 + 6 + 3 + 1 + 6) * 4) - _carryLoadBytes;
             System.BitConverter.TryWriteBytes(new System.Span<byte>(bytes, walkSpeed, 4), -1f);
 
             Assert.Throws<MessageReadException>(() => MatchMessages.CreateClientTable().Read(new System.ArraySegment<byte>(bytes)));
