@@ -200,8 +200,14 @@ namespace Shooter.NetEos
 
             public void LeaveRoom()
             {
+                var joiningHandle = _joiningHandle;
                 _joiningHandle = null;
-                _joins.Release();
+                var staleLobbyId = _joins.Release();
+                if (staleLobbyId != null && joiningHandle != null && joiningHandle.Alive)
+                {
+                    LeaveRtcRoom(joiningHandle, staleLobbyId);
+                }
+
                 if (_lobbyId == null)
                 {
                     return;

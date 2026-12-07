@@ -64,11 +64,14 @@ namespace GameKit.Core
             return VoiceRoomReply.Leave;
         }
 
-        public void Release()
+        // 無視した古い成功で入った部屋が残っているときだけ、出るべきロビー ID を返す
+        public string Release()
         {
+            var leave = _staleJoined ? _claimedLobbyId : null;
             _staleJoined = false;
             _pendingTicket = 0;
             _claimedLobbyId = null;
+            return leave;
         }
     }
 }
