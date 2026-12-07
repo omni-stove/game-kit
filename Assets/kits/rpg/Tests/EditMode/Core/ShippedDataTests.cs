@@ -59,7 +59,7 @@ namespace Rpg.Core.Tests
 
         private static ContentSource Source(ContentFile file)
         {
-            return new ContentSource(File.ReadAllText(PathOf(file)), ContentFiles.ResourcePathOf(file) + ".json");
+            return new ContentSource(File.ReadAllText(PathOf(file)), TestContent.SourceNameOf(file));
         }
 
         // Unity はプロジェクトのルートで、dotnet は bin の下で走らせるので、両方から上へ探す。

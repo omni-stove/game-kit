@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using GameKit.Runtime;
 using Rpg.Core;
 
 namespace Rpg.Runtime
@@ -84,7 +85,7 @@ namespace Rpg.Runtime
                         _stage.Lunge(happened.ActorId);
                     }
 
-                    ScreenSounds.Play(_audio, _sounds.Attack);
+                    _sounds.Attack.Play(_audio);
                     break;
                 case BattleEventKind.Damaged:
                 case BattleEventKind.StatusDamaged:
@@ -94,11 +95,11 @@ namespace Rpg.Runtime
                         _stage.Shake(happened.TargetId);
                     }
 
-                    ScreenSounds.Play(_audio, _sounds.Hit);
+                    _sounds.Hit.Play(_audio);
                     break;
                 case BattleEventKind.Healed:
                     AddPopup(happened.TargetId, happened.Amount, true, false);
-                    ScreenSounds.Play(_audio, _sounds.Heal);
+                    _sounds.Heal.Play(_audio);
                     break;
                 case BattleEventKind.Defeated:
                     if (IsEnemy(happened.TargetId))
@@ -106,7 +107,7 @@ namespace Rpg.Runtime
                         _stage.Fall(happened.TargetId);
                     }
 
-                    ScreenSounds.Play(_audio, _sounds.Defeat);
+                    _sounds.Defeat.Play(_audio);
                     break;
                 case BattleEventKind.Won:
                     if (_music != null)
@@ -114,10 +115,10 @@ namespace Rpg.Runtime
                         _music.Stop();
                     }
 
-                    ScreenSounds.Play(_audio, _sounds.Victory);
+                    _sounds.Victory.Play(_audio);
                     break;
                 case BattleEventKind.LeveledUp:
-                    ScreenSounds.Play(_audio, _sounds.LevelUp);
+                    _sounds.LevelUp.Play(_audio);
                     break;
             }
         }

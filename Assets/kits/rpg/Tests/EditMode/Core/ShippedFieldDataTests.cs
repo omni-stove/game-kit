@@ -40,9 +40,9 @@ namespace Rpg.Core.Tests
         {
             var content = ContentJson.Read(ContentFileSource);
             var field = FieldContentJson.Read(content, FieldSource);
-            var menu = MenuJson.Read(content, new ContentSource(File.ReadAllText(PathOf(MenuJson.FileName)), MenuJson.ResourcePath + ".json"));
+            var menu = MenuJson.Read(content, new ContentSource(File.ReadAllText(PathOf(MenuJson.FileName)), TestMenu.SourceName));
 
-            Assert.DoesNotThrow(() => FieldContentJson.CheckFacilities(field, menu, FieldFiles.ResourcePathOf(FieldFile.Scripts) + ".json"));
+            Assert.DoesNotThrow(() => FieldContentJson.CheckFacilities(field, menu, FieldTestContent.SourceNameOf(FieldFile.Scripts)));
         }
 
         // 町で店と宿に話しかけ、洞くつを抜けてボスの前に立てるかを、出口をたどって確かめる。歩き回る NPC は道をふさがないものとする。
@@ -144,12 +144,12 @@ namespace Rpg.Core.Tests
 
         private static ContentSource ContentFileSource(ContentFile file)
         {
-            return new ContentSource(File.ReadAllText(PathOf(ContentFiles.NameOf(file))), ContentFiles.ResourcePathOf(file) + ".json");
+            return new ContentSource(File.ReadAllText(PathOf(ContentFiles.NameOf(file))), TestContent.SourceNameOf(file));
         }
 
         private static ContentSource FieldSource(FieldFile file)
         {
-            return new ContentSource(File.ReadAllText(PathOf(FieldFiles.NameOf(file))), FieldFiles.ResourcePathOf(file) + ".json");
+            return new ContentSource(File.ReadAllText(PathOf(FieldFiles.NameOf(file))), FieldTestContent.SourceNameOf(file));
         }
 
         // Unity はプロジェクトのルートで、dotnet は bin の下で走らせるので、両方から上へ探す。

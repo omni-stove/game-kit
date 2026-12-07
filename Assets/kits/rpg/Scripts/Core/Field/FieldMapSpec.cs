@@ -24,7 +24,7 @@ namespace Rpg.Core
             IReadOnlyList<FieldExitSpec> exits = null)
         {
             Id = SpecLists.Id(id, nameof(id));
-            Legend = ContentGuard.List(legend, nameof(legend));
+            Legend = SpecLists.Copy(legend, nameof(legend));
             var symbols = new Dictionary<char, int>();
             for (var i = 0; i < Legend.Count; i++)
             {

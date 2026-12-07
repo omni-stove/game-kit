@@ -28,7 +28,7 @@ namespace Rpg.Tests
 
         private readonly List<GameObject> _hosts = new List<GameObject>();
         private readonly List<string> _logs = new List<string>();
-        private DataFiles _data;
+        private DataFileSet _data;
         private MemoryStorage _storage;
         private Camera _camera;
         private Bootstrap _bootstrap;
@@ -37,7 +37,7 @@ namespace Rpg.Tests
         [SetUp]
         public void SetUp()
         {
-            _data = new DataFiles().WithResources();
+            _data = DataFiles.Create().WithResources();
             _storage = new MemoryStorage();
             _camera = new GameObject("Camera").AddComponent<Camera>();
             _logs.Clear();
@@ -354,10 +354,10 @@ namespace Rpg.Tests
         {
             var content = Bootstrap.LoadContent(_data);
             var field = Bootstrap.LoadField(content, _data);
-            var menu = new TextAsset(_data.Menu.text.Replace("\"village-inn\"", "\"other-inn\"")) { name = "menu" };
+            var menu = new TextAsset(_data[DataFiles.MenuFile].text.Replace("\"village-inn\"", "\"other-inn\"")) { name = "menu" };
             try
             {
-                var data = new DataFiles { Menu = menu }.WithResources();
+                var data = DataFiles.Create().Set(DataFiles.MenuFile, menu).WithResources();
 
                 var e = Assert.Throws<TuningJsonException>(() => Adventure.LoadMenu(content, field, data));
                 Assert.That(e.Message, Does.Contain("'village-inn'"));
@@ -405,7 +405,7 @@ namespace Rpg.Tests
             var content = Bootstrap.LoadContent(_data);
             var field = Bootstrap.LoadField(content, _data);
             _bootstrap.Begin(content, field);
-            _adventure.UseSaves(new StorySaveSlots(_storage, StorySaveSlotFiles.ReadSpec(_data.SaveSlots.text, _data.SaveSlots.name)));
+            _adventure.UseSaves(new StorySaveSlots(_storage, StorySaveSlotFiles.ReadSpec(_data[DataFiles.SaveSlotsFile].text, _data[DataFiles.SaveSlotsFile].name)));
             _adventure.Begin(Adventure.LoadMenu(content, field, _data));
         }
 

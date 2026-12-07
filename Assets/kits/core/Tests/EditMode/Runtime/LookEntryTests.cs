@@ -90,6 +90,36 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void AnEntrySavedWithEnemyIdAndSpriteReadsIntoIdAndAsset()
+        {
+            var texture = new Texture2D(2, 2);
+            _made.Add(texture);
+            var sprite = Sprite.Create(texture, new Rect(0f, 0f, 2f, 2f), new Vector2(0.5f, 0.5f));
+            _made.Add(sprite);
+            var json = SavedUnder(new LookEntry<Sprite>("slime", sprite), "_enemyId", "_sprite");
+            var read = new LookEntry<Sprite>();
+
+            JsonUtility.FromJsonOverwrite(json, read);
+
+            Assert.That(read.Id, Is.EqualTo("slime"));
+            Assert.That(read.Asset.Asset, Is.SameAs(sprite));
+        }
+
+        [Test]
+        public void AnEntrySavedWithVisualIdAndClipReadsIntoIdAndAsset()
+        {
+            var clip = AudioClip.Create("town", 8, 1, 8000, false);
+            _made.Add(clip);
+            var json = SavedUnder(new LookEntry<AudioClip>("town", clip), "_visualId", "_clip");
+            var read = new LookEntry<AudioClip>();
+
+            JsonUtility.FromJsonOverwrite(json, read);
+
+            Assert.That(read.Id, Is.EqualTo("town"));
+            Assert.That(read.Asset.Asset, Is.SameAs(clip));
+        }
+
+        [Test]
         public void AnEntrySavedWithRobotIdReadsIntoId()
         {
             var read = new LookEntry<GameObject>();

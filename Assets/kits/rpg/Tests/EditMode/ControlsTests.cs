@@ -112,8 +112,9 @@ namespace Rpg.Tests
 
         private static string ShippedInput()
         {
-            var json = Resources.Load<TextAsset>(ResourcePaths.InputActionsPath);
-            Assert.That(json, Is.Not.Null, "Resources/" + ResourcePaths.InputActionsPath + ".json");
+            var path = DataFiles.ResourcePathOf(DataFiles.InputActionsFile);
+            var json = Resources.Load<TextAsset>(path);
+            Assert.That(json, Is.Not.Null, "Resources/" + path + ".json");
             return json.text;
         }
     }

@@ -28,8 +28,6 @@ namespace Rpg.Core
 
         private const string _kind = "rpg menu JSON";
 
-        public static string ResourcePath => ContentFiles.Folder + "/" + FileName;
-
         public static IReadOnlyList<string> ItemNames { get; } = new[] { WearersItem, ItemsItem, ShopsItem, InnsItem };
 
         // 項目名はコンストラクターの引数名にそろえ、値の検査で断られた項目を ParamName から示せるようにする。
@@ -48,10 +46,12 @@ namespace Rpg.Core
         {
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
             {
-                var wearers = ReadUnique(fields, WearersItem, WearerItemNames, ReadWearers, w => w.ItemId, ContentJsonParts.ItemIdItem, "wearers entry");
-                var items = ReadUnique(fields, ItemsItem, FieldItemNames, ReadFieldItem, i => i.ItemId, ContentJsonParts.ItemIdItem, "field item");
-                var shops = ReadUnique(fields, ShopsItem, ShopItemNames, ReadShop, s => s.Id, ContentJsonParts.IdItem, "shop");
-                var inns = ReadUnique(fields, InnsItem, InnItemNames, ReadInn, i => i.Id, ContentJsonParts.IdItem, "inn");
+                var wearers = SpecJsonReader.ReadUniqueList(
+                    fields, WearersItem, ContentJsonParts.ItemIdItem, WearerItemNames, ReadWearers, w => w.ItemId, "wearers entry", MissingList.Empty);
+                var items = SpecJsonReader.ReadUniqueList(
+                    fields, ItemsItem, ContentJsonParts.ItemIdItem, FieldItemNames, ReadFieldItem, i => i.ItemId, "field item", MissingList.Empty);
+                var shops = SpecJsonReader.ReadUniqueList(fields, ShopsItem, ShopItemNames, ReadShop, s => s.Id, "shop", MissingList.Empty);
+                var inns = SpecJsonReader.ReadUniqueList(fields, InnsItem, InnItemNames, ReadInn, i => i.Id, "inn", MissingList.Empty);
                 return new MenuSpec(wearers, items, shops, inns);
             });
         }
@@ -78,29 +78,6 @@ namespace Rpg.Core
             }
 
             return spec;
-        }
-
-        private static List<T> ReadUnique<T>(
-            ServerDataJson.Fields fields,
-            string arrayName,
-            IReadOnlyList<string> known,
-            Func<ServerDataJson.Fields, T> read,
-            Func<T, string> idOf,
-            string idItem,
-            string what)
-        {
-            var list = SpecJsonReader.ReadList(fields, arrayName, known, read) ?? new List<T>();
-            var ids = new HashSet<string>(StringComparer.Ordinal);
-            for (var i = 0; i < list.Count; i++)
-            {
-                var id = idOf(list[i]);
-                if (!ids.Add(id))
-                {
-                    throw fields.Rejected(fields.ElementPath(arrayName, i) + "." + idItem, "id '" + id + "' is used by more than one " + what);
-                }
-            }
-
-            return list;
         }
 
         // 付けられる仲間と品揃えは書き忘れると「誰も付けられない」「何も売らない」になるので、項目が無ければ断る。

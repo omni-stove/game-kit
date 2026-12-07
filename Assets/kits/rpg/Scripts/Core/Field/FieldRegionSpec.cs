@@ -20,7 +20,7 @@ namespace Rpg.Core
             float maxChance = DefaultMaxChance)
         {
             Id = SpecLists.Id(id, nameof(id));
-            Troops = ContentGuard.List(troops, nameof(troops));
+            Troops = SpecLists.Copy(troops, nameof(troops));
 
             // 重みの合計を乱数の幅に使うので、int に収まらない合計は断る。
             long total = 0;

@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using GameKit.Core;
+using GameKit.Runtime;
 using Rpg.Core;
 using UnityEngine;
 
@@ -65,8 +67,8 @@ namespace Rpg.Runtime
                 return;
             }
 
-            Selected = Wrap(Selected + step, _rows.Count);
-            ScreenSounds.Play(_audio, _sounds.Cursor);
+            Selected = MenuFocus.Move(Selected, step, _rows.Count);
+            _sounds.Cursor.Play(_audio);
         }
 
         private void Confirm()
@@ -78,7 +80,7 @@ namespace Rpg.Runtime
 
             if (!_rows[Selected].Enabled)
             {
-                ScreenSounds.Play(_audio, _sounds.Refuse);
+                _sounds.Refuse.Play(_audio);
                 return;
             }
 
@@ -103,12 +105,12 @@ namespace Rpg.Runtime
             switch (command)
             {
                 case BattleCommand.Attack:
-                    ScreenSounds.Play(_audio, _sounds.Confirm);
+                    _sounds.Confirm.Play(_audio);
                     AimOrSubmit(Battle.Spec.Attack);
                     break;
                 case BattleCommand.Skill:
                 case BattleCommand.Item:
-                    ScreenSounds.Play(_audio, _sounds.Confirm);
+                    _sounds.Confirm.Play(_audio);
                     ShowUses(command);
                     break;
                 default:
@@ -121,7 +123,7 @@ namespace Rpg.Runtime
         {
             PendingUseId = useId;
             var use = PendingCommand == BattleCommand.Skill ? Battle.Spec.FindSkill(useId) : Battle.Spec.FindItem(useId);
-            ScreenSounds.Play(_audio, _sounds.Confirm);
+            _sounds.Confirm.Play(_audio);
             AimOrSubmit(use.Effect);
         }
 
@@ -161,12 +163,12 @@ namespace Rpg.Runtime
             if (result != BattleChoiceResult.Accepted)
             {
                 Debug.Log(Log.ChoiceRefused(ActingId, choice.Command, result), this);
-                ScreenSounds.Play(_audio, _sounds.Refuse);
+                _sounds.Refuse.Play(_audio);
                 Message = _text.Get(_keys.Refused(result));
                 return;
             }
 
-            ScreenSounds.Play(_audio, _sounds.Confirm);
+            _sounds.Confirm.Play(_audio);
             _chosen.Add(ActingId);
             NextChooser();
         }
@@ -200,7 +202,7 @@ namespace Rpg.Runtime
                     return;
             }
 
-            ScreenSounds.Play(_audio, _sounds.Cancel);
+            _sounds.Cancel.Play(_audio);
         }
 
         // 指示を待っている仲間の先頭を選ばせる。全員が決め終えたら 1 ラウンドを進めて見せ始める。

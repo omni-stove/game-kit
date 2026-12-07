@@ -49,8 +49,8 @@ namespace Rpg.Core
                     var regionId = legend[j].RegionId;
                     if (regionId.Length > 0 && FindRegion(regionId) == null)
                     {
-                        throw new FieldReferenceException(
-                            FieldFile.Field,
+                        throw new ContentReferenceProblem(
+                            FieldFiles.NameOf(FieldFile.Field),
                             At(At(FieldJson.MapsItem, i) + "." + FieldJson.LegendItem, j) + "." + FieldJson.RegionIdItem,
                             "uses the region '" + regionId + "', which is not in the regions");
                     }
@@ -70,14 +70,14 @@ namespace Rpg.Core
                     var target = FindMap(exit.ToMapId);
                     if (target == null)
                     {
-                        throw new FieldReferenceException(
-                            FieldFile.Field, at + FieldJson.ToMapIdItem, "leads to the map '" + exit.ToMapId + "', which has no field map");
+                        throw new ContentReferenceProblem(
+                            FieldFiles.NameOf(FieldFile.Field), at + FieldJson.ToMapIdItem, "leads to the map '" + exit.ToMapId + "', which has no field map");
                     }
 
                     if (target.FindEntrance(exit.ToEntranceId) == null)
                     {
-                        throw new FieldReferenceException(
-                            FieldFile.Field,
+                        throw new ContentReferenceProblem(
+                            FieldFiles.NameOf(FieldFile.Field),
                             at + FieldJson.ToEntranceIdItem,
                             "leads to the entrance '" + exit.ToEntranceId + "', which the map '" + target.Id + "' does not have");
                     }
@@ -99,13 +99,14 @@ namespace Rpg.Core
                     var item = At(At(FieldJson.MapsItem, i) + "." + FieldJson.ChestsItem, j) + "." + FieldJson.FlagItem;
                     if (string.Equals(flag, FacingFlag, StringComparison.Ordinal))
                     {
-                        throw new FieldReferenceException(FieldFile.Field, item, "uses the flag '" + flag + "', which also holds the facing");
+                        throw new ContentReferenceProblem(FieldFiles.NameOf(FieldFile.Field), item, "uses the flag '" + flag + "', which also holds the facing");
                     }
 
                     var owner = map.Id + "/" + chest.Id;
                     if (owners.TryGetValue(flag, out var other))
                     {
-                        throw new FieldReferenceException(FieldFile.Field, item, "uses the flag '" + flag + "', which the chest " + other + " also uses");
+                        throw new ContentReferenceProblem(
+                            FieldFiles.NameOf(FieldFile.Field), item, "uses the flag '" + flag + "', which the chest " + other + " also uses");
                     }
 
                     owners.Add(flag, owner);

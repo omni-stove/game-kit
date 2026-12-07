@@ -87,13 +87,13 @@ namespace Rpg.Core
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
             {
                 var facingFlag = fields.ReadString(FacingFlagItem, FieldSpec.DefaultFacingFlag);
-                var regions = ContentJsonParts.ReadEntries(fields, RegionsItem, RegionItemNames, ReadRegion, r => r.Id, "region");
-                var maps = ContentJsonParts.ReadEntries(fields, MapsItem, MapItemNames, ReadMap, m => m.Id, "map");
+                var regions = SpecJsonReader.ReadUniqueList(fields, RegionsItem, RegionItemNames, ReadRegion, r => r.Id, "region", MissingList.Empty);
+                var maps = SpecJsonReader.ReadUniqueList(fields, MapsItem, MapItemNames, ReadMap, m => m.Id, "map", MissingList.Empty);
                 try
                 {
                     return new FieldSpec(facingFlag, regions, maps);
                 }
-                catch (FieldReferenceException e)
+                catch (ContentReferenceProblem e)
                 {
                     throw fields.Rejected(e.Item, e.Problem, e);
                 }

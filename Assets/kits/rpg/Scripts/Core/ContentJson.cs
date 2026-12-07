@@ -16,11 +16,12 @@ namespace Rpg.Core
                 throw new ArgumentNullException(nameof(load));
             }
 
-            var names = new Dictionary<ContentFile, string>();
+            // 参照の誤りはファイルの呼び名 (ContentFiles.NameOf) で届くので、呼び名で読んだ出どころを引く。
+            var names = new Dictionary<string, string>(StringComparer.Ordinal);
             T ReadOne<T>(ContentFile file, Func<string, string, T> parse, T fallback)
             {
                 var source = load(file);
-                names[file] = source.Name;
+                names[ContentFiles.NameOf(file)] = source.Name;
                 return source.Found ? parse(source.Text, source.Name) : fallback;
             }
 
@@ -39,11 +40,9 @@ namespace Rpg.Core
             {
                 return new Content(stats, levelCurve, members, enemies, skills, items, gear, maps, troops, rules);
             }
-            catch (ContentReferenceException e)
+            catch (ContentReferenceProblem e) when (e.File != null && names.ContainsKey(e.File))
             {
-                var kind = "rpg " + ContentFiles.NameOf(e.File) + " JSON";
-                var source = ServerDataJson.SourceOf(names[e.File], kind);
-                throw new TuningJsonException(source, e.Item, kind + " '" + source + "' item '" + e.Item + "' is invalid: " + e.Problem, e);
+                throw e.ToTuningJsonException("rpg " + e.File + " JSON", names[e.File]);
             }
         }
     }

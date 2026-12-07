@@ -51,7 +51,7 @@ namespace Rpg.Samples.Demo.Tests
         public void TheStringsHoldEveryKeyTheAdventureAndTheScreensName()
         {
             var data = DemoSceneBuilder.LoadData();
-            var table = Adventure.LoadStrings(data.Strings);
+            var table = Adventure.LoadStrings(data[DataFiles.StringsFile]);
             Assert.That(table, Is.Not.Null);
 
             var keys = new HashSet<string>();
@@ -118,29 +118,20 @@ namespace Rpg.Samples.Demo.Tests
         {
             var data = DemoSceneBuilder.LoadData();
 
-            var spec = StorySaveSlotFiles.ReadSpec(data.SaveSlots.text, data.SaveSlots.name);
+            var saveSlots = data[DataFiles.SaveSlotsFile];
+            var spec = StorySaveSlotFiles.ReadSpec(saveSlots.text, saveSlots.name);
 
             Assert.That(spec.SlotCount, Is.EqualTo(4));
             Assert.That(spec.SlotPrefix, Is.EqualTo("rpg-demo-slot-"));
         }
 
-        private static IEnumerable<TextAsset> Files(DataFiles data)
+        private static IEnumerable<TextAsset> Files(DataFileSet data)
         {
-            foreach (var file in ContentFiles.All)
+            Assert.That(data.Names, Is.EquivalentTo(DataFiles.Names));
+            foreach (var name in data.Names)
             {
-                yield return data.Get(file);
+                yield return data[name];
             }
-
-            foreach (var file in FieldFiles.All)
-            {
-                yield return data.Get(file);
-            }
-
-            yield return data.InputActions;
-            yield return data.ScreenInput;
-            yield return data.Menu;
-            yield return data.Strings;
-            yield return data.SaveSlots;
         }
     }
 }
