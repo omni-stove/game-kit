@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using GameKit.Core;
 using GameKit.Net;
+using GameKit.World;
 using Shooter.Core;
 using Shooter.Protocol;
 using Shooter.Runtime;
@@ -162,7 +163,7 @@ namespace Shooter.NetV2
             for (var i = 0; i < markers.Count; i++)
             {
                 var position = markers[i].Position;
-                if (IsFinite(position))
+                if (WorldGeometry.IsFinite(position))
                 {
                     _contacts.Add(new MinimapContact(MinimapContactKind.Ping, position, 0f, _selfTeam));
                 }
@@ -171,7 +172,7 @@ namespace Shooter.NetV2
             foreach (var point in _controlPoints)
             {
                 var position = _controlPointPosition(point.Index);
-                if (position.HasValue && IsFinite(position.Value))
+                if (position.HasValue && WorldGeometry.IsFinite(position.Value))
                 {
                     _contacts.Add(new MinimapContact(
                         MinimapContactKind.Objective, position.Value, 0f, point.HasOwner ? point.Owner : (Team?)null));
@@ -196,7 +197,7 @@ namespace Shooter.NetV2
         {
             position = player.Position;
             var yaw = player.Yaw;
-            if (!IsFinite(position) || float.IsNaN(yaw) || float.IsInfinity(yaw))
+            if (!WorldGeometry.IsFinite(position) || !WorldGeometry.IsFinite(yaw))
             {
                 headingDegrees = 0f;
                 return false;
@@ -204,13 +205,6 @@ namespace Shooter.NetV2
 
             headingDegrees = yaw * _degreesPerRadian;
             return true;
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return !float.IsNaN(value.X) && !float.IsInfinity(value.X)
-                && !float.IsNaN(value.Y) && !float.IsInfinity(value.Y)
-                && !float.IsNaN(value.Z) && !float.IsInfinity(value.Z);
         }
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace GameKit.Core
 {
@@ -38,7 +39,7 @@ namespace GameKit.Core
 
         public void Record(int tick, Vector3 position, Vector3 lean)
         {
-            if (!IsFinite(lean))
+            if (!WorldGeometry.IsFinite(lean))
             {
                 throw new ArgumentOutOfRangeException(nameof(lean), lean, "lean must be finite");
             }
@@ -143,13 +144,6 @@ namespace GameKit.Core
         private int IndexOf(int logical)
         {
             return (_start + logical) % Capacity;
-        }
-
-        private static bool IsFinite(Vector3 v)
-        {
-            return !float.IsNaN(v.X) && !float.IsInfinity(v.X)
-                && !float.IsNaN(v.Y) && !float.IsInfinity(v.Y)
-                && !float.IsNaN(v.Z) && !float.IsInfinity(v.Z);
         }
     }
 }

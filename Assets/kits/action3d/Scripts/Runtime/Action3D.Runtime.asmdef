@@ -4,6 +4,7 @@
     "references": [
         "GameKit.Core",
         "GameKit.Runtime",
+        "GameKit.World",
         "Action3D.Core",
         "Unity.InputSystem"
     ],

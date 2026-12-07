@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace GameKit.Navigation
 {
@@ -7,12 +8,12 @@ namespace GameKit.Navigation
     {
         public NavLink(Vector3 start, Vector3 end, bool bidirectional, int area, NavLinkKind kind)
         {
-            if (!NavMeshFile.IsFinite(start))
+            if (!WorldGeometry.IsFinite(start))
             {
                 throw new ArgumentException("link start must be finite", nameof(start));
             }
 
-            if (!NavMeshFile.IsFinite(end))
+            if (!WorldGeometry.IsFinite(end))
             {
                 throw new ArgumentException("link end must be finite", nameof(end));
             }

@@ -26,7 +26,7 @@ namespace Action3D.Core
             bool stompable = DefaultStompable,
             int damage = DefaultDamage)
         {
-            Id = Ids.Required(id, nameof(id));
+            Id = SpecLists.Id(id, nameof(id));
             NameKey = SpecGuard.NameKey(nameKey);
             VisualId = SpecGuard.ReferenceId(visualId);
             Radius = SpecGuard.PositiveFinite(radius, nameof(radius));

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Action3D.Core
 {
@@ -15,7 +16,7 @@ namespace Action3D.Core
         public Stage(
             IReadOnlyList<Aabb> blocks, IReadOnlyList<MovingPlatform> platforms, IReadOnlyList<Checkpoint> checkpoints, Vector3 start, float fallLimit)
         {
-            if (!Aabb.IsFinite(start))
+            if (!WorldGeometry.IsFinite(start))
             {
                 throw new ArgumentOutOfRangeException(nameof(start), start, "start must be finite");
             }

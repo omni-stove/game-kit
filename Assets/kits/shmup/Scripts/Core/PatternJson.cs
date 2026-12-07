@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using GameKit.Core;
 
@@ -45,17 +44,8 @@ namespace Shmup.Core
         {
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
             {
-                var patterns = SpecJsonReader.ReadList(fields, PatternsItem, PatternItemNames, ReadPattern) ?? new List<Pattern>();
-
-                var ids = new HashSet<string>(StringComparer.Ordinal);
-                for (var i = 0; i < patterns.Count; i++)
-                {
-                    if (!ids.Add(patterns[i].Id))
-                    {
-                        throw fields.Rejected(fields.ElementPath(PatternsItem, i) + "." + IdItem, "id '" + patterns[i].Id + "' is used by more than one pattern");
-                    }
-                }
-
+                var patterns = SpecJsonReader.ReadUniqueList(
+                    fields, PatternsItem, IdItem, PatternItemNames, ReadPattern, pattern => pattern.Id, "pattern", MissingList.Empty);
                 return SpecJsonReader.Build(fields, ItemNames, () => new PatternCatalog(patterns));
             });
         }

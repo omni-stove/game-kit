@@ -31,6 +31,8 @@ namespace Shmup.Core.Tests
             var spec = SpecJson.Parse(File.ReadAllText(PathOf("tuning.json")), "tuning.json");
             var expected = Spec.Default;
 
+            Assert.That(spec.StepsPerSecond, Is.EqualTo(expected.StepsPerSecond));
+            Assert.That(spec.MaxStepsPerFrame, Is.EqualTo(expected.MaxStepsPerFrame));
             Assert.That(spec.FieldWidth, Is.EqualTo(expected.FieldWidth));
             Assert.That(spec.FieldHeight, Is.EqualTo(expected.FieldHeight));
             Assert.That(spec.FieldMargin, Is.EqualTo(expected.FieldMargin));

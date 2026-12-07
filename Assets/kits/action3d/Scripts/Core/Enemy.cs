@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Action3D.Core
 {
@@ -83,7 +84,7 @@ namespace Action3D.Core
             }
             else
             {
-                if (Horizontal(Placement.Route[_target] - feet).Length() <= _arrival)
+                if (WorldGeometry.Flat(Placement.Route[_target] - feet).Length() <= _arrival)
                 {
                     NextPoint();
                 }
@@ -92,7 +93,7 @@ namespace Action3D.Core
                 speed = Kind.PatrolSpeed;
             }
 
-            var offset = Horizontal(goal - feet);
+            var offset = WorldGeometry.Flat(goal - feet);
             var distance = offset.Length();
             var move = Vector3.Zero;
             if (distance > _arrival && speed > 0f)
@@ -154,11 +155,6 @@ namespace Action3D.Core
             }
 
             _target += _direction;
-        }
-
-        private static Vector3 Horizontal(Vector3 v)
-        {
-            return new Vector3(v.X, 0f, v.Z);
         }
     }
 }

@@ -364,15 +364,25 @@ namespace Shooter.Protocol.Tests
             Assert.That(got.Match.AlphaScore, Is.EqualTo(2));
         }
 
-        [TestCase(-0.1f, 0, 0)]
-        [TestCase(1.1f, 0, 0)]
-        [TestCase(float.NaN, 0, 0)]
-        [TestCase(0f, -1, 0)]
-        [TestCase(0f, 0, -1)]
-        public void AnImpossiblePayloadIsNotWritten(float progress, int checkpoints, int pushers)
+        [TestCase(-0.1f)]
+        [TestCase(1.1f)]
+        [TestCase(float.NaN)]
+        public void PayloadProgressOutsideZeroToOneIsNotWritten(float progress)
         {
             var sent = Build(100);
             sent.Match.PayloadProgress = progress;
+
+            var e = Assert.Throws<ArgumentOutOfRangeException>(() => new MessageWriter().WriteMessage(sent));
+
+            Assert.That(e.ParamName, Is.EqualTo("payload progress"));
+            Assert.That(e.Message, Does.StartWith("payload progress must be between 0 and 1"));
+        }
+
+        [TestCase(-1, 0)]
+        [TestCase(0, -1)]
+        public void NegativePayloadCountsAreNotWritten(int checkpoints, int pushers)
+        {
+            var sent = Build(100);
             sent.Match.PayloadCheckpointsPassed = checkpoints;
             sent.Match.PayloadPushers = pushers;
 
@@ -600,21 +610,30 @@ namespace Shooter.Protocol.Tests
             Assert.That(got.Match.AlphaScore, Is.EqualTo(5));
         }
 
-        [TestCase(float.NaN, 0f, 1f, 1f, 0, 0, 0)]
-        [TestCase(float.PositiveInfinity, 0f, 1f, 1f, 0, 0, 0)]
-        [TestCase(0f, float.NegativeInfinity, 1f, 1f, 0, 0, 0)]
-        [TestCase(0f, 0f, -0.5f, 1f, 0, 0, 0)]
-        [TestCase(0f, 0f, float.NaN, 1f, 0, 0, 0)]
-        [TestCase(0f, 0f, 1f, -1f, 0, 0, 0)]
-        [TestCase(0f, 0f, 1f, float.PositiveInfinity, 0, 0, 0)]
-        [TestCase(0f, 0f, 1f, 1f, -1, 0, 0)]
-        [TestCase(0f, 0f, 1f, 1f, 0, -1, 0)]
-        [TestCase(0f, 0f, 1f, 1f, 0, 0, -1)]
-        public void AnImpossibleBattleRoyaleIsNotWritten(
-            float centerX, float nextCenterZ, float radius, float nextRadius, int phase, int seconds, int squads)
+        [TestCase(float.NaN, 0f, 1f, 1f, "zone center")]
+        [TestCase(float.PositiveInfinity, 0f, 1f, 1f, "zone center")]
+        [TestCase(0f, float.NegativeInfinity, 1f, 1f, "next zone center")]
+        [TestCase(0f, 0f, -0.5f, 1f, "zone radius")]
+        [TestCase(0f, 0f, float.NaN, 1f, "zone radius")]
+        [TestCase(0f, 0f, 1f, -1f, "next zone radius")]
+        [TestCase(0f, 0f, 1f, float.PositiveInfinity, "next zone radius")]
+        public void AnImpossibleZoneCircleIsNotWritten(float centerX, float nextCenterZ, float radius, float nextRadius, string rejected)
         {
             var sent = Build(100);
-            SetZone(sent, new Vector2(centerX, 0f), radius, new Vector2(0f, nextCenterZ), nextRadius, phase, seconds, squads);
+            SetZone(sent, new Vector2(centerX, 0f), radius, new Vector2(0f, nextCenterZ), nextRadius, 0, 0, 0);
+
+            var e = Assert.Throws<ArgumentOutOfRangeException>(() => new MessageWriter().WriteMessage(sent));
+
+            Assert.That(e.ParamName, Is.EqualTo(rejected));
+        }
+
+        [TestCase(-1, 0, 0)]
+        [TestCase(0, -1, 0)]
+        [TestCase(0, 0, -1)]
+        public void NegativeBattleRoyaleCountsAreNotWritten(int phase, int seconds, int squads)
+        {
+            var sent = Build(100);
+            SetZone(sent, Vector2.Zero, 1f, Vector2.Zero, 1f, phase, seconds, squads);
 
             Assert.Throws<InvalidOperationException>(() => new MessageWriter().WriteMessage(sent));
         }

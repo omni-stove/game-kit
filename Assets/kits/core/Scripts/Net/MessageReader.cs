@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Numerics;
 using System.Text;
+using GameKit.World;
 
 namespace GameKit.Net
 {
@@ -166,7 +167,7 @@ namespace GameKit.Net
         {
             Require(4, what);
             var value = SingleAt(_data.Offset + Position);
-            if (!IsFinite(value))
+            if (!WorldGeometry.IsFinite(value))
             {
                 throw NotFinite(what);
             }
@@ -179,7 +180,7 @@ namespace GameKit.Net
         {
             Require(4, what);
             var value = SingleAt(_data.Offset + Position);
-            if (!IsFinite(value))
+            if (!WorldGeometry.IsFinite(value))
             {
                 throw NotFinite(what);
             }
@@ -212,7 +213,7 @@ namespace GameKit.Net
             Require(8, what);
             var at = _data.Offset + Position;
             var value = new Vector2(SingleAt(at), SingleAt(at + 4));
-            if (!IsFinite(value.X) || !IsFinite(value.Y))
+            if (!WorldGeometry.IsFinite(value.X) || !WorldGeometry.IsFinite(value.Y))
             {
                 throw NotFinite(what);
             }
@@ -232,7 +233,7 @@ namespace GameKit.Net
             Require(12, what);
             var at = _data.Offset + Position;
             var value = new Vector3(SingleAt(at), SingleAt(at + 4), SingleAt(at + 8));
-            if (!IsFinite(value.X) || !IsFinite(value.Y) || !IsFinite(value.Z))
+            if (!WorldGeometry.IsFinite(value))
             {
                 throw NotFinite(what);
             }
@@ -246,7 +247,7 @@ namespace GameKit.Net
             Require(16, what);
             var at = _data.Offset + Position;
             var value = new Quaternion(SingleAt(at), SingleAt(at + 4), SingleAt(at + 8), SingleAt(at + 12));
-            if (!IsFinite(value.X) || !IsFinite(value.Y) || !IsFinite(value.Z) || !IsFinite(value.W))
+            if (!WorldGeometry.IsFinite(value.X) || !WorldGeometry.IsFinite(value.Y) || !WorldGeometry.IsFinite(value.Z) || !WorldGeometry.IsFinite(value.W))
             {
                 throw NotFinite(what);
             }
@@ -351,11 +352,6 @@ namespace GameKit.Net
             }
 
             return true;
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
 
         private MessageReadException NotFinite(string what)

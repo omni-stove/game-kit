@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace GameKit.Core
 {
@@ -47,7 +48,7 @@ namespace GameKit.Core
             var up = Vector3.Cross(forward, right);
 
             var toCamera = cameraPosition - facePosition;
-            if (!IsFinite(toCamera))
+            if (!WorldGeometry.IsFinite(toCamera))
             {
                 throw new ArgumentException("positions must be finite", nameof(cameraPosition));
             }
@@ -99,7 +100,7 @@ namespace GameKit.Core
 
         private static Vector3 Normalized(Vector3 value, string paramName)
         {
-            if (!IsFinite(value) || !(value.LengthSquared() > 1e-12f))
+            if (!WorldGeometry.IsFinite(value) || !(value.LengthSquared() > 1e-12f))
             {
                 throw new ArgumentException(paramName + " must be a finite non-zero direction", paramName);
             }
@@ -111,13 +112,6 @@ namespace GameKit.Core
         private static float Clamp(float degrees, float limit)
         {
             return Math.Max(-limit, Math.Min(limit, degrees));
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return !float.IsNaN(value.X) && !float.IsInfinity(value.X)
-                && !float.IsNaN(value.Y) && !float.IsInfinity(value.Y)
-                && !float.IsNaN(value.Z) && !float.IsInfinity(value.Z);
         }
     }
 }

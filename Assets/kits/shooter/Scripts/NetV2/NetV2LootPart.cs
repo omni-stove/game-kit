@@ -104,7 +104,7 @@ namespace Shooter.NetV2
             KeySharing.SetClaim(
                 InputActionPaths.Interact,
                 this,
-                canAct && position.HasValue && _loot.TryFindNearestClosedBox(NetV2Math.ToNumerics(position.Value), out _));
+                canAct && position.HasValue && _loot.TryFindNearestClosedBox(position.Value.ToNumerics(), out _));
             if (GameUi.IsPauseOpen || !canAct || !_interactPressed())
             {
                 return;
@@ -112,7 +112,7 @@ namespace Shooter.NetV2
 
             if (position.HasValue)
             {
-                _loot.OpenNearest(NetV2Math.ToNumerics(position.Value));
+                _loot.OpenNearest(position.Value.ToNumerics());
             }
         }
 
@@ -165,7 +165,7 @@ namespace Shooter.NetV2
                 return;
             }
 
-            view.Root.transform.position = NetV2Math.ToUnity(item.Position);
+            view.Root.transform.position = item.Position.ToUnity();
             if (view.Box != null)
             {
                 if (item.Opened && !view.Box.IsOpened)
@@ -237,7 +237,7 @@ namespace Shooter.NetV2
         {
             var go = new GameObject(ObjectNamePrefix + item.Kind + "-" + item.Id);
             go.SetActive(false);
-            go.transform.SetPositionAndRotation(NetV2Math.ToUnity(item.Position), Quaternion.identity);
+            go.transform.SetPositionAndRotation(item.Position.ToUnity(), Quaternion.identity);
             return go;
         }
 
@@ -294,22 +294,9 @@ namespace Shooter.NetV2
 
             public ExtractionZone Zone { get; }
 
-            // Edit Mode (テスト) では Destroy を呼べないので、すぐに消す
             public void Remove()
             {
-                if (Root == null)
-                {
-                    return;
-                }
-
-                if (Application.isPlaying)
-                {
-                    UnityEngine.Object.Destroy(Root);
-                }
-                else
-                {
-                    UnityEngine.Object.DestroyImmediate(Root);
-                }
+                UnityObjects.DestroySafely(Root);
             }
         }
     }

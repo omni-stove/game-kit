@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace GameKit.Core
 {
@@ -42,7 +43,7 @@ namespace GameKit.Core
             float startHeight,
             float startBackDistance)
         {
-            if (!IsFinite(radius) || radius <= 0f)
+            if (!WorldGeometry.IsFinite(radius) || radius <= 0f)
             {
                 throw new ArgumentOutOfRangeException(nameof(radius), radius, "radius must be positive and finite");
             }
@@ -99,7 +100,7 @@ namespace GameKit.Core
         public float ClampFieldOfView(float fieldOfView)
         {
             // 壊れた値の上限・下限のどちらかに寄せると、極端な望遠か広角で始まってしまう
-            if (!IsFinite(fieldOfView))
+            if (!WorldGeometry.IsFinite(fieldOfView))
             {
                 return (MinFieldOfView + MaxFieldOfView) * 0.5f;
             }
@@ -114,7 +115,7 @@ namespace GameKit.Core
 
         public float ClampRoll(float roll)
         {
-            if (!IsFinite(roll))
+            if (!WorldGeometry.IsFinite(roll))
             {
                 return 0f;
             }
@@ -125,7 +126,7 @@ namespace GameKit.Core
         public float StepRoll(float current, float input, float deltaSeconds)
         {
             RequireFiniteNonNegative(deltaSeconds, nameof(deltaSeconds));
-            var direction = IsFinite(input) ? Math.Max(-1f, Math.Min(1f, input)) : 0f;
+            var direction = WorldGeometry.IsFinite(input) ? Math.Max(-1f, Math.Min(1f, input)) : 0f;
             return ClampRoll(ClampRoll(current) + (direction * RollSpeed * deltaSeconds));
         }
 
@@ -134,7 +135,7 @@ namespace GameKit.Core
             RequireFiniteNonNegative(radius, nameof(radius));
             var offset = position - center;
             var lengthSquared = offset.LengthSquared();
-            if (!IsFinite(lengthSquared))
+            if (!WorldGeometry.IsFinite(lengthSquared))
             {
                 return center;
             }
@@ -149,7 +150,7 @@ namespace GameKit.Core
 
         private static void RequireFieldOfView(float value, string name)
         {
-            if (!IsFinite(value) || value <= 0f || value >= 180f)
+            if (!WorldGeometry.IsFinite(value) || value <= 0f || value >= 180f)
             {
                 throw new ArgumentOutOfRangeException(name, value, name + " must be between 0 and 180 degrees");
             }
@@ -157,15 +158,10 @@ namespace GameKit.Core
 
         private static void RequireFiniteNonNegative(float value, string name)
         {
-            if (!IsFinite(value) || value < 0f)
+            if (!WorldGeometry.IsFinite(value) || value < 0f)
             {
                 throw new ArgumentOutOfRangeException(name, value, name + " must be finite and not negative");
             }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

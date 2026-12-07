@@ -82,7 +82,8 @@ namespace Action3D.Core
                 SpecJsonReader.ReadList(fields, PlatformsItem, PlatformItemNames, entry => new PlatformSpec(
                     SpecJsonReader.RequireText(entry, IdItem),
                     entry.ReadVector3(SizeItem),
-                    ReadPoints(entry, PathItem),
+                    // 書き忘れた道を null で渡さないのは、短すぎる道と同じ「点が 2 つ要る」の文で断らせるため。
+                    entry.ReadVector3List(PathItem) ?? new List<Vector3>(),
                     entry.ToFloat(entry.ItemPath(SpeedItem), entry.Require(SpeedItem)))),
                 SpecJsonReader.ReadList(fields, CheckpointsItem, CheckpointItemNames, entry => new Checkpoint(
                     SpecJsonReader.RequireText(entry, IdItem), ReadBox(entry), entry.ReadVector3(RespawnItem))),
@@ -92,7 +93,7 @@ namespace Action3D.Core
                     SpecJsonReader.RequireText(entry, IdItem),
                     SpecJsonReader.RequireText(entry, KindItem),
                     entry.ReadVector3(AtItem),
-                    ReadPoints(entry, PatrolItem))),
+                    entry.ReadVector3List(PatrolItem))),
                 SpecJsonReader.ReadList(fields, DoorsItem, DoorItemNames, entry => new DoorSpec(
                     SpecJsonReader.RequireText(entry, IdItem),
                     SpecJsonReader.RequireText(entry, ToItem),
@@ -110,29 +111,6 @@ namespace Action3D.Core
         private static PickupSpec ReadPickup(ServerDataJson.Fields fields)
         {
             return new PickupSpec(SpecJsonReader.RequireText(fields, IdItem), fields.ReadVector3(AtItem));
-        }
-
-        // [x, y, z] の並び。書かなければ空にする。
-        private static List<Vector3> ReadPoints(ServerDataJson.Fields fields, string name)
-        {
-            var nodes = fields.Array(name);
-            var points = new List<Vector3>(nodes.Count);
-            for (var i = 0; i < nodes.Count; i++)
-            {
-                var item = fields.ElementPath(name, i);
-                var node = nodes[i];
-                if (node.Kind != JsonNodeKind.Array || node.Elements.Count != 3)
-                {
-                    throw fields.Invalid(item, node, "must be an array of 3 numbers (x, y, z), but is " + node.Describe());
-                }
-
-                points.Add(new Vector3(
-                    fields.ToFloat(item + "[0]", node.Elements[0]),
-                    fields.ToFloat(item + "[1]", node.Elements[1]),
-                    fields.ToFloat(item + "[2]", node.Elements[2])));
-            }
-
-            return points;
         }
     }
 }

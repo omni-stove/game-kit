@@ -1,5 +1,6 @@
 using System;
 using GameKit.Net;
+using GameKit.Runtime;
 using Shooter.Core;
 using Shooter.Protocol;
 using Shooter.Runtime;
@@ -120,30 +121,9 @@ namespace Shooter.NetV2
             _next?.Release();
             _current = null;
             _next = null;
-            if (_root != null)
-            {
-                DestroySafely(_root);
-            }
-
+            UnityObjects.DestroySafely(_root);
             _root = null;
             _look = null;
-        }
-
-        private static void DestroySafely(UnityEngine.Object target)
-        {
-            if (target == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                UnityEngine.Object.Destroy(target);
-            }
-            else
-            {
-                UnityEngine.Object.DestroyImmediate(target);
-            }
         }
 
         // ShrinkingZone.CreateBoundary と同じ作り方。差し替えた材質とプレハブはゲームが決めた見た目なので塗らない
@@ -210,8 +190,8 @@ namespace Shooter.NetV2
 
             public void Release()
             {
-                DestroySafely(_material);
-                DestroySafely(_mesh);
+                UnityObjects.DestroySafely(_material);
+                UnityObjects.DestroySafely(_mesh);
             }
         }
     }

@@ -1,6 +1,7 @@
 using System.Linq;
 using GameKit.Core;
 using GameKit.Runtime;
+using GameKit.World;
 using UnityEngine;
 
 namespace Action3D.Runtime
@@ -85,7 +86,7 @@ namespace Action3D.Runtime
         // Game の動き (ワールドの速度と接地) を渡す。見た目の位置は刻みでしか動かないので、位置の差から速さを出さない。
         public void Drive(Vector3 velocity, bool grounded)
         {
-            _velocity = IsFinite(velocity) ? velocity : Vector3.zero;
+            _velocity = WorldGeometry.IsFinite(velocity.ToNumerics()) ? velocity : Vector3.zero;
             _grounded = grounded;
         }
 
@@ -184,11 +185,6 @@ namespace Action3D.Runtime
             }
 
             return _legs != null;
-        }
-
-        private static bool IsFinite(Vector3 v)
-        {
-            return !(float.IsNaN(v.x) || float.IsInfinity(v.x) || float.IsNaN(v.y) || float.IsInfinity(v.y) || float.IsNaN(v.z) || float.IsInfinity(v.z));
         }
     }
 }

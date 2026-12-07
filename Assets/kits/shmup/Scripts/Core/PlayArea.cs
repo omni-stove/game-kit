@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shmup.Core
 {
@@ -39,7 +40,7 @@ namespace Shmup.Core
 
         private static bool IsFinite(Vector2 v)
         {
-            return !float.IsNaN(v.X) && !float.IsInfinity(v.X) && !float.IsNaN(v.Y) && !float.IsInfinity(v.Y);
+            return WorldGeometry.IsFinite(v.X) && WorldGeometry.IsFinite(v.Y);
         }
     }
 }

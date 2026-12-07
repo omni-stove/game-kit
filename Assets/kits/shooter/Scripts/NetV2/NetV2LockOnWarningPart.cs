@@ -168,7 +168,7 @@ namespace Shooter.NetV2
 
         private static System.Numerics.Vector3? PositionOf(NetV2LocalPlayer local)
         {
-            return local != null ? NetV2Math.ToNumerics(local.transform.position) : (System.Numerics.Vector3?)null;
+            return local != null ? local.transform.position.ToNumerics() : (System.Numerics.Vector3?)null;
         }
 
         private static float HeadingOf(NetV2LocalPlayer local)

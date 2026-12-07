@@ -8,12 +8,12 @@ namespace GameKit.World
     {
         public PlatformRide(Vector3 intended, float yawDelta, bool hitCeiling)
         {
-            if (!IsFinite(intended.X) || !IsFinite(intended.Y) || !IsFinite(intended.Z))
+            if (!WorldGeometry.IsFinite(intended))
             {
                 throw new ArgumentOutOfRangeException(nameof(intended), intended, "intended must be finite");
             }
 
-            if (!IsFinite(yawDelta))
+            if (!WorldGeometry.IsFinite(yawDelta))
             {
                 throw new ArgumentOutOfRangeException(nameof(yawDelta), yawDelta, "yawDelta must be finite");
             }
@@ -50,11 +50,6 @@ namespace GameKit.World
 
             var y = IsBlocked ? 0f : Intended.Y;
             return new Vector3(Intended.X / seconds, y / seconds, Intended.Z / seconds);
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

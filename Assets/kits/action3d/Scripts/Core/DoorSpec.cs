@@ -7,8 +7,8 @@ namespace Action3D.Core
     {
         public DoorSpec(string id, string to, int starsNeeded, Aabb area)
         {
-            Id = Ids.Required(id, nameof(id));
-            To = Ids.Required(to, nameof(to));
+            Id = SpecLists.Id(id, nameof(id));
+            To = SpecLists.Id(to, nameof(to));
             StarsNeeded = SpecGuard.NonNegative(starsNeeded, nameof(starsNeeded));
             Area = area;
         }

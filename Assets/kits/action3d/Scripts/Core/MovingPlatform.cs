@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Action3D.Core
 {
@@ -9,8 +10,8 @@ namespace Action3D.Core
     public sealed class MovingPlatform
     {
         private readonly Vector3[] _path;
-        private readonly float[] _segmentLengths;
-        private float _distance;
+        private readonly MovingPlatformSpec _routeSpec;
+        private PlatformRoute _route;
 
         public MovingPlatform(string id, Vector3 size, IReadOnlyList<Vector3> path, float speed)
         {
@@ -29,7 +30,7 @@ namespace Action3D.Core
                 throw new ArgumentException("path must have at least two points", nameof(path));
             }
 
-            if (!Aabb.IsFinite(size) || !(size.X > 0f && size.Y > 0f && size.Z > 0f))
+            if (!WorldGeometry.IsFinite(size) || !(size.X > 0f && size.Y > 0f && size.Z > 0f))
             {
                 throw new ArgumentOutOfRangeException(nameof(size), size, "size must be positive and finite on every axis");
             }
@@ -38,11 +39,10 @@ namespace Action3D.Core
             Size = size;
             Speed = SpecGuard.PositiveFinite(speed, nameof(speed));
             _path = new Vector3[path.Count];
-            _segmentLengths = new float[path.Count - 1];
             var length = 0f;
             for (var i = 0; i < path.Count; i++)
             {
-                if (!Aabb.IsFinite(path[i]))
+                if (!WorldGeometry.IsFinite(path[i]))
                 {
                     throw new ArgumentOutOfRangeException(nameof(path), path[i], "every point of path must be finite");
                 }
@@ -50,8 +50,7 @@ namespace Action3D.Core
                 _path[i] = path[i];
                 if (i > 0)
                 {
-                    _segmentLengths[i - 1] = Vector3.Distance(_path[i - 1], _path[i]);
-                    length += _segmentLengths[i - 1];
+                    length += Vector3.Distance(_path[i - 1], _path[i]);
                 }
             }
 
@@ -61,7 +60,10 @@ namespace Action3D.Core
             }
 
             Length = length;
-            Center = _path[0];
+
+            // 端で待たずに折り返し、回さない。stages.json に書けるのは速さだけなので、残りは往復の足場の値で固める。
+            _routeSpec = new MovingPlatformSpec(PlatformRouteKind.PingPong, Speed, 0f, 0f, true);
+            Reset();
         }
 
         public string Id { get; }
@@ -84,47 +86,16 @@ namespace Action3D.Core
         {
             var dt = SpecGuard.NonNegativeFinite(seconds, nameof(seconds));
             var before = Center;
-
-            // 足した道のりから位置を出し直すのは、速さ × 刻みを位置に積むと往復を重ねるうちに端がずれていくため。
-            _distance = (float)((_distance + ((double)Speed * dt)) % (2.0 * Length));
-            Center = PositionAt(_distance);
+            _route.Step(dt);
+            Center = _route.Position;
             LastDelta = Center - before;
         }
 
         public void Reset()
         {
-            _distance = 0f;
-            Center = _path[0];
+            _route = new PlatformRoute(_path, _routeSpec);
+            Center = _route.Position;
             LastDelta = Vector3.Zero;
-        }
-
-        // 往復の 1 周の中の道のりを、道の上の位置に直す。後半は帰り道として端から戻る。
-        public Vector3 PositionAt(float distance)
-        {
-            var loop = 2.0 * Length;
-            var d = distance % loop;
-            if (d < 0.0)
-            {
-                d += loop;
-            }
-
-            if (d > Length)
-            {
-                d = loop - d;
-            }
-
-            for (var i = 0; i < _segmentLengths.Length; i++)
-            {
-                var length = _segmentLengths[i];
-                if (d <= length)
-                {
-                    return length > 0f ? Vector3.Lerp(_path[i], _path[i + 1], (float)(d / length)) : _path[i];
-                }
-
-                d -= length;
-            }
-
-            return _path[_path.Length - 1];
         }
     }
 }

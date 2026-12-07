@@ -152,12 +152,12 @@ namespace Shooter.Net.Tests
             _vehicles.Enter(_scene, _client, _stance, null);
 
             Assert.That(_vehicles.TryGetShownCenter(0, out var center), Is.True);
-            Assert.That(Vector3.Distance(NetV2Math.ToUnity(center), new Vector3(12f, 1f, 0f)), Is.LessThan(Epsilon), "the hull box (0, 1, 2) turned a quarter to the right");
+            Assert.That(Vector3.Distance(center.ToUnity(), new Vector3(12f, 1f, 0f)), Is.LessThan(Epsilon), "the hull box (0, 1, 2) turned a quarter to the right");
 
             heli.transform.SetPositionAndRotation(new Vector3(0f, 5f, 0f), Quaternion.identity);
 
             Assert.That(_vehicles.TryGetShownCenter(0, out center), Is.True);
-            Assert.That(Vector3.Distance(NetV2Math.ToUnity(center), new Vector3(0f, 6f, 2f)), Is.LessThan(Epsilon), "it follows where the vehicle is shown");
+            Assert.That(Vector3.Distance(center.ToUnity(), new Vector3(0f, 6f, 2f)), Is.LessThan(Epsilon), "it follows where the vehicle is shown");
             Assert.That(_vehicles.TryGetShownCenter(1, out _), Is.False, "there is no second vehicle");
         }
 

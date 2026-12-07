@@ -82,7 +82,7 @@ namespace Action3D.Tests
             var content = Bootstrap.LoadContent(null, null, null, problems);
             var orbit = Bootstrap.LoadOrbit((TextAsset)null, problems);
 
-            Assert.That(problems, Is.EqualTo(_contentPaths.Append(ResourcePaths.CameraPath).Select(p => Log.SourceMissing("Resources/" + p + ".json"))));
+            Assert.That(problems, Is.EqualTo(_contentPaths.Append(ResourcePaths.CameraPath).Select(p => "[Action3D] no 'Resources/" + p + ".json' was found; using the built-in defaults")));
             Assert.That(content.Spec.RunSpeed, Is.EqualTo(Spec.DefaultRunSpeed));
             Assert.That(content.World.Stages.Count, Is.EqualTo(WorldSpec.Default.Stages.Count));
             Assert.That(orbit, Is.SameAs(OrbitSpec.Default));

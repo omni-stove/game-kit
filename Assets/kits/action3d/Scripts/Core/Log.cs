@@ -7,21 +7,6 @@ namespace Action3D.Core
     {
         public const string Tag = "[Action3D]";
 
-        public static string SourceMissing(string name)
-        {
-            return Tag + " no '" + name + "' was found; using the built-in defaults";
-        }
-
-        public static string SourceRejected(string message)
-        {
-            return Tag + " " + message + "; using the built-in defaults";
-        }
-
-        public static string ContentRejected(string message)
-        {
-            return Tag + " the JSON files do not fit together (" + message + "); using the built-in defaults for all of them";
-        }
-
         // 始めのハブと、星を取ったり体力が尽きたりして戻ったハブには扉を通らずに入るので、doorId は空になる。
         public static string StageEntered(string stageId, string doorId)
         {

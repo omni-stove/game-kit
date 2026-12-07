@@ -1,10 +1,9 @@
 using System.Collections.Generic;
-using System.Numerics;
 using GameKit.Core;
 
 namespace Shmup.Core
 {
-    // 画面の上の点とショットの読み方。core に 2 次元の点を JSON から読む型が無いので、ここで持つ。
+    // ショットの読み方。tuning.json の shot と focusShot が同じ形なので、1 か所にまとめる。
     public static class JsonParts
     {
         public const string CountItem = "count";
@@ -39,39 +38,6 @@ namespace Shmup.Core
             var radius = fields.ReadFloat(RadiusItem, fallback.Radius);
             var visualId = fields.ReadString(VisualIdItem, fallback.VisualId);
             return SpecJsonReader.Build(fields, ShotItemNames, () => new ShotSpec(count, spread, gap, speed, damage, interval, radius, visualId));
-        }
-
-        public static Vector2? ReadPoint(ServerDataJson.Fields fields, string name)
-        {
-            var node = fields.Find(name);
-            return node == null ? (Vector2?)null : ToPoint(fields, fields.ItemPath(name), node);
-        }
-
-        public static List<Vector2> ReadPoints(ServerDataJson.Fields fields, string name)
-        {
-            if (fields.Find(name) == null)
-            {
-                return null;
-            }
-
-            var nodes = fields.Array(name);
-            var points = new List<Vector2>(nodes.Count);
-            for (var i = 0; i < nodes.Count; i++)
-            {
-                points.Add(ToPoint(fields, fields.ElementPath(name, i), nodes[i]));
-            }
-
-            return points;
-        }
-
-        public static Vector2 ToPoint(ServerDataJson.Fields fields, string item, JsonNode node)
-        {
-            if (node.Kind != JsonNodeKind.Array || node.Elements.Count != 2)
-            {
-                throw fields.Invalid(item, node, "must be an array of 2 numbers (x, y), but is " + node.Describe());
-            }
-
-            return new Vector2(fields.ToFloat(item + "[0]", node.Elements[0]), fields.ToFloat(item + "[1]", node.Elements[1]));
         }
     }
 }

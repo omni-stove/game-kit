@@ -109,7 +109,7 @@ namespace Shooter.NetV2
 
                 if (_vehicles.TrySample(i, renderTick, out var position, out var rotation))
                 {
-                    scene.Vehicle.transform.SetPositionAndRotation(NetV2Math.ToUnity(position), NetV2Math.ToUnity(rotation));
+                    scene.Vehicle.transform.SetPositionAndRotation(position.ToUnity(), rotation.ToUnity());
                 }
             }
 
@@ -143,8 +143,8 @@ namespace Shooter.NetV2
             }
 
             crouched = seats[seat.Seat].Spec.CrouchesRider;
-            var feet = NetV2Math.ToNumerics(seats[seat.Seat].SitPosition);
-            origin = NetV2Math.ToUnity(MapVehicle.RiderOrigin(feet, _geometry, crouched));
+            var feet = seats[seat.Seat].SitPosition.ToNumerics();
+            origin = MapVehicle.RiderOrigin(feet, _geometry, crouched).ToUnity();
             return true;
         }
 
@@ -262,9 +262,9 @@ namespace Shooter.NetV2
             if (_vehicles.FillMove(
                     _move,
                     scene.Vehicle.Spec.DriverSeatIndex,
-                    NetV2Math.ToNumerics(transform.position),
-                    NetV2Math.ToNumerics(transform.rotation),
-                    NetV2Math.ToNumerics(velocity)))
+                    transform.position.ToNumerics(),
+                    transform.rotation.ToNumerics(),
+                    velocity.ToNumerics()))
             {
                 client.Send(_move, TransportChannel.Unreliable);
             }
@@ -370,7 +370,7 @@ namespace Shooter.NetV2
 
             var scene = _scene[vehicle];
             var transform = scene.Vehicle.transform;
-            center = NetV2Math.ToNumerics(transform.position + (transform.rotation * scene.LocalCenter));
+            center = (transform.position + (transform.rotation * scene.LocalCenter)).ToNumerics();
             return true;
         }
 
@@ -484,20 +484,20 @@ namespace Shooter.NetV2
             }
 
             Debug.Log(VehicleLog.Tag + " net corrected vehicle=" + index.ToString(CultureInfo.InvariantCulture)
-                + " at=" + NetV2Math.ToUnity(position).ToString("F2", CultureInfo.InvariantCulture), _context);
+                + " at=" + position.ToUnity().ToString("F2", CultureInfo.InvariantCulture), _context);
             Place(_scene[index], position, rotation, velocity);
         }
 
         private static void Place(SceneVehicle scene, System.Numerics.Vector3 position, System.Numerics.Quaternion rotation, System.Numerics.Vector3 velocity)
         {
-            scene.Vehicle.transform.SetPositionAndRotation(NetV2Math.ToUnity(position), NetV2Math.ToUnity(rotation));
+            scene.Vehicle.transform.SetPositionAndRotation(position.ToUnity(), rotation.ToUnity());
             if (scene.Body != null)
             {
-                scene.Body.position = NetV2Math.ToUnity(position);
-                scene.Body.rotation = NetV2Math.ToUnity(rotation);
+                scene.Body.position = position.ToUnity();
+                scene.Body.rotation = rotation.ToUnity();
                 if (!scene.Body.isKinematic)
                 {
-                    scene.Body.linearVelocity = NetV2Math.ToUnity(velocity);
+                    scene.Body.linearVelocity = velocity.ToUnity();
                     scene.Body.angularVelocity = Vector3.zero;
                 }
             }

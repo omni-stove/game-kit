@@ -2,7 +2,8 @@
     "name": "Action3D.Core",
     "rootNamespace": "Action3D.Core",
     "references": [
-        "GameKit.Core"
+        "GameKit.Core",
+        "GameKit.World"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

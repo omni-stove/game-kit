@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using GameKit.Net;
+using GameKit.World;
 using Shooter.Protocol;
 
 namespace Shooter.NetV2
@@ -52,7 +53,7 @@ namespace Shooter.NetV2
                 throw new ArgumentException("typeId must not be empty", nameof(typeId));
             }
 
-            if (!IsFinite(position))
+            if (!WorldGeometry.IsFinite(position))
             {
                 throw new ArgumentException("position must be finite", nameof(position));
             }
@@ -164,13 +165,6 @@ namespace Shooter.NetV2
             _shown.Remove(id);
             shown.View?.Remove();
             _log?.Invoke(ClientDeployLog.Gone(id, shown.State.TypeId));
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return !float.IsNaN(value.X) && !float.IsInfinity(value.X)
-                && !float.IsNaN(value.Y) && !float.IsInfinity(value.Y)
-                && !float.IsNaN(value.Z) && !float.IsInfinity(value.Z);
         }
 
         private sealed class Shown
