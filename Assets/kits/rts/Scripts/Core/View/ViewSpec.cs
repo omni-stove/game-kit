@@ -3,22 +3,23 @@ using GameKit.Core;
 namespace Rts.Core
 {
     // マウスで遊ぶ画面の調整値 (カメラの速さと範囲、選択の判定、ミニマップの大きさ)。長さはマスの幅を 1 とし、画面の長さはピクセルで書く。
+    // カメラとミニマップの値は core の部品 (OverheadCamera・GridMinimap) にそのまま渡せるよう、core の調整値 (Camera・Minimap) に持つ。
     public sealed class ViewSpec
     {
-        public const float DefaultPanSpeed = 14f;
-        public const float DefaultEdgePanPixels = 8f;
-        public const float DefaultRotateSpeed = 90f;
-        public const float DefaultZoomStep = 2f;
-        public const float DefaultMinDistance = 8f;
-        public const float DefaultMaxDistance = 36f;
-        public const float DefaultStartDistance = 18f;
-        public const float DefaultPitch = 55f;
-        public const float DefaultBoundsMargin = 2f;
+        public const float DefaultPanSpeed = OverheadCameraSpec.DefaultPanSpeed;
+        public const float DefaultEdgePanPixels = OverheadCameraSpec.DefaultEdgePanPixels;
+        public const float DefaultRotateSpeed = OverheadCameraSpec.DefaultRotateSpeed;
+        public const float DefaultZoomStep = OverheadCameraSpec.DefaultZoomStep;
+        public const float DefaultMinDistance = OverheadCameraSpec.DefaultMinDistance;
+        public const float DefaultMaxDistance = OverheadCameraSpec.DefaultMaxDistance;
+        public const float DefaultStartDistance = OverheadCameraSpec.DefaultStartDistance;
+        public const float DefaultPitch = OverheadCameraSpec.DefaultPitch;
+        public const float DefaultBoundsMargin = OverheadCameraSpec.DefaultBoundsMargin;
         public const float DefaultDragPixels = 6f;
         public const float DefaultDoubleClickSeconds = 0.3f;
         public const float DefaultPickRadius = 0.4f;
-        public const float DefaultMinimapSize = 0.28f;
-        public const float DefaultMinimapMargin = 12f;
+        public const float DefaultMinimapSize = GridMinimapSpec.DefaultSize;
+        public const float DefaultMinimapMargin = GridMinimapSpec.DefaultMargin;
 
         public ViewSpec(
             float panSpeed = DefaultPanSpeed,
@@ -36,58 +37,45 @@ namespace Rts.Core
             float minimapSize = DefaultMinimapSize,
             float minimapMargin = DefaultMinimapMargin)
         {
-            PanSpeed = SpecGuard.NonNegativeFinite(panSpeed, nameof(panSpeed));
-            EdgePanPixels = SpecGuard.NonNegativeFinite(edgePanPixels, nameof(edgePanPixels));
-            RotateSpeed = SpecGuard.NonNegativeFinite(rotateSpeed, nameof(rotateSpeed));
-            ZoomStep = SpecGuard.NonNegativeFinite(zoomStep, nameof(zoomStep));
-            MinDistance = SpecGuard.PositiveFinite(minDistance, nameof(minDistance));
-            MaxDistance = SpecGuard.PositiveFinite(maxDistance, nameof(maxDistance));
-            if (MaxDistance < MinDistance)
-            {
-                throw new System.ArgumentOutOfRangeException(nameof(maxDistance), maxDistance, nameof(maxDistance) + " must not be less than " + nameof(minDistance));
-            }
-
-            StartDistance = SpecGuard.PositiveFinite(startDistance, nameof(startDistance));
-            if (StartDistance < MinDistance || StartDistance > MaxDistance)
-            {
-                throw new System.ArgumentOutOfRangeException(
-                    nameof(startDistance), startDistance, nameof(startDistance) + " must be between " + nameof(minDistance) + " and " + nameof(maxDistance));
-            }
-
-            Pitch = SpecGuard.PositiveAngle(pitch, nameof(pitch));
-            BoundsMargin = SpecGuard.NonNegativeFinite(boundsMargin, nameof(boundsMargin));
+            Camera = new OverheadCameraSpec(panSpeed, edgePanPixels, rotateSpeed, zoomStep, minDistance, maxDistance, startDistance, pitch, boundsMargin);
             DragPixels = SpecGuard.NonNegativeFinite(dragPixels, nameof(dragPixels));
             DoubleClickSeconds = SpecGuard.NonNegativeFinite(doubleClickSeconds, nameof(doubleClickSeconds));
             PickRadius = SpecGuard.NonNegativeFinite(pickRadius, nameof(pickRadius));
-            MinimapSize = SpecGuard.Fraction(minimapSize, nameof(minimapSize));
-            MinimapMargin = SpecGuard.NonNegativeFinite(minimapMargin, nameof(minimapMargin));
+
+            // core の引数名 (size・margin) で断られる前に rts の名前で調べ、断った項目を ParamName から ViewJson の項目名で示せるようにする。
+            Minimap = new GridMinimapSpec(
+                SpecGuard.Fraction(minimapSize, nameof(minimapSize)), SpecGuard.NonNegativeFinite(minimapMargin, nameof(minimapMargin)));
         }
 
         public static ViewSpec Default { get; } = new ViewSpec();
 
+        public OverheadCameraSpec Camera { get; }
+
+        public GridMinimapSpec Minimap { get; }
+
         // キーで動かすときの、1 秒に進むマスの数。画面の端に触れたときも同じ速さで動く。
-        public float PanSpeed { get; }
+        public float PanSpeed => Camera.PanSpeed;
 
         // カーソルが画面の端からこのピクセルの内に入ると、その向きへ動く。0 なら端では動かない。
-        public float EdgePanPixels { get; }
+        public float EdgePanPixels => Camera.EdgePanPixels;
 
         // 1 秒に回る角度。
-        public float RotateSpeed { get; }
+        public float RotateSpeed => Camera.RotateSpeed;
 
         // ホイールの 1 目盛りで近づく・離れるマスの数。
-        public float ZoomStep { get; }
+        public float ZoomStep => Camera.ZoomStep;
 
-        public float MinDistance { get; }
+        public float MinDistance => Camera.MinDistance;
 
-        public float MaxDistance { get; }
+        public float MaxDistance => Camera.MaxDistance;
 
-        public float StartDistance { get; }
+        public float StartDistance => Camera.StartDistance;
 
         // 見下ろす角度 (地面からの度)。
-        public float Pitch { get; }
+        public float Pitch => Camera.Pitch;
 
         // 見ている点がマップの外へ出られるマスの数。
-        public float BoundsMargin { get; }
+        public float BoundsMargin => Camera.BoundsMargin;
 
         // 押してからこのピクセルより動かすと、クリックでなく枠で囲む選択にする。
         public float DragPixels { get; }
@@ -99,9 +87,9 @@ namespace Rts.Core
         public float PickRadius { get; }
 
         // ミニマップの一辺の、画面の高さに対する割合。0 なら出さない。
-        public float MinimapSize { get; }
+        public float MinimapSize => Minimap.Size;
 
         // ミニマップを画面の左下の角から離すピクセル。
-        public float MinimapMargin { get; }
+        public float MinimapMargin => Minimap.Margin;
     }
 }

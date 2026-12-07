@@ -80,7 +80,7 @@ namespace Rts.Tests
 
                 var key = VoiceOrderRefusals.KeyOf(refusal);
                 Assert.That(table.Contains(RtsVoiceSpec.DefaultRefusedKeyPrefix + key), Is.True, refusal.ToString());
-                Assert.That(table.Contains(VoiceHudKeys.DefaultRefusedKeyPrefix + key), Is.True, refusal.ToString());
+                Assert.That(table.Contains(VoiceControl.HudKeyPrefix + VoiceHudKeys.RefusedPrefixName + key), Is.True, refusal.ToString());
             }
         }
 

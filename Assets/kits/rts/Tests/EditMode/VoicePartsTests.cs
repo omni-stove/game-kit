@@ -37,15 +37,29 @@ namespace Rts.Tests
             Assert.That(VoiceCaptureSpec.Default.PushToTalkBinding, Is.EqualTo("<Keyboard>/v"));
         }
 
+        // 文言の表 (strings.json) のキーを変えないよう、声の欄のキーは今までの rts.voice.hud. で引く。
         [Test]
-        public void BlankKeysFallBackToTheDefaults()
+        public void TheVoiceHudKeysKeepTheRtsStringKeys()
         {
-            var keys = new VoiceHudKeys(" ", string.Empty, null, " rts.custom.refused. ");
+            var host = new GameObject("Voice");
+            VoiceHudKeys keys;
+            try
+            {
+                keys = host.AddComponent<VoiceControl>().Keys;
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(host);
+            }
 
-            Assert.That(keys.PushToTalk, Is.EqualTo(VoiceHudKeys.DefaultPushToTalkKey));
-            Assert.That(keys.OpenMic, Is.EqualTo(VoiceHudKeys.DefaultOpenMicKey));
-            Assert.That(keys.OrderPrefix, Is.EqualTo(VoiceHudKeys.DefaultOrderKeyPrefix));
-            Assert.That(keys.RefusedPrefix, Is.EqualTo("rts.custom.refused."));
+            Assert.That(VoiceControl.HudKeyPrefix, Is.EqualTo("rts.voice.hud."));
+            Assert.That(keys.PushToTalk, Is.EqualTo("rts.voice.hud.pushToTalk"));
+            Assert.That(keys.OpenMic, Is.EqualTo("rts.voice.hud.openMic"));
+            Assert.That(keys.OrderPrefix, Is.EqualTo("rts.voice.hud.order."));
+            Assert.That(keys.RefusedPrefix, Is.EqualTo("rts.voice.hud.refused."));
+            Assert.That(keys.HeardPrefix, Is.EqualTo("rts.voice.hud.heard."));
+            Assert.That(keys.AllSquads, Is.EqualTo("rts.voice.hud.allSquads"));
+            Assert.That(keys.LastTarget, Is.EqualTo("rts.voice.hud.lastTarget"));
         }
 
         [Test]

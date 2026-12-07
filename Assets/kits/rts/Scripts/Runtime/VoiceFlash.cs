@@ -118,7 +118,7 @@ namespace Rts.Runtime
         }
 
         // 経った秒を進め、点滅の明るさを地図とミニマップに出す。終わった刻みに true を返す。
-        public bool Step(float deltaSeconds, StandardMatch match, string factionId, Minimap minimap)
+        public bool Step(float deltaSeconds, StandardMatch match, string factionId, GridMinimap minimap)
         {
             if (!IsActive)
             {
@@ -130,11 +130,13 @@ namespace Rts.Runtime
             Show(lit);
             if (minimap?.Texture != null && match != null)
             {
-                minimap.Repaint(match, factionId);
+                MinimapPaint.Paint(minimap.Pixels, match, factionId);
                 if (lit)
                 {
-                    Overlay(minimap, match.Game);
+                    Paint(minimap.Pixels, minimap.Frame.Width, minimap.Frame.Height, Cells(match.Game), FlashColor);
                 }
+
+                minimap.Apply();
             }
 
             if (IsActive)
@@ -168,7 +170,7 @@ namespace Rts.Runtime
             _root = null;
         }
 
-        // 画素は Minimap と同じく左下から行ごとに並ぶ。マップの外のマスは塗らない。
+        // 画素は GridMinimap と同じく左下から行ごとに並ぶ。マップの外のマスは塗らない。
         public static void Paint(Color32[] pixels, int width, int height, IEnumerable<Cell> cells, Color32 color)
         {
             _ = pixels ?? throw new ArgumentNullException(nameof(pixels));
@@ -182,7 +184,7 @@ namespace Rts.Runtime
             {
                 if (cell.X >= 0 && cell.Y >= 0 && cell.X < width && cell.Y < height)
                 {
-                    pixels[Minimap.PixelIndex(width, height, cell)] = color;
+                    pixels[MinimapPaint.PixelIndex(width, height, cell)] = color;
                 }
             }
         }
@@ -224,15 +226,6 @@ namespace Rts.Runtime
             }
 
             return _cells;
-        }
-
-        private void Overlay(Minimap minimap, Game game)
-        {
-            var texture = minimap.Texture;
-            var pixels = texture.GetPixels32();
-            Paint(pixels, texture.width, texture.height, Cells(game), FlashColor);
-            texture.SetPixels32(pixels);
-            texture.Apply(false);
         }
 
         private void Show(bool lit)

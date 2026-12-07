@@ -17,6 +17,9 @@ namespace Rts.Runtime
     {
         public const string StandInViewName = "VoiceView (stand-in)";
         public const string RepliesAudioName = "VoiceReplies";
+
+        // 声の欄の文言キーの前置き。キットの文言の表 (strings.json) のキーにそろえる。命令の後ろには命令の Id、断った訳の後ろには VoiceOrderRefusals.KeyOf を付ける。
+        public const string HudKeyPrefix = "rts.voice.hud.";
         public const float DefaultFlashSeconds = 1.2f;
         public const float DefaultBlinkSeconds = 0.15f;
 
@@ -38,7 +41,7 @@ namespace Rts.Runtime
         private AssetOverride<GameObject> _flashRing;
 
         [SerializeField]
-        private VoiceHudKeys _keys = new VoiceHudKeys();
+        private VoiceHudKeys _keys = new VoiceHudKeys(HudKeyPrefix);
 
         // 型を替えても欄の名前を変えないのは、シーンに保存した返事の声を外さないため。
         [SerializeField, Tooltip("返事の文言キー (rts.voice.reply.accepted など) と話し手の文言キー (班の nameKey など) ごとの声の素材。無い返事は字幕だけを出す")]

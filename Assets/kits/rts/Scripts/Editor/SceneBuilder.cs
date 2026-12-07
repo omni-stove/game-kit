@@ -147,7 +147,7 @@ namespace Rts.Editor
             camera.gameObject.tag = MainCameraTag;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = Color.black;
-            new OverheadCamera(view, new MapFrame(map.Width, map.Height), StartFocus(content, map)).Apply(camera);
+            new OverheadCamera(view.Camera, new MapFrame(map.Width, map.Height), StartFocus(content, map)).Apply(camera);
             SceneManager.MoveGameObjectToScene(camera.gameObject, scene);
 
             var host = new GameObject(BootstrapName);

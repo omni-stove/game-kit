@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
+using GameKit.Runtime;
 using Rts.Core;
 using UnityEngine;
 
@@ -19,15 +21,8 @@ namespace Rts.Runtime
             new Color(0.6f, 0.3f, 0.6f),
         });
 
-        public static readonly IReadOnlyList<Color> FactionColors = Array.AsReadOnly(new[]
-        {
-            new Color(0.2f, 0.5f, 0.95f),
-            new Color(0.9f, 0.28f, 0.22f),
-            new Color(0.95f, 0.85f, 0.2f),
-            new Color(0.3f, 0.85f, 0.4f),
-            new Color(0.75f, 0.4f, 0.9f),
-            new Color(0.95f, 0.55f, 0.15f),
-        });
+        // 陣営の色は core の色の組 (TeamPalette.Sides) から取る。色を見分けにくい人向けの組に替えたときも陣営の色がそろって替わるようにするため。
+        public static readonly IReadOnlyList<Color> FactionColors = Array.AsReadOnly(FactionColorsOf(TeamPalette.Standard));
 
         public static readonly Color SiteColor = new Color(0.95f, 0.8f, 0.25f);
         public static readonly Color RingColor = new Color(0.4f, 1f, 0.45f);
@@ -49,8 +44,26 @@ namespace Rts.Runtime
         // 試合に出ている陣営の何番目かで決める。
         public static Color Faction(Game game, string factionId)
         {
+            return Faction(TeamPalette.Standard, game, factionId);
+        }
+
+        public static Color Faction(TeamPalette teams, Game game, string factionId)
+        {
+            _ = teams ?? throw new ArgumentNullException(nameof(teams));
             _ = game ?? throw new ArgumentNullException(nameof(game));
-            return FactionColors[IndexOf(game.Factions, factionId, f => f.Id, "faction") % FactionColors.Count];
+            return teams.SideColor(IndexOf(game.Factions, factionId, f => f.Id, "faction")).ToUnity();
+        }
+
+        public static Color[] FactionColorsOf(TeamPalette teams)
+        {
+            _ = teams ?? throw new ArgumentNullException(nameof(teams));
+            var colors = new Color[teams.Sides.Count];
+            for (var i = 0; i < colors.Length; i++)
+            {
+                colors[i] = teams.Sides[i].ToUnity();
+            }
+
+            return colors;
         }
 
         public static Color Shade(Color color, float shade)

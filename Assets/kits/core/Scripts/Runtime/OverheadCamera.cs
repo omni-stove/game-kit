@@ -1,23 +1,23 @@
 using System;
-using Rts.Core;
+using GameKit.Core;
 using UnityEngine;
 using MapPoint = System.Numerics.Vector2;
 
-namespace Rts.Runtime
+namespace GameKit.Runtime
 {
     // 見ている点 (マップの座標)・向き・離れ具合を持ち、平行移動・回転・拡大縮小を受けて Camera に書く。
     // Camera を持たずに値だけを動かすのは、EditMode のテストから速さと範囲を確かめるため。
     public sealed class OverheadCamera
     {
-        public OverheadCamera(ViewSpec view, MapFrame frame, MapPoint focus)
+        public OverheadCamera(OverheadCameraSpec spec, MapFrame frame, MapPoint focus)
         {
-            View = view ?? throw new ArgumentNullException(nameof(view));
+            Spec = spec ?? throw new ArgumentNullException(nameof(spec));
             Frame = frame;
-            Distance = view.StartDistance;
+            Distance = spec.StartDistance;
             Focus = Clamp(focus);
         }
 
-        public ViewSpec View { get; }
+        public OverheadCameraSpec Spec { get; }
 
         public MapFrame Frame { get; }
 
@@ -41,6 +41,12 @@ namespace Rts.Runtime
             return new Vector2(x, y);
         }
 
+        // 調整値の幅で画面の端を見る。
+        public Vector2 EdgePan(Vector2 pointer, Vector2 screenSize)
+        {
+            return EdgePan(pointer, screenSize, Spec.EdgePanPixels);
+        }
+
         // pan は画面の向き (x が右、y が奥) で、長さ 1 を超えれば 1 にそろえる。rotate は正で時計回り、zoom は正で近づく。
         public void Step(Vector2 pan, float rotate, float zoom, float deltaSeconds)
         {
@@ -54,12 +60,12 @@ namespace Rts.Runtime
                 pan = pan.normalized;
             }
 
-            Yaw = Mathf.Repeat(Yaw + (Finite(rotate) * View.RotateSpeed * deltaSeconds), 360f);
-            Distance = Mathf.Clamp(Distance - (Finite(zoom) * View.ZoomStep), View.MinDistance, View.MaxDistance);
+            Yaw = Mathf.Repeat(Yaw + (Finite(rotate) * Spec.RotateSpeed * deltaSeconds), 360f);
+            Distance = Mathf.Clamp(Distance - (Finite(zoom) * Spec.ZoomStep), Spec.MinDistance, Spec.MaxDistance);
 
             var forward = Forward();
             var right = new Vector3(forward.z, 0f, -forward.x);
-            var world = ((right * pan.x) + (forward * pan.y)) * (View.PanSpeed * deltaSeconds);
+            var world = ((right * pan.x) + (forward * pan.y)) * (Spec.PanSpeed * deltaSeconds);
 
             // ワールドの +z はマップの -Y なので、z を反転してマップの座標に直す。
             Focus = Clamp(new MapPoint(Focus.X + world.x, Focus.Y - world.z));
@@ -77,12 +83,12 @@ namespace Rts.Runtime
                 throw new ArgumentNullException(nameof(camera));
             }
 
-            var pitch = View.Pitch * Mathf.Deg2Rad;
+            var pitch = Spec.Pitch * Mathf.Deg2Rad;
             var target = Frame.ToWorld(Focus);
             var back = -Forward() * (Mathf.Cos(pitch) * Distance);
             camera.transform.position = target + back + (Vector3.up * (Mathf.Sin(pitch) * Distance));
             // pitch が 90 だと向きが Vector3.up と重なり Yaw が効かなくなるので、回転を直に作る。
-            camera.transform.rotation = Quaternion.Euler(View.Pitch, Yaw, 0f);
+            camera.transform.rotation = Quaternion.Euler(Spec.Pitch, Yaw, 0f);
         }
 
         private static float Finite(float value)
@@ -98,7 +104,7 @@ namespace Rts.Runtime
 
         private MapPoint Clamp(MapPoint point)
         {
-            var margin = View.BoundsMargin;
+            var margin = Spec.BoundsMargin;
             return new MapPoint(
                 Mathf.Clamp(point.X, -margin, Frame.Width + margin),
                 Mathf.Clamp(point.Y, -margin, Frame.Height + margin));
