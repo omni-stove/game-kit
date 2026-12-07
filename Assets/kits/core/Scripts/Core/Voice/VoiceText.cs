@@ -70,7 +70,7 @@ namespace GameKit.Core
             return result.ToString();
         }
 
-        // 1 から 0 までの近さ。a と b は Normalize した文字列を渡す。
+        // 中で Normalize しないのは、候補の書き方を読み込みで 1 度だけそろえておき、照らすたびにそろえ直さないため。
         public static float Similarity(string a, string b, float nearSoundCost)
         {
             if (a == null)

@@ -29,7 +29,7 @@ namespace GameKit.Core
 
         public string DocumentId { get; }
 
-        // 答えた文書の版。版が上がったら同意し直しが要ると判定するために持つ。
+        // 答えた版を持つのは、文書の版が上がったときに同意し直しを求めるため。
         public int Version { get; }
 
         public bool Granted { get; }

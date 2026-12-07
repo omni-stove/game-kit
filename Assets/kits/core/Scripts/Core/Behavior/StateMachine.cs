@@ -57,7 +57,6 @@ namespace GameKit.Core
             AddState(state, null, null, null);
         }
 
-        // 扱い手は要らないものに null を渡す。入る・出るは状態が替わるときに 1 度、毎回は Tick ごとに呼ぶ。
         public void AddState(TState state, Action enter, Action tick, Action exit)
         {
             if (state == null)
@@ -73,7 +72,7 @@ namespace GameKit.Core
             _states.Add(state, new State(state, enter, tick, exit));
         }
 
-        // 移る条件は足した順に見て、最初に満たしたものへ移る。
+        // 足した順に見て最初に満たしたものへ移すのは、条件が重なったときの行き先を書き手が足す順で決められるようにするため。
         public void AddTransition(TState from, TState to, Func<bool> when)
         {
             var source = Find(from, nameof(from));

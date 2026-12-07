@@ -25,7 +25,6 @@ namespace GameKit.Core
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields => Read(fields, PartsItem));
         }
 
-        // 項目が無ければ部位なしを返す。
         public static DamagePartSet Read(ServerDataJson.Fields parent, string name)
         {
             if (parent == null)

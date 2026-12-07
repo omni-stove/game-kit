@@ -25,10 +25,8 @@ namespace GameKit.Core
 
         public float DayLengthSeconds { get; }
 
-        // 0 以上 24 未満。
         public float Hours { get; private set; }
 
-        // 始めた日を 0 として、0 時を越えるたびに 1 増える。
         public int Day { get; private set; }
 
         public bool Paused { get; set; }

@@ -31,7 +31,6 @@ namespace GameKit.Navigation
             return _stops.Contains(cell);
         }
 
-        // 出発のマスから cell までを、両端を含めて返す。止まれないマスなら null。
         public IReadOnlyList<Cell> PathTo(Cell cell)
         {
             if (!CanStop(cell))

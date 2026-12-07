@@ -39,12 +39,10 @@ namespace GameKit.Core
         // 同じ id を重ねて書けば、同じ種類の相手と同時に戦う。
         public IReadOnlyList<string> OpponentIds { get; }
 
-        // 味方の居ない回は空。
         public IReadOnlyList<string> AllyIds { get; }
 
         public string StageId { get; }
 
-        // 報酬の無い回は空。
         public string RewardItemId { get; }
 
         public bool HasReward => RewardItemId.Length > 0;

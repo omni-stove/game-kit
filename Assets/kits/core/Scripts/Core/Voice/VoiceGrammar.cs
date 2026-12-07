@@ -78,16 +78,13 @@ namespace GameKit.Core
 
         public IReadOnlyList<VoiceWordSpec> Words { get; }
 
-        // 候補と照らした近さがこれ以上なら、その候補を言ったとみなす。
         public float Threshold { get; }
 
-        // 一番近い候補と、近さの差がこれ以下の候補が他にもあれば、どれか決めずに断る。
+        // 近さの差が小さい候補が並んだときにどれか選ばず断るのは、聞き違いで別の命令を動かすより言い直してもらう方が害が少ないため。
         public float AmbiguityMargin { get; }
 
-        // 濁点・小書き・伸ばす音だけが違う字を、別の字に比べてどれだけ近いとみなすか。0 なら同じ字、1 なら別の字と同じ。
         public float NearSoundCost { get; }
 
-        // そろえた後の文字数がこれより長い文は照らさずに断る。
         public int MaxTextLength { get; }
 
         public VoiceIntentSpec FindIntent(string intentId)

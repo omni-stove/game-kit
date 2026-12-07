@@ -12,10 +12,8 @@ namespace GameKit.Core
             _spec = spec ?? throw new ArgumentNullException(nameof(spec));
         }
 
-        // 右が正。
         public float YawDegrees { get; private set; }
 
-        // 上が正。
         public float PitchDegrees { get; private set; }
 
         public float Weight { get; private set; }
