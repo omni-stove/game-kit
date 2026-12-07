@@ -220,8 +220,12 @@ namespace GameKit.Core.Tests
         [Test]
         public void TheCodeHashIsTheLowercaseHexSha256OfTheNormalizedCode()
         {
-            var digest = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("ROOM_42"));
-            var expected = Convert.ToHexStringLower(digest);
+            // Unity compiles this file against .NET Standard 2.1, which has neither SHA256.HashData nor Convert.ToHexStringLower.
+#pragma warning disable CA1850, CA1872
+            using var sha = System.Security.Cryptography.SHA256.Create();
+            var digest = sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes("ROOM_42"));
+            var expected = BitConverter.ToString(digest).Replace("-", "").ToLowerInvariant();
+#pragma warning restore CA1850, CA1872
             Assert.That(JoinCode.Hash(" room_42 "), Is.EqualTo(expected));
             Assert.That(JoinCode.Hash("ROOM_42"), Has.Length.EqualTo(64));
             Assert.That(JoinCode.Hash("ROOM_42"), Is.Not.EqualTo(JoinCode.Hash("ROOM_43")));
