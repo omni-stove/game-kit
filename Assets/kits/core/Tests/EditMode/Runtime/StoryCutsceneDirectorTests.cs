@@ -352,9 +352,11 @@ namespace GameKit.Runtime.Tests
 
             Assert.That(_director.SkipEvent(), Is.True);
 
-            Assert.That(runner.State, Is.EqualTo(StoryRunnerState.Suspended));
-            Assert.That(runner.Index, Is.EqualTo(3));
+            Assert.That(runner.State, Is.EqualTo(StoryRunnerState.Line));
+            Assert.That(runner.Index, Is.EqualTo(4));
+            Assert.That(runner.Line.LineKey, Is.EqualTo("line.b"));
             Assert.That(_player.IsPlaying, Is.True);
+            Assert.That(_player.Playback.CurrentShotId, Is.EqualTo("close"));
             Assert.That(runner.Flags.Get("seen"), Is.EqualTo(1));
         }
 
