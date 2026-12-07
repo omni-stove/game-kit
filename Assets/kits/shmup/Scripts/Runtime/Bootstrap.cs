@@ -179,34 +179,20 @@ namespace Shmup.Runtime
                 Debug.LogError(problem);
             }
 
-            var input = ResolveInputActions();
-            if (input == null)
+            if (!KitStartup.TryLoadControls(ResolveInputActions(), Log.Tag, ResourcePaths.InputActionsPath, Controls.Load, out var controls, this))
             {
-                Debug.LogError($"{Log.Tag} no input actions at Resources/{ResourcePaths.InputActionsPath}.json; the game cannot be played");
                 enabled = false;
                 return;
             }
 
-            try
+            Controls = controls;
+            _audio = KitStartup.EnsureAudio(gameObject);
+            // 作ったカメラだけを黒で塗る。シーンに置いたカメラの背景は作り手が決めたものなので替えない。
+            _camera = KitStartup.EnsureCamera(_camera, made =>
             {
-                Controls = Controls.Load(input.text);
-            }
-            catch (Exception e) when (e is FormatException || e is ArgumentException)
-            {
-                Debug.LogError($"{Log.Tag} the input actions '{input.name}' could not be used: {e.Message}");
-                enabled = false;
-                return;
-            }
-
-            _audio = GetComponent<AudioSource>();
-            if (_audio == null)
-            {
-                _audio = gameObject.AddComponent<AudioSource>();
-                _audio.playOnAwake = false;
-                _audio.spatialBlend = 0f;
-            }
-
-            EnsureCamera();
+                made.clearFlags = CameraClearFlags.SolidColor;
+                made.backgroundColor = Color.black;
+            });
             NewGame();
         }
 
@@ -268,24 +254,6 @@ namespace Shmup.Runtime
             {
                 Field.Frame(_camera, Content.Spec);
             }
-        }
-
-        private void EnsureCamera()
-        {
-            if (_camera != null)
-            {
-                return;
-            }
-
-            _camera = Camera.main;
-            if (_camera != null)
-            {
-                return;
-            }
-
-            _camera = new GameObject("Camera").AddComponent<Camera>();
-            _camera.clearFlags = CameraClearFlags.SolidColor;
-            _camera.backgroundColor = Color.black;
         }
 
         private void Subscribe(Game game)

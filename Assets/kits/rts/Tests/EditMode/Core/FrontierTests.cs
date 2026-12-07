@@ -35,6 +35,29 @@ namespace Rts.Core.Tests
         }
 
         [Test]
+        public void TheCodeMapsKeepNoReadingsAndTheShippedMapsGiveEveryLandmarkOne()
+        {
+            foreach (var map in Content.Default.Maps)
+            {
+                foreach (var landmark in map.Landmarks)
+                {
+                    Assert.That(landmark.Voice, Is.Null, map.Id + "." + landmark.Id);
+                    Assert.That(landmark.Reading, Is.Empty, map.Id + "." + landmark.Id);
+                    Assert.That(landmark.Aliases, Is.Empty, map.Id + "." + landmark.Id);
+                }
+            }
+
+            foreach (var map in VoiceField.ShippedMaps().Maps)
+            {
+                foreach (var landmark in map.Landmarks)
+                {
+                    Assert.That(landmark.Voice, Is.Not.Null, map.Id + "." + landmark.Id);
+                    Assert.That(landmark.Reading, Is.Not.Empty, map.Id + "." + landmark.Id);
+                }
+            }
+        }
+
+        [Test]
         public void TheBarracksMakesEverySoldierType()
         {
             Assert.That(RtsEconomySpec.Default.TryFindBuilding(BuildingSpec.BarracksId, out var barracks), Is.True);
@@ -44,7 +67,7 @@ namespace Rts.Core.Tests
         [Test]
         public void AWorkerSquadToldToGatherAtTheWoodsBringsWoodHome()
         {
-            var match = new StandardMatch(Content.Default, mapId: MapSpec.FrontierId);
+            var match = new StandardMatch(VoiceField.ShippedMaps(), mapId: MapSpec.FrontierId);
             var commander = Commander(match);
             var workers = Blue(match, UnitSpec.WorkerId);
             commander.Squads.Assign(RtsVoiceSpec.AlphaId, workers.Select(u => u.Id).ToArray());
@@ -130,7 +153,7 @@ namespace Rts.Core.Tests
         [Test]
         public void ASquadToldToAttackTheEnemyBaseMarchesOnIt()
         {
-            var match = new StandardMatch(Content.Default, mapId: MapSpec.FrontierId);
+            var match = new StandardMatch(VoiceField.ShippedMaps(), mapId: MapSpec.FrontierId);
             var commander = Commander(match);
             var army = match.Game.Units.Where(u => u.FactionId == FactionSpec.BlueId && u.TypeId != UnitSpec.WorkerId).Select(u => u.Id).ToArray();
             commander.Squads.Assign(RtsVoiceSpec.BravoId, army);

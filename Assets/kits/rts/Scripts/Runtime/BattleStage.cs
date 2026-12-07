@@ -51,8 +51,8 @@ namespace Rts.Runtime
         // 建てかけの建物を、建てた割合に合わせて伸ばすときの最も低い割合。
         public const float MinConstructionScale = 0.2f;
 
-        private readonly Dictionary<int, Piece> _units = new Dictionary<int, Piece>();
-        private readonly Dictionary<int, Piece> _buildings = new Dictionary<int, Piece>();
+        private readonly ViewTable<int, Piece> _units = new ViewTable<int, Piece>(Piece.ObjectOf);
+        private readonly ViewTable<int, Piece> _buildings = new ViewTable<int, Piece>(Piece.ObjectOf);
         private readonly Dictionary<int, Piece> _sites = new Dictionary<int, Piece>();
         private readonly Dictionary<int, GameObject> _rings = new Dictionary<int, GameObject>();
         private readonly List<int> _gone = new List<int>();
@@ -232,14 +232,14 @@ namespace Rts.Runtime
 
         public bool TryFindUnit(int id, out Transform piece)
         {
-            var found = _units.TryGetValue(id, out var unit);
+            var found = _units.TryGet(id, out var unit);
             piece = found ? unit.Root : null;
             return found;
         }
 
         public bool TryFindBuilding(int id, out Transform piece)
         {
-            var found = _buildings.TryGetValue(id, out var building);
+            var found = _buildings.TryGet(id, out var building);
             piece = found ? building.Root : null;
             return found;
         }
@@ -326,7 +326,6 @@ namespace Rts.Runtime
         private void SyncUnits(StandardMatch match, string factionId, float alpha, IReadOnlyDictionary<int, MapPoint> previous)
         {
             var game = match.Game;
-            Forget(_units, id => game.TryFindUnit(id, out var unit) && unit.Alive);
             foreach (var unit in game.Units)
             {
                 if (!unit.Alive)
@@ -334,7 +333,7 @@ namespace Rts.Runtime
                     continue;
                 }
 
-                if (!_units.TryGetValue(unit.Id, out var piece))
+                if (!_units.TryKeep(unit.Id, out var piece))
                 {
                     piece = Actor(UnitNamePrefix + Name(unit.Id), _look.UnitPrefab(unit.Spec.VisualId), unit.Spec.Radius, Palette.Faction(game, unit.FactionId));
                     _units.Add(unit.Id, piece);
@@ -345,12 +344,13 @@ namespace Rts.Runtime
                 piece.Root.gameObject.SetActive(Sees(match, factionId, unit.FactionId, unit.Id));
                 ShowHealth(piece, unit.Health, unit.Spec.MaxHealth);
             }
+
+            _units.RemoveUnkept();
         }
 
         private void SyncBuildings(StandardMatch match, string factionId)
         {
             var game = match.Game;
-            Forget(_buildings, id => game.TryFindBuilding(id, out var building) && building.Alive);
             foreach (var building in game.Buildings)
             {
                 if (!building.Alive)
@@ -358,7 +358,7 @@ namespace Rts.Runtime
                     continue;
                 }
 
-                if (!_buildings.TryGetValue(building.Id, out var piece))
+                if (!_buildings.TryKeep(building.Id, out var piece))
                 {
                     piece = Structure(game, building);
                     _buildings.Add(building.Id, piece);
@@ -370,6 +370,8 @@ namespace Rts.Runtime
                 piece.Root.gameObject.SetActive(Sees(match, factionId, building.FactionId, building.Id));
                 ShowHealth(piece, building.Health, building.Spec.MaxHealth);
             }
+
+            _buildings.RemoveUnkept();
         }
 
         private void SyncSites(StandardMatch match, string factionId)
@@ -415,12 +417,12 @@ namespace Rts.Runtime
             {
                 Transform host;
                 float size;
-                if (_units.TryGetValue(id, out var unit) && game.TryFindUnit(id, out var found))
+                if (_units.TryGet(id, out var unit) && game.TryFindUnit(id, out var found))
                 {
                     host = unit.Root;
                     size = (found.Spec.Radius + RingPadding) * 2f;
                 }
-                else if (_buildings.TryGetValue(id, out var building) && game.TryFindBuilding(id, out var placed))
+                else if (_buildings.TryGet(id, out var building) && game.TryFindBuilding(id, out var placed))
                 {
                     host = building.Root;
                     size = Mathf.Max(placed.Spec.Width, placed.Spec.Height) + (RingPadding * 2f);
@@ -455,24 +457,6 @@ namespace Rts.Runtime
             foreach (var id in _gone)
             {
                 _rings.Remove(id);
-            }
-        }
-
-        private void Forget(Dictionary<int, Piece> pieces, Func<int, bool> alive)
-        {
-            _gone.Clear();
-            foreach (var entry in pieces)
-            {
-                if (!alive(entry.Key))
-                {
-                    _gone.Add(entry.Key);
-                }
-            }
-
-            foreach (var id in _gone)
-            {
-                UnityObjects.DestroySafely(pieces[id].Root.gameObject);
-                pieces.Remove(id);
             }
         }
 
@@ -640,6 +624,11 @@ namespace Rts.Runtime
             public Transform Bar { get; set; }
 
             public bool Prefab { get; set; }
+
+            public static GameObject ObjectOf(Piece piece)
+            {
+                return piece.Root != null ? piece.Root.gameObject : null;
+            }
         }
     }
 }

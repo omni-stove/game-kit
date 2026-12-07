@@ -41,6 +41,32 @@ namespace Rts.Core.Tests
             Assert.That(movement.Formations, Is.SameAs(FormationSpec.Defaults));
             Assert.That(movement.DefaultFormation, Is.EqualTo(MovementSpec.DefaultFormationId));
             Assert.That(movement.StuckSeconds, Is.EqualTo(MovementSpec.DefaultStuckSeconds));
+            Assert.That(movement.ProgressStep, Is.EqualTo(MovementSpec.DefaultProgressStep));
+            Assert.That(movement.ApproachCells, Is.EqualTo(MovementSpec.DefaultApproachCells));
+            Assert.That(movement.SlotSearchRadius, Is.EqualTo(MovementSpec.DefaultSlotSearchRadius));
+        }
+
+        [Test]
+        public void ThePathingValuesAreReadFromTheData()
+        {
+            var movement = MovementJson.Parse(Json.Of("{ 'progressStep': 0.05, 'approachCells': 5, 'slotSearchRadius': 0 }"), _source);
+
+            Assert.That(movement.ProgressStep, Is.EqualTo(0.05f));
+            Assert.That(movement.ApproachCells, Is.EqualTo(5));
+            Assert.That(movement.SlotSearchRadius, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void TheShippedMovementMatchesTheDefaults()
+        {
+            var movement = MovementJson.Parse(VoiceField.ShippedText("movement.json"), _source);
+            var expected = MovementSpec.Default;
+
+            Assert.That(movement, Is.Not.SameAs(expected));
+            Assert.That(movement.ProgressStep, Is.EqualTo(expected.ProgressStep));
+            Assert.That(movement.ApproachCells, Is.EqualTo(expected.ApproachCells));
+            Assert.That(movement.SlotSearchRadius, Is.EqualTo(expected.SlotSearchRadius));
+            Assert.That(movement.MaxUnits, Is.EqualTo(expected.MaxUnits));
         }
 
         [TestCase("{ 'formations': [ { 'id': 'cluster', 'shape': 'triangle' } ] }", "formations[0].shape")]
@@ -51,6 +77,9 @@ namespace Rts.Core.Tests
         [TestCase("{ 'arriveDistance': 0 }", "arriveDistance")]
         [TestCase("{ 'giveUpSeconds': 1 }", "giveUpSeconds")]
         [TestCase("{ 'maxUnits': 0 }", "maxUnits")]
+        [TestCase("{ 'progressStep': -0.1 }", "progressStep")]
+        [TestCase("{ 'approachCells': 0 }", "approachCells")]
+        [TestCase("{ 'slotSearchRadius': -1 }", "slotSearchRadius")]
         [TestCase("{ 'speed': 1 }", "speed")]
         public void ABadValueIsRefusedAtItsItem(string text, string item)
         {

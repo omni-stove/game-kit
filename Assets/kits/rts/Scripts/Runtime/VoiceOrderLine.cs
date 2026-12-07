@@ -126,7 +126,12 @@ namespace Rts.Runtime
 
         private static string LandmarkName(LandmarkSpec landmark, TextLookup text)
         {
-            return landmark.NameKey.Length > 0 ? text.Get(landmark.NameKey) : landmark.Reading;
+            if (landmark.NameKey.Length > 0)
+            {
+                return text.Get(landmark.NameKey);
+            }
+
+            return landmark.Reading.Length > 0 ? landmark.Reading : landmark.Id;
         }
 
         private static string UnitName(VoiceCommander commander, string typeId, TextLookup text)

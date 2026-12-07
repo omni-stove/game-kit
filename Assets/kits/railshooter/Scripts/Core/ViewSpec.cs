@@ -16,6 +16,7 @@ namespace RailShooter.Core
         public const float DefaultCameraTiltSeconds = 0.25f;
         public const float DefaultGuideSpacing = 12f;
         public const float DefaultGuideDrop = 8f;
+        public const float DefaultMouseAimSensitivity = 1f / 60f;
 
         public ViewSpec(
             int stepsPerSecond = DefaultStepsPerSecond,
@@ -27,7 +28,8 @@ namespace RailShooter.Core
             float cameraTiltDegrees = DefaultCameraTiltDegrees,
             float cameraTiltSeconds = DefaultCameraTiltSeconds,
             float guideSpacing = DefaultGuideSpacing,
-            float guideDrop = DefaultGuideDrop)
+            float guideDrop = DefaultGuideDrop,
+            float mouseAimSensitivity = DefaultMouseAimSensitivity)
         {
             StepsPerSecond = SpecGuard.AtLeast(stepsPerSecond, 1, nameof(stepsPerSecond));
             MaxStepsPerFrame = SpecGuard.AtLeast(maxStepsPerFrame, 1, nameof(maxStepsPerFrame));
@@ -39,6 +41,7 @@ namespace RailShooter.Core
             CameraTiltSeconds = SpecGuard.NonNegativeFinite(cameraTiltSeconds, nameof(cameraTiltSeconds));
             GuideSpacing = SpecGuard.PositiveFinite(guideSpacing, nameof(guideSpacing));
             GuideDrop = SpecGuard.NonNegativeFinite(guideDrop, nameof(guideDrop));
+            MouseAimSensitivity = SpecGuard.NonNegativeFinite(mouseAimSensitivity, nameof(mouseAimSensitivity));
         }
 
         public static ViewSpec Default { get; } = new ViewSpec();
@@ -67,5 +70,9 @@ namespace RailShooter.Core
         public float GuideSpacing { get; }
 
         public float GuideDrop { get; }
+
+        // マウスで照準を動かすときの、1 画素あたりの照準の動く量。0 ならマウスで照準が動かない。
+        // 刻みの数から導かないのは、刻みを細かくしても照準の手応えを変えないため。
+        public float MouseAimSensitivity { get; }
     }
 }

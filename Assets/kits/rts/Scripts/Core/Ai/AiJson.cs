@@ -20,6 +20,7 @@ namespace Rts.Core
         public const string RetreatHealthItem = "retreatHealth";
         public const string DefendRadiusItem = "defendRadius";
         public const string RallyDistanceItem = "rallyDistance";
+        public const string SameSpotDistanceItem = "sameSpotDistance";
 
         public const string UnitIdItem = "unitId";
         public const string WeightItem = "weight";
@@ -33,6 +34,7 @@ namespace Rts.Core
         {
             RtsJson.IdItem, RtsJson.NameKeyItem, ReactionSecondsItem, BuildOrderItem, UnitMixItem, ScoutUnitIdItem, ScoutSecondsItem,
             AttackArmySizeItem, AttackIntervalSecondsItem, AttackTargetItem, RetreatHealthItem, DefendRadiusItem, RallyDistanceItem,
+            SameSpotDistanceItem,
         };
 
         public static IReadOnlyList<string> MixItemNames { get; } = new[] { UnitIdItem, WeightItem };
@@ -114,7 +116,8 @@ namespace Rts.Core
                 target,
                 fields.ReadFloat(RetreatHealthItem, AiDifficultySpec.DefaultRetreatHealth),
                 fields.ReadFloat(DefendRadiusItem, AiDifficultySpec.DefaultDefendRadius),
-                fields.ReadFloat(RallyDistanceItem, AiDifficultySpec.DefaultRallyDistance));
+                fields.ReadFloat(RallyDistanceItem, AiDifficultySpec.DefaultRallyDistance),
+                fields.ReadFloat(SameSpotDistanceItem, AiDifficultySpec.DefaultSameSpotDistance));
         }
 
         private static AiMixSpec ReadMix(ServerDataJson.Fields fields)

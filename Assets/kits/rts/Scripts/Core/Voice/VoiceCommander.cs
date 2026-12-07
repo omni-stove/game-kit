@@ -140,6 +140,11 @@ namespace Rts.Core
             foreach (var landmark in Game.Map.Landmarks)
             {
                 var reading = Language.FindLandmark(landmark.Id) ?? landmark.Voice;
+                if (reading == null)
+                {
+                    continue;
+                }
+
                 targets.Add(new VoiceCandidate(VoiceSlots.LandmarkPrefix + landmark.Id, reading.Reading, reading.Aliases));
             }
 

@@ -8,5 +8,6 @@
   "cameraTiltDegrees": 15,
   "cameraTiltSeconds": 0.25,
   "guideSpacing": 12,
-  "guideDrop": 8
+  "guideDrop": 8,
+  "mouseAimSensitivity": 0.0166667
 }

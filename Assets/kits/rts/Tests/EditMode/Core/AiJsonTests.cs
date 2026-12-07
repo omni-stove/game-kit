@@ -44,10 +44,10 @@ namespace Rts.Core.Tests
                 "{ 'defaultDifficultyId': 'rush', 'difficulties': [ { 'id': 'rush', 'nameKey': 'ai.rush', 'reactionSeconds': 0.25, "
                 + "'buildOrder': [ 'barracks', 'barracks', 'headquarters' ], 'unitMix': [ { 'unitId': 'soldier', 'weight': 4 }, { 'unitId': 'worker' } ], "
                 + "'scoutUnitId': 'worker', 'scoutSeconds': 5, 'attackArmySize': 2, 'attackIntervalSeconds': 20, 'attackTarget': 'nearest', "
-                + "'retreatHealth': 0.4, 'defendRadius': 6, 'rallyDistance': 2 } ] }");
+                + "'retreatHealth': 0.4, 'defendRadius': 6, 'rallyDistance': 2, 'sameSpotDistance': 1.5 } ] }");
 
             Assert.That(spec.DefaultDifficulty, Is.EqualTo("rush"));
-            Assert.That(Describe(spec.Find()), Is.EqualTo("rush ai.rush 0.25 barracks,barracks,headquarters soldier=4,worker=1 worker 5 2 20 Nearest 0.4 6 2"));
+            Assert.That(Describe(spec.Find()), Is.EqualTo("rush ai.rush 0.25 barracks,barracks,headquarters soldier=4,worker=1 worker 5 2 20 Nearest 0.4 6 2 1.5"));
         }
 
         [Test]
@@ -61,6 +61,7 @@ namespace Rts.Core.Tests
             Assert.That(calm.ScoutUnitId, Is.Empty, "an empty scout means no scouting");
             Assert.That(calm.ReactionSeconds, Is.EqualTo(AiDifficultySpec.DefaultReactionSeconds));
             Assert.That(calm.AttackTarget, Is.EqualTo(AiDifficultySpec.DefaultAttackTarget));
+            Assert.That(calm.SameSpotDistance, Is.EqualTo(AiDifficultySpec.DefaultSameSpotDistance));
             Assert.That(Parse("{ }").Difficulties, Is.SameAs(AiSpec.DefaultDifficulties));
         }
 
@@ -85,6 +86,7 @@ namespace Rts.Core.Tests
             Assert.That(Rejected("{ 'difficulties': [ { 'id': 'x', 'reactionSeconds': 0 } ] }").Item, Is.EqualTo("difficulties[0].reactionSeconds"));
             Assert.That(Rejected("{ 'difficulties': [ { 'id': 'x', 'retreatHealth': 1.5 } ] }").Item, Is.EqualTo("difficulties[0].retreatHealth"));
             Assert.That(Rejected("{ 'difficulties': [ { 'id': 'x', 'attackArmySize': 0 } ] }").Item, Is.EqualTo("difficulties[0].attackArmySize"));
+            Assert.That(Rejected("{ 'difficulties': [ { 'id': 'x', 'sameSpotDistance': -1 } ] }").Item, Is.EqualTo("difficulties[0].sameSpotDistance"));
             Assert.That(Rejected("{ 'difficulties': [ { 'id': 'x', 'attackTarget': 'flank' } ] }").Item, Is.EqualTo("difficulties[0].attackTarget"));
             Assert.That(
                 Rejected("{ 'difficulties': [ { 'id': 'x', 'unitMix': [ { 'unitId': 'worker', 'weight': 0 } ] } ] }").Item,
@@ -169,7 +171,8 @@ namespace Rts.Core.Tests
                 difficulty.AttackTarget.ToString(),
                 Text(difficulty.RetreatHealth),
                 Text(difficulty.DefendRadius),
-                Text(difficulty.RallyDistance));
+                Text(difficulty.RallyDistance),
+                Text(difficulty.SameSpotDistance));
         }
 
         private static string Text(float value)

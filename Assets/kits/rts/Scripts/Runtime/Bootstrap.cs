@@ -262,8 +262,12 @@ namespace Rts.Runtime
             EconomySpec = economy ?? RtsEconomySpec.Default;
             View = view ?? ViewSpec.Default;
             Ai = ai;
-            EnsureAudio();
-            EnsureCamera();
+            if (_audio == null)
+            {
+                _audio = KitStartup.EnsureAudio(gameObject);
+            }
+
+            _camera = KitStartup.EnsureCamera(_camera);
             NewGame();
         }
 
@@ -1102,25 +1106,14 @@ namespace Rts.Runtime
                 }
             }
 
-            var input = data[ResourcePaths.InputActionsFile];
-            if (input == null)
+            var inputPath = KitDataPaths.PathIn(ResourcePaths.Folder, ResourcePaths.InputActionsFile);
+            if (!KitStartup.TryLoadControls(data[ResourcePaths.InputActionsFile], Log.Tag, inputPath, Controls.Load, out var controls, this))
             {
-                Debug.LogError($"{Log.Tag} no input actions at {ResourcePaths.SourceName(ResourcePaths.InputActionsFile)}; the game cannot be played");
                 enabled = false;
                 return;
             }
 
-            try
-            {
-                Controls = Controls.Load(input.text);
-            }
-            catch (Exception e) when (e is FormatException || e is ArgumentException)
-            {
-                Debug.LogError($"{Log.Tag} the input actions '{input.name}' could not be used: {e.Message}");
-                enabled = false;
-                return;
-            }
-
+            Controls = controls;
             Begin(content, movement, combat, economy, view, ai);
         }
 
@@ -1188,34 +1181,5 @@ namespace Rts.Runtime
             return new Rect(rect.x, screenHeight - rect.y - rect.height, rect.width, rect.height);
         }
 
-        private void EnsureCamera()
-        {
-            if (_camera != null)
-            {
-                return;
-            }
-
-            _camera = Camera.main;
-            if (_camera == null)
-            {
-                _camera = new GameObject("Camera").AddComponent<Camera>();
-            }
-        }
-
-        private void EnsureAudio()
-        {
-            if (_audio != null)
-            {
-                return;
-            }
-
-            _audio = GetComponent<AudioSource>();
-            if (_audio == null)
-            {
-                _audio = gameObject.AddComponent<AudioSource>();
-                _audio.playOnAwake = false;
-                _audio.spatialBlend = 0f;
-            }
-        }
     }
 }

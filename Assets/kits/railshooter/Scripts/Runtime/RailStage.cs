@@ -48,9 +48,9 @@ namespace RailShooter.Runtime
 
         private static Mesh _shipMesh;
 
-        private readonly Dictionary<Target, Transform> _targets = new Dictionary<Target, Transform>();
-        private readonly Dictionary<Shot, Transform> _shots = new Dictionary<Shot, Transform>();
-        private readonly Dictionary<EnemyShot, Transform> _enemyShots = new Dictionary<EnemyShot, Transform>();
+        private readonly ViewTable<Target, Transform> _targets = new ViewTable<Target, Transform>(piece => piece.gameObject);
+        private readonly ViewTable<Shot, Transform> _shots = new ViewTable<Shot, Transform>(piece => piece.gameObject);
+        private readonly ViewTable<EnemyShot, Transform> _enemyShots = new ViewTable<EnemyShot, Transform>(piece => piece.gameObject);
         private readonly List<Transform> _lockMarks = new List<Transform>();
         private readonly List<Transform> _rings = new List<Transform>();
         private readonly List<Transform> _guides = new List<Transform>();
@@ -136,17 +136,17 @@ namespace RailShooter.Runtime
 
         public Transform PieceFor(Target target)
         {
-            return target != null && _targets.TryGetValue(target, out var piece) ? piece : null;
+            return target != null && _targets.TryGet(target, out var piece) ? piece : null;
         }
 
         public Transform PieceFor(Shot shot)
         {
-            return shot != null && _shots.TryGetValue(shot, out var piece) ? piece : null;
+            return shot != null && _shots.TryGet(shot, out var piece) ? piece : null;
         }
 
         public Transform PieceFor(EnemyShot shot)
         {
-            return shot != null && _enemyShots.TryGetValue(shot, out var piece) ? piece : null;
+            return shot != null && _enemyShots.TryGet(shot, out var piece) ? piece : null;
         }
 
         // facing は照準と印を向ける向き (カメラの向き)。seconds は横転の回りを進める秒数。
@@ -197,7 +197,7 @@ namespace RailShooter.Runtime
 
             foreach (var target in game.Targets)
             {
-                if (!_targets.TryGetValue(target, out var piece))
+                if (!_targets.TryKeep(target, out var piece))
                 {
                     _visualIds.TryGetValue(target, out var visualId);
                     piece = _partTargets.Contains(target)
@@ -211,14 +211,14 @@ namespace RailShooter.Runtime
                 piece.localScale = Vector3.one * Math.Max(target.Radius, 0.01f);
             }
 
-            Prune(_targets, game.Targets);
+            _targets.RemoveUnkept();
         }
 
         private void SyncShots(Game game)
         {
             foreach (var shot in game.Shots)
             {
-                if (!_shots.TryGetValue(shot, out var piece))
+                if (!_shots.TryKeep(shot, out var piece))
                 {
                     piece = shot.Kind == GameKit.Core.ShotKind.Homing
                         ? Piece(ShotNamePrefix + _nextPiece, _look.HomingShotPrefab(), root => Ball(root, HomingShotColor))
@@ -229,14 +229,14 @@ namespace RailShooter.Runtime
                 Place(piece, shot.Position, shot.Velocity, shot.Radius);
             }
 
-            Prune(_shots, game.Shots);
+            _shots.RemoveUnkept();
         }
 
         private void SyncEnemyShots(Game game)
         {
             foreach (var shot in game.EnemyShots)
             {
-                if (!_enemyShots.TryGetValue(shot, out var piece))
+                if (!_enemyShots.TryKeep(shot, out var piece))
                 {
                     piece = Piece(EnemyShotNamePrefix + _nextPiece, _look.EnemyShot.Asset, root => Ball(root, EnemyShotColor));
                     _enemyShots.Add(shot, piece);
@@ -245,7 +245,7 @@ namespace RailShooter.Runtime
                 Place(piece, shot.Position, shot.Velocity, shot.Radius);
             }
 
-            Prune(_enemyShots, game.EnemyShots);
+            _enemyShots.RemoveUnkept();
         }
 
         private void SyncLockMarks(Game game, Quaternion facing)
@@ -289,32 +289,6 @@ namespace RailShooter.Runtime
             }
 
             piece.localScale = Vector3.one * Math.Max(radius, 0.01f);
-        }
-
-        private static void Prune<T>(Dictionary<T, Transform> pieces, IReadOnlyList<T> alive)
-            where T : class
-        {
-            if (pieces.Count == alive.Count)
-            {
-                // 一覧の物は全部作り足した後なので、数が同じなら消えた物は無い。毎フレーム HashSet を作らずに済ませる。
-                return;
-            }
-
-            var keep = new HashSet<T>(alive);
-            var gone = new List<T>();
-            foreach (var pair in pieces)
-            {
-                if (!keep.Contains(pair.Key))
-                {
-                    gone.Add(pair.Key);
-                }
-            }
-
-            foreach (var key in gone)
-            {
-                UnityObjects.DestroySafely(pieces[key].gameObject);
-                pieces.Remove(key);
-            }
         }
 
         private Transform Piece(string name, GameObject prefab, Func<Transform, object> standIn)

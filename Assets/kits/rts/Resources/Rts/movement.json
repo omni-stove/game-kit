@@ -8,6 +8,9 @@
   "maxNeighbors": 16,
   "maxFlowFields": 16,
   "maxUnits": 1024,
+  "progressStep": 0.02,
+  "approachCells": 3,
+  "slotSearchRadius": 8,
   "defaultFormationId": "cluster",
   "formations": [
     { "id": "line", "nameKey": "rts.formation.line", "shape": "line", "spacing": 1, "width": 8 },
