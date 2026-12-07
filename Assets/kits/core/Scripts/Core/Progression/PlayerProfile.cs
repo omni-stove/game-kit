@@ -253,7 +253,7 @@ namespace GameKit.Core
 
         public PlayerProfile WithAchievement(string id)
         {
-            var trimmed = RequireId(id, nameof(id));
+            var trimmed = SpecGuard.RequiredReferenceId(id, nameof(id));
             if (HasAchievement(trimmed))
             {
                 return this;
@@ -551,7 +551,12 @@ namespace GameKit.Core
             var copy = new string[achievements.Count];
             for (var i = 0; i < copy.Length; i++)
             {
-                var id = RequireId(achievements[i], nameof(achievements));
+                var id = SpecGuard.ReferenceId(achievements[i]);
+                if (id.Length == 0)
+                {
+                    throw new ArgumentException("achievements must not contain an empty id", nameof(achievements));
+                }
+
                 if (Array.IndexOf(copy, id, 0, i) >= 0)
                 {
                     throw new ArgumentException("achievements contains the id '" + id + "' twice", nameof(achievements));
@@ -671,16 +676,6 @@ namespace GameKit.Core
             }
 
             return cosmetics;
-        }
-
-        private static string RequireId(string id, string name)
-        {
-            if (string.IsNullOrWhiteSpace(id))
-            {
-                throw new ArgumentException(name + " must not contain an empty id", name);
-            }
-
-            return id.Trim();
         }
 
         private static bool SameIds(string[] a, string[] b)

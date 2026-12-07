@@ -259,11 +259,40 @@ namespace GameKit.Core.Tests
         [Test]
         public void RejectsDuplicateIds()
         {
-            Assert.Throws<ArgumentException>(() => new Mission(new[]
+            var e = Assert.Throws<ArgumentException>(() => new Mission(new[]
             {
                 new Objective("a", ""),
                 new Objective("a", ""),
             }));
+
+            Assert.That(e.ParamName, Is.EqualTo("objectives"));
+            Assert.That(e.Message, Does.StartWith("objectives contains the id 'a' twice"));
+        }
+
+        [Test]
+        public void RejectsANullObjectiveAndAnEmptyList()
+        {
+            var withNull = Assert.Throws<ArgumentException>(() => new Mission(new[] { new Objective("a", ""), null }));
+            var empty = Assert.Throws<ArgumentException>(() => new Mission(Array.Empty<Objective>()));
+
+            Assert.That(withNull.ParamName, Is.EqualTo("objectives"));
+            Assert.That(withNull.Message, Does.StartWith("objectives must not contain null"));
+            Assert.That(empty.Message, Does.StartWith("mission must have at least one required objective"));
+        }
+
+        [Test]
+        public void RestoreRejectsTheSameObjectiveTwice()
+        {
+            var mission = new Mission(new[] { new Objective("a", "") });
+
+            var e = Assert.Throws<ArgumentException>(() => mission.Restore(new[]
+            {
+                new ObjectiveProgress("a", ObjectiveState.Active, 0),
+                new ObjectiveProgress("a", ObjectiveState.Active, 0),
+            }));
+
+            Assert.That(e.ParamName, Is.EqualTo("progress"));
+            Assert.That(e.Message, Does.StartWith("progress contains the id 'a' twice"));
         }
 
         [Test]

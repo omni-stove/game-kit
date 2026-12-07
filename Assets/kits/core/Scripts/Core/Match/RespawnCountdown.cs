@@ -2,45 +2,32 @@ namespace GameKit.Core
 {
     public sealed class RespawnCountdown
     {
-        public float DelaySeconds { get; }
-
-        public bool IsRunning { get; private set; }
-
-        public float RemainingSeconds { get; private set; }
+        private readonly Countdown _countdown;
 
         public RespawnCountdown(float delaySeconds)
         {
-            DelaySeconds = SpecGuard.NonNegativeFinite(delaySeconds, nameof(delaySeconds));
+            _countdown = new Countdown(SpecGuard.NonNegativeFinite(delaySeconds, nameof(delaySeconds)));
         }
+
+        public float DelaySeconds => _countdown.Seconds;
+
+        public bool IsRunning => _countdown.IsRunning;
+
+        public float RemainingSeconds => _countdown.RemainingSeconds;
 
         public void Start()
         {
-            IsRunning = true;
-            RemainingSeconds = DelaySeconds;
+            _countdown.Start();
         }
 
         public void Cancel()
         {
-            IsRunning = false;
-            RemainingSeconds = 0f;
+            _countdown.Cancel();
         }
 
         public bool Tick(float deltaSeconds)
         {
-            SpecGuard.NonNegativeFinite(deltaSeconds, nameof(deltaSeconds));
-            if (!IsRunning)
-            {
-                return false;
-            }
-
-            RemainingSeconds -= deltaSeconds;
-            if (RemainingSeconds > 0f)
-            {
-                return false;
-            }
-
-            Cancel();
-            return true;
+            return _countdown.Tick(deltaSeconds);
         }
     }
 }
