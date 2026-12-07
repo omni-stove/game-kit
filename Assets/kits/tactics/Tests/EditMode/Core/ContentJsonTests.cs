@@ -14,7 +14,7 @@ namespace Tactics.Core.Tests
         private const string _map = "{ \"rows\": [\"..r\"], \"legend\": { \".\": \"road\", \"r\": \"rock\" },"
             + " \"units\": [ { \"unitId\": \"healer\", \"team\": \"Player\", \"cell\": [0, 0] }, { \"unitId\": \"knight\", \"team\": \"Enemy\", \"cell\": [1, 0] } ] }";
 
-        private static readonly string[] ExpectedMissingProblems =
+        private static readonly string[] _expectedMissingProblems =
         {
             "[Tactics] no 'rules.json' was found; using the built-in defaults",
             "[Tactics] no 'terrain.json' was found; using the built-in defaults",
@@ -85,7 +85,7 @@ namespace Tactics.Core.Tests
 
             Assert.That(content.Rules, Is.SameAs(RulesSpec.Default));
             Assert.That(content.Map, Is.SameAs(MapSpec.Default));
-            Assert.That(problems, Is.EqualTo(ExpectedMissingProblems));
+            Assert.That(problems, Is.EqualTo(_expectedMissingProblems));
         }
 
         [Test]
