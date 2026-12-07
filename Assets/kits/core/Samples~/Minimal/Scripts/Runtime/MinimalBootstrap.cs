@@ -125,7 +125,7 @@ namespace GameKit.Samples.Minimal
         [SerializeField, Tooltip("音量をかけるコンポーネント。空ならこの物に足す")]
         private VolumeApplier _volume;
 
-        [SerializeField, Tooltip("ILoadingScreen を持つコンポーネント。空ならコードで仮の暗転 (MinimalFade) を作る")]
+        [SerializeField, Tooltip("ILoadingScreen を持つコンポーネント。空ならコードで仮の暗転 (LoadingCurtain) を作る")]
         private MonoBehaviour _loadingScreen;
 
         [SerializeField, Tooltip("当てたときの音を鳴らす AudioSource。空ならこの物に足す")]
@@ -147,7 +147,7 @@ namespace GameKit.Samples.Minimal
         private VolumeSettingsStore _volumeStore;
         private LastUsedInputDevice _device;
         private SceneTransitionDriver _transitions;
-        private MinimalFade _fade;
+        private LoadingCurtain _fade;
         private readonly System.Random _hintRandom = new System.Random();
         private bool[] _friendly;
         private bool _restartedDuringSwitch;
@@ -281,10 +281,10 @@ namespace GameKit.Samples.Minimal
 
                 if (_fade == null)
                 {
-                    _fade = GetComponent<MinimalFade>();
+                    _fade = GetComponent<LoadingCurtain>();
                     if (_fade == null)
                     {
-                        _fade = gameObject.AddComponent<MinimalFade>();
+                        _fade = gameObject.AddComponent<LoadingCurtain>();
                     }
                 }
 
@@ -1184,7 +1184,7 @@ namespace GameKit.Samples.Minimal
 
         private void ShowLoadingHint()
         {
-            if (!(LoadingScreen is MinimalFade fade))
+            if (!(LoadingScreen is LoadingCurtain fade))
             {
                 return;
             }
