@@ -105,6 +105,49 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void ContinuingFromThePreviousGenerationLetsTheLaterCheckpointSaveAgain()
+        {
+            const string secondCheckpointId = "cp2";
+
+            var first = BuildScene();
+            var firstSecond = AddCheckpoint(first, secondCheckpointId);
+            BeginQuietly(first);
+            ExpectCampaign(new Regex($@"^\[Campaign\] saved mission={MissionName} checkpoint={CheckpointId} "));
+            Assert.That(first.Checkpoint.HandleEnter(first.PlayerCollider), Is.True);
+            ExpectCampaign(new Regex($@"^\[Campaign\] saved mission={MissionName} checkpoint={secondCheckpointId} "));
+            Assert.That(firstSecond.HandleEnter(first.PlayerCollider), Is.True);
+
+            _storage.Write(Slot, "{ broken");
+            first.Dispose();
+
+            var second = BuildScene();
+            var secondSecond = AddCheckpoint(second, secondCheckpointId);
+            ExpectCampaign($"started mission={MissionName}");
+            LogAssert.Expect(LogType.Warning, BackupSaveLog.Restored(Slot, 1, Slot + "-backup1"));
+            LogAssert.Expect(LogType.Warning, new Regex(@"^\[Campaign\] the save body came from a backup generation"));
+            ExpectCampaign(new Regex($@"^\[Campaign\] restored mission={MissionName} checkpoint={CheckpointId} "));
+            second.Begin(_storage, () => _reloads++);
+
+            Assert.That(second.Checkpoint.IsReached, Is.True, "the checkpoint of the generation that came back is passed");
+            Assert.That(secondSecond.IsReached, Is.False, "the checkpoint passed after that generation is open again");
+
+            ExpectCampaign(new Regex($@"^\[Campaign\] saved mission={MissionName} checkpoint={secondCheckpointId} "));
+            Assert.That(secondSecond.HandleEnter(second.PlayerCollider), Is.True);
+            Assert.That(_storage.TryRead(Slot, out var text), Is.True);
+            Assert.That(ReadSave(text).CheckpointId, Is.EqualTo(secondCheckpointId));
+            second.Dispose();
+
+            var third = BuildScene();
+            var thirdSecond = AddCheckpoint(third, secondCheckpointId);
+            ExpectCampaign($"started mission={MissionName}");
+            ExpectCampaign(new Regex($@"^\[Campaign\] restored mission={MissionName} checkpoint={secondCheckpointId} "));
+            third.Begin(_storage, () => _reloads++);
+
+            Assert.That(thirdSecond.IsReached, Is.True);
+            Assert.That(third.Checkpoint.IsReached, Is.True, "the earlier checkpoint stays passed");
+        }
+
+        [Test]
         public void ABodyRestoredFromAGenerationCountsThePlayTimeFromZeroNotFromTheNewerInfo()
         {
             var first = BuildScene();

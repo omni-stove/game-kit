@@ -22,9 +22,6 @@ namespace Shooter.Runtime
         public const string LensName = "Lens";
         public const string VisualName = "Visual";
 
-        // 見る相手の候補を集めるのにシーンの StealthTarget をすべて見るので、毎フレームではなくこの間隔で集め直す。
-        public const float SearchIntervalSeconds = 0.25f;
-
         // 首の箱の大きさ。プレハブを使うときも撃たれる当たり判定はこの箱にして、見た目を替えても壊しやすさが変わらないようにする。
         public static readonly Vector3 BodySize = new Vector3(0.25f, 0.25f, 0.45f);
 
@@ -229,7 +226,7 @@ namespace Shooter.Runtime
             _searchIn -= deltaSeconds;
             if (_searchIn <= 0f)
             {
-                _searchIn = SearchIntervalSeconds;
+                _searchIn = _spec.SearchIntervalSeconds;
                 CollectCandidates();
             }
 
