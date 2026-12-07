@@ -72,7 +72,9 @@ namespace GameKit.Core.Tests
         {
             Assert.That(HashRandom.Hash(1, 1, 1UL), Is.Not.EqualTo(HashRandom.Hash(1, 1, 2UL)));
             Assert.That(HashRandom.Hash(1, 1, 1UL), Is.Not.EqualTo(HashRandom.Hash(1, 2, 1UL)));
-            Assert.That(HashRandom.Hash(1, 1, 1UL), Is.EqualTo(HashRandom.Hash(1, 1, 1UL)));
+            var first = HashRandom.Hash(1, 1, 1UL);
+            var again = HashRandom.Hash(1, 1, 1UL);
+            Assert.That(again, Is.EqualTo(first));
         }
 
         [Test]

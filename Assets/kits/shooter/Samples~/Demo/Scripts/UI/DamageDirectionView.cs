@@ -25,7 +25,7 @@ namespace Shooter.Runtime
         // 同じ攻撃元から続けて撃たれたときに弧を重ねず 1 本で出し直すための距離 (m)。動く相手の数発も 1 本にまとめる。
         private const float _sameSourceDistance = 1f;
 
-        [SerializeField, Min(0.01f), Tooltip("被弾の方向の弧を出しておく秒数。だんだん薄くなり、この秒数で消える")]
+        [SerializeField, Min(0.01f)]
         private float _seconds = DamageDirection.DefaultSeconds;
 
         private readonly List<Indicator> _indicators = new List<Indicator>();
