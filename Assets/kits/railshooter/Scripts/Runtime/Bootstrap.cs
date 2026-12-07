@@ -106,9 +106,10 @@ namespace RailShooter.Runtime
             _inputActions = files[ResourcePaths.InputActionsFile];
         }
 
+        // ここで有るかを確かめないのは、Prepare の前で中身をまだ読んでいないことがあるため。無い id は NewGame が先頭のステージに戻す。
         public void UseStage(string stageId)
         {
-            _stageId = stageId;
+            _stageId = stageId?.Trim();
         }
 
         // シーンの組み立てと Play で同じ読み方をするよう、読む元を差し替えの参照か Resources から決めるところまでをここに置く。
@@ -219,6 +220,19 @@ namespace RailShooter.Runtime
                 throw new InvalidOperationException("the content is not read yet; call Prepare first");
             }
 
+            var problems = new List<string>();
+            var stage = PickStage(Content, _stageId, problems);
+            foreach (var problem in problems)
+            {
+                Debug.LogError(problem);
+            }
+
+            if (stage == null)
+            {
+                throw new InvalidOperationException("stages.json has no stage to fly");
+            }
+
+            _stageId = stage.Id;
             if (Game != null)
             {
                 Unsubscribe(Game);
@@ -315,6 +329,13 @@ namespace RailShooter.Runtime
 
             Controls?.Dispose();
             Controls = null;
+
+            // Stage はシーンの根に作るので、ブートストラップの子として一緒には消えない。
+            if (Stage != null)
+            {
+                UnityObjects.DestroySafely(Stage.gameObject);
+                Stage = null;
+            }
         }
 
         private void Update()

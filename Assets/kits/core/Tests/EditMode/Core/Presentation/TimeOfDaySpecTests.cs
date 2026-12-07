@@ -48,6 +48,25 @@ namespace GameKit.Core.Tests
             Assert.That(spec.LightAt(-6f), Is.EqualTo(_evening.Light));
         }
 
+        [TestCase(6f, false)]
+        [TestCase(17.9f, false)]
+        [TestCase(18f, true)]
+        [TestCase(23f, true)]
+        [TestCase(3f, true)]
+        [TestCase(30f, false)]
+        public void TheNightIsTheLastKeyframesWithoutInterpolating(float hours, bool night)
+        {
+            var dark = new TimeOfDayKeyframe(18f, new PaletteColor(0f, 0.5f, 1f), 0.8f, 30f, 200f, night: true);
+
+            Assert.That(Spec(_morning, dark).IsNightAt(hours), Is.EqualTo(night));
+        }
+
+        [Test]
+        public void AKeyframeIsDayUnlessMarkedNight()
+        {
+            Assert.That(_morning.Night, Is.False);
+        }
+
         [Test]
         public void TheYawTurnsTheShortWayRound()
         {

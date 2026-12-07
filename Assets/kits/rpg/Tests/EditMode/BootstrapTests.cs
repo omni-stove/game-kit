@@ -429,9 +429,10 @@ namespace Rpg.Tests
         {
             Begin();
 
-            _bootstrap.Use(new Look(cellSize: 2f, viewHeight: 5f));
+            _bootstrap.Use(new Look(cellSize: 2f, viewHeight: 5f, cameraDistance: 4f));
 
             Assert.That(_camera.orthographicSize, Is.EqualTo(5f));
+            Assert.That(_camera.transform.position.z, Is.EqualTo(-4f).Within(1e-4f));
         }
 
         [Test]
@@ -559,7 +560,7 @@ namespace Rpg.Tests
             var position = _camera.transform.position;
             Assert.That(position.x, Is.EqualTo(cell.x).Within(1e-4f));
             Assert.That(position.y, Is.EqualTo(cell.y).Within(1e-4f));
-            Assert.That(position.z, Is.EqualTo(-FieldView.CameraDistance).Within(1e-4f));
+            Assert.That(position.z, Is.EqualTo(-_bootstrap.Look.CameraDistance).Within(1e-4f));
         }
 
         private void OnLog(string condition, string stackTrace, LogType type)

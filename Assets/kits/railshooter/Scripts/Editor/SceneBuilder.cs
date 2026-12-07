@@ -109,8 +109,8 @@ namespace RailShooter.Editor
             PopulateScene(scene, LoadContent(files), LoadView(files), files, stageId);
             SceneBuilderSteps.Save(scene, path, SceneKind);
 
-            Debug.Log($"{Log.Tag} built '{path}'; press Play, move with WASD or the left stick, aim with the arrow keys or the mouse, "
-                + "shoot with J or the left mouse button (hold to lock on), roll with Space, restart with Enter");
+            // 操作のキーを書かないのは、キーは input.json が決め、ゲームが差し替えると書いた文と食い違うため。
+            Debug.Log($"{Log.Tag} built '{path}'; press Play");
             return scene;
         }
 

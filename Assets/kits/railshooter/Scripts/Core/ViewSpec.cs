@@ -17,6 +17,9 @@ namespace RailShooter.Core
         public const float DefaultGuideSpacing = 12f;
         public const float DefaultGuideDrop = 8f;
         public const float DefaultMouseAimSensitivity = 1f / 60f;
+        public const float DefaultLockMarkMargin = 1.3f;
+        public const float DefaultAimSize = 1.6f;
+        public const float DefaultRollTurns = 1f;
 
         public ViewSpec(
             int stepsPerSecond = DefaultStepsPerSecond,
@@ -29,7 +32,10 @@ namespace RailShooter.Core
             float cameraTiltSeconds = DefaultCameraTiltSeconds,
             float guideSpacing = DefaultGuideSpacing,
             float guideDrop = DefaultGuideDrop,
-            float mouseAimSensitivity = DefaultMouseAimSensitivity)
+            float mouseAimSensitivity = DefaultMouseAimSensitivity,
+            float lockMarkMargin = DefaultLockMarkMargin,
+            float aimSize = DefaultAimSize,
+            float rollTurns = DefaultRollTurns)
         {
             StepsPerSecond = SpecGuard.AtLeast(stepsPerSecond, 1, nameof(stepsPerSecond));
             MaxStepsPerFrame = SpecGuard.AtLeast(maxStepsPerFrame, 1, nameof(maxStepsPerFrame));
@@ -42,6 +48,9 @@ namespace RailShooter.Core
             GuideSpacing = SpecGuard.PositiveFinite(guideSpacing, nameof(guideSpacing));
             GuideDrop = SpecGuard.NonNegativeFinite(guideDrop, nameof(guideDrop));
             MouseAimSensitivity = SpecGuard.NonNegativeFinite(mouseAimSensitivity, nameof(mouseAimSensitivity));
+            LockMarkMargin = SpecGuard.PositiveFinite(lockMarkMargin, nameof(lockMarkMargin));
+            AimSize = SpecGuard.PositiveFinite(aimSize, nameof(aimSize));
+            RollTurns = SpecGuard.NonNegativeFinite(rollTurns, nameof(rollTurns));
         }
 
         public static ViewSpec Default { get; } = new ViewSpec();
@@ -74,5 +83,14 @@ namespace RailShooter.Core
         // マウスで照準を動かすときの、1 画素あたりの照準の動く量。0 ならマウスで照準が動かない。
         // 刻みの数から導かないのは、刻みを細かくしても照準の手応えを変えないため。
         public float MouseAimSensitivity { get; }
+
+        // ロックオンの印を敵の当たりの半径の何倍に描くか。1 より大きくし、敵の形に隠れないようにする。
+        public float LockMarkMargin { get; }
+
+        // 仮の照準の枠の一辺の長さ。差し替えた照準のプレハブは伸ばさない。
+        public float AimSize { get; }
+
+        // 横転の 1 回の間に、自機の見た目が回る回数。0 なら回らない。
+        public float RollTurns { get; }
     }
 }

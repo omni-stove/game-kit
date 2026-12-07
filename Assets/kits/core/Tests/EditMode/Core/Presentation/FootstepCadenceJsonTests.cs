@@ -12,6 +12,7 @@ namespace GameKit.Core.Tests
             "walkStride", "sprintStride", "crouchStride",
             "walkVolume", "sprintVolume", "crouchVolume",
             "minLandingFallSpeed", "hardLandingFallSpeed", "minLandingVolume",
+            "stillSpeed", "teleportDistance", "firstStepProgress", "stopSeconds", "sprintSpeedRatio",
         };
 
         [Test]
@@ -20,7 +21,8 @@ namespace GameKit.Core.Tests
             var spec = FootstepCadenceJson.Parse(
                 "{\"walkStride\": 2, \"sprintStride\": 3, \"crouchStride\": 1,"
                 + " \"walkVolume\": 0.5, \"sprintVolume\": 0.9, \"crouchVolume\": 0.1,"
-                + " \"minLandingFallSpeed\": 3, \"hardLandingFallSpeed\": 10, \"minLandingVolume\": 0.4}",
+                + " \"minLandingFallSpeed\": 3, \"hardLandingFallSpeed\": 10, \"minLandingVolume\": 0.4,"
+                + " \"stillSpeed\": 0.3, \"teleportDistance\": 8, \"firstStepProgress\": 0.25, \"stopSeconds\": 0.5, \"sprintSpeedRatio\": 1.3}",
                 "footstep.json");
 
             Assert.That(spec.WalkStride, Is.EqualTo(2f));
@@ -32,6 +34,11 @@ namespace GameKit.Core.Tests
             Assert.That(spec.MinLandingFallSpeed, Is.EqualTo(3f));
             Assert.That(spec.HardLandingFallSpeed, Is.EqualTo(10f));
             Assert.That(spec.MinLandingVolume, Is.EqualTo(0.4f));
+            Assert.That(spec.StillSpeed, Is.EqualTo(0.3f));
+            Assert.That(spec.TeleportDistance, Is.EqualTo(8f));
+            Assert.That(spec.FirstStepProgress, Is.EqualTo(0.25f));
+            Assert.That(spec.StopSeconds, Is.EqualTo(0.5f));
+            Assert.That(spec.SprintSpeedRatio, Is.EqualTo(1.3f));
         }
 
         [Test]
@@ -49,6 +56,11 @@ namespace GameKit.Core.Tests
             Assert.That(empty.MinLandingFallSpeed, Is.EqualTo(2.5f));
             Assert.That(empty.HardLandingFallSpeed, Is.EqualTo(12f));
             Assert.That(empty.MinLandingVolume, Is.EqualTo(0.35f));
+            Assert.That(empty.StillSpeed, Is.EqualTo(0.1f));
+            Assert.That(empty.TeleportDistance, Is.EqualTo(5f));
+            Assert.That(empty.FirstStepProgress, Is.EqualTo(0.5f));
+            Assert.That(empty.StopSeconds, Is.EqualTo(0.15f));
+            Assert.That(empty.SprintSpeedRatio, Is.EqualTo(1.1f));
             Assert.That(partial.CrouchStride, Is.EqualTo(0.8f));
             Assert.That(partial.WalkStride, Is.EqualTo(2.2f));
         }
@@ -65,6 +77,30 @@ namespace GameKit.Core.Tests
             var cadence = new FootstepCadence(FootstepCadenceJson.Parse("{\"walkStride\": 4}", "footstep.json"));
 
             Assert.That(cadence.IntervalFor(2f, false, false), Is.EqualTo(2f).Within(1e-5f));
+        }
+
+        [Test]
+        public void ParsedMovementThresholdsDriveTheCadence()
+        {
+            var cadence = new FootstepCadence(FootstepCadenceJson.Parse(
+                "{\"stillSpeed\": 1, \"teleportDistance\": 2, \"firstStepProgress\": 0.25, \"sprintSpeedRatio\": 2}",
+                "footstep.json"));
+
+            Assert.That(cadence.Progress, Is.EqualTo(0.25f));
+            Assert.That(cadence.IntervalFor(0.5f, false, false), Is.EqualTo(float.PositiveInfinity));
+            Assert.That(cadence.IsSprintingBySpeed(7f, 4f), Is.False);
+            Assert.That(cadence.Advance(3f, 0f, 0.5f, true, false, false), Is.EqualTo(FootstepCue.None), "3 m is a teleport past 2 m");
+        }
+
+        [Test]
+        public void AnOutOfRangeMovementThresholdNamesItsItem()
+        {
+            Assert.That(
+                Assert.Throws<TuningJsonException>(() => FootstepCadenceJson.Parse("{\"stopSeconds\": -1}", "footstep.json")).Item,
+                Is.EqualTo("stopSeconds"));
+            Assert.That(
+                Assert.Throws<TuningJsonException>(() => FootstepCadenceJson.Parse("{\"firstStepProgress\": 2}", "footstep.json")).Item,
+                Is.EqualTo("firstStepProgress"));
         }
 
         [Test]

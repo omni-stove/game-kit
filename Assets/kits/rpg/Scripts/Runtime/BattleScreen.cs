@@ -350,8 +350,15 @@ namespace Rpg.Runtime
         {
             var acting = Phase == BattlePhase.Playing ? battler.Id == _shownActorId : battler.Id == ActingId;
             var targeted = Phase == BattlePhase.Target ? battler.Id == SelectedId : Phase == BattlePhase.Playing && battler.Id == _shownTargetId;
-            return new BattlerRow(
-                battler.Id, NameOf(battler.Id), battler.Hp, battler.MaxHp, battler.Mp, battler.MaxMp, battler.IsDown, acting, targeted, viewport);
+            var hp = battler.Hp;
+            var mp = battler.Mp;
+            if (Phase == BattlePhase.Playing && _shownPoints.TryGetValue(battler.Id, out var shown))
+            {
+                hp = shown.Hp;
+                mp = shown.Mp;
+            }
+
+            return new BattlerRow(battler.Id, NameOf(battler.Id), hp, battler.MaxHp, mp, battler.MaxMp, hp == 0, acting, targeted, viewport);
         }
 
         private Vector2? ViewportOf(string battlerId)
