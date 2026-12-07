@@ -144,7 +144,7 @@ namespace TopDown.Core
                 throw new ArgumentNullException(nameof(enemy));
             }
 
-            return Geometry.PlanarDistance(enemy.Position, Player.Position);
+            return WorldGeometry.HorizontalDistance(enemy.Position, Player.Position);
         }
 
         public void Start()
@@ -202,7 +202,7 @@ namespace TopDown.Core
             }
 
             // 振り始めで向きを決めて溜めの間は振り向かない。溜めの間に回り込むか回避すれば外れるようにするため。
-            if (Geometry.TryDirection(Player.Position - enemy.Position, out var facing))
+            if (WorldGeometry.TryHorizontalDirection(Player.Position - enemy.Position, out var facing))
             {
                 enemy.Facing = facing;
             }
@@ -266,7 +266,7 @@ namespace TopDown.Core
                 horizontal = move * (speed * deltaSeconds);
 
                 // 溜めの間は振る向きを変えない。振り始めに狙った向きへ当てるため。
-                if (!player.IsAttacking && Geometry.TryDirection(move, out var facing))
+                if (!player.IsAttacking && WorldGeometry.TryHorizontalDirection(move, out var facing))
                 {
                     player.Facing = facing;
                 }
@@ -298,7 +298,7 @@ namespace TopDown.Core
                 return;
             }
 
-            var direction = Geometry.TryDirection(move, out var toward) ? toward : player.Facing;
+            var direction = WorldGeometry.TryHorizontalDirection(move, out var toward) ? toward : player.Facing;
 
             // 回避は振りを打ち切る。溜めの最中に危ないと見て逃げられるようにするため。
             player.Attack.End();
@@ -382,7 +382,7 @@ namespace TopDown.Core
             var seconds = enemy.IsDashing ? enemy.AdvanceDash(deltaSeconds) : deltaSeconds;
             var horizontal = enemy.IsAttacking ? Vector3.Zero : direction * (speed * seconds);
             enemy.VerticalSpeed = Fall(enemy.Mover, enemy.VerticalSpeed, horizontal, deltaSeconds);
-            if (!enemy.IsAttacking && Geometry.TryDirection(Player.Position - enemy.Position, out var facing))
+            if (!enemy.IsAttacking && WorldGeometry.TryHorizontalDirection(Player.Position - enemy.Position, out var facing))
             {
                 enemy.Facing = facing;
             }
@@ -539,7 +539,7 @@ namespace TopDown.Core
 
         private static Vector3 Apart(Vector3 position, Vector3 from, float minDistance)
         {
-            var offset = Geometry.Flat(position - from);
+            var offset = WorldGeometry.Flat(position - from);
             var distance = offset.Length();
             if (!(distance < minDistance))
             {
@@ -547,7 +547,7 @@ namespace TopDown.Core
             }
 
             // ちょうど重なったときは向きが決まらないので、手前 (-z) へ押す。毎回同じ向きにして結果を決まったものにするため。
-            var direction = Geometry.TryDirection(offset, out var away) ? away : new Vector3(0f, 0f, -1f);
+            var direction = WorldGeometry.TryHorizontalDirection(offset, out var away) ? away : new Vector3(0f, 0f, -1f);
             return direction * (minDistance - distance);
         }
 

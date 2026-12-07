@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using TopDown.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using Object = UnityEngine.Object;
 
 namespace TopDown.Runtime
 {
-    // プロジェクト全体の Input Actions を使わないのは、キットを入れたプロジェクトごとに中身が違い、キットの動きを決められないため。
+    // map の準備と後片付けは KitControls に任せ、キットはアクションの名前とその読み方 (Read) だけを持つ。
     public sealed class Controls : IDisposable
     {
         public const string MapName = "TopDown";
@@ -18,63 +18,46 @@ namespace TopDown.Runtime
 
         public static readonly IReadOnlyList<string> ActionNames = new[] { MoveAction, DodgeAction, AttackAction, RestartAction };
 
-        private readonly InputActionMap _map;
-        private bool _disposed;
+        private readonly KitControls _controls;
 
         public Controls(InputActionAsset actions)
+            : this(new KitControls(actions, MapName, ActionNames))
         {
-            Actions = actions != null ? actions : throw new ArgumentNullException(nameof(actions));
-            _map = actions.FindActionMap(MapName, false)
-                ?? throw new ArgumentException("the input actions have no map '" + MapName + "'", nameof(actions));
-            foreach (var name in ActionNames)
-            {
-                if (_map.FindAction(name, false) == null)
-                {
-                    throw new ArgumentException("the map '" + MapName + "' has no action '" + name + "'", nameof(actions));
-                }
-            }
         }
 
-        public InputActionAsset Actions { get; }
+        private Controls(KitControls controls)
+        {
+            _controls = controls;
+        }
 
-        public InputAction Move => _map.FindAction(MoveAction, true);
+        public InputActionAsset Actions => _controls.Actions;
 
-        public InputAction Dodge => _map.FindAction(DodgeAction, true);
+        public InputAction Move => _controls[MoveAction];
 
-        public InputAction Attack => _map.FindAction(AttackAction, true);
+        public InputAction Dodge => _controls[DodgeAction];
 
-        public InputAction Restart => _map.FindAction(RestartAction, true);
+        public InputAction Attack => _controls[AttackAction];
+
+        public InputAction Restart => _controls[RestartAction];
 
         public static InputActionAsset Parse(string json)
         {
-            return GameKit.Runtime.InputActionsJson.Parse(json);
+            return InputActionsJson.Parse(json);
         }
 
         public static Controls Load(string json)
         {
-            var actions = Parse(json);
-            try
-            {
-                return new Controls(actions);
-            }
-            catch
-            {
-                Destroy(actions);
-                throw;
-            }
+            return new Controls(KitControls.Load(json, MapName, ActionNames));
         }
 
         public void Enable()
         {
-            if (!_disposed)
-            {
-                _map.Enable();
-            }
+            _controls.Enable();
         }
 
         public void Disable()
         {
-            _map.Disable();
+            _controls.Disable();
         }
 
         public InputFrame Read()
@@ -85,32 +68,7 @@ namespace TopDown.Runtime
 
         public void Dispose()
         {
-            if (_disposed)
-            {
-                return;
-            }
-
-            Disable();
-            _disposed = true;
-            Destroy(Actions);
-        }
-
-        private static void Destroy(Object asset)
-        {
-            if (asset == null)
-            {
-                return;
-            }
-
-            // EditMode のテストでは Destroy が使えないので、Play 中でないときは DestroyImmediate で消す。
-            if (Application.isPlaying)
-            {
-                Object.Destroy(asset);
-            }
-            else
-            {
-                Object.DestroyImmediate(asset);
-            }
+            _controls.Dispose();
         }
     }
 }

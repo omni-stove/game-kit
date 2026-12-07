@@ -69,7 +69,7 @@ namespace TopDown.Core
 
         internal void Steer(Vector3 direction, float speed)
         {
-            if (!Geometry.TryDirection(direction, out var flat) || !(speed > 0f))
+            if (!WorldGeometry.TryHorizontalDirection(direction, out var flat) || !(speed > 0f))
             {
                 Halt();
                 return;
@@ -87,7 +87,7 @@ namespace TopDown.Core
 
         internal bool BeginDash(Vector3 direction, float speed, float seconds)
         {
-            if (!Geometry.TryDirection(direction, out var flat) || !(speed > 0f) || !(seconds > 0f))
+            if (!WorldGeometry.TryHorizontalDirection(direction, out var flat) || !(speed > 0f) || !(seconds > 0f))
             {
                 return false;
             }

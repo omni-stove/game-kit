@@ -36,7 +36,7 @@ namespace TopDown.Core
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
             {
                 var rooms = SpecJsonReader.ReadList(fields, RoomsItem, RoomItemNames, ReadRoom);
-                var spawn = JsonParts.ReadPoint(fields, PlayerSpawnItem);
+                var spawn = fields.ReadVector2(PlayerSpawnItem, JsonParts.FloorAxes);
                 return SpecJsonReader.Build(fields, ItemNames, () => new LayoutSpec(
                     rooms,
                     spawn,
@@ -59,7 +59,7 @@ namespace TopDown.Core
         private static RoomEnemy ReadEnemy(ServerDataJson.Fields fields)
         {
             var kind = SpecJsonReader.RequireText(fields, KindItem);
-            var position = JsonParts.ToPoint(fields, fields.ItemPath(PositionItem), fields.Require(PositionItem));
+            var position = fields.ToVector2(fields.ItemPath(PositionItem), fields.Require(PositionItem), JsonParts.FloorAxes);
             return new RoomEnemy(kind, position);
         }
     }
