@@ -7,11 +7,18 @@ namespace GameKit.Core.Tests
 {
     public sealed class CellReachTests
     {
+        private static readonly string[] _costRows = { "131", "111" };
+        private static readonly string[] _openRow = { "..." };
+        private static readonly string[] _openSquare = { "...", "...", "..." };
+        private static readonly string[] _detourRows = { ".9.", "..." };
+        private static readonly string[] _wallRow = { ".#.." };
+        private static readonly string[] _pairRow = { ".." };
+
         [Test]
         public void TheBudgetLimitsTheRangeByTheEnterCost()
         {
             // 1 は入るのに 1、3 は 3 かかるマス。
-            var range = Find(new[] { "131", "111" }, new Cell(0, 0), 3);
+            var range = Find(_costRows, new Cell(0, 0), 3);
 
             Assert.That(range.Stops, Is.EqualTo(new[] { new Cell(0, 0), new Cell(1, 0), new Cell(0, 1), new Cell(1, 1), new Cell(2, 1) }));
             Assert.That(range.Steps[new Cell(1, 0)].Cost, Is.EqualTo(3));
@@ -23,7 +30,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void TheOriginCostsNothingAndLeadsToItself()
         {
-            var range = Find(new[] { "..." }, new Cell(1, 0), 0);
+            var range = Find(_openRow, new Cell(1, 0), 0);
 
             Assert.That(range.Origin, Is.EqualTo(new Cell(1, 0)));
             Assert.That(range.Count, Is.EqualTo(1));
@@ -35,7 +42,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void AnEqualCostTieKeepsTheCellTakenFirstInRowOrder()
         {
-            var range = Find(new[] { "...", "...", "..." }, new Cell(0, 0), 4);
+            var range = Find(_openSquare, new Cell(0, 0), 4);
 
             Assert.That(range.PathTo(new Cell(1, 1)), Is.EqualTo(new[] { new Cell(0, 0), new Cell(1, 0), new Cell(1, 1) }));
             Assert.That(range.PathTo(new Cell(2, 2)), Is.EqualTo(new[] { new Cell(0, 0), new Cell(1, 0), new Cell(2, 0), new Cell(2, 1), new Cell(2, 2) }));
@@ -45,7 +52,7 @@ namespace GameKit.Core.Tests
         public void TheCheapestWayIsKept()
         {
             // (2, 0) へは (1, 0) を抜けると 10、下を回ると 4 で着く。
-            var range = Find(new[] { ".9.", "..." }, new Cell(0, 0), 9);
+            var range = Find(_detourRows, new Cell(0, 0), 9);
 
             Assert.That(range.Steps[new Cell(2, 0)].Cost, Is.EqualTo(4));
             Assert.That(range.PathTo(new Cell(2, 0)), Is.EqualTo(new[] { new Cell(0, 0), new Cell(0, 1), new Cell(1, 1), new Cell(2, 1), new Cell(2, 0) }));
@@ -55,7 +62,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void ABlockedCellStopsTheWay()
         {
-            var range = Find(new[] { ".#.." }, new Cell(0, 0), 5);
+            var range = Find(_wallRow, new Cell(0, 0), 5);
 
             Assert.That(range.Stops, Is.EqualTo(new[] { new Cell(0, 0) }));
             Assert.That(range.PathTo(new Cell(2, 0)), Is.Null);
@@ -118,7 +125,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void TheRangeCannotBeChangedFromOutside()
         {
-            var range = Find(new[] { ".." }, new Cell(0, 0), 1);
+            var range = Find(_pairRow, new Cell(0, 0), 1);
 
             Assert.Throws<NotSupportedException>(() => ((IDictionary<Cell, PathStep>)range.Steps).Remove(new Cell(0, 0)));
             Assert.Throws<NotSupportedException>(() => ((IList<Cell>)range.Stops).Clear());

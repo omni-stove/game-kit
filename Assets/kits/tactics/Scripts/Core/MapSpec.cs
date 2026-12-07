@@ -51,7 +51,7 @@ namespace Tactics.Core
 
         public static readonly MapSpec Default = new MapSpec();
 
-        private const string TerrainIdName = "terrain id";
+        private const string _terrainIdName = "terrain id";
 
         private readonly CellGrid<string> _terrain;
 
@@ -60,7 +60,7 @@ namespace Tactics.Core
             IReadOnlyDictionary<char, string> legend = null,
             IEnumerable<Placement> units = null)
         {
-            Legend = new ReadOnlyDictionary<char, string>(GridRows.ReadIdLegend(legend ?? DefaultLegend, MapJson.LegendItem, TerrainIdName));
+            Legend = new ReadOnlyDictionary<char, string>(GridRows.ReadIdLegend(legend ?? DefaultLegend, MapJson.LegendItem, _terrainIdName));
             _terrain = GridRows.Read(rows ?? DefaultRows, Legend, nameof(rows));
             Width = _terrain.Width;
             Height = _terrain.Height;

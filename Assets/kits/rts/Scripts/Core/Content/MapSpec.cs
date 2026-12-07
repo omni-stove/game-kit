@@ -173,7 +173,7 @@ namespace Rts.Core
                 new LandmarkSpec("enemy_base", new Cell(26, 10), "てきのほんきょ", new[] { "敵の本拠", "敵陣", "敵の基地" }, "rts.landmark.enemy_base"),
             }));
 
-        private const string TerrainIdName = "terrain id";
+        private const string _terrainIdName = "terrain id";
 
         private readonly Dictionary<string, LandmarkSpec> _landmarks = new Dictionary<string, LandmarkSpec>(StringComparer.Ordinal);
 
@@ -189,7 +189,7 @@ namespace Rts.Core
             Id = SpecLists.Id(id, nameof(id));
             NameKey = SpecGuard.NameKey(nameKey);
 
-            Legend = new ReadOnlyDictionary<char, string>(GridRows.ReadIdLegend(legend ?? DefaultLegend, MapsJson.LegendItem, TerrainIdName));
+            Legend = new ReadOnlyDictionary<char, string>(GridRows.ReadIdLegend(legend ?? DefaultLegend, MapsJson.LegendItem, _terrainIdName));
             Terrain = GridRows.Read(rows ?? DefaultRows, Legend, MapsJson.RowsItem);
             Width = Terrain.Width;
             Height = Terrain.Height;

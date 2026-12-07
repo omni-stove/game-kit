@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
 using GameKit.Core;
-using GameKit.Navigation;
 using NUnit.Framework;
 
 namespace Tactics.Core.Tests
