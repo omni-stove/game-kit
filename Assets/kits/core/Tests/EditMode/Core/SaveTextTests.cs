@@ -9,11 +9,11 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class SaveTextTests
     {
-        private static readonly string[] DiskGone = { "the save 'slot' could not be read: disk gone" };
-        private static readonly string[] Denied = { "the save 'slot' could not be read: denied" };
-        private static readonly string[] BadSave = { "bad save" };
-        private static readonly string[] Full = { "full" };
-        private static readonly string[] FullThenReadOnly = { "full", "read only" };
+        private static readonly string[] _diskGone = { "the save 'slot' could not be read: disk gone" };
+        private static readonly string[] _denied = { "the save 'slot' could not be read: denied" };
+        private static readonly string[] _badSave = { "bad save" };
+        private static readonly string[] _full = { "full" };
+        private static readonly string[] _fullThenReadOnly = { "full", "read only" };
 
         private readonly List<string> _problems = new List<string>();
 
@@ -47,7 +47,7 @@ namespace GameKit.Core.Tests
             var storage = new Storage { Failure = new IOException("disk gone") };
 
             Assert.That(SaveText.Read(storage, "slot", _problems.Add), Is.Null);
-            Assert.That(_problems, Is.EqualTo(DiskGone));
+            Assert.That(_problems, Is.EqualTo(_diskGone));
         }
 
         [Test]
@@ -56,7 +56,7 @@ namespace GameKit.Core.Tests
             var storage = new Storage { Failure = new UnauthorizedAccessException("denied") };
 
             Assert.That(SaveText.Read(storage, "slot", text => text, _problems.Add), Is.Null);
-            Assert.That(_problems, Is.EqualTo(Denied));
+            Assert.That(_problems, Is.EqualTo(_denied));
         }
 
         [Test]
@@ -80,7 +80,7 @@ namespace GameKit.Core.Tests
             var read = SaveText.Read<Box>(storage, "slot", text => throw new FormatException("bad save"), _problems.Add);
 
             Assert.That(read, Is.Null);
-            Assert.That(_problems, Is.EqualTo(BadSave));
+            Assert.That(_problems, Is.EqualTo(_badSave));
         }
 
         [Test]
@@ -101,11 +101,11 @@ namespace GameKit.Core.Tests
             storage.Failure = new IOException("full");
 
             Assert.That(SaveText.Write(storage, "slot", "new", _problems.Add), Is.False);
-            Assert.That(_problems, Is.EqualTo(Full));
+            Assert.That(_problems, Is.EqualTo(_full));
 
             storage.Failure = new UnauthorizedAccessException("read only");
             Assert.That(SaveText.Write(storage, "slot", "new", _problems.Add), Is.False);
-            Assert.That(_problems, Is.EqualTo(FullThenReadOnly));
+            Assert.That(_problems, Is.EqualTo(_fullThenReadOnly));
 
             storage.Failure = null;
             Assert.That(SaveText.Read(storage, "slot", _problems.Add), Is.EqualTo("old"));
