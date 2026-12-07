@@ -453,7 +453,7 @@ namespace RailShooter.Runtime
             game.Decided -= OnDecided;
         }
 
-        private void OnShotFired(Shot shot) => (shot.Kind == ShotKind.Homing ? _sounds.HomingShot : _sounds.Shot).Play(_audio);
+        private void OnShotFired(Shot shot) => (shot.Kind == GameKit.Core.ShotKind.Homing ? _sounds.HomingShot : _sounds.Shot).Play(_audio);
 
         private void OnTargetMarked(Target target) => _sounds.Marked.Play(_audio);
 

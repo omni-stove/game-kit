@@ -264,10 +264,10 @@ namespace RailShooter.Tests
             var tapped = new InputFrame(System.Numerics.Vector2.Zero, System.Numerics.Vector2.Zero, false, false, false, false, InputFrame.RollPress);
 
             Assert.That(_bootstrap.Frame(tapped, 0f), Is.EqualTo(0));
-            Assert.That(_bootstrap.Game.Roll.IsActive, Is.False);
+            Assert.That(_bootstrap.Game.IsRolling, Is.False);
 
             Assert.That(_bootstrap.Frame(InputFrame.None, 1f / _bootstrap.View.StepsPerSecond), Is.EqualTo(1));
-            Assert.That(_bootstrap.Game.Roll.IsActive, Is.True, "the press is carried to the next step");
+            Assert.That(_bootstrap.Game.IsRolling, Is.True,"the press is carried to the next step");
         }
 
         [Test]

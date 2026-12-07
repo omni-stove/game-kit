@@ -125,7 +125,7 @@ namespace RailShooter.Tests
             Shot homing = null;
             foreach (var shot in game.Shots)
             {
-                homing = shot.Kind == ShotKind.Homing ? shot : homing;
+                homing = shot.Kind == GameKit.Core.ShotKind.Homing ? shot : homing;
             }
 
             Assert.That(homing, Is.Not.Null, "letting go fired at the mark");

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace RailShooter.Core.Tests
@@ -21,12 +22,27 @@ namespace RailShooter.Core.Tests
 
             var pattern = spec.HomingShot;
 
-            Assert.That(pattern.Kind, Is.EqualTo(GameKit.Core.ShotKind.Homing));
+            Assert.That(pattern.Kind, Is.EqualTo(ShotKind.Homing));
             Assert.That(pattern.TurnsInstantly, Is.True);
             Assert.That(pattern.Speed, Is.EqualTo(70f));
             Assert.That(pattern.Damage, Is.EqualTo(4));
             Assert.That(pattern.Radius, Is.EqualTo(0.7f));
             Assert.That(pattern.Lifetime, Is.EqualTo(5f));
+        }
+
+        [Test]
+        public void TheNormalPatternComesFromTheSpec()
+        {
+            var spec = new Spec(shotSpeed: 100f, shotRange: 50f, shotDamage: 3, shotRadius: 0.5f);
+
+            var pattern = spec.NormalShot;
+
+            Assert.That(pattern.Kind, Is.EqualTo(ShotKind.Straight));
+            Assert.That(pattern.Speed, Is.EqualTo(100f));
+            Assert.That(pattern.Lifetime, Is.EqualTo(0.5f));
+            Assert.That(pattern.Damage, Is.EqualTo(3));
+            Assert.That(pattern.Radius, Is.EqualTo(0.5f));
+            Assert.That(new Spec(shotRadius: 0f).NormalShot.Radius, Is.GreaterThan(0f), "a zero radius is still taken");
         }
 
         [Test]
@@ -38,7 +54,7 @@ namespace RailShooter.Core.Tests
         }
 
         [Test]
-        public void TheHomingShotIsACoreProjectileAndTheNormalShotIsNot()
+        public void BothShotsAreCoreProjectiles()
         {
             var spec = new Spec(lockOnDelay: 0f);
             var game = GameTests.NewGame(spec);
@@ -49,8 +65,10 @@ namespace RailShooter.Core.Tests
             game.Step(_shot, _step);
             game.Step(InputFrame.None, _step);
 
-            Assert.That(fired.ConvertAll(s => s.Kind), Is.EqualTo(new[] { ShotKind.Normal, ShotKind.Homing }));
-            Assert.That(fired[0].Projectile, Is.Null);
+            Assert.That(fired.ConvertAll(s => s.Kind), Is.EqualTo(new[] { ShotKind.Straight, ShotKind.Homing }));
+            Assert.That(fired[0].Projectile.Spec, Is.SameAs(spec.NormalShot));
+            Assert.That(fired[0].Radius, Is.EqualTo(spec.ShotRadius));
+            Assert.That(fired[0].Damage, Is.EqualTo(spec.ShotDamage));
             var projectile = fired[1].Projectile;
             Assert.That(projectile, Is.Not.Null);
             Assert.That(projectile.Spec, Is.SameAs(spec.HomingShot));

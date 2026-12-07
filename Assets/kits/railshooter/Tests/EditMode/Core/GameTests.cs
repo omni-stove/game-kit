@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace RailShooter.Core.Tests
@@ -11,6 +12,11 @@ namespace RailShooter.Core.Tests
 
         private static readonly InputFrame _shot = new InputFrame(Vector2.Zero, Vector2.Zero, true, false, false, false);
         private static readonly InputFrame _roll = new InputFrame(Vector2.Zero, Vector2.Zero, false, true, false, false);
+        private static readonly InputFrame _boost = new InputFrame(Vector2.Zero, Vector2.Zero, false, false, true, false);
+        private static readonly InputFrame _brake = new InputFrame(Vector2.Zero, Vector2.Zero, false, false, false, true);
+
+        private static readonly Spec _gauge = new Spec(
+            gaugeMax: 1f, gaugeDrainPerSecond: 0.5f, gaugeRefillPerSecond: 0.25f, gaugeRecover: 0.25f, boostScale: 2f, brakeScale: 0.5f);
 
         // 押した歩で印がつくようにし、印のテストを押し続ける歩の数に左右させない。
         private static readonly Spec _noDelay = new Spec(lockOnDelay: 0f);
@@ -28,7 +34,7 @@ namespace RailShooter.Core.Tests
             }
 
             Assert.That(fired, Has.Count.EqualTo(1), "holding the button does not fire again");
-            Assert.That(fired[0].Kind, Is.EqualTo(ShotKind.Normal));
+            Assert.That(fired[0].Kind, Is.EqualTo(ShotKind.Straight));
             RailPathTests.AssertNear(Vector3.Normalize(fired[0].Velocity), Vector3.UnitZ);
             Assert.That(fired[0].Velocity.Length(), Is.EqualTo(Spec.Default.ShotSpeed).Within(1e-3f));
         }
@@ -125,7 +131,7 @@ namespace RailShooter.Core.Tests
             game.Step(InputFrame.None, _step);
 
             Assert.That(target.IsMarked, Is.False);
-            Assert.That(fired.ConvertAll(s => s.Kind), Is.EqualTo(new[] { ShotKind.Normal }));
+            Assert.That(fired.ConvertAll(s => s.Kind), Is.EqualTo(new[] { ShotKind.Straight }));
         }
 
         [Test]
@@ -240,7 +246,7 @@ namespace RailShooter.Core.Tests
             game.Step(_shot, _step);
             game.Step(InputFrame.None, _step);
 
-            Assert.That(fired.ConvertAll(s => s.Kind), Is.EqualTo(new[] { ShotKind.Normal }));
+            Assert.That(fired.ConvertAll(s => s.Kind), Is.EqualTo(new[] { ShotKind.Straight }));
         }
 
         [Test]
@@ -250,7 +256,7 @@ namespace RailShooter.Core.Tests
 
             game.Step(InputFrame.None.WithPresses(InputFrame.RollPress), _step);
 
-            Assert.That(game.Roll.IsActive, Is.True, "the roll was pressed and let go between two steps");
+            Assert.That(game.IsRolling, Is.True, "the roll was pressed and let go between two steps");
         }
 
         [Test]
@@ -263,7 +269,7 @@ namespace RailShooter.Core.Tests
             game.Step(InputFrame.None.WithPresses(InputFrame.ShotPress | InputFrame.ShotRelease), _step);
             game.Step(InputFrame.None, _step);
 
-            Assert.That(fired.ConvertAll(s => s.Kind), Is.EqualTo(new[] { ShotKind.Normal }));
+            Assert.That(fired.ConvertAll(s => s.Kind), Is.EqualTo(new[] { ShotKind.Straight }));
         }
 
         [Test]
@@ -294,7 +300,7 @@ namespace RailShooter.Core.Tests
             var game = NewGame(Spec.Default);
 
             game.Step(_roll, _step);
-            Assert.That(game.Roll.IsActive, Is.True, "a frame built from held buttons alone still starts the roll");
+            Assert.That(game.IsRolling, Is.True, "a frame built from held buttons alone still starts the roll");
         }
 
         [Test]
@@ -356,7 +362,7 @@ namespace RailShooter.Core.Tests
             game.PlayerHit += _ => hits++;
 
             game.Step(_roll, _step);
-            Assert.That(game.Roll.IsActive, Is.True);
+            Assert.That(game.IsRolling, Is.True);
             var shot = game.FireEnemyShot(game.ShipPosition + new Vector3(0f, 0f, 1f), new Vector3(0f, 0f, -30f), 0.3f, 3, 5f);
 
             game.Step(_roll, _step);
@@ -364,7 +370,7 @@ namespace RailShooter.Core.Tests
             Assert.That(game.EnemyShots, Is.Empty, "the deflected shot is gone");
             Assert.That(deflected, Is.EqualTo(new[] { shot }));
             Assert.That(hits, Is.EqualTo(0));
-            Assert.That(game.Ship.Health, Is.EqualTo(Spec.Default.Health));
+            Assert.That(game.Ship.Health.Current, Is.EqualTo(Spec.Default.Health));
         }
 
         [Test]
@@ -380,7 +386,7 @@ namespace RailShooter.Core.Tests
 
             Assert.That(hits, Is.EqualTo(new[] { shot }));
             Assert.That(game.EnemyShots, Is.Empty);
-            Assert.That(game.Ship.Health, Is.EqualTo(Spec.Default.Health - 3));
+            Assert.That(game.Ship.Health.Current, Is.EqualTo(Spec.Default.Health - 3));
         }
 
         [Test]
@@ -399,7 +405,7 @@ namespace RailShooter.Core.Tests
             game.Step(InputFrame.None, 0.5f);
 
             Assert.That(hits, Is.EqualTo(new[] { shot }));
-            Assert.That(game.Ship.Health, Is.EqualTo(Spec.Default.Health - 3));
+            Assert.That(game.Ship.Health.Current, Is.EqualTo(Spec.Default.Health - 3));
         }
 
         [Test]
@@ -414,10 +420,10 @@ namespace RailShooter.Core.Tests
                 game.Step(InputFrame.None, _step);
             }
 
-            Assert.That(game.Roll.IsActive, Is.False);
+            Assert.That(game.IsRolling, Is.False);
             game.FireEnemyShot(game.ShipPosition + new Vector3(0f, 0f, 1f), new Vector3(0f, 0f, -30f), 0.3f, 1, 5f);
             game.Step(InputFrame.None, _step);
-            Assert.That(game.Ship.Health, Is.EqualTo(spec.Health - 1));
+            Assert.That(game.Ship.Health.Current, Is.EqualTo(spec.Health - 1));
         }
 
         [Test]
@@ -472,7 +478,198 @@ namespace RailShooter.Core.Tests
             Assert.That(plain.Runner.Distance, Is.EqualTo(10f).Within(1e-3f));
             Assert.That(boosted.Runner.Distance, Is.EqualTo(20f).Within(1e-3f));
             Assert.That(braked.Runner.Distance, Is.EqualTo(5f).Within(1e-3f));
-            Assert.That(boosted.Gauge.Value, Is.EqualTo(0.5f).Within(1e-4f));
+            Assert.That(boosted.Gauge.Current, Is.EqualTo(0.5f).Within(1e-4f));
+        }
+
+        [Test]
+        public void TheGaugeStartsFull()
+        {
+            var game = NewGame(_gauge);
+
+            Assert.That(game.Gauge.Current, Is.EqualTo(1f));
+            Assert.That(game.Gauge.Spec, Is.SameAs(_gauge.Gauge));
+            Assert.That(game.SpeedChange, Is.EqualTo(SpeedChange.None));
+            Assert.That(game.SpeedScale, Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void BoostingAndBrakingDrainTheSameGauge()
+        {
+            var game = NewGame(_gauge);
+
+            game.Step(_boost, 1f);
+            Assert.That(game.Gauge.Current, Is.EqualTo(0.5f).Within(1e-5f));
+            Assert.That(game.SpeedChange, Is.EqualTo(SpeedChange.Boost));
+            Assert.That(game.SpeedScale, Is.EqualTo(2f));
+
+            game.Step(_brake, 1f);
+            Assert.That(game.Gauge.Current, Is.EqualTo(0f).Within(1e-5f));
+            Assert.That(game.SpeedChange, Is.EqualTo(SpeedChange.Brake));
+            Assert.That(game.SpeedScale, Is.EqualTo(0.5f));
+            Assert.That(game.Runner.Distance, Is.EqualTo(25f).Within(1e-3f));
+        }
+
+        [Test]
+        public void AnEmptyGaugeWaitsUntilItRecovers()
+        {
+            var game = NewGame(_gauge);
+            game.Step(_boost, 2f);
+            Assert.That(game.Gauge.IsDepleted, Is.True);
+
+            // 押したままでも空の間は戻り、gaugeRecover (0.25) に着いた次の歩から使える。
+            game.Step(_boost, 0.5f);
+            Assert.That(game.SpeedChange, Is.EqualTo(SpeedChange.None));
+            Assert.That(game.Gauge.Current, Is.EqualTo(0.125f).Within(1e-5f));
+
+            game.Step(_boost, 0.5f);
+            Assert.That(game.SpeedChange, Is.EqualTo(SpeedChange.None));
+            Assert.That(game.Gauge.Current, Is.EqualTo(0.25f).Within(1e-5f));
+
+            game.Step(_boost, 0.5f);
+            Assert.That(game.SpeedChange, Is.EqualTo(SpeedChange.Boost));
+            Assert.That(game.SpeedScale, Is.EqualTo(2f));
+        }
+
+        [Test]
+        public void TheGaugeRefillsWhileNotUsedUpToItsMax()
+        {
+            var game = NewGame(_gauge);
+            game.Step(_boost, 2f);
+
+            game.Step(InputFrame.None, 2f);
+            Assert.That(game.Gauge.Current, Is.EqualTo(0.5f).Within(1e-5f));
+
+            game.Step(InputFrame.None, 10f);
+            Assert.That(game.Gauge.Current, Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void HoldingBothUsesNeither()
+        {
+            var game = NewGame(_gauge);
+            game.Step(_boost, 1f);
+
+            game.Step(new InputFrame(Vector2.Zero, Vector2.Zero, false, false, true, true), 1f);
+
+            Assert.That(game.SpeedChange, Is.EqualTo(SpeedChange.None));
+            Assert.That(game.SpeedScale, Is.EqualTo(1f));
+            Assert.That(game.Gauge.Current, Is.EqualTo(0.75f).Within(1e-5f));
+        }
+
+        [Test]
+        public void ANewRollWaitsForTheRollAndItsCooldown()
+        {
+            var game = NewGame(new Spec(rollSeconds: 0.5f, rollCooldownSeconds: 0.25f));
+            var press = InputFrame.None.WithPresses(InputFrame.RollPress);
+
+            game.Step(press, 0.25f);
+            Assert.That(game.IsRolling, Is.True);
+            Assert.That(game.Roll.Spec, Is.SameAs(game.Spec.Roll));
+
+            game.Step(InputFrame.None, 0.25f);
+            Assert.That(game.IsRolling, Is.True, "0.25 s into a 0.5 s roll");
+
+            game.Step(press, 0.25f);
+            Assert.That(game.IsRolling, Is.False, "the roll is over and the cooldown has not passed");
+
+            game.Step(press, 0.25f);
+            Assert.That(game.IsRolling, Is.True, "0.5 s of roll and 0.25 s of cooldown have passed");
+        }
+
+        [Test]
+        public void AShotHitsTheNearerOfTwoTargetsItPassesInOneStep()
+        {
+            var game = NewGame(Spec.Default);
+            var far = game.AddTarget(new Vector3(0f, 0f, 40f), 1f, 1);
+            var near = game.AddTarget(new Vector3(0f, 0f, 20f), 1f, 1);
+            var destroyed = new List<Target>();
+            game.TargetDestroyed += destroyed.Add;
+
+            // 0.5 s の歩で弾は 60 進み、どちらの的も 1 歩で越える。
+            game.Step(_shot, 0.5f);
+
+            Assert.That(destroyed, Is.EqualTo(new[] { near }));
+            Assert.That(far.IsAlive, Is.True);
+            Assert.That(game.Shots, Is.Empty);
+        }
+
+        [Test]
+        public void AShotHitsWithinTheSumOfTheRadii()
+        {
+            var game = NewGame(new Spec(shotRadius: 0.4f));
+            var inside = game.AddTarget(new Vector3(1.3f, 0f, 30f), 1f, 1);
+            var outside = game.AddTarget(new Vector3(-1.5f, 0f, 20f), 1f, 1);
+
+            game.Step(_shot, 0.5f);
+
+            Assert.That(inside.IsAlive, Is.False, "1.3 from the line is inside 0.4 + 1");
+            Assert.That(outside.IsAlive, Is.True, "1.5 from the line is outside 0.4 + 1");
+        }
+
+        [Test]
+        public void AShotLosesHealthFromTheTarget()
+        {
+            var game = NewGame(new Spec(shotDamage: 2));
+            var target = game.AddTarget(new Vector3(0f, 0f, 20f), 1f, 5);
+
+            game.Step(_shot, 0.5f);
+
+            Assert.That(target.Health.Max, Is.EqualTo(5));
+            Assert.That(target.Health.Current, Is.EqualTo(3));
+            Assert.That(target.IsAlive, Is.True);
+            Assert.That(game.Targets, Has.Member(target));
+        }
+
+        [Test]
+        public void AnEnemyShotPassingBesideTheShipMissesOutsideTheReach()
+        {
+            var game = NewGame(Spec.Default);
+            var hits = 0;
+            game.PlayerHit += _ => hits++;
+
+            // 当たりの距離は自機の 0.8 と弾の 0.3 を足した 1.1。
+            game.FireEnemyShot(game.ShipPosition + new Vector3(1.2f, 0f, 1f), new Vector3(0f, 0f, -30f), 0.3f, 1, 5f);
+            game.Step(InputFrame.None, _step);
+            Assert.That(hits, Is.EqualTo(0));
+
+            game.FireEnemyShot(game.ShipPosition + new Vector3(1f, 0f, 1f), new Vector3(0f, 0f, -30f), 0.3f, 1, 5f);
+            game.Step(InputFrame.None, _step);
+            Assert.That(hits, Is.EqualTo(1));
+            Assert.That(game.Ship.Health.Current, Is.EqualTo(Spec.Default.Health - 1));
+        }
+
+        [Test]
+        public void AStillEnemyShotStaysUntilItsSecondsRunOut()
+        {
+            var game = NewGame(Spec.Default);
+            var shot = game.FireEnemyShot(new Vector3(0f, 0f, 500f), Vector3.Zero, 0.5f, 1, 0.25f);
+
+            Assert.That(shot.Projectile.Kind, Is.EqualTo(ShotKind.Placed));
+            for (var i = 0; i < 3; i++)
+            {
+                game.Step(InputFrame.None, 0.0625f);
+            }
+
+            Assert.That(game.EnemyShots, Is.EqualTo(new[] { shot }));
+            Assert.That(shot.Position, Is.EqualTo(new Vector3(0f, 0f, 500f)));
+            Assert.That(shot.SecondsLeft, Is.EqualTo(0.0625f));
+
+            game.Step(InputFrame.None, 0.0625f);
+            Assert.That(game.EnemyShots, Is.Empty);
+        }
+
+        [Test]
+        public void AStillEnemyShotHitsTheShipThatFliesIntoIt()
+        {
+            var game = NewGame(Spec.Default);
+            var hits = 0;
+            game.PlayerHit += _ => hits++;
+
+            game.FireEnemyShot(game.ShipPosition + new Vector3(0f, 0f, 3f), Vector3.Zero, 0.3f, 2, 5f);
+            game.Step(InputFrame.None, 0.5f);
+
+            Assert.That(hits, Is.EqualTo(1));
+            Assert.That(game.Ship.Health.Current, Is.EqualTo(Spec.Default.Health - 2));
         }
 
         [Test]

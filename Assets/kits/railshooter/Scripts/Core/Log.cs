@@ -60,7 +60,7 @@ namespace RailShooter.Core
             game.EnemySpawned += enemy => write(EnemySpawned(enemy.Kind.Id, enemy.Spawn.At));
             game.EnemyDestroyed += enemy => write(EnemyDestroyed(enemy.Kind.Id, enemy.Kind.Score));
             game.ChainDestroyed += chain => write(ChainDestroyed(chain.Kills, chain.Bonus));
-            game.RingPassed += (_, healed) => write(RingPassed(healed, game.Ship.Health));
+            game.RingPassed += (_, healed) => write(RingPassed(healed, game.Ship.Health.Current));
             game.BossAppeared += boss => write(BossAppeared(boss.Kind.Id));
             game.BossPartDestroyed += part => write(BossPartDestroyed(part.Boss.Kind.Id, part.Kind.Id, part.Boss.PartsLeft));
             game.Decided += outcome => write(Ended(outcome, game.Seconds, game.Score.Total, game.Score.HitRate));

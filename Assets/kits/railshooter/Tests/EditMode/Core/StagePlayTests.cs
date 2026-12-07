@@ -61,6 +61,47 @@ namespace RailShooter.Core.Tests
         }
 
         [Test]
+        public void TheSpawnOrderAndTheStepOfEachSpawnStayFixed()
+        {
+            var game = LongGame(
+                Spec.Default,
+                new[] { Turret("a"), Turret("b"), Turret("c") },
+                new SpawnSpec(30f, "c", 60f),
+                new SpawnSpec(5f, "a", 60f, new Vector2(-2f, 0f)),
+                new SpawnSpec(12.5f, "a", 60f),
+                new SpawnSpec(5f, "b", 60f, new Vector2(2f, 0f)));
+            var seen = new List<string>();
+            var step = 0;
+            game.EnemySpawned += e => seen.Add(e.Kind.Id + "@" + step);
+
+            // 1 歩で 5 進むので、5 は 1 歩目、12.5 は 3 歩目 (15)、30 は 6 歩目に着く。
+            for (step = 1; step <= 7; step++)
+            {
+                game.Step(InputFrame.None, 0.5f);
+            }
+
+            Assert.That(seen, Is.EqualTo(new List<string> { "a@1", "b@1", "a@3", "c@6" }));
+        }
+
+        [Test]
+        public void RingsArePassedInTheOrderOfTheirDistance()
+        {
+            var rings = new[] { new RingSpec(25f), new RingSpec(5f), new RingSpec(15f, new Vector2(5f, 0f)) };
+            var game = LongGame(new Spec(health: 10, ringHeal: 3, ringRadius: 3f), Array.Empty<EnemyKind>(), rings);
+            var passed = new List<float>();
+            game.RingPassed += (ring, _) => passed.Add(ring.At);
+            game.Ship.Health.TakeDamage(9);
+
+            for (var i = 0; i < 3; i++)
+            {
+                game.Step(InputFrame.None, 1f);
+            }
+
+            Assert.That(passed, Is.EqualTo(new List<float> { 5f, 25f }), "the ring off to the side is missed for good");
+            Assert.That(game.Ship.Health.Current, Is.EqualTo(7));
+        }
+
+        [Test]
         public void AFormationEnemyFliesAlongThePathAtItsSpeed()
         {
             var kind = new EnemyKind("wing", EnemyMotion.Formation, speed: 5f);
@@ -262,7 +303,7 @@ namespace RailShooter.Core.Tests
             var game = LongGame(new Spec(health: 10, ringHeal: 3, ringRadius: 3f), Array.Empty<EnemyKind>(), new[] { new RingSpec(20f) });
             var passed = new List<int>();
             game.RingPassed += (_, healed) => passed.Add(healed);
-            game.Ship.Damage(5);
+            game.Ship.Health.TakeDamage(5);
 
             game.Step(InputFrame.None, 1f);
             Assert.That(passed, Is.Empty);
@@ -270,7 +311,7 @@ namespace RailShooter.Core.Tests
             game.Step(InputFrame.None, 1f);
 
             Assert.That(passed, Is.EqualTo(new List<int> { 3 }));
-            Assert.That(game.Ship.Health, Is.EqualTo(8));
+            Assert.That(game.Ship.Health.Current, Is.EqualTo(8));
         }
 
         [Test]
@@ -279,13 +320,13 @@ namespace RailShooter.Core.Tests
             var game = LongGame(new Spec(ringRadius: 3f), Array.Empty<EnemyKind>(), new[] { new RingSpec(20f, new Vector2(5f, 0f)) });
             var passed = 0;
             game.RingPassed += (_, __) => passed++;
-            game.Ship.Damage(5);
+            game.Ship.Health.TakeDamage(5);
 
             game.Step(InputFrame.None, 1f);
             game.Step(InputFrame.None, 1f);
 
             Assert.That(passed, Is.EqualTo(0));
-            Assert.That(game.Ship.Health, Is.EqualTo(Spec.Default.Health - 5));
+            Assert.That(game.Ship.Health.Current, Is.EqualTo(Spec.Default.Health - 5));
         }
 
         [Test]

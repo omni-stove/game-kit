@@ -167,7 +167,7 @@ namespace RailShooter.Tests
             game.Step(TestGames.RollOnly, TestGames.Step);
             _stage.Sync(game, Quaternion.identity, game.Spec.RollSeconds * 0.25f);
 
-            Assert.That(game.Roll.IsActive, Is.True);
+            Assert.That(game.IsRolling, Is.True);
             Assert.That(tint.Color, Is.EqualTo(RailStage.RollColor));
             Assert.That(Vector3.Angle(_stage.Ship.up, Vector3.up), Is.EqualTo(90f).Within(0.5f), "a quarter of the roll turns the ship a quarter");
 

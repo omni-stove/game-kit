@@ -26,7 +26,7 @@ namespace RailShooter.Core.Tests
                 "{'areaHalfWidth':7,'areaHalfHeight':3,'moveSpeed':12,'aimDistance':40,'aimHalfWidth':9,'aimHalfHeight':6,'aimSpeed':20," +
                 "'health':5,'hitRadius':1,'shotSpeed':150,'shotInterval':0.2,'shotDamage':3,'shotRadius':0.5,'shotRange':200," +
                 "'lockOnLimit':8,'lockOnDelay':0.3,'lockOnRadius':3,'lockOnRange':90,'homingSpeed':70,'homingDamage':4,'homingRadius':0.7,'homingSeconds':5," +
-                "'rollSeconds':0.8,'rollCooldownSeconds':1,'gaugeMax':2,'gaugeDrainPerSecond':0.4,'gaugeRefillPerSecond':0.3," +
+                "'rollSeconds':0.8,'rollCooldownSeconds':1,'gaugeMax':2,'gaugeDrainPerSecond':0.4,'gaugeRefillPerSecond':0.3,'gaugeRecover':0.5," +
                 "'boostScale':1.5,'brakeScale':0.6,'ringRadius':4,'ringHeal':2,'chainBonus':50,'accuracyBonus':500}");
 
             Assert.That(spec.AreaHalfWidth, Is.EqualTo(7f));
@@ -56,6 +56,18 @@ namespace RailShooter.Core.Tests
             Assert.That(spec.GaugeMax, Is.EqualTo(2f));
             Assert.That(spec.GaugeDrainPerSecond, Is.EqualTo(0.4f));
             Assert.That(spec.GaugeRefillPerSecond, Is.EqualTo(0.3f));
+            Assert.That(spec.GaugeRecover, Is.EqualTo(0.5f));
+            Assert.That(spec.Gauge.Max, Is.EqualTo(2f));
+            Assert.That(spec.Gauge.SprintCostPerSecond, Is.EqualTo(0.4f));
+            Assert.That(spec.Gauge.RegenPerSecond, Is.EqualTo(0.3f));
+            Assert.That(spec.Gauge.RegenDelaySeconds, Is.EqualTo(0f));
+            Assert.That(spec.Gauge.RecoverAmount, Is.EqualTo(0.5f));
+            Assert.That(spec.Roll.MaxCharges, Is.EqualTo(1));
+            Assert.That(spec.Roll.RechargeSeconds, Is.EqualTo(1.8f).Within(1e-6f));
+            Assert.That(spec.Roll.CooldownSeconds, Is.EqualTo(0f));
+            Assert.That(spec.Roll.Id, Is.EqualTo(Spec.RollAbilityId));
+            Assert.That(spec.NormalShot.Speed, Is.EqualTo(150f));
+            Assert.That(spec.NormalShot.Lifetime, Is.EqualTo(200f / 150f).Within(1e-6f));
             Assert.That(spec.BoostScale, Is.EqualTo(1.5f));
             Assert.That(spec.BrakeScale, Is.EqualTo(0.6f));
             Assert.That(spec.RingRadius, Is.EqualTo(4f));
@@ -72,6 +84,9 @@ namespace RailShooter.Core.Tests
         [TestCase("{'aimDistance':0}", "aimDistance")]
         [TestCase("{'rollSeconds':0}", "rollSeconds")]
         [TestCase("{'gaugeMax':0}", "gaugeMax")]
+        [TestCase("{'gaugeRefillPerSecond':0}", "gaugeRefillPerSecond")]
+        [TestCase("{'gaugeRecover':0}", "gaugeRecover")]
+        [TestCase("{'gaugeMax':1,'gaugeRecover':1.5}", "gaugeRecover")]
         [TestCase("{'boostScale':0.5}", "boostScale")]
         [TestCase("{'brakeScale':1.5}", "brakeScale")]
         [TestCase("{'shotSpeed':'fast'}", "shotSpeed")]

@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
 
 namespace RailShooter.Core
 {
@@ -11,7 +12,7 @@ namespace RailShooter.Core
         public Ship(Spec spec)
         {
             _spec = spec ?? throw new ArgumentNullException(nameof(spec));
-            Health = spec.Health;
+            Health = new Health(spec.Health);
         }
 
         public Vector2 Offset { get; private set; }
@@ -21,9 +22,9 @@ namespace RailShooter.Core
 
         public Vector2 AimOffset => Offset + AimShift;
 
-        public int Health { get; private set; }
+        public Health Health { get; }
 
-        public bool IsDown => Health <= 0;
+        public bool IsDown => Health.IsDead;
 
         public void Move(Vector2 move, Vector2 aim, float seconds)
         {
@@ -54,29 +55,12 @@ namespace RailShooter.Core
             return pose.ToWorld(AimOffset, _spec.AimDistance);
         }
 
-        // 減らした後の体力を返す。0 より下にはしない。
-        public int Damage(int amount)
-        {
-            if (amount < 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(amount), amount, "amount must not be negative");
-            }
-
-            Health = Math.Max(0, Health - amount);
-            return Health;
-        }
-
-        // 戻した量を返す。始めの体力より上にはしない。
+        // 戻した量を返す。輪をくぐった知らせに、満ちていて戻らなかった分を除いた量を載せるため。
         public int Heal(int amount)
         {
-            if (amount < 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(amount), amount, "amount must not be negative");
-            }
-
-            var before = Health;
-            Health = Math.Min(_spec.Health, Health + amount);
-            return Health - before;
+            var before = Health.Current;
+            Health.Heal(amount);
+            return Health.Current - before;
         }
     }
 }

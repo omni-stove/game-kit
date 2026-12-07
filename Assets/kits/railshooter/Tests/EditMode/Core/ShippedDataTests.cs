@@ -158,6 +158,7 @@ namespace RailShooter.Core.Tests
             Assert.That(spec.GaugeMax, Is.EqualTo(expected.GaugeMax));
             Assert.That(spec.GaugeDrainPerSecond, Is.EqualTo(expected.GaugeDrainPerSecond));
             Assert.That(spec.GaugeRefillPerSecond, Is.EqualTo(expected.GaugeRefillPerSecond));
+            Assert.That(spec.GaugeRecover, Is.EqualTo(expected.GaugeRecover));
             Assert.That(spec.BoostScale, Is.EqualTo(expected.BoostScale));
             Assert.That(spec.BrakeScale, Is.EqualTo(expected.BrakeScale));
             Assert.That(spec.RingRadius, Is.EqualTo(expected.RingRadius));

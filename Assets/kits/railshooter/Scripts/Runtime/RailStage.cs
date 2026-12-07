@@ -160,12 +160,12 @@ namespace RailShooter.Runtime
             var pose = game.Pose;
             var along = Rotation(pose);
 
-            _rollSpin = game.Roll.IsActive ? _rollSpin + (360f * RollTurns / game.Spec.RollSeconds * Math.Max(seconds, 0f)) : 0f;
+            _rollSpin = game.IsRolling ? _rollSpin + (360f * RollTurns / game.Spec.RollSeconds * Math.Max(seconds, 0f)) : 0f;
             Ship.localPosition = game.ShipPosition.ToUnity();
             Ship.localRotation = along * Quaternion.AngleAxis(-_rollSpin, Vector3.forward);
             if (_shipTint != null)
             {
-                _shipTint.Color = game.Roll.IsActive ? RollColor : ShipColor;
+                _shipTint.Color = game.IsRolling ? RollColor : ShipColor;
             }
 
             Aim.localPosition = game.AimPosition.ToUnity();
@@ -220,7 +220,7 @@ namespace RailShooter.Runtime
             {
                 if (!_shots.TryGetValue(shot, out var piece))
                 {
-                    piece = shot.Kind == ShotKind.Homing
+                    piece = shot.Kind == GameKit.Core.ShotKind.Homing
                         ? Piece(ShotNamePrefix + _nextPiece, _look.HomingShotPrefab(), root => Ball(root, HomingShotColor))
                         : Piece(ShotNamePrefix + _nextPiece, _look.Shot.Asset, root => Ball(root, ShotColor));
                     _shots.Add(shot, piece);

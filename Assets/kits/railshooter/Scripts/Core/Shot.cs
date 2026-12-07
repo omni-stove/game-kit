@@ -4,60 +4,32 @@ using GameKit.Core;
 
 namespace RailShooter.Core
 {
-    // 自機の弾。通常弾はまっすぐ飛び、追尾弾は core の Projectile で毎歩 Target へ向きを変える。
+    // 自機の弾。通常弾も追尾弾も core の Projectile で飛び、追尾弾は毎歩 Target へ向きを変える。
     public sealed class Shot
     {
-        private Vector3 _position;
-        private Vector3 _velocity;
-        private float _secondsLeft;
-
-        internal Shot(Vector3 position, Vector3 velocity, float radius, int damage, float seconds)
+        internal Shot(Projectile projectile, float radius, Target target = null)
         {
-            Kind = ShotKind.Normal;
-            _position = position;
-            _velocity = velocity;
+            Projectile = projectile ?? throw new ArgumentNullException(nameof(projectile));
             Radius = radius;
-            Damage = damage;
-            _secondsLeft = seconds;
+            Target = target;
         }
 
-        internal Shot(ShotPatternSpec pattern, Vector3 position, Vector3 direction, Target target)
-        {
-            Kind = ShotKind.Homing;
-            Projectile = new Projectile(pattern ?? throw new ArgumentNullException(nameof(pattern)), 0, position, direction);
-            Radius = pattern.Radius;
-            Damage = pattern.Damage;
-            Target = target ?? throw new ArgumentNullException(nameof(target));
-        }
+        public ShotKind Kind => Projectile.Kind;
 
-        public ShotKind Kind { get; }
+        public Vector3 Position => Projectile.Position;
 
-        public Vector3 Position
-        {
-            get => Projectile?.Position ?? _position;
-            internal set => _position = value;
-        }
+        public Vector3 Velocity => Projectile.Velocity;
 
-        public Vector3 Velocity
-        {
-            get => Projectile?.Velocity ?? _velocity;
-            internal set => _velocity = value;
-        }
-
+        // Projectile の半径を返さないのは、core が断る 0 の半径を寄せる前の、データに書いた大きさで見せるため。
         public float Radius { get; }
 
-        public int Damage { get; }
+        public int Damage => Projectile.Spec.Damage;
 
-        public float SecondsLeft
-        {
-            get => Projectile != null ? Projectile.Spec.Lifetime - Projectile.Age : _secondsLeft;
-            internal set => _secondsLeft = value;
-        }
+        public float SecondsLeft => Projectile.Spec.Lifetime - Projectile.Age;
 
         // 追尾弾の狙う敵。通常弾では null。狙った敵が先に倒れたら、その向きのまま飛び続ける。
         public Target Target { get; }
 
-        // 追尾弾を飛ばす core の弾。通常弾では null。
         public Projectile Projectile { get; }
 
         // 追尾弾が属する放ちの組。通常弾では null。

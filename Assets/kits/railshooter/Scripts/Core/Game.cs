@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.Core;
 using GameKit.World;
 
 namespace RailShooter.Core
@@ -9,6 +10,9 @@ namespace RailShooter.Core
     // ボスを倒せば勝ち (ボスのいないステージは道筋の終わりに着けば勝ち)、体力が尽きれば負けとし、決まった後の Step は何もしない。
     public sealed class Game
     {
+        // 的の Id は 1 から振るので、弾の撃ち手を 0 にすれば、Peek が撃ち手として外す的は無い。
+        private const int _shooterId = 0;
+
         private readonly List<Target> _targets = new List<Target>();
         private readonly List<Target> _marked = new List<Target>();
         private readonly List<Shot> _shots = new List<Shot>();
@@ -18,14 +22,15 @@ namespace RailShooter.Core
         private readonly Dictionary<Target, BossPart> _partOf = new Dictionary<Target, BossPart>();
         private readonly EnemyCatalog _catalog;
         private readonly BossKind _bossKind;
+        private readonly SpawnSchedule<SpawnSpec> _spawns;
+        private readonly SpawnSchedule<RingSpec> _rings;
 
         private int _nextTargetId = 1;
-        private int _nextSpawn;
-        private int _nextRing;
         private bool _shotHeld;
         private bool _rollHeld;
         private float _shotCooldown;
         private float _shotHeldSeconds;
+        private float _rollLeft;
         private float _orbitAngle;
         private RailPose _end;
 
@@ -48,10 +53,12 @@ namespace RailShooter.Core
 
             stage.CheckAgainst(enemies, nameof(stage));
             _bossKind = stage.HasBoss ? enemies.FindBoss(stage.BossId) : null;
+            _spawns = new SpawnSchedule<SpawnSpec>(stage.Spawns, s => s.At);
+            _rings = new SpawnSchedule<RingSpec>(stage.Rings, r => r.At);
 
             Ship = new Ship(spec);
-            Gauge = new SpeedGauge(spec);
-            Roll = new Roll(spec);
+            Gauge = new StaminaMeter(spec.Gauge);
+            Roll = new AbilitySlot(spec.Roll);
             Score = new Score(spec);
         }
 
@@ -94,9 +101,32 @@ namespace RailShooter.Core
 
         public Ship Ship { get; }
 
-        public SpeedGauge Gauge { get; }
+        // 加速と減速が分け合うゲージ。使う間は減り、どちらも使わない間に戻る。尽きたら Spec.GaugeRecover まで戻るまで使えない。
+        public StaminaMeter Gauge { get; }
 
-        public Roll Roll { get; }
+        public SpeedChange SpeedChange { get; private set; }
+
+        // 道筋の速さに掛ける倍率。
+        public float SpeedScale
+        {
+            get
+            {
+                switch (SpeedChange)
+                {
+                    case SpeedChange.Boost:
+                        return Spec.BoostScale;
+                    case SpeedChange.Brake:
+                        return Spec.BrakeScale;
+                    default:
+                        return 1f;
+                }
+            }
+        }
+
+        public AbilitySlot Roll { get; }
+
+        // 横転している間は敵の弾をはじく。
+        public bool IsRolling => Roll.Phase == AbilityPhase.Active;
 
         public Score Score { get; }
 
@@ -173,7 +203,11 @@ namespace RailShooter.Core
                 throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "seconds must be positive and finite");
             }
 
-            var shot = new EnemyShot(position, velocity, radius, damage, seconds);
+            var speed = velocity.Length();
+            // 止まった弾を Straight にしないのは、core の ShotPatternSpec が速さ 0 の Straight を断り、Projectile が長さ 0 の向きを断るため。
+            var kind = speed > 0f ? ShotKind.Straight : ShotKind.Placed;
+            var pattern = new ShotPatternSpec(kind, speed: speed, lifetime: seconds, damage: damage, radius: Math.Max(radius, float.Epsilon));
+            var shot = new EnemyShot(new Projectile(pattern, _shooterId, position, speed > 0f ? velocity : Vector3.UnitZ), radius);
             _enemyShots.Add(shot);
             return shot;
         }
@@ -201,24 +235,19 @@ namespace RailShooter.Core
 
             var previousOrigin = ShipPosition;
 
-            Gauge.Step(input.Boost, input.Brake, seconds);
+            StepGauge(input.Boost, input.Brake, seconds);
             if (Boss == null)
             {
-                Runner.Advance(seconds, Gauge.Scale);
+                Runner.Advance(seconds, SpeedScale);
             }
             else
             {
-                _orbitAngle += Boss.Kind.OrbitSpeed / Boss.Kind.Distance * seconds * Gauge.Scale;
+                _orbitAngle += Boss.Kind.OrbitSpeed / Boss.Kind.Distance * seconds * SpeedScale;
             }
 
             Ship.Move(input.Move, input.Aim, seconds);
             PassRings();
-
-            Roll.Step(seconds);
-            if (rollPressed)
-            {
-                Roll.TryStart();
-            }
+            StepRoll(rollPressed, seconds);
 
             var pose = Pose;
             var origin = Ship.WorldPosition(pose);
@@ -268,6 +297,33 @@ namespace RailShooter.Core
             }
         }
 
+        // 両方を押したときはどちらも使わない。片方を選ぶと、押した順で結果が変わって分かりにくいため。
+        private void StepGauge(bool boost, bool brake, float seconds)
+        {
+            var wanted = boost == brake ? SpeedChange.None : boost ? SpeedChange.Boost : SpeedChange.Brake;
+            SpeedChange = Gauge.CanSprint ? wanted : SpeedChange.None;
+            Gauge.Tick(seconds, SpeedChange != SpeedChange.None);
+        }
+
+        // 横転の長さを AbilitySlot に持たせず数えるのは、AbilitySlot が効き目の終わりを呼び手の End に任せるため。
+        private void StepRoll(bool pressed, float seconds)
+        {
+            if (IsRolling)
+            {
+                _rollLeft -= seconds;
+                if (_rollLeft <= 0f)
+                {
+                    Roll.End();
+                }
+            }
+
+            Roll.Tick(seconds);
+            if (pressed && Roll.TryStart())
+            {
+                _rollLeft = Spec.RollSeconds;
+            }
+        }
+
         private void Decide(Outcome outcome)
         {
             Outcome = outcome;
@@ -300,10 +356,8 @@ namespace RailShooter.Core
         // 輪はその道のりをまたいだ歩の自機の位置で、くぐったかを決める。くぐり損ねた輪はそれきりにする。
         private void PassRings()
         {
-            var rings = Stage.Rings;
-            while (_nextRing < rings.Count && rings[_nextRing].At <= Runner.Distance)
+            while (_rings.TryNext(Runner.Distance, out var ring))
             {
-                var ring = rings[_nextRing++];
                 if (Vector2.DistanceSquared(Ship.Offset, ring.Offset) <= Spec.RingRadius * Spec.RingRadius)
                 {
                     RingPassed?.Invoke(ring, Ship.Heal(Spec.RingHeal));
@@ -313,10 +367,8 @@ namespace RailShooter.Core
 
         private void Spawn()
         {
-            var spawns = Stage.Spawns;
-            while (_nextSpawn < spawns.Count && spawns[_nextSpawn].At <= Runner.Distance)
+            while (_spawns.TryNext(Runner.Distance, out var spawn))
             {
-                var spawn = spawns[_nextSpawn++];
                 var kind = _catalog.FindEnemy(spawn.EnemyId);
                 var distance = spawn.At + spawn.Ahead;
                 var target = AddTarget(Runner.Path.PoseAt(distance).ToWorld(spawn.Offset, 0f), kind.Radius, kind.Health);
@@ -397,7 +449,7 @@ namespace RailShooter.Core
                 return timer;
             }
 
-            var shot = new EnemyShot(from, Vector3.Normalize(toShip) * gun.Speed, gun.Radius, gun.Damage, gun.Seconds);
+            var shot = new EnemyShot(new Projectile(gun.Pattern, _shooterId, from, toShip), gun.Radius);
             _enemyShots.Add(shot);
             EnemyShotFired?.Invoke(shot);
             return timer;
@@ -405,8 +457,7 @@ namespace RailShooter.Core
 
         private void FireNormal(Vector3 origin, Vector3 aim)
         {
-            var direction = Vector3.Normalize(aim - origin);
-            var shot = new Shot(origin, direction * Spec.ShotSpeed, Spec.ShotRadius, Spec.ShotDamage, Spec.ShotRange / Spec.ShotSpeed);
+            var shot = new Shot(new Projectile(Spec.NormalShot, _shooterId, origin, aim - origin), Spec.ShotRadius);
             _shots.Add(shot);
             Score.Fired();
             ShotFired?.Invoke(shot);
@@ -466,7 +517,7 @@ namespace RailShooter.Core
                 target.IsMarked = false;
                 var toTarget = target.Position - origin;
                 var direction = toTarget.LengthSquared() > 0f ? Vector3.Normalize(toTarget) : Pose.Forward;
-                var shot = new Shot(Spec.HomingShot, origin, direction, target)
+                var shot = new Shot(new Projectile(Spec.HomingShot, _shooterId, origin, direction), Spec.HomingRadius, target)
                 {
                     Volley = volley,
                 };
@@ -484,29 +535,18 @@ namespace RailShooter.Core
             {
                 var shot = _shots[i];
                 var projectile = shot.Projectile;
-                var seeking = projectile != null && shot.Target.IsAlive && _targets.Contains(shot.Target);
-                Vector3 from;
-                Vector3 to;
-                if (projectile != null)
-                {
-                    // 狙う敵が倒れたか場を去った歩に目標を渡さないのは、その向きのまま直進させるため。
-                    projectile.Advance(seconds, seeking ? SteerTo(shot.Target) : (BodyCapsule?)null);
-                    from = projectile.PreviousPosition;
-                    to = projectile.Position;
-                }
-                else
-                {
-                    from = shot.Position;
-                    to = from + (shot.Velocity * seconds);
-                }
+                var seeking = shot.Target != null && shot.Target.IsAlive && _targets.Contains(shot.Target);
+
+                // 狙う敵が倒れたか場を去った歩に目標を渡さないのは、その向きのまま直進させるため。
+                projectile.Advance(seconds, seeking ? shot.Target.Body : (BodyCapsule?)null);
 
                 // 追尾弾は狙う敵がいる間はその敵にだけ当てる。途中の敵に当たると、印をつけた敵へまとめて撃った弾が届かなくなるため。
                 var hit = seeking
-                    ? (Sweep(from, to, shot.Target.Position, shot.Radius + shot.Target.Radius, out _) ? shot.Target : null)
-                    : FirstHit(from, to, shot.Radius);
+                    ? (projectile.Peek(shot.Target.Body, out _) ? shot.Target : null)
+                    : FirstHit(projectile);
                 if (hit != null)
                 {
-                    projectile?.Expire();
+                    projectile.Expire();
                     _shots.RemoveAt(i);
                     Score.Hit();
                     var killed = Hurt(hit, shot.Damage);
@@ -514,30 +554,12 @@ namespace RailShooter.Core
                     continue;
                 }
 
-                bool spent;
-                if (projectile != null)
-                {
-                    spent = !projectile.IsAlive;
-                }
-                else
-                {
-                    shot.Position = to;
-                    shot.SecondsLeft -= seconds;
-                    spent = shot.SecondsLeft <= 0f;
-                }
-
-                if (spent)
+                if (!projectile.IsAlive)
                 {
                     _shots.RemoveAt(i);
                     Spend(shot, false);
                 }
             }
-        }
-
-        // 半径を 0 より大きく寄せるのは、半径 0 の的を BodyCapsule が断るため。当たりは Sweep で見るので、この半径は向き直りに使われない。
-        private static BodyCapsule SteerTo(Target target)
-        {
-            return new BodyCapsule(target.Id, target.Position, target.Position, Math.Max(target.Radius, float.Epsilon));
         }
 
         // 追尾弾が当たるか尽きたら放ちの組から外し、組の最後の弾ならまとめて落とした数を決める。
@@ -565,13 +587,19 @@ namespace RailShooter.Core
             ChainDestroyed?.Invoke(new Chain(volley.Kills, bonus));
         }
 
-        private Target FirstHit(Vector3 from, Vector3 to, float radius)
+        private Target FirstHit(Projectile projectile)
         {
             Target first = null;
             var firstAt = float.MaxValue;
             foreach (var target in _targets)
             {
-                if (target.IsAlive && Sweep(from, to, target.Position, radius + target.Radius, out var at) && at < firstAt)
+                if (!target.IsAlive || !projectile.Peek(target.Body, out var hit))
+                {
+                    continue;
+                }
+
+                var at = Vector3.DistanceSquared(projectile.PreviousPosition, hit.Point);
+                if (at < firstAt)
                 {
                     first = target;
                     firstAt = at;
@@ -584,7 +612,7 @@ namespace RailShooter.Core
         // 落としたかを返す。
         private bool Hurt(Target target, int damage)
         {
-            target.Damage(damage);
+            target.Health.TakeDamage(damage);
             if (target.IsAlive)
             {
                 return false;
@@ -629,43 +657,34 @@ namespace RailShooter.Core
             for (var i = _enemyShots.Count - 1; i >= 0; i--)
             {
                 var shot = _enemyShots[i];
-                var from = shot.Position;
-                var to = from + (shot.Velocity * seconds);
-                // 自機も 1 歩で動くので、自機から見た弾の動きで比べる。自機の位置だけ固定すると向き合ってすれ違う弾が抜ける。
-                if (Sweep(from - previousShip, to - ship, Vector3.Zero, Spec.HitRadius + shot.Radius, out _))
+                var projectile = shot.Projectile;
+                projectile.Advance(seconds);
+
+                // Peek で自機の体と比べないのは、自機も 1 歩で動き、自機から見た弾の動きで比べないと向き合ってすれ違う弾が抜けるため。
+                var reach = Spec.HitRadius + shot.Radius;
+                var closest = WorldGeometry.ClosestPointOnSegment(Vector3.Zero, projectile.PreviousPosition - previousShip, projectile.Position - ship);
+                if (closest.LengthSquared() <= reach * reach)
                 {
+                    projectile.Expire();
                     _enemyShots.RemoveAt(i);
-                    if (Roll.IsActive)
+                    if (IsRolling)
                     {
                         EnemyShotDeflected?.Invoke(shot);
                     }
                     else
                     {
-                        Ship.Damage(shot.Damage);
+                        Ship.Health.TakeDamage(shot.Damage);
                         PlayerHit?.Invoke(shot);
                     }
 
                     continue;
                 }
 
-                shot.Position = to;
-                shot.SecondsLeft -= seconds;
-                if (shot.SecondsLeft <= 0f)
+                if (!projectile.IsAlive)
                 {
                     _enemyShots.RemoveAt(i);
                 }
             }
-        }
-
-        // from から to へ動く点が、center から reach 以内を通るか。at は通った中で最も近づいた所の割合 (0〜1)。
-        // 1 歩の終わりの位置だけで比べないのは、速い弾が 1 歩で敵を飛び越えて当たらなくなるため。
-        private static bool Sweep(Vector3 from, Vector3 to, Vector3 center, float reach, out float at)
-        {
-            var path = to - from;
-            var lengthSquared = path.LengthSquared();
-            at = lengthSquared > 0f ? Math.Min(Math.Max(Vector3.Dot(center - from, path) / lengthSquared, 0f), 1f) : 0f;
-            var closest = from + (path * at);
-            return Vector3.DistanceSquared(closest, center) <= reach * reach;
         }
     }
 }

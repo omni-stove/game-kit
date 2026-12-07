@@ -34,12 +34,15 @@ namespace RailShooter.Core
         public const float DefaultGaugeMax = 1f;
         public const float DefaultGaugeDrainPerSecond = 0.5f;
         public const float DefaultGaugeRefillPerSecond = 0.25f;
+        public const float DefaultGaugeRecover = 0.25f;
         public const float DefaultBoostScale = 2f;
         public const float DefaultBrakeScale = 0.5f;
         public const float DefaultRingRadius = 3f;
         public const int DefaultRingHeal = 3;
         public const int DefaultChainBonus = 100;
         public const int DefaultAccuracyBonus = 1000;
+
+        public const string RollAbilityId = "roll";
 
         public Spec(
             float areaHalfWidth = DefaultAreaHalfWidth,
@@ -69,6 +72,7 @@ namespace RailShooter.Core
             float gaugeMax = DefaultGaugeMax,
             float gaugeDrainPerSecond = DefaultGaugeDrainPerSecond,
             float gaugeRefillPerSecond = DefaultGaugeRefillPerSecond,
+            float gaugeRecover = DefaultGaugeRecover,
             float boostScale = DefaultBoostScale,
             float brakeScale = DefaultBrakeScale,
             float ringRadius = DefaultRingRadius,
@@ -90,6 +94,14 @@ namespace RailShooter.Core
             ShotDamage = SpecGuard.AtLeast(shotDamage, 1, nameof(shotDamage));
             ShotRadius = SpecGuard.NonNegativeFinite(shotRadius, nameof(shotRadius));
             ShotRange = SpecGuard.PositiveFinite(shotRange, nameof(shotRange));
+
+            // 半径を 0 より大きく寄せるのは、core の ShotPatternSpec が 0 の半径を断るため。寄せた分は当たりの距離の 2 乗で消える。
+            NormalShot = new ShotPatternSpec(
+                ShotKind.Straight,
+                speed: ShotSpeed,
+                lifetime: ShotRange / ShotSpeed,
+                damage: ShotDamage,
+                radius: Math.Max(ShotRadius, float.Epsilon));
             LockOnLimit = SpecGuard.AtLeast(lockOnLimit, 1, nameof(lockOnLimit));
             LockOnDelay = SpecGuard.NonNegativeFinite(lockOnDelay, nameof(lockOnDelay));
             LockOnRadius = SpecGuard.NonNegativeFinite(lockOnRadius, nameof(lockOnRadius));
@@ -102,7 +114,7 @@ namespace RailShooter.Core
 
             // 誘導の曲がりを無限大にするのは、毎歩狙う敵へまっすぐ向き直る今の追尾弾の動きを変えないため。
             HomingShot = new ShotPatternSpec(
-                GameKit.Core.ShotKind.Homing,
+                ShotKind.Homing,
                 speed: HomingSpeed,
                 turnRate: float.PositiveInfinity,
                 lifetime: HomingSeconds,
@@ -110,9 +122,28 @@ namespace RailShooter.Core
                 radius: HomingRadius);
             RollSeconds = SpecGuard.PositiveFinite(rollSeconds, nameof(rollSeconds));
             RollCooldownSeconds = SpecGuard.NonNegativeFinite(rollCooldownSeconds, nameof(rollCooldownSeconds));
+
+            // 次の横転を待つ秒数を AbilitySlot の待ち (cooldown) でなく回数の戻り (recharge) に持たせるのは、
+            // 回数の尽きた間を「次を始められない」とすれば、待ちと回数の 2 つの時計を合わせずに済むため。
+            Roll = new AbilitySpec(1, RollSeconds + RollCooldownSeconds, 0f, 0f, RollAbilityId);
+
             GaugeMax = SpecGuard.PositiveFinite(gaugeMax, nameof(gaugeMax));
             GaugeDrainPerSecond = SpecGuard.PositiveFinite(gaugeDrainPerSecond, nameof(gaugeDrainPerSecond));
-            GaugeRefillPerSecond = SpecGuard.NonNegativeFinite(gaugeRefillPerSecond, nameof(gaugeRefillPerSecond));
+            // 0 を断るのは、ゲージを持つ core の StaminaSpec が戻りの速さに 0 より大きい値を求めるため。
+            GaugeRefillPerSecond = SpecGuard.PositiveFinite(gaugeRefillPerSecond, nameof(gaugeRefillPerSecond));
+            GaugeRecover = SpecGuard.PositiveFinite(gaugeRecover, nameof(gaugeRecover));
+            if (GaugeRecover > GaugeMax)
+            {
+                throw new ArgumentOutOfRangeException(nameof(gaugeRecover), gaugeRecover, "gaugeRecover must be at most gaugeMax, or an empty gauge never comes back");
+            }
+
+            // 戻り始めを待たせないのは、使うのをやめた歩からすぐ戻る今のゲージの動きを変えないため。
+            Gauge = new StaminaSpec(
+                max: GaugeMax,
+                sprintCostPerSecond: GaugeDrainPerSecond,
+                regenPerSecond: GaugeRefillPerSecond,
+                regenDelaySeconds: 0f,
+                recoverAmount: GaugeRecover);
 
             BoostScale = SpecGuard.PositiveFinite(boostScale, nameof(boostScale));
             if (BoostScale < 1f)
@@ -163,6 +194,8 @@ namespace RailShooter.Core
 
         public float ShotRange { get; }
 
+        public ShotPatternSpec NormalShot { get; }
+
         public int LockOnLimit { get; }
 
         // ショットを押してから印をつけ始めるまでの秒数。0 にすると、押しただけで照準の下の敵に印がつき、離すと追尾弾も出る。
@@ -186,11 +219,18 @@ namespace RailShooter.Core
 
         public float RollCooldownSeconds { get; }
 
+        public AbilitySpec Roll { get; }
+
         public float GaugeMax { get; }
 
         public float GaugeDrainPerSecond { get; }
 
         public float GaugeRefillPerSecond { get; }
+
+        // 使い切ったゲージは、ここまで戻るまで使えない。少し戻った途端に使っては尽きるのを毎歩繰り返さないため。
+        public float GaugeRecover { get; }
+
+        public StaminaSpec Gauge { get; }
 
         public float BoostScale { get; }
 
