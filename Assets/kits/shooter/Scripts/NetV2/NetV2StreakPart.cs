@@ -196,7 +196,7 @@ namespace Shooter.NetV2
             var aim = new StreakAim(
                 rewardId,
                 reward != null ? reward.DisplayNameKey : string.Empty,
-                NetV2Math.ToNumerics(origin),
+                origin.ToNumerics(),
                 heading,
                 _spec.Airstrike.Range,
                 _spec.Airstrike.LineLength);

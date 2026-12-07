@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using GameKit.Core;
 using GameKit.Net;
+using GameKit.Runtime;
 using Shooter.Core;
 using Shooter.Protocol;
 using Shooter.Runtime;
@@ -303,8 +304,8 @@ namespace Shooter.NetV2
                 controller.Refresh();
             }
 
-            DestroyComponent(thermal);
-            DestroyComponent(controller);
+            UnityObjects.DestroySafely(thermal);
+            UnityObjects.DestroySafely(controller);
         }
 
         private void ReadPlayers(SnapshotMessage snapshot)
@@ -592,23 +593,6 @@ namespace Shooter.NetV2
         private static IEnumerable<NetV2RemotePlayer> FindRemotesInScene()
         {
             return UnityEngine.Object.FindObjectsByType<NetV2RemotePlayer>(FindObjectsInactive.Exclude);
-        }
-
-        private static void DestroyComponent(Component component)
-        {
-            if (component == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                UnityEngine.Object.Destroy(component);
-            }
-            else
-            {
-                UnityEngine.Object.DestroyImmediate(component);
-            }
         }
 
         private sealed class GogglesSlot

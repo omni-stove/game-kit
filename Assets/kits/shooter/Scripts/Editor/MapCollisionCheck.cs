@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using GameKit.World;
 using Shooter.Core;
 using UnityEngine;
-using NumericsVector3 = System.Numerics.Vector3;
 
 namespace Shooter.Editor
 {
@@ -111,7 +111,7 @@ namespace Shooter.Editor
                 var unityHit = Physics.Raycast(
                     probe.Origin, probe.Direction, out var expected, probe.MaxDistance, layerMask, QueryTriggerInteraction.Ignore);
                 var worldHit = world.Raycast(
-                    ToNumerics(probe.Origin), ToNumerics(probe.Direction), probe.MaxDistance, layerMask, out var actual);
+                    probe.Origin.ToNumerics(), probe.Direction.ToNumerics(),probe.MaxDistance, layerMask, out var actual);
                 if (!unityHit && !worldHit)
                 {
                     continue;
@@ -196,11 +196,6 @@ namespace Shooter.Editor
             var angle = (float)(random.NextDouble() * Math.PI * 2.0);
             var ring = Mathf.Sqrt(1f - (z * z));
             return new Vector3(ring * Mathf.Cos(angle), ring * Mathf.Sin(angle), z);
-        }
-
-        private static NumericsVector3 ToNumerics(Vector3 v)
-        {
-            return new NumericsVector3(v.x, v.y, v.z);
         }
     }
 }

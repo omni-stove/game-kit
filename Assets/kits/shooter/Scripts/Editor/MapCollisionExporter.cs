@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using GameKit.Navigation;
+using GameKit.Runtime;
 using GameKit.World;
 using Shooter.Core;
 using Shooter.Runtime;
@@ -383,7 +384,7 @@ namespace Shooter.Editor
 
                 try
                 {
-                    doors.Add(new MapDoor(ToNumerics(source.PanelCenter), ToNumerics(source.PanelFacing), ToNumerics(source.PanelSize), MapColliderGroups.Door(i)));
+                    doors.Add(new MapDoor(source.PanelCenter.ToNumerics(), source.PanelFacing.ToNumerics(), source.PanelSize.ToNumerics(),MapColliderGroups.Door(i)));
                 }
                 catch (ArgumentException e)
                 {
@@ -660,7 +661,7 @@ namespace Shooter.Editor
                     if (fortification != null && fortification.enabled && fortification.gameObject.activeInHierarchy)
                     {
                         fortifications.Add(new MapFortification(
-                            layouts.Count, ToNumerics(fortification.transform.position), fortification.StartsBuilt, fortification.name));
+                            layouts.Count, fortification.transform.position.ToNumerics(),fortification.StartsBuilt, fortification.name));
                     }
 
                     layouts.Add(structure.Integrity.Layout);
@@ -711,7 +712,7 @@ namespace Shooter.Editor
             {
                 case BoxCollider box:
                     var half = Vector3.Scale(Abs(box.size), scale) * 0.5f;
-                    return WorldCollider.Box(id, layer, group, ToNumerics(transform.TransformPoint(box.center)), ToNumerics(half), ToNumerics(transform.rotation));
+                    return WorldCollider.Box(id, layer, group, transform.TransformPoint(box.center).ToNumerics(), half.ToNumerics(), NumericsQuaternion.Normalize(transform.rotation.ToNumerics()));
                 case SphereCollider sphere:
                     var sphereRadius = Mathf.Abs(sphere.radius) * Mathf.Max(scale.x, Mathf.Max(scale.y, scale.z));
                     if (!(sphereRadius > 0f))
@@ -719,7 +720,7 @@ namespace Shooter.Editor
                         return null;
                     }
 
-                    return WorldCollider.Sphere(id, layer, group, ToNumerics(transform.TransformPoint(sphere.center)), sphereRadius);
+                    return WorldCollider.Sphere(id, layer, group, transform.TransformPoint(sphere.center).ToNumerics(), sphereRadius);
                 case CapsuleCollider capsule:
                     return ToCapsule(capsule, id, layer, group, scale);
                 case MeshCollider meshCollider:
@@ -747,7 +748,7 @@ namespace Shooter.Editor
             var center = transform.TransformPoint(capsule.center);
             var worldAxis = transform.rotation * localAxis;
             return WorldCollider.Capsule(
-                id, layer, group, ToNumerics(center - (worldAxis * halfSegment)), ToNumerics(center + (worldAxis * halfSegment)), radius);
+                id, layer, group, (center - (worldAxis * halfSegment)).ToNumerics(), (center + (worldAxis * halfSegment)).ToNumerics(), radius);
         }
 
         // convex の MeshCollider も元のメッシュの三角形のまま書き出す。凸なメッシュなら PhysX の凸包と同じ面になり、
@@ -765,7 +766,7 @@ namespace Shooter.Editor
             var vertices = new NumericsVector3[localVertices.Length];
             for (var i = 0; i < localVertices.Length; i++)
             {
-                vertices[i] = ToNumerics(matrix.MultiplyPoint3x4(localVertices[i]));
+                vertices[i] = matrix.MultiplyPoint3x4(localVertices[i]).ToNumerics();
             }
 
             // 裏返しの拡大縮小では PhysX が面の向きを保つので、三角形の巡りを逆にして表を外へ向けたままにする
@@ -833,16 +834,6 @@ namespace Shooter.Editor
         private static Vector3 Abs(Vector3 v)
         {
             return new Vector3(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z));
-        }
-
-        private static NumericsVector3 ToNumerics(Vector3 v)
-        {
-            return new NumericsVector3(v.x, v.y, v.z);
-        }
-
-        private static NumericsQuaternion ToNumerics(Quaternion q)
-        {
-            return NumericsQuaternion.Normalize(new NumericsQuaternion(q.x, q.y, q.z, q.w));
         }
     }
 }

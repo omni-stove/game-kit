@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using Shooter.Core;
 using Shooter.Runtime;
 using UnityEngine;
-using NumericsQuaternion = System.Numerics.Quaternion;
 using NumericsVector3 = System.Numerics.Vector3;
 
 namespace Shooter.Editor
@@ -86,8 +86,8 @@ namespace Shooter.Editor
             var drive = vehicle.TryGetComponent<IVehicleTopSpeed>(out var top) ? VehicleDriveSpec.FromTopSpeed(top.TopSpeed) : VehicleDriveSpec.Default;
             return new MapVehicle(
                 spec,
-                ToNumerics(root.position),
-                ToNumerics(root.rotation),
+                root.position.ToNumerics(),
+                root.rotation.ToNumerics(),
                 seats,
                 Hull(vehicle),
                 Points(root, vehicle.ExitPoints),
@@ -108,7 +108,7 @@ namespace Shooter.Editor
 
             var settings = flares.Settings;
             return new MapVehicleCountermeasures(
-                settings.ToSpec(), ToNumerics(settings.EjectLocalOffset), ToNumerics(settings.EjectLocalDirection));
+                settings.ToSpec(), settings.EjectLocalOffset.ToNumerics(), settings.EjectLocalDirection.ToNumerics());
         }
 
         // 箱でない当たり判定は、乗り物から見た向きの外接箱で近づける。サーバーの車体は箱の集まりだけで当てるため。
@@ -133,12 +133,12 @@ namespace Shooter.Editor
                     var center = transform.TransformPoint(box.center);
                     var half = Thick(Abs(Vector3.Scale(box.size, transform.lossyScale)) * 0.5f);
                     hull.Add(new MapVehicleHullBox(
-                        Local(root, center), ToNumerics(half), ToNumerics(inverse * transform.rotation), partId));
+                        Local(root, center), half.ToNumerics(), (inverse * transform.rotation).ToNumerics(), partId));
                     continue;
                 }
 
                 var bounds = collider.bounds;
-                hull.Add(new MapVehicleHullBox(Local(root, bounds.center), ToNumerics(Thick(bounds.extents)), ToNumerics(inverse), partId));
+                hull.Add(new MapVehicleHullBox(Local(root, bounds.center), Thick(bounds.extents).ToNumerics(), inverse.ToNumerics(), partId));
             }
 
             return hull;
@@ -166,7 +166,7 @@ namespace Shooter.Editor
         // サーバーは乗り物の縮尺を掛けないので、位置と大きさはどれもワールドの長さで書く
         private static NumericsVector3 Local(Transform root, Vector3 world)
         {
-            return ToNumerics(Quaternion.Inverse(root.rotation) * (world - root.position));
+            return (Quaternion.Inverse(root.rotation) * (world - root.position)).ToNumerics();
         }
 
         // 厚さの無い板の当たり判定も、サーバーの箱は厚さを要るので薄い箱にする
@@ -178,16 +178,6 @@ namespace Shooter.Editor
         private static Vector3 Abs(Vector3 v)
         {
             return new Vector3(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z));
-        }
-
-        private static NumericsVector3 ToNumerics(Vector3 v)
-        {
-            return new NumericsVector3(v.x, v.y, v.z);
-        }
-
-        private static NumericsQuaternion ToNumerics(Quaternion q)
-        {
-            return new NumericsQuaternion(q.x, q.y, q.z, q.w);
         }
     }
 }

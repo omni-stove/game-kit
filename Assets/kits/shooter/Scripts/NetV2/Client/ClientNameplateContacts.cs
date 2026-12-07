@@ -56,7 +56,7 @@ namespace Shooter.NetV2
             for (var i = 0; i < latest.Players.Count; i++)
             {
                 var row = latest.Players[i];
-                if (row.PlayerId == _localPlayerId || row.Concealed || !_sample(row.PlayerId, out var pose) || !IsFinite(pose.Position))
+                if (row.PlayerId == _localPlayerId || row.Concealed || !_sample(row.PlayerId, out var pose) || !WorldGeometry.IsFinite(pose.Position))
                 {
                     continue;
                 }
@@ -75,7 +75,7 @@ namespace Shooter.NetV2
 
         private bool IsInSight(Vector3 eye, Vector3 point)
         {
-            if (!IsFinite(eye))
+            if (!WorldGeometry.IsFinite(eye))
             {
                 return false;
             }
@@ -88,13 +88,6 @@ namespace Shooter.NetV2
             }
 
             return _visionBlocked == null || !_visionBlocked(eye, point);
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return !float.IsNaN(value.X) && !float.IsInfinity(value.X)
-                && !float.IsNaN(value.Y) && !float.IsInfinity(value.Y)
-                && !float.IsNaN(value.Z) && !float.IsInfinity(value.Z);
         }
     }
 }

@@ -594,8 +594,8 @@ namespace Shooter.NetV2
             SendRequests();
             if (_local != null)
             {
-                _weaponHooks.Beams.Update(NetV2Math.ToNumerics(_local.EyePosition), NetV2Math.ToNumerics(_local.AimDirection));
-                _weaponHooks.Spray.Update(NetV2Math.ToNumerics(_local.EyePosition), NetV2Math.ToNumerics(_local.AimDirection));
+                _weaponHooks.Beams.Update(_local.EyePosition.ToNumerics(), _local.AimDirection.ToNumerics());
+                _weaponHooks.Spray.Update(_local.EyePosition.ToNumerics(), _local.AimDirection.ToNumerics());
             }
 
             _pings.Markers.Expire(Time.time);
@@ -663,7 +663,7 @@ namespace Shooter.NetV2
             {
                 var start = _match.LocalState;
                 _local = NetV2LocalPlayer.Create(
-                    _client.Motor.Stance, _client.Motor.Motor, _match.Prediction.Simulation.Body.HasHeadroomToStand, NetV2Math.ToUnity(start.Position), OwnYaw());
+                    _client.Motor.Stance, _client.Motor.Motor, _match.Prediction.Simulation.Body.HasHeadroomToStand, start.Position.ToUnity(), OwnYaw());
                 _presentation = _local.GetComponent<WeaponPresentation>();
                 _dryFire = _local.GetComponent<DryFireSound>();
 
@@ -682,7 +682,7 @@ namespace Shooter.NetV2
                 _local.CanRun = _match.CanRun;
                 _local.Sample(_match.LocalState.IsGrounded || _match.LocalState.IsInJumpGrace, out var move, out var yaw, out var buttons);
                 _ownYaw = yaw;
-                _match.Step(NetV2Math.ToNumerics(move), yaw, buttons);
+                _match.Step(move.ToNumerics(), yaw, buttons);
             }
 
             _match.SendInput();

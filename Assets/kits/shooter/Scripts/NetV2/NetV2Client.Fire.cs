@@ -19,11 +19,11 @@ namespace Shooter.NetV2
                 return;
             }
 
-            var direction = NetV2Math.ToNumerics(_local.AimDirection);
+            var direction = _local.AimDirection.ToNumerics();
             Trigger(direction);
 
             var state = _match.LocalState;
-            var feet = NetV2Math.ToUnity(state.Position) + (Vector3.up * _client.Motor.Stance.Shape(state.Stance).BottomY);
+            var feet = state.Position.ToUnity() + (Vector3.up * _client.Motor.Stance.Shape(state.Stance).BottomY);
             _vehicles.SendRequests(_local, _client, feet);
 
             if (_local.TakeReload())
@@ -248,7 +248,7 @@ namespace Shooter.NetV2
         {
             var time = ShotTime.FromTick(Math.Max(0d, _match.Interpolation.RenderTick));
             ClientFire.Fill(_fire, owner, weaponId, pull, edge, _lockOn != null ? _lockOn.LockedTargetId : null, hand);
-            _fire.Origin = NetV2Math.ToNumerics(_local.EyePosition);
+            _fire.Origin = _local.EyePosition.ToNumerics();
             _fire.Direction = direction;
             _fire.ClientTick = time.Tick;
             _fire.InterpolationAlpha = time.Alpha;

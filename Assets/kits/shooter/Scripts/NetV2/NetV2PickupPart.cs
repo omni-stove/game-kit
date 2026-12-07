@@ -125,7 +125,7 @@ namespace Shooter.NetV2
             KeySharing.SetClaim(
                 InputActionPaths.Interact,
                 this,
-                canAct && position.HasValue && _pickups.TryFindNearest(NetV2Math.ToNumerics(position.Value), out _));
+                canAct && position.HasValue && _pickups.TryFindNearest(position.Value.ToNumerics(), out _));
             if (GameUi.IsPauseOpen || !canAct || !_interactPressed())
             {
                 return;
@@ -133,7 +133,7 @@ namespace Shooter.NetV2
 
             if (position.HasValue)
             {
-                _pickups.CollectNearest(NetV2Math.ToNumerics(position.Value));
+                _pickups.CollectNearest(position.Value.ToNumerics());
             }
         }
 
@@ -187,7 +187,7 @@ namespace Shooter.NetV2
                 return;
             }
 
-            view.Root.transform.position = NetV2Math.ToUnity(item.Position);
+            view.Root.transform.position = item.Position.ToUnity();
             if (!item.IsAmmoCrate && view.Root.activeSelf == item.Opened)
             {
                 view.Root.SetActive(!item.Opened);
@@ -197,7 +197,7 @@ namespace Shooter.NetV2
         private View Create(ClientPickupItem item)
         {
             var go = new GameObject(ObjectNamePrefix + item.Kind + "-" + item.Id);
-            go.transform.SetPositionAndRotation(NetV2Math.ToUnity(item.Position), Quaternion.identity);
+            go.transform.SetPositionAndRotation(item.Position.ToUnity(), Quaternion.identity);
             var prefab = _visuals.Of(item.Kind);
             Transform visual;
             if (prefab != null)
@@ -331,22 +331,9 @@ namespace Shooter.NetV2
 
             public ObjectiveItemKind Kind { get; }
 
-            // Edit Mode (テスト) では Destroy を呼べないので、すぐに消す
             public void Remove()
             {
-                if (Root == null)
-                {
-                    return;
-                }
-
-                if (Application.isPlaying)
-                {
-                    UnityEngine.Object.Destroy(Root);
-                }
-                else
-                {
-                    UnityEngine.Object.DestroyImmediate(Root);
-                }
+                UnityObjects.DestroySafely(Root);
             }
         }
     }
