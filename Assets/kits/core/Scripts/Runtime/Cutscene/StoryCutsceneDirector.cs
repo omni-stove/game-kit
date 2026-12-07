@@ -236,6 +236,8 @@ namespace GameKit.Runtime
             var label = SkipToOf(_lastCamera);
             var until = label.Length == 0 ? null : label;
             Debug.Log(StoryCutsceneLog.EventSkipped(scriptId, runner.Index, label), this);
+            // runner はラベルの位置に着くと飛ばすのをやめるので、越えたかどうかは位置で見分ける。
+            var untilIndex = label.Length == 0 ? -1 : runner.Script.IndexOf(label);
             _skippingEvent = true;
             try
             {
@@ -247,7 +249,8 @@ namespace GameKit.Runtime
                        && _runner == runner
                        && runner.State == StoryRunnerState.Suspended
                        && IsCamera(runner.Current)
-                       && !(label.Length > 0 && runner.Current.Label == label))
+                       && !(label.Length > 0 && runner.Current.Label == label)
+                       && !(untilIndex >= 0 && runner.Index > untilIndex))
                 {
                     PlaceAtEnd(runner.Current, runner.Index, EventSkipReason);
                     refusal = runner.SkipEvent(until);

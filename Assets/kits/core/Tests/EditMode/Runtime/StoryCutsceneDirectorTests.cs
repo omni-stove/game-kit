@@ -337,6 +337,28 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void SkippingAnEventDoesNotSkipPastALabelOnASetBeforeACameraCommand()
+        {
+            var runner = Bind(
+                Shot("room", "wide", "after"),
+                Line("line.a"),
+                new StoryCommand(StoryCommands.SetId, new StoryChanges(new[] { new StoryFlagChange("seen", StoryFlagRules.AddKey, 1) }), "after"),
+                Shot("room", "close"),
+                Line("line.b"),
+                Choice("choice.go"));
+            runner.Start();
+            _player.Tick(2f);
+            Assert.That(runner.Line.LineKey, Is.EqualTo("line.a"));
+
+            Assert.That(_director.SkipEvent(), Is.True);
+
+            Assert.That(runner.State, Is.EqualTo(StoryRunnerState.Suspended));
+            Assert.That(runner.Index, Is.EqualTo(3));
+            Assert.That(_player.IsPlaying, Is.True);
+            Assert.That(runner.Flags.Get("seen"), Is.EqualTo(1));
+        }
+
+        [Test]
         public void SkippingAnEventToACameraCommandPlaysIt()
         {
             var runner = Bind(
