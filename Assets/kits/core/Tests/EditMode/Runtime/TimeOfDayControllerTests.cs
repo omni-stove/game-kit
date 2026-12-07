@@ -161,6 +161,47 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void TheLightFilterIsMultipliedIntoTheLightOfEveryHour()
+        {
+            _controller.SetLightFilter(new Color(0.5f, 1f, 1f), 0.5f);
+
+            Assert.That(_controller.LightTint, Is.EqualTo(new Color(0.5f, 1f, 1f)));
+            Assert.That(_controller.LightIntensityScale, Is.EqualTo(0.5f));
+            AssertLight(new Color(0.5f, 0.5f, 0f), 0.2f, 10f, 90f);
+
+            _controller.Advance(60f);
+
+            AssertLight(new Color(0.25f, 0.5f, 0.5f), 0.3f, 20f, 145f);
+            Assert.That(_controller.Current.Value.Intensity, Is.EqualTo(0.6f).Within(_tolerance), "the filter does not change the hour's light itself");
+
+            _controller.ClearLightFilter();
+
+            AssertLight(new Color(0.5f, 0.5f, 0.5f), 0.6f, 20f, 145f);
+        }
+
+        [Test]
+        public void RestoringWithAFilterPutsBackTheLightAsTheSceneMadeIt()
+        {
+            _controller.SetLightFilter(Color.white, 0.5f);
+            _controller.Advance(60f);
+
+            _controller.RestoreLight();
+            _controller.SetLightFilter(Color.white, 0.25f);
+
+            Assert.That(_light.color, Is.EqualTo(Color.red));
+            Assert.That(_light.intensity, Is.EqualTo(0.7f), "a filter set after restoring does not write the light again");
+            Assert.That(Quaternion.Angle(_light.transform.rotation, Quaternion.identity), Is.LessThan(_angleTolerance));
+        }
+
+        [Test]
+        public void ANegativeIntensityScaleIsRefused()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => _controller.SetLightFilter(Color.white, -0.1f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => _controller.SetLightFilter(Color.white, float.NaN));
+            Assert.That(_controller.LightIntensityScale, Is.EqualTo(1f));
+        }
+
+        [Test]
         public void SwappingTheLightRestoresTheOldOne()
         {
             var next = NewLight("TimeOfDayControllerTests.Next");

@@ -26,6 +26,7 @@ namespace Shooter.Core
 
         private readonly IJamRoll _jamRoll;
         private float _cooldownRemaining;
+        private bool _firedSinceTick;
 
         public WeaponSpec Spec { get; }
 
@@ -154,7 +155,9 @@ namespace Shooter.Core
             }
 
             Ammo.Consume();
-            _cooldownRemaining = Trigger.MinShotSpacingSeconds;
+            // 間隔いっぱいに戻すと、撃ち方 (Trigger) が余りを持ち越して出した弾をフレームの長さ次第で弾いてしまう。
+            _cooldownRemaining += Trigger.MinShotSpacingSeconds;
+            _firedSinceTick = true;
             Fired?.Invoke();
             if (Jam != null && Jam.RegisterShot(_jamRoll.Draw()))
             {
@@ -254,7 +257,15 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must be a non-negative finite number");
             }
 
-            _cooldownRemaining = Math.Max(0f, _cooldownRemaining - deltaSeconds);
+            // 撃てる状態のまま撃たなかった間の時間を溜めると、撃ち始めに間隔より速く続けて撃ててしまうので、そのときだけ 0 で止める。
+            var idle = _cooldownRemaining <= 0f && !_firedSinceTick;
+            _cooldownRemaining -= deltaSeconds;
+            if (idle)
+            {
+                _cooldownRemaining = Math.Max(0f, _cooldownRemaining);
+            }
+
+            _firedSinceTick = false;
             Ammo.Tick(deltaSeconds);
             if (Jam != null && Jam.Tick(deltaSeconds))
             {
