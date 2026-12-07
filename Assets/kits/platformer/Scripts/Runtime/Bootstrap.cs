@@ -344,6 +344,12 @@ namespace Platformer.Runtime
 
             _rig.Offset = SideCamera.Offset(Content.Spec.CameraDistance);
 
+            // 先読みを付けると、部屋の端で止めた点より先へカメラが進んで部屋の外を映す。遅れの上限も、部屋を移る間の流れを引き寄せないよう外す。
+            _rig.UseFollow(new GameKit.Core.CameraFollowSpec(
+                lookaheadSeconds: 0f,
+                lookaheadMaxDistance: 0f,
+                maxLagDistance: float.MaxValue));
+
             // 横から映すカメラを、速さで寄せたり傾けたりしないよう、手触りには止まっている入力を渡す。
             _rig.Follow(() => CameraFocus().ToNumerics(), () => default(GameKit.Core.CameraFeelInput));
             SnapCamera();
