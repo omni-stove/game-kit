@@ -17,7 +17,13 @@ namespace Shooter.NetV2
         private bool _disposed;
 
         public NetV2ServerPinger()
-            : this(LobbyLaunchOptions.ServerPingTimeoutSeconds, () => Time.unscaledTime)
+            : this(LobbySearchSpec.Default)
+        {
+        }
+
+        // 待つ長さはデータ (LobbySearchSpec) の値を受け取る
+        public NetV2ServerPinger(LobbySearchSpec search)
+            : this((search ?? throw new ArgumentNullException(nameof(search))).ServerPingTimeoutSeconds, () => Time.unscaledTime)
         {
         }
 

@@ -70,7 +70,7 @@ namespace GameKit.Core.Tests
 
             Assert.That(_backend.Searches, Is.EqualTo(1));
             Assert.That(_backend.SearchedBucket, Is.EqualTo("test-server:0.3.0"));
-            Assert.That(_backend.SearchedMax, Is.EqualTo(LobbyLaunchOptions.MaxSearchResults));
+            Assert.That(_backend.SearchedMax, Is.EqualTo(25));
             _backend.CompleteSearch(new List<LobbyInfo>
             {
                 Server("quiet", "203.0.113.1:7777", 1),
@@ -500,6 +500,21 @@ namespace GameKit.Core.Tests
             Assert.Throws<ArgumentNullException>(() => new QuickMatchSearch(_backend, _version, _serverLobby, null));
             Assert.Throws<ArgumentNullException>(() => new QuickMatchSearch(_backend, _version, _serverLobby, (RetrySchedule)null, _log.Add));
             Assert.Throws<ArgumentNullException>(() => new QuickMatchSearch(_backend, _version, _serverLobby, (LobbySearchSpec)null, _log.Add));
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => new QuickMatchSearch(_backend, _version, _serverLobby, new RetrySchedule(5f, 30f), _log.Add, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => new QuickMatchSearch(_backend, _version, _serverLobby, new RetrySchedule(5f, 30f), _log.Add, LobbySearchSpec.MaxLobbySearchResults + 1));
+        }
+
+        [Test]
+        public void TheLobbySearchFileDecidesHowManyLobbiesAreAskedFor()
+        {
+            var spec = LobbySearchJson.Parse("{\"maxSearchResults\": 40}", LobbySearchJson.FileName);
+            var search = new QuickMatchSearch(_backend, _version, _serverLobby, spec, _log.Add);
+            search.Begin(0f, options => _ready = options, reason => _failure = reason);
+            _backend.CompleteLogin(_self);
+
+            Assert.That(_backend.SearchedMax, Is.EqualTo(40));
         }
 
         [Test]
