@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using GameKit.Core;
 using GameKit.Navigation;
 
@@ -87,12 +86,12 @@ namespace Rts.Core
                             }
 
                             var walk = GroundPath.Approach(game, unit, ref state.Path, GroundPath.Beside(game, site.Cell, 1, 1));
-                            if (walk == WalkResult.Blocked)
+                            if (walk == PathFollowStatus.Blocked)
                             {
                                 return OrderStatus.Failed;
                             }
 
-                            if (walk == WalkResult.Arrived)
+                            if (walk == PathFollowStatus.Arrived)
                             {
                                 state.Enter(Phase.Mining);
                             }
@@ -137,12 +136,12 @@ namespace Rts.Core
 
                             var walk = GroundPath.Approach(
                                 game, unit, ref state.Path, GroundPath.Beside(game, dropOff.Cell, dropOff.Spec.Width, dropOff.Spec.Height));
-                            if (walk == WalkResult.Blocked)
+                            if (walk == PathFollowStatus.Blocked)
                             {
                                 return OrderStatus.Failed;
                             }
 
-                            if (walk == WalkResult.Moving)
+                            if (walk == PathFollowStatus.Moving)
                             {
                                 return OrderStatus.Running;
                             }
@@ -164,7 +163,7 @@ namespace Rts.Core
 
         private sealed class State
         {
-            public List<Cell> Path;
+            public PathFollower Path;
 
             public State(ResourceSite site)
             {

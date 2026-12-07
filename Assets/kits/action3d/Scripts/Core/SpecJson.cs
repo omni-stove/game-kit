@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Action3D.Core
 {
@@ -15,8 +16,8 @@ namespace Action3D.Core
         public const string DecelerationItem = "deceleration";
         public const string TurnDegreesPerSecondItem = "turnDegreesPerSecond";
         public const string AirControlItem = "airControl";
-        public const string JumpHeightItem = "jumpHeight";
-        public const string JumpApexSecondsItem = "jumpApexSeconds";
+        public const string JumpHeightItem = JumpArcJson.JumpHeightItem;
+        public const string JumpApexSecondsItem = JumpArcJson.JumpApexSecondsItem;
         public const string JumpCutFactorItem = "jumpCutFactor";
         public const string MaxFallSpeedItem = "maxFallSpeed";
         public const string CoyoteSecondsItem = "coyoteSeconds";
@@ -90,8 +91,7 @@ namespace Action3D.Core
                     fields.ReadFloat(DecelerationItem, Spec.DefaultDeceleration),
                     fields.ReadFloat(TurnDegreesPerSecondItem, Spec.DefaultTurnDegreesPerSecond),
                     fields.ReadFloat(AirControlItem, Spec.DefaultAirControl),
-                    fields.ReadFloat(JumpHeightItem, Spec.DefaultJumpHeight),
-                    fields.ReadFloat(JumpApexSecondsItem, Spec.DefaultJumpApexSeconds),
+                    JumpArcJson.Read(fields, Spec.DefaultJump),
                     fields.ReadFloat(JumpCutFactorItem, Spec.DefaultJumpCutFactor),
                     fields.ReadFloat(MaxFallSpeedItem, Spec.DefaultMaxFallSpeed),
                     fields.ReadFloat(CoyoteSecondsItem, Spec.DefaultCoyoteSeconds),

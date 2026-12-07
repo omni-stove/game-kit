@@ -14,6 +14,8 @@ namespace GameKit.Core.Tests
                 typeof(AirJump),
                 typeof(Jump),
                 typeof(JumpBuffer),
+                typeof(JumpArc),
+                typeof(JumpArcJson),
                 typeof(JumpGrace),
                 typeof(LadderEntry),
                 typeof(LadderOutcome),
@@ -24,6 +26,7 @@ namespace GameKit.Core.Tests
                 typeof(PlatformRouteKind),
                 typeof(PlatformRide),
                 typeof(PlatformMotion),
+                typeof(VerticalStep),
                 typeof(WallKick),
             },
             new[]
@@ -34,6 +37,8 @@ namespace GameKit.Core.Tests
                 typeof(AirJump),
                 typeof(Jump),
                 typeof(JumpBuffer),
+                typeof(JumpArc),
+                typeof(JumpArcJson),
                 typeof(JumpGrace),
                 typeof(LadderEntry),
                 typeof(LadderOutcome),
@@ -44,6 +49,7 @@ namespace GameKit.Core.Tests
                 typeof(PlatformRouteKind),
                 typeof(PlatformRide),
                 typeof(PlatformMotion),
+                typeof(VerticalStep),
                 typeof(WallKick),
             });
     }

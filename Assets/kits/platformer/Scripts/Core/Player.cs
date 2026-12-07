@@ -19,8 +19,6 @@ namespace Platformer.Core
         private float _dashCooldown;
         private bool _dashReady = true;
         private bool _rising;
-        private bool _carriedJump;
-        private bool _carriedDash;
 
         public Player(Spec spec, AbilitySet abilities, Vector2 feet)
         {
@@ -50,22 +48,13 @@ namespace Platformer.Core
         public int AirJumpsLeft => AirJump.Left(_airJumpsUsed, Spec.AirJumps);
 
         // 1 フレームぶんの入力で steps 回刻みを進める。押し始めは最初の刻みにだけ渡す。
+        // 刻みが 0 のフレームの押し始めはここで預からない。刻みを数える呼び手が core の ButtonLatch で次の刻みへ持ち越す。
         public void Advance(InputFrame input, TileGrid grid, int steps)
         {
-            // 刻みが 0 のフレームの押し始めは捨てず、次に刻みが進む最初の Step へ持ち越す。
-            _carriedJump |= input.JumpPressed;
-            _carriedDash |= input.Dash;
-            if (steps <= 0)
-            {
-                return;
-            }
-
-            var first = new InputFrame(input.Horizontal, _carriedJump, input.JumpHeld, _carriedDash);
-            _carriedJump = false;
-            _carriedDash = false;
+            SpecGuard.NonNegative(steps, nameof(steps));
             for (var i = 0; i < steps; i++)
             {
-                Step(i == 0 ? first : input.HeldOnly(), grid);
+                Step(i == 0 ? input : input.WithPresses(0), grid);
             }
         }
 
@@ -79,8 +68,6 @@ namespace Platformer.Core
             _dashCooldown = 0f;
             _dashReady = true;
             _rising = false;
-            _carriedJump = false;
-            _carriedDash = false;
             WallSliding = false;
             _airJumpsUsed = 0;
         }
@@ -158,24 +145,14 @@ namespace Platformer.Core
                     jumped = TryJump(ref velocity, grounded, wall);
                 }
 
-                if (_rising && !input.JumpHeld && velocity.Y > 0f)
-                {
-                    velocity.Y *= Spec.JumpCutFactor;
-                    _rising = false;
-                }
-
+                var vertical = VerticalStep.Cut(velocity.Y, input.JumpHeld, Spec.JumpCutFactor, ref _rising);
                 var pushingIntoWall = wall != 0 && Math.Sign(input.Horizontal) == wall;
-                var next = velocity.Y - (Spec.Gravity * dt);
-                WallSliding = !grounded && pushingIntoWall && next < 0f;
-                var cap = WallSliding ? Spec.WallSlideSpeed : Spec.MaxFallSpeed;
-                if (next < -cap)
-                {
-                    next = -cap;
-                }
 
-                // 刻みの始めと終わりの速さの平均で進めると、一定の重力の下では放物線の上に乗り、最高点が刻みの長さでずれない。
-                dy = (velocity.Y + next) / 2f * dt;
-                velocity.Y = next;
+                // 壁ずりの上限を決める前に MaxFallSpeed で下向きかを見てよいのは、どちらの上限も正で、上限で止めても下向きかどうかは変わらないため。
+                WallSliding = !grounded && pushingIntoWall && VerticalStep.Next(vertical, Spec.Gravity, Spec.MaxFallSpeed, dt) < 0f;
+                var cap = WallSliding ? Spec.WallSlideSpeed : Spec.MaxFallSpeed;
+                dy = VerticalStep.Advance(ref vertical, Spec.Gravity, cap, dt);
+                velocity.Y = vertical;
                 if (velocity.Y <= 0f)
                 {
                     _rising = false;

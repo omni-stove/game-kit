@@ -115,7 +115,7 @@ namespace Platformer.Tests
             Assert.That(stage.Player.localPosition, Is.EqualTo(new Vector3(1.5f, 1f, 0f)));
             Assert.That(stage.Player.localRotation, Is.EqualTo(Quaternion.identity));
 
-            game.Step(new InputFrame(-1f, false, false, false), game.Spec.StepSeconds);
+            game.Step(new InputFrame(-1f, false, false, false));
             stage.Sync(game);
 
             Assert.That(game.Player.Facing, Is.EqualTo(-1));
@@ -130,7 +130,7 @@ namespace Platformer.Tests
 
             for (var i = 0; i < 120 && game.Room.Id == "a"; i++)
             {
-                game.Step(new InputFrame(1f, false, false, false), game.Spec.StepSeconds);
+                game.Step(new InputFrame(1f, false, false, false));
             }
 
             Assert.That(game.Room.Id, Is.EqualTo("b"), "running right leaves room a");
@@ -153,7 +153,7 @@ namespace Platformer.Tests
             var stage = Create(game, new Look());
             Assert.That(stage.Pickups[0].gameObject.activeSelf, Is.True);
 
-            game.Step(InputFrame.None, game.Spec.StepSeconds);
+            game.Step(InputFrame.None);
             stage.Sync(game);
 
             Assert.That(game.IsTaken("dash-orb"), Is.True);
@@ -181,7 +181,7 @@ namespace Platformer.Tests
             var stage = Create(game, new Look());
             Assert.That(stage.Attack.gameObject.activeSelf, Is.False);
 
-            game.Step(new InputFrame(0f, false, false, false, true), game.Spec.StepSeconds);
+            game.Step(new InputFrame(0f, false, false, false, true));
             stage.Sync(game);
 
             Assert.That(game.AttackBox.HasValue, Is.True);

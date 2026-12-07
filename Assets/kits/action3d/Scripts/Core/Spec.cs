@@ -1,10 +1,9 @@
-using System;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Action3D.Core
 {
     // 引数名を JSON の項目名と同じにするのは、SpecJsonReader が断った引数名からどの項目の誤りかを示すため。
-    // 重力と踏み切りの速さを直に書かせず高さと時間から出すのは、調整する人が「どれだけ高く・どれだけの間で」跳ぶかで考えるため。
     public sealed class Spec
     {
         public const int DefaultStepsPerSecond = 60;
@@ -40,6 +39,9 @@ namespace Action3D.Core
         public const float DefaultStompBounceHeight = 1.5f;
         public const int DefaultFallDamage = 1;
 
+        // Default より先に置くのは、静的な値は書いた順に作られ、Default を作るときに要るため。
+        public static readonly JumpArc DefaultJump = new JumpArc(DefaultJumpHeight, DefaultJumpApexSeconds);
+
         public static readonly Spec Default = new Spec();
 
         public Spec(
@@ -52,8 +54,7 @@ namespace Action3D.Core
             float deceleration = DefaultDeceleration,
             float turnDegreesPerSecond = DefaultTurnDegreesPerSecond,
             float airControl = DefaultAirControl,
-            float jumpHeight = DefaultJumpHeight,
-            float jumpApexSeconds = DefaultJumpApexSeconds,
+            JumpArc jump = null,
             float jumpCutFactor = DefaultJumpCutFactor,
             float maxFallSpeed = DefaultMaxFallSpeed,
             float coyoteSeconds = DefaultCoyoteSeconds,
@@ -85,8 +86,7 @@ namespace Action3D.Core
             Deceleration = SpecGuard.PositiveFinite(deceleration, nameof(deceleration));
             TurnDegreesPerSecond = SpecGuard.PositiveFinite(turnDegreesPerSecond, nameof(turnDegreesPerSecond));
             AirControl = SpecGuard.Fraction(airControl, nameof(airControl));
-            JumpHeight = SpecGuard.PositiveFinite(jumpHeight, nameof(jumpHeight));
-            JumpApexSeconds = SpecGuard.PositiveFinite(jumpApexSeconds, nameof(jumpApexSeconds));
+            Jump = jump ?? DefaultJump;
             JumpCutFactor = SpecGuard.Fraction(jumpCutFactor, nameof(jumpCutFactor));
             MaxFallSpeed = SpecGuard.PositiveFinite(maxFallSpeed, nameof(maxFallSpeed));
             CoyoteSeconds = SpecGuard.NonNegativeFinite(coyoteSeconds, nameof(coyoteSeconds));
@@ -109,31 +109,10 @@ namespace Action3D.Core
             StompBounceHeight = SpecGuard.PositiveFinite(stompBounceHeight, nameof(stompBounceHeight));
             FallDamage = SpecGuard.NonNegative(fallDamage, nameof(fallDamage));
 
-            Gravity = 2f * JumpHeight / (JumpApexSeconds * JumpApexSeconds);
-            if (float.IsInfinity(Gravity))
-            {
-                throw new ArgumentOutOfRangeException(nameof(jumpApexSeconds), jumpApexSeconds, "jumpApexSeconds is too short for jumpHeight");
-            }
-
-            JumpSpeed = 2f * JumpHeight / JumpApexSeconds;
-            DoubleJumpSpeed = (float)Math.Sqrt(2.0 * Gravity * DoubleJumpHeight);
-            WallJumpVerticalSpeed = (float)Math.Sqrt(2.0 * Gravity * WallJumpHeight);
-            if (float.IsInfinity(JumpSpeed) || float.IsInfinity(DoubleJumpSpeed) || float.IsInfinity(WallJumpVerticalSpeed))
-            {
-                throw new ArgumentOutOfRangeException(nameof(jumpHeight), jumpHeight, "jumpHeight is too large");
-            }
-
-            KnockbackVerticalSpeed = (float)Math.Sqrt(2.0 * Gravity * KnockbackHeight);
-            if (float.IsInfinity(KnockbackVerticalSpeed))
-            {
-                throw new ArgumentOutOfRangeException(nameof(knockbackHeight), knockbackHeight, "knockbackHeight is too large");
-            }
-
-            StompBounceSpeed = (float)Math.Sqrt(2.0 * Gravity * StompBounceHeight);
-            if (float.IsInfinity(StompBounceSpeed))
-            {
-                throw new ArgumentOutOfRangeException(nameof(stompBounceHeight), stompBounceHeight, "stompBounceHeight is too large");
-            }
+            DoubleJumpSpeed = Jump.SpeedFor(DoubleJumpHeight, nameof(doubleJumpHeight));
+            WallJumpVerticalSpeed = Jump.SpeedFor(WallJumpHeight, nameof(wallJumpHeight));
+            KnockbackVerticalSpeed = Jump.SpeedFor(KnockbackHeight, nameof(knockbackHeight));
+            StompBounceSpeed = Jump.SpeedFor(StompBounceHeight, nameof(stompBounceHeight));
         }
 
         // 1 秒に進める固定の刻みの数。描画の間隔によらず同じ入力で同じ動きにするため、動きはこの刻みでだけ進める。
@@ -159,11 +138,12 @@ namespace Action3D.Core
         // 空中で加速・減速・旋回が地上の何割効くか。0 なら跳んだ後は向きも速さも変えられない。
         public float AirControl { get; }
 
-        // ジャンプを押し続けたときの最高点の、足場からの高さ。
-        public float JumpHeight { get; }
+        // ジャンプを押し続けたときの最高点の高さと、そこへ着くまでの秒数。重力と踏み切りの速さはここから決まる。
+        public JumpArc Jump { get; }
 
-        // 踏み切ってから最高点に着くまでの秒数。重力はこれと高さから決まる。
-        public float JumpApexSeconds { get; }
+        public float JumpHeight => Jump.JumpHeight;
+
+        public float JumpApexSeconds => Jump.JumpApexSeconds;
 
         // 上がっている間にジャンプを離したとき、上向きの速さに掛ける割合。小さいほど低く止まる。
         public float JumpCutFactor { get; }
@@ -228,11 +208,12 @@ namespace Action3D.Core
         public float StepSeconds => 1f / StepsPerSecond;
 
         // 踏みつけで空中に止まる刻みの数。秒から刻みを引いていくと、浮動小数の誤差で刻みが 1 つ増えたり減ったりするので、刻みの数で数える。
-        public int GroundPoundHangSteps => Math.Max(0, (int)Math.Ceiling((GroundPoundHangSeconds * (double)StepsPerSecond) - 1e-3));
+        // 0 秒を FixedStep.TicksFor に渡さないのは、0 秒でも 1 刻み止まり、止まらずに落とす設定ができなくなるため。
+        public int GroundPoundHangSteps => GroundPoundHangSeconds > 0f ? FixedStep.TicksFor(GroundPoundHangSeconds, StepsPerSecond) : 0;
 
-        public float Gravity { get; }
+        public float Gravity => Jump.Gravity;
 
-        public float JumpSpeed { get; }
+        public float JumpSpeed => Jump.JumpSpeed;
 
         public float DoubleJumpSpeed { get; }
 

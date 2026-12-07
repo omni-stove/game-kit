@@ -23,7 +23,6 @@ namespace Action3D.Core
         private readonly ISaveStorage _storage;
         private readonly string _slot;
         private readonly Action<string> _log;
-        private readonly FixedStep _clock;
         private readonly HashSet<string> _stars = new HashSet<string>(StringComparer.Ordinal);
         private readonly Dictionary<string, int> _bestCoins = new Dictionary<string, int>(StringComparer.Ordinal);
         private readonly HashSet<string> _coinsTaken = new HashSet<string>(StringComparer.Ordinal);
@@ -41,7 +40,6 @@ namespace Action3D.Core
             _storage = storage;
             _slot = SpecLists.Id(saveSlot, nameof(saveSlot));
             _log = log;
-            _clock = new FixedStep(content.Spec.StepsPerSecond, content.Spec.MaxStepsPerFrame);
             Enemies = new ReadOnlyCollection<Enemy>(_enemies);
             Player = new Player(content.Spec, content.World.Hub.Start);
             Begin();
@@ -140,31 +138,15 @@ namespace Action3D.Core
             return stageId != null && _bestCoins.TryGetValue(stageId, out var coins) ? coins : 0;
         }
 
-        // 1 フレームぶんの入力と、そのフレームの秒で進める。動きは Spec の固定の刻みでだけ進め、押し始めは最初の刻みにだけ渡す。
-        public void Step(InputFrame input, float deltaSeconds)
+        // Spec の固定の刻みを 1 つ進める。描画のフレームを刻みの数に直すのと、刻みが進まなかったフレームの押し始めを預けるのは呼び手が core の FixedStep と ButtonLatch で受け持つ。
+        public void Step(InputFrame input)
         {
-            if (!(deltaSeconds >= 0f) || float.IsInfinity(deltaSeconds))
-            {
-                throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must be finite and not negative");
-            }
-
             if (Outcome != Outcome.None)
             {
                 return;
             }
 
-            var steps = _clock.Advance(deltaSeconds);
-            if (steps == 0)
-            {
-                // 刻みが進まないフレームの押し始めは Player が次の刻みへ持ち越す。
-                Player.Advance(input, Stage, 0);
-                return;
-            }
-
-            for (var i = 0; i < steps && Outcome == Outcome.None; i++)
-            {
-                StepOnce(i == 0 ? input : input.HeldOnly());
-            }
+            StepOnce(input);
         }
 
         // 残機を戻し、セーブを読み直してハブから遊び直す。負けた後に続けるときに呼ぶ。
@@ -179,7 +161,6 @@ namespace Action3D.Core
             ElapsedSeconds = 0.0;
             Lives = Spec.Lives;
             Health = new Health(Spec.MaxHealth);
-            _clock.Reset();
             _stars.Clear();
             _bestCoins.Clear();
 

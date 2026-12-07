@@ -1,6 +1,7 @@
 using System;
-using System.Collections.Generic;
 using System.Numerics;
+using GameKit.Core;
+using GameKit.Navigation;
 
 namespace Shmup.Core
 {
@@ -9,8 +10,7 @@ namespace Shmup.Core
         private const float _tolerance = 1e-4f;
 
         private readonly PatternCatalog _patterns;
-        private readonly IReadOnlyList<Vector2> _path;
-        private int _nextPoint;
+        private readonly PathFollower _path;
         private PatternPlayer _pattern;
         private float _rest;
         private bool _resting;
@@ -20,10 +20,10 @@ namespace Shmup.Core
             Index = index;
             Spec = spec ?? throw new ArgumentNullException(nameof(spec));
             _patterns = patterns ?? throw new ArgumentNullException(nameof(patterns));
-            _path = (spawn ?? throw new ArgumentNullException(nameof(spawn))).Path;
+            var points = (spawn ?? throw new ArgumentNullException(nameof(spawn))).Path;
+            _path = new PathFollower(points, 1);
             IsBoss = isBoss;
-            Position = _path[0];
-            _nextPoint = 1;
+            Position = points[0];
             EnterPhase(0);
         }
 
@@ -40,20 +40,21 @@ namespace Shmup.Core
 
         public PhaseSpec CurrentPhase => Spec.Phases[Phase];
 
-        public int Health { get; private set; }
+        // 段ごとに満タンから削るので、段が替わるたびに作り直す。
+        public Health Health { get; private set; }
 
         public float PhaseSeconds { get; private set; }
 
         public bool IsLastPhase => Phase == Spec.Phases.Count - 1;
 
-        public bool AtPathEnd => _nextPoint >= _path.Count;
+        public bool AtPathEnd => _path.Finished;
 
         public bool PhaseTimedOut => CurrentPhase.HasTimeLimit && PhaseSeconds >= CurrentPhase.Seconds - _tolerance;
 
         internal void EnterPhase(int phase)
         {
             Phase = phase;
-            Health = CurrentPhase.Health;
+            Health = new Health(CurrentPhase.Health);
             PhaseSeconds = 0f;
             _pattern = CurrentPhase.PatternId.Length == 0 ? null : new PatternPlayer(_patterns, CurrentPhase.PatternId);
             _resting = false;
@@ -62,22 +63,9 @@ namespace Shmup.Core
 
         internal void Move(float stepSeconds)
         {
-            var distance = Spec.Speed * stepSeconds;
-            while (distance > 0f && _nextPoint < _path.Count)
-            {
-                var to = _path[_nextPoint];
-                var gap = Vector2.Distance(Position, to);
-                if (gap <= distance)
-                {
-                    Position = to;
-                    distance -= gap;
-                    _nextPoint++;
-                    continue;
-                }
-
-                Position += (to - Position) * (distance / gap);
-                distance = 0f;
-            }
+            var position = Position;
+            _path.Advance(ref position, Spec.Speed * stepSeconds);
+            Position = position;
         }
 
         internal void Tick(float stepSeconds)
@@ -113,11 +101,6 @@ namespace Shmup.Core
             }
 
             return fired;
-        }
-
-        internal void Damage(int amount)
-        {
-            Health = Math.Max(0, Health - amount);
         }
     }
 }

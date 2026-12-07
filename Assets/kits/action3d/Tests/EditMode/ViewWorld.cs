@@ -50,7 +50,7 @@ namespace Action3D.Tests
         public static void PlaceAndStep(Game game, Vector3 feet)
         {
             game.Player.Place(feet);
-            game.Step(InputFrame.None, game.Spec.StepSeconds);
+            game.Step(InputFrame.None);
         }
 
         public static GameObject Prefab(string name, string markerName)

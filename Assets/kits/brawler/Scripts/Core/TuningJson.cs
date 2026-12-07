@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Brawler.Core
 {
@@ -10,8 +11,8 @@ namespace Brawler.Core
         public const string WalkSpeedItem = "walkSpeed";
         public const string DepthSpeedItem = "depthSpeed";
         public const string RunSpeedItem = "runSpeed";
-        public const string JumpHeightItem = "jumpHeight";
-        public const string JumpApexSecondsItem = "jumpApexSeconds";
+        public const string JumpHeightItem = JumpArcJson.JumpHeightItem;
+        public const string JumpApexSecondsItem = JumpArcJson.JumpApexSecondsItem;
         public const string GrabRangeItem = "grabRange";
         public const string LaneDepthItem = "laneDepth";
         public const string HitDepthItem = "hitDepth";
@@ -52,8 +53,7 @@ namespace Brawler.Core
                     fields.ReadFloat(WalkSpeedItem, Tuning.DefaultWalkSpeed),
                     fields.ReadFloat(DepthSpeedItem, Tuning.DefaultDepthSpeed),
                     fields.ReadFloat(RunSpeedItem, Tuning.DefaultRunSpeed),
-                    fields.ReadFloat(JumpHeightItem, Tuning.DefaultJumpHeight),
-                    fields.ReadFloat(JumpApexSecondsItem, Tuning.DefaultJumpApexSeconds),
+                    JumpArcJson.Read(fields, Tuning.DefaultJump),
                     fields.ReadFloat(GrabRangeItem, Tuning.DefaultGrabRange),
                     fields.ReadFloat(LaneDepthItem, Tuning.DefaultLaneDepth),
                     fields.ReadFloat(HitDepthItem, Tuning.DefaultHitDepth),

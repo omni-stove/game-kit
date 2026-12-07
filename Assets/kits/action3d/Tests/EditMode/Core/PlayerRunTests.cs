@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
 using GameKit.World;
 using NUnit.Framework;
 
@@ -192,15 +193,28 @@ namespace Action3D.Core.Tests
         }
 
         [Test]
-        public void APressInAFrameWithNoStepsIsKeptForTheNextStep()
+        public void APressInAFrameWithNoStepsIsKeptByTheLatchForTheNextStep()
+        {
+            var stage = Stages.Floor();
+            var player = Standing(_spec, stage, Vector3.Zero);
+            var latch = new ButtonLatch();
+            latch.Add(new InputFrame(Vector2.Zero, 0f, true, true).Presses);
+
+            Assert.That(player.Advance(new InputFrame(Vector2.Zero, 0f, true, true), stage, 0), Is.EqualTo(PlayerEvent.None));
+            var now = new InputFrame(Vector2.Zero, 0f, false, false);
+            latch.Add(now.Presses);
+            var events = player.Advance(now.WithPresses(latch.TakePresses()), stage, 1);
+
+            Assert.That(events & PlayerEvent.Jumped, Is.EqualTo(PlayerEvent.Jumped));
+        }
+
+        [Test]
+        public void ANegativeStepCountIsRefused()
         {
             var stage = Stages.Floor();
             var player = Standing(_spec, stage, Vector3.Zero);
 
-            Assert.That(player.Advance(new InputFrame(Vector2.Zero, 0f, true, true), stage, 0), Is.EqualTo(PlayerEvent.None));
-            var events = player.Advance(new InputFrame(Vector2.Zero, 0f, false, true), stage, 1);
-
-            Assert.That(events & PlayerEvent.Jumped, Is.EqualTo(PlayerEvent.Jumped));
+            Assert.Throws<ArgumentOutOfRangeException>(() => player.Advance(InputFrame.None, stage, -1));
         }
     }
 }

@@ -92,7 +92,18 @@ namespace Platformer.Core.Tests
         // 刻み 1 つぶんの秒で 1 フレーム進める。
         public static void Frame(Game game, InputFrame input)
         {
-            game.Step(input, game.Spec.StepSeconds);
+            game.Step(input);
+        }
+
+        // Bootstrap と同じく、描画の 1 フレームの秒を固定の刻みに直し、刻みの進まなかったフレームの押し始めを次の刻みへ持ち越して進める。
+        public static void Frame(Game game, FixedStep clock, ButtonLatch presses, InputFrame input, double deltaSeconds)
+        {
+            presses.Add(input.Presses);
+            var steps = clock.Advance(deltaSeconds);
+            for (var i = 0; i < steps && game.Outcome == Outcome.None; i++)
+            {
+                game.Step(input.WithPresses(presses.TakePresses()));
+            }
         }
 
         public static void Frames(Game game, InputFrame input, int frames)

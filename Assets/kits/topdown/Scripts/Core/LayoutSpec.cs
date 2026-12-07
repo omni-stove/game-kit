@@ -88,7 +88,7 @@ namespace TopDown.Core
             WallThickness = SpecGuard.PositiveFinite(wallThickness, nameof(wallThickness));
             FloorThickness = SpecGuard.PositiveFinite(floorThickness, nameof(floorThickness));
 
-            PlayerSpawn = Geometry.Finite(playerSpawn ?? DefaultPlayerSpawn, nameof(playerSpawn));
+            PlayerSpawn = SpecGuard.Finite(playerSpawn ?? DefaultPlayerSpawn, nameof(playerSpawn));
             var first = list[0];
             if (!(Math.Abs(PlayerSpawn.X) < first.Width * 0.5f) || !(Math.Abs(PlayerSpawn.Y) < first.Length * 0.5f))
             {

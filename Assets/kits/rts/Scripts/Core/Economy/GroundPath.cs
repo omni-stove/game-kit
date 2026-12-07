@@ -1,16 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using GameKit.Navigation;
 
 namespace Rts.Core
 {
-    internal enum WalkResult
-    {
-        Moving,
-        Arrived,
-        Blocked,
-    }
-
     // 作業員が置き場・建物の隣まで歩く道。移動の命令が来るまで、経済の命令が自分で歩くための最小のもの。
     // 道は建物を回り込む CellRoute で引き、通れるマスは地形が通れて建物の無いマスとする。
     internal static class GroundPath
@@ -28,53 +22,35 @@ namespace Rts.Core
         }
 
         // 道が無ければ引いてから 1 刻み分歩く。行ける道が無ければ Blocked を返す。途中でふさがれたら道を捨て、次の刻みに引き直す。
-        public static WalkResult Approach(Game game, Unit unit, ref List<Cell> path, Func<Cell, bool> isGoal)
+        public static PathFollowStatus Approach(Game game, Unit unit, ref PathFollower path, Func<Cell, bool> isGoal)
         {
             if (path == null)
             {
-                path = Find(game, Cell.Containing(unit.Position), isGoal);
-                if (path == null)
+                var cells = Find(game, Cell.Containing(unit.Position), isGoal);
+                if (cells == null)
                 {
-                    return WalkResult.Blocked;
+                    return PathFollowStatus.Blocked;
                 }
+
+                var centers = new List<Vector2>(cells.Count);
+                foreach (var cell in cells)
+                {
+                    centers.Add(cell.Center);
+                }
+
+                path = new PathFollower(centers);
             }
 
-            var result = Walk(game, unit, path);
-            if (result == WalkResult.Blocked)
+            var position = unit.Position;
+            var result = path.Advance(ref position, unit.Spec.Speed * game.TickSeconds, center => game.IsOpen(Cell.Containing(center)));
+            unit.Position = position;
+            if (result == PathFollowStatus.Blocked)
             {
                 path = null;
-                return WalkResult.Moving;
+                return PathFollowStatus.Moving;
             }
 
             return result;
-        }
-
-        // 1 刻みに歩ける長さだけ道をたどる。道のマスが途中でふさがれたら Blocked を返し、呼ぶ側に道を引き直させる。
-        public static WalkResult Walk(Game game, Unit unit, List<Cell> path)
-        {
-            var budget = unit.Spec.Speed * game.TickSeconds;
-            while (path.Count > 0)
-            {
-                if (!game.IsOpen(path[0]))
-                {
-                    return WalkResult.Blocked;
-                }
-
-                var offset = path[0].Center - unit.Position;
-                var distance = offset.Length();
-                if (distance <= budget)
-                {
-                    unit.Position = path[0].Center;
-                    budget -= distance;
-                    path.RemoveAt(0);
-                    continue;
-                }
-
-                unit.Position += offset * (budget / distance);
-                return WalkResult.Moving;
-            }
-
-            return WalkResult.Arrived;
         }
     }
 }
