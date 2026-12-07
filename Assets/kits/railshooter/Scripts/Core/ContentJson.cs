@@ -16,10 +16,10 @@ namespace RailShooter.Core
                 throw new ArgumentNullException(nameof(problems));
             }
 
-            var spec = ReadOne(tuning, SpecJson.Parse, Spec.Default, problems);
-            var pathCatalog = ReadOne(paths, PathJson.Parse, PathCatalog.Default, problems);
-            var enemyCatalog = ReadOne(enemies, EnemyJson.Parse, EnemyCatalog.Default, problems);
-            var stageCatalog = ReadOne(stages, StageJson.Parse, StageCatalog.Default, problems);
+            var spec = ContentSourceReader.ReadOr(tuning, SpecJson.Parse, Spec.Default, Log.Tag, problems);
+            var pathCatalog = ContentSourceReader.ReadOr(paths, PathJson.Parse, PathCatalog.Default, Log.Tag, problems);
+            var enemyCatalog = ContentSourceReader.ReadOr(enemies, EnemyJson.Parse, EnemyCatalog.Default, Log.Tag, problems);
+            var stageCatalog = ContentSourceReader.ReadOr(stages, StageJson.Parse, StageCatalog.Default, Log.Tag, problems);
 
             try
             {
@@ -27,19 +27,9 @@ namespace RailShooter.Core
             }
             catch (ArgumentException e)
             {
-                problems.Add(Log.ContentRejected(e.Message));
+                problems.Add(ContentLog.ContentRejected(Log.Tag, e.Message));
                 return Content.Default;
             }
-        }
-
-        private static T ReadOne<T>(ContentSource source, Func<string, string, T> parse, T fallback, ICollection<string> problems)
-        {
-            return ContentSourceReader.ReadOr(source, parse, fallback, (problem, detail) => problems.Add(Describe(problem, detail)));
-        }
-
-        internal static string Describe(ContentSourceProblem problem, string detail)
-        {
-            return problem == ContentSourceProblem.Missing ? Log.SourceMissing(detail) : Log.SourceRejected(detail);
         }
     }
 }

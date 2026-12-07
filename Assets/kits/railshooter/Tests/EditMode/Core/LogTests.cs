@@ -1,3 +1,4 @@
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace RailShooter.Core.Tests
@@ -8,10 +9,12 @@ namespace RailShooter.Core.Tests
         public void TheSourceLinesStartWithTheRailShooterTagAndFallBackToTheDefaults()
         {
             Assert.That(Log.Tag, Is.EqualTo("[RailShooter]"));
-            Assert.That(Log.SourceMissing("RailShooter/rules"), Is.EqualTo("[RailShooter] no 'RailShooter/rules' was found; using the built-in defaults"));
-            Assert.That(Log.SourceRejected("rules: broken"), Is.EqualTo("[RailShooter] rules: broken; using the built-in defaults"));
             Assert.That(
-                Log.ContentRejected("no path"),
+                ContentLog.SourceMissing(Log.Tag, "RailShooter/rules"),
+                Is.EqualTo("[RailShooter] no 'RailShooter/rules' was found; using the built-in defaults"));
+            Assert.That(ContentLog.SourceRejected(Log.Tag, "rules: broken"), Is.EqualTo("[RailShooter] rules: broken; using the built-in defaults"));
+            Assert.That(
+                ContentLog.ContentRejected(Log.Tag, "no path"),
                 Is.EqualTo("[RailShooter] the JSON files do not fit together (no path); using the built-in defaults for all of them"));
         }
 

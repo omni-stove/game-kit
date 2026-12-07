@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Numerics;
+using GameKit.Core;
 
 namespace RailShooter.Core
 {
@@ -9,7 +9,7 @@ namespace RailShooter.Core
     {
         public const string OpeningId = "opening";
 
-        private readonly Dictionary<string, StageSpec> _byId = new Dictionary<string, StageSpec>(StringComparer.Ordinal);
+        private readonly IdTable<StageSpec> _table;
 
         public StageCatalog(IEnumerable<StageSpec> stages)
         {
@@ -18,23 +18,7 @@ namespace RailShooter.Core
                 throw new ArgumentNullException(nameof(stages));
             }
 
-            var list = new List<StageSpec>();
-            foreach (var stage in stages)
-            {
-                if (stage == null)
-                {
-                    throw new ArgumentException("stages must not contain null", nameof(stages));
-                }
-
-                if (!_byId.TryAdd(stage.Id, stage))
-                {
-                    throw new ArgumentException("stage id '" + stage.Id + "' is used by more than one stage", nameof(stages));
-                }
-
-                list.Add(stage);
-            }
-
-            Stages = new ReadOnlyCollection<StageSpec>(list);
+            _table = new IdTable<StageSpec>(new List<StageSpec>(stages), stage => stage.Id, nameof(stages), allowEmpty: true);
         }
 
         // stages.json が見つからないか読めないときに使う。同梱の stages.json と同じ中身にし、JSON を消しても出現が変わらないようにする。
@@ -65,26 +49,16 @@ namespace RailShooter.Core
                 EnemyCatalog.WardenId),
         });
 
-        public IReadOnlyList<StageSpec> Stages { get; }
+        public IReadOnlyList<StageSpec> Stages => _table.Items;
 
         public bool Contains(string id)
         {
-            return id != null && _byId.ContainsKey(id);
+            return _table.Contains(id);
         }
 
         public StageSpec Find(string id)
         {
-            if (id == null)
-            {
-                throw new ArgumentNullException(nameof(id));
-            }
-
-            if (!_byId.TryGetValue(id, out var stage))
-            {
-                throw new ArgumentOutOfRangeException(nameof(id), id, "no stage with this id");
-            }
-
-            return stage;
+            return _table.Find(id);
         }
     }
 }
