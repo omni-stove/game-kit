@@ -32,7 +32,8 @@ namespace GameKit.Runtime.Tests
             Assert.That(row.Value, Is.Empty);
             Assert.That(row.Enabled, Is.True);
             Assert.That(new ListMenuRow(null, null, false).Label, Is.Empty);
-            Assert.That(new ListMenuRow(null, null, false).Enabled, Is.False);        }
+            Assert.That(new ListMenuRow(null, null, false).Enabled, Is.False);
+        }
 
         [Test]
         public void TheStateTurnsNullTextsIntoEmptyOnes()
