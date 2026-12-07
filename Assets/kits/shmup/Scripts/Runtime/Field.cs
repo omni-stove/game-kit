@@ -30,9 +30,6 @@ namespace Shmup.Runtime
         public const float EnemyBulletDepth = -0.3f;
         public const float HitboxDepth = -0.4f;
 
-        // 被弾後の無敵の間、自機をこの間隔で点滅させる。
-        public const float BlinkSeconds = 0.1f;
-
         // 仮の形の色。差し替えたプレハブには付けない。
         public static readonly Color BackgroundColor = new Color(0.05f, 0.05f, 0.1f);
         public static readonly Color PlayerColor = new Color(0.3f, 0.7f, 1f);
@@ -48,10 +45,13 @@ namespace Shmup.Runtime
         private Look _look;
         private Spec _spec;
         private Transform _background;
+        private Transform _backgroundBody;
         private Transform _player;
         private Transform _playerBody;
         private Transform _hitbox;
+        private Transform _hitboxBody;
         private Transform _bomb;
+        private Transform _bombBody;
         private BulletBatch _shots;
         private BulletBatch _enemyBullets;
 
@@ -59,13 +59,19 @@ namespace Shmup.Runtime
 
         public Transform Background => _background;
 
+        public Transform BackgroundBody => _backgroundBody;
+
         public Transform Player => _player;
 
         public Transform PlayerBody => _playerBody;
 
         public Transform Hitbox => _hitbox;
 
+        public Transform HitboxBody => _hitboxBody;
+
         public Transform Bomb => _bomb;
+
+        public Transform BombBody => _bombBody;
 
         public int EnemyViewCount => _enemies.Count;
 
@@ -99,14 +105,12 @@ namespace Shmup.Runtime
             field._look = look;
             field._spec = spec;
 
-            field._background = Piece(BackgroundName, root.transform, look.Field.Asset, StandInShapes.Quad(), Vector3.one, BackgroundColor, material);
+            field._background = Piece(BackgroundName, root.transform, look.Field.Asset, StandInShapes.Quad(), new Vector3(spec.FieldWidth, spec.FieldHeight, 1f), BackgroundColor, material, out field._backgroundBody);
             field._background.localPosition = new Vector3(spec.FieldWidth / 2f, spec.FieldHeight / 2f, BackgroundDepth);
-            field._background.Find(BodyName).localScale = Scaled(look.Field.Asset, new Vector3(spec.FieldWidth, spec.FieldHeight, 1f));
 
-            field._bomb = Piece(BombName, root.transform, look.Prefab(spec.BombVisualId), StandInShapes.Circle(), Vector3.one, BombColor, material);
-            field._player = Piece(PlayerName, root.transform, look.Prefab(spec.PlayerVisualId), StandInShapes.Triangle(), Vector3.one * (spec.PlayerEdge * 2f), PlayerColor, material);
-            field._playerBody = field._player.Find(BodyName);
-            field._hitbox = Piece(HitboxName, root.transform, look.Prefab(spec.HitboxVisualId), StandInShapes.Circle(), Vector3.one * (spec.HitRadius * 2f), HitboxColor, material);
+            field._bomb = Piece(BombName, root.transform, look.Prefab(spec.BombVisualId), StandInShapes.Circle(), Vector3.one, BombColor, material, out field._bombBody);
+            field._player = Piece(PlayerName, root.transform, look.Prefab(spec.PlayerVisualId), StandInShapes.Triangle(), Vector3.one * (spec.PlayerEdge * 2f), PlayerColor, material, out field._playerBody);
+            field._hitbox = Piece(HitboxName, root.transform, look.Prefab(spec.HitboxVisualId), StandInShapes.Circle(), Vector3.one * (spec.HitRadius * 2f), HitboxColor, material, out field._hitboxBody);
 
             field._shots = new BulletBatch(look, ShotColor, ShotDepth);
             field._enemyBullets = new BulletBatch(look, EnemyBulletColor, EnemyBulletDepth);
@@ -167,8 +171,7 @@ namespace Shmup.Runtime
             var player = game.Player;
             var at = new Vector3(player.Position.X, player.Position.Y, PlayerDepth);
             _player.localPosition = at;
-            var blinking = !player.AlwaysInvincible && player.InvincibleSeconds > 0f && ((int)(game.ElapsedSeconds / BlinkSeconds) % 2) == 1;
-            _playerBody.gameObject.SetActive(!blinking);
+            _playerBody.gameObject.SetActive(player.IsShown);
 
             _hitbox.gameObject.SetActive(player.Focused);
             _hitbox.localPosition = new Vector3(at.x, at.y, HitboxDepth);
@@ -180,7 +183,7 @@ namespace Shmup.Runtime
                 var spread = _spec.BombSeconds > 0f ? 1f - (player.BombSeconds / _spec.BombSeconds) : 1f;
                 var diameter = Mathf.Max(_spec.FieldWidth, _spec.FieldHeight) * 2f * spread;
                 _bomb.localPosition = new Vector3(at.x, at.y, BombDepth);
-                _bomb.Find(BodyName).localScale = Scaled(_look.Prefab(_spec.BombVisualId), Vector3.one * diameter);
+                _bombBody.localScale =Scaled(_look.Prefab(_spec.BombVisualId), Vector3.one * diameter);
             }
 
             SyncEnemies(game);
@@ -212,7 +215,8 @@ namespace Shmup.Runtime
                         StandInShapes.Circle(),
                         Vector3.one * (enemy.Spec.Radius * 2f),
                         enemy.IsBoss ? BossColor : EnemyColor,
-                        _look.Material.Asset);
+                        _look.Material.Asset,
+                        out _);
                     _enemies.Add(enemy.Index, view);
                 }
 
@@ -228,7 +232,7 @@ namespace Shmup.Runtime
             _enemyBullets?.Dispose();
         }
 
-        private static Transform Piece(string name, Transform parent, GameObject prefab, Mesh standIn, Vector3 size, Color color, Material material)
+        private static Transform Piece(string name, Transform parent, GameObject prefab, Mesh standIn, Vector3 size, Color color, Material material, out Transform bodyTransform)
         {
             var root = new GameObject(name).transform;
             root.SetParent(parent, false);
@@ -244,6 +248,7 @@ namespace Shmup.Runtime
             }
 
             body.transform.localScale = Scaled(prefab, size);
+            bodyTransform = body.transform;
             return root;
         }
 

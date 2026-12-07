@@ -84,9 +84,10 @@ namespace Shmup.Tests
             AssertStandIn(_field.Hitbox, Field.HitboxColor, StandInShapes.Circle());
             AssertStandIn(_field.Bomb, Field.BombColor, StandInShapes.Circle());
             AssertStandIn(_field.EnemyView(game.Enemies[0].Index), Field.EnemyColor, StandInShapes.Circle());
-            Assert.That(_field.Background.Find(Field.BodyName).localScale, Is.EqualTo(new Vector3(game.Spec.FieldWidth, game.Spec.FieldHeight, 1f)));
+            Assert.That(_field.BackgroundBody.localScale, Is.EqualTo(new Vector3(game.Spec.FieldWidth, game.Spec.FieldHeight, 1f)));
             Assert.That(_field.PlayerBody.localScale, Is.EqualTo(Vector3.one * (game.Spec.PlayerEdge * 2f)));
-            Assert.That(_field.Hitbox.Find(Field.BodyName).localScale, Is.EqualTo(Vector3.one * (game.Spec.HitRadius * 2f)));
+            Assert.That(_field.BombBody, Is.SameAs(_field.Bomb.Find(Field.BodyName)));
+            Assert.That(_field.HitboxBody.localScale,Is.EqualTo(Vector3.one * (game.Spec.HitRadius * 2f)));
         }
 
         [Test]
@@ -162,6 +163,38 @@ namespace Shmup.Tests
             _field.Sync(game);
 
             Assert.That(_field.Hitbox.gameObject.activeSelf, Is.False);
+        }
+
+        [Test]
+        public void TheShipStaysVisibleWhileBombingAndBlinksOnlyAfterAHit()
+        {
+            var game = new Game(Content.Default);
+            _field = Field.Create(game, new Look());
+            var bomb = new InputFrame(System.Numerics.Vector2.Zero, false, false, true);
+
+            game.Step(bomb);
+            while (game.Player.IsBombing)
+            {
+                _field.Sync(game);
+                Assert.That(_field.PlayerBody.gameObject.activeSelf, Is.True, "a bomb without a hit does not blink");
+                game.Step(InputFrame.None);
+            }
+
+            var hit = GameWithAnEnemy();
+            var enemy = hit.Enemies[0];
+            Object.DestroyImmediate(_field.gameObject);
+            _field = Field.Create(hit, new Look());
+            var hidden = false;
+            for (var i = 0; i < _stepsToFirstEnemy * 4 && !hidden && !hit.IsOver; i++)
+            {
+                var to = enemy.Position - hit.Player.Position;
+                hit.Step(new InputFrame(to.LengthSquared() > 1f ? System.Numerics.Vector2.Normalize(to) : System.Numerics.Vector2.Zero, false, false, false));
+                _field.Sync(hit);
+                hidden = !_field.PlayerBody.gameObject.activeSelf;
+            }
+
+            Assert.That(hit.Player.Lives, Is.LessThan(hit.Spec.Lives), "the player was hit");
+            Assert.That(hidden, Is.True, "the ship blinks after a hit");
         }
 
         [Test]
