@@ -170,9 +170,15 @@ namespace Arena.Core.Tests
             Assert.That(brain.Opponent.Id, Is.EqualTo(1), "before a lock it takes the nearest enemy");
             Assert.That(bravo.Opponent.Id, Is.EqualTo(0), "an enemy is never an ally");
 
+            // ロックは lockOnSeconds (0.2 秒) 見続けて付くので、歩かせる前に正面の 1 機へ付けておく。
+            for (var i = 0; i < 20; i++)
+            {
+                game.Step(new InputFrame[3], _step);
+            }
+
             // 斜めの 1 機を 1 機目へ歩かせ、ロックした正面の 1 機より近づける。
             var walk = new InputFrame(new Vector2(0f, 1f), false, false, false, false, false);
-            for (var i = 0; i < 8; i++)
+            for (var i = 0; i < 30; i++)
             {
                 game.Step(new[] { InputFrame.None, InputFrame.None, walk }, _step);
             }
@@ -185,7 +191,7 @@ namespace Arena.Core.Tests
             game.RobotOf(1).Health.TakeDamage(game.RobotOf(1).Health.Max);
             Assert.That(brain.Opponent.Id, Is.EqualTo(2), "the locked enemy is down, so it takes the nearest one still standing");
 
-            for (var i = 0; i < 8; i++)
+            for (var i = 0; i < 20; i++)
             {
                 game.Step(new InputFrame[3], _step);
             }
