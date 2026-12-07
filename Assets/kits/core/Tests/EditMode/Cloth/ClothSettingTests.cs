@@ -147,7 +147,7 @@ namespace GameKit.Cloth.Tests
                 new BoneWeight[positions.Length],
                 new[] { 0f, 0f, 1f, 1f },
                 new[] { new ClothStretchConstraint(0, 1, restLength) },
-                new[] { new ClothBendConstraint(1, 2, 0, 3, Mathf.PI) },
+                new[] { new ClothBendConstraint(1, 2, 0, 3, 0f) },
                 new[] { 0, 1, 2, 3 },
                 new[]
                 {
