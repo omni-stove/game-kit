@@ -1,11 +1,9 @@
 using System;
 using GameKit.Core;
 using NUnit.Framework;
-using Shooter.Core;
-using Shooter.Runtime;
 using UnityEngine.InputSystem;
 
-namespace Shooter.Tests.EditMode
+namespace GameKit.Runtime.Tests
 {
     public sealed class InputKeyLabelsTests
     {
@@ -101,7 +99,6 @@ namespace Shooter.Tests.EditMode
             Assert.That(InputKeyLabels.GroupOf(InputDeviceKind.KeyboardMouse), Is.EqualTo("Keyboard&Mouse"));
             Assert.That(InputKeyLabels.GroupOf(InputDeviceKind.Gamepad), Is.EqualTo("Gamepad"));
             Assert.That(InputKeyLabels.GroupOf(InputDeviceKind.Touch), Is.EqualTo("Touch"));
-            Assert.That(PlayerBindings.GroupOf(InputDeviceKind.Touch), Is.EqualTo(InputKeyLabels.TouchGroup));
         }
 
         [Test]

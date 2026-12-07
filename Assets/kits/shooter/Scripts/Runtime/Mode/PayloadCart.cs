@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
+using PlatformMotion = GameKit.World.PlatformMotion;
 
 namespace Shooter.Runtime
 {

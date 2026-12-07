@@ -4,6 +4,7 @@ using GameKit.Core;
 using Shooter.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using InputKeyLabels = GameKit.Runtime.InputKeyLabels;
 
 namespace Shooter.Runtime
 {
@@ -13,11 +14,11 @@ namespace Shooter.Runtime
 
         public const string MapName = "Player";
 
-        public const string KeyboardMouseGroup = "Keyboard&Mouse";
+        public const string KeyboardMouseGroup = InputKeyLabels.KeyboardMouseGroup;
 
-        public const string GamepadGroup = "Gamepad";
+        public const string GamepadGroup = InputKeyLabels.GamepadGroup;
 
-        public const string TouchGroup = "Touch";
+        public const string TouchGroup = InputKeyLabels.TouchGroup;
 
         public const string KeyboardCancelPath = "<Keyboard>/escape";
 
@@ -123,17 +124,7 @@ namespace Shooter.Runtime
 
         public static string GroupOf(InputDeviceKind device)
         {
-            switch (device)
-            {
-                case InputDeviceKind.KeyboardMouse:
-                    return KeyboardMouseGroup;
-                case InputDeviceKind.Gamepad:
-                    return GamepadGroup;
-                case InputDeviceKind.Touch:
-                    return TouchGroup;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(device), device, "unknown input device kind");
-            }
+            return InputKeyLabels.GroupOf(device);
         }
 
         public int BindingIndexOf(RebindSlot slot)

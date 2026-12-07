@@ -3,6 +3,7 @@ using NUnit.Framework;
 using Shooter.Core;
 using Shooter.Runtime;
 using UnityEngine.InputSystem;
+using InputKeyLabels = GameKit.Runtime.InputKeyLabels;
 
 namespace Shooter.Tests.EditMode
 {

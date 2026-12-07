@@ -9,6 +9,9 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using MovingPlatform = GameKit.Runtime.MovingPlatform;
+using MovingPlatformSettings = GameKit.Runtime.MovingPlatformSettings;
+using PlatformCallZone = GameKit.Runtime.PlatformCallZone;
 
 namespace Shooter.Editor
 {

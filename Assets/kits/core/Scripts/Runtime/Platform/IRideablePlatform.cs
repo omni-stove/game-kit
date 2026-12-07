@@ -1,8 +1,8 @@
-using Shooter.Core;
+using GameKit.World;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
-    // 乗る側 (PlayerController) が MovingPlatform と台車 (PayloadCart) を同じ手順で運ばれるための口。
+    // 乗る側が MovingPlatform とゲームが持つほかの乗り物 (台車など) を同じ手順で運ばれるための口。
     // 動かし方は床ごとに違うので、乗る側には最後の動きとその番号だけを見せる。
     public interface IRideablePlatform
     {

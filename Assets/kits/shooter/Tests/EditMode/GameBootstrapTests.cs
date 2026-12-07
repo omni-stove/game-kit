@@ -11,6 +11,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
+using StickDeadzoneApplier = GameKit.Runtime.StickDeadzoneApplier;
 using UnderwaterPresenter = Shooter.Runtime.Traversal.UnderwaterPresenter;
 using WaterVolumes = Shooter.Runtime.Traversal.WaterVolumes;
 

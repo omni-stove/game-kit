@@ -2,13 +2,11 @@ using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using GameKit.World;
 using NUnit.Framework;
-using Shooter.Core;
-using Shooter.Runtime;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
-namespace Shooter.Tests.EditMode
+namespace GameKit.Runtime.Tests
 {
     public sealed class MovingPlatformTests
     {

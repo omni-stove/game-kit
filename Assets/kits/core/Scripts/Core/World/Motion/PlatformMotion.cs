@@ -2,7 +2,7 @@ using System;
 using System.Numerics;
 using GameKit.Core;
 
-namespace Shooter.Core
+namespace GameKit.World
 {
     // default を動かない床と同じにするのは、予測の記録の空きや床に乗っていない入力で体を動かさないため。
     public readonly struct PlatformMotion : IEquatable<PlatformMotion>
@@ -24,7 +24,7 @@ namespace Shooter.Core
 
         public Vector3 Translation { get; }
 
-        // 向きを CharacterMotorSimulation.YawForward と揃えるのは、Turn で回した視点の前と、運ばれた体の向きが食い違わないようにするため。
+        // 向きを Unity の Y 軸の回転と揃えるのは、Turn で回した視点の前と、運ばれた体の向きが食い違わないようにするため。
         public float YawDelta { get; }
 
         public bool IsStill => Translation == Vector3.Zero && YawDelta == 0f;

@@ -1,29 +1,39 @@
 using System;
 using GameKit.Core;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
-    // モードごとの走らせ役に手を入れず、どのモードも出している GameSignals.ModeStatus の終わりで要約を書く。
+    // モードごとの走らせ役に手を入れず、ゲームが出している試合の状態 (ModeStatus) の終わりで要約を書く。
     // 時間は Time.time ではなく渡された時計で数える。止めている間やスローの演出で、試合の長さがずれないようにするため。
     public sealed class MatchSummaryReporter : IDisposable
     {
         private readonly TelemetryRecorder _recorder;
         private readonly Func<float> _clock;
+        private readonly GameSignal<ModeStatus> _status;
         private readonly Func<string> _matchId;
         private readonly Func<string> _mode;
         private readonly Func<string> _map;
         private float? _startedAt;
         private bool _reported;
 
+        // status が null なら signal を見ず、呼び手が Observe に渡した状態だけで数える。
         public MatchSummaryReporter(
-            TelemetryRecorder recorder, Func<float> clock, Func<string> mode = null, Func<string> map = null, Func<string> matchId = null)
+            TelemetryRecorder recorder,
+            Func<float> clock,
+            GameSignal<ModeStatus> status = null,
+            Func<string> mode = null,
+            Func<string> map = null,
+            Func<string> matchId = null)
         {
             _recorder = recorder ?? throw new ArgumentNullException(nameof(recorder));
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+            _status = status;
             _mode = mode;
             _map = map;
             _matchId = matchId;
         }
+
+        public GameSignal<ModeStatus> Status => _status;
 
         public bool IsAttached { get; private set; }
 
@@ -36,9 +46,14 @@ namespace Shooter.Runtime
                 return;
             }
 
-            GameSignals.ModeStatus.Changed += Observe;
             IsAttached = true;
-            Observe(GameSignals.ModeStatus.Value);
+            if (_status == null)
+            {
+                return;
+            }
+
+            _status.Changed += Observe;
+            Observe(_status.Value);
         }
 
         public void Detach()
@@ -48,7 +63,11 @@ namespace Shooter.Runtime
                 return;
             }
 
-            GameSignals.ModeStatus.Changed -= Observe;
+            if (_status != null)
+            {
+                _status.Changed -= Observe;
+            }
+
             IsAttached = false;
         }
 

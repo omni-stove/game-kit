@@ -1,23 +1,21 @@
 using System;
 using GameKit.Core;
-using GameKit.Runtime;
-using Shooter.Core;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     // 同意は設定の画面で変わるので、作ったときの値で決め打ちせず、AppliedControlSettings.Changed で記録係に伝え続ける。
     public sealed class ClientTelemetry : IDisposable
     {
         private bool _disposed;
 
-        public ClientTelemetry(TelemetryRecorder recorder, Func<float> clock)
+        public ClientTelemetry(TelemetryRecorder recorder, Func<float> clock, GameSignal<ModeStatus> matchStatus = null)
         {
             Recorder = recorder ?? throw new ArgumentNullException(nameof(recorder));
             Crashes = new CrashCapture(recorder);
             // 場面の名前は要約の見出しとして書くだけで、中身を引くのには使わない
-            Matches = new MatchSummaryReporter(recorder, clock, map: () => SceneManager.GetActiveScene().name);
+            Matches = new MatchSummaryReporter(recorder, clock, matchStatus, map: () => SceneManager.GetActiveScene().name);
         }
 
         public TelemetryRecorder Recorder { get; }
@@ -30,17 +28,13 @@ namespace Shooter.Runtime
 
         public static string DefaultFolder => Application.persistentDataPath;
 
-        public static TelemetrySpec LoadSpec()
+        // 同意は今の設定から、置き場所は既定の場所から取る。
+        public static ClientTelemetry CreateDefault(TelemetrySpec spec, GameSignal<ModeStatus> matchStatus = null)
         {
-            return KitTuning.Load(c => c.TelemetryTuning, TelemetryJson.ResourcePath, TelemetryJson.Parse, TelemetrySpec.Default);
+            return Create(spec, DefaultFolder, AppliedControlSettings.Current.TelemetryConsent, matchStatus);
         }
 
-        public static ClientTelemetry CreateDefault()
-        {
-            return Create(LoadSpec(), DefaultFolder, AppliedControlSettings.Current.TelemetryConsent);
-        }
-
-        public static ClientTelemetry Create(TelemetrySpec spec, string folder, bool consent)
+        public static ClientTelemetry Create(TelemetrySpec spec, string folder, bool consent, GameSignal<ModeStatus> matchStatus = null)
         {
             if (spec == null)
             {
@@ -59,7 +53,7 @@ namespace Shooter.Runtime
                 () => DateTime.UtcNow,
                 random.NextDouble,
                 Debug.Log);
-            return new ClientTelemetry(recorder, () => Time.realtimeSinceStartup);
+            return new ClientTelemetry(recorder, () => Time.realtimeSinceStartup, matchStatus);
         }
 
         public void Attach()

@@ -20,6 +20,7 @@ namespace GameKit.Core.Tests
                 typeof(PlatformRoute),
                 typeof(PlatformRouteKind),
                 typeof(PlatformRide),
+                typeof(PlatformMotion),
                 typeof(WallKick),
             },
             new[]
@@ -36,6 +37,7 @@ namespace GameKit.Core.Tests
                 typeof(PlatformRoute),
                 typeof(PlatformRouteKind),
                 typeof(PlatformRide),
+                typeof(PlatformMotion),
                 typeof(WallKick),
             });
     }

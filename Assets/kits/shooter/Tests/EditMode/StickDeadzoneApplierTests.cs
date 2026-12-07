@@ -10,6 +10,7 @@ using UnityEngine.InputSystem;
 
 namespace Shooter.Tests.EditMode
 {
+    // core の StickDeadzoneApplier が shooter のアクションとキー設定 (PlayerBindings) の上書きを壊さないことを見る。
     // プロジェクト全体のアクションと本物の設定を壊さないよう、アセットは写しを使い、キーはテストごとに変える。
     public sealed class StickDeadzoneApplierTests
     {
@@ -17,7 +18,6 @@ namespace Shooter.Tests.EditMode
         private static readonly RebindSlot ReloadPad = new RebindSlot("Reload", InputDeviceKind.Gamepad);
 
         private readonly List<InputActionAsset> _assets = new List<InputActionAsset>();
-        private readonly List<GameObject> _objects = new List<GameObject>();
         private InputBindingOverridesStore _store;
 
         [SetUp]
@@ -31,43 +31,16 @@ namespace Shooter.Tests.EditMode
         {
             PlayerPrefs.DeleteKey(_store.Key);
             PlayerPrefs.Save();
-            foreach (var go in _objects)
-            {
-                UnityEngine.Object.DestroyImmediate(go);
-            }
-
             foreach (var asset in _assets)
             {
                 ProjectActionsClone.Destroy(asset);
             }
 
-            _objects.Clear();
             _assets.Clear();
         }
 
-        [TestCase(null, 0.2f, "stickDeadzone(min=0.2)")]
-        [TestCase("", 0.125f, "stickDeadzone(min=0.125)")]
-        [TestCase(null, 0.5f, "stickDeadzone(min=0.5)")]
-        [TestCase(null, 0.001f, "stickDeadzone(min=0.001)")]
-        [TestCase(null, 0f, "stickDeadzone(min=0.0001)")]
-        [TestCase("invertVector2", 0.3f, "stickDeadzone(min=0.3),invertVector2")]
-        [TestCase("invertVector2, stickDeadzone(min=0.1,max=0.9) ,scaleVector2(x=2,y=3)", 0.3f, "stickDeadzone(min=0.3),invertVector2,scaleVector2(x=2,y=3)")]
-        [TestCase("StickDeadzone", 0.4f, "stickDeadzone(min=0.4)")]
-        public void ProcessorsPutTheDeadzoneFirstAndReplaceAnEarlierOne(string baseProcessors, float deadzone, string expected)
-        {
-            Assert.That(StickDeadzoneApplier.ProcessorsFor(baseProcessors, deadzone), Is.EqualTo(expected));
-        }
-
         [Test]
-        public void ProcessorsRejectAnOutOfRangeDeadzone()
-        {
-            Assert.Throws<ArgumentOutOfRangeException>(() => StickDeadzoneApplier.ProcessorsFor(null, -0.01f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => StickDeadzoneApplier.ProcessorsFor(null, 1f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => StickDeadzoneApplier.ProcessorsFor(null, float.NaN));
-        }
-
-        [Test]
-        public void ApplyPutsTheProcessorOnBothSticksOnly()
+        public void ApplyPutsTheProcessorOnBothSticksOfTheProjectActionsOnly()
         {
             var asset = NewAsset();
 
@@ -76,8 +49,6 @@ namespace Shooter.Tests.EditMode
             Assert.That(changed, Is.GreaterThanOrEqualTo(2));
             Assert.That(LeftStick(asset).overrideProcessors, Is.EqualTo("stickDeadzone(min=0.25)"));
             Assert.That(RightStick(asset).overrideProcessors, Is.EqualTo("stickDeadzone(min=0.25)"));
-            Assert.That(LeftStick(asset).effectiveProcessors, Is.EqualTo("stickDeadzone(min=0.25)"));
-            Assert.That(LeftStick(asset).overridePath, Is.Null, "the stick keeps its own path");
 
             foreach (var map in asset.actionMaps)
             {
@@ -89,28 +60,6 @@ namespace Shooter.Tests.EditMode
                     }
                 }
             }
-        }
-
-        [Test]
-        public void ApplyingTheSameDeadzoneAgainChangesNothing()
-        {
-            var asset = NewAsset();
-            StickDeadzoneApplier.Apply(asset, 0.25f);
-
-            Assert.That(StickDeadzoneApplier.Apply(asset, 0.25f), Is.EqualTo(0));
-            Assert.That(LeftStick(asset).overrideProcessors, Is.EqualTo("stickDeadzone(min=0.25)"));
-        }
-
-        [Test]
-        public void ApplyingANewDeadzoneReplacesTheOldOne()
-        {
-            var asset = NewAsset();
-            StickDeadzoneApplier.Apply(asset, 0.1f);
-
-            StickDeadzoneApplier.Apply(asset, 0.4f);
-
-            Assert.That(LeftStick(asset).overrideProcessors, Is.EqualTo("stickDeadzone(min=0.4)"));
-            Assert.That(RightStick(asset).overrideProcessors, Is.EqualTo("stickDeadzone(min=0.4)"));
         }
 
         [Test]
@@ -183,24 +132,16 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
-        public void RemoveTakesOffOnlyTheProcessor()
+        public void RemoveKeepsTheRebinds()
         {
             var bindings = new PlayerBindings(NewAsset());
             bindings.ApplyOverride(ReloadKey, "<Keyboard>/f");
-            var look = bindings.Asset.FindAction(InputActionPaths.Look);
-            var stickIndex = IndexOf(look, StickDeadzoneApplier.RightStickPath);
-            look.ApplyBindingOverride(stickIndex, new InputBinding { overridePath = StickDeadzoneApplier.RightStickPath });
             StickDeadzoneApplier.Apply(bindings.Asset, 0.3f);
 
-            var removed = StickDeadzoneApplier.Remove(bindings.Asset);
+            StickDeadzoneApplier.Remove(bindings.Asset);
 
-            Assert.That(removed, Is.GreaterThanOrEqualTo(2));
             Assert.That(LeftStick(bindings.Asset).overrideProcessors, Is.Null);
-            Assert.That(LeftStick(bindings.Asset).overridePath, Is.Null);
-            Assert.That(look.bindings[stickIndex].overrideProcessors, Is.Null);
-            Assert.That(look.bindings[stickIndex].overridePath, Is.EqualTo(StickDeadzoneApplier.RightStickPath));
             Assert.That(bindings.PathOf(ReloadKey), Is.EqualTo("<Keyboard>/f"));
-            Assert.That(StickDeadzoneApplier.Remove(bindings.Asset), Is.EqualTo(0));
         }
 
         [Test]
@@ -215,67 +156,11 @@ namespace Shooter.Tests.EditMode
             Assert.That(_store.HasSaved, Is.False);
         }
 
-        [Test]
-        public void RefreshAppliesTheSettingsDeadzoneToTheGivenActions()
-        {
-            var asset = NewAsset();
-            var applier = NewApplier();
-            applier.Actions = asset;
-
-            applier.Refresh(ControlSettings.Default.WithStickDeadzone(300));
-
-            Assert.That(applier.AppliedActions, Is.SameAs(asset));
-            Assert.That(LeftStick(asset).overrideProcessors, Is.EqualTo("stickDeadzone(min=0.3)"));
-
-            applier.Refresh(ControlSettings.Default.WithStickDeadzone(0));
-
-            Assert.That(RightStick(asset).overrideProcessors, Is.EqualTo("stickDeadzone(min=0.0001)"));
-        }
-
-        [Test]
-        public void TheDefaultSettingMatchesTheInputSystemDefault()
-        {
-            var asset = NewAsset();
-            var applier = NewApplier();
-            applier.Actions = asset;
-
-            applier.Refresh(ControlSettings.Default);
-
-            Assert.That(LeftStick(asset).overrideProcessors, Is.EqualTo("stickDeadzone(min=0.125)"));
-        }
-
-        [Test]
-        public void RejectsInvalidArguments()
-        {
-            Assert.Throws<ArgumentNullException>(() => StickDeadzoneApplier.Apply(null, 0.1f));
-            Assert.Throws<ArgumentNullException>(() => StickDeadzoneApplier.Remove(null));
-            Assert.Throws<ArgumentOutOfRangeException>(() => StickDeadzoneApplier.Apply(NewAsset(), 1.5f));
-            Assert.Throws<ArgumentNullException>(() => NewApplier().Refresh(null));
-        }
-
-        [Test]
-        public void AnOutOfRangeDeadzoneLeavesEveryBindingAlone()
-        {
-            var asset = NewAsset();
-
-            Assert.Throws<ArgumentOutOfRangeException>(() => StickDeadzoneApplier.Apply(asset, -1f));
-
-            Assert.That(LeftStick(asset).overrideProcessors, Is.Null);
-            Assert.That(RightStick(asset).overrideProcessors, Is.Null);
-        }
-
         private InputActionAsset NewAsset()
         {
             var asset = ProjectActionsClone.Create();
             _assets.Add(asset);
             return asset;
-        }
-
-        private StickDeadzoneApplier NewApplier()
-        {
-            var go = new GameObject("StickDeadzoneApplierTests");
-            _objects.Add(go);
-            return go.AddComponent<StickDeadzoneApplier>();
         }
 
         private static InputBinding LeftStick(InputActionAsset asset)

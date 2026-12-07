@@ -3,12 +3,10 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using GameKit.Core;
-using GameKit.Runtime;
-using Shooter.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     [DisallowMultipleComponent]
     public sealed class StickDeadzoneApplier : MonoBehaviour
@@ -49,6 +47,19 @@ namespace Shooter.Runtime
         }
 
         public InputActionAsset AppliedActions => _applied;
+
+        // ゲームごとの起動の決まりを読まずに済むよう、Unity が専用サーバーのビルドに付ける記号で見分ける。
+        private static bool IsDedicatedServerBuild
+        {
+            get
+            {
+#if UNITY_SERVER
+                return true;
+#else
+                return false;
+#endif
+            }
+        }
 
         // 先頭に置くのは、スケールなどのあとに切ると、切る量が設定と変わるため。既にある stickDeadzone を外すのは、2 つ重ねると内側の範囲で 2 回伸ばしてしまうため。
         public static string ProcessorsFor(string baseProcessors, float deadzone)
@@ -194,7 +205,7 @@ namespace Shooter.Runtime
         private void OnEnable()
         {
             // 専用サーバーにはスティックを倒す人がいない。
-            if (NetStartup.ShouldDisablePresentation(NetStartup.IsDedicatedServerBuild))
+            if (IsDedicatedServerBuild)
             {
                 enabled = false;
                 return;
@@ -233,7 +244,7 @@ namespace Shooter.Runtime
             Refresh(settings);
         }
 
-        // 上書きの読み直し (InputBindingOverridesStore.Load) や初期値に戻す操作 (PlayerBindings.ResetAll) は上書きをまるごと外すので、
+        // 上書きの読み直し (InputBindingOverridesStore.Load) やゲームのキー設定を初期値に戻す操作は上書きをまるごと外すので、
         // 解決し直しを見て付け直す。解決の知らせの中で上書きを変えると解決を入れ子にしてしまうため、次の Update まで待つ。
         private void HandleActionChange(object source, InputActionChange change)
         {

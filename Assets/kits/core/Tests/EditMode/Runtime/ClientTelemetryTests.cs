@@ -2,20 +2,18 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using GameKit.Core;
-using GameKit.Runtime;
-using Shooter.Core;
-using Shooter.Runtime;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace Shooter.Tests.EditMode
+namespace GameKit.Runtime.Tests
 {
     public sealed class ClientTelemetryTests
     {
         private const string FileName = "crash-test.jsonl";
 
         private readonly List<ClientTelemetry> _created = new List<ClientTelemetry>();
+        private GameSignal<ModeStatus> _status;
         private ControlSettings _appliedBefore;
         private string _folder;
 
@@ -25,8 +23,8 @@ namespace Shooter.Tests.EditMode
         public void SetUp()
         {
             _appliedBefore = AppliedControlSettings.Current;
-            _folder = Path.Combine(Path.GetTempPath(), "shooter-client-telemetry-" + Guid.NewGuid().ToString("N"));
-            GameSignals.ModeStatus.Clear();
+            _folder = Path.Combine(Path.GetTempPath(), "gamekit-client-telemetry-" + Guid.NewGuid().ToString("N"));
+            _status = new GameSignal<ModeStatus>("ClientTelemetryTests.ModeStatus");
         }
 
         [TearDown]
@@ -38,7 +36,7 @@ namespace Shooter.Tests.EditMode
             }
 
             _created.Clear();
-            GameSignals.ModeStatus.Clear();
+            _status.Reset();
             AppliedControlSettings.Apply(_appliedBefore);
             if (Directory.Exists(_folder))
             {
@@ -134,19 +132,16 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(File.Exists(FilePath), Is.False);
             Assert.That(telemetry.Crashes.IsAttached, Is.False);
+            Assert.That(telemetry.Matches.IsAttached, Is.False);
         }
 
-        [TestCase("InvalidOperationException: boom", "InvalidOperationException", "boom")]
-        [TestCase("GameKit.Core.TuningJsonException: a: b", "GameKit.Core.TuningJsonException", "a: b")]
-        [TestCase("NullReferenceException", "NullReferenceException", "")]
-        [TestCase("Something failed: badly", "", "Something failed: badly")]
-        [TestCase("", "", "")]
-        public void TheConditionSplitsIntoTypeAndMessage(string condition, string type, string message)
+        [Test]
+        public void AttachingADisposedTelemetryThrows()
         {
-            CrashCapture.SplitCondition(condition, out var actualType, out var actualMessage);
+            var telemetry = Created(consent: false);
+            telemetry.Dispose();
 
-            Assert.That(actualType, Is.EqualTo(type));
-            Assert.That(actualMessage, Is.EqualTo(message));
+            Assert.Throws<InvalidOperationException>(() => telemetry.Attach());
         }
 
         [Test]
@@ -154,14 +149,14 @@ namespace Shooter.Tests.EditMode
         {
             var now = 10f;
             var telemetry = Created(consent: true);
-            var reporter = new MatchSummaryReporter(telemetry.Recorder, () => now, () => "Domination", () => "Yard", () => "local-1");
+            var reporter = new MatchSummaryReporter(telemetry.Recorder, () => now, _status, () => "Domination", () => "Yard", () => "local-1");
             reporter.Attach();
             try
             {
-                GameSignals.ModeStatus.Publish(Status(ended: false, winner: null));
+                _status.Publish(Status(ended: false, winner: null));
                 now = 95.5f;
-                GameSignals.ModeStatus.Publish(Status(ended: true, winner: Side.Bravo));
-                GameSignals.ModeStatus.Publish(Status(ended: true, winner: Side.Bravo));
+                _status.Publish(Status(ended: true, winner: Side.Bravo));
+                _status.Publish(Status(ended: true, winner: Side.Bravo));
             }
             finally
             {
@@ -184,6 +179,54 @@ namespace Shooter.Tests.EditMode
             Assert.That(values["result"], Is.EqualTo("lost"));
             Assert.That(values["score0"], Is.EqualTo("40"));
             Assert.That(values["score1"], Is.EqualTo("100"));
+        }
+
+        [Test]
+        public void TheClientTelemetrySummarizesTheMatchOfTheGivenSignal()
+        {
+            var telemetry = Created(consent: true, _status);
+            telemetry.Attach();
+
+            _status.Publish(Status(ended: false, winner: null));
+            _status.Publish(Status(ended: true, winner: Side.Alpha));
+            telemetry.Dispose();
+
+            Assert.That(telemetry.Matches.Status, Is.SameAs(_status));
+            Assert.That(telemetry.Matches.Reported, Is.EqualTo(1));
+            var values = Parse(ReadLines()[0]);
+            Assert.That(values["type"], Is.EqualTo("matchSummary"));
+            Assert.That(values["result"], Is.EqualTo("won"));
+        }
+
+        [Test]
+        public void WithoutASignalTheClientTelemetryWritesNoSummary()
+        {
+            var telemetry = Created(consent: true);
+            telemetry.Attach();
+
+            _status.Publish(Status(ended: false, winner: null));
+            _status.Publish(Status(ended: true, winner: Side.Alpha));
+            telemetry.Dispose();
+
+            Assert.That(telemetry.Matches.Status, Is.Null);
+            Assert.That(telemetry.Matches.Reported, Is.Zero);
+            Assert.That(File.Exists(FilePath), Is.False);
+        }
+
+        [Test]
+        public void DetachingTheReporterStopsWatchingTheSignal()
+        {
+            var telemetry = Created(consent: true);
+            var reporter = new MatchSummaryReporter(telemetry.Recorder, () => 0f, _status);
+            reporter.Attach();
+            reporter.Detach();
+
+            _status.Publish(Status(ended: false, winner: null));
+            _status.Publish(Status(ended: true, winner: Side.Alpha));
+            telemetry.Dispose();
+
+            Assert.That(reporter.IsAttached, Is.False);
+            Assert.That(reporter.Reported, Is.Zero);
         }
 
         [Test]
@@ -240,25 +283,19 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
-        public void TheBundledSpecIsReadThroughKitTuning()
+        public void RejectsMissingParts()
         {
-            KitTuning.Reload();
-            try
-            {
-                var spec = ClientTelemetry.LoadSpec();
+            var telemetry = Created(consent: false);
 
-                Assert.That(spec.Sink, Is.EqualTo(TelemetrySpec.DefaultSink));
-                Assert.That(spec.FileName, Is.EqualTo(TelemetrySpec.DefaultFileName));
-            }
-            finally
-            {
-                KitTuning.Reload();
-            }
+            Assert.Throws<ArgumentNullException>(() => ClientTelemetry.Create(null, _folder, false));
+            Assert.Throws<ArgumentNullException>(() => new ClientTelemetry(null, () => 0f));
+            Assert.Throws<ArgumentNullException>(() => new MatchSummaryReporter(null, () => 0f));
+            Assert.Throws<ArgumentNullException>(() => new MatchSummaryReporter(telemetry.Recorder, null));
         }
 
-        private ClientTelemetry Created(bool consent)
+        private ClientTelemetry Created(bool consent, GameSignal<ModeStatus> status = null)
         {
-            var telemetry = ClientTelemetry.Create(new TelemetrySpec(fileName: FileName), _folder, consent);
+            var telemetry = ClientTelemetry.Create(new TelemetrySpec(fileName: FileName), _folder, consent, status);
             _created.Add(telemetry);
             return telemetry;
         }

@@ -6,6 +6,8 @@ using Shooter.Core;
 using Shooter.Runtime;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using MovingPlatform = GameKit.Runtime.MovingPlatform;
+using MovingPlatformSettings = GameKit.Runtime.MovingPlatformSettings;
 using Object = UnityEngine.Object;
 
 namespace Shooter.Tests.EditMode
