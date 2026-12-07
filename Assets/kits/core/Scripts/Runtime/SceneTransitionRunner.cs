@@ -19,10 +19,11 @@ namespace GameKit.Runtime
         [SerializeField, Tooltip("暗転と明転の長さ・ロード画面を見せる最低の時間・シーンの Id の表の JSON。空なら Resources/" + SceneTransitionJson.ResourcePath + " から読む")]
         private AssetOverride<TextAsset> _tuning;
 
-        [SerializeField, Tooltip("ILoadingScreen を持つコンポーネント。シーンを替えても残るよう、この物の子に置く。空なら何も映さずに切り替える")]
+        [SerializeField, Tooltip("ILoadingScreen を持つコンポーネント。シーンを替えても残るよう、この物の子に置く。空なら仮の暗転 (LoadingCurtain) を子に作る")]
         private MonoBehaviour _screen;
 
         private ILoadingScreen _screenOverride;
+        private LoadingCurtain _curtain;
         private SceneTransitionSpec _spec;
         private SceneTransitionDriver _driver;
 
@@ -38,30 +39,51 @@ namespace GameKit.Runtime
         public bool IsRunning => _driver != null && _driver.IsRunning;
 
         // 欄に入れた画面より、コードで渡した画面を先に使う。ゲームが画面を実行中に作るときにも差し替えられるようにするため。
+        // 破棄された画面は Unity の == null でしか分からないので、それも空とみなして仮の暗転に替える。
         public ILoadingScreen Screen
         {
             get
             {
-                if (_screenOverride != null)
+                if (_screenOverride != null && !(_screenOverride is UnityEngine.Object destroyed && destroyed == null))
                 {
                     return _screenOverride;
                 }
 
-                if (_screen == null)
+                if (_screen != null)
                 {
-                    return null;
+                    if (_screen is ILoadingScreen screen)
+                    {
+                        return screen;
+                    }
+
+                    Debug.LogError($"{LogTag} {_screen.GetType().Name} on {name} is not an {nameof(ILoadingScreen)}; using the {nameof(LoadingCurtain)}", this);
                 }
 
-                if (_screen is ILoadingScreen screen)
-                {
-                    return screen;
-                }
-
-                Debug.LogError($"{LogTag} {_screen.GetType().Name} on {name} is not an {nameof(ILoadingScreen)}; switching scenes without a loading screen", this);
-                return null;
+                return Curtain;
             }
 
             set => _screenOverride = value;
+        }
+
+        // 画面の欄も、コードで渡した画面も無いときの仮の暗転。切り替えの間も残るよう、常駐するこの物の子に置く。
+        public LoadingCurtain Curtain
+        {
+            get
+            {
+                if (_curtain == null)
+                {
+                    _curtain = GetComponentInChildren<LoadingCurtain>(true);
+                }
+
+                if (_curtain == null)
+                {
+                    var host = new GameObject(LoadingCurtain.ObjectName);
+                    host.transform.SetParent(transform, false);
+                    _curtain = host.AddComponent<LoadingCurtain>();
+                }
+
+                return _curtain;
+            }
         }
 
         public static SceneTransitionSpec ReadSpec(string text, string sourceName)
