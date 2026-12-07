@@ -64,6 +64,10 @@ namespace Shooter.Tests.EditMode
             Assert.That(spec.CoverProbeHeight, Is.EqualTo(0.5f));
             Assert.That(spec.CoverUpperProbeHeight, Is.EqualTo(0.9f));
             Assert.That(spec.CoverTopProbeHeight, Is.EqualTo(3f));
+            Assert.That(spec.CoverBackInputThreshold, Is.EqualTo(-0.5f));
+            Assert.That(spec.CoverSideInputDeadZone, Is.EqualTo(0.1f));
+            Assert.That(spec.CoverTopProbeInset, Is.EqualTo(0.02f));
+            Assert.That(spec.CoverEdgeProbeSlack, Is.EqualTo(0.3f));
             Assert.That(spec.LadderTopEntryDepth, Is.EqualTo(0.3f));
             Assert.That(spec.LadderMinApproachDot, Is.EqualTo(0.5f));
             Assert.That(spec.LadderMinApproachSpeed, Is.EqualTo(0.5f));
@@ -88,6 +92,10 @@ namespace Shooter.Tests.EditMode
             Assert.That(spec.CoverProbeHeight, Is.EqualTo(0.3f));
             Assert.That(spec.CoverUpperProbeHeight, Is.EqualTo(0.8f));
             Assert.That(spec.CoverTopProbeHeight, Is.EqualTo(4f));
+            Assert.That(spec.CoverBackInputThreshold, Is.EqualTo(-0.25f));
+            Assert.That(spec.CoverSideInputDeadZone, Is.EqualTo(0.35f));
+            Assert.That(spec.CoverTopProbeInset, Is.EqualTo(0.05f));
+            Assert.That(spec.CoverEdgeProbeSlack, Is.EqualTo(0.5f));
             Assert.That(spec.LadderTopEntryDepth, Is.EqualTo(0.6f));
             Assert.That(spec.LadderMinApproachDot, Is.EqualTo(0.75f));
             Assert.That(spec.LadderMinApproachSpeed, Is.EqualTo(1.5f));
@@ -109,6 +117,10 @@ namespace Shooter.Tests.EditMode
             Assert.That(spec.CoverProbeHeight, Is.EqualTo(MotorSpec.DefaultCoverProbeHeight));
             Assert.That(spec.CoverUpperProbeHeight, Is.EqualTo(MotorSpec.DefaultCoverUpperProbeHeight));
             Assert.That(spec.CoverTopProbeHeight, Is.EqualTo(MotorSpec.DefaultCoverTopProbeHeight));
+            Assert.That(spec.CoverBackInputThreshold, Is.EqualTo(MotorSpec.DefaultCoverBackInputThreshold));
+            Assert.That(spec.CoverSideInputDeadZone, Is.EqualTo(MotorSpec.DefaultCoverSideInputDeadZone));
+            Assert.That(spec.CoverTopProbeInset, Is.EqualTo(MotorSpec.DefaultCoverTopProbeInset));
+            Assert.That(spec.CoverEdgeProbeSlack, Is.EqualTo(MotorSpec.DefaultCoverEdgeProbeSlack));
             Assert.That(spec.LadderTopEntryDepth, Is.EqualTo(MotorSpec.DefaultLadderTopEntryDepth));
             Assert.That(spec.LadderMinApproachSpeed, Is.EqualTo(MotorSpec.DefaultLadderMinApproachSpeed));
         }
@@ -293,6 +305,10 @@ namespace Shooter.Tests.EditMode
             _settings.CoverProbeHeight = 0.3f;
             _settings.CoverUpperProbeHeight = 0.8f;
             _settings.CoverTopProbeHeight = 4f;
+            _settings.CoverBackInputThreshold = -0.25f;
+            _settings.CoverSideInputDeadZone = 0.35f;
+            _settings.CoverTopProbeInset = 0.05f;
+            _settings.CoverEdgeProbeSlack = 0.5f;
             _settings.LadderTopEntryDepth = 0.6f;
             _settings.LadderMinApproachDot = 0.75f;
             _settings.LadderMinApproachSpeed = 1.5f;

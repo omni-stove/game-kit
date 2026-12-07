@@ -7,9 +7,6 @@ namespace Shooter.Core
     {
         public const string LogTag = "[Cover]";
 
-        // スティックの遊びで後ろの入力と見なさないよう、移動入力の y がこれ以下のときだけ後ろの入力とする。
-        public const float BackInputThreshold = -0.5f;
-
         public const string ReasonButton = "button";
 
         public const string ReasonBack = "back";
@@ -23,8 +20,6 @@ namespace Shooter.Core
 
         // 経過時間の積み上げの丸めで、最後の tick を 1 つ先へ送らないための余裕 (秒)。
         private const float _timeEpsilon = 1e-5f;
-
-        private const float _sideInputDeadZone = 0.1f;
 
         private float _enterElapsed;
         private float _backElapsed;
@@ -109,13 +104,13 @@ namespace Shooter.Core
                 return Exit(ReasonLost);
             }
 
-            _backElapsed = move.Y <= BackInputThreshold ? _backElapsed + deltaSeconds : 0f;
+            _backElapsed = move.Y <= _spec.CoverBackInputThreshold ? _backElapsed + deltaSeconds : 0f;
             if (_backElapsed >= _spec.CoverBackHoldSeconds)
             {
                 return Exit(ReasonBack);
             }
 
-            if (Math.Abs(move.X) > _sideInputDeadZone)
+            if (Math.Abs(move.X) > _spec.CoverSideInputDeadZone)
             {
                 _preferredSide = Math.Sign(move.X);
             }

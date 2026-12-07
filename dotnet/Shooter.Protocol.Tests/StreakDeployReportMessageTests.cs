@@ -29,6 +29,7 @@ namespace Shooter.Protocol.Tests
         // 47 で試合のルール (MatchRulesSync) に構えている間のダッシュ (SprintWhileAiming) が増えた。
         // 46 で装備の答え (LoadoutAnswerMessage) に断った理由のコード (LoadoutRejection) が増えた。
         // 48 で投票の様子 (MapVoteStateMessage) に、投票せずに替えたマップ (ChangedMapId) が増えた。
+        // 48 で承認 (ConnectAcceptedMessage) にカバーの入力の閾値と壁を探す Ray のずらし幅が増えた。
         // 前の版のクライアントはそれを読めないので、つなぐときに断る
         [Test]
         public void TheProtocolVersionIs48()

@@ -66,6 +66,17 @@ namespace Shooter.Core
 
         public const float DefaultCoverTopProbeHeight = 3f;
 
+        // スティックの遊びで後ろの入力と見なさないよう、半分より深く倒したときだけにしてある。
+        public const float DefaultCoverBackInputThreshold = -0.5f;
+
+        public const float DefaultCoverSideInputDeadZone = 0.1f;
+
+        // 面ちょうどから下ろすと上端の角を外すことがあるので、わずかに壁の内側へ入れてある。
+        public const float DefaultCoverTopProbeInset = 0.02f;
+
+        // 壁がわずかに凹凸していても続いていると見なせる長さにしてある。
+        public const float DefaultCoverEdgeProbeSlack = 0.3f;
+
         public const float DefaultLadderTopEntryDepth = 0.3f;
 
         public const float DefaultLadderMinApproachDot = 0.5f;
@@ -156,6 +167,14 @@ namespace Shooter.Core
 
         public float CoverTopProbeHeight { get; }
 
+        public float CoverBackInputThreshold { get; }
+
+        public float CoverSideInputDeadZone { get; }
+
+        public float CoverTopProbeInset { get; }
+
+        public float CoverEdgeProbeSlack { get; }
+
         // 上の端からつかまったときに少し下から始めるのは、つかまった瞬間に上の端を越えて降り直さないため。
         public float LadderTopEntryDepth { get; }
 
@@ -224,7 +243,11 @@ namespace Shooter.Core
             float coverMinWallHeight = DefaultCoverMinWallHeight,
             float coverProbeHeight = DefaultCoverProbeHeight,
             float coverUpperProbeHeight = DefaultCoverUpperProbeHeight,
-            float coverTopProbeHeight = DefaultCoverTopProbeHeight)
+            float coverTopProbeHeight = DefaultCoverTopProbeHeight,
+            float coverBackInputThreshold = DefaultCoverBackInputThreshold,
+            float coverSideInputDeadZone = DefaultCoverSideInputDeadZone,
+            float coverTopProbeInset = DefaultCoverTopProbeInset,
+            float coverEdgeProbeSlack = DefaultCoverEdgeProbeSlack)
         {
             if (!(walkSpeed >= 0f) || float.IsInfinity(walkSpeed))
             {
@@ -349,6 +372,22 @@ namespace Shooter.Core
                     "coverTopProbeHeight must be finite, positive and not below coverProbeHeight and coverUpperProbeHeight");
             }
 
+            if (!(coverBackInputThreshold >= -1f && coverBackInputThreshold <= 0f))
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(coverBackInputThreshold), coverBackInputThreshold, "coverBackInputThreshold must be between -1 and 0");
+            }
+
+            // 1 以上ではスティックをいっぱいに倒しても横の入力にならず、覗く向きを変えられない。
+            if (!(coverSideInputDeadZone >= 0f && coverSideInputDeadZone < 1f))
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(coverSideInputDeadZone), coverSideInputDeadZone, "coverSideInputDeadZone must be at least 0 and below 1");
+            }
+
+            SpecGuard.NonNegativeFinite(coverTopProbeInset, nameof(coverTopProbeInset));
+            SpecGuard.NonNegativeFinite(coverEdgeProbeSlack, nameof(coverEdgeProbeSlack));
+
             SpecGuard.NonNegativeFinite(ladderTopEntryDepth, nameof(ladderTopEntryDepth));
             if (!(ladderMinApproachDot >= -1f && ladderMinApproachDot <= 1f))
             {
@@ -406,6 +445,10 @@ namespace Shooter.Core
             CoverProbeHeight = coverProbeHeight;
             CoverUpperProbeHeight = coverUpperProbeHeight;
             CoverTopProbeHeight = coverTopProbeHeight;
+            CoverBackInputThreshold = coverBackInputThreshold;
+            CoverSideInputDeadZone = coverSideInputDeadZone;
+            CoverTopProbeInset = coverTopProbeInset;
+            CoverEdgeProbeSlack = coverEdgeProbeSlack;
             LadderTopEntryDepth = ladderTopEntryDepth;
             LadderMinApproachDot = ladderMinApproachDot;
             LadderMinApproachSpeed = ladderMinApproachSpeed;

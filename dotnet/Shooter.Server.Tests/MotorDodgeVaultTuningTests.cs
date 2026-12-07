@@ -142,7 +142,7 @@ namespace Shooter.Server.Tests
             var parkourBytes = (1 + (2 * 4)) + (1 + (4 * 4)) + (1 + (5 * 4) + 1) + (1 + (4 * 4)) + (2 * 4);
             var slideZiplineBytes = (6 * 4) + (4 * 4);
             var traversalBytes = (3 * 4) + 4 + 4 + 4 + 4 + (3 * 4) + 4 + (3 * 4) + 1 + (4 * 4) + (4 * 4) + parkourBytes + slideZiplineBytes;
-            var motorStart = bytes.Length - knockbackBytes - 4 - traversalBytes - ((29 + 6 + 6 + 3 + 1 + 6) * 4) - carryLoadBytes;
+            var motorStart = bytes.Length - knockbackBytes - 4 - traversalBytes - ((33 + 6 + 6 + 3 + 1 + 6) * 4) - carryLoadBytes;
             var vaultSpeed = motorStart + (14 * 4);
             Assert.That(BitConverter.ToSingle(bytes, vaultSpeed), Is.EqualTo(MotorSpec.DefaultVaultSpeed), "the offset points at the vault speed");
             BitConverter.TryWriteBytes(new Span<byte>(bytes, vaultSpeed, 4), 0f);

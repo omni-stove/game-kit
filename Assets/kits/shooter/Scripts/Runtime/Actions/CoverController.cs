@@ -23,12 +23,6 @@ namespace Shooter.Runtime
 
         private const string LogTag = CoverState.LogTag;
 
-        // 壁の上端を下ろす Ray で探すとき、当たった面から壁の内側へ入れる距離 (m)。面ちょうどだと上端の角を外すことがある。
-        private const float TopProbeInset = 0.02f;
-
-        // 端の検査の Ray を、壁までの距離よりこれだけ長く飛ばす (m)。壁がわずかに凹凸していても続いていると見なす。
-        private const float EdgeProbeSlack = 0.3f;
-
         // 自分の体を除いて最も近い命中を選ぶための一時バッファ。毎フレームの確保を避ける。
         private const int MaxCastHits = 16;
 
@@ -485,7 +479,7 @@ namespace Shooter.Runtime
             {
                 var right = CoverProbe.RightAlong(flatNormal.ToNumerics()).ToUnity();
                 var into = -flatNormal;
-                var reach = hit.distance + EdgeProbeSlack;
+                var reach = hit.distance + _state.Spec.CoverEdgeProbeSlack;
                 wallOnLeft = TryCast(origin - (right * CoverProbe.EdgeProbeDistance), into, reach, out _);
                 wallOnRight = TryCast(origin + (right * CoverProbe.EdgeProbeDistance), into, reach, out _);
             }
@@ -503,7 +497,7 @@ namespace Shooter.Runtime
         // 当たった壁のコライダーだけに、上から下ろした Ray を当てて上端を測る。始点が壁の中 (それより高い壁) なら当たらないので上限の高さとする。
         private float MeasureTopHeight(RaycastHit hit, float feetY)
         {
-            var inset = hit.point - (Flatten(hit.normal) * TopProbeInset);
+            var inset = hit.point - (Flatten(hit.normal) * _state.Spec.CoverTopProbeInset);
             var topProbeHeight = _state.Spec.CoverTopProbeHeight;
             var start = new Vector3(inset.x, feetY + topProbeHeight, inset.z);
             var ray = new Ray(start, Vector3.down);

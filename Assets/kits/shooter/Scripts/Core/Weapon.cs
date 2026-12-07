@@ -13,15 +13,12 @@ namespace Shooter.Core
 
         public event Action AmmoTypeSwitched;
 
-        // 予備弾を持ち物から出し入れする武器で、持ち物が変わったとき (弾薬を拾った・捨てた・同じ弾薬の別の武器が使った) に呼ぶ
         public event Action ReserveAmmoChanged;
 
-        // 撃てた 1 発が詰まらせたときに、Fired のあとで呼ぶ
         public event Action Jammed;
 
         public event Action JamClearStarted;
 
-        // 解除し終えてまた撃てるようになったとき
         public event Action JamCleared;
 
         private readonly IJamRoll _jamRoll;
@@ -101,7 +98,6 @@ namespace Shooter.Core
             }
         }
 
-        // ammo.jam が無いかルールの Jam が Off なら null。
         public WeaponJamState Jam { get; }
 
         public bool IsJammed => Jam != null && Jam.IsJammed;

@@ -70,17 +70,36 @@ namespace Shooter.Core.Tests
         }
 
         [Test]
-        public void ALongStepFiresOneRoundAndTheRestFollowAtTheRoundInterval()
+        public void ALongStepFiresEveryRoundThatCameDueInIt()
         {
-            var trigger = TriggerModels.For(Trigger(FireMode.Semi, rounds: 4));
+            var trigger = TriggerModels.For(Trigger(FireMode.Semi, rounds: 5));
 
             Assert.That(trigger.Press(), Is.EqualTo(1));
-            Assert.That(trigger.Tick(_roundInterval * 3f), Is.EqualTo(1), "one round per step");
-            Assert.That(trigger.Tick(_roundInterval / 2f), Is.EqualTo(0), "the extra time is not carried over");
-            Assert.That(trigger.Tick(_roundInterval / 2f), Is.EqualTo(1));
+            Assert.That(trigger.Tick(_roundInterval * 2.5f), Is.EqualTo(2));
+            Assert.That(trigger.Tick(_roundInterval / 4f), Is.EqualTo(0));
+            Assert.That(trigger.Tick(_roundInterval / 4f), Is.EqualTo(1), "the half interval left over from the long step brings this round forward");
             Assert.That(trigger.Tick(_roundInterval), Is.EqualTo(1));
             Assert.That(trigger.Tick(_fireInterval), Is.EqualTo(0));
             Assert.That(trigger.Press(), Is.EqualTo(1));
+        }
+
+        // 0.05 秒の間隔は 30fps の刻み (1/30 秒) で割り切れない。
+        [TestCase(1f / 30f)]
+        [TestCase(1f / 60f)]
+        public void FiresAsManyRoundsASecondAtAnyFrameRate(float frameSeconds)
+        {
+            var trigger = new BurstTrigger(new BurstSpec(30, 0.05f), new SemiTrigger(_fireInterval));
+            Assert.That(trigger.Press(), Is.EqualTo(1));
+
+            // 押した弾を数えず 1 フレーム後から 1 秒数えるのは、数える範囲の両端が弾を撃つ時刻と重ならないようにするため。
+            var shots = 0;
+            var frames = (int)Math.Round(1f / frameSeconds) + 1;
+            for (var i = 0; i < frames; i++)
+            {
+                shots += trigger.Tick(frameSeconds);
+            }
+
+            Assert.That(shots, Is.EqualTo(20));
         }
 
         [Test]

@@ -164,6 +164,10 @@ namespace Shooter.Core
         public const string CoverProbeHeightItem = "coverProbeHeight";
         public const string CoverUpperProbeHeightItem = "coverUpperProbeHeight";
         public const string CoverTopProbeHeightItem = "coverTopProbeHeight";
+        public const string CoverBackInputThresholdItem = "coverBackInputThreshold";
+        public const string CoverSideInputDeadZoneItem = "coverSideInputDeadZone";
+        public const string CoverTopProbeInsetItem = "coverTopProbeInset";
+        public const string CoverEdgeProbeSlackItem = "coverEdgeProbeSlack";
         public const string LadderTopEntryDepthItem = "ladderTopEntryDepth";
         public const string LadderMinApproachDotItem = "ladderMinApproachDot";
         public const string LadderMinApproachSpeedItem = "ladderMinApproachSpeed";
@@ -256,6 +260,7 @@ namespace Shooter.Core
             CoverMaxEnterDistanceItem, CoverMaxEnterAngleDegreesItem, CoverLowWallHeightItem, CoverPeekSideDistanceItem,
             CoverEnterSecondsItem, CoverBackHoldSecondsItem, CoverPeekSlideSecondsItem, CoverEnterSpeedItem,
             CoverMinWallHeightItem, CoverProbeHeightItem, CoverUpperProbeHeightItem, CoverTopProbeHeightItem,
+            CoverBackInputThresholdItem, CoverSideInputDeadZoneItem, CoverTopProbeInsetItem, CoverEdgeProbeSlackItem,
             LadderTopEntryDepthItem, LadderMinApproachDotItem, LadderMinApproachSpeedItem,
             WalkForwardScaleItem, WalkBackwardScaleItem, WalkSideScaleItem, SprintForwardScaleItem, SprintBackwardScaleItem, SprintSideScaleItem,
             CarryWeightSourceItem, CarryMultiplierSourceItem, CarryFreeWeightItem, CarrySpeedLossPerKgItem, CarryMinWeightMultiplierItem,
@@ -721,6 +726,10 @@ namespace Shooter.Core
             writer.Float(CoverProbeHeightItem, motor.CoverProbeHeight);
             writer.Float(CoverUpperProbeHeightItem, motor.CoverUpperProbeHeight);
             writer.Float(CoverTopProbeHeightItem, motor.CoverTopProbeHeight);
+            writer.Float(CoverBackInputThresholdItem, motor.CoverBackInputThreshold);
+            writer.Float(CoverSideInputDeadZoneItem, motor.CoverSideInputDeadZone);
+            writer.Float(CoverTopProbeInsetItem, motor.CoverTopProbeInset);
+            writer.Float(CoverEdgeProbeSlackItem, motor.CoverEdgeProbeSlack);
             writer.Float(LadderTopEntryDepthItem, motor.LadderTopEntryDepth);
             writer.Float(LadderMinApproachDotItem, motor.LadderMinApproachDot);
             writer.Float(LadderMinApproachSpeedItem, motor.LadderMinApproachSpeed);
@@ -1389,7 +1398,11 @@ namespace Shooter.Core
                         fields.ReadFloat(CoverMinWallHeightItem, dm.CoverMinWallHeight),
                         fields.ReadFloat(CoverProbeHeightItem, dm.CoverProbeHeight),
                         fields.ReadFloat(CoverUpperProbeHeightItem, dm.CoverUpperProbeHeight),
-                        fields.ReadFloat(CoverTopProbeHeightItem, dm.CoverTopProbeHeight)),
+                        fields.ReadFloat(CoverTopProbeHeightItem, dm.CoverTopProbeHeight),
+                        fields.ReadFloat(CoverBackInputThresholdItem, dm.CoverBackInputThreshold),
+                        fields.ReadFloat(CoverSideInputDeadZoneItem, dm.CoverSideInputDeadZone),
+                        fields.ReadFloat(CoverTopProbeInsetItem, dm.CoverTopProbeInset),
+                        fields.ReadFloat(CoverEdgeProbeSlackItem, dm.CoverEdgeProbeSlack)),
                     new StanceGeometry(
                         fields.ReadFloat(StandingHeightItem, ds.Standing.Height),
                         fields.ReadFloat(StandingCenterYItem, ds.Standing.CenterY),

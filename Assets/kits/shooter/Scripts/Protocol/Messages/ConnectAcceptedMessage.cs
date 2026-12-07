@@ -8,7 +8,7 @@ namespace Shooter.Protocol
     // 起動したかを知らないので、自分の持つ既定値で予測すると片方だけ変えたときに毎 tick ずれるため。
     public sealed class ConnectAcceptedMessage : IMessage
     {
-        public const byte CurrentVersion = 15;
+        public const byte CurrentVersion = 16;
 
         // .NET のサーバーの既定と同じにする。
         public const float DefaultKillPlaneY = -50f;
@@ -232,6 +232,10 @@ namespace Shooter.Protocol
             writer.WriteSingle(motor.CoverProbeHeight);
             writer.WriteSingle(motor.CoverUpperProbeHeight);
             writer.WriteSingle(motor.CoverTopProbeHeight);
+            writer.WriteSingle(motor.CoverBackInputThreshold);
+            writer.WriteSingle(motor.CoverSideInputDeadZone);
+            writer.WriteSingle(motor.CoverTopProbeInset);
+            writer.WriteSingle(motor.CoverEdgeProbeSlack);
 
             var swim = settings.Swim;
             writer.WriteSingle(swim.Speed);
@@ -398,6 +402,10 @@ namespace Shooter.Protocol
             var coverProbeHeight = reader.ReadFiniteSingle("cover probe height");
             var coverUpperProbeHeight = reader.ReadFiniteSingle("cover upper probe height");
             var coverTopProbeHeight = reader.ReadFiniteSingle("cover top probe height");
+            var coverBackInputThreshold = reader.ReadFiniteSingle("cover back input threshold");
+            var coverSideInputDeadZone = reader.ReadFiniteSingle("cover side input dead zone");
+            var coverTopProbeInset = reader.ReadFiniteSingle("cover top probe inset");
+            var coverEdgeProbeSlack = reader.ReadFiniteSingle("cover edge probe slack");
             var swim = new float[3];
             for (var i = 0; i < swim.Length; i++)
             {
@@ -432,7 +440,8 @@ namespace Shooter.Protocol
                         motor[13], motor[14], motor[15], motor[16], motor[17], motor[18],
                         motor[19], motor[20], motor[21], motor[22], motor[23], motor[24], motor[25], motor[26], motor[27], motor[28],
                         leanSideOffset, leanAngleDegrees, leanSpeed, airJumps, airJumpSpeed, jumpGraceSeconds, coverEnterSpeed,
-                        coverMinWallHeight, coverProbeHeight, coverUpperProbeHeight, coverTopProbeHeight),
+                        coverMinWallHeight, coverProbeHeight, coverUpperProbeHeight, coverTopProbeHeight,
+                        coverBackInputThreshold, coverSideInputDeadZone, coverTopProbeInset, coverEdgeProbeSlack),
                     new Shooter.Core.StanceGeometry(stance[0], stance[1], stance[2], stance[3], stance[4], stance[5]),
                     new GameKit.World.CapsuleMoverSpec(slope, step, skin, layerMask),
                     new Shooter.Core.ProneSpec(prone[0], prone[1], prone[2], prone[3], prone[4], prone[5]),
