@@ -9,10 +9,10 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class MinHeapTests
     {
-        private static readonly int[] Ascending50 = { 10, 20, 30, 40, 50 };
-        private static readonly int[] TieOrder = { 8, 3, 7, 9 };
-        private static readonly int[] HeapOrder = { 9, 7, 3 };
-        private static readonly int[] ZeroToNine = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+        private static readonly int[] _ascending50 = { 10, 20, 30, 40, 50 };
+        private static readonly int[] _tieOrder = { 8, 3, 7, 9 };
+        private static readonly int[] _heapOrder = { 9, 7, 3 };
+        private static readonly int[] _zeroToNine ={ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
 
         [Test]
         public void PopsTheSmallestKeyFirst()
@@ -24,7 +24,7 @@ namespace GameKit.Core.Tests
             heap.Push(4f, 40);
             heap.Push(2f, 20);
 
-            Assert.That(Drain(heap), Is.EqualTo(Ascending50));
+            Assert.That(Drain(heap), Is.EqualTo(_ascending50));
             Assert.That(heap.Count, Is.Zero);
         }
 
@@ -48,7 +48,7 @@ namespace GameKit.Core.Tests
             heap.Push(0f, 8);
 
             Assert.That(heap.TieByValue, Is.True);
-            Assert.That(Drain(heap), Is.EqualTo(TieOrder));
+            Assert.That(Drain(heap), Is.EqualTo(_tieOrder));
         }
 
         // 値で並べないヒープは、同じキーを入れた順ではなくヒープの並びで返す。経路や流れの向きをこれまでと同じにするため、この並びを保つ。
@@ -61,7 +61,7 @@ namespace GameKit.Core.Tests
             heap.Push(1f, 7);
 
             Assert.That(heap.TieByValue, Is.False);
-            Assert.That(Drain(heap), Is.EqualTo(HeapOrder));
+            Assert.That(Drain(heap), Is.EqualTo(_heapOrder));
         }
 
         [Test]
@@ -87,7 +87,7 @@ namespace GameKit.Core.Tests
             }
 
             Assert.That(heap.Count, Is.EqualTo(10));
-            Assert.That(Drain(heap), Is.EqualTo(ZeroToNine));
+            Assert.That(Drain(heap), Is.EqualTo(_zeroToNine));
         }
 
         [Test]
