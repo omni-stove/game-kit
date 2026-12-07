@@ -204,9 +204,9 @@ namespace Arena.Tests
             Assert.That(started, Is.SameAs(_bootstrap.Game));
             Assert.That(screen.IsVisible, Is.False, "the screen closes for the match");
             Assert.That(_bootstrap.Game.State, Is.EqualTo(GameKit.Core.GameModeState.Playing));
-            Assert.That(_bootstrap.Game.First.Health.Max, Is.EqualTo(500), "the nimble frame takes 100 from the 600 of the base stats");
-            Assert.That(_bootstrap.Game.RobotSpecOf(Game.FirstId).Id, Is.EqualTo(RobotCatalog.BastionId), "the robot id only picks the look");
-            Assert.That(_bootstrap.Game.RobotSpecOf(Game.SecondId).Id, Is.EqualTo(RobotCatalog.BastionId), "the first round of tournament.json");
+            Assert.That(_bootstrap.Game.First().Health.Max, Is.EqualTo(500), "the nimble frame takes 100 from the 600 of the base stats");
+            Assert.That(_bootstrap.Game.RobotSpecOf(DuelSeats.FirstId).Id, Is.EqualTo(RobotCatalog.BastionId), "the robot id only picks the look");
+            Assert.That(_bootstrap.Game.RobotSpecOf(DuelSeats.SecondId).Id, Is.EqualTo(RobotCatalog.BastionId), "the first round of tournament.json");
             Assert.That(_bootstrap.Game.Stage.Spec.Id, Is.EqualTo(StageSpec.OpenId));
             Assert.That(_bootstrap.Stage.Fits(_bootstrap.Game), Is.True);
             Assert.That(ArenaSignals.LocalRobot.HasValue, Is.True);
@@ -227,7 +227,7 @@ namespace Arena.Tests
             Assert.That(_bootstrap.Editor.ChoicesIn(PartSlot.Legs), Has.Count.EqualTo(1));
 
             _bootstrap.StartMatch();
-            Defeat(_bootstrap.Game, Game.SecondId);
+            Defeat(_bootstrap.Game, DuelSeats.SecondId);
 
             Assert.That(_bootstrap.Phase, Is.EqualTo(ArenaPhase.Result));
             Assert.That(decided, Is.Not.Null);
@@ -255,7 +255,7 @@ namespace Arena.Tests
             var content = _bootstrap.ReadContent(problems);
             _bootstrap.Open(content, _bootstrap.LoadCareer(content, storage, problems));
             _bootstrap.StartMatch();
-            Defeat(_bootstrap.Game, Game.SecondId);
+            Defeat(_bootstrap.Game, DuelSeats.SecondId);
 
             var again = new GameObject("ArenaBootstrapAgain").AddComponent<Bootstrap>();
             _made.Add(again.gameObject);
@@ -263,7 +263,7 @@ namespace Arena.Tests
 
             Assert.That(problems, Is.Empty);
             Assert.That(career.Progress.Cleared, Is.EqualTo(1));
-            Assert.That(career.NextRound.RobotId, Is.EqualTo(RobotCatalog.SwiftId));
+            Assert.That(career.NextRound.Opponents[0], Is.EqualTo(RobotCatalog.SwiftId));
             Assert.That(career.NextRound.StageId, Is.EqualTo(StageSpec.PillarsId));
             Assert.That(career.Owned.Owns(PartCatalog.GlideLegsId), Is.True);
         }
@@ -278,7 +278,7 @@ namespace Arena.Tests
             _bootstrap.RoundDecided += result => decided = result;
 
             _bootstrap.StartMatch();
-            Defeat(_bootstrap.Game, Game.FirstId);
+            Defeat(_bootstrap.Game, DuelSeats.FirstId);
 
             Assert.That(decided.Outcome, Is.EqualTo(TournamentOutcome.Retry));
             Assert.That(decided.RewardPartId, Is.Empty);
@@ -296,8 +296,11 @@ namespace Arena.Tests
             _bootstrap.RoundDecided += result => decided = result;
 
             _bootstrap.StartMatch();
-            Assert.That(_bootstrap.Game.Stage.Spec.Id, Is.EqualTo(StageSpec.PillarsId), "the last round is on the pillars");
-            Defeat(_bootstrap.Game, Game.SecondId);
+            Assert.That(_bootstrap.Game.Stage.Spec.Id, Is.EqualTo(StageSpec.CrossfireId), "the last round is the two on two");
+            Assert.That(_bootstrap.Game.Robots, Has.Count.EqualTo(4));
+            Assert.That(_bootstrap.Stage.Fits(_bootstrap.Game), Is.True, "the stage is built with a robot for each entrant");
+            Assert.That(_bootstrap.LocalRobotId, Is.EqualTo(Career.PlayerRobotId));
+            Defeat(_bootstrap.Game, 2, 3);
 
             Assert.That(decided.Outcome, Is.EqualTo(TournamentOutcome.Champion));
             Assert.That(_bootstrap.Career.Progress.IsChampion, Is.True);
@@ -306,7 +309,8 @@ namespace Arena.Tests
             _bootstrap.StartMatch();
 
             Assert.That(_bootstrap.Career.Progress.Cleared, Is.Zero);
-            Assert.That(_bootstrap.Game.RobotSpecOf(Game.SecondId).Id, Is.EqualTo(tournament.Rounds[0].RobotId));
+            Assert.That(_bootstrap.Game.Robots, Has.Count.EqualTo(2));
+            Assert.That(_bootstrap.Game.RobotSpecOf(DuelSeats.SecondId).Id, Is.EqualTo(tournament.Rounds[0].Opponents[0]));
             Assert.That(_bootstrap.Game.Stage.Spec.Id, Is.EqualTo(tournament.Rounds[0].StageId), "the stage is rebuilt for the round");
             Assert.That(_bootstrap.Stage.Fits(_bootstrap.Game), Is.True);
         }
@@ -356,7 +360,7 @@ namespace Arena.Tests
             _bootstrap.Open(content, _bootstrap.LoadCareer(content, storage, problems));
 
             _bootstrap.StartMatch();
-            Defeat(_bootstrap.Game, Game.SecondId);
+            Defeat(_bootstrap.Game, DuelSeats.SecondId);
 
             Assert.That(storage.Files.ContainsKey("game-parts"), Is.True);
             Assert.That(storage.Files.ContainsKey("game-progress"), Is.True);
@@ -401,7 +405,7 @@ namespace Arena.Tests
             var career = _bootstrap.LoadCareer(_bootstrap.ReadContent(problems), null, problems);
             Assert.That(problems, Is.Empty);
             Assert.That(career.Tournament.Rounds, Has.Count.EqualTo(1));
-            Assert.That(career.NextRound.RobotId, Is.EqualTo(RobotCatalog.SwiftId));
+            Assert.That(career.NextRound.Opponents[0], Is.EqualTo(RobotCatalog.SwiftId));
             Assert.That(career.Owned.Owns(PartCatalog.GlideLegsId), Is.True);
             Assert.That(career.Owned.Loadout, Is.SameAs(OwnedParts.Starter.Loadout), "the loadout left out is the built-in one");
         }
@@ -486,10 +490,26 @@ namespace Arena.Tests
             var game = _bootstrap.CreateGame(Content.Default, new TournamentRound(RobotCatalog.SwiftId, StageSpec.PillarsId), problems);
 
             Assert.That(problems, Is.Empty);
-            Assert.That(game.RobotSpecOf(Game.FirstId).Id, Is.EqualTo(RobotCatalog.BastionId));
-            Assert.That(game.RobotSpecOf(Game.SecondId).Id, Is.EqualTo(RobotCatalog.SwiftId));
+            Assert.That(game.RobotSpecOf(DuelSeats.FirstId).Id, Is.EqualTo(RobotCatalog.BastionId));
+            Assert.That(game.RobotSpecOf(DuelSeats.SecondId).Id, Is.EqualTo(RobotCatalog.SwiftId));
             Assert.That(game.Stage.Spec.Id, Is.EqualTo(StageSpec.PillarsId));
             Assert.Throws<ArgumentNullException>(() => _bootstrap.CreateGame(Content.Default, null, problems));
+        }
+
+        [Test]
+        public void ARoundWithAlliesPutsThePickedRobotFirstAndTheAlliesOnItsTeam()
+        {
+            var problems = new List<string>();
+
+            var game = _bootstrap.CreateGame(Content.Default, Tournament.Default.Rounds[2], problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(game.Robots, Has.Count.EqualTo(4));
+            Assert.That(game.RobotSpecOf(Career.PlayerRobotId).Id, Is.EqualTo(RobotCatalog.BastionId));
+            Assert.That(game.SideOf(Career.PlayerRobotId), Is.EqualTo(Career.PlayerSide));
+            Assert.That(game.SideOf(1), Is.EqualTo(Career.PlayerSide), "the ally comes right after the player");
+            Assert.That(game.AreEnemies(Career.PlayerRobotId, 2), Is.True);
+            Assert.That(game.AreEnemies(Career.PlayerRobotId, 3), Is.True);
         }
 
         [Test]
@@ -502,7 +522,7 @@ namespace Arena.Tests
 
             var game = _bootstrap.CreateGame(Content.Default, Tournament.Default.Rounds[1], problems);
 
-            Assert.That(game.RobotSpecOf(Game.FirstId).Id, Is.EqualTo(RobotCatalog.Default.Robots[0].Id));
+            Assert.That(game.RobotSpecOf(DuelSeats.FirstId).Id, Is.EqualTo(RobotCatalog.Default.Robots[0].Id));
             Assert.That(problems, Is.EqualTo(new[] { Log.PickMissing(Bootstrap.RobotKind, "robot.gone", RobotCatalog.Default.Robots[0].Id) }));
         }
 
@@ -518,8 +538,8 @@ namespace Arena.Tests
             var game = _bootstrap.CreateGame(content, tournament.Rounds[0], problems);
 
             Assert.That(tournament.Rounds, Has.Count.EqualTo(1));
-            Assert.That(game.RobotSpecOf(Game.FirstId).Id, Is.EqualTo("robot.only"));
-            Assert.That(game.RobotSpecOf(Game.SecondId).Id, Is.EqualTo("robot.only"));
+            Assert.That(game.RobotSpecOf(DuelSeats.FirstId).Id, Is.EqualTo("robot.only"));
+            Assert.That(game.RobotSpecOf(DuelSeats.SecondId).Id, Is.EqualTo("robot.only"));
             Assert.That(problems, Has.Count.EqualTo(2), "the kit tournament and the kit robot are not in the game's JSON");
             Assert.Throws<ArgumentNullException>(() => Bootstrap.PickRobot(null, "robot.only", 0, problems));
         }
@@ -535,7 +555,7 @@ namespace Arena.Tests
             _bootstrap.Opponent = null;
             Assert.That(_bootstrap.Opponent, Is.InstanceOf<BrainOpponent>());
             var game = LookTests.Duel(StageSpec.OpenId);
-            var frame = IdleOpponent.Instance.Drive(game, Game.SecondId, 0.02f);
+            var frame = IdleOpponent.Instance.Drive(game, DuelSeats.SecondId, 0.02f);
             Assert.That(frame.Move, Is.EqualTo(System.Numerics.Vector2.Zero));
             Assert.That(frame.Jump || frame.Dash || frame.FireGun || frame.FireBomb || frame.FirePod, Is.False);
         }
@@ -547,19 +567,43 @@ namespace Arena.Tests
             var game = LookTests.Duel(StageSpec.OpenId);
             game.Start();
 
-            opponent.Drive(game, Game.SecondId, 0.02f);
+            opponent.Drive(game, DuelSeats.SecondId, 0.02f);
             var brain = opponent.Brain;
 
-            Assert.That(brain.RobotId, Is.EqualTo(Game.SecondId));
+            Assert.That(brain.RobotId, Is.EqualTo(DuelSeats.SecondId));
             Assert.That(brain.Tree, Is.Not.Null);
-            opponent.Drive(game, Game.SecondId, 0.02f);
+            opponent.Drive(game, DuelSeats.SecondId, 0.02f);
             Assert.That(opponent.Brain, Is.SameAs(brain), "the same match keeps its brain");
 
             var next = LookTests.Duel(StageSpec.PillarsId);
             next.Start();
-            opponent.Drive(next, Game.SecondId, 0.02f);
+            opponent.Drive(next, DuelSeats.SecondId, 0.02f);
             Assert.That(opponent.Brain, Is.Not.SameAs(brain), "a new match gets a new brain");
-            Assert.Throws<ArgumentNullException>(() => opponent.Drive(null, Game.SecondId, 0.02f));
+            Assert.That(opponent.BrainOf(DuelSeats.SecondId), Is.SameAs(opponent.Brain));
+            Assert.Throws<ArgumentNullException>(() => opponent.Drive(null, DuelSeats.SecondId, 0.02f));
+        }
+
+        [Test]
+        public void TheBrainOpponentKeepsABrainForEachRobotItMoves()
+        {
+            var opponent = new BrainOpponent(7);
+            var game = _bootstrap.CreateGame(Content.Default, Tournament.Default.Rounds[2], new List<string>());
+            game.Start();
+
+            for (var id = 1; id < game.Robots.Count; id++)
+            {
+                opponent.Drive(game, id, 0.02f);
+            }
+
+            Assert.That(opponent.BrainOf(Career.PlayerRobotId), Is.Null, "the player's robot is left to the controls");
+            for (var id = 1; id < game.Robots.Count; id++)
+            {
+                Assert.That(opponent.BrainOf(id).RobotId, Is.EqualTo(id));
+                Assert.That(game.AreEnemies(id, opponent.BrainOf(id).Opponent.Id), Is.True, "each brain takes on an enemy");
+            }
+
+            Assert.That(opponent.BrainOf(1), Is.Not.SameAs(opponent.BrainOf(2)));
+            Assert.That(opponent.Brain, Is.SameAs(opponent.BrainOf(game.Robots.Count - 1)));
         }
 
         [Test]
@@ -620,12 +664,16 @@ namespace Arena.Tests
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        // 決着は Game の体力からしか決まらないので、負かす機体の体力を空にして 1 刻み進める。
-        private static void Defeat(Game game, int robotId)
+        // 決着は Game の体力からしか決まらないので、負かす陣営の機体の体力を空にして 1 刻み進める。
+        private static void Defeat(Game game, params int[] robotIds)
         {
-            var health = game.RobotOf(robotId).Health;
-            health.TakeDamage(health.Max);
-            game.Step(InputFrame.None, InputFrame.None, 0.02f);
+            foreach (var robotId in robotIds)
+            {
+                var health = game.RobotOf(robotId).Health;
+                health.TakeDamage(health.Max);
+            }
+
+            game.Step(new InputFrame[game.Robots.Count], 0.02f);
             Assert.That(game.State, Is.EqualTo(GameKit.Core.GameModeState.Ended));
         }
 

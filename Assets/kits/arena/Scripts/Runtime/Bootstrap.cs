@@ -88,6 +88,7 @@ namespace Arena.Runtime
 
         private IOpponentDriver _opponent;
         private BrainOpponent _brain;
+        private InputFrame[] _inputs;
         private AudioSource _audio;
         private ISaveStorage _storage;
         private SaveBundle _partsSaves;
@@ -150,10 +151,10 @@ namespace Arena.Runtime
         // 入れておくと、組み替えで組を決めたときに勝ち抜き戦でなくこの対戦を始める。起動の引数 -mode server か -mode client から入る。
         public NetRequest OnlineRequest { get; set; }
 
-        // 手元の機体。対戦に入った側では 2 機目になる。
-        public int LocalRobotId => _net != null ? _net.LocalRobotId : Game.FirstId;
+        // 手元の機体。勝ち抜き戦では参加の一覧の 1 番目、対戦に入った側では NetSeats.GuestRobotId になる。
+        public int LocalRobotId => _net != null ? _net.LocalRobotId : Career.PlayerRobotId;
 
-        // 2 機目を動かす差し込み口。空なら Brain が動かし、null を入れると Brain に戻る。
+        // 手元の機体のほか (相手と味方) を動かす差し込み口。空なら Brain が動かし、null を入れると Brain に戻る。
         public IOpponentDriver Opponent
         {
             get => _opponent ?? (_brain ??= new BrainOpponent(_opponentSeed));
@@ -312,7 +313,7 @@ namespace Arena.Runtime
             return _inputActions.Resolve(() => Resources.Load<TextAsset>(ResourcePaths.InputActionsPath));
         }
 
-        // 選んだ機体で round の試合を作る。シーンの組み立てで、Play の最初の試合と同じステージと機体を置くために使う。
+        // 選んだ機体で round の試合を作る。シーンの組み立てで、Play の最初の試合と同じステージと機体 (味方と相手も) を置くために使う。
         public Game CreateGame(Content content, TournamentRound round, ICollection<string> problems)
         {
             if (round == null)
@@ -320,7 +321,7 @@ namespace Arena.Runtime
                 throw new ArgumentNullException(nameof(round));
             }
 
-            return new Game(content, PickRobot(content, _firstRobotId, 0, problems), round.RobotId, round.StageId);
+            return new Game(content, round.EntrantsWith(PickRobot(content, _firstRobotId, 0, problems), null), round.StageId);
         }
 
         // 所持と進み具合をセーブから読み、無いか読めなければ starter.json の所持と最初の回から始める。storage が null なら読み書きしない。
@@ -444,7 +445,7 @@ namespace Arena.Runtime
             Phase = ArenaPhase.Match;
             if (!ArenaSignals.LocalRobot.HasValue)
             {
-                ArenaSignals.LocalRobot.Publish(Game.First.Stats);
+                ArenaSignals.LocalRobot.Publish(Game.RobotOf(Career.PlayerRobotId).Stats);
             }
 
             Subscribe(Game);
@@ -696,16 +697,32 @@ namespace Arena.Runtime
                 return;
             }
 
-            var first = Controls.Read();
-            var second = Opponent.Drive(Game, Game.SecondId, deltaSeconds);
-            var released = ReleasesOf(Game.FirstId);
-            Game.Step(first, second, deltaSeconds);
-            if (ReleasesOf(Game.FirstId) > released)
+            var local = LocalRobotId;
+            var inputs = InputsFor(Game);
+            for (var i = 0; i < inputs.Length; i++)
+            {
+                inputs[i] = i == local ? Controls.Read() : Opponent.Drive(Game, i, deltaSeconds);
+            }
+
+            var released = ReleasesOf(local);
+            Game.Step(inputs, deltaSeconds);
+            if (ReleasesOf(local) > released)
             {
                 _sounds.Fire.Play(_audio);
             }
 
             _stage.Sync(Game, _camera);
+        }
+
+        // 毎フレーム作り直さないよう、機体の数が変わったときだけ作る。
+        private InputFrame[] InputsFor(Game game)
+        {
+            if (_inputs == null || _inputs.Length != game.Robots.Count)
+            {
+                _inputs = new InputFrame[game.Robots.Count];
+            }
+
+            return _inputs;
         }
 
         // 部屋を立てた側は NetMatch の中で Game を進めるので、手元の機体が撃ったかは前後の数で見る。入った側は届いた様子で表示する。
@@ -960,7 +977,7 @@ namespace Arena.Runtime
 
         private void OnEnded(Side? winner)
         {
-            (!winner.HasValue ? _sounds.Draw : winner.Value == Game.SideOf(Game.FirstId) ? _sounds.Won : _sounds.Lost).Play(_audio);
+            (!winner.HasValue ? _sounds.Draw : winner.Value == Career.PlayerSide ? _sounds.Won : _sounds.Lost).Play(_audio);
             Debug.Log(Log.Ended(winner, Game.ElapsedSeconds));
 
             var result = Career.Finish(winner);

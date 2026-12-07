@@ -30,6 +30,7 @@ namespace Arena.Core.Tests
             Assert.That(spec.RobotHeight, Is.EqualTo(expected.RobotHeight));
             Assert.That(spec.AirDashSeconds, Is.EqualTo(expected.AirDashSeconds));
             Assert.That(spec.CameraFitMargin, Is.EqualTo(expected.CameraFitMargin));
+            Assert.That(spec.FriendlyFire, Is.EqualTo(expected.FriendlyFire));
         }
 
         [Test]
@@ -126,6 +127,7 @@ namespace Arena.Core.Tests
                 Assert.That(stage.WallHeight, Is.EqualTo(want.WallHeight), want.Id);
                 Assert.That(stage.WallThickness, Is.EqualTo(want.WallThickness), want.Id);
                 Assert.That(stage.Spawns, Is.EqualTo(want.Spawns), want.Id);
+                Assert.That(stage.SpawnTeams, Is.EqualTo(want.SpawnTeams), want.Id);
                 Assert.That(stage.Obstacles, Has.Count.EqualTo(want.Obstacles.Count), want.Id);
                 for (var j = 0; j < want.Obstacles.Count; j++)
                 {
@@ -136,13 +138,16 @@ namespace Arena.Core.Tests
         }
 
         [Test]
-        public void TheShippedDataHoldsAStageWithoutObstaclesAndOneWithThem()
+        public void TheShippedDataHoldsAStageWithoutObstaclesOneWithThemAndOneForTwoOnTwo()
         {
             var stages = StageJson.Parse(File.ReadAllText(PathOf("stages.json")), "stages.json");
 
-            Assert.That(stages, Has.Count.EqualTo(2));
+            Assert.That(stages, Has.Count.EqualTo(3));
             Assert.That(stages[0].Obstacles, Is.Empty);
             Assert.That(stages[1].Obstacles, Is.Not.Empty);
+            Assert.That(stages[2].Id, Is.EqualTo(StageSpec.CrossfireId));
+            Assert.That(stages[2].CountSpawns(GameKit.Core.Team.Alpha), Is.EqualTo(2));
+            Assert.That(stages[2].CountSpawns(GameKit.Core.Team.Bravo), Is.EqualTo(2));
         }
 
         [Test]
@@ -162,11 +167,59 @@ namespace Arena.Core.Tests
                     () =>
                     {
                         var game = new Game(content, RobotCatalog.BastionId, RobotCatalog.SwiftId, stage.Id);
-                        _ = new Brain(game, Game.FirstId, 1);
-                        _ = new Brain(game, Game.SecondId, 2);
+                        _ = new Brain(game, DuelSeats.FirstId, 1);
+                        _ = new Brain(game, DuelSeats.SecondId, 2);
                     },
                     stage.Id);
             }
+        }
+
+        [Test]
+        public void TheTwoOnTwoRoundOfTheShippedTournamentPutsOneAllyAndTwoOpponentsAndTheTeamLeftStandingWins()
+        {
+            var content = ContentJson.Read(
+                Read("tuning.json"), Read("parts.json"), Read("robots.json"), Read("stages.json"), Read("behaviors.json"), new System.Collections.Generic.List<string>());
+            var tournament = TournamentJson.Parse(File.ReadAllText(PathOf("tournament.json")), "tournament.json", content);
+            var index = -1;
+            for (var i = 0; i < tournament.Rounds.Count; i++)
+            {
+                if (tournament.Rounds[i].Opponents.Count == 2)
+                {
+                    index = i;
+                }
+            }
+
+            Assert.That(index, Is.GreaterThanOrEqualTo(0), "the tournament has a two on two round");
+            var round = tournament.Rounds[index];
+            Assert.That(round.Allies, Has.Count.EqualTo(1));
+
+            var career = new Career(content, tournament, Career.FallbackOwned(content), new TournamentProgress(tournament, index));
+            var game = career.StartRound(RobotCatalog.BastionId);
+            game.Start();
+
+            Assert.That(game.Robots, Has.Count.EqualTo(4), "the player, one ally and two opponents");
+            Assert.That(game.SideOf(Career.PlayerRobotId), Is.EqualTo(GameKit.Core.Side.Alpha));
+            Assert.That(game.SideOf(1), Is.EqualTo(GameKit.Core.Side.Alpha));
+            Assert.That(game.RobotSpecOf(1).Id, Is.EqualTo(round.Allies[0]));
+            Assert.That(game.SideOf(2), Is.EqualTo(GameKit.Core.Side.Bravo));
+            Assert.That(game.SideOf(3), Is.EqualTo(GameKit.Core.Side.Bravo));
+            Assert.That(game.RobotSpecOf(2).Id, Is.EqualTo(round.Opponents[0]));
+            Assert.That(game.RobotSpecOf(3).Id, Is.EqualTo(round.Opponents[1]));
+
+            // 片方の陣営を 1 機ずつ倒す。1 機目の後はまだ続き、2 機目で残った陣営の勝ちになる。
+            var inputs = new InputFrame[game.Robots.Count];
+            var first = game.RobotOf(2).Health;
+            first.TakeDamage(first.Max);
+            game.Step(inputs, 0.0625f);
+            Assert.That(game.State, Is.EqualTo(GameKit.Core.GameModeState.Playing), "one opponent still stands");
+
+            var second = game.RobotOf(3).Health;
+            second.TakeDamage(second.Max);
+            game.Step(inputs, 0.0625f);
+
+            Assert.That(game.State, Is.EqualTo(GameKit.Core.GameModeState.Ended));
+            Assert.That(game.Winner, Is.EqualTo(GameKit.Core.Side.Alpha));
+            Assert.That(career.Finish(game.Winner).Outcome, Is.Not.EqualTo(TournamentOutcome.Retry));
         }
 
         [Test]
@@ -181,7 +234,8 @@ namespace Arena.Core.Tests
             Assert.That(tournament.Rounds, Has.Count.EqualTo(expected.Rounds.Count));
             for (var i = 0; i < expected.Rounds.Count; i++)
             {
-                Assert.That(tournament.Rounds[i].RobotId, Is.EqualTo(expected.Rounds[i].RobotId), "round " + i);
+                Assert.That(tournament.Rounds[i].Opponents, Is.EqualTo(expected.Rounds[i].Opponents), "round " + i);
+                Assert.That(tournament.Rounds[i].Allies, Is.EqualTo(expected.Rounds[i].Allies), "round " + i);
                 Assert.That(tournament.Rounds[i].StageId, Is.EqualTo(expected.Rounds[i].StageId), "round " + i);
                 Assert.That(tournament.Rounds[i].RewardPartId, Is.EqualTo(expected.Rounds[i].RewardPartId), "round " + i);
             }

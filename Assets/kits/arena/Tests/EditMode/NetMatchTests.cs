@@ -61,7 +61,7 @@ namespace Arena.Tests
             Assert.That(_bootstrap.Phase, Is.EqualTo(ArenaPhase.Connecting));
             Assert.That(_bootstrap.Net, Is.Not.Null);
             Assert.That(_bootstrap.Net.IsHost, Is.True);
-            Assert.That(_bootstrap.LocalRobotId, Is.EqualTo(Game.FirstId));
+            Assert.That(_bootstrap.LocalRobotId, Is.EqualTo(NetSeats.HostRobotId));
             Assert.That(transport.IsActive, Is.True);
             Assert.That(_bootstrap.Editor, Is.Null);
 
@@ -102,14 +102,15 @@ namespace Arena.Tests
             Assert.That(_bootstrap.Game, Is.SameAs(_bootstrap.Net.Game));
             Assert.That(_bootstrap.Game.State, Is.EqualTo(GameModeState.Playing));
             Assert.That(_bootstrap.Stage.Fits(_bootstrap.Game), Is.True);
-            Assert.That(guest.Game.RobotSpecOf(Game.FirstId).Id, Is.EqualTo(_bootstrap.FirstRobotId));
+            Assert.That(guest.Game.RobotSpecOf(NetSeats.HostRobotId).Id, Is.EqualTo(_bootstrap.FirstRobotId));
+            Assert.That(_bootstrap.Game.Robots, Has.Count.EqualTo(2), "an online match stays one on one");
 
-            var loser = _bootstrap.Game.Second.Health;
+            var loser = _bootstrap.Game.RobotOf(NetSeats.GuestRobotId).Health;
             loser.TakeDamage(loser.Max);
             Pump(guest, null, 3);
 
             Assert.That(_bootstrap.Phase, Is.EqualTo(ArenaPhase.Result));
-            Assert.That(decided, Is.EqualTo(Game.SideOf(Game.FirstId)));
+            Assert.That(decided, Is.EqualTo(Side.Alpha));
             Assert.That(guest.Winner, Is.EqualTo(decided));
             Assert.That(_bootstrap.Career.Progress.Cleared, Is.Zero, "an online match does not count toward the tournament");
         }
@@ -128,9 +129,9 @@ namespace Arena.Tests
             Pump(null, host, 30);
 
             Assert.That(_bootstrap.Phase, Is.EqualTo(ArenaPhase.Match));
-            Assert.That(_bootstrap.LocalRobotId, Is.EqualTo(Game.SecondId));
+            Assert.That(_bootstrap.LocalRobotId, Is.EqualTo(NetSeats.GuestRobotId));
             Assert.That(_bootstrap.Game.Stage.Spec.Id, Is.EqualTo(StageSpec.PillarsId), "the host picks the stage");
-            Assert.That(_bootstrap.Game.RobotSpecOf(Game.FirstId).Id, Is.EqualTo(RobotCatalog.SwiftId));
+            Assert.That(_bootstrap.Game.RobotSpecOf(NetSeats.HostRobotId).Id, Is.EqualTo(RobotCatalog.SwiftId));
             Assert.That(_bootstrap.Net.View.HasPose, Is.True);
             Assert.That(_bootstrap.Stage.Fits(_bootstrap.Game), Is.True);
 

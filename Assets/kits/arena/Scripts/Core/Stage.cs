@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Numerics;
+using GameKit.Core;
 using GameKit.World;
 
 namespace Arena.Core
@@ -71,6 +72,34 @@ namespace Arena.Core
 
             var spawn = Spec.Spawns[index];
             return new Vector3(spawn.X, lift, spawn.Y);
+        }
+
+        // 参加の一覧の並びで、機体ごとの足元の位置。陣営ごとに、その陣営の出る位置を書いた順に 1 機ずつ割り当てる。
+        public IReadOnlyList<Vector3> SpawnsFor(IReadOnlyList<Entrant> entrants, float lift)
+        {
+            if (entrants == null)
+            {
+                throw new ArgumentNullException(nameof(entrants));
+            }
+
+            var used = new Dictionary<Team, int>();
+            var spawns = new Vector3[entrants.Count];
+            for (var i = 0; i < spawns.Length; i++)
+            {
+                var team = entrants[i].Team;
+                used.TryGetValue(team, out var taken);
+                var index = Spec.SpawnIndexOf(team, taken);
+                if (index < 0)
+                {
+                    throw new ArgumentException(
+                        "stage '" + Spec.Id + "' has " + Spec.CountSpawns(team) + " spawns for " + team + ", too few for the robots of that team", nameof(entrants));
+                }
+
+                used[team] = taken + 1;
+                spawns[i] = SpawnOf(index, lift);
+            }
+
+            return spawns;
         }
 
         private static StageBox Add(WorldMapBuilder colliders, StageBox box)

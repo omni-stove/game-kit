@@ -7,7 +7,8 @@ namespace Arena.Core.Net
     // 部屋を立てた側が送る試合の様子。機体と弾は差分で、試合の状態・勝者・残り時間は小さいので毎回すべて送る。
     public sealed class ArenaSnapshot : DeltaSnapshot<ArenaSnapshot>
     {
-        public const int MaxRobots = 2;
+        // SnapshotList が数を 1 バイトで送り、ShotRow が撃った機体の id を 1 バイトで送るため。
+        public const int MaxRobots = byte.MaxValue;
 
         // SnapshotList が数を 1 バイトで送るため。
         public const int MaxShots = byte.MaxValue;
@@ -40,6 +41,12 @@ namespace Arena.Core.Net
             if (ids == null)
             {
                 throw new ArgumentNullException(nameof(ids));
+            }
+
+            // 機体は欠けると試合の見た目が変わるので、弾と違って黙って落とさずに断る。
+            if (game.Robots.Count > MaxRobots)
+            {
+                throw new ArgumentException("a snapshot carries at most " + MaxRobots + " robots, but the game has " + game.Robots.Count, nameof(game));
             }
 
             State = game.State;

@@ -12,6 +12,9 @@ namespace Arena.Core.Tests
         private const float _step = 1f / 60f;
         private const string _stageId = "stage.test";
 
+        // 定数配列を直接渡すと CA1861 になるので、欄に置く
+        private static readonly Team[] _oneOnTwo = { Team.Alpha, Team.Bravo, Team.Bravo };
+
         [Test]
         public void TheDefaultTreesPassTheCheck()
         {
@@ -128,17 +131,74 @@ namespace Arena.Core.Tests
         {
             var game = new Game(Content.Default, RobotCatalog.BastionId, RobotCatalog.SwiftId, StageSpec.OpenId);
 
-            Assert.Throws<ArgumentNullException>(() => new Brain(null, Game.FirstId, 1));
+            Assert.Throws<ArgumentNullException>(() => new Brain(null, DuelSeats.FirstId, 1));
             Assert.Throws<ArgumentOutOfRangeException>(() => new Brain(game, 5, 1));
-            Assert.That(new Brain(game, Game.SecondId, 1).Tree.Spec.Id, Is.EqualTo(Brain.SkirmisherId), "each robot thinks with the tree its behaviorId names");
-            Assert.That(new Brain(game, Game.FirstId, 1).Tree.Spec.Id, Is.EqualTo(Brain.BrawlerId));
+            Assert.That(new Brain(game, DuelSeats.SecondId, 1).Tree.Spec.Id, Is.EqualTo(Brain.SkirmisherId), "each robot thinks with the tree its behaviorId names");
+            Assert.That(new Brain(game, DuelSeats.FirstId, 1).Tree.Spec.Id, Is.EqualTo(Brain.BrawlerId));
+        }
+
+        [Test]
+        public void ItTakesOnTheLockedEnemyOrElseTheNearestOneStillStanding()
+        {
+            // 1 機目 (Alpha) の向かいに Bravo を 2 機置く。正面の 1 機が近く、斜めの 1 機は遠い。
+            var stage = new StageSpec(
+                _stageId,
+                null,
+                30f,
+                30f,
+                new[] { new Vector2(0f, -5f), new Vector2(0f, 5f), new Vector2(8f, 5f) },
+                spawnTeams: _oneOnTwo);
+            var trees = new[]
+            {
+                new BehaviorTreeSpec(Brain.BrawlerId, BehaviorNodeSpec.Action(Brain.Hold)),
+                new BehaviorTreeSpec(Brain.SkirmisherId, BehaviorNodeSpec.Action(Brain.Hold)),
+            };
+            var content = new Content(Spec.Default, PartCatalog.Default, RobotCatalog.Default, new[] { stage }, trees);
+            var game = new Game(
+                content,
+                new[]
+                {
+                    new Entrant(RobotCatalog.BastionId, Team.Alpha),
+                    new Entrant(RobotCatalog.SwiftId, Team.Bravo),
+                    new Entrant(RobotCatalog.SwiftId, Team.Bravo),
+                },
+                _stageId);
+            game.Start();
+            var brain = new Brain(game, 0, 1);
+            var bravo = new Brain(game, 1, 2);
+
+            Assert.That(brain.Opponent.Id, Is.EqualTo(1), "before a lock it takes the nearest enemy");
+            Assert.That(bravo.Opponent.Id, Is.EqualTo(0), "an enemy is never an ally");
+
+            // 斜めの 1 機を 1 機目へ歩かせ、ロックした正面の 1 機より近づける。
+            var walk = new InputFrame(new Vector2(0f, 1f), false, false, false, false, false);
+            for (var i = 0; i < 8; i++)
+            {
+                game.Step(new[] { InputFrame.None, InputFrame.None, walk }, _step);
+            }
+
+            var first = game.RobotOf(0);
+            Assert.That(first.TargetId, Is.EqualTo(1));
+            Assert.That(Vector3.Distance(game.RobotOf(2).Position, first.Position), Is.LessThan(Vector3.Distance(game.RobotOf(1).Position, first.Position)));
+            Assert.That(brain.Opponent.Id, Is.EqualTo(1), "it keeps to the locked enemy though another is nearer");
+
+            game.RobotOf(1).Health.TakeDamage(game.RobotOf(1).Health.Max);
+            Assert.That(brain.Opponent.Id, Is.EqualTo(2), "the locked enemy is down, so it takes the nearest one still standing");
+
+            for (var i = 0; i < 8; i++)
+            {
+                game.Step(new InputFrame[3], _step);
+            }
+
+            Assert.That(first.TargetId, Is.EqualTo(2), "the lock moves off the fallen enemy");
+            Assert.That(brain.Opponent.Id, Is.EqualTo(2));
         }
 
         [Test]
         public void ItDoesNothingBeforeTheMatchStartsAndRefusesABadStep()
         {
             var game = new Game(Content.Default, RobotCatalog.BastionId, RobotCatalog.SwiftId, StageSpec.OpenId);
-            var brain = new Brain(game, Game.FirstId, 1);
+            var brain = new Brain(game, DuelSeats.FirstId, 1);
 
             var frame = brain.Think(1f);
 
@@ -163,15 +223,15 @@ namespace Arena.Core.Tests
                 BehaviorNodeSpec.Action(Brain.Approach),
             });
             var game = Started(stage, root);
-            var brain = new Brain(game, Game.FirstId, 1);
-            var reach = ShotReach.Of(game.First.Stats.Gun, game.First.Mover.Center.Y);
+            var brain = new Brain(game, DuelSeats.FirstId, 1);
+            var reach = ShotReach.Of(game.First().Stats.Gun, game.First().Mover.Center.Y);
             Assert.That(Distance(game), Is.GreaterThan(reach));
 
             Run(game, brain, null, 1f);
 
             Assert.That(Distance(game), Is.LessThan(65f), "it closed in at walking speed");
-            Assert.That(game.First.Position.X, Is.EqualTo(0f).Within(1e-3f), "straight at the opponent");
-            Assert.That(game.Second.Position.Z, Is.EqualTo(35f).Within(1e-3f), "the opponent did not move");
+            Assert.That(game.First().Position.X, Is.EqualTo(0f).Within(1e-3f), "straight at the opponent");
+            Assert.That(game.Second().Position.Z, Is.EqualTo(35f).Within(1e-3f), "the opponent did not move");
 
             Run(game, brain, null, 5f);
 
@@ -185,7 +245,7 @@ namespace Arena.Core.Tests
             game.Start();
             var start = Distance(game);
 
-            Run(game, new Brain(game, Game.FirstId, 1), new Brain(game, Game.SecondId, 2), 1f);
+            Run(game, new Brain(game, DuelSeats.FirstId, 1), new Brain(game, DuelSeats.SecondId, 2), 1f);
 
             Assert.That(Distance(game), Is.LessThan(start - 4f));
         }
@@ -194,7 +254,7 @@ namespace Arena.Core.Tests
         public void ItFiresOnlyOnceLockedAndOnlyAsOftenAsTheGunIsReady()
         {
             var game = Started(TestStage(), BehaviorNodeSpec.Action(Brain.Fire, Args(Text(Brain.SlotArg, "gun"))));
-            var brain = new Brain(game, Game.FirstId, 1);
+            var brain = new Brain(game, DuelSeats.FirstId, 1);
             var fired = new List<float>();
 
             for (var i = 0; i < 180; i++)
@@ -203,14 +263,14 @@ namespace Arena.Core.Tests
                 Assert.That(frame.FireBomb || frame.FirePod, Is.False);
                 if (frame.FireGun)
                 {
-                    Assert.That(game.First.TargetId, Is.EqualTo(Game.SecondId), "it only fires at a locked opponent");
+                    Assert.That(game.First().TargetId, Is.EqualTo(DuelSeats.SecondId), "it only fires at a locked opponent");
                     fired.Add(i * _step);
                 }
 
                 game.Step(frame, InputFrame.None, _step);
             }
 
-            var cooldown = game.First.Stats.Gun.Cooldown;
+            var cooldown = game.First().Stats.Gun.Cooldown;
             Assert.That(fired, Has.Count.GreaterThanOrEqualTo(2));
             Assert.That(fired[0], Is.GreaterThanOrEqualTo(game.Content.Spec.LockOn.LockOnSeconds - 0.02f));
             for (var i = 1; i < fired.Count; i++)
@@ -223,14 +283,14 @@ namespace Arena.Core.Tests
         public void ItJumpsOutOfTheWayOfAShotComingAtIt()
         {
             var game = Started(TestStage(), Evader());
-            var brain = new Brain(game, Game.FirstId, 1);
+            var brain = new Brain(game, DuelSeats.FirstId, 1);
             var gun = new InputFrame(Vector2.Zero, false, false, true, false, false);
             var highest = 0f;
 
             for (var i = 0; i < 60; i++)
             {
                 game.Step(brain.Think(_step), gun, _step);
-                highest = Math.Max(highest, game.First.Position.Y);
+                highest = Math.Max(highest, game.First().Position.Y);
             }
 
             Assert.That(highest, Is.GreaterThan(1f));
@@ -240,24 +300,24 @@ namespace Arena.Core.Tests
         public void ItStaysOnTheFloorWhenNothingIsComing()
         {
             var game = Started(TestStage(), Evader());
-            var brain = new Brain(game, Game.FirstId, 1);
+            var brain = new Brain(game, DuelSeats.FirstId, 1);
             var highest = 0f;
 
             for (var i = 0; i < 60; i++)
             {
                 game.Step(brain.Think(_step), InputFrame.None, _step);
-                highest = Math.Max(highest, game.First.Position.Y);
+                highest = Math.Max(highest, game.First().Position.Y);
             }
 
             Assert.That(highest, Is.LessThan(0.2f));
-            Assert.That(game.First.JumpsLeft, Is.EqualTo(game.First.Stats.JumpCount));
+            Assert.That(game.First().JumpsLeft, Is.EqualTo(game.First().Stats.JumpCount));
         }
 
         [Test]
         public void ItGoesBehindAnObstacleOutOfTheOpponentsSight()
         {
             var game = Started(TestStage(new StageBox(new Vector3(4f, 2f, 0f), new Vector3(2f, 4f, 2f))), Coverer());
-            var brain = new Brain(game, Game.FirstId, 1);
+            var brain = new Brain(game, DuelSeats.FirstId, 1);
             Assert.That(HasSight(game), Is.True);
 
             Run(game, brain, null, 3f);
@@ -265,7 +325,7 @@ namespace Arena.Core.Tests
             // 相手 (0, 5) から箱の中心 (4, 0) を通した先で、箱の面から機体の半径と margin (0.75) の分だけ離れた所。
             var away = Vector2.Normalize(new Vector2(4f, -5f));
             var spot = new Vector2(4f, 0f) + (away * (Math.Abs(away.X) + Math.Abs(away.Y) + 0.5f + 0.75f));
-            var at = new Vector2(game.First.Position.X, game.First.Position.Z);
+            var at = new Vector2(game.First().Position.X, game.First().Position.Z);
             Assert.That(Vector2.Distance(at, spot), Is.LessThan(0.6f));
             Assert.That(HasSight(game), Is.False);
         }
@@ -274,7 +334,7 @@ namespace Arena.Core.Tests
         public void WithNoObstacleToHideBehindItDoesTheNextThing()
         {
             var game = Started(TestStage(), Coverer());
-            var brain = new Brain(game, Game.FirstId, 1);
+            var brain = new Brain(game, DuelSeats.FirstId, 1);
             var start = Distance(game);
 
             Run(game, brain, null, 0.5f);
@@ -312,13 +372,13 @@ namespace Arena.Core.Tests
         {
             var game = new Game(Content.Default, RobotCatalog.BastionId, RobotCatalog.SwiftId, stageId);
             game.Start();
-            var first = new Brain(game, Game.FirstId, seed);
-            var second = new Brain(game, Game.SecondId, seed + 1);
+            var first = new Brain(game, DuelSeats.FirstId, seed);
+            var second = new Brain(game, DuelSeats.SecondId, seed + 1);
 
             Run(game, first, second, game.Content.Spec.TimeLimitSeconds + 1f);
 
             Assert.That(game.State, Is.EqualTo(GameModeState.Ended));
-            Assert.That(game.First.Health.IsDead || game.Second.Health.IsDead, Is.True, "a robot was shot down, not saved by the clock");
+            Assert.That(game.First().Health.IsDead || game.Second().Health.IsDead, Is.True, "a robot was shot down, not saved by the clock");
             Assert.That(game.ElapsedSeconds, Is.LessThan(game.Content.Spec.TimeLimitSeconds));
             Assert.That(game.Winner, Is.Not.Null);
             Assert.That(first.Think(_step).Move, Is.EqualTo(Vector2.Zero), "nothing to do once the match is over");
@@ -328,8 +388,8 @@ namespace Arena.Core.Tests
         {
             var game = new Game(Content.Default, RobotCatalog.BastionId, RobotCatalog.SwiftId, stageId);
             game.Start();
-            var first = new Brain(game, Game.FirstId, firstSeed);
-            var second = new Brain(game, Game.SecondId, secondSeed);
+            var first = new Brain(game, DuelSeats.FirstId, firstSeed);
+            var second = new Brain(game, DuelSeats.SecondId, secondSeed);
             var trace = new List<float>();
             for (var i = 0; i < 600 && game.State == GameModeState.Playing; i++)
             {
@@ -386,13 +446,13 @@ namespace Arena.Core.Tests
 
         private static float Distance(Game game)
         {
-            return Vector3.Distance(game.First.AimPoint, game.Second.AimPoint);
+            return Vector3.Distance(game.First().AimPoint, game.Second().AimPoint);
         }
 
         private static bool HasSight(Game game)
         {
-            var from = game.First.AimPoint;
-            var offset = game.Second.AimPoint - from;
+            var from = game.First().AimPoint;
+            var offset = game.Second().AimPoint - from;
             return !game.World.Raycast(from, Vector3.Normalize(offset), offset.Length(), Stage.LayerMask, out _);
         }
 

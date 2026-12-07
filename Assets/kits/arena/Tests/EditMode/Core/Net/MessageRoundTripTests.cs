@@ -146,13 +146,17 @@ namespace Arena.Core.Tests.Net
         [Test]
         public void TheMatchEndCarriesTheWinnerOrADraw()
         {
-            foreach (var winner in new Side?[] { null, Game.SideOf(Game.FirstId), Game.SideOf(Game.SecondId) })
+            foreach (var winner in new Side?[] { null, Side.Alpha, Side.Bravo })
             {
                 var ended = (MatchEndedMessage)GuestTable().Read(Bytes(new MatchEndedMessage { Winner = winner }));
                 Assert.That(ended.Winner, Is.EqualTo(winner));
             }
 
-            Assert.That(Bytes(new MatchEndedMessage { Winner = Game.SideOf(Game.SecondId) }).Array[3], Is.EqualTo(WinnerWire.Second));
+            // 以前の 1 機目・2 機目と同じ値で送るので、版を上げずに前の版の相手と話せる。
+            Assert.That(Bytes(new MatchEndedMessage { Winner = Side.Alpha }).Array[3], Is.EqualTo((byte)1));
+            Assert.That(Bytes(new MatchEndedMessage { Winner = Side.Bravo }).Array[3], Is.EqualTo(WinnerWire.Bravo));
+            Assert.That(WinnerWire.Bravo, Is.EqualTo((byte)2));
+            Assert.Throws<ArgumentOutOfRangeException>(() => WinnerWire.Of(new Side(2)));
         }
 
         [Test]

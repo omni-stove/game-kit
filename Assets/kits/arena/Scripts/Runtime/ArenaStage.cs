@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Text;
 using Arena.Core;
 using Arena.Core.Net;
+using GameKit.Core;
 using GameKit.Runtime;
 using UnityEngine;
 
@@ -66,9 +67,13 @@ namespace Arena.Runtime
         [SerializeField]
         private Material _material;
 
-        // 機体の形 (半径・高さ・機体の id) は作るときに一度だけ決まるので、組んだときの値を控えて Fits で比べる。
+        // 機体の形 (半径・高さ・機体の id・陣営) は作るときに一度だけ決まるので、組んだときの値を控えて Fits で比べる。
         [SerializeField]
         private string _shape;
+
+        // Robots と同じ並びで、機体の陣営 (Side の id)。入った側の Sync は Game を受けないので、色を決める陣営をここに控える。
+        [SerializeField]
+        private List<int> _robotSides = new List<int>();
 
         private readonly List<Transform> _shots = new List<Transform>();
         private readonly List<StandInTint> _shotTints = new List<StandInTint>();
@@ -79,7 +84,7 @@ namespace Arena.Runtime
 
         public IReadOnlyList<Transform> Obstacles => _obstacles;
 
-        // Game.Robots と同じ並び (1 機目・2 機目)。
+        // Game.Robots と同じ並び (機体の id の順)。
         public IReadOnlyList<Transform> Robots => _robots;
 
         // 作った弾の見た目。使っていない物は隠して残し、次の弾に使い回す。
@@ -118,10 +123,11 @@ namespace Arena.Runtime
                     look.RobotPrefab(game.RobotSpecOf(robot.Id).Id),
                     spec.RobotRadius,
                     spec.RobotHeight,
-                    ColorOf(robot.Id),
+                    ColorOf(game.SideOf(robot.Id)),
                     material,
                     out var tint);
                 stage._robots.Add(piece);
+                stage._robotSides.Add(game.SideOf(robot.Id).Id);
                 stage._robotTints.Add(tint);
                 stage._bars.Add(HealthBars.Create(piece, spec.RobotHeight, spec.HealthBar, look.HealthBar.Asset, BarColor, material));
             }
@@ -135,7 +141,10 @@ namespace Arena.Runtime
             return stage;
         }
 
-        public static Color ColorOf(int robotId) => robotId == Game.FirstId ? FirstColor : SecondColor;
+        // Alpha (手元の機体の陣営) と、それ以外の陣営の色。
+        public static Color ColorOf(Side side) => side == Side.Alpha ? FirstColor : SecondColor;
+
+        public static Color ShotColorOf(Side side) => side == Side.Alpha ? FirstShotColor : SecondShotColor;
 
         // 壁と障害物の数と、機体の形と id が合えば使える。箱の大きさと位置は Place で毎回 JSON から決め直す。
         public bool Fits(Game game)
@@ -152,6 +161,7 @@ namespace Arena.Runtime
                 && AllSet(_robots, game.Robots.Count)
                 && AllSet(_bars, game.Robots.Count)
                 && _robotTints != null && _robotTints.Count == game.Robots.Count
+                && _robotSides != null && _robotSides.Count == game.Robots.Count
                 && _shotRoot != null
                 && string.Equals(_shape, ShapeOf(game), StringComparison.Ordinal);
         }
@@ -196,7 +206,6 @@ namespace Arena.Runtime
                 var health = robot.Health;
                 PlaceRobot(
                     i,
-                    robot.Id,
                     robot.Position,
                     robot.Facing,
                     health.Max > 0 ? (float)health.Current / health.Max : 0f,
@@ -220,7 +229,7 @@ namespace Arena.Runtime
             }
         }
 
-        // 対戦に入った側が、部屋を立てた側から届いた様子で表示する。機体は 1 機目・2 機目の並びで置く。
+        // 対戦に入った側が、部屋を立てた側から届いた様子で表示する。機体は id の順 (Robots の並び) で置く。
         public void Sync(MatchView view, Camera viewer = null)
         {
             if (view == null)
@@ -230,13 +239,12 @@ namespace Arena.Runtime
 
             for (var i = 0; i < _robots.Count; i++)
             {
-                var id = i == 0 ? Game.FirstId : Game.SecondId;
-                if (!view.TryGetRobot(id, out var pose))
+                if (!view.TryGetRobot(i, out var pose))
                 {
                     continue;
                 }
 
-                PlaceRobot(i, id, pose.Position, pose.Facing, pose.HealthRatio, pose.IsDead || pose.IsDowned, pose.IsInvulnerable, viewer);
+                PlaceRobot(i, pose.Position, pose.Facing, pose.HealthRatio, pose.IsDead || pose.IsDowned, pose.IsInvulnerable, viewer);
             }
 
             var shots = view.Shots;
@@ -255,14 +263,20 @@ namespace Arena.Runtime
         }
 
         private void PlaceRobot(
-            int index, int robotId, System.Numerics.Vector3 feet, System.Numerics.Vector3 facing, float health, bool downed, bool gettingUp, Camera viewer)
+            int index, System.Numerics.Vector3 feet, System.Numerics.Vector3 facing, float health, bool downed, bool gettingUp, Camera viewer)
         {
             PlaceActor(_robots[index], feet, facing);
             ScaleBar(_bars[index], health, viewer);
             if (index < _robotTints.Count && _robotTints[index] != null)
             {
-                _robotTints[index].Color = downed ? DownedColor : gettingUp ? GettingUpColor : ColorOf(robotId);
+                _robotTints[index].Color = downed ? DownedColor : gettingUp ? GettingUpColor : ColorOf(SideAt(index));
             }
+        }
+
+        // 控えの無い id (古いシーンや、届いた様子の知らない機体) は Alpha でない側として塗る。
+        private Side SideAt(int robotId)
+        {
+            return robotId >= 0 && robotId < _robotSides.Count ? new Side(_robotSides[robotId]) : Side.Bravo;
         }
 
         private void EnsureShots(int count)
@@ -284,7 +298,7 @@ namespace Arena.Runtime
             piece.localScale = Vector3.one * (radius * 2f);
             if (_shotTints[index] != null)
             {
-                _shotTints[index].Color = burst ? BurstColor : ownerId == Game.FirstId ? FirstShotColor : SecondShotColor;
+                _shotTints[index].Color = burst ? BurstColor : ShotColorOf(SideAt(ownerId));
             }
         }
 
@@ -296,7 +310,7 @@ namespace Arena.Runtime
                 .Append(spec.RobotHeight.ToString("R", CultureInfo.InvariantCulture));
             foreach (var robot in game.Robots)
             {
-                text.Append('|').Append(game.RobotSpecOf(robot.Id).Id);
+                text.Append('|').Append(game.RobotSpecOf(robot.Id).Id).Append('@').Append(game.SideOf(robot.Id).Id.ToString(CultureInfo.InvariantCulture));
             }
 
             return text.ToString();

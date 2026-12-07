@@ -7,13 +7,11 @@ using GameKit.World;
 
 namespace Arena.Core
 {
-    // 1 対 1 の試合。進行を Unity に依存させないのは、EditMode のテストと dotnet のテストで同じ規則を機器も物理も無しに進めるため。
+    // 陣営 (Alpha・Bravo) に分かれた N 機の試合。進行を Unity に依存させないのは、EditMode のテストと dotnet のテストで同じ規則を機器も物理も無しに進めるため。
     // 乱れの元を持たず、決まった順で進めるので、同じ内容・同じ入力・同じ刻みなら同じ結果になる。
+    // 機体の id は参加の一覧の並び (0 から) で、Robots と Step に渡す入力も同じ並びにする。
     public sealed class Game
     {
-        public const int FirstId = 0;
-        public const int SecondId = 1;
-
         // CapsuleMover は床の少し上から下へ動かしたときに床を見つけるので、出る位置を床からわずかに浮かせる。
         public const float SpawnLift = 0.05f;
 
@@ -24,15 +22,15 @@ namespace Arena.Core
         private readonly ModeSession _session;
         private readonly Fighter[] _fighters;
         private readonly List<Projectile> _projectiles = new List<Projectile>();
-        private readonly LockOnCandidate[] _candidates = new LockOnCandidate[2];
+        private readonly List<LockOnCandidate>[] _candidates;
 
+        // 1 対 1 の組。1 機目を Alpha、2 機目を Bravo に置く。
         public Game(Content content, string firstRobotId, string secondRobotId, string stageId)
             : this(content, firstRobotId, secondRobotId, stageId, null)
         {
         }
 
         // firstStats は 1 機目を robots.json の組でなく持ち主が組んだパーツで出すときの能力。null なら robots.json の組の能力。
-        // 機体の id は見た目と名前を引くために残す。
         public Game(Content content, string firstRobotId, string secondRobotId, string stageId, RobotStats firstStats)
             : this(content, firstRobotId, secondRobotId, stageId, firstStats, null)
         {
@@ -40,32 +38,59 @@ namespace Arena.Core
 
         // secondStats も同じく、2 機目を対戦の相手が組んだパーツで出すときの能力。null なら robots.json の組の能力。
         public Game(Content content, string firstRobotId, string secondRobotId, string stageId, RobotStats firstStats, RobotStats secondStats)
+            : this(content, Duel(firstRobotId, secondRobotId, firstStats, secondStats), stageId)
+        {
+        }
+
+        public Game(Content content, IReadOnlyList<Entrant> entrants, string stageId)
         {
             Content = content ?? throw new ArgumentNullException(nameof(content));
+            var list = CheckEntrants(content, entrants);
             Stage = new Stage(content.FindStage(stageId));
             _world = new BvhWorldCollision(Stage.Map);
+            Entrants = new ReadOnlyCollection<Entrant>(list);
 
-            var firstSpawn = Stage.SpawnOf(0, SpawnLift);
-            var secondSpawn = Stage.SpawnOf(1, SpawnLift);
-            _fighters = new[]
+            var spawns = Stage.SpawnsFor(list, SpawnLift);
+            _fighters = new Fighter[list.Length];
+            var robots = new Robot[list.Length];
+            for (var i = 0; i < list.Length; i++)
             {
-                new Fighter(content.Robots.Find(firstRobotId), new Robot(
-                    FirstId, firstStats ?? content.StatsOf(firstRobotId), content.Spec, _world, firstSpawn, secondSpawn - firstSpawn), content.Spec),
-                new Fighter(content.Robots.Find(secondRobotId), new Robot(
-                    SecondId, secondStats ?? content.StatsOf(secondRobotId), content.Spec, _world, secondSpawn, firstSpawn - secondSpawn), content.Spec),
-            };
-            Robots = new ReadOnlyCollection<Robot>(new[] { First, Second });
+                var entrant = list[i];
+                var facing = FacingOf(i, list, spawns);
+                var robot = new Robot(i, entrant.Stats ?? content.StatsOf(entrant.RobotId), content.Spec, _world, spawns[i], facing);
+                _fighters[i] = new Fighter(content.Robots.Find(entrant.RobotId), robot, entrant.Side, content.Spec);
+                robots[i] = robot;
+            }
+
+            Robots = new ReadOnlyCollection<Robot>(robots);
             Projectiles = _projectiles.AsReadOnly();
 
-            var layout = DuelLayout.Default;
+            // ロックの候補を機体ごとに分けるのは、味方を狙えないよう、その機体の敵だけを渡すため。
+            _candidates = new List<LockOnCandidate>[list.Length];
+            for (var i = 0; i < list.Length; i++)
+            {
+                _candidates[i] = new List<LockOnCandidate>(list.Length);
+            }
+
+            var sides = new Side[list.Length];
+            var healths = new Health[list.Length];
+            for (var i = 0; i < list.Length; i++)
+            {
+                sides[i] = list[i].Side;
+                healths[i] = robots[i].Health;
+            }
+
             _session = new ModeSession(
-                layout,
+                TeamSides.Instance,
                 content.Spec.TimeLimitSeconds,
                 Array.Empty<IScoreRule>(),
-                null,
-                new IWinCondition[] { new DuelWin(layout.First, First.Health, layout.Second, Second.Health) });
-            _session.AddPlayer(FirstId, layout.First);
-            _session.AddPlayer(SecondId, layout.Second);
+                new NoRespawn(),
+                new IWinCondition[] { new LastSideStandingWin(), new HealthShareWin(sides, healths) });
+            for (var i = 0; i < list.Length; i++)
+            {
+                _session.AddPlayer(i, sides[i]);
+            }
+
             _session.Ended += winner => Ended?.Invoke(winner);
         }
 
@@ -83,9 +108,8 @@ namespace Arena.Core
 
         public IWorldCollision World => _world;
 
-        public Robot First => _fighters[0].Robot;
-
-        public Robot Second => _fighters[1].Robot;
+        // 参加の一覧。Robots と同じ並び。
+        public IReadOnlyList<Entrant> Entrants { get; }
 
         public IReadOnlyList<Robot> Robots { get; }
 
@@ -100,19 +124,11 @@ namespace Arena.Core
 
         public double ElapsedSeconds => _session.ElapsedSeconds;
 
-        public static Side SideOf(int robotId)
-        {
-            return robotId == FirstId ? DuelLayout.Default.First
-                : robotId == SecondId ? DuelLayout.Default.Second
-                : throw new ArgumentOutOfRangeException(nameof(robotId), robotId, "no robot with this id");
-        }
+        public FriendlyFire FriendlyFire => Content.Spec.FriendlyFire;
 
-        public static int OpponentIdOf(int robotId)
-        {
-            return robotId == FirstId ? SecondId
-                : robotId == SecondId ? FirstId
-                : throw new ArgumentOutOfRangeException(nameof(robotId), robotId, "no robot with this id");
-        }
+        public Side SideOf(int robotId) => FighterOf(robotId).Side;
+
+        public bool AreEnemies(int robotId, int otherId) => SideOf(robotId) != SideOf(otherId);
 
         public Robot RobotOf(int robotId) => FighterOf(robotId).Robot;
 
@@ -136,13 +152,38 @@ namespace Arena.Core
 
         public BodyCapsule CapsuleOf(int robotId) => Capsule(FighterOf(robotId).Robot);
 
+        // その機体が相手にする敵。ロックしている敵が生きていればそれ、無ければいちばん近い生きている敵、皆倒れていればいちばん近い敵。
+        // 思考とカメラが同じ相手を見るよう、選び方をここ 1 か所にする。
+        public Robot FocusOf(int robotId)
+        {
+            var robot = RobotOf(robotId);
+            var target = robot.TargetId;
+            if (target.HasValue && IsRobotId(target.Value) && AreEnemies(robotId, target.Value) && !RobotOf(target.Value).Health.IsDead)
+            {
+                return RobotOf(target.Value);
+            }
+
+            return NearestEnemy(robot, true) ?? NearestEnemy(robot, false);
+        }
+
         public void Start()
         {
             _session.Start();
         }
 
-        public void Step(InputFrame first, InputFrame second, float deltaSeconds)
+        // inputs は Robots と同じ並びで、機体ごとに 1 つ。
+        public void Step(IReadOnlyList<InputFrame> inputs, float deltaSeconds)
         {
+            if (inputs == null)
+            {
+                throw new ArgumentNullException(nameof(inputs));
+            }
+
+            if (inputs.Count != _fighters.Length)
+            {
+                throw new ArgumentException("every robot needs its input; got " + inputs.Count + " for " + _fighters.Length + " robots", nameof(inputs));
+            }
+
             if (!(deltaSeconds >= 0f) || float.IsInfinity(deltaSeconds))
             {
                 throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must be finite and not negative");
@@ -153,14 +194,21 @@ namespace Arena.Core
                 return;
             }
 
-            // 動く前の位置を両機に見せる。先に動いた機体の新しい位置を後の機体だけが見ると、1 機目と 2 機目で狙いが変わるため。
-            _candidates[0] = First.AsCandidate();
-            _candidates[1] = Second.AsCandidate();
-            Move(_fighters[0], first, deltaSeconds);
-            Move(_fighters[1], second, deltaSeconds);
+            // 動く前の位置をすべての機体に見せる。先に動いた機体の新しい位置を後の機体だけが見ると、並びの順で狙いが変わるため。
+            for (var i = 0; i < _fighters.Length; i++)
+            {
+                FillCandidates(i);
+            }
 
-            Fire(_fighters[0], first, deltaSeconds);
-            Fire(_fighters[1], second, deltaSeconds);
+            for (var i = 0; i < _fighters.Length; i++)
+            {
+                Move(_fighters[i], inputs[i], _candidates[i], deltaSeconds);
+            }
+
+            for (var i = 0; i < _fighters.Length; i++)
+            {
+                Fire(_fighters[i], inputs[i], deltaSeconds);
+            }
 
             for (var i = 0; i < _projectiles.Count; i++)
             {
@@ -168,12 +216,119 @@ namespace Arena.Core
             }
 
             _projectiles.RemoveAll(_gone);
+
+            // 弾のほか (ゲームが体力を直に減らしたときなど) で倒れた機体も、陣営の全滅に数える。
+            foreach (var fighter in _fighters)
+            {
+                if (fighter.Robot.Health.IsDead && !fighter.IsReported)
+                {
+                    fighter.IsReported = true;
+                    _session.ReportDeath(fighter.Robot.Id);
+                }
+            }
+
             _session.Tick(deltaSeconds);
         }
 
-        private void Move(Fighter fighter, InputFrame input, float deltaSeconds)
+        private static Entrant[] Duel(string firstRobotId, string secondRobotId, RobotStats firstStats, RobotStats secondStats)
         {
-            fighter.Robot.Step(fighter.Down.IsDowned ? InputFrame.None : input, deltaSeconds, _candidates);
+            if (firstRobotId == null)
+            {
+                throw new ArgumentNullException(nameof(firstRobotId));
+            }
+
+            if (secondRobotId == null)
+            {
+                throw new ArgumentNullException(nameof(secondRobotId));
+            }
+
+            return new[] { new Entrant(firstRobotId, Team.Alpha, firstStats), new Entrant(secondRobotId, Team.Bravo, secondStats) };
+        }
+
+        // 機体の id は無い機体を ArgumentOutOfRangeException で断る。ステージより先に確かめるのは、どの引数の誤りかを先に示すため。
+        private static Entrant[] CheckEntrants(Content content, IReadOnlyList<Entrant> entrants)
+        {
+            if (entrants == null)
+            {
+                throw new ArgumentNullException(nameof(entrants));
+            }
+
+            var list = new Entrant[entrants.Count];
+            var alpha = 0;
+            var bravo = 0;
+            for (var i = 0; i < list.Length; i++)
+            {
+                var entrant = entrants[i] ?? throw new ArgumentException("entrants must not contain null", nameof(entrants));
+                if (!content.Robots.Contains(entrant.RobotId))
+                {
+                    throw new ArgumentOutOfRangeException(nameof(entrants), entrant.RobotId, "no robot with this id");
+                }
+
+                if (entrant.Team == Team.Alpha)
+                {
+                    alpha++;
+                }
+                else
+                {
+                    bravo++;
+                }
+
+                list[i] = entrant;
+            }
+
+            // 片方の陣営しかいなければ、始めた時点で決着が付かず、時間切れまで誰も撃つ相手がいない。
+            if (alpha == 0 || bravo == 0)
+            {
+                throw new ArgumentException("a match needs at least one robot on each team", nameof(entrants));
+            }
+
+            return list;
+        }
+
+        // 出た位置からいちばん近い敵の出る位置へ向く。
+        private static Vector3 FacingOf(int index, Entrant[] entrants, IReadOnlyList<Vector3> spawns)
+        {
+            var here = spawns[index];
+            var best = float.MaxValue;
+            var facing = Vector3.Zero;
+            for (var i = 0; i < entrants.Length; i++)
+            {
+                if (entrants[i].Team == entrants[index].Team)
+                {
+                    continue;
+                }
+
+                var offset = spawns[i] - here;
+                var distance = offset.LengthSquared();
+                if (distance < best)
+                {
+                    best = distance;
+                    facing = offset;
+                }
+            }
+
+            return facing;
+        }
+
+        // 倒れた敵を候補から外すのは、LockOnAcquisition に倒した敵のロックを外させ、残った敵へ向き直らせるため。
+        private void FillCandidates(int robotId)
+        {
+            var candidates = _candidates[robotId];
+            var side = _fighters[robotId].Side;
+            candidates.Clear();
+            for (var i = 0; i < _fighters.Length; i++)
+            {
+                var robot = _fighters[i].Robot;
+                if (_fighters[i].Side != side && !robot.Health.IsDead)
+                {
+                    candidates.Add(robot.AsCandidate());
+                }
+            }
+        }
+
+        private void Move(Fighter fighter, InputFrame input, IReadOnlyList<LockOnCandidate> candidates, float deltaSeconds)
+        {
+            fighter.Robot.Step(fighter.Down.IsDowned ? InputFrame.None : input, deltaSeconds, candidates);
             fighter.Down.Tick(deltaSeconds);
         }
 
@@ -189,13 +344,13 @@ namespace Arena.Core
             }
         }
 
-        // ロックしていれば相手の中心へ、していなければ機体の向きへ撃つ。
+        // ロックしていればその敵の中心へ、していなければ機体の向きへ撃つ。
         private Vector3 AimOf(Robot robot)
         {
             var target = robot.TargetId;
-            if (target.HasValue)
+            if (target.HasValue && IsRobotId(target.Value))
             {
-                var toward = OpponentOf(robot.Id).Robot.AimPoint - robot.AimPoint;
+                var toward = RobotOf(target.Value).AimPoint - robot.AimPoint;
                 if (toward.LengthSquared() > 0f && WorldGeometry.IsFinite(toward))
                 {
                     return toward;
@@ -214,19 +369,21 @@ namespace Arena.Core
                 return;
             }
 
-            var owner = FighterOf(projectile.OwnerId).Robot;
-            var opponent = OpponentOf(projectile.OwnerId);
-            var body = Capsule(opponent.Robot);
-            projectile.Advance(deltaSeconds, owner.TargetId == opponent.Robot.Id ? body : (BodyCapsule?)null);
+            var owner = FighterOf(projectile.OwnerId);
+
+            // 誘導は撃った側がロックしている敵へだけ曲がる。
+            var target = owner.Robot.TargetId;
+            var homing = target.HasValue && IsRobotId(target.Value) ? Capsule(RobotOf(target.Value)) : (BodyCapsule?)null;
+            projectile.Advance(deltaSeconds, homing);
 
             var blocked = TryBlock(projectile, out var wallDistance);
             var landed = false;
-            if (projectile.TryHit(body, out var hit))
+            if (TryHitRobot(projectile, owner, out var struck, out var hit))
             {
                 // 同じ刻みで壁にも当たるなら、壁より手前で当たったときだけ機体に入れる。
                 if (!blocked || Vector3.Distance(projectile.PreviousPosition, hit.Point) <= wallDistance)
                 {
-                    Land(opponent, hit);
+                    Land(owner, struck, hit);
                     landed = true;
                 }
             }
@@ -236,6 +393,71 @@ namespace Arena.Core
                 projectile.Expire();
                 ShotBlocked?.Invoke(projectile);
             }
+        }
+
+        // 当たりうる機体のうち、この刻みでいちばん手前で当たる 1 機。
+        // 味方は FriendlyFire が Off なら当たりとして見ず、弾は味方を抜けて飛ぶ。
+        private bool TryHitRobot(Projectile projectile, Fighter owner, out Fighter struck, out ShotHit hit)
+        {
+            struck = null;
+            hit = default;
+            var nearest = float.MaxValue;
+            foreach (var fighter in _fighters)
+            {
+                if (ReferenceEquals(fighter, owner) || (fighter.Side == owner.Side && FriendlyFire == FriendlyFire.Off))
+                {
+                    continue;
+                }
+
+                if (!projectile.Peek(Capsule(fighter.Robot), out var candidate))
+                {
+                    continue;
+                }
+
+                var distance = Vector3.DistanceSquared(projectile.PreviousPosition, candidate.Point);
+                if (distance < nearest)
+                {
+                    nearest = distance;
+                    struck = fighter;
+                    hit = candidate;
+                }
+            }
+
+            return struck != null && projectile.TryHit(Capsule(struck.Robot), out hit);
+        }
+
+        // 弾が触れたのが味方で FriendlyFire が Reflect なら、当たりの量を撃った側が受ける。
+        private void Land(Fighter owner, Fighter struck, ShotHit hit)
+        {
+            var target = struck;
+            if (struck.Side == owner.Side && FriendlyFire == FriendlyFire.Reflect)
+            {
+                target = owner;
+                hit = new ShotHit(owner.Robot.Id, hit.OwnerId, hit.Damage, hit.DownPower, hit.Point);
+            }
+
+            var down = target.Down.Hit(hit.DownPower);
+            if (down != DownHit.Missed)
+            {
+                var wasAlive = !target.Robot.Health.IsDead;
+                target.Robot.Health.TakeDamage(hit.Damage);
+                if (down == DownHit.KnockedDown)
+                {
+                    // 転んだ機体は撃てないので、まだ出していない弾を起き上がった後に出さない。
+                    foreach (var emitter in target.Emitters)
+                    {
+                        emitter.Cancel();
+                    }
+                }
+
+                if (wasAlive && target.Robot.Health.IsDead && !target.IsReported)
+                {
+                    target.IsReported = true;
+                    _session.ReportKill(hit.OwnerId, hit.TargetId);
+                }
+            }
+
+            ShotLanded?.Invoke(hit, down);
         }
 
         // 弾の当たりと同じく直前の位置からの線分で見るのは、速い弾が 1 刻みで薄い壁を飛び越えないようにするため。
@@ -258,29 +480,27 @@ namespace Arena.Core
             return true;
         }
 
-        private void Land(Fighter target, ShotHit hit)
+        private Robot NearestEnemy(Robot robot, bool aliveOnly)
         {
-            var down = target.Down.Hit(hit.DownPower);
-            if (down != DownHit.Missed)
+            Robot nearest = null;
+            var best = float.MaxValue;
+            var side = SideOf(robot.Id);
+            foreach (var fighter in _fighters)
             {
-                var wasAlive = !target.Robot.Health.IsDead;
-                target.Robot.Health.TakeDamage(hit.Damage);
-                if (down == DownHit.KnockedDown)
+                if (fighter.Side == side || (aliveOnly && fighter.Robot.Health.IsDead))
                 {
-                    // 転んだ機体は撃てないので、まだ出していない弾を起き上がった後に出さない。
-                    foreach (var emitter in target.Emitters)
-                    {
-                        emitter.Cancel();
-                    }
+                    continue;
                 }
 
-                if (wasAlive && target.Robot.Health.IsDead)
+                var distance = Vector3.DistanceSquared(fighter.Robot.Position, robot.Position);
+                if (distance < best)
                 {
-                    _session.ReportKill(hit.OwnerId, hit.TargetId);
+                    best = distance;
+                    nearest = fighter.Robot;
                 }
             }
 
-            ShotLanded?.Invoke(hit, down);
+            return nearest;
         }
 
         private static BodyCapsule Capsule(Robot robot)
@@ -294,32 +514,25 @@ namespace Arena.Core
                 radius);
         }
 
+        private bool IsRobotId(int robotId) => robotId >= 0 && robotId < _fighters.Length;
+
         private Fighter FighterOf(int robotId)
         {
-            if (robotId == FirstId)
+            if (!IsRobotId(robotId))
             {
-                return _fighters[0];
+                throw new ArgumentOutOfRangeException(nameof(robotId), robotId, "no robot with this id");
             }
 
-            if (robotId == SecondId)
-            {
-                return _fighters[1];
-            }
-
-            throw new ArgumentOutOfRangeException(nameof(robotId), robotId, "no robot with this id");
-        }
-
-        private Fighter OpponentOf(int robotId)
-        {
-            return robotId == FirstId ? _fighters[1] : _fighters[0];
+            return _fighters[robotId];
         }
 
         private sealed class Fighter
         {
-            public Fighter(RobotSpec spec, Robot robot, Spec tuning)
+            public Fighter(RobotSpec spec, Robot robot, Side side, Spec tuning)
             {
                 Spec = spec;
                 Robot = robot;
+                Side = side;
                 Down = new DownMeter(tuning.Down, robot.Stats.DownResistance);
                 Emitters = new ShotEmitter[_shooters.Length];
                 for (var i = 0; i < _shooters.Length; i++)
@@ -332,9 +545,30 @@ namespace Arena.Core
 
             public Robot Robot { get; }
 
+            public Side Side { get; }
+
             public DownMeter Down { get; }
 
             public ShotEmitter[] Emitters { get; }
+
+            // 倒れたことを ModeSession に知らせ終えたか。Health は倒れた後に Heal で戻らないので、一度知らせたら戻さない。
+            public bool IsReported { get; set; }
+        }
+
+        // 2 つの陣営に何機でも入れる。入る陣営は参加の一覧が決めるので、Join の割り当ては使わない。
+        private sealed class TeamSides : ITeamLayout
+        {
+            public static readonly TeamSides Instance = new TeamSides();
+
+            private static readonly Side[] _sides = { Side.Alpha, Side.Bravo };
+
+            public IReadOnlyList<Side> FixedSides => _sides;
+
+            public int? Capacity => null;
+
+            public bool Contains(Side side) => side.IsTeam;
+
+            public Side? Assign(int joinIndex, Func<Side, int> memberCount) => null;
         }
     }
 }

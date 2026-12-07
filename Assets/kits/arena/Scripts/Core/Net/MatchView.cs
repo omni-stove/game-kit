@@ -9,7 +9,7 @@ namespace Arena.Core.Net
     // 位置と向きだけを補間し、体力・ダウン・弾けたかは、表示の時刻が新しい方に届くまで古い方の値を出す。
     public sealed class MatchView
     {
-        private readonly List<RobotPose> _robots = new List<RobotPose>(ArenaSnapshot.MaxRobots);
+        private readonly List<RobotPose> _robots = new List<RobotPose>();
         private readonly List<ShotPose> _shots = new List<ShotPose>();
 
         public bool HasPose => _robots.Count > 0;
