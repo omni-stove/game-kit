@@ -79,6 +79,126 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void TheFlatShapesAreSharedDiameterOneMeshesFacingTheCamera()
+        {
+            AssertFlat(StandInShapes.Circle(), StandInShapes.CircleSegments + 1, StandInShapes.CircleSegments);
+            AssertFlat(StandInShapes.Triangle(), 3, 1);
+            AssertFlat(StandInShapes.Quad(), 4, 2);
+            Assert.That(StandInShapes.Circle(), Is.SameAs(StandInShapes.Circle()));
+            Assert.That(StandInShapes.Triangle().bounds.max.y, Is.EqualTo(0.5f).Within(1e-5f), "the tip points up");
+            Assert.That(StandInShapes.Circle().name, Is.EqualTo(StandInShapes.CircleMeshName));
+            Assert.That(StandInShapes.Triangle().name, Is.EqualTo(StandInShapes.TriangleMeshName));
+            Assert.That(StandInShapes.Quad().name, Is.EqualTo(StandInShapes.QuadMeshName));
+        }
+
+        [Test]
+        public void AFlatShapeIsTintedCastsNoShadowAndKeepsAGivenMaterial()
+        {
+            var material = new Material(Shader.Find("Hidden/InternalErrorShader"));
+            try
+            {
+                var shape = StandInShapes.Flat("Flat", _root.transform, StandInShapes.Circle(), Color.cyan, material);
+                var renderer = shape.GetComponent<MeshRenderer>();
+
+                Assert.That(shape.transform.parent, Is.SameAs(_root.transform));
+                Assert.That(shape.GetComponent<MeshFilter>().sharedMesh, Is.SameAs(StandInShapes.Circle()));
+                Assert.That(shape.GetComponent<StandInTint>().Color, Is.EqualTo(Color.cyan));
+                Assert.That(renderer.sharedMaterial, Is.SameAs(material));
+                Assert.That(renderer.shadowCastingMode, Is.EqualTo(UnityEngine.Rendering.ShadowCastingMode.Off));
+                Assert.That(renderer.receiveShadows, Is.False);
+                Assert.That(shape.GetComponent<Collider>(), Is.Null, "collisions are not the stand-in's job");
+            }
+            finally
+            {
+                Object.DestroyImmediate(material);
+            }
+        }
+
+        [Test]
+        public void WithoutAMaterialAFlatShapeTakesTheSharedUnlitOne()
+        {
+            var unlit = StandInShapes.UnlitMaterial(null);
+            if (unlit == null)
+            {
+                Assert.Ignore("no stand-in shader is available in this editor");
+            }
+
+            var shape = StandInShapes.Flat("Flat", _root.transform, StandInShapes.Quad(), Color.white, null);
+
+            Assert.That(shape.GetComponent<MeshRenderer>().sharedMaterial, Is.SameAs(unlit));
+            Assert.That(StandInShapes.UnlitMaterial(null), Is.SameAs(unlit));
+            Assert.That(unlit.hideFlags & HideFlags.DontSave, Is.EqualTo(HideFlags.DontSave));
+        }
+
+        [Test]
+        public void TheStarHasTenFacesOnEachSide()
+        {
+            var mesh = StandInShapes.BuildStar(1f, StandInShapes.StarInnerRatio, StandInShapes.StarDepthRatio);
+            try
+            {
+                Assert.That(mesh.triangles.Length / 3, Is.EqualTo(StandInShapes.StarPoints * 2 * 2));
+                Assert.That(mesh.vertexCount, Is.EqualTo(StandInShapes.StarPoints * 2 * 2 * 3), "each face has its own corners for a sharp shading");
+            }
+            finally
+            {
+                Object.DestroyImmediate(mesh);
+            }
+        }
+
+        [Test]
+        public void TheStarReachesItsRadiusAtTheTopPointAndItsDepthFrontAndBack()
+        {
+            var mesh = StandInShapes.BuildStar(2f, 0.5f, 0.25f);
+            try
+            {
+                var bounds = mesh.bounds;
+
+                Assert.That(bounds.max.y, Is.EqualTo(2f).Within(1e-4f), "the first point is straight up");
+                Assert.That(bounds.max.z, Is.EqualTo(0.25f).Within(1e-4f));
+                Assert.That(bounds.min.z, Is.EqualTo(-0.25f).Within(1e-4f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(mesh);
+            }
+        }
+
+        [Test]
+        public void EveryFaceOfTheStarTurnsAwayFromTheMiddle()
+        {
+            var mesh = StandInShapes.BuildStar(1f, StandInShapes.StarInnerRatio, StandInShapes.StarDepthRatio);
+            try
+            {
+                var vertices = mesh.vertices;
+                var triangles = mesh.triangles;
+                for (var i = 0; i < triangles.Length; i += 3)
+                {
+                    var a = vertices[triangles[i]];
+                    var b = vertices[triangles[i + 1]];
+                    var c = vertices[triangles[i + 2]];
+                    var normal = Vector3.Cross(b - a, c - a);
+                    Assert.That(Vector3.Dot(normal, (a + b + c) / 3f), Is.GreaterThan(0f), "face " + (i / 3));
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(mesh);
+            }
+        }
+
+        [Test]
+        public void TheStandInStarIsTintedAndSizedByItsRadius()
+        {
+            var star = StandInShapes.Star("Star", _root.transform, 0.5f, Color.yellow, null);
+
+            Assert.That(star.GetComponent<MeshFilter>().sharedMesh, Is.SameAs(StandInShapes.StarMesh()));
+            Assert.That(StandInShapes.StarMesh().name, Is.EqualTo(StandInShapes.StarMeshName));
+            Assert.That(star.GetComponent<StandInTint>().Color, Is.EqualTo(Color.yellow));
+            Assert.That(star.transform.localScale, Is.EqualTo(Vector3.one * 0.5f));
+            Assert.That(star.GetComponent<Collider>(), Is.Null, "the game keeps the collisions");
+        }
+
+        [Test]
         public void TheFallbackMaterialIsSharedAndNotSaved()
         {
             var first = StandInShapes.FallbackMaterial();
@@ -90,6 +210,24 @@ namespace GameKit.Runtime.Tests
             Assert.That(StandInShapes.FallbackMaterial(), Is.SameAs(first));
             Assert.That(first.name, Is.EqualTo(StandInShapes.FallbackMaterialName));
             Assert.That(first.hideFlags & HideFlags.DontSave, Is.EqualTo(HideFlags.DontSave));
+        }
+
+        private static void AssertFlat(Mesh mesh, int vertexCount, int triangleCount)
+        {
+            Assert.That(mesh.vertexCount, Is.EqualTo(vertexCount), mesh.name);
+            Assert.That(mesh.triangles.Length / 3, Is.EqualTo(triangleCount), mesh.name);
+            Assert.That(mesh.bounds.size.x, Is.EqualTo(1f).Within(1e-5f), mesh.name);
+            Assert.That(mesh.bounds.size.y, Is.EqualTo(1f).Within(1e-5f), mesh.name);
+            Assert.That(mesh.bounds.size.z, Is.EqualTo(0f).Within(1e-5f), mesh.name);
+            Assert.That(mesh.hideFlags & HideFlags.DontSave, Is.EqualTo(HideFlags.DontSave), mesh.name);
+
+            var vertices = mesh.vertices;
+            var triangles = mesh.triangles;
+            for (var i = 0; i < triangles.Length; i += 3)
+            {
+                var normal = Vector3.Cross(vertices[triangles[i + 1]] - vertices[triangles[i]], vertices[triangles[i + 2]] - vertices[triangles[i]]);
+                Assert.That(normal.z, Is.LessThan(0f), mesh.name + " face " + (i / 3) + " faces -Z, toward the camera");
+            }
         }
     }
 }

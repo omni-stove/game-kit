@@ -1,4 +1,6 @@
 using System;
+using GameKit.Core;
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Platformer.Runtime
@@ -12,7 +14,7 @@ namespace Platformer.Runtime
         // 映す範囲 (view) の真ん中。部屋が映す範囲より短い軸は部屋の真ん中に置き、長い軸は focus を追って部屋の端で止める。
         public static Vector2 Center(Vector2 focus, Vector2 room, Vector2 view)
         {
-            return new Vector2(Axis(focus.x, room.x, view.x), Axis(focus.y, room.y, view.y));
+            return CameraBounds.Center(focus.ToNumerics(), System.Numerics.Vector2.Zero, room.ToNumerics(), (view / 2f).ToNumerics()).ToUnity();
         }
 
         // 画面の縦横比はウィンドウで変わるので毎フレーム呼ぶ。
@@ -35,17 +37,6 @@ namespace Platformer.Runtime
             camera.farClipPlane = Distance * 2f;
             var center = Center(focus, room, new Vector2(height * aspect, height));
             camera.transform.SetPositionAndRotation(new Vector3(center.x, center.y, -Distance), Quaternion.identity);
-        }
-
-        private static float Axis(float focus, float length, float view)
-        {
-            if (length <= view)
-            {
-                return length / 2f;
-            }
-
-            var half = view / 2f;
-            return Mathf.Clamp(focus, half, length - half);
         }
     }
 }

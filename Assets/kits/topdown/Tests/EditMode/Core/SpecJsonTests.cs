@@ -11,6 +11,20 @@ namespace TopDown.Core.Tests
         private const string _source = "tuning.json";
 
         [Test]
+        public void TheHealthBarSizeIsReadAndKeepsTheDefaultForTheRest()
+        {
+            var spec = SpecJson.Parse("{ \"healthBar\": { \"height\": 0.2, \"gap\": 0 } }", _source);
+
+            Assert.That(spec.HealthBar.Height, Is.EqualTo(0.2f));
+            Assert.That(spec.HealthBar.Gap, Is.Zero);
+            Assert.That(spec.HealthBar.Width, Is.EqualTo(1f));
+            Assert.That(spec.HealthBar.Depth, Is.EqualTo(0.15f));
+            Assert.That(SpecJson.Parse("{}", _source).HealthBar, Is.SameAs(Spec.DefaultHealthBar));
+            Assert.That(Spec.Default.HealthBar, Is.SameAs(HealthBarSpec.Default));
+            Assert.That(Assert.Throws<TuningJsonException>(() => SpecJson.Parse("{ \"healthBar\": { \"gap\": -1 } }", _source)).Item, Is.EqualTo("healthBar.gap"));
+        }
+
+        [Test]
         public void EveryItemWrittenIsRead()
         {
             var spec = SpecJson.Parse(

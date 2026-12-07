@@ -27,7 +27,7 @@ namespace Rts.Runtime
         public const string PlacementName = "Placement";
         public const string BodyName = "Body";
         public const string ShapeName = "Shape";
-        public const string BarName = "Bar";
+        public const string BarName = HealthBars.BarName;
 
         public const float TileThickness = 0.1f;
         public const float UnitHeight = 0.9f;
@@ -41,10 +41,6 @@ namespace Rts.Runtime
         public const float ExploredLift = 0.02f;
         public const float RingThickness = 0.02f;
         public const float RingPadding = 0.15f;
-        public const float BarWidth = 0.8f;
-        public const float BarHeight = 0.08f;
-        public const float BarDepth = 0.1f;
-        public const float BarGap = 0.25f;
         public const float LandmarkWidth = 0.15f;
         public const float LandmarkHeight = 1.5f;
         public const float LabelGap = 0.4f;
@@ -66,6 +62,7 @@ namespace Rts.Runtime
 
         private Look _look;
         private Material _material;
+        private HealthBarSpec _bar;
         private MapFrame _frame;
         private Transform[] _tiles;
         private StandInTint[] _tileTints;
@@ -87,7 +84,8 @@ namespace Rts.Runtime
 
         public Transform Placement => _placement;
 
-        public static BattleStage Create(StandardMatch match, Look look, TextLookup text)
+        // healthBar は view の JSON から読んだ体力バーの寸法。null なら ViewSpec の既定を使う。
+        public static BattleStage Create(StandardMatch match, Look look, TextLookup text, HealthBarSpec healthBar = null)
         {
             _ = match ?? throw new ArgumentNullException(nameof(match));
             look ??= new Look();
@@ -97,6 +95,7 @@ namespace Rts.Runtime
             var stage = root.AddComponent<BattleStage>();
             stage._look = look;
             stage._material = look.Material.Asset;
+            stage._bar = healthBar ?? ViewSpec.DefaultHealthBar;
             var game = match.Game;
             var map = game.Map;
             stage._frame = new MapFrame(map.Width, map.Height);
@@ -493,7 +492,7 @@ namespace Rts.Runtime
                 shape.transform.localPosition = new Vector3(0f, UnitHeight * 0.5f, 0f);
             }
 
-            piece.Bar = Bar(piece.Root, UnitHeight + BarGap);
+            piece.Bar = Bar(piece.Root, UnitHeight);
             return piece;
         }
 
@@ -522,19 +521,16 @@ namespace Rts.Runtime
                 shape.transform.localPosition = new Vector3(0f, BuildingHeight * 0.5f, 0f);
             }
 
-            piece.Bar = Bar(piece.Root, BuildingHeight + BarGap);
+            piece.Bar = Bar(piece.Root, BuildingHeight);
             return piece;
         }
 
-        private Transform Bar(Transform parent, float height)
+        // 満タンの間は隠し、減ったときだけ見せる。
+        private Transform Bar(Transform parent, float top)
         {
-            var bar = _look.HealthBar.IsSet
-                ? Instantiate(_look.HealthBar.Asset, parent, false)
-                : StandInShapes.Box(BarName, parent, new Vector3(BarWidth, BarHeight, BarDepth), Palette.BarColor, _material);
-            bar.name = BarName;
-            bar.transform.localPosition = new Vector3(0f, height, 0f);
-            bar.SetActive(false);
-            return bar.transform;
+            var bar = HealthBars.Create(parent, top, _bar, _look.HealthBar.Asset, Palette.BarColor, _material);
+            bar.gameObject.SetActive(false);
+            return bar;
         }
 
         private GameObject Ring(string name)
@@ -625,14 +621,8 @@ namespace Rts.Runtime
                 return;
             }
 
-            var ratio = maxHealth <= 0 ? 0f : Mathf.Clamp01((float)health / maxHealth);
-            var scale = piece.Bar.localScale;
-            if (piece.BarWidth < 0f)
-            {
-                piece.BarWidth = scale.x;
-            }
-
-            piece.Bar.localScale = new Vector3(piece.BarWidth * ratio, scale.y, scale.z);
+            var ratio = HealthBarSpec.Fraction(health, maxHealth);
+            HealthBars.Show(piece.Bar, ratio);
             piece.Bar.gameObject.SetActive(ratio < 1f);
         }
 
@@ -650,8 +640,6 @@ namespace Rts.Runtime
             public Transform Bar { get; set; }
 
             public bool Prefab { get; set; }
-
-            public float BarWidth { get; set; } = -1f;
         }
     }
 }

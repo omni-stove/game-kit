@@ -8,6 +8,7 @@ namespace GameKit.Runtime.Tests
         {
             typeof(StandInShapes),
             typeof(StandInTint),
+            typeof(HealthBars),
         };
     }
 }

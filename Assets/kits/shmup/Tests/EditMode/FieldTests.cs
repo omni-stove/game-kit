@@ -79,11 +79,11 @@ namespace Shmup.Tests
 
             _field = Field.Create(game, new Look());
 
-            AssertStandIn(_field.Background, Field.BackgroundColor, Shapes.Quad());
-            AssertStandIn(_field.Player, Field.PlayerColor, Shapes.Triangle());
-            AssertStandIn(_field.Hitbox, Field.HitboxColor, Shapes.Circle());
-            AssertStandIn(_field.Bomb, Field.BombColor, Shapes.Circle());
-            AssertStandIn(_field.EnemyView(game.Enemies[0].Index), Field.EnemyColor, Shapes.Circle());
+            AssertStandIn(_field.Background, Field.BackgroundColor, StandInShapes.Quad());
+            AssertStandIn(_field.Player, Field.PlayerColor, StandInShapes.Triangle());
+            AssertStandIn(_field.Hitbox, Field.HitboxColor, StandInShapes.Circle());
+            AssertStandIn(_field.Bomb, Field.BombColor, StandInShapes.Circle());
+            AssertStandIn(_field.EnemyView(game.Enemies[0].Index), Field.EnemyColor, StandInShapes.Circle());
             Assert.That(_field.Background.Find(Field.BodyName).localScale, Is.EqualTo(new Vector3(game.Spec.FieldWidth, game.Spec.FieldHeight, 1f)));
             Assert.That(_field.PlayerBody.localScale, Is.EqualTo(Vector3.one * (game.Spec.PlayerEdge * 2f)));
             Assert.That(_field.Hitbox.Find(Field.BodyName).localScale, Is.EqualTo(Vector3.one * (game.Spec.HitRadius * 2f)));
@@ -138,7 +138,7 @@ namespace Shmup.Tests
 
             _field = Field.Create(new Game(Content.Default), look);
 
-            AssertStandIn(_field.Player, Field.PlayerColor, Shapes.Triangle());
+            AssertStandIn(_field.Player, Field.PlayerColor, StandInShapes.Triangle());
         }
 
         [Test]

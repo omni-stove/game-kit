@@ -25,12 +25,16 @@ namespace GameKit.Core.Tests
                 typeof(SoundCueSubtitleKind),
                 typeof(SoundCueSubtitleSpec),
                 typeof(SoundCueSubtitleJson),
+                typeof(HealthBarSpec),
+                typeof(HealthBarJson),
             },
             new[]
             {
                 typeof(RumbleModel),
                 typeof(RumbleLog),
                 typeof(MenuFocus),
+                typeof(HealthBarSpec),
+                typeof(HealthBarJson),
             });
 
         [Test]

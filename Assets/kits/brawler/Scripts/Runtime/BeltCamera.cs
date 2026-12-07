@@ -1,5 +1,6 @@
 using System;
 using Brawler.Core;
+using GameKit.Core;
 using UnityEngine;
 
 namespace Brawler.Runtime
@@ -23,7 +24,7 @@ namespace Brawler.Runtime
                 throw new ArgumentNullException(nameof(view));
             }
 
-            return ViewSpec.CenterX(game.PlayerFighter.X, game.MinX, game.MaxX, view.HalfWidth(aspect));
+            return CameraBounds.Center(game.PlayerFighter.X, game.MinX, game.MaxX, view.HalfWidth(aspect));
         }
 
         // 画面の縦横比はウィンドウで変わるので毎フレーム呼ぶ。

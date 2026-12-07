@@ -262,7 +262,7 @@ namespace Brawler.Runtime
                 Destroy(_stage.gameObject);
             }
 
-            _stage = Stage.Create(Game, _look);
+            _stage = Stage.Create(Game, _look, View.HealthBar);
             _cameraX = BeltCamera.TargetX(Game, View, Aspect());
             Debug.Log(Log.Started(stage.Id, stage.Sections.Count, Game.Lives), this);
             GameStarted?.Invoke(Game);

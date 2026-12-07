@@ -84,9 +84,9 @@ namespace Action3D.Tests
         {
             var view = Create(new Game(ViewWorld.Content()), new Look());
 
-            Assert.That(Body(view.Stars[0]).GetComponent<MeshFilter>().sharedMesh, Is.SameAs(StarShape.SharedMesh()));
+            Assert.That(Body(view.Stars[0]).GetComponent<MeshFilter>().sharedMesh, Is.SameAs(StandInShapes.StarMesh()));
             Assert.That(Body(view.Stars[0]).localScale.x, Is.EqualTo(Spec.Default.PickupRadius).Within(Tolerance), "the star is as wide as the box it is taken in");
-            Assert.That(Body(view.Coins[0]).GetComponent<MeshFilter>().sharedMesh, Is.Not.SameAs(StarShape.SharedMesh()));
+            Assert.That(Body(view.Coins[0]).GetComponent<MeshFilter>().sharedMesh, Is.Not.SameAs(StandInShapes.StarMesh()));
         }
 
         [Test]

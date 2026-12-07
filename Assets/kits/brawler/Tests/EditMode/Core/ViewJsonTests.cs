@@ -76,12 +76,38 @@ namespace Brawler.Core.Tests
         }
 
         [Test]
-        public void TheCenterFollowsTheFocusAndStopsAtTheSectionEdges()
+        public void TheHealthBarSizeIsReadFromTheView()
         {
-            Assert.That(ViewSpec.CenterX(1f, 0f, 20f, 4f), Is.EqualTo(4f), "stops at the left edge");
-            Assert.That(ViewSpec.CenterX(10f, 0f, 20f, 4f), Is.EqualTo(10f), "follows in the middle");
-            Assert.That(ViewSpec.CenterX(19f, 0f, 20f, 4f), Is.EqualTo(16f), "stops at the right edge");
-            Assert.That(ViewSpec.CenterX(1f, 0f, 6f, 4f), Is.EqualTo(3f), "a section narrower than the view is held at its middle");
+            var view = ViewJson.Parse("{ \"healthBar\": { \"width\": 2, \"gap\": 0.5 } }", _source);
+
+            Assert.That(view.HealthBar.Width, Is.EqualTo(2f));
+            Assert.That(view.HealthBar.Gap, Is.EqualTo(0.5f));
+            Assert.That(view.HealthBar.Height, Is.EqualTo(0.1f), "a size left out keeps the brawler default");
+            Assert.That(view.HealthBar.Depth, Is.EqualTo(0.1f));
+            Assert.That(Assert.Throws<TuningJsonException>(() => ViewJson.Parse("{ \"healthBar\": { \"width\": 0 } }", _source)).Item, Is.EqualTo("healthBar.width"));
+        }
+
+        [Test]
+        public void WithoutAHealthBarItemTheBrawlerSizesAreKept()
+        {
+            var bar = ViewJson.Parse("{}", _source).HealthBar;
+
+            Assert.That(bar, Is.SameAs(ViewSpec.DefaultHealthBar));
+            Assert.That(bar.Width, Is.EqualTo(1f));
+            Assert.That(bar.Height, Is.EqualTo(0.1f));
+            Assert.That(bar.Depth, Is.EqualTo(0.1f));
+            Assert.That(bar.Gap, Is.EqualTo(0.3f));
+            Assert.That(ViewSpec.Default.HealthBar, Is.SameAs(ViewSpec.DefaultHealthBar));
+        }
+
+        [Test]
+        public void TheCameraStopsAtTheSectionEdges()
+        {
+            // core の CameraBounds に区画の左右と、ViewSpec の映す幅の半分を渡す。
+            var view = new ViewSpec(cameraHeight: 1f, cameraDistance: 10f, lookHeight: 1f, fieldOfView: 90f);
+
+            Assert.That(CameraBounds.Center(1f, 0f, 40f, view.HalfWidth(1f)), Is.EqualTo(10f).Within(1e-3f));
+            Assert.That(CameraBounds.Center(1f, 0f, 16f, view.HalfWidth(1f)), Is.EqualTo(8f), "a section narrower than the view is held at its middle");
         }
 
         [Test]

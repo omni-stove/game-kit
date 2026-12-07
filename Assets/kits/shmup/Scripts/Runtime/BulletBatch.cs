@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using Shmup.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -206,7 +207,7 @@ namespace Shmup.Runtime
                     $"{Log.Tag} the look for '{visualId}' ('{prefab.name}') has no MeshFilter mesh with a MeshRenderer material; drawing those bullets as the stand-in circle");
             }
 
-            return new Group(Shapes.Circle(), Instanced(Shapes.StandInMaterial(_look.Material.Asset)), true);
+            return new Group(StandInShapes.Circle(), Instanced(StandInShapes.UnlitMaterial(_look.Material.Asset)), true);
         }
 
         // インスタンシングを切った材質で RenderMeshInstanced を呼ぶとエラーになるので、差し替えの材質は書き換えずに写しを作って入れる。

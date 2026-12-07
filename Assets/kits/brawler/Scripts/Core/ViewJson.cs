@@ -25,19 +25,24 @@ namespace Brawler.Core
             FollowSharpnessItem,
             HitPulseItem,
             SpecialPulseItem,
+            HealthBarJson.Item,
         };
 
         public static ViewSpec Parse(string text, string sourceName)
         {
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
-                SpecJsonReader.Build(fields, ItemNames, () => new ViewSpec(
+            {
+                var healthBar = HealthBarJson.Read(fields, ViewSpec.DefaultHealthBar);
+                return SpecJsonReader.Build(fields, ItemNames, () => new ViewSpec(
                     fields.ReadFloat(CameraHeightItem, ViewSpec.DefaultCameraHeight),
                     fields.ReadFloat(CameraDistanceItem, ViewSpec.DefaultCameraDistance),
                     fields.ReadFloat(LookHeightItem, ViewSpec.DefaultLookHeight),
                     fields.ReadFloat(FieldOfViewItem, ViewSpec.DefaultFieldOfView),
                     fields.ReadFloat(FollowSharpnessItem, ViewSpec.DefaultFollowSharpness),
                     fields.ReadString(HitPulseItem, ViewSpec.DefaultHitPulse),
-                    fields.ReadString(SpecialPulseItem, ViewSpec.DefaultSpecialPulse))));
+                    fields.ReadString(SpecialPulseItem, ViewSpec.DefaultSpecialPulse),
+                    healthBar));
+            });
         }
 
         // 見え方の誤りで遊べなくならないよう、読めなければ既定値で続け、理由を problems に 1 行残す (呼ぶ側がログに出す)。text が null なら見つからなかった。
