@@ -45,8 +45,6 @@ namespace Action3D.Tests
             return new Content(Spec.Default, EnemyCatalog.Default, new WorldSpec(HubId, new[] { hub }));
         }
 
-        public static UnityEngine.Vector3 ToUnity(Vector3 v) => new UnityEngine.Vector3(v.X, v.Y, v.Z);
-
         // 足元を置いて 1 刻みぶん進める。コインや星に体を重ねるのに使う。
         public static void PlaceAndStep(Game game, Vector3 feet)
         {

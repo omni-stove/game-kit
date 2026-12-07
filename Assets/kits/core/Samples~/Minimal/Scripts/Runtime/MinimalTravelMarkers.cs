@@ -37,7 +37,7 @@ namespace GameKit.Samples.Minimal
             {
                 var marker = new GameObject(point.Id).transform;
                 marker.SetParent(root.transform, false);
-                marker.localPosition = MinimalStage.ToUnity(point.Position);
+                marker.localPosition = point.Position.ToUnity();
                 marker.localRotation = Quaternion.Euler(0f, point.HeadingDegrees, 0f);
                 if (prefab != null)
                 {

@@ -132,7 +132,7 @@ namespace GameKit.Samples.Minimal.Tests
 
             work.Watch(new MinimalGame(spec));
 
-            AssertVector(rig.Offset, MinimalStage.ToUnity(spec.CameraOffset) - (Vector3.up * (spec.PlayerHeight * 0.5f)));
+            AssertVector(rig.Offset, spec.CameraOffset.ToUnity() - (Vector3.up * (spec.PlayerHeight * 0.5f)));
             AssertVector(rig.TargetCamera.transform.position, built);
             Assert.That(Quaternion.Angle(rig.TargetCamera.transform.rotation, builtRotation), Is.LessThan(0.01f));
         }
@@ -192,7 +192,7 @@ namespace GameKit.Samples.Minimal.Tests
             work.Hold(false);
 
             Assert.That(rig.IsSuspended, Is.False);
-            AssertVector(rig.TargetCamera.transform.position, MinimalStage.ToUnity(game.PlayerPosition + spec.CameraOffset));
+            AssertVector(rig.TargetCamera.transform.position, (game.PlayerPosition + spec.CameraOffset).ToUnity());
         }
 
         [Test]

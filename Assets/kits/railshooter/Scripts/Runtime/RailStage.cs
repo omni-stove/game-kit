@@ -107,7 +107,7 @@ namespace RailShooter.Runtime
             {
                 var piece = stage.Piece(RingNamePrefix + stage._rings.Count, look.Ring.Asset, root => Frame(root, 1f, RingColor, stage._material));
                 var pose = path.PoseAt(ring.At);
-                piece.localPosition = ToUnity(pose.ToWorld(ring.Offset, 0f));
+                piece.localPosition = pose.ToWorld(ring.Offset, 0f).ToUnity();
                 piece.localRotation = Rotation(pose);
                 piece.localScale = Vector3.one * Math.Max(game.Spec.RingRadius, 0.01f);
                 stage._rings.Add(piece);
@@ -121,7 +121,7 @@ namespace RailShooter.Runtime
                     look.Guide.Asset,
                     root => StandInShapes.Box(BodyName, root, new Vector3(0.6f, 0.2f, 2.5f), GuideColor, stage._material));
                 var pose = path.PoseAt(distance);
-                piece.localPosition = ToUnity(pose.ToWorld(drop, 0f));
+                piece.localPosition = pose.ToWorld(drop, 0f).ToUnity();
                 piece.localRotation = Rotation(pose);
                 stage._guides.Add(piece);
             }
@@ -130,12 +130,9 @@ namespace RailShooter.Runtime
             return stage;
         }
 
-        // core に UnityEngine と System.Numerics の Vector3 を変える型が無いので、topdown の ArenaStage と同じものをここで持つ。
-        public static Vector3 ToUnity(System.Numerics.Vector3 v) => new Vector3(v.X, v.Y, v.Z);
-
         public static Quaternion Rotation(RailPose pose)
         {
-            return Quaternion.LookRotation(ToUnity(pose.Forward), ToUnity(pose.Up));
+            return Quaternion.LookRotation(pose.Forward.ToUnity(), pose.Up.ToUnity());
         }
 
         public Transform PieceFor(Target target)
@@ -165,14 +162,14 @@ namespace RailShooter.Runtime
             var along = Rotation(pose);
 
             _rollSpin = game.Roll.IsActive ? _rollSpin + (360f * RollTurns / game.Spec.RollSeconds * Math.Max(seconds, 0f)) : 0f;
-            Ship.localPosition = ToUnity(game.ShipPosition);
+            Ship.localPosition = game.ShipPosition.ToUnity();
             Ship.localRotation = along * Quaternion.AngleAxis(-_rollSpin, Vector3.forward);
             if (_shipTint != null)
             {
                 _shipTint.Color = game.Roll.IsActive ? RollColor : ShipColor;
             }
 
-            Aim.localPosition = ToUnity(game.AimPosition);
+            Aim.localPosition = game.AimPosition.ToUnity();
             Aim.localRotation = facing;
 
             SyncTargets(game, along);
@@ -210,7 +207,7 @@ namespace RailShooter.Runtime
                     _targets.Add(target, piece);
                 }
 
-                piece.localPosition = ToUnity(target.Position);
+                piece.localPosition = target.Position.ToUnity();
                 piece.localRotation = along;
                 piece.localScale = Vector3.one * Math.Max(target.Radius, 0.01f);
             }
@@ -277,7 +274,7 @@ namespace RailShooter.Runtime
                 }
 
                 var target = marked[i];
-                mark.localPosition = ToUnity(target.Position);
+                mark.localPosition = target.Position.ToUnity();
                 mark.localRotation = facing;
                 mark.localScale = Vector3.one * Math.Max(target.Radius * LockMarkMargin, 0.01f);
             }
@@ -285,8 +282,8 @@ namespace RailShooter.Runtime
 
         private static void Place(Transform piece, System.Numerics.Vector3 position, System.Numerics.Vector3 velocity, float radius)
         {
-            piece.localPosition = ToUnity(position);
-            var forward = ToUnity(velocity);
+            piece.localPosition = position.ToUnity();
+            var forward = velocity.ToUnity();
             if (forward.sqrMagnitude > 0f)
             {
                 piece.localRotation = Quaternion.LookRotation(forward);

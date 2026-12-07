@@ -37,8 +37,8 @@ namespace TopDown.Tests
             for (var i = 0; i < game.Arena.Walls.Count; i++)
             {
                 var wall = _stage.Walls[i];
-                Assert.That(wall.localPosition, Is.EqualTo(ArenaStage.ToUnity(game.Arena.Walls[i].Center)));
-                Assert.That(wall.localScale, Is.EqualTo(ArenaStage.ToUnity(game.Arena.Walls[i].Size)));
+                Assert.That(wall.localPosition, Is.EqualTo(game.Arena.Walls[i].Center.ToUnity()));
+                Assert.That(wall.localScale, Is.EqualTo(game.Arena.Walls[i].Size.ToUnity()));
                 var body = wall.Find(ArenaStage.BodyName);
                 Assert.That(body.localScale, Is.EqualTo(Vector3.one), "the block is a unit box stretched by its root");
                 Assert.That(body.GetComponent<StandInTint>().Color, Is.EqualTo(ArenaStage.WallColor));

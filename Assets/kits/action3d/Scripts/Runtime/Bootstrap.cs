@@ -330,7 +330,7 @@ namespace Action3D.Runtime
             }
 
             var focus = Orbit.Focus(Game.Player.Feet);
-            _rig.Offset = StageView.ToUnity(Orbit.Offset(focus, Game.Stage));
+            _rig.Offset = Orbit.Offset(focus, Game.Stage).ToUnity();
         }
 
         private void EnsureCamera()
