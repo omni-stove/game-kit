@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -87,6 +88,35 @@ namespace GameKit.Cloth
 
                 _axis = value;
             }
+        }
+
+        // 同じプレハブを並べると Id が重なるので、シーン全体ではなく持ち主のキャラクターの中だけで Id を引く。
+        public static Transform CharacterRootOf(Transform member)
+        {
+            if (member == null)
+            {
+                throw new ArgumentNullException(nameof(member));
+            }
+
+            // キャラクターをまとめる親の下に並べると一番上の親は共有になるので、動かしている Animator があればそこを根とする。
+            var animator = member.GetComponentInParent<Animator>(true);
+            return animator != null ? animator.transform : member.root;
+        }
+
+        public static void CollectUnder(Transform root, List<ClothCollider> into)
+        {
+            if (root == null)
+            {
+                throw new ArgumentNullException(nameof(root));
+            }
+
+            if (into == null)
+            {
+                throw new ArgumentNullException(nameof(into));
+            }
+
+            into.Clear();
+            root.GetComponentsInChildren(true, into);
         }
 
         // 骨が拡大されていても球のままにするため、半径には 3 軸のうち最も大きい拡大率を掛ける。

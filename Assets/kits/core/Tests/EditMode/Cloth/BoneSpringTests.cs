@@ -14,12 +14,16 @@ namespace GameKit.Cloth.Tests
 
         private readonly List<Object> _created = new List<Object>();
         private Vector3 _gravityBefore;
+        private Transform _character;
 
         [SetUp]
         public void SetUp()
         {
             _gravityBefore = Physics.gravity;
             Physics.gravity = new Vector3(0f, -9.81f, 0f);
+            var character = new GameObject("Character");
+            _created.Add(character);
+            _character = character.transform;
         }
 
         [TearDown]
@@ -199,6 +203,42 @@ namespace GameKit.Cloth.Tests
         }
 
         [Test]
+        public void AColliderWithTheSameIdOnAnotherCharacterIsIgnored()
+        {
+            var other = new GameObject("Other Character");
+            _created.Add(other);
+            Collider("head", new Vector3(0.2f, -0.3f, 0f), other.transform);
+            var bones = Horizontal(4);
+            var setting = Setting(stiffness: 0f);
+            setting.SetColliderIds(new[] { "head" });
+            var spring = Spring(bones[0], setting);
+
+            Run(spring, 5);
+
+            Assert.That(spring.ColliderShapes.Count, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void TheCharacterRootSetByHandIsWhereTheCollidersAreFound()
+        {
+            var other = new GameObject("Other Character");
+            _created.Add(other);
+            var head = Collider("head", new Vector3(0.2f, -0.3f, 0f), other.transform);
+            Collider("head", new Vector3(-0.2f, -0.3f, 0f));
+            var bones = Horizontal(4);
+            var setting = Setting(stiffness: 0f);
+            setting.SetColliderIds(new[] { "head" });
+            var spring = Spring(bones[0], setting);
+            spring.CharacterRoot = other.transform;
+
+            Run(spring, 5);
+
+            Assert.That(spring.CharacterRoot, Is.SameAs(other.transform));
+            Assert.That(spring.ColliderShapes.Count, Is.EqualTo(1));
+            AssertPoint(spring.ColliderShapes[0].Start, head.transform.position);
+        }
+
+        [Test]
         public void OnlyUnknownIdsGiveTheSameSwingAsNoColliders()
         {
             var plain = Horizontal(4);
@@ -300,15 +340,7 @@ namespace GameKit.Cloth.Tests
         private Transform Bone(string name, Transform parent, Vector3 localPosition)
         {
             var bone = new GameObject(name).transform;
-            if (parent == null)
-            {
-                _created.Add(bone.gameObject);
-            }
-            else
-            {
-                bone.SetParent(parent, false);
-            }
-
+            bone.SetParent(parent != null ? parent : _character, false);
             bone.localPosition = localPosition;
             return bone;
         }
@@ -324,17 +356,17 @@ namespace GameKit.Cloth.Tests
         private BoneSpring Spring(Transform root, BoneSpringSetting setting)
         {
             var host = new GameObject("Spring");
-            _created.Add(host);
+            host.transform.SetParent(_character, false);
             var spring = host.AddComponent<BoneSpring>();
             spring.Root = root;
             spring.Setting = setting;
             return spring;
         }
 
-        private ClothCollider Collider(string id, Vector3 position)
+        private ClothCollider Collider(string id, Vector3 position, Transform character = null)
         {
             var host = new GameObject("Collider " + id);
-            _created.Add(host);
+            host.transform.SetParent(character != null ? character : _character, false);
             host.transform.position = position;
             var collider = host.AddComponent<ClothCollider>();
             collider.Id = id;
