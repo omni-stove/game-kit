@@ -10,8 +10,8 @@ namespace TopDown.Core.Tests
     public sealed class FrameClockTests
     {
         // 押す時刻を 60 分の偶数秒 (20fps と 30fps のフレームの境) の 0.01 秒後に置くのは、どのフレームレートでも押下が同じ刻みに入るようにするため。
-        private const double DodgeAt = 0.51;
-        private const double AttackAt = 1.01;
+        private const double _dodgeAt = 0.51;
+        private const double _attackAt = 1.01;
 
         [TestCase(30)]
         [TestCase(20)]
@@ -122,7 +122,7 @@ namespace TopDown.Core.Tests
             {
                 var previous = (i - 1) * frame;
                 var now = i * frame;
-                var input = new InputFrame(new Vector2(0f, 0.5f), Crossed(previous, now, DodgeAt), Crossed(previous, now, AttackAt));
+                var input = new InputFrame(new Vector2(0f, 0.5f), Crossed(previous, now, _dodgeAt), Crossed(previous, now, _attackAt));
                 run.Steps += clock.Advance(run.Game, input, frame);
             }
 
