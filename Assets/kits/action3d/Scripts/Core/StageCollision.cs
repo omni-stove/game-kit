@@ -12,7 +12,7 @@ namespace Action3D.Core
         // 動く足場に運ばれた体は足場の上面と ulp ほどずれるので、これが無いとめり込んだ足場を素通りして落ちる。
         public const float Skin = 1e-3f;
 
-        public static Aabb3Move(Stage stage, Aabb3box, Vector3 delta, MovingPlatform ignore, out BoxContacts contacts, out MovingPlatform ground)
+        public static Aabb3 Move(Stage stage, Aabb3 box, Vector3 delta, MovingPlatform ignore, out BoxContacts contacts, out MovingPlatform ground)
         {
             if (stage == null)
             {
@@ -60,7 +60,7 @@ namespace Action3D.Core
         }
 
         // axis (0 が X、1 が Y、2 が Z) の向きへ distance だけ動かそうとしたら、何かに当たって止まるか。
-        public static bool Blocked(Stage stage, Aabb3box, int axis, float distance, MovingPlatform ignore)
+        public static bool Blocked(Stage stage, Aabb3 box, int axis, float distance, MovingPlatform ignore)
         {
             if (stage == null)
             {
@@ -77,7 +77,7 @@ namespace Action3D.Core
         }
 
         // 当たったものは、ステージの箱なら Stage、動く足場ならその MovingPlatform で返す。何にも当たらなければ null。
-        private static float Sweep(Stage stage, Aabb3box, int axis, float distance, MovingPlatform ignore, out object hit)
+        private static float Sweep(Stage stage, Aabb3 box, int axis, float distance, MovingPlatform ignore, out object hit)
         {
             hit = null;
             if (distance == 0f)
@@ -123,7 +123,7 @@ namespace Action3D.Core
             return allowed;
         }
 
-        private static bool Clip(Aabb3box, Aabb3solid, int axis, float direction, ref float allowed)
+        private static bool Clip(Aabb3 box, Aabb3 solid, int axis, float direction, ref float allowed)
         {
             if (!Reaches(box, solid, axis, direction))
             {
@@ -141,7 +141,7 @@ namespace Action3D.Core
         }
 
         // 動く向きの先にあって、ほかの 2 軸で重なる箱か。Skin より深くめり込んでいる箱は、押し出す向きが分からないので当たらないものとする。
-        private static bool Reaches(Aabb3box, Aabb3solid, int axis, float direction)
+        private static bool Reaches(Aabb3 box, Aabb3 solid, int axis, float direction)
         {
             for (var other = 0; other < 3; other++)
             {
@@ -160,7 +160,7 @@ namespace Action3D.Core
         }
 
         // 動く向きに、箱が solid に触れるまでの道のり (向き付き)。少しめり込んでいれば、押し戻す向きの小さな値になる。
-        private static float Gap(Aabb3box, Aabb3solid, int axis, float direction)
+        private static float Gap(Aabb3 box, Aabb3 solid, int axis, float direction)
         {
             return direction > 0f ? Get(solid.Min, axis) - Get(box.Max, axis) : Get(solid.Max, axis) - Get(box.Min, axis);
         }
