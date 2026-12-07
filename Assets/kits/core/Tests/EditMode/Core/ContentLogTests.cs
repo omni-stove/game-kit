@@ -9,6 +9,12 @@ namespace GameKit.Core.Tests
     {
         private const string _tag = "[Kit]";
 
+        private static readonly string[] _expectedProblems =
+        {
+            "[Kit] no 'stage.json' was found; using the built-in defaults",
+            "[Kit] kit JSON 'enemies.json' item 'hp' must be positive; using the built-in defaults",
+        };
+
         [Test]
         public void SourceMissingNamesTheFile()
         {
@@ -70,11 +76,7 @@ namespace GameKit.Core.Tests
             Assert.That(missing, Is.EqualTo(-1));
             Assert.That(rejected, Is.EqualTo(-2));
             Assert.That(read, Is.EqualTo(3));
-            Assert.That(problems, Is.EqualTo(new[]
-            {
-                "[Kit] no 'stage.json' was found; using the built-in defaults",
-                "[Kit] kit JSON 'enemies.json' item 'hp' must be positive; using the built-in defaults",
-            }));
+            Assert.That(problems, Is.EqualTo(_expectedProblems));
         }
 
         [Test]

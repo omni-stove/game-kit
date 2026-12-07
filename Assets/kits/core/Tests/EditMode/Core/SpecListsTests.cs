@@ -7,6 +7,11 @@ namespace GameKit.Core.Tests
     // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class SpecListsTests
     {
+        private static readonly string[] s_repeatedFarm = { "farm", "farm " };
+        private static readonly string[] s_farmThenBlank = { "farm", " " };
+        private static readonly string[] s_slimeTwice = { "slime", "slime" };
+        private static readonly string[] s_onlyA = { "a" };
+
         [Test]
         public void UniqueIdsReadsNoListAsEmpty()
         {
@@ -27,7 +32,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void UniqueIdsRejectsTheSameIdTwiceAfterTrimming()
         {
-            var e = Assert.Throws<ArgumentException>(() => SpecLists.UniqueIds(new[] { "farm", "farm " }, "requires"));
+            var e = Assert.Throws<ArgumentException>(() => SpecLists.UniqueIds(s_repeatedFarm, "requires"));
 
             Assert.That(e.ParamName, Is.EqualTo("requires"));
             Assert.That(e.Message, Does.StartWith("requires contains the id 'farm' twice"));
@@ -36,7 +41,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void UniqueIdsRejectsAnEmptyId()
         {
-            var e = Assert.Throws<ArgumentException>(() => SpecLists.UniqueIds(new[] { "farm", " " }, "requires"));
+            var e = Assert.Throws<ArgumentException>(() => SpecLists.UniqueIds(s_farmThenBlank, "requires"));
 
             Assert.That(e.ParamName, Is.EqualTo("requires"));
             Assert.That(e.Message, Does.StartWith("requires must not be empty"));
@@ -47,7 +52,7 @@ namespace GameKit.Core.Tests
         {
             var source = new[] { "slime", " slime" };
 
-            Assert.That(SpecLists.Ids(source, true, "enemies"), Is.EqualTo(new[] { "slime", "slime" }));
+            Assert.That(SpecLists.Ids(source, true, "enemies"), Is.EqualTo(s_slimeTwice));
             Assert.Throws<ArgumentException>(() => SpecLists.Ids(source, false, "enemies"));
         }
 
@@ -60,7 +65,7 @@ namespace GameKit.Core.Tests
             source[0] = "b";
             source.Add("c");
 
-            Assert.That(ids, Is.EqualTo(new[] { "a" }));
+            Assert.That(ids, Is.EqualTo(s_onlyA));
         }
 
         [Test]

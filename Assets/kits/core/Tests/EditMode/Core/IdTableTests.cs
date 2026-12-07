@@ -9,6 +9,7 @@ namespace GameKit.Core.Tests
     {
         private static readonly Kind _worker = new Kind("worker");
         private static readonly Kind _archer = new Kind("archer");
+        private static readonly string[] _archerAndWorkerIds = { "archer", "worker" };
 
         [Test]
         public void FindReturnsTheEntryWithTheId()
@@ -55,7 +56,7 @@ namespace GameKit.Core.Tests
             var table = Table(_archer, _worker);
 
             Assert.That(table.Items, Is.EqualTo(new[] { _archer, _worker }));
-            Assert.That(table.Ids, Is.EqualTo(new[] { "archer", "worker" }));
+            Assert.That(table.Ids, Is.EqualTo(_archerAndWorkerIds));
             Assert.That(table.Count, Is.EqualTo(2));
             Assert.That(table.What, Is.EqualTo("units"));
             Assert.That(table.IdOf(_archer), Is.EqualTo("archer"));
