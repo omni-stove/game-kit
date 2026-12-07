@@ -15,6 +15,16 @@ namespace GameKit.Runtime.Tests
             typeof(StorySaveSlotFiles),
             typeof(StorySaveSlotActions),
             typeof(StorySaveKeys),
+            typeof(ChoiceView),
+            typeof(StandInChoiceView),
+            typeof(BacklogView),
+            typeof(StandInBacklogView),
+            typeof(BacklogLine),
+            typeof(ListMenuView),
+            typeof(StandInListMenuView),
+            typeof(StandInListDrawer),
+            typeof(ListMenuState),
+            typeof(ListMenuRow),
         };
 
         [Test]

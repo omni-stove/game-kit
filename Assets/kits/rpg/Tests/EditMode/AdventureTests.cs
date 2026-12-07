@@ -67,8 +67,20 @@ namespace Rpg.Tests
             Assert.That(_adventure.Page, Is.EqualTo(SystemPage.Title));
             Assert.That(_adventure.RowIds, Is.EqualTo(new[] { Adventure.NewGameRow }));
             Assert.That(_bootstrap.TicksItself, Is.False);
-            Assert.That(_adventure.View, Is.InstanceOf<StandInSystemView>());
-            Assert.That(((StandInSystemView)_adventure.View).IsVisible, Is.True);
+            Assert.That(_adventure.View, Is.InstanceOf<StandInListMenuView>());
+            var view = (StandInListMenuView)_adventure.View;
+            Assert.That(view.IsVisible, Is.True);
+            Assert.That(view.Title, Is.EqualTo(AdventureKeys.DefaultTitle));
+            Assert.That(view.Labels, Is.EqualTo(new[] { AdventureKeys.DefaultNewGame }));
+            Assert.That(view.Selected, Is.EqualTo(0));
+            Assert.That(view.Message, Is.Empty);
+            Assert.That(view.Covers, Is.True, "the title shades the field behind it");
+            Assert.That(view.DrawDepth, Is.EqualTo(Adventure.SystemDrawDepth));
+            Assert.That(view.TopFraction, Is.EqualTo(Adventure.SystemTopFraction));
+            Assert.That(view.Drawer.CenterTitle, Is.True);
+            Assert.That(view.Drawer.TitleFontSize, Is.EqualTo(Adventure.SystemTitleFontSize));
+            Assert.That(view.Drawer.TitleHeightPixels, Is.EqualTo(Adventure.SystemTitleHeightPixels));
+            Assert.That(view.Drawer.LabelsLeft, Is.False);
 
             _adventure.Tick(FieldInput.Walk(FieldDirection.Up), null, 0f);
             Assert.That(_bootstrap.Game.Y, Is.EqualTo(4), "the field does not move under the title");
@@ -76,7 +88,7 @@ namespace Rpg.Tests
             Screen(ScreenCommand.Confirm);
 
             Assert.That(_adventure.Page, Is.EqualTo(SystemPage.Closed));
-            Assert.That(((StandInSystemView)_adventure.View).IsVisible, Is.False);
+            Assert.That(((StandInListMenuView)_adventure.View).IsVisible, Is.False);
             Assert.That(_bootstrap.Game.Modes.Find(ModeKind.Battle), Is.SameAs(_adventure.BattleMode));
             Assert.That(_bootstrap.Game.Modes.Find(ModeKind.Menu), Is.SameAs(_adventure.MenuMode));
             Assert.That(_logs, Does.Contain("[Rpg] new game on map 'village'"));

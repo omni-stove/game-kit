@@ -369,19 +369,19 @@ namespace Rpg.Runtime
             }
         }
 
-        private List<ScreenRow> FactsNow()
+        private List<ListMenuRow> FactsNow()
         {
-            var facts = new List<ScreenRow>();
+            var facts = new List<ListMenuRow>();
             var member = Member;
             if (member != null && (Page == MenuPage.Status || Page == MenuPage.Gear || Page == MenuPage.GearPick))
             {
-                facts.Add(new ScreenRow(_text.Get(_keys.Level), Number(member.Level)));
-                facts.Add(new ScreenRow(_text.Get(_keys.Hp), Number(member.Hp) + "/" + Number(member.MaxHp)));
-                facts.Add(new ScreenRow(_text.Get(_keys.Mp), Number(member.Mp) + "/" + Number(member.MaxMp)));
-                facts.Add(new ScreenRow(_text.Get(_keys.NextLevel), Number(member.Progress.ExperienceToNextLevel)));
+                facts.Add(new ListMenuRow(_text.Get(_keys.Level), Number(member.Level)));
+                facts.Add(new ListMenuRow(_text.Get(_keys.Hp), Number(member.Hp) + "/" + Number(member.MaxHp)));
+                facts.Add(new ListMenuRow(_text.Get(_keys.Mp), Number(member.Mp) + "/" + Number(member.MaxMp)));
+                facts.Add(new ListMenuRow(_text.Get(_keys.NextLevel), Number(member.Progress.ExperienceToNextLevel)));
             }
 
-            facts.Add(new ScreenRow(_text.Get(_keys.Money), Number(Game.Money)));
+            facts.Add(new ListMenuRow(_text.Get(_keys.Money), Number(Game.Money)));
             return facts;
         }
 
@@ -493,7 +493,7 @@ namespace Rpg.Runtime
         private void AddRow(string id, string label, string value = null, bool enabled = true)
         {
             _rowIds.Add(id);
-            _rows.Add(new ScreenRow(label, value, enabled));
+            _rows.Add(new ListMenuRow(label, value, enabled));
         }
     }
 }

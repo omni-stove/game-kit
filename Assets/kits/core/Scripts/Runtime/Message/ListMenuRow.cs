@@ -1,9 +1,9 @@
-namespace Rpg.Runtime
+namespace GameKit.Runtime
 {
-    // 一覧の 1 行。文は TextLookup で引いた後のもの。Value は MP の消費・持っている数・値段のような添える数で、空なら出さない。
-    public readonly struct ScreenRow
+    // 一覧の 1 行。文は TextLookup で引いた後のもの。Value は消費・持っている数・値段のような添える文で、空なら出さない。
+    public readonly struct ListMenuRow
     {
-        public ScreenRow(string label, string value = null, bool enabled = true)
+        public ListMenuRow(string label, string value = null, bool enabled = true)
         {
             Label = label ?? string.Empty;
             Value = value ?? string.Empty;

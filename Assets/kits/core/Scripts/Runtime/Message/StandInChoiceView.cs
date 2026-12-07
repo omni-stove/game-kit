@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Adv.Runtime
+namespace GameKit.Runtime
 {
     // 差し替えの Prefab が空のときだけ使う仮の選択肢。uGUI にしないのは、Canvas も EventSystem も無い空のシーンに置くだけで読めるようにするため。
     // 指している選択肢を文字でなく四角の印で示すのは、仮の部品にも表示の文言を持たせないため。

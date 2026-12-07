@@ -100,9 +100,9 @@ namespace Adv.Samples.Demo.Tests
             bootstrap.UseSaves(new StorySaveSlots(new MemoryStorage(), StorySaveSlotJson.Parse(saveSlots.text, saveSlots.name)));
             bootstrap.Open(Bootstrap.LoadContent(data));
 
-            var menu = (StandInMenuView)bootstrap.MenuView;
+            var menu = (GameKit.Runtime.StandInListMenuView)bootstrap.MenuView;
             Assert.That(menu.Title, Is.EqualTo("図書室の消えた地図"));
-            Assert.That(menu.Rows, Is.EqualTo(new[] { "取材をはじめる" }));
+            Assert.That(menu.Labels, Is.EqualTo(new[] { "取材をはじめる" }));
             bootstrap.Tick(NovelCommand.Advance, 0f);
             Assert.That(bootstrap.Novel.Stage.Id, Is.EqualTo("intro"));
             FinishScripts(bootstrap);
@@ -150,7 +150,7 @@ namespace Adv.Samples.Demo.Tests
 
             Assert.That(_logs, Does.Contain("[Adv] the case is finished"));
             Assert.That(bootstrap.IsAtTitle, Is.True);
-            Assert.That(menu.Rows, Is.EqualTo(new[] { "取材の続き", "メモを開く", "取材をはじめる" }));
+            Assert.That(menu.Labels, Is.EqualTo(new[] { "取材の続き", "メモを開く", "取材をはじめる" }));
         }
 
         private static void Examine(Bootstrap bootstrap, int spot)

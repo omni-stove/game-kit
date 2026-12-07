@@ -57,8 +57,8 @@ namespace Adv.Runtime
         [SerializeField, Tooltip("対決の画面の部品の Prefab (ConfrontationView を持つ)。空ならキットの仮の部品を OnGUI で描く")]
         private AssetOverride<ConfrontationView> _confrontationPrefab;
 
-        [SerializeField, Tooltip("移動先・話題・証拠品・推理の候補の一覧を出す部品の Prefab (MenuView を持つ)。空ならキットの仮の部品を OnGUI で描く")]
-        private AssetOverride<MenuView> _menuPrefab;
+        [SerializeField, Tooltip("移動先・話題・証拠品・推理の候補・タイトルとセーブの一覧を出す部品の Prefab (ListMenuView を持つ)。空ならキットの仮の部品を OnGUI で描く")]
+        private AssetOverride<ListMenuView> _menuPrefab;
 
         [SerializeField]
         private MessageWindow _window;
@@ -504,14 +504,7 @@ namespace Adv.Runtime
                 return;
             }
 
-            var options = Script.Options;
-            var texts = new string[options.Count];
-            for (var i = 0; i < texts.Length; i++)
-            {
-                texts[i] = _text.Get(options[i].LineKey);
-            }
-
-            Choices.Show(texts, SelectedOption);
+            Choices.Show(ChoiceView.TextsOf(Script.Options, _text), SelectedOption);
             _choicesShown = true;
         }
 
@@ -522,15 +515,7 @@ namespace Adv.Runtime
                 return;
             }
 
-            var entries = _window.Backlog.Entries;
-            var lines = new BacklogLine[entries.Count];
-            for (var i = 0; i < lines.Length; i++)
-            {
-                var entry = entries[i];
-                lines[i] = new BacklogLine(entry.SpeakerKey.Length == 0 ? string.Empty : _text.Get(entry.SpeakerKey), _text.Get(entry.LineKey));
-            }
-
-            Backlog.Show(lines, BacklogSelected);
+            Backlog.Show(BacklogLine.Of(_window.Backlog.Entries, _text), BacklogSelected);
             _backlogShown = true;
         }
 

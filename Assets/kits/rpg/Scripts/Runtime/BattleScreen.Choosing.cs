@@ -13,7 +13,7 @@ namespace Rpg.Runtime
             BattleCommand.Attack, BattleCommand.Skill, BattleCommand.Item, BattleCommand.Guard, BattleCommand.Escape,
         };
 
-        private readonly List<ScreenRow> _rows = new List<ScreenRow>();
+        private readonly List<ListMenuRow> _rows = new List<ListMenuRow>();
 
         // 一覧の行ごとの Id。指示の一覧では BattleCommand の名前、スキルと道具の一覧ではその Id、相手の一覧では戦う者の Id
         private readonly List<string> _rowIds = new List<string>();
@@ -34,7 +34,7 @@ namespace Rpg.Runtime
 
         public IReadOnlyList<string> RowIds => _rowIds;
 
-        public IReadOnlyList<ScreenRow> Rows => _rows;
+        public IReadOnlyList<ListMenuRow> Rows => _rows;
 
         public string SelectedId => Selected >= 0 && Selected < _rowIds.Count ? _rowIds[Selected] : string.Empty;
 
@@ -149,7 +149,7 @@ namespace Rpg.Runtime
                     continue;
                 }
 
-                _rows.Add(new ScreenRow(NameOf(battler.Id), null, !battler.IsDown));
+                _rows.Add(new ListMenuRow(NameOf(battler.Id), null, !battler.IsDown));
                 _rowIds.Add(battler.Id);
             }
 
@@ -238,7 +238,7 @@ namespace Rpg.Runtime
             foreach (var command in _commandOrder)
             {
                 var enabled = command == BattleCommand.Skill ? SkillsOf(battlerId).Count > 0 : command != BattleCommand.Item || ItemsInBag().Count > 0;
-                _rows.Add(new ScreenRow(_text.Get(_keys.Command(command)), null, enabled));
+                _rows.Add(new ListMenuRow(_text.Get(_keys.Command(command)), null, enabled));
                 _rowIds.Add(command.ToString());
             }
 
@@ -256,7 +256,7 @@ namespace Rpg.Runtime
                 foreach (var skillId in SkillsOf(ActingId))
                 {
                     var cost = Game.Content.FindSkill(skillId)?.MpCost ?? 0;
-                    _rows.Add(new ScreenRow(UseNameOf(skillId), cost.ToString(System.Globalization.CultureInfo.InvariantCulture), cost <= actor.Mp));
+                    _rows.Add(new ListMenuRow(UseNameOf(skillId), cost.ToString(System.Globalization.CultureInfo.InvariantCulture), cost <= actor.Mp));
                     _rowIds.Add(skillId);
                 }
             }
@@ -265,7 +265,7 @@ namespace Rpg.Runtime
                 foreach (var itemId in ItemsInBag())
                 {
                     var count = Game.Inventory.CountOf(itemId);
-                    _rows.Add(new ScreenRow(UseNameOf(itemId), count.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+                    _rows.Add(new ListMenuRow(UseNameOf(itemId), count.ToString(System.Globalization.CultureInfo.InvariantCulture)));
                     _rowIds.Add(itemId);
                 }
             }
