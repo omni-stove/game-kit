@@ -1714,7 +1714,7 @@ namespace Shooter.Runtime
         // 幅は UXML ではなく ControlSettings の範囲から入れ、範囲を変えたときに UXML を直さなくて済むようにする。
         private void BindSlider(VisualElement root, ControlValue value)
         {
-            var range = _store.Defaults.Range(value);
+            var range = _sink.Current.Range(value);
             var slider = Require<SliderInt>(root, SliderName(value));
             SetRange(slider, range.Min, range.Max);
             slider.RegisterValueChangedCallback(evt => SetValue(value, range.Clamp(evt.newValue)));
@@ -1793,7 +1793,7 @@ namespace Shooter.Runtime
         private void BindGyro(VisualElement root)
         {
             _gyroButton = BindButton(root, GyroButtonName, () => SetGyroEnabled(!_editing.GyroEnabled));
-            var range = _store.Defaults.GyroRange;
+            var range = _sink.Current.GyroRange;
             _gyroSensitivitySlider = Require<SliderInt>(root, GyroSensitivitySliderName);
             SetRange(_gyroSensitivitySlider, range.Min, range.Max);
             _gyroSensitivitySlider.RegisterValueChangedCallback(evt => SetGyroSensitivity(range.Clamp(evt.newValue)));
