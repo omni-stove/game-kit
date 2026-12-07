@@ -73,6 +73,11 @@ namespace Shooter.Server.Tests
             Assert.That(log, Does.Contain(MatchLog.MapChanged(_firstMap, _secondMap)));
             Assert.That(log, Does.Contain("[Match] rules changed objective from=None to=Domination"));
 
+            // 投票をしないので、替えたマップは投票の決まりでなく替えた時に届く
+            var changed = States(1).Single();
+            Assert.That(changed.ChangedMapId, Is.EqualTo(_secondMap));
+            Assert.That(changed.NextPlaylistEntryName, Is.EqualTo("Domination"));
+
             // 2 試合目 (Domination) はキルでは終わらないので枠から終え、3 項目目の Kill Confirmed を NetTest で始める
             FinishTheMatch();
 
@@ -83,6 +88,7 @@ namespace Shooter.Server.Tests
             Assert.That(LatestMatch(1).Objective, Is.EqualTo(MatchObjective.KillConfirmed));
             Assert.That(_log.ToString(), Does.Contain(ServerPlaylistLog.Entry(_playlist, _playlist.Entries[2], 0)));
             Assert.That(_log.ToString(), Does.Contain(MatchLog.MapChanged(_secondMap, _firstMap)));
+            Assert.That(States(1).Select(state => state.ChangedMapId), Is.EqualTo(new[] { _secondMap, _firstMap }));
 
             // 3 試合目の後は 2 周目の 1 項目目に戻る。マップは同じなので替えず、ルールは始めと同じ物に戻る
             FinishTheMatch();
@@ -94,6 +100,7 @@ namespace Shooter.Server.Tests
             Assert.That(LatestMatch(1).Objective, Is.EqualTo(MatchObjective.None));
             Assert.That(_log.ToString(), Does.Contain(ServerPlaylistLog.Entry(_playlist, _playlist.Entries[0], 1)));
             Assert.That(JsonOf(ServerEventLog.MapChangedType), Has.Count.EqualTo(2));
+            Assert.That(States(1), Has.Count.EqualTo(2), "the map kept for the next round is not sent again");
         }
 
         [Test]
@@ -441,6 +448,7 @@ namespace Shooter.Server.Tests
             {
                 RemainingSeconds = message.RemainingSeconds,
                 NextPlaylistEntryName = message.NextPlaylistEntryName,
+                ChangedMapId = message.ChangedMapId,
             });
         }
 

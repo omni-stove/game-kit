@@ -11,12 +11,15 @@ namespace GameKit.Core
 
         public const string MaxReplaysItem = "maxReplays";
 
+        public const string KillCamSpeedItem = "killCamSpeed";
+
         private const string _kind = "replay JSON";
 
         public static IReadOnlyList<string> ItemNames { get; } = new[]
         {
             FreeSpeedItem,
             MaxReplaysItem,
+            KillCamSpeedItem,
         };
 
         public static ReplaySpec Parse(string text, string sourceName)
@@ -29,7 +32,8 @@ namespace GameKit.Core
                 {
                     return new ReplaySpec(
                         fields.ReadFloat(FreeSpeedItem, ReplaySpec.DefaultFreeSpeed),
-                        fields.ReadInt(MaxReplaysItem, ReplaySpec.DefaultMaxReplays));
+                        fields.ReadInt(MaxReplaysItem, ReplaySpec.DefaultMaxReplays),
+                        fields.ReadFloat(KillCamSpeedItem, ReplaySpec.DefaultKillCamSpeed));
                 }
                 catch (ArgumentException e)
                 {

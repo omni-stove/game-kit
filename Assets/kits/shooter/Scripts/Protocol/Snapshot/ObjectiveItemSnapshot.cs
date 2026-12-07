@@ -28,10 +28,8 @@ namespace Shooter.Protocol
 
         public int CarrierId { get; set; }
 
-        // 箱なら開けたか、脱出地点なら開いているか
         public bool Opened { get; set; }
 
-        // 脱出地点なら待つ範囲の半径、箱なら開けられる距離。持たない物は 0
         public float Radius { get; set; }
 
         public int EntityId => ItemId;

@@ -190,6 +190,19 @@ namespace Shooter.Server
             _context.Messenger.Send(player.Connection, TransportChannel.Reliable, _mapVoteState);
         }
 
+        // 投票をしない運用 (プレイリストや RequestNextMap) で替えたマップは投票の決まりで届かず、クライアントが前のマップに残って位置を引き戻され続けるので、
+        // 投票の有無によらず替えたときに送る。投票で決まったマップと同じ Id ならクライアントは既に替える先として持っているので、重ねて送っても替え直さない。
+        // 試合の枠は次の項目へ進んだ後に替えるので、名前は今から遊ぶ項目 (Current) を送る
+        private void SendMapChangedToAll(ServerMapData map)
+        {
+            _mapVoteState.ClearCandidates();
+            _mapVoteState.RemainingSeconds = 0f;
+            _mapVoteState.ChosenIndex = MapVoteStateMessage.NotChosen;
+            _mapVoteState.ChangedMapId = map.Name;
+            _mapVoteState.NextPlaylistEntryName = _match.Playlist?.Current.Name ?? string.Empty;
+            SendToAll(TransportChannel.Reliable, _mapVoteState);
+        }
+
         private void FillMapVoteState()
         {
             _mapVoteState.ClearCandidates();
@@ -207,6 +220,7 @@ namespace Shooter.Server
 
             _mapVoteState.RemainingSeconds = _mapVote.RemainingSeconds;
             _mapVoteState.ChosenIndex = chosen;
+            _mapVoteState.ChangedMapId = string.Empty;
 
             // 投票はマップだけを決め、モードは次の項目で決まるので、どのモードのマップを選ぶのかを候補と一緒に知らせる。
             // 投票は試合の枠が次の項目へ進む前 (NextMapChoosing) に締め切るので、締め切った後に送る分もまだ次の項目を指す

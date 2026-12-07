@@ -11,7 +11,7 @@ namespace Shooter.NetV2
 {
     // 見た目はオフラインの LootContainer と ExtractionZone をそのまま使い、差し替えの見た目もコードの形も同じにする。
     // 中身を引くのも脱出を数えるのもサーバーなので、ここではスナップショットの状態を写すだけで、部品の Open や Runner は使わない
-    public sealed class NetV2LootPart : INetV2ClientPart
+    public sealed class NetV2LootPart : INetV2ClientPart, INetV2MapPart
     {
         public const string ObjectNamePrefix = "NetLoot-";
 
@@ -125,13 +125,14 @@ namespace Shooter.NetV2
 
             _disposed = true;
             KeySharing.Release(InputActionPaths.Interact, this);
-            foreach (var view in _views.Values)
-            {
-                view.Remove();
-            }
-
-            _views.Clear();
+            RemoveViews();
             _loot.Reset();
+        }
+
+        // 見た目はマップのシーンに置くのでシーンと一緒に消えるが、表に残すと次のマップで同じ Id が届いたときに消えた見た目を直そうとして何も出ないため、ここで空にする
+        public void LeaveMap()
+        {
+            RemoveViews();
         }
 
         // 見た目が無ければ (消えたか、まだ出していなければ) null
@@ -145,8 +146,9 @@ namespace Shooter.NetV2
             _listed.Add(item.Id);
             if (_views.TryGetValue(item.Id, out var view))
             {
-                // 次の試合でサーバーが Id を振り直すと、同じ Id で別の種類の物や閉じた箱が届くので、見た目から作り直す
-                if (view.Kind == item.Kind && !(view.Box != null && view.Box.IsOpened && !item.Opened))
+                // 次の試合でサーバーが Id を振り直すと、同じ Id で別の種類の物や閉じた箱が届くので、見た目から作り直す。
+                // 見た目が外から壊された (シーンごと消えたなど) ときも、同じ Id のまま届き続けるので作り直す
+                if (view.Root != null && view.Kind == item.Kind && !(view.Box != null && view.Box.IsOpened && !item.Opened))
                 {
                     Update(view, item);
                     return;
@@ -160,11 +162,6 @@ namespace Shooter.NetV2
 
         private void Update(View view, ClientLootItem item)
         {
-            if (view.Root == null)
-            {
-                return;
-            }
-
             view.Root.transform.position = item.Position.ToUnity();
             if (view.Box != null)
             {
@@ -257,6 +254,16 @@ namespace Shooter.NetV2
                 view.Remove();
                 _views.Remove(itemId);
             }
+        }
+
+        private void RemoveViews()
+        {
+            foreach (var view in _views.Values)
+            {
+                view.Remove();
+            }
+
+            _views.Clear();
         }
 
         private static Vector3? ReadLocalPosition()

@@ -18,6 +18,7 @@ namespace Shooter.NetV2
         private bool _disposed;
 
         // 決まったときだけでなく届くたびに (決まっていなければ空で) 知らせるのは、新しい投票が始まったら前に決まったマップを受け手が捨てられるようにするため。
+        // 投票をせずに替えたマップ (MapVoteStateMessage.ChangedMapId) も同じ口で知らせ、受け手が投票の決まりと同じ道で替えられるようにする。
         public NetV2MapVotePart(Func<IMessage, bool> send, Action<string> log = null, Action<string> decided = null)
         {
             _vote = new ClientMapVote(send ?? throw new ArgumentNullException(nameof(send)));
@@ -48,7 +49,7 @@ namespace Shooter.NetV2
             }
 
             Show();
-            _decided?.Invoke(_vote.Status.HasValue ? _vote.Status.Value.DecidedMapId : string.Empty);
+            _decided?.Invoke(_vote.Status.HasValue ? _vote.Status.Value.DecidedMapId : state.ChangedMapId ?? string.Empty);
             return true;
         }
 

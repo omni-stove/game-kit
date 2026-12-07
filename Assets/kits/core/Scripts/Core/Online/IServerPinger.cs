@@ -2,7 +2,7 @@ using System;
 
 namespace GameKit.Core
 {
-    // GameKit.Core は Unity を参照しないので、測る実装 (シューターなら UnityEngine.Ping を使う NetV2ServerPinger) はこの口で ServerBrowser に渡す。
+    // GameKit.Core は Unity を参照しないので、測る実装 (UnityEngine.Ping を使う GameKit.Runtime の IcmpServerPinger) はこの口で ServerBrowser に渡す。
     public interface IServerPinger : IDisposable
     {
         // address は IPv4 の文字。往復のミリ秒を、測れなければ null を、Tick の中で返す。

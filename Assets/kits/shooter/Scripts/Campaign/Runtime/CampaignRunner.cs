@@ -816,6 +816,9 @@ namespace Shooter.Runtime
             if (deathCamera == null)
             {
                 deathCamera = player.gameObject.AddComponent<PlayerDeathCamera>();
+
+                // プレハブに置いた部品はインスペクタの値を残し、ここで足したときだけ設定 (オンラインと同じ値) を読む
+                deathCamera.KillCamSpeed = KitTuning.Replay.KillCamSpeed;
             }
 
             deathCamera.ApplyRules(rules);
