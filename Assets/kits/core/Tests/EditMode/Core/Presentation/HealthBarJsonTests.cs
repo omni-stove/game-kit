@@ -84,8 +84,10 @@ namespace GameKit.Core.Tests
         public void TheItemNamesAreTheConstructorArguments()
         {
             Assert.That(HealthBarJson.Item, Is.EqualTo("healthBar"));
-            Assert.That(HealthBarJson.ItemNames, Is.EqualTo(new[] { "width", "height", "depth", "gap" }));
+            Assert.That(HealthBarJson.ItemNames, Is.EqualTo(_itemNames));
         }
+
+        private static readonly string[] _itemNames = { "width", "height", "depth", "gap" };
 
         [Test]
         public void TheSpecRefusesBadValues()
