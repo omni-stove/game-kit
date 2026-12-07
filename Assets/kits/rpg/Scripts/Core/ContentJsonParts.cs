@@ -3,7 +3,6 @@ using GameKit.Core;
 
 namespace Rpg.Core
 {
-    // 内容の JSON の読み手に共通する項目の読み方。
     public static class ContentJsonParts
     {
         public const string IdItem = "id";
