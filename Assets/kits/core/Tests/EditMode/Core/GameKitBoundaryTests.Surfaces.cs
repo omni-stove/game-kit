@@ -27,7 +27,7 @@ namespace GameKit.Core.Tests
         public void TheSurfacesKeepTheirShooterKitDefaults()
         {
             Assert.That(SurfaceMaterialId.DefaultId, Is.EqualTo("default"));
-            Assert.That(FootstepCadence.StillSpeed, Is.EqualTo(0.1f));
+            Assert.That(FootstepCadenceSpec.DefaultStillSpeed, Is.EqualTo(0.1f));
             Assert.That(FootstepCadenceSpec.DefaultWalkStride, Is.EqualTo(2.2f));
             Assert.That(FootstepCadenceSpec.DefaultSprintStride, Is.EqualTo(2.6f));
             Assert.That(FootstepCadenceSpec.DefaultCrouchStride, Is.EqualTo(1.5f));
