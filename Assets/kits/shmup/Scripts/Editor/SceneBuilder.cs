@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Shmup.Core;
 using Shmup.Runtime;
 using UnityEditor;
@@ -22,6 +21,7 @@ namespace Shmup.Editor
         public const string CameraName = "Main Camera";
         public const string BootstrapName = "Shmup";
         public const string MainCameraTag = "MainCamera";
+        public const string SceneKind = "shmup";
 
         [MenuItem(MenuPath)]
         public static void BuildFromMenu()
@@ -52,23 +52,6 @@ namespace Shmup.Editor
             return GameKit.Editor.ScenePathArgument.Resolve(args, argument, defaultPath);
         }
 
-        public static void ValidateScenePath(string path)
-        {
-            if (string.IsNullOrWhiteSpace(path))
-            {
-                throw new ArgumentException("the scene path must not be empty", nameof(path));
-            }
-
-            if (!path.StartsWith("Assets/", StringComparison.Ordinal)
-                || !path.EndsWith(".unity", StringComparison.Ordinal)
-                || path.Contains("//")
-                || Array.IndexOf(path.Split('/'), "..") >= 0
-                || Array.IndexOf(path.Split('/'), ".") >= 0)
-            {
-                throw new ArgumentException("the scene path must be a .unity file under Assets/ without '.', '..' or empty folders: '" + path + "'", nameof(path));
-            }
-        }
-
         public static Content LoadContent()
         {
             return LoadContent(new Files());
@@ -94,25 +77,15 @@ namespace Shmup.Editor
         // ゲームの JSON をブートストラップの差し替えの欄に入れて組む。Play で同じファイルを読み直すので、カメラの枠と遊ぶ中身が揃う。
         public static Scene BuildScene(string path, Files files)
         {
-            ValidateScenePath(path);
+            GameKit.Editor.ScenePathArgument.Validate(path);
             if (files == null)
             {
                 throw new ArgumentNullException(nameof(files));
             }
 
-            if (EditorApplication.isPlayingOrWillChangePlaymode)
-            {
-                throw new InvalidOperationException("leave Play Mode before building the shmup scene");
-            }
-
-            EnsureFolder(Path.GetDirectoryName(path)?.Replace('\\', '/'));
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var scene = GameKit.Editor.SceneBuilderSteps.Begin(path, SceneKind);
             PopulateScene(scene, LoadContent(files), files);
-            if (!EditorSceneManager.SaveScene(scene, path))
-            {
-                throw new IOException("the shmup scene could not be saved to '" + path + "'");
-            }
-
+            GameKit.Editor.SceneBuilderSteps.Save(scene, path, SceneKind);
             Debug.Log($"{Log.Tag} built '{path}'; press Play, move with the arrow keys or the left stick, shoot with Z, focus with left Shift, bomb with X, restart with R");
             return scene;
         }
@@ -160,24 +133,6 @@ namespace Shmup.Editor
 
             EditorSceneManager.MarkSceneDirty(scene);
             return bootstrap;
-        }
-
-        private static void EnsureFolder(string folder)
-        {
-            if (string.IsNullOrEmpty(folder) || AssetDatabase.IsValidFolder(folder))
-            {
-                return;
-            }
-
-            var slash = folder.LastIndexOf('/');
-            var parent = slash > 0 ? folder.Substring(0, slash) : null;
-            if (parent == null)
-            {
-                throw new ArgumentException("the folder must be under Assets: '" + folder + "'", nameof(folder));
-            }
-
-            EnsureFolder(parent);
-            AssetDatabase.CreateFolder(parent, folder.Substring(slash + 1));
         }
     }
 }

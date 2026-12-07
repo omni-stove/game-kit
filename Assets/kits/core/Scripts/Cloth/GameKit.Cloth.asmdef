@@ -4,6 +4,7 @@
     "references": [
         "GameKit.Core",
         "GameKit.Runtime",
+        "GameKit.World",
         "Unity.Burst",
         "Unity.Mathematics",
         "Unity.Collections"

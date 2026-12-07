@@ -11,6 +11,8 @@ namespace Shmup.Core.Tests
         {
             var spec = Parse("{}");
 
+            Assert.That(spec.StepsPerSecond, Is.EqualTo(Spec.DefaultStepsPerSecond));
+            Assert.That(spec.MaxStepsPerFrame, Is.EqualTo(Spec.DefaultMaxStepsPerFrame));
             Assert.That(spec.FieldWidth, Is.EqualTo(Spec.DefaultFieldWidth));
             Assert.That(spec.FieldHeight, Is.EqualTo(Spec.DefaultFieldHeight));
             Assert.That(spec.PlayerStart, Is.EqualTo(Spec.DefaultPlayerStart));
@@ -26,10 +28,13 @@ namespace Shmup.Core.Tests
         public void TheWrittenValuesAreRead()
         {
             var spec = Parse(
-                "{'fieldWidth':200,'fieldHeight':300,'fieldMargin':4,'enemyBulletCapacity':64,'shotCapacity':32,'playerStart':[100,20],'playerEdge':5," +
+                "{'stepsPerSecond':50,'maxStepsPerFrame':3,'fieldWidth':200,'fieldHeight':300,'fieldMargin':4,'enemyBulletCapacity':64,'shotCapacity':32,'playerStart':[100,20],'playerEdge':5," +
                 "'moveSpeed':200,'focusSpeed':50,'stickDeadZone':0.3,'hitRadius':2,'grazeRadius':12,'lives':5,'bombs':1,'bombSeconds':3," +
                 "'hitInvincibleSeconds':1.5,'grazeScore':7,'phaseClearsBullets':false,'playerVisualId':'ship.red','hitboxVisualId':'dot','bombVisualId':'flash'}");
 
+            Assert.That(spec.StepsPerSecond, Is.EqualTo(50));
+            Assert.That(spec.MaxStepsPerFrame, Is.EqualTo(3));
+            Assert.That(spec.StepSeconds, Is.EqualTo(0.02f));
             Assert.That(spec.FieldWidth, Is.EqualTo(200f));
             Assert.That(spec.FieldHeight, Is.EqualTo(300f));
             Assert.That(spec.FieldMargin, Is.EqualTo(4f));
@@ -73,6 +78,8 @@ namespace Shmup.Core.Tests
             Assert.That(Parse("{'fieldWidth':100,'fieldHeight':60}").PlayerStart, Is.EqualTo(new Vector2(50f, 30f)));
         }
 
+        [TestCase("{'stepsPerSecond':0}", "stepsPerSecond")]
+        [TestCase("{'maxStepsPerFrame':0}", "maxStepsPerFrame")]
         [TestCase("{'fieldWidth':0}", "fieldWidth")]
         [TestCase("{'lives':0}", "lives")]
         [TestCase("{'bombs':-1}", "bombs")]

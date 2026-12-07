@@ -36,7 +36,7 @@ namespace Shmup.Core
         private static SpawnSpec ReadSpawn(ServerDataJson.Fields fields, int minPoints)
         {
             fields.Require(PathItem);
-            var path = JsonParts.ReadPoints(fields, PathItem);
+            var path = fields.ReadVector2List(PathItem);
             if (path.Count < minPoints)
             {
                 throw fields.Rejected(

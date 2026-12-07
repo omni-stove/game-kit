@@ -391,15 +391,10 @@ namespace GameKit.World
 
         private static void RequireFinite(Vector3 value, string name)
         {
-            if (!IsFinite(value.X) || !IsFinite(value.Y) || !IsFinite(value.Z))
+            if (!WorldGeometry.IsFinite(value))
             {
                 throw new ArgumentOutOfRangeException(name, value, name + " must be finite");
             }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

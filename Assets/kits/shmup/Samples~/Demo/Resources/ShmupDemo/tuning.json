@@ -1,4 +1,6 @@
 {
+  "stepsPerSecond": 60,
+  "maxStepsPerFrame": 5,
   "fieldWidth": 352,
   "fieldHeight": 480,
   "fieldMargin": 24,

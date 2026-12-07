@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.World;
 
 namespace GameKit.Core
 {
@@ -105,9 +106,7 @@ namespace GameKit.Core
 
         public static bool IsFinite(Vector3 v)
         {
-            return !float.IsNaN(v.X) && !float.IsInfinity(v.X)
-                && !float.IsNaN(v.Y) && !float.IsInfinity(v.Y)
-                && !float.IsNaN(v.Z) && !float.IsInfinity(v.Z);
+            return WorldGeometry.IsFinite(v);
         }
     }
 }

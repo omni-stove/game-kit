@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace GameKit.Core
 {
@@ -62,7 +63,7 @@ namespace GameKit.Core
 
         public void Punch(Vector3 direction, float strength)
         {
-            if (!IsFinite(direction))
+            if (!WorldGeometry.IsFinite(direction))
             {
                 throw new ArgumentOutOfRangeException(nameof(direction), direction, nameof(direction) + " must be finite");
             }
@@ -206,13 +207,6 @@ namespace GameKit.Core
         private static float Clamp(float value, float min, float max)
         {
             return Math.Max(min, Math.Min(max, value));
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return !(float.IsNaN(value.X) || float.IsInfinity(value.X)
-                || float.IsNaN(value.Y) || float.IsInfinity(value.Y)
-                || float.IsNaN(value.Z) || float.IsInfinity(value.Z));
         }
     }
 }

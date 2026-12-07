@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using Shmup.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
-using Object = UnityEngine.Object;
 
 namespace Shmup.Runtime
 {
@@ -171,7 +170,7 @@ namespace Shmup.Runtime
             _disposed = true;
             foreach (var copy in _instanced.Values)
             {
-                Destroy(copy);
+                GameKit.Runtime.UnityObjects.DestroySafely(copy);
             }
 
             _instanced.Clear();
@@ -226,24 +225,6 @@ namespace Shmup.Runtime
             copy = new Material(material) { name = material.name + " (Instanced)", hideFlags = HideFlags.DontSave, enableInstancing = true };
             _instanced.Add(material, copy);
             return copy;
-        }
-
-        private static void Destroy(Object made)
-        {
-            if (made == null)
-            {
-                return;
-            }
-
-            // EditMode のテストでは Destroy が使えないので、Play 中でないときは DestroyImmediate で消す。
-            if (Application.isPlaying)
-            {
-                Object.Destroy(made);
-            }
-            else
-            {
-                Object.DestroyImmediate(made);
-            }
         }
 
         private sealed class Group

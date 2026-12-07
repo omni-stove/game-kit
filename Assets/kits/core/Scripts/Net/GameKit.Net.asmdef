@@ -1,7 +1,9 @@
 {
     "name": "GameKit.Net",
     "rootNamespace": "GameKit.Net",
-    "references": [],
+    "references": [
+        "GameKit.World"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

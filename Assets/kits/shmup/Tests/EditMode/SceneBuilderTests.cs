@@ -78,7 +78,14 @@ namespace Shmup.Tests
         [TestCase("Assets//Shmup.unity")]
         public void RefusesAScenePathOutsideAssets(string path)
         {
-            Assert.Throws<ArgumentException>(() => SceneBuilder.ValidateScenePath(path));
+            Assert.Throws<ArgumentException>(() => SceneBuilder.BuildScene(path));
+            Assert.Throws<ArgumentException>(() => SceneBuilder.BuildScene(path, null), "the path is checked before the files");
+        }
+
+        [Test]
+        public void TheSceneKindNamesTheShmupScene()
+        {
+            Assert.That(SceneBuilder.SceneKind, Is.EqualTo("shmup"));
         }
 
         [Test]
