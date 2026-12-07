@@ -9,7 +9,7 @@ namespace Shooter.Core
         private readonly float _fullSpinSeconds;
         private float _spinSeconds;
 
-        // 回り切った速さで数えた、次の弾までの秒数。
+        // 割合で持ち越すと内側の AutoTrigger や Weapon の待ちと浮動小数の丸めが食い違い、早めた弾が弾かれるため、秒数で持つ。
         private float _untilNextShot;
         private readonly bool _firesWhileHeld;
         private bool _held;
