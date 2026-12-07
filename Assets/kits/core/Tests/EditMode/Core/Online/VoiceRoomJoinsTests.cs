@@ -72,6 +72,31 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void AFailedCurrentJoinLeavesTheRoomAnOldJoinEntered()
+        {
+            var joins = new VoiceRoomJoins();
+            var first = joins.Begin(_lobby);
+            joins.Release();
+            var second = joins.Begin(_lobby);
+
+            Assert.That(joins.Finish(first, _lobby, true), Is.EqualTo(VoiceRoomReply.Ignore));
+            Assert.That(joins.Finish(second, _lobby, false), Is.EqualTo(VoiceRoomReply.CurrentFailedLeave));
+            Assert.That(joins.Begin(_lobby), Is.GreaterThan(second));
+        }
+
+        [Test]
+        public void AFailedCurrentJoinWithoutAnOldJoinedReplyIsPlainlyCurrent()
+        {
+            var joins = new VoiceRoomJoins();
+            var first = joins.Begin(_lobby);
+            joins.Release();
+            var second = joins.Begin(_lobby);
+
+            Assert.That(joins.Finish(first, _lobby, false), Is.EqualTo(VoiceRoomReply.Ignore));
+            Assert.That(joins.Finish(second, _lobby, false), Is.EqualTo(VoiceRoomReply.Current));
+        }
+
+        [Test]
         public void AFailedCurrentJoinFreesTheRoomForTheNextJoin()
         {
             var joins = new VoiceRoomJoins();

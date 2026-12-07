@@ -8,6 +8,7 @@ namespace GameKit.Core
         private int _lastTicket;
         private int _pendingTicket;
         private string _claimedLobbyId;
+        private bool _staleJoined;
 
         public bool Joining => _pendingTicket != 0;
 
@@ -33,17 +34,30 @@ namespace GameKit.Core
             if (ticket != 0 && ticket == _pendingTicket)
             {
                 _pendingTicket = 0;
+                var staleJoined = _staleJoined;
+                _staleJoined = false;
                 if (!joined)
                 {
                     _claimedLobbyId = null;
+                    return staleJoined ? VoiceRoomReply.CurrentFailedLeave : VoiceRoomReply.Current;
                 }
 
                 return VoiceRoomReply.Current;
             }
 
-            // 同じロビーへ入り直している間に出ると、今の入室が入った部屋から出てしまう
-            if (!joined || string.Equals(_claimedLobbyId, lobbyId, StringComparison.Ordinal))
+            if (!joined)
             {
+                return VoiceRoomReply.Ignore;
+            }
+
+            // 同じロビーへ入り直している間に出ると、今の入室が入った部屋から出てしまう
+            if (string.Equals(_claimedLobbyId, lobbyId, StringComparison.Ordinal))
+            {
+                if (_pendingTicket != 0)
+                {
+                    _staleJoined = true;
+                }
+
                 return VoiceRoomReply.Ignore;
             }
 
@@ -52,6 +66,7 @@ namespace GameKit.Core
 
         public void Release()
         {
+            _staleJoined = false;
             _pendingTicket = 0;
             _claimedLobbyId = null;
         }

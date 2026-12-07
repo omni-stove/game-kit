@@ -149,6 +149,13 @@ namespace Shooter.NetEos
                         }
 
                         return;
+                    case VoiceRoomReply.CurrentFailedLeave:
+                        if (handle.Alive)
+                        {
+                            LeaveRtcRoom(handle, lobbyId);
+                        }
+
+                        break;
                 }
 
                 _joiningHandle = null;

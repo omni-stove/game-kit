@@ -46,17 +46,22 @@ namespace GameKit.Core
 
         public void Cancel()
         {
+            var waiters = _waiters.ToArray();
             _waiters.Clear();
-            if (!_running)
+            if (_running)
             {
-                return;
+                _running = false;
+                _flight++;
+                var cancel = _cancel;
+                _cancel = null;
+                cancel?.Invoke();
             }
 
-            _running = false;
-            _flight++;
-            var cancel = _cancel;
-            _cancel = null;
-            cancel?.Invoke();
+            // 返事を捨てると、取り消していない側の持ち主が待ち続けたままになる
+            foreach (var waiter in waiters)
+            {
+                waiter.Done(default, "cancelled");
+            }
         }
 
         private void Finish(int flight, T result, string error)

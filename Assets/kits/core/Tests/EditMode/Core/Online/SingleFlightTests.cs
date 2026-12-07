@@ -69,14 +69,15 @@ namespace GameKit.Core.Tests
         [Test]
         public void CancellingStopsTheRunAndDropsItsAnswer()
         {
-            var answers = 0;
-            _flight.Join(Start, (_, _) => answers++);
+            var errors = new List<string>();
+            _flight.Join(Start, (_, e) => errors.Add(e));
+            _flight.Join(Start, (_, e) => errors.Add(e));
 
             _flight.Cancel();
             _finishes[0]("user-1", null);
 
             Assert.That(_cancels, Is.EqualTo(1));
-            Assert.That(answers, Is.Zero);
+            Assert.That(errors, Is.EqualTo(Names("cancelled", "cancelled")), "every waiter is told, the late answer is dropped");
             Assert.That(_flight.Running, Is.False);
 
             _flight.Cancel();
