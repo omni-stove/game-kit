@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
+using GameKit.Editor;
 using GameKit.Runtime;
 using RailShooter.Core;
 using RailShooter.Runtime;
@@ -24,6 +24,9 @@ namespace RailShooter.Editor
         public const string CameraName = "Main Camera";
         public const string BootstrapName = "RailShooter";
         public const string MainCameraTag = "MainCamera";
+
+        // ログと例外に出すシーンの種類。
+        public const string SceneKind = "rail shooter";
 
         public static readonly Vector3 LightEulerAngles = new Vector3(50f, -30f, 0f);
 
@@ -54,23 +57,6 @@ namespace RailShooter.Editor
         public static string ResolveScenePath(string[] args, string argument, string defaultPath)
         {
             return GameKit.Editor.ScenePathArgument.Resolve(args, argument, defaultPath);
-        }
-
-        public static void ValidateScenePath(string path)
-        {
-            if (string.IsNullOrWhiteSpace(path))
-            {
-                throw new ArgumentException("the scene path must not be empty", nameof(path));
-            }
-
-            if (!path.StartsWith("Assets/", StringComparison.Ordinal)
-                || !path.EndsWith(".unity", StringComparison.Ordinal)
-                || path.Contains("//")
-                || Array.IndexOf(path.Split('/'), "..") >= 0
-                || Array.IndexOf(path.Split('/'), ".") >= 0)
-            {
-                throw new ArgumentException("the scene path must be a .unity file under Assets/ without '.', '..' or empty folders: '" + path + "'", nameof(path));
-            }
         }
 
         public static Content LoadContent()
@@ -108,7 +94,7 @@ namespace RailShooter.Editor
         // ステージの id も受けるのは、ゲームの stages.json にキットの既定のステージが無いと、組むときと Play の度に無いと断られるため。
         public static Scene BuildScene(string path, Files files, string stageId)
         {
-            ValidateScenePath(path);
+            GameKit.Editor.ScenePathArgument.Validate(path);
             if (files == null)
             {
                 throw new ArgumentNullException(nameof(files));
@@ -119,18 +105,9 @@ namespace RailShooter.Editor
                 throw new ArgumentException("the stage id must not be empty", nameof(stageId));
             }
 
-            if (EditorApplication.isPlayingOrWillChangePlaymode)
-            {
-                throw new InvalidOperationException("leave Play Mode before building the rail shooter scene");
-            }
-
-            EnsureFolder(Path.GetDirectoryName(path)?.Replace('\\', '/'));
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var scene = SceneBuilderSteps.Begin(path, SceneKind);
             PopulateScene(scene, LoadContent(files), LoadView(files), files, stageId);
-            if (!EditorSceneManager.SaveScene(scene, path))
-            {
-                throw new IOException("the rail shooter scene could not be saved to '" + path + "'");
-            }
+            SceneBuilderSteps.Save(scene, path, SceneKind);
 
             Debug.Log($"{Log.Tag} built '{path}'; press Play, move with WASD or the left stick, aim with the arrow keys or the mouse, "
                 + "shoot with J or the left mouse button (hold to lock on), roll with Space, restart with Enter");
@@ -230,24 +207,6 @@ namespace RailShooter.Editor
             {
                 Debug.LogError(problem);
             }
-        }
-
-        private static void EnsureFolder(string folder)
-        {
-            if (string.IsNullOrEmpty(folder) || AssetDatabase.IsValidFolder(folder))
-            {
-                return;
-            }
-
-            var slash = folder.LastIndexOf('/');
-            var parent = slash > 0 ? folder.Substring(0, slash) : null;
-            if (parent == null)
-            {
-                throw new ArgumentException("the folder must be under Assets: '" + folder + "'", nameof(folder));
-            }
-
-            EnsureFolder(parent);
-            AssetDatabase.CreateFolder(parent, folder.Substring(slash + 1));
         }
     }
 }
