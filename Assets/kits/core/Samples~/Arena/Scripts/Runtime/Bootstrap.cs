@@ -95,6 +95,7 @@ namespace GameKit.Samples.Arena.Runtime
         private int _onlineFrame;
         private bool _listening;
         private bool _returnPending;
+        private bool _loadoutPending;
 
         public event Action<Game> GameStarted;
 
@@ -145,6 +146,9 @@ namespace GameKit.Samples.Arena.Runtime
 
         // 入れておくと、組み替えで組を決めたときに勝ち抜き戦でなくこの対戦を始める。起動の引数 -mode server か -mode client から入る。
         public NetRequest OnlineRequest { get; set; }
+
+        // OnlineRequest の対戦を始めるたびに通信路を作る。空なら UDP を使う。開けなかった通信路は閉じられるので、毎回新しいものを返す。
+        public Func<IMatchTransport> OnlineTransport { get; set; }
 
         // 手元の機体。勝ち抜き戦では参加の一覧の 1 番目、対戦に入った側では NetSeats.GuestRobotId になる。
         public int LocalRobotId => _net != null ? _net.LocalRobotId : Career.PlayerRobotId;
@@ -404,6 +408,7 @@ namespace GameKit.Samples.Arena.Runtime
 
             _keptView = null;
             _returnPending = false;
+            _loadoutPending = false;
             Phase = ArenaPhase.Loadout;
             ArenaSignals.LocalRobot.Clear();
             ArenaSignals.Loadout.Publish(Career);
@@ -452,6 +457,18 @@ namespace GameKit.Samples.Arena.Runtime
         // 開けなければ理由をログに出して組み替え画面に戻り、false を返す。transport はテストが通信路を差し替えるときに渡す。
         public bool StartOnline(NetRequest request, IMatchTransport transport = null)
         {
+            if (OpenOnline(request, transport))
+            {
+                return true;
+            }
+
+            ShowLoadout();
+            return false;
+        }
+
+        // 開けなければ理由をログに出して false を返し、組み替え画面へ戻すのは呼ぶ側に任せる。
+        private bool OpenOnline(NetRequest request, IMatchTransport transport)
+        {
             if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
@@ -482,7 +499,6 @@ namespace GameKit.Samples.Arena.Runtime
             catch (Exception e) when (e is InvalidOperationException || e is ArgumentException || e is System.Net.Sockets.SocketException)
             {
                 Debug.LogError(Log.NetOpenFailed(e.Message));
-                ShowLoadout();
                 return false;
             }
 
@@ -625,6 +641,12 @@ namespace GameKit.Samples.Arena.Runtime
                 Unsubscribe(Game);
             }
 
+            // 消えた後も CameraRig が古い Game の位置を読みに来ないよう、追う先を外す。Rig が先に消えていれば外す先も無い。
+            if (_rig != null)
+            {
+                _rig.Unfollow();
+            }
+
             if (_listening)
             {
                 ArenaSignals.LocalRobot.Changed -= OnLocalRobot;
@@ -642,6 +664,12 @@ namespace GameKit.Samples.Arena.Runtime
 
         private void Update()
         {
+            if (_loadoutPending)
+            {
+                ShowLoadout();
+                return;
+            }
+
             // 対戦の部屋を立てて待つ間は、まだ Game が無い。
             if (Controls == null || (Game == null && _net == null))
             {
@@ -794,14 +822,19 @@ namespace GameKit.Samples.Arena.Runtime
 
         private void OnLocalRobot(RobotBuild build)
         {
-            if (build == null || Phase != ArenaPhase.Loadout || Career == null)
+            if (build == null || Phase != ArenaPhase.Loadout || Career == null || _loadoutPending)
             {
                 return;
             }
 
             if (OnlineRequest != null)
             {
-                StartOnline(OnlineRequest);
+                // LocalRobot を知らせている途中で Clear すると、後の購読者が null の後に古い組を受けるので、組み替えへ戻すのは次の Update にする。
+                if (!OpenOnline(OnlineRequest, OnlineTransport?.Invoke()))
+                {
+                    _loadoutPending = true;
+                }
+
                 return;
             }
 

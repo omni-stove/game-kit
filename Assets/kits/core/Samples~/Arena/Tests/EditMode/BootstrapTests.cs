@@ -361,6 +361,25 @@ namespace GameKit.Samples.Arena.Tests
         }
 
         [Test]
+        public void DestroyingTheBootstrapStopsTheRigFollowingItsGame()
+        {
+            var camera = new GameObject("ArenaCameraTest").AddComponent<Camera>();
+            _made.Add(camera.gameObject);
+            _bootstrap.Wire(null, camera);
+            _bootstrap.Open(Content.Default, new Career(Content.Default, ArenaTournament.Default, Holdings.Starter));
+            _bootstrap.StartMatch();
+            var rig = _bootstrap.Rig;
+            Assert.That(rig.FollowsGroup, Is.True);
+
+            // Edit Mode では AddComponent した MonoBehaviour の OnDestroy が走らないので、直に呼ぶ。
+            typeof(Bootstrap).GetMethod("OnDestroy", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                .Invoke(_bootstrap, null);
+
+            Assert.That(rig.FollowsGroup, Is.False);
+            Assert.That(rig.HasTarget, Is.False);
+        }
+
+        [Test]
         public void AMatchStartsOnlyFromTheLoadout()
         {
             Assert.Throws<InvalidOperationException>(() => _bootstrap.StartMatch(), "nothing is open");
