@@ -155,7 +155,7 @@ namespace Rts.Core.Tests
         {
             var match = new StandardMatch(VoiceField.ShippedMaps(), mapId: MapSpec.FrontierId);
             var commander = Commander(match);
-            var army =match.Game.Units.Where(u => u.FactionId == FactionSpec.BlueId && u.TypeId != UnitSpec.WorkerId).Select(u => u.Id).ToArray();
+            var army = match.Game.Units.Where(u => u.FactionId == FactionSpec.BlueId && u.TypeId != UnitSpec.WorkerId).Select(u => u.Id).ToArray();
             commander.Squads.Assign(RtsVoiceSpec.BravoId, army);
 
             var result = commander.Hear("ブラボー、敵の本拠を攻めろ");
