@@ -22,6 +22,7 @@ namespace Shmup.Core.Tests
             Assert.That(spec.Shot, Is.SameAs(ShotSpec.DefaultWide));
             Assert.That(spec.FocusShot, Is.SameAs(ShotSpec.DefaultFocused));
             Assert.That(spec.PlayerVisualId, Is.EqualTo(Spec.DefaultPlayerVisualId));
+            Assert.That(spec.BlinkSeconds, Is.EqualTo(Spec.DefaultBlinkSeconds));
         }
 
         [Test]
@@ -30,7 +31,7 @@ namespace Shmup.Core.Tests
             var spec = Parse(
                 "{'stepsPerSecond':50,'maxStepsPerFrame':3,'fieldWidth':200,'fieldHeight':300,'fieldMargin':4,'enemyBulletCapacity':64,'shotCapacity':32,'playerStart':[100,20],'playerEdge':5," +
                 "'moveSpeed':200,'focusSpeed':50,'stickDeadZone':0.3,'hitRadius':2,'grazeRadius':12,'lives':5,'bombs':1,'bombSeconds':3," +
-                "'hitInvincibleSeconds':1.5,'grazeScore':7,'phaseClearsBullets':false,'playerVisualId':'ship.red','hitboxVisualId':'dot','bombVisualId':'flash'}");
+                "'hitInvincibleSeconds':1.5,'blinkSeconds':0.25,'grazeScore':7,'phaseClearsBullets':false,'playerVisualId':'ship.red','hitboxVisualId':'dot','bombVisualId':'flash'}");
 
             Assert.That(spec.StepsPerSecond, Is.EqualTo(50));
             Assert.That(spec.MaxStepsPerFrame, Is.EqualTo(3));
@@ -51,6 +52,7 @@ namespace Shmup.Core.Tests
             Assert.That(spec.Bombs, Is.EqualTo(1));
             Assert.That(spec.BombSeconds, Is.EqualTo(3f));
             Assert.That(spec.HitInvincibleSeconds, Is.EqualTo(1.5f));
+            Assert.That(spec.BlinkSeconds, Is.EqualTo(0.25f));
             Assert.That(spec.GrazeScore, Is.EqualTo(7));
             Assert.That(spec.PhaseClearsBullets, Is.False);
             Assert.That(spec.PlayerVisualId, Is.EqualTo("ship.red"));
@@ -78,6 +80,16 @@ namespace Shmup.Core.Tests
             Assert.That(Parse("{'fieldWidth':100,'fieldHeight':60}").PlayerStart, Is.EqualTo(new Vector2(50f, 30f)));
         }
 
+        [Test]
+        public void WithoutAStartAWidePlayerStartsItsEdgeAboveTheBottom()
+        {
+            var spec = Parse("{'playerEdge':60,'lives':5}");
+
+            Assert.That(spec.PlayerStart, Is.EqualTo(new Vector2(Spec.DefaultFieldWidth / 2f, 60f)));
+            Assert.That(spec.PlayerEdge, Is.EqualTo(60f));
+            Assert.That(spec.Lives, Is.EqualTo(5), "the other items are still read");
+        }
+
         [TestCase("{'stepsPerSecond':0}", "stepsPerSecond")]
         [TestCase("{'maxStepsPerFrame':0}", "maxStepsPerFrame")]
         [TestCase("{'fieldWidth':0}", "fieldWidth")]
@@ -88,6 +100,7 @@ namespace Shmup.Core.Tests
         [TestCase("{'playerStart':[500,10]}", "playerStart")]
         [TestCase("{'playerStart':[1,2,3]}", "playerStart")]
         [TestCase("{'playerEdge':300}", "playerEdge")]
+        [TestCase("{'blinkSeconds':0}", "blinkSeconds")]
         [TestCase("{'shot':{'speed':0}}", "shot.speed")]
         [TestCase("{'focusShot':{'size':2}}", "focusShot.size")]
         [TestCase("{'phaseClearsBullets':1}", "phaseClearsBullets")]
