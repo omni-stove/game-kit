@@ -3,6 +3,7 @@
     "rootNamespace": "GameKit.Editor",
     "references": [
         "GameKit.Core",
+        "GameKit.World",
         "GameKit.Runtime"
     ],
     "includePlatforms": [

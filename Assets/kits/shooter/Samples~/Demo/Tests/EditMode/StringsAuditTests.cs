@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using GameKit.Core;
+using GameKit.Editor;
 using Shooter.Editor;
 using Shooter.Runtime;
 using NUnit.Framework;
