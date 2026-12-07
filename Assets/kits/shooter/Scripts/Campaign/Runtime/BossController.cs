@@ -340,7 +340,13 @@ namespace Shooter.Runtime
 
         private void Begin(BossPhases<BossPhase> phases)
         {
+            // 弱点は隠れている間 Start が走らないので、Id の抜けはボスが読み込むここで知らせる。
             _weakPoints = GetComponentsInChildren<BossWeakPoint>(true);
+            foreach (var weakPoint in _weakPoints)
+            {
+                RequiredId.Report(weakPoint.Id, LogTag, "weak point", weakPoint);
+            }
+
             _agent = GetComponent<EnemyAgent>();
             Subscribe();
 

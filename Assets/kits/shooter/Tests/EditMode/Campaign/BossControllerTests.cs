@@ -197,6 +197,33 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void AWeakPointWithoutAnIdIsReportedAndNotMatchedByItsName()
+        {
+            var root = new GameObject("UnnamedBoss");
+            try
+            {
+                root.AddComponent<Damageable>().Initialize("UnnamedBoss", MaxHealth);
+                var part = new GameObject("Core");
+                part.transform.SetParent(root.transform, false);
+                var weakPoint = part.AddComponent<BossWeakPoint>();
+                Assert.That(weakPoint.Id, Is.Empty, "the object name does not stand in for the id");
+
+                var boss = root.AddComponent<BossController>();
+                boss.Configure(new[] { new BossPhaseEntry("Exposed", 1f, 1f, new[] { "Core" }) }, Multipliers);
+
+                LogAssert.Expect(LogType.Error, RequiredId.Missing(BossController.LogTag, "weak point", "Core"));
+                LogAssert.Expect(LogType.Log, "[Boss] id=UnnamedBoss weakpoint= exposed=False");
+                LogAssert.Expect(LogType.Warning, "[Boss] id=UnnamedBoss phase=Exposed exposes 'Core', but no BossWeakPoint has that id");
+                Assert.That(boss.TryInitialize(), Is.True);
+                Assert.That(weakPoint.IsExposed, Is.False);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
         public void CodeCanGivePhasesWithCustomTriggers()
         {
             _boss.UsePhases(new BossPhases<BossPhase>(new[]

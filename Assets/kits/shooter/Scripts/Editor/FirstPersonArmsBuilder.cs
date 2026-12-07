@@ -17,12 +17,16 @@ namespace Shooter.Editor
 
         public const float DefaultSleeveExtension = 1.5f;
 
+        public const string DefaultRightArmName = "RightArm";
+
+        public const string DefaultLeftArmName = "LeftArm";
+
         public static GameObject Build(
             GameObject rig,
             string prefabPath,
             string meshFolder,
-            string rightRendererName = FirstPersonArmsSettings.DefaultRightRendererName,
-            string leftRendererName = FirstPersonArmsSettings.DefaultLeftRendererName,
+            string rightRendererName = DefaultRightArmName,
+            string leftRendererName = DefaultLeftArmName,
             float sleeveExtension = DefaultSleeveExtension)
         {
             if (rig == null)
@@ -59,8 +63,8 @@ namespace Shooter.Editor
                 }
 
                 SkinnedMeshRenderer body = bodies.OrderByDescending(b => b.sharedMesh != null ? b.sharedMesh.vertexCount : 0).First();
-                AddArm(root, body, animator.GetBoneTransform(HumanBodyBones.RightUpperArm), rightRendererName, meshFolder, sleeveExtension);
-                AddArm(root, body, animator.GetBoneTransform(HumanBodyBones.LeftUpperArm), leftRendererName, meshFolder, sleeveExtension);
+                AddArm(root, body, animator.GetBoneTransform(HumanBodyBones.RightUpperArm), rightRendererName, true, meshFolder, sleeveExtension);
+                AddArm(root, body, animator.GetBoneTransform(HumanBodyBones.LeftUpperArm), leftRendererName, false, meshFolder, sleeveExtension);
                 foreach (SkinnedMeshRenderer original in bodies)
                 {
                     Object.DestroyImmediate(original.gameObject);
@@ -75,7 +79,7 @@ namespace Shooter.Editor
         }
 
         private static void AddArm(
-            GameObject root, SkinnedMeshRenderer body, Transform upperArm, string name, string meshFolder, float sleeveExtension)
+            GameObject root, SkinnedMeshRenderer body, Transform upperArm, string name, bool right, string meshFolder, float sleeveExtension)
         {
             var kept = new HashSet<int>(Enumerable.Range(0, body.bones.Length)
                 .Where(i => body.bones[i] != null && body.bones[i].IsChildOf(upperArm)));
@@ -139,6 +143,7 @@ namespace Shooter.Editor
             renderer.sharedMaterials = materials.ToArray();
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.updateWhenOffscreen = true;
+            FirstPersonArmSide.Mark(arm, right);
         }
 
         private static Vector3 SleeveOffset(SkinnedMeshRenderer body, Transform upperArm, float sleeveExtension)

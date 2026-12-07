@@ -41,7 +41,7 @@ namespace Shooter.Runtime
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         private static readonly int ColorId = Shader.PropertyToID("_Color");
 
-        [SerializeField, Tooltip("ログと警報に出す識別子。空なら GameObject の名前")]
+        [SerializeField, Tooltip("ログと警報に出す識別子。空にはできない")]
         private string _id = string.Empty;
 
         private readonly List<StealthTarget> _candidates = new List<StealthTarget>();
@@ -72,7 +72,7 @@ namespace Shooter.Runtime
         private InputAction _interactAction;
         private bool _enabledInteractAction;
 
-        public string Id => string.IsNullOrWhiteSpace(_id) ? name : _id.Trim();
+        public string Id => RequiredId.Of(_id);
 
         public bool IsInitialized => _sweep != null;
 
@@ -163,6 +163,7 @@ namespace Shooter.Runtime
         // GameBootstrap は Awake で組み立てるので、シーンのルール (部位の倍率) は Start まで待って読む。
         private void Start()
         {
+            RequiredId.Report(_id, LogTag, "security camera", this);
             if (_damageable != null)
             {
                 _damageable.ApplySceneRules();

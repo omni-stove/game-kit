@@ -26,8 +26,7 @@ namespace Shooter.Runtime
 
         public const float DefaultDebrisSpeed = 6f;
 
-        // 板の面から少し浮かせ、板の見た目に埋もれないようにする。
-        private const float _chargeLift = 0.06f;
+        public const float DefaultChargeLift = 0.06f;
 
         private static readonly Vector3 _chargeSize = new Vector3(0.3f, 0.2f, 0.08f);
         private static readonly Color _panelColor = new Color(0.45f, 0.3f, 0.18f, 1f);
@@ -67,6 +66,9 @@ namespace Shooter.Runtime
 
         [SerializeField, Min(0f), Tooltip("破片の箱を飛ばす速さ (m/s)")]
         private float _debrisSpeed = DefaultDebrisSpeed;
+
+        [SerializeField, Min(0f), Tooltip("爆薬を板の面から浮かせる距離 (m)。板の見た目に埋もれないようにする")]
+        private float _chargeLift = DefaultChargeLift;
 
         // シーンの生成で作った板をシーンに残し、オンラインのマップの書き出しが板の当たりをドアの組にできるよう、保存する。
         // 保存しないと、Play の Bind が 2 枚目の板を作る。
@@ -120,6 +122,12 @@ namespace Shooter.Runtime
         {
             get => _panelSize;
             set => _panelSize = value;
+        }
+
+        public float ChargeLift
+        {
+            get => _chargeLift;
+            set => _chargeLift = value;
         }
 
         public Vector3 WorldPanelSize
@@ -200,7 +208,8 @@ namespace Shooter.Runtime
         public Vector3 ChargePoint(float nearSign)
         {
             var half = HalfThickness();
-            return PanelCenter() + (transform.forward * (Mathf.Sign(nearSign) * (half + _chargeLift)));
+            var lift = float.IsNaN(_chargeLift) || float.IsInfinity(_chargeLift) ? DefaultChargeLift : Mathf.Max(0f, _chargeLift);
+            return PanelCenter() + (transform.forward * (Mathf.Sign(nearSign) * (half + lift)));
         }
 
         // 板の根元を軸に、ドアの前 (+Z) に対して farSign の側へ回す。根元から +X に伸びる板を -Y 回りに回すと +Z へ動く。

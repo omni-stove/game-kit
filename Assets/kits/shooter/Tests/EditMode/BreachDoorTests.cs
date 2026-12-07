@@ -325,6 +325,18 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void TheChargeSitsOffThePanelByTheConfiguredLift()
+        {
+            Assert.That(_door.Visuals.ChargeLift, Is.EqualTo(BreachDoorVisuals.DefaultChargeLift));
+
+            _door.Visuals.ChargeLift = 0.2f;
+            Assert.That(Vector3.Distance(_door.Visuals.ChargePoint(1f), new Vector3(0f, 1.05f, 0.24f)), Is.LessThan(1e-4f));
+
+            _door.Visuals.ChargeLift = 0f;
+            Assert.That(Vector3.Distance(_door.Visuals.ChargePoint(-1f), new Vector3(0f, 1.05f, -0.04f)), Is.LessThan(1e-4f), "a lift of 0 lays it on the face");
+        }
+
+        [Test]
         public void TheDoorShowsItsPanelToTheMapExport()
         {
             IBreachDoorSource source = _door;

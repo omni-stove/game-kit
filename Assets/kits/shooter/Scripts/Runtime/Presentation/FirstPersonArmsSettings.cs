@@ -7,9 +7,7 @@ namespace Shooter.Runtime
     {
         public const string ResourcePath = PresentationCatalog.ResourceFolder + "/FirstPersonArmsSettings";
 
-        public const string DefaultRightRendererName = "RightArm";
-        public const string DefaultLeftRendererName = "LeftArm";
-        public const string DefaultMagazinePartName = "Magazine";
+        public const float DefaultMagazineGripDrop = 0.25f;
         public const float DefaultPalmDepthMeters = 0.025f;
         public const float DefaultHandSharpness = 30f;
         public const float DefaultGunGripPitchDegrees = 20f;
@@ -24,14 +22,8 @@ namespace Shooter.Runtime
         public static readonly Vector3 DefaultHandgunMagazine = new Vector3(-0.02f, -0.02f, 0.03f);
         public static readonly Vector3 DefaultLongGunMagazine = new Vector3(-0.03f, 0.01f, 0.35f);
 
-        [SerializeField, Tooltip("腕と手のモデル。人型の Animator を根に持ち、右腕と左腕を別の Renderer にしたプレハブ。空なら腕を出さない")]
+        [SerializeField, Tooltip("腕と手のモデル。人型の Animator を根に持ち、右腕と左腕の Renderer に FirstPersonArmSide の目印を付けたプレハブ。空なら腕を出さない")]
         private GameObject _armsPrefab;
-
-        [SerializeField, Tooltip("右腕の Renderer を持つ、プレハブの根の直下の子の名前")]
-        private string _rightRendererName = DefaultRightRendererName;
-
-        [SerializeField, Tooltip("左腕の Renderer を持つ、プレハブの根の直下の子の名前")]
-        private string _leftRendererName = DefaultLeftRendererName;
 
         [Header("肩と肘")]
         [SerializeField, Tooltip("カメラから見た右肩の位置 (m)。左肩は左右を返す。手が届かなければ肩を握りへ寄せる")]
@@ -60,8 +52,8 @@ namespace Shooter.Runtime
         private Vector3 _handgunSupport = DefaultHandgunSupport;
 
         [Header("リロード")]
-        [SerializeField, Tooltip("弾倉が分かれている武器モデルの、弾倉の部品 (MeshFilter) の名前。あれば左手と一緒に抜き差しする")]
-        private string _magazinePartName = DefaultMagazinePartName;
+        [SerializeField, Range(0f, 1f), Tooltip("弾倉のソケット (Socket_Magazine) が弾倉の部品にあるとき、左手を弾倉の中心から下げる量の、弾倉の高さに対する割合。下を持つと手が弾倉に隠れず握って見える")]
+        private float _magazineGripDrop = DefaultMagazineGripDrop;
 
         [SerializeField, Tooltip("弾倉の部品が無い拳銃で、左手が弾倉を持つ、握りから見た位置 (m)")]
         private Vector3 _handgunMagazine = DefaultHandgunMagazine;
@@ -79,18 +71,6 @@ namespace Shooter.Runtime
         {
             get => _armsPrefab;
             set => _armsPrefab = value;
-        }
-
-        public string RightRendererName
-        {
-            get => _rightRendererName;
-            set => _rightRendererName = value;
-        }
-
-        public string LeftRendererName
-        {
-            get => _leftRendererName;
-            set => _leftRendererName = value;
         }
 
         public Vector3 Shoulder
@@ -141,10 +121,10 @@ namespace Shooter.Runtime
             set => _handgunSupport = value;
         }
 
-        public string MagazinePartName
+        public float MagazineGripDrop
         {
-            get => _magazinePartName;
-            set => _magazinePartName = value;
+            get => _magazineGripDrop;
+            set => _magazineGripDrop = value;
         }
 
         public Vector3 HandgunMagazine

@@ -15,6 +15,9 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("近接の武器 (ナイフなど)。これで倒された人は、下の設定がオンなら 1 段戻る")]
         private WeaponDefinition[] _meleeWeapons = Array.Empty<WeaponDefinition>();
 
+        [SerializeField, Min(0), Tooltip("近接の操作で全員に持たせる、上の近接の武器の並びの番号 (0 から)。近接の武器が無ければ持ち替えない")]
+        private int _equippedMeleeIndex;
+
         [SerializeField, Tooltip("近接の武器で倒された人を 1 段戻すか")]
         private bool _demotesOnMelee = true;
 
@@ -27,6 +30,22 @@ namespace Shooter.Runtime
         public IReadOnlyList<WeaponDefinition> Tiers => _tiers ?? Array.Empty<WeaponDefinition>();
 
         public IReadOnlyList<WeaponDefinition> MeleeWeapons => _meleeWeapons ?? Array.Empty<WeaponDefinition>();
+
+        public int EquippedMeleeIndex
+        {
+            get => _equippedMeleeIndex;
+            set => _equippedMeleeIndex = value;
+        }
+
+        // 近接の武器が無いときと、番号が並びの外のときは null。並びの外は ToLadder が知らせる。
+        public WeaponDefinition EquippedMeleeWeapon
+        {
+            get
+            {
+                var melee = MeleeWeapons;
+                return _equippedMeleeIndex >= 0 && _equippedMeleeIndex < melee.Count ? melee[_equippedMeleeIndex] : null;
+            }
+        }
 
         public bool DemotesOnMelee
         {
@@ -77,6 +96,12 @@ namespace Shooter.Runtime
             for (var i = 0; i < meleeIds.Length; i++)
             {
                 meleeIds[i] = ToSpec(source, "melee weapon", i, melee[i]).Id;
+            }
+
+            if (melee.Count > 0 && (_equippedMeleeIndex < 0 || _equippedMeleeIndex >= melee.Count))
+            {
+                throw new WeaponDefinitionException(
+                    $"gun game ladder '{source}' equips melee weapon #{_equippedMeleeIndex}, but it has {melee.Count} melee weapon(s)");
             }
 
             return new GunGameLadder(converted, meleeIds, _demotesOnMelee);
