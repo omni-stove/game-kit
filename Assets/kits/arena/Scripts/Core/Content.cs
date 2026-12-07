@@ -194,6 +194,18 @@ namespace Arena.Core
                         throw new ArgumentException("stage '" + stage.Id + "' puts spawn " + index + " inside an obstacle", nameof(stage));
                     }
                 }
+
+                // 機体の当たりが重なって出ると、CapsuleMover が互いを押し出さないので、重なったまま始まる。
+                for (var j = 0; j < i; j++)
+                {
+                    if (Vector2.Distance(spawn, stage.Spawns[j]) < radius * 2f)
+                    {
+                        throw new ArgumentException(
+                            "stage '" + stage.Id + "' puts spawns " + j.ToString(CultureInfo.InvariantCulture) + " and " + index
+                            + " closer than the robot width (" + (radius * 2f).ToString(CultureInfo.InvariantCulture) + ")",
+                            nameof(stage));
+                    }
+                }
             }
         }
     }

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace Arena.Core.Tests
@@ -10,6 +12,18 @@ namespace Arena.Core.Tests
         private static readonly TournamentOutcome[] _allWon = { TournamentOutcome.Advanced, TournamentOutcome.Advanced, TournamentOutcome.Champion };
 
         private static readonly string[] _keys = { TournamentResult.AdvancedKey, TournamentResult.RetryKey, TournamentResult.ChampionKey };
+
+        private static readonly string[] _bastionAndSwift = { RobotCatalog.BastionId, RobotCatalog.SwiftId };
+
+        private static readonly string[] _swift = { RobotCatalog.SwiftId };
+
+        private static readonly string[] _bastion = { RobotCatalog.BastionId };
+
+        private static readonly string[] _unknownAlly = { "robot.none" };
+
+        private static readonly string[] _blankOpponent = { RobotCatalog.BastionId, " " };
+
+        private static readonly string[] _nullAlly = { null };
 
         private static readonly Tournament _three = new Tournament(new[]
         {
@@ -36,7 +50,7 @@ namespace Arena.Core.Tests
             Assert.That(result.Outcome, Is.EqualTo(TournamentOutcome.Advanced));
             Assert.That(result.MessageKey, Is.EqualTo(TournamentResult.AdvancedKey));
             Assert.That(result.Progress.Cleared, Is.EqualTo(1));
-            Assert.That(result.Progress.Current.RobotId, Is.EqualTo(RobotCatalog.SwiftId));
+            Assert.That(result.Progress.Current.Opponents[0], Is.EqualTo(RobotCatalog.SwiftId));
             Assert.That(result.Progress.Current.StageId, Is.EqualTo(StageSpec.PillarsId));
         }
 
@@ -156,9 +170,44 @@ namespace Arena.Core.Tests
         public void TheDefaultTournamentFitsTheDefaultContentAndRewardsAPartTheStarterLacks()
         {
             Assert.DoesNotThrow(() => Tournament.Default.Check(Content.Default));
-            Assert.That(Tournament.Default.Rounds, Has.Count.EqualTo(2));
+            Assert.That(Tournament.Default.Rounds, Has.Count.EqualTo(3));
             Assert.That(Tournament.Default.Rounds[0].RewardPartId, Is.EqualTo(PartCatalog.GlideLegsId));
             Assert.That(OwnedParts.Starter.Owns(Tournament.Default.Rounds[0].RewardPartId), Is.False);
+
+            var twoOnTwo = Tournament.Default.Rounds[2];
+            Assert.That(twoOnTwo.Opponents, Has.Count.EqualTo(2));
+            Assert.That(twoOnTwo.Allies, Has.Count.EqualTo(1));
+            Assert.That(twoOnTwo.StageId, Is.EqualTo(StageSpec.CrossfireId));
+        }
+
+        [Test]
+        public void ARoundPutsThePlayerFirstThenTheAlliesThenTheOpponents()
+        {
+            var stats = Content.Default.StatsOf(RobotCatalog.SwiftId);
+            var round = new TournamentRound(_bastionAndSwift, StageSpec.CrossfireId, allies: _swift);
+
+            var entrants = round.EntrantsWith(RobotCatalog.BastionId, stats);
+
+            Assert.That(entrants, Has.Count.EqualTo(4));
+            Assert.That(entrants[0].RobotId, Is.EqualTo(RobotCatalog.BastionId));
+            Assert.That(entrants[0].Team, Is.EqualTo(Team.Alpha));
+            Assert.That(entrants[0].Stats, Is.SameAs(stats), "the player brings the owned loadout");
+            Assert.That(entrants[1].RobotId, Is.EqualTo(RobotCatalog.SwiftId));
+            Assert.That(entrants[1].Team, Is.EqualTo(Team.Alpha));
+            Assert.That(entrants[1].Stats, Is.Null, "an ally uses its robots.json loadout");
+            Assert.That(entrants[2].Team, Is.EqualTo(Team.Bravo));
+            Assert.That(entrants[3].Team, Is.EqualTo(Team.Bravo));
+            Assert.That(entrants[3].RobotId, Is.EqualTo(RobotCatalog.SwiftId));
+        }
+
+        [Test]
+        public void ARoundThatNeedsMoreSpawnsThanItsStageHasIsRefused()
+        {
+            var crowded = new Tournament(new[] { new TournamentRound(_bastionAndSwift, StageSpec.OpenId) });
+            var badAlly = new Tournament(new[] { new TournamentRound(RobotCatalog.BastionId, StageSpec.CrossfireId, allies: _unknownAlly) });
+
+            Assert.That(Assert.Throws<ArgumentException>(() => crowded.Check(Content.Default)).Message, Does.Contain(StageSpec.OpenId).And.Contain("Bravo"));
+            Assert.That(Assert.Throws<ArgumentException>(() => badAlly.Check(Content.Default)).Message, Does.Contain("robot.none"));
         }
 
         [Test]
@@ -191,6 +240,10 @@ namespace Arena.Core.Tests
             Assert.Throws<ArgumentException>(() => new Tournament(new TournamentRound[] { null }));
             Assert.Throws<ArgumentException>(() => new TournamentRound(" ", StageSpec.OpenId));
             Assert.Throws<ArgumentException>(() => new TournamentRound(RobotCatalog.BastionId, null));
+            Assert.Throws<ArgumentNullException>(() => new TournamentRound((IEnumerable<string>)null, StageSpec.OpenId));
+            Assert.Throws<ArgumentException>(() => new TournamentRound(Array.Empty<string>(), StageSpec.OpenId));
+            Assert.Throws<ArgumentException>(() => new TournamentRound(_blankOpponent, StageSpec.OpenId));
+            Assert.Throws<ArgumentException>(() => new TournamentRound(RobotCatalog.BastionId, StageSpec.OpenId, allies: _nullAlly));
             Assert.Throws<ArgumentNullException>(() => new TournamentProgress(null));
             Assert.Throws<ArgumentOutOfRangeException>(() => new TournamentProgress(_three, -1));
             Assert.Throws<ArgumentOutOfRangeException>(() => new TournamentProgress(_three, 4));
@@ -204,7 +257,8 @@ namespace Arena.Core.Tests
         {
             var round = new TournamentRound(" robot.bastion ", " stage.open ", " ");
 
-            Assert.That(round.RobotId, Is.EqualTo(RobotCatalog.BastionId));
+            Assert.That(round.Opponents, Is.EqualTo(_bastion));
+            Assert.That(round.Allies, Is.Empty);
             Assert.That(round.StageId, Is.EqualTo(StageSpec.OpenId));
             Assert.That(round.RewardPartId, Is.Empty);
             Assert.That(round.HasReward, Is.False);

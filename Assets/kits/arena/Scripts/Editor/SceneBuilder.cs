@@ -171,7 +171,7 @@ namespace Arena.Editor
             }
 
             // 新しいカメラは画面の大きさを知らず縦横比が決まらないので、よくある横長の比で置き、Play では実際の比で置き直す。
-            var pose = CameraRig.Frame(game, Game.FirstId, camera.fieldOfView, CameraRig.DefaultAspect);
+            var pose = CameraRig.Frame(game, Career.PlayerRobotId, camera.fieldOfView, CameraRig.DefaultAspect);
             camera.transform.SetPositionAndRotation(pose.position, pose.rotation);
 
             var stage = ArenaStage.Create(game, bootstrap.Look);

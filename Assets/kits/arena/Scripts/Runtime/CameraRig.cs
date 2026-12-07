@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Arena.Runtime
 {
-    // 手元の機体と相手を core の PairFraming で画面に収める。tuning の cameraDistance と cameraHeight を最も近い置き場所とし、
+    // 手元の機体と、その機体が相手にする敵 (Game.FocusOf) を core の PairFraming で画面に収める。tuning の cameraDistance と cameraHeight を最も近い置き場所とし、
     // 2 機の足元と頭が画面の端から cameraFitMargin の内側に入りきらなければ引く。ここでは Game と届いた様子から 2 機とステージの広さを引く。
     public static class CameraRig
     {
@@ -19,9 +19,8 @@ namespace Arena.Runtime
                 throw new ArgumentNullException(nameof(game));
             }
 
-            var own = robotId == Game.FirstId ? game.First : robotId == Game.SecondId ? game.Second
-                : throw new ArgumentOutOfRangeException(nameof(robotId), robotId, "no robot with this id");
-            var other = own == game.First ? game.Second : game.First;
+            var own = game.RobotOf(robotId);
+            var other = game.FocusOf(robotId);
             return Frame(game, own.Position, own.Facing, other.Position, verticalFovDegrees, aspect);
         }
 
@@ -38,13 +37,41 @@ namespace Arena.Runtime
                 throw new ArgumentNullException(nameof(view));
             }
 
-            var otherId = Game.OpponentIdOf(robotId);
-            if (!view.TryGetRobot(robotId, out var own) || !view.TryGetRobot(otherId, out var other))
+            if (!view.TryGetRobot(robotId, out var own) || !TryNearestEnemy(game, view, robotId, own, out var other))
             {
                 return Frame(game, robotId, verticalFovDegrees, aspect);
             }
 
             return Frame(game, own.Position, own.Facing, other.Position, verticalFovDegrees, aspect);
+        }
+
+        // 届いた様子はロックを持たないので、いちばん近い生きている敵、皆倒れていればいちばん近い敵を収める。陣営は game から引く。
+        private static bool TryNearestEnemy(Game game, MatchView view, int robotId, RobotPose own, out RobotPose other)
+        {
+            other = default;
+            var side = game.SideOf(robotId);
+            var found = false;
+            var foundAlive = false;
+            var best = float.MaxValue;
+            foreach (var pose in view.Robots)
+            {
+                if (pose.Id < 0 || pose.Id >= game.Robots.Count || game.SideOf(pose.Id) == side)
+                {
+                    continue;
+                }
+
+                var alive = !pose.IsDead;
+                var distance = System.Numerics.Vector3.DistanceSquared(pose.Position, own.Position);
+                if ((alive && !foundAlive) || (alive == foundAlive && distance < best))
+                {
+                    best = distance;
+                    other = pose;
+                    found = true;
+                    foundAlive = alive;
+                }
+            }
+
+            return found;
         }
 
         public static void Follow(Camera camera, Game game, MatchView view, int robotId)

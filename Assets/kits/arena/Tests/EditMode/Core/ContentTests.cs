@@ -43,6 +43,16 @@ namespace Arena.Core.Tests
         }
 
         [Test]
+        public void SpawnsCloserThanTheRobotWidthAreRefusedForEveryPair()
+        {
+            var touching = new StageSpec("a", null, 20f, 20f, new[] { new Vector2(0f, -5f), new Vector2(0f, 5f), new Vector2(0.9f, 5f) });
+            var apart = new StageSpec("a", null, 20f, 20f, new[] { new Vector2(0f, -5f), new Vector2(0f, 5f), new Vector2(1f, -5f), new Vector2(1f, 5f) });
+
+            Assert.That(Assert.Throws<ArgumentException>(() => With(touching)).Message, Does.Contain("spawns 1 and 2"));
+            Assert.DoesNotThrow(() => With(apart));
+        }
+
+        [Test]
         public void ContentThatCannotHoldAMatchIsRefused()
         {
             var stage = new StageSpec("a", null, 20f, 20f, _spawns);

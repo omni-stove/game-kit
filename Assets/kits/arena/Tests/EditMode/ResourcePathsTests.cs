@@ -66,7 +66,7 @@ namespace Arena.Tests
             Assert.That(GameKit.Core.BehaviorTreeJson.ParseOr(behaviors.text, behaviors.name, Brain.DefaultTrees)[1].Id, Is.EqualTo(Brain.SkirmisherId));
             var tournament = Resources.Load<TextAsset>(ResourcePaths.TournamentPath);
             Assert.That(tournament, Is.Not.Null);
-            Assert.That(TournamentJson.Parse(tournament.text, tournament.name, Content.Default).Rounds[0].RobotId, Is.EqualTo(RobotCatalog.BastionId));
+            Assert.That(TournamentJson.Parse(tournament.text, tournament.name, Content.Default).Rounds[0].Opponents[0], Is.EqualTo(RobotCatalog.BastionId));
         }
     }
 }

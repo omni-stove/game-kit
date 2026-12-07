@@ -76,7 +76,7 @@ namespace Arena.Core.Net
 
             if ((bits & LookBit) != 0)
             {
-                OwnerId = reader.ReadByteBelow(Game.SecondId + 1, "shot owner");
+                OwnerId = reader.ReadByteBelow(ArenaSnapshot.MaxRobots, "shot owner");
                 Radius = reader.ReadFiniteSingleBetween(0f, float.MaxValue, "shot radius");
                 IsBurst = reader.ReadBool();
             }

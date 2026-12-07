@@ -38,15 +38,18 @@ namespace Arena.Core.Tests.Net
             Assert.That(pair.HostStarted, Is.EqualTo(1));
             Assert.That(pair.GuestStarted, Is.EqualTo(1));
             Assert.That(guest.Stage.Spec.Id, Is.EqualTo(host.Stage.Spec.Id));
-            Assert.That(host.RobotSpecOf(Game.SecondId).Id, Is.EqualTo(RobotCatalog.SwiftId));
-            Assert.That(guest.RobotSpecOf(Game.FirstId).Id, Is.EqualTo(RobotCatalog.BastionId));
+            Assert.That(host.Robots, Has.Count.EqualTo(2), "an online match stays one on one");
+            Assert.That(host.RobotSpecOf(NetSeats.GuestRobotId).Id, Is.EqualTo(RobotCatalog.SwiftId));
+            Assert.That(guest.RobotSpecOf(NetSeats.HostRobotId).Id, Is.EqualTo(RobotCatalog.BastionId));
+            Assert.That(host.SideOf(NetSeats.HostRobotId), Is.EqualTo(Side.Alpha));
+            Assert.That(guest.SideOf(NetSeats.GuestRobotId), Is.EqualTo(Side.Bravo));
 
             var guestStats = RobotStatsComposer.Compose(_nimble, Content.Default.Parts, Content.Default.Spec.BaseStats);
             var hostStats = RobotStatsComposer.Compose(_loadout, Content.Default.Parts, Content.Default.Spec.BaseStats);
-            Assert.That(host.Second.Stats.MaxHealth, Is.EqualTo(guestStats.MaxHealth));
-            Assert.That(host.Second.Stats.WalkSpeed, Is.EqualTo(guestStats.WalkSpeed));
-            Assert.That(guest.First.Stats.MaxHealth, Is.EqualTo(hostStats.MaxHealth));
-            Assert.That(guest.Second.Stats.MaxHealth, Is.EqualTo(guestStats.MaxHealth));
+            Assert.That(host.RobotOf(NetSeats.GuestRobotId).Stats.MaxHealth, Is.EqualTo(guestStats.MaxHealth));
+            Assert.That(host.RobotOf(NetSeats.GuestRobotId).Stats.WalkSpeed, Is.EqualTo(guestStats.WalkSpeed));
+            Assert.That(guest.RobotOf(NetSeats.HostRobotId).Stats.MaxHealth, Is.EqualTo(hostStats.MaxHealth));
+            Assert.That(guest.RobotOf(NetSeats.GuestRobotId).Stats.MaxHealth, Is.EqualTo(guestStats.MaxHealth));
             Assert.That(host.State, Is.EqualTo(GameModeState.Playing));
             Assert.That(guest.State, Is.EqualTo(GameModeState.Waiting), "the guest never steps its own copy");
         }
@@ -74,13 +77,13 @@ namespace Arena.Core.Tests.Net
         {
             using var pair = new Pair();
             pair.Run(10);
-            var start = pair.Host.Game.Second.Position;
-            var firstStart = pair.Host.Game.First.Position;
+            var start = pair.Host.Game.RobotOf(NetSeats.GuestRobotId).Position;
+            var firstStart = pair.Host.Game.RobotOf(NetSeats.HostRobotId).Position;
 
             pair.Run(60, guest: _forward);
 
-            Assert.That(Vector3.Distance(pair.Host.Game.Second.Position, start), Is.GreaterThan(0.5f));
-            Assert.That(Vector3.Distance(pair.Host.Game.First.Position, firstStart), Is.LessThan(0.01f));
+            Assert.That(Vector3.Distance(pair.Host.Game.RobotOf(NetSeats.GuestRobotId).Position, start), Is.GreaterThan(0.5f));
+            Assert.That(Vector3.Distance(pair.Host.Game.RobotOf(NetSeats.HostRobotId).Position, firstStart), Is.LessThan(0.01f));
         }
 
         [Test]
@@ -121,11 +124,11 @@ namespace Arena.Core.Tests.Net
             using var pair = new Pair();
             pair.Run(10);
 
-            var loser = pair.Host.Game.Second.Health;
+            var loser = pair.Host.Game.RobotOf(NetSeats.GuestRobotId).Health;
             loser.TakeDamage(loser.Max);
             pair.Run(3);
 
-            var first = Game.SideOf(Game.FirstId);
+            var first = Side.Alpha;
             Assert.That(pair.HostEnded, Is.EqualTo(new Side?[] { first }));
             Assert.That(pair.GuestEnded, Is.EqualTo(new Side?[] { first }));
             Assert.That(pair.Host.HasEnded, Is.True);
@@ -140,11 +143,11 @@ namespace Arena.Core.Tests.Net
             pair.Run(10);
             pair.HostTransport.DropUnreliable = true;
 
-            var loser = pair.Host.Game.First.Health;
+            var loser = pair.Host.Game.RobotOf(NetSeats.HostRobotId).Health;
             loser.TakeDamage(loser.Max);
             pair.Run(3);
 
-            Assert.That(pair.GuestEnded, Is.EqualTo(new Side?[] { Game.SideOf(Game.SecondId) }));
+            Assert.That(pair.GuestEnded, Is.EqualTo(new Side?[] { Side.Bravo }));
         }
 
         [Test]

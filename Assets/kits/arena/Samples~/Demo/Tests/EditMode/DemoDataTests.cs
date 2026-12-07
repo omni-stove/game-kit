@@ -15,7 +15,7 @@ namespace Arena.Samples.Demo.Tests
         public const string SeekerGunId = "gun.seeker";
         public const string HunterId = "robot.hunter";
 
-        public static readonly string[] RoundRobotIds = { RobotCatalog.BastionId, HunterId, RobotCatalog.SwiftId };
+        public static readonly string[] RoundRobotIds = { RobotCatalog.BastionId, HunterId, RobotCatalog.SwiftId, HunterId };
 
         [Test]
         public void EverySampleFileIsInItsOwnResourcesFolder()
@@ -87,10 +87,27 @@ namespace Arena.Samples.Demo.Tests
 
             var tournament = TournamentJson.Parse(tournamentFile.text, tournamentFile.name, content);
 
-            Assert.That(tournament.Rounds.Select(r => r.RobotId), Is.EqualTo(RoundRobotIds));
+            Assert.That(tournament.Rounds.Select(r => r.Opponents[0]), Is.EqualTo(RoundRobotIds));
             Assert.That(tournament.Rounds[1].RewardPartId, Is.EqualTo(SeekerGunId));
             Assert.That(OwnedPartsJson.ParseStarter(starterFile.text, starterFile.name, content.Parts).Owns(SeekerGunId), Is.False,
                 "the new part is won, not owned from the start");
+        }
+
+        [Test]
+        public void TheLastSampleRoundIsATwoOnTwo()
+        {
+            var files = DemoSceneBuilder.LoadFiles();
+            var content = DemoSceneBuilder.LoadContent();
+            var tournamentFile = files[ResourcePaths.TournamentFile];
+
+            var round = TournamentJson.Parse(tournamentFile.text, tournamentFile.name, content).Rounds[RoundRobotIds.Length - 1];
+            var game = new Game(content, round.EntrantsWith(RobotCatalog.BastionId, null), round.StageId);
+
+            Assert.That(round.Opponents, Is.EqualTo(new[] { HunterId, RobotCatalog.BastionId }));
+            Assert.That(round.Allies, Is.EqualTo(new[] { RobotCatalog.SwiftId }));
+            Assert.That(round.StageId, Is.EqualTo(StageSpec.CrossfireId));
+            Assert.That(game.Robots, Has.Count.EqualTo(4));
+            Assert.That(game.SideOf(1), Is.EqualTo(Career.PlayerSide), "the ally fights beside the player");
         }
 
         [Test]

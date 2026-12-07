@@ -19,6 +19,7 @@ namespace Arena.Core
         public const string RobotHeightItem = "robotHeight";
         public const string AirDashSecondsItem = "airDashSeconds";
         public const string CameraFitMarginItem = "cameraFitMargin";
+        public const string FriendlyFireItem = "friendlyFire";
 
         private const string _kind = "arena tuning JSON";
 
@@ -39,6 +40,7 @@ namespace Arena.Core
             AirDashSecondsItem,
             CameraFitMarginItem,
             HealthBarJson.Item,
+            FriendlyFireItem,
         };
 
         public static Spec Parse(string text, string sourceName)
@@ -63,7 +65,8 @@ namespace Arena.Core
                     fields.ReadFloat(RobotHeightItem, Spec.DefaultRobotHeight),
                     fields.ReadFloat(AirDashSecondsItem, Spec.DefaultAirDashSeconds),
                     fields.ReadFloat(CameraFitMarginItem, Spec.DefaultCameraFitMargin),
-                    healthBar));
+                    healthBar,
+                    fields.ReadEnum(FriendlyFireItem, Spec.DefaultFriendlyFire)));
             });
         }
     }

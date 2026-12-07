@@ -21,6 +21,7 @@ namespace Arena.Core
         public const float DefaultRobotHeight = 2f;
         public const float DefaultAirDashSeconds = 0.4f;
         public const float DefaultCameraFitMargin = 0.8f;
+        public const FriendlyFire DefaultFriendlyFire = FriendlyFire.Off;
 
         public static readonly LockOnSettings DefaultLockOn = new LockOnSettings(DefaultLockOnSeconds, DefaultLockOnConeDegrees, DefaultLockOnRange);
 
@@ -43,7 +44,8 @@ namespace Arena.Core
             float robotHeight = DefaultRobotHeight,
             float airDashSeconds = DefaultAirDashSeconds,
             float cameraFitMargin = DefaultCameraFitMargin,
-            HealthBarSpec healthBar = null)
+            HealthBarSpec healthBar = null,
+            FriendlyFire friendlyFire = DefaultFriendlyFire)
         {
             Gravity = SpecGuard.PositiveFinite(gravity, nameof(gravity));
             LockOn = lockOn ?? DefaultLockOn;
@@ -73,6 +75,12 @@ namespace Arena.Core
             }
 
             HealthBar = healthBar ?? DefaultHealthBar;
+            if (!Enum.IsDefined(typeof(FriendlyFire), friendlyFire))
+            {
+                throw new ArgumentOutOfRangeException(nameof(friendlyFire), friendlyFire, "friendlyFire is not a valid FriendlyFire");
+            }
+
+            FriendlyFire = friendlyFire;
         }
 
         public float Gravity { get; }
@@ -115,5 +123,8 @@ namespace Arena.Core
 
         // 機体の頭の上に浮かべる仮の体力バーの寸法と、頭との隙間。
         public HealthBarSpec HealthBar { get; }
+
+        // 味方の弾が味方に当たるか。Off なら抜け、On なら当たり、Reflect なら撃った側が受ける。
+        public FriendlyFire FriendlyFire { get; }
     }
 }

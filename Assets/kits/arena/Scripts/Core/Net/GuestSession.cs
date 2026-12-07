@@ -201,7 +201,7 @@ namespace Arena.Core.Net
                 return;
             }
 
-            Game = new Game(_content, start.HostRobotId, _robotId, start.StageId, hostStats, _stats);
+            Game = new Game(_content, NetSeats.Entrants(start.HostRobotId, hostStats, _robotId, _stats), start.StageId);
             _clock = new InterpolationClock(start.TickRate, _settings.DelayTicks);
             _sendClock = 0f;
             Started?.Invoke(Game);

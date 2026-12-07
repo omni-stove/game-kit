@@ -14,6 +14,19 @@ namespace Arena.Core.Tests
 
         private const string _spawns = "\"spawns\": [[0, -4], [0, 4]]";
 
+        // 定数配列を直接渡すと CA1861 になるので、欄に置く
+        private static readonly string[] _builtInIds = { StageSpec.OpenId, StageSpec.PillarsId, StageSpec.CrossfireId };
+
+        private static readonly Team[] _alternating = { Team.Alpha, Team.Bravo, Team.Alpha };
+
+        private static readonly Team[] _pairs = { Team.Alpha, Team.Alpha, Team.Bravo, Team.Bravo };
+
+        private static readonly Team[] _onlyAlpha = { Team.Alpha, Team.Alpha };
+
+        private static readonly Team[] _oneTeam = { Team.Alpha };
+
+        private static readonly Team[] _unknownTeam = { Team.Alpha, (Team)9 };
+
         [Test]
         public void EveryItemOfAStageIsRead()
         {
@@ -54,14 +67,42 @@ namespace Arena.Core.Tests
             var stages = StageJson.Parse("{}", _source);
 
             Assert.That(stages, Is.SameAs(StageSpec.Defaults));
-            Assert.That(stages.Select(s => s.Id), Is.EqualTo(new[] { StageSpec.OpenId, StageSpec.PillarsId }));
+            Assert.That(stages.Select(s => s.Id), Is.EqualTo(_builtInIds));
         }
 
         [Test]
-        public void TheBuiltInStagesAreOneOpenAndOneWithObstacles()
+        public void TheBuiltInStagesAreOneOpenOneWithObstaclesAndOneForTwoOnTwo()
         {
             Assert.That(StageSpec.Defaults[0].Obstacles, Is.Empty);
             Assert.That(StageSpec.Defaults[1].Obstacles, Is.Not.Empty);
+            Assert.That(StageSpec.Defaults[2].SpawnTeams, Is.EqualTo(_pairs));
+            Assert.That(StageSpec.Defaults[2].CountSpawns(Team.Alpha), Is.EqualTo(2));
+            Assert.That(StageSpec.Defaults[2].CountSpawns(Team.Bravo), Is.EqualTo(2));
+        }
+
+        [Test]
+        public void SpawnTeamsAreReadOrElseTheSpawnsAlternateBetweenTheTeams()
+        {
+            var json = "{ \"stages\": [ { \"id\": \"a\", \"width\": 20, \"depth\": 20, \"spawns\": [[-2, -6], [2, -6], [-2, 6], [2, 6]], "
+                + "\"spawnTeams\": [\"Alpha\", \"Alpha\", \"Bravo\", \"Bravo\"] }, "
+                + "{ \"id\": \"b\", \"width\": 20, \"depth\": 20, \"spawns\": [[0, -6], [0, 6], [4, 0]] } ] }";
+
+            var stages = StageJson.Parse(json, _source);
+
+            Assert.That(stages[0].SpawnTeams, Is.EqualTo(_pairs));
+            Assert.That(stages[0].SpawnIndexOf(Team.Bravo, 1), Is.EqualTo(3));
+            Assert.That(stages[0].SpawnIndexOf(Team.Bravo, 2), Is.EqualTo(-1), "there is no third Bravo spawn");
+            Assert.That(stages[1].SpawnTeams, Is.EqualTo(_alternating), "a stage without spawnTeams reads as before");
+        }
+
+        [Test]
+        public void SpawnTeamsThatDoNotMatchTheSpawnsOrLeaveATeamOutAreRefused()
+        {
+            var spawns = new[] { new Vector2(0f, -1f), new Vector2(0f, 1f) };
+
+            Assert.Throws<ArgumentException>(() => new StageSpec("a", null, 10f, 10f, spawns, spawnTeams: _oneTeam));
+            Assert.Throws<ArgumentException>(() => new StageSpec("a", null, 10f, 10f, spawns, spawnTeams: _onlyAlpha));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new StageSpec("a", null, 10f, 10f, spawns, spawnTeams: _unknownTeam));
         }
 
         [TestCase("{ \"stages\": [] }", "stages")]
@@ -77,7 +118,10 @@ namespace Arena.Core.Tests
         [TestCase("{ \"stages\": [ { \"id\": \"a\", \"width\": 10, \"depth\": 10, \"wallThickness\": -1, " + _spawns + " } ] }", "stages[0].wallThickness")]
         [TestCase("{ \"stages\": [ { \"id\": \"a\", \"width\": 10, \"depth\": 10 } ] }", "stages[0].spawns")]
         [TestCase("{ \"stages\": [ { \"id\": \"a\", \"width\": 10, \"depth\": 10, \"spawns\": [[0, 0]] } ] }", "stages[0].spawns")]
-        [TestCase("{ \"stages\": [ { \"id\": \"a\", \"width\": 10, \"depth\": 10, \"spawns\": [[0, -4], [0, 4], [1, 1]] } ] }", "stages[0].spawns")]
+        [TestCase("{ \"stages\": [ { \"id\": \"a\", \"width\": 10, \"depth\": 10, " + _spawns + ", \"spawnTeams\": [\"Alpha\"] } ] }", "stages[0].spawnTeams")]
+        [TestCase("{ \"stages\": [ { \"id\": \"a\", \"width\": 10, \"depth\": 10, " + _spawns + ", \"spawnTeams\": [\"Bravo\", \"Bravo\"] } ] }", "stages[0].spawnTeams")]
+        [TestCase("{ \"stages\": [ { \"id\": \"a\", \"width\": 10, \"depth\": 10, " + _spawns + ", \"spawnTeams\": [\"Alpha\", \"Gamma\"] } ] }", "stages[0].spawnTeams")]
+        [TestCase("{ \"stages\": [ { \"id\": \"a\", \"width\": 10, \"depth\": 10, " + _spawns + ", \"spawnTeams\": \"Alpha\" } ] }", "stages[0].spawnTeams")]
         [TestCase("{ \"stages\": [ { \"id\": \"a\", \"width\": 10, \"depth\": 10, \"spawns\": [[0, -4], [0, 5]] } ] }", "stages[0].spawns")]
         [TestCase("{ \"stages\": [ { \"id\": \"a\", \"width\": 10, \"depth\": 10, \"spawns\": [[1, 1], [1, 1]] } ] }", "stages[0].spawns")]
         [TestCase("{ \"stages\": [ { \"id\": \"a\", \"width\": 10, \"depth\": 10, \"spawns\": [[0, -4], [0]] } ] }", "stages[0].spawns[1]")]

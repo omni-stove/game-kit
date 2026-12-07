@@ -74,7 +74,13 @@ namespace Arena.Core
             Owned = owned;
         }
 
+        // 手元の機体は参加の一覧の 1 番目に入るので、この id になる。
+        public const int PlayerRobotId = 0;
+
+        public static Side PlayerSide => Side.FromTeam(TournamentRound.PlayerTeam);
+
         // playerRobotId は見た目と名前を引く robots.json の id で、能力はその機体の組でなく Owned の組から作る。
+        // 回の味方 (allies) は手元の機体と同じ陣営に、相手 (opponents) は向かいの陣営に出る。手元の機体のほかはゲームが AI で動かす。
         public Game StartRound(string playerRobotId)
         {
             if (IsPlaying)
@@ -88,12 +94,18 @@ namespace Arena.Core
             }
 
             var round = Progress.Current;
-            var game = new Game(Content, playerRobotId, round.RobotId, round.StageId, PlayerStats);
+            if (playerRobotId == null)
+            {
+                throw new ArgumentNullException(nameof(playerRobotId));
+            }
+
+            var game = new Game(Content, round.EntrantsWith(playerRobotId, PlayerStats), round.StageId);
             _playing = round;
             return game;
         }
 
-        // winner は Game.Ended の値で、引き分けなら null。手元の機体 (Game.FirstId) の側が勝てば報酬を足して次の回へ進む。
+        // winner は Game.Ended の値で、引き分けなら null。手元の機体の陣営 (PlayerSide) が勝てば報酬を足して次の回へ進む。
+        // 手元の機体が倒れても、味方が残って勝てば勝ちに数える。
         public TournamentResult Finish(Side? winner)
         {
             if (!IsPlaying)
@@ -101,7 +113,7 @@ namespace Arena.Core
                 throw new InvalidOperationException("no round is being played");
             }
 
-            var won = winner.HasValue && winner.Value == Game.SideOf(Game.FirstId);
+            var won = winner.HasValue && winner.Value == PlayerSide;
             var result = won ? Progress.Win(Owned) : Progress.Lose(Owned);
             Owned = result.Owned;
             Progress = result.Progress;

@@ -6,7 +6,7 @@ using GameKit.Net;
 
 namespace Arena.Runtime
 {
-    // UdpMatchTransport で 1 対 1 の部屋を立てるか入る。部屋を立てた側が 1 機目、入った側が 2 機目になる。
+    // UdpMatchTransport で人 2 人の 1 対 1 の部屋を立てるか入る。部屋を立てた側が NetSeats.HostRobotId、入った側が NetSeats.GuestRobotId の機体になる。
     public sealed class NetMatch : IDisposable
     {
         private readonly HostSession _host;
@@ -48,7 +48,7 @@ namespace Arena.Runtime
 
         public bool IsHost => Role == NetRole.Host;
 
-        public int LocalRobotId => IsHost ? Game.FirstId : Game.SecondId;
+        public int LocalRobotId => IsHost ? NetSeats.HostRobotId : NetSeats.GuestRobotId;
 
         // 部屋を立てた側は進めている試合、入った側は形を引くためだけの試合。始まるまでは null。
         public Game Game => IsHost ? _host.Game : _guest.Game;

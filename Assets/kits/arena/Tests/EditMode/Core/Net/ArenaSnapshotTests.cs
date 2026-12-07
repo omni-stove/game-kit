@@ -42,7 +42,7 @@ namespace Arena.Core.Tests.Net
             };
 
             ref var first = ref snapshot.Robots.Add();
-            first.Id = Game.FirstId;
+            first.Id = NetSeats.HostRobotId;
             first.Position = new Vector3(firstX, 0f, -4f);
             first.Facing = new Vector3(0f, 0f, 1f);
             first.Health = 100;
@@ -52,7 +52,7 @@ namespace Arena.Core.Tests.Net
             first.Present = RobotRow.All;
 
             ref var second = ref snapshot.Robots.Add();
-            second.Id = Game.SecondId;
+            second.Id = NetSeats.GuestRobotId;
             second.Position = new Vector3(0f, 0f, 4f);
             second.Facing = new Vector3(0f, 0f, -1f);
             second.Health = 80;
@@ -67,7 +67,7 @@ namespace Arena.Core.Tests.Net
                 shot.Id = 5;
                 shot.Position = new Vector3(0f, 1f, shotZ);
                 shot.Direction = new Vector3(0f, 0f, 1f);
-                shot.OwnerId = Game.FirstId;
+                shot.OwnerId = NetSeats.HostRobotId;
                 shot.Radius = 0.2f;
                 shot.IsBurst = false;
                 shot.Present = ShotRow.All;
@@ -226,16 +226,16 @@ namespace Arena.Core.Tests.Net
         {
             var current = Build(11, 1f, 2f);
             current.State = GameModeState.Ended;
-            current.Winner = Game.SideOf(Game.SecondId);
+            current.Winner = Side.Bravo;
             current.Baseline = Build(10, 1f, 2f);
 
             var bytes = Write(current);
             var read = Read(bytes);
 
             Assert.That(bytes[8], Is.EqualTo((byte)GameModeState.Ended));
-            Assert.That(bytes[9], Is.EqualTo(WinnerWire.Second));
+            Assert.That(bytes[9], Is.EqualTo(WinnerWire.Bravo));
             Assert.That(read.State, Is.EqualTo(GameModeState.Ended));
-            Assert.That(read.Winner, Is.EqualTo(Game.SideOf(Game.SecondId)));
+            Assert.That(read.Winner, Is.EqualTo(Side.Bravo));
         }
 
         [Test]
@@ -267,19 +267,55 @@ namespace Arena.Core.Tests.Net
 
             Assert.That(snapshot.State, Is.EqualTo(GameModeState.Playing));
             Assert.That(snapshot.Robots.Count, Is.EqualTo(2));
-            Assert.That(snapshot.Robots[0].Position, Is.EqualTo(game.First.Position));
-            Assert.That(snapshot.Robots[1].MaxHealth, Is.EqualTo(game.Second.Health.Max));
+            Assert.That(snapshot.Robots[0].Position, Is.EqualTo(game.First().Position));
+            Assert.That(snapshot.Robots[1].MaxHealth, Is.EqualTo(game.Second().Health.Max));
             Assert.That(snapshot.Shots.Count, Is.EqualTo(game.Projectiles.Count));
             Assert.That(snapshot.Shots.Count, Is.GreaterThan(0), "the gun fires after its delay");
             Assert.That(snapshot.Shots[0].Id, Is.EqualTo(ids.IdOf(game.Projectiles[0])));
         }
 
         [Test]
+        public void ASnapshotCarriesARowForEveryRobotOfATwoOnTwo()
+        {
+            var game = new Game(
+                Content.Default,
+                new[]
+                {
+                    new Entrant(RobotCatalog.BastionId, Team.Alpha),
+                    new Entrant(RobotCatalog.SwiftId, Team.Alpha),
+                    new Entrant(RobotCatalog.BastionId, Team.Bravo),
+                    new Entrant(RobotCatalog.SwiftId, Team.Bravo),
+                },
+                StageSpec.CrossfireId);
+            game.Start();
+            var fire = new InputFrame(Vector2.Zero, false, false, true, false, false);
+            for (var i = 0; i < 4; i++)
+            {
+                game.Step(new[] { InputFrame.None, InputFrame.None, InputFrame.None, fire }, 1f / 30f);
+            }
+
+            var snapshot = new ArenaSnapshot();
+            snapshot.Capture(game, new ShotIds());
+            snapshot.Tick = 1;
+            var read = Read(Write(snapshot));
+
+            Assert.That(read.Robots.Count, Is.EqualTo(4));
+            for (var i = 0; i < 4; i++)
+            {
+                Assert.That(read.Robots[i].Id, Is.EqualTo(i));
+                Assert.That(read.Robots[i].Position, Is.EqualTo(game.RobotOf(i).Position));
+            }
+
+            Assert.That(read.Shots.Count, Is.GreaterThan(0));
+            Assert.That(read.Shots[0].OwnerId, Is.EqualTo(3), "an owner past the second robot still reads");
+        }
+
+        [Test]
         public void AShotKeepsItsIdWhileItFliesAndTheIdIsForgottenWhenItIsGone()
         {
             var spec = Content.Default.Parts.Find(PartCatalog.NeedleGunId).Shot;
-            var first = new Projectile(spec, Game.FirstId, Vector3.Zero, Vector3.UnitZ);
-            var second = new Projectile(spec, Game.FirstId, Vector3.Zero, Vector3.UnitZ);
+            var first = new Projectile(spec, NetSeats.HostRobotId, Vector3.Zero, Vector3.UnitZ);
+            var second = new Projectile(spec, NetSeats.HostRobotId, Vector3.Zero, Vector3.UnitZ);
             var ids = new ShotIds();
 
             ids.Update(new[] { first });

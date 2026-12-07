@@ -16,6 +16,8 @@ namespace Arena.Core
         public const string RoundsItem = "rounds";
 
         public const string RobotIdItem = "robotId";
+        public const string OpponentsItem = "opponents";
+        public const string AlliesItem = "allies";
         public const string StageIdItem = "stageId";
         public const string RewardPartIdItem = "rewardPartId";
 
@@ -27,7 +29,7 @@ namespace Arena.Core
 
         public static IReadOnlyList<string> ItemNames { get; } = new[] { RoundsItem };
 
-        public static IReadOnlyList<string> RoundItemNames { get; } = new[] { RobotIdItem, StageIdItem, RewardPartIdItem };
+        public static IReadOnlyList<string> RoundItemNames { get; } = new[] { RobotIdItem, OpponentsItem, AlliesItem, StageIdItem, RewardPartIdItem };
 
         public static IReadOnlyList<string> SaveItemNames { get; } = new[] { VersionItem, ClearedItem };
 
@@ -211,12 +213,25 @@ namespace Arena.Core
             return true;
         }
 
+        // 相手は robotId 1 つか opponents の一覧のどちらかで書く。robotId だけの回は 1 対 1 の今までの書き方のまま読む。
         private static TournamentRound ReadRound(ServerDataJson.Fields fields)
         {
-            return new TournamentRound(
-                SpecJsonReader.RequireText(fields, RobotIdItem),
-                SpecJsonReader.RequireText(fields, StageIdItem),
-                fields.ReadString(RewardPartIdItem, null));
+            var hasRobot = fields.Has(RobotIdItem);
+            var hasOpponents = fields.Has(OpponentsItem);
+            if (hasRobot && hasOpponents)
+            {
+                throw fields.Rejected(fields.ItemPath(OpponentsItem), "write the opponents either as " + RobotIdItem + " or as " + OpponentsItem + ", not both");
+            }
+
+            var stageId = SpecJsonReader.RequireText(fields, StageIdItem);
+            var rewardPartId = fields.ReadString(RewardPartIdItem, null);
+            var allies = SpecJsonReader.ReadStrings(fields, AlliesItem);
+            if (!hasOpponents)
+            {
+                return new TournamentRound(SpecJsonReader.RequireText(fields, RobotIdItem), stageId, rewardPartId, allies);
+            }
+
+            return new TournamentRound(SpecJsonReader.ReadStrings(fields, OpponentsItem), stageId, rewardPartId, allies);
         }
 
         // 版の違うセーブは項目の名前も違いうるので、知らない項目として断る前に版を確かめる。

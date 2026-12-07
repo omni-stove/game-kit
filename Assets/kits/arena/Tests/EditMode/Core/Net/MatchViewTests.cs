@@ -13,7 +13,7 @@ namespace Arena.Core.Tests.Net
             var view = new MatchView();
 
             Assert.That(view.HasPose, Is.False);
-            Assert.That(view.TryGetRobot(Game.FirstId, out _), Is.False);
+            Assert.That(view.TryGetRobot(NetSeats.HostRobotId, out _), Is.False);
         }
 
         [Test]
@@ -22,7 +22,7 @@ namespace Arena.Core.Tests.Net
             var view = new MatchView();
             view.Blend(ArenaSnapshotTests.Build(10, 0f, 0f), ArenaSnapshotTests.Build(11, 2f, 4f), 0.25f);
 
-            Assert.That(view.TryGetRobot(Game.FirstId, out var first), Is.True);
+            Assert.That(view.TryGetRobot(NetSeats.HostRobotId, out var first), Is.True);
             Assert.That(first.Position.X, Is.EqualTo(0.5f).Within(1e-5f));
             Assert.That(view.Shots.Count, Is.EqualTo(1));
             Assert.That(view.Shots[0].Position.Z, Is.EqualTo(1f).Within(1e-5f));
@@ -37,9 +37,9 @@ namespace Arena.Core.Tests.Net
             var view = new MatchView();
 
             view.Blend(from, to, 0.9f);
-            view.TryGetRobot(Game.SecondId, out var before);
+            view.TryGetRobot(NetSeats.GuestRobotId, out var before);
             view.Blend(from, to, 1f);
-            view.TryGetRobot(Game.SecondId, out var after);
+            view.TryGetRobot(NetSeats.GuestRobotId, out var after);
 
             Assert.That(before.Health, Is.EqualTo(80));
             Assert.That(after.Health, Is.EqualTo(10));
@@ -66,7 +66,7 @@ namespace Arena.Core.Tests.Net
             var view = new MatchView();
 
             view.Blend(from, to, 0.5f);
-            view.TryGetRobot(Game.FirstId, out var first);
+            view.TryGetRobot(NetSeats.HostRobotId, out var first);
 
             Assert.That(first.Facing.Length(), Is.EqualTo(1f).Within(1e-5f));
         }
