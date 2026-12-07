@@ -56,6 +56,29 @@ namespace Arena.Core.Tests
             Assert.That(e.Message, Does.Contain("unknown action 'fly'"));
         }
 
+        [Test]
+        public void TheRefusalNamesTheTreeTheRobotAndEveryKnownKey()
+        {
+            var root = BehaviorNodeSpec.Sequence(new[]
+            {
+                BehaviorNodeSpec.Condition("seesPlayer"),
+                BehaviorNodeSpec.Action(Brain.Fire, Args(Text(Brain.SlotArg, "frame"))),
+                BehaviorNodeSpec.Action(Brain.Cover, Args(Number(Brain.MarginArg, -1f))),
+                BehaviorNodeSpec.Action(Brain.Evade, Args(Number("height", 2f))),
+                BehaviorNodeSpec.Action("fly"),
+            });
+
+            var e = Assert.Throws<ArgumentException>(() => Brain.Check(new BehaviorTreeSpec("t", root)));
+
+            Assert.That(e.Message, Does.StartWith(
+                "behavior tree 't' cannot drive an arena robot: "
+                + "unknown condition 'seesPlayer' (known: inRange, incoming, inSight); "
+                + "'fire' arg 'slot' must be one of gun, bomb, pod, but is \"frame\"; "
+                + "'cover' arg 'margin' must be 0 or more, but is -1; "
+                + "'evade' has no arg 'height'; "
+                + "unknown action 'fly' (known: approach, retreat, strafe, cover, evade, fire, hold)"));
+        }
+
         [TestCase("frame")]
         [TestCase("Gun")]
         [TestCase("")]

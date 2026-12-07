@@ -6,6 +6,9 @@ using GameKit.World;
 
 namespace Arena.Core
 {
+    // 外の using System と並べると Action が System.Action と取り違えられるので、名前空間の内側で読む。
+    using static GameKit.Core.BehaviorNodes;
+
     // 機体 1 体の思考。木は Game の状態を見て「どう動くか」「跳ぶか・空中ダッシュするか」「どれを撃つか」を決め、Think がそれを毎フレームの InputFrame に直す。
     // 木そのもの (どの順にどれを使うか) は behaviors.json に置き、ここには使える条件と行動のキーと既定の木だけを持つ。
     // 動く向きは木の刻みで決めず、決めた動き方から毎フレーム今の位置で出し直す。木は既定で 10 回/秒しか回らず、刻みの間に古い向きへ進んでしまうため。
@@ -46,19 +49,26 @@ namespace Arena.Core
 
         private static readonly PartSlot[] _shooters = { PartSlot.Gun, PartSlot.Bomb, PartSlot.Pod };
 
-        private static readonly Dictionary<string, IReadOnlyList<string>> _argsOf = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
-        {
-            { InRange, new[] { SlotArg, FractionArg } },
-            { Incoming, new[] { SecondsArg, MarginArg } },
-            { InSight, Array.Empty<string>() },
-            { Approach, Array.Empty<string>() },
-            { Retreat, Array.Empty<string>() },
-            { Strafe, new[] { SecondsArg } },
-            { Cover, new[] { MarginArg } },
-            { Evade, Array.Empty<string>() },
-            { Fire, new[] { SlotArg } },
-            { Hold, Array.Empty<string>() },
-        };
+        private static readonly BehaviorArgRule _slotRule = BehaviorArgRule.OneOf(SlotArg, Array.ConvertAll<PartSlot, string>(_shooters, PartSlots.NameOf));
+
+        public static BehaviorVocabulary Vocabulary { get; } = new BehaviorVocabulary(
+            "an arena robot",
+            new[]
+            {
+                new BehaviorKeySpec(InRange, _slotRule, BehaviorArgRule.Positive(FractionArg)),
+                new BehaviorKeySpec(Incoming, BehaviorArgRule.Positive(SecondsArg), BehaviorArgRule.AtLeastZero(MarginArg)),
+                new BehaviorKeySpec(InSight),
+            },
+            new[]
+            {
+                new BehaviorKeySpec(Approach),
+                new BehaviorKeySpec(Retreat),
+                new BehaviorKeySpec(Strafe, BehaviorArgRule.Positive(SecondsArg)),
+                new BehaviorKeySpec(Cover, BehaviorArgRule.AtLeastZero(MarginArg)),
+                new BehaviorKeySpec(Evade),
+                new BehaviorKeySpec(Fire, _slotRule),
+                new BehaviorKeySpec(Hold),
+            });
 
         private readonly Game _game;
         private readonly Robot _robot;
@@ -96,29 +106,29 @@ namespace Arena.Core
             Direction,
         }
 
-        public static IReadOnlyList<string> ConditionKeys { get; } = new[] { InRange, Incoming, InSight };
+        public static IReadOnlyList<string> ConditionKeys => Vocabulary.ConditionKeys;
 
-        public static IReadOnlyList<string> ActionKeys { get; } = new[] { Approach, Retreat, Strafe, Cover, Evade, Fire, Hold };
+        public static IReadOnlyList<string> ActionKeys => Vocabulary.ActionKeys;
 
         public static IReadOnlyList<BehaviorTreeSpec> DefaultTrees { get; } = Array.AsReadOnly(new[]
         {
             // 間合いを詰めて、近くでボムと銃を当てにいく。
             new BehaviorTreeSpec(BrawlerId, Selector(
-                Sequence(Condition(Incoming, Number(SecondsArg, 0.4f)), Action(Evade)),
-                Sequence(Condition(InRange, Slot(PartSlot.Pod), Number(FractionArg, 0.8f)), Action(Fire, Slot(PartSlot.Pod))),
+                Sequence(Condition(Incoming, Arg(SecondsArg, 0.4f)), Action(Evade)),
+                Sequence(Condition(InRange, Slot(PartSlot.Pod), Arg(FractionArg, 0.8f)), Action(Fire, Slot(PartSlot.Pod))),
                 Sequence(Condition(InSight), Condition(InRange, Slot(PartSlot.Bomb)), Action(Fire, Slot(PartSlot.Bomb))),
-                Sequence(Condition(InSight), Condition(InRange, Slot(PartSlot.Gun), Number(FractionArg, 0.3f)), Action(Fire, Slot(PartSlot.Gun))),
-                Sequence(Condition(InRange, Slot(PartSlot.Gun), Number(FractionArg, 0.12f)), Action(Strafe, Number(SecondsArg, 1.2f))),
+                Sequence(Condition(InSight), Condition(InRange, Slot(PartSlot.Gun), Arg(FractionArg, 0.3f)), Action(Fire, Slot(PartSlot.Gun))),
+                Sequence(Condition(InRange, Slot(PartSlot.Gun), Arg(FractionArg, 0.12f)), Action(Strafe, Arg(SecondsArg, 1.2f))),
                 Action(Approach))),
 
             // ボムの届かない間を保って銃と子機で削り、避けきれない弾は障害物の陰でしのぐ。
             new BehaviorTreeSpec(SkirmisherId, Selector(
-                Sequence(Condition(Incoming), Selector(Action(Evade), Action(Cover, Number(MarginArg, DefaultCoverMargin)))),
-                Sequence(Condition(InRange, Slot(PartSlot.Pod), Number(FractionArg, 0.8f)), Action(Fire, Slot(PartSlot.Pod))),
-                Sequence(Condition(InSight), Condition(InRange, Slot(PartSlot.Gun), Number(FractionArg, 0.3f)), Action(Fire, Slot(PartSlot.Gun))),
+                Sequence(Condition(Incoming), Selector(Action(Evade), Action(Cover, Arg(MarginArg, DefaultCoverMargin)))),
+                Sequence(Condition(InRange, Slot(PartSlot.Pod), Arg(FractionArg, 0.8f)), Action(Fire, Slot(PartSlot.Pod))),
+                Sequence(Condition(InSight), Condition(InRange, Slot(PartSlot.Gun), Arg(FractionArg, 0.3f)), Action(Fire, Slot(PartSlot.Gun))),
                 Sequence(Condition(InSight), Condition(InRange, Slot(PartSlot.Bomb)), Action(Fire, Slot(PartSlot.Bomb))),
-                Sequence(Condition(InRange, Slot(PartSlot.Bomb), Number(FractionArg, 1.6f)), Action(Retreat)),
-                Sequence(Condition(InRange, Slot(PartSlot.Gun), Number(FractionArg, 0.25f)), Action(Strafe, Number(SecondsArg, 1f))),
+                Sequence(Condition(InRange, Slot(PartSlot.Bomb), Arg(FractionArg, 1.6f)), Action(Retreat)),
+                Sequence(Condition(InRange, Slot(PartSlot.Gun), Arg(FractionArg, 0.25f)), Action(Strafe, Arg(SecondsArg, 1f))),
                 Action(Approach))),
         });
 
@@ -128,26 +138,11 @@ namespace Arena.Core
 
         private Robot Opponent => _game.RobotOf(_opponentId);
 
-        public static bool IsCondition(string key) => Contains(ConditionKeys, key);
+        public static bool IsCondition(string key) => Vocabulary.IsCondition(key);
 
-        public static bool IsAction(string key) => Contains(ActionKeys, key);
+        public static bool IsAction(string key) => Vocabulary.IsAction(key);
 
-        // 木を作る前に、知らないキー・知らない引数・使えない値をまとめて断る。BehaviorTree は動かして初めて引数の型の誤りに気付くので、
-        // 調整値を読んだところで既定値に戻せるようにする。
-        public static void Check(BehaviorTreeSpec tree)
-        {
-            if (tree == null)
-            {
-                throw new ArgumentNullException(nameof(tree));
-            }
-
-            var problems = new List<string>();
-            CheckNode(tree.Root, problems);
-            if (problems.Count > 0)
-            {
-                throw new ArgumentException("behavior tree '" + tree.Id + "' cannot drive an arena robot: " + string.Join("; ", problems), nameof(tree));
-            }
-        }
+        public static void Check(BehaviorTreeSpec tree) => Vocabulary.Check(tree);
 
         // 試合が進んでいない間と倒れた後は何もしない入力を返し、木も回さない。
         public InputFrame Think(float deltaSeconds)
@@ -503,123 +498,9 @@ namespace Arena.Core
             return Array.IndexOf(_shooters, slot);
         }
 
-        private static void CheckNode(BehaviorNodeSpec node, List<string> problems)
-        {
-            if (node.Kind == BehaviorNodeKind.Condition && !IsCondition(node.Key))
-            {
-                problems.Add("unknown condition '" + node.Key + "' (known: " + string.Join(", ", ConditionKeys) + ")");
-            }
-            else if (node.Kind == BehaviorNodeKind.Action && !IsAction(node.Key))
-            {
-                problems.Add("unknown action '" + node.Key + "' (known: " + string.Join(", ", ActionKeys) + ")");
-            }
-            else if (node.Kind == BehaviorNodeKind.Condition || node.Kind == BehaviorNodeKind.Action)
-            {
-                CheckArgs(node.Key, node.Args, problems);
-            }
-
-            foreach (var child in node.Children)
-            {
-                CheckNode(child, problems);
-            }
-        }
-
-        private static void CheckArgs(string key, BehaviorArgs args, List<string> problems)
-        {
-            var known = _argsOf[key];
-            foreach (var name in args.Keys)
-            {
-                if (!Contains(known, name))
-                {
-                    problems.Add("'" + key + "' has no arg '" + name + "'" + (known.Count == 0 ? string.Empty : " (known: " + string.Join(", ", known) + ")"));
-                    continue;
-                }
-
-                if (!args.TryGet(name, out var value))
-                {
-                    continue;
-                }
-
-                if (string.Equals(name, SlotArg, StringComparison.Ordinal))
-                {
-                    if (value.Kind != BlackboardValueKind.Text || !IsShooterName(value.AsText()))
-                    {
-                        problems.Add("'" + key + "' arg '" + name + "' must be one of gun, bomb, pod, but is " + value);
-                    }
-
-                    continue;
-                }
-
-                if (value.Kind != BlackboardValueKind.Int && value.Kind != BlackboardValueKind.Float)
-                {
-                    problems.Add("'" + key + "' arg '" + name + "' must be a number, but is " + value);
-                    continue;
-                }
-
-                var number = value.AsFloat();
-                var margin = string.Equals(name, MarginArg, StringComparison.Ordinal);
-                var valid = (margin ? number >= 0f : number > 0f) && !float.IsInfinity(number);
-                if (!valid)
-                {
-                    problems.Add("'" + key + "' arg '" + name + "' must be " + (margin ? "0 or more" : "positive") + ", but is " + value);
-                }
-            }
-        }
-
-        private static bool IsShooterName(string name)
-        {
-            foreach (var slot in _shooters)
-            {
-                if (string.Equals(PartSlots.NameOf(slot), name, StringComparison.Ordinal))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private static bool Contains(IReadOnlyList<string> keys, string key)
-        {
-            foreach (var known in keys)
-            {
-                if (string.Equals(known, key, StringComparison.Ordinal))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private static KeyValuePair<string, BlackboardValue> Number(string name, float value)
-        {
-            return new KeyValuePair<string, BlackboardValue>(name, BlackboardValue.FromFloat(value));
-        }
-
         private static KeyValuePair<string, BlackboardValue> Slot(PartSlot slot)
         {
-            return new KeyValuePair<string, BlackboardValue>(SlotArg, BlackboardValue.FromText(PartSlots.NameOf(slot)));
-        }
-
-        private static BehaviorNodeSpec Condition(string key, params KeyValuePair<string, BlackboardValue>[] args)
-        {
-            return BehaviorNodeSpec.Condition(key, new BehaviorArgs(args));
-        }
-
-        private static BehaviorNodeSpec Action(string key, params KeyValuePair<string, BlackboardValue>[] args)
-        {
-            return BehaviorNodeSpec.Action(key, new BehaviorArgs(args));
-        }
-
-        private static BehaviorNodeSpec Sequence(params BehaviorNodeSpec[] children)
-        {
-            return BehaviorNodeSpec.Sequence(children);
-        }
-
-        private static BehaviorNodeSpec Selector(params BehaviorNodeSpec[] children)
-        {
-            return BehaviorNodeSpec.Selector(children);
+            return Arg(SlotArg, PartSlots.NameOf(slot));
         }
     }
 }

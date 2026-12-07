@@ -203,7 +203,7 @@ namespace Arena.Core.Tests
         [Test]
         public void TheShippedTreesMatchTheDefaults()
         {
-            var trees = ContentJson.ParseTrees(File.ReadAllText(PathOf("behaviors.json")), "behaviors.json");
+            var trees = BehaviorTreeJson.ParseOr(File.ReadAllText(PathOf("behaviors.json")), "behaviors.json", Brain.DefaultTrees);
             var expected = Brain.DefaultTrees;
 
             Assert.That(trees, Is.Not.SameAs(expected), "the file was read, not replaced by the defaults");

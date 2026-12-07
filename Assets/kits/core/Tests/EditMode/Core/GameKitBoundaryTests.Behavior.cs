@@ -9,6 +9,8 @@ namespace GameKit.Core.Tests
                 typeof(Blackboard),
                 typeof(BehaviorTree),
                 typeof(BehaviorTreeJson),
+                typeof(BehaviorVocabulary),
+                typeof(BehaviorNodes),
                 typeof(StateMachine<>),
             },
             new[]
@@ -17,6 +19,10 @@ namespace GameKit.Core.Tests
                 typeof(BehaviorHandlers),
                 typeof(BehaviorTree),
                 typeof(BehaviorTreeJson),
+                typeof(BehaviorVocabulary),
+                typeof(BehaviorKeySpec),
+                typeof(BehaviorArgRule),
+                typeof(BehaviorNodes),
                 typeof(StateMachine<>),
             });
     }
