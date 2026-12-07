@@ -96,6 +96,16 @@ namespace RailShooter.Core.Tests
             Assert.That(e.SourceName, Is.EqualTo("enemies.json"));
         }
 
+        [TestCase("{'enemies':[{'id':'a','motion':'Turret'},{'id':'a','motion':'Cross'}]}", "id 'a' is used by more than one enemy")]
+        [TestCase("{'bosses':[{'id':'b','parts':[{'id':'p'}]},{'id':'b','parts':[{'id':'p'}]}]}", "id 'b' is used by more than one boss")]
+        [TestCase("{'bosses':[{'id':'b','parts':[{'id':'p'},{'id':'p'}]}]}", "id 'p' is used by more than one part")]
+        public void ARepeatedIdIsNamedInTheRefusal(string json, string message)
+        {
+            var e = Assert.Throws<TuningJsonException>(() => Parse(json));
+
+            Assert.That(e.Message, Does.Contain(message));
+        }
+
         private static EnemyCatalog Parse(string json)
         {
             return EnemyJson.Parse(json.Replace('\'', '"'), "enemies.json");
