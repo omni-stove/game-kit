@@ -28,7 +28,7 @@ namespace Shooter.NetV2
 
             if (spec.Trigger.Charge != null)
             {
-                model.SetCharge(Fraction(localCharge ?? weapon.ChargeFraction));
+                model.SetCharge(Math.Min(1f, Math.Max(0f, localCharge ?? weapon.ChargeFraction)));
             }
             else
             {
@@ -37,7 +37,7 @@ namespace Shooter.NetV2
 
             if (spec.Ammo.Kind == AmmoKind.Heat)
             {
-                model.SetHeat(Fraction(weapon.Heat));
+                model.SetHeat(Math.Min(1f, Math.Max(0f, weapon.Heat)));
             }
             else
             {
@@ -113,11 +113,6 @@ namespace Shooter.NetV2
         private static bool IsFinite(double value)
         {
             return !double.IsNaN(value) && !double.IsInfinity(value);
-        }
-
-        private static float Fraction(float value)
-        {
-            return Math.Min(1f, Math.Max(0f, value));
         }
     }
 }

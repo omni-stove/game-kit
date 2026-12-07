@@ -43,7 +43,7 @@ namespace Rts.Core
 
         // 資源・ユニット・建物の一覧を受け取り、知らない Id をこのファイルの場所を添えて断る。一覧の項目を書かなければ既定の一覧を使い、空の配列は「無し」と読む。
         public static RtsEconomySpec Parse(
-            string text, string sourceName, Catalog<ResourceSpec> resources, Catalog<UnitSpec> units, Catalog<BuildingSpec> buildings)
+            string text, string sourceName, IdTable<ResourceSpec> resources, IdTable<UnitSpec> units, IdTable<BuildingSpec> buildings)
         {
             _ = resources ?? throw new ArgumentNullException(nameof(resources));
             _ = units ?? throw new ArgumentNullException(nameof(units));
@@ -54,19 +54,16 @@ namespace Rts.Core
                 var maxPopulation = fields.ReadInt(MaxPopulationItem, RtsEconomySpec.DefaultMaxPopulation);
                 var searchRadius = fields.ReadFloat(SearchRadiusItem, RtsEconomySpec.DefaultSearchRadius);
                 var rallyOrderKind = fields.ReadString(RallyOrderKindItem, RtsEconomySpec.DefaultRallyOrderKind);
-                var workers = SpecJsonReader.ReadList(fields, WorkersItem, WorkerItemNames, ReadWorker);
-                var unitList = SpecJsonReader.ReadList(fields, UnitsItem, UnitItemNames, ReadUnit);
-                var buildingList = SpecJsonReader.ReadList(fields, BuildingsItem, BuildingItemNames, ReadBuilding);
-                CheckUnique(fields, WorkersItem, UnitIdItem, workers, worker => worker.UnitId);
-                CheckUnique(fields, UnitsItem, UnitIdItem, unitList, unit => unit.UnitId);
-                CheckUnique(fields, BuildingsItem, BuildingIdItem, buildingList, building => building.BuildingId);
+                var workers = RtsJson.ReadUniqueList(fields, WorkersItem, UnitIdItem, WorkerItemNames, ReadWorker, worker => worker.UnitId);
+                var unitList = RtsJson.ReadUniqueList(fields, UnitsItem, UnitIdItem, UnitItemNames, ReadUnit, unit => unit.UnitId);
+                var buildingList = RtsJson.ReadUniqueList(fields, BuildingsItem, BuildingIdItem, BuildingItemNames, ReadBuilding, building => building.BuildingId);
 
                 var spec = SpecJsonReader.Build(
                     fields, ItemNames, () => new RtsEconomySpec(maxPopulation, searchRadius, rallyOrderKind, workers, unitList, buildingList));
                 var problem = EconomyCheck.Find(spec, resources, units, buildings);
                 if (problem != null)
                 {
-                    throw fields.Rejected(fields.ItemPath(problem.Path), problem.Message);
+                    throw fields.Rejected(fields.ItemPath(problem.Item), problem.Problem);
                 }
 
                 return spec;
@@ -79,20 +76,11 @@ namespace Rts.Core
             _ = content ?? throw new ArgumentNullException(nameof(content));
             _ = problems ?? throw new ArgumentNullException(nameof(problems));
 
-            if (!source.Found)
+            var spec = ContentSourceReader.ReadOr<RtsEconomySpec>(
+                source, (text, name) => Parse(text, name, content.Resources, content.Units, content.Buildings), null, Log.Tag, problems);
+            if (spec != null)
             {
-                problems.Add(Log.SourceMissing(source.Name));
-            }
-            else
-            {
-                try
-                {
-                    return Parse(source.Text, source.Name, content.Resources, content.Units, content.Buildings);
-                }
-                catch (TuningJsonException e)
-                {
-                    problems.Add(Log.SourceRejected(e.Message));
-                }
+                return spec;
             }
 
             var problem = EconomyCheck.Find(RtsEconomySpec.Default, content.Resources, content.Units, content.Buildings);
@@ -101,7 +89,7 @@ namespace Rts.Core
                 return RtsEconomySpec.Default;
             }
 
-            problems.Add(EconomyLog.DefaultsUnfit(problem.Path + ": " + problem.Message));
+            problems.Add(EconomyLog.DefaultsUnfit(problem.Item + ": " + problem.Problem));
             return RtsEconomySpec.Empty;
         }
 
@@ -165,25 +153,6 @@ namespace Rts.Core
             }
 
             return cost;
-        }
-
-        // Id の重なりは、2 つ目の要素の Id を場所として断る。RtsEconomySpec に任せると、どの要素かが分からなくなるため。
-        private static void CheckUnique<T>(ServerDataJson.Fields fields, string arrayName, string idItem, List<T> items, Func<T, string> idOf)
-        {
-            if (items == null)
-            {
-                return;
-            }
-
-            var ids = new HashSet<string>(StringComparer.Ordinal);
-            for (var i = 0; i < items.Count; i++)
-            {
-                var id = idOf(items[i]);
-                if (!ids.Add(id))
-                {
-                    throw fields.Rejected(fields.ElementPath(arrayName, i) + "." + idItem, "id '" + id + "' is used by more than one entry of " + arrayName);
-                }
-            }
         }
     }
 }

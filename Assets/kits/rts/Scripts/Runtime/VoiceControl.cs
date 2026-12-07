@@ -105,7 +105,8 @@ namespace Rts.Runtime
         {
             _ = content ?? throw new ArgumentNullException(nameof(content));
             var problems = new List<string>();
-            var spec = RtsVoiceJson.Read(Bootstrap.Source(asset, RtsVoiceJson.ResourceName), content, problems);
+            var spec = RtsVoiceJson.Read(
+                KitDataPaths.Source(asset, KitDataPaths.PathIn(ResourcePaths.Folder, RtsVoiceJson.ResourceName)), content, problems);
             foreach (var problem in problems)
             {
                 Debug.LogError(problem);
@@ -584,9 +585,11 @@ namespace Rts.Runtime
                 return _spec;
             }
 
-            var asset = _voice.Resolve(() => _bootstrap.Data.Voice != null
-                ? _bootstrap.Data.Voice
-                : Resources.Load<TextAsset>(ResourcePaths.PathIn(ResourcePaths.Folder, RtsVoiceJson.ResourceName)));
+            var asset = _voice.Resolve(() =>
+            {
+                var own = _bootstrap.Data[ResourcePaths.VoiceFile];
+                return own != null ? own : Resources.Load<TextAsset>(KitDataPaths.PathIn(ResourcePaths.Folder, RtsVoiceJson.ResourceName));
+            });
             _spec = ReadSpec(asset, content);
             _specContent = content;
             return _spec;

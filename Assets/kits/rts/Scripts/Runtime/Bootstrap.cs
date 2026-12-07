@@ -166,29 +166,44 @@ namespace Rts.Runtime
 
         public string AiDifficultyId => _aiDifficultyId ?? string.Empty;
 
-        // 欄に入れた JSON。空の欄は Play の始めにキットの Resources/Rts のファイルで埋める。
-        public DataFiles Data => new DataFiles(
-            _rules.Asset, _factions.Asset, _terrain.Asset, _resources.Asset, _units.Asset, _buildings.Asset, _maps.Asset,
-            _movement.Asset, _combat.Asset, _economy.Asset, _view.Asset, _inputActions.Asset, _strings.Asset, _ai.Asset, _voice.Asset);
+        // 欄に入れた JSON。名前は ResourcePaths.DataFileNames。空の欄は Play の始めにキットの Resources/Rts のファイルで埋める。
+        public DataFileSet Data => ResourcePaths.NewData()
+            .Set(ResourcePaths.RulesFile, _rules.Asset)
+            .Set(ResourcePaths.FactionsFile, _factions.Asset)
+            .Set(ResourcePaths.TerrainFile, _terrain.Asset)
+            .Set(ResourcePaths.ResourcesFile, _resources.Asset)
+            .Set(ResourcePaths.UnitsFile, _units.Asset)
+            .Set(ResourcePaths.BuildingsFile, _buildings.Asset)
+            .Set(ResourcePaths.MapsFile, _maps.Asset)
+            .Set(ResourcePaths.MovementFile, _movement.Asset)
+            .Set(ResourcePaths.CombatFile, _combat.Asset)
+            .Set(ResourcePaths.EconomyFile, _economy.Asset)
+            .Set(ResourcePaths.ViewFile, _view.Asset)
+            .Set(ResourcePaths.InputActionsFile, _inputActions.Asset)
+            .Set(ResourcePaths.StringsFile, _strings.Asset)
+            .Set(ResourcePaths.AiFile, _ai.Asset)
+            .Set(ResourcePaths.VoiceFile, _voice.Asset);
 
         // シーンビルダーがキットの外の JSON を欄に入れる口。Play の Awake はここで入れたファイルを読む。
-        public void UseData(DataFiles data)
+        // data は ResourcePaths.DataFileNames のすべての名前を持つ組 (ResourcePaths.NewData などで作る)。
+        public void UseData(DataFileSet data)
         {
-            _rules = data.Rules;
-            _factions = data.Factions;
-            _terrain = data.Terrain;
-            _resources = data.Resources;
-            _units = data.Units;
-            _buildings = data.Buildings;
-            _maps = data.Maps;
-            _movement = data.Movement;
-            _combat = data.Combat;
-            _economy = data.Economy;
-            _view = data.View;
-            _inputActions = data.InputActions;
-            _strings = data.Strings;
-            _ai = data.Ai;
-            _voice = data.Voice;
+            _ = data ?? throw new ArgumentNullException(nameof(data));
+            _rules = data[ResourcePaths.RulesFile];
+            _factions = data[ResourcePaths.FactionsFile];
+            _terrain = data[ResourcePaths.TerrainFile];
+            _resources = data[ResourcePaths.ResourcesFile];
+            _units = data[ResourcePaths.UnitsFile];
+            _buildings = data[ResourcePaths.BuildingsFile];
+            _maps = data[ResourcePaths.MapsFile];
+            _movement = data[ResourcePaths.MovementFile];
+            _combat = data[ResourcePaths.CombatFile];
+            _economy = data[ResourcePaths.EconomyFile];
+            _view = data[ResourcePaths.ViewFile];
+            _inputActions = data[ResourcePaths.InputActionsFile];
+            _strings = data[ResourcePaths.StringsFile];
+            _ai = data[ResourcePaths.AiFile];
+            _voice = data[ResourcePaths.VoiceFile];
         }
 
         public void Wire(Camera camera, Look look = null, Sounds sounds = null)
@@ -220,25 +235,19 @@ namespace Rts.Runtime
         }
 
         // シーンの組み立てと Play で同じ読み方をするよう、読む元を差し替えの参照か Resources から決めるところまでをここに置く。
-        public static Content LoadContent(DataFiles data, ICollection<string> problems)
+        public static Content LoadContent(DataFileSet data, ICollection<string> problems)
         {
+            _ = data ?? throw new ArgumentNullException(nameof(data));
             return ContentJson.Read(
-                Source(data.Rules, ResourcePaths.RulesFile),
-                Source(data.Factions, ResourcePaths.FactionsFile),
-                Source(data.Terrain, ResourcePaths.TerrainFile),
-                Source(data.Resources, ResourcePaths.ResourcesFile),
-                Source(data.Units, ResourcePaths.UnitsFile),
-                Source(data.Buildings, ResourcePaths.BuildingsFile),
-                Source(data.Maps, ResourcePaths.MapsFile),
+                data.Source(ResourcePaths.RulesFile, ResourcePaths.Folder),
+                data.Source(ResourcePaths.FactionsFile, ResourcePaths.Folder),
+                data.Source(ResourcePaths.TerrainFile, ResourcePaths.Folder),
+                data.Source(ResourcePaths.ResourcesFile, ResourcePaths.Folder),
+                data.Source(ResourcePaths.UnitsFile, ResourcePaths.Folder),
+                data.Source(ResourcePaths.BuildingsFile, ResourcePaths.Folder),
+                data.Source(ResourcePaths.MapsFile, ResourcePaths.Folder),
                 DefeatKinds.Standard(),
                 problems);
-        }
-
-        public static ContentSource Source(TextAsset asset, string file)
-        {
-            return asset != null
-                ? new ContentSource(asset.text, asset.name)
-                : new ContentSource(null, "Resources/" + ResourcePaths.PathIn(ResourcePaths.Folder, file) + ".json");
         }
 
         // Awake を通さずに内容を渡して始める。EditMode では Awake が呼ばれないので、テストはここから始める。
@@ -378,7 +387,7 @@ namespace Rts.Runtime
             if (refusal == EconomyRefusal.None)
             {
                 Debug.Log(RtsMatchLog.Queued(Match.Game.Tick, PlayerFactionId, buildingId, unitId));
-                Sounds.Play(_audio, _sounds.Command);
+                _sounds.Command.Play(_audio);
             }
             else
             {
@@ -403,7 +412,7 @@ namespace Rts.Runtime
                 Debug.Log(RtsMatchLog.Issued(Match.Game.Tick, command.FactionId, command.Order.KindId, command.UnitIds.Count));
             }
 
-            Sounds.Play(_audio, _sounds.Command);
+            _sounds.Command.Play(_audio);
         }
 
         // 選んでいるユニットのうち、生きている自分の陣営のもの。
@@ -509,7 +518,7 @@ namespace Rts.Runtime
                 }
                 else if (Selection.Recall(input.Group, Match.Game, input.Additive))
                 {
-                    Sounds.Play(_audio, _sounds.Select);
+                    _sounds.Select.Play(_audio);
                 }
             }
 
@@ -716,7 +725,7 @@ namespace Rts.Runtime
                 var refusal = Match.Economy.SetRally(Match.Game, PlayerFactionId, buildingId, target);
                 if (refusal == EconomyRefusal.None)
                 {
-                    Sounds.Play(_audio, _sounds.Command);
+                    _sounds.Command.Play(_audio);
                 }
                 else
                 {
@@ -759,7 +768,7 @@ namespace Rts.Runtime
                     _lastClickTime = _clock;
                 }
 
-                Sounds.Play(_audio, _sounds.Select);
+                _sounds.Select.Play(_audio);
                 return;
             }
 
@@ -767,7 +776,7 @@ namespace Rts.Runtime
             if (id != 0 && game.TryFindBuilding(id, out var building) && building.FactionId == PlayerFactionId)
             {
                 Selection.SelectBuilding(id);
-                Sounds.Play(_audio, _sounds.Select);
+                _sounds.Select.Play(_audio);
                 return;
             }
 
@@ -816,7 +825,7 @@ namespace Rts.Runtime
             }
 
             Selection.SelectUnits(_scratch, additive);
-            Sounds.Play(_audio, _sounds.Select);
+            _sounds.Select.Play(_audio);
         }
 
         private bool OnScreen(Unit unit, Rect rect)
@@ -905,7 +914,7 @@ namespace Rts.Runtime
         private void Refuse(string what, EconomyRefusal refusal)
         {
             Debug.Log(RtsMatchLog.Refused(Match.Game.Tick, PlayerFactionId, what, refusal));
-            Sounds.Play(_audio, _sounds.Refused);
+            _sounds.Refused.Play(_audio);
         }
 
         // 溜まった秒の分だけ刻みを進め、次の刻みまでの割合を返す。Game.Advance を使わないのは、刻みごとに前の位置を控え、その刻みのイベントを読むため。
@@ -962,19 +971,19 @@ namespace Rts.Runtime
                 switch (e.Kind)
                 {
                     case MatchEventKind.UnitDestroyed:
-                        Sounds.Play(_audio, _sounds.UnitDestroyed);
+                        _sounds.UnitDestroyed.Play(_audio);
                         break;
                     case MatchEventKind.BuildingDestroyed:
-                        Sounds.Play(_audio, _sounds.BuildingDestroyed);
+                        _sounds.BuildingDestroyed.Play(_audio);
                         break;
                     case MatchEventKind.BuildingPlaced when e.FactionId == PlayerFactionId:
-                        Sounds.Play(_audio, _sounds.BuildingPlaced);
+                        _sounds.BuildingPlaced.Play(_audio);
                         break;
                     case MatchEventKind.OrderRefused when e.FactionId == PlayerFactionId:
-                        Sounds.Play(_audio, _sounds.Refused);
+                        _sounds.Refused.Play(_audio);
                         break;
                     case MatchEventKind.Ended:
-                        Sounds.Play(_audio, e.FactionId != null && e.FactionId == PlayerFactionId ? _sounds.Won : _sounds.Lost);
+                        (e.FactionId != null && e.FactionId == PlayerFactionId ? _sounds.Won : _sounds.Lost).Play(_audio);
                         MatchEnded?.Invoke(e.FactionId);
                         break;
                 }
@@ -1000,11 +1009,11 @@ namespace Rts.Runtime
 
                 if (e.Kind == EconomyEventKind.Constructed)
                 {
-                    Sounds.Play(_audio, _sounds.Constructed);
+                    _sounds.Constructed.Play(_audio);
                 }
                 else if (e.Kind == EconomyEventKind.Produced)
                 {
-                    Sounds.Play(_audio, _sounds.Produced);
+                    _sounds.Produced.Play(_audio);
                 }
             }
 
@@ -1012,7 +1021,7 @@ namespace Rts.Runtime
             {
                 if (Match.CanSee(PlayerFactionId, shot.AttackerId) || Match.CanSee(PlayerFactionId, shot.TargetId))
                 {
-                    Sounds.Play(_audio, _sounds.Shot);
+                    _sounds.Shot.Play(_audio);
                     break;
                 }
             }
@@ -1064,50 +1073,42 @@ namespace Rts.Runtime
                 return;
             }
 
-            // EditMode のテストでは Destroy が使えないので、Play 中でないときは DestroyImmediate で消す。
-            if (Application.isPlaying)
-            {
-                Destroy(Stage.gameObject);
-            }
-            else
-            {
-                DestroyImmediate(Stage.gameObject);
-            }
-
+            UnityObjects.DestroySafely(Stage.gameObject);
             Stage = null;
         }
 
         private void Awake()
         {
             var problems = new List<string>();
-            var data = Data.WithKitFiles();
+            var data = Data.WithResources(ResourcePaths.Folder);
             var content = LoadContent(data, problems);
-            var movement = StandardMatch.ReadMovement(Source(data.Movement, ResourcePaths.MovementFile), problems);
-            var combat = StandardMatch.ReadCombat(Source(data.Combat, ResourcePaths.CombatFile), content, problems);
-            var economy = EconomyJson.Read(Source(data.Economy, ResourcePaths.EconomyFile), content, problems);
-            var view = ViewJson.Read(Source(data.View, ResourcePaths.ViewFile), problems);
-            var ai = AiJson.Read(Source(data.Ai, ResourcePaths.AiFile), content, problems);
+            var movement = StandardMatch.ReadMovement(data.Source(ResourcePaths.MovementFile, ResourcePaths.Folder), problems);
+            var combat = StandardMatch.ReadCombat(data.Source(ResourcePaths.CombatFile, ResourcePaths.Folder), content, problems);
+            var economy = EconomyJson.Read(data.Source(ResourcePaths.EconomyFile, ResourcePaths.Folder), content, problems);
+            var view = ViewJson.Read(data.Source(ResourcePaths.ViewFile, ResourcePaths.Folder), problems);
+            var ai = AiJson.Read(data.Source(ResourcePaths.AiFile, ResourcePaths.Folder), content, problems);
             foreach (var problem in problems)
             {
                 Debug.LogError(problem);
             }
 
-            if (_text.Source == null && data.Strings != null)
+            var strings = data[ResourcePaths.StringsFile];
+            if (_text.Source == null && strings != null)
             {
-                if (StringTable.TryParse(data.Strings.text, warning => Debug.LogWarning($"{Log.Tag} {warning}"), out var table, out var error))
+                if (StringTable.TryParse(strings.text, warning => Debug.LogWarning($"{Log.Tag} {warning}"), out var table, out var error))
                 {
                     Use(new TextLookup(() => table));
                 }
                 else
                 {
-                    Debug.LogError($"{Log.Tag} the strings '{data.Strings.name}' could not be read ({error}); showing the keys");
+                    Debug.LogError($"{Log.Tag} the strings '{strings.name}' could not be read ({error}); showing the keys");
                 }
             }
 
-            var input = data.InputActions;
+            var input = data[ResourcePaths.InputActionsFile];
             if (input == null)
             {
-                Debug.LogError($"{Log.Tag} no input actions at Resources/{ResourcePaths.PathIn(ResourcePaths.Folder, ResourcePaths.InputActionsFile)}.json; the game cannot be played");
+                Debug.LogError($"{Log.Tag} no input actions at {ResourcePaths.SourceName(ResourcePaths.InputActionsFile)}; the game cannot be played");
                 enabled = false;
                 return;
             }

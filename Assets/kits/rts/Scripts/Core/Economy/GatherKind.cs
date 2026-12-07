@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using GameKit.Core;
 
 namespace Rts.Core
 {
@@ -107,7 +108,7 @@ namespace Rts.Core
                             }
 
                             state.Ticks++;
-                            if (state.Ticks < Costs.TicksFor(worker.GatherSeconds, game.Content.Rules.TicksPerSecond))
+                            if (state.Ticks < FixedStep.TicksFor(worker.GatherSeconds, game.Content.Rules.TicksPerSecond))
                             {
                                 return OrderStatus.Running;
                             }

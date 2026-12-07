@@ -81,13 +81,12 @@ namespace Rts.Samples.Demo.Tests
             var bootstrap = DemoSceneBuilder.PopulateScene(_scene);
 
             Assert.That(_scene.GetRootGameObjects().Select(r => r.name), Is.EqualTo(new[] { SceneBuilder.LightName, SceneBuilder.CameraName, SceneBuilder.BootstrapName }));
-            Assert.That(bootstrap.Data.Rules, Is.SameAs(files.Rules));
-            Assert.That(bootstrap.Data.Maps, Is.SameAs(files.Maps));
-            Assert.That(bootstrap.Data.View, Is.SameAs(files.View));
-            Assert.That(bootstrap.Data.Strings, Is.SameAs(files.Strings));
-            Assert.That(bootstrap.Data.Ai, Is.SameAs(files.Ai));
-            Assert.That(bootstrap.Data.Voice, Is.SameAs(files.Voice));
-            Assert.That(bootstrap.Data.Units, Is.Null, "an empty slot reads the kit file in Play");
+            foreach (var file in DemoSceneBuilder.ReplacedFiles)
+            {
+                Assert.That(bootstrap.Data[file], Is.SameAs(files[file]), file);
+            }
+
+            Assert.That(bootstrap.Data[ResourcePaths.UnitsFile], Is.Null, "an empty slot reads the kit file in Play");
             Assert.That(bootstrap.MapId, Is.Empty, "the first map of the sample is played");
             Assert.That(bootstrap.GetComponent<VoiceControl>(), Is.Not.Null);
             Assert.That(bootstrap.GetComponent<VoiceCommandInput>(), Is.Not.Null);
@@ -100,7 +99,7 @@ namespace Rts.Samples.Demo.Tests
             var bootstrap = DemoSceneBuilder.PopulateScene(_scene);
             var problems = new List<string>();
 
-            var content = Bootstrap.LoadContent(bootstrap.Data.WithKitFiles(), problems);
+            var content = Bootstrap.LoadContent(bootstrap.Data.WithResources(ResourcePaths.Folder), problems);
 
             Assert.That(problems, Is.Empty);
             Assert.That(SceneBuilder.ChooseMap(content, bootstrap.MapId).Id, Is.EqualTo(DemoDataTests.MapId));

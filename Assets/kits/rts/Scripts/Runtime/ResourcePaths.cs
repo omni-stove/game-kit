@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
+using GameKit.Runtime;
 
 namespace Rts.Runtime
 {
-    // Resources.Load の拡張子を除いたパス。キットの Resources/Rts にある JSON を指す。
+    // キットの Resources/Rts にある JSON の名前 (拡張子を除く)。パスの組み立ては KitDataPaths、ファイルの組は DataFileSet に任せる。
     public static class ResourcePaths
     {
         public const string Folder = "Rts";
@@ -19,26 +21,42 @@ namespace Rts.Runtime
         public const string ViewFile = "view";
         public const string InputActionsFile = "input";
         public const string AiFile = "ai";
+
+        // 声の命令の班・言い回し・読み。VoiceControl が自分の欄に何も入れていなければこれを読む。
         public const string VoiceFile = "voice";
 
         // 文言の表 (キーと文の平たい JSON)。無ければ目印の名前にキーをそのまま出す。
         public const string StringsFile = "strings";
 
-        // ゲームやサンプルが自分の Resources の下の別のフォルダに同じ名前のファイルを置けるよう、フォルダを替えたパスを作る。
-        // 同じ Rts フォルダに置かせないのは、Resources.Load が同じパスの 2 つのファイルのどちらを返すか決まっていないため。
-        public static string PathIn(string folder, string file)
+        // ブートストラップが読む JSON の名前。DataFileSet はこの名前のほかを断る。
+        public static IReadOnlyList<string> DataFileNames { get; } = Array.AsReadOnly(new[]
         {
-            if (string.IsNullOrWhiteSpace(folder))
-            {
-                throw new ArgumentException("the Resources folder must not be empty", nameof(folder));
-            }
+            RulesFile, FactionsFile, TerrainFile, ResourcesFile, UnitsFile, BuildingsFile, MapsFile,
+            MovementFile, CombatFile, EconomyFile, ViewFile, InputActionsFile, StringsFile, AiFile, VoiceFile,
+        });
 
-            if (string.IsNullOrWhiteSpace(file))
-            {
-                throw new ArgumentException("the file name must not be empty", nameof(file));
-            }
+        // 欄がすべて空の組。空の欄は読むときにキットのファイルで埋める (DataFileSet.WithResources)。
+        public static DataFileSet NewData()
+        {
+            return new DataFileSet(DataFileNames);
+        }
 
-            return folder.Trim().Replace('\\', '/').TrimEnd('/') + "/" + file;
+        // キットの Resources/Rts のファイルの組。
+        public static DataFileSet KitData()
+        {
+            return DataFileSet.FromResources(Folder, DataFileNames);
+        }
+
+        // folder は Resources の下のフォルダ。無いファイルの欄は空のまま返す。
+        public static DataFileSet DataIn(string folder)
+        {
+            return DataFileSet.FromResources(folder, DataFileNames);
+        }
+
+        // 誤りを知らせるときに示す、キットのファイルのパス (Resources/Rts/view.json など)。
+        public static string SourceName(string file)
+        {
+            return KitDataPaths.SourceName(KitDataPaths.PathIn(Folder, file));
         }
     }
 }

@@ -97,7 +97,7 @@ namespace Shooter.NetV2
                 return false;
             }
 
-            return _deployables.Request(typeId, NetV2Math.ToNumerics(pose.position), pose.rotation.eulerAngles.y);
+            return _deployables.Request(typeId, pose.position.ToNumerics(), pose.rotation.eulerAngles.y);
         }
 
         public IClientDeployableView Show(DeployableKind kind, string typeId, Team team, bool isOwn, System.Numerics.Vector3 position, float yaw)
@@ -203,12 +203,12 @@ namespace Shooter.NetV2
                     var rotation = Quaternion.Euler(0f, yaw, 0f);
                     if (_head != null)
                     {
-                        _visual.transform.SetPositionAndRotation(NetV2Math.ToUnity(position), Quaternion.identity);
+                        _visual.transform.SetPositionAndRotation(position.ToUnity(), Quaternion.identity);
                         _head.rotation = rotation;
                         return;
                     }
 
-                    _visual.transform.SetPositionAndRotation(NetV2Math.ToUnity(position), rotation);
+                    _visual.transform.SetPositionAndRotation(position.ToUnity(), rotation);
                 }
             }
 
@@ -217,22 +217,9 @@ namespace Shooter.NetV2
                 Health = health;
             }
 
-            // Edit Mode (テスト) では Destroy を呼べないので、すぐに消す
             public void Remove()
             {
-                if (_visual == null)
-                {
-                    return;
-                }
-
-                if (Application.isPlaying)
-                {
-                    UnityEngine.Object.Destroy(_visual);
-                }
-                else
-                {
-                    UnityEngine.Object.DestroyImmediate(_visual);
-                }
+                UnityObjects.DestroySafely(_visual);
             }
         }
     }

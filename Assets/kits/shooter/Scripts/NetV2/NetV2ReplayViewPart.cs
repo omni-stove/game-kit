@@ -83,7 +83,7 @@ namespace Shooter.NetV2
             // 選んだ人の姿がまだ無いフレームは、前のフレームの位置のまま待つ
             if (_replayView.TryGetView(out var eye, out var yaw))
             {
-                view.FrameEye(NetV2Math.ToUnity(eye), yaw * Mathf.Rad2Deg);
+                view.FrameEye(eye.ToUnity(), yaw * Mathf.Rad2Deg);
             }
         }
 

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.World;
 
 namespace GameKit.Core
 {
@@ -17,7 +18,7 @@ namespace GameKit.Core
         // サーバーとクライアントの時計は揃っていないので、消える時刻ではなく残りの秒数を受け取り、この時計の now に足す。
         public bool Place(int id, PingKind kind, Vector3 position, bool tracking, float remainingSeconds, float now)
         {
-            if (!Enum.IsDefined(typeof(PingKind), kind) || !IsFinite(position) || !IsFiniteNumber(now)
+            if (!Enum.IsDefined(typeof(PingKind), kind) || !WorldGeometry.IsFinite(position) || !WorldGeometry.IsFinite(now)
                 || !(remainingSeconds > 0f) || float.IsInfinity(remainingSeconds))
             {
                 return false;
@@ -38,7 +39,7 @@ namespace GameKit.Core
         public bool Move(int id, Vector3 position)
         {
             var index = IndexOf(id);
-            if (index < 0 || !IsFinite(position) || !_markers[index].IsTracking)
+            if (index < 0 || !WorldGeometry.IsFinite(position) || !_markers[index].IsTracking)
             {
                 return false;
             }
@@ -57,7 +58,7 @@ namespace GameKit.Core
         public bool Lose(int id, Vector3 position)
         {
             var index = IndexOf(id);
-            if (index < 0 || !IsFinite(position))
+            if (index < 0 || !WorldGeometry.IsFinite(position))
             {
                 return false;
             }
@@ -83,7 +84,7 @@ namespace GameKit.Core
         // 消えた知らせはサーバーが送るが、届く前に切断されたときなどに古い印を出し続けないよう、こちらの時計でも消す。
         public int Expire(float now)
         {
-            if (!IsFiniteNumber(now))
+            if (!WorldGeometry.IsFinite(now))
             {
                 throw new ArgumentOutOfRangeException(nameof(now), now, "now must be finite");
             }
@@ -128,9 +129,5 @@ namespace GameKit.Core
 
             return -1;
         }
-
-        private static bool IsFinite(Vector3 value) => PingAim.IsFinite(value);
-
-        private static bool IsFiniteNumber(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
     }
 }

@@ -15,10 +15,10 @@ namespace Shmup.Core
                 throw new ArgumentNullException(nameof(problems));
             }
 
-            var spec = ReadOne(tuning, SpecJson.Parse, Spec.Default, problems);
-            var catalog = ReadOne(patterns, PatternJson.Parse, PatternCatalog.Default, problems);
-            var kinds = ReadOne(enemies, EnemyJson.Parse, EnemyCatalog.Default, problems);
-            var stageSpec = ReadOne(stage, StageJson.Parse, StageSpec.Default, problems);
+            var spec = ContentSourceReader.ReadOr(tuning, SpecJson.Parse, Spec.Default, Log.Tag, problems);
+            var catalog = ContentSourceReader.ReadOr(patterns, PatternJson.Parse, PatternCatalog.Default, Log.Tag, problems);
+            var kinds = ContentSourceReader.ReadOr(enemies, EnemyJson.Parse, EnemyCatalog.Default, Log.Tag, problems);
+            var stageSpec = ContentSourceReader.ReadOr(stage, StageJson.Parse, StageSpec.Default, Log.Tag, problems);
 
             try
             {
@@ -26,19 +26,9 @@ namespace Shmup.Core
             }
             catch (ArgumentException e)
             {
-                problems.Add(Log.ContentRejected(e.Message));
+                problems.Add(ContentLog.ContentRejected(Log.Tag, e.Message));
                 return Content.Default;
             }
-        }
-
-        private static T ReadOne<T>(ContentSource source, Func<string, string, T> parse, T fallback, ICollection<string> problems)
-        {
-            return ContentSourceReader.ReadOr(source, parse, fallback, (problem, detail) => problems.Add(Describe(problem, detail)));
-        }
-
-        internal static string Describe(ContentSourceProblem problem, string detail)
-        {
-            return problem == ContentSourceProblem.Missing ? Log.SourceMissing(detail) : Log.SourceRejected(detail);
         }
     }
 }

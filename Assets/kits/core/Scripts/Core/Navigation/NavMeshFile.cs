@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
 using System.Text;
+using GameKit.World;
 
 namespace GameKit.Navigation
 {
@@ -42,7 +43,7 @@ namespace GameKit.Navigation
             _vertices = new Vector3[vertices.Count];
             for (var i = 0; i < _vertices.Length; i++)
             {
-                if (!IsFinite(vertices[i]))
+                if (!WorldGeometry.IsFinite(vertices[i]))
                 {
                     throw new ArgumentException($"vertex {i} is not finite", nameof(vertices));
                 }
@@ -163,11 +164,6 @@ namespace GameKit.Navigation
                     writer.Write((byte)link.Kind);
                 }
             }
-        }
-
-        internal static bool IsFinite(Vector3 v)
-        {
-            return !float.IsNaN(v.X) && !float.IsInfinity(v.X) && !float.IsNaN(v.Y) && !float.IsInfinity(v.Y) && !float.IsNaN(v.Z) && !float.IsInfinity(v.Z);
         }
 
         private static NavMeshFile Read(BinaryReader reader)

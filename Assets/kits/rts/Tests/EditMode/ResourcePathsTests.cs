@@ -36,21 +36,30 @@ namespace Rts.Tests
                 Is.EqualTo(new[] { "movement", "combat", "economy", "view", "input", "strings" }));
         }
 
-        [TestCase("MyGame", "rules", "MyGame/rules")]
-        [TestCase(" MyGame/Rts/ ", "units", "MyGame/Rts/units")]
-        [TestCase(@"MyGame\Rts", "map", "MyGame/Rts/map")]
-        public void PathInPutsTheFileUnderTheFolder(string folder, string file, string expected)
+        [Test]
+        public void TheDataSetNamesEveryFileTheBootstrapReads()
         {
-            Assert.That(ResourcePaths.PathIn(folder, file), Is.EqualTo(expected));
+            Assert.That(
+                ResourcePaths.DataFileNames,
+                Is.EqualTo(new[]
+                {
+                    "rules", "factions", "terrain", "resources", "units", "buildings", "maps",
+                    "movement", "combat", "economy", "view", "input", "strings", "ai", "voice",
+                }));
+            Assert.That(ResourcePaths.NewData().Names, Is.EqualTo(ResourcePaths.DataFileNames));
+            Assert.That(ResourcePaths.NewData().IsSet(ResourcePaths.RulesFile), Is.False);
         }
 
-        [TestCase(null, "rules")]
-        [TestCase(" ", "rules")]
-        [TestCase("MyGame", null)]
-        [TestCase("MyGame", "")]
-        public void PathInRefusesAnEmptyFolderOrFile(string folder, string file)
+        [Test]
+        public void AFileOutsideTheSetIsRefused()
         {
-            Assert.Throws<ArgumentException>(() => ResourcePaths.PathIn(folder, file));
+            Assert.Throws<ArgumentException>(() => ResourcePaths.NewData().Get("rule"));
+        }
+
+        [Test]
+        public void AKitFileIsNamedByItsResourcesPath()
+        {
+            Assert.That(ResourcePaths.SourceName(ResourcePaths.InputActionsFile), Is.EqualTo("Resources/Rts/input.json"));
         }
     }
 }

@@ -106,7 +106,7 @@ namespace Shooter.NetV2
             }
 
             var view = BorrowView();
-            view?.FrameEye(NetV2Math.ToUnity(eye), yaw * Mathf.Rad2Deg);
+            view?.FrameEye(eye.ToUnity(), yaw * Mathf.Rad2Deg);
         }
 
         public void Dispose()

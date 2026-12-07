@@ -96,7 +96,7 @@ namespace GameKit.Core
             }
             catch (ArgumentException e)
             {
-                throw Rejected(fields, ConcealItemNames, e);
+                throw SpecJsonReader.Rejected(fields, ConcealItemNames, e);
             }
         }
 
@@ -118,7 +118,7 @@ namespace GameKit.Core
             }
             catch (ArgumentException e)
             {
-                throw Rejected(fields, ViolationItemNames, e);
+                throw SpecJsonReader.Rejected(fields, ViolationItemNames, e);
             }
         }
 
@@ -143,7 +143,7 @@ namespace GameKit.Core
             }
             catch (ArgumentException e)
             {
-                throw Rejected(fields, StatsItemNames, e);
+                throw SpecJsonReader.Rejected(fields, StatsItemNames, e);
             }
         }
 
@@ -164,27 +164,8 @@ namespace GameKit.Core
             }
             catch (ArgumentException e)
             {
-                throw Rejected(fields, EvidenceItemNames, e);
+                throw SpecJsonReader.Rejected(fields, EvidenceItemNames, e);
             }
-        }
-
-        private static ServerDataJsonException Rejected(ServerDataJson.Fields fields, IReadOnlyList<string> names, ArgumentException e)
-        {
-            var item = e.ParamName != null && Contains(names, e.ParamName) ? fields.ItemPath(e.ParamName) : fields.Path;
-            return fields.Rejected(item, e.Message, e);
-        }
-
-        private static bool Contains(IReadOnlyList<string> names, string name)
-        {
-            foreach (var candidate in names)
-            {
-                if (string.Equals(candidate, name, StringComparison.Ordinal))
-                {
-                    return true;
-                }
-            }
-
-            return false;
         }
     }
 }

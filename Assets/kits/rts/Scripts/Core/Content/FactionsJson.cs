@@ -13,7 +13,7 @@ namespace Rts.Core
 
         public static IReadOnlyList<string> FactionItemNames { get; } = new[] { RtsJson.IdItem, RtsJson.NameKeyItem, RtsJson.VisualIdItem };
 
-        public static Catalog<FactionSpec> Parse(string text, string sourceName)
+        public static IdTable<FactionSpec> Parse(string text, string sourceName)
         {
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields => RtsJson.ReadCatalog(
                 fields, FactionsItem, FactionItemNames, Read, faction => faction.Id, FactionSpec.Create, FactionSpec.Defaults));

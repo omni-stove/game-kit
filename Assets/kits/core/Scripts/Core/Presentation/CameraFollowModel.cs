@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace GameKit.Core
 {
@@ -169,15 +170,10 @@ namespace GameKit.Core
 
         private static void RequireFinite(Vector3 value, string paramName)
         {
-            if (!IsFinite(value.X) || !IsFinite(value.Y) || !IsFinite(value.Z))
+            if (!WorldGeometry.IsFinite(value))
             {
                 throw new ArgumentOutOfRangeException(paramName, value, paramName + " must have finite components");
             }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

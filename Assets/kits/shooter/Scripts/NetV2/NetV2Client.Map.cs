@@ -132,7 +132,7 @@ namespace Shooter.NetV2
             {
                 if (zone != null && zone.Index == index)
                 {
-                    return NetV2Math.ToNumerics(zone.transform.position);
+                    return zone.transform.position.ToNumerics();
                 }
             }
 
@@ -157,7 +157,7 @@ namespace Shooter.NetV2
             _match = new ClientMatch(_client, _world.CreateSimulation(motor, _client.TickRate, _client.KillPlaneY, _client.Knockback));
             _match.HeldWeaponSource = () => _weapons.SpecFor(ClientFire.CurrentWeaponId(CurrentOwner()));
             _weaponHooks.Projectiles.Attach(
-                new NetV2Projectiles(_weapons), _world.Collision, Physics.DefaultRaycastLayers, NetV2Math.ToNumerics(Physics.gravity), _client.PlayerId);
+                new NetV2Projectiles(_weapons), _world.Collision, Physics.DefaultRaycastLayers, Physics.gravity.ToNumerics(), _client.PlayerId);
             _weaponHooks.Beams.Attach(_world.Collision, Physics.DefaultRaycastLayers, _client.PlayerId);
             _weaponHooks.Spray.Attach(_world.Collision, Physics.DefaultRaycastLayers, _client.PlayerId);
             _match.PlayerAdded += AddRemote;

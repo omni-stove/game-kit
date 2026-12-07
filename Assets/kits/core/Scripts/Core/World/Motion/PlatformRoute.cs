@@ -40,7 +40,7 @@ namespace GameKit.World
             for (var i = 0; i < points.Count; i++)
             {
                 var point = points[i];
-                if (!IsFinite(point.X) || !IsFinite(point.Y) || !IsFinite(point.Z))
+                if (!WorldGeometry.IsFinite(point))
                 {
                     throw new ArgumentException($"points[{i}] must be finite", nameof(points));
                 }
@@ -309,11 +309,6 @@ namespace GameKit.World
         {
             var wrapped = degrees % 360f;
             return wrapped < 0f ? wrapped + 360f : wrapped;
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
 
         private readonly struct Snapshot

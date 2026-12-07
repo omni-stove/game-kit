@@ -39,7 +39,7 @@ namespace Rts.Core
             Width = SpecGuard.NonNegative(width, nameof(width));
         }
 
-        public static Catalog<FormationSpec> Defaults { get; } = Create(new[]
+        public static IdTable<FormationSpec> Defaults { get; } = Create(new[]
         {
             new FormationSpec(LineId, "rts.formation.line", FormationShape.Line, 1f, 8),
             new FormationSpec(ColumnId, "rts.formation.column", FormationShape.Column, 1f, 1),
@@ -58,9 +58,9 @@ namespace Rts.Core
         // 1 列に並ぶ数。0 なら形が決める (横列は全員、縦列は 1、まとまりは数の平方根)。
         public int Width { get; }
 
-        public static Catalog<FormationSpec> Create(IReadOnlyList<FormationSpec> formations)
+        public static IdTable<FormationSpec> Create(IReadOnlyList<FormationSpec> formations)
         {
-            return new Catalog<FormationSpec>(formations, formation => formation.Id, MovementJson.FormationsItem);
+            return new IdTable<FormationSpec>(formations, formation => formation.Id, MovementJson.FormationsItem, false);
         }
 
         public int FilesFor(int count)

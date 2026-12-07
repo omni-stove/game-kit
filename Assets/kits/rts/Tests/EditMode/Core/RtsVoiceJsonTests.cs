@@ -44,8 +44,8 @@ namespace Rts.Core.Tests
                 var code = language.Language.Code;
                 Assert.That(language.Grammar.Intents.Select(intent => intent.Id), Is.EquivalentTo(VoiceSlots.Intents), code);
                 Assert.That(language.Squads.Select(c => c.Id), Is.EqualTo(spec.Squads.Select(squad => squad.Id)), code);
-                Assert.That(language.Units.Select(c => c.Id), Is.EquivalentTo(UnitSpec.Defaults.All.Select(unit => unit.Id)), code);
-                Assert.That(language.Buildings.Select(c => c.Id), Is.EquivalentTo(BuildingSpec.Defaults.All.Select(building => building.Id)), code);
+                Assert.That(language.Units.Select(c => c.Id), Is.EquivalentTo(UnitSpec.Defaults.Items.Select(unit => unit.Id)), code);
+                Assert.That(language.Buildings.Select(c => c.Id), Is.EquivalentTo(BuildingSpec.Defaults.Items.Select(building => building.Id)), code);
                 Assert.That(language.AllSquads, Is.Not.Null, code);
                 Assert.That(language.LastSquad, Is.Not.Null, code);
                 Assert.That(language.LastTarget, Is.Not.Null, code);

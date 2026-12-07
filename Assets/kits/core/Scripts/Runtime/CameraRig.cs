@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using GameKit.Core;
+using GameKit.World;
 using UnityEngine;
 using NumericsVector3 = System.Numerics.Vector3;
 
@@ -110,7 +111,7 @@ namespace GameKit.Runtime
             get => _offset;
             set
             {
-                if (!IsFinite(value))
+                if (!WorldGeometry.IsFinite(value.ToNumerics()))
                 {
                     throw new ArgumentOutOfRangeException(nameof(value), value, "offset must have finite components");
                 }
@@ -213,7 +214,7 @@ namespace GameKit.Runtime
             }
 
             var target = _target();
-            if (!IsFinite(target))
+            if (!WorldGeometry.IsFinite(target))
             {
                 return false;
             }
@@ -278,7 +279,7 @@ namespace GameKit.Runtime
 
             var dt = deltaSeconds > 0f && !float.IsInfinity(deltaSeconds) ? deltaSeconds : 0f;
             var target = _target();
-            if (!IsFinite(target))
+            if (!WorldGeometry.IsFinite(target))
             {
                 return;
             }
@@ -469,21 +470,6 @@ namespace GameKit.Runtime
                 source = DefaultsSource;
                 return fallback;
             }
-        }
-
-        private static bool IsFinite(NumericsVector3 value)
-        {
-            return IsFinite(value.X) && IsFinite(value.Y) && IsFinite(value.Z);
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return IsFinite(value.x) && IsFinite(value.y) && IsFinite(value.z);
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 

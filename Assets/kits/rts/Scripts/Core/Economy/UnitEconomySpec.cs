@@ -20,7 +20,7 @@ namespace Rts.Core
             Cost = Costs.Copy(cost, nameof(cost));
             Seconds = SpecGuard.PositiveFinite(seconds, nameof(seconds));
             Population = SpecGuard.NonNegative(population, nameof(population));
-            Requires = Costs.Ids(requires, nameof(requires));
+            Requires = SpecLists.UniqueIds(requires, nameof(requires));
         }
 
         public string UnitId { get; }

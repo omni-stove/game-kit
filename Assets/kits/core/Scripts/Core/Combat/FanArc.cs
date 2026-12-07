@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace GameKit.Core
 {
@@ -18,7 +19,7 @@ namespace GameKit.Core
         // 一周の扇は前方を問わないので中とみなす。それ以外で前方が水平に決まらなければ外とみなす。
         public static bool Contains(Vector3 origin, Vector3 forward, float arcDegrees, Vector3 point)
         {
-            if (!IsFinite(origin) || !IsFinite(forward) || !IsFinite(point) || !(arcDegrees > 0f))
+            if (!WorldGeometry.IsFinite(origin) || !WorldGeometry.IsFinite(forward) || !WorldGeometry.IsFinite(point) || !(arcDegrees > 0f))
             {
                 return false;
             }
@@ -77,16 +78,6 @@ namespace GameKit.Core
 
             flat = horizontal / (float)Math.Sqrt(lengthSquared);
             return true;
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return IsFinite(value.X) && IsFinite(value.Y) && IsFinite(value.Z);
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

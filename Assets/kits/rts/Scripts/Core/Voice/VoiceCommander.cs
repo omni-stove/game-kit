@@ -165,7 +165,7 @@ namespace Rts.Core
             Candidates.Set(VoiceSlots.Target, targets);
 
             var buildings = new List<VoiceCandidate>();
-            foreach (var building in Game.Content.Buildings.All)
+            foreach (var building in Game.Content.Buildings.Items)
             {
                 AddIfAny(buildings, Language.FindBuilding(building.Id));
             }
@@ -174,7 +174,7 @@ namespace Rts.Core
             Candidates.Set(VoiceSlots.Building, buildings);
 
             var units = new List<VoiceCandidate>();
-            foreach (var unit in Game.Content.Units.All)
+            foreach (var unit in Game.Content.Units.Items)
             {
                 AddIfAny(units, Language.FindUnit(unit.Id));
             }
@@ -231,9 +231,10 @@ namespace Rts.Core
             _seenTick = Game.Tick;
         }
 
+        // 0 秒は間を空けないと読む。FixedStep.TicksFor は 0 秒でも 1 刻み待たせるので、そのまま渡さない。
         private static int TicksFor(float seconds, int ticksPerSecond)
         {
-            return seconds <= 0f ? 0 : Math.Max(1, (int)Math.Ceiling((seconds * (double)ticksPerSecond) - 1e-6));
+            return seconds <= 0f ? 0 : FixedStep.TicksFor(seconds, ticksPerSecond);
         }
 
         private static void AddIfAny(List<VoiceCandidate> list, VoiceCandidate candidate)

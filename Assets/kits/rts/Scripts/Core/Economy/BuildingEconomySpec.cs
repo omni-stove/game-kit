@@ -25,10 +25,10 @@ namespace Rts.Core
             Cost = Costs.Copy(cost, nameof(cost));
             Seconds = SpecGuard.PositiveFinite(seconds, nameof(seconds));
             QueueLength = SpecGuard.AtLeast(queueLength, 1, nameof(queueLength));
-            Produces = Costs.Ids(produces, nameof(produces));
+            Produces = SpecLists.UniqueIds(produces, nameof(produces));
             Population = SpecGuard.NonNegative(population, nameof(population));
             DropOff = dropOff;
-            Requires = Costs.Ids(requires, nameof(requires));
+            Requires = SpecLists.UniqueIds(requires, nameof(requires));
         }
 
         public string BuildingId { get; }

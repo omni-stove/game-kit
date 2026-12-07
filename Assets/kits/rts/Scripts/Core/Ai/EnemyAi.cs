@@ -54,7 +54,7 @@ namespace Rts.Core
                 var problem = AiCheck.Find(difficulty, economy.Content.Units, economy.Content.Buildings, economy.Spec);
                 if (problem != null)
                 {
-                    throw new ArgumentException("ai " + problem.Path + ": " + problem.Message, nameof(difficulty));
+                    throw new ArgumentException("ai " + problem.Item + ": " + problem.Problem, nameof(difficulty));
                 }
             }
         }
@@ -148,14 +148,14 @@ namespace Rts.Core
             var problem = AiCheck.Find(Difficulty, game.Content.Units, game.Content.Buildings, Economy?.Spec);
             if (problem != null)
             {
-                throw new ArgumentException("ai " + problem.Path + ": " + problem.Message, nameof(game));
+                throw new ArgumentException("ai " + problem.Item + ": " + problem.Problem, nameof(game));
             }
 
             Economy?.Bind(game);
             var ticksPerSecond = game.Content.Rules.TicksPerSecond;
-            _reactionTicks = Costs.TicksFor(Difficulty.ReactionSeconds, ticksPerSecond);
-            _attackIntervalTicks = Costs.TicksFor(Difficulty.AttackIntervalSeconds, ticksPerSecond);
-            _scoutTick = Costs.TicksFor(Difficulty.ScoutSeconds, ticksPerSecond);
+            _reactionTicks = FixedStep.TicksFor(Difficulty.ReactionSeconds, ticksPerSecond);
+            _attackIntervalTicks = FixedStep.TicksFor(Difficulty.AttackIntervalSeconds, ticksPerSecond);
+            _scoutTick = FixedStep.TicksFor(Difficulty.ScoutSeconds, ticksPerSecond);
             _nextAttackTick = _attackIntervalTicks;
 
             foreach (var start in game.Map.Starts)

@@ -19,7 +19,7 @@ namespace Rts.Core
             RtsJson.IdItem, RtsJson.NameKeyItem, RtsJson.VisualIdItem, PassableItem, BuildableItem,
         };
 
-        public static Catalog<TerrainSpec> Parse(string text, string sourceName)
+        public static IdTable<TerrainSpec> Parse(string text, string sourceName)
         {
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields => RtsJson.ReadCatalog(
                 fields, TerrainItem, TerrainItemNames, Read, kind => kind.Id, TerrainSpec.Create, TerrainSpec.Defaults));

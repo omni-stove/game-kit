@@ -15,7 +15,7 @@ namespace Rts.Core
             VisualId = SpecGuard.ReferenceId(visualId);
         }
 
-        public static Catalog<ResourceSpec> Defaults { get; } = Create(new[]
+        public static IdTable<ResourceSpec> Defaults { get; } = Create(new[]
         {
             new ResourceSpec(OreId, "rts.resource.ore", "rts.resource.ore"),
             new ResourceSpec(WoodId, "rts.resource.wood", "rts.resource.wood"),
@@ -27,9 +27,9 @@ namespace Rts.Core
 
         public string VisualId { get; }
 
-        public static Catalog<ResourceSpec> Create(IReadOnlyList<ResourceSpec> resources)
+        public static IdTable<ResourceSpec> Create(IReadOnlyList<ResourceSpec> resources)
         {
-            return new Catalog<ResourceSpec>(resources, resource => resource.Id, ResourcesJson.ResourcesItem);
+            return new IdTable<ResourceSpec>(resources, resource => resource.Id, ResourcesJson.ResourcesItem, false);
         }
     }
 }

@@ -6,11 +6,9 @@ using System.Numerics;
 namespace Shmup.Core
 {
     // 1 ステージの進行。Unity に依存させないのは、EditMode のテストと dotnet のテストで同じ規則を機器無しで進めるため。
-    // Step は固定の刻み 1 つ分を進める。フレームの経過時間から刻みの数を出すのは FixedClock に任せ、弾幕の形をフレームの速さで変えないようにする。
+    // Step は固定の刻み 1 つ分を進める。フレームの経過時間から刻みの数を出すのは FixedStep に任せ、弾幕の形をフレームの速さで変えないようにする。
     public sealed class Game
     {
-        public const float StepSeconds = BulletPool.DefaultStepSeconds;
-
         private const float _tolerance = 1e-4f;
 
         private readonly List<Enemy> _enemies = new List<Enemy>();
@@ -23,6 +21,7 @@ namespace Shmup.Core
         {
             Content = content ?? throw new ArgumentNullException(nameof(content));
             var spec = content.Spec;
+            StepSeconds = spec.StepSeconds;
             Player = new Player(spec);
             EnemyBullets = new BulletPool(spec.EnemyBulletCapacity, spec.Area, StepSeconds);
             Shots = new BulletPool(spec.ShotCapacity, spec.Area, StepSeconds);
@@ -47,6 +46,8 @@ namespace Shmup.Core
         public Content Content { get; }
 
         public Spec Spec => Content.Spec;
+
+        public float StepSeconds { get; }
 
         public Player Player { get; }
 

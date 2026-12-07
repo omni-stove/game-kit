@@ -283,24 +283,6 @@ namespace Rts.Runtime
             return string.Equals(factionId, ownerId, StringComparison.Ordinal) || match.CanSee(factionId, id);
         }
 
-        private static void Destroy(GameObject target)
-        {
-            if (target == null)
-            {
-                return;
-            }
-
-            // EditMode のテストでは Destroy が使えないので、Play 中でないときは DestroyImmediate で消す。
-            if (Application.isPlaying)
-            {
-                UnityEngine.Object.Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
-            }
-        }
-
         private int Index(Cell cell)
         {
             if (cell.X < 0 || cell.Y < 0 || cell.X >= _frame.Width || cell.Y >= _frame.Height)
@@ -489,7 +471,7 @@ namespace Rts.Runtime
 
             foreach (var id in _gone)
             {
-                Destroy(pieces[id].Root.gameObject);
+                UnityObjects.DestroySafely(pieces[id].Root.gameObject);
                 pieces.Remove(id);
             }
         }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.World;
 
 namespace GameKit.Core
 {
@@ -36,7 +37,7 @@ namespace GameKit.Core
             }
 
             CheckTime(time);
-            if (!IsFinite(position))
+            if (!WorldGeometry.IsFinite(position))
             {
                 throw new ArgumentOutOfRangeException(nameof(position), position, "position must be finite");
             }
@@ -53,7 +54,7 @@ namespace GameKit.Core
         public int CountSpeakingNear(Vector3 position, float time)
         {
             CheckTime(time);
-            if (!IsFinite(position))
+            if (!WorldGeometry.IsFinite(position))
             {
                 throw new ArgumentOutOfRangeException(nameof(position), position, "position must be finite");
             }
@@ -158,13 +159,6 @@ namespace GameKit.Core
             {
                 throw new ArgumentOutOfRangeException(nameof(time), time, "time must be finite");
             }
-        }
-
-        private static bool IsFinite(Vector3 v)
-        {
-            return !float.IsNaN(v.X) && !float.IsInfinity(v.X)
-                && !float.IsNaN(v.Y) && !float.IsInfinity(v.Y)
-                && !float.IsNaN(v.Z) && !float.IsInfinity(v.Z);
         }
 
         private readonly struct Speaking
