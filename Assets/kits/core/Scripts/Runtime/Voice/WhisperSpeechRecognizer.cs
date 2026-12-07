@@ -76,21 +76,9 @@ namespace GameKit.Runtime
 
         public static WhisperSpec ReadSpec(string text, string sourceName)
         {
-            if (text == null)
-            {
-                return WhisperSpec.Default;
-            }
-
-            try
-            {
-                return WhisperJson.Parse(text, sourceName);
-            }
-            catch (TuningJsonException e)
-            {
-                // 誤りで声の入力を止めず、既定値で続けて誤りの場所をログに残す。
-                Debug.LogError($"{VoiceCommandLog.Tag} {e.Message}; using the built-in defaults");
-                return WhisperSpec.Default;
-            }
+            // 誤りで声の入力を止めず、既定値で続けて誤りの場所をログに残す。
+            return TuningAssets.ReadOr(
+                text, sourceName, WhisperJson.Parse, WhisperSpec.Default, message => Debug.LogError($"{VoiceCommandLog.Tag} {message}; using the built-in defaults"));
         }
 
         internal static float[] Padded(float[] samples)
@@ -416,8 +404,8 @@ namespace GameKit.Runtime
 
         private WhisperSpec LoadSpec()
         {
-            var tuning = _tuning.Resolve(() => Resources.Load<TextAsset>(WhisperJson.ResourcePath));
-            return ReadSpec(tuning != null ? tuning.text : null, tuning != null ? tuning.name : WhisperJson.ResourcePath);
+            var source = TuningAssets.Read(_tuning.Asset, WhisperJson.ResourcePath);
+            return ReadSpec(source.Text, source.Name);
         }
 
         private sealed class Request

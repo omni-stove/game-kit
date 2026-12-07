@@ -170,40 +170,16 @@ namespace GameKit.Runtime
 
         public static VoiceCaptureSpec ReadSpec(string text, string sourceName)
         {
-            if (text == null)
-            {
-                return VoiceCaptureSpec.Default;
-            }
-
-            try
-            {
-                return VoiceCaptureJson.Parse(text, sourceName);
-            }
-            catch (TuningJsonException e)
-            {
-                // 誤りで声の入力を止めず、既定値で続けて誤りの場所をログに残す。
-                Debug.LogError($"{VoiceCommandLog.Tag} {e.Message}; using the built-in defaults");
-                return VoiceCaptureSpec.Default;
-            }
+            // 誤りで声の入力を止めず、既定値で続けて誤りの場所をログに残す。
+            return TuningAssets.ReadOr(
+                text, sourceName, VoiceCaptureJson.Parse, VoiceCaptureSpec.Default, message => Debug.LogError($"{VoiceCommandLog.Tag} {message}; using the built-in defaults"));
         }
 
         public static VoiceLlmRelaySpec ReadLlmRelaySpec(string text, string sourceName)
         {
-            if (text == null)
-            {
-                return VoiceLlmRelaySpec.Default;
-            }
-
-            try
-            {
-                return VoiceLlmRelayJson.Parse(text, sourceName);
-            }
-            catch (TuningJsonException e)
-            {
-                // 誤った送り先に声の文を送らないよう、読めなければ中継を使わずに続ける。
-                Debug.LogError(VoiceCommandLog.LlmRelayInvalid(sourceName, e.Message));
-                return VoiceLlmRelaySpec.Default;
-            }
+            // 誤った送り先に声の文を送らないよう、読めなければ中継を使わずに続ける。
+            return TuningAssets.ReadOr(
+                text, sourceName, VoiceLlmRelayJson.Parse, VoiceLlmRelaySpec.Default, message => Debug.LogError(VoiceCommandLog.LlmRelayInvalid(sourceName, message)));
         }
 
         // LLM の中継の送り方を替える。使わない設定なら LLM に回さない。
@@ -565,20 +541,10 @@ namespace GameKit.Runtime
                 return cached;
             }
 
-            VoiceGrammar grammar = null;
             var path = VoiceGrammarJson.ResourcePath(language);
-            var asset = Resources.Load<TextAsset>(path);
-            if (asset != null)
-            {
-                try
-                {
-                    grammar = VoiceGrammarJson.Parse(asset.text, asset.name);
-                }
-                catch (TuningJsonException e)
-                {
-                    Debug.LogError(VoiceCommandLog.GrammarInvalid(path, e.Message), this);
-                }
-            }
+            var source = TuningAssets.Read(null, path);
+            var grammar = TuningAssets.ReadOr<VoiceGrammar>(
+                source.Text, source.Name, VoiceGrammarJson.Parse, null, message => Debug.LogError(VoiceCommandLog.GrammarInvalid(path, message), this));
 
             // 無い・壊れた文法を区切りごとに読み直さないよう、無いことも覚える。
             _grammars[language.Code] = grammar;
@@ -601,17 +567,12 @@ namespace GameKit.Runtime
                     continue;
                 }
 
-                try
+                var name = asset.name;
+                var grammar = TuningAssets.ReadOr<VoiceGrammar>(
+                    asset.text, name, VoiceGrammarJson.Parse, null, message => Debug.LogError(VoiceCommandLog.GrammarInvalid(name, message), this));
+                if (grammar != null && !_usedGrammars.ContainsKey(grammar.Language.Code))
                 {
-                    var grammar = VoiceGrammarJson.Parse(asset.text, asset.name);
-                    if (!_usedGrammars.ContainsKey(grammar.Language.Code))
-                    {
-                        _usedGrammars.Add(grammar.Language.Code, grammar);
-                    }
-                }
-                catch (TuningJsonException e)
-                {
-                    Debug.LogError(VoiceCommandLog.GrammarInvalid(asset.name, e.Message), this);
+                    _usedGrammars.Add(grammar.Language.Code, grammar);
                 }
             }
         }
@@ -632,14 +593,14 @@ namespace GameKit.Runtime
 
         private VoiceCaptureSpec LoadSpec()
         {
-            var tuning = _tuning.Resolve(() => Resources.Load<TextAsset>(VoiceCaptureJson.ResourcePath));
-            return ReadSpec(tuning != null ? tuning.text : null, tuning != null ? tuning.name : VoiceCaptureJson.ResourcePath);
+            var source = TuningAssets.Read(_tuning.Asset, VoiceCaptureJson.ResourcePath);
+            return ReadSpec(source.Text, source.Name);
         }
 
         private VoiceLlmRelaySpec LoadLlmRelaySpec()
         {
-            var relay = _llmRelay.Resolve(() => Resources.Load<TextAsset>(VoiceLlmRelayJson.ResourcePath));
-            return ReadLlmRelaySpec(relay != null ? relay.text : null, relay != null ? relay.name : VoiceLlmRelayJson.ResourcePath);
+            var source = TuningAssets.Read(_llmRelay.Asset, VoiceLlmRelayJson.ResourcePath);
+            return ReadLlmRelaySpec(source.Text, source.Name);
         }
     }
 }

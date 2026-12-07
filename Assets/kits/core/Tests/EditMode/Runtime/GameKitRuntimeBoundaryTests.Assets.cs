@@ -9,6 +9,7 @@ namespace GameKit.Runtime.Tests
             typeof(AssetOverride<>),
             typeof(CatalogLoader),
             typeof(CatalogResourcePath),
+            typeof(TuningAssets),
         };
     }
 }

@@ -217,20 +217,7 @@ namespace GameKit.Runtime
                 throw new ArgumentNullException(nameof(fallback));
             }
 
-            if (text == null)
-            {
-                return fallback;
-            }
-
-            try
-            {
-                return WeatherJson.Parse(text, sourceName);
-            }
-            catch (TuningJsonException e)
-            {
-                Debug.LogError(WeatherLog.TuningRejected(e.Message));
-                return fallback;
-            }
+            return TuningAssets.ReadOr(text, sourceName, WeatherJson.Parse, fallback, message => Debug.LogError(WeatherLog.TuningRejected(message)));
         }
 
         public static void ReloadTuning()
@@ -301,15 +288,8 @@ namespace GameKit.Runtime
 
         private static WeatherSpec LoadFromResources()
         {
-            var asset = Resources.Load<TextAsset>(WeatherJson.ResourcePath);
-            if (asset == null)
-            {
-                return WeatherSpec.Default;
-            }
-
-            var text = asset.text;
-            Resources.UnloadAsset(asset);
-            return Read(text, "Resources/" + WeatherJson.ResourcePath + ".json", WeatherSpec.Default);
+            var source = TuningAssets.Read(null, WeatherJson.ResourcePath);
+            return Read(source.Text, source.Name, WeatherSpec.Default);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

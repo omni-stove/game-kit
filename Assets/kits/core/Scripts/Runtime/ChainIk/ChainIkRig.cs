@@ -82,7 +82,7 @@ namespace GameKit.Runtime
             SpecGuard.NonNegativeFinite(deltaSeconds, nameof(deltaSeconds));
             EnsureResolved();
             _reached = false;
-            if (!_disabled && !BonesAlive())
+            if (!_disabled && !RigBones.AllAlive(_bones))
             {
                 Disable("骨が破棄されました");
             }
@@ -186,13 +186,13 @@ namespace GameKit.Runtime
                 return e.Message;
             }
 
-            var problem = FindBone(_settings.RootPath, "根", out var root);
+            var problem = RigBones.Find(transform, _settings.RootPath, "根", out var root);
             if (problem != null)
             {
                 return problem;
             }
 
-            problem = FindBone(_settings.TipPath, "先端", out var tip);
+            problem = RigBones.Find(transform, _settings.TipPath, "先端", out var tip);
             if (problem != null)
             {
                 return problem;
@@ -219,31 +219,6 @@ namespace GameKit.Runtime
             }
 
             return null;
-        }
-
-        private string FindBone(string path, string label, out Transform bone)
-        {
-            bone = null;
-            if (string.IsNullOrEmpty(path))
-            {
-                return $"{label}の骨のパスが空です";
-            }
-
-            bone = transform.Find(path);
-            return bone == null ? $"{label}の骨 '{path}' が '{name}' の下に見つかりません" : null;
-        }
-
-        private bool BonesAlive()
-        {
-            foreach (var bone in _bones)
-            {
-                if (bone == null)
-                {
-                    return false;
-                }
-            }
-
-            return true;
         }
 
         private void Disable(string reason)

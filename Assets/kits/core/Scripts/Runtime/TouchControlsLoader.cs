@@ -10,37 +10,21 @@ namespace GameKit.Runtime
         // 読めない表で起動を止めず、既定の並べ方で遊べるようにするため、例外を投げずに既定の表を返す。
         public static TouchControlsSpec LoadSpec(TextAsset fromContent)
         {
-            return LoadSpec(fromContent, Resources.Load<TextAsset>);
+            var source = TuningAssets.Read(fromContent, TouchControlsJson.ResourcePath);
+            return ReadSpec(source.Text, source.Name);
         }
 
         // Resources を読まずに確かめられるよう、読み方を差し替えられる形も出す。
         public static TouchControlsSpec LoadSpec(TextAsset fromContent, Func<string, TextAsset> fromResources)
         {
-            var asset = CatalogLoader.Load(() => fromContent, TouchControlsJson.ResourcePath, fromResources);
-            if (asset == null)
-            {
-                return TouchControlsSpec.Default;
-            }
-
-            return ReadSpec(asset.text, asset.name);
+            var source = TuningAssets.Read(fromContent, TouchControlsJson.ResourcePath, fromResources);
+            return ReadSpec(source.Text, source.Name);
         }
 
         public static TouchControlsSpec ReadSpec(string text, string sourceName)
         {
-            if (text == null)
-            {
-                return TouchControlsSpec.Default;
-            }
-
-            try
-            {
-                return TouchControlsJson.Parse(text, sourceName);
-            }
-            catch (TuningJsonException e)
-            {
-                Debug.LogWarning(TouchControlsLog.Unreadable(sourceName, e.Message));
-                return TouchControlsSpec.Default;
-            }
+            return TuningAssets.ReadOr(
+                text, sourceName, TouchControlsJson.Parse, TouchControlsSpec.Default, message => Debug.LogWarning(TouchControlsLog.Unreadable(sourceName, message)));
         }
     }
 }

@@ -16,27 +16,15 @@ namespace GameKit.Runtime
 
         public static StorySaveSlotSpec ReadSpec(string text, string sourceName)
         {
-            if (text == null)
-            {
-                return StorySaveSlotSpec.Default;
-            }
-
-            try
-            {
-                return StorySaveSlotJson.Parse(text, sourceName);
-            }
-            catch (TuningJsonException e)
-            {
-                // スロットの数を読み違えてもセーブそのものはできるよう、既定の数で続けて誤りの場所をログに残す。
-                Debug.LogError($"{LogTag} {e.Message}; using the built-in defaults");
-                return StorySaveSlotSpec.Default;
-            }
+            // スロットの数を読み違えてもセーブそのものはできるよう、既定の数で続けて誤りの場所をログに残す。
+            return TuningAssets.ReadOr(
+                text, sourceName, StorySaveSlotJson.Parse, StorySaveSlotSpec.Default, message => Debug.LogError($"{LogTag} {message}; using the built-in defaults"));
         }
 
         private static StorySaveSlotSpec LoadSpec(TextAsset tuning)
         {
-            var asset = tuning != null ? tuning : Resources.Load<TextAsset>(StorySaveSlotJson.ResourcePath);
-            return ReadSpec(asset != null ? asset.text : null, asset != null ? asset.name : StorySaveSlotJson.ResourcePath);
+            var source = TuningAssets.Read(tuning, StorySaveSlotJson.ResourcePath);
+            return ReadSpec(source.Text, source.Name);
         }
     }
 }

@@ -217,46 +217,24 @@ namespace GameKit.Runtime
 
         private FacePartsSpec ReadSpec(out string source)
         {
-            string text;
-            string sourceName;
-            if (_tuning.IsSet)
+            var content = TuningAssets.Read(_tuning.Asset, FacePartsJson.ResourcePath);
+            var read = _tuning.IsSet ? "'" + content.Name + "'" : "Resources/" + FacePartsJson.ResourcePath;
+            var spec = ContentSourceReader.ReadOr(content, FacePartsJson.Parse, FacePartsSpec.Default, (problem, detail) =>
             {
-                text = _tuning.Asset.text;
-                sourceName = _tuning.Asset.name;
-                source = "'" + sourceName + "'";
-            }
-            else
-            {
-                var asset = Resources.Load<TextAsset>(FacePartsJson.ResourcePath);
-                if (asset == null)
+                read = DefaultsSource;
+                if (problem == ContentSourceProblem.Rejected)
                 {
-                    source = DefaultsSource;
-                    if (!_warnedMissingTuning)
-                    {
-                        _warnedMissingTuning = true;
-                        Debug.LogWarning(FacePartsRigLog.MissingTuning(FacePartsJson.ResourcePath), this);
-                    }
-
-                    return FacePartsSpec.Default;
+                    // 誤りで顔を止めず、既定の値で続けて誤りの場所をログに残す。
+                    Debug.LogError(FacePartsRigLog.TuningRejected(detail), this);
                 }
-
-                text = asset.text;
-                Resources.UnloadAsset(asset);
-                sourceName = "Resources/" + FacePartsJson.ResourcePath + ".json";
-                source = "Resources/" + FacePartsJson.ResourcePath;
-            }
-
-            try
-            {
-                return FacePartsJson.Parse(text, sourceName);
-            }
-            catch (TuningJsonException e)
-            {
-                // 誤りで顔を止めず、既定の値で続けて誤りの場所をログに残す。
-                Debug.LogError(FacePartsRigLog.TuningRejected(e.Message), this);
-                source = DefaultsSource;
-                return FacePartsSpec.Default;
-            }
+                else if (!_warnedMissingTuning)
+                {
+                    _warnedMissingTuning = true;
+                    Debug.LogWarning(FacePartsRigLog.MissingTuning(FacePartsJson.ResourcePath), this);
+                }
+            });
+            source = read;
+            return spec;
         }
     }
 

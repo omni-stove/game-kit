@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using GameKit.Core;
 using GameKit.World;
@@ -22,8 +23,7 @@ namespace GameKit.Runtime
         // これより小さい足の向きは回さない。0 にすると、止まっている間も骨を毎フレーム書き換える。
         private const float _minLegDegrees = 0.1f;
 
-        // これより遅い動きは止まっているとみなす。
-        private const float _stillSpeed = 0.05f;
+        public const string LogTag = "[HumanFigure]";
 
         private static readonly int _speedHash = Animator.StringToHash(SpeedParameter);
         private static readonly int _rateHash = Animator.StringToHash(StrideRateParameter);
@@ -38,8 +38,16 @@ namespace GameKit.Runtime
         [SerializeField]
         private Animator _animator;
 
+        [SerializeField, Tooltip("歩幅・段差の追い方・止まっているとみなす速さ。空ならキットの既定値")]
+        private HumanFigureSettings _settings;
+
         private readonly BoneTurns _turns = new BoneTurns();
         private StepHeightTracker _tracker;
+        private bool _resolved;
+        private bool _warned;
+        private StrideSpec _strideSpec = StrideSpec.Default;
+        private StepHeightSpec _stepHeightSpec = StepHeightSpec.Default;
+        private float _stillSpeed = HumanFigureSettings.DefaultStillSpeed;
         private Animator _bound;
         private HumanLegs _legs;
         private Transform _waist;
@@ -57,6 +65,45 @@ namespace GameKit.Runtime
         public float LegDegrees => _legDegrees;
 
         public float Lift { get; private set; }
+
+        public HumanFigureSettings Settings => _settings;
+
+        public StrideSpec StrideSpec
+        {
+            get
+            {
+                EnsureResolved();
+                return _strideSpec;
+            }
+        }
+
+        public StepHeightSpec StepHeightSpec
+        {
+            get
+            {
+                EnsureResolved();
+                return _stepHeightSpec;
+            }
+        }
+
+        // これより遅い動き (m/秒) は止まっているとみなす。
+        public float StillSpeed
+        {
+            get
+            {
+                EnsureResolved();
+                return _stillSpeed;
+            }
+        }
+
+        // null なら既定値に戻す。追っている段差の高さは新しい値で追い直す。
+        public void Configure(HumanFigureSettings settings)
+        {
+            _settings = settings;
+            _resolved = false;
+            _warned = false;
+            _tracker = null;
+        }
 
         // 人型の Animator が無いモデルには付けず、null を返す。
         public static HumanFigure AttachIfHuman(GameObject body)
@@ -108,8 +155,8 @@ namespace GameKit.Runtime
             var blend = 1f - Mathf.Exp(-_sharpness * Time.deltaTime);
             _smoothed = Vector3.Lerp(_smoothed, _grounded ? horizontal : Vector3.zero, blend);
             var local = transform.InverseTransformDirection(_smoothed);
-            var still = _smoothed.magnitude < _stillSpeed;
-            var stride = StridePose.For(StrideSpec.Default, still ? 0f : local.x, still ? 0f : local.z, _backward);
+            var still = _smoothed.magnitude < StillSpeed;
+            var stride = StridePose.For(StrideSpec, still ? 0f : local.x, still ? 0f : local.z, _backward);
             _backward = stride.Backward;
             _legDegrees = Mathf.Lerp(_legDegrees, stride.LegDegrees, blend);
 
@@ -156,11 +203,54 @@ namespace GameKit.Runtime
                 return;
             }
 
-            _tracker ??= new StepHeightTracker(StepHeightSpec.Default);
+            _tracker ??= new StepHeightTracker(StepHeightSpec);
             var target = transform.position.y;
             var height = _tracker.Track(target, Time.deltaTime);
             Lift = height - target;
             _legs.MoveHips(Vector3.up * Lift, transform.forward);
+        }
+
+        private void OnValidate()
+        {
+            _resolved = false;
+            _warned = false;
+            _tracker = null;
+        }
+
+        private void EnsureResolved()
+        {
+            if (_resolved)
+            {
+                return;
+            }
+
+            _resolved = true;
+            _strideSpec = StrideSpec.Default;
+            _stepHeightSpec = StepHeightSpec.Default;
+            _stillSpeed = HumanFigureSettings.DefaultStillSpeed;
+            if (_settings == null)
+            {
+                return;
+            }
+
+            try
+            {
+                var stride = _settings.ToStrideSpec();
+                var stepHeight = _settings.ToStepHeightSpec();
+                var stillSpeed = _settings.ToStillSpeed();
+                _strideSpec = stride;
+                _stepHeightSpec = stepHeight;
+                _stillSpeed = stillSpeed;
+            }
+            catch (InvalidOperationException e)
+            {
+                // 誤った設定で足を止めず、既定値で歩かせて一度だけ知らせる。
+                if (!_warned)
+                {
+                    _warned = true;
+                    Debug.LogWarning($"{LogTag} '{name}' uses the built-in defaults: {e.Message}", this);
+                }
+            }
         }
 
         private bool Bind()

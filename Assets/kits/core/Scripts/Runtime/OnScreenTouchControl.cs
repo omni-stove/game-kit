@@ -31,9 +31,9 @@ namespace GameKit.Runtime
             {
                 if (_spec == null)
                 {
-                    var asset = _tuning.Resolve(() => Resources.Load<TextAsset>(TouchControlsJson.ResourcePath));
-                    _sourceName = asset != null ? asset.name : TouchControlsJson.ResourcePath;
-                    _spec = asset != null ? TouchControlsLoader.ReadSpec(asset.text, asset.name) : TouchControlsSpec.Default;
+                    var source = TuningAssets.Read(_tuning.Asset, TouchControlsJson.ResourcePath);
+                    _sourceName = source.Name;
+                    _spec = TouchControlsLoader.ReadSpec(source.Text, source.Name);
                 }
 
                 return _spec;

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using GameKit.Core;
 using UnityEngine;
 
@@ -35,6 +36,9 @@ namespace GameKit.Runtime
 
         private readonly RaycastHit[] _hits = new RaycastHit[_hitBufferSize];
         private readonly Leg[] _legs = { new Leg(), new Leg() };
+
+        // 腰と両脚の骨。破棄されていないかを毎フレーム 1 つの並びで見る。
+        private readonly List<Transform> _bones = new List<Transform>();
         private readonly Vector3[] _animatedFeet = new Vector3[_footCount];
         private readonly Quaternion[] _animatedFootRotations = new Quaternion[_footCount];
         private readonly FootGroundHit[] _groundHits = new FootGroundHit[_footCount];
@@ -122,7 +126,7 @@ namespace GameKit.Runtime
             SpecGuard.NonNegativeFinite(deltaSeconds, nameof(deltaSeconds));
             SpecGuard.Fraction(weight, nameof(weight));
             EnsureResolved();
-            if (!_disabled && !BonesAlive())
+            if (!_disabled && !RigBones.AllAlive(_bones))
             {
                 Disable("骨が破棄されました");
             }
@@ -441,6 +445,7 @@ namespace GameKit.Runtime
             _spec = FootPlacementSpec.Default;
             _stairSpec = StairStepSpec.Default;
             _pelvis = null;
+            _bones.Clear();
             foreach (var leg in _legs)
             {
                 leg.Clear();
@@ -463,26 +468,40 @@ namespace GameKit.Runtime
                 return e.Message;
             }
 
-            return FindBone(_settings.PelvisPath, "腰", out _pelvis)
+            var problem = RigBones.Find(transform, _settings.PelvisPath, "腰", out _pelvis)
                 ?? ResolveLeg(_legs[LeftFoot], "左", _settings.LeftUpperLegPath, _settings.LeftLowerLegPath, _settings.LeftFootPath)
                 ?? ResolveLeg(_legs[RightFoot], "右", _settings.RightUpperLegPath, _settings.RightLowerLegPath, _settings.RightFootPath);
+            if (problem != null)
+            {
+                return problem;
+            }
+
+            _bones.Add(_pelvis);
+            foreach (var leg in _legs)
+            {
+                _bones.Add(leg.Upper);
+                _bones.Add(leg.Lower);
+                _bones.Add(leg.Foot);
+            }
+
+            return null;
         }
 
         private string ResolveLeg(Leg leg, string side, string upperPath, string lowerPath, string footPath)
         {
-            var problem = FindBone(upperPath, side + "脚の付け根", out var upper);
+            var problem = RigBones.Find(transform, upperPath, side + "脚の付け根", out var upper);
             if (problem != null)
             {
                 return problem;
             }
 
-            problem = FindBone(lowerPath, side + "脚の中間", out var lower);
+            problem = RigBones.Find(transform, lowerPath, side + "脚の中間", out var lower);
             if (problem != null)
             {
                 return problem;
             }
 
-            problem = FindBone(footPath, side + "脚の先", out var foot);
+            problem = RigBones.Find(transform, footPath, side + "脚の先", out var foot);
             if (problem != null)
             {
                 return problem;
@@ -508,36 +527,6 @@ namespace GameKit.Runtime
             leg.Lower = lower;
             leg.Foot = foot;
             return null;
-        }
-
-        private string FindBone(string path, string label, out Transform bone)
-        {
-            bone = null;
-            if (string.IsNullOrEmpty(path))
-            {
-                return $"{label}の骨のパスが空です";
-            }
-
-            bone = transform.Find(path);
-            return bone == null ? $"{label}の骨 '{path}' が '{name}' の下に見つかりません" : null;
-        }
-
-        private bool BonesAlive()
-        {
-            if (_pelvis == null)
-            {
-                return false;
-            }
-
-            foreach (var leg in _legs)
-            {
-                if (leg.Upper == null || leg.Lower == null || leg.Foot == null)
-                {
-                    return false;
-                }
-            }
-
-            return true;
         }
 
         private void Disable(string reason)
