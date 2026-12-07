@@ -1,0 +1,21 @@
+{
+    "name": "GameKit.Samples.Arena.Runtime",
+    "rootNamespace": "GameKit.Samples.Arena.Runtime",
+    "references": [
+        "GameKit.Core",
+        "GameKit.World",
+        "GameKit.Net",
+        "GameKit.Runtime",
+        "GameKit.Samples.Arena.Core",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

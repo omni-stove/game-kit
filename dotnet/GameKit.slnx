@@ -3,14 +3,14 @@
   <Project Path="Action3D.Core.Tests/Action3D.Core.Tests.csproj" />
   <Project Path="Adv.Core/Adv.Core.csproj" />
   <Project Path="Adv.Core.Tests/Adv.Core.Tests.csproj" />
-  <Project Path="Arena.Core/Arena.Core.csproj" />
-  <Project Path="Arena.Core.Tests/Arena.Core.Tests.csproj" />
   <Project Path="Brawler.Core/Brawler.Core.csproj" />
   <Project Path="Brawler.Core.Tests/Brawler.Core.Tests.csproj" />
   <Project Path="GameKit.Core/GameKit.Core.csproj" />
   <Project Path="GameKit.Core.Tests/GameKit.Core.Tests.csproj" />
   <Project Path="GameKit.Net/GameKit.Net.csproj" />
   <Project Path="GameKit.Net.Tests/GameKit.Net.Tests.csproj" />
+  <Project Path="GameKit.Samples.Arena.Core/GameKit.Samples.Arena.Core.csproj" />
+  <Project Path="GameKit.Samples.Arena.Core.Tests/GameKit.Samples.Arena.Core.Tests.csproj" />
   <Project Path="Platformer.Core/Platformer.Core.csproj" />
   <Project Path="Platformer.Core.Tests/Platformer.Core.Tests.csproj" />
   <Project Path="RailShooter.Core/RailShooter.Core.csproj" />

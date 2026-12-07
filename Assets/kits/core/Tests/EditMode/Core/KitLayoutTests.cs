@@ -13,7 +13,6 @@ namespace GameKit.Core.Tests
         private const string _topDownKit = "topdown";
         private const string _shmupKit = "shmup";
         private const string _platformerKit = "platformer";
-        private const string _arenaKit = "arena";
         private const string _rtsKit = "rts";
         private const string _action3DKit = "action3d";
         private const string _brawlerKit = "brawler";
@@ -21,7 +20,7 @@ namespace GameKit.Core.Tests
         private const string _engineFreeSuffix = ".Core";
 
         // 決まりはどのキットにも同じに当てるが、キットのフォルダが消えても黙って通らないよう、今あるジャンルのキットを名前で挙げる。
-        private static readonly string[] _genreKits = { _action3DKit, "adv", _arenaKit, _brawlerKit, _platformerKit, _railShooterKit, "rpg", _rtsKit, _shmupKit, "shooter", "tactics", _topDownKit };
+        private static readonly string[] _genreKits = { _action3DKit, "adv", _brawlerKit, _platformerKit, _railShooterKit, "rpg", _rtsKit, _shmupKit, "shooter", "tactics", _topDownKit };
 
         [Test]
         public void TheGenreKitsAreAllChecked()
@@ -31,6 +30,23 @@ namespace GameKit.Core.Tests
             foreach (var kit in _genreKits)
             {
                 Assert.That(names, Does.Contain(kit));
+            }
+        }
+
+        [Test]
+        public void TheArenaGameIsACoreSampleNotAKit()
+        {
+            var folders = KitFolders();
+            var core = folders.First(kit => Path.GetFileName(kit) == _coreKit);
+            var samples = Member(Package(core), "samples").Elements;
+            var arena = samples.FirstOrDefault(sample => Member(sample, "displayName")?.Text == "Arena");
+
+            Assert.That(folders.Select(Path.GetFileName), Does.Not.Contain("arena"));
+            Assert.That(arena, Is.Not.Null, "the core package lists the Arena sample");
+            Assert.That(Member(arena, "path").Text, Is.EqualTo("Samples~/Arena"));
+            foreach (var folder in new[] { "Scripts/Core", "Scripts/Runtime", "Scripts/Editor", "Resources/GameKitArena", "Tests/EditMode" })
+            {
+                Assert.That(Directory.Exists(Path.Combine(core, "Samples~", "Arena", folder)), Is.True, folder);
             }
         }
 
@@ -52,7 +68,6 @@ namespace GameKit.Core.Tests
         [TestCase(_topDownKit)]
         [TestCase(_shmupKit)]
         [TestCase(_platformerKit)]
-        [TestCase(_arenaKit)]
         [TestCase(_rtsKit)]
         [TestCase(_action3DKit)]
         [TestCase(_brawlerKit)]
@@ -70,7 +85,6 @@ namespace GameKit.Core.Tests
         [TestCase(_topDownKit, "TopDown")]
         [TestCase(_shmupKit, "Shmup")]
         [TestCase(_platformerKit, "Platformer")]
-        [TestCase(_arenaKit, "Arena")]
         [TestCase(_rtsKit, "Rts")]
         [TestCase(_action3DKit, "Action3D")]
         [TestCase(_brawlerKit, "Brawler")]

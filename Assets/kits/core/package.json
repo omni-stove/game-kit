@@ -20,6 +20,11 @@
       "path": "Samples~/Minimal"
     },
     {
+      "displayName": "Arena",
+      "description": "A robot battle tournament built on the core: a scene builder (Tools > Game Kit > Arena Sample > Build Scene, or -executeMethod GameKit.Samples.Arena.Editor.SceneBuilder.Build) lays out a light, a camera, the loadout screen and the stage of the first round, and saves the scene inside the imported sample. Press Play, pick the owned parts with the arrow keys and Enter, and fight the rounds of the tournament: two one-on-one rounds against a robot driven by a behavior tree, then a two-on-two round with an ally, where the team left standing wins; a won round can reward a part, and the owned parts and the progress are saved. Move with WASD or the left stick, jump with Space, air dash with Shift and shoot the gun, bomb and pod with J, K and L. The tuning, the parts with their shot patterns, the robots, the stages, the behavior trees, the starting parts, the tournament and the input actions are JSON under Resources/GameKitArena in the sample. Includes its EditMode tests.",
+      "path": "Samples~/Arena"
+    },
+    {
       "displayName": "Bone Spring",
       "description": "A scene builder (Tools > Game Kit > Bone Spring Sample > Build Scene, or -executeMethod GameKit.Samples.BoneSpringDemo.Editor.BoneSpringDemoBuilder.Build) lays out a capsule body that sways left and right, three chains of hair bones on its head and a ribbon on its back, all swung by BoneSpring and kept out of the head sphere and the torso capsule by ClothCollider.",
       "path": "Samples~/BoneSpring"
