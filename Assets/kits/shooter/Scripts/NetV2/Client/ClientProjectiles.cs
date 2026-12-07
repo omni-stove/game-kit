@@ -393,13 +393,6 @@ namespace Shooter.NetV2
             return length > 1e-6f ? direction / length : Vector3.UnitZ;
         }
 
-        private static bool IsFinite(Vector3 value)
-        {
-            return !float.IsNaN(value.X) && !float.IsInfinity(value.X)
-                && !float.IsNaN(value.Y) && !float.IsInfinity(value.Y)
-                && !float.IsNaN(value.Z) && !float.IsInfinity(value.Z);
-        }
-
         private sealed class Projectile
         {
             private const float _minSpeed = 1e-4f;
@@ -462,7 +455,7 @@ namespace Shooter.NetV2
 
             public bool Launch(Vector3 position, Vector3 velocity)
             {
-                if (!IsFinite(position) || !IsFinite(velocity))
+                if (!WorldGeometry.IsFinite(position) || !WorldGeometry.IsFinite(velocity))
                 {
                     return false;
                 }

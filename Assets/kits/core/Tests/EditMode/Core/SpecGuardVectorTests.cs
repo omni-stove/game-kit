@@ -29,5 +29,28 @@ namespace GameKit.Core.Tests
             Assert.That(e.Message, Does.StartWith("offset must be finite"));
             Assert.That(SpecGuard.IsFinite(value), Is.False);
         }
+
+        [Test]
+        public void FiniteReturnsAFiniteFlatVector()
+        {
+            var value = new Vector2(-3f, 4.5f);
+
+            Assert.That(SpecGuard.Finite(value, "center"), Is.EqualTo(value));
+            Assert.That(SpecGuard.IsFinite(value), Is.True);
+        }
+
+        [TestCase(float.NaN, 0f)]
+        [TestCase(float.NegativeInfinity, 0f)]
+        [TestCase(0f, float.PositiveInfinity)]
+        public void FiniteRejectsANonFiniteFlatComponent(float x, float y)
+        {
+            var value = new Vector2(x, y);
+
+            var e = Assert.Throws<ArgumentOutOfRangeException>(() => SpecGuard.Finite(value, "center"));
+
+            Assert.That(e.ParamName, Is.EqualTo("center"));
+            Assert.That(e.Message, Does.StartWith("center must be finite"));
+            Assert.That(SpecGuard.IsFinite(value), Is.False);
+        }
     }
 }

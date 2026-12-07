@@ -19,7 +19,7 @@ namespace Shooter.NetV2
 
         public IClientProjectileView Show(string weaponId, System.Numerics.Vector3 position, System.Numerics.Vector3 velocity)
         {
-            var body = ProjectileBody.Show(LookFor(weaponId), weaponId, NetV2Math.ToUnity(position), NetV2Math.ToUnity(velocity));
+            var body = ProjectileBody.Show(LookFor(weaponId), weaponId, position.ToUnity(), velocity.ToUnity());
             return new View(body);
         }
 
@@ -59,7 +59,7 @@ namespace Shooter.NetV2
             {
                 if (_body != null)
                 {
-                    _body.MoveTo(NetV2Math.ToUnity(position), NetV2Math.ToUnity(velocity));
+                    _body.MoveTo(position.ToUnity(), velocity.ToUnity());
                 }
             }
 
@@ -67,7 +67,7 @@ namespace Shooter.NetV2
             {
                 if (_body != null)
                 {
-                    _body.StickAt(NetV2Math.ToUnity(position));
+                    _body.StickAt(position.ToUnity());
                 }
             }
 

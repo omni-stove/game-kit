@@ -197,14 +197,7 @@ namespace Shooter.NetV2
 
             // Destroy はフレームの終わりまで残り、新しい体と重なって見えるので先に隠す
             previous.gameObject.SetActive(false);
-            if (Application.isPlaying)
-            {
-                Destroy(previous.gameObject);
-            }
-            else
-            {
-                DestroyImmediate(previous.gameObject);
-            }
+            UnityObjects.DestroySafely(previous.gameObject);
 
             Debug.Log(CosmeticLog.RemoteWorn(PlayerId, id, skin != null ? skin.name : null), this);
         }
@@ -243,7 +236,7 @@ namespace Shooter.NetV2
 
         public void Show(RemotePose pose)
         {
-            transform.SetPositionAndRotation(NetV2Math.ToUnity(pose.Position), NetV2Math.YawRotation(pose.Yaw));
+            transform.SetPositionAndRotation(pose.Position.ToUnity(), VectorConversions.YawRotation(pose.Yaw));
             if (pose.Stance != _stance)
             {
                 ApplyStance(pose.Stance);
@@ -351,19 +344,7 @@ namespace Shooter.NetV2
 
         private void OnDestroy()
         {
-            if (_gunMaterial == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                Destroy(_gunMaterial);
-            }
-            else
-            {
-                DestroyImmediate(_gunMaterial);
-            }
+            UnityObjects.DestroySafely(_gunMaterial);
         }
 
         // オフラインの体と同じく足元を軸に傾けるので、置き場を足元に置いて体と同じ傾きで回し、銃の構えは足元からの位置で決める
@@ -448,7 +429,7 @@ namespace Shooter.NetV2
                     foreach (var collider in body.GetComponentsInChildren<Collider>(true))
                     {
                         collider.enabled = false;
-                        DestroyCollider(collider);
+                        UnityObjects.DestroySafely(collider);
                     }
                 }
             }
@@ -458,7 +439,7 @@ namespace Shooter.NetV2
                 body.transform.SetParent(parent, false);
 
                 // 当たりは .fpsmap とサーバーが取るので、見た目に Unity の物理を持たせない
-                DestroyCollider(body.GetComponent<Collider>());
+                UnityObjects.DestroySafely(body.GetComponent<Collider>());
                 var standing = geometry.Standing;
                 body.transform.localScale = new Vector3(geometry.Radius * 2f, standing.Height * 0.5f, geometry.Radius * 2f);
                 body.transform.localPosition = new Vector3(0f, standing.CenterY, 0f);
@@ -466,23 +447,6 @@ namespace Shooter.NetV2
 
             body.name = _bodyName;
             return body.transform;
-        }
-
-        private static void DestroyCollider(Collider collider)
-        {
-            if (collider == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                Destroy(collider);
-            }
-            else
-            {
-                DestroyImmediate(collider);
-            }
         }
 
         private void ApplyStance(PlayerStance stance)

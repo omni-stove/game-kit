@@ -21,6 +21,21 @@ namespace GameKit.Core
             return WorldGeometry.IsFinite(value);
         }
 
+        public static Vector2 Finite(Vector2 value, string paramName)
+        {
+            if (!IsFinite(value))
+            {
+                throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be finite");
+            }
+
+            return value;
+        }
+
+        public static bool IsFinite(Vector2 value)
+        {
+            return IsFinite(value.X) && IsFinite(value.Y);
+        }
+
         public static float NonNegativeFinite(float value, string paramName)
         {
             if (!IsNonNegativeFinite(value))

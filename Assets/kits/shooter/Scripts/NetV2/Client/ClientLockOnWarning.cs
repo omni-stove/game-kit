@@ -2,6 +2,7 @@ using System;
 using System.Numerics;
 using GameKit.Core;
 using GameKit.Net;
+using GameKit.World;
 using Shooter.Core;
 using Shooter.Protocol;
 
@@ -76,7 +77,7 @@ namespace Shooter.NetV2
             }
 
             var bearing = 0f;
-            if (IsFinite(self) && !float.IsNaN(headingDegrees) && !float.IsInfinity(headingDegrees)
+            if (WorldGeometry.IsFinite(self) && WorldGeometry.IsFinite(headingDegrees)
                 && MinimapProjection.TryBearingDegrees(self, Source, out var world))
             {
                 bearing = MinimapProjection.RelativeDegrees(headingDegrees, world);
@@ -90,13 +91,6 @@ namespace Shooter.NetV2
             Stage = LockOnWarningStage.None;
             ProjectileId = LockOnWarningMessage.NoProjectile;
             Source = Vector3.Zero;
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return !float.IsNaN(value.X) && !float.IsInfinity(value.X)
-                && !float.IsNaN(value.Y) && !float.IsInfinity(value.Y)
-                && !float.IsNaN(value.Z) && !float.IsInfinity(value.Z);
         }
     }
 }
