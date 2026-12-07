@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using GameKit.Runtime;
 using RailShooter.Core;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
 namespace RailShooter.Runtime
 {
@@ -313,21 +312,8 @@ namespace RailShooter.Runtime
 
             foreach (var key in gone)
             {
-                Discard(pieces[key].gameObject);
+                UnityObjects.DestroySafely(pieces[key].gameObject);
                 pieces.Remove(key);
-            }
-        }
-
-        private static void Discard(Object made)
-        {
-            // EditMode のテストでは Destroy が使えないので、Play 中でないときは DestroyImmediate で消す。
-            if (Application.isPlaying)
-            {
-                Destroy(made);
-            }
-            else
-            {
-                DestroyImmediate(made);
             }
         }
 

@@ -56,7 +56,7 @@ namespace RailShooter.Core
                 throw new ArgumentNullException(nameof(problems));
             }
 
-            return ContentSourceReader.ReadOr(source, Parse, ViewSpec.Default, (problem, detail) => problems.Add(ContentJson.Describe(problem, detail)));
+            return ContentSourceReader.ReadOr(source, Parse, ViewSpec.Default, Log.Tag, problems);
         }
     }
 }

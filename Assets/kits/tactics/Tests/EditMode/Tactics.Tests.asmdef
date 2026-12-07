@@ -3,6 +3,7 @@
     "rootNamespace": "Tactics.Tests",
     "references": [
         "GameKit.Core",
+        "GameKit.Editor",
         "GameKit.World",
         "GameKit.Runtime",
         "Tactics.Core",

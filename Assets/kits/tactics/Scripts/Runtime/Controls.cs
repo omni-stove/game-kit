@@ -1,13 +1,12 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using Tactics.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using Object = UnityEngine.Object;
 
 namespace Tactics.Runtime
 {
-    // プロジェクト全体の Input Actions を使わないのは、キットを入れたプロジェクトごとに中身が違い、キットの動きを決められないため。
     public sealed class Controls : IDisposable
     {
         public const string MapName = "Tactics";
@@ -19,47 +18,42 @@ namespace Tactics.Runtime
 
         public static readonly IReadOnlyList<string> ActionNames = new[] { CursorAction, ConfirmAction, CancelAction, EndTurnAction, RestartAction };
 
-        private readonly InputActionMap _map;
-        private bool _disposed;
+        private readonly KitControls _controls;
 
         public Controls(InputActionAsset actions, RulesSpec rules)
         {
-            Actions = actions != null ? actions : throw new ArgumentNullException(nameof(actions));
-            if (rules == null)
+            if (actions == null)
             {
-                throw new ArgumentNullException(nameof(rules));
+                throw new ArgumentNullException(nameof(actions));
             }
 
-            _map = actions.FindActionMap(MapName, false)
-                ?? throw new ArgumentException("the input actions have no map '" + MapName + "'", nameof(actions));
-            foreach (var name in ActionNames)
-            {
-                if (_map.FindAction(name, false) == null)
-                {
-                    throw new ArgumentException("the map '" + MapName + "' has no action '" + name + "'", nameof(actions));
-                }
-            }
-
-            Repeat = new CursorRepeat(rules);
+            Repeat = new CursorRepeat(rules ?? throw new ArgumentNullException(nameof(rules)));
+            _controls = new KitControls(actions, MapName, ActionNames);
         }
 
-        public InputActionAsset Actions { get; }
+        private Controls(KitControls controls, RulesSpec rules)
+        {
+            Repeat = new CursorRepeat(rules);
+            _controls = controls;
+        }
+
+        public InputActionAsset Actions => _controls.Actions;
 
         public CursorRepeat Repeat { get; }
 
-        public InputAction Cursor => _map.FindAction(CursorAction, true);
+        public InputAction Cursor => _controls[CursorAction];
 
-        public InputAction Confirm => _map.FindAction(ConfirmAction, true);
+        public InputAction Confirm => _controls[ConfirmAction];
 
-        public InputAction Cancel => _map.FindAction(CancelAction, true);
+        public InputAction Cancel => _controls[CancelAction];
 
-        public InputAction EndTurn => _map.FindAction(EndTurnAction, true);
+        public InputAction EndTurn => _controls[EndTurnAction];
 
-        public InputAction Restart => _map.FindAction(RestartAction, true);
+        public InputAction Restart => _controls[RestartAction];
 
         public static InputActionAsset Parse(string json)
         {
-            return GameKit.Runtime.InputActionsJson.Parse(json);
+            return InputActionsJson.Parse(json);
         }
 
         public static Controls Load(string json, RulesSpec rules)
@@ -69,29 +63,26 @@ namespace Tactics.Runtime
                 throw new ArgumentNullException(nameof(rules));
             }
 
-            var actions = Parse(json);
+            var controls = KitControls.Load(json, MapName, ActionNames);
             try
             {
-                return new Controls(actions, rules);
+                return new Controls(controls, rules);
             }
             catch
             {
-                Destroy(actions);
+                controls.Dispose();
                 throw;
             }
         }
 
         public void Enable()
         {
-            if (!_disposed)
-            {
-                _map.Enable();
-            }
+            _controls.Enable();
         }
 
         public void Disable()
         {
-            _map.Disable();
+            _controls.Disable();
             Repeat.Reset();
         }
 
@@ -127,32 +118,13 @@ namespace Tactics.Runtime
 
         public void Dispose()
         {
-            if (_disposed)
+            if (_controls.IsDisposed)
             {
                 return;
             }
 
-            Disable();
-            _disposed = true;
-            Destroy(Actions);
-        }
-
-        private static void Destroy(Object asset)
-        {
-            if (asset == null)
-            {
-                return;
-            }
-
-            // EditMode のテストでは Destroy が使えないので、Play 中でないときは DestroyImmediate で消す。
-            if (Application.isPlaying)
-            {
-                Object.Destroy(asset);
-            }
-            else
-            {
-                Object.DestroyImmediate(asset);
-            }
+            Repeat.Reset();
+            _controls.Dispose();
         }
     }
 }

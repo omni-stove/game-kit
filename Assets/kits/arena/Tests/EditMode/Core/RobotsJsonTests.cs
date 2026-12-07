@@ -99,6 +99,20 @@ namespace Arena.Core.Tests
             var e = Assert.Throws<TuningJsonException>(() => RobotsJson.Parse(json, _source, PartCatalog.Default));
 
             Assert.That(e.Item, Is.EqualTo("robots[1].id"));
+            Assert.That(e.Message, Does.Contain("id 'a' is used by more than one robot"));
+        }
+
+        [Test]
+        public void TheCatalogKeepsTheOrderAndRefusesNullsAndRepeatedIds()
+        {
+            var bastion = RobotCatalog.Default.Find(RobotCatalog.BastionId);
+            var swift = RobotCatalog.Default.Find(RobotCatalog.SwiftId);
+
+            Assert.That(new RobotCatalog(new[] { swift, bastion }).Robots, Is.EqualTo(new[] { swift, bastion }));
+            Assert.That(new RobotCatalog(Array.Empty<RobotSpec>()).Robots, Is.Empty);
+            Assert.Throws<ArgumentNullException>(() => new RobotCatalog(null));
+            Assert.Throws<ArgumentException>(() => new RobotCatalog(new[] { bastion, null }));
+            Assert.Throws<ArgumentException>(() => new RobotCatalog(new[] { bastion, bastion }));
         }
 
         [Test]

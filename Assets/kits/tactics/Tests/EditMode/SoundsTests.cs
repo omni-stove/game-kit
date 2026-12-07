@@ -19,16 +19,13 @@ namespace Tactics.Tests
         }
 
         [Test]
-        public void AnEmptySetHasNoClipAndPlaysNothing()
+        public void AnEmptySetHasNoClip()
         {
-            var source = Track(new GameObject("Audio")).AddComponent<AudioSource>();
-
             foreach (var sounds in new[] { new Sounds(), new Sounds(null, null, null, null, null, null, null, null, null, null) })
             {
                 foreach (var slot in Slots(sounds))
                 {
                     Assert.That(slot.IsSet, Is.False);
-                    Assert.That(Sounds.Play(source, slot), Is.False, "an empty slot is silent");
                 }
             }
         }
@@ -50,29 +47,6 @@ namespace Tactics.Tests
             {
                 Assert.That(slots[i].Asset, Is.SameAs(clips[i]), "slot " + i);
             }
-        }
-
-        [Test]
-        public void ASetClipIsPlayedOnTheSource()
-        {
-            var source = Track(new GameObject("Audio")).AddComponent<AudioSource>();
-            var sounds = new Sounds(confirm: Clip("Confirm"));
-
-            Assert.That(Sounds.Play(source, sounds.Confirm), Is.True);
-            Assert.That(Sounds.Play(source, sounds.Cancel), Is.False, "the unset cancel slot stays silent");
-        }
-
-        [Test]
-        public void NoSourceOrADestroyedClipPlaysNothing()
-        {
-            var source = Track(new GameObject("Audio")).AddComponent<AudioSource>();
-            var clip = AudioClip.Create("Gone", 441, 1, 44100, false);
-            var sounds = new Sounds(won: clip, lost: Clip("Lost"));
-            Object.DestroyImmediate(clip);
-
-            Assert.That(sounds.Won.IsSet, Is.False);
-            Assert.That(Sounds.Play(source, sounds.Won), Is.False);
-            Assert.That(Sounds.Play(null, sounds.Lost), Is.False);
         }
 
         private static List<AssetOverride<AudioClip>> Slots(Sounds sounds)

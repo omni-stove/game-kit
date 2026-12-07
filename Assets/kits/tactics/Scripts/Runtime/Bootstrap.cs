@@ -69,8 +69,13 @@ namespace Tactics.Runtime
         public bool IsReady => Game != null && Controls != null;
 
         // 欄に入れた JSON。空の欄は Play の始めにキットの Resources/Tactics のファイルで埋める。
-        public DataFiles Data => new DataFiles(
-            _rules.Asset, _terrain.Asset, _units.Asset, _ai.Asset, _map.Asset, _inputActions.Asset);
+        public DataFileSet Data => ResourcePaths.EmptyData()
+            .Set(ResourcePaths.RulesFile, _rules.Asset)
+            .Set(ResourcePaths.TerrainFile, _terrain.Asset)
+            .Set(ResourcePaths.UnitsFile, _units.Asset)
+            .Set(ResourcePaths.AiFile, _ai.Asset)
+            .Set(ResourcePaths.MapFile, _map.Asset)
+            .Set(ResourcePaths.InputActionsFile, _inputActions.Asset);
 
         public void Wire(BoardStage stage, Camera camera)
         {
@@ -79,14 +84,15 @@ namespace Tactics.Runtime
         }
 
         // シーンビルダーがキットの外の JSON を欄に入れる口。Play の Awake はここで入れたファイルを読む。
-        public void UseData(DataFiles data)
+        public void UseData(DataFileSet data)
         {
-            _rules = data.Rules;
-            _terrain = data.Terrain;
-            _units = data.Units;
-            _ai = data.Ai;
-            _map = data.Map;
-            _inputActions = data.InputActions;
+            data = data ?? ResourcePaths.EmptyData();
+            _rules = data[ResourcePaths.RulesFile];
+            _terrain = data[ResourcePaths.TerrainFile];
+            _units = data[ResourcePaths.UnitsFile];
+            _ai = data[ResourcePaths.AiFile];
+            _map = data[ResourcePaths.MapFile];
+            _inputActions = data[ResourcePaths.InputActionsFile];
         }
 
         // シーンの組み立てと Play で同じ読み方をするよう、読む元を差し替えの参照か Resources から決めるところまでをここに置く。
@@ -94,22 +100,33 @@ namespace Tactics.Runtime
             TextAsset rules, TextAsset terrain, TextAsset units, TextAsset ai, TextAsset map, ICollection<string> problems)
         {
             return ContentJson.Read(
-                Source(rules, ResourcePaths.RulesPath),
-                Source(terrain, ResourcePaths.TerrainPath),
-                Source(units, ResourcePaths.UnitsPath),
-                Source(ai, ResourcePaths.AiPath),
-                Source(map, ResourcePaths.MapPath),
+                KitDataPaths.Source(rules, ResourcePaths.RulesPath),
+                KitDataPaths.Source(terrain, ResourcePaths.TerrainPath),
+                KitDataPaths.Source(units, ResourcePaths.UnitsPath),
+                KitDataPaths.Source(ai, ResourcePaths.AiPath),
+                KitDataPaths.Source(map, ResourcePaths.MapPath),
                 problems);
         }
 
-        public static Content LoadContent(DataFiles data, ICollection<string> problems)
+        public static Content LoadContent(DataFileSet data, ICollection<string> problems)
         {
-            return LoadContent(data.Rules, data.Terrain, data.Units, data.Ai, data.Map, problems);
+            if (data == null)
+            {
+                throw new ArgumentNullException(nameof(data));
+            }
+
+            return LoadContent(
+                data[ResourcePaths.RulesFile],
+                data[ResourcePaths.TerrainFile],
+                data[ResourcePaths.UnitsFile],
+                data[ResourcePaths.AiFile],
+                data[ResourcePaths.MapFile],
+                problems);
         }
 
         public static Content LoadContentFromResources(ICollection<string> problems)
         {
-            return LoadContent(DataFiles.Kit, problems);
+            return LoadContent(ResourcePaths.KitData, problems);
         }
 
         // 盤の中心 (center) から rules の cameraOffset だけ離して置き、中心を向かせる。シーンの組み立てと Play で同じ置き方にするため。
@@ -218,11 +235,6 @@ namespace Tactics.Runtime
             }
         }
 
-        private static GameKit.Core.ContentSource Source(TextAsset asset, string resourcePath)
-        {
-            return asset != null ? new GameKit.Core.ContentSource(asset.text, asset.name) : new GameKit.Core.ContentSource(null, "Resources/" + resourcePath + ".json");
-        }
-
         private void Command(Command command)
         {
             if (!Commander.Handle(command))
@@ -233,12 +245,12 @@ namespace Tactics.Runtime
             switch (command.Kind)
             {
                 case CommandKind.Confirm:
-                    Sounds.Play(_audio, _sounds.Confirm);
+                    _sounds.Confirm.Play(_audio);
                     break;
                 case CommandKind.Cancel:
                     // 取り消しは UnitMoved を出さないので、歩きの途中なら打ち切り、Sync で元のマスへ置き直させる。
                     _stage.StopAnimating();
-                    Sounds.Play(_audio, _sounds.Cancel);
+                    _sounds.Cancel.Play(_audio);
                     break;
             }
         }
@@ -281,14 +293,14 @@ namespace Tactics.Runtime
         private void Awake()
         {
             var problems = new List<string>();
-            var data = Data.WithKitFiles();
+            var data = Data.WithResources(ResourcePaths.Folder);
             var content = LoadContent(data, problems);
             foreach (var problem in problems)
             {
                 Debug.LogError(problem);
             }
 
-            var input = data.InputActions;
+            var input = data[ResourcePaths.InputActionsFile];
             if (input == null)
             {
                 Debug.LogError($"{Log.Tag} no input actions at Resources/{ResourcePaths.InputActionsPath}.json; the game cannot be played");
@@ -353,16 +365,7 @@ namespace Tactics.Runtime
             if (_stage != null)
             {
                 Debug.LogWarning($"{Log.Tag} the stage in the scene does not match the map; rebuilding it for this play (rerun the scene builder to keep it)");
-
-                // EditMode のテストでは Destroy が使えないので、Play 中でないときは DestroyImmediate で消す。
-                if (Application.isPlaying)
-                {
-                    Destroy(_stage.gameObject);
-                }
-                else
-                {
-                    DestroyImmediate(_stage.gameObject);
-                }
+                UnityObjects.DestroySafely(_stage.gameObject);
             }
 
             _stage = BoardStage.Create(Game, _look);
@@ -435,35 +438,35 @@ namespace Tactics.Runtime
                 _enemyWait = Content.Rules.EnemyStepSeconds;
             }
 
-            Sounds.Play(_audio, _sounds.TurnStarted);
+            _sounds.TurnStarted.Play(_audio);
             Debug.Log(Log.TurnStarted(turn, phase == Phase.Player ? Faction.Player : Faction.Enemy));
         }
 
         private void OnUnitMoved(Unit unit, IReadOnlyList<Cell> path)
         {
             _stage.Walk(unit, path);
-            Sounds.Play(_audio, _sounds.Move);
+            _sounds.Move.Play(_audio);
         }
 
         private void OnUnitAttacked(Strike strike)
         {
-            Sounds.Play(_audio, _sounds.Attack);
+            _sounds.Attack.Play(_audio);
             if (strike.Damage > 0)
             {
-                Sounds.Play(_audio, _sounds.Hit);
+                _sounds.Hit.Play(_audio);
             }
         }
 
         private void OnUnitKilled(Unit unit)
         {
-            Sounds.Play(_audio, _sounds.Killed);
+            _sounds.Killed.Play(_audio);
             Debug.Log(Log.UnitDefeated(Game.Turn, unit.Team, unit.Kind.Id, unit.Cell));
         }
 
         private void OnEnded(Outcome outcome)
         {
             _showDirty = true;
-            Sounds.Play(_audio, outcome == Outcome.Won ? _sounds.Won : _sounds.Lost);
+            (outcome == Outcome.Won ? _sounds.Won : _sounds.Lost).Play(_audio);
             var winner = outcome == Outcome.Won ? Faction.Player : Faction.Enemy;
             Debug.Log(Log.Ended(Game.Turn, winner, outcome == Outcome.TurnLimit));
         }
@@ -471,7 +474,7 @@ namespace Tactics.Runtime
         private void OnCursorMoved(Cell cell)
         {
             _showDirty = true;
-            Sounds.Play(_audio, _sounds.Cursor);
+            _sounds.Cursor.Play(_audio);
         }
 
         private void OnModeChanged(CommanderMode mode)

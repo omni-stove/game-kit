@@ -58,6 +58,31 @@ namespace Arena.Core.Tests
             Assert.That(editor.Owned.Loadout.Frame, Is.EqualTo(PartCatalog.SturdyFrameId), "nothing is kept until confirmed");
         }
 
+        [TestCase(1, "frame.extra.a")]
+        [TestCase(-1, "frame.extra.b")]
+        public void CyclingFromAPartNotInTheChoicesStartsAtTheEndTheStepComesFrom(int step, string expected)
+        {
+            var catalog = new PartCatalog(new[] { new PartSpec(PartSlot.Frame, "frame.extra.a"), new PartSpec(PartSlot.Frame, "frame.extra.b") });
+            var owned = OwnedParts.Starter.WithPart("frame.extra.a").WithPart("frame.extra.b");
+            var editor = new LoadoutEditor(owned, catalog);
+
+            Assert.That(editor.Cycle(step), Is.True);
+            Assert.That(editor.Draft.Frame, Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void CyclingASlotWithNoOwnedChoicesChangesNothing()
+        {
+            var catalog = new PartCatalog(new[] { PartCatalog.Default.Find(PartCatalog.SturdyFrameId) });
+            var editor = new LoadoutEditor(OwnedParts.Starter, catalog);
+            editor.SelectSlot(PartSlot.Legs);
+
+            Assert.That(editor.Choices, Is.Empty);
+            Assert.That(editor.Cycle(1), Is.False);
+            Assert.That(editor.Cycle(-1), Is.False);
+            Assert.That(editor.Draft, Is.SameAs(OwnedParts.Starter.Loadout));
+        }
+
         [Test]
         public void MovingTheSlotWrapsAtBothEnds()
         {
@@ -69,6 +94,8 @@ namespace Arena.Core.Tests
             Assert.That(editor.SelectedSlot, Is.EqualTo(PartSlot.Frame));
             editor.MoveSlot(7);
             Assert.That(editor.SelectedSlot, Is.EqualTo(PartSlot.Gun));
+            editor.MoveSlot(-8);
+            Assert.That(editor.SelectedSlot, Is.EqualTo(PartSlot.Pod));
             Assert.Throws<ArgumentOutOfRangeException>(() => editor.SelectSlot((PartSlot)99));
         }
 

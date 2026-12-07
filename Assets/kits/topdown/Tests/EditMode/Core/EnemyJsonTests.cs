@@ -8,6 +8,8 @@ namespace TopDown.Core.Tests
     {
         private const string _source = "enemies.json";
 
+        private static readonly EnemySpec[] _nullKind = { null };
+
         [Test]
         public void EveryItemWrittenIsRead()
         {
@@ -118,6 +120,42 @@ namespace TopDown.Core.Tests
 
             Assert.That(e.Item, Is.EqualTo(item));
             Assert.That(e.SourceName, Is.EqualTo(_source));
+        }
+
+        [TestCase("{ \"enemies\": [ { \"id\": \"a\" }, { \"id\": \"a\" } ] }", "enemies[1].id", "a")]
+        [TestCase("{ \"enemies\": [ { \"id\": \"a\" }, { \"id\": \"b\" }, { \"id\": \" b \" } ] }", "enemies[2].id", "b")]
+        public void ASecondKindWithTheSameIdIsRefusedWhereItIsWritten(string json, string item, string id)
+        {
+            var e = Assert.Throws<TuningJsonException>(() => EnemyJson.Parse(json, _source));
+
+            Assert.That(e.Item, Is.EqualTo(item));
+            Assert.That(e.Message, Does.Contain("id '" + id + "' is used by more than one enemy kind"));
+        }
+
+        [Test]
+        public void LeftOutEnemiesAreTheDefaultKindsAndAnEmptyListIsNoKinds()
+        {
+            Assert.That(EnemyJson.Parse("{}", _source), Is.SameAs(EnemyCatalog.Default));
+            Assert.That(EnemyJson.Parse("{ \"enemies\": [] }", _source).Kinds, Is.Empty);
+        }
+
+        [Test]
+        public void TheCatalogFindsKindsByIdInTheirOrderAndRefusesRepeats()
+        {
+            var catalog = new EnemyCatalog(new[] { new EnemySpec("b"), new EnemySpec("a") });
+
+            Assert.That(catalog.Kinds[0].Id, Is.EqualTo("b"));
+            Assert.That(catalog.Kinds[1].Id, Is.EqualTo("a"));
+            Assert.That(catalog.Find("a"), Is.SameAs(catalog.Kinds[1]));
+            Assert.That(catalog.Contains("a"), Is.True);
+            Assert.That(catalog.Contains("c"), Is.False);
+            Assert.That(catalog.Contains(null), Is.False);
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => catalog.Find("c"));
+            Assert.Throws<System.ArgumentNullException>(() => catalog.Find(null));
+            Assert.Throws<System.ArgumentNullException>(() => new EnemyCatalog(null));
+            Assert.Throws<System.ArgumentException>(() => new EnemyCatalog(new[] { new EnemySpec("a"), new EnemySpec("a") }));
+            Assert.Throws<System.ArgumentException>(() => new EnemyCatalog(_nullKind));
+            Assert.That(new EnemyCatalog(System.Array.Empty<EnemySpec>()).Kinds, Is.Empty);
         }
     }
 }

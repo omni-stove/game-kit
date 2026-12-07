@@ -22,10 +22,11 @@ namespace Arena.Samples.Demo.Tests
         {
             var files = DemoSceneBuilder.LoadFiles();
 
-            var assets = new[] { files.Tuning, files.Parts, files.Robots, files.Stages, files.Behaviors, files.Starter, files.Tournament, files.InputActions };
+            var assets = ResourcePaths.DataFiles.Select(name => files[name]).ToArray();
+            Assert.That(files.Names, Is.EqualTo(ResourcePaths.DataFiles));
             Assert.That(assets, Has.All.Not.Null);
             Assert.That(assets, Is.Unique);
-            Assert.That(files.Parts, Is.Not.SameAs(Resources.Load<TextAsset>(ResourcePaths.PartsPath)), "the kit files stay where they are");
+            Assert.That(files[ResourcePaths.PartsFile], Is.Not.SameAs(Resources.Load<TextAsset>(ResourcePaths.PartsPath)), "the kit files stay where they are");
             Assert.That(DemoSceneBuilder.ResourcesFolder, Is.Not.EqualTo(ResourcePaths.Folder));
         }
 
@@ -81,18 +82,21 @@ namespace Arena.Samples.Demo.Tests
             var files = DemoSceneBuilder.LoadFiles();
             var content = DemoSceneBuilder.LoadContent();
 
-            var tournament = TournamentJson.Parse(files.Tournament.text, files.Tournament.name, content);
+            var tournamentFile = files[ResourcePaths.TournamentFile];
+            var starterFile = files[ResourcePaths.StarterFile];
+
+            var tournament = TournamentJson.Parse(tournamentFile.text, tournamentFile.name, content);
 
             Assert.That(tournament.Rounds.Select(r => r.RobotId), Is.EqualTo(RoundRobotIds));
             Assert.That(tournament.Rounds[1].RewardPartId, Is.EqualTo(SeekerGunId));
-            Assert.That(OwnedPartsJson.ParseStarter(files.Starter.text, files.Starter.name, content.Parts).Owns(SeekerGunId), Is.False,
+            Assert.That(OwnedPartsJson.ParseStarter(starterFile.text, starterFile.name, content.Parts).Owns(SeekerGunId), Is.False,
                 "the new part is won, not owned from the start");
         }
 
         [Test]
         public void TheSampleInputActionsDriveTheKitControls()
         {
-            using (var controls = Controls.Load(DemoSceneBuilder.LoadFiles().InputActions.text))
+            using (var controls = Controls.Load(DemoSceneBuilder.LoadFiles()[ResourcePaths.InputActionsFile].text))
             {
                 Assert.That(controls.Actions.name, Is.EqualTo("ArenaDemoInput"));
             }

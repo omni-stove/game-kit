@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace RailShooter.Core
 {
@@ -26,7 +27,7 @@ namespace RailShooter.Core
                 throw new ArgumentException("id must not be empty", nameof(id));
             }
 
-            if (!IsFinite(offset.X) || !IsFinite(offset.Y) || !IsFinite(offset.Z))
+            if (!WorldGeometry.IsFinite(offset))
             {
                 throw new ArgumentException("offset must be finite", nameof(offset));
             }
@@ -54,10 +55,5 @@ namespace RailShooter.Core
         public Gun Gun { get; }
 
         public string VisualId { get; }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
-        }
     }
 }

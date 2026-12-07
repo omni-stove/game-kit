@@ -1,6 +1,4 @@
-using System;
 using System.Collections.Generic;
-using System.Numerics;
 using GameKit.Core;
 
 namespace RailShooter.Core
@@ -26,17 +24,7 @@ namespace RailShooter.Core
         {
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
             {
-                var paths = SpecJsonReader.ReadList(fields, PathsItem, PathItemNames, ReadPath) ?? new List<RailPath>();
-
-                var ids = new HashSet<string>(StringComparer.Ordinal);
-                for (var i = 0; i < paths.Count; i++)
-                {
-                    if (!ids.Add(paths[i].Id))
-                    {
-                        throw fields.Rejected(fields.ElementPath(PathsItem, i) + "." + IdItem, "id '" + paths[i].Id + "' is used by more than one path");
-                    }
-                }
-
+                var paths = SpecJsonReader.ReadUniqueList(fields, PathsItem, IdItem, PathItemNames, ReadPath, path => path.Id, "path", MissingList.Empty);
                 return SpecJsonReader.Build(fields, ItemNames, () => new PathCatalog(paths));
             });
         }
@@ -47,13 +35,7 @@ namespace RailShooter.Core
             fields.Require(PointsItem);
             fields.Require(SpeedsItem);
 
-            var pointNodes = fields.Array(PointsItem);
-            var points = new List<Vector3>(pointNodes.Count);
-            for (var i = 0; i < pointNodes.Count; i++)
-            {
-                points.Add(ToPoint(fields, fields.ElementPath(PointsItem, i), pointNodes[i]));
-            }
-
+            var points = fields.ReadVector3List(PointsItem);
             var speedNodes = fields.Array(SpeedsItem);
             var speeds = new List<float>(speedNodes.Count);
             for (var i = 0; i < speedNodes.Count; i++)
@@ -62,19 +44,6 @@ namespace RailShooter.Core
             }
 
             return new RailPath(id, points, speeds);
-        }
-
-        private static Vector3 ToPoint(ServerDataJson.Fields fields, string item, JsonNode node)
-        {
-            if (node.Kind != JsonNodeKind.Array || node.Elements.Count != 3)
-            {
-                throw fields.Invalid(item, node, "must be an array of 3 numbers (x, y, z), but is " + node.Describe());
-            }
-
-            return new Vector3(
-                fields.ToFloat(item + "[0]", node.Elements[0]),
-                fields.ToFloat(item + "[1]", node.Elements[1]),
-                fields.ToFloat(item + "[2]", node.Elements[2]));
         }
     }
 }

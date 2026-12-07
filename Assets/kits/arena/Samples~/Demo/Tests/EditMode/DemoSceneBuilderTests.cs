@@ -69,15 +69,13 @@ namespace Arena.Samples.Demo.Tests
 
             var bootstrap = DemoSceneBuilder.PopulateScene(_scene);
 
-            Assert.That(bootstrap.Files.Tuning, Is.SameAs(files.Tuning));
-            Assert.That(bootstrap.Files.Parts, Is.SameAs(files.Parts));
-            Assert.That(bootstrap.Files.Robots, Is.SameAs(files.Robots));
-            Assert.That(bootstrap.Files.Stages, Is.SameAs(files.Stages));
-            Assert.That(bootstrap.Files.Behaviors, Is.SameAs(files.Behaviors));
-            Assert.That(bootstrap.Files.Starter, Is.SameAs(files.Starter));
-            Assert.That(bootstrap.Files.Tournament, Is.SameAs(files.Tournament));
-            Assert.That(bootstrap.Files.InputActions, Is.SameAs(files.InputActions));
-            Assert.That(bootstrap.ResolveInputActions(), Is.SameAs(files.InputActions));
+            var kept = bootstrap.Files;
+            foreach (var name in ResourcePaths.DataFiles)
+            {
+                Assert.That(kept[name], Is.SameAs(files[name]), name);
+            }
+
+            Assert.That(bootstrap.ResolveInputActions(), Is.SameAs(files[ResourcePaths.InputActionsFile]));
             Assert.That(bootstrap.PartsSlot, Is.EqualTo(DemoSceneBuilder.PartsSlot).And.Not.EqualTo(OwnedPartsJson.DefaultSlot));
             Assert.That(bootstrap.ProgressSlot, Is.EqualTo(DemoSceneBuilder.ProgressSlot).And.Not.EqualTo(TournamentJson.DefaultSlot));
             Assert.That(_scene.GetRootGameObjects(), Has.Some.Matches<GameObject>(root => root.GetComponent<LoadoutScreen>() != null));

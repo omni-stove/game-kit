@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using RailShooter.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using Object = UnityEngine.Object;
 
 namespace RailShooter.Runtime
 {
@@ -24,73 +24,51 @@ namespace RailShooter.Runtime
             MoveAction, AimAction, ShotAction, RollAction, BoostAction, BrakeAction, RestartAction,
         };
 
-        private readonly InputActionMap _map;
-        private bool _disposed;
+        private readonly KitControls _controls;
 
         public Controls(InputActionAsset actions)
+            : this(new KitControls(actions, MapName, ActionNames))
         {
-            Actions = actions != null ? actions : throw new ArgumentNullException(nameof(actions));
-            _map = actions.FindActionMap(MapName, false)
-                ?? throw new ArgumentException("the input actions have no map '" + MapName + "'", nameof(actions));
-            foreach (var name in ActionNames)
-            {
-                if (_map.FindAction(name, false) == null)
-                {
-                    throw new ArgumentException("the map '" + MapName + "' has no action '" + name + "'", nameof(actions));
-                }
-            }
         }
 
-        public InputActionAsset Actions { get; }
-
-        public InputAction Move => _map.FindAction(MoveAction, true);
-
-        public InputAction Aim => _map.FindAction(AimAction, true);
-
-        public InputAction Shot => _map.FindAction(ShotAction, true);
-
-        public InputAction Roll => _map.FindAction(RollAction, true);
-
-        public InputAction Boost => _map.FindAction(BoostAction, true);
-
-        public InputAction Brake => _map.FindAction(BrakeAction, true);
-
-        public InputAction Restart => _map.FindAction(RestartAction, true);
-
-        public static InputActionAsset Parse(string json)
+        private Controls(KitControls controls)
         {
-            return GameKit.Runtime.InputActionsJson.Parse(json);
+            _controls = controls;
         }
+
+        public InputActionAsset Actions => _controls.Actions;
+
+        public InputAction Move => _controls.Find(MoveAction);
+
+        public InputAction Aim => _controls.Find(AimAction);
+
+        public InputAction Shot => _controls.Find(ShotAction);
+
+        public InputAction Roll => _controls.Find(RollAction);
+
+        public InputAction Boost => _controls.Find(BoostAction);
+
+        public InputAction Brake => _controls.Find(BrakeAction);
+
+        public InputAction Restart => _controls.Find(RestartAction);
+
+        // 今の照準の値がマウスの動いた量 (そのフレームだけの量) か。スティックやキーは押している間ずっと同じ速さの値になる。
+        public bool AimIsMouseDelta => Aim.activeControl != null && Aim.activeControl.device is Mouse;
 
         public static Controls Load(string json)
         {
-            var actions = Parse(json);
-            try
-            {
-                return new Controls(actions);
-            }
-            catch
-            {
-                Destroy(actions);
-                throw;
-            }
+            return new Controls(KitControls.Load(json, MapName, ActionNames));
         }
 
         public void Enable()
         {
-            if (!_disposed)
-            {
-                _map.Enable();
-            }
+            _controls.Enable();
         }
 
         public void Disable()
         {
-            _map.Disable();
+            _controls.Disable();
         }
-
-        // 今の照準の値がマウスの動いた量 (そのフレームだけの量) か。スティックやキーは押している間ずっと同じ速さの値になる。
-        public bool AimIsMouseDelta => Aim.activeControl != null && Aim.activeControl.device is Mouse;
 
         // 長さ 1 に切る前の照準の値。マウスの動いた量を欠かさず溜めるために使う。
         public System.Numerics.Vector2 ReadAimRaw()
@@ -112,14 +90,7 @@ namespace RailShooter.Runtime
 
         public void Dispose()
         {
-            if (_disposed)
-            {
-                return;
-            }
-
-            Disable();
-            _disposed = true;
-            Destroy(Actions);
+            _controls.Dispose();
         }
 
         // 割り当ての処理 (processors) の書き誤りで NaN が来ても、InputFrame が断って 1 歩も進まなくならないよう 0 にする。
@@ -128,24 +99,6 @@ namespace RailShooter.Runtime
             return float.IsNaN(value.x) || float.IsNaN(value.y) || float.IsInfinity(value.x) || float.IsInfinity(value.y)
                 ? System.Numerics.Vector2.Zero
                 : new System.Numerics.Vector2(value.x, value.y);
-        }
-
-        private static void Destroy(Object asset)
-        {
-            if (asset == null)
-            {
-                return;
-            }
-
-            // EditMode のテストでは Destroy が使えないので、Play 中でないときは DestroyImmediate で消す。
-            if (Application.isPlaying)
-            {
-                Object.Destroy(asset);
-            }
-            else
-            {
-                Object.DestroyImmediate(asset);
-            }
         }
     }
 }

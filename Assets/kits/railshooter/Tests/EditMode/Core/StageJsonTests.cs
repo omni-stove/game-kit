@@ -59,6 +59,25 @@ namespace RailShooter.Core.Tests
             Assert.That(e.SourceName, Is.EqualTo("stages.json"));
         }
 
+        [Test]
+        public void TheRefusalsNameTheRepeatedIdAndTheBadOffset()
+        {
+            var repeated = Assert.Throws<TuningJsonException>(() => Parse("{'stages':[{'id':'s','pathId':'p'},{'id':'s','pathId':'p'}]}"));
+            var shortOffset = Assert.Throws<TuningJsonException>(() => Parse("{'stages':[{'id':'s','pathId':'p','rings':[{'at':5,'offset':[1]}]}]}"));
+
+            Assert.That(repeated.Message, Does.Contain("id 's' is used by more than one stage"));
+            Assert.That(shortOffset.Item, Is.EqualTo("stages[0].rings[0].offset"));
+            Assert.That(shortOffset.Message, Does.Contain("must be an array of 2 numbers (x, y)"));
+        }
+
+        [Test]
+        public void AnUnwrittenOffsetIsTheMiddleOfThePath()
+        {
+            var stage = Parse("{'stages':[{'id':'s','pathId':'p','rings':[{'at':5}]}]}").Find("s");
+
+            Assert.That(stage.Rings[0].Offset, Is.EqualTo(System.Numerics.Vector2.Zero));
+        }
+
         private static StageCatalog Parse(string json)
         {
             return StageJson.Parse(json.Replace('\'', '"'), "stages.json");

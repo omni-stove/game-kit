@@ -77,6 +77,7 @@ namespace Arena.Tests
 
             Assert.DoesNotThrow(controls.Dispose);
             Assert.DoesNotThrow(controls.Enable);
+            Assert.DoesNotThrow(controls.Disable);
         }
     }
 }

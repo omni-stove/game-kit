@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using GameKit.Core;
 
@@ -29,22 +28,9 @@ namespace Arena.Core
         {
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
             {
-                var parts = SpecJsonReader.ReadList(fields, PartsItem, PartItemNames, ReadPart);
-                if (parts == null)
-                {
-                    return PartCatalog.Default;
-                }
-
-                var ids = new HashSet<string>(StringComparer.Ordinal);
-                for (var i = 0; i < parts.Count; i++)
-                {
-                    if (!ids.Add(parts[i].Id))
-                    {
-                        throw fields.Rejected(fields.ElementPath(PartsItem, i) + "." + IdItem, "id '" + parts[i].Id + "' is used by more than one part");
-                    }
-                }
-
-                return new PartCatalog(parts);
+                var parts = SpecJsonReader.ReadUniqueList(
+                    fields, PartsItem, IdItem, PartItemNames, ReadPart, part => part.Id, "part", MissingList.UseDefault);
+                return parts == null ? PartCatalog.Default : new PartCatalog(parts);
             });
         }
 

@@ -160,8 +160,8 @@ namespace Arena.Core.Tests
             Assert.That(missing, Is.SameAs(Tournament.Default));
             Assert.That(broken, Is.SameAs(OwnedParts.Starter));
             Assert.That(problems, Has.Count.EqualTo(2));
-            Assert.That(problems[0], Is.EqualTo(Log.SourceMissing("Resources/Arena/tournament.json")));
-            Assert.That(problems[1], Does.StartWith(Log.Tag).And.Contain("starter.json"));
+            Assert.That(problems[0], Is.EqualTo("[Arena] no 'Resources/Arena/tournament.json' was found; using the built-in defaults"));
+            Assert.That(problems[1], Does.StartWith(Log.Tag + " ").And.Contain("starter.json").And.EndWith("; using the built-in defaults"));
         }
 
         [Test]

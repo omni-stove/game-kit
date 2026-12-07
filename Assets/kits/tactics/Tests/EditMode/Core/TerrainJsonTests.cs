@@ -52,6 +52,14 @@ namespace Tactics.Core.Tests
             Assert.That(e.SourceName, Is.EqualTo(_source));
         }
 
+        [Test]
+        public void ARepeatedIdIsNamedInTheMessage()
+        {
+            var e = Assert.Throws<TuningJsonException>(() => TerrainJson.Parse("{ \"terrain\": [ { \"id\": \"a\" }, { \"id\": \"a\" } ] }", _source));
+
+            Assert.That(e.Message, Does.Contain("id 'a' is used by more than one terrain"));
+        }
+
         [TestCase("{")]
         [TestCase("{ \"terrain\": [ { \"id\": \"a\" } }")]
         [TestCase("[]")]

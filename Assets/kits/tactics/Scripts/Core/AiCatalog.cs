@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
+using GameKit.Core;
 
 namespace Tactics.Core
 {
@@ -9,7 +9,7 @@ namespace Tactics.Core
         public const string AggressiveId = "aggressive";
         public const string DefensiveId = "defensive";
 
-        private readonly Dictionary<string, AiSpec> _byId = new Dictionary<string, AiSpec>(StringComparer.Ordinal);
+        private readonly IdTable<AiSpec> _table;
 
         public static readonly AiCatalog Default = new AiCatalog(new[]
         {
@@ -17,6 +17,7 @@ namespace Tactics.Core
             new AiSpec(DefensiveId, damageWeight: 1f, killWeight: 8f, dangerWeight: 1.5f, approachWeight: 0.3f, waitUntilInRange: true),
         });
 
+        // 空の一覧も受ける。種類が使う AI が無いことは、ファイルをまたいで Content が断る。
         public AiCatalog(IEnumerable<AiSpec> profiles)
         {
             if (profiles == null)
@@ -24,45 +25,19 @@ namespace Tactics.Core
                 throw new ArgumentNullException(nameof(profiles));
             }
 
-            var list = new List<AiSpec>();
-            foreach (var profile in profiles)
-            {
-                if (profile == null)
-                {
-                    throw new ArgumentException("profiles must not contain null", nameof(profiles));
-                }
-
-                if (!_byId.TryAdd(profile.Id, profile))
-                {
-                    throw new ArgumentException("ai id '" + profile.Id + "' is used by more than one profile", nameof(profiles));
-                }
-
-                list.Add(profile);
-            }
-
-            Profiles = new ReadOnlyCollection<AiSpec>(list);
+            _table = new IdTable<AiSpec>(new List<AiSpec>(profiles), profile => profile.Id, "ai profiles", allowEmpty: true);
         }
 
-        public IReadOnlyList<AiSpec> Profiles { get; }
+        public IReadOnlyList<AiSpec> Profiles => _table.Items;
 
         public bool Contains(string id)
         {
-            return id != null && _byId.ContainsKey(id);
+            return _table.Contains(id);
         }
 
         public AiSpec Find(string id)
         {
-            if (id == null)
-            {
-                throw new ArgumentNullException(nameof(id));
-            }
-
-            if (!_byId.TryGetValue(id, out var profile))
-            {
-                throw new ArgumentOutOfRangeException(nameof(id), id, "no ai profile with this id");
-            }
-
-            return profile;
+            return _table.Find(id);
         }
     }
 }
