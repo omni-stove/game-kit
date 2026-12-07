@@ -4,7 +4,7 @@ using GameKit.Core;
 
 namespace Shooter.Core
 {
-    public sealed class GuardianRespawn : IRespawnPolicy
+    public sealed class GuardianRespawn : IRespawnPolicy, ISideLeaders
     {
         private readonly IRespawnPolicy _inner;
         private readonly Dictionary<Side, int> _leaders = new Dictionary<Side, int>();
