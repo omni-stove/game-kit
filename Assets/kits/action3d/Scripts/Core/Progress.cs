@@ -26,13 +26,13 @@ namespace Action3D.Core
             var sortedStars = new SortedSet<string>(StringComparer.Ordinal);
             foreach (var star in stars)
             {
-                sortedStars.Add(Ids.Required(star, nameof(stars)));
+                sortedStars.Add(SpecLists.Id(star, nameof(stars)));
             }
 
             var sortedCoins = new SortedDictionary<string, int>(StringComparer.Ordinal);
             foreach (var pair in bestCoins)
             {
-                sortedCoins[Ids.Required(pair.Key, nameof(bestCoins))] = SpecGuard.NonNegative(pair.Value, nameof(bestCoins));
+                sortedCoins[SpecLists.Id(pair.Key, nameof(bestCoins))] = SpecGuard.NonNegative(pair.Value, nameof(bestCoins));
             }
 
             Stars = new ReadOnlyCollection<string>(new List<string>(sortedStars));

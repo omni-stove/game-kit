@@ -26,7 +26,7 @@ namespace Action3D.Core
             string nameKey = null,
             string visualId = null)
         {
-            Id = Ids.Required(id, nameof(id));
+            Id = SpecLists.Id(id, nameof(id));
             NameKey = SpecGuard.NameKey(nameKey);
             VisualId = SpecGuard.ReferenceId(visualId);
             Start = start;

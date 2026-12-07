@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Action3D.Core
 {
@@ -25,7 +26,7 @@ namespace Action3D.Core
         public Player(Spec spec, Vector3 feet, float facing = 0f)
         {
             Spec = spec ?? throw new ArgumentNullException(nameof(spec));
-            if (!Aabb.IsFinite(feet))
+            if (!WorldGeometry.IsFinite(feet))
             {
                 throw new ArgumentOutOfRangeException(nameof(feet), feet, "feet must be finite");
             }
@@ -107,7 +108,7 @@ namespace Action3D.Core
 
         public void Place(Vector3 feet)
         {
-            if (!Aabb.IsFinite(feet))
+            if (!WorldGeometry.IsFinite(feet))
             {
                 throw new ArgumentOutOfRangeException(nameof(feet), feet, "feet must be finite");
             }
@@ -146,7 +147,7 @@ namespace Action3D.Core
         // 水平の動きを向きと速さで持つので、はじかれる向きを向かせる。
         public void Knock(Vector3 away, float speed, float verticalSpeed, float lockSeconds)
         {
-            if (!Aabb.IsFinite(away))
+            if (!WorldGeometry.IsFinite(away))
             {
                 throw new ArgumentOutOfRangeException(nameof(away), away, "away must be finite");
             }

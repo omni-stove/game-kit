@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Action3D.Core
 {
@@ -18,7 +19,7 @@ namespace Action3D.Core
                 throw new ArgumentNullException(nameof(stage));
             }
 
-            if (!Aabb.IsFinite(delta))
+            if (!WorldGeometry.IsFinite(delta))
             {
                 throw new ArgumentOutOfRangeException(nameof(delta), delta, "delta must be finite");
             }

@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Action3D.Core
 {
@@ -13,7 +14,7 @@ namespace Action3D.Core
                 throw new ArgumentException("id must not be empty", nameof(id));
             }
 
-            if (!Aabb.IsFinite(respawn))
+            if (!WorldGeometry.IsFinite(respawn))
             {
                 throw new ArgumentOutOfRangeException(nameof(respawn), respawn, "respawn must be finite");
             }

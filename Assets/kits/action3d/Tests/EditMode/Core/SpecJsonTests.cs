@@ -173,7 +173,18 @@ namespace Action3D.Core.Tests
             var spec = SpecJson.Read(null, "Action3D/tuning", problems);
 
             Assert.That(spec, Is.SameAs(Spec.Default));
-            Assert.That(problems, Is.EqualTo(new[] { Log.SourceMissing("Action3D/tuning") }));
+            Assert.That(problems, Is.EqualTo(new[] { "[Action3D] no 'Action3D/tuning' was found; using the built-in defaults" }));
+        }
+
+        [Test]
+        public void AMissingFileWithoutANameIsReportedWithAnEmptyName()
+        {
+            var problems = new List<string>();
+
+            var spec = SpecJson.Read(null, null, problems);
+
+            Assert.That(spec, Is.SameAs(Spec.Default));
+            Assert.That(problems, Is.EqualTo(new[] { "[Action3D] no '' was found; using the built-in defaults" }));
         }
 
         [Test]

@@ -68,5 +68,30 @@ namespace Action3D.Core.Tests
             Assert.That(e.Item, Is.EqualTo(item));
             Assert.That(e.SourceName, Is.EqualTo(_source));
         }
+
+        [Test]
+        public void ASecondKindWithTheSameIdIsNamedAsAnEnemyKind()
+        {
+            var e = Assert.Throws<TuningJsonException>(() => EnemyJson.Parse("{ \"enemies\": [ { \"id\": \"a\" }, { \"id\": \"a\" } ] }", _source));
+
+            Assert.That(
+                e.Message,
+                Is.EqualTo("action3d enemy JSON 'enemies.json' item 'enemies[1].id' is invalid: id 'a' is used by more than one enemy kind"));
+        }
+
+        [Test]
+        public void TheCatalogFindsKindsByIdAndRefusesTheSameIdTwice()
+        {
+            var catalog = new EnemyCatalog(new[] { new EnemySpec("a"), new EnemySpec("b") });
+
+            Assert.That(catalog.Contains("b"), Is.True);
+            Assert.That(catalog.Contains("c"), Is.False);
+            Assert.That(catalog.Contains(null), Is.False);
+            Assert.That(catalog.Find("a").Id, Is.EqualTo("a"));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => catalog.Find("c"));
+            Assert.Throws<System.ArgumentException>(() => _ = new EnemyCatalog(new[] { new EnemySpec("a"), new EnemySpec("a") }));
+            Assert.Throws<System.ArgumentException>(() => _ = new EnemyCatalog(new EnemySpec[] { null }));
+            Assert.Throws<System.ArgumentNullException>(() => _ = new EnemyCatalog(null));
+        }
     }
 }

@@ -21,25 +21,42 @@ namespace Action3D.Core.Tests
             return new MovingPlatform("lift", _size, new[] { new Vector3(0f, -0.5f, 0f), new Vector3(0f, 2.5f, 0f) }, 2f);
         }
 
-        [TestCase(0f, 0f, 0f)]
-        [TestCase(1f, 1f, 0f)]
-        [TestCase(2f, 2f, 0f)]
-        [TestCase(3f, 2f, 1f)]
-        [TestCase(4f, 2f, 2f)]
-        [TestCase(5f, 2f, 1f)]
-        [TestCase(7f, 1f, 0f)]
-        [TestCase(8f, 0f, 0f)]
-        [TestCase(9f, 1f, 0f)]
-        public void ThePlatformGoesOutAlongThePathAndComesBack(float distance, float x, float z)
+        // 速さ 1 なので、秒数がそのまま進んだ道のり。角を曲がっても止まらず、端でも待たずに折り返す。
+        [TestCase(0, 0f, 0f)]
+        [TestCase(1, 1f, 0f)]
+        [TestCase(2, 2f, 0f)]
+        [TestCase(3, 2f, 1f)]
+        [TestCase(4, 2f, 2f)]
+        [TestCase(5, 2f, 1f)]
+        [TestCase(7, 1f, 0f)]
+        [TestCase(8, 0f, 0f)]
+        [TestCase(9, 1f, 0f)]
+        public void ThePlatformGoesOutAlongThePathAndComesBack(int seconds, float x, float z)
         {
             var platform = new MovingPlatform("corner", Vector3.One, new[] { Vector3.Zero, new Vector3(2f, 0f, 0f), new Vector3(2f, 0f, 2f) }, 1f);
 
-            var position = platform.PositionAt(distance);
+            for (var i = 0; i < seconds * 60; i++)
+            {
+                platform.Step(1f / 60f);
+            }
 
             Assert.That(platform.Length, Is.EqualTo(4f));
-            Assert.That(position.X, Is.EqualTo(x).Within(_tolerance));
-            Assert.That(position.Y, Is.EqualTo(0f));
-            Assert.That(position.Z, Is.EqualTo(z).Within(_tolerance));
+            Assert.That(platform.Center.X, Is.EqualTo(x).Within(_tolerance));
+            Assert.That(platform.Center.Y, Is.EqualTo(0f));
+            Assert.That(platform.Center.Z, Is.EqualTo(z).Within(_tolerance));
+        }
+
+        [Test]
+        public void ALongStepCarriesThePlatformPastTheCornersWithoutLosingDistance()
+        {
+            var platform = new MovingPlatform("corner", Vector3.One, new[] { Vector3.Zero, new Vector3(2f, 0f, 0f), new Vector3(2f, 0f, 2f) }, 1f);
+
+            platform.Step(5f);
+
+            Assert.That(platform.Center.X, Is.EqualTo(2f).Within(_tolerance));
+            Assert.That(platform.Center.Z, Is.EqualTo(1f).Within(_tolerance));
+            Assert.That(platform.LastDelta.X, Is.EqualTo(2f).Within(_tolerance));
+            Assert.That(platform.LastDelta.Z, Is.EqualTo(1f).Within(_tolerance));
         }
 
         [Test]

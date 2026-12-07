@@ -1,5 +1,7 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
+using GameKit.World;
 
 namespace Action3D.Core
 {
@@ -8,12 +10,12 @@ namespace Action3D.Core
     {
         public PickupSpec(string id, Vector3 at)
         {
-            if (!Aabb.IsFinite(at))
+            if (!WorldGeometry.IsFinite(at))
             {
                 throw new ArgumentOutOfRangeException(nameof(at), at, "at must be finite");
             }
 
-            Id = Ids.Required(id, nameof(id));
+            Id = SpecLists.Id(id, nameof(id));
             At = at;
         }
 

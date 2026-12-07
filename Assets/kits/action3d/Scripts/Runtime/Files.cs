@@ -1,4 +1,4 @@
-using System;
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Action3D.Runtime
@@ -20,20 +20,19 @@ namespace Action3D.Runtime
         // 見つからないファイルは空の欄のままにし、キットのファイルを読ませる。
         public static Files FromResources(string folder)
         {
-            if (string.IsNullOrWhiteSpace(folder))
-            {
-                throw new ArgumentException("the Resources folder must not be empty", nameof(folder));
-            }
-
-            var root = folder.Replace('\\', '/').TrimEnd('/') + "/";
             return new Files
             {
-                Tuning = Resources.Load<TextAsset>(root + ResourcePaths.TuningFile),
-                Enemies = Resources.Load<TextAsset>(root + ResourcePaths.EnemiesFile),
-                Stages = Resources.Load<TextAsset>(root + ResourcePaths.StagesFile),
-                Camera = Resources.Load<TextAsset>(root + ResourcePaths.CameraFile),
-                InputActions = Resources.Load<TextAsset>(root + ResourcePaths.InputActionsFile),
+                Tuning = Load(folder, ResourcePaths.TuningFile),
+                Enemies = Load(folder, ResourcePaths.EnemiesFile),
+                Stages = Load(folder, ResourcePaths.StagesFile),
+                Camera = Load(folder, ResourcePaths.CameraFile),
+                InputActions = Load(folder, ResourcePaths.InputActionsFile),
             };
+        }
+
+        private static TextAsset Load(string folder, string file)
+        {
+            return Resources.Load<TextAsset>(KitDataPaths.PathIn(folder, file));
         }
     }
 }
