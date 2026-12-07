@@ -11,12 +11,15 @@ namespace GameKit.Core.Tests
         private static readonly string[] _okAndUnknown = { "ab", "ac" };
         private static readonly string[] _unevenRows = { "abab", "ab" };
         private static readonly string[] _okRow = { "ab" };
+        private static readonly string[] _twoRows = { "abb", "baa" };
+        private static readonly string[] _emptyRow = { "" };
+        private static readonly string[] _shortSecondRow = { "ab", "a" };
         private static readonly IReadOnlyDictionary<char, int> _legend = new Dictionary<char, int> { { 'a', 1 }, { 'b', 2 } };
 
         [Test]
         public void ReadsEachCharacterThroughTheLegend()
         {
-            var grid = GridRows.Read(new[] { "abb", "baa" }, _legend, "rows");
+            var grid = GridRows.Read(_twoRows, _legend, "rows");
 
             Assert.That(grid.Width, Is.EqualTo(3));
             Assert.That(grid.Height, Is.EqualTo(2));
@@ -24,7 +27,7 @@ namespace GameKit.Core.Tests
             Assert.That(grid.At(new Cell(2, 0)), Is.EqualTo(2));
             Assert.That(grid.At(new Cell(0, 1)), Is.EqualTo(2));
             Assert.That(grid.At(new Cell(2, 1)), Is.EqualTo(1));
-            Assert.That(grid.Rows, Is.EqualTo(new[] { "abb", "baa" }));
+            Assert.That(grid.Rows, Is.EqualTo(_twoRows));
         }
 
         [Test]
@@ -42,25 +45,25 @@ namespace GameKit.Core.Tests
         [Test]
         public void RejectsAnEmptyFirstRow()
         {
-            AssertRejected(new[] { "" }, "rows[0] must not be empty", "rows[0]");
+            AssertRejected(_emptyRow, "rows[0] must not be empty", "rows[0]");
         }
 
         [Test]
         public void RejectsARowOfAnotherWidth()
         {
-            AssertRejected(new[] { "ab", "a" }, "rows[1] is 1 cells wide, but rows[0] is 2; every row must be as wide", "rows[1]");
+            AssertRejected(_shortSecondRow, "rows[1] is 1 cells wide, but rows[0] is 2; every row must be as wide", "rows[1]");
         }
 
         [Test]
         public void RejectsACharacterMissingFromTheLegend()
         {
-            AssertRejected(new[] { "ab", "ac" }, "rows[1] has 'c' at x 1, which is not in the legend (a, b)", "rows[1]");
+            AssertRejected(_okAndUnknown, "rows[1] has 'c' at x 1, which is not in the legend (a, b)", "rows[1]");
         }
 
         [Test]
         public void NamesTheRowsAsTheCallerDoes()
         {
-            var e = Assert.Throws<ArgumentException>(() => GridRows.Read(new[] { "ab", "a" }, _legend, "maps[2].rows"));
+            var e = Assert.Throws<ArgumentException>(() => GridRows.Read(_shortSecondRow, _legend, "maps[2].rows"));
 
             Assert.That(e.ParamName, Is.EqualTo("maps[2].rows[1]"));
             Assert.That(e.Message, Does.StartWith("maps[2].rows[1] is 1 cells wide, but maps[2].rows[0] is 2"));

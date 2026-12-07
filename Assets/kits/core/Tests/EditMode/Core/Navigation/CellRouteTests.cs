@@ -9,11 +9,14 @@ namespace GameKit.Core.Tests
     {
         private static readonly string[] _wallAcross = { ".#.", ".#.", ".#." };
         private static readonly string[] _oneRow = { "..." };
+        private static readonly string[] _open = { "...", "...", "..." };
+        private static readonly string[] _cornerWall = { ".#", ".." };
+        private static readonly string[] _wallWithGap = { ".#.", ".#.", "..." };
 
         [Test]
         public void AnOpenDiagonalIsTakenInOneStep()
         {
-            var path = Find(new[] { "...", "...", "..." }, new Cell(0, 0), new Cell(2, 2));
+            var path = Find(_open, new Cell(0, 0), new Cell(2, 2));
 
             Assert.That(path, Is.EqualTo(new[] { new Cell(1, 1), new Cell(2, 2) }));
         }
@@ -21,7 +24,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void TheWayDoesNotCutACorner()
         {
-            var path = Find(new[] { ".#", ".." }, new Cell(0, 0), new Cell(1, 1));
+            var path = Find(_cornerWall, new Cell(0, 0), new Cell(1, 1));
 
             Assert.That(path, Is.EqualTo(new[] { new Cell(0, 1), new Cell(1, 1) }));
         }
@@ -29,7 +32,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void TheWayGoesAroundAWall()
         {
-            var path = Find(new[] { ".#.", ".#.", "..." }, new Cell(0, 0), new Cell(2, 0));
+            var path = Find(_wallWithGap, new Cell(0, 0), new Cell(2, 0));
 
             Assert.That(path, Is.EqualTo(new[]
             {
