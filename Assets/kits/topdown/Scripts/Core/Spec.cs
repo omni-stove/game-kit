@@ -27,6 +27,10 @@ namespace TopDown.Core
         public const float DefaultAttackCooldownSeconds = 0.4f;
         public const float DefaultTimeLimitSeconds = 600f;
         public const int DefaultScorePerRoom = 1;
+        public const int DefaultStepsPerSecond = 60;
+
+        // 6 刻み (0.1 秒) に抑えるのは、止まった後の 1 フレームで進む時間を、固定の刻みに分ける前と同じだけに留めるため。
+        public const int DefaultMaxStepsPerFrame = 6;
 
         public static readonly Vector3 DefaultCameraOffset = new Vector3(0f, 14f, -7f);
 
@@ -57,7 +61,9 @@ namespace TopDown.Core
             float timeLimitSeconds = DefaultTimeLimitSeconds,
             Vector3? cameraOffset = null,
             int scorePerRoom = DefaultScorePerRoom,
-            HealthBarSpec healthBar = null)
+            HealthBarSpec healthBar = null,
+            int stepsPerSecond = DefaultStepsPerSecond,
+            int maxStepsPerFrame = DefaultMaxStepsPerFrame)
         {
             PlayerRadius = SpecGuard.PositiveFinite(playerRadius, nameof(playerRadius));
             PlayerHeight = SpecGuard.PositiveFinite(playerHeight, nameof(playerHeight));
@@ -97,6 +103,8 @@ namespace TopDown.Core
 
             ScorePerRoom = SpecGuard.AtLeast(scorePerRoom, 1, nameof(scorePerRoom));
             HealthBar = healthBar ?? DefaultHealthBar;
+            StepsPerSecond = SpecGuard.AtLeast(stepsPerSecond, 1, nameof(stepsPerSecond));
+            MaxStepsPerFrame = SpecGuard.AtLeast(maxStepsPerFrame, 1, nameof(maxStepsPerFrame));
         }
 
         public float PlayerRadius { get; }
@@ -139,6 +147,14 @@ namespace TopDown.Core
 
         // 自機と敵の頭の上に浮かべる仮の体力バーの寸法と、頭との隙間。
         public HealthBarSpec HealthBar { get; }
+
+        // 進行を 1 秒に何回の固定の刻みで進めるか。
+        public int StepsPerSecond { get; }
+
+        // 1 フレームに進める刻みの上限。超えた分は捨てる。
+        public int MaxStepsPerFrame { get; }
+
+        public float StepSeconds => 1f / StepsPerSecond;
 
         public float DodgeSpeed => DodgeDistance / DodgeSeconds;
     }

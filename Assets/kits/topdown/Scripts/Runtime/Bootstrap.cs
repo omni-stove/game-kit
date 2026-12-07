@@ -11,9 +11,6 @@ namespace TopDown.Runtime
     // そのイベントと状態から自分の UI を作る。
     public sealed class Bootstrap : MonoBehaviour
     {
-        // 止まった後の 1 フレームで壁を抜けないよう、1 回に進める時間を抑える。
-        public const float MaxStepSeconds = 0.1f;
-
         [SerializeField]
         private AssetOverride<TextAsset> _tuning;
 
@@ -48,6 +45,8 @@ namespace TopDown.Runtime
         private int _seed;
 
         private AudioSource _audio;
+
+        private FrameClock _clock;
 
         public event Action<Game> GameStarted;
 
@@ -144,6 +143,7 @@ namespace TopDown.Runtime
             }
 
             Game = new Game(Content, _seed);
+            _clock = new FrameClock(Content.Spec);
             Subscribe(Game);
             EnsureStage();
             _stage.Place(Game);
@@ -225,7 +225,7 @@ namespace TopDown.Runtime
                 return;
             }
 
-            Game.Step(Controls.Read(), Mathf.Min(Time.deltaTime, MaxStepSeconds));
+            _clock.Advance(Game, Controls.Read(), Time.deltaTime);
             _stage.Sync(Game);
         }
 
