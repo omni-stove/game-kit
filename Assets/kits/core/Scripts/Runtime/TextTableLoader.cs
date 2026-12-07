@@ -129,6 +129,28 @@ namespace GameKit.Runtime
             return table;
         }
 
+        // 言語を分けない 1 枚の表を読む。strings が null なら null を返す。読めなければ誤りをログに出して null を返し、キーをそのまま見せる。
+        public static StringTable LoadSingle(TextAsset strings, string logTag)
+        {
+            if (logTag == null)
+            {
+                throw new ArgumentNullException(nameof(logTag));
+            }
+
+            if (strings == null)
+            {
+                return null;
+            }
+
+            if (StringTable.TryParse(strings.text, message => Debug.LogWarning(logTag + " " + message), out var table, out var error))
+            {
+                return table;
+            }
+
+            Debug.LogError(KitLog.StringsRejected(logTag, strings.name, error));
+            return null;
+        }
+
         public void Reload()
         {
             _tables.Clear();

@@ -75,7 +75,7 @@ namespace Adv.Tests
         public void TheStringsHoldEveryKeyTheCaseAndTheScreensName()
         {
             var data = ResourcePaths.DataFilesIn(ResourcePaths.Folder);
-            var table = Bootstrap.LoadStrings(data[ResourcePaths.StringsFile]);
+            var table = GameKit.Runtime.TextTableLoader.LoadSingle(data[ResourcePaths.StringsFile], Log.Tag);
             Assert.That(table, Is.Not.Null);
 
             var keys = new HashSet<string>();

@@ -54,7 +54,7 @@ namespace Rpg.Runtime
                 case FieldCommands.SaveId:
                     if (Saves == null)
                     {
-                        Refused("no save storage is in use");
+                        Refused(StorySaveLog.NoStorage);
                         ResumeEvent(null);
                         break;
                     }

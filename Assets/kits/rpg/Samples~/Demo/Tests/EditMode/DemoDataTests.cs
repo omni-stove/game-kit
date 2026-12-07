@@ -51,7 +51,7 @@ namespace Rpg.Samples.Demo.Tests
         public void TheStringsHoldEveryKeyTheAdventureAndTheScreensName()
         {
             var data = DemoSceneBuilder.LoadData();
-            var table = Adventure.LoadStrings(data[DataFiles.StringsFile]);
+            var table = TextTableLoader.LoadSingle(data[DataFiles.StringsFile], Log.Tag);
             Assert.That(table, Is.Not.Null);
 
             var keys = new HashSet<string>();
