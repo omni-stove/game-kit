@@ -143,12 +143,12 @@ namespace Rpg.Core.Tests
             Assert.DoesNotThrow(() => field.CheckFacilities(TestMenu.ReadSpec(content, TestMenu.Menu)));
 
             var noShop = TestMenu.ReadSpec(content, TestMenu.Menu.Replace("\"village-shop\"", "\"town-shop\""));
-            var shop = Assert.Throws<FieldReferenceException>(() => field.CheckFacilities(noShop));
-            Assert.That(shop.File, Is.EqualTo(FieldFile.Scripts));
+            var shop = Assert.Throws<ContentReferenceProblem>(() => field.CheckFacilities(noShop));
+            Assert.That(shop.File, Is.EqualTo("field-scripts"));
             Assert.That(shop.Item, Is.EqualTo("scripts[3].commands[1].shopId"));
 
             var noInn = TestMenu.ReadSpec(content, TestMenu.Menu.Replace("\"village-inn\"", "\"town-inn\""));
-            var inn = Assert.Throws<FieldReferenceException>(() => field.CheckFacilities(noInn));
+            var inn = Assert.Throws<ContentReferenceProblem>(() => field.CheckFacilities(noInn));
             Assert.That(inn.Item, Is.EqualTo("scripts[3].commands[2].innId"));
 
             var named = Assert.Throws<TuningJsonException>(() => FieldContentJson.CheckFacilities(field, noInn, "Resources/Rpg/field-scripts.json"));

@@ -114,7 +114,7 @@ namespace Shooter.Core
                 }
                 catch (ArgumentException e)
                 {
-                    throw Rejected(entry, RewardItemNames, e);
+                    throw SpecJsonReader.Rejected(entry, RewardItemNames, e);
                 }
             }
 
@@ -131,7 +131,7 @@ namespace Shooter.Core
             }
             catch (ArgumentException e)
             {
-                throw Rejected(fields, UavItemNames, e);
+                throw SpecJsonReader.Rejected(fields, UavItemNames, e);
             }
         }
 
@@ -151,7 +151,7 @@ namespace Shooter.Core
             }
             catch (ArgumentException e)
             {
-                throw Rejected(fields, AirstrikeItemNames, e);
+                throw SpecJsonReader.Rejected(fields, AirstrikeItemNames, e);
             }
         }
 
@@ -166,7 +166,7 @@ namespace Shooter.Core
             }
             catch (ArgumentException e)
             {
-                throw Rejected(fields, TargetingItemNames, e);
+                throw SpecJsonReader.Rejected(fields, TargetingItemNames, e);
             }
         }
 
@@ -182,21 +182,8 @@ namespace Shooter.Core
             }
             catch (ArgumentException e)
             {
-                throw Rejected(fields, ExplosionItemNames, e);
+                throw SpecJsonReader.Rejected(fields, ExplosionItemNames, e);
             }
-        }
-
-        private static ServerDataJsonException Rejected(ServerDataJson.Fields fields, IReadOnlyList<string> known, ArgumentException e)
-        {
-            foreach (var name in known)
-            {
-                if (string.Equals(name, e.ParamName, StringComparison.Ordinal))
-                {
-                    return fields.Rejected(fields.ItemPath(name), e.Message, e);
-                }
-            }
-
-            return fields.Rejected(fields.Path, e.Message, e);
         }
     }
 }

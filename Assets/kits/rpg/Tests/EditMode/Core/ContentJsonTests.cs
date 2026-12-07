@@ -102,7 +102,8 @@ namespace Rpg.Core.Tests
             Assert.That(e.SourceName, Is.EqualTo("Rpg/members.json"));
             Assert.That(e.Item, Is.EqualTo("members[1].skillIds[0]"));
             Assert.That(e.Message, Does.Contain("Rpg/members.json").And.Contain("members[1].skillIds[0]").And.Contain("fire"));
-            Assert.That(e.InnerException, Is.InstanceOf<ContentReferenceException>());
+            Assert.That(e.InnerException, Is.InstanceOf<ContentReferenceProblem>());
+            Assert.That(((ContentReferenceProblem)e.InnerException).File, Is.EqualTo("members"));
         }
 
         [Test]

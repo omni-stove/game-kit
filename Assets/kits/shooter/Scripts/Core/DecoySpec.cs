@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -26,8 +27,8 @@ namespace Shooter.Core
 
         public DecoySpec(float lifetimeSeconds, float callIntervalSeconds, float callRadius)
         {
-            RequirePositive(lifetimeSeconds, nameof(lifetimeSeconds));
-            RequirePositive(callIntervalSeconds, nameof(callIntervalSeconds));
+            SpecGuard.PositiveFinite(lifetimeSeconds, nameof(lifetimeSeconds));
+            SpecGuard.PositiveFinite(callIntervalSeconds, nameof(callIntervalSeconds));
             if (!(callRadius >= 0f) || float.IsInfinity(callRadius))
             {
                 throw new ArgumentOutOfRangeException(nameof(callRadius), callRadius, "callRadius must not be negative and must be finite");
@@ -43,13 +44,5 @@ namespace Shooter.Core
         public float CallIntervalSeconds { get; }
 
         public float CallRadius { get; }
-
-        private static void RequirePositive(float value, string paramName)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be positive and finite");
-            }
-        }
     }
 }

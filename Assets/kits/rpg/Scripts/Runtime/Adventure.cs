@@ -19,10 +19,10 @@ namespace Rpg.Runtime
         [SerializeField, Tooltip("一覧を選ぶ入力の定義 (Input Actions の JSON)。空なら Resources/Rpg/screen-input を読む")]
         private AssetOverride<TextAsset> _screenInput;
 
-        [SerializeField, Tooltip("台詞・名前・画面の文の表 (キーと文の平たい JSON)。空なら Resources/" + ResourcePaths.StringsPath + " を読む")]
+        [SerializeField, Tooltip("台詞・名前・画面の文の表 (キーと文の平たい JSON)。空なら Resources/" + DataFiles.Folder + "/" + DataFiles.StringsFile + " を読む")]
         private AssetOverride<TextAsset> _strings;
 
-        [SerializeField, Tooltip("セーブスロットの数と名前の前置きの JSON。空なら Resources/" + ResourcePaths.SaveSlotsPath + " を読む")]
+        [SerializeField, Tooltip("セーブスロットの数と名前の前置きの JSON。空なら Resources/" + DataFiles.Folder + "/" + DataFiles.SaveSlotsFile + " を読む")]
         private AssetOverride<TextAsset> _saveSlots;
 
         [SerializeField]
@@ -76,13 +76,11 @@ namespace Rpg.Runtime
         public bool IsReady => MenuSpec != null && _game != null;
 
         // 欄に入れた JSON。空の欄は Play の始めに Resources/Rpg のファイルで埋める。
-        public DataFiles Data => new DataFiles
-        {
-            Menu = _menu.Asset,
-            ScreenInput = _screenInput.Asset,
-            Strings = _strings.Asset,
-            SaveSlots = _saveSlots.Asset,
-        };
+        public DataFileSet Data => DataFiles.Create()
+            .Set(DataFiles.MenuFile, _menu.Asset)
+            .Set(DataFiles.ScreenInputFile, _screenInput.Asset)
+            .Set(DataFiles.StringsFile, _strings.Asset)
+            .Set(DataFiles.SaveSlotsFile, _saveSlots.Asset);
 
         public void Wire(BattleScreen battle, MenuScreen menu)
         {
@@ -91,17 +89,17 @@ namespace Rpg.Runtime
         }
 
         // シーンビルダーがキットの外の JSON を欄に入れる口。内容とフィールドと歩く入力はブートストラップの欄に入れる。
-        public void UseData(DataFiles data)
+        public void UseData(DataFileSet data)
         {
             if (data == null)
             {
                 throw new ArgumentNullException(nameof(data));
             }
 
-            _menu = data.Menu;
-            _screenInput = data.ScreenInput;
-            _strings = data.Strings;
-            _saveSlots = data.SaveSlots;
+            _menu = data[DataFiles.MenuFile];
+            _screenInput = data[DataFiles.ScreenInputFile];
+            _strings = data[DataFiles.StringsFile];
+            _saveSlots = data[DataFiles.SaveSlotsFile];
         }
 
         // 台詞・名前・画面の文をこれで引く。フィールド・戦闘・メニューの画面にも同じ表を渡す。
@@ -123,7 +121,7 @@ namespace Rpg.Runtime
         }
 
         // 読めなければ TuningJsonException か ArgumentException で断る。見つからないファイルは店も宿も無いものとする。
-        public static MenuSpec LoadMenu(Content content, FieldContent field, DataFiles data)
+        public static MenuSpec LoadMenu(Content content, FieldContent field, DataFileSet data)
         {
             if (content == null)
             {
@@ -265,7 +263,7 @@ namespace Rpg.Runtime
                 return;
             }
 
-            var input = data.ScreenInput;
+            var input = data[DataFiles.ScreenInputFile];
             if (input == null)
             {
                 Debug.LogError(Log.InputMissing(ScreenResources.InputPath), this);
@@ -291,7 +289,7 @@ namespace Rpg.Runtime
             // ゲームが表を渡していなければ、欄か Resources/Rpg の表で引く。
             if (_text.Source == null)
             {
-                var table = LoadStrings(data.Strings);
+                var table = LoadStrings(data[DataFiles.StringsFile]);
                 if (table != null)
                 {
                     Use(new TextLookup(() => table));
@@ -300,7 +298,7 @@ namespace Rpg.Runtime
 
             if (Saves == null)
             {
-                UseSaves(StorySaveSlotFiles.CreateDefault(data.SaveSlots));
+                UseSaves(StorySaveSlotFiles.CreateDefault(data[DataFiles.SaveSlotsFile]));
             }
 
             Begin(menu);
@@ -469,22 +467,7 @@ namespace Rpg.Runtime
         private T NewChild<T>(string name)
             where T : Component
         {
-            var holder = new GameObject(name);
-            holder.transform.SetParent(transform, false);
-            return holder.AddComponent<T>();
-        }
-
-        private T CreateStandIn<T>(string name)
-            where T : Component
-        {
-            var standIn = new GameObject(name);
-            standIn.transform.SetParent(transform, false);
-            return standIn.AddComponent<T>();
-        }
-
-        private static int Wrap(int index, int count)
-        {
-            return count <= 0 ? 0 : ((index % count) + count) % count;
+            return StandIns.Create<T>(transform, name);
         }
     }
 }

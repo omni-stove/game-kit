@@ -232,8 +232,8 @@ namespace Shooter.Core.Tests
 
             Assert.Throws<ArgumentOutOfRangeException>(() => Monitor().Tick(0.1f, nan, _goal));
             Assert.Throws<ArgumentOutOfRangeException>(() => Monitor().Tick(0.1f, Vector3.Zero, nan));
-            Assert.That(StuckMonitor.IsFinite(new Vector3(1f, 2f, 3f)), Is.True);
-            Assert.That(StuckMonitor.IsFinite(new Vector3(0f, float.NegativeInfinity, 0f)), Is.False);
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => Monitor().Tick(0.1f, Vector3.Zero, _goal, new Vector3(0f, float.NegativeInfinity, 0f)));
         }
     }
 }

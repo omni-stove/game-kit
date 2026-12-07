@@ -20,7 +20,7 @@ namespace Rts.Core
             RtsJson.IdItem, RtsJson.NameKeyItem, RtsJson.VisualIdItem, MaxHealthItem, SpeedItem, RadiusItem,
         };
 
-        public static Catalog<UnitSpec> Parse(string text, string sourceName)
+        public static IdTable<UnitSpec> Parse(string text, string sourceName)
         {
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields => RtsJson.ReadCatalog(
                 fields, UnitsItem, UnitItemNames, Read, unit => unit.Id, UnitSpec.Create, UnitSpec.Defaults));

@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -17,7 +18,7 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(structure), structure, "structure must not be negative");
             }
 
-            if (!IsFinite(position.X) || !IsFinite(position.Y) || !IsFinite(position.Z))
+            if (!WorldGeometry.IsFinite(position))
             {
                 throw new ArgumentOutOfRangeException(nameof(position), position, "position must be finite");
             }
@@ -42,11 +43,7 @@ namespace Shooter.Core
         // オフラインの HordeFortification.HorizontalDistanceTo と同じく高さを除いて測る
         public float HorizontalDistanceTo(Vector3 point)
         {
-            var dx = point.X - Position.X;
-            var dz = point.Z - Position.Z;
-            return (float)Math.Sqrt((dx * dx) + (dz * dz));
+            return WorldGeometry.HorizontalDistance(point, Position);
         }
-
-        private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
     }
 }

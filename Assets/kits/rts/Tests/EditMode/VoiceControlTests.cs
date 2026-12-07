@@ -367,7 +367,7 @@ namespace Rts.Tests
 
         private static RtsVoiceSpec ShippedSpec()
         {
-            var asset = Resources.Load<TextAsset>(ResourcePaths.PathIn(ResourcePaths.Folder, RtsVoiceJson.ResourceName));
+            var asset = Resources.Load<TextAsset>(KitDataPaths.PathIn(ResourcePaths.Folder, RtsVoiceJson.ResourceName));
             Assert.That(asset, Is.Not.Null, "Resources/Rts/voice");
             return VoiceControl.ReadSpec(asset, TestMatches.NewContent());
         }

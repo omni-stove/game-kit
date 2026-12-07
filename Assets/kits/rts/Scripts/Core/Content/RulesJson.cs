@@ -24,9 +24,9 @@ namespace Rts.Core
         public static RulesSpec Parse(
             string text,
             string sourceName,
-            Catalog<ResourceSpec> resources,
-            Catalog<UnitSpec> units,
-            Catalog<BuildingSpec> buildings,
+            IdTable<ResourceSpec> resources,
+            IdTable<UnitSpec> units,
+            IdTable<BuildingSpec> buildings,
             DefeatKinds defeatKinds)
         {
             if (resources == null)
@@ -60,7 +60,7 @@ namespace Rts.Core
         }
 
         // 鍵が資源の Id なので、項目名の決まった Fields ではなく、生の鍵を 1 つずつ読む。
-        private static Dictionary<string, int> ReadStock(ServerDataJson.Fields fields, Catalog<ResourceSpec> resources)
+        private static Dictionary<string, int> ReadStock(ServerDataJson.Fields fields, IdTable<ResourceSpec> resources)
         {
             var node = fields.Find(StartingStockItem);
             if (node == null)
@@ -82,7 +82,7 @@ namespace Rts.Core
                 {
                     throw fields.Invalid(
                         path, member.Value, "names the resource '" + member.Key + "', which is not in the resources (known: "
-                        + string.Join(", ", RtsJson.IdsOf(resources)) + ")");
+                        + string.Join(", ", resources.Ids) + ")");
                 }
 
                 var amount = fields.ToInt(path, member.Value);
@@ -98,7 +98,7 @@ namespace Rts.Core
         }
 
         private static List<DefeatSpec> ReadDefeat(
-            ServerDataJson.Fields fields, Catalog<UnitSpec> units, Catalog<BuildingSpec> buildings, DefeatKinds defeatKinds)
+            ServerDataJson.Fields fields, IdTable<UnitSpec> units, IdTable<BuildingSpec> buildings, DefeatKinds defeatKinds)
         {
             return SpecJsonReader.ReadList(fields, DefeatItem, DefeatItemNames, entry =>
             {

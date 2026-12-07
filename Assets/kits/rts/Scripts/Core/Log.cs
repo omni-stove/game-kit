@@ -3,24 +3,10 @@ using System.Globalization;
 namespace Rts.Core
 {
     // ログの行だけを組み立てる。画面に出す文はキットに持たせず、ゲームがイベントと状態から作る。
+    // JSON を既定値に戻したときの行は、Tag を渡して GameKit.Core の ContentLog で組み立てる。
     public static class Log
     {
         public const string Tag = "[Rts]";
-
-        public static string SourceMissing(string name)
-        {
-            return Tag + " no '" + name + "' was found; using the built-in defaults";
-        }
-
-        public static string SourceRejected(string message)
-        {
-            return Tag + " " + message + "; using the built-in defaults";
-        }
-
-        public static string ContentRejected(string message)
-        {
-            return Tag + " the JSON files do not fit together (" + message + "); using the built-in defaults for all of them";
-        }
 
         public static string FactionDefeated(int tick, string factionId)
         {

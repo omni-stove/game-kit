@@ -6,7 +6,7 @@ using GameKit.Core;
 namespace Rpg.Core
 {
     // 別々の JSON から読んだ内容を 1 つにまとめ、ファイルをまたぐ参照を遊び始める前に確かめる。
-    // 誤りは項目の場所を付けた ContentReferenceException で断り、戦闘やメニューを開いてから知らない Id で止まるのを避ける。
+    // 誤りは項目の場所を付けた ContentReferenceProblem で断り、戦闘やメニューを開いてから知らない Id で止まるのを避ける。
     public sealed class Content
     {
         public Content(
@@ -105,6 +105,11 @@ namespace Rpg.Core
             return arrayName + "[" + index.ToString(CultureInfo.InvariantCulture) + "]";
         }
 
+        private static ContentReferenceProblem Problem(ContentFile file, string item, string problem)
+        {
+            return new ContentReferenceProblem(ContentFiles.NameOf(file), item, problem);
+        }
+
         // 知らないステータスの伸びは誰にも効かないまま読まれるので、書き誤りとして断る。
         private void CheckLevelCurve()
         {
@@ -122,14 +127,14 @@ namespace Rpg.Core
                 var at = At(RpgGearJson.ItemsItem, i);
                 if (!AnySlotAccepts(item.Kind))
                 {
-                    throw new ContentReferenceException(
+                    throw Problem(
                         ContentFile.Gear, at + "." + RpgGearJson.KindItem, "is the kind '" + item.Kind + "', which no slot accepts");
                 }
 
                 // 道具と装備は 1 つの所持品に入るので、Id が重なるとどちらを持っているのか分からなくなる。
                 if (FindItem(item.Id) != null)
                 {
-                    throw new ContentReferenceException(
+                    throw Problem(
                         ContentFile.Gear, at + "." + ContentJsonParts.IdItem, "uses the id '" + item.Id + "', which an item in the items also uses");
                 }
 
@@ -141,7 +146,7 @@ namespace Rpg.Core
 
             if (Items.Count + Gear.Items.Count > ItemCatalog.MaxItems)
             {
-                throw new ContentReferenceException(
+                throw Problem(
                     ContentFile.Gear,
                     RpgGearJson.ItemsItem,
                     "brings the items and gear items to " + (Items.Count + Gear.Items.Count) + ", above the limit of " + ItemCatalog.MaxItems);
@@ -156,7 +161,7 @@ namespace Rpg.Core
                 var at = At(MemberJson.MembersItem, i);
                 if (member.Level > LevelCurve.MaxLevel)
                 {
-                    throw new ContentReferenceException(
+                    throw Problem(
                         ContentFile.Members, at + "." + MemberJson.LevelItem, "is " + member.Level + ", above the max level " + LevelCurve.MaxLevel + " of the level curve");
                 }
 
@@ -177,20 +182,20 @@ namespace Rpg.Core
                     var slot = Gear.FindSlot(entry.SlotId);
                     if (slot == null)
                     {
-                        throw new ContentReferenceException(
+                        throw Problem(
                             ContentFile.Members, item + "." + ContentJsonParts.SlotIdItem, "uses the slot '" + entry.SlotId + "', which is not in the gear slots");
                     }
 
                     var gear = Gear.FindItem(entry.ItemId);
                     if (gear == null)
                     {
-                        throw new ContentReferenceException(
+                        throw Problem(
                             ContentFile.Members, item + "." + ContentJsonParts.ItemIdItem, "uses the gear item '" + entry.ItemId + "', which is not in the gear items");
                     }
 
                     if (!slot.Accepts(gear.Kind))
                     {
-                        throw new ContentReferenceException(
+                        throw Problem(
                             ContentFile.Members,
                             item + "." + ContentJsonParts.ItemIdItem,
                             "puts the gear item '" + gear.Id + "' of the kind '" + gear.Kind + "' in the slot '" + slot.Id + "', which does not accept it");
@@ -226,7 +231,7 @@ namespace Rpg.Core
                 {
                     if (FindEnemy(troop.EnemyIds[j]) == null)
                     {
-                        throw new ContentReferenceException(
+                        throw Problem(
                             ContentFile.Troops,
                             At(At(TroopJson.TroopsItem, i) + "." + TroopJson.EnemyIdsItem, j),
                             "uses the enemy '" + troop.EnemyIds[j] + "', which is not in the enemies");
@@ -244,7 +249,7 @@ namespace Rpg.Core
                 {
                     if (FindTroop(map.TroopIds[j]) == null)
                     {
-                        throw new ContentReferenceException(
+                        throw Problem(
                             ContentFile.Maps,
                             At(At(MapJson.MapsItem, i) + "." + MapJson.TroopIdsItem, j),
                             "uses the troop '" + map.TroopIds[j] + "', which is not in the troops");
@@ -262,7 +267,7 @@ namespace Rpg.Core
             var at = RulesJson.StartItem + ".";
             if (start.MapId.Length > 0 && FindMap(start.MapId) == null)
             {
-                throw new ContentReferenceException(
+                throw Problem(
                     ContentFile.Rules, at + RulesJson.MapIdItem, "uses the map '" + start.MapId + "', which is not in the maps");
             }
 
@@ -270,7 +275,7 @@ namespace Rpg.Core
             {
                 if (FindMember(start.Members[j]) == null)
                 {
-                    throw new ContentReferenceException(
+                    throw Problem(
                         ContentFile.Rules, At(at + RulesJson.MembersItem, j), "uses the member '" + start.Members[j] + "', which is not in the members");
                 }
             }
@@ -280,7 +285,7 @@ namespace Rpg.Core
                 var itemId = start.Items[j].ItemId;
                 if (FindItem(itemId) == null && FindGear(itemId) == null)
                 {
-                    throw new ContentReferenceException(
+                    throw Problem(
                         ContentFile.Rules,
                         At(at + RulesJson.ItemsItem, j) + "." + ContentJsonParts.ItemIdItem,
                         "uses the item '" + itemId + "', which is in neither the items nor the gear items");
@@ -293,7 +298,7 @@ namespace Rpg.Core
             if (Stats.Find(statId) == null)
             {
                 var item = suffix ?? "." + ContentJsonParts.StatIdItem;
-                throw new ContentReferenceException(file, at + item, "uses the stat '" + statId + "', which is not in the stats");
+                throw Problem(file, at + item, "uses the stat '" + statId + "', which is not in the stats");
             }
         }
 
@@ -301,7 +306,7 @@ namespace Rpg.Core
         {
             if (FindSkill(skillId) == null)
             {
-                throw new ContentReferenceException(file, at, "uses the skill '" + skillId + "', which is not in the skills");
+                throw Problem(file, at, "uses the skill '" + skillId + "', which is not in the skills");
             }
         }
 

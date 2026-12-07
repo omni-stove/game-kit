@@ -115,7 +115,13 @@ namespace Rpg.Core.Tests
         {
             return ContentJson.Read(file => new ContentSource(
                 files.TryGetValue(file, out var text) ? text : null,
-                ContentFiles.ResourcePathOf(file) + ".json"));
+                SourceNameOf(file)));
+        }
+
+        // Resources/Rpg に置いたときの名前で読ませ、誤りの文に出る名前を確かめられるようにする。
+        public static string SourceNameOf(ContentFile file)
+        {
+            return ContentFiles.Folder + "/" + ContentFiles.NameOf(file) + ".json";
         }
 
         public static Content Read()

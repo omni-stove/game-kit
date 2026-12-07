@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using Rpg.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using Object = UnityEngine.Object;
 
 namespace Rpg.Runtime
 {
-    // プロジェクト全体の Input Actions を使わないのは、キットを入れたプロジェクトごとに中身が違い、キットの動きを決められないため。
+    // フィールドを歩く入力。map の準備と後片付けは KitControls に任せ、ここは読み方とアクションの名前だけを持つ。
     public sealed class Controls : IDisposable
     {
         public const string MapName = "Rpg";
@@ -19,46 +19,27 @@ namespace Rpg.Runtime
 
         public static readonly IReadOnlyList<string> ActionNames = new[] { MoveAction, ConfirmAction };
 
-        private readonly InputActionMap _map;
-        private bool _disposed;
+        private readonly KitControls _controls;
 
         public Controls(InputActionAsset actions)
+            : this(new KitControls(actions, MapName, ActionNames))
         {
-            Actions = actions != null ? actions : throw new ArgumentNullException(nameof(actions));
-            _map = actions.FindActionMap(MapName, false)
-                ?? throw new ArgumentException("the input actions have no map '" + MapName + "'", nameof(actions));
-            foreach (var name in ActionNames)
-            {
-                if (_map.FindAction(name, false) == null)
-                {
-                    throw new ArgumentException("the map '" + MapName + "' has no action '" + name + "'", nameof(actions));
-                }
-            }
         }
 
-        public InputActionAsset Actions { get; }
-
-        public InputAction Move => _map.FindAction(MoveAction, true);
-
-        public InputAction Confirm => _map.FindAction(ConfirmAction, true);
-
-        public static InputActionAsset Parse(string json)
+        private Controls(KitControls controls)
         {
-            return GameKit.Runtime.InputActionsJson.Parse(json);
+            _controls = controls;
         }
+
+        public InputActionAsset Actions => _controls.Actions;
+
+        public InputAction Move => _controls[MoveAction];
+
+        public InputAction Confirm => _controls[ConfirmAction];
 
         public static Controls Load(string json)
         {
-            var actions = Parse(json);
-            try
-            {
-                return new Controls(actions);
-            }
-            catch
-            {
-                Destroy(actions);
-                throw;
-            }
+            return new Controls(KitControls.Load(json, MapName, ActionNames));
         }
 
         // マスの上を 4 方向にしか歩けないので、斜めの傾きは大きいほうの軸に寄せる。同じ大きさなら横を採る。
@@ -80,15 +61,12 @@ namespace Rpg.Runtime
 
         public void Enable()
         {
-            if (!_disposed)
-            {
-                _map.Enable();
-            }
+            _controls.Enable();
         }
 
         public void Disable()
         {
-            _map.Disable();
+            _controls.Disable();
         }
 
         public FieldInput Read()
@@ -98,32 +76,7 @@ namespace Rpg.Runtime
 
         public void Dispose()
         {
-            if (_disposed)
-            {
-                return;
-            }
-
-            Disable();
-            _disposed = true;
-            Destroy(Actions);
-        }
-
-        private static void Destroy(Object asset)
-        {
-            if (asset == null)
-            {
-                return;
-            }
-
-            // EditMode のテストでは Destroy が使えないので、Play 中でないときは DestroyImmediate で消す。
-            if (Application.isPlaying)
-            {
-                Object.Destroy(asset);
-            }
-            else
-            {
-                Object.DestroyImmediate(asset);
-            }
+            _controls.Dispose();
         }
     }
 }

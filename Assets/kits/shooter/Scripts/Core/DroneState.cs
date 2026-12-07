@@ -26,9 +26,9 @@ namespace Shooter.Core
 
         public float BatterySecondsLeft => Math.Max(0f, _spec.BatterySeconds - _elapsed);
 
-        public float BatteryFraction => Clamp01(BatterySecondsLeft / _spec.BatterySeconds);
+        public float BatteryFraction => Math.Clamp(BatterySecondsLeft / _spec.BatterySeconds, 0f, 1f);
 
-        public float RangeFraction => Clamp01(1f - (_distance / _spec.ControlRange));
+        public float RangeFraction => Math.Clamp(1f - (_distance / _spec.ControlRange), 0f, 1f);
 
         // 電池と距離が同じ tick に尽きたときは、電池を先に見る。電池が切れたのは距離と違って操縦で避けられないため、ログでそちらを示す。
         public DeployRemoval? Over
@@ -94,11 +94,6 @@ namespace Shooter.Core
         public DroneStatus Status(bool piloting)
         {
             return new DroneStatus(BatteryFraction, RangeFraction, SpottedCount, piloting);
-        }
-
-        private static float Clamp01(float value)
-        {
-            return value < 0f ? 0f : value > 1f ? 1f : value;
         }
     }
 }

@@ -78,18 +78,6 @@ namespace Rts.Tests
             Assert.Throws<ArgumentException>(() => SceneBuilder.ResolveScenePath(args));
         }
 
-        [TestCase("")]
-        [TestCase("Rts.unity")]
-        [TestCase("/Assets/Rts.unity")]
-        [TestCase("Assets/Rts.prefab")]
-        [TestCase("Assets/../Rts.unity")]
-        [TestCase("Assets/./Rts.unity")]
-        [TestCase("Assets//Rts.unity")]
-        public void RefusesAScenePathOutsideAssets(string path)
-        {
-            Assert.Throws<ArgumentException>(() => SceneBuilder.ValidateScenePath(path));
-        }
-
         [Test]
         public void ThePopulatedSceneHoldsTheLightTheCameraAndTheBootstrapWithItsVoice()
         {
@@ -106,13 +94,13 @@ namespace Rts.Tests
             Assert.That(bootstrap.GetComponent<WhisperSpeechRecognizer>(), Is.Not.Null, "whisper is the recognizer");
             Assert.That(bootstrap.Match, Is.Null, "the match is made in Play from the JSON read then");
             Assert.That(bootstrap.UsesEnemyAi, Is.True);
-            Assert.That(bootstrap.Data.Maps, Is.Null, "empty slots read the kit files in Play");
+            Assert.That(bootstrap.Data[ResourcePaths.MapsFile], Is.Null, "empty slots read the kit files in Play");
         }
 
         [Test]
         public void TheKitSceneBuildsTheFrontierAndLooksAtTheBlueBase()
         {
-            var data = new DataFiles();
+            var data = ResourcePaths.NewData();
             var content = SceneBuilder.LoadContent(data);
             var view = SceneBuilder.LoadView(data);
 
@@ -130,7 +118,7 @@ namespace Rts.Tests
         {
             LogAssert.Expect(LogType.Error, "[Rts] no map 'nowhere' is in the maps; building the first map");
 
-            var bootstrap = SceneBuilder.PopulateScene(_scene, Content.Default, ViewSpec.Default, new DataFiles(), "nowhere");
+            var bootstrap = SceneBuilder.PopulateScene(_scene, Content.Default, ViewSpec.Default, ResourcePaths.NewData(), "nowhere");
 
             Assert.That(bootstrap.MapId, Is.EqualTo(MapSpec.DefaultId));
         }
@@ -139,7 +127,8 @@ namespace Rts.Tests
         public void RefusesANonEmptySceneOrNoContent()
         {
             Assert.Throws<ArgumentNullException>(() => SceneBuilder.PopulateScene(_scene, null));
-            Assert.Throws<ArgumentNullException>(() => SceneBuilder.PopulateScene(_scene, Content.Default, null, new DataFiles(), null));
+            Assert.Throws<ArgumentNullException>(() => SceneBuilder.PopulateScene(_scene, Content.Default, null, ResourcePaths.NewData(), null));
+            Assert.Throws<ArgumentNullException>(() => SceneBuilder.PopulateScene(_scene, Content.Default, ViewSpec.Default, null, null));
             Assert.Throws<ArgumentException>(() => SceneBuilder.PopulateScene(default, Content.Default));
             Assert.That(_scene.rootCount, Is.Zero);
 

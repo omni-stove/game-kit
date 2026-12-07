@@ -9,7 +9,7 @@ namespace Rpg.Core
         public BattleEnemySpec(string enemyId, IReadOnlyList<EnemyActionSpec> actions = null, LootTable drops = null, IReadOnlyList<ElementRate> elementRates = null)
         {
             EnemyId = SpecLists.Id(enemyId, nameof(enemyId));
-            Actions = ContentGuard.List(actions, nameof(actions));
+            Actions = SpecLists.Copy(actions, nameof(actions));
             Drops = drops;
             ElementRates = BattleSpecParts.Rates(elementRates, nameof(elementRates));
         }

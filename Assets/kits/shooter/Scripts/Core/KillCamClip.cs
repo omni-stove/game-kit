@@ -124,8 +124,8 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(endTick), endTick, "endTick must not be NaN");
             }
 
-            RequirePositive(tickRate, nameof(tickRate));
-            RequirePositive(seconds, nameof(seconds));
+            SpecGuard.PositiveFinite(tickRate, nameof(tickRate));
+            SpecGuard.PositiveFinite(seconds, nameof(seconds));
 
             if (!positions.TryGetRange(out var oldest, out var newest))
             {
@@ -191,14 +191,6 @@ namespace Shooter.Core
             if ((uint)index >= (uint)_offsets.Length)
             {
                 throw new ArgumentOutOfRangeException(nameof(index), index, "index must be below " + _offsets.Length);
-            }
-        }
-
-        private static void RequirePositive(float value, string name)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be positive and finite");
             }
         }
     }

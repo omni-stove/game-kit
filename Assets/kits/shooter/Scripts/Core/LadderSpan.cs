@@ -14,14 +14,14 @@ namespace Shooter.Core
 
         public LadderSpan(Vector3 bottom, Vector3 facing, float height, float width)
         {
-            if (!IsFinite(bottom))
+            if (!WorldGeometry.IsFinite(bottom))
             {
                 throw new ArgumentOutOfRangeException(nameof(bottom), bottom, "bottom must be finite");
             }
 
-            var flat = new Vector3(facing.X, 0f, facing.Z);
+            var flat = WorldGeometry.Flat(facing);
             var length = flat.Length();
-            if (!IsFinite(facing) || !(length > 1e-4f))
+            if (!WorldGeometry.IsFinite(facing) || !(length > 1e-4f))
             {
                 throw new ArgumentOutOfRangeException(nameof(facing), facing, "facing must have a finite, non-zero horizontal part");
             }
@@ -94,7 +94,7 @@ namespace Shooter.Core
                 throw new ArgumentNullException(nameof(motor));
             }
 
-            if (!IsFinite(feet) || !IsFinite(velocity) || !(radius >= 0f) || float.IsInfinity(radius)
+            if (!WorldGeometry.IsFinite(feet) || !WorldGeometry.IsFinite(velocity) || !(radius >= 0f) || float.IsInfinity(radius)
                 || !(grabDistance >= 0f) || float.IsInfinity(grabDistance))
             {
                 return LadderEntry.None;
@@ -108,7 +108,7 @@ namespace Shooter.Core
                 return LadderEntry.None;
             }
 
-            var horizontal = new Vector3(velocity.X, 0f, velocity.Z);
+            var horizontal = WorldGeometry.Flat(velocity);
             var speed = horizontal.Length();
             if (speed < motor.LadderMinApproachSpeed)
             {
@@ -138,16 +138,6 @@ namespace Shooter.Core
         public float HeightOf(Vector3 feet)
         {
             return feet.Y - Bottom.Y;
-        }
-
-        private static bool IsFinite(Vector3 v)
-        {
-            return IsFinite(v.X) && IsFinite(v.Y) && IsFinite(v.Z);
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

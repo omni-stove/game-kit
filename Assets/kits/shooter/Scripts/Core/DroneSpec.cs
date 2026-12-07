@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -49,12 +50,12 @@ namespace Shooter.Core
             float revealSeconds,
             float maxPitchDegrees = DefaultMaxPitchDegrees)
         {
-            RequirePositive(speed, nameof(speed));
-            RequirePositive(controlRange, nameof(controlRange));
-            RequirePositive(batterySeconds, nameof(batterySeconds));
-            RequirePositive(spotRadius, nameof(spotRadius));
-            RequirePositive(spotIntervalSeconds, nameof(spotIntervalSeconds));
-            RequirePositive(revealSeconds, nameof(revealSeconds));
+            SpecGuard.PositiveFinite(speed, nameof(speed));
+            SpecGuard.PositiveFinite(controlRange, nameof(controlRange));
+            SpecGuard.PositiveFinite(batterySeconds, nameof(batterySeconds));
+            SpecGuard.PositiveFinite(spotRadius, nameof(spotRadius));
+            SpecGuard.PositiveFinite(spotIntervalSeconds, nameof(spotIntervalSeconds));
+            SpecGuard.PositiveFinite(revealSeconds, nameof(revealSeconds));
             if (!(maxPitchDegrees > 0f && maxPitchDegrees <= 90f))
             {
                 throw new ArgumentOutOfRangeException(nameof(maxPitchDegrees), maxPitchDegrees, "maxPitchDegrees must be in (0, 90]");
@@ -82,13 +83,5 @@ namespace Shooter.Core
         public float SpotIntervalSeconds { get; }
 
         public float RevealSeconds { get; }
-
-        private static void RequirePositive(float value, string paramName)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be positive and finite");
-            }
-        }
     }
 }

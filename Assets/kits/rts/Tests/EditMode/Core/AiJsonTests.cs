@@ -17,14 +17,14 @@ namespace Rts.Core.Tests
 
             Assert.That(spec, Is.Not.SameAs(expected));
             Assert.That(spec.DefaultDifficulty, Is.EqualTo(expected.DefaultDifficulty));
-            Assert.That(spec.Difficulties.All.Select(Describe), Is.EqualTo(expected.Difficulties.All.Select(Describe)));
+            Assert.That(spec.Difficulties.Items.Select(Describe), Is.EqualTo(expected.Difficulties.Items.Select(Describe)));
         }
 
         [Test]
         public void TheDefaultsFitTheDefaultContent()
         {
             Assert.That(AiCheck.Find(AiSpec.Default, UnitSpec.Defaults, BuildingSpec.Defaults), Is.Null);
-            foreach (var difficulty in AiSpec.Default.Difficulties.All)
+            foreach (var difficulty in AiSpec.Default.Difficulties.Items)
             {
                 Assert.That(AiCheck.Find(difficulty, UnitSpec.Defaults, BuildingSpec.Defaults, RtsEconomySpec.Default), Is.Null, difficulty.Id);
             }
@@ -98,13 +98,40 @@ namespace Rts.Core.Tests
         }
 
         [Test]
+        public void RefusalsKeepTheirWording()
+        {
+            Assert.That(
+                Rejected("{ 'difficulties': [ { 'id': 'x', 'unitMix': [ { 'unitId': 'worker' }, { 'unitId': 'worker' } ] } ] }").Message,
+                Does.Contain("is invalid: id 'worker' is used by more than one entry of unitMix"));
+            Assert.That(
+                Rejected("{ 'difficulties': [ { 'id': 'x' }, { 'id': 'x' } ] }").Message,
+                Does.Contain("is invalid: id 'x' is used by more than one entry of difficulties"));
+            Assert.That(Rejected("{ 'difficulties': [] }").Message, Does.Contain("difficulties must list at least one entry"));
+            Assert.That(
+                Rejected("{ 'defaultDifficultyId': 'x', 'difficulties': [ { 'id': 'x', 'buildOrder': [ 'tower' ] } ] }").Message,
+                Does.Contain("'tower' is not in the buildings (known: headquarters, barracks)"));
+        }
+
+        [Test]
+        public void AProblemInADifficultyNamesItsPlaceInTheAi()
+        {
+            var ai = new AiSpec("x", AiDifficultySpec.Create(new[] { new AiDifficultySpec("x", scoutUnitId: "ghost") }));
+
+            var problem = AiCheck.Find(ai, UnitSpec.Defaults, BuildingSpec.Defaults);
+
+            Assert.That(problem.File, Is.EqualTo(AiCheck.File));
+            Assert.That(problem.Item, Is.EqualTo("difficulties[0].scoutUnitId"));
+            Assert.That(problem.Problem, Does.StartWith("'ghost' is not in the units"));
+        }
+
+        [Test]
         public void ReadFallsBackToTheDefaultsAndSaysWhy()
         {
             var problems = new List<string>();
 
             Assert.That(AiJson.Read(new ContentSource(null, "Rts/ai"), Content.Default, problems), Is.SameAs(AiSpec.Default));
             Assert.That(problems, Has.Count.EqualTo(1));
-            Assert.That(problems[0], Does.Contain("Rts/ai"));
+            Assert.That(problems[0], Is.EqualTo("[Rts] no 'Rts/ai' was found; using the built-in defaults"));
 
             problems.Clear();
             Assert.That(AiJson.Read(new ContentSource(Json.Of("{ 'difficulties': [ { 'id': 'x', 'attackArmySize': -1 } ] }"), "Rts/ai"), Content.Default, problems), Is.SameAs(AiSpec.Default));

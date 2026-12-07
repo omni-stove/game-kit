@@ -1,4 +1,5 @@
 using System;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -14,12 +15,12 @@ namespace Shooter.Core
 
         public DamageFalloff(float startDistance, float endDistance, float minMultiplier)
         {
-            if (!IsFinite(startDistance) || startDistance < 0f)
+            if (!WorldGeometry.IsFinite(startDistance) || startDistance < 0f)
             {
                 throw new ArgumentOutOfRangeException(nameof(startDistance), startDistance, "startDistance must be finite and not negative");
             }
 
-            if (!IsFinite(endDistance) || endDistance < startDistance)
+            if (!WorldGeometry.IsFinite(endDistance) || endDistance < startDistance)
             {
                 throw new ArgumentOutOfRangeException(nameof(endDistance), endDistance, "endDistance must be finite and not less than startDistance");
             }
@@ -59,11 +60,6 @@ namespace Shooter.Core
         private double MinMultiplierAsDouble()
         {
             return (double)(decimal)MinMultiplier;
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -28,7 +29,7 @@ namespace Shooter.Core
                 return CoverProbeResult.None;
             }
 
-            if (!IsFinite(sample.Distance) || !IsFinite(sample.TopHeight) || !IsFinite(sample.Normal))
+            if (!WorldGeometry.IsFinite(sample.Distance) || !WorldGeometry.IsFinite(sample.TopHeight) || !WorldGeometry.IsFinite(sample.Normal))
             {
                 throw new ArgumentOutOfRangeException(nameof(sample), "sample must be finite");
             }
@@ -96,7 +97,7 @@ namespace Shooter.Core
         public static float EnterSideOffset(Vector3 facing, Vector3 normal, float distance)
         {
             var forward = Horizontal(facing);
-            if (forward == Vector3.Zero || !IsFinite(distance))
+            if (forward == Vector3.Zero || !WorldGeometry.IsFinite(distance))
             {
                 return 0f;
             }
@@ -144,16 +145,6 @@ namespace Shooter.Core
             var cos = Vector3.Dot(forward, -normal);
             var limit = (float)Math.Cos(maxAngleDegrees * Math.PI / 180.0);
             return cos >= limit - _boundaryEpsilon;
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return IsFinite(value.X) && IsFinite(value.Y) && IsFinite(value.Z);
         }
     }
 }

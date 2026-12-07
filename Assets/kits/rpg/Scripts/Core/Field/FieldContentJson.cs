@@ -23,11 +23,12 @@ namespace Rpg.Core
 
             var commandSet = commands ?? FieldCommands.Set;
             var rules = flagRules ?? StoryFlagRules.Default;
-            var names = new Dictionary<FieldFile, string>();
+            // 参照の誤りはファイルの呼び名 (FieldFiles.NameOf) で届くので、呼び名で読んだ出どころを引く。
+            var names = new Dictionary<string, string>(StringComparer.Ordinal);
             T ReadOne<T>(FieldFile file, Func<string, string, T> parse, T fallback)
             {
                 var source = load(file);
-                names[file] = source.Name;
+                names[FieldFiles.NameOf(file)] = source.Name;
                 return source.Found ? parse(source.Text, source.Name) : fallback;
             }
 
@@ -38,7 +39,7 @@ namespace Rpg.Core
             {
                 return new FieldContent(content, field, scripts, commandSet, rules);
             }
-            catch (FieldReferenceException e)
+            catch (ContentReferenceProblem e) when (e.File != null && names.ContainsKey(e.File))
             {
                 throw Rejected(e, names[e.File]);
             }
@@ -56,17 +57,16 @@ namespace Rpg.Core
             {
                 field.CheckFacilities(menu);
             }
-            catch (FieldReferenceException e)
+            catch (ContentReferenceProblem e)
             {
                 throw Rejected(e, scriptsSourceName);
             }
         }
 
-        private static TuningJsonException Rejected(FieldReferenceException e, string sourceName)
+        private static TuningJsonException Rejected(ContentReferenceProblem e, string sourceName)
         {
-            var kind = e.File == FieldFile.Scripts ? "story script JSON" : "rpg field JSON";
-            var source = ServerDataJson.SourceOf(sourceName, kind);
-            return new TuningJsonException(source, e.Item, kind + " '" + source + "' item '" + e.Item + "' is invalid: " + e.Problem, e);
+            var kind = e.File == FieldFiles.NameOf(FieldFile.Scripts) ? "story script JSON" : "rpg field JSON";
+            return e.ToTuningJsonException(kind, sourceName);
         }
     }
 }

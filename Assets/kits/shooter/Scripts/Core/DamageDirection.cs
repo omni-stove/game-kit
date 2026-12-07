@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -14,7 +15,7 @@ namespace Shooter.Core
         public static bool TryScreenAngle(Vector3 viewer, float viewerYaw, Vector3 source, out float degrees)
         {
             degrees = 0f;
-            if (!IsFinite(viewerYaw))
+            if (!WorldGeometry.IsFinite(viewerYaw))
             {
                 return false;
             }
@@ -22,7 +23,7 @@ namespace Shooter.Core
             var dx = source.X - viewer.X;
             var dz = source.Z - viewer.Z;
             var lengthSquared = (dx * dx) + (dz * dz);
-            if (!IsFinite(lengthSquared) || lengthSquared < _minLengthSquared)
+            if (!WorldGeometry.IsFinite(lengthSquared) || lengthSquared < _minLengthSquared)
             {
                 return false;
             }
@@ -34,7 +35,7 @@ namespace Shooter.Core
 
         public static float Opacity(float elapsed, float duration)
         {
-            if (!IsFinite(elapsed) || !IsFinite(duration) || duration <= 0f)
+            if (!WorldGeometry.IsFinite(elapsed) || !WorldGeometry.IsFinite(duration) || duration <= 0f)
             {
                 return 0f;
             }
@@ -52,11 +53,6 @@ namespace Shooter.Core
 
             // -1e-6 % 360 + 360 は float で 360 に丸まることがあるので、範囲の上端を閉じておく。
             return wrapped >= 360f ? 0f : wrapped;
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

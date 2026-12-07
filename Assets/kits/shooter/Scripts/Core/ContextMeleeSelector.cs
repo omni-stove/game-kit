@@ -2,14 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Shooter.Core
 {
     public sealed class ContextMeleeSelector
     {
         public const float DefaultBehindArcDegrees = 90f;
-
-        private const float _minLengthSquared = 1e-8f;
 
         // 同じ優先度なら先に登録したものを前に置きたいが、List.Sort は安定でないので、差し込む位置で並びを保つ。
         private readonly List<ContextMeleeMove> _moves = new List<ContextMeleeMove>();
@@ -94,12 +93,12 @@ namespace Shooter.Core
         // 向きが水平に決まらない (真上・真下を向いている、重なっている) ときは背後とみなさない。背後からの技を誤って出さないように。
         public static bool IsBehind(Vector3 targetPosition, Vector3 targetForward, Vector3 attackerPosition, float arcDegrees)
         {
-            if (!IsFinite(targetPosition) || !IsFinite(targetForward) || !IsFinite(attackerPosition) || !(arcDegrees > 0f))
+            if (!WorldGeometry.IsFinite(targetPosition) || !WorldGeometry.IsFinite(targetForward) || !WorldGeometry.IsFinite(attackerPosition) || !(arcDegrees > 0f))
             {
                 return false;
             }
 
-            if (!TryFlatten(targetForward, out var forward) || !TryFlatten(attackerPosition - targetPosition, out var toAttacker))
+            if (!WorldGeometry.TryHorizontalDirection(targetForward, out var forward) || !WorldGeometry.TryHorizontalDirection(attackerPosition - targetPosition, out var toAttacker))
             {
                 return false;
             }
@@ -122,7 +121,7 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(standDistance), standDistance, "standDistance must be a non-negative finite number");
             }
 
-            if (!TryFlatten(attackerPosition - targetPosition, out var away) && !TryFlatten(targetForward, out away))
+            if (!WorldGeometry.TryHorizontalDirection(attackerPosition - targetPosition, out var away) && !WorldGeometry.TryHorizontalDirection(targetForward, out away))
             {
                 away = Vector3.UnitZ;
             }
@@ -142,30 +141,6 @@ namespace Shooter.Core
             }
 
             return -1;
-        }
-
-        private static bool TryFlatten(Vector3 value, out Vector3 flat)
-        {
-            var horizontal = new Vector3(value.X, 0f, value.Z);
-            var lengthSquared = horizontal.LengthSquared();
-            if (!(lengthSquared >= _minLengthSquared) || float.IsInfinity(lengthSquared))
-            {
-                flat = Vector3.Zero;
-                return false;
-            }
-
-            flat = horizontal / (float)Math.Sqrt(lengthSquared);
-            return true;
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return IsFinite(value.X) && IsFinite(value.Y) && IsFinite(value.Z);
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

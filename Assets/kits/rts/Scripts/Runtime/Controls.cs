@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using Object = UnityEngine.Object;
 
 namespace Rts.Runtime
 {
-    // プロジェクト全体の Input Actions を使わないのは、キットを入れたプロジェクトごとに中身が違い、キットの動きを決められないため。
+    // キットのアクションの名前と、1 フレームの入力 (FrameInput) への読み方を持つ。map を探す・確かめる・有効にする・片付けるは KitControls に任せる。
     public sealed class Controls : IDisposable
     {
         public const string MapName = "Rts";
@@ -30,36 +30,31 @@ namespace Rts.Runtime
 
         public static readonly IReadOnlyList<string> ActionNames = Names();
 
-        private readonly InputActionMap _map;
+        private readonly KitControls _controls;
         private readonly InputAction[] _groups = new InputAction[GroupCount];
-        private bool _disposed;
 
+        // actions はこれが持ち、Dispose で消す。
         public Controls(InputActionAsset actions)
+            : this(new KitControls(actions, MapName, ActionNames))
         {
-            Actions = actions != null ? actions : throw new ArgumentNullException(nameof(actions));
-            _map = actions.FindActionMap(MapName, false)
-                ?? throw new ArgumentException("the input actions have no map '" + MapName + "'", nameof(actions));
-            foreach (var name in ActionNames)
-            {
-                if (_map.FindAction(name, false) == null)
-                {
-                    throw new ArgumentException("the map '" + MapName + "' has no action '" + name + "'", nameof(actions));
-                }
-            }
+        }
 
+        private Controls(KitControls controls)
+        {
+            _controls = controls;
             for (var i = 0; i < GroupCount; i++)
             {
-                _groups[i] = _map.FindAction(GroupName(i + 1), true);
+                _groups[i] = _controls.Find(GroupName(i + 1));
             }
         }
 
-        public InputActionAsset Actions { get; }
+        public InputActionAsset Actions => _controls.Actions;
 
-        public InputAction Point => _map.FindAction(PointAction, true);
+        public InputAction Point => _controls.Find(PointAction);
 
-        public InputAction Select => _map.FindAction(SelectAction, true);
+        public InputAction Select => _controls.Find(SelectAction);
 
-        public InputAction Command => _map.FindAction(CommandAction, true);
+        public InputAction Command => _controls.Find(CommandAction);
 
         public static string GroupName(int group)
         {
@@ -73,34 +68,23 @@ namespace Rts.Runtime
 
         public static InputActionAsset Parse(string json)
         {
-            return GameKit.Runtime.InputActionsJson.Parse(json);
+            return InputActionsJson.Parse(json);
         }
 
+        // 読めない JSON は FormatException、map やアクションが足りなければ ArgumentException。
         public static Controls Load(string json)
         {
-            var actions = Parse(json);
-            try
-            {
-                return new Controls(actions);
-            }
-            catch
-            {
-                Destroy(actions);
-                throw;
-            }
+            return new Controls(KitControls.Load(json, MapName, ActionNames));
         }
 
         public void Enable()
         {
-            if (!_disposed)
-            {
-                _map.Enable();
-            }
+            _controls.Enable();
         }
 
         public void Disable()
         {
-            _map.Disable();
+            _controls.Disable();
         }
 
         public FrameInput Read()
@@ -113,18 +97,18 @@ namespace Rts.Runtime
                 SelectHeld = Select.IsPressed(),
                 SelectReleased = Select.WasReleasedThisFrame(),
                 CommandPressed = Command.WasPressedThisFrame(),
-                Additive = Find(AdditiveAction).IsPressed(),
-                GroupModifier = Find(GroupModifierAction).IsPressed(),
-                Pan = Find(PanAction).ReadValue<Vector2>(),
-                Rotate = Find(RotateAction).ReadValue<float>(),
-                Zoom = Find(ZoomAction).ReadValue<float>(),
-                AttackMove = Find(AttackMoveAction).WasPressedThisFrame(),
-                Patrol = Find(PatrolAction).WasPressedThisFrame(),
-                Stop = Find(StopAction).WasPressedThisFrame(),
-                Hold = Find(HoldAction).WasPressedThisFrame(),
-                Build = Find(BuildAction).WasPressedThisFrame(),
-                Train = Find(TrainAction).WasPressedThisFrame(),
-                Cancel = Find(CancelAction).WasPressedThisFrame(),
+                Additive = _controls.Find(AdditiveAction).IsPressed(),
+                GroupModifier = _controls.Find(GroupModifierAction).IsPressed(),
+                Pan = _controls.Find(PanAction).ReadValue<Vector2>(),
+                Rotate = _controls.Find(RotateAction).ReadValue<float>(),
+                Zoom = _controls.Find(ZoomAction).ReadValue<float>(),
+                AttackMove = _controls.Find(AttackMoveAction).WasPressedThisFrame(),
+                Patrol = _controls.Find(PatrolAction).WasPressedThisFrame(),
+                Stop = _controls.Find(StopAction).WasPressedThisFrame(),
+                Hold = _controls.Find(HoldAction).WasPressedThisFrame(),
+                Build = _controls.Find(BuildAction).WasPressedThisFrame(),
+                Train = _controls.Find(TrainAction).WasPressedThisFrame(),
+                Cancel = _controls.Find(CancelAction).WasPressedThisFrame(),
             };
 
             input.PointerInside = Application.isFocused
@@ -143,14 +127,7 @@ namespace Rts.Runtime
 
         public void Dispose()
         {
-            if (_disposed)
-            {
-                return;
-            }
-
-            Disable();
-            _disposed = true;
-            Destroy(Actions);
+            _controls.Dispose();
         }
 
         private static IReadOnlyList<string> Names()
@@ -166,29 +143,6 @@ namespace Rts.Runtime
             }
 
             return names.AsReadOnly();
-        }
-
-        private static void Destroy(Object asset)
-        {
-            if (asset == null)
-            {
-                return;
-            }
-
-            // EditMode のテストでは Destroy が使えないので、Play 中でないときは DestroyImmediate で消す。
-            if (Application.isPlaying)
-            {
-                Object.Destroy(asset);
-            }
-            else
-            {
-                Object.DestroyImmediate(asset);
-            }
-        }
-
-        private InputAction Find(string name)
-        {
-            return _map.FindAction(name, true);
         }
     }
 }

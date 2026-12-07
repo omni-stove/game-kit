@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -154,7 +155,7 @@ namespace Shooter.Core
                 return true;
             }
 
-            if (HorizontalDistance(perception.Self, target.Value) <= _spec.TriggerDistance)
+            if (WorldGeometry.HorizontalDistance(perception.Self, target.Value) <= _spec.TriggerDistance)
             {
                 _phaseElapsed = 0f;
                 WindupTarget = target;
@@ -204,13 +205,6 @@ namespace Shooter.Core
             var previous = Phase;
             Phase = next;
             PhaseChanged?.Invoke(previous, next);
-        }
-
-        private static float HorizontalDistance(Vector3 a, Vector3 b)
-        {
-            var dx = a.X - b.X;
-            var dz = a.Z - b.Z;
-            return (float)Math.Sqrt((dx * dx) + (dz * dz));
         }
     }
 }

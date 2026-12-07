@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Rpg.Core;
+using Rpg.Runtime;
 
 namespace Rpg.Tests
 {
@@ -171,7 +172,7 @@ namespace Rpg.Tests
             };
             return ContentJson.Read(file => new GameKit.Core.ContentSource(
                 files.TryGetValue(file, out var text) ? text : null,
-                ContentFiles.ResourcePathOf(file) + ".json"));
+                DataFiles.ResourcePathOf(file) + ".json"));
         }
 
         public static FieldContent ReadField(Content content)
@@ -183,7 +184,7 @@ namespace Rpg.Tests
             };
             return FieldContentJson.Read(content, file => new GameKit.Core.ContentSource(
                 files.TryGetValue(file, out var text) ? text : null,
-                FieldFiles.ResourcePathOf(file) + ".json"));
+                DataFiles.ResourcePathOf(file) + ".json"));
         }
     }
 }

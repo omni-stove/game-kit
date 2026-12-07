@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
+using GameKit.Editor;
 using GameKit.Runtime;
 using Rts.Core;
 using Rts.Runtime;
@@ -9,6 +9,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using MapPoint = System.Numerics.Vector2;
+using ScenePaths = GameKit.Editor.ScenePathArgument;
 
 namespace Rts.Editor
 {
@@ -30,6 +31,9 @@ namespace Rts.Editor
         public const string BootstrapName = "Rts";
         public const string MainCameraTag = "MainCamera";
 
+        // ログと例外の文に出すシーンの種類。
+        public const string SceneKind = "rts";
+
         public static readonly Vector3 LightEulerAngles = new Vector3(50f, -30f, 0f);
 
         [MenuItem(MenuPath)]
@@ -50,7 +54,6 @@ namespace Rts.Editor
             BuildScene(ResolveScenePath(Environment.GetCommandLineArgs()));
         }
 
-        // core に保存先の引数を読んで Assets の外を断る型が無いので、brawler の SceneBuilder と同じものをここで持つ。
         public static string ResolveScenePath(string[] args)
         {
             return ResolveScenePath(args, ScenePathArgument, DefaultScenePath);
@@ -59,102 +62,41 @@ namespace Rts.Editor
         // ゲームのビルダーが自分の引数名と保存先で同じ読み方をできるよう、引数名と既定の保存先を受ける形も開ける。
         public static string ResolveScenePath(string[] args, string argument, string defaultPath)
         {
-            if (string.IsNullOrWhiteSpace(argument))
-            {
-                throw new ArgumentException("the argument name must not be empty", nameof(argument));
-            }
-
-            if (args == null)
-            {
-                return defaultPath;
-            }
-
-            string path = null;
-            for (var i = 0; i < args.Length; i++)
-            {
-                if (args[i] != argument)
-                {
-                    continue;
-                }
-
-                if (path != null)
-                {
-                    throw new ArgumentException(argument + " is given more than once", nameof(args));
-                }
-
-                if (i + 1 >= args.Length || string.IsNullOrWhiteSpace(args[i + 1]) || args[i + 1].StartsWith("-", StringComparison.Ordinal))
-                {
-                    throw new ArgumentException(argument + " needs a scene path after it", nameof(args));
-                }
-
-                path = args[i + 1].Replace('\\', '/');
-                i++;
-            }
-
-            if (path == null)
-            {
-                return defaultPath;
-            }
-
-            ValidateScenePath(path);
-            return path;
+            return ScenePaths.Resolve(args, argument, defaultPath);
         }
 
-        public static void ValidateScenePath(string path)
+        // data は ResourcePaths.DataFileNames の名前を持つ組。空の欄はキットの Resources/Rts のファイルで読む。
+        public static Content LoadContent(DataFileSet data)
         {
-            if (string.IsNullOrWhiteSpace(path))
-            {
-                throw new ArgumentException("the scene path must not be empty", nameof(path));
-            }
-
-            if (!path.StartsWith("Assets/", StringComparison.Ordinal)
-                || !path.EndsWith(".unity", StringComparison.Ordinal)
-                || path.Contains("//")
-                || Array.IndexOf(path.Split('/'), "..") >= 0
-                || Array.IndexOf(path.Split('/'), ".") >= 0)
-            {
-                throw new ArgumentException("the scene path must be a .unity file under Assets/ without '.', '..' or empty folders: '" + path + "'", nameof(path));
-            }
-        }
-
-        public static Content LoadContent(DataFiles data)
-        {
+            _ = data ?? throw new ArgumentNullException(nameof(data));
             var problems = new List<string>();
-            var content = Bootstrap.LoadContent(data.WithKitFiles(), problems);
+            var content = Bootstrap.LoadContent(data.WithResources(ResourcePaths.Folder), problems);
             Report(problems);
             return content;
         }
 
-        public static ViewSpec LoadView(DataFiles data)
+        public static ViewSpec LoadView(DataFileSet data)
         {
+            _ = data ?? throw new ArgumentNullException(nameof(data));
             var problems = new List<string>();
-            var view = ViewJson.Read(Bootstrap.Source(data.WithKitFiles().View, ResourcePaths.ViewFile), problems);
+            var view = ViewJson.Read(data.WithResources(ResourcePaths.Folder).Source(ResourcePaths.ViewFile, ResourcePaths.Folder), problems);
             Report(problems);
             return view;
         }
 
         public static Scene BuildScene(string path)
         {
-            return BuildScene(path, new DataFiles(), DefaultMapId);
+            return BuildScene(path, ResourcePaths.NewData(), DefaultMapId);
         }
 
         // ゲームの JSON をブートストラップの差し替えの欄に入れて組む。Play で同じファイルを読み直すので、カメラの枠と遊ぶ中身が揃う。
         // mapId が null か空なら maps の最初のマップを遊ぶ。
-        public static Scene BuildScene(string path, DataFiles data, string mapId)
+        public static Scene BuildScene(string path, DataFileSet data, string mapId)
         {
-            ValidateScenePath(path);
-            if (EditorApplication.isPlayingOrWillChangePlaymode)
-            {
-                throw new InvalidOperationException("leave Play Mode before building the rts scene");
-            }
-
-            EnsureFolder(Path.GetDirectoryName(path)?.Replace('\\', '/'));
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            _ = data ?? throw new ArgumentNullException(nameof(data));
+            var scene = SceneBuilderSteps.Begin(path, SceneKind);
             PopulateScene(scene, LoadContent(data), LoadView(data), data, mapId);
-            if (!EditorSceneManager.SaveScene(scene, path))
-            {
-                throw new IOException("the rts scene could not be saved to '" + path + "'");
-            }
+            SceneBuilderSteps.Save(scene, path, SceneKind);
 
             Debug.Log($"{Log.Tag} built '{path}'; press Play, select with the left mouse button, order with the right, and hold V to speak an order");
             return scene;
@@ -162,11 +104,11 @@ namespace Rts.Editor
 
         public static Bootstrap PopulateScene(Scene scene, Content content)
         {
-            return PopulateScene(scene, content, ViewSpec.Default, new DataFiles(), null);
+            return PopulateScene(scene, content, ViewSpec.Default, ResourcePaths.NewData(), null);
         }
 
         // 地面やユニット (BattleStage) をシーンに置かないのは、ブートストラップが Play の度に読み直した内容から作り直し、置いたものを拾う欄を持たないため。
-        public static Bootstrap PopulateScene(Scene scene, Content content, ViewSpec view, DataFiles data, string mapId)
+        public static Bootstrap PopulateScene(Scene scene, Content content, ViewSpec view, DataFileSet data, string mapId)
         {
             if (!scene.IsValid() || !scene.isLoaded)
             {
@@ -181,6 +123,11 @@ namespace Rts.Editor
             if (view == null)
             {
                 throw new ArgumentNullException(nameof(view));
+            }
+
+            if (data == null)
+            {
+                throw new ArgumentNullException(nameof(data));
             }
 
             if (scene.rootCount != 0)
@@ -263,24 +210,6 @@ namespace Rts.Editor
             {
                 Debug.LogError(problem);
             }
-        }
-
-        private static void EnsureFolder(string folder)
-        {
-            if (string.IsNullOrEmpty(folder) || AssetDatabase.IsValidFolder(folder))
-            {
-                return;
-            }
-
-            var slash = folder.LastIndexOf('/');
-            var parent = slash > 0 ? folder.Substring(0, slash) : null;
-            if (parent == null)
-            {
-                throw new ArgumentException("the folder must be under Assets: '" + folder + "'", nameof(folder));
-            }
-
-            EnsureFolder(parent);
-            AssetDatabase.CreateFolder(parent, folder.Substring(slash + 1));
         }
     }
 }

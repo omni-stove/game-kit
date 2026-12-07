@@ -212,7 +212,7 @@ namespace Shooter.Core
             }
             catch (ArgumentException e)
             {
-                throw Rejected(fields, SlideItemNames, e);
+                throw SpecJsonReader.Rejected(fields, SlideItemNames, e);
             }
         }
 
@@ -229,7 +229,7 @@ namespace Shooter.Core
             }
             catch (ArgumentException e)
             {
-                throw Rejected(fields, ParachuteItemNames, e);
+                throw SpecJsonReader.Rejected(fields, ParachuteItemNames, e);
             }
         }
 
@@ -246,7 +246,7 @@ namespace Shooter.Core
             }
             catch (ArgumentException e)
             {
-                throw Rejected(fields, ZiplineItemNames, e);
+                throw SpecJsonReader.Rejected(fields, ZiplineItemNames, e);
             }
         }
 
@@ -264,7 +264,7 @@ namespace Shooter.Core
             }
             catch (ArgumentException e)
             {
-                throw Rejected(fields, SwimItemNames, e);
+                throw SpecJsonReader.Rejected(fields, SwimItemNames, e);
             }
         }
 
@@ -282,7 +282,7 @@ namespace Shooter.Core
             }
             catch (ArgumentException e)
             {
-                throw Rejected(fields, WallRunItemNames, e);
+                throw SpecJsonReader.Rejected(fields, WallRunItemNames, e);
             }
         }
 
@@ -298,7 +298,7 @@ namespace Shooter.Core
             }
             catch (ArgumentException e)
             {
-                throw Rejected(fields, WallKickItemNames, e);
+                throw SpecJsonReader.Rejected(fields, WallKickItemNames, e);
             }
         }
 
@@ -316,7 +316,7 @@ namespace Shooter.Core
             }
             catch (ArgumentException e)
             {
-                throw Rejected(fields, LandingRollItemNames, e);
+                throw SpecJsonReader.Rejected(fields, LandingRollItemNames, e);
             }
         }
 
@@ -336,7 +336,7 @@ namespace Shooter.Core
             }
             catch (ArgumentException e)
             {
-                throw Rejected(fields, WallClimbItemNames, e);
+                throw SpecJsonReader.Rejected(fields, WallClimbItemNames, e);
             }
         }
 
@@ -354,7 +354,7 @@ namespace Shooter.Core
             }
             catch (ArgumentException e)
             {
-                throw Rejected(fields, LedgeHangItemNames, e);
+                throw SpecJsonReader.Rejected(fields, LedgeHangItemNames, e);
             }
         }
 
@@ -369,21 +369,8 @@ namespace Shooter.Core
             }
             catch (ArgumentException e)
             {
-                throw Rejected(fields, MomentumItemNames, e);
+                throw SpecJsonReader.Rejected(fields, MomentumItemNames, e);
             }
-        }
-
-        private static ServerDataJsonException Rejected(ServerDataJson.Fields fields, IReadOnlyList<string> known, ArgumentException e)
-        {
-            foreach (var name in known)
-            {
-                if (string.Equals(name, e.ParamName, StringComparison.Ordinal))
-                {
-                    return fields.Rejected(fields.ItemPath(name), e.Message, e);
-                }
-            }
-
-            return fields.Rejected(fields.Path, e.Message, e);
         }
     }
 }

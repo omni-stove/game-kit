@@ -13,9 +13,10 @@ namespace Rpg.Tests
         [Test]
         public void TheShippedStringsHoldEveryKeyTheShippedAdventureLooksUp()
         {
-            var data = new DataFiles().WithResources();
-            Assert.That(data.Strings, Is.Not.Null, "Resources/" + ResourcePaths.StringsPath + ".json");
-            Assert.That(StringTable.TryParse(data.Strings.text, null, out var table, out var error), Is.True, error);
+            var data = DataFiles.Create().WithResources();
+            var strings = data[DataFiles.StringsFile];
+            Assert.That(strings, Is.Not.Null, "Resources/" + DataFiles.ResourcePathOf(DataFiles.StringsFile) + ".json");
+            Assert.That(StringTable.TryParse(strings.text, null, out var table, out var error), Is.True, error);
 
             var missing = new List<string>();
             foreach (var key in Keys(data))
@@ -29,7 +30,7 @@ namespace Rpg.Tests
             Assert.That(missing, Is.Empty);
         }
 
-        private static IEnumerable<string> Keys(DataFiles data)
+        private static IEnumerable<string> Keys(GameKit.Runtime.DataFileSet data)
         {
             var content = Bootstrap.LoadContent(data);
             var field = Bootstrap.LoadField(content, data);

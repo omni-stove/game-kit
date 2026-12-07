@@ -36,8 +36,8 @@ namespace Rpg.Core
         {
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
             {
-                var slots = ContentJsonParts.ReadEntries(fields, SlotsItem, SlotItemNames, ReadSlot, s => s.Id, "slot");
-                var items = ContentJsonParts.ReadEntries(fields, ItemsItem, GearItemNames, ReadGear, g => g.Id, "gear item");
+                var slots = SpecJsonReader.ReadUniqueList(fields, SlotsItem, SlotItemNames, ReadSlot, s => s.Id, "slot", MissingList.Empty);
+                var items = SpecJsonReader.ReadUniqueList(fields, ItemsItem, GearItemNames, ReadGear, g => g.Id, "gear item", MissingList.Empty);
                 return new GearCatalog(slots, items);
             });
         }

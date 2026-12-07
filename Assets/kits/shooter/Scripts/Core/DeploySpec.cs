@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -59,7 +60,7 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(maxHealth), maxHealth, "maxHealth must be at least 1");
             }
 
-            RequirePositive(maxRange, nameof(maxRange));
+            SpecGuard.PositiveFinite(maxRange, nameof(maxRange));
             if (!(maxSlopeDegrees >= 0f) || !(maxSlopeDegrees < 90f))
             {
                 throw new ArgumentOutOfRangeException(nameof(maxSlopeDegrees), maxSlopeDegrees, "maxSlopeDegrees must be at least 0 and less than 90");
@@ -70,9 +71,9 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(maxStepHeight), maxStepHeight, "maxStepHeight must not be negative and must be finite");
             }
 
-            RequirePositive(width, nameof(width));
-            RequirePositive(height, nameof(height));
-            RequirePositive(depth, nameof(depth));
+            SpecGuard.PositiveFinite(width, nameof(width));
+            SpecGuard.PositiveFinite(height, nameof(height));
+            SpecGuard.PositiveFinite(depth, nameof(depth));
 
             MaxActive = maxActive;
             Overflow = overflow;
@@ -103,13 +104,5 @@ namespace Shooter.Core
         public float Height { get; }
 
         public float Depth { get; }
-
-        private static void RequirePositive(float value, string paramName)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be positive and finite");
-            }
-        }
     }
 }

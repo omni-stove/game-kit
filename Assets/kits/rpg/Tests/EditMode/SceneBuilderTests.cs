@@ -96,9 +96,9 @@ namespace Rpg.Tests
             bootstrap.Begin(content, field);
             adventure.Begin(Adventure.LoadMenu(content, field, more));
 
-            Assert.That(more.Strings, Is.Not.Null);
-            Assert.That(more.SaveSlots, Is.Not.Null);
-            Assert.That(more.ScreenInput, Is.Not.Null);
+            Assert.That(more[DataFiles.StringsFile], Is.Not.Null);
+            Assert.That(more[DataFiles.SaveSlotsFile], Is.Not.Null);
+            Assert.That(more[DataFiles.ScreenInputFile], Is.Not.Null);
             Assert.That(adventure.MenuSpec.FindShop("village-shop"), Is.Not.Null);
             Assert.That(adventure.Page, Is.EqualTo(SystemPage.Title));
             Assert.That(bootstrap.Game.MapId, Is.EqualTo("village"));
@@ -112,11 +112,12 @@ namespace Rpg.Tests
             var rules = new TextAsset("{}") { name = "rules" };
             try
             {
-                var adventure = SceneBuilder.PopulateScene(_scene, new DataFiles { Menu = menu, Strings = strings }.Set(ContentFile.Rules, rules));
+                var data = DataFiles.Create().Set(DataFiles.MenuFile, menu).Set(DataFiles.StringsFile, strings).Set(ContentFile.Rules, rules);
+                var adventure = SceneBuilder.PopulateScene(_scene, data);
 
-                Assert.That(adventure.Data.Menu, Is.SameAs(menu));
-                Assert.That(adventure.Data.Strings, Is.SameAs(strings));
-                Assert.That(adventure.Data.SaveSlots, Is.Null);
+                Assert.That(adventure.Data[DataFiles.MenuFile], Is.SameAs(menu));
+                Assert.That(adventure.Data[DataFiles.StringsFile], Is.SameAs(strings));
+                Assert.That(adventure.Data[DataFiles.SaveSlotsFile], Is.Null);
                 Assert.That(adventure.Bootstrap.Data.Get(ContentFile.Rules), Is.SameAs(rules));
             }
             finally
@@ -130,11 +131,11 @@ namespace Rpg.Tests
         [Test]
         public void DataThatCannotBePlayedIsRefusedBeforeTheSceneIsMade()
         {
-            var kit = new DataFiles().WithResources().Get(FieldFile.Scripts).text;
+            var kit = DataFiles.Create().WithResources().Get(FieldFile.Scripts).text;
             var scripts = new TextAsset(kit.Replace("\"shopId\": \"village-shop\"", "\"shopId\": \"nowhere\"")) { name = "field-scripts" };
             try
             {
-                var e = Assert.Throws<GameKit.Core.TuningJsonException>(() => SceneBuilder.CheckData(new DataFiles().Set(FieldFile.Scripts, scripts)));
+                var e = Assert.Throws<GameKit.Core.TuningJsonException>(() => SceneBuilder.CheckData(DataFiles.Create().Set(FieldFile.Scripts, scripts)));
                 Assert.That(e.Message, Does.Contain("'nowhere'"));
                 Assert.That(e.Message, Does.Contain("field-scripts"));
             }
@@ -143,7 +144,7 @@ namespace Rpg.Tests
                 Object.DestroyImmediate(scripts);
             }
 
-            Assert.That(SceneBuilder.CheckData(new DataFiles()).FindInn("village-inn"), Is.Not.Null);
+            Assert.That(SceneBuilder.CheckData(DataFiles.Create()).FindInn("village-inn"), Is.Not.Null);
             Assert.That(_scene.rootCount, Is.EqualTo(0));
         }
     }

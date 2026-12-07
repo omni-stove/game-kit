@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.Core;
 
 namespace Rts.Core
 {
@@ -29,7 +30,7 @@ namespace Rts.Core
             var problem = EconomyCheck.Find(Spec, content.Resources, content.Units, content.Buildings);
             if (problem != null)
             {
-                throw new ArgumentException("economy " + problem.Path + ": " + problem.Message, nameof(spec));
+                throw new ArgumentException("economy " + problem.Item + ": " + problem.Problem, nameof(spec));
             }
         }
 
@@ -329,7 +330,7 @@ namespace Rts.Core
             }
 
             building = game.PlaceBuilding(buildingId, builder.FactionId, origin);
-            var construction = new Construction(Costs.TicksFor(spec.Seconds, Content.Rules.TicksPerSecond));
+            var construction = new Construction(FixedStep.TicksFor(spec.Seconds, Content.Rules.TicksPerSecond));
             building.Health = construction.HealthAt(0, building.Spec.MaxHealth);
             _construction.Add(building.Id, construction);
             return EconomyRefusal.None;
@@ -455,7 +456,7 @@ namespace Rts.Core
         private int TicksOfUnit(string unitId)
         {
             Spec.TryFindUnit(unitId, out var unit);
-            return Costs.TicksFor(unit.Seconds, Content.Rules.TicksPerSecond);
+            return FixedStep.TicksFor(unit.Seconds, Content.Rules.TicksPerSecond);
         }
 
         private Production ProductionOf(int buildingId)

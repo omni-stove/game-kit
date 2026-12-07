@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 
 namespace Rts.Core
 {
@@ -7,14 +8,17 @@ namespace Rts.Core
     // MapsJson はこれを読んだ時点でファイル名と場所を添えて断るのに使い、Content はコードで組んだ内容を同じ決まりで確かめるのに使う。
     public static class MapCheck
     {
-        // 合わなければ、マップの中の項目のパスと誤りを返す。合えば null。
-        public static Problem Find(
+        // 誤りの File に入れる、マップの呼び名。
+        public const string File = "maps";
+
+        // 合わなければ、マップの中の項目のパス (Item。starts[0].units[1].cell など) と誤り (Problem) を返す。合えば null。
+        public static ContentReferenceProblem Find(
             MapSpec map,
-            Catalog<TerrainSpec> terrain,
-            Catalog<FactionSpec> factions,
-            Catalog<ResourceSpec> resources,
-            Catalog<UnitSpec> units,
-            Catalog<BuildingSpec> buildings)
+            IdTable<TerrainSpec> terrain,
+            IdTable<FactionSpec> factions,
+            IdTable<ResourceSpec> resources,
+            IdTable<UnitSpec> units,
+            IdTable<BuildingSpec> buildings)
         {
             if (map == null)
             {
@@ -31,7 +35,7 @@ namespace Rts.Core
             {
                 if (!terrain.Contains(entry.Value))
                 {
-                    return new Problem(MapSpec.LegendPath(entry.Key), Unknown(entry.Value, terrain));
+                    return Problem(MapSpec.LegendPath(entry.Key), RtsJson.Unknown(entry.Value, terrain));
                 }
             }
 
@@ -42,7 +46,7 @@ namespace Rts.Core
                 var startPath = MapSpec.ElementPath(MapsJson.StartsItem, s);
                 if (!factions.Contains(start.FactionId))
                 {
-                    return new Problem(startPath + "." + MapsJson.FactionIdItem, Unknown(start.FactionId, factions));
+                    return Problem(startPath + "." + MapsJson.FactionIdItem, RtsJson.Unknown(start.FactionId, factions));
                 }
 
                 for (var i = 0; i < start.Buildings.Count; i++)
@@ -51,7 +55,7 @@ namespace Rts.Core
                     var path = startPath + "." + MapSpec.ElementPath(MapsJson.BuildingsItem, i);
                     if (!buildings.TryFind(placement.TypeId, out var spec))
                     {
-                        return new Problem(path + "." + MapsJson.BuildingIdItem, Unknown(placement.TypeId, buildings));
+                        return Problem(path + "." + MapsJson.BuildingIdItem, RtsJson.Unknown(placement.TypeId, buildings));
                     }
 
                     var problem = CheckFootprint(map, terrain, placement.Cell, spec, path + "." + RtsJson.CellItem);
@@ -64,7 +68,7 @@ namespace Rts.Core
                     {
                         if (Overlaps(other.Origin, other.Spec, placement.Cell, spec))
                         {
-                            return new Problem(path + "." + RtsJson.CellItem, "the building overlaps the one at " + other.Path);
+                            return Problem(path + "." + RtsJson.CellItem, "the building overlaps the one at " + other.Path);
                         }
                     }
 
@@ -82,19 +86,19 @@ namespace Rts.Core
                     var path = startPath + "." + MapSpec.ElementPath(MapsJson.UnitsItem, i);
                     if (!units.Contains(placement.TypeId))
                     {
-                        return new Problem(path + "." + MapsJson.UnitIdItem, Unknown(placement.TypeId, units));
+                        return Problem(path + "." + MapsJson.UnitIdItem, RtsJson.Unknown(placement.TypeId, units));
                     }
 
                     var ground = terrain.Find(map.TerrainIdAt(placement.Cell));
                     if (!ground.Passable)
                     {
-                        return new Problem(path + "." + RtsJson.CellItem, "the unit stands at " + placement.Cell + " on terrain '" + ground.Id + "', which cannot be passed");
+                        return Problem(path + "." + RtsJson.CellItem, "the unit stands at " + placement.Cell + " on terrain '" + ground.Id + "', which cannot be passed");
                     }
 
                     var covering = Covering(footprints, placement.Cell);
                     if (covering != null)
                     {
-                        return new Problem(path + "." + RtsJson.CellItem, "the unit stands at " + placement.Cell + " inside the building at " + covering);
+                        return Problem(path + "." + RtsJson.CellItem, "the unit stands at " + placement.Cell + " inside the building at " + covering);
                     }
                 }
             }
@@ -105,20 +109,20 @@ namespace Rts.Core
                 var path = MapSpec.ElementPath(MapsJson.SitesItem, i);
                 if (!resources.Contains(site.ResourceId))
                 {
-                    return new Problem(path + "." + MapsJson.ResourceIdItem, Unknown(site.ResourceId, resources));
+                    return Problem(path + "." + MapsJson.ResourceIdItem, RtsJson.Unknown(site.ResourceId, resources));
                 }
 
                 var covering = Covering(footprints, site.Cell);
                 if (covering != null)
                 {
-                    return new Problem(path + "." + RtsJson.CellItem, "the site at " + site.Cell + " is inside the building at " + covering);
+                    return Problem(path + "." + RtsJson.CellItem, "the site at " + site.Cell + " is inside the building at " + covering);
                 }
             }
 
             return null;
         }
 
-        private static Problem CheckFootprint(MapSpec map, Catalog<TerrainSpec> terrain, Cell origin, BuildingSpec spec, string path)
+        private static ContentReferenceProblem CheckFootprint(MapSpec map, IdTable<TerrainSpec> terrain, Cell origin, BuildingSpec spec, string path)
         {
             for (var y = origin.Y; y < origin.Y + spec.Height; y++)
             {
@@ -127,13 +131,13 @@ namespace Rts.Core
                     var cell = new Cell(x, y);
                     if (!map.Contains(cell))
                     {
-                        return new Problem(path, "the building '" + spec.Id + "' at " + origin + " reaches " + cell + ", outside the map");
+                        return Problem(path, "the building '" + spec.Id + "' at " + origin + " reaches " + cell + ", outside the map");
                     }
 
                     var ground = terrain.Find(map.TerrainIdAt(cell));
                     if (!ground.Buildable)
                     {
-                        return new Problem(path, "the building '" + spec.Id + "' at " + origin + " covers " + cell + " on terrain '" + ground.Id + "', which cannot be built on");
+                        return Problem(path, "the building '" + spec.Id + "' at " + origin + " covers " + cell + " on terrain '" + ground.Id + "', which cannot be built on");
                     }
                 }
             }
@@ -159,24 +163,9 @@ namespace Rts.Core
             return null;
         }
 
-        private static string Unknown<T>(string id, Catalog<T> catalog)
-            where T : class
+        private static ContentReferenceProblem Problem(string path, string message)
         {
-            return "'" + id + "' is not in the " + catalog.What + " (known: " + string.Join(", ", RtsJson.IdsOf(catalog)) + ")";
-        }
-
-        public sealed class Problem
-        {
-            public Problem(string path, string message)
-            {
-                Path = path;
-                Message = message;
-            }
-
-            // マップの要素の中の項目のパス (starts[0].units[1].cell など)。
-            public string Path { get; }
-
-            public string Message { get; }
+            return new ContentReferenceProblem(File, path, message);
         }
     }
 }

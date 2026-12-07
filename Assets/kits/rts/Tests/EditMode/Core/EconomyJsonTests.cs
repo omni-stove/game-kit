@@ -88,18 +88,40 @@ namespace Rts.Core.Tests
         }
 
         [Test]
+        public void ADuplicateIdIsRefusedAtTheSecondEntryOfItsList()
+        {
+            Assert.That(
+                Rejected("{ 'workers': [ { 'unitId': 'worker' }, { 'unitId': 'worker' } ] }").Message,
+                Does.Contain("item 'workers[1].unitId' is invalid: id 'worker' is used by more than one entry of workers"));
+            Assert.That(
+                Rejected("{ 'buildings': [ { 'buildingId': 'barracks' }, { 'buildingId': 'barracks' } ] }").Message,
+                Does.Contain("item 'buildings[1].buildingId' is invalid: id 'barracks' is used by more than one entry of buildings"));
+        }
+
+        [Test]
+        public void AnUnknownIdNamesTheListItIsMissingFrom()
+        {
+            var problem = EconomyCheck.Find(
+                new RtsEconomySpec(workers: new[] { new WorkerSpec("ghost") }), ResourceSpec.Defaults, UnitSpec.Defaults, BuildingSpec.Defaults);
+
+            Assert.That(problem.File, Is.EqualTo(EconomyCheck.File));
+            Assert.That(problem.Item, Is.EqualTo("workers[0].unitId"));
+            Assert.That(problem.Problem, Is.EqualTo("'ghost' is not in the units (known: worker, soldier, archer, rider)"));
+        }
+
+        [Test]
         public void ReadFallsBackToTheDefaultsAndSaysWhy()
         {
             var problems = new List<string>();
 
             Assert.That(EconomyJson.Read(new ContentSource(null, "Rts/economy"), Content.Default, problems), Is.SameAs(RtsEconomySpec.Default));
             Assert.That(problems, Has.Count.EqualTo(1));
-            Assert.That(problems[0], Does.Contain("Rts/economy"));
+            Assert.That(problems[0], Is.EqualTo("[Rts] no 'Rts/economy' was found; using the built-in defaults"));
 
             problems.Clear();
             Assert.That(EconomyJson.Read(new ContentSource(Json.Of("{ 'carry': 1 }"), "Rts/economy"), Content.Default, problems), Is.SameAs(RtsEconomySpec.Default));
             Assert.That(problems, Has.Count.EqualTo(1));
-            Assert.That(problems[0], Does.Contain("carry"));
+            Assert.That(problems[0], Does.StartWith("[Rts] ").And.Contain("carry").And.EndWith("; using the built-in defaults"));
 
             problems.Clear();
             Assert.That(EconomyJson.Read(new ContentSource(Shipped(), "Rts/economy"), Content.Default, problems), Is.Not.SameAs(RtsEconomySpec.Default));

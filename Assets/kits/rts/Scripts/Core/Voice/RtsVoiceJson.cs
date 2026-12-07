@@ -58,7 +58,7 @@ namespace Rts.Core
 
         // ユニットと建物の一覧を受け取り、読みを書いた種類が一覧に無ければ、このファイルの場所を添えて断る。
         // 目印はマップごとに違うので、ここでは確かめない。マップに無い目印の読みは使われないだけになる。
-        public static RtsVoiceSpec Parse(string text, string sourceName, Catalog<UnitSpec> units, Catalog<BuildingSpec> buildings)
+        public static RtsVoiceSpec Parse(string text, string sourceName, IdTable<UnitSpec> units, IdTable<BuildingSpec> buildings)
         {
             _ = units ?? throw new ArgumentNullException(nameof(units));
             _ = buildings ?? throw new ArgumentNullException(nameof(buildings));
@@ -88,21 +88,8 @@ namespace Rts.Core
             _ = content ?? throw new ArgumentNullException(nameof(content));
             _ = problems ?? throw new ArgumentNullException(nameof(problems));
 
-            if (!source.Found)
-            {
-                problems.Add(Log.SourceMissing(source.Name));
-                return RtsVoiceSpec.Default;
-            }
-
-            try
-            {
-                return Parse(source.Text, source.Name, content.Units, content.Buildings);
-            }
-            catch (TuningJsonException e)
-            {
-                problems.Add(Log.SourceRejected(e.Message));
-                return RtsVoiceSpec.Default;
-            }
+            return ContentSourceReader.ReadOr(
+                source, (text, name) => Parse(text, name, content.Units, content.Buildings), RtsVoiceSpec.Default, Log.Tag, problems);
         }
 
         private static SquadSpec ReadSquad(ServerDataJson.Fields fields)
@@ -113,7 +100,7 @@ namespace Rts.Core
                 fields.ReadString(RtsJson.NameKeyItem, null));
         }
 
-        private static RtsVoiceLanguage ReadLanguage(ServerDataJson.Fields fields, Catalog<UnitSpec> units, Catalog<BuildingSpec> buildings)
+        private static RtsVoiceLanguage ReadLanguage(ServerDataJson.Fields fields, IdTable<UnitSpec> units, IdTable<BuildingSpec> buildings)
         {
             var grammar = VoiceGrammarJson.Read(fields, VoiceSlots.Intents, VoiceSlots.Values);
             var squads = SpecJsonReader.ReadList(fields, SquadsItem, ReadingItemNames, ReadReading);
@@ -139,7 +126,7 @@ namespace Rts.Core
             return entry == null ? null : VoiceCandidateJson.Read(entry, id);
         }
 
-        private static VoiceCandidate Known<T>(ServerDataJson.Fields entry, VoiceCandidate candidate, Catalog<T> catalog)
+        private static VoiceCandidate Known<T>(ServerDataJson.Fields entry, VoiceCandidate candidate, IdTable<T> catalog)
             where T : class
         {
             if (!catalog.Contains(candidate.Id))

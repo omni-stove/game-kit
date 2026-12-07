@@ -114,11 +114,11 @@ namespace Rpg.Runtime
         public bool TicksItself { get; set; } = true;
 
         // 欄に入れた JSON。空の欄は Play の始めに Resources/Rpg のファイルで埋める。
-        public DataFiles Data
+        public DataFileSet Data
         {
             get
             {
-                var files = new DataFiles { InputActions = _inputActions.Asset };
+                var files = DataFiles.Create().Set(DataFiles.InputActionsFile, _inputActions.Asset);
                 foreach (var file in ContentFiles.All)
                 {
                     files.Set(file, Slot(file).Asset);
@@ -141,7 +141,7 @@ namespace Rpg.Runtime
         }
 
         // シーンビルダーがキットの外の JSON を欄に入れる口。Play の Awake はここで入れたファイルを読む。
-        public void UseData(DataFiles data)
+        public void UseData(DataFileSet data)
         {
             if (data == null)
             {
@@ -158,7 +158,7 @@ namespace Rpg.Runtime
                 Slot(file) = data.Get(file);
             }
 
-            _inputActions = data.InputActions;
+            _inputActions = data[DataFiles.InputActionsFile];
         }
 
         // 台詞と話者の文をこれで引く。渡さなければキーをそのまま見せる。
@@ -191,24 +191,24 @@ namespace Rpg.Runtime
         }
 
         // 読めなければ TuningJsonException か ArgumentException で断る。
-        public static Content LoadContent(DataFiles data)
+        public static Content LoadContent(DataFileSet data)
         {
             if (data == null)
             {
                 throw new ArgumentNullException(nameof(data));
             }
 
-            return ContentJson.Read(data.Source);
+            return ContentJson.Read(file => data.Source(file));
         }
 
-        public static FieldContent LoadField(Content content, DataFiles data)
+        public static FieldContent LoadField(Content content, DataFileSet data)
         {
             if (data == null)
             {
                 throw new ArgumentNullException(nameof(data));
             }
 
-            return FieldContentJson.Read(content, data.Source);
+            return FieldContentJson.Read(content, file => data.Source(file));
         }
 
         // Awake を通さずに内容を渡して始める。EditMode では Awake が呼ばれないので、テストはここから始める。
@@ -378,10 +378,10 @@ namespace Rpg.Runtime
                 return;
             }
 
-            var input = data.InputActions;
+            var input = data[DataFiles.InputActionsFile];
             if (input == null)
             {
-                Debug.LogError(Log.InputMissing(ResourcePaths.InputActionsPath), this);
+                Debug.LogError(Log.InputMissing(DataFiles.ResourcePathOf(DataFiles.InputActionsFile)), this);
                 enabled = false;
                 return;
             }
@@ -477,7 +477,7 @@ namespace Rpg.Runtime
                 case FieldActionResult.Blocked:
                     if (_bumpedToward != direction)
                     {
-                        Sounds.Play(_audio, _sounds.Bump);
+                        _sounds.Bump.Play(_audio);
                     }
 
                     _bumpedToward = direction;
@@ -487,7 +487,7 @@ namespace Rpg.Runtime
                 case FieldActionResult.Transferred:
                 case FieldActionResult.Encounter:
                     _bumpedToward = null;
-                    Sounds.Play(_audio, _sounds.Footstep);
+                    _sounds.Footstep.Play(_audio);
                     break;
             }
         }
@@ -521,7 +521,7 @@ namespace Rpg.Runtime
 
             if (_window.Press() == MessagePress.Advance)
             {
-                Sounds.Play(_audio, _sounds.Advance);
+                _sounds.Advance.Play(_audio);
             }
         }
 
@@ -541,7 +541,7 @@ namespace Rpg.Runtime
             }
 
             var spec = Game.Map;
-            Sounds.Loop(_music, _sounds.MusicFor(spec != null ? spec.VisualId : string.Empty));
+            _sounds.MusicFor(spec != null ? spec.VisualId : string.Empty).Loop(_music);
             _rig.Snap();
         }
 
@@ -699,7 +699,7 @@ namespace Rpg.Runtime
 
             var troopId = Game.Encounter != null ? Game.Encounter.Id : string.Empty;
             Debug.Log(Log.Encounter(Game.MapId, Game.X, Game.Y, troopId, Field.StepsSinceEncounter), this);
-            Sounds.Play(_audio, _sounds.Encounter);
+            _sounds.Encounter.Play(_audio);
         }
 
         // 最初の台詞より先に窓へつなぐので、Field は走らせる前にこれを呼ぶ。
@@ -758,7 +758,7 @@ namespace Rpg.Runtime
         private void OnChestOpened(FieldChestSpec chest)
         {
             _view.ShowChest(chest, true);
-            Sounds.Play(_audio, _sounds.Chest);
+            _sounds.Chest.Play(_audio);
             Debug.Log(Log.ChestOpened(Game.MapId, chest.Id, chest.Money), this);
         }
     }

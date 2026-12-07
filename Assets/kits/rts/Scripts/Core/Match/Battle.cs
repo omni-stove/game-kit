@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Rts.Core
 {
@@ -195,7 +196,10 @@ namespace Rts.Core
         internal bool AcceptsPoint(Game game, Order order)
         {
             var target = order.Target;
-            if (target.Kind != OrderTargetKind.Point || !IsFinite(target.Point) || !game.Grid.Contains(Cell.Containing(target.Point)))
+            if (target.Kind != OrderTargetKind.Point
+                || !WorldGeometry.IsFinite(target.Point.X)
+                || !WorldGeometry.IsFinite(target.Point.Y)
+                || !game.Grid.Contains(Cell.Containing(target.Point)))
             {
                 return false;
             }
@@ -364,19 +368,9 @@ namespace Rts.Core
             return new Vector3(point.X, 0f, point.Y);
         }
 
-        private static bool IsFinite(Vector2 point)
-        {
-            return !float.IsNaN(point.X) && !float.IsInfinity(point.X) && !float.IsNaN(point.Y) && !float.IsInfinity(point.Y);
-        }
-
         private static float Clamp(float value, float min, float max)
         {
             return value < min ? min : value > max ? max : value;
-        }
-
-        private static int TicksFor(float seconds, int ticksPerSecond)
-        {
-            return Math.Max(1, (int)Math.Ceiling((seconds * (double)ticksPerSecond) - 1e-6));
         }
 
         private static bool Holds(Unit unit, Order order)
@@ -393,9 +387,9 @@ namespace Rts.Core
             return false;
         }
 
-        private void CheckTargeting(Catalog<CombatantSpec> combatants, string paramName)
+        private void CheckTargeting(IdTable<CombatantSpec> combatants, string paramName)
         {
-            foreach (var combatant in combatants.All)
+            foreach (var combatant in combatants.Items)
             {
                 if (combatant.Weapon != null && !Pickers.Contains(combatant.Weapon.TargetingId))
                 {
@@ -444,7 +438,7 @@ namespace Rts.Core
 
             _vision = new VisionGrid(_crowd, factionIds);
             var fastest = 0f;
-            foreach (var unit in game.Content.Units.All)
+            foreach (var unit in game.Content.Units.Items)
             {
                 fastest = Math.Max(fastest, unit.Speed);
             }
@@ -452,8 +446,8 @@ namespace Rts.Core
             _queryMargin = fastest * game.TickSeconds;
             _hits = new ProximityHit[Movement.MaxUnits];
             _covered = new bool[grid.Width * grid.Height];
-            _stuckTicks = TicksFor(Movement.StuckSeconds, game.Content.Rules.TicksPerSecond);
-            _giveUpTicks = TicksFor(Movement.GiveUpSeconds, game.Content.Rules.TicksPerSecond);
+            _stuckTicks = FixedStep.TicksFor(Movement.StuckSeconds, game.Content.Rules.TicksPerSecond);
+            _giveUpTicks = FixedStep.TicksFor(Movement.GiveUpSeconds, game.Content.Rules.TicksPerSecond);
             _game = game;
         }
 

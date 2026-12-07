@@ -24,7 +24,7 @@ namespace Rpg.Core
             DescriptionKey = SpecGuard.NameKey(descriptionKey);
             VisualId = SpecGuard.ReferenceId(visualId);
             Stats = ContentGuard.Stats(stats, nameof(stats));
-            SkillIds = ContentGuard.Ids(skillIds, false, nameof(skillIds));
+            SkillIds = SpecLists.Ids(skillIds, false, nameof(skillIds));
             Experience = SpecGuard.NonNegative(experience, nameof(experience));
             Money = SpecGuard.NonNegative(money, nameof(money));
         }

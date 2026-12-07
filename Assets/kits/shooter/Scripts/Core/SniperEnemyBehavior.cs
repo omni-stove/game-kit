@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -128,7 +129,7 @@ namespace Shooter.Core
                 case SniperPhase.Relocating:
                     _phaseElapsed += deltaSeconds;
                     var perch = _perches[_perchIndex];
-                    if (HorizontalDistance(perception.Self, perch) <= _arrivalDistance)
+                    if (WorldGeometry.HorizontalDistance(perception.Self, perch) <= _arrivalDistance)
                     {
                         Hold(_spec.ReaimDelaySeconds);
                         decision = new EnemyDecision(null, look, false, false);
@@ -206,7 +207,7 @@ namespace Shooter.Core
                 return (nearest + 1) % _perches.Length;
             }
 
-            return HorizontalDistance(self, _perches[0]) > _arrivalDistance ? 0 : -1;
+            return WorldGeometry.HorizontalDistance(self, _perches[0]) > _arrivalDistance ? 0 : -1;
         }
 
         private void Hold(float reaimSeconds)
@@ -227,13 +228,6 @@ namespace Shooter.Core
             var previous = Phase;
             Phase = next;
             PhaseChanged?.Invoke(previous, next);
-        }
-
-        private static float HorizontalDistance(Vector3 a, Vector3 b)
-        {
-            var dx = a.X - b.X;
-            var dz = a.Z - b.Z;
-            return (float)Math.Sqrt((dx * dx) + (dz * dz));
         }
     }
 }

@@ -55,11 +55,11 @@ namespace Rts.Core
         public static IReadOnlyList<MapSpec> Parse(
             string text,
             string sourceName,
-            Catalog<TerrainSpec> terrain,
-            Catalog<FactionSpec> factions,
-            Catalog<ResourceSpec> resources,
-            Catalog<UnitSpec> units,
-            Catalog<BuildingSpec> buildings)
+            IdTable<TerrainSpec> terrain,
+            IdTable<FactionSpec> factions,
+            IdTable<ResourceSpec> resources,
+            IdTable<UnitSpec> units,
+            IdTable<BuildingSpec> buildings)
         {
             NotNull(terrain, nameof(terrain));
             NotNull(factions, nameof(factions));
@@ -69,17 +69,24 @@ namespace Rts.Core
 
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
             {
-                var maps = SpecJsonReader.ReadList(fields, MapsItem, MapItemNames, entry =>
-                {
-                    var map = ReadMap(entry);
-                    var problem = MapCheck.Find(map, terrain, factions, resources, units, buildings);
-                    if (problem != null)
+                var maps = SpecJsonReader.ReadUniqueList(
+                    fields,
+                    MapsItem,
+                    MapItemNames,
+                    entry =>
                     {
-                        throw entry.Rejected(entry.ItemPath(problem.Path), problem.Message);
-                    }
+                        var map = ReadMap(entry);
+                        var problem = MapCheck.Find(map, terrain, factions, resources, units, buildings);
+                        if (problem != null)
+                        {
+                            throw entry.Rejected(entry.ItemPath(problem.Item), problem.Problem);
+                        }
 
-                    return map;
-                });
+                        return map;
+                    },
+                    map => map.Id,
+                    "map",
+                    MissingList.UseDefault);
 
                 if (maps == null)
                 {
@@ -89,15 +96,6 @@ namespace Rts.Core
                 if (maps.Count == 0)
                 {
                     throw fields.Rejected(fields.ItemPath(MapsItem), "maps must list at least one map");
-                }
-
-                var ids = new HashSet<string>(StringComparer.Ordinal);
-                for (var i = 0; i < maps.Count; i++)
-                {
-                    if (!ids.Add(maps[i].Id))
-                    {
-                        throw fields.Rejected(fields.ElementPath(MapsItem, i) + "." + RtsJson.IdItem, "id '" + maps[i].Id + "' is used by more than one map");
-                    }
                 }
 
                 return (IReadOnlyList<MapSpec>)maps.AsReadOnly();

@@ -90,42 +90,19 @@ namespace Rts.Core
         public static MovementSpec ReadMovement(ContentSource source, ICollection<string> problems)
         {
             _ = problems ?? throw new ArgumentNullException(nameof(problems));
-            if (!source.Found)
-            {
-                problems.Add(Log.SourceMissing(source.Name));
-                return MovementSpec.Default;
-            }
-
-            try
-            {
-                return MovementJson.Parse(source.Text, source.Name);
-            }
-            catch (TuningJsonException e)
-            {
-                problems.Add(Log.SourceRejected(e.Message));
-                return MovementSpec.Default;
-            }
+            return ContentSourceReader.ReadOr(source, MovementJson.Parse, MovementSpec.Default, Log.Tag, problems);
         }
 
         public static CombatSpec ReadCombat(ContentSource source, Content content, ICollection<string> problems)
         {
             _ = content ?? throw new ArgumentNullException(nameof(content));
             _ = problems ?? throw new ArgumentNullException(nameof(problems));
-            if (!source.Found)
-            {
-                problems.Add(Log.SourceMissing(source.Name));
-                return CombatSpec.Default;
-            }
-
-            try
-            {
-                return CombatJson.Parse(source.Text, source.Name, content.Units, content.Buildings, content.Terrain, TargetPickers.Standard());
-            }
-            catch (TuningJsonException e)
-            {
-                problems.Add(Log.SourceRejected(e.Message));
-                return CombatSpec.Default;
-            }
+            return ContentSourceReader.ReadOr(
+                source,
+                (text, name) => CombatJson.Parse(text, name, content.Units, content.Buildings, content.Terrain, TargetPickers.Standard()),
+                CombatSpec.Default,
+                Log.Tag,
+                problems);
         }
 
         // 陣営がいまユニット・建物を見ているか。自分の陣営のものは見えている。

@@ -2,14 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Shooter.Core
 {
     // 座標は Y が上。前方の扇は水平面で測り、届く距離は高さの差も含めて測る (段の上の相手に下から届かないように)。
     public static class MeleeJudge
     {
-        private const float _minLengthSquared = 1e-8f;
-
         // 刃の端 (0 と 1) ちょうどにいる相手を、浮動小数の丸めで取りこぼさないため。
         private const float _progressEpsilon = 1e-5f;
 
@@ -21,12 +20,12 @@ namespace Shooter.Core
             }
 
             distance = 0f;
-            if (!IsFinite(origin) || !IsFinite(forward) || !IsFinite(point))
+            if (!WorldGeometry.IsFinite(origin) || !WorldGeometry.IsFinite(forward) || !WorldGeometry.IsFinite(point))
             {
                 return false;
             }
 
-            if (!TryFlatten(forward, out _))
+            if (!WorldGeometry.TryHorizontalDirection(forward, out _))
             {
                 return false;
             }
@@ -80,7 +79,7 @@ namespace Shooter.Core
             var path = spec.Path ?? throw new ArgumentException("spec has no path", nameof(spec));
             crossing = 0f;
             distance = 0f;
-            if (!IsFinite(origin) || !IsFinite(forward) || !IsFinite(point) || !TryFlatten(forward, out var flatForward))
+            if (!WorldGeometry.IsFinite(origin) || !WorldGeometry.IsFinite(forward) || !WorldGeometry.IsFinite(point) || !WorldGeometry.TryHorizontalDirection(forward, out var flatForward))
             {
                 return false;
             }
@@ -93,7 +92,7 @@ namespace Shooter.Core
             }
 
             // 真上・真下や体に重なった相手は向きが決まらない。触れているほど近いので、刃が動き始めた時点で通ったとみなす。
-            if (!TryFlatten(offset, out var flatOffset))
+            if (!WorldGeometry.TryHorizontalDirection(offset, out var flatOffset))
             {
                 crossing = progressFrom;
                 return true;
@@ -174,36 +173,12 @@ namespace Shooter.Core
         // 怯みや吹き飛ばしが使う向き。上下に飛ばさないよう水平にし、決まらなければ振った向きにする。
         public static Vector3 HitDirection(Vector3 origin, Vector3 forward, Vector3 point)
         {
-            if (IsFinite(origin) && IsFinite(point) && TryFlatten(point - origin, out var toTarget))
+            if (WorldGeometry.IsFinite(origin) && WorldGeometry.IsFinite(point) && WorldGeometry.TryHorizontalDirection(point - origin, out var toTarget))
             {
                 return toTarget;
             }
 
-            return IsFinite(forward) && TryFlatten(forward, out var flatForward) ? flatForward : Vector3.Zero;
-        }
-
-        private static bool TryFlatten(Vector3 value, out Vector3 flat)
-        {
-            var horizontal = new Vector3(value.X, 0f, value.Z);
-            var lengthSquared = horizontal.LengthSquared();
-            if (!(lengthSquared >= _minLengthSquared) || float.IsInfinity(lengthSquared))
-            {
-                flat = Vector3.Zero;
-                return false;
-            }
-
-            flat = horizontal / (float)Math.Sqrt(lengthSquared);
-            return true;
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return IsFinite(value.X) && IsFinite(value.Y) && IsFinite(value.Z);
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
+            return WorldGeometry.IsFinite(forward) && WorldGeometry.TryHorizontalDirection(forward, out var flatForward) ? flatForward : Vector3.Zero;
         }
     }
 }

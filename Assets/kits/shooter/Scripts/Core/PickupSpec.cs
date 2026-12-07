@@ -57,7 +57,7 @@ namespace Shooter.Core
         {
             return new PickupSpec(
                 PickupKinds.ReserveAmmo,
-                RequirePositive(amount, nameof(amount)),
+                SpecGuard.AtLeast(amount, 1, nameof(amount)),
                 string.IsNullOrEmpty(weaponId) ? null : weaponId,
                 NoOwner,
                 null,
@@ -66,12 +66,12 @@ namespace Shooter.Core
 
         public static PickupSpec Health(int amount, PickupEligibility eligibility = default)
         {
-            return new PickupSpec(PickupKinds.Health, RequirePositive(amount, nameof(amount)), null, NoOwner, null, eligibility);
+            return new PickupSpec(PickupKinds.Health, SpecGuard.AtLeast(amount, 1, nameof(amount)), null, NoOwner, null, eligibility);
         }
 
         public static PickupSpec Armor(int amount, PickupEligibility eligibility = default)
         {
-            return new PickupSpec(PickupKinds.Armor, RequirePositive(amount, nameof(amount)), null, NoOwner, null, eligibility);
+            return new PickupSpec(PickupKinds.Armor, SpecGuard.AtLeast(amount, 1, nameof(amount)), null, NoOwner, null, eligibility);
         }
 
         public static PickupSpec Tag(int ownerId, Side? ownerSide, PickupEligibility eligibility = default)
@@ -91,22 +91,12 @@ namespace Shooter.Core
                 throw new ArgumentException("itemId must not be null or empty", nameof(itemId));
             }
 
-            return new PickupSpec(PickupKinds.Item, RequirePositive(amount, nameof(amount)), null, NoOwner, null, eligibility, itemId);
+            return new PickupSpec(PickupKinds.Item, SpecGuard.AtLeast(amount, 1, nameof(amount)), null, NoOwner, null, eligibility, itemId);
         }
 
         public override string ToString()
         {
             return PickupLog.Describe(this);
-        }
-
-        private static int RequirePositive(int value, string name)
-        {
-            if (value <= 0)
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be positive");
-            }
-
-            return value;
         }
     }
 }

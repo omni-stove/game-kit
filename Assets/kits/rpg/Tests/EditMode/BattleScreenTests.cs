@@ -73,7 +73,7 @@ namespace Rpg.Tests
         {
             var texture = Track(new Texture2D(4, 4));
             var sprite = Track(Sprite.Create(texture, new Rect(0f, 0f, 4f, 4f), new Vector2(0.5f, 0f), 2f));
-            var screen = NewScreen(new BattleLook(new[] { new EnemyLookEntry("slime", sprite) }));
+            var screen = NewScreen(new BattleLook(new[] { new GameKit.Runtime.LookEntry<Sprite>("slime", sprite) }));
             screen.Begin(_game, _mode);
 
             _game.StartBattle("slimes");

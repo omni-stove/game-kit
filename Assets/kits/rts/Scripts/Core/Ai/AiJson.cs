@@ -38,7 +38,7 @@ namespace Rts.Core
         public static IReadOnlyList<string> MixItemNames { get; } = new[] { UnitIdItem, WeightItem };
 
         // ユニット・建物の一覧を受け取り、知らない Id をこのファイルの場所を添えて断る。難しさの一覧を書かなければ既定の一覧を使う。
-        public static AiSpec Parse(string text, string sourceName, Catalog<UnitSpec> units, Catalog<BuildingSpec> buildings)
+        public static AiSpec Parse(string text, string sourceName, IdTable<UnitSpec> units, IdTable<BuildingSpec> buildings)
         {
             _ = units ?? throw new ArgumentNullException(nameof(units));
             _ = buildings ?? throw new ArgumentNullException(nameof(buildings));
@@ -58,7 +58,7 @@ namespace Rts.Core
                 var problem = AiCheck.Find(spec, units, buildings);
                 if (problem != null)
                 {
-                    throw fields.Rejected(fields.ItemPath(problem.Path), problem.Message);
+                    throw fields.Rejected(fields.ItemPath(problem.Item), problem.Problem);
                 }
 
                 return spec;
@@ -72,26 +72,17 @@ namespace Rts.Core
             _ = content ?? throw new ArgumentNullException(nameof(content));
             _ = problems ?? throw new ArgumentNullException(nameof(problems));
 
-            if (!source.Found)
+            var spec = ContentSourceReader.ReadOr<AiSpec>(
+                source, (text, name) => Parse(text, name, content.Units, content.Buildings), null, Log.Tag, problems);
+            if (spec != null)
             {
-                problems.Add(Log.SourceMissing(source.Name));
-            }
-            else
-            {
-                try
-                {
-                    return Parse(source.Text, source.Name, content.Units, content.Buildings);
-                }
-                catch (TuningJsonException e)
-                {
-                    problems.Add(Log.SourceRejected(e.Message));
-                }
+                return spec;
             }
 
             var problem = AiCheck.Find(AiSpec.Default, content.Units, content.Buildings);
             if (problem != null)
             {
-                problems.Add(Log.Tag + " the built-in ai does not fit the content (" + problem.Path + ": " + problem.Message + ")");
+                problems.Add(Log.Tag + " the built-in ai does not fit the content (" + problem.Item + ": " + problem.Problem + ")");
             }
 
             return AiSpec.Default;
@@ -108,8 +99,7 @@ namespace Rts.Core
             }
 
             var buildOrder = SpecJsonReader.ReadStrings(fields, BuildOrderItem);
-            var unitMix = SpecJsonReader.ReadList(fields, UnitMixItem, MixItemNames, ReadMix);
-            CheckUniqueMix(fields, unitMix);
+            var unitMix = RtsJson.ReadUniqueList(fields, UnitMixItem, UnitIdItem, MixItemNames, ReadMix, mix => mix.UnitId);
 
             return new AiDifficultySpec(
                 SpecJsonReader.RequireText(fields, RtsJson.IdItem),
@@ -130,25 +120,6 @@ namespace Rts.Core
         private static AiMixSpec ReadMix(ServerDataJson.Fields fields)
         {
             return new AiMixSpec(SpecJsonReader.RequireText(fields, UnitIdItem).Trim(), fields.ReadFloat(WeightItem, AiMixSpec.DefaultWeight));
-        }
-
-        // Id の重なりは、2 つ目の要素の Id を場所として断る。AiDifficultySpec に任せると、どの要素かが分からなくなるため。
-        private static void CheckUniqueMix(ServerDataJson.Fields fields, List<AiMixSpec> mix)
-        {
-            if (mix == null)
-            {
-                return;
-            }
-
-            var ids = new HashSet<string>(StringComparer.Ordinal);
-            for (var i = 0; i < mix.Count; i++)
-            {
-                if (!ids.Add(mix[i].UnitId))
-                {
-                    throw fields.Rejected(
-                        fields.ElementPath(UnitMixItem, i) + "." + UnitIdItem, "id '" + mix[i].UnitId + "' is used by more than one entry of " + UnitMixItem);
-                }
-            }
         }
 
         private static int IndexOf(IReadOnlyList<string> names, string name)

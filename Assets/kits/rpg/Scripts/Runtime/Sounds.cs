@@ -27,8 +27,9 @@ namespace Rpg.Runtime
         [SerializeField, Tooltip("マップごとの BGM (MapMusic) に visualId の無いマップで繰り返す BGM")]
         private AssetOverride<AudioClip> _music;
 
+        // マップの Id でなく visualId (maps.json のキー) で引くのは、町どうしのように同じ曲を流すマップへ 1 つの欄で当てられるようにするため。
         [SerializeField]
-        private List<MusicEntry> _mapMusic = new List<MusicEntry>();
+        private List<LookEntry<AudioClip>> _mapMusic = new List<LookEntry<AudioClip>>();
 
         public Sounds()
         {
@@ -41,7 +42,7 @@ namespace Rpg.Runtime
             AudioClip chest = null,
             AudioClip encounter = null,
             AudioClip music = null,
-            IEnumerable<MusicEntry> mapMusic = null)
+            IEnumerable<LookEntry<AudioClip>> mapMusic = null)
         {
             _footstep = footstep;
             _bump = bump;
@@ -49,7 +50,7 @@ namespace Rpg.Runtime
             _chest = chest;
             _encounter = encounter;
             _music = music;
-            _mapMusic = new List<MusicEntry>(mapMusic ?? Array.Empty<MusicEntry>());
+            _mapMusic = new List<LookEntry<AudioClip>>(mapMusic ?? Array.Empty<LookEntry<AudioClip>>());
         }
 
         public AssetOverride<AudioClip> Footstep => _footstep;
@@ -64,61 +65,13 @@ namespace Rpg.Runtime
 
         public AssetOverride<AudioClip> Music => _music;
 
-        public IReadOnlyList<MusicEntry> MapMusic => _mapMusic;
+        public IReadOnlyList<LookEntry<AudioClip>> MapMusic => _mapMusic;
 
         // visualId はマップの MapSpec.VisualId。
         public AssetOverride<AudioClip> MusicFor(string visualId)
         {
-            if (!string.IsNullOrEmpty(visualId) && _mapMusic != null)
-            {
-                foreach (var entry in _mapMusic)
-                {
-                    if (entry != null && entry.Clip.IsSet && string.Equals(entry.VisualId, visualId, StringComparison.Ordinal))
-                    {
-                        return entry.Clip;
-                    }
-                }
-            }
-
-            return _music;
-        }
-
-        // 空の欄を鳴らそうとしても何もしない。呼ぶ側が欄ごとに確かめずに済むようにするため。
-        public static bool Play(AudioSource source, AssetOverride<AudioClip> clip)
-        {
-            if (source == null || !clip.IsSet)
-            {
-                return false;
-            }
-
-            source.PlayOneShot(clip.Asset);
-            return true;
-        }
-
-        // 同じ曲を流している最中なら頭から鳴らし直さない。町から町へ移っても曲が切れないようにするため。
-        public static bool Loop(AudioSource source, AssetOverride<AudioClip> clip)
-        {
-            if (source == null)
-            {
-                return false;
-            }
-
-            if (!clip.IsSet)
-            {
-                source.Stop();
-                source.clip = null;
-                return false;
-            }
-
-            if (source.clip == clip.Asset && source.isPlaying)
-            {
-                return true;
-            }
-
-            source.clip = clip.Asset;
-            source.loop = true;
-            source.Play();
-            return true;
+            var clip = LookEntries.Find(_mapMusic, visualId);
+            return clip != null ? new AssetOverride<AudioClip>(clip) : _music;
         }
     }
 }

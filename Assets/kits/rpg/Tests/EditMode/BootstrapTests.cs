@@ -332,13 +332,13 @@ namespace Rpg.Tests
         [Test]
         public void TheKitDataReadsAndStartsOnTheField()
         {
-            var data = new DataFiles().WithResources();
+            var data = DataFiles.Create().WithResources();
             var content = Bootstrap.LoadContent(data);
 
             _bootstrap.Begin(content, Bootstrap.LoadField(content, data));
 
             Assert.That(_bootstrap.View.MapId, Is.EqualTo(content.Rules.Start.MapId));
-            Assert.That(data.InputActions, Is.Not.Null);
+            Assert.That(data[DataFiles.InputActionsFile], Is.Not.Null);
         }
 
         [Test]
@@ -348,15 +348,17 @@ namespace Rpg.Tests
             var input = new TextAsset("{}") { name = "input" };
             try
             {
-                _bootstrap.UseData(new DataFiles { InputActions = input }.Set(ContentFile.Members, members));
+                _bootstrap.UseData(DataFiles.Create().Set(DataFiles.InputActionsFile, input).Set(ContentFile.Members, members));
 
                 var data = _bootstrap.Data;
                 Assert.That(data.Get(ContentFile.Members), Is.SameAs(members));
                 Assert.That(data.Get(ContentFile.Rules), Is.Null);
                 Assert.That(data.Get(FieldFile.Field), Is.Null);
-                Assert.That(data.InputActions, Is.SameAs(input));
+                Assert.That(data[DataFiles.InputActionsFile], Is.SameAs(input));
                 Assert.That(data.Source(ContentFile.Members).Name, Is.EqualTo("members"));
                 Assert.That(data.Source(ContentFile.Rules).Found, Is.False);
+                Assert.That(data.Source(ContentFile.Rules).Name, Is.EqualTo("Resources/Rpg/rules.json"));
+                Assert.That(data.Source(FieldFile.Scripts).Name, Is.EqualTo("Resources/Rpg/field-scripts.json"));
             }
             finally
             {

@@ -58,21 +58,7 @@ namespace Rts.Core
         public static ViewSpec Read(ContentSource source, ICollection<string> problems)
         {
             _ = problems ?? throw new ArgumentNullException(nameof(problems));
-            if (!source.Found)
-            {
-                problems.Add(Log.SourceMissing(source.Name));
-                return ViewSpec.Default;
-            }
-
-            try
-            {
-                return Parse(source.Text, source.Name);
-            }
-            catch (TuningJsonException e)
-            {
-                problems.Add(Log.SourceRejected(e.Message));
-                return ViewSpec.Default;
-            }
+            return ContentSourceReader.ReadOr(source, Parse, ViewSpec.Default, Log.Tag, problems);
         }
     }
 }

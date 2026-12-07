@@ -7,23 +7,23 @@ namespace Rts.Core
     // 複数の JSON が共に使う欄の読み方。
     public static class RtsJson
     {
-        public const string IdItem = "id";
+        public const string IdItem = SpecJsonReader.IdItem;
         public const string NameKeyItem = "nameKey";
         public const string VisualIdItem = "visualId";
         public const string CellItem = "cell";
 
-        // 種類の一覧を読む。一覧を書かなければ既定の一覧を使う。Id の重なりは、2 つ目の要素の id を場所として断る。
-        public static Catalog<T> ReadCatalog<T>(
+        // 種類の一覧を読む。一覧を書かなければ既定の一覧を使う。空の一覧は、種類の無い内容で遊べないので断る。
+        public static IdTable<T> ReadCatalog<T>(
             ServerDataJson.Fields fields,
             string arrayName,
             IReadOnlyList<string> itemNames,
             Func<ServerDataJson.Fields, T> read,
             Func<T, string> idOf,
-            Func<IReadOnlyList<T>, Catalog<T>> create,
-            Catalog<T> fallback)
+            Func<IReadOnlyList<T>, IdTable<T>> create,
+            IdTable<T> fallback)
             where T : class
         {
-            var items = SpecJsonReader.ReadList(fields, arrayName, itemNames, read);
+            var items = ReadUniqueList(fields, arrayName, IdItem, itemNames, read, idOf);
             if (items == null)
             {
                 return fallback;
@@ -34,17 +34,19 @@ namespace Rts.Core
                 throw fields.Rejected(fields.ItemPath(arrayName), arrayName + " must list at least one entry");
             }
 
-            var ids = new HashSet<string>(StringComparer.Ordinal);
-            for (var i = 0; i < items.Count; i++)
-            {
-                var id = idOf(items[i]);
-                if (!ids.Add(id))
-                {
-                    throw fields.Rejected(fields.ElementPath(arrayName, i) + "." + IdItem, "id '" + id + "' is used by more than one entry of " + arrayName);
-                }
-            }
-
             return create(items);
+        }
+
+        // 書かなければ null を返す。Id の重なりは、2 つ目の要素の idItem を場所として断る。
+        public static List<T> ReadUniqueList<T>(
+            ServerDataJson.Fields fields,
+            string arrayName,
+            string idItem,
+            IReadOnlyList<string> itemNames,
+            Func<ServerDataJson.Fields, T> read,
+            Func<T, string> idOf)
+        {
+            return SpecJsonReader.ReadUniqueList(fields, arrayName, idItem, itemNames, read, idOf, "entry of " + arrayName, MissingList.UseDefault);
         }
 
         // { "x": .., "y": .. } でなく [x, y] で書かせるのは、置き場所を 1 行に並べて rows と見比べやすくするため。
@@ -60,16 +62,11 @@ namespace Rts.Core
             return new Cell(fields.ToInt(item + "[0]", node.Elements[0]), fields.ToInt(item + "[1]", node.Elements[1]));
         }
 
-        public static IReadOnlyList<string> IdsOf<T>(Catalog<T> catalog)
+        // 一覧に無い Id を断る文。どの一覧に何があるかを添え、作り手が綴りの誤りに気づけるようにする。
+        public static string Unknown<T>(string id, IdTable<T> table)
             where T : class
         {
-            var ids = new string[catalog.All.Count];
-            for (var i = 0; i < ids.Length; i++)
-            {
-                ids[i] = catalog.IdOf(catalog.All[i]);
-            }
-
-            return ids;
+            return "'" + id + "' is not in the " + table.What + " (known: " + string.Join(", ", table.Ids) + ")";
         }
     }
 }
