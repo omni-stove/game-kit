@@ -295,7 +295,7 @@ namespace GameKit.Core
             _pendingBytes += bytes;
         }
 
-        // 自分で lock を取らず _gate の中で呼ばせるのは、呼ぶ側が行を足したのと同じ lock の中で、そのとき捨てた数を知らせるため。
+        // 自分で lock を取らず _gate の中で呼ばせるのは、_dropped を _gate で守っているため。
         private void ReportDropped()
         {
             if (_dropped == 0)

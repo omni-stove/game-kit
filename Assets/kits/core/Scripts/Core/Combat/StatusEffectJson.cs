@@ -35,7 +35,6 @@ namespace GameKit.Core
             return fields == null ? null : ReadFields(fields, format);
         }
 
-        // 自分で項目を開かず fields を受け取るのは、状態異常の項目をほかの調整値と同じオブジェクトに並べて書いたものも読めるようにするため。
         public static StatusEffectSpec ReadFields(ServerDataJson.Fields fields, StatusEffectJsonFormat format)
         {
             if (fields == null)
@@ -70,7 +69,6 @@ namespace GameKit.Core
             Write(writer, effect, StatusEffectJsonFormat.Default);
         }
 
-        // 囲みのオブジェクトを書かないのは、状態異常の項目をほかの調整値と同じオブジェクトに並べても書けるようにするため。
         public static void Write(JsonWriter writer, StatusEffectSpec effect, StatusEffectJsonFormat format)
         {
             if (writer == null)
