@@ -124,9 +124,9 @@ namespace Action3D.Runtime
         public static Content LoadContent(TextAsset tuning, TextAsset enemies, TextAsset stages, ICollection<string> problems)
         {
             return ContentJson.Read(
-                Source(tuning, ResourcePaths.TuningPath),
-                Source(enemies, ResourcePaths.EnemiesPath),
-                Source(stages, ResourcePaths.StagesPath),
+                KitDataPaths.Source(tuning, ResourcePaths.TuningPath),
+                KitDataPaths.Source(enemies, ResourcePaths.EnemiesPath),
+                KitDataPaths.Source(stages, ResourcePaths.StagesPath),
                 problems);
         }
 
@@ -151,7 +151,7 @@ namespace Action3D.Runtime
 
         public static OrbitSpec LoadOrbit(TextAsset camera, ICollection<string> problems)
         {
-            return OrbitJson.Read(Source(camera, ResourcePaths.CameraPath), problems);
+            return OrbitJson.Read(KitDataPaths.Source(camera, ResourcePaths.CameraPath), problems);
         }
 
         public static OrbitSpec LoadOrbit(Files files, ICollection<string> problems)
@@ -206,11 +206,6 @@ namespace Action3D.Runtime
         private static TextAsset Resolve(TextAsset set, string resourcePath)
         {
             return new AssetOverride<TextAsset>(set).Resolve(() => Resources.Load<TextAsset>(resourcePath));
-        }
-
-        private static ContentSource Source(TextAsset asset, string resourcePath)
-        {
-            return asset != null ? new ContentSource(asset.text, asset.name) : new ContentSource(null, "Resources/" + resourcePath + ".json");
         }
 
         private void Awake()
@@ -384,14 +379,7 @@ namespace Action3D.Runtime
         {
             // 消す前に隠すのは、Destroy がフレームの終わりまで待つ間に、前のステージと新しいステージの見た目が重なって映らないため。
             view.gameObject.SetActive(false);
-            if (Application.isPlaying)
-            {
-                Destroy(view.gameObject);
-            }
-            else
-            {
-                DestroyImmediate(view.gameObject);
-            }
+            UnityObjects.DestroySafely(view.gameObject);
         }
 
         private void Subscribe(Game game)
@@ -420,44 +408,36 @@ namespace Action3D.Runtime
             game.PlayerMoved -= OnPlayerMoved;
         }
 
-        private void Play(AssetOverride<AudioClip> clip)
-        {
-            if (_audio != null && clip.IsSet)
-            {
-                _audio.PlayOneShot(clip.Asset);
-            }
-        }
-
         private void OnStageEntered(StageSpec stage, DoorSpec door) => ShowStage();
 
-        private void OnStarTaken(StageSpec stage, PickupSpec star, bool first) => Play(_sounds.Star);
+        private void OnStarTaken(StageSpec stage, PickupSpec star, bool first) => _sounds.Star.Play(_audio);
 
-        private void OnCoinTaken(StageSpec stage, PickupSpec coin) => Play(_sounds.Coin);
+        private void OnCoinTaken(StageSpec stage, PickupSpec coin) => _sounds.Coin.Play(_audio);
 
-        private void OnDoorOpened(StageSpec stage, DoorSpec door) => Play(_sounds.DoorOpened);
+        private void OnDoorOpened(StageSpec stage, DoorSpec door) => _sounds.DoorOpened.Play(_audio);
 
-        private void OnEnemyStomped(Enemy enemy) => Play(_sounds.Stomp);
+        private void OnEnemyStomped(Enemy enemy) => _sounds.Stomp.Play(_audio);
 
         private void OnFell(StageSpec stage, Checkpoint checkpoint)
         {
-            Play(_sounds.Fell);
+            _sounds.Fell.Play(_audio);
             SnapCamera();
         }
 
-        private void OnPlayerHurt(int damage, string sourceId) => Play(_sounds.Hurt);
+        private void OnPlayerHurt(int damage, string sourceId) => _sounds.Hurt.Play(_audio);
 
-        private void OnEnded(Outcome outcome) => Play(outcome == Outcome.Won ? _sounds.Won : _sounds.Lost);
+        private void OnEnded(Outcome outcome) => (outcome == Outcome.Won ? _sounds.Won : _sounds.Lost).Play(_audio);
 
         private void OnPlayerMoved(PlayerEvent events)
         {
             if ((events & (PlayerEvent.Jumped | PlayerEvent.DoubleJumped | PlayerEvent.WallJumped)) != 0)
             {
-                Play(_sounds.Jump);
+                _sounds.Jump.Play(_audio);
             }
 
             if ((events & PlayerEvent.PoundStarted) != 0)
             {
-                Play(_sounds.Pound);
+                _sounds.Pound.Play(_audio);
             }
         }
     }

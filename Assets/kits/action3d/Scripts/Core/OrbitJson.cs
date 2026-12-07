@@ -57,7 +57,7 @@ namespace Action3D.Core
                 throw new System.ArgumentNullException(nameof(problems));
             }
 
-            return ContentSourceReader.ReadOr(source, Parse, OrbitSpec.Default, (problem, detail) => problems.Add(ContentJson.Describe(problem, detail)));
+            return ContentSourceReader.ReadOr(source, Parse, OrbitSpec.Default, Log.Tag, problems);
         }
     }
 }

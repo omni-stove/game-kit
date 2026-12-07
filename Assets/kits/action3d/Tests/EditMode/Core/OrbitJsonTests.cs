@@ -42,7 +42,7 @@ namespace Action3D.Core.Tests
             Assert.That(OrbitJson.Read(new ContentSource("{ \"distance\": 4 }", _source), problems).Distance, Is.EqualTo(4f));
 
             Assert.That(problems, Has.Count.EqualTo(2));
-            Assert.That(problems[0], Is.EqualTo(Log.SourceMissing("Resources/Action3D/camera.json")));
+            Assert.That(problems[0], Is.EqualTo("[Action3D] no 'Resources/Action3D/camera.json' was found; using the built-in defaults"));
             Assert.That(problems[1], Does.StartWith(Log.Tag).And.EndWith("; using the built-in defaults"));
         }
 

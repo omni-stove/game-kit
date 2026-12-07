@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Action3D.Core;
 using Action3D.Runtime;
 using GameKit.Runtime;
@@ -24,6 +23,7 @@ namespace Action3D.Editor
         public const string CameraName = "Main Camera";
         public const string BootstrapName = "Action3D";
         public const string MainCameraTag = "MainCamera";
+        public const string SceneKind = "3D action";
 
         public static readonly Vector3 LightEulerAngles = new Vector3(50f, -30f, 0f);
 
@@ -54,23 +54,6 @@ namespace Action3D.Editor
         public static string ResolveScenePath(string[] args, string argument, string defaultPath)
         {
             return GameKit.Editor.ScenePathArgument.Resolve(args, argument, defaultPath);
-        }
-
-        public static void ValidateScenePath(string path)
-        {
-            if (string.IsNullOrWhiteSpace(path))
-            {
-                throw new ArgumentException("the scene path must not be empty", nameof(path));
-            }
-
-            if (!path.StartsWith("Assets/", StringComparison.Ordinal)
-                || !path.EndsWith(".unity", StringComparison.Ordinal)
-                || path.Contains("//")
-                || Array.IndexOf(path.Split('/'), "..") >= 0
-                || Array.IndexOf(path.Split('/'), ".") >= 0)
-            {
-                throw new ArgumentException("the scene path must be a .unity file under Assets/ without '.', '..' or empty folders: '" + path + "'", nameof(path));
-            }
         }
 
         public static Content LoadContent()
@@ -107,7 +90,7 @@ namespace Action3D.Editor
 
         public static Scene BuildScene(string path, Files files, string saveSlot)
         {
-            ValidateScenePath(path);
+            GameKit.Editor.ScenePathArgument.Validate(path);
             if (files == null)
             {
                 throw new ArgumentNullException(nameof(files));
@@ -115,18 +98,9 @@ namespace Action3D.Editor
 
             ValidateSaveSlot(saveSlot);
 
-            if (EditorApplication.isPlayingOrWillChangePlaymode)
-            {
-                throw new InvalidOperationException("leave Play Mode before building the 3D action scene");
-            }
-
-            EnsureFolder(Path.GetDirectoryName(path)?.Replace('\\', '/'));
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var scene = GameKit.Editor.SceneBuilderSteps.Begin(path, SceneKind);
             PopulateScene(scene, LoadContent(files), LoadOrbit(files), files, saveSlot);
-            if (!EditorSceneManager.SaveScene(scene, path))
-            {
-                throw new IOException("the 3D action scene could not be saved to '" + path + "'");
-            }
+            GameKit.Editor.SceneBuilderSteps.Save(scene, path, SceneKind);
 
             Debug.Log($"{Log.Tag} built '{path}'; press Play, run with WASD or the left stick, turn the camera with the mouse or the arrow keys, "
                 + "jump with Space, ground pound with left Shift or the left mouse button, walk into an open door to enter a stage, restart with Enter");
@@ -238,24 +212,6 @@ namespace Action3D.Editor
             {
                 Debug.LogError(problem);
             }
-        }
-
-        private static void EnsureFolder(string folder)
-        {
-            if (string.IsNullOrEmpty(folder) || AssetDatabase.IsValidFolder(folder))
-            {
-                return;
-            }
-
-            var slash = folder.LastIndexOf('/');
-            var parent = slash > 0 ? folder.Substring(0, slash) : null;
-            if (parent == null)
-            {
-                throw new ArgumentException("the folder must be under Assets: '" + folder + "'", nameof(folder));
-            }
-
-            EnsureFolder(parent);
-            AssetDatabase.CreateFolder(parent, folder.Substring(slash + 1));
         }
     }
 }

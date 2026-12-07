@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Action3D.Core
 {
@@ -8,12 +9,12 @@ namespace Action3D.Core
     {
         public Aabb(Vector3 min, Vector3 max)
         {
-            if (!IsFinite(min))
+            if (!WorldGeometry.IsFinite(min))
             {
                 throw new ArgumentOutOfRangeException(nameof(min), min, "min must be finite");
             }
 
-            if (!IsFinite(max))
+            if (!WorldGeometry.IsFinite(max))
             {
                 throw new ArgumentOutOfRangeException(nameof(max), max, "max must be finite");
             }
@@ -60,11 +61,6 @@ namespace Action3D.Core
             return Min.X < other.Max.X && other.Min.X < Max.X
                 && Min.Y < other.Max.Y && other.Min.Y < Max.Y
                 && Min.Z < other.Max.Z && other.Min.Z < Max.Z;
-        }
-
-        internal static bool IsFinite(Vector3 v)
-        {
-            return !(float.IsNaN(v.X) || float.IsInfinity(v.X) || float.IsNaN(v.Y) || float.IsInfinity(v.Y) || float.IsNaN(v.Z) || float.IsInfinity(v.Z));
         }
     }
 }

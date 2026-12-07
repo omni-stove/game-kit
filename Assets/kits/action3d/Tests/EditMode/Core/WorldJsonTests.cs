@@ -89,6 +89,8 @@ namespace Action3D.Core.Tests
         [TestCase("{ \"hub\": \"x\", \"stages\": [ { \"id\": \"x\", \"start\": [0, 0, 0], \"blocks\": [ { \"min\": [0, 0, 0], \"max\": [1, 0, 1] } ] } ] }", "stages[0].blocks[0].max")]
         [TestCase("{ \"hub\": \"x\", \"stages\": [ { \"id\": \"x\", \"start\": [0, 0, 0], \"platforms\": [ { \"id\": \"p\", \"size\": [1, 1, 1], \"path\": [[0, 0, 0]], \"speed\": 1 } ] } ] }", "stages[0].platforms[0].path")]
         [TestCase("{ \"hub\": \"x\", \"stages\": [ { \"id\": \"x\", \"start\": [0, 0, 0], \"platforms\": [ { \"id\": \"p\", \"size\": [1, 1, 1], \"path\": [[0, 0, 0], [1, 0]], \"speed\": 1 } ] } ] }", "stages[0].platforms[0].path[1]")]
+        [TestCase("{ \"hub\": \"x\", \"stages\": [ { \"id\": \"x\", \"start\": [0, 0, 0], \"platforms\": [ { \"id\": \"p\", \"size\": [1, 1, 1], \"speed\": 1 } ] } ] }", "stages[0].platforms[0].path")]
+        [TestCase("{ \"hub\": \"x\", \"stages\": [ { \"id\": \"x\", \"start\": [0, 0, 0], \"enemies\": [ { \"id\": \"e\", \"kind\": \"walker\", \"at\": [0, 0, 0], \"patrol\": [[1, 0, 1], 2] } ] } ] }", "stages[0].enemies[0].patrol[1]")]
         [TestCase("{ \"hub\": \"x\", \"stages\": [ { \"id\": \"x\", \"start\": [0, 0, 0], \"stars\": [ { \"id\": \"s\", \"at\": [0, 0, 0] }, { \"id\": \"s\", \"at\": [0, 0, 0] } ] } ] }", "stages[0].stars")]
         [TestCase("{ \"hub\": \"x\", \"stages\": [ { \"id\": \"x\", \"start\": [0, 0, 0], \"doors\": [ { \"id\": \"d\", \"to\": \"x\", \"starsNeeded\": -1, \"min\": [0, 0, 0], \"max\": [1, 1, 1] } ] } ] }", "stages[0].doors[0].starsNeeded")]
         [TestCase("{ \"hub\": \"x\", \"stages\": [ { \"id\": \"x\", \"start\": [0, 0, 0], \"goal\": 1 } ] }", "stages[0].goal")]

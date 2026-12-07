@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
+using GameKit.Core;
 
 namespace Action3D.Core
 {
@@ -9,8 +9,9 @@ namespace Action3D.Core
         public const string WalkerId = "walker";
         public const string SpinyId = "spiny";
 
-        private readonly Dictionary<string, EnemySpec> _byId = new Dictionary<string, EnemySpec>(StringComparer.Ordinal);
+        private readonly IdTable<EnemySpec> _kinds;
 
+        // 空の一覧も受けるのは、敵を置かないステージだけで遊ぶ JSON を enemies: [] で書けるようにするため。
         public EnemyCatalog(IEnumerable<EnemySpec> kinds)
         {
             if (kinds == null)
@@ -18,23 +19,7 @@ namespace Action3D.Core
                 throw new ArgumentNullException(nameof(kinds));
             }
 
-            var list = new List<EnemySpec>();
-            foreach (var kind in kinds)
-            {
-                if (kind == null)
-                {
-                    throw new ArgumentException("kinds must not contain null", nameof(kinds));
-                }
-
-                if (!_byId.TryAdd(kind.Id, kind))
-                {
-                    throw new ArgumentException("enemy id '" + kind.Id + "' is used by more than one kind", nameof(kinds));
-                }
-
-                list.Add(kind);
-            }
-
-            Kinds = new ReadOnlyCollection<EnemySpec>(list);
+            _kinds = new IdTable<EnemySpec>(new List<EnemySpec>(kinds), kind => kind.Id, "enemy kinds", true);
         }
 
         public static EnemyCatalog Default { get; } = new EnemyCatalog(new[]
@@ -63,26 +48,16 @@ namespace Action3D.Core
                 damage: 1),
         });
 
-        public IReadOnlyList<EnemySpec> Kinds { get; }
+        public IReadOnlyList<EnemySpec> Kinds => _kinds.Items;
 
         public bool Contains(string id)
         {
-            return id != null && _byId.ContainsKey(id);
+            return _kinds.Contains(id);
         }
 
         public EnemySpec Find(string id)
         {
-            if (id == null)
-            {
-                throw new ArgumentNullException(nameof(id));
-            }
-
-            if (!_byId.TryGetValue(id, out var kind))
-            {
-                throw new ArgumentOutOfRangeException(nameof(id), id, "no enemy kind with this id");
-            }
-
-            return kind;
+            return _kinds.Find(id);
         }
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Numerics;
+using GameKit.Core;
 
 namespace Action3D.Core
 {
@@ -23,7 +24,7 @@ namespace Action3D.Core
                 throw new ArgumentNullException(nameof(stages));
             }
 
-            var hubId = Ids.Required(hub, nameof(hub));
+            var hubId = SpecLists.Id(hub, nameof(hub));
             var list = new List<StageSpec>();
             foreach (var stage in stages)
             {

@@ -1,3 +1,4 @@
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace Action3D.Core.Tests
@@ -8,10 +9,11 @@ namespace Action3D.Core.Tests
         public void TheSourceLinesStartWithTheAction3DTagAndFallBackToTheDefaults()
         {
             Assert.That(Log.Tag, Is.EqualTo("[Action3D]"));
-            Assert.That(Log.SourceMissing("Action3D/rules"), Is.EqualTo("[Action3D] no 'Action3D/rules' was found; using the built-in defaults"));
-            Assert.That(Log.SourceRejected("rules: broken"), Is.EqualTo("[Action3D] rules: broken; using the built-in defaults"));
             Assert.That(
-                Log.ContentRejected("bad kind"),
+                ContentLog.SourceMissing(Log.Tag, "Action3D/rules"), Is.EqualTo("[Action3D] no 'Action3D/rules' was found; using the built-in defaults"));
+            Assert.That(ContentLog.SourceRejected(Log.Tag, "rules: broken"), Is.EqualTo("[Action3D] rules: broken; using the built-in defaults"));
+            Assert.That(
+                ContentLog.ContentRejected(Log.Tag, "bad kind"),
                 Is.EqualTo("[Action3D] the JSON files do not fit together (bad kind); using the built-in defaults for all of them"));
         }
 

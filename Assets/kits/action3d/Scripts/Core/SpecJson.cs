@@ -123,21 +123,7 @@ namespace Action3D.Core
                 throw new ArgumentNullException(nameof(problems));
             }
 
-            if (text == null)
-            {
-                problems.Add(Log.SourceMissing(sourceName ?? string.Empty));
-                return Spec.Default;
-            }
-
-            try
-            {
-                return Parse(text, sourceName);
-            }
-            catch (TuningJsonException e)
-            {
-                problems.Add(Log.SourceRejected(e.Message));
-                return Spec.Default;
-            }
+            return ContentSourceReader.ReadOr(new ContentSource(text, sourceName), Parse, Spec.Default, Log.Tag, problems);
         }
     }
 }

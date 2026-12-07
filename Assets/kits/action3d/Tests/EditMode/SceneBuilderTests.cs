@@ -79,9 +79,9 @@ namespace Action3D.Tests
         [TestCase("Assets/../Action3D.unity")]
         [TestCase("Assets/./Action3D.unity")]
         [TestCase("Assets//Action3D.unity")]
-        public void RefusesAScenePathOutsideAssets(string path)
+        public void BuildingRefusesAScenePathOutsideAssetsBeforeOpeningAScene(string path)
         {
-            Assert.Throws<ArgumentException>(() => SceneBuilder.ValidateScenePath(path));
+            Assert.Throws<ArgumentException>(() => SceneBuilder.BuildScene(path, new Files()));
         }
 
         [Test]
