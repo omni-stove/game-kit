@@ -234,7 +234,7 @@ namespace Shooter.Runtime
 
             EnsureInitialized();
             RequireSeatCount(spec, nameof(spec));
-            ApplySpec(new VehicleCombatSpec(spec, WeaponSpecs(), _combat?.WreckExplosion), null);
+            ApplySpec(new VehicleCombatSpec(spec, WeaponSpecs(), Combat.WreckExplosion), null);
         }
 
         public void Configure(VehicleCombatSpec combat)
