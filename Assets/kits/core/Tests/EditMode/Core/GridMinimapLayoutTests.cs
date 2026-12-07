@@ -8,11 +8,12 @@ namespace GameKit.Core.Tests
     public sealed class GridMinimapLayoutTests
     {
         private const string _source = "grid-minimap.json";
+        private static readonly string[] _itemNames = { "size", "margin" };
 
         [Test]
         public void TheItemNamesThePathAndTheDefaultsAreFixed()
         {
-            Assert.That(GridMinimapJson.ItemNames, Is.EqualTo(new[] { "size", "margin" }));
+            Assert.That(GridMinimapJson.ItemNames, Is.EqualTo(_itemNames));
             Assert.That(GridMinimapJson.ResourcePath, Is.EqualTo("Tuning/grid-minimap"));
             Assert.That(GridMinimapSpec.Default.Size, Is.EqualTo(0.28f));
             Assert.That(GridMinimapSpec.Default.Margin, Is.EqualTo(12f));
