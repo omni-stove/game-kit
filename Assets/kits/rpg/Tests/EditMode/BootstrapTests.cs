@@ -541,7 +541,7 @@ namespace Rpg.Tests
         }
 
         // 戦闘の画面の代わり。入ったまま出ない。
-        private sealed class HeldMode : IMode
+        private sealed class HeldMode : IMode<ModeKind, Game>
         {
             public HeldMode(ModeKind kind)
             {

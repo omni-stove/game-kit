@@ -21,7 +21,7 @@ namespace Rpg.Core
             DescriptionKey = SpecGuard.NameKey(descriptionKey);
             IconId = SpecGuard.ReferenceId(iconId);
             Price = SpecGuard.NonNegative(price, nameof(price));
-            MaxStack = ItemLimits.MaxStack(maxStack, nameof(maxStack));
+            MaxStack = ItemSpec.CheckMaxStack(maxStack, nameof(maxStack));
         }
 
         public string Id { get; }
