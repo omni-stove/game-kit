@@ -25,8 +25,8 @@ namespace Rpg.Core
             VisualId = SpecGuard.ReferenceId(visualId);
             Level = SpecGuard.AtLeast(level, 1, nameof(level));
             Stats = ContentGuard.Stats(stats, nameof(stats));
-            SkillIds = ContentGuard.Ids(skillIds, false, nameof(skillIds));
-            Equipment = ContentGuard.List(equipment, nameof(equipment));
+            SkillIds = SpecLists.Ids(skillIds, false, nameof(skillIds));
+            Equipment = SpecLists.Copy(equipment, nameof(equipment));
             var slots = new HashSet<string>(StringComparer.Ordinal);
             foreach (var entry in Equipment)
             {

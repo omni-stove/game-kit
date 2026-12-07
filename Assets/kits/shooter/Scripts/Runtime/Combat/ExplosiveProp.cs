@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -233,7 +234,7 @@ namespace Shooter.Runtime
             }
             finally
             {
-                DestroySafely(gameObject);
+                UnityObjects.DestroySafely(gameObject);
             }
         }
 
@@ -353,23 +354,6 @@ namespace Shooter.Runtime
                 _structureDamageAtCenter,
                 _chainDelaySeconds,
                 _burnSeconds);
-        }
-
-        private static void DestroySafely(UnityEngine.Object target)
-        {
-            if (target == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
-            }
         }
     }
 

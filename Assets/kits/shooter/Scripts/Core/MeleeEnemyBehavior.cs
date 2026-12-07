@@ -1,6 +1,6 @@
 using System;
-using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -47,7 +47,7 @@ namespace Shooter.Core
             if (!target.HasValue
                 || !perception.HasLineOfSight
                 || perception.Awareness < EnemyPerception.FullAwareness
-                || HorizontalDistance(perception.Self, target.Value) > _swing.Spec.Reach)
+                || WorldGeometry.HorizontalDistance(perception.Self, target.Value) > _swing.Spec.Reach)
             {
                 return false;
             }
@@ -55,13 +55,6 @@ namespace Shooter.Core
             WantsSwing = true;
             decision = new EnemyDecision(null, target, false, false);
             return true;
-        }
-
-        private static float HorizontalDistance(Vector3 a, Vector3 b)
-        {
-            var dx = a.X - b.X;
-            var dz = a.Z - b.Z;
-            return (float)Math.Sqrt((dx * dx) + (dz * dz));
         }
     }
 }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 
 namespace Rpg.Core
 {
+    // Resources の下のパスを組む KitDataPaths は Unity の側にあるので、ここはファイル名の表だけを持ち、パスは Rpg.Runtime の DataFiles で組む。
     public static class ContentFiles
     {
         public const string Folder = "Rpg";
@@ -36,11 +37,6 @@ namespace Rpg.Core
                 default:
                     throw new ArgumentOutOfRangeException(nameof(file), file, "unknown content file");
             }
-        }
-
-        public static string ResourcePathOf(ContentFile file)
-        {
-            return Folder + "/" + NameOf(file);
         }
     }
 }

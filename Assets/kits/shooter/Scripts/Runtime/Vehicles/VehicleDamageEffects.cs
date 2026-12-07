@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -145,7 +146,7 @@ namespace Shooter.Runtime
         {
             if (!wanted || prefab == null)
             {
-                DestroySafely(instance);
+                UnityObjects.DestroySafely(instance);
                 return null;
             }
 
@@ -202,23 +203,6 @@ namespace Shooter.Runtime
         private static bool IsUnder(Transform child, GameObject instance)
         {
             return instance != null && child.IsChildOf(instance.transform);
-        }
-
-        private static void DestroySafely(GameObject target)
-        {
-            if (target == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
-            }
         }
     }
 }

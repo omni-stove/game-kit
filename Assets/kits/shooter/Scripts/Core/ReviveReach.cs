@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -57,7 +58,7 @@ namespace Shooter.Core
                 return ReviveRejection.TargetNotDowned;
             }
 
-            if (!IsFinite(reviverPosition) || !IsFinite(targetPosition))
+            if (!WorldGeometry.IsFinite(reviverPosition) || !WorldGeometry.IsFinite(targetPosition))
             {
                 return ReviveRejection.InvalidPosition;
             }
@@ -67,19 +68,12 @@ namespace Shooter.Core
 
         public static bool IsWithin(Vector3 a, Vector3 b, float range)
         {
-            if (!IsFinite(a) || !IsFinite(b) || !(range >= 0f))
+            if (!WorldGeometry.IsFinite(a) || !WorldGeometry.IsFinite(b) || !(range >= 0f))
             {
                 return false;
             }
 
             return Vector3.DistanceSquared(a, b) <= range * range;
-        }
-
-        private static bool IsFinite(Vector3 v)
-        {
-            return !float.IsNaN(v.X) && !float.IsInfinity(v.X)
-                && !float.IsNaN(v.Y) && !float.IsInfinity(v.Y)
-                && !float.IsNaN(v.Z) && !float.IsInfinity(v.Z);
         }
     }
 }

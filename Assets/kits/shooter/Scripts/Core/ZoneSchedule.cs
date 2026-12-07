@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -26,7 +27,7 @@ namespace Shooter.Core
 
         public ZoneSchedule(Vector2 initialCenter, float initialRadius, IReadOnlyList<ZonePhase> phases, int seed)
         {
-            if (!IsFinite(initialCenter.X) || !IsFinite(initialCenter.Y))
+            if (!WorldGeometry.IsFinite(initialCenter.X) || !WorldGeometry.IsFinite(initialCenter.Y))
             {
                 throw new ArgumentOutOfRangeException(nameof(initialCenter), initialCenter, "initialCenter must be finite");
             }
@@ -133,7 +134,7 @@ namespace Shooter.Core
             var shrinkElapsed = local - phase.WaitSeconds;
 
             // 段階の始めの時刻は double で足してから float にしているので、縮む時間が 0 でも丸めの差でここに来ることがある。
-            var t = phase.ShrinkSeconds > 0f ? Clamp01(shrinkElapsed / phase.ShrinkSeconds) : 1f;
+            var t = phase.ShrinkSeconds > 0f ? Math.Clamp(shrinkElapsed / phase.ShrinkSeconds, 0f, 1f) : 1f;
             var center = Vector2.Lerp(fromCenter, toCenter, t);
             var radius = fromRadius + ((phase.Radius - fromRadius) * t);
             return new ZoneState(
@@ -194,16 +195,6 @@ namespace Shooter.Core
             {
                 throw new ArgumentOutOfRangeException(nameof(phaseIndex), phaseIndex, "phaseIndex must be between 0 and " + (_phases.Length - 1));
             }
-        }
-
-        private static float Clamp01(float value)
-        {
-            return value < 0f ? 0f : (value > 1f ? 1f : value);
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

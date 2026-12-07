@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using GameKit.Core;
 using GameKit.Runtime;
+using GameKit.World;
 using Shooter.Core;
 using UnityEngine;
 
@@ -206,7 +207,7 @@ namespace Shooter.Runtime
         public bool TryPingAlong(Vector3 origin, Vector3 direction, out PingMarker marker)
         {
             marker = default;
-            if (!IsFinite(origin) || !IsFinite(direction) || direction.sqrMagnitude < 1e-12f)
+            if (!WorldGeometry.IsFinite(origin.ToNumerics()) || !WorldGeometry.IsFinite(direction.ToNumerics()) || direction.sqrMagnitude < 1e-12f)
             {
                 throw new ArgumentException($"the aim must be finite and point somewhere (origin={origin}, direction={direction})");
             }
@@ -620,13 +621,6 @@ namespace Shooter.Runtime
         }
 
         private static int KeyOf(Damageable target) => CombatEvents.OfflineId(target.gameObject);
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return !float.IsNaN(value.x) && !float.IsInfinity(value.x)
-                && !float.IsNaN(value.y) && !float.IsInfinity(value.y)
-                && !float.IsNaN(value.z) && !float.IsInfinity(value.z);
-        }
 
         // ドメインの再読み込みを切った Play でも、前の Play の破棄済みのものを残さない。
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

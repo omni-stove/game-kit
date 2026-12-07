@@ -1,5 +1,6 @@
 using System;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -32,32 +33,32 @@ namespace Shooter.Core
             float lowHealthMinIntensity,
             float lowHealthMaxIntensity)
         {
-            if (!IsFinite(hitPeakIntensity) || hitPeakIntensity <= 0f || hitPeakIntensity > 1f)
+            if (!WorldGeometry.IsFinite(hitPeakIntensity) || hitPeakIntensity <= 0f || hitPeakIntensity > 1f)
             {
                 throw new ArgumentOutOfRangeException(nameof(hitPeakIntensity), hitPeakIntensity, "must be in (0, 1]");
             }
 
-            if (!IsFinite(fullHitDamage) || fullHitDamage <= 0f)
+            if (!WorldGeometry.IsFinite(fullHitDamage) || fullHitDamage <= 0f)
             {
                 throw new ArgumentOutOfRangeException(nameof(fullHitDamage), fullHitDamage, "must be a finite number > 0");
             }
 
-            if (!IsFinite(hitFadeSeconds) || hitFadeSeconds <= 0f)
+            if (!WorldGeometry.IsFinite(hitFadeSeconds) || hitFadeSeconds <= 0f)
             {
                 throw new ArgumentOutOfRangeException(nameof(hitFadeSeconds), hitFadeSeconds, "must be a finite number > 0");
             }
 
-            if (!IsFinite(lowHealthThreshold) || lowHealthThreshold <= 0f || lowHealthThreshold >= 1f)
+            if (!WorldGeometry.IsFinite(lowHealthThreshold) || lowHealthThreshold <= 0f || lowHealthThreshold >= 1f)
             {
                 throw new ArgumentOutOfRangeException(nameof(lowHealthThreshold), lowHealthThreshold, "must be in (0, 1)");
             }
 
-            if (!IsFinite(lowHealthMinIntensity) || lowHealthMinIntensity < 0f || lowHealthMinIntensity > 1f)
+            if (!WorldGeometry.IsFinite(lowHealthMinIntensity) || lowHealthMinIntensity < 0f || lowHealthMinIntensity > 1f)
             {
                 throw new ArgumentOutOfRangeException(nameof(lowHealthMinIntensity), lowHealthMinIntensity, "must be in [0, 1]");
             }
 
-            if (!IsFinite(lowHealthMaxIntensity) || lowHealthMaxIntensity < lowHealthMinIntensity || lowHealthMaxIntensity > 1f)
+            if (!WorldGeometry.IsFinite(lowHealthMaxIntensity) || lowHealthMaxIntensity < lowHealthMinIntensity || lowHealthMaxIntensity > 1f)
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(lowHealthMaxIntensity), lowHealthMaxIntensity, "must be in [lowHealthMinIntensity, 1]");
@@ -82,11 +83,6 @@ namespace Shooter.Core
         public float LowHealthMinIntensity { get; }
 
         public float LowHealthMaxIntensity { get; }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
-        }
     }
 
     public sealed class DamageFeedback

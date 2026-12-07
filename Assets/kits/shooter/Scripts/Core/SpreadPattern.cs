@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -46,8 +47,8 @@ namespace Shooter.Core
             }
 
             // 構えのボタンはクライアントから届くので、構えない武器ではサーバーもここで腰だめとして扱う。
-            var ads = spec.Aim.Alternate.AllowsAiming ? Clamp01(adsProgress) : 0f;
-            var move = Clamp01(moveFraction);
+            var ads = spec.Aim.Alternate.AllowsAiming ? Math.Clamp(adsProgress, 0f, 1f) : 0f;
+            var move = Math.Clamp(moveFraction, 0f, 1f);
             var aim = spec.HipSpreadDegrees + ((spec.AdsSpreadDegrees - spec.HipSpreadDegrees) * ads);
             var moving = spec.MoveSpreadDegrees + ((spec.AdsMoveSpreadDegrees - spec.MoveSpreadDegrees) * ads);
             return Math.Min(MaxDegrees, aim + (moving * move));
@@ -58,24 +59,24 @@ namespace Shooter.Core
             var moving = ConeDegrees(spec, adsProgress, moveFraction);
             var still = ConeDegrees(spec, adsProgress, 0f);
             var full = ConeDegrees(spec, adsProgress, 1f);
-            return full <= 0f ? 0f : Clamp01((moving - still) / full);
+            return full <= 0f ? 0f : Math.Clamp((moving - still) / full, 0f, 1f);
         }
 
         // 円錐が 90° 以上は画面の外の無限遠になるので、MaxDegrees の手前で止める。
         public static float ScreenRadius(float coneDegrees, float verticalFieldOfViewDegrees, float halfHeight)
         {
-            if (!IsFinite(coneDegrees))
+            if (!WorldGeometry.IsFinite(coneDegrees))
             {
                 throw new ArgumentOutOfRangeException(nameof(coneDegrees), coneDegrees, "coneDegrees must be finite");
             }
 
-            if (!IsFinite(verticalFieldOfViewDegrees) || verticalFieldOfViewDegrees <= 0f || verticalFieldOfViewDegrees >= 180f)
+            if (!WorldGeometry.IsFinite(verticalFieldOfViewDegrees) || verticalFieldOfViewDegrees <= 0f || verticalFieldOfViewDegrees >= 180f)
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(verticalFieldOfViewDegrees), verticalFieldOfViewDegrees, "verticalFieldOfViewDegrees must be between 0 and 180");
             }
 
-            if (!IsFinite(halfHeight) || halfHeight < 0f)
+            if (!WorldGeometry.IsFinite(halfHeight) || halfHeight < 0f)
             {
                 throw new ArgumentOutOfRangeException(nameof(halfHeight), halfHeight, "halfHeight must be finite and not negative");
             }
@@ -87,12 +88,12 @@ namespace Shooter.Core
 
         public static float MoveFraction(float speed, float fullSpeed)
         {
-            if (!IsFinite(speed))
+            if (!WorldGeometry.IsFinite(speed))
             {
                 throw new ArgumentOutOfRangeException(nameof(speed), speed, "speed must be finite");
             }
 
-            if (!IsFinite(fullSpeed))
+            if (!WorldGeometry.IsFinite(fullSpeed))
             {
                 throw new ArgumentOutOfRangeException(nameof(fullSpeed), fullSpeed, "fullSpeed must be finite");
             }
@@ -102,7 +103,7 @@ namespace Shooter.Core
                 return 0f;
             }
 
-            return fullSpeed <= 0f ? 1f : Clamp01(speed / fullSpeed);
+            return fullSpeed <= 0f ? 1f : Math.Clamp(speed / fullSpeed, 0f, 1f);
         }
 
         public static Vector3 Direction(Vector3 aim, float halfAngleDegrees, int playerId, int shotIndex)
@@ -125,7 +126,7 @@ namespace Shooter.Core
         private static Vector3 Cone(
             Vector3 aim, float halfAngleDegrees, int playerId, int shotIndex, int? subIndex, uint polarStream, uint azimuthStream)
         {
-            if (!IsFinite(aim.X) || !IsFinite(aim.Y) || !IsFinite(aim.Z) || aim.Length() < _minLength)
+            if (!WorldGeometry.IsFinite(aim.X) || !WorldGeometry.IsFinite(aim.Y) || !WorldGeometry.IsFinite(aim.Z) || aim.Length() < _minLength)
             {
                 throw new ArgumentOutOfRangeException(nameof(aim), aim, "aim must be finite and not zero");
             }
@@ -186,16 +187,6 @@ namespace Shooter.Core
             var helper = Math.Abs(forward.Y) < 0.9f ? Vector3.UnitY : Vector3.UnitX;
             u = Vector3.Normalize(Vector3.Cross(helper, forward));
             v = Vector3.Cross(forward, u);
-        }
-
-        private static float Clamp01(float value)
-        {
-            return value < 0f ? 0f : (value > 1f ? 1f : value);
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

@@ -372,6 +372,68 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void RaisingTheCapacityKeepsTheOldestFirstOrder()
+        {
+            _pool.Capacity = 2;
+            var a = Spawn();
+            var b = Spawn();
+
+            _pool.Capacity = 3;
+            var c = Spawn();
+            var d = Spawn();
+
+            Assert.That(a == null, Is.True, "the oldest debris is still removed first after the capacity changes");
+            Assert.That(b != null && c != null && d != null, Is.True);
+            Assert.That(_pool.Count, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void ChangingTheCapacityKeepsEachDebrisLifetime()
+        {
+            _pool.Lifetime = 2f;
+            var first = Spawn();
+            _pool.Tick(1f);
+            var second = Spawn();
+
+            _pool.Capacity = 10;
+
+            Assert.That(_pool.Tick(1f), Is.EqualTo(1));
+            Assert.That(first == null, Is.True);
+            Assert.That(second != null, Is.True);
+            Assert.That(_pool.Tick(1f), Is.EqualTo(1));
+            Assert.That(second == null, Is.True);
+        }
+
+        [Test]
+        public void ZeroCapacityThenRaisingItSpawnsAgain()
+        {
+            var before = Spawn();
+            _pool.Capacity = 0;
+
+            Assert.That(before == null, Is.True);
+            Assert.That(_pool.Count, Is.Zero);
+
+            _pool.Capacity = 1;
+
+            Assert.That(Spawn(), Is.Not.Null);
+            Assert.That(_pool.Count, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ClearRemovesAllDebrisAndKeepsThePoolUsable()
+        {
+            var a = Spawn();
+            var b = Spawn();
+
+            _pool.Clear();
+
+            Assert.That(a == null && b == null, Is.True);
+            Assert.That(_pool.Count, Is.Zero);
+            Assert.That(Spawn(), Is.Not.Null);
+            Assert.That(_pool.Count, Is.EqualTo(1));
+        }
+
+        [Test]
         public void ZeroCapacitySpawnsNothing()
         {
             _pool.Capacity = 0;

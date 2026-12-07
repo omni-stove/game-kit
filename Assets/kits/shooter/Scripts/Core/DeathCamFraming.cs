@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -23,7 +24,7 @@ namespace Shooter.Core
             var flat = new Vector3(target.X - deathEye.X, 0f, target.Z - deathEye.Z);
             var lengthSquared = flat.LengthSquared();
             Vector3 forward;
-            if (IsFinite(lengthSquared) && lengthSquared >= _minLengthSquared)
+            if (WorldGeometry.IsFinite(lengthSquared) && lengthSquared >= _minLengthSquared)
             {
                 forward = flat / (float)Math.Sqrt(lengthSquared);
             }
@@ -40,7 +41,7 @@ namespace Shooter.Core
             var angles = new LookAngles(maxPitch);
             var delta = target - from;
             var flatSquared = (delta.X * delta.X) + (delta.Z * delta.Z);
-            if (!IsFinite(flatSquared) || !IsFinite(delta.Y))
+            if (!WorldGeometry.IsFinite(flatSquared) || !WorldGeometry.IsFinite(delta.Y))
             {
                 angles.Set(fallbackYaw, maxPitch);
             }
@@ -75,7 +76,7 @@ namespace Shooter.Core
             RequireFiniteNonNegative(deltaSeconds, nameof(deltaSeconds));
 
             var lengthSquared = move.LengthSquared();
-            if (!IsFinite(lengthSquared) || lengthSquared < _minLengthSquared)
+            if (!WorldGeometry.IsFinite(lengthSquared) || lengthSquared < _minLengthSquared)
             {
                 return Vector3.Zero;
             }
@@ -94,29 +95,24 @@ namespace Shooter.Core
         // Unity の Quaternion.Euler(0, yaw, 0) * Vector3.forward と同じ向きにそろえる。
         public static Vector3 YawForward(float yaw)
         {
-            var radians = (IsFinite(yaw) ? yaw : 0f) * (float)Math.PI / 180f;
+            var radians = (WorldGeometry.IsFinite(yaw) ? yaw : 0f) * (float)Math.PI / 180f;
             return new Vector3((float)Math.Sin(radians), 0f, (float)Math.Cos(radians));
         }
 
         // Unity の Quaternion.Euler(pitch, yaw, 0) * Vector3.forward と同じ向きにそろえる。
         public static Vector3 Forward(float yaw, float pitch)
         {
-            var pitchRadians = (IsFinite(pitch) ? pitch : 0f) * (float)Math.PI / 180f;
+            var pitchRadians = (WorldGeometry.IsFinite(pitch) ? pitch : 0f) * (float)Math.PI / 180f;
             var flat = YawForward(yaw) * (float)Math.Cos(pitchRadians);
             return new Vector3(flat.X, -(float)Math.Sin(pitchRadians), flat.Z);
         }
 
         private static void RequireFiniteNonNegative(float value, string name)
         {
-            if (!IsFinite(value) || value < 0f)
+            if (!WorldGeometry.IsFinite(value) || value < 0f)
             {
                 throw new ArgumentOutOfRangeException(name, value, name + " must be finite and not negative");
             }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

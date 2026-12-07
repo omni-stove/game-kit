@@ -73,7 +73,7 @@ namespace Rpg.Tests
             var field = AudioClip.Create("field", 16, 1, 8000, false);
             try
             {
-                var sounds = new Sounds(music: field, mapMusic: new[] { new MusicEntry("town", town) });
+                var sounds = new Sounds(music: field, mapMusic: new[] { new LookEntry<AudioClip>("town", town), new LookEntry<AudioClip>("cave", null) });
 
                 Assert.That(sounds.MusicFor("town").Asset, Is.SameAs(town));
                 Assert.That(sounds.MusicFor("cave").Asset, Is.SameAs(field));

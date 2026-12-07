@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -41,7 +42,7 @@ namespace Shooter.Core
             }
 
             var threat = CoverThreatOf(p, seen);
-            if (_cover == null || !threat.HasValue || !CoverPoint.IsFinite(threat.Value) || !CoverPoint.IsFinite(p.Self))
+            if (_cover == null || !threat.HasValue || !WorldGeometry.IsFinite(threat.Value) || !WorldGeometry.IsFinite(p.Self))
             {
                 LeaveCover();
                 return false;

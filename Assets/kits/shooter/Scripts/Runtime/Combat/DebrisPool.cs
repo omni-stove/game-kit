@@ -1,11 +1,14 @@
-using System;
 using System.Collections.Generic;
+using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
 namespace Shooter.Runtime
 {
     // 時間を Tick で自分で数えるのは、Update が走らない Edit Mode のテストでも直接進められるようにするため。
+    // 破片の GameObject を使い回さず出すたびに作るのは、出すたびに見た目・重さ・下敷きのダメージ (DebrisCrusher) が違い、前の破片の状態を残さないようにするため。
+    // PresentationPool が使い回すのは、破片を入れる枠 (Slot) だけにする。
     [DisallowMultipleComponent]
     public sealed class DebrisPool : MonoBehaviour
     {
@@ -38,7 +41,10 @@ namespace Shooter.Runtime
         [SerializeField, Tooltip("破片の見た目。大きさ 1m の形にする (出すときに破片の大きさへ拡大する)。当たり判定が無ければ箱の当たり判定を足す。空なら仮の箱を作る")]
         private GameObject _debrisPrefab;
 
-        private readonly List<Entry> _entries = new List<Entry>();
+        // PresentationPool は上限 1 以上しか持てないので、上限 0 のあいだは null にする。
+        private PresentationPool<Slot> _pool;
+        private int _poolCapacity;
+        private readonly List<Slot> _scratch = new List<Slot>();
         private double _clock;
 
         public GameObject DebrisPrefab
@@ -52,29 +58,16 @@ namespace Shooter.Runtime
             get => _capacity;
             set
             {
-                if (value < 0)
-                {
-                    throw new ArgumentOutOfRangeException(nameof(value), value, "Capacity must not be negative");
-                }
-
-                _capacity = value;
+                _capacity = SpecGuard.NonNegative(value, nameof(value));
                 Prune();
-                TrimTo(_capacity);
+                Resize(_capacity);
             }
         }
 
         public float Lifetime
         {
             get => _lifetime;
-            set
-            {
-                if (!(value > 0f) || float.IsInfinity(value))
-                {
-                    throw new ArgumentOutOfRangeException(nameof(value), value, "Lifetime must be positive and finite");
-                }
-
-                _lifetime = value;
-            }
+            set => _lifetime = SpecGuard.PositiveFinite(value, nameof(value));
         }
 
         public float KillPlaneY
@@ -84,7 +77,7 @@ namespace Shooter.Runtime
             {
                 if (float.IsNaN(value))
                 {
-                    throw new ArgumentOutOfRangeException(nameof(value), value, "KillPlaneY must not be NaN");
+                    throw new System.ArgumentOutOfRangeException(nameof(value), value, "KillPlaneY must not be NaN");
                 }
 
                 _killPlaneY = value;
@@ -94,15 +87,7 @@ namespace Shooter.Runtime
         public float MaxTravel
         {
             get => _maxTravel;
-            set
-            {
-                if (!(value >= 0f) || float.IsInfinity(value))
-                {
-                    throw new ArgumentOutOfRangeException(nameof(value), value, "MaxTravel must be zero or a positive finite number");
-                }
-
-                _maxTravel = value;
-            }
+            set => _maxTravel = SpecGuard.NonNegativeFinite(value, nameof(value));
         }
 
         public int Count
@@ -110,7 +95,7 @@ namespace Shooter.Runtime
             get
             {
                 Prune();
-                return _entries.Count;
+                return _pool != null ? _pool.ActiveCount : 0;
             }
         }
 
@@ -168,7 +153,7 @@ namespace Shooter.Runtime
         {
             if (!(size.x > 0f) || !(size.y > 0f) || !(size.z > 0f))
             {
-                throw new ArgumentOutOfRangeException(nameof(size), size, "size must be positive on every axis");
+                throw new System.ArgumentOutOfRangeException(nameof(size), size, "size must be positive on every axis");
             }
 
             if (_capacity == 0)
@@ -177,13 +162,17 @@ namespace Shooter.Runtime
             }
 
             Prune();
-            TrimTo(_capacity - 1);
+            var pool = EnsurePool();
+            var expiresAt = (float)(_clock + _lifetime);
 
-            var debris = _debrisPrefab != null
-                ? VisualPrefab.Instantiate(_debrisPrefab, transform, DebrisName, stripColliders: false)
-                : GameObject.CreatePrimitive(PrimitiveType.Cube);
+            // 満杯なら Rent がいちばん古い破片を消してから枠を渡すので、新しい破片を作る前に上限へ収まる。
+            var slot = pool.Rent(expiresAt);
+            GameObject debris = null;
             try
             {
+                debris = _debrisPrefab != null
+                    ? VisualPrefab.Instantiate(_debrisPrefab, transform, DebrisName, stripColliders: false)
+                    : GameObject.CreatePrimitive(PrimitiveType.Cube);
                 debris.name = DebrisName;
                 VisualPrefab.SetLayer(debris, DebrisLayer);
                 debris.transform.SetParent(transform, false);
@@ -218,52 +207,57 @@ namespace Shooter.Runtime
             }
             catch
             {
-                DestroySafely(debris);
+                UnityObjects.DestroySafely(debris);
+                pool.Release(slot);
                 throw;
             }
 
-            _entries.Add(new Entry(debris, _clock + _lifetime, position));
+            slot.Fill(debris, position, expiresAt);
             return debris;
         }
 
         public int Tick(float deltaSeconds)
         {
-            if (!(deltaSeconds >= 0f) || float.IsInfinity(deltaSeconds))
-            {
-                throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must be a non-negative finite number");
-            }
+            SpecGuard.NonNegativeFinite(deltaSeconds, nameof(deltaSeconds));
 
             _clock += deltaSeconds;
+            if (_pool == null)
+            {
+                return 0;
+            }
+
             var removed = 0;
             var fell = 0;
             var strayed = 0;
-            for (var i = _entries.Count - 1; i >= 0; i--)
+            _pool.CopyActive(_scratch);
+            foreach (var slot in _scratch)
             {
-                var entry = _entries[i];
-                if (entry.Debris == null)
+                if (slot.Debris == null)
                 {
-                    _entries.RemoveAt(i);
+                    _pool.Release(slot);
                     continue;
                 }
 
-                var position = entry.Debris.transform.position;
+                var position = slot.Debris.transform.position;
                 var below = position.y < _killPlaneY;
-                var away = !below && _maxTravel > 0f && (position - entry.Origin).sqrMagnitude > _maxTravel * _maxTravel;
-                if (entry.ExpiresAt <= _clock || below || away)
+                var away = !below && _maxTravel > 0f && (position - slot.Origin).sqrMagnitude > _maxTravel * _maxTravel;
+                if (below || away)
                 {
-                    _entries.RemoveAt(i);
-                    DestroySafely(entry.Debris);
+                    _pool.Release(slot);
                     removed++;
                     if (below)
                     {
                         fell++;
                     }
-                    else if (away)
+                    else
                     {
                         strayed++;
                     }
                 }
             }
+
+            _scratch.Clear();
+            removed += _pool.ReleaseDue((float)_clock);
 
             if (fell > 0 || strayed > 0)
             {
@@ -280,55 +274,85 @@ namespace Shooter.Runtime
 
         public void Clear()
         {
-            TrimTo(0);
+            _pool?.Clear(null);
         }
 
-        private void TrimTo(int max)
+        private PresentationPool<Slot> EnsurePool()
         {
-            var target = Math.Max(0, max);
-            while (_entries.Count > target)
+            if (_pool == null || _poolCapacity != _capacity)
             {
-                var oldest = _entries[0].Debris;
-                _entries.RemoveAt(0);
-                DestroySafely(oldest);
+                Resize(_capacity);
             }
+
+            return _pool;
         }
 
-        private void Prune()
+        // PresentationPool の上限は作るときに決まるので、上限が変わったら作り直し、残す破片を古い順に移す。
+        private void Resize(int capacity)
         {
-            _entries.RemoveAll(entry => entry.Debris == null);
-        }
-
-        private static void DestroySafely(UnityEngine.Object target)
-        {
-            if (target == null)
+            if (_pool != null && _poolCapacity == capacity)
             {
                 return;
             }
 
-            if (Application.isPlaying)
+            _pool?.CopyActive(_scratch);
+            var keepFrom = System.Math.Max(0, _scratch.Count - capacity);
+            for (var i = 0; i < keepFrom; i++)
             {
-                Destroy(target);
+                _pool.Release(_scratch[i]);
             }
-            else
+
+            var next = capacity > 0 ? new PresentationPool<Slot>(capacity, () => new Slot(), deactivate: slot => slot.Empty()) : null;
+            for (var i = keepFrom; i < _scratch.Count; i++)
             {
-                DestroyImmediate(target);
+                var kept = _scratch[i];
+                next.Rent(kept.ExpiresAt).Fill(kept.Debris, kept.Origin, kept.ExpiresAt);
             }
+
+            _scratch.Clear();
+            _pool = next;
+            _poolCapacity = capacity;
         }
 
-        private readonly struct Entry
+        private void Prune()
         {
-            public GameObject Debris { get; }
+            if (_pool == null)
+            {
+                return;
+            }
 
-            public double ExpiresAt { get; }
+            _pool.CopyActive(_scratch);
+            foreach (var slot in _scratch)
+            {
+                if (slot.Debris == null)
+                {
+                    _pool.Release(slot);
+                }
+            }
 
-            public Vector3 Origin { get; }
+            _scratch.Clear();
+        }
 
-            public Entry(GameObject debris, double expiresAt, Vector3 origin)
+        private sealed class Slot
+        {
+            public GameObject Debris { get; private set; }
+
+            public Vector3 Origin { get; private set; }
+
+            // 上限が変わって PresentationPool を作り直すときに、消える時刻を移すために持つ。
+            public float ExpiresAt { get; private set; }
+
+            public void Fill(GameObject debris, Vector3 origin, float expiresAt)
             {
                 Debris = debris;
-                ExpiresAt = expiresAt;
                 Origin = origin;
+                ExpiresAt = expiresAt;
+            }
+
+            public void Empty()
+            {
+                UnityObjects.DestroySafely(Debris);
+                Debris = null;
             }
         }
     }

@@ -250,7 +250,7 @@ namespace Shooter.Core
             }
             catch (ArgumentException e)
             {
-                throw Rejected(entry, TypeItemNames, e);
+                throw SpecJsonReader.Rejected(entry, TypeItemNames, e);
             }
         }
 
@@ -271,7 +271,7 @@ namespace Shooter.Core
             }
             catch (ArgumentException e)
             {
-                throw Rejected(entry, TypeItemNames, e);
+                throw SpecJsonReader.Rejected(entry, TypeItemNames, e);
             }
         }
 
@@ -287,7 +287,7 @@ namespace Shooter.Core
             }
             catch (ArgumentException e)
             {
-                throw Rejected(entry, TypeItemNames, e);
+                throw SpecJsonReader.Rejected(entry, TypeItemNames, e);
             }
         }
 
@@ -305,7 +305,7 @@ namespace Shooter.Core
             }
             catch (ArgumentException e)
             {
-                throw Rejected(fields, TurretItemNames, e);
+                throw SpecJsonReader.Rejected(fields, TurretItemNames, e);
             }
         }
 
@@ -320,7 +320,7 @@ namespace Shooter.Core
             }
             catch (ArgumentException e)
             {
-                throw Rejected(fields, DecoyItemNames, e);
+                throw SpecJsonReader.Rejected(fields, DecoyItemNames, e);
             }
         }
 
@@ -334,7 +334,7 @@ namespace Shooter.Core
             }
             catch (ArgumentException e)
             {
-                throw Rejected(fields, BeaconItemNames, e);
+                throw SpecJsonReader.Rejected(fields, BeaconItemNames, e);
             }
         }
 
@@ -353,7 +353,7 @@ namespace Shooter.Core
             }
             catch (ArgumentException e)
             {
-                throw Rejected(fields, DroneItemNames, e);
+                throw SpecJsonReader.Rejected(fields, DroneItemNames, e);
             }
         }
 
@@ -374,7 +374,7 @@ namespace Shooter.Core
             }
             catch (ArgumentException e)
             {
-                throw Rejected(fields, MineItemNames, e);
+                throw SpecJsonReader.Rejected(fields, MineItemNames, e);
             }
         }
 
@@ -393,7 +393,7 @@ namespace Shooter.Core
             }
             catch (ArgumentException e)
             {
-                throw Rejected(fields, RemoteChargeItemNames, e);
+                throw SpecJsonReader.Rejected(fields, RemoteChargeItemNames, e);
             }
         }
 
@@ -415,21 +415,8 @@ namespace Shooter.Core
             }
             catch (ArgumentException e)
             {
-                throw Rejected(fields, known, e);
+                throw SpecJsonReader.Rejected(fields, known, e);
             }
-        }
-
-        private static ServerDataJsonException Rejected(ServerDataJson.Fields fields, IReadOnlyList<string> known, ArgumentException e)
-        {
-            foreach (var name in known)
-            {
-                if (string.Equals(name, e.ParamName, StringComparison.Ordinal))
-                {
-                    return fields.Rejected(fields.ItemPath(name), e.Message, e);
-                }
-            }
-
-            return fields.Rejected(fields.Path, e.Message, e);
         }
     }
 }

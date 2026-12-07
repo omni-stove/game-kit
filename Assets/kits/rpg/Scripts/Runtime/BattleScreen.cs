@@ -68,7 +68,7 @@ namespace Rpg.Runtime
             {
                 if (_view == null)
                 {
-                    _view = _viewPrefab.Instantiate(transform, () => CreateStandIn<StandInBattleView>("Battle (stand-in)"));
+                    _view = StandIns.CreateOrPrefab<BattleView, StandInBattleView>(_viewPrefab, transform, "Battle (stand-in)");
                     _view.Hide();
                 }
 
@@ -208,7 +208,7 @@ namespace Rpg.Runtime
         private void Close()
         {
             var battle = Battle;
-            ScreenSounds.Play(_audio, _sounds.Confirm);
+            _sounds.Confirm.Play(_audio);
             if (Game.Modes.Current == ModeKind.Battle)
             {
                 Game.EndBattle();
@@ -246,7 +246,7 @@ namespace Rpg.Runtime
             EnsureStage();
             _stage.Aim(_camera);
             _stage.Show(battle.TroopBattlers);
-            ScreenSounds.Loop(_music, _sounds.BattleMusic);
+            _sounds.BattleMusic.Loop(_music);
             ResetPlayback();
             Message = _text.Format(_keys.Appeared, _text.Get(NameKeyOr(battle.Troop.NameKey, battle.Troop.Id)));
             NextChooser();
@@ -451,19 +451,6 @@ namespace Rpg.Runtime
             {
                 _music = ScreenSounds.NewSource(gameObject);
             }
-        }
-
-        private T CreateStandIn<T>(string name)
-            where T : Component
-        {
-            var standIn = new GameObject(name);
-            standIn.transform.SetParent(transform, false);
-            return standIn.AddComponent<T>();
-        }
-
-        private static int Wrap(int index, int count)
-        {
-            return count <= 0 ? -1 : ((index % count) + count) % count;
         }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
 
@@ -59,7 +60,7 @@ namespace Shooter.Runtime
 
         private void OnDestroy()
         {
-            ViewmodelHandling.DestroyOwned(_owned);
+            UnityObjects.DestroySafely(_owned);
         }
 
         private void LateUpdate()

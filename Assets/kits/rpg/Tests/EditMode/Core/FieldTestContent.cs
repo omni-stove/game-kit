@@ -94,7 +94,12 @@ namespace Rpg.Core.Tests
         {
             return FieldContentJson.Read(content, file => new ContentSource(
                 files.TryGetValue(file, out var text) ? text : null,
-                FieldFiles.ResourcePathOf(file) + ".json"));
+                SourceNameOf(file)));
+        }
+
+        public static string SourceNameOf(FieldFile file)
+        {
+            return ContentFiles.Folder + "/" + FieldFiles.NameOf(file) + ".json";
         }
 
         public static FieldContent Read(Content content)

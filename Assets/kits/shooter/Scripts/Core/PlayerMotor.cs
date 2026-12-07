@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -82,12 +83,12 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must be finite and not negative");
             }
 
-            if (!IsFinite(moveInput.X) || !IsFinite(moveInput.Y))
+            if (!WorldGeometry.IsFinite(moveInput.X) || !WorldGeometry.IsFinite(moveInput.Y))
             {
                 throw new ArgumentOutOfRangeException(nameof(moveInput), moveInput, "moveInput must be finite");
             }
 
-            if (!IsFinite(yawRadians))
+            if (!WorldGeometry.IsFinite(yawRadians))
             {
                 throw new ArgumentOutOfRangeException(nameof(yawRadians), yawRadians, "yawRadians must be finite");
             }
@@ -146,12 +147,12 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(airJumpsUsed), airJumpsUsed, "airJumpsUsed must not be negative");
             }
 
-            if (!IsFinite(moveInput.X) || !IsFinite(moveInput.Y))
+            if (!WorldGeometry.IsFinite(moveInput.X) || !WorldGeometry.IsFinite(moveInput.Y))
             {
                 throw new ArgumentOutOfRangeException(nameof(moveInput), moveInput, "moveInput must be finite");
             }
 
-            if (!IsFinite(yawRadians))
+            if (!WorldGeometry.IsFinite(yawRadians))
             {
                 throw new ArgumentOutOfRangeException(nameof(yawRadians), yawRadians, "yawRadians must be finite");
             }
@@ -220,7 +221,7 @@ namespace Shooter.Core
         // クライアント予測で過去の状態に巻き戻して再シミュレーションするため、速度を直接設定できるようにする。
         public void SetVelocity(Vector3 velocity)
         {
-            if (!IsFinite(velocity.X) || !IsFinite(velocity.Y) || !IsFinite(velocity.Z))
+            if (!WorldGeometry.IsFinite(velocity))
             {
                 throw new ArgumentOutOfRangeException(nameof(velocity), velocity, "velocity must be finite");
             }
@@ -243,11 +244,6 @@ namespace Shooter.Core
             return new Vector2(
                 input.X * cos + input.Y * sin,
                 -input.X * sin + input.Y * cos);
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

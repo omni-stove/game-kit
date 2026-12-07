@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
+using GameKit.World;
 using Shooter.Core;
 using UnityEngine;
 
@@ -74,7 +76,9 @@ namespace Shooter.Runtime
 
         public Vector3 SitPosition => transform.position;
 
-        public float SitYawDegrees => Quaternion.LookRotation(Flatten(transform.forward), Vector3.up).eulerAngles.y;
+        public float SitYawDegrees => Quaternion.LookRotation(
+            WorldGeometry.TryHorizontalDirection(transform.forward.ToNumerics(), out var forward) ? forward.ToUnity() : Vector3.forward,
+            Vector3.up).eulerAngles.y;
 
         private void OnValidate()
         {
@@ -178,12 +182,6 @@ namespace Shooter.Runtime
         {
             Vehicle = null;
             Index = -1;
-        }
-
-        private static Vector3 Flatten(Vector3 forward)
-        {
-            forward.y = 0f;
-            return forward.sqrMagnitude > 1e-8f ? forward : Vector3.forward;
         }
 
         private static Transform[] Compact(Transform[] points)

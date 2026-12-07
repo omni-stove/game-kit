@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -13,7 +14,7 @@ namespace Shooter.Core
                 throw new ArgumentException("id must not be empty", nameof(id));
             }
 
-            if (!IsFinite(position))
+            if (!WorldGeometry.IsFinite(position))
             {
                 throw new ArgumentOutOfRangeException(nameof(position), position, "position must be finite");
             }
@@ -43,13 +44,6 @@ namespace Shooter.Core
             var dx = position.X - Position.X;
             var dz = position.Z - Position.Z;
             return (dx * dx) + (dz * dz) <= Reach * Reach;
-        }
-
-        internal static bool IsFinite(Vector3 value)
-        {
-            return !float.IsNaN(value.X) && !float.IsInfinity(value.X)
-                && !float.IsNaN(value.Y) && !float.IsInfinity(value.Y)
-                && !float.IsNaN(value.Z) && !float.IsInfinity(value.Z);
         }
     }
 }

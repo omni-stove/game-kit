@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using GameKit.Core;
 using GameKit.Runtime;
+using GameKit.World;
 using Shooter.Core;
 using UnityEngine;
 
@@ -383,7 +384,7 @@ namespace Shooter.Runtime
         {
             var eye = EyeOf(target);
             var yaw = target.transform.eulerAngles.y;
-            if (!IsFinite(eye.x) || !IsFinite(eye.y) || !IsFinite(eye.z) || !IsFinite(yaw))
+            if (!WorldGeometry.IsFinite(eye.ToNumerics()) || !WorldGeometry.IsFinite(yaw))
             {
                 pose = default;
                 return false;
@@ -391,11 +392,6 @@ namespace Shooter.Runtime
 
             pose = new KillCamPose(eye.ToNumerics(), yaw);
             return true;
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
 
         private void ClearKillCamRecords()

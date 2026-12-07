@@ -112,8 +112,8 @@ namespace Rpg.Core.Tests
         [Test]
         public void TheShippedMenuReadsAgainstTheShippedContent()
         {
-            var content = ContentJson.Read(file => new ContentSource(File.ReadAllText(PathOf(ContentFiles.NameOf(file))), ContentFiles.ResourcePathOf(file) + ".json"));
-            var spec = MenuJson.Read(content, new ContentSource(File.ReadAllText(PathOf(MenuJson.FileName)), MenuJson.ResourcePath + ".json"));
+            var content = ContentJson.Read(file => new ContentSource(File.ReadAllText(PathOf(ContentFiles.NameOf(file))), TestContent.SourceNameOf(file)));
+            var spec = MenuJson.Read(content, new ContentSource(File.ReadAllText(PathOf(MenuJson.FileName)), TestMenu.SourceName));
 
             Assert.That(spec.Shops, Is.Not.Empty);
             Assert.That(spec.Inns, Is.Not.Empty);

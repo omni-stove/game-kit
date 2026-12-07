@@ -1,4 +1,5 @@
 using System;
+using GameKit.Runtime;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -96,7 +97,7 @@ namespace Shooter.Runtime
             }
             catch
             {
-                DestroySafely(cube);
+                UnityObjects.DestroySafely(cube);
                 throw;
             }
         }
@@ -196,22 +197,5 @@ namespace Shooter.Runtime
         }
 
         private static Vector3 Abs(Vector3 v) => new Vector3(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z));
-
-        private static void DestroySafely(UnityEngine.Object target)
-        {
-            if (target == null)
-            {
-                return;
-            }
-
-            if (Application.isPlaying)
-            {
-                Destroy(target);
-            }
-            else
-            {
-                DestroyImmediate(target);
-            }
-        }
     }
 }

@@ -26,7 +26,7 @@ namespace Rpg.Core
         public static IReadOnlyList<MemberSpec> Parse(string text, string sourceName)
         {
             return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
-                ContentJsonParts.ReadEntries(fields, MembersItem, MemberItemNames, ReadMember, m => m.Id, "member"));
+                SpecJsonReader.ReadUniqueList(fields, MembersItem, MemberItemNames, ReadMember, m => m.Id, "member", MissingList.Empty));
         }
 
         private static MemberSpec ReadMember(ServerDataJson.Fields entry)

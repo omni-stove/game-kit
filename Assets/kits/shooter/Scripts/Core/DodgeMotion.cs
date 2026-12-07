@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -43,12 +44,12 @@ namespace Shooter.Core
         // 入力の大きさを向きにだけ使うのは、スティックを少し倒しただけでも同じだけ転がるようにするため。
         public static Vector2 ResolveDirection(Vector2 moveInput, float yawRadians)
         {
-            if (!IsFinite(moveInput.X) || !IsFinite(moveInput.Y))
+            if (!WorldGeometry.IsFinite(moveInput.X) || !WorldGeometry.IsFinite(moveInput.Y))
             {
                 throw new ArgumentOutOfRangeException(nameof(moveInput), moveInput, "moveInput must be finite");
             }
 
-            if (!IsFinite(yawRadians))
+            if (!WorldGeometry.IsFinite(yawRadians))
             {
                 throw new ArgumentOutOfRangeException(nameof(yawRadians), yawRadians, "yawRadians must be finite");
             }
@@ -60,7 +61,7 @@ namespace Shooter.Core
 
         public bool TryStart(Vector2 direction)
         {
-            if (!IsFinite(direction.X) || !IsFinite(direction.Y) || direction.LengthSquared() <= 0f)
+            if (!WorldGeometry.IsFinite(direction.X) || !WorldGeometry.IsFinite(direction.Y) || direction.LengthSquared() <= 0f)
             {
                 throw new ArgumentOutOfRangeException(nameof(direction), direction, "direction must be finite and not zero");
             }
@@ -147,11 +148,6 @@ namespace Shooter.Core
             _isRolling = false;
             _elapsed = 0f;
             _cooldownRemaining = Math.Max(0f, CooldownSeconds - leftoverSeconds);
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

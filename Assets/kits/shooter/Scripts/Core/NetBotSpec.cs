@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -87,17 +88,17 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(navSampleRadius), navSampleRadius, "navSampleRadius must be positive and finite");
             }
 
-            RequireNonNegative(repathSeconds, nameof(repathSeconds));
-            RequireNonNegative(repathDistance, nameof(repathDistance));
+            SpecGuard.NonNegativeFinite(repathSeconds, nameof(repathSeconds));
+            SpecGuard.NonNegativeFinite(repathDistance, nameof(repathDistance));
             if (!(stuckSeconds > 0f) || float.IsInfinity(stuckSeconds))
             {
                 throw new ArgumentOutOfRangeException(nameof(stuckSeconds), stuckSeconds, "stuckSeconds must be positive and finite");
             }
 
-            RequireNonNegative(stuckProgress, nameof(stuckProgress));
-            RequireNonNegative(rallyRouteRadiusFraction, nameof(rallyRouteRadiusFraction));
-            RequireNonNegative(rallyRouteAngleStepDegrees, nameof(rallyRouteAngleStepDegrees));
-            RequireNonNegative(rallyMoveRadiusFraction, nameof(rallyMoveRadiusFraction));
+            SpecGuard.NonNegativeFinite(stuckProgress, nameof(stuckProgress));
+            SpecGuard.NonNegativeFinite(rallyRouteRadiusFraction, nameof(rallyRouteRadiusFraction));
+            SpecGuard.NonNegativeFinite(rallyRouteAngleStepDegrees, nameof(rallyRouteAngleStepDegrees));
+            SpecGuard.NonNegativeFinite(rallyMoveRadiusFraction, nameof(rallyMoveRadiusFraction));
             RallyRouteRadiusFraction = rallyRouteRadiusFraction;
             RallyRouteAngleStepDegrees = rallyRouteAngleStepDegrees;
             RallyMoveRadiusFraction = rallyMoveRadiusFraction;
@@ -135,13 +136,5 @@ namespace Shooter.Core
         // 固定銃座に乗りに行く間合いと降りるまでの秒数。null なら乗りに行かない。
         // 既定を持たせないのは、bots.json に書いていないサーバーの Bot が銃座へ寄り道し始めないため
         public MountedGunUseSpec MountedGun { get; }
-
-        private static void RequireNonNegative(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be finite and not negative");
-            }
-        }
     }
 }

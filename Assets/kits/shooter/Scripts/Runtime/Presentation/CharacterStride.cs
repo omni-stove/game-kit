@@ -95,14 +95,7 @@ namespace Shooter.Runtime
                 return;
             }
 
-            if (Application.isPlaying)
-            {
-                Destroy(_ownedSettings);
-            }
-            else
-            {
-                DestroyImmediate(_ownedSettings);
-            }
+            UnityObjects.DestroySafely(_ownedSettings);
         }
 
         // CharacterAnimator が前のフレームの終わりに渡した値を、Animator が読む前に書き換える。

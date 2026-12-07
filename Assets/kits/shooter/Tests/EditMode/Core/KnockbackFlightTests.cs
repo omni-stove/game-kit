@@ -121,7 +121,7 @@ namespace Shooter.Core.Tests
         {
             var flight = new KnockbackFlight();
 
-            Assert.Throws<ArgumentException>(() => flight.Launch(new Vector3(float.NaN, 0f, 0f)));
+            Assert.Throws<ArgumentOutOfRangeException>(() => flight.Launch(new Vector3(float.NaN, 0f, 0f)));
             Assert.Throws<ArgumentOutOfRangeException>(() => flight.Step(-0.1f, _gravity));
             Assert.Throws<ArgumentOutOfRangeException>(() => flight.Step(0.1f, -1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => flight.Step(0.1f, _gravity, Vector2.Zero, float.NaN));

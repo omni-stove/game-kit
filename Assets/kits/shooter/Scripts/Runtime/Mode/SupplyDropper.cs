@@ -332,14 +332,7 @@ namespace Shooter.Runtime
                 }
 
                 crate.Landed -= OnCrateLanded;
-                if (Application.isPlaying)
-                {
-                    Destroy(crate.gameObject);
-                }
-                else
-                {
-                    DestroyImmediate(crate.gameObject);
-                }
+                UnityObjects.DestroySafely(crate.gameObject);
             }
 
             _crates.Clear();

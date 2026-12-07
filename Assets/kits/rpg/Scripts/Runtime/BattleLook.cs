@@ -22,8 +22,9 @@ namespace Rpg.Runtime
 
         public static readonly Color DefaultStandInColor = new Color(0.45f, 0.7f, 0.35f);
 
+        // 見た目を名前でなく enemies.json の敵の Id で引くのは、表示の名前や言語を変えても割り当てが外れないようにするため。
         [SerializeField]
-        private List<EnemyLookEntry> _enemies = new List<EnemyLookEntry>();
+        private List<LookEntry<Sprite>> _enemies = new List<LookEntry<Sprite>>();
 
         [SerializeField, Tooltip("仮の形に使う材質。空なら今の描画の仕組みに合う物を作る")]
         private AssetOverride<Material> _material;
@@ -63,7 +64,7 @@ namespace Rpg.Runtime
         }
 
         public BattleLook(
-            IEnumerable<EnemyLookEntry> enemies = null,
+            IEnumerable<LookEntry<Sprite>> enemies = null,
             Material material = null,
             Color? standInColor = null,
             float enemyHeight = DefaultEnemyHeight,
@@ -76,7 +77,7 @@ namespace Rpg.Runtime
             float shakeDistance = DefaultShakeDistance,
             float fallSeconds = DefaultFallSeconds)
         {
-            _enemies = new List<EnemyLookEntry>(enemies ?? Array.Empty<EnemyLookEntry>());
+            _enemies = new List<LookEntry<Sprite>>(enemies ?? Array.Empty<LookEntry<Sprite>>());
             _material = material;
             _standInColor = standInColor ?? DefaultStandInColor;
             _enemyHeight = enemyHeight;
@@ -90,7 +91,7 @@ namespace Rpg.Runtime
             _fallSeconds = fallSeconds;
         }
 
-        public IReadOnlyList<EnemyLookEntry> Enemies => _enemies;
+        public IReadOnlyList<LookEntry<Sprite>> Enemies => _enemies;
 
         public AssetOverride<Material> Material => _material;
 
@@ -116,23 +117,7 @@ namespace Rpg.Runtime
         public float FallSeconds => NonNegative(_fallSeconds);
 
         // 空なら仮の形を作る。
-        public Sprite EnemySprite(string enemyId)
-        {
-            if (string.IsNullOrEmpty(enemyId) || _enemies == null)
-            {
-                return null;
-            }
-
-            foreach (var entry in _enemies)
-            {
-                if (entry != null && entry.Sprite.IsSet && string.Equals(entry.EnemyId, enemyId, StringComparison.Ordinal))
-                {
-                    return entry.Sprite.Asset;
-                }
-            }
-
-            return null;
-        }
+        public Sprite EnemySprite(string enemyId) => LookEntries.Find(_enemies, enemyId);
 
         private static float Positive(float value, float fallback)
         {

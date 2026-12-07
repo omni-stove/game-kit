@@ -1,12 +1,11 @@
 using System;
 using System.Collections.Generic;
-using UnityEngine;
+using GameKit.Runtime;
 using UnityEngine.InputSystem;
-using Object = UnityEngine.Object;
 
 namespace Rpg.Runtime
 {
-    // プロジェクト全体の Input Actions を使わないのは、キットを入れたプロジェクトごとに中身が違い、キットの動きを決められないため。
+    // 一覧を選ぶ入力。map の準備と後片付けは KitControls に任せ、ここは読み方とアクションの名前だけを持つ。
     public sealed class ScreenControls : IDisposable
     {
         public const string MapName = "RpgScreens";
@@ -33,57 +32,35 @@ namespace Rpg.Runtime
             (RightAction, ScreenCommand.Right),
         };
 
-        private readonly InputActionMap _map;
-        private bool _disposed;
+        private readonly KitControls _controls;
 
         public ScreenControls(InputActionAsset actions)
+            : this(new KitControls(actions, MapName, ActionNames))
         {
-            Actions = actions != null ? actions : throw new ArgumentNullException(nameof(actions));
-            _map = actions.FindActionMap(MapName, false)
-                ?? throw new ArgumentException("the input actions have no map '" + MapName + "'", nameof(actions));
-            foreach (var name in ActionNames)
-            {
-                if (_map.FindAction(name, false) == null)
-                {
-                    throw new ArgumentException("the map '" + MapName + "' has no action '" + name + "'", nameof(actions));
-                }
-            }
         }
 
-        public InputActionAsset Actions { get; }
-
-        public InputAction Find(string action) => _map.FindAction(action, true);
-
-        public static InputActionAsset Parse(string json)
+        private ScreenControls(KitControls controls)
         {
-            return GameKit.Runtime.InputActionsJson.Parse(json);
+            _controls = controls;
         }
+
+        public InputActionAsset Actions => _controls.Actions;
+
+        public InputAction Find(string action) => _controls.Find(action);
 
         public static ScreenControls Load(string json)
         {
-            var actions = Parse(json);
-            try
-            {
-                return new ScreenControls(actions);
-            }
-            catch
-            {
-                Destroy(actions);
-                throw;
-            }
+            return new ScreenControls(KitControls.Load(json, MapName, ActionNames));
         }
 
         public void Enable()
         {
-            if (!_disposed)
-            {
-                _map.Enable();
-            }
+            _controls.Enable();
         }
 
         public void Disable()
         {
-            _map.Disable();
+            _controls.Disable();
         }
 
         // 1 フレームに 1 つだけ返す。同じフレームに 2 つ押しても、決めてから戻るような取り違えを起こさないため。
@@ -102,32 +79,7 @@ namespace Rpg.Runtime
 
         public void Dispose()
         {
-            if (_disposed)
-            {
-                return;
-            }
-
-            Disable();
-            _disposed = true;
-            Destroy(Actions);
-        }
-
-        private static void Destroy(Object asset)
-        {
-            if (asset == null)
-            {
-                return;
-            }
-
-            // EditMode のテストでは Destroy が使えないので、Play 中でないときは DestroyImmediate で消す。
-            if (Application.isPlaying)
-            {
-                Object.Destroy(asset);
-            }
-            else
-            {
-                Object.DestroyImmediate(asset);
-            }
+            _controls.Dispose();
         }
     }
 }

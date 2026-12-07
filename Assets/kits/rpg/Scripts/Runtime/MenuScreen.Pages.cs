@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using GameKit.Runtime;
 using Rpg.Core;
 using UnityEngine;
 
@@ -165,7 +166,7 @@ namespace Rpg.Runtime
 
             if (!_rows[Selected].Enabled)
             {
-                ScreenSounds.Play(_audio, _sounds.Refuse);
+                _sounds.Refuse.Play(_audio);
                 return;
             }
 
@@ -177,7 +178,7 @@ namespace Rpg.Runtime
                     break;
                 case MenuPage.Gear:
                     SlotId = id;
-                    ScreenSounds.Play(_audio, _sounds.Confirm);
+                    _sounds.Confirm.Play(_audio);
                     Go(MenuPage.GearPick, 0);
                     break;
                 case MenuPage.GearPick:
@@ -191,7 +192,7 @@ namespace Rpg.Runtime
                     }
                     else
                     {
-                        ScreenSounds.Play(_audio, _sounds.Confirm);
+                        _sounds.Confirm.Play(_audio);
                         Go(MenuPage.ItemTarget, MemberIndex);
                     }
 
@@ -200,7 +201,7 @@ namespace Rpg.Runtime
                     UseItem(id);
                     break;
                 case MenuPage.Shop:
-                    ScreenSounds.Play(_audio, _sounds.Confirm);
+                    _sounds.Confirm.Play(_audio);
                     Go(id == BuyRow ? MenuPage.Buy : MenuPage.Sell, 0);
                     break;
                 case MenuPage.Buy:
@@ -223,7 +224,7 @@ namespace Rpg.Runtime
                 return;
             }
 
-            ScreenSounds.Play(_audio, _sounds.Confirm);
+            _sounds.Confirm.Play(_audio);
             switch (id)
             {
                 case StatusRow:
@@ -337,7 +338,7 @@ namespace Rpg.Runtime
                     return;
             }
 
-            ScreenSounds.Play(_audio, _sounds.Cancel);
+            _sounds.Cancel.Play(_audio);
         }
 
         private MenuScreenState StateNow()

@@ -121,15 +121,7 @@ namespace Shooter.Runtime
 
             if (_material != null)
             {
-                if (Application.isPlaying)
-                {
-                    Destroy(_material);
-                }
-                else
-                {
-                    DestroyImmediate(_material);
-                }
-
+                UnityObjects.DestroySafely(_material);
                 _material = null;
             }
         }

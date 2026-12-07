@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -22,7 +23,7 @@ namespace Shooter.Core
                 throw new ArgumentException("a pickup spawn point cannot hold a tag", nameof(spec));
             }
 
-            if (!NetMapLootContainer.IsFinite(position))
+            if (!WorldGeometry.IsFinite(position))
             {
                 throw new ArgumentOutOfRangeException(nameof(position), position, "position must be finite");
             }

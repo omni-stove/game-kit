@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using GameKit.Core;
+using GameKit.Runtime;
 using Rpg.Core;
 using UnityEngine;
 
@@ -40,7 +41,7 @@ namespace Rpg.Runtime
             {
                 if (_view == null)
                 {
-                    _view = _viewPrefab.Instantiate(transform, () => CreateStandIn<StandInSystemView>("System (stand-in)"));
+                    _view = StandIns.CreateOrPrefab<SystemView, StandInSystemView>(_viewPrefab, transform, "System (stand-in)");
                     _view.Hide();
                 }
 
@@ -232,8 +233,8 @@ namespace Rpg.Runtime
                 case ScreenCommand.Down:
                     if (_rowIds.Count > 1)
                     {
-                        Selected = Wrap(Selected + (command.Value == ScreenCommand.Up ? -1 : 1), _rowIds.Count);
-                        ScreenSounds.Play(_audio, _sounds.Cursor);
+                        Selected = MenuFocus.Move(Selected, command.Value == ScreenCommand.Up ? -1 : 1, _rowIds.Count);
+                        _sounds.Cursor.Play(_audio);
                         ShowSystem();
                     }
 
@@ -264,12 +265,12 @@ namespace Rpg.Runtime
                     }
                     else if (id == LoadRow)
                     {
-                        ScreenSounds.Play(_audio, _sounds.Confirm);
+                        _sounds.Confirm.Play(_audio);
                         Open(SystemPage.Load);
                     }
                     else
                     {
-                        ScreenSounds.Play(_audio, _sounds.Confirm);
+                        _sounds.Confirm.Play(_audio);
                         NewGame();
                     }
 
@@ -280,7 +281,7 @@ namespace Rpg.Runtime
                 case SystemPage.Save:
                     if (Save(SlotNumber(id)))
                     {
-                        ScreenSounds.Play(_audio, _sounds.Done);
+                        _sounds.Done.Play(_audio);
                         Close();
                         EndSaveCommand();
                     }
@@ -292,7 +293,7 @@ namespace Rpg.Runtime
                     break;
                 case SystemPage.GameOver:
                 case SystemPage.Cleared:
-                    ScreenSounds.Play(_audio, _sounds.Confirm);
+                    _sounds.Confirm.Play(_audio);
                     ShowTitle();
                     break;
             }
@@ -304,11 +305,11 @@ namespace Rpg.Runtime
             switch (Page)
             {
                 case SystemPage.Load:
-                    ScreenSounds.Play(_audio, _sounds.Cancel);
+                    _sounds.Cancel.Play(_audio);
                     Open(SystemPage.Title);
                     break;
                 case SystemPage.Save:
-                    ScreenSounds.Play(_audio, _sounds.Cancel);
+                    _sounds.Cancel.Play(_audio);
                     Close();
                     EndSaveCommand();
                     break;
@@ -319,7 +320,7 @@ namespace Rpg.Runtime
         {
             if (done)
             {
-                ScreenSounds.Play(_audio, _sounds.Confirm);
+                _sounds.Confirm.Play(_audio);
             }
             else
             {
@@ -329,7 +330,7 @@ namespace Rpg.Runtime
 
         private void Fail()
         {
-            ScreenSounds.Play(_audio, _sounds.Refuse);
+            _sounds.Refuse.Play(_audio);
             MessageKey = _keys.SaveFailed;
             ShowSystem();
         }

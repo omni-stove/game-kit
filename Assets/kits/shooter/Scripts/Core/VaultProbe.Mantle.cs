@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -18,7 +19,7 @@ namespace Shooter.Core
             float bodyRadius,
             Func<VaultPath, bool> isPathClear)
         {
-            if (!IsFinite(facing))
+            if (!WorldGeometry.IsFinite(facing))
             {
                 throw new ArgumentOutOfRangeException(nameof(facing), facing, "facing must be finite");
             }
@@ -61,7 +62,7 @@ namespace Shooter.Core
         public static VaultPath PlanMantlePath(Vector3 direction, float distance, float topHeight, float bodyRadius, float speed)
         {
             var into = CoverProbe.Horizontal(direction);
-            if (!IsFinite(direction) || into == Vector3.Zero)
+            if (!WorldGeometry.IsFinite(direction) || into == Vector3.Zero)
             {
                 throw new ArgumentException("direction must be finite and have a horizontal component", nameof(direction));
             }

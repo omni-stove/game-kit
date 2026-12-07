@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using GameKit.Core;
 
@@ -25,24 +24,6 @@ namespace Rpg.Core
         public static IReadOnlyList<string> EquippedItemNames { get; } = new[] { SlotIdItem, ItemIdItem };
 
         public static IReadOnlyList<string> ItemCountNames { get; } = new[] { ItemIdItem, CountItem };
-
-        // 一覧を書かなければ「無し」と読む。内容は既定の中身を持たず、書いたものだけがゲームに出るため。
-        public static IReadOnlyList<T> ReadEntries<T>(
-            ServerDataJson.Fields fields, string arrayName, IReadOnlyList<string> known, Func<ServerDataJson.Fields, T> read, Func<T, string> idOf, string what)
-        {
-            var list = SpecJsonReader.ReadList(fields, arrayName, known, read) ?? new List<T>();
-            var ids = new HashSet<string>(StringComparer.Ordinal);
-            for (var i = 0; i < list.Count; i++)
-            {
-                var id = idOf(list[i]);
-                if (!ids.Add(id))
-                {
-                    throw fields.Rejected(fields.ElementPath(arrayName, i) + "." + IdItem, "id '" + id + "' is used by more than one " + what);
-                }
-            }
-
-            return list;
-        }
 
         public static List<StatValue> ReadStats(ServerDataJson.Fields fields, string arrayName)
         {

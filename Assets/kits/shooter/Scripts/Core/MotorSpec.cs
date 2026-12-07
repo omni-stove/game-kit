@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -321,22 +322,22 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(vaultMaxDepth), vaultMaxDepth, "vaultMaxDepth must be finite and not negative");
             }
 
-            RequireNotNegative(coverMaxEnterDistance, nameof(coverMaxEnterDistance));
+            SpecGuard.NonNegativeFinite(coverMaxEnterDistance, nameof(coverMaxEnterDistance));
             if (!(coverMaxEnterAngleDegrees >= 0f && coverMaxEnterAngleDegrees <= 180f))
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(coverMaxEnterAngleDegrees), coverMaxEnterAngleDegrees, "coverMaxEnterAngleDegrees must be between 0 and 180");
             }
 
-            RequireNotNegative(coverLowWallHeight, nameof(coverLowWallHeight));
-            RequireNotNegative(coverPeekSideDistance, nameof(coverPeekSideDistance));
-            RequirePositive(coverEnterSeconds, nameof(coverEnterSeconds));
-            RequirePositive(coverEnterSpeed, nameof(coverEnterSpeed));
-            RequireNotNegative(coverBackHoldSeconds, nameof(coverBackHoldSeconds));
-            RequirePositive(coverPeekSlideSeconds, nameof(coverPeekSlideSeconds));
-            RequireNotNegative(coverMinWallHeight, nameof(coverMinWallHeight));
-            RequireNotNegative(coverProbeHeight, nameof(coverProbeHeight));
-            RequireNotNegative(coverUpperProbeHeight, nameof(coverUpperProbeHeight));
+            SpecGuard.NonNegativeFinite(coverLowWallHeight, nameof(coverLowWallHeight));
+            SpecGuard.NonNegativeFinite(coverPeekSideDistance, nameof(coverPeekSideDistance));
+            SpecGuard.PositiveFinite(coverEnterSeconds, nameof(coverEnterSeconds));
+            SpecGuard.PositiveFinite(coverEnterSpeed, nameof(coverEnterSpeed));
+            SpecGuard.NonNegativeFinite(coverBackHoldSeconds, nameof(coverBackHoldSeconds));
+            SpecGuard.PositiveFinite(coverPeekSlideSeconds, nameof(coverPeekSlideSeconds));
+            SpecGuard.NonNegativeFinite(coverMinWallHeight, nameof(coverMinWallHeight));
+            SpecGuard.NonNegativeFinite(coverProbeHeight, nameof(coverProbeHeight));
+            SpecGuard.NonNegativeFinite(coverUpperProbeHeight, nameof(coverUpperProbeHeight));
 
             // 壁を見つけた Ray より低い所から上端を測ると、始点が壁の中に入り、当たった所より低い上端になる。
             if (!(coverTopProbeHeight > 0f && coverTopProbeHeight >= coverProbeHeight && coverTopProbeHeight >= coverUpperProbeHeight)
@@ -348,28 +349,28 @@ namespace Shooter.Core
                     "coverTopProbeHeight must be finite, positive and not below coverProbeHeight and coverUpperProbeHeight");
             }
 
-            RequireNotNegative(ladderTopEntryDepth, nameof(ladderTopEntryDepth));
+            SpecGuard.NonNegativeFinite(ladderTopEntryDepth, nameof(ladderTopEntryDepth));
             if (!(ladderMinApproachDot >= -1f && ladderMinApproachDot <= 1f))
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(ladderMinApproachDot), ladderMinApproachDot, "ladderMinApproachDot must be between -1 and 1");
             }
 
-            RequireNotNegative(ladderMinApproachSpeed, nameof(ladderMinApproachSpeed));
-            RequireNotNegative(leanSideOffset, nameof(leanSideOffset));
+            SpecGuard.NonNegativeFinite(ladderMinApproachSpeed, nameof(ladderMinApproachSpeed));
+            SpecGuard.NonNegativeFinite(leanSideOffset, nameof(leanSideOffset));
             if (!(leanAngleDegrees >= 0f && leanAngleDegrees <= 90f))
             {
                 throw new ArgumentOutOfRangeException(nameof(leanAngleDegrees), leanAngleDegrees, "leanAngleDegrees must be between 0 and 90");
             }
 
-            RequirePositive(leanSpeed, nameof(leanSpeed));
+            SpecGuard.PositiveFinite(leanSpeed, nameof(leanSpeed));
             if (airJumps < 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(airJumps), airJumps, "airJumps must not be negative");
             }
 
-            RequireNotNegative(airJumpSpeed, nameof(airJumpSpeed));
-            RequireNotNegative(jumpGraceSeconds, nameof(jumpGraceSeconds));
+            SpecGuard.NonNegativeFinite(airJumpSpeed, nameof(airJumpSpeed));
+            SpecGuard.NonNegativeFinite(jumpGraceSeconds, nameof(jumpGraceSeconds));
 
             WalkSpeed = walkSpeed;
             SprintSpeed = sprintSpeed;
@@ -414,22 +415,6 @@ namespace Shooter.Core
             AirJumps = airJumps;
             AirJumpSpeed = airJumpSpeed;
             JumpGraceSeconds = jumpGraceSeconds;
-        }
-
-        private static void RequireNotNegative(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be finite and not negative");
-            }
-        }
-
-        private static void RequirePositive(float value, string name)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be finite and positive");
-            }
         }
     }
 }

@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -21,8 +22,8 @@ namespace Shooter.Core
         public ZiplineMotion(Vector3 start, Vector3 end, ZiplineSpec spec)
         {
             Spec = spec ?? throw new ArgumentNullException(nameof(spec));
-            RequireFinite(start, nameof(start));
-            RequireFinite(end, nameof(end));
+            SpecGuard.Finite(start, nameof(start));
+            SpecGuard.Finite(end, nameof(end));
 
             var length = Vector3.Distance(start, end);
             if (!(length > (spec.EndMargin * 2f) + MinRideDistance))
@@ -75,7 +76,7 @@ namespace Shooter.Core
 
         public float ClosestDistance(Vector3 point)
         {
-            RequireFinite(point, nameof(point));
+            SpecGuard.Finite(point, nameof(point));
             return Clamp(Vector3.Dot(point - Start, Direction), 0f, Length);
         }
 
@@ -87,7 +88,7 @@ namespace Shooter.Core
         // 坂なら向きによらず低い端へ。上り坂へ向かって掴まっても止まって戻るだけで、掴まる意味が無い。
         public int ChooseTravelSign(Vector3 facing)
         {
-            RequireFinite(facing, nameof(facing));
+            SpecGuard.Finite(facing, nameof(facing));
             if (Math.Abs(Direction.Y) >= LevelSlope)
             {
                 return Direction.Y < 0f ? 1 : -1;
@@ -98,7 +99,7 @@ namespace Shooter.Core
 
         public bool TryGrab(Vector3 hand, Vector3 velocity, Vector3 facing)
         {
-            RequireFinite(velocity, nameof(velocity));
+            SpecGuard.Finite(velocity, nameof(velocity));
             var sign = ChooseTravelSign(facing);
             var distance = Clamp(ClosestDistance(hand), Spec.EndMargin, Length - Spec.EndMargin);
             var stop = sign > 0 ? Length - Spec.EndMargin : Spec.EndMargin;
@@ -166,19 +167,6 @@ namespace Shooter.Core
         private static float Clamp(float value, float min, float max)
         {
             return value < min ? min : (value > max ? max : value);
-        }
-
-        private static void RequireFinite(Vector3 value, string name)
-        {
-            if (!IsFinite(value.X) || !IsFinite(value.Y) || !IsFinite(value.Z))
-            {
-                throw new ArgumentException($"{name} must be finite: {value}", name);
-            }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

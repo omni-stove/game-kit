@@ -79,7 +79,7 @@ namespace Rpg.Runtime
             {
                 if (_view == null)
                 {
-                    _view = _viewPrefab.Instantiate(transform, () => CreateStandIn<StandInMenuView>("Menu (stand-in)"));
+                    _view = StandIns.CreateOrPrefab<MenuView, StandInMenuView>(_viewPrefab, transform, "Menu (stand-in)");
                     _view.Hide();
                 }
 
@@ -202,13 +202,13 @@ namespace Rpg.Runtime
                 return;
             }
 
-            Selected = Wrap(Selected + step, _rows.Count);
+            Selected = MenuFocus.Move(Selected, step, _rows.Count);
             if (Page == MenuPage.Status)
             {
                 MemberIndex = Selected;
             }
 
-            ScreenSounds.Play(_audio, _sounds.Cursor);
+            _sounds.Cursor.Play(_audio);
         }
 
         // ステータス・装備・店の品揃えでは、左右で見ている仲間を替える。
@@ -225,8 +225,8 @@ namespace Rpg.Runtime
                 return;
             }
 
-            MemberIndex = Wrap(MemberIndex + step, count);
-            ScreenSounds.Play(_audio, _sounds.Cursor);
+            MemberIndex = MenuFocus.Move(MemberIndex, step, count);
+            _sounds.Cursor.Play(_audio);
             if (Page == MenuPage.Status)
             {
                 Go(MenuPage.Status, MemberIndex);
@@ -239,7 +239,7 @@ namespace Rpg.Runtime
 
         private void CloseMenu()
         {
-            ScreenSounds.Play(_audio, _sounds.Cancel);
+            _sounds.Cancel.Play(_audio);
             if (Mode.Close() != ModeSwitchResult.Switched)
             {
                 // モードの切り替えが断られても画面だけは閉じ、操作を受けられないまま開いて見えることを避ける。
@@ -362,7 +362,7 @@ namespace Rpg.Runtime
 
         private void Feedback(bool done, string group, Enum result)
         {
-            ScreenSounds.Play(_audio, done ? _sounds.Done : _sounds.Refuse);
+            (done ? _sounds.Done : _sounds.Refuse).Play(_audio);
             Message = _text.Get(_keys.Result(group, result));
             _dirty = true;
         }
@@ -380,22 +380,9 @@ namespace Rpg.Runtime
             }
         }
 
-        private T CreateStandIn<T>(string name)
-            where T : Component
-        {
-            var standIn = new GameObject(name);
-            standIn.transform.SetParent(transform, false);
-            return standIn.AddComponent<T>();
-        }
-
         private static string Number(long value)
         {
             return value.ToString(CultureInfo.InvariantCulture);
-        }
-
-        private static int Wrap(int index, int count)
-        {
-            return count <= 0 ? -1 : ((index % count) + count) % count;
         }
     }
 }

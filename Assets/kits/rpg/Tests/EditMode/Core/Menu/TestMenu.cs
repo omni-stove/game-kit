@@ -44,6 +44,8 @@ namespace Rpg.Core.Tests
   ""inns"": [{ ""id"": ""village-inn"", ""price"": 30 }]
 }";
 
+        public static string SourceName => ContentFiles.Folder + "/" + MenuJson.FileName + ".json";
+
         public static Content ReadContent()
         {
             var files = TestContent.Files();
@@ -54,7 +56,7 @@ namespace Rpg.Core.Tests
 
         public static MenuSpec ReadSpec(Content content, string text)
         {
-            return MenuJson.Read(content, new GameKit.Core.ContentSource(text, MenuJson.ResourcePath + ".json"));
+            return MenuJson.Read(content, new GameKit.Core.ContentSource(text, SourceName));
         }
 
         public static MenuMode Start()

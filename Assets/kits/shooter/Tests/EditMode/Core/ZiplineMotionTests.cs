@@ -129,7 +129,7 @@ namespace Shooter.Core.Tests
         {
             Assert.Throws<ArgumentNullException>(() => new ZiplineMotion(Vector3.Zero, _forward * 10f, null));
             Assert.Throws<ArgumentException>(() => new ZiplineMotion(Vector3.Zero, _forward, ZiplineSpec.Default), "shorter than both margins");
-            Assert.Throws<ArgumentException>(() => new ZiplineMotion(new Vector3(float.NaN, 0f, 0f), _forward * 10f, ZiplineSpec.Default));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new ZiplineMotion(new Vector3(float.NaN, 0f, 0f), _forward * 10f, ZiplineSpec.Default));
             Assert.Throws<ArgumentOutOfRangeException>(() => new ZiplineMotion(Vector3.Zero, _forward * 10f, ZiplineSpec.Default).Step(-1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new ZiplineSpec(0f, 1f, 1f, 0f));
             Assert.Throws<ArgumentOutOfRangeException>(() => new ZiplineSpec(2f, 1f, 1f, 0f));

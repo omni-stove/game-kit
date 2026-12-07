@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -9,17 +10,17 @@ namespace Shooter.Core
 
         public CoverPoint(Vector3 position, Vector3 facing, CoverHeight height)
         {
-            if (!IsFinite(position))
+            if (!WorldGeometry.IsFinite(position))
             {
                 throw new ArgumentOutOfRangeException(nameof(position), position, "position must be finite");
             }
 
-            if (!IsFinite(facing))
+            if (!WorldGeometry.IsFinite(facing))
             {
                 throw new ArgumentOutOfRangeException(nameof(facing), facing, "facing must be finite");
             }
 
-            var flat = new Vector3(facing.X, 0f, facing.Z);
+            var flat = WorldGeometry.Flat(facing);
             var length = flat.Length();
             if (!(length > _minFacingLength))
             {
@@ -36,12 +37,5 @@ namespace Shooter.Core
         public Vector3 Facing { get; }
 
         public CoverHeight Height { get; }
-
-        internal static bool IsFinite(Vector3 v)
-        {
-            return !float.IsNaN(v.X) && !float.IsInfinity(v.X)
-                && !float.IsNaN(v.Y) && !float.IsInfinity(v.Y)
-                && !float.IsNaN(v.Z) && !float.IsInfinity(v.Z);
-        }
     }
 }

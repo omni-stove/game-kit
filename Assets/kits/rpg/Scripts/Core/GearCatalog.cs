@@ -6,26 +6,30 @@ namespace Rpg.Core
 {
     public sealed class GearCatalog
     {
+        private readonly IdTable<GearSlotSpec> _slots;
+        private readonly IdTable<RpgGearSpec> _items;
+
         public static GearCatalog Empty { get; } = new GearCatalog(null, null);
 
+        // 装備は書かなくても遊べるので、スロットも品も空の一覧を受ける。
         public GearCatalog(IReadOnlyList<GearSlotSpec> slots, IReadOnlyList<RpgGearSpec> items)
         {
-            Slots = Array.AsReadOnly(SpecLists.UniqueById(slots ?? Array.Empty<GearSlotSpec>(), s => s.Id, nameof(slots)));
-            Items = Array.AsReadOnly(SpecLists.UniqueById(items ?? Array.Empty<RpgGearSpec>(), i => i.Id, nameof(items)));
+            _slots = new IdTable<GearSlotSpec>(slots ?? Array.Empty<GearSlotSpec>(), s => s.Id, nameof(slots), true);
+            _items = new IdTable<RpgGearSpec>(items ?? Array.Empty<RpgGearSpec>(), i => i.Id, nameof(items), true);
         }
 
-        public IReadOnlyList<GearSlotSpec> Slots { get; }
+        public IReadOnlyList<GearSlotSpec> Slots => _slots.Items;
 
-        public IReadOnlyList<RpgGearSpec> Items { get; }
+        public IReadOnlyList<RpgGearSpec> Items => _items.Items;
 
         public GearSlotSpec FindSlot(string slotId)
         {
-            return SpecLists.FindById(Slots, s => s.Id, slotId);
+            return _slots.TryFind(slotId, out var slot) ? slot : null;
         }
 
         public RpgGearSpec FindItem(string itemId)
         {
-            return SpecLists.FindById(Items, i => i.Id, itemId);
+            return _items.TryFind(itemId, out var item) ? item : null;
         }
     }
 }

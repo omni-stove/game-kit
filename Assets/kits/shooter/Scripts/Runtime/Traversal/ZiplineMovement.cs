@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using GameKit.Core;
 using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
@@ -84,25 +85,25 @@ namespace Shooter.Runtime.Traversal
         public float GrabRadius
         {
             get => _grabRadius;
-            set => _grabRadius = RequireNonNegative(value, nameof(value));
+            set => _grabRadius = SpecGuard.NonNegativeFinite(value, nameof(value));
         }
 
         public float HangOffset
         {
             get => _hangOffset;
-            set => _hangOffset = RequireNonNegative(value, nameof(value));
+            set => _hangOffset = SpecGuard.NonNegativeFinite(value, nameof(value));
         }
 
         public float RegrabSeconds
         {
             get => _regrabSeconds;
-            set => _regrabSeconds = RequireNonNegative(value, nameof(value));
+            set => _regrabSeconds = SpecGuard.NonNegativeFinite(value, nameof(value));
         }
 
         public float SpreadMoveFraction
         {
             get => _spreadMoveFraction;
-            set => _spreadMoveFraction = Mathf.Clamp01(RequireNonNegative(value, nameof(value)));
+            set => _spreadMoveFraction = Mathf.Clamp01(SpecGuard.NonNegativeFinite(value, nameof(value)));
         }
 
         public float RegrabRemaining => _regrabRemaining;
@@ -517,16 +518,6 @@ namespace Shooter.Runtime.Traversal
             }
 
             _enabledInteract = false;
-        }
-
-        private static float RequireNonNegative(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, $"{name} must be finite and not negative");
-            }
-
-            return value;
         }
     }
 }

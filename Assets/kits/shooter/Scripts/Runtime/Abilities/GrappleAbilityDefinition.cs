@@ -1,5 +1,7 @@
 using System;
 using GameKit.Cloth;
+using GameKit.Runtime;
+using GameKit.World;
 using Shooter.Core;
 using UnityEngine;
 
@@ -132,7 +134,7 @@ namespace Shooter.Runtime
             get => _handOffset;
             set
             {
-                if (!IsFinite(value))
+                if (!WorldGeometry.IsFinite(value.ToNumerics()))
                 {
                     throw new ArgumentOutOfRangeException(nameof(HandOffset), value, "must be finite");
                 }
@@ -159,7 +161,7 @@ namespace Shooter.Runtime
             var spec = ToGrappleSpec();
 
             // Inspector で入った値は setter を通らない。縄を描くたびに投げるより、装備するときに断る。
-            if (!IsFinite(_handOffset))
+            if (!WorldGeometry.IsFinite(_handOffset.ToNumerics()))
             {
                 throw new AbilityDefinitionException($"grapple ability '{Id}' has a hand offset that is not finite: {_handOffset}");
             }
@@ -175,16 +177,6 @@ namespace Shooter.Runtime
             }
 
             return new GrappleAbility(spec, surfaces);
-        }
-
-        private static bool IsFinite(Vector3 value)
-        {
-            return IsFinite(value.x) && IsFinite(value.y) && IsFinite(value.z);
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }
