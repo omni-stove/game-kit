@@ -1,4 +1,3 @@
-using System;
 using GameKit.Core;
 
 namespace Shooter.Core
@@ -40,9 +39,9 @@ namespace Shooter.Core
     {
         public const float DefaultSpeed = 3f;
         public const float DefaultBuoyancy = 12f;
-        public const float DefaultBreathSeconds = 15f;
-        public const int DefaultDrownDamage = 10;
-        public const float DefaultDrownIntervalSeconds = 1f;
+        public const float DefaultBreathSeconds = BreathTuning.DefaultBreathSeconds;
+        public const int DefaultDrownDamage = BreathTuning.DefaultDrownDamage;
+        public const float DefaultDrownIntervalSeconds = BreathTuning.DefaultDrownIntervalSeconds;
 
         public static readonly SwimTuning Default = new SwimTuning();
 
@@ -55,29 +54,22 @@ namespace Shooter.Core
         {
             SpecGuard.NonNegativeFinite(speed, nameof(speed));
             SpecGuard.NonNegativeFinite(buoyancy, nameof(buoyancy));
-            SpecGuard.PositiveFinite(breathSeconds, nameof(breathSeconds));
-            if (drownDamage < 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(drownDamage), drownDamage, "drownDamage must not be negative");
-            }
-
-            SpecGuard.PositiveFinite(drownIntervalSeconds, nameof(drownIntervalSeconds));
+            Breath = new BreathTuning(breathSeconds, drownDamage, drownIntervalSeconds);
             Speed = speed;
             Buoyancy = buoyancy;
-            BreathSeconds = breathSeconds;
-            DrownDamage = drownDamage;
-            DrownIntervalSeconds = drownIntervalSeconds;
         }
 
         public float Speed { get; }
 
         public float Buoyancy { get; }
 
-        public float BreathSeconds { get; }
+        public BreathTuning Breath { get; }
 
-        public int DrownDamage { get; }
+        public float BreathSeconds => Breath.BreathSeconds;
 
-        public float DrownIntervalSeconds { get; }
+        public int DrownDamage => Breath.DrownDamage;
+
+        public float DrownIntervalSeconds => Breath.DrownIntervalSeconds;
     }
 
     public sealed class WallRunTuning

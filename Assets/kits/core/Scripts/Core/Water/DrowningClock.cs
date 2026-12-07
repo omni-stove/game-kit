@@ -1,20 +1,20 @@
 using System;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     // 息を少しずつ戻さず顔を出したら満タンにするのは、戻る速さという調整値を増やさずに、息継ぎで必ず助かるようにするため。
     public sealed class DrowningClock
     {
-        private SwimTuning _tuning;
+        private BreathTuning _tuning;
         private float _submergedSeconds;
         private long _hits;
 
-        public DrowningClock(SwimTuning tuning)
+        public DrowningClock(BreathTuning tuning)
         {
             _tuning = tuning ?? throw new ArgumentNullException(nameof(tuning));
         }
 
-        public SwimTuning Tuning
+        public BreathTuning Tuning
         {
             get => _tuning;
             set

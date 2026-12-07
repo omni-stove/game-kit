@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
 using GameKit.World;
 
 namespace Shooter.Core
@@ -25,9 +26,6 @@ namespace Shooter.Core
         private const float _minLength = 1e-6f;
 
         private const double _maxScreenDegrees = 89.9;
-
-        // 2^-53。64 ビットの上位 53 ビットを [0, 1) の double にする。
-        private const double _unitScale = 1.0 / 9007199254740992.0;
 
         public static float ConeDegrees(WeaponSpec spec, float adsProgress, float moveFraction)
         {
@@ -158,27 +156,12 @@ namespace Shooter.Core
 
         public static double Sample(int playerId, int shotIndex, uint stream)
         {
-            // System.Random は実装 (Mono と .NET) で列が変わりうるので使わず、整数の演算だけで決める (クライアントとサーバーで揃えるため)。
-            var x = Mix(((ulong)(uint)playerId << 32) | (uint)shotIndex);
-            x = Mix(x ^ (stream * 0x9E3779B97F4A7C15UL));
-            return (x >> 11) * _unitScale;
+            return HashRandom.Sample(playerId, shotIndex, stream);
         }
 
         public static double Sample(int playerId, int shotIndex, int subIndex, uint stream)
         {
-            var x = Mix(((ulong)(uint)playerId << 32) | (uint)shotIndex);
-            x = Mix(x ^ ((ulong)(uint)subIndex * 0xD1B54A32D192ED03UL));
-            x = Mix(x ^ (stream * 0x9E3779B97F4A7C15UL));
-            return (x >> 11) * _unitScale;
-        }
-
-        // SplitMix64 の仕上げ。近い入力 (連番の発射番号) からでも偏りの無い値を出す。
-        private static ulong Mix(ulong z)
-        {
-            z += 0x9E3779B97F4A7C15UL;
-            z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
-            z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
-            return z ^ (z >> 31);
+            return HashRandom.Sample(playerId, shotIndex, subIndex, stream);
         }
 
         // forward (長さ 1) に直交し、互いにも直交する長さ 1 の 2 本。forward と平行になりにくい軸を補助に選ぶ。

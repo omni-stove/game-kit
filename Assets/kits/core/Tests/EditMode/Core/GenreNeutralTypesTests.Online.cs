@@ -59,6 +59,8 @@ namespace GameKit.Core.Tests
             typeof(HitboxHistory),
             typeof(LagCompensator<>),
             typeof(IStanceHistory<>),
+            typeof(StanceHistory),
+            typeof(StanceHistory<>),
         };
     }
 }
