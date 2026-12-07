@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using TopDown.Core;
 using TopDown.Editor;
 using TopDown.Runtime;
 using UnityEditor;
 using UnityEditor.Compilation;
 using UnityEditor.SceneManagement;
-using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace TopDown.Samples.Demo.Editor
@@ -82,16 +82,18 @@ namespace TopDown.Samples.Demo.Editor
         }
 
         // 1 つでも欠けていればキットのファイルで黙って組まれてしまうので、組む前に断る。
-        public static Files LoadFiles()
+        public static DataFileSet LoadFiles()
         {
-            var files = Files.FromResources(ResourcesFolder);
+            var files = ResourcePaths.FromResources(ResourcesFolder);
             var missing = new List<string>();
-            Check(files.Tuning, ResourcePaths.TuningFile, missing);
-            Check(files.Stamina, ResourcePaths.StaminaFile, missing);
-            Check(files.Enemies, ResourcePaths.EnemiesFile, missing);
-            Check(files.Behaviors, ResourcePaths.BehaviorsFile, missing);
-            Check(files.Rooms, ResourcePaths.RoomsFile, missing);
-            Check(files.InputActions, ResourcePaths.InputActionsFile, missing);
+            foreach (var name in files.Names)
+            {
+                if (!files.IsSet(name))
+                {
+                    missing.Add(name + KitDataPaths.JsonExtension);
+                }
+            }
+
             if (missing.Count > 0)
             {
                 throw new InvalidOperationException(
@@ -115,14 +117,6 @@ namespace TopDown.Samples.Demo.Editor
         {
             var files = LoadFiles();
             return SceneBuilder.PopulateScene(scene, SceneBuilder.LoadContent(files), files);
-        }
-
-        private static void Check(TextAsset asset, string file, List<string> missing)
-        {
-            if (asset == null)
-            {
-                missing.Add(file + ".json");
-            }
         }
     }
 }

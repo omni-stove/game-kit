@@ -21,12 +21,13 @@ namespace TopDown.Core
                 throw new ArgumentNullException(nameof(problems));
             }
 
-            var spec = ReadOne(tuning, SpecJson.Parse, Spec.Default, problems);
+            var spec = ContentSourceReader.ReadOr(tuning, SpecJson.Parse, Spec.Default, Log.Tag, problems);
             // core の StaminaJson は文書の最上位しか読めず tuning.json の入れ子から読めないので、スタミナだけ stamina.json に分ける。
-            var staminaSpec = ReadOne(stamina, (text, name) => StaminaJson.Parse(text, name, Uses.DefaultCosts), Uses.DefaultStamina, problems);
-            var catalog = ReadOne(enemies, EnemyJson.Parse, EnemyCatalog.Default, problems);
-            var trees = ReadOne(behaviors, ParseTrees, Brain.DefaultTrees, problems);
-            var layout = ReadOne(rooms, LayoutJson.Parse, LayoutSpec.Default, problems);
+            var staminaSpec = ContentSourceReader.ReadOr(
+                stamina, (text, name) => StaminaJson.Parse(text, name, Uses.DefaultCosts), Uses.DefaultStamina, Log.Tag, problems);
+            var catalog = ContentSourceReader.ReadOr(enemies, EnemyJson.Parse, EnemyCatalog.Default, Log.Tag, problems);
+            var trees = ContentSourceReader.ReadOr(behaviors, ParseTrees, Brain.DefaultTrees, Log.Tag, problems);
+            var layout = ContentSourceReader.ReadOr(rooms, LayoutJson.Parse, LayoutSpec.Default, Log.Tag, problems);
 
             try
             {
@@ -34,7 +35,7 @@ namespace TopDown.Core
             }
             catch (ArgumentException e)
             {
-                problems.Add(Log.ContentRejected(e.Message));
+                problems.Add(ContentLog.ContentRejected(Log.Tag, e.Message));
                 return Content.Default;
             }
         }
@@ -44,16 +45,6 @@ namespace TopDown.Core
         {
             var trees = BehaviorTreeJson.Parse(text, sourceName);
             return trees.Count == 0 ? Brain.DefaultTrees : trees;
-        }
-
-        private static T ReadOne<T>(ContentSource source, Func<string, string, T> parse, T fallback, ICollection<string> problems)
-        {
-            return ContentSourceReader.ReadOr(source, parse, fallback, (problem, detail) => problems.Add(Describe(problem, detail)));
-        }
-
-        internal static string Describe(ContentSourceProblem problem, string detail)
-        {
-            return problem == ContentSourceProblem.Missing ? Log.SourceMissing(detail) : Log.SourceRejected(detail);
         }
     }
 }

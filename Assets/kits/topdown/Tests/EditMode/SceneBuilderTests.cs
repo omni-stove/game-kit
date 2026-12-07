@@ -17,6 +17,8 @@ namespace TopDown.Tests
         private const string OneRoom = "{ \"playerSpawn\": [0, -3], \"rooms\": [ { \"id\": \"only\", \"width\": 10, \"length\": 10, "
             + "\"enemies\": [ { \"kind\": \"grunt\", \"position\": [0, 3] } ] } ] }";
 
+        private static readonly string[] _notTheKitFiles = { ResourcePaths.TuningFile, ResourcePaths.RoomsFile };
+
         private Scene _scene;
 
         [SetUp]
@@ -77,7 +79,8 @@ namespace TopDown.Tests
         [TestCase("Assets//TopDown.unity")]
         public void RefusesAScenePathOutsideAssets(string path)
         {
-            Assert.Throws<ArgumentException>(() => SceneBuilder.ValidateScenePath(path));
+            Assert.Throws<ArgumentException>(() => SceneBuilder.BuildScene(path));
+            Assert.Throws<ArgumentException>(() => SceneBuilder.BuildScene(path, null), "the path is checked before the files");
         }
 
         [Test]
@@ -135,7 +138,7 @@ namespace TopDown.Tests
             var rooms = new TextAsset(OneRoom) { name = "one-room" };
             try
             {
-                var content = SceneBuilder.LoadContent(new Files { Rooms = rooms });
+                var content = SceneBuilder.LoadContent(ResourcePaths.NewFiles().Set(ResourcePaths.RoomsFile, rooms));
 
                 Assert.That(content.Layout.Rooms.Select(r => r.Id), Is.EqualTo(new[] { "only" }));
                 Assert.That(content.Spec.MoveSpeed, Is.EqualTo(SceneBuilder.LoadContent().Spec.MoveSpeed), "the tuning still comes from the kit");
@@ -153,13 +156,13 @@ namespace TopDown.Tests
             var input = new TextAsset(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath).text) { name = "game-input" };
             try
             {
-                var files = new Files { Rooms = rooms, InputActions = input };
+                var files = ResourcePaths.NewFiles().Set(ResourcePaths.RoomsFile, rooms).Set(ResourcePaths.InputActionsFile, input);
 
                 var bootstrap = SceneBuilder.PopulateScene(_scene, SceneBuilder.LoadContent(files), files);
 
-                Assert.That(bootstrap.Files.Rooms, Is.SameAs(rooms));
-                Assert.That(bootstrap.Files.InputActions, Is.SameAs(input));
-                Assert.That(bootstrap.Files.Tuning, Is.Null, "an empty slot reads the kit file in Play");
+                Assert.That(bootstrap.Files[ResourcePaths.RoomsFile], Is.SameAs(rooms));
+                Assert.That(bootstrap.Files[ResourcePaths.InputActionsFile], Is.SameAs(input));
+                Assert.That(bootstrap.Files[ResourcePaths.TuningFile], Is.Null, "an empty slot reads the kit file in Play");
                 Assert.That(bootstrap.ResolveInputActions(), Is.SameAs(input));
                 Assert.That(bootstrap.ReadContent(new System.Collections.Generic.List<string>()).Layout.Rooms[0].Id, Is.EqualTo("only"));
                 Assert.That(bootstrap.Stage.Enemies, Has.Count.EqualTo(1), "the stage is built from the given rooms");
@@ -176,6 +179,16 @@ namespace TopDown.Tests
         {
             Assert.Throws<ArgumentNullException>(() => SceneBuilder.PopulateScene(_scene, Content.Default, null));
             Assert.Throws<ArgumentNullException>(() => SceneBuilder.BuildScene("Assets/TopDown/Scenes/Unused.unity", null));
+            Assert.That(_scene.rootCount, Is.Zero);
+        }
+
+        [Test]
+        public void RefusesFilesWithoutTheKitFileNamesBeforeBuildingAnything()
+        {
+            var other = new DataFileSet(_notTheKitFiles);
+
+            Assert.Throws<ArgumentException>(() => SceneBuilder.PopulateScene(_scene, Content.Default, other));
+            Assert.Throws<ArgumentException>(() => SceneBuilder.BuildScene("Assets/TopDown/Scenes/Unused.unity", other));
             Assert.That(_scene.rootCount, Is.Zero);
         }
 

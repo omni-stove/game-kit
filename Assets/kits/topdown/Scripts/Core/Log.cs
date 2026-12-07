@@ -7,21 +7,6 @@ namespace TopDown.Core
     {
         public const string Tag = "[TopDown]";
 
-        public static string SourceMissing(string name)
-        {
-            return Tag + " no '" + name + "' was found; using the built-in defaults";
-        }
-
-        public static string SourceRejected(string message)
-        {
-            return Tag + " " + message + "; using the built-in defaults";
-        }
-
-        public static string ContentRejected(string message)
-        {
-            return Tag + " the JSON files do not fit together (" + message + "); using the built-in defaults for all of them";
-        }
-
         public static string RoomCleared(int room, string roomId, int cleared, int total)
         {
             return Tag + " room " + room.ToString(CultureInfo.InvariantCulture) + " '" + roomId + "' cleared ("

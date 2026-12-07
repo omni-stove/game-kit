@@ -116,7 +116,7 @@ namespace Brawler.Core.Tests
                 Refused(
                     "{ \"id\": \"a\", \"startup\": 1, \"active\": 1, \"boxWidth\": 1, \"boxHeight\": 1, \"damage\": 1, \"hitstun\": 1 }, "
                     + "{ \"id\": \"a\", \"startup\": 2, \"active\": 1, \"boxWidth\": 1, \"boxHeight\": 1, \"damage\": 1, \"hitstun\": 1 }"),
-                Is.EqualTo("moves"));
+                Is.EqualTo("moves[2].id"));
         }
 
         [Test]

@@ -20,10 +20,10 @@ namespace TopDown.Samples.Demo.Tests
         {
             var files = DemoSceneBuilder.LoadFiles();
 
-            var assets = new[] { files.Tuning, files.Stamina, files.Enemies, files.Behaviors, files.Rooms, files.InputActions };
+            var assets = ResourcePaths.FileNames.Select(files.Get).ToArray();
             Assert.That(assets, Has.All.Not.Null);
             Assert.That(assets, Is.Unique);
-            Assert.That(files.Rooms, Is.Not.SameAs(Resources.Load<TextAsset>(ResourcePaths.RoomsPath)), "the kit files stay where they are");
+            Assert.That(files[ResourcePaths.RoomsFile], Is.Not.SameAs(Resources.Load<TextAsset>(ResourcePaths.RoomsPath)), "the kit files stay where they are");
             Assert.That(DemoSceneBuilder.ResourcesFolder, Is.Not.EqualTo(ResourcePaths.Folder));
         }
 
@@ -91,7 +91,7 @@ namespace TopDown.Samples.Demo.Tests
         [Test]
         public void TheSampleInputActionsDriveTheKitControls()
         {
-            using (var controls = Controls.Load(DemoSceneBuilder.LoadFiles().InputActions.text))
+            using (var controls = Controls.Load(DemoSceneBuilder.LoadFiles()[ResourcePaths.InputActionsFile].text))
             {
                 Assert.That(controls.Actions.name, Is.EqualTo("TopDownDemoInput"));
                 Assert.That(controls.Move.bindings.Select(b => b.path), Has.Member("<Keyboard>/upArrow"), "the sample adds the arrow keys");
