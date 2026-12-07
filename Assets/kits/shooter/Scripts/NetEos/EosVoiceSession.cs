@@ -71,6 +71,7 @@ namespace Shooter.NetEos
             private const float _eosUnityVolume = 50f;
 
             private readonly Action<string> _log;
+            private readonly VoiceRoomJoins _joins = new VoiceRoomJoins();
             private PlatformInterfaceHandle _handle;
             private string _lobbyId;
             private PlatformInterfaceHandle _joiningHandle;
@@ -109,7 +110,7 @@ namespace Shooter.NetEos
                     throw new ObjectDisposedException(nameof(EosVoiceSession));
                 }
 
-                if (_lobbyId != null || _joiningHandle != null)
+                if (_lobbyId != null || _joins.Joining)
                 {
                     throw new InvalidOperationException("already joining or in an EOS voice room");
                 }
@@ -127,24 +128,34 @@ namespace Shooter.NetEos
                     LocalUserId = handle.LocalUserId,
                     LocalRTCOptions = RoomOptions(),
                 };
+                var ticket = _joins.Begin(lobbyId);
                 _joiningHandle = handle;
                 handle.Lobby.JoinRTCRoom(ref joinOptions, null, (ref JoinRTCRoomCallbackInfo info) =>
                 {
-                    FinishJoin(handle, lobbyId, info.ResultCode, done);
+                    FinishJoin(ticket, handle, lobbyId, info.ResultCode, done);
                 });
             }
 
-            private void FinishJoin(PlatformInterfaceHandle handle, string lobbyId, Result joined, Action<string> done)
+            private void FinishJoin(int ticket, PlatformInterfaceHandle handle, string lobbyId, Result joined, Action<string> done)
             {
-                // 返事を待つ間に LeaveRoom や Dispose があったら、もう要らない部屋なので、入れていたら出るだけにする
-                if (_disposed || !ReferenceEquals(_joiningHandle, handle))
+                switch (_joins.Finish(ticket, lobbyId, joined == Result.Success))
                 {
-                    if (joined == Result.Success && handle.Alive)
-                    {
-                        LeaveRtcRoom(handle, lobbyId);
-                    }
+                    case VoiceRoomReply.Ignore:
+                        return;
+                    case VoiceRoomReply.Leave:
+                        if (handle.Alive)
+                        {
+                            LeaveRtcRoom(handle, lobbyId);
+                        }
 
-                    return;
+                        return;
+                    case VoiceRoomReply.CurrentFailedLeave:
+                        if (handle.Alive)
+                        {
+                            LeaveRtcRoom(handle, lobbyId);
+                        }
+
+                        break;
                 }
 
                 _joiningHandle = null;
@@ -156,6 +167,7 @@ namespace Shooter.NetEos
 
                 if (!handle.Alive)
                 {
+                    _joins.Release();
                     done("the EOS platform shut down while joining the RTC room of the lobby id=" + lobbyId);
                     return;
                 }
@@ -165,6 +177,7 @@ namespace Shooter.NetEos
                 var room = Text(roomName);
                 if (result != Result.Success || room == null)
                 {
+                    _joins.Release();
                     LeaveRtcRoom(handle, lobbyId);
                     done("reading the RTC room name of the EOS lobby id=" + lobbyId + " failed: " + result);
                     return;
@@ -187,7 +200,14 @@ namespace Shooter.NetEos
 
             public void LeaveRoom()
             {
+                var joiningHandle = _joiningHandle;
                 _joiningHandle = null;
+                var staleLobbyId = _joins.Release();
+                if (staleLobbyId != null && joiningHandle != null && joiningHandle.Alive)
+                {
+                    LeaveRtcRoom(joiningHandle, staleLobbyId);
+                }
+
                 if (_lobbyId == null)
                 {
                     return;
@@ -362,6 +382,7 @@ namespace Shooter.NetEos
                 _handle = null;
                 _lobbyId = null;
                 _roomName = null;
+                _joins.Release();
             }
 
             private void HandleRoomConnectionChanged(ref RTCRoomConnectionChangedCallbackInfo info)
