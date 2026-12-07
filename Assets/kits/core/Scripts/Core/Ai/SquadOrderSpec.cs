@@ -21,10 +21,10 @@ namespace GameKit.Core
             float followDistance = DefaultFollowDistance,
             float leashDistance = DefaultLeashDistance)
         {
-            RequirePositive(holdSeconds, nameof(holdSeconds));
-            RequirePositive(maxDistance, nameof(maxDistance));
-            RequirePositive(nearbyRadius, nameof(nearbyRadius));
-            RequirePositive(followDistance, nameof(followDistance));
+            SpecGuard.PositiveFinite(holdSeconds, nameof(holdSeconds));
+            SpecGuard.PositiveFinite(maxDistance, nameof(maxDistance));
+            SpecGuard.PositiveFinite(nearbyRadius, nameof(nearbyRadius));
+            SpecGuard.PositiveFinite(followDistance, nameof(followDistance));
 
             if (!(enemyAimToleranceDegrees >= 0f) || enemyAimToleranceDegrees >= 90f)
             {
@@ -32,7 +32,7 @@ namespace GameKit.Core
                     nameof(enemyAimToleranceDegrees), enemyAimToleranceDegrees, "enemyAimToleranceDegrees must be at least 0 and less than 90");
             }
 
-            if (!(leashDistance >= followDistance) || float.IsInfinity(leashDistance))
+            if (!(leashDistance >= followDistance) || !SpecGuard.IsFinite(leashDistance))
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(leashDistance), leashDistance, "leashDistance must be finite and at least followDistance");
@@ -62,13 +62,5 @@ namespace GameKit.Core
         public float LeashDistance { get; }
 
         public PingSpec Aim { get; }
-
-        private static void RequirePositive(float value, string name)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be positive and finite");
-            }
-        }
     }
 }

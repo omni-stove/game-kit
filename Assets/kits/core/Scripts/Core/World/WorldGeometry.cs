@@ -51,6 +51,46 @@ namespace GameKit.World
             return !float.IsNaN(value) && !float.IsInfinity(value);
         }
 
+        public static Vector3 RequireFinite(Vector3 value, string paramName)
+        {
+            if (!IsFinite(value))
+            {
+                throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be finite");
+            }
+
+            return value;
+        }
+
+        public static float RequireFinite(float value, string paramName)
+        {
+            if (!IsFinite(value))
+            {
+                throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be finite");
+            }
+
+            return value;
+        }
+
+        public static float RequirePositive(float value, string paramName)
+        {
+            if (!(value > 0f) || !IsFinite(value))
+            {
+                throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be positive and finite");
+            }
+
+            return value;
+        }
+
+        public static float RequireNonNegative(float value, string paramName)
+        {
+            if (!(value >= 0f) || !IsFinite(value))
+            {
+                throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be a non-negative finite number");
+            }
+
+            return value;
+        }
+
         public static Vector3 ClosestPointOnSegment(Vector3 point, Vector3 a, Vector3 b)
         {
             var ab = b - a;

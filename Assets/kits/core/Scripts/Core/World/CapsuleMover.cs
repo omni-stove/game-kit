@@ -24,12 +24,7 @@ namespace GameKit.World
         {
             _world = world ?? throw new ArgumentNullException(nameof(world));
             _spec = spec ?? throw new ArgumentNullException(nameof(spec));
-            if (!(radius > 0f) || float.IsInfinity(radius))
-            {
-                throw new ArgumentOutOfRangeException(nameof(radius), radius, "radius must be finite and positive");
-            }
-
-            Radius = radius;
+            Radius = WorldGeometry.RequirePositive(radius, nameof(radius));
             SetShape(height, center);
         }
 
@@ -47,19 +42,14 @@ namespace GameKit.World
 
         public void Place(Vector3 position, CapsuleContacts contacts)
         {
-            RequireFinite(position, nameof(position));
-            Position = position;
+            Position = WorldGeometry.RequireFinite(position, nameof(position));
             Contacts = contacts;
         }
 
         public void SetShape(float height, Vector3 center)
         {
-            if (!(height >= 0f) || float.IsInfinity(height))
-            {
-                throw new ArgumentOutOfRangeException(nameof(height), height, "height must be finite and not negative");
-            }
-
-            RequireFinite(center, nameof(center));
+            WorldGeometry.RequireNonNegative(height, nameof(height));
+            WorldGeometry.RequireFinite(center, nameof(center));
             Height = height;
             Center = center;
         }
@@ -72,13 +62,9 @@ namespace GameKit.World
         // 床や壁に skin の隙間で触れているだけで塞がっていると見なさないよう、半径を skin (半径の半分まで) だけ細くして調べる。
         public bool IsClear(Vector3 position, float height, Vector3 center)
         {
-            if (!(height >= 0f) || float.IsInfinity(height))
-            {
-                throw new ArgumentOutOfRangeException(nameof(height), height, "height must be finite and not negative");
-            }
-
-            RequireFinite(position, nameof(position));
-            RequireFinite(center, nameof(center));
+            WorldGeometry.RequireNonNegative(height, nameof(height));
+            WorldGeometry.RequireFinite(position, nameof(position));
+            WorldGeometry.RequireFinite(center, nameof(center));
             var margin = Math.Min(_spec.SkinWidth, Radius * 0.5f);
             SphereCenters(position, height, center, out var bottom, out var top);
             return _world.OverlapCapsule(bottom, top, Radius - margin, _spec.LayerMask, _overlap) == 0;
@@ -86,7 +72,7 @@ namespace GameKit.World
 
         public CapsuleContacts Move(Vector3 displacement)
         {
-            RequireFinite(displacement, nameof(displacement));
+            WorldGeometry.RequireFinite(displacement, nameof(displacement));
             var horizontal = new Vector3(displacement.X, 0f, displacement.Z);
             var vertical = displacement.Y;
 
@@ -387,14 +373,6 @@ namespace GameKit.World
         private static Vector3 Scale(Vector3 v, float factor)
         {
             return new Vector3(v.X * factor, v.Y * factor, v.Z * factor);
-        }
-
-        private static void RequireFinite(Vector3 value, string name)
-        {
-            if (!WorldGeometry.IsFinite(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be finite");
-            }
         }
     }
 }

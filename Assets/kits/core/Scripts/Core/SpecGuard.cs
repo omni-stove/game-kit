@@ -8,12 +8,7 @@ namespace GameKit.Core
     {
         public static Vector3 Finite(Vector3 value, string paramName)
         {
-            if (!IsFinite(value))
-            {
-                throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be finite");
-            }
-
-            return value;
+            return WorldGeometry.RequireFinite(value, paramName);
         }
 
         public static bool IsFinite(Vector3 value)
@@ -38,7 +33,22 @@ namespace GameKit.Core
 
         public static float Finite(float value, string paramName)
         {
-            if (!WorldGeometry.IsFinite(value))
+            return WorldGeometry.RequireFinite(value, paramName);
+        }
+
+        public static bool IsFinite(float value)
+        {
+            return WorldGeometry.IsFinite(value);
+        }
+
+        public static float FiniteOrZero(float value)
+        {
+            return WorldGeometry.IsFinite(value) ? value : 0f;
+        }
+
+        public static double Finite(double value, string paramName)
+        {
+            if (!IsFinite(value))
             {
                 throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be finite");
             }
@@ -46,24 +56,19 @@ namespace GameKit.Core
             return value;
         }
 
+        public static bool IsFinite(double value)
+        {
+            return !double.IsNaN(value) && !double.IsInfinity(value);
+        }
+
         public static float NonNegativeFinite(float value, string paramName)
         {
-            if (!IsNonNegativeFinite(value))
-            {
-                throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be a non-negative finite number");
-            }
-
-            return value;
+            return WorldGeometry.RequireNonNegative(value, paramName);
         }
 
         public static float PositiveFinite(float value, string paramName)
         {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be positive and finite");
-            }
-
-            return value;
+            return WorldGeometry.RequirePositive(value, paramName);
         }
 
         public static float Angle(float degrees, string paramName)
@@ -156,7 +161,7 @@ namespace GameKit.Core
 
         public static bool IsNonNegativeFinite(float value)
         {
-            return value >= 0f && !float.IsInfinity(value);
+            return value >= 0f && WorldGeometry.IsFinite(value);
         }
 
         // Guid.TryParseExact(value, "D", ...) は大文字も通すので使わない

@@ -38,10 +38,10 @@ namespace GameKit.Core
             float recoverAmount = DefaultRecoverAmount,
             IReadOnlyDictionary<string, float> useCosts = null)
         {
-            RequirePositive(max, nameof(max));
-            RequireNonNegative(sprintCostPerSecond, nameof(sprintCostPerSecond));
-            RequirePositive(regenPerSecond, nameof(regenPerSecond));
-            RequireNonNegative(regenDelaySeconds, nameof(regenDelaySeconds));
+            SpecGuard.PositiveFinite(max, nameof(max));
+            SpecGuard.NonNegativeFinite(sprintCostPerSecond, nameof(sprintCostPerSecond));
+            SpecGuard.PositiveFinite(regenPerSecond, nameof(regenPerSecond));
+            SpecGuard.NonNegativeFinite(regenDelaySeconds, nameof(regenDelaySeconds));
 
             if (!(recoverAmount > 0f) || recoverAmount > max)
             {
@@ -96,22 +96,6 @@ namespace GameKit.Core
             }
 
             return cost;
-        }
-
-        private static void RequirePositive(float value, string name)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be positive and finite");
-            }
-        }
-
-        private static void RequireNonNegative(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be non-negative and finite");
-            }
         }
     }
 }

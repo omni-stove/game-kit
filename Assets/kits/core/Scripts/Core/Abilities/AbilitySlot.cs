@@ -100,11 +100,7 @@ namespace GameKit.Core
 
         public AbilitySlotStep Tick(float deltaSeconds)
         {
-            if (!(deltaSeconds >= 0f) || float.IsInfinity(deltaSeconds))
-            {
-                throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must not be negative and must be finite");
-            }
-
+            SpecGuard.NonNegativeFinite(deltaSeconds, nameof(deltaSeconds));
             var before = Snapshot();
             var step = AbilitySlotStep.None;
             CooldownRemaining = Math.Max(0f, CooldownRemaining - deltaSeconds);

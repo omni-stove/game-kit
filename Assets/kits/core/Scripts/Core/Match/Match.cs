@@ -57,11 +57,7 @@ namespace GameKit.Core
 
         public void Tick(float deltaSeconds)
         {
-            if (!(deltaSeconds >= 0f))
-            {
-                throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must not be negative");
-            }
-
+            SpecGuard.NonNegativeFinite(deltaSeconds, nameof(deltaSeconds));
             if (State != GameModeState.Playing || !HasTimeLimit)
             {
                 return;

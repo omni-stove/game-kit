@@ -13,26 +13,21 @@ namespace GameKit.Core
 
         public LookAngles(float maxPitch = DefaultMaxPitch)
         {
-            if (!(maxPitch > 0f && maxPitch <= 90f))
-            {
-                throw new ArgumentOutOfRangeException(nameof(maxPitch), maxPitch, "maxPitch must be in (0, 90]");
-            }
-
-            MaxPitch = maxPitch;
+            MaxPitch = SpecGuard.PositiveAngle(maxPitch, nameof(maxPitch));
         }
 
         // pitch を (-180, 180] に直してからクランプするのは、Unity の eulerAngles の 0〜360 で渡されても上下を取り違えないため。
         public void Set(float yaw, float pitch)
         {
-            Yaw = NormalizeYaw(Finite(yaw));
-            Pitch = ClampPitch(ToSigned(Finite(pitch)));
+            Yaw = NormalizeYaw(SpecGuard.FiniteOrZero(yaw));
+            Pitch = ClampPitch(ToSigned(SpecGuard.FiniteOrZero(pitch)));
         }
 
         // 有限でない入力 (NaN など) を無視するのは、一度入ると向きが壊れたまま戻らないため。
         public void Rotate(float yawDelta, float pitchUpDelta)
         {
-            Yaw = NormalizeYaw(Yaw + Finite(yawDelta));
-            Pitch = ClampPitch(Pitch - Finite(pitchUpDelta));
+            Yaw = NormalizeYaw(Yaw + SpecGuard.FiniteOrZero(yawDelta));
+            Pitch = ClampPitch(Pitch - SpecGuard.FiniteOrZero(pitchUpDelta));
         }
 
         public static float ToSigned(float degrees)
@@ -56,11 +51,6 @@ namespace GameKit.Core
 
             // -1e-6 % 360 + 360 は float で 360 に丸まることがあるので、範囲の上端を閉じておく。
             return wrapped >= 360f ? 0f : wrapped;
-        }
-
-        private static float Finite(float value)
-        {
-            return float.IsNaN(value) || float.IsInfinity(value) ? 0f : value;
         }
     }
 }
