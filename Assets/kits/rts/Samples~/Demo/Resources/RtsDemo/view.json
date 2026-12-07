@@ -1,0 +1,16 @@
+{
+  "panSpeed": 16,
+  "edgePanPixels": 8,
+  "rotateSpeed": 90,
+  "zoomStep": 2,
+  "minDistance": 10,
+  "maxDistance": 40,
+  "startDistance": 22,
+  "pitch": 60,
+  "boundsMargin": 2,
+  "dragPixels": 6,
+  "doubleClickSeconds": 0.3,
+  "pickRadius": 0.4,
+  "minimapSize": 0.3,
+  "minimapMargin": 12
+}

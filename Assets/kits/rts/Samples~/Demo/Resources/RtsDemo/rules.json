@@ -1,0 +1,11 @@
+{
+  "ticksPerSecond": 20,
+  "maxCatchUpTicks": 5,
+  "startingStock": {
+    "ore": 300,
+    "wood": 100
+  },
+  "defeat": [
+    { "kind": "basesLost" }
+  ]
+}

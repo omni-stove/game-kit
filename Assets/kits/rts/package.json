@@ -2,10 +2,17 @@
   "name": "com.omnistove.game-kit.rts",
   "version": "0.1.0",
   "displayName": "Real-Time Strategy Kit",
-  "description": "Real-time strategy gameplay on the Game Kit core. This version is the foundation: the engine-free Rts.Core assembly reads factions, terrain, resources, unit and building types, rules and maps (with named landmarks for voice commands) from Resources/Rts, and runs a fixed-tick, seeded match with per-unit order queues, registrable order kinds and data-driven defeat conditions; movement, combat and economy come in later versions. Rts.Core also builds with dotnet.",
+  "description": "Real-time strategy gameplay on the Game Kit core, played with the mouse, by voice, or both. The engine-free Rts.Core assembly reads factions, terrain, resources, unit and building types, rules and maps with named landmarks from Resources/Rts, and runs a fixed-tick, seeded match: movement, combat under a fog of war, gathering, building and production, data-driven defeat conditions, an enemy AI that gives the same orders a player does, and spoken orders to named squads (move, attack, patrol, hold, retreat, gather and produce) matched against a grammar in voice.json. A Bootstrap component plays it in a scene with an overhead camera, mouse selection and orders, a minimap, a voice panel with subtitles and spoken replies, and swappable looks looked up by id with stand-in shapes when empty; display text comes from strings.json by key. A scene builder (Tools > Game Kit > Rts > Build Scene, or -executeMethod Rts.Editor.SceneBuilder.Build with -rtsScenePath) makes a playable 1v1 on the frontier map: two resources, workers and three soldier types, and a red AI. Voice uses the core whisper recognizer and the game stays playable by mouse without it. Rts.Core also builds with dotnet.",
   "unity": "6000.6",
   "documentationUrl": "https://github.com/omni-stove/game-kit/blob/main/Assets/kits/rts/README.md",
   "dependencies": {
     "com.omnistove.game-kit": "0.2.0"
-  }
+  },
+  "samples": [
+    {
+      "displayName": "Demo",
+      "description": "A different battlefield made only by replacing the kit's JSON: a river map with two fords, a lighthouse, a quarry and forts as landmarks, its own starting stock, camera, enemy AI difficulty and voice squads (hawk, wolf, bear and fox), as JSON under Resources/RtsDemo. Its scene builder (Tools > Game Kit > Rts Demo > Build Scene, or -executeMethod Rts.Samples.Demo.Editor.DemoSceneBuilder.Build) hands those files to the kit's scene builder, which keeps them on the bootstrap so Play reads them instead of Resources/Rts. Includes its EditMode tests.",
+      "path": "Samples~/Demo"
+    }
+  ]
 }

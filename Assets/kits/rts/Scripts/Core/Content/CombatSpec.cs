@@ -58,6 +58,26 @@ namespace Rts.Core
                     damage: 8,
                     targetingId: TargetPickers.NearestId,
                     multipliers: new Dictionary<string, float>(StringComparer.Ordinal) { { ArmorSpec.HeavyId, 0.75f }, { ArmorSpec.StructureId, 0.5f } })),
+            new CombatantSpec(
+                UnitSpec.ArcherId,
+                ArmorSpec.LightId,
+                sight: 7f,
+                weapon: new WeaponSpec(
+                    range: 6f,
+                    cooldown: 1.5f,
+                    damage: 7,
+                    targetingId: TargetPickers.NearestId,
+                    multipliers: new Dictionary<string, float>(StringComparer.Ordinal) { { ArmorSpec.LightId, 1.5f }, { ArmorSpec.StructureId, 0.25f } })),
+            new CombatantSpec(
+                UnitSpec.RiderId,
+                ArmorSpec.HeavyId,
+                sight: 6f,
+                weapon: new WeaponSpec(
+                    range: 0.75f,
+                    cooldown: 1f,
+                    damage: 12,
+                    targetingId: TargetPickers.NearestId,
+                    multipliers: new Dictionary<string, float>(StringComparer.Ordinal) { { ArmorSpec.StructureId, 1.5f } })),
         });
 
         public static Catalog<CombatantSpec> DefaultBuildings { get; } = CreateBuildings(new[]

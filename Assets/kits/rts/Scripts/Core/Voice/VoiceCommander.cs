@@ -322,6 +322,21 @@ namespace Rts.Core
                 return Refuse(intent, squadId, VoiceOrderRefusal.NoUnits, speaker);
             }
 
+            // 採集は作業員にしかできないので、班の兵には出さず、作業員だけに出す。
+            if (intent == VoiceSlots.GatherIntent)
+            {
+                if (Economy == null)
+                {
+                    return Refuse(intent, squadId, VoiceOrderRefusal.Unavailable, speaker);
+                }
+
+                units = WorkersOf(units);
+                if (units.Count == 0)
+                {
+                    return Refuse(intent, squadId, VoiceOrderRefusal.NoWorkers, speaker);
+                }
+            }
+
             var refusal = BuildOrder(match, units, out var order, out var argKey);
             if (refusal != VoiceOrderRefusal.None)
             {
@@ -376,6 +391,8 @@ namespace Rts.Core
 
                     order = BattleOrders.Move(home.Center);
                     return VoiceOrderRefusal.None;
+                case VoiceSlots.GatherIntent:
+                    return BuildGather(match, units, out order, out argKey);
             }
 
             var value = match.ValueOf(VoiceSlots.Target);
@@ -421,6 +438,78 @@ namespace Rts.Core
             }
 
             return VoiceOrderRefusal.None;
+        }
+
+        // 目印を言えばそこに、言わなければ作業員の居る所にいちばん近い置き場を選ぶ。「あれ」が置き場を指していれば、その置き場にする。
+        private VoiceOrderRefusal BuildGather(VoiceMatch match, IReadOnlyList<Unit> workers, out Order order, out string argKey)
+        {
+            order = null;
+            argKey = null;
+            var from = Centroid(workers);
+            var value = match.ValueOf(VoiceSlots.Target);
+            if (value != null)
+            {
+                var refusal = ResolveTarget(value, from, out var target, out argKey);
+                if (refusal != VoiceOrderRefusal.None)
+                {
+                    return refusal;
+                }
+
+                LastTarget = target;
+                if (target.Kind == OrderTargetKind.Entity && Game.TryFindSite(target.EntityId, out var named) && !named.Depleted)
+                {
+                    order = new Order(RtsEconomy.GatherKindId, target);
+                    return VoiceOrderRefusal.None;
+                }
+
+                from = PointOf(target);
+            }
+
+            var site = NearestSite(from);
+            if (site == null)
+            {
+                return VoiceOrderRefusal.NoResource;
+            }
+
+            order = new Order(RtsEconomy.GatherKindId, OrderTarget.Entity(site.Id));
+            return VoiceOrderRefusal.None;
+        }
+
+        // 尽きていない置き場のうち、陣営が一度は見たもの。霧の中のまだ見ていない置き場へは行かせない。
+        private ResourceSite NearestSite(Vector2 from)
+        {
+            ResourceSite best = null;
+            var bestDistance = float.MaxValue;
+            foreach (var site in Game.Sites)
+            {
+                if (site.Depleted || (Battle != null && Battle.VisibilityAt(FactionId, site.Cell) == CrowdVisibility.Unseen))
+                {
+                    continue;
+                }
+
+                var distance = Vector2.DistanceSquared(site.Cell.Center, from);
+                if (distance < bestDistance)
+                {
+                    best = site;
+                    bestDistance = distance;
+                }
+            }
+
+            return best;
+        }
+
+        private List<Unit> WorkersOf(IReadOnlyList<Unit> units)
+        {
+            var workers = new List<Unit>();
+            foreach (var unit in units)
+            {
+                if (Economy.Spec.TryFindWorker(unit.TypeId, out _))
+                {
+                    workers.Add(unit);
+                }
+            }
+
+            return workers;
         }
 
         private VoiceOrderRefusal ResolveTarget(string value, Vector2 from, out OrderTarget target, out string argKey)

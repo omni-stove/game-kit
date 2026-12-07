@@ -48,7 +48,7 @@ namespace Rts.Core
             RtsJson.IdItem, RtsJson.NameKeyItem, RtsJson.CellItem, ReadingItem, AliasesItem,
         };
 
-        public static IReadOnlyList<MapSpec> Defaults { get; } = Array.AsReadOnly(new[] { MapSpec.Default });
+        public static IReadOnlyList<MapSpec> Defaults { get; } = Array.AsReadOnly(new[] { MapSpec.Default, MapSpec.Frontier });
 
         // 地形・陣営・資源・ユニット・建物の一覧を受け取り、知らない Id や置けない場所を、このファイルの場所を添えて断る。
         // maps を書かなければ既定のマップを使い、それが一覧と合うかは Content が確かめる。

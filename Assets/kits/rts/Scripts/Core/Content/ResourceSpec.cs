@@ -6,6 +6,7 @@ namespace Rts.Core
     public sealed class ResourceSpec
     {
         public const string OreId = "ore";
+        public const string WoodId = "wood";
 
         public ResourceSpec(string id, string nameKey = null, string visualId = null)
         {
@@ -17,6 +18,7 @@ namespace Rts.Core
         public static Catalog<ResourceSpec> Defaults { get; } = Create(new[]
         {
             new ResourceSpec(OreId, "rts.resource.ore", "rts.resource.ore"),
+            new ResourceSpec(WoodId, "rts.resource.wood", "rts.resource.wood"),
         });
 
         public string Id { get; }

@@ -19,7 +19,9 @@ namespace Rts.Runtime
             TextAsset economy = null,
             TextAsset view = null,
             TextAsset inputActions = null,
-            TextAsset strings = null)
+            TextAsset strings = null,
+            TextAsset ai = null,
+            TextAsset voice = null)
         {
             Rules = rules;
             Factions = factions;
@@ -34,6 +36,8 @@ namespace Rts.Runtime
             View = view;
             InputActions = inputActions;
             Strings = strings;
+            Ai = ai;
+            Voice = voice;
         }
 
         public static DataFiles Kit => FromResources(ResourcePaths.Folder);
@@ -64,6 +68,12 @@ namespace Rts.Runtime
 
         public TextAsset Strings { get; }
 
+        // 敵の AI の難しさ。
+        public TextAsset Ai { get; }
+
+        // 声の命令の班・言い回し・読み。VoiceControl が自分の欄に何も入れていなければこれを読む。
+        public TextAsset Voice { get; }
+
         // folder は Resources の下のフォルダ (拡張子とファイル名を除く)。無いファイルの欄は空のまま返す。
         public static DataFiles FromResources(string folder)
         {
@@ -80,7 +90,9 @@ namespace Rts.Runtime
                 Load(folder, ResourcePaths.EconomyFile),
                 Load(folder, ResourcePaths.ViewFile),
                 Load(folder, ResourcePaths.InputActionsFile),
-                Load(folder, ResourcePaths.StringsFile));
+                Load(folder, ResourcePaths.StringsFile),
+                Load(folder, ResourcePaths.AiFile),
+                Load(folder, ResourcePaths.VoiceFile));
         }
 
         // ゲームが一部のファイルだけを替えたとき、残りをキットのもので遊べるようにする。Play の Awake と同じ埋め方。
@@ -100,7 +112,9 @@ namespace Rts.Runtime
                 Or(Economy, kit.Economy),
                 Or(View, kit.View),
                 Or(InputActions, kit.InputActions),
-                Or(Strings, kit.Strings));
+                Or(Strings, kit.Strings),
+                Or(Ai, kit.Ai),
+                Or(Voice, kit.Voice));
         }
 
         private static TextAsset Load(string folder, string file)

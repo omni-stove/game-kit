@@ -72,14 +72,21 @@ namespace Rts.Core.Tests
         }
 
         [Test]
-        public void TheShippedMapMatchesTheDefault()
+        public void TheShippedMapsMatchTheDefaults()
         {
             var maps = MapsJson.Parse(
                 Text("maps"), "maps.json", TerrainSpec.Defaults, FactionSpec.Defaults, ResourceSpec.Defaults, UnitSpec.Defaults, BuildingSpec.Defaults);
-            var expected = MapSpec.Default;
 
-            Assert.That(maps, Has.Count.EqualTo(1));
-            var map = maps[0];
+            Assert.That(maps.Select(m => m.Id), Is.EqualTo(new[] { MapSpec.DefaultId, MapSpec.FrontierId }));
+            Assert.That(MapsJson.Defaults.Select(m => m.Id), Is.EqualTo(new[] { MapSpec.DefaultId, MapSpec.FrontierId }));
+            for (var i = 0; i < maps.Count; i++)
+            {
+                AssertSameMap(maps[i], MapsJson.Defaults[i]);
+            }
+        }
+
+        private static void AssertSameMap(MapSpec map, MapSpec expected)
+        {
             Assert.That(map, Is.Not.SameAs(expected));
             Assert.That(map.Id, Is.EqualTo(expected.Id));
             Assert.That(map.NameKey, Is.EqualTo(expected.NameKey));

@@ -39,6 +39,12 @@ namespace Rts.Core
         QueueFull,
         NotEnoughResources,
         PopulationCapped,
+
+        // 採りに行かせたが、班に作業員がいない。
+        NoWorkers,
+
+        // 採りに行かせたが、見たことのある尽きていない資源の置き場が無い。
+        NoResource,
     }
 
     public static class VoiceOrderRefusals
@@ -80,6 +86,10 @@ namespace Rts.Core
                     return "notEnoughResources";
                 case VoiceOrderRefusal.PopulationCapped:
                     return "populationCapped";
+                case VoiceOrderRefusal.NoWorkers:
+                    return "noWorkers";
+                case VoiceOrderRefusal.NoResource:
+                    return "noResource";
                 default:
                     throw new System.ArgumentOutOfRangeException(nameof(refusal), refusal, "not a voice order refusal");
             }

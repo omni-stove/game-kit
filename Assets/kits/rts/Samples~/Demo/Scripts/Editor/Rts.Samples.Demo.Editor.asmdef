@@ -1,0 +1,22 @@
+{
+    "name": "Rts.Samples.Demo.Editor",
+    "rootNamespace": "Rts.Samples.Demo.Editor",
+    "references": [
+        "GameKit.Core",
+        "GameKit.Runtime",
+        "Rts.Core",
+        "Rts.Runtime",
+        "Rts.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

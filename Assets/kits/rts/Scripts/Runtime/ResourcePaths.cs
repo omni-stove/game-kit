@@ -18,6 +18,8 @@ namespace Rts.Runtime
         public const string EconomyFile = "economy";
         public const string ViewFile = "view";
         public const string InputActionsFile = "input";
+        public const string AiFile = "ai";
+        public const string VoiceFile = "voice";
 
         // 文言の表 (キーと文の平たい JSON)。無ければ目印の名前にキーをそのまま出す。
         public const string StringsFile = "strings";

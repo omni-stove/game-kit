@@ -430,6 +430,55 @@ namespace Rts.Tests
             Assert.That(_bootstrap.Game.Tick, Is.EqualTo(0));
         }
 
+        [Test]
+        public void TheEnemyAiPlaysEveryFactionButThePlayers()
+        {
+            _bootstrap.Begin(TestMatches.NewContent(), ai: AiSpec.Default);
+
+            Assert.That(_bootstrap.UsesEnemyAi, Is.True);
+            Assert.That(_bootstrap.Match.Ais, Has.Count.EqualTo(1));
+            Assert.That(_bootstrap.Match.Ais[0].FactionId, Is.EqualTo(FactionSpec.RedId));
+            Assert.That(_bootstrap.Match.Ais[0].Difficulty.Id, Is.EqualTo(AiSpec.Default.DefaultDifficulty));
+        }
+
+        [Test]
+        public void TheEnemyAiCanBeTurnedOffOrGivenADifficulty()
+        {
+            _bootstrap.Begin(TestMatches.NewContent(), ai: AiSpec.Default);
+            var other = AiSpec.Default.Difficulties.All[AiSpec.Default.Difficulties.All.Count - 1].Id;
+
+            _bootstrap.UseEnemyAi(true, other);
+            _bootstrap.NewGame();
+
+            Assert.That(_bootstrap.Match.Ais[0].Difficulty.Id, Is.EqualTo(other));
+
+            _bootstrap.UseEnemyAi(false);
+            _bootstrap.NewGame();
+
+            Assert.That(_bootstrap.Match.Ais, Is.Empty);
+        }
+
+        [Test]
+        public void AnUnknownDifficultyPlaysTheDefault()
+        {
+            _bootstrap.UseEnemyAi(true, "nightmare");
+            UnityEngine.TestTools.LogAssert.Expect(
+                LogType.Error, $"{Log.Tag} no ai difficulty 'nightmare' is in the ai; playing '{AiSpec.Default.DefaultDifficulty}'");
+
+            _bootstrap.Begin(TestMatches.NewContent(), ai: AiSpec.Default);
+
+            Assert.That(_bootstrap.Match.Ais[0].Difficulty.Id, Is.EqualTo(AiSpec.Default.DefaultDifficulty));
+        }
+
+        [Test]
+        public void WithoutAnAiSpecNoFactionIsPlayedByTheAi()
+        {
+            Begin();
+
+            Assert.That(_bootstrap.Ai, Is.Null);
+            Assert.That(_bootstrap.Match.Ais, Is.Empty);
+        }
+
         private void Begin(LandmarkSpec[] landmarks = null)
         {
             _bootstrap.Begin(TestMatches.NewContent(landmarks));

@@ -15,13 +15,17 @@ namespace Rts.Core
 
         public const int DefaultWorkerCost = 50;
         public const int DefaultSoldierCost = 100;
+        public const int DefaultArcherOreCost = 75;
+        public const int DefaultArcherWoodCost = 50;
+        public const int DefaultRiderOreCost = 125;
+        public const int DefaultRiderWoodCost = 75;
         public const int DefaultHeadquartersCost = 400;
         public const int DefaultBarracksCost = 150;
         public const int DefaultHeadquartersPopulation = 10;
 
         // 静的な値は書いた順に作られるので、既定の一覧を Default より前に置く。
         private static readonly string[] _headquartersProduces = { UnitSpec.WorkerId };
-        private static readonly string[] _barracksProduces = { UnitSpec.SoldierId };
+        private static readonly string[] _barracksProduces = { UnitSpec.SoldierId, UnitSpec.ArcherId, UnitSpec.RiderId };
         private static readonly string[] _barracksRequires = { BuildingSpec.HeadquartersId };
 
         private static readonly WorkerSpec[] _defaultWorkers = { new WorkerSpec(UnitSpec.WorkerId) };
@@ -30,6 +34,8 @@ namespace Rts.Core
         {
             new UnitEconomySpec(UnitSpec.WorkerId, Cost(DefaultWorkerCost), seconds: 10f),
             new UnitEconomySpec(UnitSpec.SoldierId, Cost(DefaultSoldierCost), seconds: 15f),
+            new UnitEconomySpec(UnitSpec.ArcherId, Cost(DefaultArcherOreCost, DefaultArcherWoodCost), seconds: 15f),
+            new UnitEconomySpec(UnitSpec.RiderId, Cost(DefaultRiderOreCost, DefaultRiderWoodCost), seconds: 20f),
         };
 
         private static readonly BuildingEconomySpec[] _defaultBuildings =
@@ -117,6 +123,11 @@ namespace Rts.Core
         private static Dictionary<string, int> Cost(int ore)
         {
             return new Dictionary<string, int>(StringComparer.Ordinal) { { ResourceSpec.OreId, ore } };
+        }
+
+        private static Dictionary<string, int> Cost(int ore, int wood)
+        {
+            return new Dictionary<string, int>(StringComparer.Ordinal) { { ResourceSpec.OreId, ore }, { ResourceSpec.WoodId, wood } };
         }
 
         private static ReadOnlyCollection<T> Fill<T>(IReadOnlyList<T> items, Func<T, string> idOf, Dictionary<string, T> byId, string paramName)
