@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using GameKit.Core;
-using GameKit.Runtime;
 using GameKit.Navigation;
+using GameKit.Runtime;
 using NUnit.Framework;
 using Rts.Core;
 using Rts.Runtime;

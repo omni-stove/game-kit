@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using GameKit.Runtime;
 using GameKit.Navigation;
+using GameKit.Runtime;
 using Tactics.Core;
 using Tactics.Runtime;
 using UnityEngine;

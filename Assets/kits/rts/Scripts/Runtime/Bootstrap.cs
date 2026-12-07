@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using GameKit.Core;
-using GameKit.Runtime;
 using GameKit.Navigation;
+using GameKit.Runtime;
 using Rts.Core;
 using UnityEngine;
 using MapPoint = System.Numerics.Vector2;

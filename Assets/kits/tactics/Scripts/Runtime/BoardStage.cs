@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using GameKit.Core;
-using GameKit.Runtime;
 using GameKit.Navigation;
+using GameKit.Runtime;
 using Tactics.Core;
 using UnityEngine;
 

@@ -1,6 +1,6 @@
 using System;
-using GameKit.Runtime;
 using GameKit.Navigation;
+using GameKit.Runtime;
 using NUnit.Framework;
 using Rts.Core;
 using Rts.Runtime;
