@@ -14,7 +14,7 @@ namespace TopDown.Core
                 throw new ArgumentException("kind must not be empty", nameof(kind));
             }
 
-            Position = Geometry.Finite(position, nameof(position));
+            Position = SpecGuard.Finite(position, nameof(position));
         }
 
         // 敵の種類の Id (EnemySpec.Id)。

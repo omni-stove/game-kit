@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Numerics;
+using GameKit.Core;
 
 namespace Shmup.Core
 {
@@ -12,7 +13,7 @@ namespace Shmup.Core
         private const float _tolerance = 1e-4f;
 
         private readonly List<Enemy> _enemies = new List<Enemy>();
-        private int _nextSpawn;
+        private readonly SpawnSchedule<SpawnSpec> _spawns;
         private int _spawned;
         private double _quietSince = -1d;
         private float _shotCooldown;
@@ -27,6 +28,7 @@ namespace Shmup.Core
             Shots = new BulletPool(spec.ShotCapacity, spec.Area, StepSeconds);
             FocusShots = new BulletPool(spec.ShotCapacity, spec.Area, StepSeconds);
             Enemies = new ReadOnlyCollection<Enemy>(_enemies);
+            _spawns = new SpawnSchedule<SpawnSpec>(content.Stage.Spawns, spawn => spawn.At);
         }
 
         public event Action<string> Logged;
@@ -145,15 +147,12 @@ namespace Shmup.Core
         private void SpawnDue()
         {
             var stage = Content.Stage;
-            var now = ElapsedSeconds + _tolerance;
-            while (_nextSpawn < stage.Spawns.Count && stage.Spawns[_nextSpawn].At <= now)
+            while (_spawns.TryNext(ElapsedSeconds + _tolerance, out var spawn))
             {
-                var spawn = stage.Spawns[_nextSpawn];
-                _nextSpawn++;
                 Appear(spawn, false);
             }
 
-            if (Boss != null || _nextSpawn < stage.Spawns.Count || _enemies.Count > 0)
+            if (Boss != null || !_spawns.Finished || _enemies.Count > 0)
             {
                 return;
             }
@@ -226,8 +225,8 @@ namespace Shmup.Core
                     continue;
                 }
 
-                enemy.Damage(damage);
-                if (enemy.Health > 0)
+                enemy.Health.TakeDamage(damage);
+                if (!enemy.Health.IsDead)
                 {
                     continue;
                 }

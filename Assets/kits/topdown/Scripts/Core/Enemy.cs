@@ -9,8 +9,14 @@ namespace TopDown.Core
     // 動かすのは毎フレームの Game.Step に任せる。フレームの長さで動きが変わらないようにするため。
     public sealed class Enemy
     {
-        internal Enemy(int index, int roomIndex, EnemySpec spec, IWorldCollision world, CapsuleMoverSpec mover, Vector3 spawn)
+        // 状態異常の刻みは hurt に渡すのは、倒れたときの片付けや部屋の片付けを Game の 1 か所に置くため。
+        internal Enemy(int index, int roomIndex, EnemySpec spec, IWorldCollision world, CapsuleMoverSpec mover, Vector3 spawn, Action<Enemy, int> hurt)
         {
+            if (hurt == null)
+            {
+                throw new ArgumentNullException(nameof(hurt));
+            }
+
             Index = index;
             RoomIndex = roomIndex;
             Spec = spec;
@@ -19,7 +25,7 @@ namespace TopDown.Core
             Mover.Place(spawn, CapsuleContacts.None);
             Facing = new Vector3(0f, 0f, -1f);
             Health = new Health(spec.MaxHealth);
-            StatusEffects = new StatusEffects();
+            StatusEffects = new StatusEffectHealth(Health, tick => hurt(this, tick.Damage));
             Attack = new AbilitySlot(spec.Attack.Ability);
         }
 
@@ -38,7 +44,7 @@ namespace TopDown.Core
 
         public Health Health { get; }
 
-        public StatusEffects StatusEffects { get; }
+        public StatusEffectHealth StatusEffects { get; }
 
         public AbilitySlot Attack { get; }
 
@@ -56,14 +62,14 @@ namespace TopDown.Core
 
         public bool IsAttacking => Attack.IsRunning;
 
-        public bool IsDashing => DashRemaining > 0f;
+        public bool IsDashing => Dash.IsActive;
 
         // 毎フレーム動く向き (水平・長さ 1) と速さ。止まるなら速さが 0。
         public Vector3 MoveDirection { get; private set; }
 
         public float MoveSpeed { get; private set; }
 
-        internal float DashRemaining { get; private set; }
+        internal DashMotion Dash { get; } = new DashMotion();
 
         internal float VerticalSpeed { get; set; }
 
@@ -85,42 +91,40 @@ namespace TopDown.Core
             MoveSpeed = 0f;
         }
 
+        // 速さ 0 の突進は止まって待つのと見分けが付かず、木が走り終えるのを待つだけになるので断る。
         internal bool BeginDash(Vector3 direction, float speed, float seconds)
         {
-            if (!WorldGeometry.TryHorizontalDirection(direction, out var flat) || !(speed > 0f) || !(seconds > 0f))
+            if (!(speed > 0f) || !Dash.Begin(direction, speed, seconds))
             {
                 return false;
             }
 
-            MoveDirection = flat;
-            MoveSpeed = speed;
-            DashRemaining = seconds;
+            MoveDirection = Dash.Direction;
+            MoveSpeed = Dash.Speed;
             return true;
         }
 
         internal void StopDash()
         {
-            if (DashRemaining <= 0f)
+            if (!Dash.IsActive)
             {
                 return;
             }
 
-            DashRemaining = 0f;
+            Dash.Stop();
             Halt();
         }
 
-        // 残りより長いフレームでも残りの分だけ進むよう、進めてよい秒を返す。
-        internal float AdvanceDash(float deltaSeconds)
+        // 走り終えた刻みで止まるので、次の刻みから木が決めた歩きに戻る。
+        internal Vector3 AdvanceDash(float deltaSeconds)
         {
-            var step = Math.Min(deltaSeconds, DashRemaining);
-            DashRemaining -= step;
-            if (DashRemaining <= 0f)
+            var moved = Dash.Advance(deltaSeconds);
+            if (!Dash.IsActive)
             {
-                DashRemaining = 0f;
                 Halt();
             }
 
-            return step;
+            return moved;
         }
     }
 }

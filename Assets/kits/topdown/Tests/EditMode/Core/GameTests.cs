@@ -134,6 +134,53 @@ namespace TopDown.Core.Tests
         }
 
         [Test]
+        public void PoisonTicksAreToldAsHurts()
+        {
+            var poison = new StatusEffectSpec("poison", 1f, 0.5f, 3);
+            var game = Started(Make(new[] { Room("only", At(BiterKind, 0f, -3f)) }, new[] { BiterSpec(1, 10f, poison) }));
+            Run(game, InputFrame.None, 0.15f);
+            var hurts = new List<int>();
+            game.PlayerHurt += hurts.Add;
+
+            Run(game, InputFrame.None, 1.2f);
+
+            Assert.That(hurts, Is.EqualTo(new[] { 3, 3 }));
+        }
+
+        [Test]
+        public void AnInvulnerableDodgeShrugsOffPoisonTicks()
+        {
+            var poison = new StatusEffectSpec("poison", 1f, 0.05f, 1);
+            var standing = Started(Make(new[] { Room("only", At(BiterKind, 0f, -3f)) }, new[] { BiterSpec(1, 10f, poison) }));
+            var dodging = Started(Make(new[] { Room("only", At(BiterKind, 0f, -3f)) }, new[] { BiterSpec(1, 10f, poison) }));
+            Run(standing, InputFrame.None, 0.15f);
+            Run(dodging, InputFrame.None, 0.15f);
+
+            standing.Step(InputFrame.None, _frame);
+            dodging.Step(new InputFrame(new System.Numerics.Vector2(1f, 0f), true, false), _frame);
+            Assert.That(dodging.Player.IsInvulnerable, Is.True);
+            Run(standing, InputFrame.None, 1.2f);
+            Run(dodging, InputFrame.None, 1.2f);
+
+            Assert.That(standing.Player.StatusEffects.Has("poison"), Is.False);
+            Assert.That(dodging.Player.StatusEffects.Has("poison"), Is.False, "the poison still wears off on time");
+            Assert.That(dodging.Player.Health.Current, Is.GreaterThan(standing.Player.Health.Current));
+        }
+
+        [Test]
+        public void TheLastPoisonTickThatKillsEndsTheGameAndClearsThePoison()
+        {
+            var poison = new StatusEffectSpec("poison", 5f, 0.5f, 10);
+            var game = Started(Make(new[] { Room("only", At(BiterKind, 0f, -3f)) }, new[] { BiterSpec(1, 10f, poison) }, new Spec(playerMaxHealth: 21)));
+
+            Run(game, InputFrame.None, 1.5f);
+
+            Assert.That(game.Player.Health.IsDead, Is.True);
+            Assert.That(game.Outcome, Is.EqualTo(Outcome.Died));
+            Assert.That(game.Player.StatusEffects.Count, Is.Zero);
+        }
+
+        [Test]
         public void ASwingHurtsTheEnemyInFrontAndClearingTheOnlyRoomWins()
         {
             var game = Started(Make(new[] { Room("only", At(DummyKind, 0f, -3.5f)) }, new[] { Dummy(30) }));

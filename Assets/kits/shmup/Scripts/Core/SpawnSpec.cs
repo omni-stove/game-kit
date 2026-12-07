@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Numerics;
 using GameKit.Core;
-using GameKit.World;
 
 namespace Shmup.Core
 {
@@ -28,7 +27,7 @@ namespace Shmup.Core
             var points = new List<Vector2>();
             foreach (var point in path)
             {
-                if (!WorldGeometry.IsFinite(point.X) || !WorldGeometry.IsFinite(point.Y))
+                if (!SpecGuard.IsFinite(point))
                 {
                     throw new ArgumentException("path points must be finite numbers", nameof(path));
                 }

@@ -21,8 +21,6 @@ namespace TopDown.Core
         private readonly Enemy[] _enemies;
         private readonly bool[] _entered;
         private readonly bool[] _cleared;
-        private readonly List<StatusEffectTick> _ticks = new List<StatusEffectTick>();
-        private readonly List<string> _ended = new List<string>();
         private Outcome _finishReason;
 
         public Game(Content content, int seed = 0)
@@ -32,7 +30,7 @@ namespace TopDown.Core
             Arena = new Arena(layout);
             _world = new BvhWorldCollision(Arena.Map);
 
-            Player = new Player(content.Spec, content.Stamina, _world, Geometry.OnFloor(layout.PlayerSpawnWorld, SpawnLift));
+            Player = new Player(content.Spec, content.Stamina, _world, Geometry.OnFloor(layout.PlayerSpawnWorld, SpawnLift), HurtPlayer);
 
             var enemies = new List<Enemy>();
             for (var room = 0; room < layout.Rooms.Count; room++)
@@ -41,7 +39,7 @@ namespace TopDown.Core
                 {
                     var kind = content.Enemies.Find(placed.Kind);
                     var spawn = Geometry.OnFloor(layout.ToWorld(room, placed.Position), SpawnLift);
-                    var enemy = new Enemy(enemies.Count, room, kind, _world, content.Spec.Mover, spawn);
+                    var enemy = new Enemy(enemies.Count, room, kind, _world, content.Spec.Mover, spawn, HurtEnemy);
 
                     // 敵ごとに種を変えるのは、同じ木の敵が待ちの揺らぎ (randomSeconds) までそろって動かないようにするため。
                     enemy.Brain = new BehaviorTree(content.BehaviorOf(kind), Brain.Handlers(this, enemy), unchecked(seed + (enemy.ActorId * 7919)));
@@ -248,15 +246,11 @@ namespace TopDown.Core
             }
 
             Vector3 horizontal;
-            // シューターの DodgeMotion は MotorSpec に結び付いていて使えず、core に決まった距離を決まった秒で進む回避が無いので、残り秒で進める。
             if (player.IsDodging)
             {
-                var seconds = Math.Min(deltaSeconds, player.DodgeRemaining);
-                player.DodgeRemaining -= seconds;
-                horizontal = player.DodgeDirection * (player.Spec.DodgeSpeed * seconds);
-                if (player.DodgeRemaining <= 0f)
+                horizontal = player.DodgeMotion.Advance(deltaSeconds);
+                if (!player.DodgeMotion.IsActive)
                 {
-                    player.DodgeRemaining = 0f;
                     player.Dodge.End();
                 }
             }
@@ -274,15 +268,8 @@ namespace TopDown.Core
 
             player.VerticalSpeed = Fall(player.Mover, player.VerticalSpeed, horizontal, deltaSeconds);
 
-            TickStatusEffects(player.StatusEffects, deltaSeconds);
-            foreach (var tick in _ticks)
-            {
-                HurtPlayer(tick.Damage);
-                if (State != GameModeState.Playing)
-                {
-                    return;
-                }
-            }
+            // 刻みは HurtPlayer を通るので、無敵の間は受けず、倒れたらそこで残りの刻みを当てずに終える。
+            player.StatusEffects.Advance(deltaSeconds);
         }
 
         private void TryDodge(Vector3 move)
@@ -302,8 +289,7 @@ namespace TopDown.Core
 
             // 回避は振りを打ち切る。溜めの最中に危ないと見て逃げられるようにするため。
             player.Attack.End();
-            player.DodgeDirection = direction;
-            player.DodgeRemaining = player.Spec.DodgeSeconds;
+            player.DodgeMotion.Begin(direction, player.Spec.DodgeSpeed, player.Spec.DodgeSeconds);
             player.Facing = direction;
             PlayerDodged?.Invoke();
         }
@@ -377,25 +363,15 @@ namespace TopDown.Core
                 }
             }
 
-            var direction = enemy.MoveDirection;
-            var speed = enemy.MoveSpeed;
-            var seconds = enemy.IsDashing ? enemy.AdvanceDash(deltaSeconds) : deltaSeconds;
-            var horizontal = enemy.IsAttacking ? Vector3.Zero : direction * (speed * seconds);
+            var moved = enemy.IsDashing ? enemy.AdvanceDash(deltaSeconds) : enemy.MoveDirection * (enemy.MoveSpeed * deltaSeconds);
+            var horizontal = enemy.IsAttacking ? Vector3.Zero : moved;
             enemy.VerticalSpeed = Fall(enemy.Mover, enemy.VerticalSpeed, horizontal, deltaSeconds);
             if (!enemy.IsAttacking && WorldGeometry.TryHorizontalDirection(Player.Position - enemy.Position, out var facing))
             {
                 enemy.Facing = facing;
             }
 
-            TickStatusEffects(enemy.StatusEffects, deltaSeconds);
-            foreach (var tick in _ticks)
-            {
-                HurtEnemy(enemy, tick.Damage);
-                if (State != GameModeState.Playing || enemy.IsDead)
-                {
-                    return;
-                }
-            }
+            enemy.StatusEffects.Advance(deltaSeconds);
         }
 
         private void StrikePlayer(Enemy enemy)
@@ -562,14 +538,6 @@ namespace TopDown.Core
             }
 
             return verticalSpeed;
-        }
-
-        // core に StatusEffects の刻みを Health に当てる受け手が無いので、シューターの StatusEffectReceiver と同じことをここで持つ。
-        private void TickStatusEffects(StatusEffects effects, float deltaSeconds)
-        {
-            _ticks.Clear();
-            _ended.Clear();
-            effects.Tick(deltaSeconds, _ticks, _ended);
         }
 
         private int CheckRoom(int room)
