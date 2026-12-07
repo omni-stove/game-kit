@@ -80,12 +80,13 @@ namespace Action3D.Samples.Demo.Tests
 
             var bootstrap = DemoSceneBuilder.PopulateScene(_scene);
 
-            Assert.That(bootstrap.Files.Tuning, Is.SameAs(files.Tuning));
-            Assert.That(bootstrap.Files.Enemies, Is.SameAs(files.Enemies));
-            Assert.That(bootstrap.Files.Stages, Is.SameAs(files.Stages));
-            Assert.That(bootstrap.Files.Camera, Is.SameAs(files.Camera));
-            Assert.That(bootstrap.Files.InputActions, Is.SameAs(files.InputActions));
-            Assert.That(bootstrap.ResolveInputActions(), Is.SameAs(files.InputActions));
+            foreach (var name in ResourcePaths.DataFiles)
+            {
+                Assert.That(files[name], Is.Not.Null, name);
+                Assert.That(bootstrap.Files[name], Is.SameAs(files[name]), name);
+            }
+
+            Assert.That(bootstrap.ResolveInputActions(), Is.SameAs(files[ResourcePaths.InputActionsFile]));
         }
 
         [Test]

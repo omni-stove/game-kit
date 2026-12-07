@@ -106,6 +106,12 @@ namespace Brawler.Core
             return Math.Abs(z1 - z2) <= HitDepth;
         }
 
+        // 足元 (x, y) に立つ体の当たり。横 (x) と高さ (y) だけを持ち、奥行きは WithinHitDepth で比べる。
+        public Aabb2 BodyBox(float x, float y)
+        {
+            return Aabb2.FromFeet(new System.Numerics.Vector2(x, y), BodyWidth, BodyHeight);
+        }
+
         public float ClampToLane(float z)
         {
             return Math.Min(Math.Max(z, 0f), LaneDepth);

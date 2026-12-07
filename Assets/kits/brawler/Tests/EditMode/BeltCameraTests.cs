@@ -44,6 +44,33 @@ namespace Brawler.Tests
         }
 
         [Test]
+        public void TheLensTakesTheClipsAndFieldOfViewFromTheView()
+        {
+            var view = new ViewSpec(fieldOfView: 50f, nearClip: 0.5f, farClip: 80f);
+            _camera.orthographic = true;
+
+            BeltCamera.Lens(_camera, view);
+
+            Assert.That(_camera.orthographic, Is.False);
+            Assert.That(_camera.fieldOfView, Is.EqualTo(50f).Within(1e-4f));
+            Assert.That(_camera.nearClipPlane, Is.EqualTo(0.5f).Within(1e-6f));
+            Assert.That(_camera.farClipPlane, Is.EqualTo(80f).Within(1e-4f));
+            Assert.Throws<System.ArgumentNullException>(() => BeltCamera.Lens(null, view));
+            Assert.Throws<System.ArgumentNullException>(() => BeltCamera.Lens(_camera, null));
+        }
+
+        [Test]
+        public void TheRigFollowsTheLaneMiddleAndStandsOffInFront()
+        {
+            var view = new ViewSpec(cameraHeight: 4f, cameraDistance: 6f, lookHeight: 1.5f);
+
+            Assert.That(BeltCamera.Focus(7f, view, 3f), Is.EqualTo(new Vector3(7f, 1.5f, 1.5f)));
+            Assert.That(BeltCamera.Offset(view), Is.EqualTo(new Vector3(0f, 2.5f, -6f)));
+            Assert.Throws<System.ArgumentNullException>(() => BeltCamera.Focus(0f, null, 3f));
+            Assert.Throws<System.ArgumentNullException>(() => BeltCamera.Offset(null));
+        }
+
+        [Test]
         public void TheCameraStaysInsideALockedSection()
         {
             var game = new Game(Content.Default, StageCatalog.Default.Stages[0].Id, new HitStop(HitStopSpec.Default, new TimeScaleArbitration()), SlowMotion.On, false);

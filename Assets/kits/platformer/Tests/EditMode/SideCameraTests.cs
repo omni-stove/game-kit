@@ -45,19 +45,33 @@ namespace Platformer.Tests
             {
                 camera.aspect = 2f;
 
-                SideCamera.Frame(camera, new Vector2(2f, 1f), new Vector2(40f, 10f), 10f);
+                SideCamera.Frame(camera, new Vector2(2f, 1f), new Vector2(40f, 10f), 10f, 7f);
 
                 Assert.That(camera.orthographic, Is.True);
                 Assert.That(camera.orthographicSize, Is.EqualTo(5f));
-                Assert.That(camera.transform.position, Is.EqualTo(new Vector3(10f, 5f, -SideCamera.Distance)));
+                Assert.That(camera.nearClipPlane, Is.EqualTo(SideCamera.NearClip));
+                Assert.That(camera.farClipPlane, Is.EqualTo(14f), "as deep behind the room as in front of it");
+                Assert.That(camera.transform.position, Is.EqualTo(new Vector3(10f, 5f, -7f)));
                 Assert.That(camera.transform.rotation, Is.EqualTo(Quaternion.identity));
-                Assert.Throws<ArgumentOutOfRangeException>(() => SideCamera.Frame(camera, Vector2.zero, Vector2.one, 0f));
-                Assert.Throws<ArgumentNullException>(() => SideCamera.Frame(null, Vector2.zero, Vector2.one, 1f));
+                Assert.Throws<ArgumentOutOfRangeException>(() => SideCamera.Frame(camera, Vector2.zero, Vector2.one, 0f, 1f));
+                Assert.Throws<ArgumentOutOfRangeException>(() => SideCamera.Frame(camera, Vector2.zero, Vector2.one, 1f, 0f));
+                Assert.Throws<ArgumentNullException>(() => SideCamera.Frame(null, Vector2.zero, Vector2.one, 1f, 1f));
             }
             finally
             {
                 Object.DestroyImmediate(camera.gameObject);
             }
+        }
+
+        [Test]
+        public void TheRigFollowsAPointOnTheRoomAndStaysTheDistanceInFront()
+        {
+            Assert.That(SideCamera.Focus(new Vector2(2f, 1f), new Vector2(40f, 10f), 10f, 2f), Is.EqualTo(new Vector3(10f, 5f, 0f)));
+            Assert.That(SideCamera.Focus(new Vector2(30f, 1f), new Vector2(40f, 10f), 10f, 2f), Is.EqualTo(new Vector3(30f, 5f, 0f)));
+            Assert.That(SideCamera.Focus(new Vector2(2f, 1f), new Vector2(40f, 10f), 10f, 0f), Is.EqualTo(new Vector3(5f, 5f, 0f)), "no aspect is taken as square");
+            Assert.That(SideCamera.Offset(12f), Is.EqualTo(new Vector3(0f, 0f, -12f)));
+            Assert.Throws<ArgumentOutOfRangeException>(() => SideCamera.Offset(0f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => SideCamera.Focus(Vector2.zero, Vector2.one, float.PositiveInfinity, 1f));
         }
     }
 }

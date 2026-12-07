@@ -36,6 +36,7 @@ namespace GameKit.Core.Tests
                 typeof(DownMeterSpec),
                 typeof(DownMeter),
                 typeof(DownMeterJson),
+                typeof(HitInvulnerability),
             },
             new[]
             {
@@ -61,6 +62,7 @@ namespace GameKit.Core.Tests
                 typeof(DownMeterSpec),
                 typeof(DownMeter),
                 typeof(DownMeterJson),
+                typeof(HitInvulnerability),
             });
     }
 }

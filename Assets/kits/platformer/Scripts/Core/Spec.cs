@@ -41,6 +41,8 @@ namespace Platformer.Core
         public const float DefaultAttackCooldownSeconds = 0.35f;
         public const int DefaultSpikeDamage = 1;
         public const float DefaultCameraHeight = 12f;
+        public const float DefaultCameraDistance = 10f;
+        public const float DefaultBlinkSeconds = HitInvulnerability.DefaultBlinkSeconds;
 
         // Default より先に置くのは、静的な値は書いた順に作られ、Default を作るときに要るため。
         public static readonly JumpArc DefaultJump = new JumpArc(DefaultJumpHeight, DefaultJumpApexSeconds);
@@ -81,7 +83,9 @@ namespace Platformer.Core
             float attackSeconds = DefaultAttackSeconds,
             float attackCooldownSeconds = DefaultAttackCooldownSeconds,
             int spikeDamage = DefaultSpikeDamage,
-            float cameraHeight = DefaultCameraHeight)
+            float cameraHeight = DefaultCameraHeight,
+            float cameraDistance = DefaultCameraDistance,
+            float blinkSeconds = DefaultBlinkSeconds)
         {
             StepsPerSecond = SpecGuard.AtLeast(stepsPerSecond, 1, nameof(stepsPerSecond));
             MaxStepsPerFrame = SpecGuard.AtLeast(maxStepsPerFrame, 1, nameof(maxStepsPerFrame));
@@ -117,6 +121,8 @@ namespace Platformer.Core
             AttackCooldownSeconds = SpecGuard.NonNegativeFinite(attackCooldownSeconds, nameof(attackCooldownSeconds));
             SpikeDamage = SpecGuard.NonNegative(spikeDamage, nameof(spikeDamage));
             CameraHeight = SpecGuard.PositiveFinite(cameraHeight, nameof(cameraHeight));
+            CameraDistance = SpecGuard.PositiveFinite(cameraDistance, nameof(cameraDistance));
+            BlinkSeconds = SpecGuard.PositiveFinite(blinkSeconds, nameof(blinkSeconds));
 
             WallJumpVerticalSpeed = Jump.SpeedFor(WallJumpHeight, nameof(wallJumpHeight));
             DoubleJumpSpeed = Jump.SpeedFor(DoubleJumpHeight, nameof(doubleJumpHeight));
@@ -215,6 +221,12 @@ namespace Platformer.Core
 
         // カメラが映す縦の長さ。部屋がこれより低ければ部屋をまるごと映し、高ければ自機を追って部屋の端で止める。
         public float CameraHeight { get; }
+
+        // 部屋の面からカメラを手前 (-Z) へ離す長さ。正射影なので映る大きさは変わらず、これより奥にある物は映らない。
+        public float CameraDistance { get; }
+
+        // 被弾後の無敵の間に、自機の見た目を点けている間と消している間のそれぞれの秒。
+        public float BlinkSeconds { get; }
 
         public float StepSeconds => 1f / StepsPerSecond;
 

@@ -256,6 +256,7 @@ namespace Platformer.Core.Tests
             Assert.That(game.Health.Current, Is.EqualTo(spec.PlayerMaxHealth - walker.ContactDamage));
             Assert.That(game.IsInvulnerable, Is.True);
             Assert.That(game.InvulnerableSeconds, Is.EqualTo(spec.InvulnerableSeconds));
+            Assert.That(game.Invulnerability.BlinkSeconds, Is.EqualTo(spec.BlinkSeconds));
 
             // 敵は右から来たので、左へ飛ばされる。
             Assert.That(game.Player.Body.Velocity, Is.EqualTo(new Vector2(-spec.KnockbackSpeed, spec.KnockbackVerticalSpeed)));

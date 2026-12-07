@@ -33,5 +33,7 @@
   "attackSeconds": 0.15,
   "attackCooldownSeconds": 0.35,
   "spikeDamage": 1,
-  "cameraHeight": 12
+  "cameraHeight": 12,
+  "cameraDistance": 10,
+  "blinkSeconds": 0.1
 }

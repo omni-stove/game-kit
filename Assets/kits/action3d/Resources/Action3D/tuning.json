@@ -30,5 +30,7 @@
   "knockbackHeight": 1,
   "knockbackSeconds": 0.3,
   "stompBounceHeight": 1.5,
-  "fallDamage": 1
+  "fallDamage": 1,
+  "blinkSeconds": 0.1,
+  "pickupSpinDegreesPerSecond": 90
 }

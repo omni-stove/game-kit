@@ -80,13 +80,12 @@ namespace Brawler.Samples.Demo.Tests
             var bootstrap = DemoSceneBuilder.PopulateScene(_scene);
 
             Assert.That(_scene.GetRootGameObjects().Select(r => r.name), Is.EqualTo(new[] { SceneBuilder.LightName, SceneBuilder.CameraName, SceneBuilder.BootstrapName }));
-            Assert.That(bootstrap.Files.Tuning, Is.SameAs(files.Tuning));
-            Assert.That(bootstrap.Files.Moves, Is.SameAs(files.Moves));
-            Assert.That(bootstrap.Files.Enemies, Is.SameAs(files.Enemies));
-            Assert.That(bootstrap.Files.Stages, Is.SameAs(files.Stages));
-            Assert.That(bootstrap.Files.View, Is.SameAs(files.View));
-            Assert.That(bootstrap.Files.InputActions, Is.SameAs(files.InputActions));
-            Assert.That(bootstrap.ResolveInputActions(), Is.SameAs(files.InputActions));
+            foreach (var name in ResourcePaths.DataFiles)
+            {
+                Assert.That(bootstrap.Files[name], Is.SameAs(files[name]), name);
+            }
+
+            Assert.That(bootstrap.ResolveInputActions(), Is.SameAs(files[ResourcePaths.InputActionsFile]));
             Assert.That(bootstrap.StageId, Is.Empty, "the first stage of the sample is played");
         }
 

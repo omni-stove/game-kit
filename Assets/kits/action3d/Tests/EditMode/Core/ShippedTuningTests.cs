@@ -48,6 +48,8 @@ namespace Action3D.Core.Tests
             Assert.That(spec.KnockbackSeconds, Is.EqualTo(expected.KnockbackSeconds));
             Assert.That(spec.StompBounceHeight, Is.EqualTo(expected.StompBounceHeight));
             Assert.That(spec.FallDamage, Is.EqualTo(expected.FallDamage));
+            Assert.That(spec.BlinkSeconds, Is.EqualTo(expected.BlinkSeconds));
+            Assert.That(spec.PickupSpinDegreesPerSecond, Is.EqualTo(expected.PickupSpinDegreesPerSecond));
         }
 
         // 体を tuning.json の値で動かし、最高点を書いた数で確かめる。ファイルのジャンプの高さを変えるとこのテストが落ちるので、

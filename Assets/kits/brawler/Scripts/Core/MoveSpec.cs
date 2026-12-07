@@ -1,5 +1,6 @@
 using System;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Brawler.Core
 {
@@ -38,7 +39,7 @@ namespace Brawler.Core
                 throw new ArgumentOutOfRangeException(nameof(boxX), boxX, nameof(boxX) + " must be finite");
             }
 
-            BoxX = boxX;
+            BoxX = SpecGuard.Finite(boxX, nameof(boxX));
             BoxY = SpecGuard.NonNegativeFinite(boxY, nameof(boxY));
             BoxWidth = SpecGuard.PositiveFinite(boxWidth, nameof(boxWidth));
             BoxHeight = SpecGuard.PositiveFinite(boxHeight, nameof(boxHeight));
@@ -83,6 +84,17 @@ namespace Brawler.Core
         public float BoxWidth { get; }
 
         public float BoxHeight { get; }
+
+        // 横 (x) と高さ (y) の当たり。奥行き (z) は箱にせず Tuning.WithinHitDepth で比べる (帯の上で前後に並ぶ者を、見た目の重なりではなく決まった幅で当てるため)。
+        public Aabb2 HitBox(Fighter attacker)
+        {
+            if (attacker == null)
+            {
+                throw new ArgumentNullException(nameof(attacker));
+            }
+
+            return Aabb2.FromFeet(new System.Numerics.Vector2(attacker.X + (attacker.Facing * BoxX), attacker.Y + BoxY), BoxWidth, BoxHeight);
+        }
 
         public int Damage { get; }
 

@@ -80,7 +80,7 @@ namespace Brawler.Tests
             var game = Fought();
             var size = new HealthBarSpec(width: 2f, height: 0.2f, depth: 0.3f, gap: 1f);
 
-            _stage = Stage.Create(game, new Look(), size);
+            _stage = Stage.Create(game, new Look(), new ViewSpec(healthBar: size));
             _stage.Sync(game);
 
             var bar = _stage.Player.Find(Stage.BarName);
@@ -208,15 +208,30 @@ namespace Brawler.Tests
         {
             Assert.That(Stage.Facing(1), Is.EqualTo(Quaternion.identity));
             Assert.That(Quaternion.Angle(Stage.Facing(-1), Quaternion.Euler(0f, 180f, 0f)), Is.LessThan(0.01f));
-            Assert.That(Stage.Pose(FighterState.Idle, 1), Is.EqualTo(Quaternion.identity));
+            var view = ViewSpec.Default;
+            Assert.That(Stage.Pose(FighterState.Idle, 1, view), Is.EqualTo(Quaternion.identity));
 
             // 右を向いて倒れると、頭 (上) が左 (-X) へ倒れる。
-            var up = Stage.Pose(FighterState.Down, 1) * Vector3.up;
+            var up = Stage.Pose(FighterState.Down, 1, view) * Vector3.up;
             Assert.That(up.x, Is.EqualTo(-1f).Within(1e-4f));
             Assert.That(up.y, Is.EqualTo(0f).Within(1e-4f));
-            var upLeft = Stage.Pose(FighterState.Defeated, -1) * Vector3.up;
+            var upLeft = Stage.Pose(FighterState.Defeated, -1, view) * Vector3.up;
             Assert.That(upLeft.x, Is.EqualTo(1f).Within(1e-4f));
-            Assert.That(Quaternion.Angle(Stage.Pose(FighterState.Launched, 1), Quaternion.identity), Is.EqualTo(Stage.LaunchedTilt).Within(0.01f));
+            Assert.That(Quaternion.Angle(Stage.Pose(FighterState.Launched, 1, view), Quaternion.identity), Is.EqualTo(ViewSpec.DefaultLaunchedTilt).Within(0.01f));
+        }
+
+        [Test]
+        public void TheTiltsComeFromTheView()
+        {
+            var view = new ViewSpec(downTilt: 60f, launchedTilt: 20f);
+
+            Assert.That(Quaternion.Angle(Stage.Pose(FighterState.Down, 1, view), Quaternion.identity), Is.EqualTo(60f).Within(0.01f));
+            Assert.That(Quaternion.Angle(Stage.Pose(FighterState.Launched, -1, view), Stage.Facing(-1)), Is.EqualTo(20f).Within(0.01f));
+            Assert.Throws<System.ArgumentNullException>(() => Stage.Pose(FighterState.Down, 1, null));
+
+            var game = Fought();
+            _stage = Stage.Create(game, new Look(), view);
+            Assert.That(_stage.View, Is.SameAs(view));
         }
 
         [Test]

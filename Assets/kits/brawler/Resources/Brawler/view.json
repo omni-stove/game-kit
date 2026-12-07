@@ -5,5 +5,9 @@
   "fieldOfView": 38,
   "followSharpness": 6,
   "hitPulse": "hit",
-  "specialPulse": "special"
+  "specialPulse": "special",
+  "nearClip": 0.1,
+  "farClip": 200,
+  "downTilt": 90,
+  "launchedTilt": 45
 }

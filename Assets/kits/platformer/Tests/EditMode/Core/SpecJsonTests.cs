@@ -90,6 +90,22 @@ namespace Platformer.Core.Tests
         }
 
         [Test]
+        public void TheCameraDistanceWrittenIsReadAndMustBePositive()
+        {
+            Assert.That(SpecJson.Parse("{ \"cameraDistance\": 25 }", _source).CameraDistance, Is.EqualTo(25f));
+            Assert.That(SpecJson.Parse("{ }", _source).CameraDistance, Is.EqualTo(Spec.DefaultCameraDistance));
+            Assert.That(Assert.Throws<TuningJsonException>(() => SpecJson.Parse("{ \"cameraDistance\": 0 }", _source)).Item, Is.EqualTo("cameraDistance"));
+        }
+
+        [Test]
+        public void TheBlinkWrittenIsReadAndMustBePositive()
+        {
+            Assert.That(SpecJson.Parse("{ \"blinkSeconds\": 0.2 }", _source).BlinkSeconds, Is.EqualTo(0.2f));
+            Assert.That(SpecJson.Parse("{ }", _source).BlinkSeconds, Is.EqualTo(Spec.DefaultBlinkSeconds));
+            Assert.That(Assert.Throws<TuningJsonException>(() => SpecJson.Parse("{ \"blinkSeconds\": 0 }", _source)).Item, Is.EqualTo("blinkSeconds"));
+        }
+
+        [Test]
         public void ItemsLeftOutKeepTheirDefaults()
         {
             var spec = SpecJson.Parse("{ \"runSpeed\": 5 }", _source);

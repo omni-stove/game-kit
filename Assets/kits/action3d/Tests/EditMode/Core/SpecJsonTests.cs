@@ -55,7 +55,7 @@ namespace Action3D.Core.Tests
             var spec = SpecJson.Parse(
                 "{ \"jumpHeight\": 2, \"jumpApexSeconds\": 0.5, \"maxHealth\": 5, \"lives\": 4, \"coinsPerHeal\": 8, \"pickupRadius\": 0.75, "
                 + "\"invulnerableSeconds\": 2, \"knockbackSpeed\": 4, \"knockbackHeight\": 0.5, \"knockbackSeconds\": 0.25, "
-                + "\"stompBounceHeight\": 2, \"fallDamage\": 0 }",
+                + "\"stompBounceHeight\": 2, \"fallDamage\": 0, \"blinkSeconds\": 0.25, \"pickupSpinDegreesPerSecond\": -45 }",
                 _source);
 
             Assert.That(spec.MaxHealth, Is.EqualTo(5));
@@ -68,6 +68,8 @@ namespace Action3D.Core.Tests
             Assert.That(spec.KnockbackSeconds, Is.EqualTo(0.25f));
             Assert.That(spec.StompBounceHeight, Is.EqualTo(2f));
             Assert.That(spec.FallDamage, Is.EqualTo(0));
+            Assert.That(spec.BlinkSeconds, Is.EqualTo(0.25f));
+            Assert.That(spec.PickupSpinDegreesPerSecond, Is.EqualTo(-45f));
 
             // 重力 16 で 0.5 と 2 の高さまで上がる速さ。
             Assert.That(spec.KnockbackVerticalSpeed, Is.EqualTo(4f).Within(1e-4f));
@@ -84,6 +86,7 @@ namespace Action3D.Core.Tests
         [TestCase("{ \"knockbackSeconds\": -0.01 }", "knockbackSeconds")]
         [TestCase("{ \"stompBounceHeight\": 0 }", "stompBounceHeight")]
         [TestCase("{ \"fallDamage\": -1 }", "fallDamage")]
+        [TestCase("{ \"blinkSeconds\": 0 }", "blinkSeconds")]
         public void GameRulesJustPastTheEdgesNameTheirItem(string json, string item)
         {
             var e = Assert.Throws<TuningJsonException>(() => SpecJson.Parse(json, _source));

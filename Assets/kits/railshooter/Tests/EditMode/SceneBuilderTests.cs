@@ -84,7 +84,7 @@ namespace RailShooter.Tests
         [TestCase("Assets/../RailShooter.unity")]
         public void BuildingRefusesAScenePathOutsideAssets(string path)
         {
-            Assert.Throws<ArgumentException>(() => SceneBuilder.BuildScene(path, new Files()));
+            Assert.Throws<ArgumentException>(() => SceneBuilder.BuildScene(path, ResourcePaths.NewFiles()));
         }
 
         [Test]
@@ -103,7 +103,7 @@ namespace RailShooter.Tests
         public void TheBuilderReadsTheKitJson()
         {
             var content = SceneBuilder.LoadContent();
-            var view = SceneBuilder.LoadView(new Files());
+            var view = SceneBuilder.LoadView(ResourcePaths.NewFiles());
 
             Assert.That(content.Paths, Is.Not.SameAs(PathCatalog.Default), "the Resources files were found and read");
             Assert.That(content.Stages.Contains(StageCatalog.OpeningId), Is.True);
@@ -148,7 +148,7 @@ namespace RailShooter.Tests
             var paths = new TextAsset(ShortPaths) { name = "short-paths" };
             try
             {
-                var content = SceneBuilder.LoadContent(new Files { Paths = paths });
+                var content = SceneBuilder.LoadContent(ResourcePaths.NewFiles().Set(ResourcePaths.PathsFile, paths));
 
                 Assert.That(content.Paths.Find(StageCatalog.OpeningId).Points, Has.Count.EqualTo(2));
                 Assert.That(content.Spec.MoveSpeed, Is.EqualTo(SceneBuilder.LoadContent().Spec.MoveSpeed), "the tuning still comes from the kit");
@@ -167,14 +167,17 @@ namespace RailShooter.Tests
             var input = new TextAsset(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath).text) { name = "game-input" };
             try
             {
-                var files = new Files { Paths = paths, Stages = stages, InputActions = input };
+                var files = ResourcePaths.NewFiles()
+                    .Set(ResourcePaths.PathsFile, paths)
+                    .Set(ResourcePaths.StagesFile, stages)
+                    .Set(ResourcePaths.InputActionsFile, input);
 
                 var bootstrap = SceneBuilder.PopulateScene(_scene, SceneBuilder.LoadContent(files), SceneBuilder.LoadView(files), files);
 
-                Assert.That(bootstrap.Files.Paths, Is.SameAs(paths));
-                Assert.That(bootstrap.Files.Stages, Is.SameAs(stages));
-                Assert.That(bootstrap.Files.InputActions, Is.SameAs(input));
-                Assert.That(bootstrap.Files.Tuning, Is.Null, "an empty slot reads the kit file in Play");
+                Assert.That(bootstrap.Files[ResourcePaths.PathsFile], Is.SameAs(paths));
+                Assert.That(bootstrap.Files[ResourcePaths.StagesFile], Is.SameAs(stages));
+                Assert.That(bootstrap.Files[ResourcePaths.InputActionsFile], Is.SameAs(input));
+                Assert.That(bootstrap.Files[ResourcePaths.TuningFile], Is.Null, "an empty slot reads the kit file in Play");
                 Assert.That(bootstrap.ResolveInputActions(), Is.SameAs(input));
                 Assert.That(bootstrap.ReadContent(new List<string>()).Stages.Find(StageCatalog.OpeningId).Spawns, Has.Count.EqualTo(1));
             }
@@ -193,7 +196,7 @@ namespace RailShooter.Tests
             var paths = new TextAsset(ShortPaths) { name = "short-paths" };
             try
             {
-                var files = new Files { Paths = paths, Stages = stages };
+                var files = ResourcePaths.NewFiles().Set(ResourcePaths.PathsFile, paths).Set(ResourcePaths.StagesFile, stages);
                 var content = SceneBuilder.LoadContent(files);
                 LogAssert.Expect(LogType.Error, new Regex(Regex.Escape(Log.Tag) + " no stage '" + StageCatalog.OpeningId + "'"));
 
@@ -217,7 +220,7 @@ namespace RailShooter.Tests
             var paths = new TextAsset(ShortPaths) { name = "short-paths" };
             try
             {
-                var files = new Files { Paths = paths, Stages = stages };
+                var files = ResourcePaths.NewFiles().Set(ResourcePaths.PathsFile, paths).Set(ResourcePaths.StagesFile, stages);
                 var content = SceneBuilder.LoadContent(files);
 
                 var bootstrap = SceneBuilder.PopulateScene(_scene, content, ViewSpec.Default, files, " other ");
@@ -242,10 +245,10 @@ namespace RailShooter.Tests
         public void RefusesNoFilesOrNoView()
         {
             Assert.Throws<ArgumentNullException>(() => SceneBuilder.PopulateScene(_scene, Content.Default, ViewSpec.Default, null));
-            Assert.Throws<ArgumentNullException>(() => SceneBuilder.PopulateScene(_scene, Content.Default, null, new Files()));
+            Assert.Throws<ArgumentNullException>(() => SceneBuilder.PopulateScene(_scene, Content.Default, null, ResourcePaths.NewFiles()));
             Assert.Throws<ArgumentNullException>(() => SceneBuilder.BuildScene("Assets/RailShooter/Scenes/Unused.unity", null));
-            Assert.Throws<ArgumentException>(() => SceneBuilder.PopulateScene(_scene, Content.Default, ViewSpec.Default, new Files(), " "));
-            Assert.Throws<ArgumentException>(() => SceneBuilder.BuildScene("Assets/RailShooter/Scenes/Unused.unity", new Files(), null));
+            Assert.Throws<ArgumentException>(() => SceneBuilder.PopulateScene(_scene, Content.Default, ViewSpec.Default, ResourcePaths.NewFiles(), " "));
+            Assert.Throws<ArgumentException>(() => SceneBuilder.BuildScene("Assets/RailShooter/Scenes/Unused.unity", ResourcePaths.NewFiles(), null));
             Assert.That(_scene.rootCount, Is.Zero);
         }
 

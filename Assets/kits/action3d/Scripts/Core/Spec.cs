@@ -38,6 +38,8 @@ namespace Action3D.Core
         public const float DefaultKnockbackSeconds = 0.3f;
         public const float DefaultStompBounceHeight = 1.5f;
         public const int DefaultFallDamage = 1;
+        public const float DefaultBlinkSeconds = HitInvulnerability.DefaultBlinkSeconds;
+        public const float DefaultPickupSpinDegreesPerSecond = 90f;
 
         // Default より先に置くのは、静的な値は書いた順に作られ、Default を作るときに要るため。
         public static readonly JumpArc DefaultJump = new JumpArc(DefaultJumpHeight, DefaultJumpApexSeconds);
@@ -75,7 +77,9 @@ namespace Action3D.Core
             float knockbackHeight = DefaultKnockbackHeight,
             float knockbackSeconds = DefaultKnockbackSeconds,
             float stompBounceHeight = DefaultStompBounceHeight,
-            int fallDamage = DefaultFallDamage)
+            int fallDamage = DefaultFallDamage,
+            float blinkSeconds = DefaultBlinkSeconds,
+            float pickupSpinDegreesPerSecond = DefaultPickupSpinDegreesPerSecond)
         {
             StepsPerSecond = SpecGuard.AtLeast(stepsPerSecond, 1, nameof(stepsPerSecond));
             MaxStepsPerFrame = SpecGuard.AtLeast(maxStepsPerFrame, 1, nameof(maxStepsPerFrame));
@@ -108,6 +112,8 @@ namespace Action3D.Core
             KnockbackSeconds = SpecGuard.NonNegativeFinite(knockbackSeconds, nameof(knockbackSeconds));
             StompBounceHeight = SpecGuard.PositiveFinite(stompBounceHeight, nameof(stompBounceHeight));
             FallDamage = SpecGuard.NonNegative(fallDamage, nameof(fallDamage));
+            BlinkSeconds = SpecGuard.PositiveFinite(blinkSeconds, nameof(blinkSeconds));
+            PickupSpinDegreesPerSecond = SpecGuard.Finite(pickupSpinDegreesPerSecond, nameof(pickupSpinDegreesPerSecond));
 
             DoubleJumpSpeed = Jump.SpeedFor(DoubleJumpHeight, nameof(doubleJumpHeight));
             WallJumpVerticalSpeed = Jump.SpeedFor(WallJumpHeight, nameof(wallJumpHeight));
@@ -204,6 +210,12 @@ namespace Action3D.Core
 
         // ステージの下へ落ちて戻るときに失う体力。0 なら落ちても体力は減らない。
         public int FallDamage { get; }
+
+        // 無敵の間に、自機の見た目を点けている間と消している間のそれぞれの秒。
+        public float BlinkSeconds { get; }
+
+        // 星とコインを Y 軸まわりに回す速さ。置いた物だと見分けやすくする。0 なら回さず、負なら逆に回す。
+        public float PickupSpinDegreesPerSecond { get; }
 
         public float StepSeconds => 1f / StepsPerSecond;
 

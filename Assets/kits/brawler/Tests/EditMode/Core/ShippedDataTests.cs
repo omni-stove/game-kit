@@ -204,6 +204,10 @@ namespace Brawler.Core.Tests
             Assert.That(view.FollowSharpness, Is.EqualTo(expected.FollowSharpness));
             Assert.That(view.HitPulse, Is.EqualTo(expected.HitPulse));
             Assert.That(view.SpecialPulse, Is.EqualTo(expected.SpecialPulse));
+            Assert.That(view.NearClip, Is.EqualTo(expected.NearClip));
+            Assert.That(view.FarClip, Is.EqualTo(expected.FarClip));
+            Assert.That(view.DownTilt, Is.EqualTo(expected.DownTilt));
+            Assert.That(view.LaunchedTilt, Is.EqualTo(expected.LaunchedTilt));
         }
 
         [Test]

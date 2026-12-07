@@ -377,7 +377,7 @@ namespace Brawler.Core
             var player = PlayerFighter;
             var tuning = Content.Tuning;
             var active = player.State == FighterState.Attacking && !player.Move.Grab && player.Move.IsActiveAt(player.MoveFrame);
-            var box = active ? Box.OfMove(player, player.Move) : default;
+            var box = active ? player.Move.HitBox(player) : default;
             foreach (var prop in _props)
             {
                 if (prop.IsBroken)
@@ -396,7 +396,7 @@ namespace Brawler.Core
                     continue;
                 }
 
-                var body = new Box(prop.Spec.X - (tuning.BodyWidth / 2f), prop.Spec.X + (tuning.BodyWidth / 2f), 0f, tuning.BodyHeight);
+                var body = tuning.BodyBox(prop.Spec.X, 0f);
                 if (!box.Overlaps(body))
                 {
                     continue;

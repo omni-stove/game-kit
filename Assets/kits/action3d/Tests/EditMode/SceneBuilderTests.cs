@@ -81,7 +81,7 @@ namespace Action3D.Tests
         [TestCase("Assets//Action3D.unity")]
         public void BuildingRefusesAScenePathOutsideAssetsBeforeOpeningAScene(string path)
         {
-            Assert.Throws<ArgumentException>(() => SceneBuilder.BuildScene(path, new Files()));
+            Assert.Throws<ArgumentException>(() => SceneBuilder.BuildScene(path, ResourcePaths.NewFiles()));
         }
 
         [Test]
@@ -100,7 +100,7 @@ namespace Action3D.Tests
         public void TheBuilderReadsTheKitJson()
         {
             var content = SceneBuilder.LoadContent();
-            var orbit = SceneBuilder.LoadOrbit(new Files());
+            var orbit = SceneBuilder.LoadOrbit(ResourcePaths.NewFiles());
 
             Assert.That(content.World.Hub.Id, Is.EqualTo(WorldSpec.HubId));
             Assert.That(content.World.Stages.Count, Is.EqualTo(4), "stages.json has the hub, meadow, cavern and tower");
@@ -144,7 +144,7 @@ namespace Action3D.Tests
             var camera = new TextAsset(FarCamera) { name = "far-camera" };
             try
             {
-                var files = new Files { Stages = stages, Camera = camera };
+                var files = ResourcePaths.NewFiles().Set(ResourcePaths.StagesFile, stages).Set(ResourcePaths.CameraFile, camera);
                 var content = SceneBuilder.LoadContent(files);
                 var orbit = SceneBuilder.LoadOrbit(files);
 
@@ -170,14 +170,17 @@ namespace Action3D.Tests
             var input = new TextAsset(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath).text) { name = "game-input" };
             try
             {
-                var files = new Files { Stages = stages, Camera = camera, InputActions = input };
+                var files = ResourcePaths.NewFiles()
+                    .Set(ResourcePaths.StagesFile, stages)
+                    .Set(ResourcePaths.CameraFile, camera)
+                    .Set(ResourcePaths.InputActionsFile, input);
 
                 var bootstrap = SceneBuilder.PopulateScene(_scene, SceneBuilder.LoadContent(files), SceneBuilder.LoadOrbit(files), files);
 
-                Assert.That(bootstrap.Files.Stages, Is.SameAs(stages));
-                Assert.That(bootstrap.Files.Camera, Is.SameAs(camera));
-                Assert.That(bootstrap.Files.InputActions, Is.SameAs(input));
-                Assert.That(bootstrap.Files.Tuning, Is.Null, "an empty slot reads the kit file in Play");
+                Assert.That(bootstrap.Files[ResourcePaths.StagesFile], Is.SameAs(stages));
+                Assert.That(bootstrap.Files[ResourcePaths.CameraFile], Is.SameAs(camera));
+                Assert.That(bootstrap.Files[ResourcePaths.InputActionsFile], Is.SameAs(input));
+                Assert.That(bootstrap.Files[ResourcePaths.TuningFile], Is.Null, "an empty slot reads the kit file in Play");
                 Assert.That(bootstrap.ResolveInputActions(), Is.SameAs(input));
                 Assert.That(bootstrap.ReadContent(new List<string>()).World.Hub.Id, Is.EqualTo("only"));
                 Assert.That(bootstrap.ReadOrbit(new List<string>()).Distance, Is.EqualTo(12f));
@@ -194,7 +197,7 @@ namespace Action3D.Tests
         public void RefusesNoFilesOrNoOrbit()
         {
             Assert.Throws<ArgumentNullException>(() => SceneBuilder.PopulateScene(_scene, Content.Default, OrbitSpec.Default, null));
-            Assert.Throws<ArgumentNullException>(() => SceneBuilder.PopulateScene(_scene, Content.Default, null, new Files()));
+            Assert.Throws<ArgumentNullException>(() => SceneBuilder.PopulateScene(_scene, Content.Default, null, ResourcePaths.NewFiles()));
             Assert.Throws<ArgumentNullException>(() => SceneBuilder.BuildScene("Assets/Action3D/Scenes/Unused.unity", null));
             Assert.That(_scene.rootCount, Is.Zero);
         }
@@ -202,7 +205,7 @@ namespace Action3D.Tests
         [Test]
         public void TheKitSceneUsesTheKitSaveSlot()
         {
-            var bootstrap = SceneBuilder.PopulateScene(_scene, Content.Default, OrbitSpec.Default, new Files());
+            var bootstrap = SceneBuilder.PopulateScene(_scene, Content.Default, OrbitSpec.Default, ResourcePaths.NewFiles());
 
             Assert.That(bootstrap.SaveSlot, Is.EqualTo(Game.DefaultSaveSlot));
         }
@@ -210,7 +213,7 @@ namespace Action3D.Tests
         [Test]
         public void AGameSceneKeepsItsOwnSaveSlot()
         {
-            var bootstrap = SceneBuilder.PopulateScene(_scene, Content.Default, OrbitSpec.Default, new Files(), "other-game");
+            var bootstrap = SceneBuilder.PopulateScene(_scene, Content.Default, OrbitSpec.Default, ResourcePaths.NewFiles(), "other-game");
 
             Assert.That(bootstrap.SaveSlot, Is.EqualTo("other-game"));
         }
@@ -220,8 +223,8 @@ namespace Action3D.Tests
         [TestCase(" ")]
         public void RefusesABlankSaveSlotBeforeTouchingTheScene(string slot)
         {
-            Assert.Throws<ArgumentException>(() => SceneBuilder.PopulateScene(_scene, Content.Default, OrbitSpec.Default, new Files(), slot));
-            Assert.Throws<ArgumentException>(() => SceneBuilder.BuildScene("Assets/Action3D/Scenes/Unused.unity", new Files(), slot));
+            Assert.Throws<ArgumentException>(() => SceneBuilder.PopulateScene(_scene, Content.Default, OrbitSpec.Default, ResourcePaths.NewFiles(), slot));
+            Assert.Throws<ArgumentException>(() => SceneBuilder.BuildScene("Assets/Action3D/Scenes/Unused.unity", ResourcePaths.NewFiles(), slot));
             Assert.That(_scene.rootCount, Is.Zero);
         }
 

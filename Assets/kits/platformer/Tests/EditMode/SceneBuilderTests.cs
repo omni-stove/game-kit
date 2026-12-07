@@ -137,7 +137,7 @@ namespace Platformer.Tests
             var center = SideCamera.Center(new Vector2(focus.X, focus.Y), new Vector2(game.Grid.Width, game.Grid.Height), view);
             Assert.That(
                 camera.transform.position,
-                Is.EqualTo(new Vector3(center.x, center.y, -SideCamera.Distance)),
+                Is.EqualTo(new Vector3(center.x, center.y, -content.Spec.CameraDistance)),
                 "the camera already shows the start room around the player");
 
             Assert.That(roots[2].GetComponent<Bootstrap>(), Is.SameAs(bootstrap));
@@ -151,7 +151,7 @@ namespace Platformer.Tests
             var rooms = new TextAsset(Resources.Load<TextAsset>(ResourcePaths.RoomsPath).text) { name = "game-rooms" };
             try
             {
-                var content = SceneBuilder.LoadContent(new Files { Rooms = rooms });
+                var content = SceneBuilder.LoadContent(ResourcePaths.NewFiles().Set(ResourcePaths.RoomsFile, rooms));
 
                 var kit = SceneBuilder.LoadContent();
                 Assert.That(content, Is.Not.SameAs(Content.Default));
@@ -171,13 +171,13 @@ namespace Platformer.Tests
             var input = new TextAsset(Resources.Load<TextAsset>(ResourcePaths.InputActionsPath).text) { name = "game-input" };
             try
             {
-                var files = new Files { Rooms = rooms, InputActions = input };
+                var files = ResourcePaths.NewFiles().Set(ResourcePaths.RoomsFile, rooms).Set(ResourcePaths.InputActionsFile, input);
 
                 var bootstrap = SceneBuilder.PopulateScene(_scene, SceneBuilder.LoadContent(files), files);
 
-                Assert.That(bootstrap.Files.Rooms, Is.SameAs(rooms));
-                Assert.That(bootstrap.Files.InputActions, Is.SameAs(input));
-                Assert.That(bootstrap.Files.Tuning, Is.Null, "an empty slot reads the kit file in Play");
+                Assert.That(bootstrap.Files[ResourcePaths.RoomsFile], Is.SameAs(rooms));
+                Assert.That(bootstrap.Files[ResourcePaths.InputActionsFile], Is.SameAs(input));
+                Assert.That(bootstrap.Files[ResourcePaths.TuningFile], Is.Null, "an empty slot reads the kit file in Play");
                 Assert.That(bootstrap.ResolveInputActions(), Is.SameAs(input));
                 Assert.That(bootstrap.ReadContent(new List<string>()).Map.Rooms, Is.Not.Empty);
             }

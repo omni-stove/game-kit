@@ -24,10 +24,11 @@ namespace Shmup.Samples.Demo.Tests
         {
             var files = DemoSceneBuilder.LoadFiles();
 
-            var assets = new[] { files.Tuning, files.Patterns, files.Enemies, files.Stage, files.InputActions };
+            var assets = ResourcePaths.DataFiles.Select(name => files[name]).ToArray();
+            Assert.That(assets, Has.Length.EqualTo(5));
             Assert.That(assets, Has.All.Not.Null);
             Assert.That(assets, Is.Unique);
-            Assert.That(files.Stage, Is.Not.SameAs(Resources.Load<TextAsset>(ResourcePaths.StagePath)), "the kit files stay where they are");
+            Assert.That(files[ResourcePaths.StageFile], Is.Not.SameAs(Resources.Load<TextAsset>(ResourcePaths.StagePath)), "the kit files stay where they are");
             Assert.That(DemoSceneBuilder.ResourcesFolder, Is.Not.EqualTo(ResourcePaths.Folder));
         }
 

@@ -75,28 +75,33 @@ namespace Action3D.Runtime
         public bool IsReady => Game != null && Controls != null;
 
         // 差し替えの欄に入っている JSON。空の欄は null で、Play ではキットの Resources/Action3D のファイルを読む。
-        public Files Files => new Files
-        {
-            Tuning = _tuning.Asset,
-            Enemies = _enemies.Asset,
-            Stages = _stages.Asset,
-            Camera = _camera.Asset,
-            InputActions = _inputActions.Asset,
-        };
+        public DataFileSet Files => ResourcePaths.NewFiles()
+            .Set(ResourcePaths.TuningFile, _tuning.Asset)
+            .Set(ResourcePaths.EnemiesFile, _enemies.Asset)
+            .Set(ResourcePaths.StagesFile, _stages.Asset)
+            .Set(ResourcePaths.CameraFile, _camera.Asset)
+            .Set(ResourcePaths.InputActionsFile, _inputActions.Asset);
 
         // 読むのは Awake の 1 度だけなので、シーンを組むときに入れる。Play の途中で入れても次に Play するまで使われない。
-        public void Use(Files files)
+        // files は ResourcePaths.DataFiles の名前をすべて持つ組 (ResourcePaths.NewFiles か FilesIn で作る)。
+        public void Use(DataFileSet files)
         {
             if (files == null)
             {
                 throw new ArgumentNullException(nameof(files));
             }
 
-            _tuning = files.Tuning;
-            _enemies = files.Enemies;
-            _stages = files.Stages;
-            _camera = files.Camera;
-            _inputActions = files.InputActions;
+            // 1 つでも名前が欠けていれば、どの欄も替えずに断る。
+            foreach (var name in ResourcePaths.DataFiles)
+            {
+                _ = files[name];
+            }
+
+            _tuning = files[ResourcePaths.TuningFile];
+            _enemies = files[ResourcePaths.EnemiesFile];
+            _stages = files[ResourcePaths.StagesFile];
+            _camera = files[ResourcePaths.CameraFile];
+            _inputActions = files[ResourcePaths.InputActionsFile];
         }
 
         public void Wire(Camera camera)
@@ -131,23 +136,25 @@ namespace Action3D.Runtime
                 problems);
         }
 
-        public static Content LoadContent(Files files, ICollection<string> problems)
+        // 空の欄はキットの Resources/Action3D のファイルで埋めて読む。
+        public static Content LoadContent(DataFileSet files, ICollection<string> problems)
         {
             if (files == null)
             {
                 throw new ArgumentNullException(nameof(files));
             }
 
-            return LoadContent(
-                Resolve(files.Tuning, ResourcePaths.TuningPath),
-                Resolve(files.Enemies, ResourcePaths.EnemiesPath),
-                Resolve(files.Stages, ResourcePaths.StagesPath),
+            var resolved = files.WithResources(ResourcePaths.Folder);
+            return ContentJson.Read(
+                resolved.Source(ResourcePaths.TuningFile, ResourcePaths.Folder),
+                resolved.Source(ResourcePaths.EnemiesFile, ResourcePaths.Folder),
+                resolved.Source(ResourcePaths.StagesFile, ResourcePaths.Folder),
                 problems);
         }
 
         public static Content LoadContentFromResources(ICollection<string> problems)
         {
-            return LoadContent(new Files(), problems);
+            return LoadContent(ResourcePaths.NewFiles(), problems);
         }
 
         public static OrbitSpec LoadOrbit(TextAsset camera, ICollection<string> problems)
@@ -155,14 +162,14 @@ namespace Action3D.Runtime
             return OrbitJson.Read(KitDataPaths.Source(camera, ResourcePaths.CameraPath), problems);
         }
 
-        public static OrbitSpec LoadOrbit(Files files, ICollection<string> problems)
+        public static OrbitSpec LoadOrbit(DataFileSet files, ICollection<string> problems)
         {
             if (files == null)
             {
                 throw new ArgumentNullException(nameof(files));
             }
 
-            return LoadOrbit(Resolve(files.Camera, ResourcePaths.CameraPath), problems);
+            return OrbitJson.Read(files.WithResources(ResourcePaths.Folder).Source(ResourcePaths.CameraFile, ResourcePaths.Folder), problems);
         }
 
         // Awake の外でも同じ読み方を確かめられるよう、差し替えの参照を先に見て空なら Resources を読むところを分ける。

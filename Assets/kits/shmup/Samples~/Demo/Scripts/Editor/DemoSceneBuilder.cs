@@ -8,6 +8,7 @@ using UnityEditor.Compilation;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using DataFileSet = GameKit.Runtime.DataFileSet;
 
 namespace Shmup.Samples.Demo.Editor
 {
@@ -82,15 +83,15 @@ namespace Shmup.Samples.Demo.Editor
         }
 
         // 1 つでも欠けていればキットのファイルで黙って組まれてしまうので、組む前に断る。
-        public static Files LoadFiles()
+        public static DataFileSet LoadFiles()
         {
-            var files = Files.FromResources(ResourcesFolder);
+            var files = ResourcePaths.FilesIn(ResourcesFolder);
             var missing = new List<string>();
-            Check(files.Tuning, ResourcePaths.TuningFile, missing);
-            Check(files.Patterns, ResourcePaths.PatternsFile, missing);
-            Check(files.Enemies, ResourcePaths.EnemiesFile, missing);
-            Check(files.Stage, ResourcePaths.StageFile, missing);
-            Check(files.InputActions, ResourcePaths.InputActionsFile, missing);
+            foreach (var name in files.Names)
+            {
+                Check(files[name], name, missing);
+            }
+
             if (missing.Count > 0)
             {
                 throw new InvalidOperationException(

@@ -94,7 +94,7 @@ namespace Brawler.Tests
         public void RefusesToBuildAtAScenePathOutsideAssets(string path)
         {
             // 保存先は組み始める前に確かめるので、開いているシーンを閉じずに断る。
-            Assert.Throws<ArgumentException>(() => SceneBuilder.BuildScene(path, new Files()));
+            Assert.Throws<ArgumentException>(() => SceneBuilder.BuildScene(path, ResourcePaths.NewFiles()));
             Assert.That(_scene.isLoaded, Is.True);
         }
 
@@ -116,7 +116,7 @@ namespace Brawler.Tests
 
             Assert.That(content, Is.Not.SameAs(Content.Default), "the Resources files were found and read");
             Assert.That(content.Stages.Stages[0].Id, Is.EqualTo("street"));
-            Assert.That(SceneBuilder.LoadView(new Files()).FieldOfView, Is.EqualTo(Bootstrap.LoadView(new Files(), new List<string>()).FieldOfView));
+            Assert.That(SceneBuilder.LoadView(ResourcePaths.NewFiles()).FieldOfView, Is.EqualTo(Bootstrap.LoadView(ResourcePaths.NewFiles(), new List<string>()).FieldOfView));
         }
 
         [Test]
@@ -134,7 +134,7 @@ namespace Brawler.Tests
             Assert.That(bootstrap.Camera, Is.SameAs(roots[1].GetComponent<Camera>()));
             Assert.That(bootstrap.Stage, Is.Null, "the stage is made in Play from the JSON read then");
             Assert.That(bootstrap.StageId, Is.Empty, "the first stage is played");
-            Assert.That(new Object[] { bootstrap.Files.Tuning, bootstrap.Files.Stages, bootstrap.Files.InputActions }, Has.All.Null, "empty slots read the kit files in Play");
+            Assert.That(bootstrap.Files.Names.Select(name => bootstrap.Files[name]), Has.All.Null, "empty slots read the kit files in Play");
         }
 
         [Test]
@@ -143,7 +143,7 @@ namespace Brawler.Tests
             var content = Content.Default;
             var view = ViewSpec.Default;
 
-            var bootstrap = SceneBuilder.PopulateScene(_scene, content, view, new Files(), null);
+            var bootstrap = SceneBuilder.PopulateScene(_scene, content, view, ResourcePaths.NewFiles(), null);
 
             var camera = bootstrap.Camera;
             var x = SceneBuilder.StartCameraX(content, content.Stages.Stages[0].Id, view);
@@ -161,15 +161,18 @@ namespace Brawler.Tests
             var stages = Text("two-stages", TwoStages);
             var view = Text("high-view", HighView);
             var input = Text("game-input", Resources.Load<TextAsset>(ResourcePaths.InputActionsPath).text);
-            var files = new Files { Stages = stages, View = view, InputActions = input };
+            var files = ResourcePaths.NewFiles()
+                .Set(ResourcePaths.StagesFile, stages)
+                .Set(ResourcePaths.ViewFile, view)
+                .Set(ResourcePaths.InputActionsFile, input);
 
             var content = SceneBuilder.LoadContent(files);
             var bootstrap = SceneBuilder.PopulateScene(_scene, content, SceneBuilder.LoadView(files), files, " pier ");
 
             Assert.That(content.Stages.Stages.Select(s => s.Id), Is.EqualTo(new[] { "alley", "pier" }));
-            Assert.That(bootstrap.Files.Stages, Is.SameAs(stages));
-            Assert.That(bootstrap.Files.View, Is.SameAs(view));
-            Assert.That(bootstrap.Files.Tuning, Is.Null, "an empty slot reads the kit file in Play");
+            Assert.That(bootstrap.Files[ResourcePaths.StagesFile], Is.SameAs(stages));
+            Assert.That(bootstrap.Files[ResourcePaths.ViewFile], Is.SameAs(view));
+            Assert.That(bootstrap.Files[ResourcePaths.TuningFile], Is.Null, "an empty slot reads the kit file in Play");
             Assert.That(bootstrap.ResolveInputActions(), Is.SameAs(input));
             Assert.That(bootstrap.StageId, Is.EqualTo("pier"));
             var problems = new List<string>();
@@ -182,7 +185,7 @@ namespace Brawler.Tests
         public void RefusesNoFilesOrNoView()
         {
             Assert.Throws<ArgumentNullException>(() => SceneBuilder.PopulateScene(_scene, Content.Default, ViewSpec.Default, null, null));
-            Assert.Throws<ArgumentNullException>(() => SceneBuilder.PopulateScene(_scene, Content.Default, null, new Files(), null));
+            Assert.Throws<ArgumentNullException>(() => SceneBuilder.PopulateScene(_scene, Content.Default, null, ResourcePaths.NewFiles(), null));
             Assert.Throws<ArgumentNullException>(() => SceneBuilder.BuildScene("Assets/Brawler/Scenes/Unused.unity", null));
             Assert.That(_scene.rootCount, Is.Zero);
         }

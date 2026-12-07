@@ -58,8 +58,8 @@ namespace Brawler.Runtime
         private readonly ButtonLatch _presses = new ButtonLatch();
         private InputFrame _input;
         private Stage _stage;
+        private CameraRig _rig;
         private AudioSource _audio;
-        private float _cameraX;
 
         public event Action<Game> GameStarted;
 
@@ -80,6 +80,9 @@ namespace Brawler.Runtime
 
         public Camera Camera => _camera;
 
+        // 自機を追ってカメラを置く。Awake でカメラに付ける。
+        public CameraRig Rig => _rig;
+
         public ScreenEffects ScreenEffects => _screenEffects;
 
         public Look Look => _look;
@@ -91,15 +94,13 @@ namespace Brawler.Runtime
         public bool IsReady => Game != null && Controls != null && _stage != null;
 
         // 差し替えの欄に入っている JSON。空の欄は null で、Play ではキットの Resources/Brawler のファイルを読む。
-        public Files Files => new Files
-        {
-            Tuning = _tuning.Asset,
-            Moves = _moves.Asset,
-            Enemies = _enemies.Asset,
-            Stages = _stages.Asset,
-            View = _view.Asset,
-            InputActions = _inputActions.Asset,
-        };
+        public DataFileSet Files => ResourcePaths.NewFiles()
+            .Set(ResourcePaths.TuningFile, _tuning.Asset)
+            .Set(ResourcePaths.MovesFile, _moves.Asset)
+            .Set(ResourcePaths.EnemiesFile, _enemies.Asset)
+            .Set(ResourcePaths.StagesFile, _stages.Asset)
+            .Set(ResourcePaths.ViewFile, _view.Asset)
+            .Set(ResourcePaths.InputActionsFile, _inputActions.Asset);
 
         public void Wire(Camera camera)
         {
@@ -107,19 +108,26 @@ namespace Brawler.Runtime
         }
 
         // 読むのは Awake の 1 度だけなので、シーンを組むときに入れる。Play の途中で入れても次に Play するまで使われない。
-        public void Use(Files files)
+        // files は ResourcePaths.DataFiles の名前をすべて持つ組 (ResourcePaths.NewFiles か FilesIn で作る)。
+        public void Use(DataFileSet files)
         {
             if (files == null)
             {
                 throw new ArgumentNullException(nameof(files));
             }
 
-            _tuning = files.Tuning;
-            _moves = files.Moves;
-            _enemies = files.Enemies;
-            _stages = files.Stages;
-            _view = files.View;
-            _inputActions = files.InputActions;
+            // 1 つでも名前が欠けていれば、どの欄も替えずに断る。
+            foreach (var name in ResourcePaths.DataFiles)
+            {
+                _ = files[name];
+            }
+
+            _tuning = files[ResourcePaths.TuningFile];
+            _moves = files[ResourcePaths.MovesFile];
+            _enemies = files[ResourcePaths.EnemiesFile];
+            _stages = files[ResourcePaths.StagesFile];
+            _view = files[ResourcePaths.ViewFile];
+            _inputActions = files[ResourcePaths.InputActionsFile];
         }
 
         public void UseStage(string stageId)
@@ -140,32 +148,34 @@ namespace Brawler.Runtime
 
         public static Content LoadContentFromResources(ICollection<string> problems)
         {
-            return LoadContent(new Files(), problems);
+            return LoadContent(ResourcePaths.NewFiles(), problems);
         }
 
-        public static Content LoadContent(Files files, ICollection<string> problems)
+        // 空の欄はキットの Resources/Brawler のファイルで埋めて読む。
+        public static Content LoadContent(DataFileSet files, ICollection<string> problems)
         {
             if (files == null)
             {
                 throw new ArgumentNullException(nameof(files));
             }
 
-            return LoadContent(
-                Resolve(files.Tuning, ResourcePaths.TuningPath),
-                Resolve(files.Moves, ResourcePaths.MovesPath),
-                Resolve(files.Enemies, ResourcePaths.EnemiesPath),
-                Resolve(files.Stages, ResourcePaths.StagesPath),
+            var resolved = files.WithResources(ResourcePaths.Folder);
+            return ContentJson.Read(
+                resolved.Source(ResourcePaths.TuningFile, ResourcePaths.Folder),
+                resolved.Source(ResourcePaths.MovesFile, ResourcePaths.Folder),
+                resolved.Source(ResourcePaths.EnemiesFile, ResourcePaths.Folder),
+                resolved.Source(ResourcePaths.StagesFile, ResourcePaths.Folder),
                 problems);
         }
 
-        public static ViewSpec LoadView(Files files, ICollection<string> problems)
+        public static ViewSpec LoadView(DataFileSet files, ICollection<string> problems)
         {
             if (files == null)
             {
                 throw new ArgumentNullException(nameof(files));
             }
 
-            var source = KitDataPaths.Source(Resolve(files.View, ResourcePaths.ViewPath), ResourcePaths.ViewPath);
+            var source = files.WithResources(ResourcePaths.Folder).Source(ResourcePaths.ViewFile, ResourcePaths.Folder);
             return ViewJson.Read(source.Text, source.Name, problems);
         }
 
@@ -262,15 +272,10 @@ namespace Brawler.Runtime
                 Destroy(_stage.gameObject);
             }
 
-            _stage = Stage.Create(Game, _look, View.HealthBar);
-            _cameraX = BeltCamera.TargetX(Game, View, Aspect());
+            _stage = Stage.Create(Game, _look, View);
+            FollowPlayer();
             Debug.Log(Log.Started(stage.Id, stage.Sections.Count, Game.Lives), this);
             GameStarted?.Invoke(Game);
-        }
-
-        private static TextAsset Resolve(TextAsset asset, string resourcePath)
-        {
-            return new AssetOverride<TextAsset>(asset).Resolve(() => Resources.Load<TextAsset>(resourcePath));
         }
 
         private void Awake()
@@ -370,6 +375,7 @@ namespace Brawler.Runtime
             _stage.Sync(Game);
         }
 
+        // 置き場所は CameraRig が LateUpdate で決めるので、ここでは透視と描く奥行きだけを合わせる。
         private void LateUpdate()
         {
             if (!IsReady || _camera == null)
@@ -377,8 +383,22 @@ namespace Brawler.Runtime
                 return;
             }
 
-            _cameraX = View.Follow(_cameraX, BeltCamera.TargetX(Game, View, Aspect()), Time.deltaTime);
-            BeltCamera.Frame(_camera, View, _cameraX, Content.Tuning.LaneDepth);
+            BeltCamera.Lens(_camera, View);
+        }
+
+        // 区画の中で映す範囲の真ん中を追わせ、始めの位置へすぐ置く。Game を作り直したときに、新しい Game の自機へ付け直す。
+        private void FollowPlayer()
+        {
+            if (_rig == null)
+            {
+                return;
+            }
+
+            // 帯を横から映すカメラを、速さで寄せたり傾けたりしないよう、手触りには止まっている入力を渡す。
+            _rig.Follow(
+                () => BeltCamera.Focus(BeltCamera.TargetX(Game, View, Aspect()), View, Content.Tuning.LaneDepth).ToNumerics(),
+                () => default(CameraFeelInput));
+            _rig.Snap();
         }
 
         private float Aspect()
@@ -424,6 +444,18 @@ namespace Brawler.Runtime
                 _camera.clearFlags = CameraClearFlags.SolidColor;
                 _camera.backgroundColor = Color.black;
             }
+
+            _rig = _camera.GetComponent<CameraRig>();
+            if (_rig == null)
+            {
+                _rig = _camera.gameObject.AddComponent<CameraRig>();
+            }
+
+            _rig.TargetCamera = _camera;
+            _rig.UseFollow(View.CameraFollow);
+            _rig.BaseFov = View.FieldOfView;
+            _rig.Offset = BeltCamera.Offset(View);
+            BeltCamera.Lens(_camera, View);
 
             if (_screenEffects == null)
             {

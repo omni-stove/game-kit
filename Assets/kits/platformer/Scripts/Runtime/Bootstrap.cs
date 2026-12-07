@@ -41,6 +41,7 @@ namespace Platformer.Runtime
         private int _seed;
 
         private Stage _stage;
+        private CameraRig _rig;
         private AudioSource _audio;
         // GameKit.Core を using しないのは、Platformer.Core の AbilitySpec と同じ名前の型があり、どちらか決まらなくなるため。
         private readonly GameKit.Core.ButtonLatch _presses = new GameKit.Core.ButtonLatch();
@@ -60,6 +61,9 @@ namespace Platformer.Runtime
 
         public Camera Camera => _camera;
 
+        // 自機を追ってカメラを置く。Awake でカメラに付ける。
+        public CameraRig Rig => _rig;
+
         public Look Look => _look;
 
         public Sounds Sounds => _sounds;
@@ -67,15 +71,13 @@ namespace Platformer.Runtime
         public bool IsReady => Game != null && Controls != null && _stage != null;
 
         // 差し替えの欄に入っている JSON。空の欄は null で、Play ではキットの Resources/Platformer のファイルを読む。
-        public Files Files => new Files
-        {
-            Tuning = _tuning.Asset,
-            Abilities = _abilities.Asset,
-            Enemies = _enemies.Asset,
-            Behaviors = _behaviors.Asset,
-            Rooms = _rooms.Asset,
-            InputActions = _inputActions.Asset,
-        };
+        public DataFileSet Files => ResourcePaths.NewFiles()
+            .Set(ResourcePaths.TuningFile, _tuning.Asset)
+            .Set(ResourcePaths.AbilitiesFile, _abilities.Asset)
+            .Set(ResourcePaths.EnemiesFile, _enemies.Asset)
+            .Set(ResourcePaths.BehaviorsFile, _behaviors.Asset)
+            .Set(ResourcePaths.RoomsFile, _rooms.Asset)
+            .Set(ResourcePaths.InputActionsFile, _inputActions.Asset);
 
         public void Wire(Camera camera)
         {
@@ -83,19 +85,26 @@ namespace Platformer.Runtime
         }
 
         // 読むのは Awake の 1 度だけなので、シーンを組むときに入れる。Play の途中で入れても次に Play するまで使われない。
-        public void Use(Files files)
+        // files は ResourcePaths.DataFiles の名前をすべて持つ組 (ResourcePaths.NewFiles か FilesIn で作る)。
+        public void Use(DataFileSet files)
         {
             if (files == null)
             {
                 throw new ArgumentNullException(nameof(files));
             }
 
-            _tuning = files.Tuning;
-            _abilities = files.Abilities;
-            _enemies = files.Enemies;
-            _behaviors = files.Behaviors;
-            _rooms = files.Rooms;
-            _inputActions = files.InputActions;
+            // 1 つでも名前が欠けていれば、どの欄も替えずに断る。
+            foreach (var name in ResourcePaths.DataFiles)
+            {
+                _ = files[name];
+            }
+
+            _tuning = files[ResourcePaths.TuningFile];
+            _abilities = files[ResourcePaths.AbilitiesFile];
+            _enemies = files[ResourcePaths.EnemiesFile];
+            _behaviors = files[ResourcePaths.BehaviorsFile];
+            _rooms = files[ResourcePaths.RoomsFile];
+            _inputActions = files[ResourcePaths.InputActionsFile];
         }
 
         // シーンの組み立てと Play で同じ読み方をするよう、読む元を差し替えの参照か Resources から決めるところまでをここに置く。
@@ -113,22 +122,24 @@ namespace Platformer.Runtime
 
         public static Content LoadContentFromResources(ICollection<string> problems)
         {
-            return LoadContent(new Files(), problems);
+            return LoadContent(ResourcePaths.NewFiles(), problems);
         }
 
-        public static Content LoadContent(Files files, ICollection<string> problems)
+        // 空の欄はキットの Resources/Platformer のファイルで埋めて読む。
+        public static Content LoadContent(DataFileSet files, ICollection<string> problems)
         {
             if (files == null)
             {
                 throw new ArgumentNullException(nameof(files));
             }
 
-            return LoadContent(
-                new AssetOverride<TextAsset>(files.Tuning).Resolve(() => Resources.Load<TextAsset>(ResourcePaths.TuningPath)),
-                new AssetOverride<TextAsset>(files.Abilities).Resolve(() => Resources.Load<TextAsset>(ResourcePaths.AbilitiesPath)),
-                new AssetOverride<TextAsset>(files.Enemies).Resolve(() => Resources.Load<TextAsset>(ResourcePaths.EnemiesPath)),
-                new AssetOverride<TextAsset>(files.Behaviors).Resolve(() => Resources.Load<TextAsset>(ResourcePaths.BehaviorsPath)),
-                new AssetOverride<TextAsset>(files.Rooms).Resolve(() => Resources.Load<TextAsset>(ResourcePaths.RoomsPath)),
+            var resolved = files.WithResources(ResourcePaths.Folder);
+            return ContentJson.Read(
+                resolved.Source(ResourcePaths.TuningFile, ResourcePaths.Folder),
+                resolved.Source(ResourcePaths.AbilitiesFile, ResourcePaths.Folder),
+                resolved.Source(ResourcePaths.EnemiesFile, ResourcePaths.Folder),
+                resolved.Source(ResourcePaths.BehaviorsFile, ResourcePaths.Folder),
+                resolved.Source(ResourcePaths.RoomsFile, ResourcePaths.Folder),
                 problems);
         }
 
@@ -167,6 +178,7 @@ namespace Platformer.Runtime
                 _stage.Sync(Game);
             }
 
+            FollowPlayer();
             GameStarted?.Invoke(Game);
         }
 
@@ -182,6 +194,7 @@ namespace Platformer.Runtime
             Game.Continue();
             ResetSteps();
             _stage?.Sync(Game);
+            SnapCamera();
         }
 
         private static void OnLogged(string line) => Debug.Log(line);
@@ -286,6 +299,7 @@ namespace Platformer.Runtime
             _stage.Sync(Game);
         }
 
+        // 置き場所は CameraRig が LateUpdate で決めるので、ここでは正射影の大きさと奥行きだけを合わせる。
         private void LateUpdate()
         {
             if (!IsReady || _camera == null)
@@ -293,26 +307,67 @@ namespace Platformer.Runtime
                 return;
             }
 
-            var focus = Game.Player.Body.Box.Center;
-            SideCamera.Frame(_camera, new Vector2(focus.X, focus.Y), new Vector2(Game.Grid.Width, Game.Grid.Height), Content.Spec.CameraHeight);
+            SideCamera.Lens(_camera, Content.Spec.CameraHeight, Content.Spec.CameraDistance);
         }
 
         private void EnsureCamera()
         {
-            if (_camera != null)
+            if (_camera == null)
+            {
+                _camera = Camera.main;
+            }
+
+            if (_camera == null)
+            {
+                _camera = new GameObject("Camera").AddComponent<Camera>();
+                _camera.clearFlags = CameraClearFlags.SolidColor;
+                _camera.backgroundColor = Color.black;
+            }
+
+            _rig = _camera.GetComponent<CameraRig>();
+            if (_rig == null)
+            {
+                _rig = _camera.gameObject.AddComponent<CameraRig>();
+            }
+
+            _rig.TargetCamera = _camera;
+            SideCamera.Lens(_camera, Content.Spec.CameraHeight, Content.Spec.CameraDistance);
+        }
+
+        // 部屋の中で映す範囲の真ん中を追わせる。Game を作り直したときに、新しい Game の自機へ付け直す。
+        private void FollowPlayer()
+        {
+            if (_rig == null)
             {
                 return;
             }
 
-            _camera = Camera.main;
-            if (_camera != null)
-            {
-                return;
-            }
+            _rig.Offset = SideCamera.Offset(Content.Spec.CameraDistance);
 
-            _camera = new GameObject("Camera").AddComponent<Camera>();
-            _camera.clearFlags = CameraClearFlags.SolidColor;
-            _camera.backgroundColor = Color.black;
+            // 先読みを付けると、部屋の端で止めた点より先へカメラが進んで部屋の外を映す。遅れの上限も、部屋を移る間の流れを引き寄せないよう外す。
+            _rig.UseFollow(new GameKit.Core.CameraFollowSpec(
+                lookaheadSeconds: 0f,
+                lookaheadMaxDistance: 0f,
+                maxLagDistance: float.MaxValue));
+
+            // 横から映すカメラを、速さで寄せたり傾けたりしないよう、手触りには止まっている入力を渡す。
+            _rig.Follow(() => CameraFocus().ToNumerics(), () => default(GameKit.Core.CameraFeelInput));
+            SnapCamera();
+        }
+
+        private Vector3 CameraFocus()
+        {
+            var focus = Game.Player.Body.Box.Center;
+            return SideCamera.Focus(new Vector2(focus.X, focus.Y), new Vector2(Game.Grid.Width, Game.Grid.Height), Content.Spec.CameraHeight, _camera.aspect);
+        }
+
+        // 部屋は原点に組み直すので、追従の遅れを残すと前の部屋の位置から流れて見える。部屋に入ったら今の部屋へ置き直す。
+        private void SnapCamera()
+        {
+            if (_rig != null && Game != null)
+            {
+                _rig.Snap();
+            }
         }
 
         private void Subscribe(Game game)
@@ -341,7 +396,11 @@ namespace Platformer.Runtime
             game.Ended -= OnEnded;
         }
 
-        private void OnRoomEntered(RoomSpec room, string exitId) => _sounds.RoomEntered.Play(_audio);
+        private void OnRoomEntered(RoomSpec room, string exitId)
+        {
+            _sounds.RoomEntered.Play(_audio);
+            SnapCamera();
+        }
 
         private void OnAbilityGained(AbilitySpec ability, PickupSpec pickup) => _sounds.AbilityGained.Play(_audio);
 

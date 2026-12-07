@@ -7,6 +7,7 @@ namespace GameKit.Core.Tests
             new[]
             {
                 typeof(ISaveStorage),
+                typeof(SaveText),
                 typeof(BackupSaveStorage),
                 typeof(BackupSaveSpec),
                 typeof(BackupSaveJson),
@@ -26,6 +27,7 @@ namespace GameKit.Core.Tests
             new[]
             {
                 typeof(ISaveStorage),
+                typeof(SaveText),
                 typeof(BackupSaveStorage),
                 typeof(BackupSaveSpec),
                 typeof(BackupSaveJson),

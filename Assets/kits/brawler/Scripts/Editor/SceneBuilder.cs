@@ -8,6 +8,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using DataFileSet = GameKit.Runtime.DataFileSet;
 
 namespace Brawler.Editor
 {
@@ -64,10 +65,10 @@ namespace Brawler.Editor
 
         public static Content LoadContent()
         {
-            return LoadContent(new Files());
+            return LoadContent(ResourcePaths.NewFiles());
         }
 
-        public static Content LoadContent(Files files)
+        public static Content LoadContent(DataFileSet files)
         {
             var problems = new List<string>();
             var content = Bootstrap.LoadContent(files, problems);
@@ -75,7 +76,7 @@ namespace Brawler.Editor
             return content;
         }
 
-        public static ViewSpec LoadView(Files files)
+        public static ViewSpec LoadView(DataFileSet files)
         {
             var problems = new List<string>();
             var view = Bootstrap.LoadView(files, problems);
@@ -85,16 +86,16 @@ namespace Brawler.Editor
 
         public static Scene BuildScene(string path)
         {
-            return BuildScene(path, new Files());
+            return BuildScene(path, ResourcePaths.NewFiles());
         }
 
-        public static Scene BuildScene(string path, Files files)
+        public static Scene BuildScene(string path, DataFileSet files)
         {
             return BuildScene(path, files, null);
         }
 
         // ゲームの JSON をブートストラップの差し替えの欄に入れて組む。Play で同じファイルを読み直すので、カメラの枠と遊ぶ中身が揃う。
-        public static Scene BuildScene(string path, Files files, string stageId)
+        public static Scene BuildScene(string path, DataFileSet files, string stageId)
         {
             GameKit.Editor.ScenePathArgument.Validate(path);
             if (files == null)
@@ -112,11 +113,11 @@ namespace Brawler.Editor
 
         public static Bootstrap PopulateScene(Scene scene, Content content)
         {
-            return PopulateScene(scene, content, ViewSpec.Default, new Files(), null);
+            return PopulateScene(scene, content, ViewSpec.Default, ResourcePaths.NewFiles(), null);
         }
 
         // 道や敵 (Stage) をシーンに置かないのは、ブートストラップが Play の度に読み直した内容から作り直し、置いたものを拾う欄を持たないため。
-        public static Bootstrap PopulateScene(Scene scene, Content content, ViewSpec view, Files files, string stageId)
+        public static Bootstrap PopulateScene(Scene scene, Content content, ViewSpec view, DataFileSet files, string stageId)
         {
             if (files == null)
             {

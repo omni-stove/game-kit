@@ -28,6 +28,11 @@ namespace Action3D.Tests
 
         public static Content Content()
         {
+            return Content(Spec.Default);
+        }
+
+        public static Content Content(Spec spec)
+        {
             var hub = new StageSpec(
                 HubId,
                 Vector3.Zero,
@@ -43,7 +48,7 @@ namespace Action3D.Tests
                 },
                 doors: new[] { new DoorSpec("door.self", HubId, 1, DoorArea) },
                 visualId: StageVisualId);
-            return new Content(Spec.Default, EnemyCatalog.Default, new WorldSpec(HubId, new[] { hub }));
+            return new Content(spec, EnemyCatalog.Default, new WorldSpec(HubId, new[] { hub }));
         }
 
         // 足元を置いて 1 刻みぶん進める。コインや星に体を重ねるのに使う。
