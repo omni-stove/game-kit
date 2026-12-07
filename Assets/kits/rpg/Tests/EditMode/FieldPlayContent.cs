@@ -11,7 +11,7 @@ namespace Rpg.Tests
     //   #C.SE.T#                 =,,,,,,,,#   , は出会いのある草地 (plains)
     //   #......#                 ##########
     //   #.@...e=   @ は開始位置 (2, 3)、e は入口 east、= は出口
-    //   #.t..G.#   C は宝箱、S は看板、E は長老、T は立て札、t は罠、G は見張り
+    //   #.t..G.#   C は宝箱、S は看板、E は長老、T は行き先を選ばせる立て札、t は罠、G は見張り
     //   ########
     internal static class FieldPlayContent
     {
@@ -114,7 +114,7 @@ namespace Rpg.Tests
       ],
       ""things"": [
         { ""id"": ""sign"", ""x"": 3, ""y"": 1, ""scriptId"": ""sign"", ""solid"": true },
-        { ""id"": ""post"", ""x"": 6, ""y"": 1, ""scriptId"": ""sign"", ""solid"": true },
+        { ""id"": ""post"", ""x"": 6, ""y"": 1, ""scriptId"": ""post-ask"", ""solid"": true },
         { ""id"": ""trap"", ""x"": 2, ""y"": 4, ""scriptId"": ""trap"", ""trigger"": ""Step"" }
       ],
       ""chests"": [
@@ -151,6 +151,22 @@ namespace Rpg.Tests
       ]
     },
     { ""id"": ""sign"", ""commands"": [{ ""type"": ""line"", ""lineKey"": ""sign.read"" }] },
+    {
+      ""id"": ""post-ask"",
+      ""commands"": [
+        { ""type"": ""line"", ""lineKey"": ""post.ask"" },
+        { ""type"": ""choice"", ""options"": [
+          { ""lineKey"": ""post.east"", ""to"": ""east"" },
+          { ""lineKey"": ""post.west"", ""to"": ""west"" },
+          { ""lineKey"": ""post.stay"", ""to"": ""stay"" }
+        ] },
+        { ""label"": ""east"", ""type"": ""line"", ""lineKey"": ""post.went-east"" },
+        { ""type"": ""end"" },
+        { ""label"": ""west"", ""type"": ""line"", ""lineKey"": ""post.went-west"" },
+        { ""type"": ""end"" },
+        { ""label"": ""stay"", ""type"": ""line"", ""lineKey"": ""post.stayed"" }
+      ]
+    },
     { ""id"": ""trap"", ""commands"": [{ ""type"": ""line"", ""lineKey"": ""trap.sprung"" }] }
   ]
 }";

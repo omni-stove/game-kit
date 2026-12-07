@@ -116,10 +116,10 @@ namespace Rpg.Core
             return Tag + " event '" + scriptId + "' ended";
         }
 
-        public static string ChoiceNotShown(string scriptId, int count)
+        // index は見せた選択肢の中の番号 (0 から)
+        public static string Chose(string scriptId, int index, string lineKey)
         {
-            return Tag + " event '" + scriptId + "' shows " + Number(count)
-                + " choices, which the field does not show; choosing the first (show them in the game's UI to let the player choose)";
+            return Tag + " event '" + scriptId + "' chose option " + Number(index) + " '" + lineKey + "'";
         }
 
         public static string ChestOpened(string mapId, string chestId, int money)

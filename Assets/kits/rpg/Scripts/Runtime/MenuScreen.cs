@@ -22,7 +22,7 @@ namespace Rpg.Runtime
         [SerializeField, Tooltip("メニューの画面の部品の Prefab (MenuView を持つ)。空ならキットの仮の部品を OnGUI で描く")]
         private AssetOverride<MenuView> _viewPrefab;
 
-        private readonly List<ScreenRow> _rows = new List<ScreenRow>();
+        private readonly List<ListMenuRow> _rows = new List<ListMenuRow>();
         private readonly List<string> _rowIds = new List<string>();
         private AudioSource _audio;
         private MenuView _view;
@@ -60,7 +60,7 @@ namespace Rpg.Runtime
         // 一覧の行ごとの Id。項目の種類・仲間・スロット・品の Id のどれか。装備の候補の「外す」は空
         public IReadOnlyList<string> RowIds => _rowIds;
 
-        public IReadOnlyList<ScreenRow> Rows => _rows;
+        public IReadOnlyList<ListMenuRow> Rows => _rows;
 
         public string SelectedId => Selected >= 0 && Selected < _rowIds.Count ? _rowIds[Selected] : string.Empty;
 

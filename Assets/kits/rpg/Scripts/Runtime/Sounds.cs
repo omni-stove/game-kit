@@ -18,6 +18,12 @@ namespace Rpg.Runtime
         [SerializeField, Tooltip("台詞を送ったときの音")]
         private AssetOverride<AudioClip> _advance;
 
+        [SerializeField, Tooltip("イベントの選択肢で指す物を動かしたときの音")]
+        private AssetOverride<AudioClip> _cursor;
+
+        [SerializeField, Tooltip("イベントの選択肢を選んだときの音")]
+        private AssetOverride<AudioClip> _choose;
+
         [SerializeField, Tooltip("宝箱を開けたときの音")]
         private AssetOverride<AudioClip> _chest;
 
@@ -42,11 +48,15 @@ namespace Rpg.Runtime
             AudioClip chest = null,
             AudioClip encounter = null,
             AudioClip music = null,
-            IEnumerable<LookEntry<AudioClip>> mapMusic = null)
+            IEnumerable<LookEntry<AudioClip>> mapMusic = null,
+            AudioClip cursor = null,
+            AudioClip choose = null)
         {
             _footstep = footstep;
             _bump = bump;
             _advance = advance;
+            _cursor = cursor;
+            _choose = choose;
             _chest = chest;
             _encounter = encounter;
             _music = music;
@@ -58,6 +68,10 @@ namespace Rpg.Runtime
         public AssetOverride<AudioClip> Bump => _bump;
 
         public AssetOverride<AudioClip> Advance => _advance;
+
+        public AssetOverride<AudioClip> Cursor => _cursor;
+
+        public AssetOverride<AudioClip> Choose => _choose;
 
         public AssetOverride<AudioClip> Chest => _chest;
 

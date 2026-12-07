@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Adv.Runtime;
+using GameKit.Runtime;
 using NUnit.Framework;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -107,19 +108,19 @@ namespace Adv.Tests
         public void TheMenuMovesBetweenPlacesAndAsksAboutATopic()
         {
             _bootstrap.Begin(TestTrial.Read());
-            var menu = (StandInMenuView)_bootstrap.MenuView;
+            var menu = (StandInListMenuView)_bootstrap.MenuView;
 
             _bootstrap.Tick(NovelCommand.Menu, 0f);
 
             Assert.That(_bootstrap.Menu, Is.EqualTo(Bootstrap.MenuKind.Commands));
             Assert.That(menu.IsVisible, Is.True);
             Assert.That(menu.Title, Is.EqualTo("place.cellar"));
-            Assert.That(menu.Rows, Is.EqualTo(new[] { ScreenKeys.DefaultMove, ScreenKeys.DefaultTalk }), "no evidence is held yet");
+            Assert.That(menu.Labels, Is.EqualTo(new[] { ScreenKeys.DefaultMove, ScreenKeys.DefaultTalk }), "no evidence is held yet");
 
             _bootstrap.Tick(NovelCommand.Advance, 0f);
             Assert.That(_bootstrap.Menu, Is.EqualTo(Bootstrap.MenuKind.Places));
             Assert.That(menu.Title, Is.EqualTo(ScreenKeys.DefaultMove));
-            Assert.That(menu.Rows, Is.EqualTo(new[] { "place.hall" }), "the place the detective is in is not offered");
+            Assert.That(menu.Labels, Is.EqualTo(new[] { "place.hall" }), "the place the detective is in is not offered");
 
             _bootstrap.Tick(NovelCommand.Cancel, 0f);
             Assert.That(_bootstrap.Menu, Is.EqualTo(Bootstrap.MenuKind.Commands), "cancelling goes back one list");
@@ -140,7 +141,7 @@ namespace Adv.Tests
             Assert.That(_bootstrap.Script, Is.Null, "there is nothing to examine in the hall");
 
             _bootstrap.Tick(NovelCommand.Menu, 0f);
-            Assert.That(menu.Rows, Is.EqualTo(new[] { ScreenKeys.DefaultMove }), "nobody is in the hall");
+            Assert.That(menu.Labels, Is.EqualTo(new[] { ScreenKeys.DefaultMove }), "nobody is in the hall");
             _bootstrap.Tick(NovelCommand.Advance, 0f);
             _bootstrap.Tick(NovelCommand.Advance, 0f);
             Assert.That(_bootstrap.Stage.PlaceId, Is.EqualTo("cellar"));
@@ -149,11 +150,11 @@ namespace Adv.Tests
             _bootstrap.Tick(NovelCommand.Down, 0f);
             _bootstrap.Tick(NovelCommand.Advance, 0f);
             Assert.That(_bootstrap.Menu, Is.EqualTo(Bootstrap.MenuKind.People));
-            Assert.That(menu.Rows, Is.EqualTo(new[] { "character.witness" }));
+            Assert.That(menu.Labels, Is.EqualTo(new[] { "character.witness" }));
             _bootstrap.Tick(NovelCommand.Advance, 0f);
             Assert.That(_bootstrap.Menu, Is.EqualTo(Bootstrap.MenuKind.Topics));
             Assert.That(menu.Title, Is.EqualTo("character.witness"));
-            Assert.That(menu.Rows, Is.EqualTo(new[] { "topic.alibi" }));
+            Assert.That(menu.Labels, Is.EqualTo(new[] { "topic.alibi" }));
 
             _bootstrap.Tick(NovelCommand.Advance, 0f);
 
@@ -178,10 +179,10 @@ namespace Adv.Tests
             Examine(1);
             _bootstrap.Tick(NovelCommand.Present, 0f);
 
-            var menu = (StandInMenuView)_bootstrap.MenuView;
+            var menu = (StandInListMenuView)_bootstrap.MenuView;
             Assert.That(_bootstrap.Menu, Is.EqualTo(Bootstrap.MenuKind.Evidence));
             Assert.That(menu.Title, Is.EqualTo(ScreenKeys.DefaultEvidence));
-            Assert.That(menu.Rows, Is.EqualTo(new[] { "evidence.letter" }));
+            Assert.That(menu.Labels, Is.EqualTo(new[] { "evidence.letter" }));
             Assert.That(menu.Detail, Is.EqualTo("evidence.letter.description"));
 
             _bootstrap.Tick(NovelCommand.Advance, 0f);
@@ -198,7 +199,7 @@ namespace Adv.Tests
 
             _bootstrap.Tick(NovelCommand.Menu, 0f);
 
-            Assert.That(((StandInMenuView)_bootstrap.MenuView).Rows, Is.EqualTo(new[] { "game.move", ScreenKeys.DefaultTalk }), "an empty key falls back to the default");
+            Assert.That(((StandInListMenuView)_bootstrap.MenuView).Labels, Is.EqualTo(new[] { "game.move", ScreenKeys.DefaultTalk }), "an empty key falls back to the default");
         }
 
         [Test]
@@ -265,13 +266,13 @@ namespace Adv.Tests
         {
             StartTrial();
             var view = (StandInConfrontationView)_bootstrap.ConfrontationView;
-            var menu = (StandInMenuView)_bootstrap.MenuView;
+            var menu = (StandInListMenuView)_bootstrap.MenuView;
 
             _bootstrap.Tick(NovelCommand.Present, 0f);
 
             Assert.That(_bootstrap.Menu, Is.EqualTo(Bootstrap.MenuKind.Present));
             Assert.That(menu.Title, Is.EqualTo(ScreenKeys.DefaultPresent));
-            Assert.That(menu.Rows, Is.EqualTo(new[] { "evidence.letter", "evidence.knife" }), "the evidence is listed in the order it was found");
+            Assert.That(menu.Labels, Is.EqualTo(new[] { "evidence.letter", "evidence.knife" }), "the evidence is listed in the order it was found");
 
             _bootstrap.Tick(NovelCommand.Advance, 0f);
 
@@ -343,13 +344,13 @@ namespace Adv.Tests
             _bootstrap.Tick(NovelCommand.Advance, 0f);
             FinishScript();
             var view = (StandInConfrontationView)_bootstrap.ConfrontationView;
-            var menu = (StandInMenuView)_bootstrap.MenuView;
+            var menu = (StandInListMenuView)_bootstrap.MenuView;
 
             _bootstrap.Tick(NovelCommand.Advance, 0f);
 
             Assert.That(_bootstrap.Menu, Is.EqualTo(Bootstrap.MenuKind.Candidates));
             Assert.That(menu.Title, Is.EqualTo("deduce.who"));
-            Assert.That(menu.Rows, Is.EqualTo(new[] { "character.witness", "character.detective" }));
+            Assert.That(menu.Labels, Is.EqualTo(new[] { "character.witness", "character.detective" }));
 
             _bootstrap.Tick(NovelCommand.Down, 0f);
             _bootstrap.Tick(NovelCommand.Advance, 0f);
@@ -367,7 +368,7 @@ namespace Adv.Tests
             Assert.That(_logs.Exists(line => line.Contains("deduced")), Is.False, "nothing is deduced while a blank is empty");
 
             _bootstrap.Tick(NovelCommand.Advance, 0f);
-            Assert.That(menu.Rows, Is.EqualTo(new[] { "evidence.knife", "deduce.poison" }), "text candidates show their key");
+            Assert.That(menu.Labels, Is.EqualTo(new[] { "evidence.knife", "deduce.poison" }), "text candidates show their key");
             _bootstrap.Tick(NovelCommand.Advance, 0f);
             _bootstrap.Tick(NovelCommand.Down, 0f);
             _bootstrap.Tick(NovelCommand.Advance, 0f);

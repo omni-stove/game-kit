@@ -25,6 +25,11 @@
 
     "demo.port.fisher.line1": "岬の灯台に嵐鳥が巣を作ってから、明かりが消えちまった。",
     "demo.port.fisher.line2": "浜を抜けた先が灯台だ。灯台の階段にはさまよう霊が出るらしい。",
+    "demo.port.fisher.ask": "お前さん、灯台へ行く気かい？",
+    "demo.port.fisher.go": "行く",
+    "demo.port.fisher.wait": "まだ支度が要る",
+    "demo.port.fisher.go.reply": "なら鋼の銛を持っていけ。霊には外套より銛だ。",
+    "demo.port.fisher.wait.reply": "宿で休んで、船具屋で揃えていくといい。",
     "demo.port.shop.welcome": "いらっしゃい。銛も外套も揃ってるよ。",
     "demo.port.shop.bye": "よい航海を。",
     "demo.port.inn.welcome": "潮風の宿へようこそ。一晩 15 ゴールドだよ。",

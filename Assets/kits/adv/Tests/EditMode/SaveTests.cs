@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Adv.Core;
 using Adv.Runtime;
 using GameKit.Core;
+using GameKit.Runtime;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -60,10 +61,12 @@ namespace Adv.Tests
             Assert.That(bootstrap.MenuIds, Is.EqualTo(new[] { "newGame" }));
             Assert.That(bootstrap.Progress, Is.Null, "no case is played at the title");
             Assert.That(_logs, Does.Contain("[Adv] back at the title"));
-            var menu = (StandInMenuView)bootstrap.MenuView;
+            var menu = (StandInListMenuView)bootstrap.MenuView;
             Assert.That(menu.IsVisible, Is.True);
             Assert.That(menu.Title, Is.EqualTo(ScreenKeys.DefaultTitle));
-            Assert.That(menu.Rows, Is.EqualTo(new[] { ScreenKeys.DefaultNewGame }));
+            Assert.That(menu.Labels, Is.EqualTo(new[] { ScreenKeys.DefaultNewGame }));
+            Assert.That(menu.Selected, Is.EqualTo(0));
+            Assert.That(menu.Covers, Is.False, "the adventure's lists are drawn over the stage, not over a shade");
 
             bootstrap.Tick(NovelCommand.Cancel, 0f);
             bootstrap.Tick(NovelCommand.Menu, 0f);
@@ -137,7 +140,7 @@ namespace Adv.Tests
             bootstrap.Tick(NovelCommand.System, 0f);
             bootstrap.Tick(NovelCommand.Advance, 0f);
 
-            Assert.That(((StandInMenuView)bootstrap.MenuView).Rows, Is.EqualTo(new[] { "1: -", "2: One", "3: ?" }));
+            Assert.That(((StandInListMenuView)bootstrap.MenuView).Labels, Is.EqualTo(new[] { "1: -", "2: One", "3: ?" }));
 
             bootstrap.Tick(NovelCommand.Cancel, 0f);
             Assert.That(bootstrap.Menu, Is.EqualTo(Bootstrap.MenuKind.System), "cancelling goes back one list");
