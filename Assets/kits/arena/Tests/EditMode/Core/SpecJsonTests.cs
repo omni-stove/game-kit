@@ -176,7 +176,8 @@ namespace Arena.Core.Tests
         [TestCase("{ \"baseStats\": { \"jumpCount\": 1.5 } }", "baseStats.jumpCount")]
         [TestCase("{ \"baseStats\": { \"speed\": 1 } }", "baseStats.speed")]
         [TestCase("{ \"moveSpeed\": 1 }", "moveSpeed")]
-        [TestCase("{ \"friendlyFire\": \"Sometimes\" }", "friendlyFire")]        [TestCase("{ \"gravity\": 25 ", null)]
+        [TestCase("{ \"friendlyFire\": \"Sometimes\" }", "friendlyFire")]
+        [TestCase("{ \"gravity\": 25 ", null)]
         [TestCase("[ 25 ]", null)]
         public void JsonThatDoesNotFitNamesTheItem(string json, string item)
         {

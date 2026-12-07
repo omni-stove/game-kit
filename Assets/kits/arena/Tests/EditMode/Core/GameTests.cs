@@ -19,7 +19,7 @@ namespace Arena.Core.Tests
 
         private static readonly Team[] _twoOnTwo = { Team.Alpha, Team.Alpha, Team.Bravo, Team.Bravo };
 
-        private static readonly InputFrame _gun =new InputFrame(Vector2.Zero, false, false, true, false, false);
+        private static readonly InputFrame _gun = new InputFrame(Vector2.Zero, false, false, true, false, false);
 
         [Test]
         public void TheRobotsStartOnTheirSpawnsFacingEachOther()

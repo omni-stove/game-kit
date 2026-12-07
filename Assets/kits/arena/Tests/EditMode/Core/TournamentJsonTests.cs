@@ -22,7 +22,7 @@ namespace Arena.Core.Tests
 
         private static readonly string[] _bastionAndSwift = { RobotCatalog.BastionId, RobotCatalog.SwiftId };
 
-        private static readonly Tournament _two =new Tournament(new[]
+        private static readonly Tournament _two = new Tournament(new[]
         {
             new TournamentRound(RobotCatalog.BastionId, StageSpec.OpenId, PartCatalog.GlideLegsId),
             new TournamentRound(RobotCatalog.SwiftId, StageSpec.PillarsId),
