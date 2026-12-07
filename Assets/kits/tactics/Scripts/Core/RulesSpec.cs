@@ -9,6 +9,11 @@ namespace Tactics.Core
     public sealed class RulesSpec
     {
         public const int DefaultMinDamage = 1;
+        public const float DefaultAttackRatio = 1f;
+        public const float DefaultDefenseRatio = 1f;
+
+        // 反撃の倍率も切り捨てるので、比率で端数が出たときも同じ向きにそろえる。
+        public const DamageRounding DefaultDamageRounding = DamageRounding.Floor;
         public const bool DefaultCounterAttack = true;
         public const float DefaultCounterMultiplier = 1f;
         public const int DefaultTurnLimit = 0;
@@ -44,9 +49,14 @@ namespace Tactics.Core
             float unitRadius = DefaultUnitRadius,
             float unitHeight = DefaultUnitHeight,
             Vector3? cameraOffset = null,
-            HealthBarSpec healthBar = null)
+            HealthBarSpec healthBar = null,
+            float attackRatio = DefaultAttackRatio,
+            float defenseRatio = DefaultDefenseRatio,
+            DamageRounding damageRounding = DefaultDamageRounding)
         {
-            MinDamage = SpecGuard.NonNegative(minDamage, nameof(minDamage));
+            // core の引数名は rounding なので、断られた項目を JSON の damageRounding で示せるよう先にここで確かめる。
+            SpecGuard.Defined(damageRounding, nameof(damageRounding));
+            DamageFormula = new StatDamageFormula(attackRatio, defenseRatio, minDamage, damageRounding);
             CounterAttack = counterAttack;
             CounterMultiplier = SpecGuard.NonNegativeFinite(counterMultiplier, nameof(counterMultiplier));
 
@@ -89,7 +99,16 @@ namespace Tactics.Core
             HealthBar = healthBar ?? DefaultHealthBar;
         }
 
-        public int MinDamage { get; }
+        // 攻撃から、守る側の防御と地形の補正を足したものを引く式。
+        public StatDamageFormula DamageFormula { get; }
+
+        public int MinDamage => DamageFormula.MinDamage;
+
+        public float AttackRatio => DamageFormula.AttackRatio;
+
+        public float DefenseRatio => DamageFormula.DefenseRatio;
+
+        public DamageRounding DamageRounding => DamageFormula.Rounding;
 
         public bool CounterAttack { get; }
 

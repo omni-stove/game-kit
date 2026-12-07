@@ -7,6 +7,9 @@ namespace Tactics.Core
     public static class RulesJson
     {
         public const string MinDamageItem = "minDamage";
+        public const string AttackRatioItem = "attackRatio";
+        public const string DefenseRatioItem = "defenseRatio";
+        public const string DamageRoundingItem = "damageRounding";
         public const string CounterAttackItem = "counterAttack";
         public const string CounterMultiplierItem = "counterMultiplier";
         public const string TurnLimitItem = "turnLimit";
@@ -40,6 +43,9 @@ namespace Tactics.Core
             UnitHeightItem,
             CameraOffsetItem,
             HealthBarJson.Item,
+            AttackRatioItem,
+            DefenseRatioItem,
+            DamageRoundingItem,
         };
 
         public static RulesSpec Parse(string text, string sourceName)
@@ -48,6 +54,7 @@ namespace Tactics.Core
             {
                 var cameraOffset = fields.Find(CameraOffsetItem) == null ? (Vector3?)null : fields.ReadVector3(CameraOffsetItem);
                 var healthBar = HealthBarJson.Read(fields, RulesSpec.DefaultHealthBar);
+                var damageRounding = fields.ReadEnum(DamageRoundingItem, RulesSpec.DefaultDamageRounding);
                 return SpecJsonReader.Build(fields, ItemNames, () => new RulesSpec(
                     fields.ReadInt(MinDamageItem, RulesSpec.DefaultMinDamage),
                     fields.ReadBool(CounterAttackItem, RulesSpec.DefaultCounterAttack),
@@ -63,7 +70,10 @@ namespace Tactics.Core
                     fields.ReadFloat(UnitRadiusItem, RulesSpec.DefaultUnitRadius),
                     fields.ReadFloat(UnitHeightItem, RulesSpec.DefaultUnitHeight),
                     cameraOffset,
-                    healthBar));
+                    healthBar,
+                    fields.ReadFloat(AttackRatioItem, RulesSpec.DefaultAttackRatio),
+                    fields.ReadFloat(DefenseRatioItem, RulesSpec.DefaultDefenseRatio),
+                    damageRounding));
             });
         }
     }

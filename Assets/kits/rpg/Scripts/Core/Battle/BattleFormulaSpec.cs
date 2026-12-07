@@ -14,6 +14,7 @@ namespace Rpg.Core
         public const float DefaultCriticalMultiplier = 1.5f;
         public const float DefaultGuardMultiplier = 0.5f;
         public const int DefaultMinDamage = 1;
+        public const DamageRounding DefaultRounding = DamageRounding.Nearest;
 
         public static BattleFormulaSpec Default { get; } = new BattleFormulaSpec();
 
@@ -26,26 +27,28 @@ namespace Rpg.Core
             float criticalChance = DefaultCriticalChance,
             float criticalMultiplier = DefaultCriticalMultiplier,
             float guardMultiplier = DefaultGuardMultiplier,
-            int minDamage = DefaultMinDamage)
+            int minDamage = DefaultMinDamage,
+            DamageRounding rounding = DefaultRounding)
         {
             AttackStatId = SpecLists.Id(attackStatId, nameof(attackStatId));
             DefenseStatId = SpecLists.Id(defenseStatId, nameof(defenseStatId));
-            AttackRatio = SpecGuard.NonNegativeFinite(attackRatio, nameof(attackRatio));
-            DefenseRatio = SpecGuard.NonNegativeFinite(defenseRatio, nameof(defenseRatio));
+            Stat = new StatDamageFormula(attackRatio, defenseRatio, minDamage, rounding);
             Variance = SpecGuard.Fraction(variance, nameof(variance));
             CriticalChance = SpecGuard.Fraction(criticalChance, nameof(criticalChance));
             CriticalMultiplier = SpecGuard.NonNegativeFinite(criticalMultiplier, nameof(criticalMultiplier));
             GuardMultiplier = SpecGuard.Fraction(guardMultiplier, nameof(guardMultiplier));
-            MinDamage = SpecGuard.NonNegative(minDamage, nameof(minDamage));
         }
 
         public string AttackStatId { get; }
 
         public string DefenseStatId { get; }
 
-        public float AttackRatio { get; }
+        // 攻撃と防御の差・丸め方・下限。ばらつきなどの倍率は差に掛けてから丸める。
+        public StatDamageFormula Stat { get; }
 
-        public float DefenseRatio { get; }
+        public float AttackRatio => Stat.AttackRatio;
+
+        public float DefenseRatio => Stat.DefenseRatio;
 
         public float Variance { get; }
 
@@ -55,6 +58,8 @@ namespace Rpg.Core
 
         public float GuardMultiplier { get; }
 
-        public int MinDamage { get; }
+        public int MinDamage => Stat.MinDamage;
+
+        public DamageRounding Rounding => Stat.Rounding;
     }
 }

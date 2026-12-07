@@ -29,10 +29,15 @@ namespace Tactics.Core.Tests
             var rules = RulesJson.Parse(
                 "{ \"minDamage\": 2, \"counterAttack\": false, \"counterMultiplier\": 1.5, \"turnLimit\": 9, \"autoEndTurn\": false, \"enemyStepSeconds\": 1.25,"
                 + " \"unitMoveSpeed\": 3, \"cursorRepeatDelaySeconds\": 0.5, \"cursorRepeatIntervalSeconds\": 0.25, \"cellSize\": 2, \"cellThickness\": 0.5,"
-                + " \"unitRadius\": 0.75, \"unitHeight\": 1.75, \"cameraOffset\": [2, 14, -10] }",
+                + " \"unitRadius\": 0.75, \"unitHeight\": 1.75, \"cameraOffset\": [2, 14, -10],"
+                + " \"attackRatio\": 1.5, \"defenseRatio\": 0.5, \"damageRounding\": \"Ceiling\" }",
                 _source);
 
             Assert.That(rules.MinDamage, Is.EqualTo(2));
+            Assert.That(rules.AttackRatio, Is.EqualTo(1.5f));
+            Assert.That(rules.DefenseRatio, Is.EqualTo(0.5f));
+            Assert.That(rules.DamageRounding, Is.EqualTo(DamageRounding.Ceiling));
+            Assert.That(rules.DamageFormula.MinDamage, Is.EqualTo(2), "minDamage is the floor of the damage formula");
             Assert.That(rules.CounterAttack, Is.False);
             Assert.That(rules.CounterMultiplier, Is.EqualTo(1.5f));
             Assert.That(rules.TurnLimit, Is.EqualTo(9));
@@ -52,10 +57,13 @@ namespace Tactics.Core.Tests
         public void TheSmallestAllowedValuesAreAccepted()
         {
             var rules = RulesJson.Parse(
-                "{ \"minDamage\": 0, \"counterMultiplier\": 0, \"turnLimit\": 0, \"enemyStepSeconds\": 0, \"cursorRepeatDelaySeconds\": 0, \"cameraOffset\": [0, 0.01, 0] }",
+                "{ \"minDamage\": 0, \"counterMultiplier\": 0, \"turnLimit\": 0, \"enemyStepSeconds\": 0, \"cursorRepeatDelaySeconds\": 0, \"cameraOffset\": [0, 0.01, 0],"
+                + " \"attackRatio\": 0, \"defenseRatio\": 0 }",
                 _source);
 
             Assert.That(rules.MinDamage, Is.EqualTo(0));
+            Assert.That(rules.AttackRatio, Is.EqualTo(0f));
+            Assert.That(rules.DefenseRatio, Is.EqualTo(0f));
             Assert.That(rules.CounterMultiplier, Is.EqualTo(0f));
             Assert.That(rules.HasTurnLimit, Is.False, "0 means no limit");
             Assert.That(rules.EnemyStepSeconds, Is.EqualTo(0f));
@@ -83,6 +91,9 @@ namespace Tactics.Core.Tests
 
         [TestCase("{ \"minDamage\": \"1\" }", "minDamage")]
         [TestCase("{ \"minDamage\": 1.5 }", "minDamage")]
+        [TestCase("{ \"attackRatio\": -0.1 }", "attackRatio")]
+        [TestCase("{ \"defenseRatio\": -0.1 }", "defenseRatio")]
+        [TestCase("{ \"damageRounding\": \"Up\" }", "damageRounding")]
         [TestCase("{ \"autoEndTurn\": \"true\" }", "autoEndTurn")]
         [TestCase("{ \"enemyStepSeconds\": -0.1 }", "enemyStepSeconds")]
         [TestCase("{ \"unitMoveSpeed\": -1 }", "unitMoveSpeed")]

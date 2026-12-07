@@ -49,6 +49,7 @@ namespace Rpg.Core
         public const string CriticalMultiplierItem = "criticalMultiplier";
         public const string GuardMultiplierItem = "guardMultiplier";
         public const string MinDamageItem = "minDamage";
+        public const string RoundingItem = "rounding";
 
         public const string TurnsItem = "turns";
         public const string PhaseItem = "phase";
@@ -76,7 +77,7 @@ namespace Rpg.Core
         public static IReadOnlyList<string> FormulaItemNames { get; } = new[]
         {
             AttackStatIdItem, DefenseStatIdItem, AttackRatioItem, DefenseRatioItem, VarianceItem,
-            CriticalChanceItem, CriticalMultiplierItem, GuardMultiplierItem, MinDamageItem,
+            CriticalChanceItem, CriticalMultiplierItem, GuardMultiplierItem, MinDamageItem, RoundingItem,
         };
 
         public static IReadOnlyList<string> StatusItemNames { get; } = new[]
@@ -187,8 +188,9 @@ namespace Rpg.Core
             var criticalMultiplier = fields.ReadFloat(CriticalMultiplierItem, BattleFormulaSpec.DefaultCriticalMultiplier);
             var guardMultiplier = fields.ReadFloat(GuardMultiplierItem, BattleFormulaSpec.DefaultGuardMultiplier);
             var minDamage = fields.ReadInt(MinDamageItem, BattleFormulaSpec.DefaultMinDamage);
+            var rounding = fields.ReadEnum(RoundingItem, BattleFormulaSpec.DefaultRounding);
             return SpecJsonReader.Build(fields, FormulaItemNames, () => new BattleFormulaSpec(
-                attackStatId, defenseStatId, attackRatio, defenseRatio, variance, criticalChance, criticalMultiplier, guardMultiplier, minDamage));
+                attackStatId, defenseStatId, attackRatio, defenseRatio, variance, criticalChance, criticalMultiplier, guardMultiplier, minDamage, rounding));
         }
 
         private static TurnOrderSpec ReadTurnOrder(ServerDataJson.Fields parent)
