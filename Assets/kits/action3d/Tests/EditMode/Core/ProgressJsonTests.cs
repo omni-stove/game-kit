@@ -11,6 +11,13 @@ namespace Action3D.Core.Tests
         private static readonly string[] _written = { "meadow.star.far", "cavern.star.near" };
         private static readonly string[] _readBack = { "cavern.star.near", "meadow.star.far" };
 
+        private static readonly string[] _towerStar = { "tower.star.top" };
+        private static readonly string[] _leftOutLines =
+        {
+            "action3d save JSON 'action3d' item 'stars[0]' names the star 'gone.star', which is not in the stages",
+            "action3d save JSON 'action3d' item 'bestCoins[0].stage' names the stage 'gone', which is not in the stages",
+        };
+
         private static WorldSpec World => WorldSpec.Default;
 
         [Test]
@@ -49,13 +56,9 @@ namespace Action3D.Core.Tests
 
             var read = ProgressJson.Read(json, _slot, World, leftOut.Add);
 
-            Assert.That(read.Stars, Is.EqualTo(new[] { "tower.star.top" }));
+            Assert.That(read.Stars, Is.EqualTo(_towerStar));
             Assert.That(read.BestCoins, Is.EqualTo(new Dictionary<string, int> { { WorldSpec.TowerId, 2 } }));
-            Assert.That(leftOut, Is.EqualTo(new[]
-            {
-                "action3d save JSON 'action3d' item 'stars[0]' names the star 'gone.star', which is not in the stages",
-                "action3d save JSON 'action3d' item 'bestCoins[0].stage' names the stage 'gone', which is not in the stages",
-            }));
+            Assert.That(leftOut, Is.EqualTo(_leftOutLines));
         }
 
         [Test]

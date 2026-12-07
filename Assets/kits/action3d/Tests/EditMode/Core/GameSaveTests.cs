@@ -10,6 +10,8 @@ namespace Action3D.Core.Tests
         private static readonly PickupSpec _second = TestWorld.Star("a.2", 5f, 5f);
         private static readonly PickupSpec _coin = new PickupSpec("a.coin", new Vector3(-10f, 1f, -10f));
 
+        private static readonly string[] _remainingStars = { "a.1" };
+
         private static Content World()
         {
             return TestWorld.With(
@@ -90,7 +92,7 @@ namespace Action3D.Core.Tests
             Assert.That(game.IsStarTaken("a.1"), Is.True);
             Assert.That(game.BestCoins("a"), Is.EqualTo(3));
             Assert.That(game.BestCoins("gone"), Is.EqualTo(0));
-            Assert.That(game.LastSave.Stars, Is.EqualTo(new[] { "a.1" }));
+            Assert.That(game.LastSave.Stars, Is.EqualTo(_remainingStars));
             Assert.That(lines[0], Is.EqualTo("[Action3D] action3d save JSON 'action3d' item 'stars[0]' names the star 'gone.star', which is not in the stages; reading the rest of the save without it"));
             Assert.That(lines[1], Does.Contain("'bestCoins[0].stage'").And.Contain("'gone'"));
 
