@@ -218,7 +218,7 @@ namespace Arena.Tests
 
         private static Career NewCareer()
         {
-            return new Career(Content.Default, Tournament.Default, Holdings.Starter);
+            return new Career(Content.Default, ArenaTournament.Default, Holdings.Starter);
         }
 
         private static StringTable Strings()

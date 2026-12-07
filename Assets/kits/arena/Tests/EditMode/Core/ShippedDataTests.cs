@@ -188,11 +188,11 @@ namespace Arena.Core.Tests
         {
             var content = ContentJson.Read(
                 Read("tuning.json"), Read("parts.json"), Read("robots.json"), Read("stages.json"), Read("behaviors.json"), new System.Collections.Generic.List<string>());
-            var tournament = TournamentJson.Parse(File.ReadAllText(PathOf("tournament.json")), "tournament.json", content);
+            var tournament = ArenaTournamentJson.Parse(File.ReadAllText(PathOf("tournament.json")), "tournament.json", content);
             var index = -1;
             for (var i = 0; i < tournament.Rounds.Count; i++)
             {
-                if (tournament.Rounds[i].Opponents.Count == 2)
+                if (tournament.Rounds[i].OpponentIds.Count == 2)
                 {
                     index = i;
                 }
@@ -200,7 +200,7 @@ namespace Arena.Core.Tests
 
             Assert.That(index, Is.GreaterThanOrEqualTo(0), "the tournament has a two on two round");
             var round = tournament.Rounds[index];
-            Assert.That(round.Allies, Has.Count.EqualTo(1));
+            Assert.That(round.AllyIds, Has.Count.EqualTo(1));
 
             var career = new Career(content, tournament, Career.FallbackOwned(content), new TournamentProgress(tournament, index));
             var game = career.StartRound(RobotCatalog.BastionId);
@@ -209,11 +209,11 @@ namespace Arena.Core.Tests
             Assert.That(game.Robots, Has.Count.EqualTo(4), "the player, one ally and two opponents");
             Assert.That(game.SideOf(Career.PlayerRobotId), Is.EqualTo(GameKit.Core.Side.Alpha));
             Assert.That(game.SideOf(1), Is.EqualTo(GameKit.Core.Side.Alpha));
-            Assert.That(game.RobotSpecOf(1).Id, Is.EqualTo(round.Allies[0]));
+            Assert.That(game.RobotSpecOf(1).Id, Is.EqualTo(round.AllyIds[0]));
             Assert.That(game.SideOf(2), Is.EqualTo(GameKit.Core.Side.Bravo));
             Assert.That(game.SideOf(3), Is.EqualTo(GameKit.Core.Side.Bravo));
-            Assert.That(game.RobotSpecOf(2).Id, Is.EqualTo(round.Opponents[0]));
-            Assert.That(game.RobotSpecOf(3).Id, Is.EqualTo(round.Opponents[1]));
+            Assert.That(game.RobotSpecOf(2).Id, Is.EqualTo(round.OpponentIds[0]));
+            Assert.That(game.RobotSpecOf(3).Id, Is.EqualTo(round.OpponentIds[1]));
 
             // 片方の陣営を 1 機ずつ倒す。1 機目の後はまだ続き、2 機目で残った陣営の勝ちになる。
             var inputs = new InputFrame[game.Robots.Count];
@@ -236,17 +236,17 @@ namespace Arena.Core.Tests
         {
             var content = ContentJson.Read(
                 Read("tuning.json"), Read("parts.json"), Read("robots.json"), Read("stages.json"), Read("behaviors.json"), new System.Collections.Generic.List<string>());
-            var tournament = TournamentJson.Parse(File.ReadAllText(PathOf("tournament.json")), "tournament.json", content);
-            var expected = Tournament.Default;
+            var tournament = ArenaTournamentJson.Parse(File.ReadAllText(PathOf("tournament.json")), "tournament.json", content);
+            var expected = ArenaTournament.Default;
 
             Assert.That(tournament, Is.Not.SameAs(expected), "the file was read, not replaced by the defaults");
             Assert.That(tournament.Rounds, Has.Count.EqualTo(expected.Rounds.Count));
             for (var i = 0; i < expected.Rounds.Count; i++)
             {
-                Assert.That(tournament.Rounds[i].Opponents, Is.EqualTo(expected.Rounds[i].Opponents), "round " + i);
-                Assert.That(tournament.Rounds[i].Allies, Is.EqualTo(expected.Rounds[i].Allies), "round " + i);
+                Assert.That(tournament.Rounds[i].OpponentIds, Is.EqualTo(expected.Rounds[i].OpponentIds), "round " + i);
+                Assert.That(tournament.Rounds[i].AllyIds, Is.EqualTo(expected.Rounds[i].AllyIds), "round " + i);
                 Assert.That(tournament.Rounds[i].StageId, Is.EqualTo(expected.Rounds[i].StageId), "round " + i);
-                Assert.That(tournament.Rounds[i].RewardPartId, Is.EqualTo(expected.Rounds[i].RewardPartId), "round " + i);
+                Assert.That(tournament.Rounds[i].RewardItemId, Is.EqualTo(expected.Rounds[i].RewardItemId), "round " + i);
             }
         }
 

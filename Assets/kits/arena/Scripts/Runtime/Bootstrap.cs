@@ -6,11 +6,6 @@ using GameKit.Core;
 using GameKit.Net;
 using GameKit.Runtime;
 using UnityEngine;
-using Tournament = Arena.Core.Tournament;
-using TournamentJson = Arena.Core.TournamentJson;
-using TournamentProgress = Arena.Core.TournamentProgress;
-using TournamentResult = Arena.Core.TournamentResult;
-using TournamentRound = Arena.Core.TournamentRound;
 
 namespace Arena.Runtime
 {
@@ -60,7 +55,7 @@ namespace Arena.Runtime
         private string _partsSlot = HoldingsJson.DefaultSlot;
 
         [SerializeField]
-        private string _progressSlot = TournamentJson.DefaultSlot;
+        private string _progressSlot = ArenaTournamentJson.DefaultSlot;
 
         [SerializeField, Tooltip("対戦の部屋を立てる・入るポート。起動の引数 -port で替えられる")]
         private int _netPort = NetSettings.DefaultPort;
@@ -321,7 +316,7 @@ namespace Arena.Runtime
                 throw new ArgumentNullException(nameof(round));
             }
 
-            return new Game(content, round.EntrantsWith(PickRobot(content, _firstRobotId, 0, problems), null), round.StageId);
+            return new Game(content, ArenaTournament.EntrantsOf(round, PickRobot(content, _firstRobotId, 0, problems), null), round.StageId);
         }
 
         // 所持と進み具合をセーブから読み、無いか読めなければ starter.json の所持と最初の回から始める。storage が null なら読み書きしない。
@@ -898,7 +893,7 @@ namespace Arena.Runtime
 
             try
             {
-                TournamentJson.SaveResult(_partsSaves, _progressSaves, result, _partsSlot, _progressSlot);
+                ArenaTournamentJson.SaveResult(_partsSaves, _progressSaves, Career.Owned, result.Progress, _partsSlot, _progressSlot);
             }
             catch (Exception e)
             {
@@ -998,7 +993,7 @@ namespace Arena.Runtime
             var result = Career.Finish(winner);
             SaveResult(result);
             Phase = ArenaPhase.Result;
-            Debug.Log(Log.RoundDecided(result.Outcome, result.Progress.Cleared, Career.Tournament.Rounds.Count, result.RewardPartId));
+            Debug.Log(Log.RoundDecided(result.Outcome, result.Progress.Cleared, Career.Tournament.Rounds.Count, result.RewardItemId));
             RoundDecided?.Invoke(result);
         }
     }

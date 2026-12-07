@@ -7,7 +7,6 @@ using NUnit.Framework;
 using UnityEngine;
 using CameraRig = GameKit.Runtime.CameraRig;
 using NumericsVector3 = System.Numerics.Vector3;
-using Tournament = Arena.Core.Tournament;
 
 namespace Arena.Tests
 {
@@ -85,7 +84,7 @@ namespace Arena.Tests
         {
             var game = new Game(
                 Content.Default,
-                Tournament.Default.Rounds[2].EntrantsWith(RobotCatalog.BastionId, null),
+                ArenaTournament.EntrantsOf(ArenaTournament.Default.Rounds[2], RobotCatalog.BastionId, null),
                 StageSpec.CrossfireId);
             var own = game.RobotOf(Career.PlayerRobotId);
             var focus = game.FocusOf(Career.PlayerRobotId);

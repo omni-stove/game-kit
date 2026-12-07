@@ -133,9 +133,9 @@ namespace Arena.Tests
             var problems = new List<string>();
             var round = bootstrap.ReadTournament(content, problems).Rounds[0];
             var game = bootstrap.CreateGame(content, round, problems);
-            Assert.That(game.Stage.Spec.Id, Is.EqualTo(Tournament.Default.Rounds[0].StageId), "the stage of the first round");
+            Assert.That(game.Stage.Spec.Id, Is.EqualTo(ArenaTournament.Default.Rounds[0].StageId), "the stage of the first round");
             Assert.That(stage.Fits(game), Is.True);
-            Assert.That(stage.Fits(new Career(content, Tournament.Default, Holdings.Starter).StartRound(bootstrap.FirstRobotId)), Is.True,
+            Assert.That(stage.Fits(new Career(content, ArenaTournament.Default, Holdings.Starter).StartRound(bootstrap.FirstRobotId)), Is.True,
                 "the first match of a new save fits the stage in the scene");
             Assert.That(stage.Robots[0].localPosition, Is.EqualTo(game.First().Position.ToUnity()));
             Assert.That(stage.Robots[1].localPosition, Is.EqualTo(game.Second().Position.ToUnity()));
