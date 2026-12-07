@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using GameKit.World;
 
 namespace Shooter.Core
@@ -83,6 +84,12 @@ namespace Shooter.Core
                 default:
                     throw new ArgumentOutOfRangeException(nameof(stance), stance, "stance is not a defined PlayerStance");
             }
+        }
+
+        // 乗り物の座る位置は足元なので、体の原点 (カプセルの寸法の原点) はその姿勢の足元の高さだけ上にある。
+        public Vector3 RiderOrigin(Vector3 seatFeet, bool crouched)
+        {
+            return seatFeet - new Vector3(0f, Shape(crouched).BottomY, 0f);
         }
 
         public void SphereCenters(StanceShape shape, out float bottomY, out float topY)

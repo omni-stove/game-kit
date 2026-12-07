@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using GameKit.Core;
 using NUnit.Framework;
 using Shooter.Core;
 
@@ -10,61 +11,37 @@ namespace Shooter.Tests.EditMode
     {
         private const string VehicleAssembly = "Shooter.Core.Vehicle";
         private const string CoreAssembly = "Shooter.Core";
+        private const string KitAssembly = "GameKit.Core";
 
         private static readonly Type[] _vehicleTypes =
         {
-            typeof(BailOutSpec),
-            typeof(BailOutVerdict),
-            typeof(BoatHull),
-            typeof(BoatSpec),
-            typeof(CarDrive),
-            typeof(CarSpec),
             typeof(CountermeasureFlare),
             typeof(CountermeasurePod),
             typeof(CountermeasureSpec),
             typeof(CountermeasureVerdict),
-            typeof(HelicopterFlight),
-            typeof(HelicopterSpec),
-            typeof(HorseGait),
-            typeof(HorseSpec),
-            typeof(HorseStride),
-            typeof(MapVehicle),
+            typeof(MapVehicleArms),
             typeof(MapVehicleCountermeasures),
-            typeof(MapVehicleHullBox),
-            typeof(MapVehicleSeat),
             typeof(MountedGunEnemyBehavior),
             typeof(MountedGunLeaveCause),
             typeof(MountedGunLog),
             typeof(MountedGunOrder),
             typeof(MountedGunShape),
             typeof(NetMapVehicles),
-            typeof(VehicleBoardHint),
-            typeof(VehicleCameraView),
-            typeof(VehicleDamageStage),
-            typeof(VehicleDriveCheck),
-            typeof(VehicleDriveSpec),
-            typeof(VehicleDurability),
-            typeof(VehicleDurabilitySpec),
-            typeof(VehicleImpactSpec),
-            typeof(VehicleLeaveReason),
+            typeof(VehicleCombatSpec),
             typeof(VehicleLog),
-            typeof(VehicleMotorInput),
-            typeof(VehicleMoveRejection),
-            typeof(VehiclePartSpec),
-            typeof(VehiclePoseHistory),
-            typeof(VehicleRouteFollower),
-            typeof(VehicleRouteSpec),
             typeof(VehicleSeatFiring),
-            typeof(VehicleSeatPose),
-            typeof(VehicleSeatRole),
-            typeof(VehicleSeatSpec),
-            typeof(VehicleSeatTransition),
-            typeof(VehicleSeatTransitionKind),
-            typeof(VehicleSeating),
-            typeof(VehicleSpec),
-            typeof(VehicleSpeedFieldOfViewSpec),
             typeof(VehicleWeaponAim),
             typeof(VehicleWeaponSpec),
+        };
+
+        // 乗り物の計算のうちジャンルを問わない部分は game-kit の core へ移した。
+        private static readonly Type[] _kitVehicleTypes =
+        {
+            typeof(MapVehicle),
+            typeof(VehiclePose),
+            typeof(VehicleSeating),
+            typeof(VehicleSpec),
+            typeof(IWaterVolumes),
         };
 
         [TestCaseSource(nameof(_vehicleTypes))]
@@ -72,6 +49,20 @@ namespace Shooter.Tests.EditMode
         {
             Assert.That(type.Assembly.GetName().Name, Is.EqualTo(VehicleAssembly));
             Assert.That(type.Namespace, Is.EqualTo("Shooter.Core"), "the namespace stays so code using these types does not change");
+        }
+
+        [TestCaseSource(nameof(_kitVehicleTypes))]
+        public void GenreNeutralVehicleType_LivesInTheGameKitCore(Type type)
+        {
+            Assert.That(type.Assembly.GetName().Name, Is.EqualTo(KitAssembly));
+            Assert.That(type.Namespace, Is.EqualTo(KitAssembly));
+        }
+
+        [Test]
+        public void TheVehiclePoseHistoryIsGone()
+        {
+            Assert.That(typeof(VehicleCombatSpec).Assembly.GetType("Shooter.Core.VehiclePoseHistory"), Is.Null);
+            Assert.That(typeof(MountedGunUseSpec).Assembly.GetType("Shooter.Core.VehiclePoseHistory"), Is.Null);
         }
 
         [Test]
@@ -99,13 +90,14 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
-        public void VehicleAssembly_BuildsOnlyOnCoreAndTheGameKitWorld_WithoutTheEngine()
+        public void VehicleAssembly_BuildsOnlyOnCoreAndTheGameKit_WithoutTheEngine()
         {
-            var references = typeof(MapVehicle).Assembly.GetReferencedAssemblies().Select(a => a.Name).ToArray();
+            var references = typeof(VehicleCombatSpec).Assembly.GetReferencedAssemblies().Select(a => a.Name).ToArray();
 
             Assert.That(
                 references.Where(n => n.StartsWith("Shooter.", StringComparison.Ordinal)).OrderBy(n => n, StringComparer.Ordinal),
                 Is.EqualTo(new[] { CoreAssembly }));
+            Assert.That(references, Does.Contain(KitAssembly));
             Assert.That(references, Does.Contain("GameKit.World"));
             Assert.That(references, Has.None.StartsWith("UnityEngine"));
             Assert.That(references, Has.None.StartsWith("UnityEditor"));

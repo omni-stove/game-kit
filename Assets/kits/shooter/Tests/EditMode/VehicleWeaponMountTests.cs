@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using GameKit.Core;
 using Shooter.Core;
 using Shooter.Runtime;
 using NUnit.Framework;
@@ -68,7 +69,8 @@ namespace Shooter.Tests.EditMode
             Assert.That(_vehicle.WeaponMountsOf(0), Is.Empty);
             Assert.That(_vehicle.FiringOf(_gunner), Is.EqualTo(VehicleSeatFiring.VehicleWeapon));
             Assert.That(_vehicle.FiringOf(_driver), Is.EqualTo(VehicleSeatFiring.None), "the driver cannot shoot");
-            Assert.That(_vehicle.Spec.Weapons[0].YawMaxDegrees, Is.EqualTo(90f));
+            Assert.That(_vehicle.Combat.Weapons[0].YawMaxDegrees, Is.EqualTo(90f));
+            Assert.That(_vehicle.Combat.Vehicle, Is.SameAs(_vehicle.Spec));
         }
 
         [Test]
@@ -81,10 +83,23 @@ namespace Shooter.Tests.EditMode
             gun.SetWeapon(TestWeapons.HandgunSpec());
             var post = root.AddComponent<Vehicle>();
 
-            Assert.That(post.Spec.Weapons.Count, Is.EqualTo(1));
-            Assert.That(post.Spec.Weapons[0].WeaponId, Is.EqualTo(TestWeapons.HandgunId));
-            Assert.That(post.Spec.Weapons[0].SeatIndex, Is.EqualTo(0));
-            Assert.That(post.Spec.Weapons[0].TurnSpeedDegreesPerSecond, Is.EqualTo(VehicleWeaponSpec.DefaultTurnSpeedDegreesPerSecond));
+            Assert.That(post.Combat.Weapons.Count, Is.EqualTo(1));
+            Assert.That(post.Combat.Weapons[0].WeaponId, Is.EqualTo(TestWeapons.HandgunId));
+            Assert.That(post.Combat.Weapons[0].SeatIndex, Is.EqualTo(0));
+            Assert.That(post.Combat.Weapons[0].TurnSpeedDegreesPerSecond, Is.EqualTo(VehicleWeaponSpec.DefaultTurnSpeedDegreesPerSecond));
+        }
+
+        [Test]
+        public void ConfiguringOnlyTheVehicleKeepsTheWeapons()
+        {
+            _vehicle.Configure(new VehicleSpec("tank-2", 700, _vehicle.Spec.Seats));
+
+            Assert.That(_vehicle.VehicleId, Is.EqualTo("tank-2"));
+            Assert.That(_vehicle.Combat.Weapons[0].WeaponId, Is.EqualTo(TestWeapons.RifleId));
+            Assert.That(_vehicle.FiringOf(_gunner), Is.EqualTo(VehicleSeatFiring.VehicleWeapon));
+            Assert.Throws<ArgumentException>(
+                () => _vehicle.Configure(new VehicleSpec("tank", 100, new[] { new VehicleSeatSpec(VehicleSeatRole.Driver) })),
+                "the seat count must match the seats");
         }
 
         [Test]
@@ -231,7 +246,7 @@ namespace Shooter.Tests.EditMode
             Assert.Throws<ArgumentException>(() => _vehicle.Configure(handgun));
             Assert.That(_gun.WeaponSpec.Id, Is.EqualTo(TestWeapons.RifleId), "a refused spec changes nothing");
             Assert.Throws<ArgumentException>(
-                () => _vehicle.Configure(new VehicleSpec("tank", 100, _vehicle.Spec.Seats)), "the weapon count must match the mounts");
+                () => _vehicle.Configure(new VehicleCombatSpec(new VehicleSpec("tank", 100, _vehicle.Spec.Seats))), "the weapon count must match the mounts");
 
             _vehicle.Configure(handgun, new WeaponCatalog(new[] { TestWeapons.RifleSpec(), TestWeapons.HandgunSpec() }));
 
@@ -251,16 +266,17 @@ namespace Shooter.Tests.EditMode
             Assert.Throws<ArgumentException>(() => _gun.ApplySpec(new VehicleWeaponSpec("other", 1)));
         }
 
-        private static VehicleSpec Spec(string weaponId, int seatIndex)
+        private static VehicleCombatSpec Spec(string weaponId, int seatIndex)
         {
-            return new VehicleSpec(
-                "tank",
-                500,
-                new[]
-                {
-                    new VehicleSeatSpec(VehicleSeatRole.Driver),
-                    new VehicleSeatSpec(VehicleSeatRole.Gunner, VehicleSeatPose.Standing),
-                },
+            return new VehicleCombatSpec(
+                new VehicleSpec(
+                    "tank",
+                    500,
+                    new[]
+                    {
+                        new VehicleSeatSpec(VehicleSeatRole.Driver),
+                        new VehicleSeatSpec(VehicleSeatRole.Gunner, VehicleSeatPose.Standing),
+                    }),
                 new[] { new VehicleWeaponSpec(weaponId, seatIndex, -90f, 90f, -10f, 30f, 90f) });
         }
 

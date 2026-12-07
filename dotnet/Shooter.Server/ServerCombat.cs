@@ -526,7 +526,7 @@ namespace Shooter.Server
             if (!_mounts.TryGetValue((vehicle, weapon), out var mount))
             {
                 mount = new ServerPlayerWeapons(PlayerIds.None, _log, () => _now, MatchSeed);
-                mount.Equip(new[] { _vehicles.MapOf(vehicle).Weapons[weapon] }, _data.File.SwitchSeconds, _data.Rules);
+                mount.Equip(new[] { _vehicles.ArmsOf(vehicle).Weapons[weapon] }, _data.File.SwitchSeconds, _data.Rules);
                 _mounts.Add((vehicle, weapon), mount);
             }
 

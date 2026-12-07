@@ -72,7 +72,7 @@ namespace Shooter.Server
         private Vector3 BeaconSpawnPosition(Placed placed)
         {
             var feet = placed.Position + (Forward(placed.Yaw) * placed.Type.Beacon.SpawnDistance);
-            return MapVehicle.RiderOrigin(feet, _bodies.Geometry, false);
+            return _bodies.Geometry.RiderOrigin(feet, false);
         }
     }
 }

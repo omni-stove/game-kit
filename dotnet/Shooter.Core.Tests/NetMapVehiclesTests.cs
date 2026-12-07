@@ -11,11 +11,9 @@ namespace Shooter.Core.Tests
         public void WrittenVehiclesReadBackTheSame()
         {
             var rotation = Quaternion.CreateFromAxisAngle(Vector3.UnitY, 0.5f);
-            var vehicles = new NetMapVehicles(new[]
-            {
+            var vehicles = TestVehicles.Map(
                 TestVehicles.Jeep(new Vector3(1f, 2f, 3f), rotation, 800, new VehicleDriveSpec(25f, 2f, 0.25f)),
-                TestVehicles.Jeep(new Vector3(-4f, 0f, 9f), Quaternion.Identity),
-            });
+                TestVehicles.Jeep(new Vector3(-4f, 0f, 9f), Quaternion.Identity));
 
             var text = NetMapVehicles.Write(vehicles);
             var read = NetMapVehicles.Parse(text, "test");
@@ -33,9 +31,12 @@ namespace Shooter.Core.Tests
             Assert.That(jeep.Seats[0].ExitPoints, Is.EqualTo(new[] { new Vector3(-2f, 0f, 0.3f) }));
             Assert.That(jeep.Seats[1].SitYawDegrees, Is.EqualTo(90f));
             Assert.That(jeep.ExitPoints, Is.EqualTo(new[] { new Vector3(3f, 0f, 0f) }));
-            Assert.That(jeep.Spec.Weapons[0].SeatIndex, Is.EqualTo(2));
-            Assert.That(jeep.Weapons[0].Id, Is.EqualTo(TestVehicles.GunId));
-            Assert.That(jeep.Weapons[0].Impact.Damage, Is.EqualTo(30));
+            var arms = read.Arms[0];
+            Assert.That(read.Arms, Has.Count.EqualTo(2));
+            Assert.That(arms.Combat.Vehicle, Is.SameAs(jeep.Spec));
+            Assert.That(arms.Combat.Weapons[0].SeatIndex, Is.EqualTo(2));
+            Assert.That(arms.Weapons[0].Id, Is.EqualTo(TestVehicles.GunId));
+            Assert.That(arms.Weapons[0].Impact.Damage, Is.EqualTo(30));
             Assert.That(jeep.Hull, Has.Count.EqualTo(2));
             Assert.That(jeep.Hull[1].PartId, Is.EqualTo("engine"));
             Assert.That(jeep.Hull[0].PartId, Is.Null);
@@ -58,10 +59,41 @@ namespace Shooter.Core.Tests
             Assert.That(cart.Spec.EnterRange, Is.EqualTo(VehicleSpec.DefaultEnterRange));
             Assert.That(cart.Rotation, Is.EqualTo(Quaternion.Identity));
             Assert.That(cart.Hull, Is.Empty);
-            Assert.That(cart.Weapons, Is.Empty);
+            Assert.That(read.Arms[0].Weapons, Is.Empty);
+            Assert.That(read.Arms[0].Combat.Weapons, Is.Empty);
             Assert.That(cart.Drive.MaxSpeed, Is.EqualTo(VehicleDriveSpec.DefaultMaxSpeed));
             Assert.That(cart.Spec.Durability.BurnHealthFraction, Is.EqualTo(VehicleDurabilitySpec.DefaultBurnHealthFraction));
-            Assert.That(cart.Spec.Durability.Explosion.Damage.MaxDamage, Is.EqualTo(VehicleDurabilitySpec.DefaultExplosionMaxDamage));
+            Assert.That(read.Arms[0].Combat.WreckExplosion.Damage.MaxDamage, Is.EqualTo(VehicleCombatSpec.DefaultExplosionMaxDamage));
+        }
+
+        [Test]
+        public void TheWreckExplosionReadsBackFromTheDurabilityItems()
+        {
+            var jeep = TestVehicles.Jeep(Vector3.Zero, Quaternion.Identity);
+            var explosion = new ExplosionSpec(new ExplosionDamage(300, 12f, 3f), 400);
+            var arms = new MapVehicleArms(
+                new VehicleCombatSpec(jeep.Spec, TestVehicles.Combat(jeep.Spec).Weapons, explosion), new[] { TestVehicles.Gun() });
+
+            var text = NetMapVehicles.Write(new NetMapVehicles(new[] { jeep }, new[] { arms }));
+            var read = NetMapVehicles.Parse(text, "test").Arms[0].Combat.WreckExplosion;
+
+            Assert.That(text, Does.Contain("\"" + NetMapVehicles.ExplosionRadiusItem + "\": 12"));
+            Assert.That(read.Damage.MaxDamage, Is.EqualTo(300));
+            Assert.That(read.Damage.Radius, Is.EqualTo(12f));
+            Assert.That(read.Damage.FullDamageRadius, Is.EqualTo(3f));
+            Assert.That(read.StructureDamageAtCenter, Is.EqualTo(400));
+        }
+
+        [Test]
+        public void ArmsMustLineUpWithTheVehicles()
+        {
+            var jeep = TestVehicles.Jeep(Vector3.Zero, Quaternion.Identity);
+            var other = TestVehicles.Jeep(Vector3.Zero, Quaternion.Identity);
+
+            Assert.That(() => new NetMapVehicles(new[] { jeep }, Array.Empty<MapVehicleArms>()), Throws.ArgumentException);
+            Assert.That(() => new NetMapVehicles(new[] { jeep }, new MapVehicleArms[] { null }), Throws.ArgumentException);
+            Assert.That(() => new NetMapVehicles(new[] { jeep }, new[] { TestVehicles.Arms(other) }), Throws.ArgumentException);
+            Assert.That(new NetMapVehicles(new[] { jeep }).Arms[0].Weapons, Is.Empty, "no arms means an unarmed vehicle");
         }
 
         [Test]
@@ -94,7 +126,7 @@ namespace Shooter.Core.Tests
             Assert.That(read.Vehicles[0].Spec.Seats[0].OwnWeaponArcCenterDegrees, Is.EqualTo(VehicleSeatSpec.DefaultOwnWeaponArcCenterDegrees));
             Assert.That(NetMapVehicles.Write(read), Is.EqualTo(text));
 
-            var jeep = NetMapVehicles.Write(new NetMapVehicles(new[] { TestVehicles.Jeep(Vector3.Zero, Quaternion.Identity) }));
+            var jeep = NetMapVehicles.Write(TestVehicles.Map(TestVehicles.Jeep(Vector3.Zero, Quaternion.Identity)));
             Assert.That(jeep, Does.Not.Contain(NetMapVehicles.OwnWeaponArcCenterDegreesItem), "seats facing their front keep the old output");
         }
 
@@ -119,7 +151,7 @@ namespace Shooter.Core.Tests
                 "{ \"vehicles\": [ { \"id\": \"cart\", \"position\": [0, 0, 0], \"seats\": [ { \"role\": \"Driver\", \"sit\": [0, 1, 0] } ] } ] }",
                 "test");
 
-            Assert.That(read.Vehicles[0].Countermeasures, Is.Null);
+            Assert.That(read.Arms[0].Countermeasures, Is.Null);
             Assert.That(NetMapVehicles.Write(read), Does.Not.Contain(NetMapVehicles.CountermeasuresItem));
         }
 
@@ -129,10 +161,9 @@ namespace Shooter.Core.Tests
             var flares = new MapVehicleCountermeasures(
                 new CountermeasureSpec(3, 0.5f, 2.5f, 20f, 8f, 0.1f), new Vector3(0f, -1f, -3f), new Vector3(1f, 0f, 0f));
             var jeep = TestVehicles.Jeep(Vector3.Zero, Quaternion.Identity);
-            var heli = new MapVehicle(jeep.Spec, jeep.Position, jeep.Rotation, jeep.Seats, jeep.Hull, jeep.ExitPoints, jeep.Weapons, jeep.Drive, flares);
 
-            var text = NetMapVehicles.Write(new NetMapVehicles(new[] { heli }));
-            var read = NetMapVehicles.Parse(text, "test").Vehicles[0].Countermeasures;
+            var text = NetMapVehicles.Write(new NetMapVehicles(new[] { jeep }, new[] { TestVehicles.Arms(jeep, flares) }));
+            var read = NetMapVehicles.Parse(text, "test").Arms[0].Countermeasures;
 
             Assert.That(read, Is.Not.Null);
             Assert.That(read.Spec.Count, Is.EqualTo(3));
@@ -153,7 +184,7 @@ namespace Shooter.Core.Tests
                 + "\"countermeasures\": {} } ] }",
                 "test");
 
-            var flares = read.Vehicles[0].Countermeasures;
+            var flares = read.Arms[0].Countermeasures;
             Assert.That(flares, Is.Not.Null);
             Assert.That(flares.Spec.Count, Is.EqualTo(CountermeasureSpec.DefaultCount));
             Assert.That(flares.Spec.DecoyConeDegrees, Is.EqualTo(CountermeasureSpec.DefaultDecoyConeDegrees));

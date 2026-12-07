@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.Core;
 using GameKit.Net;
 using NUnit.Framework;
 using Shooter.Core;
@@ -183,7 +184,7 @@ namespace Shooter.Server.Tests
             Assert.That(_deployables.Place(1, _chargeId, new Vector3(-3.5f, 1.2f, 0f), 90f), Is.EqualTo(ServerDeployRefusal.None), _log.ToString());
             Assert.That(_log.ToString(), Does.Contain("[RemoteCharge] owner=1 kind=deploy-remote-charge serial=1 attached to=vehicle:car#0"));
 
-            Teleport(2, MapVehicle.RiderOrigin(_carPosition + _carEnter, _context.Bodies.Geometry, crouched: false));
+            Teleport(2, _context.Bodies.Geometry.RiderOrigin(_carPosition + _carEnter, crouched: false));
             Assert.That(_vehicles.Handle(2, VehicleAction.Board, 0, 0), Is.True, _log.ToString());
             var moved = _carPosition + new Vector3(0f, 0f, 2f);
             var turned = Quaternion.CreateFromAxisAngle(Vector3.UnitY, 0.2f);

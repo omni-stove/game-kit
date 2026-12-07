@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using GameKit.Core;
 using Shooter.Core;
 using Shooter.Runtime;
 using NUnit.Framework;
@@ -245,12 +246,10 @@ namespace Shooter.Tests.EditMode
                 impact: new ImpactSpec(20));
         }
 
-        private static VehicleSpec Spec()
+        private static VehicleCombatSpec Spec()
         {
-            return new VehicleSpec(
-                "post",
-                300,
-                new[] { new VehicleSeatSpec(VehicleSeatRole.Gunner) },
+            return new VehicleCombatSpec(
+                new VehicleSpec("post", 300, new[] { new VehicleSeatSpec(VehicleSeatRole.Gunner) }),
                 new[] { new VehicleWeaponSpec(HeatGunId, 0, -60f, 60f, -10f, 25f, 120f) });
         }
 

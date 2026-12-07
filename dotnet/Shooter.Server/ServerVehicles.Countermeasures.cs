@@ -32,7 +32,7 @@ namespace Shooter.Server
             }
 
             var pod = car.Flares;
-            var flares = car.Map.Countermeasures;
+            var flares = car.Arms.Countermeasures;
             var verdict = pod.TryDeploy(
                 flares.EjectPoint(car.Position, car.Rotation), flares.EjectVelocity(car.Rotation, car.Velocity), out var flareId);
             if (verdict != CountermeasureVerdict.Deployed)
@@ -88,10 +88,12 @@ namespace Shooter.Server
             }
 
             var car = _cars[vehicle];
-            if (!car.History.TrySample(tick, out var position, out var rotation))
+            var position = car.Position;
+            var rotation = car.Rotation;
+            if (car.History.TrySampleClamped(tick, out var pose))
             {
-                position = car.Position;
-                rotation = car.Rotation;
+                position = pose.Position;
+                rotation = pose.Rotation;
             }
 
             center = car.Map.Center(position, rotation);
