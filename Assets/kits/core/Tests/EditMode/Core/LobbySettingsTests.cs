@@ -15,6 +15,7 @@ namespace GameKit.Core.Tests
             typeof(ConnectionVerdict),
             typeof(ConnectionPayload),
             typeof(DisconnectNotice),
+            typeof(DisconnectReasons),
             typeof(MenuReturnReason),
             typeof(MenuReturnKind),
             typeof(BuildVersion),

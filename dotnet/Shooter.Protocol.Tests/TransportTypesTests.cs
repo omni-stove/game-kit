@@ -72,8 +72,28 @@ namespace Shooter.Protocol.Tests
         {
             Assert.Throws<ArgumentOutOfRangeException>(
                 () => TransportEvent.Data(new ConnectionId(1), (TransportChannel)99, new ArraySegment<byte>(new byte[1])));
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => TransportEvent.Data(new ConnectionId(1), (TransportChannel)(-1), new ArraySegment<byte>(new byte[1])));
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => TransportEvent.Data(new ConnectionId(1), (TransportChannel)2, new ArraySegment<byte>(new byte[1])));
             Assert.Throws<ArgumentException>(
                 () => TransportEvent.Data(new ConnectionId(1), TransportChannel.Reliable, default));
+        }
+
+        [Test]
+        public void DataEventAllocatesNothingPerPacket()
+        {
+            var payload = new ArraySegment<byte>(new byte[4]);
+            TransportEvent.Data(new ConnectionId(1), TransportChannel.Reliable, payload);
+
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < 100; i++)
+            {
+                TransportEvent.Data(new ConnectionId(1), TransportChannel.Reliable, payload);
+                TransportEvent.Data(new ConnectionId(1), TransportChannel.Unreliable, payload);
+            }
+
+            Assert.That(GC.GetAllocatedBytesForCurrentThread() - before, Is.EqualTo(0));
         }
     }
 }

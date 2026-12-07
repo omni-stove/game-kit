@@ -144,7 +144,7 @@ namespace Shooter.Server
             _context.Log.WriteLine(ServerViolationLog.Kicking(player.PlayerId, kind, count, limit, window));
             _context.Control.Kick(
                 player.Connection,
-                DisconnectNotice.RejectedReason(AntiCheatSettings.RejectedDetail),
+                Shooter.Protocol.MatchProtocol.DisconnectReasons.Rejected(AntiCheatSettings.RejectedDetail),
                 ServerViolationLog.KickText(kind, count, limit, window));
             _windows.Remove(player.PlayerId);
             _kicked.Add(player.PlayerId);
