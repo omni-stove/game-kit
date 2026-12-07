@@ -1,14 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.Core;
 using GameKit.World;
 
 namespace Shooter.Core
 {
     public sealed class ZoneSchedule
     {
-        private static readonly double _unitScale = 1.0 / (1UL << 53);
-
         private readonly ZonePhase[] _phases;
         private readonly Vector2[] _centers;
         private readonly float[] _startSeconds;
@@ -167,26 +166,9 @@ namespace Shooter.Core
             }
 
             // 円の中で一様にするには、中心からの距離を半径の平方根で取る (面積は距離の 2 乗に比例する)。
-            var distance = Math.Sqrt(Sample(seed, phaseIndex, 0UL)) * maxOffset;
-            var angle = Sample(seed, phaseIndex, 1UL) * 2.0 * Math.PI;
+            var distance = Math.Sqrt(HashRandom.Sample(seed, phaseIndex, 0UL)) * maxOffset;
+            var angle = HashRandom.Sample(seed, phaseIndex, 1UL) * 2.0 * Math.PI;
             return current + new Vector2((float)(Math.Cos(angle) * distance), (float)(Math.Sin(angle) * distance));
-        }
-
-        // System.Random は実装 (Mono と .NET) で列が変わりうるので使わず、整数の演算だけで決める (サーバーとクライアントで円を揃えるため)。
-        private static double Sample(int seed, int phaseIndex, ulong stream)
-        {
-            var x = Mix(((ulong)(uint)seed << 32) | (uint)phaseIndex);
-            x = Mix(x ^ (stream * 0x9E3779B97F4A7C15UL));
-            return (x >> 11) * _unitScale;
-        }
-
-        // SplitMix64 の仕上げ。
-        private static ulong Mix(ulong z)
-        {
-            z += 0x9E3779B97F4A7C15UL;
-            z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
-            z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
-            return z ^ (z >> 31);
         }
 
         private void CheckPhaseIndex(int phaseIndex)

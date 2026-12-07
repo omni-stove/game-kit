@@ -1,8 +1,7 @@
 using System;
 using System.Numerics;
-using GameKit.Core;
 
-namespace Shooter.Core
+namespace GameKit.Core
 {
     // 回した箱を許さず軸にそろえるのは、予測とサーバーが毎 tick 引く判定を、回転の誤差なしに同じ結果にするため。
     public readonly struct WaterBox : IEquatable<WaterBox>

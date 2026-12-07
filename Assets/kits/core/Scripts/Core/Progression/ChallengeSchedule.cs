@@ -160,7 +160,7 @@ namespace GameKit.Core
             var state = SeedOf(Spec.Seed, cadence, periodNumber);
             for (var i = 0; i < count; i++)
             {
-                var j = i + (int)(Next(ref state) % (ulong)(candidates.Count - i));
+                var j = i + (int)(HashRandom.Next(ref state) % (ulong)(candidates.Count - i));
                 var picked = candidates[j];
                 candidates[j] = candidates[i];
                 candidates[i] = picked;
@@ -178,18 +178,6 @@ namespace GameKit.Core
             unchecked
             {
                 return ((ulong)(uint)seed << 32) ^ ((ulong)(uint)periodNumber << 2) ^ (ulong)cadence;
-            }
-        }
-
-        private static ulong Next(ref ulong state)
-        {
-            unchecked
-            {
-                state += 0x9E3779B97F4A7C15UL;
-                var z = state;
-                z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
-                z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
-                return z ^ (z >> 31);
             }
         }
     }

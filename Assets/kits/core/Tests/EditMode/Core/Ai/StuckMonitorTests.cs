@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using System.Numerics;
 using NUnit.Framework;
 
-namespace Shooter.Core.Tests
+namespace GameKit.Core.Tests
 {
+    // Unity の EditMode テストと dotnet/GameKit.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class StuckMonitorTests
     {
         private static readonly Vector3 _goal = new Vector3(10f, 0f, 0f);

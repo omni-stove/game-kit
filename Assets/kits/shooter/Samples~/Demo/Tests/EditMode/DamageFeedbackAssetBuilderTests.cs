@@ -108,7 +108,7 @@ namespace Shooter.Tests.EditMode
             Assert.That(catalog.Vignette.width, Is.EqualTo(DamageFeedbackAssetBuilder.VignetteSize));
             Assert.That(AssetDatabase.GetAssetPath(catalog.Heartbeat), Is.EqualTo(_audioFolder + "/" + DamageFeedbackAssetBuilder.HeartbeatSound + ".wav"));
             Assert.That(AssetDatabase.GetAssetPath(catalog.Breath), Is.EqualTo(_audioFolder + "/" + DamageFeedbackAssetBuilder.BreathSound + ".wav"));
-            Assert.That(catalog.ToSettings().LowHealthThreshold, Is.EqualTo(Shooter.Core.DamageFeedbackSettings.Default.LowHealthThreshold));
+            Assert.That(catalog.ToSettings().LowHealthThreshold, Is.EqualTo(GameKit.Core.DamageFeedbackSettings.Default.LowHealthThreshold));
         }
 
         [Test]
