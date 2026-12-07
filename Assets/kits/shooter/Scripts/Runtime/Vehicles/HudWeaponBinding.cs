@@ -43,7 +43,7 @@ namespace Shooter.Runtime
             }
         }
 
-        // 持ち物の武器が二丁持ちなら左右の手の組。座席の武器に座っている間は null。
+        // 座席の武器に座っている間は持ち物が二丁持ちでも組を返さない。組を結ぶと、HUD が座席の武器でなく両手の弾数を出すため。
         public AkimboHands CurrentAkimbo
         {
             get

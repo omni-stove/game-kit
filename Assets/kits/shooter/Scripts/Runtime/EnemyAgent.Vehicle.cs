@@ -10,6 +10,15 @@ namespace Shooter.Runtime
     // 敵とモードの Bot は入力を持たないので、乗り降りはコードから行う。
     public sealed partial class EnemyAgent : IVehicleRider
     {
+        public const float DefaultFallbackClearanceRadius = 0.5f;
+        public const float DefaultFallbackClearanceHeight = 2f;
+
+        [SerializeField, Min(0.01f), Tooltip("NavMeshAgent が無いときの乗り手の半径 (m)。降りる場所の空きを測るのに使う")]
+        private float _fallbackClearanceRadius = DefaultFallbackClearanceRadius;
+
+        [SerializeField, Min(0.01f), Tooltip("NavMeshAgent が無いときの乗り手の背の高さ (m)。降りる場所の空きを測るのに使う")]
+        private float _fallbackClearanceHeight = DefaultFallbackClearanceHeight;
+
         private readonly RiderVisibility _vehicleHidden = new RiderVisibility();
         private readonly List<Transform> _wheelPoints = new List<Transform>();
         private VehicleSeat _vehicleSeat;
@@ -40,9 +49,25 @@ namespace Shooter.Runtime
 
         float IVehicleRider.FeetBelowRoot => _agent != null ? _agent.baseOffset : 0f;
 
-        float IVehicleRider.ClearanceRadius => _agent != null ? _agent.radius : 0.5f;
+        public float FallbackClearanceRadius
+        {
+            get => _fallbackClearanceRadius > 0f && !float.IsInfinity(_fallbackClearanceRadius)
+                ? _fallbackClearanceRadius
+                : DefaultFallbackClearanceRadius;
+            set => _fallbackClearanceRadius = SpecGuard.PositiveFinite(value, nameof(value));
+        }
 
-        float IVehicleRider.ClearanceHeight => _agent != null ? _agent.height : 2f;
+        public float FallbackClearanceHeight
+        {
+            get => _fallbackClearanceHeight > 0f && !float.IsInfinity(_fallbackClearanceHeight)
+                ? _fallbackClearanceHeight
+                : DefaultFallbackClearanceHeight;
+            set => _fallbackClearanceHeight = SpecGuard.PositiveFinite(value, nameof(value));
+        }
+
+        float IVehicleRider.ClearanceRadius => _agent != null ? _agent.radius : FallbackClearanceRadius;
+
+        float IVehicleRider.ClearanceHeight => _agent != null ? _agent.height : FallbackClearanceHeight;
 
         bool IVehicleRider.CanBoard => enabled && gameObject.activeInHierarchy && _brain != null && !_brain.IsDead;
 

@@ -36,6 +36,9 @@ namespace Shooter.Core.Tests
         public void LogLinesCarryTheTag()
         {
             Assert.That(MountedGunLog.Invalid("Post", MountedGunLog.ReasonHasMotor), Is.EqualTo("[MountedGun] 'Post' is not a mounted gun reason=has_motor"));
+            Assert.That(
+                MountedGunLog.Invalid("Post", MountedGunLog.ReasonInvalidSpec, "bad yaw"),
+                Is.EqualTo("[MountedGun] 'Post' is not a mounted gun reason=invalid_spec detail=bad yaw"));
             Assert.That(MountedGunLog.Seek("Enemy", "Post", 3.24f), Is.EqualTo("[MountedGun] 'Enemy' seek gun=Post distance=3.2"));
             Assert.That(MountedGunLog.Man("Enemy", "Post"), Is.EqualTo("[MountedGun] 'Enemy' man gun=Post"));
             Assert.That(
