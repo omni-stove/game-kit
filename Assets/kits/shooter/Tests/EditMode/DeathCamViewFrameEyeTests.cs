@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using GameKit.Runtime;
 using NUnit.Framework;
 using Shooter.Runtime;
 using UnityEngine;
@@ -75,6 +76,44 @@ namespace Shooter.Tests.EditMode
 
             Assert.That(Vector3.Distance(camera.transform.localPosition, _cameraLocalPosition), Is.LessThan(1e-4f));
             Assert.That(Quaternion.Angle(camera.transform.localRotation, Quaternion.identity), Is.LessThan(1e-3f));
+        }
+
+        [Test]
+        public void TheInstallerHandsCoreTheShooterRig()
+        {
+            Player(out var player);
+
+            Assert.That(new DeathCamView(player.transform, "test").Rig, Is.InstanceOf<ShooterCameraRig>());
+        }
+
+        [Test]
+        public void WhileBorrowedTheLookInputIsSuspendedAndComesBackAfterwards()
+        {
+            Player(out var player);
+            var look = player.AddComponent<FirstPersonLook>();
+            var view = new DeathCamView(player.transform, "test");
+
+            view.Begin(Vector3.zero, 0f);
+            Assert.That(look.InputSuspended, Is.True, "the dead player's mouse must not turn the body");
+
+            view.Restore(true);
+            Assert.That(look.InputSuspended, Is.False);
+        }
+
+        [Test]
+        public void TheShooterRigFallsBackToTheCoreWallCheckWithoutAViewRig()
+        {
+            Player(out var player);
+            var rig = new ShooterCameraRig(player.transform);
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            _objects.Add(wall);
+            wall.transform.position = new Vector3(0f, 1.6f, 3f);
+            Physics.SyncTransforms();
+
+            var moved = rig.ResolveFreeMove(new Vector3(0f, 1.6f, 0f), new Vector3(0f, 0f, 6f));
+
+            Assert.That(moved.z, Is.LessThan(2.5f));
+            Assert.That(rig.ShoulderOffset, Is.EqualTo(ViewRig.DefaultThirdPersonOffset));
         }
 
         private Camera Player(out GameObject player)

@@ -1,4 +1,5 @@
-using Shooter.Core;
+using GameKit.Core;
+using GameKit.Runtime;
 using Shooter.Runtime;
 using NUnit.Framework;
 using UnityEngine;
@@ -11,6 +12,33 @@ namespace Shooter.Tests.EditMode
         public void TearDown()
         {
             KitTuning.Reload();
+            KeySharing.Reset();
+            InputBindingsInstaller.Install();
+        }
+
+        [Test]
+        public void TheInstallerHandsTheBundledFileToCoreKeySharing()
+        {
+            KeySharing.Reset();
+            KeySharing.Configure(null);
+            Assert.That(KeySharing.Spec.Allows("Melee", "Interact"), Is.False, "core shares nothing on its own");
+
+            InputBindingsInstaller.Install();
+
+            Assert.That(KeySharing.Spec.Allows("Melee", "Interact"), Is.True);
+            Assert.That(KeySharing.Spec.YieldsTo("Melee"), Is.EqualTo(new[] { "Interact" }));
+        }
+
+        [Test]
+        public void TheInstallerHandsThePlayerMapAndItsRowsToCorePlayerBindings()
+        {
+            InputBindingsInstaller.Install();
+
+            Assert.That(PlayerBindings.MapName, Is.EqualTo("Player"));
+            Assert.That(PlayerBindings.Slots, Is.SameAs(InputBindingsInstaller.Options.Slots));
+            Assert.That(PlayerBindings.Slots, Does.Contain(new RebindSlot("Move", InputDeviceKind.KeyboardMouse, "up")));
+            Assert.That(PlayerBindings.Slots, Does.Contain(new RebindSlot("Attack", InputDeviceKind.Gamepad)));
+            Assert.That(PlayerBindings.Slots, Does.Not.Contain(new RebindSlot("Chat", InputDeviceKind.Gamepad)), "typing has no gamepad row");
         }
 
         [Test]
@@ -59,7 +87,7 @@ namespace Shooter.Tests.EditMode
             var asset = ProjectActionsClone.Create();
             try
             {
-                var map = asset.FindActionMap(PlayerBindings.MapName, true);
+                var map = asset.FindActionMap(InputBindingsInstaller.MapName, true);
                 foreach (var rule in spec.Shared)
                 {
                     foreach (var action in rule.Actions)

@@ -2,7 +2,7 @@ namespace GameKit.Core
 {
     public sealed class ReplaySpec
     {
-        public const float DefaultFreeSpeed = 6f;
+        public const float DefaultFreeSpeed = DeathCamFraming.DefaultFreeSpeed;
 
         public const int DefaultMaxReplays = 20;
 

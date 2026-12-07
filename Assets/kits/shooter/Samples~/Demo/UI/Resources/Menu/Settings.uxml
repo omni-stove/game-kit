@@ -245,7 +245,7 @@
                 <ui:Label text="#settings.bindings.gamepadSwap" class="settings__caption" />
                 <ui:Button name="settings-gamepad-swap" text="" class="settings__button" />
             </ui:VisualElement>
-            <!-- 割り当ての一覧。行は Input Actions の割り当て (PlayerBindings.Slots) から SettingsView が見出しの後ろに足す。 -->
+            <!-- 割り当ての一覧。行は Input Actions の割り当て (PlayerBindings.RebindSlots) から SettingsView が見出しの後ろに足す。 -->
             <ui:VisualElement name="settings-bindings">
                 <ui:VisualElement class="settings__row">
                     <ui:Label text="" class="settings__caption" />
