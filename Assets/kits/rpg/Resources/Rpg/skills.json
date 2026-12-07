@@ -1,7 +1,32 @@
 {
   "skills": [
-    { "id": "slash", "nameKey": "rpg.skill.slash.name", "descriptionKey": "rpg.skill.slash.description", "mpCost": 0 },
-    { "id": "fire", "nameKey": "rpg.skill.fire.name", "descriptionKey": "rpg.skill.fire.description", "mpCost": 4 },
-    { "id": "heal", "nameKey": "rpg.skill.heal.name", "descriptionKey": "rpg.skill.heal.description", "mpCost": 3 }
+    {
+      "id": "slash",
+      "nameKey": "rpg.skill.slash.name",
+      "descriptionKey": "rpg.skill.slash.description",
+      "mpCost": 0,
+      "battle": { "target": "OneFoe", "kind": "Damage", "power": 1.3 }
+    },
+    {
+      "id": "fire",
+      "nameKey": "rpg.skill.fire.name",
+      "descriptionKey": "rpg.skill.fire.description",
+      "mpCost": 4,
+      "battle": { "target": "OneFoe", "kind": "Damage", "power": 1.6, "statId": "magic", "elementId": "fire", "canCritical": false }
+    },
+    {
+      "id": "heal",
+      "nameKey": "rpg.skill.heal.name",
+      "descriptionKey": "rpg.skill.heal.description",
+      "mpCost": 3,
+      "battle": { "target": "OneAlly", "kind": "Heal", "power": 1, "flat": 4, "statId": "magic" }
+    },
+    {
+      "id": "venom-bite",
+      "nameKey": "rpg.skill.venom-bite.name",
+      "descriptionKey": "rpg.skill.venom-bite.description",
+      "mpCost": 0,
+      "battle": { "target": "OneFoe", "kind": "Damage", "power": 1, "statusId": "poison", "statusChance": 0.5 }
+    }
   ]
 }

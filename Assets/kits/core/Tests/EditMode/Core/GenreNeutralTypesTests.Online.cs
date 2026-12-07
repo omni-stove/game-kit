@@ -61,6 +61,8 @@ namespace GameKit.Core.Tests
             typeof(IStanceHistory<>),
             typeof(StanceHistory),
             typeof(StanceHistory<>),
+            typeof(TickHistory<>),
+            typeof(SameTickRule),
         };
     }
 }

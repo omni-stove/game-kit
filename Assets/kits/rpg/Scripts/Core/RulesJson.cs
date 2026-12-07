@@ -21,7 +21,7 @@ namespace Rpg.Core
         private const string _kind = "rpg rules JSON";
 
         // 項目名はコンストラクターの引数名にそろえ、値の検査で断られた項目を ParamName から示せるようにする。
-        public static IReadOnlyList<string> ItemNames { get; } = new[] { HpStatIdItem, MpStatIdItem, MaxPartySizeItem, MaxMoneyItem, StartItem };
+        public static IReadOnlyList<string> ItemNames { get; } = new[] { HpStatIdItem, MpStatIdItem, MaxPartySizeItem, MaxMoneyItem, StartItem, BattleJson.BattleItem };
 
         public static IReadOnlyList<string> StartItemNames { get; } = new[] { MapIdItem, XItem, YItem, MembersItem, MoneyItem, ItemsItem };
 
@@ -35,7 +35,8 @@ namespace Rpg.Core
                 var maxMoney = fields.ReadInt(MaxMoneyItem, RulesSpec.DefaultMaxMoney);
                 var startFields = fields.Object(StartItem, StartItemNames);
                 var start = startFields == null ? null : ReadStart(startFields);
-                return SpecJsonReader.Build(fields, ItemNames, () => new RulesSpec(hpStatId, mpStatId, maxPartySize, maxMoney, start));
+                var battle = BattleJson.ReadRules(fields);
+                return SpecJsonReader.Build(fields, ItemNames, () => new RulesSpec(hpStatId, mpStatId, maxPartySize, maxMoney, start, battle));
             });
         }
 

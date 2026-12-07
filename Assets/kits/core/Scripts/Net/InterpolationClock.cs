@@ -5,33 +5,32 @@ namespace GameKit.Net
     // 届いた tick へ飛ばずフレームの時間で少しずつ寄せるのは、届き方の揺れで表示が止まったり跳んだりしないため。
     public sealed class InterpolationClock
     {
-        public const float DefaultDelayTicks = 2f;
-
-        private const float _catchUpGain = 0.1f;
-        private const float _maxCatchUp = 0.2f;
+        public const float DefaultDelayTicks = InterpolationClockSettings.DefaultDelayTicks;
 
         private readonly float _maxDriftTicks;
 
         public InterpolationClock(int tickRate, float delayTicks = DefaultDelayTicks)
+            : this(tickRate, new InterpolationClockSettings(delayTicks))
+        {
+        }
+
+        public InterpolationClock(int tickRate, InterpolationClockSettings settings)
         {
             if (tickRate <= 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(tickRate), tickRate, "tick rate must be positive");
             }
 
-            if (!(delayTicks >= 0f) || float.IsInfinity(delayTicks))
-            {
-                throw new ArgumentOutOfRangeException(nameof(delayTicks), delayTicks, "delay must be zero or more");
-            }
-
+            Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             TickRate = tickRate;
-            DelayTicks = delayTicks;
-            _maxDriftTicks = tickRate * 0.5f;
+            _maxDriftTicks = tickRate * settings.MaxDriftSeconds;
         }
 
         public int TickRate { get; }
 
-        public float DelayTicks { get; }
+        public InterpolationClockSettings Settings { get; }
+
+        public float DelayTicks => Settings.DelayTicks;
 
         public bool HasStarted { get; private set; }
 
@@ -54,7 +53,8 @@ namespace GameKit.Net
             }
 
             var error = (float)(target - RenderTick);
-            var rate = 1f + Clamp(error * _catchUpGain, -_maxCatchUp, _maxCatchUp);
+            var maxCatchUp = Settings.MaxCatchUp;
+            var rate = 1f + Clamp(error * Settings.CatchUpGain, -maxCatchUp, maxCatchUp);
             RenderTick = Math.Min(RenderTick + ((double)deltaSeconds * TickRate * rate), newestTick);
         }
 

@@ -17,7 +17,8 @@ namespace Rpg.Core
             int level = DefaultLevel,
             IReadOnlyList<StatValue> stats = null,
             IReadOnlyList<string> skillIds = null,
-            IReadOnlyList<EquippedItem> equipment = null)
+            IReadOnlyList<EquippedItem> equipment = null,
+            IReadOnlyList<ElementRate> elementRates = null)
         {
             Id = SpecLists.Id(id, nameof(id));
             NameKey = SpecGuard.NameKey(nameKey);
@@ -27,6 +28,7 @@ namespace Rpg.Core
             Stats = StatValues.Listed(stats, nameof(stats));
             SkillIds = SpecLists.Ids(skillIds, false, nameof(skillIds));
             Equipment = SpecLists.Copy(equipment, nameof(equipment));
+            ElementRates = BattleSpecParts.Rates(elementRates, nameof(elementRates));
             var slots = new HashSet<string>(StringComparer.Ordinal);
             foreach (var entry in Equipment)
             {
@@ -52,6 +54,8 @@ namespace Rpg.Core
         public IReadOnlyList<string> SkillIds { get; }
 
         public IReadOnlyList<EquippedItem> Equipment { get; }
+
+        public IReadOnlyList<ElementRate> ElementRates { get; }
 
         public StatValue FindStat(string statId)
         {

@@ -20,7 +20,7 @@ namespace Rpg.Core
         public static IReadOnlyList<string> MemberItemNames { get; } = new[]
         {
             ContentJsonParts.IdItem, ContentJsonParts.NameKeyItem, ContentJsonParts.DescriptionKeyItem, ContentJsonParts.VisualIdItem,
-            LevelItem, StatsItem, SkillIdsItem, EquipmentItem,
+            LevelItem, StatsItem, SkillIdsItem, EquipmentItem, BattleJson.ElementRatesItem,
         };
 
         public static IReadOnlyList<MemberSpec> Parse(string text, string sourceName)
@@ -39,7 +39,8 @@ namespace Rpg.Core
                 entry.ReadInt(LevelItem, MemberSpec.DefaultLevel),
                 ContentJsonParts.ReadStats(entry, StatsItem),
                 SpecJsonReader.ReadStrings(entry, SkillIdsItem),
-                ContentJsonParts.ReadEquipped(entry, EquipmentItem));
+                ContentJsonParts.ReadEquipped(entry, EquipmentItem),
+                BattleJson.ReadElementRates(entry));
         }
     }
 }
