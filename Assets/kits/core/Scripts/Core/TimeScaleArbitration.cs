@@ -182,10 +182,11 @@ namespace GameKit.Core
                 }
 
                 var scale = Scale;
+                var targetScale = _baseTimeScale * scale;
                 var targetFixed = Math.Max(MinFixedDeltaTime, _baseFixedDeltaTime * scale);
-                if (Differs(currentTimeScale, scale) || Differs(currentFixedDeltaTime, targetFixed))
+                if (Differs(currentTimeScale, targetScale) || Differs(currentFixedDeltaTime, targetFixed))
                 {
-                    timeScale = scale;
+                    timeScale = targetScale;
                     fixedDeltaTime = targetFixed;
                     return true;
                 }

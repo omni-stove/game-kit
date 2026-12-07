@@ -192,9 +192,10 @@ namespace RailShooter.Core
 
             Seconds += seconds;
 
-            var shotPressed = input.Shot && !_shotHeld;
-            var shotReleased = !input.Shot && _shotHeld;
-            var rollPressed = input.Roll && !_rollHeld;
+            // 前の歩との比べも残すのは、押しているかどうかだけで組んだ入力 (Presses が空) でも押した・離したを読むため。
+            var shotPressed = input.ShotPressed || (input.Shot && !_shotHeld);
+            var shotReleased = input.ShotReleased || (!input.Shot && _shotHeld);
+            var rollPressed = input.RollPressed || (input.Roll && !_rollHeld);
             _shotHeld = input.Shot;
             _rollHeld = input.Roll;
 
@@ -238,6 +239,12 @@ namespace RailShooter.Core
                 _shotCooldown = Spec.ShotInterval;
             }
 
+            // 押している歩でも離したなら先に放つのは、刻みの間に離して押し直したとき、前の押しの印を次の押しへ持ち越さないため。
+            if (shotReleased)
+            {
+                FireHoming(origin);
+            }
+
             if (input.Shot)
             {
                 // 押した歩をその歩の秒数でなく 0 秒と数えるのは、歩の長さによらず LockOnDelay が 0 のときだけ押した歩で印がつくようにするため。
@@ -246,10 +253,6 @@ namespace RailShooter.Core
                 {
                     MarkAlong(origin, aim);
                 }
-            }
-            else if (shotReleased)
-            {
-                FireHoming(origin);
             }
 
             MoveShots(seconds);

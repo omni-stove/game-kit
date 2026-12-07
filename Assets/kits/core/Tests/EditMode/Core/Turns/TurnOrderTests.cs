@@ -17,6 +17,7 @@ namespace GameKit.Core.Tests
         private static readonly string[] _slimeOnly = { "slime" };
         private static readonly string[] _joinerBetween = { "mage", "bat", "slime" };
         private static readonly string[] _fastJoinerFirst = { "dragon", "mage", "bat", "slime" };
+        private static readonly string[] _seedZeroOrder = { "c", "b", "a", "d" };
 
         [Test]
         public void ParticipantsActFromTheFastest()
@@ -70,6 +71,21 @@ namespace GameKit.Core.Tests
                 second.StartRound();
                 Assert.That(Drain(first), Is.EqualTo(Drain(second)));
             }
+        }
+
+        [Test]
+        public void ASeedGivesTheSameOrderOnEveryRuntime()
+        {
+            // 種 0 の SplitMix64 の列は e220a839…, 6e789e6a…, 06c45d18…, f88bb8a8… なので、小さい順に c, b, a, d。
+            var order = new TurnOrder(new TurnOrderSpec(tieBreak: TurnOrderTieBreak.RandomSpread, randomSpread: 0f), 0);
+            order.Join("a", Sheet(5f));
+            order.Join("b", Sheet(5f));
+            order.Join("c", Sheet(5f));
+            order.Join("d", Sheet(5f));
+
+            order.StartRound();
+
+            Assert.That(Drain(order), Is.EqualTo(_seedZeroOrder));
         }
 
         [Test]
