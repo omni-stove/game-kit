@@ -29,11 +29,15 @@ namespace GameKit.Samples.Minimal
         public const string DeclineAction = "Decline";
         public const string ResumeAction = "Resume";
         public const string ColorVisionAction = "ColorVision";
-        public const string SkipAction = "Skip";
+        public const string SkipEventAction = "SkipEvent";
         public const string EquipAction = "Equip";
         public const string CraftAction = "Craft";
         public const string DestinationAction = "Destination";
         public const string TravelAction = "Travel";
+        public const string AdvanceAction = "Advance";
+        public const string AutoAdvanceAction = "AutoAdvance";
+        public const string SkipReadAction = "SkipRead";
+        public const string SkipAllAction = "SkipAll";
 
         public const string KeyboardGroup = "Keyboard";
         public const string GamepadGroup = "Gamepad";
@@ -54,11 +58,15 @@ namespace GameKit.Samples.Minimal
             DeclineAction,
             ResumeAction,
             ColorVisionAction,
-            SkipAction,
+            SkipEventAction,
             EquipAction,
             CraftAction,
             DestinationAction,
             TravelAction,
+            AdvanceAction,
+            AutoAdvanceAction,
+            SkipReadAction,
+            SkipAllAction,
         };
 
         private readonly InputActionMap _map;
@@ -116,7 +124,16 @@ namespace GameKit.Samples.Minimal
 
         public InputAction ColorVision => _map.FindAction(ColorVisionAction, true);
 
-        public InputAction Skip => _map.FindAction(SkipAction, true);
+        // ブートストラップでは読まず、StoryCutsceneDirector に渡して読ませる。カメラを早送りしてから飛ばす順を部品に任せるため。
+        public InputAction SkipEvent => _map.FindAction(SkipEventAction, true);
+
+        public InputAction Advance => _map.FindAction(AdvanceAction, true);
+
+        public InputAction AutoAdvance => _map.FindAction(AutoAdvanceAction, true);
+
+        public InputAction SkipRead => _map.FindAction(SkipReadAction, true);
+
+        public InputAction SkipAll => _map.FindAction(SkipAllAction, true);
 
         public InputAction Equip => _map.FindAction(EquipAction, true);
 

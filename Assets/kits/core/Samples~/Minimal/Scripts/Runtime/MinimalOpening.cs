@@ -1,34 +1,62 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using GameKit.Core;
 using GameKit.Runtime;
+using UnityEngine;
 
 namespace GameKit.Samples.Minimal
 {
-    // 試合の前のカットの流れを MinimalBootstrap から分けるのは、Awake と Update が走らない Edit Mode のテストで、
-    // カットが終わるかスキップされてから試合が始まることを確かめられるようにするため。
+    // 試合の前のストーリーの流れを MinimalBootstrap から分けるのは、Awake と Update が走らない Edit Mode のテストで、
+    // 台詞と選択肢を進めてストーリーを終えてから試合が始まることを確かめられるようにするため。
     public sealed class MinimalOpening : IDisposable
     {
-        private readonly CutscenePlayer _player;
-        private readonly Action<CutsceneEndReason?> _startRound;
-        private readonly HashSet<string> _subtitleKeys = new HashSet<string>(StringComparer.Ordinal);
-        private bool _listening;
+        public const string LogTag = MinimalTexts.LogTag;
 
-        public MinimalOpening(CutscenePlayer player, CutsceneSpec spec, Action<CutsceneEndReason?> startRound)
+        public const string ScriptId = "minimal.opening";
+
+        // 次に起動したときも既読スキップが効くよう、既読はセーブのフォルダーに残す。
+        public const string ReadLogSlot = "story-read-log";
+
+        // スティックの小さな揺れで選んでいる項目が動かないよう、半分より倒したときだけ動かす。
+        public const float SelectionThreshold = 0.5f;
+
+        private readonly Action<bool> _startRound;
+        private readonly ISaveStorage _storage;
+        private bool _listening;
+        private bool _watchingReadLog;
+        private StoryReadLog _readLog;
+
+        public MinimalOpening(
+            StoryScriptRunner runner,
+            StoryCutsceneDirector director,
+            MessageWindow window,
+            CutscenePlayer player,
+            CutsceneCatalog cutscenes,
+            ISaveStorage storage,
+            Action<bool> startRound)
         {
             _startRound = startRound ?? throw new ArgumentNullException(nameof(startRound));
-            _player = player;
-            Spec = spec;
-            if (spec != null)
-            {
-                foreach (var subtitle in spec.Subtitles)
-                {
-                    _subtitleKeys.Add(subtitle.TextKey);
-                }
-            }
+            Runner = runner;
+            Director = director;
+            Window = window;
+            Player = player;
+            Cutscenes = cutscenes;
+            _storage = storage;
         }
 
-        public CutsceneSpec Spec { get; }
+        // 試合の前に流すので時間を止める動きがまだ無く、キットの既定 (止める) にしない。
+        public static StoryCutsceneSpec DefaultStoryCutscene { get; } = new StoryCutsceneSpec(timeScaleReason: string.Empty);
+
+        public StoryScriptRunner Runner { get; }
+
+        public StoryCutsceneDirector Director { get; }
+
+        public MessageWindow Window { get; }
+
+        public CutscenePlayer Player { get; }
+
+        public CutsceneCatalog Cutscenes { get; }
 
         public MinimalOpeningStage Stage { get; private set; } = MinimalOpeningStage.Waiting;
 
@@ -38,15 +66,56 @@ namespace GameKit.Samples.Minimal
 
         public bool IsDone => Stage == MinimalOpeningStage.Done;
 
-        public CutsceneEndReason? EndReason { get; private set; }
+        // 最後まで流したか。流せずに試合を始めたときは false。
+        public bool Completed { get; private set; }
 
-        public string SubtitleKey { get; private set; }
+        public bool LocksInput => IsPlaying && Director.LocksInput;
 
-        public bool CanSkip => IsPlaying && _player != null && _player.CanSkip;
+        public bool IsChoosing => IsPlaying && Runner.State == StoryRunnerState.Choice;
 
-        public bool LocksInput => IsPlaying && Spec.LocksInput;
+        public IReadOnlyList<StoryOption> Options => IsChoosing ? Runner.Options : Array.Empty<StoryOption>();
 
-        // カットが無いか流せないときに試合を止めたままにしないよう、その場で試合を始めて false を返す。
+        // Options の中の番号。
+        public int Selected { get; private set; }
+
+        public static StoryCommandSet Commands(CutsceneCatalog cutscenes)
+        {
+            if (cutscenes == null)
+            {
+                throw new ArgumentNullException(nameof(cutscenes));
+            }
+
+            var commands = StoryCommandSet.Default;
+            foreach (var type in StoryCutsceneCommands.Types(cutscenes.Find))
+            {
+                commands = commands.With(type);
+            }
+
+            return commands;
+        }
+
+        public static StoryScriptRunner CreateRunner(StoryScript script, CutsceneCatalog cutscenes)
+        {
+            return new StoryScriptRunner(script, new StoryFlags(), Commands(cutscenes));
+        }
+
+        // 倒したままの間に毎フレーム動かないよう、倒し始めたフレームだけ 1 つ動かす。
+        public static int SelectionStep(float previousY, float y)
+        {
+            if (y >= SelectionThreshold && previousY < SelectionThreshold)
+            {
+                return -1;
+            }
+
+            if (y <= -SelectionThreshold && previousY > -SelectionThreshold)
+            {
+                return 1;
+            }
+
+            return 0;
+        }
+
+        // 流せる物が欠けていれば試合を止めたままにしないよう、その場で試合を始めて false を返す。
         public bool Begin()
         {
             if (!IsWaiting)
@@ -54,39 +123,110 @@ namespace GameKit.Samples.Minimal
                 throw new InvalidOperationException("the opening has already begun");
             }
 
-            if (Spec == null || _player == null)
+            if (Runner == null || Director == null || Window == null || Player == null || Cutscenes == null)
             {
-                Finish(null);
+                Finish(false);
                 return false;
             }
 
+            LoadReadLog();
             Listen(true);
             Stage = MinimalOpeningStage.Playing;
-
-            // Play は頭の字幕を Play の中で流すので、受け取れるよう先に購読しておく。
-            if (!_player.Play(Spec))
-            {
-                Listen(false);
-                Finish(null);
-                return false;
-            }
-
+            Window.Bind(Runner);
+            Director.Bind(Runner, Player, Window, Cutscenes);
+            Debug.Log($"{LogTag} the opening story '{Runner.Script.Id}' starts; {Window.ReadLog.Count} command(s) already read");
+            Runner.Start();
             return true;
         }
 
-        public bool Skip()
+        // 送りと選択肢の決定は同じ押下なので、1 つの所で読み、選んだフレームに台詞まで送らないようにする。
+        public void Handle(MinimalStoryInput input)
         {
-            return IsPlaying && _player != null && _player.Skip();
+            if (!IsPlaying)
+            {
+                return;
+            }
+
+            if (input.ToggleAuto)
+            {
+                Window.Auto = !Window.Auto;
+                Debug.Log($"{LogTag} story auto={Window.Auto}");
+            }
+
+            if (input.ToggleSkipRead)
+            {
+                SetSkip(Window.Skip == MessageSkipMode.ReadOnly ? MessageSkipMode.Off : MessageSkipMode.ReadOnly);
+            }
+
+            if (input.ToggleSkipAll)
+            {
+                SetSkip(Window.Skip == MessageSkipMode.All ? MessageSkipMode.Off : MessageSkipMode.All);
+            }
+
+            if (IsChoosing)
+            {
+                if (input.Step != 0)
+                {
+                    MoveSelection(input.Step);
+                }
+
+                if (input.Advance)
+                {
+                    Choose(Selected);
+                }
+
+                return;
+            }
+
+            if (input.Advance)
+            {
+                Window.Press();
+            }
+        }
+
+        public void MoveSelection(int step)
+        {
+            var count = Options.Count;
+            if (count == 0 || step == 0)
+            {
+                return;
+            }
+
+            Selected = (((Selected + step) % count) + count) % count;
+        }
+
+        public StoryRefusal Choose(int index)
+        {
+            if (!IsPlaying)
+            {
+                return IsDone ? StoryRefusal.Finished : StoryRefusal.NotStarted;
+            }
+
+            var option = index >= 0 && index < Runner.Options.Count ? Runner.Options[index] : null;
+            var refusal = Runner.Choose(index);
+            if (refusal == StoryRefusal.None)
+            {
+                Debug.Log($"{LogTag} chose '{option?.LineKey}' in '{Runner.Script.Id}'");
+            }
+
+            return refusal;
         }
 
         public void Dispose()
         {
             Listen(false);
+            WatchReadLog(false);
+        }
+
+        private void SetSkip(MessageSkipMode skip)
+        {
+            Window.Skip = skip;
+            Debug.Log($"{LogTag} story skip={Window.Skip}");
         }
 
         private void Listen(bool listen)
         {
-            if (listen == _listening || _player == null)
+            if (listen == _listening || Runner == null)
             {
                 return;
             }
@@ -94,42 +234,120 @@ namespace GameKit.Samples.Minimal
             _listening = listen;
             if (listen)
             {
-                _player.Finished += OnFinished;
-                SubtitleFeed.CuePlayed += OnCuePlayed;
+                Runner.ChoicesShown += OnChoicesShown;
+                Runner.Finished += OnFinished;
             }
             else
             {
-                _player.Finished -= OnFinished;
-                SubtitleFeed.CuePlayed -= OnCuePlayed;
+                Runner.ChoicesShown -= OnChoicesShown;
+                Runner.Finished -= OnFinished;
             }
         }
 
-        private void OnFinished(CutsceneSpec spec, CutsceneEndReason reason)
+        private void OnChoicesShown(IReadOnlyList<StoryOption> options)
         {
-            if (!IsPlaying || !ReferenceEquals(spec, Spec))
+            Selected = 0;
+        }
+
+        private void OnFinished()
+        {
+            if (!IsPlaying || !Runner.IsFinished)
             {
                 return;
             }
 
             Listen(false);
-            Finish(reason);
+
+            // 外すとカメラを戻し、イベントスキップの入力も手放す。どちらの部品も、配り始めた後の Finished は外した後なら何もしない。
+            if (Director != null)
+            {
+                Director.Unbind();
+            }
+
+            if (Window != null)
+            {
+                Window.Unbind();
+            }
+
+            Finish(true);
         }
 
-        // 字幕の流れはほかの音の合図とも共有なので、このカットが書いたキーだけを字幕として拾う。
-        private void OnCuePlayed(SoundCueSource source)
+        private void Finish(bool completed)
         {
-            if (IsPlaying && _subtitleKeys.Contains(source.KindId))
+            Stage = MinimalOpeningStage.Done;
+            Completed = completed;
+            _startRound(completed);
+        }
+
+        // 壊れた記録で遊べなくならないよう、読めなければ既読無しから始め、次に読んだときに書き直す。
+        private void LoadReadLog()
+        {
+            if (_storage == null)
             {
-                SubtitleKey = source.KindId;
+                return;
+            }
+
+            string text;
+            try
+            {
+                if (!_storage.TryRead(ReadLogSlot, out text))
+                {
+                    text = null;
+                }
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                Debug.LogWarning($"{LogTag} the read lines could not be loaded from '{ReadLogSlot}': {e.Message}; starting with nothing read");
+                text = null;
+            }
+
+            if (text != null)
+            {
+                try
+                {
+                    Window.ReadLog.Restore(StoryReadLog.FromJson(text));
+                }
+                catch (FormatException e)
+                {
+                    Debug.LogWarning($"{LogTag} the read lines in '{ReadLogSlot}' are broken: {e.Message}; starting with nothing read");
+                }
+            }
+
+            WatchReadLog(true);
+        }
+
+        private void WatchReadLog(bool watch)
+        {
+            if (watch == _watchingReadLog)
+            {
+                return;
+            }
+
+            _watchingReadLog = watch;
+            if (watch)
+            {
+                _readLog = Window.ReadLog;
+                _readLog.Changed += SaveReadLog;
+            }
+            else
+            {
+                _readLog.Changed -= SaveReadLog;
+                _readLog = null;
             }
         }
 
-        private void Finish(CutsceneEndReason? reason)
+        // 途中で抜けても読んだ所までを残すよう、読むたびに書く。
+        private void SaveReadLog()
         {
-            Stage = MinimalOpeningStage.Done;
-            EndReason = reason;
-            SubtitleKey = null;
-            _startRound(reason);
+            try
+            {
+                _storage.Write(ReadLogSlot, _readLog.ToJson());
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                // 書けなくてもストーリーは続けられるので、止めずにログに残す。次に読んだときに書き直す。
+                Debug.LogError($"{LogTag} the read lines could not be saved to '{ReadLogSlot}': {e.Message}");
+            }
         }
     }
 
@@ -138,5 +356,29 @@ namespace GameKit.Samples.Minimal
         Waiting,
         Playing,
         Done,
+    }
+
+    public readonly struct MinimalStoryInput
+    {
+        public static readonly MinimalStoryInput None = default;
+
+        public MinimalStoryInput(bool advance, bool toggleAuto, bool toggleSkipRead, bool toggleSkipAll, int step)
+        {
+            Advance = advance;
+            ToggleAuto = toggleAuto;
+            ToggleSkipRead = toggleSkipRead;
+            ToggleSkipAll = toggleSkipAll;
+            Step = Math.Sign(step);
+        }
+
+        public bool Advance { get; }
+
+        public bool ToggleAuto { get; }
+
+        public bool ToggleSkipRead { get; }
+
+        public bool ToggleSkipAll { get; }
+
+        public int Step { get; }
     }
 }

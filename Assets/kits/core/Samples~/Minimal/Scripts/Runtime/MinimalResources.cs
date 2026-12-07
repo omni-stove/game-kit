@@ -39,6 +39,10 @@ namespace GameKit.Samples.Minimal
 
         public const string CutscenePath = Root + "/cutscene";
 
+        public const string OpeningStoryPath = Root + "/opening-story";
+
+        public const string StoryCutscenePath = Root + "/story-cutscene";
+
         public const string CutsceneAnchorsPath = Root + "/cutscene-anchors";
 
         public const string ItemsPath = Root + "/items";

@@ -117,6 +117,7 @@ namespace GameKit.Samples.Minimal.Tests
                     MinimalSceneBuilder.BootstrapName,
                     MinimalStage.StageName,
                     MinimalSceneBuilder.CutsceneName,
+                    MinimalSceneBuilder.StoryName,
                 }));
             Assert.That(roots[0].GetComponent<Light>().type, Is.EqualTo(LightType.Directional));
             Assert.That(roots[1].GetComponent<Camera>(), Is.Not.Null);
@@ -136,6 +137,12 @@ namespace GameKit.Samples.Minimal.Tests
             Assert.That(bootstrap.Cutscene, Is.SameAs(roots[4].GetComponent<CutscenePlayer>()), "the bootstrap is wired to the cutscene player");
             Assert.That(bootstrap.Cutscene.TargetCamera, Is.SameAs(roots[1].GetComponent<Camera>()), "the cutscene films the scene camera");
             Assert.That(roots[4].GetComponentsInChildren<CutsceneAnchor>(), Is.Empty, "without a cutscene no anchors are placed");
+            Assert.That(bootstrap.MessageWindow, Is.SameAs(roots[5].GetComponent<MessageWindow>()), "the bootstrap is wired to the message window");
+            Assert.That(bootstrap.StoryDirector, Is.SameAs(roots[5].GetComponent<StoryCutsceneDirector>()), "the bootstrap is wired to the story director");
+            Assert.That(bootstrap.StoryDirector.IsBound, Is.False, "the story is bound on Play");
+            Assert.That(bootstrap.StoryDirector.Tuning.IsSet, Is.False, "the sample's story JSON is read on Play");
+            Assert.That(bootstrap.StoryDirector.SkipEventAction, Is.Null, "the skip input is made from the input JSON on Play");
+            Assert.That(roots[5].transform.childCount, Is.Zero, "the stand-in window is made on Play, not saved in the scene");
             Assert.That(stage.Fits(spec), Is.True);
             Assert.That(stage.Floor.name, Is.EqualTo(MinimalStage.FloorName));
             Assert.That(stage.Player.name, Is.EqualTo(MinimalStage.PlayerName));

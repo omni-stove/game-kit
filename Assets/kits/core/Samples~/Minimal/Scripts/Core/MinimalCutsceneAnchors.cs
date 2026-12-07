@@ -59,7 +59,30 @@ namespace GameKit.Samples.Minimal
             }
 
             var ids = new List<string>();
+            Collect(cutscene, ids, new HashSet<string>(StringComparer.Ordinal));
+            return ids;
+        }
+
+        // 同じ目印を使うカットが並んでも、1 つの目印は 1 度だけ置く。
+        public static IReadOnlyList<string> IdsUsedBy(CutsceneCatalog cutscenes)
+        {
+            if (cutscenes == null)
+            {
+                throw new ArgumentNullException(nameof(cutscenes));
+            }
+
+            var ids = new List<string>();
             var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var cutscene in cutscenes.Cutscenes)
+            {
+                Collect(cutscene, ids, seen);
+            }
+
+            return ids;
+        }
+
+        private static void Collect(CutsceneSpec cutscene, List<string> ids, HashSet<string> seen)
+        {
             foreach (var shot in cutscene.Shots)
             {
                 if (seen.Add(shot.FromAnchorId))
@@ -72,8 +95,6 @@ namespace GameKit.Samples.Minimal
                     ids.Add(shot.LookAtAnchorId);
                 }
             }
-
-            return ids;
         }
     }
 

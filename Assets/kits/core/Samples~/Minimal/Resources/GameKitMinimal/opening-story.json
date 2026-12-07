@@ -1,0 +1,29 @@
+{
+  "scripts": [
+    {
+      "id": "minimal.opening",
+      "commands": [
+        { "type": "shot", "cutsceneId": "minimal.opening", "shotId": "overview", "skipTo": "ask" },
+        { "type": "line", "speakerKey": "minimal.story.speaker.guide", "lineKey": "minimal.story.overview" },
+        { "type": "shot", "cutsceneId": "minimal.opening", "shotId": "sweep", "skipTo": "ask" },
+        { "type": "line", "speakerKey": "minimal.story.speaker.guide", "lineKey": "minimal.story.targets" },
+        { "type": "line", "speakerKey": "minimal.story.speaker.guide", "lineKey": "minimal.story.friend" },
+        { "type": "shot", "cutsceneId": "minimal.opening", "shotId": "player", "skipTo": "ask" },
+        { "type": "line", "speakerKey": "minimal.story.speaker.guide", "lineKey": "minimal.story.player" },
+        { "type": "line", "label": "ask", "speakerKey": "minimal.story.speaker.guide", "lineKey": "minimal.story.ask" },
+        {
+          "type": "choice",
+          "options": [
+            { "lineKey": "minimal.story.choice.ready", "changes": [ { "flag": "minimal.opening.ready", "operation": "set", "value": 1 } ] },
+            { "lineKey": "minimal.story.choice.wait", "changes": [ { "flag": "minimal.opening.nervous", "operation": "set", "value": 1 } ] }
+          ]
+        },
+        { "type": "jump", "to": "ready", "conditions": [ { "flag": "minimal.opening.ready", "comparison": "atLeast", "value": 1 } ] },
+        { "type": "line", "speakerKey": "minimal.story.speaker.guide", "lineKey": "minimal.story.calm" },
+        { "type": "jump", "to": "go" },
+        { "type": "line", "label": "ready", "speakerKey": "minimal.story.speaker.guide", "lineKey": "minimal.story.cheer" },
+        { "type": "cutscene", "label": "go", "cutsceneId": "minimal.opening.go" }
+      ]
+    }
+  ]
+}
