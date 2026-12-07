@@ -1,5 +1,7 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
+using GameKit.World;
 using NUnit.Framework;
 
 namespace Platformer.Core.Tests
@@ -118,7 +120,7 @@ namespace Platformer.Core.Tests
         [Test]
         public void HoldingJumpReachesTheJumpHeight()
         {
-            var spec = new Spec(jumpHeight: 2f, jumpApexSeconds: 0.25f);
+            var spec = new Spec(jump: new JumpArc(2f, 0.25f));
 
             var peak = PeakOfJump(spec, Hold);
 
@@ -494,28 +496,48 @@ namespace Platformer.Core.Tests
         }
 
         [Test]
-        public void APressInAFrameWithNoStepIsCarriedToTheNextStep()
+        public void APressInAFrameWithNoStepIsCarriedByTheLatchToTheNextStep()
         {
             var grid = Grids.Floor(10, 20);
             var player = Standing(grid, 5f);
+            var latch = new ButtonLatch();
 
+            latch.Add(Press.Presses);
             player.Advance(Press, grid, 0);
-            player.Advance(Hold, grid, 1);
+            latch.Add(Hold.Presses);
+            player.Advance(Hold.WithPresses(latch.TakePresses()), grid, 1);
 
             Assert.That(player.Grounded, Is.False);
             Assert.That(player.Body.Velocity.Y, Is.GreaterThan(0f));
         }
 
         [Test]
-        public void ADashPressInAFrameWithNoStepIsCarriedToTheNextStep()
+        public void ADashPressInAFrameWithNoStepIsCarriedByTheLatchToTheNextStep()
         {
             var grid = Grids.Floor(40, 6);
             var player = Standing(grid, 5f, AbilitySet.Dash);
+            var latch = new ButtonLatch();
 
+            latch.Add(DashInput(1f).Presses);
             player.Advance(DashInput(1f), grid, 0);
-            player.Advance(Run(1f), grid, 1);
+            latch.Add(Run(1f).Presses);
+            player.Advance(Run(1f).WithPresses(latch.TakePresses()), grid, 1);
 
             Assert.That(player.Dashing, Is.True);
+        }
+
+        [Test]
+        public void NoStepMovesNothingAndANegativeStepCountIsRefused()
+        {
+            var grid = Grids.Floor(10, 20);
+            var player = Standing(grid, 5f);
+            var feet = player.Body.Feet;
+
+            player.Advance(Press, grid, 0);
+
+            Assert.That(player.Body.Feet, Is.EqualTo(feet));
+            Assert.That(player.Grounded, Is.True);
+            Assert.Throws<ArgumentOutOfRangeException>(() => player.Advance(InputFrame.None, grid, -1));
         }
 
         [Test]

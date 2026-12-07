@@ -6,6 +6,9 @@ namespace Action3D.Core
     // 1 フレームぶんの入力。入力の機器から切り離すのは、テストとリプレイで同じ動きを機器無しで進めるため。
     public readonly struct InputFrame
     {
+        public const int JumpPress = 1;
+        public const int PoundPress = 2;
+
         public static InputFrame None => default;
 
         // move は X が右、Y が前の、カメラから見た向き。長さは 1 に収める。スティックを倒しきらないと遅く走れるよう、長さを 1 に揃えはしない。
@@ -54,15 +57,15 @@ namespace Action3D.Core
             }
         }
 
-        // 1 フレームで刻みを何度か進めるとき、押し始めは最初の刻みにだけ渡し、同じ押下で二度跳ばないようにする。
-        public InputFrame HeldOnly()
-        {
-            return new InputFrame(Move, CameraYaw, false, JumpHeld);
-        }
+        // 押し始めをビットにするのは、刻みが進まなかったフレームの押下を core の ButtonLatch で次の刻みまで預けるため。押し続けは今の値を読むので入れない。
+        public int Presses =>
+            (JumpPressed ? JumpPress : 0)
+            | (PoundPressed ? PoundPress : 0);
 
-        public InputFrame WithPresses(bool jumpPressed, bool poundPressed)
+        // 押し続けと向きは今のまま、押し始めだけを presses に替える。押し始めの無い刻みでも、押しているジャンプは押したままにする。
+        public InputFrame WithPresses(int presses)
         {
-            return new InputFrame(Move, CameraYaw, jumpPressed, JumpHeld, poundPressed);
+            return new InputFrame(Move, CameraYaw, (presses & JumpPress) != 0, JumpHeld, (presses & PoundPress) != 0);
         }
     }
 }

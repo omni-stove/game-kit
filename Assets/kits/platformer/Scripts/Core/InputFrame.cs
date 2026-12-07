@@ -3,6 +3,10 @@ namespace Platformer.Core
     // 1 フレームぶんの入力。入力の機器から切り離すのは、テストとリプレイで同じ動きを機器無しで進めるため。
     public readonly struct InputFrame
     {
+        public const int JumpPress = 1;
+        public const int DashPress = 2;
+        public const int AttackPress = 4;
+
         public static InputFrame None => default;
 
         // 左右は -1 から 1 に収める。スティックを倒しきらないと遅く走れるよう、-1 と 1 に丸めはしない。
@@ -31,10 +35,21 @@ namespace Platformer.Core
         // このフレームで攻撃を押し始めた。
         public bool Attack { get; }
 
-        // 1 フレームで刻みを何度か進めるとき、押し始めは最初の刻みにだけ渡し、同じ押下で二度跳ばないようにする。
-        public InputFrame HeldOnly()
+        // 押し始めをビットにするのは、刻みが進まなかったフレームの押下を core の ButtonLatch で次の刻みまで預けるため。押し続けは今の値を読むので入れない。
+        public int Presses =>
+            (JumpPressed ? JumpPress : 0)
+            | (Dash ? DashPress : 0)
+            | (Attack ? AttackPress : 0);
+
+        // 押し続けと左右は今のまま、押し始めだけを presses に替える。押し始めの無い刻みでも、押しているジャンプは押したままにする。
+        public InputFrame WithPresses(int presses)
         {
-            return new InputFrame(Horizontal, false, JumpHeld, false);
+            return new InputFrame(
+                Horizontal,
+                (presses & JumpPress) != 0,
+                JumpHeld,
+                (presses & DashPress) != 0,
+                (presses & AttackPress) != 0);
         }
     }
 }

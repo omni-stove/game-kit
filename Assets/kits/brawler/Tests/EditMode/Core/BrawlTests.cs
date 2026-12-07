@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using GameKit.Core;
+using GameKit.World;
 using NUnit.Framework;
 
 namespace Brawler.Core.Tests
@@ -153,9 +154,32 @@ namespace Brawler.Core.Tests
                 Fights.Step(brawl, InputFrame.None);
             }
 
-            // 刻みごとにしか見ないので、1 刻みに上がる分だけずれてよい。
-            Assert.That(peak, Is.EqualTo(tuning.JumpHeight).Within(tuning.JumpSpeed * tuning.StepSeconds));
+            // 刻みの始めと終わりの速さの平均で進めるので、刻みの終わりの高さは放物線の上に乗る。刻みごとにしか見ないぶん、最高点を挟む刻みの分だけ低く見えてよい。
+            Assert.That(peak, Is.LessThanOrEqualTo(tuning.JumpHeight + 1e-4f));
+            Assert.That(peak, Is.EqualTo(tuning.JumpHeight).Within(tuning.Gravity * tuning.StepSeconds * tuning.StepSeconds));
             Assert.That(brawl.Fighters[player].State, Is.EqualTo(FighterState.Idle));
+        }
+
+        [TestCase(30)]
+        [TestCase(60)]
+        [TestCase(120)]
+        public void AJumpPeaksAtTheTunedHeightWhateverTheStepRate(int stepsPerSecond)
+        {
+            var brawl = Fights.Make(tuning: new Tuning(stepsPerSecond: stepsPerSecond, jump: new JumpArc(2f, 0.5f)));
+            var player = brawl.Add(Fights.Players, 0f, 0f, 1);
+            var tuning = brawl.Tuning;
+
+            Fights.Step(brawl, new InputFrame(0f, 0f, jump: true));
+            var peak = 0f;
+            for (var i = 0; i < stepsPerSecond * 2 && brawl.Fighters[player].IsAirborne; i++)
+            {
+                peak = System.Math.Max(peak, brawl.Fighters[player].Y);
+                Fights.Step(brawl, InputFrame.None);
+            }
+
+            Assert.That(peak, Is.LessThanOrEqualTo(2f + 1e-4f));
+            Assert.That(peak, Is.EqualTo(2f).Within(tuning.Gravity * tuning.StepSeconds * tuning.StepSeconds));
+            Assert.That(brawl.Fighters[player].IsAirborne, Is.False, "the jump lands within twice its rise time");
         }
 
         [Test]

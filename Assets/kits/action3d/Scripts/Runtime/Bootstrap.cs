@@ -11,9 +11,6 @@ namespace Action3D.Runtime
     // そのイベントと状態から自分の UI を作る。
     public sealed class Bootstrap : MonoBehaviour
     {
-        // 止まった後の 1 フレームで刻みを溜め込みすぎないよう、1 回に渡す時間を抑える。刻みの数の上限は tuning.json の maxStepsPerFrame が決める。
-        public const float MaxStepSeconds = 0.1f;
-
         [SerializeField]
         private AssetOverride<TextAsset> _tuning;
 
@@ -46,6 +43,10 @@ namespace Action3D.Runtime
         private CameraRig _rig;
         private StageView _view;
         private float _clock;
+        private readonly ButtonLatch _presses = new ButtonLatch();
+
+        // 止まった後の 1 フレームで刻みを溜め込みすぎないよう、1 フレームに進める刻みの数は tuning.json の maxStepsPerFrame で抑える。
+        private FixedStep _steps;
 
         public event Action<Game> GameStarted;
 
@@ -189,6 +190,8 @@ namespace Action3D.Runtime
             }
 
             Orbit ??= new Orbit(OrbitSpec ?? OrbitSpec.Default);
+            _steps = new FixedStep(Content.Spec.StepsPerSecond, Content.Spec.MaxStepsPerFrame);
+            _presses.Clear();
             if (Game != null)
             {
                 // 置き場が無いと星は Game の中にしか無いので、Game を作り直さず Restart で残す。StageEntered から ShowStage が走る。
@@ -305,9 +308,16 @@ namespace Action3D.Runtime
                 return;
             }
 
-            var delta = Mathf.Min(Time.deltaTime, MaxStepSeconds);
+            var delta = Time.deltaTime;
             Orbit.Turn(Controls.ReadLook(), Controls.ReadPoint(), delta);
-            Game.Step(Controls.Read(Orbit.Yaw), delta);
+            var input = Controls.Read(Orbit.Yaw);
+            _presses.Add(input.Presses);
+            var steps = _steps.Advance(delta);
+            for (var i = 0; i < steps && Game.Outcome == Outcome.None; i++)
+            {
+                Game.Step(input.WithPresses(_presses.TakePresses()));
+            }
+
             _clock += delta;
             if (_view != null && _view.Fits(Game))
             {

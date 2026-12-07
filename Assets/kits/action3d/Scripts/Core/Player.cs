@@ -21,8 +21,6 @@ namespace Action3D.Core
         private float _lock;
         private int _poundHangLeft;
         private bool _rising;
-        private bool _carriedJump;
-        private bool _carriedPound;
 
         public Player(Spec spec, Vector3 feet, float facing = 0f)
         {
@@ -78,6 +76,7 @@ namespace Action3D.Core
         public PlayerEvent Events { get; private set; }
 
         // 1 フレームぶんの入力で、ステージの足場と体を steps 回刻み進める。押し始めは最初の刻みにだけ渡す。返すのは全部の刻みで起きたこと。
+        // 刻みが 0 のフレームの押し始めはここで預からない。刻みを数える呼び手が core の ButtonLatch で次の刻みへ持ち越す。
         public PlayerEvent Advance(InputFrame input, Stage stage, int steps)
         {
             if (stage == null)
@@ -85,22 +84,12 @@ namespace Action3D.Core
                 throw new ArgumentNullException(nameof(stage));
             }
 
-            // 刻みが 0 のフレームの押し始めは捨てず、次に刻みが進む最初の Step へ持ち越す。
-            _carriedJump |= input.JumpPressed;
-            _carriedPound |= input.PoundPressed;
-            if (steps <= 0)
-            {
-                return PlayerEvent.None;
-            }
-
-            var first = input.WithPresses(_carriedJump, _carriedPound);
-            _carriedJump = false;
-            _carriedPound = false;
+            SpecGuard.NonNegative(steps, nameof(steps));
             var events = PlayerEvent.None;
             for (var i = 0; i < steps; i++)
             {
                 stage.Step(Spec.StepSeconds);
-                events |= Step(i == 0 ? first : input.HeldOnly(), stage);
+                events |= Step(i == 0 ? input : input.WithPresses(0), stage);
             }
 
             return events;
@@ -125,8 +114,6 @@ namespace Action3D.Core
             _lock = 0f;
             _poundHangLeft = 0;
             _rising = false;
-            _carriedJump = false;
-            _carriedPound = false;
         }
 
         // 別のステージへ移したときに呼ぶ。前のステージのチェックポイントを忘れ、落ちたら新しいステージの始めから始め直す。
@@ -226,21 +213,9 @@ namespace Action3D.Core
                     jumped = TryJump(grounded, stage, ref events);
                 }
 
-                if (_rising && !input.JumpHeld && VerticalSpeed > 0f)
-                {
-                    VerticalSpeed *= Spec.JumpCutFactor;
-                    _rising = false;
-                }
-
-                var next = VerticalSpeed - (Spec.Gravity * dt);
-                if (next < -Spec.MaxFallSpeed)
-                {
-                    next = -Spec.MaxFallSpeed;
-                }
-
-                // 刻みの始めと終わりの速さの平均で進めると、一定の重力の下では放物線の上に乗り、最高点が刻みの長さでずれない。
-                dy = (VerticalSpeed + next) / 2f * dt;
-                VerticalSpeed = next;
+                var vertical = VerticalStep.Cut(VerticalSpeed, input.JumpHeld, Spec.JumpCutFactor, ref _rising);
+                dy = VerticalStep.Advance(ref vertical, Spec.Gravity, Spec.MaxFallSpeed, dt);
+                VerticalSpeed = vertical;
                 if (VerticalSpeed <= 0f)
                 {
                     _rising = false;

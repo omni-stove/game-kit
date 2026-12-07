@@ -111,11 +111,7 @@ namespace Action3D.Core
                 }
             }
 
-            var next = Math.Max(_verticalSpeed - (spec.Gravity * dt), -spec.MaxFallSpeed);
-
-            // Player と同じく、刻みの始めと終わりの速さの平均で落とす。
-            var dy = (_verticalSpeed + next) / 2f * dt;
-            _verticalSpeed = next;
+            var dy = VerticalStep.Advance(ref _verticalSpeed, spec.Gravity, spec.MaxFallSpeed, dt);
             Box = StageCollision.Move(stage, Box, new Vector3(move.X, dy, move.Z), null, out var contacts, out _);
             _grounded = (contacts & BoxContacts.Below) != 0;
             if (_grounded && _verticalSpeed < 0f)

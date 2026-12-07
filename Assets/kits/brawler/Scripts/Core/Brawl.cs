@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Brawler.Core
 {
@@ -417,8 +418,10 @@ namespace Brawler.Core
             // 浮かせの無い技で倒したときは高さも上向きの速さも 0 なので、Launched のときは地面にいても一度落として着地させる。
             if (fighter.IsAirborne || fighter.State == FighterState.Launched)
             {
-                fighter.VelocityY -= Tuning.Gravity * step;
-                fighter.Y += fighter.VelocityY * step;
+                // 落ちる速さに上限を設けないのは、床が高さ 0 の平らな面だけで、浮いている間がどれも短く、速さが際限なく増えないため。
+                var vertical = fighter.VelocityY;
+                fighter.Y += VerticalStep.Advance(ref vertical, Tuning.Gravity, float.PositiveInfinity, step);
+                fighter.VelocityY = vertical;
                 if (fighter.Y <= 0f)
                 {
                     fighter.Y = 0f;
