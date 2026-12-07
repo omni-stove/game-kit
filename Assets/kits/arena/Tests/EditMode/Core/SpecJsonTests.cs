@@ -1,4 +1,5 @@
 using GameKit.Core;
+using GameKit.World;
 using NUnit.Framework;
 
 namespace Arena.Core.Tests
@@ -88,6 +89,44 @@ namespace Arena.Core.Tests
             Assert.That(Spec.Default.AirDashSeconds, Is.EqualTo(0.4f));
             Assert.That(Spec.Default.CameraFitMargin, Is.EqualTo(0.8f));
             Assert.That(Spec.Default.FriendlyFire, Is.EqualTo(FriendlyFire.Off));
+        }
+
+        [Test]
+        public void TheDownAndMotionValuesAreHandedToTheCoreSpecs()
+        {
+            var spec = SpecJson.Parse(
+                "{ \"gravity\": 30, \"lockOn\": { \"coneDegrees\": 45 }, \"downMax\": 80, \"downDecayPerSecond\": 10, \"downedSeconds\": 2, "
+                + "\"getUpInvulnerableSeconds\": 0.5, \"robotRadius\": 0.75, \"robotHeight\": 2.5, \"airDashSeconds\": 0.25 }",
+                _source);
+
+            Assert.That(spec.Down.DownMax, Is.EqualTo(80f));
+            Assert.That(spec.Down.DecayPerSecond, Is.EqualTo(10f));
+            Assert.That(spec.Down.DownedSeconds, Is.EqualTo(2f));
+            Assert.That(spec.Down.GetUpInvulnerableSeconds, Is.EqualTo(0.5f));
+            Assert.That(spec.Mover.Gravity, Is.EqualTo(30f));
+            Assert.That(spec.Mover.AirDashSeconds, Is.EqualTo(0.25f));
+            Assert.That(spec.Mover.Radius, Is.EqualTo(0.75f));
+            Assert.That(spec.Mover.Height, Is.EqualTo(2.5f));
+            Assert.That(spec.Mover.LockOn, Is.SameAs(spec.LockOn));
+            Assert.That(spec.Mover.LockOn.ConeDegrees, Is.EqualTo(45f));
+        }
+
+        [Test]
+        public void TheDefaultSpecUsesTheCoreDefaults()
+        {
+            var down = Spec.Default.Down;
+            var mover = Spec.Default.Mover;
+
+            Assert.That(down.DownMax, Is.EqualTo(DownMeterSpec.DefaultDownMax));
+            Assert.That(down.DecayPerSecond, Is.EqualTo(DownMeterSpec.DefaultDecayPerSecond));
+            Assert.That(down.DownedSeconds, Is.EqualTo(DownMeterSpec.DefaultDownedSeconds));
+            Assert.That(down.GetUpInvulnerableSeconds, Is.EqualTo(DownMeterSpec.DefaultGetUpInvulnerableSeconds));
+            Assert.That(mover.Gravity, Is.EqualTo(AerialMoverSpec.DefaultGravity));
+            Assert.That(mover.AirDashSeconds, Is.EqualTo(AerialMoverSpec.DefaultAirDashSeconds));
+            Assert.That(mover.Radius, Is.EqualTo(AerialMoverSpec.DefaultRadius));
+            Assert.That(mover.Height, Is.EqualTo(AerialMoverSpec.DefaultHeight));
+            Assert.That(mover.LockOn, Is.SameAs(AerialMoverSpec.DefaultLockOn));
+            Assert.That(mover.WalkSpeedStat, Is.EqualTo(AerialMoverSpec.DefaultWalkSpeedStat));
         }
 
         [Test]

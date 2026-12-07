@@ -16,17 +16,6 @@ namespace Arena.Core.Tests
             Assert.That(PartSlots.FromName(name), Is.EqualTo(slot));
         }
 
-        [TestCase(ShotKind.Straight, "straight")]
-        [TestCase(ShotKind.Homing, "homing")]
-        [TestCase(ShotKind.Arc, "arc")]
-        [TestCase(ShotKind.Placed, "placed")]
-        [TestCase(ShotKind.Pod, "pod")]
-        public void EveryShotKindHasItsJsonName(ShotKind kind, string name)
-        {
-            Assert.That(ShotKinds.NameOf(kind), Is.EqualTo(name));
-            Assert.That(ShotKinds.FromName(name), Is.EqualTo(kind));
-        }
-
         [Test]
         public void OnlyGunBombAndPodShoot()
         {
@@ -41,9 +30,7 @@ namespace Arena.Core.Tests
         public void UnknownNamesAreRefused()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => PartSlots.FromName("arm"));
-            Assert.Throws<ArgumentOutOfRangeException>(() => ShotKinds.FromName("laser"));
             Assert.Throws<ArgumentOutOfRangeException>(() => PartSlots.NameOf((PartSlot)99));
-            Assert.Throws<ArgumentOutOfRangeException>(() => ShotKinds.NameOf((ShotKind)99));
         }
     }
 }

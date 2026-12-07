@@ -122,8 +122,21 @@ namespace GameKit.Core
             }
         }
 
-        // 銃口は撃った体の中にあり、撃った刻みに自分へ当たってしまうため。弾ける前の pod は、寄る途中の相手に触れただけで消えないようにするため。
         public bool TryHit(BodyCapsule body, out ShotHit hit)
+        {
+            if (!Peek(body, out hit))
+            {
+                return false;
+            }
+
+            IsAlive = false;
+            _hasLastSegment = false;
+            return true;
+        }
+
+        // 弾を消さずに当たりだけを見るのは、何体もの中から通り道のいちばん手前で当たる体を選んでから TryHit で当てられるようにするため。
+        // 撃った体を外すのは、銃口が撃った体の中にあり、撃った刻みに自分へ当たってしまうため。弾ける前の pod は、寄る途中の相手に触れただけで消えないようにするため。
+        public bool Peek(BodyCapsule body, out ShotHit hit)
         {
             hit = default;
             if (!(IsAlive || _hasLastSegment) || body.Id == OwnerId || (Kind == ShotKind.Pod && !IsBurst))
@@ -151,8 +164,6 @@ namespace GameKit.Core
                 }
             }
 
-            IsAlive = false;
-            _hasLastSegment = false;
             hit = new ShotHit(body.Id, OwnerId, Spec.Damage, Spec.DownPower, onPath);
             return true;
         }

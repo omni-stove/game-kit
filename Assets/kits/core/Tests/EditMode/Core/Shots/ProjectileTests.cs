@@ -336,6 +336,35 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void PeekFindsTheSameHitWithoutSpendingTheShot()
+        {
+            var spec = new ShotPatternSpec(ShotKind.Straight, speed: 10f, damage: 25, downPower: 7.5f);
+            var shot = new Projectile(spec, _owner, Vector3.Zero, Vector3.UnitZ);
+            var target = Body(new Vector3(0f, 0f, 2f));
+
+            shot.Advance(0.25f, target);
+
+            Assert.That(shot.Peek(target, out var peeked), Is.True);
+            Assert.That(shot.IsAlive, Is.True, "peeking leaves the shot flying");
+            Assert.That(shot.Peek(target, out _), Is.True, "a peek can be repeated");
+            Assert.That(shot.TryHit(target, out var hit), Is.True);
+            Assert.That(hit.TargetId, Is.EqualTo(peeked.TargetId));
+            Assert.That(hit.Damage, Is.EqualTo(peeked.Damage));
+            AssertNear(hit.Point, peeked.Point);
+            Assert.That(shot.Peek(target, out _), Is.False, "a spent shot shows no hit");
+        }
+
+        [Test]
+        public void PeekSkipsTheOwnerAndAPodBeforeItBursts()
+        {
+            var shot = new Projectile(new ShotPatternSpec(ShotKind.Placed), _owner, Vector3.Zero, Vector3.UnitZ);
+            var pod = new Projectile(new ShotPatternSpec(ShotKind.Pod, speed: 1f, burstRadius: 0.1f), _owner, Vector3.Zero, Vector3.UnitZ);
+
+            Assert.That(shot.Peek(new BodyCapsule(_owner, new Vector3(0f, -1f, 0f), new Vector3(0f, 1f, 0f), 0.5f), out _), Is.False);
+            Assert.That(pod.Peek(Body(Vector3.Zero), out _), Is.False);
+        }
+
+        [Test]
         public void AShotDoesNotHitItsOwner()
         {
             var shot = new Projectile(new ShotPatternSpec(ShotKind.Placed), _owner, Vector3.Zero, Vector3.UnitZ);

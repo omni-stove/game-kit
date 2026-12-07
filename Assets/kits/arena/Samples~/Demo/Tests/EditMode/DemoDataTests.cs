@@ -62,7 +62,7 @@ namespace Arena.Samples.Demo.Tests
             Assert.That(kit.Contains(SeekerGunId), Is.False);
             var seeker = parts.Find(SeekerGunId);
             Assert.That(seeker.Slot, Is.EqualTo(PartSlot.Gun));
-            Assert.That(seeker.Shot.Kind, Is.EqualTo(ShotKind.Homing));
+            Assert.That(seeker.Shot.Kind, Is.EqualTo(GameKit.Core.ShotKind.Homing));
         }
 
         [Test]

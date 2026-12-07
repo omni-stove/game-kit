@@ -364,6 +364,40 @@ namespace Arena.Core.Tests
             Assert.That(game.Second().Health.Current, Is.LessThan(game.Second().Health.Max));
         }
 
+        // ロックの届く距離を 10 離れた相手より短くすると、撃った機体はロックできず、誘導の弾は撃った向きのまま飛ぶ。
+        [TestCase(80f, true)]
+        [TestCase(5f, false)]
+        public void AHomingShotTurnsOnlyWhileItsShooterHoldsTheLock(float lockOnRange, bool locked)
+        {
+            var homing = new ShotPatternSpec(ShotKind.Homing, speed: 10f, turnRate: 360f, lifetime: 2f, cooldown: 5f);
+            var entrants = new[]
+            {
+                new Entrant(RobotCatalog.BastionId, Team.Alpha, new RobotStats(BodyStats.Default, homing, homing, homing)),
+                new Entrant(RobotCatalog.SwiftId, Team.Bravo),
+            };
+            var game = Started(new Spec(lockOn: new LockOnSettings(0f, 60f, lockOnRange)), null, entrants);
+            var sidestep = new InputFrame(new Vector2(1f, 0f), false, false, false, false, false);
+
+            game.Step(_gun, sidestep, _step);
+            var shot = OnlyShotOf(game, DuelSeats.FirstId);
+            var start = shot.Direction;
+            Run(game, InputFrame.None, sidestep, 0.5f);
+
+            Assert.That(shot.IsAlive, Is.True, "the shot has not reached the other robot yet");
+            Assert.That(game.First().TargetId.HasValue, Is.EqualTo(locked));
+            if (locked)
+            {
+                Assert.That(Vector3.Dot(shot.Direction, start), Is.LessThan(1f - 1e-4f), "the shot turned after the robot that stepped aside");
+                var toTarget = game.Second().AimPoint - shot.Position;
+                Assert.That(Math.Sign(shot.Direction.X), Is.EqualTo(Math.Sign(toTarget.X)));
+            }
+            else
+            {
+                Assert.That(shot.Direction, Is.EqualTo(start), "without a lock no target is handed to the shot");
+                Assert.That(shot.Direction, Is.EqualTo(new Vector3(0f, 0f, 1f)));
+            }
+        }
+
         [Test]
         public void AKnockedDownRobotCannotMoveOrShootUntilItGetsUp()
         {
@@ -484,6 +518,22 @@ namespace Arena.Core.Tests
             }
 
             return trace;
+        }
+
+        private static Projectile OnlyShotOf(Game game, int ownerId)
+        {
+            Projectile found = null;
+            foreach (var projectile in game.Projectiles)
+            {
+                if (projectile.OwnerId == ownerId)
+                {
+                    Assert.That(found, Is.Null, "the robot fired one shot");
+                    found = projectile;
+                }
+            }
+
+            Assert.That(found, Is.Not.Null, "the robot fired");
+            return found;
         }
 
         private static void Run(Game game, InputFrame first, InputFrame second, float seconds)

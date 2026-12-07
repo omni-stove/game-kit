@@ -42,7 +42,7 @@ namespace Arena.Core
                 : slot == PartSlot.Legs ? JsonParts.LegsStatItemNames
                 : JsonParts.StatItemNames;
             var modifiers = JsonParts.ReadModifiers(fields, ModifiersItem, known);
-            var shot = JsonParts.ReadShot(fields, ShotItem);
+            var shot = ShotPatternJson.Read(fields, ShotItem);
             return new PartSpec(slot, id, fields.ReadString(NameKeyItem, null), fields.ReadString(VisualIdItem, null), modifiers, shot);
         }
     }

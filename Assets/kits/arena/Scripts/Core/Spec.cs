@@ -1,15 +1,16 @@
 using System;
 using GameKit.Core;
+using GameKit.World;
 
 namespace Arena.Core
 {
     // 引数名を JSON の項目名と同じにするのは、SpecJsonReader が断った引数名からどの項目の誤りかを示すため。
     public sealed class Spec
     {
-        public const float DefaultGravity = 25f;
-        public const float DefaultLockOnSeconds = 0.2f;
-        public const float DefaultLockOnConeDegrees = 60f;
-        public const float DefaultLockOnRange = 80f;
+        public const float DefaultGravity = AerialMoverSpec.DefaultGravity;
+        public const float DefaultLockOnSeconds = AerialMoverSpec.DefaultLockOnSeconds;
+        public const float DefaultLockOnConeDegrees = AerialMoverSpec.DefaultLockOnConeDegrees;
+        public const float DefaultLockOnRange = AerialMoverSpec.DefaultLockOnRange;
         public const float DefaultCameraDistance = 7f;
         public const float DefaultCameraHeight = 3f;
         public const float DefaultDownMax = DownMeterSpec.DefaultDownMax;
@@ -17,13 +18,13 @@ namespace Arena.Core
         public const float DefaultDownedSeconds = DownMeterSpec.DefaultDownedSeconds;
         public const float DefaultGetUpInvulnerableSeconds = DownMeterSpec.DefaultGetUpInvulnerableSeconds;
         public const float DefaultTimeLimitSeconds = 180f;
-        public const float DefaultRobotRadius = 0.5f;
-        public const float DefaultRobotHeight = 2f;
-        public const float DefaultAirDashSeconds = 0.4f;
+        public const float DefaultRobotRadius = AerialMoverSpec.DefaultRadius;
+        public const float DefaultRobotHeight = AerialMoverSpec.DefaultHeight;
+        public const float DefaultAirDashSeconds = AerialMoverSpec.DefaultAirDashSeconds;
         public const float DefaultCameraFitMargin = 0.8f;
         public const FriendlyFire DefaultFriendlyFire = FriendlyFire.Off;
 
-        public static readonly LockOnSettings DefaultLockOn = new LockOnSettings(DefaultLockOnSeconds, DefaultLockOnConeDegrees, DefaultLockOnRange);
+        public static readonly LockOnSettings DefaultLockOn = AerialMoverSpec.DefaultLockOn;
 
         public static readonly HealthBarSpec DefaultHealthBar = HealthBarSpec.Default;
 
@@ -68,6 +69,9 @@ namespace Arena.Core
             }
 
             AirDashSeconds = SpecGuard.NonNegativeFinite(airDashSeconds, nameof(airDashSeconds));
+
+            // AerialMoverSpec に調べさせきらずここでも調べるのは、断った引数名を tuning.json の項目名 (robotRadius など) にそろえるため。
+            Mover = new AerialMoverSpec(Gravity, AirDashSeconds, RobotRadius, RobotHeight, LockOn);
             CameraFitMargin = SpecGuard.PositiveFinite(cameraFitMargin, nameof(cameraFitMargin));
             if (cameraFitMargin > 1f)
             {
@@ -117,6 +121,9 @@ namespace Arena.Core
 
         // 空中ダッシュ 1 回が続く秒数。その間は重力を受けない。
         public float AirDashSeconds { get; }
+
+        // 重力・空中ダッシュの秒数・機体の大きさ・ロックオンを、Robot の AerialMover に渡す形にまとめたもの。
+        public AerialMoverSpec Mover { get; }
 
         // 2 機を画面に収めるとき、画面の端から内側に残す割合。1 なら端ちょうどまで入れる。
         public float CameraFitMargin { get; }
