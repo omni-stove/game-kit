@@ -17,6 +17,14 @@ namespace GameKit.Core.Tests
         private const int _nearId = 2;
         private const int _farId = 3;
 
+        private static readonly string[] _actionKeys = { "approach", "retreat", "strafe", "cover", "evade", "fire", "hold" };
+        private static readonly string[] _defaultSlotIds = { "gun", "bomb", "pod" };
+        private static readonly string[] _laserMissile = { "laser", "missile" };
+        private static readonly string[] _gunBlank = { "gun", " " };
+        private static readonly string[] _gunNull = { "gun", null };
+        private static readonly string[] _gunGun = { "gun", "gun" };
+        private static readonly string[] _laserOnly = { "laser" };
+
         [Test]
         public void TheDefaultTreesPassTheCheck()
         {
@@ -45,8 +53,8 @@ namespace GameKit.Core.Tests
             var vocabulary = LockOnBrain.DefaultVocabulary;
 
             Assert.That(vocabulary.ConditionKeys, Is.EqualTo(new[] { "inRange", "incoming", "inSight" }));
-            Assert.That(vocabulary.ActionKeys, Is.EqualTo(new[] { "approach", "retreat", "strafe", "cover", "evade", "fire", "hold" }));
-            Assert.That(LockOnBrain.DefaultWeaponSlotIds, Is.EqualTo(new[] { "gun", "bomb", "pod" }));
+            Assert.That(vocabulary.ActionKeys, Is.EqualTo(_actionKeys));
+            Assert.That(LockOnBrain.DefaultWeaponSlotIds, Is.EqualTo(_defaultSlotIds));
         }
 
         [Test]
@@ -112,7 +120,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void TheWeaponSlotsComeFromTheGivenIds()
         {
-            var vocabulary = LockOnBrain.VocabularyOf(new[] { "laser", "missile" });
+            var vocabulary = LockOnBrain.VocabularyOf(_laserMissile);
             var laser = BehaviorNodeSpec.Action(LockOnBrain.Fire, Args(Text(LockOnBrain.SlotArg, "laser")));
             var gun = BehaviorNodeSpec.Action(LockOnBrain.Fire, Args(Text(LockOnBrain.SlotArg, "gun")));
 
@@ -126,9 +134,9 @@ namespace GameKit.Core.Tests
         {
             Assert.Throws<ArgumentNullException>(() => LockOnBrain.VocabularyOf(null));
             Assert.Throws<ArgumentException>(() => LockOnBrain.VocabularyOf(Array.Empty<string>()));
-            Assert.Throws<ArgumentException>(() => LockOnBrain.VocabularyOf(new[] { "gun", " " }));
-            Assert.Throws<ArgumentException>(() => LockOnBrain.VocabularyOf(new[] { "gun", null }));
-            Assert.Throws<ArgumentException>(() => LockOnBrain.VocabularyOf(new[] { "gun", "gun" }));
+            Assert.Throws<ArgumentException>(() => LockOnBrain.VocabularyOf(_gunBlank));
+            Assert.Throws<ArgumentException>(() => LockOnBrain.VocabularyOf(_gunNull));
+            Assert.Throws<ArgumentException>(() => LockOnBrain.VocabularyOf(_gunGun));
         }
 
         [TestCase(LockOnBrain.InRange, LockOnBrain.FractionArg, 0f)]
@@ -166,7 +174,7 @@ namespace GameKit.Core.Tests
             Assert.Throws<ArgumentNullException>(() => new LockOnBrain(view, null, 1));
             var e = Assert.Throws<ArgumentException>(() => new LockOnBrain(view, laser, 1));
             Assert.That(e.Message, Does.Contain("must be one of gun, bomb, pod"));
-            Assert.That(new LockOnBrain(view, laser, 1, new[] { "laser" }).Tree.Spec, Is.SameAs(laser));
+            Assert.That(new LockOnBrain(view, laser, 1, _laserOnly).Tree.Spec, Is.SameAs(laser));
         }
 
         [Test]
@@ -531,7 +539,9 @@ namespace GameKit.Core.Tests
         [Test]
         public void TheSameSeedMakesTheSameMoves()
         {
-            Assert.That(Trace(1), Is.EqualTo(Trace(1)));
+            var first = Trace(1);
+
+            Assert.That(Trace(1), Is.EqualTo(first));
         }
 
         [Test]
