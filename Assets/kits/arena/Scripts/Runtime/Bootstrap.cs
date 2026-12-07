@@ -7,6 +7,10 @@ using GameKit.Net;
 using GameKit.Runtime;
 using UnityEngine;
 
+// core にも同じ名前の弾の型があるので、arena を core の弾へ切り替えるまでは arena の型を指す。
+using Projectile = Arena.Core.Projectile;
+using ShotHit = Arena.Core.ShotHit;
+
 namespace Arena.Runtime
 {
     // 画面の文 (HUD) を持たないのは、キットの進行から表示の文と UI の型を外すため。ゲームは GameStarted で Game を、RoundDecided で
