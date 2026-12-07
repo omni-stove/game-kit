@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.World;
 
 namespace GameKit.Core
 {
@@ -13,7 +14,7 @@ namespace GameKit.Core
                 throw new ArgumentNullException(nameof(candidates));
             }
 
-            if (!IsFinite(selfPosition))
+            if (!WorldGeometry.IsFinite(selfPosition))
             {
                 throw new ArgumentOutOfRangeException(nameof(selfPosition), selfPosition, "selfPosition must be finite");
             }
@@ -24,7 +25,7 @@ namespace GameKit.Core
             {
                 var candidate = candidates[i];
                 // 位置が有限でない候補を飛ばすのは、壊れた相手を追い続けないため。
-                if (candidate.Side == self || !candidate.IsAlive || !IsFinite(candidate.Position))
+                if (candidate.Side == self || !candidate.IsAlive || !WorldGeometry.IsFinite(candidate.Position))
                 {
                     continue;
                 }
@@ -38,13 +39,6 @@ namespace GameKit.Core
             }
 
             return best;
-        }
-
-        private static bool IsFinite(Vector3 v)
-        {
-            return !float.IsNaN(v.X) && !float.IsInfinity(v.X)
-                && !float.IsNaN(v.Y) && !float.IsInfinity(v.Y)
-                && !float.IsNaN(v.Z) && !float.IsInfinity(v.Z);
         }
     }
 }

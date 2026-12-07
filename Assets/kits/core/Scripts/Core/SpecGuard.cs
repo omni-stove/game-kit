@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace GameKit.Core
 {
@@ -17,7 +18,7 @@ namespace GameKit.Core
 
         public static bool IsFinite(Vector3 value)
         {
-            return IsFinite(value.X) && IsFinite(value.Y) && IsFinite(value.Z);
+            return WorldGeometry.IsFinite(value);
         }
 
         public static float NonNegativeFinite(float value, string paramName)
@@ -131,11 +132,6 @@ namespace GameKit.Core
         public static bool IsNonNegativeFinite(float value)
         {
             return value >= 0f && !float.IsInfinity(value);
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
 
         // Guid.TryParseExact(value, "D", ...) は大文字も通すので使わない

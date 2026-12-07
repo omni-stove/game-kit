@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Numerics;
+using GameKit.World;
 
 namespace GameKit.Core
 {
@@ -67,7 +68,7 @@ namespace GameKit.Core
 
         public static Vector3 RequireFinite(Vector3 position, string paramName)
         {
-            if (!IsFinite(position.X) || !IsFinite(position.Y) || !IsFinite(position.Z))
+            if (!WorldGeometry.IsFinite(position))
             {
                 throw new ArgumentOutOfRangeException(paramName, position, paramName + " must be finite");
             }
@@ -78,7 +79,7 @@ namespace GameKit.Core
         // 359.9 と -0.1 のような同じ向きを同じ値にして、等しさの比較と UI の回転を 1 通りにする。
         public static float NormalizeHeading(float degrees, string paramName)
         {
-            if (!IsFinite(degrees))
+            if (!WorldGeometry.IsFinite(degrees))
             {
                 throw new ArgumentOutOfRangeException(paramName, degrees, paramName + " must be finite");
             }
@@ -99,11 +100,6 @@ namespace GameKit.Core
                 + ", " + position.Y.ToString("0.0", CultureInfo.InvariantCulture)
                 + ", " + position.Z.ToString("0.0", CultureInfo.InvariantCulture)
                 + ") " + headingDegrees.ToString("0", CultureInfo.InvariantCulture) + "deg";
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

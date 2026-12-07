@@ -1,7 +1,9 @@
 {
     "name": "GameKit.Navigation",
     "rootNamespace": "GameKit.Navigation",
-    "references": [],
+    "references": [
+        "GameKit.World"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

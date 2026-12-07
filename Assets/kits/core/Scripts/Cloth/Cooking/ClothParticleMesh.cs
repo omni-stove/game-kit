@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.World;
 using UnityEngine;
 
 namespace GameKit.Cloth
@@ -30,7 +31,7 @@ namespace GameKit.Cloth
             for (var i = 0; i < _positions.Length; i++)
             {
                 var p = _positions[i];
-                if (!IsFinite(p.x) || !IsFinite(p.y) || !IsFinite(p.z))
+                if (!WorldGeometry.IsFinite(p.x) || !WorldGeometry.IsFinite(p.y) || !WorldGeometry.IsFinite(p.z))
                 {
                     throw new ArgumentException($"particle {i} is at {p}", nameof(positions));
                 }
@@ -59,11 +60,6 @@ namespace GameKit.Cloth
         public IReadOnlyList<int> Triangles => _triangles;
 
         public IReadOnlyList<int> Sources => _sources;
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
-        }
 
         private static T[] Copy<T>(IReadOnlyList<T> source, string name)
         {
