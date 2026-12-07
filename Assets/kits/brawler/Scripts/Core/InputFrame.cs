@@ -5,6 +5,11 @@ namespace Brawler.Core
     // ボタンはそのフレームに押したかを持つ (押し続けで技が出続けないよう、押した瞬間を呼ぶ側が拾う)。走りだけは押している間を持つ。
     public readonly struct InputFrame
     {
+        public const int JumpPress = 1;
+        public const int AttackPress = 2;
+        public const int GrabPress = 4;
+        public const int SpecialPress = 8;
+
         public InputFrame(float moveX, float moveZ, bool run = false, bool jump = false, bool attack = false, bool grab = false, bool special = false)
         {
             MoveX = Axis(moveX);
@@ -32,16 +37,23 @@ namespace Brawler.Core
 
         public bool Special { get; }
 
-        // 刻みが進まなかったフレームに押したボタンを落とさないよう、次の刻みまで押した印を残す。傾きと走りは今の状態に替える。
-        public InputFrame Latch(InputFrame now)
-        {
-            return new InputFrame(now.MoveX, now.MoveZ, now.Run, Jump || now.Jump, Attack || now.Attack, Grab || now.Grab, Special || now.Special);
-        }
+        // 押した瞬間のボタンをビットにするのは、刻みが進まなかったフレームの押下を core の ButtonLatch で次の刻みまで預けるため。走りは押している間なので入れない。
+        public int Presses =>
+            (Jump ? JumpPress : 0)
+            | (Attack ? AttackPress : 0)
+            | (Grab ? GrabPress : 0)
+            | (Special ? SpecialPress : 0);
 
-        // 1 回の刻みで使った押した印を消し、同じ押下で技が 2 度出ないようにする。
-        public InputFrame Consumed()
+        public InputFrame WithPresses(int presses)
         {
-            return new InputFrame(MoveX, MoveZ, Run);
+            return new InputFrame(
+                MoveX,
+                MoveZ,
+                Run,
+                (presses & JumpPress) != 0,
+                (presses & AttackPress) != 0,
+                (presses & GrabPress) != 0,
+                (presses & SpecialPress) != 0);
         }
 
         // 傾けた量が NaN でも、立ち止まると読んで位置を壊さない。

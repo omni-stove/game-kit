@@ -53,6 +53,9 @@ namespace GameKit.Core.Tests
                 typeof(StoryCameraResume),
                 typeof(StoryCutsceneSpec),
                 typeof(StoryCutsceneJson),
+                typeof(StorySaveSlotList),
+                typeof(StorySaveKeySet),
+                typeof(StorySaveLog),
             },
             new[]
             {
@@ -69,6 +72,9 @@ namespace GameKit.Core.Tests
                 typeof(StorySaveSlots),
                 typeof(StoryCutsceneCommands),
                 typeof(StoryCameraResume),
+                typeof(StorySaveSlotList),
+                typeof(StorySaveKeySet),
+                typeof(StorySaveLog),
             });
     }
 }

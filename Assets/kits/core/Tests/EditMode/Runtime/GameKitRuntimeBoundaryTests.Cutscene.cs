@@ -12,6 +12,7 @@ namespace GameKit.Runtime.Tests
             typeof(CutscenePlayer),
             typeof(CutsceneLog),
             typeof(CutsceneEndReason),
+            typeof(CutscenePlayOptions),
         };
 
         [Test]
@@ -22,6 +23,20 @@ namespace GameKit.Runtime.Tests
             Assert.That(CutscenePlayer.DefaultTimeScale, Is.EqualTo(0.001f));
             Assert.That(typeof(MonoBehaviour).IsAssignableFrom(typeof(CutscenePlayer)), Is.True);
             Assert.That(typeof(MonoBehaviour).IsAssignableFrom(typeof(CutsceneAnchor)), Is.True);
+        }
+
+        [Test]
+        public void CutscenePlayOptionsDefaultToTheWholeCutsceneWithoutHolding()
+        {
+            var options = CutscenePlayOptions.Default;
+
+            Assert.That(options.FromShotId, Is.Null);
+            Assert.That(options.ToShotId, Is.Null);
+            Assert.That(options.BlendFromCamera, Is.False);
+            Assert.That(options.Hold, Is.False);
+            Assert.That(
+                Enum.GetNames(typeof(CutsceneEndReason)),
+                Is.EqualTo(new[] { "Completed", "Skipped", "FastForwarded" }));
         }
     }
 }

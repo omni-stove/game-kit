@@ -1,0 +1,208 @@
+using System;
+
+namespace GameKit.Core
+{
+    public sealed class AwarenessSpec
+    {
+        public const float DefaultFieldOfViewDegrees = 120f;
+        public const float DefaultGainPerSecond = 1f;
+        public const float DefaultFullGainDistance = 3f;
+        public const float DefaultFarGainFactor = 0.15f;
+        public const float DefaultPeripheralGainFactor = 0.4f;
+        public const float DefaultCrouchGainFactor = 0.5f;
+        public const float DefaultProneGainFactor = 0.25f;
+        public const float DefaultStillGainFactor = 0.5f;
+        public const float DefaultFullMotionSpeed = 6f;
+        // 警戒に入った直後に見失っても、最後に見た場所へ着くまで警戒が続くだけの待ち。
+        public const float DefaultDecayDelaySeconds = 3f;
+        public const float DefaultDecayPerSecond = 0.1f;
+        public const float DefaultNoticeThreshold = 0.2f;
+        public const float DefaultAlertThreshold = 0.6f;
+        public const float DefaultEngagedHoldThreshold = 0.8f;
+        public const float DefaultAlarmRadius = 15f;
+
+        // 銃声 1 発で、すぐそばなら気づきの手前から警戒まで上がる量。連射すると遠くても警戒に届く。
+        public const float DefaultGunshotGain = 0.4f;
+
+        // 歩いて 1 歩ごとに足す量。真後ろを歩き続けると数歩で振り向く。
+        public const float DefaultFootstepGain = 0.1f;
+
+        // 警戒の境目より上で、減り始めてから警戒が続く間に、物音の所まで歩いて着けるだけの量。
+        public const float DefaultInvestigateLevel = 0.75f;
+
+        public const float DefaultArmedGainFactor = 1f;
+        public const float DefaultLitGainFactor = 1f;
+
+        public static AwarenessSpec Default { get; } = new AwarenessSpec();
+
+        public AwarenessSpec(
+            float fieldOfViewDegrees = DefaultFieldOfViewDegrees,
+            float gainPerSecond = DefaultGainPerSecond,
+            float fullGainDistance = DefaultFullGainDistance,
+            float farGainFactor = DefaultFarGainFactor,
+            float peripheralGainFactor = DefaultPeripheralGainFactor,
+            float crouchGainFactor = DefaultCrouchGainFactor,
+            float proneGainFactor = DefaultProneGainFactor,
+            float stillGainFactor = DefaultStillGainFactor,
+            float fullMotionSpeed = DefaultFullMotionSpeed,
+            float decayDelaySeconds = DefaultDecayDelaySeconds,
+            float decayPerSecond = DefaultDecayPerSecond,
+            float noticeThreshold = DefaultNoticeThreshold,
+            float alertThreshold = DefaultAlertThreshold,
+            float alarmRadius = DefaultAlarmRadius,
+            float engagedHoldThreshold = DefaultEngagedHoldThreshold,
+            float gunshotGain = DefaultGunshotGain,
+            float footstepGain = DefaultFootstepGain,
+            float investigateLevel = DefaultInvestigateLevel,
+            float armedGainFactor = DefaultArmedGainFactor,
+            float litGainFactor = DefaultLitGainFactor)
+        {
+            if (!(fieldOfViewDegrees > 0f) || fieldOfViewDegrees > 360f)
+            {
+                throw new ArgumentOutOfRangeException(nameof(fieldOfViewDegrees), fieldOfViewDegrees, "fieldOfViewDegrees must be greater than 0 and at most 360");
+            }
+
+            SpecGuard.PositiveFinite(gainPerSecond, nameof(gainPerSecond));
+            SpecGuard.NonNegativeFinite(fullGainDistance, nameof(fullGainDistance));
+            SpecGuard.Fraction(farGainFactor, nameof(farGainFactor));
+            SpecGuard.Fraction(peripheralGainFactor, nameof(peripheralGainFactor));
+            SpecGuard.Fraction(crouchGainFactor, nameof(crouchGainFactor));
+            SpecGuard.Fraction(proneGainFactor, nameof(proneGainFactor));
+            SpecGuard.Fraction(stillGainFactor, nameof(stillGainFactor));
+            SpecGuard.PositiveFinite(fullMotionSpeed, nameof(fullMotionSpeed));
+            SpecGuard.NonNegativeFinite(decayDelaySeconds, nameof(decayDelaySeconds));
+            SpecGuard.NonNegativeFinite(decayPerSecond, nameof(decayPerSecond));
+            SpecGuard.NonNegativeFinite(alarmRadius, nameof(alarmRadius));
+
+            if (!(noticeThreshold > 0f) || !(noticeThreshold <= alertThreshold))
+            {
+                throw new ArgumentOutOfRangeException(nameof(noticeThreshold), noticeThreshold, "noticeThreshold must be greater than 0 and at most alertThreshold");
+            }
+
+            // 交戦は量が満ちたときなので、警戒の境目が満ちた量以上だと警戒を通らずに交戦へ飛ぶ。
+            if (!(alertThreshold < AwarenessMeter.Full))
+            {
+                throw new ArgumentOutOfRangeException(nameof(alertThreshold), alertThreshold, "alertThreshold must be less than 1");
+            }
+
+            // 交戦から下がるときに警戒を通るよう、交戦を保つ境目は警戒の境目より上に置く。
+            if (!(engagedHoldThreshold > alertThreshold) || engagedHoldThreshold > AwarenessMeter.Full)
+            {
+                throw new ArgumentOutOfRangeException(nameof(engagedHoldThreshold), engagedHoldThreshold, "engagedHoldThreshold must be greater than alertThreshold and at most 1");
+            }
+
+            SpecGuard.Fraction(gunshotGain, nameof(gunshotGain));
+            SpecGuard.Fraction(footstepGain, nameof(footstepGain));
+
+            // 音だけで交戦にしないので満ちた量より下に置き、聞いた敵が調べに行くよう警戒の境目以上にする。
+            if (!(investigateLevel >= alertThreshold) || !(investigateLevel < AwarenessMeter.Full))
+            {
+                throw new ArgumentOutOfRangeException(nameof(investigateLevel), investigateLevel, "investigateLevel must be at least alertThreshold and less than 1");
+            }
+
+            // 姿勢の係数と違い 1 を超えてよいのは、武器を出している・ライトを点けていると気づかれやすくするのが目的のため。
+            SpecGuard.NonNegativeFinite(armedGainFactor, nameof(armedGainFactor));
+            SpecGuard.NonNegativeFinite(litGainFactor, nameof(litGainFactor));
+
+            FieldOfViewDegrees = fieldOfViewDegrees;
+            GainPerSecond = gainPerSecond;
+            FullGainDistance = fullGainDistance;
+            FarGainFactor = farGainFactor;
+            PeripheralGainFactor = peripheralGainFactor;
+            CrouchGainFactor = crouchGainFactor;
+            ProneGainFactor = proneGainFactor;
+            StillGainFactor = stillGainFactor;
+            FullMotionSpeed = fullMotionSpeed;
+            DecayDelaySeconds = decayDelaySeconds;
+            DecayPerSecond = decayPerSecond;
+            NoticeThreshold = noticeThreshold;
+            AlertThreshold = alertThreshold;
+            AlarmRadius = alarmRadius;
+            EngagedHoldThreshold = engagedHoldThreshold;
+            GunshotGain = gunshotGain;
+            FootstepGain = footstepGain;
+            InvestigateLevel = investigateLevel;
+            ArmedGainFactor = armedGainFactor;
+            LitGainFactor = litGainFactor;
+        }
+
+        public float FieldOfViewDegrees { get; }
+        public float GainPerSecond { get; }
+        public float FullGainDistance { get; }
+        public float FarGainFactor { get; }
+        public float PeripheralGainFactor { get; }
+        public float CrouchGainFactor { get; }
+        public float ProneGainFactor { get; }
+        public float StillGainFactor { get; }
+        public float FullMotionSpeed { get; }
+        public float DecayDelaySeconds { get; }
+        public float DecayPerSecond { get; }
+        public float NoticeThreshold { get; }
+        public float AlertThreshold { get; }
+        public float AlarmRadius { get; }
+        public float EngagedHoldThreshold { get; }
+        public float GunshotGain { get; }
+        public float FootstepGain { get; }
+        public float InvestigateLevel { get; }
+        public float ArmedGainFactor { get; }
+        public float LitGainFactor { get; }
+
+        public float PostureFactor(AwarenessPosture posture)
+        {
+            switch (posture)
+            {
+                case AwarenessPosture.Crouching:
+                    return CrouchGainFactor;
+                case AwarenessPosture.Prone:
+                    return ProneGainFactor;
+                default:
+                    return 1f;
+            }
+        }
+
+        public float ArmedFactor(bool isArmed)
+        {
+            return isArmed ? ArmedGainFactor : 1f;
+        }
+
+        public float LitFactor(bool isLit)
+        {
+            return isLit ? LitGainFactor : 1f;
+        }
+
+        public AwarenessSpec WithArmedGainFactor(float armedGainFactor)
+        {
+            return With(armedGainFactor, LitGainFactor);
+        }
+
+        public AwarenessSpec WithLitGainFactor(float litGainFactor)
+        {
+            return With(ArmedGainFactor, litGainFactor);
+        }
+
+        private AwarenessSpec With(float armedGainFactor, float litGainFactor)
+        {
+            return new AwarenessSpec(
+                FieldOfViewDegrees,
+                GainPerSecond,
+                FullGainDistance,
+                FarGainFactor,
+                PeripheralGainFactor,
+                CrouchGainFactor,
+                ProneGainFactor,
+                StillGainFactor,
+                FullMotionSpeed,
+                DecayDelaySeconds,
+                DecayPerSecond,
+                NoticeThreshold,
+                AlertThreshold,
+                AlarmRadius,
+                EngagedHoldThreshold,
+                GunshotGain,
+                FootstepGain,
+                InvestigateLevel,
+                armedGainFactor,
+                litGainFactor);
+        }
+    }
+}

@@ -57,7 +57,7 @@ namespace Arena.Runtime
         [SerializeField]
         private string _progressSlot = TournamentJson.DefaultSlot;
 
-        [SerializeField, Tooltip("対戦の部屋を立てる・入るポート。起動の引数 -arenaPort で替えられる")]
+        [SerializeField, Tooltip("対戦の部屋を立てる・入るポート。起動の引数 -port で替えられる")]
         private int _netPort = NetSettings.DefaultPort;
 
         [SerializeField, Tooltip("部屋を立てた側が 1 秒に送る試合の様子の数")]
@@ -142,7 +142,7 @@ namespace Arena.Runtime
         // 対戦の間 (部屋を立ててから組み替えへ戻るまで) だけある。
         public NetMatch Net => _net;
 
-        // 入れておくと、組み替えで組を決めたときに勝ち抜き戦でなくこの対戦を始める。起動の引数 -arenaHost か -arenaJoin から入る。
+        // 入れておくと、組み替えで組を決めたときに勝ち抜き戦でなくこの対戦を始める。起動の引数 -mode server か -mode client から入る。
         public NetRequest OnlineRequest { get; set; }
 
         // 手元の機体。対戦に入った側では 2 機目になる。

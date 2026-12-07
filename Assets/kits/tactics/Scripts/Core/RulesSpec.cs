@@ -15,8 +15,8 @@ namespace Tactics.Core
         public const bool DefaultAutoEndTurn = true;
         public const float DefaultEnemyStepSeconds = 0.4f;
         public const float DefaultUnitMoveSpeed = 6f;
-        public const float DefaultCursorRepeatDelaySeconds = 0.35f;
-        public const float DefaultCursorRepeatIntervalSeconds = 0.08f;
+        public const float DefaultCursorRepeatDelaySeconds = HeldRepeat.DefaultDelaySeconds;
+        public const float DefaultCursorRepeatIntervalSeconds = HeldRepeat.DefaultIntervalSeconds;
         public const float DefaultCellSize = 1f;
         public const float DefaultCellThickness = 0.2f;
         public const float DefaultUnitRadius = 0.3f;

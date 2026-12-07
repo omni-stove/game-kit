@@ -205,6 +205,35 @@ namespace Shooter.Tests.EditMode
         }
 
         [Test]
+        public void DamageDirectionFadesOverTheConfiguredSeconds()
+        {
+            var view = CreateView<DamageDirectionView>(out var root);
+            view.Viewer = CreateViewer(yaw: 0f);
+            view.Seconds = 2f;
+            view.Bind(root);
+
+            view.Show(new Vector3(10f, 0f, 0f));
+            view.Tick(1f);
+            Assert.That(view.OpacityAt(0), Is.EqualTo(0.5f).Within(1e-4f));
+
+            view.Tick(1f);
+            Assert.That(view.ActiveCount, Is.EqualTo(0));
+        }
+
+        [TestCase(0f)]
+        [TestCase(-1f)]
+        [TestCase(float.NaN)]
+        [TestCase(float.PositiveInfinity)]
+        public void DamageDirectionFallsBackToTheDefaultSecondsForAnUnusableValue(float seconds)
+        {
+            var view = CreateView<DamageDirectionView>(out _);
+
+            view.Seconds = seconds;
+
+            Assert.That(view.Seconds, Is.EqualTo(1f));
+        }
+
+        [Test]
         public void DamageDirectionFollowsTheViewerTurning()
         {
             var view = CreateView<DamageDirectionView>(out var root);

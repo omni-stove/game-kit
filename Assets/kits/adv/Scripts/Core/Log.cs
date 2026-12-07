@@ -12,16 +12,6 @@ namespace Adv.Core
             return Tag + " the case could not be read (" + message + "); the case cannot be played";
         }
 
-        public static string InputMissing(string path)
-        {
-            return Tag + " no input actions at Resources/" + path + ".json; the case cannot be played";
-        }
-
-        public static string InputRejected(string name, string message)
-        {
-            return Tag + " the input actions '" + name + "' could not be used: " + message;
-        }
-
         public static string StageStarted(string chapterId, string stageId, string type)
         {
             return Tag + " chapter '" + chapterId + "' stage '" + stageId + "' (" + type + ") started";
@@ -113,11 +103,6 @@ namespace Adv.Core
             return Tag + " stage '" + stageId + "' retried from the first part";
         }
 
-        public static string StringsRejected(string name, string message)
-        {
-            return Tag + " the strings '" + name + "' could not be read (" + message + "); showing the keys instead";
-        }
-
         public static string Title()
         {
             return Tag + " back at the title";
@@ -129,19 +114,9 @@ namespace Adv.Core
             return Tag + " saved to slot " + slot.ToString(CultureInfo.InvariantCulture) + " at " + Where(chapterId, stageId);
         }
 
-        public static string SaveRefused(int slot, string reason)
-        {
-            return Tag + " could not save to slot " + slot.ToString(CultureInfo.InvariantCulture) + ": " + reason;
-        }
-
         public static string Loaded(int slot, string chapterId, string stageId)
         {
             return Tag + " loaded slot " + slot.ToString(CultureInfo.InvariantCulture) + " at " + Where(chapterId, stageId);
-        }
-
-        public static string LoadRefused(int slot, string reason)
-        {
-            return Tag + " could not load slot " + slot.ToString(CultureInfo.InvariantCulture) + ": " + reason;
         }
 
         private static string Where(string chapterId, string stageId)

@@ -10,6 +10,8 @@ namespace GameKit.Core.Tests
             {
                 typeof(CutsceneSpec),
                 typeof(CutsceneJson),
+                typeof(CutsceneCatalog),
+                typeof(CutsceneCatalogJson),
                 typeof(CutscenePlayback),
                 typeof(CutsceneSubtitle),
                 typeof(CutsceneAnchorPose),
@@ -26,6 +28,8 @@ namespace GameKit.Core.Tests
             {
                 typeof(CutsceneSpec),
                 typeof(CutsceneJson),
+                typeof(CutsceneCatalog),
+                typeof(CutsceneCatalogJson),
                 typeof(CutscenePlayback),
                 typeof(CutsceneSubtitle),
                 typeof(CutsceneAnchorPose),
@@ -48,6 +52,8 @@ namespace GameKit.Core.Tests
             Assert.That(CameraShot.DefaultShakeTrauma, Is.EqualTo(0f));
             Assert.That(CameraShotMotion.DefaultAmount, Is.EqualTo(0f));
             Assert.That(CameraBlend.DefaultSeconds, Is.EqualTo(0.5f));
+            Assert.That(CutsceneCatalog.Empty.Cutscenes, Is.Empty);
+            Assert.That(CutsceneCatalogJson.ResourcePath, Is.EqualTo("Tuning/cutscenes"));
         }
     }
 }

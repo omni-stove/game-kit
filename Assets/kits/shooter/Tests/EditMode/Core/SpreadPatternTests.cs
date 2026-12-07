@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace Shooter.Core.Tests
@@ -276,6 +277,23 @@ namespace Shooter.Core.Tests
                 Assert.That(azimuth, Is.GreaterThanOrEqualTo(0.0).And.LessThan(1.0));
                 Assert.That(azimuth, Is.Not.EqualTo(polar));
             }
+        }
+
+        // サーバーとクライアントで同じ弾道になるよう、core のハッシュ乱数へ移しても以前の混ぜ方と同じ値を出す。
+        [TestCase(7, 3)]
+        [TestCase(-3, 0)]
+        [TestCase(int.MaxValue, int.MinValue)]
+        public void SampleKeepsTheSplitMixOfThePlayerAndShot(int playerId, int shotIndex)
+        {
+            var packed = ((ulong)(uint)playerId << 32) | (uint)shotIndex;
+            var bits = HashRandom.Mix(HashRandom.Mix(packed) ^ unchecked(SpreadPattern.PolarStream * 0x9E3779B97F4A7C15UL));
+            var withSub = HashRandom.Mix(HashRandom.Mix(packed) ^ unchecked(4UL * 0xD1B54A32D192ED03UL));
+            var subBits = HashRandom.Mix(withSub ^ unchecked(SpreadPattern.PelletAzimuthStream * 0x9E3779B97F4A7C15UL));
+
+            Assert.That(SpreadPattern.Sample(playerId, shotIndex, SpreadPattern.PolarStream), Is.EqualTo((bits >> 11) / 9007199254740992.0));
+            Assert.That(
+                SpreadPattern.Sample(playerId, shotIndex, 4, SpreadPattern.PelletAzimuthStream),
+                Is.EqualTo((subBits >> 11) / 9007199254740992.0));
         }
     }
 }

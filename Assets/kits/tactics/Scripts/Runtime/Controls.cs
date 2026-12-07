@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 using GameKit.Runtime;
 using Tactics.Core;
 using UnityEngine;
@@ -27,19 +28,19 @@ namespace Tactics.Runtime
                 throw new ArgumentNullException(nameof(actions));
             }
 
-            Repeat = new CursorRepeat(rules ?? throw new ArgumentNullException(nameof(rules)));
+            Repeat = RepeatFor(rules);
             _controls = new KitControls(actions, MapName, ActionNames);
         }
 
         private Controls(KitControls controls, RulesSpec rules)
         {
-            Repeat = new CursorRepeat(rules);
+            Repeat = RepeatFor(rules);
             _controls = controls;
         }
 
         public InputActionAsset Actions => _controls.Actions;
 
-        public CursorRepeat Repeat { get; }
+        public HeldRepeat Repeat { get; }
 
         public InputAction Cursor => _controls[CursorAction];
 
@@ -90,7 +91,7 @@ namespace Tactics.Runtime
         // ボタンが押されたフレームでもリピートを進めるのは、押しっぱなしの間隔がボタンを挟んで伸びないようにするため。
         public Command? Read(float deltaSeconds)
         {
-            var move = Repeat.Step(Cursor.ReadValue<Vector2>(), deltaSeconds);
+            var move = StepCursor(Repeat, Cursor.ReadValue<Vector2>(), deltaSeconds);
             if (Confirm.WasPressedThisFrame())
             {
                 return Command.Confirm;
@@ -107,6 +108,27 @@ namespace Tactics.Runtime
             }
 
             return move;
+        }
+
+        public static HeldRepeat RepeatFor(RulesSpec rules)
+        {
+            if (rules == null)
+            {
+                throw new ArgumentNullException(nameof(rules));
+            }
+
+            return new HeldRepeat(rules.CursorRepeatDelaySeconds, rules.CursorRepeatIntervalSeconds);
+        }
+
+        // tilt は上が正。盤の 0 行目は奥 (画面の上) に並ぶので、上に倒したら行の番号を減らす。
+        public static Command? StepCursor(HeldRepeat repeat, Vector2 tilt, float deltaSeconds)
+        {
+            if (repeat == null)
+            {
+                throw new ArgumentNullException(nameof(repeat));
+            }
+
+            return repeat.Step(tilt.x, tilt.y, deltaSeconds) ? Command.Move(repeat.StepX, -repeat.StepY) : (Command?)null;
         }
 
         // Command に含めないのは、もう一度遊ぶのは Commander の外 (決着の後のブートストラップ) が受ける操作で、

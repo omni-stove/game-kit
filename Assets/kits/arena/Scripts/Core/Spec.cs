@@ -12,10 +12,10 @@ namespace Arena.Core
         public const float DefaultLockOnRange = 80f;
         public const float DefaultCameraDistance = 7f;
         public const float DefaultCameraHeight = 3f;
-        public const float DefaultDownMax = 100f;
-        public const float DefaultDownDecayPerSecond = 25f;
-        public const float DefaultDownedSeconds = 1.5f;
-        public const float DefaultGetUpInvulnerableSeconds = 1f;
+        public const float DefaultDownMax = DownMeterSpec.DefaultDownMax;
+        public const float DefaultDownDecayPerSecond = DownMeterSpec.DefaultDecayPerSecond;
+        public const float DefaultDownedSeconds = DownMeterSpec.DefaultDownedSeconds;
+        public const float DefaultGetUpInvulnerableSeconds = DownMeterSpec.DefaultGetUpInvulnerableSeconds;
         public const float DefaultTimeLimitSeconds = 180f;
         public const float DefaultRobotRadius = 0.5f;
         public const float DefaultRobotHeight = 2f;
@@ -50,6 +50,7 @@ namespace Arena.Core
             DownDecayPerSecond = SpecGuard.NonNegativeFinite(downDecayPerSecond, nameof(downDecayPerSecond));
             DownedSeconds = SpecGuard.NonNegativeFinite(downedSeconds, nameof(downedSeconds));
             GetUpInvulnerableSeconds = SpecGuard.NonNegativeFinite(getUpInvulnerableSeconds, nameof(getUpInvulnerableSeconds));
+            Down = new DownMeterSpec(DownMax, DownDecayPerSecond, DownedSeconds, GetUpInvulnerableSeconds);
             TimeLimitSeconds = SpecGuard.PositiveFinite(timeLimitSeconds, nameof(timeLimitSeconds));
             BaseStats = baseStats ?? BodyStats.Default;
             RobotRadius = SpecGuard.PositiveFinite(robotRadius, nameof(robotRadius));
@@ -88,6 +89,8 @@ namespace Arena.Core
         public float DownedSeconds { get; }
 
         public float GetUpInvulnerableSeconds { get; }
+
+        public DownMeterSpec Down { get; }
 
         public float TimeLimitSeconds { get; }
 

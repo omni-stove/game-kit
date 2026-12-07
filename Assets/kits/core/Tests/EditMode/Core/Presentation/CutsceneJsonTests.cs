@@ -23,6 +23,7 @@ namespace GameKit.Core.Tests
         private static readonly string[] _expectedMotionItemNames = { "kind", "amount" };
         private static readonly string[] _expectedBlendItemNames = { "kind", "seconds" };
         private static readonly string[] _expectedSubtitleItemNames = { "textKey", "atSeconds" };
+        private static readonly string[] _outerItemNames = { "scene" };
 
         [Test]
         public void ReadsEveryItem()
@@ -192,6 +193,27 @@ namespace GameKit.Core.Tests
                 Reject("{\"id\": \"intro\", \"subtitles\": [{\"textKey\": \"k\", \"atSeconds\": 1.5}], " + _oneShot + "}").Item,
                 Is.EqualTo("subtitles"));
             Assert.That(Reject("{\"id\": \"intro\", \"shot\": [], " + _oneShot + "}").Item, Is.EqualTo("shot"));
+        }
+
+        [Test]
+        public void ReadFieldsReadsOneCutsceneInsideOtherJson()
+        {
+            var root = ServerDataJson.ParseDocument(
+                "{\"scene\": {\"id\": \"intro\", \"unskippableSeconds\": 0, " + _oneShot + "}}", _source, "story JSON");
+            var outer = new ServerDataJson.Fields(_source, "story JSON", root, string.Empty, _outerItemNames);
+
+            var spec = CutsceneJson.ReadFields(outer.Object("scene", CutsceneJson.ItemNames));
+
+            Assert.That(spec.Id, Is.EqualTo("intro"));
+            Assert.That(spec.UnskippableSeconds, Is.EqualTo(0f));
+            Assert.That(spec.Shots[0].Id, Is.EqualTo("s"));
+
+            var bad = ServerDataJson.ParseDocument("{\"scene\": {\"id\": \"intro\", \"shots\": []}}", _source, "story JSON");
+            var badOuter = new ServerDataJson.Fields(_source, "story JSON", bad, string.Empty, _outerItemNames);
+            var rejected = Assert.Throws<ServerDataJsonException>(() => CutsceneJson.ReadFields(badOuter.Object("scene", CutsceneJson.ItemNames)));
+            Assert.That(rejected.Item, Is.EqualTo("scene.shots"));
+
+            Assert.Throws<ArgumentNullException>(() => CutsceneJson.ReadFields(null));
         }
 
         [Test]

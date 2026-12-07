@@ -32,8 +32,6 @@ namespace Rpg.Core.Tests
         public void TheLoadingLinesNameWhatCouldNotBeRead()
         {
             Assert.That(Log.ContentRejected("bad"), Does.StartWith(Log.Tag).And.Contain("bad"));
-            Assert.That(Log.InputMissing("Rpg/screen-input"), Does.Contain("Resources/Rpg/screen-input.json"));
-            Assert.That(Log.InputRejected("input", "no map"), Does.Contain("'input'").And.Contain("no map"));
             Assert.That(Log.TroopMissing("ghosts"), Does.Contain("'ghosts'"));
         }
 
@@ -43,8 +41,6 @@ namespace Rpg.Core.Tests
             var lines = new[]
             {
                 Log.ContentRejected("broken"),
-                Log.InputMissing("Rpg/input"),
-                Log.InputRejected("input", "broken"),
                 Log.NoFieldMap(string.Empty),
                 Log.NoFieldMap("cave"),
                 Log.MapEntered("village", 3, 4),

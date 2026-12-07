@@ -1,5 +1,6 @@
 using System;
-using System.Globalization;
+using System.Collections.Generic;
+using GameKit.Core;
 
 namespace Arena.Core.Net
 {
@@ -12,9 +13,19 @@ namespace Arena.Core.Net
     // 部屋を立てるか入るか。画面を持たないビルドでも 2 つを同じ機械で対戦させられるよう、起動の引数からも作れる。
     public sealed class NetRequest
     {
-        public const string HostArgument = "-arenaHost";
-        public const string JoinArgument = "-arenaJoin";
-        public const string PortArgument = "-arenaPort";
+        // 対戦は 2 機の UDP だけなので、専用サーバーとロビーのための引数は黙って捨てずに断り、書き違いに気付けるようにする。
+        private static readonly string[] _unusedFlags =
+        {
+            NetLaunchOptions.EosServerFlag,
+            NetLaunchOptions.RegisterLobbyFlag,
+            NetLaunchOptions.MapFlag,
+            NetLaunchOptions.BotsFlag,
+            NetLaunchOptions.NetLatencyFlag,
+            NetLaunchOptions.NetLossFlag,
+            NetLaunchOptions.NetJitterFlag,
+            NetLaunchOptions.DrainTimeoutFlag,
+            NetLaunchOptions.LogFormatFlag,
+        };
 
         public NetRequest(NetRole role, string address, ushort port)
         {
@@ -44,57 +55,46 @@ namespace Arena.Core.Net
 
         public static NetRequest Join(string address, ushort port) => new NetRequest(NetRole.Guest, address, port);
 
-        // -arenaHost か -arenaJoin <address> が無ければ null。両方あるか値が読めなければ ArgumentException。
-        public static NetRequest FromArgs(string[] args, ushort defaultPort)
+        // -mode server か -mode client が無ければ null。値が読めないか、使わない引数があれば ArgumentException。
+        public static NetRequest FromArgs(IReadOnlyList<string> args, ushort defaultPort)
         {
             if (args == null)
             {
                 throw new ArgumentNullException(nameof(args));
             }
 
-            var host = false;
-            string join = null;
-            var port = defaultPort;
-            for (var i = 0; i < args.Length; i++)
+            if (!NetLaunchOptions.HasModeFlag(args))
             {
-                var arg = args[i];
-                if (string.Equals(arg, HostArgument, StringComparison.Ordinal))
-                {
-                    host = true;
-                }
-                else if (string.Equals(arg, JoinArgument, StringComparison.Ordinal))
-                {
-                    join = ValueAfter(args, i, JoinArgument);
-                    i++;
-                }
-                else if (string.Equals(arg, PortArgument, StringComparison.Ordinal))
-                {
-                    var text = ValueAfter(args, i, PortArgument);
-                    if (!ushort.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out port) || port == 0)
-                    {
-                        throw new ArgumentException(PortArgument + " must be 1-65535 (got '" + text + "')", nameof(args));
-                    }
+                return null;
+            }
 
-                    i++;
+            if (!NetLaunchOptions.TryParse(args, NetLaunchMode.Client, defaultPort, out var options, out var error))
+            {
+                throw new ArgumentException(error, nameof(args));
+            }
+
+            if (options.Transport != NetTransportKind.Udp)
+            {
+                throw new ArgumentException(
+                    NetLaunchOptions.TransportFlag + " must be " + NetLaunchOptions.TransportName(NetTransportKind.Udp) + " for an arena match", nameof(args));
+            }
+
+            foreach (var flag in _unusedFlags)
+            {
+                if (NetLaunchOptions.HasFlag(args, flag))
+                {
+                    throw new ArgumentException(flag + " is not used by an arena match", nameof(args));
                 }
             }
 
-            if (host && join != null)
+            if (options.Mode == NetLaunchMode.Client)
             {
-                throw new ArgumentException("give either " + HostArgument + " or " + JoinArgument + ", not both", nameof(args));
+                return Join(options.Address, options.Port);
             }
 
-            return host ? Host(port) : join != null ? Join(join, port) : null;
-        }
-
-        private static string ValueAfter(string[] args, int index, string name)
-        {
-            if (index + 1 >= args.Length || string.IsNullOrWhiteSpace(args[index + 1]) || args[index + 1].StartsWith('-'))
-            {
-                throw new ArgumentException(name + " needs a value", nameof(args));
-            }
-
-            return args[index + 1];
+            // -address の無いサーバーを NetLaunchOptions の既定 (手元の機械だけ) で待ち受けさせないのは、別の機械から入れなくなるため。
+            var listen = NetLaunchOptions.HasFlag(args, NetLaunchOptions.AddressFlag) ? options.Address : string.Empty;
+            return new NetRequest(NetRole.Host, listen, options.Port);
         }
     }
 }

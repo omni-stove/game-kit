@@ -20,6 +20,7 @@ namespace GameKit.Core.Tests
                 typeof(PluralOperands),
                 typeof(PluralRule),
                 typeof(PluralRules),
+                typeof(TextKeys),
             },
             new[]
             {
@@ -35,6 +36,7 @@ namespace GameKit.Core.Tests
                 typeof(PluralOperands),
                 typeof(PluralRule),
                 typeof(PluralRules),
+                typeof(TextKeys),
             });
     }
 }

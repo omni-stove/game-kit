@@ -94,7 +94,7 @@ namespace Adv.Samples.Demo.Tests
         {
             var bootstrap = DemoSceneBuilder.PopulateScene(_scene);
             var data = ResourcePaths.WithKitFiles(bootstrap.Data);
-            var table = Bootstrap.LoadStrings(data[ResourcePaths.StringsFile]);
+            var table = GameKit.Runtime.TextTableLoader.LoadSingle(data[ResourcePaths.StringsFile], Adv.Core.Log.Tag);
             bootstrap.Use(new TextLookup(() => table));
             var saveSlots = data[ResourcePaths.SaveSlotsFile];
             bootstrap.UseSaves(new StorySaveSlots(new MemoryStorage(), StorySaveSlotJson.Parse(saveSlots.text, saveSlots.name)));

@@ -12,16 +12,6 @@ namespace Rpg.Core
             return Tag + " the content could not be read (" + message + "); the game cannot be played";
         }
 
-        public static string InputMissing(string path)
-        {
-            return Tag + " no input actions at Resources/" + path + ".json; the game cannot be played";
-        }
-
-        public static string InputRejected(string name, string message)
-        {
-            return Tag + " the input actions '" + name + "' could not be used: " + message;
-        }
-
         public static string TroopMissing(string troopId)
         {
             return Tag + " no troop '" + troopId + "' in the troops; no battle was started";
@@ -142,11 +132,6 @@ namespace Rpg.Core
             return Tag + " chest '" + chestId + "' on map '" + mapId + "' stays closed: the inventory has no room for its items";
         }
 
-        public static string StringsRejected(string name, string error)
-        {
-            return Tag + " the strings '" + name + "' could not be read (" + error + "); showing the keys instead";
-        }
-
         public static string Title()
         {
             return Tag + " title shown";
@@ -167,19 +152,9 @@ namespace Rpg.Core
             return Tag + " saved to slot " + Number(number) + " on map '" + mapId + "' at " + Cell(x, y);
         }
 
-        public static string SaveRefused(int number, string reason)
-        {
-            return Tag + " could not save to slot " + Number(number) + ": " + reason;
-        }
-
         public static string Loaded(int number, string mapId, int x, int y)
         {
             return Tag + " loaded slot " + Number(number) + " on map '" + mapId + "' at " + Cell(x, y);
-        }
-
-        public static string LoadRefused(int number, string reason)
-        {
-            return Tag + " could not load slot " + Number(number) + ": " + reason;
         }
 
         public static string GameOver(string troopId)
