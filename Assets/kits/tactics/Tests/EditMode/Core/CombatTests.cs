@@ -1,3 +1,4 @@
+using GameKit.Core;
 using GameKit.Navigation;
 using NUnit.Framework;
 using static Tactics.Core.Tests.TestContent;
@@ -45,6 +46,58 @@ namespace Tactics.Core.Tests
             Assert.That(Combat.Damage(RulesSpec.Default, weak, tank, 0), Is.EqualTo(1), "2 - 6 is raised to minDamage 1");
             Assert.That(Combat.Damage(new RulesSpec(minDamage: 0), weak, tank, 0), Is.EqualTo(0));
             Assert.That(Combat.Damage(new RulesSpec(minDamage: 3), weak, tank, 0), Is.EqualTo(3));
+        }
+
+        // core の式へ移す前に Math.Max(minDamage, attack - (defense + terrain)) が返していた値。
+        [TestCase(8, 3, 0, 5)]
+        [TestCase(8, 3, 1, 4)]
+        [TestCase(8, 3, -2, 7)]
+        [TestCase(7, 3, 0, 4)]
+        [TestCase(2, 6, 0, 1)]
+        [TestCase(2, 3, 0, 1)]
+        [TestCase(4, 3, 0, 1)]
+        [TestCase(0, 0, 0, 1)]
+        [TestCase(10, 0, 0, 10)]
+        [TestCase(10, 0, -3, 13)]
+        public void TheDefaultRulesKeepTheDamageFromBeforeTheCoreFormula(int attack, int defense, int terrain, int expected)
+        {
+            var attacker = new UnitSpec("attacker", attack: attack, defense: 0);
+            var defender = new UnitSpec("defender", attack: 0, defense: defense);
+
+            Assert.That(Combat.Damage(RulesSpec.Default, attacker, defender, terrain), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void TheDefaultRulesUseAPlainDifferenceRoundedDown()
+        {
+            var formula = RulesSpec.Default.DamageFormula;
+
+            Assert.That(formula.AttackRatio, Is.EqualTo(1f));
+            Assert.That(formula.DefenseRatio, Is.EqualTo(1f));
+            Assert.That(formula.MinDamage, Is.EqualTo(1));
+            Assert.That(formula.Rounding, Is.EqualTo(DamageRounding.Floor));
+        }
+
+        [Test]
+        public void TheRatiosScaleTheAttackAndTheDefenseWithItsTerrain()
+        {
+            var fighter = Units.Find(FighterId);
+
+            Assert.That(Combat.Damage(new RulesSpec(attackRatio: 1.5f), fighter, fighter, 0), Is.EqualTo(9), "8 x 1.5 - 3");
+            Assert.That(Combat.Damage(new RulesSpec(defenseRatio: 0.5f), fighter, fighter, 1), Is.EqualTo(6), "8 - (3 + 1) x 0.5");
+            Assert.That(Combat.Damage(new RulesSpec(defenseRatio: 0.5f), fighter, fighter, 0), Is.EqualTo(6), "8 - 1.5 = 6.5, rounded down");
+            Assert.That(
+                Combat.Damage(new RulesSpec(defenseRatio: 0.5f, damageRounding: DamageRounding.Nearest), fighter, fighter, 0),
+                Is.EqualTo(7),
+                "6.5 rounded to the nearest, away from zero");
+        }
+
+        [Test]
+        public void AHugeAttackOnANegativeTerrainDoesNotWrapAround()
+        {
+            var huge = new UnitSpec("huge", attack: int.MaxValue, defense: 0);
+
+            Assert.That(Combat.Damage(RulesSpec.Default, huge, huge, -1), Is.EqualTo(int.MaxValue));
         }
 
         [Test]

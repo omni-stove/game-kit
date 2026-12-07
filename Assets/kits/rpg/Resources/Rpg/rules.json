@@ -22,7 +22,8 @@
       "criticalChance": 0.05,
       "criticalMultiplier": 1.5,
       "guardMultiplier": 0.5,
-      "minDamage": 1
+      "minDamage": 1,
+      "rounding": "Nearest"
     },
     "statuses": [
       {
