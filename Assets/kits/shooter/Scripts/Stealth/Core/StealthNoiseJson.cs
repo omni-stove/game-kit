@@ -167,7 +167,7 @@ namespace Shooter.Core
                 }
                 catch (ArgumentException e)
                 {
-                    var item = e.ParamName != null && Contains(ItemNames, e.ParamName) ? e.ParamName : null;
+                    var item = e.ParamName != null && SpecJsonReader.Contains(ItemNames, e.ParamName) ? e.ParamName : null;
                     throw fields.Rejected(item, e.Message, e);
                 }
             }
@@ -210,7 +210,7 @@ namespace Shooter.Core
                     throw camera.Rejected(camera.ItemPath(FieldOfViewDegreesItem), e.Message, e);
                 }
 
-                var item = awarenessFields != null && e.ParamName != null && Contains(CameraAwarenessItemNames, e.ParamName)
+                var item = awarenessFields != null && e.ParamName != null && SpecJsonReader.Contains(CameraAwarenessItemNames, e.ParamName)
                     ? awarenessFields.ItemPath(e.ParamName)
                     : camera.ItemPath(AwarenessItem);
                 throw camera.Rejected(item, e.Message, e);
@@ -232,7 +232,7 @@ namespace Shooter.Core
             }
             catch (ArgumentException e)
             {
-                var item = e.ParamName != null && Contains(CameraItemNames, e.ParamName) ? camera.ItemPath(e.ParamName) : camera.Path;
+                var item = e.ParamName != null && SpecJsonReader.Contains(CameraItemNames, e.ParamName) ? camera.ItemPath(e.ParamName) : camera.Path;
                 throw camera.Rejected(item, e.Message, e);
             }
         }
@@ -283,7 +283,7 @@ namespace Shooter.Core
             }
             catch (ArgumentException e)
             {
-                var item = e.ParamName != null && Contains(AlarmItemNames, e.ParamName) ? alarm.ItemPath(e.ParamName) : alarm.Path;
+                var item = e.ParamName != null && SpecJsonReader.Contains(AlarmItemNames, e.ParamName) ? alarm.ItemPath(e.ParamName) : alarm.Path;
                 throw alarm.Rejected(item, e.Message, e);
             }
         }
@@ -298,19 +298,6 @@ namespace Shooter.Core
 
             more.CopyTo(all, names.Count);
             return all;
-        }
-
-        private static bool Contains(IReadOnlyList<string> names, string name)
-        {
-            foreach (var candidate in names)
-            {
-                if (string.Equals(candidate, name, StringComparison.Ordinal))
-                {
-                    return true;
-                }
-            }
-
-            return false;
         }
     }
 }

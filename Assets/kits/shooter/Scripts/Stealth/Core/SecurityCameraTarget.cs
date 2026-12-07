@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -29,7 +30,7 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(bearingDegrees), bearingDegrees, "bearingDegrees must be finite");
             }
 
-            if (!IsFinite(position.X) || !IsFinite(position.Y) || !IsFinite(position.Z))
+            if (!WorldGeometry.IsFinite(position))
             {
                 throw new ArgumentOutOfRangeException(nameof(position), position, "position must be finite");
             }
@@ -78,10 +79,5 @@ namespace Shooter.Core
         public bool IsArmed { get; }
 
         public bool IsLit { get; }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
-        }
     }
 }

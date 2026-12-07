@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
 using GameKit.Core;
+using GameKit.World;
 using NUnit.Framework;
 
 namespace Action3D.Core.Tests
@@ -16,10 +17,10 @@ namespace Action3D.Core.Tests
         public const string DummyId = "dummy";
         public const string SpikyId = "spiky";
 
-        public static readonly Aabb Floor = Stages.Box(-30f, -1f, -30f, 30f, 0f, 30f);
+        public static readonly Aabb3 Floor = Stages.Box(-30f, -1f, -30f, 30f, 0f, 30f);
 
         // 扉はハブの奥 (+Z) に横へ並べ、i 番目の扉は x = 4i から 2 の幅で置く。
-        public static Aabb DoorArea(int index)
+        public static Aabb3 DoorArea(int index)
         {
             return Stages.Box(index * 4f, 0f, 10f, (index * 4f) + 2f, 3f, 11f);
         }

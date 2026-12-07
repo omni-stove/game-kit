@@ -161,7 +161,7 @@ namespace Shooter.Core.Tests
             var pull = new GrapplePull(_spec);
 
             Assert.Throws<ArgumentNullException>(() => new GrapplePull(null));
-            Assert.Throws<ArgumentException>(() => pull.Start(new Vector3(float.NaN, 0f, 0f), Vector3.Zero, Vector3.UnitX));
+            Assert.Throws<ArgumentOutOfRangeException>(() => pull.Start(new Vector3(float.NaN, 0f, 0f), Vector3.Zero, Vector3.UnitX));
             Assert.Throws<ArgumentOutOfRangeException>(() => pull.Step(Vector3.Zero, Vector3.UnitX, -0.1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => pull.Release(GrappleEnd.None));
             Assert.Throws<ArgumentOutOfRangeException>(() => pull.Release(GrappleEnd.Arrived));

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using GameKit.Core;
+using GameKit.Editor;
 using GameKit.World;
 using NUnit.Framework;
 using Shooter.Core;
@@ -196,7 +197,7 @@ namespace Shooter.Net.Tests
         public void CommittedMapMatchesTheScene(string scenePath)
         {
             var sources = OpenAndCollect(scenePath, out var fresh);
-            var committed = MapCollisionExporter.ReadFile(MapFile(scenePath));
+            var committed = WorldMapExporter.ReadFile(MapFile(scenePath));
 
             Assert.That(Bytes(committed), Is.EqualTo(Bytes(fresh)), MapFile(scenePath) + " is out of date with " + scenePath);
             Assert.That(sources, Is.Not.Empty);
@@ -206,7 +207,7 @@ namespace Shooter.Net.Tests
         public void CommittedMapRaycastsLikePhysics(string scenePath)
         {
             var sources = OpenAndCollect(scenePath, out _);
-            var world = new BvhWorldCollision(MapCollisionExporter.ReadFile(MapFile(scenePath)));
+            var world = new BvhWorldCollision(WorldMapExporter.ReadFile(MapFile(scenePath)));
             var probes = MapCollisionCheck.SampleProbes(MapCollisionCheck.BoundsOf(sources), _probeCount, 583);
             // 乗り物は .fpsmap に書かず (サーバーは .vehicles.json の車体で当てる)、シーンの Physics にだけ残るので、比べる前に外す
             var vehicles = _scene.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<Vehicle>(true)).ToList();
@@ -255,7 +256,7 @@ namespace Shooter.Net.Tests
             var collected = MapCollisionExporter.CollectDoors(_scene.GetRootGameObjects());
 
             Assert.That(doors.Doors.Select(d => d.ColliderGroup), Is.EqualTo(collected.Doors.Select(d => d.ColliderGroup)), "doors are out of date with " + scenePath);
-            var world = new BvhWorldCollision(MapCollisionExporter.ReadFile(MapFile(scenePath)));
+            var world = new BvhWorldCollision(WorldMapExporter.ReadFile(MapFile(scenePath)));
             foreach (var door in doors.Doors)
             {
                 Assert.That(world.IsGroupEnabled(door.ColliderGroup), Is.True, mapName + " has no panel collider for door group " + door.ColliderGroup);
@@ -292,8 +293,8 @@ namespace Shooter.Net.Tests
                 Directory.CreateDirectory(directory);
                 var doorsPath = Path.Combine(directory, "DoorMap" + NetMapDoors.Extension);
                 var mapPath = Path.Combine(directory, "DoorMap" + MapCollisionExporter.FileExtension);
-                MapCollisionExporter.WriteText(doorsPath, NetMapDoors.Write(doors));
-                MapCollisionExporter.WriteFile(mapPath, map);
+                WorldMapExporter.WriteText(doorsPath, NetMapDoors.Write(doors));
+                WorldMapExporter.WriteFile(mapPath, map);
 
                 var read = NetMapDoors.Parse(File.ReadAllText(doorsPath), doorsPath).Doors.Single();
                 Assert.That(read.Position.X, Is.EqualTo(3f).Within(1e-4f));
@@ -303,7 +304,7 @@ namespace Shooter.Net.Tests
                 Assert.That(read.PanelSize, Is.EqualTo(new System.Numerics.Vector3(door.Size.x, door.Size.y, door.Size.z)));
                 Assert.That(read.ColliderGroup, Is.EqualTo(MapColliderGroups.Door(0)));
 
-                var written = MapCollisionExporter.ReadFile(mapPath);
+                var written = WorldMapExporter.ReadFile(mapPath);
                 Assert.That(written.Colliders.Count(c => c.Group == read.ColliderGroup), Is.EqualTo(1), "only the panel is in the door's group");
                 Assert.That(written.Colliders.Count(c => c.Group == MapColliderGroups.Static), Is.EqualTo(1), "the floor stays static");
             }

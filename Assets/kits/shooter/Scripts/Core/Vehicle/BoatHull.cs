@@ -1,5 +1,7 @@
 using System;
 using System.Numerics;
+using GameKit.Core;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -8,11 +10,12 @@ namespace Shooter.Core
     {
         public BoatHullState(Vector3 position, Quaternion rotation, Vector3 centerOfMass, Vector3 linearVelocity, Vector3 angularVelocity)
         {
-            RequireFinite(position, nameof(position));
-            RequireFinite(centerOfMass, nameof(centerOfMass));
-            RequireFinite(linearVelocity, nameof(linearVelocity));
-            RequireFinite(angularVelocity, nameof(angularVelocity));
-            if (!IsFinite(rotation.X) || !IsFinite(rotation.Y) || !IsFinite(rotation.Z) || !IsFinite(rotation.W) || rotation.LengthSquared() < 1e-6f)
+            SpecGuard.Finite(position, nameof(position));
+            SpecGuard.Finite(centerOfMass, nameof(centerOfMass));
+            SpecGuard.Finite(linearVelocity, nameof(linearVelocity));
+            SpecGuard.Finite(angularVelocity, nameof(angularVelocity));
+            if (!WorldGeometry.IsFinite(rotation.X) || !WorldGeometry.IsFinite(rotation.Y) || !WorldGeometry.IsFinite(rotation.Z)
+                || !WorldGeometry.IsFinite(rotation.W) || rotation.LengthSquared() < 1e-6f)
             {
                 throw new ArgumentException($"rotation {rotation} must be a finite, non-zero quaternion", nameof(rotation));
             }
@@ -37,19 +40,6 @@ namespace Shooter.Core
         public Vector3 ToWorld(Vector3 local)
         {
             return Position + Vector3.Transform(local, Rotation);
-        }
-
-        private static void RequireFinite(Vector3 value, string name)
-        {
-            if (!IsFinite(value.X) || !IsFinite(value.Y) || !IsFinite(value.Z))
-            {
-                throw new ArgumentException($"{name} {value} must be finite", name);
-            }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 
@@ -178,12 +168,12 @@ namespace Shooter.Core
 
             if (throttle > 0f)
             {
-                return spec.MaxForwardSpeed > 0f ? throttle * spec.Thrust * Clamp01(1f - (forwardSpeed / spec.MaxForwardSpeed)) : 0f;
+                return spec.MaxForwardSpeed > 0f ? throttle * spec.Thrust * Math.Clamp(1f - (forwardSpeed / spec.MaxForwardSpeed), 0f, 1f) : 0f;
             }
 
             if (throttle < 0f)
             {
-                return spec.MaxReverseSpeed > 0f ? throttle * spec.Thrust * Clamp01(1f + (forwardSpeed / spec.MaxReverseSpeed)) : 0f;
+                return spec.MaxReverseSpeed > 0f ? throttle * spec.Thrust * Math.Clamp(1f + (forwardSpeed / spec.MaxReverseSpeed), 0f, 1f) : 0f;
             }
 
             return 0f;
@@ -209,11 +199,6 @@ namespace Shooter.Core
             }
 
             return Math.Min(spec.HullHeight, Math.Max(0f, surface.Value - point.Y));
-        }
-
-        private static float Clamp01(float value)
-        {
-            return value < 0f ? 0f : value > 1f ? 1f : value;
         }
     }
 }

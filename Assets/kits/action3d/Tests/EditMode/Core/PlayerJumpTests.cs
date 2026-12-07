@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 using NUnit.Framework;
 
 namespace Action3D.Core.Tests
@@ -87,6 +88,33 @@ namespace Action3D.Core.Tests
 
             Assert.That(events & _anyJump, Is.EqualTo(PlayerEvent.None));
             Assert.That(player.VerticalSpeed, Is.LessThan(0f));
+        }
+
+        [Test]
+        public void WithNoCoyoteTimeInTheSpecAJumpRightAfterTheEdgeDoesNothing()
+        {
+            var stage = Stages.Of(new[] { Stages.Ledge });
+            var player = RunOffTheLedge(new Spec(coyoteSeconds: 0f, airJumps: 0), stage);
+
+            var events = player.Step(Press, stage);
+
+            Assert.That(events & _anyJump, Is.EqualTo(PlayerEvent.None));
+        }
+
+        [Test]
+        public void WithNoJumpBufferInTheSpecAJumpPressedBeforeLandingIsDropped()
+        {
+            var stage = Stages.Floor();
+            var player = new Player(new Spec(jumpBufferSeconds: 0f, airJumps: 0), new Vector3(0f, 0.1f, 0f));
+
+            var events = player.Step(Press, stage);
+            for (var i = 0; i < 10; i++)
+            {
+                events |= player.Step(Hold, stage);
+            }
+
+            Assert.That(events & _anyJump, Is.EqualTo(PlayerEvent.None));
+            Assert.That(player.Grounded, Is.True);
         }
 
         [Test]
@@ -260,7 +288,7 @@ namespace Action3D.Core.Tests
             for (var i = 0; i < 60 && !touched; i++)
             {
                 player.Step(Hold, stage);
-                touched = (player.Contacts & Contact.Ceiling) != 0;
+                touched = (player.Contacts & BoxContacts.Above) != 0;
             }
 
             Assert.That(touched, Is.True);
@@ -271,7 +299,12 @@ namespace Action3D.Core.Tests
         // 崖の手前に立たせて +X へ走り、足場を離れた最初の刻みで止める。
         private static Player RunOffTheLedge(Stage stage)
         {
-            var player = PlayerRunTests.Standing(_noAirJumps, stage, new Vector3(-1f, 0f, 0f));
+            return RunOffTheLedge(_noAirJumps, stage);
+        }
+
+        private static Player RunOffTheLedge(Spec spec, Stage stage)
+        {
+            var player = PlayerRunTests.Standing(spec, stage, new Vector3(-1f, 0f, 0f));
             for (var i = 0; i < 120 && player.Grounded; i++)
             {
                 player.Step(PlayerRunTests.Move(1f, 0f), stage);

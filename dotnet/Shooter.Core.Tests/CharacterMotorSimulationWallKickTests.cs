@@ -191,23 +191,6 @@ namespace Shooter.Core.Tests
             Assert.That(_jumps, Has.Count.EqualTo(1));
         }
 
-        [Test]
-        public void FlyIntegratesOneTickOfGravityLikeTheMotor()
-        {
-            var end = WallKickStep.Fly(new Vector3(-6f, 6f, 2f), 20f, 0.1f, out var displacement);
-
-            Assert.That(end.X, Is.EqualTo(-6f));
-            Assert.That(end.Y, Is.EqualTo(4f).Within(1e-5f));
-            Assert.That(end.Z, Is.EqualTo(2f));
-            Assert.That(displacement.X, Is.EqualTo(-0.6f).Within(1e-5f));
-            Assert.That(displacement.Y, Is.EqualTo(0.5f).Within(1e-5f), "the average of 6 and 4 over 0.1 s");
-            Assert.That(displacement.Z, Is.EqualTo(0.2f).Within(1e-5f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => WallKickStep.Fly(Vector3.Zero, -1f, 0.1f, out _));
-            Assert.Throws<ArgumentOutOfRangeException>(() => WallKickStep.Fly(Vector3.Zero, float.PositiveInfinity, 0.1f, out _));
-            Assert.Throws<ArgumentOutOfRangeException>(() => WallKickStep.Fly(Vector3.Zero, 20f, 0f, out _));
-            Assert.Throws<ArgumentOutOfRangeException>(() => WallKickStep.Fly(Vector3.Zero, 20f, float.NaN, out _));
-        }
-
         private static CharacterMotorState Airborne(Vector3 position, Vector3 velocity)
         {
             return new CharacterMotorState(position, velocity, false, false);

@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -30,24 +31,24 @@ namespace Shooter.Core
             float rightingMaxSpeed = DefaultRightingMaxSpeed,
             float rightingLift = DefaultRightingLift)
         {
-            RequirePositive(mass, nameof(mass));
-            RequireNonNegative(motorTorque, nameof(motorTorque));
-            RequireNonNegative(brakeTorque, nameof(brakeTorque));
-            RequireNonNegative(idleBrakeTorque, nameof(idleBrakeTorque));
+            SpecGuard.PositiveFinite(mass, nameof(mass));
+            SpecGuard.NonNegativeFinite(motorTorque, nameof(motorTorque));
+            SpecGuard.NonNegativeFinite(brakeTorque, nameof(brakeTorque));
+            SpecGuard.NonNegativeFinite(idleBrakeTorque, nameof(idleBrakeTorque));
             if (!(maxSteerAngle >= 0f && maxSteerAngle <= MaxSteerAngleLimit))
             {
                 throw new ArgumentOutOfRangeException(nameof(maxSteerAngle), maxSteerAngle, "maxSteerAngle must be between 0 and 89");
             }
 
-            RequireNonNegative(maxForwardSpeed, nameof(maxForwardSpeed));
-            RequireNonNegative(maxReverseSpeed, nameof(maxReverseSpeed));
+            SpecGuard.NonNegativeFinite(maxForwardSpeed, nameof(maxForwardSpeed));
+            SpecGuard.NonNegativeFinite(maxReverseSpeed, nameof(maxReverseSpeed));
             if (!(flipAngle > 0f && flipAngle < FlipAngleLimit))
             {
                 throw new ArgumentOutOfRangeException(nameof(flipAngle), flipAngle, "flipAngle must be greater than 0 and less than 180");
             }
 
-            RequireNonNegative(rightingMaxSpeed, nameof(rightingMaxSpeed));
-            RequireNonNegative(rightingLift, nameof(rightingLift));
+            SpecGuard.NonNegativeFinite(rightingMaxSpeed, nameof(rightingMaxSpeed));
+            SpecGuard.NonNegativeFinite(rightingLift, nameof(rightingLift));
 
             Mass = mass;
             MotorTorque = motorTorque;
@@ -82,21 +83,5 @@ namespace Shooter.Core
         public float RightingMaxSpeed { get; }
 
         public float RightingLift { get; }
-
-        private static void RequirePositive(float value, string name)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be positive and finite");
-            }
-        }
-
-        private static void RequireNonNegative(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be a non-negative finite number");
-            }
-        }
     }
 }

@@ -4,6 +4,7 @@
     "references": [
         "GameKit.Core",
         "GameKit.Runtime",
+        "GameKit.World",
         "Action3D.Core",
         "Action3D.Runtime",
         "Action3D.Editor",

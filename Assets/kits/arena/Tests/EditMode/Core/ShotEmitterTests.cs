@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using GameKit.World;
 using NUnit.Framework;
 
 namespace Arena.Core.Tests
@@ -234,7 +235,7 @@ namespace Arena.Core.Tests
             AssertNear(spawned[0].Direction, Yawed(-45f));
             AssertNear(spawned[1].Direction, Yawed(45f));
 
-            var target = new RobotCapsule(1, new Vector3(0f, -1f, 6f), new Vector3(0f, 1f, 6f), 0.5f);
+            var target = new BodyCapsule(1, new Vector3(0f, -1f, 6f), new Vector3(0f, 1f, 6f), 0.5f);
             var hits = 0;
             for (var frame = 0; frame < 40; frame++)
             {

@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -45,9 +46,9 @@ namespace Shooter.Core
         public bool HasLastWall => LastWall != Vector3.Zero;
 
         public bool IsValid => Side <= WallRunSide.Right
-            && IsFinite(Elapsed) && Elapsed >= 0f
-            && IsFinite(Normal.X) && IsFinite(Normal.Y) && IsFinite(Normal.Z)
-            && IsFinite(LastWall.X) && IsFinite(LastWall.Y) && IsFinite(LastWall.Z)
+            && WorldGeometry.IsFinite(Elapsed) && Elapsed >= 0f
+            && WorldGeometry.IsFinite(Normal)
+            && WorldGeometry.IsFinite(LastWall)
             && (!IsRunning || Normal.LengthSquared() > 0f);
 
         public static CharacterWallRunState LeftWall(Vector3 wall)
@@ -81,11 +82,6 @@ namespace Shooter.Core
             {
                 return ((int)Side * 397) ^ Elapsed.GetHashCode() ^ Normal.GetHashCode() ^ (LastWall.GetHashCode() * 31);
             }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

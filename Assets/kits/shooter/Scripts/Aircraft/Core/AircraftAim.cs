@@ -25,7 +25,7 @@ namespace Shooter.Core
                 throw new ArgumentOutOfRangeException(nameof(deltaSeconds), deltaSeconds, "deltaSeconds must be a non-negative finite number");
             }
 
-            return Clamp01(level + (push * spec.ThrottleRate * deltaSeconds));
+            return Math.Clamp(level + (push * spec.ThrottleRate * deltaSeconds), 0f, 1f);
         }
 
         // 開き具合が 0 のまま下げ続けたときだけエアブレーキ (負) にするのは、絞っている途中で減速まで掛かると、速さを残して絞れないため。
@@ -134,8 +134,6 @@ namespace Shooter.Core
         }
 
         private static float Clamp(float value) => Math.Max(-1f, Math.Min(1f, value));
-
-        private static float Clamp01(float value) => Math.Max(0f, Math.Min(1f, value));
 
         private static void RequireSpec(AircraftAimSpec spec)
         {

@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -54,8 +55,8 @@ namespace Shooter.Core
                     nameof(blockArcDegrees), blockArcDegrees, nameof(blockArcDegrees) + " must be greater than 0 and at most 360");
             }
 
-            RequirePositiveFinite(width, nameof(width));
-            RequirePositiveFinite(height, nameof(height));
+            SpecGuard.PositiveFinite(width, nameof(width));
+            SpecGuard.PositiveFinite(height, nameof(height));
 
             // 1 を超える値は受け付けない。盾を持つほうが速く動けると、撃てない代わりの重さが無くなる。
             if (!(moveSpeedMultiplier > 0f && moveSpeedMultiplier <= 1f))
@@ -94,14 +95,6 @@ namespace Shooter.Core
 
         // 歩くと盾が揺れ、当たり判定も一緒に動く。
         public RiotShieldSwaySpec Sway { get; }
-
-        private static void RequirePositiveFinite(float value, string name)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be positive and finite");
-            }
-        }
     }
 
     public sealed class RiotShieldSwaySpec
@@ -215,8 +208,8 @@ namespace Shooter.Core
 
         public RiotShieldRestSpec(float right = DefaultRight, float forward = DefaultForward, float yawDegrees = DefaultYawDegrees)
         {
-            RequireFinite(right, nameof(right));
-            RequireFinite(forward, nameof(forward));
+            SpecGuard.Finite(right, nameof(right));
+            SpecGuard.Finite(forward, nameof(forward));
             if (!(yawDegrees >= -MaxYawDegrees && yawDegrees <= MaxYawDegrees))
             {
                 throw new ArgumentOutOfRangeException(nameof(yawDegrees), yawDegrees, nameof(yawDegrees) + " must be between -180 and 180");
@@ -232,13 +225,5 @@ namespace Shooter.Core
         public float Forward { get; }
 
         public float YawDegrees { get; }
-
-        private static void RequireFinite(float value, string name)
-        {
-            if (float.IsNaN(value) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be finite");
-            }
-        }
     }
 }

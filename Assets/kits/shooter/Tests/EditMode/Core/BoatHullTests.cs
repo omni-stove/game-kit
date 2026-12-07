@@ -305,9 +305,9 @@ namespace Shooter.Core.Tests
             Assert.Throws<ArgumentNullException>(() => BoatHull.Compute(BoatSpec.Default, VehicleMotorInput.Idle, state, null, _gravity));
             Assert.Throws<ArgumentOutOfRangeException>(() => BoatHull.Compute(BoatSpec.Default, VehicleMotorInput.Idle, state, _sea, -1f));
             Assert.Throws<ArgumentOutOfRangeException>(() => BoatHull.Compute(BoatSpec.Default, VehicleMotorInput.Idle, state, _sea, float.NaN));
-            Assert.Throws<ArgumentException>(() => new BoatHullState(new Vector3(float.NaN, 0f, 0f), Quaternion.Identity, Vector3.Zero, Vector3.Zero, Vector3.Zero));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new BoatHullState(new Vector3(float.NaN, 0f, 0f), Quaternion.Identity, Vector3.Zero, Vector3.Zero, Vector3.Zero));
             Assert.Throws<ArgumentException>(() => new BoatHullState(Vector3.Zero, new Quaternion(0f, 0f, 0f, 0f), Vector3.Zero, Vector3.Zero, Vector3.Zero));
-            Assert.Throws<ArgumentException>(() => new BoatHullState(Vector3.Zero, Quaternion.Identity, Vector3.Zero, new Vector3(0f, float.PositiveInfinity, 0f), Vector3.Zero));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new BoatHullState(Vector3.Zero, Quaternion.Identity, Vector3.Zero, new Vector3(0f, float.PositiveInfinity, 0f), Vector3.Zero));
         }
 
         [Test]

@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 using NUnit.Framework;
 
 namespace Action3D.Core.Tests
@@ -157,7 +158,7 @@ namespace Action3D.Core.Tests
             }
 
             Assert.That(player.Box.Max.X, Is.EqualTo(2f).Within(_tolerance));
-            Assert.That((player.Contacts & Contact.Wall) != 0, Is.True);
+            Assert.That(player.Contacts & BoxContacts.Sides, Is.EqualTo(BoxContacts.Right));
             Assert.That(player.Grounded, Is.True);
         }
 

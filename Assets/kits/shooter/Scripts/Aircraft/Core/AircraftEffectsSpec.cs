@@ -1,4 +1,5 @@
 using System;
+using GameKit.Core;
 
 namespace Shooter.Core
 {
@@ -25,25 +26,25 @@ namespace Shooter.Core
             float engineSpeedShare = DefaultEngineSpeedShare,
             float vaporLoadFactor = DefaultVaporLoadFactor)
         {
-            RequireNonNegative(elevatorAngle, nameof(elevatorAngle));
-            RequireNonNegative(aileronAngle, nameof(aileronAngle));
-            RequireNonNegative(rudderAngle, nameof(rudderAngle));
-            RequirePositive(minEnginePitch, nameof(minEnginePitch));
-            RequirePositive(maxEnginePitch, nameof(maxEnginePitch));
+            SpecGuard.NonNegativeFinite(elevatorAngle, nameof(elevatorAngle));
+            SpecGuard.NonNegativeFinite(aileronAngle, nameof(aileronAngle));
+            SpecGuard.NonNegativeFinite(rudderAngle, nameof(rudderAngle));
+            SpecGuard.PositiveFinite(minEnginePitch, nameof(minEnginePitch));
+            SpecGuard.PositiveFinite(maxEnginePitch, nameof(maxEnginePitch));
             if (maxEnginePitch < minEnginePitch)
             {
                 throw new ArgumentOutOfRangeException(nameof(maxEnginePitch), maxEnginePitch, "maxEnginePitch must not be below minEnginePitch");
             }
 
-            RequireFraction(minEngineVolume, nameof(minEngineVolume));
-            RequireFraction(maxEngineVolume, nameof(maxEngineVolume));
+            SpecGuard.Fraction(minEngineVolume, nameof(minEngineVolume));
+            SpecGuard.Fraction(maxEngineVolume, nameof(maxEngineVolume));
             if (maxEngineVolume < minEngineVolume)
             {
                 throw new ArgumentOutOfRangeException(nameof(maxEngineVolume), maxEngineVolume, "maxEngineVolume must not be below minEngineVolume");
             }
 
-            RequireFraction(engineSpeedShare, nameof(engineSpeedShare));
-            RequireNonNegative(vaporLoadFactor, nameof(vaporLoadFactor));
+            SpecGuard.Fraction(engineSpeedShare, nameof(engineSpeedShare));
+            SpecGuard.NonNegativeFinite(vaporLoadFactor, nameof(vaporLoadFactor));
 
             ElevatorAngle = elevatorAngle;
             AileronAngle = aileronAngle;
@@ -75,29 +76,5 @@ namespace Shooter.Core
         public float EngineSpeedShare { get; }
 
         public float VaporLoadFactor { get; }
-
-        private static void RequirePositive(float value, string name)
-        {
-            if (!(value > 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be positive and finite");
-            }
-        }
-
-        private static void RequireNonNegative(float value, string name)
-        {
-            if (!(value >= 0f) || float.IsInfinity(value))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be a non-negative finite number");
-            }
-        }
-
-        private static void RequireFraction(float value, string name)
-        {
-            if (!(value >= 0f && value <= 1f))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be between 0 and 1");
-            }
-        }
     }
 }

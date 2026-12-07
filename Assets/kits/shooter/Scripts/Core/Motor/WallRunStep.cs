@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Shooter.Core
 {
@@ -95,8 +96,7 @@ namespace Shooter.Core
 
         public static Vector3 AlongWall(Vector3 velocity, Vector3 normal)
         {
-            var horizontal = new Vector3(velocity.X, 0f, velocity.Z);
-            return horizontal - (normal * Vector3.Dot(horizontal, normal));
+            return WallKick.AlongWall(velocity, normal);
         }
 
         private static WallRunResult TryStart(

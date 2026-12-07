@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using GameKit.World;
 
 namespace Action3D.Core
 {
@@ -100,7 +101,7 @@ namespace Action3D.Core
         }
 
         // origin から direction (長さ 1) へ進んで box の面に入るまでの長さ。当たらなければ false。origin が box の中なら当たりにしない。
-        public static bool Cast(Vector3 origin, Vector3 direction, Aabb box, out float distance)
+        public static bool Cast(Vector3 origin, Vector3 direction, Aabb3 box, out float distance)
         {
             distance = 0f;
             var enter = float.NegativeInfinity;
@@ -137,7 +138,7 @@ namespace Action3D.Core
             return true;
         }
 
-        private static float Nearer(Vector3 focus, Vector3 back, float nearest, Aabb box)
+        private static float Nearer(Vector3 focus, Vector3 back, float nearest, Aabb3 box)
         {
             return Cast(focus, back, box, out var hit) && hit < nearest ? hit : nearest;
         }

@@ -116,5 +116,12 @@ namespace GameKit.Editor.Tests
         {
             Assert.Throws<ArgumentException>(() => SceneBuilderSteps.Save(SceneManager.GetActiveScene(), "Game.unity", "platformer"));
         }
+
+        [Test]
+        public void OnlyALoadedSceneIsAccepted()
+        {
+            Assert.Throws<ArgumentException>(() => SceneBuilderSteps.RequireLoaded(default(Scene)));
+            Assert.DoesNotThrow(() => SceneBuilderSteps.RequireLoaded(SceneManager.GetActiveScene()));
+        }
     }
 }

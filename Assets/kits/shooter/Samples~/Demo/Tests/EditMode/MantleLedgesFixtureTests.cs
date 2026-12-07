@@ -1,6 +1,7 @@
 using Shooter.Core;
 using Shooter.Editor;
 using Shooter.Runtime;
+using GameKit.Editor;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
