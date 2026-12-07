@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using GameKit.Core;
 using GameKit.Net;
 
@@ -21,7 +22,8 @@ namespace Arena.Core.Net
         private readonly SnapshotMessage _snapshotMessage = new SnapshotMessage();
         private readonly MatchEndedMessage _endedMessage = new MatchEndedMessage();
         private readonly ShotIds _shotIds = new ShotIds();
-        private readonly InputLatch _guestInput = new InputLatch();
+        private readonly ButtonLatch _guestButtons = new ButtonLatch();
+        private Vector2 _guestMove;
         private ConnectionId _guest;
         private int _lastSequence = -1;
         private float _sendClock;
@@ -95,7 +97,7 @@ namespace Arena.Core.Net
 
             if (Game.State == GameModeState.Playing)
             {
-                Game.Step(hostInput, _guestInput.Take(), deltaSeconds);
+                Game.Step(hostInput, InputBits.Frame(_guestMove, _guestButtons.Take()), deltaSeconds);
             }
 
             if (Game.State == GameModeState.Ended)
@@ -206,7 +208,8 @@ namespace Arena.Core.Net
                     if (input.Sequence > _lastSequence)
                     {
                         _lastSequence = input.Sequence;
-                        _guestInput.Add(input.Input);
+                        _guestMove = input.Input.Move;
+                        _guestButtons.Add(InputBits.Of(input.Input));
                     }
 
                     break;

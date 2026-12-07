@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using GameKit.Core;
 using GameKit.Net;
 
@@ -17,7 +18,8 @@ namespace Arena.Core.Net
         private readonly MessageWriter _writer = new MessageWriter();
         private readonly SnapshotHistory<ArenaSnapshot> _history = new SnapshotHistory<ArenaSnapshot>();
         private readonly GuestInputMessage _inputMessage = new GuestInputMessage();
-        private readonly InputLatch _input = new InputLatch();
+        private readonly ButtonLatch _buttons = new ButtonLatch();
+        private Vector2 _move;
         private InterpolationClock _clock;
         private ConnectionId _host;
         private int _sequence;
@@ -88,7 +90,8 @@ namespace Arena.Core.Net
 
             if (!HasEnded)
             {
-                _input.Add(localInput);
+                _move = localInput.Move;
+                _buttons.Add(InputBits.Of(localInput));
                 var interval = 1f / _clock.TickRate;
                 _sendClock += deltaSeconds;
                 if (_sendClock >= interval)
@@ -208,7 +211,7 @@ namespace Arena.Core.Net
         {
             _inputMessage.Sequence = _sequence;
             _inputMessage.AckTick = _history.LatestTick;
-            _inputMessage.Input = _input.Take();
+            _inputMessage.Input = InputBits.Frame(_move, _buttons.Take());
             _sequence = _sequence == int.MaxValue ? 0 : _sequence + 1;
             Send(_inputMessage, TransportChannel.Unreliable);
         }

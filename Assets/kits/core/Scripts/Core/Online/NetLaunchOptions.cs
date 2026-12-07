@@ -254,6 +254,22 @@ namespace GameKit.Core
             out NetLaunchOptions options,
             out string error)
         {
+            return TryParse(args, defaultMode, DefaultPort, out options, out error);
+        }
+
+        // 既定のポートを受けるのは、ゲームごとに設定のデータから読んだポートを -port の無いときに使うため。
+        public static bool TryParse(
+            IReadOnlyList<string> args,
+            NetLaunchMode defaultMode,
+            ushort defaultPort,
+            out NetLaunchOptions options,
+            out string error)
+        {
+            if (defaultPort == 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(defaultPort), defaultPort, "defaultPort must be between 1 and 65535");
+            }
+
             if (args == null)
             {
                 throw new ArgumentNullException(nameof(args));
@@ -309,7 +325,7 @@ namespace GameKit.Core
                 return false;
             }
 
-            var port = DefaultPort;
+            var port = defaultPort;
             if (values.TryGetValue(PortFlag, out var portText) && !TryParsePort(portText, out port))
             {
                 error = PortFlag + " must be an integer between 1 and 65535 (got '" + portText + "')";
