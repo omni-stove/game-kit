@@ -1,63 +1,23 @@
 using System;
 using GameKit.Core;
 using GameKit.Navigation;
+using GameKit.Runtime;
 using Rts.Core;
 using UnityEngine;
-using MapPoint = System.Numerics.Vector2;
-using Object = UnityEngine.Object;
 
 namespace Rts.Runtime
 {
-    // 1 マスを 1 画素にした地図。地形の色に、霧・陣営の色のユニットと建物・資源・目印を重ねる。
-    // 画面のどこに出すかは Rect で返し、ゲームの UI が自分で描いてもよいよう、絵は Texture として渡す。
-    public sealed class Minimap : IDisposable
+    // core のミニマップ (GridMinimap) を試合の様子で塗る。地形の色に、霧・陣営の色のユニットと建物・資源・目印を重ねる。
+    public static class MinimapPaint
     {
-        private readonly Color32[] _pixels;
-
-        public Minimap(int width, int height)
+        public static void Repaint(GridMinimap minimap, StandardMatch match, string factionId)
         {
-            Frame = new MapFrame(width, height);
-            _pixels = new Color32[width * height];
-            Texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
-            {
-                name = "RtsMinimap",
-                filterMode = FilterMode.Point,
-                wrapMode = TextureWrapMode.Clamp,
-                hideFlags = HideFlags.DontSave,
-            };
+            _ = minimap ?? throw new ArgumentNullException(nameof(minimap));
+            Paint(minimap.Pixels, match, factionId);
+            minimap.Apply();
         }
 
-        public MapFrame Frame { get; }
-
-        public Texture2D Texture { get; private set; }
-
-        // 画面の左下を原点にした、ミニマップを出す場所。大きさが 0 なら出さない。
-        public static Rect Place(ViewSpec view, Vector2 screenSize, MapFrame frame)
-        {
-            _ = view ?? throw new ArgumentNullException(nameof(view));
-            var side = screenSize.y * view.MinimapSize;
-            var longest = Mathf.Max(frame.Width, frame.Height);
-            return new Rect(view.MinimapMargin, view.MinimapMargin, side * frame.Width / longest, side * frame.Height / longest);
-        }
-
-        // 画面の点が rect の中なら、そこが指すマップの座標を返す。
-        public static bool TryPointAt(Rect rect, MapFrame frame, Vector2 screenPoint, out MapPoint point)
-        {
-            if (rect.width <= 0f || rect.height <= 0f || !rect.Contains(screenPoint))
-            {
-                point = default;
-                return false;
-            }
-
-            var u = (screenPoint.x - rect.x) / rect.width;
-            var v = (screenPoint.y - rect.y) / rect.height;
-
-            // 画面は上へ、マップの Y は下へ増えるので、縦を反転する。
-            point = new MapPoint(u * frame.Width, (1f - v) * frame.Height);
-            return true;
-        }
-
-        // 画素は左下から行ごとに並ぶ (Texture2D と同じ)。マップの rows の 1 行目を一番上の行にする。
+        // 画素の並びは GridMinimapLayout.PixelIndex と同じ。
         public static void Paint(Color32[] pixels, StandardMatch match, string factionId)
         {
             _ = pixels ?? throw new ArgumentNullException(nameof(pixels));
@@ -129,44 +89,13 @@ namespace Rts.Runtime
 
         public static int PixelIndex(int width, int height, Cell cell)
         {
-            return ((height - 1 - cell.Y) * width) + cell.X;
+            return GridMinimapLayout.PixelIndex(width, height, cell.X, cell.Y);
         }
 
-        public void Repaint(StandardMatch match, string factionId)
+        public static Color32 PixelAt(GridMinimap minimap, Cell cell)
         {
-            if (Texture == null)
-            {
-                throw new ObjectDisposedException(nameof(Minimap));
-            }
-
-            Paint(_pixels, match, factionId);
-            Texture.SetPixels32(_pixels);
-            Texture.Apply(false);
-        }
-
-        public Color32 PixelAt(Cell cell)
-        {
-            return _pixels[PixelIndex(Frame.Width, Frame.Height, cell)];
-        }
-
-        public void Dispose()
-        {
-            if (Texture == null)
-            {
-                return;
-            }
-
-            // EditMode のテストでは Destroy が使えないので、Play 中でないときは DestroyImmediate で消す。
-            if (Application.isPlaying)
-            {
-                Object.Destroy(Texture);
-            }
-            else
-            {
-                Object.DestroyImmediate(Texture);
-            }
-
-            Texture = null;
+            _ = minimap ?? throw new ArgumentNullException(nameof(minimap));
+            return minimap.PixelAt(cell.X, cell.Y);
         }
 
         private static bool Sees(StandardMatch match, string factionId, string ownerId, int id)

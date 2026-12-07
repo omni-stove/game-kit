@@ -15,6 +15,12 @@ namespace Rts.Tests
     // 始めに青の作業員 (3, 4) がアルファ班、兵 (5) がブラボー班に入る。文言の表を渡さないテストでは、欄にキーがそのまま出る。
     public sealed class VoiceControlTests
     {
+        // キットの文言の表 (strings.json) のキー。
+        private const string _orderKeyPrefix = VoiceControl.HudKeyPrefix + VoiceHudKeys.OrderPrefixName;
+        private const string _refusedKeyPrefix = VoiceControl.HudKeyPrefix + VoiceHudKeys.RefusedPrefixName;
+        private const string _heardKeyPrefix = VoiceControl.HudKeyPrefix + VoiceHudKeys.HeardPrefixName;
+        private const string _pushToTalkKey = VoiceControl.HudKeyPrefix + VoiceHudKeys.PushToTalkName;
+
         private static readonly Vector2 _screen = new Vector2(800f, 600f);
         private static readonly Cell _bridge = new Cell(10, 2);
 
@@ -93,7 +99,7 @@ namespace Rts.Tests
             Assert.That(result.SquadId, Is.EqualTo(RtsVoiceSpec.BravoId));
             var view = (StandInVoiceView)_voice.View;
             Assert.That(view.Heard, Is.EqualTo("ブラボー、北の橋へ行け"));
-            Assert.That(view.Line, Is.EqualTo(VoiceHudKeys.DefaultOrderKeyPrefix + VoiceSlots.MoveIntent));
+            Assert.That(view.Line, Is.EqualTo(_orderKeyPrefix + VoiceSlots.MoveIntent));
             Assert.That(view.Refused, Is.False);
 
             _bootstrap.Tick(Idle(), _bootstrap.Game.TickSeconds);
@@ -109,7 +115,7 @@ namespace Rts.Tests
         {
             var table = new StringTable(new Dictionary<string, string>
             {
-                { VoiceHudKeys.DefaultOrderKeyPrefix + VoiceSlots.MoveIntent, "{0} → {1}" },
+                { _orderKeyPrefix + VoiceSlots.MoveIntent, "{0} → {1}" },
                 { "rts.squad.bravo", "ブラボー班" },
                 { "rts.landmark.north_bridge", "北の橋" },
             });
@@ -164,7 +170,7 @@ namespace Rts.Tests
             Assert.That(result.Refusal, Is.EqualTo(VoiceOrderRefusal.NotUnderstood));
             var view = (StandInVoiceView)_voice.View;
             Assert.That(view.Refused, Is.True);
-            Assert.That(view.Line, Is.EqualTo(VoiceHudKeys.DefaultRefusedKeyPrefix + "notUnderstood"));
+            Assert.That(view.Line, Is.EqualTo(_refusedKeyPrefix + "notUnderstood"));
             Assert.That(_voice.Flash.IsActive, Is.False);
             Assert.That(_spoken[0].Text, Is.EqualTo(RtsVoiceSpec.DefaultRefusedKeyPrefix + "notUnderstood"));
 
@@ -187,7 +193,7 @@ namespace Rts.Tests
             Assert.That(result, Is.Null);
             var view = (StandInVoiceView)_voice.View;
             Assert.That(view.Refused, Is.True);
-            Assert.That(view.Line, Is.EqualTo(VoiceHudKeys.DefaultHeardKeyPrefix + reason));
+            Assert.That(view.Line, Is.EqualTo(_heardKeyPrefix + reason));
         }
 
         [Test]
@@ -274,7 +280,7 @@ namespace Rts.Tests
             var result = _voice.Hear("ブラボー、北の橋へ行け");
 
             Assert.That(result, Is.Null);
-            Assert.That(((StandInVoiceView)_voice.View).Line, Is.EqualTo(VoiceHudKeys.DefaultHeardKeyPrefix + VoiceHeard.MatchEndedKey));
+            Assert.That(((StandInVoiceView)_voice.View).Line, Is.EqualTo(_heardKeyPrefix + VoiceHeard.MatchEndedKey));
         }
 
         [Test]
@@ -285,7 +291,7 @@ namespace Rts.Tests
             input.ApplySettings(VoiceCommandSettings.Default.WithLanguageCode("ja"));
             var table = new StringTable(new Dictionary<string, string>
             {
-                { VoiceHudKeys.DefaultPushToTalkKey, "{0} を押して話す" },
+                { _pushToTalkKey, "{0} を押して話す" },
             });
             _bootstrap.Use(new TextLookup(() => table));
             _voice.End();
@@ -376,7 +382,7 @@ namespace Rts.Tests
         private Color32 MinimapPixel(Cell cell)
         {
             var texture = _bootstrap.Minimap.Texture;
-            return texture.GetPixels32()[Minimap.PixelIndex(texture.width, texture.height, cell)];
+            return texture.GetPixels32()[MinimapPaint.PixelIndex(texture.width, texture.height, cell)];
         }
 
         private FrameInput Idle()

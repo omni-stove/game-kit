@@ -25,7 +25,16 @@ namespace GameKit.Core
             new PaletteColor(1f, 0.15f, 0.1f),
             new PaletteColor(1f, 0.82f, 0.31f),
             new PaletteColor(0.2f, 0.8f, 0.3f),
-            false);
+            false,
+            new[]
+            {
+                new PaletteColor(0.2f, 0.5f, 0.95f),
+                new PaletteColor(0.9f, 0.28f, 0.22f),
+                new PaletteColor(0.95f, 0.85f, 0.2f),
+                new PaletteColor(0.3f, 0.85f, 0.4f),
+                new PaletteColor(0.75f, 0.4f, 0.9f),
+                new PaletteColor(0.95f, 0.55f, 0.15f),
+            });
 
         // 1 型・2 型色覚では赤と緑の軸が潰れ、青と黄の軸は残るので、味方を空色・敵を橙にして明るさも離す (Okabe-Ito の配色)。
         // 強調は橙と明るさの違う黄にする。
@@ -41,7 +50,16 @@ namespace GameKit.Core
             PaletteColor.FromBytes(213, 94, 0),
             PaletteColor.FromBytes(204, 121, 167),
             PaletteColor.FromBytes(0, 114, 178),
-            true);
+            true,
+            new[]
+            {
+                PaletteColor.FromBytes(86, 180, 233),
+                PaletteColor.FromBytes(230, 159, 0),
+                PaletteColor.FromBytes(0, 114, 178),
+                PaletteColor.FromBytes(240, 228, 66),
+                PaletteColor.FromBytes(213, 94, 0),
+                PaletteColor.FromBytes(204, 121, 167),
+            });
 
         // 3 型色覚では青と黄の軸が潰れ、赤と緑の軸は残るので、味方を青緑・敵を赤にする。強調は敵の赤と明るさの違う桃色にする。
         // 目的の物 (明るい黄緑) と危険 (暗い赤) は明るさで、競合 (淡い赤) と解除済み (暗い緑) は赤と緑の軸と明るさで分ける。
@@ -56,7 +74,16 @@ namespace GameKit.Core
             PaletteColor.FromBytes(220, 30, 30),
             PaletteColor.FromBytes(255, 150, 150),
             PaletteColor.FromBytes(0, 140, 90),
-            true);
+            true,
+            new[]
+            {
+                PaletteColor.FromBytes(40, 200, 180),
+                PaletteColor.FromBytes(235, 60, 50),
+                PaletteColor.FromBytes(255, 140, 210),
+                PaletteColor.FromBytes(0, 140, 90),
+                PaletteColor.FromBytes(170, 250, 110),
+                PaletteColor.FromBytes(130, 30, 60),
+            });
 
         private static readonly TeamPalette[] _all = { Standard, RedGreen, BlueYellow };
 
@@ -73,7 +100,8 @@ namespace GameKit.Core
             PaletteColor danger,
             PaletteColor contested,
             PaletteColor safe,
-            bool usesMarks)
+            bool usesMarks,
+            IReadOnlyList<PaletteColor> sides = null)
         {
             if (!Enum.IsDefined(typeof(ColorPalette), kind))
             {
@@ -90,6 +118,7 @@ namespace GameKit.Core
             Contested = contested;
             Safe = safe;
             UsesMarks = usesMarks;
+            Sides = SidesOf(sides, friendly, enemy);
             _visions = new TeamPalette[VisionSlots];
         }
 
@@ -105,6 +134,7 @@ namespace GameKit.Core
             Contested = colors.Contested;
             Safe = colors.Safe;
             UsesMarks = colors.UsesMarks;
+            Sides = colors.Sides;
             _visions = visions;
         }
 
@@ -136,6 +166,9 @@ namespace GameKit.Core
         public PaletteColor Safe { get; }
 
         public bool UsesMarks { get; }
+
+        // 3 つ以上の陣営が並ぶ試合 (RTS など) で、陣営の並びの順に使う色。陣営が色より多ければ初めから繰り返す。
+        public IReadOnlyList<PaletteColor> Sides { get; }
 
         public static TeamPalette For(ColorPalette kind)
         {
@@ -258,6 +291,16 @@ namespace GameKit.Core
             return ColorOf(RelationOf(team, viewer));
         }
 
+        public PaletteColor SideColor(int index)
+        {
+            if (index < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(index), index, "index must not be negative");
+            }
+
+            return Sides[index % Sides.Count];
+        }
+
         public string MarkOf(TeamRelation relation)
         {
             switch (relation)
@@ -283,6 +326,28 @@ namespace GameKit.Core
         public override string ToString()
         {
             return Kind.ToString();
+        }
+
+        // 並びを渡さない組でも、2 つの陣営は敵味方の色で見分けられるようにする。
+        private static IReadOnlyList<PaletteColor> SidesOf(IReadOnlyList<PaletteColor> sides, PaletteColor friendly, PaletteColor enemy)
+        {
+            if (sides == null)
+            {
+                return new ReadOnlyCollection<PaletteColor>(new[] { friendly, enemy });
+            }
+
+            if (sides.Count == 0)
+            {
+                throw new ArgumentException("sides must have at least one color", nameof(sides));
+            }
+
+            var copy = new PaletteColor[sides.Count];
+            for (var i = 0; i < copy.Length; i++)
+            {
+                copy[i] = sides[i];
+            }
+
+            return new ReadOnlyCollection<PaletteColor>(copy);
         }
 
         private static void CheckVision(ColorVisionMode vision, string name)

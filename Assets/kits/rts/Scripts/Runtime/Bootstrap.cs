@@ -134,7 +134,7 @@ namespace Rts.Runtime
 
         public BattleStage Stage { get; private set; }
 
-        public Minimap Minimap { get; private set; }
+        public GridMinimap Minimap { get; private set; }
 
         public Controls Controls { get; private set; }
 
@@ -295,9 +295,9 @@ namespace Rts.Runtime
             PlacingBuildingId = null;
 
             Stage = BattleStage.Create(Match, _look, _text);
-            Minimap = new Minimap(Match.Game.Map.Width, Match.Game.Map.Height);
-            Minimap.Repaint(Match, PlayerFactionId);
-            CameraRig = new OverheadCamera(View, Stage.Frame, StartFocus());
+            Minimap = new GridMinimap(Match.Game.Map.Width, Match.Game.Map.Height);
+            MinimapPaint.Repaint(Minimap, Match, PlayerFactionId);
+            CameraRig = new OverheadCamera(View.Camera, Stage.Frame, StartFocus());
             Render(1f);
 
             Debug.Log(RtsMatchLog.Started(Match.Game.Map.Id, PlayerFactionId));
@@ -319,13 +319,13 @@ namespace Rts.Runtime
 
             _clock += deltaSeconds;
             _pointer = input.Pointer;
-            var minimapRect = Minimap.Place(View, input.ScreenSize, Stage.Frame);
-            var overMinimap = Minimap.TryPointAt(minimapRect, Stage.Frame, input.Pointer, out var minimapPoint);
+            var minimapRect = GridMinimap.Place(View.Minimap, input.ScreenSize, Stage.Frame);
+            var overMinimap = GridMinimap.TryPointAt(minimapRect, Stage.Frame, input.Pointer, out var minimapPoint);
 
             var pan = input.Pan;
             if (input.PointerInside && !_dragging && !_minimapDrag)
             {
-                pan += OverheadCamera.EdgePan(input.Pointer, input.ScreenSize, View.EdgePanPixels);
+                pan += CameraRig.EdgePan(input.Pointer, input.ScreenSize);
             }
 
             CameraRig.Step(pan, input.Rotate, input.Zoom, deltaSeconds);
@@ -947,7 +947,7 @@ namespace Rts.Runtime
 
             if (steps > 0)
             {
-                Minimap.Repaint(Match, PlayerFactionId);
+                MinimapPaint.Repaint(Minimap, Match, PlayerFactionId);
             }
 
             return game.Ended ? 1f : _carry / tick;
@@ -1160,7 +1160,7 @@ namespace Rts.Runtime
             }
 
             var screen = new Vector2(Screen.width, Screen.height);
-            var rect = Minimap.Place(View, screen, Stage.Frame);
+            var rect = GridMinimap.Place(View.Minimap, screen, Stage.Frame);
             if (rect.width > 0f && rect.height > 0f)
             {
                 GUI.DrawTexture(Flip(rect, screen.y), Minimap.Texture);

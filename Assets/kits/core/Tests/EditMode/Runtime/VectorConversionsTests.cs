@@ -15,6 +15,14 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void PaletteColorToUnityKeepsComponentsAndIsOpaque()
+        {
+            var unity = new GameKit.Core.PaletteColor(0.2f, 0.5f, 0.95f).ToUnity();
+
+            Assert.That(unity, Is.EqualTo(new UnityEngine.Color(0.2f, 0.5f, 0.95f, 1f)));
+        }
+
+        [Test]
         public void UnityVector3ToNumericsKeepsComponents()
         {
             var numerics = new UnityEngine.Vector3(-4f, 0.5f, 7f).ToNumerics();

@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using GameKit.Core;
 using GameKit.Navigation;
+using GameKit.Runtime;
 using Rts.Core;
 
 namespace Rts.Runtime

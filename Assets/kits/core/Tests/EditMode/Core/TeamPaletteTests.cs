@@ -186,6 +186,72 @@ namespace GameKit.Core.Tests
             Assert.That(standard.Safe, Is.EqualTo(new PaletteColor(0.2f, 0.8f, 0.3f)));
         }
 
+        // rts のミニマップと仮の形の陣営の色 (青・赤・黄・緑・紫・橙) を変えない
+        [Test]
+        public void TheStandardSidesKeepTheFactionColorsUsedSoFar()
+        {
+            Assert.That(TeamPalette.Standard.Sides, Is.EqualTo(new[]
+            {
+                new PaletteColor(0.2f, 0.5f, 0.95f),
+                new PaletteColor(0.9f, 0.28f, 0.22f),
+                new PaletteColor(0.95f, 0.85f, 0.2f),
+                new PaletteColor(0.3f, 0.85f, 0.4f),
+                new PaletteColor(0.75f, 0.4f, 0.9f),
+                new PaletteColor(0.95f, 0.55f, 0.15f),
+            }));
+        }
+
+        [TestCase(ColorPalette.Standard)]
+        [TestCase(ColorPalette.RedGreen)]
+        [TestCase(ColorPalette.BlueYellow)]
+        public void EverySideHasItsOwnColorAndTheListRepeats(ColorPalette kind)
+        {
+            var palette = TeamPalette.For(kind);
+
+            Assert.That(palette.Sides.Count, Is.EqualTo(6));
+            Assert.That(palette.Sides, Is.Unique);
+            Assert.That(palette.SideColor(0), Is.EqualTo(palette.Sides[0]));
+            Assert.That(palette.SideColor(6), Is.EqualTo(palette.Sides[0]));
+            Assert.That(palette.SideColor(7), Is.EqualTo(palette.Sides[1]));
+            Assert.Throws<ArgumentOutOfRangeException>(() => palette.SideColor(-1));
+        }
+
+        [Test]
+        public void APaletteWithoutSidesUsesTheFriendlyAndEnemyColors()
+        {
+            var green = new PaletteColor(0f, 1f, 0f);
+            var palette = Recolored(TeamPalette.Standard, green);
+
+            Assert.That(palette.Sides, Is.EqualTo(new[] { palette.Friendly, green }));
+            Assert.That(palette.SideColor(1), Is.EqualTo(green));
+            Assert.That(palette.SideColor(2), Is.EqualTo(palette.Friendly));
+        }
+
+        [Test]
+        public void TheSidesAreCopiedAndMustNotBeEmpty()
+        {
+            var c = TeamPalette.Standard;
+            var sides = new[] { new PaletteColor(1f, 0f, 0f), new PaletteColor(0f, 0f, 1f) };
+            var palette = new TeamPalette(c.Kind, c.Friendly, c.Enemy, c.Neutral, c.Highlight, c.Objective, c.Danger, c.Contested, c.Safe, false, sides);
+            sides[0] = new PaletteColor(0f, 1f, 0f);
+
+            Assert.That(palette.SideColor(0), Is.EqualTo(new PaletteColor(1f, 0f, 0f)));
+            var e = Assert.Throws<ArgumentException>(() => new TeamPalette(
+                c.Kind, c.Friendly, c.Enemy, c.Neutral, c.Highlight, c.Objective, c.Danger, c.Contested, c.Safe, false, Array.Empty<PaletteColor>()));
+            Assert.That(e.ParamName, Is.EqualTo("sides"));
+        }
+
+        [Test]
+        public void ColorVisionColorsKeepTheirOwnSides()
+        {
+            var standard = TeamPalette.Standard;
+            var vision = Recolored(standard, new PaletteColor(0f, 1f, 0f));
+            var withVision = standard.WithVision(ColorVisionMode.Protan, vision);
+
+            Assert.That(withVision.Sides, Is.EqualTo(standard.Sides));
+            Assert.That(withVision.ForVision(ColorVisionMode.Protan).Sides, Is.EqualTo(vision.Sides));
+        }
+
         // 同じ画面に並ぶ色の組。爆弾と設置場所 (目的の物・危険・解除済み) と、拠点の輪 (競合とチームと中立)
         private static readonly string[][] _sideBySide =
         {
