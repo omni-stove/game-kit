@@ -1,9 +1,11 @@
 using System.Globalization;
+using GameKit.Runtime;
 using UnityEngine;
 
 namespace Rpg.Runtime
 {
     // 差し替えの Prefab が空のときだけ使う仮のメニューの画面。uGUI にしないのは、Canvas も EventSystem も無い空のシーンに置くだけで読めるようにするため。
+    // 一覧の部分は core の仮の一覧と同じ手順 (StandInListDrawer) で描き、能力値の欄だけをここで描く。
     // 指している項目は四角の印で、ステータスの上がり下がりは数と色で示し、仮の部品に文言を持たせない。
     [DisallowMultipleComponent]
     public sealed class StandInMenuView : MenuView
@@ -23,9 +25,18 @@ namespace Rpg.Runtime
         public static readonly Color UpColor = new Color(0.45f, 0.95f, 0.5f);
         public static readonly Color DownColor = new Color(1f, 0.45f, 0.4f);
 
+        private readonly StandInListDrawer _list = new StandInListDrawer
+        {
+            TitleHeightPixels = TitleHeightPixels,
+            RowHeightPixels = RowHeightPixels,
+            GapPixels = GapPixels,
+            MarkSizePixels = MarkSizePixels,
+            DisabledAlpha = DisabledAlpha,
+            LabelsLeft = true,
+        };
+
         private MenuScreenState _state;
         private bool _visible;
-        private GUIStyle _titleStyle;
         private GUIStyle _labelStyle;
         private GUIStyle _valueStyle;
         private GUIStyle _boxStyle;
@@ -33,6 +44,9 @@ namespace Rpg.Runtime
         public bool IsVisible => _visible;
 
         public MenuScreenState Current => _state;
+
+        // 見出しと一覧を描く手順。大きさを替えるときはここを替える。
+        public StandInListDrawer List => _list;
 
         public override void Show(MenuScreenState state)
         {
@@ -53,7 +67,6 @@ namespace Rpg.Runtime
             }
 
             // GUI.skin は OnGUI の中でしか読めないので、最初に描くときに作る。
-            _titleStyle ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold };
             _labelStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft };
             _valueStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleRight };
             _boxStyle ??= new GUIStyle(GUI.skin.box) { alignment = TextAnchor.UpperLeft, wordWrap = true };
@@ -80,40 +93,8 @@ namespace Rpg.Runtime
         {
             var x = MarginPixels + MarkSizePixels + GapPixels;
             var width = Screen.width * ListWidthFraction;
-            var y = top;
-            if (_state.Title.Length > 0)
-            {
-                GUI.Label(new Rect(x, y, width, TitleHeightPixels), _state.Title, _titleStyle);
-                y += TitleHeightPixels;
-            }
-
-            for (var i = 0; i < _state.Rows.Count; i++)
-            {
-                var entry = _state.Rows[i];
-                var row = new Rect(x, y, width, RowHeightPixels);
-                var color = GUI.color;
-                if (!entry.Enabled)
-                {
-                    GUI.color = new Color(color.r, color.g, color.b, DisabledAlpha);
-                }
-
-                GUI.Box(row, GUIContent.none);
-                var inner = new Rect(row.x + GapPixels, row.y, row.width - (2f * GapPixels), row.height);
-                GUI.Label(inner, entry.Label, _labelStyle);
-                if (entry.Value.Length > 0)
-                {
-                    GUI.Label(inner, entry.Value, _valueStyle);
-                }
-
-                GUI.color = color;
-                if (i == _state.Selected)
-                {
-                    GUI.DrawTexture(
-                        new Rect(row.x - MarkSizePixels - GapPixels, row.center.y - (MarkSizePixels / 2f), MarkSizePixels, MarkSizePixels), Texture2D.whiteTexture);
-                }
-
-                y += RowHeightPixels + GapPixels;
-            }
+            var y = _list.DrawTitle(x, top, width, _state.Title);
+            _list.DrawRows(x, y, width, _state.Rows, _state.Selected);
         }
 
         private void DrawPanel(float top)

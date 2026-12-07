@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 
 namespace Rpg.Runtime
 {
@@ -12,7 +13,7 @@ namespace Rpg.Runtime
             IReadOnlyList<BattlerRow> party,
             IReadOnlyList<BattlerRow> enemies,
             string title,
-            IReadOnlyList<ScreenRow> rows,
+            IReadOnlyList<ListMenuRow> rows,
             int selected,
             IReadOnlyList<DamagePopup> popups)
         {
@@ -21,7 +22,7 @@ namespace Rpg.Runtime
             Party = party ?? Array.Empty<BattlerRow>();
             Enemies = enemies ?? Array.Empty<BattlerRow>();
             Title = title ?? string.Empty;
-            Rows = rows ?? Array.Empty<ScreenRow>();
+            Rows = rows ?? Array.Empty<ListMenuRow>();
             Selected = selected;
             Popups = popups ?? Array.Empty<DamagePopup>();
         }
@@ -39,7 +40,7 @@ namespace Rpg.Runtime
         public string Title { get; }
 
         // 指示・スキルか道具・相手の一覧。選んでいないときは空
-        public IReadOnlyList<ScreenRow> Rows { get; }
+        public IReadOnlyList<ListMenuRow> Rows { get; }
 
         public int Selected { get; }
 

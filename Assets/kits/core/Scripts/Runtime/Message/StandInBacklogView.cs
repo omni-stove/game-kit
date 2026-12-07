@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Adv.Runtime
+namespace GameKit.Runtime
 {
     // 差し替えの Prefab が空のときだけ使う仮のバックログ。uGUI にしないのは、Canvas も EventSystem も無い空のシーンに置くだけで読めるようにするため。
     // 指している台詞を一番下に置き、そこから古い台詞を上へ並べる。

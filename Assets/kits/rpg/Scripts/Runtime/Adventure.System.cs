@@ -14,10 +14,16 @@ namespace Rpg.Runtime
         public const string NewGameRow = "newGame";
         public const string ToTitleRow = "toTitle";
 
+        // 仮の画面の置き場所と大きさ
+        public const float SystemTopFraction = 0.15f;
+        public const int SystemDrawDepth = -10;
+        public const int SystemTitleFontSize = 28;
+        public const float SystemTitleHeightPixels = 46f;
+
         private readonly List<string> _rowIds = new List<string>();
         private readonly StorySaveSlotList _slots = new StorySaveSlotList();
         private StorySaveSlotActions _saveActions;
-        private SystemView _view;
+        private ListMenuView _view;
 
         // 保存の置き場。Play の Start は FileSaveStorage を使う。null ならタイトルに続きから・ロードを出さず、セーブの命令は何もせずに続ける。
         public StorySaveSlots Saves { get; private set; }
@@ -34,13 +40,19 @@ namespace Rpg.Runtime
         // 見出しの下に添える文のキー。空なら出さない。
         public string MessageKey { get; private set; } = string.Empty;
 
-        public SystemView View
+        // タイトル・セーブとロードの一覧・全滅・クリアの画面
+        public ListMenuView View
         {
             get
             {
                 if (_view == null)
                 {
-                    _view = StandIns.CreateOrPrefab<SystemView, StandInSystemView>(_viewPrefab, transform, "System (stand-in)");
+                    _view = StandIns.CreateOrPrefab<ListMenuView, StandInListMenuView>(_viewPrefab, transform, "System (stand-in)");
+                    if (_view is StandInListMenuView standIn)
+                    {
+                        CoverWith(standIn);
+                    }
+
                     _view.Hide();
                 }
 
@@ -291,13 +303,24 @@ namespace Rpg.Runtime
                 return;
             }
 
-            var rows = new List<ScreenRow>(_rowIds.Count);
-            foreach (var id in _rowIds)
+            var rows = new ListMenuRow[_rowIds.Count];
+            for (var i = 0; i < rows.Length; i++)
             {
-                rows.Add(new ScreenRow(RowText(id)));
+                rows[i] = new ListMenuRow(RowText(_rowIds[i]));
             }
 
-            View.Show(new SystemScreenState(Page, _text.Get(TitleKey()), rows, Selected, MessageKey.Length > 0 ? _text.Get(MessageKey) : string.Empty));
+            View.Show(ListMenuState.Look(_text, TitleKey(), rows, Selected, MessageKey));
+        }
+
+        // フィールド・戦闘・メニューの画面を止めて覆うので、後ろを暗くし、それらより手前に描いて、見出しを大きく出す。
+        private static void CoverWith(StandInListMenuView view)
+        {
+            view.Covers = true;
+            view.TopFraction = SystemTopFraction;
+            view.DrawDepth = SystemDrawDepth;
+            view.Drawer.CenterTitle = true;
+            view.Drawer.TitleFontSize = SystemTitleFontSize;
+            view.Drawer.TitleHeightPixels = SystemTitleHeightPixels;
         }
 
         private string TitleKey()

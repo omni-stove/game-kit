@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 using GameKit.Runtime;
 using NUnit.Framework;
 using Rpg.Core;
@@ -144,6 +145,125 @@ namespace Rpg.Tests
 
             Walk(FieldDirection.Down);
             Assert.That(_bootstrap.Game.Y, Is.EqualTo(3), "the player walks again after the talk");
+        }
+
+        [Test]
+        public void AChoiceInAnEventIsShownPickedWithUpAndDownAndLeadsToTheChosenBranch()
+        {
+            Begin();
+            WalkToThePost();
+
+            _bootstrap.Tick(FieldInput.Press(), 0f);
+
+            Assert.That(_logs, Does.Contain("[Rpg] event 'post-ask' started on map 'village'"));
+            Assert.That(_bootstrap.Window.Flow.Line.LineKey, Is.EqualTo("post.ask"));
+            Assert.That(_bootstrap.IsChoosing, Is.False);
+
+            PressUntil(() => _bootstrap.IsChoosing);
+
+            Assert.That(_bootstrap.Choices, Is.InstanceOf<StandInChoiceView>(), "an empty prefab slot draws the core stand-in");
+            var choices = (StandInChoiceView)_bootstrap.Choices;
+            Assert.That(choices.IsVisible, Is.True);
+            Assert.That(choices.Options, Is.EqualTo(new[] { "post.east", "post.west", "post.stay" }), "without a table the keys are shown");
+            Assert.That(choices.Selected, Is.EqualTo(0));
+            Assert.That(_bootstrap.SelectedOption, Is.EqualTo(0));
+
+            _bootstrap.Tick(FieldInput.Walk(FieldDirection.Down), 0f);
+            Assert.That(_bootstrap.SelectedOption, Is.EqualTo(1));
+            Assert.That(choices.Selected, Is.EqualTo(1));
+
+            _bootstrap.Tick(FieldInput.Walk(FieldDirection.Down), LongSeconds);
+            Assert.That(_bootstrap.SelectedOption, Is.EqualTo(1), "holding the direction moves the choice once");
+
+            _bootstrap.Tick(FieldInput.None, 0f);
+            _bootstrap.Tick(FieldInput.Walk(FieldDirection.Down), 0f);
+            Assert.That(_bootstrap.SelectedOption, Is.EqualTo(2));
+
+            _bootstrap.Tick(FieldInput.Walk(FieldDirection.Down), 0f);
+            _bootstrap.Tick(FieldInput.None, 0f);
+            _bootstrap.Tick(FieldInput.Walk(FieldDirection.Down), 0f);
+            Assert.That(_bootstrap.SelectedOption, Is.EqualTo(0), "the last option wraps to the first");
+
+            _bootstrap.Tick(FieldInput.Walk(FieldDirection.Up), 0f);
+            Assert.That(_bootstrap.SelectedOption, Is.EqualTo(2), "the first option wraps to the last");
+            _bootstrap.Tick(FieldInput.Walk(FieldDirection.Down), 0f);
+            Assert.That(_bootstrap.SelectedOption, Is.EqualTo(0), "turning to the other direction counts as a new press");
+            _bootstrap.Tick(FieldInput.None, 0f);
+            _bootstrap.Tick(FieldInput.Walk(FieldDirection.Down), 0f);
+            Assert.That(_bootstrap.SelectedOption, Is.EqualTo(1));
+
+            _bootstrap.Tick(FieldInput.Walk(FieldDirection.Left), 0f);
+            _bootstrap.Tick(FieldInput.Walk(FieldDirection.Right), 0f);
+            Assert.That(_bootstrap.SelectedOption, Is.EqualTo(1), "left and right do not move the choice");
+            Assert.That(_bootstrap.Game.X, Is.EqualTo(6), "the player does not walk while choosing");
+            Assert.That(_bootstrap.Game.Y, Is.EqualTo(2));
+            Assert.That(_bootstrap.IsChoosing, Is.True);
+
+            _bootstrap.Tick(FieldInput.Press(), 0f);
+
+            Assert.That(_logs, Does.Contain("[Rpg] event 'post-ask' chose option 1 'post.west'"));
+            Assert.That(_bootstrap.IsChoosing, Is.False);
+            Assert.That(choices.IsVisible, Is.False);
+            Assert.That(_bootstrap.Window.Flow.Line.LineKey, Is.EqualTo("post.went-west"), "the chosen branch is played");
+
+            PressUntil(() => _bootstrap.Field.RunningEvent == null);
+            Assert.That(_logs, Does.Contain("[Rpg] event 'post-ask' ended"));
+            Assert.That(_bootstrap.SelectedOption, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void TheFirstOptionIsChosenWhenConfirmedAtOnce()
+        {
+            Begin();
+            WalkToThePost();
+            _bootstrap.Tick(FieldInput.Press(), 0f);
+            PressUntil(() => _bootstrap.IsChoosing);
+
+            _bootstrap.Tick(FieldInput.Press(), 0f);
+
+            Assert.That(_logs, Does.Contain("[Rpg] event 'post-ask' chose option 0 'post.east'"));
+            Assert.That(_bootstrap.Window.Flow.Line.LineKey, Is.EqualTo("post.went-east"));
+            PressUntil(() => _bootstrap.Field.RunningEvent == null);
+            Assert.That(_bootstrap.Choices.GetComponent<StandInChoiceView>().IsVisible, Is.False);
+        }
+
+        [Test]
+        public void TheChoicesAreLookedUpAgainWhenTheTableChanges()
+        {
+            Begin();
+            WalkToThePost();
+            _bootstrap.Tick(FieldInput.Press(), 0f);
+            PressUntil(() => _bootstrap.IsChoosing);
+            _bootstrap.Tick(FieldInput.Walk(FieldDirection.Down), 0f);
+
+            var table = new StringTable(new Dictionary<string, string>
+            {
+                ["post.east"] = "East",
+                ["post.west"] = "West",
+                ["post.stay"] = "Stay",
+            });
+            _bootstrap.Use(new TextLookup(() => table));
+
+            var choices = (StandInChoiceView)_bootstrap.Choices;
+            Assert.That(choices.Options, Is.EqualTo(new[] { "East", "West", "Stay" }));
+            Assert.That(choices.Selected, Is.EqualTo(1), "the pointed option stays");
+        }
+
+        [Test]
+        public void HoldingADirectionThroughTheLineDoesNotMoveTheChoiceWhenItAppears()
+        {
+            Begin();
+            WalkToThePost();
+            _bootstrap.Tick(FieldInput.Press(), 0f);
+            for (var i = 0; i < 4 && !_bootstrap.IsChoosing; i++)
+            {
+                _bootstrap.Tick(new FieldInput(FieldDirection.Down, true), 0f);
+            }
+
+            Assert.That(_bootstrap.IsChoosing, Is.True);
+            _bootstrap.Tick(FieldInput.Walk(FieldDirection.Down), 0f);
+
+            Assert.That(_bootstrap.SelectedOption, Is.EqualTo(0));
         }
 
         [Test]
@@ -378,6 +498,21 @@ namespace Rpg.Tests
         {
             _bootstrap.Tick(FieldInput.Walk(direction), 0f);
             _bootstrap.View.Animate(LongSeconds);
+        }
+
+        // 開始の (2, 3) から (6, 2) へ歩き、上の立て札に向く。
+        private void WalkToThePost()
+        {
+            for (var i = 0; i < 4; i++)
+            {
+                Walk(FieldDirection.Right);
+            }
+
+            Walk(FieldDirection.Up);
+            Walk(FieldDirection.Up);
+            Assert.That(_bootstrap.Game.X, Is.EqualTo(6));
+            Assert.That(_bootstrap.Game.Y, Is.EqualTo(2), "the post stops the player");
+            Assert.That(_bootstrap.Field.Facing, Is.EqualTo(FieldDirection.Up));
         }
 
         // 文字送りの途中で押すと全文を見せるだけなので、送り終えるまで何度か押す。

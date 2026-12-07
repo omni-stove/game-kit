@@ -49,7 +49,7 @@ namespace Rpg.Core.Tests
                 Log.ModeChanged(ModeKind.Field, ModeKind.Battle),
                 Log.EventStarted("village", "elder-talk"),
                 Log.EventEnded("elder-talk"),
-                Log.ChoiceNotShown("elder-talk", 2),
+                Log.Chose("elder-talk", 1, "elder.no"),
                 Log.ChestOpened("village", "chest", 5),
                 Log.ChestNoRoom("village", "chest"),
             };
@@ -68,6 +68,12 @@ namespace Rpg.Core.Tests
                 Log.Encounter("meadow", 2, 1, "slimes", 5),
                 Is.EqualTo("[Rpg] encounter with troop 'slimes' on map 'meadow' at (2, 1) after 5 steps"));
             Assert.That(Log.ModeChanged(ModeKind.Battle, ModeKind.Field), Is.EqualTo("[Rpg] mode Battle -> Field"));
+        }
+
+        [Test]
+        public void TheChosenOptionNamesTheEventTheNumberAndTheKey()
+        {
+            Assert.That(Log.Chose("post-ask", 1, "post.no"), Is.EqualTo("[Rpg] event 'post-ask' chose option 1 'post.no'"));
         }
 
         [Test]
