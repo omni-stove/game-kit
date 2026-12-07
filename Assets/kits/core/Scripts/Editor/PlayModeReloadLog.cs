@@ -1,4 +1,4 @@
-namespace Shooter.Editor
+namespace GameKit.Editor
 {
     public static class PlayModeReloadLog
     {

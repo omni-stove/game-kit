@@ -6,7 +6,7 @@ using GameKit.Core;
 using UnityEditor;
 using Debug = UnityEngine.Debug;
 
-namespace Shooter.Editor
+namespace GameKit.Editor
 {
     // ProjectSettings を版ごとに書き換えてコミットの差分に残さないため、版はビルドの間だけ PlayerSettings.bundleVersion に入れ、終わったら (失敗しても) 戻す。
     public static class BuildVersionStamper

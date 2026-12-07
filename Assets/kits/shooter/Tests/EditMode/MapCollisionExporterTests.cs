@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using GameKit.Editor;
 using GameKit.World;
 using NUnit.Framework;
 using Shooter.Core;
@@ -257,10 +258,10 @@ namespace Shooter.Tests.EditMode
                 File.WriteAllText(stale, "old");
                 File.WriteAllText(other, "keep");
 
-                MapCollisionExporter.WriteFile(path, map);
+                WorldMapExporter.WriteFile(path, map);
                 var removed = MapCollisionExporter.RemoveStaleFiles(directory, new[] { path });
 
-                Assert.That(Bytes(MapCollisionExporter.ReadFile(path)), Is.EqualTo(Bytes(map)));
+                Assert.That(Bytes(WorldMapExporter.ReadFile(path)), Is.EqualTo(Bytes(map)));
                 Assert.That(removed, Is.EqualTo(new[] { stale }));
                 Assert.That(File.Exists(stale), Is.False);
                 Assert.That(File.Exists(other), Is.True);

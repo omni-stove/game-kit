@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using GameKit.Editor;
 using GameKit.Runtime.Surfaces;
 using Shooter.Core;
 using Shooter.Editor;

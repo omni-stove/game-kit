@@ -1,14 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using GameKit.Navigation;
 using GameKit.Runtime;
-using Shooter.Core;
-using Shooter.Runtime;
 using UnityEngine;
 using UnityEngine.AI;
 
-namespace Shooter.Editor
+namespace GameKit.Navigation.Editor
 {
     // 書き出した .fpsnav で Core が引く経路が、元のシーンで Unity が引く経路と食い違わないかを、ゲームごとのテストから確かめる。
     public static class NavMeshParity

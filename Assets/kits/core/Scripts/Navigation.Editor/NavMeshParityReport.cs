@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 
-namespace Shooter.Editor
+namespace GameKit.Navigation.Editor
 {
     public sealed class NavMeshParityReport
     {

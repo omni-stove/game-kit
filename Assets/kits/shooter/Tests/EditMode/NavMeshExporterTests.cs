@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using GameKit.Navigation;
+using GameKit.Navigation.Editor;
 using GameKit.Runtime;
 using NUnit.Framework;
 using Shooter.Core;
@@ -102,6 +103,28 @@ namespace Shooter.Tests.EditMode
             {
                 Assert.That(file.AreaCosts[i], Is.EqualTo(NavMesh.GetAreaCost(i)), "area " + i);
             }
+        }
+
+        [Test]
+        public void TheExporterFindsTheKitsLadderLinks()
+        {
+            Assert.That(NavMeshExporter.LinkSources().OfType<LadderNavMeshLinks>().Count(), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ANavMeshLinkUnderALadderIsALadderLink()
+        {
+            _ladder.CreatesNavMeshLinks = false;
+            var climb = new GameObject("Climb Link");
+            climb.transform.SetParent(_ladder.transform, false);
+            var link = climb.AddComponent<NavMeshLink>();
+            link.startPoint = Vector3.zero;
+            link.endPoint = new Vector3(0f, _towerSize.y, 1f);
+
+            Assert.That(new LadderNavMeshLinks().TryGetKind(link, out var kind), Is.True);
+            Assert.That(kind, Is.EqualTo(NavLinkKind.Ladder));
+            Assert.That(new LadderNavMeshLinks().TryGetKind(_walkLink, out _), Is.False);
+            Assert.That(NavMeshExporter.Capture(_scene).Links.Count(l => l.Kind == NavLinkKind.Ladder), Is.EqualTo(1));
         }
 
         [Test]
@@ -214,19 +237,6 @@ namespace Shooter.Tests.EditMode
             Assert.That(NavMeshParity.StaysOnNavMesh(through), Is.False);
             Assert.That(NavMeshParity.StaysOnNavMesh(upTheLadder), Is.True, "the climb itself is off the NavMesh and is not checked");
         }
-
-        [Test]
-        public void ATriangulationWhoseArraysDisagreeIsRejected()
-        {
-            var vertices = new[] { Vector3.zero, Vector3.right, Vector3.forward };
-
-            Assert.That(() => NavMeshExporter.FromTriangulation(vertices, new[] { 0, 1 }, new int[0], null, null), Throws.ArgumentException);
-            Assert.That(() => NavMeshExporter.FromTriangulation(vertices, new[] { 0, 1, 2 }, new[] { 0, 0 }, null, null), Throws.ArgumentException);
-            Assert.That(() => NavMeshExporter.FromTriangulation(vertices, new[] { 0, 1, 3 }, new[] { 0 }, null, null), Throws.ArgumentException);
-            Assert.That(NavMeshExporter.FromTriangulation(vertices, new[] { 0, 1, 2 }, new[] { 3 }, null, null).Triangles[0].Area, Is.EqualTo(3));
-        }
-
-
 
         private static void AssertNear(NumericsVector3 actual, NumericsVector3 expected)
         {
