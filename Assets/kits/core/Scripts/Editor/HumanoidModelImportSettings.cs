@@ -1,9 +1,9 @@
 using System;
 using UnityEngine;
 
-namespace Shooter.Editor
+namespace GameKit.Editor
 {
-    [CreateAssetMenu(fileName = "HumanoidModelImportSettings", menuName = "Shooter/Humanoid Model Import Settings")]
+    [CreateAssetMenu(fileName = "HumanoidModelImportSettings", menuName = "Game Kit/Humanoid Model Import Settings")]
     public sealed class HumanoidModelImportSettings : ScriptableObject
     {
         public const string DefaultNormalMapSuffix = "_normal";
@@ -27,7 +27,7 @@ namespace Shooter.Editor
         [SerializeField, Tooltip("空でなければ、このフォルダの下のモデルはこの FBX のアバターを写して使う。スキンの無いアニメーションのファイルは T ポーズを持たないので、T ポーズのファイルを指す")]
         private string _avatarSourcePath = string.Empty;
 
-        [SerializeField, Tooltip("キットのリグのループするクリップのほかに、ループさせるクリップのファイル名 (拡張子なし、大文字小文字を区別しない)")]
+        [SerializeField, Tooltip("キットが IHumanoidLoopedClips で渡すループするクリップのほかに、ループさせるクリップのファイル名 (拡張子なし、大文字小文字を区別しない)")]
         private string[] _extraLoopedClips = Array.Empty<string>();
 
         [SerializeField, Tooltip("この語で終わる名前のテクスチャを法線マップとして取り込む。空なら変えない")]

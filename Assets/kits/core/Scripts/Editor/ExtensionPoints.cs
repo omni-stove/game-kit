@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEditor;
 
-namespace Shooter.Editor
+namespace GameKit.Editor
 {
     // 拾うのを public な具象クラスだけにするのは、テストの中に private で置いた偽物を拾わないため。
     public static class ExtensionPoints

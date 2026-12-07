@@ -1,9 +1,8 @@
 using System;
 using System.Linq;
-using Shooter.Editor;
 using NUnit.Framework;
 
-namespace Shooter.Tests.EditMode
+namespace GameKit.Editor.Tests
 {
     public sealed class ExtensionPointsTests
     {

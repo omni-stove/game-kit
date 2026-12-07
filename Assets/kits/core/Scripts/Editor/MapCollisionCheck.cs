@@ -2,10 +2,9 @@ using System;
 using System.Collections.Generic;
 using GameKit.Runtime;
 using GameKit.World;
-using Shooter.Core;
 using UnityEngine;
 
-namespace Shooter.Editor
+namespace GameKit.Editor
 {
     public static class MapCollisionCheck
     {

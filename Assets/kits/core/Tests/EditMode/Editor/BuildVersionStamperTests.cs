@@ -1,10 +1,9 @@
 using System;
 using System.IO;
-using Shooter.Editor;
 using NUnit.Framework;
 using UnityEditor;
 
-namespace Shooter.Tests.EditMode
+namespace GameKit.Editor.Tests
 {
     public sealed class BuildVersionStamperTests
     {
@@ -70,7 +69,7 @@ namespace Shooter.Tests.EditMode
         [Test]
         public void DescribeFailsOutsideARepository()
         {
-            var directory = Path.Combine(Path.GetTempPath(), "shooter-build-version-" + Guid.NewGuid().ToString("N"));
+            var directory = Path.Combine(Path.GetTempPath(), "gamekit-build-version-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(directory);
             try
             {
