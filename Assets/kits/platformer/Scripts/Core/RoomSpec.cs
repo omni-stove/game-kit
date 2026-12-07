@@ -22,7 +22,7 @@ namespace Platformer.Core
             IReadOnlyList<SavePointSpec> savePoints = null,
             IReadOnlyList<RoomEnemySpec> enemies = null)
         {
-            Id = ExitSpec.Required(id, nameof(id));
+            Id = SpecGuard.RequiredReferenceId(id, nameof(id));
             if (tiles == null)
             {
                 throw new ArgumentNullException(nameof(tiles));
