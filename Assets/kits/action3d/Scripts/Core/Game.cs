@@ -40,7 +40,7 @@ namespace Action3D.Core
             _storage = storage;
             _slot = Ids.Required(saveSlot, nameof(saveSlot));
             _log = log;
-            _clock = new FixedStep(content.Spec);
+            _clock = new FixedStep(content.Spec.StepsPerSecond, content.Spec.MaxStepsPerFrame);
             Enemies = new ReadOnlyCollection<Enemy>(_enemies);
             Player = new Player(content.Spec, content.World.Hub.Start);
             Begin();

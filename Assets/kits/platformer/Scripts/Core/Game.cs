@@ -51,7 +51,7 @@ namespace Platformer.Core
             _slot = ExitSpec.Required(saveSlot, nameof(saveSlot));
             _log = log;
             _seed = seed;
-            _clock = new FixedStep(content.Spec);
+            _clock = new FixedStep(content.Spec.StepsPerSecond, content.Spec.MaxStepsPerFrame);
             Health = new Health(content.Spec.PlayerMaxHealth);
             Enemies = new ReadOnlyCollection<Enemy>(_enemies);
             Shots = new ReadOnlyCollection<Shot>(_shots);

@@ -1,7 +1,7 @@
 using System;
 using NUnit.Framework;
 
-namespace Platformer.Core.Tests
+namespace GameKit.Core.Tests
 {
     public sealed class FixedStepTests
     {
@@ -12,6 +12,7 @@ namespace Platformer.Core.Tests
 
             Assert.That(clock.Advance(1.0 / 60.0), Is.EqualTo(1));
             Assert.That(clock.Advance(1.0 / 60.0), Is.EqualTo(1));
+            Assert.That(clock.Advance(0.0), Is.Zero);
         }
 
         [Test]
@@ -21,6 +22,16 @@ namespace Platformer.Core.Tests
 
             Assert.That(clock.Advance(1.0 / 120.0), Is.Zero);
             Assert.That(clock.Advance(1.0 / 120.0), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void TheRestOfAFrameIsCarriedToTheNext()
+        {
+            var clock = new FixedStep(10, 8);
+
+            Assert.That(clock.Advance(0.15), Is.EqualTo(1));
+            Assert.That(clock.Advance(0.05), Is.EqualTo(1), "the 0.05 carried from the first frame makes a whole step");
+            Assert.That(clock.Advance(0.05), Is.Zero);
         }
 
         [Test]
@@ -34,10 +45,11 @@ namespace Platformer.Core.Tests
         [Test]
         public void AFrameLongerThanTheLimitRunsOnlyTheLimitAndDropsTheRest()
         {
-            var clock = new FixedStep(60, 5);
+            var clock = new FixedStep(60, 3);
 
-            Assert.That(clock.Advance(1.0), Is.EqualTo(5));
+            Assert.That(clock.Advance(1.0), Is.EqualTo(3));
             Assert.That(clock.Advance(0.0), Is.Zero, "what was over the limit is not carried");
+            Assert.That(clock.Advance(1.0 / 60.0), Is.EqualTo(1));
         }
 
         [Test]
@@ -52,12 +64,22 @@ namespace Platformer.Core.Tests
         }
 
         [Test]
-        public void TheSpecGivesTheRateAndTheLimit()
+        public void TheRateAndTheLimitAreKept()
         {
-            var clock = new FixedStep(new Spec(stepsPerSecond: 30, maxStepsPerFrame: 2));
+            var clock = new FixedStep(30, 2);
 
+            Assert.That(clock.StepsPerSecond, Is.EqualTo(30));
+            Assert.That(clock.MaxStepsPerFrame, Is.EqualTo(2));
             Assert.That(clock.StepSeconds, Is.EqualTo(1.0 / 30.0));
             Assert.That(clock.Advance(1.0), Is.EqualTo(2));
+        }
+
+        [TestCase(0, 1)]
+        [TestCase(60, 0)]
+        [TestCase(-1, 5)]
+        public void ARateOrALimitBelowOneIsRefused(int stepsPerSecond, int maxStepsPerFrame)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new FixedStep(stepsPerSecond, maxStepsPerFrame));
         }
 
         [TestCase(-0.01)]
