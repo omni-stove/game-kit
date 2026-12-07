@@ -536,9 +536,9 @@ namespace Arena.Runtime
             return new AssetOverride<TextAsset>(asset).Resolve(() => Resources.Load<TextAsset>(resourcePath));
         }
 
-        private static Source Source(TextAsset asset, string resourcePath)
+        private static ContentSource Source(TextAsset asset, string resourcePath)
         {
-            return asset != null ? new Source(asset.text, asset.name) : new Source(null, "Resources/" + resourcePath + ".json");
+            return asset != null ? new ContentSource(asset.text, asset.name) : new ContentSource(null, "Resources/" + resourcePath + ".json");
         }
 
         private static void LogSave(string message)

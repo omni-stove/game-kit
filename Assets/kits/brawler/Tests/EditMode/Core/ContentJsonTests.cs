@@ -1,21 +1,22 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Core;
 using NUnit.Framework;
 
 namespace Brawler.Core.Tests
 {
     public sealed class ContentJsonTests
     {
-        private static readonly Source _tuning = new Source("{}", "tuning.json");
-        private static readonly Source _moves = new Source("{}", "moves.json");
-        private static readonly Source _stages = new Source("{}", "stages.json");
+        private static readonly ContentSource _tuning = new ContentSource("{}", "tuning.json");
+        private static readonly ContentSource _moves = new ContentSource("{}", "moves.json");
+        private static readonly ContentSource _stages = new ContentSource("{}", "stages.json");
 
         [Test]
         public void FilesThatFitTogetherAreReadAsWritten()
         {
             var problems = new List<string>();
 
-            var content = ContentJson.Read(_tuning, _moves, new Source("{ \"attackers\": 3 }", "enemies.json"), _stages, problems);
+            var content = ContentJson.Read(_tuning, _moves, new ContentSource("{ \"attackers\": 3 }", "enemies.json"), _stages, problems);
 
             Assert.That(problems, Is.Empty);
             Assert.That(content.Enemies.Attackers, Is.EqualTo(3));
@@ -25,7 +26,7 @@ namespace Brawler.Core.Tests
         public void AnEnemyAttackThatIsNotAMoveFallsBackToAllDefaults()
         {
             var problems = new List<string>();
-            var enemies = new Source("{ \"attackers\": 3, \"enemies\": [ { \"id\": \"grunt\", \"attack\": \"headbutt\" }, { \"id\": \"brute\" }, { \"id\": \"boss\" } ] }", "enemies.json");
+            var enemies = new ContentSource("{ \"attackers\": 3, \"enemies\": [ { \"id\": \"grunt\", \"attack\": \"headbutt\" }, { \"id\": \"brute\" }, { \"id\": \"boss\" } ] }", "enemies.json");
 
             var content = ContentJson.Read(_tuning, _moves, enemies, _stages, problems);
 
@@ -43,7 +44,7 @@ namespace Brawler.Core.Tests
         public void AWaveThatSendsAnUnknownEnemyFallsBackToAllDefaults()
         {
             var problems = new List<string>();
-            var enemies = new Source("{ \"enemies\": [ { \"id\": \"grunt\" }, { \"id\": \"boss\" } ] }", "enemies.json");
+            var enemies = new ContentSource("{ \"enemies\": [ { \"id\": \"grunt\" }, { \"id\": \"boss\" } ] }", "enemies.json");
 
             var content = ContentJson.Read(_tuning, _moves, enemies, _stages, problems);
 
@@ -66,13 +67,27 @@ namespace Brawler.Core.Tests
         public void MissingFilesAreEachReportedAndTheDefaultsAreUsed()
         {
             var problems = new List<string>();
-            var missing = new Source(null, "x");
+            var missing = new ContentSource(null, "x");
 
             var content = ContentJson.Read(missing, missing, missing, missing, problems);
 
             Assert.That(content.Enemies, Is.SameAs(EnemyCatalog.Default));
             Assert.That(content.Stages, Is.SameAs(StageCatalog.Default));
             Assert.That(problems, Has.Count.EqualTo(4));
+            Assert.That(problems, Has.All.EqualTo("[Brawler] no 'x' was found; using the built-in defaults"));
+        }
+
+        [Test]
+        public void ABrokenFileFallsBackOnlyForThatFile()
+        {
+            var problems = new List<string>();
+
+            var content = ContentJson.Read(new ContentSource("{ \"walkSpeed\": 0 }", "tuning.json"), _moves, new ContentSource("{ \"attackers\": 3 }", "enemies.json"), _stages, problems);
+
+            Assert.That(content.Tuning, Is.SameAs(Tuning.Default));
+            Assert.That(content.Enemies.Attackers, Is.EqualTo(3));
+            Assert.That(problems, Has.Count.EqualTo(1));
+            Assert.That(problems[0], Does.StartWith("[Brawler] ").And.Contain("walkSpeed").And.EndWith("; using the built-in defaults"));
         }
     }
 }

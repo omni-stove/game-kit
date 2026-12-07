@@ -73,21 +73,7 @@ namespace Brawler.Core
                 throw new ArgumentNullException(nameof(problems));
             }
 
-            if (text == null)
-            {
-                problems.Add(Log.SourceMissing(sourceName ?? string.Empty));
-                return Tuning.Default;
-            }
-
-            try
-            {
-                return Parse(text, sourceName);
-            }
-            catch (TuningJsonException e)
-            {
-                problems.Add(Log.SourceRejected(e.Message));
-                return Tuning.Default;
-            }
+            return ContentJson.ReadOne(new ContentSource(text, sourceName), Parse, Tuning.Default, problems);
         }
     }
 }

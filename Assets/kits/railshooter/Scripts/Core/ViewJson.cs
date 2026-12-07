@@ -49,28 +49,14 @@ namespace RailShooter.Core
         }
 
         // 見つからないか読めなければ既定値で続け、その旨を problems に 1 行残す。画面の値の誤りで遊べなくならないようにするため。
-        public static ViewSpec Read(Source source, ICollection<string> problems)
+        public static ViewSpec Read(ContentSource source, ICollection<string> problems)
         {
             if (problems == null)
             {
                 throw new ArgumentNullException(nameof(problems));
             }
 
-            if (!source.Found)
-            {
-                problems.Add(Log.SourceMissing(source.Name));
-                return ViewSpec.Default;
-            }
-
-            try
-            {
-                return Parse(source.Text, source.Name);
-            }
-            catch (TuningJsonException e)
-            {
-                problems.Add(Log.SourceRejected(e.Message));
-                return ViewSpec.Default;
-            }
+            return ContentSourceReader.ReadOr(source, Parse, ViewSpec.Default, (problem, detail) => problems.Add(ContentJson.Describe(problem, detail)));
         }
     }
 }

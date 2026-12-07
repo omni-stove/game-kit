@@ -1,9 +1,9 @@
-namespace Action3D.Core
+namespace GameKit.Core
 {
     // 読んだ JSON の中身と、誤りを知らせるときに示す出どころ (アセットのパスなど)。中身が null なら見つからなかった。
-    public readonly struct Source
+    public readonly struct ContentSource
     {
-        public Source(string text, string name)
+        public ContentSource(string text, string name)
         {
             Text = text;
             Name = name ?? string.Empty;

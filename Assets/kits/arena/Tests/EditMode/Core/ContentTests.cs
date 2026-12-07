@@ -61,20 +61,20 @@ namespace Arena.Core.Tests
             var problems = new List<string>();
 
             var content = ContentJson.Read(
-                new Source("{}", "tuning"),
-                new Source("{}", "parts"),
-                new Source(null, "robots"),
-                new Source("{ \"stages\": [] }", "stages"),
-                new Source("{ \"trees\": 1 }", "behaviors"),
+                new ContentSource("{}", "tuning"),
+                new ContentSource("{}", "parts"),
+                new ContentSource(null, "robots"),
+                new ContentSource("{ \"stages\": [] }", "stages"),
+                new ContentSource("{ \"trees\": 1 }", "behaviors"),
                 problems);
 
             Assert.That(content.Stages, Is.SameAs(StageSpec.Defaults));
             Assert.That(content.Robots, Is.SameAs(RobotCatalog.Default));
             Assert.That(content.Behaviors, Is.SameAs(Brain.DefaultTrees));
             Assert.That(problems, Has.Count.EqualTo(3));
-            Assert.That(problems[0], Is.EqualTo(Log.SourceMissing("robots")));
-            Assert.That(problems[1], Does.StartWith(Log.Tag).And.Contain("stages"));
-            Assert.That(problems[2], Does.StartWith(Log.Tag).And.Contain("behaviors"));
+            Assert.That(problems[0], Is.EqualTo("[Arena] no 'robots' was found; using the built-in defaults"));
+            Assert.That(problems[1], Does.StartWith(Log.Tag).And.Contain("stages").And.EndWith("; using the built-in defaults"));
+            Assert.That(problems[2], Does.StartWith(Log.Tag).And.Contain("behaviors").And.EndWith("; using the built-in defaults"));
         }
 
         [Test]
@@ -83,7 +83,7 @@ namespace Arena.Core.Tests
             var problems = new List<string>();
 
             var content = ContentJson.Read(
-                new Source("{}", "tuning"), new Source("{}", "parts"), new Source("{}", "robots"), new Source("{}", "stages"), new Source("{}", "behaviors"), problems);
+                new ContentSource("{}", "tuning"), new ContentSource("{}", "parts"), new ContentSource("{}", "robots"), new ContentSource("{}", "stages"), new ContentSource("{}", "behaviors"), problems);
 
             Assert.That(problems, Is.Empty);
             Assert.That(content.Behaviors, Is.SameAs(Brain.DefaultTrees));
@@ -99,7 +99,7 @@ namespace Arena.Core.Tests
             var problems = new List<string>();
 
             var content = ContentJson.Read(
-                new Source("{}", "tuning"), new Source("{}", "parts"), new Source(robots, "robots"), new Source("{}", "stages"), new Source("{}", "behaviors"), problems);
+                new ContentSource("{}", "tuning"), new ContentSource("{}", "parts"), new ContentSource(robots, "robots"), new ContentSource("{}", "stages"), new ContentSource("{}", "behaviors"), problems);
 
             Assert.That(problems, Is.Empty);
             Assert.That(content.BehaviorOf("robot.a").Id, Is.EqualTo(Brain.SkirmisherId));
@@ -114,7 +114,7 @@ namespace Arena.Core.Tests
             var problems = new List<string>();
 
             var content = ContentJson.Read(
-                new Source("{}", "tuning"), new Source("{}", "parts"), new Source(robots, "robots"), new Source("{}", "stages"), new Source("{}", "behaviors"), problems);
+                new ContentSource("{}", "tuning"), new ContentSource("{}", "parts"), new ContentSource(robots, "robots"), new ContentSource("{}", "stages"), new ContentSource("{}", "behaviors"), problems);
 
             Assert.That(content, Is.SameAs(Content.Default));
             Assert.That(problems, Has.Count.EqualTo(1));
@@ -129,7 +129,7 @@ namespace Arena.Core.Tests
             var problems = new List<string>();
 
             var content = ContentJson.Read(
-                new Source("{}", "tuning"), new Source("{}", "parts"), new Source("{}", "robots"), new Source("{}", "stages"), new Source(behaviors, "behaviors"), problems);
+                new ContentSource("{}", "tuning"), new ContentSource("{}", "parts"), new ContentSource("{}", "robots"), new ContentSource("{}", "stages"), new ContentSource(behaviors, "behaviors"), problems);
 
             Assert.That(content, Is.SameAs(Content.Default));
             Assert.That(problems, Has.Count.EqualTo(1));
@@ -159,11 +159,11 @@ namespace Arena.Core.Tests
 
             // 半径 6 の機体は、壁から 5 しか離れていない出る位置に収まらない。
             var content = ContentJson.Read(
-                new Source("{ \"robotRadius\": 6, \"robotHeight\": 12 }", "tuning"),
-                new Source("{}", "parts"),
-                new Source("{}", "robots"),
-                new Source(stages, "stages"),
-                new Source("{}", "behaviors"),
+                new ContentSource("{ \"robotRadius\": 6, \"robotHeight\": 12 }", "tuning"),
+                new ContentSource("{}", "parts"),
+                new ContentSource("{}", "robots"),
+                new ContentSource(stages, "stages"),
+                new ContentSource("{}", "behaviors"),
                 problems);
 
             Assert.That(content, Is.SameAs(Content.Default));
