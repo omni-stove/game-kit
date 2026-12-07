@@ -111,6 +111,28 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void TheWalkThrottleFromTheSpecSetsWhereTheWalkTopSpeedIsReached()
+        {
+            var spec = new HorseSpec(walkSpeed: 2f, trotSpeed: 5f, canterSpeed: 10f, reverseSpeed: 1f, walkThrottle: 0.25f);
+
+            Assert.That(HorseStride.TargetSpeed(spec, Input(throttle: 0.125f), 0f), Is.EqualTo(1f).Within(_tolerance));
+            Assert.That(HorseStride.TargetSpeed(spec, Input(throttle: 0.25f), 0f), Is.EqualTo(2f).Within(_tolerance));
+            Assert.That(HorseStride.TargetSpeed(spec, Input(throttle: 0.625f), 0f), Is.EqualTo(3.5f).Within(_tolerance));
+            Assert.That(HorseStride.TargetSpeed(spec, Input(throttle: 1f), 0f), Is.EqualTo(5f).Within(_tolerance));
+        }
+
+        [Test]
+        public void TheDirectionChangeSpeedFromTheSpecSetsWhenThrottleTurnsAround()
+        {
+            var spec = new HorseSpec(walkSpeed: 2f, trotSpeed: 5f, canterSpeed: 10f, reverseSpeed: 1f, directionChangeSpeed: 2f);
+
+            Assert.That(HorseStride.TargetSpeed(spec, Input(throttle: -1f), 1.5f), Is.EqualTo(-1f).Within(_tolerance));
+            Assert.That(HorseStride.TargetSpeed(spec, Input(throttle: -1f), 2.5f), Is.EqualTo(0f));
+            Assert.That(HorseStride.TargetSpeed(spec, Input(throttle: 1f), -1.5f), Is.EqualTo(5f).Within(_tolerance));
+            Assert.That(HorseStride.TargetSpeed(spec, Input(throttle: 1f), -2.5f), Is.EqualTo(0f));
+        }
+
+        [Test]
         public void TargetSpeedRejectsBadArguments()
         {
             Assert.Throws<ArgumentNullException>(() => HorseStride.TargetSpeed(null, Input(throttle: 1f), 0f));
