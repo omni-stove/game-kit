@@ -12,6 +12,10 @@ namespace Shooter.Protocol
         // Game Kit の既定ではなくシューターの鍵にするのは、ほかのゲームのサーバーにつながらないようにするため。
         public const string ConnectionKey = "shooter-match";
 
+        // EOS のソケット名もサーバーとクライアントで同じにする。既定 (EosTransportOptions.DefaultSocketName) にしないのは、
+        // それだと既存のサーバーとクライアントのソケット名が変わり、互いにつながらなくなるため。
+        public const string EosSocketName = "shooter";
+
         public const int MaxReasonBytes = 128;
 
         public const int MaxContentIdBytes = 64;
@@ -28,6 +32,11 @@ namespace Shooter.Protocol
                 ConnectionKey = ConnectionKey,
                 ProtocolMismatchReason = DisconnectNotice.ProtocolMismatchReason,
             };
+        }
+
+        public static EosTransportOptions EosOptions()
+        {
+            return new EosTransportOptions { SocketName = EosSocketName };
         }
     }
 }

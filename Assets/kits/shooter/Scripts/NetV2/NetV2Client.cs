@@ -333,11 +333,11 @@ namespace Shooter.NetV2
                 return;
             }
 
-            _search = new QuickMatchSearch(backend, Application.version, KitTuning.LobbySearch, line => Debug.Log(line, this))
+            _search = new QuickMatchSearch(
+                backend, Application.version, KitTuning.ServerLobby, KitTuning.LobbySearch, line => Debug.Log(line, this))
             {
                 JoinsMatchLobby = true,
                 PreferredRegion = AppliedControlSettings.Current.QuickMatchRegion,
-                Lobby = KitTuning.ServerLobby,
             };
             var party = NetV2PartyControl.Current;
             _search.Begin(
