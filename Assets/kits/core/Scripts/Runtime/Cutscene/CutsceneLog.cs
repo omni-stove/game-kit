@@ -9,13 +9,47 @@ namespace GameKit.Runtime
 
         public static string Started(CutsceneSpec spec, string cameraName, float motionScale, bool stopsTime)
         {
-            return Tag + " started id=" + spec.Id
-                + " shots=" + spec.Shots.Count.ToString(CultureInfo.InvariantCulture)
-                + " seconds=" + Number(spec.TotalSeconds)
-                + " shot=" + spec.Shots[0].Id
-                + " camera='" + cameraName + "'"
-                + " motionScale=" + Number(motionScale)
-                + " stopsTime=" + (stopsTime ? "true" : "false");
+            return Started(spec, 0, spec.Shots.Count - 1, spec.TotalSeconds, cameraName, motionScale, stopsTime, false, false);
+        }
+
+        // 全部のショットを流して戻すときの行を前と同じにしておくため、範囲・ブレンド・保持はそうでないときだけ書き足す。
+        public static string Started(CutscenePlayback playback, string cameraName, bool stopsTime, bool blendsFromCamera, bool holds)
+        {
+            return Started(
+                playback.Spec,
+                playback.FirstShotIndex,
+                playback.LastShotIndex,
+                playback.DurationSeconds,
+                cameraName,
+                playback.MotionScale,
+                stopsTime,
+                blendsFromCamera,
+                holds);
+        }
+
+        public static string Holding(CutsceneSpec spec, string shotId, string cameraName)
+        {
+            return Tag + " holding camera='" + cameraName + "' at the end of shot=" + shotId + " id=" + spec.Id;
+        }
+
+        public static string Released(string cameraName)
+        {
+            return Tag + " released camera='" + cameraName + "' to its pose before the hold";
+        }
+
+        public static string ReleaseRefused(CutsceneSpec playing)
+        {
+            return Tag + " release refused because id=" + playing.Id + " is still playing";
+        }
+
+        public static string HeldCameraLost()
+        {
+            return Tag + " the held camera was destroyed; there is no pose to put back";
+        }
+
+        public static string HoldFailed(CutsceneSpec spec, string shotId)
+        {
+            return Tag + " could not hold at the end of shot=" + shotId + " id=" + spec.Id + "; the camera stays where it is";
         }
 
         public static string ShotChanged(CutsceneSpec spec, string fromShotId, string toShotId, float elapsedSeconds)
@@ -77,6 +111,42 @@ namespace GameKit.Runtime
         public static string Disabled(CutsceneSpec spec)
         {
             return Tag + " the player was disabled while id=" + spec.Id + " was playing; ending it as skipped";
+        }
+
+        private static string Started(
+            CutsceneSpec spec,
+            int firstShotIndex,
+            int lastShotIndex,
+            float seconds,
+            string cameraName,
+            float motionScale,
+            bool stopsTime,
+            bool blendsFromCamera,
+            bool holds)
+        {
+            var text = Tag + " started id=" + spec.Id
+                + " shots=" + (lastShotIndex - firstShotIndex + 1).ToString(CultureInfo.InvariantCulture)
+                + " seconds=" + Number(seconds)
+                + " shot=" + spec.Shots[firstShotIndex].Id
+                + " camera='" + cameraName + "'"
+                + " motionScale=" + Number(motionScale)
+                + " stopsTime=" + (stopsTime ? "true" : "false");
+            if (firstShotIndex != 0 || lastShotIndex != spec.Shots.Count - 1)
+            {
+                text += " range=" + spec.Shots[firstShotIndex].Id + ".." + spec.Shots[lastShotIndex].Id;
+            }
+
+            if (blendsFromCamera)
+            {
+                text += " blendFromCamera=true";
+            }
+
+            if (holds)
+            {
+                text += " hold=true";
+            }
+
+            return text;
         }
 
         private static string Number(float value)

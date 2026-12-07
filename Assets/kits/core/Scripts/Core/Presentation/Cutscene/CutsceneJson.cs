@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace GameKit.Core
@@ -49,21 +50,29 @@ namespace GameKit.Core
 
         public static CutsceneSpec Parse(string text, string sourceName)
         {
-            return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, fields =>
+            return SpecJsonReader.Read(text, sourceName, _kind, ItemNames, ReadFields);
+        }
+
+        // 1 本のカットを読む。fields は ItemNames を知っている項目として作っておく。
+        public static CutsceneSpec ReadFields(ServerDataJson.Fields fields)
+        {
+            if (fields == null)
             {
-                var id = SpecJsonReader.RequireText(fields, IdItem);
-                fields.Require(ShotsItem);
-                var shots = SpecJsonReader.ReadList(fields, ShotsItem, ShotItemNames, ReadShot);
-                var skippable = fields.ReadBool(SkippableItem, CutsceneSpec.DefaultSkippable);
-                var unskippableSeconds = fields.ReadFloat(UnskippableSecondsItem, CutsceneSpec.DefaultUnskippableSeconds);
-                var locksInput = fields.ReadBool(LocksInputItem, CutsceneSpec.DefaultLocksInput);
-                var timeScaleReason = fields.ReadString(TimeScaleReasonItem, CutsceneSpec.DefaultTimeScaleReason);
-                var subtitles = SpecJsonReader.ReadList(fields, SubtitlesItem, SubtitleItemNames, ReadSubtitle);
-                return SpecJsonReader.Build(
-                    fields,
-                    ItemNames,
-                    () => new CutsceneSpec(id, shots, skippable, unskippableSeconds, locksInput, timeScaleReason, subtitles));
-            });
+                throw new ArgumentNullException(nameof(fields));
+            }
+
+            var id = SpecJsonReader.RequireText(fields, IdItem);
+            fields.Require(ShotsItem);
+            var shots = SpecJsonReader.ReadList(fields, ShotsItem, ShotItemNames, ReadShot);
+            var skippable = fields.ReadBool(SkippableItem, CutsceneSpec.DefaultSkippable);
+            var unskippableSeconds = fields.ReadFloat(UnskippableSecondsItem, CutsceneSpec.DefaultUnskippableSeconds);
+            var locksInput = fields.ReadBool(LocksInputItem, CutsceneSpec.DefaultLocksInput);
+            var timeScaleReason = fields.ReadString(TimeScaleReasonItem, CutsceneSpec.DefaultTimeScaleReason);
+            var subtitles = SpecJsonReader.ReadList(fields, SubtitlesItem, SubtitleItemNames, ReadSubtitle);
+            return SpecJsonReader.Build(
+                fields,
+                ItemNames,
+                () => new CutsceneSpec(id, shots, skippable, unskippableSeconds, locksInput, timeScaleReason, subtitles));
         }
 
         private static CameraShot ReadShot(ServerDataJson.Fields entry)
