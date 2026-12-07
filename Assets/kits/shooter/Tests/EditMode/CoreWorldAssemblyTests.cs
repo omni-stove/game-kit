@@ -38,6 +38,7 @@ namespace Shooter.Tests.EditMode
                 typeof(PlatformRoute),
                 typeof(PlatformRouteKind),
                 typeof(PlatformRide),
+                typeof(PlatformMotion),
             };
 
             foreach (var type in types)
@@ -58,7 +59,6 @@ namespace Shooter.Tests.EditMode
                 typeof(MotorSpec),
                 typeof(LadderSpan),
                 typeof(LadderClimb),
-                typeof(PlatformMotion),
                 typeof(Ladder),
             };
 

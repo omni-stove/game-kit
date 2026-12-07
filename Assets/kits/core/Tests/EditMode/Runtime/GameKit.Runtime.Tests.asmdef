@@ -3,6 +3,7 @@
     "rootNamespace": "GameKit.Runtime.Tests",
     "references": [
         "GameKit.Core",
+        "GameKit.World",
         "GameKit.Runtime",
         "GameKit.Runtime.Tests.Components",
         "Unity.InputSystem",

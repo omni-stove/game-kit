@@ -1,12 +1,15 @@
 using System;
 using UnityEngine;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     // ボタンを押させず踏んだら呼ぶのは、乗り場に立つだけで来ることが見て分かり、入力の割り当てを増やさずに済むため。
     [DisallowMultipleComponent]
     public sealed class PlatformCallZone : MonoBehaviour
     {
+        // Unity が最初から持つタグ。ゲームが別のタグを使うなら PlayerTag で替える。
+        public const string DefaultPlayerTag = "Player";
+
         public static readonly Vector3 DefaultSize = new Vector3(2f, 2f, 2f);
 
         [SerializeField, Tooltip("呼ぶ床 (OnCall のエレベーター)")]
@@ -16,7 +19,7 @@ namespace Shooter.Runtime
         private int _stop;
 
         [SerializeField, Tooltip("プレイヤーとみなす Collider のタグ")]
-        private string _playerTag = GameBootstrap.PlayerTag;
+        private string _playerTag = DefaultPlayerTag;
 
         [SerializeField, Tooltip("Collider が無いときに作る踏む範囲の大きさ (m)")]
         private Vector3 _size = DefaultSize;

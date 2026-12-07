@@ -1,20 +1,18 @@
 using System;
 using System.Collections.Generic;
-using GameKit.Runtime;
 using GameKit.World;
-using Shooter.Core;
 using UnityEngine;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
-    // 乗っている体をここから押さないのは、体の当たりと接地は乗る側 (PlayerController) の Move でしか正しく決まらないため。
+    // 乗っている体をここから押さないのは、体の当たりと接地は乗る側 (CharacterController を持つ体) の Move でしか正しく決まらないため。
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(ExecutionOrder)]
     public sealed class MovingPlatform : MonoBehaviour, IRideablePlatform
     {
         public const string LogTag = MovingPlatformLog.LogTag;
 
-        // PlayerController (既定の順) より先に動かし、同じフレームのうちに乗っている体を運ばせる
+        // 乗る側 (既定の順) より先に動かし、同じフレームのうちに乗っている体を運ばせる
         public const int ExecutionOrder = -100;
 
         public const string SlabName = "PlatformSlab";

@@ -1,16 +1,24 @@
 using System;
 using System.Numerics;
 
-namespace Shooter.Core
+namespace GameKit.World
 {
     // default を動かない床と同じにするのは、予測の記録の空きや床に乗っていない入力で体を動かさないため。
     public readonly struct PlatformMotion : IEquatable<PlatformMotion>
     {
         public PlatformMotion(Vector3 pivot, Vector3 translation, float yawDelta)
         {
-            RequireFinite(pivot, nameof(pivot));
-            RequireFinite(translation, nameof(translation));
-            if (!IsFinite(yawDelta))
+            if (!WorldGeometry.IsFinite(pivot))
+            {
+                throw new ArgumentOutOfRangeException(nameof(pivot), pivot, "pivot must be finite");
+            }
+
+            if (!WorldGeometry.IsFinite(translation))
+            {
+                throw new ArgumentOutOfRangeException(nameof(translation), translation, "translation must be finite");
+            }
+
+            if (!WorldGeometry.IsFinite(yawDelta))
             {
                 throw new ArgumentOutOfRangeException(nameof(yawDelta), yawDelta, "yawDelta must be finite");
             }
@@ -26,7 +34,7 @@ namespace Shooter.Core
 
         public Vector3 Translation { get; }
 
-        // 向きを CharacterMotorSimulation.YawForward と揃えるのは、Turn で回した視点の前と、運ばれた体の向きが食い違わないようにするため。
+        // 向きを Unity の Y 軸の回転と揃えるのは、Turn で回した視点の前と、運ばれた体の向きが食い違わないようにするため。
         public float YawDelta { get; }
 
         public bool IsStill => Translation == Vector3.Zero && YawDelta == 0f;
@@ -89,19 +97,6 @@ namespace Shooter.Core
         public override int GetHashCode()
         {
             return HashCode.Combine(Pivot, Translation, YawDelta);
-        }
-
-        private static void RequireFinite(Vector3 value, string name)
-        {
-            if (!IsFinite(value.X) || !IsFinite(value.Y) || !IsFinite(value.Z))
-            {
-                throw new ArgumentOutOfRangeException(name, value, name + " must be finite");
-            }
-        }
-
-        private static bool IsFinite(float value)
-        {
-            return !float.IsNaN(value) && !float.IsInfinity(value);
         }
     }
 }

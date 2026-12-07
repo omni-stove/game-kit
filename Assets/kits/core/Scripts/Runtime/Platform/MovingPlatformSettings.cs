@@ -1,9 +1,9 @@
 using GameKit.World;
 using UnityEngine;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
-    [CreateAssetMenu(fileName = "MovingPlatformSettings", menuName = "Shooter/Moving Platform Settings")]
+    [CreateAssetMenu(fileName = "MovingPlatformSettings", menuName = "GameKit/Moving Platform Settings")]
     public sealed class MovingPlatformSettings : ScriptableObject
     {
         [SerializeField, Tooltip("PingPong は端で折り返して往復、Loop は最後の点から最初の点へ戻って回り続け、OnCall は呼ばれた点へ行くエレベーター")]

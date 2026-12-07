@@ -1,10 +1,9 @@
 using System;
 using System.Collections.Generic;
 using GameKit.Core;
-using GameKit.Runtime;
 using UnityEngine.InputSystem;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     public static class InputKeyLabels
     {

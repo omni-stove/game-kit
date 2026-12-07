@@ -1,9 +1,10 @@
-using Shooter.Core;
+using System;
 using UnityEngine;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     // HTTP の送り先は Flush の間隔で送るので、毎フレームの更新を受ける持ち主が要る。時間は止めている間も進む unscaled で数える。
+    // 設定の読み方と試合の状態の出どころはゲームごとに違うので、作り方をゲームから Install で受け取る。
     [DisallowMultipleComponent]
     public sealed class TelemetryHost : MonoBehaviour
     {
@@ -11,6 +12,7 @@ namespace Shooter.Runtime
 
         private static TelemetryHost _instance;
 
+        private Func<ClientTelemetry> _create;
         private bool _listeningForQuit;
 
         public static TelemetryHost Instance => _instance;
@@ -24,26 +26,22 @@ namespace Shooter.Runtime
             _instance = null;
         }
 
-        // 専用サーバーの記録は ServerTelemetry が持つ。ここで足すと送り元が client の行が混ざるため、サーバーのビルドでは置かない
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void InstallOnLoad()
+        // 既にあるホストを返すときは create を使わない。記録を作り直すと同じセッションが 2 つに分かれるため。
+        public static TelemetryHost Install(Func<ClientTelemetry> create)
         {
-            if (NetStartup.IsDedicatedServerBuild)
+            if (create == null)
             {
-                return;
+                throw new ArgumentNullException(nameof(create));
             }
 
-            Install();
-        }
-
-        public static TelemetryHost Install()
-        {
             if (_instance != null)
             {
                 return _instance;
             }
 
             var go = new GameObject(ObjectName);
+            // Play では AddComponent の中で OnEnable が走るので、作り方を渡すまで止めておく
+            go.SetActive(false);
             // Edit Mode では DontDestroyOnLoad が例外を投げるので、Play の間だけ常駐させる
             if (Application.isPlaying)
             {
@@ -51,7 +49,9 @@ namespace Shooter.Runtime
             }
 
             var host = go.AddComponent<TelemetryHost>();
+            host._create = create;
             _instance = host;
+            go.SetActive(true);
             // Edit Mode では OnEnable が呼ばれないので、入口から記録を始めておく。Play では OnEnable と重なっても Begin が二度目を無視する
             host.Begin();
             return host;
@@ -104,7 +104,17 @@ namespace Shooter.Runtime
         {
             if (Telemetry == null)
             {
-                Telemetry = ClientTelemetry.CreateDefault();
+                if (_create == null)
+                {
+                    Debug.LogWarning(TelemetryHostLog.NoFactory(name), this);
+                    return;
+                }
+
+                Telemetry = _create();
+                if (Telemetry == null)
+                {
+                    throw new InvalidOperationException("the telemetry factory returned null");
+                }
             }
 
             Telemetry.Attach();

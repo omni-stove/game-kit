@@ -1,6 +1,6 @@
 using GameKit.World;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     public static class MovingPlatformLog
     {

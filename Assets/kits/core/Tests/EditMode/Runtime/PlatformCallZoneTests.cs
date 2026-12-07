@@ -2,12 +2,11 @@ using System;
 using System.Collections.Generic;
 using GameKit.World;
 using NUnit.Framework;
-using Shooter.Runtime;
 using UnityEngine;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
-namespace Shooter.Tests.EditMode
+namespace GameKit.Runtime.Tests
 {
     public sealed class PlatformCallZoneTests
     {
@@ -122,8 +121,9 @@ namespace Shooter.Tests.EditMode
             var zone = Zone("Defaults", null, 0);
 
             Assert.That(zone.Size, Is.EqualTo(PlatformCallZone.DefaultSize));
-            Assert.That(PlatformCallZone.DefaultSize.y, Is.GreaterThanOrEqualTo(GameBootstrap.DefaultPlayerHeight));
-            Assert.That(zone.PlayerTag, Is.EqualTo(GameBootstrap.PlayerTag));
+            Assert.That(PlatformCallZone.DefaultSize, Is.EqualTo(new Vector3(2f, 2f, 2f)));
+            Assert.That(zone.PlayerTag, Is.EqualTo(PlatformCallZone.DefaultPlayerTag));
+            Assert.That(PlatformCallZone.DefaultPlayerTag, Is.EqualTo("Player"));
         }
 
         private MovingPlatform Elevator()

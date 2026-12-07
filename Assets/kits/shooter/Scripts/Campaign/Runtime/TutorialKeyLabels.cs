@@ -1,6 +1,7 @@
 using GameKit.Core;
 using Shooter.Core;
 using UnityEngine.InputSystem;
+using InputKeyLabels = GameKit.Runtime.InputKeyLabels;
 
 namespace Shooter.Runtime
 {
