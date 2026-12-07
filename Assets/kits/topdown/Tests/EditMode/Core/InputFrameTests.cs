@@ -26,6 +26,21 @@ namespace TopDown.Core.Tests
         }
 
         [Test]
+        public void ThePressesRoundTripThroughTheirBits()
+        {
+            var input = new InputFrame(new Vector2(0.3f, -0.4f), true, false);
+
+            Assert.That(input.Presses, Is.EqualTo(InputFrame.DodgePress));
+            Assert.That(new InputFrame(Vector2.Zero, true, true).Presses, Is.EqualTo(InputFrame.DodgePress | InputFrame.AttackPress));
+            Assert.That(InputFrame.None.Presses, Is.Zero);
+
+            var latched = input.WithPresses(InputFrame.AttackPress);
+            Assert.That(latched.Move, Is.EqualTo(input.Move));
+            Assert.That(latched.Dodge, Is.False);
+            Assert.That(latched.Attack, Is.True);
+        }
+
+        [Test]
         public void AStickInsideTheCircleIsKeptAsItIs()
         {
             Assert.That(new InputFrame(new Vector2(0.3f, -0.4f), false, false).Move, Is.EqualTo(new Vector2(0.3f, -0.4f)));

@@ -27,6 +27,8 @@ namespace TopDown.Core
         public const string TimeLimitSecondsItem = "timeLimitSeconds";
         public const string CameraOffsetItem = "cameraOffset";
         public const string ScorePerRoomItem = "scorePerRoom";
+        public const string StepsPerSecondItem = "stepsPerSecond";
+        public const string MaxStepsPerFrameItem = "maxStepsPerFrame";
 
         private const string _kind = "top-down tuning JSON";
 
@@ -52,6 +54,8 @@ namespace TopDown.Core
             CameraOffsetItem,
             ScorePerRoomItem,
             HealthBarJson.Item,
+            StepsPerSecondItem,
+            MaxStepsPerFrameItem,
         };
 
         public static Spec Parse(string text, string sourceName)
@@ -80,7 +84,9 @@ namespace TopDown.Core
                     fields.ReadFloat(TimeLimitSecondsItem, Spec.DefaultTimeLimitSeconds),
                     OptionalVector(fields, CameraOffsetItem),
                     fields.ReadInt(ScorePerRoomItem, Spec.DefaultScorePerRoom),
-                    healthBar));
+                    healthBar,
+                    fields.ReadInt(StepsPerSecondItem, Spec.DefaultStepsPerSecond),
+                    fields.ReadInt(MaxStepsPerFrameItem, Spec.DefaultMaxStepsPerFrame)));
             });
         }
 
