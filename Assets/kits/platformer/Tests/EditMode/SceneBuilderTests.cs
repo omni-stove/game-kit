@@ -43,6 +43,14 @@ namespace Platformer.Tests
         }
 
         [Test]
+        public void ThePlayModeAndSaveErrorsNameThePlatformerScene()
+        {
+            Assert.That(SceneBuilder.SceneKind, Is.EqualTo("platformer"));
+            var e = Assert.Throws<InvalidOperationException>(() => GameKit.Editor.SceneBuilderSteps.RefuseInPlayMode(SceneBuilder.SceneKind, true));
+            Assert.That(e.Message, Is.EqualTo("leave Play Mode before building the platformer scene"));
+        }
+
+        [Test]
         public void ReadsTheScenePathArgument()
         {
             var args = new[] { "Unity", SceneBuilder.ScenePathArgument, @"Assets\Scenes\Other.unity", "-quit" };
@@ -73,9 +81,13 @@ namespace Platformer.Tests
         [TestCase("Assets/../Platformer.unity")]
         [TestCase("Assets/./Platformer.unity")]
         [TestCase("Assets//Platformer.unity")]
-        public void RefusesAScenePathOutsideAssets(string path)
+        public void RefusesToBuildIntoAScenePathOutsideAssets(string path)
         {
-            Assert.Throws<ArgumentException>(() => SceneBuilder.ValidateScenePath(path));
+            var before = SceneManager.sceneCount;
+
+            Assert.Throws<ArgumentException>(() => SceneBuilder.BuildScene(path));
+            Assert.That(SceneManager.sceneCount, Is.EqualTo(before), "the open scenes are left as they are");
+            Assert.That(_scene.IsValid(), Is.True);
         }
 
         [Test]
