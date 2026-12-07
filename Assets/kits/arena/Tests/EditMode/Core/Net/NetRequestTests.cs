@@ -8,13 +8,13 @@ namespace Arena.Core.Tests.Net
     // Unity の EditMode テストと dotnet/Arena.Core.Tests の両方でコンパイルする。どちらの NUnit でも通る書き方に留める
     public sealed class NetRequestTests
     {
-        private const ushort ConfiguredPort = 7790;
+        private const ushort _configuredPort = 7790;
 
         private static readonly string[] _noOnlineArguments = { "Arena", "-batchmode" };
 
         private static NetRequest Read(params string[] args)
         {
-            return NetRequest.FromArgs(args, ConfiguredPort);
+            return NetRequest.FromArgs(args, _configuredPort);
         }
 
         [Test]
@@ -25,14 +25,14 @@ namespace Arena.Core.Tests.Net
         }
 
         [Test]
-        public void AServerOpensTheConfiguredPortOnEveryAddressUnlessToldOtherwise()
+        public void AServerOpensThe_configuredPortOnEveryAddressUnlessToldOtherwise()
         {
             var plain = Read("Arena", NetLaunchOptions.ModeFlag, "server");
             var ported = Read(NetLaunchOptions.PortFlag, "8000", NetLaunchOptions.ModeFlag, "server");
             var bound = Read(NetLaunchOptions.ModeFlag, "server", NetLaunchOptions.AddressFlag, "192.168.0.4");
 
             Assert.That(plain.Role, Is.EqualTo(NetRole.Host));
-            Assert.That(plain.Port, Is.EqualTo(ConfiguredPort), "the port comes from the configured value, not the core default");
+            Assert.That(plain.Port, Is.EqualTo(_configuredPort), "the port comes from the configured value, not the core default");
             Assert.That(plain.Port, Is.Not.EqualTo(NetLaunchOptions.DefaultPort));
             Assert.That(plain.Address, Is.Empty);
             Assert.That(ported.Port, Is.EqualTo((ushort)8000));
@@ -56,7 +56,7 @@ namespace Arena.Core.Tests.Net
 
             Assert.That(request.Role, Is.EqualTo(NetRole.Guest));
             Assert.That(request.Address, Is.EqualTo(NetLaunchOptions.DefaultAddress));
-            Assert.That(request.Port, Is.EqualTo(ConfiguredPort));
+            Assert.That(request.Port, Is.EqualTo(_configuredPort));
         }
 
         [Test]
@@ -120,7 +120,7 @@ namespace Arena.Core.Tests.Net
         [Test]
         public void MissingArgumentsAreRefused()
         {
-            Assert.Throws<ArgumentNullException>(() => NetRequest.FromArgs(null, ConfiguredPort));
+            Assert.Throws<ArgumentNullException>(() => NetRequest.FromArgs(null, _configuredPort));
         }
     }
 }
