@@ -1,6 +1,4 @@
-using System;
 using GameKit.Core;
-using GameKit.World;
 
 namespace Brawler.Core
 {
@@ -11,8 +9,8 @@ namespace Brawler.Core
         public SpawnSpec(string enemy, float x, float z, bool boss = false)
         {
             Enemy = SpecLists.Id(enemy, nameof(enemy));
-            X = Finite(x, nameof(x));
-            Z = Finite(z, nameof(z));
+            X = SpecGuard.Finite(x, nameof(x));
+            Z = SpecGuard.Finite(z, nameof(z));
             Boss = boss;
         }
 
@@ -23,15 +21,5 @@ namespace Brawler.Core
         public float Z { get; }
 
         public bool Boss { get; }
-
-        internal static float Finite(float value, string paramName)
-        {
-            if (!WorldGeometry.IsFinite(value))
-            {
-                throw new ArgumentOutOfRangeException(paramName, value, paramName + " must be finite");
-            }
-
-            return value;
-        }
     }
 }
