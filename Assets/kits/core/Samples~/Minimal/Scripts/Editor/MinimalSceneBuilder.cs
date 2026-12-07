@@ -202,8 +202,8 @@ namespace GameKit.Samples.Minimal.Editor
 
             var camera = new GameObject(CameraName).AddComponent<Camera>();
             camera.gameObject.tag = MainCameraTag;
-            var spawn = MinimalStage.ToUnity(spec.PlayerSpawn);
-            camera.transform.position = spawn + MinimalStage.ToUnity(spec.CameraOffset);
+            var spawn = spec.PlayerSpawn.ToUnity();
+            camera.transform.position = spawn + spec.CameraOffset.ToUnity();
             camera.transform.LookAt(spawn + (Vector3.up * (spec.PlayerHeight * 0.5f)), Vector3.up);
 
             // JSON は Play の始めにブートストラップが入れる。ここで欄に入れると、JSON を差し替えるたびに組み直すことになるため。
@@ -274,7 +274,7 @@ namespace GameKit.Samples.Minimal.Editor
 
                 var marker = new GameObject(id);
                 marker.transform.SetParent(root.transform, false);
-                marker.transform.localPosition = MinimalStage.ToUnity(anchor.Position);
+                marker.transform.localPosition = anchor.Position.ToUnity();
                 CutsceneAnchor.Mark(marker, id);
             }
 

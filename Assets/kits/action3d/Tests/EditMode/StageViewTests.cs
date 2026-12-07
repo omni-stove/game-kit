@@ -177,13 +177,13 @@ namespace Action3D.Tests
             AssertNear(view.Blocks[1].localPosition, new Vector3(5f, 1f, 5f));
             AssertNear(view.Blocks[1].localScale, new Vector3(2f, 2f, 2f));
             AssertNear(view.Blocks[0].localScale, new Vector3(40f, 1f, 40f));
-            AssertNear(view.Platforms[0].localPosition, ViewWorld.ToUnity(ViewWorld.LiftStart));
-            AssertNear(view.Platforms[0].localScale, ViewWorld.ToUnity(ViewWorld.LiftSize));
+            AssertNear(view.Platforms[0].localPosition, ViewWorld.LiftStart.ToUnity());
+            AssertNear(view.Platforms[0].localScale, ViewWorld.LiftSize.ToUnity());
             AssertNear(view.Doors[0].localPosition, new Vector3(0f, 1.5f, 15.5f));
             AssertNear(view.Checkpoints[0].localPosition, new Vector3(0f, 0f, 8.5f), "the pad lies on the bottom of the area");
-            AssertNear(view.Stars[1].localPosition, ViewWorld.ToUnity(ViewWorld.SecondStar.At));
-            AssertNear(view.Coins[0].localPosition, ViewWorld.ToUnity(ViewWorld.FirstCoin.At));
-            AssertNear(view.Enemies[1].localPosition, ViewWorld.ToUnity(ViewWorld.SpinyAt));
+            AssertNear(view.Stars[1].localPosition, ViewWorld.SecondStar.At.ToUnity());
+            AssertNear(view.Coins[0].localPosition, ViewWorld.FirstCoin.At.ToUnity());
+            AssertNear(view.Enemies[1].localPosition, ViewWorld.SpinyAt.ToUnity());
             AssertNear(view.Player.localPosition, Vector3.zero);
         }
 
@@ -201,8 +201,8 @@ namespace Action3D.Tests
             view.Sync(game, 0f);
 
             Assert.That(view.Platforms[0].localPosition.y, Is.GreaterThan(ViewWorld.LiftStart.Y), "the lift goes up its path");
-            AssertNear(view.Platforms[0].localPosition, ViewWorld.ToUnity(game.Stage.Platforms[0].Center));
-            AssertNear(view.Enemies[0].localPosition, ViewWorld.ToUnity(game.Enemies[0].Feet));
+            AssertNear(view.Platforms[0].localPosition, game.Stage.Platforms[0].Center.ToUnity());
+            AssertNear(view.Enemies[0].localPosition, game.Enemies[0].Feet.ToUnity());
             Assert.That(view.Enemies[0].localPosition.x, Is.GreaterThan(ViewWorld.WalkerAt.X), "the walker patrols toward +X");
         }
 

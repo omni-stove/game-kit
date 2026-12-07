@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using GameKit.Runtime;
 using RailShooter.Core;
 using RailShooter.Runtime;
 using UnityEditor;
@@ -220,7 +221,7 @@ namespace RailShooter.Editor
             var chase = new Chase(view, game.Spec);
             chase.Snap(game);
             var pose = chase.Pose(game);
-            camera.transform.SetPositionAndRotation(RailStage.ToUnity(pose.Position), RailStage.Rotation(pose));
+            camera.transform.SetPositionAndRotation(pose.Position.ToUnity(), RailStage.Rotation(pose));
         }
 
         private static void Report(IEnumerable<string> problems)

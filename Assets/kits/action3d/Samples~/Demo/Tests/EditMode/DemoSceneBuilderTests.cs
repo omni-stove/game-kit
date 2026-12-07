@@ -5,6 +5,7 @@ using Action3D.Core;
 using Action3D.Editor;
 using Action3D.Runtime;
 using Action3D.Samples.Demo.Editor;
+using GameKit.Runtime;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -118,7 +119,7 @@ namespace Action3D.Samples.Demo.Tests
 
             var bootstrap = DemoSceneBuilder.PopulateScene(_scene);
 
-            var focus = StageView.ToUnity(new Orbit(orbit).Focus(DemoDataTests.HubStart));
+            var focus = new Orbit(orbit).Focus(DemoDataTests.HubStart).ToUnity();
             var camera = bootstrap.Camera.transform;
             Assert.That(Vector3.Distance(camera.position, focus), Is.EqualTo(DemoDataTests.CameraDistance).Within(1e-3f), "nothing stands between the focus and the camera");
             Assert.That(camera.position.z, Is.LessThan(focus.z), "the camera is behind the player, who faces +Z");

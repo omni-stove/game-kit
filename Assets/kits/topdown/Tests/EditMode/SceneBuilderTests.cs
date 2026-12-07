@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using GameKit.Runtime;
 using NUnit.Framework;
 using TopDown.Core;
 using TopDown.Editor;
@@ -113,7 +114,7 @@ namespace TopDown.Tests
             Assert.That(stage.Walls, Has.Count.EqualTo(game.Arena.Walls.Count));
             Assert.That(stage.Doors, Has.Count.EqualTo(game.Arena.Doors.Count));
             Assert.That(stage.Enemies, Has.Count.EqualTo(content.Layout.EnemyCount));
-            Assert.That(stage.Player.localPosition, Is.EqualTo(ArenaStage.ToUnity(game.Player.Position)));
+            Assert.That(stage.Player.localPosition, Is.EqualTo(game.Player.Position.ToUnity()));
         }
 
         [Test]

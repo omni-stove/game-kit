@@ -3,7 +3,6 @@ using GameKit.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.OnScreen;
-using NumericsVector2 = System.Numerics.Vector2;
 
 namespace GameKit.Runtime
 {
@@ -119,16 +118,6 @@ namespace GameKit.Runtime
             {
                 SendValueToControl(value);
             }
-        }
-
-        protected static NumericsVector2 ToNumerics(Vector2 value)
-        {
-            return new NumericsVector2(value.x, value.y);
-        }
-
-        protected static Vector2 ToUnity(NumericsVector2 value)
-        {
-            return new Vector2(value.X, value.Y);
         }
 
         // 画面座標は左下が 0、OnGUI は左上が 0 なので、上下を返して描く場所にする。

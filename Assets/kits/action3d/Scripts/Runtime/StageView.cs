@@ -105,11 +105,6 @@ namespace Action3D.Runtime
         // 差し替えた自機のモデルが人型でなければ null。
         public HumanFigure Figure => _figure;
 
-        // core に UnityEngine と System.Numerics の Vector3 を変える型が無いので、topdown の ArenaStage と同じものをここで持つ。
-        public static Vector3 ToUnity(System.Numerics.Vector3 v) => new Vector3(v.X, v.Y, v.Z);
-
-        public static System.Numerics.Vector3 ToNumerics(Vector3 v) => new System.Numerics.Vector3(v.x, v.y, v.z);
-
         // Player.Facing と同じ、上から見て +Z から時計回りの度を、Y 軸まわりの回りにする。
         public static Quaternion Yaw(float degrees) => Quaternion.Euler(0f, degrees, 0f);
 
@@ -243,12 +238,12 @@ namespace Action3D.Runtime
 
             for (var i = 0; i < _stars.Count; i++)
             {
-                _stars[i].localPosition = ToUnity(stage.Stars[i].At);
+                _stars[i].localPosition = stage.Stars[i].At.ToUnity();
             }
 
             for (var i = 0; i < _coins.Count; i++)
             {
-                _coins[i].localPosition = ToUnity(stage.Coins[i].At);
+                _coins[i].localPosition = stage.Coins[i].At.ToUnity();
             }
 
             Sync(game, 0f);
@@ -304,13 +299,13 @@ namespace Action3D.Runtime
                     continue;
                 }
 
-                _enemies[i].localPosition = ToUnity(enemy.Feet);
+                _enemies[i].localPosition = enemy.Feet.ToUnity();
                 _enemies[i].localRotation = Yaw(enemy.Facing);
                 Tint(_enemyTints, i, enemy.Chasing ? ChasingColor : EnemyColor);
             }
 
             var player = game.Player;
-            _player.localPosition = ToUnity(player.Feet);
+            _player.localPosition = player.Feet.ToUnity();
             _player.localRotation = Yaw(player.Facing);
             var visible = !game.IsInvulnerable || ((int)(game.InvulnerableSeconds / BlinkSeconds) % 2) == 0;
             SetVisible(_player, visible);
@@ -321,7 +316,7 @@ namespace Action3D.Runtime
 
             if (_figure != null)
             {
-                _figure.Drive(ToUnity(player.Velocity), player.Grounded);
+                _figure.Drive(player.Velocity.ToUnity(), player.Grounded);
             }
         }
 
@@ -362,9 +357,9 @@ namespace Action3D.Runtime
 
         private static void Stretch(Transform piece, Aabb box)
         {
-            piece.localPosition = ToUnity(box.Center);
+            piece.localPosition = box.Center.ToUnity();
             piece.localRotation = Quaternion.identity;
-            piece.localScale = ToUnity(box.Size);
+            piece.localScale = box.Size.ToUnity();
         }
 
         private static Transform Piece(string name, Transform root)

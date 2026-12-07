@@ -1,4 +1,5 @@
 using System;
+using GameKit.Runtime;
 using NUnit.Framework;
 using RailShooter.Core;
 using RailShooter.Runtime;
@@ -31,7 +32,7 @@ namespace RailShooter.Tests
             for (var i = 0; i < game.Stage.Rings.Count; i++)
             {
                 var ring = game.Stage.Rings[i];
-                var want = RailStage.ToUnity(game.Runner.Path.PoseAt(ring.At).ToWorld(ring.Offset, 0f));
+                var want = game.Runner.Path.PoseAt(ring.At).ToWorld(ring.Offset, 0f).ToUnity();
                 Assert.That(Vector3.Distance(_stage.Rings[i].localPosition, want), Is.LessThan(1e-3f), "ring " + i);
                 Assert.That(_stage.Rings[i].localScale.x, Is.EqualTo(game.Spec.RingRadius).Within(1e-5f));
             }
@@ -70,9 +71,9 @@ namespace RailShooter.Tests
 
             _stage.Sync(game, facing, TestGames.Step);
 
-            Assert.That(Vector3.Distance(_stage.Ship.localPosition, RailStage.ToUnity(game.ShipPosition)), Is.LessThan(1e-4f));
+            Assert.That(Vector3.Distance(_stage.Ship.localPosition, game.ShipPosition.ToUnity()), Is.LessThan(1e-4f));
             Assert.That(Vector3.Dot(_stage.Ship.forward, Vector3.forward), Is.GreaterThan(0.999f), "the ship flies along the path");
-            Assert.That(Vector3.Distance(_stage.Aim.localPosition, RailStage.ToUnity(game.AimPosition)), Is.LessThan(1e-4f));
+            Assert.That(Vector3.Distance(_stage.Aim.localPosition, game.AimPosition.ToUnity()), Is.LessThan(1e-4f));
             Assert.That(Quaternion.Angle(_stage.Aim.localRotation, facing), Is.LessThan(0.01f), "the aim faces the camera");
         }
 
@@ -107,7 +108,7 @@ namespace RailShooter.Tests
 
             Assert.That(_stage.ShotCount, Is.EqualTo(1));
             var piece = _stage.PieceFor(game.Shots[0]);
-            Assert.That(Vector3.Distance(piece.localPosition, RailStage.ToUnity(game.Shots[0].Position)), Is.LessThan(1e-4f));
+            Assert.That(Vector3.Distance(piece.localPosition, game.Shots[0].Position.ToUnity()), Is.LessThan(1e-4f));
 
             TestGames.Run(game, InputFrame.None, (game.Spec.ShotRange / game.Spec.ShotSpeed) + 0.1f);
             _stage.Sync(game, Quaternion.identity, TestGames.Step);
@@ -145,7 +146,7 @@ namespace RailShooter.Tests
             Assert.That(game.Marked, Has.Count.EqualTo(1));
             var mark = _stage.LockMarks[0];
             Assert.That(mark.gameObject.activeSelf, Is.True);
-            Assert.That(mark.localPosition, Is.EqualTo(RailStage.ToUnity(target.Position)));
+            Assert.That(mark.localPosition, Is.EqualTo(target.Position.ToUnity()));
             Assert.That(mark.localScale.x, Is.EqualTo(target.Radius * RailStage.LockMarkMargin).Within(1e-5f));
             Assert.That(Quaternion.Angle(mark.localRotation, facing), Is.LessThan(0.01f));
 

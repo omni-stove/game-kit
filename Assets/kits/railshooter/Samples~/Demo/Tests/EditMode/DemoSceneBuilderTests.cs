@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using GameKit.Runtime;
 using NUnit.Framework;
 using RailShooter.Core;
 using RailShooter.Editor;
@@ -114,9 +115,9 @@ namespace RailShooter.Samples.Demo.Tests
 
             var camera = bootstrap.Camera.transform;
             var game = content.NewGame(DemoDataTests.StageId);
-            var toShip = RailStage.ToUnity(game.ShipPosition) - camera.position;
+            var toShip = game.ShipPosition.ToUnity() - camera.position;
             Assert.That(Vector3.Dot(toShip, camera.forward), Is.GreaterThan(0f), "the ship is in front of the camera");
-            Assert.That(Vector3.Dot(camera.forward, RailStage.ToUnity(game.Pose.Forward)), Is.GreaterThan(0f), "the camera faces the way the path goes");
+            Assert.That(Vector3.Dot(camera.forward, game.Pose.Forward.ToUnity()), Is.GreaterThan(0f), "the camera faces the way the path goes");
             Assert.That(toShip.magnitude, Is.GreaterThan(ViewSpec.DefaultCameraDistance), "the camera keeps the sample's longer distance");
         }
 
