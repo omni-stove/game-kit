@@ -25,7 +25,7 @@ namespace GameKit.Runtime
             {
                 if (_current == null)
                 {
-                    Apply(new ControlSettingsStore(game: _options.Game).Load());
+                    Apply(new ControlSettingsStore(game: _options.Game, defaults: _options.Defaults).Load());
                 }
 
                 return _current;
@@ -41,7 +41,8 @@ namespace GameKit.Runtime
             }
 
             // 形式を渡す前に読んだ設定はゲームの値を持たず、そのまま保存するとゲームの値が初期値で上書きされるので、次に読むときに読み直す。
-            if (!ReferenceEquals(options.Game, _options.Game))
+            // 既定値が変わったときも、前の範囲と既定値で読んだ設定を使い続けないよう読み直す。
+            if (!ReferenceEquals(options.Game, _options.Game) || !ReferenceEquals(options.Defaults, _options.Defaults))
             {
                 _current = null;
             }

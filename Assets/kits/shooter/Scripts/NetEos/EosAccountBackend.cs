@@ -26,7 +26,7 @@ namespace Shooter.NetEos
         private EosConnect.ConnectInterface _watchedConnect;
         private ulong _authExpirationNotification;
         private ulong _loginStatusNotification;
-        private IEosLogin _refresh;
+        private SingleFlight<ProductUserId>.Waiter _refresh;
 
         public EosAccountBackend(IEosClientTransportFactory factory)
         {
@@ -176,7 +176,7 @@ namespace Shooter.NetEos
 
             _epicLogin?.Cancel();
             _epicLogin = null;
-            _refresh?.Cancel();
+            EosPlatform.CancelRefresh();
             _refresh = null;
 
             var epicAccountId = EosPlatform.LocalEpicAccountId;
@@ -272,7 +272,7 @@ namespace Shooter.NetEos
             }
 
             _watchedPlatform = _platform;
-            _refresh?.Cancel();
+            _refresh?.Leave();
             _refresh = null;
             _watchedConnect = _connect;
             var expirationOptions = new EosConnect.AddNotifyAuthExpirationOptions();
@@ -293,24 +293,31 @@ namespace Shooter.NetEos
             }
 
             var kind = EosPlatform.LocalAccountKind;
-            var refresh = EosPlatform.CreateRefresh(_watchedConnect, info.LocalUserId, EosTransportInstaller.LobbyDisplayName, SystemInfo.deviceModel);
-            _refresh = refresh;
-            refresh.Begin((userId, error) =>
+            var finished = false;
+            SingleFlight<ProductUserId>.Waiter refresh = null;
+            refresh = EosPlatform.RefreshLogin(
+                _watchedConnect, info.LocalUserId, EosTransportInstaller.LobbyDisplayName, SystemInfo.deviceModel,
+                (userId, error) =>
+                {
+                    finished = true;
+                    if (ReferenceEquals(_refresh, refresh))
+                    {
+                        _refresh = null;
+                    }
+
+                    if (error != null)
+                    {
+                        // 期限が切れればログインの状態の通知が来て、AccountSignIn が入り直す。
+                        Debug.LogWarning(AccountLog.RefreshFailed(kind, error));
+                        return;
+                    }
+
+                    Debug.Log(AccountLog.Refreshed(kind));
+                });
+            if (!finished)
             {
-                if (ReferenceEquals(_refresh, refresh))
-                {
-                    _refresh = null;
-                }
-
-                if (error != null)
-                {
-                    // 期限が切れればログインの状態の通知が来て、AccountSignIn が入り直す。
-                    Debug.LogWarning(AccountLog.RefreshFailed(kind, error));
-                    return;
-                }
-
-                Debug.Log(AccountLog.Refreshed(kind));
-            });
+                _refresh = refresh;
+            }
         }
 
         private void HandleLoginStatusChanged(ref EosConnect.LoginStatusChangedCallbackInfo info)
@@ -321,7 +328,7 @@ namespace Shooter.NetEos
             }
 
             EosPlatform.ForgetLogin(info.LocalUserId);
-            _refresh?.Cancel();
+            EosPlatform.CancelRefresh();
             _refresh = null;
         }
     }

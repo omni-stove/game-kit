@@ -17,6 +17,8 @@ namespace Shooter.NetEos
     {
         private const string _productName = "shooter";
 
+        private static readonly SingleFlight<ProductUserId> _refresh = new SingleFlight<ProductUserId>();
+
         private static PlatformInterface _platform;
         private static ProductUserId _localUserId;
         private static EpicAccountId _localEpicAccountId;
@@ -87,8 +89,31 @@ namespace Shooter.NetEos
                 && string.Equals(_localUserId.ToString(), userId.ToString(), StringComparison.OrdinalIgnoreCase);
         }
 
+        // ロビーとアカウントの両方が期限切れの知らせを受けるので、入り直しはここで 1 本にまとめる。
+        public static SingleFlight<ProductUserId>.Waiter RefreshLogin(
+            Epic.OnlineServices.Connect.ConnectInterface connect, ProductUserId userId, string displayName, string deviceModel,
+            Action<ProductUserId, string> done)
+        {
+            if (connect == null)
+            {
+                throw new ArgumentNullException(nameof(connect));
+            }
+
+            return _refresh.Join(finish =>
+            {
+                var login = CreateRefresh(connect, userId, displayName, deviceModel);
+                login.Begin(finish);
+                return login.Cancel;
+            }, done);
+        }
+
+        public static void CancelRefresh()
+        {
+            _refresh.Cancel();
+        }
+
         // Device ID で入り直すと、Epic アカウントのユーザーが端末のユーザーへ替わってしまうので、入れた手段で入り直す。
-        public static IEosLogin CreateRefresh(
+        private static IEosLogin CreateRefresh(
             Epic.OnlineServices.Connect.ConnectInterface connect, ProductUserId userId, string displayName, string deviceModel)
         {
             if (connect == null)
@@ -206,6 +231,7 @@ namespace Shooter.NetEos
                 return;
             }
 
+            _refresh.Cancel();
             _platform.Release();
             _platform = null;
             _localUserId = null;

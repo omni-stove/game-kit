@@ -13,7 +13,7 @@ namespace Shooter.Runtime
 
         public static ControlSettingsStore CreateStore(string key = ControlSettingsStore.DefaultKey)
         {
-            return new ControlSettingsStore(key, ShooterControlSettings.Format);
+            return new ControlSettingsStore(key, ShooterControlSettings.Format, AppliedControlSettings.Options.Defaults);
         }
 
         public static void Install()
