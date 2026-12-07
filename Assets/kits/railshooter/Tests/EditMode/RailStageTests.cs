@@ -137,7 +137,7 @@ namespace RailShooter.Tests
         {
             var game = TestGames.Straight();
             var target = game.AddTarget(new System.Numerics.Vector3(0f, 0f, 40f), 1f, 100);
-            _stage = RailStage.Create(game, new Look(), ViewSpec.Default);
+            _stage = RailStage.Create(game, new Look(), new ViewSpec(lockMarkMargin: 1.8f));
             var facing = Quaternion.Euler(10f, 0f, 0f);
 
             TestGames.Run(game, TestGames.Shoot, 0.4f);
@@ -147,7 +147,7 @@ namespace RailShooter.Tests
             var mark = _stage.LockMarks[0];
             Assert.That(mark.gameObject.activeSelf, Is.True);
             Assert.That(mark.localPosition, Is.EqualTo(target.Position.ToUnity()));
-            Assert.That(mark.localScale.x, Is.EqualTo(target.Radius * RailStage.LockMarkMargin).Within(1e-5f));
+            Assert.That(mark.localScale.x, Is.EqualTo(target.Radius * 1.8f).Within(1e-5f), "the mark takes the view's margin");
             Assert.That(Quaternion.Angle(mark.localRotation, facing), Is.LessThan(0.01f));
 
             game.Step(InputFrame.None, TestGames.Step);
@@ -176,6 +176,54 @@ namespace RailShooter.Tests
 
             Assert.That(tint.Color, Is.EqualTo(RailStage.ShipColor));
             Assert.That(Vector3.Angle(_stage.Ship.up, Vector3.up), Is.LessThan(0.5f));
+        }
+
+        [Test]
+        public void TheRollTurnsTheShipAsManyTimesAsTheViewSays()
+        {
+            var game = TestGames.Straight();
+            _stage = RailStage.Create(game, new Look(), new ViewSpec(rollTurns: 2f));
+
+            game.Step(TestGames.RollOnly, TestGames.Step);
+            _stage.Sync(game, Quaternion.identity, game.Spec.RollSeconds * 0.25f);
+
+            Assert.That(Vector3.Angle(_stage.Ship.up, Vector3.up), Is.EqualTo(180f).Within(0.5f), "two turns a roll turn the ship half over in a quarter");
+        }
+
+        [Test]
+        public void ARollOfNoTurnsLeavesTheShipUpright()
+        {
+            var game = TestGames.Straight();
+            _stage = RailStage.Create(game, new Look(), new ViewSpec(rollTurns: 0f));
+
+            game.Step(TestGames.RollOnly, TestGames.Step);
+            _stage.Sync(game, Quaternion.identity, game.Spec.RollSeconds * 0.25f);
+
+            Assert.That(game.IsRolling, Is.True);
+            Assert.That(Vector3.Angle(_stage.Ship.up, Vector3.up), Is.LessThan(0.5f));
+        }
+
+        [Test]
+        public void TheStandInAimIsAsWideAsTheViewSays()
+        {
+            _stage = RailStage.Create(TestGames.Straight(), new Look(), new ViewSpec(aimSize: 3f));
+
+            var frame = _stage.Aim.Find(RailStage.BodyName);
+            Assert.That(frame.Find("Top").localPosition.y, Is.EqualTo(1.5f).Within(1e-5f));
+            Assert.That(frame.Find("Left").localPosition.x, Is.EqualTo(-1.5f).Within(1e-5f));
+        }
+
+        [Test]
+        public void ThereIsNoBossBodyWithoutAnEntryForTheBoss()
+        {
+            var game = TestGames.BossAtOnce();
+            _stage = RailStage.Create(game, new Look(), ViewSpec.Default);
+            TestGames.Run(game, InputFrame.None, 1.2f);
+            _stage.Sync(game, Quaternion.identity, TestGames.Step);
+
+            Assert.That(game.Boss, Is.Not.Null);
+            Assert.That(_stage.BossBody, Is.Null);
+            Assert.That(_stage.transform.Find(RailStage.BossName), Is.Null);
         }
 
         [Test]

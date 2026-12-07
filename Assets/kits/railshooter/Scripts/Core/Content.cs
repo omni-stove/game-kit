@@ -20,6 +20,7 @@ namespace RailShooter.Core
                 }
 
                 stage.CheckAgainst(enemies, nameof(stages));
+                stage.CheckAgainst(paths.Find(stage.PathId), nameof(stages));
             }
         }
 
