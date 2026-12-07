@@ -89,6 +89,33 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void YawRotationTurnsAroundTheUpAxisInRadians()
+        {
+            var rotation = VectorConversions.YawRotation(UnityEngine.Mathf.PI * 0.5f);
+            var forward = rotation * UnityEngine.Vector3.forward;
+
+            Assert.That(forward.x, Is.EqualTo(1f).Within(1e-5f));
+            Assert.That(forward.y, Is.EqualTo(0f).Within(1e-5f));
+            Assert.That(forward.z, Is.EqualTo(0f).Within(1e-5f));
+            Assert.That(rotation.eulerAngles.y, Is.EqualTo(90f).Within(1e-3f));
+        }
+
+        [Test]
+        public void YawRotationOfZeroIsIdentity()
+        {
+            Assert.That(UnityEngine.Quaternion.Angle(VectorConversions.YawRotation(0f), UnityEngine.Quaternion.identity), Is.EqualTo(0f).Within(1e-4f));
+        }
+
+        [Test]
+        public void NegativeYawTurnsToTheLeft()
+        {
+            var forward = VectorConversions.YawRotation(-UnityEngine.Mathf.PI * 0.5f) * UnityEngine.Vector3.forward;
+
+            Assert.That(forward.x, Is.EqualTo(-1f).Within(1e-5f));
+            Assert.That(forward.z, Is.EqualTo(0f).Within(1e-5f));
+        }
+
+        [Test]
         public void ZeroStaysZero()
         {
             Assert.That(System.Numerics.Vector3.Zero.ToUnity(), Is.EqualTo(UnityEngine.Vector3.zero));

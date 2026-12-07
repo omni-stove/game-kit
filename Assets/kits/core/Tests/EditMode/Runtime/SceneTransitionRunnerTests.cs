@@ -107,9 +107,45 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
-        public void WithNoScreenNothingIsShown()
+        public void WithNoScreenTheLoadingCurtainIsMadeAsAChild()
         {
-            Assert.That(_runner.Screen, Is.Null);
+            var screen = _runner.Screen;
+
+            Assert.That(screen, Is.InstanceOf<LoadingCurtain>());
+            Assert.That(screen, Is.SameAs(_runner.Curtain));
+            Assert.That(_runner.Curtain.transform.parent, Is.SameAs(_host.transform));
+            Assert.That(_runner.Curtain.name, Is.EqualTo("LoadingCurtain"));
+        }
+
+        [Test]
+        public void TheLoadingCurtainIsMadeOnlyOnce()
+        {
+            var first = _runner.Screen;
+            var second = _runner.Screen;
+
+            Assert.That(second, Is.SameAs(first));
+            Assert.That(_host.GetComponentsInChildren<LoadingCurtain>(true).Length, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ADestroyedScreenFallsBackToTheLoadingCurtain()
+        {
+            var screen = _host.AddComponent<RecordingScreenBehaviour>();
+            _runner.Screen = screen;
+            Object.DestroyImmediate(screen);
+
+            Assert.That(_runner.Screen, Is.SameAs(_runner.Curtain));
+        }
+
+        [Test]
+        public void TheSwitchDarkensTheLoadingCurtainByDefault()
+        {
+            LogAssert.Expect(LogType.Log, "[Scene] switching to arena (Assets/Scenes/Arena.unity)");
+
+            Assert.That(_runner.Go(_arena), Is.True);
+
+            Assert.That(_runner.Curtain.Darkness, Is.EqualTo(0f));
+            Assert.That(_runner.Curtain.Progress, Is.EqualTo(0f));
         }
     }
 }

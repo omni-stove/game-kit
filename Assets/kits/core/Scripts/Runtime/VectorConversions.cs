@@ -32,5 +32,11 @@ namespace GameKit.Runtime
         {
             return new System.Numerics.Vector2(value.x, value.y);
         }
+
+        // yaw はラジアンで、Y 軸まわりの向き。GameKit.Core は Unity の度を使わずラジアンで持つので、ここで度に直す。
+        public static UnityEngine.Quaternion YawRotation(float yaw)
+        {
+            return UnityEngine.Quaternion.Euler(0f, yaw * UnityEngine.Mathf.Rad2Deg, 0f);
+        }
     }
 }
