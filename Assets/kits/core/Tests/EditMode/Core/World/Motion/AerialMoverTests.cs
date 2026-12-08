@@ -611,6 +611,24 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void SwitchingSkipsACandidateOutOfRangeAndKeepsTheLock()
+        {
+            var spec = new AerialMoverSpec(lockOn: new LockOnSettings(0f, 60f, 20f));
+            var mover = Make(Sheet(), spec);
+            var candidates = new[]
+            {
+                new LockOnCandidate(1, new Vector3(0f, 1f, 10f)),
+                new LockOnCandidate(2, new Vector3(0f, 1f, -50f)),
+            };
+
+            mover.Step(Vector2.Zero, false, false, _step, candidates);
+            mover.SwitchTarget();
+            mover.Step(Vector2.Zero, false, false, _step, candidates);
+
+            Assert.That(mover.TargetId, Is.EqualTo(1));
+        }
+
+        [Test]
         public void TheMoverNeverLocksOnToItself()
         {
             var mover = Make(Sheet(), id: 4);

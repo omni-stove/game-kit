@@ -243,7 +243,7 @@ namespace GameKit.World
             for (var i = 0; i < _others.Count; i++)
             {
                 var candidate = _others[i];
-                if (candidate.Id == current)
+                if (candidate.Id == current || !LockOnAcquisition.IsReachable(Spec.LockOn, AimPoint, candidate))
                 {
                     continue;
                 }
