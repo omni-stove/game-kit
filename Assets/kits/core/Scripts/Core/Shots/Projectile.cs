@@ -29,7 +29,7 @@ namespace GameKit.Core
             IsAlive = true;
         }
 
-        public ShotPatternSpec Spec { get; }
+        public ShotPatternSpec Spec { get; private set; }
 
         public ShotKind Kind => Spec.Kind;
 
@@ -49,6 +49,10 @@ namespace GameKit.Core
         public bool IsAlive { get; private set; }
 
         public bool IsBurst { get; private set; }
+
+        public bool IsLingering { get; private set; }
+
+        public float LingerRemaining { get; private set; }
 
         public float HitRadius => IsBurst ? Spec.BurstRadius : Spec.Radius;
 
@@ -73,6 +77,19 @@ namespace GameKit.Core
                 return;
             }
 
+            if (IsLingering)
+            {
+                PreviousPosition = Position;
+                LingerRemaining = Math.Max(0f, LingerRemaining - deltaSeconds);
+                if (LingerRemaining <= 0f)
+                {
+                    IsLingering = false;
+                    IsAlive = false;
+                }
+
+                return;
+            }
+
             PreviousPosition = Position;
             Age += deltaSeconds;
             switch (Kind)
@@ -84,7 +101,9 @@ namespace GameKit.Core
                 case ShotKind.Pod:
                     if (target.HasValue)
                     {
-                        Direction = Turn(Direction, target.Value.Center - Position, TurnDegrees(deltaSeconds));
+                        Direction = Spec.VerticalTurnRate.HasValue
+                            ? TurnApart(Direction, target.Value.Center - Position, Degrees(Spec.TurnRate, deltaSeconds), Degrees(Spec.VerticalTurnRate.Value, deltaSeconds))
+                            : Turn(Direction, target.Value.Center - Position, Degrees(Spec.TurnRate, deltaSeconds));
                         _velocity = Direction * Spec.Speed;
                     }
 
@@ -107,12 +126,22 @@ namespace GameKit.Core
                 return;
             }
 
+            if (Age >= Spec.Lifetime && Spec.Then != null)
+            {
+                Stage(Spec.Then);
+                return;
+            }
+
             if (Age >= Spec.Lifetime)
             {
                 // pod は寄りきれなくても消さずにその場で弾けさせる。消すと、近くを通っただけの相手に一度も当たらないため。
                 if (Kind == ShotKind.Pod)
                 {
                     IsBurst = true;
+                }
+                else if (Spec.Linger > 0f)
+                {
+                    BeginLinger();
                 }
                 else
                 {
@@ -144,6 +173,7 @@ namespace GameKit.Core
                 return false;
             }
 
+
             var reach = HitRadius + body.Radius;
             Vector3 onPath;
             if (IsBurst)
@@ -171,7 +201,40 @@ namespace GameKit.Core
         public void Expire()
         {
             IsAlive = false;
+            IsLingering = false;
             _hasLastSegment = false;
+        }
+
+        // 止まる直前の区間の当たりは残さない。刺さった面の向こうへ抜けた区間で当てないため。
+        public void Stick(Vector3 point)
+        {
+            if (!IsAlive || IsLingering)
+            {
+                return;
+            }
+
+            // pod は Linger を見ずに、寿命が尽きた所と同じくその場で弾ける。消すと壁際の相手に一度も当たらないため。
+            if (Kind == ShotKind.Pod)
+            {
+                if (WorldGeometry.IsFinite(point))
+                {
+                    Position = point;
+                    PreviousPosition = point;
+                }
+
+                IsBurst = true;
+                return;
+            }
+
+            if (!(Spec.Linger > 0f) || !WorldGeometry.IsFinite(point))
+            {
+                Expire();
+                return;
+            }
+
+            Position = point;
+            PreviousPosition = point;
+            BeginLinger();
         }
 
         internal static Vector3 UnitOf(Vector3 direction, string paramName)
@@ -186,9 +249,71 @@ namespace GameKit.Core
         }
 
         // 無限大の turnRate に秒を掛けないのは、0 秒の刻みで NaN になり向きが壊れるため。
-        private float TurnDegrees(float deltaSeconds)
+        private static float Degrees(float turnRate, float deltaSeconds)
         {
-            return Spec.TurnsInstantly ? float.PositiveInfinity : Spec.TurnRate * deltaSeconds;
+            return float.IsPositiveInfinity(turnRate) ? float.PositiveInfinity : turnRate * deltaSeconds;
+        }
+
+        private void BeginLinger()
+        {
+            IsLingering = true;
+            LingerRemaining = Spec.Linger;
+            _velocity = Vector3.Zero;
+        }
+
+        // 位置と向きは保ち、速さだけを次の段のものにする。置く弾は止まり、弧は今の向きへ次の段の速さで投げ直す。
+        private void Stage(ShotPatternSpec next)
+        {
+            Spec = next;
+            Age = 0f;
+            _velocity = next.Kind == ShotKind.Placed ? Vector3.Zero : Direction * next.Speed;
+        }
+
+        // 左右と上下を別々の上限で曲げる。真上や真下を向いた弾は左右の角度が決まらないので、目標の左右の角度をそのまま使う。
+        private static Vector3 TurnApart(Vector3 direction, Vector3 toward, float yawDegrees, float pitchDegrees)
+        {
+            var lengthSq = toward.LengthSquared();
+            if (!(lengthSq > 0f))
+            {
+                return direction;
+            }
+
+            var want = toward / (float)Math.Sqrt(lengthSq);
+            var wantYaw = Math.Atan2(want.X, want.Z);
+            var wantPitch = Math.Asin(Math.Max(-1f, Math.Min(1f, want.Y)));
+            var flat = (direction.X * direction.X) + (direction.Z * direction.Z);
+            var yaw = flat > _parallelEpsilon ? Math.Atan2(direction.X, direction.Z) : wantYaw;
+            var pitch = Math.Asin(Math.Max(-1f, Math.Min(1f, direction.Y)));
+            yaw += Clamp(Wrap(wantYaw - yaw), yawDegrees);
+            pitch += Clamp(wantPitch - pitch, pitchDegrees);
+            var cosPitch = Math.Cos(pitch);
+            return Vector3.Normalize(new Vector3((float)(cosPitch * Math.Sin(yaw)), (float)Math.Sin(pitch), (float)(cosPitch * Math.Cos(yaw))));
+        }
+
+        private static double Wrap(double radians)
+        {
+            while (radians > Math.PI)
+            {
+                radians -= 2.0 * Math.PI;
+            }
+
+            while (radians < -Math.PI)
+            {
+                radians += 2.0 * Math.PI;
+            }
+
+            return radians;
+        }
+
+        private static double Clamp(double radians, float maxDegrees)
+        {
+            if (float.IsPositiveInfinity(maxDegrees))
+            {
+                return radians;
+            }
+
+            var max = maxDegrees * (Math.PI / 180.0);
+            return Math.Max(-max, Math.Min(max, radians));
         }
 
         private static Vector3 Turn(Vector3 direction, Vector3 toward, float maxDegrees)

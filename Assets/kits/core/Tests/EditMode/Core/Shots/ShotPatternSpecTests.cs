@@ -92,6 +92,81 @@ namespace GameKit.Core.Tests
             Assert.That(ShotKinds.Steers(ShotKind.Placed), Is.False);
         }
 
+        [Test]
+        public void TheStageAndFiringValuesDefaultToAPlainSingleShot()
+        {
+            var spec = new ShotPatternSpec(ShotKind.Straight);
+
+            Assert.That(spec.VerticalTurnRate, Is.Null);
+            Assert.That(spec.Burst, Is.EqualTo(1));
+            Assert.That(spec.BurstInterval, Is.EqualTo(0f));
+            Assert.That(spec.Yaw, Is.EqualTo(0f));
+            Assert.That(spec.Pitch, Is.EqualTo(0f));
+            Assert.That(spec.Linger, Is.EqualTo(0f));
+            Assert.That(spec.Stun, Is.EqualTo(0f));
+            Assert.That(spec.Knock, Is.EqualTo(0f));
+            Assert.That(spec.Then, Is.Null);
+        }
+
+        [Test]
+        public void BadStageAndFiringValuesAreRefusedByTheirName()
+        {
+            Assert.That(ParamOf(() => new ShotPatternSpec(ShotKind.Homing, turnRate: 90f, verticalTurnRate: -1f)), Is.EqualTo("verticalTurnRate"));
+            Assert.That(ParamOf(() => new ShotPatternSpec(ShotKind.Straight, burst: 0)), Is.EqualTo("burst"));
+            Assert.That(ParamOf(() => new ShotPatternSpec(ShotKind.Straight, burstInterval: -0.1f)), Is.EqualTo("burstInterval"));
+            Assert.That(ParamOf(() => new ShotPatternSpec(ShotKind.Straight, yaw: 181f)), Is.EqualTo("yaw"));
+            Assert.That(ParamOf(() => new ShotPatternSpec(ShotKind.Straight, pitch: -91f)), Is.EqualTo("pitch"));
+            Assert.That(ParamOf(() => new ShotPatternSpec(ShotKind.Straight, linger: -1f)), Is.EqualTo("linger"));
+            Assert.That(ParamOf(() => new ShotPatternSpec(ShotKind.Straight, stun: float.NaN)), Is.EqualTo("stun"));
+            Assert.That(ParamOf(() => new ShotPatternSpec(ShotKind.Straight, knock: float.PositiveInfinity)), Is.EqualTo("knock"));
+        }
+
+        [Test]
+        public void AHomingShotMayTurnOnlyUpAndDown()
+        {
+            var spec = new ShotPatternSpec(ShotKind.Homing, verticalTurnRate: 60f);
+
+            Assert.That(spec.TurnRate, Is.EqualTo(0f));
+            Assert.That(spec.VerticalTurnRate, Is.EqualTo(60f));
+            Assert.That(ParamOf(() => new ShotPatternSpec(ShotKind.Homing, verticalTurnRate: 0f)), Is.EqualTo("turnRate"));
+        }
+
+        [Test]
+        public void OnlyAShotThatDoesNotBurstGoesOnToANextStage()
+        {
+            var next = new ShotPatternSpec(ShotKind.Straight);
+
+            Assert.DoesNotThrow(() => _ = new ShotPatternSpec(ShotKind.Straight, then: next));
+            Assert.DoesNotThrow(() => _ = new ShotPatternSpec(ShotKind.Homing, turnRate: 90f, then: next));
+            Assert.That(Assert.Throws<ArgumentException>(() => _ = new ShotPatternSpec(ShotKind.Arc, gravity: 9f, then: next)).ParamName, Is.EqualTo("then"));
+            Assert.That(Assert.Throws<ArgumentException>(() => _ = new ShotPatternSpec(ShotKind.Pod, then: next)).ParamName, Is.EqualTo("then"));
+            Assert.That(Assert.Throws<ArgumentException>(() => _ = new ShotPatternSpec(ShotKind.Placed, then: next)).ParamName, Is.EqualTo("then"));
+        }
+
+        [Test]
+        public void WithLifetimeKeepsEverythingElse()
+        {
+            var next = new ShotPatternSpec(ShotKind.Straight);
+            var spec = new ShotPatternSpec(
+                ShotKind.Homing, count: 2, spread: 10f, speed: 5f, turnRate: 30f, lifetime: 3f, damage: 7, verticalTurnRate: 15f, burst: 3, burstInterval: 0.1f,
+                yaw: 20f, pitch: 10f, linger: 0.5f, stun: 0.2f, knock: -4f, then: next);
+
+            var copy = spec.WithLifetime(1.25f);
+
+            Assert.That(copy.Lifetime, Is.EqualTo(1.25f));
+            Assert.That(copy.Kind, Is.EqualTo(ShotKind.Homing));
+            Assert.That(copy.Count, Is.EqualTo(2));
+            Assert.That(copy.Damage, Is.EqualTo(7));
+            Assert.That(copy.VerticalTurnRate, Is.EqualTo(15f));
+            Assert.That(copy.Burst, Is.EqualTo(3));
+            Assert.That(copy.Yaw, Is.EqualTo(20f));
+            Assert.That(copy.Pitch, Is.EqualTo(10f));
+            Assert.That(copy.Linger, Is.EqualTo(0.5f));
+            Assert.That(copy.Stun, Is.EqualTo(0.2f));
+            Assert.That(copy.Knock, Is.EqualTo(-4f));
+            Assert.That(copy.Then, Is.SameAs(next));
+        }
+
         private static string ParamOf(Func<ShotPatternSpec> create)
         {
             return Assert.Throws<ArgumentOutOfRangeException>(() => create()).ParamName;

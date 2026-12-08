@@ -15,6 +15,7 @@ namespace GameKit.Core.Tests
         private static readonly int[] _afterEachDelay = { 2, 4, 6 };
         private static readonly int[] _everyFrame = { 0, 1, 2, 3 };
         private static readonly int[] _every48thFrame = { 0, 48, 96 };
+        private static readonly int[] _everyOtherFrame = { 0, 2, 4 };
 
         [Test]
         public void OneShotGoesAlongTheAim()
@@ -255,6 +256,77 @@ namespace GameKit.Core.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => emitter.Tick(-_dt, true, Vector3.Zero, Vector3.UnitZ, new List<Projectile>()));
             Assert.Throws<ArgumentException>(() => emitter.Tick(_dt, true, Vector3.Zero, Vector3.Zero, new List<Projectile>()));
             Assert.Throws<ArgumentNullException>(() => ShotEmitter.DirectionOf(null, Vector3.UnitZ, 0));
+        }
+
+        [Test]
+        public void ABurstLetsOutEachVolleyAfterTheInterval()
+        {
+            var emitter = new ShotEmitter(new ShotPatternSpec(ShotKind.Straight, count: 2, spread: 10f, cooldown: 10f, burst: 3, burstInterval: 2 * _dt), _owner);
+            var spawned = new List<Projectile>();
+            var volleys = new List<int>();
+
+            for (var frame = 0; frame < 8; frame++)
+            {
+                var before = emitter.ReleaseCount;
+                emitter.Tick(_dt, frame == 0, Vector3.Zero, Vector3.UnitZ, spawned);
+                if (emitter.ReleaseCount != before)
+                {
+                    volleys.Add(frame);
+                }
+            }
+
+            Assert.That(volleys, Is.EqualTo(_everyOtherFrame));
+            Assert.That(spawned, Has.Count.EqualTo(6));
+            Assert.That(emitter.IsPending, Is.False);
+            Assert.That(emitter.VolleysLeft, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void ABurstIsPendingUntilItsLastVolley()
+        {
+            var emitter = new ShotEmitter(new ShotPatternSpec(ShotKind.Straight, cooldown: 0f, burst: 2, burstInterval: _dt), _owner);
+            var spawned = new List<Projectile>();
+
+            emitter.Tick(_dt, true, Vector3.Zero, Vector3.UnitZ, spawned);
+
+            Assert.That(emitter.IsPending, Is.True);
+            Assert.That(emitter.IsReady, Is.False, "a new pull waits for the burst to finish");
+            Assert.That(emitter.VolleysLeft, Is.EqualTo(1));
+
+            emitter.Cancel();
+            Assert.That(emitter.VolleysLeft, Is.EqualTo(0));
+            Assert.That(emitter.IsPending, Is.False);
+        }
+
+        [Test]
+        public void LoadChangesTheNextShotButNotWhileOneIsGoingOut()
+        {
+            var ground = new ShotPatternSpec(ShotKind.Straight, cooldown: 1f, delay: _dt);
+            var air = new ShotPatternSpec(ShotKind.Straight, damage: 99, cooldown: 1f);
+            var emitter = new ShotEmitter(ground, _owner);
+            var spawned = new List<Projectile>();
+
+            emitter.Load(air);
+            Assert.That(emitter.Spec, Is.SameAs(air));
+            emitter.Load(ground);
+            emitter.Tick(_dt, true, Vector3.Zero, Vector3.UnitZ, spawned);
+
+            Assert.Throws<InvalidOperationException>(() => emitter.Load(air));
+            Assert.Throws<ArgumentNullException>(() => emitter.Load(null));
+        }
+
+        [Test]
+        public void YawAndPitchTurnTheLaunchAwayFromTheAim()
+        {
+            var right = new ShotPatternSpec(ShotKind.Straight, yaw: 90f);
+            var up = new ShotPatternSpec(ShotKind.Straight, pitch: 90f);
+            var fanned = new ShotPatternSpec(ShotKind.Straight, count: 2, spread: 20f, yaw: 30f);
+
+            AssertNear(ShotEmitter.DirectionOf(right, Vector3.UnitZ, 0), Vector3.UnitX);
+            AssertNear(ShotEmitter.DirectionOf(up, Vector3.UnitZ, 0), Vector3.UnitY);
+            AssertNear(ShotEmitter.DirectionOf(fanned, Vector3.UnitZ, 0), Yawed(20f));
+            AssertNear(ShotEmitter.DirectionOf(fanned, Vector3.UnitZ, 1), Yawed(40f));
+            AssertNear(ShotEmitter.DirectionOf(up, Vector3.UnitY, 0), Vector3.UnitY);
         }
 
         private static List<int> HoldTrigger(ShotEmitter emitter, int frames)
