@@ -24,7 +24,8 @@ namespace GameKit.Core
                     for (var stage = spec.Then; stage != null; stage = stage.Then)
                     {
                         reach += stage.Kind == ShotKind.Placed ? 0f : stage.Speed * stage.Lifetime;
-                        radius = Math.Max(radius, stage.Radius);
+                        // pod の段は BurstRadius の広さで弾けるので、その広さまで届く。
+                        radius = Math.Max(radius, stage.Kind == ShotKind.Pod ? stage.BurstRadius : stage.Radius);
                     }
 
                     return reach + radius;

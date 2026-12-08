@@ -120,12 +120,10 @@ namespace GameKit.Core
 
         public float Speed { get; }
 
-        /// <summary>1 秒に曲がる角度の上限。VerticalTurnRate があれば左右だけの上限。</summary>
         public float TurnRate { get; }
 
         public bool TurnsInstantly => float.IsPositiveInfinity(TurnRate);
 
-        /// <summary>1 秒に上下へ曲がる角度の上限。null なら TurnRate が上下左右をまとめて決める。</summary>
         public float? VerticalTurnRate { get; }
 
         public float Gravity { get; }
@@ -145,31 +143,24 @@ namespace GameKit.Core
 
         public float BurstRadius { get; }
 
-        /// <summary>1 回の引き金で続けて出す回数。1 回ごとに Count 発を出す。</summary>
         public int Burst { get; }
 
-        /// <summary>続けて出す回の間の秒数。</summary>
         public float BurstInterval { get; }
 
-        /// <summary>狙う向きから右へずらして撃ち出す角度。負なら左。</summary>
         public float Yaw { get; }
 
-        /// <summary>狙う向きから上へずらして撃ち出す角度。負なら下。</summary>
         public float Pitch { get; }
 
-        /// <summary>弾が止まったあと (寿命が尽きた所、または Stick で刺さった所)、その場に当たりを残す秒数。0 なら止まった所で消える。</summary>
         public float Linger { get; }
 
-        /// <summary>当てた相手をその場に止める秒数。止め方は使う側が決める。</summary>
+        // 値だけを持つのは、core が相手の動き方を知らず、止め方を使う側に任せるため。
         public float Stun { get; }
 
-        /// <summary>当てた相手を弾の進む向きへ押す速さ。負なら撃ち手の側へ引き寄せる。押し方は使う側が決める。</summary>
+        // 値だけを持つのは、core が相手の動き方を知らず、押し方を使う側に任せるため。
         public float Knock { get; }
 
-        /// <summary>寿命が尽きたあとに続く段。弾は位置と向きを保ったまま、この段の種類・速さ・誘導・大きさ・威力で飛び直す。null なら寿命で消える。</summary>
         public ShotPatternSpec Then { get; }
 
-        /// <summary>寿命だけを替えた写し。続く段もそのまま持つ。</summary>
         public ShotPatternSpec WithLifetime(float lifetime)
         {
             return new ShotPatternSpec(

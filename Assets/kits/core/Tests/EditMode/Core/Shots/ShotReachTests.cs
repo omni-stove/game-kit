@@ -36,6 +36,16 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void AStageThatIsAPodReachesAsWideAsItsBurst()
+        {
+            var pod = new ShotPatternSpec(ShotKind.Pod, speed: 1f, lifetime: 1f, burstRadius: 5f);
+            var first = new ShotPatternSpec(ShotKind.Straight, speed: 10f, lifetime: 0.5f, radius: 0.2f, then: pod);
+
+            // 10 x 0.5 + 1 x 1 + 5
+            Assert.That(ShotReach.Of(first, _muzzle), Is.EqualTo(11f).Within(1e-4f));
+        }
+
+        [Test]
         public void AnArcStopsAtTheFloorOrAtTheEndOfItsLifetime()
         {
             var shortLived = new ShotPatternSpec(ShotKind.Arc, speed: 10f, gravity: 1f, lifetime: 0.5f, radius: 0.25f);
