@@ -38,7 +38,6 @@ namespace GameKit.Core
                 ChallengeCadence.Weekly, WeeklyKeyPrefix + start.ToString(_dateFormat, CultureInfo.InvariantCulture), start, start.AddDays(7));
         }
 
-        // シーズンの合間は null
         public ChallengeSeason SeasonAt(DateTime utcNow)
         {
             var now = ToUtc(utcNow, nameof(utcNow));
@@ -53,7 +52,6 @@ namespace GameKit.Core
             return null;
         }
 
-        // これから始まるシーズンが無ければ null
         public ChallengeSeason NextSeason(DateTime utcNow)
         {
             var now = ToUtc(utcNow, nameof(utcNow));

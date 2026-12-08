@@ -14,11 +14,15 @@ namespace GameKit.Runtime.Tests
         private VolumeApplier _applier;
         private float _volumeBefore;
         private VolumeSettingsStore _store;
+        private VolumeSettings _appliedBefore;
+        private ControlSettings _controlsBefore;
 
         [SetUp]
         public void SetUp()
         {
             _volumeBefore = AudioListener.volume;
+            _appliedBefore = AppliedVolumeSettings.Current;
+            _controlsBefore = AppliedControlSettings.Current;
             _host = new GameObject("VolumeApplierTests");
             _applier = _host.AddComponent<VolumeApplier>();
             _store = new VolumeSettingsStore("GameKit.Tests.VolumeApplier." + Guid.NewGuid().ToString("N"), VolumeSettings.Default);
@@ -28,6 +32,8 @@ namespace GameKit.Runtime.Tests
         public void TearDown()
         {
             Object.DestroyImmediate(_host);
+            AppliedVolumeSettings.Apply(_appliedBefore);
+            AppliedControlSettings.Apply(_controlsBefore);
             AudioListener.volume = _volumeBefore;
             _store.Delete();
         }
@@ -105,6 +111,28 @@ namespace GameKit.Runtime.Tests
             Assert.That(applied, Is.EqualTo(saved));
             Assert.That(_applier.Current, Is.EqualTo(saved));
             Assert.That(AudioListener.volume, Is.EqualTo(0.25f).Within(1e-6f));
+        }
+
+        [Test]
+        public void ApplyMakesTheSettingsTheOnesInEffect()
+        {
+            var settings = VolumeSettings.Default.WithVolume(VolumeChannel.Effects, 35);
+
+            _applier.Apply(settings);
+
+            Assert.That(AppliedVolumeSettings.Current, Is.SameAs(settings));
+            Assert.That(AppliedVolumeSettings.LevelFor(null, VolumeChannel.Effects), Is.EqualTo(0.35f).Within(1e-6f));
+        }
+
+        // 全体の音量は VolumeSettings だけが持つので、感度を変えても入れた音量のまま残る。
+        [Test]
+        public void TheMasterVolumeStaysWhenTheSensitivityChanges()
+        {
+            _applier.Apply(VolumeSettings.Default.WithVolume(VolumeChannel.Master, 30));
+
+            AppliedControlSettings.Apply(AppliedControlSettings.Current.With(ControlValue.MouseSensitivity, 250));
+
+            Assert.That(AudioListener.volume, Is.EqualTo(0.3f).Within(1e-6f));
         }
 
         [Test]

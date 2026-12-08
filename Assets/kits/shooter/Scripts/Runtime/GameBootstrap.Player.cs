@@ -81,6 +81,9 @@ namespace Shooter.Runtime
                 // ルールが None でも付けておくのは、キャンペーンが難易度のルールに差し替えられるようにするため (HealthRegen と同じ)。
                 deathCamera = player.AddComponent<PlayerDeathCamera>();
                 deathCamera.ApplyRules(rules);
+
+                // オンラインのキルカム (NetV2Client) と同じ設定を読み、試合の種類でキルカムの速さが変わらないようにする
+                deathCamera.KillCamSpeed = KitTuning.Replay.KillCamSpeed;
             }
             catch
             {

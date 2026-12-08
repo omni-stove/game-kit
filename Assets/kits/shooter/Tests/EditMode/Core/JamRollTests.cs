@@ -11,9 +11,9 @@ namespace Shooter.Core.Tests
         {
             var roll = new JamRoll(0);
 
-            // 状態 1 → 48271 → 48271^2 mod (2^31 - 1) = 182605794。値は (状態 - 1) の上位 24 ビット / 2^24。
-            Assert.That(roll.Draw(), Is.EqualTo(377f / 16777216f));
-            Assert.That(roll.Draw(), Is.EqualTo(1426607f / 16777216f));
+            // 状態 1 → 48271 → 48271^2 mod (2^31 - 1) = 182605794。値は (状態 - 1) の下位 24 ビット / 2^24。
+            Assert.That(roll.Draw(), Is.EqualTo(48270f / 16777216f));
+            Assert.That(roll.Draw(), Is.EqualTo(14833633f / 16777216f));
         }
 
         [Test]

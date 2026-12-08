@@ -25,7 +25,7 @@ namespace GameKit.Runtime
             {
                 if (_current == null)
                 {
-                    Apply(new ControlSettingsStore(game: _options.Game).Load());
+                    Apply(new ControlSettingsStore(game: _options.Game, defaults: _options.Defaults).Load());
                 }
 
                 return _current;
@@ -41,7 +41,8 @@ namespace GameKit.Runtime
             }
 
             // 形式を渡す前に読んだ設定はゲームの値を持たず、そのまま保存するとゲームの値が初期値で上書きされるので、次に読むときに読み直す。
-            if (!ReferenceEquals(options.Game, _options.Game))
+            // 既定値が変わったときも、前の範囲と既定値で読んだ設定を使い続けないよう読み直す。
+            if (!ReferenceEquals(options.Game, _options.Game) || !ReferenceEquals(options.Defaults, _options.Defaults))
             {
                 _current = null;
             }
@@ -58,7 +59,6 @@ namespace GameKit.Runtime
 
             var previous = _current;
             _current = settings;
-            AudioListener.volume = settings.MasterVolume;
             ApplyGame(settings);
             if (settings.Equals(previous))
             {
@@ -99,7 +99,7 @@ namespace GameKit.Runtime
             }
             catch (Exception e)
             {
-                // 音量はもう入っているので、ゲームの演出が入らなくても Changed の購読者には知らせる。
+                // 設定はもう Current に入っているので、ゲームの演出が入らなくても Changed の購読者には知らせる。
                 Debug.LogError(ControlSettingsLog.ApplyHookThrew(e.Message));
                 Debug.LogException(e);
             }
@@ -112,7 +112,7 @@ namespace GameKit.Runtime
             Changed = null;
         }
 
-        // メニューで設定画面を開く前から、保存した音量で鳴らす。
+        // メニューで設定画面を開く前から、保存した設定で動かす。
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void LoadOnPlay()
         {

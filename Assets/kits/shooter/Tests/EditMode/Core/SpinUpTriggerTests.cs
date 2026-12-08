@@ -103,6 +103,44 @@ namespace Shooter.Core.Tests
             Assert.That(times, Is.EqualTo(_fullRateShotTimes));
         }
 
+        // 0.05 秒の間隔は 30fps の刻み (1/30 秒) で割り切れない。
+        [TestCase(1f / 30f)]
+        [TestCase(1f / 60f)]
+        public void FiresAsManyShotsASecondAtAnyFrameRateOnceSpunUp(float frameSeconds)
+        {
+            var trigger = new SpinUpTrigger(new SpinUpSpec(0.5f, 1f, 0.25f), new AutoTrigger(0.05f));
+            trigger.Press();
+            var spinFrames = 0;
+            while (trigger.Tick(frameSeconds) == 0)
+            {
+                spinFrames++;
+                Assert.That(spinFrames, Is.LessThan(100), "spins up");
+            }
+
+            Assert.That(trigger.SpinFraction, Is.EqualTo(1f));
+
+            // 撃った弾を数えず 1 フレーム後から 1 秒数えるのは、数える範囲の両端が弾を撃つ時刻と重ならないようにするため。
+            var shots = 0;
+            var frames = (int)Math.Round(1f / frameSeconds) + 1;
+            for (var i = 0; i < frames; i++)
+            {
+                shots += trigger.Tick(frameSeconds);
+            }
+
+            Assert.That(shots, Is.EqualTo(20));
+        }
+
+        [Test]
+        public void ALongStepFiresEveryShotThatCameDueInIt()
+        {
+            var trigger = Minigun(startIntervalMultiplier: 1f);
+            SpinFully(trigger);
+
+            Assert.That(trigger.Tick(_fireInterval * 2.5f), Is.EqualTo(2));
+            Assert.That(trigger.Tick(_fireInterval / 4f), Is.EqualTo(0));
+            Assert.That(trigger.Tick(_fireInterval / 4f), Is.EqualTo(1), "the half interval left over from the long step brings this shot forward");
+        }
+
         [Test]
         public void ReleasingSpinsDownAtTheConfiguredSpeed()
         {

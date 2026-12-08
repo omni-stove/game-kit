@@ -63,6 +63,52 @@ namespace GameKit.Runtime.Tests
         }
 
         [Test]
+        public void ANewSaveStartsFromTheDataDefaults()
+        {
+            var store = new ControlSettingsStore(_store.Key, defaults: DataDefaults());
+
+            var loaded = store.Load();
+
+            Assert.That(loaded.FieldOfView, Is.EqualTo(75f));
+            Assert.That(loaded, Is.SameAs(store.Defaults));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test]
+        public void MissingSavedValuesAreFilledFromTheDataDefaults()
+        {
+            var store = new ControlSettingsStore(_store.Key, defaults: DataDefaults());
+            var saved = ControlSettings.Default.With(ControlValue.MouseSensitivity, 150).ToJson().Replace("\"fieldOfView\":60,", string.Empty);
+            PlayerPrefs.SetString(store.Key, saved);
+            LogAssert.Expect(LogType.Warning, new Regex(@"^\[Input\] .*missing 'fieldOfView'"));
+
+            var loaded = store.Load();
+
+            Assert.That(loaded.FieldOfView, Is.EqualTo(75f));
+            Assert.That(loaded.Get(ControlValue.MouseSensitivity), Is.EqualTo(150));
+        }
+
+        [Test]
+        public void SavedValuesAreClampedToTheDataRanges()
+        {
+            var store = new ControlSettingsStore(_store.Key, defaults: DataDefaults());
+            PlayerPrefs.SetString(store.Key, ControlSettings.Default.WithUiScale(150).ToJson());
+            LogAssert.Expect(LogType.Warning, new Regex(@"^\[Input\] .*'uiScale' 150 is outside 90 to 130; using 130"));
+
+            Assert.That(store.Load().UiScale, Is.EqualTo(1.3f));
+        }
+
+        [Test]
+        public void WithAGameFormatTheDataDefaultsCarryTheGameDefaults()
+        {
+            var store = new ControlSettingsStore(_store.Key, TestGameFormat.Instance, DataDefaults());
+
+            Assert.That(store.Defaults.FieldOfView, Is.EqualTo(75f));
+            Assert.That(store.Defaults.Game, Is.EqualTo(new TestGameSettings(TestGameFormat.DefaultLevel)));
+            Assert.That(store.Load(), Is.SameAs(store.Defaults));
+        }
+
+        [Test]
         public void TheLanguageStoreCarriesOverFromTheDefaultKey()
         {
             Assert.That(LanguagePreferenceStore.DefaultLegacyKey, Is.EqualTo(ControlSettingsStore.DefaultKey));
@@ -112,11 +158,11 @@ namespace GameKit.Runtime.Tests
         public void AStoreWithoutTheGameFormatReadsTheCommonValuesAndLeavesTheGameSectionAlone()
         {
             new ControlSettingsStore(_store.Key, TestGameFormat.Instance)
-                .Save(ControlSettings.Default.With(ControlValue.MusicVolume, 20).WithGame(new TestGameSettings(9)));
+                .Save(ControlSettings.Default.With(ControlValue.UiScale, 120).WithGame(new TestGameSettings(9)));
 
             var loaded = _store.Load();
 
-            Assert.That(loaded.Get(ControlValue.MusicVolume), Is.EqualTo(20));
+            Assert.That(loaded.Get(ControlValue.UiScale), Is.EqualTo(120));
             Assert.That(loaded.Game, Is.Null);
             LogAssert.NoUnexpectedReceived();
         }
@@ -124,7 +170,7 @@ namespace GameKit.Runtime.Tests
         [Test]
         public void SaveReplacesTheEarlierValue()
         {
-            _store.Save(ControlSettings.Default.With(ControlValue.EffectsVolume, 10));
+            _store.Save(ControlSettings.Default.With(ControlValue.CameraShakeIntensity, 10));
 
             _store.Save(ControlSettings.Default);
 
@@ -134,7 +180,7 @@ namespace GameKit.Runtime.Tests
         [Test]
         public void DeleteRemovesTheKey()
         {
-            _store.Save(ControlSettings.Default.With(ControlValue.EffectsVolume, 10));
+            _store.Save(ControlSettings.Default.With(ControlValue.CameraShakeIntensity, 10));
 
             _store.Delete();
 
@@ -237,8 +283,11 @@ namespace GameKit.Runtime.Tests
             var loaded = _store.Load();
             _store.Save(loaded);
 
-            Assert.That(loaded, Is.EqualTo(ControlSettings.Default.WithPalette(ColorPalette.RedGreen).With(ControlValue.MasterVolume, 30)));
-            Assert.That(PlayerPrefs.GetString(_store.Key), Does.Contain("\"version\":17").And.Not.Contain("language"));
+            Assert.That(loaded, Is.EqualTo(ControlSettings.Default.WithPalette(ColorPalette.RedGreen)));
+            Assert.That(
+                PlayerPrefs.GetString(_store.Key),
+                Does.Contain("\"version\":17").And.Not.Contain("language").And.Not.Contain("masterVolume"),
+                "the volume is kept only by VolumeSettings, so the old volume is dropped too");
             LogAssert.NoUnexpectedReceived();
         }
 
@@ -310,6 +359,15 @@ namespace GameKit.Runtime.Tests
             {
                 return Level;
             }
+        }
+
+        private static ControlSettings DataDefaults()
+        {
+            var defaults = ControlSettings.DefaultsFromJson(
+                "{\"fieldOfView\":{\"default\":75},\"uiScale\":{\"min\":90,\"max\":130}}",
+                out var problems);
+            Assert.That(problems, Is.Empty);
+            return defaults;
         }
 
         // 版 3 から版 14 までは根に "legacyLevel" を書いていた、という体のゲームの形式。

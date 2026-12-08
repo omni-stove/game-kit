@@ -38,12 +38,10 @@ namespace Shooter.Protocol
         // 復帰を待っていなければ null。端数の秒で送らないのは RespawnSeconds と同じく毎 tick 差分に載せないため。
         public int? RedeploySeconds { get; set; }
 
-        // 0〜1。待っている脱出地点が無ければ 0
         public float ExtractionProgress { get; set; }
 
         public bool HasExtractionPoint { get; set; }
 
-        // 脱出地点の物 (ObjectiveItemSnapshot.ItemId)
         public int ExtractionPointId { get; set; }
 
         // ルールで Off なら null。ほかの人の残りは見せないので、人ごとの行 (PlayerSnapshot) に載せず持ち主にだけ送る。

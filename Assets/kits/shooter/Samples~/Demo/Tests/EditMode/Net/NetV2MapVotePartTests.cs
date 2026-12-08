@@ -209,6 +209,22 @@ namespace Shooter.Net.Tests
         }
 
         [Test]
+        public void AMapChangedWithoutAVoteIsToldTheSameWayAsADecision()
+        {
+            var decided = new List<string>();
+            var part = new NetV2MapVotePart(Send, _logs.Add, decided.Add);
+            part.Handle(State(10f, MapVoteStateMessage.NotChosen, ("NetArena02", 0)));
+
+            Assert.That(part.Handle(new MapVoteStateMessage { ChangedMapId = "NetTest" }), Is.True);
+            part.Handle(new MapVoteStateMessage());
+            part.Dispose();
+
+            Assert.That(decided, Is.EqualTo(new[] { "", "NetTest", "" }));
+            Assert.That(GameSignals.MapVote.HasValue, Is.False, "a changed map closes the vote shown before");
+            Assert.That(GameSignals.MapVoteSender.HasValue, Is.False);
+        }
+
+        [Test]
         public void RefusesANullSend()
         {
             Assert.Throws<ArgumentNullException>(() => new NetV2MapVotePart(null));

@@ -177,16 +177,12 @@ namespace GameKit.Core
 
         public PaletteColor Highlight { get; }
 
-        // 爆弾 (運ばれている・落ちている) と、まだ爆弾の無い設置場所。
         public PaletteColor Objective { get; }
 
-        // 設置された爆弾・爆弾の置かれた設置場所・縮む円の境界。
         public PaletteColor Danger { get; }
 
-        // 両チームが中にいて取り合いになっている拠点。
         public PaletteColor Contested { get; }
 
-        // 解除された爆弾。
         public PaletteColor Safe { get; }
 
         public bool UsesMarks { get; }

@@ -4,11 +4,11 @@ using GameKit.Core;
 using UnityEngine;
 using UnityPing = UnityEngine.Ping;
 
-namespace Shooter.NetV2
+namespace GameKit.Runtime
 {
     // サーバーに手を入れずに測れるよう、UDP の試合の口ではなく ICMP の echo (UnityEngine.Ping) で往復を測る。
     // ICMP を落とすサーバーは測れず、期限で null を返す。
-    public sealed class NetV2ServerPinger : IServerPinger
+    public sealed class IcmpServerPinger : IServerPinger
     {
         private readonly float _timeoutSeconds;
         private readonly Func<float> _clock;
@@ -16,18 +16,18 @@ namespace Shooter.NetV2
         private int _epoch;
         private bool _disposed;
 
-        public NetV2ServerPinger()
+        public IcmpServerPinger()
             : this(LobbySearchSpec.Default)
         {
         }
 
         // 待つ長さはデータ (LobbySearchSpec) の値を受け取る
-        public NetV2ServerPinger(LobbySearchSpec search)
+        public IcmpServerPinger(LobbySearchSpec search)
             : this((search ?? throw new ArgumentNullException(nameof(search))).ServerPingTimeoutSeconds, () => Time.unscaledTime)
         {
         }
 
-        public NetV2ServerPinger(float timeoutSeconds, Func<float> clock)
+        public IcmpServerPinger(float timeoutSeconds, Func<float> clock)
         {
             if (!(timeoutSeconds > 0f) || float.IsInfinity(timeoutSeconds))
             {
@@ -49,7 +49,7 @@ namespace Shooter.NetV2
 
             if (_disposed)
             {
-                throw new ObjectDisposedException(nameof(NetV2ServerPinger));
+                throw new ObjectDisposedException(nameof(IcmpServerPinger));
             }
 
             UnityPing ping = null;

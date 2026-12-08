@@ -44,16 +44,18 @@ namespace Rts.Core.Tests
             Assert.That(movement.ProgressStep, Is.EqualTo(MovementSpec.DefaultProgressStep));
             Assert.That(movement.ApproachCells, Is.EqualTo(MovementSpec.DefaultApproachCells));
             Assert.That(movement.SlotSearchRadius, Is.EqualTo(MovementSpec.DefaultSlotSearchRadius));
+            Assert.That(movement.DirectRange, Is.EqualTo(MovementSpec.DefaultDirectRange));
         }
 
         [Test]
         public void ThePathingValuesAreReadFromTheData()
         {
-            var movement = MovementJson.Parse(Json.Of("{ 'progressStep': 0.05, 'approachCells': 5, 'slotSearchRadius': 0 }"), _source);
+            var movement = MovementJson.Parse(Json.Of("{ 'progressStep': 0.05, 'approachCells': 5, 'slotSearchRadius': 0, 'directRange': 4.5 }"), _source);
 
             Assert.That(movement.ProgressStep, Is.EqualTo(0.05f));
             Assert.That(movement.ApproachCells, Is.EqualTo(5));
             Assert.That(movement.SlotSearchRadius, Is.EqualTo(0));
+            Assert.That(movement.DirectRange, Is.EqualTo(4.5f));
         }
 
         [Test]
@@ -67,6 +69,7 @@ namespace Rts.Core.Tests
             Assert.That(movement.ApproachCells, Is.EqualTo(expected.ApproachCells));
             Assert.That(movement.SlotSearchRadius, Is.EqualTo(expected.SlotSearchRadius));
             Assert.That(movement.MaxUnits, Is.EqualTo(expected.MaxUnits));
+            Assert.That(movement.DirectRange, Is.EqualTo(expected.DirectRange));
         }
 
         [TestCase("{ 'formations': [ { 'id': 'cluster', 'shape': 'triangle' } ] }", "formations[0].shape")]
@@ -80,6 +83,7 @@ namespace Rts.Core.Tests
         [TestCase("{ 'progressStep': -0.1 }", "progressStep")]
         [TestCase("{ 'approachCells': 0 }", "approachCells")]
         [TestCase("{ 'slotSearchRadius': -1 }", "slotSearchRadius")]
+        [TestCase("{ 'directRange': -1 }", "directRange")]
         [TestCase("{ 'speed': 1 }", "speed")]
         public void ABadValueIsRefusedAtItsItem(string text, string item)
         {

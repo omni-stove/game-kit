@@ -197,7 +197,6 @@ namespace GameKit.Core
 
         public IReadOnlyDictionary<CosmeticKind, string> Cosmetics => CosmeticMap(_cosmetics);
 
-        // 着けていなければ null
         public string EquippedCosmetic(CosmeticKind kind)
         {
             return _cosmetics[CosmeticIndex(kind)];

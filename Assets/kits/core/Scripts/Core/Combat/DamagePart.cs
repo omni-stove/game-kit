@@ -6,10 +6,9 @@ namespace GameKit.Core
     {
         public const float DefaultMultiplier = 1f;
 
-        // 0 は壊れない部位を表す。
+        // 既定を壊れない部位 (0) にするのは、倍率だけを書いた部位が知らないうちに壊れるようにならないため。
         public const int DefaultDurability = 0;
 
-        // brokenMultiplier を書かなければ、壊れた後も multiplier のまま効く。
         public DamagePart(string id, float multiplier = DefaultMultiplier, int durability = DefaultDurability, float? brokenMultiplier = null)
         {
             Id = SpecLists.Id(id, nameof(id));

@@ -7,8 +7,8 @@ namespace GameKit.Core.Tests
     public sealed class ControlSettingsTests
     {
         private const string _defaults =
-            "{'version':17,'mouseSensitivity':100,'gamepadSensitivity':100,'fieldOfView':60,'masterVolume':100,'effectsVolume':100," +
-            "'cameraShake':100,'stickDeadzone':125,'rumbleStrength':100,'uiScale':100,'musicVolume':100," +
+            "{'version':17,'mouseSensitivity':100,'gamepadSensitivity':100,'fieldOfView':60," +
+            "'cameraShake':100,'stickDeadzone':125,'rumbleStrength':100,'uiScale':100," +
             "'invertLookY':false,'rumble':true,'gyro':false,'gyroSensitivity':100,'invertGyroY':false," +
             "'showNetStats':false,'colorPalette':'standard','showSubtitles':false,'quickMatchRegion':'auto','telemetryConsent':false," +
             "'accessibility':{'subtitleSize':100,'subtitleBackground':60,'textScale':100,'reducedMotionScale':25," +
@@ -22,16 +22,13 @@ namespace GameKit.Core.Tests
             "'gyro':true,'gyroSensitivity':150,'invertGyroY':true,'uiScale':120,'musicVolume':70}";
 
         [Test]
-        public void DefaultsKeepTheViewAndTheSoundAsTheyWereBeforeSettings()
+        public void DefaultsKeepTheViewAsItWasBeforeSettings()
         {
             var settings = ControlSettings.Default;
 
             Assert.That(settings.LookSensitivity(InputDeviceKind.KeyboardMouse), Is.EqualTo(1f));
             Assert.That(settings.LookSensitivity(InputDeviceKind.Gamepad), Is.EqualTo(1f));
             Assert.That(settings.FieldOfView, Is.EqualTo(60f));
-            Assert.That(settings.MasterVolume, Is.EqualTo(1f));
-            Assert.That(settings.EffectsVolume, Is.EqualTo(1f));
-            Assert.That(settings.MusicVolume, Is.EqualTo(1f));
             Assert.That(settings.CameraShakeIntensity, Is.EqualTo(1f));
             Assert.That(settings.UiScale, Is.EqualTo(1f));
             Assert.That(settings.StickDeadzone, Is.EqualTo(0.125f));
@@ -53,13 +50,10 @@ namespace GameKit.Core.Tests
         [TestCase(ControlValue.MouseSensitivity, 10, 500, 100)]
         [TestCase(ControlValue.GamepadSensitivity, 10, 500, 100)]
         [TestCase(ControlValue.FieldOfView, 60, 90, 60)]
-        [TestCase(ControlValue.MasterVolume, 0, 100, 100)]
-        [TestCase(ControlValue.EffectsVolume, 0, 100, 100)]
         [TestCase(ControlValue.CameraShakeIntensity, 0, 100, 100)]
         [TestCase(ControlValue.StickDeadzone, 0, 500, 125)]
         [TestCase(ControlValue.RumbleStrength, 0, 100, 100)]
         [TestCase(ControlValue.UiScale, 80, 150, 100)]
-        [TestCase(ControlValue.MusicVolume, 0, 100, 100)]
         public void ValueRangesAndDefaults(ControlValue value, int min, int max, int expectedDefault)
         {
             var range = ControlSettings.RangeOf(value);
@@ -100,7 +94,7 @@ namespace GameKit.Core.Tests
         [Test]
         public void WithTheSameValueReturnsTheSameSettings()
         {
-            Assert.That(ControlSettings.Default.With(ControlValue.MasterVolume, 100), Is.SameAs(ControlSettings.Default));
+            Assert.That(ControlSettings.Default.With(ControlValue.CameraShakeIntensity, 100), Is.SameAs(ControlSettings.Default));
             Assert.That(ControlSettings.Default.WithShowSubtitles(false), Is.SameAs(ControlSettings.Default));
             Assert.That(ControlSettings.Default.WithGame(null), Is.SameAs(ControlSettings.Default));
         }
@@ -109,17 +103,156 @@ namespace GameKit.Core.Tests
         [TestCase(ControlValue.MouseSensitivity, 501)]
         [TestCase(ControlValue.FieldOfView, 59)]
         [TestCase(ControlValue.FieldOfView, 91)]
-        [TestCase(ControlValue.MasterVolume, -1)]
-        [TestCase(ControlValue.EffectsVolume, 101)]
+        [TestCase(ControlValue.CameraShakeIntensity, -1)]
+        [TestCase(ControlValue.CameraShakeIntensity, 101)]
         [TestCase(ControlValue.StickDeadzone, 501)]
         [TestCase(ControlValue.RumbleStrength, 101)]
         [TestCase(ControlValue.UiScale, 79)]
-        [TestCase(ControlValue.MusicVolume, 101)]
         public void WithValueRejectsValuesOutsideTheRange(ControlValue value, int amount)
         {
             var thrown = Assert.Throws<ArgumentOutOfRangeException>(() => ControlSettings.Default.With(value, amount));
 
             Assert.That(thrown.Message, Does.Contain("must be between"));
+        }
+
+        [Test]
+        public void DataDefaultsChangeTheRangesAndDefaultsOfTheirValues()
+        {
+            var defaults = ControlSettings.DefaultsFromJson(
+                Json("{'fieldOfView':{'default':75},'uiScale':{'min':90,'max':130,'default':110}," +
+                     "'mouseSensitivity':{'min':20,'max':300,'default':150},'stickDeadzone':{'max':300,'default':200}," +
+                     "'gyroSensitivity':{'min':50,'max':200,'default':80}}"),
+                out var problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(defaults.FieldOfView, Is.EqualTo(75f));
+            Assert.That(defaults.Range(ControlValue.FieldOfView), Is.EqualTo(new ControlValueRange(60, 90, 75)));
+            Assert.That(defaults.UiScale, Is.EqualTo(1.1f));
+            Assert.That(defaults.Range(ControlValue.UiScale), Is.EqualTo(new ControlValueRange(90, 130, 110)));
+            Assert.That(defaults.Get(ControlValue.MouseSensitivity), Is.EqualTo(150));
+            Assert.That(defaults.Range(ControlValue.MouseSensitivity), Is.EqualTo(new ControlValueRange(20, 300, 150)));
+            Assert.That(defaults.StickDeadzone, Is.EqualTo(0.2f));
+            Assert.That(defaults.Range(ControlValue.StickDeadzone), Is.EqualTo(new ControlValueRange(0, 300, 200)));
+            Assert.That(defaults.GyroSensitivityPercent, Is.EqualTo(80));
+            Assert.That(defaults.GyroRange, Is.EqualTo(new ControlValueRange(50, 200, 80)));
+            Assert.That(defaults.Get(ControlValue.GamepadSensitivity), Is.EqualTo(100), "values the data leaves out keep the kit defaults");
+            Assert.That(defaults.Range(ControlValue.GamepadSensitivity), Is.EqualTo(ControlSettings.RangeOf(ControlValue.GamepadSensitivity)));
+            Assert.That(defaults.GyroEnabled, Is.False);
+            Assert.That(defaults.Game, Is.Null);
+            Assert.That(ControlSettings.Default.FieldOfView, Is.EqualTo(60f), "the kit defaults are not changed");
+            Assert.That(ControlSettings.RangeOf(ControlValue.UiScale), Is.EqualTo(new ControlValueRange(80, 150, 100)));
+        }
+
+        [Test]
+        public void EmptyDataDefaultsAreTheKitDefaults()
+        {
+            var defaults = ControlSettings.DefaultsFromJson("{}", out var problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(defaults, Is.EqualTo(ControlSettings.Default));
+            foreach (var value in ControlSettings.Values)
+            {
+                Assert.That(defaults.Range(value), Is.EqualTo(ControlSettings.RangeOf(value)), value.ToString());
+            }
+
+            Assert.That(defaults.GyroRange, Is.EqualTo(ControlSettings.GyroSensitivityRange));
+        }
+
+        [Test]
+        public void BrokenDataDefaultsKeepTheKitRangesAndSayWhy()
+        {
+            var defaults = ControlSettings.DefaultsFromJson(
+                Json("{'fieldOfView':{'default':95},'uiScale':{'min':'big'},'stickDeadzone':3,'rumbleStrength':{'max':50,'step':5},'zoom':{}}"),
+                out var problems);
+
+            Assert.That(
+                problems,
+                Is.EqualTo(Problems(
+                    "ignored unknown key 'zoom'",
+                    "'fieldOfView' needs min <= default <= max but was 60, 95, 90; using 60, 60, 90",
+                    "'stickDeadzone' must be an object but was 3",
+                    "ignored unknown key 'rumbleStrength.step'",
+                    "'rumbleStrength' needs min <= default <= max but was 0, 100, 50; using 0, 100, 100",
+                    "'uiScale.min' must be an integer but was \"big\"; using the built-in range")));
+            Assert.That(defaults, Is.EqualTo(ControlSettings.Default));
+            Assert.That(defaults.Range(ControlValue.FieldOfView), Is.EqualTo(ControlSettings.RangeOf(ControlValue.FieldOfView)));
+        }
+
+        [Test]
+        public void UnreadableDataDefaultsAreTheKitDefaults()
+        {
+            Assert.That(ControlSettings.DefaultsFromJson("{", out var broken), Is.SameAs(ControlSettings.Default));
+            Assert.That(broken, Has.Count.EqualTo(1));
+            Assert.That(ControlSettings.DefaultsFromJson("[]", out var notObject), Is.SameAs(ControlSettings.Default));
+            Assert.That(notObject, Is.EqualTo(Problems("the root must be an object")));
+            Assert.Throws<ArgumentNullException>(() => ControlSettings.DefaultsFromJson(null, out _));
+        }
+
+        [Test]
+        public void SettingsFromDataDefaultsCheckValuesAgainstTheDataRanges()
+        {
+            var defaults = ControlSettings.DefaultsFromJson(
+                Json("{'uiScale':{'min':90,'max':130},'gyroSensitivity':{'max':200}}"), out _);
+
+            Assert.That(defaults.WithUiScale(130).UiScale, Is.EqualTo(1.3f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => defaults.WithUiScale(140));
+            Assert.Throws<ArgumentOutOfRangeException>(() => defaults.WithUiScale(85));
+            Assert.Throws<ArgumentOutOfRangeException>(() => defaults.WithGyroSensitivity(250));
+            Assert.That(defaults.WithUiScale(120).Range(ControlValue.UiScale), Is.EqualTo(new ControlValueRange(90, 130, 100)));
+            Assert.That(ControlSettings.Default.WithUiScale(140).UiScale, Is.EqualTo(1.4f), "the kit defaults keep the kit range");
+        }
+
+        [Test]
+        public void ReadingWithDataDefaultsFillsMissingValuesFromThem()
+        {
+            var defaults = ControlSettings.DefaultsFromJson(Json("{'fieldOfView':{'default':75},'gyroSensitivity':{'default':120}}"), out _);
+            var saved = Json(
+                "{'version':17,'mouseSensitivity':150,'gamepadSensitivity':100," +
+                "'cameraShake':100,'stickDeadzone':125,'rumbleStrength':100,'uiScale':100," +
+                "'invertLookY':false,'rumble':true,'gyro':false,'invertGyroY':false," +
+                "'showNetStats':false,'colorPalette':'standard','showSubtitles':false,'quickMatchRegion':'auto','telemetryConsent':false," +
+                "'accessibility':{'subtitleSize':100,'subtitleBackground':60,'textScale':100,'reducedMotionScale':25," +
+                "'reduceMotion':false,'holdModes':{},'colorVision':'none'}}");
+
+            var settings = ControlSettings.FromJson(saved, defaults, null, out var problems);
+
+            Assert.That(problems, Is.EqualTo(Problems("missing 'fieldOfView'", "missing 'gyroSensitivity'")));
+            Assert.That(settings.FieldOfView, Is.EqualTo(75f));
+            Assert.That(settings.GyroSensitivityPercent, Is.EqualTo(120));
+            Assert.That(settings.Get(ControlValue.MouseSensitivity), Is.EqualTo(150));
+            Assert.That(settings.Range(ControlValue.FieldOfView), Is.EqualTo(new ControlValueRange(60, 90, 75)));
+        }
+
+        [Test]
+        public void ReadingWithDataDefaultsClampsToTheDataRanges()
+        {
+            var defaults = ControlSettings.DefaultsFromJson(Json("{'fieldOfView':{'min':70,'max':80,'default':75}}"), out _);
+
+            var settings = ControlSettings.FromJson(Json(_defaults.Replace("'fieldOfView':60", "'fieldOfView':90")), defaults, null, out var problems);
+
+            Assert.That(problems, Is.EqualTo(Problems("'fieldOfView' 90 is outside 70 to 80; using 80")));
+            Assert.That(settings.FieldOfView, Is.EqualTo(80f));
+        }
+
+        [Test]
+        public void UnreadableSavesFallBackToTheDataDefaults()
+        {
+            var defaults = ControlSettings.DefaultsFromJson(Json("{'fieldOfView':{'default':75}}"), out _);
+
+            Assert.That(ControlSettings.FromJson("{", defaults, null, out _), Is.SameAs(defaults));
+            Assert.That(ControlSettings.FromJson("{}", defaults, null, out _).FieldOfView, Is.EqualTo(75f));
+            Assert.Throws<ArgumentNullException>(() => ControlSettings.FromJson("{}", null, null, out _));
+        }
+
+        [Test]
+        public void ReadingWithAGameFormatAddsTheGameDefaultsToTheDataDefaults()
+        {
+            var defaults = ControlSettings.DefaultsFromJson(Json("{'fieldOfView':{'default':75}}"), out _);
+
+            var settings = ControlSettings.FromJson("{", defaults, TestGameControlSettingsFormat.Instance, out _);
+
+            Assert.That(settings.FieldOfView, Is.EqualTo(75f));
+            Assert.That(settings.Game, Is.EqualTo(TestGameControlSettingsFormat.Instance.Defaults));
         }
 
         [Test]
@@ -164,13 +297,10 @@ namespace GameKit.Core.Tests
                 .With(ControlValue.MouseSensitivity, 250)
                 .With(ControlValue.GamepadSensitivity, 40)
                 .With(ControlValue.FieldOfView, 90)
-                .With(ControlValue.MasterVolume, 0)
-                .With(ControlValue.EffectsVolume, 55)
                 .With(ControlValue.CameraShakeIntensity, 10)
                 .WithStickDeadzone(300)
                 .WithRumbleStrength(20)
                 .WithUiScale(150)
-                .WithMusicVolume(5)
                 .WithInvertLookY(true)
                 .WithRumbleEnabled(false)
                 .WithGyroEnabled(true)
@@ -217,12 +347,12 @@ namespace GameKit.Core.Tests
         [Test]
         public void WithoutTheGameFormatTheGameSectionIsSkippedSilently()
         {
-            var json = ControlSettings.Default.WithMusicVolume(30).WithGame(new TestGameControlSettings(2)).ToJson();
+            var json = ControlSettings.Default.WithUiScale(90).WithGame(new TestGameControlSettings(2)).ToJson();
 
             var loaded = ControlSettings.FromJson(json, out var problems);
 
             Assert.That(problems, Is.Empty);
-            Assert.That(loaded, Is.EqualTo(ControlSettings.Default.WithMusicVolume(30)));
+            Assert.That(loaded, Is.EqualTo(ControlSettings.Default.WithUiScale(90)));
             Assert.That(loaded.Game, Is.Null);
         }
 
@@ -269,9 +399,6 @@ namespace GameKit.Core.Tests
             Assert.That(loaded.LookSensitivity(InputDeviceKind.KeyboardMouse), Is.EqualTo(1.5f));
             Assert.That(loaded.LookSensitivity(InputDeviceKind.Gamepad), Is.EqualTo(0.8f));
             Assert.That(loaded.FieldOfView, Is.EqualTo(75f));
-            Assert.That(loaded.MasterVolume, Is.EqualTo(0.4f));
-            Assert.That(loaded.EffectsVolume, Is.Zero);
-            Assert.That(loaded.MusicVolume, Is.EqualTo(0.7f));
             Assert.That(loaded.CameraShakeIntensity, Is.EqualTo(0.3f));
             Assert.That(loaded.InvertLookY, Is.True);
             Assert.That(loaded.StickDeadzone, Is.EqualTo(0.2f));
@@ -360,9 +487,20 @@ namespace GameKit.Core.Tests
             Assert.That(loaded.Get(ControlValue.MouseSensitivity), Is.EqualTo(150));
             Assert.That(loaded.Get(ControlValue.GamepadSensitivity), Is.EqualTo(80));
             Assert.That(loaded.FieldOfView, Is.EqualTo(75f));
-            Assert.That(loaded.Get(ControlValue.MasterVolume), Is.EqualTo(40));
-            Assert.That(loaded.Get(ControlValue.EffectsVolume), Is.Zero);
             Assert.That(loaded.Get(ControlValue.CameraShakeIntensity), Is.EqualTo(100), "written from version 7");
+        }
+
+        // 音量は VolumeSettings だけが持つので、古い保存にある音量は読まずに捨て、知らないキーとしても知らせない。
+        [Test]
+        public void TheVolumesOfAnOldSaveAreSkippedWithoutProblems()
+        {
+            var json = Json(WithRootEntry(",'masterVolume':30,'effectsVolume':0,'musicVolume':70"));
+
+            var loaded = ControlSettings.FromJson(json, out var problems);
+
+            Assert.That(problems, Is.Empty);
+            Assert.That(loaded, Is.EqualTo(ControlSettings.Default));
+            Assert.That(loaded.ToJson(), Does.Not.Contain("Volume"));
         }
 
         [TestCase(6)]
@@ -454,16 +592,16 @@ namespace GameKit.Core.Tests
         [TestCase("'gyroSensitivity':100", "'gyroSensitivity':null", "'gyroSensitivity' must be an integer but was null")]
         public void ABrokenEntryFallsBackOnlyForThatEntry(string from, string to, string reported)
         {
-            var json = Json(_defaults.Replace("'musicVolume':100", "'musicVolume':30").Replace(from, to));
+            var json = Json(_defaults.Replace("'uiScale':100", "'uiScale':90").Replace(from, to));
 
             var loaded = ControlSettings.FromJson(json, out var problems);
 
             Assert.That(problems, Is.EqualTo(Problems(reported)));
-            Assert.That(loaded, Is.EqualTo(ControlSettings.Default.WithMusicVolume(30)));
+            Assert.That(loaded, Is.EqualTo(ControlSettings.Default.WithUiScale(90)));
         }
 
         [TestCase("'fieldOfView':60", "'fieldOfView':120", ControlValue.FieldOfView, 90)]
-        [TestCase("'masterVolume':100", "'masterVolume':-5", ControlValue.MasterVolume, 0)]
+        [TestCase("'cameraShake':100", "'cameraShake':-5", ControlValue.CameraShakeIntensity, 0)]
         [TestCase("'uiScale':100", "'uiScale':10", ControlValue.UiScale, 80)]
         [TestCase("'mouseSensitivity':100", "'mouseSensitivity':99999999999", ControlValue.MouseSensitivity, 500)]
         public void AValueOutsideTheRangeIsClampedAndReported(string from, string to, ControlValue value, int expected)

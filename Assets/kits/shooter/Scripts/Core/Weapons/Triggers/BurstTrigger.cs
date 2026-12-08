@@ -43,8 +43,6 @@ namespace Shooter.Core
         }
 
         // 連射の間は内側の時間を止める。内側の FireInterval の待ちを、最後の弾を撃った後から数えるため。
-        // 1 回の Tick で出すのは 1 発までにし、撃った Tick の余りも次弾の待ちに持ち越さない。
-        // Weapon は撃ったフレームから間隔を丸ごと数え直すので、同じフレームの 2 発目や、余りの分だけ早く出した次弾は弾かれるため。
         public int Tick(float deltaSeconds)
         {
             SpecGuard.NonNegativeFinite(deltaSeconds, nameof(deltaSeconds));
@@ -53,21 +51,15 @@ namespace Shooter.Core
                 return StartBursts(_inner.Tick(deltaSeconds));
             }
 
-            if (deltaSeconds < _untilNextRound)
+            _untilNextRound -= deltaSeconds;
+            var shots = 0;
+            while (IsFiringBurst && _untilNextRound <= 0f)
             {
-                _untilNextRound -= deltaSeconds;
-                return 0;
-            }
+                shots++;
+                _roundsLeft--;
 
-            _untilNextRound = Spec.RoundIntervalSeconds;
-            var shots = 1;
-            _roundsLeft--;
-
-            // 間隔 0 なら Weapon も同じフレームに続けて撃てるので、残りをまとめて出す。
-            if (Spec.RoundIntervalSeconds == 0f)
-            {
-                shots += _roundsLeft;
-                _roundsLeft = 0;
+                // 間隔いっぱいに戻すと、フレームの長さが間隔で割り切れない分だけ毎発遅れ、フレームレートが低いほど連射が遅くなる。
+                _untilNextRound += Spec.RoundIntervalSeconds;
             }
 
             return IsFiringBurst ? shots : shots + StartBursts(_inner.Tick(0f));

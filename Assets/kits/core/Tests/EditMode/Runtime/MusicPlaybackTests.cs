@@ -15,7 +15,7 @@ namespace GameKit.Runtime.Tests
         private const float CatalogVolume = 0.5f;
 
         private readonly List<Object> _created = new List<Object>();
-        private ControlSettings _appliedBefore;
+        private VolumeSettings _appliedBefore;
         private MusicCatalog _catalog;
         private AudioClip _menu;
         private AudioClip _match;
@@ -27,8 +27,8 @@ namespace GameKit.Runtime.Tests
         [SetUp]
         public void SetUp()
         {
-            _appliedBefore = AppliedControlSettings.Current;
-            AppliedControlSettings.Apply(ControlSettings.Default);
+            _appliedBefore = AppliedVolumeSettings.Current;
+            AppliedVolumeSettings.Apply(VolumeSettings.Default);
 
             _menu = Clip("Menu");
             _match = Clip("Match");
@@ -54,7 +54,7 @@ namespace GameKit.Runtime.Tests
         public void TearDown()
         {
             _playback.Detach();
-            AppliedControlSettings.Apply(_appliedBefore);
+            AppliedVolumeSettings.Apply(_appliedBefore);
             foreach (var created in _created)
             {
                 if (created != null)
@@ -184,25 +184,27 @@ namespace GameKit.Runtime.Tests
         {
             PlayUntilSteady(MusicCue.Menu);
 
-            AppliedControlSettings.Apply(ControlSettings.Default.WithMusicVolume(40));
+            AppliedVolumeSettings.Apply(VolumeSettings.Default.WithVolume(VolumeChannel.Music, 40));
             Assert.That(_playback.Source.volume, Is.EqualTo(CatalogVolume * 0.4f).Within(1e-5f));
 
-            AppliedControlSettings.Apply(ControlSettings.Default.WithMusicVolume(0));
+            AppliedVolumeSettings.Apply(VolumeSettings.Default.WithVolume(VolumeChannel.Music, 0));
             Assert.That(_playback.Source.volume, Is.EqualTo(0f));
 
-            AppliedControlSettings.Apply(ControlSettings.Default.With(ControlValue.EffectsVolume, 0));
+            AppliedVolumeSettings.Apply(VolumeSettings.Default.WithMuted(VolumeChannel.Music, true));
+            Assert.That(_playback.Source.volume, Is.EqualTo(0f), "a muted music channel is silent");
+
+            AppliedVolumeSettings.Apply(VolumeSettings.Default.WithVolume(VolumeChannel.Effects, 0));
             Assert.That(_playback.Source.volume, Is.EqualTo(CatalogVolume).Within(1e-5f), "the effects volume does not touch the music");
         }
 
-        // 全体の音量は AudioListener が掛けるので、曲の音量には二重に掛けない
+        // 全体の音量は VolumeApplier が AudioListener か AudioMixer に掛けるので、曲の音量には二重に掛けない
         [Test]
-        public void TheMasterVolumeIsLeftToTheListener()
+        public void TheMasterVolumeIsLeftToTheVolumeApplier()
         {
             PlayUntilSteady(MusicCue.Menu);
 
-            AppliedControlSettings.Apply(ControlSettings.Default.With(ControlValue.MasterVolume, 50).WithMusicVolume(80));
+            AppliedVolumeSettings.Apply(VolumeSettings.Default.WithVolume(VolumeChannel.Master, 50).WithVolume(VolumeChannel.Music, 80));
 
-            Assert.That(AudioListener.volume, Is.EqualTo(0.5f).Within(1e-5f));
             Assert.That(_playback.Source.volume, Is.EqualTo(CatalogVolume * 0.8f).Within(1e-5f));
         }
 
@@ -212,7 +214,7 @@ namespace GameKit.Runtime.Tests
             PlayUntilSteady(MusicCue.Menu);
             _playback.Detach();
 
-            AppliedControlSettings.Apply(ControlSettings.Default.WithMusicVolume(40));
+            AppliedVolumeSettings.Apply(VolumeSettings.Default.WithVolume(VolumeChannel.Music, 40));
 
             Assert.That(_playback.IsAttached, Is.False);
             Assert.That(_playback.Source.volume, Is.EqualTo(CatalogVolume).Within(1e-5f));

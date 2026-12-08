@@ -55,7 +55,6 @@ namespace GameKit.Core
             }
         }
 
-        // 1 から SlotCount までの番号の順
         public IReadOnlyList<StorySaveSlot> LoadAll()
         {
             var slots = new List<StorySaveSlot>(Spec.SlotCount);

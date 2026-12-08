@@ -33,6 +33,20 @@ namespace Rts.Tests
         }
 
         [Test]
+        public void TheColorsKeepTheirDefaultsAndFallBackFromValuesThatCannotBeDrawn()
+        {
+            var look = new Look();
+            Assert.That(look.Colors.Fog, Is.EqualTo(LookColors.DefaultFog));
+            Assert.That(look.Colors.TerrainColors, Is.EqualTo(LookColors.DefaultTerrain));
+            Assert.That(look.Colors.ExploredShade, Is.EqualTo(LookColors.DefaultExploredShade));
+
+            var odd = new LookColors(terrain: new Color[0], exploredShade: float.NaN);
+            Assert.That(odd.TerrainColors, Is.EqualTo(LookColors.DefaultTerrain), "an empty list keeps the default colors");
+            Assert.That(odd.ExploredShade, Is.EqualTo(LookColors.DefaultExploredShade));
+            Assert.That(new LookColors(exploredShade: 3f).ExploredShade, Is.EqualTo(1f));
+        }
+
+        [Test]
         public void AnEmptyEntryIsSkipped()
         {
             var shared = new GameObject("Shared");

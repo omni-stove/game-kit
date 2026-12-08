@@ -22,8 +22,8 @@ namespace Shooter.Protocol.Tests
         private const int _slideZiplineBytes = (6 * 4) + (4 * 4);
 
         // 伏せの値の後ろに並ぶリーン 3 個・空中で跳べる回数 (4 バイト)・二段目の速さ・ジャンプの猶予・カバーへ走る速さ・カバーできる壁の高さの下限・
-        // カバーの壁を探す Ray の高さ 3 個・水泳 3 個・壁走りの入切 (1 バイト)・壁走り 4 個・パラシュート 4 個・パルクールの値・スライディングとジップラインの値
-        private const int _traversalBytes = (3 * 4) + 4 + 4 + 4 + 4 + 4 + (3 * 4) + (3 * 4) + 1 + (4 * 4) + (4 * 4) + _parkourBytes + _slideZiplineBytes;
+        // カバーの壁を探す Ray の高さ 3 個・カバーの後ろ入力の閾値と左右の遊び・上端の Ray のずらし幅・端の Ray の余り・水泳 3 個・壁走りの入切 (1 バイト)・壁走り 4 個・パラシュート 4 個・パルクールの値・スライディングとジップラインの値
+        private const int _traversalBytes = (3 * 4) + 4 + 4 + 4 + 4 + 4 + (3 * 4) + (4 * 4) + (3 * 4) + 1 + (4 * 4) + (4 * 4) + _parkourBytes + _slideZiplineBytes;
 
         private readonly MessageTable _server = MatchMessages.CreateServerTable();
         private readonly MessageTable _client = MatchMessages.CreateClientTable();
@@ -470,7 +470,7 @@ namespace Shooter.Protocol.Tests
 
             // ジャンプの猶予はカバーへ走る速さ・カバーできる壁の高さの下限・カバーの壁を探す Ray の高さ 3 個・水泳 3 個の前で、後ろに壁走りの入切 (1 バイト) と 4 個、
             // パラシュート 4 個、パルクールの値、落ちる高さ、吹き飛ばしの値が続く
-            var jumpGrace = bytes.Length - _knockbackBytes - 4 - _slideZiplineBytes - _parkourBytes - (4 * 4) - (4 * 4) - 1 - (3 * 4) - (3 * 4) - 4 - 4 - 4;
+            var jumpGrace = bytes.Length - _knockbackBytes - 4 - _slideZiplineBytes - _parkourBytes - (4 * 4) - (4 * 4) - 1 - (3 * 4) - (3 * 4) - 4 - 4 - 4 - (4 * 4);
             Assert.That(System.BitConverter.ToSingle(bytes, jumpGrace), Is.EqualTo(0.12f), "the offset points at the jump grace");
             System.BitConverter.TryWriteBytes(new System.Span<byte>(bytes, jumpGrace, 4), -0.1f);
 
@@ -828,7 +828,7 @@ namespace Shooter.Protocol.Tests
 
             var got = ToClient<MapVoteStateMessage>(sent);
 
-            Assert.That(MapVoteStateMessage.CurrentVersion, Is.EqualTo(2));
+            Assert.That(MapVoteStateMessage.CurrentVersion, Is.EqualTo(3));
             Assert.That(got.NextPlaylistEntryName, Is.EqualTo("playlist.hardpoint-night"));
             Assert.That(got.MapId(0), Is.EqualTo("NetArena01"));
         }
@@ -842,10 +842,63 @@ namespace Shooter.Protocol.Tests
 
             var got = (MapVoteStateMessage)_client.Read(writer.AsSegment());
 
-            // Id・版 (2 + 1)、候補の数 (1)、残り秒 (4)、選ばれた番号 (1)、次の項目の名前 (2)
-            Assert.That(writer.Length, Is.EqualTo(3 + 1 + 4 + 1 + 2));
+            // Id・版 (2 + 1)、候補の数 (1)、残り秒 (4)、選ばれた番号 (1)、次の項目の名前 (2)、替えたマップ (2)
+            Assert.That(writer.Length, Is.EqualTo(3 + 1 + 4 + 1 + 2 + 2));
             Assert.That(got.NextPlaylistEntryName, Is.Empty);
             Assert.That(new MapVoteStateMessage().NextPlaylistEntryName, Is.Empty);
+        }
+
+        [Test]
+        public void MapVoteStateCarriesAMapChangedWithoutAVote()
+        {
+            var got = ToClient<MapVoteStateMessage>(new MapVoteStateMessage { ChangedMapId = "NetTest" });
+
+            Assert.That(got.CandidateCount, Is.Zero);
+            Assert.That(got.ChosenIndex, Is.EqualTo(MapVoteStateMessage.NotChosen));
+            Assert.That(got.ChangedMapId, Is.EqualTo("NetTest"));
+
+            got = ToClient<MapVoteStateMessage>(new MapVoteStateMessage());
+            Assert.That(got.ChangedMapId, Is.Empty, "a later state without a changed map does not keep the earlier one");
+        }
+
+        [Test]
+        public void AVersion2MapVoteStateIsReadWithoutAChangedMap()
+        {
+            ToClient<MapVoteStateMessage>(new MapVoteStateMessage { ChangedMapId = "NetTest" });
+
+            // 版 2 の形: 候補の数、候補ごとの Id と票、残り秒、選ばれた番号 + 1、次の項目の名前
+            var writer = new MessageWriter();
+            writer.WriteUInt16(MessageIds.MapVoteState);
+            writer.WriteByte(2);
+            writer.WriteByte(1);
+            writer.WriteString("NetArena02", MatchProtocol.MaxContentIdBytes);
+            writer.WriteInt32(4);
+            writer.WriteSingle(0f);
+            writer.WriteByte(1);
+            writer.WriteString("playlist.tdm", MatchProtocol.MaxContentIdBytes);
+
+            var got = (MapVoteStateMessage)_client.Read(writer.AsSegment());
+
+            Assert.That(MapVoteStateMessage.OldestVersion, Is.EqualTo(2));
+            Assert.That(got.CandidateCount, Is.EqualTo(1));
+            Assert.That(got.MapId(0), Is.EqualTo("NetArena02"));
+            Assert.That(got.Votes(0), Is.EqualTo(4));
+            Assert.That(got.ChosenIndex, Is.Zero);
+            Assert.That(got.NextPlaylistEntryName, Is.EqualTo("playlist.tdm"));
+            Assert.That(got.ChangedMapId, Is.Empty);
+        }
+
+        [Test]
+        public void AVersion1MapVoteStateIsUnreadable()
+        {
+            var writer = new MessageWriter();
+            writer.WriteUInt16(MessageIds.MapVoteState);
+            writer.WriteByte(1);
+            writer.WriteByte(0);
+            writer.WriteSingle(0f);
+            writer.WriteByte(0);
+
+            Assert.Throws<MessageReadException>(() => _client.Read(writer.AsSegment()));
         }
 
         [Test]

@@ -49,6 +49,10 @@ namespace Shooter.Server.Tests
             Assert.That(spec.CoverProbeHeight, Is.EqualTo(0.5f));
             Assert.That(spec.CoverUpperProbeHeight, Is.EqualTo(0.9f));
             Assert.That(spec.CoverTopProbeHeight, Is.EqualTo(3f));
+            Assert.That(spec.CoverBackInputThreshold, Is.EqualTo(-0.5f));
+            Assert.That(spec.CoverSideInputDeadZone, Is.EqualTo(0.1f));
+            Assert.That(spec.CoverTopProbeInset, Is.EqualTo(0.02f));
+            Assert.That(spec.CoverEdgeProbeSlack, Is.EqualTo(0.3f));
             Assert.That(spec.LadderTopEntryDepth, Is.EqualTo(0.3f));
             Assert.That(spec.LadderMinApproachDot, Is.EqualTo(0.5f));
             Assert.That(spec.LadderMinApproachSpeed, Is.EqualTo(0.5f));
@@ -75,6 +79,16 @@ namespace Shooter.Server.Tests
         [TestCase("coverTopProbeHeight", 0.8f)]
         [TestCase("coverTopProbeHeight", float.NaN)]
         [TestCase("coverTopProbeHeight", float.PositiveInfinity)]
+        [TestCase("coverBackInputThreshold", -1.1f)]
+        [TestCase("coverBackInputThreshold", 0.1f)]
+        [TestCase("coverBackInputThreshold", float.NaN)]
+        [TestCase("coverSideInputDeadZone", -0.1f)]
+        [TestCase("coverSideInputDeadZone", 1f)]
+        [TestCase("coverSideInputDeadZone", float.NaN)]
+        [TestCase("coverTopProbeInset", -0.1f)]
+        [TestCase("coverTopProbeInset", float.PositiveInfinity)]
+        [TestCase("coverEdgeProbeSlack", -0.1f)]
+        [TestCase("coverEdgeProbeSlack", float.NaN)]
         [TestCase("ladderTopEntryDepth", -0.1f)]
         [TestCase("ladderMinApproachDot", -1.1f)]
         [TestCase("ladderMinApproachDot", 1.1f)]
@@ -129,6 +143,10 @@ namespace Shooter.Server.Tests
             Assert.That(text, Does.Contain("\"coverProbeHeight\": 0.3"));
             Assert.That(text, Does.Contain("\"coverUpperProbeHeight\": 0.8"));
             Assert.That(text, Does.Contain("\"coverTopProbeHeight\": 4"));
+            Assert.That(text, Does.Contain("\"coverBackInputThreshold\": -0.25"));
+            Assert.That(text, Does.Contain("\"coverSideInputDeadZone\": 0.35"));
+            Assert.That(text, Does.Contain("\"coverTopProbeInset\": 0.05"));
+            Assert.That(text, Does.Contain("\"coverEdgeProbeSlack\": 0.5"));
             AssertTuned(read);
         }
 
@@ -154,6 +172,10 @@ namespace Shooter.Server.Tests
             Assert.That(read.CoverProbeHeight, Is.EqualTo(MotorSpec.DefaultCoverProbeHeight));
             Assert.That(read.CoverUpperProbeHeight, Is.EqualTo(MotorSpec.DefaultCoverUpperProbeHeight));
             Assert.That(read.CoverTopProbeHeight, Is.EqualTo(MotorSpec.DefaultCoverTopProbeHeight));
+            Assert.That(read.CoverBackInputThreshold, Is.EqualTo(MotorSpec.DefaultCoverBackInputThreshold));
+            Assert.That(read.CoverSideInputDeadZone, Is.EqualTo(MotorSpec.DefaultCoverSideInputDeadZone));
+            Assert.That(read.CoverTopProbeInset, Is.EqualTo(MotorSpec.DefaultCoverTopProbeInset));
+            Assert.That(read.CoverEdgeProbeSlack, Is.EqualTo(MotorSpec.DefaultCoverEdgeProbeSlack));
             Assert.That(read.LadderTopEntryDepth, Is.EqualTo(MotorSpec.DefaultLadderTopEntryDepth));
             Assert.That(read.LadderMinApproachDot, Is.EqualTo(MotorSpec.DefaultLadderMinApproachDot));
             Assert.That(read.LadderMinApproachSpeed, Is.EqualTo(MotorSpec.DefaultLadderMinApproachSpeed));
@@ -171,6 +193,10 @@ namespace Shooter.Server.Tests
         [TestCase("{\"motor\": {\"coverUpperProbeHeight\": -1}}", "motor.coverUpperProbeHeight")]
         [TestCase("{\"motor\": {\"coverTopProbeHeight\": 0}}", "motor.coverTopProbeHeight")]
         [TestCase("{\"motor\": {\"coverProbeHeight\": 3.5}}", "motor.coverTopProbeHeight")]
+        [TestCase("{\"motor\": {\"coverBackInputThreshold\": 0.5}}", "motor.coverBackInputThreshold")]
+        [TestCase("{\"motor\": {\"coverSideInputDeadZone\": 1}}", "motor.coverSideInputDeadZone")]
+        [TestCase("{\"motor\": {\"coverTopProbeInset\": -1}}", "motor.coverTopProbeInset")]
+        [TestCase("{\"motor\": {\"coverEdgeProbeSlack\": -1}}", "motor.coverEdgeProbeSlack")]
         public void BadValuesInTheRulesFileNameTheItem(string text, string item)
         {
             var e = Assert.Throws<ServerDataJsonException>(() => NetMatchFile.Parse(text, "bad.json"));
@@ -446,7 +472,11 @@ namespace Shooter.Server.Tests
                 coverMinWallHeight: 0.7f,
                 coverProbeHeight: 0.3f,
                 coverUpperProbeHeight: 0.8f,
-                coverTopProbeHeight: 4f);
+                coverTopProbeHeight: 4f,
+                coverBackInputThreshold: -0.25f,
+                coverSideInputDeadZone: 0.35f,
+                coverTopProbeInset: 0.05f,
+                coverEdgeProbeSlack: 0.5f);
         }
 
         private static void AssertTuned(MotorSpec read)
@@ -463,6 +493,10 @@ namespace Shooter.Server.Tests
             Assert.That(read.CoverProbeHeight, Is.EqualTo(0.3f));
             Assert.That(read.CoverUpperProbeHeight, Is.EqualTo(0.8f));
             Assert.That(read.CoverTopProbeHeight, Is.EqualTo(4f));
+            Assert.That(read.CoverBackInputThreshold, Is.EqualTo(-0.25f));
+            Assert.That(read.CoverSideInputDeadZone, Is.EqualTo(0.35f));
+            Assert.That(read.CoverTopProbeInset, Is.EqualTo(0.05f));
+            Assert.That(read.CoverEdgeProbeSlack, Is.EqualTo(0.5f));
             Assert.That(read.LadderTopEntryDepth, Is.EqualTo(0.6f));
             Assert.That(read.LadderMinApproachDot, Is.EqualTo(0.75f));
             Assert.That(read.LadderMinApproachSpeed, Is.EqualTo(1.5f));
@@ -492,7 +526,11 @@ namespace Shooter.Server.Tests
                 coverMinWallHeight: Pick("coverMinWallHeight", MotorSpec.DefaultCoverMinWallHeight),
                 coverProbeHeight: Pick("coverProbeHeight", MotorSpec.DefaultCoverProbeHeight),
                 coverUpperProbeHeight: Pick("coverUpperProbeHeight", MotorSpec.DefaultCoverUpperProbeHeight),
-                coverTopProbeHeight: Pick("coverTopProbeHeight", MotorSpec.DefaultCoverTopProbeHeight));
+                coverTopProbeHeight: Pick("coverTopProbeHeight", MotorSpec.DefaultCoverTopProbeHeight),
+                coverBackInputThreshold: Pick("coverBackInputThreshold", MotorSpec.DefaultCoverBackInputThreshold),
+                coverSideInputDeadZone: Pick("coverSideInputDeadZone", MotorSpec.DefaultCoverSideInputDeadZone),
+                coverTopProbeInset: Pick("coverTopProbeInset", MotorSpec.DefaultCoverTopProbeInset),
+                coverEdgeProbeSlack: Pick("coverEdgeProbeSlack", MotorSpec.DefaultCoverEdgeProbeSlack));
         }
 
         private static NetMotorSettings Settings(MotorSpec spec)

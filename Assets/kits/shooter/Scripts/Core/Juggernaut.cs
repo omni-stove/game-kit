@@ -10,13 +10,9 @@ namespace Shooter.Core
         // 小刻みな Tick を足し合わせると選ぶ時刻にわずかに届かないことがあるので、この差までは届いたものとして扱う。
         private const double _snap = 1e-6;
 
-        private const long _multiplier = 48271;
-        private const long _modulus = 2147483647;
-
         public event Action<JuggernautChange> Changed;
 
         private readonly Func<int, int> _pickIndex;
-        private long _randomState;
         private double _untilChosen;
         private bool _delayPassed;
         private int? _juggernautId;
@@ -59,10 +55,9 @@ namespace Shooter.Core
         public Juggernaut(JuggernautSpec spec, float respawnSeconds, Func<int, int> pickIndex = null)
         {
             Spec = spec ?? throw new ArgumentNullException(nameof(spec));
-            _randomState = ((Environment.TickCount & int.MaxValue) % (_modulus - 1)) + 1;
             if (pickIndex == null)
             {
-                pickIndex = NextIndex;
+                pickIndex = new BehaviorRandom(Environment.TickCount).NextInt;
             }
 
             _pickIndex = pickIndex;
@@ -218,13 +213,6 @@ namespace Shooter.Core
         {
             _juggernautId = juggernautId;
             Changed?.Invoke(new JuggernautChange(juggernautId, previousId, reason));
-        }
-
-        // System.Random は実装 (Mono と .NET) で列が変わりうるので使わず、MapVote と同じ Lehmer の乗算合同法 (MINSTD) で選ぶ。
-        private int NextIndex(int count)
-        {
-            _randomState = _randomState * _multiplier % _modulus;
-            return (int)(_randomState % count);
         }
 
         private void RequirePlayer(int playerId, string parameterName)

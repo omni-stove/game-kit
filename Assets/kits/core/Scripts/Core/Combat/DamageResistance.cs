@@ -28,10 +28,8 @@ namespace GameKit.Core
 
         public DamageResistanceKind Kind { get; }
 
-        // StatId があるときは使わない。
         public float Value { get; }
 
-        // 空なら能力値から引かない。
         public string StatId { get; }
 
         public bool FromStat => StatId.Length > 0;

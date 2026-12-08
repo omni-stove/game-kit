@@ -8,7 +8,6 @@ namespace GameKit.World
         private const float _parallelEpsilon = 1e-6f;
         private const float _minHorizontalLengthSquared = 1e-8f;
 
-        // 水平面 (X と Z) に落とす。Y は高さとして捨てる。
         public static Vector3 Flat(Vector3 value)
         {
             return new Vector3(value.X, 0f, value.Z);

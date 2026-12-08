@@ -19,10 +19,9 @@ namespace GameKit.Core
 
         public TournamentOutcome Outcome { get; }
 
-        // 次に戦う回まで進んだ (負けや引き分けなら同じ回のままの) 進み具合。
         public TournamentProgress Progress { get; }
 
-        // 勝って手に入れた回の報酬の品の id。負け・引き分けと報酬の無い回では空。所持に足すのは呼ぶ側が行う。
+        // 所持に足すのをここでせず呼ぶ側に任せるのは、勝ち抜き戦を所持の持ち方に縛らないため。
         public string RewardItemId { get; }
 
         public bool HasReward => RewardItemId.Length > 0;

@@ -148,6 +148,29 @@ namespace Rts.Core.Tests
         }
 
         [Test]
+        public void TheEventsOfEveryTickOfAnAdvanceStayUntilTheNextStep()
+        {
+            var (game, economy) = NewGame();
+            economy.Produce(game, FactionSpec.BlueId, _headquarters, UnitSpec.WorkerId);
+            for (var i = 0; i < 199; i++)
+            {
+                game.Step();
+            }
+
+            // 0.125 秒は 2 刻み。1 刻み目で作り終え、2 刻み目は何も起きない。
+            Assert.That(game.Advance(0.125f), Is.EqualTo(2));
+            var produced = game.Units[game.Units.Count - 1];
+            Assert.That(economy.Events.Select(e => (e.Kind, e.EntityId, e.Tick)).ToArray(), Is.EqualTo(new[]
+            {
+                (EconomyEventKind.Produced, produced.Id, 200),
+            }));
+
+            game.Step();
+
+            Assert.That(economy.Events, Is.Empty);
+        }
+
+        [Test]
         public void AWorkerProducedWithARallyOnASiteStartsGathering()
         {
             var (game, economy) = NewGame();

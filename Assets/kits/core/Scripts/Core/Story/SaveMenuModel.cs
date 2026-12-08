@@ -27,19 +27,14 @@ namespace GameKit.Core
 
         public bool IsOpen => _frames.Count > 0;
 
-        // 積んでいる一覧の数
         public int Depth => _frames.Count;
 
-        // 一番手前の一覧。開いていなければ null
         public SaveMenuPage? Page => IsOpen ? Top.Page : (SaveMenuPage?)null;
 
-        // 一番奥の一覧。開いていなければ null
         public SaveMenuPage? Root => IsOpen ? _frames[0].Page : (SaveMenuPage?)null;
 
-        // 一番手前の一覧の行の Id。タイトルは continue・load・newGame、システムメニューは save・load・toTitle、終わりは toTitle、スロットはその番号
         public IReadOnlyList<string> RowIds => IsOpen ? Top.Ids.AsReadOnly() : (IReadOnlyList<string>)Array.Empty<string>();
 
-        // 開いていなければ MenuFocus.None
         public int Selected => IsOpen ? Top.Selected : MenuFocus.None;
 
         private Frame Top => _frames[_frames.Count - 1];

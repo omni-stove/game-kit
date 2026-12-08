@@ -57,7 +57,6 @@ namespace GameKit.Core
             return _read.TryGetValue(SpecLists.Id(scriptId, nameof(scriptId)), out var indices) && indices.Contains(index);
         }
 
-        // 初めて読んだときだけ true を返す。
         public bool MarkRead(string scriptId, int index)
         {
             var id = SpecLists.Id(scriptId, nameof(scriptId));

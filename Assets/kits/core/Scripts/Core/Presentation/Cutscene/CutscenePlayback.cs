@@ -15,8 +15,7 @@ namespace GameKit.Core
         private readonly HashSet<string> _missingAnchorIds = new HashSet<string>(StringComparer.Ordinal);
         private int _nextSubtitle;
 
-        // fromShotId と toShotId は再生するショットの範囲 (両端を含む)。null なら最初と最後のショット。
-        // startPose を渡すと、範囲の最初のショットへ、そのショットの Blend でこの姿勢から入る。
+        // startPose を受け取るのは、その時のカメラから切り替えずに最初のショットの Blend で入れるようにするため。
         public CutscenePlayback(
             CutsceneSpec spec,
             CutsceneAnchorLookup anchors,
@@ -69,18 +68,14 @@ namespace GameKit.Core
 
         public float MotionScale { get; }
 
-        // 再生するショットの範囲の、Spec.Shots での番号 (両端を含む)。
         public int FirstShotIndex { get; }
 
         public int LastShotIndex { get; }
 
-        // 範囲の頭が、カットの頭から何秒目か。
         public float StartSeconds { get; }
 
-        // 範囲を流し終えるまでの秒数。
         public float DurationSeconds { get; }
 
-        // 範囲の頭からの秒数。
         public float ElapsedSeconds { get; private set; }
 
         public int ShotIndex { get; private set; }
@@ -89,13 +84,12 @@ namespace GameKit.Core
 
         public string CurrentShotId => CurrentShot.Id;
 
-        // 揺れを除いた姿勢。揺れは ShakeTrauma を CameraShakeModel に渡して重ねる。
+        // 揺れを姿勢に含めないのは、ShakeTrauma を CameraShakeModel に渡し、ほかの揺れと同じ仕組みで重ねるため。
         public CameraPose Current { get; private set; }
 
         // 目印を引けて姿勢が一度でも決まったか。false の間の Current は初期値なので、カメラに書かない。
         public bool HasPose { get; private set; }
 
-        // 今のショットの trauma に MotionScale を掛けたもの。ブレンドの間は前のショットの値から移る。
         public float ShakeTrauma { get; private set; }
 
         public bool IsBlending { get; private set; }
@@ -108,7 +102,6 @@ namespace GameKit.Core
 
         public bool CanSkip => !IsFinished && Spec.Skippable && ElapsedSeconds >= Spec.UnskippableSeconds;
 
-        // 直前の Advance で出す時刻になった字幕。
         public IReadOnlyList<CutsceneSubtitle> DueSubtitles => _dueSubtitles;
 
         // 引けなかった目印の Id。引けない間は姿勢を前のまま止めるので、ログで書き間違いを示すために残す。
@@ -251,7 +244,7 @@ namespace GameKit.Core
                     trauma = previous.ShakeTrauma + ((shot.ShakeTrauma - previous.ShakeTrauma) * weight);
                     IsBlending = true;
 
-                    // 前のショットは終わりの姿勢で止め、そこから移る。
+                    // 前のショットを動かし続けず終わりの姿勢で止めるのは、前のショットの尺を越えた時刻の姿勢は書かれていないため。
                     if (TryPose(previous, previous.Seconds, out var from))
                     {
                         pose = hasPose ? CameraPose.Lerp(from, pose, weight) : from;

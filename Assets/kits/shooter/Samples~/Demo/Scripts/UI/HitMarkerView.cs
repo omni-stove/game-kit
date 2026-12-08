@@ -1,3 +1,4 @@
+using GameKit.Core;
 using GameKit.Runtime;
 using Shooter.Core;
 using UnityEngine;
@@ -163,7 +164,7 @@ namespace Shooter.Runtime
                 _audio.spatialBlend = 0f;
             }
 
-            _audio.PlayOneShot(clip, catalog.HitMarkerVolume * AppliedControlSettings.Current.EffectsVolume);
+            _audio.PlayOneShot(clip, catalog.HitMarkerVolume * AppliedVolumeSettings.LevelFor(_audio, VolumeChannel.Effects));
         }
     }
 }

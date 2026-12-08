@@ -99,7 +99,6 @@ namespace GameKit.Core
         // 文言は言語ごとにゲームが引くので、キーだけを持つ。
         public string LineKey { get; }
 
-        // 空なら地の文
         public string SpeakerKey { get; }
 
         // 空なら会話を終える。選べる選択肢があるときは使わず、どれも出ないときだけここへ進む。
@@ -135,13 +134,10 @@ namespace GameKit.Core
 
         public string LineKey { get; }
 
-        // 空なら会話を終える。
         public string Next { get; }
 
-        // すべてを満たすときだけ出す。
         public IReadOnlyList<StoryFlagCondition> Conditions { get; }
 
-        // 書いた順に変える。
         public IReadOnlyList<StoryFlagChange> Changes { get; }
 
         private static T[] Copy<T>(IReadOnlyList<T> items, string name)
