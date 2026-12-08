@@ -63,5 +63,11 @@ namespace GameKit.Runtime.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => new IcmpServerPinger(float.PositiveInfinity, () => _now));
             Assert.Throws<ArgumentNullException>(() => new IcmpServerPinger(1f, null));
         }
+
+        [Test]
+        public void TheSearchSpecMustBeGiven()
+        {
+            Assert.Throws<ArgumentNullException>(() => new IcmpServerPinger((GameKit.Core.LobbySearchSpec)null));
+        }
     }
 }

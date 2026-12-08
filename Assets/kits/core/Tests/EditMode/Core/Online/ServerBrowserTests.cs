@@ -105,7 +105,7 @@ namespace GameKit.Core.Tests
             Backend.CompleteLogin(_self);
 
             Assert.That(Backend.SearchedBucket, Is.EqualTo("test-server:0.3.0"));
-            Assert.That(Backend.SearchedMax, Is.EqualTo(LobbyLaunchOptions.MaxBrowserResults));
+            Assert.That(Backend.SearchedMax, Is.EqualTo(100));
             Backend.CompleteSearch(new List<LobbyInfo>
             {
                 Server("one", "203.0.113.1:7777", 3, "europe", "harbor"),
@@ -226,6 +226,19 @@ namespace GameKit.Core.Tests
 
             Assert.That(stage, Is.EqualTo(ServerBrowserStage.Unavailable));
             Assert.That(_log, Has.Member("[Lobby] browser: unavailable reason=no answer from the lobby service after 3s while logging in"));
+        }
+
+        [Test]
+        public void TheLobbySearchFileDecidesHowManyServersAreListed()
+        {
+            var spec = LobbySearchJson.Parse("{\"maxBrowserResults\": 150}", LobbySearchJson.FileName);
+            var browser = new ServerBrowser(CreateBackend, null, _version, _serverLobby, spec, new List<ServerBrowserStatus?>().Add, _log.Add);
+            browser.Refresh();
+            Backend.CompleteLogin(_self);
+            var searchedMax = Backend.SearchedMax;
+            browser.Dispose();
+
+            Assert.That(searchedMax, Is.EqualTo(150));
         }
 
         [Test]
@@ -489,6 +502,11 @@ namespace GameKit.Core.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => new ServerBrowser(CreateBackend, null, _version, _serverLobby, 0f, _published.Add, _log.Add));
             Assert.Throws<ArgumentOutOfRangeException>(
                 () => new ServerBrowser(CreateBackend, null, _version, _serverLobby, float.PositiveInfinity, _published.Add, _log.Add));
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => new ServerBrowser(CreateBackend, null, _version, _serverLobby, 15f, _published.Add, _log.Add, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => new ServerBrowser(
+                    CreateBackend, null, _version, _serverLobby, 15f, _published.Add, _log.Add, LobbySearchSpec.MaxLobbySearchResults + 1));
             Assert.Throws<ArgumentNullException>(() => _browser.Join("one", 1, null));
             Assert.Throws<ArgumentOutOfRangeException>(() => _browser.Join("one", 0, _results.Add));
             Assert.Throws<ArgumentOutOfRangeException>(() => ServerJoinResult.NotJoined(ServerJoinOutcome.Joined, "one", "x"));

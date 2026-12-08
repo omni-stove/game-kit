@@ -77,7 +77,7 @@ namespace GameKit.Core.Tests
 
             Assert.That(_backend.Searches, Is.EqualTo(1));
             Assert.That(_backend.SearchedBucket, Is.EqualTo("test-server:0.3.0"));
-            Assert.That(_backend.SearchedMax, Is.EqualTo(LobbyLaunchOptions.MaxSearchResults));
+            Assert.That(_backend.SearchedMax, Is.EqualTo(25));
             _backend.CompleteSearch(new List<LobbyInfo>
             {
                 Server("public", "203.0.113.1:7777", 4),
@@ -110,7 +110,7 @@ namespace GameKit.Core.Tests
             Assert.That(filter.IsText, Is.True);
             Assert.That(filter.Text, Is.EqualTo(JoinCode.Hash(_code)));
             Assert.That(filter.Text, Does.Not.Contain(_code));
-            Assert.That(_backend.SearchedMax, Is.EqualTo(LobbyLaunchOptions.MaxSearchResults));
+            Assert.That(_backend.SearchedMax, Is.EqualTo(LobbySearchSpec.DefaultMaxSearchResults));
         }
 
         [Test]
@@ -303,6 +303,17 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void TheLobbySearchFileDecidesHowManyLobbiesAreAskedFor()
+        {
+            var spec = LobbySearchJson.Parse("{\"maxSearchResults\": 7}", LobbySearchJson.FileName);
+            var search = new JoinCodeSearch(_backend, _version, _serverLobby, spec, _log.Add);
+            search.Begin(0f, _code, 1, _results.Add);
+            _backend.CompleteLogin(_self);
+
+            Assert.That(_backend.SearchedMax, Is.EqualTo(7));
+        }
+
+        [Test]
         public void TimesOutWhileLoggingIn()
         {
             var search = Begin(_code);
@@ -473,6 +484,9 @@ namespace GameKit.Core.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => new JoinCodeSearch(_backend, _version, _serverLobby, 0f, _log.Add));
             Assert.Throws<ArgumentOutOfRangeException>(() => new JoinCodeSearch(_backend, _version, _serverLobby, float.NaN, _log.Add));
             Assert.Throws<ArgumentOutOfRangeException>(() => new JoinCodeSearch(_backend, _version, _serverLobby, float.PositiveInfinity, _log.Add));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new JoinCodeSearch(_backend, _version, _serverLobby, 15f, _log.Add, 0));
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => new JoinCodeSearch(_backend, _version, _serverLobby, 15f, _log.Add, LobbySearchSpec.MaxLobbySearchResults + 1));
         }
 
         [Test]

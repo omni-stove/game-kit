@@ -17,7 +17,13 @@ namespace GameKit.Runtime
         private bool _disposed;
 
         public IcmpServerPinger()
-            : this(LobbyLaunchOptions.ServerPingTimeoutSeconds, () => Time.unscaledTime)
+            : this(LobbySearchSpec.Default)
+        {
+        }
+
+        // 待つ長さはデータ (LobbySearchSpec) の値を受け取る
+        public IcmpServerPinger(LobbySearchSpec search)
+            : this((search ?? throw new ArgumentNullException(nameof(search))).ServerPingTimeoutSeconds, () => Time.unscaledTime)
         {
         }
 

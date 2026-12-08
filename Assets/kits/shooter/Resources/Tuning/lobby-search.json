@@ -2,5 +2,8 @@
   "quickMatchIntervalSeconds": 5,
   "quickMatchTimeoutSeconds": 30,
   "joinCodeTimeoutSeconds": 15,
-  "serverBrowserTimeoutSeconds": 15
+  "serverBrowserTimeoutSeconds": 15,
+  "maxSearchResults": 25,
+  "maxBrowserResults": 100,
+  "serverPingTimeoutSeconds": 2
 }

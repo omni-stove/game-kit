@@ -12,6 +12,7 @@ namespace GameKit.Core
         private readonly string _version;
         private ServerLobbySpec _lobby;
         private readonly float _timeoutSeconds;
+        private readonly int _maxResults;
         private readonly Action<ServerBrowserStatus?> _publish;
         private readonly Action<string> _log;
         private readonly Dictionary<string, LobbyInfo> _lobbies = new Dictionary<string, LobbyInfo>(StringComparer.Ordinal);
@@ -39,7 +40,7 @@ namespace GameKit.Core
         {
         }
 
-        // 待つ長さはデータ (LobbySearchSpec) の値を受け取る
+        // 待つ長さと取る件数はデータ (LobbySearchSpec) の値を受け取る。ping の待つ長さをここで使わないのは、期限を測るのが pinger のため。
         public ServerBrowser(
             Func<ILobbyBackend> createBackend,
             IServerPinger pinger,
@@ -55,7 +56,8 @@ namespace GameKit.Core
                 lobby,
                 (search ?? throw new ArgumentNullException(nameof(search))).ServerBrowserTimeoutSeconds,
                 publish,
-                log)
+                log,
+                search.MaxBrowserResults)
         {
         }
 
@@ -67,7 +69,8 @@ namespace GameKit.Core
             ServerLobbySpec lobby,
             float timeoutSeconds,
             Action<ServerBrowserStatus?> publish,
-            Action<string> log)
+            Action<string> log,
+            int maxResults = LobbySearchSpec.DefaultMaxBrowserResults)
         {
             _createBackend = createBackend ?? throw new ArgumentNullException(nameof(createBackend));
             _lobby = lobby ?? throw new ArgumentNullException(nameof(lobby));
@@ -78,6 +81,7 @@ namespace GameKit.Core
                 throw new ArgumentOutOfRangeException(nameof(timeoutSeconds), timeoutSeconds, "must be a positive finite number");
             }
 
+            _maxResults = LobbySearchSpec.ResultCount(maxResults, nameof(maxResults));
             _pinger = pinger;
             _version = version;
             _timeoutSeconds = timeoutSeconds;
@@ -337,7 +341,7 @@ namespace GameKit.Core
         {
             _step = Step.Searching;
             _log(ServerBrowserLog.Searching(BucketId));
-            _backend.SearchLobbies(BucketId, LobbyLaunchOptions.MaxBrowserResults, Once<IReadOnlyList<LobbyInfo>>(_generation, HandleSearched));
+            _backend.SearchLobbies(BucketId, _maxResults, Once<IReadOnlyList<LobbyInfo>>(_generation, HandleSearched));
         }
 
         private void HandleSearched(IReadOnlyList<LobbyInfo> lobbies, string error)
