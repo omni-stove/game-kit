@@ -281,7 +281,7 @@ namespace GameKit.World
             {
                 var offset = _others[i].Point - AimPoint;
                 var lengthSq = offset.LengthSquared();
-                if (lengthSq < _minLookLengthSq)
+                if (lengthSq < _minLookLengthSq || !LockOnAcquisition.IsReachable(Spec.LockOn, AimPoint, _others[i]))
                 {
                     continue;
                 }
