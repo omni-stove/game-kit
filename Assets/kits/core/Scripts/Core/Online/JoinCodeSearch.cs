@@ -11,6 +11,7 @@ namespace GameKit.Core
         private readonly string _version;
         private ServerLobbySpec _lobby;
         private readonly float _timeoutSeconds;
+        private readonly int _maxResults;
         private readonly Action<string> _log;
         private Action<JoinCodeResult> _done;
         private Step _step;
@@ -29,13 +30,25 @@ namespace GameKit.Core
         {
         }
 
-        // 待つ長さはデータ (LobbySearchSpec) の値を受け取る
+        // 待つ長さと取る件数はデータ (LobbySearchSpec) の値を受け取る
         public JoinCodeSearch(ILobbyBackend backend, string version, ServerLobbySpec lobby, LobbySearchSpec search, Action<string> log)
-            : this(backend, version, lobby, (search ?? throw new ArgumentNullException(nameof(search))).JoinCodeTimeoutSeconds, log)
+            : this(
+                backend,
+                version,
+                lobby,
+                (search ?? throw new ArgumentNullException(nameof(search))).JoinCodeTimeoutSeconds,
+                log,
+                search.MaxSearchResults)
         {
         }
 
-        public JoinCodeSearch(ILobbyBackend backend, string version, ServerLobbySpec lobby, float timeoutSeconds, Action<string> log)
+        public JoinCodeSearch(
+            ILobbyBackend backend,
+            string version,
+            ServerLobbySpec lobby,
+            float timeoutSeconds,
+            Action<string> log,
+            int maxResults = LobbySearchSpec.DefaultMaxSearchResults)
         {
             _backend = backend ?? throw new ArgumentNullException(nameof(backend));
             _lobby = lobby ?? throw new ArgumentNullException(nameof(lobby));
@@ -45,6 +58,7 @@ namespace GameKit.Core
                 throw new ArgumentOutOfRangeException(nameof(timeoutSeconds), timeoutSeconds, "must be a positive finite number");
             }
 
+            _maxResults = LobbySearchSpec.ResultCount(maxResults, nameof(maxResults));
             _version = version;
             _timeoutSeconds = timeoutSeconds;
             _backend.LoggedOut += HandleLoggedOut;
@@ -195,7 +209,7 @@ namespace GameKit.Core
             _log(JoinCodeLog.LoggedIn(userId));
             _step = Step.Searching;
             _backend.SearchLobbies(
-                BucketId, LobbyLaunchOptions.MaxSearchResults, new[] { ServerLobby.JoinCodeHashAttribute(_code) },
+                BucketId, _maxResults, new[] { ServerLobby.JoinCodeHashAttribute(_code) },
                 Once<IReadOnlyList<LobbyInfo>>(HandleSearched));
         }
 

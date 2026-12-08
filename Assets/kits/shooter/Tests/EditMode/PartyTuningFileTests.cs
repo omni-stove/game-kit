@@ -54,6 +54,9 @@ namespace Shooter.Tests.EditMode
             Assert.That(spec.QuickMatchTimeoutSeconds, Is.EqualTo(LobbySearchSpec.DefaultQuickMatchTimeoutSeconds));
             Assert.That(spec.JoinCodeTimeoutSeconds, Is.EqualTo(LobbySearchSpec.DefaultJoinCodeTimeoutSeconds));
             Assert.That(spec.ServerBrowserTimeoutSeconds, Is.EqualTo(LobbySearchSpec.DefaultServerBrowserTimeoutSeconds));
+            Assert.That(spec.MaxSearchResults, Is.EqualTo(LobbySearchSpec.DefaultMaxSearchResults));
+            Assert.That(spec.MaxBrowserResults, Is.EqualTo(LobbySearchSpec.DefaultMaxBrowserResults));
+            Assert.That(spec.ServerPingTimeoutSeconds, Is.EqualTo(LobbySearchSpec.DefaultServerPingTimeoutSeconds));
         }
 
         [Test]

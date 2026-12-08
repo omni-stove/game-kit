@@ -469,7 +469,7 @@ namespace Shooter.Runtime
             }
         }
 
-        // 行は検索の上限 (LobbyLaunchOptions.MaxBrowserResults) までで、変わるのは知らせ・条件・言語が変わったときだけなので、差分を取らずに作り直す。
+        // 行は検索の上限 (LobbySearchSpec.MaxBrowserResults) までで、変わるのは知らせ・条件・言語が変わったときだけなので、差分を取らずに作り直す。
         private void RenderRows(IReadOnlyList<ServerListing> listings)
         {
             _rows.Clear();

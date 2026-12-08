@@ -19,6 +19,12 @@ namespace GameKit.Core
 
         public const string ServerBrowserTimeoutSecondsItem = "serverBrowserTimeoutSeconds";
 
+        public const string MaxSearchResultsItem = "maxSearchResults";
+
+        public const string MaxBrowserResultsItem = "maxBrowserResults";
+
+        public const string ServerPingTimeoutSecondsItem = "serverPingTimeoutSeconds";
+
         private const string _kind = "lobby search JSON";
 
         public static IReadOnlyList<string> ItemNames { get; } = new[]
@@ -27,6 +33,9 @@ namespace GameKit.Core
             QuickMatchTimeoutSecondsItem,
             JoinCodeTimeoutSecondsItem,
             ServerBrowserTimeoutSecondsItem,
+            MaxSearchResultsItem,
+            MaxBrowserResultsItem,
+            ServerPingTimeoutSecondsItem,
         };
 
         public static LobbySearchSpec Parse(string text, string sourceName)
@@ -52,7 +61,10 @@ namespace GameKit.Core
                         fields.ReadFloat(QuickMatchIntervalSecondsItem, defaults.QuickMatchIntervalSeconds),
                         fields.ReadFloat(QuickMatchTimeoutSecondsItem, defaults.QuickMatchTimeoutSeconds),
                         fields.ReadFloat(JoinCodeTimeoutSecondsItem, defaults.JoinCodeTimeoutSeconds),
-                        fields.ReadFloat(ServerBrowserTimeoutSecondsItem, defaults.ServerBrowserTimeoutSeconds));
+                        fields.ReadFloat(ServerBrowserTimeoutSecondsItem, defaults.ServerBrowserTimeoutSeconds),
+                        fields.ReadInt(MaxSearchResultsItem, defaults.MaxSearchResults),
+                        fields.ReadInt(MaxBrowserResultsItem, defaults.MaxBrowserResults),
+                        fields.ReadFloat(ServerPingTimeoutSecondsItem, defaults.ServerPingTimeoutSeconds));
                 }
                 catch (ArgumentException e)
                 {
@@ -79,14 +91,27 @@ namespace GameKit.Core
             AppendSeconds(builder, QuickMatchIntervalSecondsItem, spec.QuickMatchIntervalSeconds, true);
             AppendSeconds(builder, QuickMatchTimeoutSecondsItem, spec.QuickMatchTimeoutSeconds, true);
             AppendSeconds(builder, JoinCodeTimeoutSecondsItem, spec.JoinCodeTimeoutSeconds, true);
-            AppendSeconds(builder, ServerBrowserTimeoutSecondsItem, spec.ServerBrowserTimeoutSeconds, false);
+            AppendSeconds(builder, ServerBrowserTimeoutSecondsItem, spec.ServerBrowserTimeoutSeconds, true);
+            AppendCount(builder, MaxSearchResultsItem, spec.MaxSearchResults, true);
+            AppendCount(builder, MaxBrowserResultsItem, spec.MaxBrowserResults, true);
+            AppendSeconds(builder, ServerPingTimeoutSecondsItem, spec.ServerPingTimeoutSeconds, false);
             builder.Append("}\n");
             return builder.ToString();
         }
 
         private static void AppendSeconds(StringBuilder builder, string item, float seconds, bool more)
         {
-            builder.Append("  \"").Append(item).Append("\": ").Append(seconds.ToString("R", CultureInfo.InvariantCulture));
+            AppendValue(builder, item, seconds.ToString("R", CultureInfo.InvariantCulture), more);
+        }
+
+        private static void AppendCount(StringBuilder builder, string item, int count, bool more)
+        {
+            AppendValue(builder, item, count.ToString(CultureInfo.InvariantCulture), more);
+        }
+
+        private static void AppendValue(StringBuilder builder, string item, string value, bool more)
+        {
+            builder.Append("  \"").Append(item).Append("\": ").Append(value);
             builder.Append(more ? ",\n" : "\n");
         }
 

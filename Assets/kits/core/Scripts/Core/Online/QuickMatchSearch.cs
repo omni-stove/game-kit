@@ -12,6 +12,7 @@ namespace GameKit.Core
         private readonly string _version;
         private ServerLobbySpec _lobby;
         private readonly RetrySchedule _schedule;
+        private readonly int _maxResults;
         private readonly Action<string> _log;
         private Action<NetLaunchOptions> _ready;
         private Action<string> _failed;
@@ -34,18 +35,25 @@ namespace GameKit.Core
         {
         }
 
-        // 探す間隔と待つ長さはデータ (LobbySearchSpec) の値を受け取る
+        // 探す間隔・待つ長さ・取る件数はデータ (LobbySearchSpec) の値を受け取る
         public QuickMatchSearch(ILobbyBackend backend, string version, ServerLobbySpec lobby, LobbySearchSpec search, Action<string> log)
-            : this(backend, version, lobby, ScheduleOf(search), log)
+            : this(backend, version, lobby, ScheduleOf(search), log, search.MaxSearchResults)
         {
         }
 
-        public QuickMatchSearch(ILobbyBackend backend, string version, ServerLobbySpec lobby, RetrySchedule schedule, Action<string> log)
+        public QuickMatchSearch(
+            ILobbyBackend backend,
+            string version,
+            ServerLobbySpec lobby,
+            RetrySchedule schedule,
+            Action<string> log,
+            int maxResults = LobbySearchSpec.DefaultMaxSearchResults)
         {
             _backend = backend ?? throw new ArgumentNullException(nameof(backend));
             _lobby = lobby ?? throw new ArgumentNullException(nameof(lobby));
             _schedule = schedule ?? throw new ArgumentNullException(nameof(schedule));
             _log = log ?? throw new ArgumentNullException(nameof(log));
+            _maxResults = LobbySearchSpec.ResultCount(maxResults, nameof(maxResults));
             _version = version;
             _backend.LoggedOut += HandleLoggedOut;
         }
@@ -268,7 +276,7 @@ namespace GameKit.Core
         private void Search()
         {
             _step = Step.Searching;
-            _backend.SearchLobbies(BucketId, LobbyLaunchOptions.MaxSearchResults, Once<IReadOnlyList<LobbyInfo>>(HandleSearched));
+            _backend.SearchLobbies(BucketId, _maxResults, Once<IReadOnlyList<LobbyInfo>>(HandleSearched));
         }
 
         private void HandleSearched(IReadOnlyList<LobbyInfo> lobbies, string error)
