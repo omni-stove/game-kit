@@ -442,6 +442,153 @@ namespace GameKit.Core.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => shot.Advance(float.PositiveInfinity));
         }
 
+        [Test]
+        public void AShotGoesOnToItsNextStageWhereItsLifetimeRunsOut()
+        {
+            var last = new ShotPatternSpec(ShotKind.Straight, speed: 2f, lifetime: 1f, damage: 5, radius: 0.6f);
+            var first = new ShotPatternSpec(ShotKind.Straight, speed: 10f, lifetime: 0.5f, damage: 30, then: last);
+            var shot = new Projectile(first, _owner, Vector3.Zero, Vector3.UnitZ);
+
+            shot.Advance(0.25f);
+            shot.Advance(0.25f);
+
+            Assert.That(shot.IsAlive, Is.True);
+            Assert.That(shot.Spec, Is.SameAs(last));
+            Assert.That(shot.Age, Is.EqualTo(0f));
+            AssertNear(shot.Position, new Vector3(0f, 0f, 5f));
+            AssertNear(shot.Velocity, new Vector3(0f, 0f, 2f), "the next stage flies at its own speed along the same line");
+            Assert.That(shot.HitRadius, Is.EqualTo(0.6f));
+
+            shot.Advance(0.5f);
+            AssertNear(shot.Position, new Vector3(0f, 0f, 6f));
+            Assert.That(shot.TryHit(Body(new Vector3(0f, 0f, 6.5f)), out var hit), Is.True);
+            Assert.That(hit.Damage, Is.EqualTo(5), "the stage it is in decides the damage");
+        }
+
+        [Test]
+        public void TheLastStageEndsTheShot()
+        {
+            var last = new ShotPatternSpec(ShotKind.Straight, speed: 2f, lifetime: 0.5f);
+            var shot = new Projectile(new ShotPatternSpec(ShotKind.Straight, speed: 10f, lifetime: 0.5f, then: last), _owner, Vector3.Zero, Vector3.UnitZ);
+
+            shot.Advance(0.5f);
+            Assert.That(shot.IsAlive, Is.True);
+            shot.Advance(0.5f);
+            Assert.That(shot.IsAlive, Is.False);
+        }
+
+        [Test]
+        public void ASlowStageWithAnInstantTurnAimsAgainBeforeTheNextStage()
+        {
+            var dash = new ShotPatternSpec(ShotKind.Straight, speed: 40f, lifetime: 2f);
+            var hover = new ShotPatternSpec(ShotKind.Homing, speed: 0.2f, turnRate: float.PositiveInfinity, lifetime: 0.1f, then: dash);
+            var shot = new Projectile(new ShotPatternSpec(ShotKind.Straight, speed: 10f, lifetime: 0.1f, then: hover), _owner, Vector3.Zero, Vector3.UnitX);
+            var target = Body(new Vector3(1f, 0f, 20f));
+
+            shot.Advance(0.1f, target);
+            shot.Advance(0.1f, target);
+
+            Assert.That(shot.Spec, Is.SameAs(dash));
+            Assert.That(shot.Direction.Z, Is.GreaterThan(0.99f), "it turned toward the target while hovering");
+        }
+
+        [Test]
+        public void ASplitTurnLimitsLeftRightAndUpDownApart()
+        {
+            var spec = new ShotPatternSpec(ShotKind.Homing, speed: 1f, turnRate: 10f, verticalTurnRate: 40f, lifetime: 5f);
+            var shot = new Projectile(spec, _owner, Vector3.Zero, Vector3.UnitZ);
+
+            shot.Advance(1f, Body(new Vector3(100f, 100f, 0.0001f)));
+
+            var yaw = Math.Atan2(shot.Direction.X, shot.Direction.Z) * 180.0 / Math.PI;
+            var pitch = Math.Asin(shot.Direction.Y) * 180.0 / Math.PI;
+            Assert.That(yaw, Is.EqualTo(10.0).Within(1e-3), "left and right by turnRate");
+            Assert.That(pitch, Is.EqualTo(40.0).Within(1e-3), "up and down by verticalTurnRate");
+        }
+
+        [Test]
+        public void AShotWithOnlyAnUpDownTurnKeepsItsHeading()
+        {
+            var spec = new ShotPatternSpec(ShotKind.Homing, speed: 1f, verticalTurnRate: float.PositiveInfinity, lifetime: 5f);
+            var shot = new Projectile(spec, _owner, Vector3.Zero, Vector3.UnitZ);
+
+            shot.Advance(0.1f, Body(new Vector3(10f, 10f, 10f)));
+
+            Assert.That(shot.Direction.X, Is.EqualTo(0f).Within(_tolerance), "no left-right turn");
+            Assert.That(shot.Direction.Y, Is.GreaterThan(0.5f), "it rose toward the target's height");
+        }
+
+        [Test]
+        public void AShotThatLingersStaysWhereItsLifetimeRanOutAndStillHits()
+        {
+            var shot = new Projectile(new ShotPatternSpec(ShotKind.Straight, speed: 10f, lifetime: 0.5f, linger: 0.5f), _owner, Vector3.Zero, Vector3.UnitZ);
+
+            shot.Advance(0.5f);
+
+            Assert.That(shot.IsAlive, Is.True);
+            Assert.That(shot.IsLingering, Is.True);
+            AssertNear(shot.Velocity, Vector3.Zero);
+
+            shot.Advance(0.25f);
+            AssertNear(shot.Position, new Vector3(0f, 0f, 5f), "it does not move while it lingers");
+            Assert.That(shot.TryHit(Body(new Vector3(0f, 0f, 5.5f)), out _), Is.True);
+            Assert.That(shot.IsAlive, Is.False, "a hit spends it as usual");
+        }
+
+        [Test]
+        public void ALingeringShotEndsWhenItsLingerRunsOut()
+        {
+            var shot = new Projectile(new ShotPatternSpec(ShotKind.Straight, speed: 10f, lifetime: 0.5f, linger: 0.5f), _owner, Vector3.Zero, Vector3.UnitZ);
+
+            shot.Advance(0.5f);
+            shot.Advance(0.25f);
+            Assert.That(shot.IsAlive, Is.True);
+            shot.Advance(0.25f);
+
+            Assert.That(shot.IsAlive, Is.False);
+            Assert.That(shot.IsLingering, Is.False);
+            Assert.That(shot.Peek(Body(new Vector3(0f, 0f, 5f)), out _), Is.False);
+        }
+
+        [Test]
+        public void TheStageAShotStopsInDecidesHowLongItLingers()
+        {
+            var last = new ShotPatternSpec(ShotKind.Straight, speed: 1f, lifetime: 1f, linger: 2f);
+            var shot = new Projectile(new ShotPatternSpec(ShotKind.Straight, speed: 10f, lifetime: 0.5f, linger: 0.1f, then: last), _owner, Vector3.Zero, Vector3.UnitZ);
+
+            shot.Advance(0.5f);
+            Assert.That(shot.IsLingering, Is.False, "an earlier stage goes on to the next instead of lingering");
+
+            shot.Advance(1f);
+            Assert.That(shot.LingerRemaining, Is.EqualTo(2f));
+        }
+
+        [Test]
+        public void AStuckShotLingersWhereItStuck()
+        {
+            var shot = new Projectile(new ShotPatternSpec(ShotKind.Straight, speed: 10f, lifetime: 5f, linger: 0.5f), _owner, Vector3.Zero, Vector3.UnitZ);
+            shot.Advance(0.25f);
+
+            shot.Stick(new Vector3(0f, 0f, 2f));
+
+            Assert.That(shot.IsLingering, Is.True);
+            AssertNear(shot.Position, new Vector3(0f, 0f, 2f));
+            AssertNear(shot.PreviousPosition, new Vector3(0f, 0f, 2f), "the path through the wall does not hit");
+            Assert.That(shot.TryHit(Body(new Vector3(0f, 0f, 2.5f)), out _), Is.True);
+        }
+
+        [Test]
+        public void AStuckShotWithoutLingerIsGone()
+        {
+            var shot = new Projectile(new ShotPatternSpec(ShotKind.Straight, speed: 10f, lifetime: 5f), _owner, Vector3.Zero, Vector3.UnitZ);
+            shot.Advance(0.25f);
+
+            shot.Stick(new Vector3(0f, 0f, 2f));
+
+            Assert.That(shot.IsAlive, Is.False);
+            Assert.That(shot.Peek(Body(new Vector3(0f, 0f, 2f)), out _), Is.False);
+        }
+
         private static BodyCapsule Body(Vector3 center, float radius = 0.5f)
         {
             return new BodyCapsule(_enemy, center - Vector3.UnitY, center + Vector3.UnitY, radius);

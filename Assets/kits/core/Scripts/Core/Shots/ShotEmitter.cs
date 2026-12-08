@@ -16,7 +16,8 @@ namespace GameKit.Core
             OwnerId = ownerId;
         }
 
-        public ShotPatternSpec Spec { get; }
+        /// <summary>次に撃つ撃ち方。Load で替えられる。</summary>
+        public ShotPatternSpec Spec { get; private set; }
 
         public int OwnerId { get; }
 
@@ -26,10 +27,32 @@ namespace GameKit.Core
 
         public float DelayRemaining { get; private set; }
 
+        /// <summary>1 回の引き金で、まだ出していない回の数。出しきるまで IsPending のまま。</summary>
+        public int VolleysLeft { get; private set; }
+
         // 出した弾の数ではなく回数を数えるのは、出したその刻みで当たって消えた弾があっても、呼び出し側が前後の差で撃ったと気づけるようにするため。
         public int ReleaseCount { get; private set; }
 
         public bool IsReady => CooldownRemaining <= 0f && !IsPending;
+
+        /// <summary>
+        /// 次の引き金から spec で撃つ。溜めや続けて出す回の途中で替えると、引いた撃ち方と出る弾が食い違うので InvalidOperationException で断る。
+        /// cooldown は戻さないので、撃ち方を替えても撃ち直しは早まらない。
+        /// </summary>
+        public void Load(ShotPatternSpec spec)
+        {
+            if (spec == null)
+            {
+                throw new ArgumentNullException(nameof(spec));
+            }
+
+            if (IsPending)
+            {
+                throw new InvalidOperationException("cannot change the shot while a shot is still being let out");
+            }
+
+            Spec = spec;
+        }
 
         // 引き金を引いた刻みの銃口と向きを覚えないのは、delay の間に撃ち手が動いても、出す刻みの銃口と向きから撃つため。
         public void Tick(float deltaSeconds, bool trigger, Vector3 muzzle, Vector3 aim, ICollection<Projectile> spawned)
@@ -60,6 +83,7 @@ namespace GameKit.Core
             }
 
             CooldownRemaining = Spec.Cooldown;
+            VolleysLeft = Spec.Burst;
             if (Spec.Delay > 0f)
             {
                 IsPending = true;
@@ -75,6 +99,7 @@ namespace GameKit.Core
         {
             IsPending = false;
             DelayRemaining = 0f;
+            VolleysLeft = 0;
         }
 
         // spread が 360 度なら両端を同じ向きに重ねないよう一周を count 等分し、それより狭ければ両端を spread の端に置く。
@@ -91,22 +116,35 @@ namespace GameKit.Core
             }
 
             var unit = Projectile.UnitOf(aim, nameof(aim));
-            if (spec.Count == 1 || spec.Spread <= 0f)
+            var degrees = spec.Count == 1 || spec.Spread <= 0f
+                ? 0f
+                : spec.Spread >= 360f
+                    ? 360f * index / spec.Count
+                    : (-0.5f * spec.Spread) + (spec.Spread * index / (spec.Count - 1));
+            degrees += spec.Yaw;
+            if (degrees == 0f && spec.Pitch == 0f)
             {
                 return unit;
             }
 
-            var degrees = spec.Spread >= 360f
-                ? 360f * index / spec.Count
-                : (-0.5f * spec.Spread) + (spec.Spread * index / (spec.Count - 1));
+            // 狙う向きと真上が張る面の中で起こす。真上や真下を狙うときはその面が決まらないので起こさない。
+            var raised = unit;
+            var side = Vector3.Cross(unit, Vector3.UnitY);
+            if (spec.Pitch != 0f && side.LengthSquared() > 1e-6f)
+            {
+                var pitch = Quaternion.CreateFromAxisAngle(Vector3.Normalize(side), spec.Pitch * (float)(Math.PI / 180.0));
+                raised = WorldGeometry.SafeNormalize(Vector3.Transform(unit, pitch), unit);
+            }
+
             var yaw = Quaternion.CreateFromAxisAngle(Vector3.UnitY, degrees * (float)(Math.PI / 180.0));
-            return WorldGeometry.SafeNormalize(Vector3.Transform(unit, yaw), unit);
+            return WorldGeometry.SafeNormalize(Vector3.Transform(raised, yaw), raised);
         }
 
         private void Release(Vector3 muzzle, Vector3 aim, ICollection<Projectile> spawned)
         {
-            IsPending = false;
-            DelayRemaining = 0f;
+            VolleysLeft = Math.Max(0, VolleysLeft - 1);
+            IsPending = VolleysLeft > 0;
+            DelayRemaining = IsPending ? Spec.BurstInterval : 0f;
             ReleaseCount++;
             for (var i = 0; i < Spec.Count; i++)
             {
