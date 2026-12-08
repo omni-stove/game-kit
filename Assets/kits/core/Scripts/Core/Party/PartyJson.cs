@@ -74,7 +74,7 @@ namespace GameKit.Core
             var builder = new StringBuilder();
             builder.Append("{\n");
             builder.Append("  \"").Append(MaxMembersItem).Append("\": ").Append(spec.MaxMembers.ToString(CultureInfo.InvariantCulture)).Append(",\n");
-            builder.Append("  \"").Append(PollIntervalSecondsItem).Append("\": ").Append(spec.PollIntervalSeconds.ToString("R", CultureInfo.InvariantCulture)).Append(",\n");
+            builder.Append("  \"").Append(PollIntervalSecondsItem).Append("\": ").Append(JsonWriter.FloatText(spec.PollIntervalSeconds)).Append(",\n");
             builder.Append("  \"").Append(BucketPrefixItem).Append("\": \"").Append(spec.BucketPrefix).Append("\"\n");
             builder.Append("}\n");
             return builder.ToString();

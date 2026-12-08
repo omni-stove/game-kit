@@ -43,41 +43,13 @@ namespace GameKit.Core
 
         public static void AppendString(StringBuilder builder, string value)
         {
-            builder.Append('"');
-            foreach (var c in value)
+            // Quote は null を空文字として書くが、セーブでは書き漏れを空文字で黙って残さないよう null を拒む。
+            if (value == null)
             {
-                switch (c)
-                {
-                    case '"':
-                        builder.Append("\\\"");
-                        break;
-                    case '\\':
-                        builder.Append("\\\\");
-                        break;
-                    case '\n':
-                        builder.Append("\\n");
-                        break;
-                    case '\r':
-                        builder.Append("\\r");
-                        break;
-                    case '\t':
-                        builder.Append("\\t");
-                        break;
-                    default:
-                        if (c < ' ')
-                        {
-                            builder.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
-                        }
-                        else
-                        {
-                            builder.Append(c);
-                        }
-
-                        break;
-                }
+                throw new ArgumentNullException(nameof(value));
             }
 
-            builder.Append('"');
+            builder.Append(JsonWriter.Quote(value));
         }
 
         private static object ToValue(JsonNode node)

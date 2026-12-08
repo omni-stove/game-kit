@@ -112,6 +112,18 @@ namespace GameKit.Core.Tests
             Assert.That(read.BucketPrefix, Is.EqualTo("arena_party.v2:"));
         }
 
+        [TestCase(0.1f)]
+        [TestCase(1f / 3f)]
+        [TestCase(0.3f)]
+        [TestCase(16777217f)]
+        public void AnyIntervalReadsBackTheSameAsTheFloatText(float interval)
+        {
+            var text = PartyJson.Write(new PartySpec(4, interval, "party:"));
+
+            Assert.That(text, Does.Contain("\"pollIntervalSeconds\": " + JsonWriter.FloatText(interval) + ",\n"));
+            Assert.That(PartyJson.Parse(text, "party.json").PollIntervalSeconds, Is.EqualTo(interval));
+        }
+
         [Test]
         public void TheSpecRejectsBadValuesByArgumentName()
         {

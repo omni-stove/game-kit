@@ -74,6 +74,16 @@ namespace GameKit.Core.Tests
         }
 
         [Test]
+        public void AppendStringKeepsItsEscapes()
+        {
+            var builder = new StringBuilder("x");
+            SaveJson.AppendString(builder, "a\"b\\c\nd\re\tf\u0007g\u001fh/é");
+
+            Assert.That(builder.ToString(), Is.EqualTo("x\"a\\\"b\\\\c\\nd\\re\\tf\\u0007g\\u001fh/é\""));
+            Assert.Throws<ArgumentNullException>(() => SaveJson.AppendString(builder, null));
+        }
+
+        [Test]
         public void AcceptsThirtyTwoLevelsOfNesting()
         {
             var text = new string('[', 32) + "1" + new string(']', 32);
