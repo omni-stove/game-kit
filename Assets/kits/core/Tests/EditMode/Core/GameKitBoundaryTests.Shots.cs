@@ -15,6 +15,7 @@ namespace GameKit.Core.Tests
                 typeof(ShotEmitter),
                 typeof(ShotHit),
                 typeof(ShotReach),
+                typeof(ShotArc),
             },
             new[]
             {
@@ -26,6 +27,7 @@ namespace GameKit.Core.Tests
                 typeof(ShotEmitter),
                 typeof(ShotHit),
                 typeof(ShotReach),
+                typeof(ShotArc),
             });
     }
 }
