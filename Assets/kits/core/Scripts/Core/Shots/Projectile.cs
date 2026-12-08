@@ -29,7 +29,6 @@ namespace GameKit.Core
             IsAlive = true;
         }
 
-        /// <summary>いま飛んでいる段の撃ち方。寿命が尽きて続く段へ移ると替わる。</summary>
         public ShotPatternSpec Spec { get; private set; }
 
         public ShotKind Kind => Spec.Kind;
@@ -45,17 +44,14 @@ namespace GameKit.Core
 
         public Vector3 Velocity => _velocity;
 
-        /// <summary>いまの段に入ってからの秒数。</summary>
         public float Age { get; private set; }
 
         public bool IsAlive { get; private set; }
 
         public bool IsBurst { get; private set; }
 
-        /// <summary>止まった所に当たりを残している。</summary>
         public bool IsLingering { get; private set; }
 
-        /// <summary>止まった所に当たりを残す残りの秒数。</summary>
         public float LingerRemaining { get; private set; }
 
         public float HitRadius => IsBurst ? Spec.BurstRadius : Spec.Radius;
