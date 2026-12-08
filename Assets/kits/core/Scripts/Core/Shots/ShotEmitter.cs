@@ -16,7 +16,6 @@ namespace GameKit.Core
             OwnerId = ownerId;
         }
 
-        /// <summary>次に撃つ撃ち方。Load で替えられる。</summary>
         public ShotPatternSpec Spec { get; private set; }
 
         public int OwnerId { get; }
@@ -27,7 +26,6 @@ namespace GameKit.Core
 
         public float DelayRemaining { get; private set; }
 
-        /// <summary>1 回の引き金で、まだ出していない回の数。出しきるまで IsPending のまま。</summary>
         public int VolleysLeft { get; private set; }
 
         // 出した弾の数ではなく回数を数えるのは、出したその刻みで当たって消えた弾があっても、呼び出し側が前後の差で撃ったと気づけるようにするため。
@@ -35,10 +33,7 @@ namespace GameKit.Core
 
         public bool IsReady => CooldownRemaining <= 0f && !IsPending;
 
-        /// <summary>
-        /// 次の引き金から spec で撃つ。溜めや続けて出す回の途中で替えると、引いた撃ち方と出る弾が食い違うので InvalidOperationException で断る。
-        /// cooldown は戻さないので、撃ち方を替えても撃ち直しは早まらない。
-        /// </summary>
+        // 溜めや続けて出す回の途中で替えると、引いた撃ち方と出る弾が食い違うので断る。cooldown は戻さず、持ち替えで撃ち直しを早めさせない。
         public void Load(ShotPatternSpec spec)
         {
             if (spec == null)

@@ -209,14 +209,24 @@ namespace GameKit.Core
             _hasLastSegment = false;
         }
 
-        /// <summary>
-        /// 壁や床に刺さった弾を point に止め、いまの段の Linger の間そこに当たりを残す。Linger が 0 なら消す。
-        /// 止まる直前の区間の当たりは残さない。刺さった面の向こうへ抜けた区間で当てないため。
-        /// </summary>
+        // 止まる直前の区間の当たりは残さない。刺さった面の向こうへ抜けた区間で当てないため。
         public void Stick(Vector3 point)
         {
             if (!IsAlive || IsLingering)
             {
+                return;
+            }
+
+            // pod は Linger を見ずに、寿命が尽きた所と同じくその場で弾ける。消すと壁際の相手に一度も当たらないため。
+            if (Kind == ShotKind.Pod)
+            {
+                if (WorldGeometry.IsFinite(point))
+                {
+                    Position = point;
+                    PreviousPosition = point;
+                }
+
+                IsBurst = true;
                 return;
             }
 
