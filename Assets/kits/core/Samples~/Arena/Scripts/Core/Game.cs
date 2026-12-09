@@ -386,7 +386,7 @@ namespace GameKit.Samples.Arena.Core
                 var toward = point - robot.AimPoint;
                 if (toward.LengthSquared() > 0f && WorldGeometry.IsFinite(toward))
                 {
-                    return spec.Gravity > 0f ? ShotArc.LaunchToward(robot.AimPoint, point, spec) : toward;
+                    return spec.Kind == ShotKind.Arc && spec.Gravity > 0f ? ShotArc.LaunchToward(robot.AimPoint, point, spec) : toward;
                 }
             }
 

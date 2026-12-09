@@ -25,7 +25,7 @@ namespace GameKit.Core
             var distance = flat.Length();
 
             // 真上や真下の目標には横の向きが決まらず、落ちない弾には弧が無いので、目標へまっすぐ向ける。
-            if (!(distance > _minFlatDistance) || !(spec.Gravity > 0f))
+            if (!(distance > _minFlatDistance) || spec.Kind != ShotKind.Arc || !(spec.Gravity > 0f))
             {
                 return offset.LengthSquared() > 0f ? Vector3.Normalize(offset) : Vector3.UnitY;
             }
