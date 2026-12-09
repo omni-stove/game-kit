@@ -369,23 +369,24 @@ namespace GameKit.Samples.Arena.Core
             var robot = fighter.Robot;
             var canShoot = !fighter.Down.IsDowned && !robot.Health.IsDead;
             var muzzle = robot.AimPoint;
-            var aim = AimOf(robot);
             for (var i = 0; i < fighter.Emitters.Length; i++)
             {
-                fighter.Emitters[i]?.Tick(deltaSeconds, canShoot && input.Fires(i), muzzle, aim, _projectiles);
+                var emitter = fighter.Emitters[i];
+                emitter?.Tick(deltaSeconds, canShoot && input.Fires(i), muzzle, AimOf(robot, emitter.Spec), _projectiles);
             }
         }
 
-        // ロックしていればその敵の中心へ、していなければ機体の向きへ撃つ。
-        private Vector3 AimOf(Robot robot)
+        // ロックしていればその敵の中心へ、していなければ機体の向きへ撃つ。落ちる弾は、まっすぐ向けると手前に落ちるので打ち上げて届かせる。
+        private Vector3 AimOf(Robot robot, ShotPatternSpec spec)
         {
             var target = robot.TargetId;
             if (target.HasValue && IsRobotId(target.Value))
             {
-                var toward = RobotOf(target.Value).AimPoint - robot.AimPoint;
+                var point = RobotOf(target.Value).AimPoint;
+                var toward = point - robot.AimPoint;
                 if (toward.LengthSquared() > 0f && WorldGeometry.IsFinite(toward))
                 {
-                    return toward;
+                    return spec.Kind == ShotKind.Arc && spec.Gravity > 0f ? ShotArc.LaunchToward(robot.AimPoint, point, spec) : toward;
                 }
             }
 

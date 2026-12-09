@@ -37,6 +37,7 @@ namespace GameKit.Core.Tests
             typeof(ScoreLimitWin),
             typeof(TimeLimitWin),
             typeof(LastSideStandingWin),
+            typeof(HealthShareWin),
             typeof(LeaderStandingWin),
             typeof(ISideLeaders),
             typeof(RespawnAnchor),

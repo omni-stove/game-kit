@@ -1,12 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using GameKit.Core;
 
-namespace GameKit.Samples.Arena.Core
+namespace GameKit.Core
 {
-    // 時間切れの決着。陣営ごとに、機体の体力の割合 (今の体力 / 最大) を足した値がいちばん多い陣営の勝ちで、並べば引き分け。
-    // 割合で比べるのは、最大の体力が多い機体が、より多く削られても残りの量だけで勝たないようにするため。
+    // 時間切れの決着。陣営ごとに、参加者の体力の割合 (今の体力 / 最大) を足した値がいちばん多い陣営の勝ちで、並べば引き分け。
+    // 割合で比べるのは、最大の体力が多い参加者が、より多く削られても残りの量だけで勝たないようにするため。
     // 倒れる前の決着は LastSideStandingWin に任せるので、ここは時間切れだけを見る。
     public sealed class HealthShareWin : IWinCondition
     {
@@ -78,7 +77,7 @@ namespace GameKit.Samples.Arena.Core
             return !best.HasValue || tied ? ModeOutcome.Draw : ModeOutcome.Win(best.Value);
         }
 
-        // 陣営の割合の合計。画面やログに出すための値で、勝敗は丸めの無い CheckTimeUp で決める。機体のいない陣営は 0。
+        // 陣営の割合の合計。画面やログに出すための値で、勝敗は丸めの無い CheckTimeUp で決める。参加者のいない陣営は 0。
         public double ShareOf(Side side)
         {
             SumOf(side, out var numerator, out var denominator);

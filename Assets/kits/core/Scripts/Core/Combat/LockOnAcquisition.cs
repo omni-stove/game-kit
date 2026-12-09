@@ -129,6 +129,16 @@ namespace GameKit.Core
             return IsInRange(settings, eye, point) && IsInCone(settings.ConeDegrees, eye, forward, point);
         }
 
+        public static bool IsReachable(LockOnSettings settings, Vector3 eye, LockOnCandidate candidate)
+        {
+            if (settings == null)
+            {
+                throw new ArgumentNullException(nameof(settings));
+            }
+
+            return IsInRange(settings, eye, candidate.Point) && !IsLured(eye, candidate);
+        }
+
         private static bool IsInRange(LockOnSettings settings, Vector3 eye, Vector3 point)
         {
             return float.IsPositiveInfinity(settings.Range) || Vector3.Distance(eye, point) <= settings.Range;

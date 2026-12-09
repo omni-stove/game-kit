@@ -10,6 +10,7 @@ namespace GameKit.World
     {
         private const float _minDirectionLength = 1e-5f;
         private const float _minGroundedDrop = 1e-3f;
+        private const float _minLookLengthSq = 1e-6f;
 
         private static readonly Vector3 _defaultFacing = new Vector3(0f, 0f, 1f);
 
@@ -17,6 +18,7 @@ namespace GameKit.World
         private float _verticalSpeed;
         private bool _jumpHeld;
         private bool _dashHeld;
+        private bool _switching;
 
         public AerialMover(int id, StatSheet stats, AerialMoverSpec spec, IWorldCollision world, Vector3 position, Vector3 facing, CapsuleMoverSpec mover = null)
         {
@@ -96,6 +98,12 @@ namespace GameKit.World
         public int AirDashCount => Count(Spec.AirDashCountStat);
 
         public float LandingLagSeconds => Amount(Spec.LandingLagSecondsStat);
+
+        // 次の Step で、今の相手の次の id の相手へロックを移す。いちばん大きい id の次は、いちばん小さい id へ戻る。
+        public void SwitchTarget()
+        {
+            _switching = true;
+        }
 
         public LockOnCandidate AsCandidate()
         {
@@ -206,7 +214,9 @@ namespace GameKit.World
                 }
             }
 
-            LockOn.Update(Spec.LockOn, deltaSeconds, true, AimPoint, Facing, _others);
+            var look = _switching && TryFindNext(out var next) ? next : LookTarget();
+            _switching = false;
+            LockOn.Update(Spec.LockOn, deltaSeconds, true, AimPoint, look, _others);
             var target = LockOn.LockedTargetId;
             if (!target.HasValue)
             {
@@ -221,6 +231,74 @@ namespace GameKit.World
                     return;
                 }
             }
+        }
+
+        // 今の相手を捉えたままでは円錐に入っている限り離さないので、捉え直しを消してから次の相手へ軸を向ける。
+        private bool TryFindNext(out Vector3 look)
+        {
+            look = default;
+            var current = LockOn.TargetId;
+            LockOnCandidate? first = null;
+            LockOnCandidate? after = null;
+            for (var i = 0; i < _others.Count; i++)
+            {
+                var candidate = _others[i];
+                if (candidate.Id == current || !LockOnAcquisition.IsReachable(Spec.LockOn, AimPoint, candidate))
+                {
+                    continue;
+                }
+
+                if (first == null || candidate.Id < first.Value.Id)
+                {
+                    first = candidate;
+                }
+
+                if (current.HasValue && candidate.Id > current.Value && (after == null || candidate.Id < after.Value.Id))
+                {
+                    after = candidate;
+                }
+            }
+
+            var pick = after ?? first;
+            if (pick == null || (pick.Value.Point - AimPoint).LengthSquared() < _minLookLengthSq)
+            {
+                return false;
+            }
+
+            LockOn.Clear();
+            look = pick.Value.Point - AimPoint;
+            return true;
+        }
+
+        // ロックは向きに先立ち、向きがロックに従う。機体の向きを円錐の軸にすると、背後へ回られた相手を捉え直せず向きも二度と変わらないので、
+        // 今の相手 (いなければいちばん近い相手) へ軸を向けて、届く距離にいる限りロックし続ける。
+        private Vector3 LookTarget()
+        {
+            var current = LockOn.TargetId;
+            var nearest = float.MaxValue;
+            var look = Facing;
+            for (var i = 0; i < _others.Count; i++)
+            {
+                var offset = _others[i].Point - AimPoint;
+                var lengthSq = offset.LengthSquared();
+                if (lengthSq < _minLookLengthSq || !LockOnAcquisition.IsReachable(Spec.LockOn, AimPoint, _others[i]))
+                {
+                    continue;
+                }
+
+                if (_others[i].Id == current)
+                {
+                    return offset;
+                }
+
+                if (lengthSq < nearest)
+                {
+                    nearest = lengthSq;
+                    look = offset;
+                }
+            }
+
+            return look;
         }
 
         // 補正で負や無限になった値をそのまま使うと、逆向きに動いたり CapsuleMover が無限の移動を断ったりする。

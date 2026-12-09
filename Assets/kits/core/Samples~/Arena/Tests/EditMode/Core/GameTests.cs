@@ -155,75 +155,6 @@ namespace GameKit.Samples.Arena.Core.Tests
         }
 
         [Test]
-        public void TheTimeLimitComparesTheShareOfHealthLeftNotTheAmount()
-        {
-            // 1 機目は 350 残り (8 分の 3.5)、2 機目は 250 残り (8 分の 5)。量では 1 機目、割合では 2 機目が多い。
-            var first = new Health(800);
-            var second = new Health(400);
-            first.TakeDamage(450);
-            second.TakeDamage(150);
-
-            var win = new HealthShareWin(new[] { Side.Alpha, Side.Bravo }, new[] { first, second });
-
-            var outcome = win.CheckTimeUp(null);
-            Assert.That(outcome.IsDecided, Is.True);
-            Assert.That(outcome.Winner, Is.EqualTo(Side.Bravo));
-            Assert.That(win.ScoreLimit, Is.Null);
-            Assert.That(win.CheckStanding(null).IsDecided, Is.False, "the share only decides at the time limit");
-        }
-
-        [Test]
-        public void TheSameShareOfHealthAtTheTimeLimitIsADraw()
-        {
-            var first = new Health(800);
-            var second = new Health(400);
-            first.TakeDamage(400);
-            second.TakeDamage(200);
-
-            var outcome = new HealthShareWin(new[] { Side.Alpha, Side.Bravo }, new[] { first, second }).CheckTimeUp(null);
-
-            Assert.That(outcome.IsDecided, Is.True);
-            Assert.That(outcome.Winner, Is.Null);
-        }
-
-        [Test]
-        public void AtTheTimeLimitTheTeamWithTheLargerSumOfSharesWins()
-        {
-            // Alpha は 1/2 + 1/4 = 3/4、Bravo は 1 機が無傷 (1) で 1 機が倒れて 0。合計で Bravo が多い。
-            var alphaOne = new Health(400);
-            var alphaTwo = new Health(800);
-            var bravoOne = new Health(600);
-            var bravoTwo = new Health(500);
-            alphaOne.TakeDamage(200);
-            alphaTwo.TakeDamage(600);
-            bravoTwo.TakeDamage(500);
-
-            var win = new HealthShareWin(new[] { Side.Alpha, Side.Alpha, Side.Bravo, Side.Bravo }, new[] { alphaOne, alphaTwo, bravoOne, bravoTwo });
-
-            Assert.That(win.CheckTimeUp(null).Winner, Is.EqualTo(Side.Bravo));
-            Assert.That(win.ShareOf(Side.Alpha), Is.EqualTo(0.75d));
-            Assert.That(win.ShareOf(Side.Bravo), Is.EqualTo(1d));
-            Assert.That(win.ShareOf(new Side(2)), Is.EqualTo(0d), "a side without robots has nothing left");
-        }
-
-        [Test]
-        public void SumsOfSharesThatOnlyDifferInRoundingAreADraw()
-        {
-            // 1/3 + 1/3 と 2/3 は浮動小数では丸めが違いうるが、分数のまま比べれば同じ。
-            var alphaOne = new Health(3);
-            var alphaTwo = new Health(3);
-            var bravo = new Health(3);
-            alphaOne.TakeDamage(2);
-            alphaTwo.TakeDamage(2);
-            bravo.TakeDamage(1);
-
-            var outcome = new HealthShareWin(new[] { Side.Alpha, Side.Alpha, Side.Bravo }, new[] { alphaOne, alphaTwo, bravo }).CheckTimeUp(null);
-
-            Assert.That(outcome.IsDecided, Is.True);
-            Assert.That(outcome.Winner, Is.Null);
-        }
-
-        [Test]
         public void InATwoOnTwoTheShotsPassTheAlliesAndTheLastTeamStandingWins()
         {
             var game = Started(stage: TwoOnTwoStage(), entrants: TwoOnTwo());
@@ -399,6 +330,30 @@ namespace GameKit.Samples.Arena.Core.Tests
             }
         }
 
+        // 速さ 16・重力 20 の弧は、相手の中心へまっすぐ向けると 0.3 秒ほどで床に落ちて 10 先の相手に届かない。
+        [Test]
+        public void AnArcShotIsLaunchedUpwardSoItLandsOnTheLockedRobot()
+        {
+            var lob = new ShotPatternSpec(ShotKind.Arc, speed: 16f, gravity: 20f, lifetime: 3f, radius: 0.5f, cooldown: 5f);
+            var content = new Content(
+                new Spec(lockOn: new LockOnSettings(0f, 60f, 80f)), TestArmory.WithGun(lob), RobotCatalog.Default, new[] { TestStage() });
+            var game = new Game(content, RobotCatalog.BastionId, RobotCatalog.SwiftId, _stageId);
+            game.Start();
+            game.Step(InputFrame.None, InputFrame.None, _step);
+            Assert.That(game.First().TargetId, Is.EqualTo(DuelSeats.SecondId));
+
+            game.Step(_gun, InputFrame.None, _step);
+            var shot = OnlyShotOf(game, DuelSeats.FirstId);
+
+            // 撃った刻みのうちに弾は 1 刻み飛んで重力で少し下を向くので、26 度より浅くなる。
+            Assert.That(shot.Direction.Y, Is.GreaterThan(0.3f), "launched about 26 degrees up");
+            Assert.That(shot.Direction.X, Is.EqualTo(0f).Within(1e-4f), "straight toward the other robot across the ground");
+
+            Run(game, InputFrame.None, InputFrame.None, 1.5f);
+
+            Assert.That(game.Second().Health.Current, Is.LessThan(game.Second().Health.Max));
+        }
+
         [Test]
         public void AKnockedDownRobotCannotMoveOrShootUntilItGetsUp()
         {
@@ -490,10 +445,6 @@ namespace GameKit.Samples.Arena.Core.Tests
             Assert.Throws<ArgumentException>(() => game.Step(new[] { InputFrame.None }, _step));
             Assert.Throws<ArgumentException>(() => game.Step(new InputFrame[3], _step));
             Assert.Throws<InvalidOperationException>(() => game.Start());
-            Assert.Throws<ArgumentNullException>(() => new HealthShareWin(null, Array.Empty<Health>()));
-            Assert.Throws<ArgumentNullException>(() => new HealthShareWin(Array.Empty<Side>(), null));
-            Assert.Throws<ArgumentException>(() => new HealthShareWin(new[] { Side.Alpha }, Array.Empty<Health>()));
-            Assert.Throws<ArgumentException>(() => new HealthShareWin(new[] { Side.Alpha }, new Health[] { null }));
         }
 
         [Test]

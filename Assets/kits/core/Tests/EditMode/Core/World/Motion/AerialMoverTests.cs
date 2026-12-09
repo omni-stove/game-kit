@@ -482,22 +482,167 @@ namespace GameKit.Core.Tests
             AssertDirection(mover.Position - before, new Vector3(1f, 0f, 1f));
         }
 
+        // 向きを円錐の軸にすると、向きの外にいる相手は近くてもロックできず、向きも変わらない。
         [Test]
-        public void TheMoverLocksOnToTheOneClosestToItsFacing()
+        public void TheMoverLocksOnToTheNearestOneEvenBehindIt()
         {
             var mover = Make(Sheet());
             var candidates = new[]
             {
                 new LockOnCandidate(1, new Vector3(6f, 1f, 10f)),
                 new LockOnCandidate(2, new Vector3(-1f, 1f, 10f)),
-                new LockOnCandidate(3, new Vector3(0f, 1f, -10f)),
+                new LockOnCandidate(3, new Vector3(0f, 1f, -8f)),
             };
 
             mover.Step(Vector2.Zero, false, false, _step, candidates);
             mover.Step(Vector2.Zero, false, false, _step, candidates);
 
+            Assert.That(mover.TargetId, Is.EqualTo(3));
+            AssertDirection(mover.Facing, new Vector3(0f, 0f, -1f));
+        }
+
+        [Test]
+        public void TheMoverKeepsTheLockAndTurnsWhenTheTargetGetsBehindIt()
+        {
+            var mover = Make(Sheet());
+            var ahead = new[] { new LockOnCandidate(5, new Vector3(0f, 1f, 10f)) };
+            mover.Step(Vector2.Zero, false, false, _step, ahead);
+            mover.Step(Vector2.Zero, false, false, _step, ahead);
+            Assert.That(mover.TargetId, Is.EqualTo(5));
+
+            var behind = new[] { new LockOnCandidate(5, new Vector3(-2f, 1f, -10f)) };
+            mover.Step(Vector2.Zero, false, false, _step, behind);
+
+            Assert.That(mover.TargetId, Is.EqualTo(5), "the lock holds without starting over");
+            AssertDirection(mover.Facing, new Vector3(-2f, 0f, -10f));
+        }
+
+        [Test]
+        public void TheMoverStaysOnItsTargetWhenANearerOneComesUp()
+        {
+            var mover = Make(Sheet());
+            var far = new LockOnCandidate(5, new Vector3(0f, 1f, 10f));
+            mover.Step(Vector2.Zero, false, false, _step, new[] { far });
+            mover.Step(Vector2.Zero, false, false, _step, new[] { far });
+
+            var both = new[] { new LockOnCandidate(2, new Vector3(-3f, 1f, -3f)), far };
+            mover.Step(Vector2.Zero, false, false, _step, both);
+
+            Assert.That(mover.TargetId, Is.EqualTo(5));
+            AssertDirection(mover.Facing, _forward);
+        }
+
+        [Test]
+        public void SwitchingMovesTheLockToTheNextIdAndWrapsAround()
+        {
+            var mover = Make(Sheet(), new AerialMoverSpec(lockOn: new LockOnSettings(0f, 60f, 80f)));
+            var candidates = new[]
+            {
+                new LockOnCandidate(7, new Vector3(8f, 1f, -8f)),
+                new LockOnCandidate(2, new Vector3(-10f, 1f, 0f)),
+                new LockOnCandidate(5, new Vector3(0f, 1f, 6f)),
+            };
+            mover.Step(Vector2.Zero, false, false, _step, candidates);
+            Assert.That(mover.TargetId, Is.EqualTo(5), "the nearest one first");
+
+            mover.SwitchTarget();
+            mover.Step(Vector2.Zero, false, false, _step, candidates);
+            Assert.That(mover.TargetId, Is.EqualTo(7), "the next id, even behind the mover");
+            AssertDirection(mover.Facing, new Vector3(1f, 0f, -1f));
+
+            mover.Step(Vector2.Zero, false, false, _step, candidates);
+            Assert.That(mover.TargetId, Is.EqualTo(7), "a switch lasts one step and the lock stays");
+
+            mover.SwitchTarget();
+            mover.Step(Vector2.Zero, false, false, _step, candidates);
+            Assert.That(mover.TargetId, Is.EqualTo(2), "past the largest id it goes back to the smallest");
+
+            mover.SwitchTarget();
+            mover.Step(Vector2.Zero, false, false, _step, candidates);
+            Assert.That(mover.TargetId, Is.EqualTo(5));
+        }
+
+        [Test]
+        public void SwitchingStartsTheLockOver()
+        {
+            var mover = Make(Sheet());
+            var candidates = new[]
+            {
+                new LockOnCandidate(1, new Vector3(0f, 1f, 6f)),
+                new LockOnCandidate(2, new Vector3(0f, 1f, -9f)),
+            };
+            mover.Step(Vector2.Zero, false, false, _step, candidates);
+            mover.Step(Vector2.Zero, false, false, _step, candidates);
+            Assert.That(mover.TargetId, Is.EqualTo(1));
+
+            mover.SwitchTarget();
+            mover.Step(Vector2.Zero, false, false, _step, candidates);
+
+            Assert.That(mover.TargetId, Is.Null, "0.125 of the 0.2 seconds on the new one");
+            Assert.That(mover.LockOn.TargetId, Is.EqualTo(2));
+
+            mover.Step(Vector2.Zero, false, false, _step, candidates);
+
             Assert.That(mover.TargetId, Is.EqualTo(2));
-            AssertDirection(mover.Facing, new Vector3(-1f, 0f, 10f));
+            AssertDirection(mover.Facing, new Vector3(0f, 0f, -1f));
+        }
+
+        [Test]
+        public void SwitchingWithoutALockPicksTheSmallestIdAndWithOneCandidateKeepsIt()
+        {
+            var spec = new AerialMoverSpec(lockOn: new LockOnSettings(0f, 60f, 80f));
+            var mover = Make(Sheet(), spec);
+            var candidates = new[]
+            {
+                new LockOnCandidate(9, new Vector3(0f, 1f, 5f)),
+                new LockOnCandidate(4, new Vector3(0f, 1f, -12f)),
+            };
+
+            mover.SwitchTarget();
+            mover.Step(Vector2.Zero, false, false, _step, candidates);
+            Assert.That(mover.TargetId, Is.EqualTo(4));
+
+            var alone = Make(Sheet(), spec);
+            var one = new[] { new LockOnCandidate(9, new Vector3(0f, 1f, 5f)) };
+            alone.Step(Vector2.Zero, false, false, _step, one);
+            alone.SwitchTarget();
+            alone.Step(Vector2.Zero, false, false, _step, one);
+            Assert.That(alone.TargetId, Is.EqualTo(9));
+        }
+
+        [Test]
+        public void SwitchingSkipsACandidateOutOfRangeAndKeepsTheLock()
+        {
+            var spec = new AerialMoverSpec(lockOn: new LockOnSettings(0f, 60f, 20f));
+            var mover = Make(Sheet(), spec);
+            var candidates = new[]
+            {
+                new LockOnCandidate(1, new Vector3(0f, 1f, 10f)),
+                new LockOnCandidate(2, new Vector3(0f, 1f, -50f)),
+            };
+
+            mover.Step(Vector2.Zero, false, false, _step, candidates);
+            mover.SwitchTarget();
+            mover.Step(Vector2.Zero, false, false, _step, candidates);
+
+            Assert.That(mover.TargetId, Is.EqualTo(1));
+        }
+
+        // おとりに誘われた相手へ軸を向け続けると、その相手は捉えられず、背後の別の相手も円錐の外のまま選ばれない。
+        [Test]
+        public void TheMoverLooksPastALuredNearestOneToTheOneItCanLockOnTo()
+        {
+            var mover = Make(Sheet(), new AerialMoverSpec(lockOn: new LockOnSettings(0f, 60f, 80f)));
+            var candidates = new[]
+            {
+                new LockOnCandidate(1, new Vector3(0f, 1f, 5f), new AlwaysLure()),
+                new LockOnCandidate(2, new Vector3(0f, 1f, -10f)),
+            };
+
+            mover.Step(Vector2.Zero, false, false, _step, candidates);
+
+            Assert.That(mover.TargetId, Is.EqualTo(2));
+            AssertDirection(mover.Facing, new Vector3(0f, 0f, -1f));
         }
 
         [Test]
@@ -633,6 +778,16 @@ namespace GameKit.Core.Tests
             var want = Vector3.Normalize(expected);
             Assert.That(unit.X, Is.EqualTo(want.X).Within(_near));
             Assert.That(unit.Z, Is.EqualTo(want.Z).Within(_near));
+        }
+
+        private sealed class AlwaysLure : ILockOnLure
+        {
+            public bool TryLure(Vector3 seeker, Vector3 target, out int decoyId, out Vector3 decoyPoint)
+            {
+                decoyId = 99;
+                decoyPoint = target;
+                return true;
+            }
         }
     }
 }

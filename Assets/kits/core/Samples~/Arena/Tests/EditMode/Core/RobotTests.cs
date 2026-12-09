@@ -374,22 +374,23 @@ namespace GameKit.Samples.Arena.Core.Tests
             AssertDirection(robot.Position - before, new Vector3(1f, 0f, 1f));
         }
 
+        // 向きを円錐の軸にすると、背後に回った相手は近くてもロックできず、向きも変わらない。
         [Test]
-        public void TheRobotLocksOnToTheOneClosestToItsFacing()
+        public void TheRobotLocksOnToTheNearestOneEvenBehindIt()
         {
             var robot = Make(ArenaStats.DefaultBaseStats);
             var candidates = new[]
             {
                 new LockOnCandidate(1, new Vector3(6f, 1f, 10f)),
                 new LockOnCandidate(2, new Vector3(-1f, 1f, 10f)),
-                new LockOnCandidate(3, new Vector3(0f, 1f, -10f)),
+                new LockOnCandidate(3, new Vector3(0f, 1f, -8f)),
             };
 
             robot.Step(InputFrame.None, _step, candidates);
             robot.Step(InputFrame.None, _step, candidates);
 
-            Assert.That(robot.TargetId, Is.EqualTo(2));
-            AssertDirection(robot.Facing, new Vector3(-1f, 0f, 10f));
+            Assert.That(robot.TargetId, Is.EqualTo(3));
+            AssertDirection(robot.Facing, new Vector3(0f, 0f, -1f));
         }
 
         [Test]
