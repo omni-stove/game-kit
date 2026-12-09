@@ -68,6 +68,15 @@ namespace GameKit.Core.Tests
             AssertNear(ShotArc.LaunchToward(Vector3.One, Vector3.One, Lob(20f, 10f)), Vector3.UnitY);
         }
 
+        // 重力を持つほかの種類 (落ちながら誘導する弾など) は撃ち方が弧でないので、打ち上げずに目標へまっすぐ向ける。
+        [Test]
+        public void AFallingShotThatIsNotAnArcIsAimedStraightAtTheTarget()
+        {
+            var homing = new ShotPatternSpec(ShotKind.Homing, speed: 20f, turnRate: 90f, gravity: 10f);
+
+            AssertNear(ShotArc.LaunchToward(Vector3.Zero, new Vector3(0f, 3f, 4f), homing), new Vector3(0f, 0.6f, 0.8f));
+        }
+
         [Test]
         public void BadArgumentsAreRefused()
         {

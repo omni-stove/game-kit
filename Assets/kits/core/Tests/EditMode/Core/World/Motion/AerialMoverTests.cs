@@ -628,6 +628,23 @@ namespace GameKit.Core.Tests
             Assert.That(mover.TargetId, Is.EqualTo(1));
         }
 
+        // おとりに誘われた相手へ軸を向け続けると、その相手は捉えられず、背後の別の相手も円錐の外のまま選ばれない。
+        [Test]
+        public void TheMoverLooksPastALuredNearestOneToTheOneItCanLockOnTo()
+        {
+            var mover = Make(Sheet(), new AerialMoverSpec(lockOn: new LockOnSettings(0f, 60f, 80f)));
+            var candidates = new[]
+            {
+                new LockOnCandidate(1, new Vector3(0f, 1f, 5f), new AlwaysLure()),
+                new LockOnCandidate(2, new Vector3(0f, 1f, -10f)),
+            };
+
+            mover.Step(Vector2.Zero, false, false, _step, candidates);
+
+            Assert.That(mover.TargetId, Is.EqualTo(2));
+            AssertDirection(mover.Facing, new Vector3(0f, 0f, -1f));
+        }
+
         [Test]
         public void TheMoverNeverLocksOnToItself()
         {
@@ -761,6 +778,16 @@ namespace GameKit.Core.Tests
             var want = Vector3.Normalize(expected);
             Assert.That(unit.X, Is.EqualTo(want.X).Within(_near));
             Assert.That(unit.Z, Is.EqualTo(want.Z).Within(_near));
+        }
+
+        private sealed class AlwaysLure : ILockOnLure
+        {
+            public bool TryLure(Vector3 seeker, Vector3 target, out int decoyId, out Vector3 decoyPoint)
+            {
+                decoyId = 99;
+                decoyPoint = target;
+                return true;
+            }
         }
     }
 }
