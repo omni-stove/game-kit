@@ -21,6 +21,31 @@
 5. 2D の画像を使うなら、`Assets > Create > Game Kit > Sprite Import Settings` で設定を作り、Inspector で画像を置くフォルダを足す。そのフォルダに入れた画像は、Inspector で決めた設定で取り込まれる。設定を作る前から置いてあった画像は、フォルダを右クリックして `Reimport` を選ぶ。
 6. フォルダの画像を 1 枚のアトラスにまとめるなら、`Tools > Game Kit > Build Sprite Atlases` を選ぶ。画像を足したり消したりしたら、もう一度選んで作り直す。コマンドラインからは `-batchmode -quit -executeMethod GameKit.Editor.SpriteAtlasBuilder.BuildAll` で作る。作ったアトラスが Console に `[SpriteAtlas]` の行で出る。
 
+## 焼いた布を流す
+
+計算した布の揺れを焼いておき、実行中は計算せずに GPU で流す。カットシーン、背景の旗やカーテン、同じ揺れをたくさん並べる場面に使う。焼いた布はキャラの動きや当たりに反応しないので、操作に合わせて揺らす布は焼かずに `ClothDeformer` のまま計算する。
+
+1. 布を付けたシーンの `ClothDeformer` の Inspector で、右上のメニューから `Bake` を選ぶ (Play 中は選べない)。メッシュの隣に `<メッシュ名>_baked.asset` ができ、Console に `[Cloth]` の行で焼いたフレームの数が出る。コマンドラインからは次で焼く。`-clothBakeTarget` には布が 1 つだけ付いたプレハブかシーンを渡す。
+
+   ```sh
+   Unity -batchmode -quit -executeMethod GameKit.Cloth.Editor.ClothBakeCommandLine.Run -clothBakeTarget Assets/Flag.prefab -clothBakeOut Assets/Flag_baked.asset -clothBakeSpec flag_bake.json
+   ```
+
+2. `-clothBakeSpec` の JSON で焼き方を変える。省いたキーは既定値のまま。`_frameRate` は焼くフレームレート (fps)、`_duration` は焼く長さ (秒)、`_warmUpSeconds` は焼き始める前に布を動かしておく長さ (秒。ループの継ぎ目で形が飛ぶときに延ばす)、`_toleranceMillimeters` は圧縮で許す位置のずれ (mm)、`_texelLayout` は頂点を並べる向き (`0` は頂点の順、`1` は UV の並び。縫い目のある布は `1` にする)。
+
+   ```json
+   { "_frameRate": 30, "_duration": 2, "_warmUpSeconds": 1, "_toleranceMillimeters": 1, "_texelLayout": 1 }
+   ```
+
+3. 容量を減らすなら、焼いた `.asset` の Inspector で右上のメニューから `Compress` を選ぶ。隣に `<焼いた clip の名前>_Dct.asset` ができ、Console の `[Cloth]` の行に圧縮率と最大誤差が出る。コマンドラインからは次で圧縮する。`-clothDctToleranceMm` を省くと、前に圧縮したときの許容誤差を引き継ぐ。
+
+   ```sh
+   Unity -batchmode -quit -executeMethod GameKit.Cloth.Editor.ClothDctCommandLine.Run -clothDctSource Assets/Flag_baked.asset -clothDctOut Assets/Flag_baked_Dct.asset -clothDctToleranceMm 1
+   ```
+
+4. 流す GameObject に `Add Component` から `Cloth Baked Player` を足し、`Clip` に焼いた `.asset` か、`Compressed Clip` に圧縮した `.asset` のどちらか一方を入れる。再生の速さとループは `Playback` で変える。Play すると流れ始める。
+5. 見比べるなら `Tools > Game Kit > Cloth Demo > Build Scene` を選んで Play する。計算中のスカートの右に、焼いたままのものと圧縮したものが同じ揺れ方で流れる。コマンドラインからは `-batchmode -quit -executeMethod GameKit.Cloth.Editor.ClothDemoBuilder.Build` で組む。
+
 ## 配る
 
 - 声の命令を使うゲームは、配る OS ごとに「導入」の 3. を打ってライブラリを入れてからビルドし、`THIRD_PARTY_NOTICES.md` の whisper.cpp のライセンスを添える。

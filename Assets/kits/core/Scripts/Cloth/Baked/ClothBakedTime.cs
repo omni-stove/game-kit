@@ -49,8 +49,13 @@ namespace GameKit.Cloth
             return new ClothBakedFrame(start, start + 1, (float)(position - start));
         }
 
-        // ループしない逆再生は始めの姿勢で止まったままにならないよう、終わりから流し始める。
         public static ClothBakedFrame Evaluate(double elapsed, float speed, float frameRate, int frameCount, bool loop)
+        {
+            return Sample(ClipTime(elapsed, speed, frameRate, frameCount, loop), frameRate, frameCount, loop);
+        }
+
+        // ループしない逆再生は始めの姿勢で止まったままにならないよう、終わりから流し始める。
+        public static double ClipTime(double elapsed, float speed, float frameRate, int frameCount, bool loop)
         {
             if (!(elapsed >= 0d) || double.IsInfinity(elapsed))
             {
@@ -62,16 +67,29 @@ namespace GameKit.Cloth
                 throw new ArgumentOutOfRangeException(nameof(speed), speed, "must be finite");
             }
 
+            CheckClip(frameRate, frameCount);
             var clipTime = elapsed * speed;
             if (!loop && speed < 0f)
             {
                 clipTime += Duration(frameRate, frameCount, false);
             }
 
-            return Sample(clipTime, frameRate, frameCount, loop);
+            return clipTime;
         }
 
         public static ClothBakedFrame Evaluate(double elapsed, ClothPlaybackSpec playback, ClothBakedClip clip)
+        {
+            CheckArguments(playback, clip);
+            return Evaluate(elapsed, playback.Speed, clip.FrameRate, clip.FrameCount, playback.Loop);
+        }
+
+        public static double ClipTime(double elapsed, ClothPlaybackSpec playback, ClothBakedClip clip)
+        {
+            CheckArguments(playback, clip);
+            return ClipTime(elapsed, playback.Speed, clip.FrameRate, clip.FrameCount, playback.Loop);
+        }
+
+        private static void CheckArguments(ClothPlaybackSpec playback, ClothBakedClip clip)
         {
             if (playback == null)
             {
@@ -82,8 +100,6 @@ namespace GameKit.Cloth
             {
                 throw new ArgumentNullException(nameof(clip));
             }
-
-            return Evaluate(elapsed, playback.Speed, clip.FrameRate, clip.FrameCount, playback.Loop);
         }
 
         private static void CheckClip(float frameRate, int frameCount)

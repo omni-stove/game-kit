@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Unity.Collections;
+using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
 using SceneBuilderSteps = GameKit.Editor.SceneBuilderSteps;
@@ -24,7 +25,7 @@ namespace GameKit.Cloth.Editor
                 case ClothTexelLayoutKind.Linear:
                     return new ClothLinearTexelLayout();
                 case ClothTexelLayoutKind.GeometryImage:
-                    throw new NotSupportedException($"the {kind} texel layout cannot be baked yet; use {ClothTexelLayoutKind.Linear}");
+                    return new ClothGeometryImageLayout();
                 default:
                     throw new ArgumentOutOfRangeException(nameof(kind), kind, "is not a texel layout");
             }
@@ -88,7 +89,7 @@ namespace GameKit.Cloth.Editor
                     nameof(spec));
             }
 
-            var frames = Simulate(deformer, spec.FrameRate, frameCount, source.vertexCount, frameBaked);
+            var frames = Simulate(deformer, spec.FrameRate, spec.WarmUpFrameCount, frameCount, source.vertexCount, frameBaked);
             return Encode(frames, spec.FrameRate, placement, source);
         }
 
@@ -147,6 +148,8 @@ namespace GameKit.Cloth.Editor
                 CopyPixels(result.Positions, positions);
                 positions.name = name + PositionsNameSuffix;
                 EditorUtility.SetDirty(positions);
+                // CopySerialized は保存していない方の位置テクスチャを指したまま写すので、中身を入れ替えた保存先のテクスチャへ指し直す。
+                PointAt(target, positions);
             }
 
             EditorUtility.SetDirty(target);
@@ -189,7 +192,8 @@ namespace GameKit.Cloth.Editor
             return saved;
         }
 
-        private static Vector3[][] Simulate(ClothDeformer deformer, float frameRate, int frameCount, int vertexCount, Action<int, Mesh> frameBaked)
+        private static Vector3[][] Simulate(
+            ClothDeformer deformer, float frameRate, int warmUpFrames, int frameCount, int vertexCount, Action<int, Mesh> frameBaked)
         {
             var wasSimulating = deformer.IsSimulating;
             var solverKind = deformer.SolverKind;
@@ -208,19 +212,29 @@ namespace GameKit.Cloth.Editor
                     throw new InvalidOperationException($"'{deformer.name}' could not start the cloth to bake; see the {LogTag} warning above");
                 }
 
-                for (var frame = 0; frame < frameCount; frame++)
+                var stepCount = warmUpFrames + frameCount;
+                for (var tick = 0; tick < stepCount; tick++)
                 {
-                    // 最初のフレームは時刻 0 の姿勢を焼くので、進めずに骨に付いた位置へ置くだけにする。
-                    var step = frame == 0 ? 0f : deltaTime;
-                    if (frame > 0)
+                    // 最初の刻みは時刻 0 の姿勢なので、進めずに骨に付いた位置へ置くだけにする。
+                    var step = tick == 0 ? 0f : deltaTime;
+                    if (tick > 0)
                     {
-                        motion?.MoveTo((float)(frame / (double)frameRate), step);
+                        motion?.MoveTo((float)(tick / (double)frameRate), step);
                     }
 
                     deformer.Advance(step);
+                    var frame = tick - warmUpFrames;
                     if (!deformer.IsSimulating)
                     {
-                        throw new InvalidOperationException($"'{deformer.name}' stopped the cloth at frame {frame}; see the {LogTag} warning above");
+                        throw new InvalidOperationException(
+                            frame < 0
+                                ? $"'{deformer.name}' stopped the cloth while warming up at step {tick}; see the {LogTag} warning above"
+                                : $"'{deformer.name}' stopped the cloth at frame {frame}; see the {LogTag} warning above");
+                    }
+
+                    if (frame < 0)
+                    {
+                        continue;
                     }
 
                     var mesh = deformer.DeformedMesh;
@@ -294,6 +308,8 @@ namespace GameKit.Cloth.Editor
                             pixels[at + 2] = Mathf.FloatToHalf(normalized.z);
                             pixels[at + 3] = alpha;
                         }
+
+                        Fill(pixels, placement, frame);
                     }
 
                     texture = new Texture2D(width, height * frames.Length, PositionTextureFormat, false, true)
@@ -310,6 +326,8 @@ namespace GameKit.Cloth.Editor
                     pixels.Dispose();
                 }
 
+                // 再生や圧縮が保存先を探さずに位置を読めるよう、clip から位置テクスチャを指しておく。
+                clip.Set(frameRate, frames.Length, min, max, placement, source, texture);
                 return new ClothBakeResult(clip, texture);
             }
             catch
@@ -322,6 +340,43 @@ namespace GameKit.Cloth.Editor
 
                 throw;
             }
+        }
+
+        // 頂点の無いテクセルを 0 のまま残すと、圧縮したときに頂点の値との段差が高い周波数になって誤差が隣の頂点へ漏れる。
+        private static void Fill(NativeArray<ushort> pixels, ClothTexelPlacement placement, int frame)
+        {
+            var fills = placement.Fills;
+            for (var i = 0; i < fills.Count; i++)
+            {
+                var fill = fills[i];
+                var to = PixelIndex(placement.Width, placement.Height, frame, fill.Target.x, fill.Target.y) * ChannelsPerTexel;
+                var from = PixelIndex(placement.Width, placement.Height, frame, fill.Source.x, fill.Source.y) * ChannelsPerTexel;
+                for (var c = 0; c < ChannelsPerTexel; c++)
+                {
+                    pixels[to + c] = pixels[from + c];
+                }
+            }
+        }
+
+        private static void PointAt(ClothBakedClip clip, Texture2D positions)
+        {
+            var texels = new int2[clip.Texels.Count];
+            for (var i = 0; i < texels.Length; i++)
+            {
+                texels[i] = clip.Texels[i];
+            }
+
+            clip.Set(
+                clip.FrameRate,
+                clip.FrameCount,
+                clip.VertexCount,
+                clip.TextureWidth,
+                clip.TextureHeight,
+                clip.BoundsMin,
+                clip.BoundsMax,
+                texels,
+                clip.SourceMesh,
+                positions);
         }
 
         private static void CopyPixels(Texture2D from, Texture2D to)

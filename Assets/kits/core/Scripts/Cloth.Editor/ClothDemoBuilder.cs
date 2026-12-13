@@ -30,6 +30,9 @@ namespace GameKit.Cloth.Editor
         public const string StatsName = "Cloth Stats";
         public const string PlainName = "Without Cloth";
         public const string ClothName = "With Cloth";
+        public const string BakedRawName = "Baked Cloth (VAT)";
+        public const string BakedCompressedName = "Baked Cloth (DCT)";
+        public const string BakeRigName = "Cloth Bake Rig";
         public const string HipsName = "Hips";
         public const string SkirtName = "Skirt";
         public const string LeftLegName = "Left Leg";
@@ -50,12 +53,23 @@ namespace GameKit.Cloth.Editor
         // 脚の付け根を腰より下げるのは、骨に固定した腰の輪が脚の当たりの内側に入り、押し出せないまま突き抜けて見えるのを避けるため。
         public const float LegTopDepth = 0.15f;
 
+        public const float BakeFrameRate = 30f;
+        public const int BakeLoopPeriods = 1;
+
+        // 止まった形から始めた布は数往復で揺れ方がそろうので、その間を焼かずに飛ばし、ループの継ぎ目で形が飛ばないようにする。
+        public const int BakeWarmUpPeriods = 2;
+        public const float BakeToleranceMillimeters = ClothBakeSpec.DefaultToleranceMillimeters;
+        public const ClothTexelLayoutKind BakeTexelLayout = ClothTexelLayoutKind.GeometryImage;
+
         public static readonly Vector3 PlainPosition = new Vector3(-0.6f, 0f, 0f);
         public static readonly Vector3 ClothPosition = new Vector3(0.6f, 0f, 0f);
+        public static readonly Vector3 BakedRawPosition = new Vector3(1.8f, 0f, 0f);
+        public static readonly Vector3 BakedCompressedPosition = new Vector3(3f, 0f, 0f);
         public static readonly Vector3 LightEulerAngles = new Vector3(50f, -30f, 0f);
-        public static readonly Vector3 CameraPosition = new Vector3(0f, 1.1f, 2.6f);
-        public static readonly Vector3 CameraTarget = new Vector3(0f, 0.7f, 0f);
-        public static readonly Vector3 FloorScale = new Vector3(0.3f, 1f, 0.3f);
+        public static readonly Vector3 CameraPosition = new Vector3(1.2f, 1.3f, 4.2f);
+        public static readonly Vector3 CameraTarget = new Vector3(1.2f, 0.7f, 0f);
+        public static readonly Vector3 FloorPosition = new Vector3(1.2f, 0f, 0f);
+        public static readonly Vector3 FloorScale = new Vector3(0.6f, 1f, 0.3f);
 
         [MenuItem(MenuPath)]
         public static void BuildFromMenu()
@@ -91,6 +105,17 @@ namespace GameKit.Cloth.Editor
             return SceneBuilderSteps.FolderOf(scenePath) + "/" + ClothAssetPaths.FileNameFor(SkirtMeshName, ClothPresetDefaults.SkirtId);
         }
 
+        public static string BakedClipPath(string scenePath)
+        {
+            return SceneBuilderSteps.FolderOf(scenePath) + "/" + ClothAssetPaths.FileNameFor(SkirtMeshName, ClothBaker.BakedFileSuffix);
+        }
+
+        public static string CompressedClipPath(string scenePath)
+        {
+            var baked = System.IO.Path.GetFileNameWithoutExtension(BakedClipPath(scenePath));
+            return SceneBuilderSteps.FolderOf(scenePath) + "/" + ClothAssetPaths.FileNameFor(baked, ClothDctCompressor.OutSuffix);
+        }
+
         public static Scene BuildScene(string path)
         {
             var folder = SceneBuilderSteps.FolderOf(path);
@@ -99,11 +124,113 @@ namespace GameKit.Cloth.Editor
             var mesh = LoadOrCreateSkirtMesh(SkirtMeshPath(path));
             var setting = LoadOrCreateSetting(SettingPath(path), mesh);
             var scene = SceneBuilderSteps.NewEmptyScene();
-            PopulateScene(scene, mesh, setting);
+            // 焼いた clip は組むたびにスカートと設定から焼き直す。スカートや設定を変えたときに、焼いた揺れだけが古いまま残らないようにするため。
+            var raw = BakeAndSave(scene, mesh, setting, BakedClipPath(path));
+            var compressed = ClothDctCompressor.CompressAsset(raw, CompressedClipPath(path), BakeToleranceMillimeters).Clip;
+            PopulateScene(scene, mesh, setting, raw, compressed);
             SceneBuilderSteps.Save(scene, path, SceneKind);
 
-            Debug.Log($"{LogTag} built '{path}'; press Play to watch the right skirt sway and the Console for the solver and particle count");
+            Debug.Log(
+                $"{LogTag} built '{path}'; press Play to watch the skirt computed live next to the baked VAT and DCT skirts, and the Console for the solver and particle count");
             return scene;
+        }
+
+        // 焼く長さは揺れの周期のちょうど整数倍にし、終わりの 1 コマは始めと同じ位相なので焼かない。ループが最後から始めへ戻る 1 コマで同じ位相へ着くようにするため。
+        public static ClothBakeSpec CreateBakeSpec()
+        {
+            var period = ClothDemoSway.DefaultPeriodSeconds;
+            var loopFrames = Mathf.RoundToInt(period * BakeLoopPeriods * BakeFrameRate);
+            return new ClothBakeSpec
+            {
+                FrameRate = BakeFrameRate,
+                Duration = (loopFrames - 1) / BakeFrameRate,
+                WarmUpSeconds = period * BakeWarmUpPeriods,
+                ToleranceMillimeters = BakeToleranceMillimeters,
+                TexelLayout = BakeTexelLayout,
+            };
+        }
+
+        // ClothDemoSway は Play 中の Update でしか骨を動かさないので、焼く間は同じ揺れを Animation の clip で与える。
+        public static AnimationClip CreateSwayClip(float seconds)
+        {
+            if (!(seconds >= 0f) || float.IsInfinity(seconds))
+            {
+                throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "must be finite and not negative");
+            }
+
+            var amplitude = ClothDemoSway.DefaultAmplitude;
+            var period = ClothDemoSway.DefaultPeriodSeconds;
+            var angular = 2f * Mathf.PI / period;
+            var keyCount = Mathf.CeilToInt(seconds * BakeFrameRate) + 1;
+            var keys = new Keyframe[keyCount];
+            for (var i = 0; i < keyCount; i++)
+            {
+                var time = i / BakeFrameRate;
+                // 傾きも正弦の微分で与え、焼くフレームの間でもキーの間を折れ線でなく同じ揺れでつなぐ。
+                var slope = amplitude * angular * Mathf.Cos(angular * time);
+                keys[i] = new Keyframe(time, ClothDemoSway.Offset(time, amplitude, period), slope, slope);
+            }
+
+            var clip = new AnimationClip { name = BakeRigName, legacy = true, hideFlags = HideFlags.DontSave };
+            clip.SetCurve(HipsName, typeof(Transform), "localPosition.x", new AnimationCurve(keys));
+            return clip;
+        }
+
+        // 焼くための人形は焼き終えたらシーンから消すので、組んだシーンには残らない。
+        public static ClothBakeResult BakeSkirt(Scene scene, Mesh mesh, ClothSetting setting, ClothBakeSpec spec)
+        {
+            if (!scene.IsValid() || !scene.isLoaded)
+            {
+                throw new ArgumentException("the scene must be loaded", nameof(scene));
+            }
+
+            if (mesh == null)
+            {
+                throw new ArgumentNullException(nameof(mesh));
+            }
+
+            if (setting == null)
+            {
+                throw new ArgumentNullException(nameof(setting));
+            }
+
+            if (spec == null)
+            {
+                throw new ArgumentNullException(nameof(spec));
+            }
+
+            spec.Validate();
+            var renderer = Character(scene, BakeRigName, Vector3.zero, mesh);
+            var root = renderer.transform.parent.gameObject;
+            var sway = CreateSwayClip(spec.WarmUpSeconds + spec.Duration);
+            ClothDeformer deformer = null;
+            try
+            {
+                var animation = root.AddComponent<Animation>();
+                animation.clip = sway;
+                deformer = renderer.gameObject.AddComponent<ClothDeformer>();
+                deformer.Setting = setting;
+                return ClothBaker.Bake(deformer, spec);
+            }
+            finally
+            {
+                if (deformer != null)
+                {
+                    deformer.Deactivate();
+                }
+
+                Object.DestroyImmediate(root);
+                Object.DestroyImmediate(sway);
+            }
+        }
+
+        public static ClothBakedClip BakeAndSave(Scene scene, Mesh mesh, ClothSetting setting, string outPath)
+        {
+            ClothAssetPaths.ValidateAssetPath(outPath);
+            using var result = BakeSkirt(scene, mesh, setting, CreateBakeSpec());
+            var saved = ClothBaker.Save(result, outPath);
+            Debug.Log($"{LogTag} baked {saved.FrameCount} frames of '{mesh.name}' to '{outPath}'", saved);
+            return saved;
         }
 
         public static Mesh LoadOrCreateSkirtMesh(string path)
@@ -200,7 +327,8 @@ namespace GameKit.Cloth.Editor
             return mesh;
         }
 
-        public static ClothDeformer PopulateScene(Scene scene, Mesh mesh, ClothSetting setting)
+        public static ClothDeformer PopulateScene(
+            Scene scene, Mesh mesh, ClothSetting setting, ClothBakedClip bakedClip = null, ClothDctClip compressedClip = null)
         {
             if (!scene.IsValid() || !scene.isLoaded)
             {
@@ -234,6 +362,7 @@ namespace GameKit.Cloth.Editor
             SceneManager.MoveGameObjectToScene(camera.gameObject, scene);
 
             var floor = Primitive(PrimitiveType.Plane, FloorName, null);
+            floor.transform.position = FloorPosition;
             floor.transform.localScale = FloorScale;
             SceneManager.MoveGameObjectToScene(floor, scene);
 
@@ -247,8 +376,38 @@ namespace GameKit.Cloth.Editor
             var deformer = renderer.gameObject.AddComponent<ClothDeformer>();
             deformer.Setting = setting;
 
+            // 計算中の布の右に、同じ揺れを焼いた布を生の VAT と DCT 圧縮で並べ、見た目の差と揺れの一致を見比べられるようにする。
+            if (bakedClip != null)
+            {
+                BakedCharacter(scene, BakedRawName, BakedRawPosition, mesh).Clip = bakedClip;
+            }
+
+            if (compressedClip != null)
+            {
+                BakedCharacter(scene, BakedCompressedName, BakedCompressedPosition, mesh).CompressedClip = compressedClip;
+            }
+
             EditorSceneManager.MarkSceneDirty(scene);
             return deformer;
+        }
+
+        private static ClothBakedPlayer BakedCharacter(Scene scene, string name, Vector3 position, Mesh mesh)
+        {
+            var root = new GameObject(name);
+            root.transform.position = position;
+            SceneManager.MoveGameObjectToScene(root, scene);
+
+            var hips = Empty(HipsName, root.transform, new Vector3(0f, WaistHeight, 0f));
+            hips.gameObject.AddComponent<ClothDemoSway>();
+            Leg(hips, LeftLegName, -LegSpacing, LeftLegColliderId);
+            Leg(hips, RightLegName, LegSpacing, RightLegColliderId);
+
+            // 焼いた位置はスカートのメッシュの空間にあり骨の揺れも含むので、スカートは計算する方と同じく骨に付けず腰の高さに置く。
+            var skirt = Empty(SkirtName, root.transform, new Vector3(0f, WaistHeight, 0f));
+            // 再生を始める前の編集中にも形が見えるよう、元のスカートを置いておく。再生中は ClothBakedPlayer が差し替えて、止めると戻す。
+            skirt.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+            skirt.gameObject.AddComponent<MeshRenderer>().sharedMaterial = DefaultMaterial();
+            return skirt.gameObject.AddComponent<ClothBakedPlayer>();
         }
 
         private static SkinnedMeshRenderer Character(Scene scene, string name, Vector3 position, Mesh mesh)

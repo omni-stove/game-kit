@@ -74,6 +74,39 @@ namespace GameKit.Cloth.Tests
             return texture;
         }
 
+        // 同じ 2 フレームを DCT で圧縮した clip。壊すのは呼ぶ側に任せる。
+        public ClothDctClip Compress(float toleranceMillimeters)
+        {
+            var frames = new float[FrameCount][];
+            for (var frame = 0; frame < FrameCount; frame++)
+            {
+                frames[frame] = new float[Width * Height * ClothDctCodec.ChannelCount];
+                for (var vertex = 0; vertex < Texels.Length; vertex++)
+                {
+                    var texel = Texels[vertex];
+                    var position = Normalized(frame, vertex);
+                    var index = (texel.y * Width + texel.x) * ClothDctCodec.ChannelCount;
+                    frames[frame][index] = position.x;
+                    frames[frame][index + 1] = position.y;
+                    frames[frame][index + 2] = position.z;
+                }
+            }
+
+            var size = BoundsMax - BoundsMin;
+            var tolerances = ClothDctCodec.ChannelTolerances(toleranceMillimeters, size.x, size.y, size.z);
+            var compressed = ScriptableObject.CreateInstance<ClothDctClip>();
+            compressed.name = "two frames compressed";
+            compressed.Set(Clip, ClothDctCodec.Encode(Width, Height, frames, tolerances), toleranceMillimeters);
+            return compressed;
+        }
+
+        // ClothBakedClip.Denormalize と同じ式で、フレームの間を混ぜた頂点の位置を返す。
+        public static Vector3 Position(int vertex, ClothBakedFrame frame)
+        {
+            var normalized = Vector3.Lerp(Normalized(frame.From, vertex), Normalized(frame.To, vertex), frame.Blend);
+            return BoundsMin + Vector3.Scale(normalized, BoundsMax - BoundsMin);
+        }
+
         public void Dispose()
         {
             // テストの中で先に壊したものもあるので、残っているものだけを壊す。

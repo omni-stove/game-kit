@@ -336,6 +336,179 @@ namespace GameKit.Cloth.Tests
         }
 
         [Test]
+        public void TheRawClipIsReadOnTheCpuAtTheCurrentFrame()
+        {
+            _player.Play();
+            _player.PlaybackTime = 0.5d * FrameSeconds;
+            var positions = new List<Vector3>();
+
+            _player.ReadPositions(positions);
+
+            Assert.That(_player.IsCompressed, Is.False);
+            Assert.That(_player.FrameSource, Is.InstanceOf<ClothVatSource>());
+            Assert.That(_player.FrameSource.Clip, Is.SameAs(_baked.Clip));
+            Assert.That(_player.PositionTexture, Is.SameAs(_baked.Texture));
+            Assert.That(positions, Has.Count.EqualTo(ClothBakedTestClip.Texels.Length));
+            for (var v = 0; v < positions.Count; v++)
+            {
+                var expected = ClothBakedTestClip.Position(v, new ClothBakedFrame(0, 1, 0.5f));
+                Assert.That(Vector3.Distance(positions[v], expected), Is.LessThan(1e-5f), $"vertex {v}");
+            }
+        }
+
+        [Test]
+        public void ACompressedClipPlaysFromADecodedFrameTexture()
+        {
+            var compressed = _baked.Compress(0.1f);
+            try
+            {
+                _player.CompressedClip = compressed;
+
+                Assert.That(_player.Clip, Is.Null);
+                Assert.That(_player.Play(), Is.True);
+                _player.PlaybackTime = 0.5d * FrameSeconds;
+
+                Assert.That(_player.IsCompressed, Is.True);
+                Assert.That(_player.FrameSource, Is.SameAs(compressed));
+                Assert.That(_player.CurrentFrame, Is.EqualTo(new ClothBakedFrame(0, 1, 0.5f)));
+                var target = _player.PositionTexture as RenderTexture;
+                Assert.That(target, Is.Not.Null);
+                Assert.That(target.width, Is.EqualTo(ClothBakedTestClip.Width));
+                Assert.That(target.height, Is.EqualTo(ClothBakedTestClip.Height));
+                Assert.That(target.graphicsFormat, Is.EqualTo(ClothBakedClip.PositionFormat));
+
+                _gameObject.GetComponent<MeshRenderer>().GetPropertyBlock(_block);
+                Assert.That(_block.GetTexture(ClothBakedPlayer.PositionsId), Is.SameAs(target));
+                // 書き出し先は混ぜ終えた 1 フレームだけを持つので、シェーダーには 0 番を引かせる。
+                Assert.That(SentFrames(), Is.EqualTo(Vector4.zero));
+                Assert.That(_block.GetVector(ClothBakedPlayer.LayoutId), Is.EqualTo(new Vector4(2f, 2f, 0f, 0f)));
+                Assert.That(_block.GetVector(ClothBakedPlayer.BoundsSizeId), Is.EqualTo(new Vector4(2f, 2f, 2f, 0f)));
+            }
+            finally
+            {
+                _player.Deactivate();
+                Object.DestroyImmediate(compressed);
+            }
+        }
+
+        [Test]
+        public void TheCompressedClipIsReadOnTheCpuWithinItsTolerance()
+        {
+            const float toleranceMillimeters = 0.1f;
+            var compressed = _baked.Compress(toleranceMillimeters);
+            try
+            {
+                _player.CompressedClip = compressed;
+                _player.Play();
+                var positions = new List<Vector3>();
+                foreach (var time in new[] { 0d, 0.25d, 0.5d, 1d, 1.5d })
+                {
+                    _player.PlaybackTime = time * FrameSeconds;
+                    _player.ReadPositions(positions);
+
+                    Assert.That(positions, Has.Count.EqualTo(ClothBakedTestClip.Texels.Length));
+                    for (var v = 0; v < positions.Count; v++)
+                    {
+                        var expected = ClothBakedTestClip.Position(v, _player.CurrentFrame);
+                        Assert.That(Vector3.Distance(positions[v], expected), Is.LessThanOrEqualTo(toleranceMillimeters * 0.001f + 1e-5f), $"time {time} vertex {v}");
+                    }
+                }
+            }
+            finally
+            {
+                _player.Deactivate();
+                Object.DestroyImmediate(compressed);
+            }
+        }
+
+        [Test]
+        public void DeactivatingACompressedClipDestroysItsFrameTexture()
+        {
+            var compressed = _baked.Compress(0.1f);
+            try
+            {
+                _player.CompressedClip = compressed;
+                _player.Play();
+                var target = (RenderTexture)_player.PositionTexture;
+
+                _player.Deactivate();
+
+                Assert.That(target == null, Is.True);
+                Assert.That(_player.PositionTexture, Is.Null);
+                Assert.That(_player.FrameSource, Is.Null);
+                Assert.That(compressed.UsesGpu(target), Is.False);
+            }
+            finally
+            {
+                Object.DestroyImmediate(compressed);
+            }
+        }
+
+        [Test]
+        public void SettingOneClipEmptiesTheOther()
+        {
+            var compressed = _baked.Compress(0.1f);
+            try
+            {
+                _player.CompressedClip = compressed;
+                Assert.That(_player.Clip, Is.Null);
+
+                _player.Clip = _baked.Clip;
+                Assert.That(_player.CompressedClip, Is.Null);
+                Assert.That(_player.Clip, Is.SameAs(_baked.Clip));
+            }
+            finally
+            {
+                Object.DestroyImmediate(compressed);
+            }
+        }
+
+        [Test]
+        public void BothClipsAtOnceWarnOnce()
+        {
+            var compressed = _baked.Compress(0.1f);
+            try
+            {
+                // Inspector では 2 つの欄を両方埋められるので、setter を通さずに書く。
+                var serialized = new UnityEditor.SerializedObject(_player);
+                serialized.FindProperty("_compressedClip").objectReferenceValue = compressed;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                LogAssert.Expect(LogType.Warning, new Regex(@"^\[Cloth\] .*both raw clip"));
+
+                Assert.That(_player.Play(), Is.False);
+                Assert.That(_player.Play(), Is.False);
+
+                LogAssert.NoUnexpectedReceived();
+            }
+            finally
+            {
+                Object.DestroyImmediate(compressed);
+            }
+        }
+
+        [Test]
+        public void ACompressedClipDestroyedWhilePlayingStopsWithAWarning()
+        {
+            var compressed = _baked.Compress(0.1f);
+            _player.CompressedClip = compressed;
+            _player.Play();
+            LogAssert.Expect(LogType.Warning, new Regex(@"^\[Cloth\] .*destroyed while playing"));
+
+            Object.DestroyImmediate(compressed);
+            _player.Advance(FrameSeconds);
+
+            Assert.That(_player.IsActive, Is.False);
+        }
+
+        [Test]
+        public void ReadingPositionsNeedsAPlayingClip()
+        {
+            Assert.Throws<System.InvalidOperationException>(() => _player.ReadPositions(new List<Vector3>()));
+            _player.Play();
+            Assert.Throws<System.ArgumentNullException>(() => _player.ReadPositions(null));
+        }
+
+        [Test]
         public void ChangingTheClipWhilePlayingKeepsPlaying()
         {
             using var other = new ClothBakedTestClip();
