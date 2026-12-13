@@ -171,7 +171,7 @@ namespace Shooter.Runtime
             if (prefab != null)
             {
                 // 拾う範囲はトリガーの球で決めるので、見た目の当たり判定は外す (残すと固い物として移動と弾を遮る)。
-                var instance = Shooter.Runtime.VisualPrefab.Instantiate(prefab, transform, VisualName, stripColliders: true);
+                var instance = GameKit.Runtime.VisualPrefab.Instantiate(prefab, transform, VisualName, stripColliders: true);
                 instance.transform.localPosition = new Vector3(0f, VisualHeight, 0f);
                 AttachVisuals(instance.transform);
                 return instance.transform;

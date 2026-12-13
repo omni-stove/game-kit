@@ -3,15 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using GameKit.Core;
-using Shooter.Core;
-using Shooter.Runtime;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.TestTools;
 using Object = UnityEngine.Object;
 
-namespace Shooter.Tests.EditMode
+namespace GameKit.Runtime.Tests
 {
     // 部品は 1m の Cube を 2x2 に並べる。添字は下段が 0 (左)・1 (右)、上段が 2 (左)・3 (右) で、下段だけ地面に接する。
     // 他のテストの物と重ならないよう、原点から離して置く。

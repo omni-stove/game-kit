@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-namespace Shooter.Runtime
+namespace GameKit.Runtime
 {
     public static class StructureDamage
     {
